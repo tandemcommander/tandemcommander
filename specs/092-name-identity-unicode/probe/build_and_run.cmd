@@ -1,10 +1,14 @@
 @echo off
 setlocal enabledelayedexpansion
 ::
-:: build_and_run.cmd - feature 092, stage S3: builds obj\case_only_probe.exe
-:: from case_only_probe.cpp and the product's src\common\salunicode.cpp (with
-:: the saltests stand-in precomp.h and the product's /J), and runs it.
-:: Exit code 0 = the new name identity agrees with NTFS for every pair.
+:: build_and_run.cmd - feature 092: builds and runs the two evidence probes,
+:: each from its own source and the product's src\common\salunicode.cpp (with
+:: the saltests stand-in precomp.h and the product's /J):
+::   obj\case_only_probe.exe     (stage S3) "only a change of case" / "the same file"
+::   obj\path_identity_probe.exe (stages S4, S5) path equality, prefix tests,
+::                               sorted name lists
+:: Both are always built and run. Exit code 0 = both passed; otherwise the
+:: exit code of the first one that failed.
 :: Not part of any build; nothing here ships.
 ::
 :: The toolchain block is the one from specs\087-7zip-2603-rar\probe\build_7zdrive.cmd.
@@ -40,16 +44,28 @@ if errorlevel 1 (
 )
 if not exist "%OBJ%" mkdir "%OBJ%"
 
+set "FINAL=0"
+call :probe case_only_probe
+call :probe path_identity_probe
+if "%FINAL%"=="0" (echo ALL PROBES PASSED) else (echo A PROBE FAILED - exit code %FINAL%)
+exit /b %FINAL%
+
+:: builds obj\%1.exe from %1.cpp and runs it; a failure is remembered in FINAL
+:probe
 pushd "%HERE%"
 :: /J unsigned char, /RTC1, /Od, /MDd - the product's Debug switches
-cl /nologo /J /RTC1 /Od /MDd /EHsc /W3 /D_CRT_SECURE_NO_WARNINGS /I"%ROOT%src\saltests" /I"%ROOT%src\common" /Fo"%OBJ%\\" /Fe"%OBJ%\case_only_probe.exe" case_only_probe.cpp "%ROOT%src\common\salunicode.cpp" /link user32.lib >"%OBJ%\build.log" 2>&1
-set "RC=%ERRORLEVEL%"
-if not "%RC%"=="0" type "%OBJ%\build.log"
+cl /nologo /J /RTC1 /Od /MDd /EHsc /W3 /D_CRT_SECURE_NO_WARNINGS /I"%ROOT%src\saltests" /I"%ROOT%src\common" /Fo"%OBJ%\\" /Fe"%OBJ%\%1.exe" %1.cpp "%ROOT%src\common\salunicode.cpp" /link user32.lib >"%OBJ%\build_%1.log" 2>&1
+set "RC=!ERRORLEVEL!"
+if not "!RC!"=="0" type "%OBJ%\build_%1.log"
 popd
-if not "%RC%"=="0" (
-    echo BUILD FAILED
-    exit /b %RC%
+if not "!RC!"=="0" (
+    echo BUILD FAILED: %1
+    if "!FINAL!"=="0" set "FINAL=!RC!"
+    exit /b !RC!
 )
-
-"%OBJ%\case_only_probe.exe"
-exit /b %ERRORLEVEL%
+echo.
+echo ===== %1 =====
+"%OBJ%\%1.exe"
+set "RC=!ERRORLEVEL!"
+if not "!RC!"=="0" if "!FINAL!"=="0" set "FINAL=!RC!"
+exit /b !RC!
