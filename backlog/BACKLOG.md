@@ -17,7 +17,6 @@ Last triaged: 2026-11-29
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Markdown Viewer: reload the file (F5, auto refresh), keep the scroll position](items/prohlizec-markdown-refresh/desc.md) | feature | 4 | other-plugins | 430 |
 
 ## Next
 

@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428 |
-| WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424 |
+| WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
 | PictView | 105, 111, 120, 267, 427 |
@@ -7247,3 +7247,39 @@ a few early ones are out of sequence).
   fixture items (`probe/`); three rounds of independent testers (four agents, then two, then one;
   `fix-log.md`). Intermittent: the 371 vitest *commits at once while a loop lives* (2 of 13 full
   runs under load; the code is not touched here).
+- 430-mdview-reload: the Markdown Viewer showed a file as it was when it was opened - no command read
+  it again, so a file an AI agent keeps writing had to be closed and opened once more (GitHub #35),
+  and every rebuild of the page (scheme, Follow System Theme, View Source, Remote Images, Page
+  Width, a find term) showed the document from the top - now *View > Refresh* (F5) reads the file
+  again, *View > Automatic Refresh* (and a checkbox in *Configuration*; one global setting
+  `AutoRefresh`, off by default, applied at once to every window) watches the open file and reloads
+  it 300 ms after the last change notification (3 retries 300 ms apart for a locked file, then one
+  box; an unchanged text is not rebuilt), and every rebuild keeps the vertical offset (`scrollY`,
+  clamped by the new page). The shared host got `CTcWebHost::ExecuteScript` (a host script runs on
+  the locked-down page; document scripts stay off) and `OnNavigationCompleted(latest, success)`
+  (contract `specs/430-mdview-reload/contracts/webhost-script.md`, architecture 11 §2.3); the pure
+  rules (offset parse / format, the scroll-keep sequence, the reload wait, the same-document
+  address) are `src/common/salviewrefresh.h` with saltests. The watch: an overlapped
+  `ReadDirectoryChangesW` on the folder issued on the viewer thread, a thread-pool wait that only
+  posts a message, names compared by `SalNameOrderEqualCI` (long and 8.3), released on a drive's
+  query-remove.
+  **Traps:**
+  - "Which navigation completed" must go by the navigation's address, never by event order: the
+    cancelled completion of a page a newer rebuild replaced can arrive before the newer
+    `NavigationStarting` (review 1: 14 of 40 quick pairs lost the offset).
+  - The host's `MoveFocus` at every completed navigation took the keyboard from the user's editor
+    once reloads came without the user's action - now only while the viewer is the foreground
+    window (review 2).
+  - A one-line checkbox label was cut in every translation (64-95 characters against 56; the
+    merge widens only up to the dialog edge) - a short label with a wrapping explanation.
+  - Posted keys do not reach WebView2's AcceleratorKeyPressed on the hidden desktop (F9 control):
+    F5 inside the page is a person's check. A Bash here-document collapsed `\t` / `\n` in new
+    `.rc2` strings (123).
+  Limits: while the watch runs, the folder's parent cannot be renamed (any folder watch); a save by
+  renaming a temporary file over the open file can fail during the short read; a broken watch
+  stops silently (F5 starts it again); the Code Viewer has no refresh. Found on the way: four
+  existing mdview texts were informal in de/fr/nl/es - pinned formal. From backlog item
+  `prohlizec-markdown-refresh`. Probe `reload430_probe` 5 / 16 FAIL (0.4.0 build) -> 26 PASS / 0 FAIL
+  / 1 NOT DRIVEN (PAGEF5); LOADRACE 14 lost -> 0; regressions 262 16/0, 408 19/0/1, 424 7/0;
+  saltests 287,684 / 0 (negative control 8 failed); two refute-first reviews (1 MUST fixed; review 2
+  no MUST, its SHOULD fixed).
