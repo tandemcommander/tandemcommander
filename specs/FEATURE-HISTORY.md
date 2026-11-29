@@ -35,7 +35,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
-| Plug-in interface 107/108/109, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428 |
+| Plug-in interface 107/108/109/110, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -7311,3 +7311,43 @@ a few early ones are out of sequence).
   `btb431_probe` 3 FAIL (S-F6-TEXT, S-F6-ON, S-F6-CLICK) on `main` -> 11 PASS / 0 FAIL (English and
   Czech); saltests 287,720 / 0 (negative control 5 failed); two refute-first reviews (no MUST; the
   NOTE out-of-bounds read fixed).
+- 432-viewer-find-state: the Code Viewer (F3 on text and source files) started every window with an
+  empty search term - viewing a result of *Find Files* with *Containing* "test" needed the term typed
+  again, a term searched in one window was gone in the next, and its Find dialog read at most 255
+  UTF-16 units of a longer term and searched the cut text (GitHub #27) - now the program's one viewer
+  find state (`GlobalFindDialog`) is shared with plug-in viewers through plug-in interface **110**
+  (`GetViewerFindStateW` / `SetViewerFindStateW` appended to `CSalamanderGeneralAbstract`,
+  `SALVIEWERFIND_*`, contract `contracts/plugin-api-110.md`): the Code Viewer reads it in `ViewFile`
+  for each new window (the Find window's *Containing* with Case / Whole words when *Copy find text*
+  is on, else the term searched last in either viewer, also after a restart through
+  `VIEWER_FINDTEXT_REG`; a Hex or Regular expression state is not taken) and writes its term back
+  after every search (Hex / Regular off, the direction kept, the term first in `ViewerHistory`); its
+  term is a `std::wstring` of any length; the Find dialog opens with the term selected (explicit
+  `EM_SETSEL`, also posted once). A term longer than the state's 200 UTF-8 bytes is searched in its
+  window and refused by the write, never cut (`src/common/salviewerfind.h`, header-only, saltests).
+  All core accesses of `GlobalFindDialog` and `ViewerHistory` (Find thread, built-in viewer threads,
+  main thread, settings import, any plug-in thread) now hold `ViewerFindStateCS`, never across a
+  message box (`HistoryComboBox` got a `historyCS` parameter held only around its history work).
+  **Traps:**
+  - Point 3 (the pre-filled term not selected) did not reproduce with a posted Ctrl+F: the dialog
+    manager selects the first focused edit; the reporter's Ctrl+F comes through the WebView2 page's
+    accelerator while the browser holds the focus - the selection is now explicit, a real-keyboard
+    check is owed (release checklist).
+  - A Code Viewer search does not move the caret shown in the status bar (the highlight is the
+    page's): probe observables are the "Text not found." box and the Find dialog's text.
+  - The maintainer's elevated instance was running: the probe's `-Portable` runs a copy of the
+    portable build under `%TEMP%` with a settings file seeded from a registry export and only
+    compares the registry before / after.
+  - The built-in viewer wrote its whole find copy back only when its window closed: a window that
+    never searched put back the term it had read (review 2). It now stores a term at its Find
+    dialog's OK and writes nothing at the close.
+  - The plug-ins' converters are `SplWToU8` / `SplU8ToW`: the header's two conversions compile only
+    with `SAL_VIEWERFIND_CONVERTERS` (core, saltests).
+  Found on the way: the 255-unit cut (fixed, LONGCV row); the unguarded cross-thread state and
+  history (fixed). The Markdown Viewer keeps its per-window find. From backlog item
+  `prohlizec-souboru-vylepseni-hledani`. Probe `cvfind432_probe` 8 FAIL on `main` (negative control of review 1: 6 PASS / 8 FAIL) -> 16
+  PASS / 0 FAIL (portable copy, registry unchanged); saltests 287,754 / 0; two refute-first reviews
+  (review 1: MUST PRIVACY.md not naming the Code Viewer's saved term - fixed, SHOULD an open built-in
+  viewer's term not shared - fixed, row BOPEN; review 2: no MUST, SHOULD a closing built-in viewer
+  wrote back a term it had only read - the close-time write dropped, row STALE, FAIL on the review-1
+  build).

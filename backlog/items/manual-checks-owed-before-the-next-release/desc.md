@@ -113,6 +113,7 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Bottom toolbar with a real keyboard and mouse, Default and Dark theme: hold Shift - F6 reads *RenInPlace* (Czech *PřejmNaMístě*, German *An Ort umben.*), whole; hovering it shows the tooltip *Rename in Place* (no key, no `&`); with a file focused a click opens the edit over its name (Esc cancels), on `..` and inside a ZIP the button is greyed; releasing Shift shows *Move* again (feature 431)
 - [ ] Bottom toolbar in an FTP or SFTP panel (a test server): hold Shift - F6 is enabled exactly when Files > Rename in Place is, and a click does what Shift+F6 does there (feature 431)
 - [ ] Bottom toolbar in Spanish: hold Ctrl+Shift - the F6 label reads *Cargar selecci* with no stray character at its end (before: a wrong character after the cut) (feature 431)
+- [ ] Code Viewer search with a real keyboard, Default and Dark theme: F3 on a text file, Ctrl+F, type a word, Enter; Ctrl+F again - the Find dialog opens with the word selected whole and typing a new word (or Ctrl+V) replaces it; Find Files with *Containing* that word, F3 on a found text file, F3 in the Code Viewer highlights the first match at once (feature 432)
 
 ## Log
 
@@ -145,3 +146,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-11-29 — feature 429: two checks of the planning conversation and the GitHub import
 - 2026-11-29 — added to Steps
 - 2026-11-29 — feature 431: 3 checks of the bottom toolbar's Shift+F6 button added
+- 2026-11-29 — added to Steps
