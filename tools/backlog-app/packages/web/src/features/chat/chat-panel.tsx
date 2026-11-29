@@ -36,6 +36,7 @@ import {
 import { useItem } from "@/lib/queries.ts";
 import { droppedFiles, useAttachFiles } from "@/features/item/attachments.tsx";
 import { ProposalCard } from "./proposal-card.tsx";
+import { itemReason, useWriteAccess } from "@/features/gate/gate-banner.tsx";
 import { Markdown } from "@/components/markdown.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, Skeleton, Textarea } from "@/components/ui/primitives.tsx";
@@ -265,6 +266,10 @@ export function ChatPanel({
   const live = useLiveTurn(slug, running);
   const item = useItem(slug);
   const attach = useAttachFiles(slug, item.data);
+  // Attaching is a change of the item: refused for the frozen item and while the gate is closed
+  // (review 429: the composer offered it anyway).
+  const access = useWriteAccess();
+  const attachBlocked = itemReason(access, slug);
   // Attachments added for the next message (stored with the item already).
   const [pending, setPending] = useState<string[]>([]);
   const [over, setOver] = useState(false);
@@ -276,6 +281,10 @@ export function ChatPanel({
    */
   const addFiles = async (files: { file: Blob; name: string }[]): Promise<void> => {
     if (files.length === 0) return;
+    if (attachBlocked) {
+      toast.error(`Cannot attach now: ${attachBlocked}`);
+      return;
+    }
     const stored = await attach.add(files);
     if (stored.length > 0) setPending((p) => [...new Set([...p, ...stored])]);
   };
@@ -478,7 +487,8 @@ export function ChatPanel({
               type="button"
               variant="ghost"
               size="sm"
-              disabled={attach.busy}
+              disabled={attach.busy || attachBlocked !== ""}
+              title={attachBlocked || undefined}
               aria-label="Attach files to the item and this message"
               onClick={() => fileInput.current?.click()}
             >

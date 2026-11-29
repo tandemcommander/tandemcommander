@@ -1361,6 +1361,13 @@ class DecideTests(F344):
         self.assertEqual(self.log_texts()[-3:], ["maintainer decision 2026-10-17: option B - Ship it in 0.3.",
                                                  "set type=feature", "moved to Next position 1"])
         self.assertEqual(self.findings(), [])
+        # feature 429: the decided item is work now - its run gets the decision in ## Decisions
+        body = {b["name"]: b["markdown"] for b in self.run_json("show", DECISION, "--json")[1]["body"]}
+        self.assertEqual(body["Decisions"], "- Option B: Ship it in 0.3. (2026-10-17)")
+
+    def test_keep_adds_no_decisions_section(self):
+        self.assertEqual(self.decide("--option", "A", "--then", "keep")[0], 0)
+        self.assertNotIn("## Decisions", item(self.root, DECISION).read_text(encoding="utf-8"))
 
     def test_set_type_with_who_and_position(self):
         code, out = self.decide("--option", "A", "--then", "set-type:person-step,who:person@1")

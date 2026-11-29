@@ -95,7 +95,7 @@ function OpenProposals({ slug }: { /** The item. */ slug: string }) {
     <Alert tone="info">
       The planning conversation holds {open} proposal{open === 1 ? "" : "s"} you have not applied or
       dismissed.{" "}
-      <a href={`/items/${slug}/chat`} target="_blank" rel="noopener" className="text-primary hover:underline">
+      <a href={`/items/${slug}/chat`} target="_blank" rel="noopener" className="text-primary underline">
         Open the conversation
       </a>
     </Alert>
@@ -429,6 +429,21 @@ export function ItemView({
           <TabsTrigger value="runs">Runs</TabsTrigger>
         </TabsList>
         <TabsContent value="description">
+          {(() => {
+            // Feature 429 (user story 4): what planning left in the item.
+            const decisions =
+              data.body
+                .find((b) => b.name === "Decisions")
+                ?.markdown.split("\n")
+                .filter((l) => /^[-*] /.test(l)).length ?? 0;
+            const attachments = data.files.attachments.length;
+            return decisions || attachments ? (
+              <p className="text-sm text-muted-foreground" aria-label="Planning">
+                {decisions} decision{decisions === 1 ? "" : "s"}, {attachments} attachment
+                {attachments === 1 ? "" : "s"}
+              </p>
+            ) : null;
+          })()}
           {!compact ? <OpenProposals slug={slug} /> : null}
           <Description item={data} />
           <div className="mt-3">

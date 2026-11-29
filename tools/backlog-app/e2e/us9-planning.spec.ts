@@ -143,6 +143,8 @@ test("planning: hold, proposals applied / edited / dismissed, the decision on th
   await first.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(first).toContainText("applied", { timeout: 20_000 });
   expect(desc()).toContain("- Keep the dialog modal - the maintainer decided (2026-11-29)");
+  // The applied card shows what it changed, once (review 429: it diffed against the item now).
+  expect((await first.getByLabel("Changes").innerText()).match(/Keep the dialog modal/g)).toHaveLength(1);
   // Edit the Expected proposal, then apply.
   const second = page.getByLabel("Proposal 1.2");
   await second.getByRole("button", { name: "Edit then apply" }).click();
@@ -151,8 +153,15 @@ test("planning: hold, proposals applied / edited / dismissed, the decision on th
   await editor.getByRole("button", { name: "Apply" }).click();
   await expect(second).toContainText("applied", { timeout: 20_000 });
   expect(desc()).toContain("The probe row Y passes - edited.");
-  // Dismiss the fields proposal: nothing changes.
+  // Clearing a field in the editor keeps its input (review 429: the field vanished).
   const third = page.getByLabel("Proposal 1.3");
+  await third.getByRole("button", { name: "Edit then apply" }).click();
+  const fieldsEditor = page.getByRole("dialog", { name: "Edit the proposal, then apply" });
+  await fieldsEditor.getByLabel("Severity").fill("");
+  await expect(fieldsEditor.getByLabel("Severity")).toBeVisible();
+  await fieldsEditor.getByLabel("Severity").fill("3");
+  await fieldsEditor.getByRole("button", { name: "Cancel" }).click();
+  // Dismiss the fields proposal: nothing changes.
   await third.getByRole("button", { name: "Dismiss" }).click();
   await expect(third).toContainText("dismissed", { timeout: 20_000 });
   expect(desc()).not.toContain("severity: 4");
@@ -225,9 +234,9 @@ test("attachments: chooser, preview, a pasted screenshot named in the message, r
     await new Promise((r) => setTimeout(r, 10));
   }, PNG.toString("base64"));
   const chips = page.getByLabel("Attached to the next message");
-  await expect(chips).toContainText(/pasted-\d{8}-\d{6}\.png/, { timeout: 20_000 });
+  await expect(chips).toContainText(/pasted-\d{8}-\d{9}\.png/, { timeout: 20_000 });
   await talk(page, "What does the screenshot show?", 0);
-  await expect(page.getByLabel("Attached").first()).toContainText(/pasted-\d{8}-\d{6}\.png/);
+  await expect(page.getByLabel("Attached").first()).toContainText(/pasted-\d{8}-\d{9}\.png/);
   // Removal from the item page.
   await openApp(page, app, `/items/${ITEM}`);
   await page

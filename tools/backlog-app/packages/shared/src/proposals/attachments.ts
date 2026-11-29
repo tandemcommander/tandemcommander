@@ -61,7 +61,8 @@ export function attachmentNameProblem(name: string): string | null {
 }
 
 /**
- * A name a pasted image gets: `pasted-YYYYMMDD-HHMMSS.<ext>` (local time).
+ * A name a pasted image gets: `pasted-YYYYMMDD-HHMMSSmmm.<ext>` (local time, with milliseconds:
+ * two pastes in one second get two names).
  *
  * @param type - The image's MIME type.
  * @param now - The time.
@@ -79,7 +80,8 @@ export function pastedImageName(type: string, now: Date = new Date()): string {
    * @returns It padded.
    */
   const two = (n: number): string => String(n).padStart(2, "0");
-  return `pasted-${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}.${ext}`;
+  const ms = String(now.getMilliseconds()).padStart(3, "0");
+  return `pasted-${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}${ms}.${ext}`;
 }
 
 /** Extensions shown as images (the server serves exactly these as `image/*`). */

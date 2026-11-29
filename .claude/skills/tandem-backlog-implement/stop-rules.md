@@ -23,13 +23,15 @@ Every question a run meets — a Spec Kit `[NEEDS CLARIFICATION]`, a
 `speckit-clarify` question, a design choice while implementing, a prompt of
 any skill — goes through this test **in order**:
 
-0. **Does a maintainer decision of the item answer it?** (its
-   `## Decisions` section, feature 429) → use that answer - also for a
-   question of the maintainer-owned list: a decision recorded there *is* the
-   maintainer's answer, made while planning the item. A decision never
-   authorises a step only the maintainer takes (push, tag, release, publish,
-   a version number); one that asks for it, or contradicts a standing rule,
-   is the stop of `SKILL.md` step 3 (a `decision` item), never followed.
+0. **Does a maintainer decision of the item name the answer?** (the item's
+   `## Decisions` section, feature 429; the rules are `SKILL.md` step 3.0)
+   → use that answer - also for a question of the maintainer-owned list: a
+   decision recorded there *is* the maintainer's answer, made while planning
+   the item. A general decision is a constraint, not an answer to a question
+   it does not name. A decision never authorises what `SKILL.md` §0.4
+   forbids (push, tag, release, post, a version number, reordering the
+   backlog): that part is left to the maintainer (`PERSON`); a decision that
+   contradicts a standing rule is the stop of step 3.0, never followed.
 1. **Is it in the maintainer-owned list below?** → do not answer; stop
    (§3, reason 1) and record it as a `decision` item.
 2. **Does the item (its *Expected*, *Approach*, *Notes*, *Log*) or a
@@ -311,7 +313,7 @@ miss.
 
 ## §3 Stop conditions
 
-**Before any stop except #1, #5, #6 and #7** (a conflict outside SKILL.md
+**Before any stop except #1, #5, #6, #7 and #10** (a conflict outside SKILL.md
 step 9's table is never resolved to avoid a stop), try to remove its cause: an
 honest fix attempt is a *different* approach each time (another site,
 another design inside the item's limits, another test method — not the
@@ -334,6 +336,7 @@ Stop (SKILL.md step 10) — never silently, never by just ending — when:
 | 7 | the work would need to push, publish, or touch another item's work in progress | reason | `blocked` |
 | 8 | Spec Kit did not create the feature (no branch, or no `specs/<BRANCH>` even after renaming the folder it made) | reason | `blocked` |
 | 9 | `speckit-analyze` still reports CRITICAL after one fix round | the findings in `fix-log.md` | `blocked` |
+| 10 | a maintainer decision of the item cannot be followed (`SKILL.md` step 3.0: contradicts a standing rule, the constitution or another decision; not there at HEAD; makes *Expected* unreachable; needs an unstated public-claim change) - never resolved by following either side | the `decision` item of the step-3 row | `blocked` |
 
 A stop leaves: the work in progress committed on its branch
 (`[<NNN>] stopped: <reason>`), the item `blocked` on `main` with the reason

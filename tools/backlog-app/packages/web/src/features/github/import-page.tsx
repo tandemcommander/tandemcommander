@@ -264,6 +264,7 @@ export function GithubImportPage() {
                       {fresh ? (
                         <NativeSelect
                           aria-label={`Type of issue ${issue.number}`}
+                          className="min-w-[9.5rem]"
                           value={c.type}
                           onChange={(e) => choose(issue, { type: e.target.value as Choice["type"] })}
                         >
@@ -277,6 +278,7 @@ export function GithubImportPage() {
                       {fresh ? (
                         <NativeSelect
                           aria-label={`Area of issue ${issue.number}`}
+                          className="min-w-[9.5rem]"
                           value={c.area}
                           onChange={(e) => choose(issue, { area: e.target.value })}
                         >

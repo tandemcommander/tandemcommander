@@ -2990,6 +2990,25 @@ def change_type(bl: Backlog, it: Item, type_: str, who: str | None = None) -> li
 DECIDE_ACTIONS = "move:<section>[@N], set-type:<type>[,who:<who>][@N], park, close, keep"
 
 
+def append_to_section(it: Item, name: str, line: str) -> None:
+    """Adds one list line at the end of a body section, creating the section in its fixed place."""
+    blk = next((b for b in section_blocks(it) if b[0] == name), None)
+    if blk:
+        end = blk[2]
+        while end > blk[1] + 1 and not it.body[end - 1].strip():
+            end -= 1
+        it.body[end:end] = [line]
+        return
+    rank = KNOWN_HEADINGS.index(name)
+    at = next((i for n, i, _ in section_blocks(it) if n in KNOWN_HEADINGS and KNOWN_HEADINGS.index(n) > rank), None)
+    if at is None:
+        while it.body and not it.body[-1].strip():
+            it.body.pop()
+        it.body += ["", f"## {name}", "", line]
+    else:
+        it.body[at:at] = [f"## {name}", "", line, ""]
+
+
 def cmd_decide(bl: Backlog, args) -> int:
     bl.require_overview()
     it = bl.item(args.slug)
@@ -3048,6 +3067,10 @@ def cmd_decide(bl: Backlog, args) -> int:
             moved = f"moved to '{after}' (type / who changed)" + (f" at position {pos}" if pos else "")
         elif pos is not None:
             raise Refused(f"@{pos} places the row when the type / who move it to another section; it stays in '{after}'")
+    if it.header["type"] != "decision":
+        # feature 429 (review): the decided item is now work - the maintainer's decision binds its run,
+        # so it goes into ## Decisions too (the run reads that, not the log)
+        append_to_section(it, "Decisions", f"- Option {key}: {decision} ({today()})")
     bl.save_item(it)
     if added:
         notice(f"added the sections {', '.join(added)} with placeholders - write them")
