@@ -7,9 +7,12 @@
 
 #include "render.h"
 #include "htmlgen.h"
+#include "../../common/salviewrefresh.h" // feature 430: scroll keep, reload wait
 #include <string>
+#include <vector>
 
 class CTcWebHost;
+struct CMdFileWatch; // feature 430: the watch of the open file (viewer.cpp)
 
 class CViewerWindow : public CWindow
 {
@@ -57,6 +60,14 @@ public:
                             // the first copy; outside the page, so the page's CSS can
                             // neither hide nor fake it (review 1, M1)
 
+    // Feature 430 (specs/430-mdview-reload/data-model.md): every rebuild keeps the scroll offset;
+    // View > Refresh and Automatic refresh read the file again.
+    CSalScrollKeep ScrollKeep;   // read the offset -> navigate -> restore at the latest completion
+    std::wstring PendingFragment; // the fragment of the newest page (navigated after a read)
+    CSalReloadWait ReloadWait;   // the automatic reload: 300 ms wait, 3 retries, one error box
+    CMdFileWatch* Watch;         // non-NULL while g_autoRefresh and a file is shown
+    bool ErrorBoxOpen;           // this window shows its "could not be read" box
+
     int EnumFilesSourceUID;
     int EnumFilesCurrentIndex;
 
@@ -88,4 +99,17 @@ protected:
     void HideCopyNotice();
     void UpdateTitle();
     void EngineFailed();
+
+    // feature 430
+    void NavigateKept(const std::wstring& fragment); // a new page of DocVersion, offset kept
+    void NavigateNewest();
+    void OnNavigationCompleted(bool latest, bool success);
+    bool ReadSource(std::vector<BYTE>& bytes, bool& tooLarge, DWORD& err);
+    void Reload(bool automatic);
+    void ShowReloadError(DWORD err);
+    void DoReloadWait(CSalReloadWaitAction action);
+    void UpdateWatch(); // start or stop the watch to match g_autoRefresh
+    void StopWatch();
+    void OnWatchSignaled();
+    void SeamLog(const std::wstring& line); // Debug probe seam TC_MDVIEW_PROBE_SCROLL_LOG
 };

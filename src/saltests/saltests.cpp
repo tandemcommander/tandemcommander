@@ -85,6 +85,7 @@
 #include "salgrowpair.h"      // feature 293
 #include "salcodetable.h"     // feature 262
 #include "saldpirect.h"       // feature 424
+#include "salviewrefresh.h"   // feature 430
 #include "salregroot.h"       // feature 263
 #include "salcfgmigrate.h"    // feature 343
 #include "salexiforient.h"    // feature 267
@@ -29089,6 +29090,169 @@ static void TestDpiRect424()
     CHECK(SameRect424(o, 1500000, 1500000, 3000000, 3000000));
 }
 
+static void TestViewRefresh430()
+{
+    // --- the offset the engine reports (JSON of window.scrollY)
+    double y = -1;
+    CHECK(SalParseScrollOffset(L"0", &y) && y == 0);
+    CHECK(SalParseScrollOffset(L"1234", &y) && y == 1234);
+    CHECK(SalParseScrollOffset(L" 812.5 ", &y) && y == 812.5);
+    CHECK(SalParseScrollOffset(L"1.5e3", &y) && y == 1500);
+    CHECK(SalParseScrollOffset(L"-0", &y) && y == 0);
+    y = 7;
+    CHECK(!SalParseScrollOffset(L"null", &y) && y == 7); // unchanged on refusal
+    CHECK(!SalParseScrollOffset(L"\"12\"", &y));
+    CHECK(!SalParseScrollOffset(L"-0.5", &y));
+    CHECK(!SalParseScrollOffset(L"-12", &y));
+    CHECK(!SalParseScrollOffset(L"12x", &y));
+    CHECK(!SalParseScrollOffset(L"1e3x", &y));
+    CHECK(!SalParseScrollOffset(L"", &y));
+    CHECK(!SalParseScrollOffset(L"012", &y)); // JSON: no leading zero
+    CHECK(!SalParseScrollOffset(L"1.", &y));
+    CHECK(!SalParseScrollOffset(L".5", &y));
+    CHECK(!SalParseScrollOffset(L"1e", &y));
+    CHECK(!SalParseScrollOffset(L"1e999", &y));
+    CHECK(!SalParseScrollOffset(L"100000001", &y)); // above SAL_SCROLL_OFFSET_MAX
+    CHECK(SalParseScrollOffset(L"100000000", &y) && y == SAL_SCROLL_OFFSET_MAX);
+    CHECK(!SalParseScrollOffset(NULL, &y));
+    CHECK(!SalParseScrollOffset(L"1", NULL));
+    CHECK(!SalParseScrollOffset(L"1 2", &y));
+
+    // --- the offset the viewer writes back: locale-free, two decimals
+    wchar_t b[32];
+    SalFormatScrollOffset(0, b, 32);
+    CHECK(wcscmp(b, L"0.00") == 0);
+    SalFormatScrollOffset(1234, b, 32);
+    CHECK(wcscmp(b, L"1234.00") == 0);
+    SalFormatScrollOffset(812.5, b, 32);
+    CHECK(wcscmp(b, L"812.50") == 0);
+    SalFormatScrollOffset(-3, b, 32);
+    CHECK(wcscmp(b, L"0.00") == 0);
+    SalFormatScrollOffset(SAL_SCROLL_OFFSET_MAX * 2, b, 32);
+    CHECK(wcscmp(b, L"0.00") == 0);
+    SalFormatScrollOffset(SAL_SCROLL_OFFSET_MAX, b, 32);
+    CHECK(wcscmp(b, L"100000000.00") == 0);
+    double rt = 0;
+    SalFormatScrollOffset(4567.25, b, 32);
+    CHECK(SalParseScrollOffset(b, &rt) && rt == 4567.25); // what is written parses back
+    SalFormatScrollOffset(99.99, b, 4);                   // a short buffer stays terminated
+    CHECK(wcslen(b) == 3);
+
+    // --- the scroll-keep sequence
+    CSalScrollKeep k;
+    // the first page: nothing to read, no target
+    CHECK(k.Rebuild(false) == SSK_NAVIGATE && k.GetState() == CSalScrollKeep::Loading);
+    double t = -1;
+    CHECK(k.NavigationCompleted(true, true, &t) == SSK_NONE && t == -1 && k.GetPageShown());
+    CHECK(k.GetState() == CSalScrollKeep::Idle);
+    // a rebuild of a shown page reads first, navigates after the read, restores at the latest end
+    CHECK(k.Rebuild(false) == SSK_READ_THEN_NAVIGATE && k.GetState() == CSalScrollKeep::Reading);
+    CHECK(k.ReadDone(true, 800) == SSK_NAVIGATE);
+    CHECK(k.NavigationCompleted(false, false, &t) == SSK_NONE); // a superseded one: ignored
+    CHECK(k.NavigationCompleted(true, true, &t) == SSK_RESTORE && t == 800);
+    CHECK(k.GetState() == CSalScrollKeep::Idle);
+    // rapid rebuilds: while reading -> nothing; while loading -> navigate, the target is kept
+    CHECK(k.Rebuild(false) == SSK_READ_THEN_NAVIGATE);
+    CHECK(k.Rebuild(false) == SSK_NONE);
+    CHECK(k.ReadDone(true, 500) == SSK_NAVIGATE);
+    CHECK(k.Rebuild(false) == SSK_NAVIGATE);
+    CHECK(k.Rebuild(false) == SSK_NAVIGATE);
+    t = -1;
+    CHECK(k.NavigationCompleted(false, false, &t) == SSK_NONE && t == -1);
+    CHECK(k.NavigationCompleted(true, true, &t) == SSK_RESTORE && t == 500);
+    // a stale read result (no read running) does nothing
+    CHECK(k.ReadDone(true, 1) == SSK_NONE && k.GetState() == CSalScrollKeep::Idle);
+    // a fragment rebuild (a find match): no read, no restore over the jump
+    CHECK(k.Rebuild(true) == SSK_NAVIGATE);
+    CHECK(k.NavigationCompleted(true, true, &t) == SSK_NONE);
+    // a fragment arriving while reading drops the target; a later plain rebuild brings it back
+    CHECK(k.Rebuild(false) == SSK_READ_THEN_NAVIGATE);
+    CHECK(k.Rebuild(true) == SSK_NONE);
+    CHECK(k.ReadDone(true, 300) == SSK_NAVIGATE);
+    CHECK(k.NavigationCompleted(true, true, &t) == SSK_NONE);
+    CHECK(k.Rebuild(false) == SSK_READ_THEN_NAVIGATE);
+    CHECK(k.Rebuild(true) == SSK_NONE);
+    CHECK(k.Rebuild(false) == SSK_NONE);
+    CHECK(k.ReadDone(true, 301) == SSK_NAVIGATE);
+    t = -1;
+    CHECK(k.NavigationCompleted(true, true, &t) == SSK_RESTORE && t == 301);
+    // a fragment while loading drops the target
+    CHECK(k.Rebuild(false) == SSK_READ_THEN_NAVIGATE);
+    CHECK(k.ReadDone(true, 302) == SSK_NAVIGATE);
+    CHECK(k.Rebuild(true) == SSK_NAVIGATE);
+    CHECK(k.NavigationCompleted(true, true, &t) == SSK_NONE);
+    // a failed read: navigate without a target (the page opens at the top, as before 430)
+    CHECK(k.Rebuild(false) == SSK_READ_THEN_NAVIGATE);
+    CHECK(k.ReadDone(false, 999) == SSK_NAVIGATE);
+    CHECK(k.NavigationCompleted(true, true, &t) == SSK_NONE);
+    // a failed navigation: nothing restored, back to Idle, the next rebuild reads again
+    CHECK(k.Rebuild(false) == SSK_READ_THEN_NAVIGATE);
+    CHECK(k.ReadDone(true, 700) == SSK_NAVIGATE);
+    CHECK(k.NavigationCompleted(true, false, &t) == SSK_NONE && k.GetState() == CSalScrollKeep::Idle);
+    CHECK(k.Rebuild(false) == SSK_READ_THEN_NAVIGATE);
+    // a completion that comes while reading (Find Next's same-document jump) changes nothing
+    CHECK(k.NavigationCompleted(true, true, &t) == SSK_NONE && k.GetState() == CSalScrollKeep::Reading);
+    CHECK(k.ReadDone(true, 42) == SSK_NAVIGATE);
+    CHECK(k.NavigationCompleted(true, true, &t) == SSK_RESTORE && t == 42);
+    // Reset: no page -> the next rebuild does not read
+    k.Reset();
+    CHECK(!k.GetPageShown() && k.Rebuild(false) == SSK_NAVIGATE);
+    // a first page that failed shows nothing: the next rebuild does not read a page that is not there
+    CSalScrollKeep k2;
+    CHECK(k2.Rebuild(false) == SSK_NAVIGATE);
+    CHECK(k2.NavigationCompleted(true, false, &t) == SSK_NONE && !k2.GetPageShown());
+    CHECK(k2.Rebuild(false) == SSK_NAVIGATE);
+
+    // --- the automatic reload wait
+    CSalReloadWait w;
+    CHECK(w.TimerFired() == SRW_NONE); // no change, no read
+    CHECK(w.Changed() == SRW_START_TIMER && w.IsWaiting());
+    // a burst: every notification restarts the wait; one read after the last
+    CHECK(w.Changed() == SRW_START_TIMER);
+    CHECK(w.Changed() == SRW_START_TIMER);
+    CHECK(w.TimerFired() == SRW_READ && !w.IsWaiting());
+    CHECK(w.TimerFired() == SRW_NONE); // a second timer message reads nothing
+    CHECK(w.ReadResult(true) == SRW_NONE);
+    // a locked file: 3 retries, then the report
+    CHECK(w.Changed() == SRW_START_TIMER);
+    CHECK(w.TimerFired() == SRW_READ);
+    CHECK(w.ReadResult(false) == SRW_START_TIMER && w.GetFailures() == 1);
+    CHECK(w.TimerFired() == SRW_READ);
+    CHECK(w.ReadResult(false) == SRW_START_TIMER && w.GetFailures() == 2);
+    CHECK(w.TimerFired() == SRW_READ);
+    CHECK(w.ReadResult(false) == SRW_START_TIMER && w.GetFailures() == 3);
+    CHECK(w.TimerFired() == SRW_READ);
+    CHECK(w.ReadResult(false) == SRW_REPORT && w.IsBoxOpen());
+    // while the box is open: no timer, no read; a change is remembered
+    CHECK(w.Changed() == SRW_NONE && !w.IsWaiting());
+    CHECK(w.TimerFired() == SRW_NONE);
+    CHECK(w.BoxClosed() == SRW_START_TIMER && !w.IsBoxOpen());
+    CHECK(w.TimerFired() == SRW_READ);
+    // a retry that succeeds: no report, the count starts over
+    CHECK(w.ReadResult(false) == SRW_START_TIMER);
+    CHECK(w.TimerFired() == SRW_READ);
+    CHECK(w.ReadResult(true) == SRW_NONE && w.GetFailures() == 0);
+    // a change during the retries starts the wait again and the count over
+    CHECK(w.Changed() == SRW_START_TIMER);
+    CHECK(w.TimerFired() == SRW_READ);
+    CHECK(w.ReadResult(false) == SRW_START_TIMER);
+    CHECK(w.TimerFired() == SRW_READ);
+    CHECK(w.ReadResult(false) == SRW_START_TIMER && w.GetFailures() == 2);
+    CHECK(w.Changed() == SRW_START_TIMER && w.GetFailures() == 0);
+    // the box closed without a change in between: nothing
+    for (int i = 0; i <= SAL_RELOAD_RETRIES; i++)
+    {
+        CHECK(w.TimerFired() == SRW_READ);
+        CHECK(w.ReadResult(false) == (i < SAL_RELOAD_RETRIES ? SRW_START_TIMER : SRW_REPORT));
+    }
+    CHECK(w.BoxClosed() == SRW_NONE);
+    // Stop: everything forgotten
+    CHECK(w.Changed() == SRW_START_TIMER);
+    w.Stop();
+    CHECK(w.TimerFired() == SRW_NONE && !w.IsWaiting() && !w.IsBoxOpen());
+    CHECK(SAL_RELOAD_WAIT_MS == 300 && SAL_RELOAD_RETRIES == 3); // the maintainer's decisions
+}
+
 static void TestPluginIcons417()
 {
     // --- the id from the DLL name: exactly "<id>\<id>.spl", a known id, ASCII case ignored
@@ -29541,6 +29705,7 @@ int main(int argc, char** argv)
     TestIconSet416();
     TestPluginIcons417();
     TestDpiRect424();
+    TestViewRefresh430();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

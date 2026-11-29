@@ -27,9 +27,16 @@ extern BOOL g_savePos; // persist window placement
 extern WINDOWPLACEMENT g_wndPlacement;
 extern BOOL g_keepReady; // feature 065: keep the WebView2 engine warm
                          // for the session after the first view (FR-008)
+extern BOOL g_autoRefresh; // feature 430: Automatic refresh - every viewer window watches its file
+                           // and reloads it when it changes on disk; default off
 
 // [0,0] broadcast to open viewer windows: configuration changed
 #define WM_USER_VIEWERCFGCHNG (WM_APP + 3400)
+// [0,0] broadcast to open viewer windows: g_autoRefresh changed (feature 430) - start or stop the
+// watch, update the menu check mark
+#define WM_USER_AUTOREFRESHCHNG (WM_APP + 3401)
+
+void SetAutoRefresh(BOOL on); // feature 430: sets g_autoRefresh and tells every viewer window
 
 // --- viewer menu command ids (our own top-level window) ---
 #define CM_FILE_OPENTEXT 101
@@ -47,6 +54,8 @@ extern BOOL g_keepReady; // feature 065: keep the WebView2 engine warm
 #define CM_NEXTFILE 113
 #define CM_PREVFILE 114
 #define CM_VIEW_REMOTEIMG 115
+#define CM_VIEW_REFRESH 116     // feature 430: View > Refresh (F5)
+#define CM_VIEW_AUTOREFRESH 117 // feature 430: View > Automatic Refresh (checked)
 #define CM_SCHEME_FIRST 200 // 200..209 (one per theme)
 #define CM_SCHEME_NEXT 210
 #define CM_SCHEME_PREV 211

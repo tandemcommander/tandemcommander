@@ -1,0 +1,18 @@
+dpi424_probe (feature 424) 
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-11-29 15:47; registry key existed True; baseline -; theme default
+
+CV         AWARE  PASS        viewer 2, controller 2; browsers 1 '--embedded-browser-webview-dpi-awareness=2' awareness 2; main window 1, program 1
+GEO CV window (486,85)-(1775,1339) client 1273 x 1195 status 21 menubar 19
+MENU CV owner-drawn bar items 0 of 4
+CV         GEOMETRY PASS        page at (0,0) 1273 x 1174; client 1273 x 1195; status 21; window (486,85)-(1775,1339) client 1273 x 1195 status 21 menubar 19; no baseline
+CV         DPICHANGED PASS        sent ok; wanted (526,115)-(1615,1269), window (526,115)-(1615,1269); page at (0,0) 1073 x 1074; client 1073 x 1095; status 21
+MD         AWARE  PASS        viewer 2, controller 2; browsers 1 '--embedded-browser-webview-dpi-awareness=2' awareness 2; main window 1, program 1
+GEO MD window (147,70)-(1972,1338) client 1809 x 1209 status 0 menubar 19
+MENU MD owner-drawn bar items 0 of 4
+MD         GEOMETRY PASS        page at (0,0) 1809 x 1209; client 1809 x 1209; status 0; window (147,70)-(1972,1338) client 1809 x 1209 status 0 menubar 19; no baseline
+MD         DPICHANGED PASS        sent ok; wanted (187,100)-(1812,1268), window (187,100)-(1812,1268); page at (0,0) 1609 x 1109; client 1609 x 1109; status 0
+RUN        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 6806BC3F618C54723736BE9CB04E060F47E16A5694980F36DB1F17C1F5CB8F5C / after 6806BC3F618C54723736BE9CB04E060F47E16A5694980F36DB1F17C1F5CB8F5C
+
+Rows: PASS 7, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
