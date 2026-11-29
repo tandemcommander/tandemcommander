@@ -55,6 +55,9 @@ planning conversation produce a part of the item, which the autonomous run then 
   A: the body sections (*Problem*, *Evidence*, *Expected*, *Approach*, *Notes*, *Decisions*), the
   header fields (title, severity, effort, area, who, depends-on, related) and **new items** for the
   Inbox (a part split off in the discussion, a related defect found on the way).
+- Q: (added by the maintainer during planning) Is importing GitHub issues part of this feature? →
+  A: yes - the app has no control for it although its server route exists; user story 5 adds the
+  import page, the issue list and the issue assessment control (FR-027 - FR-032).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -214,6 +217,56 @@ pages and the board show the decision and attachment counts and the open proposa
 
 ---
 
+### User Story 5 - Importing GitHub issues from the app (Priority: P1)
+
+*Added 2026-11-29 at the maintainer's request during planning: "how do I import GitHub issues with
+the backlog web app - I found it nowhere; if it cannot be done through the app, it is a
+fundamental defect."* Measured: the server has the route (`POST /api/import-github`, feature 344)
+and the request schema, but no page of the web client calls it; the AI job `assess-issue` (344)
+has its server side but no control either. The backlog tool's `import-github` works from the
+command line only.
+
+The maintainer opens *Import from GitHub* in the app (from the navigation, the *Inbox* and the
+*New item* page). The page lists the repository's open issues - number, title, labels, author,
+age - and marks those already in the backlog (with a link to their item) and those the import
+skips (labelled fixed / duplicate / invalid / wontfix, pull requests). The maintainer selects
+issues and imports them, with the area, type and severity proposed from the labels and editable
+before the import; or imports every new issue with a label after a preview of what would be
+imported. The imported items land in the *Inbox*, the result lists their links. On an imported
+item, *Assess the issue (AI)* runs the existing assessment and shows its proposal (type, severity,
+area, summary, possible duplicate, a draft reply) for review and apply, like the other AI jobs.
+
+**Why this priority**: the maintainer named it fundamental; incoming issues are a main source of
+work and the app is the place the backlog is steered from.
+
+**Independent Test**: With a GitHub stand-in serving three open issues (one already imported, one
+labelled `duplicate`, one new), open the page; check the three rows and their marks; import the new
+one with an edited area; check the item in the *Inbox* with `issue.md`, the tray entry and undo;
+run the label preview and check that it lists the same decisions the import would make; run the
+assessment on the imported item and apply it.
+
+**Acceptance Scenarios**:
+
+1. **Given** open issues on GitHub, **When** the maintainer opens *Import from GitHub*, **Then** the
+   page lists each with number, title, labels, author and age, and marks imported (with the item's
+   link) and skipped ones (with the reason).
+2. **Given** selected new issues, **When** the maintainer imports them, **Then** each becomes an
+   *Inbox* item with its `issue.md`, the area / type / severity shown before the import, one tray
+   change for the import, and the result lists the new items with links.
+3. **Given** a label, **When** the maintainer asks for the preview, **Then** the page lists what
+   would be imported and what would be skipped, writing nothing; *Import* then imports exactly that.
+4. **Given** GitHub cannot be reached or refuses (rate limit), **When** the page loads or imports,
+   **Then** it shows the tool's reason and nothing is written; a retry works once GitHub answers.
+5. **Given** an imported item, **When** the maintainer runs *Assess the issue (AI)*, **Then** the
+   assessment's proposal is shown and can be applied (fields, *Problem* from the summary, the reply
+   draft into `reply.md`) or dismissed.
+6. **Given** an issue number typed directly (also a closed issue), **When** the maintainer imports
+   it, **Then** it is imported as the command line would, or refused with the tool's reason (a pull
+   request, already imported).
+7. **Given** the write gate is closed (a run on `main` for a moment, a merge open), **When** the
+   maintainer imports, **Then** the import control shows the gate's reason, as every changing
+   control does.
+
 ### Edge Cases
 
 - The conversation about the item a run works on: still allowed (as today, with the live snapshot);
@@ -349,11 +402,30 @@ pages and the board show the decision and attachment counts and the open proposa
   manual only: the loop and the backlog tool read no state of the app. An item blocked for another
   reason shows its reason and is released only through the existing *Unblock* control.
 
+**GitHub import (user story 5)**
+
+- **FR-027**: The app MUST have an *Import from GitHub* page reachable from the navigation, the
+  *Inbox* and the *New item* page.
+- **FR-028**: The page MUST list the open issues of the project's GitHub repository (number, title,
+  labels, author, created, link) with, per issue, the backlog item that holds it already or the
+  reason the import would skip it; the list comes from the backlog tool (one new read command), so
+  the app and the command line agree.
+- **FR-029**: The maintainer MUST be able to import selected issues - each with its area, type and
+  severity proposed from its labels and editable - and an issue by typed number; each import is a
+  change of the backlog (tray, undo, gate) through the backlog tool's `import-github`.
+- **FR-030**: The maintainer MUST be able to preview the import of a label (what would be imported
+  or skipped and why, nothing written) and then import it.
+- **FR-031**: An unreachable or refusing GitHub MUST show the tool's reason; nothing is written.
+- **FR-032**: An item whose source is a GitHub issue MUST offer *Assess the issue (AI)*: the
+  existing assessment job, its result shown for review, edit and apply or dismiss like the other
+  AI jobs.
+
 **Boundaries**
 
 - **FR-025**: Nothing of this feature sends data anywhere except the conversation to the local
-  Claude command-line tool, as today; attachments and decisions stay in the local repository until
-  the maintainer pushes it.
+  Claude command-line tool, as today, and the GitHub import's reads of the public issue list
+  (the backlog tool's existing GitHub requests, read-only); attachments and decisions stay in the
+  local repository until the maintainer pushes it.
 - **FR-026**: The existing conversation behaviour of feature 371 and the live run snapshot of
   feature 415 MUST keep working (the conversation about a running item, budget, idle end, reset,
   stop, at most five live conversations).
@@ -392,6 +464,9 @@ pages and the board show the decision and attachment counts and the open proposa
   file above the limit is refused without anything stored.
 - **SC-007**: Undo of an applied proposal and of an added or removed attachment restores the item
   byte for byte.
+- **SC-009**: From opening *Import from GitHub* to a new issue being an *Inbox* item takes the
+  maintainer under one minute and no command line; the page's list and marks equal what the
+  command line's import would do for the same issues (same imported / skipped decisions).
 - **SC-008**: Every existing test of the backlog app, the backlog tool and the loop still passes;
   items without decisions or attachments behave exactly as before.
 
