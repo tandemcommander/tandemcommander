@@ -1,7 +1,7 @@
 ---
 title: Bottom toolbar shows no Rename in Place (Shift+F6) when Shift is held
 type: improvement
-status: new
+status: open
 severity: 3
 area: panels-ui
 source: github#24
@@ -59,3 +59,4 @@ Related: `check-shift-f6-rename-in-place-with-a-real-keyboard-and-an` (the perso
 
 - 2026-11-29 — created (source github#24)
 - 2026-11-29 — fields set from the issue text and labels
+- 2026-11-29 — moved to Next position 1

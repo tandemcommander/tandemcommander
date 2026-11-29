@@ -1,7 +1,7 @@
 ---
 title: Code Viewer search: reuse the Find window text and last term, select it
 type: feature
-status: new
+status: open
 severity: 4
 area: other-plugins
 source: github#27
@@ -74,3 +74,4 @@ term (possibly inside a surrogate pair) - the "never cut" rule (097) applies to 
 
 - 2026-11-29 — created (source github#27)
 - 2026-11-29 — fields set from the issue text and labels
+- 2026-11-29 — moved to Next position 2

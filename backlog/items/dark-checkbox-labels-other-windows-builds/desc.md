@@ -1,13 +1,13 @@
 ---
 title: Dark theme: black checkbox labels in plug-in windows on some Windows builds
 type: bug
-status: new
+status: open
 severity: 4
 area: other-plugins
 source: leftover:427
 who: both
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-11-29
 verified: -
 effort: M
 feature: -
@@ -65,3 +65,4 @@ not known.
 
 - 2026-11-12 — created (source leftover:427)
 - 2026-11-12 — moved to Inbox
+- 2026-11-29 — moved to Next position 1

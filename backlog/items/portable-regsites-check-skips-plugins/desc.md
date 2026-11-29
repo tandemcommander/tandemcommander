@@ -1,13 +1,13 @@
 ---
 title: The portable registry-site check does not scan the plug-ins
 type: tech-debt
-status: new
+status: open
 severity: 4
 area: tooling
 source: review:428
 who: agent
 created: 2026-11-14
-updated: 2026-11-14
+updated: 2026-11-29
 verified: -
 effort: S
 feature: -
@@ -33,3 +33,4 @@ The check also scans `src/plugins/**` (and `src/common/*.h`) for direct registry
 ## Log
 
 - 2026-11-14 — created (source review:428)
+- 2026-11-29 — moved to Next position 2

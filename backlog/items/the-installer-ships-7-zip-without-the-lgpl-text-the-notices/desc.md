@@ -1,13 +1,13 @@
 ---
 title: The installer ships 7-Zip without the LGPL text the notices promise
 type: bug
-status: new
+status: open
 severity: 6
 area: build-release
 source: review:428
 who: agent
 created: 2026-11-14
-updated: 2026-11-14
+updated: 2026-11-29
 verified: -
 effort: S
 feature: -
@@ -33,3 +33,4 @@ The installer installs the same licence files as the portable ZIP (the GPL text,
 ## Log
 
 - 2026-11-14 — created (source review:428)
+- 2026-11-29 — moved to Next position 1
