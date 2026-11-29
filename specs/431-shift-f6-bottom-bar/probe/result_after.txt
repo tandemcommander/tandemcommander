@@ -1,6 +1,6 @@
-btb431_probe (feature 431) after
+btb431_probe (feature 431) after; language english.slg
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-11-29 17:50; registry key existed True; fixture C:\Users\pavel\AppData\Local\Temp\tc431\R
+Date    : 2026-11-29 18:27; registry key existed True; fixture C:\Users\pavel\AppData\Local\Temp\tc431\R
 
 BAR        START  PASS        bottom toolbar 1741x21, capture 1741x21 colours 281 top 88,5%
 BAR        MAP    PASS        buttons F1..F12 (Normal layer): 0-62 63-129 130-204 205-273 274-337 338-419 420-487 488-544 545-617 618-690 691-768 769-851
@@ -13,6 +13,6 @@ BAR        S-F6-CLICK PASS        click on F6 in the Shift layer: edit 'a.txt'
 BAR        S-F6-UPDIR PASS        '..' focused, Shift layer True: F6 enabled False; click: no edit; a.txt still there True
 BAR        S-F6-ARC PASS        panel in 'C:\Users\pavel\AppData\Local\Temp\tc431\R\arch.zip', inner.txt focused, Shift layer True: F6 enabled False; click: no edit
 BAR        RELEASED PASS        Shift released: the Normal layer is back (F3 as before): True
-Registry: restored; identical=True; SHA-256 before 6806BC3F618C54723736BE9CB04E060F47E16A5694980F36DB1F17C1F5CB8F5C / after 6806BC3F618C54723736BE9CB04E060F47E16A5694980F36DB1F17C1F5CB8F5C
+Registry: restored; identical=True; SHA-256 before CC4AFE042DF7EAC07040E86B3B27A34A9C75B1465C143D2A0D1A442E5B6FEC2C / after CC4AFE042DF7EAC07040E86B3B27A34A9C75B1465C143D2A0D1A442E5B6FEC2C
 
 Rows: PASS 11, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

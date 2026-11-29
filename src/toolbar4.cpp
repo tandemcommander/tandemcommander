@@ -1059,7 +1059,8 @@ BOOL CMainToolBar::FillTII(int tbbeIndex, TLBI_ITEM_INFO2* tii, BOOL fillName)
         TRACE_E("tbbeIndex = " << tbbeIndex);
         return FALSE;
     }
-    if (ToolBarButtons[tbbeIndex].ImageIndex == 0xFFFF)
+    // feature 431: -1 is a separator - never read ToolBarButtons[-1] (it read the memory before the table)
+    if (tbbeIndex != -1 && ToolBarButtons[tbbeIndex].ImageIndex == 0xFFFF)
     {
         // stara polozka, ktera v teto verzi byla zrusena
         return FALSE;
