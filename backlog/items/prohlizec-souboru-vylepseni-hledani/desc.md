@@ -1,0 +1,76 @@
+---
+title: Code Viewer search: reuse the Find window text and last term, select it
+type: feature
+status: new
+severity: 4
+area: other-plugins
+source: github#27
+who: agent
+created: 2026-11-29
+updated: 2026-11-29
+verified: -
+effort: M
+feature: -
+related: []
+depends-on: []
+reason: -
+---
+
+# Code Viewer search: reuse the Find window text and last term, select it
+
+## Problem
+
+A user who searches files for a text and views the results has to type or paste the text again
+in every viewer window. The reporter asks for three things in the viewer's search:
+
+1. **Take the Find window's text.** After *Find Files* with *Containing* "test", F3 on a found
+   file opens the viewer; the next F3 should search "test" at once.
+2. **Remember the last term.** A viewer opened later from an ordinary panel should start with
+   the term searched last, so that several files can be checked for one string quickly.
+3. **Select the pre-filled term.** Ctrl+F opens the find dialog with the previous term not
+   selected; the user has to delete it before typing or pasting a new one.
+
+## Evidence
+
+GitHub issue #27 (https://github.com/tandemcommander/tandemcommander/issues/27), two
+screenshots; version not stated (opened 2026-11-10, 0.3.0 was current). At a8f3c7fc, by reading:
+
+- F3 on a text file opens the **Code Viewer** plug-in, not the built-in viewer (trap recorded
+  in 311). Its term is per window: `CViewerWindow::FindText[256]` (`src/plugins/codeview/viewer.h:48`)
+  is cleared in the window's constructor (`src/plugins/codeview/viewer.cpp:396`), so nothing
+  survives to the next window and nothing comes from the Find window (points 1 and 2).
+- `FindDlgProc` (`src/plugins/codeview/viewer.cpp:303`) fills `IDC_FIND_TEXT` with
+  `SetDlgItemTextW` in `WM_INITDIALOG` and sets no selection; whether the dialog manager selects
+  it was not measured (point 3).
+- The built-in viewer already does points 1 and 2: `CFindDialog::UpdateInternalViewerData`
+  (`src/finddlg1.cpp:2564`) copies *Containing* into `GlobalFindDialog` when
+  `Configuration.CopyFindText` is on, and `GlobalFindDialog` (`src/viewer.h:456`) initialises
+  every new viewer window.
+
+## Expected
+
+In the Code Viewer: a window opened from the Find window starts with the Find window's
+*Containing* text (and Case / Whole word where they map), so F3 searches it at once; a window
+opened from a panel starts with the term searched last in any Code Viewer window of the session
+(kept across windows, optionally across sessions in the plug-in's configuration); Ctrl+F opens the
+dialog with the pre-filled term fully selected, so typing or pasting replaces it. A hidden-desktop
+probe checks each of the three (the dialog's `EM_GETSEL` covers the whole text; F3 in a fresh
+window highlights the term).
+
+## Notes
+
+Severity 4: importance of a usual request - each search works, but repeating a term across files
+costs a copy and paste every time; one reporter; GitHub labels: enhancement, ai backlog.
+Not verified which viewer the reporter used: if it was the built-in viewer, points 1-2 may
+already work (with the *Copy find text* option) and only point 3 needs checking there - reproduce
+on the build first. Point 1 needs a way to hand the Find window's text to a plug-in viewer (the
+core copies it only into the built-in viewer); the plug-in ABI is append-only (contract in
+`specs/NNN-*/contracts/`). The Markdown Viewer has the same per-window find
+(`CM_EDIT_FIND`, `src/plugins/mdview/viewer.cpp:98`) - decide in the feature whether it joins.
+By reading: `FindDlgProc` reads the term with `GetDlgItemTextW(..., 256)`, which cuts a longer
+term (possibly inside a surrogate pair) - the "never cut" rule (097) applies to the new code.
+
+## Log
+
+- 2026-11-29 — created (source github#27)
+- 2026-11-29 — fields set from the issue text and labels

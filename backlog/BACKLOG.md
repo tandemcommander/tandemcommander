@@ -279,6 +279,9 @@ Last triaged: 2026-11-12
 | [The portable registry-site check does not scan the plug-ins](items/portable-regsites-check-skips-plugins/desc.md) | tech-debt | 4 | tooling | review:428 | 2026-11-14 |
 | [The installer ships 7-Zip without the LGPL text the notices promise](items/the-installer-ships-7-zip-without-the-lgpl-text-the-notices/desc.md) | bug | 6 | build-release | review:428 | 2026-11-14 |
 | [Configuration offers the update level in an unpacked copy that can only notify](items/update-level-offered-in-unpacked-copy/desc.md) | bug | 3 | panels-ui | review:428 | 2026-11-14 |
+| [Bottom toolbar shows no Rename in Place (Shift+F6) when Shift is held](items/prejmenovani-souboru/desc.md) | improvement | 3 | panels-ui | github#24 | 2026-11-29 |
+| [Markdown Viewer: reload the open file (F5, optionally on change on disk)](items/prohlizec-markdown-refresh/desc.md) | feature | 4 | other-plugins | github#35 | 2026-11-29 |
+| [Code Viewer search: reuse the Find window text and last term, select it](items/prohlizec-souboru-vylepseni-hledani/desc.md) | feature | 4 | other-plugins | github#27 | 2026-11-29 |
 
 ## Parked
 
