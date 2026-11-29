@@ -49,13 +49,15 @@ screenshots; version not stated (opened 2026-11-10, 0.3.0 was current). At a8f3c
 
 ## Expected
 
-In the Code Viewer: a window opened from the Find window starts with the Find window's
-*Containing* text (and Case / Whole word where they map), so F3 searches it at once; a window
-opened from a panel starts with the term searched last in any Code Viewer window of the session
-(kept across windows, optionally across sessions in the plug-in's configuration); Ctrl+F opens the
-dialog with the pre-filled term fully selected, so typing or pasting replaces it. A hidden-desktop
-probe checks each of the three (the dialog's `EM_GETSEL` covers the whole text; F3 in a fresh
-window highlights the term).
+In the Code Viewer:
+
+- A window opened from the Find window (with *Copy find text* on) starts with the Find window's *Containing* text and its Case / Whole words, so F3 searches it at once.
+- A window opened from a panel starts with the term searched last in any viewer of the session, the built-in viewer or the Code Viewer. A Code Viewer search updates the core's state, so the built-in viewer's next search starts with it too.
+- After a restart, the term saved by the core (`VIEWER_FINDTEXT_REG`) is offered again.
+- Ctrl+F opens the dialog with the pre-filled term fully selected, so typing or pasting replaces it.
+- A term longer than the buffer is refused, never cut.
+
+The new interface methods have `saltests` checks or a contract test, including the refusal of a text that does not fit. A hidden-desktop probe checks each of the three points: F3 in a fresh window opened from Find highlights the *Containing* term; a window opened from a panel starts with the last term; the dialog's `EM_GETSEL` covers the whole text.
 
 ## Decisions
 
@@ -83,3 +85,4 @@ term (possibly inside a surrogate pair) - the "never cut" rule (097) applies to 
 - 2026-11-29 — moved to Next position 2
 - 2026-11-29 — blocked: needs a maintainer decision: point 1 needs an addition to the plug-in interface - see plug-in-interface-give-plug-in-viewers-the-find-window-text
 - 2026-11-29 — planning conversation: The maintainer's answers: option A, read and write
+- 2026-11-29 — planning conversation: Expected follows the shared-state decision: persistence through the core, not the plug-in configuration
