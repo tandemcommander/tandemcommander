@@ -3692,7 +3692,7 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
             GetWindowPlacement(HWindow, &Configuration.WindowPlacement);
         }
         Configuration.DefViewMode = DefViewMode;
-        GlobalFindDialog = FindDialog;
+        ViewerFindStateStore(FindDialog); // feature 432: under ViewerFindStateCS
         if (Configuration.WrapText != WrapText ||
             Configuration.CodePageAutoSelect != CodePageAutoSelect ||
             strcmp(Configuration.DefaultConvert, DefaultConvert) != 0)

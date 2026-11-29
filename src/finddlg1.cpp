@@ -2569,23 +2569,27 @@ void CFindDialog::UpdateInternalViewerData()
     if (Configuration.CopyFindText &&
         SalWindowTextFitsU8(GetDlgItem(HWindow, IDC_FIND_CONTAINING), FIND_TEXT_LEN))
     { // Alt+F3 never reaches here, so no alternate viewer...
-        CFindSetDialog oldGlobalFindDialog = GlobalFindDialog;
+        // feature 432: the controls are read into a copy of the shared state, which is stored with
+        // the history under ViewerFindStateCS (plugin viewers read and write it from their threads)
+        CFindSetDialog state(NULL /* ignored */, 0 /* ignored */, 0 /* ignored */);
+        ViewerFindStateGet(state);
 
-        GlobalFindDialog.Forward = TRUE;
+        state.Forward = TRUE;
         CTransferInfo dummyTI(HWindow, ttDataFromWindow);
-        dummyTI.CheckBox(IDC_FIND_WHOLE, GlobalFindDialog.WholeWords);
-        dummyTI.CheckBox(IDC_FIND_CASE, GlobalFindDialog.CaseSensitive);
-        dummyTI.CheckBox(IDC_FIND_HEX, GlobalFindDialog.HexMode);
-        dummyTI.CheckBox(IDC_FIND_REGULAR, GlobalFindDialog.Regular);
-        dummyTI.EditLine(IDC_FIND_CONTAINING, GlobalFindDialog.Text, FIND_TEXT_LEN);
+        dummyTI.CheckBox(IDC_FIND_WHOLE, state.WholeWords);
+        dummyTI.CheckBox(IDC_FIND_CASE, state.CaseSensitive);
+        dummyTI.CheckBox(IDC_FIND_HEX, state.HexMode);
+        dummyTI.CheckBox(IDC_FIND_REGULAR, state.Regular);
+        dummyTI.EditLine(IDC_FIND_CONTAINING, state.Text, FIND_TEXT_LEN);
 
-        HistoryComboBox(NULL, dummyTI, 0, GlobalFindDialog.Text,
-                        (int)strlen(GlobalFindDialog.Text),
-                        !GlobalFindDialog.Regular && GlobalFindDialog.HexMode,
+        CEnterCriticalSection lock(ViewerFindStateCS);
+        HistoryComboBox(NULL, dummyTI, 0, state.Text,
+                        (int)strlen(state.Text),
+                        !state.Regular && state.HexMode,
                         VIEWER_HISTORY_SIZE,
                         ViewerHistory, TRUE);
-        if (!dummyTI.IsGood()) // something went wrong (hex mode)
-            GlobalFindDialog = oldGlobalFindDialog;
+        if (dummyTI.IsGood()) // otherwise something went wrong (hex mode): the state stays as it was
+            GlobalFindDialog = state;
     }
 }
 

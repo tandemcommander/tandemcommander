@@ -55,7 +55,8 @@ extern char* ViewerHistory[VIEWER_HISTORY_SIZE];
 void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
                      int textLen, BOOL hexMode, int historySize, char* history[],
                      BOOL changeOnlyHistory = FALSE,
-                     BOOL stripPasswords = FALSE); // feature 085: TRUE for a history that can hold addresses
+                     BOOL stripPasswords = FALSE,             // feature 085: TRUE for a history that can hold addresses
+                     CCriticalSection* historyCS = NULL);     // feature 432: held while 'history' is read or changed
 void DoHexValidation(HWND edit, const int textLen);
 void ConvertHexToString(char* text, char* hex, int& len);
 
@@ -454,6 +455,33 @@ extern const char* CVIEWERWINDOW_CLASSNAME; // viewer window class
 extern CWindowQueue ViewerWindowQueue; // list of all viewer windows
 
 extern CFindSetDialog GlobalFindDialog; // for initializing a new viewer window
+
+// feature 432: the viewer find state (GlobalFindDialog) and ViewerHistory are shared by the
+// threads of the program - the Find window's, every built-in viewer window's, the main thread -
+// and, through GetViewerFindStateW / SetViewerFindStateW (plugin interface 110), by plugin viewers
+// of any thread. Every access holds ViewerFindStateCS; it is never held across a message box or a
+// message sent to another thread's window.
+extern CCriticalSection ViewerFindStateCS;
+void ViewerFindStateGet(CFindSetDialog& out);  // a copy of GlobalFindDialog's values
+void ViewerFindStateStore(CFindSetDialog& in); // GlobalFindDialog = 'in' (values only)
+
+// holds ViewerFindStateCS for its scope when 'on' (code shared by several histories)
+class CViewerFindHistoryLock
+{
+    BOOL On;
+
+public:
+    CViewerFindHistoryLock(BOOL on) : On(on)
+    {
+        if (On)
+            ViewerFindStateCS.Enter();
+    }
+    ~CViewerFindHistoryLock()
+    {
+        if (On)
+            ViewerFindStateCS.Leave();
+    }
+};
 
 extern BOOL UseCustomViewerFont; // if TRUE, use the ViewerLogFont structure stored in the configuration; otherwise default values
 extern LOGFONT ViewerLogFont;

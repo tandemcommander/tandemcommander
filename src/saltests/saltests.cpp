@@ -134,6 +134,8 @@
 #include "salsortarrow.h"      // feature 407
 #include "saliconset.h"        // feature 416
 #include "salbottombar.h"      // feature 431
+#define SAL_VIEWERFIND_CONVERTERS
+#include "salviewerfind.h"     // feature 432
 #define NANOSVG_IMPLEMENTATION    // feature 416: the program's rasterizer, offline
 #include "dep/nanosvg/nanosvg.h"
 #define NANOSVGRAST_IMPLEMENTATION
@@ -29142,6 +29144,82 @@ static void TestBottomBarLabel431()
     }
 }
 
+// feature 432: the viewer find state shared with plug-in viewers (src/common/salviewerfind.h) - a
+// term is whole or refused, never cut; the flags; what a write and a new plug-in window do
+static void TestViewerFind432()
+{
+    const int stateBytes = 201; // FIND_TEXT_LEN of the core: 200 bytes + the terminator
+    char u8[stateBytes];
+    // 200 ASCII bytes fit, 201 are refused (the buffer holds "" then, never a prefix)
+    std::wstring a200(200, L'a'), a201(201, L'a');
+    CHECK(SalViewerFindTermToU8(a200.c_str(), u8, stateBytes) && strlen(u8) == 200);
+    memset(u8, 'x', sizeof(u8));
+    CHECK(!SalViewerFindTermToU8(a201.c_str(), u8, stateBytes) && u8[0] == 0);
+    // CJK: 66 letters = 198 bytes fit, 67 = 201 bytes are refused (67 UTF-16 units only)
+    std::wstring c66, c67;
+    for (int i = 0; i < 67; i++)
+    {
+        if (i < 66)
+            c66 += (wchar_t)(0x4E01 + i);
+        c67 += (wchar_t)(0x4E01 + i);
+    }
+    CHECK(SalViewerFindTermToU8(c66.c_str(), u8, stateBytes) && strlen(u8) == 198);
+    memset(u8, 'x', sizeof(u8));
+    CHECK(!SalViewerFindTermToU8(c67.c_str(), u8, stateBytes) && u8[0] == 0);
+    // a pair across the end: 198 'a' + U+1F600 (4 bytes) = 202 bytes refused, 196 + it = 200 fit
+    std::wstring p198(198, L'a'), p196(196, L'a');
+    p198 += L"\xD83D\xDE00";
+    p196 += L"\xD83D\xDE00";
+    CHECK(!SalViewerFindTermToU8(p198.c_str(), u8, stateBytes) && u8[0] == 0);
+    CHECK(SalViewerFindTermToU8(p196.c_str(), u8, stateBytes) && strlen(u8) == 200);
+    // NULL, empty, no buffer: refused
+    CHECK(!SalViewerFindTermToU8(NULL, u8, stateBytes) && u8[0] == 0);
+    CHECK(!SalViewerFindTermToU8(L"", u8, stateBytes) && u8[0] == 0);
+    CHECK(!SalViewerFindTermToU8(L"x", NULL, stateBytes));
+    CHECK(!SalViewerFindTermToU8(L"x", u8, 0));
+    // a lone surrogate survives write and read (WTF-8 ED A0 80)
+    const wchar_t lone[] = {L'a', 0xD800, L'b', 0};
+    CHECK(SalViewerFindTermToU8(lone, u8, stateBytes) && strcmp(u8, "a\xED\xA0\x80"
+                                                                       "b") == 0);
+    WCHAR w[201];
+    CHECK(SalViewerFindTermToW(u8, w, 201) && wcscmp(w, lone) == 0);
+    // read: whole or refused; a too small buffer gets "" (never a prefix)
+    CHECK(SalViewerFindTermToW("needle", w, 7) && wcscmp(w, L"needle") == 0);
+    w[0] = L'x';
+    CHECK(!SalViewerFindTermToW("needle", w, 6) && w[0] == 0);
+    CHECK(SalViewerFindTermToW("", w, 1) && w[0] == 0);  // empty term: TRUE, ""
+    CHECK(SalViewerFindTermToW(NULL, w, 1) && w[0] == 0); // no term: as empty
+    CHECK(!SalViewerFindTermToW("x", NULL, 5));
+    CHECK(!SalViewerFindTermToW("x", w, 0));
+    w[0] = L'x';
+    CHECK(!SalViewerFindTermToW("\xC3", w, 201) && w[0] == 0); // not decodable: refused
+    // 200 bytes of the state always fit SALVIEWERFIND_TEXTSIZE (201) WCHARs
+    CHECK(SalViewerFindTermToU8(a200.c_str(), u8, stateBytes) && SalViewerFindTermToW(u8, w, 201) && wcslen(w) == 200);
+    CHECK(SalViewerFindTermToU8(c66.c_str(), u8, stateBytes) && SalViewerFindTermToW(u8, w, 201) && c66 == w);
+    // the flags
+    CHECK(SalViewerFindPackFlags(TRUE, FALSE, FALSE, FALSE) == SAL_VIEWERFIND_CASESENSITIVE);
+    CHECK(SalViewerFindPackFlags(FALSE, TRUE, TRUE, TRUE) == (SAL_VIEWERFIND_WHOLEWORDS | SAL_VIEWERFIND_HEXMODE | SAL_VIEWERFIND_REGULAR));
+    CHECK(SalViewerFindPackFlags(FALSE, FALSE, FALSE, FALSE) == 0);
+    BOOL cs = 7, ww = 7, hx = 7, re = 7;
+    SalViewerFindUnpackFlags(SAL_VIEWERFIND_WHOLEWORDS | SAL_VIEWERFIND_REGULAR, &cs, &ww, &hx, &re);
+    CHECK(cs == FALSE && ww == TRUE && hx == FALSE && re == TRUE);
+    SalViewerFindUnpackFlags(0xFFFF, &cs, NULL, NULL, &re); // NULLs allowed
+    CHECK(cs == TRUE && re == TRUE);
+    // a write: Case / Whole words taken, Hex and Regular off, other bits ignored
+    int c = 0, wh = 1, h = 1, r = 1;
+    SalViewerFindApplyWrite(SAL_VIEWERFIND_CASESENSITIVE | SAL_VIEWERFIND_HEXMODE | SAL_VIEWERFIND_REGULAR | 0x100, &c, &wh, &h, &r);
+    CHECK(c == TRUE && wh == FALSE && h == FALSE && r == FALSE);
+    SalViewerFindApplyWrite(SAL_VIEWERFIND_WHOLEWORDS, &c, &wh, &h, &r);
+    CHECK(c == FALSE && wh == TRUE && h == FALSE && r == FALSE);
+    // a new plug-in window takes a plain term only
+    CHECK(SalViewerFindTakeForView(TRUE, L"needle", SAL_VIEWERFIND_CASESENSITIVE | SAL_VIEWERFIND_WHOLEWORDS));
+    CHECK(!SalViewerFindTakeForView(TRUE, L"41 42", SAL_VIEWERFIND_HEXMODE));
+    CHECK(!SalViewerFindTakeForView(TRUE, L"a.*b", SAL_VIEWERFIND_REGULAR));
+    CHECK(!SalViewerFindTakeForView(TRUE, L"", 0));
+    CHECK(!SalViewerFindTakeForView(TRUE, NULL, 0));
+    CHECK(!SalViewerFindTakeForView(FALSE, L"needle", 0));
+}
+
 static void TestViewRefresh430()
 {
     // --- the offset the engine reports (JSON of window.scrollY)
@@ -29773,6 +29851,7 @@ int main(int argc, char** argv)
     TestDpiRect424();
     TestViewRefresh430();
     TestBottomBarLabel431();
+    TestViewerFind432();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

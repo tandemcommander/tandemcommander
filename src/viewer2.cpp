@@ -373,7 +373,9 @@ BOOL OpenViewer(const char* name, CViewType mode, int left, int top, int width, 
                                             enumFileNamesSourceUID, enumFileNamesLastFileIndex);
     if (view != NULL)
     {
-        view->InitFindDialog(GlobalFindDialog);
+        CFindSetDialog findState(NULL /* ignored */, 0 /* ignored */, 0 /* ignored */);
+        ViewerFindStateGet(findState); // feature 432: a copy taken under ViewerFindStateCS
+        view->InitFindDialog(findState);
         if (returnLock)
         {
             *lock = view->GetLockObject();

@@ -2378,6 +2378,9 @@ public:
     virtual BOOL WINAPI IsPortableEdition();
     virtual BOOL WINAPI GetUserDataFolderW(int kind, WCHAR* buf, int bufSize);
     virtual BOOL WINAPI GetInstanceScopeSuffix(char* buf, int bufSize);
+    // feature 432, interface version 110
+    virtual BOOL WINAPI GetViewerFindStateW(WCHAR* text, int textSize, DWORD* flags);
+    virtual BOOL WINAPI SetViewerFindStateW(const WCHAR* text, DWORD flags);
 };
 
 //
