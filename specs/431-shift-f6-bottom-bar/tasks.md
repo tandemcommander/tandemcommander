@@ -28,7 +28,7 @@
 
 **Independent test**: probe rows S-F6-UPDIR, S-F6-ARC.
 
-- [ ] T010 [US2] Confirm by reading that the bottom bar's state comes only from `ToolBarButtons[].Enabler` (`CBottomToolBar::SetState` + `UpdateItemsState`) = `EnablerQuickRename`, the Files menu entry's enabler; record in `specs/431-shift-f6-bottom-bar/fix-log.md`
+- [ ] T010 [US2] Confirm by reading that the bottom bar's state comes only from `ToolBarButtons[].Enabler` (`CBottomToolBar::SetState` + `UpdateItemsState`) = `EnablerQuickRename`, the Files menu entry's enabler; and that the tooltip is `IDS_MENU_FILES_RENAMEINPLACE` with its key stripped (`CBottomToolBar::OnGetToolTip`, `PrepareToolTipText(.., TRUE)`) and no `&` in its eight translations (analyze C1: the probe cannot read the tooltip window); record in `specs/431-shift-f6-bottom-bar/fix-log.md`
 
 ## Phase 5: User Story 3 - Nothing else changes (P3)
 
