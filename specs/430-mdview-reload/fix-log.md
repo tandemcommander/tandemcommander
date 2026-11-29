@@ -207,3 +207,36 @@ uses neither addition). Findings and what was done:
 
 Checks after the fixes: `.\build.cmd` BUILD SUCCEEDED; `saltests: 287684 checks, 0 failed`;
 `reload430_probe` **PASS 26, FAIL 0, NOT DRIVEN 1** (PAGEF5), registry restored and identical.
+
+### Review 2 (independent agent, refute-first, with review 1's findings)
+
+No MUST. Re-ran on the branch HEAD build: `reload430_probe` PASS 26 / FAIL 0 / NOT DRIVEN 1 (LOADRACE:
+34 second rebuilds during a load, 0 lost), saltests 287684 / 0; enumerated the callers (every
+rebuild through `NavigateKept`, `OpenFile` once per window, codeview untouched, `BroadcastMessage`
+posts); all ten decisions followed. Its own probes showed no defect: a watch overflow (ok, 0 bytes
+-> treated as a change, the next read issued), UNC folders (`\\?\UNC\localhost\C$` opens), a flash
+to the top (12 F5 + 12 View Source rounds, ~55 PrintWindow frames each, never at the top - the
+composition, not the screen), a reload while minimized (3000 -> 3000, 0 px after restoring).
+
+- **SHOULD - focus theft by an automatic reload, not proven**: the host's `NavigationCompleted`
+  called `MoveFocus` for every navigation; before 430 nearly always after the user's own action,
+  now also for a reload of a background viewer while the user types in an editor (the hidden
+  desktop has no foreground window, so it could not be decided there). Fixed in the host:
+  `MoveFocus` at a completed navigation only when the viewer's root window is the foreground
+  window (`GetForegroundWindow() == GetAncestor(parent, GA_ROOT)`); both viewers forward
+  `WM_SETFOCUS` to the page (mdview `viewer.cpp`, codeview `viewer.cpp:1240`), so the focus still
+  lands in the page when the user comes back. A line of the release checklist (an editor in the
+  foreground keeps the keyboard while the viewer reloads).
+- NOTE - a save by rename (`MoveFileEx(REPLACE_EXISTING)`) onto the file fails while the viewer's
+  read holds it open (any reader - an indexer, an antivirus - does the same; the writer keeps its
+  temporary file; `ReplaceFile` and writing in place succeed): a limit in the CHANGELOG entry.
+- NOTE - the Configuration dialog applied its stale checkbox when a viewer's menu had changed the
+  option while the dialog was open: fixed - OK changes the option only when the user changed the
+  checkbox (the state shown is kept in `DWLP_USER`). (*Keep ready* behaves as before.)
+- NOTE - closing steps and the release checklist lines: done at closing.
+- NOTE - unattended close: confirmed nothing is used after it is freed (accepted in review 1).
+
+Checks after the fixes: `.\build.cmd` BUILD SUCCEEDED; `reload430_probe` PASS 26, FAIL 0, NOT
+DRIVEN 1; `copy408_probe` (keyboard focus rows) PASS 19, FAIL 0, NOT DRIVEN 1 (SHOWN, as in its own
+record); `dpi424_probe` PASS 7, FAIL 0. No third review: review 2 had no MUST; its SHOULD fix and
+the dialog fix are two guarded lines, re-checked by the three probes above.

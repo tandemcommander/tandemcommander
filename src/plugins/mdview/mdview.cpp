@@ -242,6 +242,9 @@ static INT_PTR CALLBACK CfgDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lP
     case WM_INITDIALOG:
         CheckDlgButton(hDlg, IDC_CFG_KEEPREADY, g_keepReady ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_CFG_AUTOREFRESH, g_autoRefresh ? BST_CHECKED : BST_UNCHECKED); // feature 430
+        // feature 430 (review 2): the state shown - OK changes the option only when the user changed
+        // the checkbox, not when a viewer's menu changed the option while the dialog was open
+        SetWindowLongPtr(hDlg, DWLP_USER, (LONG_PTR)(g_autoRefresh ? 1 : 0));
         SalamanderGeneral->ThemeApplyToDialog(hDlg);
         return TRUE;
     case WM_COMMAND:
@@ -252,7 +255,8 @@ static INT_PTR CALLBACK CfgDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lP
                 MdKeeperDisarm(); // turning off releases the kept-ready engine now (FR-008)
             g_keepReady = keep;   // turning on applies from the next view
             BOOL autoRefresh = IsDlgButtonChecked(hDlg, IDC_CFG_AUTOREFRESH) == BST_CHECKED;
-            if ((autoRefresh ? TRUE : FALSE) != g_autoRefresh)
+            BOOL shown = GetWindowLongPtr(hDlg, DWLP_USER) != 0;
+            if (autoRefresh != shown && autoRefresh != g_autoRefresh)
                 SetAutoRefresh(autoRefresh); // feature 430: every open window at once
             EndDialog(hDlg, IDOK);
             return TRUE;

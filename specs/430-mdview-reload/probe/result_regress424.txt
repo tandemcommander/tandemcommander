@@ -1,6 +1,6 @@
 dpi424_probe (feature 424) 
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-11-29 15:47; registry key existed True; baseline -; theme default
+Date    : 2026-11-29 16:52; registry key existed True; baseline -; theme default
 
 CV         AWARE  PASS        viewer 2, controller 2; browsers 1 '--embedded-browser-webview-dpi-awareness=2' awareness 2; main window 1, program 1
 GEO CV window (486,85)-(1775,1339) client 1273 x 1195 status 21 menubar 19

@@ -498,7 +498,11 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
             [impl](ICoreWebView2*, ICoreWebView2NavigationCompletedEventArgs* args) -> HRESULT
             {
                 TRACE_I(impl->cfg.TraceName << ": navigation completed (t=" << GetTickCount64() << " ms)");
-                if (impl->controller)
+                // feature 430 (review 2): only while the viewer is the foreground window - an
+                // automatic reload in a background viewer must not take the keyboard from the
+                // editor the user types in; both viewers forward WM_SETFOCUS to the page, so the
+                // focus lands there when the user comes back
+                if (impl->controller && GetForegroundWindow() == GetAncestor(impl->parent, GA_ROOT))
                     impl->controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
                 // feature 430: an unknown id (not our document's, or a same-document jump that
                 // raised no NavigationStarting) is never the latest
