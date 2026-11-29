@@ -41,6 +41,26 @@ Viewer window"):
 - *Automatic refresh* is switched by a checked item *View > Automatic Refresh* and by the same checkbox in the plug-in's *Configuration* dialog; both control the one global setting, and a change in one window applies at once to every open Markdown Viewer window - one setting, no per-window state (2026-11-29) - binding
 - *Automatic refresh* is off by default - the viewer never starts watching files unless the user turns it on (2026-11-29) - binding
 
+### Session 2026-11-29
+
+- Q: Where do the two new commands go in the menu, and with which mnemonics? → A: at the end of
+  the *View* menu after a separator: `Re&fresh` with `F5` and `&Automatic Refresh` (checked when on);
+  F and A are free in the View menu (autonomous run: conservative - existing items keep their place
+  and letters).
+- Q: How is a read error of a reload reported? → A: with the viewer's usual message box (the one the
+  viewer uses for "Text not found"), naming the file and the system's reason and saying the last
+  content stays shown; while that box is open for a window, no second box is shown for it, and the
+  automatic mode waits for the next change after it is closed (autonomous run: conservative - the
+  viewer's existing way to report, no new UI).
+- Q: Does F5 retry an unreadable file like the automatic mode? → A: no, F5 reports at once; the
+  decision on retries names the automatic reload (autonomous run: item - the decision's wording).
+- Q: What does the Configuration dialog's checkbox say? → A: `&Automatic refresh: reload a file
+  when it changes on disk`, under the existing *Keep the rendering engine ready* option (autonomous
+  run: item - the decision names the option *Automatic refresh*).
+- Q: Does an F5 rebuild the page when the content did not change? → A: yes - F5 always reads and
+  rebuilds (the user asked for it; the scroll offset is kept); only the automatic mode skips an
+  unchanged content (FR-013) (autonomous run: conservative - an explicit command does what it says).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Refresh with F5 and keep the reading place (Priority: P1)
@@ -148,7 +168,9 @@ within about a second the viewer shows the new text at the same offset.
   Source, Load Remote Images and the find term (its matches are marked again in the new content; the
   current match index starts over).
 - **FR-003**: When the file cannot be read at a refresh (gone, locked, no access), the viewer MUST
-  tell the user that the file could not be read and MUST keep showing the content it read last.
+  tell the user in a message box (the file and the system's reason) that the file could not be read
+  and MUST keep showing the content it read last; F5 reports at once, without retries; at most one
+  such box is open per window.
 - **FR-004**: Every rebuild of the page - refresh by F5, automatic refresh, color scheme (menu, F9,
   Shift+F9), Follow System Theme, View Source, Load Remote Images, Page Width, a new find term
   without a match, a configuration change broadcast - MUST keep the vertical scroll offset in CSS
@@ -163,8 +185,10 @@ within about a second the viewer shows the new text at the same offset.
 - **FR-008**: The viewer MUST offer an option *Automatic refresh*, one setting for all Markdown
   Viewer windows, stored in the plug-in's configuration, off by default (also when the stored value
   is missing or not a number of the expected type).
-- **FR-009**: The option MUST be switchable by a checked menu item *View > Automatic Refresh* in
-  every viewer window and by a checkbox in the plug-in's *Configuration* dialog; a change from either
+- **FR-009**: The option MUST be switchable by a checked menu item *View > Automatic Refresh* (at
+  the end of the View menu, after *View > Refresh* F5 and a separator) in every viewer window and by
+  a checkbox *Automatic refresh: reload a file when it changes on disk* in the plug-in's
+  *Configuration* dialog; a change from either
   place MUST apply at once to every open viewer window (check mark and watching).
 - **FR-010**: While the option is on, each viewer window MUST watch its file for changes on disk:
   writes, size changes, the file being created, deleted or renamed onto (an editor's save by
@@ -211,10 +235,6 @@ within about a second the viewer shows the new text at the same offset.
 
 - Assumption (autonomous run): the scroll offset is kept per window in the viewer; the engine's
   zoom is the same before and after a rebuild, so CSS pixels are the right unit.
-- Assumption (autonomous run): an error at an F5 refresh is reported at once (the retries of
-  FR-012 belong to the automatic mode, the decision names only it).
-- Assumption (autonomous run): the error is reported with the viewer's usual message box; while it
-  is open no second message is shown for the same window.
 - Assumption (autonomous run): a horizontal offset is not kept (the page wraps text; the decision
   names the vertical offset).
 - The Code Viewer gets no refresh in this feature (item *Notes*: not part of this item).
