@@ -81,3 +81,35 @@ Backlog tool (3 MUST, 6 SHOULD), server / security (1 MUST, 5 SHOULD), run integ
   amended); GitHub reads during a run see the run's branch (the import refuses duplicates).
 - Results after round 1: test_backlog 189 / 189, vitest 584 / 586 (2 skipped as before),
   Playwright us9 3 / 3 and us4 1 / 1.
+
+## Review round 2 (two independent testers on the fixes, 2026-11-29)
+
+Tool / server (2 MUST, 3 SHOULD), web / run rules (1 MUST, 9 SHOULD). Fixed, each with a test:
+
+- MUST: the attachments rule of `.gitattributes` was overridden by the later `*.cmd` / `*.bat
+  text eol=crlf` lines (a later line wins) - the rule is the file's last, `-text -eol`; verified
+  by a commit and a second worktree under `core.autocrlf=true` (LF `.cmd`, mixed `.BAT`, `.txt`
+  byte-equal). The copies in `specs/*/evidence/attachments/` got the same rule.
+- MUST: a case-only `replace` still unlinked the old spelling before the write, and the tray could
+  not commit both spellings (one file on Windows, two to git) - `replace` now keeps the existing
+  spelling and writes the new bytes atomically under it (notice `kept the name ...`).
+- MUST (run rules): a decision the run correctly does not follow (procedure, a push) would still be
+  a MUST finding of the review / CRITICAL of analyze and block the run - the spec marks each
+  decision `binding` or `not followed (...)`, only binding ones bind analyze and the review.
+- SHOULD: a refusal quoting a lone surrogate raised on a real console (tests ran into a StringIO) -
+  stdout `backslashreplace`, tested in a subprocess; during a run Claude was pointed at a stale
+  side-worktree copy - a fresh copy of main's blob in the state folder per message; stopped turns
+  re-tell outcomes; the same decision appended from two replies is refused; a replacement already
+  in place is not stale; the coarse item revision of round 1 refused the maintainer's own second
+  apply - removed (the semantic checks and the in-flight guard remain); stop row 7 vs step 3.0;
+  settling a cannot-follow stop (tandem-backlog); bidi controls in section texts; a list
+  continuation before `---`; the import normalises a lone CR; web: accessible decision count,
+  focus after the editor, one batch import per click, Windows-1250 logs preview as text.
+- Notes accepted: `~digit` also refuses names like `report~2026.txt` (rename it); one renderer-only
+  fence form (```` ```x``` text ````) is not refused (the tool's structure stays intact); a
+  proposal id reused by a new conversation during an in-flight apply may answer busy for a moment.
+- Intermittent: the 371 test *commits at once while a loop lives* failed 2 of 13 full vitest runs
+  on the branch (0 of 2 on `main`; it starts a real loop and races its poll under the suite's
+  parallel load); alone 3 / 3, then 7 full runs in a row green; the code it covers is not touched
+  by this feature. The e2e tests Q1-Q5 and Q16 of 344 / 371 failed once under the testers' load
+  and once idle (a race reading an item folder a run was removing - fixed in the tool), then 6 / 6.
