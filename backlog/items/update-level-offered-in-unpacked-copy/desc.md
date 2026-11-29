@@ -1,13 +1,13 @@
 ---
 title: Configuration offers the update level in an unpacked copy that can only notify
 type: bug
-status: new
+status: open
 severity: 3
 area: panels-ui
 source: review:428
 who: agent
 created: 2026-11-14
-updated: 2026-11-14
+updated: 2026-11-29
 verified: -
 effort: S
 feature: -
@@ -33,3 +33,4 @@ In a copy that cannot install updates, the General page disables the level list 
 ## Log
 
 - 2026-11-14 — created (source review:428)
+- 2026-11-29 — moved to Next position 3

@@ -1,13 +1,13 @@
 ---
 title: Two builds of one commit give different binaries (no /Brepro, build-time strings)
 type: tech-debt
-status: new
+status: open
 severity: 4
 area: build-release
 source: measure:428
 who: agent
 created: 2026-11-14
-updated: 2026-11-14
+updated: 2026-11-29
 verified: -
 effort: M
 feature: -
@@ -33,3 +33,4 @@ Decide whether bit-identical builds are wanted. If so: link and compile with `/B
 ## Log
 
 - 2026-11-14 — created (source measure:428)
+- 2026-11-29 — moved to Next position 22
