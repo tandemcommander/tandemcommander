@@ -8,7 +8,7 @@ source: github#35
 who: agent
 created: 2026-11-29
 updated: 2026-11-29
-verified: -
+verified: 2026-11-29 fa700a08
 effort: L
 feature: -
 related: [markdown-viewer-a-scheme-width-or-view-source-change-shows]
@@ -96,3 +96,4 @@ wheel, is a person's check: a line of the *Manual checks owed before the next re
 - 2026-11-29 — planning conversation: The maintainer agreed to the recommendation on where the option lives and its default.
 - 2026-11-29 — planning conversation: Make the toggle, its default, the debounce and the retries testable.
 - 2026-11-29 — unblocked: planned
+- 2026-11-29 — verified at fa700a08: still present at fa700a08: no F5 accelerator or reload command, no file watch, every rebuild navigates to a new doc version that opens at the top (viewer.cpp ShowDocument); host has no script call
