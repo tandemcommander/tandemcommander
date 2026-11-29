@@ -133,6 +133,7 @@
 #include "salfindsort.h"       // feature 407
 #include "salsortarrow.h"      // feature 407
 #include "saliconset.h"        // feature 416
+#include "salbottombar.h"      // feature 431
 #define NANOSVG_IMPLEMENTATION    // feature 416: the program's rasterizer, offline
 #include "dep/nanosvg/nanosvg.h"
 #define NANOSVGRAST_IMPLEMENTATION
@@ -29090,6 +29091,57 @@ static void TestDpiRect424()
     CHECK(SameRect424(o, 1500000, 1500000, 3000000, 3000000));
 }
 
+// feature 431: a bottom-toolbar label is shortened at a whole character (src/common/salbottombar.h)
+static void TestBottomBarLabel431()
+{
+    // fits: unchanged, also exactly at the limit
+    CHECK(SalBottomBarLabelLen("RenInPlace", 10, 15) == 10);
+    CHECK(SalBottomBarLabelLen("ABCDEFGHIJKLMNO", 15, 15) == 15);
+    // ASCII over the limit: cut at the limit
+    CHECK(SalBottomBarLabelLen("Changer de repertoire", 21, 15) == 15);
+    // the shipped Spanish label "Cargar selecci\xC3\xB3n" (17 bytes): the byte cut at 15 fell inside o-acute
+    const char* es = "Cargar selecci\xC3\xB3n";
+    CHECK((int)strlen(es) == 17);
+    CHECK(SalBottomBarLabelLen(es, 17, 15) == 14);
+    CHECK(SalBottomBarLabelLen(es, 17, 16) == 16); // o-acute whole, the 'n' dropped
+    // Cyrillic (2 bytes each): 8 letters = 16 bytes -> 7 letters = 14 bytes
+    const char* ru = "\xD0\x9F\xD1\x80\xD0\xBE\xD1\x81\xD0\xBC\xD0\xBE\xD1\x82";          // 7 letters, 14 bytes
+    const char* ru8 = "\xD0\x9F\xD1\x80\xD0\xBE\xD1\x81\xD0\xBC\xD0\xBE\xD1\x82\xD1\x80"; // 8 letters, 16 bytes
+    CHECK(SalBottomBarLabelLen(ru8, 16, 15) == 14);
+    CHECK(memcmp(ru8, ru, 14) == 0);
+    // a 4-byte character (U+1F600) across the limit: dropped whole
+    const char* emo = "ABCDEFGHIJKLM\xF0\x9F\x98\x80"; // 13 + 4 = 17 bytes
+    CHECK(SalBottomBarLabelLen(emo, 17, 15) == 13);
+    CHECK(SalBottomBarLabelLen(emo, 17, 17) == 17);
+    // a 3-byte character (U+20AC euro) ending exactly at the limit is kept
+    const char* euro = "ABCDEFGHIJKL\xE2\x82\xAC"
+                       "X"; // 12 + 3 + 1 = 16 bytes
+    CHECK(SalBottomBarLabelLen(euro, 16, 15) == 15);
+    CHECK(SalBottomBarLabelLen(euro, 16, 14) == 12);
+    // a WTF-8 lone surrogate (ED A0 80) is one unit
+    const char* wtf = "ABCDEFGHIJKLMN\xED\xA0\x80"; // 14 + 3 = 17 bytes
+    CHECK(SalBottomBarLabelLen(wtf, 17, 15) == 14);
+    // a stray continuation byte is a unit of its own (never makes the cut go further back)
+    const char* stray = "ABCDEFGHIJKLMN\x80\x80Z";
+    CHECK(SalBottomBarLabelLen(stray, 17, 15) == 15);
+    // empty label, no room, NULL
+    CHECK(SalBottomBarLabelLen("", 0, 15) == 0);
+    CHECK(SalBottomBarLabelLen("ABC", 3, 0) == 0);
+    CHECK(SalBottomBarLabelLen("ABC", 3, -1) == 0);
+    CHECK(SalBottomBarLabelLen(NULL, 3, 15) == 0);
+    // every new F6 label of the Shift layer (feature 431) fits the bar's 15 bytes uncut
+    const char* labels[] = {"RenInPlace", "P\xC5\x99"
+                                          "ejmNaM\xC3\xADst\xC4\x9B",
+                            "PremNaMieste", "An Ort umben.",
+                            "RenomSurPlace", "NaamTerPlaatse", "Helyben\xC3\x81tnev", "RedenPeLoc", "CambNomEnLugar"};
+    for (int i = 0; i < (int)(sizeof(labels) / sizeof(labels[0])); i++)
+    {
+        int len = (int)strlen(labels[i]);
+        CHECK(len <= 15);
+        CHECK(SalBottomBarLabelLen(labels[i], len, 15) == len);
+    }
+}
+
 static void TestViewRefresh430()
 {
     // --- the offset the engine reports (JSON of window.scrollY)
@@ -29720,6 +29772,7 @@ int main(int argc, char** argv)
     TestPluginIcons417();
     TestDpiRect424();
     TestViewRefresh430();
+    TestBottomBarLabel431();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

@@ -14,6 +14,7 @@
 #include "nanosvg\nanosvg.h"
 #include "nanosvg\nanosvgrast.h"
 #include "svg.h"
+#include "salbottombar.h" // feature 431
 
 struct CButtonData
 {
@@ -139,8 +140,9 @@ struct CButtonData
 #define TBBE_SHOW_ALL 96
 #define TBBE_OPEN_MYDOC 97
 #define TBBE_SMART_COLUMN_MODE 98
+#define TBBE_QUICK_RENAME_INPLACE 99 // feature 431: Rename in Place (Shift+F6), bottom toolbar only
 
-#define TBBE_TERMINATOR 99 // terminator
+#define TBBE_TERMINATOR 100 // terminator
 
 #define NIB1(x) x
 #define NIB2(x) x,
@@ -248,6 +250,9 @@ CButtonData ToolBarButtons[TBBE_TERMINATOR] =
         /*TBBE_SHOW_ALL*/ {IDX_TB_SHOW_ALL, 0, IDS_TBTT_SHOW_ALL, CM_SHOW_ALL_NAME, 0, 0, 0, 0, 0, &EnablerHiddenNames, NULL, NULL, "ShowHiddenNames"},
         /*TBBE_OPEN_MYDOC*/ {NIB1(IDX_TB_OPENMYDOC), 21, IDS_TBTT_OPENMYDOC, CM_OPENPERSONAL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
         /*TBBE_SMART_COLUMN_MODE*/ {IDX_TB_SMART_COLUMN_MODE, 0, IDS_TBTT_SMARTMODE, CM_ACTIVE_SMARTMODE, CM_LEFT_SMARTMODE, CM_RIGHT_SMARTMODE, 0, 0, 0, NULL, NULL, NULL, "SmartColumnMode"},
+        // feature 431: the bottom toolbar's Shift+F6; no image (never on a top toolbar - FillTII refuses 0xFFFF),
+        // the bar draws its F6 key cap; the tooltip is the Files menu text without its key
+        /*TBBE_QUICK_RENAME_INPLACE*/ {0xFFFF, 0, IDS_MENU_FILES_RENAMEINPLACE, CM_QUICKRENAMEINPLACE, 0, 0, 0, 0, 0, &EnablerQuickRename, NULL, NULL, NULL},
 
 };
 
@@ -1325,18 +1330,18 @@ CBottomTBData BottomTBData[btbsCount][12] =
         },
         // btbdShift
         {
-            {TBBE_TERMINATOR},        // F1 [019] help removed
-            {TBBE_TERMINATOR},        // F2
-            {NIB3(TBBE_OPEN_ACTIVE)}, // F3
-            {TBBE_EDITNEW},           // F4
-            {TBBE_TERMINATOR},        // F5
-            {TBBE_TERMINATOR},        // F6
-            {TBBE_CHANGEDIR},         // F7
-            {TBBE_DELETE},            // F8
-            {TBBE_HOTPATHS},          // F9
-            {TBBE_CONTEXTMENU},       // F10
-            {TBBE_TERMINATOR},        // F11
-            {TBBE_TERMINATOR},        // F12
+            {TBBE_TERMINATOR},           // F1 [019] help removed
+            {TBBE_TERMINATOR},           // F2
+            {NIB3(TBBE_OPEN_ACTIVE)},    // F3
+            {TBBE_EDITNEW},              // F4
+            {TBBE_TERMINATOR},           // F5
+            {TBBE_QUICK_RENAME_INPLACE}, // F6 - feature 431: Rename in Place (Shift+F6)
+            {TBBE_CHANGEDIR},            // F7
+            {TBBE_DELETE},               // F8
+            {TBBE_HOTPATHS},             // F9
+            {TBBE_CONTEXTMENU},          // F10
+            {TBBE_TERMINATOR},           // F11
+            {TBBE_TERMINATOR},           // F12
         },
         // btbdCtrlShift
         {
@@ -1418,7 +1423,8 @@ BOOL CBottomToolBar::InitDataResRow(CBottomTBStateEnum state, int textResID)
             if (count > BOTTOMTB_TEXT_MAX)
             {
                 TRACE_E("Bottom Toolbar text state:" << state << " index:" << index << " exceeds " << BOTTOMTB_TEXT_MAX << " chars");
-                count = BOTTOMTB_TEXT_MAX;
+                // feature 431: shortened at a whole UTF-8 character, never inside one
+                count = SalBottomBarLabelLen(begin, count, BOTTOMTB_TEXT_MAX);
             }
             if (BottomTBData[state][index].Index == TBBE_TERMINATOR)
                 count = 0;
