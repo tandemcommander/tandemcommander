@@ -909,7 +909,7 @@ class ShowJsonTests(F344):
         self.assertEqual(s["log"], [{"date": "2026-10-17", "text": "created (source leftover:224)"},
                                     {"date": "2026-10-17", "text": "moved to Next"}])
         self.assertEqual((s["steps"], s["options"]), ([], []))
-        self.assertEqual(s["files"], {"issue": None, "reply": None, "evidence": []})
+        self.assertEqual(s["files"], {"issue": None, "reply": None, "evidence": [], "attachments": []})
         self.assertEqual(s["dependents"], [DISK])
         self.assertEqual(s["findings"], [])
         self.assertEqual(s["eligibility"], {"eligible": True, "reason": None})
@@ -1038,7 +1038,7 @@ class RefTests(F344):
 class InputJsonTests(F344):
     def test_new_takes_every_text_field(self):
         data = {"title": "Ünïcode title from JSON", "problem": NASTY, "evidence": "ev", "expected": "exp",
-                "approach": "appr", "notes": "nts", "question": "q?", "options": "- A - one", "recommendation": "A",
+                "decisions": "- dec", "approach": "appr", "notes": "nts", "question": "q?", "options": "- A - one", "recommendation": "A",
                 "steps": "- [ ] a step"}
         code, out = self.run_tool("--input-json", "-", "new", "--type", "bug", "--severity", "5", "--area", "viewer",
                                   stdin=json.dumps(data))
@@ -1714,6 +1714,361 @@ class LockHeldOpenTests(Base):
             backlog.read_lock = real
         self.assertEqual(code, 0, out)
         self.assertEqual(backlog.read_lock(self.lock)["slug"], "other")
+
+
+# ---------------------------------------------------------------------------
+# Feature 429: Decisions, body append, attachments, github-issues
+
+import base64  # noqa: E402
+
+
+def b64(data: bytes) -> str:
+    return json.dumps({"base64": base64.b64encode(data).decode("ascii")})
+
+
+class DecisionsTests(F344):
+    def body(self, slug):
+        return {b["name"]: b["markdown"] for b in self.run_json("show", slug, "--json")[1]["body"]}
+
+    def test_decisions_is_placed_after_expected(self):
+        code, out = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Decisions",
+                                  stdin=json.dumps({"markdown": "- Keep the dialog modal (2026-11-29)"}))
+        self.assertEqual(code, 0, out)
+        names = list(self.body(DISK))
+        self.assertEqual(names.index("Decisions"), names.index("Expected") + 1)
+        self.assertEqual(self.findings(), [])
+        self.assertIn("edited Decisions", item(self.root, DISK).read_text(encoding="utf-8"))
+
+    def test_a_misplaced_decisions_section_is_a_finding(self):
+        replace_once(item(self.root, DISK), "## Evidence\n", "## Decisions\n\n- early\n\n## Evidence\n")
+        rules = [f[2] for f in self.findings()]
+        self.assertIn("body", rules)
+
+    def test_a_second_decisions_section_is_a_finding(self):
+        replace_once(item(self.root, DISK), "## Log\n", "## Decisions\n\n- one\n\n## Decisions\n\n- two\n\n## Log\n")
+        self.assertTrue(any("more than once" in f[3] for f in self.findings()))
+
+    def test_append_creates_then_extends_a_list(self):
+        for text in ("- first", "- second"):
+            code, out = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Decisions",
+                                      stdin=json.dumps({"append": text}))
+            self.assertEqual(code, 0, out)
+        self.assertEqual(self.body(DISK)["Decisions"], "- first\n- second")
+        log = item(self.root, DISK).read_text(encoding="utf-8")
+        self.assertIn("added to Decisions", log)
+
+    def test_append_a_paragraph_after_a_paragraph_keeps_a_blank_line(self):
+        self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Notes", stdin=json.dumps({"markdown": "Old note."}))
+        self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Notes", stdin=json.dumps({"append": "New note."}))
+        self.assertEqual(self.body(DISK)["Notes"], "Old note.\n\nNew note.")
+
+    def test_append_a_list_after_a_paragraph_keeps_a_blank_line(self):
+        self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Notes", stdin=json.dumps({"markdown": "Intro."}))
+        self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Notes", stdin=json.dumps({"append": "- item"}))
+        self.assertEqual(self.body(DISK)["Notes"], "Intro.\n\n- item")
+
+    def test_append_refusals(self):
+        for data, why in (({"append": "  "}, "empty"), ({"append": "x", "markdown": "y"}, "exactly one")):
+            before = item(self.root, DISK).read_bytes()
+            code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Decisions", stdin=json.dumps(data))
+            self.assertEqual(code, 1)
+            self.assertIn(why, obj["refused"])
+            self.assertEqual(item(self.root, DISK).read_bytes(), before)
+
+    def test_append_with_a_heading_line_is_refused(self):
+        before = item(self.root, DISK).read_bytes()
+        code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Decisions",
+                                  stdin=json.dumps({"append": "- a\n\n## Approach\n\nsneaky"}))
+        self.assertEqual(code, 1, obj)
+        self.assertIn("heading line", obj["refused"])
+        self.assertEqual(item(self.root, DISK).read_bytes(), before)
+        for text in ("# Title", "##", "## Notes"):
+            code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Notes",
+                                      stdin=json.dumps({"markdown": "ok\n" + text}))
+            self.assertEqual(code, 1, text)
+        code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Notes",
+                                  stdin=json.dumps({"markdown": "ok\n### A sub-heading\n#hashtag"}))
+        self.assertEqual(code, 0, obj)
+
+    def test_log_cannot_be_appended_through_body(self):
+        code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Log", stdin=json.dumps({"append": "- x"}))
+        self.assertEqual(code, 1)
+
+    def test_new_takes_decisions(self):
+        code, out = self.run_tool("--input-json", "-", "new", "--type", "bug", "--severity", "4", "--area", "viewer",
+                                  stdin=json.dumps({"title": "With decisions", "decisions": "- d1"}))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.body("with-decisions")["Decisions"], "- d1")
+
+    def test_board_counts_decisions(self):
+        self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Decisions",
+                      stdin=json.dumps({"markdown": "- one\n- two\n  continued\n- three"}))
+        board = self.run_json("board", "--json")[1]
+        row = next(r for s in board["sections"] for r in s["rows"] if r.get("slug") == DISK)
+        self.assertEqual((row["decisions"], row["attachments"]), (3, 0))
+
+
+class AttachTests(F344):
+    def attach(self, name, data=b"hello", *extra):
+        return self.run_json("--json", "--input-json", "-", "attach", DISK, "--name", name, *extra, stdin=b64(data))
+
+    def adir(self):
+        return self.root / "backlog" / "items" / DISK / "attachments"
+
+    def test_attach_stores_bytes_unchanged(self):
+        data = bytes(range(256)) * 10 + b"\r\n\x00end"
+        code, obj = self.attach("dump.bin", data)
+        self.assertEqual(code, 0, obj)
+        self.assertEqual((self.adir() / "dump.bin").read_bytes(), data)
+        self.assertEqual(obj["attachment"], "dump.bin")
+        self.assertIn("backlog/items/" + DISK + "/attachments/dump.bin", obj["written"])
+        self.assertIn("backlog/items/" + DISK + "/desc.md", obj["written"])
+        self.assertIn("attached dump.bin", item(self.root, DISK).read_text(encoding="utf-8"))
+        self.assertEqual(self.findings(), [])
+
+    def test_show_and_board_list_attachments(self):
+        self.attach("b.png", b"\x89PNG")
+        self.attach("A.txt", b"text")
+        files = self.run_json("show", DISK, "--json")[1]["files"]
+        self.assertEqual(files["attachments"], [{"name": "A.txt", "size": 4}, {"name": "b.png", "size": 4}])
+        board = self.run_json("board", "--json")[1]
+        row = next(r for s in board["sections"] for r in s["rows"] if r.get("slug") == DISK)
+        self.assertEqual(row["attachments"], 2)
+
+    def test_unicode_names_are_allowed(self):
+        code, obj = self.attach("snímek obrazovky – voilà.png")
+        self.assertEqual(code, 0, obj)
+        self.assertTrue((self.adir() / "snímek obrazovky – voilà.png").is_file())
+
+    def test_bad_names_are_refused(self):
+        bad = {"": "empty", "a/b.png": "forbids", "a" + chr(92) + "b.png": "forbids", "x.": "end with",
+               "x ": "end with", ".hidden": "start with a dot", "CON": "reserved", "con.txt": "reserved",
+               "Lpt1.log": "reserved", "a:b": "forbids", "a\tb": "control", "a?b": "forbids",
+               "x" * 121: "longer", "e" + chr(0x301) + ".txt": "normal form", " lead": "start with a space"}
+        for name, why in bad.items():
+            code, obj = self.attach(name)
+            self.assertEqual(code, 1, name)
+            self.assertIn(why, obj["refused"], name)
+        self.assertFalse(self.adir().exists())
+
+    def test_size_limits(self):
+        code, obj = self.attach("big.bin", b"x" * (backlog.ATTACH_MAX_FILE + 1))
+        self.assertEqual(code, 1)
+        self.assertIn("10 MB", obj["refused"])
+        self.assertEqual(self.attach("exact.bin", b"x" * backlog.ATTACH_MAX_FILE)[0], 0)
+        self.assertEqual(self.attach("two.bin", b"x" * backlog.ATTACH_MAX_FILE)[0], 0)
+        code, obj = self.attach("three.bin", b"x" * (backlog.ATTACH_MAX_ITEM - 2 * backlog.ATTACH_MAX_FILE + 1))
+        self.assertEqual(code, 1)
+        self.assertIn("25 MB", obj["refused"])
+        self.assertEqual(self.attach("fits.bin", b"x" * (backlog.ATTACH_MAX_ITEM - 2 * backlog.ATTACH_MAX_FILE))[0], 0)
+
+    def test_count_limit(self):
+        saved = backlog.ATTACH_MAX_COUNT
+        backlog.ATTACH_MAX_COUNT = 2
+        try:
+            self.assertEqual(self.attach("1.txt")[0], 0)
+            self.assertEqual(self.attach("2.txt")[0], 0)
+            code, obj = self.attach("3.txt")
+            self.assertEqual(code, 1)
+            self.assertIn("limit is 2", obj["refused"])
+        finally:
+            backlog.ATTACH_MAX_COUNT = saved
+
+    def test_empty_and_invalid_base64(self):
+        code, obj = self.attach("e.txt", b"")
+        self.assertEqual(code, 1)
+        self.assertIn("empty", obj["refused"])
+        code, obj = self.run_json("--json", "--input-json", "-", "attach", DISK, "--name", "x.txt", stdin=json.dumps({"base64": "@@@"}))
+        self.assertEqual(code, 1)
+        self.assertIn("base64", obj["refused"])
+
+    def test_collision_refuse_replace_number(self):
+        self.attach("Shot.png", b"one")
+        code, obj = self.attach("shot.PNG", b"two")
+        self.assertEqual(code, 1)
+        self.assertIn("Shot.png", obj["refused"])
+        code, obj = self.attach("shot.PNG", b"two", "--on-collision", "number")
+        self.assertEqual(code, 0, obj)
+        self.assertEqual(obj["attachment"], "shot (2).PNG")
+        self.assertTrue(any("stored as shot (2).PNG" in n for n in obj["notices"]))
+        code, obj = self.attach("SHOT.png", b"three", "--on-collision", "replace")
+        self.assertEqual(code, 0, obj)
+        names = sorted(p.name for p in self.adir().iterdir())
+        self.assertEqual(names, ["SHOT.png", "shot (2).PNG"])
+        self.assertEqual((self.adir() / "SHOT.png").read_bytes(), b"three")
+        self.assertIn("backlog/items/" + DISK + "/attachments/Shot.png", obj["written"])
+        self.assertEqual(self.findings(), [])
+
+    def test_number_without_extension(self):
+        self.attach("README")
+        code, obj = self.attach("readme", b"x", "--on-collision", "number")
+        self.assertEqual((code, obj["attachment"]), (0, "readme (2)"))
+
+    def test_detach(self):
+        self.attach("a.txt")
+        self.attach("b.txt")
+        code, obj = self.run_json("--json", "detach", DISK, "--name", "A.TXT")
+        self.assertEqual(code, 0, obj)
+        self.assertEqual(obj["attachment"], "a.txt")
+        self.assertEqual([p.name for p in self.adir().iterdir()], ["b.txt"])
+        self.run_json("--json", "detach", DISK, "--name", "b.txt")
+        self.assertFalse(self.adir().exists())
+        self.assertIn("removed attachment b.txt", item(self.root, DISK).read_text(encoding="utf-8"))
+        code, obj = self.run_json("--json", "detach", DISK, "--name", "b.txt")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.findings(), [])
+
+    def test_attach_to_a_missing_item_is_refused(self):
+        code, obj = self.run_json("--json", "--input-json", "-", "attach", "no-such-item", "--name", "a.txt", stdin=b64(b"x"))
+        self.assertEqual(code, 1)
+
+    def test_attach_needs_base64(self):
+        code, _ = self.run_tool("attach", DISK, "--name", "a.txt")
+        self.assertEqual(code, 2)
+
+    def test_check_reports_bad_attachments(self):
+        self.adir().mkdir()
+        (self.adir() / "CON.txt").write_bytes(b"x")
+        (self.adir() / "sub").mkdir()
+        (self.adir() / "big.bin").write_bytes(b"x" * (backlog.ATTACH_MAX_FILE + 1))
+        msgs = [f[3] for f in self.findings() if f[2] == "attachment"]
+        self.assertTrue(any("reserved" in m for m in msgs), msgs)
+        self.assertTrue(any("files only" in m for m in msgs), msgs)
+        self.assertTrue(any("10 MB" in m for m in msgs), msgs)
+
+    def test_check_reports_an_empty_attachments_folder_and_a_stray_folder(self):
+        self.adir().mkdir()
+        self.assertTrue(any(f[2] == "attachment" and "empty" in f[3] for f in self.findings()))
+        (self.root / "backlog" / "items" / DISK / "other").mkdir()
+        self.assertTrue(any(f[2] == "layout" for f in self.findings()))
+
+    def test_remove_of_the_item_removes_its_attachments(self):
+        self.attach("a.txt")
+        code, obj = self.run_json("--json", "--input-json", "-", "remove", DISK, stdin=json.dumps({"reason": "done elsewhere"}))
+        self.assertEqual(code, 0, obj)
+        self.assertFalse((self.root / "backlog" / "items" / DISK).exists())
+
+
+class AttachRefTests(F344):
+    """Attachments read from git objects (--ref main): listed with sizes, bytes only on demand."""
+
+    def setUp(self):
+        super().setUp()
+        if not shutil.which("git"):
+            self.skipTest("git not installed")
+        adir = self.root / "backlog" / "items" / DISK / "attachments"
+        adir.mkdir()
+        (adir / "pic.png").write_bytes(b"\x89PNG" + b"\x00" * 100)
+
+        def g(*a):
+            subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@t",
+                            "-c", "core.autocrlf=false", *a], check=True, capture_output=True)
+        g("init", "-q")
+        g("symbolic-ref", "HEAD", "refs/heads/main")
+        g("add", "-A")
+        g("commit", "-q", "-m", "fixture")
+
+    def test_show_from_the_ref_lists_sizes(self):
+        files = self.run_json("--ref", "main", "show", DISK, "--json")[1]["files"]
+        self.assertEqual(files["attachments"], [{"name": "pic.png", "size": 104}])
+
+    def test_attachment_blobs_are_not_prefetched(self):
+        src = backlog.GitSource(self.root, "main")
+        path = f"backlog/items/{DISK}/attachments/pic.png"
+        self.assertNotIn(src.files[path], src.blobs)
+        self.assertEqual(src.read_bytes(self.root / path)[:4], b"\x89PNG")
+
+    def test_attach_with_a_ref_is_refused(self):
+        code, out = self.run_tool("--json", "--ref", "main", "--input-json", "-", "attach", DISK, "--name", "a.txt", stdin=b64(b"x"))
+        self.assertEqual(code, 2, out)
+
+
+class GithubIssuesTests(F344):
+    LIST = [
+        _issue(30, "New one", ["bug"]),
+        _issue(5, "Already in the backlog", ["bug"]),
+        _issue(31, "A pull request", [], pull_request={}),
+        _issue(32, "Duplicate", ["duplicate"]),
+        _issue(33, "Docs", ["documentation"]),
+        _issue(34, "Idea", ["enhancement"]),
+    ]
+
+    def setUp(self):
+        super().setUp()
+        self.fixture = self.tmp / "gh"
+        self.fixture.mkdir()
+        page = "repos_tandemcommander_tandemcommander_issues_state_open_per_page_100_page_1.json"
+        (self.fixture / page).write_text(json.dumps(self.LIST), encoding="utf-8")
+        os.environ["BACKLOG_GITHUB_FIXTURE"] = str(self.fixture)
+
+    def tearDown(self):
+        os.environ.pop("BACKLOG_GITHUB_FIXTURE", None)
+        super().tearDown()
+
+    def test_lists_every_open_issue_with_the_import_decision(self):
+        code, obj = self.run_json("github-issues", "--json")
+        self.assertEqual(code, 0, obj)
+        rows = {r["number"]: r for r in obj["issues"]}
+        self.assertEqual(sorted(rows), [5, 30, 31, 32, 33, 34])
+        self.assertIsNone(rows[30]["skip"])
+        self.assertEqual((rows[30]["type"], rows[30]["area"]), ("bug", "panels-ui"))
+        self.assertIsNotNone(rows[5]["imported"])
+        self.assertIn("already imported", rows[5]["skip"])
+        self.assertEqual(rows[31]["skip"], "a pull request")
+        self.assertTrue(rows[31]["pullRequest"])
+        self.assertEqual(rows[32]["skip"], "labelled duplicate")
+        self.assertEqual((rows[33]["type"], rows[33]["area"]), ("improvement", "help-docs"))
+        self.assertEqual(rows[34]["type"], "feature")
+        self.assertEqual(rows[30]["author"], "rep")
+        self.assertEqual(rows[30]["url"], "https://github.com/x/30")
+
+    def test_list_equals_the_label_dry_run(self):
+        """One rule set: what the list calls new is what a --label dry run would import."""
+        labelled = [dict(i, labels=i["labels"] + [{"name": "triage"}]) for i in self.LIST]
+        page = "repos_tandemcommander_tandemcommander_issues_state_open_labels_triage_per_page_100_page_1.json"
+        (self.fixture / page).write_text(json.dumps(labelled), encoding="utf-8")
+        code, obj = self.run_json("github-issues", "--json")
+        new = sorted(r["number"] for r in obj["issues"] if r["skip"] is None)
+        code, out = self.run_tool("import-github", "--label", "triage", "--dry-run")
+        self.assertEqual(code, 0, out)
+        would = sorted(int(ln.split("#")[1].split(" ")[0]) for ln in out.split("\n") if ln.startswith("would import #"))
+        self.assertEqual(new, would)
+
+    def test_offline_is_a_refusal(self):
+        for p in self.fixture.iterdir():
+            p.unlink()
+        code, out = self.run_tool("github-issues", "--json")
+        self.assertEqual(code, 1)
+        self.assertIn("cannot list the open issues", out)
+
+    def test_text_output(self):
+        code, out = self.run_tool("github-issues")
+        self.assertEqual(code, 0, out)
+        self.assertIn("#30", out)
+        self.assertIn("skip: a pull request", out)
+
+    def test_removed_imports_one_pass(self):
+        if not shutil.which("git"):
+            self.skipTest("git not installed")
+
+        def g(*a):
+            subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@t",
+                            "-c", "core.autocrlf=false", *a], check=True, capture_output=True)
+        for path in self.root.rglob("*"):  # LF blobs, as the repository has them
+            if path.is_file():
+                path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
+        g("init", "-q")
+        g("add", "-A")
+        g("commit", "-q", "-m", "fixture")
+        slug = backlog.imported_item(backlog.Backlog(self.root), 5)
+        self.assertEqual(self.run_json("--json", "--input-json", "-", "remove", slug, stdin=json.dumps({"reason": "gone"}))[0], 0)
+        g("add", "-A")
+        g("commit", "-q", "-m", "removed")
+        removed = backlog.removed_imports(self.root)
+        self.assertIn(5, removed)
+        self.assertEqual(removed[5], backlog.removed_import(self.root, 5))
+        rows = {r["number"]: r for r in self.run_json("github-issues", "--json")[1]["issues"]}
+        self.assertIn("imported before", rows[5]["skip"])
 
 
 if __name__ == "__main__":

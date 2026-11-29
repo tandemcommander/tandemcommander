@@ -33,6 +33,8 @@ Exit codes: 0 success / no findings, 1 findings or refused, 2 usage error.
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import datetime as dt
 import hashlib
 import http.client
@@ -91,7 +93,7 @@ COLUMNS = {
 LEGEND_TABLES = ["Types", "Statuses", "Severity", "Areas", "Sources", "Who", "Effort"]
 
 KNOWN_HEADINGS = [
-    "Problem", "Evidence", "Expected", "Approach", "Notes",
+    "Problem", "Evidence", "Expected", "Decisions", "Approach", "Notes",
     "Question", "Options", "Recommendation", "Steps", "Log",
 ]
 REQUIRED_HEADINGS = ["Problem", "Evidence", "Expected", "Log"]
@@ -107,7 +109,18 @@ RUNS_COLUMNS = ["Date", "Item", "Outcome", "Feature", "Branch", "Inbox", "Person
 
 TOP_LEVEL = {"BACKLOG.md", "RUNS.md", "RELEASE.md", "items"}
 ITEM_FILES = {"desc.md", "issue.md", "reply.md"}
-ITEM_DIRS = {"evidence"}
+ITEM_DIRS = {"evidence", "attachments"}
+
+# Attachments of an item (feature 429): flat files in items/<slug>/attachments/, added and removed
+# only by 'attach' / 'detach'; the limits hold for every route (contracts/backlog-cli.md of 429).
+ATTACH_DIR = "attachments"
+ATTACH_MAX_FILE = 10 * 1024 * 1024
+ATTACH_MAX_ITEM = 25 * 1024 * 1024
+ATTACH_MAX_COUNT = 100
+ATTACH_NAME_MAX = 120
+ATTACH_FORBIDDEN = set('<>:"/|?*') | {chr(92)}  # chr(92): the backslash
+LIST_LINE_RE = re.compile(r"^\s*([-*+]|\d+[.)])\s")
+ATTACH_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SLUG_MAX = 60
@@ -246,15 +259,18 @@ class GitSource:
         commit = self._git("rev-parse", "--verify", "--quiet", ref + "^{commit}", what=f"unknown ref '{ref}'")
         commit = commit.decode("ascii").strip()
         self.files: dict = {}  # posix path relative to root -> object id
+        self.sizes: dict = {}  # posix path -> size in bytes (ls-tree -l)
         self.dirs: set = set()
-        for entry in self._git("ls-tree", "-r", "-z", commit, "--", "backlog").split(b"\0"):
+        for entry in self._git("ls-tree", "-r", "-l", "-z", commit, "--", "backlog").split(b"\0"):
             if not entry:
                 continue
             meta, path = entry.split(b"\t", 1)
-            if meta.split(b" ")[1] != b"blob":
+            fields = meta.split()
+            if fields[1] != b"blob":
                 continue
             name = path.decode("utf-8")
-            self.files[name] = meta.split(b" ")[2].decode("ascii")
+            self.files[name] = fields[2].decode("ascii")
+            self.sizes[name] = int(fields[3]) if fields[3].isdigit() else 0
             parts = name.split("/")
             for k in range(1, len(parts)):
                 self.dirs.add("/".join(parts[:k]))
@@ -262,7 +278,8 @@ class GitSource:
             if entry and entry.split(b"\t", 1)[0].split(b" ")[1] == b"tree":
                 self.dirs.add("specs")
                 self.dirs.add(entry.split(b"\t", 1)[1].decode("utf-8"))
-        self.blobs = self._cat(list(dict.fromkeys(self.files.values())))
+        # attachments (feature 429) are read only when asked for: a board read never needs their bytes
+        self.blobs = self._cat(list(dict.fromkeys(oid for name, oid in self.files.items() if not is_attachment_path(name))))
 
     def _git(self, *args, what: str = "", data: bytes | None = None) -> bytes:
         try:
@@ -306,7 +323,13 @@ class GitSource:
         name = self._rel(path)
         if name not in self.files:
             raise FileNotFoundError(f"{name} is not in {self.ref}")
-        return self.blobs[self.files[name]]
+        oid = self.files[name]
+        if oid not in self.blobs:
+            self.blobs.update(self._cat([oid]))
+        return self.blobs[oid]
+
+    def size(self, path: Path) -> int:
+        return self.sizes.get(self._rel(path) or "", 0)
 
 
 def one_line(text: str, what: str) -> str:
@@ -1092,7 +1115,10 @@ def check(bl: Backlog) -> list:
                     continue
                 if sub.name in ITEM_DIRS and src.is_dir(sub):
                     continue
-                add(sub, 1, "layout", "unexpected file in an item folder (allowed: desc.md, issue.md, reply.md, evidence/)")
+                add(sub, 1, "layout", "unexpected file in an item folder (allowed: desc.md, issue.md, reply.md, evidence/, attachments/)")
+            if src.is_dir(entry / ATTACH_DIR):
+                for f in attachment_findings(src, entry / ATTACH_DIR):
+                    add(*f)
 
     ov = bl.ov
     if ov:
@@ -1227,6 +1253,7 @@ class Output:
     notices: list = field(default_factory=list)
     findings: list = field(default_factory=list)
     bl: Backlog | None = None
+    attachment: str | None = None  # the stored / removed name of attach / detach (feature 429)
 
 
 OUT = Output()
@@ -1394,7 +1421,15 @@ def describe_lock(fields: dict) -> str:
 
 
 def fetch_json(url: str):
-    """GET a GitHub API resource; the GitHub CLI is used when installed."""
+    """GET a GitHub API resource; the GitHub CLI is used when installed. Tests set
+    BACKLOG_GITHUB_FIXTURE to a folder of answers (feature 429): the network is never asked."""
+    fixture = os.environ.get("BACKLOG_GITHUB_FIXTURE")
+    if fixture:
+        api = url.replace("https://api.github.com/", "")
+        path = Path(fixture) / (re.sub(r"[/?&=]", "_", api) + ".json")
+        if not path.is_file():
+            raise urllib.error.URLError(f"offline (no fixture {path.name})")
+        return json.loads(path.read_text(encoding="utf-8"))
     if shutil.which("gh"):
         api = url.replace("https://api.github.com/", "")
         res = subprocess.run(["gh", "api", api], capture_output=True, text=True, encoding="utf-8")
@@ -1468,7 +1503,7 @@ def new_item_text(header: dict, problem: str, evidence: str, expected: str, extr
             "## Problem", "", problem or "(to be written)", "",
             "## Evidence", "", evidence or "(to be written)", "",
             "## Expected", "", expected or "(to be written)", ""]
-    for name in ("Approach", "Notes"):
+    for name in ("Decisions", "Approach", "Notes"):
         if extra.get(name):
             body += [f"## {name}", "", extra[name], ""]
     for name in ("Question", "Options", "Recommendation"):
@@ -1653,7 +1688,7 @@ def cmd_next(bl: Backlog, args) -> int:
 
 def cmd_new(bl: Backlog, args) -> int:
     header = base_header(args, args.source, args.title)
-    extra = {key.capitalize(): getattr(args, key, None) for key in ("approach", "notes", "question", "options", "recommendation", "steps")}
+    extra = {key.capitalize(): getattr(args, key, None) for key in ("decisions", "approach", "notes", "question", "options", "recommendation", "steps")}
     it = create_item(bl, header, args.slug, args.problem or "", args.evidence or "", args.expected or "",
                      extra={k: v for k, v in extra.items() if v}, check_body=args.input_json is not None)
     emit_slug(it.slug)
@@ -2054,6 +2089,201 @@ def removed_import(root: Path, num: int) -> str | None:
     return out.split("\n")[0] if out else None
 
 
+def removed_imports(root: Path) -> dict:
+    """{issue number: the newest commit whose change of backlog/items/*/desc.md touched its
+    'source: github#N' line} - removed_import for every number in one pass of the history
+    (feature 429: the import page lists every open issue)."""
+    if not (root / ".git").exists():
+        return {}
+    try:
+        head = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "-q", "HEAD"],
+                              capture_output=True, text=True, encoding="utf-8")
+        if head.returncode != 0:
+            return {}
+        res = subprocess.run(["git", "-C", str(root), "log", "-p", "--format=commit %h", "-G", r"^source: github#[0-9][0-9]*$",
+                              "--", ":(glob)backlog/items/*/desc.md"],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError as e:
+        raise Refused(f"cannot run git to read the history of backlog/items: {e}")
+    if res.returncode != 0:
+        raise Refused(f"git log failed: {res.stderr.strip()}")
+    out, commit = {}, None
+    for line in res.stdout.split("\n"):
+        if line.startswith("commit "):
+            commit = line[len("commit "):].strip()
+            continue
+        m = re.match(r"^[-+]source: github#(\d+)$", line)
+        if m and commit and int(m.group(1)) not in out:
+            out[int(m.group(1))] = commit
+    return out
+
+
+def import_decision(bl: Backlog, issue: dict, removed: dict | None = None) -> str | None:
+    """Why 'import-github --label' skips ISSUE, or None when it would import it. REMOVED: the
+    result of removed_imports() (else asked per issue)."""
+    num = int(issue.get("number") or 0)
+    stop = [lb for lb in issue_labels(issue) if lb.lower() in GITHUB_SKIP_LABELS]
+    if "pull_request" in issue:
+        return "a pull request"
+    if imported_item(bl, num):
+        return f"already imported as '{imported_item(bl, num)}'"
+    if stop:
+        return f"labelled {', '.join(stop)}"
+    commit = removed.get(num) if removed is not None else removed_import(bl.root, num)
+    if commit:
+        return f"imported before; its item left the backlog (commit {commit})"
+    return None
+
+
+def cmd_github_issues(bl: Backlog, args) -> int:
+    """The open issues and what the import would do with each (feature 429, user story 5)."""
+    try:
+        issues = fetch_all(f"https://api.github.com/repos/{GITHUB_REPO}/issues?state=open")
+    except NET_ERRORS as e:
+        raise Refused(f"cannot list the open issues: {e}")
+    if not isinstance(issues, list):
+        raise Refused("cannot list the open issues: GitHub answered with something that is not a list")
+    removed = removed_imports(bl.root)
+    rows = []
+    for issue in sorted(issues, key=lambda i: int(i.get("number") or 0)):
+        if not isinstance(issue, dict):
+            continue
+        num = int(issue.get("number") or 0)
+        labels = issue_labels(issue)
+        type_ = type_from_labels(labels)
+        user = issue.get("user") if isinstance(issue.get("user"), dict) else {}
+        rows.append({
+            "number": num,
+            "title": str(issue.get("title") or "").strip(),
+            "labels": labels,
+            "author": str(user.get("login") or ""),
+            "created": str(issue.get("created_at") or ""),
+            "url": str(issue.get("html_url") or f"https://github.com/{GITHUB_REPO}/issues/{num}"),
+            "pullRequest": "pull_request" in issue,
+            "imported": imported_item(bl, num),
+            "skip": import_decision(bl, issue, removed),
+            "type": type_,
+            "area": "help-docs" if type_ == "improvement" else "panels-ui",
+        })
+    if args.json:
+        print(json.dumps({"issues": rows}, ensure_ascii=False))
+        return 0
+    for r in rows:
+        mark = f"skip: {r['skip']}" if r["skip"] else f"new ({r['type']}, {r['area']})"
+        print(f"#{r['number']:<5} {r['title']}  [{', '.join(r['labels'])}]  {mark}")
+    if not rows:
+        print("no open issues")
+    return 0
+
+
+def write_bytes(path: Path, data: bytes) -> None:
+    """Atomic write of bytes (an attachment), like write_text."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp~")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    record(path)
+
+
+def human_size(n: int) -> str:
+    for unit, size in (("MB", 1024 * 1024), ("KB", 1024)):
+        if n >= size:
+            return f"{n / size:.1f} {unit}"
+    return f"{n} B"
+
+
+def cmd_attach(bl: Backlog, args) -> int:
+    """Store a file with the item (feature 429, contracts/backlog-cli.md)."""
+    it = bl.item(args.slug)
+    if bl.src is not TREE:
+        raise Refused("attach writes the working tree; --ref is for reading")
+    name = args.name
+    problem = attachment_name_problem(name)
+    if problem:
+        raise Refused(f"attachment name '{name}': {problem}")
+    raw = (args.base64 or "").strip()
+    try:
+        data = base64.b64decode(raw, validate=True)
+    except (ValueError, binascii.Error):
+        raise Refused("'base64' is not valid base64")
+    if not data:
+        raise Refused("the file is empty")
+    if len(data) > ATTACH_MAX_FILE:
+        raise Refused(f"attachment {name} is {len(data)} bytes - the limit is {ATTACH_MAX_FILE} bytes (10 MB) per file")
+    existing = list_attachments(bl.src, it.folder)
+    same = next((n for n, _ in existing if n.casefold() == name.casefold()), None)
+    verb = "attached"
+    if same is not None:
+        if args.on_collision == "refuse":
+            raise Refused(f"an attachment named {same} exists (same name ignoring case) - replace it or keep both")
+        if args.on_collision == "replace":
+            verb = "replaced"
+            if same != name:
+                # the old spelling goes; the new name is what the maintainer chose
+                (it.folder / ATTACH_DIR / same).unlink()
+                record(it.folder / ATTACH_DIR / same)
+            existing = [(n, s) for n, s in existing if n != same]
+        else:
+            stem, dot, ext = name.rpartition(".") if "." in name[1:] else (name, "", "")
+            taken = {n.casefold() for n, _ in existing}
+            k = 2
+            while True:
+                candidate = f"{stem} ({k}).{ext}" if dot else f"{name} ({k})"
+                if candidate.casefold() not in taken:
+                    break
+                k += 1
+            if attachment_name_problem(candidate):
+                raise Refused(f"no free name for {name}: {attachment_name_problem(candidate)}")
+            name = candidate
+            notice(f"stored as {name} (an attachment named {same} exists)")
+    if len(existing) + 1 > ATTACH_MAX_COUNT:
+        raise Refused(f"the item has {len(existing)} attachments - the limit is {ATTACH_MAX_COUNT}")
+    total = sum(s for _, s in existing) + len(data)
+    if total > ATTACH_MAX_ITEM:
+        raise Refused(f"the item's attachments would be {total} bytes - the limit is {ATTACH_MAX_ITEM} bytes (25 MB) per item")
+    write_bytes(it.folder / ATTACH_DIR / name, data)
+    touch(it, f"{verb} {name} ({human_size(len(data))})")
+    bl.save_item(it)
+    bl.save_overview()
+    OUT.attachment = name
+    return finish(bl, f"{verb} {name} to {it.slug}")
+
+
+def cmd_detach(bl: Backlog, args) -> int:
+    """Remove an attachment (feature 429)."""
+    it = bl.item(args.slug)
+    if bl.src is not TREE:
+        raise Refused("detach writes the working tree; --ref is for reading")
+    existing = list_attachments(bl.src, it.folder)
+    same = next((n for n, _ in existing if n == args.name), None) or \
+        next((n for n, _ in existing if n.casefold() == args.name.casefold()), None)
+    if same is None:
+        raise Refused(f"'{it.slug}' has no attachment named {args.name}")
+    path = it.folder / ATTACH_DIR / same
+    try:
+        path.unlink()
+    except PermissionError:
+        os.chmod(path, 0o666)
+        path.unlink()
+    record(path)
+    adir = it.folder / ATTACH_DIR
+    if not any(adir.iterdir()):
+        adir.rmdir()
+    touch(it, f"removed attachment {same}")
+    bl.save_item(it)
+    bl.save_overview()
+    OUT.attachment = same
+    return finish(bl, f"removed {same} from {it.slug}")
+
+
 def import_issue(bl: Backlog, issue: dict, area: str, type_: str, severity: int, slug: str | None) -> Item:
     """Create the item of one GitHub issue (fetched with the issue list or alone);
     reads all its comments first, writes nothing when that fails."""
@@ -2130,19 +2360,7 @@ def import_labelled(bl: Backlog, args) -> int:
     plan = []
     for issue in sorted(issues, key=lambda i: int(i.get("number") or 0)):
         num = int(issue.get("number") or 0)
-        stop = [lb for lb in issue_labels(issue) if lb.lower() in GITHUB_SKIP_LABELS]
-        why = None
-        if "pull_request" in issue:
-            why = "a pull request"
-        elif imported_item(bl, num):
-            why = f"already imported as '{imported_item(bl, num)}'"
-        elif stop:
-            why = f"labelled {', '.join(stop)}"
-        else:
-            commit = removed_import(bl.root, num)
-            if commit:
-                why = f"imported before; its item left the backlog (commit {commit})"
-        plan.append((num, issue, why))
+        plan.append((num, issue, import_decision(bl, issue)))
     done = skipped = failed = 0
     for num, issue, why in plan:
         if why:
@@ -2308,7 +2526,101 @@ def item_files(bl: Backlog, it: Item) -> dict:
                 evidence.append(prefix + child.name)
     if src.is_dir(it.folder / "evidence"):
         walk(it.folder / "evidence", "")
-    return {"issue": issue, "reply": reply, "evidence": evidence}
+    attachments = [{"name": n, "size": size} for n, size in list_attachments(src, it.folder)]
+    return {"issue": issue, "reply": reply, "evidence": evidence, "attachments": attachments}
+
+
+# ---------------------------------------------------------------------------
+# Attachments (feature 429)
+
+
+def attachment_name_problem(name: str) -> str | None:
+    """None when NAME is an allowed attachment name, else the rule it breaks."""
+    if not name:
+        return "the name is empty"
+    if unicodedata.normalize("NFC", name) != name:
+        return "the name must be in Unicode normal form C"
+    if len(name) > ATTACH_NAME_MAX:
+        return f"the name is longer than {ATTACH_NAME_MAX} characters"
+    if any(ord(c) < 32 or ord(c) == 127 for c in name):
+        return "the name contains a control character"
+    bad = sorted({c for c in name if c in ATTACH_FORBIDDEN})
+    if bad:
+        return "the name contains a character Windows forbids in file names: " + " ".join(bad)
+    if name.startswith("."):
+        return "the name must not start with a dot"
+    if name.endswith(".") or name.endswith(" "):
+        return "the name must not end with a dot or a space"
+    if name.startswith(" "):
+        return "the name must not start with a space"
+    if name.split(".", 1)[0].rstrip(" ").upper() in ATTACH_RESERVED:
+        return f"'{name.split('.', 1)[0]}' is a reserved device name on Windows"
+    return None
+
+
+def list_attachments(src, folder: Path) -> list:
+    """(name, size) of the files in FOLDER/attachments/, sorted by casefolded name."""
+    adir = folder / ATTACH_DIR
+    if not src.is_dir(adir):
+        return []
+    out = []
+    for child in src.children(adir):
+        if src.is_file(child):
+            out.append((child.name, attachment_size(src, child)))
+    return sorted(out, key=lambda t: (t[0].casefold(), t[0]))
+
+
+def attachment_count(src, folder: Path) -> int:
+    """The number of attachments (names only: the board never reads their bytes)."""
+    adir = folder / ATTACH_DIR
+    return sum(1 for c in src.children(adir) if src.is_file(c)) if src.is_dir(adir) else 0
+
+
+def attachment_size(src, path: Path) -> int:
+    if isinstance(src, TreeSource):
+        return path.stat().st_size
+    return src.size(path)
+
+
+def is_attachment_path(posix: str) -> bool:
+    """backlog/items/<slug>/attachments/... (feature 429)."""
+    parts = posix.split("/")
+    return len(parts) >= 5 and parts[0] == "backlog" and parts[1] == "items" and parts[3] == ATTACH_DIR
+
+
+def attachment_findings(src, adir: Path) -> list:
+    """(path, line, rule, message) for everything wrong in one attachments/ folder."""
+    out = []
+    total = count = 0
+    seen = {}
+    for child in src.children(adir):
+        if not src.is_file(child):
+            out.append((child, 1, "attachment", "attachments/ holds files only (no folders)"))
+            continue
+        count += 1
+        problem = attachment_name_problem(child.name)
+        if problem:
+            out.append((child, 1, "attachment", f"attachment name '{child.name}': {problem}"))
+        key = child.name.casefold()
+        if key in seen:
+            out.append((child, 1, "attachment", f"'{child.name}' and '{seen[key]}' are the same name ignoring case"))
+        seen[key] = child.name
+        size = attachment_size(src, child)
+        total += size
+        if size > ATTACH_MAX_FILE:
+            out.append((child, 1, "attachment", f"attachment '{child.name}' is {size} bytes - the limit is {ATTACH_MAX_FILE} bytes (10 MB) per file"))
+    if total > ATTACH_MAX_ITEM:
+        out.append((adir, 1, "attachment", f"the item's attachments are {total} bytes - the limit is {ATTACH_MAX_ITEM} bytes (25 MB) per item"))
+    if count > ATTACH_MAX_COUNT:
+        out.append((adir, 1, "attachment", f"the item has {count} attachments - the limit is {ATTACH_MAX_COUNT}"))
+    if count == 0:
+        out.append((adir, 1, "attachment", "attachments/ is empty (git keeps no empty folder; remove it)"))
+    return out
+
+
+def decision_count(it: Item) -> int:
+    """Top-level list entries of ## Decisions (0 without the section)."""
+    return sum(1 for ln in section_lines(it, "Decisions") if re.match(r"^[-*] ", ln))
 
 
 def unreadable_entries(bl: Backlog) -> list:
@@ -2339,6 +2651,8 @@ def cmd_board(bl: Backlog, args) -> int:
             it = bl.items.get(r.slug)
             row = {"position": pos if name in ORDERED else None, "slug": r.slug}
             row.update(header_json(it.header if it and it.ok else {}))
+            row["decisions"] = decision_count(it) if it and it.ok else 0
+            row["attachments"] = attachment_count(bl.src, it.folder) if it else 0
             if args.with_body:
                 row["body"] = "\n".join(it.body) if it else None
                 issue = it.folder / "issue.md" if it else None
@@ -2477,10 +2791,27 @@ def cmd_body(bl: Backlog, args) -> int:
     name = resolve_heading(args.section)
     if name == "Log":
         raise Refused("the Log is appended by 'log', never replaced")
-    if (args.markdown is None) == (args.remove is None):
-        raise Refused("give either {\"markdown\": text} or {\"remove\": true}")
+    given = [k for k in ("markdown", "append", "remove") if getattr(args, k, None) is not None]
+    if len(given) != 1:
+        raise Refused("give exactly one of {\"markdown\": text}, {\"append\": text} or {\"remove\": true}")
     before = body_findings(it)
     blk = next((b for b in section_blocks(it) if b[0] == name), None)
+    if args.append is not None:
+        # feature 429: add to the end of the section (a list entry right after the last entry)
+        added = body_text(args.append)
+        if not added.strip():
+            raise Refused("the text to append is empty")
+        if blk:
+            old = trim_blank(it.body[blk[1] + 1:blk[2]])
+            joined = list(old)
+            last_in_list = bool(old) and (LIST_LINE_RE.match(old[-1]) is not None or old[-1].startswith("  "))
+            first_is_entry = LIST_LINE_RE.match(added.split("\n")[0]) is not None
+            if old and not (last_in_list and first_is_entry):
+                joined.append("")
+            joined += added.split("\n")
+            args.markdown = "\n".join(joined)
+        else:
+            args.markdown = added
     if args.remove:
         required = REQUIRED_HEADINGS + TYPE_HEADINGS.get(it.header["type"], [])
         if name in required:
@@ -2493,6 +2824,11 @@ def cmd_body(bl: Backlog, args) -> int:
         if not text.strip():
             raise Refused("the markdown is empty (an optional section is dropped with {\"remove\": true})")
         lines = text.split("\n")
+        # feature 429: a section's text never starts another section or the title (the text of a
+        # planning proposal must not slip a section in); sub-headings ### and deeper stay allowed
+        heading = next((ln for ln in lines if re.match(r"^#{1,2}(\s|$)", ln)), None)
+        if heading is not None:
+            raise Refused(f"the text of a section must not hold a '#' or '##' heading line: {heading!r}")
         if blk:
             it.body[blk[1] + 1:blk[2]] = [""] + lines + [""]
         else:
@@ -2506,7 +2842,7 @@ def cmd_body(bl: Backlog, args) -> int:
             else:
                 it.body[at:at] = [f"## {name}", ""] + lines + [""]
     refuse_new_body_findings(before, it)
-    touch(it, args.log or f"edited {name}")
+    touch(it, args.log or (f"added to {name}" if args.append is not None else f"edited {name}"))
     bl.save_item(it)
     bl.save_overview()
     return finish(bl, f"edited {it.slug}: {name}")
@@ -2768,9 +3104,21 @@ def build_parser() -> argparse.ArgumentParser:
     s = cmd("reorder", help="the new order of an ordered section (stdin {\"order\": [slug, ...]}); no item log line")
     s.add_argument("--section", required=True)
 
-    s = cmd("body", help="replace, add or remove one body section (stdin {\"markdown\": text} or {\"remove\": true})")
+    s = cmd("body", help="replace, add to or remove one body section (stdin {\"markdown\": text}, {\"append\": text} or {\"remove\": true})")
     s.add_argument("slug")
     s.add_argument("--section", required=True)
+
+    s = cmd("attach", help="store a file with the item in attachments/ (stdin {\"base64\": bytes}; feature 429)")
+    s.add_argument("slug")
+    s.add_argument("--name", required=True)
+    s.add_argument("--on-collision", choices=["refuse", "replace", "number"], default="refuse",
+                   help="a file of the same name ignoring case exists: refuse (default), replace it, or keep both under 'name (2).ext'")
+
+    s = cmd("detach", help="remove an attachment of the item (feature 429)")
+    s.add_argument("slug")
+    s.add_argument("--name", required=True)
+
+    cmd("github-issues", help="the open issues of the GitHub repository and what 'import-github' would do with each (feature 429)")
 
     s = cmd("step", help="tick or untick the n-th checklist line of Steps")
     s.add_argument("slug")
@@ -2814,16 +3162,17 @@ COMMANDS = {
     "unblock": cmd_unblock, "start": cmd_start, "remove": cmd_remove,
     "reorder": cmd_reorder, "body": cmd_body, "step": cmd_step, "decide": cmd_decide,
     "reply": cmd_reply, "run-log": cmd_run_log, "lock": cmd_lock,
+    "attach": cmd_attach, "detach": cmd_detach, "github-issues": cmd_github_issues,
 }
 SUBPARSERS: dict = {}
 READ_REF = ("board", "list", "show", "next", "legend")
 CHANGING = ("sync", "new", "import-github", "set", "log", "verify", "move", "block", "unblock", "start",
-            "remove", "reorder", "body", "step", "decide", "reply", "run-log")
+            "remove", "reorder", "body", "step", "decide", "reply", "run-log", "attach", "detach")
 # changing commands whose positional slug is the item they change
 SLUG_COMMANDS = ("set", "log", "verify", "move", "block", "unblock", "start", "remove", "body", "step",
-                 "decide", "reply", "run-log")
+                 "decide", "reply", "run-log", "attach", "detach")
 # --input-json: the keys each command takes (contracts/backlog-cli-additions.md of feature 344)
-BODY_KEYS = ("problem", "evidence", "expected", "approach", "notes", "question", "options", "recommendation", "steps")
+BODY_KEYS = ("problem", "evidence", "expected", "decisions", "approach", "notes", "question", "options", "recommendation", "steps")
 INPUT_KEYS = {
     "new": ("title",) + BODY_KEYS,
     "set": ("title", "log"),
@@ -2831,13 +3180,14 @@ INPUT_KEYS = {
     "verify": ("note",),
     "move": ("reason",), "block": ("reason",), "remove": ("reason",),
     "unblock": ("note",),
-    "body": ("markdown", "remove", "log"),
+    "body": ("markdown", "append", "remove", "log"),
+    "attach": ("base64",),
     "decide": ("decision",),
     "step": ("note",),
     "reorder": ("order",),
 }
 # attributes a command reads that only --input-json sets
-STDIN_ONLY = ("approach", "notes", "question", "options", "recommendation", "steps", "markdown", "remove",
+STDIN_ONLY = ("decisions", "approach", "notes", "question", "options", "recommendation", "steps", "markdown", "append", "base64", "remove",
               "decision", "order", "log", "note")
 
 
@@ -2900,7 +3250,7 @@ def apply_input_json(args, data: dict, repeated: list) -> None:
         attr = "text" if args.command == "log" else key
         if getattr(args, attr, None) is not None:
             raise Refused(f"{key} given twice")
-        if key in BODY_KEYS or key == "markdown":
+        if key in BODY_KEYS or key in ("markdown", "append"):
             value = body_text(value)
         setattr(args, attr, value)
 
@@ -2914,8 +3264,10 @@ def require_texts(args) -> None:
         SUBPARSERS[args.command].error(f"the following arguments are required: {need[args.command][1]}")
     if args.command == "set" and not args.pairs:
         SUBPARSERS["set"].error("the following arguments are required: key=value")
-    if args.command == "body" and args.markdown is None and args.remove is None:
-        SUBPARSERS["body"].error("the following arguments are required: {\"markdown\": text} or {\"remove\": true} from --input-json -")
+    if args.command == "body" and args.markdown is None and args.remove is None and args.append is None:
+        SUBPARSERS["body"].error("the following arguments are required: {\"markdown\": text}, {\"append\": text} or {\"remove\": true} from --input-json -")
+    if args.command == "attach" and args.base64 is None:
+        SUBPARSERS["attach"].error("the following arguments are required: {\"base64\": bytes} from --input-json -")
 
 
 def normalize_args(parser, args) -> None:
@@ -2950,6 +3302,7 @@ def result_json(root: Path, refused: str | None = None) -> str:
         "section": section, "position": position, "notices": list(OUT.notices),
         "findings": [finding_json(f) for f in OUT.findings],
         "written": [rel(root, p) for p in _WRITTEN],
+        **({"attachment": OUT.attachment} if OUT.attachment else {}),
     }, ensure_ascii=False)
 
 
