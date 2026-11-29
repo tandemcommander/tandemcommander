@@ -8,7 +8,7 @@ The backlog lives in ``backlog/`` at the repository root:
   backlog/BACKLOG.md          overview: sections, order (= priority), legend
   backlog/RUNS.md             journal of /tandem-backlog-implement runs
   backlog/RELEASE.md          release procedure (free text)
-  backlog/items/<slug>/       one folder per item: desc.md [issue.md reply.md evidence/]
+  backlog/items/<slug>/       one folder per item: desc.md [issue.md reply.md evidence/ attachments/]
 
 Formats are binding and described in
 specs/242-backlog-system/contracts/item-format.md and overview-format.md;
@@ -559,6 +559,24 @@ def render_item(item: Item) -> str:
     while body and body[-1] == "":
         body.pop()
     return "\n".join(out + body) + "\n"
+
+
+def section_text_heading(lines: list) -> str | None:
+    """The first '#' or '##' heading line of a section's text outside fenced code blocks (the
+    fence rule of headings()), or None (feature 429)."""
+    fence = None
+    for line in lines:
+        s = line.lstrip()
+        if fence:
+            if s.startswith(fence):
+                fence = None
+            continue
+        if s.startswith("```") or s.startswith("~~~"):
+            fence = s[:3]
+            continue
+        if re.match(r"^#{1,2}(\s|$)", line):
+            return line
+    return None
 
 
 def headings(item: Item) -> list:
@@ -2825,8 +2843,9 @@ def cmd_body(bl: Backlog, args) -> int:
             raise Refused("the markdown is empty (an optional section is dropped with {\"remove\": true})")
         lines = text.split("\n")
         # feature 429: a section's text never starts another section or the title (the text of a
-        # planning proposal must not slip a section in); sub-headings ### and deeper stay allowed
-        heading = next((ln for ln in lines if re.match(r"^#{1,2}(\s|$)", ln)), None)
+        # planning proposal must not slip a section in); sub-headings ### and deeper stay allowed,
+        # and so does any line inside a fenced code block (a shell comment, a Markdown sample)
+        heading = section_text_heading(lines)
         if heading is not None:
             raise Refused(f"the text of a section must not hold a '#' or '##' heading line: {heading!r}")
         if blk:

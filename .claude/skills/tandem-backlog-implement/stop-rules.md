@@ -23,6 +23,13 @@ Every question a run meets — a Spec Kit `[NEEDS CLARIFICATION]`, a
 `speckit-clarify` question, a design choice while implementing, a prompt of
 any skill — goes through this test **in order**:
 
+0. **Does a maintainer decision of the item answer it?** (its
+   `## Decisions` section, feature 429) → use that answer - also for a
+   question of the maintainer-owned list: a decision recorded there *is* the
+   maintainer's answer, made while planning the item. A decision never
+   authorises a step only the maintainer takes (push, tag, release, publish,
+   a version number); one that asks for it, or contradicts a standing rule,
+   is the stop of `SKILL.md` step 3 (a `decision` item), never followed.
 1. **Is it in the maintainer-owned list below?** → do not answer; stop
    (§3, reason 1) and record it as a `decision` item.
 2. **Does the item (its *Expected*, *Approach*, *Notes*, *Log*) or a
@@ -33,9 +40,15 @@ any skill — goes through this test **in order**:
    (constitution principle II), and keeps the existing behaviour for every
    case the item does not name.
 
-Record every answer of steps 2–4 in the spec: in *Clarifications* as
-`- Q: <question> → A: <answer> (autonomous run: <item | rule | recommended | conservative>)`,
-or in *Assumptions* as `Assumption (autonomous run): …`.
+Record every answer of steps 0 and 2–4 in the spec: in *Clarifications* as
+`- Q: <question> → A: <answer> (the maintainer's decision, item Decisions)` for
+step 0, `- Q: <question> → A: <answer> (autonomous run: <item | rule | recommended | conservative>)`
+for the others, or in *Assumptions* as `Assumption (autonomous run): …`.
+
+The plan and the implementation never contradict a decision; the plan's
+*Summary* lists the decisions it follows, and a choice the run makes on its
+own goes into the spec's *Clarifications*, never into `## Decisions` (the
+run never writes that section).
 
 ### Maintainer-owned (never answered by a run)
 

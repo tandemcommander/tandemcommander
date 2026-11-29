@@ -163,8 +163,20 @@ before ending.
 
 ## 3. Measure first (on `main`, before any feature exists)
 
-Read the whole item: `desc.md`, `issue.md`, files in `evidence/`, the
-*Problem* of every `related` item. If its *Log* names an earlier branch of
+Read the whole item: `desc.md` (including its `## Decisions`), `issue.md`,
+files in `evidence/` and in `attachments/` (feature 429: images and text
+files with Read, other files by name and size - screenshots, logs and samples
+the maintainer stored while planning the item), the *Problem* of every
+`related` item.
+
+**The maintainer's decisions bind the run** (feature 429,
+`specs/429-item-planning-chat/contracts/implement-skill.md`): every entry of
+`## Decisions` is the maintainer's answer, made while planning the item.
+Before measuring, check each decision against the *Standing rules* of
+`CLAUDE.md`, the constitution (`.specify/memory/constitution.md`) and the
+item's other decisions. A decision that contradicts one of them is a stop
+(the row below) - never follow either side silently. The run never adds,
+changes or removes an entry of `## Decisions`, also not at closing. If its *Log* names an earlier branch of
 a stopped run, read that run's record:
 `git show <branch>:specs/<branch>/fix-log.md` (and its `closing-report.md`
 if any) — continue from what it found; do not repeat a measurement it
@@ -189,7 +201,8 @@ Then establish **at HEAD** whether the defect or gap still exists:
 | not present, but no fix can be named, or only unreachable in the shipped configuration (an `off` plug-in or language, a guard that hides it — switching it on is the maintainer's, stop-rules §1 *Shipping*) | `BL verify <SLUG> --note 'not reproduced: <short>'` → `BL block <SLUG> --reason 'not reproduced at <HEAD0>: <cause unknown / unreachable because …>'` → `BL run-log --outcome not-reproduced --slug <SLUG> --note '<one line>'` → `BL check` (TOTAL: 0) → `git add backlog` → commit `backlog: <SLUG> not reproduced at <HEAD0>` → `BL lock release --slug <SLUG>` → end `not-reproduced` (no person-step item) |
 | needs a person to tell | stop (step 10, no branch): a `person-step` item with the exact check; reason `needs a person to confirm: <what>` |
 | larger than one feature | **almost never a stop.** A large item is implemented as **one** feature: more commits and a longer run, never a reason to split. Split (stop, step 10, no branch, outcome `split`) **only in the extreme case** of `stop-rules.md` row 5 — every condition there holds, and the reason names the concrete one. In doubt: implement it whole |
-| a maintainer-owned question (stop-rules §1) | stop (step 10, no branch): a `decision` item |
+| a maintainer decision (`## Decisions`) contradicts a standing rule of `CLAUDE.md`, the constitution, another decision of the item, or asks for a step only the maintainer takes (push, tag, release, publish) | stop (step 10, no branch, outcome `blocked`): a `decision` item - *Question* which of the two wins, *Options* follow the decision (the rule is amended) / follow the rule (the decision is changed), *Evidence* the decision verbatim and the rule with its file and feature number; reason `a maintainer decision contradicts <rule>: <decision>` |
+| a maintainer-owned question (stop-rules §1) that no decision of the item answers | stop (step 10, no branch): a `decision` item |
 
 ## 4. Specify — the branch, the number, the spec folder
 
@@ -222,6 +235,8 @@ Expected: <Expected section, verbatim>
 Approach: <Approach section or "none given">
 Notes: <Notes section or "none">
 Related items: <slug: first sentence of Problem; …> or none
+Maintainer decisions (binding): <the ## Decisions section verbatim, or none>
+Attachments: <backlog/items/<SLUG>/attachments/<name> (<size>), … or none>
 Issue: <for github#N: number, title and the first paragraph of issue.md> or none
 Measured at <HEAD0>: <the finding of step 3, with what you ran>
 ```
@@ -295,7 +310,7 @@ Run in this order, each with the Skill tool, each to its end:
 
 | Skill | How |
 |---|---|
-| `speckit-clarify` | For each question it would ask: apply stop-rules §1 steps 1–4 **in order** (maintainer-owned → step 10 with a `decision` item; the item or a rule answers → that; else its Recommended / Suggested option; else the conservative one). Integrate the answer as the skill describes and write the Clarifications bullet exactly as stop-rules §1 says. Never wait for input. |
+| `speckit-clarify` | For each question it would ask: apply stop-rules §1 steps 0–4 **in order** (a maintainer decision of the item answers → that, recorded as the maintainer's decision; maintainer-owned → step 10 with a `decision` item; the item or a rule answers → that; else its Recommended / Suggested option; else the conservative one). Integrate the answer as the skill describes and write the Clarifications bullet exactly as stop-rules §1 says. Never wait for input. |
 | `speckit-plan` | as written |
 | `speckit-tasks` | as written |
 | `speckit-analyze` | Fix every CRITICAL and HIGH finding in `spec.md` / `plan.md` / `tasks.md`, then run it once more. After the second run: CRITICAL left → step 10 (stop-rules §3 #9); HIGH left → if it concerns the item's main point, step 10 likewise; if it concerns a secondary part of *Expected* the run cannot reach, stop-rules §2.14 (deviation, Inbox item, continue); otherwise record in `fix-log.md` why it is accepted and continue. MEDIUM / LOW: fix if cheap, else record. |
@@ -350,7 +365,9 @@ Independent refute-first review of feature <NNN> in <ROOT>
 (branch <BRANCH>; diff: git diff main...<BRANCH>). It implements backlog item
 <SLUG>: <TITLE>. Spec: specs/<BRANCH>/spec.md; fix-log: specs/<BRANCH>/fix-log.md.
 Assume it is wrong until shown otherwise. Check: does it fix exactly what the
-item describes (re-run the measurement in the fix-log); can it lose user data
+item describes (re-run the measurement in the fix-log); does it follow every
+maintainer decision of the item (its ## Decisions section, quoted in the spec's
+input: each one not followed is a MUST finding); can it lose user data
 (CLAUDE.md "Never lose the user's data"); regressions in callers (enumerate them
 yourself); the standing rules of CLAUDE.md (UTF-8 names, never cut a path,
 refuse instead); tests and probes really prove the claims (try a negative
