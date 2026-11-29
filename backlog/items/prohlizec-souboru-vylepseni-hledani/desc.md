@@ -1,7 +1,7 @@
 ---
 title: Code Viewer search: reuse the Find window text and last term, select it
 type: feature
-status: blocked
+status: open
 severity: 4
 area: other-plugins
 source: github#27
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: needs a maintainer decision: point 1 needs an addition to the plug-in interface - see plug-in-interface-give-plug-in-viewers-the-find-window-text
+reason: -
 ---
 
 # Code Viewer search: reuse the Find window text and last term, select it
@@ -49,13 +49,22 @@ screenshots; version not stated (opened 2026-11-10, 0.3.0 was current). At a8f3c
 
 ## Expected
 
-In the Code Viewer: a window opened from the Find window starts with the Find window's
-*Containing* text (and Case / Whole word where they map), so F3 searches it at once; a window
-opened from a panel starts with the term searched last in any Code Viewer window of the session
-(kept across windows, optionally across sessions in the plug-in's configuration); Ctrl+F opens the
-dialog with the pre-filled term fully selected, so typing or pasting replaces it. A hidden-desktop
-probe checks each of the three (the dialog's `EM_GETSEL` covers the whole text; F3 in a fresh
-window highlights the term).
+In the Code Viewer:
+
+- A window opened from the Find window (with *Copy find text* on) starts with the Find window's *Containing* text and its Case / Whole words, so F3 searches it at once.
+- A window opened from a panel starts with the term searched last in any viewer of the session, the built-in viewer or the Code Viewer. A Code Viewer search updates the core's state, so the built-in viewer's next search starts with it too.
+- After a restart, the term saved by the core (`VIEWER_FINDTEXT_REG`) is offered again.
+- Ctrl+F opens the dialog with the pre-filled term fully selected, so typing or pasting replaces it.
+- A term longer than the buffer is refused, never cut.
+
+The new interface methods have `saltests` checks or a contract test, including the refusal of a text that does not fit. A hidden-desktop probe checks each of the three points: F3 in a fresh window opened from Find highlights the *Containing* term; a window opened from a panel starts with the last term; the dialog's `EM_GETSEL` covers the whole text.
+
+## Decisions
+
+- Point 1 is done through an addition to the plug-in interface (option A of `plug-in-interface-give-plug-in-viewers-the-find-window-text`): a pair of methods appended to `CSalamanderGeneralAbstract` reads and writes the core's viewer find state (`GlobalFindDialog`: the text, Case sensitive, Whole words; Hex and Regular are reported on read). It ships in the next interface version (110 unless another feature took it first) with a contract in `specs/NNN-*/contracts/` and a `spl_vers.h` history entry. Reason: it is the only option that delivers all three points with the Case / Whole words flags, through one explicit, versioned service (2026-11-29)
+- The core's viewer find state is the one shared state of the built-in viewer and the Code Viewer. The Code Viewer reads it for each new window (in `ViewFile`) and writes its term and flags back after every search; the plug-in keeps no last-term store of its own, and persistence across sessions is the core's existing `VIEWER_FINDTEXT_REG`. Reason: point 2 then follows without a precedence rule between two copies, and the term carries over between both viewers (2026-11-29)
+- Both methods may be called from any thread: the core guards the find state with a critical section, and every core access to `GlobalFindDialog` takes it, including the built-in viewer's existing write (`src/viewer3.cpp:3695`). A text that does not fit the caller's buffer, or the core's on write, is refused, never cut (rule 097). The Code Viewer ignores a state read in Hex or Regular mode and keeps the term it has. Reason: Code Viewer windows run in their own threads, and a cut term would search for something else (2026-11-29)
+- The core's write method also adds the written term to `ViewerHistory`, the history list of the built-in viewer's Find dialog, the same way `CFindDialog::UpdateInternalViewerData` does (`src/finddlg1.cpp:2582`). The interface gets no separate history method. Reason: a term searched in either viewer behaves the same, and it costs one call inside the write method (2026-11-29)
 
 ## Notes
 
@@ -76,3 +85,7 @@ term (possibly inside a surrogate pair) - the "never cut" rule (097) applies to 
 - 2026-11-29 — fields set from the issue text and labels
 - 2026-11-29 — moved to Next position 2
 - 2026-11-29 — blocked: needs a maintainer decision: point 1 needs an addition to the plug-in interface - see plug-in-interface-give-plug-in-viewers-the-find-window-text
+- 2026-11-29 — planning conversation: The maintainer's answers: option A, read and write
+- 2026-11-29 — planning conversation: Expected follows the shared-state decision: persistence through the core, not the plug-in configuration
+- 2026-11-29 — planning conversation: The maintainer's answer: Code Viewer searches go into ViewerHistory too
+- 2026-11-29 — unblocked
