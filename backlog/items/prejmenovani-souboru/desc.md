@@ -8,7 +8,7 @@ source: github#24
 who: agent
 created: 2026-11-29
 updated: 2026-11-29
-verified: -
+verified: 2026-11-29 2e6ecaa0
 effort: S
 feature: -
 related: [check-shift-f6-rename-in-place-with-a-real-keyboard-and-an]
@@ -60,3 +60,4 @@ Related: `check-shift-f6-rename-in-place-with-a-real-keyboard-and-an` (the perso
 - 2026-11-29 — created (source github#24)
 - 2026-11-29 — fields set from the issue text and labels
 - 2026-11-29 — moved to Next position 1
+- 2026-11-29 — verified at 2e6ecaa0: still present at 2e6ecaa0: probe btb431 (hidden desktop, Shift held) - Shift layer F6 draws no label, is grayed, a click opens no edit
