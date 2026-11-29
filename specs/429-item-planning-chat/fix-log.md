@@ -113,3 +113,23 @@ Tool / server (2 MUST, 3 SHOULD), web / run rules (1 MUST, 9 SHOULD). Fixed, eac
   parallel load); alone 3 / 3, then 7 full runs in a row green; the code it covers is not touched
   by this feature. The e2e tests Q1-Q5 and Q16 of 344 / 371 failed once under the testers' load
   and once idle (a race reading an item folder a run was removing - fixed in the tool), then 6 / 6.
+
+## Review round 3 (one final tester, 2026-11-29)
+
+1 MUST, 5 SHOULD, 3 NOTE - fixed:
+- MUST: `npm run check` failed on Prettier formatting of the app's README (the test step after it
+  never ran inside `check`) - formatted; `npm run check` is green end to end (589 tests).
+- SHOULD: the same decision from two cards applied at the same moment was written twice - applies
+  of one item run one after another (the duplicate check then sees the first); a shorter decision
+  was refused as a substring duplicate - whole lines in a row are compared.
+- SHOULD (run rules): a decision only partly a §0.4 step had no marker - `- binding except: <part>
+  left to the maintainer (§0.4)`; a scope-narrowing decision would stop the run as "Expected
+  unreachable" - a scope decision wins over *Expected*, the stop is for nothing reachable or a
+  contradiction; "not there at HEAD" means what it names as existing; the contract
+  `implement-skill.md` rewritten to the rules.
+- NOTE: the tray summary of a kept spelling names the stored file and says replaced (the tool
+  reports `replaced <name>`); Claude's copies are removed at reset and given as absolute paths when
+  the state folder is outside the project (a linked worktree).
+- Results: test_backlog 193 / 193, test_loop OK, `npm run check` green (vitest 589 passed, 2
+  skipped), Playwright us9 3 / 3 + us4 1 / 1 after the last change; the whole suite 43 / 43 before
+  round 3's server change.

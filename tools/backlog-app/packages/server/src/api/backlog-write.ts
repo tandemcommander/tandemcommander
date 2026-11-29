@@ -442,8 +442,11 @@ export function backlogWriteRoutes(services: Services): Hono {
         texts: { base64: body.base64 },
         summary: `${slug}: attached ${body.name}`,
         reason: null,
-        onResult: (r) => {
+        onResult(r) {
           stored = r.attachment ?? body.name;
+          // the tray says what happened: the stored name, and replaced when it was (final check)
+          const replaced = r.notices.includes(`replaced ${stored}`);
+          this.summary = `${slug}: ${replaced ? "replaced" : "attached"} ${stored}`;
         },
       },
     ]);

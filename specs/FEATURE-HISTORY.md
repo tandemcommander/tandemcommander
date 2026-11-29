@@ -7242,7 +7242,7 @@ a few early ones are out of sequence).
     Windows and two to git: `replace` keeps the existing spelling.
   - A decision a run correctly does not follow (procedure, a push) must be marked so in the spec,
     or the review / analyze turn it into a needless stop.
-  Evidence: test_backlog 193 / 193 (67 new), vitest 587 / 589 (2 skipped as before; 33 server +
+  Evidence: test_backlog 193 / 193 (67 new), vitest 589 / 591 (2 skipped as before; 35 server +
   11 shared new), Playwright 43 / 43 (us9-planning 3 new; us4 updated), skill dry run on three
   fixture items (`probe/`); three rounds of independent testers (four agents, then two, then one;
   `fix-log.md`). Intermittent: the 371 vitest *commits at once while a loop lives* (2 of 13 full

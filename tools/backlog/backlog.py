@@ -2329,6 +2329,8 @@ def cmd_attach(bl: Backlog, args) -> int:
         raise Refused(f"cannot write {rel(bl.root, target)}: {e}")
     if verb == "attached" and same is not None:
         notice(f"stored as {name} (an attachment named {same} exists)")
+    if verb == "replaced":
+        notice(f"replaced {name}")
     touch(it, f"{verb} {name} ({human_size(len(data))})")
     bl.save_item(it)
     bl.save_overview()

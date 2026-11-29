@@ -336,7 +336,7 @@ Stop (SKILL.md step 10) — never silently, never by just ending — when:
 | 7 | the work would need to push, publish, or touch another item's work in progress (not a step a maintainer decision of the item asks for: `SKILL.md` step 3.0 leaves that step to the maintainer in `PERSON` and the run goes on) | reason | `blocked` |
 | 8 | Spec Kit did not create the feature (no branch, or no `specs/<BRANCH>` even after renaming the folder it made) | reason | `blocked` |
 | 9 | `speckit-analyze` still reports CRITICAL after one fix round | the findings in `fix-log.md` | `blocked` |
-| 10 | a maintainer decision of the item cannot be followed (`SKILL.md` step 3.0: contradicts a standing rule, the constitution or another decision; not there at HEAD; makes *Expected* unreachable; needs an unstated public-claim change) - never resolved by following either side | the `decision` item of the step-3 row | `blocked` |
+| 10 | a maintainer decision of the item cannot be followed (`SKILL.md` step 3.0: contradicts a standing rule, the constitution or another decision; names as existing what is not there at HEAD; leaves nothing of *Expected* reachable; needs an unstated public-claim change) - never resolved by following either side | the `decision` item of the step-3 row | `blocked` |
 
 A stop leaves: the work in progress committed on its branch
 (`[<NNN>] stopped: <reason>`), the item `blocked` on `main` with the reason

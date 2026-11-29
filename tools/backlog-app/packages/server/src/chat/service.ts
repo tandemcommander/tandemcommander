@@ -16,7 +16,7 @@
  */
 
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { Writable } from "node:stream";
 import {
@@ -49,6 +49,11 @@ import { claudeCommand, promptPreamble, type ClaudeCommand } from "../ai/runner.
 import { killTree, startProcess, type ProcessResult } from "../proc/spawn.ts";
 import { buildChatContext, repositoryFacts } from "./context.ts";
 import { buildLiveSnapshot } from "./live-snapshot.ts";
+
+/** Does nothing (the initial release of an apply's turn, replaced at once). */
+function noop(): void {
+  // nothing to release yet
+}
 
 /** The folder of the conversation files in the state folder. */
 const CHATS_FOLDER = "chats";
@@ -359,6 +364,9 @@ export class ChatService {
 
   /** Proposals being applied now (`<slug> <id>`). */
   private readonly applying = new Set<string>();
+
+  /** The last apply of each item, the next one waits for it. */
+  private readonly itemApplies = new Map<string, Promise<void>>();
 
   /** When the running turns' files were last written, by slug. */
   private readonly lastSave = new Map<string, number>();
@@ -895,6 +903,8 @@ export class ChatService {
    */
   async reset(slug: string): Promise<Conversation> {
     await this.stop(slug, "the conversation was reset");
+    // Claude's copies of the item's attachments (made during runs) belong to the old conversation.
+    rmSync(join(this.services.ctx.state.file("chat-files"), slug), { recursive: true, force: true });
     const old = this.get(slug);
     if (old.turns.length > 0) {
       const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
@@ -926,7 +936,9 @@ export class ChatService {
     mkdirSync(folder, { recursive: true });
     const copy = join(folder, name);
     writeFileSync(copy, bytes);
-    return relative(root, copy).replaceAll("\\", "/");
+    const rel = relative(root, copy).replaceAll("\\", "/");
+    // From a linked worktree the state folder is outside the project: give the absolute path.
+    return rel.startsWith("..") ? copy.replaceAll("\\", "/") : rel;
   }
 
   /**
@@ -997,10 +1009,20 @@ export class ChatService {
     const key = `${slug} ${id}`;
     if (this.applying.has(key)) throw new ApiError("busy", "this proposal is being applied already");
     this.applying.add(key);
+    // Applies of one item run one after another (final check: two cards of the same decision
+    // applied at once both passed the duplicate check before either was written).
+    const before = this.itemApplies.get(slug) ?? Promise.resolve();
+    let release: () => void = noop;
+    const mine = new Promise<void>((resolve) => (release = resolve));
+    const chain = before.then(() => mine);
+    this.itemApplies.set(slug, chain);
     try {
+      await before;
       return await this.applyOnce(slug, conversation, proposal, request);
     } finally {
       this.applying.delete(key);
+      release();
+      if (this.itemApplies.get(slug) === chain) this.itemApplies.delete(slug);
     }
   }
 
