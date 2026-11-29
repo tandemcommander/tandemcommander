@@ -193,8 +193,11 @@ item; check them **before measuring**:
   (stop-rules §1 step 0). A general or conditional one ("keep it simple",
   "update X if needed") is a constraint for the plan, never the answer to a
   question it does not name.
-- Decisions take precedence over the item's *Approach* and *Notes*; where
-  they differ, the decision holds and `fix-log.md` says so.
+- Decisions take precedence over the item's *Approach* and *Notes*, and a
+  decision that narrows or changes the scope ("leave 7-Zip out", "only the
+  dialog, not the menu") over *Expected*: *Expected* is read with the
+  decision applied, and `fix-log.md` says so - that is the maintainer's
+  decision, never a stop.
 - A decision that asks for a step §0.4 forbids (push, tag, release, post,
   reorder `BACKLOG.md`, change another item, ...) is not followed in that
   part: the run implements the item, leaves the step to the maintainer as a
@@ -203,8 +206,9 @@ item; check them **before measuring**:
   decision contradicts a *Standing rule* of `CLAUDE.md` or the constitution
   (`.specify/memory/constitution.md`); contradicts another decision of the
   item (a later date never silently supersedes an earlier one); cannot be
-  followed at HEAD (what it names is not there); makes the item's *Expected*
-  unreachable; or needs a change of a public claim (`PRIVACY.md`, the
+  followed at HEAD (what it names as existing is not there - not what the
+  item itself is to create); leaves nothing of *Expected* reachable or
+  contradicts what is left of it; or needs a change of a public claim (`PRIVACY.md`, the
   stop-rules §1 *Public claims* row) that the decision does not state itself.
   The same stop applies when such a conflict shows only later (clarify, plan,
   implementation): step 10 with the branch.
@@ -231,7 +235,7 @@ Then establish **at HEAD** whether the defect or gap still exists:
 | not present, but no fix can be named, or only unreachable in the shipped configuration (an `off` plug-in or language, a guard that hides it — switching it on is the maintainer's, stop-rules §1 *Shipping*) | `BL verify <SLUG> --note 'not reproduced: <short>'` → `BL block <SLUG> --reason 'not reproduced at <HEAD0>: <cause unknown / unreachable because …>'` → `BL run-log --outcome not-reproduced --slug <SLUG> --note '<one line>'` → `BL check` (TOTAL: 0) → `git add backlog` → commit `backlog: <SLUG> not reproduced at <HEAD0>` → `BL lock release --slug <SLUG>` → end `not-reproduced` (no person-step item) |
 | needs a person to tell | stop (step 10, no branch): a `person-step` item with the exact check; reason `needs a person to confirm: <what>` |
 | larger than one feature | **almost never a stop.** A large item is implemented as **one** feature: more commits and a longer run, never a reason to split. Split (stop, step 10, no branch, outcome `split`) **only in the extreme case** of `stop-rules.md` row 5 — every condition there holds, and the reason names the concrete one. In doubt: implement it whole |
-| a maintainer decision cannot be followed (3.0: contradicts a standing rule, the constitution or another decision; not there at HEAD; makes *Expected* unreachable; needs an unstated public-claim change) | stop (step 10, no branch - with the branch when it shows later; outcome `blocked`): a `decision` item (§0.9) - *Problem*: the decision and what it collides with; *Evidence*: the decision verbatim, the rule or code with its file, feature number and `file:line`; *Expected*: the maintainer chooses, the item's `## Decisions` is changed or the rule amended, the item is unblocked; *Question*: which of the two holds; *Options*: **A** follow the decision (the rule / the other text is amended), **B** follow the rule (the decision is changed); *Recommendation*: B unless the decision itself says why the rule must change. The block reason is your own one-line paraphrase given through `--input-json` (`{"reason": "a maintainer decision contradicts <rule, feature NNN>: <short>"}`), never item text on the command line (§0.7) |
+| a maintainer decision cannot be followed (3.0: contradicts a standing rule, the constitution or another decision; names as existing what is not there at HEAD; leaves nothing of *Expected* reachable; needs an unstated public-claim change) | stop (step 10, no branch - with the branch when it shows later; outcome `blocked`): a `decision` item (§0.9) - *Problem*: the decision and what it collides with; *Evidence*: the decision verbatim, the rule or code with its file, feature number and `file:line`; *Expected*: the maintainer chooses, the item's `## Decisions` is changed or the rule amended, the item is unblocked; *Question*: which of the two holds; *Options*: **A** follow the decision (the rule / the other text is amended), **B** follow the rule (the decision is changed); *Recommendation*: B unless the decision itself says why the rule must change. The block reason is your own one-line paraphrase given through `--input-json` (`{"reason": "a maintainer decision contradicts <rule, feature NNN>: <short>"}`), never item text on the command line (§0.7) |
 | a maintainer-owned question (stop-rules §1) that no decision of the item answers | stop (step 10, no branch): a `decision` item |
 
 ## 4. Specify — the branch, the number, the spec folder
@@ -284,9 +288,10 @@ the argument. Inside it:
   as a `### Maintainer decisions` list under *Clarifications* (FR-004 of
   feature 429: the specify input lives outside the repository, and the
   item is gone once the run closes it), each entry ending with
-  `- binding` or `- not followed (procedure | left to the maintainer, §0.4):
-  <why>` as step 3.0 decides; only the binding ones bind the plan, the
-  tasks, analyze and the review;
+  `- binding`, `- binding except: <the part> left to the maintainer (§0.4)`
+  or `- not followed (procedure | left to the maintainer, §0.4): <why>` as
+  step 3.0 decides; the binding parts bind the plan, the tasks, analyze and
+  the review, the excepted part goes into `PERSON`;
 - `[NEEDS CLARIFICATION]` questions: answer by stop-rules §1 steps 0–4
   (a decision of the item answers → that; maintainer-owned → step 10);
 - the optional hook `/speckit-git-commit` at its end: accept (§5).
@@ -405,10 +410,11 @@ Assume it is wrong until shown otherwise. Check: does it fix exactly what the
 item describes (re-run the measurement in the fix-log); does it follow every
 maintainer decision of the item (git show main:backlog/items/<SLUG>/desc.md,
 section ## Decisions - on main the item stays until the run lands - and the
-spec's "Maintainer decisions" list: each one marked binding and not followed
-is a MUST finding; one marked "not followed" is checked only for its reason
-being the one of SKILL.md step 3.0 - a procedure decision, or a step left to
-the maintainer); can it lose user data
+spec's "Maintainer decisions" list: each binding one, or the binding part of
+one marked "binding except", not followed is a MUST finding; one marked "not
+followed", and an excepted part, are checked only for their reason being one
+of SKILL.md step 3.0 - a procedure decision, or a step left to the
+maintainer); can it lose user data
 (CLAUDE.md "Never lose the user's data"); regressions in callers (enumerate them
 yourself); the standing rules of CLAUDE.md (UTF-8 names, never cut a path,
 refuse instead); tests and probes really prove the claims (try a negative

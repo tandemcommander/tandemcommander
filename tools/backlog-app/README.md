@@ -46,33 +46,33 @@ pure and unit-tested in `packages/shared/src/runs/` (`run-story.ts`,
 trace and prints what a reviewer checks.
 
 **Planning an item ahead of a run** (feature 429, `specs/429-item-planning-chat/`):
-the conversation about an item (*Chat about this item*) is a planning
+the conversation about an item (_Chat about this item_) is a planning
 conversation. Claude reads the item, its attachments and the repository, asks
-about what is unclear, and proposes changes as cards - a section (*Problem*,
-*Evidence*, *Expected*, *Decisions*, *Approach*, *Notes*; replaced or appended),
+about what is unclear, and proposes changes as cards - a section (_Problem_,
+_Evidence_, _Expected_, _Decisions_, _Approach_, _Notes_; replaced or appended),
 header fields, or a new Inbox item split off the planned one. Nothing changes
-until the maintainer applies a card (*Apply*, *Edit then apply*, *Dismiss*):
+until the maintainer applies a card (_Apply_, _Edit then apply_, _Dismiss_):
 the change goes through `bin/backlog.sh` like every other (tray, undo, gate,
 frozen running item), a replacement over a section that changed meanwhile is
 refused until confirmed, and Claude is told the outcome with the next message.
 Claude still has the file-reading tools only; the transcript stays in the state
 folder. The maintainer's decisions land in the item's `## Decisions` section,
 which every autonomous run treats as binding (`/tandem-backlog-implement` step
-3 and stop-rules §1 step 0). *Hold for planning* blocks the item (reason
-`being planned`) so the loop leaves it alone; *Planned - release* opens it.
+3 and stop-rules §1 step 0). _Hold for planning_ blocks the item (reason
+`being planned`) so the loop leaves it alone; _Planned - release_ opens it.
 Attachments (screenshots, logs, samples - chooser, drop, or a pasted image in
 the message box) are stored with the item in `attachments/` through
 `bin/backlog.sh attach` (at most 10 MB per file, 25 MB and 100 files per item),
 shown on the item page and read by the conversation and by runs.
 
-**Importing GitHub issues** (feature 429): *Import from GitHub* (sidebar,
+**Importing GitHub issues** (feature 429): _Import from GitHub_ (sidebar,
 Inbox, New item) lists the repository's open issues with what the import
 would do - already imported (with its item), skipped and why, or new with the
 type and area the import proposes; import a selection with edited fields, an
 issue by number, or every new issue of a label after a preview. GitHub is read
 by `bin/backlog.sh github-issues` / `import-github` (the `gh` CLI when
-installed); nothing is posted. An imported item offers *Assess the issue (AI)*
-in its *More actions* menu.
+installed); nothing is posted. An imported item offers _Assess the issue (AI)_
+in its _More actions_ menu.
 
 ## Run
 

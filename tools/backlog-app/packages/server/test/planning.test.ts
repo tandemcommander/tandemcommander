@@ -394,6 +394,29 @@ describe("feature 429", () => {
       expect((await section("Decisions"))?.split("\n")).toHaveLength(1);
     });
 
+    it("the same decision from two cards applied at once is written once (final check)", async () => {
+      await talk("PROPOSE-DECISION");
+      await talk("again PROPOSE-DECISION");
+      const [a, b] = await Promise.all([
+        app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} }),
+        app.post(`/api/items/${FTP}/chat/proposals/2.1/apply`, { base: {} }),
+      ]);
+      expect([a.status, b.status].sort()).toEqual([200, 422]);
+      expect((await section("Decisions"))?.split("\n")).toHaveLength(1);
+    });
+
+    it("a shorter decision is no duplicate of a longer one (final check)", async () => {
+      await talk("PROPOSE-DECISION");
+      await talk("again PROPOSE-DECISION");
+      expect((await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} })).status).toBe(200);
+      const shorter = await app.post(`/api/items/${FTP}/chat/proposals/2.1/apply`, {
+        base: {},
+        payload: { kind: "section", section: "Decisions", append: "- Keep the dialog", reason: "shorter" },
+      });
+      expect(shorter.status, JSON.stringify(shorter.json)).toBe(200);
+      expect((await section("Decisions"))?.split("\n")).toHaveLength(2);
+    });
+
     it("a replacement is not stale when the section already holds the proposed text", async () => {
       await talk("PROPOSE-EXPECTED");
       await talk("again PROPOSE-EXPECTED");
@@ -447,6 +470,8 @@ describe("feature 429", () => {
       const second = Buffer.from("second");
       expect((await upload("SHOT.png", second, "replace")).status).toBe(200);
       const pending = (await tray()).pending;
+      // the tray names the kept spelling and says replaced (final check)
+      expect(pending.at(-1)?.summary).toBe(`${FTP}: replaced shot.png`);
       expect((await app.post("/api/tray/undo", { changeId: pending.at(-1)!.id })).status).toBe(200);
       expect(readFileSync(path).equals(png)).toBe(true);
     });

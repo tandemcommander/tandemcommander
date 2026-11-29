@@ -158,9 +158,26 @@ export function staleness(
  */
 export function duplicateAppend(payload: ProposalPayload, item: Item): string | null {
   if (payload.kind !== "section" || payload.append === undefined) return null;
-  const now = (sectionText(item, payload.section) ?? "").replace(/\r\n/g, "\n");
-  const added = payload.append.replace(/\r\n/g, "\n").trim();
-  return added && now.includes(added) ? `${payload.section} already holds this text` : null;
+  // Whole lines, in a row (a shorter decision is not a duplicate of a longer one; final check).
+  /**
+   * The trimmed, non-empty lines of a text.
+   *
+   * @param t - The text.
+   * @returns Its lines.
+   */
+  const lines = (t: string): string[] =>
+    t
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+  const now = lines(sectionText(item, payload.section) ?? "");
+  const added = lines(payload.append);
+  if (added.length === 0) return null;
+  for (let i = 0; i + added.length <= now.length; i++) {
+    if (added.every((l, k) => now[i + k] === l)) return `${payload.section} already holds this text`;
+  }
+  return null;
 }
 
 /**

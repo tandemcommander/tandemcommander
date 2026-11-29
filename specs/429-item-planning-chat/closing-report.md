@@ -36,12 +36,11 @@ Transcript stays local (only applied changes and attachments reach git); manual 
 |---|---|
 | `python tools/backlog/test_backlog.py` | 193 / 193 (67 new) |
 | `python tools/backlog/test_loop.py`, `test_traces.py` | OK |
-| `npx vitest run` (backlog app) | 587 passed, 2 skipped (as before) |
-| `npm run typecheck`, ESLint, Prettier | clean |
+| `npm run check` (typecheck, ESLint, Prettier, vitest) | green; vitest 589 passed, 2 skipped (as before) |
 | `npx playwright test` (Edge) | 43 / 43 (3 new in `us9-planning.spec.ts`; `us4-chat` updated) |
 | `python tools/backlog/backlog.py check` on the real backlog | TOTAL: 0 |
 | Skill dry run (steps 3 - 4.2, three fixture items) | `probe/README.md` |
-| Independent testers | round 1: four agents (tool, server / security, web UI, run integration) - 6 MUST, 28 SHOULD; round 2: two agents on the fixes - 3 MUST, 12 SHOULD; round 3: one final agent (`fix-log.md`) |
+| Independent testers | round 1: four agents (tool, server / security, web UI, run integration) - 6 MUST, 28 SHOULD; round 2: two agents on the fixes - 3 MUST, 12 SHOULD; round 3: one final agent - 1 MUST, 5 SHOULD; all fixed with tests (`fix-log.md`) |
 
 ## Limits and notes
 
