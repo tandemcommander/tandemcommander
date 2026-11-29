@@ -739,7 +739,7 @@ STRINGTABLE
  // Ctrl
  IDS_BTBTEXTS_C,   "DrvInfo,ChAttrs,ByName,ByExt,ByTime,BySize,ChCase,,Refresh,Compare,MaxPanel,Filter"
  // Shift
- IDS_BTBTEXTS_S,   "CtxHelp,,ActFolder,EditNew,,,ChDir,Delete,HotPaths,CtxMenu,,"
+ IDS_BTBTEXTS_S,   "CtxHelp,,ActFolder,EditNew,,RenInPlace,ChDir,Delete,HotPaths,CtxMenu,,"
  // Ctrl+Shift
  IDS_BTBTEXTS_CS,  ",,ViewWith,EditWith,SaveSel,LoadSel,,,Shares,DirSizes,FullScreen,"
  // Alt+Shift
