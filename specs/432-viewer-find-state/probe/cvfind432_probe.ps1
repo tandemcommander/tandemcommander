@@ -16,11 +16,13 @@
     105), not the page's accelerator. Rows (one program session, then a restart):
       SELECT      F3 (742) on b.txt, Find, "needle", OK: nothing shown (found); Find again: PASS = the
                   edit holds "needle" and EM_GETSEL is 0..6
-      FROMFIND    Find Files (741) in find\, *.txt, Containing "haystack", Find; F3 in the results
-                  (CM_FIND_VIEW 2221) opens f.txt in the Code Viewer; F3 there (CM_EDIT_FINDNEXT 106):
-                  PASS = nothing shown (searched and found at once) and Find holds "haystack"
+      FROMFIND    Find Files (741) in find\, *.txt, Containing "haystack", Case sensitive and Whole
+                  words on, Find; F3 in the results (CM_FIND_VIEW 2221) opens f.txt in the Code
+                  Viewer; F3 there (CM_EDIT_FINDNEXT 106): PASS = nothing shown (searched and found at
+                  once), Find holds "haystack" with Match case and Whole words checked
       PANEL       F3 on b.txt from the panel, F3 there: PASS = nothing shown and Find holds
-                  "haystack" (the term searched last); then a search for "other"
+                  "haystack" with both check boxes (the term searched last); then a plain search for
+                  "other" (every search of the probe after this one unchecks both)
       TOBUILTIN   Alt+F3 (753) on b.txt, Find (CM_FINDSET): PASS = the field holds "other" (the Code
                   Viewer's search wrote it) and it is the first history entry
       BSELECT     the same dialog: PASS = CB_GETEDITSEL covers the whole text (point 3 in the
@@ -32,7 +34,10 @@
                   nothing shown (searched whole in the window and found)
       LONGKEEP    a new window from the panel, Find: PASS = the edit holds "two" (the over-long terms
                   were not stored, also not cut)
-      SAVED       a search for "four"; the program closed: PASS = Viewer\Find Text = "four"
+      REGEX       Find Files with Containing "f.urth" as a regular expression, the result viewed:
+                  PASS = the Code Viewer's Find is empty (a pattern is not taken as a plain term)
+      SAVED       a new window, a search for "four"; the program closed: PASS = Viewer\Find Text =
+                  "four" (the Code Viewer's write switched Regular expression off again)
       RESTART     started again, F3 on b.txt, Find: PASS = the edit holds "four", EM_GETSEL 0..4
     MUST run through tools\run_on_hidden_desktop.ps1. Exit code = number of FAIL rows.
 
@@ -184,15 +189,53 @@ function Open-CvFind([int]$Id, [IntPtr]$W, [double]$Seconds = 6) {
     Post-Cmd $W 105
     return (Wait-NewWin $Id $known $Seconds)
 }
-# Find: the edit's text and selection, the dialog closed with Cancel
+function Btn-Of([IntPtr]$Dlg, [int]$CtlId) { return (@([Drv098f]::Kids($Dlg) | Where-Object { [Drv098f]::Cls($_) -eq 'Button' -and [Drv098f]::GetDlgCtrlID($_) -eq $CtlId }) | Select-Object -First 1) }
+function Set-Chk([IntPtr]$Dlg, [int]$CtlId, [bool]$On) {
+    $b = Btn-Of $Dlg $CtlId
+    if (-not $b) { throw "check box $CtlId not found" }
+    if (((Msg $b 0x00F0) -eq 1) -ne $On) { Click $b; Start-Sleep -Milliseconds 400 }
+    if (((Msg $b 0x00F0) -eq 1) -ne $On) { throw "check box $CtlId did not change" }
+}
+# Find: the edit's text and selection, Match case (302) and Whole words (303) as 0 / 1; the dialog
+# closed with Cancel
 function Cv-FindField([int]$Id, [IntPtr]$W) {
     $d = Open-CvFind $Id $W
-    if ($d -eq [IntPtr]::Zero) { return @('<no dialog>', '') }
+    if ($d -eq [IntPtr]::Zero) { return @('<no dialog>', '', -1, -1) }
     $e = Cv-Edit $d
-    $r = @([Drv098f]::GetText($e, 5000), (Sel-Of $e 0xB0))
+    $r = @([Drv098f]::GetText($e, 5000), (Sel-Of $e 0xB0), (Msg (Btn-Of $d 302) 0x00F0), (Msg (Btn-Of $d 303) 0x00F0))
     Close-Win $d; Start-Sleep -Milliseconds 300
     return $r
 }
+# Find Files (741) in find\, *.txt, Containing $Text (Case + Whole words / Regular expression as
+# asked), Find; the first result viewed with F3 (CM_FIND_VIEW 2221): @(the Find window, the viewer
+# window or zero, the number found)
+function Find-View([int]$Id, [string]$Text, [bool]$CaseWhole, [bool]$Regex) {
+    $fd = Open-ByCmd $Id 741 15
+    if ($fd -eq [IntPtr]::Zero) { throw 'Find (741) opened no window' }
+    Start-Sleep -Milliseconds 600
+    [void][Drv098f]::SetText((Find-Ctl $fd 2501), $FindDir, 5000)
+    [void][Drv098f]::SetText((Find-Ctl $fd 2505), '*.txt', 5000)
+    Set-Chk $fd 2508 $true                       # Search file content
+    Set-Chk $fd 2515 $CaseWhole                  # Case sensitive
+    Set-Chk $fd 2514 $CaseWhole                  # Whole words
+    Set-Chk $fd 2513 $Regex                      # Regular expression
+    [void][Drv098f]::SetText((Find-Ctl $fd 2504), $Text, 5000)
+    Click (Btn-Of $fd 1)
+    $lv = @([Drv098f]::Kids($fd) | Where-Object { [Drv098f]::Cls($_) -eq 'SysListView32' }) | Select-Object -First 1
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt 20 -and (Msg $lv 0x1004) -lt 1) { Start-Sleep -Milliseconds 200 }
+    Start-Sleep -Milliseconds 1500
+    $count = Msg $lv 0x1004
+    [void][Drv098f]::Send($fd, 0x0028, $lv.ToInt64(), 1, 5000)   # WM_NEXTDLGCTL: the result list
+    [void][Drv098f]::Send($lv, 0x0100, 0x24, 0x01470001, 5000)    # VK_HOME
+    Start-Sleep -Milliseconds 300
+    $known = Get-Tops $Id
+    [void][Drv098f]::PostMessageW($fd, 0x0111, [IntPtr]2221, [IntPtr]::Zero)   # CM_FIND_VIEW (F3)
+    $w = Wait-NewWin $Id $known 20
+    if ($w -ne [IntPtr]::Zero -and [Drv098f]::Txt($w) -like $CvClassLike) { [void](Wait-Status $w '*Ln 1, Col 1*' 20); Start-Sleep -Milliseconds 800 }
+    return @($fd, $w, $count)
+}
+function Close-Find([int]$Id, [IntPtr]$Fd) { Close-Win $Fd; Start-Sleep -Milliseconds 600; [void](Serve $Id 3) }
 # a search through the dialog: the term set, OK; returns what appeared after it ('' = nothing, a
 # found term; 'box ...' = e.g. "not found")
 function Cv-Search([int]$Id, [IntPtr]$W, [string]$Term) {
@@ -202,6 +245,7 @@ function Cv-Search([int]$Id, [IntPtr]$W, [string]$Term) {
     [void][Drv098f]::SetText($e, $Term, 5000)
     $held = [Drv098f]::GetText($e, 5000)
     if ($held -cne $Term) { throw ("the edit did not take the term ({0} of {1} units)" -f $held.Length, $Term.Length) }
+    Set-Chk $dlg 302 $false; Set-Chk $dlg 303 $false   # plain searches (C67 has no word boundaries)
     $known = @(Get-Tops $Id)
     Click-Ok $dlg
     Start-Sleep -Milliseconds 300
@@ -259,45 +303,23 @@ try {
         Row 'SELECT' 'RUN' (V ($after -eq '' -and $f[0] -ceq 'needle' -and $f[1] -eq '0..6')) ("search 'needle' -> {0}; Find again: edit '{1}', EM_GETSEL {2}" -f (Show $after), (Esc $f[0]), $f[1])
         Close-View $w
 
-        # ---- FROMFIND ----
-        $fd = Open-ByCmd $id 741 15
-        if ($fd -eq [IntPtr]::Zero) { throw 'Find (741) opened no window' }
-        Start-Sleep -Milliseconds 600
-        [void][Drv098f]::SetText((Find-Ctl $fd 2501), $FindDir, 5000)
-        [void][Drv098f]::SetText((Find-Ctl $fd 2505), '*.txt', 5000)
-        $cb = @([Drv098f]::Kids($fd) | Where-Object { [Drv098f]::Cls($_) -eq 'Button' -and [Drv098f]::GetDlgCtrlID($_) -eq 2508 }) | Select-Object -First 1
-        if ((Msg $cb 0x00F0) -ne 1) { Click $cb; Start-Sleep -Milliseconds 400 }
-        [void][Drv098f]::SetText((Find-Ctl $fd 2504), 'haystack', 5000)
-        $go = @([Drv098f]::Kids($fd) | Where-Object { [Drv098f]::Cls($_) -eq 'Button' -and [Drv098f]::GetDlgCtrlID($_) -eq 1 }) | Select-Object -First 1
-        Click $go
-        $lv = @([Drv098f]::Kids($fd) | Where-Object { [Drv098f]::Cls($_) -eq 'SysListView32' }) | Select-Object -First 1
-        $sw = [Diagnostics.Stopwatch]::StartNew()
-        while ($sw.Elapsed.TotalSeconds -lt 20 -and (Msg $lv 0x1004) -lt 1) { Start-Sleep -Milliseconds 200 }
-        Start-Sleep -Milliseconds 1500
-        $count = Msg $lv 0x1004
-        [void][Drv098f]::Send($fd, 0x0028, $lv.ToInt64(), 1, 5000)   # WM_NEXTDLGCTL: the result list
-        [void][Drv098f]::Send($lv, 0x0100, 0x24, 0x01470001, 5000)    # VK_HOME
-        Start-Sleep -Milliseconds 300
-        $known = Get-Tops $id
-        [void][Drv098f]::PostMessageW($fd, 0x0111, [IntPtr]2221, [IntPtr]::Zero)   # CM_FIND_VIEW (F3)
-        $w = Wait-NewWin $id $known 20
-        if ($w -eq [IntPtr]::Zero -or [Drv098f]::Txt($w) -notlike $CvClassLike) { Row 'FROMFIND' 'RUN' 'NOT DRIVEN' ("found $count; F3 in the results opened no Code Viewer: " + $(if ($w -ne [IntPtr]::Zero) { WinDesc $w } else { 'nothing' })) }
+        # ---- FROMFIND (Case sensitive + Whole words) ----
+        $r = Find-View $id 'haystack' $true $false
+        $fd = $r[0]; $w = $r[1]
+        if ($w -eq [IntPtr]::Zero -or [Drv098f]::Txt($w) -notlike $CvClassLike) { Row 'FROMFIND' 'RUN' 'NOT DRIVEN' ("found {0}; F3 in the results opened no Code Viewer: {1}" -f $r[2], $(if ($w -ne [IntPtr]::Zero) { WinDesc $w } else { 'nothing' })) }
         else {
-            $st0 = Wait-Status $w '*Ln 1, Col 1*' 20
-            Start-Sleep -Milliseconds 800
             $after = Cv-F3 $id $w
             $f = Cv-FindField $id $w
-            Row 'FROMFIND' 'RUN' (V ($after -eq '' -and $f[0] -ceq 'haystack')) ("found {0}; viewer '{1}' ready {2}; F3 -> {3}; Find: edit '{4}'" -f $count, (Esc ([Drv098f]::Txt($w))), ($st0 -like '*Ln 1, Col 1*'), (Show $after), (Esc $f[0]))
+            Row 'FROMFIND' 'RUN' (V ($after -eq '' -and $f[0] -ceq 'haystack' -and $f[2] -eq 1 -and $f[3] -eq 1)) ("found {0}; viewer '{1}'; F3 -> {2}; Find: edit '{3}', Match case {4}, Whole words {5}" -f $r[2], (Esc ([Drv098f]::Txt($w))), (Show $after), (Esc $f[0]), $f[2], $f[3])
             Close-View $w
         }
-        Close-Win $fd; Start-Sleep -Milliseconds 600
-        [void](Serve $id 3)
+        Close-Find $id $fd
 
         # ---- PANEL ----
         $w = Open-Cv $id
         $after = Cv-F3 $id $w
         $f = Cv-FindField $id $w
-        Row 'PANEL' 'RUN' (V ($after -eq '' -and $f[0] -ceq 'haystack')) ("F3 -> {0}; Find: edit '{1}'" -f (Show $after), (Esc $f[0]))
+        Row 'PANEL' 'RUN' (V ($after -eq '' -and $f[0] -ceq 'haystack' -and $f[2] -eq 1 -and $f[3] -eq 1)) ("F3 -> {0}; Find: edit '{1}', Match case {2}, Whole words {3}" -f (Show $after), (Esc $f[0]), $f[2], $f[3])
         $after = Cv-Search $id $w 'other'
         Out ("        PANEL: search 'other' -> {0}" -f (Show $after))
         Close-View $w
@@ -345,6 +367,21 @@ try {
         $w = Open-Cv $id
         $f = Cv-FindField $id $w
         Row 'LONGKEEP' 'RUN' (V ($f[0] -ceq 'two')) ("Find: edit {0} units '{1}'" -f $f[0].Length, (Tail $f[0] 20))
+        Close-View $w
+
+        # ---- REGEX: a Regular expression state is not taken ----
+        $r = Find-View $id 'f.urth' $false $true
+        $fd = $r[0]; $w = $r[1]
+        if ($w -eq [IntPtr]::Zero -or [Drv098f]::Txt($w) -notlike $CvClassLike) { Row 'REGEX' 'RUN' 'NOT DRIVEN' ("found {0}; F3 in the results opened no Code Viewer" -f $r[2]) }
+        else {
+            $f = Cv-FindField $id $w
+            Row 'REGEX' 'RUN' (V ($r[2] -ge 1 -and $f[0] -ceq '')) ("Containing 'f.urth' as a regular expression, found {0}; Find: edit '{1}'" -f $r[2], (Esc $f[0]))
+            Close-View $w
+        }
+        Close-Find $id $fd
+
+        # ---- SAVED: the last search of the session ----
+        $w = Open-Cv $id
         $after = Cv-Search $id $w 'four'
         Out ("        SAVED: search 'four' -> {0}" -f (Show $after))
         Close-View $w

@@ -21,6 +21,22 @@ const char* CVIEWERWINDOW_CLASSNAME = "Salamander's Viewer Window";
 
 char* ViewerHistory[VIEWER_HISTORY_SIZE];
 
+// feature 432: guards GlobalFindDialog and ViewerHistory (see viewer.h); constructed statically, so
+// it exists before the configuration is loaded
+CCriticalSection ViewerFindStateCS;
+
+void ViewerFindStateGet(CFindSetDialog& out)
+{
+    CEnterCriticalSection lock(ViewerFindStateCS);
+    out = GlobalFindDialog;
+}
+
+void ViewerFindStateStore(CFindSetDialog& in)
+{
+    CEnterCriticalSection lock(ViewerFindStateCS);
+    GlobalFindDialog = in;
+}
+
 HACCEL ViewerTable = NULL;
 BOOL UseCustomViewerFont = FALSE;
 LOGFONT ViewerLogFont;
@@ -52,7 +68,7 @@ void GetDefaultViewerLogFont(LOGFONT* lf)
 
 void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
                      int textLen, BOOL hexMode, int historySize, char* history[],
-                     BOOL changeOnlyHistory, BOOL stripPasswords)
+                     BOOL changeOnlyHistory, BOOL stripPasswords, CCriticalSection* historyCS)
 {
     CALL_STACK_MESSAGE6("HistoryComboBox(, , %d, , %d, %d, %d, , %d)",
                         ctrlID, textLen, hexMode, historySize, changeOnlyHistory);
@@ -107,6 +123,9 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
                 }
             }
             // everything is fine; store it in the history
+            // feature 432: under 'historyCS' (after the message box above, never across it)
+            if (historyCS != NULL)
+                historyCS->Enter();
             if (ti.IsGood())
             {
                 if (Text[0] != 0)
@@ -150,8 +169,13 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
                     }
                 }
             }
+            if (historyCS != NULL)
+                historyCS->Leave();
         }
 
+        // feature 432: the list below is read under 'historyCS' (the combo box is this thread's)
+        if (historyCS != NULL)
+            historyCS->Enter();
         // feature 085 (F1): a history that can hold an address keeps it without
         // its password; cleaned before the list below is filled from it, so the
         // drop-down of a dialog that stays open does not show the password either
@@ -167,6 +191,8 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
                 else
                     break;
         }
+        if (historyCS != NULL)
+            historyCS->Leave();
     }
 }
 
@@ -280,7 +306,7 @@ void CFindSetDialog::Transfer(CTransferInfo& ti)
     ti.CheckBox(IDC_FINDHEX, HexMode);
     ti.CheckBox(IDC_VIEWREGEXP, Regular);
     HistoryComboBox(HWindow, ti, IDC_FINDTEXT, Text, FIND_TEXT_LEN, !Regular && HexMode,
-                    VIEWER_HISTORY_SIZE, ViewerHistory);
+                    VIEWER_HISTORY_SIZE, ViewerHistory, FALSE, FALSE, &ViewerFindStateCS); // feature 432
     if (ti.Type == ttDataToWindow)
     { // initialize the search text based on the selection in the viewer (the parent of this dialog)
         CWindowsObject* win = WindowsManager.GetWindowPtr(Parent);
@@ -1572,13 +1598,16 @@ void CViewerWindow::ReleaseViewerBrushs()
 
 void ClearViewerHistory(BOOL dataOnly)
 {
-    int i;
-    for (i = 0; i < VIEWER_HISTORY_SIZE; i++)
     {
-        if (ViewerHistory[i] != NULL)
+        CEnterCriticalSection lock(ViewerFindStateCS); // feature 432 (the broadcast below runs outside)
+        int i;
+        for (i = 0; i < VIEWER_HISTORY_SIZE; i++)
         {
-            free(ViewerHistory[i]);
-            ViewerHistory[i] = NULL;
+            if (ViewerHistory[i] != NULL)
+            {
+                free(ViewerHistory[i]);
+                ViewerHistory[i] = NULL;
+            }
         }
     }
 

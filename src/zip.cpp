@@ -39,6 +39,8 @@ extern "C"
 #include "themes.h"
 #include "salmaskname.h"    // feature 222: SalNameTooLongForFileSystemU8
 #include "sallistingname.h" // feature 321: SalListingAcceptsFileU8 / SalListingAcceptsDirU8
+#define SAL_VIEWERFIND_CONVERTERS
+#include "salviewerfind.h" // feature 432: the viewer find state of plugin viewers
 static_assert(SAL_LISTING_NAME_MAX_BYTES == SAL_FIND_NAME_U8, "the listing bound is the panel's name buffers");
 
 CPackerConfig PackerConfig;
@@ -5592,6 +5594,45 @@ BOOL CSalamanderGeneral::GetInstanceScopeSuffix(char* buf, int bufSize)
         return FALSE;
     }
     lstrcpyA(buf, s);
+    return TRUE;
+}
+
+// feature 432 (interface 110): the viewer find state shared with plugin viewers; any thread -
+// GlobalFindDialog and ViewerHistory are read and changed under ViewerFindStateCS
+static_assert(SALVIEWERFIND_CASESENSITIVE == SAL_VIEWERFIND_CASESENSITIVE && SALVIEWERFIND_WHOLEWORDS == SAL_VIEWERFIND_WHOLEWORDS &&
+                  SALVIEWERFIND_HEXMODE == SAL_VIEWERFIND_HEXMODE && SALVIEWERFIND_REGULAR == SAL_VIEWERFIND_REGULAR,
+              "the interface's viewer find flags are the rules' flags");
+static_assert(SALVIEWERFIND_TEXTSIZE == FIND_TEXT_LEN, "a buffer of SALVIEWERFIND_TEXTSIZE WCHARs holds every term of the state");
+
+BOOL CSalamanderGeneral::GetViewerFindStateW(WCHAR* text, int textSize, DWORD* flags)
+{
+    if (text == NULL || textSize <= 0)
+        return FALSE;
+    text[0] = 0;
+    if (flags == NULL)
+        return FALSE;
+    CFindSetDialog state(NULL /* ignored */, 0 /* ignored */, 0 /* ignored */);
+    ViewerFindStateGet(state);
+    if (!SalViewerFindTermToW(state.Text, text, textSize)) // whole or refused, never cut
+        return FALSE;
+    *flags = SalViewerFindPackFlags(state.CaseSensitive, state.WholeWords, state.HexMode, state.Regular);
+    return TRUE;
+}
+
+BOOL CSalamanderGeneral::SetViewerFindStateW(const WCHAR* text, DWORD flags)
+{
+    char term[FIND_TEXT_LEN];
+    if (!SalViewerFindTermToU8(text, term, FIND_TEXT_LEN)) // NULL, empty or too long: refused, never cut
+        return FALSE;
+    CEnterCriticalSection lock(ViewerFindStateCS);
+    lstrcpynA(GlobalFindDialog.Text, term, FIND_TEXT_LEN); // fits: checked above
+    SalViewerFindApplyWrite(flags, &GlobalFindDialog.CaseSensitive, &GlobalFindDialog.WholeWords,
+                            &GlobalFindDialog.HexMode, &GlobalFindDialog.Regular);
+    // the term first in the built-in viewer's find history, as the Find window's copy does
+    // (CFindDialog::UpdateInternalViewerData); no window, so no message box
+    CTransferInfo dummyTI(NULL, ttDataFromWindow);
+    HistoryComboBox(NULL, dummyTI, 0, GlobalFindDialog.Text, (int)strlen(GlobalFindDialog.Text), FALSE,
+                    VIEWER_HISTORY_SIZE, ViewerHistory, TRUE);
     return TRUE;
 }
 

@@ -64,3 +64,70 @@ powershell -File tools\run_on_hidden_desktop.ps1 -Log specs\432-viewer-find-stat
 - UTF-16 interface, Hex / Regular switched off on write, direction kept, empty refused, the Code
   Viewer's term a `std::wstring`, read once per window, write at every search with a non-empty term,
   Markdown Viewer not joined, `ViewerHistory` under the same guard.
+- `analyze` (2 runs): no CRITICAL / HIGH; MEDIUM U1 (a built-in viewer window opened earlier writes
+  its own term back when it closes - last writer wins, existing behaviour) recorded as an edge case
+  in the spec; LOW C1 (constitution II: the new start term is the maintainer's decision and the
+  built-in viewer's existing behaviour, point 1 gated by *Copy find text*) and T1 (thread
+  interleaving not drivable) accepted.
+
+## Implementation
+
+- Interface 110 (`spl_gen.h`): `GetViewerFindStateW`, `SetViewerFindStateW` appended at the end of
+  `CSalamanderGeneralAbstract`; `SALVIEWERFIND_CASESENSITIVE / _WHOLEWORDS / _HEXMODE / _REGULAR`,
+  `SALVIEWERFIND_TEXTSIZE` (201); `spl_vers.h` history entry, `LAST_VERSION_OF_SALAMANDER 110`,
+  `REQUIRE_...` "first shipped after version 0.4.0" (`release.py` rewrites it on the release day).
+- Pure rules `src/common/salviewerfind.h` (header-only; the two conversions only with
+  `SAL_VIEWERFIND_CONVERTERS`, because the plug-ins' converters have other names):
+  `SalViewerFindTermToU8` / `TermToW` (whole or refused, "" on refusal), pack / unpack, apply-write
+  (Hex / Regular off), take-for-view. `zip.cpp` asserts that the flag values and
+  `SALVIEWERFIND_TEXTSIZE == FIND_TEXT_LEN` agree.
+- Core guard `ViewerFindStateCS` (`viewer.cpp`, static `CCriticalSection`) with `ViewerFindStateGet`
+  / `Store` and `CViewerFindHistoryLock`: `UpdateInternalViewerData` (controls read into a copy,
+  stored with the history under the guard), `OpenViewer` (a copy), the built-in viewer's
+  `WM_DESTROY` write, configuration save / load (a copy; the history save / load), `ClearViewerHistory`
+  (its data loop; the broadcast outside), the settings import's prepare and apply of the
+  viewer history, `HistoryComboBox` (new trailing `historyCS`, held only around the history update -
+  after its hex message box - and the list fill) passed by the built-in viewer's `Transfer`.
+  `CSalamanderGeneral::GetViewerFindStateW` / `SetViewerFindStateW` (`zip.cpp`).
+- Code Viewer: `ViewFile` (main thread) reads the state, takes it by `SalViewerFindTakeForView`, and
+  hands it through `CViewerThread` to the new window; `FindText` is a `std::wstring`; the Find dialog
+  lifts the edit's limit (`EM_SETLIMITTEXT 0`), reads the whole text, focuses the edit, selects it
+  (`EM_SETSEL 0,-1`, and once more posted) and returns FALSE; `DoFind` writes the term and Case /
+  Whole words back after posting the search.
+- Docs: `architecture/06-plugin-architecture.md` (110 row + paragraph), `CLAUDE.md` interface line,
+  manual `configuration_intvw.htm` (*Copy find text* now covers the Code Viewer) and
+  `viewer_finding.htm` (the shared term, the selection, the 200-byte limit).
+
+## Checks
+
+- `python tools/check_encoding.py --strict` → `TOTAL: 0 finding(s)`.
+- `.\build.cmd` → `BUILD SUCCEEDED` (all plug-ins rebuilt for 110); `.\build.cmd portable` →
+  `BUILD SUCCEEDED`. No `.rc` / string change - no `.slt` refresh needed.
+- `saltests.exe` → `saltests: 287754 checks, 0 failed` (`TestViewerFind432`: 200 bytes accepted, 201
+  refused with "", 66 / 67 CJK, a surrogate pair across the end, NULL / empty, a lone surrogate round
+  trip, read into a too small buffer refused with "", undecodable refused, flags, apply-write,
+  take-for-view).
+- Probe after (`probe/result_after.txt`, portable copy, registry unchanged): **PASS 14, FAIL 0, NOT
+  DRIVEN 0** - SELECT, FROMFIND (with Match case and Whole words carried), PANEL, TOBUILTIN, BSELECT,
+  FROMBUILTIN, LONGCV ("not found": the whole 300-unit term), LONGCJK, LONGKEEP (the over-long terms
+  not stored), REGEX (a regular-expression state not taken), SAVED (`Find Text` = "four"),
+  RESTART, both END rows (exit 0, no reports). The rows FROMFIND's flags and REGEX were added after
+  `result_before.txt`; the old build no longer exists in the tree - the review's negative control
+  covers them.
+
+## Findings fixed on the way (severity 5 or less, stop-rules rule 11)
+
+- **The Code Viewer cut a term longer than 255 UTF-16 units** (`GetDlgItemTextW(..., 256)`, possibly
+  inside a surrogate pair) and searched the cut text (severity 4). Measured: LONGCV before - the
+  cut term was found in a line without the whole term; after - "Text not found." The term is a
+  `std::wstring`, the edit's limit is lifted.
+- **`GlobalFindDialog` and `ViewerHistory` were read and changed by several threads without a guard**
+  (the Find window, built-in viewer windows, the main thread; severity 3, a torn term or history in
+  a rare overlap). All accesses now take `ViewerFindStateCS` (maintainer decision 3 for the state;
+  the history by the run's clarification).
+
+## Owed to a person
+
+- Ctrl+F from a real keyboard in a Code Viewer window that holds a term: the Find dialog opens with
+  the term selected, typing replaces it (the hidden desktop posts the command; the reporter's path
+  goes through the WebView2 page's accelerator).

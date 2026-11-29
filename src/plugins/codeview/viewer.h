@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // viewer.h - the codeview viewer window: a WebView2 host with a native status
@@ -12,6 +12,15 @@
 #include "intake.h"
 
 class CTcWebHost;
+
+// feature 432: the term a new window starts with - the program's viewer find state, read in
+// ViewFile (empty when it was not taken: Hex / Regular expression, no term, a refused read)
+struct CvFindStart
+{
+    std::wstring Text;
+    BOOL Case = FALSE;
+    BOOL WholeWord = FALSE;
+};
 
 class CViewerWindow : public CWindow
 {
@@ -45,7 +54,7 @@ public:
     int TableUsed;   // the table the shown text was decoded with, or -1
     int DocVersion;     // bumped whenever the served text changes
 
-    wchar_t FindText[256];
+    std::wstring FindText; // feature 432: the whole term, of any length (never cut)
     BOOL FindCase;
     BOOL FindWholeWord;
     int FindCurrent, FindTotal;
@@ -62,7 +71,7 @@ public:
     int EnumFilesCurrentIndex;
 
 public:
-    CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex);
+    CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex, const CvFindStart& findStart);
     ~CViewerWindow();
 
     HANDLE GetLock();

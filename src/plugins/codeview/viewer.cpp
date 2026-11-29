@@ -15,6 +15,7 @@
 #include "viewer.h"
 #include "darkmenu.h"
 #include "../../common/salcodetable.h" // feature 262: the conversion tables
+#include "../../common/salviewerfind.h" // feature 432: the viewer find state shared with the program
 
 #include <algorithm>
 #include <vector>
@@ -99,12 +100,13 @@ protected:
     BOOL* LockOwner;
     BOOL* Success;
     int EnumFilesSourceUID, EnumFilesCurrentIndex;
+    CvFindStart FindStart; // feature 432
 
 public:
     CViewerThread(const char* name, int left, int top, int width, int height, UINT showCmd,
                   BOOL alwaysOnTop, BOOL returnLock, HANDLE* lock, BOOL* lockOwner, HANDLE contEvent,
-                  BOOL* success, int enumFilesSourceUID, int enumFilesCurrentIndex)
-        : CThread("CodeView Viewer")
+                  BOOL* success, int enumFilesSourceUID, int enumFilesCurrentIndex, const CvFindStart& findStart)
+        : CThread("CodeView Viewer"), FindStart(findStart)
     {
         Name = _strdup(name);
         Left = left;
@@ -131,7 +133,7 @@ unsigned CViewerThread::Body()
     // feature 424 (GitHub #29): the window and its WebView2 page in one per-monitor coordinate
     // space, whatever display scaling the program or the browser started at
     TcWebEnterPerMonitorDpiThread();
-    CViewerWindow* window = new CViewerWindow(EnumFilesSourceUID, EnumFilesCurrentIndex);
+    CViewerWindow* window = new CViewerWindow(EnumFilesSourceUID, EnumFilesCurrentIndex, FindStart);
     if (window != NULL)
     {
         if (ReturnLock)
@@ -271,13 +273,29 @@ BOOL WINAPI CPluginInterfaceForViewer::ViewFile(const char* name, int left, int 
         CvKeeper.Arm(kc);
     }
 
+    // feature 432: the new window starts with the program's viewer find state - the Find window's
+    // Containing text when it opened this view (it is copied before), else the term searched last
+    // in any viewer; a Hex or Regular expression state or a refused read leaves it empty
+    CvFindStart findStart;
+    {
+        WCHAR text[SALVIEWERFIND_TEXTSIZE];
+        DWORD flags = 0;
+        BOOL ok = SalamanderGeneral->GetViewerFindStateW(text, _countof(text), &flags);
+        if (SalViewerFindTakeForView(ok, text, flags))
+        {
+            findStart.Text = text;
+            findStart.Case = (flags & SALVIEWERFIND_CASESENSITIVE) != 0;
+            findStart.WholeWord = (flags & SALVIEWERFIND_WHOLEWORDS) != 0;
+        }
+    }
+
     HANDLE contEvent = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
     if (contEvent == NULL)
         return FALSE;
     BOOL success = FALSE;
     CViewerThread* t = new CViewerThread(name, left, top, width, height, showCmd, alwaysOnTop, returnLock,
                                          lock, lockOwner, contEvent, &success, enumFilesSourceUID,
-                                         enumFilesCurrentIndex);
+                                         enumFilesCurrentIndex, findStart);
     if (t != NULL)
     {
         if (t->Create(ThreadQueue) != NULL)
@@ -295,7 +313,7 @@ BOOL WINAPI CPluginInterfaceForViewer::ViewFile(const char* name, int left, int 
 
 struct CvFindDlgData
 {
-    wchar_t* Text;
+    std::wstring* Text; // feature 432: the whole term, of any length
     BOOL* Case;
     BOOL* WholeWord;
 };
@@ -315,15 +333,30 @@ static INT_PTR CALLBACK FindDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
     case WM_INITDIALOG:
         SetWindowLongPtr(hDlg, DWLP_USER, lParam);
         d = (CvFindDlgData*)lParam;
-        SetDlgItemTextW(hDlg, IDC_FIND_TEXT, d->Text);
+    {
+        HWND edit = GetDlgItem(hDlg, IDC_FIND_TEXT);
+        SendMessageW(edit, EM_SETLIMITTEXT, 0, 0); // feature 432: no limit - a pasted term is never cut
+        SetWindowTextW(edit, d->Text->c_str());
         CheckDlgButton(hDlg, IDC_FIND_CASE, *d->Case ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hDlg, IDC_FIND_WHOLEWORD, *d->WholeWord ? BST_CHECKED : BST_UNCHECKED);
         SalamanderGeneral->ThemeApplyToDialog(hDlg);
-        return TRUE;
+        // feature 432 (GitHub #27): the pre-filled term selected whole, so typing or pasting replaces
+        // it - set here rather than left to the dialog manager's first focus, and once more when the
+        // dialog's loop runs (Ctrl+F comes through the WebView2 page, which may hold the focus then)
+        SetFocus(edit);
+        SendMessageW(edit, EM_SETSEL, 0, -1);
+        PostMessageW(edit, EM_SETSEL, 0, -1);
+        return FALSE; // the focus is set
+    }
     case WM_COMMAND:
         if (LOWORD(wParam) == IDOK && d != NULL)
         {
-            GetDlgItemTextW(hDlg, IDC_FIND_TEXT, d->Text, 256);
+            // feature 432: the whole text (GetDlgItemTextW into 256 units cut a longer term)
+            HWND edit = GetDlgItem(hDlg, IDC_FIND_TEXT);
+            int len = GetWindowTextLengthW(edit);
+            std::vector<wchar_t> buf((size_t)len + 1, 0);
+            int got = GetWindowTextW(edit, buf.data(), len + 1);
+            d->Text->assign(buf.data(), got > 0 ? (size_t)got : 0);
             *d->Case = IsDlgButtonChecked(hDlg, IDC_FIND_CASE) == BST_CHECKED;
             *d->WholeWord = IsDlgButtonChecked(hDlg, IDC_FIND_WHOLEWORD) == BST_CHECKED;
             EndDialog(hDlg, IDOK);
@@ -375,7 +408,7 @@ static INT_PTR CALLBACK GotoDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
 // CViewerWindow
 // ==========================================================================
 
-CViewerWindow::CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex)
+CViewerWindow::CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex, const CvFindStart& findStart)
     : CWindow(ooStatic)
 {
     Lock = NULL;
@@ -393,9 +426,9 @@ CViewerWindow::CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex)
     TableUsed = -1;
     DocVersion = 0;
     Zoom = g_zoom;
-    FindText[0] = 0;
-    FindCase = FALSE;
-    FindWholeWord = FALSE;
+    FindText = findStart.Text; // feature 432: the shared viewer find state, read in ViewFile
+    FindCase = findStart.Case;
+    FindWholeWord = findStart.WholeWord;
     FindCurrent = 0;
     FindTotal = 0;
     CaretLine = 1;
@@ -894,15 +927,22 @@ void CViewerWindow::DoFind(BOOL prompt, int dir)
 {
     if (prompt)
     {
-        CvFindDlgData d = {FindText, &FindCase, &FindWholeWord};
+        CvFindDlgData d = {&FindText, &FindCase, &FindWholeWord};
         if (DialogBoxParamW(HLanguage, MAKEINTRESOURCEW(IDD_FIND), HWindow, FindDlgProc, (LPARAM)&d) != IDOK)
             return;
         dir = 0; // a new term always searches from the top of the view
     }
-    if (FindText[0] == 0)
+    if (FindText.empty())
         return;
     if (Web != NULL && Web->IsReady())
-        Web->PostWebMessageJson(CvMsgFind(FindText, FindCase, FindWholeWord, dir));
+    {
+        Web->PostWebMessageJson(CvMsgFind(FindText.c_str(), FindCase, FindWholeWord, dir));
+        // feature 432: the term searched becomes the program's viewer find state (the next window
+        // of either viewer starts with it, the configuration saves it); a term the state cannot
+        // hold (more than 200 UTF-8 bytes) is refused there and the state keeps the previous one
+        SalamanderGeneral->SetViewerFindStateW(FindText.c_str(), (FindCase ? SALVIEWERFIND_CASESENSITIVE : 0) |
+                                                                     (FindWholeWord ? SALVIEWERFIND_WHOLEWORDS : 0));
+    }
 }
 
 void CViewerWindow::DoGotoLine()
@@ -1278,10 +1318,10 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             DoFind(TRUE, 0);
             return 0;
         case CM_EDIT_FINDNEXT:
-            DoFind(FindText[0] == 0, +1);
+            DoFind(FindText.empty(), +1);
             return 0;
         case CM_EDIT_FINDPREV:
-            DoFind(FindText[0] == 0, -1);
+            DoFind(FindText.empty(), -1);
             return 0;
         case CM_EDIT_GOTO:
             DoGotoLine();

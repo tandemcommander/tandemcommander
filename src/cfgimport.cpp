@@ -2868,6 +2868,8 @@ static BOOL CfgImpPlanHistories(CCfgImpRun* run, CCfgImpGroup* g)
     for (h = 0; h < CFGIMP_HISTORIES; h++)
     {
         CCfgImpHistory* hi = &CfgImpHistories[h];
+        // feature 432: the viewer's find history is shared with other threads (plugin viewers too)
+        CViewerFindHistoryLock lock(hi->Array == ViewerHistory);
         const char* raw[64];
         char path[100];
         _snprintf_s(path, _TRUNCATE, "Configuration\\%s", hi->Name);
@@ -2948,6 +2950,7 @@ static BOOL CfgImpApplyHistories(CCfgImpRun* run, CCfgImpGroup* g)
         if (data->New[h] == NULL)
             continue;
         CCfgImpHistory* hi = &CfgImpHistories[h];
+        CViewerFindHistoryLock lock(hi->Array == ViewerHistory); // feature 432
         int i;
         for (i = 0; i < hi->Size; i++)
         {

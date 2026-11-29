@@ -274,7 +274,7 @@ would corrupt memory; the migration path is a rebuild against the 104
 SDK - see `doc/plugin-vnext-migration.md` and
 `specs/004-long-paths-unicode/contracts/plugin-interface-vnext.md`.
 
-## Plugin Interfaces 105-109 (additions only)
+## Plugin Interfaces 105-110 (additions only)
 
 Every version after 104 is a pure append at the end of a core-implemented
 class (`CSalamanderGeneralAbstract`; 108: `CSalamanderPluginEntryAbstract`)
@@ -291,6 +291,17 @@ version history is the comment block above `LAST_VERSION_OF_SALAMANDER` in
 | 107 | 088 | unattended close: `IsUnattendedClose`, `SetWindowClosesUnattended`; `SAL_MAX_PATH_UTF8` and `CSalMaxPathBuffer` in `spl_base.h`; corrected buffer sizes in the comments | `specs/088-plugin-interface-107/contracts/plugin-api-v107.md` |
 | 108 | 245 | settings import from Altap Salamander / Open Salamander: `CSalamanderPluginEntryAbstract::SetPluginSettingsImport`, `CPluginSettingsImportAbstract` (plugin), `CSalamanderSettingsImportAbstract` (core), `SALIMPORT_*` | `specs/245-settings-import-salamander/contracts/plugin-api-v108.md` |
 | 109 | 428 | the portable edition: `IsPortableEdition`, `GetUserDataFolderW` (`SALUSERDATA_WEBVIEW2`, `SALUSERDATA_LOCAL`), `GetInstanceScopeSuffix` | `specs/428-portable-build/contracts/plugin-api-109.md` |
+| 110 | 432 | the viewer find state shared with plugin viewers: `GetViewerFindStateW`, `SetViewerFindStateW`, `SALVIEWERFIND_*` (any thread; a term is whole or refused) | `specs/432-viewer-find-state/contracts/plugin-api-110.md` |
+
+**Viewer find state (110).** The core keeps one find state for its viewers
+(the term, Case sensitive, Whole words, Hex, Regular expression): the Find
+Files window copies *Containing* into it before it opens a viewer, the
+built-in viewer starts from it and writes it back, the configuration saves
+it. A plugin viewer reads it for a new window (`GetViewerFindStateW`, a
+buffer of `SALVIEWERFIND_TEXTSIZE` WCHARs always suffices; skip a Hex or
+Regular state) and writes its term after a search (`SetViewerFindStateW`,
+plain text; the term also enters the built-in viewer's find history). The
+Code Viewer does both; call them only when `SalamanderVersion >= 110`.
 
 **Portable edition (109).** The portable edition (feature 428) keeps the
 whole configuration in a private registry hive the core maps in place of

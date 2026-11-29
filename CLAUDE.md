@@ -30,7 +30,7 @@ add *Recent Changes* / *Active Technologies* sections.
 - **Tandem Commander 0.4.0** (internal build 197, release dated 2026-11-26;
   carries features 423–428; previous: 0.3.0 / build 196 / tag
   `v0.3.0`). Plugin interface version (`LAST_VERSION_OF_SALAMANDER`) **107**
-  in 0.1.10, **108** in 0.3.0 (245), **109** in the tree (428) — independent,
+  in 0.1.10, **108** in 0.3.0 (245), **109** in 0.4.0 (428), **110** in the tree (432) — independent,
   changes only with the plugin API.
 - **A release** sets the eight *Release records* of `backlog/RELEASE.md`
   (version and build in `spl_vers.h`, `MyAppVersion`, the changelog section,

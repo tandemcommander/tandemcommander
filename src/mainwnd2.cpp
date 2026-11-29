@@ -2463,8 +2463,11 @@ void CMainWindow::SaveConfig(HWND parent)
                     GlobalSaveWaitWindow->SetProgressPos(++GlobalSaveWaitWindowProgress); // 5
                 //TRACE_I("analysing.SetProgressPos() savingProgress="<<savingProgress);
 
-                SaveHistory(actKey, CONFIG_VIEWERHISTORY_REG, ViewerHistory,
-                            VIEWER_HISTORY_SIZE, !Configuration.SaveHistory);
+                {
+                    CEnterCriticalSection lock(ViewerFindStateCS); // feature 432
+                    SaveHistory(actKey, CONFIG_VIEWERHISTORY_REG, ViewerHistory,
+                                VIEWER_HISTORY_SIZE, !Configuration.SaveHistory);
+                }
                 SaveHistory(actKey, CONFIG_COMMANDHISTORY_REG, Configuration.EditHistory,
                             EDIT_HISTORY_SIZE, !(Configuration.SaveHistory && Configuration.EnableCmdLineHistory && Configuration.SaveCmdLineHistory));
                 SaveHistory(actKey, CONFIG_FILELISTHISTORY_REG, Configuration.FileListHistory,
@@ -2518,17 +2521,20 @@ void CMainWindow::SaveConfig(HWND parent)
 
             if (CreateKey(salamander, SALAMANDER_VIEWER_REG, actKey))
             {
+                // feature 432: the viewer find state is shared with other threads - a copy is saved
+                CFindSetDialog findState(NULL /* ignored */, 0 /* ignored */, 0 /* ignored */);
+                ViewerFindStateGet(findState);
                 SetValue(actKey, VIEWER_FINDFORWARD_REG, REG_DWORD,
-                         &GlobalFindDialog.Forward, sizeof(DWORD));
+                         &findState.Forward, sizeof(DWORD));
                 SetValue(actKey, VIEWER_FINDWHOLEWORDS_REG, REG_DWORD,
-                         &GlobalFindDialog.WholeWords, sizeof(DWORD));
+                         &findState.WholeWords, sizeof(DWORD));
                 SetValue(actKey, VIEWER_FINDCASESENSITIVE_REG, REG_DWORD,
-                         &GlobalFindDialog.CaseSensitive, sizeof(DWORD));
+                         &findState.CaseSensitive, sizeof(DWORD));
                 SetValue(actKey, VIEWER_FINDREGEXP_REG, REG_DWORD,
-                         &GlobalFindDialog.Regular, sizeof(DWORD));
-                SetValue(actKey, VIEWER_FINDTEXT_REG, REG_SZ, GlobalFindDialog.Text, -1);
+                         &findState.Regular, sizeof(DWORD));
+                SetValue(actKey, VIEWER_FINDTEXT_REG, REG_SZ, findState.Text, -1);
                 SetValue(actKey, VIEWER_FINDHEXMODE_REG, REG_DWORD,
-                         &GlobalFindDialog.HexMode, sizeof(DWORD));
+                         &findState.HexMode, sizeof(DWORD));
 
                 SetValue(actKey, VIEWER_CONFIGCRLF_REG, REG_DWORD,
                          &Configuration.EOL_CRLF, sizeof(DWORD));
@@ -4248,7 +4254,10 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
             //        strcpy(SelectionMask, Configuration.SelectHistory[0]);
             LoadHistory(actKey, CONFIG_COPYHISTORY_REG, Configuration.CopyHistory, COPY_HISTORY_SIZE);
             LoadHistory(actKey, CONFIG_CHANGEDIRHISTORY_REG, Configuration.ChangeDirHistory, CHANGEDIR_HISTORY_SIZE);
-            LoadHistory(actKey, CONFIG_VIEWERHISTORY_REG, ViewerHistory, VIEWER_HISTORY_SIZE);
+            {
+                CEnterCriticalSection lock(ViewerFindStateCS); // feature 432
+                LoadHistory(actKey, CONFIG_VIEWERHISTORY_REG, ViewerHistory, VIEWER_HISTORY_SIZE);
+            }
             LoadHistory(actKey, CONFIG_COMMANDHISTORY_REG, Configuration.EditHistory, EDIT_HISTORY_SIZE);
             LoadHistory(actKey, CONFIG_FILELISTHISTORY_REG, Configuration.FileListHistory, FILELIST_HISTORY_SIZE);
             LoadHistory(actKey, CONFIG_CREATEDIRHISTORY_REG, Configuration.CreateDirHistory, CREATEDIR_HISTORY_SIZE);
@@ -4301,18 +4310,22 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
 
         if (OpenKey(salamander, SALAMANDER_VIEWER_REG, actKey))
         {
+            // feature 432: read into a copy of the shared viewer find state, stored under its guard
+            CFindSetDialog findState(NULL /* ignored */, 0 /* ignored */, 0 /* ignored */);
+            ViewerFindStateGet(findState);
             GetValue(actKey, VIEWER_FINDFORWARD_REG, REG_DWORD,
-                     &GlobalFindDialog.Forward, sizeof(DWORD));
+                     &findState.Forward, sizeof(DWORD));
             GetValue(actKey, VIEWER_FINDWHOLEWORDS_REG, REG_DWORD,
-                     &GlobalFindDialog.WholeWords, sizeof(DWORD));
+                     &findState.WholeWords, sizeof(DWORD));
             GetValue(actKey, VIEWER_FINDCASESENSITIVE_REG, REG_DWORD,
-                     &GlobalFindDialog.CaseSensitive, sizeof(DWORD));
+                     &findState.CaseSensitive, sizeof(DWORD));
             GetValue(actKey, VIEWER_FINDREGEXP_REG, REG_DWORD,
-                     &GlobalFindDialog.Regular, sizeof(DWORD));
+                     &findState.Regular, sizeof(DWORD));
             GetValue(actKey, VIEWER_FINDTEXT_REG, REG_SZ,
-                     GlobalFindDialog.Text, FIND_TEXT_LEN);
+                     findState.Text, FIND_TEXT_LEN);
             GetValue(actKey, VIEWER_FINDHEXMODE_REG, REG_DWORD,
-                     &GlobalFindDialog.HexMode, sizeof(DWORD));
+                     &findState.HexMode, sizeof(DWORD));
+            ViewerFindStateStore(findState);
 
             GetValue(actKey, VIEWER_CONFIGCRLF_REG, REG_DWORD,
                      &Configuration.EOL_CRLF, sizeof(DWORD));

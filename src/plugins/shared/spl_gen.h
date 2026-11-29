@@ -3602,6 +3602,34 @@ public:
     // characters + the terminator; FALSE when 'bufSize' is too small
     // can be called from any thread
     virtual BOOL WINAPI GetInstanceScopeSuffix(char* buf, int bufSize) = 0;
+
+    // ------------------------------------------------------------------------
+    // the viewer find state (feature 432, interface version 110)
+    //
+    // The program keeps ONE viewer find state, shared by its built-in viewer and plugin viewers:
+    // the term (at most 200 UTF-8 bytes inside the program), Case sensitive, Whole words, Hex,
+    // Regular expression and the built-in viewer's direction. The Find Files window copies its
+    // Containing text into it before it opens a viewer ("Copy find text", on by default), a new
+    // built-in viewer window starts from it, a closed one writes its own back, and the
+    // configuration saves it. A plugin viewer reads it for a new window and writes its term back
+    // after a search, so the term carries over between windows and viewers. Contract:
+    // specs/432-viewer-find-state/contracts/plugin-api-110.md
+
+    // reads the viewer find state: the term into 'text' (UTF-16, 'textSize' WCHARs with the
+    // terminator; SALVIEWERFIND_TEXTSIZE always suffices) and SALVIEWERFIND_xxx into 'flags';
+    // FALSE (and text[0] = 0 when 'textSize' > 0) when 'text' or 'flags' is NULL or the term does
+    // not fit 'textSize' - a term is never cut; an empty term is TRUE with text[0] = 0
+    // can be called from any thread
+    virtual BOOL WINAPI GetViewerFindStateW(WCHAR* text, int textSize, DWORD* flags) = 0;
+
+    // writes the viewer find state: the term 'text' (UTF-16, terminated, not empty) to be searched
+    // as plain text with SALVIEWERFIND_CASESENSITIVE / SALVIEWERFIND_WHOLEWORDS from 'flags' (other
+    // bits ignored); Hex and Regular expression are switched off, the direction is kept, and the
+    // term becomes the first entry of the built-in viewer's find history; FALSE (nothing changed)
+    // when 'text' is NULL or empty or the term does not fit the program's state (more than 200
+    // UTF-8 bytes) - a term is never cut
+    // can be called from any thread
+    virtual BOOL WINAPI SetViewerFindStateW(const WCHAR* text, DWORD flags) = 0;
 };
 
 // kinds of GetUserDataFolderW (feature 428, interface version 109)
@@ -3611,6 +3639,14 @@ public:
 // the program's local data folder: normal edition %LOCALAPPDATA%\Tandem Commander, portable
 // edition <program folder>\settings
 #define SALUSERDATA_LOCAL 2
+
+// flags of GetViewerFindStateW / SetViewerFindStateW (feature 432, interface version 110)
+#define SALVIEWERFIND_CASESENSITIVE 0x0001
+#define SALVIEWERFIND_WHOLEWORDS 0x0002
+#define SALVIEWERFIND_HEXMODE 0x0004 // the term is hex digits ("41 42"): reported by Get, ignored by Set
+#define SALVIEWERFIND_REGULAR 0x0008 // the term is a regular expression: reported by Get, ignored by Set
+// a buffer of this many WCHARs always holds the term of the viewer find state with its terminator
+#define SALVIEWERFIND_TEXTSIZE 201
 
 #ifdef _MSC_VER
 #pragma pack(pop, enter_include_spl_gen)
