@@ -57,6 +57,7 @@ Measured at `e78aaeb9` by reading:
 - Q: Does the Markdown Viewer join? → A: No - the item's *Expected* names only the Code Viewer; the Markdown Viewer keeps its per-window find (autonomous run: conservative)
 - Q: Point 3 in the built-in viewer's Find dialog? → A: Measured by the probe too; if its pre-filled text is not selected either, it is fixed here as a finding on the way (severity 4, stop-rules rule 11), otherwise left as it is (autonomous run: item *Notes*)
 - Q: Is the built-in viewer's find history list guarded too? → A: Yes, by the same guard, at every place that changes it without a window of its own (the write method, the Find window's copy, configuration load / save, clearing the history) and around the list update of the built-in viewer's Find dialog; never held while a message box or another thread's window is waited for (autonomous run: decision - the write method may be called from any thread and changes that list)
+- Q: Viewing a found file after a search without a *Containing* text (names only) copies the empty text into the shared state today - is that kept? → A: Yes, unchanged: the Find window's copy is the built-in viewer's existing behaviour, and a viewer opened from such a result starts empty in both viewers (autonomous run: conservative - keeps the existing behaviour for every case the item does not name)
 - Q: Does an older program need to be handled by the Code Viewer? → A: No - the Code Viewer is built and shipped with the program and already requires the program's current interface version at load (it then requires 110) (autonomous run: rule - append-only ABI; the Code Viewer's existing version check)
 
 ## User Scenarios & Testing *(mandatory)*
@@ -141,8 +142,8 @@ whole term selected, so typing or pasting replaces it.
 - Two viewer windows of different threads searching at the same moment: the state holds one whole
   term with its own flags, never a mix of two.
 - A term holding a lone surrogate: written and read back unchanged (WTF-8).
-- An empty state (fresh configuration): a new Code Viewer window starts empty; F3 opens the dialog,
-  as today.
+- An empty state (fresh configuration, or a Find window result viewed after a search without
+  *Containing*): a new Code Viewer window starts empty; F3 opens the dialog, as today.
 
 ## Requirements *(mandatory)*
 
