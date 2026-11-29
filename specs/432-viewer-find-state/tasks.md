@@ -32,7 +32,7 @@
 
 ## Phase 6: Polish
 
-- [X] T013 [P] `architecture/06-plugin-api.md`: the two methods (interface 110); `CLAUDE.md` *Product identity* interface line (110 in the tree, 432)
+- [X] T013 [P] `architecture/06-plugin-architecture.md`: the two methods (interface 110); `CLAUDE.md` *Product identity* interface line (110 in the tree, 432)
 - [X] T014 [P] Manual: the Code Viewer's / viewer's Find page in `help/` if it describes the find term (look it up)
 - [X] T015 Encoding guard, `build.cmd` (and `full` if any resource changed), `saltests`, probe `result_after.txt`; negative control; `fix-log.md` before / after
 - [X] T016 `CHANGELOG.md` entry under `## [Unreleased]`

@@ -106,8 +106,8 @@ and reads its Find dialog's text; the same across the two viewers and across a r
 2. **Given** a search for "haystack" in the Code Viewer, **When** a file is opened in the built-in
    viewer (Alt+F3) and its Find dialog opened, **Then** the dialog holds "haystack" and the term is the
    first entry of its history list.
-3. **Given** a search for "other" in the built-in viewer and that viewer closed, **When** a file is
-   opened in the Code Viewer, **Then** its Find dialog holds "other".
+3. **Given** a search for "other" in the built-in viewer (its window still open, or closed),
+   **When** a file is opened in the Code Viewer, **Then** its Find dialog holds "other".
 4. **Given** a Code Viewer search for a term, **When** the program is closed and started again,
    **Then** the next Code Viewer window starts with that term.
 5. **Given** a term whose program form does not fit the program's state (more than 200 UTF-8 bytes),
@@ -169,6 +169,9 @@ whole term selected, so typing or pasting replaces it.
   does.
 - **FR-005**: The built-in viewer's find history list MUST be changed under the same guard wherever
   the program changes it.
+- **FR-005a** (review 1): A new term confirmed in the built-in viewer's Find dialog MUST become the
+  shared state at once (as well as when its window closes, as before), so "the term searched last in
+  any viewer" holds while a built-in viewer window stays open.
 - **FR-006**: Each new Code Viewer window MUST start with the program's viewer find state read when
   the window is opened (text, Case sensitive, Whole words) - unless that state is in Hex or Regular
   expression mode, or cannot be read, in which case it starts as before (empty).

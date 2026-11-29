@@ -59,4 +59,4 @@ A lone surrogate in the term survives a write and a read unchanged (WTF-8 inside
 
 ## Documentation
 
-`architecture/06-plugin-api.md` lists the two methods.
+`architecture/06-plugin-architecture.md` lists the two methods.

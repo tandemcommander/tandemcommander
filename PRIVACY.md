@@ -57,7 +57,7 @@ entries the next time the configuration is saved.
 
 Some recently used values are kept even when history is turned off and are
 not removed by *Clear History* — for example the last text you searched for in
-the built-in viewer and the last locations used by the Registry Editor and
+the built-in viewer or the Code Viewer and the last locations used by the Registry Editor and
 PictView plugins. Deleting the registry key (see *Removing your data*) removes
 them. The last folder you used on each drive is also kept when history is
 off, but *Clear History* removes it.

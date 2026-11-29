@@ -1089,6 +1089,9 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 else
                 {
                     InitFindDialog(FindDialog);
+                    // feature 432: a new term is the viewers' shared find state at once (a Code Viewer
+                    // window opened while this one stays open starts with it), not only when it closes
+                    ViewerFindStateStore(FindDialog);
                     if (FindDialog.Forward != forw)
                     {
                         FindOffset = SeekY;

@@ -54,7 +54,7 @@ host of the Code Viewer (unchanged)
   existing accesses - PASS.
 - **IV. Windows**: WinAPI only - PASS.
 - **V. Plug-in architecture**: the interface is documented before the change (contract in
-  `contracts/plugin-api-110.md`, `architecture/06-plugin-api.md`) - PASS.
+  `contracts/plugin-api-110.md`, `architecture/06-plugin-architecture.md`) - PASS.
 - **VI. UI consistency**: no new dialog or string; the Find dialog's term selected like the
   program's other dialogs - PASS.
 - Standing rules: UTF-8 / WTF-8 (the interface is UTF-16, converted with `SalWToU8` / `SalU8ToW`);
@@ -87,7 +87,7 @@ src/mainwnd2.cpp                  configuration save / load under the guard
 src/cfgimport.cpp                 the settings import's ViewerHistory write under the guard
 src/plugins/codeview/viewer.h/.cpp  read in ViewFile, write in DoFind, std::wstring term, selection
 src/saltests/saltests.cpp         TestViewerFind432
-architecture/06-plugin-api.md     the two methods
+architecture/06-plugin-architecture.md     the two methods
 ```
 
 **Structure Decision**: the existing core / plug-in layout; one new header under `src/common/`.

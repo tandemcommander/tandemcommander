@@ -126,6 +126,42 @@ powershell -File tools\run_on_hidden_desktop.ps1 -Log specs\432-viewer-find-stat
   a rare overlap). All accesses now take `ViewerFindStateCS` (maintainer decision 3 for the state;
   the history by the run's clarification).
 
+## Review
+
+### Review 1 (refute-first agent, 2026-11-29)
+
+Ran: saltests 287,754 / 0; encoding guard 0; probe after on the portable build 14 PASS; **negative
+control** - a worktree at 839d4ad0 (before the code change) built portable in its own folder, the
+current probe against it: PASS 6, FAIL 8 (FROMFIND, PANEL, TOBUILTIN, FROMBUILTIN, LONGCV, LONGKEEP,
+SAVED, RESTART fail; SELECT, BSELECT, LONGCJK and REGEX pass there too - REGEX still tells old from
+new because the old state held `f.urth` with Regular on). All four maintainer decisions followed; no
+data-loss route; every caller of `GlobalFindDialog` / `ViewerHistory` guarded.
+
+- **MUST 1 - `PRIVACY.md` not updated although what is stored changed**: a Code Viewer term is now
+  saved in `Viewer\Find Text` (kept with history off and by *Clear History*) and in `Viewer
+  History`. Fixed: the sentence names "the built-in viewer or the Code Viewer" (CLAUDE.md standing
+  rule: same change; the storage itself is the maintainer's decision 2 and 4, so the claim follows
+  the decision - nothing new is decided).
+- **SHOULD 1 - point 3 not reproduced, no failing test behind the selection code**: as the fix-log
+  said; the real-keyboard check becomes a line of the release checklist at closing (done in step 8).
+- **SHOULD 2 - "the term searched last in any viewer" failed while a built-in viewer window stays
+  open** (it wrote the shared state only at `WM_DESTROY`). Fixed: `CM_FINDSET` / an empty-term F3
+  stores the confirmed term at once (`viewer3.cpp`, after `InitFindDialog`); spec FR-005a, story 2
+  scenario 3; new probe row **BOPEN** (built-in viewer open after its search, a new Code Viewer
+  starts with "two") PASS.
+- NOTE - the probe infers "found" from no box within 3-4 s: accepted (LONGCV / SAVED show that
+  searches run; the dialog text rows show the term).
+- NOTE - saltests cover the rules, not the two methods: accepted (the methods are thin wrappers;
+  the write refusal is driven by LONGCJK / LONGKEEP).
+- NOTE - contract cited `architecture/06-plugin-api.md`: fixed to `06-plugin-architecture.md`
+  (contract, plan, tasks).
+- NOTE - help "kept until the next start" read as lost at a restart: reworded "also kept for the
+  next start".
+- NOTE - last writer wins for an earlier-opened built-in window: recorded in the spec.
+
+After the fixes: `.\build.cmd` and `.\build.cmd portable` BUILD SUCCEEDED, saltests 287,754 / 0,
+probe `result_after.txt` **PASS 15, FAIL 0, NOT DRIVEN 0**, registry unchanged.
+
 ## Owed to a person
 
 - Ctrl+F from a real keyboard in a Code Viewer window that holds a term: the Find dialog opens with
