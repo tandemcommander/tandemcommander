@@ -128,3 +128,38 @@ translations hold no `&`. `check_iconset.py`: 0 problems; table rows 99 -> 100, 
   `translate.merge` never start the program (checked: no `tandemcommander.exe` call), no
   `tandemcommander.exe` was running at either probe start (the probe refuses then). Most likely
   the maintainer's own program on this machine; the probe's own restore is verified per run.
+
+## Review
+
+### Review 1 (independent agent, refute-first)
+
+MUST: none. Re-ran the probe on the hidden desktop (PASS 11 / FAIL 0, registry identical), saltests
+(287720 / 0), `check_encoding --strict` (0), `check_iconset` (0 problems); checked `TBBE_TERMINATOR`
+99 -> 100 for saved layouts, the top toolbar / Customize lists, the icon code, the row's field order,
+the eight translations (only field 6 of 10403 changed, each label <= 15 bytes, tooltip 13019 without
+`&`), the data path (the command keeps its own refusals, `fileswn5.cpp`).
+
+- SHOULD 1 - the release-checklist lines were not written yet: added at closing (step 8.3), three
+  lines: real keyboard Shift + F6; FTP/SFTP panel; the tooltip text.
+- SHOULD 2 - the tooltip (FR-003) is shown by reading only (the probe cannot read the custom tooltip
+  window): stated as a limit, and a release-checklist line.
+- NOTE - the bar sizes each column to its widest label of all layers, so F6 is wider (+17 px in
+  English) and F7-F12 move right also without Shift: named in the CHANGELOG entry and the closing
+  report (labels and commands of the other layers are unchanged).
+- NOTE - whole-row pins of `IDS_BTBTEXTS_S`: a later English change of a Shift label must edit the
+  pins too (the `_feature_431` note says why the whole row is pinned). fr / es 10403 became `human`.
+- NOTE - `.slt` header version lines 0.3.0/196 -> 0.4.0/197: the pipeline's output from the tree.
+- NOTE - off languages (ru, uk, zh-CN) keep an empty F6 label: not shipped, noted only.
+- NOTE - a plug-in bound to Shift+F6 before 346 still runs from the key; the bar's button runs Rename
+  in Place - the existing pattern of the bar (its buttons run the program's commands).
+- NOTE - the probe checks the command by its effect (only `CM_QUICKRENAMEINPLACE` opens the in-place
+  edit; F2's `CM_RENAMEFILE` opens a dialog): accepted.
+- NOTE - **finding on the way, fixed (severity 2)**: `CMainToolBar::FillTII` read
+  `ToolBarButtons[-1].ImageIndex` for a separator (`tbbeIndex == -1`, every `-1` of a saved or
+  default top / middle toolbar layout - the maintainer's *Top ToolBar* holds six) before the `-1`
+  branch below handled it: an out-of-bounds read of the memory before the table; had that word been
+  `0xFFFF`, every separator would have been dropped. Now `tbbeIndex != -1 &&` guards the read.
+  Test: none can tell old from new on today's build (the stray word is not `0xFFFF` - the separators
+  show today), so it is verified by reading; a probe row that tried to count the top toolbar's
+  separators by pixels picked the drive bar and counted icons - removed rather than kept as a
+  misleading PASS. After the guard: build succeeded, probe PASS 11 / FAIL 0, saltests 0 failed.
