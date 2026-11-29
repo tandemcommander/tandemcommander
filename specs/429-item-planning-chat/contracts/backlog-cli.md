@@ -58,8 +58,16 @@ attachment above 10 MB, an item above 25 MB or 100 files. The layout rule allows
 Lists the open issues of the repository (all pages, pull requests included and marked):
 `{"issues": [{"number", "title", "labels": [..], "author", "created", "url", "pullRequest": bool,
 "imported": slug|null, "skip": reason|null, "type", "area"}]}` sorted by number. `skip` and the
-proposed `type` / `area` are exactly the decisions of `import-github --label`. Exit 1 with
-`{"ok": false, "refused": "cannot list the open issues: <reason>"}` when GitHub cannot be read.
+proposed `type` / `area` are exactly the decisions of `import-github --label`. When GitHub cannot
+be read: exit 1 with the line `refused: cannot list the open issues: <reason>` (a read command
+refuses as text, like `show` of an unknown slug).
+
+Names (review 429): also refused are unpaired surrogates, invisible formatting characters
+(Unicode category Cf: bidi overrides, zero-width, BOM), `~` followed by a digit (a Windows 8.3
+short name of another file), the device names with `0` and the superscript digits; the length
+counts UTF-16 units. A name that the file system resolves to another file already in
+`attachments/` is refused. `base64` may hold line breaks and may lack its padding. A refused
+`attach` changes nothing (a replaced spelling is removed only after every check).
 
 `import-github ... --dry-run` keeps its meaning; its `notices` carry the per-issue lines.
 

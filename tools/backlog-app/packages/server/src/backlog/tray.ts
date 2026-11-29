@@ -395,14 +395,16 @@ export class ChangeTray {
         "the saved state of this change is missing or damaged - it cannot be undone; restore the files with git",
       );
     }
-    for (const file of undo) {
+    // Deletions first, then the restores: on Windows two spellings of one name are one file (a
+    // replace that changed an attachment's case, feature 429) - deleting the new spelling after the
+    // old one was restored would delete the restored file.
+    for (const file of undo.filter((f) => f.before === null)) {
+      rmSync(join(root, ...file.path.split("/")), { force: true });
+    }
+    for (const file of undo.filter((f) => f.before !== null)) {
       const target = join(root, ...file.path.split("/"));
-      if (file.before === null) {
-        rmSync(target, { force: true });
-      } else {
-        mkdirSync(dirname(target), { recursive: true });
-        writeFileSync(target, Buffer.from(file.before, "base64"));
-      }
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, Buffer.from(file.before!, "base64"));
     }
     // A new item's folder is left empty after its files were removed; remove it too.
     for (const file of undo.filter((f) => f.before === null)) {

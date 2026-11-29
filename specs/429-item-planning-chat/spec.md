@@ -258,8 +258,9 @@ assessment on the imported item and apply it.
 4. **Given** GitHub cannot be reached or refuses (rate limit), **When** the page loads or imports,
    **Then** it shows the tool's reason and nothing is written; a retry works once GitHub answers.
 5. **Given** an imported item, **When** the maintainer runs *Assess the issue (AI)*, **Then** the
-   assessment's proposal is shown and can be applied (fields, *Problem* from the summary, the reply
-   draft into `reply.md`) or dismissed.
+   assessment's proposal is shown and can be applied (fields, *Problem* from the summary, a log
+   line for a possible duplicate) or dismissed; the drafted reply to the reporter is offered for
+   copying, never posted or stored (the job's contract of feature 344).
 6. **Given** an issue number typed directly (also a closed issue), **When** the maintainer imports
    it, **Then** it is imported as the command line would, or refused with the tool's reason (a pull
    request, already imported).
