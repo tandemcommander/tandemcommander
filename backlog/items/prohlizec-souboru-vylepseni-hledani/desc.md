@@ -57,6 +57,12 @@ dialog with the pre-filled term fully selected, so typing or pasting replaces it
 probe checks each of the three (the dialog's `EM_GETSEL` covers the whole text; F3 in a fresh
 window highlights the term).
 
+## Decisions
+
+- Point 1 is done through an addition to the plug-in interface (option A of `plug-in-interface-give-plug-in-viewers-the-find-window-text`): a pair of methods appended to `CSalamanderGeneralAbstract` reads and writes the core's viewer find state (`GlobalFindDialog`: the text, Case sensitive, Whole words; Hex and Regular are reported on read). It ships in the next interface version (110 unless another feature took it first) with a contract in `specs/NNN-*/contracts/` and a `spl_vers.h` history entry. Reason: it is the only option that delivers all three points with the Case / Whole words flags, through one explicit, versioned service (2026-11-29)
+- The core's viewer find state is the one shared state of the built-in viewer and the Code Viewer. The Code Viewer reads it for each new window (in `ViewFile`) and writes its term and flags back after every search; the plug-in keeps no last-term store of its own, and persistence across sessions is the core's existing `VIEWER_FINDTEXT_REG`. Reason: point 2 then follows without a precedence rule between two copies, and the term carries over between both viewers (2026-11-29)
+- Both methods may be called from any thread: the core guards the find state with a critical section, and every core access to `GlobalFindDialog` takes it, including the built-in viewer's existing write (`src/viewer3.cpp:3695`). A text that does not fit the caller's buffer, or the core's on write, is refused, never cut (rule 097). The Code Viewer ignores a state read in Hex or Regular mode and keeps the term it has. Reason: Code Viewer windows run in their own threads, and a cut term would search for something else (2026-11-29)
+
 ## Notes
 
 Severity 4: importance of a usual request - each search works, but repeating a term across files
@@ -76,3 +82,4 @@ term (possibly inside a surrogate pair) - the "never cut" rule (097) applies to 
 - 2026-11-29 — fields set from the issue text and labels
 - 2026-11-29 — moved to Next position 2
 - 2026-11-29 — blocked: needs a maintainer decision: point 1 needs an addition to the plug-in interface - see plug-in-interface-give-plug-in-viewers-the-find-window-text
+- 2026-11-29 — planning conversation: The maintainer's answers: option A, read and write
