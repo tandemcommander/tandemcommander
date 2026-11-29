@@ -142,6 +142,9 @@ whole term selected, so typing or pasting replaces it.
 - Two viewer windows of different threads searching at the same moment: the state holds one whole
   term with its own flags, never a mix of two.
 - A term holding a lone surrogate: written and read back unchanged (WTF-8).
+- A built-in viewer window opened before a Code Viewer search writes its own term back when it is
+  closed (existing behaviour of the built-in viewer): the shared term is then that window's - the last
+  writer wins, as between two built-in viewer windows today.
 - An empty state (fresh configuration, or a Find window result viewed after a search without
   *Containing*): a new Code Viewer window starts empty; F3 opens the dialog, as today.
 

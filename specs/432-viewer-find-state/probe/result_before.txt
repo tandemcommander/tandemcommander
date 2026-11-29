@@ -1,0 +1,23 @@
+cvfind432_probe (feature 432) before - portable copy
+Program : C:\Users\pavel\AppData\Local\Temp\tc432\TC\tandemcommander.exe
+Date    : 2026-11-29 19:11; registry key existed True; ACP 1250
+b.txt: L2 needle, L3 haystack, L4 other, L5 255 k + Q, L6 C67 (201 bytes); f.txt: L4 haystack
+
+SELECT     RUN    PASS        search 'needle' -> nothing; Find again: edit 'needle', EM_GETSEL 0..6
+FROMFIND   RUN    FAIL        found 1; viewer 'C:\Users\pavel\AppData\Local\Temp\tc432\find\f.txt [Plain Text] - Code Viewer' ready True; F3 -> dialog, edit ''; Find: edit ''
+PANEL      RUN    FAIL        F3 -> dialog, edit ''; Find: edit ''
+        PANEL: search 'other' -> nothing
+TOBUILTIN  RUN    FAIL        built-in Find: field 'haystack', history 1 entries, first 'haystack'
+BSELECT    RUN    PASS        CB_GETEDITSEL 0..8 of 'haystack'
+FROMBUILTIN RUN    FAIL        Find: edit ''
+LONGCV     RUN    FAIL        300 x k (the file holds only 255 x k + Q) -> nothing
+LONGCJK    RUN    PASS        C67 (201 bytes, in the file) -> nothing
+LONGKEEP   RUN    FAIL        Find: edit 0 units ''
+        SAVED: search 'four' -> nothing
+FIRST      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SAVED      RUN    FAIL        Viewer\Find Text = 'two'
+RESTART    RUN    FAIL        Find: edit '', EM_GETSEL 0..0
+SECOND     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: not written by the portable copy - unchanged=True; SHA-256 before CC4AFE042DF7EAC07040E86B3B27A34A9C75B1465C143D2A0D1A442E5B6FEC2C / after CC4AFE042DF7EAC07040E86B3B27A34A9C75B1465C143D2A0D1A442E5B6FEC2C
+
+Rows: PASS 5, FAIL 8, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
