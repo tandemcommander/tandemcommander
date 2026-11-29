@@ -1,6 +1,6 @@
-cvfind432_probe (feature 432) after-review1 - portable copy
+cvfind432_probe (feature 432) after-review2 - portable copy
 Program : C:\Users\pavel\AppData\Local\Temp\tc432\TC\tandemcommander.exe
-Date    : 2026-11-29 19:42; registry key existed True; ACP 1250
+Date    : 2026-11-29 19:54; registry key existed True; ACP 1250
 b.txt: L2 needle, L3 haystack, L4 other, L5 255 k + Q, L6 C67 (201 bytes); f.txt: L4 haystack
 
 SELECT     RUN    PASS        search 'needle' -> nothing; Find again: edit 'needle', EM_GETSEL 0..6
@@ -14,6 +14,7 @@ FROMBUILTIN RUN    PASS        Find: edit 'two'
 LONGCV     RUN    PASS        300 x k (the file holds only 255 x k + Q) -> box [#32770 'Code Viewer'] [Static id=2477] Text not found. | [Button id=1] OK
 LONGCJK    RUN    PASS        C67 (201 bytes, in the file) -> nothing
 LONGKEEP   RUN    PASS        Find: edit 3 units 'two'
+STALE      RUN    PASS        built-in viewer opened (it read 'two'), never searched; Code Viewer search 'other' -> nothing; the built-in viewer closed; a new Code Viewer's Find: edit 'other'
 REGEX      RUN    PASS        Containing 'f.urth' as a regular expression, found 1; Find: edit ''
         SAVED: search 'four' -> nothing
 FIRST      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
@@ -22,4 +23,4 @@ RESTART    RUN    PASS        Find: edit 'four', EM_GETSEL 0..4
 SECOND     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 Registry: not written by the portable copy - unchanged=True; SHA-256 before CC4AFE042DF7EAC07040E86B3B27A34A9C75B1465C143D2A0D1A442E5B6FEC2C / after CC4AFE042DF7EAC07040E86B3B27A34A9C75B1465C143D2A0D1A442E5B6FEC2C
 
-Rows: PASS 15, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 16, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

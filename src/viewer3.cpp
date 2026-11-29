@@ -3695,7 +3695,9 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
             GetWindowPlacement(HWindow, &Configuration.WindowPlacement);
         }
         Configuration.DefViewMode = DefViewMode;
-        ViewerFindStateStore(FindDialog); // feature 432: under ViewerFindStateCS
+        // feature 432: the window's find term is no longer written back here - it reached the shared
+        // state when its Find dialog was confirmed (CM_FINDSET above); a write here put back the term
+        // the window had read at its start over a later search in another viewer (review 2)
         if (Configuration.WrapText != WrapText ||
             Configuration.CodePageAutoSelect != CodePageAutoSelect ||
             strcmp(Configuration.DefaultConvert, DefaultConvert) != 0)

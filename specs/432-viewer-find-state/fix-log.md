@@ -162,6 +162,31 @@ data-loss route; every caller of `GlobalFindDialog` / `ViewerHistory` guarded.
 After the fixes: `.\build.cmd` and `.\build.cmd portable` BUILD SUCCEEDED, saltests 287,754 / 0,
 probe `result_after.txt` **PASS 15, FAIL 0, NOT DRIVEN 0**, registry unchanged.
 
+### Review 2 (refute-first agent, 2026-11-29)
+
+Ran: saltests 287,754 / 0; probe on the portable build at HEAD 15 PASS; its own probe variant
+(STALE) FAIL. No MUST: all four decisions followed (every access guarded, never across a message
+box), no data-loss route, the review-1 fixes correct (the Find-OK store works on the window's own
+copy; a stored Hex / Regular term is not taken and the next Code Viewer write switches both off).
+
+- **SHOULD 1 - a closing built-in viewer that never searched put back the term it had read**
+  (`WM_DESTROY` wrote its whole copy): Code Viewer "needle" → Alt+F3 (no search) → Code Viewer
+  "other" → close the built-in viewer → a new Code Viewer showed "needle". Also at exit (viewer
+  windows close before `SaveConfig`), so the saved term could be the stale one. Fixed: the close-time
+  write is dropped - the built-in viewer's term changes only through its Find dialog, which now
+  stores at OK (review 1); decision 3's "the built-in viewer's existing write takes the guard" holds
+  for that write (spec *Clarifications*, FR-005a, edge case). New probe row **STALE**. Negative
+  control: the new probe against the review-1 build → STALE FAIL ("two"), 15 PASS / 1 FAIL
+  (`probe/result_negative_review2.txt`); after the fix **PASS 16, FAIL 0, NOT DRIVEN 0**
+  (`probe/result_after.txt`), registry unchanged.
+- NOTE - `spl_gen.h` comment, the contract, `architecture/06`, data model still said "a closed one
+  writes its own back": updated.
+- NOTE - BOPEN and the selection code have no old-code failure: BOPEN tells old from new by reading
+  (the state before it is "other"); the selection is review 1's SHOULD 1 (person check).
+
+After the fixes: `.\build.cmd`, `.\build.cmd portable` BUILD SUCCEEDED; saltests 287,754 / 0;
+encoding guard 0.
+
 ## Owed to a person
 
 - Ctrl+F from a real keyboard in a Code Viewer window that holds a term: the Find dialog opens with

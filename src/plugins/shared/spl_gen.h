@@ -3610,7 +3610,7 @@ public:
     // the term (at most 200 UTF-8 bytes inside the program), Case sensitive, Whole words, Hex,
     // Regular expression and the built-in viewer's direction. The Find Files window copies its
     // Containing text into it before it opens a viewer ("Copy find text", on by default), a new
-    // built-in viewer window starts from it, a closed one writes its own back, and the
+    // built-in viewer window starts from it and writes a term confirmed in its Find dialog back, and the
     // configuration saves it. A plugin viewer reads it for a new window and writes its term back
     // after a search, so the term carries over between windows and viewers. Contract:
     // specs/432-viewer-find-state/contracts/plugin-api-110.md
