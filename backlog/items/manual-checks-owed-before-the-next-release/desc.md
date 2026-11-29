@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-11-12
+updated: 2026-11-29
 verified: -
 effort: M
 feature: -
@@ -104,6 +104,8 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Portable edition, the About box in Windows High Contrast (Aquatic, Desert): the "Portable edition" line and the settings link are readable; Tab reaches the link, Enter and Space open the settings folder in the active panel (feature 428)
 - [ ] Portable edition, FTP or SFTP: save a bookmark with a password without a master password -> the one-time note about passwords travelling with the folder; "Do not show this again" holds after a restart; "Set Master Password..." opens the dialog (feature 428)
 - [ ] `build.cmd dist` on the release day (after `/tandem-release` bumped the version): ends with DIST OK and both files (`tandemcommander-<ver>-x64-setup.exe`, `tandemcommander-<ver>-x64-portable.zip`) with size and SHA-256; `python tools/release/release.py artifacts <ver>` reports OK; `specs/428-portable-build/probe/zip_check.py` on the ZIP PASS (feature 428)
+- [ ] Backlog app, a real planning session with the real claude (`bin/start-backlog-app.sh`): an item's *Chat about this item* -> *Hold for planning*, paste a screenshot, ask what is unclear, apply a proposed decision and an edited section, *Planned - release*; then one autonomous run of that item: its `spec.md` lists the decisions word for word under *Clarifications* and its plan follows them (feature 429)
+- [ ] Backlog app, *Import from GitHub* against the real repository (with or without `gh`): the open issues and their marks match `bin/backlog.sh github-issues`; import one, *Assess the issue (AI)* on it, undo both in the change tray (feature 429)
 
 ## Log
 
@@ -133,3 +135,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-11-12 — edited Steps
 - 2026-11-12 — step added by feature 426
 - 2026-11-12 — 3 steps added by feature 427
+- 2026-11-29 — feature 429: two checks of the planning conversation and the GitHub import

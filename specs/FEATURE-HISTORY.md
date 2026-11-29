@@ -7237,6 +7237,13 @@ a few early ones are out of sequence).
   - Two tabs applying one proposal wrote twice: one apply per proposal at a time, the page sends
     the item revision; a reset during an apply must not be written back.
   - An upload that waited for the item to load dropped a pasted screenshot silently.
-  Evidence: test_backlog 189 / 189 (63 new), vitest 584 / 586 (2 skipped as before; 26 + 11 new),
-  Playwright 44 (us9-planning 3 new; us4 updated), skill dry run on three fixture items
-  (`probe/`); two rounds of independent testers (four, then two agents; `fix-log.md`).
+  - `.gitattributes`: a later line wins - the attachments rule must stay the file's last
+    (`*.cmd` / `*.bat eol=crlf` overrode it). A case-only rename of an attachment is one file on
+    Windows and two to git: `replace` keeps the existing spelling.
+  - A decision a run correctly does not follow (procedure, a push) must be marked so in the spec,
+    or the review / analyze turn it into a needless stop.
+  Evidence: test_backlog 193 / 193 (67 new), vitest 587 / 589 (2 skipped as before; 33 server +
+  11 shared new), Playwright 43 / 43 (us9-planning 3 new; us4 updated), skill dry run on three
+  fixture items (`probe/`); three rounds of independent testers (four agents, then two, then one;
+  `fix-log.md`). Intermittent: the 371 vitest *commits at once while a loop lives* (2 of 13 full
+  runs under load; the code is not touched here).
