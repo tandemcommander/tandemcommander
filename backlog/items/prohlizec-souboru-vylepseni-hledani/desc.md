@@ -1,7 +1,7 @@
 ---
 title: Code Viewer search: reuse the Find window text and last term, select it
 type: feature
-status: blocked
+status: open
 severity: 4
 area: other-plugins
 source: github#27
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: needs a maintainer decision: point 1 needs an addition to the plug-in interface - see plug-in-interface-give-plug-in-viewers-the-find-window-text
+reason: -
 ---
 
 # Code Viewer search: reuse the Find window text and last term, select it
@@ -88,3 +88,4 @@ term (possibly inside a surrogate pair) - the "never cut" rule (097) applies to 
 - 2026-11-29 — planning conversation: The maintainer's answers: option A, read and write
 - 2026-11-29 — planning conversation: Expected follows the shared-state decision: persistence through the core, not the plug-in configuration
 - 2026-11-29 — planning conversation: The maintainer's answer: Code Viewer searches go into ViewerHistory too
+- 2026-11-29 — unblocked

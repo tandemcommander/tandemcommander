@@ -22,7 +22,7 @@ Last triaged: 2026-11-29
 
 | # | Item | Type | Sev | Area | Who | Effort | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | [Code Viewer search: reuse the Find window text and last term, select it](items/prohlizec-souboru-vylepseni-hledani/desc.md) | feature | 4 | other-plugins | agent | M | blocked |
+| 1 | [Code Viewer search: reuse the Find window text and last term, select it](items/prohlizec-souboru-vylepseni-hledani/desc.md) | feature | 4 | other-plugins | agent | M | open |
 | 2 | [Bottom toolbar shows no Rename in Place (Shift+F6) when Shift is held](items/prejmenovani-souboru/desc.md) | improvement | 3 | panels-ui | agent | S | open |
 | 3 | [The installer ships 7-Zip without the LGPL text the notices promise](items/the-installer-ships-7-zip-without-the-lgpl-text-the-notices/desc.md) | bug | 6 | build-release | agent | S | open |
 | 4 | [Dark theme: black checkbox labels in plug-in windows on some Windows builds](items/dark-checkbox-labels-other-windows-builds/desc.md) | bug | 4 | other-plugins | both | M | open |
