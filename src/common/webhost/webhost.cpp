@@ -193,6 +193,10 @@ struct CTcWebHostImpl
     // the controller exists; falling back to GetClientRect here would size the
     // surface over the plugin's other children until the next WM_SIZE.
     int pendingCx = -1, pendingCy = -1; // -1 = never requested
+    // feature 430: the id of the last navigation of our own document the gate let start; a
+    // NavigationCompleted with this id is the "latest" one (OnNavigationCompleted)
+    UINT64 lastOwnNavId = 0;
+    bool lastOwnNavIdSet = false;
 };
 
 static std::wstring PathOnly(const std::wstring& u)
@@ -361,7 +365,16 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
                 if (uri)
                     CoTaskMemFree(uri);
                 if (u.rfind(impl->baseUrl, 0) == 0)
+                {
+                    // feature 430: remember it - its NavigationCompleted is the latest one
+                    UINT64 id = 0;
+                    if (SUCCEEDED(args->get_NavigationId(&id)))
+                    {
+                        impl->lastOwnNavId = id;
+                        impl->lastOwnNavIdSet = true;
+                    }
                     return S_OK; // our document + #fragments
+                }
                 args->put_Cancel(TRUE);
                 // Feature 085 (F3): only a navigation the USER started (a click, or
                 // Enter on a focused link) becomes a link activation. A document can
@@ -478,11 +491,21 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
     //     immediately after F3, without a mouse click) ---
     wv->add_NavigationCompleted(
         Callback<ICoreWebView2NavigationCompletedEventHandler>(
-            [impl](ICoreWebView2*, ICoreWebView2NavigationCompletedEventArgs*) -> HRESULT
+            [impl](ICoreWebView2*, ICoreWebView2NavigationCompletedEventArgs* args) -> HRESULT
             {
                 TRACE_I(impl->cfg.TraceName << ": navigation completed (t=" << GetTickCount64() << " ms)");
                 if (impl->controller)
                     impl->controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+                if (impl->cb.OnNavigationCompleted) // feature 430
+                {
+                    UINT64 id = 0;
+                    BOOL ok = FALSE;
+                    bool latest = SUCCEEDED(args->get_NavigationId(&id)) && impl->lastOwnNavIdSet &&
+                                  id == impl->lastOwnNavId;
+                    if (FAILED(args->get_IsSuccess(&ok)))
+                        ok = FALSE;
+                    impl->cb.OnNavigationCompleted(latest, ok != FALSE);
+                }
                 return S_OK;
             })
             .Get(),
@@ -716,6 +739,30 @@ void CTcWebHost::PostWebMessageJson(const std::wstring& json)
 {
     if (p->webview && p->cfg.WebMessagesEnabled)
         p->webview->PostWebMessageAsJson(json.c_str());
+}
+
+// feature 430: a host script (contracts/webhost-script.md). ExecuteScript runs even while the
+// document's scripts are off (Microsoft's IsScriptEnabled reference: "This only affects scripts in
+// the document. Scripts injected with ExecuteScript runs even if script is disabled.") - measured
+// in specs/430-mdview-reload/fix-log.md before mdview relied on it.
+bool CTcWebHost::ExecuteScript(const std::wstring& script,
+                               std::function<void(bool ok, const std::wstring& resultJson)> done)
+{
+    if (!p->webview)
+        return false;
+    std::shared_ptr<bool> alive = p->alive; // the completion may be queued past Destroy()
+    HRESULT hr = p->webview->ExecuteScript(
+        script.c_str(),
+        Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+            [alive, done](HRESULT r, LPCWSTR json) -> HRESULT
+            {
+                if (!*alive || !done)
+                    return S_OK;
+                done(SUCCEEDED(r), json != NULL ? std::wstring(json) : std::wstring());
+                return S_OK;
+            })
+            .Get());
+    return SUCCEEDED(hr);
 }
 
 void CTcWebHost::Focus()

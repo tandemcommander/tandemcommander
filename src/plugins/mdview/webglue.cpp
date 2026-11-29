@@ -170,6 +170,8 @@ void MdConfigureHost(TcWebHostConfig& cfg, const MdHtmlResult* doc)
             return CM_FILE_CLOSE;
         if (vk == VK_F9)
             return shift ? CM_SCHEME_PREV : CM_SCHEME_NEXT;
+        if (vk == VK_F5 && !ctrl && !shift) // feature 430: View > Refresh
+            return CM_VIEW_REFRESH;
         if (ctrl)
         {
             if (vk == 'F')

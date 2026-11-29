@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // mdview.cpp - plugin entry point, CPluginInterface, configuration, About.
@@ -33,6 +33,7 @@ int g_pageWidth = MDPW_NORMAL; // feature 314: the page of before 314 is the def
 BOOL g_savePos = TRUE;
 WINDOWPLACEMENT g_wndPlacement = {0};
 BOOL g_keepReady = TRUE; // default on (spec 065 FR-008)
+BOOL g_autoRefresh = FALSE; // feature 430: off by default - nothing is watched until the user turns it on
 
 #define CURRENT_CONFIG_VERSION 1
 static const char* CONFIG_VERSION = "Version";
@@ -45,6 +46,7 @@ static const char* CONFIG_PAGEWIDTH = "PageWidth"; // feature 314: MdPageWidth, 
 static const char* CONFIG_SAVEPOS = "SavePosition";
 static const char* CONFIG_WNDPLACEMENT = "WindowPlacement";
 static const char* CONFIG_KEEPREADY = "KeepReady";
+static const char* CONFIG_AUTOREFRESH = "AutoRefresh"; // feature 430: REG_DWORD 0/1
 
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 {
@@ -183,6 +185,9 @@ void WINAPI CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalam
         registry->GetValue(regKey, CONFIG_SAVEPOS, REG_DWORD, &g_savePos, sizeof(DWORD));
         registry->GetValue(regKey, CONFIG_WNDPLACEMENT, REG_BINARY, &g_wndPlacement, sizeof(WINDOWPLACEMENT));
         registry->GetValue(regKey, CONFIG_KEEPREADY, REG_DWORD, &g_keepReady, sizeof(DWORD));
+        DWORD autoRefresh = 0; // missing, of another type or unreadable -> off (feature 430)
+        if (registry->GetValue(regKey, CONFIG_AUTOREFRESH, REG_DWORD, &autoRefresh, sizeof(DWORD)))
+            g_autoRefresh = autoRefresh != 0 ? TRUE : FALSE;
     }
     // corruption tolerance (FR-063): clamp to valid values
     ClampScheme(g_scheme);
@@ -209,6 +214,16 @@ void WINAPI CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalam
     registry->SetValue(regKey, CONFIG_SAVEPOS, REG_DWORD, &g_savePos, sizeof(DWORD));
     registry->SetValue(regKey, CONFIG_WNDPLACEMENT, REG_BINARY, &g_wndPlacement, sizeof(WINDOWPLACEMENT));
     registry->SetValue(regKey, CONFIG_KEEPREADY, REG_DWORD, &g_keepReady, sizeof(DWORD));
+    DWORD autoRefresh = g_autoRefresh ? 1 : 0; // feature 430
+    registry->SetValue(regKey, CONFIG_AUTOREFRESH, REG_DWORD, &autoRefresh, sizeof(DWORD));
+}
+
+// feature 430: the one global setting; every open viewer window follows at once (its menu check
+// mark and its watch). Called from a viewer thread (the menu) or the main thread (Configuration).
+void SetAutoRefresh(BOOL on)
+{
+    g_autoRefresh = on ? TRUE : FALSE;
+    ViewerWindowQueue.BroadcastMessage(WM_USER_AUTOREFRESHCHNG, 0, 0);
 }
 
 static INT_PTR CALLBACK CfgDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -226,6 +241,7 @@ static INT_PTR CALLBACK CfgDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lP
     {
     case WM_INITDIALOG:
         CheckDlgButton(hDlg, IDC_CFG_KEEPREADY, g_keepReady ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(hDlg, IDC_CFG_AUTOREFRESH, g_autoRefresh ? BST_CHECKED : BST_UNCHECKED); // feature 430
         SalamanderGeneral->ThemeApplyToDialog(hDlg);
         return TRUE;
     case WM_COMMAND:
@@ -235,6 +251,9 @@ static INT_PTR CALLBACK CfgDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lP
             if (g_keepReady && !keep)
                 MdKeeperDisarm(); // turning off releases the kept-ready engine now (FR-008)
             g_keepReady = keep;   // turning on applies from the next view
+            BOOL autoRefresh = IsDlgButtonChecked(hDlg, IDC_CFG_AUTOREFRESH) == BST_CHECKED;
+            if ((autoRefresh ? TRUE : FALSE) != g_autoRefresh)
+                SetAutoRefresh(autoRefresh); // feature 430: every open window at once
             EndDialog(hDlg, IDOK);
             return TRUE;
         }
@@ -250,7 +269,7 @@ static INT_PTR CALLBACK CfgDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lP
 
 void WINAPI CPluginInterface::Configuration(HWND parent)
 {
-    // feature 065: one option - keep the rendering engine ready (FR-008)
+    // feature 065: keep the rendering engine ready (FR-008); feature 430: Automatic refresh
     DialogBoxW(HLanguage, MAKEINTRESOURCEW(IDD_CFG), parent, CfgDlgProc);
 }
 

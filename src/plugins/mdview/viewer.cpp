@@ -12,6 +12,7 @@
 #include "viewer.h"
 #include "darkmenu.h"
 #include "../../common/salrandom.h" // feature 408: the token of the copy addresses
+#include "../../common/salnameorder.h" // feature 430: "is it the open file?" (rule 092)
 
 CWindowQueue ViewerWindowQueue("MDView Viewers");
 CThreadQueue ThreadQueue("MDView Viewers");
@@ -108,6 +109,7 @@ BOOL InitViewer()
         {FVIRTKEY | FCONTROL, VK_NUMPAD0, CM_VIEW_ZOOMRESET},
         {FVIRTKEY, VK_F9, CM_SCHEME_NEXT},
         {FVIRTKEY | FSHIFT, VK_F9, CM_SCHEME_PREV},
+        {FVIRTKEY, VK_F5, CM_VIEW_REFRESH}, // feature 430
     };
     ViewerAccels = CreateAcceleratorTable(acc, (int)(sizeof(acc) / sizeof(acc[0])));
     return TRUE;
@@ -433,12 +435,15 @@ CViewerWindow::CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex) 
         }
         SecureZeroMemory(rnd, sizeof(rnd));
     }
+    Watch = NULL; // feature 430
+    ErrorBoxOpen = false;
     EnumFilesSourceUID = enumFilesSourceUID;
     EnumFilesCurrentIndex = enumFilesCurrentIndex;
 }
 
 CViewerWindow::~CViewerWindow()
 {
+    StopWatch(); // feature 430 (normally done at WM_DESTROY already)
     if (Web != NULL)
     {
         Web->Destroy();
@@ -528,6 +533,10 @@ void CViewerWindow::BuildMenu()
     AppendMenuA(view, MF_STRING, CM_VIEW_ZOOMRESET, LoadStr(IDS_MENU_VIEW_ZOOMRESET));
     AppendMenuA(view, MF_SEPARATOR, 0, NULL);
     AppendMenuA(view, MF_STRING, CM_VIEW_REMOTEIMG, LoadStr(IDS_MENU_VIEW_REMOTEIMG));
+    // feature 430: read the file again; the global Automatic refresh (checked)
+    AppendMenuA(view, MF_SEPARATOR, 0, NULL);
+    AppendMenuA(view, MF_STRING, CM_VIEW_REFRESH, LoadStr(IDS_MENU_VIEW_REFRESH));
+    AppendMenuA(view, MF_STRING, CM_VIEW_AUTOREFRESH, LoadStr(IDS_MENU_VIEW_AUTOREFRESH));
     AppendMenuA(bar, MF_POPUP, (UINT_PTR)view, LoadStr(IDS_MENU_VIEW));
 
     HMENU help = CreatePopupMenu();
@@ -557,6 +566,7 @@ void CViewerWindow::RefreshSchemeChecks()
     {
         CheckMenuItem(bar, CM_VIEW_REMOTEIMG, MF_BYCOMMAND | (RemoteAllowed ? MF_CHECKED : MF_UNCHECKED));
         CheckMenuItem(bar, CM_FILE_OPENTEXT, MF_BYCOMMAND | (SourceMode ? MF_CHECKED : MF_UNCHECKED));
+        CheckMenuItem(bar, CM_VIEW_AUTOREFRESH, MF_BYCOMMAND | (g_autoRefresh ? MF_CHECKED : MF_UNCHECKED));
     }
 }
 
@@ -623,9 +633,446 @@ void CViewerWindow::ShowDocument(const std::wstring& fragment)
         DocVersion++;
         Web->SetZoomPercent(g_zoom);
         if (Web->IsReady())
-            Web->Navigate(DocVersion, fragment);
+            NavigateKept(fragment); // feature 430: the new page keeps the offset of the old one
         else
             RenderPending = true;
+    }
+}
+
+// ==========================================================================
+// Feature 430: the scroll offset survives every rebuild of the page
+// ==========================================================================
+//
+// The page runs no script (021); the offset is read and set by a host script of the shared host
+// (CTcWebHost::ExecuteScript, specs/430-mdview-reload/contracts/webhost-script.md). The sequence -
+// read the old page's offset, navigate, set it on the latest completed page - is the pure rule
+// CSalScrollKeep (src/common/salviewrefresh.h). The scripts are constants plus a number this window
+// formatted itself; nothing of the document reaches them.
+
+void CViewerWindow::SeamLog(const std::wstring& line)
+{
+#ifdef _DEBUG
+    // probe seam (specs/430-mdview-reload/quickstart.md): one line per step, appended
+    wchar_t seam[MAX_PATH];
+    DWORD sl = GetEnvironmentVariableW(L"TC_MDVIEW_PROBE_SCROLL_LOG", seam, _countof(seam));
+    if (sl == 0 || sl >= _countof(seam))
+        return;
+    std::string u8 = WToUtf8Str(line + L"\r\n");
+    HANDLE h = CreateFileW(seam, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS,
+                           FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h != INVALID_HANDLE_VALUE)
+    {
+        DWORD wr = 0;
+        WriteFile(h, u8.data(), (DWORD)u8.size(), &wr, NULL);
+        CloseHandle(h);
+    }
+#else
+    (void)line;
+#endif
+}
+
+void CViewerWindow::NavigateNewest()
+{
+    SeamLog(L"navigate " + std::to_wstring(DocVersion) + (PendingFragment.empty() ? L"" : L" #" + PendingFragment));
+    Web->Navigate(DocVersion, PendingFragment);
+}
+
+void CViewerWindow::NavigateKept(const std::wstring& fragment)
+{
+    if (Web == NULL)
+        return;
+    PendingFragment = fragment;
+    switch (ScrollKeep.Rebuild(!fragment.empty()))
+    {
+    case SSK_NAVIGATE:
+        NavigateNewest();
+        break;
+    case SSK_READ_THEN_NAVIGATE:
+    {
+        bool started = Web->ExecuteScript(L"window.scrollY", [this](bool ok, const std::wstring& json)
+                                          {
+                                              double y = 0;
+                                              bool good = ok && SalParseScrollOffset(json.c_str(), &y);
+                                              SeamLog(L"read " + (good ? json : std::wstring(L"-")));
+                                              if (ScrollKeep.ReadDone(good, y) == SSK_NAVIGATE)
+                                                  NavigateNewest();
+                                          });
+        if (!started) // no read: the page opens at the top, as before feature 430
+        {
+            SeamLog(L"read -");
+            if (ScrollKeep.ReadDone(false, 0) == SSK_NAVIGATE)
+                NavigateNewest();
+        }
+        break;
+    }
+    default: // a read is running: it navigates the newest page when it ends
+        break;
+    }
+}
+
+void CViewerWindow::OnNavigationCompleted(bool latest, bool success)
+{
+    double y = 0;
+    if (Web == NULL || ScrollKeep.NavigationCompleted(latest, success, &y) != SSK_RESTORE)
+        return;
+    wchar_t num[32];
+    SalFormatScrollOffset(y, num, _countof(num));
+    SeamLog(std::wstring(L"restore ") + num);
+    // scrollTo clamps to the new page's height itself (the maintainer's decision: the same pixel
+    // offset, clamped)
+    Web->ExecuteScript(std::wstring(L"window.scrollTo(0,") + num + L")", [this](bool, const std::wstring&)
+                       {
+#ifdef _DEBUG
+                           // the seam reads the offset back: the probe compares it with the one before
+                           wchar_t seam[8];
+                           if (GetEnvironmentVariableW(L"TC_MDVIEW_PROBE_SCROLL_LOG", seam, _countof(seam)) > 0 && Web != NULL)
+                               Web->ExecuteScript(L"window.scrollY", [this](bool ok, const std::wstring& json)
+                                                  { SeamLog(L"after " + (ok ? json : std::wstring(L"-"))); });
+#endif
+                       });
+}
+
+// ==========================================================================
+// Feature 430: read the file again (View > Refresh, Automatic refresh)
+// ==========================================================================
+
+// The read of the first open, shared by every reload: share everything (a writer keeps writing),
+// a file above SIZE_GATE is read up to 64 MB and shown as source.
+bool CViewerWindow::ReadSource(std::vector<BYTE>& bytes, bool& tooLarge, DWORD& err)
+{
+    bytes.clear();
+    tooLarge = false;
+    err = NO_ERROR;
+    WCHAR* wext = Name ? SplU8ToWExtAlloc(Name) : NULL;
+    if (wext == NULL)
+    {
+        err = Name ? ERROR_NOT_ENOUGH_MEMORY : ERROR_FILE_NOT_FOUND;
+        return false;
+    }
+    HANDLE h = CreateFileW(wext, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        err = GetLastError();
+    free(wext);
+    if (h == INVALID_HANDLE_VALUE)
+        return false;
+    bool ok = false;
+    LARGE_INTEGER sz;
+    if (!GetFileSizeEx(h, &sz))
+        err = GetLastError();
+    else
+    {
+        LONGLONG cap = 64LL * 1024 * 1024;
+        tooLarge = sz.QuadPart > SIZE_GATE;
+        // Too large to render as Markdown: the raw source instead (reading is cheap - it is the
+        // parse/layout that the gate protects against), capped at 64 MB.
+        DWORD n = (DWORD)(tooLarge ? (sz.QuadPart < cap ? sz.QuadPart : cap) : sz.QuadPart);
+        bytes.resize(n);
+        DWORD rd = 0;
+        if (ReadFile(h, n ? &bytes[0] : NULL, n, &rd, NULL))
+        {
+            bytes.resize(rd);
+            ok = true;
+        }
+        else
+        {
+            err = GetLastError();
+            bytes.clear();
+        }
+    }
+    CloseHandle(h);
+    return ok;
+}
+
+// The "could not be read" box: the file, the system's reason; the page keeps the last content.
+// At most one per window (an automatic retry or a second F5 never stacks a box on a box).
+void CViewerWindow::ShowReloadError(DWORD err)
+{
+    if (ErrorBoxOpen)
+        return;
+    ErrorBoxOpen = true;
+    SeamLog(L"box " + std::to_wstring(err));
+    // UTF-8 throughout: the template (LoadStrW), the name (UTF-8 since interface 104) and
+    // GetErrorText (UTF-8) - the message box takes UTF-8 (feature 130). The template's two %s are
+    // replaced by hand, never by printf (a translation cannot make it read anything else).
+    std::string tpl = WToUtf8Str(SalamanderGeneral->LoadStrW(HLanguage, IDS_RELOAD_ERROR));
+    std::string parts[2] = {Name != NULL ? std::string(Name) : std::string(),
+                            std::string(SalamanderGeneral->GetErrorText((int)err))};
+    std::string text;
+    int used = 0;
+    for (size_t i = 0; i < tpl.size(); i++)
+    {
+        if (tpl[i] == '%' && i + 1 < tpl.size() && tpl[i + 1] == 's' && used < 2)
+        {
+            text += parts[used++];
+            i++;
+        }
+        else
+            text += tpl[i];
+    }
+    SalamanderGeneral->SalMessageBox(HWindow, text.c_str(), LoadStr(IDS_WINDOW_TITLE), MB_OK | MB_ICONWARNING);
+    ErrorBoxOpen = false;
+    DoReloadWait(ReloadWait.BoxClosed()); // a change while the box was open is read now
+}
+
+#define MD_RELOAD_TIMER 4300 // feature 430: the automatic reload's one-shot wait
+
+void CViewerWindow::DoReloadWait(CSalReloadWaitAction action)
+{
+    switch (action)
+    {
+    case SRW_START_TIMER:
+        SetTimer(HWindow, MD_RELOAD_TIMER, SAL_RELOAD_WAIT_MS, NULL); // restarts a running one
+        break;
+    case SRW_READ:
+        Reload(true);
+        break;
+    case SRW_REPORT:
+        break; // Reload shows the box itself (it knows the error)
+    default:
+        break;
+    }
+}
+
+// F5 (automatic == false) or the automatic reload. Every mode of the window stays (scheme, width,
+// zoom, View Source, remote images, the find term); the rebuild keeps the scroll offset.
+void CViewerWindow::Reload(bool automatic)
+{
+    std::vector<BYTE> bytes;
+    bool tooLarge = false;
+    DWORD err = NO_ERROR;
+    if (!ReadSource(bytes, tooLarge, err))
+    {
+        SeamLog(std::wstring(L"reload fail ") + std::to_wstring(err) + (automatic ? L" auto" : L" f5"));
+        if (!automatic)
+            ShowReloadError(err); // F5: at once, no retries (spec Clarifications)
+        else if (ReloadWait.ReadResult(false) == SRW_REPORT)
+            ShowReloadError(err);
+        else
+            DoReloadWait(SRW_START_TIMER); // ReadResult said: try again in 300 ms
+        return;
+    }
+    if (automatic)
+        ReloadWait.ReadResult(true);
+    std::wstring text;
+    MdEncoding enc = MdDetectDecode(bytes.data(), bytes.size(), text);
+    if (enc == MDENC_BINARY)
+        text = L"# Not a text file\n\nThis file does not appear to be text.";
+    // FR-013: an automatic reload of the same content does not rebuild the page (a time stamp, a
+    // write of the same text); F5 always does what the user asked
+    if (automatic && text == DecodedText && enc == Encoding && (!tooLarge || SourceMode))
+    {
+        SeamLog(L"reload same");
+        return;
+    }
+    DecodedText.swap(text);
+    Encoding = enc;
+    if (tooLarge)
+        SourceMode = true; // as at the first open of such a file
+    else if (enc == MDENC_BINARY)
+        SourceMode = false;
+    FindIndex = -1; // the term stays marked; the next F3 starts at the first match
+    RefreshSchemeChecks();
+    Regenerate();
+    SeamLog(std::wstring(L"reload ok ") + (automatic ? L"auto " : L"f5 ") + std::to_wstring(DecodedText.size()));
+    if (!automatic)
+        UpdateWatch(); // a watch the folder's error stopped starts again with the user's F5
+}
+
+// ==========================================================================
+// Feature 430: the watch of the open file (research R3)
+// ==========================================================================
+//
+// An overlapped ReadDirectoryChangesW on the file's folder, issued on this viewer thread (the I/O
+// belongs to it); a thread-pool wait on its event only posts WM_MD_WATCH to the window, which
+// reads the records, keeps those that name the open file, and issues the next read. Everything
+// stops in StopWatch (window close, option off): the wait is unregistered first (blocking until a
+// running callback ended), then a pending read is cancelled and waited for, so the buffer is never
+// written after it is freed.
+
+#define WM_MD_WATCH (WM_APP + 2)
+
+struct CMdFileWatch
+{
+    HANDLE Dir = INVALID_HANDLE_VALUE;
+    HANDLE Event = NULL;
+    HANDLE Wait = NULL;
+    OVERLAPPED Ov = {};
+    bool Pending = false;
+    std::string NameU8, ShortNameU8; // the file's name and its 8.3 alias (WTF-8; empty if none)
+    DWORD Buf[16 * 1024 / sizeof(DWORD)]; // DWORD-aligned, below the 64 KB limit of a network folder
+};
+
+static VOID CALLBACK MdWatchSignaled(PVOID ctx, BOOLEAN)
+{
+    PostMessage((HWND)ctx, WM_MD_WATCH, 0, 0);
+}
+
+static bool MdWatchIssue(CMdFileWatch* w)
+{
+    ZeroMemory(&w->Ov, sizeof(w->Ov));
+    w->Ov.hEvent = w->Event;
+    w->Pending = ReadDirectoryChangesW(w->Dir, w->Buf, sizeof(w->Buf), FALSE,
+                                       FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE |
+                                           FILE_NOTIFY_CHANGE_SIZE,
+                                       NULL, &w->Ov, NULL) != FALSE;
+    return w->Pending;
+}
+
+// the name part of a wide path, as WTF-8 ("" when there is none)
+static std::string MdNamePartU8(const wchar_t* path)
+{
+    const wchar_t* slash = wcsrchr(path, L'\\');
+    const wchar_t* name = slash != NULL ? slash + 1 : path;
+    char* u8 = SplWToU8Alloc(name);
+    std::string r = u8 != NULL ? u8 : "";
+    free(u8);
+    return r;
+}
+
+void CViewerWindow::UpdateWatch()
+{
+    bool want = g_autoRefresh && Name != NULL && HWindow != NULL;
+    if (!want)
+    {
+        StopWatch();
+        return;
+    }
+    if (Watch != NULL)
+        return;
+    WCHAR* wext = SplU8ToWExtAlloc(Name);
+    if (wext == NULL)
+        return;
+    std::wstring full = wext;
+    free(wext);
+    size_t slash = full.find_last_of(L'\\');
+    if (slash == std::wstring::npos || slash + 1 >= full.size())
+        return;
+    std::wstring dir = full.substr(0, slash);
+    if (!dir.empty() && dir.back() == L':')
+        dir += L'\\'; // "C:" is the current folder of drive C; the root is "C:\"
+    CMdFileWatch* w = new CMdFileWatch();
+    w->NameU8 = MdNamePartU8(full.c_str());
+    {
+        // a name given in its 8.3 form, or a change reported under the alias: compare both
+        DWORD n = GetShortPathNameW(full.c_str(), NULL, 0);
+        if (n > 0)
+        {
+            std::vector<wchar_t> sp(n + 1);
+            DWORD m = GetShortPathNameW(full.c_str(), sp.data(), n + 1);
+            if (m > 0 && m <= n)
+            {
+                std::string s = MdNamePartU8(sp.data());
+                if (!SalNameOrderEqualCI(s.c_str(), (int)s.size(), w->NameU8.c_str(), (int)w->NameU8.size()))
+                    w->ShortNameU8 = s;
+            }
+        }
+    }
+    w->Dir = CreateFileW(dir.c_str(), FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                         NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED, NULL);
+    w->Event = CreateEventW(NULL, FALSE, FALSE, NULL); // auto-reset: the wait consumes each signal
+    bool ok = w->Dir != INVALID_HANDLE_VALUE && w->Event != NULL && !w->NameU8.empty() && MdWatchIssue(w);
+    if (ok && !RegisterWaitForSingleObject(&w->Wait, w->Event, MdWatchSignaled, HWindow, INFINITE, WT_EXECUTEDEFAULT))
+    {
+        w->Wait = NULL;
+        ok = false;
+    }
+    Watch = w;
+    if (!ok)
+    {
+        // FR-015: a folder that cannot be watched (some network or virtual file systems) - no
+        // error, F5 keeps working
+        SeamLog(L"watch failed");
+        StopWatch();
+        return;
+    }
+    SeamLog(L"watch on");
+}
+
+void CViewerWindow::StopWatch()
+{
+    if (HWindow != NULL)
+        KillTimer(HWindow, MD_RELOAD_TIMER);
+    ReloadWait.Stop();
+    CMdFileWatch* w = Watch;
+    if (w == NULL)
+        return;
+    Watch = NULL;
+    if (w->Wait != NULL)
+        UnregisterWaitEx(w->Wait, INVALID_HANDLE_VALUE); // waits for a running callback
+    if (w->Pending && !HasOverlappedIoCompleted(&w->Ov))
+    {
+        CancelIoEx(w->Dir, &w->Ov);
+        DWORD n = 0;
+        GetOverlappedResult(w->Dir, &w->Ov, &n, TRUE); // the buffer is free only after this
+    }
+    if (w->Dir != INVALID_HANDLE_VALUE)
+        CloseHandle(w->Dir);
+    if (w->Event != NULL)
+        CloseHandle(w->Event);
+    delete w;
+    SeamLog(L"watch off");
+}
+
+void CViewerWindow::OnWatchSignaled()
+{
+    CMdFileWatch* w = Watch;
+    if (w == NULL || !w->Pending || !HasOverlappedIoCompleted(&w->Ov))
+        return; // a message of a stopped watch, or nothing completed yet
+    DWORD n = 0;
+    BOOL ok = GetOverlappedResult(w->Dir, &w->Ov, &n, FALSE);
+    w->Pending = false;
+    bool changed = false;
+    bool stop = false;
+    if (!ok)
+    {
+        // the folder went away or the watch broke: the file may be gone too - one read decides
+        changed = true;
+        stop = true;
+    }
+    else if (n == 0)
+        changed = true; // the records did not fit (overflow): maybe the open file
+    else
+    {
+        const BYTE* p = (const BYTE*)w->Buf;
+        const BYTE* end = p + (n < sizeof(w->Buf) ? n : sizeof(w->Buf));
+        while (!changed && p + sizeof(FILE_NOTIFY_INFORMATION) <= end)
+        {
+            const FILE_NOTIFY_INFORMATION* fni = (const FILE_NOTIFY_INFORMATION*)p;
+            size_t chars = fni->FileNameLength / sizeof(WCHAR);
+            if ((const BYTE*)fni->FileName + chars * sizeof(WCHAR) > end)
+                break;
+            std::wstring nm(fni->FileName, chars);
+            char* u8 = SplWToU8Alloc(nm.c_str());
+            if (u8 != NULL)
+            {
+                int len = (int)strlen(u8);
+                // every action counts: written, created, removed, renamed onto (an editor's save
+                // by rename) or away - a removed file is reported by the read after the retries
+                if (SalNameOrderEqualCI(u8, len, w->NameU8.c_str(), (int)w->NameU8.size()) ||
+                    (!w->ShortNameU8.empty() &&
+                     SalNameOrderEqualCI(u8, len, w->ShortNameU8.c_str(), (int)w->ShortNameU8.size())))
+                    changed = true;
+                free(u8);
+            }
+            if (fni->NextEntryOffset == 0)
+                break;
+            p += fni->NextEntryOffset;
+        }
+    }
+    if (!stop && !MdWatchIssue(w))
+        stop = true;
+    if (stop)
+    {
+        SeamLog(L"watch broke");
+        StopWatch();
+    }
+    if (changed)
+    {
+        // also after a broken watch: the read and its retries run on the window's timer, not on
+        // the watch (the next F5 that succeeds starts a new watch)
+        SeamLog(L"change");
+        DoReloadWait(ReloadWait.Changed());
     }
 }
 
@@ -638,50 +1085,19 @@ void CViewerWindow::Regenerate(const std::wstring& fragment)
 void CViewerWindow::RenderDocument()
 {
     std::vector<BYTE> bytes;
-    bool loaded = false;
+    bool tooLarge = false;
+    DWORD err = NO_ERROR;
+    // feature 430: the read is ReadSource, shared with View > Refresh and Automatic refresh
+    bool loaded = ReadSource(bytes, tooLarge, err);
 
-    WCHAR* wext = Name ? SplU8ToWExtAlloc(Name) : NULL;
-    if (wext != NULL)
+    if (loaded && tooLarge)
     {
-        HANDLE h = CreateFileW(wext, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                               NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-        free(wext);
-        if (h != INVALID_HANDLE_VALUE)
-        {
-            LARGE_INTEGER sz;
-            if (GetFileSizeEx(h, &sz))
-            {
-                if (sz.QuadPart > SIZE_GATE)
-                {
-                    // Too large to render as Markdown; show the raw source
-                    // instead (reading is cheap - it is the parse/layout that the
-                    // gate protects against). Capped at 64 MB.
-                    LONGLONG cap = 64LL * 1024 * 1024;
-                    DWORD n = (DWORD)(sz.QuadPart < cap ? sz.QuadPart : cap);
-                    bytes.resize(n);
-                    DWORD rd = 0;
-                    if (ReadFile(h, n ? &bytes[0] : NULL, n, &rd, NULL))
-                        bytes.resize(rd);
-                    else
-                        bytes.clear();
-                    CloseHandle(h);
-                    Encoding = MdDetectDecode(bytes.data(), bytes.size(), DecodedText);
-                    SourceMode = true;
-                    RefreshSchemeChecks();
-                    Regenerate();
-                    return;
-                }
-                DWORD n = (DWORD)sz.QuadPart;
-                bytes.resize(n);
-                DWORD rd = 0;
-                if (ReadFile(h, n ? &bytes[0] : NULL, n, &rd, NULL))
-                {
-                    bytes.resize(rd);
-                    loaded = true;
-                }
-            }
-            CloseHandle(h);
-        }
+        // too large to render as Markdown: the raw source instead (ReadSource capped it at 64 MB)
+        Encoding = MdDetectDecode(bytes.data(), bytes.size(), DecodedText);
+        SourceMode = true;
+        RefreshSchemeChecks();
+        Regenerate();
+        return;
     }
 
     if (!loaded)
@@ -754,6 +1170,7 @@ void CViewerWindow::SelectPageWidth(int level)
 
 void CViewerWindow::DoFind(BOOL forward, BOOL prompt)
 {
+    bool newPage = false; // feature 430: Html was rebuilt - the next navigation is a new page
     if (prompt || FindText[0] == 0)
     {
         if (DialogBoxParamW(HLanguage, MAKEINTRESOURCEW(IDD_FIND), HWindow, FindDlgProc,
@@ -768,8 +1185,10 @@ void CViewerWindow::DoFind(BOOL forward, BOOL prompt)
         RebuildHtml();
         if (Web != NULL)
             DocVersion++;
+        newPage = true;
+        // reload to clear any previous term's highlights; feature 430: the offset is kept
         if (Html.matchCount <= 0 && Web != NULL && Web->IsReady())
-            Web->Navigate(DocVersion); // reload to clear any previous term's highlights
+            NavigateKept(std::wstring());
     }
     if (Html.matchCount <= 0)
     {
@@ -784,8 +1203,11 @@ void CViewerWindow::DoFind(BOOL forward, BOOL prompt)
         FindIndex = 0;
     if (Web != NULL && Web->IsReady())
     {
-        // the SAME version: a fragment-only change is a same-document scroll
-        Web->Navigate(DocVersion, L"mdfind-" + std::to_wstring(FindIndex));
+        std::wstring frag = L"mdfind-" + std::to_wstring(FindIndex);
+        if (newPage)
+            NavigateKept(frag); // a new page that jumps to its match (feature 430: no offset over it)
+        else
+            Web->Navigate(DocVersion, frag); // the SAME version: a same-document scroll
         Web->Focus();
     }
 }
@@ -1054,7 +1476,9 @@ void CViewerWindow::OpenFile(const char* name, BOOL setLock)
         DocDir = (slash != std::wstring::npos) ? d.substr(0, slash) : L"";
         free(wp);
     }
+    StopWatch(); // feature 430: another file - its own watch
     RenderDocument();
+    UpdateWatch();
 }
 
 LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -1098,9 +1522,11 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 RenderPending = false;
                 DocVersion++;
                 Web->SetZoomPercent(g_zoom);
-                Web->Navigate(DocVersion);
+                NavigateKept(std::wstring()); // feature 430: no page yet - navigates at once
             }
         };
+        cb.OnNavigationCompleted = [this](bool latest, bool success) // feature 430
+        { OnNavigationCompleted(latest, success); };
         cb.OnActivateLink = [this](const std::wstring& uri)
         { ActivateLink(uri); };
         cb.OnInitFailed = [this]()
@@ -1238,6 +1664,12 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case CM_HELP_ABOUT:
             OnAbout(HWindow);
             return 0;
+        case CM_VIEW_REFRESH: // feature 430: F5
+            Reload(false);
+            return 0;
+        case CM_VIEW_AUTOREFRESH: // feature 430: one global setting, every window follows
+            SetAutoRefresh(!g_autoRefresh);
+            return 0;
         }
         break;
     }
@@ -1247,16 +1679,32 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         Regenerate();
         return 0;
 
+    case WM_USER_AUTOREFRESHCHNG: // feature 430: g_autoRefresh changed (this or another window, Configuration)
+        RefreshSchemeChecks();
+        UpdateWatch();
+        return 0;
+
+    case WM_MD_WATCH: // feature 430: the watch's read completed
+        OnWatchSignaled();
+        return 0;
+
     case WM_TIMER:
         if (wParam == MD_COPYTIP_TIMER) // feature 408: the "Copied" notice ends
         {
             HideCopyNotice();
             return 0;
         }
+        if (wParam == MD_RELOAD_TIMER) // feature 430: one-shot - 300 ms after the last change
+        {
+            KillTimer(HWindow, MD_RELOAD_TIMER);
+            DoReloadWait(ReloadWait.TimerFired());
+            return 0;
+        }
         break;
 
     case WM_DESTROY:
     {
+        StopWatch(); // feature 430: before the window goes - nothing of it runs afterwards
         HideCopyNotice(); // feature 408
         if (CopyTip != NULL)
         {

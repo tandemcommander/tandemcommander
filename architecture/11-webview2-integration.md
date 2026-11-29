@@ -148,6 +148,18 @@ already been used in the session.
    `AppendRawHtml`) — with scripts off, the meta refresh is the only such
    way.
 
+   **Host scripts and navigation completion** (feature 430,
+   `specs/430-mdview-reload/contracts/webhost-script.md`). `CTcWebHost::ExecuteScript` runs a
+   script of the *host* in the current document (`ICoreWebView2::ExecuteScript`); it runs also
+   while the document's own scripts are off and changes no setting of the lockdown (measured in
+   430: `window.scrollY` read and `window.scrollTo` set on mdview's locked-down page). A consumer
+   passes only its own constant text plus numbers it formatted itself - never text from the
+   document or the file - and validates the JSON result. `Callbacks::OnNavigationCompleted(latest,
+   success)` reports every completed navigation; `latest` is true for the last navigation of the
+   consumer's own document that the gate let start (`get_NavigationId`), so a rebuild during a
+   load can tell the superseded completion from its own. mdview uses both to keep the scroll
+   offset across every rebuild of its page; codeview uses neither.
+
 4. **Keeper symmetry** — the shared component exists (`CTcWebKeeper`), and
    each WebView2 plugin still arms its **own** instance of it at its **own
    first use** (never earlier:

@@ -80,6 +80,10 @@ public:
         std::function<void()> OnProcessFailed;                    // renderer crashed
         std::function<void(int)> OnZoomChanged;                   // engine-driven zoom, percent
         std::function<void(const std::wstring&)> OnWebMessage;    // only when WebMessagesEnabled
+        // feature 430: every NavigationCompleted, after the host's own focus handling. 'latest' =
+        // it is the last navigation of the plugin's own document the navigation gate let start
+        // (a rebuild during a load completes the superseded one first); 'success' = IsSuccess.
+        std::function<void(bool latest, bool success)> OnNavigationCompleted;
     };
 
     CTcWebHost();
@@ -102,6 +106,15 @@ public:
 
     // Sends a JSON string to the page (no-op unless WebMessagesEnabled).
     void PostWebMessageJson(const std::wstring& json);
+
+    // feature 430 (specs/430-mdview-reload/contracts/webhost-script.md): runs a HOST script in the
+    // current top-level document - also while the document's own scripts are off; it switches no
+    // setting of the lockdown. Pass only the plugin's own constant text (plus numbers it formatted
+    // itself), never text from the document or the file. Returns false, and never calls 'done',
+    // when there is no web view or the engine refused the call; otherwise 'done' (may be empty)
+    // runs once on this thread with the result as JSON - never after Destroy().
+    bool ExecuteScript(const std::wstring& script,
+                       std::function<void(bool ok, const std::wstring& resultJson)> done);
 
     void Destroy();
 

@@ -47,6 +47,9 @@
 #define IDS_MENU_VIEW_WIDTH_WIDE   2029
 #define IDS_MENU_VIEW_WIDTH_WIDER  2016
 #define IDS_MENU_VIEW_WIDTH_FULL   2017
+// feature 430: View > Refresh, View > Automatic Refresh - the last free slots of block 127
+#define IDS_MENU_VIEW_REFRESH      2018
+#define IDS_MENU_VIEW_AUTOREFRESH  2019
 #define IDS_MENU_HELP            2030
 #define IDS_MENU_HELP_ABOUT      2031
 
@@ -67,6 +70,8 @@
 #define IDS_CODE_COPY            2197
 #define IDS_CODE_COPY_TIP        2198
 #define IDS_CODE_COPIED          2199
+// feature 430: a reload could not read the file - a free slot of the same bundle
+#define IDS_RELOAD_ERROR         2196
 
 #define IDB_PLUGINICO            1000
 
@@ -77,6 +82,7 @@
 // --- Configuration dialog (feature 065) ---
 #define IDD_CFG                  310
 #define IDC_CFG_KEEPREADY        311
+#define IDC_CFG_AUTOREFRESH      312 // feature 430
 
 // Static controls in translatable dialogs MUST have a unique, non-negative ID
 // per dialog -- the Translator stores control IDs as WORD and rejects a

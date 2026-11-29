@@ -1,0 +1,113 @@
+navigate 2
+reload ok f5 24829
+read 3000
+navigate 3
+restore 3000.00
+after 3000
+read 3000
+navigate 4
+restore 3000.00
+after 3000
+read 3000
+navigate 5
+restore 3000.00
+after 3000
+read 3000
+navigate 8
+restore 3000.00
+after 3000
+read 3000
+navigate 11
+restore 3000.00
+after 3000
+read 3000
+navigate 12
+restore 3000.00
+after 3000
+read 3000
+navigate 13
+restore 3000.00
+after 3000
+watch on
+change
+reload ok auto 24875
+read 3000
+navigate 14
+restore 3000.00
+after 3000
+change
+change
+change
+change
+change
+change
+change
+change
+change
+change
+reload ok auto 25026
+read 3000
+navigate 15
+restore 3000.00
+after 3000
+change
+change
+reload ok auto 25044
+read 3000
+navigate 16
+restore 3000.00
+after 3000
+change
+reload same
+change
+reload fail 32 auto
+reload fail 32 auto
+reload ok auto 25070
+read 3000
+navigate 17
+restore 3000.00
+after 3000
+change
+reload fail 2 auto
+reload fail 2 auto
+reload fail 2 auto
+reload fail 2 auto
+box 2
+change
+change
+reload ok auto 24820
+read 3000
+navigate 18
+restore 3000.00
+after 3000
+change
+change
+reload ok auto 1259
+read 3000
+navigate 19
+restore 3000.00
+after 1470
+change
+change
+reload ok auto 24808
+read 1470
+navigate 20
+restore 1470.00
+after 1470
+watch on
+navigate 2
+watch off
+watch off
+watch on
+watch on
+watch off
+watch off
+watch on
+navigate 2
+change
+reload ok auto 24862
+read 0
+navigate 3
+restore 0.00
+after 0
+watch off
