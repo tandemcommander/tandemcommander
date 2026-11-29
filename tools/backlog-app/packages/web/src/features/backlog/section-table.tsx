@@ -17,7 +17,7 @@ import {
   type OnChangeFn,
   type SortingState,
 } from "@tanstack/react-table";
-import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon, PaperclipIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import type { ItemRowView, SectionName } from "@backlog-app/shared";
 import { SeverityBadge, StatusBadge, TypeBadge } from "@/components/badges.tsx";
@@ -157,6 +157,23 @@ function columnsOf(
               <span className="line-clamp-2" title={item.title}>
                 {highlight(item.title, words)}
               </span>
+              {item.decisions ? (
+                <span
+                  className="shrink-0 rounded bg-primary/12 px-1 text-[11px] font-medium text-primary"
+                  title={`${item.decisions} decision${item.decisions === 1 ? "" : "s"} of the maintainer - binding for the run (feature 429)`}
+                >
+                  {item.decisions} dec.
+                </span>
+              ) : null}
+              {item.attachments ? (
+                <span
+                  className="inline-flex shrink-0 items-center gap-0.5 text-[11px] text-muted-foreground"
+                  title={`${item.attachments} attachment${item.attachments === 1 ? "" : "s"}`}
+                >
+                  <PaperclipIcon className="size-3" aria-hidden />
+                  {item.attachments}
+                </span>
+              ) : null}
             </div>
             {skipped.has(item.slug) ? (
               <div className="text-xs text-muted-foreground">

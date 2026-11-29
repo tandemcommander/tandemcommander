@@ -6,14 +6,36 @@
  * feature 415): the transcript, the running reply streaming in, the composer, stop and a new
  * conversation. The chat window of an item and the live run's dashboard show it; while the loop
  * works on the item the server gives every message a fresh snapshot of the run (feature 415),
- * and the dashboard offers ready questions. Claude only reads.
+ * and the dashboard offers ready questions. Claude only reads; since feature 429 it plans the item
+ * with the maintainer: its replies carry proposals shown as cards (applied only by the
+ * maintainer), and the maintainer adds attachments to a message (a pasted screenshot, dropped or
+ * chosen files), which are stored with the item first.
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LoaderIcon, MessageSquareTextIcon, SendIcon, SquareIcon, Trash2Icon } from "lucide-react";
+import {
+  LoaderIcon,
+  MessageSquareTextIcon,
+  PaperclipIcon,
+  SendIcon,
+  SquareIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { ChatContext, Conversation, Turn } from "@backlog-app/shared";
+import {
+  pastedImageName,
+  splitReply,
+  type ChatContext,
+  type Conversation,
+  type Item,
+  type Proposal,
+  type Turn,
+} from "@backlog-app/shared";
+import { useItem } from "@/lib/queries.ts";
+import { droppedFiles, useAttachFiles } from "@/features/item/attachments.tsx";
+import { ProposalCard } from "./proposal-card.tsx";
 import { Markdown } from "@/components/markdown.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, Skeleton, Textarea } from "@/components/ui/primitives.tsx";
@@ -118,8 +140,21 @@ function useLiveTurn(slug: string, running: Turn | null): LiveTurn | null {
  * @param props - The turn and the live text when it is running.
  * @returns The element.
  */
-function TurnView({ turn, live }: { /** The turn. */ turn: Turn; /** Live text. */ live: LiveTurn | null }) {
+function TurnView({
+  turn,
+  live,
+  slug,
+  proposals,
+  item,
+}: {
+  /** The turn. */ turn: Turn;
+  /** Live text. */ live: LiveTurn | null;
+  /** The item. */ slug: string;
+  /** The conversation's proposals. */ proposals: readonly Proposal[];
+  /** The item now. */ item: Item | null | undefined;
+}) {
   const text = live && live.turn === turn.id ? live.text : turn.assistant;
+  const writing = turn.state === "running";
   const progress = live && live.turn === turn.id ? live.progress : turn.progress;
   const [showProgress, setShowProgress] = useState(false);
   return (
@@ -129,10 +164,38 @@ function TurnView({ turn, live }: { /** The turn. */ turn: Turn; /** Live text. 
         aria-label="You"
       >
         {turn.user}
+        {turn.attachments.length > 0 ? (
+          <div className="mt-1 flex flex-wrap gap-1 text-xs text-muted-foreground" aria-label="Attached">
+            {turn.attachments.map((a) => (
+              <span key={a} className="rounded border bg-background px-1.5 py-px">
+                <PaperclipIcon className="mr-0.5 inline size-3" aria-hidden />
+                {a}
+              </span>
+            ))}
+          </div>
+        ) : null}
       </div>
       <div className="rounded-lg border px-3 py-2 text-sm" aria-label="Claude">
-        {text ? <Markdown>{text}</Markdown> : null}
-        {turn.state === "running" ? (
+        {text
+          ? splitReply(text).map((part, i) =>
+              part.kind === "text" ? (
+                part.text.trim() ? (
+                  <Markdown key={i}>{part.text}</Markdown>
+                ) : null
+              ) : (
+                <ProposalCard
+                  key={i}
+                  slug={slug}
+                  item={item}
+                  raw={part.raw}
+                  proposal={
+                    writing ? null : (proposals.find((p) => p.id === `${turn.id}.${part.index}`) ?? null)
+                  }
+                />
+              ),
+            )
+          : null}
+        {writing ? (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <LoaderIcon className="size-3 animate-spin motion-reduce:animate-none" aria-hidden /> writing…
           </div>
@@ -200,6 +263,22 @@ export function ChatPanel({
   const turns = conversation.data?.turns ?? [];
   const running = turns.find((t) => t.state === "running") ?? null;
   const live = useLiveTurn(slug, running);
+  const item = useItem(slug);
+  const attach = useAttachFiles(item.data);
+  // Attachments added for the next message (stored with the item already).
+  const [pending, setPending] = useState<string[]>([]);
+  const [over, setOver] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  /**
+   * Stores files with the item and adds them to the next message.
+   *
+   * @param files - The files with their names.
+   */
+  const addFiles = async (files: { file: Blob; name: string }[]): Promise<void> => {
+    if (files.length === 0) return;
+    const stored = await attach.add(files);
+    if (stored.length > 0) setPending((p) => [...new Set([...p, ...stored])]);
+  };
   const [text, setText] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -232,10 +311,15 @@ export function ChatPanel({
   }, []);
 
   const send = useMutation({
-    mutationFn: (message: string) => apiPost<Turn>(`/api/items/${slug}/chat/messages`, { text: message }),
+    mutationFn: (message: string) =>
+      apiPost<Turn>(`/api/items/${slug}/chat/messages`, {
+        text: message,
+        ...(pending.length > 0 ? { attachments: pending } : {}),
+      }),
     onMutate: () => setProblem(null),
     onSuccess: () => {
       setText("");
+      setPending([]);
       void queryClient.invalidateQueries({ queryKey: ["chat", slug] });
     },
     onError: (error) => setProblem(errorText(error)),
@@ -282,16 +366,40 @@ export function ChatPanel({
           <p className="text-sm text-muted-foreground">
             <MessageSquareTextIcon className="mr-1 inline size-4" aria-hidden />
             {intro ??
-              "Ask about this item: what to check first, which files it touches, what the last run did. Claude reads the repository and never changes anything."}
+              "Plan this item with Claude: ask what is unclear, settle the approach and your decisions, attach screenshots or logs (paste, drop or the paperclip). Claude reads the repository and proposes changes to the item as cards - nothing changes until you apply one."}
           </p>
         ) : null}
         <ol className="flex flex-col gap-4">
           {turns.map((turn) => (
-            <TurnView key={turn.id} turn={turn} live={live} />
+            <TurnView
+              key={turn.id}
+              turn={turn}
+              live={live}
+              slug={slug}
+              proposals={conversation.data?.proposals ?? []}
+              item={item.data}
+            />
           ))}
         </ol>
       </div>
-      <div className="flex flex-col gap-2 border-t px-4 py-3">
+      <div
+        className={cn(
+          "flex flex-col gap-2 border-t px-4 py-3",
+          over && "bg-primary/5 ring-2 ring-primary/40 ring-inset",
+        )}
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          if (!e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          setOver(false);
+          void addFiles(droppedFiles(e));
+        }}
+      >
         {questions.length > 0 ? (
           <div className="flex flex-wrap gap-1.5" aria-label="Ready questions">
             {questions.map((q) => (
@@ -308,6 +416,27 @@ export function ChatPanel({
           </div>
         ) : null}
         {problem ? <Alert tone="bad">{problem}</Alert> : null}
+        {pending.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5" aria-label="Attached to the next message">
+            {pending.map((name) => (
+              <span
+                key={name}
+                className="inline-flex items-center gap-1 rounded border bg-muted px-1.5 py-0.5 text-xs"
+              >
+                <PaperclipIcon className="size-3" aria-hidden />
+                {name}
+                <button
+                  type="button"
+                  aria-label={`Do not send ${name} with the message (it stays with the item)`}
+                  className="text-muted-foreground hover:text-foreground"
+                  onClick={() => setPending((p) => p.filter((n) => n !== name))}
+                >
+                  <XIcon className="size-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
         <form
           className="flex items-end gap-2"
           onSubmit={(e) => {
@@ -322,6 +451,21 @@ export function ChatPanel({
             rows={3}
             className="flex-1"
             onChange={(e) => setText(e.target.value)}
+            onPaste={(e) => {
+              // A pasted screenshot becomes an attachment of the item (feature 429).
+              const images = [...e.clipboardData.items]
+                .filter((it) => it.kind === "file" && it.type.startsWith("image/"))
+                .map((it) => it.getAsFile())
+                .filter((f): f is File => f !== null);
+              if (images.length === 0) return;
+              e.preventDefault();
+              void addFiles(
+                images.map((f, i) => {
+                  const name = pastedImageName(f.type);
+                  return { file: f, name: i === 0 ? name : name.replace(/\.(\w+)$/, `-${i + 1}.$1`) };
+                }),
+              );
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
@@ -330,6 +474,31 @@ export function ChatPanel({
             }}
           />
           <div className="flex flex-col gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={attach.busy || !item.data}
+              aria-label="Attach files to the item and this message"
+              onClick={() => fileInput.current?.click()}
+            >
+              <PaperclipIcon /> Attach
+            </Button>
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              className="hidden"
+              aria-label="Choose files to attach to the message"
+              onChange={(e) => {
+                const files = [...(e.target.files ?? [])].map((f) => ({
+                  file: f,
+                  name: f.name.normalize("NFC"),
+                }));
+                e.target.value = "";
+                void addFiles(files);
+              }}
+            />
             {running ? (
               <Button type="button" variant="outline" disabled={stop.isPending} onClick={() => stop.mutate()}>
                 <SquareIcon /> Stop
@@ -350,8 +519,10 @@ export function ChatPanel({
             </Button>
           </div>
         </form>
+        {attach.dialog}
         <p className={cn("text-xs text-muted-foreground")}>
-          Claude only reads the repository (files and git history); nothing here changes the backlog.
+          Claude reads the repository and proposes; only what you apply changes the item (through the change
+          tray, with undo). Attachments are stored with the item in the repository.
           {conversation.data && conversation.data.costUsd > 0
             ? ` Cost so far $${conversation.data.costUsd.toFixed(2)}.`
             : ""}

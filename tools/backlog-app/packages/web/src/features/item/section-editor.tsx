@@ -35,6 +35,7 @@ const EDITABLE = [
   "Problem",
   "Evidence",
   "Expected",
+  "Decisions",
   "Approach",
   "Notes",
   "Question",

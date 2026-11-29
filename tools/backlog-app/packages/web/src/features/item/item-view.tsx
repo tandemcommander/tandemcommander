@@ -26,11 +26,13 @@ import {
 } from "@/components/ui/overlays.tsx";
 import { apiGet, ApiFailure } from "@/lib/api.ts";
 import { useBoard, useItem, useItemHistory } from "@/lib/queries.ts";
-import { relativeTime } from "@/lib/utils.ts";
+import { cn, relativeTime } from "@/lib/utils.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { ORDERED_SECTION_ARG, PositionField } from "@/features/backlog/position-field.tsx";
 import { ItemActions } from "./item-actions.tsx";
 import { ItemRuns } from "./item-runs.tsx";
+import { AttachmentsSection } from "./attachments.tsx";
+import { useConversation } from "@/features/chat/chat-panel.tsx";
 
 /**
  * One header field as a label and a value.
@@ -80,6 +82,27 @@ function SlugLinks({ slugs }: { /** Slugs. */ slugs: string[] }) {
 }
 
 /**
+ * The proposals of the item's planning conversation that wait for the maintainer (feature 429).
+ *
+ * @param props - The item.
+ * @returns The note, or nothing.
+ */
+function OpenProposals({ slug }: { /** The item. */ slug: string }) {
+  const conversation = useConversation(slug);
+  const open = (conversation.data?.proposals ?? []).filter((p) => p.state === "open").length;
+  if (open === 0) return null;
+  return (
+    <Alert tone="info">
+      The planning conversation holds {open} proposal{open === 1 ? "" : "s"} you have not applied or
+      dismissed.{" "}
+      <a href={`/items/${slug}/chat`} target="_blank" rel="noopener" className="text-primary hover:underline">
+        Open the conversation
+      </a>
+    </Alert>
+  );
+}
+
+/**
  * The description: every body section but the log, rendered; checklists and options highlighted.
  *
  * @param props - The item.
@@ -91,9 +114,22 @@ function Description({ item }: { /** The item. */ item: Item }) {
       {item.body
         .filter((section) => section.name !== "Log")
         .map((section) => (
-          <section key={section.name} aria-label={section.name}>
-            <h3 className="mt-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {section.name}
+          <section
+            key={section.name}
+            aria-label={section.name}
+            className={cn(
+              // Feature 429: the maintainer's decisions bind an autonomous run - shown as such.
+              section.name === "Decisions" &&
+                "mt-2 rounded-md border border-primary/40 bg-primary/5 px-3 pb-1",
+            )}
+          >
+            <h3
+              className={cn(
+                "mt-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+                section.name === "Decisions" && "text-primary",
+              )}
+            >
+              {section.name === "Decisions" ? "Decisions (bind the autonomous run)" : section.name}
             </h3>
             {section.name === "Steps" && item.steps.length > 0 ? (
               <ul className="mt-1 flex flex-col gap-1">
@@ -393,7 +429,11 @@ export function ItemView({
           <TabsTrigger value="runs">Runs</TabsTrigger>
         </TabsList>
         <TabsContent value="description">
+          {!compact ? <OpenProposals slug={slug} /> : null}
           <Description item={data} />
+          <div className="mt-3">
+            <AttachmentsSection item={data} />
+          </div>
         </TabsContent>
         <TabsContent value="log">
           <ol className="flex flex-col gap-1.5">
