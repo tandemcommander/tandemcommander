@@ -162,7 +162,7 @@ function columnsOf(
                   className="shrink-0 rounded bg-primary/12 px-1 text-[11px] font-medium text-primary"
                   title={`${item.decisions} decision${item.decisions === 1 ? "" : "s"} of the maintainer - binding for the run (feature 429)`}
                 >
-                  {item.decisions} dec.
+                  {item.decisions} dec.<span className="sr-only">isions</span>
                 </span>
               ) : null}
               {item.attachments ? (
@@ -172,6 +172,7 @@ function columnsOf(
                 >
                   <PaperclipIcon className="size-3" aria-hidden />
                   {item.attachments}
+                  <span className="sr-only"> attachment{item.attachments === 1 ? "" : "s"}</span>
                 </span>
               ) : null}
             </div>

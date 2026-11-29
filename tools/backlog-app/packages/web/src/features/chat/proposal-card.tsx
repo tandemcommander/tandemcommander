@@ -120,11 +120,14 @@ function Diff({ before, after }: { /** Old text. */ before: string; /** New text
 function SectionChange({
   payload,
   item,
+  seen,
 }: {
   /** The payload. */ payload: SectionProposal;
   /** The item. */ item: Item;
+  /** For a decided proposal: the section as it was when the proposal was made. */ seen?: string | null;
 }) {
-  const current = item.body.find((b) => b.name === payload.section)?.markdown ?? "";
+  const current =
+    seen !== undefined ? (seen ?? "") : (item.body.find((b) => b.name === payload.section)?.markdown ?? "");
   const after = payload.append !== undefined ? appendedText(current, payload.append) : (payload.text ?? "");
   return (
     <div className="flex flex-col gap-1">
@@ -146,9 +149,11 @@ function SectionChange({
 function FieldsChange({
   payload,
   item,
+  seen,
 }: {
   /** The payload. */ payload: FieldsProposal;
   /** The item. */ item: Item;
+  /** For a decided proposal: the values when the proposal was made. */ seen?: Record<string, unknown>;
 }) {
   return (
     <table className="w-full text-sm" aria-label="Field changes">
@@ -163,7 +168,9 @@ function FieldsChange({
         {Object.entries(payload.set).map(([key, value]) => (
           <tr key={key}>
             <td className="pr-2 text-muted-foreground">{FIELD_LABEL[key] ?? key}</td>
-            <td className="pr-2 line-through decoration-bad/60">{valueText(currentField(item, key))}</td>
+            <td className="pr-2 line-through decoration-bad/60">
+              {valueText(seen && key in seen ? seen[key] : currentField(item, key))}
+            </td>
             <td className="font-medium text-ok">{valueText(value)}</td>
           </tr>
         ))}
@@ -265,7 +272,12 @@ function EditDialog({
     };
     body = (
       <div className="grid grid-cols-2 gap-2">
-        {Object.keys(fields).map((key) => (
+        {[
+          ...new Set([
+            ...(payload.kind === "fields" ? Object.keys(payload.set) : []),
+            ...Object.keys(fields),
+          ]),
+        ].map((key) => (
           <div key={key}>
             <Label htmlFor={`field-${key}`}>{FIELD_LABEL[key] ?? key}</Label>
             {key === "effort" || key === "who" || key === "area" ? (
@@ -528,9 +540,17 @@ export function ProposalCard({
       ) : null}
       {payload && item ? (
         payload.kind === "section" ? (
-          <SectionChange payload={payload} item={item} />
+          <SectionChange
+            payload={payload}
+            item={item}
+            {...(decided ? { seen: proposal.seen.section ?? null } : {})}
+          />
         ) : payload.kind === "fields" ? (
-          <FieldsChange payload={payload} item={item} />
+          <FieldsChange
+            payload={payload}
+            item={item}
+            {...(decided ? { seen: proposal.seen.fields ?? {} } : {})}
+          />
         ) : (
           <NewItemChange payload={payload} />
         )

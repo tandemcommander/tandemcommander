@@ -77,7 +77,7 @@ export function uploadProblem(file: Blob, name: string, existing: readonly Attac
   if (problem) return `attachment name '${name}': ${problem}`;
   if (file.size === 0) return `${name} is empty`;
   if (file.size > ATTACHMENT_MAX_FILE)
-    return `${name} is ${humanSize(file.size)} - the limit is 10 MB per file`;
+    return `${name} is ${file.size} bytes - the limit is ${ATTACHMENT_MAX_FILE} bytes (10 MB) per file`;
   const total = existing
     .filter((a) => a.name.toLowerCase() !== name.toLowerCase())
     .reduce((s, a) => s + a.size, 0);
@@ -148,7 +148,8 @@ async function textOf(blob: Blob): Promise<string | null> {
   const bytes = new Uint8Array(await blob.slice(0, 1024 * 1024).arrayBuffer());
   if (bytes.slice(0, 64 * 1024).includes(0)) return null;
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    // stream: a character cut at the 1 MB end is held back, not an error
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: blob.size > bytes.length });
   } catch {
     return null;
   }

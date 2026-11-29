@@ -102,7 +102,11 @@ BL = bin/backlog.sh
   when the maintainer made it (`reference.md` §2); add one with
   `BL --input-json - body <slug> --section Decisions` and
   `{"append": "- <statement> - <why> (YYYY-MM-DD)"}`. The planning
-  conversation of the backlog app proposes them the same way.
+  conversation of the backlog app proposes them the same way. `decide` on a
+  `decision` item that becomes work (`set-type`, `--type`) appends the
+  decision to the item's `## Decisions` by itself. Say "the item's
+  `## Decisions`": *Decisions* alone is also the board section
+  *Decisions for the maintainer*.
   `next`, `start`, `remove --feature`, `run-log` and `lock` belong to
   `/tandem-backlog-implement`; never use them here.
 - **Texts through stdin (feature 344).** `BL --input-json - <command> …`
