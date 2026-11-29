@@ -1,4 +1,4 @@
-# Contract: plug-in interface 110 - the viewer find state (feature 432)
+﻿# Contract: plug-in interface 110 - the viewer find state (feature 432)
 
 `LAST_VERSION_OF_SALAMANDER` 109 → **110**. Append-only: two methods appended at the **end** of
 `CSalamanderGeneralAbstract` (`src/plugins/shared/spl_gen.h`), constants after the class, history
@@ -11,7 +11,8 @@ The program keeps **one** viewer find state, shared by its built-in viewer and p
 term (at most 200 UTF-8 bytes in the program), Case sensitive, Whole words, Hex, Regular expression,
 and the built-in viewer's search direction. The *Find Files* window copies its *Containing* text into
 it before it opens a viewer (when *Copy find text* is on, the default), a new built-in viewer window
-starts from it, a closed built-in viewer window writes its own back, and the configuration saves it
+starts from it and writes a term confirmed in its Find dialog back at once (feature 432, review 2 -
+before, a closed window wrote its whole copy back, also a term it had only read), and the configuration saves it
 (`Viewer` / `Find Text`).
 
 ```cpp
@@ -44,7 +45,7 @@ A lone surrogate in the term survives a write and a read unchanged (WTF-8 inside
 ## Program side
 
 - One critical section guards the state and the find history; every access of the program takes it
-  (the Find window's copy, a new and a closed built-in viewer window, configuration save and load,
+  (the Find window's copy, a new built-in viewer window and its Find dialog's OK, configuration save and load,
   clearing and importing the history, the two methods). It is never held across a message box or a
   message sent to another thread's window.
 - Pure rules: `src/common/salviewerfind.h` (header-only), checked by `saltests`

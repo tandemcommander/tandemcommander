@@ -1,4 +1,4 @@
-# Feature Specification: Code Viewer search - reuse the Find window text and the last term, select it
+﻿# Feature Specification: Code Viewer search - reuse the Find window text and the last term, select it
 
 **Feature Branch**: `432-viewer-find-state`
 **Created**: 2026-11-29
@@ -58,6 +58,13 @@ Measured at `e78aaeb9` by reading:
 - Q: Point 3 in the built-in viewer's Find dialog? → A: Measured by the probe too; if its pre-filled text is not selected either, it is fixed here as a finding on the way (severity 4, stop-rules rule 11), otherwise left as it is (autonomous run: item *Notes*)
 - Q: Is the built-in viewer's find history list guarded too? → A: Yes, by the same guard, at every place that changes it without a window of its own (the write method, the Find window's copy, configuration load / save, clearing the history) and around the list update of the built-in viewer's Find dialog; never held while a message box or another thread's window is waited for (autonomous run: decision - the write method may be called from any thread and changes that list)
 - Q: Viewing a found file after a search without a *Containing* text (names only) copies the empty text into the shared state today - is that kept? → A: Yes, unchanged: the Find window's copy is the built-in viewer's existing behaviour, and a viewer opened from such a result starts empty in both viewers (autonomous run: conservative - keeps the existing behaviour for every case the item does not name)
+- Q: The maintainer's decision 3 names the built-in viewer's existing write at its window's close
+  (`viewer3.cpp`, `WM_DESTROY`) as one that takes the guard; review 2 showed that write puts back a term the
+  window only read. Is it kept? → A: The built-in viewer's write is kept, under the guard, at the moment
+  its Find dialog is confirmed - the only place its term changes - and the duplicate at the close is
+  dropped: the decision's point (the built-in viewer writes the shared state, and under the guard) holds,
+  and its reason ("no precedence rule between two copies", decision 2) is met (autonomous run: decision 2's
+  reason; item *Expected* "the term searched last in any viewer")
 - Q: Does an older program need to be handled by the Code Viewer? → A: No - the Code Viewer is built and shipped with the program and already requires the program's current interface version at load (it then requires 110) (autonomous run: rule - append-only ABI; the Code Viewer's existing version check)
 
 ## User Scenarios & Testing *(mandatory)*
@@ -142,9 +149,9 @@ whole term selected, so typing or pasting replaces it.
 - Two viewer windows of different threads searching at the same moment: the state holds one whole
   term with its own flags, never a mix of two.
 - A term holding a lone surrogate: written and read back unchanged (WTF-8).
-- A built-in viewer window opened before a Code Viewer search writes its own term back when it is
-  closed (existing behaviour of the built-in viewer): the shared term is then that window's - the last
-  writer wins, as between two built-in viewer windows today.
+- A built-in viewer window opened before a Code Viewer search and closed after it: the shared term
+  stays the Code Viewer's (review 2 - the window writes only a term confirmed in its own Find dialog,
+  at that moment, no longer its whole copy when it closes).
 - An empty state (fresh configuration, or a Find window result viewed after a search without
   *Containing*): a new Code Viewer window starts empty; F3 opens the dialog, as today.
 
@@ -159,7 +166,7 @@ whole term selected, so typing or pasting replaces it.
   interface version header. Older plug-ins keep loading unchanged.
 - **FR-002**: Both methods MUST be callable from any thread; the program MUST guard its viewer find
   state with one critical section taken by every access of the program (the Find window's copy, a new
-  built-in viewer window's start, a closed built-in viewer's write, the configuration save and load).
+  built-in viewer window's start, the built-in viewer's write, the configuration save and load).
 - **FR-003**: The read MUST refuse (return FALSE, an empty text) when the caller's buffer cannot hold
   the whole text; it never returns a cut text.
 - **FR-004**: The write MUST refuse (return FALSE, nothing changed) a missing or empty text and a text
@@ -169,9 +176,10 @@ whole term selected, so typing or pasting replaces it.
   does.
 - **FR-005**: The built-in viewer's find history list MUST be changed under the same guard wherever
   the program changes it.
-- **FR-005a** (review 1): A new term confirmed in the built-in viewer's Find dialog MUST become the
-  shared state at once (as well as when its window closes, as before), so "the term searched last in
-  any viewer" holds while a built-in viewer window stays open.
+- **FR-005a** (reviews 1 and 2): A new term confirmed in the built-in viewer's Find dialog MUST become
+  the shared state at once, and a closing built-in viewer window MUST NOT write its copy back (it
+  would put back a term it only read over a later search in another viewer), so "the term searched
+  last in any viewer" holds while a built-in viewer window stays open and after it closes.
 - **FR-006**: Each new Code Viewer window MUST start with the program's viewer find state read when
   the window is opened (text, Case sensitive, Whole words) - unless that state is in Hex or Regular
   expression mode, or cannot be read, in which case it starts as before (empty).

@@ -37,6 +37,9 @@
                   nothing shown (searched whole in the window and found)
       LONGKEEP    a new window from the panel, Find: PASS = the edit holds "two" (the over-long terms
                   were not stored, also not cut)
+      STALE       Alt+F3 on b.txt (the built-in viewer starts with "two"), no search there; a Code
+                  Viewer search for "other"; the built-in viewer closed: PASS = a new Code Viewer's
+                  Find holds "other" (review 2: a closing built-in viewer wrote its copy back)
       REGEX       Find Files with Containing "f.urth" as a regular expression, the result viewed:
                   PASS = the Code Viewer's Find is empty (a pattern is not taken as a plain term)
       SAVED       a new window, a search for "four"; the program closed: PASS = Viewer\Find Text =
@@ -377,6 +380,24 @@ try {
         $f = Cv-FindField $id $w
         Row 'LONGKEEP' 'RUN' (V ($f[0] -ceq 'two')) ("Find: edit {0} units '{1}'" -f $f[0].Length, (Tail $f[0] 20))
         Close-View $w
+
+        # ---- STALE (review 2): a built-in viewer that never searched does not put its term back ----
+        Key $id 0x24; Key $id 0x28; Start-Sleep -Milliseconds 300
+        $v = Open-ByCmd $id 753 15
+        if ($v -eq [IntPtr]::Zero -or [Drv098f]::Cls($v) -ne $BuiltinClass) { Row 'STALE' 'RUN' 'NOT DRIVEN' 'Alt+F3 opened no built-in viewer' }
+        else {
+            Start-Sleep -Milliseconds 1000
+            $w = Open-Cv $id
+            $after = Cv-Search $id $w 'other'
+            Close-View $w
+            Close-View $v
+            Start-Sleep -Milliseconds 500
+            $w = Open-Cv $id
+            $f = Cv-FindField $id $w
+            Row 'STALE' 'RUN' (V ($f[0] -ceq 'other')) ("built-in viewer opened (it read 'two'), never searched; Code Viewer search 'other' -> {0}; the built-in viewer closed; a new Code Viewer's Find: edit '{1}'" -f (Show $after), (Esc $f[0]))
+            Close-View $w
+        }
+        [void](Serve $id 3)
 
         # ---- REGEX: a Regular expression state is not taken ----
         $r = Find-View $id 'f.urth' $false $true
