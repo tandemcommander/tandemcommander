@@ -76,7 +76,8 @@
       "IDS_MENU_VIEW_FOLLOWSYS": "Použít motiv s&ystému",
       "#Graphite (dark)": "Grafit (tmavý)",
       "#Nordic Dark": "Severský tmavý",
-      "IDS_CODE_COPY_TIP": "Zkopírovat kód do schránky"
+      "IDS_CODE_COPY_TIP": "Zkopírovat kód do schránky",
+      "IDS_RELOAD_ERROR": "%s\\n\\nSoubor se nepodařilo znovu načíst: %s\\nProhlížeč stále zobrazuje naposledy načtený obsah."
     },
     "slovak": {
       "IDS_MENU_VIEW_WIDTH_NORMAL": "&Normálna",
@@ -85,32 +86,50 @@
       "IDS_MENU_VIEW": "&Zobraziť",
       "IDS_MENU_VIEW_FOLLOWSYS": "Použiť motív s&ystému",
       "#&Keep the rendering engine ready for instant viewing": "Udržiavať vy&kresľovací modul pripravený na okamžité zobrazenie",
-      "IDS_CODE_COPY_TIP": "Skopírovať kód do schránky"
+      "IDS_CODE_COPY_TIP": "Skopírovať kód do schránky",
+      "IDS_RELOAD_ERROR": "%s\\n\\nSúbor sa nepodarilo znova načítať: %s\\nPrehliadač stále zobrazuje naposledy načítaný obsah."
     },
     "german": {
       "IDS_MENU_VIEW_ZOOMOUT": "V&erkleinern\\tCtrl+-",
       "IDS_MENU_VIEW_WIDTH_FULL": "&Volle Fensterbreite",
       "IDS_MENU_VIEW_FOLLOWSYS": "S&ystemdesign folgen",
       "#Markdown files then open instantly after the first view in a session, at the cost of a small amount of memory held for the rest of the session.": "Markdown-Dateien öffnen sich dann nach der ersten Anzeige sofort; dafür bleibt bis zum Sitzungsende etwas Speicher belegt.",
-      "IDS_CODE_COPY_TIP": "Code in die Zwischenablage kopieren"
+      "IDS_CODE_COPY_TIP": "Code in die Zwischenablage kopieren",
+      "IDS_RELOAD_ERROR": "%s\\n\\nDie Datei konnte nicht erneut gelesen werden: %s\\nDer Viewer zeigt weiterhin den zuletzt gelesenen Inhalt an.",
+      "IDS_PLUGIN_DESCRIPTION": "Rendert Markdown-Dateien (.md), wenn Sie F3 drücken.",
+      "IDS_PLUGIN_BUGREP": "Im Markdown-Viewer-Plugin ist eine Ausnahme aufgetreten. Bitte informieren Sie die Autoren und fügen Sie, wenn möglich, die .md-Datei bei, die Sie gerade angesehen haben.",
+      "IDS_VIEWER_OPENWNDS": "Es sind einige Markdown-Viewer-Fenster geöffnet. Möchten Sie sie schließen?",
+      "IDS_TOO_LARGE": "Dieses Dokument ist zu groß, um es darzustellen. Möchten Sie es als reinen Text öffnen?"
     },
     "french": {
       "IDS_MENU_VIEW_WIDTH_FULL": "&Toute la fenêtre",
       "IDS_MENU_VIEW": "Afficha&ge",
       "IDS_MENU_VIEW_FOLLOWSYS": "Suivre le thème du s&ystème",
-      "#Markdown files then open instantly after the first view in a session, at the cost of a small amount of memory held for the rest of the session.": "Les fichiers Markdown s’ouvrent ensuite instantanément ; un peu de mémoire reste occupée jusqu’à la fin de la session."
+      "#Markdown files then open instantly after the first view in a session, at the cost of a small amount of memory held for the rest of the session.": "Les fichiers Markdown s’ouvrent ensuite instantanément ; un peu de mémoire reste occupée jusqu’à la fin de la session.",
+      "IDS_RELOAD_ERROR": "%s\\n\\nImpossible de relire le fichier : %s\\nLa visionneuse affiche toujours le dernier contenu lu.",
+      "IDS_PLUGIN_DESCRIPTION": "Affiche les fichiers Markdown (.md) lorsque vous appuyez sur F3.",
+      "IDS_PLUGIN_BUGREP": "Une exception s'est produite dans le plugin Markdown Viewer. Merci d'en informer les auteurs et, si possible, de joindre le fichier .md que vous étiez en train de consulter.",
+      "IDS_VIEWER_OPENWNDS": "Certaines fenêtres du visualiseur Markdown sont ouvertes. Voulez-vous les fermer ?",
+      "IDS_TOO_LARGE": "Ce document est trop volumineux pour être affiché. Voulez-vous l'ouvrir en texte brut ?"
     },
     "dutch": {
       "IDS_MENU_VIEW": "Beel&d",
       "IDS_MENU_VIEW_FOLLOWSYS": "S&ysteemthema volgen",
       "#Markdown files then open instantly after the first view in a session, at the cost of a small amount of memory held for the rest of the session.": "Markdown-bestanden openen dan na de eerste weergave direct; tot het einde van de sessie blijft wat geheugen bezet.",
-      "IDS_CODE_COPY_TIP": "De code naar het klembord kopiëren"
+      "IDS_CODE_COPY_TIP": "De code naar het klembord kopiëren",
+      "IDS_RELOAD_ERROR": "%s\\n\\nHet bestand kon niet opnieuw worden gelezen: %s\\nDe viewer toont nog steeds de laatst gelezen inhoud.",
+      "IDS_MENU_VIEW_AUTOREFRESH": "Automatisch &vernieuwen",
+      "IDS_PLUGIN_DESCRIPTION": "Geeft Markdown-bestanden (.md) weer wanneer u op F3 drukt.",
+      "IDS_PLUGIN_BUGREP": "Er is een fout opgetreden in de Markdown Viewer-plug-in. Breng de makers hiervan op de hoogte en voeg, indien mogelijk, het .md-bestand toe dat u aan het bekijken was.",
+      "IDS_VIEWER_OPENWNDS": "Er zijn enkele Markdown Viewer-vensters geopend. Wilt u ze sluiten?",
+      "IDS_TOO_LARGE": "Dit document is te groot om weer te geven. Wilt u het als platte tekst openen?"
     },
     "hungarian": {
       "IDS_MENU_VIEW": "&Nézet",
       "IDS_MENU_VIEW_FOLLOWSYS": "Rendszertéma k&övetése",
       "#Markdown files then open instantly after the first view in a session, at the cost of a small amount of memory held for the rest of the session.": "A Markdown-fájlok ezután az első megnyitás után azonnal megjelennek; a munkamenet végéig kevés memória foglalt marad.",
-      "IDS_CODE_COPY_TIP": "Kód másolása a vágólapra"
+      "IDS_CODE_COPY_TIP": "Kód másolása a vágólapra",
+      "IDS_RELOAD_ERROR": "%s\\n\\nA fájlt nem sikerült újra beolvasni: %s\\nA Markdown Viewer továbbra is az utoljára beolvasott tartalmat jeleníti meg."
     },
     "romanian": {
       "IDS_MENU_VIEW_ZOOMOUT": "Mi&cșorare\\tCtrl+-",
@@ -125,10 +144,19 @@
       "IDS_MENU_VIEW": "&Ver",
       "IDS_MENU_VIEW_FOLLOWSYS": "Seguir el tema del s&istema",
       "#Markdown files then open instantly after the first view in a session, at the cost of a small amount of memory held for the rest of the session.": "Los archivos Markdown se abren al instante tras la primera vista; hasta el final de la sesión queda ocupada algo de memoria.",
-      "IDS_CODE_COPY_TIP": "Copiar el código al portapapeles"
+      "IDS_CODE_COPY_TIP": "Copiar el código al portapapeles",
+      "IDS_PLUGIN_DESCRIPTION": "Visualiza los archivos Markdown (.md) cuando pulsa F3.",
+      "IDS_PLUGIN_BUGREP": "Se ha producido una excepción en el complemento Markdown Viewer. Por favor, avise a los autores y, si es posible, adjunte el archivo .md que estaba viendo.",
+      "IDS_VIEWER_OPENWNDS": "Hay algunas ventanas del visor de Markdown abiertas. ¿Desea cerrarlas?",
+      "IDS_TOO_LARGE": "Este documento es demasiado grande para mostrarse. ¿Desea abrirlo como texto sin formato?"
     },
     "_feature_408": [
       "Copy the code to the clipboard (IDS_CODE_COPY_TIP, the tooltip of the code block's Copy control): DeepL gave an imperative addressed to the reader in cs/sk/de/es/hu/ro/nl ('Zkopirujte...', 'Kopieren Sie...'); a tooltip names the action - infinitive or noun form, as fr already had (review 2 of feature 408)."
+    ],
+    "_feature_430": [
+      "IDS_RELOAD_ERROR: 'could not be read again' means 'could not be re-read' - de/fr/nl/hu came back as 'failed once more' (de 'konnte erneut nicht', fr 'de nouveau pas', nl 'kon opnieuw niet', hu 'ismét nem'); cs/sk: the perfective 'naposledy načtený' instead of 'který načítal'; hu: 'a néző' (a spectator) - the module keeps the name 'Markdown Viewer'.",
+      "nl: View > Automatic Refresh 'verversen' while Refresh and the Configuration checkbox say 'vernieuwen' - one term.",
+      "Found on the way (stop-rules rule 11): the existing texts 48, 50, 53 and 2202 were in the informal register in de/fr/nl/es (du, tu, je, quieres / avisa / pulsas / abres) - pinned to the formal corpus register (Sie, vous, u, usted)."
     ]
   },
   "codeview": {

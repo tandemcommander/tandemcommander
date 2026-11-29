@@ -54,9 +54,12 @@ Viewer window"):
   viewer's existing way to report, no new UI).
 - Q: Does F5 retry an unreadable file like the automatic mode? → A: no, F5 reports at once; the
   decision on retries names the automatic reload (autonomous run: item - the decision's wording).
-- Q: What does the Configuration dialog's checkbox say? → A: `&Automatic refresh: reload a file
-  when it changes on disk`, under the existing *Keep the rendering engine ready* option (autonomous
-  run: item - the decision names the option *Automatic refresh*).
+- Q: What does the Configuration dialog's checkbox say? → A: `&Automatic refresh`, under the
+  existing *Keep the rendering engine ready* option, with a wrapping explanation below it in the
+  same layout as that option ("Every Markdown Viewer window reads its file again by itself shortly
+  after the file changes on disk; the reading position is kept.") (autonomous run: item - the
+  decision names the option *Automatic refresh*; a one-line label with the explanation was too
+  long for the dialog in every translation - measured at the first `.slt` refresh, fix-log).
 - Q: Does an F5 rebuild the page when the content did not change? → A: yes - F5 always reads and
   rebuilds (the user asked for it; the scroll offset is kept); only the automatic mode skips an
   unchanged content (FR-013) (autonomous run: conservative - an explicit command does what it says).
@@ -187,7 +190,7 @@ within about a second the viewer shows the new text at the same offset.
   is missing or not a number of the expected type).
 - **FR-009**: The option MUST be switchable by a checked menu item *View > Automatic Refresh* (at
   the end of the View menu, after *View > Refresh* F5 and a separator) in every viewer window and by
-  a checkbox *Automatic refresh: reload a file when it changes on disk* in the plug-in's
+  a checkbox *Automatic refresh* (with an explanation below it) in the plug-in's
   *Configuration* dialog; a change from either
   place MUST apply at once to every open viewer window (check mark and watching).
 - **FR-010**: While the option is on, each viewer window MUST watch its file for changes on disk:

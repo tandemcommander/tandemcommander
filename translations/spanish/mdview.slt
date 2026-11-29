@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\mdview\mdview.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,195"
+VERSION,"1,0,0,197"
 
 [TRANSLATION]
 LANGID,3082
@@ -17,21 +17,23 @@ COMMENT,"Versión en español"
 2,163,40,50,14,1,"Cancelar"
 
 [DIALOG 310]
-270,66,1,"Configuración del visor de Markdown"
+270,110,1,"Configuración del visor de Markdown"
 311,7,9,259,10,1,"&Mantener el motor de renderizado listo para la visualización instantánea"
 3001,18,23,248,17,1,"Los archivos Markdown se abren al instante tras la primera vista; hasta el final de la sesión queda ocupada algo de memoria."
-1,158,45,50,14,0,"OK"
-2,213,45,50,14,1,"Cancelar"
+312,7,45,256,10,1,"&Actualización automática"
+3002,18,59,248,25,1,"Cada ventana de Markdown Viewer vuelve a leer su archivo por sí misma poco después de que el archivo cambie en el disco; se mantiene la posición de lectura."
+1,158,89,50,14,0,"OK"
+2,213,89,50,14,1,"Cancelar"
 
 [STRINGTABLE 0]
 46,1,"Markdown Viewer"
 47,1,"Acerca del complemento"
 
 [STRINGTABLE 1]
-48,1,"Visualiza los archivos Markdown (.md) cuando pulsas F3."
+48,1,"Visualiza los archivos Markdown (.md) cuando pulsa F3."
 49,1,"www.tandemcommander.org"
-50,1,"Se ha producido una excepción en el complemento Markdown Viewer. Por favor, avisa a los autores y, si puedes, adjunta el archivo .md que estabas viendo."
-53,1,"Hay algunas ventanas del visor de Markdown abiertas. ¿Quieres cerrarlas?"
+50,1,"Se ha producido una excepción en el complemento Markdown Viewer. Por favor, avise a los autores y, si es posible, adjunte el archivo .md que estaba viendo."
+53,1,"Hay algunas ventanas del visor de Markdown abiertas. ¿Desea cerrarlas?"
 55,1,"¡Número no válido!"
 56,1,"Archivos Markdown (*.md;*.markdown)|*.md;*.markdown|Todos los archivos (*.*)|*.*|"
 
@@ -48,15 +50,17 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 3]
 2016,1,"&Más ancho"
-2017,1,"Ventana &completa"
+2017,1,"V&entana completa"
+2018,1,"A&ctualizar\tF5"
+2019,1,"Ac&tualización automática"
 2020,1,"&Ver"
-2021,1,"&Esquema de colores"
+2021,1,"Esquema &de colores"
 2022,1,"Seguir el tema del s&istema"
 2023,1,"Ace&rcar\tCtrl++"
 2024,1,"A&lejar\tCtrl+-"
 2025,1,"Restablecer &zoom\tCtrl+0"
 2026,1,"Car&gar imágenes remotas"
-2027,1,"Ancho &de página"
+2027,1,"Ancho de &página"
 2028,1,"N&ormal"
 2029,1,"A&ncho"
 2030,1,"A&yuda"
@@ -75,12 +79,13 @@ COMMENT,"Versión en español"
 2109,1,"Negro de alto contraste"
 
 [STRINGTABLE 5]
+2196,1,"%s\n\nNo se ha podido volver a leer el archivo: %s\nEl visor sigue mostrando el último contenido que leyó."
 2197,1,"Copiar"
 2198,1,"Copiar el código al portapapeles"
 2199,1,"Copiado"
 2200,1,"Este archivo no está en UTF-8 válido; se muestra utilizando la página de códigos del sistema. Usa Archivo > Abrir como texto para tener control total."
 2201,1,"No se ha podido abrir el archivo."
-2202,1,"Este documento es demasiado grande para mostrarse. ¿Lo abres como texto sin formato?"
+2202,1,"Este documento es demasiado grande para mostrarse. ¿Desea abrirlo como texto sin formato?"
 2203,1,"Buscar texto:"
 2204,1,"Texto no encontrado."
 2205,1,"Este enlace se ha bloqueado por motivos de seguridad."

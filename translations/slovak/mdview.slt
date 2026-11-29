@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\mdview\mdview.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,195"
+VERSION,"1,0,0,197"
 
 [TRANSLATION]
 LANGID,1051
@@ -17,11 +17,13 @@ COMMENT,"Slovenská verzia"
 2,163,40,50,14,1,"Zrušiť"
 
 [DIALOG 310]
-270,66,1,"Konfigurácia prehliadača Markdown"
+270,110,1,"Konfigurácia prehliadača Markdown"
 311,7,9,256,10,1,"Udržiavať vy&kresľovací modul pripravený na okamžité zobrazenie"
 3001,18,23,248,17,1,"Súbory Markdown sa potom po prvom zobrazení v relácii otvárajú okamžite, pričom sa na zvyšok relácie vyhradí malé množstvo pamäte."
-1,158,45,50,14,0,"OK"
-2,213,45,50,14,1,"Zrušiť"
+312,7,45,256,10,1,"&Automatické obnovenie"
+3002,18,59,248,25,1,"Každé okno programu Markdown Viewer si krátko po zmene súboru na disku samo znovu načíta svoj súbor; pozícia čítania zostane zachovaná."
+1,158,89,50,14,0,"OK"
+2,213,89,50,14,1,"Zrušiť"
 
 [STRINGTABLE 0]
 46,1,"Markdown Viewer"
@@ -49,12 +51,14 @@ COMMENT,"Slovenská verzia"
 [STRINGTABLE 3]
 2016,1,"Š&iršia"
 2017,1,"&Celé okno"
+2018,1,"Obno&viť\tF5"
+2019,1,"Automatické &obnovenie"
 2020,1,"&Zobraziť"
 2021,1,"&Farebná schéma"
 2022,1,"Použiť motív s&ystému"
-2023,1,"Z&väčšiť\tCtrl++"
+2023,1,"Zv&äčšiť\tCtrl++"
 2024,1,"Z&menšiť\tCtrl+-"
-2025,1,"&Obnoviť zväčšenie\tCtrl+0"
+2025,1,"O&bnoviť zväčšenie\tCtrl+0"
 2026,1,"Načítať vzdialené ob&rázky"
 2027,1,"Šírka &stránky"
 2028,1,"&Normálna"
@@ -75,6 +79,7 @@ COMMENT,"Slovenská verzia"
 2109,1,"Čierna s vysokým kontrastom"
 
 [STRINGTABLE 5]
+2196,1,"%s\n\nSúbor sa nepodarilo znova načítať: %s\nPrehliadač stále zobrazuje naposledy načítaný obsah."
 2197,1,"Kopírovať"
 2198,1,"Skopírovať kód do schránky"
 2199,1,"Skopírované"
