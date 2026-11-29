@@ -1,28 +1,34 @@
 reload430_probe (feature 430) after
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-11-29 15:54; registry key existed True; desktop tc_probe_13272
+Date    : 2026-11-29 16:31; registry key existed True; desktop tc_probe_29052
 
-OPEN       RUN    PASS        render widget 1313746; menu has Refresh and Automatic Refresh True; seam so far: navigate 2
+OPEN       RUN    PASS        render widget 3214216; menu has Refresh and Automatic Refresh True; seam so far: navigate 2
 SCROLL     RUN    PASS        pixels changed by 15 wheel notches: 112212
 F5         RUN    PASS        offset read 3000 -> after 3000; decoded length 24829 (fixture 24808); pixels changed 0; seam: reload ok f5 24829 | read 3000 | navigate 3 | restore 3000.00 | after 3000
-SCHEME     RUN    PASS        scheme next: read 3000 after 3000; back: read 3000 after 3000; pixels changed against before 0; seam: read 3000 | navigate 4 | restore 3000.00 | after 3000 | read 3000 | navigate 5 | restore 3000.00 | after 3000
+PAGEF5     RUN    NOT DRIVEN  posted F5 to 3214216: reloads 0; read  after ; control F9 posted to the page: 0 rebuilds
+FRAMEF5    RUN    PASS        posted F5 to 7801996: reloads 1; read 3000 after 3000
+SCHEME     RUN    PASS        scheme next: read 3000 after 3000; back: read 3000 after 3000; pixels changed against before 0; seam: read 3000 | navigate 5 | restore 3000.00 | after 3000 | read 3000 | navigate 6 | restore 3000.00 | after 3000
 RAPID      RUN    PASS        3 x next: reads 1, navigations 1, restores 1, 3000 -> 3000; 3 x back: reads 1, 3000 -> 3000; pixels changed 0
 SOURCE     RUN    PASS        source: read 3000 after 3000 (title 'C:\Users\pavel\AppData\Local\Temp\tc430\files\a_long.md - Markdown Viewer [Source] (100%)'); back: read 3000 after 3000
+WIDTH      RUN    PASS        there: read 3000 after 3000; back: read 3000 after 3000; pixels against before 0
+FOLLOWSYS  RUN    PASS        there: read 3000 after 3000; back: read 3000 after 3000; pixels against before 0
+REMOTEIMG  RUN    PASS        there: read 3000 after 3000; back: read 3000 after 3000; pixels against before 0
 AUTO-OFF   RUN    PASS        menu checked False; 'watch on' since start 0; after an append: 
-AUTO       RUN    PASS        checked True; reload 317 ms after the write; read 3000 after 3000; pixels changed 0; seam: change | reload ok auto 24875 | read 3000 | navigate 14 | restore 3000.00 | after 3000
-BURST      RUN    PASS        notifications 10, reloads 1: change | change | change | change | change | change | change | change | change | reload ok auto 25026 | read 3000 | navigate 15 | restore 3000.00 | after 3000
-RENAME     RUN    PASS        seam: change | change | reload ok auto 25044 | read 3000 | navigate 16 | restore 3000.00 | after 3000
+AUTO       RUN    PASS        checked True; reload 328 ms after the write; read 3000 after 3000; pixels changed 0; seam: change | reload ok auto 24875 | read 3000 | navigate 22 | restore 3000.00 | after 3000
+BURST      RUN    PASS        notifications 10, reloads 1: change | change | change | change | change | change | change | change | change | reload ok auto 25026 | read 3000 | navigate 23 | restore 3000.00 | after 3000
+RENAME     RUN    PASS        seam: change | change | reload ok auto 25044 | read 3000 | navigate 24 | restore 3000.00 | after 3000
 NEIGHBOUR  RUN    PASS        seam: 
 SAME       RUN    PASS        seam: change | reload same
-LOCKED     RUN    PASS        failed tries 2, reloads 1, boxes 0: change | reload fail 32 auto | reload fail 32 auto | reload ok auto 25070 | read 3000 | navigate 17 | restore 3000.00 | after 3000
-GONE       RUN    PASS        tries 4, box after 1303 ms: '...9m nem\u016F\u017Ee nal\u00E9zt uveden\u00FD soubor. The viewer still shows the content it read last. | [Button id=1] OK'; page pixels changed 0; seam: change | reload fail 2 auto | reload fail 2 auto | reload fail 2 auto | reload fail 2 auto | box 2
-RECREATE   RUN    PASS        read 3000 after 3000; seam: change | change | reload ok auto 24820 | read 3000 | navigate 18 | restore 3000.00 | after 3000
-CLAMP      RUN    PASS        offset read 3000 -> after 1470 (clamped by the shorter page); seam: change | change | reload ok auto 1259 | read 3000 | navigate 19 | restore 3000.00 | after 1470
+LOCKED     RUN    PASS        failed tries 2, reloads 1, boxes 0: change | reload fail 32 auto | reload fail 32 auto | reload ok auto 25070 | read 3000 | navigate 25 | restore 3000.00 | after 3000
+GONE       RUN    PASS        tries 4, box after 1317 ms: '...9m nem\u016F\u017Ee nal\u00E9zt uveden\u00FD soubor. The viewer still shows the content it read last. | [Button id=1] OK'; page pixels changed 0; seam: change | reload fail 2 auto | reload fail 2 auto | reload fail 2 auto | reload fail 2 auto | box 2
+RECREATE   RUN    PASS        read 3000 after 3000; seam: change | change | reload ok auto 24820 | read 3000 | navigate 26 | restore 3000.00 | after 3000
+CLAMP      RUN    PASS        offset read 3000 -> after 1470 (clamped by the shorter page); seam: change | change | reload ok auto 1259 | read 3000 | navigate 27 | restore 3000.00 | after 1470
 TWO-WIN    RUN    PASS        on at open True/True; off from window 2: False/False, 'watch off' 2, quiet append 0; on from window 1: True/True, 'watch on' 2
+LOADRACE   RUN    PASS        40 pairs of rebuilds; second during the load 33 times; offset lost 0 times (base 1470)
 FIRST      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 CFG        RUN    PASS        stored:  HKEY_CURRENT_USER\Software\Tandem Commander\Settings\Plugins Configuration\MDVIEW     AutoRefresh    REG_DWORD    0x1  End of search: 1 match(es) found.
-PERSIST    RUN    PASS        checked True; reload 330 ms after the write; seam: watch on | navigate 2 | change | reload ok auto 24862 | read 0 | navigate 3 | restore 0.00
+PERSIST    RUN    PASS        checked True; reload 337 ms after the write; seam: watch on | navigate 2 | change | reload ok auto 24862 | read 0 | navigate 3 | restore 0.00 | after 0
 SECOND     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 Registry: restored; identical=True; SHA-256 before 6806BC3F618C54723736BE9CB04E060F47E16A5694980F36DB1F17C1F5CB8F5C / after 6806BC3F618C54723736BE9CB04E060F47E16A5694980F36DB1F17C1F5CB8F5C
 
-Rows: PASS 21, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 26, FAIL 0, NOT DRIVEN 1. Left running: 0; fixture removed: True; registry restored+identical: True

@@ -127,6 +127,29 @@ inline void SalFormatScrollOffset(double y, wchar_t* buf, size_t bufLen)
     buf[i] = 0;
 }
 
+// --- which navigation completed (review 1 of feature 430) ----------------------------------
+//
+// The shared host reports a completed navigation as the "latest" one only when its address is
+// the address the plug-in navigated to last - compared without the fragment (a find match's jump
+// in the same page is the same document). Order is not enough: the cancelled completion of a page
+// that a newer rebuild replaced can come BEFORE the newer navigation's NavigationStarting
+// (measured: 14 of 40 quick scheme-change pairs lost the offset). NULL is no address.
+inline bool SalSameDocumentAddress(const wchar_t* a, const wchar_t* b)
+{
+    if (a == NULL || b == NULL)
+        return false;
+    while (*a != 0 && *a != L'#' && *b != 0 && *b != L'#')
+    {
+        if (*a != *b)
+            return false;
+        a++;
+        b++;
+    }
+    bool endA = *a == 0 || *a == L'#';
+    bool endB = *b == 0 || *b == L'#';
+    return endA && endB;
+}
+
 // --- the scroll-keep sequence --------------------------------------------------------------
 
 enum CSalScrollKeepAction

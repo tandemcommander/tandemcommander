@@ -4,6 +4,7 @@ read 3000
 navigate 3
 restore 3000.00
 after 3000
+reload ok f5 24829
 read 3000
 navigate 4
 restore 3000.00
@@ -13,11 +14,11 @@ navigate 5
 restore 3000.00
 after 3000
 read 3000
-navigate 8
+navigate 6
 restore 3000.00
 after 3000
 read 3000
-navigate 11
+navigate 9
 restore 3000.00
 after 3000
 read 3000
@@ -28,11 +29,43 @@ read 3000
 navigate 13
 restore 3000.00
 after 3000
+read 3000
+navigate 14
+restore 3000.00
+after 3000
+read 3000
+navigate 15
+restore 3000.00
+after 3000
+read 3000
+navigate 16
+restore 3000.00
+after 3000
+read 3000
+navigate 17
+restore 3000.00
+after 3000
+read 3000
+navigate 18
+restore 3000.00
+after 3000
+read 3000
+navigate 19
+restore 3000.00
+after 3000
+read 3000
+navigate 20
+restore 3000.00
+after 3000
+read 3000
+navigate 21
+restore 3000.00
+after 3000
 watch on
 change
 reload ok auto 24875
 read 3000
-navigate 14
+navigate 22
 restore 3000.00
 after 3000
 change
@@ -47,14 +80,14 @@ change
 change
 reload ok auto 25026
 read 3000
-navigate 15
+navigate 23
 restore 3000.00
 after 3000
 change
 change
 reload ok auto 25044
 read 3000
-navigate 16
+navigate 24
 restore 3000.00
 after 3000
 change
@@ -64,7 +97,7 @@ reload fail 32 auto
 reload fail 32 auto
 reload ok auto 25070
 read 3000
-navigate 17
+navigate 25
 restore 3000.00
 after 3000
 change
@@ -77,21 +110,21 @@ change
 change
 reload ok auto 24820
 read 3000
-navigate 18
+navigate 26
 restore 3000.00
 after 3000
 change
 change
 reload ok auto 1259
 read 3000
-navigate 19
+navigate 27
 restore 3000.00
 after 1470
 change
 change
 reload ok auto 24808
 read 1470
-navigate 20
+navigate 28
 restore 1470.00
 after 1470
 watch on
@@ -101,6 +134,420 @@ watch off
 watch on
 watch on
 watch off
+reload ok f5 24835
+read 1470
+navigate 29
+restore 1470.00
+after 1470
+read 1470
+navigate 31
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 32
+restore 1470.00
+after 1470
+read 1470
+navigate 33
+navigate 34
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 35
+restore 1470.00
+after 1470
+read 1470
+navigate 36
+navigate 37
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 38
+restore 1470.00
+after 1470
+read 1470
+navigate 39
+navigate 40
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 41
+restore 1470.00
+after 1470
+read 1470
+navigate 42
+navigate 43
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 44
+restore 1470.00
+after 1470
+read 1470
+navigate 45
+navigate 46
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 47
+restore 1470.00
+after 1470
+read 1470
+navigate 48
+navigate 49
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 50
+restore 1470.00
+after 1470
+read 1470
+navigate 51
+navigate 52
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 53
+restore 1470.00
+after 1470
+read 1470
+navigate 54
+navigate 55
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 56
+restore 1470.00
+after 1470
+read 1470
+navigate 57
+navigate 58
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 59
+restore 1470.00
+after 1470
+read 1470
+navigate 60
+navigate 61
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 62
+restore 1470.00
+after 1470
+read 1470
+navigate 63
+navigate 64
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 65
+restore 1470.00
+after 1470
+read 1470
+navigate 67
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 68
+restore 1470.00
+after 1470
+read 1470
+navigate 70
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 71
+restore 1470.00
+after 1470
+read 1470
+navigate 72
+navigate 73
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 74
+restore 1470.00
+after 1470
+read 1470
+navigate 75
+navigate 76
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 77
+restore 1470.00
+after 1470
+read 1470
+navigate 78
+navigate 79
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 80
+restore 1470.00
+after 1470
+read 1470
+navigate 81
+navigate 82
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 83
+restore 1470.00
+after 1470
+read 1470
+navigate 84
+navigate 85
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 86
+restore 1470.00
+after 1470
+read 1470
+navigate 87
+navigate 88
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 89
+restore 1470.00
+after 1470
+read 1470
+navigate 90
+navigate 91
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 92
+restore 1470.00
+after 1470
+read 1470
+navigate 93
+navigate 94
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 95
+restore 1470.00
+after 1470
+read 1470
+navigate 96
+navigate 97
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 98
+restore 1470.00
+after 1470
+read 1470
+navigate 99
+navigate 100
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 101
+restore 1470.00
+after 1470
+read 1470
+navigate 102
+navigate 103
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 104
+restore 1470.00
+after 1470
+read 1470
+navigate 105
+navigate 106
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 107
+restore 1470.00
+after 1470
+read 1470
+navigate 108
+navigate 109
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 110
+restore 1470.00
+after 1470
+read 1470
+navigate 111
+navigate 112
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 113
+restore 1470.00
+after 1470
+read 1470
+navigate 114
+navigate 115
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 116
+restore 1470.00
+after 1470
+read 1470
+navigate 117
+navigate 118
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 119
+restore 1470.00
+after 1470
+read 1470
+navigate 120
+navigate 121
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 122
+restore 1470.00
+after 1470
+read 1470
+navigate 123
+navigate 124
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 125
+restore 1470.00
+after 1470
+read 1470
+navigate 126
+navigate 127
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 128
+restore 1470.00
+after 1470
+read 1470
+navigate 129
+navigate 130
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 131
+restore 1470.00
+after 1470
+read 1470
+navigate 132
+navigate 133
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 134
+restore 1470.00
+after 1470
+read 1470
+navigate 135
+navigate 136
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 137
+restore 1470.00
+after 1470
+read 1470
+navigate 138
+restore 1470.00
+read 1470
+navigate 139
+after 1470
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 140
+restore 1470.00
+after 1470
+read 1470
+navigate 141
+restore 1470.00
+after 1470
+read 1470
+navigate 142
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 143
+restore 1470.00
+after 1470
+read 1470
+navigate 144
+restore 1470.00
+after 1470
+read 1470
+navigate 145
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 146
+restore 1470.00
+after 1470
+read 1470
+navigate 147
+restore 1470.00
+after 1470
+read 1470
+navigate 148
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 149
+restore 1470.00
+after 1470
 watch off
 watch on
 navigate 2

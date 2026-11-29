@@ -13,6 +13,7 @@
 #include "darkmenu.h"
 #include "../../common/salrandom.h" // feature 408: the token of the copy addresses
 #include "../../common/salnameorder.h" // feature 430: "is it the open file?" (rule 092)
+#include <dbt.h>                         // feature 430 (review 1): the watch lets a drive go
 
 CWindowQueue ViewerWindowQueue("MDView Viewers");
 CThreadQueue ThreadQueue("MDView Viewers");
@@ -897,6 +898,7 @@ struct CMdFileWatch
     HANDLE Dir = INVALID_HANDLE_VALUE;
     HANDLE Event = NULL;
     HANDLE Wait = NULL;
+    HDEVNOTIFY DevNotify = NULL; // review 1: "safely remove" of the folder's drive releases the watch
     OVERLAPPED Ov = {};
     bool Pending = false;
     std::string NameU8, ShortNameU8; // the file's name and its 8.3 alias (WTF-8; empty if none)
@@ -986,6 +988,15 @@ void CViewerWindow::UpdateWatch()
         StopWatch();
         return;
     }
+    // Review 1: the open folder handle would refuse a "safely remove" of its drive (as the core's
+    // panel watch would - snooper.cpp registers the same way); the window hears the query and lets
+    // the watch go (WM_DEVICECHANGE). Without the registration the watch only keeps the drive busy.
+    DEV_BROADCAST_HANDLE dbh;
+    ZeroMemory(&dbh, sizeof(dbh));
+    dbh.dbch_size = sizeof(dbh);
+    dbh.dbch_devicetype = DBT_DEVTYP_HANDLE;
+    dbh.dbch_handle = w->Dir;
+    w->DevNotify = RegisterDeviceNotificationW(HWindow, &dbh, DEVICE_NOTIFY_WINDOW_HANDLE);
     SeamLog(L"watch on");
 }
 
@@ -998,6 +1009,8 @@ void CViewerWindow::StopWatch()
     if (w == NULL)
         return;
     Watch = NULL;
+    if (w->DevNotify != NULL)
+        UnregisterDeviceNotification(w->DevNotify);
     if (w->Wait != NULL)
         UnregisterWaitEx(w->Wait, INVALID_HANDLE_VALUE); // waits for a running callback
     if (w->Pending && !HasOverlappedIoCompleted(&w->Ov))
@@ -1152,10 +1165,10 @@ void CViewerWindow::CycleScheme(int dir)
 }
 
 // feature 314: View > Page Width. The page is rebuilt exactly as for a scheme
-// change (it opens at the top: scripts are off and the shared host has no
-// scroll position), so choosing the level already in use is not rebuilt - but it
-// is still the user's last choice for the windows opened next (review 1: another
-// window may have stored a different level meanwhile).
+// change (since feature 430 the rebuild keeps the scroll offset), so choosing the
+// level already in use is not rebuilt - but it is still the user's last choice for
+// the windows opened next (review 1: another window may have stored a different
+// level meanwhile).
 void CViewerWindow::SelectPageWidth(int level)
 {
     if (level < 0 || level >= MDPW_COUNT)
@@ -1687,6 +1700,19 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_MD_WATCH: // feature 430: the watch's read completed
         OnWatchSignaled();
         return 0;
+
+    case WM_DEVICECHANGE: // feature 430 (review 1): the watched folder's drive is to be removed
+        if ((wParam == DBT_DEVICEQUERYREMOVE || wParam == DBT_DEVICEREMOVEPENDING ||
+             wParam == DBT_DEVICEREMOVECOMPLETE) &&
+            lParam != 0 && Watch != NULL &&
+            ((DEV_BROADCAST_HDR*)lParam)->dbch_devicetype == DBT_DEVTYP_HANDLE &&
+            ((DEV_BROADCAST_HANDLE*)lParam)->dbch_handle == Watch->Dir)
+        {
+            SeamLog(L"watch released for a drive removal");
+            StopWatch(); // the menu stays checked; F5 or the option starts a new watch
+            return TRUE;  // the removal may go on
+        }
+        break;
 
     case WM_TIMER:
         if (wParam == MD_COPYTIP_TIMER) // feature 408: the "Copied" notice ends

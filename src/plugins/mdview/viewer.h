@@ -47,7 +47,7 @@ public:
                         // dark menu when set (036 convention: reopen adopts)
     int PageWidth;      // MdPageWidth of THIS window's page (feature 314): taken from
                         // g_pageWidth at creation; a choice sets both, and only this
-                        // window is rebuilt (a rebuild opens the page at the top)
+                        // window is rebuilt (the rebuild keeps the scroll offset, 430)
 
     // Feature 408: the code block copy controls
     // (specs/408-mdview-code-copy/contracts/copy-address.md).

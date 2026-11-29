@@ -29251,6 +29251,20 @@ static void TestViewRefresh430()
     w.Stop();
     CHECK(w.TimerFired() == SRW_NONE && !w.IsWaiting() && !w.IsBoxOpen());
     CHECK(SAL_RELOAD_WAIT_MS == 300 && SAL_RELOAD_RETRIES == 3); // the maintainer's decisions
+
+    // --- which completion is the latest (review 1): the same document = the address without
+    // the fragment; a superseded page's completion (an older version) never is
+    const wchar_t* v5 = L"https://mdview.invalid/doc.html?v=5";
+    CHECK(SalSameDocumentAddress(v5, v5));
+    CHECK(SalSameDocumentAddress(L"https://mdview.invalid/doc.html?v=5#mdfind-2", v5));
+    CHECK(SalSameDocumentAddress(v5, L"https://mdview.invalid/doc.html?v=5#mdfind-0"));
+    CHECK(SalSameDocumentAddress(L"https://mdview.invalid/doc.html?v=5#a", L"https://mdview.invalid/doc.html?v=5#b"));
+    CHECK(!SalSameDocumentAddress(L"https://mdview.invalid/doc.html?v=4", v5));
+    CHECK(!SalSameDocumentAddress(L"https://mdview.invalid/doc.html?v=55", v5)); // not a prefix match
+    CHECK(!SalSameDocumentAddress(v5, L"https://mdview.invalid/doc.html?v=55"));
+    CHECK(!SalSameDocumentAddress(L"https://mdview.invalid/doc.html?v=5x#y", v5));
+    CHECK(!SalSameDocumentAddress(L"", v5) && SalSameDocumentAddress(L"", L"#x"));
+    CHECK(!SalSameDocumentAddress(NULL, v5) && !SalSameDocumentAddress(v5, NULL));
 }
 
 static void TestPluginIcons417()

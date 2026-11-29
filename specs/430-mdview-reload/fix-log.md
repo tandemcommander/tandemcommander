@@ -152,3 +152,58 @@ loading drops the target" and `CSalReloadWait` with 2 retries instead of 3 -> `8
 - `saltests.exe` -> saltests: 287674 checks, 0 failed
 - `reload430_probe` on the full build -> PASS 21, FAIL 0, NOT DRIVEN 0 (result_after_rows.txt)
 - `cvtab262_probe` -> PASS 16, FAIL 0; `dpi424_probe` -> PASS 7, FAIL 0
+
+## Review
+
+### Review 1 (independent agent, refute-first)
+
+Re-ran the probe (21/0), saltests, the encoding guard; drove F5 to the frame (PASS); checked the
+ten decisions (all followed; the excepted part's reason is §0.4) and the host's callers (codeview
+uses neither addition). Findings and what was done:
+
+- **MUST - a rebuild while the previous page is loading lost the offset** (the page at the top).
+  `latest` was decided by event order (the last `NavigationStarting` id); the cancelled
+  completion of the superseded page can arrive *before* the newer navigation's
+  `NavigationStarting`, was taken as the latest (success false) and dropped the target.
+  Reproduced by the reviewer (1 of 6 hits) and by the new probe row **LOADRACE** (a scheme change,
+  a spin of 0-30 ms, the change back, 40 pairs) on the build before the fix:
+  `result_race_before_rows.txt` - second rebuild during the load 32 times, **offset lost 14
+  times**. Fix: the host records each own-document navigation's address by navigation id and
+  reports `latest` only when the completed navigation's address equals - without the fragment -
+  the address `Navigate()` was asked for last (`SalSameDocumentAddress`,
+  `src/common/salviewrefresh.h`, 10 saltests checks; an unrecorded id is never the latest; the map
+  is bounded). After: LOADRACE second rebuild during the load 33 times, **offset lost 0 times**.
+  Contract and architecture 11 updated.
+- **SHOULD - F5 inside the page not driven**: rows **PAGEF5** (F5 posted to the page's render
+  widget, the engine's AcceleratorKeyPressed + `webglue.cpp` key map) and **FRAMEF5** (the frame's
+  accelerator table). FRAMEF5 PASS. PAGEF5 got no reload - and its control, F9 (in the same key
+  map since 021) posted the same way, changed nothing either: posted keys do not reach the
+  engine's accelerator event on the hidden desktop. PAGEF5 is **NOT DRIVEN**, a line of the
+  release checklist (a real F5 with the focus in the page).
+- NOTE - rebuild routes without a row: rows **WIDTH** (Wide and back), **FOLLOWSYS** (twice),
+  **REMOTEIMG** (twice) added - 3000 -> 3000, 0 px against the capture before. (First attempt
+  failed for a probe reason: the backed-up configuration stores Page Width = Wide, so "Wide" was
+  no change; the probe now sets Normal first and compares with a capture taken just before.)
+- NOTE - stale comments ("a rebuild opens the page at the top") in `viewer.cpp` above
+  `SelectPageWidth` and in `viewer.h` (`PageWidth`): corrected.
+- NOTE - the open folder handle: measured with `probe/dirhandle430.ps1`
+  (`result_dirhandle.txt`): with a handle like the watch's, renaming the watched folder, deleting
+  a file in it and deleting the folder are allowed; **renaming its parent is refused**. That is
+  the nature of a folder watch (the core's panel watch and Explorer's do the same) and it holds
+  only while a viewer window with Automatic refresh on shows a file there - recorded as a limit
+  (CHANGELOG). A "safely remove" of the folder's drive would be refused the same way: the watch
+  now registers its handle for device notifications (as `snooper.cpp` does) and releases itself
+  on `DBT_DEVICEQUERYREMOVE` / `REMOVEPENDING` / `REMOVECOMPLETE` (severity 4, fixed here; a USB
+  removal cannot be driven on this machine - a line of the release checklist).
+- NOTE - an automatic reload's error box can hold off an installer's unattended close until
+  someone clicks OK: accepted - every viewer box behaves so (feature 088/143, fail-safe, nothing
+  lost); the box comes only after four failed reads of a file that went away.
+- NOTE - the watch can stop silently (a broken watch, a drive removal) while the menu stays
+  checked; F5 or switching the option starts it again - documented in the code, a limit in the
+  CHANGELOG entry.
+- NOTE - the "before" run (Release build, no seam) is weak where rows read the seam: true; its
+  real negative controls are the pixel rows (SCHEME / RAPID 112,212 px) and LOADRACE before the
+  fix (14 lost) - stated in the closing report.
+
+Checks after the fixes: `.\build.cmd` BUILD SUCCEEDED; `saltests: 287684 checks, 0 failed`;
+`reload430_probe` **PASS 26, FAIL 0, NOT DRIVEN 1** (PAGEF5), registry restored and identical.

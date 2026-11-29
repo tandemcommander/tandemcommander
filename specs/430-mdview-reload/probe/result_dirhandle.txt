@@ -1,0 +1,4 @@
+rename the watched folder: allowed
+rename its parent: refused (Exception calling "Move" with "2" argument(s): "Přístup k cestě C:\Users\pavel\AppData\Local\Temp\tc430h\parent byl odepřen.")
+delete a file in it: allowed
+delete the folder (recursive): allowed
