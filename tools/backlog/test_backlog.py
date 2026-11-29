@@ -1954,6 +1954,145 @@ class AttachTests(F344):
         self.assertFalse((self.root / "backlog" / "items" / DISK).exists())
 
 
+class AttachReviewTests(AttachTests):
+    """Findings of the independent review of feature 429 (each a test that failed before its fix)."""
+
+    def test_a_refused_replace_keeps_the_old_spelling(self):
+        mb = 1024 * 1024
+        self.attach("a.bin", b"a" * (5 * mb))
+        self.attach("b.bin", b"b" * (10 * mb))
+        self.attach("c.bin", b"c" * (10 * mb))
+        code, obj = self.attach("A.BIN", b"x" * (6 * mb), "--on-collision", "replace")
+        self.assertEqual(code, 1)
+        self.assertIn("25 MB", obj["refused"])
+        self.assertEqual((self.adir() / "a.bin").read_bytes(), b"a" * (5 * mb))
+
+    def test_a_replace_that_changes_case_reports_both_spellings(self):
+        self.attach("f5.txt", b"old")
+        code, obj = self.attach("F5.TXT", b"new", "--on-collision", "replace")
+        self.assertEqual(code, 0, obj)
+        written = [p for p in obj["written"] if "/attachments/" in p]
+        self.assertEqual(sorted(written), sorted([f"backlog/items/{DISK}/attachments/f5.txt",
+                                                  f"backlog/items/{DISK}/attachments/F5.TXT"]))
+        self.assertEqual([p.name for p in self.adir().iterdir()], ["F5.TXT"])
+
+    def test_short_names_and_invisible_characters_are_refused(self):
+        for name, why in {"LONGFI~1.TXT": "short name", "a‮txt.exe": "invisible", "a​b.txt": "invisible",
+                          "﻿a.txt": "invisible", "a\ud800.txt": "surrogate", "COM0.txt": "reserved",
+                          "LPT¹": "reserved", "\U0001F600" * 61: "longer"}.items():
+            code, obj = self.attach(name)
+            self.assertEqual(code, 1, name)
+            self.assertIn(why, obj["refused"], name)
+        self.assertEqual(self.attach("\U0001F600" * 60)[0], 0)
+        self.assertEqual(self.attach("draft~a.txt")[0], 0)
+
+    def test_another_name_of_an_existing_file_is_never_overwritten(self):
+        self.attach("keep.txt", b"precious")
+        real_exists = Path.exists
+
+        def alias_exists(path):
+            # the file system resolves 'alias.txt' to keep.txt (as Windows does for a short name)
+            return True if path.name == "alias.txt" else real_exists(path)
+        Path.exists = alias_exists
+        try:
+            code, obj = self.attach("alias.txt", b"other")
+        finally:
+            Path.exists = real_exists
+        self.assertEqual(code, 1, obj)
+        self.assertIn("another name", obj["refused"])
+        self.assertEqual((self.adir() / "keep.txt").read_bytes(), b"precious")
+
+    def test_replacing_a_read_only_attachment_works(self):
+        self.attach("ro.txt", b"one")
+        os.chmod(self.adir() / "ro.txt", 0o444)
+        code, obj = self.attach("RO.txt", b"two", "--on-collision", "replace")
+        self.assertEqual(code, 0, obj)
+        self.assertEqual((self.adir() / "RO.txt").read_bytes(), b"two")
+
+    def test_attachments_that_is_a_file_is_a_refusal_not_a_traceback(self):
+        (self.root / "backlog" / "items" / DISK / "attachments").write_bytes(b"x")
+        code, obj = self.attach("a.txt")
+        self.assertEqual(code, 1)
+        self.assertIn("is a file", obj["refused"])
+
+    def test_wrapped_and_unpadded_base64_is_accepted(self):
+        data = bytes(range(200))
+        enc = base64.b64encode(data).decode("ascii")
+        wrapped = "\n".join(enc[i:i + 76] for i in range(0, len(enc), 76))
+        code, obj = self.run_json("--json", "--input-json", "-", "attach", DISK, "--name", "w.bin",
+                                  stdin=json.dumps({"base64": wrapped}))
+        self.assertEqual(code, 0, obj)
+        code, obj = self.run_json("--json", "--input-json", "-", "attach", DISK, "--name", "u.bin",
+                                  stdin=json.dumps({"base64": base64.b64encode(b"ab").decode("ascii").rstrip("=")}))
+        self.assertEqual(code, 0, obj)
+        self.assertEqual((self.adir() / "w.bin").read_bytes(), data)
+        self.assertEqual((self.adir() / "u.bin").read_bytes(), b"ab")
+
+    def test_a_refused_numbered_attach_has_no_stored_as_notice(self):
+        saved = backlog.ATTACH_MAX_COUNT
+        backlog.ATTACH_MAX_COUNT = 1
+        try:
+            self.attach("f.txt")
+            code, obj = self.attach("F.txt", b"x", "--on-collision", "number")
+        finally:
+            backlog.ATTACH_MAX_COUNT = saved
+        self.assertEqual(code, 1)
+        self.assertEqual(obj["notices"], [])
+
+    def test_new_refuses_a_text_that_holds_a_section(self):
+        code, obj = self.run_json("--json", "--input-json", "-", "new", "--type", "bug", "--severity", "3", "--area", "viewer",
+                                  stdin=json.dumps({"title": "Injected", "expected": "x\n\n## Decisions\n\n- injected"}))
+        self.assertEqual(code, 1, obj)
+        self.assertIn("heading", obj["refused"])
+        self.assertFalse((self.root / "backlog" / "items" / "injected").exists())
+
+    def test_heading_variants_markdown_shows_are_refused(self):
+        for text in ("- a\r## Approach", " ## Approach", "   # T", "Approach\n---", "Title\n===="):
+            code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Notes",
+                                      stdin=json.dumps({"markdown": text}))
+            self.assertEqual(code, 1, repr(text))
+        for text in ("- a\n---", "| a |\n|---|", "para\n\n---", "    ## indented code"):
+            code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Notes",
+                                      stdin=json.dumps({"markdown": text}))
+            self.assertEqual(code, 0, repr(text))
+
+    def test_an_unclosed_fence_is_refused(self):
+        # it would turn every later section into code: Approach and Notes would vanish
+        before = item(self.root, DISK).read_bytes()
+        code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Decisions",
+                                  stdin=json.dumps({"append": "- a\n\n```\nunclosed"}))
+        self.assertEqual(code, 1, obj)
+        self.assertIn("unclosed", obj["refused"])
+        self.assertEqual(item(self.root, DISK).read_bytes(), before)
+
+    def test_decision_count_skips_code(self):
+        self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Decisions",
+                      stdin=json.dumps({"markdown": "- one\n\n```\n- not\n* not\n```"}))
+        board = self.run_json("board", "--json")[1]
+        row = next(r for s in board["sections"] for r in s["rows"] if r.get("slug") == DISK)
+        self.assertEqual(row["decisions"], 1)
+
+    def test_removed_imports_ignore_the_users_color_config(self):
+        if not shutil.which("git"):
+            self.skipTest("git not installed")
+
+        def g(*a):
+            subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@t",
+                            "-c", "core.autocrlf=false", *a], check=True, capture_output=True)
+        for path in self.root.rglob("*"):
+            if path.is_file():
+                path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
+        g("init", "-q")
+        g("add", "-A")
+        g("commit", "-q", "-m", "fixture")
+        slug = backlog.imported_item(backlog.Backlog(self.root), 5)
+        self.run_json("--json", "--input-json", "-", "remove", slug, stdin=json.dumps({"reason": "gone"}))
+        g("add", "-A")
+        g("commit", "-q", "-m", "removed")
+        g("config", "color.ui", "always")
+        self.assertIn(5, backlog.removed_imports(self.root))
+
+
 class AttachRefTests(F344):
     """Attachments read from git objects (--ref main): listed with sizes, bytes only on demand."""
 

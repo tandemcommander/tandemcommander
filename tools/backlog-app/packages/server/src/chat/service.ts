@@ -128,6 +128,8 @@ interface LiveChat {
   streamed: boolean;
   /** The item as it was when the running turn's message was sent (what proposals are made from). */
   item: Item | null;
+  /** `reported` before the running turn's outcomes block, or null when it carried none. */
+  reportedBefore: number | null;
 }
 
 /**
@@ -353,6 +355,9 @@ export class ChatService {
 
   /** Most live processes. */
   private readonly maxLive: number;
+
+  /** Proposals being applied now (`<slug> <id>`). */
+  private readonly applying = new Set<string>();
 
   /** When the running turns' files were last written, by slug. */
   private readonly lastSave = new Map<string, number>();
@@ -584,6 +589,7 @@ export class ChatService {
     // Data blocks before the text (feature 429): what happened to Claude's proposals, a change of
     // the item made outside the conversation, the attachments added with this message.
     const blocks: string[] = [];
+    const reportedBefore = conversation.reported;
     const outcomes = takeOutcomes(conversation);
     if (outcomes) blocks.push(outcomes);
     if (!first && item && conversation.itemRevision && conversation.itemRevision !== item.revision) {
@@ -651,6 +657,7 @@ export class ChatService {
     process.turn = turn;
     process.streamed = false;
     process.item = item;
+    process.reportedBefore = outcomes ? reportedBefore : null;
     process.limit = setTimeout(
       () => void this.stop(slug, "the reply took longer than the time limit"),
       this.turnTimeoutMs,
@@ -692,6 +699,7 @@ export class ChatService {
       done: Promise.resolve({ code: null, stdout: "", stderr: "", timedOut: false }),
       streamed: false,
       item: null,
+      reportedBefore: null,
     };
     const started = startProcess(
       command.file,
@@ -792,7 +800,13 @@ export class ChatService {
     turn.endedAt = new Date().toISOString();
     live.turn = null;
     // Feature 429: the reply's proposal blocks (closed blocks only, also of a stopped reply).
-    recordProposals(this.get(live.slug), turn, live.item);
+    const conversation = this.get(live.slug);
+    recordProposals(conversation, turn, live.item);
+    // A turn that failed may never have reached Claude: its outcomes are told again (review 429).
+    if (state === "failed" && live.reportedBefore !== null) {
+      conversation.reported = Math.min(conversation.reported, live.reportedBefore);
+    }
+    live.reportedBefore = null;
     this.save(this.get(live.slug));
     this.emit(
       state === "done"
@@ -902,9 +916,8 @@ export class ChatService {
     if (this.services.source() !== "main") return inTree;
     const root = this.services.ctx.repo.root;
     const side = join(this.services.ctx.state.file(SIDE_WORKTREE_FOLDER), ...inTree.split("/"));
-    if (!existsSync(join(root, ...inTree.split("/"))) && existsSync(side)) {
-      return side.slice(root.length + 1).replaceAll("\\", "/");
-    }
+    // The side worktree holds main's bytes (also of an attachment replaced during the run).
+    if (existsSync(side)) return side.slice(root.length + 1).replaceAll("\\", "/");
     return inTree;
   }
 
@@ -972,6 +985,33 @@ export class ChatService {
     if (proposal.state !== "open" && proposal.state !== "refused") {
       throw new ApiError("invalid-request", `the proposal is ${proposal.state}`);
     }
+    // One apply of a proposal at a time (review 429: two tabs applying it at once wrote twice).
+    const key = `${slug} ${id}`;
+    if (this.applying.has(key)) throw new ApiError("busy", "this proposal is being applied already");
+    this.applying.add(key);
+    try {
+      return await this.applyOnce(slug, conversation, proposal, request);
+    } finally {
+      this.applying.delete(key);
+    }
+  }
+
+  /**
+   * The body of {@link ChatService.apply}, under the proposal's in-flight guard.
+   *
+   * @param slug - The planned item.
+   * @param conversation - The conversation the proposal belongs to.
+   * @param proposal - The proposal.
+   * @param request - The request.
+   * @returns The answer and the proposal.
+   */
+  private async applyOnce(
+    slug: string,
+    conversation: Conversation,
+    proposal: Proposal,
+    request: { base: Base; payload?: ProposalPayload | undefined; force?: boolean | undefined },
+  ): Promise<ApplyAnswer & { proposal: Proposal }> {
+    const id = proposal.id;
     const payload = payloadToApply(proposal, request.payload);
     const changesItem = payload.kind !== "new-item";
     if (changesItem && this.services.gate().frozenSlug === slug) {
@@ -1003,14 +1043,26 @@ export class ChatService {
     } catch (error) {
       // The tool's refusal is the proposal's outcome (it may be edited and applied again); any
       // other error (gate, changed underneath, frozen) leaves it open.
-      if (error instanceof ApiError && error.code === "refused") {
+      if (error instanceof ApiError && error.code === "refused" && this.current(conversation)) {
         this.decide(conversation, proposal, "refused", error.message, null);
       }
       throw error;
     }
     const created = payload.kind === "new-item" ? (answer.changes[0]?.slugs[0] ?? null) : null;
-    this.decide(conversation, proposal, "applied", created, payload);
+    // A conversation reset while the change ran is archived; its proposal is not written back over
+    // the new conversation (review 429).
+    if (this.current(conversation)) this.decide(conversation, proposal, "applied", created, payload);
     return { ...answer, proposal };
+  }
+
+  /**
+   * Whether a conversation object is still the item's conversation (not replaced by a reset).
+   *
+   * @param conversation - The object.
+   * @returns True when it is the one the service holds.
+   */
+  private current(conversation: Conversation): boolean {
+    return this.conversations.get(conversation.slug) === conversation;
   }
 
   /**

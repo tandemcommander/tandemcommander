@@ -434,7 +434,9 @@ export function ProposalCard({
       apiPost<ChangeResult & { proposal: Proposal }>(
         `/api/items/${slug}/chat/proposals/${proposal!.id}/apply`,
         {
-          base: {},
+          // The item's revision (review 429): a change made since the card was shown is refused
+          // by the write queue as changed underneath; a new item does not change the planned one.
+          base: item && (payload ?? proposal!.payload)?.kind !== "new-item" ? { item: item.revision } : {},
           ...(payload ? { payload } : {}),
           ...(force ? { force: true } : {}),
         },

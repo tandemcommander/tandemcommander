@@ -81,7 +81,7 @@ test("Q7: the conversation window shows the essentials, streams a reply, keeps i
   // A new conversation is empty.
   await chat.getByRole("button", { name: "New conversation" }).click();
   await expect(chat.getByLabel("Claude")).toHaveCount(0, { timeout: 10_000 });
-  await expect(chat.getByText(/Ask about this item/)).toBeVisible();
+  await expect(chat.getByText(/Plan this item with Claude/)).toBeVisible();
   // The item page says nothing changed in the backlog: the item is still open in Next.
   await page.reload();
   await expect(page.getByText("Next #2")).toBeVisible({ timeout: 15_000 });

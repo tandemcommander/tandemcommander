@@ -16,6 +16,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { ChangeResult, Conversation, Item, Proposal, Tray } from "@backlog-app/shared";
+import { ApiError } from "@backlog-app/shared";
 import { ChatService } from "../src/chat/service.ts";
 import { checkRequest, MAX_UPLOAD_BODY_BYTES } from "../src/gate/rules.ts";
 import { SessionAuth } from "../src/gate/token.ts";
@@ -339,6 +340,50 @@ describe("feature 429", () => {
       expect(treeHashes(root)).toEqual(before);
     });
 
+    it("two applies of one proposal at once write once (review 429)", async () => {
+      await talk("PROPOSE-DECISION PROPOSE-NEWITEM");
+      const [a, b] = await Promise.all([
+        app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} }),
+        app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} }),
+      ]);
+      expect([a.status, b.status].sort()).toEqual([200, 409]);
+      expect((await section("Decisions"))?.split("\n").length).toBe(1);
+      const [c, d] = await Promise.all([
+        app.post(`/api/items/${FTP}/chat/proposals/1.2/apply`, { base: {} }),
+        app.post(`/api/items/${FTP}/chat/proposals/1.2/apply`, { base: {} }),
+      ]);
+      expect([c.status, d.status].sort()).toEqual([200, 409]);
+      const conversation = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      expect(conversation.proposals.map((p) => p.state)).toEqual(["applied", "applied"]);
+    });
+
+    it("a reset while a proposal is applied is not undone (review 429)", async () => {
+      await talk("PROPOSE-DECISION");
+      const applying = app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} });
+      await new Promise((r) => setTimeout(r, 30));
+      expect((await app.post(`/api/items/${FTP}/chat/reset`, {})).status).toBe(200);
+      expect((await applying).status).toBe(200);
+      const fresh = new ChatService(app.services).get(FTP);
+      expect(fresh.turns).toHaveLength(0);
+      expect(fresh.proposals).toHaveLength(0);
+    });
+
+    it("outcomes carried by a failed turn are told again (review 429)", async () => {
+      await talk("PROPOSE-DECISION");
+      await app.post(`/api/items/${FTP}/chat/proposals/1.1/dismiss`, {});
+      await app.post(`/api/items/${FTP}/chat/stop`, {});
+      process.env["FAKE_CHAT_MODE"] = "crash";
+      const sent = await app.post(`/api/items/${FTP}/chat/messages`, { text: "first try" });
+      expect(sent.status).toBe(200);
+      await until(async () => {
+        const c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+        return c.turns.at(-1)?.state === "failed";
+      });
+      delete process.env["FAKE_CHAT_MODE"];
+      await talk("second try");
+      expect(lastMessage()).toContain("- 1.1 dismissed by the maintainer");
+    });
+
     it("an unknown proposal id is not found", async () => {
       await talk("hello");
       expect((await app.post(`/api/items/${FTP}/chat/proposals/9.9/apply`, { base: {} })).status).toBe(404);
@@ -606,6 +651,35 @@ describe("feature 429", () => {
         issues: { number: number; imported: string | null }[];
       };
       expect(listed.issues.find((i) => i.number === 40)?.imported).toBe(results[0]!.slug);
+    });
+
+    it("a batch stopped by the gate still answers with the issues imported so far (review 429)", async () => {
+      const real = app.services.tool.change.bind(app.services.tool);
+      let calls = 0;
+      // The second import finds the gate closed (a run took the lock meanwhile).
+      app.services.tool.change = async (...args: Parameters<typeof real>) => {
+        if (args[0][0] === "import-github" && ++calls === 2)
+          throw new ApiError("gate-closed", "a run started");
+        return real(...args);
+      };
+      const answer = await app.post("/api/import-github/batch", {
+        base: {},
+        issues: [
+          { number: 40, area: "viewer", type: "bug", severity: 6 },
+          { number: 43, area: "viewer", type: "feature", severity: 3 },
+          { number: 42, area: "viewer", type: "bug", severity: 3 },
+        ],
+      });
+      app.services.tool.change = real;
+      expect(answer.status, JSON.stringify(answer.json)).toBe(200);
+      const results = (answer.json as { results: { number: number; ok: boolean; refused: string | null }[] })
+        .results;
+      expect(results.map((r) => [r.number, r.ok])).toEqual([
+        [40, true],
+        [43, false],
+        [42, false],
+      ]);
+      expect(results[1]!.refused).toContain("a run started");
     });
 
     it("previews a label without writing or a tray entry", async () => {

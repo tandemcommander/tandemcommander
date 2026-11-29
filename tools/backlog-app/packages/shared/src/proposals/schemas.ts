@@ -48,18 +48,33 @@ const Slug = z
  */
 export function sectionTextHeading(text: string): string | null {
   let fence: string | null = null;
-  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
+  let prev = "";
+  for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
     const s = line.trimStart();
     if (fence) {
       if (s.startsWith(fence)) fence = null;
+      prev = "";
       continue;
     }
     if (s.startsWith("```") || s.startsWith("~~~")) {
       fence = s.slice(0, 3);
+      prev = "";
       continue;
     }
-    if (/^#{1,2}(\s|$)/.test(line)) return line;
+    if (/^ {0,3}#{1,2}(\s|$)/.test(line)) return line;
+    // a setext heading: a paragraph line underlined with '=' or '-'
+    if (
+      /^ {0,3}(=+|-+)\s*$/.test(line) &&
+      prev.trim() &&
+      !/^\s*([-*+]|\d+[.)])\s/.test(prev) &&
+      !/^\s*[|>]/.test(prev)
+    ) {
+      return `${prev} / ${line}`;
+    }
+    prev = line;
   }
+  // an unclosed fence would turn every later section of the item into code
+  if (fence) return `an unclosed ${fence} code fence`;
   return null;
 }
 
@@ -71,7 +86,10 @@ export const SectionText = z
   .string()
   .min(1)
   .max(20_000)
-  .refine((text) => sectionTextHeading(text) === null, "must not hold a '#' or '##' heading line")
+  .refine(
+    (text) => sectionTextHeading(text) === null,
+    "must not hold a '#' or '##' heading line or an unclosed code fence",
+  )
   .refine((text) => text.trim().length > 0, "must not be empty");
 
 /** The reason Claude gives for a proposal. */

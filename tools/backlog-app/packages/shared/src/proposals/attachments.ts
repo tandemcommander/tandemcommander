@@ -22,14 +22,13 @@ export const ATTACHMENT_NAME_MAX = 120;
 /** The largest request body of an upload: the base64 of 10 MB plus the JSON around it. */
 export const ATTACHMENT_MAX_BODY = 15 * 1024 * 1024;
 
-/** Windows device names (also with an extension). */
+/** Windows device names (also with an extension), with `0` and the superscript digits. */
 const RESERVED = new Set([
   "CON",
   "PRN",
   "AUX",
   "NUL",
-  ...Array.from({ length: 9 }, (_, i) => `COM${i + 1}`),
-  ...Array.from({ length: 9 }, (_, i) => `LPT${i + 1}`),
+  ...[..."0123456789¹²³"].flatMap((d) => [`COM${d}`, `LPT${d}`]),
 ]);
 
 /**
@@ -41,11 +40,17 @@ const RESERVED = new Set([
 export function attachmentNameProblem(name: string): string | null {
   if (!name) return "the name is empty";
   if (name.normalize("NFC") !== name) return "the name must be in Unicode normal form C";
-  if ([...name].length > ATTACHMENT_NAME_MAX)
-    return `the name is longer than ${ATTACHMENT_NAME_MAX} characters`;
+  if (/\p{Cs}/u.test(name)) return "the name contains an unpaired surrogate (not valid Unicode)";
+  // Windows counts UTF-16 units, as a JavaScript string does (an emoji is two)
+  if (name.length > ATTACHMENT_NAME_MAX) return `the name is longer than ${ATTACHMENT_NAME_MAX} characters`;
   if ([...name].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)) {
     return "the name contains a control character";
   }
+  if (/\p{Cf}/u.test(name)) {
+    return "the name contains an invisible formatting character (bidi override, zero-width, BOM)";
+  }
+  if (/~\d/.test(name))
+    return "a '~' followed by a digit looks like a Windows short name (8.3) of another file";
   if (/[<>:"/\\|?*]/.test(name)) return "the name contains a character Windows forbids in file names";
   if (name.startsWith(".")) return "the name must not start with a dot";
   if (name.endsWith(".") || name.endsWith(" ")) return "the name must not end with a dot or a space";

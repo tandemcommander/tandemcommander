@@ -738,7 +738,13 @@ export function backlogWriteRoutes(services: Services): Hono {
           results.push({ number: issue.number, ok: false, slug: null, refused: error.message });
           continue;
         }
-        throw error;
+        // Anything else (the gate closed, changed underneath): this and the later issues are not
+        // imported; the answer still lists what was (review 429).
+        const why = error instanceof Error ? error.message : String(error);
+        for (const rest of body.issues.slice(body.issues.indexOf(issue))) {
+          results.push({ number: rest.number, ok: false, slug: null, refused: `not imported: ${why}` });
+        }
+        break;
       }
     }
     const board = (await services.read.snapshot()).board.revision;

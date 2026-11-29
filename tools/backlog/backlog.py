@@ -120,7 +120,10 @@ ATTACH_MAX_COUNT = 100
 ATTACH_NAME_MAX = 120
 ATTACH_FORBIDDEN = set('<>:"/|?*') | {chr(92)}  # chr(92): the backslash
 LIST_LINE_RE = re.compile(r"^\s*([-*+]|\d+[.)])\s")
-ATTACH_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
+# Microsoft's documented device names, with the superscript digits (review 429)
+ATTACH_RESERVED = ({"CON", "PRN", "AUX", "NUL"} | {f"{p}{d}" for p in ("COM", "LPT") for d in "0123456789¹²³"})
+# an 8.3 short name ("LONGFI~1.TXT") is another name of some long-named file: never accepted
+ATTACH_SHORT_NAME_RE = re.compile(r"~\d")
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SLUG_MAX = 60
@@ -199,7 +202,9 @@ _WRITTEN: list = []
 
 
 def record(path: Path) -> None:
-    if path not in _WRITTEN:
+    # by spelling: Path equality ignores case on Windows, and a replace that changes the case of an
+    # attachment writes both spellings (review 429)
+    if str(path) not in (str(p) for p in _WRITTEN):
         _WRITTEN.append(path)
 
 
@@ -562,20 +567,30 @@ def render_item(item: Item) -> str:
 
 
 def section_text_heading(lines: list) -> str | None:
-    """The first '#' or '##' heading line of a section's text outside fenced code blocks (the
-    fence rule of headings()), or None (feature 429)."""
-    fence = None
+    """The first level-1 or level-2 heading of a section's text outside fenced code blocks (the
+    fence rule of headings()), or None (feature 429). As Markdown shows them: '#' / '##' after up
+    to three spaces, and a line underlined with '=' or '-' (a setext heading, review 429)."""
+    fence, prev = None, ""
     for line in lines:
         s = line.lstrip()
         if fence:
             if s.startswith(fence):
                 fence = None
+            prev = ""
             continue
         if s.startswith("```") or s.startswith("~~~"):
             fence = s[:3]
+            prev = ""
             continue
-        if re.match(r"^#{1,2}(\s|$)", line):
+        if re.match(r"^ {0,3}#{1,2}(\s|$)", line):
             return line
+        if re.match(r"^ {0,3}(=+|-+)\s*$", line) and prev.strip() and not LIST_LINE_RE.match(prev) \
+                and not prev.lstrip().startswith(("|", ">")):
+            return f"{prev} / {line}"
+        prev = line
+    if fence:
+        # an unclosed fence would turn every later section of the item into code (review 429)
+        return f"an unclosed {fence} code fence"
     return None
 
 
@@ -1542,6 +1557,15 @@ def refuse_invalid_header(bl: Backlog, header: dict, slug: str) -> None:
         raise Refused("invalid values: " + "; ".join(errs))
 
 
+def refuse_heading_texts(texts: dict) -> None:
+    """Refuse a text of a new item that holds a section heading (feature 429, review: a text must
+    never create a section of its own)."""
+    for key, text in texts.items():
+        heading = section_text_heading(body_text(text).split("\n")) if text else None
+        if heading is not None:
+            raise Refused(f"the text of {key} must not hold a '#' or '##' heading line or an unclosed code fence: {heading!r}")
+
+
 def create_item(bl: Backlog, header: dict, slug: str | None, problem="", evidence="", expected="",
                 extra: dict | None = None, check_body: bool = False) -> Item:
     """check_body: refuse a body that breaks the body rules before anything is
@@ -1558,6 +1582,9 @@ def create_item(bl: Backlog, header: dict, slug: str | None, problem="", evidenc
         title = other.header.get("title", "?") if other else "?"
         raise Refused(f"item '{slug}' already exists ({title}); choose another title or pass --slug")
     refuse_invalid_header(bl, header, slug)
+    if check_body:
+        refuse_heading_texts({"problem": problem, "evidence": evidence, "expected": expected,
+                              **{k.lower(): v for k, v in (extra or {}).items() if v}})
     text = new_item_text(header, problem, evidence, expected, extra)
     if check_body:
         errs = [m for _, _, m in body_findings(parse_item(folder, data=text.encode("utf-8")))]
@@ -2118,7 +2145,9 @@ def removed_imports(root: Path) -> dict:
                               capture_output=True, text=True, encoding="utf-8")
         if head.returncode != 0:
             return {}
-        res = subprocess.run(["git", "-C", str(root), "log", "-p", "--format=commit %h", "-G", r"^source: github#[0-9][0-9]*$",
+        # --no-color / --no-ext-diff: the parse must not depend on the user's git config (review 429)
+        res = subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", "log", "-p", "--no-color", "--no-ext-diff",
+                              "--format=commit %h", "-G", r"^source: github#[0-9][0-9]*$",
                               "--", ":(glob)backlog/items/*/desc.md"],
                              capture_output=True, text=True, encoding="utf-8", errors="replace")
     except OSError as e:
@@ -2227,7 +2256,9 @@ def cmd_attach(bl: Backlog, args) -> int:
     problem = attachment_name_problem(name)
     if problem:
         raise Refused(f"attachment name '{name}': {problem}")
-    raw = (args.base64 or "").strip()
+    # standard base64; line breaks (MIME style) and missing padding are accepted
+    raw = re.sub(r"\s+", "", args.base64 or "")
+    raw += "=" * (-len(raw) % 4)
     try:
         data = base64.b64decode(raw, validate=True)
     except (ValueError, binascii.Error):
@@ -2236,9 +2267,13 @@ def cmd_attach(bl: Backlog, args) -> int:
         raise Refused("the file is empty")
     if len(data) > ATTACH_MAX_FILE:
         raise Refused(f"attachment {name} is {len(data)} bytes - the limit is {ATTACH_MAX_FILE} bytes (10 MB) per file")
+    adir = it.folder / ATTACH_DIR
+    if adir.exists() and not adir.is_dir():
+        raise Refused(f"{rel(bl.root, adir)} is a file, not a folder - remove it first")
     existing = list_attachments(bl.src, it.folder)
     same = next((n for n, _ in existing if n.casefold() == name.casefold()), None)
     verb = "attached"
+    old_spelling = None  # removed only once every check passed (review 429: never lose the old file)
     if same is not None:
         if args.on_collision == "refuse":
             raise Refused(f"an attachment named {same} exists (same name ignoring case) - replace it or keep both")
@@ -2246,8 +2281,7 @@ def cmd_attach(bl: Backlog, args) -> int:
             verb = "replaced"
             if same != name:
                 # the old spelling goes; the new name is what the maintainer chose
-                (it.folder / ATTACH_DIR / same).unlink()
-                record(it.folder / ATTACH_DIR / same)
+                old_spelling = same
             existing = [(n, s) for n, s in existing if n != same]
         else:
             stem, dot, ext = name.rpartition(".") if "." in name[1:] else (name, "", "")
@@ -2261,13 +2295,31 @@ def cmd_attach(bl: Backlog, args) -> int:
             if attachment_name_problem(candidate):
                 raise Refused(f"no free name for {name}: {attachment_name_problem(candidate)}")
             name = candidate
-            notice(f"stored as {name} (an attachment named {same} exists)")
     if len(existing) + 1 > ATTACH_MAX_COUNT:
         raise Refused(f"the item has {len(existing)} attachments - the limit is {ATTACH_MAX_COUNT}")
     total = sum(s for _, s in existing) + len(data)
     if total > ATTACH_MAX_ITEM:
         raise Refused(f"the item's attachments would be {total} bytes - the limit is {ATTACH_MAX_ITEM} bytes (25 MB) per item")
-    write_bytes(it.folder / ATTACH_DIR / name, data)
+    target = adir / name
+    # Another name of a file that is there (a Windows short name, review 429): the listing did not
+    # call it the same, but the file system does - never overwrite it.
+    if target.exists() and not any(n == name or (old_spelling and n == old_spelling) for n, _ in list_attachments(bl.src, it.folder)
+                                   if n.casefold() == name.casefold()):
+        raise Refused(f"attachment name '{name}' is another name of a file that is already in attachments/")
+    try:
+        if old_spelling:
+            old = adir / old_spelling
+            if not os.access(old, os.W_OK):
+                os.chmod(old, 0o666)
+            old.unlink()
+            record(old)
+        if target.exists() and not os.access(target, os.W_OK):
+            os.chmod(target, 0o666)
+        write_bytes(target, data)
+    except OSError as e:
+        raise Refused(f"cannot write {rel(bl.root, target)}: {e}")
+    if verb == "attached" and same is not None:
+        notice(f"stored as {name} (an attachment named {same} exists)")
     touch(it, f"{verb} {name} ({human_size(len(data))})")
     bl.save_item(it)
     bl.save_overview()
@@ -2461,8 +2513,8 @@ def trim_blank(lines: list) -> list:
 
 
 def body_text(text: str) -> str:
-    """A section text as stored: LF line ends, no blank lines around it."""
-    return "\n".join(trim_blank(text.replace("\r\n", "\n").split("\n")))
+    """A section text as stored: LF line ends (also for a lone CR), no blank lines around it."""
+    return "\n".join(trim_blank(text.replace("\r\n", "\n").replace("\r", "\n").split("\n")))
 
 
 def section_blocks(it: Item) -> list:
@@ -2558,10 +2610,18 @@ def attachment_name_problem(name: str) -> str | None:
         return "the name is empty"
     if unicodedata.normalize("NFC", name) != name:
         return "the name must be in Unicode normal form C"
-    if len(name) > ATTACH_NAME_MAX:
+    if any(0xD800 <= ord(c) <= 0xDFFF for c in name):
+        return "the name contains an unpaired surrogate (not valid Unicode)"
+    # Windows counts UTF-16 units (an emoji is two)
+    if len(name.encode("utf-16-le")) // 2 > ATTACH_NAME_MAX:
         return f"the name is longer than {ATTACH_NAME_MAX} characters"
     if any(ord(c) < 32 or ord(c) == 127 for c in name):
         return "the name contains a control character"
+    if any(unicodedata.category(c) == "Cf" for c in name):
+        # bidi overrides spoof the extension, zero-width characters hide a difference
+        return "the name contains an invisible formatting character (bidi override, zero-width, BOM)"
+    if ATTACH_SHORT_NAME_RE.search(name):
+        return "a '~' followed by a digit looks like a Windows short name (8.3) of another file"
     bad = sorted({c for c in name if c in ATTACH_FORBIDDEN})
     if bad:
         return "the name contains a character Windows forbids in file names: " + " ".join(bad)
@@ -2637,8 +2697,20 @@ def attachment_findings(src, adir: Path) -> list:
 
 
 def decision_count(it: Item) -> int:
-    """Top-level list entries of ## Decisions (0 without the section)."""
-    return sum(1 for ln in section_lines(it, "Decisions") if re.match(r"^[-*] ", ln))
+    """Top-level list entries of ## Decisions outside fenced code (0 without the section)."""
+    count, fence = 0, None
+    for ln in section_lines(it, "Decisions"):
+        s = ln.lstrip()
+        if fence:
+            if s.startswith(fence):
+                fence = None
+            continue
+        if s.startswith("```") or s.startswith("~~~"):
+            fence = s[:3]
+            continue
+        if re.match(r"^[-*] ", ln):
+            count += 1
+    return count
 
 
 def unreadable_entries(bl: Backlog) -> list:
@@ -2847,7 +2919,7 @@ def cmd_body(bl: Backlog, args) -> int:
         # and so does any line inside a fenced code block (a shell comment, a Markdown sample)
         heading = section_text_heading(lines)
         if heading is not None:
-            raise Refused(f"the text of a section must not hold a '#' or '##' heading line: {heading!r}")
+            raise Refused(f"the text of a section must not hold a '#' or '##' heading line or an unclosed code fence: {heading!r}")
         if blk:
             it.body[blk[1] + 1:blk[2]] = [""] + lines + [""]
         else:
