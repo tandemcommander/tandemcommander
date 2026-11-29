@@ -1905,9 +1905,12 @@ class AttachTests(F344):
         self.assertTrue(any("stored as shot (2).PNG" in n for n in obj["notices"]))
         code, obj = self.attach("SHOT.png", b"three", "--on-collision", "replace")
         self.assertEqual(code, 0, obj)
+        # replace keeps the existing spelling (review 429, round 2)
         names = sorted(p.name for p in self.adir().iterdir())
-        self.assertEqual(names, ["SHOT.png", "shot (2).PNG"])
-        self.assertEqual((self.adir() / "SHOT.png").read_bytes(), b"three")
+        self.assertEqual(names, ["Shot.png", "shot (2).PNG"])
+        self.assertEqual((self.adir() / "Shot.png").read_bytes(), b"three")
+        self.assertEqual(obj["attachment"], "Shot.png")
+        self.assertTrue(any("kept the name Shot.png" in n for n in obj["notices"]))
         self.assertIn("backlog/items/" + DISK + "/attachments/Shot.png", obj["written"])
         self.assertEqual(self.findings(), [])
 
@@ -1974,14 +1977,51 @@ class AttachReviewTests(AttachTests):
         self.assertIn("25 MB", obj["refused"])
         self.assertEqual((self.adir() / "a.bin").read_bytes(), b"a" * (5 * mb))
 
-    def test_a_replace_that_changes_case_reports_both_spellings(self):
+    def test_a_replace_that_changes_case_keeps_the_spelling(self):
         self.attach("f5.txt", b"old")
         code, obj = self.attach("F5.TXT", b"new", "--on-collision", "replace")
         self.assertEqual(code, 0, obj)
         written = [p for p in obj["written"] if "/attachments/" in p]
-        self.assertEqual(sorted(written), sorted([f"backlog/items/{DISK}/attachments/f5.txt",
-                                                  f"backlog/items/{DISK}/attachments/F5.TXT"]))
-        self.assertEqual([p.name for p in self.adir().iterdir()], ["F5.TXT"])
+        self.assertEqual(written, [f"backlog/items/{DISK}/attachments/f5.txt"])
+        self.assertEqual([p.name for p in self.adir().iterdir()], ["f5.txt"])
+        self.assertEqual((self.adir() / "f5.txt").read_bytes(), b"new")
+
+    def test_a_failed_write_keeps_the_old_bytes(self):
+        self.attach("Log.txt", b"precious")
+        real = backlog.write_bytes
+
+        def failing(path, data):
+            raise PermissionError(13, "denied")
+        backlog.write_bytes = failing
+        try:
+            code, obj = self.attach("log.txt", b"new", "--on-collision", "replace")
+        finally:
+            backlog.write_bytes = real
+        self.assertEqual(code, 1)
+        self.assertIn("cannot write", obj["refused"])
+        self.assertEqual((self.adir() / "Log.txt").read_bytes(), b"precious")
+
+    def test_a_surrogate_in_a_name_is_a_refusal_on_the_real_console(self):
+        # in a real process (not a StringIO): printing the refusal must not raise (review 429)
+        res = subprocess.run([sys.executable, str(HERE / "backlog.py"), "--root", str(self.root), "--json",
+                              "--input-json", "-", "attach", DISK, "--name=a\ud800.txt"],
+                             input=b64(b"x").encode("utf-8"), capture_output=True,
+                             env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        self.assertEqual(res.returncode, 1, res.stderr)
+        self.assertIn(b"surrogate", res.stdout)
+        self.assertNotIn(b"Traceback", res.stderr)
+
+    def test_bidi_controls_in_a_section_are_refused(self):
+        for text in ("Edited ‮evil text.", "```\n⁦x\n```"):
+            code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Decisions",
+                                      stdin=json.dumps({"markdown": text}))
+            self.assertEqual(code, 1, repr(text))
+            self.assertIn("bidi", obj["refused"])
+
+    def test_a_list_continuation_before_a_rule_is_no_heading(self):
+        code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Notes",
+                                  stdin=json.dumps({"markdown": "- one\n  continued\n---"}))
+        self.assertEqual(code, 0, obj)
 
     def test_short_names_and_invisible_characters_are_refused(self):
         for name, why in {"LONGFI~1.TXT": "short name", "a‮txt.exe": "invisible", "a​b.txt": "invisible",
@@ -2014,7 +2054,7 @@ class AttachReviewTests(AttachTests):
         os.chmod(self.adir() / "ro.txt", 0o444)
         code, obj = self.attach("RO.txt", b"two", "--on-collision", "replace")
         self.assertEqual(code, 0, obj)
-        self.assertEqual((self.adir() / "RO.txt").read_bytes(), b"two")
+        self.assertEqual((self.adir() / "ro.txt").read_bytes(), b"two")
 
     def test_attachments_that_is_a_file_is_a_refusal_not_a_traceback(self):
         (self.root / "backlog" / "items" / DISK / "attachments").write_bytes(b"x")

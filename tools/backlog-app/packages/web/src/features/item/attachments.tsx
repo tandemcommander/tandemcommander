@@ -151,7 +151,9 @@ async function textOf(blob: Blob): Promise<string | null> {
     // stream: a character cut at the 1 MB end is held back, not an error
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: blob.size > bytes.length });
   } catch {
-    return null;
+    // Not UTF-8: Czech logs are often Windows-1250 (review 429, round 2) - shown so, and said so.
+    const cp = new TextDecoder("windows-1250").decode(bytes);
+    return `(not UTF-8 - shown as Windows-1250)\n\n${cp}`;
   }
 }
 

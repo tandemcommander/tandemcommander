@@ -157,8 +157,12 @@ describe("attachment names", () => {
   });
 
   it("names a pasted image and tells images from other files", () => {
-    expect(pastedImageName("image/png", new Date(2026, 10, 29, 9, 5, 7))).toBe("pasted-20261129-090507000.png");
-    expect(pastedImageName("image/jpeg", new Date(2026, 0, 2, 3, 4, 5, 42))).toBe("pasted-20260102-030405042.jpg");
+    expect(pastedImageName("image/png", new Date(2026, 10, 29, 9, 5, 7))).toBe(
+      "pasted-20261129-090507000.png",
+    );
+    expect(pastedImageName("image/jpeg", new Date(2026, 0, 2, 3, 4, 5, 42))).toBe(
+      "pasted-20260102-030405042.jpg",
+    );
     expect(attachmentKind("A.PNG")).toBe("image");
     expect(attachmentKind("x.svg")).toBe("file");
     expect(attachmentKind("noext")).toBe("file");

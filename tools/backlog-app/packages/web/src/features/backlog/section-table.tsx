@@ -162,7 +162,10 @@ function columnsOf(
                   className="shrink-0 rounded bg-primary/12 px-1 text-[11px] font-medium text-primary"
                   title={`${item.decisions} decision${item.decisions === 1 ? "" : "s"} of the maintainer - binding for the run (feature 429)`}
                 >
-                  {item.decisions} dec.<span className="sr-only">isions</span>
+                  <span aria-hidden>{item.decisions} dec.</span>
+                  <span className="sr-only">
+                    {item.decisions} decision{item.decisions === 1 ? "" : "s"}
+                  </span>
                 </span>
               ) : null}
               {item.attachments ? (

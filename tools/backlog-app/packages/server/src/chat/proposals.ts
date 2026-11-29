@@ -129,6 +129,8 @@ export function staleness(
     if (payload.append !== undefined) return null;
     if (proposal.seen.section === undefined) return null;
     const now = sectionText(item, payload.section);
+    // The section already holds the proposed text: nothing is overwritten (review 429, round 2).
+    if (sameSectionText(now, payload.text)) return null;
     return sameSectionText(now, proposal.seen.section) ? null : { section: now };
   }
   if (payload.kind === "fields") {
@@ -137,11 +139,28 @@ export function staleness(
     for (const key of Object.keys(payload.set)) {
       if (!(key in seen)) continue;
       const now = FIELD_OF_ITEM[key]?.(item) ?? null;
+      const proposed = (payload.set as Record<string, unknown>)[key];
+      if (JSON.stringify(now) === JSON.stringify(proposed)) continue;
       if (JSON.stringify(now) !== JSON.stringify(seen[key])) changed[key] = now;
     }
     return Object.keys(changed).length ? { fields: changed } : null;
   }
   return null;
+}
+
+/**
+ * Whether an append would add text the section already holds (the same decision proposed in two
+ * replies and applied twice; review 429, round 2).
+ *
+ * @param payload - The payload.
+ * @param item - The item now.
+ * @returns The refusal text, or null.
+ */
+export function duplicateAppend(payload: ProposalPayload, item: Item): string | null {
+  if (payload.kind !== "section" || payload.append === undefined) return null;
+  const now = (sectionText(item, payload.section) ?? "").replace(/\r\n/g, "\n");
+  const added = payload.append.replace(/\r\n/g, "\n").trim();
+  return added && now.includes(added) ? `${payload.section} already holds this text` : null;
 }
 
 /**

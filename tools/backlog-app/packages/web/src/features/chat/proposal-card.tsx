@@ -12,7 +12,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, PencilIcon, SparklesIcon, XIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   appendedText,
@@ -133,7 +133,11 @@ function SectionChange({
     <div className="flex flex-col gap-1">
       <div className="text-xs text-muted-foreground">
         {payload.append !== undefined ? "Adds to" : "Replaces"} <strong>{payload.section}</strong>
-        {current ? "" : " (the item has no such section yet)"}
+        {current
+          ? ""
+          : seen !== undefined
+            ? " (it had no such section then)"
+            : " (the item has no such section yet)"}
       </div>
       <Diff before={current} after={after} />
     </div>
@@ -441,14 +445,16 @@ export function ProposalCard({
     null,
   );
   const [lastPayload, setLastPayload] = useState<ProposalPayload | undefined>(undefined);
+  const editButton = useRef<HTMLButtonElement>(null);
   const apply = useMutation({
     mutationFn: ({ payload, force }: { payload?: ProposalPayload; force?: boolean }) =>
       apiPost<ChangeResult & { proposal: Proposal }>(
         `/api/items/${slug}/chat/proposals/${proposal!.id}/apply`,
         {
-          // The item's revision (review 429): a change made since the card was shown is refused
-          // by the write queue as changed underneath; a new item does not change the planned one.
-          base: item && (payload ?? proposal!.payload)?.kind !== "new-item" ? { item: item.revision } : {},
+          // No revision check (review 429, round 2): the maintainer's own apply of another card
+          // changes the item and would refuse this one; a replacement is checked against what
+          // Claude saw (stale), an append against duplicates, two tabs by the server's guard.
+          base: {},
           ...(payload ? { payload } : {}),
           ...(force ? { force: true } : {}),
         },
@@ -620,6 +626,7 @@ export function ProposalCard({
             variant="outline"
             disabled={busy || blocked !== ""}
             title={blocked || undefined}
+            ref={editButton}
             onClick={() => setEditing(true)}
           >
             <PencilIcon /> Edit then apply
@@ -635,7 +642,11 @@ export function ProposalCard({
           payload={lastPayload ?? proposal.payload}
           busy={busy}
           problem={problem}
-          onClose={() => setEditing(false)}
+          onClose={() => {
+            setEditing(false);
+            // the dialog was opened from code: give the focus back to its button (review 429)
+            setTimeout(() => editButton.current?.focus(), 0);
+          }}
           onApply={(edited) => {
             setLastPayload(edited);
             apply.mutate({ payload: edited, ...(stale ? { force: true } : {}) });
