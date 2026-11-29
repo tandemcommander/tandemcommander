@@ -17,7 +17,6 @@ Last triaged: 2026-11-29
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Code Viewer search: reuse the Find window text and last term, select it](items/prohlizec-souboru-vylepseni-hledani/desc.md) | feature | 4 | other-plugins | 432 |
 
 ## Next
 

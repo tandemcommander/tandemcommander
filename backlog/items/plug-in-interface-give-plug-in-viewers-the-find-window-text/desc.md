@@ -11,7 +11,7 @@ updated: 2026-11-29
 verified: -
 effort: -
 feature: -
-related: [prohlizec-souboru-vylepseni-hledani]
+related: []
 depends-on: []
 reason: -
 ---
@@ -101,3 +101,4 @@ the smallest addition and accepts text-only.
 ## Log
 
 - 2026-11-29 — created (source manual)
+- 2026-11-29 — related item prohlizec-souboru-vylepseni-hledani done in feature 432
