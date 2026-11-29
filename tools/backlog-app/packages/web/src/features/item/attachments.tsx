@@ -274,15 +274,21 @@ export function CollisionDialog({
 /**
  * Uploads files with the collision question; used by the item page and the conversation.
  *
- * @param item - The item.
+ * @param slug - The item.
+ * @param item - The item as loaded, or nothing yet: the upload never waits for it (a pasted
+ *   screenshot is never dropped silently); its attachments only add the page's own checks of the
+ *   per-item limit and the collision, which the backlog tool makes anyway.
  * @returns `add(files)` resolving to the stored names, the dialog to render, and whether it works.
  */
-export function useAttachFiles(item: Item | null | undefined): {
+export function useAttachFiles(
+  slug: string,
+  item: Item | null | undefined,
+): {
   add: (files: { file: Blob; name: string }[], collision?: Collision) => Promise<string[]>;
   dialog: ReactNode;
   busy: boolean;
 } {
-  const upload = useUploadAttachment(item?.slug ?? "");
+  const upload = useUploadAttachment(slug);
   const [asking, setAsking] = useState<{ name: string; resolve: (c: Collision | null) => void } | null>(null);
   /**
    * Asks the maintainer how to resolve a collision.
@@ -303,10 +309,10 @@ export function useAttachFiles(item: Item | null | undefined): {
     files: { file: Blob; name: string }[],
     collision: Collision = "refuse",
   ): Promise<string[]> => {
-    if (!item) return [];
+    if (!slug) return [];
     const stored: string[] = [];
     for (const { file, name } of files) {
-      const problem = uploadProblem(file, name, item.files.attachments);
+      const problem = uploadProblem(file, name, item?.files.attachments ?? []);
       if (problem) {
         toast.error(problem);
         continue;
@@ -365,7 +371,7 @@ export function AttachmentsSection({ item }: { /** The item. */ item: Item }) {
   const [viewing, setViewing] = useState<Attachment | null>(null);
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const { add, dialog, busy } = useAttachFiles(item);
+  const { add, dialog, busy } = useAttachFiles(item.slug, item);
   const remove = useMutation({
     mutationFn: (name: string) =>
       apiPost<ChangeResult>(`/api/items/${item.slug}/attachments/${encodeURIComponent(name)}/remove`, {

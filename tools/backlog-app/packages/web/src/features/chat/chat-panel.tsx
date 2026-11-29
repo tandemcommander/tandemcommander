@@ -264,7 +264,7 @@ export function ChatPanel({
   const running = turns.find((t) => t.state === "running") ?? null;
   const live = useLiveTurn(slug, running);
   const item = useItem(slug);
-  const attach = useAttachFiles(item.data);
+  const attach = useAttachFiles(slug, item.data);
   // Attachments added for the next message (stored with the item already).
   const [pending, setPending] = useState<string[]>([]);
   const [over, setOver] = useState(false);
@@ -478,7 +478,7 @@ export function ChatPanel({
               type="button"
               variant="ghost"
               size="sm"
-              disabled={attach.busy || !item.data}
+              disabled={attach.busy}
               aria-label="Attach files to the item and this message"
               onClick={() => fileInput.current?.click()}
             >
