@@ -17,7 +17,6 @@ Last triaged: 2026-11-29
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Bottom toolbar shows no Rename in Place (Shift+F6) when Shift is held](items/prejmenovani-souboru/desc.md) | improvement | 3 | panels-ui | 431 |
 
 ## Next
 

@@ -163,3 +163,20 @@ the eight translations (only field 6 of 10403 changed, each label <= 15 bytes, t
   show today), so it is verified by reading; a probe row that tried to count the top toolbar's
   separators by pixels picked the drive bar and counted icons - removed rather than kept as a
   misleading PASS. After the guard: build succeeded, probe PASS 11 / FAIL 0, saltests 0 failed.
+
+### Review 2 (independent agent, covering the FillTII guard)
+
+MUST: none; SHOULD: none. Re-ran build (nothing to recompile), saltests 287720 / 0, probe PASS 11 /
+FAIL 0 (registry identical), its own negative control of the label rule (a stand-alone build of
+`TestBottomBarLabel431`: real header 36 / 0, byte cut 5 failed), `check_encoding` 0, `check_iconset`
+0. The guard caller by caller: `CMainToolBar::Load` is the only caller that passes -1 (separators of
+saved layouts and of `DefTopToolBar`) - the only change is the undefined read gone; a saved `99` is
+skipped by the `0xFFFF` image; `OnEnumButton` and the Customize dialog never pass -1 or 99.
+
+- NOTE 1 - the CHANGELOG / FEATURE-HISTORY entries and the release-checklist lines are closing work
+  (step 8): written there.
+- NOTE 2 - the last block of `TestBottomBarLabel431` checks copies of the nine labels, not the
+  shipped `.slt`; a translation that later grows past 15 bytes is cut at a whole character, not
+  caught by the test. Accepted as a limit (the cut itself is the safety net).
+- NOTE 3 - S-F6-UPDIR and S-F6-ARC pass on `main` too (the empty button was greyed); they prove the
+  rule only together with S-F6-ON on the same build, which they do.
