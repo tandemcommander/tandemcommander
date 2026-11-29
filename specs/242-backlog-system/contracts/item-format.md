@@ -63,6 +63,7 @@ probe name, issue link. For a person-step: the originating feature / guide.
 ## Expected
 What correct behaviour or the finished state looks like.
 
+## Decisions           (optional; feature 429: the maintainer's, binding for runs)
 ## Approach            (optional)
 ## Notes               (optional)
 
@@ -76,7 +77,7 @@ What correct behaviour or the finished state looks like.
 ```
 
 Required headings: *Problem*, *Evidence*, *Expected*, *Log* (plus the
-type-specific ones). Only the ten level-2 headings above are allowed, each
+type-specific ones). Only the eleven level-2 headings above are allowed, each
 at most once, **in the order shown**; other structure goes into level-3
 headings (`### …`) or lists inside a section. Lines inside fenced code
 blocks (```` ``` ```` or `~~~`) are not headings. The first non-empty line
@@ -93,5 +94,8 @@ least one `- [ ] …` / `- [x] …` line.
 - `reply.md` — first line `state: not-sent` or `state: sent YYYY-MM-DD`,
   then the draft reply.
 - `evidence/` — any files.
+- `attachments/` — files only, written by `attach` / `detach` (feature 429):
+  Windows-safe names unique ignoring case, at most 10 MB each, 25 MB and
+  100 files per item (check rule `attachment`).
 
 Any other file in the item folder is a check finding.

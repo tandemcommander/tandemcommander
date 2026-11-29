@@ -16,6 +16,7 @@ import {
   lineDiff,
   pastedImageName,
   sameSectionText,
+  sectionTextHeading,
   splitReply,
 } from "../src/index.ts";
 
@@ -85,6 +86,16 @@ describe("proposal blocks", () => {
     expect(extractProposals(longer)).toHaveLength(1);
     const shorter = `${FENCE}\`tc-proposal\n{"kind":"fields","set":{"effort":"S"},"reason":"r"}\n${FENCE}`;
     expect(extractProposals(shorter)).toEqual([]);
+  });
+
+  it("a heading line inside a fenced block of a section text is code, not a heading", () => {
+    const text = "Run:\n\n" + FENCE + "sh\n# a comment\n## code\n" + FENCE + "\n\n~~~\n# x\n~~~";
+    const [ok] = extractProposals(
+      block(JSON.stringify({ kind: "section", section: "Approach", text, reason: "r" })),
+    );
+    expect(ok!.error).toBeNull();
+    expect(sectionTextHeading("a\n## B")).toBe("## B");
+    expect(sectionTextHeading("a\n### B\n#tag")).toBeNull();
   });
 
   it("handles CRLF replies", () => {

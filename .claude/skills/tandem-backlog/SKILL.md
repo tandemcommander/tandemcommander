@@ -27,6 +27,7 @@ English.** Answer the maintainer in the language they used.
 | `backlog/BACKLOG.md` | Overview. **Row order = priority** (top first). Sections in fixed order: *In progress*, *Next*, *Decisions for the maintainer*, *Person steps*, *Inbox*, *Parked*, *Rejected*, then *Legend* (the allowed values). | Only the tool. Every cell except a row's position and section is derived from the items. |
 | `backlog/items/<slug>/desc.md` | One item: a metadata header (15 keys, fixed order) + body sections. **The only source of the item's data.** | Header: only the tool. Body: `BL body` / `step` / `decide` (feature 344), or the Edit tool. |
 | `backlog/items/<slug>/issue.md`, `reply.md`, `evidence/` | GitHub issue text (verbatim), draft reply, captures | `import-github` / the Edit tool |
+| `backlog/items/<slug>/attachments/` | Files the maintainer stored with the item (screenshots, logs, samples; feature 429) - read by the planning conversation and by every run | Only `BL attach` / `BL detach` (Windows-safe names, 10 MB per file, 25 MB and 100 files per item) |
 | `backlog/RUNS.md` | Journal of autonomous runs | Only `/tandem-backlog-implement` |
 | `backlog/RELEASE.md` | Release procedure | The maintainer |
 
@@ -92,7 +93,16 @@ BL = bin/backlog.sh
 - Commands of this skill: `check`, `sync`, `list`, `new`, `import-github`,
   `set`, `log`, `verify`, `move`, `block`, `unblock`, `remove --reason`, and
   since feature 344 `board`, `show`, `legend`, `reorder`, `body`, `step`,
-  `decide`, `reply` (`specs/344-backlog-web-app/contracts/backlog-cli-additions.md`).
+  `decide`, `reply` (`specs/344-backlog-web-app/contracts/backlog-cli-additions.md`),
+  since feature 429 `attach`, `detach`, `github-issues` and `body`'s
+  `{"append": text}` (`specs/429-item-planning-chat/contracts/backlog-cli.md`).
+- **`## Decisions` (feature 429)** holds the maintainer's decisions about an
+  item - binding for every autonomous run (`/tandem-backlog-implement`
+  reads them first and never changes them). Write a decision there only
+  when the maintainer made it (`reference.md` §2); add one with
+  `BL --input-json - body <slug> --section Decisions` and
+  `{"append": "- <statement> - <why> (YYYY-MM-DD)"}`. The planning
+  conversation of the backlog app proposes them the same way.
   `next`, `start`, `remove --feature`, `run-log` and `lock` belong to
   `/tandem-backlog-implement`; never use them here.
 - **Texts through stdin (feature 344).** `BL --input-json - <command> …`

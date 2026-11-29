@@ -40,14 +40,38 @@ const Slug = z
   .max(60);
 
 /**
- * A section text: Markdown without a `#` or `##` heading line (it would start another section;
- * the backlog tool refuses it too).
+ * The first `#` or `##` heading line of a section text outside fenced code blocks (the backlog
+ * tool's `section_text_heading`: inside a fence such a line is code, e.g. a shell comment).
+ *
+ * @param text - The section text.
+ * @returns The line, or null.
+ */
+export function sectionTextHeading(text: string): string | null {
+  let fence: string | null = null;
+  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
+    const s = line.trimStart();
+    if (fence) {
+      if (s.startsWith(fence)) fence = null;
+      continue;
+    }
+    if (s.startsWith("```") || s.startsWith("~~~")) {
+      fence = s.slice(0, 3);
+      continue;
+    }
+    if (/^#{1,2}(\s|$)/.test(line)) return line;
+  }
+  return null;
+}
+
+/**
+ * A section text: Markdown without a `#` or `##` heading line outside code blocks (it would start
+ * another section; the backlog tool refuses it too).
  */
 export const SectionText = z
   .string()
   .min(1)
   .max(20_000)
-  .refine((text) => !/^#{1,2}(\s|$)/m.test(text), "must not hold a '#' or '##' heading line")
+  .refine((text) => sectionTextHeading(text) === null, "must not hold a '#' or '##' heading line")
   .refine((text) => text.trim().length > 0, "must not be empty");
 
 /** The reason Claude gives for a proposal. */

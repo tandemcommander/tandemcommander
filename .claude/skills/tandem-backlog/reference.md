@@ -52,6 +52,11 @@ nothing; the user is not told.
 The operation stops with "too long name" naming the folder; nothing is
 packed half.
 
+## Decisions
+
+- Refuse the folder with a message, never pack it in part - the user must
+  know the archive is incomplete (2026-10-17)
+
 ## Approach
 
 Return `SALENUM_CANCEL` after the message, as 241 did for the nested case;
@@ -87,8 +92,8 @@ A, until the plug-in's shutdown and encoding defects are fixed (they would
 be items of their own).
 ```
 
-Sections order: *Problem*, *Evidence*, *Expected*, [*Approach*],
-[*Notes*], *Question*, *Options*, *Recommendation*, *Log*.
+Sections order: *Problem*, *Evidence*, *Expected*, [*Decisions*],
+[*Approach*], [*Notes*], *Question*, *Options*, *Recommendation*, *Log*.
 
 ### `person-step`
 
@@ -125,6 +130,21 @@ Sections order: …, [*Notes*], *Steps*, *Log*.
   row X passes").
 - **Approach** (optional): the fix idea, its risks, what to measure first.
 - **Notes** (optional): doubts, relations to other items, "not verified".
+- **Decisions** (optional, feature 429): the maintainer's decisions about
+  the item - architecture, data placement, UI behaviour, scope, the answer
+  to an open question. One list entry each: a short binding statement, its
+  reason, the date (`- Keep the dialog modal - the user must answer first
+  (2026-11-29)`). **Only the maintainer's** (said by them, applied by them
+  in the app's planning conversation, or written at their request); an
+  agent's own idea goes into *Approach* or *Notes*. Every autonomous run
+  reads them first, follows them, and stops when one contradicts a
+  standing rule of `CLAUDE.md` (`/tandem-backlog-implement` step 3);
+  a run never changes them.
+- **Attachments** (feature 429): files in `attachments/` (screenshots,
+  logs, samples), added and removed only with `BL attach <slug>
+  --name=<name>` (stdin `{"base64": ...}`, `--on-collision
+  refuse|replace|number`) and `BL detach <slug> --name=<name>`; *Evidence*
+  may refer to them by name.
 - **One item = one feature's worth of work.** Several small findings of the
   same origin and area → one item with a list in *Problem*. Unrelated
   things never share an item. A finding that needs both code and a person's

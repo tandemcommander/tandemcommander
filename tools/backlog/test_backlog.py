@@ -1789,6 +1789,11 @@ class DecisionsTests(F344):
         code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Notes",
                                   stdin=json.dumps({"markdown": "ok\n### A sub-heading\n#hashtag"}))
         self.assertEqual(code, 0, obj)
+        # inside a fenced code block a '#' line is code, not a heading (item-format contract)
+        code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Approach",
+                                  stdin=json.dumps({"markdown": "Run:\n\n```sh\n# a comment\n## also code\n```\n\n~~~\n# x\n~~~"}))
+        self.assertEqual(code, 0, obj)
+        self.assertEqual(self.findings(), [])
 
     def test_log_cannot_be_appended_through_body(self):
         code, obj = self.run_json("--json", "--input-json", "-", "body", DISK, "--section", "Log", stdin=json.dumps({"append": "- x"}))
