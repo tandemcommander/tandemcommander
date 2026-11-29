@@ -26,7 +26,10 @@
       TOBUILTIN   Alt+F3 (753) on b.txt, Find (CM_FINDSET): PASS = the field holds "other" (the Code
                   Viewer's search wrote it) and it is the first history entry
       BSELECT     the same dialog: PASS = CB_GETEDITSEL covers the whole text (point 3 in the
-                  built-in viewer); then "two", OK; the viewer closed (it writes its term back)
+                  built-in viewer); then "two", OK
+      BOPEN       the built-in viewer still open, F3 on b.txt (Code Viewer), Find: PASS = the edit
+                  holds "two" (the built-in viewer's search reached the shared state at once); the
+                  built-in viewer then closed
       FROMBUILTIN F3 on b.txt, Find: PASS = the edit holds "two"
       LONGCV      there a search for 300 x 'k' (more than the old 255-unit read): PASS = "not found"
                   (a term cut to 255 units finds L5)
@@ -347,7 +350,13 @@ try {
                 [void][Drv098f]::SetText($combo, 'two', 5000)
                 Click-Ok $bd
                 Start-Sleep -Milliseconds 1000
-                [void](Answer-Boxes $id @())
+                [void](Answer-Boxes $id @($v))
+                # review 1 (S2): the built-in viewer stays open - a Code Viewer opened now starts with
+                # its new term (it used to reach the shared state only when its window closed)
+                $w2 = Open-Cv $id
+                $f = Cv-FindField $id $w2
+                Row 'BOPEN' 'RUN' (V ($f[0] -ceq 'two')) ("built-in viewer still open after its search for 'two'; a new Code Viewer's Find: edit '{0}'" -f (Esc $f[0]))
+                Close-View $w2
             }
             Close-View $v
         }
