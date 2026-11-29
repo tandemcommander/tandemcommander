@@ -208,6 +208,34 @@ try {
             $len = Num $L 'reload ok f5'
             Row 'F5' 'RUN' (V ($k.Ok -and ($px -le 30) -and ($null -ne $len) -and ($len -gt $docText.Length))) ("offset read {0} -> after {1}; decoded length {2} (fixture {3}); pixels changed {4}; seam: {5}" -f $k.Read, $k.After, $len, $docText.Length, $px, (Show $L))
 
+            # ---- PAGEF5 (review 1, SHOULD): the key F5 where the focus usually is - inside the page
+            # (the render widget lives in the browser process: the key reaches the viewer only through
+            # the engine's AcceleratorKeyPressed and the key map of webglue.cpp); FRAMEF5: the key to
+            # the frame (the window's accelerator table)
+            # control of PAGEF5 first: F9 (Color Scheme, in the same key map since 021) posted the same
+            # way - when it does nothing either, posted keys do not reach the engine's accelerator
+            # event on this desktop (measured: they do not) and PAGEF5 is NOT DRIVEN (a person's check)
+            $m = Mark
+            [void][Rl430]::PostMessageW($rk, 0x0100, [IntPtr]0x78, [IntPtr]0x00430001)
+            [void][Rl430]::PostMessageW($rk, 0x0101, [IntPtr]0x78, [IntPtr]([int]0xC0430001))
+            [void](Wait-Seam $m '^after ' 4)
+            Start-Sleep -Milliseconds 500
+            $f9 = Count (Since $m) '^navigate '
+            if ($f9 -gt 0) { Post-Cmd $w $CM_PREV; $m = Mark; [void](Wait-Seam $m '^after ' 4); Start-Sleep -Milliseconds 500 }
+            foreach ($case in @(@('PAGEF5', $rk), @('FRAMEF5', $w))) {
+                $m = Mark
+                [void][Rl430]::PostMessageW($case[1], 0x0100, [IntPtr]0x74, [IntPtr]0x003F0001)
+                [void][Rl430]::PostMessageW($case[1], 0x0101, [IntPtr]0x74, [IntPtr]([int]0xC03F0001))
+                [void](Wait-Seam $m '^after ' 5)
+                Start-Sleep -Milliseconds 500
+                $L = Since $m
+                $k = Kept $L
+                $verdict = V (((Count $L '^reload ok f5') -eq 1) -and $k.Ok)
+                if ($case[0] -eq 'PAGEF5' -and $verdict -eq 'FAIL' -and $f9 -eq 0) { $verdict = 'NOT DRIVEN' }
+                Row $case[0] 'RUN' $verdict ("posted F5 to {0}: reloads {1}; read {2} after {3}{4}" -f $case[1], (Count $L '^reload ok f5'), $k.Read, $k.After, $(if ($case[0] -eq 'PAGEF5') { "; control F9 posted to the page: $f9 rebuilds" } else { '' }))
+            }
+            $s1 = Shot $w 'f5keys'
+
             # ---- SCHEME: next and back - both rebuilds keep the offset; the page is where it was
             $m = Mark
             Post-Cmd $w $CM_NEXT
@@ -255,6 +283,30 @@ try {
             $clampOk = ($null -ne $ks.After) -and ($ks.After -gt 0) -and ($ks.After -le $ks.Read + 1)
             Row 'SOURCE' 'RUN' (V ($clampOk -and ($title -like '*[Source]*') -and $kr.Ok)) ("source: read {0} after {1} (title '{2}'); back: read {3} after {4}" -f $ks.Read, $ks.After, (Esc $title), $kr.Read, $kr.After)
             $s4 = Shot $w 'afterSource'
+
+            # ---- the other rebuilds (review 1, NOTE): Page Width (Wide 221, back to Normal 220),
+            # Follow System Theme (108 twice), Load Remote Images (115 twice) - each there and back
+            # keeps the offset (the first step may clamp: a wider page is shorter)
+            # the user's stored Page Width may be any level: Normal first (no rebuild when it is one)
+            $m = Mark; Post-Cmd $w 220; [void](Wait-Seam $m '^after ' 3); Start-Sleep -Milliseconds 500
+            foreach ($case in @(@('WIDTH', 221, 220), @('FOLLOWSYS', 108, 108), @('REMOTEIMG', 115, 115))) {
+                $s4 = Shot $w ('before' + $case[0])
+                $m = Mark
+                Post-Cmd $w $case[1]
+                [void](Wait-Seam $m '^after ' 5)
+                Start-Sleep -Milliseconds 500
+                $ka = Kept (Since $m)
+                $m2 = Mark
+                Post-Cmd $w $case[2]
+                [void](Wait-Seam $m2 '^after ' 5)
+                Start-Sleep -Milliseconds 600
+                $kb = Kept (Since $m2)
+                $sx = Shot $w ('back' + $case[0])
+                $px = [Rl430]::Changed($s4, $sx, 40)
+                $okA = ($null -ne $ka.Read) -and ($ka.Read -gt 0) -and ($null -ne $ka.After) -and ($ka.After -gt 0) -and ($ka.After -le $ka.Read + 1)
+                $back = ($ka.Ok -and $kb.Ok -and ($px -le 30)) -or ((-not $ka.Ok) -and $kb.Ok) # a clamped first step cannot come back pixel-exact
+                Row $case[0] 'RUN' (V ($okA -and $back)) ("there: read {0} after {1}; back: read {2} after {3}; pixels against before {4}" -f $ka.Read, $ka.After, $kb.Read, $kb.After, $px)
+            }
 
             # ---- AUTO-OFF: the default - nothing watched, an append does nothing
             $m = Mark
@@ -390,6 +442,40 @@ try {
                 [void][Drv098f]::PostMessageW($w2, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
                 Start-Sleep -Milliseconds 1500
             }
+
+            # ---- LOADRACE (review 1, MUST): a rebuild while the previous page is still loading -
+            # post a scheme change, spin d ms, post the change back; the next F5 reads the offset,
+            # which must still be the one of before. Statistical: the window is a few ms wide.
+            $mb = Mark
+            Post-Cmd $w $CM_REFRESH
+            [void](Wait-Seam $mb '^after ' 5)
+            Start-Sleep -Milliseconds 500
+            $base = Num (Since $mb) 'after'
+            if ($null -eq $base -or $base -lt 1) { Scroll-Down $rk 15; $mb = Mark; Post-Cmd $w $CM_REFRESH; [void](Wait-Seam $mb '^after ' 5); Start-Sleep -Milliseconds 500; $base = Num (Since $mb) 'after' }
+            $fails = 0; $hits = 0; $res = @()
+            foreach ($d in @(0, 2, 4, 6, 8, 10, 12, 3, 5, 7, 9, 11, 0, 2, 4, 6, 8, 10, 12, 3, 5, 7, 9, 11, 6, 6, 6, 6, 8, 8, 8, 8, 4, 4, 4, 4, 15, 20, 25, 30)) {
+                $m = Mark
+                Post-Cmd $w $CM_NEXT
+                $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalMilliseconds -lt $d) { }
+                Post-Cmd $w $CM_PREV
+                Start-Sleep -Milliseconds 1500
+                $L1 = Since $m
+                if ((Count $L1 '^navigate ') -ge 2 -and (Count $L1 '^read ') -eq 1) { $hits++ } # the second rebuild came while loading
+                $m2 = Mark
+                Post-Cmd $w $CM_REFRESH
+                [void](Wait-Seam $m2 '^read ' 5)
+                Start-Sleep -Milliseconds 700
+                $now = Num (Since $m2) 'read'
+                if ($null -eq $now -or [Math]::Abs($now - $base) -ge 1) {
+                    $fails++
+                    $res += ('d={0}: {1} [{2}]' -f $d, $now, (($L1 | ForEach-Object { ($_ -split ' ')[0] }) -join ','))
+                    $mm = Mark; Post-Cmd $w $CM_REFRESH; [void](Wait-Seam $mm '^after ' 5); Start-Sleep -Milliseconds 500
+                    $cur = Num (Since $mm) 'after'
+                    if ($null -eq $cur -or $cur -lt 1) { Scroll-Down $rk 15; $mm = Mark; Post-Cmd $w $CM_REFRESH; [void](Wait-Seam $mm '^after ' 5); Start-Sleep -Milliseconds 500; $cur = Num (Since $mm) 'after' }
+                    $base = $cur
+                }
+            }
+            Row 'LOADRACE' 'RUN' (V (($fails -eq 0) -and ($null -ne $base))) ("40 pairs of rebuilds; second during the load {0} times; offset lost {1} times (base {2}){3}" -f $hits, $fails, $base, $(if ($res.Count) { ': ' + ($res -join ' ; ') } else { '' }))
             [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
             Start-Sleep -Milliseconds 1500
         }

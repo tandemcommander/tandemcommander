@@ -26,7 +26,9 @@
 #include "webhost.h"
 #include "webenvopts.h"    // feature 085
 #include "../saldpirect.h" // feature 424
+#include "../salviewrefresh.h" // feature 430: SalSameDocumentAddress
 
+#include <map>
 #include <memory>
 
 using namespace Microsoft::WRL;
@@ -193,10 +195,11 @@ struct CTcWebHostImpl
     // the controller exists; falling back to GetClientRect here would size the
     // surface over the plugin's other children until the next WM_SIZE.
     int pendingCx = -1, pendingCy = -1; // -1 = never requested
-    // feature 430: the id of the last navigation of our own document the gate let start; a
-    // NavigationCompleted with this id is the "latest" one (OnNavigationCompleted)
-    UINT64 lastOwnNavId = 0;
-    bool lastOwnNavIdSet = false;
+    // feature 430 (review 1): a NavigationCompleted is the "latest" one when the address of ITS
+    // navigation (looked up by navigation id, recorded at NavigationStarting) is the address
+    // Navigate() was asked for last - never by the order of the events (SalSameDocumentAddress)
+    std::wstring lastNavigateUrl;
+    std::map<UINT64, std::wstring> ownNavUris; // navigation id -> address, until it completes
 };
 
 static std::wstring PathOnly(const std::wstring& u)
@@ -366,12 +369,13 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
                     CoTaskMemFree(uri);
                 if (u.rfind(impl->baseUrl, 0) == 0)
                 {
-                    // feature 430: remember it - its NavigationCompleted is the latest one
+                    // feature 430: remember its address - OnNavigationCompleted compares it
                     UINT64 id = 0;
                     if (SUCCEEDED(args->get_NavigationId(&id)))
                     {
-                        impl->lastOwnNavId = id;
-                        impl->lastOwnNavIdSet = true;
+                        if (impl->ownNavUris.size() >= 64) // a start without a completion: bounded
+                            impl->ownNavUris.clear();
+                        impl->ownNavUris[id] = u;
                     }
                     return S_OK; // our document + #fragments
                 }
@@ -496,12 +500,22 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
                 TRACE_I(impl->cfg.TraceName << ": navigation completed (t=" << GetTickCount64() << " ms)");
                 if (impl->controller)
                     impl->controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
-                if (impl->cb.OnNavigationCompleted) // feature 430
+                // feature 430: an unknown id (not our document's, or a same-document jump that
+                // raised no NavigationStarting) is never the latest
+                UINT64 id = 0;
+                bool latest = false;
+                if (SUCCEEDED(args->get_NavigationId(&id)))
                 {
-                    UINT64 id = 0;
+                    auto it = impl->ownNavUris.find(id);
+                    if (it != impl->ownNavUris.end())
+                    {
+                        latest = SalSameDocumentAddress(it->second.c_str(), impl->lastNavigateUrl.c_str());
+                        impl->ownNavUris.erase(it);
+                    }
+                }
+                if (impl->cb.OnNavigationCompleted)
+                {
                     BOOL ok = FALSE;
-                    bool latest = SUCCEEDED(args->get_NavigationId(&id)) && impl->lastOwnNavIdSet &&
-                                  id == impl->lastOwnNavId;
                     if (FAILED(args->get_IsSuccess(&ok)))
                         ok = FALSE;
                     impl->cb.OnNavigationCompleted(latest, ok != FALSE);
@@ -732,6 +746,7 @@ void CTcWebHost::Navigate(int version, const std::wstring& fragment)
         url += L"#";
         url += fragment;
     }
+    p->lastNavigateUrl = url; // feature 430: the address a "latest" completion must have
     p->webview->Navigate(url.c_str());
 }
 

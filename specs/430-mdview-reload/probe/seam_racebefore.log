@@ -1,0 +1,638 @@
+navigate 2
+reload ok f5 24829
+read 3000
+navigate 3
+restore 3000.00
+after 3000
+read 3000
+navigate 4
+restore 3000.00
+after 3000
+read 3000
+navigate 5
+restore 3000.00
+after 3000
+read 3000
+navigate 8
+restore 3000.00
+after 3000
+read 3000
+navigate 11
+restore 3000.00
+after 3000
+read 3000
+navigate 12
+restore 3000.00
+after 3000
+read 3000
+navigate 13
+restore 3000.00
+after 3000
+watch on
+change
+reload ok auto 24875
+read 3000
+navigate 14
+restore 3000.00
+after 3000
+change
+change
+change
+change
+change
+change
+change
+change
+change
+change
+reload ok auto 25026
+read 3000
+navigate 15
+restore 3000.00
+after 3000
+change
+change
+reload ok auto 25044
+read 3000
+navigate 16
+restore 3000.00
+after 3000
+change
+reload same
+change
+reload fail 32 auto
+reload fail 32 auto
+reload ok auto 25070
+read 3000
+navigate 17
+restore 3000.00
+after 3000
+change
+reload fail 2 auto
+reload fail 2 auto
+reload fail 2 auto
+reload fail 2 auto
+box 2
+change
+change
+reload ok auto 24820
+read 3000
+navigate 18
+restore 3000.00
+after 3000
+change
+change
+reload ok auto 1259
+read 3000
+navigate 19
+restore 3000.00
+after 1470
+change
+change
+reload ok auto 24808
+read 1470
+navigate 20
+restore 1470.00
+after 1470
+watch on
+navigate 2
+watch off
+watch off
+watch on
+watch on
+watch off
+reload ok f5 24835
+read 1470
+navigate 21
+restore 1470.00
+after 1470
+read 1470
+navigate 23
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 24
+restore 1470.00
+after 1470
+read 1470
+navigate 26
+restore 1470.00
+after 1470
+reload ok f5 24835
+read 1470
+navigate 27
+restore 1470.00
+after 1470
+read 1470
+navigate 28
+navigate 29
+reload ok f5 24835
+read 0
+navigate 30
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 31
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 32
+restore 3000.00
+after 3000
+read 3000
+navigate 33
+navigate 34
+reload ok f5 24835
+read 0
+navigate 35
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 36
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 37
+restore 3000.00
+after 3000
+read 3000
+navigate 38
+navigate 39
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 40
+restore 3000.00
+after 3000
+read 3000
+navigate 41
+navigate 42
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 43
+restore 3000.00
+after 3000
+read 3000
+navigate 44
+navigate 45
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 46
+restore 3000.00
+after 3000
+read 3000
+navigate 47
+navigate 48
+reload ok f5 24835
+read 0
+navigate 49
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 50
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 51
+restore 3000.00
+after 3000
+read 3000
+navigate 52
+navigate 53
+reload ok f5 24835
+read 0
+navigate 54
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 55
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 56
+restore 3000.00
+after 3000
+read 3000
+navigate 57
+navigate 58
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 59
+restore 3000.00
+after 3000
+read 3000
+navigate 60
+navigate 61
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 62
+restore 3000.00
+after 3000
+read 3000
+navigate 63
+navigate 64
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 65
+restore 3000.00
+after 3000
+read 3000
+navigate 67
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 68
+restore 3000.00
+after 3000
+read 3000
+navigate 70
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 71
+restore 3000.00
+after 3000
+read 3000
+navigate 72
+navigate 73
+reload ok f5 24835
+read 0
+navigate 74
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 75
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 76
+restore 3000.00
+after 3000
+read 3000
+navigate 77
+navigate 78
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 79
+restore 3000.00
+after 3000
+read 3000
+navigate 80
+navigate 81
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 82
+restore 3000.00
+after 3000
+read 3000
+navigate 83
+navigate 84
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 85
+restore 3000.00
+after 3000
+read 3000
+navigate 86
+navigate 87
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 88
+restore 3000.00
+after 3000
+read 3000
+navigate 89
+navigate 90
+reload ok f5 24835
+read 0
+navigate 91
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 92
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 93
+restore 3000.00
+after 3000
+read 3000
+navigate 94
+navigate 95
+reload ok f5 24835
+read 0
+navigate 96
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 97
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 98
+restore 3000.00
+after 3000
+read 3000
+navigate 99
+navigate 100
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 101
+restore 3000.00
+after 3000
+read 3000
+navigate 102
+navigate 103
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 104
+restore 3000.00
+after 3000
+read 3000
+navigate 105
+navigate 106
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 107
+restore 3000.00
+after 3000
+read 3000
+navigate 108
+navigate 109
+reload ok f5 24835
+read 0
+navigate 110
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 111
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 112
+restore 3000.00
+after 3000
+read 3000
+navigate 113
+navigate 114
+reload ok f5 24835
+read 0
+navigate 115
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 116
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 117
+restore 3000.00
+after 3000
+read 3000
+navigate 118
+navigate 119
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 120
+restore 3000.00
+after 3000
+read 3000
+navigate 121
+navigate 122
+reload ok f5 24835
+read 0
+navigate 123
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 124
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 125
+restore 3000.00
+after 3000
+read 3000
+navigate 126
+navigate 127
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 128
+restore 3000.00
+after 3000
+read 3000
+navigate 129
+navigate 130
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 131
+restore 3000.00
+after 3000
+read 3000
+navigate 132
+navigate 133
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 134
+restore 3000.00
+after 3000
+read 3000
+navigate 135
+navigate 136
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 137
+restore 3000.00
+after 3000
+read 3000
+navigate 138
+navigate 139
+reload ok f5 24835
+read 0
+navigate 140
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 141
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 142
+restore 3000.00
+after 3000
+read 3000
+navigate 143
+navigate 144
+reload ok f5 24835
+read 0
+navigate 145
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 146
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 147
+restore 3000.00
+after 3000
+read 3000
+navigate 148
+navigate 149
+reload ok f5 24835
+read 0
+navigate 150
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 151
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 152
+restore 3000.00
+after 3000
+read 3000
+navigate 153
+navigate 154
+reload ok f5 24835
+read 0
+navigate 155
+restore 0.00
+after 0
+reload ok f5 24835
+read 0
+navigate 156
+restore 0.00
+after 0
+reload ok f5 24835
+read 3000
+navigate 157
+restore 3000.00
+after 3000
+read 3000
+navigate 158
+restore 3000.00
+read 3000
+navigate 159
+after 3000
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 160
+restore 3000.00
+after 3000
+read 3000
+navigate 161
+restore 3000.00
+after 3000
+read 3000
+navigate 162
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 163
+restore 3000.00
+after 3000
+read 3000
+navigate 164
+restore 3000.00
+after 3000
+read 3000
+navigate 165
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 166
+restore 3000.00
+after 3000
+read 3000
+navigate 167
+restore 3000.00
+after 3000
+read 3000
+navigate 168
+restore 3000.00
+after 3000
+reload ok f5 24835
+read 3000
+navigate 169
+restore 3000.00
+after 3000
+watch off
+watch on
+navigate 2
+change
+reload ok auto 24862
+read 0
+navigate 3
+restore 0.00
+after 0
+watch off

@@ -24,9 +24,13 @@ bool ExecuteScript(const std::wstring& script,
 - Only the consumer's own constant script text may be passed, plus numbers it formatted itself;
   never text taken from the document or the file.
 - `OnNavigationCompleted` is called for every `NavigationCompleted` after the host's own focus
-  handling. `latest` is true when the completed navigation is the last navigation of the
-  consumer's own document that the navigation gate let start (`get_NavigationId`); `success` is
-  the engine's `IsSuccess`. A consumer that does not set it sees no change.
+  handling. `latest` is true when the address of the completed navigation (recorded by navigation
+  id at the gate's `NavigationStarting` for the consumer's own document) is, without its fragment,
+  the address `Navigate()` was asked for last (`SalSameDocumentAddress`,
+  `src/common/salviewrefresh.h`); `success` is the engine's `IsSuccess`. Never by the order of the
+  events (review 1: the cancelled completion of a superseded page can come before the newer
+  navigation's `NavigationStarting`). An id the gate did not record is never the latest. A
+  consumer that does not set it sees no change.
 
 ## Invariants kept
 

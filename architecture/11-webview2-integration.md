@@ -155,9 +155,10 @@ already been used in the session.
    430: `window.scrollY` read and `window.scrollTo` set on mdview's locked-down page). A consumer
    passes only its own constant text plus numbers it formatted itself - never text from the
    document or the file - and validates the JSON result. `Callbacks::OnNavigationCompleted(latest,
-   success)` reports every completed navigation; `latest` is true for the last navigation of the
-   consumer's own document that the gate let start (`get_NavigationId`), so a rebuild during a
-   load can tell the superseded completion from its own. mdview uses both to keep the scroll
+   success)` reports every completed navigation; `latest` is true when the completed navigation's
+   address (recorded by navigation id at the gate) is, without its fragment, the address
+   `Navigate()` was asked for last - never by the order of the events: the cancelled completion of
+   a superseded page can come before the newer navigation's `NavigationStarting` (430 review 1). mdview uses both to keep the scroll
    offset across every rebuild of its page; codeview uses neither.
 
 4. **Keeper symmetry** — the shared component exists (`CTcWebKeeper`), and
