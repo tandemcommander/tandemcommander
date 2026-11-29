@@ -5,6 +5,7 @@
 **Status**: Draft
 **Input**: User description: "Backlog item prohlizec-markdown-refresh (backlog/items/prohlizec-markdown-refresh/desc.md) - implement exactly what it describes." From backlog item prohlizec-markdown-refresh.
 
+
 ## Background
 
 GitHub issue #35: a user reads a Markdown file in the Markdown Viewer while another program (an
