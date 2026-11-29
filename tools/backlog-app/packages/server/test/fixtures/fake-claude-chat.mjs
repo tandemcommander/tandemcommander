@@ -18,6 +18,11 @@
  * - `budget`: the first result is `error_max_budget_usd` and the process exits 1;
  * - `crash`: exits 3 after the first delta without a result;
  * - `hang`: never answers (for the turn time limit).
+ *
+ * Feature 429: a message holding one of these words gets proposal blocks after the echo:
+ * `PROPOSE-DECISION` (append to Decisions), `PROPOSE-EXPECTED` (replace Expected), `PROPOSE-FIELDS`
+ * (severity 4, effort S), `PROPOSE-NEWITEM` (a new Inbox item), `PROPOSE-BAD` (a block that is not
+ * JSON), `PROPOSE-HEADING` (a section text with a `##` line - invalid), `PROPOSE-TWO` (two blocks).
  */
 
 import { appendFileSync, writeFileSync } from "node:fs";
@@ -87,6 +92,61 @@ emit({
   tools: ["Read", "Grep", "Glob"],
 });
 
+/**
+ * A proposal block.
+ *
+ * @param value - The proposal object.
+ * @returns The fenced block with a leading blank line.
+ */
+function block(value) {
+  const fence = "`".repeat(3);
+  return `\n\n${fence}tc-proposal\n${JSON.stringify(value)}\n${fence}\n`;
+}
+
+/**
+ * The proposal blocks a message asks for (feature 429).
+ *
+ * @param body - The maintainer's text.
+ * @returns The text to append to the reply.
+ */
+function proposalsFor(body) {
+  let out = "";
+  if (body.includes("PROPOSE-DECISION") || body.includes("PROPOSE-TWO"))
+    out += block({
+      kind: "section",
+      section: "Decisions",
+      append: "- Keep the dialog modal - the maintainer decided (2026-11-29)",
+      reason: "agreed in the conversation",
+    });
+  if (body.includes("PROPOSE-EXPECTED") || body.includes("PROPOSE-TWO"))
+    out += block({
+      kind: "section",
+      section: "Expected",
+      text: "The probe row X passes; nothing else changes.",
+      reason: "testable expected state",
+    });
+  if (body.includes("PROPOSE-FIELDS"))
+    out += block({ kind: "fields", set: { severity: 4, effort: "S" }, reason: "smaller than thought" });
+  if (body.includes("PROPOSE-NEWITEM"))
+    out += block({
+      kind: "new-item",
+      title: "Export of the planned list can wait",
+      type: "feature",
+      severity: 3,
+      area: "viewer",
+      who: "agent",
+      effort: "M",
+      problem: "The export was split off.",
+      evidence: "Discussed in the planning conversation.",
+      expected: "An export exists.",
+      reason: "split off",
+    });
+  if (body.includes("PROPOSE-BAD")) out += "\n\n```tc-proposal\n{not json\n```\n";
+  if (body.includes("PROPOSE-HEADING"))
+    out += block({ kind: "section", section: "Notes", text: "ok\n## Sneaky", reason: "x" });
+  return out;
+}
+
 /** Messages answered so far. */
 let turns = 0;
 /** Messages are answered one after the other; a later one waits for the earlier answer. */
@@ -100,14 +160,15 @@ let chain = Promise.resolve();
 async function answer(text) {
   turns++;
   if (process.env.FAKE_CHAT_STDIN_FILE)
-    appendFileSync(process.env.FAKE_CHAT_STDIN_FILE, `${text}\n---\n`, "utf8");
+    appendFileSync(process.env.FAKE_CHAT_STDIN_FILE, `${text}\n=====\n`, "utf8");
   if (mode === "hang") return;
   const pause = mode === "slow" ? 300 : 0;
   // The first message carries the context block; the maintainer's text follows its marker.
   const marker = "# The maintainer's message";
   const body = text.includes(marker) ? (text.split(marker).pop() ?? "") : text;
   const firstLine = body.split("\n").find((line) => line.trim() !== "") ?? "";
-  const reply = `You asked: ${firstLine.slice(0, 120)}`;
+  const extra = proposalsFor(body);
+  const reply = `You asked: ${firstLine.slice(0, 120)}${extra}`;
   emit(delta("You "));
   if (mode === "crash") {
     process.exit(3);
@@ -131,6 +192,7 @@ async function answer(text) {
   });
   await sleep(pause);
   emit(delta(firstLine.slice(0, 120)));
+  if (extra) emit(delta(extra));
   emit({ type: "assistant", message: { content: [{ type: "text", text: reply }] }, session_id: session });
   if (mode === "slow") await sleep(2000);
   if (mode === "budget") {

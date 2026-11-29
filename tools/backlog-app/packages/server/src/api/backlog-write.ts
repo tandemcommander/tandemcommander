@@ -22,6 +22,10 @@ import {
   CommitRequestSchema,
   ConfirmRequestSchema,
   DecideRequestSchema,
+  AttachmentRemoveRequestSchema,
+  AttachmentUploadRequestSchema,
+  ATTACHMENT_MAX_FILE,
+  GithubBatchImportRequestSchema,
   ImportRequestSchema,
   LogRequestSchema,
   MoveRequestSchema,
@@ -42,6 +46,7 @@ import type { Services } from "../services.ts";
 import { type Base, type StagedChange } from "../backlog/write-queue.ts";
 import { toolPosition } from "../backlog/positions.ts";
 import { toolChangeForTray } from "../backlog/tray.ts";
+import type { ToolChange } from "../backlog/tool.ts";
 import { resolveRef } from "../repo/git.ts";
 import { param, readBody, SLUG_PATTERN } from "./common.ts";
 
@@ -61,6 +66,7 @@ const BODY_SECTIONS = new Set([
   "Problem",
   "Evidence",
   "Expected",
+  "Decisions",
   "Approach",
   "Notes",
   "Question",
@@ -81,6 +87,8 @@ interface Operation {
   summary: string;
   /** The maintainer's reason. */
   reason?: string | null;
+  /** Called with the tool's result (feature 429: the stored attachment name). */
+  onResult?: (result: ToolChange) => void;
 }
 
 /**
@@ -137,6 +145,7 @@ export function backlogWriteRoutes(services: Services): Hono {
           },
           ctx.root,
         );
+        op.onResult?.(result);
         findings.push(...result.findings);
         notices.push(...result.notices);
         last = ctx.stage({
@@ -411,6 +420,53 @@ export function backlogWriteRoutes(services: Services): Hono {
     );
   });
 
+  // --- attachments (feature 429) ---
+  app.post("/items/:slug/attachments", async (c) => {
+    const slug = slugOf(c);
+    const body = await readBody(c, AttachmentUploadRequestSchema);
+    // The tool checks the name and the limits; the size is checked here too, so a file above the
+    // limit is refused before the bytes go through a process.
+    const size = Math.floor((body.base64.replace(/=+$/, "").length * 3) / 4);
+    if (size > ATTACHMENT_MAX_FILE) {
+      throw new ApiError(
+        "too-large",
+        `attachment ${body.name} is ${size} bytes - the limit is ${ATTACHMENT_MAX_FILE} bytes (10 MB) per file`,
+      );
+    }
+    let stored = body.name;
+    const result = await apply(`attach ${body.name} to ${slug}`, body.base, slug, [
+      {
+        operation: "attach",
+        // `--name=<value>`: a name that starts with '-' is never taken for an option.
+        args: ["attach", slug, `--name=${body.name}`, "--on-collision", body.onCollision],
+        texts: { base64: body.base64 },
+        summary: `${slug}: attached ${body.name}`,
+        reason: null,
+        onResult: (r) => {
+          stored = r.attachment ?? body.name;
+        },
+      },
+    ]);
+    return c.json({ ...result, name: stored });
+  });
+
+  app.post("/items/:slug/attachments/:name/remove", async (c) => {
+    const slug = slugOf(c);
+    const name = c.req.param("name");
+    if (!name || name.length > 200) throw new ApiError("invalid-request", "no attachment name");
+    const body = await readBody(c, AttachmentRemoveRequestSchema);
+    return c.json(
+      await apply(`remove ${name} of ${slug}`, body.base, slug, [
+        {
+          operation: "detach",
+          args: ["detach", slug, `--name=${name}`],
+          summary: `${slug}: removed attachment ${name}`,
+          reason: null,
+        },
+      ]),
+    );
+  });
+
   app.post("/items/:slug/steps/:n", async (c) => {
     const slug = slugOf(c);
     const n = param(c.req.param("n"), /^[1-9]\d{0,2}$/, "step");
@@ -611,11 +667,28 @@ export function backlogWriteRoutes(services: Services): Hono {
     }
     const args = ["import-github"];
     if (body.number !== undefined) args.push(String(body.number));
-    else args.push("--label", body.label!);
-    if (body.area) args.push("--area", body.area);
+    else args.push(`--label=${body.label!}`);
+    if (body.area) args.push(`--area=${body.area}`);
     if (body.severity !== undefined) args.push("--severity", String(body.severity));
-    if (body.type && body.number !== undefined) args.push("--type", body.type);
-    if (body.dryRun) args.push("--dry-run");
+    if (body.type && body.number !== undefined) args.push(`--type=${body.type}`);
+    if (body.dryRun) {
+      // Feature 429: a preview writes nothing, so it needs no edit lock and leaves no tray entry;
+      // the tool's per-issue lines come back as notices.
+      if (body.number !== undefined) throw new ApiError("invalid-request", "a preview is for a label");
+      args.push("--dry-run");
+      const preview = await tool.change(args, {});
+      const board = (await services.read.snapshot()).board.revision;
+      return c.json({
+        ok: true,
+        findings: [],
+        notices: preview.notices,
+        change: null,
+        board,
+        item: null,
+        channel: "tray",
+        commit: null,
+      } satisfies ChangeResult);
+    }
     return c.json(
       await apply(`import GitHub ${body.number ?? body.label}`, body.base, null, [
         {
@@ -625,6 +698,61 @@ export function backlogWriteRoutes(services: Services): Hono {
         },
       ]),
     );
+  });
+
+  // Feature 429, user story 5: several issues, each with its own area / type / severity, one tool
+  // call and one tray entry per issue (undo per issue). A refusal of one (already imported, a pull
+  // request, GitHub not answering) does not stop the others.
+  app.post("/import-github/batch", async (c) => {
+    const body = await readBody(c, GithubBatchImportRequestSchema);
+    const results: { number: number; ok: boolean; slug: string | null; refused: string | null }[] = [];
+    let last: ChangeResult | null = null;
+    let first = true;
+    for (const issue of body.issues) {
+      try {
+        // The view's board revision is checked with the first import; the later ones follow the
+        // app's own changes (as the bulk changes do).
+        const base = first ? body.base : {};
+        first = false;
+        let created: string | null = null;
+        last = await apply(`import GitHub #${issue.number}`, base, null, [
+          {
+            operation: "import",
+            args: [
+              "import-github",
+              String(issue.number),
+              `--area=${issue.area}`,
+              `--type=${issue.type}`,
+              "--severity",
+              String(issue.severity),
+            ],
+            summary: `imported GitHub #${issue.number}`,
+            onResult: (r) => {
+              created = r.slugs[0] ?? null;
+            },
+          },
+        ]);
+        results.push({ number: issue.number, ok: true, slug: created, refused: null });
+      } catch (error) {
+        if (error instanceof ApiError && (error.code === "refused" || error.code === "tool-failed")) {
+          results.push({ number: issue.number, ok: false, slug: null, refused: error.message });
+          continue;
+        }
+        throw error;
+      }
+    }
+    const board = (await services.read.snapshot()).board.revision;
+    return c.json({
+      ok: results.some((r) => r.ok),
+      findings: last?.findings ?? [],
+      notices: last?.notices ?? [],
+      change: last?.change ?? null,
+      board: last?.board ?? board,
+      item: null,
+      channel: last?.channel ?? "tray",
+      commit: last?.commit ?? null,
+      results,
+    });
   });
 
   // --- bulk changes (user story 6) ---

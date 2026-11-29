@@ -1,0 +1,321 @@
+// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+/**
+ * @file Proposals of the planning conversation on the server (feature 429,
+ * `specs/429-item-planning-chat/contracts/proposals.md`): taken from a finished reply with what
+ * the item held when the message was sent, turned into backlog tool commands when the maintainer
+ * applies one, and reported back to Claude with the next message. Nothing here writes a file: the
+ * commands run through the write queue like every change of the app.
+ */
+
+import {
+  ApiError,
+  extractProposals,
+  sameSectionText,
+  type Conversation,
+  type FieldsProposal,
+  type Item,
+  type NewItemProposal,
+  type Proposal,
+  type ProposalPayload,
+  type SectionProposal,
+  type Turn,
+} from "@backlog-app/shared";
+import type { ApplyOperation } from "../ai/apply.ts";
+
+/** Field names of a fields proposal, as the item and the tool name them. */
+const FIELD_OF_ITEM: Record<string, (item: Item) => unknown> = {
+  title: (i) => i.title,
+  severity: (i) => i.severity,
+  effort: (i) => i.effort,
+  area: (i) => i.area,
+  who: (i) => i.who,
+  "depends-on": (i) => i.dependsOn,
+  related: (i) => i.related,
+};
+
+/**
+ * The current text of one body section of an item.
+ *
+ * @param item - The item.
+ * @param section - The section name.
+ * @returns The text, or null when the item has no such section.
+ */
+export function sectionText(item: Item, section: string): string | null {
+  return item.body.find((b) => b.name === section)?.markdown ?? null;
+}
+
+/**
+ * What a payload changes in the item as it is now: the section's text or the fields' values.
+ *
+ * @param payload - The proposal's payload.
+ * @param item - The item.
+ * @returns The `seen` record.
+ */
+export function seenOf(payload: ProposalPayload | null, item: Item | null): Proposal["seen"] {
+  if (!payload || !item) return {};
+  if (payload.kind === "section") return { section: sectionText(item, payload.section) };
+  if (payload.kind === "fields") {
+    const fields: Record<string, unknown> = {};
+    for (const key of Object.keys(payload.set)) fields[key] = FIELD_OF_ITEM[key]?.(item) ?? null;
+    return { fields };
+  }
+  return {};
+}
+
+/**
+ * The next revision number of a conversation's proposals.
+ *
+ * @param conversation - The conversation.
+ * @returns One more than the highest revision.
+ */
+export function nextRev(conversation: Conversation): number {
+  return conversation.proposals.reduce((max, p) => Math.max(max, p.rev), conversation.reported) + 1;
+}
+
+/**
+ * Takes the proposals of a finished (or stopped) turn into the conversation. A turn is taken
+ * once; blocks that do not validate become `invalid` proposals, reported to Claude.
+ *
+ * @param conversation - The conversation (changed in place).
+ * @param turn - The turn.
+ * @param item - The item as it was when the message was sent, or null when unknown.
+ * @returns The new proposals.
+ */
+export function recordProposals(conversation: Conversation, turn: Turn, item: Item | null): Proposal[] {
+  if (conversation.proposals.some((p) => p.turn === turn.id)) return [];
+  const now = new Date().toISOString();
+  const made: Proposal[] = [];
+  for (const block of extractProposals(turn.assistant)) {
+    const rev = nextRev(conversation) + made.length;
+    const invalid = block.payload === null;
+    made.push({
+      id: `${turn.id}.${block.index}`,
+      turn: turn.id,
+      kind: invalid ? "invalid" : block.payload!.kind,
+      reason: block.payload?.reason ?? "",
+      payload: block.payload,
+      raw: block.raw.slice(0, 40_000),
+      seen: seenOf(block.payload, item),
+      state: invalid ? "invalid" : "open",
+      outcome: invalid ? block.error : null,
+      applied: null,
+      // An invalid block is reported with the next message; an open one only when decided.
+      rev: invalid ? rev : 0,
+      at: now,
+      decidedAt: invalid ? now : null,
+    });
+  }
+  conversation.proposals.push(...made);
+  return made;
+}
+
+/**
+ * Whether a payload would overwrite something that changed since the proposal was made.
+ *
+ * @param proposal - The proposal (its `seen`).
+ * @param payload - The payload to apply.
+ * @param item - The item now.
+ * @returns The current values that differ, or null when nothing changed underneath.
+ */
+export function staleness(
+  proposal: Proposal,
+  payload: ProposalPayload,
+  item: Item,
+): { section?: string | null; fields?: Record<string, unknown> } | null {
+  if (payload.kind === "section") {
+    // Appending never overwrites; a replacement must start from what Claude saw.
+    if (payload.append !== undefined) return null;
+    if (proposal.seen.section === undefined) return null;
+    const now = sectionText(item, payload.section);
+    return sameSectionText(now, proposal.seen.section) ? null : { section: now };
+  }
+  if (payload.kind === "fields") {
+    const seen = proposal.seen.fields ?? {};
+    const changed: Record<string, unknown> = {};
+    for (const key of Object.keys(payload.set)) {
+      if (!(key in seen)) continue;
+      const now = FIELD_OF_ITEM[key]?.(item) ?? null;
+      if (JSON.stringify(now) !== JSON.stringify(seen[key])) changed[key] = now;
+    }
+    return Object.keys(changed).length ? { fields: changed } : null;
+  }
+  return null;
+}
+
+/**
+ * Formats a header value for `set key=value`.
+ *
+ * @param value - The value.
+ * @returns The text.
+ */
+function setValue(value: unknown): string {
+  if (Array.isArray(value)) return value.length ? value.join(",") : "[]";
+  return String(value);
+}
+
+/**
+ * The log line of an applied proposal.
+ *
+ * @param reason - Claude's reason.
+ * @returns The one-line log text.
+ */
+function logLine(reason: string): string {
+  const one = reason
+    .replace(/\p{Cc}+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return `planning conversation: ${one || "applied a proposal"}`.slice(0, 300);
+}
+
+/**
+ * The backlog tool commands of a section proposal.
+ *
+ * @param slug - The planned item.
+ * @param p - The payload.
+ * @returns The commands.
+ */
+function sectionOperations(slug: string, p: SectionProposal): ApplyOperation[] {
+  return [
+    {
+      operation: "body",
+      args: ["body", slug, "--section", p.section],
+      texts: {
+        ...(p.append !== undefined ? { append: p.append } : { markdown: p.text }),
+        log: logLine(p.reason),
+      },
+      summary: `${slug}: ${p.append !== undefined ? "added to" : "edited"} ${p.section} (planning)`,
+      reason: p.reason,
+    },
+  ];
+}
+
+/**
+ * The backlog tool commands of a fields proposal.
+ *
+ * @param slug - The planned item.
+ * @param p - The payload.
+ * @returns The commands.
+ */
+function fieldsOperations(slug: string, p: FieldsProposal): ApplyOperation[] {
+  const pairs: string[] = [];
+  const texts: Record<string, unknown> = { log: logLine(p.reason) };
+  for (const [key, value] of Object.entries(p.set)) {
+    if (value === undefined) continue;
+    // The title goes on stdin (any text); the other values are validated enums, numbers or slugs.
+    if (key === "title") texts["title"] = value;
+    else pairs.push(`${key}=${setValue(value)}`);
+  }
+  const names = Object.keys(p.set).join(", ");
+  return [
+    {
+      operation: "set",
+      args: ["set", slug, ...pairs],
+      texts,
+      summary: `${slug}: set ${names} (planning)`,
+      reason: p.reason,
+    },
+  ];
+}
+
+/**
+ * The backlog tool commands of a new-item proposal.
+ *
+ * @param slug - The planned item (listed in the new item's `related`).
+ * @param p - The payload.
+ * @param today - The date for the evidence line.
+ * @returns The commands.
+ */
+function newItemOperations(slug: string, p: NewItemProposal, today: string): ApplyOperation[] {
+  const args = [
+    "new",
+    `--type=${p.type}`,
+    "--severity",
+    String(p.severity),
+    `--area=${p.area}`,
+    `--who=${p.who}`,
+    "--source",
+    "manual",
+    "--related",
+    slug,
+  ];
+  if (p.effort) args.push(`--effort=${p.effort}`);
+  return [
+    {
+      operation: "new",
+      args,
+      texts: {
+        title: p.title,
+        problem: p.problem,
+        evidence: `${p.evidence.trimEnd()}\n\nSplit off in the planning conversation of \`${slug}\` (${today}).`,
+        expected: p.expected,
+      },
+      summary: (created) => `${created}: created in Inbox (split off while planning ${slug})`,
+      reason: p.reason,
+    },
+  ];
+}
+
+/**
+ * The backlog tool commands that apply a payload.
+ *
+ * @param slug - The planned item.
+ * @param payload - The payload.
+ * @returns The commands.
+ */
+export function proposalOperations(slug: string, payload: ProposalPayload): ApplyOperation[] {
+  if (payload.kind === "section") return sectionOperations(slug, payload);
+  if (payload.kind === "fields") return fieldsOperations(slug, payload);
+  return newItemOperations(slug, payload, new Date().toISOString().slice(0, 10));
+}
+
+/**
+ * The outcomes block of the next message: every proposal decided (or found invalid) since the
+ * last message, as data for Claude. Marks them reported.
+ *
+ * @param conversation - The conversation (its `reported` is advanced).
+ * @returns The block, or null when nothing changed.
+ */
+export function takeOutcomes(conversation: Conversation): string | null {
+  const fresh = conversation.proposals
+    .filter((p) => p.rev > conversation.reported && p.state !== "open")
+    .sort((a, b) => a.rev - b.rev);
+  if (fresh.length === 0) return null;
+  conversation.reported = Math.max(conversation.reported, ...fresh.map((p) => p.rev));
+  const lines = fresh.map((p) => {
+    if (p.state === "applied") {
+      const edited = p.applied && JSON.stringify(p.applied) !== JSON.stringify(p.payload);
+      const created = p.kind === "new-item" && p.outcome ? ` as item ${p.outcome}` : "";
+      return `- ${p.id} applied${created}${edited ? ` (edited by the maintainer: ${JSON.stringify(p.applied)})` : ""}`;
+    }
+    if (p.state === "dismissed") return `- ${p.id} dismissed by the maintainer`;
+    if (p.state === "refused") return `- ${p.id} refused: ${p.outcome ?? "?"}`;
+    return `- ${p.id} invalid, not shown as a proposal: ${p.outcome ?? "?"}`;
+  });
+  return ["# Outcomes of your proposals (data)", "", ...lines].join("\n");
+}
+
+/**
+ * The payload to apply: the maintainer's edit (of the same kind) or the proposal's own.
+ *
+ * @param proposal - The proposal.
+ * @param edited - The edited payload, if any.
+ * @returns The payload.
+ * @throws ApiError `invalid-request` for an invalid proposal or another kind.
+ */
+export function payloadToApply(proposal: Proposal, edited: ProposalPayload | undefined): ProposalPayload {
+  if (!proposal.payload) throw new ApiError("invalid-request", "an invalid proposal cannot be applied");
+  if (!edited) return proposal.payload;
+  if (edited.kind !== proposal.payload.kind) {
+    throw new ApiError("invalid-request", "an edited proposal keeps its kind");
+  }
+  if (
+    edited.kind === "section" &&
+    proposal.payload.kind === "section" &&
+    edited.section !== proposal.payload.section
+  ) {
+    throw new ApiError("invalid-request", "an edited section proposal keeps its section");
+  }
+  return edited;
+}

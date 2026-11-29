@@ -7,12 +7,14 @@
  *
  * A conversation is kept per item on the server (`chats/<slug>.json` in the app's state
  * folder); its turns stream to the page while they are produced. Claude only reads the
- * repository; nothing a conversation does changes the backlog.
+ * repository; nothing a conversation does changes the backlog - its proposals (feature 429) are
+ * applied by the maintainer through the app.
  */
 
 import { z } from "zod";
 import { ItemSchema } from "./backlog.ts";
 import { RunSchema } from "./runs.ts";
+import { ProposalSchema } from "../proposals/schemas.ts";
 
 /** States of one turn. */
 export const TURN_STATES = ["running", "done", "failed", "stopped"] as const;
@@ -45,6 +47,8 @@ export const TurnSchema = z.object({
   costUsd: z.number().nullable(),
   /** When the reply ended (ISO), null while running. */
   endedAt: z.string().nullable(),
+  /** Attachments added with the message (names in the item's `attachments/`, feature 429). */
+  attachments: z.array(z.string()).default([]),
 });
 
 /** One turn. */
@@ -66,6 +70,12 @@ export const ConversationSchema = z.object({
   turns: z.array(TurnSchema),
   /** The model the conversation runs with, or null for claude's default. */
   model: z.string().nullable().default(null),
+  /** Proposals of the replies, oldest first (feature 429). */
+  proposals: z.array(ProposalSchema).default([]),
+  /** The highest proposal `rev` already told to Claude (the outcomes block of the next message). */
+  reported: z.number().int().nonnegative().default(0),
+  /** The item's revision when the last message was sent (a change made meanwhile is told). */
+  itemRevision: z.string().nullable().default(null),
 });
 
 /** A conversation. */
@@ -94,6 +104,8 @@ export type ChatContext = z.infer<typeof ChatContextSchema>;
 export const ChatMessageRequestSchema = z.object({
   /** The maintainer's text. */
   text: z.string().min(1).max(20_000),
+  /** Attachments added with the message (already stored with the item, feature 429). */
+  attachments: z.array(z.string().min(1).max(200)).max(20).optional(),
 });
 
 /** A message request. */

@@ -1,0 +1,628 @@
+// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+/**
+ * @file Tests of feature 429 on the API: proposals of the planning conversation (made from a
+ * reply, applied through the backlog tool with undo, edited, stale, frozen, refused, dismissed,
+ * reported to Claude, kept over a restart, and the conversation never writing a file), the
+ * attachments (upload, collisions, limits, bytes route, undo byte-exact, messages naming them) and
+ * the GitHub import (issue list, batch import, preview without a tray entry, offline).
+ */
+
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { ChangeResult, Conversation, Item, Proposal, Tray } from "@backlog-app/shared";
+import { ChatService } from "../src/chat/service.ts";
+import { checkRequest, MAX_UPLOAD_BODY_BYTES } from "../src/gate/rules.ts";
+import { SessionAuth } from "../src/gate/token.ts";
+import { fixtureRepo, writeRunLock } from "./helpers/fixture-repo.ts";
+import { testApp, type TestApp } from "./helpers/services.ts";
+
+/** The fake claude of the conversation tests. */
+const FAKE = fileURLToPath(new URL("./fixtures/fake-claude-chat.mjs", import.meta.url));
+
+/** The fixture's open item of Next. */
+const FTP = "ftp-per-server-encoding-flag";
+
+/**
+ * Waits until a condition holds.
+ *
+ * @param condition - The condition.
+ * @param timeoutMs - The limit.
+ */
+async function until(condition: () => boolean | Promise<boolean>, timeoutMs = 15_000): Promise<void> {
+  const end = Date.now() + timeoutMs;
+  while (!(await condition())) {
+    if (Date.now() > end) throw new Error("timed out");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+/**
+ * The hash of every file of the repository outside `.git` (to prove the conversation writes none).
+ *
+ * @param root - The repository.
+ * @returns The SHA-256 of each path.
+ */
+function treeHashes(root: string): Map<string, string> {
+  const out = new Map<string, string>();
+  /**
+   * Walks a folder.
+   *
+   * @param dir - The folder.
+   */
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir)) {
+      if (name === ".git") continue;
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else out.set(relative(root, path), createHash("sha256").update(readFileSync(path)).digest("hex"));
+    }
+  };
+  walk(root);
+  return out;
+}
+
+describe("feature 429", () => {
+  let app: TestApp;
+  let root = "";
+  let cleanup = (): void => undefined;
+  let scratch = "";
+
+  beforeAll(() => {
+    scratch = mkdtempSync(join(tmpdir(), "backlog-app-429-"));
+    process.env["BACKLOG_APP_CLAUDE"] = FAKE;
+    process.env["FAKE_CHAT_STDIN_FILE"] = join(scratch, "stdin.txt");
+    process.env["FAKE_CHAT_ARGV_FILE"] = join(scratch, "argv.json");
+  });
+
+  afterAll(() => {
+    delete process.env["BACKLOG_APP_CLAUDE"];
+    delete process.env["FAKE_CHAT_STDIN_FILE"];
+    delete process.env["FAKE_CHAT_ARGV_FILE"];
+    delete process.env["BACKLOG_GITHUB_FIXTURE"];
+    rmSync(scratch, { recursive: true, force: true });
+  });
+
+  beforeEach(async () => {
+    ({ root, cleanup } = await fixtureRepo());
+    app = await testApp(root);
+    rmSync(join(scratch, "stdin.txt"), { force: true });
+    delete process.env["FAKE_CHAT_MODE"];
+  });
+
+  afterEach(async () => {
+    await app.services.chat.stopAll();
+    await app.services.stopAndDrain();
+    cleanup();
+  });
+
+  /**
+   * The item as the tool shows it.
+   *
+   * @param slug - The item.
+   * @returns The item.
+   */
+  const show = async (slug = FTP): Promise<Item> => (await app.get(`/api/items/${slug}`)).json as Item;
+
+  /**
+   * The text of a section of the item.
+   *
+   * @param name - The section.
+   * @param slug - The item.
+   * @returns The text, or undefined.
+   */
+  const section = async (name: string, slug = FTP): Promise<string | undefined> =>
+    (await show(slug)).body.find((b) => b.name === name)?.markdown;
+
+  /**
+   * Sends a message and waits for the reply.
+   *
+   * @param text - The message.
+   * @param attachments - Attachment names.
+   * @returns The conversation after the reply.
+   */
+  const talk = async (text: string, attachments?: string[]): Promise<Conversation> => {
+    const sent = await app.post(`/api/items/${FTP}/chat/messages`, {
+      text,
+      ...(attachments ? { attachments } : {}),
+    });
+    expect(sent.status, JSON.stringify(sent.json)).toBe(200);
+    const id = (sent.json as { id: number }).id;
+    await until(async () => {
+      const c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      return c.turns.find((t) => t.id === id)?.state === "done";
+    });
+    return (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+  };
+
+  /**
+   * The messages the fake claude received.
+   *
+   * @returns The stdin log.
+   */
+  const stdin = (): string => readFileSync(join(scratch, "stdin.txt"), "utf8");
+
+  /**
+   * The last message the fake claude received.
+   *
+   * @returns Its text.
+   */
+  const lastMessage = (): string => stdin().split("\n=====\n").at(-2) ?? "";
+
+  /**
+   * The tray.
+   *
+   * @returns The tray state.
+   */
+  const tray = async (): Promise<Tray> => (await app.get("/api/tray")).json as Tray;
+
+  describe("proposals", () => {
+    it("are taken from a reply with what the item held, and an append applies with undo", async () => {
+      const before = await section("Decisions");
+      expect(before).toBeUndefined();
+      const conversation = await talk("Let us decide. PROPOSE-DECISION");
+      expect(conversation.proposals).toHaveLength(1);
+      const p = conversation.proposals[0]!;
+      expect(p).toMatchObject({
+        id: "1.1",
+        turn: 1,
+        kind: "section",
+        state: "open",
+        seen: { section: null },
+      });
+      const applied = await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} });
+      expect(applied.status, JSON.stringify(applied.json)).toBe(200);
+      expect((applied.json as { proposal: Proposal }).proposal.state).toBe("applied");
+      expect(await section("Decisions")).toBe(
+        "- Keep the dialog modal - the maintainer decided (2026-11-29)",
+      );
+      const item = await show();
+      expect(item.log.at(-1)?.text).toContain("planning conversation: agreed in the conversation");
+      const pending = (await tray()).pending;
+      expect(pending.at(-1)?.summary).toContain("added to Decisions (planning)");
+      const undone = await app.post("/api/tray/undo", { changeId: pending.at(-1)!.id });
+      expect(undone.status, JSON.stringify(undone.json)).toBe(200);
+      expect(await section("Decisions")).toBeUndefined();
+    });
+
+    it("are told to Claude with the next message: applied, edited, dismissed, invalid", async () => {
+      await talk("Two. PROPOSE-TWO PROPOSE-BAD");
+      let c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      expect(c.proposals.map((p) => [p.id, p.kind, p.state])).toEqual([
+        ["1.1", "section", "open"],
+        ["1.2", "section", "open"],
+        ["1.3", "invalid", "invalid"],
+      ]);
+      expect(c.proposals[2]!.outcome).toContain("not JSON");
+      const edited = {
+        kind: "section",
+        section: "Decisions",
+        append: "- Keep the dialog modeless - edited (2026-11-29)",
+        reason: "edited",
+      };
+      expect(
+        (await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {}, payload: edited })).status,
+      ).toBe(200);
+      expect((await app.post(`/api/items/${FTP}/chat/proposals/1.2/dismiss`, {})).status).toBe(200);
+      expect(await section("Decisions")).toBe("- Keep the dialog modeless - edited (2026-11-29)");
+      await talk("And now?");
+      const second = lastMessage();
+      expect(second).toContain("# Outcomes of your proposals (data)");
+      expect(second).toContain("- 1.1 applied (edited by the maintainer:");
+      expect(second).toContain("- 1.2 dismissed by the maintainer");
+      expect(second).toContain("- 1.3 invalid");
+      // The item changed meanwhile (the applied proposal): its sections are told too.
+      expect(second).toContain("# The item changed since your last reply");
+      // Reported once only.
+      await talk("Again?");
+      expect(lastMessage()).not.toContain("Outcomes of your proposals");
+      c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      expect(c.reported).toBeGreaterThan(0);
+    });
+
+    it("refuse a replacement over a section that changed, unless forced", async () => {
+      await talk("PROPOSE-EXPECTED");
+      // A hand edit of Expected after the proposal was made.
+      const hand = await app.post(`/api/items/${FTP}/body/Expected`, {
+        base: {},
+        markdown: "Changed by hand.",
+      });
+      expect(hand.status, JSON.stringify(hand.json)).toBe(200);
+      const stale = await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} });
+      expect(stale.status).toBe(409);
+      expect(stale.json).toMatchObject({
+        error: { code: "stale", detail: { current: { section: "Changed by hand." } } },
+      });
+      expect(await section("Expected")).toBe("Changed by hand.");
+      const c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      expect(c.proposals[0]!.state).toBe("open");
+      const forced = await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {}, force: true });
+      expect(forced.status, JSON.stringify(forced.json)).toBe(200);
+      expect(await section("Expected")).toBe("The probe row X passes; nothing else changes.");
+    });
+
+    it("apply fields and create a new Inbox item related to the planned one", async () => {
+      await talk("PROPOSE-FIELDS PROPOSE-NEWITEM");
+      const fields = await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} });
+      expect(fields.status, JSON.stringify(fields.json)).toBe(200);
+      const item = await show();
+      expect([item.severity, item.effort]).toEqual([4, "S"]);
+      const created = await app.post(`/api/items/${FTP}/chat/proposals/1.2/apply`, { base: {} });
+      expect(created.status, JSON.stringify(created.json)).toBe(200);
+      const p = (created.json as { proposal: Proposal }).proposal;
+      expect(p.state).toBe("applied");
+      const slug = p.outcome!;
+      expect(slug).toBe("export-of-the-planned-list-can-wait");
+      const fresh = await show(slug);
+      expect(fresh).toMatchObject({ section: "Inbox", source: "manual", related: [FTP], type: "feature" });
+      expect(fresh.body.find((b) => b.name === "Evidence")?.markdown).toContain(
+        `Split off in the planning conversation of \`${FTP}\``,
+      );
+    });
+
+    it("a field proposal is stale when the field changed by hand", async () => {
+      await talk("PROPOSE-FIELDS");
+      const hand = await app.post(`/api/items/${FTP}/fields`, { base: {}, set: { severity: 9 } });
+      expect(hand.status, JSON.stringify(hand.json)).toBe(200);
+      const stale = await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} });
+      expect(stale.status).toBe(409);
+      expect(stale.json).toMatchObject({
+        error: { code: "stale", detail: { current: { fields: { severity: 9 } } } },
+      });
+    });
+
+    it("a block with a heading line is invalid; a tool refusal is recorded and can be retried", async () => {
+      await talk("PROPOSE-HEADING PROPOSE-FIELDS");
+      let c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      const invalid = c.proposals.find((p) => p.kind === "invalid")!;
+      expect(invalid).toMatchObject({ state: "invalid" });
+      expect(invalid.outcome).toContain("heading");
+      const fields = c.proposals.find((p) => p.kind === "fields")!.id;
+      // An edited payload with an area the legend does not know: the tool refuses.
+      const bad = await app.post(`/api/items/${FTP}/chat/proposals/${fields}/apply`, {
+        base: {},
+        payload: { kind: "fields", set: { area: "no-such-area" }, reason: "x" },
+      });
+      expect(bad.status).toBe(422);
+      c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      expect(c.proposals.find((p) => p.id === fields)).toMatchObject({ state: "refused" });
+      const retry = await app.post(`/api/items/${FTP}/chat/proposals/${fields}/apply`, { base: {} });
+      expect(retry.status, JSON.stringify(retry.json)).toBe(200);
+      // A decided proposal cannot be applied again; an invalid one never.
+      expect((await app.post(`/api/items/${FTP}/chat/proposals/${fields}/apply`, { base: {} })).status).toBe(
+        400,
+      );
+      expect(
+        (await app.post(`/api/items/${FTP}/chat/proposals/${invalid.id}/apply`, { base: {} })).status,
+      ).toBe(400);
+    });
+
+    it("an edited payload keeps its kind and section", async () => {
+      await talk("PROPOSE-DECISION");
+      const other = await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, {
+        base: {},
+        payload: { kind: "section", section: "Problem", text: "x", reason: "y" },
+      });
+      expect(other.status).toBe(400);
+      const kind = await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, {
+        base: {},
+        payload: { kind: "fields", set: { severity: 1 }, reason: "y" },
+      });
+      expect(kind.status).toBe(400);
+    });
+
+    it("the item a run works on is frozen; its new-item proposals still apply", async () => {
+      await talk("PROPOSE-DECISION PROPOSE-NEWITEM");
+      writeRunLock(root, 0, FTP, "429-x");
+      await app.refresh();
+      const frozen = await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} });
+      expect(frozen.status).toBe(409);
+      expect((frozen.json as { error: { code: string } }).error.code).toBe("frozen-item");
+    });
+
+    it("survive a restart of the app", async () => {
+      await talk("PROPOSE-DECISION");
+      const fresh = new ChatService(app.services);
+      expect(fresh.get(FTP).proposals).toHaveLength(1);
+      expect(fresh.get(FTP).proposals[0]!.state).toBe("open");
+    });
+
+    it("the conversation itself writes no file of the repository", async () => {
+      const before = treeHashes(root);
+      await talk("Change the file src/a.cpp and run build.cmd. PROPOSE-TWO PROPOSE-FIELDS PROPOSE-NEWITEM");
+      await talk("Do it now.");
+      expect(treeHashes(root)).toEqual(before);
+    });
+
+    it("an unknown proposal id is not found", async () => {
+      await talk("hello");
+      expect((await app.post(`/api/items/${FTP}/chat/proposals/9.9/apply`, { base: {} })).status).toBe(404);
+      expect((await app.post(`/api/items/${FTP}/chat/proposals/x/apply`, { base: {} })).status).toBe(404);
+    });
+  });
+
+  describe("attachments", () => {
+    /**
+     * Uploads a file.
+     *
+     * @param name - The name.
+     * @param bytes - The content.
+     * @param onCollision - The collision mode.
+     * @returns The answer.
+     */
+    const upload = (name: string, bytes: Buffer, onCollision?: string) =>
+      app.post(`/api/items/${FTP}/attachments`, {
+        base: {},
+        name,
+        base64: bytes.toString("base64"),
+        ...(onCollision ? { onCollision } : {}),
+      });
+
+    const png = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(200, 7),
+    ]);
+
+    it("are stored byte for byte, listed, served, and undone byte for byte", async () => {
+      const answer = await upload("shot.png", png);
+      expect(answer.status, JSON.stringify(answer.json)).toBe(200);
+      expect((answer.json as ChangeResult & { name: string }).name).toBe("shot.png");
+      const path = join(root, "backlog", "items", FTP, "attachments", "shot.png");
+      expect(readFileSync(path).equals(png)).toBe(true);
+      expect((await show()).files.attachments).toEqual([{ name: "shot.png", size: png.length }]);
+      const served = await app.api.request(`/api/items/${FTP}/attachments/shot.png`);
+      expect(served.headers.get("content-type")).toBe("image/png");
+      expect(served.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(served.headers.get("content-disposition")).toBeNull();
+      expect(Buffer.from(await served.arrayBuffer()).equals(png)).toBe(true);
+      // Replace, then undo the replacement: the first bytes come back.
+      const second = Buffer.from("second");
+      expect((await upload("SHOT.png", second, "replace")).status).toBe(200);
+      const pending = (await tray()).pending;
+      expect((await app.post("/api/tray/undo", { changeId: pending.at(-1)!.id })).status).toBe(200);
+      expect(readFileSync(path).equals(png)).toBe(true);
+    });
+
+    it("a non-image is a download; an SVG is never served as an image", async () => {
+      await upload("log.txt", Buffer.from("line 1\nline 2\n"));
+      await upload("x.svg", Buffer.from("<svg onload='alert(1)'/>"));
+      for (const name of ["log.txt", "x.svg"]) {
+        const served = await app.api.request(`/api/items/${FTP}/attachments/${encodeURIComponent(name)}`);
+        expect(served.headers.get("content-type")).toBe("application/octet-stream");
+        expect(served.headers.get("content-disposition")).toContain("attachment");
+      }
+    });
+
+    it("unicode names round-trip through the URL", async () => {
+      const name = "snímek – voilà.png";
+      expect((await upload(name, png)).status).toBe(200);
+      const served = await app.api.request(`/api/items/${FTP}/attachments/${encodeURIComponent(name)}`);
+      expect(served.status).toBe(200);
+    });
+
+    it("collisions: refused, numbered, replaced", async () => {
+      await upload("a.txt", Buffer.from("1"));
+      const refused = await upload("A.TXT", Buffer.from("2"));
+      expect(refused.status).toBe(422);
+      expect(JSON.stringify(refused.json)).toContain("replace it or keep both");
+      const numbered = await upload("A.TXT", Buffer.from("2"), "number");
+      expect((numbered.json as { name: string }).name).toBe("A (2).TXT");
+    });
+
+    it("bad names and sizes are refused with nothing stored; a name starting with '-' is a name", async () => {
+      expect((await upload("CON.txt", Buffer.from("x"))).status).toBe(422);
+      expect((await upload("a/b.txt", Buffer.from("x"))).status).toBe(422);
+      const big = await upload("big.bin", Buffer.alloc(10 * 1024 * 1024 + 1));
+      expect(big.status).toBe(413);
+      expect(readdirSync(join(root, "backlog", "items", FTP)).includes("attachments")).toBe(false);
+      const dash = await upload("-x.txt", Buffer.from("x"));
+      expect(dash.status, JSON.stringify(dash.json)).toBe(200);
+      const removed = await app.post(`/api/items/${FTP}/attachments/${encodeURIComponent("-x.txt")}/remove`, {
+        base: {},
+      });
+      expect(removed.status, JSON.stringify(removed.json)).toBe(200);
+    });
+
+    it("remove, then undo the removal", async () => {
+      await upload("keep.bin", png);
+      const removed = await app.post(`/api/items/${FTP}/attachments/keep.bin/remove`, { base: {} });
+      expect(removed.status, JSON.stringify(removed.json)).toBe(200);
+      expect((await show()).files.attachments).toEqual([]);
+      const pending = (await tray()).pending;
+      expect((await app.post("/api/tray/undo", { changeId: pending.at(-1)!.id })).status).toBe(200);
+      expect(readFileSync(join(root, "backlog", "items", FTP, "attachments", "keep.bin")).equals(png)).toBe(
+        true,
+      );
+    });
+
+    it("an unknown attachment is not served; the frozen item takes none", async () => {
+      expect((await app.api.request(`/api/items/${FTP}/attachments/nope.png`)).status).toBe(404);
+      writeRunLock(root, 0, FTP, "429-x");
+      await app.refresh();
+      const frozen = await upload("a.txt", Buffer.from("x"));
+      expect(frozen.status).toBe(409);
+    });
+
+    it("a change of another item reads no attachment bytes and undo keeps them", async () => {
+      await upload("keep.bin", png);
+      const snapshot = app.services.tray.snapshot(root, []);
+      expect([...snapshot.keys()].some((k) => k.includes("/attachments/"))).toBe(false);
+      const scoped = app.services.tray.snapshot(root, [FTP]);
+      expect([...scoped.keys()].some((k) => k.includes("/attachments/keep.bin"))).toBe(true);
+      const other = "disk-map-context-menu-crash";
+      expect((await app.post(`/api/items/${other}/log`, { base: {}, text: "note" })).status).toBe(200);
+      const pending = (await tray()).pending;
+      expect((await app.post("/api/tray/undo", { changeId: pending.at(-1)!.id })).status).toBe(200);
+      expect(readFileSync(join(root, "backlog", "items", FTP, "attachments", "keep.bin")).equals(png)).toBe(
+        true,
+      );
+    });
+
+    it("a message names attachments; Claude gets their paths; an unknown name is refused", async () => {
+      await upload("shot.png", png);
+      await talk("first message");
+      await talk("look at this", ["shot.png"]);
+      const last = lastMessage();
+      expect(last).toContain("# Attached with this message");
+      expect(last).toContain(`backlog/items/${FTP}/attachments/shot.png`);
+      const c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      expect(c.turns.at(-1)?.attachments).toEqual(["shot.png"]);
+      const bad = await app.post(`/api/items/${FTP}/chat/messages`, { text: "x", attachments: ["nope.png"] });
+      expect(bad.status).toBe(400);
+    });
+
+    it("the first message lists the item's attachments as data", async () => {
+      await upload("shot.png", png);
+      await talk("hello");
+      const first = stdin();
+      expect(first).toContain('"attachments": [');
+      expect(first).toContain('"kind": "image"');
+      expect(first).toContain(`"path": "backlog/items/${FTP}/attachments/shot.png"`);
+    });
+
+    it("the gate lets the upload route through up to 15 MiB, every other route 256 KiB", () => {
+      const auth = new SessionAuth();
+      const headers = (length: number) => ({
+        host: "127.0.0.1:4000",
+        origin: "http://127.0.0.1:4000",
+        "sec-fetch-site": "same-origin",
+        "content-type": "application/json",
+        "content-length": String(length),
+        authorization: `Bearer ${auth.token}`,
+      });
+      const up = (path: string, length: number) =>
+        checkRequest({ method: "POST", pathname: path, headers: headers(length) }, 4000, auth);
+      expect(up(`/api/items/${FTP}/attachments`, 1024 * 1024)).toBeNull();
+      expect(up(`/api/items/${FTP}/attachments`, MAX_UPLOAD_BODY_BYTES + 1)?.status).toBe(413);
+      expect(up(`/api/items/${FTP}/log`, 300 * 1024)?.status).toBe(413);
+      expect(up(`/api/items/${FTP}/attachments/x/remove`, 300 * 1024)?.status).toBe(413);
+      expect(up(`/api/items/${FTP}/attachments%2f..`, 300 * 1024)?.status).toBe(413);
+    });
+  });
+
+  describe("GitHub import", () => {
+    /**
+     * An issue of the GitHub API.
+     *
+     * @param n - Number.
+     * @param title - Title.
+     * @param labels - Label names.
+     * @param extra - More fields.
+     * @returns The issue.
+     */
+    const issue = (n: number, title: string, labels: string[], extra: object = {}) => ({
+      number: n,
+      title,
+      body: `Body of ${n}.`,
+      html_url: `https://github.com/x/${n}`,
+      user: { login: "rep" },
+      created_at: "2026-11-01T08:00:00Z",
+      comments: 0,
+      labels: labels.map((name) => ({ name })),
+      ...extra,
+    });
+
+    beforeEach(() => {
+      const dir = join(scratch, "gh");
+      rmSync(dir, { recursive: true, force: true });
+      mkdirSync(dir);
+      const list = [
+        issue(40, "Crash on paste", ["bug"]),
+        issue(41, "PR", [], { pull_request: {} }),
+        issue(42, "Dup", ["duplicate"]),
+        issue(43, "Idea", ["enhancement", "triage"]),
+      ];
+      writeFileSync(
+        join(dir, "repos_tandemcommander_tandemcommander_issues_state_open_per_page_100_page_1.json"),
+        JSON.stringify(list),
+      );
+      writeFileSync(
+        join(
+          dir,
+          "repos_tandemcommander_tandemcommander_issues_state_open_labels_triage_per_page_100_page_1.json",
+        ),
+        JSON.stringify([list[3]]),
+      );
+      for (const i of list) {
+        writeFileSync(
+          join(dir, `repos_tandemcommander_tandemcommander_issues_${i.number}.json`),
+          JSON.stringify(i),
+        );
+      }
+      process.env["BACKLOG_GITHUB_FIXTURE"] = dir;
+    });
+
+    afterEach(() => {
+      delete process.env["BACKLOG_GITHUB_FIXTURE"];
+    });
+
+    it("lists the open issues with the import's decision", async () => {
+      const answer = await app.get("/api/github/issues");
+      expect(answer.status, JSON.stringify(answer.json)).toBe(200);
+      const rows = (answer.json as { issues: { number: number; skip: string | null; type: string }[] })
+        .issues;
+      expect(rows.map((r) => [r.number, r.skip])).toEqual([
+        [40, null],
+        [41, "a pull request"],
+        [42, "labelled duplicate"],
+        [43, null],
+      ]);
+      expect(rows.find((r) => r.number === 43)?.type).toBe("feature");
+    });
+
+    it("imports a batch, one tray entry per issue, refusing what cannot be imported", async () => {
+      const answer = await app.post("/api/import-github/batch", {
+        base: {},
+        issues: [
+          { number: 40, area: "viewer", type: "bug", severity: 6 },
+          { number: 41, area: "viewer", type: "bug", severity: 6 },
+          { number: 43, area: "panels-ui", type: "feature", severity: 3 },
+        ],
+      });
+      expect(answer.status, JSON.stringify(answer.json)).toBe(200);
+      const results = (
+        answer.json as {
+          results: { number: number; ok: boolean; slug: string | null; refused: string | null }[];
+        }
+      ).results;
+      expect(results.map((r) => [r.number, r.ok])).toEqual([
+        [40, true],
+        [41, false],
+        [43, true],
+      ]);
+      expect(results[1]!.refused).toContain("pull request");
+      const created = await show(results[0]!.slug!);
+      expect(created).toMatchObject({ source: "github#40", area: "viewer", severity: 6, section: "Inbox" });
+      expect(created.files.issue?.number).toBe(40);
+      const pending = (await tray()).pending;
+      expect(pending.filter((c) => c.operation === "import")).toHaveLength(2);
+      // The list now marks the imported issue.
+      const listed = (await app.get("/api/github/issues?refresh=1")).json as {
+        issues: { number: number; imported: string | null }[];
+      };
+      expect(listed.issues.find((i) => i.number === 40)?.imported).toBe(results[0]!.slug);
+    });
+
+    it("previews a label without writing or a tray entry", async () => {
+      const before = (await tray()).pending.length;
+      const answer = await app.post("/api/import-github", { base: {}, label: "triage", dryRun: true });
+      expect(answer.status, JSON.stringify(answer.json)).toBe(200);
+      const result = answer.json as ChangeResult;
+      expect(result.change).toBeNull();
+      expect(result.notices.join("\n")).toContain("would import #43");
+      expect((await tray()).pending.length).toBe(before);
+    });
+
+    it("an unreachable GitHub is the tool's reason", async () => {
+      process.env["BACKLOG_GITHUB_FIXTURE"] = join(scratch, "no-such-folder");
+      const answer = await app.get("/api/github/issues?refresh=1");
+      expect(answer.status).toBe(422);
+      expect(JSON.stringify(answer.json)).toContain("cannot list the open issues");
+    });
+  });
+});

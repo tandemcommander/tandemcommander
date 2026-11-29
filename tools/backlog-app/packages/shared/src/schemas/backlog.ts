@@ -140,6 +140,10 @@ export const ItemRowSchema = ItemHeaderSchema.extend({
   body: z.string().optional(),
   /** Text of `issue.md` of a GitHub-imported item (only with bodies). */
   issue: z.string().optional(),
+  /** Entries of `## Decisions` (feature 429). */
+  decisions: z.number().int().nonnegative().optional(),
+  /** Number of attachments (feature 429). */
+  attachments: z.number().int().nonnegative().optional(),
 });
 
 /** An item row of the board. */
@@ -259,6 +263,17 @@ export const OptionSchema = z.object({
   text: z.string(),
 });
 
+/** One attachment of an item (feature 429). */
+export const AttachmentSchema = z.object({
+  /** The file name in `attachments/`. */
+  name: z.string(),
+  /** Its size in bytes. */
+  size: z.number().int().nonnegative(),
+});
+
+/** An attachment. */
+export type Attachment = z.infer<typeof AttachmentSchema>;
+
 /** The extra files of an item folder. */
 export const ItemFilesSchema = z.object({
   /** The imported GitHub issue (`issue.md`), if any. */
@@ -274,6 +289,8 @@ export const ItemFilesSchema = z.object({
   reply: z.object({ state: z.string() }).nullable(),
   /** File names in `evidence/`. */
   evidence: z.array(z.string()),
+  /** The attachments (`attachments/`, feature 429), sorted by name. */
+  attachments: z.array(AttachmentSchema).default([]),
 });
 
 /** A check finding (`<path>:<line>: <rule>: <message>`). */

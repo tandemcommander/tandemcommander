@@ -93,6 +93,8 @@ export const CHANGE_OPERATIONS = [
   "log",
   "verify",
   "sync",
+  "attach",
+  "detach",
 ] as const;
 
 /** One tray operation kind. */

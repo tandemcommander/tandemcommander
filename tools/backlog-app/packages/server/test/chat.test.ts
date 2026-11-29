@@ -114,7 +114,7 @@ describe("conversation", () => {
     await chat.send(FTP, "And the second?");
     await until(() => turns()[1]?.state === "done");
     expect(turns()[1]?.assistant).toBe("You asked: And the second?");
-    expect(readFileSync(join(scratch, "stdin.txt"), "utf8").split("---").length).toBe(3);
+    expect(readFileSync(join(scratch, "stdin.txt"), "utf8").split("\n=====\n").length).toBe(3);
     expect(chat.get(FTP).costUsd).toBeCloseTo(0.02, 3);
     // The transcript is on disk and survives a new service.
     const stored = app.services.ctx.state.readJson(

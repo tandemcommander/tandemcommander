@@ -12,6 +12,7 @@
  * open.
  */
 
+import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { runProcess } from "../proc/spawn.ts";
@@ -216,6 +217,39 @@ export async function showFile(root: string, ref: string, path: string): Promise
     if (error instanceof GitError) return null;
     throw error;
   }
+}
+
+/**
+ * The bytes of a file at a ref (`git cat-file blob`), for attachments read from `main` during a run
+ * (feature 429): binary-safe, unlike {@link showFile}.
+ *
+ * @param root - Repository root.
+ * @param ref - A ref (`main`).
+ * @param path - Repository-relative path, `/`-separated.
+ * @returns The bytes, or null when the file is not at the ref.
+ */
+export async function showBlob(root: string, ref: string, path: string): Promise<Buffer | null> {
+  return new Promise((resolvePromise, reject) => {
+    execFile(
+      "git",
+      ["-c", "core.quotepath=false", "cat-file", "blob", `${ref}:${path}`],
+      {
+        cwd: root,
+        encoding: "buffer",
+        maxBuffer: 64 * 1024 * 1024,
+        timeout: GIT_TIMEOUT_MS,
+        windowsHide: true,
+      },
+      (error, stdout) => {
+        if (error) {
+          if (typeof (error as { code?: unknown }).code === "number") resolvePromise(null);
+          else reject(new Error(error.message));
+          return;
+        }
+        resolvePromise(stdout);
+      },
+    );
+  });
 }
 
 /**
