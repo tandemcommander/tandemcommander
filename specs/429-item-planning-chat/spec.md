@@ -36,6 +36,26 @@ The result is that planning an item ahead of time - discussing the approach, set
 attaching a screenshot or a log - leaves nothing the run can follow. This feature makes the
 planning conversation produce a part of the item, which the autonomous run then treats as binding.
 
+## Clarifications
+
+### Session 2026-11-29
+
+- Q: What of a conversation about an item goes into the repository, where an autonomous run reads
+  it? → A: only what the maintainer applies (the *Decisions* entries and edited sections) and the
+  attachments; the transcript stays in the app's state folder and is never written into the
+  repository, so a run never follows an alternative the maintainer rejected along the way.
+- Q: What happens when the loop would take an item of *Next* the maintainer is still discussing?
+  → A: a manual hold: the conversation page offers *Hold for planning*, which blocks the item with
+  the reason "being planned" (the loop skips blocked items), and *Planned - release*, which
+  unblocks it; nothing automatic, the loop reads no app state.
+- Q: What size limits do attachments have (they stay in the repository history for good)? → A:
+  10 MB per file and 25 MB per item in total, enforced by the backlog tool (so a change from any
+  route is held to them) and checked by the app before the upload.
+- Q: What may Claude propose as a change in the conversation (the maintainer always applies)? →
+  A: the body sections (*Problem*, *Evidence*, *Expected*, *Approach*, *Notes*, *Decisions*), the
+  header fields (title, severity, effort, area, who, depends-on, related) and **new items** for the
+  Inbox (a part split off in the discussion, a related defect found on the way).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The maintainer's decisions in an item bind the autonomous run (Priority: P1)
@@ -86,9 +106,10 @@ The maintainer opens the conversation about a planned item in the app and discus
 Claude reads the item, its attachments, the code, the specifications and the history to ground its
 answers, points out what is unclear or missing in the item and asks about it. When something is
 settled, Claude proposes concrete changes to the item: new wording of *Problem*, *Expected*,
-*Approach*, *Notes*, or *Evidence*, and new entries of *Decisions*. Each proposal appears in the
-conversation as a reviewable change - the current text next to the proposed one, the differences
-marked. The maintainer may edit the proposed text, then applies it with one action or dismisses it.
+*Approach*, *Notes*, or *Evidence*, new entries of *Decisions*, new values of header fields (title,
+severity, effort, area, who, dependencies, related items), or a new *Inbox* item for a part split
+off in the discussion. Each proposal appears in the conversation as a reviewable change - the
+current text next to the proposed one, the differences marked. The maintainer may edit the proposed text, then applies it with one action or dismisses it.
 Applying changes the item through the backlog tool like every other change of the app: it is shown
 in the change tray, can be undone, respects the write gate and never changes the item a run is
 working on. Claude itself never writes a file.
@@ -123,6 +144,13 @@ and that undo restores the previous text. Check that the conversation process ch
 7. **Given** the maintainer asks Claude to edit a file of the source tree or run a command,
    **When** Claude answers, **Then** it explains that the conversation changes only the item, and
    only through proposals the maintainer applies.
+8. **Given** the discussion lowered the work to a small change, **When** Claude proposes effort `S`
+   and severity 4 instead of `L` and 6, **Then** the proposal shows both fields with their current
+   and proposed values, and applying it changes exactly those two fields.
+9. **Given** the discussion split off a part ("the export can wait"), **When** Claude proposes a new
+   item for it, **Then** the proposal shows the whole new item; applying it creates the item in the
+   *Inbox* with source `manual`, the planned item in `related`, and the proposal shows the new
+   item's slug with a link.
 
 ---
 
@@ -192,7 +220,7 @@ pages and the board show the decision and attachment counts and the open proposa
   proposals are shown but applying them is refused while the item is frozen; they can be applied
   after the run ends if the item still exists and did not change underneath.
 - The loop takes an item from the top of *Next* while the maintainer is still discussing it: the
-  maintainer can hold the item out of the loop's reach while planning (see FR-024); without a hold
+  maintainer holds the item for planning (FR-024) before or while discussing it; without a hold
   the loop behaves as today and the conversation continues against the running item.
 - A proposal for a section of the wrong kind (for example *Steps* for a work item, or *Problem*
   removed): refused by the backlog tool's own rules; the reason is shown at the proposal.
@@ -237,6 +265,8 @@ pages and the board show the decision and attachment counts and the open proposa
 - **FR-006**: A specification, plan or implementation produced by a run MUST NOT contradict a
   recorded decision; the run's review of the finished work MUST check each decision and report one
   that was not followed as a defect to fix.
+- **FR-006a**: The *Decisions* section belongs to the maintainer: a run never adds, changes or removes
+  an entry of it (a run's own choices go to its specification's clarifications, as today).
 - **FR-007**: When a decision contradicts a project rule (the standing rules of the project, its
   constitution) or another decision of the same item, the run MUST stop before creating a feature
   branch, with a recorded reason that names the decision and the rule, and leave a decision item
@@ -246,17 +276,26 @@ pages and the board show the decision and attachment counts and the open proposa
 
 **Planning conversation (user story 2)**
 
-- **FR-009**: The conversation about an item MUST be able to produce *proposals*: a proposed new
-  text of one body section of the item (*Problem*, *Evidence*, *Expected*, *Approach*, *Notes*,
-  *Decisions*), with a short reason. A proposal names the section and carries the complete new text
-  of that section.
-- **FR-010**: Each proposal MUST be shown in the conversation as a reviewable change - the item's
-  current text of that section and the proposed text, with the differences marked - and MUST offer
-  *Apply*, *Edit then apply* and *Dismiss*.
+- **FR-009**: The conversation about an item MUST be able to produce *proposals*, each with a short
+  reason, of three kinds:
+  - a **section** proposal: the complete new text of one body section of the item (*Problem*,
+    *Evidence*, *Expected*, *Approach*, *Notes*, *Decisions*);
+  - a **fields** proposal: new values of one or more header fields of the item (title, severity,
+    effort, area, who, depends-on, related), each validated against the backlog's legend;
+  - a **new item** proposal: a new item for the *Inbox* (title, type, severity, area, who, effort,
+    *Problem*, *Evidence*, *Expected*), for a part split off in the discussion or a defect found on
+    the way; it is created with source `manual`, lists the planned item in `related`, and its
+    *Evidence* names the planning conversation of that item.
+- **FR-010**: Each proposal MUST be shown in the conversation as a reviewable change - for a section
+  the item's current text and the proposed text with the differences marked; for fields each
+  field's current and proposed value; for a new item the whole proposed item - and MUST offer
+  *Apply*, *Edit then apply* (the text, the values or the new item's form) and *Dismiss*.
 - **FR-011**: Applying a proposal MUST go through the backlog tool as every change of the app does:
   validated by the tool, recorded in the change tray (undo), subject to the write gate and the
   frozen running item, refused as "changed underneath" when the item changed since the proposal was
-  made. Applying MUST add one log line to the item that names the planning conversation.
+  made. Applying MUST add one log line to the item that names the planning conversation. A new
+  item proposal creates its item in the *Inbox* and does not change the planned item (it may be
+  applied also while the planned item is frozen).
 - **FR-012**: The conversation process MUST NOT write any file or run any command: it keeps the
   read-only tools of today, and a proposal is data it returns, which only the app applies on the
   maintainer's action.
@@ -268,6 +307,9 @@ pages and the board show the decision and attachment counts and the open proposa
   kept with the conversation, survive an app restart, and be archived with it at reset. Claude MUST
   be told in the next message which of its proposals were applied (with the applied text when the
   maintainer edited it) or dismissed.
+- **FR-014a**: The transcript of a conversation MUST stay in the app's state folder; nothing of it is
+  written into the repository. What a run learns from planning is exactly what the maintainer
+  applied into the item and the item's attachments.
 - **FR-015**: The conversation MUST be available for every open item (*Next*, *Decisions for the
   maintainer*, *Person steps*, *Inbox*, *Parked*, *Rejected*, and the running item as today).
 - **FR-016**: The conversation's first message MUST give Claude the item's attachments (names, sizes,
@@ -287,8 +329,9 @@ pages and the board show the decision and attachment counts and the open proposa
   unique within the item ignoring case; a name that is not allowed is refused with the rule it
   breaks. A name collision asks the maintainer to replace or to keep both (under a numbered name).
 - **FR-020**: An attachment MUST be refused when it is larger than a per-file limit or would make
-  the item's attachments larger than a per-item limit; the message names the limit. Defaults:
-  10 MB per file, 25 MB per item.
+  the item's attachments larger than a per-item limit; the message names the limit. The limits are
+  10 MB (10,485,760 bytes) per file and 25 MB (26,214,400 bytes) per item; the backlog tool enforces
+  them for every route, the app checks them before it uploads.
 - **FR-021**: The item page MUST list attachments and show images as images, UTF-8 text as text and
   any other file as a download; the maintainer MUST be able to remove an attachment (a change in
   the tray, undoable).
@@ -300,9 +343,11 @@ pages and the board show the decision and attachment counts and the open proposa
 
 - **FR-023**: The board row and the item page MUST show the number of decisions and attachments of
   an item, and the item page MUST say when the conversation holds open proposals.
-- **FR-024**: While the maintainer plans an item, it MUST be possible to keep the loop from taking
-  it, with the existing means of the backlog (for example blocking it with the reason "being
-  planned") offered from the conversation page, and to release it from there.
+- **FR-024**: The conversation page MUST offer *Hold for planning*, which blocks the item with the
+  reason "being planned" so the loop skips it, and, on a held item, *Planned - release*, which
+  unblocks it with a note; both are ordinary changes of the backlog (tray, undo, gate). The hold is
+  manual only: the loop and the backlog tool read no state of the app. An item blocked for another
+  reason shows its reason and is released only through the existing *Unblock* control.
 
 **Boundaries**
 
@@ -320,9 +365,11 @@ pages and the board show the decision and attachment counts and the open proposa
 - **Attachment**: a file stored with an item - name, size, kind (image, text, other), bytes. Lives
   in the item's folder in the repository; listed by the backlog tool; read by the conversation and
   by runs.
-- **Proposal**: a change Claude suggests in a conversation - the section, the proposed full text,
-  a reason, the item version it was made from, and its outcome (open, applied with the applied
-  text, dismissed, refused with the reason). Lives with the conversation in the app's state.
+- **Proposal**: a change Claude suggests in a conversation - its kind (section, fields, new item),
+  what it changes (the section and its full text, the fields and their values, or the new item), a
+  reason, the item version it was made from, and its outcome (open, applied with what was applied,
+  dismissed, refused with the reason; for a new item the slug it got). Lives with the conversation
+  in the app's state.
 - **Planning conversation**: the conversation of feature 371 extended with proposals and attachment
   awareness; one per item, kept in the app's state folder.
 
@@ -351,12 +398,13 @@ pages and the board show the decision and attachment counts and the open proposa
 ## Assumptions
 
 - The maintainer is the only user; the app stays bound to the local machine as in feature 344.
-- Proposals cover the body sections listed in FR-009; header fields (severity, effort, area, type,
-  title) keep their existing controls in the app and are not proposed by the conversation.
+- Proposals cover what FR-009 lists (clarified 2026-11-29); the item's type and status are not
+  proposed (type changes move an item between sections; status has its own actions: block, park,
+  reject, close). New items go to the *Inbox* only - triage and order stay the maintainer's.
 - For items of type `decision`, the existing *Decide* action stays the way to resolve the item's
   question; *Decisions* is an additional section usable by every item type.
 - The transcript of the conversation stays in the app's state folder (not in the repository); what
-  the run must know is what the maintainer applied into the item.
+  the run must know is what the maintainer applied into the item (clarified 2026-11-29, FR-014a).
 - Attachments are committed to the repository with the item like evidence files today; the size
   limits keep the repository growth bounded.
 - Claude reads images and text through its file-reading tool; other binary attachments are listed
