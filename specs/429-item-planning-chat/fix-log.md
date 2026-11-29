@@ -29,3 +29,55 @@
   the test normalises to LF like `RefTests`.
 - `BACKLOG_GITHUB_FIXTURE` test seam in `fetch_json`.
 - Tests: 160 / 160 (34 new: DecisionsTests, AttachTests, AttachRefTests, GithubIssuesTests).
+
+## App, skills, tests (Phases 3-8)
+
+- Server: `chat/proposals.ts` (extraction, `seen`, stale check, tool commands, outcomes),
+  `chat/service.ts` (item at send, attachments in messages, apply / dismiss), routes; uploads
+  (15 MiB for the one route), bytes with an image allow-list, the tray snapshot scoped to the
+  changed items' attachments, GitHub list / batch / preview without a tray entry.
+- Web: proposal cards, composer attachments (paste, drop, chooser), planning hold, item page
+  attachments and decisions, board counts, *Import from GitHub*, *Assess the issue (AI)* (its
+  control was missing since 344).
+- Skills: step 3 / 3.0, 4.2, 4.3, review prompt, 8.0 of the implement skill; stop-rules §1 step 0,
+  §3 row 10; tandem-backlog and reference; the 242 item format.
+- Found by the e2e paste test: an upload waited for the item to load and dropped the files
+  silently - uploading needs only the slug now.
+
+## Review round 1 (four independent testers, 2026-11-29)
+
+Backlog tool (3 MUST, 6 SHOULD), server / security (1 MUST, 5 SHOULD), run integration (2 MUST,
+9 SHOULD), web UI (0 MUST, 8 SHOULD). All MUST and SHOULD fixed with a test that failed before:
+
+- MUST (three testers independently): text attachments were line-end converted by git
+  (`* text=auto` + `core.autocrlf=true`); a 10 MB LF text grew to 11 MB on checkout and broke every
+  run's `check` precondition -> `.gitattributes` `backlog/items/*/attachments/** -text`.
+- MUST: a refused `replace` deleted the old spelling first -> removed only after every check.
+- MUST: a Windows short name (`LONGFI~1.TXT`, C: generates 8.3 names) overwrote another
+  attachment -> `~digit` refused, and a name the file system resolves to another file is refused.
+- MUST: two applies of one proposal at once wrote twice / turned an applied proposal refused ->
+  one apply per proposal at a time; the page sends the item revision.
+- MUST: decisions did not reliably reach the spec -> specify carries them word for word under
+  *Clarifications*; the reviewer reads them from `main`.
+- SHOULD (tool): tracebacks for read-only / attachments-as-a-file; lone surrogates; git colour
+  config broke `removed_imports`; `new` let a text create sections; setext / indented headings, a
+  lone CR, an unclosed fence (would hide later sections); invisible format characters; COM0 /
+  superscript device names; UTF-16 length; record() lost a spelling.
+- SHOULD (server): a reset during an apply was undone; outcomes of a failed turn were lost; a batch
+  stopped by the gate hid its results; during a run Claude read the branch's attachment.
+- Found while fixing: the tray's undo restored the old spelling and then deleted the new one - on
+  Windows the same file; deletions now run first.
+- SHOULD (run rules): conflict after the branch exists; row 10 of the stop table; §0.4 steps a
+  decision asks for are left to the maintainer; procedure decisions do not bind; general vs naming
+  decisions; precedence over Approach; unfollowable / Expected-breaking / public-claim decisions
+  stop; `decide` writes the decision into the item's `## Decisions`; the reason through
+  `--input-json`; attachments copied into the feature's evidence at closing.
+- SHOULD (web): a cut UTF-8 log shown as not text; clearing a field removed its input; a decided
+  card diffed against the item now (showed the entry twice); Attach ignored the gate; the item page
+  summary; accessible counts and link; clipped import selects; colliding paste names.
+- Notes accepted: SVG previews as source text (served as a download, never inline); the import's
+  severity default 5 (the tool's own default); an emptied number field reads 0; the stale card's
+  extra buttons; `seen` is taken at send time (safer than the contract's turn end - contract
+  amended); GitHub reads during a run see the run's branch (the import refuses duplicates).
+- Results after round 1: test_backlog 189 / 189, vitest 584 / 586 (2 skipped as before),
+  Playwright us9 3 / 3 and us4 1 / 1.

@@ -12,7 +12,7 @@ One JSON object per block; any number of blocks per reply. Schemas (zod, `packag
 
 | kind | fields |
 |---|---|
-| `section` | `section`: `Problem` \| `Evidence` \| `Expected` \| `Decisions` \| `Approach` \| `Notes`; exactly one of `text` (the whole new section) or `append`; text 1..20,000 chars, no line starting with `#` |
+| `section` | `section`: `Problem` \| `Evidence` \| `Expected` \| `Decisions` \| `Approach` \| `Notes`; exactly one of `text` (the whole new section) or `append`; text 1..20,000 chars, no `#` / `##` heading (also indented or setext) and no unclosed fence outside code blocks |
 | `fields` | `set`: object with at least one of `title` (1..80), `severity` (0..10), `effort` (`S` `M` `L` `XL`), `area` (legend), `who` (`agent` `person` `both`), `depends-on` (slugs), `related` (slugs) |
 | `new-item` | `title`, `type` (`bug` `feature` `improvement` `tech-debt`), `severity`, `area`, `who`, `effort`?, `problem`, `evidence`, `expected` |
 
@@ -23,7 +23,8 @@ match becomes a proposal of kind `invalid` with the parse or validation message.
 
 At the end of a turn (`done`, and also `stopped` / `failed` for the blocks complete so far) the
 server parses ```` ```tc-proposal ```` blocks of the reply (closed fences only), creates the
-proposals in order, and records `seen` from the item as the board has it at that moment:
+proposals in order, and records `seen` from the item as it was when the message was sent (what
+Claude was given; review 429):
 `section` → the section's text (null when missing); `fields` → the current value of each field
 being set. The turn's stored text keeps the blocks; the page renders each block as its card.
 

@@ -26,6 +26,6 @@ The app stream event `chat.changed` is also published when a proposal changes st
 
 | Route | Body | Answer |
 |---|---|---|
-| `GET /api/github/issues[?refresh=1]` | - | the tool's `github-issues --json` (cached 60 s); 502 `tool-failed`/`refused` with the tool's reason when GitHub cannot be read |
+| `GET /api/github/issues[?refresh=1]` | - | the tool's `github-issues --json` (cached 60 s); 422 `refused` with the tool's reason when GitHub cannot be read |
 | `POST /api/import-github` (344, unchanged) | `{base, number \| label, area?, type?, severity?, dryRun?}` | `ChangeResult` (dry run: `notices`, nothing written, no tray entry) |
 | `POST /api/import-github/batch` | `{base, issues: [{number, area, type, severity}] (1..50)}` | `{results: [{number, ok, slug?, refused?}], ...ChangeResult}` |

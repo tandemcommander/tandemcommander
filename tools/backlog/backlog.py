@@ -890,7 +890,12 @@ class Backlog:
         if src.is_dir(self.items_dir):
             for folder in [p for p in src.children(self.items_dir) if src.is_dir(p)]:
                 if src.is_file(folder / "desc.md"):
-                    self.items[folder.name] = parse_item(folder, src)
+                    try:
+                        self.items[folder.name] = parse_item(folder, src)
+                    except FileNotFoundError:
+                        # removed by another process between the listing and the read (a run
+                        # closing its item while the app or the loop reads; e2e Q16 of 344)
+                        continue
         self.ov = parse_overview(self.overview_path, src) if src.is_file(self.overview_path) else None
 
     def require_overview(self) -> Overview:
