@@ -24,6 +24,7 @@ import {
   PlayIcon,
   RotateCcwIcon,
   SlidersHorizontalIcon,
+  SparklesIcon,
   UnlockIcon,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -49,6 +50,7 @@ import {
   type DialogKind,
 } from "./dialogs.tsx";
 import { SectionEditorDialog } from "./section-editor.tsx";
+import { AssessIssueDialog } from "@/features/github/assess-dialog.tsx";
 import { useChange } from "@/lib/changes.ts";
 
 /**
@@ -92,7 +94,7 @@ function ActionButton({
  * @returns The element.
  */
 export function ItemActions({ item }: { /** The item. */ item: Item }) {
-  const [open, setOpen] = useState<DialogKind | "edit" | null>(null);
+  const [open, setOpen] = useState<DialogKind | "edit" | "assess" | null>(null);
   const access = useWriteAccess();
   const board = useBoard("");
   const legend = useLegend();
@@ -209,6 +211,11 @@ export function ItemActions({ item }: { /** The item. */ item: Item }) {
               {item.files.reply.state === "sent" ? "not sent" : "sent"}
             </DropdownMenuItem>
           ) : null}
+          {item.source.startsWith("github#") ? (
+            <DropdownMenuItem disabled={reason !== ""} onSelect={() => setOpen("assess")}>
+              <SparklesIcon /> Assess the issue (AI)…
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             onSelect={() => void navigate({ to: "/new", search: { type: "bug", from: item.slug } })}
           >
@@ -246,6 +253,7 @@ export function ItemActions({ item }: { /** The item. */ item: Item }) {
       {open === "decide" ? <DecideDialog {...props} /> : null}
       {open === "steps" ? <StepsDialog {...props} /> : null}
       {open === "edit" ? <SectionEditorDialog item={item} onClose={() => setOpen(null)} /> : null}
+      {open === "assess" ? <AssessIssueDialog item={item} onClose={() => setOpen(null)} /> : null}
     </div>
   );
 }

@@ -12,6 +12,8 @@ import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ORDERED_SECTIONS, type SectionName } from "@backlog-app/shared";
 import { Button } from "@/components/ui/button.tsx";
+import { AppLink } from "@/components/app-link.tsx";
+import { DownloadIcon } from "lucide-react";
 import { Card, Input, Label, NativeSelect, Textarea } from "@/components/ui/primitives.tsx";
 import { ChangeProblemBox } from "@/components/change-problem.tsx";
 import { useChange } from "@/lib/changes.ts";
@@ -126,7 +128,14 @@ export function NewItemPage() {
   const sections = [...(SECTIONS_OF[type] ?? ["problem", "evidence", "expected"]), "approach", "notes"];
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4">
-      <h1 className="text-lg font-semibold">New item</h1>
+      <div className="flex items-center gap-2">
+        <h1 className="text-lg font-semibold">New item</h1>
+        <Button asChild variant="outline" size="sm" className="ml-auto">
+          <AppLink href="/import">
+            <DownloadIcon /> Import from GitHub instead
+          </AppLink>
+        </Button>
+      </div>
       <Card className="flex flex-col gap-2 p-3">
         <Label htmlFor="sentence">
           Draft with AI from a sentence (Czech or English; the item is written in English)

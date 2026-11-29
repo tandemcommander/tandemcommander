@@ -23,6 +23,7 @@ import { RunsPage } from "@/features/runs/runs-page.tsx";
 import { RunPage } from "@/features/runs/run-page.tsx";
 import { TriagePage } from "@/features/triage/triage-page.tsx";
 import { NewItemPage } from "@/features/new-item/new-item-page.tsx";
+import { GithubImportPage } from "@/features/github/import-page.tsx";
 import { FeaturesPage, FeaturePage } from "@/features/features/feature-page.tsx";
 import { ReleasePage } from "@/features/release/release-page.tsx";
 import { AskPage } from "@/features/ask/ask-page.tsx";
@@ -146,6 +147,13 @@ const newItemRoute = createRoute({
   component: NewItemPage,
 });
 
+/** Import from GitHub (feature 429, user story 5). */
+const githubImportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/import",
+  component: GithubImportPage,
+});
+
 /** Feature records. */
 const featuresRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -198,6 +206,7 @@ const routeTree = rootRoute.addChildren([
   runRoute,
   triageRoute,
   newItemRoute,
+  githubImportRoute,
   featuresRoute,
   featureRoute,
   releaseRoute,

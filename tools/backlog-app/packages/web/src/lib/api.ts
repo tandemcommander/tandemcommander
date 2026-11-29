@@ -198,6 +198,55 @@ export function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 /**
+ * The bytes of an API resource as a blob (an attachment, feature 429): the token goes in the
+ * header, so an image is shown from a blob URL, never from an address that needs no token.
+ *
+ * @param path - Path under `/api`.
+ * @param signal - Abort signal.
+ * @returns The blob.
+ * @throws ApiFailure for an error answer.
+ */
+export async function apiBlob(path: string, signal?: AbortSignal): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  if (sessionToken) headers["Authorization"] = `Bearer ${sessionToken}`;
+  const answer = await fetch(path, { headers, ...(signal ? { signal } : {}) });
+  if (answer.status === 401) reportSessionLost();
+  if (!answer.ok) {
+    let parsed: ErrorBody | null;
+    try {
+      parsed = (await answer.json()) as ErrorBody;
+    } catch {
+      parsed = null;
+    }
+    throw new ApiFailure(
+      answer.status,
+      parsed?.error.code ?? "http",
+      parsed?.error.message ?? `${answer.status} ${answer.statusText}`,
+      parsed?.error.detail,
+    );
+  }
+  return answer.blob();
+}
+
+/**
+ * The base64 of a file (an upload of feature 429).
+ *
+ * @param file - The file or blob.
+ * @returns Standard base64 without the data-URL prefix.
+ */
+export function fileBase64(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error ?? new Error("the file could not be read"));
+    reader.onload = () => {
+      const url = typeof reader.result === "string" ? reader.result : "";
+      resolve(url.slice(url.indexOf(",") + 1));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
  * POST helper (also for changes without a body: sends `{}` so the request is JSON).
  *
  * @param path - Path under `/api`.

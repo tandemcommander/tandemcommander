@@ -9,7 +9,8 @@
 
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BookmarkPlusIcon, XIcon } from "lucide-react";
+import { BookmarkPlusIcon, DownloadIcon, XIcon } from "lucide-react";
+import { AppLink } from "@/components/app-link.tsx";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -240,7 +241,19 @@ export function BacklogPage() {
           {board.data?.lastTriaged ? (
             <span className="text-xs text-muted-foreground">last triaged {board.data.lastTriaged}</span>
           ) : null}
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setSaving(true)}>
+          {wanted === "Inbox" ? (
+            <Button asChild variant="outline" size="sm" className="ml-auto">
+              <AppLink href="/import">
+                <DownloadIcon /> Import from GitHub
+              </AppLink>
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={wanted === "Inbox" ? "" : "ml-auto"}
+            onClick={() => setSaving(true)}
+          >
             <BookmarkPlusIcon /> Save view
           </Button>
         </div>
