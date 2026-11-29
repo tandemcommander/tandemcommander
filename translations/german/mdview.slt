@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\mdview\mdview.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,195"
+VERSION,"1,0,0,197"
 
 [TRANSLATION]
 LANGID,1031
@@ -17,21 +17,23 @@ COMMENT,"Deutsche Version"
 2,163,40,50,14,1,"Abbrechen"
 
 [DIALOG 310]
-270,66,1,"Konfiguration des Markdown-Viewers"
+270,110,1,"Konfiguration des Markdown-Viewers"
 311,7,9,256,10,1,"&Rendering-Engine für sofortige Anzeige bereit halten"
 3001,18,23,248,17,1,"Markdown-Dateien öffnen sich dann nach der ersten Anzeige sofort; dafür bleibt bis zum Sitzungsende etwas Speicher belegt."
-1,158,45,50,14,0,"OK"
-2,213,45,50,14,1,"Abbrechen"
+312,7,45,256,10,1,"&Automatische Aktualisierung"
+3002,18,59,248,25,1,"Jedes Markdown-Viewer-Fenster liest seine Datei kurz nach einer Änderung der Datei auf der Festplatte selbstständig erneut ein; die Leseposition bleibt dabei erhalten."
+1,158,89,50,14,0,"OK"
+2,213,89,50,14,1,"Abbrechen"
 
 [STRINGTABLE 0]
 46,1,"Markdown-Viewer"
 47,1,"Über das Plugin"
 
 [STRINGTABLE 1]
-48,1,"Rendert Markdown-Dateien (.md), wenn du F3 drückst."
+48,1,"Rendert Markdown-Dateien (.md), wenn Sie F3 drücken."
 49,1,"www.tandemcommander.org"
-50,1,"Im Markdown-Viewer-Plugin ist eine Ausnahme aufgetreten. Bitte informiere die Autoren und füge, wenn möglich, die .md-Datei bei, die du gerade angesehen hast."
-53,1,"Es sind einige Markdown-Viewer-Fenster geöffnet. Möchtest du sie schließen?"
+50,1,"Im Markdown-Viewer-Plugin ist eine Ausnahme aufgetreten. Bitte informieren Sie die Autoren und fügen Sie, wenn möglich, die .md-Datei bei, die Sie gerade angesehen haben."
+53,1,"Es sind einige Markdown-Viewer-Fenster geöffnet. Möchten Sie sie schließen?"
 55,1,"Ungültige Zahl!"
 56,1,"Markdown-Dateien (*.md;*.markdown)|*.md;*.markdown|Alle Dateien (*.*)|*.*|"
 
@@ -49,6 +51,8 @@ COMMENT,"Deutsche Version"
 [STRINGTABLE 3]
 2016,1,"&Breiter"
 2017,1,"&Volle Fensterbreite"
+2018,1,"A&ktualisieren\tF5"
+2019,1,"A&utomatische Aktualisierung"
 2020,1,"A&nsicht"
 2021,1,"&Farbschema"
 2022,1,"S&ystemdesign folgen"
@@ -75,12 +79,13 @@ COMMENT,"Deutsche Version"
 2109,1,"Kontrastreiches Schwarz"
 
 [STRINGTABLE 5]
+2196,1,"%s\n\nDie Datei konnte nicht erneut gelesen werden: %s\nDer Viewer zeigt weiterhin den zuletzt gelesenen Inhalt an."
 2197,1,"Kopieren"
 2198,1,"Code in die Zwischenablage kopieren"
 2199,1,"Kopiert"
 2200,1,"Diese Datei ist kein gültiges UTF-8; sie wird mit der System-Codepage angezeigt. Nutze „Datei > Als Text öffnen“, um die volle Kontrolle zu haben."
 2201,1,"Die Datei konnte nicht geöffnet werden."
-2202,1,"Dieses Dokument ist zu groß, um es darzustellen. Möchtest du es als reinen Text öffnen?"
+2202,1,"Dieses Dokument ist zu groß, um es darzustellen. Möchten Sie es als reinen Text öffnen?"
 2203,1,"Text suchen:"
 2204,1,"Text nicht gefunden."
 2205,1,"Dieser Link wurde aus Sicherheitsgründen blockiert."

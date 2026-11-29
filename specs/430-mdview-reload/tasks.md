@@ -42,10 +42,10 @@ Independent test: probe rows AUTO-OFF, AUTO, BURST, LOCKED, GONE, CFG.
 ## Phase 6: Probe and polish
 
 - [X] T011 Probe `specs/430-mdview-reload/probe/reload430_probe.ps1` (quickstart rows), run before (HEAD build: rows FAIL) and after
-- [ ] T012 Code Viewer unchanged: build + the 081 regression probe or a smoke open; record
+- [X] T012 Code Viewer unchanged: build + the 081 regression probe or a smoke open; record
 - [X] T013 `architecture/11-webview2-integration.md` §2.3: host scripts and navigation completion (contract 430)
-- [ ] T014 Translations: stop-rules §2.13 for module `mdview` (2 menu strings, 1 message, 1 dialog control, the dialog size)
-- [ ] T015 Checks: encoding guard, `build.cmd full`, `saltests`; fix-log *Translations*, *Checks*
+- [X] T014 Translations: stop-rules §2.13 for module `mdview` (2 menu strings, 1 message, 1 dialog control, the dialog size)
+- [X] T015 Checks: encoding guard, `build.cmd full`, `saltests`; fix-log *Translations*, *Checks*
 
 ## Dependencies
 

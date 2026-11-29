@@ -96,3 +96,59 @@ loading drops the target" and `CSalReloadWait` with 2 retries instead of 3 -> `8
 
 - `specs/424-webview-dpi-awareness/probe/dpi424_probe.ps1` on the Debug build: PASS 7, FAIL 0
   (both viewers: awareness, geometry, WM_DPICHANGED).
+- 262 `specs/262-codeview-code-tables/probe/cvtab262_probe.ps1`: first run 2 PASS / 6 FAIL - the
+  Encoding menu listed no conversion tables because the fresh Debug folder had never been built
+  with `full` (the runtime data `convert\`); after `build.cmd full`: **PASS 16, FAIL 0** (the
+  result file holds the second run). Not a regression of the feature.
+
+## Translations (stop-rules §2.13, module `mdview`)
+
+- Step 0 - entries of `git diff $(git merge-base main HEAD) -- src/plugins/mdview/lang/lang.rc2
+  src/plugins/mdview/mdview.rh2`: new strings 2018 `IDS_MENU_VIEW_REFRESH` "Re&fresh\tF5", 2019
+  `IDS_MENU_VIEW_AUTOREFRESH` "&Automatic Refresh", 2196 `IDS_RELOAD_ERROR`; dialog 310
+  (`IDD_CFG`): new controls 312 `IDC_CFG_AUTOREFRESH` "&Automatic refresh" and 3002
+  `IDC_STATIC_3` (the explanation), the dialog 66 -> 110 high, OK / Cancel moved down. No changed
+  English text of an existing id (step 2 not needed); no leftover `english_fallback` rows (0 in
+  every `.origin`).
+- First pass: the checkbox was one line, "&Automatic refresh: reload a file when it changes on
+  disk" (56 characters). The translations came back 64 - 95 characters long; `translate.layout`
+  widens a control only up to the dialog's edge (259 dlu), so most of them would have been cut.
+  Redesigned like the *Keep ready* option above it - a short checkbox and a wrapping explanation
+  (spec *Clarifications* amended); the `.slt` / `.origin` files reset to the branch and the refresh
+  run again from step 1. The explanation came back up to 166 characters (de) - three lines of 245
+  dlu (25 high) instead of two, so no language is cut.
+- Commands: `.\build.cmd`; `src\vcxproj\build_langs.cmd --export-templates --module mdview`;
+  dry run `python -m translate.merge --module mdview --templates <repo>\build\tandemcommander\translator\templates --formality prefer_more --dry-run`
+  -> **5 unique gaps, ~269 chars** in each of the 8 enabled languages (= the 5 new entries); the
+  real merge with `--budget 6304` -> DeepL characters sent 2,376 (the first, discarded pass: 4 gaps,
+  1,656 characters); validation failures 0, duplicate accelerators 0; after the geometry change
+  the merge again with 0 gaps (no DeepL); `python -m translate.slt --verify` -> round-trip
+  byte-exact for every file (298 files).
+- Read back (all 8 languages, the 5 entries). Pins in `translations/ui-overrides.json`, module
+  `mdview`, note `_feature_430`:
+  - `IDS_RELOAD_ERROR` de / fr / nl / hu: "could not be read again" came back as "failed once
+    more" (de "konnte erneut nicht", fr "de nouveau pas", nl "kon opnieuw niet", hu "ismét nem");
+    cs / sk: the perfective "naposledy načtený / načítaný obsah"; hu "a néző" (a spectator) ->
+    the module's name "Markdown Viewer";
+  - `IDS_MENU_VIEW_AUTOREFRESH` nl: "verversen" while Refresh and the checkbox say "vernieuwen".
+- Layout drift committed with the feature (rule of §2.13): changed geometry rows outside the
+  entries per language - cs 12, de 3, fr 9, nl 4, hu 8, ro 5, sk 5, es 6 (they include the moved OK /
+  Cancel and the dialog's height); `controls widened to fit: 29` over the 8 languages.
+
+## Findings fixed on the way (severity <= 5, stop-rules rule 11)
+
+- **The informal register in existing mdview texts** (severity 3, measured while reading the module
+  back): 48 `IDS_PLUGIN_DESCRIPTION`, 50 `IDS_PLUGIN_BUGREP`, 53 `IDS_VIEWER_OPENWNDS`, 2202
+  `IDS_TOO_LARGE` used du / tu / je / tú-forms in de, fr, nl and es (e.g. de "Möchtest du sie
+  schließen?", es "¿Quieres cerrarlas?") although the corpus is formal (245). Before: `grep -E
+  '\b(du|dich|Möchtest)\b' translations/german/mdview.slt` -> 4 rows (similar in fr / nl / es).
+  Fix: 16 pins (4 texts x 4 languages) with the formal forms (Sie, vous, u, usted); after: the same
+  greps find nothing in the four strings; the merge applied them as `human`.
+
+## Checks (after the translations, Debug)
+
+- `python tools/check_encoding.py --strict` -> TOTAL: 0 finding(s)
+- `.\build.cmd full` -> BUILD SUCCEEDED, 189 language modules
+- `saltests.exe` -> saltests: 287674 checks, 0 failed
+- `reload430_probe` on the full build -> PASS 21, FAIL 0, NOT DRIVEN 0 (result_after_rows.txt)
+- `cvtab262_probe` -> PASS 16, FAIL 0; `dpi424_probe` -> PASS 7, FAIL 0

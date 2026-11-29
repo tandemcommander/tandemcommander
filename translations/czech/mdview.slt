@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\mdview\mdview.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,195"
+VERSION,"1,0,0,197"
 
 [TRANSLATION]
 LANGID,1029
@@ -17,11 +17,13 @@ COMMENT,"Česká verze"
 2,163,40,50,14,1,"Zrušit"
 
 [DIALOG 310]
-270,66,1,"Konfigurace prohlížeče Markdown"
+270,110,1,"Konfigurace prohlížeče Markdown"
 311,7,9,256,10,1,"Udržovat vy&kreslovací engine připravený pro okamžité zobrazení"
 3001,18,23,248,17,1,"Soubory Markdown se poté po prvním zobrazení v relaci otevírají okamžitě, za cenu malého množství paměti, která je rezervována po zbytek relace."
-1,158,45,50,14,0,"OK"
-2,213,45,50,14,1,"Zrušit"
+312,7,45,256,10,1,"&Automatické obnovení"
+3002,18,59,248,25,1,"Každé okno Markdown Vieweru si krátce po změně souboru na disku samo znovu načte svůj soubor; pozice čtení zůstane zachována."
+1,158,89,50,14,0,"OK"
+2,213,89,50,14,1,"Zrušit"
 
 [STRINGTABLE 0]
 46,1,"Markdown Viewer"
@@ -47,19 +49,21 @@ COMMENT,"Česká verze"
 2015,1,"Najít &předchozí\tShift+F3"
 
 [STRINGTABLE 3]
-2016,1,"&Širší"
+2016,1,"Š&irší"
 2017,1,"&Celé okno"
+2018,1,"O&bnovit\tF5"
+2019,1,"Automatické &obnovení"
 2020,1,"&Zobrazit"
-2021,1,"&Barevné schéma"
+2021,1,"Barevné &schéma"
 2022,1,"Použít motiv s&ystému"
-2023,1,"Př&iblížit\tCtrl++"
-2024,1,"Z&menšit\tCtrl+-"
-2025,1,"Obnovit &přiblížení\tCtrl+0"
-2026,1,"Načíst obrázky ze &vzdáleného serveru"
-2027,1,"Šířka &stránky"
-2028,1,"N&ormální"
+2023,1,"&Přiblížit\tCtrl++"
+2024,1,"Zm&enšit\tCtrl+-"
+2025,1,"Ob&novit přiblížení\tCtrl+0"
+2026,1,"Načís&t obrázky ze vzdáleného serveru"
+2027,1,"&Šířka stránky"
+2028,1,"Nor&mální"
 2029,1,"Ši&roká"
-2030,1,"&Nápověda"
+2030,1,"Nápo&věda"
 2031,1,"O M&arkdown Vieweru"
 
 [STRINGTABLE 4]
@@ -75,6 +79,7 @@ COMMENT,"Česká verze"
 2109,1,"Černá s vysokým kontrastem"
 
 [STRINGTABLE 5]
+2196,1,"%s\n\nSoubor se nepodařilo znovu načíst: %s\nProhlížeč stále zobrazuje naposledy načtený obsah."
 2197,1,"Kopírovat"
 2198,1,"Zkopírovat kód do schránky"
 2199,1,"Zkopírováno"

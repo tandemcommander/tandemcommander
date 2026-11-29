@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\mdview\mdview.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,195"
+VERSION,"1,0,0,197"
 
 [TRANSLATION]
 LANGID,1038
@@ -17,11 +17,13 @@ COMMENT,"Magyar változat"
 2,163,40,50,14,1,"Mégse"
 
 [DIALOG 310]
-270,66,1,"Markdown-néző beállításai"
+270,110,1,"Markdown-néző beállításai"
 311,7,9,259,10,1,"A megjelenítő motor &készenlétben tartása az azonnali megtekintéshez"
 3001,18,23,248,17,1,"A Markdown-fájlok ezután az első megnyitás után azonnal megjelennek; a munkamenet végéig kevés memória foglalt marad."
-1,158,45,50,14,0,"OK"
-2,213,45,50,14,1,"Mégse"
+312,7,45,256,10,1,"&Automatikus frissítés"
+3002,18,59,248,25,1,"Minden Markdown Viewer ablak röviddel a fájl lemezen történő módosulása után önállóan újra beolvassa a fájlt; az olvasási pozíció megmarad."
+1,158,89,50,14,0,"OK"
+2,213,89,50,14,1,"Mégse"
 
 [STRINGTABLE 0]
 46,1,"Markdown Viewer"
@@ -47,19 +49,21 @@ COMMENT,"Magyar változat"
 2015,1,"&Előző keresés\tShift+F3"
 
 [STRINGTABLE 3]
-2016,1,"Szé&lesebb"
+2016,1,"&Szélesebb"
 2017,1,"&Teljes ablak"
+2018,1,"F&rissítés\tF5"
+2019,1,"Automatikus &frissítés"
 2020,1,"&Nézet"
 2021,1,"Színsé&ma"
 2022,1,"Rendszertéma k&övetése"
-2023,1,"Na&gyítás\tCtrl++"
+2023,1,"Nag&yítás\tCtrl++"
 2024,1,"K&icsinyítés\tCtrl+-"
 2025,1,"Nagyítás &visszaállítása\tCtrl+0"
 2026,1,"Távoli &képek betöltése"
-2027,1,"&Oldalszélesség"
-2028,1,"No&rmál"
+2027,1,"O&ldalszélesség"
+2028,1,"N&ormál"
 2029,1,"S&zéles"
-2030,1,"&Súgó"
+2030,1,"Sú&gó"
 2031,1,"&A Markdown Viewerről"
 
 [STRINGTABLE 4]
@@ -75,6 +79,7 @@ COMMENT,"Magyar változat"
 2109,1,"Erős kontrasztú fekete"
 
 [STRINGTABLE 5]
+2196,1,"%s\n\nA fájlt nem sikerült újra beolvasni: %s\nA Markdown Viewer továbbra is az utoljára beolvasott tartalmat jeleníti meg."
 2197,1,"Másolás"
 2198,1,"Kód másolása a vágólapra"
 2199,1,"Másolva"

@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\mdview\mdview.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,195"
+VERSION,"1,0,0,197"
 
 [TRANSLATION]
 LANGID,1036
@@ -17,21 +17,23 @@ COMMENT,"Version française"
 2,163,40,50,14,1,"Annuler"
 
 [DIALOG 310]
-270,66,1,"Configuration du visualiseur Markdown"
+270,110,1,"Configuration du visualiseur Markdown"
 311,7,9,256,10,1,"&Garder le moteur de rendu prêt pour un affichage instantané"
 3001,18,23,248,17,1,"Les fichiers Markdown s’ouvrent ensuite instantanément ; un peu de mémoire reste occupée jusqu’à la fin de la session."
-1,158,45,50,14,0,"OK"
-2,213,45,50,14,1,"Annuler"
+312,7,45,256,10,1,"&Actualisation automatique"
+3002,18,59,248,25,1,"Chaque fenêtre de Markdown Viewer relit automatiquement son fichier peu après toute modification de celui-ci sur le disque ; la position de lecture est conservée."
+1,158,89,50,14,0,"OK"
+2,213,89,50,14,1,"Annuler"
 
 [STRINGTABLE 0]
 46,1,"Markdown Viewer"
 47,1,"À propos du plugin"
 
 [STRINGTABLE 1]
-48,1,"Affiche les fichiers Markdown (.md) quand tu appuies sur F3."
+48,1,"Affiche les fichiers Markdown (.md) lorsque vous appuyez sur F3."
 49,1,"www.tandemcommander.org"
-50,1,"Une exception s'est produite dans le plugin Markdown Viewer. Merci d'en informer les auteurs et, si possible, de joindre le fichier .md que tu étais en train de consulter."
-53,1,"Certaines fenêtres du visualiseur Markdown sont ouvertes. Tu veux les fermer ?"
+50,1,"Une exception s'est produite dans le plugin Markdown Viewer. Merci d'en informer les auteurs et, si possible, de joindre le fichier .md que vous étiez en train de consulter."
+53,1,"Certaines fenêtres du visualiseur Markdown sont ouvertes. Voulez-vous les fermer ?"
 55,1,"Nombre invalide !"
 56,1,"Fichiers Markdown (*.md ; *.markdown) | *.md ; *.markdown | Tous les fichiers (*.*) | *.* |"
 
@@ -49,16 +51,18 @@ COMMENT,"Version française"
 [STRINGTABLE 3]
 2016,1,"&Plus large"
 2017,1,"&Toute la fenêtre"
+2018,1,"A&ctualiser\tF5"
+2019,1,"Act&ualisation automatique"
 2020,1,"Afficha&ge"
 2021,1,"Jeu de couleur&s"
 2022,1,"Suivre le thème du s&ystème"
-2023,1,"&Zoom avant\tCtrl++"
-2024,1,"Déz&oomer\tCtrl+-"
-2025,1,"&Réinitialiser le zoom\tCtrl+0"
-2026,1,"&Charger des images à distance"
-2027,1,"Largeur &de la page"
+2023,1,"Z&oom avant\tCtrl++"
+2024,1,"Dézoo&mer\tCtrl+-"
+2025,1,"Réinitialiser le &zoom\tCtrl+0"
+2026,1,"Charger &des images à distance"
+2027,1,"&Largeur de la page"
 2028,1,"&Normal"
-2029,1,"&Large"
+2029,1,"La&rge"
 2030,1,"A&ide"
 2031,1,"À propos de M&arkdown Viewer"
 
@@ -75,12 +79,13 @@ COMMENT,"Version française"
 2109,1,"Noir à contraste élevé"
 
 [STRINGTABLE 5]
+2196,1,"%s\n\nImpossible de relire le fichier : %s\nLa visionneuse affiche toujours le dernier contenu lu."
 2197,1,"Copier"
 2198,1,"Copier le code dans le presse-papiers"
 2199,1,"Copié"
 2200,1,"Ce fichier n’est pas au format UTF-8 valide ; il s’affiche en utilisant la page de codes du système. Utilise Fichier > Ouvrir en tant que texte pour un contrôle total."
 2201,1,"Impossible d’ouvrir le fichier."
-2202,1,"Ce document est trop volumineux pour être affiché. Tu veux l'ouvrir en texte brut ?"
+2202,1,"Ce document est trop volumineux pour être affiché. Voulez-vous l'ouvrir en texte brut ?"
 2203,1,"Recherche de texte :"
 2204,1,"Texte introuvable."
 2205,1,"Ce lien a été bloqué pour des raisons de sécurité."

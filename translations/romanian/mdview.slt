@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\mdview\mdview.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,195"
+VERSION,"1,0,0,197"
 
 [TRANSLATION]
 LANGID,1048
@@ -17,11 +17,13 @@ COMMENT,"Versiunea romana"
 2,163,40,50,14,1,"Anulare"
 
 [DIALOG 310]
-270,66,1,"Configurarea vizualizatorului Markdown"
+270,110,1,"Configurarea vizualizatorului Markdown"
 311,7,9,259,10,1,"&Menține motorul de redare pregătit pentru vizualizare instantanee"
 3001,18,23,248,17,1,"Fișierele Markdown se deschid apoi instantaneu după prima vizualizare dintr-o sesiune, cu prețul unei cantități mici de memorie reținută pentru restul sesiunii."
-1,158,45,50,14,0,"OK"
-2,213,45,50,14,1,"Anulare"
+312,7,45,256,10,1,"Reîmprospăt&are automată"
+3002,18,59,248,25,1,"Fiecare fereastră a Markdown Viewer citește din nou fișierul respectiv la scurt timp după ce fișierul se modifică pe disc; poziția de citire este păstrată."
+1,158,89,50,14,0,"OK"
+2,213,89,50,14,1,"Anulare"
 
 [STRINGTABLE 0]
 46,1,"Markdown Viewer"
@@ -49,14 +51,16 @@ COMMENT,"Versiunea romana"
 [STRINGTABLE 3]
 2016,1,"&Mai largă"
 2017,1,"&Fereastră completă"
+2018,1,"Reîm&prospătare\tF5"
+2019,1,"&Reîmprospătare automată"
 2020,1,"&Vizualizare"
 2021,1,"&Schema de culori"
 2022,1,"Urmează tema s&istemului"
-2023,1,"Mă&rire\tCtrl++"
+2023,1,"Mărir&e\tCtrl++"
 2024,1,"Mi&cșorare\tCtrl+-"
 2025,1,"Resetare &zoom\tCtrl+0"
 2026,1,"Încărcare imagini &de la distanță"
-2027,1,"Lățimea &paginii"
+2027,1,"Lățimea pa&ginii"
 2028,1,"&Normal"
 2029,1,"&Largă"
 2030,1,"A&jutor"
@@ -75,6 +79,7 @@ COMMENT,"Versiunea romana"
 2109,1,"Negru cu contrast ridicat"
 
 [STRINGTABLE 5]
+2196,1,"%s\n\nFișierul nu a putut fi citit din nou: %s\nVizualizatorul afișează în continuare ultimul conținut citit."
 2197,1,"Copiere"
 2198,1,"Copierea codului în clipboard"
 2199,1,"Copiat"

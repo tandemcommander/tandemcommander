@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\mdview\mdview.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,195"
+VERSION,"1,0,0,197"
 
 [TRANSLATION]
 LANGID,1043
@@ -17,21 +17,23 @@ COMMENT,"Nederlandse versie"
 2,163,40,50,14,1,"Annuleren"
 
 [DIALOG 310]
-270,66,1,"Configuratie Markdown-viewer"
+270,110,1,"Configuratie Markdown-viewer"
 311,7,9,256,10,1,"Houd de weergave-engine &klaar voor directe weergave"
 3001,18,23,248,17,1,"Markdown-bestanden openen dan na de eerste weergave direct; tot het einde van de sessie blijft wat geheugen bezet."
-1,158,45,50,14,0,"OK"
-2,213,45,50,14,1,"Annuleren"
+312,7,45,256,10,1,"&Automatisch vernieuwen"
+3002,18,59,248,25,1,"Elk Markdown Viewer-venster leest het bijbehorende bestand kort nadat het bestand op de schijf is gewijzigd opnieuw in; de leespositie blijft behouden."
+1,158,89,50,14,0,"OK"
+2,213,89,50,14,1,"Annuleren"
 
 [STRINGTABLE 0]
 46,1,"Markdown Viewer"
 47,1,"Over de plug-in"
 
 [STRINGTABLE 1]
-48,1,"Geeft Markdown-bestanden (.md) weer als je op F3 drukt."
+48,1,"Geeft Markdown-bestanden (.md) weer wanneer u op F3 drukt."
 49,1,"www.tandemcommander.org"
-50,1,"Er is een fout opgetreden in de Markdown Viewer-plug-in. Breng de makers hiervan op de hoogte en voeg, indien mogelijk, het .md-bestand toe dat je aan het bekijken was."
-53,1,"Er zijn enkele Markdown Viewer-vensters open. Wil je ze sluiten?"
+50,1,"Er is een fout opgetreden in de Markdown Viewer-plug-in. Breng de makers hiervan op de hoogte en voeg, indien mogelijk, het .md-bestand toe dat u aan het bekijken was."
+53,1,"Er zijn enkele Markdown Viewer-vensters geopend. Wilt u ze sluiten?"
 55,1,"Ongeldig getal!"
 56,1,"Markdown-bestanden (*.md;*.markdown)|*.md;*.markdown|Alle bestanden (*.*)|*.*|"
 
@@ -48,7 +50,9 @@ COMMENT,"Nederlandse versie"
 
 [STRINGTABLE 3]
 2016,1,"B&reder"
-2017,1,"&Volledig venster"
+2017,1,"Vo&lledig venster"
+2018,1,"V&ernieuwen\tF5"
+2019,1,"Automatisch &vernieuwen"
 2020,1,"Beel&d"
 2021,1,"Kleuren&schema"
 2022,1,"S&ysteemthema volgen"
@@ -75,12 +79,13 @@ COMMENT,"Nederlandse versie"
 2109,1,"High Contrast Black"
 
 [STRINGTABLE 5]
+2196,1,"%s\n\nHet bestand kon niet opnieuw worden gelezen: %s\nDe viewer toont nog steeds de laatst gelezen inhoud."
 2197,1,"Kopiëren"
 2198,1,"De code naar het klembord kopiëren"
 2199,1,"Gekopieerd"
 2200,1,"Dit bestand is geen geldige UTF-8; weergegeven met de codepagina van het systeem. Gebruik Bestand > Openen als tekst voor volledige controle."
 2201,1,"Het bestand kon niet worden geopend."
-2202,1,"Dit document is te groot om weer te geven. Wil je het als platte tekst openen?"
+2202,1,"Dit document is te groot om weer te geven. Wilt u het als platte tekst openen?"
 2203,1,"Zoek tekst:"
 2204,1,"Tekst niet gevonden."
 2205,1,"Deze link is om veiligheidsredenen geblokkeerd."
