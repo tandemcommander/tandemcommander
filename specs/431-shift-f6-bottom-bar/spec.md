@@ -3,7 +3,7 @@
 **Feature Branch**: `431-shift-f6-bottom-bar`
 **Created**: 2026-11-29
 **Status**: Draft
-**Input**: User description: "Backlog item prejmenovani-souboru (backlog/items/prejmenovani-souboru/desc.md) - implement exactly what it describes."
+**Input**: User description: "Backlog item prejmenovani-souboru (backlog/items/prejmenovani-souboru/desc.md) - implement exactly what it describes." From backlog item prejmenovani-souboru.
 
 ## Background
 

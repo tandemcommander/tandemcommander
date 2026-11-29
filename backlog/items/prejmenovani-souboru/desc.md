@@ -1,7 +1,7 @@
 ---
 title: Bottom toolbar shows no Rename in Place (Shift+F6) when Shift is held
 type: improvement
-status: open
+status: in-progress
 severity: 3
 area: panels-ui
 source: github#24
@@ -10,7 +10,7 @@ created: 2026-11-29
 updated: 2026-11-29
 verified: 2026-11-29 2e6ecaa0
 effort: S
-feature: -
+feature: 431
 related: [check-shift-f6-rename-in-place-with-a-real-keyboard-and-an]
 depends-on: []
 reason: -
@@ -61,3 +61,4 @@ Related: `check-shift-f6-rename-in-place-with-a-real-keyboard-and-an` (the perso
 - 2026-11-29 — fields set from the issue text and labels
 - 2026-11-29 — moved to Next position 1
 - 2026-11-29 — verified at 2e6ecaa0: still present at 2e6ecaa0: probe btb431 (hidden desktop, Shift held) - Shift layer F6 draws no label, is grayed, a click opens no edit
+- 2026-11-29 — run started, feature 431
