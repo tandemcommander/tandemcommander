@@ -29179,15 +29179,15 @@ static void TestViewerFind432()
     CHECK(!SalViewerFindTermToU8(L"x", u8, 0));
     // a lone surrogate survives write and read (WTF-8 ED A0 80)
     const wchar_t lone[] = {L'a', 0xD800, L'b', 0};
-    CHECK(SalViewerFindTermToU8(lone, u8, stateBytes) && strcmp(u8, "a\xED\xA0\x80"
-                                                                       "b") == 0);
+    const char loneU8[] = {'a', (char)0xED, (char)0xA0, (char)0x80, 'b', 0}; // WTF-8 of the lone surrogate
+    CHECK(SalViewerFindTermToU8(lone, u8, stateBytes) && strcmp(u8, loneU8) == 0);
     WCHAR w[201];
     CHECK(SalViewerFindTermToW(u8, w, 201) && wcscmp(w, lone) == 0);
     // read: whole or refused; a too small buffer gets "" (never a prefix)
     CHECK(SalViewerFindTermToW("needle", w, 7) && wcscmp(w, L"needle") == 0);
     w[0] = L'x';
     CHECK(!SalViewerFindTermToW("needle", w, 6) && w[0] == 0);
-    CHECK(SalViewerFindTermToW("", w, 1) && w[0] == 0);  // empty term: TRUE, ""
+    CHECK(SalViewerFindTermToW("", w, 1) && w[0] == 0);   // empty term: TRUE, ""
     CHECK(SalViewerFindTermToW(NULL, w, 1) && w[0] == 0); // no term: as empty
     CHECK(!SalViewerFindTermToW("x", NULL, 5));
     CHECK(!SalViewerFindTermToW("x", w, 0));

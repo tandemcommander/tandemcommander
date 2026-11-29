@@ -14,7 +14,7 @@
 #include "webglue.h"
 #include "viewer.h"
 #include "darkmenu.h"
-#include "../../common/salcodetable.h" // feature 262: the conversion tables
+#include "../../common/salcodetable.h"  // feature 262: the conversion tables
 #include "../../common/salviewerfind.h" // feature 432: the viewer find state shared with the program
 
 #include <algorithm>
@@ -333,21 +333,21 @@ static INT_PTR CALLBACK FindDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
     case WM_INITDIALOG:
         SetWindowLongPtr(hDlg, DWLP_USER, lParam);
         d = (CvFindDlgData*)lParam;
-    {
-        HWND edit = GetDlgItem(hDlg, IDC_FIND_TEXT);
-        SendMessageW(edit, EM_SETLIMITTEXT, 0, 0); // feature 432: no limit - a pasted term is never cut
-        SetWindowTextW(edit, d->Text->c_str());
-        CheckDlgButton(hDlg, IDC_FIND_CASE, *d->Case ? BST_CHECKED : BST_UNCHECKED);
-        CheckDlgButton(hDlg, IDC_FIND_WHOLEWORD, *d->WholeWord ? BST_CHECKED : BST_UNCHECKED);
-        SalamanderGeneral->ThemeApplyToDialog(hDlg);
-        // feature 432 (GitHub #27): the pre-filled term selected whole, so typing or pasting replaces
-        // it - set here rather than left to the dialog manager's first focus, and once more when the
-        // dialog's loop runs (Ctrl+F comes through the WebView2 page, which may hold the focus then)
-        SetFocus(edit);
-        SendMessageW(edit, EM_SETSEL, 0, -1);
-        PostMessageW(edit, EM_SETSEL, 0, -1);
-        return FALSE; // the focus is set
-    }
+        {
+            HWND edit = GetDlgItem(hDlg, IDC_FIND_TEXT);
+            SendMessageW(edit, EM_SETLIMITTEXT, 0, 0); // feature 432: no limit - a pasted term is never cut
+            SetWindowTextW(edit, d->Text->c_str());
+            CheckDlgButton(hDlg, IDC_FIND_CASE, *d->Case ? BST_CHECKED : BST_UNCHECKED);
+            CheckDlgButton(hDlg, IDC_FIND_WHOLEWORD, *d->WholeWord ? BST_CHECKED : BST_UNCHECKED);
+            SalamanderGeneral->ThemeApplyToDialog(hDlg);
+            // feature 432 (GitHub #27): the pre-filled term selected whole, so typing or pasting replaces
+            // it - set here rather than left to the dialog manager's first focus, and once more when the
+            // dialog's loop runs (Ctrl+F comes through the WebView2 page, which may hold the focus then)
+            SetFocus(edit);
+            SendMessageW(edit, EM_SETSEL, 0, -1);
+            PostMessageW(edit, EM_SETSEL, 0, -1);
+            return FALSE; // the focus is set
+        }
     case WM_COMMAND:
         if (LOWORD(wParam) == IDOK && d != NULL)
         {
