@@ -45,6 +45,7 @@ None recorded for this item.
 - Q: Does the new command also become available on the top toolbar or in its Customize dialog? → A: No - the item names only the bottom bar's Shift layer (autonomous run: conservative)
 - Q: Shift+F2, F5, F11, F12 in the Shift layer? → A: Unchanged (empty) - Shift+F2 is excluded by the maintainer's comment on the issue, the others are not named (autonomous run: item)
 - Q: The byte cut of over-long labels (finding, severity 3)? → A: Fixed in this feature by cutting at a whole character (CLAUDE.md "a path or name is never cut ... cut at a whole character"); the per-key limit itself stays, so no layout of any language changes (autonomous run: rule, stop-rules rule 11)
+- Q: How is the "file system without in-place rename" case (a plug-in panel such as FTP) verified, when the hidden desktop cannot open a server connection? → A: The button takes its state from the very rule the Files menu entry uses (no rule of its own), the probe drives `..` and a ZIP archive, and the plug-in panel case becomes a line of the release checklist with a real keyboard (autonomous run: conservative, stop-rules rule 9)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -109,6 +110,8 @@ Shift is released the Normal layer returns.
   inside a multi-byte character (the Spanish *Cargar selección* case).
 - The new label of every enabled language fits the limit, so it is never shortened.
 - The bar is hidden (View > bottom toolbar off): nothing changes; the key works as before.
+- A plug-in file system panel without in-place rename: F6 in the Shift layer is greyed by the same
+  rule as the Files menu entry (checked by a person on a real FTP/SFTP panel, release checklist).
 - Saved top-toolbar layouts from earlier versions load unchanged (the new button has no place on
   the top toolbar and cannot be added there).
 
