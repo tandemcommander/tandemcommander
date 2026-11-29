@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.3.0 (x64)"
-VERSION,"0,3,0,196"
+TEXTVERSION,"0.4.0 (x64)"
+VERSION,"0,4,0,197"
 
 [TRANSLATION]
 LANGID,1048
@@ -2133,7 +2133,7 @@ SLGINCOMPLETE,""
 10400,1,"Help,Redenumeste,Vizualizeaza,Editeaza,Copie,Muta,CreeazaDirector,Sterge,UsrMeniu,Menu,Conect,Disconect"
 10401,1,"LChDrv,RChDrv,AltView,Exit,Arhiveaza,Dezarhiveaza,Gaseste,,Dezarhiveaza,CalcSpc,OpnFiles,WorkDirs"
 10402,1,"DrvInfo,ChAttrs,DupaNume,DupaExt,DupaTimp,DupaMarime,ChCase,,Refresh,Compara,MaxPanel,Filtru"
-10403,1,"CtxHelp,,ActFolder,EditNew,,,ChDir,Sterge,CaiRapide,CtxMenu,,"
+10403,1,"CtxHelp,,ActFolder,EditNew,,RedenPeLoc,ChDir,Sterge,CaiRapide,CtxMenu,,"
 10404,1,",,VizualizeazaCu,EditCu,SalveazaSel,IncarcaSel,,,Shares,MarimeaDir,PeTotEcranul,"
 10406,1,",,,,,,,,,DirMeniu,,"
 10408,1,"Help,,,,,,,,,Meniu,,"

@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.3.0 (x64)"
-VERSION,"0,3,0,196"
+TEXTVERSION,"0.4.0 (x64)"
+VERSION,"0,4,0,197"
 
 [TRANSLATION]
 LANGID,1043
@@ -2133,7 +2133,7 @@ SLGINCOMPLETE,""
 10400,1,"Help,Naam wijzigen,Bekijken,Bewerken,Kopiëren,Verschuiven,Nieuwe Map,Wissen,Gebr. Menu,Menu,Verbinden,Verb. verbreken"
 10401,1,"Station wissel. L,Station wissel R.,Alt. Weergave,Exit,Comprim.,Decompr.,Zoeken,,Decompr.,Verbruik,Open best,Werkmappen"
 10402,1,"StationInfo,Attr verand.,op Naam,op Ext,op Tijd,op Grootte,op Hoofd/Klein,,Vernieuwen,Vergelijken,MaxPaneel,Filter"
-10403,1,"CtxHelp,,ActMap,EditNieuw,,,ChMap,Wissen,Favorieten,CtxMenu,,"
+10403,1,"CtxHelp,,ActMap,EditNieuw,,NaamTerPlaatse,ChMap,Wissen,Favorieten,CtxMenu,,"
 10404,1,",,BekijkenMet,BewerkenMet,OpslaanSel,LadenSel,,,Delen,MapGrootte,FullScreen,"
 10406,1,",,,,,,,,,MapMenu,,"
 10408,1,"Help,,,,,,,,,Menu,,"

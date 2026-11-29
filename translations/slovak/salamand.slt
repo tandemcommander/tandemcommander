@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.3.0 (x64)"
-VERSION,"0,3,0,196"
+TEXTVERSION,"0.4.0 (x64)"
+VERSION,"0,4,0,197"
 
 [TRANSLATION]
 LANGID,1051
@@ -2133,7 +2133,7 @@ SLGINCOMPLETE,""
 10400,1,"Nápoveda,Premenovať,Zobraziť,Upraviť,Kopírovať,Presunúť,VytvoriťAdr,Odstrániť,UživPonuka,Ponuka,Pripojiť,Odpojiť"
 10401,1,"ĽZmeJed,PZmeJed,ZobAlter,Koniec,Kompr,Extrah,Vyhľadať,,Extrah,VypMiest,OtvSúb,PracAdr"
 10402,1,"JednInfo,ZmenAtr,PodNáz,PodPríp,PodČas,PodVeľk,ZmenPísm,,Aktuali.,Porovnať,MaxPan,Filter"
-10403,1,"KontNáp,,AktivZlož,UprNov,,,ZmenAdr,Odstrániť,SkrCest,KontPon,,"
+10403,1,"KontNáp,,AktivZlož,UprNov,,PremNaMieste,ZmenAdr,Odstrániť,SkrCest,KontPon,,"
 10404,1,",,ZobrPom,UprPom,UložVýb,NačVýb,,,ZdieľAdr,VeľkAdr,CeláObr,"
 10406,1,",,,,,,,,,PonAdr,,"
 10408,1,"Nápoveda,,,,,,,,,Ponuka,,"

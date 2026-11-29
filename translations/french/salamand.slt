@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.3.0 (x64)"
-VERSION,"0,3,0,196"
+TEXTVERSION,"0.4.0 (x64)"
+VERSION,"0,4,0,197"
 
 [TRANSLATION]
 LANGID,1036
@@ -2133,7 +2133,7 @@ SLGINCOMPLETE,""
 10400,1,"Aide, Renommer, Afficher, Modifier, Copier, Déplacer, Créer un répertoire, Supprimer, Menu utilisateur, Menu, Se connecter, Se déconnecter"
 10401,1,"LChDrv, RChDrv, AltView, Exit, Pack, Unpack, Find,, Unpack, CalcSpc, OpnFiles, WorkDirs"
 10402,1,"DrvInfo,ChAttrs,ByName,ByExt,ByTime,BySize,ChCase,,Refresh,Compare,MaxPanel,Filter"
-10403,1,"Aide contextuelle,,Dossier actif,Modifier/Nouveau,,,Changer de répertoire,Supprimer,Chemins d'accès,Menu contextuel,,"
+10403,1,"Aide contextuelle,,Dossier actif,Modifier/Nouveau,,RenomSurPlace,Changer de répertoire,Supprimer,Chemins d'accès,Menu contextuel,,"
 10404,1,",,AfficherAvec,ModifierAvec,EnregistrerSélection,ChargerSélection,,,Partages,TailleDesDossiers,PleinÉcran,"
 10406,1,",,,,,,,,,DirMenu,,"
 10408,1,"Aide,,,,,,,,,Menu,,"
