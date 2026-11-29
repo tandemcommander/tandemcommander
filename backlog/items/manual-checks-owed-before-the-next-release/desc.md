@@ -106,6 +106,10 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] `build.cmd dist` on the release day (after `/tandem-release` bumped the version): ends with DIST OK and both files (`tandemcommander-<ver>-x64-setup.exe`, `tandemcommander-<ver>-x64-portable.zip`) with size and SHA-256; `python tools/release/release.py artifacts <ver>` reports OK; `specs/428-portable-build/probe/zip_check.py` on the ZIP PASS (feature 428)
 - [ ] Backlog app, a real planning session with the real claude (`bin/start-backlog-app.sh`): an item's *Chat about this item* -> *Hold for planning*, paste a screenshot, ask what is unclear, apply a proposed decision and an edited section, *Planned - release*; then one autonomous run of that item: its `spec.md` lists the decisions word for word under *Clarifications* and its plan follows them (feature 429)
 - [ ] Backlog app, *Import from GitHub* against the real repository (with or without `gh`): the open issues and their marks match `bin/backlog.sh github-issues`; import one, *Assess the issue (AI)* on it, undo both in the change tray (feature 429)
+- [ ] Markdown Viewer on a real screen: open a long `.md`, scroll it with the mouse wheel to the middle, press F5 with the focus in the page (click into the page first), then F9, Ctrl+U twice and View > Page Width > Wide: the same part of the document stays on screen every time, no jump to the top (a short flash of the page top is acceptable only if it is barely visible - note it) (feature 430)
+- [ ] Markdown Viewer, View > Automatic Refresh on, the `.md` open in an external editor in the foreground: save several times while typing - the viewer shows each saved text within about a second at the same reading place, and the keyboard focus and the activation stay in the editor (feature 430)
+- [ ] Markdown Viewer, Automatic refresh on, the `.md` on a USB stick: Safely Remove the stick while the viewer shows the file - Windows lets the stick go (feature 430)
+- [ ] Markdown Viewer plug-in Configuration in Czech and German: the *Automatic refresh* checkbox and its three-line explanation are not cut; ticking it and OK switches View > Automatic Refresh on in an open viewer window (feature 430)
 
 ## Log
 
@@ -136,3 +140,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-11-12 — step added by feature 426
 - 2026-11-12 — 3 steps added by feature 427
 - 2026-11-29 — feature 429: two checks of the planning conversation and the GitHub import
+- 2026-11-29 — added to Steps
