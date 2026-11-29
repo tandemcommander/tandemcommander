@@ -1,16 +1,16 @@
 ---
 title: Code Viewer search: reuse the Find window text and last term, select it
 type: feature
-status: open
+status: in-progress
 severity: 4
 area: other-plugins
 source: github#27
 who: agent
 created: 2026-11-29
 updated: 2026-11-29
-verified: -
+verified: 2026-11-29 e78aaeb9
 effort: M
-feature: -
+feature: 432
 related: []
 depends-on: []
 reason: -
@@ -89,3 +89,5 @@ term (possibly inside a surrogate pair) - the "never cut" rule (097) applies to 
 - 2026-11-29 — planning conversation: Expected follows the shared-state decision: persistence through the core, not the plug-in configuration
 - 2026-11-29 — planning conversation: The maintainer's answer: Code Viewer searches go into ViewerHistory too
 - 2026-11-29 — unblocked
+- 2026-11-29 — verified at e78aaeb9: still present at e78aaeb9 by reading: CViewerWindow ctor clears FindText, ViewFile gets no find state; point 3 measured by the feature probe before the change
+- 2026-11-29 — run started, feature 432
