@@ -44,7 +44,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431 |
 
 ## Feature notes
 
@@ -7283,3 +7283,31 @@ a few early ones are out of sequence).
   / 1 NOT DRIVEN (PAGEF5); LOADRACE 14 lost -> 0; regressions 262 16/0, 408 19/0/1, 424 7/0;
   saltests 287,684 / 0 (negative control 8 failed); two refute-first reviews (1 MUST fixed; review 2
   no MUST, its SHOULD fixed).
+- 431-shift-f6-bottom-bar: the bottom toolbar (the F1-F12 bar) left F6 empty while Shift was held,
+  so Rename in Place (Shift+F6, feature 346) was never advertised there (GitHub #24) - now the Shift
+  layer's F6 reads *RenInPlace* (pinned short labels in the 8 languages, each <= 15 bytes), its
+  tooltip is the Files menu text without the key, a click runs `CM_QUICKRENAMEINPLACE`, and it is
+  greyed by `EnablerQuickRename` (`..`, archives, a file system without in-place rename). New
+  bottom-bar-only `TBBE_QUICK_RENAME_INPLACE` 99 (appended; `TBBE_TERMINATOR` 100) with image
+  `0xFFFF` like `TBBE_MENU`: `FillTII` refuses it, so it never reaches a top toolbar, and no Fluent 2
+  file is needed (the bar draws key caps, the same in both icon sets). Shift+F2 not added (the
+  maintainer's answer on the issue).
+  **Traps:**
+  - The bar's layer follows `GetKeyState` in the main loop's key messages *and* in its idle part,
+    and only while `CaptionIsActive`: a hidden-desktop probe must keep Shift down in the attached
+    key state for the whole step and send WM_NCACTIVATE; a click meant for Shift+F6 in a Normal
+    layer is F6 Move (it moved a fixture file once) - the probe clicks only after proving the layer.
+  - A button pressed by a posted WM_LBUTTONDOWN and released outside is not redrawn
+    (`CToolBar` WM_LBUTTONUP) - `RedrawWindow` around each press to locate buttons by their redraw.
+  - Columns are as wide as the widest label of all layers: F6 grows (+17 px English) and F7-F12
+    move right in every layer.
+  - The Shift row is pinned whole in `ui-overrides.json`: a later English change of any Shift label
+    must edit those pins.
+  Found on the way: `CBottomToolBar::InitDataResRow` cut an over-long label at 15 bytes - inside
+  the `ó` of the shipped Spanish *Cargar selección* (Ctrl+Shift F6) - now at a whole character
+  (`src/common/salbottombar.h`, `SalBottomBarLabelLen`, saltests); `CMainToolBar::FillTII` read
+  `ToolBarButtons[-1]` for every separator (review 1) - guarded. Off languages (ru, uk) keep cuts
+  and rows over the 180-byte buffer, noted only. From backlog item `prejmenovani-souboru`. Probe
+  `btb431_probe` 3 FAIL (S-F6-TEXT, S-F6-ON, S-F6-CLICK) on `main` -> 11 PASS / 0 FAIL (English and
+  Czech); saltests 287,720 / 0 (negative control 5 failed); two refute-first reviews (no MUST; the
+  NOTE out-of-bounds read fixed).

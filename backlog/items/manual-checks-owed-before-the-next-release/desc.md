@@ -110,6 +110,9 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Markdown Viewer, View > Automatic Refresh on, the `.md` open in an external editor in the foreground: save several times while typing - the viewer shows each saved text within about a second at the same reading place, and the keyboard focus and the activation stay in the editor (feature 430)
 - [ ] Markdown Viewer, Automatic refresh on, the `.md` on a USB stick: Safely Remove the stick while the viewer shows the file - Windows lets the stick go (feature 430)
 - [ ] Markdown Viewer plug-in Configuration in Czech and German: the *Automatic refresh* checkbox and its three-line explanation are not cut; ticking it and OK switches View > Automatic Refresh on in an open viewer window (feature 430)
+- [ ] Bottom toolbar with a real keyboard and mouse, Default and Dark theme: hold Shift - F6 reads *RenInPlace* (Czech *PřejmNaMístě*, German *An Ort umben.*), whole; hovering it shows the tooltip *Rename in Place* (no key, no `&`); with a file focused a click opens the edit over its name (Esc cancels), on `..` and inside a ZIP the button is greyed; releasing Shift shows *Move* again (feature 431)
+- [ ] Bottom toolbar in an FTP or SFTP panel (a test server): hold Shift - F6 is enabled exactly when Files > Rename in Place is, and a click does what Shift+F6 does there (feature 431)
+- [ ] Bottom toolbar in Spanish: hold Ctrl+Shift - the F6 label reads *Cargar selecci* with no stray character at its end (before: a wrong character after the cut) (feature 431)
 
 ## Log
 
@@ -141,3 +144,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-11-12 — 3 steps added by feature 427
 - 2026-11-29 — feature 429: two checks of the planning conversation and the GitHub import
 - 2026-11-29 — added to Steps
+- 2026-11-29 — feature 431: 3 checks of the bottom toolbar's Shift+F6 button added
