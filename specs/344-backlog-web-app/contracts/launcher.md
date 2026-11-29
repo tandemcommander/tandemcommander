@@ -24,9 +24,11 @@ An unknown option exits 2 with the usage on stderr.
    exit 1: `the backlog app needs Node.js 24.15 or newer (found: <v or none>) - install it from
    https://nodejs.org or with winget install OpenJS.NodeJS.LTS`.
 2. In `tools/backlog-app/`: when `node_modules/` is missing or
-   `node_modules/.backlog-app-lock.sha256` differs from the SHA-256 of `package-lock.json`, run
-   `npm ci --no-audit --no-fund` and write the stamp. A failing `npm ci` exits 1 with its
-   output.
+   `node_modules/.backlog-app-lock.sha256` differs from the SHA-256 of `package-lock.json`, or
+   a workspace link `node_modules/@backlog-app/<name>` does not resolve to `packages/<name>`
+   (npm links workspaces as junctions on Windows, and a junction holds an absolute target - a
+   moved or copied repository keeps links to the old place), run `npm ci --no-audit --no-fund`
+   and write the stamp. A failing `npm ci` exits 1 with its output.
 3. Unless `--dev`: when `packages/web/dist/.source.sha256` differs from the hash of the web
    sources (`packages/web/src`, `packages/shared/src`, `index.html`, the Vite and Tailwind
    configs), run `npm run build` and write the stamp.

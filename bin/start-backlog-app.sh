@@ -109,10 +109,24 @@ fi
 
 cd "$app" || exit 1
 
-# 2. Dependencies: npm ci when node_modules is missing or the lock file changed.
+# 2. Dependencies: npm ci when node_modules is missing, the lock file changed, or a workspace link
+#    does not lead to this folder's package. On Windows npm links the workspaces as junctions,
+#    which always hold an absolute target: after the repository is moved or copied they point to
+#    the old place (ERR_MODULE_NOT_FOUND for @backlog-app/shared) until npm ci makes them again.
+workspace_links_ok() {
+    local dir name want got
+    for dir in packages/*/; do
+        [ -f "$dir/package.json" ] || continue
+        name="$(basename "$dir")"
+        want="$(cd "$dir" && pwd -P)" || return 1
+        got="$(cd "node_modules/@backlog-app/$name" 2>/dev/null && pwd -P)" || return 1
+        [ "$got" = "$want" ] || return 1
+    done
+    return 0
+}
 lock_hash="$(sha256sum package-lock.json | cut -d' ' -f1)"
 stamp="node_modules/.backlog-app-lock.sha256"
-if [ ! -d node_modules ] || [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$lock_hash" ]; then
+if [ ! -d node_modules ] || [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$lock_hash" ] || ! workspace_links_ok; then
     echo "Installing the dependencies (npm ci)..."
     if ! npm ci --no-audit --no-fund; then
         echo "npm ci failed - see the output above" >&2
