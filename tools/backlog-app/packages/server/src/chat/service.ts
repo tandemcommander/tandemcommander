@@ -16,8 +16,8 @@
  */
 
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import type { Writable } from "node:stream";
 import {
   ApiError,
@@ -34,8 +34,9 @@ import {
 } from "@backlog-app/shared";
 import { runOperations, type ApplyAnswer } from "../ai/apply.ts";
 import type { Base } from "../backlog/write-queue.ts";
-import { SIDE_WORKTREE_FOLDER } from "../backlog/side-worktree.ts";
+import { showBlob } from "../repo/git.ts";
 import {
+  duplicateAppend,
   nextRev,
   payloadToApply,
   proposalOperations,
@@ -577,12 +578,15 @@ export class ChatService {
       );
     }
     const first = conversation.turns.length === 0;
-    const described = listed.map((a) => ({
-      name: a.name,
-      size: a.size,
-      kind: attachmentKind(a.name),
-      path: this.attachmentPath(slug, a.name),
-    }));
+    const described = await Promise.all(
+      listed.map(async (a) => ({
+        name: a.name,
+        size: a.size,
+        kind: attachmentKind(a.name),
+        path: await this.attachmentPath(slug, a.name),
+      })),
+    );
+    const namedPaths = await Promise.all(named.map((n) => this.attachmentPath(slug, n)));
     const body = first
       ? firstMessage(await this.context(slug), await repositoryFacts(this.services), text, described)
       : text;
@@ -621,7 +625,7 @@ export class ChatService {
         [
           "# Attached with this message",
           "",
-          ...named.map((n) => `- \`${this.attachmentPath(slug, n)}\` - read it with Read`),
+          ...namedPaths.map((path) => `- \`${path}\` - read it with Read`),
         ].join("\n"),
       );
     }
@@ -803,7 +807,7 @@ export class ChatService {
     const conversation = this.get(live.slug);
     recordProposals(conversation, turn, live.item);
     // A turn that failed may never have reached Claude: its outcomes are told again (review 429).
-    if (state === "failed" && live.reportedBefore !== null) {
+    if ((state === "failed" || state === "stopped") && live.reportedBefore !== null) {
       conversation.reported = Math.min(conversation.reported, live.reportedBefore);
     }
     live.reportedBefore = null;
@@ -905,20 +909,24 @@ export class ChatService {
 
   /**
    * Where Claude reads an attachment: the working tree normally; during a run (the tree is on the
-   * run's branch) the app's side worktree of `main`, where attachments added meanwhile are.
+   * run's branch) a copy of `main`'s bytes written now into the state folder (review 429, round 2:
+   * the side worktree is synced only by a change and may hold older bytes).
    *
    * @param slug - The item.
    * @param name - The attachment.
    * @returns The path relative to the repository root, `/`-separated.
    */
-  private attachmentPath(slug: string, name: string): string {
+  private async attachmentPath(slug: string, name: string): Promise<string> {
     const inTree = `backlog/items/${slug}/attachments/${name}`;
     if (this.services.source() !== "main") return inTree;
     const root = this.services.ctx.repo.root;
-    const side = join(this.services.ctx.state.file(SIDE_WORKTREE_FOLDER), ...inTree.split("/"));
-    // The side worktree holds main's bytes (also of an attachment replaced during the run).
-    if (existsSync(side)) return side.slice(root.length + 1).replaceAll("\\", "/");
-    return inTree;
+    const bytes = await showBlob(root, "main", inTree).catch(() => null);
+    if (!bytes) return inTree;
+    const folder = join(this.services.ctx.state.file("chat-files"), slug);
+    mkdirSync(folder, { recursive: true });
+    const copy = join(folder, name);
+    writeFileSync(copy, bytes);
+    return relative(root, copy).replaceAll("\\", "/");
   }
 
   /**
@@ -1019,6 +1027,14 @@ export class ChatService {
         "frozen-item",
         `${slug} is the item a run works on - it is never changed by the app meanwhile`,
       );
+    }
+    if (changesItem) {
+      const now = await this.services.tool.show(slug, this.services.source());
+      const duplicate = duplicateAppend(payload, now);
+      if (duplicate) {
+        if (this.current(conversation)) this.decide(conversation, proposal, "refused", duplicate, null);
+        throw new ApiError("refused", duplicate);
+      }
     }
     if (changesItem && !request.force) {
       const item = await this.services.tool.show(slug, this.services.source());

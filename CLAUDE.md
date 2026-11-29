@@ -15,7 +15,7 @@ add *Recent Changes* / *Active Technologies* sections.
 
 | Need | Read |
 |------|------|
-| Steer the backlog from a browser | `bin/start-backlog-app.sh` — the backlog app (344, `tools/backlog-app/`): view, filter, reorder, triage, edit, watch and control the loop; changes only through `bin/backlog.sh` |
+| Steer the backlog from a browser | `bin/start-backlog-app.sh` — the backlog app (344, `tools/backlog-app/`): view, filter, reorder, triage, edit, watch and control the loop, plan an item with Claude and attach files, import GitHub issues (429); changes only through `bin/backlog.sh` |
 | What to work on next | `backlog/BACKLOG.md` — the ordered backlog (*Next*, *Decisions for the maintainer*, *Person steps*, *Inbox*); one folder per item in `backlog/items/`; manage it with `/tandem-backlog`, run one item autonomously with `/tandem-backlog-implement` (242), item after item with `bin/backlog-loop.sh start` (+ `pause`, `resume`, `stop`, `status`; 247), traces in `.agent-traces/`; the backlog tool is `bin/backlog.sh` (342). `specs/` holds only features being or having been implemented |
 | What a feature did, its traps and evidence | `specs/FEATURE-HISTORY.md` — search `^- NNN-` or use its index by area; **read the entries of the area before changing it** |
 | Full record of a feature | `specs/NNN-*/` — `fix-log.md`, `closing-report.md`, `research.md`, `contracts/`, `probe/` |
@@ -147,6 +147,9 @@ Each is one line of a longer story; the number is the feature whose entry in
   change then runs in its side worktree of `main` and lands with a compare-and-swap; the
   running item is frozen; the loop holds the app's edit lock while a run starts or returns
   (`bin/backlog-loop.sh returning` in step 9 of the implement skill) (371).
+- An item's `## Decisions` are the maintainer's and bind every run (implement skill step 3.0); an
+  agent never adds or changes one on its own, and attachments change only through `BL attach` /
+  `detach` (429).
 - Archive item names are cleaned at listing and again at extraction
   (`salarcname.h`, 087); a password typed as part of an address never reaches
   a history (`salurlpwd.*`, 085).

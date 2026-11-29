@@ -11,7 +11,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DownloadIcon, ExternalLinkIcon, EyeIcon, RefreshCwIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ChangeResult, GithubBatchResult, GithubIssue, GithubIssues } from "@backlog-app/shared";
 import { AppLink } from "@/components/app-link.tsx";
@@ -69,6 +69,7 @@ export function GithubImportPage() {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [choices, setChoices] = useState<Record<number, Choice>>({});
   const [results, setResults] = useState<GithubBatchResult["results"] | null>(null);
+  const batching = useRef(false);
   useEffect(() => {
     document.title = "Import from GitHub";
   }, []);
@@ -314,7 +315,12 @@ export function GithubImportPage() {
             <Button
               disabled={selected.size === 0 || batch.isPending || blocked !== ""}
               title={blocked || undefined}
-              onClick={() => batch.mutate()}
+              onClick={() => {
+                // one import per click, also for a fast double click (review 429, round 2)
+                if (batching.current) return;
+                batching.current = true;
+                batch.mutate(undefined, { onSettled: () => (batching.current = false) });
+              }}
             >
               <DownloadIcon /> Import selected ({selected.size})
             </Button>
@@ -374,6 +380,7 @@ export function GithubImportPage() {
               <Label htmlFor="gh-area">Area</Label>
               <NativeSelect
                 id="gh-area"
+                className="min-w-[9.5rem]"
                 value={numberChoice.area}
                 onChange={(e) => setNumberChoice((c) => ({ ...c, area: e.target.value }))}
               >

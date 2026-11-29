@@ -384,6 +384,24 @@ describe("feature 429", () => {
       expect(lastMessage()).toContain("- 1.1 dismissed by the maintainer");
     });
 
+    it("the same decision appended from two replies is refused the second time (review 429, round 2)", async () => {
+      await talk("PROPOSE-DECISION");
+      await talk("again PROPOSE-DECISION");
+      expect((await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} })).status).toBe(200);
+      const second = await app.post(`/api/items/${FTP}/chat/proposals/2.1/apply`, { base: {} });
+      expect(second.status).toBe(422);
+      expect(JSON.stringify(second.json)).toContain("already holds this text");
+      expect((await section("Decisions"))?.split("\n")).toHaveLength(1);
+    });
+
+    it("a replacement is not stale when the section already holds the proposed text", async () => {
+      await talk("PROPOSE-EXPECTED");
+      await talk("again PROPOSE-EXPECTED");
+      expect((await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} })).status).toBe(200);
+      const again = await app.post(`/api/items/${FTP}/chat/proposals/2.1/apply`, { base: {} });
+      expect(again.status, JSON.stringify(again.json)).toBe(200);
+    });
+
     it("an unknown proposal id is not found", async () => {
       await talk("hello");
       expect((await app.post(`/api/items/${FTP}/chat/proposals/9.9/apply`, { base: {} })).status).toBe(404);
@@ -519,6 +537,23 @@ describe("feature 429", () => {
       expect(c.turns.at(-1)?.attachments).toEqual(["shot.png"]);
       const bad = await app.post(`/api/items/${FTP}/chat/messages`, { text: "x", attachments: ["nope.png"] });
       expect(bad.status).toBe(400);
+    });
+
+    it("during a run Claude reads main's bytes of an attachment, copied fresh (review 429, round 2)", async () => {
+      await upload("shot.png", png);
+      // committed on main, then the working tree is a run's branch with older bytes
+      const { gitIn } = await import("./helpers/fixture-repo.ts");
+      await gitIn(root, ["add", "-A"]);
+      await gitIn(root, ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "attach"]);
+      writeFileSync(join(root, "backlog", "items", FTP, "attachments", "shot.png"), Buffer.from("old bytes"));
+      writeRunLock(root, 0, "disk-map-context-menu-crash", "429-x");
+      await gitIn(root, ["checkout", "-q", "-b", "429-x"]).catch(() => undefined);
+      await app.refresh();
+      await talk("look", ["shot.png"]);
+      const last = lastMessage();
+      const path = /`([^`]*chat-files[^`]*shot\.png)`/.exec(last)?.[1];
+      expect(path, last).toBeDefined();
+      expect(readFileSync(join(root, ...path!.split("/"))).equals(png)).toBe(true);
     });
 
     it("the first message lists the item's attachments as data", async () => {

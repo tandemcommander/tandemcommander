@@ -50,6 +50,8 @@ export function sectionTextHeading(text: string): string | null {
   let fence: string | null = null;
   let prev = "";
   for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
+    // a bidi control makes the text read differently on screen than in a run's input
+    if (/[‪-‮⁦-⁩]/.test(line)) return `a bidi control character in ${line}`;
     const s = line.trimStart();
     if (fence) {
       if (s.startsWith(fence)) fence = null;

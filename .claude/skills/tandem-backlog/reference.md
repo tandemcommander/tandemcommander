@@ -137,9 +137,11 @@ Sections order: …, [*Notes*], *Steps*, *Log*.
   (2026-11-29)`). **Only the maintainer's** (said by them, applied by them
   in the app's planning conversation, or written at their request); an
   agent's own idea goes into *Approach* or *Notes*. Every autonomous run
-  reads them first, follows them, and stops when one contradicts a
-  standing rule of `CLAUDE.md` (`/tandem-backlog-implement` step 3);
-  a run never changes them.
+  reads them first and follows those about what is built; one about the
+  procedure, or one asking for a step only the maintainer takes (push,
+  release), is not followed and left to the maintainer; a decision that
+  contradicts a standing rule of `CLAUDE.md` or cannot be followed stops the
+  run (`/tandem-backlog-implement` step 3.0); a run never changes them.
 - **Attachments** (feature 429): files in `attachments/` (screenshots,
   logs, samples), added and removed only with `BL attach <slug>
   --name=<name>` (stdin `{"base64": ...}`, `--on-collision

@@ -13,10 +13,6 @@
 # feature 344: the backlog web app is formatted with LF (Prettier); UTF-8 without BOM
 tools/backlog-app/** text eol=lf
 
-# feature 429: attachments of backlog items are stored byte for byte (screenshots, logs, samples);
-# never a line-end conversion, whatever core.autocrlf says
-backlog/items/*/attachments/** -text
-
 # Windows batch files require CRLF line endings; cmd.exe misparses LF-only
 # scripts (e.g. skipped characters, "... was unexpected at this time").
 *.cmd        text eol=crlf
@@ -42,3 +38,10 @@ backlog/items/*/attachments/** -text
 *.key        binary
 *.pdf        binary
 *.obj        binary
+
+# feature 429: attachments of backlog items are stored byte for byte (screenshots, logs, samples);
+# never a line-end conversion, whatever core.autocrlf says. LAST in this file: a later line wins,
+# and *.cmd / *.bat above would make an attached script CRLF (review 429, round 2).
+backlog/items/*/attachments/** -text -eol
+# their copies in a closed feature's evidence (implement skill step 8.0)
+specs/*/evidence/attachments/** -text -eol

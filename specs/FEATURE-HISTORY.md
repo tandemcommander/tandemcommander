@@ -25,7 +25,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Area | Features |
 |------|----------|
 | Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428 |
-| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426 |
+| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
@@ -7200,3 +7200,43 @@ a few early ones are out of sequence).
   identity in 8 languages, update, password note, SC-009 +6.5 % / +7.7 %), three refute-first
   reviews and three re-checks of the fixes (`fix-log.md`). Inbox: installer licence texts, bit
   reproducibility, plug-in registry guard, update level in an unpacked copy.
+- 429-item-planning-chat: **planning an item before a run, and GitHub issues from the app** - the
+  conversation of 371 only read, its transcript stayed in the state folder, and nothing the
+  maintainer settled reached an autonomous run; the app had no control for the GitHub import
+  (its route existed since 344) nor for the `assess-issue` job. Now the conversation plans the item:
+  Claude (still Read / Grep / Glob only) proposes changes as ```` ```tc-proposal ```` JSON blocks
+  (a section replaced or appended, header fields, a new Inbox item split off), the server takes
+  them at turn end with what the item held when the message was sent, the page shows each as a
+  card (diff, *Apply* / *Edit then apply* / *Dismiss*), applying runs `bin/backlog.sh` through the
+  write queue (tray, undo, gate, frozen item; a replaced section that changed meanwhile is refused
+  until forced), and the next message tells Claude the outcomes. Items get `## Decisions` (after
+  *Expected*) - the maintainer's, **binding for every run** (`/tandem-backlog-implement` step 3.0,
+  4.2 / 4.3 word for word, stop-rules §1 step 0 and §3 row 10; a run never edits them) - and
+  `attachments/` (`attach` / `detach`: Windows-safe names, 10 MB / 25 MB / 100 files,
+  `.gitattributes` `-text`). *Hold for planning* = block "being planned". *Import from GitHub*
+  (`github-issues --json`, one decision rule with `import-github --label`, batch import, label
+  preview) and *Assess the issue (AI)*. Maintainer decisions of the feature: transcript stays local,
+  manual hold, 10 MB / 25 MB, proposals of sections + fields + new items, GitHub import in scope.
+  Traps:
+  - git's `* text=auto` with `core.autocrlf=true` rewrote text attachments: a 10 MB LF text became
+    11 MB on checkout and broke every run's `check` (three reviewers found it) - attachments are
+    `-text`.
+  - Windows short names: `LONGFI~1.TXT` is another name of a long-named file on a drive with 8.3
+    names (C:); the casefold check missed it and the write replaced the long file - `~digit` names
+    and names the file system resolves to another file are refused.
+  - The tray's undo restored the old spelling of a case-changed attachment and then deleted the new
+    spelling - one file on Windows; deletions run first. `record()` compares spellings, not `Path`
+    (which ignores case on Windows).
+  - A section's text could slip a section in (`## X`, also indented, setext, a lone CR) or swallow
+    the later ones (an unclosed fence) - refused by `body` and `new` outside code blocks, mirrored
+    in the proposal schema.
+  - `GitSource` read every blob of `backlog/` and the tray snapshot every file before each change:
+    attachments are read on demand / only for the items a change names.
+  - `git log -G` takes a basic regex (`[0-9]+` matched nothing); `-p` output depends on the user's
+    `color.ui` (`--no-color`).
+  - Two tabs applying one proposal wrote twice: one apply per proposal at a time, the page sends
+    the item revision; a reset during an apply must not be written back.
+  - An upload that waited for the item to load dropped a pasted screenshot silently.
+  Evidence: test_backlog 189 / 189 (63 new), vitest 584 / 586 (2 skipped as before; 26 + 11 new),
+  Playwright 44 (us9-planning 3 new; us4 updated), skill dry run on three fixture items
+  (`probe/`); two rounds of independent testers (four, then two agents; `fix-log.md`).

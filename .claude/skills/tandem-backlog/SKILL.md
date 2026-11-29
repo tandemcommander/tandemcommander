@@ -107,6 +107,12 @@ BL = bin/backlog.sh
   decision to the item's `## Decisions` by itself. Say "the item's
   `## Decisions`": *Decisions* alone is also the board section
   *Decisions for the maintainer*.
+- **A run stopped because a decision cannot be followed** (implement skill
+  step 3.0) leaves a `decision` item `related` to the blocked item.
+  Settling it: change the blocked item's `## Decisions` as decided (`BL body
+  <slug> --section Decisions`) - or, when the rule wins the other way, the
+  maintainer amends the rule - then `BL unblock <slug>` and close the
+  decision item; without the change the next run stops the same way.
   `next`, `start`, `remove --feature`, `run-log` and `lock` belong to
   `/tandem-backlog-implement`; never use them here.
 - **Texts through stdin (feature 344).** `BL --input-json - <command> …`

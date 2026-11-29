@@ -566,12 +566,19 @@ def render_item(item: Item) -> str:
     return "\n".join(out + body) + "\n"
 
 
+BIDI_CONTROLS = {chr(c) for c in list(range(0x202A, 0x202F)) + list(range(0x2066, 0x206A))}
+
+
 def section_text_heading(lines: list) -> str | None:
     """The first level-1 or level-2 heading of a section's text outside fenced code blocks (the
     fence rule of headings()), or None (feature 429). As Markdown shows them: '#' / '##' after up
     to three spaces, and a line underlined with '=' or '-' (a setext heading, review 429)."""
     fence, prev = None, ""
     for line in lines:
+        # a bidi control makes the text read differently on screen than in a run's input - a
+        # decision must say what it shows (review 429, round 2)
+        if any(c in BIDI_CONTROLS for c in line):
+            return f"a bidi control character (U+202A-U+202E, U+2066-U+2069) in {line!r}"
         s = line.lstrip()
         if fence:
             if s.startswith(fence):
@@ -585,7 +592,7 @@ def section_text_heading(lines: list) -> str | None:
         if re.match(r"^ {0,3}#{1,2}(\s|$)", line):
             return line
         if re.match(r"^ {0,3}(=+|-+)\s*$", line) and prev.strip() and not LIST_LINE_RE.match(prev) \
-                and not prev.lstrip().startswith(("|", ">")):
+                and not prev.lstrip().startswith(("|", ">")) and not prev.startswith(("  ", "\t")):
             return f"{prev} / {line}"
         prev = line
     if fence:
@@ -2278,15 +2285,17 @@ def cmd_attach(bl: Backlog, args) -> int:
     existing = list_attachments(bl.src, it.folder)
     same = next((n for n, _ in existing if n.casefold() == name.casefold()), None)
     verb = "attached"
-    old_spelling = None  # removed only once every check passed (review 429: never lose the old file)
     if same is not None:
         if args.on_collision == "refuse":
             raise Refused(f"an attachment named {same} exists (same name ignoring case) - replace it or keep both")
         if args.on_collision == "replace":
             verb = "replaced"
             if same != name:
-                # the old spelling goes; the new name is what the maintainer chose
-                old_spelling = same
+                # The existing spelling is kept (review 429, round 2): a rename that changes only the
+                # case is one file on Windows - git, the tray's undo and its commits cannot follow
+                # it reliably, and an unlink before the write could lose the file.
+                notice(f"kept the name {same} (the same name ignoring case)")
+                name = same
             existing = [(n, s) for n, s in existing if n != same]
         else:
             stem, dot, ext = name.rpartition(".") if "." in name[1:] else (name, "", "")
@@ -2308,16 +2317,11 @@ def cmd_attach(bl: Backlog, args) -> int:
     target = adir / name
     # Another name of a file that is there (a Windows short name, review 429): the listing did not
     # call it the same, but the file system does - never overwrite it.
-    if target.exists() and not any(n == name or (old_spelling and n == old_spelling) for n, _ in list_attachments(bl.src, it.folder)
-                                   if n.casefold() == name.casefold()):
+    if target.exists() and not any(n == name for n, _ in list_attachments(bl.src, it.folder)):
         raise Refused(f"attachment name '{name}' is another name of a file that is already in attachments/")
     try:
-        if old_spelling:
-            old = adir / old_spelling
-            if not os.access(old, os.W_OK):
-                os.chmod(old, 0o666)
-            old.unlink()
-            record(old)
+        # write_bytes: a temporary file in the folder, then os.replace - a failed write leaves the
+        # old bytes as they were
         if target.exists() and not os.access(target, os.W_OK):
             os.chmod(target, 0o666)
         write_bytes(target, data)
@@ -2371,7 +2375,7 @@ def import_issue(bl: Backlog, issue: dict, area: str, type_: str, severity: int,
     if len(comments) != int(issue.get("comments") or 0):
         raise Refused(f"issue #{num} has {issue.get('comments')} comments but {len(comments)} were read; nothing written")
     title = (issue.get("title") or "").strip()
-    body_text = (issue.get("body") or "").replace("\r\n", "\n").strip()
+    body_text = (issue.get("body") or "").replace("\r\n", "\n").replace("\r", "\n").strip()
     url = issue.get("html_url", f"https://github.com/{GITHUB_REPO}/issues/{num}")
     labels = issue_labels(issue)
     header = base_header(argparse.Namespace(type=type_, severity=severity, area=area), f"github#{num}", title)
@@ -3429,7 +3433,9 @@ def main(argv=None) -> int:
     global OUT
     try:
         # LF also on Windows: the output is read by shell loops and skills
-        sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+        # backslashreplace: a refusal that quotes a lone surrogate of the input is printed, not a
+        # traceback (review 429)
+        sys.stdout.reconfigure(encoding="utf-8", newline="\n", errors="backslashreplace")
     except (AttributeError, ValueError):
         pass
     parser = build_parser()
