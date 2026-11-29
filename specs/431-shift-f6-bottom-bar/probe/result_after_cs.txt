@@ -1,0 +1,18 @@
+btb431_probe (feature 431) after_cs; language czech.slg
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-11-29 17:59; registry key existed True; fixture C:\Users\pavel\AppData\Local\Temp\tc431\R
+
+BAR        START  PASS        bottom toolbar 1741x21, capture 1741x21 colours 276 top 85,3%
+BAR        MAP    PASS        buttons F1..F12 (Normal layer): 0-70 71-161 162-235 236-303 304-378 379-477 478-561 562-634 635-724 725-796 797-863 864-929
+BAR        NORMAL-F6 PASS        Normal layer F6: text pixels 275, enabled (pressed frame drawn) True
+BAR        LAYER  PASS        Shift held: F3 draws differently from the Normal layer: True
+BAR        S-F6-TEXT PASS        Shift layer, a.txt focused: F6 text pixels 459
+BAR        S-F2   PASS        Shift layer F2 text pixels 0 (stays empty)
+BAR        S-F6-ON PASS        Shift layer, a.txt focused: F6 enabled (pressed frame drawn) True
+BAR        S-F6-CLICK PASS        click on F6 in the Shift layer: edit 'a.txt'
+BAR        S-F6-UPDIR PASS        '..' focused, Shift layer True: F6 enabled False; click: no edit; a.txt still there True
+BAR        S-F6-ARC PASS        panel in 'C:\Users\pavel\AppData\Local\Temp\tc431\R\arch.zip', inner.txt focused, Shift layer True: F6 enabled False; click: no edit
+BAR        RELEASED PASS        Shift released: the Normal layer is back (F3 as before): True
+Registry: restored; identical=True; SHA-256 before CC4AFE042DF7EAC07040E86B3B27A34A9C75B1465C143D2A0D1A442E5B6FEC2C / after CC4AFE042DF7EAC07040E86B3B27A34A9C75B1465C143D2A0D1A442E5B6FEC2C
+
+Rows: PASS 11, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

@@ -57,3 +57,74 @@ and `DrawText` draws the bytes in the code page). Other over-long labels of enab
 nl, es) are cut at whole characters already. Off languages (ru, uk) have many mid-character cuts,
 and ru 10402 / uk 10400 exceed the 180-byte row buffer (`lstrcpyn`, the row then lacks fields and
 `InitDataFromResources` fails) - off languages: noted only (stop-rules rule 11).
+
+## Implementation
+
+- `src/toolbar4.cpp`: `TBBE_QUICK_RENAME_INPLACE 99` (appended; `TBBE_TERMINATOR` 100); its
+  `ToolBarButtons[]` row `{0xFFFF, 0, IDS_MENU_FILES_RENAMEINPLACE, CM_QUICKRENAMEINPLACE, 0, 0, 0,
+  0, 0, &EnablerQuickRename, NULL, NULL, NULL}`; `BottomTBData[btbsShift]` F6 points to it;
+  `InitDataResRow` shortens an over-long label with `SalBottomBarLabelLen`.
+- `src/common/salbottombar.h` (new, header-only): `SalBottomBarLabelLen` - the longest prefix
+  within the limit that ends on a whole UTF-8 / WTF-8 unit (`SalU8IsUnitBoundary`, 254).
+- `src/lang/texts.rc2`: `IDS_BTBTEXTS_S` sixth field `RenInPlace`.
+- `src/saltests/saltests.cpp`: `TestBottomBarLabel431` (fits, ASCII, the Spanish label, Cyrillic,
+  4-byte, 3-byte at the edge, WTF-8 surrogate, stray byte, empty / no room / NULL, the nine new
+  labels fit uncut).
+- `help/src/hh/salamand/advwork_rename.htm`: the Rename in Place table gets the *Toolbar:* row the
+  other commands' tables have.
+
+Readers enumerated (T010, T011): `ToolBarButtons[]` and `TBBE_TERMINATOR` are read only in
+`src/toolbar4.cpp` (`mainwnd2.cpp` has a comment, `saliconset.h` maps numbers, `check_iconset.py`
+parses the table). For row 99: `FillTII` returns FALSE on `ImageIndex 0xFFFF` (never inserted on a
+top / left / right toolbar, also not from a saved layout string - `CMainToolBar::Load` skips it);
+`GetSVGIconsMainToolbar` gives it `SVGName NULL` (`SalIconSetFluentButtonName(99, NULL)` = NULL),
+`RenderSVGImages` skips NULL names, the shell-icon loops skip `Shell32ResID 0`. The bottom bar's
+state comes only from the row's `Enabler` (`CBottomToolBar::SetState`, `UpdateItemsState`) =
+`EnablerQuickRename`, the Files menu entry's enabler. Tooltip: `CBottomToolBar::OnGetToolTip` loads
+`IDS_MENU_FILES_RENAMEINPLACE` and strips the `\t` part (`PrepareToolTipText(.., TRUE)`); its eight
+translations hold no `&`. `check_iconset.py`: 0 problems; table rows 99 -> 100, rows with an image
+85 -> 85.
+
+## Checks
+
+- saltests: `saltests: 287720 checks, 0 failed` (Debug x64).
+- Negative control of the rule: `SalBottomBarLabelLen` reduced to a byte cut (the boundary loop
+  removed, in place, then restored) -> `saltests: 287720 checks, 5 failed` (the Spanish, Cyrillic,
+  4-byte, 3-byte-edge and WTF-8 rows).
+- Probe after (English, before the translations): `probe/result_after.txt` PASS 11 / FAIL 0;
+  F6 column 338-402 -> 338-419 (the label `RenInPlace` widens the column by 17 px; the bar's
+  columns are as wide as the widest label of all layers). Capture
+  `probe/captures/btb431_after_shift_atxt.png`.
+- clang-format: the touched lines conform (the whole files have pre-existing differences:
+  `toolbar4.cpp` line 782, the include block of `saltests.cpp`).
+
+## Translations (stop-rules §2.13)
+
+- Step 0: changed entry `IDS_BTBTEXTS_S` (10403, the sixth field filled); no new ids.
+- Step 1: `build.cmd` BUILD SUCCEEDED; `build_langs.cmd --export-templates --module salamand` ->
+  template key `STRINGTABLE:25:10403`.
+- Step 2: `STRINGTABLE:25:10403` set to `english_fallback` in the eight `.origin` (cs, sk, de, nl, hu,
+  ro were `human`, fr and es `machine`).
+- Step 5 done first: pins `IDS_BTBTEXTS_S` for the eight languages in `translations/ui-overrides.json`
+  (each language's existing row, the sixth field set; `_feature_431` note): cs `PřejmNaMístě` (15
+  bytes), sk `PremNaMieste` (12), de `An Ort umben.` (13), fr `RenomSurPlace` (13), nl
+  `NaamTerPlaatse` (14), hu `HelybenÁtnev` (13), ro `RedenPeLoc` (10), es `CambNomEnLugar` (14) -
+  each abbreviates the language's menu text of `IDS_MENU_FILES_RENAMEINPLACE`. Why pinned: a
+  machine translation of a comma list of abbreviations would rewrite the other eleven labels and
+  could exceed 15 bytes.
+- Step 3 dry run: 1 unique gap per language, ~70 characters each.
+- Step 4 merge: `--budget 3120`; DeepL characters sent 560; validation failures 0; accelerators
+  reassigned 0. The pins replaced the machine text (`.origin` back to `human`).
+- Read-back: in every language only row 10403 changed (plus the `.slt` header lines `TEXTVERSION` /
+  `VERSION`, which the pipeline writes from the tree: 0.3.0/196 -> 0.4.0/197). Re-laid-out
+  controls: 0.
+- Step 6: `translate.slt --verify` -> round-trip byte-exact (298 files).
+- Step 7: `build.cmd full` -> BUILD SUCCEEDED (21 modules x 8 languages).
+- Probe after in Czech (`-Language czech.slg`, the 15-byte label `PřejmNaMístě` at the limit):
+  `probe/result_after_cs.txt` PASS 11 / FAIL 0; captures `probe/captures/btb431_after_cs_*.png`.
+- Registry: every probe run restored the key byte-identical to what it found. The hash before the
+  Czech run (18:05, `CC4AFE04...`) differs from the English runs (17:50, `6806BC3F...`): the key was
+  written between them by something outside the run - `build.cmd`, `build_langs.cmd` and
+  `translate.merge` never start the program (checked: no `tandemcommander.exe` call), no
+  `tandemcommander.exe` was running at either probe start (the probe refuses then). Most likely
+  the maintainer's own program on this machine; the probe's own restore is verified per run.

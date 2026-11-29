@@ -39,7 +39,8 @@ param(
     [string]$OutFile,
     [string]$Lib,
     [string]$CapLib,
-    [string]$PngDir
+    [string]$PngDir,
+    [string]$Language   # e.g. czech.slg: the program's language for this run (default english.slg)
 )
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
@@ -357,7 +358,8 @@ try {
     [IO.File]::WriteAllText($LP + $Root + '\zsrc\inner.txt', 'I')
     Compress-Archive -LiteralPath ($Root + '\zsrc\inner.txt') -DestinationPath ($R + '\arch.zip')
     Set-Config
-    Out ("btb431_probe (feature 431) {0}" -f $Label)
+    if ($Language) { & reg.exe add "$RegKey\Settings\Configuration" /v 'Language' /t REG_SZ /d $Language /f | Out-Null }
+    Out ("btb431_probe (feature 431) {0}; language {1}" -f $Label, $(if ($Language) { $Language } else { 'english.slg' }))
     Out ("Program : {0}" -f $Exe)
     Out ("Date    : {0}; registry key existed {1}; fixture {2}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), $existed, (Esc $R))
     Out ''

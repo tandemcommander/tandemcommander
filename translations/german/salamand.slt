@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.3.0 (x64)"
-VERSION,"0,3,0,196"
+TEXTVERSION,"0.4.0 (x64)"
+VERSION,"0,4,0,197"
 
 [TRANSLATION]
 LANGID,1031
@@ -2133,7 +2133,7 @@ SLGINCOMPLETE,""
 10400,1,"Hilfe,Umbenennen,Anzeigen,Bearbeiten,Kopieren,Verschieben,Neues Verz.,Löschen,Benutzermenü,Menü,Verbinden,Trennen"
 10401,1,"LW Wechsel li,LW Wechsel re,Alt. Anzeige,Verlassen,Packen,Entpacken,Suchen,,Entpacken,Speicherplatz,Dateiliste,Verz.liste"
 10402,1,"Laufwerkinfo,Attr. ändern,Nach Name,Nach Erw,Nach Zeit,Nach Größe,Groß/Klein,,Aktualisieren,Vergleichen,Max/Min,Filter"
-10403,1,"Kontexthilfe,,Akt. Verz.,Neue Datei,,,Verz. wechseln,Löschen,Favoriten,Kontextmenü,,"
+10403,1,"Kontexthilfe,,Akt. Verz.,Neue Datei,,An Ort umben.,Verz. wechseln,Löschen,Favoriten,Kontextmenü,,"
 10404,1,",,Anzeigen mit,Editieren mit,Ausw. speich,Ausw. laden,,,Verz.freigabe,Verz.größe,Vollbild,"
 10406,1,",,,,,,,,,Verz. Menü,,"
 10408,1,"Hilfe,,,,,,,,,Menü,,"
