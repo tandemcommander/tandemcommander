@@ -1,7 +1,7 @@
 ---
 title: Code Viewer search: reuse the Find window text and last term, select it
 type: feature
-status: open
+status: blocked
 severity: 4
 area: other-plugins
 source: github#27
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: needs a maintainer decision: point 1 needs an addition to the plug-in interface - see plug-in-interface-give-plug-in-viewers-the-find-window-text
 ---
 
 # Code Viewer search: reuse the Find window text and last term, select it
@@ -75,3 +75,4 @@ term (possibly inside a surrogate pair) - the "never cut" rule (097) applies to 
 - 2026-11-29 — created (source github#27)
 - 2026-11-29 — fields set from the issue text and labels
 - 2026-11-29 — moved to Next position 2
+- 2026-11-29 — blocked: needs a maintainer decision: point 1 needs an addition to the plug-in interface - see plug-in-interface-give-plug-in-viewers-the-find-window-text
