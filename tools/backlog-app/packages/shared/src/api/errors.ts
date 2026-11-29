@@ -22,6 +22,7 @@ export const ERROR_STATUS = {
   "gate-closed": 409,
   busy: 409,
   "frozen-item": 409,
+  stale: 409,
   "check-findings": 409,
   "too-large": 413,
   "unsupported-media-type": 415,

@@ -17,7 +17,9 @@ import {
   evaluateFilter,
   foldText,
   highlightTexts,
+  IMAGE_EXTENSIONS,
   parseFilter,
+  type GithubIssues,
   type BoardView,
   type FilterRow,
   type ItemRow,
@@ -25,7 +27,7 @@ import {
   type SectionView,
 } from "@backlog-app/shared";
 import type { Services } from "../services.ts";
-import { showFile } from "../repo/git.ts";
+import { showBlob, showFile } from "../repo/git.ts";
 import { param, SLUG_PATTERN } from "./common.ts";
 
 /** Characters of context on each side of a search hit. */
@@ -169,6 +171,48 @@ export function backlogReadRoutes(services: Services): Hono {
         : readFileSync(join(services.ctx.repo.root, ...path.split("/")), "utf8");
     if (text === null) throw new ApiError("not-found", "the file is not on main");
     return c.json({ name, text });
+  });
+
+  // Feature 429: the bytes of an attachment. Only a name the tool listed for this item is served;
+  // the path is built here, never from the request (contracts/security.md, rule 7). Images of the
+  // allow-list are served as images, everything else as a download (an SVG or HTML file never
+  // runs in the app's origin).
+  app.get("/items/:slug/attachments/:name", async (c) => {
+    const slug = param(c.req.param("slug"), SLUG_PATTERN, "item");
+    const name = c.req.param("name");
+    const source = services.source();
+    const item = await services.tool.show(slug, source);
+    const listed = item.files.attachments.find((a) => a.name === name);
+    if (!listed) throw new ApiError("not-found", "no such attachment of this item");
+    const path = `backlog/items/${slug}/attachments/${listed.name}`;
+    const bytes =
+      source === "main"
+        ? await showBlob(services.ctx.repo.root, "main", path)
+        : readFileSync(join(services.ctx.repo.root, ...path.split("/")));
+    if (bytes === null) throw new ApiError("not-found", "the attachment is not on main");
+    const ext = listed.name.includes(".") ? (listed.name.split(".").at(-1) ?? "").toLowerCase() : "";
+    const image = IMAGE_EXTENSIONS[ext];
+    const headers: Record<string, string> = {
+      "Content-Type": image ?? "application/octet-stream",
+      "Content-Length": String(bytes.length),
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "no-store",
+    };
+    if (!image) {
+      headers["Content-Disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(listed.name)}`;
+    }
+    return c.body(new Uint8Array(bytes), 200, headers);
+  });
+
+  // Feature 429, user story 5: the open GitHub issues with the import's decision for each. The
+  // tool reads GitHub (the app makes no request of its own); the list is cached for a minute.
+  let issues: { at: number; value: GithubIssues } | null = null;
+  app.get("/github/issues", async (c) => {
+    const refresh = c.req.query("refresh") === "1";
+    if (!refresh && issues && Date.now() - issues.at < 60_000) return c.json(issues.value);
+    const value = await services.tool.githubIssues();
+    issues = { at: Date.now(), value };
+    return c.json(value);
   });
 
   app.get("/closed", async (c) => {

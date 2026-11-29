@@ -11,7 +11,7 @@
 
 import { Hono, type Context } from "hono";
 import { streamSSE } from "hono/streaming";
-import { ChatMessageRequestSchema, type Turn } from "@backlog-app/shared";
+import { ChatMessageRequestSchema, ProposalApplyRequestSchema, type Turn } from "@backlog-app/shared";
 import type { Services } from "../services.ts";
 import type { ChatEvent } from "../chat/service.ts";
 import { param, readBody, SLUG_PATTERN } from "./common.ts";
@@ -44,7 +44,21 @@ export function chatRoutes(services: Services): Hono {
   app.post("/items/:slug/chat/messages", async (c) => {
     const slug = slugOf(c);
     const body = await readBody(c, ChatMessageRequestSchema);
-    return c.json(await chat.send(slug, body.text));
+    return c.json(await chat.send(slug, body.text, body.attachments ?? []));
+  });
+
+  // Feature 429: the maintainer applies or dismisses a proposal of the planning conversation.
+  app.post("/items/:slug/chat/proposals/:id/apply", async (c) => {
+    const slug = slugOf(c);
+    const id = param(c.req.param("id"), /^\d{1,4}\.\d{1,3}$/, "proposal");
+    const body = await readBody(c, ProposalApplyRequestSchema);
+    return c.json(await chat.apply(slug, id, body));
+  });
+
+  app.post("/items/:slug/chat/proposals/:id/dismiss", (c) => {
+    const slug = slugOf(c);
+    const id = param(c.req.param("id"), /^\d{1,4}\.\d{1,3}$/, "proposal");
+    return c.json(chat.dismiss(slug, id));
   });
 
   app.post("/items/:slug/chat/stop", async (c) => c.json(await chat.stop(slugOf(c))));

@@ -21,8 +21,10 @@ import {
   ApiError,
   BoardSchema,
   CheckResultSchema,
+  GithubIssuesSchema,
   ItemSchema,
   LegendSchema,
+  type GithubIssues,
   NextUpSchema,
   type Board,
   type BoardRow,
@@ -65,6 +67,8 @@ const RawRowSchema = z.union([
     position: z.number().nullable().optional(),
     body: z.string().optional(),
     issue: z.string().nullable().optional(),
+    decisions: z.number().optional(),
+    attachments: z.number().optional(),
   }),
   z.object({ note: z.string() }),
 ]);
@@ -92,6 +96,7 @@ const RawItemSchema = RawHeaderSchema.extend({
       .nullable(),
     reply: z.object({ state: z.string() }).nullable(),
     evidence: z.array(z.string()),
+    attachments: z.array(z.object({ name: z.string(), size: z.number() })).optional(),
   }),
   dependents: z.array(z.string()),
   findings: z.array(z.object({ path: z.string(), line: z.number(), rule: z.string(), message: z.string() })),
@@ -119,6 +124,7 @@ const RawChangeSchema = z.object({
   notices: z.array(z.string()),
   findings: z.array(z.object({ path: z.string(), line: z.number(), rule: z.string(), message: z.string() })),
   written: z.array(z.string()),
+  attachment: z.string().optional(),
 });
 
 /** The result of a changing command, as the rest of the server uses it. */
@@ -137,6 +143,8 @@ export interface ToolChange {
   findings: Finding[];
   /** Every file written or deleted, relative to the root, `/`-separated. */
   written: string[];
+  /** The stored or removed attachment name (`attach` / `detach`, feature 429). */
+  attachment?: string;
 }
 
 /**
@@ -265,6 +273,8 @@ export class BacklogTool {
           position?: number | null;
           body?: string;
           issue?: string | null;
+          decisions?: number;
+          attachments?: number;
         };
         return {
           kind: "item",
@@ -272,6 +282,8 @@ export class BacklogTool {
           position: item.position ?? null,
           ...(item.body === undefined ? {} : { body: item.body }),
           ...(item.issue ? { issue: item.issue } : {}),
+          ...(item.decisions === undefined ? {} : { decisions: item.decisions }),
+          ...(item.attachments === undefined ? {} : { attachments: item.attachments }),
         };
       }),
     }));
@@ -310,11 +322,33 @@ export class BacklogTool {
           : null,
         reply: raw.files.reply,
         evidence: raw.files.evidence,
+        attachments: raw.files.attachments ?? [],
       },
       dependents: raw.dependents,
       findings: raw.findings,
       eligibility: { eligible: raw.eligibility.eligible, reason: raw.eligibility.reason ?? null },
     });
+  }
+
+  /**
+   * The open GitHub issues with the import's decision for each (`github-issues --json`, feature
+   * 429). The tool reads GitHub (or `BACKLOG_GITHUB_FIXTURE` in tests).
+   *
+   * @returns The issues and when they were read.
+   * @throws ApiError `refused` with the tool's reason when GitHub cannot be read.
+   */
+  async githubIssues(): Promise<GithubIssues> {
+    const result = await this.run(["--json"], ["github-issues"]);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(result.stdout);
+    } catch {
+      const text = `${result.stdout}${result.stderr}`.trim();
+      // A refusal of a read command is a text line (`refused: ...`).
+      if (text.startsWith("refused:")) throw new ApiError("refused", text.slice("refused:".length).trim());
+      throw new ApiError("tool-failed", "backlog.py github-issues failed", text.slice(0, 4000));
+    }
+    return GithubIssuesSchema.parse({ ...(parsed as object), fetchedAt: new Date().toISOString() });
   }
 
   /**
@@ -422,6 +456,7 @@ export class BacklogTool {
       notices: parsed.notices,
       findings: parsed.findings,
       written: parsed.written.map((p) => p.replaceAll("\\", "/")),
+      ...(parsed.attachment ? { attachment: parsed.attachment } : {}),
     };
   }
 }

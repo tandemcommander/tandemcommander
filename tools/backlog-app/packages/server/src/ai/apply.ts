@@ -336,7 +336,7 @@ export function assessOperations(row: ItemRow, result: AiAssessIssueResult): App
  * @param operations - The commands; a later one runs only when the earlier ones wrote cleanly.
  * @returns The answer (without per-row results).
  */
-async function runOperations(
+export async function runOperations(
   services: Services,
   purpose: string,
   base: Base,

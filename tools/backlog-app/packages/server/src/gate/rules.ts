@@ -16,6 +16,16 @@ import type { SessionAuth } from "./token.ts";
 /** Largest accepted request body in bytes (256 KiB). */
 export const MAX_BODY_BYTES = 256 * 1024;
 
+/**
+ * The body limit of the one upload route, `POST /api/items/<slug>/attachments` (feature 429): the
+ * base64 of a 10 MB file plus the JSON around it. Every other changing route keeps
+ * {@link MAX_BODY_BYTES}.
+ */
+export const MAX_UPLOAD_BODY_BYTES = 15 * 1024 * 1024;
+
+/** The raw path of the upload route (the slug rule of the tool). */
+const UPLOAD_PATH = /^\/api\/items\/[a-z0-9]+(-[a-z0-9]+)*\/attachments$/;
+
 /** Methods that change something; they need Origin, JSON and the token. */
 const CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -126,8 +136,16 @@ export function checkRequest(request: GateRequest, port: number, auth: SessionAu
       return { status: 411, code: "invalid-request", message: "a changing request needs a Content-Length" };
     }
     const length = Number(declared);
-    if (!Number.isFinite(length) || length > MAX_BODY_BYTES) {
-      return { status: 413, code: "too-large", message: "the request body is larger than 256 KiB" };
+    const upload = method === "POST" && UPLOAD_PATH.test(pathname);
+    const limit = upload ? MAX_UPLOAD_BODY_BYTES : MAX_BODY_BYTES;
+    if (!Number.isFinite(length) || length > limit) {
+      return {
+        status: 413,
+        code: "too-large",
+        message: upload
+          ? "the upload is larger than 15 MiB (an attachment may have at most 10 MB)"
+          : "the request body is larger than 256 KiB",
+      };
     }
   }
 

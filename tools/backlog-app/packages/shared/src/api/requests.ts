@@ -13,6 +13,7 @@
 import { z } from "zod";
 import { FindingSchema, SectionNameSchema, SlugSchema } from "../schemas/backlog.ts";
 import { ChangeSchema, WriteChannelSchema } from "../schemas/app-state.ts";
+import { ProposalPayloadSchema } from "../proposals/schemas.ts";
 
 /** The revisions a view was based on. */
 export const BaseSchema = z.object({
@@ -235,6 +236,59 @@ export const ImportRequestSchema = z.object({
   severity: z.number().int().min(0).max(10).optional(),
   /** Type for a single issue. */
   type: z.string().optional(),
+});
+
+/** Store a file with an item (feature 429). */
+export const AttachmentUploadRequestSchema = z.object({
+  /** Revisions of the view. */
+  base: BaseSchema,
+  /** The file name (the backlog tool checks it). */
+  name: z.string().min(1).max(200),
+  /** The bytes, standard base64. */
+  base64: z.string().min(1),
+  /** What to do when an attachment of the same name (ignoring case) exists. */
+  onCollision: z.enum(["refuse", "replace", "number"]).default("refuse"),
+});
+
+/** Remove an attachment (feature 429). */
+export const AttachmentRemoveRequestSchema = z.object({
+  /** Revisions of the view. */
+  base: BaseSchema,
+});
+
+/** Apply a proposal of the planning conversation (feature 429). */
+export const ProposalApplyRequestSchema = z.object({
+  /** Revisions of the view. */
+  base: BaseSchema,
+  /** The maintainer's edited payload (same kind as the proposal), else the proposal's own. */
+  payload: ProposalPayloadSchema.optional(),
+  /** Apply over a section or field that changed since the proposal was made. */
+  force: z.boolean().optional(),
+});
+
+/** Import several GitHub issues with their own fields (feature 429, user story 5). */
+export const GithubBatchImportRequestSchema = z.object({
+  /** Revisions of the view (the board). */
+  base: BaseSchema,
+  /** The issues. */
+  issues: z
+    .array(
+      z.object({
+        /** Issue number. */
+        number: z.number().int().positive(),
+        /** Area of the new item. */
+        area: z
+          .string()
+          .regex(/^[a-z0-9-]+$/)
+          .max(40),
+        /** Type of the new item. */
+        type: z.enum(["bug", "feature", "improvement", "tech-debt"]),
+        /** Severity. */
+        severity: z.number().int().min(0).max(10),
+      }),
+    )
+    .min(1)
+    .max(50),
 });
 
 /** One change applied to several items. */

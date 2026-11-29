@@ -84,7 +84,7 @@ export async function toolChangeForTray(
   failed: Pick<Change, "operation" | "slugs" | "summary" | "reason">,
   root: string = tray.root,
 ): Promise<{ result: ToolChange; before: Snapshot }> {
-  const before = tray.snapshot(root);
+  const before = tray.snapshot(root, failed.slugs);
   try {
     return { result: await tool.change(args, texts, { root }), before };
   } catch (error) {
@@ -103,8 +103,28 @@ export async function toolChangeForTray(
   }
 }
 
-/** A snapshot of the `backlog/` folder: bytes by repository-relative path. */
-export type Snapshot = Map<string, Buffer>;
+/**
+ * A snapshot of the `backlog/` folder: bytes by repository-relative path. Attachments
+ * (`items/<slug>/attachments/`, feature 429) are in it only for the items named in
+ * `attachmentsOf`: a change of other items never reads their bytes.
+ */
+export type Snapshot = Map<string, Buffer> & {
+  /** The items whose attachments the snapshot holds. */
+  attachmentsOf?: ReadonlySet<string>;
+};
+
+/**
+ * The item of an attachment path (`backlog/items/<slug>/attachments/...`), or null.
+ *
+ * @param path - A repository-relative path.
+ * @returns The slug, or null for any other path.
+ */
+export function attachmentItem(path: string): string | null {
+  const parts = path.split("/");
+  return parts.length >= 5 && parts[0] === "backlog" && parts[1] === "items" && parts[3] === "attachments"
+    ? (parts[2] ?? null)
+    : null;
+}
 
 /** The change tray of one repository. */
 export class ChangeTray {
@@ -193,10 +213,13 @@ export class ChangeTray {
    * Reads every file under `backlog/` (the state before an operation).
    *
    * @param root - The tree to read (the primary tree, or the side worktree of feature 371).
+   * @param attachmentsOf - The items whose attachments are read too (feature 429): the ones the
+   *   operation may change; any other item's attachments are left out.
    * @returns The snapshot.
    */
-  snapshot(root: string = this.ctx.repo.root): Snapshot {
-    const files: Snapshot = new Map();
+  snapshot(root: string = this.ctx.repo.root, attachmentsOf: readonly string[] = []): Snapshot {
+    const scope = new Set(attachmentsOf);
+    const files: Snapshot = Object.assign(new Map<string, Buffer>(), { attachmentsOf: scope });
     /**
      * Adds the files of one folder, recursively.
      *
@@ -205,8 +228,12 @@ export class ChangeTray {
     const add = (dir: string): void => {
       for (const name of readdirSync(dir)) {
         const path = join(dir, name);
+        const rel = relative(root, path).replaceAll("\\", "/");
+        const owner = attachmentItem(`${rel}/x`);
+        // An attachments/ folder of an item outside the scope is skipped whole (feature 429).
+        if (owner !== null && rel.endsWith("/attachments") && !scope.has(owner)) continue;
         if (statSync(path).isDirectory()) add(path);
-        else files.set(relative(root, path).replaceAll("\\", "/"), readFileSync(path));
+        else files.set(rel, readFileSync(path));
       }
     };
     add(join(root, "backlog"));
@@ -223,7 +250,7 @@ export class ChangeTray {
    * @returns Repository-relative paths.
    */
   changedSince(before: Snapshot, root: string = this.ctx.repo.root): string[] {
-    const now = this.snapshot(root);
+    const now = this.snapshot(root, [...(before.attachmentsOf ?? [])]);
     const changed: string[] = [];
     for (const [path, bytes] of now) {
       const old = before.get(path);
@@ -270,6 +297,12 @@ export class ChangeTray {
     // Only the files the tool reports are kept, not the whole snapshot: a change touches a handful
     // of files, the snapshot is the whole folder.
     for (const path of [...new Set(input.written)].filter(isBacklogPath)) {
+      // An attachment outside the snapshot's scope has no before-bytes to undo with: never record
+      // it as created (undo would delete a file it did not create).
+      const owner = attachmentItem(path);
+      if (owner !== null && !(input.before.attachmentsOf?.has(owner) ?? false)) {
+        throw new Error(`internal: ${path} changed but its item's attachments were not in the snapshot`);
+      }
       // No before-bytes = the change created the file; undo deletes it.
       const old = input.before.get(path) ?? null;
       let now: Buffer | null;
