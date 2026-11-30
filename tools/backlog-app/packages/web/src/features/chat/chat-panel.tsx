@@ -35,6 +35,7 @@ import {
   type Proposal,
   type Turn,
 } from "@backlog-app/shared";
+import { useDraft } from "@/lib/drafts.ts";
 import { useItem } from "@/lib/queries.ts";
 import { droppedFiles, useAttachFiles } from "@/features/item/attachments.tsx";
 import { ProposalCard } from "./proposal-card.tsx";
@@ -290,7 +291,9 @@ export function ChatPanel({
     const stored = await attach.add(files);
     if (stored.length > 0) setPending((p) => [...new Set([...p, ...stored])]);
   };
-  const [text, setText] = useState("");
+  // The message being written is a local draft of the item (feature 435: the conversation is a
+  // page of the app now, and Back or the sidebar must not lose it); sending clears it.
+  const [text, setText] = useDraft(`${slug}.chat`, "");
   const [problem, setProblem] = useState<string | null>(null);
   const log = useRef<HTMLDivElement>(null);
   // The log follows the end until the reader scrolls up; a new turn brings it back.

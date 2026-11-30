@@ -11,7 +11,7 @@
 
 import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { APP_DIR, fixtureRepo, openApp, startApp, type App, type Fixture } from "./harness.ts";
+import { APP_DIR, backlog, fixtureRepo, git, openApp, startApp, type App, type Fixture } from "./harness.ts";
 
 let fixture: Fixture;
 let app: App;
@@ -184,4 +184,66 @@ test("the conversation keeps to a reading width at 1920 px; wide code and tables
   });
   expect(Math.max(...sideways)).toBeLessThanOrEqual(0);
   expect(await log.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+/** Six decisions of about 180 characters each - the size a planned item reaches (review 1 of 435). */
+const DECISIONS = Array.from(
+  { length: 6 },
+  (_, i) =>
+    `- Decision ${i + 1}: keep the dialog modal and refuse a path that does not fit instead of cutting it; the probe measures it on the hidden desktop and the release checklist names it (2026-11-30)`,
+).join("\n");
+
+test("long essentials never squeeze the transcript or scroll the page; title and draft survive Back", async ({
+  page,
+}) => {
+  backlog(
+    fixture.root,
+    ["--input-json", "-", "body", ITEM, "--section", "Decisions"],
+    JSON.stringify({ markdown: DECISIONS }),
+  );
+  git(fixture.root, ["commit", "-qam", "decisions for the essentials test"]);
+  for (const size of [
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(size);
+    await openApp(page, app, `/items/${ITEM}/chat`);
+    const essentials = page.getByRole("region", { name: "The item" });
+    await expect(essentials.getByRole("region", { name: "Decisions" })).toContainText("Decision 6", {
+      timeout: 20_000,
+    });
+    await essentials.getByRole("button", { name: "Show the description and attachments" }).click();
+    await expect(
+      essentials.getByRole("button", { name: "Hide the description and attachments" }),
+    ).toBeVisible();
+    const room = await page.evaluate(() => {
+      const log = document.querySelector('[aria-label="The conversation"]')!;
+      const main = document.querySelector("main")!;
+      const doc = document.scrollingElement!;
+      return {
+        log: log.clientHeight,
+        main: main.scrollHeight - main.clientHeight,
+        document: doc.scrollHeight - doc.clientHeight,
+      };
+    });
+    // The essentials take at most 40 % of the window; the transcript keeps its room below them.
+    const box = (await essentials.boundingBox())!;
+    expect(box.height, `essentials at ${size.width}x${size.height}`).toBeLessThanOrEqual(
+      size.height * 0.4 + 1,
+    );
+    expect(room.log, `transcript height at ${size.width}x${size.height}`).toBeGreaterThanOrEqual(
+      size.height * 0.25,
+    );
+    expect(room.main, `main scrolls at ${size.width}x${size.height}`).toBeLessThanOrEqual(0);
+    expect(room.document, `the page scrolls at ${size.width}x${size.height}`).toBeLessThanOrEqual(0);
+  }
+  // A message being written survives Back and Forward; the window's title is the app's again on
+  // the item page.
+  await page.getByLabel("Your message").fill("A draft I have not sent");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Backlog" }).click();
+  await expect(page).toHaveURL(/\/backlog\/all/);
+  await expect(page).toHaveTitle("Tandem backlog");
+  await page.goBack();
+  await expect(page.getByLabel("Your message")).toHaveValue("A draft I have not sent", { timeout: 20_000 });
+  await expect(page).toHaveTitle(/^Chat: /);
 });

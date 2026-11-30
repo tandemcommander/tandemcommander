@@ -88,3 +88,37 @@ frameless window with no way back and full-width text. No maintainer decisions o
   `saltests` not run: neither the core nor `src/common/` changed.
 - Translations: no UI string of the product changed (the backlog app is English-only) - no `.slt`
   refresh.
+
+## Review
+
+### Review 1 (independent agent, refute-first): MUST 1, SHOULD 1, NOTE 3
+
+Re-ran `chat-frame`, `us4-chat`, `us8-live-layout`, `us9-planning`: 7 / 7 pass; negative control at
+65ef94bc: both `chat-frame` tests fail (test 2 only on the missing region); `--reading-column: 100%`:
+`chat-frame` 2 and `us8` fail. No decisions on the item. No user data touched.
+
+- **MUST 1 - the essentials grow in the reading column and squeeze the transcript; the page scrolls
+  again (feature 419).** The reviewer's probe, an item with a Decisions section (about 540 / 1080
+  characters), header / transcript / page scroll in px: 1920x1080, 3 decisions, description open:
+  665 / 270 / 0 before -> 932 / 24 / 85 on the branch; 1366x768, 6 decisions, closed: 473 / 150 / 0 ->
+  672 / 24 / 137. **Fixed**: the essentials (`section "The item"`) take at most 40vh and scroll within
+  themselves beyond it (`max-h-[40vh] shrink-0 overflow-y-auto`), replacing the description box's
+  own 40vh scroll area (still at most two scroll areas on the page, as before 435); the field grid
+  is denser (`minmax(7.25rem, 1fr)`: 4 columns in the column instead of 3). New `chat-frame` test 3:
+  six decisions of about 180 characters, description open, at 1366x768 and 1920x1080 - the
+  essentials at most 40 % of the window, the transcript at least 25 %, `main` and the document
+  scroll 0. Negative control (the chat page and panel of 1a7ad71f): fails - essentials 987 px at
+  1366x768 (limit 308).
+- **SHOULD 2 - the title "Chat: <item>" stayed after leaving the conversation.** **Fixed**: an
+  effect declared before the title effect keeps the title and gives it back on unmount. Test 3:
+  after the sidebar's *Backlog* the title is "Tandem backlog", Back shows "Chat: ...". Negative
+  control (no restore): fails ("Chat: FTP per-server encoding flag").
+- **NOTE 3 - a message being written was lost on Back** (severity 3, fixed on the way): the composer
+  uses the app's local drafts (`useDraft`, `lib/drafts.ts`, FR-031 of 344) keyed `<slug>.chat`;
+  sending clears it. The dashboard's Chat view shares the item's draft. Test 3: a typed message
+  survives the sidebar and Back. Negative control (`useState("")`): fails (empty).
+- NOTE 4 - table cells break only between words in every Markdown view: intended, recorded above.
+- NOTE 5 - FEATURE-HISTORY entry: written at closing (step 8).
+
+After the fixes: `npm run check` 590 passed / 2 skipped / 0 failed; `chat-frame` 3 passed.
+- Playwright, the whole suite after the fixes of review 1: **46 passed** (8.3 min).
