@@ -407,10 +407,15 @@ test("without draft storage a failed message is still never lost", async ({ page
   await expect(composer).toHaveValue("the message that fails\n\nnewer text", { timeout: 10_000 });
   await expect(page.getByText(/it is back in the conversation's composer/).last()).toBeVisible();
   // Away until the refusal, nothing can keep the message: the toast carries it.
-  await composer.fill("the second message that fails");
+  await composer.fill("the second message that fails\n\n- point one\n- point two");
   await composer.press("Enter");
   await nav.getByRole("link", { name: "Backlog" }).click();
   await expect(page).toHaveURL(/\/backlog\/all/);
   await expect(page.getByText(/this browser keeps no drafts/)).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText("the second message that fails", { exact: true })).toBeVisible();
+  // The message in the toast keeps its lines (review 6), to be copied back whole.
+  const kept = page.getByText(/^the second message that fails/);
+  await expect(kept).toBeVisible();
+  expect(await kept.evaluate((el) => (el as HTMLElement).innerText)).toBe(
+    "the second message that fails\n\n- point one\n- point two",
+  );
 });
