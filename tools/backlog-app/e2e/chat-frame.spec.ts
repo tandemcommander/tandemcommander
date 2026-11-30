@@ -1,0 +1,179 @@
+// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+/**
+ * @file End-to-end tests of feature 435: the item conversation opens inside the app's frame (in
+ * the same window, with the header, the sidebar and the shortcuts; Back leads to the item; a new
+ * tab only by the browser's own means), and its prose keeps to a reading width at 1920 px -
+ * every line of a long paragraph holds at most {@link MAX_CHARS} characters, wide code blocks and
+ * tables scroll inside the column, and the page never scrolls sideways.
+ */
+
+import { join } from "node:path";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { APP_DIR, fixtureRepo, openApp, startApp, type App, type Fixture } from "./harness.ts";
+
+let fixture: Fixture;
+let app: App;
+
+/** The fixture's open item of Next. */
+const ITEM = "ftp-per-server-encoding-flag";
+
+/** The most characters a line of prose may hold (the item: about 70-80). */
+const MAX_CHARS = 80;
+
+/** The fewest characters a full line must hold (the column is not made needlessly narrow). */
+const MIN_CHARS = 60;
+
+test.use({ viewport: { width: 1920, height: 1080 } });
+
+test.beforeEach(async () => {
+  fixture = fixtureRepo();
+  app = await startApp(fixture.root, {
+    BACKLOG_APP_CLAUDE: join(APP_DIR, "packages", "server", "test", "fixtures", "fake-claude-chat.mjs"),
+  });
+});
+
+test.afterEach(() => {
+  app.stop();
+  fixture.cleanup();
+});
+
+/**
+ * The number of characters on each rendered line of an element's text (the last line, which may
+ * be short, included).
+ *
+ * @param element - The element.
+ * @returns Characters per line, top to bottom.
+ */
+async function charsPerLine(element: Locator): Promise<number[]> {
+  return element.evaluate((el) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const lines: number[] = [];
+    let top: number | null = null;
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? "";
+      for (let i = 0; i < text.length; i++) {
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const rects = range.getClientRects();
+        const rect = rects[rects.length - 1];
+        if (!rect || rect.width === 0) continue;
+        if (top === null || rect.top > top + rect.height / 2) {
+          lines.push(0);
+          top = rect.top;
+        }
+        lines[lines.length - 1]! += 1;
+      }
+    }
+    return lines;
+  });
+}
+
+/**
+ * Sends a message and waits for the reply.
+ *
+ * @param page - The conversation page.
+ * @param text - The message.
+ */
+async function talk(page: Page, text: string): Promise<void> {
+  await page.getByLabel("Your message").fill(text);
+  await page.getByLabel("Your message").press("Enter");
+  await expect(page.getByLabel("Claude").first()).toContainText("Long paragraph:", { timeout: 20_000 });
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 20_000 });
+}
+
+test("the conversation opens in the app's frame, in the same window, and Back leads to the item", async ({
+  page,
+  context,
+}) => {
+  await openApp(page, app, `/items/${ITEM}`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("FTP per-server encoding flag", {
+    timeout: 20_000,
+  });
+  const link = page.getByRole("link", { name: "Chat about this item" });
+  // A real link without a new window: a middle click or Ctrl+click opens a tab by the browser.
+  await expect(link).toHaveAttribute("href", `/items/${ITEM}/chat`);
+  expect(await link.getAttribute("target")).toBeNull();
+  const pagesBefore = context.pages().length;
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/items/${ITEM}/chat$`));
+  expect(context.pages().length).toBe(pagesBefore);
+  // The frame: the sidebar, the header's search and the essentials of the item.
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Search or command/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "The item" })).toContainText("Claude reads", {
+    timeout: 20_000,
+  });
+  // Exactly one main landmark (the frame's), the conversation inside it.
+  await expect(page.getByRole("main")).toHaveCount(1);
+  await expect(page.getByRole("main").getByRole("log", { name: "The conversation" })).toBeVisible();
+  // The command palette works on the conversation page.
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  // Back leads to the item, Forward to the conversation, the sidebar to the backlog.
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/items/${ITEM}$`));
+  await expect(page.getByRole("link", { name: "Chat about this item" })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByLabel("Your message")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Backlog" }).click();
+  await expect(page).toHaveURL(/\/backlog\/all/);
+  // Ctrl+click opens the conversation in a new tab by the browser's own means.
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/items/${ITEM}$`));
+  const opened = context.waitForEvent("page");
+  await page.getByRole("link", { name: "Chat about this item" }).click({ modifiers: ["Control"] });
+  const tab = await opened;
+  await tab.waitForLoadState();
+  expect(tab.url()).toContain(`/items/${ITEM}/chat`);
+  await expect(page).toHaveURL(new RegExp(`/items/${ITEM}$`));
+});
+
+test("the conversation keeps to a reading width at 1920 px; wide code and tables scroll inside it", async ({
+  page,
+}) => {
+  await openApp(page, app, `/items/${ITEM}/chat`);
+  await expect(page.getByRole("region", { name: "The item" })).toContainText("Claude reads", {
+    timeout: 20_000,
+  });
+  await talk(page, "Show me something wide. WIDE-REPLY");
+  const reply = page.getByLabel("Claude").first();
+  const paragraph = reply.locator("p", { hasText: "Long paragraph:" });
+  const lines = await charsPerLine(paragraph);
+  // The paragraph is long enough to wrap several times; every line keeps to the limit.
+  expect(lines.length).toBeGreaterThan(4);
+  expect(Math.max(...lines)).toBeLessThanOrEqual(MAX_CHARS);
+  expect(Math.max(...lines.slice(0, -1))).toBeGreaterThanOrEqual(MIN_CHARS);
+  // The column is centred: the space left and right of the transcript differs by little.
+  const log = page.getByRole("log", { name: "The conversation" });
+  const logBox = (await log.boundingBox())!;
+  const replyBox = (await reply.boundingBox())!;
+  const left = replyBox.x - logBox.x;
+  const right = logBox.x + logBox.width - (replyBox.x + replyBox.width);
+  expect(left).toBeGreaterThan(200);
+  expect(Math.abs(left - right)).toBeLessThan(40);
+  // The essentials and the composer keep to the same column.
+  const composer = (await page.getByLabel("Your message").boundingBox())!;
+  expect(composer.x).toBeGreaterThanOrEqual(replyBox.x - 1);
+  expect(composer.x + composer.width).toBeLessThanOrEqual(replyBox.x + replyBox.width + 1);
+  const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+  expect(title.x).toBeGreaterThanOrEqual(replyBox.x - 1);
+  expect(title.x + title.width).toBeLessThanOrEqual(replyBox.x + replyBox.width + 1);
+  // The wide code block and table scroll inside the reply; nothing scrolls the page sideways.
+  for (const wide of [reply.locator("pre").first(), reply.locator("table").first()]) {
+    const box = (await wide.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(replyBox.x + replyBox.width + 1);
+    const overflow = await wide.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow).toBeGreaterThan(100);
+  }
+  const sideways = await page.evaluate(() => {
+    const parts = [document.documentElement, document.body, ...document.querySelectorAll("main")];
+    return parts.map((el) => el.scrollWidth - el.clientWidth);
+  });
+  expect(Math.max(...sideways)).toBeLessThanOrEqual(0);
+  expect(await log.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});

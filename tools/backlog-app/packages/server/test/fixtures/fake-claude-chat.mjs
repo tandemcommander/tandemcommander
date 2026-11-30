@@ -104,6 +104,22 @@ function block(value) {
 }
 
 /**
+ * A reply for the reading-width test (feature 435): a long paragraph of prose, a code block with
+ * one very long line and a table wider than any reading column.
+ *
+ * @returns The text to append to the reply.
+ */
+function wideReply() {
+  const fence = "`".repeat(3);
+  const sentence = "The conversation keeps every line of prose to a comfortable reading width on a wide screen.";
+  const paragraph = `Long paragraph: ${Array.from({ length: 8 }, () => sentence).join(" ")}`;
+  const code = `const wide = "${"x".repeat(300)}";`;
+  const cells = Array.from({ length: 14 }, (_, i) => `column-number-${i + 1}`);
+  const table = `| ${cells.join(" | ")} |\n|${cells.map(() => "---").join("|")}|\n| ${cells.join(" | ")} |`;
+  return `\n\n${paragraph}\n\n${fence}js\n${code}\n${fence}\n\n${table}\n`;
+}
+
+/**
  * The proposal blocks a message asks for (feature 429).
  *
  * @param body - The maintainer's text.
@@ -141,6 +157,7 @@ function proposalsFor(body) {
       expected: "An export exists.",
       reason: "split off",
     });
+  if (body.includes("WIDE-REPLY")) out += wideReply();
   if (body.includes("PROPOSE-BAD")) out += "\n\n```tc-proposal\n{not json\n```\n";
   if (body.includes("PROPOSE-HEADING"))
     out += block({ kind: "section", section: "Notes", text: "ok\n## Sneaky", reason: "x" });
