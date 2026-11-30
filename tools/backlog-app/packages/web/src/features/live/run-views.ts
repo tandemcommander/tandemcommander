@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /**
- * @file The views of the run dashboard (feature 419): which views a run has, which one the page's
+ * @file The views of the run dashboard (feature 419; the narrative, feature 436): which views a run has, which one the page's
  * address asks for, and when the Chat tab shows that a new answer waits there. Pure rules, no React,
  * unit-tested in `packages/web/test/run-views.test.ts`.
  */
@@ -13,6 +13,7 @@ import type { Turn } from "@backlog-app/shared";
 export const RUN_VIEWS = [
   "overview",
   "story",
+  "narrative",
   "critical",
   "decisions",
   "gallery",

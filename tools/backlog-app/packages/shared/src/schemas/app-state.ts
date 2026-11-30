@@ -11,6 +11,12 @@
 
 import { z } from "zod";
 
+/** The languages the run's narrative is told in (feature 436): English and Czech. */
+export const NARRATIVE_LANGUAGES = ["en", "cs"] as const;
+
+/** One language of the narrative. */
+export type NarrativeLanguage = (typeof NARRATIVE_LANGUAGES)[number];
+
 /**
  * States of the write gate (research R9 of 344, redefined by feature 371: a live loop and a run
  * in progress no longer close the gate; `run-starting` and `run-on-main` name the two windows in
@@ -214,10 +220,29 @@ export const SettingsSchema = z.object({
   lastSeenEventId: z.number().int().min(0).default(0),
   /** When the maintainer last opened the app (ISO time), for "since your last visit". */
   lastVisit: z.string().nullable().default(null),
+  /**
+   * The language of the run's narrative (feature 436). A value this version does not know reads as
+   * English and keeps the other settings (a failed field would discard the whole file).
+   */
+  narrativeLanguage: z.enum(NARRATIVE_LANGUAGES).catch("en"),
 });
 
 /** The settings. */
 export type Settings = z.infer<typeof SettingsSchema>;
+
+/**
+ * The settings a page may change one by one (`PATCH /api/settings`, feature 436): only the listed
+ * fields are written, so a change from a view never overwrites a setting changed elsewhere.
+ */
+export const SettingsPatchSchema = z
+  .object({
+    /** The language of the run's narrative. */
+    narrativeLanguage: z.enum(NARRATIVE_LANGUAGES).optional(),
+  })
+  .strict();
+
+/** A patch of the settings. */
+export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;
 
 /** A named filter and sort (`views.json`). */
 export const SavedViewSchema = z.object({
