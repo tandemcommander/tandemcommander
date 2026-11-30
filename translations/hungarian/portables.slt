@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,194"
+VERSION,"0,1,0,197"
 
 [TRANSLATION]
 LANGID,1038
@@ -26,4 +26,44 @@ COMMENT,"Magyar változat"
 
 [STRINGTABLE 4]
 19457,1,"A megadott elérési út egy fájl elérési útját tartalmazza."
+
+[STRINGTABLE 5]
+19472,1,"Hordozható eszközök"
+19473,1,"Másolás az eszközről:\n%s"
+19474,1,"Másolás az eszközre:\n%s"
+19475,1,"Törlés az eszközről:\n%s"
+19476,1,"A fájl nem olvasható az eszközről: %s"
+19477,1,"A fájl nem írható az eszközre: %s"
+19478,1,"A mappa nem listázható: %s"
+19479,1,"Az elem nem törölhető az eszközről: %s"
+19480,1,"A mappa nem hozható létre az eszközön: %s"
+19481,1,"Az elem nem nevezhető át az eszközön: %s"
+19482,1,"A fájl nem hozható létre: %s"
+19483,1,"A fájlba nem lehet írni: %s"
+19484,1,"A fájl nem olvasható: %s"
+19485,1,"A mappa nem hozható létre: %s"
+19486,1,"Ez a név nem használható fájlként vagy mappaként a Windowsban; az elem kihagyásra került."
+19487,1,"A mappaszerkezet túl mély (több mint 128 szint); a mappa kihagyásra került."
+
+[STRINGTABLE 6]
+19488,1,"Csak az eszköz tárolóján található fájlok és mappák másolhatók, mozgathatók, törölhetők vagy nevezhetők át."
+19489,1,"A célnak egy eszköz tárolóján lévő, már létező mappának kell lennie:\n%s"
+19490,1,"A célútvonal nem tartalmazhat helyettesítő karaktereket:\n%s"
+19491,1,"Az eszköz nem nyitható meg: %s"
+19492,1,"Már létezik ilyen nevű mappa; egy fájl nem helyettesítheti azt."
+19493,1,"Már létezik ilyen nevű fájl; a helyén nem lehet mappát létrehozni."
+19494,1,"Már létezik ilyen nevű elem."
+19495,1,"A mappa nem üres. Törölni szeretné a mappát az összes tartalmával együtt?"
+19496,1,"A másolás befejezését nem lehetett megerősíteni, ezért az eredeti fájl nem került eltávolításra."
+19497,1,"Az új fájl nem írható, és az eredeti fájl nem kaphatja vissza a nevét; az eszközön a következő néven marad meg: %s"
+19498,1,"Az új fájl a helyén van, de az eredeti fájlt nem sikerült eltávolítani; az eszközön a következő néven marad meg: %s"
+19499,1,"Az eredeti fájl eltűnt, és az új tartalom nem vehette át a nevét; a fájlban maradt: %s"
+19500,1,"A fájlokat egy eszközről csak egy lemezen található mappába lehet másolni vagy áthelyezni."
+19501,1,"Az eredeti nem távolítható el: %s"
+19502,1,"A név túl hosszú."
+19503,1,"A fájl nem került teljes egészében átvitelre."
+
+[STRINGTABLE 7]
+19504,1,"Egy hivatkozott mappa (csomópont vagy szimbolikus hivatkozás) nem kerül másolásra; az elem kihagyásra került."
+19505,1,"Ez a név nem használható fájlhoz vagy mappához."
 

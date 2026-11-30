@@ -959,29 +959,69 @@
   },
   "portables": {
     "czech": {
-      "IDS_SELECTEDDEVICEFMT": "{!}%d vybran{ých zařízení|0|é zařízení|1|á zařízení|4|ých zařízení}"
+      "IDS_SELECTEDDEVICEFMT": "{!}%d vybran{ých zařízení|0|é zařízení|1|á zařízení|4|ých zařízení}",
+      "IDS_ERRTARGETMASK": "Cílová cesta nesmí obsahovat zástupné znaky:\\n%s",
+      "IDS_ERRONLYDISK": "Soubory lze ze zařízení kopírovat nebo přesouvat pouze do složky na disku."
     },
     "slovak": {
-      "IDS_SELECTEDDEVICEFMT": "{!}%d vybran{ých zariadení|0|é zariadenie|1|é zariadenia|4|ých zariadení}"
+      "IDS_SELECTEDDEVICEFMT": "{!}%d vybran{ých zariadení|0|é zariadenie|1|é zariadenia|4|ých zariadení}",
+      "IDS_ERRTARGETMASK": "Cieľová cesta nesmie obsahovať zástupné znaky:\\n%s",
+      "IDS_ERRTARGET": "Cieľom musí byť existujúca zložka v úložisku zariadenia:\\n%s",
+      "IDS_ERRONLYDISK": "Súbory je možné kopírovať alebo presúvať zo zariadenia iba do zložky na disku."
     },
     "german": {
-      "IDS_SELECTEDDEVICEFMT": "{!}%d ausgewählte{ Geräte|0|s Gerät|1| Geräte}"
+      "IDS_SELECTEDDEVICEFMT": "{!}%d ausgewählte{ Geräte|0|s Gerät|1| Geräte}",
+      "IDS_ERRTARGETMASK": "Der Zielpfad darf keine Platzhalter enthalten:\\n%s"
     },
     "french": {
-      "IDS_SELECTEDDEVICEFMT": "{!}%d appareil{s|0||1|s} sélectionné{1:s|0||1|s}"
+      "IDS_SELECTEDDEVICEFMT": "{!}%d appareil{s|0||1|s} sélectionné{1:s|0||1|s}",
+      "IDS_ERRTITLE": "Appareils portables",
+      "IDS_WAITCOPYFROM": "Copie depuis l’appareil :\\n%s",
+      "IDS_WAITCOPYTO": "Copie vers l’appareil :\\n%s",
+      "IDS_WAITDELETE": "Suppression sur l’appareil :\\n%s",
+      "IDS_ERRREAD": "Le fichier ne peut pas être lu sur l’appareil : %s",
+      "IDS_ERRWRITE": "Impossible d’écrire le fichier sur l’appareil : %s",
+      "IDS_ERRDELETE": "L’élément ne peut pas être supprimé de l’appareil : %s",
+      "IDS_ERRMKDIR": "Le dossier ne peut pas être créé sur l’appareil : %s",
+      "IDS_ERRRENAME": "L’élément ne peut pas être renommé sur l’appareil : %s",
+      "IDS_ERRNOTCONTENT": "Seuls les fichiers et dossiers situés sur un stockage d’un appareil peuvent être copiés, déplacés, supprimés ou renommés.",
+      "IDS_ERRTARGET": "La destination doit être un dossier existant sur un stockage d’un appareil :\\n%s",
+      "IDS_ERRTARGETMASK": "Le chemin de destination ne doit pas contenir de caractères génériques :\\n%s",
+      "IDS_ERRDEVICEOPEN": "L’appareil ne peut pas être ouvert : %s",
+      "IDS_ERRASIDE": "Le nouveau fichier n’a pas pu être écrit, et le fichier d’origine n’a pas pu récupérer son nom ; il est conservé sur l’appareil sous le nom : %s",
+      "IDS_ERRDELETEOLD": "Le nouveau fichier est en place, mais le fichier d’origine n’a pas pu être supprimé ; il est conservé sur l’appareil sous le nom : %s",
+      "IDS_ERRONLYDISK": "Les fichiers ne peuvent être copiés ou déplacés depuis un appareil que vers un dossier situé sur un disque."
     },
     "dutch": {
-      "IDS_SELECTEDDEVICEFMT": "{!}%d geselecteerd{e apparaten|0| apparaat|1|e apparaten}"
+      "IDS_SELECTEDDEVICEFMT": "{!}%d geselecteerd{e apparaten|0| apparaat|1|e apparaten}",
+      "IDS_ERRTARGETMASK": "Het doelpad mag geen jokertekens bevatten:\\n%s"
     },
     "hungarian": {
-      "IDS_SELECTEDDEVICEFMT": "{!}%d kiválasztott eszköz{|0||1|}"
+      "IDS_SELECTEDDEVICEFMT": "{!}%d kiválasztott eszköz{|0||1|}",
+      "IDS_ERRTARGETMASK": "A célútvonal nem tartalmazhat helyettesítő karaktereket:\\n%s",
+      "IDS_ERRRENAME": "Az elem nem nevezhető át az eszközön: %s"
     },
     "romanian": {
-      "IDS_SELECTEDDEVICEFMT": "{!}%d dispozitiv{e|0||1|e} selectat{1:e|0||1|e}"
+      "IDS_SELECTEDDEVICEFMT": "{!}%d dispozitiv{e|0||1|e} selectat{1:e|0||1|e}",
+      "IDS_ERRLIST": "Folderul nu poate fi afișat: %s",
+      "IDS_ERRMKDIR": "Folderul nu poate fi creat pe dispozitiv: %s",
+      "IDS_ERRISFOLDER": "Există deja un folder cu acest nume; un fișier nu îl poate înlocui.",
+      "IDS_QNONEMPTY": "Folderul nu este gol. Doriți să îl ștergeți împreună cu tot conținutul său?"
     },
     "spanish": {
-      "IDS_SELECTEDDEVICEFMT": "{!}%d dispositivo{s|0||1|s} seleccionado{1:s|0||1|s}"
-    }
+      "IDS_SELECTEDDEVICEFMT": "{!}%d dispositivo{s|0||1|s} seleccionado{1:s|0||1|s}",
+      "IDS_ERRTARGETMASK": "La ruta de destino no debe contener caracteres comodín:\\n%s",
+      "IDS_WAITDELETE": "Eliminando del dispositivo:\\n%s"
+    },
+    "_feature_433": [
+      "IDS_ERRTARGETMASK: DeepL put a space before and after the line break (\": \\n %s\") in seven languages.",
+      "french: the module says \"appareil\" for a device (plug-in name, selected devices); DeepL wrote \"périphérique\".",
+      "czech IDS_ERRONLYDISK: \"z zařízení\" -> \"ze zařízení\" (grammar).",
+      "spanish IDS_WAITDELETE: \"Eliminación del dispositivo\" read as removing the device itself.",
+      "romanian: \"dosar\" and \"folder\" mixed in the new texts; the core says \"folder\".",
+      "slovak: \"priečinok\" and \"zložka\" mixed in the new texts; the core says mostly \"zložka\".",
+      "hungarian IDS_ERRRENAME: \"Az elem neve nem nevezhető át\" (the name of the item cannot be renamed)."
+    ]
   },
   "uniso": {
     "_feature_322": [

@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,194"
+VERSION,"0,1,0,197"
 
 [TRANSLATION]
 LANGID,1048
@@ -26,4 +26,44 @@ COMMENT,"Versiunea romana"
 
 [STRINGTABLE 4]
 19457,1,"Calea specificată conține calea către un fișier."
+
+[STRINGTABLE 5]
+19472,1,"Dispozitive portabile"
+19473,1,"Copierea de pe dispozitiv:\n%s"
+19474,1,"Copierea pe dispozitiv:\n%s"
+19475,1,"Ștergerea de pe dispozitiv:\n%s"
+19476,1,"Fișierul nu poate fi citit de pe dispozitiv: %s"
+19477,1,"Fișierul nu poate fi scris pe dispozitiv: %s"
+19478,1,"Folderul nu poate fi afișat: %s"
+19479,1,"Elementul nu poate fi șters de pe dispozitiv: %s"
+19480,1,"Folderul nu poate fi creat pe dispozitiv: %s"
+19481,1,"Elementul nu poate fi redenumit pe dispozitiv: %s"
+19482,1,"Fișierul nu poate fi creat: %s"
+19483,1,"Fișierul nu poate fi scris: %s"
+19484,1,"Fișierul nu poate fi citit: %s"
+19485,1,"Nu se poate crea folderul: %s"
+19486,1,"Acest nume nu poate fi utilizat pentru un fișier sau un folder în Windows; elementul a fost omis."
+19487,1,"Structura de foldere este prea adâncă (mai mult de 128 de niveluri); folderul a fost omis."
+
+[STRINGTABLE 6]
+19488,1,"Doar fișierele și folderele de pe spațiul de stocare al unui dispozitiv pot fi copiate, mutate, șterse sau redenumite."
+19489,1,"Destinația trebuie să fie un folder existent pe un spațiu de stocare al unui dispozitiv:\n%s"
+19490,1,"Calea de destinație nu trebuie să conțină caractere generice:\n%s"
+19491,1,"Dispozitivul nu poate fi deschis: %s"
+19492,1,"Există deja un folder cu acest nume; un fișier nu îl poate înlocui."
+19493,1,"Există deja un fișier cu acest nume; nu se poate crea un folder în locul acestuia."
+19494,1,"Există deja un element cu acest nume."
+19495,1,"Folderul nu este gol. Doriți să îl ștergeți împreună cu tot conținutul său?"
+19496,1,"Nu s-a putut confirma finalizarea copierii, astfel încât originalul nu a fost eliminat."
+19497,1,"Noul fișier nu a putut fi scris, iar fișierul original nu și-a putut recăpăta numele; acesta este păstrat pe dispozitiv ca: %s"
+19498,1,"Noul fișier se află la locul său, dar fișierul original nu a putut fi eliminat; acesta este păstrat pe dispozitiv sub forma: %s"
+19499,1,"Fișierul original a dispărut, iar noul conținut nu a putut prelua numele acestuia; acesta a fost păstrat în fișierul: %s"
+19500,1,"Fișierele pot fi copiate sau mutate de pe un dispozitiv numai într-un folder de pe un disc."
+19501,1,"Originalul nu poate fi eliminat: %s"
+19502,1,"Numele este prea lung."
+19503,1,"Fișierul nu a fost transferat în întregime."
+
+[STRINGTABLE 7]
+19504,1,"Un folder legat (o joncțiune sau o legătură simbolică) nu este copiat; elementul a fost omis."
+19505,1,"Acest nume nu poate fi utilizat pentru un fișier sau un folder."
 

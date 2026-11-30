@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,194"
+VERSION,"0,1,0,197"
 
 [TRANSLATION]
 LANGID,1051
@@ -26,4 +26,44 @@ COMMENT,"Slovenská verzia"
 
 [STRINGTABLE 4]
 19457,1,"Zadaná cesta obsahuje cestu k súboru."
+
+[STRINGTABLE 5]
+19472,1,"Prenosné zariadenia"
+19473,1,"Kopírovanie zo zariadenia:\n%s"
+19474,1,"Kopírovanie do zariadenia:\n%s"
+19475,1,"Odstránenie zo zariadenia:\n%s"
+19476,1,"Súbor sa nedá prečítať zo zariadenia: %s"
+19477,1,"Súbor sa nedá zapísať na zariadenie: %s"
+19478,1,"Zložku nie je možné vymenovať: %s"
+19479,1,"Položku nie je možné odstrániť zo zariadenia: %s"
+19480,1,"Zložku nie je možné vytvoriť na zariadení: %s"
+19481,1,"Položku nie je možné na zariadení premenovať: %s"
+19482,1,"Súbor sa nedá vytvoriť: %s"
+19483,1,"Súbor sa nedá zapísať: %s"
+19484,1,"Súbor sa nedá prečítať: %s"
+19485,1,"Zložku nie je možné vytvoriť: %s"
+19486,1,"Tento názov nemožno použiť pre súbor alebo zložku v systéme Windows; položka bola preskočená."
+19487,1,"Štruktúra zložiek je príliš hlboká (viac ako 128 úrovní); zložka bola preskočená."
+
+[STRINGTABLE 6]
+19488,1,"Kopírovať, presúvať, mazať alebo premenovávať je možné iba súbory a zložky nachádzajúce sa v úložisku zariadenia."
+19489,1,"Cieľom musí byť existujúca zložka v úložisku zariadenia:\n%s"
+19490,1,"Cieľová cesta nesmie obsahovať zástupné znaky:\n%s"
+19491,1,"Zariadenie sa nedá otvoriť: %s"
+19492,1,"Zložka s týmto názvom už existuje; súbor ju nemôže nahradiť."
+19493,1,"Súbor s týmto názvom už existuje; na jeho mieste nie je možné vytvoriť zložku."
+19494,1,"Položka s týmto názvom už existuje."
+19495,1,"Zložka nie je prázdna. Chcete ju odstrániť spolu s celým jej obsahom?"
+19496,1,"Kopírovanie sa nepodarilo potvrdiť ako dokončené, preto nebol originál odstránený."
+19497,1,"Nový súbor sa nepodarilo zapísať a pôvodný súbor nemohol získať späť svoj názov; zostáva na zariadení ako: %s"
+19498,1,"Nový súbor je na mieste, ale pôvodný súbor sa nepodarilo odstrániť; zostáva na zariadení ako: %s"
+19499,1,"Pôvodný súbor zmizol a nový obsah nemohol prevziať jeho názov; zostal v súbore: %s"
+19500,1,"Súbory je možné kopírovať alebo presúvať zo zariadenia iba do zložky na disku."
+19501,1,"Pôvodný súbor nie je možné odstrániť: %s"
+19502,1,"Názov je príliš dlhý."
+19503,1,"Súbor nebol prenesený v celom rozsahu."
+
+[STRINGTABLE 7]
+19504,1,"Prepojená zložka (križovatka alebo symbolický odkaz) sa nekopíruje; položka bola preskočená."
+19505,1,"Tento názov nemožno použiť pre súbor ani zložku."
 

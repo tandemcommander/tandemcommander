@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,194"
+VERSION,"0,1,0,197"
 
 [TRANSLATION]
 LANGID,1036
@@ -26,4 +26,44 @@ COMMENT,"Version française"
 
 [STRINGTABLE 4]
 19457,1,"Le chemin indiqué contient le chemin d'accès à un fichier."
+
+[STRINGTABLE 5]
+19472,1,"Appareils portables"
+19473,1,"Copie depuis l’appareil :\n%s"
+19474,1,"Copie vers l’appareil :\n%s"
+19475,1,"Suppression sur l’appareil :\n%s"
+19476,1,"Le fichier ne peut pas être lu sur l’appareil : %s"
+19477,1,"Impossible d’écrire le fichier sur l’appareil : %s"
+19478,1,"Le dossier ne peut pas être répertorié : %s"
+19479,1,"L’élément ne peut pas être supprimé de l’appareil : %s"
+19480,1,"Le dossier ne peut pas être créé sur l’appareil : %s"
+19481,1,"L’élément ne peut pas être renommé sur l’appareil : %s"
+19482,1,"Le fichier ne peut pas être créé : %s"
+19483,1,"Impossible d’écrire dans le fichier : %s"
+19484,1,"Le fichier ne peut pas être lu : %s"
+19485,1,"Le dossier ne peut pas être créé : %s"
+19486,1,"Ce nom ne peut pas être utilisé pour un fichier ou un dossier sous Windows ; l'élément a été ignoré."
+19487,1,"La structure des dossiers est trop profonde (plus de 128 niveaux) ; le dossier a été ignoré."
+
+[STRINGTABLE 6]
+19488,1,"Seuls les fichiers et dossiers situés sur un stockage d’un appareil peuvent être copiés, déplacés, supprimés ou renommés."
+19489,1,"La destination doit être un dossier existant sur un stockage d’un appareil :\n%s"
+19490,1,"Le chemin de destination ne doit pas contenir de caractères génériques :\n%s"
+19491,1,"L’appareil ne peut pas être ouvert : %s"
+19492,1,"Un dossier portant ce nom existe déjà ; un fichier ne peut pas le remplacer."
+19493,1,"Un fichier portant ce nom existe déjà ; un dossier ne peut pas être créé à sa place."
+19494,1,"Un élément portant ce nom existe déjà."
+19495,1,"Le dossier n’est pas vide. Souhaitez-vous le supprimer avec tout son contenu ?"
+19496,1,"La copie n’a pas pu être validée comme étant terminée ; l’original n’a donc pas été supprimé."
+19497,1,"Le nouveau fichier n’a pas pu être écrit, et le fichier d’origine n’a pas pu récupérer son nom ; il est conservé sur l’appareil sous le nom : %s"
+19498,1,"Le nouveau fichier est en place, mais le fichier d’origine n’a pas pu être supprimé ; il est conservé sur l’appareil sous le nom : %s"
+19499,1,"Le fichier d’origine a disparu et le nouveau contenu n’a pas pu en reprendre le nom ; celui-ci a été conservé dans le fichier : %s"
+19500,1,"Les fichiers ne peuvent être copiés ou déplacés depuis un appareil que vers un dossier situé sur un disque."
+19501,1,"L'original ne peut pas être supprimé : %s"
+19502,1,"Le nom est trop long."
+19503,1,"Le fichier n’a pas été transféré dans son intégralité."
+
+[STRINGTABLE 7]
+19504,1,"Un dossier lié (une jonction ou un lien symbolique) n’est pas copié ; l’élément a été ignoré."
+19505,1,"Ce nom ne peut pas être utilisé pour un fichier ou un dossier."
 

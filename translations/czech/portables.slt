@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,194"
+VERSION,"0,1,0,197"
 
 [TRANSLATION]
 LANGID,1029
@@ -26,4 +26,44 @@ COMMENT,"Česká verze"
 
 [STRINGTABLE 4]
 19457,1,"Zadaná cesta obsahuje cestu k souboru."
+
+[STRINGTABLE 5]
+19472,1,"Přenosná zařízení"
+19473,1,"Kopírování ze zařízení:\n%s"
+19474,1,"Kopírování na zařízení:\n%s"
+19475,1,"Mazání ze zařízení:\n%s"
+19476,1,"Soubor nelze přečíst ze zařízení: %s"
+19477,1,"Soubor nelze zapsat na zařízení: %s"
+19478,1,"Složku nelze vypsat: %s"
+19479,1,"Položku nelze ze zařízení odstranit: %s"
+19480,1,"Složku nelze na zařízení vytvořit: %s"
+19481,1,"Položku nelze na zařízení přejmenovat: %s"
+19482,1,"Soubor nelze vytvořit: %s"
+19483,1,"Soubor nelze zapsat: %s"
+19484,1,"Soubor nelze načíst: %s"
+19485,1,"Složku nelze vytvořit: %s"
+19486,1,"Tento název nelze použít pro soubor nebo složku ve Windows; položka byla přeskočena."
+19487,1,"Struktura složek je příliš hluboká (více než 128 úrovní); složka byla přeskočena."
+
+[STRINGTABLE 6]
+19488,1,"Kopírovat, přesouvat, mazat nebo přejmenovávat lze pouze soubory a složky nacházející se v úložišti zařízení."
+19489,1,"Cílem musí být existující složka v úložišti zařízení:\n%s"
+19490,1,"Cílová cesta nesmí obsahovat zástupné znaky:\n%s"
+19491,1,"Zařízení nelze otevřít: %s"
+19492,1,"Složka s tímto názvem již existuje; soubor ji nemůže nahradit."
+19493,1,"Soubor s tímto názvem již existuje; na jeho místě nelze vytvořit složku."
+19494,1,"Položka s tímto názvem již existuje."
+19495,1,"Složka není prázdná. Chcete ji smazat i s celým obsahem?"
+19496,1,"Nebylo možné potvrdit, že kopírování bylo dokončeno, proto nebyl originál odstraněn."
+19497,1,"Nový soubor se nepodařilo zapsat a původní soubor nemohl získat zpět svůj název; zůstává na zařízení jako: %s"
+19498,1,"Nový soubor je na místě, ale původní soubor nebylo možné odstranit; zůstává na zařízení jako: %s"
+19499,1,"Původní soubor zmizel a nový obsah nemohl převzít jeho název; zůstal v souboru: %s"
+19500,1,"Soubory lze ze zařízení kopírovat nebo přesouvat pouze do složky na disku."
+19501,1,"Původní soubor nelze odstranit: %s"
+19502,1,"Název je příliš dlouhý."
+19503,1,"Soubor nebyl přenesen celý."
+
+[STRINGTABLE 7]
+19504,1,"Propojená složka (křižovatka nebo symbolický odkaz) se nekopíruje; položka byla přeskočena."
+19505,1,"Tento název nelze použít pro soubor ani složku."
 

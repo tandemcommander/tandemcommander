@@ -50,10 +50,10 @@ inline BOOL SalWpdMoveMayRemoveSource(BOOL sizeKnown, ULONGLONG reportedSize, UL
 
 enum CSalWpdTargetParse
 {
-    swtpOk,       // 'comps' holds the folder names below the root (may be empty = the root)
-    swtpNotOurs,  // not a path of this file system (another FS name, a disk path)
-    swtpBadMask,  // a wildcard other than a trailing "*.*" / "*"
-    swtpBadPath,  // ".." above the root, an empty name
+    swtpOk,      // 'comps' holds the folder names below the root (may be empty = the root)
+    swtpNotOurs, // not a path of this file system (another FS name, a disk path)
+    swtpBadMask, // a wildcard other than a trailing "*.*" / "*"
+    swtpBadPath, // ".." above the root, an empty name
 };
 
 // A target typed in the Copy dialog (or dropped): "<fsName>:\dev\storage\folder[\*.*]". The FS

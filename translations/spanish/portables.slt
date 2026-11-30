@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,194"
+VERSION,"0,1,0,197"
 
 [TRANSLATION]
 LANGID,3082
@@ -26,4 +26,44 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 4]
 19457,1,"La ruta especificada contiene la ruta a un archivo."
+
+[STRINGTABLE 5]
+19472,1,"Dispositivos portátiles"
+19473,1,"Copiando desde el dispositivo:\n%s"
+19474,1,"Copiando al dispositivo:\n%s"
+19475,1,"Eliminando del dispositivo:\n%s"
+19476,1,"No se puede leer el archivo desde el dispositivo: %s"
+19477,1,"No se puede escribir el archivo en el dispositivo: %s"
+19478,1,"No se puede mostrar la lista de la carpeta: %s"
+19479,1,"No se puede eliminar el elemento del dispositivo: %s"
+19480,1,"No se puede crear la carpeta en el dispositivo: %s"
+19481,1,"No es posible cambiar el nombre del elemento en el dispositivo: %s"
+19482,1,"No se puede crear el archivo: %s"
+19483,1,"No se puede escribir en el archivo: %s"
+19484,1,"No se puede leer el archivo: %s"
+19485,1,"No se puede crear la carpeta: %s"
+19486,1,"Este nombre no se puede utilizar para un archivo o una carpeta en Windows; se ha omitido el elemento."
+19487,1,"La estructura de carpetas es demasiado profunda (más de 128 niveles); se ha omitido la carpeta."
+
+[STRINGTABLE 6]
+19488,1,"Solo se pueden copiar, mover, eliminar o renombrar los archivos y carpetas que se encuentran en la memoria de un dispositivo."
+19489,1,"El destino debe ser una carpeta existente en el almacenamiento de un dispositivo:\n%s"
+19490,1,"La ruta de destino no debe contener caracteres comodín:\n%s"
+19491,1,"No se puede abrir el dispositivo: %s"
+19492,1,"Ya existe una carpeta con este nombre; un archivo no puede sustituirla."
+19493,1,"Ya existe un archivo con este nombre; no se puede crear una carpeta en su lugar."
+19494,1,"Ya existe un elemento con este nombre."
+19495,1,"La carpeta no está vacía. ¿Desea eliminarla con todo su contenido?"
+19496,1,"No se ha podido confirmar que la copia se haya completado, por lo que no se ha eliminado el original."
+19497,1,"No se ha podido escribir el nuevo archivo, y el archivo original no ha podido recuperar su nombre; se conserva en el dispositivo como: %s"
+19498,1,"El nuevo archivo está en su lugar, pero no se ha podido eliminar el archivo original; se conserva en el dispositivo como: %s"
+19499,1,"El archivo original ha desaparecido y el nuevo contenido no ha podido adoptar su nombre; se ha conservado en el archivo: %s"
+19500,1,"Los archivos solo se pueden copiar o mover desde un dispositivo a una carpeta en un disco."
+19501,1,"No se puede eliminar el original: %s"
+19502,1,"El nombre es demasiado largo."
+19503,1,"El archivo no se ha transferido en su totalidad."
+
+[STRINGTABLE 7]
+19504,1,"Una carpeta vinculada (una unión o un enlace simbólico) no se copia; se ha omitido el elemento."
+19505,1,"Este nombre no se puede utilizar para un archivo o una carpeta."
 
