@@ -150,6 +150,12 @@ BOOL WINAPI CWpdFS::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HW
     cancelOrHandlePath = FALSE;
     if (mode == 1) // the standard dialog with the core's proposal (the other panel's disk path)
     {
+        std::vector<CWpdSelItem> items; // a device or a storage is refused before the dialog
+        if (!WpdCollectPanelItems(parent, panel, selectedFiles, selectedDirs, items))
+        {
+            cancelOrHandlePath = TRUE;
+            return TRUE;
+        }
         if (targetPath[0] != 0)
             SalamanderGeneral->SetUserWorkedOnPanelPath(PANEL_TARGET);
         return FALSE;
@@ -251,14 +257,14 @@ BOOL WINAPI CWpdFS::Delete(const char* fsName, int mode, HWND parent, int panel,
 {
     UNREFERENCED_PARAMETER(fsName);
     cancelOrError = FALSE;
-    if (mode == 1)
-        return FALSE; // the core's standard question
-    std::vector<CWpdSelItem> items;
+    std::vector<CWpdSelItem> items; // a device or a storage is refused before the core's question
     if (!WpdCollectPanelItems(parent, panel, selectedFiles, selectedDirs, items))
     {
         cancelOrError = TRUE;
         return TRUE;
     }
+    if (mode == 1)
+        return FALSE; // the core's standard question
     bool ok = WpdDelete(parent, items, DisplayDir());
     SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
     cancelOrError = ok ? FALSE : TRUE;
@@ -292,15 +298,15 @@ BOOL WINAPI CWpdFS::QuickRename(const char* fsName, int mode, HWND parent, CFile
     UNREFERENCED_PARAMETER(fsName);
     UNREFERENCED_PARAMETER(isDir);
     cancel = FALSE;
-    if (mode == 1)
-        return FALSE; // the standard dialog
     auto* item = reinterpret_cast<CFxItem*>(file.PluginData);
-    if (item == nullptr || !static_cast<CWpdItem*>(item)->IsContent())
+    if (item == nullptr || !static_cast<CWpdItem*>(item)->IsContent()) // refused before the dialog
     {
         WpdMessage(parent, WpdText(IDS_ERRNOTCONTENT));
         cancel = TRUE;
         return FALSE;
     }
+    if (mode == 1)
+        return FALSE; // the standard dialog
     auto* c = static_cast<CWpdBaseContentItem*>(static_cast<CWpdItem*>(item));
     CWpdDevice* device = nullptr;
     std::wstring folderId;

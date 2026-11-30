@@ -80,6 +80,8 @@ if ($Portable) {
     if (-not [IO.File]::Exists($Exe)) { Write-Output 'REFUSED: the portable copy was not made'; exit 98 }
 }
 $Storage = 'pd:\TC Fake Device\Internal storage'
+# the rows whose expected outcome includes an error box of the plug-in
+$ErrRows = @('DOWN-FAILREAD', 'DOWN-BADNAME', 'MOVE-DOWN-FAIL', 'UP-FAILWRITE', 'MOVE-UP-FAIL', 'DEL-NODELETE', 'RENAME-EXISTS', 'LEVEL', 'LIST-FAIL')
 $Rng = New-Object Random 433
 
 function RandBytes([int]$n) { $b = New-Object byte[] $n; $Rng.NextBytes($b); return , $b }
@@ -160,7 +162,10 @@ function Run-Row([string]$Case, [bool]$DevLeft, [scriptblock]$Setup, [scriptbloc
         $c = & $Check $dev $disk $r
         End-Row $Case $id $null $before; $id = 0
         $left = @(Leftovers $d)
-        $ok = $c.Ok -and ($left.Count -eq 0)
+        # review of 433: a row that expects success fails on any error box of the plug-in
+        $errBox = (Msgs $r) -match "'Portable Devices'"
+        if ($errBox -and $ErrRows -notcontains $Case) { $c.Facts += '; UNEXPECTED error box of the plug-in' }
+        $ok = $c.Ok -and ($left.Count -eq 0) -and (-not $errBox -or $ErrRows -contains $Case)
         Row $Case 'RUN' (V $ok) ("{0}; leftovers: {1}; windows: {2}" -f $c.Facts, $(if ($left.Count) { $left -join ',' } else { 'none' }), (Msgs $r))
     }
     catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
@@ -223,6 +228,10 @@ try {
     Run-Row 'DOWN-MOVE' $true { param($dev, $disk) NewDir "$dev\MF"; PutText "$dev\MF\z.txt" 'Z'; PutBytes "$dev\m.bin" (RandBytes 100000); Copy-Item -LiteralPath "$dev\m.bin" -Destination "$(Split-Path $disk)\m.ref" } { param($id) Keys $id @(0x24, 0x28, 0x2D, 0x2D); Cmd $id 728 } {
         param($dev, $disk, $r) $ok = (Same "$(Split-Path $disk)\m.ref" "$disk\m.bin") -and ((TextOf "$disk\MF\z.txt") -eq 'Z') -and ((Names $dev) -eq ''); @{ Ok = $ok; Facts = ("disk: {0}; device left: '{1}'" -f (Names $disk), (Names $dev)) } }
 
+    # FR-006: a move whose copy failed keeps its source (and leaves nothing at the target)
+    Run-Row 'MOVE-DOWN-FAIL' $true { param($dev, $disk) PutBytes "$dev\~failread.bin" (RandBytes 300000) } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 173) } {
+        param($dev, $disk, $r) $ok = ((Names $dev) -eq '~failread.bin') -and ((Names $disk) -eq '') -and ((Msgs $r) -match 'cannot be read'); @{ Ok = $ok; Facts = ("device keeps: '{0}'; disk: '{1}'" -f (Names $dev), (Names $disk)) } }
+
     # ---- disk -> device
     Run-Row 'UP-FILE' $false { param($dev, $disk) PutBytes "$disk\x.bin" (RandBytes 300000) } { param($id) Keys $id @(0x24, 0x28); Cmd $id 727 } {
         param($dev, $disk, $r) $ok = (Same "$disk\x.bin" "$dev\x.bin") -and ((Names $dev) -eq 'x.bin'); @{ Ok = $ok; Facts = ("device x.bin identical {0}; device: {1}" -f (Same "$disk\x.bin" "$dev\x.bin"), (Names $dev)) } }
@@ -238,6 +247,9 @@ try {
         param($dev, $disk, $r) $n = Names "$dev\F"; @{ Ok = ($n -eq 'new.txt,old.txt' -and (TextOf "$dev\F\new.txt") -eq 'N'); Facts = ("device F: {0}" -f $n) } }
     Run-Row 'UP-MOVE' $false { param($dev, $disk) NewDir "$disk\MD"; PutText "$disk\MD\q.txt" 'Q'; PutBytes "$disk\mv.bin" (RandBytes 100000); Copy-Item -LiteralPath "$disk\mv.bin" -Destination "$(Split-Path $dev)\mv.ref" } { param($id) Keys $id @(0x24, 0x28, 0x2D, 0x2D); Cmd $id 728 } {
         param($dev, $disk, $r) $ok = (Same "$(Split-Path $dev)\mv.ref" "$dev\mv.bin") -and ((TextOf "$dev\MD\q.txt") -eq 'Q') -and ((Names $disk) -eq ''); @{ Ok = $ok; Facts = ("device: {0}; disk left: '{1}'" -f (Names $dev), (Names $disk)) } }
+
+    Run-Row 'MOVE-UP-FAIL' $false { param($dev, $disk) PutBytes "$disk\~failwrite.bin" (RandBytes 150000) } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 173) } {
+        param($dev, $disk, $r) $ok = ((Names $disk) -eq '~failwrite.bin') -and ((Names $dev) -eq '') -and ((Msgs $r) -match 'cannot be written'); @{ Ok = $ok; Facts = ("disk keeps: '{0}'; device: '{1}'" -f (Names $disk), (Names $dev)) } }
 
     # ---- on the device
     Run-Row 'DEL' $true { param($dev, $disk) NewDir "$dev\F\G"; PutText "$dev\F\c.txt" 'C'; PutText "$dev\F\G\d.txt" 'D'; PutText "$dev\a.txt" 'A'; PutText "$dev\b.txt" 'B' } { param($id) Keys $id @(0x24, 0x28, 0x2D, 0x2D); Cmd $id 729 @(1, 6) } {
