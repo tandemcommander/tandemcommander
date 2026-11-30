@@ -125,6 +125,8 @@ app and open another run: its narrative is in the chosen language.
   narrative rules (beside the `run-story` tests), the language switch (old bubbles unchanged, new
   ones in the new language), the stored setting and its persistence across a restart, and the e2e
   live-dashboard spec (the view on a replayed run, accessibility in both themes, the finished run).
+- **FR-014**: Routine steps (reading, searching, to-do updates, other low-importance steps) MUST NOT start a bubble of their own except as the first work of a phase; between two pieces of work they join the current bubble.
+- **FR-015**: The Narrative view has no search or filters; it shows the language control and the count of messages.
 
 ### Key Entities
 
@@ -162,6 +164,8 @@ app and open another run: its narrative is in the chosen language.
 - Q: Which languages does the control offer? → A: English and Czech (the maintainer's language); the message rules keep one table per language so another can be added later (autonomous run: conservative)
 - Q: How are the messages written - by an AI model or by rules? → A: by deterministic rules from the run's story in the browser, no AI and no network: free, instant, testable, never invents (autonomous run: conservative)
 - Q: When is a message "produced" for the language stamp? → A: when the page first tells it; the stamp is kept across view switches of that page; a page opened anew (reload, another tab, the Runs page) tells the run anew in the language in effect then - there nothing was shown before (autonomous run: conservative)
+- Q: Are routine steps such as reading and searching the code told as bubbles of their own? → A: only when they are the first work of a phase ("it studies the code to understand how it works now"); reads, searches, to-do updates and other routine steps between two pieces of work join the current bubble and never start a new one, so the narrative stays short (autonomous run: recommended)
+- Q: Does the Narrative view have the Story view's search and filters? → A: no - it is short by design; the reader who needs a step's details uses the Story view (autonomous run: conservative)
 
 ## Assumptions
 
