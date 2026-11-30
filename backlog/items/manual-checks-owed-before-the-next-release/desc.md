@@ -117,6 +117,7 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Portable Devices with a real Android phone (MTP, file transfer allowed): copy a photo from the phone to a disk folder and back; copy over an existing file (Yes) each way - the file is replaced and no `~tcold-*` file is left on the phone; delete a file and a folder holding files; create a folder (F7) and rename a file (F2); move a file each way - the source is gone only after the copy; moving a folder whose content all moved removes the emptied folder on the phone; a file over 4 GB copies whole (feature 433)
 - [ ] Portable Devices with a USB stick (Windows lists it as a portable device too): Move a file and an empty folder from `pd:` onto the same folder seen through the stick's drive letter - refused with "This device is a storage drive ...", both stay; copy a OneDrive folder (cloud placeholders) from the disk to the phone - its files are copied, a junction is skipped (feature 433)
 - [ ] Portable Devices: type a target `pd:\<phone>\<storage>\<folder>` in the Copy dialog of a disk panel, and drag files from Explorer onto the phone's panel - both copy into that folder; Delete, Copy and F7 on the device list or on a storage are refused at once with "Only files and folders on a storage of a device ..." (feature 433)
+- [ ] Portables with a real Android phone (MTP): open a folder in the Portable Devices panel, then lock the phone's screen (or switch it from File transfer to Charging only) and press Ctrl+R - the program keeps responding, at most one "Error Changing Directory" box per folder level names the folder, and the panel ends in a folder above it (or on a disk if the phone is gone); it never has to be killed (feature 434)
 
 ## Log
 
@@ -151,3 +152,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-11-29 — feature 431: 3 checks of the bottom toolbar's Shift+F6 button added
 - 2026-11-29 — added to Steps
 - 2026-11-30 — edited Steps
+- 2026-11-30 — added to Steps
