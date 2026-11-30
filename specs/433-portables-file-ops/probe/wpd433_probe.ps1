@@ -82,7 +82,8 @@ if ($Portable) {
 $Storage = 'pd:\TC Fake Device\Internal storage'
 # the rows whose expected outcome includes an error box of the plug-in
 $ErrRows = @('DOWN-FAILREAD', 'DOWN-BADNAME', 'MOVE-DOWN-FAIL', 'UP-FAILWRITE', 'MOVE-UP-FAIL', 'DEL-NODELETE', 'RENAME-EXISTS', 'LEVEL', 'LIST-FAIL',
-    'DOWN-SHORTREAD', 'MOVE-DOWN-BADSIZE', 'UP-OVR-BADSIZE', 'MOVE-UP-BADSIZE', 'MOVE-MSC-EXISTS')
+    'DOWN-SHORTREAD', 'MOVE-DOWN-BADSIZE', 'UP-OVR-BADSIZE', 'MOVE-UP-BADSIZE', 'MOVE-MSC-EXISTS',
+    'REV5-UP-CASE', 'REV5-UP-CASE-YES', 'REV5-DOWN-83B', 'REV5-DOWN-83C')
 $Rng = New-Object Random 433
 
 function RandBytes([int]$n) { $b = New-Object byte[] $n; $Rng.NextBytes($b); return , $b }
@@ -353,6 +354,20 @@ try {
         param($dev, $disk, $r) $q = Depth-Of "$dev\X" 'f.txt'; @{ Ok = ($q.Count -le 2); Facts = ("copies of f.txt under X: {0}, deepest at level {1}" -f $q.Count, $q.Max) } }
     Run-BRow 'REV4-UP-MOVE-INTO-SUB' $false '' '\X\Y' { param($dev, $disk) NewDir "$dev\X\Y"; PutText "$dev\X\f.txt" 'F' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6, 173) 90 } {
         param($dev, $disk, $r) $q = Depth-Of "$dev\X" 'f.txt'; @{ Ok = ($q.Max -le 4 -and $q.Count -eq 1); Facts = ("f.txt copies {0}, deepest at level {1} below X" -f $q.Count, $q.Max) } }
+
+    function AllTexts([string]$d) { return ((@(Get-ChildItem -LiteralPath ($LP + $d) -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) | Sort-Object) -join ',') }
+    function CaseSens([string]$d) { & fsutil.exe file setCaseSensitiveInfo $d enable | Out-Null }
+    # disk -> device (MTP): "A.txt" and "a.txt" in a case-sensitive disk folder, Move with "All": both contents must survive
+    Run-Row 'REV5-UP-CASE' $false { param($dev, $disk) CaseSens $disk; PutText "$disk\A.txt" 'AAA'; PutText "$disk\a.txt" 'bbb' } { param($id) Keys $id @(0x24, 0x28, 0x2D, 0x2D); Cmd $id 728 @(1, 185, 173) } {
+        param($dev, $disk, $r) $all = (AllTexts $dev) + '|' + (AllTexts $disk); $ok = ($all -match 'AAA') -and ($all -match 'bbb'); @{ Ok = $ok; Facts = ("dev: '{0}' [{1}]; disk: '{2}' [{3}]" -f (Names $dev), (AllTexts $dev), (Names $disk), (AllTexts $disk)) } }
+    # same with Yes (one by one) instead of All
+    Run-Row 'REV5-UP-CASE-YES' $false { param($dev, $disk) CaseSens $disk; PutText "$disk\A.txt" 'AAA'; PutText "$disk\a.txt" 'bbb' } { param($id) Keys $id @(0x24, 0x28, 0x2D, 0x2D); Cmd $id 728 @(1, 6, 173) } {
+        param($dev, $disk, $r) $all = (AllTexts $dev) + '|' + (AllTexts $disk); $ok = ($all -match 'AAA') -and ($all -match 'bbb'); @{ Ok = $ok; Facts = ("dev: '{0}' [{1}]; disk: '{2}' [{3}]" -f (Names $dev), (AllTexts $dev), (Names $disk), (AllTexts $disk)) } }
+    # device -> disk: a device name equal to the 8.3 short name the disk gives the first file written (rule 103)
+    Run-Row 'REV5-DOWN-83B' $true { param($dev, $disk) PutText "$dev\ABCDEF~1.TXT" 'SHORT'; PutText "$dev\abcdef xyz.txt" 'LONG' } { param($id) Keys $id @(0x24, 0x28, 0x2D, 0x2D); Cmd $id 728 @(1, 185, 173) } {
+        param($dev, $disk, $r) $all = (AllTexts $dev) + '|' + (AllTexts $disk); $ok = ($all -match 'SHORT') -and ($all -match 'LONG'); @{ Ok = $ok; Facts = ("dev: '{0}' [{1}]; disk: '{2}' [{3}]; dir /x: {4}" -f (Names $dev), (AllTexts $dev), (Names $disk), (AllTexts $disk), ((& cmd.exe /c "dir /x `"$disk`"" | Select-String 'TXT') -join ' / ')) } }
+    Run-Row 'REV5-DOWN-83C' $true { param($dev, $disk) PutText "$dev\ABCDEF~1.TXT" 'SHORT'; PutText "$dev\abcdef!xyz.txt" 'LONG' } { param($id) Keys $id @(0x24, 0x28, 0x2D, 0x2D); Cmd $id 728 @(1, 185, 173) } {
+        param($dev, $disk, $r) $all = (AllTexts $dev) + '|' + (AllTexts $disk); $ok = ($all -match 'SHORT') -and ($all -match 'LONG'); @{ Ok = $ok; Facts = ("dev: '{0}' [{1}]; disk: '{2}' [{3}]; dir /x: {4}" -f (Names $dev), (AllTexts $dev), (Names $disk), (AllTexts $disk), ((& cmd.exe /c "dir /x `"$disk`"" | Select-String 'TXT') -join ' / ')) } }
 
     Run-Row 'LIST-FAIL' $true { param($dev, $disk) PutText "$dev\~failprops.txt" 'P'; PutText "$dev\ok.txt" 'O' } { param($id) $r = Serve $id 15; [void]$r.Messages.Add('location: ' + (Get-Loc $id)); $r } {
         param($dev, $disk, $r) @{ Ok = $true; Facts = ("a device object whose properties cannot be read (the END row proves the program stays responsive)") } }

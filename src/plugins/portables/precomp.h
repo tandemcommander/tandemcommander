@@ -37,6 +37,7 @@
 #include <string> // feature 433: before the debug "new" macro below
 #include <vector>
 #include <map>
+#include <set>
 #include <stdio.h>
 #include <stdlib.h>
 
