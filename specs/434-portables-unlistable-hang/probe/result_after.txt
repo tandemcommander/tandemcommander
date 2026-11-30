@@ -1,0 +1,14 @@
+wpd433_probe (feature 433) after
+Program : C:\Users\pavel\AppData\Local\Temp\tc433\TC\tandemcommander.exe
+Date    : 2026-11-30 20:53; portable copy True; registry key existed False
+First start of the copy: no window
+Settings of the copy: C:\Users\pavel\AppData\Local\Temp\tc433\TC\settings\tandemcommander.reg (English, no close question)
+
+DOWN-FILE  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOWN-FILE  RUN    PASS        disk a.bin identical True; device keeps it True; leftovers: none; windows: [#32770 'Copy'] [Static id=209] Copy file "a.bin" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+DOWN-DIR   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOWN-DIR   RUN    PASS        F\x.txt and F\G\y.bin identical True; leftovers: none; windows: [#32770 'Copy'] [Static id=209] Copy directory "F" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+DOWN-OVR-YES END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOWN-OVR-YES RUN    PASS        replaced by the device's content True; leftovers: none; windows: [#32770 'Copy'] [Static id=209] Copy file "a.bin" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 3, 30.11.2026, 20:53:33 | [Static id=1151] With file: | [Static id=184] 150 000, 30.11.2026, 20:53:33 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+DOWN-OVR-SKIP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOWN-OVR-SKIP RUN    PASS        disk a.bin 'OLD'; leftovers: none; windows: [#32770 'Copy'] [Static id=209] Copy file "a.bin" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 3, 30.11.2026, 20:53:44 | [Static id=1151] With file: | [Static id=184] 150 000, 30.11.2026, 20:53:44 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel

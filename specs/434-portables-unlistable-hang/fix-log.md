@@ -42,3 +42,55 @@ refuses `-Portable` with a tree that is not a portable build.
 
 - LOW: the edge "the parent of the failing folder fails too" has no probe row; it is covered by the rule's
   checks (a same-path record shortens again) and the bound of the core's loop (one component per pass).
+
+## Implementation
+
+- `src/common/salwpdrules.h`: `SalWpdAfterFailedListing(haveRecord, samePath, canCut)` ->
+  `swflChangeAsAsked` / `swflShorten` / `swflNoneAccessible`; `saltests` `TestWpdFailedListing434`
+  (all 8 combinations).
+- `src/plugins/portables/fxfs.*` (`CFxPluginFSInterface`): the record `m_failedListPath` /
+  `m_failedListHr`. `ListCurrentPath` clears it at the start and records (copy of the current path, hr)
+  when the enumerator cannot be had or the enumeration fails. `ChangePath` takes the record first (it
+  serves that one call); for the same canonical path (`CFxPath::Equals`, the plug-in's own comparison) it
+  shows the existing "Error Changing Directory" box once (the path and the device's error) and continues
+  with the parent (`*pathWasCut` = TRUE when asked), or returns FALSE when nothing can be cut (the core
+  then leaves the file system, its existing handling). Any other path: unchanged.
+- The core is not changed.
+
+## Findings fixed on the way (severity 5 or less, rule 11)
+
+1. **A failed listing leaked its items and its data interface** (severity 4; reachable only now - before,
+   the program hung and had to be killed). `spl_fs.h` (`ListCurrentPath`): after FALSE the core ignores
+   `pluginData` and clears `dir` only for its own part; the framework left the `CFxItem`s it had added
+   and the `CFxPluginFSDataInterface`. Measured: the first run of the new rows ended with 132 / 135
+   "Detected memory leaks!" boxes of the Debug CRT at exit, the program did not exit within 30 s (END
+   FAIL). Fix: on failure `dir->Clear(pluginData)`, `delete` the data interface, `pluginData = nullptr`.
+   After: END PASS, exit 0x0, no box (`probe/result_after_rows.txt`).
+2. **The probe's `-Portable` accepted a non-portable tree** (severity 4, probe tooling; the incident
+   above). Fix: `-Portable` refuses (exit 97) a program whose folder is not `*_portable`. Measured:
+   `-Portable -Exe build\tandemcommander\Debug_x64\tandemcommander.exe` -> `REFUSED: -Portable needs the
+   portable edition ...`, exit 97, nothing started.
+
+## Probe
+
+`specs/433-portables-file-ops/probe/wpd433_probe.ps1` (feature 433's probe, extended):
+- `LIST-FAIL` now runs by default and drives the opening: the panel at the storage, folder `F` (holding
+  `~failprops.txt` and `ok.txt`) focused, Enter **posted** (a box inside a sent key would block the
+  probe). Check: exactly one "Error Changing Directory" box naming `...\Internal storage\F`, the panel at
+  the storage (Change Directory dialog field), END: the program answers WM_NULL and exits cleanly.
+- `LIST-FAIL-REFRESH` (new): the panel in `F` listing fine, `~failprops.txt` created, `CM_LEFTREFRESH`
+  (724) posted; same checks.
+
+| Run | Build | Result |
+|---|---|---|
+| `probe/result_before.txt` | `main` (`371826ed`), old row | `LIST-FAIL END FAIL` (WM_NULL False) |
+| `probe/result_negative.txt` | this branch with `main`'s `fxfs.cpp` / `fxfs.h` (negative control of the new rows) | 4 FAIL: both END WM_NULL False, both RUN 0 boxes / `<no dialog>` |
+| `probe/result_after_rows.txt` | this branch | 5 PASS / 0 FAIL (2 rows x END/RUN + REGISTRY) |
+| `probe/result_after.txt` | this branch, all rows | see below |
+
+## Checks
+
+- `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
+- `.\build.cmd` -> `BUILD SUCCEEDED`; `.\build.cmd portable` -> `BUILD SUCCEEDED`.
+- `saltests` -> `saltests: 287800 checks, 0 failed`.
+- No UI string, menu or dialog changed: no `.slt` refresh (stop-rules §2.13 not triggered).
