@@ -260,24 +260,26 @@ namespace
 
     // ---------------------------------------------------------------------------- streams
 
-    // read: the file's stream; "~failread*" fails after the first chunk
+    // read: the file's stream; "~failread*" fails after the first chunk, "~shortread*" ends after it
+    // (S_OK with no data: a device that stops early without an error)
     class CFakeReadStream : public CFakeUnknown<IStream>
     {
         CComPtr<IStream> m_inner;
         bool m_fail;
+        bool m_short;
         ULONG m_reads = 0;
 
     public:
-        CFakeReadStream(IStream* inner, bool fail) : m_inner(inner), m_fail(fail) {}
+        CFakeReadStream(IStream* inner, bool fail, bool shortRead) : m_inner(inner), m_fail(fail), m_short(shortRead) {}
         FAKE_QI(IStream)
 
         STDMETHODIMP Read(void* pv, ULONG cb, ULONG* pcbRead) override
         {
-            if (m_fail && m_reads++ >= 1)
+            if ((m_fail || m_short) && m_reads++ >= 1)
             {
                 if (pcbRead != nullptr)
                     *pcbRead = 0;
-                return E_FAIL;
+                return m_fail ? E_FAIL : S_OK;
             }
             return m_inner->Read(pv, min(cb, FAKE_CHUNK), pcbRead);
         }
@@ -417,6 +419,12 @@ namespace
                 v->SetStringValue(WPD_DEVICE_MANUFACTURER, L"Tandem Commander");
                 v->SetStringValue(WPD_DEVICE_MODEL, L"Simulated device");
                 v->SetUnsignedIntegerValue(WPD_DEVICE_TYPE, WPD_DEVICE_TYPE_PHONE);
+                {
+                    // the protocol (MTP by default; TC_WPD_FAKE_PROTOCOL=MSC: a USB stick)
+                    WCHAR proto[64];
+                    DWORD n = GetEnvironmentVariableW(L"TC_WPD_FAKE_PROTOCOL", proto, _countof(proto));
+                    v->SetStringValue(WPD_DEVICE_PROTOCOL, (n > 0 && n < _countof(proto)) ? proto : L"MTP: 1.00");
+                }
                 v->SetBoolValue(WPD_OBJECT_ISHIDDEN, FALSE);
                 break;
             case 2:
@@ -438,7 +446,8 @@ namespace
                 bool dir = (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
                 v->SetGuidValue(WPD_OBJECT_CONTENT_TYPE, dir ? WPD_CONTENT_TYPE_FOLDER : WPD_CONTENT_TYPE_GENERIC_FILE);
                 if (!dir)
-                    v->SetUnsignedLargeIntegerValue(WPD_OBJECT_SIZE, ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow);
+                    v->SetUnsignedLargeIntegerValue(WPD_OBJECT_SIZE, (((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow) +
+                                                                         (StartsWithCI(name, L"~badsize") ? 1 : 0)); // "~badsize*": a size one byte too big
                 SetDate(v, fad.ftLastWriteTime);
                 v->SetBoolValue(WPD_OBJECT_ISHIDDEN, (fad.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) ? TRUE : FALSE);
                 v->SetBoolValue(WPD_OBJECT_ISSYSTEM, (fad.dwFileAttributes & FILE_ATTRIBUTE_SYSTEM) ? TRUE : FALSE);
@@ -515,7 +524,7 @@ namespace
                 return hr;
             if (optimal != nullptr)
                 *optimal = FAKE_CHUNK;
-            *ppStream = new CFakeReadStream(inner, StartsWithCI(LastName(rel), L"~failread"));
+            *ppStream = new CFakeReadStream(inner, StartsWithCI(LastName(rel), L"~failread"), StartsWithCI(LastName(rel), L"~shortread"));
             return S_OK;
         }
         STDMETHODIMP Delete(LPCWSTR, IPortableDeviceKeyCollection*) override { return E_NOTIMPL; }

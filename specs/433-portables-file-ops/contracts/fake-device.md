@@ -31,3 +31,9 @@ folder (absolute path). Nothing is stored; nothing leaves the machine.
 | `~failwrite` | the commit of a new object of that name fails (`E_FAIL`), nothing is created |
 | `~norename` | a rename of that object is refused (`E_ACCESSDENIED`) |
 | `~nodelete` | a delete of that object is refused (`E_ACCESSDENIED`) |
+| `~shortread` | its read stream ends after the first chunk with `S_OK` and no data (a device stopping early without an error) |
+| `~badsize` | the object reports `WPD_OBJECT_SIZE` one byte too big |
+| `~failprops` | its properties cannot be read (`GetValues` fails) |
+
+`WPD_DEVICE_PROTOCOL` is "MTP: 1.00", or the value of the environment variable `TC_WPD_FAKE_PROTOCOL`
+("MSC:" = a mass-storage device such as a USB stick).

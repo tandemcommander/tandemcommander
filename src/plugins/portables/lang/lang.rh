@@ -38,6 +38,7 @@
 #define IDS_ERRINCOMPLETE               19503
 #define IDS_ERRLINKSKIPPED              19504
 #define IDS_ERRBADNEWNAME               19505
+#define IDS_ERRMOVEMSC                  19506
 
 // Next default values for new objects
 // 
