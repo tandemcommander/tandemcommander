@@ -136,6 +136,7 @@
 #include "salbottombar.h"      // feature 431
 #define SAL_VIEWERFIND_CONVERTERS
 #include "salviewerfind.h"     // feature 432
+#include "salwpdrules.h"       // feature 433
 #define NANOSVG_IMPLEMENTATION    // feature 416: the program's rasterizer, offline
 #include "dep/nanosvg/nanosvg.h"
 #define NANOSVGRAST_IMPLEMENTATION
@@ -29609,6 +29610,52 @@ static void TestPluginIcons417()
     CHECK(files == 2 * (SAL_ICONSET_PLUGIN_ID_COUNT + 2));
 }
 
+// feature 433: the Portable Devices file operations (src/common/salwpdrules.h) - names compared like
+// Windows file names, a moved source only after a complete copy, the typed "pd:" target, the aside name
+static void TestWpdRules433()
+{
+    // one name in a device folder: any case, ordinal (no culture folding)
+    CHECK(SalWpdNameEqual(L"IMG_0001.JPG", L"img_0001.jpg"));
+    CHECK(SalWpdNameEqual(L"\x010C.txt", L"\x010D.TXT")); // C-caron / c-caron
+    CHECK(!SalWpdNameEqual(L"a.txt", L"a.txt "));
+    CHECK(!SalWpdNameEqual(L"\x00E9.txt", L"e.txt")); // e-acute is not e
+    CHECK(!SalWpdNameEqual(NULL, L"a"));
+    // a moved source goes only when the size is known and equal
+    CHECK(SalWpdMoveMayRemoveSource(TRUE, 100, 100));
+    CHECK(SalWpdMoveMayRemoveSource(TRUE, 0, 0));
+    CHECK(!SalWpdMoveMayRemoveSource(TRUE, 100, 99));
+    CHECK(!SalWpdMoveMayRemoveSource(TRUE, 100, 101));
+    CHECK(!SalWpdMoveMayRemoveSource(FALSE, 100, 100));
+    // the typed target
+    std::vector<std::string> c;
+    CHECK(SalWpdParseTarget("pd:\\Phone\\Internal storage\\DCIM", "pd", c) == swtpOk);
+    CHECK(c.size() == 3 && c[0] == "Phone" && c[1] == "Internal storage" && c[2] == "DCIM");
+    CHECK(SalWpdParseTarget("PD:/Phone//Internal storage/DCIM/", "pd", c) == swtpOk && c.size() == 3);
+    CHECK(SalWpdParseTarget("pd:\\Phone\\S\\D\\*.*", "pd", c) == swtpOk && c.size() == 3 && c[2] == "D");
+    CHECK(SalWpdParseTarget("pd:\\Phone\\S\\D\\*", "pd", c) == swtpOk && c.size() == 3);
+    CHECK(SalWpdParseTarget("pd:\\Phone\\S\\D\\*.jpg", "pd", c) == swtpBadMask && c.empty());
+    CHECK(SalWpdParseTarget("pd:\\Phone\\S?\\D", "pd", c) == swtpBadMask);
+    CHECK(SalWpdParseTarget("pd:\\Phone\\S\\D\\..\\E\\.", "pd", c) == swtpOk && c.size() == 3 && c[2] == "E");
+    CHECK(SalWpdParseTarget("pd:\\..", "pd", c) == swtpBadPath && c.empty());
+    CHECK(SalWpdParseTarget("pd:\\Phone\\   \\D", "pd", c) == swtpBadPath);
+    CHECK(SalWpdParseTarget("pd:\\", "pd", c) == swtpOk && c.empty());
+    CHECK(SalWpdParseTarget("pd:", "pd", c) == swtpOk && c.empty());
+    CHECK(SalWpdParseTarget("ftp:\\Phone", "pd", c) == swtpNotOurs);
+    CHECK(SalWpdParseTarget("pdx:\\Phone", "pd", c) == swtpNotOurs);
+    CHECK(SalWpdParseTarget("C:\\Data", "pd", c) == swtpNotOurs);
+    CHECK(SalWpdParseTarget("pd", "pd", c) == swtpNotOurs);
+    CHECK(SalWpdParseTarget(NULL, "pd", c) == swtpNotOurs);
+    // a long UTF-8 name stays whole (nothing cut)
+    std::string longName(300, 'x');
+    longName += "\xC5\x99";
+    CHECK(SalWpdParseTarget(("pd:\\P\\S\\" + longName).c_str(), "pd", c) == swtpOk && c.size() == 3 && c[2] == longName);
+    // the aside name: valid, fixed shape, differs by the random part
+    std::wstring a1 = SalWpdAsideName(0x1a2b3c4d), a2 = SalWpdAsideName(0);
+    CHECK(a1 == L"~tcold-1a2b3c4d.tmp");
+    CHECK(a2 == L"~tcold-00000000.tmp");
+    CHECK(!SalWpdNameEqual(a1.c_str(), a2.c_str()));
+}
+
 int main(int argc, char** argv)
 {
     // feature 126: "saltests --package-path <family>" prints what the program's real package
@@ -29852,6 +29899,7 @@ int main(int argc, char** argv)
     TestViewRefresh430();
     TestBottomBarLabel431();
     TestViewerFind432();
+    TestWpdRules433();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

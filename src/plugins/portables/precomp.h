@@ -19,7 +19,7 @@
 
 #define WIN32_LEAN_AND_MEAN // exclude rarely-used stuff from Windows headers
 #undef _WIN32_WINNT
-#define _WIN32_WINNT 0x0501
+#define _WIN32_WINNT 0x0601 // feature 433: Windows 7 APIs (ReplaceFileW flags, GetFinalPathNameByHandleW of salsafereplace.h); was 0x0501 (XP)
 
 #include <windows.h>
 #include <CommDlg.h>
@@ -34,6 +34,9 @@
 #include <commctrl.h>
 #include <ostream>
 #include <new>
+#include <string> // feature 433: before the debug "new" macro below
+#include <vector>
+#include <map>
 #include <stdio.h>
 #include <stdlib.h>
 

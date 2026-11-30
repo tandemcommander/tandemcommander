@@ -81,6 +81,44 @@ BEGIN
     IDS_NODEVICEINFOLINE    "No devices"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_ERRTITLE            "Portable Devices"
+    IDS_WAITCOPYFROM        "Copying from the device:\n%s"
+    IDS_WAITCOPYTO          "Copying to the device:\n%s"
+    IDS_WAITDELETE          "Deleting from the device:\n%s"
+    IDS_ERRREAD             "The file cannot be read from the device: %s"
+    IDS_ERRWRITE            "The file cannot be written to the device: %s"
+    IDS_ERRLIST             "The folder cannot be listed: %s"
+    IDS_ERRDELETE           "The item cannot be deleted from the device: %s"
+    IDS_ERRMKDIR            "The folder cannot be created on the device: %s"
+    IDS_ERRRENAME           "The item cannot be renamed on the device: %s"
+    IDS_ERRLOCALCREATE      "The file cannot be created: %s"
+    IDS_ERRLOCALWRITE       "The file cannot be written: %s"
+    IDS_ERRLOCALREAD        "The file cannot be read: %s"
+    IDS_ERRLOCALMKDIR       "The folder cannot be created: %s"
+    IDS_ERRBADNAME          "This name cannot be used for a file or folder in Windows; the item was skipped."
+    IDS_ERRTOODEEP          "The folder structure is too deep (more than 128 levels); the folder was skipped."
+    IDS_ERRNOTCONTENT       "Only files and folders on a storage of a device can be copied, moved, deleted or renamed."
+    IDS_ERRTARGET           "The target must be an existing folder on a storage of a device:\n%s"
+    IDS_ERRTARGETMASK       "The target path must not contain wildcards:\n%s"
+    IDS_ERRDEVICEOPEN       "The device cannot be opened: %s"
+    IDS_ERRISFOLDER         "A folder of this name already exists; a file cannot replace it."
+    IDS_ERRISFILE           "A file of this name already exists; a folder cannot be created in its place."
+    IDS_ERREXISTS           "An item of this name already exists."
+    IDS_QNONEMPTY           "The folder is not empty. Do you want to delete it with all its content?"
+    IDS_ERRMOVEKEPT         "The copy could not be confirmed as complete, so the original was not removed."
+    IDS_ERRASIDE            "The new file could not be written, and the original file could not get its name back; it is kept on the device as: %s"
+    IDS_ERRDELETEOLD        "The new file is in place, but the original file could not be removed; it is kept on the device as: %s"
+    IDS_ERRLEFTATTEMP       "The original file is gone and the new content could not take its name; it was left in the file: %s"
+    IDS_ERRONLYDISK         "Files can be copied or moved from a device only to a folder on a disk."
+    IDS_ERRMOVESOURCE       "The original cannot be removed: %s"
+    IDS_ERRTOOLONG          "The name is too long."
+    IDS_ERRINCOMPLETE       "The file was not transferred whole."
+    IDS_ERRLINKSKIPPED      "A linked folder (a junction or a symbolic link) is not copied; the item was skipped."
+    IDS_ERRBADNEWNAME       "This name cannot be used for a file or folder."
+END
+
 #endif    // Czech (Czech Republic) resources
 /////////////////////////////////////////////////////////////////////////////
 
