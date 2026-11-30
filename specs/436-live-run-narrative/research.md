@@ -1,0 +1,35 @@
+# Research - 436 live run narrative
+
+## R1 Where the messages come from
+
+- Decision: a pure deterministic fold of the story entries (`RunStory.view()`), in the shared package, run in the browser.
+- Rationale: the story already classifies every step (label, outcome, importance, critical / resolved, phase) and gives stable ids; a fold of it is instant, free, testable with the recorded traces, and never invents (FR-012).
+- Alternatives: Claude writing each message (cost per message, latency, a process per page, translation for free but non-deterministic and untestable) - rejected; server-side fold (the web already folds the story; a second fold on the server adds an API) - rejected.
+
+## R2 Grouping
+
+- Decision: a beat per phase start; within a phase, consecutive work of the same kind is one beat; routine steps (READ/SEARCH groups, GIT, SHELL, INFO, PLAN to-do, sessions, unreadable lines, ordinary agent messages) join the current beat and only open a "study" beat when they are a phase's first work; a routine entry that is critical and unresolved opens a "problem" beat.
+- Rationale: the Story view of the 415 trace has hundreds of lines; read/edit/build alternate during implementation, but reads between edits are noise to a manager.
+- Alternatives: one beat per story entry (as long as the Story) - rejected; one beat per phase (too coarse: "the build failed" would vanish) - rejected.
+
+## R3 Language stamps
+
+- Decision: `LanguageStamps` per run id at module level in the web (like `folds`): the first time the view tells a beat key it records the current language; later renders use the recorded one. Stamping waits until the settings are loaded.
+- Rationale: decision 2 (never re-translate); a beat's text is re-rendered from its data, so an updated count stays in its stamped language. Kept across view switches; a new page tells anew (spec clarification).
+- Alternatives: stamping by the beat's event time against a stored history of switches - would tell a run finished before the choice in the old language, against decision 3 ("applies to every run, live or finished"); storing the produced texts on the server - a new store for no gain.
+
+## R4 Storing the language
+
+- Decision: `narrativeLanguage: z.enum(["en","cs"]).catch("en")` in `SettingsSchema`; `PATCH /api/settings` with `SettingsPatchSchema` (only `narrativeLanguage`, strict) -> `SettingsStore.updateSettings`.
+- Rationale: `StateDir.readJson` falls back to all defaults when any field fails (measured by reading) - `.catch` keeps the others; `PUT` replaces the whole object, so a narrative switch from a stale copy could undo another setting (`lastSeenEventId` is written by the server).
+- Alternatives: PUT of the whole settings from the query cache - rejected for the reason above.
+
+## R5 Following the live end
+
+- Decision: move Story's following code (stuck state, reader input, scroll listener, `totalListHeightChanged`, "Latest") verbatim into `use-follow-end.ts` and use it in both views.
+- Rationale: 419's traps (estimates, function `followOutput`, margins) were paid for once; a copy would drift.
+
+## R6 Languages offered
+
+- Decision: English and Czech; one table per language with plural rules (Czech 1 / 2-4 / 5+).
+- Rationale: the maintainer writes in Czech; more languages without a translator would be guessed text.
