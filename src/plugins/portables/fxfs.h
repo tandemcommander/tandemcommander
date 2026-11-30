@@ -554,6 +554,15 @@ namespace Fx
 
         FILETIME m_lastParentItemTime;
 
+        // Feature 434: the path whose ListCurrentPath failed and the device's error; the next
+        // ChangePath takes it and shortens that path (spl_fs.h contract), or the core's
+        // change-and-list loop asked for the same path forever (the program hung).
+        CFxPath* m_failedListPath;
+        HRESULT m_failedListHr;
+
+        void WINAPI ClearFailedListing();
+        void WINAPI RecordFailedListing(HRESULT hr);
+
         void WINAPI ExecuteOnFS(CFileData& file, int isDir);
 
         friend class CFxPluginInterfaceForFS;

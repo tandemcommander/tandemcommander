@@ -22,11 +22,17 @@
       DEL / DEL-NODELETE        delete a file and a nested folder; a folder whose item cannot be deleted stays
       MKDIR / RENAME / RENAME-EXISTS   create a folder, rename a file, a rename onto an existing name is refused
       LEVEL                     Delete on the storage level is refused, nothing changes
+      LIST-FAIL                 (feature 434) Enter on a folder holding an object the device cannot describe:
+                                one error box naming it, the panel stays at the storage, the program answers
+      LIST-FAIL-REFRESH         (feature 434) the shown folder gets such an object, Refresh: one error box,
+                                the panel goes to the storage, the program answers
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
     -Portable: $Exe is the Debug PORTABLE edition (feature 428); the probe copies its tree to
     %TEMP%\tc433\TC and runs the copy, whose configuration is its own hive - the installed edition's
     key is not backed up, deleted or imported, only hashed before and after (row REGISTRY), so the probe
-    can run while the maintainer's own Tandem Commander runs.
+    can run while the maintainer's own Tandem Commander runs. Feature 434: -Portable refuses (exit 97)
+    a program whose folder is not a "*_portable" build tree - a normal edition's copy would use and
+    overwrite the installed edition's key (measured in 434).
     Exit code = number of FAIL rows.
 #>
 [CmdletBinding()]
@@ -40,9 +46,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
 if ($Only) { $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
-# LIST-FAIL reproduces the Inbox finding of feature 433 (a device object whose properties cannot be
-# read hangs the program - the framework's ChangePath never shortens an unlistable path); run with -Only
-function Want([string]$n) { if ($n -eq 'LIST-FAIL') { return ($Only -contains $n) }; return (-not $Only) -or (@($Only | Where-Object { $n -eq $_ }).Count -gt 0) }
+# LIST-FAIL / LIST-FAIL-REFRESH: a device object whose properties cannot be read hung the program (the
+# framework's ChangePath never shortened an unlistable path; fixed in feature 434) - run by default
+function Want([string]$n) { return (-not $Only) -or (@($Only | Where-Object { $n -eq $_ }).Count -gt 0) }
+# feature 434: a copy of a normal (non-portable) tree would read and write the installed edition's key
+if ($Portable -and (Split-Path -Leaf (Split-Path -Parent $Exe)) -notlike '*_portable') {
+    Write-Output ('REFUSED: -Portable needs the portable edition (a *_portable build folder), not ' + $Exe); exit 97
+}
 if ($Portable) { $others = @(Get-Process tandemcommander -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like ($env:TEMP + '\tc433\*') }) }
 else { $others = @(Get-Process tandemcommander -ErrorAction SilentlyContinue) }
 if ($others.Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
@@ -81,7 +91,7 @@ if ($Portable) {
 }
 $Storage = 'pd:\TC Fake Device\Internal storage'
 # the rows whose expected outcome includes an error box of the plug-in
-$ErrRows = @('DOWN-FAILREAD', 'DOWN-BADNAME', 'MOVE-DOWN-FAIL', 'UP-FAILWRITE', 'MOVE-UP-FAIL', 'DEL-NODELETE', 'RENAME-EXISTS', 'LEVEL', 'LIST-FAIL',
+$ErrRows = @('DOWN-FAILREAD', 'DOWN-BADNAME', 'MOVE-DOWN-FAIL', 'UP-FAILWRITE', 'MOVE-UP-FAIL', 'DEL-NODELETE', 'RENAME-EXISTS', 'LEVEL', 'LIST-FAIL', 'LIST-FAIL-REFRESH',
     'DOWN-SHORTREAD', 'MOVE-DOWN-BADSIZE', 'UP-OVR-BADSIZE', 'MOVE-UP-BADSIZE', 'MOVE-MSC-EXISTS',
     'REV5-UP-CASE', 'REV5-UP-CASE-YES', 'REV5-DOWN-83B', 'REV5-DOWN-83C')
 $Rng = New-Object Random 433
@@ -173,6 +183,15 @@ function Run-Row([string]$Case, [bool]$DevLeft, [scriptblock]$Setup, [scriptbloc
     }
     catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row $Case $id $null $before } }
+}
+
+# feature 434: exactly one "Error Changing Directory" box naming the folder F, and the panel at $Want
+function ListFailCheck($r, [string]$Want) {
+    $boxes = @($r.Messages | Where-Object { $_ -match "'Error Changing Directory'" })
+    $named = @($boxes | Where-Object { $_ -match [regex]::Escape($Want + '\F') }).Count
+    $loc = [string](@($r.Messages | Where-Object { $_ -like 'location: *' }) | Select-Object -Last 1) -replace '^location: ', ''
+    $atParent = ($loc.TrimEnd('\') -ieq $Want.TrimEnd('\'))
+    return @{ Ok = ($boxes.Count -eq 1 -and $named -eq 1 -and $atParent); Facts = ("error boxes {0} (naming F {1}); panel at '{2}' (expected the storage {3})" -f $boxes.Count, $named, $loc, $atParent) }
 }
 
 function Cmd([int]$Id, [int]$C, [int[]]$Answers = @(1, 6), [double]$Sec = 40) {
@@ -369,8 +388,17 @@ try {
     Run-Row 'REV5-DOWN-83C' $true { param($dev, $disk) PutText "$dev\ABCDEF~1.TXT" 'SHORT'; PutText "$dev\abcdef!xyz.txt" 'LONG' } { param($id) Keys $id @(0x24, 0x28, 0x2D, 0x2D); Cmd $id 728 @(1, 185, 173) } {
         param($dev, $disk, $r) $all = (AllTexts $dev) + '|' + (AllTexts $disk); $ok = ($all -match 'SHORT') -and ($all -match 'LONG'); @{ Ok = $ok; Facts = ("dev: '{0}' [{1}]; disk: '{2}' [{3}]; dir /x: {4}" -f (Names $dev), (AllTexts $dev), (Names $disk), (AllTexts $disk), ((& cmd.exe /c "dir /x `"$disk`"" | Select-String 'TXT') -join ' / ')) } }
 
-    Run-Row 'LIST-FAIL' $true { param($dev, $disk) PutText "$dev\~failprops.txt" 'P'; PutText "$dev\ok.txt" 'O' } { param($id) $r = Serve $id 15; [void]$r.Messages.Add('location: ' + (Get-Loc $id)); $r } {
-        param($dev, $disk, $r) @{ Ok = $true; Facts = ("a device object whose properties cannot be read (the END row proves the program stays responsive)") } }
+    # feature 434: a folder holding an object the device cannot describe (seam ~failprops) - opened with
+    # Enter (posted: a box inside a sent key would block the probe), and refreshed while shown
+    Run-Row 'LIST-FAIL' $true { param($dev, $disk) NewDir "$dev\F"; PutText "$dev\F\~failprops.txt" 'P'; PutText "$dev\F\ok.txt" 'O' } {
+        param($id) Keys $id @(0x24, 0x28); $l = Get-LeftList $id
+        [void][Drv098f]::PostMessageW($l, 0x0100, [IntPtr]0x0D, [IntPtr]1); [void][Drv098f]::PostMessageW($l, 0x0101, [IntPtr]0x0D, [IntPtr]0xC0000001)
+        $r = Serve $id 20; [void]$r.Messages.Add('location: ' + (Get-Loc $id)); $r } {
+        param($dev, $disk, $r) ListFailCheck $r $Storage }
+    Run-Row 'LIST-FAIL-REFRESH' $true { param($dev, $disk) NewDir "$dev\F"; PutText "$dev\F\ok.txt" 'O' } {
+        param($id) $f = $Root + '\LIST-FAIL-REFRESH\dev\F\~failprops.txt'; PutText $f 'P'
+        $r = Cmd $id 724 @(1) 20; [void]$r.Messages.Add('location: ' + (Get-Loc $id)); $r } {
+        param($dev, $disk, $r) ListFailCheck $r $Storage } ($Storage + '\F')
     Run-Row 'LEVEL' $true { param($dev, $disk) PutText "$dev\a.txt" 'A' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 729 @(1, 6) } {
         param($dev, $disk, $r) $told = (Msgs $r) -match 'Only files and folders'; @{ Ok = ($told -and (Names $dev) -eq 'a.txt'); Facts = ("refused {0}; device: {1}" -f $told, (Names $dev)) } } 'pd:\TC Fake Device'
 }
