@@ -140,7 +140,8 @@ test("the conversation keeps to a reading width at 1920 px; wide code and tables
   await expect(page.getByRole("region", { name: "The item" })).toContainText("Claude reads", {
     timeout: 20_000,
   });
-  await talk(page, "Show me something wide. WIDE-REPLY");
+  // A 90-character word without a break point must wrap inside the maintainer's own bubble.
+  await talk(page, `Show me something wide ${"w".repeat(90)} WIDE-REPLY`);
   const reply = page.getByLabel("Claude").first();
   const paragraph = reply.locator("p", { hasText: "Long paragraph:" });
   const lines = await charsPerLine(paragraph);
@@ -160,6 +161,9 @@ test("the conversation keeps to a reading width at 1920 px; wide code and tables
   const composer = (await page.getByLabel("Your message").boundingBox())!;
   expect(composer.x).toBeGreaterThanOrEqual(replyBox.x - 1);
   expect(composer.x + composer.width).toBeLessThanOrEqual(replyBox.x + replyBox.width + 1);
+  const mine = (await page.getByLabel("You").first().boundingBox())!;
+  expect(mine.x).toBeGreaterThanOrEqual(replyBox.x - 1);
+  expect(mine.x + mine.width).toBeLessThanOrEqual(replyBox.x + replyBox.width + 1);
   const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
   expect(title.x).toBeGreaterThanOrEqual(replyBox.x - 1);
   expect(title.x + title.width).toBeLessThanOrEqual(replyBox.x + replyBox.width + 1);

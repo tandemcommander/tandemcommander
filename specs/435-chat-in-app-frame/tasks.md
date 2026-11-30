@@ -27,7 +27,7 @@ All paths are under `tools/backlog-app/` unless they start with `specs/`.
 
 **Goal**: 60-80 characters per line at 1920 px, centred, wide blocks scroll inside. **Independent test**: `e2e/chat-frame.spec.ts` test 2.
 
-- [ ] T009 [US2] Write the reading-width test in `e2e/chat-frame.spec.ts` (characters per rendered line, centring, essentials and composer inside the column, `pre` / `table` overflow inside, no sideways scroll)
+- [ ] T009 [US2] Write the reading-width test in `e2e/chat-frame.spec.ts` (characters per rendered line, centring, essentials and composer inside the column, `pre` / `table` overflow inside, no sideways scroll; the message carries a 90-character unbroken word that must wrap inside the maintainer's bubble)
 - [ ] T010 [US2] Wrap the essentials' content in `.reading-column` (border full width) in `packages/web/src/features/chat/chat-page.tsx`, and the loading / error states
 - [ ] T011 [US2] Wrap the transcript list (and the intro / skeleton) and the composer's content in `.reading-column` in `packages/web/src/features/chat/chat-panel.tsx`; the composer's vertical padding on the inner column (us8 measures `form.parentElement`); the maintainer's bubble `max-w-full` + `[overflow-wrap:anywhere]`
 - [ ] T012 [US2] Build, run `e2e/chat-frame.spec.ts`, tune `--reading-column` if a line leaves 60-80 characters; record the numbers in `fix-log.md`
