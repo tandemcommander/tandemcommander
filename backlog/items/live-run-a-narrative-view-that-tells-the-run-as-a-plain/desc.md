@@ -1,0 +1,40 @@
+---
+title: Live run: a Narrative view that tells the run as a plain-language story in bubbles
+type: feature
+status: new
+severity: 3
+area: tooling
+source: manual
+who: agent
+created: 2026-11-30
+updated: 2026-11-30
+verified: -
+effort: M
+feature: -
+related: []
+depends-on: []
+reason: -
+---
+
+# Live run: a Narrative view that tells the run as a plain-language story in bubbles
+
+## Problem
+
+The maintainer follows an autonomous run of an item in the backlog app's live run dashboard. Its Story view is still too terse and technical for that: it lists every step with its label pill, outcome mark, tool calls and collapsed groups, so the reader has to know the trace's vocabulary to see where the run is and why. There is no view that tells the run the way a person would explain it to a manager: a sequence of short plain-language messages ("The fix is written; next the program must prove the new behaviour works, so it is now preparing new tests...", "Running 5 checks to verify the change...") without implementation details. The maintainer wants such a view, each message in a visually separate bubble with a fitting infographic (icon, phase or progress graphic), so the point of each message is clear at a glance.
+
+## Evidence
+
+By reading, at 9c8620c9 (branch `433-portables-file-ops`):
+- `tools/backlog-app/packages/web/src/features/live/run-dashboard.tsx:163-177` — the dashboard's views: Overview, Story, Critical, Decisions, Gallery, Architecture, Files, Documents, Raw trace (and Chat); none is a plain-language narrative.
+- `tools/backlog-app/packages/web/src/features/live/story-view.tsx:46-210` (`StoryRow`) — the Story view renders each `StoryEntry` as a row with time, `StoryIcon`, `StoryLabelPill`, the step title, `OutcomeMark`, a "N calls / N steps" badge and opened details (child tool calls, Markdown detail); only the agent's own messages get a bordered block (lines 82-118).
+- `tools/backlog-app/packages/web/src/features/live/story-view.tsx:252-461` (`StoryView`) — search, "Only what matters" / "Show routine steps" filters, a virtualised list that follows the live end (feature 419); a new view would need the same following behaviour.
+- `tools/backlog-app/packages/shared/src/runs/run-story.ts:5-8` — the story is the normalised trace events "told in human sentences", grouped by phase, with label, outcome and importance (feature 415, `specs/415-live-run-dashboard/contracts/story-rules.md`); this is the input a narrative could be built from.
+- `tools/backlog-app/packages/web/src/features/live/use-run-insight.ts:5-7` — the story and figures are folded incrementally in the browser from the trace stream.
+
+## Expected
+
+The live run dashboard has a new view (e.g. "Narrative") next to Story. While a run works it shows the run as a sequence of short plain-language messages, oldest first and following the live end like the Story view: each message says what the run is doing now and why, in the terms of the feature's progress (understanding the item, specifying, implementing, building, testing, reviewing, closing), not tool names, file paths or commands. Each message is a separate bubble with an infographic that carries its point at a glance (the phase, an icon for the kind of work, a small progress or count graphic such as "5 checks, 4 passed"); a failure or a stop is visibly different. The view also works for a finished run (the Runs page). The existing Story view is unchanged; the backlog app's tests (`run-views.test.ts`, the `run-story` tests, the e2e live-dashboard spec) cover the new view.
+
+## Log
+
+- 2026-11-30 — created (source manual)
