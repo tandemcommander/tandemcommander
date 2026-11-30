@@ -117,7 +117,7 @@ BEGIN
     IDS_ERRINCOMPLETE       "The file was not transferred whole."
     IDS_ERRLINKSKIPPED      "A linked folder (a junction or a symbolic link) is not copied; the item was skipped."
     IDS_ERRBADNEWNAME       "This name cannot be used for a file or folder."
-    IDS_ERRMOVEMSC          "This device is a storage drive that Windows also shows as a disk, so the existing file may be this very file; a move does not replace it. The original was kept."
+    IDS_ERRMOVEMSC          "This device is a storage drive that Windows also shows as a disk, so the item at the target may be this very item; it is not replaced or removed here (use the drive letter instead). The original was kept."
 END
 
 #endif    // Czech (Czech Republic) resources

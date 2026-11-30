@@ -574,9 +574,19 @@ static CXfer DownloadItem(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         return xFailed;
     }
     op.Wait(IDS_WAITCOPYFROM, srcDisp);
+    // review 3: the source is listed before the target folder is made - a USB stick's folder copied
+    // into itself (its drive letter) would otherwise list the new folder too and nest to the limit
+    std::vector<CWpdObjectInfo> kids;
+    HRESULT hr = obj.List(info.Id, kids);
+    if (FAILED(hr))
+    {
+        op.Error(srcDisp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+        return xFailed;
+    }
     std::wstring lp = LongW(localPath);
     DWORD attr = GetFileAttributesW(lp.c_str());
-    if (attr == INVALID_FILE_ATTRIBUTES)
+    bool targetExisted = attr != INVALID_FILE_ATTRIBUTES;
+    if (!targetExisted)
     {
         if (!CreateDirectoryW(lp.c_str(), nullptr))
         {
@@ -589,13 +599,6 @@ static CXfer DownloadItem(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         op.Error(dstDisp, WpdText(IDS_ERRISFILE));
         return xFailed;
     }
-    std::vector<CWpdObjectInfo> kids;
-    HRESULT hr = obj.List(info.Id, kids);
-    if (FAILED(hr))
-    {
-        op.Error(srcDisp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
-        return xFailed;
-    }
     CXfer r = xOk;
     for (const CWpdObjectInfo& k : kids)
     {
@@ -605,6 +608,13 @@ static CXfer DownloadItem(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
     }
     if (op.Cancelled)
         return xFailed;
+    if (move && r == xOk && targetExisted && obj.IsMassStorage())
+    {
+        // review 3: the disk folder may be this very folder (a USB stick through its drive letter) -
+        // the source folder is not removed
+        op.Error(srcDisp, WpdText(IDS_ERRMOVEMSC));
+        return xFailed;
+    }
     if (move && r == xOk) // everything in it moved: the folder goes (a folder not empty is refused by the device)
     {
         hr = obj.DeleteOne(info.Id);
@@ -685,6 +695,13 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         if (ex->IsFolder)
         {
             op.Error(dstDisp, WpdText(IDS_ERRISFOLDER));
+            return xFailed;
+        }
+        // review 3: on a mass-storage device (a USB stick) the device file may be the very disk file of the
+        // source, and how its driver names objects across a rename is not known - nothing is replaced there
+        if (obj.IsMassStorage())
+        {
+            op.Error(dstDisp, WpdText(IDS_ERRMOVEMSC));
             return xFailed;
         }
         if (!op.AskOverwrite(dstDisp, FileDataText(ex->HasSize, ex->Size, ex->HasTime, ex->LastWrite), srcDisp,
@@ -824,6 +841,22 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         op.Error(dstDisp, WpdText(IDS_ERRINCOMPLETE));
         r = xFailed;
     }
+    // review 3: the old file is deleted (or a wrong replacement taken back) only when the device keeps
+    // the two apart - the new object has an id of its own and the old one is still the aside name.
+    // A driver whose ids follow names would otherwise make "delete the old one" delete the new one.
+    bool apart = false;
+    if (replacing)
+    {
+        CWpdObjectInfo oi;
+        apart = newId != old.Id && SUCCEEDED(obj.GetInfo(old.Id, oi)) && oi.Name == aside;
+        if (!apart)
+        {
+            old.Name = aside;
+            kids.push_back(old);
+            op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRDELETEOLD, U8(aside)));
+            return xFailed;
+        }
+    }
     if (replacing && haveNew && !verified)
     {
         // review 2: a replacement of the wrong size is taken back - the new object goes (its source is
@@ -886,40 +919,9 @@ static CXfer UploadDir(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPa
         return xFailed;
     }
     op.Wait(IDS_WAITCOPYTO, srcDisp);
-    std::wstring folderId;
-    std::vector<CWpdObjectInfo> sub;
-    if (const CWpdObjectInfo* ex = FindKid(kids, name))
-    {
-        if (!ex->IsFolder)
-        {
-            op.Error(dstDisp, WpdText(IDS_ERRISFILE));
-            return xFailed;
-        }
-        folderId = ex->Id; // merged into the existing folder
-        HRESULT hr = obj.List(folderId, sub);
-        if (FAILED(hr))
-        {
-            op.Error(dstDisp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
-            return xFailed;
-        }
-    }
-    else
-    {
-        HRESULT hr = obj.CreateFolder(parentId, name, folderId);
-        if (FAILED(hr))
-        {
-            op.Error(dstDisp, WpdFormat(IDS_ERRMKDIR, WpdErrorTextU8(hr)));
-            return xFailed;
-        }
-        CWpdObjectInfo ni;
-        ni.Id = folderId;
-        ni.Name = name;
-        ni.IsFolder = true;
-        ni.Attributes = FILE_ATTRIBUTE_DIRECTORY;
-        kids.push_back(ni);
-    }
-
-    // the local names first (the find handle is not kept open across the transfers)
+    // the local names first (the find handle is not kept open across the transfers) - and before the
+    // device folder is made (review 3: a folder copied into itself through a USB stick's two faces
+    // would otherwise list the new folder too)
     struct CLocal
     {
         std::wstring Name;
@@ -952,6 +954,41 @@ static CXfer UploadDir(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPa
             return xFailed;
         }
     }
+    std::wstring folderId;
+    std::vector<CWpdObjectInfo> sub;
+    bool targetExisted = false;
+    if (const CWpdObjectInfo* ex = FindKid(kids, name))
+    {
+        if (!ex->IsFolder)
+        {
+            op.Error(dstDisp, WpdText(IDS_ERRISFILE));
+            return xFailed;
+        }
+        folderId = ex->Id; // merged into the existing folder
+        targetExisted = true;
+        HRESULT hr = obj.List(folderId, sub);
+        if (FAILED(hr))
+        {
+            op.Error(dstDisp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+            return xFailed;
+        }
+    }
+    else
+    {
+        HRESULT hr = obj.CreateFolder(parentId, name, folderId);
+        if (FAILED(hr))
+        {
+            op.Error(dstDisp, WpdFormat(IDS_ERRMKDIR, WpdErrorTextU8(hr)));
+            return xFailed;
+        }
+        CWpdObjectInfo ni;
+        ni.Id = folderId;
+        ni.Name = name;
+        ni.IsFolder = true;
+        ni.Attributes = FILE_ATTRIBUTE_DIRECTORY;
+        kids.push_back(ni);
+    }
+
     CXfer r = xOk;
     for (const CLocal& l : locals)
     {
@@ -963,6 +1000,13 @@ static CXfer UploadDir(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPa
     }
     if (op.Cancelled)
         return xFailed;
+    if (move && r == xOk && targetExisted && obj.IsMassStorage())
+    {
+        // review 3: the device folder may be this very folder seen through the drive letter - the source
+        // folder is not removed
+        op.Error(srcDisp, WpdText(IDS_ERRMOVEMSC));
+        return xFailed;
+    }
     if (move && r == xOk && !RemoveDirectoryW(LongW(localPath).c_str()))
     {
         op.Error(srcDisp, WpdFormat(IDS_ERRMOVESOURCE, SysText(GetLastError())));

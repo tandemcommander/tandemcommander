@@ -66,5 +66,5 @@ COMMENT,"Deutsche Version"
 [STRINGTABLE 7]
 19504,1,"Ein verknüpfter Ordner (eine Junction oder ein symbolischer Link) wird nicht kopiert; das Element wurde übersprungen."
 19505,1,"Dieser Name darf nicht für eine Datei oder einen Ordner verwendet werden."
-19506,1,"Dieses Gerät ist ein Speicherlaufwerk, das Windows ebenfalls als Datenträger anzeigt; daher handelt es sich bei der vorhandenen Datei möglicherweise um genau diese Datei; durch das Verschieben wird sie nicht ersetzt. Das Original wurde beibehalten."
+19506,1,"Dieses Gerät ist ein Speicherlaufwerk, das Windows ebenfalls als Datenträger anzeigt; daher könnte es sich bei dem Element am Zielort um genau dieses Element handeln; es wird hier weder ersetzt noch entfernt (verwenden Sie stattdessen den Laufwerksbuchstaben). Das Original wurde beibehalten."
 

@@ -66,5 +66,5 @@ COMMENT,"Slovenská verzia"
 [STRINGTABLE 7]
 19504,1,"Prepojená zložka (križovatka alebo symbolický odkaz) sa nekopíruje; položka bola preskočená."
 19505,1,"Tento názov nemožno použiť pre súbor ani zložku."
-19506,1,"Toto zariadenie je pamäťové médium, ktoré systém Windows zobrazuje aj ako disk, takže existujúci súbor môže byť práve tento súbor; presunutie ho nenahradí. Pôvodný súbor bol zachovaný."
+19506,1,"Toto zariadenie je pamäťové médium, ktoré systém Windows zobrazuje aj ako disk, takže položka v cieli môže byť práve táto položka; tu sa nenahrádza ani neodstraňuje (použite radšej písmeno jednotky). Pôvodná položka zostala zachovaná."
 

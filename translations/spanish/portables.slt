@@ -66,5 +66,5 @@ COMMENT,"Versión en español"
 [STRINGTABLE 7]
 19504,1,"Una carpeta vinculada (una unión o un enlace simbólico) no se copia; se ha omitido el elemento."
 19505,1,"Este nombre no se puede utilizar para un archivo o una carpeta."
-19506,1,"Este dispositivo es una unidad de almacenamiento que Windows también muestra como un disco, por lo que el archivo existente puede ser precisamente este; al moverlo no se sustituye. Se ha conservado el original."
+19506,1,"Este dispositivo es una unidad de almacenamiento que Windows también muestra como un disco, por lo que el elemento del destino puede ser este mismo elemento; no se sustituye ni se elimina aquí (utilice la letra de la unidad en su lugar). Se ha conservado el original."
 

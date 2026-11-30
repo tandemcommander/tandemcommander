@@ -279,6 +279,41 @@ try {
         param($dev, $disk, $r) $ok = ((Names $dev) -eq 's.txt') -and (Same "$(Split-Path $dev)\r.ref" "$dev\s.txt"); @{ Ok = $ok; Facts = ("device: {0}" -f (Names $dev)) } }
     Run-Row 'RENAME-EXISTS' $true { param($dev, $disk) PutText "$dev\r.txt" 'R'; PutText "$dev\s.txt" 'S' } { param($id) Keys $id @(0x24, 0x28); $how = Do-Rename $id 's.txt'; $r = Serve $id 20 @(2); [void]$r.Messages.Add('rename: ' + $how); $r } {
         param($dev, $disk, $r) $told = (Msgs $r) -match 'already exists'; $ok = $told -and ((TextOf "$dev\r.txt") -eq 'R') -and ((TextOf "$dev\s.txt") -eq 'S'); @{ Ok = $ok; Facts = ("refused {0}; r.txt '{1}', s.txt '{2}'" -f $told, (TextOf "$dev\r.txt"), (TextOf "$dev\s.txt")) } }
+    # ---- review 3: the disk panel shows the very folder the (MSC) device presents - a USB stick seen
+    # through its drive letter and as a portable device at once; nothing may be lost or nested
+    function Run-ARow([string]$Case, [bool]$DevLeft, [string]$DiskSub, [scriptblock]$Setup, [scriptblock]$Act, [scriptblock]$Check) {
+        if (-not (Want $Case)) { return }
+        $d = $Root + '\' + $Case
+        $dev = $d + '\dev'
+        NewDir $dev
+        $disk = $dev + $DiskSub
+        $id = 0; $before = Reports
+        $env:TC_WPD_FAKE_PROTOCOL = 'MSC:'
+        try {
+            & $Setup $dev $disk
+            $id = Start-Row $dev $disk $DevLeft $Storage
+            [void](Serve $id 8)
+            $r = & $Act $id
+            $c = & $Check $dev $disk $r
+            End-Row $Case $id $null $before; $id = 0
+            Row $Case 'RUN' (V $c.Ok) ("{0}; windows: {1}" -f $c.Facts, (Msgs $r))
+        }
+        catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+        finally { if ($id) { End-Row $Case $id $null $before }; $env:TC_WPD_FAKE_PROTOCOL = '' }
+    }
+    Run-ARow 'ALIAS-MOVE-FILE' $true '' { param($dev, $disk) PutBytes "$dev\a.bin" (RandBytes 120000); Copy-Item -LiteralPath "$dev\a.bin" -Destination "$(Split-Path $dev)\a.ref" } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6, 173) } {
+        param($dev, $disk, $r) $ok = (Same "$(Split-Path $dev)\a.ref" "$dev\a.bin"); @{ Ok = $ok; Facts = ("a.bin intact {0}; folder: '{1}'" -f $ok, (Names $dev)) } }
+    Run-ARow 'ALIAS-MOVE-DIR' $true '' { param($dev, $disk) NewDir "$dev\F"; PutText "$dev\F\x.txt" 'X' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6, 173) } {
+        param($dev, $disk, $r) $ok = (TextOf "$dev\F\x.txt") -eq 'X'; @{ Ok = $ok; Facts = ("F\x.txt kept {0}; folder: '{1}'" -f $ok, (Names $dev)) } }
+    Run-ARow 'ALIAS-MOVE-EMPTYDIR' $true '' { param($dev, $disk) NewDir "$dev\E"; PutText "$dev\keep.txt" 'K' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6, 173) } {
+        param($dev, $disk, $r) $ok = [IO.Directory]::Exists($LP + "$dev\E"); @{ Ok = $ok; Facts = ("empty folder E still there {0}; folder: '{1}'" -f $ok, (Names $dev)) } }
+    Run-ARow 'ALIAS-UP-MOVE-FILE' $false '' { param($dev, $disk) PutBytes "$dev\a.bin" (RandBytes 120000); Copy-Item -LiteralPath "$dev\a.bin" -Destination "$(Split-Path $dev)\a.ref" } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6, 173) } {
+        param($dev, $disk, $r) $ok = (Same "$(Split-Path $dev)\a.ref" "$dev\a.bin") -and ((Msgs $r) -match 'storage drive'); @{ Ok = $ok; Facts = ("a.bin intact and refused as the same drive {0}; folder: '{1}'" -f $ok, (Names $dev)) } }
+    Run-ARow 'ALIAS-UP-MOVE-EMPTYDIR' $false '' { param($dev, $disk) NewDir "$dev\E"; PutText "$dev\keep.txt" 'K' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6, 173) } {
+        param($dev, $disk, $r) $ok = [IO.Directory]::Exists($LP + "$dev\E"); @{ Ok = $ok; Facts = ("empty folder E still there {0}; folder: '{1}'" -f $ok, (Names $dev)) } }
+    Run-ARow 'ALIAS-COPY-INTO-SELF' $true '\F' { param($dev, $disk) NewDir "$dev\F"; PutText "$dev\F\x.txt" 'X' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 727 @(1, 6, 173) 60 } {
+        param($dev, $disk, $r) $n = 0; $p = "$dev\F"; while ([IO.Directory]::Exists($LP + "$p\F")) { $n++; $p = "$p\F" }; @{ Ok = ($n -le 1 -and (TextOf "$dev\F\x.txt") -eq 'X'); Facts = ("nested F levels created inside F: {0}; F\x.txt kept" -f $n) } }
+
     Run-Row 'LIST-FAIL' $true { param($dev, $disk) PutText "$dev\~failprops.txt" 'P'; PutText "$dev\ok.txt" 'O' } { param($id) $r = Serve $id 15; [void]$r.Messages.Add('location: ' + (Get-Loc $id)); $r } {
         param($dev, $disk, $r) @{ Ok = $true; Facts = ("a device object whose properties cannot be read (the END row proves the program stays responsive)") } }
     Run-Row 'LEVEL' $true { param($dev, $disk) PutText "$dev\a.txt" 'A' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 729 @(1, 6) } {
