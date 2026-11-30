@@ -77,7 +77,8 @@ public:
         return true;
     }
 
-    std::wstring Full(const std::wstring& rel) const { return rel.empty() ? Root : Root + L"\\" + rel; }
+    // \\?\: a device holds names Windows paths cannot ("bad." with its trailing dot)
+    std::wstring Full(const std::wstring& rel) const { return L"\\\\?\\" + (rel.empty() ? Root : Root + L"\\" + rel); }
 
     std::wstring IdOf(const std::wstring& rel)
     {
@@ -428,6 +429,8 @@ public:
             if (!GetFileAttributesExW(Store().Full(rel).c_str(), GetFileExInfoStandard, &fad))
                 return LastErrorHr();
             std::wstring name = LastName(rel);
+            if (StartsWithCI(name, L"~failprops")) // a device that cannot describe one object
+                return E_FAIL;
             v->SetStringValue(WPD_OBJECT_ORIGINAL_FILE_NAME, name.c_str());
             v->SetStringValue(WPD_OBJECT_NAME, name.c_str());
             bool dir = (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;

@@ -1,0 +1,49 @@
+wpd433_probe (feature 433) after1
+Program : C:\Users\pavel\AppData\Local\Temp\tc433\TC\tandemcommander.exe
+Date    : 2026-11-30 18:24; portable copy True; registry key existed False
+First start of the copy: no window
+Settings of the copy: C:\Users\pavel\AppData\Local\Temp\tc433\TC\settings\tandemcommander.reg (English, no close question)
+
+DOWN-FILE  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOWN-FILE  RUN    PASS        disk a.bin identical True; device keeps it True; leftovers: none; windows: [#32770 'Copy'] [Static id=209] Copy file "a.bin" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+DOWN-DIR   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOWN-DIR   RUN    PASS        F\x.txt and F\G\y.bin identical True; leftovers: none; windows: [#32770 'Copy'] [Static id=209] Copy directory "F" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+DOWN-OVR-YES END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOWN-OVR-YES RUN    PASS        replaced by the device's content True; leftovers: none; windows: [#32770 'Copy'] [Static id=209] Copy file "a.bin" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 3, 30.11.2026, 18:24:31 | [Static id=1151] With file: | [Static id=184] 150 000, 30.11.2026, 18:24:31 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+DOWN-OVR-SKIP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOWN-OVR-SKIP RUN    PASS        disk a.bin 'OLD'; leftovers: none; windows: [#32770 'Copy'] [Static id=209] Copy file "a.bin" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 3, 30.11.2026, 18:24:43 | [Static id=1151] With file: | [Static id=184] 150 000, 30.11.2026, 18:24:43 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+DOWN-FAILREAD END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOWN-FAILREAD RUN    PASS        disk file kept 'OLD'; error shown True; disk folder: ~failread.bin; leftovers: none; windows: [#32770 'Copy'] [Static id=209] Copy file "~failread.bin" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 3, 30.11.2026, 18:24:54 | [Static id=1151] With file: | [Static id=184] 300 000, 30.11.2026, 18:24:54 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file cannot be read from the device: Nespecifikovan\u00E1 chyba (0x80004005) | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+DOWN-BADNAME END    FAIL        exit ended by the probe; alive True; WM_NULL False; stray 0; new reports 0
+DOWN-BADNAME RUN    FAIL        refused with a message False; disk folder: ; leftovers: none; windows: no window
+DOWN-MOVE  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOWN-MOVE  RUN    FAIL        disk: m.bin,MF; device left: ''; leftovers: none; windows: [#32770 'Move/Rename'] [Static id=209] Move 1 file and 1 directory to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+UP-FILE    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UP-FILE    RUN    PASS        device x.bin identical True; device: x.bin; leftovers: none; windows: [#32770 'Copy'] [Static id=209] &Copy file "x.bin" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help
+UP-DIR     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UP-DIR     RUN    PASS        F\a.txt and F\G\b.bin identical on the device True; leftovers: none; windows: [#32770 'Copy'] [Static id=209] &Copy directory "F" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help
+UP-OVR-YES END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UP-OVR-YES RUN    PASS        replaced True; device: x.bin; leftovers: none; windows: [#32770 'Copy'] [Static id=209] &Copy file "x.bin" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help || [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 3, 30.11.2026, 18:29:54 | [Static id=1151] With file: | [Static id=184] 150 000, 30.11.2026, 18:29:54 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+UP-OVR-SKIP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UP-OVR-SKIP RUN    PASS        device x.bin 'OLD'; device: x.bin; leftovers: none; windows: [#32770 'Copy'] [Static id=209] &Copy file "x.bin" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help || [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 3, 30.11.2026, 18:30:06 | [Static id=1151] With file: | [Static id=184] 150 000, 30.11.2026, 18:30:06 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+UP-FAILWRITE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UP-FAILWRITE RUN    PASS        device file kept 'OLD' under its name; error shown True; device: ~failwrite.bin; leftovers: none; windows: [#32770 'Copy'] [Static id=209] &Copy file "~failwrite.bin" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help || [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 3, 30.11.2026, 18:30:17 | [Static id=1151] With file: | [Static id=184] 150 000, 30.11.2026, 18:30:17 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file cannot be written to the device: Nespecifikovan\u00E1 chyba (0x80004005) | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+UP-MERGE   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UP-MERGE   RUN    PASS        device F: new.txt,old.txt; leftovers: none; windows: [#32770 'Copy'] [Static id=209] &Copy directory "F" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help
+UP-MOVE    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UP-MOVE    RUN    FAIL        device: MD,mv.bin; disk left: ''; leftovers: none; windows: [#32770 'Move/Rename'] [Static id=209] &Move 1 file and 1 directory to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help
+DEL        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DEL        RUN    PASS        device left: b.txt; leftovers: none; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete 1 file and 1 directory? | [Button id=6] &Yes | [Button id=7] &No
+DEL-NODELETE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DEL-NODELETE RUN    PASS        F still holds: ~nodelete.txt; error shown True; leftovers: none; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete directory "F"? | [Button id=6] &Yes | [Button id=7] &No || [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The item cannot be deleted from the device: P\u0159\u00EDstup byl odep\u0159en (0x80070005) | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+MKDIR      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MKDIR      RUN    PASS        device: a.txt,New Folder; leftovers: none; windows: no window
+RENAME     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RENAME     RUN    FAIL        device: s.txt; leftovers: none; windows: rename: dialog
+RENAME-EXISTS END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RENAME-EXISTS RUN    PASS        refused True; r.txt 'R', s.txt 'S'; leftovers: none; windows: [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] An item of this name already exists. | [Button id=1] OK || [#32770 'Quick Rename'] [Static id=209] Rename file "r.txt" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || rename: dialog
+LEVEL      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LEVEL      RUN    PASS        refused True; device: a.txt; leftovers: none; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete directory "Internal storage"? | [Button id=6] &Yes | [Button id=7] &No || [#32770 'Portable Devices'] [Static id=2477] Only files and folders on a storage of a device can be copied, moved, deleted or renamed. | [Button id=1] OK
+REGISTRY   CHECK  PASS        the installed edition's key untouched by the portable copy: SHA-256 before 353071D9D7CFD0E0CEBCF3055D5903F0D72093929CBC4502796F988232FE8F10 / after 353071D9D7CFD0E0CEBCF3055D5903F0D72093929CBC4502796F988232FE8F10
+
+Rows: PASS 36, FAIL 5, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
