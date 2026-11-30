@@ -321,9 +321,11 @@ test("a message on its way is never offered again as a draft; text typed meanwhi
   expect(await chatDrafts(page)).toHaveLength(1);
 });
 
-test("a message that could not be sent comes back to the composer, also after leaving", async ({ page }) => {
+test("a message that could not be sent always comes back to the composer, never dropped", async ({
+  page,
+}) => {
   await page.route("**/api/items/*/chat/messages", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 2500));
     await route.fulfill({
       status: 409,
       contentType: "application/json",
@@ -335,16 +337,37 @@ test("a message that could not be sent comes back to the composer, also after le
     timeout: 20_000,
   });
   const composer = page.getByLabel("Your message");
+  const nav = page.getByRole("navigation", { name: "Main" });
   // On the page: the text comes back with the error.
   await composer.fill("this one fails");
   await composer.press("Enter");
   await expect(composer).toHaveValue("");
   await expect(composer).toHaveValue("this one fails", { timeout: 10_000 });
+  // Text typed while it was on its way stays, after the message that failed (review 4, PA).
+  await composer.press("Enter");
+  await expect(composer).toHaveValue("");
+  await composer.fill("a follow-up");
+  await expect(composer).toHaveValue("this one fails\n\na follow-up", { timeout: 10_000 });
+  await composer.fill("this one fails");
   // Away from the page when it fails: the text waits as the draft.
   await composer.press("Enter");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Backlog" }).click();
+  await nav.getByRole("link", { name: "Backlog" }).click();
   await expect(page).toHaveURL(/\/backlog\/all/);
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(3500);
   await page.goBack();
   await expect(composer).toHaveValue("this one fails", { timeout: 20_000 });
+  // Back on the page before it fails: the shown composer takes it at once, and a toast says so
+  // (review 4, PB).
+  await composer.press("Enter");
+  await nav.getByRole("link", { name: "Backlog" }).click();
+  await expect(page).toHaveURL(/\/backlog\/all/);
+  await page.waitForTimeout(300);
+  await page.goBack();
+  await expect(composer).toHaveValue("");
+  await expect(composer).toHaveValue("this one fails", { timeout: 10_000 });
+  await expect(page.getByText(/The message was not sent/).last()).toBeVisible();
+  // Typing goes on from it: nothing of the message is lost.
+  await composer.press("End");
+  await composer.pressSequentially(" - edited");
+  await expect(composer).toHaveValue("this one fails - edited");
 });

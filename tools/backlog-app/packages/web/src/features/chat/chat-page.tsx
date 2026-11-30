@@ -260,7 +260,8 @@ export function ChatPage() {
           </div>
         </div>
       )}
-      <ChatPanel slug={slug} />
+      {/* Keyed by the item: a send still on its way never reaches another item's composer. */}
+      <ChatPanel key={slug} slug={slug} />
     </div>
   );
 }
