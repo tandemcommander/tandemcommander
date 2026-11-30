@@ -29649,11 +29649,18 @@ static void TestWpdRules433()
     std::string longName(300, 'x');
     longName += "\xC5\x99";
     CHECK(SalWpdParseTarget(("pd:\\P\\S\\" + longName).c_str(), "pd", c) == swtpOk && c.size() == 3 && c[2] == longName);
-    // the aside name: valid, fixed shape, differs by the random part
-    std::wstring a1 = SalWpdAsideName(0x1a2b3c4d), a2 = SalWpdAsideName(0);
-    CHECK(a1 == L"~tcold-1a2b3c4d.tmp");
-    CHECK(a2 == L"~tcold-00000000.tmp");
+    // the aside name: valid, fixed shape, the file's own extension, differs by the random part
+    std::wstring a1 = SalWpdAsideName(0x1a2b3c4d, L"IMG_0001.jpg"), a2 = SalWpdAsideName(0, L"IMG_0001.jpg");
+    CHECK(a1 == L"~tcold-1a2b3c4d.jpg");
+    CHECK(a2 == L"~tcold-00000000.jpg");
     CHECK(!SalWpdNameEqual(a1.c_str(), a2.c_str()));
+    CHECK(SalWpdAsideName(1, L"archive.tar.gz") == L"~tcold-00000001.gz");
+    CHECK(SalWpdAsideName(1, L"README") == L"~tcold-00000001");
+    CHECK(SalWpdAsideName(1, L".hidden") == L"~tcold-00000001");
+    CHECK(SalWpdAsideName(1, L"dot.") == L"~tcold-00000001");
+    CHECK(SalWpdAsideName(1, L"x.abcdefghijklmnop") == L"~tcold-00000001.abcdefghijklmnop"); // 16 characters
+    CHECK(SalWpdAsideName(1, L"x.abcdefghijklmnopq") == L"~tcold-00000001");                 // 17: none
+    CHECK(SalWpdAsideName(1, NULL) == L"~tcold-00000001");
 }
 
 int main(int argc, char** argv)

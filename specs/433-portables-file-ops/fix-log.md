@@ -92,3 +92,26 @@ kernel objects scoped per copy), `-Portable`; the installed edition's key is onl
 - A real Android phone (MTP): copy a photo to the disk and back, overwrite it (Yes), delete it, create and
   rename a folder, move a file each way - the simulated device follows the WPD contract as documented; a
   real driver's behaviour (the properties it needs for a new object, renames, sizes) is not proven here.
+
+## Review
+
+### Review 1 (independent agent, refute-first)
+
+No MUST. Re-ran the probe (41/41), saltests, encoding guard; a negative control (a device file deleted
+before its replacement is written) made UP-FAILWRITE FAIL as it should; extra failed-move rows passed.
+- SHOULD-1 (fixed): every disk folder with a reparse point was refused as a link, also a OneDrive cloud
+  placeholder (tag 0x9000601a). Now the listing's tag decides through `SalListedDirIsLink`
+  (`salreparse.h`, 197/388): a junction / symbolic link / mount point is skipped, a placeholder is a
+  folder. By reading (the probe cannot make a placeholder); a person check added.
+- SHOULD-2 (fixed): a row that expects success now FAILs on any error box of the plug-in (the negative
+  control had passed UP-OVR-YES with an error box shown).
+- SHOULD-3 (fixed): rows MOVE-DOWN-FAIL and MOVE-UP-FAIL prove FR-006 (a failed move keeps its source and
+  leaves nothing at the target).
+- NOTEs done: the aside name keeps the file's extension (`~tcold-1a2b3c4d.jpg`; Android's media store ties
+  the type to the extension), saltests extended; a device or storage item is refused before the core's
+  question / dialog (mode 1); the stale `_WIN32_WINNT` comment and declaration removed from
+  `salwpdrules.h`; the spec's depth edge case states what the code does. NOTEs left: system error texts in
+  the Windows language (as everywhere in the program), a hidden / system file on the disk overwritten
+  after the ordinary question only (the overwrite question is the program's standard one), the real-phone
+  behaviours (delete of an emptied folder, sizes over 4 GB, identity across a rename) -> the person check.
+- After the fixes: `result_after3.txt` **45 PASS, 0 FAIL**; saltests 287,792 checks, 0 failed.

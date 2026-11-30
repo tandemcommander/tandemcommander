@@ -28,6 +28,7 @@
 #include "../../common/salwpdrules.h"
 #include "../../common/salsafereplace.h"
 #include "../../common/salrandom.h"
+#include "../../common/salreparse.h" // SalListedDirIsLink: a cloud placeholder is a folder, a junction a link
 #include <splunicode.h>
 #include <splloadstru8.h>
 
@@ -690,7 +691,7 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         {
             DWORD rnd = 0;
             SalGenRandom(&rnd, sizeof(rnd));
-            aside = SalWpdAsideName(rnd);
+            aside = SalWpdAsideName(rnd, old.Name.c_str());
             if (FindKid(kids, aside) == nullptr)
                 break;
         }
@@ -942,16 +943,22 @@ static CXfer UploadItem(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
                         const std::wstring& parentId, std::vector<CWpdObjectInfo>& kids, const std::string& srcDisp,
                         const std::string& dstDisp, int depth, bool move)
 {
-    DWORD attr = GetFileAttributesW(LongW(localPath).c_str());
-    if (attr == INVALID_FILE_ATTRIBUTES)
+    // the entry as a listing shows it: the attributes and, for a reparse point, its tag (dwReserved0)
+    WIN32_FIND_DATAW fd;
+    HANDLE fh = FindFirstFileW(LongW(localPath).c_str(), &fd);
+    if (fh == INVALID_HANDLE_VALUE)
     {
         op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(GetLastError())));
         return xFailed;
     }
+    FindClose(fh);
+    DWORD attr = fd.dwFileAttributes;
     if (attr & FILE_ATTRIBUTE_DIRECTORY)
     {
-        // a linked folder is not followed: its content belongs elsewhere, and a move would remove it there
-        if (attr & FILE_ATTRIBUTE_REPARSE_POINT)
+        // a linked folder (junction, symbolic link, mount point) is not followed: its content belongs
+        // elsewhere, and a move would remove it there; a cloud placeholder (OneDrive) is a plain folder
+        // (salreparse.h, features 197 / 388)
+        if (SalListedDirIsLink(attr, TRUE, fd.dwReserved0))
         {
             op.Error(srcDisp, WpdText(IDS_ERRLINKSKIPPED));
             return xFailed;

@@ -22,13 +22,6 @@
 #include <string>
 #include <vector>
 
-#if defined(_WIN32_WINNT) && _WIN32_WINNT < 0x0600
-// the Portables plug-in builds with _WIN32_WINNT 0x0501 (upstream), where the SDK hides this
-// Vista function; kernel32 exports it on every supported Windows
-extern "C" __declspec(dllimport) int WINAPI CompareStringOrdinal(LPCWCH lpString1, int cchCount1, LPCWCH lpString2,
-                                                                 int cchCount2, BOOL bIgnoreCase);
-#endif
-
 // Two names of one device folder are the same name when Windows would call them one file name
 // (CompareStringOrdinal, ignoring case): Android's shared storage folds case too, and a copy that
 // treated "A.jpg" and "a.jpg" as two files would ask nothing and create a second object of a name
@@ -120,11 +113,18 @@ inline CSalWpdTargetParse SalWpdParseTarget(const char* path, const char* fsName
 }
 
 // The name a device file is renamed to while its replacement is written: short, valid on every
-// file system, never equal to a name the user chose ("~tcold-1a2b3c4d.tmp"). 'random' comes from
-// the caller (SalGenRandom); the caller checks that no object of the name exists yet.
-inline std::wstring SalWpdAsideName(DWORD random)
+// file system, never a name the user chose - "~tcold-1a2b3c4d" plus the file's own extension
+// ("~tcold-1a2b3c4d.jpg"; review of 433: Android's media store ties a file's type to its extension
+// and may refuse a rename that changes it). No extension, or one over 16 characters: none.
+// 'random' comes from the caller (SalGenRandom); the caller checks that no object of the name
+// exists yet.
+inline std::wstring SalWpdAsideName(DWORD random, const WCHAR* name)
 {
     WCHAR buf[32];
-    wsprintfW(buf, L"~tcold-%08x.tmp", (unsigned)random);
-    return std::wstring(buf);
+    wsprintfW(buf, L"~tcold-%08x", (unsigned)random);
+    std::wstring out(buf);
+    const WCHAR* dot = name != NULL ? wcsrchr(name, L'.') : NULL;
+    if (dot != NULL && dot != name && dot[1] != 0 && wcslen(dot) <= 17)
+        out += dot;
+    return out;
 }
