@@ -280,7 +280,10 @@ Last triaged: 2026-11-30
 
 | Item | Type | Sev | Area | Source | Created |
 |---|---|---|---|---|---|
+| [Backlog app: remaining-time estimate stalls when a phase runs long](items/backlog-app-remaining-time-estimate-stalls-when-a-phase-runs/desc.md) | bug | 2 | tooling | manual | 2026-11-30 |
+| [Live run: a Narrative view that tells the run as a plain-language story in bubbles](items/live-run-a-narrative-view-that-tells-the-run-as-a-plain/desc.md) | feature | 3 | tooling | manual | 2026-11-30 |
 | [Portables: a device object whose properties cannot be read hangs the program](items/portables-a-device-object-whose-properties-cannot-be-read/desc.md) | bug | 7 | panels-ui | measure:433 | 2026-11-30 |
+| [The item chat opens in a frameless window with no way back and full-width text](items/the-item-chat-opens-in-a-frameless-window-with-no-way-back/desc.md) | improvement | 5 | tooling | manual | 2026-11-30 |
 
 ## Parked
 

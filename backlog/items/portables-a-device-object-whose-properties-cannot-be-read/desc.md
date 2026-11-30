@@ -58,3 +58,4 @@ stop-rules rule 11 (severity 6 or more is its own feature). The simulated device
 ## Log
 
 - 2026-11-30 — created (source measure:433)
+- 2026-11-30 — moved to Inbox
