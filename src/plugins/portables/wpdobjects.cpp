@@ -56,6 +56,25 @@ CWpdObjects::CWpdObjects(CWpdDevice* device)
     }
 }
 
+bool CWpdObjects::IsMassStorage()
+{
+    if (m_massStorage < 0)
+    {
+        m_massStorage = 1;
+        CComPtr<IPortableDeviceKeyCollection> keys;
+        CComPtr<IPortableDeviceValues> values;
+        std::wstring protocol;
+        if (SUCCEEDED(m_openHr) && SUCCEEDED(keys.CoCreateInstance(CLSID_PortableDeviceKeyCollection)) &&
+            SUCCEEDED(keys->Add(WPD_DEVICE_PROTOCOL)) &&
+            SUCCEEDED(m_device->GetPropertiesNoAddRef()->GetValues(WPD_DEVICE_OBJECT_ID, keys, &values)) &&
+            SUCCEEDED(WpdGetWideString(values, WPD_DEVICE_PROTOCOL, protocol)))
+        {
+            m_massStorage = _wcsnicmp(protocol.c_str(), L"MSC", 3) == 0 ? 1 : 0;
+        }
+    }
+    return m_massStorage == 1;
+}
+
 CWpdObjects::~CWpdObjects()
 {
     m_resources.Release();

@@ -275,14 +275,17 @@ BOOL WINAPI CWpdFS::CreateDir(const char* fsName, int mode, HWND parent, char* n
 {
     UNREFERENCED_PARAMETER(fsName);
     cancel = FALSE;
-    if (mode == 1)
-        return FALSE; // the standard dialog
     CWpdDevice* device = nullptr;
     std::wstring folderId;
-    if (!ResolveCurrentFolder(parent, &device, folderId))
+    if (!ResolveCurrentFolder(parent, &device, folderId)) // the device list or a device: refused before the dialog
     {
         cancel = TRUE;
         return FALSE;
+    }
+    if (mode == 1)
+    {
+        device->Release();
+        return FALSE; // the standard dialog
     }
     bool ok = WpdCreateFolder(parent, device, folderId, newName, DisplayDir());
     device->Release();

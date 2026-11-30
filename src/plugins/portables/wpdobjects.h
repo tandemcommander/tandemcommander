@@ -37,6 +37,7 @@ private:
     HRESULT m_openHr;
     ATL::CComPtr<IPortableDeviceResources> m_resources;
     ATL::CComPtr<IPortableDeviceKeyCollection> m_keys;
+    int m_massStorage = -1; // IsMassStorage: -1 not asked yet
 
     HRESULT InfoFromValues(const WCHAR* id, IPortableDeviceValues* values, CWpdObjectInfo& info);
 
@@ -49,6 +50,11 @@ public:
 
     HRESULT OpenResult() const { return m_openHr; }
     CWpdDevice* Device() const { return m_device; }
+
+    // a mass-storage device (WPD_DEVICE_PROTOCOL "MSC..."): Windows also shows its files on a drive
+    // letter, so a disk file may be the device file itself (review 2 of feature 433); true also when
+    // the protocol cannot be read (not everything known = treated as the risky kind)
+    bool IsMassStorage();
 
     // the children of 'parentId' (all of them, or a failure - never a part presented as the whole)
     HRESULT List(const std::wstring& parentId, std::vector<CWpdObjectInfo>& out);

@@ -66,4 +66,5 @@ COMMENT,"Magyar változat"
 [STRINGTABLE 7]
 19504,1,"Egy hivatkozott mappa (csomópont vagy szimbolikus hivatkozás) nem kerül másolásra; az elem kihagyásra került."
 19505,1,"Ez a név nem használható fájlhoz vagy mappához."
+19506,1,"Ez az eszköz egy tárolóegység, amelyet a Windows lemezként is megjelenít, így a meglévő fájl lehet éppen ez a fájl; az áthelyezés nem cseréli le. Az eredeti megmaradt."
 

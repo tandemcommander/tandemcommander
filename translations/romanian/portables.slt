@@ -66,4 +66,5 @@ COMMENT,"Versiunea romana"
 [STRINGTABLE 7]
 19504,1,"Un folder legat (o joncțiune sau o legătură simbolică) nu este copiat; elementul a fost omis."
 19505,1,"Acest nume nu poate fi utilizat pentru un fișier sau un folder."
+19506,1,"Acest dispozitiv este o unitate de stocare pe care Windows o afișează și ca disc, astfel încât fișierul existent poate fi chiar acest fișier; mutarea nu îl înlocuiește. Originalul a fost păstrat."
 

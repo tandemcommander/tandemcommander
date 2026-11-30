@@ -81,7 +81,8 @@ if ($Portable) {
 }
 $Storage = 'pd:\TC Fake Device\Internal storage'
 # the rows whose expected outcome includes an error box of the plug-in
-$ErrRows = @('DOWN-FAILREAD', 'DOWN-BADNAME', 'MOVE-DOWN-FAIL', 'UP-FAILWRITE', 'MOVE-UP-FAIL', 'DEL-NODELETE', 'RENAME-EXISTS', 'LEVEL', 'LIST-FAIL')
+$ErrRows = @('DOWN-FAILREAD', 'DOWN-BADNAME', 'MOVE-DOWN-FAIL', 'UP-FAILWRITE', 'MOVE-UP-FAIL', 'DEL-NODELETE', 'RENAME-EXISTS', 'LEVEL', 'LIST-FAIL',
+    'DOWN-SHORTREAD', 'MOVE-DOWN-BADSIZE', 'UP-OVR-BADSIZE', 'MOVE-UP-BADSIZE', 'MOVE-MSC-EXISTS')
 $Rng = New-Object Random 433
 
 function RandBytes([int]$n) { $b = New-Object byte[] $n; $Rng.NextBytes($b); return , $b }
@@ -154,6 +155,7 @@ function Run-Row([string]$Case, [bool]$DevLeft, [scriptblock]$Setup, [scriptbloc
     $dev = $d + '\dev'; $disk = $d + '\disk'
     NewDir $dev; NewDir $disk
     $id = 0; $before = Reports
+    $env:TC_WPD_FAKE_PROTOCOL = ''
     try {
         & $Setup $dev $disk
         $id = Start-Row $dev $disk $DevLeft $DevPath
@@ -232,6 +234,16 @@ try {
     Run-Row 'MOVE-DOWN-FAIL' $true { param($dev, $disk) PutBytes "$dev\~failread.bin" (RandBytes 300000) } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 173) } {
         param($dev, $disk, $r) $ok = ((Names $dev) -eq '~failread.bin') -and ((Names $disk) -eq '') -and ((Msgs $r) -match 'cannot be read'); @{ Ok = $ok; Facts = ("device keeps: '{0}'; disk: '{1}'" -f (Names $dev), (Names $disk)) } }
 
+    # review 2: a device that stops early or reports another size; a move onto an existing disk file
+    Run-Row 'DOWN-SHORTREAD' $true { param($dev, $disk) PutBytes "$dev\~shortread.bin" (RandBytes 300000); PutText "$disk\~shortread.bin" 'OLD' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 727 @(1, 6, 173) } {
+        param($dev, $disk, $r) $t = TextOf "$disk\~shortread.bin"; $told = (Msgs $r) -match 'not transferred whole'; @{ Ok = ($t -eq 'OLD' -and $told); Facts = ("disk file kept '{0}'; incomplete told {1}" -f (Tail $t 20), $told) } }
+    Run-Row 'MOVE-DOWN-BADSIZE' $true { param($dev, $disk) PutBytes "$dev\~badsize.bin" (RandBytes 100000) } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 173) } {
+        param($dev, $disk, $r) $told = (Msgs $r) -match 'not transferred whole'; $ok = $told -and ((Names $dev) -eq '~badsize.bin') -and ((Names $disk) -eq ''); @{ Ok = $ok; Facts = ("device keeps: '{0}'; disk: '{1}'; incomplete told {2}" -f (Names $dev), (Names $disk), $told) } }
+    Run-Row 'MOVE-OVR' $true { param($dev, $disk) PutBytes "$dev\a.bin" (RandBytes 120000); Copy-Item -LiteralPath "$dev\a.bin" -Destination "$(Split-Path $dev)\a.ref"; PutText "$disk\a.bin" 'OLD' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6) } {
+        param($dev, $disk, $r) $ok = (Same "$(Split-Path $dev)\a.ref" "$disk\a.bin") -and ((Names $dev) -eq ''); @{ Ok = $ok; Facts = ("disk a.bin replaced {0}; device left: '{1}'" -f (Same "$(Split-Path $dev)\a.ref" "$disk\a.bin"), (Names $dev)) } }
+    Run-Row 'MOVE-MSC-EXISTS' $true { param($dev, $disk) $env:TC_WPD_FAKE_PROTOCOL = 'MSC:'; PutBytes "$dev\a.bin" (RandBytes 120000); PutText "$disk\a.bin" 'OLD' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6, 173) } {
+        param($dev, $disk, $r) $told = (Msgs $r) -match 'storage drive'; $ok = $told -and ((TextOf "$disk\a.bin") -eq 'OLD') -and ((Names $dev) -eq 'a.bin'); @{ Ok = $ok; Facts = ("refused {0}; disk a.bin '{1}'; device: '{2}'" -f $told, (Tail (TextOf "$disk\a.bin") 20), (Names $dev)) } }
+
     # ---- disk -> device
     Run-Row 'UP-FILE' $false { param($dev, $disk) PutBytes "$disk\x.bin" (RandBytes 300000) } { param($id) Keys $id @(0x24, 0x28); Cmd $id 727 } {
         param($dev, $disk, $r) $ok = (Same "$disk\x.bin" "$dev\x.bin") -and ((Names $dev) -eq 'x.bin'); @{ Ok = $ok; Facts = ("device x.bin identical {0}; device: {1}" -f (Same "$disk\x.bin" "$dev\x.bin"), (Names $dev)) } }
@@ -250,6 +262,11 @@ try {
 
     Run-Row 'MOVE-UP-FAIL' $false { param($dev, $disk) PutBytes "$disk\~failwrite.bin" (RandBytes 150000) } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 173) } {
         param($dev, $disk, $r) $ok = ((Names $disk) -eq '~failwrite.bin') -and ((Names $dev) -eq '') -and ((Msgs $r) -match 'cannot be written'); @{ Ok = $ok; Facts = ("disk keeps: '{0}'; device: '{1}'" -f (Names $disk), (Names $dev)) } }
+
+    Run-Row 'UP-OVR-BADSIZE' $false { param($dev, $disk) PutBytes "$disk\~badsize.bin" (RandBytes 100000); PutText "$dev\~badsize.bin" 'OLD' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 727 @(1, 6, 173) } {
+        param($dev, $disk, $r) $t = TextOf "$dev\~badsize.bin"; $told = (Msgs $r) -match 'not transferred whole'; $ok = $told -and $t -eq 'OLD' -and ((Names $dev) -eq '~badsize.bin'); @{ Ok = $ok; Facts = ("rolled back: device '{0}' = '{1}'; incomplete told {2}" -f (Names $dev), (Tail $t 20), $told) } }
+    Run-Row 'MOVE-UP-BADSIZE' $false { param($dev, $disk) PutBytes "$disk\~badsize.bin" (RandBytes 100000) } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 173) } {
+        param($dev, $disk, $r) $told = (Msgs $r) -match 'not transferred whole'; $ok = $told -and ((Names $disk) -eq '~badsize.bin'); @{ Ok = $ok; Facts = ("disk keeps: '{0}'; device: '{1}'; incomplete told {2}" -f (Names $disk), (Names $dev), $told) } }
 
     # ---- on the device
     Run-Row 'DEL' $true { param($dev, $disk) NewDir "$dev\F\G"; PutText "$dev\F\c.txt" 'C'; PutText "$dev\F\G\d.txt" 'D'; PutText "$dev\a.txt" 'A'; PutText "$dev\b.txt" 'B' } { param($id) Keys $id @(0x24, 0x28, 0x2D, 0x2D); Cmd $id 729 @(1, 6) } {
@@ -272,6 +289,7 @@ finally {
     foreach ($p in @($Started)) { if (Test-Alive $p) { Stop-Process -Id $p -Force } }
     Start-Sleep -Milliseconds 600
     $env:TC_WPD_FAKE_DEVICE = $oldFake
+    $env:TC_WPD_FAKE_PROTOCOL = ''
     if ($Portable) {
         $keyAfter = KeyHash
         $restored = ($keyAfter -eq $keyBefore)

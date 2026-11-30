@@ -224,6 +224,16 @@ public:
         else if (r != DIALOG_SKIP)
             Cancelled = true;
     }
+    // the user must learn this one even after Cancel or "Skip all" (where a file of theirs now is)
+    void ErrorAlways(const std::string& name, const std::string& text)
+    {
+        bool wasCancelled = Cancelled, wasSkipAll = ErrSkipAll;
+        Cancelled = false;
+        ErrSkipAll = false;
+        Error(name, text);
+        Cancelled = Cancelled || wasCancelled;
+        ErrSkipAll = ErrSkipAll || wasSkipAll;
+    }
     // TRUE = replace the existing 'target'
     bool AskOverwrite(const std::string& target, const std::string& targetData, const std::string& source,
                       const std::string& sourceData)
@@ -392,6 +402,14 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
             op.Error(dstDisp, WpdText(IDS_ERRISFOLDER));
             return xFailed;
         }
+        // review 2: a USB stick is also a WPD device - the disk file may be this very device file seen
+        // through its drive letter; replacing it and then deleting the source by its id could delete the
+        // only copy. A move from such a device never replaces an existing disk file.
+        if (move && obj.IsMassStorage())
+        {
+            op.Error(dstDisp, WpdText(IDS_ERRMOVEMSC));
+            return xFailed;
+        }
         ULONGLONG localSize = ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
         if (!op.AskOverwrite(dstDisp, FileDataText(true, localSize, true, fad.ftLastWriteTime), srcDisp,
                              FileDataText(info.HasSize, info.Size, info.HasTime, info.LastWrite)))
@@ -499,7 +517,7 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         CSalReplaceResult rr = SalReplaceWithTempW(lp.c_str(), temp, TRUE, FALSE, &e);
         if (rr == srrLeftAtTemp) // the old file is gone, the new content is only in the temporary file: kept
         {
-            op.Error(dstDisp, WpdFormat(IDS_ERRLEFTATTEMP, U8(StripLongW(temp))));
+            op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRLEFTATTEMP, U8(StripLongW(temp))));
             free(temp);
             return xFailed;
         }
@@ -774,13 +792,7 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
             HRESULT back = obj.Rename(old.Id, old.Name);
             if (FAILED(back)) // the old file stays under the aside name - nothing is lost, the user is told
             {
-                // said even after Cancel or "Skip all": the user must learn the file's new name
-                bool wasCancelled = op.Cancelled, wasSkipAll = op.ErrSkipAll;
-                op.Cancelled = false;
-                op.ErrSkipAll = false;
-                op.Error(dstDisp, WpdFormat(IDS_ERRASIDE, U8(aside)));
-                op.Cancelled = op.Cancelled || wasCancelled;
-                op.ErrSkipAll = op.ErrSkipAll || wasSkipAll;
+                op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRASIDE, U8(aside)));
                 for (CWpdObjectInfo& k : kids)
                     if (k.Id == old.Id)
                         k.Name = aside;
@@ -812,6 +824,26 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         op.Error(dstDisp, WpdText(IDS_ERRINCOMPLETE));
         r = xFailed;
     }
+    if (replacing && haveNew && !verified)
+    {
+        // review 2: a replacement of the wrong size is taken back - the new object goes (its source is
+        // still on the disk) and the old file gets its name back
+        if (SUCCEEDED(obj.DeleteOne(newId)))
+        {
+            bool back = SUCCEEDED(obj.Rename(old.Id, old.Name));
+            if (!back)
+                old.Name = aside;
+            for (CWpdObjectInfo& k : kids)
+                if (k.Id == newId)
+                    k = old;
+            if (r == xOk)
+                op.Error(dstDisp, WpdText(IDS_ERRINCOMPLETE));
+            if (!back) // the old file stays under the aside name - nothing is lost, the user is told
+                op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRASIDE, U8(aside)));
+            return xFailed;
+        }
+        // (the new object could not be deleted: both stay, the user is told below)
+    }
     if (replacing)
     {
         // the old one goes only when the new one is confirmed whole
@@ -820,7 +852,7 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         {
             old.Name = aside;
             kids.push_back(old);
-            op.Error(dstDisp, WpdFormat(IDS_ERRDELETEOLD, U8(aside)));
+            op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRDELETEOLD, U8(aside)));
             return xFailed;
         }
     }

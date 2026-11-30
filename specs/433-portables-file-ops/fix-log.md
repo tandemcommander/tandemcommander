@@ -115,3 +115,29 @@ before its replacement is written) made UP-FAILWRITE FAIL as it should; extra fa
   after the ordinary question only (the overwrite question is the program's standard one), the real-phone
   behaviours (delete of an emptied folder, sizes over 4 GB, identity across a rename) -> the person check.
 - After the fixes: `result_after3.txt` **45 PASS, 0 FAIL**; saltests 287,792 checks, 0 failed.
+
+### Review 2 (independent agent, refute-first)
+
+No MUST; review-1 fixes confirmed (probe 45/45 re-run, Release build carries no simulated device).
+- SHOULD-1 ("MUST if confirmed", fixed): Windows also lists USB mass-storage volumes as WPD devices; a
+  Move from `pd:` onto the same file seen through its drive letter would replace the file with itself and
+  then delete the source by its object id - possibly the only copy. Now a move from a device whose
+  `WPD_DEVICE_PROTOCOL` starts with "MSC" (or cannot be read) never replaces an existing disk file: the
+  item is refused with `IDS_ERRMOVEMSC`, both files stay (`CWpdObjects::IsMassStorage`). Row
+  MOVE-MSC-EXISTS (protocol MSC via `TC_WPD_FAKE_PROTOCOL`) and the control MOVE-OVR (MTP: replaced,
+  source removed).
+- SHOULD-2 (fixed): the incomplete-transfer checks were unproven. New simulated-device seams `~shortread`
+  (S_OK with no data after the first chunk) and `~badsize` (size one byte too big); rows DOWN-SHORTREAD,
+  MOVE-DOWN-BADSIZE, UP-OVR-BADSIZE, MOVE-UP-BADSIZE.
+- NOTE-2 (fixed): a replacement on the device whose committed size is wrong is now rolled back (the new
+  object deleted - its source is still on the disk - and the old file renamed back); row UP-OVR-BADSIZE.
+  The reports that name a kept file (aside name, temporary file) are shown even after Cancel / Skip all
+  (`CWpdOp::ErrorAlways`).
+- NOTE-1 (fixed): Create Directory outside a storage is refused before its dialog.
+- NOTE-3 (fixed in the spec): the depth limit counts the selected folder (it and 127 below it).
+- NOTE-4 (left): a typed `pd:` target and a drop onto the device panel are not probed (the parser is in
+  saltests); added to the person checks.
+- Translations: 1 new string (`IDS_ERRMOVEMSC`), 1 gap per language, 1,280 DeepL characters, 4 pins
+  (French "appareil", Czech / Slovak wording, Hungarian verb form); `slt --verify` byte-exact.
+- After the fixes: `result_after4.txt` **57 PASS, 0 FAIL**; saltests 287,792 / 0; `build.cmd full` SUCCEEDED;
+  encoding guard TOTAL 0.

@@ -66,4 +66,5 @@ COMMENT,"Česká verze"
 [STRINGTABLE 7]
 19504,1,"Propojená složka (křižovatka nebo symbolický odkaz) se nekopíruje; položka byla přeskočena."
 19505,1,"Tento název nelze použít pro soubor ani složku."
+19506,1,"Toto zařízení je paměťové médium, které Windows zobrazuje také jako disk, takže existující soubor může být právě tento soubor; přesun jej nenahradí. Původní soubor zůstal zachován."
 
