@@ -17,7 +17,6 @@ Last triaged: 2026-11-30
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [The item chat opens in a frameless window with no way back and full-width text](items/the-item-chat-opens-in-a-frameless-window-with-no-way-back/desc.md) | improvement | 5 | tooling | 435 |
 
 ## Next
 

@@ -246,3 +246,23 @@ Re-ran `chat-frame` (5) + `us7-live-dashboard`: 6 passed.
   ("" in the composer).
 
 After the fix: `npm run check` 590 passed / 2 skipped / 0 failed; `chat-frame` 6 passed.
+- Playwright, the whole suite after the fix of review 5: **49 passed** (8.8 min).
+
+### Review 6 (independent agent, refute-first, with reviews 1-5): MUST 0, SHOULD 0, NOTE 1
+
+The review-5 change is right on every path (own composer; another shown panel merges and cancels;
+stored; neither -> the toast carries it). No doubling with storage and a shown composer (probe P2:
+composer, storage and the value after a reload all `M1 line1\nline2\n\nnewer`). The other users of
+`useDraft` are unaffected (their keys cannot match `<slug>.chat`). `ChatPanel` callers keyed safely.
+The toast is not swiped away by selecting its text. `chat-frame` 6 / 6.
+
+- **NOTE - the "keeps no drafts" toast flattened the message's line breaks** (severity 2): the
+  description is now `<span class="block max-h-[50vh] overflow-y-auto whitespace-pre-wrap">` - the
+  lines survive and a very long message scrolls inside the toast instead of growing past the window.
+  `chat-frame` test 6 sends a message with a paragraph and a list and asserts the toast's
+  `innerText` equals it. Negative control (the panel of 4d611069): fails (lines merged). A one-line
+  presentational change with its own test and negative control; no further review round.
+
+Reviews: 6 rounds, MUST 1 / 0 / 0 / 0 / 0 / 0 - the only MUST (review 1) fixed; every SHOULD and NOTE
+fixed or recorded above.
+- Playwright, the whole suite after the fix of review 6 (final): **49 passed** (8.7 min).

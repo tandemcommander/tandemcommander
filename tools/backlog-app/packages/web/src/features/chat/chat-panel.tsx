@@ -368,7 +368,9 @@ export function ChatPanel({
       else
         // Neither a shown composer nor the browser's storage took it: the toast keeps it to copy.
         toast.error(`The message was not sent (${why}), and this browser keeps no drafts.`, {
-          description: message,
+          description: (
+            <span className="block max-h-[50vh] overflow-y-auto whitespace-pre-wrap">{message}</span>
+          ),
           duration: Infinity,
         });
     },

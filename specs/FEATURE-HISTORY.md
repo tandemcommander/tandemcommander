@@ -25,7 +25,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Area | Features |
 |------|----------|
 | Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428 |
-| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429 |
+| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
@@ -7388,3 +7388,41 @@ a few early ones are out of sequence).
   `wpd433_probe` LIST-FAIL hang (WM_NULL False) -> rows LIST-FAIL / LIST-FAIL-REFRESH PASS, whole probe
   93 PASS / 0 FAIL (negative control with `main`'s framework: 4 FAIL); saltests 287,800 / 0; one
   refute-first review, no MUST / SHOULD (four extra rows PASS, its leak-fix negative control FAILs).
+- 435-chat-in-app-frame: **the backlog app's item conversation opened in a frameless window with no way
+  back, and its text ran across the whole screen** - *Chat about this item* and *Open the conversation*
+  were `target="_blank"` links and `Layout()` rendered `/items/<slug>/chat` without the frame (371's
+  FR-014); measured at 1920 px: no sidebar, a reply 1888 px wide, 295 characters per line. Now both are
+  the router's `Link` (same window, Back returns to the item, a middle click / Ctrl+click is the
+  browser's), the page sits in the frame (header, sidebar, palette, shortcuts, banners; its own `<main>`
+  gone, the essentials a `region "The item"`), and the essentials, the transcript and the composer keep
+  to one centred reading column `--reading-column: 32rem` (`index.css`; measured 66-77 characters per
+  line, prose averages 6.3 px per character at 14 px - `ch` is the width of "0" and gives far more),
+  also in the live dashboard's Chat view. Supersedes 371's FR-014. Traps:
+  - In the column the essentials grow (decisions wrap): with a description open the transcript fell to
+    24 px and the page scrolled again (419's rule) - the essentials take at most 40vh and scroll within
+    themselves (replacing the description box's own 40vh scroll), the field grid is denser.
+  - Table cells inherited `.prose-backlog`'s `overflow-wrap: anywhere` and broke every word letter by
+    letter in the narrow column - cells now break between words and a wide table scrolls (every
+    Markdown view).
+  - A page of the app must give the title back when it unmounts (the chat's, and the GitHub import
+    page's, stayed after leaving).
+  - The composer's text became a local draft (`useDraft`, key `<slug>.chat`) once Back could leave the
+    page - and the draft took four review rounds to be safe: a composer send empties the composer and
+    the stored draft at once (`onMutate`, else a panel shown again before the answer offers the sent
+    message for a duplicate, paid turn), the answer never touches the text (a follow-up typed
+    meanwhile stays), a ready question leaves the draft alone, and a refused send is merged back,
+    never dropped - into a shown composer, or, the panel gone, via `restoreDraft` (an event carrying
+    the text that a shown `useDraft` merges, plus storage) with a toast that carries the message when
+    the browser keeps no drafts. A mutation's callbacks run after its panel unmounted: state setters
+    then do nothing.
+  - A reviewer's scratch worktree with `node_modules` as a junction to the main tree's: `git worktree
+    remove --force` followed it and deleted the main tree's `tools/backlog-app/packages` (restored by
+    `git checkout` + `npm ci`) - unlink a junction with `rmdir` first, or use none.
+  Limits: two tabs on one item merge a failed message with the other tab's draft; a message that
+  comes back is trimmed. From backlog item `the-item-chat-opens-in-a-frameless-window-with-no-way-back`.
+  New e2e `chat-frame.spec.ts` (6 tests: frame / Back / Ctrl+click; characters per line, centring,
+  wide code and table, no sideways scroll; long essentials at 1366x768 and 1920x1080; drafts over
+  navigation, during a send, after a refusal, without storage) 2 failed on 65ef94bc -> 6 passed, each
+  fix with a negative control that fails; `us4-chat` same window, `us8-live-layout` the dashboard's
+  column, `us7` the draft beside a ready question; Playwright 45 -> 49 passed, vitest 590 / 0; six
+  refute-first reviews (MUST 1 / 0 / 0 / 0 / 0 / 0, SHOULD 1 / 1 / 1 / 2 / 1 / 0 - fixed).
