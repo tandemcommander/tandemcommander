@@ -20,7 +20,7 @@
 - [ ] T004 [US1] Add the failed-listing record (`m_failedListPath`, `m_failedListHr`) to `CFxPluginFSInterface` in `src/plugins/portables/fxfs.h`; free it in the destructor in `src/plugins/portables/fxfs.cpp`
 - [ ] T005 [US1] `ListCurrentPath` in `src/plugins/portables/fxfs.cpp`: on an enumeration failure record (copy of the current path, hr); on success clear the record
 - [ ] T006 [US1] `ChangePath` in `src/plugins/portables/fxfs.cpp`: take and clear the record first; when the canonical requested path equals it, decide by `SalWpdAfterFailedListing` - error box once, cut one component (`pathWasCut`), or return FALSE when nothing can be cut
-- [ ] T007 [US1] Probe `specs/433-portables-file-ops/probe/wpd433_probe.ps1`: `LIST-FAIL` runs by default; its check requires exactly one error box of the plug-in naming the failed folder and the panel location in the parent folder
+- [ ] T007 [US1] Probe `specs/433-portables-file-ops/probe/wpd433_probe.ps1`: `LIST-FAIL` runs by default and drives acceptance scenario 1 (the panel at the storage, folder `F` holding `~failprops.txt` focused, Enter posted): exactly one error box of the plug-in naming `F`, the panel location = the storage; new row `LIST-FAIL-REFRESH` drives scenario 2 (the panel in `F` listing fine, `~failprops.txt` created, `CM_LEFTREFRESH` 724 posted): one error box, location = the storage; both rows' END checks responsiveness
 - [ ] T008 [US1] Probe guard: `-Portable` refuses (exit 97) a program whose folder is not a `*_portable` build tree, in `specs/433-portables-file-ops/probe/wpd433_probe.ps1`
 
 ## Phase 4: Polish & Cross-Cutting

@@ -82,7 +82,7 @@ one error box names the folder, and the panel ends in the parent folder.
   program stop responding (probe row `LIST-FAIL`: the main window answers within the probe's timeout;
   before the fix it never answered).
 - **SC-002**: The user sees exactly one error message for such a folder per attempt to open it.
-- **SC-003**: All 89 other rows of feature 433's probe still pass.
+- **SC-003**: Every other row of feature 433's probe still passes (89 PASS / 0 FAIL at `main`).
 
 ## Clarifications
 
