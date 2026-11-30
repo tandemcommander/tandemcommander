@@ -282,6 +282,7 @@ Last triaged: 2026-11-30
 | Item | Type | Sev | Area | Source | Created |
 |---|---|---|---|---|---|
 | [Backlog app: remaining-time estimate stalls when a phase runs long](items/backlog-app-remaining-time-estimate-stalls-when-a-phase-runs/desc.md) | bug | 2 | tooling | manual | 2026-11-30 |
+| [Live run: a Narrative view that tells the run as a plain-language story in bubbles](items/live-run-a-narrative-view-that-tells-the-run-as-a-plain/desc.md) | feature | 3 | tooling | manual | 2026-11-30 |
 
 ## Parked
 
