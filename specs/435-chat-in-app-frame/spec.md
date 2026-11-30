@@ -176,6 +176,10 @@ transcript after a reload work as before, now inside the frame.
 
 ### Session 2026-11-30
 
+- Q: Does pressing the link move inside the running app (the frame and its state stay) or load the whole page anew? → A: inside the running app - an ordinary link of the app's own navigation with the real address, which the browser opens in a new tab on a middle click or Ctrl+click (autonomous run: item - "with the app's header, sidebar ... Opening the conversation in a new tab stays possible by the browser's own means (middle click or Ctrl+click on a real link)").
+- Q: Is feature 371's record (its spec's FR-014) rewritten? → A: no - a closed feature's record stays as written; this spec (FR-010), the feature history entry and the source comments say that FR-014 is superseded (autonomous run: conservative).
+- Q: How wide is the reading column? → A: one width for the whole conversation, chosen so that a prose line holds 60-80 characters at the app's 14 px base font; checked by counting the characters of each rendered line at 1920 px (autonomous run: item - "about 70-80 characters per line of prose").
+
 ### Maintainer decisions
 
 - none (the item has no `## Decisions` section)
