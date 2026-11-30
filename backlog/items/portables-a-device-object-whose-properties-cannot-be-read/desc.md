@@ -1,7 +1,7 @@
 ---
 title: Portables: a device object whose properties cannot be read hangs the program
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: panels-ui
 source: measure:433
@@ -10,7 +10,7 @@ created: 2026-11-30
 updated: 2026-11-30
 verified: 2026-11-30 371826ed
 effort: S
-feature: -
+feature: 434
 related: []
 depends-on: []
 reason: -
@@ -61,3 +61,4 @@ stop-rules rule 11 (severity 6 or more is its own feature). The simulated device
 - 2026-11-30 — moved to Inbox
 - 2026-11-30 — moved to Next position 1
 - 2026-11-30 — verified at 371826ed: reproduced at 371826ed: wpd433_probe -Portable -Only LIST-FAIL on the Debug portable build, END row WM_NULL False (hang)
+- 2026-11-30 — run started, feature 434

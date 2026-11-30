@@ -3,7 +3,7 @@
 **Feature Branch**: `434-portables-unlistable-hang`
 **Created**: 2026-11-30
 **Status**: Draft
-**Input**: User description: "Backlog item portables-a-device-object-whose-properties-cannot-be-read - implement exactly what it describes (Portables: a device object whose properties cannot be read hangs the program)."
+**Input**: User description: "Backlog item portables-a-device-object-whose-properties-cannot-be-read - implement exactly what it describes (Portables: a device object whose properties cannot be read hangs the program)." From backlog item portables-a-device-object-whose-properties-cannot-be-read.
 
 ## User Scenarios & Testing *(mandatory)*
 
