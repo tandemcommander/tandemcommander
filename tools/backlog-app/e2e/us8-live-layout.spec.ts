@@ -454,6 +454,22 @@ test("the live run page never scrolls; each view has at most one scroll area", a
   expect
     .soft(widths.chat / widths.main, `the chat spans the page (${widths.chat} of ${widths.main} px)`)
     .toBeGreaterThan(0.9);
+  // Inside the region the reply and the composer keep to the centred reading column (feature 435).
+  if ((await chatRegion.count()) > 0) {
+    const region = (await chatRegion.boundingBox())!;
+    for (const [name, part] of [
+      ["the reply", chatRegion.getByLabel("Claude").first()],
+      ["the composer", chatRegion.locator("form")],
+    ] as const) {
+      const box = (await part.boundingBox())!;
+      const left = box.x - region.x;
+      const right = region.x + region.width - (box.x + box.width);
+      expect
+        .soft(box.width, `${name} keeps to the reading column (${box.width} px)`)
+        .toBeLessThanOrEqual(520);
+      expect.soft(Math.abs(left - right), `${name} is centred (${left} / ${right} px)`).toBeLessThan(40);
+    }
+  }
   if (shots) await page.screenshot({ path: join(shots, "419-chat-answered.png") });
 
   // The run in one line stays above the story and the chat (FR-010).

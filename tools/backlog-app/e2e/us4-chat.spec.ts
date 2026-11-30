@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /**
- * @file End-to-end tests of feature 371, user story 4 (quickstart Q7): the conversation window
- * opens from the item page without the app's frame, shows the item's essentials within a 1080p
- * viewport, streams a reply from the fake claude, keeps the transcript over a reload, starts an
+ * @file End-to-end tests of feature 371, user story 4 (quickstart Q7): the conversation opens
+ * from the item page in the same window, inside the app's frame (feature 435 - before, a window of
+ * its own without the frame), shows the item's essentials within a 1080p viewport, streams a reply from the fake claude, keeps the transcript over a reload, starts an
  * empty conversation on request, and has no WCAG AA violations.
  */
 
@@ -33,21 +33,23 @@ test.afterEach(() => {
   fixture.cleanup();
 });
 
-test("Q7: the conversation window shows the essentials, streams a reply, keeps it, and starts anew", async ({
+test("Q7: the conversation page shows the essentials, streams a reply, keeps it, and starts anew", async ({
   page,
   context,
 }) => {
   await openApp(page, app, `/items/${ITEM}`);
-  const opened = context.waitForEvent("page");
+  const pages = context.pages().length;
   await page.getByRole("link", { name: "Chat about this item" }).click();
-  const chat = await opened;
-  await chat.setViewportSize({ width: 1920, height: 1080 });
-  // No frame: no main navigation; the essentials are at the top and fit the viewport.
+  // The same window (feature 435): no new page; the app's frame stays around the conversation.
+  const chat = page;
+  await expect(chat).toHaveURL(new RegExp(`/items/${ITEM}/chat$`));
+  expect(context.pages().length).toBe(pages);
   await expect(chat.getByRole("heading", { level: 1 })).toContainText("FTP per-server encoding flag", {
     timeout: 20_000,
   });
-  await expect(chat.getByRole("navigation", { name: "Main" })).toHaveCount(0);
-  const header = chat.getByRole("banner", { name: "The item" });
+  await expect(chat.getByRole("navigation", { name: "Main" })).toBeVisible();
+  // The essentials are at the top and fit the viewport.
+  const header = chat.getByRole("region", { name: "The item" });
   await expect(header).toContainText("Who / effort");
   await expect(header).toContainText("Claude reads");
   const box = (await header.boundingBox())!;
@@ -82,7 +84,9 @@ test("Q7: the conversation window shows the essentials, streams a reply, keeps i
   await chat.getByRole("button", { name: "New conversation" }).click();
   await expect(chat.getByLabel("Claude")).toHaveCount(0, { timeout: 10_000 });
   await expect(chat.getByText(/Plan this item with Claude/)).toBeVisible();
-  // The item page says nothing changed in the backlog: the item is still open in Next.
+  // Back leads to the item page, which says nothing changed in the backlog: still open in Next.
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/items/${ITEM}$`));
   await page.reload();
   await expect(page.getByText("Next #2")).toBeVisible({ timeout: 15_000 });
 });

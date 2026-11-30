@@ -161,9 +161,13 @@ test("the conversation keeps to a reading width at 1920 px; wide code and tables
   const composer = (await page.getByLabel("Your message").boundingBox())!;
   expect(composer.x).toBeGreaterThanOrEqual(replyBox.x - 1);
   expect(composer.x + composer.width).toBeLessThanOrEqual(replyBox.x + replyBox.width + 1);
-  const mine = (await page.getByLabel("You").first().boundingBox())!;
+  // The bubble stays in the column and its text does not stick out of it (the box alone is capped
+  // by its maximum width even when the word overflows - negative control of feature 435).
+  const myBubble = page.getByLabel("You").first();
+  const mine = (await myBubble.boundingBox())!;
   expect(mine.x).toBeGreaterThanOrEqual(replyBox.x - 1);
   expect(mine.x + mine.width).toBeLessThanOrEqual(replyBox.x + replyBox.width + 1);
+  expect(await myBubble.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
   expect(title.x).toBeGreaterThanOrEqual(replyBox.x - 1);
   expect(title.x + title.width).toBeLessThanOrEqual(replyBox.x + replyBox.width + 1);

@@ -265,8 +265,6 @@ export function Layout() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const bare = /^\/items\/[a-z0-9-]+\/chat\/?$/.test(pathname);
 
   const shortcuts = useMemo<Shortcut[]>(
     () => [
@@ -296,10 +294,8 @@ export function Layout() {
       </FullPageMessage>
     );
   }
-  // The conversation page (feature 371) opens in its own window and uses the whole page: no
-  // sidebar, no top bar.
-  if (bare) return <Outlet />;
-
+  // Every page, the item conversation too, is shown in the frame (feature 435: the conversation
+  // of feature 371 opened in a window of its own without it, with no way back).
   return (
     <div
       className={cn(
