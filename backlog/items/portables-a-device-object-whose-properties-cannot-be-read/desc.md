@@ -8,7 +8,7 @@ source: measure:433
 who: agent
 created: 2026-11-30
 updated: 2026-11-30
-verified: -
+verified: 2026-11-30 371826ed
 effort: S
 feature: -
 related: []
@@ -60,3 +60,4 @@ stop-rules rule 11 (severity 6 or more is its own feature). The simulated device
 - 2026-11-30 — created (source measure:433)
 - 2026-11-30 — moved to Inbox
 - 2026-11-30 — moved to Next position 1
+- 2026-11-30 — verified at 371826ed: reproduced at 371826ed: wpd433_probe -Portable -Only LIST-FAIL on the Debug portable build, END row WM_NULL False (hang)

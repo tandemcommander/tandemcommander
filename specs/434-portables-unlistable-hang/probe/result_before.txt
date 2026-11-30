@@ -1,0 +1,11 @@
+wpd433_probe (feature 433) before
+Program : C:\Users\pavel\AppData\Local\Temp\tc433\TC\tandemcommander.exe
+Date    : 2026-11-30 20:38; portable copy True; registry key existed False
+First start of the copy: no window
+Settings of the copy: C:\Users\pavel\AppData\Local\Temp\tc433\TC\settings\tandemcommander.reg (English, no close question)
+
+LIST-FAIL  END    FAIL        exit ended by the probe; alive True; WM_NULL False; stray 0; new reports 0
+LIST-FAIL  RUN    PASS        a device object whose properties cannot be read (the END row proves the program stays responsive); leftovers: none; windows: location: <no dialog>
+REGISTRY   CHECK  PASS        the installed edition's key untouched by the portable copy: SHA-256 before A94F49DC46D0767413A877AB10FD7018B8FFD90B5E10385544725F62818CE2BB / after A94F49DC46D0767413A877AB10FD7018B8FFD90B5E10385544725F62818CE2BB
+
+Rows: PASS 2, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
