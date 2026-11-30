@@ -18,6 +18,7 @@ import {
   LoopStartOptionsSchema,
   SavedViewSchema,
   SettingsSchema,
+  SettingsPatchSchema,
   ConfirmRequestSchema,
   RunItemRequestSchema,
   type StateView,
@@ -208,6 +209,13 @@ export function createApi(services: Services): Hono {
   app.put("/settings", async (c) =>
     c.json(services.settings.saveSettings(await readBody(c, SettingsSchema))),
   );
+  // One setting at a time (feature 436): only the fields named are written, so a view that changes
+  // its own setting never overwrites one changed elsewhere (`lastSeenEventId`, the settings page).
+  app.patch("/settings", async (c) => {
+    const patch = await readBody(c, SettingsPatchSchema);
+    const fields = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+    return c.json(services.settings.updateSettings(fields));
+  });
   app.get("/views", (c) => c.json({ views: services.settings.views() }));
   app.post("/views", async (c) =>
     c.json({ views: services.settings.saveView(await readBody(c, SavedViewSchema)) }),
