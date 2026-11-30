@@ -1,7 +1,7 @@
 ---
 title: Live run: a Narrative view that tells the run as a plain-language story in bubbles
 type: feature
-status: new
+status: open
 severity: 3
 area: tooling
 source: manual
@@ -48,3 +48,4 @@ The view has a language control. A switch changes only the messages produced aft
 - 2026-11-30 — created (source manual)
 - 2026-11-30 — planning conversation: The maintainer's decisions on the narrative's language.
 - 2026-11-30 — planning conversation: Makes the language decisions testable.
+- 2026-11-30 — moved to Next position 1

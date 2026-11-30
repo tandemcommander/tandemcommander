@@ -1,7 +1,7 @@
 ---
 title: The item chat opens in a frameless window with no way back and full-width text
 type: improvement
-status: new
+status: open
 severity: 5
 area: tooling
 source: manual
@@ -50,3 +50,4 @@ Read at 9c8620c9 (branch `433-portables-file-ops`). Not measured in a browser.
 ## Log
 
 - 2026-11-30 — created (source manual)
+- 2026-11-30 — moved to Next position 2

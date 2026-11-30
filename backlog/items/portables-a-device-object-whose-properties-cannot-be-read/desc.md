@@ -1,7 +1,7 @@
 ---
 title: Portables: a device object whose properties cannot be read hangs the program
 type: bug
-status: new
+status: open
 severity: 7
 area: panels-ui
 source: measure:433
@@ -59,3 +59,4 @@ stop-rules rule 11 (severity 6 or more is its own feature). The simulated device
 
 - 2026-11-30 — created (source measure:433)
 - 2026-11-30 — moved to Inbox
+- 2026-11-30 — moved to Next position 1
