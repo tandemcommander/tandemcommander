@@ -15,6 +15,7 @@
 #include "fxfs.h"
 #include "fx_lang.rh"
 #include <splloadstru8.h> // feature 130
+#include "../../common/salwpdrules.h" // feature 434
 
 namespace Fx
 {
@@ -164,13 +165,16 @@ namespace Fx
           m_calledFromDisconnectDialog(false),
           m_currentPath(nullptr),
           m_currentPathEnumerator(nullptr),
-          m_lastParentItemTime(FILETIME_Nul)
+          m_lastParentItemTime(FILETIME_Nul),
+          m_failedListPath(nullptr),
+          m_failedListHr(S_OK)
     {
     }
 
     CFxPluginFSInterface::~CFxPluginFSInterface()
     {
         delete m_currentPath;
+        delete m_failedListPath;
 
         if (m_currentPathEnumerator != nullptr)
         {
@@ -279,8 +283,51 @@ namespace Fx
             *cutFileName = TEXT('\0');
         }
 
+        // Feature 434: take the record of a failed listing (it serves this one call only, so a
+        // folder the device describes again later lists normally).
+        CFxPath* failedPath = m_failedListPath;
+        HRESULT failedHr = m_failedListHr;
+        m_failedListPath = nullptr;
+        m_failedListHr = S_OK;
+
         CFxPath* newPath = CreatePath(userPart);
         hr = newPath->Canonicalize();
+        if (SUCCEEDED(hr) && failedPath != nullptr)
+        {
+            // The core asks again for the path it could not list and expects a shorter one
+            // (spl_fs.h, ChangePath: "shortens the path ... when the path cannot be listed");
+            // the same path again made its change-and-list loop endless. The folder is not shown
+            // as if it were complete: the device's error once, then its parent.
+            BOOL samePath = newPath->Equals(failedPath->GetString());
+            CFxPath* shorter = CreatePath(newPath->GetString());
+            BOOL canCut = samePath && shorter->CutLastComponent();
+            switch (SalWpdAfterFailedListing(TRUE, samePath, canCut))
+            {
+            case swflShorten:
+                ShowChangePathError(newPath->GetString(), FAILED(failedHr) ? failedHr : E_FAIL);
+                delete newPath;
+                newPath = shorter;
+                shorter = nullptr;
+                if (pathWasCut != nullptr)
+                {
+                    *pathWasCut = TRUE;
+                }
+                break;
+
+            case swflNoneAccessible:
+                ShowChangePathError(newPath->GetString(), FAILED(failedHr) ? failedHr : E_FAIL);
+                delete shorter;
+                delete newPath;
+                delete failedPath;
+                return FALSE; // no path of this FS is accessible: the core leaves it
+
+            default: // another path: change to it as asked
+                break;
+            }
+            delete shorter;
+        }
+        delete failedPath;
+
         if (FAILED(hr))
         {
             ShowChangePathError(newPath->GetString(), hr);
@@ -362,12 +409,15 @@ namespace Fx
     {
         iconsType = pitSimple;
 
+        ClearFailedListing();
+
         CFxItemEnumerator* enumerator;
         HRESULT hr;
         hr = GetEnumeratorForCurrentPath(enumerator, !!forceRefresh);
         if (FAILED(hr))
         {
             TRACE_E("GetEnumerator failed with HRESULT 0x" << std::hex << hr);
+            RecordFailedListing(hr);
             return FALSE;
         }
 
@@ -456,7 +506,39 @@ namespace Fx
 
         m_lastParentItemTime = FILETIME_Nul;
 
+        if (FAILED(hr))
+        {
+            // Feature 434: the folder could not be listed whole (e.g. the device cannot describe
+            // one of its objects); the core asks ChangePath for this path next and it is shortened.
+            TRACE_E("ListCurrentPath: the enumeration failed with HRESULT 0x" << std::hex << hr);
+            RecordFailedListing(hr);
+
+            // spl_fs.h, ListCurrentPath: after FALSE the core ignores 'pluginData' and clears 'dir'
+            // only for its own part - the items added so far and the data interface are the
+            // plug-in's to free (they leaked once a failed listing no longer hung the program).
+            dir->Clear(pluginData);
+            delete fxPluginData; // virtual destructor, as ReleasePluginDataInterface does
+            pluginData = nullptr;
+        }
+
         return SUCCEEDED(hr);
+    }
+
+    void WINAPI CFxPluginFSInterface::ClearFailedListing()
+    {
+        delete m_failedListPath;
+        m_failedListPath = nullptr;
+        m_failedListHr = S_OK;
+    }
+
+    void WINAPI CFxPluginFSInterface::RecordFailedListing(HRESULT hr)
+    {
+        ClearFailedListing();
+        if (m_currentPath != nullptr)
+        {
+            m_failedListPath = CreatePath(m_currentPath->GetString());
+            m_failedListHr = hr;
+        }
     }
 
     CFxPluginDataInterface* WINAPI CFxPluginFSInterface::CreatePluginData(CFxItemEnumerator* enumerator)

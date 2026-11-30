@@ -15,6 +15,7 @@
 //   SalWpdMoveMayRemoveSource  - a moved source goes only after a complete copy
 //   SalWpdParseTarget          - a typed "pd:" target path -> its folder names
 //   SalWpdAsideName            - the temporary name of a device file being replaced
+//   SalWpdAfterFailedListing   - feature 434: a path whose listing failed is shortened
 //
 //*****************************************************************************
 
@@ -127,4 +128,25 @@ inline std::wstring SalWpdAsideName(DWORD random, const WCHAR* name)
     if (dot != NULL && dot != name && dot[1] != 0 && wcslen(dot) <= 17)
         out += dot;
     return out;
+}
+
+// Feature 434: what ChangePath does after a failed listing. The plug-in contract (spl_fs.h,
+// ChangePath) says the path "is shortened when it cannot be listed (ListCurrentPath returns FALSE
+// for it)": the core's change-and-list loop asks for the same path again and expects a shorter one.
+// The framework answered with the same path and the loop never ended (the program hung).
+//   haveRecord - a listing failed since the last ChangePath (the record is taken by this call)
+//   samePath   - the requested path is the path whose listing failed (canonical form)
+//   canCut     - the requested path has a component to cut (it is not the top level)
+enum CSalWpdAfterFailedListing
+{
+    swflChangeAsAsked,     // no record, or another path: change as before
+    swflShorten,           // show the error once, change to the parent
+    swflNoneAccessible,    // show the error once, report that no path is accessible (FALSE)
+};
+
+inline CSalWpdAfterFailedListing SalWpdAfterFailedListing(BOOL haveRecord, BOOL samePath, BOOL canCut)
+{
+    if (!haveRecord || !samePath)
+        return swflChangeAsAsked;
+    return canCut ? swflShorten : swflNoneAccessible;
 }

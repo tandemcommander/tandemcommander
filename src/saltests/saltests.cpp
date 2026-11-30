@@ -29663,6 +29663,20 @@ static void TestWpdRules433()
     CHECK(SalWpdAsideName(1, NULL) == L"~tcold-00000001");
 }
 
+// feature 434: a path whose listing failed is shortened by the next ChangePath (the core's loop
+// asks for the same path again; answering it unchanged hung the program) - every input combination
+static void TestWpdFailedListing434()
+{
+    CHECK(SalWpdAfterFailedListing(FALSE, FALSE, FALSE) == swflChangeAsAsked);
+    CHECK(SalWpdAfterFailedListing(FALSE, FALSE, TRUE) == swflChangeAsAsked);
+    CHECK(SalWpdAfterFailedListing(FALSE, TRUE, FALSE) == swflChangeAsAsked); // no record: as before
+    CHECK(SalWpdAfterFailedListing(FALSE, TRUE, TRUE) == swflChangeAsAsked);
+    CHECK(SalWpdAfterFailedListing(TRUE, FALSE, FALSE) == swflChangeAsAsked); // another path: as asked
+    CHECK(SalWpdAfterFailedListing(TRUE, FALSE, TRUE) == swflChangeAsAsked);
+    CHECK(SalWpdAfterFailedListing(TRUE, TRUE, TRUE) == swflShorten);        // the failed path: its parent
+    CHECK(SalWpdAfterFailedListing(TRUE, TRUE, FALSE) == swflNoneAccessible); // nothing to cut: FALSE
+}
+
 int main(int argc, char** argv)
 {
     // feature 126: "saltests --package-path <family>" prints what the program's real package
@@ -29907,6 +29921,7 @@ int main(int argc, char** argv)
     TestBottomBarLabel431();
     TestViewerFind432();
     TestWpdRules433();
+    TestWpdFailedListing434();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;
