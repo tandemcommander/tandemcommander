@@ -35,6 +35,8 @@ By reading, at 9c8620c9 (branch `433-portables-file-ops`):
 
 The live run dashboard has a new view (e.g. "Narrative") next to Story. While a run works it shows the run as a sequence of short plain-language messages, oldest first and following the live end like the Story view: each message says what the run is doing now and why, in the terms of the feature's progress (understanding the item, specifying, implementing, building, testing, reviewing, closing), not tool names, file paths or commands. Each message is a separate bubble with an infographic that carries its point at a glance (the phase, an icon for the kind of work, a small progress or count graphic such as "5 checks, 4 passed"); a failure or a stop is visibly different. The view also works for a finished run (the Runs page). The existing Story view is unchanged; the backlog app's tests (`run-views.test.ts`, the `run-story` tests, the e2e live-dashboard spec) cover the new view.
 
+The view has a language control. A switch changes only the messages produced after it; earlier bubbles keep their language. The choice is stored with the app's settings (`settings.json`, `SettingsSchema` in `packages/shared/src/schemas/app-state.ts`) and is still in effect for another run and after the app restarts; tests cover the switch (old bubbles unchanged, new ones in the new language) and the persistence.
+
 ## Decisions
 
 - The Narrative view's messages are written in a language the maintainer chooses in the app and may switch at any time - the maintainer wants to read the run's story in their own language (2026-11-30)
@@ -45,3 +47,4 @@ The live run dashboard has a new view (e.g. "Narrative") next to Story. While a 
 
 - 2026-11-30 — created (source manual)
 - 2026-11-30 — planning conversation: The maintainer's decisions on the narrative's language.
+- 2026-11-30 — planning conversation: Makes the language decisions testable.
