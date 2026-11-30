@@ -31,7 +31,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392 |
-| Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406 |
+| Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
@@ -7351,3 +7351,24 @@ a few early ones are out of sequence).
   viewer's term not shared - fixed, row BOPEN; review 2: no MUST, SHOULD a closing built-in viewer
   wrote back a term it had only read - the close-time write dropped, row STALE, FAIL on the review-1
   build).
+- 433-portables-file-ops: **nothing could be done with a phone in the Portable Devices panel** (GitHub #36:
+  no copy, no delete, either direction; copying from a disk folder ended in an error box) - the upstream
+  plug-in was a browser only (no FS service). Now Copy / Move device <-> disk folder, Delete, Create
+  Directory and Rename work (`wpdobjects.*` WPD primitives, `wpdops.*` operations, `salwpdrules.h`).
+  Data safety: a disk file is replaced through a temporary file (105); a device file is renamed aside, the
+  new one committed, the old deleted only when the new one's size is confirmed and the two objects are
+  apart (else rolled back / both kept); a moved source goes only after a confirmed copy; a device folder
+  only when a fresh listing shows it empty; every source tree is listed before anything is written; an
+  operation never replaces what it wrote (device ids; disk files by identity, 8.3 names included); a name
+  Windows cannot hold is refused. **Trap:** Windows lists USB sticks as WPD devices (protocol MSC) - the
+  same file through `pd:` and the drive letter; a move or replace on such a device never touches an
+  existing target. **Trap:** new string ids between existing bundles renumber the `.slt` sections (084) -
+  the ids go after the last bundle (19472+). The plug-in's `_WIN32_WINNT` raised 0x0501 -> 0x0601. A
+  simulated device in the Debug build (`TC_WPD_FAKE_DEVICE`, seams `~failread` / `~failwrite` /
+  `~shortread` / `~badsize` / `~norename` / `~nodelete` / `~failprops`, `TC_WPD_FAKE_PROTOCOL=MSC:`); the
+  probe runs a copy of the portable edition (`-Portable`) while the maintainer's instance runs. Found:
+  a device object whose properties cannot be read hangs the program (framework `ChangePath` never
+  shortens an unlistable path) - Inbox, severity 7. Real-phone checks owed. From backlog item
+  `portable-devices-file-operations`. Probe `wpd433_probe` (no device before) -> 89 PASS / 0 FAIL; five
+  refute-first reviews, no MUST (SHOULDs fixed: cloud placeholders, the MSC same-file cases, incomplete
+  transfers, nesting into itself, emptiness before a folder delete, written-file guard by identity).

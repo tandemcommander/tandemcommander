@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-11-29
+updated: 2026-11-30
 verified: -
 effort: M
 feature: -
@@ -114,6 +114,9 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Bottom toolbar in an FTP or SFTP panel (a test server): hold Shift - F6 is enabled exactly when Files > Rename in Place is, and a click does what Shift+F6 does there (feature 431)
 - [ ] Bottom toolbar in Spanish: hold Ctrl+Shift - the F6 label reads *Cargar selecci* with no stray character at its end (before: a wrong character after the cut) (feature 431)
 - [ ] Code Viewer search with a real keyboard, Default and Dark theme: F3 on a text file, Ctrl+F, type a word, Enter; Ctrl+F again - the Find dialog opens with the word selected whole and typing a new word (or Ctrl+V) replaces it; Find Files with *Containing* that word, F3 on a found text file, F3 in the Code Viewer highlights the first match at once (feature 432)
+- [ ] Portable Devices with a real Android phone (MTP, file transfer allowed): copy a photo from the phone to a disk folder and back; copy over an existing file (Yes) each way - the file is replaced and no `~tcold-*` file is left on the phone; delete a file and a folder holding files; create a folder (F7) and rename a file (F2); move a file each way - the source is gone only after the copy; moving a folder whose content all moved removes the emptied folder on the phone; a file over 4 GB copies whole (feature 433)
+- [ ] Portable Devices with a USB stick (Windows lists it as a portable device too): Move a file and an empty folder from `pd:` onto the same folder seen through the stick's drive letter - refused with "This device is a storage drive ...", both stay; copy a OneDrive folder (cloud placeholders) from the disk to the phone - its files are copied, a junction is skipped (feature 433)
+- [ ] Portable Devices: type a target `pd:\<phone>\<storage>\<folder>` in the Copy dialog of a disk panel, and drag files from Explorer onto the phone's panel - both copy into that folder; Delete, Copy and F7 on the device list or on a storage are refused at once with "Only files and folders on a storage of a device ..." (feature 433)
 
 ## Log
 
@@ -147,3 +150,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-11-29 — added to Steps
 - 2026-11-29 — feature 431: 3 checks of the bottom toolbar's Shift+F6 button added
 - 2026-11-29 — added to Steps
+- 2026-11-30 — edited Steps
