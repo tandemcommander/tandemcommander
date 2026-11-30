@@ -273,6 +273,14 @@ public:
         return Buf.data();
     }
     bool Ok() const { return !Failed && !Cancelled; }
+    std::vector<std::wstring> Written; // the local files this operation has written (\\?\ form)
+    bool WasWritten(const std::wstring& path) const
+    {
+        for (const std::wstring& w : Written)
+            if (CompareStringOrdinal(w.c_str(), -1, path.c_str(), -1, TRUE) == CSTR_EQUAL)
+                return true;
+        return false;
+    }
 };
 
 // ---------------------------------------------------------------------------- the panel
@@ -400,6 +408,14 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         if (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
         {
             op.Error(dstDisp, WpdText(IDS_ERRISFOLDER));
+            return xFailed;
+        }
+        // review 4: a file this operation has just written is never replaced by it (two device names that
+        // differ only in case land on one disk file - after "All" the second would replace the first and a
+        // move would remove both sources)
+        if (op.WasWritten(lp))
+        {
+            op.Error(dstDisp, WpdText(IDS_ERREXISTS));
             return xFailed;
         }
         // review 2: a USB stick is also a WPD device - the disk file may be this very device file seen
@@ -531,6 +547,7 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         }
         free(temp);
     }
+    op.Written.push_back(lp);
     if (move)
     {
         // the source goes only when the device confirms the size that arrived (asked again now)
@@ -550,11 +567,63 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
     return xOk;
 }
 
-static CXfer DownloadItem(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& info, const std::wstring& localDir,
-                          const std::string& srcDispDir, const std::string& dstDispDir, int depth, bool move)
+// review 4: the whole source tree is listed before anything is written - a folder copied or moved into
+// one of its own subfolders (a USB stick seen as a device and through its drive letter) would otherwise
+// list what the operation has just written and nest to the depth limit
+struct CDevNode
+{
+    CWpdObjectInfo Info;
+    HRESULT ListHr = S_OK; // a folder that could not be listed: nothing of it is copied
+    bool TooDeep = false;
+    std::vector<CDevNode> Kids;
+};
+
+static void SnapDevTree(CWpdOp& op, CWpdObjects& obj, CDevNode& n, int depth)
+{
+    if (!n.Info.IsFolder)
+        return;
+    if (depth >= WPD_MAX_DEPTH)
+    {
+        n.TooDeep = true;
+        return;
+    }
+    if (op.CheckCancel())
+    {
+        n.ListHr = E_ABORT;
+        return;
+    }
+    std::vector<CWpdObjectInfo> kids;
+    n.ListHr = obj.List(n.Info.Id, kids);
+    if (FAILED(n.ListHr))
+        return;
+    n.Kids.resize(kids.size());
+    for (size_t i = 0; i < kids.size(); i++)
+    {
+        n.Kids[i].Info = kids[i];
+        SnapDevTree(op, obj, n.Kids[i], depth + 1);
+    }
+}
+
+// a device folder is removed only when it is empty now (review 4: the driver's own refusal of a folder
+// that is not empty is not relied on - a camera may write into it meanwhile, a moved item may have
+// landed inside it)
+static HRESULT DeleteEmptyDeviceFolder(CWpdObjects& obj, const std::wstring& id)
+{
+    std::vector<CWpdObjectInfo> now;
+    HRESULT hr = obj.List(id, now);
+    if (FAILED(hr))
+        return hr;
+    if (!now.empty())
+        return HRESULT_FROM_WIN32(ERROR_DIR_NOT_EMPTY);
+    return obj.DeleteOne(id);
+}
+
+static CXfer DownloadItem(CWpdOp& op, CWpdObjects& obj, const CDevNode& node, const std::wstring& localDir,
+                          const std::string& srcDispDir, const std::string& dstDispDir, bool move)
 {
     if (op.CheckCancel())
         return xFailed;
+    const CWpdObjectInfo& info = node.Info;
     std::string nameU8 = U8(info.Name);
     std::string srcDisp = JoinU8(srcDispDir, nameU8);
     std::string dstDisp = JoinU8(dstDispDir, nameU8);
@@ -568,21 +637,20 @@ static CXfer DownloadItem(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
     if (!info.IsFolder)
         return DownloadFile(op, obj, info, localPath, srcDisp, dstDisp, move);
 
-    if (depth >= WPD_MAX_DEPTH)
+    if (node.TooDeep)
     {
         op.Error(srcDisp, WpdText(IDS_ERRTOODEEP));
         return xFailed;
     }
-    op.Wait(IDS_WAITCOPYFROM, srcDisp);
-    // review 3: the source is listed before the target folder is made - a USB stick's folder copied
-    // into itself (its drive letter) would otherwise list the new folder too and nest to the limit
-    std::vector<CWpdObjectInfo> kids;
-    HRESULT hr = obj.List(info.Id, kids);
-    if (FAILED(hr))
+    if (FAILED(node.ListHr))
     {
-        op.Error(srcDisp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+        if (node.ListHr != E_ABORT)
+            op.Error(srcDisp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(node.ListHr)));
+        else
+            op.Failed = true;
         return xFailed;
     }
+    op.Wait(IDS_WAITCOPYFROM, srcDisp);
     std::wstring lp = LongW(localPath);
     DWORD attr = GetFileAttributesW(lp.c_str());
     bool targetExisted = attr != INVALID_FILE_ATTRIBUTES;
@@ -600,11 +668,11 @@ static CXfer DownloadItem(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         return xFailed;
     }
     CXfer r = xOk;
-    for (const CWpdObjectInfo& k : kids)
+    for (const CDevNode& k : node.Kids)
     {
         if (op.CheckCancel())
             return xFailed;
-        r = Agg(r, DownloadItem(op, obj, k, localPath, srcDisp, dstDisp, depth + 1, move));
+        r = Agg(r, DownloadItem(op, obj, k, localPath, srcDisp, dstDisp, move));
     }
     if (op.Cancelled)
         return xFailed;
@@ -615,9 +683,9 @@ static CXfer DownloadItem(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         op.Error(srcDisp, WpdText(IDS_ERRMOVEMSC));
         return xFailed;
     }
-    if (move && r == xOk) // everything in it moved: the folder goes (a folder not empty is refused by the device)
+    if (move && r == xOk) // everything in it moved: the folder goes, when it is empty now
     {
-        hr = obj.DeleteOne(info.Id);
+        HRESULT hr = DeleteEmptyDeviceFolder(obj, info.Id);
         if (FAILED(hr))
         {
             op.Error(srcDisp, WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));
@@ -646,18 +714,28 @@ bool WpdDownload(HWND parent, const std::vector<CWpdSelItem>& items, const std::
         WpdMessage(parent, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
         return false;
     }
+    // every selected tree is listed first (review 4), then copied
+    std::vector<CDevNode> trees;
     for (const CWpdSelItem& it : items)
     {
         if (op.CheckCancel())
             break;
-        CWpdObjectInfo info;
-        HRESULT hr = obj.GetInfo(it.Id, info);
+        CDevNode n;
+        HRESULT hr = obj.GetInfo(it.Id, n.Info);
         if (FAILED(hr))
         {
             op.Error(JoinU8(srcDisplayDir, it.NameU8), WpdFormat(IDS_ERRREAD, WpdErrorTextU8(hr)));
             continue;
         }
-        DownloadItem(op, obj, info, targetW, srcDisplayDir, dstDispDir, 0, move);
+        op.Wait(IDS_WAITCOPYFROM, JoinU8(srcDisplayDir, it.NameU8));
+        SnapDevTree(op, obj, n, 0);
+        trees.push_back(std::move(n));
+    }
+    for (const CDevNode& n : trees)
+    {
+        if (op.CheckCancel())
+            break;
+        DownloadItem(op, obj, n, targetW, srcDisplayDir, dstDispDir, move);
     }
     return op.Ok();
 }
@@ -905,55 +983,86 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
     return r;
 }
 
-static CXfer UploadItem(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPath, const std::wstring& name,
-                        const std::wstring& parentId, std::vector<CWpdObjectInfo>& kids, const std::string& srcDisp,
-                        const std::string& dstDisp, int depth, bool move);
-
-static CXfer UploadDir(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPath, const std::wstring& name,
-                       const std::wstring& parentId, std::vector<CWpdObjectInfo>& kids, const std::string& srcDisp,
-                       const std::string& dstDisp, int depth, bool move)
+// review 4: the local source tree is listed whole before anything is written (see CDevNode)
+struct CLocNode
 {
+    std::wstring Name;
+    DWORD Attr = 0;
+    bool IsLink = false; // a linked folder (junction, symbolic link, mount point): not followed
+    DWORD ListErr = 0;   // a folder that could not be listed whole: nothing of it is copied
+    bool TooDeep = false;
+    std::vector<CLocNode> Kids;
+};
+
+static void SnapLocalTree(CWpdOp& op, const std::wstring& path, CLocNode& n, int depth)
+{
+    if (!(n.Attr & FILE_ATTRIBUTE_DIRECTORY) || n.IsLink)
+        return;
     if (depth >= WPD_MAX_DEPTH)
     {
-        op.Error(srcDisp, WpdText(IDS_ERRTOODEEP));
-        return xFailed;
+        n.TooDeep = true;
+        return;
     }
-    op.Wait(IDS_WAITCOPYTO, srcDisp);
-    // the local names first (the find handle is not kept open across the transfers) - and before the
-    // device folder is made (review 3: a folder copied into itself through a USB stick's two faces
-    // would otherwise list the new folder too)
-    struct CLocal
+    if (op.CheckCancel())
     {
-        std::wstring Name;
-        DWORD Attr;
-    };
-    std::vector<CLocal> locals;
+        n.ListErr = ERROR_CANCELLED;
+        return;
+    }
     WIN32_FIND_DATAW fd;
-    HANDLE fh = FindFirstFileW(LongW(JoinW(localPath, L"*")).c_str(), &fd);
+    HANDLE fh = FindFirstFileW(LongW(JoinW(path, L"*")).c_str(), &fd);
     if (fh == INVALID_HANDLE_VALUE)
     {
         DWORD e = GetLastError();
         if (e != ERROR_FILE_NOT_FOUND)
-        {
-            op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(e)));
-            return xFailed;
-        }
+            n.ListErr = e;
+        return;
     }
-    else
+    do
     {
-        do
-        {
-            if (wcscmp(fd.cFileName, L".") != 0 && wcscmp(fd.cFileName, L"..") != 0)
-                locals.push_back({fd.cFileName, fd.dwFileAttributes});
-        } while (FindNextFileW(fh, &fd));
-        DWORD e = GetLastError();
-        FindClose(fh);
-        if (e != ERROR_NO_MORE_FILES) // a listing that ended early is not the whole folder
-        {
-            op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(e)));
-            return xFailed;
-        }
+        if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0)
+            continue;
+        CLocNode k;
+        k.Name = fd.cFileName;
+        k.Attr = fd.dwFileAttributes;
+        // a cloud placeholder (OneDrive) is a plain folder, a junction a link (salreparse.h, 197 / 388)
+        k.IsLink = (k.Attr & FILE_ATTRIBUTE_DIRECTORY) && SalListedDirIsLink(k.Attr, TRUE, fd.dwReserved0);
+        n.Kids.push_back(std::move(k));
+    } while (FindNextFileW(fh, &fd));
+    DWORD e = GetLastError();
+    FindClose(fh);
+    if (e != ERROR_NO_MORE_FILES) // a listing that ended early is not the whole folder
+    {
+        n.ListErr = e;
+        n.Kids.clear();
+        return;
     }
+    for (CLocNode& k : n.Kids)
+        SnapLocalTree(op, JoinW(path, k.Name), k, depth + 1);
+}
+
+static CXfer UploadItem(CWpdOp& op, CWpdObjects& obj, const CLocNode& node, const std::wstring& localPath,
+                        const std::wstring& parentId, std::vector<CWpdObjectInfo>& kids, const std::string& srcDisp,
+                        const std::string& dstDisp, bool move);
+
+static CXfer UploadDir(CWpdOp& op, CWpdObjects& obj, const CLocNode& node, const std::wstring& localPath,
+                       const std::wstring& parentId, std::vector<CWpdObjectInfo>& kids, const std::string& srcDisp,
+                       const std::string& dstDisp, bool move)
+{
+    const std::wstring& name = node.Name;
+    if (node.TooDeep)
+    {
+        op.Error(srcDisp, WpdText(IDS_ERRTOODEEP));
+        return xFailed;
+    }
+    if (node.ListErr != 0)
+    {
+        if (node.ListErr != ERROR_CANCELLED)
+            op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(node.ListErr)));
+        else
+            op.Failed = true;
+        return xFailed;
+    }
+    op.Wait(IDS_WAITCOPYTO, srcDisp);
     std::wstring folderId;
     std::vector<CWpdObjectInfo> sub;
     bool targetExisted = false;
@@ -990,13 +1099,13 @@ static CXfer UploadDir(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPa
     }
 
     CXfer r = xOk;
-    for (const CLocal& l : locals)
+    for (const CLocNode& k : node.Kids)
     {
         if (op.CheckCancel())
             return xFailed;
-        std::string n8 = U8(l.Name);
-        r = Agg(r, UploadItem(op, obj, JoinW(localPath, l.Name), l.Name, folderId, sub, JoinU8(srcDisp, n8),
-                              JoinU8(dstDisp, n8), depth + 1, move));
+        std::string n8 = U8(k.Name);
+        r = Agg(r, UploadItem(op, obj, k, JoinW(localPath, k.Name), folderId, sub, JoinU8(srcDisp, n8),
+                              JoinU8(dstDisp, n8), move));
     }
     if (op.Cancelled)
         return xFailed;
@@ -1007,7 +1116,7 @@ static CXfer UploadDir(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPa
         op.Error(srcDisp, WpdText(IDS_ERRMOVEMSC));
         return xFailed;
     }
-    if (move && r == xOk && !RemoveDirectoryW(LongW(localPath).c_str()))
+    if (move && r == xOk && !RemoveDirectoryW(LongW(localPath).c_str())) // (Windows refuses a folder not empty)
     {
         op.Error(srcDisp, WpdFormat(IDS_ERRMOVESOURCE, SysText(GetLastError())));
         return xFailed;
@@ -1015,33 +1124,21 @@ static CXfer UploadDir(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPa
     return r;
 }
 
-static CXfer UploadItem(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPath, const std::wstring& name,
+static CXfer UploadItem(CWpdOp& op, CWpdObjects& obj, const CLocNode& node, const std::wstring& localPath,
                         const std::wstring& parentId, std::vector<CWpdObjectInfo>& kids, const std::string& srcDisp,
-                        const std::string& dstDisp, int depth, bool move)
+                        const std::string& dstDisp, bool move)
 {
-    // the entry as a listing shows it: the attributes and, for a reparse point, its tag (dwReserved0)
-    WIN32_FIND_DATAW fd;
-    HANDLE fh = FindFirstFileW(LongW(localPath).c_str(), &fd);
-    if (fh == INVALID_HANDLE_VALUE)
+    if (node.Attr & FILE_ATTRIBUTE_DIRECTORY)
     {
-        op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(GetLastError())));
-        return xFailed;
-    }
-    FindClose(fh);
-    DWORD attr = fd.dwFileAttributes;
-    if (attr & FILE_ATTRIBUTE_DIRECTORY)
-    {
-        // a linked folder (junction, symbolic link, mount point) is not followed: its content belongs
-        // elsewhere, and a move would remove it there; a cloud placeholder (OneDrive) is a plain folder
-        // (salreparse.h, features 197 / 388)
-        if (SalListedDirIsLink(attr, TRUE, fd.dwReserved0))
+        // a linked folder is not followed: its content belongs elsewhere, and a move would remove it there
+        if (node.IsLink)
         {
             op.Error(srcDisp, WpdText(IDS_ERRLINKSKIPPED));
             return xFailed;
         }
-        return UploadDir(op, obj, localPath, name, parentId, kids, srcDisp, dstDisp, depth, move);
+        return UploadDir(op, obj, node, localPath, parentId, kids, srcDisp, dstDisp, move);
     }
-    return UploadFile(op, obj, localPath, name, parentId, kids, srcDisp, dstDisp, move);
+    return UploadFile(op, obj, localPath, node.Name, parentId, kids, srcDisp, dstDisp, move);
 }
 
 bool WpdUpload(HWND parent, CWpdDevice* device, const std::wstring& folderId, const std::string& targetDisplayDir,
@@ -1067,6 +1164,14 @@ bool WpdUpload(HWND parent, CWpdDevice* device, const std::wstring& folderId, co
         WpdMessage(parent, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
         return false;
     }
+    // every selected tree is listed first (review 4), then copied
+    struct CTop
+    {
+        CLocNode Node;
+        std::wstring Path;
+        std::string SrcDisp, DstDisp;
+    };
+    std::vector<CTop> tops;
     next(nullptr, -1, nullptr, nullptr, nullptr, nullptr, nullptr, nextParam, nullptr); // reset
     BOOL isDir = FALSE;
     int err = SALENUM_SUCCESS;
@@ -1082,13 +1187,34 @@ bool WpdUpload(HWND parent, CWpdDevice* device, const std::wstring& folderId, co
             continue;
         }
         size_t slash = nameW.rfind(L'\\');
-        std::wstring base = slash == std::wstring::npos ? nameW : nameW.substr(slash + 1);
-        std::string srcDisp = JoinU8(sourcePathU8, name);
-        std::string dstDisp = JoinU8(targetDisplayDir, U8(base));
-        UploadItem(op, obj, JoinW(srcBase, nameW), base, folderId, kids, srcDisp, dstDisp, 0, move);
+        CTop t;
+        t.Node.Name = slash == std::wstring::npos ? nameW : nameW.substr(slash + 1);
+        t.Path = JoinW(srcBase, nameW);
+        t.SrcDisp = JoinU8(sourcePathU8, name);
+        t.DstDisp = JoinU8(targetDisplayDir, U8(t.Node.Name));
+        // the entry as a listing shows it: the attributes and, for a reparse point, its tag (dwReserved0)
+        WIN32_FIND_DATAW fd;
+        HANDLE fh = FindFirstFileW(LongW(t.Path).c_str(), &fd);
+        if (fh == INVALID_HANDLE_VALUE)
+        {
+            op.Error(t.SrcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(GetLastError())));
+            continue;
+        }
+        FindClose(fh);
+        t.Node.Attr = fd.dwFileAttributes;
+        t.Node.IsLink = (t.Node.Attr & FILE_ATTRIBUTE_DIRECTORY) && SalListedDirIsLink(t.Node.Attr, TRUE, fd.dwReserved0);
+        op.Wait(IDS_WAITCOPYTO, t.SrcDisp);
+        SnapLocalTree(op, t.Path, t.Node, 0);
+        tops.push_back(std::move(t));
     }
     if (err != SALENUM_SUCCESS) // the enumeration left items out
         op.Failed = true;
+    for (const CTop& t : tops)
+    {
+        if (op.CheckCancel())
+            break;
+        UploadItem(op, obj, t.Node, t.Path, folderId, kids, t.SrcDisp, t.DstDisp, move);
+    }
     return op.Ok();
 }
 
@@ -1147,7 +1273,7 @@ static CXfer DeleteItem(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& info
             return op.Cancelled ? xFailed : r;
     }
     op.Wait(IDS_WAITDELETE, disp);
-    HRESULT hr = obj.DeleteOne(info.Id);
+    HRESULT hr = info.IsFolder ? DeleteEmptyDeviceFolder(obj, info.Id) : obj.DeleteOne(info.Id);
     if (FAILED(hr))
     {
         op.Error(disp, WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));

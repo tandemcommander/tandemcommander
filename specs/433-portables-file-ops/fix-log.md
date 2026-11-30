@@ -161,3 +161,25 @@ the very folder the simulated MSC device presents (a USB stick through both face
   816 DeepL characters, `slt --verify` byte-exact).
 - The reviewer's six alias rows are in the probe (ALIAS-*). `result_after5.txt`: **69 PASS, 0 FAIL**;
   saltests 287,792 / 0; `build.cmd full` SUCCEEDED; encoding guard TOTAL 0.
+
+### Review 4 (independent agent, refute-first)
+
+No MUST; review-3 fixes confirmed by a negative control (both folder guards switched off -> the two
+ALIAS-*-EMPTYDIR rows FAIL). Probe 69/69 re-run.
+- SHOULD-1 (fixed): a folder copied or moved into one of its own SUBFOLDERS through a USB stick's two faces
+  still nested to the depth limit (65 copies of a file, 130 levels) - each subfolder was listed only when
+  the recursion reached it, after the operation had written into it. Now every selected tree is listed
+  whole before anything is written, in both directions (`CDevNode` / `SnapDevTree`, `CLocNode` /
+  `SnapLocalTree`).
+- SHOULD-2 (fixed): a device folder was removed (after a move, and by Delete) trusting the driver to refuse
+  a folder that is not empty. Now it is listed again right before `DeleteOne` and removed only when empty
+  (`DeleteEmptyDeviceFolder`; a camera writing into it meanwhile, or a moved item that landed inside it,
+  keeps it).
+- NOTE-1 (fixed): a file this operation has just written is never replaced by it (two device names that
+  differ only in case land on one disk file; after "All" a move would have removed both sources) -
+  `CWpdOp::WasWritten`, refused with `IDS_ERREXISTS`.
+- NOTE-2 (left): a drop onto an archive path is classified as a Windows path; the result is a plain
+  "cannot be created" error, nothing changes.
+- The reviewer's six REV4-* rows are in the probe (the two MOVE-INTO-SUB rows' own threshold corrected: the
+  moved file lands once at `X\Y\X\f.txt`, which their depth function counts as level 4, as the copy rows
+  show). `result_after7.txt`: **81 PASS, 0 FAIL**; saltests 287,792 / 0; encoding guard TOTAL 0.

@@ -314,6 +314,46 @@ try {
     Run-ARow 'ALIAS-COPY-INTO-SELF' $true '\F' { param($dev, $disk) NewDir "$dev\F"; PutText "$dev\F\x.txt" 'X' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 727 @(1, 6, 173) 60 } {
         param($dev, $disk, $r) $n = 0; $p = "$dev\F"; while ([IO.Directory]::Exists($LP + "$p\F")) { $n++; $p = "$p\F" }; @{ Ok = ($n -le 1 -and (TextOf "$dev\F\x.txt") -eq 'X'); Facts = ("nested F levels created inside F: {0}; F\x.txt kept" -f $n) } }
 
+    # review 4: a folder copied / moved into its OWN SUBFOLDER through the stick's two faces (MSC)
+    function Run-BRow([string]$Case, [bool]$DevLeft, [string]$DiskSub, [string]$DevSub, [scriptblock]$Setup, [scriptblock]$Act, [scriptblock]$Check) {
+        if (-not (Want $Case)) { return }
+        $d = $Root + '\' + $Case
+        $dev = $d + '\dev'
+        NewDir $dev
+        $disk = $dev + $DiskSub
+        $id = 0; $before = Reports
+        $env:TC_WPD_FAKE_PROTOCOL = 'MSC:'
+        try {
+            & $Setup $dev $disk
+            $id = Start-Row $dev $disk $DevLeft ($Storage + $DevSub)
+            [void](Serve $id 8)
+            $r = & $Act $id
+            $c = & $Check $dev $disk $r
+            End-Row $Case $id $null $before; $id = 0
+            Row $Case 'RUN' (V $c.Ok) ("{0}; windows: {1}" -f $c.Facts, (Msgs $r))
+        }
+        catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+        finally { if ($id) { End-Row $Case $id $null $before }; $env:TC_WPD_FAKE_PROTOCOL = '' }
+    }
+    function Depth-Of([string]$base, [string]$leaf) {
+        $all = @(Get-ChildItem -LiteralPath ($LP + $base) -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq $leaf })
+        $max = 0; $cnt = $all.Count
+        foreach ($a in $all) { $n = ($a.FullName.Substring(($LP + $base).Length) -split '\\').Count; if ($n -gt $max) { $max = $n } }
+        return @{ Count = $cnt; Max = $max }
+    }
+    Run-BRow 'REV4-DOWN-COPY-INTO-SUB' $true '\X\Y' '' { param($dev, $disk) NewDir "$dev\X\Y"; PutText "$dev\X\f.txt" 'F' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 727 @(1, 6, 173) 90 } {
+        param($dev, $disk, $r) $q = Depth-Of "$dev\X" 'f.txt'; @{ Ok = ($q.Count -le 2); Facts = ("copies of f.txt under X: {0}, deepest at level {1}" -f $q.Count, $q.Max) } }
+    Run-BRow 'REV4-DOWN-MOVE-INTO-SUB' $true '\X\Y' '' { param($dev, $disk) NewDir "$dev\X\Y"; PutText "$dev\X\f.txt" 'F' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6, 173) 90 } {
+        param($dev, $disk, $r) $q = Depth-Of "$dev\X" 'f.txt'; @{ Ok = ($q.Max -le 4 -and $q.Count -eq 1); Facts = ("f.txt copies {0}, deepest at level {1} below X" -f $q.Count, $q.Max) } }
+    Run-BRow 'REV4-DOWN-MOVE-INTO-SELF' $true '\F' '' { param($dev, $disk) NewDir "$dev\F"; PutText "$dev\F\x.txt" 'X' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6, 173) 60 } {
+        param($dev, $disk, $r) $ok = (TextOf "$dev\F\F\x.txt") -eq 'X'; @{ Ok = $ok; Facts = ("F\F\x.txt present {0}; F exists {1}; tree: '{2}'" -f $ok, [IO.Directory]::Exists($LP + "$dev\F"), ((Get-ChildItem -LiteralPath ($LP + $dev) -Recurse -Force | ForEach-Object { $_.FullName.Substring(($LP + $dev).Length) }) -join ' ')) } }
+    Run-BRow 'REV4-UP-MOVE-INTO-SELF' $false '' '\F' { param($dev, $disk) NewDir "$dev\F"; PutText "$dev\F\x.txt" 'X' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6, 173) 60 } {
+        param($dev, $disk, $r) $ok = (TextOf "$dev\F\F\x.txt") -eq 'X'; @{ Ok = $ok; Facts = ("F\F\x.txt present {0}; F exists {1}; tree: '{2}'" -f $ok, [IO.Directory]::Exists($LP + "$dev\F"), ((Get-ChildItem -LiteralPath ($LP + $dev) -Recurse -Force | ForEach-Object { $_.FullName.Substring(($LP + $dev).Length) }) -join ' ')) } }
+    Run-BRow 'REV4-UP-COPY-INTO-SUB' $false '' '\X\Y' { param($dev, $disk) NewDir "$dev\X\Y"; PutText "$dev\X\f.txt" 'F' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 727 @(1, 6, 173) 90 } {
+        param($dev, $disk, $r) $q = Depth-Of "$dev\X" 'f.txt'; @{ Ok = ($q.Count -le 2); Facts = ("copies of f.txt under X: {0}, deepest at level {1}" -f $q.Count, $q.Max) } }
+    Run-BRow 'REV4-UP-MOVE-INTO-SUB' $false '' '\X\Y' { param($dev, $disk) NewDir "$dev\X\Y"; PutText "$dev\X\f.txt" 'F' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 728 @(1, 6, 173) 90 } {
+        param($dev, $disk, $r) $q = Depth-Of "$dev\X" 'f.txt'; @{ Ok = ($q.Max -le 4 -and $q.Count -eq 1); Facts = ("f.txt copies {0}, deepest at level {1} below X" -f $q.Count, $q.Max) } }
+
     Run-Row 'LIST-FAIL' $true { param($dev, $disk) PutText "$dev\~failprops.txt" 'P'; PutText "$dev\ok.txt" 'O' } { param($id) $r = Serve $id 15; [void]$r.Messages.Add('location: ' + (Get-Loc $id)); $r } {
         param($dev, $disk, $r) @{ Ok = $true; Facts = ("a device object whose properties cannot be read (the END row proves the program stays responsive)") } }
     Run-Row 'LEVEL' $true { param($dev, $disk) PutText "$dev\a.txt" 'A' } { param($id) Keys $id @(0x24, 0x28); Cmd $id 729 @(1, 6) } {
