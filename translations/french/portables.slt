@@ -66,5 +66,5 @@ COMMENT,"Version française"
 [STRINGTABLE 7]
 19504,1,"Un dossier lié (une jonction ou un lien symbolique) n’est pas copié ; l’élément a été ignoré."
 19505,1,"Ce nom ne peut pas être utilisé pour un fichier ou un dossier."
-19506,1,"Cet appareil est un lecteur de stockage que Windows affiche aussi comme un disque ; le fichier existant peut donc être ce même fichier, et un déplacement ne le remplace pas. L’original a été conservé."
+19506,1,"Cet appareil est un lecteur de stockage que Windows affiche aussi comme un disque ; l’élément à la destination peut donc être ce même élément, et il n’est ni remplacé ni supprimé ici (utilisez plutôt la lettre de lecteur). L’original a été conservé."
 

@@ -141,3 +141,23 @@ No MUST; review-1 fixes confirmed (probe 45/45 re-run, Release build carries no 
   (French "appareil", Czech / Slovak wording, Hungarian verb form); `slt --verify` byte-exact.
 - After the fixes: `result_after4.txt` **57 PASS, 0 FAIL**; saltests 287,792 / 0; `build.cmd full` SUCCEEDED;
   encoding guard TOTAL 0.
+
+### Review 3 (independent agent, refute-first)
+
+No MUST; review-2 fixes confirmed for files (probe 57/57 re-run). Its negative control put the disk panel on
+the very folder the simulated MSC device presents (a USB stick through both faces): 10 PASS / 3 FAIL.
+- SHOULD-1 (fixed): a Move of an EMPTY folder onto itself deleted it (device -> disk: `DeleteOne` of the
+  folder; disk -> device: `RemoveDirectoryW` after the "merge"). Now a move from or to a mass-storage
+  device never removes a source folder whose target folder already existed (`IDS_ERRMOVEMSC`).
+- SHOULD-2 (fixed): the upload direction was safe only by a sharing violation, and the device-side
+  replacement assumed that object ids survive a rename (unknown for the mass-storage driver). Now an
+  existing file on a mass-storage device is never replaced (refused), and on any device the old file is
+  deleted - or a wrong replacement taken back - only when the new object has an id of its own and the old
+  one still answers to the aside name; otherwise both stay and the user is told (`ErrorAlways`).
+- SHOULD-3 (fixed): a folder copied into itself nested 128 levels deep - the target folder was made
+  before the source was listed. Both directions now list the source first.
+- `IDS_ERRMOVEMSC` reworded for files, folders and replacements (a changed English text: the four pinned
+  languages re-pinned, German / Dutch / Romanian / Spanish set to `english_fallback` and retranslated,
+  816 DeepL characters, `slt --verify` byte-exact).
+- The reviewer's six alias rows are in the probe (ALIAS-*). `result_after5.txt`: **69 PASS, 0 FAIL**;
+  saltests 287,792 / 0; `build.cmd full` SUCCEEDED; encoding guard TOTAL 0.

@@ -66,5 +66,5 @@ COMMENT,"Nederlandse versie"
 [STRINGTABLE 7]
 19504,1,"Een gekoppelde map (een junction of een symbolische koppeling) wordt niet gekopieerd; het item is overgeslagen."
 19505,1,"Deze naam kan niet worden gebruikt voor een bestand of map."
-19506,1,"Dit apparaat is een opslagstation dat Windows ook als schijf weergeeft, dus het bestaande bestand kan ditzelfde bestand zijn; bij het verplaatsen wordt het niet vervangen. Het origineel is behouden."
+19506,1,"Dit apparaat is een opslagstation dat Windows ook als schijf weergeeft, dus het item op de bestemming kan ditzelfde item zijn; het wordt hier niet vervangen of verwijderd (gebruik in plaats daarvan de stationsletter). Het origineel is behouden."
 

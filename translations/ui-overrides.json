@@ -962,14 +962,14 @@
       "IDS_SELECTEDDEVICEFMT": "{!}%d vybran{ých zařízení|0|é zařízení|1|á zařízení|4|ých zařízení}",
       "IDS_ERRTARGETMASK": "Cílová cesta nesmí obsahovat zástupné znaky:\\n%s",
       "IDS_ERRONLYDISK": "Soubory lze ze zařízení kopírovat nebo přesouvat pouze do složky na disku.",
-      "IDS_ERRMOVEMSC": "Toto zařízení je paměťové médium, které Windows zobrazuje také jako disk, takže existující soubor může být právě tento soubor; přesun jej nenahradí. Původní soubor zůstal zachován."
+      "IDS_ERRMOVEMSC": "Toto zařízení je paměťové médium, které Windows zobrazuje také jako disk, takže položka v cíli může být právě tato položka; zde se nenahrazuje ani neodstraňuje (použijte raději písmeno jednotky). Původní položka zůstala zachována."
     },
     "slovak": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d vybran{ých zariadení|0|é zariadenie|1|é zariadenia|4|ých zariadení}",
       "IDS_ERRTARGETMASK": "Cieľová cesta nesmie obsahovať zástupné znaky:\\n%s",
       "IDS_ERRTARGET": "Cieľom musí byť existujúca zložka v úložisku zariadenia:\\n%s",
       "IDS_ERRONLYDISK": "Súbory je možné kopírovať alebo presúvať zo zariadenia iba do zložky na disku.",
-      "IDS_ERRMOVEMSC": "Toto zariadenie je pamäťové médium, ktoré systém Windows zobrazuje aj ako disk, takže existujúci súbor môže byť práve tento súbor; presunutie ho nenahradí. Pôvodný súbor bol zachovaný."
+      "IDS_ERRMOVEMSC": "Toto zariadenie je pamäťové médium, ktoré systém Windows zobrazuje aj ako disk, takže položka v cieli môže byť práve táto položka; tu sa nenahrádza ani neodstraňuje (použite radšej písmeno jednotky). Pôvodná položka zostala zachovaná."
     },
     "german": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d ausgewählte{ Geräte|0|s Gerät|1| Geräte}",
@@ -993,7 +993,7 @@
       "IDS_ERRASIDE": "Le nouveau fichier n’a pas pu être écrit, et le fichier d’origine n’a pas pu récupérer son nom ; il est conservé sur l’appareil sous le nom : %s",
       "IDS_ERRDELETEOLD": "Le nouveau fichier est en place, mais le fichier d’origine n’a pas pu être supprimé ; il est conservé sur l’appareil sous le nom : %s",
       "IDS_ERRONLYDISK": "Les fichiers ne peuvent être copiés ou déplacés depuis un appareil que vers un dossier situé sur un disque.",
-      "IDS_ERRMOVEMSC": "Cet appareil est un lecteur de stockage que Windows affiche aussi comme un disque ; le fichier existant peut donc être ce même fichier, et un déplacement ne le remplace pas. L’original a été conservé."
+      "IDS_ERRMOVEMSC": "Cet appareil est un lecteur de stockage que Windows affiche aussi comme un disque ; l’élément à la destination peut donc être ce même élément, et il n’est ni remplacé ni supprimé ici (utilisez plutôt la lettre de lecteur). L’original a été conservé."
     },
     "dutch": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d geselecteerd{e apparaten|0| apparaat|1|e apparaten}",
@@ -1003,7 +1003,7 @@
       "IDS_SELECTEDDEVICEFMT": "{!}%d kiválasztott eszköz{|0||1|}",
       "IDS_ERRTARGETMASK": "A célútvonal nem tartalmazhat helyettesítő karaktereket:\\n%s",
       "IDS_ERRRENAME": "Az elem nem nevezhető át az eszközön: %s",
-      "IDS_ERRMOVEMSC": "Ez az eszköz egy tárolóegység, amelyet a Windows lemezként is megjelenít, így a meglévő fájl lehet éppen ez a fájl; az áthelyezés nem cseréli le. Az eredeti megmaradt."
+      "IDS_ERRMOVEMSC": "Ez az eszköz egy tárolóegység, amelyet a Windows lemezként is megjelenít, így a célhelyen lévő elem lehet éppen ez az elem; itt nem cserélődik le és nem törlődik (használja inkább a meghajtóbetűjelet). Az eredeti megmaradt."
     },
     "romanian": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d dispozitiv{e|0||1|e} selectat{1:e|0||1|e}",
@@ -1025,7 +1025,8 @@
       "romanian: \"dosar\" and \"folder\" mixed in the new texts; the core says \"folder\".",
       "slovak: \"priečinok\" and \"zložka\" mixed in the new texts; the core says mostly \"zložka\".",
       "hungarian IDS_ERRRENAME: \"Az elem neve nem nevezhető át\" (the name of the item cannot be renamed).",
-      "IDS_ERRMOVEMSC: French \"périphérique\" -> \"appareil\"; Czech / Slovak said \"a storage disk that Windows also shows as a disk\"; Hungarian verb form (megjelenít)."
+      "IDS_ERRMOVEMSC: French \"périphérique\" -> \"appareil\"; Czech / Slovak said \"a storage disk that Windows also shows as a disk\"; Hungarian verb form (megjelenít).",
+      "IDS_ERRMOVEMSC changed after review 3 (files, folders and replacements); the four pins rewritten, the other languages retranslated (english_fallback)."
     ]
   },
   "uniso": {
