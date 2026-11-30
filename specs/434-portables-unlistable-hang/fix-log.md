@@ -86,7 +86,7 @@ refuses `-Portable` with a tree that is not a portable build.
 | `probe/result_before.txt` | `main` (`371826ed`), old row | `LIST-FAIL END FAIL` (WM_NULL False) |
 | `probe/result_negative.txt` | this branch with `main`'s `fxfs.cpp` / `fxfs.h` (negative control of the new rows) | 4 FAIL: both END WM_NULL False, both RUN 0 boxes / `<no dialog>` |
 | `probe/result_after_rows.txt` | this branch | 5 PASS / 0 FAIL (2 rows x END/RUN + REGISTRY) |
-| `probe/result_after.txt` | this branch, all rows | see below |
+| `probe/result_after.txt` | this branch, all rows (`-Portable`) | **93 PASS / 0 FAIL** (feature 433: 89 PASS; + LIST-FAIL and LIST-FAIL-REFRESH END/RUN); REGISTRY CHECK PASS; left running 0 |
 
 ## Checks
 

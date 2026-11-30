@@ -27,9 +27,9 @@
 
 - [X] T009 Encoding guard `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`
 - [X] T010 `.\build.cmd` and `.\build.cmd portable` -> `BUILD SUCCEEDED`; `saltests` -> 0 failed
-- [ ] T011 Full probe run (`-Portable`, all rows) -> every row PASS; result in `specs/434-portables-unlistable-hang/probe/result_after.txt`
+- [X] T011 Full probe run (`-Portable`, all rows) -> every row PASS; result in `specs/434-portables-unlistable-hang/probe/result_after.txt`
 - [X] T012 Negative control: `LIST-FAIL` on the build of `main` FAILs (`probe/result_before.txt`); guard row: `-Portable` with the normal Debug tree -> REFUSED
-- [ ] T013 Record before/after, commands and results in `specs/434-portables-unlistable-hang/fix-log.md`
+- [X] T013 Record before/after, commands and results in `specs/434-portables-unlistable-hang/fix-log.md`
 
 ## Dependencies
 
