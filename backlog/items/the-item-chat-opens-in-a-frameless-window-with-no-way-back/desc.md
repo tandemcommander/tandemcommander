@@ -1,7 +1,7 @@
 ---
 title: The item chat opens in a frameless window with no way back and full-width text
 type: improvement
-status: open
+status: in-progress
 severity: 5
 area: tooling
 source: manual
@@ -10,7 +10,7 @@ created: 2026-11-30
 updated: 2026-11-30
 verified: 2026-11-30 65ef94bc
 effort: M
-feature: -
+feature: 435
 related: []
 depends-on: []
 reason: -
@@ -52,3 +52,4 @@ Read at 9c8620c9 (branch `433-portables-file-ops`). Not measured in a browser.
 - 2026-11-30 — created (source manual)
 - 2026-11-30 — moved to Next position 2
 - 2026-11-30 — verified at 65ef94bc: confirmed at 65ef94bc by e2e chat-frame.spec.ts: Chat link target=_blank, chat page without nav Main, 295 chars per line of a reply at 1920 px
+- 2026-11-30 — run started, feature 435
