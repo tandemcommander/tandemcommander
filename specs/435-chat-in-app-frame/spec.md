@@ -112,6 +112,11 @@ transcript after a reload work as before, now inside the frame.
 - A window narrower than the column: the column takes the full width minus the usual padding.
 - The transcript still has exactly one scroll area, which follows new replies and never scrolls the
   page (feature 419).
+- An item with long decisions and the description opened: the essentials take at most 40 % of the
+  window and scroll within themselves beyond it; the transcript keeps its room and the page does not
+  scroll (review 1).
+- Leaving the conversation (Back, the sidebar) keeps a message being written as a local draft of the
+  item and gives the window its title back (review 1).
 
 ## Requirements *(mandatory)*
 

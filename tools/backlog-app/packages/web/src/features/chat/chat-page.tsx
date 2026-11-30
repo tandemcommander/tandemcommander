@@ -108,7 +108,11 @@ function Essentials({ context }: { /** The context. */ context: ChatContext }) {
   const decisions = (full.data ?? item).body.find((b) => b.name === "Decisions")?.markdown ?? null;
   return (
     // A named region, not a header: inside the frame's main a header is no landmark (feature 435).
-    <section className="border-b px-4 py-3" aria-label="The item">
+    // In the reading column the essentials grow taller (decisions wrap more often): they take at
+    // most 40 % of the window and scroll within themselves beyond it, so the transcript below always
+    // keeps its room and the page never scrolls (review 1 of 435; feature 419). This replaces the
+    // description box's own 40vh scroll area - still two scroll areas at most, as before.
+    <section className="max-h-[40vh] shrink-0 overflow-y-auto border-b px-4 py-3" aria-label="The item">
       <div className="reading-column flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <TypeBadge type={item.type} />
@@ -130,7 +134,7 @@ function Essentials({ context }: { /** The context. */ context: ChatContext }) {
           {item.title}{" "}
           <span className="font-mono text-sm font-normal text-muted-foreground">{item.slug}</span>
         </h1>
-        <dl className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-3 gap-y-1 text-sm">
+        <dl className="grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-x-3 gap-y-1 text-sm">
           <div>
             <dt className="text-[11px] text-muted-foreground uppercase">Who / effort</dt>
             <dd>
@@ -195,7 +199,7 @@ function Essentials({ context }: { /** The context. */ context: ChatContext }) {
           </section>
         ) : null}
         {open ? (
-          <div className="max-h-[40vh] overflow-y-auto rounded-md border p-3">
+          <div className="rounded-md border p-3">
             {item.body
               .filter((s) => s.name !== "Log")
               .map((s) => (
@@ -226,6 +230,14 @@ function Essentials({ context }: { /** The context. */ context: ChatContext }) {
 export function ChatPage() {
   const { slug } = route.useParams();
   const context = useChatContext(slug);
+  // The page is one of the app's now (feature 435): leaving it gives the window its title back.
+  // Declared first, so that it reads the title before the effect below replaces it.
+  useEffect(() => {
+    const before = document.title;
+    return () => {
+      document.title = before;
+    };
+  }, []);
   useEffect(() => {
     document.title = context.data ? `Chat: ${context.data.item.title}` : "Chat";
   }, [context.data]);
