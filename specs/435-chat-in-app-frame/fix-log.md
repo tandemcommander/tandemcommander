@@ -222,3 +222,27 @@ mutation); StrictMode harmless; two panels of one item in a tab are not reachabl
 
 After the fixes: `npm run check` 590 passed / 2 skipped / 0 failed (eslint, prettier clean);
 `chat-frame` 5 passed.
+- Playwright, the whole suite after the fixes of review 4: **48 passed** (8.7 min).
+
+### Review 5 (independent agent, refute-first, with reviews 1-4): MUST 0, SHOULD 1
+
+With normal storage the composer logic is right path by path (probe P3: leave, come back before the
+refusal, type on the new panel -> `message\n\nnewer` + toast). Keys: the chat page keys the panel by
+item, the dashboard is keyed by run on both pages that show it. The other users of `useDraft`
+(`dialogs.tsx`, `section-editor.tsx`, `new-item-page.tsx`) are unchanged: the listener reacts to its
+own key only and `restoreDraft` is called only with `<slug>.chat`, which no other key can match.
+Re-ran `chat-frame` (5) + `us7-live-dashboard`: 6 passed.
+
+- **SHOULD - without draft storage a failed send wiped the shown composer and lost the message, and
+  the toast said it was back** (`drafts.ts` listener re-read the storage, which refused: probe P1
+  `setItem` throws `QuotaExceededError`, P2 the storage getter throws `SecurityError`). **Fixed**: the
+  restore event carries the text (`{ key, value }`, cancelable); a shown `useDraft` merges it into
+  its state (`message\n\ncurrent`) and cancels the event; `restoreDraft` returns whether a shown
+  editor or the storage kept it; the toast says "back in the composer" only then, otherwise "this
+  browser keeps no drafts" with the message itself as its description, shown until closed. New
+  `chat-frame` test 6 (`setItem` refuses draft keys): back before the refusal and typing -> the
+  composer holds `the message that fails\n\nnewer text` and the toast says so; away until the
+  refusal -> the toast carries the message. Negative control (panel and drafts of 298abe1d): fails
+  ("" in the composer).
+
+After the fix: `npm run check` 590 passed / 2 skipped / 0 failed; `chat-frame` 6 passed.

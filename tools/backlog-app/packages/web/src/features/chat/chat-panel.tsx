@@ -363,10 +363,14 @@ export function ChatPanel({
       // back to a new panel meanwhile): into the stored draft, which a shown panel of the item
       // takes at once, and a toast says so (it outlives the page; the alert above does not).
       if (mounted.current) setText(text.trim() !== "" ? `${message}\n\n${text}` : message);
-      else {
-        restoreDraft(draftKey, message);
+      else if (restoreDraft(draftKey, message))
         toast.error(`The message was not sent (${why}); it is back in the conversation's composer.`);
-      }
+      else
+        // Neither a shown composer nor the browser's storage took it: the toast keeps it to copy.
+        toast.error(`The message was not sent (${why}), and this browser keeps no drafts.`, {
+          description: message,
+          duration: Infinity,
+        });
     },
   });
   const stop = useMutation({

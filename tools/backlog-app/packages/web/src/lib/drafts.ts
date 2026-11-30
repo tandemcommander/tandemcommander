@@ -35,14 +35,36 @@ function readDraft(key: string): string | null {
  *
  * @param key - The draft's key.
  * @param value - The text; empty or equal to the initial value removes the draft.
+ * @returns Whether the storage took the change.
  */
-function writeDraft(key: string, value: string | null): void {
+function writeDraft(key: string, value: string | null): boolean {
   try {
     if (value === null) window.localStorage.removeItem(PREFIX + key);
     else window.localStorage.setItem(PREFIX + key, value);
+    return true;
   } catch {
     // Without storage the text lives only in the page.
+    return false;
   }
+}
+
+/** What a restore event carries: the draft's key and the text put back. */
+interface Restored {
+  /** The draft's key. */
+  key: string;
+  /** The text put back. */
+  value: string;
+}
+
+/**
+ * Puts a text before another (nothing is dropped).
+ *
+ * @param value - The text put back.
+ * @param current - What is there now.
+ * @returns Both, the text put back first.
+ */
+function mergeDraft(value: string, current: string): string {
+  return current.trim() !== "" ? `${value}\n\n${current}` : value;
 }
 
 /**
@@ -68,12 +90,16 @@ export function useDraft(key: string, initial: string): [string, (value: string)
   // A draft restored from outside (`restoreDraft`) is shown at once, not only at the next mount.
   useEffect(() => {
     /**
-     * Takes the stored draft when it was restored for this key.
+     * Puts the restored text before this editor's text, from the event itself - not from the
+     * storage, which may refuse drafts (review 5 of 435) - and says it was taken.
      *
-     * @param event - The restore event; its detail is the key.
+     * @param event - The restore event.
      */
     const listener = (event: Event): void => {
-      if ((event as CustomEvent<string>).detail === key) setValue(readDraft(key) ?? initial);
+      const restored = (event as CustomEvent<Restored>).detail;
+      if (restored.key !== key) return;
+      event.preventDefault();
+      setValue((current) => mergeDraft(restored.value, current));
     };
     window.addEventListener(RESTORED, listener);
     return () => window.removeEventListener(RESTORED, listener);
@@ -90,12 +116,16 @@ export function useDraft(key: string, initial: string): [string, (value: string)
  *
  * @param key - The draft's key.
  * @param value - The text.
+ * @returns Whether the text was kept: a shown editor took it, or the storage did.
  */
-export function restoreDraft(key: string, value: string): void {
-  if (value.trim() === "") return;
-  const stored = readDraft(key);
-  writeDraft(key, stored && stored.trim() !== "" ? `${value}\n\n${stored}` : value);
-  window.dispatchEvent(new CustomEvent(RESTORED, { detail: key }));
+export function restoreDraft(key: string, value: string): boolean {
+  if (value.trim() === "") return true;
+  const stored = writeDraft(key, mergeDraft(value, readDraft(key) ?? ""));
+  // A shown editor of the key cancels the event when it takes the text.
+  const shown = !window.dispatchEvent(
+    new CustomEvent<Restored>(RESTORED, { detail: { key, value }, cancelable: true }),
+  );
+  return shown || stored;
 }
 
 /**

@@ -371,3 +371,46 @@ test("a message that could not be sent always comes back to the composer, never 
   await composer.pressSequentially(" - edited");
   await expect(composer).toHaveValue("this one fails - edited");
 });
+
+test("without draft storage a failed message is still never lost", async ({ page }) => {
+  // The browser refuses to store drafts (quota, a policy): only the page holds them (review 5).
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key.startsWith("backlog-app.draft."))
+        throw new DOMException("refused by the test", "QuotaExceededError");
+      setItem.call(this, key, value);
+    };
+  });
+  await page.route("**/api/items/*/chat/messages", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await route.fulfill({
+      status: 409,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "conflict", message: "refused by the test" }),
+    });
+  });
+  await openApp(page, app, `/items/${ITEM}/chat`);
+  await expect(page.getByRole("region", { name: "The item" })).toContainText("Claude reads", {
+    timeout: 20_000,
+  });
+  const composer = page.getByLabel("Your message");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  // Back before the refusal, then typing: the shown composer gets the message before the new text.
+  await composer.fill("the message that fails");
+  await composer.press("Enter");
+  await nav.getByRole("link", { name: "Backlog" }).click();
+  await expect(page).toHaveURL(/\/backlog\/all/);
+  await page.waitForTimeout(300);
+  await page.goBack();
+  await composer.fill("newer text");
+  await expect(composer).toHaveValue("the message that fails\n\nnewer text", { timeout: 10_000 });
+  await expect(page.getByText(/it is back in the conversation's composer/).last()).toBeVisible();
+  // Away until the refusal, nothing can keep the message: the toast carries it.
+  await composer.fill("the second message that fails");
+  await composer.press("Enter");
+  await nav.getByRole("link", { name: "Backlog" }).click();
+  await expect(page).toHaveURL(/\/backlog\/all/);
+  await expect(page.getByText(/this browser keeps no drafts/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("the second message that fails", { exact: true })).toBeVisible();
+});
