@@ -17,9 +17,9 @@
 **Independent test**: the replayed run in the Narrative view tells phases, builds, checks and the review in bubbles with no tool name.
 
 - [ ] T004 [US1] Write `packages/shared/src/runs/run-narrative.ts`: `narrate()`, `tellBeat()`, `phaseName()` (en + cs), per contracts/narrative-rules.md; export from `packages/shared/src/index.ts`
-- [ ] T005 [P] [US1] Write `packages/shared/test/run-narrative.test.ts`: grouping, routine joining, marks and tone (open / fixed / expected failure, stop, limit, restart), no tool names or paths in any text over the recorded trace `e2e/fixtures/live-run-trace.jsonl`, Czech plurals
+- [ ] T005 [P] [US1] Write `packages/shared/test/run-narrative.test.ts`: grouping, routine joining, marks and tone (open / fixed / expected failure, stop, limit, restart), no tool names or paths in any text over the recorded trace `e2e/fixtures/live-run-trace.jsonl`, a triage run, Czech plurals
 - [ ] T006 [US1] Add `"narrative"` after `"story"` in `packages/web/src/features/live/run-views.ts`; update `packages/web/test/run-views.test.ts`
-- [ ] T007 [US1] Write `packages/web/src/features/live/narrative-view.tsx`: bubbles (icon by kind and tone, phase chip with stepper, text, marks graphic with caption, time), `lang` per bubble, follows the live end with `useFollowEnd`, "Latest", empty state
+- [ ] T007 [US1] Write `packages/web/src/features/live/narrative-view.tsx`: bubbles (icon by kind and tone, phase chip with stepper, text, marks graphic with caption, time), `lang` per bubble, follows the live end with `useFollowEnd` (a finished run opens at the start), "Latest", empty state, the count of messages
 - [ ] T008 [US1] Add the Narrative tab and content in `packages/web/src/features/live/run-dashboard.tsx`
 
 ## Phase 4: User Story 2 - Read the narrative in one's own language (P1)
@@ -33,7 +33,7 @@
 
 ## Phase 5: Polish & cross-cutting
 
-- [ ] T013 Extend `e2e/us7-live-dashboard.spec.ts`: Narrative on the replay, switch to Czech while live (old bubbles English, new Czech), the ended run's page in Czech, setting after an app restart, axe on Narrative in both themes
+- [ ] T013 Extend `e2e/us7-live-dashboard.spec.ts`: Narrative on the replay (the last step's beat within 3 s, SC-002), switch to Czech while live (old bubbles English, new Czech), the ended run's page in Czech, setting after an app restart, axe on Narrative in both themes
 - [ ] T014 [P] Extend `e2e/us8-live-layout.spec.ts`: Narrative in the row of views, one scroll area, filled
 - [ ] T015 [P] Describe the view in `README.md`
 - [ ] T016 Run `npm run check`, `npm run build`, the Playwright suite; record in `specs/436-live-run-narrative/fix-log.md`
