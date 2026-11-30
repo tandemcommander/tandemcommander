@@ -7372,3 +7372,19 @@ a few early ones are out of sequence).
   `portable-devices-file-operations`. Probe `wpd433_probe` (no device before) -> 89 PASS / 0 FAIL; five
   refute-first reviews, no MUST (SHOULDs fixed: cloud placeholders, the MSC same-file cases, incomplete
   transfers, nesting into itself, emptiness before a folder delete, written-file guard by identity).
+- 434-portables-unlistable-hang: **a phone folder the device could not describe whole hung the program**
+  (one object whose properties `GetValues` refuses - a transient error, a phone locking its storage):
+  the core asks `ChangePath` to shorten a path `ListCurrentPath` failed for (`spl_fs.h` contract), the
+  Portables framework (`CFxPluginFSInterface`, upstream) answered with the same path forever. Now the
+  failed listing records (path, error); the next `ChangePath` takes the record and, for that same path,
+  shows "Error Changing Directory" once and goes to the parent (the device list returns FALSE: the core
+  leaves the file system); one level per pass, so the loop is bounded. Rule `SalWpdAfterFailedListing`
+  (`salwpdrules.h`). Found on the way and fixed: a failed listing leaked its items and its data
+  interface (the contract makes them the plug-in's to free - 132 Debug-CRT leak boxes at exit once it
+  no longer hung); the probe's `-Portable` accepted a non-portable tree (exit 97 now) - **trap**: run
+  with the normal Debug tree, the copy used and overwrote the installed edition's key (it happened in
+  this run, no backup in that mode). Limits: a nested failure shows one box per level. Real-phone check
+  owed. From backlog item `portables-a-device-object-whose-properties-cannot-be-read`. Probe
+  `wpd433_probe` LIST-FAIL hang (WM_NULL False) -> rows LIST-FAIL / LIST-FAIL-REFRESH PASS, whole probe
+  93 PASS / 0 FAIL (negative control with `main`'s framework: 4 FAIL); saltests 287,800 / 0; one
+  refute-first review, no MUST / SHOULD (four extra rows PASS, its leak-fix negative control FAILs).
