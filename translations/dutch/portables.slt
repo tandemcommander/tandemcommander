@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,194"
+VERSION,"0,1,0,197"
 
 [TRANSLATION]
 LANGID,1043
@@ -26,4 +26,44 @@ COMMENT,"Nederlandse versie"
 
 [STRINGTABLE 4]
 19457,1,"Het opgegeven pad bevat het pad naar een bestand."
+
+[STRINGTABLE 5]
+19472,1,"Draagbare apparaten"
+19473,1,"Kopiëren vanaf het apparaat:\n%s"
+19474,1,"Kopiëren naar het apparaat:\n%s"
+19475,1,"Verwijderen van het apparaat:\n%s"
+19476,1,"Het bestand kan niet van het apparaat worden gelezen: %s"
+19477,1,"Het bestand kan niet naar het apparaat worden geschreven: %s"
+19478,1,"De map kan niet worden weergegeven: %s"
+19479,1,"Het item kan niet van het apparaat worden verwijderd: %s"
+19480,1,"De map kan niet op het apparaat worden aangemaakt: %s"
+19481,1,"Het item kan op het apparaat niet worden hernoemd: %s"
+19482,1,"Het bestand kan niet worden aangemaakt: %s"
+19483,1,"Het bestand kan niet worden geschreven: %s"
+19484,1,"Het bestand kan niet worden gelezen: %s"
+19485,1,"De map kan niet worden aangemaakt: %s"
+19486,1,"Deze naam kan in Windows niet worden gebruikt voor een bestand of map; het item is overgeslagen."
+19487,1,"De mappenstructuur is te diep (meer dan 128 niveaus); de map is overgeslagen."
+
+[STRINGTABLE 6]
+19488,1,"Alleen bestanden en mappen op de opslagruimte van een apparaat kunnen worden gekopieerd, verplaatst, verwijderd of hernoemd."
+19489,1,"De bestemming moet een bestaande map zijn op een opslagmedium van een apparaat:\n%s"
+19490,1,"Het doelpad mag geen jokertekens bevatten:\n%s"
+19491,1,"Het apparaat kan niet worden geopend: %s"
+19492,1,"Er bestaat al een map met deze naam; een bestand kan deze niet vervangen."
+19493,1,"Er bestaat al een bestand met deze naam; er kan geen map op die locatie worden aangemaakt."
+19494,1,"Er bestaat al een item met deze naam."
+19495,1,"De map is niet leeg. Wilt u deze samen met de volledige inhoud verwijderen?"
+19496,1,"Het kon niet worden bevestigd dat het kopiëren voltooid was, dus is het origineel niet verwijderd."
+19497,1,"Het nieuwe bestand kon niet worden geschreven en het oorspronkelijke bestand kon zijn naam niet terugkrijgen; het blijft op het apparaat bewaard als: %s"
+19498,1,"Het nieuwe bestand is op zijn plaats, maar het oorspronkelijke bestand kon niet worden verwijderd; het blijft op het apparaat bewaard als: %s"
+19499,1,"Het oorspronkelijke bestand is verdwenen en de nieuwe inhoud kon de naam ervan niet overnemen; deze is achtergebleven in het bestand: %s"
+19500,1,"Bestanden kunnen alleen van een apparaat naar een map op een schijf worden gekopieerd of verplaatst."
+19501,1,"Het origineel kan niet worden verwijderd: %s"
+19502,1,"De naam is te lang."
+19503,1,"Het bestand is niet volledig overgedragen."
+
+[STRINGTABLE 7]
+19504,1,"Een gekoppelde map (een junction of een symbolische koppeling) wordt niet gekopieerd; het item is overgeslagen."
+19505,1,"Deze naam kan niet worden gebruikt voor een bestand of map."
 

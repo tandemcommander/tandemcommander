@@ -26,7 +26,7 @@ struct CWpdObjectInfo
     ULONGLONG Size = 0;
     bool HasTime = false;
     FILETIME LastWrite = {0, 0}; // UTC
-    DWORD Attributes = 0; // FILE_ATTRIBUTE_HIDDEN / SYSTEM / DIRECTORY as the panel shows them
+    DWORD Attributes = 0;        // FILE_ATTRIBUTE_HIDDEN / SYSTEM / DIRECTORY as the panel shows them
 };
 
 // An opened device for the length of one operation (AddRef + Open, Close + Release).

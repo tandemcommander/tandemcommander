@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,194"
+VERSION,"0,1,0,197"
 
 [TRANSLATION]
 LANGID,1031
@@ -26,4 +26,44 @@ COMMENT,"Deutsche Version"
 
 [STRINGTABLE 4]
 19457,1,"Der angegebene Pfad enthält den Pfad zu einer Datei."
+
+[STRINGTABLE 5]
+19472,1,"Tragbare Geräte"
+19473,1,"Kopieren vom Gerät:\n%s"
+19474,1,"Kopieren auf das Gerät:\n%s"
+19475,1,"Löschen vom Gerät:\n%s"
+19476,1,"Die Datei kann nicht vom Gerät gelesen werden: %s"
+19477,1,"Die Datei kann nicht auf das Gerät geschrieben werden: %s"
+19478,1,"Der Ordner kann nicht aufgelistet werden: %s"
+19479,1,"Das Element kann nicht vom Gerät gelöscht werden: %s"
+19480,1,"Der Ordner kann auf dem Gerät nicht erstellt werden: %s"
+19481,1,"Das Element kann auf dem Gerät nicht umbenannt werden: %s"
+19482,1,"Die Datei kann nicht erstellt werden: %s"
+19483,1,"Die Datei kann nicht geschrieben werden: %s"
+19484,1,"Die Datei kann nicht gelesen werden: %s"
+19485,1,"Der Ordner kann nicht erstellt werden: %s"
+19486,1,"Dieser Name kann unter Windows nicht für eine Datei oder einen Ordner verwendet werden; das Element wurde übersprungen."
+19487,1,"Die Ordnerstruktur ist zu tief (mehr als 128 Ebenen); der Ordner wurde übersprungen."
+
+[STRINGTABLE 6]
+19488,1,"Es können nur Dateien und Ordner auf dem Speicher eines Geräts kopiert, verschoben, gelöscht oder umbenannt werden."
+19489,1,"Das Ziel muss ein vorhandener Ordner auf einem Speichermedium eines Geräts sein:\n%s"
+19490,1,"Der Zielpfad darf keine Platzhalter enthalten:\n%s"
+19491,1,"Das Gerät kann nicht geöffnet werden: %s"
+19492,1,"Ein Ordner mit diesem Namen existiert bereits; eine Datei kann ihn nicht ersetzen."
+19493,1,"Eine Datei mit diesem Namen existiert bereits; an dieser Stelle kann kein Ordner erstellt werden."
+19494,1,"Ein Element mit diesem Namen ist bereits vorhanden."
+19495,1,"Der Ordner ist nicht leer. Möchten Sie ihn mit seinem gesamten Inhalt löschen?"
+19496,1,"Der Kopiervorgang konnte nicht als abgeschlossen bestätigt werden, daher wurde das Original nicht entfernt."
+19497,1,"Die neue Datei konnte nicht geschrieben werden, und die Originaldatei konnte ihren Namen nicht zurückerhalten; sie verbleibt auf dem Gerät unter dem Namen: %s"
+19498,1,"Die neue Datei ist vorhanden, doch die Originaldatei konnte nicht entfernt werden; sie verbleibt auf dem Gerät unter dem Namen: %s"
+19499,1,"Die Originaldatei ist nicht mehr vorhanden, und der neue Inhalt konnte ihren Namen nicht übernehmen; er wurde in der Datei belassen: %s"
+19500,1,"Dateien können von einem Gerät nur in einen Ordner auf einer Festplatte kopiert oder verschoben werden."
+19501,1,"Das Original kann nicht entfernt werden: %s"
+19502,1,"Der Name ist zu lang."
+19503,1,"Die Datei wurde nicht vollständig übertragen."
+
+[STRINGTABLE 7]
+19504,1,"Ein verknüpfter Ordner (eine Junction oder ein symbolischer Link) wird nicht kopiert; das Element wurde übersprungen."
+19505,1,"Dieser Name darf nicht für eine Datei oder einen Ordner verwendet werden."
 

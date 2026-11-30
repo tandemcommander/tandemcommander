@@ -30,4 +30,65 @@ Backlog item `portable-devices-file-operations` (GitHub issue #36). Branch `433-
 
 ## Work
 
-(continues below)
+- `src/common/salwpdrules.h` (+ `TestWpdRules433` in saltests): name equality (CompareStringOrdinal, any
+  case), the move-removal rule, the parse of a typed `pd:` target, the aside name.
+- `src/plugins/portables/wpdobjects.*`: the WPD primitives (list, info, find, read stream, create file +
+  commit, create folder, delete one object without recursion, rename via `WPD_OBJECT_ORIGINAL_FILE_NAME`).
+- `src/plugins/portables/wpdops.*`: the operations - copy / move device -> disk (temporary file +
+  `SalReplaceWithTempW` for an existing file; the device's size checked; a move removes the source only
+  when the device confirms the size again), copy / move disk -> device (an existing device file renamed
+  aside, the new one written and committed, the old one deleted only when the new one's size is confirmed;
+  a failed write renames it back; a folder merged; a linked local folder skipped), delete (recursive, a
+  folder only when emptied, the non-empty question by `SALCFG_CNFRMNEDIRDEL`), create folder, rename
+  (refused onto an existing name). Messages: the program's dialogs (overwrite, Skip / Skip all / Cancel,
+  question), the wait window with Cancel.
+- `src/plugins/portables/wpdfs.*`: `SUPPORTED_SERVICES` = copy/move from FS, copy/move from disk to FS,
+  delete, create dir, quick rename; the five overrides; `WpdResolveFolder` walks `pd:\device\storage\...`.
+- `src/plugins/portables/wpdfake.*` (Debug only) + `device.cpp`: the simulated device
+  (`contracts/fake-device.md`).
+- `precomp.h`: `_WIN32_WINNT` 0x0501 -> 0x0601 (the project's value; `salsafereplace.h` needs Vista APIs;
+  the plug-in uses no version-sized structure - checked by grep).
+
+## Findings fixed on the way
+
+- `CWpdBaseContentItem` passed `WPDFS_LEVEL_CONTENT` to its base for every item, so a storage reported
+  itself as content (severity 1: nobody asked before this feature; the operations need the level to refuse
+  a storage). Now the level given. Probe row LEVEL: Delete on "Internal storage" is refused.
+
+## Translations
+
+- Module `portables`, 34 new strings (no changed ids). First dry run: 40 gaps + "discarded legacy: 48"
+  - the ids 130-163 opened string bundles between existing ones and renumbered the later bundles (rule 084).
+  Moved to 19472-19505 (bundles 1218-1220, after the last one, 1217): 34 gaps per language, 0 discarded.
+- Real merge: 8 languages x 34, DeepL characters 15,752, validation failures 0.
+- Read back: 31 pins in `translations/ui-overrides.json` (`_feature_433` notes): the stray spaces around the
+  line break of IDS_ERRTARGETMASK (7 languages), French "périphérique" -> the module's "appareil" (16),
+  Czech "z zařízení", Spanish IDS_WAITDELETE, Romanian "dosar"/"folder", Slovak "priečinok"/"zložka",
+  Hungarian IDS_ERRRENAME. Second merge: 0 gaps; `slt --verify` byte-exact (298 files). Register formal
+  (Sie / vous / u / usted). No dialog changed: no re-laid-out controls.
+
+## Probe
+
+`probe/wpd433_probe.ps1` on the hidden desktop. The normal edition's probe refuses to run while another
+`tandemcommander.exe` runs (the maintainer's own instance ran, its path not readable): it shares the
+registry key. The probe therefore runs a copy of the Debug **portable** edition (428: its own hive,
+kernel objects scoped per copy), `-Portable`; the installed edition's key is only hashed before / after
+(row REGISTRY) - never deleted or imported.
+
+- Before (`2e06e1a5`): by reading (R1) - the services are absent; the simulated device does not exist in
+  that build.
+- `result_after1.txt`: 36 PASS / 5 FAIL - three probe bugs (`..` inside a `\\?\` path is not normalized,
+  the reference copies were "missing"; the outcomes shown were right), DOWN-BADNAME hung the program (the
+  simulated device opened its files without `\\?\`, so `bad.` could not be read and the listing failed).
+- `result_diag.txt`: with the simulated device fixed DOWN-BADNAME passes; the new row LIST-FAIL (a device
+  object whose properties cannot be read, seam `~failprops`) reproduces the hang: the core retries a path
+  whose listing failed and the framework's `ChangePath` never shortens it. Pre-existing upstream framework
+  code, severity 7 -> Inbox item `portables-a-device-object-whose-properties-cannot-be-read` (rule 11);
+  the row runs only with `-Only LIST-FAIL`.
+- `result_after2.txt`: **41 PASS, 0 FAIL** (20 rows RUN + 20 END + REGISTRY).
+
+## Owed to a person
+
+- A real Android phone (MTP): copy a photo to the disk and back, overwrite it (Yes), delete it, create and
+  rename a folder, move a file each way - the simulated device follows the WPD contract as documented; a
+  real driver's behaviour (the properties it needs for a new object, renames, sizes) is not proven here.

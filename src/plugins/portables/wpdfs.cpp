@@ -18,7 +18,7 @@
 #include "wpdfscontentlevel.h"
 #include "device.h"
 #include "config.h"
-#include "wpdops.h"                  // feature 433
+#include "wpdops.h" // feature 433
 #include "lang/lang.rh"
 #include "../../common/salwpdrules.h" // feature 433
 
