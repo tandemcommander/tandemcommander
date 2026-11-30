@@ -48,7 +48,7 @@ All paths are under `tools/backlog-app/` unless they start with `specs/`.
 ## Phase 7: Polish
 
 - [X] T016 [P] Update `README.md` (line 13: the conversation is a page of the app)
-- [ ] T017 Run `npm run check` (typecheck, lint, format, vitest) and the whole Playwright suite (`npx playwright test`); record the numbers in `fix-log.md`
+- [X] T017 Run `npm run check` (typecheck, lint, format, vitest) and the whole Playwright suite (`npx playwright test`); record the numbers in `fix-log.md`
 - [X] T018 Negative control: revert the reading column (or the layout change) in a scratch copy and show `chat-frame.spec.ts` fails; record in `fix-log.md`
 
 ## Dependencies

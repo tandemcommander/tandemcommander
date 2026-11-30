@@ -82,3 +82,9 @@ frameless window with no way back and full-width text. No maintainer decisions o
 - `npm run check` (typecheck, eslint, prettier, vitest): **590 passed, 2 skipped, 0 failed** (30 files).
 - Playwright, the specs of the area: `us4-chat`, `us9-planning` (3), `a11y` (3), `us7-live-dashboard`,
   `us8-live-layout`: **9 passed**.
+- Playwright, the whole suite (`npx playwright test`, Edge): **45 passed** (8.0 min).
+- Encoding guard `python tools/check_encoding.py --strict`: `TOTAL: 0 finding(s)`.
+- `.\build.cmd` (Debug x64, the product is not changed by this feature): `BUILD SUCCEEDED`, exit 0.
+  `saltests` not run: neither the core nor `src/common/` changed.
+- Translations: no UI string of the product changed (the backlog app is English-only) - no `.slt`
+  refresh.
