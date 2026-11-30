@@ -293,7 +293,7 @@ export function ChatPanel({
   };
   // The message being written is a local draft of the item (feature 435: the conversation is a
   // page of the app now, and Back or the sidebar must not lose it); sending clears it.
-  const [text, setText] = useDraft(`${slug}.chat`, "");
+  const [text, setText, dropDraft] = useDraft(`${slug}.chat`, "");
   const [problem, setProblem] = useState<string | null>(null);
   const log = useRef<HTMLDivElement>(null);
   // The log follows the end until the reader scrolls up; a new turn brings it back.
@@ -325,14 +325,20 @@ export function ChatPanel({
   }, []);
 
   const send = useMutation({
-    mutationFn: (message: string) =>
+    mutationFn: ({ message }: { message: string; composer: boolean }) =>
       apiPost<Turn>(`/api/items/${slug}/chat/messages`, {
         text: message,
         ...(pending.length > 0 ? { attachments: pending } : {}),
       }),
     onMutate: () => setProblem(null),
-    onSuccess: () => {
-      setText("");
+    onSuccess: (_turn, { composer }) => {
+      // Only the composer's own text was sent: a ready question leaves a draft alone (review 2 of
+      // 435). The stored draft is dropped directly - the panel may be gone already (Back while the
+      // message was on its way), and then the state setter alone would leave it in storage.
+      if (composer) {
+        setText("");
+        dropDraft();
+      }
       setPending([]);
       void queryClient.invalidateQueries({ queryKey: ["chat", slug] });
     },
@@ -360,7 +366,7 @@ export function ChatPanel({
   const submit = (value?: string): void => {
     const message = (value ?? text).trim();
     if (!message || running || send.isPending) return;
-    send.mutate(message);
+    send.mutate({ message, composer: value === undefined });
   };
 
   return (
