@@ -9,7 +9,9 @@
  * and the dashboard offers ready questions. Claude only reads; since feature 429 it plans the item
  * with the maintainer: its replies carry proposals shown as cards (applied only by the
  * maintainer), and the maintainer adds attachments to a message (a pasted screenshot, dropped or
- * chosen files), which are stored with the item first.
+ * chosen files), which are stored with the item first. Since feature 435 the transcript and the
+ * composer keep to the reading column (`.reading-column`), centred; the scroll area and the
+ * composer's border still span the panel.
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -161,7 +163,7 @@ function TurnView({
   return (
     <li className="flex flex-col gap-2" aria-label={`Turn ${turn.id}`}>
       <div
-        className="self-end rounded-lg bg-primary/10 px-3 py-2 text-sm whitespace-pre-wrap"
+        className="max-w-full self-end rounded-lg bg-primary/10 px-3 py-2 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap"
         aria-label="You"
       >
         {turn.user}
@@ -370,32 +372,31 @@ export function ChatPanel({
           following.current = el.scrollHeight - el.scrollTop - el.clientHeight < FOLLOW_SLACK;
         }}
       >
-        {conversation.isLoading ? <Skeleton className="h-20" /> : null}
-        {turns.length === 0 && !conversation.isLoading ? (
-          <p className="text-sm text-muted-foreground">
-            <MessageSquareTextIcon className="mr-1 inline size-4" aria-hidden />
-            {intro ??
-              "Plan this item with Claude: ask what is unclear, settle the approach and your decisions, attach screenshots or logs (paste, drop or the paperclip). Claude reads the repository and proposes changes to the item as cards - nothing changes until you apply one."}
-          </p>
-        ) : null}
-        <ol className="flex flex-col gap-4">
-          {turns.map((turn) => (
-            <TurnView
-              key={turn.id}
-              turn={turn}
-              live={live}
-              slug={slug}
-              proposals={conversation.data?.proposals ?? []}
-              item={item.data}
-            />
-          ))}
-        </ol>
+        <div className="reading-column">
+          {conversation.isLoading ? <Skeleton className="h-20" /> : null}
+          {turns.length === 0 && !conversation.isLoading ? (
+            <p className="text-sm text-muted-foreground">
+              <MessageSquareTextIcon className="mr-1 inline size-4" aria-hidden />
+              {intro ??
+                "Plan this item with Claude: ask what is unclear, settle the approach and your decisions, attach screenshots or logs (paste, drop or the paperclip). Claude reads the repository and proposes changes to the item as cards - nothing changes until you apply one."}
+            </p>
+          ) : null}
+          <ol className="flex flex-col gap-4">
+            {turns.map((turn) => (
+              <TurnView
+                key={turn.id}
+                turn={turn}
+                live={live}
+                slug={slug}
+                proposals={conversation.data?.proposals ?? []}
+                item={item.data}
+              />
+            ))}
+          </ol>
+        </div>
       </div>
       <div
-        className={cn(
-          "flex flex-col gap-2 border-t px-4 py-3",
-          over && "bg-primary/5 ring-2 ring-primary/40 ring-inset",
-        )}
+        className={cn("border-t px-4", over && "bg-primary/5 ring-2 ring-primary/40 ring-inset")}
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes("Files")) return;
           e.preventDefault();
@@ -409,134 +410,142 @@ export function ChatPanel({
           void addFiles(droppedFiles(e));
         }}
       >
-        {questions.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5" aria-label="Ready questions">
-            {questions.map((q) => (
-              <button
-                key={q}
-                type="button"
-                disabled={Boolean(running) || send.isPending}
-                onClick={() => submit(q)}
-                className="rounded-full border border-primary/40 bg-primary/8 px-2.5 py-0.5 text-xs text-primary hover:bg-primary/15 disabled:opacity-50"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {problem ? <Alert tone="bad">{problem}</Alert> : null}
-        {pending.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5" aria-label="Attached to the next message">
-            {pending.map((name) => (
-              <span
-                key={name}
-                className="inline-flex items-center gap-1 rounded border bg-muted px-1.5 py-0.5 text-xs"
-              >
-                <PaperclipIcon className="size-3" aria-hidden />
-                {name}
+        {/* The vertical padding is the column's: its bottom is the composer's (us8 measures it). */}
+        <div className="reading-column flex flex-col gap-2 py-3">
+          {questions.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5" aria-label="Ready questions">
+              {questions.map((q) => (
                 <button
+                  key={q}
                   type="button"
-                  aria-label={`Do not send ${name} with the message (it stays with the item)`}
-                  className="text-muted-foreground hover:text-foreground"
-                  onClick={() => setPending((p) => p.filter((n) => n !== name))}
+                  disabled={Boolean(running) || send.isPending}
+                  onClick={() => submit(q)}
+                  className="rounded-full border border-primary/40 bg-primary/8 px-2.5 py-0.5 text-xs text-primary hover:bg-primary/15 disabled:opacity-50"
                 >
-                  <XIcon className="size-3" />
+                  {q}
                 </button>
-              </span>
-            ))}
-          </div>
-        ) : null}
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
-        >
-          <Textarea
-            aria-label="Your message"
-            placeholder={placeholder}
-            value={text}
-            rows={3}
-            className="flex-1"
-            onChange={(e) => setText(e.target.value)}
-            onPaste={(e) => {
-              // A pasted screenshot becomes an attachment of the item (feature 429).
-              const images = [...e.clipboardData.items]
-                .filter((it) => it.kind === "file" && it.type.startsWith("image/"))
-                .map((it) => it.getAsFile())
-                .filter((f): f is File => f !== null);
-              if (images.length === 0) return;
+              ))}
+            </div>
+          ) : null}
+          {problem ? <Alert tone="bad">{problem}</Alert> : null}
+          {pending.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5" aria-label="Attached to the next message">
+              {pending.map((name) => (
+                <span
+                  key={name}
+                  className="inline-flex items-center gap-1 rounded border bg-muted px-1.5 py-0.5 text-xs"
+                >
+                  <PaperclipIcon className="size-3" aria-hidden />
+                  {name}
+                  <button
+                    type="button"
+                    aria-label={`Do not send ${name} with the message (it stays with the item)`}
+                    className="text-muted-foreground hover:text-foreground"
+                    onClick={() => setPending((p) => p.filter((n) => n !== name))}
+                  >
+                    <XIcon className="size-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : null}
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(e) => {
               e.preventDefault();
-              void addFiles(
-                images.map((f, i) => {
-                  const name = pastedImageName(f.type);
-                  return { file: f, name: i === 0 ? name : name.replace(/\.(\w+)$/, `-${i + 1}.$1`) };
-                }),
-              );
+              submit();
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+          >
+            <Textarea
+              aria-label="Your message"
+              placeholder={placeholder}
+              value={text}
+              rows={3}
+              className="flex-1"
+              onChange={(e) => setText(e.target.value)}
+              onPaste={(e) => {
+                // A pasted screenshot becomes an attachment of the item (feature 429).
+                const images = [...e.clipboardData.items]
+                  .filter((it) => it.kind === "file" && it.type.startsWith("image/"))
+                  .map((it) => it.getAsFile())
+                  .filter((f): f is File => f !== null);
+                if (images.length === 0) return;
                 e.preventDefault();
-                submit();
-              }
-            }}
-          />
-          <div className="flex flex-col gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={attach.busy || attachBlocked !== ""}
-              title={attachBlocked || undefined}
-              aria-label="Attach files to the item and this message"
-              onClick={() => fileInput.current?.click()}
-            >
-              <PaperclipIcon /> Attach
-            </Button>
-            <input
-              ref={fileInput}
-              type="file"
-              multiple
-              className="hidden"
-              aria-label="Choose files to attach to the message"
-              onChange={(e) => {
-                const files = [...(e.target.files ?? [])].map((f) => ({
-                  file: f,
-                  name: f.name.normalize("NFC"),
-                }));
-                e.target.value = "";
-                void addFiles(files);
+                void addFiles(
+                  images.map((f, i) => {
+                    const name = pastedImageName(f.type);
+                    return { file: f, name: i === 0 ? name : name.replace(/\.(\w+)$/, `-${i + 1}.$1`) };
+                  }),
+                );
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  submit();
+                }
               }}
             />
-            {running ? (
-              <Button type="button" variant="outline" disabled={stop.isPending} onClick={() => stop.mutate()}>
-                <SquareIcon /> Stop
+            <div className="flex flex-col gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={attach.busy || attachBlocked !== ""}
+                title={attachBlocked || undefined}
+                aria-label="Attach files to the item and this message"
+                onClick={() => fileInput.current?.click()}
+              >
+                <PaperclipIcon /> Attach
               </Button>
-            ) : (
-              <Button type="submit" disabled={!text.trim() || send.isPending}>
-                <SendIcon /> Send
+              <input
+                ref={fileInput}
+                type="file"
+                multiple
+                className="hidden"
+                aria-label="Choose files to attach to the message"
+                onChange={(e) => {
+                  const files = [...(e.target.files ?? [])].map((f) => ({
+                    file: f,
+                    name: f.name.normalize("NFC"),
+                  }));
+                  e.target.value = "";
+                  void addFiles(files);
+                }}
+              />
+              {running ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={stop.isPending}
+                  onClick={() => stop.mutate()}
+                >
+                  <SquareIcon /> Stop
+                </Button>
+              ) : (
+                <Button type="submit" disabled={!text.trim() || send.isPending}>
+                  <SendIcon /> Send
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={reset.isPending || turns.length === 0}
+                onClick={() => reset.mutate()}
+              >
+                <Trash2Icon /> New conversation
               </Button>
-            )}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={reset.isPending || turns.length === 0}
-              onClick={() => reset.mutate()}
-            >
-              <Trash2Icon /> New conversation
-            </Button>
-          </div>
-        </form>
-        {attach.dialog}
-        <p className={cn("text-xs text-muted-foreground")}>
-          Claude reads the repository and proposes; only what you apply changes the item (through the change
-          tray, with undo). Attachments are stored with the item in the repository.
-          {conversation.data && conversation.data.costUsd > 0
-            ? ` Cost so far $${conversation.data.costUsd.toFixed(2)}.`
-            : ""}
-        </p>
+            </div>
+          </form>
+          {attach.dialog}
+          <p className={cn("text-xs text-muted-foreground")}>
+            Claude reads the repository and proposes; only what you apply changes the item (through the change
+            tray, with undo). Attachments are stored with the item in the repository.
+            {conversation.data && conversation.data.costUsd > 0
+              ? ` Cost so far $${conversation.data.costUsd.toFixed(2)}.`
+              : ""}
+          </p>
+        </div>
       </div>
     </div>
   );

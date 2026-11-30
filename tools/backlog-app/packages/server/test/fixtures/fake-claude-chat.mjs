@@ -111,7 +111,8 @@ function block(value) {
  */
 function wideReply() {
   const fence = "`".repeat(3);
-  const sentence = "The conversation keeps every line of prose to a comfortable reading width on a wide screen.";
+  const sentence =
+    "The conversation keeps every line of prose to a comfortable reading width on a wide screen.";
   const paragraph = `Long paragraph: ${Array.from({ length: 8 }, () => sentence).join(" ")}`;
   const code = `const wide = "${"x".repeat(300)}";`;
   const cells = Array.from({ length: 14 }, (_, i) => `column-number-${i + 1}`);

@@ -61,7 +61,7 @@ const itemRoute = createRoute({
   component: ItemPage,
 });
 
-/** The conversation about one item, in its own window (feature 371; the layout renders no frame). */
+/** The conversation about one item (feature 371), a page in the frame since feature 435. */
 const chatRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/items/$slug/chat",

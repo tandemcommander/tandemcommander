@@ -178,8 +178,24 @@
   }
 }
 
+/*
+  The reading column of the item conversation (feature 435): the essentials, the transcript and the
+  composer keep to one centred column, also in the live dashboard's Chat view. Measured at the 14 px
+  base font, prose averages 6.3 px per character; with a reply's padding and border, 32rem gives
+  about 77 characters per line (the item asks for about 70-80; e2e/chat-frame.spec.ts checks 60-80).
+  `ch` is not used: it is the width of "0", about a fifth wider than average prose.
+*/
+:root {
+  --reading-column: 32rem;
+}
+
 /* Rendered Markdown of item descriptions (react-markdown without raw HTML). */
 @layer components {
+  .reading-column {
+    width: 100%;
+    max-width: var(--reading-column);
+    margin-inline: auto;
+  }
   .prose-backlog {
     line-height: 1.6;
     overflow-wrap: anywhere;
@@ -243,6 +259,9 @@
     border: 1px solid var(--border);
     padding: 0.25em 0.6em;
     text-align: left;
+    /* A cell breaks between words only: a wide table scrolls inside its box (feature 435) instead
+       of breaking every word letter by letter, which `anywhere` above did in a reading column. */
+    overflow-wrap: normal;
   }
   .prose-backlog blockquote {
     border-left: 3px solid var(--border);

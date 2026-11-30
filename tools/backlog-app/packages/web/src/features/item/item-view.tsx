@@ -95,9 +95,9 @@ function OpenProposals({ slug }: { /** The item. */ slug: string }) {
     <Alert tone="info">
       The planning conversation holds {open} proposal{open === 1 ? "" : "s"} you have not applied or
       dismissed.{" "}
-      <a href={`/items/${slug}/chat`} target="_blank" rel="noopener" className="text-primary underline">
+      <Link to="/items/$slug/chat" params={{ slug }} className="text-primary underline">
         Open the conversation
-      </a>
+      </Link>
     </Alert>
   );
 }
@@ -406,15 +406,11 @@ export function ItemView({
           <ItemActions item={data} />
           {!compact ? (
             <Button asChild size="sm" variant="outline">
-              {/* A plain link: the conversation page opens in its own window (feature 371). */}
-              <a
-                href={`/items/${slug}/chat`}
-                target="_blank"
-                rel="noopener"
-                aria-label="Chat about this item"
-              >
+              {/* The app's own link (feature 435): the conversation opens in this window, in the
+                  frame, and Back returns here; a middle click or Ctrl+click opens a tab. */}
+              <Link to="/items/$slug/chat" params={{ slug }} aria-label="Chat about this item">
                 <MessageSquareTextIcon /> Chat about this item
-              </a>
+              </Link>
             </Button>
           ) : null}
         </div>

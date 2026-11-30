@@ -10,7 +10,7 @@ the backlog (feature 344): browse and filter `backlog/`, reorder and triage
 items, edit them, watch the loop and the item being implemented live, start,
 pause, resume and stop the loop, read run history and traces, see feature
 records and release readiness, draft items or ask questions with Claude, and talk with
-Claude about one item in a window of its own (feature 371).
+Claude about one item on a page of its own (feature 371; in the app frame since 435).
 
 It changes nothing by itself: every change of the backlog goes through
 `bin/backlog.sh` (`tools/backlog/backlog.py`), every loop control through
