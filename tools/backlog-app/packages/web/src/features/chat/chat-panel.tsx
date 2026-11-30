@@ -35,7 +35,7 @@ import {
   type Proposal,
   type Turn,
 } from "@backlog-app/shared";
-import { useDraft } from "@/lib/drafts.ts";
+import { restoreDraft, useDraft } from "@/lib/drafts.ts";
 import { useItem } from "@/lib/queries.ts";
 import { droppedFiles, useAttachFiles } from "@/features/item/attachments.tsx";
 import { ProposalCard } from "./proposal-card.tsx";
@@ -293,7 +293,8 @@ export function ChatPanel({
   };
   // The message being written is a local draft of the item (feature 435: the conversation is a
   // page of the app now, and Back or the sidebar must not lose it); sending clears it.
-  const [text, setText, dropDraft] = useDraft(`${slug}.chat`, "");
+  const draftKey = `${slug}.chat`;
+  const [text, setText, dropDraft] = useDraft(draftKey, "");
   const [problem, setProblem] = useState<string | null>(null);
   const log = useRef<HTMLDivElement>(null);
   // The log follows the end until the reader scrolls up; a new turn brings it back.
@@ -330,19 +331,30 @@ export function ChatPanel({
         text: message,
         ...(pending.length > 0 ? { attachments: pending } : {}),
       }),
-    onMutate: () => setProblem(null),
-    onSuccess: (_turn, { composer }) => {
-      // Only the composer's own text was sent: a ready question leaves a draft alone (review 2 of
-      // 435). The stored draft is dropped directly - the panel may be gone already (Back while the
-      // message was on its way), and then the state setter alone would leave it in storage.
+    onMutate: ({ composer }) => {
+      setProblem(null);
+      // The composer's own text leaves the composer and its stored draft at once (reviews 2 and 3
+      // of 435): a panel shown again while the message is on its way (Back, the dashboard) must not
+      // offer it as a draft to send twice, and what is typed meanwhile is a new draft that the
+      // answer must not wipe. A ready question leaves the draft alone.
       if (composer) {
         setText("");
         dropDraft();
       }
+    },
+    onSuccess: () => {
       setPending([]);
       void queryClient.invalidateQueries({ queryKey: ["chat", slug] });
     },
-    onError: (error) => setProblem(errorText(error)),
+    onError: (error, { message, composer }) => {
+      setProblem(errorText(error));
+      // Not sent: the text comes back, unless something newer was typed - also into storage when
+      // the panel is gone.
+      if (composer) {
+        if (text === "") setText(message);
+        restoreDraft(draftKey, message);
+      }
+    },
   });
   const stop = useMutation({
     mutationFn: () => apiPost(`/api/items/${slug}/chat/stop`, {}),
