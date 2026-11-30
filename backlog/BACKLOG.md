@@ -17,7 +17,6 @@ Last triaged: 2026-11-30
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Portable devices file operations](items/portable-devices-file-operations/desc.md) | bug | 5 | panels-ui | 433 |
 
 ## Next
 
