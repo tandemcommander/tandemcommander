@@ -57,7 +57,7 @@ test("Q7: the conversation page shows the essentials, streams a reply, keeps it,
   // A message: the reply streams in and ends; the tool use is listed.
   await chat.getByLabel("Your message").fill("What is this about?");
   await chat.getByLabel("Your message").press("Enter");
-  await expect(chat.getByLabel("You").first()).toContainText("What is this about?");
+  await expect(chat.getByLabel("You", { exact: true }).first()).toContainText("What is this about?");
   await expect(chat.getByLabel("Claude").first()).toContainText("You asked: What is this about?", {
     timeout: 20_000,
   });

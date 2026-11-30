@@ -163,7 +163,7 @@ test("the conversation keeps to a reading width at 1920 px; wide code and tables
   expect(composer.x + composer.width).toBeLessThanOrEqual(replyBox.x + replyBox.width + 1);
   // The bubble stays in the column and its text does not stick out of it (the box alone is capped
   // by its maximum width even when the word overflows - negative control of feature 435).
-  const myBubble = page.getByLabel("You").first();
+  const myBubble = page.getByLabel("You", { exact: true }).first();
   const mine = (await myBubble.boundingBox())!;
   expect(mine.x).toBeGreaterThanOrEqual(replyBox.x - 1);
   expect(mine.x + mine.width).toBeLessThanOrEqual(replyBox.x + replyBox.width + 1);
@@ -254,9 +254,21 @@ test("long essentials never squeeze the transcript or scroll the page; title and
   await expect(page).toHaveTitle("Tandem backlog");
 });
 
-test("a message sent while leaving the page does not come back as a draft", async ({ page }) => {
-  // The server takes its time before it answers the message (the first message reads the
-  // repository first): the maintainer leaves the page meanwhile (review 2 of feature 435).
+/**
+ * The drafts of the conversation in the browser's storage.
+ *
+ * @param page - The page.
+ * @returns The stored keys ending in `.chat`.
+ */
+async function chatDrafts(page: Page): Promise<string[]> {
+  return page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.endsWith(".chat")));
+}
+
+test("a message on its way is never offered again as a draft; text typed meanwhile is kept", async ({
+  page,
+}) => {
+  // The server takes its time before it answers a message (the first message reads the repository
+  // first); the maintainer leaves the page meanwhile (reviews 2 and 3 of feature 435).
   await page.route("**/api/items/*/chat/messages", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 2500));
     await route.continue();
@@ -265,17 +277,74 @@ test("a message sent while leaving the page does not come back as a draft", asyn
   await expect(page.getByRole("region", { name: "The item" })).toContainText("Claude reads", {
     timeout: 20_000,
   });
-  await page.getByLabel("Your message").fill("sent while leaving");
-  await page.getByLabel("Your message").press("Enter");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Backlog" }).click();
+  const composer = page.getByLabel("Your message");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  // Leave, and come back only after the answer.
+  await composer.fill("sent while leaving");
+  await composer.press("Enter");
+  await nav.getByRole("link", { name: "Backlog" }).click();
   await expect(page).toHaveURL(/\/backlog\/all/);
-  // The answer to the message arrives while the conversation is not shown.
   await page.waitForTimeout(4000);
   await page.goBack();
-  await expect(page.getByLabel("You").first()).toContainText("sent while leaving", { timeout: 20_000 });
-  await expect(page.getByLabel("Your message")).toHaveValue("");
-  const stored = await page.evaluate(() =>
-    Object.keys(window.localStorage).filter((key) => key.endsWith(".chat")),
-  );
-  expect(stored).toEqual([]);
+  await expect(page.getByLabel("You", { exact: true }).first()).toContainText("sent while leaving", {
+    timeout: 20_000,
+  });
+  await expect(composer).toHaveValue("");
+  expect(await chatDrafts(page)).toEqual([]);
+  // Leave, and come back before the answer: the message is not in the composer then or after.
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 20_000 });
+  await composer.fill("sent and back at once");
+  await composer.press("Enter");
+  await nav.getByRole("link", { name: "Backlog" }).click();
+  await expect(page).toHaveURL(/\/backlog\/all/);
+  await page.waitForTimeout(300);
+  await page.goBack();
+  await expect(composer).toHaveValue("");
+  await expect(page.getByLabel("You", { exact: true }).nth(1)).toContainText("sent and back at once", {
+    timeout: 20_000,
+  });
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 20_000 });
+  await expect(composer).toHaveValue("");
+  expect(await chatDrafts(page)).toEqual([]);
+  // Text typed while a message is on its way is a new draft the answer does not wipe.
+  await composer.fill("the first message");
+  await composer.press("Enter");
+  await expect(composer).toHaveValue("");
+  await composer.fill("a follow-up typed meanwhile");
+  await expect(page.getByLabel("You", { exact: true }).nth(2)).toContainText("the first message", {
+    timeout: 20_000,
+  });
+  await expect(page.getByLabel("Claude").nth(2)).toContainText("You asked: the first message", {
+    timeout: 20_000,
+  });
+  await expect(composer).toHaveValue("a follow-up typed meanwhile");
+  expect(await chatDrafts(page)).toHaveLength(1);
+});
+
+test("a message that could not be sent comes back to the composer, also after leaving", async ({ page }) => {
+  await page.route("**/api/items/*/chat/messages", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fulfill({
+      status: 409,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "conflict", message: "refused by the test" }),
+    });
+  });
+  await openApp(page, app, `/items/${ITEM}/chat`);
+  await expect(page.getByRole("region", { name: "The item" })).toContainText("Claude reads", {
+    timeout: 20_000,
+  });
+  const composer = page.getByLabel("Your message");
+  // On the page: the text comes back with the error.
+  await composer.fill("this one fails");
+  await composer.press("Enter");
+  await expect(composer).toHaveValue("");
+  await expect(composer).toHaveValue("this one fails", { timeout: 10_000 });
+  // Away from the page when it fails: the text waits as the draft.
+  await composer.press("Enter");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Backlog" }).click();
+  await expect(page).toHaveURL(/\/backlog\/all/);
+  await page.waitForTimeout(2500);
+  await page.goBack();
+  await expect(composer).toHaveValue("this one fails", { timeout: 20_000 });
 });

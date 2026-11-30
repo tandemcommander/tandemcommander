@@ -67,6 +67,18 @@ export function useDraft(key: string, initial: string): [string, (value: string)
 }
 
 /**
+ * Puts a text back as the draft unless a draft is stored already (a newer text wins). Works when
+ * the editor is gone: the item conversation gives a message whose sending failed back to its
+ * composer this way, also after the maintainer left the page (feature 435).
+ *
+ * @param key - The draft's key.
+ * @param value - The text.
+ */
+export function restoreDraft(key: string, value: string): void {
+  if (value !== "" && readDraft(key) === null) writeDraft(key, value);
+}
+
+/**
  * Whether a draft exists (to show "restored your unsaved draft").
  *
  * @param key - The draft's key.

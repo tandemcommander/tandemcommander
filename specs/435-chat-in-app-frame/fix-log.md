@@ -158,3 +158,33 @@ after a normal send: correct.
 After the fixes: `npm run check` 590 passed / 2 skipped / 0 failed; `chat-frame` 4 passed,
 `us7-live-dashboard` passed.
 - Playwright, the whole suite after the fixes of review 2: **47 passed** (8.6 min).
+
+### Review 3 (independent agent, refute-first, with reviews 1-2): MUST 0, SHOULD 1, NOTE 2
+
+Re-ran `chat-frame` (4), `us4-chat`, `us7-live-dashboard`, `us8-live-layout`: 7 / 7. Checked and
+correct: a failed send kept the text; ready questions keep the draft; an attachments-only send is
+impossible (Send needs text); the dashboard remounts per run (`live-page.tsx`), so a pending send
+never clears another item's draft; the draft key `<slug>.chat` collides with no other; titles. No
+junctions used, tree left clean.
+
+- **SHOULD 1 - a message on its way came back as a draft when the conversation was shown again
+  before the answer** (review 2's fix removed the draft only in `onSuccess`): probe P1, POST delayed
+  3 s, Enter, sidebar, Back after 300 ms - the composer held the sent text, Send enabled (a second
+  Enter = a duplicate, paid turn). **Fixed**: a composer send empties the composer and drops its
+  stored draft at once (`onMutate`); `onSuccess` no longer touches the text; `onError` gives the text
+  back - into the composer when it is empty, and into storage unless a newer draft is stored
+  (`restoreDraft` in `lib/drafts.ts`, works after unmount).
+- **NOTE 2 - text typed while a message was on its way was wiped by the answer** (as on `main`,
+  severity 2): fixed by the same change.
+- **NOTE 3 - loose locator** `getByLabel("You")` also matched "Your message": `{ exact: true }` in
+  `chat-frame`, `us4-chat`, `us7-live-dashboard` (`us8`'s `nth(1)` left as it is - not this feature's
+  line).
+- Tests: `chat-frame` test 4 rewritten - leave and come back after the answer, leave and come back
+  after 300 ms (composer empty then and after the answer, no stored draft), a follow-up typed during
+  the send survives the answer (one stored draft); new test 5 - a refused send (409 after 1.5 s)
+  gives the text back on the page, and after leaving the page it waits as the draft. Negative
+  controls: the panel of 9ac0e008 (review 2) - test 4 fails ("sent and back at once" in the
+  composer), test 5 fails; without `restoreDraft` - test 5 fails ("" after leaving).
+
+After the fixes: `npm run check` 590 passed / 2 skipped / 0 failed; `chat-frame` 5 passed, `us4-chat`
+passed.
