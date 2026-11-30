@@ -295,6 +295,14 @@ export function ChatPanel({
   // page of the app now, and Back or the sidebar must not lose it); sending clears it.
   const draftKey = `${slug}.chat`;
   const [text, setText, dropDraft] = useDraft(draftKey, "");
+  // Whether this panel is still shown when a send ends (its callbacks run after it unmounted).
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [problem, setProblem] = useState<string | null>(null);
   const log = useRef<HTMLDivElement>(null);
   // The log follows the end until the reader scrolls up; a new turn brings it back.
@@ -347,12 +355,17 @@ export function ChatPanel({
       void queryClient.invalidateQueries({ queryKey: ["chat", slug] });
     },
     onError: (error, { message, composer }) => {
-      setProblem(errorText(error));
-      // Not sent: the text comes back, unless something newer was typed - also into storage when
-      // the panel is gone.
-      if (composer) {
-        if (text === "") setText(message);
+      const why = errorText(error);
+      setProblem(why);
+      if (!composer) return;
+      // Not sent: the text comes back, never dropped - before what was typed meanwhile (review 4
+      // of 435). This panel shown: into its composer. This panel gone (the maintainer left, or came
+      // back to a new panel meanwhile): into the stored draft, which a shown panel of the item
+      // takes at once, and a toast says so (it outlives the page; the alert above does not).
+      if (mounted.current) setText(text.trim() !== "" ? `${message}\n\n${text}` : message);
+      else {
         restoreDraft(draftKey, message);
+        toast.error(`The message was not sent (${why}); it is back in the conversation's composer.`);
       }
     },
   });

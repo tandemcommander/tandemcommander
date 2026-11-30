@@ -13,6 +13,9 @@ import { useCallback, useEffect, useState } from "react";
 /** Prefix of the storage keys. */
 const PREFIX = "backlog-app.draft.";
 
+/** The window event that tells a mounted editor its draft was restored from outside (feature 435). */
+const RESTORED = "backlog-app-draft-restored";
+
 /**
  * Reads a draft; storage can be unavailable.
  *
@@ -62,20 +65,37 @@ export function useDraft(key: string, initial: string): [string, (value: string)
   useEffect(() => {
     writeDraft(key, value === initial || value === "" ? null : value);
   }, [key, value, initial]);
+  // A draft restored from outside (`restoreDraft`) is shown at once, not only at the next mount.
+  useEffect(() => {
+    /**
+     * Takes the stored draft when it was restored for this key.
+     *
+     * @param event - The restore event; its detail is the key.
+     */
+    const listener = (event: Event): void => {
+      if ((event as CustomEvent<string>).detail === key) setValue(readDraft(key) ?? initial);
+    };
+    window.addEventListener(RESTORED, listener);
+    return () => window.removeEventListener(RESTORED, listener);
+  }, [key, initial]);
   const drop = useCallback(() => writeDraft(key, null), [key]);
   return [value, setValue, drop];
 }
 
 /**
- * Puts a text back as the draft unless a draft is stored already (a newer text wins). Works when
- * the editor is gone: the item conversation gives a message whose sending failed back to its
- * composer this way, also after the maintainer left the page (feature 435).
+ * Puts a text back into a draft, before what the draft holds (nothing is dropped), and tells a
+ * mounted editor of the key. Works when the editor that lost the text is gone: the item
+ * conversation gives a message whose sending failed back to its composer this way, also after the
+ * maintainer left the page or came back to it meanwhile (feature 435, reviews 3 and 4).
  *
  * @param key - The draft's key.
  * @param value - The text.
  */
 export function restoreDraft(key: string, value: string): void {
-  if (value !== "" && readDraft(key) === null) writeDraft(key, value);
+  if (value.trim() === "") return;
+  const stored = readDraft(key);
+  writeDraft(key, stored && stored.trim() !== "" ? `${value}\n\n${stored}` : value);
+  window.dispatchEvent(new CustomEvent(RESTORED, { detail: key }));
 }
 
 /**

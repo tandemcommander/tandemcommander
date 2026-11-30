@@ -188,3 +188,37 @@ junctions used, tree left clean.
 
 After the fixes: `npm run check` 590 passed / 2 skipped / 0 failed; `chat-frame` 5 passed, `us4-chat`
 passed.
+- Playwright, the whole suite after the fixes of review 3: **48 passed** (8.6 min).
+
+### Review 4 (independent agent, refute-first, with reviews 1-3): MUST 0, SHOULD 2, NOTE 3
+
+Re-ran `chat-frame` (5), `us4-chat`, `us7-live-dashboard`, `us8-live-layout`: 8 / 8; the earlier
+fixes hold (40vh cap, title, draft over Back, no second offer of a sent message, ready questions,
+follow-up during a send); no stale closure (TanStack Query hands each render's options to a pending
+mutation); StrictMode harmless; two panels of one item in a tab are not reachable. Probe under
+`%TEMP%\rev4-435`, POST answered 409 after a delay.
+
+- **SHOULD 1 - text typed during a send that then failed threw the failed message away** (review 3's
+  fix put it back only into an empty composer / an absent draft; on `main` a failure lost nothing):
+  probe PA. **Fixed**: the failed message is merged back, never dropped - into a shown composer
+  before what was typed meanwhile (`message\n\nnewer`), into the stored draft likewise
+  (`restoreDraft` prepends).
+- **SHOULD 2 - coming back before a send failed hid the failure and the next keystroke lost the
+  message**: the new panel never saw the draft restored into storage, the alert was set on the
+  unmounted panel (probe PB). **Fixed**: `restoreDraft` sends a window event and a mounted
+  `useDraft` of that key takes the stored draft at once; a panel that is gone when its send fails
+  reports it with a toast (the layout's toaster outlives the page).
+- NOTE 1 - two tabs on one item: a failed send in one is merged with the other tab's stored draft
+  (drafts are last-write-wins across tabs anyway) - recorded, not changed.
+- NOTE 2 - `ChatPanel` without `key={slug}` on the chat page: not reachable now (no in-app route from
+  one chat to another), fixed anyway - `key={slug}`.
+- NOTE 3 - a message that comes back is trimmed (`submit` trims) - cosmetic, recorded.
+- Tests: `chat-frame` test 5 rewritten - a refused send (409 after 2.5 s) comes back on the page;
+  with a follow-up typed meanwhile it comes back as `this one fails\n\na follow-up`; after leaving it
+  waits as the draft; after leaving and coming back before the refusal the shown composer takes it
+  at once, a toast says so, and typing goes on from it. Negative controls: the panel and drafts of
+  9d4ca7ba (review 3) - test 5 fails (PA: the follow-up only); without the draft event listener -
+  test 5 fails (PB: "" instead of the message).
+
+After the fixes: `npm run check` 590 passed / 2 skipped / 0 failed (eslint, prettier clean);
+`chat-frame` 5 passed.
