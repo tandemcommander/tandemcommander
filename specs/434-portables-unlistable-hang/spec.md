@@ -56,7 +56,8 @@ one error box names the folder, and the panel ends in the parent folder.
   listed (no partial listing is shown as if it were complete).
 - **FR-002**: The plug-in MUST remember the path whose listing failed and the device's error; the next
   request to change to that same path MUST shorten it to its parent (as the plug-in contract asks:
-  "shortens the path ... when the path cannot be listed"), in every change mode.
+  "shortens the path ... when the path cannot be listed"), in every change mode. "The same path" =
+  equal in canonical form by the plug-in's own path comparison.
 - **FR-003**: The device's error MUST be shown to the user once per failed listing, naming the folder
   that could not be listed.
 - **FR-004**: When the failing path has no shorter form, the path change MUST report failure (no path
@@ -95,6 +96,10 @@ one error box names the folder, and the panel ends in the parent folder.
   ... path inaccessibility, and other errors") (autonomous run: rule - the plug-in contract text).
 - Q: Should the readable part of the folder be shown instead? → A: no - the item's *Expected*: "A device
   folder that cannot be listed whole is not shown as if it were" (autonomous run: item).
+- Q: How does the plug-in decide that a requested path is "the same path" whose listing failed? → A: the
+  requested path in its canonical form equals the remembered one by the plug-in's own path comparison
+  (the one it already uses to find the root); any other path is changed to as before and the remembered
+  failure is dropped (autonomous run: conservative).
 
 ### Maintainer decisions
 
