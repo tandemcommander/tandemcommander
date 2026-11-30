@@ -71,7 +71,12 @@ export function GithubImportPage() {
   const [results, setResults] = useState<GithubBatchResult["results"] | null>(null);
   const batching = useRef(false);
   useEffect(() => {
+    // Leaving the page gives the window its title back (feature 435, found by its review 2).
+    const before = document.title;
     document.title = "Import from GitHub";
+    return () => {
+      document.title = before;
+    };
   }, []);
   const rows = useMemo(() => issues.data?.issues ?? [], [issues.data]);
   const importable = useMemo(() => rows.filter((i) => i.skip === null), [rows]);

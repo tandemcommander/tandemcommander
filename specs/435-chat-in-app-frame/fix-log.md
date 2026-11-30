@@ -122,3 +122,39 @@ Re-ran `chat-frame`, `us4-chat`, `us8-live-layout`, `us9-planning`: 7 / 7 pass; 
 
 After the fixes: `npm run check` 590 passed / 2 skipped / 0 failed; `chat-frame` 3 passed.
 - Playwright, the whole suite after the fixes of review 1: **46 passed** (8.3 min).
+
+### Review 2 (independent agent, refute-first, with review 1's findings): MUST 0, SHOULD 1, NOTE 2
+
+Re-ran `chat-frame` 3/3, `us4-chat`, `us8-live-layout`, `a11y` 3/3, `us7-live-dashboard`,
+`us9-planning` 3/3 (12 passed), `npm run check` 590 / 0; its own negative control (no 40vh cap):
+`chat-frame` test 3 fails (essentials 1400 px). The cap holds at 1280x600, 1024x500, 800x700 (page
+scroll 0); keyboard scrolls the essentials; axe finds nothing new (its `target-size` finding on four
+sidebar links shows the same on `/backlog/all` and the item page - not 435's). Title restore and draft
+after a normal send: correct.
+
+- **SHOULD 1 - a message sent while leaving the page came back as a draft** (introduced by review 1's
+  draft): the stored draft was removed only by `useDraft`'s effect after `setText("")`, which does
+  nothing once the panel unmounted; a second Enter would send a duplicate, paid turn. **Fixed**:
+  `onSuccess` also calls `useDraft`'s `drop()` (writes storage directly). New `chat-frame` test 4: the
+  message POST delayed 2.5 s, Enter, the sidebar at once, Back after the answer - the composer is
+  empty and no `*.chat` draft is stored. Negative control (no `drop()`): fails ("sent while leaving").
+- **NOTE 2 - a ready question on the dashboard wiped the composer's draft** (shared with the chat
+  page now; severity 2, fixed on the way): the mutation carries whether the composer's own text was
+  sent (`submit()` vs `submit(q)`); only then the draft is cleared. `us7-live-dashboard`: a typed
+  draft survives the ready question. Negative control (always clear): fails ("" instead of the draft).
+- **NOTE 3 - the GitHub import page left its title behind** (before 435, severity 2, fixed on the
+  way): `import-page.tsx` restores the title on unmount. `chat-frame` test 3: Import from GitHub ->
+  Backlog gives "Tandem backlog". Negative control: fails ("Import from GitHub").
+- **Incident during the review (process, recorded as a trap):** the reviewer's scratch worktree had
+  `tools/backlog-app/node_modules` as a junction to the main tree's; `git worktree remove --force`
+  followed it and deleted the main tree's `tools/backlog-app/packages/*` (tracked sources, `dist`,
+  `packages/web/node_modules`) and `node_modules`. The reviewer restored them (`git checkout --
+  tools/backlog-app/packages`, `npm ci`, `npm run build`); checked by this run: `git status` clean at
+  5327c2cf, the only ignored items under `tools/backlog-app` are `node_modules`, `packages/web/dist`,
+  `packages/web/node_modules`, `test-results` (the app's state lives under `.git/`), `npm run check`
+  590 / 0 and the specs pass on the restored tree. Lesson: a junction in a scratch worktree is
+  unlinked with `rmdir` before the worktree is removed, never removed with `--force` through it.
+
+After the fixes: `npm run check` 590 passed / 2 skipped / 0 failed; `chat-frame` 4 passed,
+`us7-live-dashboard` passed.
+- Playwright, the whole suite after the fixes of review 2: **47 passed** (8.6 min).

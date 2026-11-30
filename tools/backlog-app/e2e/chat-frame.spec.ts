@@ -246,4 +246,36 @@ test("long essentials never squeeze the transcript or scroll the page; title and
   await page.goBack();
   await expect(page.getByLabel("Your message")).toHaveValue("A draft I have not sent", { timeout: 20_000 });
   await expect(page).toHaveTitle(/^Chat: /);
+  // The GitHub import page gives the title back too (review 2: the chat page restored its stale title).
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Import from GitHub" }).click();
+  await expect(page).toHaveTitle("Import from GitHub");
+  await nav.getByRole("link", { name: "Backlog" }).click();
+  await expect(page).toHaveTitle("Tandem backlog");
+});
+
+test("a message sent while leaving the page does not come back as a draft", async ({ page }) => {
+  // The server takes its time before it answers the message (the first message reads the
+  // repository first): the maintainer leaves the page meanwhile (review 2 of feature 435).
+  await page.route("**/api/items/*/chat/messages", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await route.continue();
+  });
+  await openApp(page, app, `/items/${ITEM}/chat`);
+  await expect(page.getByRole("region", { name: "The item" })).toContainText("Claude reads", {
+    timeout: 20_000,
+  });
+  await page.getByLabel("Your message").fill("sent while leaving");
+  await page.getByLabel("Your message").press("Enter");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Backlog" }).click();
+  await expect(page).toHaveURL(/\/backlog\/all/);
+  // The answer to the message arrives while the conversation is not shown.
+  await page.waitForTimeout(4000);
+  await page.goBack();
+  await expect(page.getByLabel("You").first()).toContainText("sent while leaving", { timeout: 20_000 });
+  await expect(page.getByLabel("Your message")).toHaveValue("");
+  const stored = await page.evaluate(() =>
+    Object.keys(window.localStorage).filter((key) => key.endsWith(".chat")),
+  );
+  expect(stored).toEqual([]);
 });
