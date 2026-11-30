@@ -41,6 +41,8 @@ the ordinary file operations of a two-panel file manager on a portable device.
 - Q: How is the feature verified without a phone on the build machine? → A: A simulated device built only into the Debug build (switched on by an environment variable, a folder standing for the device's storage) lets a hidden-desktop probe drive every operation through the real program and the real plug-in code; the check on a real Android phone is owed to a person before the release (autonomous run: rule - stop-rules §2.7 / rule 9)
 - Q: Device-level and storage-level items (the device itself, its storage) - can they be deleted, copied, renamed? → A: No; operations work on files and folders inside a storage, and an attempt on a device or storage is refused with a message (autonomous run: conservative)
 - Q: Rename to a name that already exists on the device? → A: Refused with a message; nothing is overwritten by a rename (autonomous run: conservative)
+- Q: How deep may a copied or deleted folder tree be? → A: At most 128 levels below the selected folder (the SFTP plug-in's limit, feature 139); a deeper tree is refused with a message for that folder and nothing below the limit is deleted (autonomous run: conservative)
+- Q: Does a transfer stopped part-way leave anything at the target? → A: No partial file: a partly written disk file is removed (or, when replacing, the temporary file is removed and the original stays); a device file whose data were not all sent is never committed (autonomous run: rule - *Never lose the user's data*)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -126,7 +128,7 @@ device; quick rename renames a device file or folder.
 - A device file has the same name as another with only a different letter case: names are compared the way the device folder does it - case-insensitively - when deciding "exists".
 - A selection on the device level (the devices themselves) or the storage level: the operation is refused with a message; nothing happens.
 - A path too long for a buffer: refused with a message, never cut.
-- A folder nesting deeper than a fixed limit: refused with a message, nothing of it deleted.
+- A folder nesting deeper than 128 levels: refused with a message, nothing of it deleted.
 - Two device items that map to one disk name (`A.txt` and `a.txt` in one device folder copied to the disk): the second asks to overwrite the first like any existing file.
 
 ## Requirements *(mandatory)*
