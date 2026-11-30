@@ -94,3 +94,28 @@ refuses `-Portable` with a tree that is not a portable build.
 - `.\build.cmd` -> `BUILD SUCCEEDED`; `.\build.cmd portable` -> `BUILD SUCCEEDED`.
 - `saltests` -> `saltests: 287800 checks, 0 failed`.
 - No UI string, menu or dialog changed: no `.slt` refresh (stop-rules §2.13 not triggered).
+
+## Review
+
+Review 1 (independent agent, refute-first): **no MUST, no SHOULD**. It re-ran the measurement on a fresh
+build and a copy of the probe with four extra rows - 13 PASS / 0 FAIL (`probe/result_review.txt`):
+`REV-NESTED` (F and the storage both unreadable, refresh: two boxes, the panel at `pd:\TC Fake Device`,
+one level per pass), `REV-STARTUP` (started in the unreadable folder: the storage, no hang), `REV-CD3`
+(path typed in Change Directory, mode 3: one box, the storage, no "file not found"), `REV-RECOVER` (the
+folder fails once, the bad object removed, opened again: no box, F listed - the record is used once).
+Its negative control (HEAD with the three leak-fix lines removed, own worktree and build folder):
+`LIST-FAIL` END FAIL, 140 "Detected memory leaks!" boxes (`probe/result_review_negleak.txt`) - the probe
+catches a missing leak fix. Callers enumerated: the core's only `ListCurrentPath` caller is
+`ChangeAndListPathOnFS`, which always calls `ChangePath` next; no double free (`OpenedPDCounter` balanced).
+NOTEs and what was done:
+1. A nested failure shows one box per level (measured: two); an unplugged phone might show up to three
+   before the device list (reasoning) - where it used to hang. Accepted (each box names a different
+   folder; no new design inside this item).
+2. The `saltests` rule is a truth table; `Equals` / `CutLastComponent` / the record's lifetime are covered
+   by the probe rows (and the reviewer's four extra rows). Accepted.
+3. The spec's edge case said a device's own root has nothing shorter; it is shortened to the device list,
+   only the device list returns FALSE. Fixed (spec wording).
+4. The probe stops at `Get-FileHash` when started with `powershell.exe` from a PowerShell 7 session
+   (inherited module path); environment, not the feature. Accepted (the run's own runs were not affected).
+5. Closing work owed (step 8) - done below.
+After the review `git status --short` was empty (the reviewer edited nothing in the tree).

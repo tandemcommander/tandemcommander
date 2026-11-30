@@ -37,9 +37,10 @@ one error box names the folder, and the panel ends in the parent folder.
 
 ### Edge Cases
 
-- The listing that fails is the topmost level the plug-in has (the list of devices, or a device's own
-  root): there is nothing shorter to go to; the plug-in reports that no path is accessible and the
-  core's existing handling of an inaccessible file system takes over (no loop).
+- The listing that fails is a device's own root: it is shortened to the list of devices. The listing
+  that fails is the list of devices itself (the topmost level): there is nothing shorter to go to; the
+  plug-in reports that no path is accessible and the core's existing handling of an inaccessible file
+  system takes over (no loop). (Wording corrected after review 1, NOTE 3.)
 - The parent of the failing folder cannot be listed either: the path is shortened again, one level per
   pass, until a level lists or none is left - the number of passes is bounded by the path's depth.
 - A path that fails while it is being walked to (an ancestor's listing fails before the folder is
