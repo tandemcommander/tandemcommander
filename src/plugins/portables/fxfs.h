@@ -580,6 +580,11 @@ namespace Fx
             return *m_currentPath;
         }
 
+        bool WINAPI HasCurrentPath() const // feature 433
+        {
+            return m_currentPath != nullptr;
+        }
+
         bool WINAPI IsCalledFromDisconnectDialog() const
         {
             return m_calledFromDisconnectDialog;

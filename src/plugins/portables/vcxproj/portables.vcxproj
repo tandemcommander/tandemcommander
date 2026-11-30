@@ -144,6 +144,12 @@
     </ClCompile>
     <ClCompile Include="..\wpdfs.cpp">
     </ClCompile>
+    <ClCompile Include="..\wpdobjects.cpp">
+    </ClCompile>
+    <ClCompile Include="..\wpdops.cpp">
+    </ClCompile>
+    <ClCompile Include="..\wpdfake.cpp">
+    </ClCompile>
     <ClCompile Include="..\wpdfscontentlevel.cpp">
     </ClCompile>
     <ClCompile Include="..\wpdfsdevicelevel.cpp">
@@ -197,6 +203,12 @@
     <ClInclude Include="..\wpddeviceicons.h">
     </ClInclude>
     <ClInclude Include="..\wpdfs.h">
+    </ClInclude>
+    <ClInclude Include="..\wpdobjects.h">
+    </ClInclude>
+    <ClInclude Include="..\wpdops.h">
+    </ClInclude>
+    <ClInclude Include="..\wpdfake.h">
     </ClInclude>
     <ClInclude Include="..\wpdfscontentlevel.h">
     </ClInclude>

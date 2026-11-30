@@ -15,6 +15,7 @@
 #include "device.h"
 #include "versinfo.rh2"
 #include "wpdhelpers.h"
+#include "wpdfake.h" // feature 433: the simulated device of the Debug build
 
 using namespace ATL;
 
@@ -153,6 +154,14 @@ HRESULT WINAPI CWpdDevice::Open(_Out_ IPortableDevice** device_, _In_opt_ DWORD 
     HRESULT hr, hr2;
     CComPtr<IPortableDeviceValues> clientInfo;
     CComPtr<IPortableDevice> device;
+
+#ifdef _DEBUG
+    if (WpdFakeIsFakeId(m_pwzPnpId)) // feature 433
+    {
+        UNREFERENCED_PARAMETER(access);
+        return WpdFakeOpenDevice(device_);
+    }
+#endif
 
     if (!s_bFTMFailed)
     {
@@ -448,11 +457,16 @@ HRESULT WINAPI CWpdDeviceList::Update()
         return hr;
     }
 
-    PWSTR* devicePnpIds = new PWSTR[count];
+    PWSTR* devicePnpIds = new PWSTR[count + 1]; // feature 433: + the simulated device (Debug)
     hr = devMgr->GetDevices(devicePnpIds, &count);
     _ASSERTE(SUCCEEDED(hr));
     if (SUCCEEDED(hr))
     {
+#ifdef _DEBUG
+        PWSTR fakeId = WpdFakeAllocPnpId();
+        if (fakeId != nullptr)
+            devicePnpIds[count++] = fakeId;
+#endif
         UpdateList(devicePnpIds, count, devMgr);
         m_bForceUpdate = false;
     }

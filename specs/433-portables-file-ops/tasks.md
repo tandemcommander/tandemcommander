@@ -45,7 +45,7 @@
 
 ## Phase 7: Polish
 
-- [ ] T015 Probe `specs/433-portables-file-ops/probe/wpd433_probe.ps1` (all rows above, registry backup/restore) - run before (on main's build: services missing) and after
+- [ ] T015 Probe `specs/433-portables-file-ops/probe/wpd433_probe.ps1` (all rows above plus LEVEL - an operation on the storage level is refused; registry backup/restore; the unplugged device is stood in for by the `~failread` / `~failwrite` seams) - run before (on main's build: services missing) and after
 - [ ] T016 Translations: stop-rules §2.13 for module `portables`; `build.cmd full`
 - [ ] T017 Encoding guard, build, saltests; clang-format of the new code
 - [ ] T018 Independent review (SKILL step 7), fixes; fix-log, FEATURE-HISTORY, CHANGELOG, release checklist line (real phone)

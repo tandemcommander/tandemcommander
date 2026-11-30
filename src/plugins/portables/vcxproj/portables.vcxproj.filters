@@ -48,6 +48,15 @@
     <ClCompile Include="..\wpdfs.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
+    <ClCompile Include="..\wpdobjects.cpp">
+      <Filter>cpp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\wpdops.cpp">
+      <Filter>cpp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\wpdfake.cpp">
+      <Filter>cpp</Filter>
+    </ClCompile>
     <ClCompile Include="..\fx.cpp">
       <Filter>cpp\fx</Filter>
     </ClCompile>
@@ -120,6 +129,15 @@
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\wpdfs.h">
+      <Filter>h</Filter>
+    </ClInclude>
+    <ClInclude Include="..\wpdobjects.h">
+      <Filter>h</Filter>
+    </ClInclude>
+    <ClInclude Include="..\wpdops.h">
+      <Filter>h</Filter>
+    </ClInclude>
+    <ClInclude Include="..\wpdfake.h">
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\fx.h">

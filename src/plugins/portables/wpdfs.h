@@ -16,6 +16,8 @@
 #include "fx.h"
 #include "fxfs.h"
 
+class CWpdDevice;
+
 class CWpdFS final : public TFxPluginFSInterface<CWpdFS>
 {
 protected:
@@ -29,13 +31,40 @@ protected:
         int level,
         bool forceRefresh) override;
 
+    // feature 433: "pd:<current path>" for messages (UTF-8)
+    std::string WINAPI DisplayDir() const;
+
+    // feature 433: the device folder the panel shows; false (and a message) when it is not a
+    // folder on a storage
+    bool WINAPI ResolveCurrentFolder(HWND parent, CWpdDevice** device, std::wstring& folderId);
+
 public:
     CWpdFS(CFxPluginInterfaceForFS& owner);
 
+    // feature 433: the file operations (the plug-in was browse-only)
     enum _SupportedServices
     {
-        SUPPORTED_SERVICES = 0U
+        SUPPORTED_SERVICES = FS_SERVICE_COPYFROMFS | FS_SERVICE_MOVEFROMFS |
+                             FS_SERVICE_COPYFROMDISKTOFS | FS_SERVICE_MOVEFROMDISKTOFS |
+                             FS_SERVICE_DELETE | FS_SERVICE_CREATEDIR | FS_SERVICE_QUICKRENAME
     };
+
+    virtual BOOL WINAPI CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HWND parent, int panel,
+                                         int selectedFiles, int selectedDirs, char* targetPath,
+                                         BOOL& operationMask, BOOL& cancelOrHandlePath, HWND dropTarget) override;
+
+    virtual BOOL WINAPI CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char* fsName, HWND parent,
+                                               const char* sourcePath, SalEnumSelection2 next, void* nextParam,
+                                               int sourceFiles, int sourceDirs, char* targetPath,
+                                               BOOL* invalidPathOrCancel) override;
+
+    virtual BOOL WINAPI Delete(const char* fsName, int mode, HWND parent, int panel, int selectedFiles,
+                               int selectedDirs, BOOL& cancelOrError) override;
+
+    virtual BOOL WINAPI CreateDir(const char* fsName, int mode, HWND parent, char* newName, BOOL& cancel) override;
+
+    virtual BOOL WINAPI QuickRename(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
+                                    char* newName, BOOL& cancel) override;
 
     static PCTSTR SUGGESTED_NAME;
 };

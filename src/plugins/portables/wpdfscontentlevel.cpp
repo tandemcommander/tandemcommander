@@ -29,7 +29,7 @@ CWpdBaseContentItem::CWpdBaseContentItem(
     WPDFS_LEVEL level,
     CWpdDevice* device,
     PCWSTR objectId,
-    IPortableDeviceValues* values) : CWpdItem(WPDFS_LEVEL_CONTENT),
+    IPortableDeviceValues* values) : CWpdItem(level), // feature 433: a storage was "content" (the level was ignored)
                                      m_device(device),
                                      m_objectId(objectId),
                                      m_flags(0U),

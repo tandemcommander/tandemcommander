@@ -1,0 +1,1193 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+/*
+	Windows Portable Devices Plugin
+
+	wpdops.cpp
+	Feature 433: the file operations (see wpdops.h). Data safety (CLAUDE.md
+	"Never lose the user's data"):
+	- a disk file is replaced through a temporary file beside it that takes its
+	  place only when complete (salsafereplace.h, rule 105);
+	- a device file is replaced by renaming it aside, writing the new one under
+	  the name, and only then deleting the old one by its object id; a failed
+	  write gives the old one its name back;
+	- the source of a move goes only after its copy is confirmed complete (the
+	  size), a folder only when everything in it is gone;
+	- a device folder is deleted only when everything in it was deleted; one that
+	  cannot be listed whole is not deleted;
+	- a device name Windows cannot hold is refused, never changed; nothing is cut.
+*/
+
+#include "precomp.h"
+#include "fxfs.h"
+#include "wpdfs.h"
+#include "wpdfscontentlevel.h"
+#include "wpdops.h"
+#include "lang/lang.rh"
+#include "../../common/salwpdrules.h"
+#include "../../common/salsafereplace.h"
+#include "../../common/salrandom.h"
+#include <splunicode.h>
+#include <splloadstru8.h>
+
+using namespace ATL;
+
+extern CWpdDeviceList g_oDeviceList;
+
+#define WPD_MAX_DEPTH 128
+
+// ---------------------------------------------------------------------------- texts
+
+const char* WpdText(int id)
+{
+    return SplLoadStrU8(SalamanderGeneral, FxGetLangInstance(), id);
+}
+
+std::string WpdFormat(int id, const std::string& arg)
+{
+    const char* fmt = WpdText(id);
+    size_t n = strlen(fmt) + arg.size() + 16;
+    std::string out(n, '\0');
+    _snprintf_s(&out[0], n, _TRUNCATE, fmt, arg.c_str()); // the buffer holds the whole text: nothing is cut
+    out.resize(strlen(out.c_str()));
+    return out;
+}
+
+void WpdMessage(HWND parent, const std::string& text)
+{
+    SalamanderGeneral->SalMessageBox(parent, text.c_str(), WpdText(IDS_ERRTITLE), MB_OK | MB_ICONEXCLAMATION);
+}
+
+static std::string U8(const std::wstring& w)
+{
+    std::string s;
+    char* p = SplWToU8Alloc(w.c_str());
+    if (p != nullptr)
+    {
+        s = p;
+        free(p);
+    }
+    return s;
+}
+
+static bool W(const char* u8, std::wstring& w)
+{
+    WCHAR* p = SplU8ToWAlloc(u8);
+    if (p == nullptr)
+        return false;
+    w = p;
+    free(p);
+    return true;
+}
+
+static std::string SysText(DWORD err)
+{
+    return WpdErrorTextU8(HRESULT_FROM_WIN32(err));
+}
+
+// a local path for the wide file API: always the \\?\ form (no MAX_PATH limit, no normalization -
+// the paths come normalized from the core and from the disk itself)
+static std::wstring LongW(const std::wstring& p)
+{
+    if (p.compare(0, 4, L"\\\\?\\") == 0)
+        return p;
+    if (p.size() >= 2 && p[0] == L'\\' && p[1] == L'\\')
+        return L"\\\\?\\UNC\\" + p.substr(2);
+    return L"\\\\?\\" + p;
+}
+
+static std::wstring StripLongW(const std::wstring& p)
+{
+    if (p.compare(0, 8, L"\\\\?\\UNC\\") == 0)
+        return L"\\\\" + p.substr(8);
+    if (p.compare(0, 4, L"\\\\?\\") == 0)
+        return p.substr(4);
+    return p;
+}
+
+static std::string JoinU8(const std::string& dir, const std::string& name)
+{
+    if (!dir.empty() && dir.back() == '\\')
+        return dir + name;
+    return dir + "\\" + name;
+}
+
+static std::wstring JoinW(const std::wstring& dir, const std::wstring& name)
+{
+    if (!dir.empty() && dir.back() == L'\\')
+        return dir + name;
+    return dir + L"\\" + name;
+}
+
+bool WpdIsPlainValidName(const char* nameU8)
+{
+    if (nameU8 == nullptr || nameU8[0] == 0 || strchr(nameU8, '\\') != nullptr || strchr(nameU8, '/') != nullptr)
+        return false;
+    return SalamanderGeneral->SalIsValidFileNameComponent(nameU8) != FALSE;
+}
+
+// "12 345, 30.11.2026, 10:00:00" for the overwrite question
+static std::string FileDataText(bool hasSize, ULONGLONG size, bool hasTime, const FILETIME& utc)
+{
+    std::string s;
+    if (hasSize)
+    {
+        char num[64];
+        CQuadWord q;
+        q.Set((DWORD)(size & 0xFFFFFFFF), (DWORD)(size >> 32));
+        s = SalamanderGeneral->NumberToStr(num, q);
+    }
+    FILETIME local;
+    SYSTEMTIME st;
+    if (hasTime && FileTimeToLocalFileTime(&utc, &local) && FileTimeToSystemTime(&local, &st))
+    {
+        WCHAR d[80], t[80];
+        if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, nullptr, d, _countof(d)) > 0 &&
+            GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, nullptr, t, _countof(t)) > 0)
+        {
+            if (!s.empty())
+                s += ", ";
+            s += U8(d) + ", " + U8(t);
+        }
+    }
+    return s;
+}
+
+// ---------------------------------------------------------------------------- the operation
+
+enum CXfer
+{
+    xOk = 0,      // done
+    xSkipped = 1, // the user skipped it - the source stays, not an error
+    xFailed = 2,  // an error (reported), or the operation was cancelled
+};
+
+static CXfer Agg(CXfer a, CXfer b)
+{
+    return a > b ? a : b;
+}
+
+class CWpdOp
+{
+public:
+    HWND Parent;
+    bool Cancelled = false;
+    bool Failed = false;
+    bool OverAll = false, OverSkipAll = false, ErrSkipAll = false;
+    bool NonEmptyAll = false, NonEmptySkipAll = false;
+    BOOL ConfirmOverwrite = TRUE, ConfirmNonEmpty = TRUE;
+    std::vector<BYTE> Buf;
+    bool WaitShown = false;
+
+    explicit CWpdOp(HWND parent) : Parent(parent)
+    {
+        BOOL b;
+        if (SalamanderGeneral->GetConfigParameter(SALCFG_CNFRMFILEOVER, &b, sizeof(b), nullptr))
+            ConfirmOverwrite = b;
+        if (SalamanderGeneral->GetConfigParameter(SALCFG_CNFRMNEDIRDEL, &b, sizeof(b), nullptr))
+            ConfirmNonEmpty = b;
+    }
+    ~CWpdOp()
+    {
+        if (WaitShown)
+            SalamanderGeneral->DestroySafeWaitWindow();
+    }
+    void Wait(int fmtId, const std::string& name)
+    {
+        std::string text = WpdFormat(fmtId, name);
+        if (!WaitShown)
+        {
+            SalamanderGeneral->CreateSafeWaitWindow(text.c_str(), WpdText(IDS_ERRTITLE), 500, TRUE,
+                                                    SalamanderGeneral->GetMainWindowHWND());
+            WaitShown = true;
+        }
+        else
+            SalamanderGeneral->SetSafeWaitWindowText(text.c_str());
+    }
+    bool CheckCancel()
+    {
+        if (!Cancelled && WaitShown && SalamanderGeneral->GetSafeWaitWindowClosePressed())
+            Cancelled = true;
+        return Cancelled;
+    }
+    // an item failed: Skip / Skip all / Cancel
+    void Error(const std::string& name, const std::string& text)
+    {
+        Failed = true;
+        if (ErrSkipAll || Cancelled)
+            return;
+        int r = SalamanderGeneral->DialogError(Parent, BUTTONS_SKIPCANCEL, name.c_str(), text.c_str(), WpdText(IDS_ERRTITLE));
+        if (r == DIALOG_SKIPALL)
+            ErrSkipAll = true;
+        else if (r != DIALOG_SKIP)
+            Cancelled = true;
+    }
+    // TRUE = replace the existing 'target'
+    bool AskOverwrite(const std::string& target, const std::string& targetData, const std::string& source,
+                      const std::string& sourceData)
+    {
+        if (OverAll || !ConfirmOverwrite)
+            return true;
+        if (OverSkipAll)
+            return false;
+        int r = SalamanderGeneral->DialogOverwrite(Parent, BUTTONS_YESALLSKIPCANCEL, target.c_str(), targetData.c_str(),
+                                                   source.c_str(), sourceData.c_str());
+        switch (r)
+        {
+        case DIALOG_ALL:
+            OverAll = true;
+            return true;
+        case DIALOG_YES:
+            return true;
+        case DIALOG_SKIPALL:
+            OverSkipAll = true;
+            return false;
+        case DIALOG_SKIP:
+            return false;
+        default:
+            Cancelled = true;
+            return false;
+        }
+    }
+    BYTE* Buffer(DWORD optimal, DWORD& size)
+    {
+        size = optimal;
+        if (size < 64 * 1024)
+            size = 64 * 1024;
+        if (size > 1024 * 1024)
+            size = 1024 * 1024;
+        if (Buf.size() < size)
+            Buf.resize(size);
+        return Buf.data();
+    }
+    bool Ok() const { return !Failed && !Cancelled; }
+};
+
+// ---------------------------------------------------------------------------- the panel
+
+bool WpdCollectPanelItems(HWND parent, int panel, int selectedFiles, int selectedDirs, std::vector<CWpdSelItem>& items)
+{
+    items.clear();
+    std::vector<const CFileData*> files;
+    BOOL isDir = FALSE;
+    if (selectedFiles == 0 && selectedDirs == 0)
+    {
+        const CFileData* f = SalamanderGeneral->GetPanelFocusedItem(panel, &isDir);
+        if (f != nullptr)
+            files.push_back(f);
+    }
+    else
+    {
+        int index = 0;
+        const CFileData* f;
+        while ((f = SalamanderGeneral->GetPanelSelectedItem(panel, &index, &isDir)) != nullptr)
+            files.push_back(f);
+    }
+    for (const CFileData* f : files)
+    {
+        auto* item = reinterpret_cast<CFxItem*>(f->PluginData);
+        if (item == nullptr || !static_cast<CWpdItem*>(item)->IsContent())
+        {
+            items.clear();
+            WpdMessage(parent, WpdText(IDS_ERRNOTCONTENT));
+            return false;
+        }
+        auto* c = static_cast<CWpdBaseContentItem*>(static_cast<CWpdItem*>(item));
+        CWpdSelItem s;
+        s.Device = c->GetDeviceNoAddRef();
+        s.Id = c->GetObjectId();
+        s.NameU8 = f->Name;
+        if (!items.empty() && s.Device != items[0].Device) // (one panel shows one device)
+        {
+            items.clear();
+            WpdMessage(parent, WpdText(IDS_ERRNOTCONTENT));
+            return false;
+        }
+        items.push_back(s);
+    }
+    return !items.empty();
+}
+
+static bool NameMatchesU8(const std::wstring& w, const std::string& u8)
+{
+    std::wstring w2;
+    return W(u8.c_str(), w2) && SalWpdNameEqual(w.c_str(), w2.c_str());
+}
+
+HRESULT WpdResolveFolder(const std::vector<std::string>& comps, CWpdDevice** device, std::wstring& folderId)
+{
+    *device = nullptr;
+    folderId.clear();
+    if (comps.size() < 2)
+        return S_FALSE; // the root or a device: no folder for files
+    HRESULT hr = g_oDeviceList.Update();
+    if (FAILED(hr))
+        return hr;
+    CWpdDevice* found = nullptr;
+    for (unsigned i = 0; i < g_oDeviceList.GetCount() && found == nullptr; i++)
+    {
+        CWpdDevice* d = g_oDeviceList.GetDeviceNoAddRef(i);
+        if (d->IsHidden())
+            continue;
+        CFxString name; // the name the panel shows (CWpdDeviceItem::GetName)
+        d->GetFriendlyName(name);
+        std::wstring wname;
+        if (!name.IsEmpty())
+            W(name.GetString(), wname);
+        else
+            wname = d->GetPnpId();
+        if (NameMatchesU8(wname, comps[0]))
+            found = d;
+    }
+    if (found == nullptr)
+        return S_FALSE;
+    CWpdObjects obj(found);
+    if (FAILED(obj.OpenResult()))
+        return obj.OpenResult();
+    std::wstring parent = WPD_DEVICE_OBJECT_ID;
+    for (size_t level = 1; level < comps.size(); level++)
+    {
+        std::vector<CWpdObjectInfo> kids;
+        hr = obj.List(parent, kids);
+        if (FAILED(hr))
+            return hr;
+        const CWpdObjectInfo* match = nullptr;
+        for (const CWpdObjectInfo& k : kids)
+        {
+            if (level == 1 ? !k.IsStorage : !k.IsFolder)
+                continue;
+            if (NameMatchesU8(k.Name, comps[level]))
+            {
+                match = &k;
+                break;
+            }
+        }
+        if (match == nullptr)
+            return S_FALSE;
+        parent = match->Id;
+    }
+    found->AddRef();
+    *device = found;
+    folderId = parent;
+    return S_OK;
+}
+
+// ---------------------------------------------------------------------------- device -> disk
+
+static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& info, const std::wstring& localPath,
+                          const std::string& srcDisp, const std::string& dstDisp, bool move)
+{
+    op.Wait(IDS_WAITCOPYFROM, srcDisp);
+    if (op.CheckCancel())
+        return xFailed;
+    std::wstring lp = LongW(localPath);
+    WIN32_FILE_ATTRIBUTE_DATA fad;
+    bool existed = false;
+    if (GetFileAttributesExW(lp.c_str(), GetFileExInfoStandard, &fad))
+    {
+        if (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+        {
+            op.Error(dstDisp, WpdText(IDS_ERRISFOLDER));
+            return xFailed;
+        }
+        ULONGLONG localSize = ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
+        if (!op.AskOverwrite(dstDisp, FileDataText(true, localSize, true, fad.ftLastWriteTime), srcDisp,
+                             FileDataText(info.HasSize, info.Size, info.HasTime, info.LastWrite)))
+            return op.Cancelled ? xFailed : xSkipped;
+        existed = true;
+    }
+
+    CComPtr<IStream> in;
+    DWORD optimal = 0;
+    HRESULT hr = obj.OpenRead(info.Id, &in, &optimal);
+    if (FAILED(hr))
+    {
+        op.Error(srcDisp, WpdFormat(IDS_ERRREAD, WpdErrorTextU8(hr)));
+        return xFailed;
+    }
+
+    // an existing file keeps its content until the new one is complete (rule 105)
+    WCHAR* temp = nullptr;
+    HANDLE h = INVALID_HANDLE_VALUE;
+    if (existed)
+    {
+        DWORD e = ERROR_SUCCESS;
+        if (!SalCreateTempNextToW(lp.c_str(), L"tcwpd", &temp, &h, &e))
+        {
+            op.Error(dstDisp, WpdFormat(IDS_ERRLOCALCREATE, SysText(e)));
+            return xFailed;
+        }
+    }
+    else
+    {
+        h = CreateFileW(lp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (h == INVALID_HANDLE_VALUE)
+        {
+            op.Error(dstDisp, WpdFormat(IDS_ERRLOCALCREATE, SysText(GetLastError())));
+            return xFailed;
+        }
+    }
+
+    bool ok = true;
+    bool reported = false;
+    ULONGLONG copied = 0;
+    DWORD chunk;
+    BYTE* buf = op.Buffer(optimal, chunk);
+    for (;;)
+    {
+        if (op.CheckCancel())
+        {
+            ok = false;
+            break;
+        }
+        ULONG got = 0;
+        hr = in->Read(buf, chunk, &got);
+        if (FAILED(hr))
+        {
+            ok = false;
+            reported = true;
+            op.Error(srcDisp, WpdFormat(IDS_ERRREAD, WpdErrorTextU8(hr)));
+            break;
+        }
+        if (got == 0) // (a short read with S_FALSE is not the end - only no data is)
+            break;
+        DWORD written = 0;
+        if (!WriteFile(h, buf, got, &written, nullptr) || written != got)
+        {
+            DWORD e = GetLastError();
+            ok = false;
+            reported = true;
+            op.Error(dstDisp, WpdFormat(IDS_ERRLOCALWRITE, SysText(e)));
+            break;
+        }
+        copied += got;
+    }
+    in.Release();
+    if (ok && info.HasSize && copied != info.Size) // the device stopped early without an error
+    {
+        ok = false;
+        reported = true;
+        op.Error(srcDisp, WpdText(IDS_ERRINCOMPLETE));
+    }
+    if (ok && info.HasTime)
+        SetFileTime(h, nullptr, nullptr, &info.LastWrite);
+    DWORD closeErr = ERROR_SUCCESS;
+    if (ok && (move || temp != nullptr) && !FlushFileBuffers(h))
+        closeErr = GetLastError();
+    if (!CloseHandle(h) && closeErr == ERROR_SUCCESS)
+        closeErr = GetLastError();
+    if (ok && closeErr != ERROR_SUCCESS)
+    {
+        ok = false;
+        reported = true;
+        op.Error(dstDisp, WpdFormat(IDS_ERRLOCALWRITE, SysText(closeErr)));
+    }
+    if (!ok)
+    {
+        // only what this operation created goes: the temporary file, or the new partial file
+        DeleteFileW(temp != nullptr ? temp : lp.c_str());
+        free(temp);
+        if (!reported)
+            op.Failed = true; // cancelled
+        return xFailed;
+    }
+    if (temp != nullptr)
+    {
+        DWORD e = ERROR_SUCCESS;
+        CSalReplaceResult rr = SalReplaceWithTempW(lp.c_str(), temp, TRUE, FALSE, &e);
+        if (rr == srrLeftAtTemp) // the old file is gone, the new content is only in the temporary file: kept
+        {
+            op.Error(dstDisp, WpdFormat(IDS_ERRLEFTATTEMP, U8(StripLongW(temp))));
+            free(temp);
+            return xFailed;
+        }
+        if (rr != srrDone)
+        {
+            if (rr == srrFailedKept)
+                DeleteFileW(temp);
+            op.Error(dstDisp, WpdFormat(IDS_ERRLOCALWRITE, SysText(e)));
+            free(temp);
+            return xFailed;
+        }
+        free(temp);
+    }
+    if (move)
+    {
+        // the source goes only when the device confirms the size that arrived (asked again now)
+        CWpdObjectInfo now;
+        if (FAILED(obj.GetInfo(info.Id, now)) || !SalWpdMoveMayRemoveSource(now.HasSize, now.Size, copied))
+        {
+            op.Error(srcDisp, WpdText(IDS_ERRMOVEKEPT));
+            return xFailed;
+        }
+        hr = obj.DeleteOne(info.Id);
+        if (FAILED(hr))
+        {
+            op.Error(srcDisp, WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));
+            return xFailed;
+        }
+    }
+    return xOk;
+}
+
+static CXfer DownloadItem(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& info, const std::wstring& localDir,
+                          const std::string& srcDispDir, const std::string& dstDispDir, int depth, bool move)
+{
+    if (op.CheckCancel())
+        return xFailed;
+    std::string nameU8 = U8(info.Name);
+    std::string srcDisp = JoinU8(srcDispDir, nameU8);
+    std::string dstDisp = JoinU8(dstDispDir, nameU8);
+    // a name Windows cannot hold is refused, never changed (another name would be another file)
+    if (info.Name.empty() || !SalamanderGeneral->SalIsValidFileNameComponent(nameU8.c_str()))
+    {
+        op.Error(srcDisp, WpdText(IDS_ERRBADNAME));
+        return xFailed;
+    }
+    std::wstring localPath = JoinW(localDir, info.Name);
+    if (!info.IsFolder)
+        return DownloadFile(op, obj, info, localPath, srcDisp, dstDisp, move);
+
+    if (depth >= WPD_MAX_DEPTH)
+    {
+        op.Error(srcDisp, WpdText(IDS_ERRTOODEEP));
+        return xFailed;
+    }
+    op.Wait(IDS_WAITCOPYFROM, srcDisp);
+    std::wstring lp = LongW(localPath);
+    DWORD attr = GetFileAttributesW(lp.c_str());
+    if (attr == INVALID_FILE_ATTRIBUTES)
+    {
+        if (!CreateDirectoryW(lp.c_str(), nullptr))
+        {
+            op.Error(dstDisp, WpdFormat(IDS_ERRLOCALMKDIR, SysText(GetLastError())));
+            return xFailed;
+        }
+    }
+    else if (!(attr & FILE_ATTRIBUTE_DIRECTORY))
+    {
+        op.Error(dstDisp, WpdText(IDS_ERRISFILE));
+        return xFailed;
+    }
+    std::vector<CWpdObjectInfo> kids;
+    HRESULT hr = obj.List(info.Id, kids);
+    if (FAILED(hr))
+    {
+        op.Error(srcDisp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+        return xFailed;
+    }
+    CXfer r = xOk;
+    for (const CWpdObjectInfo& k : kids)
+    {
+        if (op.CheckCancel())
+            return xFailed;
+        r = Agg(r, DownloadItem(op, obj, k, localPath, srcDisp, dstDisp, depth + 1, move));
+    }
+    if (op.Cancelled)
+        return xFailed;
+    if (move && r == xOk) // everything in it moved: the folder goes (a folder not empty is refused by the device)
+    {
+        hr = obj.DeleteOne(info.Id);
+        if (FAILED(hr))
+        {
+            op.Error(srcDisp, WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));
+            return xFailed;
+        }
+    }
+    return r;
+}
+
+bool WpdDownload(HWND parent, const std::vector<CWpdSelItem>& items, const std::string& srcDisplayDir,
+                 const char* targetDirU8, bool move)
+{
+    if (items.empty())
+        return false;
+    CWpdOp op(parent);
+    std::wstring targetW;
+    if (!W(targetDirU8, targetW) || targetW.empty())
+    {
+        WpdMessage(parent, WpdText(IDS_ERRTOOLONG));
+        return false;
+    }
+    std::string dstDispDir = targetDirU8;
+    CWpdObjects obj(items[0].Device);
+    if (FAILED(obj.OpenResult()))
+    {
+        WpdMessage(parent, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
+        return false;
+    }
+    for (const CWpdSelItem& it : items)
+    {
+        if (op.CheckCancel())
+            break;
+        CWpdObjectInfo info;
+        HRESULT hr = obj.GetInfo(it.Id, info);
+        if (FAILED(hr))
+        {
+            op.Error(JoinU8(srcDisplayDir, it.NameU8), WpdFormat(IDS_ERRREAD, WpdErrorTextU8(hr)));
+            continue;
+        }
+        DownloadItem(op, obj, info, targetW, srcDisplayDir, dstDispDir, 0, move);
+    }
+    return op.Ok();
+}
+
+// ---------------------------------------------------------------------------- disk -> device
+
+static const CWpdObjectInfo* FindKid(const std::vector<CWpdObjectInfo>& kids, const std::wstring& name)
+{
+    for (const CWpdObjectInfo& k : kids)
+        if (SalWpdNameEqual(k.Name.c_str(), name.c_str()))
+            return &k;
+    return nullptr;
+}
+
+static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPath, const std::wstring& name,
+                        const std::wstring& parentId, std::vector<CWpdObjectInfo>& kids, const std::string& srcDisp,
+                        const std::string& dstDisp, bool move)
+{
+    op.Wait(IDS_WAITCOPYTO, srcDisp);
+    if (op.CheckCancel())
+        return xFailed;
+    std::wstring lp = LongW(localPath);
+    WIN32_FILE_ATTRIBUTE_DATA fad;
+    if (!GetFileAttributesExW(lp.c_str(), GetFileExInfoStandard, &fad))
+    {
+        op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(GetLastError())));
+        return xFailed;
+    }
+    ULONGLONG size = ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
+
+    bool replacing = false;
+    CWpdObjectInfo old;
+    if (const CWpdObjectInfo* ex = FindKid(kids, name))
+    {
+        if (ex->IsFolder)
+        {
+            op.Error(dstDisp, WpdText(IDS_ERRISFOLDER));
+            return xFailed;
+        }
+        if (!op.AskOverwrite(dstDisp, FileDataText(ex->HasSize, ex->Size, ex->HasTime, ex->LastWrite), srcDisp,
+                             FileDataText(true, size, true, fad.ftLastWriteTime)))
+            return op.Cancelled ? xFailed : xSkipped;
+        replacing = true;
+        old = *ex;
+    }
+
+    HANDLE lf = CreateFileW(lp.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+    if (lf == INVALID_HANDLE_VALUE)
+    {
+        op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(GetLastError())));
+        return xFailed;
+    }
+
+    // the old file is renamed aside first; it is deleted only when the new one is in place
+    std::wstring aside;
+    if (replacing)
+    {
+        for (int i = 0; i < 16; i++)
+        {
+            DWORD rnd = 0;
+            SalGenRandom(&rnd, sizeof(rnd));
+            aside = SalWpdAsideName(rnd);
+            if (FindKid(kids, aside) == nullptr)
+                break;
+        }
+        HRESULT hr = obj.Rename(old.Id, aside);
+        if (FAILED(hr))
+        {
+            CloseHandle(lf);
+            op.Error(dstDisp, WpdFormat(IDS_ERRWRITE, WpdErrorTextU8(hr)));
+            return xFailed;
+        }
+    }
+
+    CComPtr<IStream> out;
+    DWORD optimal = 0;
+    HRESULT hr = obj.CreateFile(parentId, name, size, &out, &optimal);
+    HRESULT failHr = hr;
+    bool ok = SUCCEEDED(hr);
+    DWORD localErr = ERROR_SUCCESS;
+    ULONGLONG sent = 0;
+    if (ok)
+    {
+        DWORD chunk;
+        BYTE* buf = op.Buffer(optimal, chunk);
+        for (;;)
+        {
+            if (op.CheckCancel())
+            {
+                ok = false;
+                failHr = S_OK;
+                break;
+            }
+            DWORD got = 0;
+            if (!ReadFile(lf, buf, chunk, &got, nullptr))
+            {
+                localErr = GetLastError();
+                ok = false;
+                break;
+            }
+            if (got == 0)
+                break;
+            ULONG written = 0;
+            hr = out->Write(buf, got, &written);
+            if (FAILED(hr) || written != got)
+            {
+                failHr = FAILED(hr) ? hr : E_FAIL;
+                ok = false;
+                break;
+            }
+            sent += got;
+        }
+        if (ok && sent != size) // the local file changed while it was read
+        {
+            ok = false;
+            localErr = ERROR_INVALID_DATA;
+        }
+    }
+    std::wstring newId;
+    if (ok)
+    {
+        hr = obj.Commit(out, newId);
+        if (FAILED(hr))
+        {
+            ok = false;
+            failHr = hr;
+        }
+    }
+    out.Release(); // without a commit the device discards the data
+    CloseHandle(lf);
+
+    if (!ok)
+    {
+        if (localErr != ERROR_SUCCESS)
+            op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(localErr)));
+        else if (failHr != S_OK)
+            op.Error(dstDisp, WpdFormat(IDS_ERRWRITE, WpdErrorTextU8(failHr)));
+        else
+            op.Failed = true; // cancelled
+        if (replacing)
+        {
+            HRESULT back = obj.Rename(old.Id, old.Name);
+            if (FAILED(back)) // the old file stays under the aside name - nothing is lost, the user is told
+            {
+                // said even after Cancel or "Skip all": the user must learn the file's new name
+                bool wasCancelled = op.Cancelled, wasSkipAll = op.ErrSkipAll;
+                op.Cancelled = false;
+                op.ErrSkipAll = false;
+                op.Error(dstDisp, WpdFormat(IDS_ERRASIDE, U8(aside)));
+                op.Cancelled = op.Cancelled || wasCancelled;
+                op.ErrSkipAll = op.ErrSkipAll || wasSkipAll;
+                for (CWpdObjectInfo& k : kids)
+                    if (k.Id == old.Id)
+                        k.Name = aside;
+            }
+        }
+        return xFailed;
+    }
+
+    CWpdObjectInfo ni;
+    bool haveNew = SUCCEEDED(obj.GetInfo(newId, ni));
+    bool verified = haveNew && SalWpdMoveMayRemoveSource(ni.HasSize, ni.Size, size);
+    if (!haveNew)
+    {
+        ni.Id = newId;
+        ni.Name = name;
+    }
+    if (replacing)
+    {
+        for (CWpdObjectInfo& k : kids)
+            if (k.Id == old.Id)
+                k = ni;
+    }
+    else
+        kids.push_back(ni);
+
+    CXfer r = xOk;
+    if (haveNew && ni.HasSize && ni.Size != size)
+    {
+        op.Error(dstDisp, WpdText(IDS_ERRINCOMPLETE));
+        r = xFailed;
+    }
+    if (replacing)
+    {
+        // the old one goes only when the new one is confirmed whole
+        hr = verified ? obj.DeleteOne(old.Id) : E_FAIL;
+        if (FAILED(hr))
+        {
+            old.Name = aside;
+            kids.push_back(old);
+            op.Error(dstDisp, WpdFormat(IDS_ERRDELETEOLD, U8(aside)));
+            return xFailed;
+        }
+    }
+    if (r == xOk && move)
+    {
+        if (!verified)
+        {
+            op.Error(srcDisp, WpdText(IDS_ERRMOVEKEPT));
+            return xFailed;
+        }
+        if (!DeleteFileW(lp.c_str()))
+        {
+            op.Error(srcDisp, WpdFormat(IDS_ERRMOVESOURCE, SysText(GetLastError())));
+            return xFailed;
+        }
+    }
+    return r;
+}
+
+static CXfer UploadItem(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPath, const std::wstring& name,
+                        const std::wstring& parentId, std::vector<CWpdObjectInfo>& kids, const std::string& srcDisp,
+                        const std::string& dstDisp, int depth, bool move);
+
+static CXfer UploadDir(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPath, const std::wstring& name,
+                       const std::wstring& parentId, std::vector<CWpdObjectInfo>& kids, const std::string& srcDisp,
+                       const std::string& dstDisp, int depth, bool move)
+{
+    if (depth >= WPD_MAX_DEPTH)
+    {
+        op.Error(srcDisp, WpdText(IDS_ERRTOODEEP));
+        return xFailed;
+    }
+    op.Wait(IDS_WAITCOPYTO, srcDisp);
+    std::wstring folderId;
+    std::vector<CWpdObjectInfo> sub;
+    if (const CWpdObjectInfo* ex = FindKid(kids, name))
+    {
+        if (!ex->IsFolder)
+        {
+            op.Error(dstDisp, WpdText(IDS_ERRISFILE));
+            return xFailed;
+        }
+        folderId = ex->Id; // merged into the existing folder
+        HRESULT hr = obj.List(folderId, sub);
+        if (FAILED(hr))
+        {
+            op.Error(dstDisp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+            return xFailed;
+        }
+    }
+    else
+    {
+        HRESULT hr = obj.CreateFolder(parentId, name, folderId);
+        if (FAILED(hr))
+        {
+            op.Error(dstDisp, WpdFormat(IDS_ERRMKDIR, WpdErrorTextU8(hr)));
+            return xFailed;
+        }
+        CWpdObjectInfo ni;
+        ni.Id = folderId;
+        ni.Name = name;
+        ni.IsFolder = true;
+        ni.Attributes = FILE_ATTRIBUTE_DIRECTORY;
+        kids.push_back(ni);
+    }
+
+    // the local names first (the find handle is not kept open across the transfers)
+    struct CLocal
+    {
+        std::wstring Name;
+        DWORD Attr;
+    };
+    std::vector<CLocal> locals;
+    WIN32_FIND_DATAW fd;
+    HANDLE fh = FindFirstFileW(LongW(JoinW(localPath, L"*")).c_str(), &fd);
+    if (fh == INVALID_HANDLE_VALUE)
+    {
+        DWORD e = GetLastError();
+        if (e != ERROR_FILE_NOT_FOUND)
+        {
+            op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(e)));
+            return xFailed;
+        }
+    }
+    else
+    {
+        do
+        {
+            if (wcscmp(fd.cFileName, L".") != 0 && wcscmp(fd.cFileName, L"..") != 0)
+                locals.push_back({fd.cFileName, fd.dwFileAttributes});
+        } while (FindNextFileW(fh, &fd));
+        DWORD e = GetLastError();
+        FindClose(fh);
+        if (e != ERROR_NO_MORE_FILES) // a listing that ended early is not the whole folder
+        {
+            op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(e)));
+            return xFailed;
+        }
+    }
+    CXfer r = xOk;
+    for (const CLocal& l : locals)
+    {
+        if (op.CheckCancel())
+            return xFailed;
+        std::string n8 = U8(l.Name);
+        r = Agg(r, UploadItem(op, obj, JoinW(localPath, l.Name), l.Name, folderId, sub, JoinU8(srcDisp, n8),
+                              JoinU8(dstDisp, n8), depth + 1, move));
+    }
+    if (op.Cancelled)
+        return xFailed;
+    if (move && r == xOk && !RemoveDirectoryW(LongW(localPath).c_str()))
+    {
+        op.Error(srcDisp, WpdFormat(IDS_ERRMOVESOURCE, SysText(GetLastError())));
+        return xFailed;
+    }
+    return r;
+}
+
+static CXfer UploadItem(CWpdOp& op, CWpdObjects& obj, const std::wstring& localPath, const std::wstring& name,
+                        const std::wstring& parentId, std::vector<CWpdObjectInfo>& kids, const std::string& srcDisp,
+                        const std::string& dstDisp, int depth, bool move)
+{
+    DWORD attr = GetFileAttributesW(LongW(localPath).c_str());
+    if (attr == INVALID_FILE_ATTRIBUTES)
+    {
+        op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(GetLastError())));
+        return xFailed;
+    }
+    if (attr & FILE_ATTRIBUTE_DIRECTORY)
+    {
+        // a linked folder is not followed: its content belongs elsewhere, and a move would remove it there
+        if (attr & FILE_ATTRIBUTE_REPARSE_POINT)
+        {
+            op.Error(srcDisp, WpdText(IDS_ERRLINKSKIPPED));
+            return xFailed;
+        }
+        return UploadDir(op, obj, localPath, name, parentId, kids, srcDisp, dstDisp, depth, move);
+    }
+    return UploadFile(op, obj, localPath, name, parentId, kids, srcDisp, dstDisp, move);
+}
+
+bool WpdUpload(HWND parent, CWpdDevice* device, const std::wstring& folderId, const std::string& targetDisplayDir,
+               const char* sourcePathU8, SalEnumSelection2 next, void* nextParam, bool move)
+{
+    CWpdOp op(parent);
+    std::wstring srcBase;
+    if (!W(sourcePathU8, srcBase) || srcBase.empty())
+    {
+        WpdMessage(parent, WpdText(IDS_ERRTOOLONG));
+        return false;
+    }
+    CWpdObjects obj(device);
+    if (FAILED(obj.OpenResult()))
+    {
+        WpdMessage(parent, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
+        return false;
+    }
+    std::vector<CWpdObjectInfo> kids;
+    HRESULT hr = obj.List(folderId, kids);
+    if (FAILED(hr))
+    {
+        WpdMessage(parent, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+        return false;
+    }
+    next(nullptr, -1, nullptr, nullptr, nullptr, nullptr, nullptr, nextParam, nullptr); // reset
+    BOOL isDir = FALSE;
+    int err = SALENUM_SUCCESS;
+    const char* name;
+    while ((name = next(parent, 0, nullptr, &isDir, nullptr, nullptr, nullptr, nextParam, &err)) != nullptr)
+    {
+        if (op.CheckCancel())
+            break;
+        std::wstring nameW;
+        if (!W(name, nameW) || nameW.empty())
+        {
+            op.Error(JoinU8(sourcePathU8, name), WpdText(IDS_ERRTOOLONG));
+            continue;
+        }
+        size_t slash = nameW.rfind(L'\\');
+        std::wstring base = slash == std::wstring::npos ? nameW : nameW.substr(slash + 1);
+        std::string srcDisp = JoinU8(sourcePathU8, name);
+        std::string dstDisp = JoinU8(targetDisplayDir, U8(base));
+        UploadItem(op, obj, JoinW(srcBase, nameW), base, folderId, kids, srcDisp, dstDisp, 0, move);
+    }
+    if (err != SALENUM_SUCCESS) // the enumeration left items out
+        op.Failed = true;
+    return op.Ok();
+}
+
+// ---------------------------------------------------------------------------- delete
+
+static CXfer DeleteItem(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& info, const std::string& disp, int depth,
+                        bool top)
+{
+    if (op.CheckCancel())
+        return xFailed;
+    if (info.IsFolder)
+    {
+        if (depth >= WPD_MAX_DEPTH)
+        {
+            op.Error(disp, WpdText(IDS_ERRTOODEEP));
+            return xFailed;
+        }
+        std::vector<CWpdObjectInfo> kids;
+        HRESULT hr = obj.List(info.Id, kids);
+        if (FAILED(hr)) // what it holds is not known: it is not deleted
+        {
+            op.Error(disp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+            return xFailed;
+        }
+        if (!kids.empty() && top && op.ConfirmNonEmpty && !op.NonEmptyAll)
+        {
+            if (op.NonEmptySkipAll)
+                return xSkipped;
+            int r = SalamanderGeneral->DialogQuestion(op.Parent, BUTTONS_YESALLSKIPCANCEL, disp.c_str(),
+                                                      WpdText(IDS_QNONEMPTY), WpdText(IDS_ERRTITLE));
+            switch (r)
+            {
+            case DIALOG_YES:
+                break;
+            case DIALOG_ALL:
+                op.NonEmptyAll = true;
+                break;
+            case DIALOG_SKIPALL:
+                op.NonEmptySkipAll = true;
+                return xSkipped;
+            case DIALOG_SKIP:
+                return xSkipped;
+            default:
+                op.Cancelled = true;
+                return xFailed;
+            }
+        }
+        CXfer r = xOk;
+        for (const CWpdObjectInfo& k : kids)
+        {
+            if (op.CheckCancel())
+                return xFailed;
+            r = Agg(r, DeleteItem(op, obj, k, JoinU8(disp, U8(k.Name)), depth + 1, false));
+        }
+        if (r != xOk || op.Cancelled) // something in it stays: so does the folder
+            return op.Cancelled ? xFailed : r;
+    }
+    op.Wait(IDS_WAITDELETE, disp);
+    HRESULT hr = obj.DeleteOne(info.Id);
+    if (FAILED(hr))
+    {
+        op.Error(disp, WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));
+        return xFailed;
+    }
+    return xOk;
+}
+
+bool WpdDelete(HWND parent, const std::vector<CWpdSelItem>& items, const std::string& displayDir)
+{
+    if (items.empty())
+        return false;
+    CWpdOp op(parent);
+    CWpdObjects obj(items[0].Device);
+    if (FAILED(obj.OpenResult()))
+    {
+        WpdMessage(parent, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
+        return false;
+    }
+    for (const CWpdSelItem& it : items)
+    {
+        if (op.CheckCancel())
+            break;
+        std::string disp = JoinU8(displayDir, it.NameU8);
+        CWpdObjectInfo info;
+        HRESULT hr = obj.GetInfo(it.Id, info);
+        if (FAILED(hr))
+        {
+            op.Error(disp, WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));
+            continue;
+        }
+        DeleteItem(op, obj, info, disp, 0, true);
+    }
+    return op.Ok();
+}
+
+// ---------------------------------------------------------------------------- create folder, rename
+
+static void SingleError(HWND parent, const std::string& name, const std::string& text)
+{
+    SalamanderGeneral->DialogError(parent, BUTTONS_OK, name.c_str(), text.c_str(), WpdText(IDS_ERRTITLE));
+}
+
+bool WpdCreateFolder(HWND parent, CWpdDevice* device, const std::wstring& parentId, const char* nameU8,
+                     const std::string& displayDir)
+{
+    std::string disp = JoinU8(displayDir, nameU8 != nullptr ? nameU8 : "");
+    std::wstring nameW;
+    if (!WpdIsPlainValidName(nameU8) || !W(nameU8, nameW))
+    {
+        SingleError(parent, disp, WpdText(IDS_ERRBADNEWNAME));
+        return false;
+    }
+    CWpdObjects obj(device);
+    if (FAILED(obj.OpenResult()))
+    {
+        SingleError(parent, disp, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
+        return false;
+    }
+    CWpdObjectInfo ex;
+    HRESULT hr = obj.Find(parentId, nameW, ex);
+    if (hr == S_OK)
+    {
+        SingleError(parent, disp, WpdText(IDS_ERREXISTS));
+        return false;
+    }
+    if (FAILED(hr))
+    {
+        SingleError(parent, disp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+        return false;
+    }
+    std::wstring newId;
+    hr = obj.CreateFolder(parentId, nameW, newId);
+    if (FAILED(hr))
+    {
+        SingleError(parent, disp, WpdFormat(IDS_ERRMKDIR, WpdErrorTextU8(hr)));
+        return false;
+    }
+    return true;
+}
+
+bool WpdRename(HWND parent, CWpdDevice* device, const std::wstring& parentId, const std::wstring& id,
+               const char* newNameU8, const std::string& displayDir)
+{
+    std::string disp = JoinU8(displayDir, newNameU8 != nullptr ? newNameU8 : "");
+    std::wstring nameW;
+    if (!WpdIsPlainValidName(newNameU8) || !W(newNameU8, nameW))
+    {
+        SingleError(parent, disp, WpdText(IDS_ERRBADNEWNAME));
+        return false;
+    }
+    CWpdObjects obj(device);
+    if (FAILED(obj.OpenResult()))
+    {
+        SingleError(parent, disp, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
+        return false;
+    }
+    CWpdObjectInfo self;
+    HRESULT hr = obj.GetInfo(id, self);
+    if (FAILED(hr))
+    {
+        SingleError(parent, disp, WpdFormat(IDS_ERRRENAME, WpdErrorTextU8(hr)));
+        return false;
+    }
+    if (self.Name == nameW)
+        return true; // nothing to do
+    CWpdObjectInfo ex;
+    hr = obj.Find(parentId, nameW, ex);
+    if (hr == S_OK && ex.Id != id) // another item has the name: a rename never overwrites
+    {
+        SingleError(parent, disp, WpdText(IDS_ERREXISTS));
+        return false;
+    }
+    if (FAILED(hr))
+    {
+        SingleError(parent, disp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+        return false;
+    }
+    hr = obj.Rename(id, nameW);
+    if (FAILED(hr))
+    {
+        SingleError(parent, disp, WpdFormat(IDS_ERRRENAME, WpdErrorTextU8(hr)));
+        return false;
+    }
+    return true;
+}
