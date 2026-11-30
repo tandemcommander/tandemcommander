@@ -183,3 +183,27 @@ ALIAS-*-EMPTYDIR rows FAIL). Probe 69/69 re-run.
 - The reviewer's six REV4-* rows are in the probe (the two MOVE-INTO-SUB rows' own threshold corrected: the
   moved file lands once at `X\Y\X\f.txt`, which their depth function counts as level 4, as the copy rows
   show). `result_after7.txt`: **81 PASS, 0 FAIL**; saltests 287,792 / 0; encoding guard TOTAL 0.
+
+### Review 5 (independent agent, refute-first, focused on the review-4 refactor)
+
+No MUST; the refactor itself confirmed (depth, list failures, cancel, links / placeholders, MSC guards, error
+reports unchanged; negative control: HEAD~1 makes REV4-DOWN-COPY-INTO-SUB FAIL with 65 copies 130 levels deep).
+- SHOULD-1 (fixed): a Move to the device replaced a file the same move had just put there (two local names
+  that differ only in case, in a case-sensitive folder; "bbb" lost after Yes or All). Now the objects this
+  operation created are remembered (`CWpdOp::CreatedIds`) and never replaced by it (`IDS_ERREXISTS`).
+- SHOULD-2 (fixed): the guard of review 4 compared path strings, so an 8.3 short name (`ABCDEF~1.TXT` on the
+  device = the short name the disk gave `abcdef xyz.txt` just written) reached the written file; after All
+  "LONG" was lost. Now the written files are remembered by the file system's identity
+  (`SalGetFileIdentityW`, `salsamefile.h`, rule 103) and by path (no usable id), in hashed sets - which also
+  removes the quadratic scan of NOTE-2; an existing target whose identity cannot be read counts as written
+  (not replaced).
+- NOTEs left: the link check now happens at listing time (a folder swapped for a junction during a long
+  transfer would be followed - a deliberate concurrent change); no copying starts until all selected trees
+  are listed; memory about 250 bytes per object. `DeleteEmptyDeviceFolder` failing closed on a device that
+  errors on an empty folder's listing is added to the real-phone check.
+- The reviewer's four reproduction rows (REV5-UP-CASE, REV5-UP-CASE-YES, REV5-DOWN-83B, REV5-DOWN-83C) are in
+  the probe; they FAILed (contents lost) on the review-4 build by the reviewer's measurement and pass now -
+  they are the negative control of these fixes. `result_after8.txt`: **89 PASS, 0 FAIL**; saltests
+  287,792 / 0; encoding guard TOTAL 0.
+- No review found a MUST in five rounds; the fixes of round 5 are proven by the reviewer's own rows, so no
+  sixth round was run.

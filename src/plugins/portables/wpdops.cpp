@@ -28,7 +28,8 @@
 #include "../../common/salwpdrules.h"
 #include "../../common/salsafereplace.h"
 #include "../../common/salrandom.h"
-#include "../../common/salreparse.h" // SalListedDirIsLink: a cloud placeholder is a folder, a junction a link
+#include "../../common/salsamefile.h" // review 5: the files written, by the file system's identity
+#include "../../common/salreparse.h"  // SalListedDirIsLink: a cloud placeholder is a folder, a junction a link
 #include <splunicode.h>
 #include <splloadstru8.h>
 
@@ -273,11 +274,70 @@ public:
         return Buf.data();
     }
     bool Ok() const { return !Failed && !Cancelled; }
-    std::vector<std::wstring> Written; // the local files this operation has written (\\?\ form)
+    // review 4/5: the local files this operation has written - by the file system's identity (an 8.3
+    // short name or another case of the name reaches the same file), and by path where the volume gives
+    // no usable id; hashed, so a large tree costs no quadratic scan
+    std::set<std::string> WrittenIds;
+    std::set<std::wstring> WrittenPaths;
+    // the device objects this operation has created (an upload never replaces one of them)
+    std::set<std::wstring> CreatedIds;
+
+    static std::wstring PathKey(const std::wstring& path)
+    {
+        std::wstring k = path;
+        if (!k.empty())
+            CharUpperBuffW(&k[0], (DWORD)k.size());
+        return k;
+    }
+    static void IdKeys(const CSalFileIdentity& id, std::vector<std::string>& keys)
+    {
+        keys.clear();
+        char buf[96];
+        if (id.Valid && id.Has128 && SalIdIsUsable(id.Id128, 16))
+        {
+            std::string k = "128:";
+            sprintf_s(buf, "%016llx:", id.Vsn64);
+            k += buf;
+            for (int i = 0; i < 16; i++)
+            {
+                sprintf_s(buf, "%02x", id.Id128[i]);
+                k += buf;
+            }
+            keys.push_back(k);
+        }
+        if (id.Valid && id.Has64 && SalIdIsUsable((const BYTE*)&id.Index64, 8))
+        {
+            sprintf_s(buf, "64:%08lx:%016llx", (unsigned long)id.Vsn32, id.Index64);
+            keys.push_back(buf);
+        }
+    }
+    void NoteWritten(const std::wstring& path)
+    {
+        WrittenPaths.insert(PathKey(path));
+        CSalFileIdentity id;
+        if (SalGetFileIdentityW(path.c_str(), FALSE, &id))
+        {
+            std::vector<std::string> keys;
+            IdKeys(id, keys);
+            for (const std::string& k : keys)
+                WrittenIds.insert(k);
+        }
+    }
+    // is the existing file 'path' one this operation wrote? TRUE also when that cannot be told
+    // (not everything checked = not replaced)
     bool WasWritten(const std::wstring& path) const
     {
-        for (const std::wstring& w : Written)
-            if (CompareStringOrdinal(w.c_str(), -1, path.c_str(), -1, TRUE) == CSTR_EQUAL)
+        if (WrittenPaths.empty())
+            return false;
+        if (WrittenPaths.count(PathKey(path)) != 0)
+            return true;
+        CSalFileIdentity id;
+        if (!SalGetFileIdentityW(path.c_str(), FALSE, &id))
+            return true;
+        std::vector<std::string> keys;
+        IdKeys(id, keys);
+        for (const std::string& k : keys)
+            if (WrittenIds.count(k) != 0)
                 return true;
         return false;
     }
@@ -547,7 +607,7 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         }
         free(temp);
     }
-    op.Written.push_back(lp);
+    op.NoteWritten(lp);
     if (move)
     {
         // the source goes only when the device confirms the size that arrived (asked again now)
@@ -775,6 +835,13 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
             op.Error(dstDisp, WpdText(IDS_ERRISFOLDER));
             return xFailed;
         }
+        // review 5: a file this operation has just put on the device is never replaced by it (two local
+        // names that differ only in case, in a case-sensitive folder, land on one device name)
+        if (op.CreatedIds.count(ex->Id) != 0)
+        {
+            op.Error(dstDisp, WpdText(IDS_ERREXISTS));
+            return xFailed;
+        }
         // review 3: on a mass-storage device (a USB stick) the device file may be the very disk file of the
         // source, and how its driver names objects across a rename is not known - nothing is replaced there
         if (obj.IsMassStorage())
@@ -870,6 +937,8 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
             ok = false;
             failHr = hr;
         }
+        else
+            op.CreatedIds.insert(newId); // review 5: never replaced by this operation
     }
     out.Release(); // without a commit the device discards the data
     CloseHandle(lf);
