@@ -88,3 +88,41 @@ Sources restored after each (`git status` clean for them).
 - `npm run build` OK; Playwright full suite 50 passed (10.0 min).
 - The product is not touched: no C++ build, saltests or translation refresh is needed (only
   `tools/backlog-app/`); `python tools/check_encoding.py --strict` below.
+
+## Review
+
+### Review 1 (refute-first agent, at b7f1ec4a) - MUST 2, SHOULD 1, NOTE 4
+
+Reproduced by the reviewer: `npm run check` 627 / 0, the e2e 436 test passes, and an e2e negative
+control (stamps never kept) fails it at the scroll-to-start check; bubble keys stable when the
+fixture is folded one event at a time.
+
+- MUST 1 - `stampsFor` kept 4 runs and dropped the oldest: after four other runs' narratives, a run's
+  English bubbles were told in Czech (decision 2). Fixed: the page never drops a run's stamps.
+- MUST 2 - the spec's clarification "a page opened anew tells the run anew" narrowed decision 2
+  ("messages already shown are never re-translated"); a reload or the ended run's page re-translated
+  every bubble. That clarification was mine, not a decision the rules let a run make: corrected.
+  Fixed: `RunStamps` keeps each run's stamps also in the browser's storage
+  (`backlog-app.narrative.<run id>`, index of the 500 runs used last) - the app keeps its port
+  (47321), so the storage survives reloads and restarts; before stamping new beats it reads the
+  storage again, so a stamp another tab made first wins; without storage the page keeps them.
+  Spec Q3, edge cases, FR-008, data model and contract updated.
+- SHOULD 3 - a settings page loaded before a switch sent the old `narrativeLanguage` with `PUT` and
+  undid the choice. Fixed: `PUT /api/settings` keeps the stored `narrativeLanguage` (only the view's
+  `PATCH` changes it); the Narrative view reads the setting again when the window gets the focus.
+- NOTE - edits had a count line but no marks (FR-004): an edit bubble now has one mark per edit.
+- NOTE - e2e race: a bubble appearing between the capture and the switch was required to be Czech:
+  such bubbles are now excluded.
+- NOTE - the first "kept English" loop checks little once the list followed the end: kept; the
+  scroll-to-start check and the ended run's page carry the claim (now: the ended run's first bubble
+  stays English, its last is Czech).
+- NOTE - a finished run opened while its record still says "running" starts at its end (the Story
+  view too, pre-existing): the run page now reads such a run again every 5 s, so the page stops
+  ticking and following once it ended (severity 2, fixed on the way). The test still waits for the
+  record to end before opening the page (it checks the start of an ended run).
+
+Tests added: shared `adopt`/`has`/`entries`; web: reload, five runs in between, another tab's stamp,
+damaged storage, blocked storage, the 500-run cap; server: a settings page loaded before the switch.
+Negative controls: stamps not stored -> 3 web tests fail; `PUT` taking the body's language -> the
+server test fails. `npm run check`: 635 passed, 2 skipped. e2e 436 passed (1.4 min), us7 Q3 and
+us8 passed.

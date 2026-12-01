@@ -394,6 +394,8 @@ test("436: the narrative's language - a switch tells only what follows, and it i
   expect([...before.values()].every((b) => b.lang === "en")).toBe(true);
   await language.selectOption("cs");
   await expect(language).toHaveValue("cs");
+  // A bubble that appeared between the capture and the switch may be in either language.
+  const between = new Set([...(await bubbles(page)).keys()].filter((k) => !before.has(k)));
 
   // The run goes on: the later bubbles are Czech, the earlier ones keep their English text.
   await expect(narrative).toContainText("Nezávislý posuzovatel", { timeout: 60_000 });
@@ -408,7 +410,7 @@ test("436: the narrative's language - a switch tells only what follows, and it i
     if (old) {
       expect(bubble.lang, key).toBe("en");
       kept++;
-    } else {
+    } else if (!between.has(key)) {
       expect(bubble.lang, key).toBe("cs");
       told++;
     }
@@ -432,7 +434,8 @@ test("436: the narrative's language - a switch tells only what follows, and it i
   expect(kept).toBeGreaterThan(0);
   await shot(page, "436-narrative-switched");
 
-  // The choice is the app's setting: the ended run's page tells the whole run in Czech.
+  // The ended run's page (a page opened anew): the bubbles shown in English stay English - a message
+  // shown is never re-translated - and the rest is told in the chosen language.
   await expect
     .poll(
       async () =>
@@ -466,10 +469,25 @@ test("436: the narrative's language - a switch tells only what follows, and it i
   await page.goto(`${app.base}/runs/${ended.id}?view=narrative`);
   const endedLog = page.getByRole("log", { name: "The narrative of the run" });
   // An ended run opens at its start.
-  await expect(endedLog.locator("article").first()).toHaveAttribute("lang", "cs", { timeout: 20_000 });
-  await expect(endedLog.locator("article").first()).toContainText("Běh se spouští.");
+  await expect(endedLog.locator("article").first()).toHaveAttribute("lang", "en", { timeout: 20_000 });
+  await expect(endedLog.locator("article").first()).toContainText("The run is starting up.");
+  // A virtual list measures its lines as they show: scroll to the end until the last line is there.
+  await expect(async () => {
+    await endedLog.locator("[data-virtuoso-scroller]").evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await expect(endedLog.locator("article").last()).toContainText("Uložil dosavadní práci.", {
+      timeout: 500,
+    });
+  }).toPass({ timeout: 15_000 });
+  await expect(endedLog.locator("article").last()).toHaveAttribute("lang", "cs");
+  for (const [key, bubble] of await bubbles(page))
+    if (!before.has(key) && !between.has(key)) expect(bubble.lang, key).toBe("cs");
+  await shot(page, "436-narrative-ended");
 
-  // After a restart of the app the choice still holds.
+  // After a restart of the app the choice still holds. (The restarted test app listens on another
+  // port - another origin with a browser storage of its own, like a run this browser never showed -
+  // so the whole run is told in the chosen language.)
   app.stop();
   app = await startApp(fixture.root, appEnv());
   const settings = (await (
@@ -481,5 +499,8 @@ test("436: the narrative's language - a switch tells only what follows, and it i
   await expect(
     page.getByRole("log", { name: "The narrative of the run" }).locator("article").first(),
   ).toHaveAttribute("lang", "cs");
+  await expect(
+    page.getByRole("log", { name: "The narrative of the run" }).locator("article").first(),
+  ).toContainText("Běh se spouští.");
   await shot(page, "436-narrative-after-restart");
 });

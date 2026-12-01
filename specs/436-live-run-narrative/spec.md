@@ -85,8 +85,11 @@ app and open another run: its narrative is in the chosen language.
 - A stored language the app does not know (a later version's file, a hand edit): the narrative uses
   English and the other settings are kept.
 - The reader switches to another view and back: the bubbles and their languages are kept.
-- The page is reloaded or opened anew: the run is told anew, in the language in effect at that
-  moment (nothing was shown on that page before).
+- The page is reloaded, opened anew or in another tab, or the app restarts: every bubble shown
+  before keeps the language it was first shown in; only bubbles never shown take the language in
+  effect. Without browser storage (blocked) this holds while the page lives.
+- The settings page, loaded before a switch, saves its form: the narrative's language stays (it is
+  changed only by the view's control).
 
 ## Requirements *(mandatory)*
 
@@ -111,11 +114,13 @@ app and open another run: its narrative is in the chosen language.
   finished run it MUST open at the start.
 - **FR-007**: The view MUST have a language control offering English and Czech; the default is
   English.
-- **FR-008**: Each message MUST be written in the language in effect when the page first produced
-  it, and MUST keep that language when it updates later; a switch MUST affect only messages
-  produced after it.
+- **FR-008**: Each message MUST be written in the language in effect when the app first showed it
+  in this browser, and MUST keep that language when it updates later and when it is shown again (a
+  reload, another tab, the Runs page, an app restart); a switch MUST affect only messages produced
+  after it.
 - **FR-009**: The chosen language MUST be stored in the app's settings (`settings.json`) and MUST
-  apply to every run and after the app restarts; changing it MUST NOT change any other setting.
+  apply to every run and after the app restarts; changing it MUST NOT change any other setting,
+  and saving the settings page MUST NOT change it.
 - **FR-010**: An unknown stored language value MUST be read as English without discarding the other
   settings.
 - **FR-011**: The existing Story view MUST stay unchanged in content and behaviour.
@@ -163,7 +168,7 @@ app and open another run: its narrative is in the chosen language.
 
 - Q: Which languages does the control offer? → A: English and Czech (the maintainer's language); the message rules keep one table per language so another can be added later (autonomous run: conservative)
 - Q: How are the messages written - by an AI model or by rules? → A: by deterministic rules from the run's story in the browser, no AI and no network: free, instant, testable, never invents (autonomous run: conservative)
-- Q: When is a message "produced" for the language stamp? → A: when the page first tells it; the stamp is kept across view switches of that page; a page opened anew (reload, another tab, the Runs page) tells the run anew in the language in effect then - there nothing was shown before (autonomous run: conservative)
+- Q: When is a message "produced" for the language stamp? → A: when the app first tells it in this browser; the stamp is kept in the page and in the browser's storage, so a reload, another view, other runs in between, another tab, the Runs page and an app restart tell it in the language it was first shown in (the maintainer's decision: messages already shown are never re-translated - the first answer, "a page opened anew tells the run anew", narrowed the decision and was corrected after review 1); a bubble never shown in this browser takes the language in effect (autonomous run: item - decisions 2 and 3)
 - Q: Are routine steps such as reading and searching the code told as bubbles of their own? → A: only when they are the first work of a phase ("it studies the code to understand how it works now"); reads, searches, to-do updates and other routine steps between two pieces of work join the current bubble and never start a new one, so the narrative stays short (autonomous run: recommended)
 - Q: Does the Narrative view have the Story view's search and filters? → A: no - it is short by design; the reader who needs a step's details uses the Story view (autonomous run: conservative)
 

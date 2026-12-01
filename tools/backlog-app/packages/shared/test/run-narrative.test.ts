@@ -111,6 +111,9 @@ describe("narrate", () => {
     expect(beats.map((b) => b.kind)).toEqual(["edit"]);
     expect(beats[0]!.count).toBe(2);
     expect(beats[0]!.tone).toBe("ok");
+    // One mark per edit (FR-004), the count line names them.
+    expect(beats[0]!.marks).toEqual(["ok", "ok"]);
+    expect(tellBeat(beats[0]!, "en").caption).toBe("2 edits");
   });
 
   it("counts checks with their outcomes and draws an open failure as a failure", () => {
@@ -338,6 +341,21 @@ describe("LanguageStamps", () => {
     expect(stamps.languageOf("c", "en")).toBe("cs");
     expect(stamps.languageOf("d", "en")).toBe("en");
     expect(stamps.size).toBe(4);
+  });
+
+  it("takes a stamp made elsewhere only for a beat without one (the first stamp wins)", () => {
+    const stamps = new LanguageStamps();
+    stamps.languageOf("a", "en");
+    stamps.adopt("a", "cs");
+    stamps.adopt("b", "cs");
+    expect(stamps.languageOf("a", "en")).toBe("en");
+    expect(stamps.languageOf("b", "en")).toBe("cs");
+    expect(stamps.has("b")).toBe(true);
+    expect(stamps.has("c")).toBe(false);
+    expect(stamps.entries()).toEqual([
+      ["a", "en"],
+      ["b", "cs"],
+    ]);
   });
 });
 

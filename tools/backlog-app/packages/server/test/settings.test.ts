@@ -132,6 +132,14 @@ describe("the narrative language setting", () => {
     });
   });
 
+  it("keeps the narrative language when a settings page loaded before the switch saves (review 1)", async () => {
+    // Tab A loads the settings page (English), tab B switches the narrative to Czech, tab A saves.
+    const loadedBefore = (await app.get("/api/settings")).json as Settings;
+    await send(app, "PATCH", { narrativeLanguage: "cs" });
+    const saved = await send(app, "PUT", { ...loadedBefore, density: "comfortable" });
+    expect(saved.json).toMatchObject({ narrativeLanguage: "cs", density: "comfortable" });
+  });
+
   it("keeps the narrative language when the settings page saves its form", async () => {
     await send(app, "PATCH", { narrativeLanguage: "cs" });
     // The page sends the whole settings it loaded (which carry the language).

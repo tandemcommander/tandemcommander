@@ -16,9 +16,12 @@
 Derived counts: passed = marks ok, failed = marks fail, fixed = failures a later step passed,
 expected = planned failures (measurement, negative control).
 
-## LanguageStamps (web, per run id, in memory)
+## LanguageStamps / RunStamps (web, per run id)
 
-`Map<beat key, NarrativeLanguage>`: set once at first telling, never changed.
+`Map<beat key, NarrativeLanguage>`: set once at first telling, never changed. Kept in the page
+(never dropped) and in the browser's storage: `backlog-app.narrative.<run id>` = `{ "<beat key>":
+"en" | "cs" }`, `backlog-app.narrative-index` = `{ "<run id>": <last use, ms> }` - at most 500 runs
+(the ones used longest ago are dropped). A stamp another tab stored first wins.
 
 ## Settings (`settings.json`)
 

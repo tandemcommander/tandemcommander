@@ -51,6 +51,11 @@ the count line of the graphic ("5 checks · 4 passed · 1 failed"), empty for be
 
 ## LanguageStamps
 
-`languageOf(key, current)`: the stamped language of `key`; the first call stamps `current`. The web
-keeps one per run (`narrative-model.ts`, at most 4 runs) and tells a beat only once the settings
-are loaded.
+`languageOf(key, current)`: the stamped language of `key`; the first call stamps `current`;
+`adopt(key, language)` takes a stamp made elsewhere unless the key has one. The web
+(`narrative-model.ts`, `RunStamps`) keeps one per run in the page (never dropped) and in the
+browser's storage (data-model.md), reads the storage before stamping new beats (another tab's stamp
+wins), and tells a beat only once the settings are loaded.
+
+Edits: an edit beat has one `ok` (or `running`) mark per edit; a refused edit call the agent repeats
+is routine, not a warning.
