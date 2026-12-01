@@ -352,7 +352,8 @@ int GetCmdLineLimit()
     if (WindowsXP64AndLater) // XP64 + Vista + Win7 + ...
     {
         char cmd[MAX_PATH];
-        if (!GetEnvironmentVariable("COMSPEC", cmd, MAX_PATH))
+        DWORD comspecLen = SalGetEnvVarU8("COMSPEC", cmd, MAX_PATH); // feature 445: UTF-8, as the command line it is joined with
+        if (comspecLen == 0 || comspecLen >= MAX_PATH)
             cmd[0] = 0;
         AddDoubleQuotesIfNeeded(cmd, MAX_PATH); // CreateProcess expects names with spaces quoted (otherwise it tries various variants; see help)
         return 8191 - lstrlen(cmd) - 6;         // 6 = strlen(" /K ") + 2 (two quotation marks around the command itself)
@@ -479,7 +480,10 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
 
                     char cmd[SALCMDLINE_MAXLEN + MAX_PATH]; // COMSPEC is likely only a few characters long; MAX_PATH is plenty (no extra needed for parameters /K, etc.)
-                    if (!GetEnvironmentVariable("COMSPEC", cmd, SALCMDLINE_MAXLEN + MAX_PATH))
+                    // feature 445: COMSPEC in UTF-8 - 'cmd' goes to SalCreateProcess (UTF-8) with the user's UTF-8
+                    // command line; the code-page read turned a shell outside the ANSI code page into '?'
+                    DWORD comspecLen = SalGetEnvVarU8("COMSPEC", cmd, SALCMDLINE_MAXLEN + MAX_PATH);
+                    if (comspecLen == 0 || comspecLen >= SALCMDLINE_MAXLEN + MAX_PATH)
                         cmd[0] = 0;
                     AddDoubleQuotesIfNeeded(cmd, SALCMDLINE_MAXLEN + MAX_PATH); // CreateProcess wants names with spaces quoted (or it tries alternatives, see help)
 
