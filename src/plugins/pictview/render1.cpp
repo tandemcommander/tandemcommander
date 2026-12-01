@@ -74,7 +74,7 @@ CRendererWindow::CRendererWindow(int enumFilesSourceUID, int enumFilesCurrentInd
     Viewer = NULL;
     PVHandle = NULL;
     PVSequence = NULL;
-    ImageLoaded = DoNotAttempToLoad = Loading = LoadCanceled = FALSE;
+    ImageLoaded = DoNotAttempToLoad = Loading = LoadCanceled = PastePending = FALSE;
     fMirrorHor = fMirrorVert = FALSE;
     fAutoMirrorHor = fAutoMirrorVert = FALSE; // feature 267
     pvii.Width = pvii.Height = (DWORD)CW_USEDEFAULT;
@@ -526,40 +526,87 @@ void CRendererWindow::ShowOpenError(LPCTSTR name, PVCODE code)
 // command is enabled for; Windows provides it from a CF_DIB / CF_DIBV5 (Win+Shift+S, Print Screen,
 // a browser's Copy image). The clipboard owns its bitmap and OpenFile deletes the one it is given,
 // so a copy is opened; the clipboard is only read (never emptied or changed).
+#ifdef _DEBUG
+// feature 440 (review 5): probe seam, Debug builds only (the convention of feature 125's
+// TC_PROBE_UNC_*). TC_PROBE_PASTE_BITMAP="<width>x<height>" makes the paste open a bitmap of that
+// size filled with one color instead of the clipboard's - a probe on the hidden desktop may not
+// write the maintainer's clipboard, and that desktop cannot open it at all. FALSE = not set.
+static BOOL ProbePasteBitmap(HBITMAP* out)
+{
+    *out = NULL;
+    char value[32];
+    DWORD n = GetEnvironmentVariableA("TC_PROBE_PASTE_BITMAP", value, sizeof(value));
+    if (n == 0 || n >= sizeof(value))
+        return FALSE;
+    int w = 0, h = 0;
+    if (sscanf_s(value, "%dx%d", &w, &h) != 2 || w <= 0 || h <= 0 || w > 20000 || h > 20000)
+        return TRUE; // set but unusable: the paste fails (PVC_OOM) - visible in the probe
+    HDC screen = GetDC(NULL);
+    HDC mem = CreateCompatibleDC(screen);
+    HBITMAP bmp = CreateCompatibleBitmap(screen, w, h);
+    ReleaseDC(NULL, screen);
+    if (mem != NULL && bmp != NULL)
+    {
+        HGDIOBJ old = SelectObject(mem, bmp);
+        HBRUSH brush = CreateSolidBrush(RGB(200, 40, 120));
+        RECT r = {0, 0, w, h};
+        FillRect(mem, &r, brush);
+        DeleteObject(brush);
+        SelectObject(mem, old);
+        *out = bmp;
+    }
+    else if (bmp != NULL)
+        DeleteObject(bmp);
+    if (mem != NULL)
+        DeleteDC(mem);
+    return TRUE;
+}
+#endif // _DEBUG
+
 BOOL CRendererWindow::PasteFromClipboard()
 {
     CALL_STACK_MESSAGE1("CRendererWindow::PasteFromClipboard()");
     LPCTSTR title = LoadStr(IDS_CLIPBOARD_TITLE);
 
-    // another program may hold the clipboard for a moment: a few short attempts (~100 ms)
-    BOOL opened = FALSE;
-    int attempt;
-    for (attempt = 0; attempt < 5; attempt++)
-    {
-        if (attempt > 0)
-            Sleep(20);
-        if (OpenClipboard(HWindow))
-        {
-            opened = TRUE;
-            break;
-        }
-    }
     PVCODE code = PVC_OK;
     HBITMAP hCopy = NULL;
-    if (!opened)
-        code = PVC_CANNOT_OPEN_FILE;
-    else
+#ifdef _DEBUG
+    if (ProbePasteBitmap(&hCopy))
     {
-        HBITMAP hClip = (HBITMAP)GetClipboardData(CF_BITMAP);
-        if (hClip == NULL)
-            code = PVC_UNSUP_FILE_TYPE; // the picture is gone (replaced since the command was enabled)
+        if (hCopy == NULL)
+            code = PVC_OOM;
+    }
+    else
+#endif // _DEBUG
+    {
+        // another program may hold the clipboard for a moment: a few short attempts (~100 ms)
+        BOOL opened = FALSE;
+        int attempt;
+        for (attempt = 0; attempt < 5; attempt++)
+        {
+            if (attempt > 0)
+                Sleep(20);
+            if (OpenClipboard(HWindow))
+            {
+                opened = TRUE;
+                break;
+            }
+        }
+        if (!opened)
+            code = PVC_CANNOT_OPEN_FILE;
         else
         {
-            hCopy = (HBITMAP)CopyImage(hClip, IMAGE_BITMAP, 0, 0, 0);
-            if (hCopy == NULL)
-                code = PVC_OOM;
+            HBITMAP hClip = (HBITMAP)GetClipboardData(CF_BITMAP);
+            if (hClip == NULL)
+                code = PVC_UNSUP_FILE_TYPE; // the picture is gone (replaced since the command was enabled)
+            else
+            {
+                hCopy = (HBITMAP)CopyImage(hClip, IMAGE_BITMAP, 0, 0, 0);
+                if (hCopy == NULL)
+                    code = PVC_OOM;
+            }
+            CloseClipboard();
         }
-        CloseClipboard();
     }
 
     BOOL ok = FALSE;
@@ -1730,6 +1777,7 @@ LRESULT CRendererWindow::OnPaint()
         if ((PVHandle != NULL) && !DoNotAttempToLoad)
         {
             PVCODE code;
+            BOOL turnSkipped = FALSE; // feature 440 (review 5)
             HCURSOR oldCursor = NULL;
             if (!HiddenCursor)
             {
@@ -1784,7 +1832,16 @@ LRESULT CRendererWindow::OnPaint()
                         Viewer->KillProgressBar();
                         Viewer->SetStatusBarTexts(IDS_SB_AUTOROTATING);
                         bAlreadyLoaded = TRUE;
-                        if (PVC_OK == code)
+                        if (PVC_OK == code && PastePending)
+                        {
+                            // feature 440 (review 5): Ctrl+V during this decode postponed a paste; the
+                            // engine finished the decode anyway (it takes a cancel only at its start).
+                            // The turn posted now would run after the paste and turn the pasted
+                            // picture - not posted; the load counts as canceled, so a paste that fails
+                            // loads the image again, turn included (PasteFromClipboard)
+                            turnSkipped = TRUE;
+                        }
+                        else if (PVC_OK == code)
                         {
                             // the turn first: CMD_ROTATE_* turns the picture the other way while a
                             // mirror is on - a mirror the user kept over a reopen (ReopenKeepingView)
@@ -1821,7 +1878,7 @@ LRESULT CRendererWindow::OnPaint()
 
             Loading = FALSE; // signal that loading finished so Esc will close the window
             // feature 440: a failed postponed paste decodes it again
-            LoadCanceled = code == PVC_CANCELED;
+            LoadCanceled = code == PVC_CANCELED || turnSkipped;
             if ((code != PVC_OK) && (code != PVC_CANCELED))
             {
                 SalamanderGeneral->SalMessageBox(HWindow, PVW32DLL.PVGetErrorText(code),
@@ -4742,10 +4799,12 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
             // Ctrl+V / Shift+Ins reach here from ProgressProcedure's message loop while an image
             // is decoded: OpenFile would close the image being decoded (review 1) - cancel the
             // load and paste after it, as CMD_RELOAD does
-            Canceled = TRUE; // postpone
+            Canceled = TRUE;     // postpone
+            PastePending = TRUE; // review 5: OnPaint posts no Exif turn that would run after the paste
             PostMessage(HWindow, WM_COMMAND, CMD_PASTE, 0);
             return 0;
         }
+        PastePending = FALSE;
         if (PasteFromClipboard())
             PostMessage(HWindow, WM_MOUSEMOVE, 0, 0); // update SB
         break;

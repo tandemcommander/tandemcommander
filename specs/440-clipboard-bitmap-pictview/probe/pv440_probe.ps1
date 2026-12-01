@@ -22,6 +22,14 @@
                      (during its decode): postponed (review 1) - one message, no hang, no crash.
       bad-file       F3 on a damaged bad.png: the message "Could not open file <path>:" with the
                      engine's reason (the text OpenFile showed before 440 - both builds).
+      seam-*         (review 5) with the Debug-only seam TC_PROBE_PASTE_BITMAP set for the program
+                     (a generated bitmap instead of the clipboard's; the clipboard is not touched):
+                     seam-paste       Paste over pic.png shows <Clipboard> 200 x 100, no box
+                     seam-turn-ctl    o6.jpg (8000 x 6000, Exif Orientation 6) alone: 6000 x 8000
+                     seam-turn-<ms>   Paste posted <ms> after o6.jpg's viewer appears (during its
+                                      decode): <Clipboard> 200 x 100 - never turned by the photo's tag
+                     seam-fail-<ms>   the seam set unusable, the paste fails during the decode:
+                                      one message, o6.jpg kept, turned once (6000 x 8000)
       key            Ctrl+Shift+B in a panel: NOT DRIVEN (no real keyboard on a hidden desktop);
                      the key only opens a viewer that posts the same CMD_PASTE.
 
@@ -212,6 +220,83 @@ function Run-PasteLoading {
     finally { if ($id) { End-P $case $id $before } }
 }
 
+# ---- rows with the Debug-only seam TC_PROBE_PASTE_BITMAP (review 5): the paste opens a generated
+# bitmap of that size instead of the clipboard's (the clipboard is never touched) ----------------
+function With-Seam([string]$Value, [scriptblock]$Body) {
+    $old = $env:TC_PROBE_PASTE_BITMAP
+    $env:TC_PROBE_PASTE_BITMAP = $Value   # inherited by the program started in $Body
+    try { & $Body } finally { if ($null -eq $old) { Remove-Item Env:\TC_PROBE_PASTE_BITMAP -ErrorAction SilentlyContinue } else { $env:TC_PROBE_PASTE_BITMAP = $old } }
+}
+# the viewer of $File; CMD_PASTE posted $DelayMs after its window appears (-1 = no paste); then
+# waits until the title is stable for 3 s; boxes answered and recorded. Returns the title and boxes.
+function Paste-Into([int]$Id, [string]$File, [int]$DelayMs) {
+    Focus-File $Id $File
+    $known = Get-Tops $Id
+    Post-Cmd (Get-Main $Id) 742
+    $w = [IntPtr]::Zero; $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt 30 -and $w -eq [IntPtr]::Zero) {
+        $w = @(Get-Tops $Id | Where-Object { $known -notcontains $_ -and [Drv098f]::Cls($_) -ne '#32770' }) | Select-Object -First 1
+        if (-not $w) { $w = [IntPtr]::Zero; Start-Sleep -Milliseconds 10 }
+    }
+    if ($w -eq [IntPtr]::Zero) { return [pscustomobject]@{ Title = '<no viewer>'; Boxes = @() } }
+    $seen = $sw.Elapsed.TotalMilliseconds
+    if ($DelayMs -ge 0) {
+        while ($sw.Elapsed.TotalMilliseconds - $seen -lt $DelayMs) { Start-Sleep -Milliseconds 5 }
+        Post-Cmd $w 105
+    }
+    $boxes = @(); $last = ''; $stable = [Diagnostics.Stopwatch]::StartNew(); $sw2 = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw2.Elapsed.TotalSeconds -lt 40) {
+        $b = @(Get-Tops $Id | Where-Object { $known -notcontains $_ -and $_ -ne $w -and [Drv098f]::Cls($_) -eq '#32770' }) | Select-Object -First 1
+        if ($b) { Start-Sleep -Milliseconds 500; $boxes += (WinDesc $b); Close-Win $b; Start-Sleep -Milliseconds 400; $stable.Restart(); continue }
+        $t = [Drv098f]::Txt($w)
+        if ($t -ne $last) { $last = $t; $stable.Restart() }
+        if ($stable.Elapsed.TotalSeconds -ge 3 -and $t -notmatch 'Loading|Capturing') { break }
+        Start-Sleep -Milliseconds 100
+    }
+    $t = [Drv098f]::Txt($w)
+    Close-Win $w; Start-Sleep -Milliseconds 600
+    return [pscustomobject]@{ Title = $t; Boxes = $boxes; SeenMs = $seen }
+}
+function Run-SeamRows {
+    if (-not ((Want 'seam-*') -or (Want 'seam-paste') -or (Want 'seam-turn*'))) { return }
+    $case = 'seam-paste'; $id = 0; $before = Reports
+    try {
+        With-Seam '200x100' {
+            $script:id440 = Start-P $Dir
+        }
+        $id = $script:id440
+        # 1) the paste itself: pic.png 40 x 30, then the "clipboard" picture 200 x 100, no box
+        $r = Paste-Into $id ($Dir + '\pic.png') 1500
+        Row $case 'PASTE' (V (($r.Title -match 'Clipboard') -and (Dims $r.Title) -eq '200x100' -and $r.Boxes.Count -eq 0)) ("title '{0}' ({1}); boxes {2}" -f (Esc $r.Title), (Dims $r.Title), $(if ($r.Boxes.Count) { $r.Boxes -join ' || ' } else { 'none' }))
+        # 2) the control: o6.jpg (8000 x 6000, Exif Orientation 6) without a paste - shown turned
+        $r = Paste-Into $id ($Dir + '\o6.jpg') -1
+        Row 'seam-turn-ctl' 'TURN' (V ((Dims $r.Title) -eq '6000x8000')) ("no paste: title '{0}' ({1})" -f (Esc $r.Title), (Dims $r.Title))
+        # 3) review 5 MUST 1: Ctrl+V while o6.jpg decodes - the pasted picture must keep 200 x 100
+        foreach ($ms in @(0, 100, 300, 600, 1200)) {
+            $r = Paste-Into $id ($Dir + '\o6.jpg') $ms
+            Row ('seam-turn-' + $ms) 'PASTE' (V (($r.Title -match 'Clipboard') -and (Dims $r.Title) -eq '200x100' -and $r.Boxes.Count -eq 0)) ("paste posted {0} ms after the viewer appeared ({1:N0} ms): title '{2}' ({3}); boxes {4}" -f $ms, $r.SeenMs, (Esc $r.Title), (Dims $r.Title), $(if ($r.Boxes.Count) { $r.Boxes -join ' || ' } else { 'none' }))
+        }
+    }
+    catch { Row $case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-P $case $id $before } }
+
+    # 4) reviews 3-5: a paste that FAILS during the decode keeps the image, turned exactly once
+    $case = 'seam-fail'; $id = 0; $before = Reports
+    try {
+        With-Seam 'unusable' {
+            $script:id440 = Start-P $Dir
+        }
+        $id = $script:id440
+        foreach ($ms in @(0, 100, 300, 600)) {
+            $r = Paste-Into $id ($Dir + '\o6.jpg') $ms
+            $box = ($r.Boxes -join ' || ')
+            Row ('seam-fail-' + $ms) 'PASTE' (V (($r.Title -match 'o6\.jpg') -and (Dims $r.Title) -eq '6000x8000' -and $r.Boxes.Count -eq 1 -and $box -match 'Could not open file' -and $box -match 'Clipboard')) ("failed paste posted {0} ms after the viewer appeared: title '{1}' ({2}); boxes {3}" -f $ms, (Esc $r.Title), (Dims $r.Title), $(if ($box) { $box } else { 'none' }))
+        }
+    }
+    catch { Row $case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-P $case $id $before } }
+}
+
 function Run-BadFile {
     $case = 'bad-file'
     if (-not (Want $case)) { return }
@@ -240,8 +325,12 @@ try {
     NewDir $StartDir; NewDir $Dir
     Make-Png ($Dir + '\pic.png') 40 30
     Make-Png ($Dir + '\big.png') 9000 7000
+    $mk = & python (Join-Path $PSScriptRoot 'mkfix440.py') ($Dir + '\o6.jpg') 8000 6000 2>&1
+    if ("$mk" -notmatch '^ok') { throw ('fixture o6.jpg: ' + "$mk") }
     [IO.File]::WriteAllBytes($LP + $Dir + '\bad.png', [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10))
     Set-Config
+    # the Exif turn rows need AutoRotate on (inside the exported key, restored at the end)
+    & reg.exe add ($RegKey + '\Settings\Plugins Configuration\PictView') /v 'AutoRotate' /t REG_DWORD /d 1 /f | Out-Null
     Out ("pv440_probe (feature 440)")
     Out ("Program : {0}" -f $Exe)
     Out ("Date    : {0}; desktop '{1}'; registry key existed {2}; backup SHA-256 {3}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), [DeskLib098]::Name(), $existed, $(if ($existed) { (Get-FileHash -LiteralPath $backup).Hash } else { '-' }))
@@ -249,6 +338,7 @@ try {
     Run-Paste
     Run-PasteLoading
     Run-BadFile
+    Run-SeamRows
     if (Want 'key') { Row 'key' 'KEY' 'NOT DRIVEN' 'Ctrl+Shift+B needs a real keyboard (modifier state); it opens a viewer that posts the same CMD_PASTE - a person step' }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }

@@ -145,6 +145,7 @@ public:
     BOOL DoNotAttempToLoad;
     BOOL Canceled;
     BOOL LoadCanceled; // feature 440: the last decode started by OnPaint ended canceled (nothing decoded, nothing turned)
+    BOOL PastePending; // feature 440 (review 5): a paste was postponed during this load - its Exif turn is not posted
     DWORD OldMousePos;
     HCURSOR HOldCursor;
     LPTSTR FileName;
