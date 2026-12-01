@@ -16,8 +16,8 @@
 - Decision: say plainly (the item's second option).
 - Rationale: the trace shows a review agent's start per round, but not how many rounds are still
   to come (a review may pass or ask for another round; 433 had four). Any number for the rest of the
-  phase is a guess. A lower bound (the later phases' usual time) and the growing excess are both
-  true statements.
+  phase is a guess. The later phases' usual time (said as "usually") and the growing excess are
+  both true statements.
 - Alternatives: (a) count rounds from the trace and add one more round's usual length - rejected:
   needs a new signal through the story / insight to both consumers, and is still wrong for a fifth
   round; (b) keep the own-pace projection but unfreeze the fraction - rejected: the bar would then
@@ -27,8 +27,9 @@
 
 - Decision: `afterSeconds = expectedBase x (sum of the weights of the phases after the current one)`;
   `remainingSeconds = afterSeconds`, `expectedTotalSeconds = elapsed + afterSeconds`,
-  `expectedEndMs = now + afterSeconds`. Displays mark it as "at least" / "not before".
-- Rationale: monotonic and honest; never earlier than possible if the later phases run as usual.
+  `expectedEndMs = now + afterSeconds`. Displays mark it as "usually" / "or later" - not a bound (review 2).
+- Rationale: honest about what it is - the later phases at their usual length; a run faster than
+  the median ends sooner, so it is never called a bound.
 - Alternatives: scale by the run's pace (elapsed / expected) - rejected: the same projection that
   stalls; leave remaining as 0 - rejected: hides the known later phases.
 

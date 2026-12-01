@@ -495,7 +495,8 @@ describe("live snapshot", () => {
     expect(line).toContain(
       "no remaining time estimated: review over its usual time by 28 min - estimate exceeded",
     );
-    expect(line).toContain("at least 7 min after it");
+    expect(line).toContain("usually 7 min after it");
+    expect(line).not.toContain("at least");
     expect(line).toContain("median of 40 closed runs");
     expect(line).not.toContain("own pace");
     expect(line).not.toContain("expected remaining");

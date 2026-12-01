@@ -11,11 +11,11 @@ fraction freezes and the remaining time `elapsed / fraction - elapsed` stays nea
 (measured at `10bb40ce`: review at 1x-4x its weight -> 93 %, 9.3 -> 12.7 min). The estimator gains
 an **overrun** state: when the time in a time-measured phase exceeds its expected length
 (`max(60, expected x weight)`), the estimate carries `overrun = { phase, overSeconds, afterSeconds }`,
-its remaining time is `afterSeconds` (the usual time of the later phases, a lower bound, not the
+its remaining time is `afterSeconds` (the usual time of the later phases - what usually follows, not the
 run's own pace), its basis says the estimate is exceeded, and the in-phase share reaches its 0.9 cap
 exactly at the expected length (no freeze before). The live dashboard's progress head and summary
-line, and the item conversation's run snapshot, show "over by N", "at least N after <phase>",
-"not before HH:MM" instead of an "≈" figure.
+line, and the item conversation's run snapshot, show "over by N", "usually N after <phase>",
+"≈ HH:MM or later" instead of a plain "≈" figure.
 
 Maintainer decisions followed: none (the item has none). The run's own choices are in the spec's
 *Clarifications* (say plainly, no review-round counting; usual time after the phase as a lower

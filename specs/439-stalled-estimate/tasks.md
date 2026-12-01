@@ -17,13 +17,13 @@ All paths below are under `tools/backlog-app/`.
 
 ## Phase 3: User Story 1 - a long phase no longer shows a frozen remaining time (P1)
 
-**Goal**: past its expected length a time-measured phase reports the excess, the time after it as a lower bound, and a basis saying the estimate is exceeded.
+**Goal**: past its expected length a time-measured phase reports the excess, the usual time after it, and a basis saying the estimate is exceeded.
 **Independent test**: `npm test` - the review-3x case.
 
 - [X] T003 [US1] Tests first in `packages/shared/test/run-figures.test.ts`: review at 3x its share (overrun 2x the share, phase `review`, remaining equals the later phases' usual time and differs from the stalled 11.5 min of today, basis contains "estimate exceeded" and not "own pace", `expectedEndMs = now + remaining`); the same run 10 min later (excess +600 s, remaining unchanged); the last phase (`merge`) overrunning (afterSeconds 0, basis without "after it"); no overrun (`overrun` null) without a known phase start, for implement with tasks, for a phase within its length, for a triage run and for a finished or stopped run
 - [X] T004 [US1] Implement the overrun state in `estimateProgress` (`packages/shared/src/runs/run-progress.ts`): `phaseExpected = max(60, expectedBase x weight)`, overrun when the time in phase exceeds it, `afterSeconds` = expectedBase x the weights after the phase, remaining / expected total / expected end / basis per `contracts/progress-estimate.md`; update the file's header comment
-- [X] T005 [US1] Show the overrun state in `packages/web/src/features/live/progress-header.tsx`: *Remaining* "over by <d>" with "at least <d> after <Phase>", *Expected end* "not before HH:MM", the bar's `aria-valuetext`, and `RunSummaryLine` "<phase> over by <d>"
-- [X] T006 [P] [US1] Component test `packages/web/test/progress-header.test.tsx`: `ProgressHeader` and `RunSummaryLine` rendered with an overrunning estimate show "over by", "at least", "not before" and no "≈" in the Remaining cell; within the estimate they keep "≈"
+- [X] T005 [US1] Show the overrun state in `packages/web/src/features/live/progress-header.tsx`: *Remaining* "over by <d>" with "usually <d> after <Phase>", *Expected end* "≈ HH:MM or later", the bar's `aria-valuetext`, and `RunSummaryLine` "<phase> over by <d>"
+- [X] T006 [P] [US1] Component test `packages/web/test/progress-header.test.tsx`: `ProgressHeader` and `RunSummaryLine` rendered with an overrunning estimate show "over by", "usually", "or later" and no "≈" in the Remaining cell; within the estimate they keep "≈"
 
 ## Phase 4: User Story 2 - progress inside a phase moves until its usual length (P2)
 
