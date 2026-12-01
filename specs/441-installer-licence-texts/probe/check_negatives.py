@@ -14,6 +14,10 @@ Writes variants of setup/tandemcommander.iss into a temporary folder and runs th
   hidepath, hidesp (review 4): a comment ending in "..\doc\" or in "\   " before an extra entry ->
           exit 1 (ISPP does not continue such a line, so the extra entry is installed)
   pathok  (review 4): a comment ending in "..\doc\license\" before the doc\license entry -> exit 0
+  tabend, vt (review 5): a line of only a tab and a backslash ends a continuation (the extra entry
+          after it is seen); a VT before "; Tasks:" does not split the line -> exit 1 each
+  slashes (review 5): a // comment that contains "; Source: ..." is not an entry -> exit 0
+  lead    (review 5): logical_lines drops the leading blanks of a continued line, as ISPP does
   short   (review 3) a file that only its 8.3 short name matches the wildcard -> reported (NOT DRIVEN
           when %TEMP%'s volume keeps no short names)
 Every variant must change the script (asserted). Prints one line per variant and
@@ -65,6 +69,12 @@ def main():
         ("hidepath", text.replace(NOTICE, "; texts of ..\\doc\\\n" + EXTRA + NOTICE), 1),
         ("hidesp", text.replace(NOTICE, "; note \\   \n" + EXTRA + NOTICE), 1),
         ("pathok", text.replace(r'Source: "..\doc\license\*.txt"', "; every text of ..\\doc\\license\\\n" + r'Source: "..\doc\license\*.txt"'), 0),
+        # review 5 (NOTEs 1-4): a line of only a tab and a backslash ends a continuation (ISPP drops the leading
+        # whitespace first); a continued value keeps no leading blanks; FF / VT are no line breaks for ISCC; a
+        # // comment is not an entry
+        ("tabend", text.replace(NOTICE, "; note \\\n\t\\\n" + EXTRA + NOTICE), 1),
+        ("vt", text.replace(SEVEN, SEVEN.replace("; Flags: ignoreversion", "\x0b; Tasks: desktopicon; Flags: ignoreversion")), 1),
+        ("slashes", text.replace(NOTICE, "// an old entry; " + EXTRA + NOTICE), 0),
     ]
     ok = True
     with tempfile.TemporaryDirectory(prefix="tc441chk_") as tmp:
@@ -81,6 +91,11 @@ def main():
         mini = os.path.join(tmp, "setup", "mini.iss")
         with open(mini, "w", encoding="utf-8-sig") as f:
             f.write('[Files]\nSource: "..\\lic\\*.txt"; DestDir: "{app}\\doc\\license"; Flags: ignoreversion\n')
+        # review 5 (NOTE 2): ISPP drops the leading blanks of a continued line
+        joined = chk.logical_lines('Source: "a"; DestDir: "{app}\\s \\\n    ub"; Flags: x\n\t\\\n')
+        good = joined[0] == 'Source: "a"; DestDir: "{app}\\s ub"; Flags: x' and joined[1] == "\\"
+        ok = ok and good
+        print("%-7s %s logical_lines -> %r" % ("lead", "PASS" if good else "FAIL", joined[:2]))
         sn = chk.short_name(os.path.join(lic, "longname_d.txtold"))
         problems = []
         chk.installer_set(mini, problems, os.path.join(tmp, "setup"))

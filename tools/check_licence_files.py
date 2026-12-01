@@ -53,11 +53,16 @@ def short_name(path):
 def logical_lines(text):
     """The script's lines with ISPP line continuations joined. ISPP (measured with ISCC 7, review 4)
     continues a line only when it ends in a space or tab followed by a backslash, with nothing after
-    it; a path that ends in a backslash ("..\\doc\\") or a backslash followed by spaces does not."""
+    it; a path that ends in a backslash ("..\\doc\\") or a backslash followed by spaces does not. The
+    test is made on the line without its leading whitespace, which ISPP drops from a continued line
+    (review 5: a line of only a tab and a backslash ends a continuation; "{app}\\s \\" + "    ub" is
+    "{app}\\s ub"). Lines end at LF only (the file is read with universal newlines, so CR LF and a lone CR
+    end a line too); FF, VT, NEL, U+2028 are ordinary characters for ISCC (review 5), so no splitlines()."""
     out, cur = [], None
-    for line in text.splitlines():
+    for raw in text.split("\n"):
+        line = raw.lstrip(" \t")
         cur = line if cur is None else cur + line
-        if CONTINUED.search(cur):
+        if CONTINUED.search(line):
             cur = cur[:-1]
             continue
         out.append(cur)
@@ -109,7 +114,7 @@ def installer_set(iss_path, problems, setup_dir=SETUP):
         if s.startswith("[") and s.endswith("]"):
             section = s[1:-1].lower()
             continue
-        if section != "files" or not s or s.startswith(";") or s.startswith("#"):
+        if section != "files" or not s or s.startswith(";") or s.startswith("#") or s.startswith("//"):
             continue
         e = split_entry(s)
         if "source" not in e:
