@@ -70,7 +70,7 @@ export function chatRoutes(services: Services): Hono {
   app.post("/items/:slug/chat/auto-apply", async (c) => {
     const slug = slugOf(c);
     const body = await readBody(c, ChatAutoApplyRequestSchema);
-    return c.json(chat.setAutoApply(slug, body.on));
+    return c.json(await chat.setAutoApply(slug, body.on));
   });
 
   app.post("/items/:slug/chat/stop", async (c) => c.json(await chat.stop(slugOf(c))));

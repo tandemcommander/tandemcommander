@@ -383,6 +383,37 @@ export function proposalModeBlock(on: boolean): string {
 }
 
 /**
+ * Whether a replacement of the item's *Decisions* drops or rewords a decision the item holds
+ * (review 437, M1): the maintainer's decisions bind every run (CLAUDE.md, 429), so the automatic
+ * apply only adds to them; such a replacement waits for the maintainer as a card.
+ *
+ * @param payload - The payload.
+ * @param item - The item now.
+ * @returns The reason, or null when every current line is kept (or it is not such a replacement).
+ */
+export function droppedDecisions(payload: ProposalPayload, item: Item): string | null {
+  if (payload.kind !== "section" || payload.section !== "Decisions" || payload.text === undefined)
+    return null;
+  /**
+   * The trimmed, non-empty lines of a text.
+   *
+   * @param t - The text.
+   * @returns Its lines.
+   */
+  const lines = (t: string): string[] =>
+    t
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+  const kept = new Set(lines(payload.text));
+  const lost = lines(sectionText(item, "Decisions") ?? "").filter((l) => !kept.has(l));
+  return lost.length > 0
+    ? `it would remove or reword ${lost.length} of your decisions - a replacement of the Decisions waits for your review`
+    : null;
+}
+
+/**
  * Why a proposal could not be applied automatically, from the error of its apply (feature 437,
  * `contracts/auto-apply.md`, *Reasons*).
  *

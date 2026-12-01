@@ -38,6 +38,7 @@ import type { Base } from "../backlog/write-queue.ts";
 import { showBlob } from "../repo/git.ts";
 import {
   autoApplyReason,
+  droppedDecisions,
   duplicateAppend,
   nextRev,
   payloadToApply,
@@ -472,7 +473,8 @@ export class ChatService {
       if (proposal.auto?.state === "pending") {
         proposal.auto = {
           state: "skipped",
-          reason: "the app stopped before it was applied",
+          reason:
+            "the app stopped during the automatic apply - look at the item and the change tray before applying",
           at: new Date().toISOString(),
         };
         if (proposal.state === "open") proposal.rev = nextRev(conversation);
@@ -524,8 +526,10 @@ export class ChatService {
    * @param slug - The item.
    * @param on - On, off, or null to follow the default.
    * @returns The conversation.
+   * @throws ApiError `not-found` for an item not on the board.
    */
-  setAutoApply(slug: string, on: boolean | null): Conversation {
+  async setAutoApply(slug: string, on: boolean | null): Promise<Conversation> {
+    if (!(await this.known(slug))) throw new ApiError("not-found", "no such item on the board");
     const conversation = this.get(slug);
     conversation.autoApply = on;
     this.save(conversation);
@@ -888,7 +892,7 @@ export class ChatService {
     }
     if (state === "failed" || state === "stopped") conversation.autoApplyTold = live.toldBefore;
     live.reportedBefore = null;
-    const toApply = this.markAutoApply(conversation, made, state, live.autoApply);
+    const toApply = this.markAutoApply(conversation, made, state, live.autoApply, live.item !== null);
     this.save(conversation);
     this.emit(
       state === "done"
@@ -911,6 +915,8 @@ export class ChatService {
    * @param made - The turn's new proposals.
    * @param state - How the turn ended.
    * @param atSend - Whether the mode was on when the message was sent.
+   * @param itemKnown - Whether the item was read when the message was sent (without it nothing
+   *   guards a section changed meanwhile - review 437, M2).
    * @returns The ids to apply, in the reply's order.
    */
   private markAutoApply(
@@ -918,18 +924,23 @@ export class ChatService {
     made: Proposal[],
     state: Turn["state"],
     atSend: boolean,
+    itemKnown: boolean,
   ): string[] {
     const open = made.filter((p) => p.state === "open" && p.payload !== null);
     if (open.length === 0) return [];
     const now = this.autoApplyOn(conversation);
     const at = new Date().toISOString();
-    if (state === "done" && atSend && now) {
+    if (state === "done" && atSend && now && itemKnown) {
       for (const p of open) p.auto = { state: "pending", reason: null, at };
       return open.map((p) => p.id);
     }
     let reason: string | null = null;
     if (state !== "done" && (atSend || now)) reason = "the reply did not finish";
     else if (state === "done" && !atSend && now) reason = "Auto-apply was off when the message was sent";
+    // Claude was told the mode was on: it learns that this reply was not applied (review 437, S2).
+    else if (state === "done" && atSend && !now) reason = "Auto-apply was turned off before the reply ended";
+    else if (state === "done" && atSend && now)
+      reason = "the item could not be read when the message was sent - look at it before applying";
     if (reason !== null) {
       for (const p of open) {
         p.auto = { state: "skipped", reason, at };
@@ -1234,6 +1245,10 @@ export class ChatService {
     }
     if (changesItem) {
       const now = await this.services.tool.show(slug, this.services.source());
+      // The maintainer's decisions are never dropped or reworded without review (CLAUDE.md, 429;
+      // review 437, M1): the automatic apply leaves such a replacement as a card.
+      const dropped = auto ? droppedDecisions(payload, now) : null;
+      if (dropped) throw new ApiError("invalid-request", dropped);
       const duplicate = duplicateAppend(payload, now);
       if (duplicate) {
         skipped(duplicate);
@@ -1300,6 +1315,10 @@ export class ChatService {
     const { conversation, proposal } = this.proposal(slug, id);
     if (proposal.state !== "open" && proposal.state !== "refused") {
       throw new ApiError("invalid-request", `the proposal is ${proposal.state}`);
+    }
+    // An apply on its way would write it after the dismissal (review 437, N1).
+    if (this.applying.has(`${slug} ${id}`)) {
+      throw new ApiError("busy", "this proposal is being applied - wait for it, then undo it in the tray");
     }
     this.decide(conversation, proposal, "dismissed", null, null);
     return proposal;

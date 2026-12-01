@@ -662,9 +662,98 @@ describe("feature 429", () => {
       const fresh = new ChatService(app.services).get(FTP);
       expect(fresh.proposals[0]).toMatchObject({
         state: "open",
-        auto: { state: "skipped", reason: "the app stopped before it was applied" },
+        auto: { state: "skipped" },
+      });
+      expect(fresh.proposals[0]!.auto!.reason).toContain("the app stopped during the automatic apply");
+      expect(await section("Decisions")).toBeUndefined();
+    });
+
+    it("a replacement of the Decisions that drops one waits for the maintainer (review 437, M1)", async () => {
+      await setDefault(true);
+      const own = await app.post(`/api/items/${FTP}/body/Decisions`, {
+        base: {},
+        markdown: "- The maintainer's own decision (2026-11-01)",
+      });
+      expect(own.status, JSON.stringify(own.json)).toBe(200);
+      await talk("PROPOSE-REPLACE-DECISIONS");
+      const c = await settled();
+      expect(c.proposals[0]).toMatchObject({ state: "open", auto: { state: "skipped" } });
+      expect(c.proposals[0]!.auto!.reason).toContain("remove or reword 1 of your decisions");
+      expect(await section("Decisions")).toBe("- The maintainer's own decision (2026-11-01)");
+      // Without a decision to lose (the hand-written one undone), the replacement is applied.
+      const newest = (await tray()).pending.at(-1)!;
+      expect(newest.summary).toContain("Decisions");
+      expect((await app.post("/api/tray/undo", { changeId: newest.id })).status).toBe(200);
+      expect(await section("Decisions")).toBeUndefined();
+      await app.post(`/api/items/${FTP}/chat/reset`, {});
+      await talk("PROPOSE-REPLACE-DECISIONS");
+      expect((await settled()).proposals[0]).toMatchObject({ state: "applied", auto: { state: "applied" } });
+      expect(await section("Decisions")).toBe("- Claude rewrote this (2026-12-01)");
+    });
+
+    it("an item that could not be read when the message was sent is not applied over (review 437, M2)", async () => {
+      await setDefault(true);
+      const tool = app.services.tool;
+      const original = tool.show.bind(tool);
+      let fail = true;
+      tool.show = async (...args: Parameters<typeof tool.show>) => {
+        if (fail) {
+          fail = false;
+          throw new Error("the item could not be read now");
+        }
+        return original(...args);
+      };
+      try {
+        await talk("PROPOSE-EXPECTED");
+      } finally {
+        tool.show = original;
+      }
+      const c = await settled();
+      expect(c.proposals[0]).toMatchObject({ state: "open", auto: { state: "skipped" } });
+      expect(c.proposals[0]!.auto!.reason).toContain("could not be read when the message was sent");
+      expect(await section("Expected")).not.toBe("The probe row X passes; nothing else changes.");
+    });
+
+    it("a message sent while the applies run waits for them; a dismissal meanwhile wins (review 437, S1, N1)", async () => {
+      await setDefault(true);
+      // The automatic apply is held for a moment before it starts.
+      const chat = app.services.chat;
+      const original = chat.apply.bind(chat);
+      chat.apply = async (...args: Parameters<typeof chat.apply>) => {
+        await new Promise((r) => setTimeout(r, 1500));
+        return original(...args);
+      };
+      try {
+        await talk("PROPOSE-DECISION");
+        // Sent while 1.1 still waits: the outcomes must carry it.
+        await talk("next");
+        expect(lastMessage()).toContain("- 1.1 applied automatically");
+        await talk("again PROPOSE-FIELDS");
+        expect((await app.post(`/api/items/${FTP}/chat/proposals/3.1/dismiss`, {})).status).toBe(200);
+        const c = await settled();
+        expect(c.proposals.find((p) => p.id === "3.1")).toMatchObject({ state: "dismissed", auto: null });
+        expect((await show()).severity).not.toBe(4);
+      } finally {
+        chat.apply = original;
+      }
+    });
+
+    it("the mode turned off during a reply leaves its proposals with the reason, told to Claude (review 437, S2)", async () => {
+      await setDefault(true);
+      process.env["FAKE_CHAT_MODE"] = "slow";
+      const id = await sendOnly("PROPOSE-DECISION");
+      expect((await app.post(`/api/items/${FTP}/chat/auto-apply`, { on: false })).status).toBe(200);
+      const c = await ended(id);
+      expect(c.proposals[0]).toMatchObject({
+        state: "open",
+        auto: { state: "skipped", reason: "Auto-apply was turned off before the reply ended" },
       });
       expect(await section("Decisions")).toBeUndefined();
+      delete process.env["FAKE_CHAT_MODE"];
+      await talk("next");
+      expect(lastMessage()).toContain("- 1.1 not applied automatically: Auto-apply was turned off");
+      // An item not on the board takes no choice (review 437, N4).
+      expect((await app.post(`/api/items/no-such-item/chat/auto-apply`, { on: true })).status).toBe(404);
     });
 
     it("a reset while the automatic applies run writes nothing into the new conversation", async () => {
