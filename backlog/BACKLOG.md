@@ -17,7 +17,6 @@ Last triaged: 2026-12-01
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [CTRL+SHIFT+B to PictView](items/ctrl-shift-b-to-pictview/desc.md) | feature | 5 | panels-ui | 440 |
 
 ## Next
 
