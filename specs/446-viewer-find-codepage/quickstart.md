@@ -14,7 +14,7 @@ Prerequisites: `build.cmd` (Debug x64), Python, no other `tandemcommander.exe` r
    - `seed` - `café au lait`, Select All, Find, OK: nothing asked, Find again pre-fills the same text (found).
    - `typed` - typed `café`: found.
    - `upper` - typed `CAFÉ`, Match case off: found (`café`).
-   - `regexp` - regular expression `caf[éè] au`: found.
+   - `regexp` - regular expression `caf[éí] au`: found (`è` would be refused in 1250 - it is not in that code page).
    - `notcp-plain` - typed `caf ж`: the refusal message naming the text, nothing selected.
    - `notcp-regexp` - regular expression `ж|café`: the refusal message.
    - `bestfit` - typed `cafā` - a letter the ANSI code page holds only as a best-fit look-alike (1250: `ā` U+0101 -> `a`): refused, never searched as `cafa`.
