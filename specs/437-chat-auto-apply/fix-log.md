@@ -1,0 +1,89 @@
+# Fix log - 437 chat auto-apply
+
+Backlog item `item-chat-an-auto-apply-mode-that-applies-claude-s-proposals`. No maintainer
+decisions on the item.
+
+## Measurement before (d0a9bd5a, on `main`)
+
+By reading (the item's evidence was by reading at d8a101f6; re-checked at HEAD):
+
+- `Grep -i "auto.?apply"` over `tools/backlog-app/packages` (ts, tsx, md): no match.
+- `recordProposals` (`packages/server/src/chat/proposals.ts`) records every valid block as
+  `state: "open"`; the only place that applies one is `ChatService.apply`
+  (`packages/server/src/chat/service.ts`), reached only from
+  `POST /api/items/:slug/chat/proposals/:id/apply` (`packages/server/src/api/chat.ts`).
+- `SettingsSchema` (`packages/shared/src/schemas/app-state.ts`) has no chat apply setting.
+- `ProposalCard` renders the full diff for every proposal; an applied card stays expanded.
+- `chat-panel.tsx` (empty state, composer note) and `chat.md` (lines 13-14, 46-47) say nothing
+  changes until the maintainer applies.
+
+The gap is present; `BL verify` recorded it.
+
+## Baseline checks
+
+- `npm run check` in `tools/backlog-app/` at d0a9bd5a: typecheck, lint, format clean; vitest
+  `30 passed | 1 skipped` files, `590 passed | 2 skipped` tests; exit 0.
+
+## What was built
+
+- Shared schemas: `SettingsSchema.chatAutoApply` (default false), `Conversation.autoApply` /
+  `autoApplyTold` (null), `Proposal.auto` (`pending | applied | skipped`, reason, at; null),
+  `ChatAutoApplyRequestSchema`. Old files parse unchanged (defaults).
+- Server (`chat/service.ts`): the effective mode (`autoApply ?? settings.chatAutoApply`) is
+  remembered at `send`; `finishTurn` marks the new valid open proposals `pending` when the turn is
+  `done` and the mode was on at send and is on at the end, and starts `autoApplyAll`, chained per
+  item, which calls `apply(slug, id, { base: {} }, auto=true)` one by one - the *Apply* button's
+  path (write queue, tray, gate, frozen item, duplicate append, staleness; never `force`). Success
+  -> `auto.applied`; a tool refusal -> `refused` + `auto.skipped` with the refusal; any other error
+  (stale, frozen, gate) -> stays `open`, `auto.skipped` with the reason, `rev` advanced. A stopped
+  or failed reply, or a reply sent with the mode off and ended with it on, leaves its proposals
+  skipped with the reason. `get()` turns a `pending` left by a stopped app into `skipped`. `send`
+  awaits the item's running automatic applies first (FR-010). `applyOnce` now refuses a proposal
+  decided while it waited in the item's queue (a manual click and the automatic apply cannot both
+  write it).
+- Claude: `proposalModeBlock` at the first message and whenever the mode changed
+  (`autoApplyTold`, restored when the turn fails); `takeOutcomes` tells "applied automatically" and
+  "not applied automatically: <reason>; it waits for the maintainer"; `chat.md` describes both
+  modes and asks for a settled point before a decision when proposals are applied without review.
+- Route `POST /api/items/:slug/chat/auto-apply { on: boolean | null }`.
+- Web: the *Auto-apply* checkbox next to the composer (follows the click at once, then the
+  server's answer), the mode texts (empty state, the note under the composer); `ProposalCard` shows
+  a waiting proposal as "Applying automatically: ...", an auto-applied one as a collapsed line
+  "Auto-applied: Change a section - Decisions" (button with `aria-expanded`, expands to the applied
+  card with its diff), and a skipped one as the full card with "Not applied automatically:
+  <reason>"; the settings page has the stored default.
+
+## Measurement after
+
+- Server tests (`packages/server/test/planning.test.ts`, block *auto-apply (feature 437)*, 11
+  tests): default off / stored / read back / overridden / reset; section + fields + new item applied
+  in order with three tray entries, outcomes told at once, Undo of all three; a section changed by
+  hand during a slow reply -> skipped with the stale reason, the hand text kept, Apply then 409; a
+  duplicate decision -> refused + reason; the frozen item -> both left with reasons; a closed gate
+  (stale run lock) -> both left with the gate's reason; a stopped reply and a reply sent with the
+  mode off -> skipped; an invalid block untouched and an applied card not applied twice; a restart
+  with a pending proposal -> skipped, nothing written; a reset during the applies -> nothing in the
+  new conversation; the mode told at the first message and on change only.
+  `npx vitest run planning.test.ts chat.test.ts` -> 55 passed (44 before + 11).
+- Negative control: `autoApplyAll` with `force: true` -> the stale test fails (`1 failed`);
+  restored.
+- e2e `e2e/us10-auto-apply.spec.ts` (Edge, fake claude): default on the settings page stored and
+  read back after reload; the switch checked; PROPOSE-DECISION PROPOSE-FIELDS -> two collapsed
+  "Auto-applied" lines, no Apply button, no diff until expanded, desc.md changed; expand / collapse;
+  the same decision again -> "Not applied automatically: ... already holds this text" with
+  *Dismiss*; axe clean; tray Undo twice -> desc.md back; the switch off -> the next proposal is a
+  card with *Apply*, nothing written, the stored default still on. 1 passed.
+
+## Findings fixed on the way
+
+- The first e2e run found the switch lagging: a controlled checkbox snapped back until the server
+  answered (Playwright: "Clicking the checkbox did not change its state"). An optimistic cache update
+  was not enough (it lands a tick later); the switch now keeps the clicked value in local state until
+  the request settles. Severity 2, fixed here; the e2e step is its test.
+
+## Frozen item and a new-item proposal (deviation of the test, not of the code)
+
+The fixture's live run lock of the item with the tree on `main` both freezes the item and closes the
+gate ("read-only for a moment: the run ... is on main"), so the frozen-item test cannot show a
+new-item proposal applied while the item is frozen: it shows both left with their reasons. The path
+is the manual *Apply*'s (429 applies new items of a frozen item through the same `applyOnce`).

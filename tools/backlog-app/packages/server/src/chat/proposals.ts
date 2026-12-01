@@ -5,8 +5,9 @@
  * @file Proposals of the planning conversation on the server (feature 429,
  * `specs/429-item-planning-chat/contracts/proposals.md`): taken from a finished reply with what
  * the item held when the message was sent, turned into backlog tool commands when the maintainer
- * applies one, and reported back to Claude with the next message. Nothing here writes a file: the
- * commands run through the write queue like every change of the app.
+ * applies one (or the app does, with *Auto-apply* on - feature 437), and reported back to Claude
+ * with the next message. Nothing here writes a file: the commands run through the write queue like
+ * every change of the app.
  */
 
 import {
@@ -105,6 +106,7 @@ export function recordProposals(conversation: Conversation, turn: Turn, item: It
       rev: invalid ? rev : 0,
       at: now,
       decidedAt: invalid ? now : null,
+      auto: null,
     });
   }
   conversation.proposals.push(...made);
@@ -314,12 +316,20 @@ export function proposalOperations(slug: string, payload: ProposalPayload): Appl
  * @returns The block, or null when nothing changed.
  */
 export function takeOutcomes(conversation: Conversation): string | null {
+  // An open proposal is told only when the automatic apply left it to the maintainer (feature 437).
   const fresh = conversation.proposals
-    .filter((p) => p.rev > conversation.reported && p.state !== "open")
+    .filter((p) => p.rev > conversation.reported && (p.state !== "open" || p.auto?.state === "skipped"))
     .sort((a, b) => a.rev - b.rev);
   if (fresh.length === 0) return null;
   conversation.reported = Math.max(conversation.reported, ...fresh.map((p) => p.rev));
   const lines = fresh.map((p) => {
+    if (p.state === "open") {
+      return `- ${p.id} not applied automatically: ${p.auto?.reason ?? "?"}; it waits for the maintainer`;
+    }
+    if (p.state === "applied" && p.auto?.state === "applied") {
+      const created = p.kind === "new-item" && p.outcome ? ` as item ${p.outcome}` : "";
+      return `- ${p.id} applied automatically${created} (Auto-apply is on)`;
+    }
     if (p.state === "applied") {
       const edited = p.applied && JSON.stringify(p.applied) !== JSON.stringify(p.payload);
       const created = p.kind === "new-item" && p.outcome ? ` as item ${p.outcome}` : "";
@@ -354,4 +364,35 @@ export function payloadToApply(proposal: Proposal, edited: ProposalPayload | und
     throw new ApiError("invalid-request", "an edited section proposal keeps its section");
   }
   return edited;
+}
+
+/**
+ * The data block that tells Claude which proposal mode is active (feature 437).
+ *
+ * @param on - True when the proposals are applied automatically.
+ * @returns The block.
+ */
+export function proposalModeBlock(on: boolean): string {
+  return [
+    "# Proposal mode (data)",
+    "",
+    on
+      ? "Auto-apply is ON: every valid proposal of your reply is applied to the item as soon as the reply ends, without the maintainer reviewing it (they can undo it in the change tray). Propose only what the maintainer agreed in their own words; a decision only for a point they settled."
+      : "Auto-apply is OFF: each proposal is shown to the maintainer as a card, and nothing changes until they apply it.",
+  ].join("\n");
+}
+
+/**
+ * Why a proposal could not be applied automatically, from the error of its apply (feature 437,
+ * `contracts/auto-apply.md`, *Reasons*).
+ *
+ * @param error - The error.
+ * @returns The reason shown after "Not applied automatically: ".
+ */
+export function autoApplyReason(error: unknown): string {
+  if (error instanceof ApiError && error.code === "stale") {
+    return "the item changed since Claude read it - look at the current text before applying";
+  }
+  const text = error instanceof Error ? error.message : String(error);
+  return text.trim() || "the change failed";
 }

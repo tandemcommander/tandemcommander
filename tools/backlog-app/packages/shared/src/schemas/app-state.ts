@@ -208,6 +208,11 @@ export const SettingsSchema = z.object({
   aiBudgetUsd: z.number().min(0.1).max(50).default(2),
   /** Budget in US dollars per conversation process about an item (feature 371). */
   chatBudgetUsd: z.number().min(0.5).max(50).default(5),
+  /**
+   * Apply the proposals of a conversation's replies automatically: the default of each
+   * conversation's *Auto-apply* switch (feature 437).
+   */
+  chatAutoApply: z.boolean().default(false),
   /** Visible columns per section. */
   columns: z.record(z.string(), z.array(z.string())).default({}),
   /** Id of the newest notification event the maintainer has seen. */

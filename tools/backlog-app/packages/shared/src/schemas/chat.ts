@@ -8,7 +8,8 @@
  * A conversation is kept per item on the server (`chats/<slug>.json` in the app's state
  * folder); its turns stream to the page while they are produced. Claude only reads the
  * repository; nothing a conversation does changes the backlog - its proposals (feature 429) are
- * applied by the maintainer through the app.
+ * applied by the maintainer through the app, or by the app when the maintainer switched
+ * *Auto-apply* on (feature 437).
  */
 
 import { z } from "zod";
@@ -76,6 +77,10 @@ export const ConversationSchema = z.object({
   reported: z.number().int().nonnegative().default(0),
   /** The item's revision when the last message was sent (a change made meanwhile is told). */
   itemRevision: z.string().nullable().default(null),
+  /** The conversation's own *Auto-apply* choice; null follows the settings' default (feature 437). */
+  autoApply: z.boolean().nullable().default(null),
+  /** The proposal mode last told to Claude (true = auto-apply), null before the first message. */
+  autoApplyTold: z.boolean().nullable().default(null),
 });
 
 /** A conversation. */
@@ -110,6 +115,15 @@ export const ChatMessageRequestSchema = z.object({
 
 /** A message request. */
 export type ChatMessageRequest = z.infer<typeof ChatMessageRequestSchema>;
+
+/** The conversation's *Auto-apply* choice (feature 437); null follows the settings' default. */
+export const ChatAutoApplyRequestSchema = z.strictObject({
+  /** On, off, or null for the default. */
+  on: z.boolean().nullable(),
+});
+
+/** An auto-apply request. */
+export type ChatAutoApplyRequest = z.infer<typeof ChatAutoApplyRequestSchema>;
 
 /** Data of the app-stream event `chat.changed`. */
 export const ChatChangedSchema = z.object({

@@ -3,7 +3,8 @@
 
 /**
  * @file Settings (data-model *Settings*): theme, density, notifications (desktop, events, quiet
- * hours), the automatic commit before the loop starts, the AI budget, and the saved views.
+ * hours), the automatic commit before the loop starts, the AI budget, the default of the item
+ * conversations' Auto-apply (feature 437), and the saved views.
  */
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -246,6 +247,20 @@ export function SettingsPage() {
               value={draft.chatBudgetUsd}
               onChange={(e) => set({ chatBudgetUsd: Number(e.target.value) })}
             />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={draft.chatAutoApply}
+                onChange={(e) => set({ chatAutoApply: e.target.checked })}
+              />
+              Apply Claude&apos;s proposals automatically in item conversations
+            </label>
+            <p className="mt-1 text-xs text-muted-foreground">
+              The default of each conversation&apos;s Auto-apply switch (a conversation can still turn it off
+              or on for itself). Every applied proposal is in the change tray, with undo.
+            </p>
           </div>
         </div>
       </Card>
