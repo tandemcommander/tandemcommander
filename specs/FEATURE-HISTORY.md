@@ -44,7 +44,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444 |
 
 ## Feature notes
 
@@ -7641,3 +7641,20 @@ a few early ones are out of sequence).
   `OK (33)` exit 0 -> exit 1 naming it (also through `build.cmd`); 51 sites, 1.1 s; tests vs main's
   check 17 failures, mutants caught; five refute-first reviews (MUST 0 in all; every SHOULD / NOTE
   fixed; two release-checklist lines).
+- 444-plugin-fkey-hotkeys: **a plug-in command bound to an F-key never ran, and an F-key or keypad
+  key ran the command bound to a letter** - `CPlugins::QueryHotKey` passed the key-down's virtual key
+  through the character case table (`UpperCase[]`, `CharUpperA`) "for Caps Lock", but a letter's
+  virtual key is always 'A'..'Z': the table changed only F1..F11 (-> P..Z), the numeric keypad 1..9 and
+  its operators (-> A..O) and, by code page, OEM keys (cp1250 '.' -> ','). Ctrl+Shift+F6 sent to the
+  panel opened Undelete (Ctrl+Shift+U); a Ctrl+Alt+F6 binding did nothing. Now the lookup uses the key
+  code as it is (`src/common/salpluginhotkey.h`, `SalPluginHotKeyFromKeyDown`, 0 for code 0 or above
+  0xFF; modifiers and the extended flag as before); the panel and the command line both reach it. A
+  Shift+F6 binding kept from before 346 (`IsSalHotKeyKeptAtLoad`) now runs instead of Rename in Place
+  (intended - the user's own binding wins). Traps: the item's "upper-case only letters" would have kept
+  the defect (the codes 'a'..'z' *are* the keypad and F-keys); Plugins Manager's hot-key control stores
+  F-keys without `HOTKEYF_EXT`, so the plug-in API's `SALHOTKEY(VK_F1, ... | HOTKEYF_EXT)` example
+  could never match (comment fixed in `spl_base.h`, no ABI change). Limits: an Alt+NumpadN binding (never
+  reserved) now runs and takes that key from typing Alt-codes. From backlog item
+  `plug-in-hot-keys-on-f-keys-never-run-f-keys-run-commands` (measure:346). Probe `hk444_probe` 6 PASS /
+  3 FAIL -> 9 / 0; saltests +118 checks (old rule: 59 of them fail); one refute-first review (MUST 0, SHOULD 1 and
+  NOTE 4 fixed, 3 NOTEs recorded; its probe copy 17 / 0). One release-checklist line.
