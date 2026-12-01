@@ -196,8 +196,10 @@ inline bool SalViewerFindU8HitOk(const char* hit, int len)
 // a byte that happens to be a UTF-8 lead byte ("ÝŠ" DD 8A in 1250) would pass, so there the hit itself
 // must be UTF-8 (review 3's check). A line is taken whole - leaving a character cut by its start or
 // end out of the test would also take a code page letter at a real line end ("ă" E3) for a cut lead
-// byte; a line longer than FIND_LINE_LEN is searched in blocks that may cut a character, there a hit
-// inside a cut character is not found (rare; 0.4.0 found it - review 5, NOTE 1)
+// byte; a line longer than FIND_LINE_LEN is searched in blocks that may cut a character at either
+// end - such a block is not UTF-8 as a whole, so in it a regexp hit of part of a character (a class
+// matching one byte of it) is not taken (0.4.0 found it; needs a UTF-8 file with an ASCII start,
+// lines over 10,000 bytes and such a regexp - review 5 NOTE 1, review 6 NOTE 1)
 inline bool SalViewerFindU8LineOk(const char* lo, const char* hi)
 {
     if (lo == NULL || hi == NULL || hi <= lo)
