@@ -34,6 +34,23 @@
 //                        whole with a terminating NUL or not at all (never cut:
 //                        SVFB_TOOLONG when they do not fit 'outCap').
 //
+//   SalViewerFindRegexSafe - FALSE when the code page form of a regular
+//                        expression holds a double-byte character whose trail
+//                        byte the byte-wise regular expression parser would
+//                        read as its syntax - META of regexp.cpp and a class's
+//                        ']' / '-' (Shift-JIS U+30BD = 83 5C, the 5C a
+//                        backslash; U+30FC = 81 5B, the 5B a '['); the viewer then keeps the UTF-8 pattern
+//                        (review 1, NOTE 1). Always TRUE for a single-byte code
+//                        page.
+//
+// The viewer (CViewerWindow::PrepareFindPattern, review 1 MUST 1) searches code
+// page content for this form first and, when it is not found or the code page
+// cannot hold the text, for the UTF-8 bytes too: the viewer detects UTF-8 only
+// in the start of a file (RECOGNIZE_FILE_TYPE_BUFFER_LEN), so a UTF-8 file with a
+// long ASCII beginning is shown as code page content and was searched as UTF-8
+// before 446 - that keeps working; a best-fit look-alike or a '?' default
+// character is never searched.
+//
 // Header-only and pure apart from the code-page calls: saltests
 // (TestViewerFindBytes446).
 //
@@ -125,4 +142,21 @@ inline int SalViewerFindBytes(const char* u8, int u8Len, int enc, unsigned int c
     }
     HeapFree(GetProcessHeap(), 0, w);
     return ret;
+}
+
+inline bool SalViewerFindRegexSafe(const char* bytes, int len, unsigned int codePage)
+{
+    if (bytes == NULL || len <= 0)
+        return true;
+    for (int i = 0; i < len; i++)
+    {
+        if (IsDBCSLeadByteEx(codePage, (BYTE)bytes[i]) && i + 1 < len)
+        {
+            unsigned char t = (unsigned char)bytes[i + 1];
+            if (t < 0x80 && t != 0 && strchr("\\[]()|^$.*+?-", (char)t) != NULL)
+                return false;
+            i++; // the trail byte
+        }
+    }
+    return true;
 }

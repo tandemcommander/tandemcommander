@@ -1,0 +1,13 @@
+find446_probe (viewer Find in code-page content) negative-control-no-second-pass
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-01 21:18; ACP 1250; registry key existed True
+
+typed      RUN    PASS        searched 'caf\u00E9'; asked after OK: nothing; Find again pre-filled 'caf\u00E9' (expected: nothing asked, Find again pre-fills 'caf\u00E9')
+typed      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+u8late     RUN    FAIL        searched 'caf\u00E9'; asked after OK: [#32770 'Find'] Cannot find the string 'caf\u00E9'. |; Find again pre-filled 'caf\u00E9' (expected: nothing asked, Find again pre-fills 'caf\u0102\u00A9')
+u8late     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+u8late-zhe RUN    PASS        searched '\u0436'; asked after OK: nothing; Find again pre-filled '\u0110\u00B6' (expected: nothing asked, Find again pre-fills '\u0110\u00B6')
+u8late-zhe END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361 / after 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361
+
+Rows: PASS 5, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

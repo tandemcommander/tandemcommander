@@ -11,8 +11,10 @@ system ANSI code page. The fix converts the search text, at each search, into th
 encoding the viewer shows: a pure rule `SalViewerFindBytes` (`src/common/salviewfind.h`, saltests)
 gives the code-page bytes (round trip checked, no best fit, never cut) or refuses; the viewer's
 `CM_FINDNEXT` / `CM_FINDPREV` / `CM_FINDSET` prepares `SearchData` / `RegExp` from it right
-before searching, and a text the code page cannot hold is refused with a new message (one string
-in a free slot, 12358). UTF-8 content, a 65001 ANSI code page and hex mode keep the old bytes. The
+before searching; for code-page content the UTF-8 bytes are a second pass (review 1: a UTF-8 file
+the viewer shows as code-page content kept being found), and a text the code page cannot hold is
+searched only as UTF-8 and, not found, answered by a new message with the reason (one string in a
+free slot, 12358). UTF-8 content, a 65001 ANSI code page and hex mode keep the old bytes. The
 invalid-regular-expression message shows the typed pattern.
 
 Maintainer decisions followed: the item has none.
@@ -32,7 +34,7 @@ Maintainer decisions followed: the item has none.
 ## Constitution Check
 
 - I Build reproducibility: header-only rule, no new dependency - PASS.
-- II Backward compatibility: a defect fix (a word shown was unfindable); ASCII text, UTF-8 content and hex mode give the same bytes as before; the new refusal replaces a search for bytes the shown content cannot hold - PASS.
+- II Backward compatibility: a defect fix (a word shown was unfindable); ASCII text, UTF-8 content and hex mode give the same bytes as before; the UTF-8 bytes stay a second pass for code-page content, so nothing found before 446 is lost (review 1) - PASS.
 - III Incremental modernization: change limited to the viewer's search preparation - PASS.
 - IV Windows: WinAPI code-page functions - PASS.
 - V Plugin architecture: no plug-in interface touched - PASS.
@@ -59,7 +61,7 @@ specs/446-viewer-find-codepage/
 ```text
 src/common/salviewfind.h      new: SalViewerFindBytes (pure rule)
 src/viewer.h                  InitFindDialog only copies; PrepareFindPattern declared
-src/viewer3.cpp               PrepareFindPattern; CM_FINDNEXT prepares before searching, refusal message, regexp error shows typed pattern
+src/viewer3.cpp               PrepareFindPattern; CM_FINDNEXT prepares before searching, second UTF-8 pass, the not-found message with the reason, regexp error shows typed pattern
 src/texts.rh2, src/lang/texts.rc2   IDS_VIEWERFIND_NOTINCP (12358)
 src/saltests/saltests.cpp     TestViewerFindBytes446
 translations/*/salamand.slt|.origin  the new string

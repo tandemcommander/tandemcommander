@@ -155,10 +155,13 @@ public:
     void InitFindDialog(CFindSetDialog& dlg) { FindDialog = dlg; }
 
     // feature 446: sets SearchData / RegExp from FindDialog for the current ContentEncoding (code
-    // page content: the text in the ANSI code page the viewer shows it in - salviewfind.h); returns
-    // FALSE after telling the user that the text cannot be searched for (a character the code page
-    // cannot hold) - then nothing is set and nothing must be searched
-    BOOL PrepareFindPattern();
+    // page content: the text in the ANSI code page the viewer shows it in - salviewfind.h); with
+    // 'u8Form' TRUE the text's UTF-8 bytes (the second pass for code page content - a UTF-8 file
+    // whose start the detection took for code page content was searched so before 446). Returns in
+    // '*cpRefused' TRUE when the text holds a character the shown code page cannot hold exactly
+    // (then the UTF-8 bytes are set), in '*u8Pass' TRUE when a second pass with the UTF-8 bytes
+    // can find something the first could not (code page content, the two forms differ)
+    void PrepareFindPattern(BOOL u8Form, BOOL* cpRefused, BOOL* u8Pass);
 
     HANDLE GetLockObject(); // object for the disk cache - viewing from a ZIP
     void CloseLockObject();
