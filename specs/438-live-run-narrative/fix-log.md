@@ -209,3 +209,29 @@ clean and `git diff HEAD` empty; no reviewer worktree left registered; `node_mod
 
 After the fixes: `npm run check` 674 passed, 2 skipped (35 files + 1 skipped); `npm run build` OK;
 us7-narrative-stamps 4 / 4.
+
+### Review 4 of 438 (refute-first agent, at ac583143) - MUST 1, NOTE 2
+
+- MUST 1 (fixed) - review 3's hold broke its own retry: the 5 s timer lived in the send effect, which
+  is cleaned up whenever `bubbles` changes (nearly every trace event of a live run, most of them
+  joining the current bubble - no new beat to clear the hold), when the view is hidden, and while
+  the `POST` is still running (the `catch` then saw `gone` and armed nothing). After one failed send
+  the stamps could stay unsent for the page's life even with the server back - and then a switch and
+  a reload re-told those bubbles (decision 2's binding reload case). The reviewer's jsdom
+  reproduction (`%TEMP%\rev438keep\zz-review4-loss.test.tsx`): a finished run, the first send fails,
+  the view hidden and shown within 5 s -> nothing stored; a live run re-rendering every second
+  without new beats -> nothing stored; both pass on the commit before.
+  Fix (the reviewer's suggestion): the hold is a time kept in `RunStamps` (`holdUntil`: now + 5 s
+  after a failure, `Infinity` after a refusal, 0 when nothing is held; cleared by a new stamp);
+  `takeUnsaved(now)` sends only once that time has come; every run of the send effect either sends
+  or arms a timer for `retryIn(now)`; a failed send always asks for a new look (`setRetryAt`), also
+  when its effect was cleaned up meanwhile, so the effect then mounted arms the retry.
+  Tests: `narrative-stamps.test.ts` (held until the time; `retryIn`; a new bubble ends the hold; a
+  refusal has no time); `narrative-view-sends.test.tsx` three new component cases - the view hidden
+  and shown again, a live run re-rendering without new beats for 7 s, a re-render while the failing
+  send runs (300 ms) - each stores the stamps. Negative control: the model and view of ac583143 ->
+  the three cases fail (3 of 5), review 3's counting case still passes on both.
+- NOTE 1 - in development `StrictMode` runs every effect twice, so a first failure never got a
+  timer: the same cause, covered by the same fix (the re-render-while-sending case).
+- NOTE 2 - what the reviewer checked and found in order (callers of the stamps routes, `useFollowEnd`,
+  `PUT` / `PATCH`, the run page's 5 s refetch does not change `entries`).

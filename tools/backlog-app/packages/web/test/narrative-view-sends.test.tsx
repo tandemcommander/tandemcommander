@@ -122,4 +122,117 @@ describe("NarrativeView sends", () => {
       forgetStamps();
     }
   });
+
+  /**
+   * The server for the retry cases: fails the first `failures` posts with a 500 (after `delay` ms),
+   * then stores.
+   *
+   * @param failures - Posts that fail.
+   * @param delay - How long each post takes.
+   * @returns The counts of posts and of stored posts.
+   */
+  function failingServer(failures: number, delay = 0): { posts: number; stored: number } {
+    const log = { posts: 0, stored: 0 };
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const json = (body: unknown, code = 200) =>
+        new Promise<Response>((resolve) =>
+          setTimeout(
+            () =>
+              resolve(
+                new Response(JSON.stringify(body), {
+                  status: code,
+                  headers: { "Content-Type": "application/json" },
+                }),
+              ),
+            url.includes("/narrative-stamps") && init?.method === "POST" ? delay : 0,
+          ),
+        );
+      if (url.endsWith("/api/settings")) return json({ narrativeLanguage: "en" });
+      if (url.includes("/narrative-stamps") && (init?.method ?? "GET") === "GET") return json({ stamps: {} });
+      if (url.includes("/narrative-stamps")) {
+        log.posts++;
+        if (log.posts <= failures) return json({ error: { code: "internal", message: "down" } }, 500);
+        log.stored++;
+        return json({ stamps: {} });
+      }
+      return json({});
+    });
+    return log;
+  }
+
+  /**
+   * Waits inside act().
+   *
+   * @param ms - How long.
+   * @returns When the time passed.
+   */
+  const wait = (ms: number) =>
+    act(async () => {
+      await new Promise((r) => setTimeout(r, ms));
+    });
+
+  /**
+   * The recorded run's whole story.
+   *
+   * @returns Its entries.
+   */
+  const whole = () => {
+    const all = storySnapshots();
+    return all[all.length - 1]!;
+  };
+
+  it("sends a failed send again after the view was hidden and shown again (438 review 4)", async () => {
+    const log = failingServer(1);
+    const entries = whole();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = () => (
+      <QueryClientProvider client={client}>
+        <NarrativeView runId="run-hidden" entries={entries} follow={false} />
+      </QueryClientProvider>
+    );
+    const first = render(view());
+    await wait(200);
+    expect(log.posts).toBe(1);
+    first.unmount(); // another view of the dashboard chosen within 5 s
+    render(view()); // the Narrative view shown again
+    await wait(6500);
+    expect(log.stored, `posts ${log.posts}`).toBeGreaterThan(0);
+  }, 15_000);
+
+  it("sends a failed send again while a live run re-renders without new bubbles (438 review 4)", async () => {
+    const log = failingServer(1);
+    const entries = whole();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = (e: StoryEntry[]) => (
+      <QueryClientProvider client={client}>
+        <NarrativeView runId="run-live" entries={e} follow />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view(entries));
+    await wait(200);
+    expect(log.posts).toBe(1);
+    for (let i = 0; i < 7; i++) {
+      rerender(view([...entries])); // an event that joins the current bubble: same beats
+      await wait(1000);
+    }
+    expect(log.stored, `posts ${log.posts}`).toBeGreaterThan(0);
+  }, 20_000);
+
+  it("sends a failed send again when the view re-rendered while it ran (438 review 4)", async () => {
+    const log = failingServer(1, 300);
+    const entries = whole();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = (e: StoryEntry[]) => (
+      <QueryClientProvider client={client}>
+        <NarrativeView runId="run-inflight" entries={e} follow />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view(entries));
+    await wait(100);
+    expect(log.posts).toBe(1);
+    rerender(view([...entries])); // the effect of the running send is cleaned up
+    await wait(6500);
+    expect(log.stored, `posts ${log.posts}`).toBeGreaterThan(0);
+  }, 15_000);
 });

@@ -11,7 +11,13 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import type { NarrativeBeat } from "@backlog-app/shared";
-import { forgetStamps, RunStamps, stampsFor, tellNarrative } from "@/features/live/narrative-model.ts";
+import {
+  forgetStamps,
+  RunStamps,
+  SEND_RETRY_MS,
+  stampsFor,
+  tellNarrative,
+} from "@/features/live/narrative-model.ts";
 
 /**
  * A beat.
@@ -119,17 +125,31 @@ describe("tellNarrative", () => {
     tellNarrative([beat("p", "phase"), beat("e", "edit")], stamps, "cs");
     expect(stamps.takeUnsaved()).toEqual({ p: "en", e: "cs" });
     expect(stamps.takeUnsaved()).toBeNull();
-    // A failed send waits - a live run re-renders on nearly every event (438 review 3) - until the
-    // retry comes or a new bubble is stamped.
-    stamps.markUnsaved();
+    // A failed send waits - a live run re-renders on nearly every event (438 review 3) - until its
+    // time comes (a time, kept across re-renders and a hidden view, 438 review 4) or a new bubble is
+    // stamped.
+    stamps.markUnsaved(false, 1000);
     tellNarrative([beat("p", "phase"), beat("e", "edit")], stamps, "cs");
-    expect(stamps.takeUnsaved()).toBeNull();
-    stamps.retry();
-    expect(stamps.takeUnsaved()).toEqual({ p: "en", e: "cs" });
-    stamps.markUnsaved();
-    expect(stamps.takeUnsaved()).toBeNull();
+    expect(stamps.takeUnsaved(1000)).toBeNull();
+    expect(stamps.retryIn(1000)).toBe(SEND_RETRY_MS);
+    expect(stamps.retryIn(1000 + SEND_RETRY_MS - 1)).toBe(1);
+    expect(stamps.takeUnsaved(1000 + SEND_RETRY_MS - 1)).toBeNull();
+    expect(stamps.takeUnsaved(1000 + SEND_RETRY_MS)).toEqual({ p: "en", e: "cs" });
+    expect(stamps.retryIn(1000 + SEND_RETRY_MS)).toBeNull();
+    stamps.markUnsaved(false, 2000);
+    expect(stamps.takeUnsaved(2000)).toBeNull();
     tellNarrative([beat("p", "phase"), beat("e", "edit"), beat("b", "build")], stamps, "cs");
-    expect(stamps.takeUnsaved()).toEqual({ p: "en", e: "cs", b: "cs" });
+    expect(stamps.takeUnsaved(2000)).toEqual({ p: "en", e: "cs", b: "cs" });
+    // A refused send waits for a new bubble only: no time to wake for.
+    stamps.markUnsaved(true, 3000);
+    expect(stamps.retryIn(3000)).toBeNull();
+    expect(stamps.takeUnsaved(1e15)).toBeNull();
+    tellNarrative(
+      [beat("p", "phase"), beat("e", "edit"), beat("b", "build"), beat("c", "check")],
+      stamps,
+      "cs",
+    );
+    expect(stamps.takeUnsaved(3000)).toEqual({ p: "en", e: "cs", b: "cs", c: "cs" });
   });
 
   it("tells another run in the language in effect", () => {

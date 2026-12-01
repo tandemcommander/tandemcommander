@@ -22,14 +22,22 @@ import {
   type ToldBeat,
 } from "@backlog-app/shared";
 
+/** How long a failed send of stamps waits before it is sent again (436 review 3). */
+export const SEND_RETRY_MS = 5000;
+
 /** The stamps of one run in this page. */
 export class RunStamps {
   /** The stamps the page knows. */
   private readonly stamps = new LanguageStamps();
   /** Stamps made here that the server has not taken yet. */
   private unsaved = false;
-  /** A send failed: wait for a new stamp or {@link retry} before sending again (438 review 3). */
-  private held = false;
+  /**
+   * After a failed send: the time (ms since the epoch) before which it is not sent again unless a new
+   * beat is stamped - `Infinity` after a refusal, 0 when nothing is held. A time, not a flag, so a
+   * re-render, a hidden view or a send cut off by a re-render never loses the retry (438 reviews 3
+   * and 4).
+   */
+  private holdUntil = 0;
 
   /**
    * Takes the stamps the server keeps; a stamp the page made itself stays (what it showed).
@@ -61,35 +69,47 @@ export class RunStamps {
     return keys.map((k) => {
       if (!this.stamps.has(k)) {
         this.unsaved = true;
-        this.held = false;
+        this.holdUntil = 0;
       }
       return this.stamps.languageOf(k, current);
     });
   }
 
   /**
-   * The stamps to send, when some are new since the last send.
+   * The stamps to send, when some are new since the last send and no failed send holds them.
    *
+   * @param now - The time now (ms since the epoch).
    * @returns All stamps the page knows (the server keeps the first of each), or null.
    */
-  takeUnsaved(): NarrativeStamps | null {
-    if (!this.unsaved || this.held) return null;
+  takeUnsaved(now: number = Date.now()): NarrativeStamps | null {
+    if (!this.unsaved || now < this.holdUntil) return null;
     this.unsaved = false;
+    this.holdUntil = 0;
     return Object.fromEntries(this.stamps.entries());
   }
 
   /**
-   * A send failed: the stamps are sent again with the next new bubble or after {@link retry} - not
-   * whenever the view renders (a live run re-renders on nearly every trace event; 438 review 3).
+   * A send failed: the stamps are sent again with the next new bubble, or once the delay passed -
+   * not whenever the view renders (a live run re-renders on nearly every trace event; 438 review
+   * 3). A refused send waits for a new bubble only.
+   *
+   * @param refused - The server refused the send (a 4xx answer).
+   * @param now - The time now (ms since the epoch).
    */
-  markUnsaved(): void {
+  markUnsaved(refused = false, now: number = Date.now()): void {
     this.unsaved = true;
-    this.held = true;
+    this.holdUntil = refused ? Number.POSITIVE_INFINITY : now + SEND_RETRY_MS;
   }
 
-  /** The time to send again a failed send has come. */
-  retry(): void {
-    this.held = false;
+  /**
+   * How long until held stamps may be sent again, for the view's timer.
+   *
+   * @param now - The time now (ms since the epoch).
+   * @returns The delay in ms, or null when nothing waits for a time (nothing held, or a refusal).
+   */
+  retryIn(now: number = Date.now()): number | null {
+    if (!this.unsaved || this.holdUntil === 0 || this.holdUntil === Number.POSITIVE_INFINITY) return null;
+    return Math.max(0, this.holdUntil - now);
   }
 }
 
