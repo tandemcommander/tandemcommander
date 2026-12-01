@@ -16,6 +16,8 @@
 - Q: Should the estimate keep a remaining time for an overrunning phase (counting review rounds from the trace) or say plainly that the phase is over its usual time? → A: Say plainly that it is over, with the excess in minutes; the remaining figure is only the usual time of the phases after it, as a lower bound (autonomous run: conservative - the item allows either; no reliable signal tells how many review rounds are still to come, so a number for the rest of the phase would be a guess).
 - Q: Should the time after an overrunning phase be scaled by the run's own pace? → A: No - the phases' usual shares of the expected duration, shown as "at least" (autonomous run: conservative - the own-pace projection is what stalls, and a lower bound is never late).
 - Q: When does a phase count as over its usual time? → A: When the time spent in it is greater than its expected length (its weight times the expected duration, at least one minute); the in-phase share reaches its cap exactly then (autonomous run: item - "once a phase lasts longer than its weight of the median").
+- Q: The minutes of the basis - rounded up or down? → A: Down, at least 1 - a lower bound is never overstated and the basis agrees with the dashboard's "28 min 48 s" (autonomous run: review 1 SHOULD, conservative).
+- Q: May an in-time phase show less remaining than the later phases usually take? → A: No - the remaining time is at least the rest of the phase's usual length plus the later phases' usual time (FR-009; autonomous run: review 1 NOTE 1, conservative - continuous with the overrun state).
 - Q: Does the implement phase with a task list, or a whole run whose phases each stay within their share, get the overrun state? → A: No - out of scope, today's behaviour kept (autonomous run: conservative - the item names a phase running long, measured by time).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -126,8 +128,11 @@ phase line.
 - **FR-006**: The run snapshot sent with the item conversation MUST show the overrun state in the
   same terms.
 - **FR-007**: Everything else MUST keep today's behaviour: the implement phase with tasks, triage
-  runs, finished and stopped runs, phases still within their expected length (except FR-004), and
-  phases without a known start.
+  runs, finished and stopped runs, phases still within their expected length (except FR-004 and
+  FR-009), and phases without a known start.
+- **FR-009**: A time-measured phase within its expected length MUST never show a remaining time
+  below the rest of its usual length plus the usual time of the phases after it, so the figure does
+  not jump up when the phase becomes over its time (review 1).
 - **FR-008**: Unit tests MUST cover a review phase lasting 3x its expected share (remaining is not
   the stalled value of today; the basis says the estimate is exceeded; the excess is 2x the share),
   the excess growing with time, continuous progress inside a phase, and the last phase overrunning.

@@ -89,13 +89,14 @@ export interface ProgressEstimate {
 }
 
 /**
- * Whole minutes of a positive duration, rounded up (a minute started counts).
+ * Whole minutes of a positive duration, rounded down as the dashboard's `28 min 48 s` reads (a lower
+ * bound is never overstated, 439 review 1), at least 1.
  *
  * @param seconds - The duration.
  * @returns `N min`.
  */
 function minutes(seconds: number): string {
-  return `${Math.max(1, Math.ceil(seconds / 60))} min`;
+  return `${Math.max(1, Math.floor(seconds / 60))} min`;
 }
 
 /**
@@ -172,6 +173,9 @@ export function estimateProgress(input: ProgressInput): ProgressEstimate {
   let phaseFraction = 0;
   let basis = basisHistory;
   let overrun: PhaseOverrun | null = null;
+  // The least time left of a phase measured by time: the rest of its usual length and the usual
+  // time of the phases after it (439 review 1: an own-pace figure below it jumped up at the overrun).
+  let leastLeft: number | null = null;
   if (input.phase === "implement" && input.tasks && input.tasks.total > 0) {
     phaseFraction = Math.min(1, input.tasks.done / input.tasks.total);
     basis = `${basisHistory}; tasks ${input.tasks.done}/${input.tasks.total}`;
@@ -181,12 +185,11 @@ export function estimateProgress(input: ProgressInput): ProgressEstimate {
     // The share moves on until the phase's expected length and reaches its cap exactly there, so
     // the figure never stands still before the phase counts as over its time (feature 439).
     phaseFraction = 0.9 * Math.min(1, inPhase / phaseExpected);
+    const afterSeconds = expectedBase * shareAfter(input.phase);
     if (inPhase > phaseExpected) {
-      overrun = {
-        phase: input.phase,
-        overSeconds: inPhase - phaseExpected,
-        afterSeconds: expectedBase * shareAfter(input.phase),
-      };
+      overrun = { phase: input.phase, overSeconds: inPhase - phaseExpected, afterSeconds };
+    } else {
+      leastLeft = phaseExpected - inPhase + afterSeconds;
     }
   }
   const fraction = Math.min(0.99, before + weight * phaseFraction);
@@ -213,6 +216,10 @@ export function estimateProgress(input: ProgressInput): ProgressEstimate {
     basis = `${basis}; own pace`;
   }
   expectedTotal = Math.max(expectedTotal, elapsed * 1.02 + 60);
+  if (leastLeft !== null && elapsed + leastLeft > expectedTotal) {
+    expectedTotal = elapsed + leastLeft;
+    basis = `${basis}; at least the usual time of the steps left`;
+  }
   const remaining = Math.max(0, expectedTotal - elapsed);
   return {
     fraction,

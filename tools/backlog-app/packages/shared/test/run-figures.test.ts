@@ -359,8 +359,8 @@ describe("estimateProgress", () => {
       expect(p.expectedEndMs).toBe(base.nowMs + p.remainingSeconds * 1000);
       expect(p.expectedTotalSeconds).toBeCloseTo(p.elapsedSeconds + afterReview, 6);
       expect(p.basis).toContain("estimate exceeded");
-      expect(p.basis).toContain("review over its usual time by 29 min");
-      expect(p.basis).toContain("at least 8 min after it");
+      expect(p.basis).toContain("review over its usual time by 28 min"); // 28 min 48 s, rounded down
+      expect(p.basis).toContain("at least 7 min after it"); // 7 min 12 s: a lower bound never rounded up
       expect(p.basis).toContain("median of 40 closed runs");
       expect(p.basis).not.toContain("own pace");
       expect(p.fraction).toBeCloseTo(0.82 + 0.12 * 0.9, 6); // the shares before review + its cap
@@ -371,7 +371,7 @@ describe("estimateProgress", () => {
       const later = review(3, 600);
       expect((later.overrun?.overSeconds ?? 0) - (now.overrun?.overSeconds ?? 0)).toBeCloseTo(600, 6);
       expect(later.remainingSeconds).toBeCloseTo(now.remainingSeconds, 6);
-      expect(later.basis).toContain("by 39 min");
+      expect(later.basis).toContain("by 38 min");
     });
 
     it("leaves out the time after the last phase", () => {
@@ -406,9 +406,35 @@ describe("estimateProgress", () => {
       expect(review(0.99).basis).toContain("own pace");
       // A triage, a finished and a stopped run.
       const startedLongAgo = { ...base, phaseStartedMs: base.nowMs - 50_000_000, elapsedSeconds: 50_000 };
-      expect(estimateProgress({ ...startedLongAgo, phase: "review", kind: "triage" }).overrun).toBeNull();
-      expect(estimateProgress({ ...startedLongAgo, phase: "done" }).overrun).toBeNull();
-      expect(estimateProgress({ ...startedLongAgo, phase: "stopped" }).overrun).toBeNull();
+      const triage = estimateProgress({ ...startedLongAgo, phase: "review", kind: "triage" });
+      expect(triage.overrun).toBeNull();
+      expect(triage.basis).toBe("a triage takes about 15 min");
+      expect(triage.remainingSeconds).toBeCloseTo(50_000 * 0.05, 6);
+      const done = estimateProgress({ ...startedLongAgo, phase: "done" });
+      expect(done.overrun).toBeNull();
+      expect([done.fraction, done.remainingSeconds, done.basis]).toEqual([1, 0, "finished"]);
+      const stopped = estimateProgress({ ...startedLongAgo, phase: "stopped" });
+      expect(stopped.overrun).toBeNull();
+      expect([stopped.remainingSeconds, stopped.basis]).toEqual([0, "stopped"]);
+    });
+
+    it("never expects less than the usual time left, so the remaining time does not jump up at the overrun", () => {
+      // 439 review 1: verify showed "≈ 9.8 min", then "at least 21.6 min after Verify" five minutes later.
+      const verifySeconds = median * 0.12;
+      const afterVerify = median * (0.12 + 0.04 + 0.02);
+      const verify = (share: number) =>
+        estimateProgress({
+          ...base,
+          history: { medianSeconds: median, count: 40 },
+          phase: "verify",
+          phaseStartedMs: base.nowMs - share * verifySeconds * 1000,
+          elapsedSeconds: median * 0.5 + share * verifySeconds, // a fast run: its own pace projects little
+        });
+      const late = verify(0.99);
+      expect(late.overrun).toBeNull();
+      expect(late.remainingSeconds).toBeGreaterThanOrEqual(afterVerify + 0.01 * verifySeconds - 1e-6);
+      expect(late.basis).toContain("at least the usual time of the steps left");
+      expect(late.remainingSeconds).toBeGreaterThanOrEqual(verify(1.01).remainingSeconds);
     });
 
     it("moves the share of a phase on until its usual length, never frozen before", () => {

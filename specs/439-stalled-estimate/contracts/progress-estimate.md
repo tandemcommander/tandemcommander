@@ -9,7 +9,7 @@ Internal to the backlog app (`packages/shared` -> `packages/server`, `packages/w
   it is greater than `max(60, expectedBase x weight)`.
 - Then `basis` is
   `<phase> over its usual time by <N> min - estimate exceeded; at least <M> min after it (<history>)`
-  where `<N>` = `overSeconds` and `<M>` = `afterSeconds` in whole minutes (rounded up, at least 1
+  where `<N>` = `overSeconds` and `<M>` = `afterSeconds` in whole minutes (rounded down, at least 1
   for a positive value), `<history>` is `median of <n> closed runs` or the default text. For the last
   phase (`afterSeconds` = 0) the part `; at least <M> min after it` is left out. `basis` never
   contains `own pace` in this state.
@@ -25,3 +25,8 @@ Internal to the backlog app (`packages/shared` -> `packages/server`, `packages/w
 | summary line | `≈ <d> left` | `<phase> over by <d>` |
 | Estimate line | `Estimate: <basis>.` | the same (the basis says it) |
 | snapshot phase line | `expected remaining <words> (<basis>)` | `no remaining time estimated: <basis>` (the basis names the phase, the excess, the time after it and the history) |
+
+## Within the expected length (review 1)
+
+For a time-measured phase within its length, `remainingSeconds >= (phaseExpected - inPhase) +
+afterSeconds`; when this floor binds, the basis ends `; at least the usual time of the steps left`.

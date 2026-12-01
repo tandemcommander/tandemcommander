@@ -85,3 +85,37 @@ length instead of at 90 % of it.
 files, `npx vitest run test/run-figures.test.ts test/insight.test.ts test/progress-header.test.tsx`:
 8 failed (all 8 new tests) | 33 passed; the branch's files restored (`git status` showed only the
 feature's changes).
+
+## Review
+
+### Review 1 (refute-first agent) - MUST 0, SHOULD 1, NOTE 4
+
+The reviewer re-ran the measurement (identical before / after), replayed the real trace of run
+20261130-175007 (feature 433): old estimator 93 % with 5 -> 12 min left from 17:41 to 19:28; new
+"over" from 18:00, the excess rising to 88.7 min. Negative control in a copy under `%TEMP%`: all 8
+new tests fail on `main`'s code. No maintainer decisions; no data-loss surface.
+
+- SHOULD 1 (severity 2, fixed): the basis rounded the lower bound up ("at least 8 min" for 7 min 12 s)
+  and showed "by 29 min" beside "over by 28 min 48 s". Now `minutes()` rounds down (at least 1): "by
+  28 min", "at least 7 min after it". Tests updated (shared, server).
+- NOTE 1 (severity 2, fixed): the in-time own-pace figure could be lower than the later phases' usual
+  time, so the remaining time jumped up at the overrun (verify "≈ 9.8 min" -> "at least 21.6 min").
+  Now a time-measured phase within its length never expects less than the rest of its usual length
+  plus the later phases' usual time (`leastLeft`); the basis then adds "at least the usual time of the
+  steps left". Continuous with the overrun state at the boundary. New test (a fast run in verify at
+  99 % of its length: remaining >= the floor, not below the overrun figure at 101 %); without the floor
+  the remaining is 1066 s against a floor of 1305 s - the test fails. Spec FR-007 amended (a
+  clarification records it).
+- NOTE 2 (accepted): phases with a small weight (selection, 144 s with a 2 h median) count as over
+  their time after a few minutes - true by the weights; the weights are unchanged by this item.
+- NOTE 3 (accepted): a run waiting for a usage limit reads "over by N" for hours - honest; the old
+  figure claimed minutes.
+- NOTE 4 (fixed): the FR-007 test now compares the values of triage, done and stopped runs too.
+
+After the fixes: `npm run check` - 36 files, 690 passed, 2 skipped, 0 failed; the measurement:
+
+```text
+review 2x weight: ... remaining 7.2 min, basis "review over its usual time by 14 min - estimate exceeded; at least 7 min after it (median of 40 closed runs)"
+review 3x weight: ... remaining 7.2 min, basis "review over its usual time by 28 min - estimate exceeded; at least 7 min after it (median of 40 closed runs)"
+review 4x weight: ... remaining 7.2 min, basis "review over its usual time by 43 min - estimate exceeded; at least 7 min after it (median of 40 closed runs)"
+```
