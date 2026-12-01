@@ -9,6 +9,10 @@ Writes variants of setup/tandemcommander.iss into a temporary folder and runs th
   order, tasks, ifdef, exclude, keep (review 2): an extra entry written DestDir first; the 7-Zip
           licence entry with Tasks, inside #ifdef SIGN, with uninsneveruninstall; the doc\license
           wildcard with Excludes                          -> exit 1 each
+  span, hashsp, onlybel, minver, shared (review 3): Tasks hidden on an ISPP continuation line,
+          "# ifdef" with a space, OnlyBelowVersion, MinVersion, the flag sharedfile -> exit 1 each
+  short   (review 3) a file that only its 8.3 short name matches the wildcard -> reported (NOT DRIVEN
+          when %TEMP%'s volume keeps no short names)
 Every variant must change the script (asserted). Prints one line per variant and
 "NEGATIVES: PASS" / "NEGATIVES: FAIL"; exit code 0 / 1.
 Usage: python specs/441-installer-licence-texts/probe/check_negatives.py
@@ -46,9 +50,38 @@ def main():
         ("exclude", text.replace(r'Source: "..\doc\license\*.txt"; DestDir: "{app}\doc\license"; Flags: ignoreversion',
                                  r'Source: "..\doc\license\*.txt"; DestDir: "{app}\doc\license"; Excludes: "mit*"; Flags: ignoreversion'), 1),
         ("keep", text.replace(SEVEN, SEVEN.replace("Flags: ignoreversion", "Flags: ignoreversion uninsneveruninstall")), 1),
+        # review 3 (NOTEs 1-4): an ISPP line continuation hiding Tasks, "# ifdef" with a space, version limits,
+        # sharedfile
+        ("span", text.replace(LGPL + "; Flags: ignoreversion", LGPL + "; \\\n  Tasks: desktopicon; Flags: ignoreversion"), 1),
+        ("hashsp", text.replace(SEVEN, "# ifdef SIGN\n" + SEVEN + "# endif\n"), 1),
+        ("onlybel", text.replace(SEVEN, SEVEN.replace("; Flags:", "; OnlyBelowVersion: 10.0; Flags:")), 1),
+        ("minver", text.replace(SEVEN, SEVEN.replace("; Flags:", "; MinVersion: 99.0; Flags:")), 1),
+        ("shared", text.replace(SEVEN, SEVEN.replace("Flags: ignoreversion", "Flags: ignoreversion sharedfile")), 1),
     ]
     ok = True
     with tempfile.TemporaryDirectory(prefix="tc441chk_") as tmp:
+        # review 3 (NOTE 5): a file that only its 8.3 short name matches (longname_d.txtold -> LONGNA~1.TXT); needs
+        # a volume with short names - %TEMP% on the system drive normally keeps them
+        sys.path.insert(0, os.path.dirname(CHECK))
+        import check_licence_files as chk
+        lic = os.path.join(tmp, "lic")
+        os.makedirs(os.path.join(tmp, "setup"))
+        os.makedirs(lic)
+        for n in ("a.txt", "longname_d.txtold"):
+            with open(os.path.join(lic, n), "w") as f:
+                f.write(n)
+        mini = os.path.join(tmp, "setup", "mini.iss")
+        with open(mini, "w", encoding="utf-8-sig") as f:
+            f.write('[Files]\nSource: "..\\lic\\*.txt"; DestDir: "{app}\\doc\\license"; Flags: ignoreversion\n')
+        sn = chk.short_name(os.path.join(lic, "longname_d.txtold"))
+        problems = []
+        chk.installer_set(mini, problems, os.path.join(tmp, "setup"))
+        if sn and sn.lower().endswith(".txt"):
+            good = any("short name" in p for p in problems)
+            ok = ok and good
+            print("%-7s %s short name %s; %s" % ("short", "PASS" if good else "FAIL", sn, "; ".join(problems)[:140]))
+        else:
+            print("%-7s NOT DRIVEN - the temporary volume keeps no 8.3 short name (%r)" % ("short", sn))
         for name, body, want in variants:
             if name != "as-is" and body == text:
                 print("%-7s FAIL the variant did not change the script" % name)

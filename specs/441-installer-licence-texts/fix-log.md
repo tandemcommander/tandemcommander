@@ -140,3 +140,24 @@ NOTEs, all **fixed here**:
 
 After the fixes: `.\build.cmd` -> `check_licence_files: OK - 9 licence files ...`, `BUILD SUCCEEDED`;
 encoding guard `TOTAL: 0 finding(s)`; probe `result_after.txt` 0 FAIL.
+
+### Review 3 (independent, refute-first; covered the fixes of review 2)
+
+No MUST, no SHOULD. Probe re-run `rev3`: 0 FAIL; `check_negatives.py` 11 rows PASS; no false failure of
+the guard on the current script (`#ifdef SIGN` in `[Setup]`, `#define` lines, `//` comments - ISCC 7.0.2
+treats `/* */` as an error). Five NOTEs, ways it still passed while the sets differ, each proved with
+ISCC on scratch scripts - all **fixed here**:
+
+1. (sev 2) An ISPP line continuation (a line ending in a backslash) hid `Tasks:` on the next line ->
+   the guard joins continued lines first (`logical_lines`).
+2. (sev 2) `# ifdef` with a space -> `#\s*if` / `#\s*endif`.
+3. (sev 1) `MinVersion` / `OnlyBelowVersion` not refused -> added to the refused keys.
+4. (sev 1) the flag `sharedfile` not refused -> added.
+5. (sev 1) Inno's `*.txt` also matches a file by its 8.3 short name (`longname_d.txtold` ->
+   `LONGNA~1.TXT`), the packer does not -> the guard reports such a file (`GetShortPathNameW`).
+   `D:` (the repository) keeps no short names today.
+
+`check_negatives.py`: new rows span / hashsp / onlybel / minver / shared (exit 1 each) and `short`
+(a temporary tree on `%TEMP%`, driven: `LONGNA~1.TXT` reported) - `NEGATIVES: PASS` (17 rows).
+`installer_set()` takes the setup folder as a parameter for that row. After the fixes: `.\build.cmd`
+-> guard OK, `BUILD SUCCEEDED`; encoding guard `TOTAL: 0 finding(s)`; probe `result_after.txt` 0 FAIL.
