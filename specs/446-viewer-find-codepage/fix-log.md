@@ -322,3 +322,39 @@ what `RegExp.SetLine` got). saltests 288,201 / 0; the probe script parses.
 
 After the fixes: saltests `288213 checks, 0 failed`; `.\build.cmd full` BUILD SUCCEEDED; guard
 TOTAL: 0. No GUI probe (the maintainer's instance of 0.4.0 still open).
+
+### Review 6 (refute-first, general-purpose agent; no GUI - the maintainer's instance was open)
+
+**No MUST, no SHOULD.** The reviewer judged the remaining limits of the second pass acceptable and
+recommended no further code round. Checked by reading (both passes, `passLimit`, nearer hit, the
+retry of a rejected candidate, the regexp line range, the error and Esc paths), saltests 288,213 /
+0, and a Python model of `SalViewerFindU8LineOk` / `SalViewerFindU8HitOkIn` with a byte regexp
+second pass (negative control in the model: without the line check review 5's four examples are
+accepted). 15 natural lines (cs, sk, pl, Czech quotes in 1250; fr, de in 1252; ru, uk in 1251) -
+none is UTF-8 as a whole, so real code page text gets the strict hit check. A code-page letter can
+win only when the file holds the term's own UTF-8 bytes (what 0.4.0 found) or in a contrived 1250
+line that is valid UTF-8 as a whole (`ÚŽ ĎŽ`). Plain search drops no true hit; a regexp in a UTF-8
+line drops none.
+
+- **NOTE 1** - the recorded limit was too narrow: a 10,000-byte block of a longer line cut inside a
+  character at either end is not UTF-8 as a whole, so every partial-character regexp hit in that
+  block is not taken (not only one inside the cut character). **Done**: the wording of
+  `salviewfind.h` and the spec's FR-004 corrected (comment / documentation only, no code change).
+- **NOTE 2** - cost: in a line that is not UTF-8, each rejected regexp candidate re-validates the
+  line (up to 10,000 bytes). Accepted (correctness unaffected, normal lines short; only a long-line
+  UTF-8 file with a dense non-ASCII class and no first-pass hit).
+- Design consequence (no change): in a UTF-8 file shown as 1250 the first pass can hit a code page
+  letter that is part of a UTF-8 character (`ž` 9E = the last byte of `„` E2 80 9E, shown `â€ž`) -
+  a real `ž` on screen, matching the spec; the next F3 finds the following one.
+
+## Person checks owed (release checklist, step 8.3)
+
+- Esc during the second pass (review 3, SHOULD 2) - no real keyboard on the hidden desktop.
+- A double-byte ANSI code page with Match case off (review 2, SHOULD 2) - this machine is 1250.
+- The probe's rows `u8late-dot`, `u8late-class` (review 4) and a full run of the 18 rows - the
+  maintainer's instance of 0.4.0 was open from review 4 on.
+
+## Final checks
+
+- Encoding guard, build, saltests, the probe: see the closing report (the last full probe run is
+  `result_after.txt`, 32 / 0, made before review 4's change).

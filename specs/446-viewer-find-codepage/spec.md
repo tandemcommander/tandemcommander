@@ -86,7 +86,7 @@ UTF-8 files keep being searched as UTF-8; hex mode searches the bytes typed.
 - **FR-001**: For content shown in a code page, plain Find MUST search for the text converted into that code page, so a word the viewer shows is found (forward and backward, Match case on and off, Whole words).
 - **FR-002**: For content shown in a code page, regular-expression Find MUST use the pattern converted into that code page.
 - **FR-003**: A text holding a character the code page cannot hold exactly (no mapping, a best-fit look-alike, an unpaired surrogate) MUST never be searched in a code-page form; when it is not found, the message names the text, the reason and the way out (Convert menu, UTF-8).
-- **FR-004**: UTF-8 content MUST keep searching the UTF-8 bytes; a system whose ANSI code page is UTF-8 likewise; for code-page content the UTF-8 bytes are searched as well when the code-page form finds nothing or cannot exist (nothing found before 446 is lost).
+- **FR-004**: UTF-8 content MUST keep searching the UTF-8 bytes; a system whose ANSI code page is UTF-8 likewise; for code-page content the UTF-8 bytes are searched as well (up to the code-page hit; the nearer hit wins), so nothing found before 446 is lost - except a regexp hit of part of a UTF-8 character in a line that is not UTF-8 as a whole (a 10,000-byte block of a longer line), and a second-pass hit that is a code-page letter rather than UTF-8 (reviews 3-6).
 - **FR-005**: Hex mode MUST be unchanged.
 - **FR-006**: The conversion MUST follow the encoding the viewer shows at the moment of each search.
 - **FR-007**: The converted text is used whole or not at all - never cut.
