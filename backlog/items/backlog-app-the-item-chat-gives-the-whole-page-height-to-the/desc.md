@@ -1,7 +1,7 @@
 ---
 title: Backlog app: the item chat gives the whole page height to the conversation and a wider column
 type: improvement
-status: new
+status: open
 severity: 3
 area: tooling
 source: manual
@@ -52,3 +52,4 @@ Screenshots attached by the maintainer (2026-12-01):
 - 2026-12-01 — attached explorer_jyy2CI8MN0.png (150.7 KB)
 - 2026-12-01 — attached chrome_Ai8x7AKCBO.png (92.9 KB)
 - 2026-12-01 — planning conversation: Records what the maintainer's screenshots show, including the column not being centred.
+- 2026-12-01 — moved to Next position 1
