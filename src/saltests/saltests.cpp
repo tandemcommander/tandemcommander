@@ -29855,6 +29855,27 @@ static void TestViewerFindBytes446()
         CHECK(!SalViewerFindU8HitOkIn(pr, pr + strlen(pr), pr + 1, 2));
         CHECK(!SalViewerFindU8HitOkIn(line1, line1 + 3, line1 + 2, 1)); // C5 cut by the line's end
         CHECK(SalViewerFindU8HitOkIn(NULL, NULL, NULL, 0));
+        // review 5, SHOULD 1: in a line that is not UTF-8 a code page letter next to a byte that is a
+        // UTF-8 lead byte stays rejected (1250 text)
+        const char* r1 = "V\xDD\x8A" "E \xFAro\x6B\xF9";        // "VYSE uroku": Y-acute DD, S-caron 8A
+        CHECK(!SalViewerFindU8HitOkIn(r1, r1 + strlen(r1), r1 + 2, 1));
+        const char* r2 = "\x84s\xED\x9D\x93 a m\xFD" "dlo";      // Czech quotes, i-acute ED, t-caron 9D
+        CHECK(!SalViewerFindU8HitOkIn(r2, r2 + strlen(r2), r2 + 3, 1));
+        const char* r3 = "P\xC3\xAAI \xE3";                     // A-breve C3, S-cedilla AA
+        CHECK(!SalViewerFindU8HitOkIn(r3, r3 + strlen(r3), r3 + 1, 1));
+        const char* r4 = "M\xD9\x8E" "E \xEF";                  // U-ring D9, Z-caron 8E, d-caron EF
+        CHECK(!SalViewerFindU8HitOkIn(r4, r4 + strlen(r4), r4 + 2, 1));
+        // the line test takes the line whole: a code page letter at its end is no cut UTF-8 character
+        CHECK(SalViewerFindU8LineOk(line1, line1 + strlen(line1)));
+        CHECK(!SalViewerFindU8LineOk(r1, r1 + strlen(r1)));
+        CHECK(!SalViewerFindU8LineOk(r3, r3 + strlen(r3)) && !SalViewerFindU8LineOk(r4, r4 + strlen(r4)));
+        CHECK(!SalViewerFindU8LineOk(cz, cz + strlen(cz)));
+        CHECK(SalViewerFindU8LineOk("abc", "abc" + 3) && SalViewerFindU8LineOk(NULL, NULL));
+        // a block of a long line cut inside a character: not UTF-8 as a whole, so only a hit of whole
+        // characters is taken (review 5, NOTE 1: a hit inside the cut character is not found)
+        CHECK(!SalViewerFindU8LineOk(line1 + 3, line1 + strlen(line1)));
+        CHECK(!SalViewerFindU8HitOkIn(line1 + 3, line1 + strlen(line1), line1 + 3, 1));
+        CHECK(SalViewerFindU8HitOkIn(line1 + 3, line1 + strlen(line1), line1 + 4, 2)); // C3 A1 whole
     }
 
     // (5) bad arguments

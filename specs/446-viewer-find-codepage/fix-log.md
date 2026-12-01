@@ -290,3 +290,35 @@ After the fixes: saltests `288201 checks, 0 failed`; `.\build.cmd full` BUILD SU
 TOTAL: 0. The last full probe run (`result_after.txt`, 32 / 0, 16 rows) predates this round; the
 change only widens the UTF-8 check of the regexp loops' second pass (the 16 rows' expectations do
 not depend on it except cz-class / ro-class, which the saltests cover byte for byte).
+
+### Review 5 (refute-first, general-purpose agent; no GUI - the maintainer's instance was open)
+
+No MUST. Checked the byte logic with a stand-alone program against `salviewfind.h` (review 4's hits
+accepted, also inside a 4-byte character; a run of more than 3 continuation bytes, a continuation
+byte at the line's first byte, an overlong C1 81, a surrogate ED A0 80 rejected; the early `return
+true` unreachable; the retry paths unchanged; the plain loops' bare check right; the line range is
+what `RegExp.SetLine` got). saltests 288,201 / 0; the probe script parses.
+
+- **SHOULD 1 - review 4's widening let review 3's defect back** when the byte beside a code page
+  letter is a UTF-8 lead byte (C2-DF are upper-case accented letters in 1250): `VÝŠE úroků` +
+  `[úÚ]` (Case off) -> DD 8A accepted; `„síť“` + `[ýÝ]` -> ED 9D 93; `PĂŞI ă` + `[ăâ]` (Case on)
+  -> C3 AA; `MŮŽE ď` + `[ďĎ]` -> D9 8E - each would win as the nearer hit (0.4.0 selected the same
+  wrong letters; a regression against review 3's fix only). **Fixed** (severity <= 5):
+  `SalViewerFindU8LineOk` - the widening only in a line that is UTF-8 as a whole; otherwise the hit
+  itself must be UTF-8. First attempt also left a character cut by the line's start / end out of
+  the line test (for blocks of long lines): saltests then failed `PĂŞI ă` and `MŮŽE ď` - a code
+  page letter at a real line end (E3, EF) looked like a cut lead byte; the trimming was dropped (the
+  line is tested whole). saltests: the four examples rejected, the line test on UTF-8 / 1250 lines,
+  a block cut inside a character (a hit of whole characters still accepted). **Negative control**
+  (the line check off, rebuilt, reverted): `saltests: 288213 checks, 4 failed` (the four
+  examples). After: `saltests: 288213 checks, 0 failed`.
+- **NOTE 1 - lines over 10,000 bytes** (`FIND_LINE_LEN`) are searched in blocks that may cut a
+  character; there a regexp hit inside the cut character is not found (0.4.0 found it). Accepted
+  as rare; recorded in `salviewfind.h`.
+- **NOTE 2** - a whole UTF-8 hit followed by a stray continuation byte is rejected: impossible in a
+  real UTF-8 file. No change.
+- **NOTE 3** - plain search with Match case off: `č` (C4 8D, lowered E4 9D) also matches raw C4 9D
+  (`ĝ` in UTF-8) - the same in 0.4.0 (LowerCase[] folds bytes). Recorded, no change.
+
+After the fixes: saltests `288213 checks, 0 failed`; `.\build.cmd full` BUILD SUCCEEDED; guard
+TOTAL: 0. No GUI probe (the maintainer's instance of 0.4.0 still open).
