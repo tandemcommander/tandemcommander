@@ -29840,6 +29840,22 @@ static void TestViewerFindBytes446()
     CHECK(!SalViewerFindU8HitOk("\xE4\x9D", 2));     // c-caron lowered byte by byte in 1250
     CHECK(!SalViewerFindU8HitOk("caf\xE9", 4));      // the code page form
     CHECK(SalViewerFindU8HitOk(NULL, 0) && SalViewerFindU8HitOk("x", 0));
+    // review 4, SHOULD 1: a regexp hit is checked widened to whole UTF-8 characters of its line
+    {
+        const char* line1 = "x \xC5\xBE\xC3\xA1r y"; // UTF-8 "x zar y" with z-caron, a-acute; "z-caron." hits C5 BE C3
+        CHECK(SalViewerFindU8HitOkIn(line1, line1 + strlen(line1), line1 + 2, 3));
+        const char* line2 = "x \xC4\x8D" "aj y"; // UTF-8 c-caron; the class [c-caron c-acute] hits C4 alone
+        CHECK(SalViewerFindU8HitOkIn(line2, line2 + strlen(line2), line2 + 2, 1));
+        CHECK(SalViewerFindU8HitOkIn(line2, line2 + strlen(line2), line2 + 3, 1)); // 8D: back to its lead C4
+        const char* cz = "chu\x9D a \xE8" "aj";             // 1250 "chut a caj" (t-caron 9D, c-caron E8)
+        CHECK(!SalViewerFindU8HitOkIn(cz, cz + strlen(cz), cz + 3, 1)); // 9D after ASCII
+        const char* ro = "Ana \xC3 are \xE3";                // 1250 A-breve C3, a-breve E3
+        CHECK(!SalViewerFindU8HitOkIn(ro, ro + strlen(ro), ro + 4, 1)); // C3 before a space
+        const char* pr = "x\xE4\x9D \xE8" "aj";             // 1250 a-umlaut + t-caron = E4 9D
+        CHECK(!SalViewerFindU8HitOkIn(pr, pr + strlen(pr), pr + 1, 2));
+        CHECK(!SalViewerFindU8HitOkIn(line1, line1 + 3, line1 + 2, 1)); // C5 cut by the line's end
+        CHECK(SalViewerFindU8HitOkIn(NULL, NULL, NULL, 0));
+    }
 
     // (5) bad arguments
     {

@@ -252,3 +252,41 @@ No MUST. Re-measured 0.4.0 ("Cannot find the string 'café'") vs the branch (fou
 After the fixes: saltests `288193 checks, 0 failed`; `.\build.cmd full` BUILD SUCCEEDED; guard
 TOTAL: 0; `find446_probe.ps1` -> `result_after.txt` **PASS 32, FAIL 0** (16 rows); regressions 398
 14 / 0, 397 8 / 0. No UI text changed in this round.
+
+### Review 4 (refute-first, general-purpose agent)
+
+No MUST. Verified review 3's retry paths (regexp forward `start = found + 1` bounded by the line,
+backward `length` strictly decreasing, plain forward / backward windows; no infinite loop - its rows
+`cz-back`, `pair-back` PASS), the combined condition's precedence, the goto targets, `passLimit` in
+all four loops, `passStart`, the nearer-hit comparison both ways, `GetPattern()` = the original
+pattern; callers unchanged; saltests 288,193 / 0, guard 0.
+
+- **SHOULD 1 - review 3's UTF-8 hit check dropped regexp hits of a UTF-8 file shown as code page
+  content**: the engine works on bytes, so a match can end (or start) inside a character - `ž.` in
+  `x žár y` matches C5 BE C3, `[čć]` in `x čaj y` matches C4 alone; 0.4.0 found both, the branch
+  said "Cannot find a match" (its rows `u8late-dot`, `u8late-class`). **Fixed** (severity <= 5):
+  `SalViewerFindU8HitOkIn(lo, hi, hit, len)` checks the hit widened to whole UTF-8 characters of
+  its line (back over up to 3 continuation bytes to the lead byte, forward over up to 3
+  continuation bytes); the regexp loops use it with the line as `[lo, hi)`. Review 3's code page
+  letters stay rejected (9D after ASCII, C3 before a space, E4 9D before a space). The plain loops
+  keep the bare check (a plain hit equals the UTF-8 pattern, whole characters; what it rejects are
+  case-folded false matches). saltests: the reviewer's two hits accepted (also widening back from 8D
+  to C4), review 3's three rejected, a lead byte cut by the line's end rejected. **Negative
+  control** (the helper without the widening, rebuilt, reverted): `saltests: 288201 checks, 3
+  failed` (the three accepting checks). After: `saltests: 288201 checks, 0 failed`.
+- **NOTE 1** - the release checklist lines (Esc in the second pass; double-byte code page with
+  Match case off) are added at closing (step 8.3).
+- **NOTE 2** - an instance of the installed 0.4.0 (`C:\Program Files\Tandem Commander`) was started
+  from Explorer at 22:38:53, during or right after the reviewer's 0.4.0 probe run (the probe
+  reported the registry restored and identical). It is the maintainer's: from then on an instance
+  of 0.4.0 was running (another one at the next check), so **no GUI probe was run after this
+  point** - the probes refuse to run beside another instance and must not touch the maintainer's
+  session. Probe rows `u8late-dot`, `u8late-class` are added to `find446_probe.ps1` (the script
+  parses in PowerShell 7 and 5) but NOT DRIVEN - a line of the release checklist: run the probe
+  (all 18 rows) when no instance is open. A note for the maintainer: if that instance read the
+  probe's temporary settings, it writes them back when it exits - the closing report says so.
+
+After the fixes: saltests `288201 checks, 0 failed`; `.\build.cmd full` BUILD SUCCEEDED; guard
+TOTAL: 0. The last full probe run (`result_after.txt`, 32 / 0, 16 rows) predates this round; the
+change only widens the UTF-8 check of the regexp loops' second pass (the 16 rows' expectations do
+not depend on it except cz-class / ro-class, which the saltests cover byte for byte).

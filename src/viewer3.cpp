@@ -1255,9 +1255,11 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                             found = RegExp.SearchForward(start, foundLen);
 
                                             if (found != -1 && u8HitCheck && foundLen > 0 &&
-                                                !SalViewerFindU8HitOk((const char*)(Buffer + (lineBegin + found - Seek)), foundLen))
+                                                !SalViewerFindU8HitOkIn((const char*)(Buffer + (lineBegin - Seek)), (const char*)(Buffer + (lineEnd - Seek)),
+                                                                        (const char*)(Buffer + (lineBegin + found - Seek)), foundLen))
                                             { // review 3, SHOULD 1: bytes of code page letters (a class of the UTF-8
-                                                // pattern holds single bytes) - search on after it
+                                                // pattern holds single bytes) - search on after it; review 4: checked
+                                                // widened to whole UTF-8 characters of the line
                                                 start = found + 1;
                                                 if (start < lineEnd - lineBegin)
                                                     goto REGEXP_FIND_NEXT_FORWARD;
@@ -1378,7 +1380,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                             found = RegExp.SearchBackward(length, foundLen);
 
                                             if (found != -1 && u8HitCheck && foundLen > 0 &&
-                                                !SalViewerFindU8HitOk((const char*)(Buffer + (lineBegin + found - Seek)), foundLen))
+                                                !SalViewerFindU8HitOkIn((const char*)(Buffer + (lineBegin - Seek)), (const char*)(Buffer + (lineEnd - Seek)),
+                                                                        (const char*)(Buffer + (lineBegin + found - Seek)), foundLen))
                                             { // review 3, SHOULD 1: bytes of code page letters - search on before it
                                                 length = found + foundLen - 1;
                                                 if (length > 0)
