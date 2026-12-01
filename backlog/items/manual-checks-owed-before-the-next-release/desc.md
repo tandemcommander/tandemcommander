@@ -123,6 +123,7 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] PictView Paste in an open viewer: open any image, copy a picture (a browser's Copy image or a screenshot) and paste it once each by Edit > Paste, the toolbar's Paste button, the context menu's Paste and Ctrl+V - the window shows the copied picture titled `<Clipboard>`; with only text on the clipboard the three Paste entries are grayed and Ctrl+V says "Could not open file <Clipboard>" keeping the image; open a large portrait photo from a phone (a JPEG that PictView shows turned upright) and press Ctrl+V while the wait cursor shows - the copied picture is then shown at its own size and orientation (not turned like the photo), no crash; the restored Paste button looks like its neighbours in the Default and the Dark theme (feature 440)
 - [ ] Registry Editor *Open Folder > Active Folder* on the real desktop: open a key (also one with a non-ASCII name, e.g. `HKCU\Software\TC443-čřž`), choose the command - regedit opens at exactly that key (its `LastKey` holds `HKEY_CURRENT_USER\Software\TC443-čřž`); at the Registry root it opens regedit at its top; delete the scratch key afterwards (feature 443)
 - [ ] Registry Editor, a key longer than the plug-in can hold: create scratch keys under `HKCU\Software\TC443` nested about 260 characters deep, open the deepest in the panel, then type in the panel's path field `reg:` followed by a relative path of further subkeys (created beforehand) that makes the key 512 characters or more - the box "name too long" appears, the panel moves to a working path, nothing crashes; a key of 511 characters still opens; delete the scratch keys afterwards (feature 443)
+- [ ] Plug-in hot key on an F-key with a real keyboard: in Plugins Manager bind Undelete's *Recover Deleted Files and Directories* to Ctrl+Alt+F6, press Ctrl+Alt+F6 in a panel and then in the command line - the Undelete dialog opens both times; bind it to Ctrl+Alt+A instead - Ctrl+Alt+A opens it, Ctrl+Alt+Numpad1 (NumLock on) opens nothing; restore Ctrl+Shift+U afterwards (feature 444)
 
 ## Log
 
@@ -159,5 +160,6 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-11-30 — edited Steps
 - 2026-11-30 — added to Steps
 - 2026-12-01 — edited Steps
+- 2026-12-01 — added to Steps
 - 2026-12-01 — added to Steps
 - 2026-12-01 — added to Steps
