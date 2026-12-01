@@ -37,6 +37,7 @@ REFUSED_FLAGS = {"dontcopy", "external", "skipifsourcedoesntexist", "uninsneveru
                  "onlyifdoesntexist", "recursesubdirs", "deleteafterinstall", "sharedfile"}
 PP_IF = re.compile(r"#\s*if", re.IGNORECASE)        # #if, #ifdef, #ifndef, "# ifdef" (ISPP allows the space)
 PP_ENDIF = re.compile(r"#\s*endif", re.IGNORECASE)
+CONTINUED = re.compile(r"[ \t]\\$")                 # ISPP's line continuation (see logical_lines)
 
 
 def short_name(path):
@@ -50,12 +51,14 @@ def short_name(path):
 
 
 def logical_lines(text):
-    """The script's lines with ISPP line continuations joined (a line ending in a backslash goes on)."""
+    """The script's lines with ISPP line continuations joined. ISPP (measured with ISCC 7, review 4)
+    continues a line only when it ends in a space or tab followed by a backslash, with nothing after
+    it; a path that ends in a backslash ("..\\doc\\") or a backslash followed by spaces does not."""
     out, cur = [], None
     for line in text.splitlines():
-        cur = line if cur is None else cur + " " + line.lstrip()
-        if cur.rstrip().endswith("\\"):
-            cur = cur.rstrip()[:-1]
+        cur = line if cur is None else cur + line
+        if CONTINUED.search(cur):
+            cur = cur[:-1]
             continue
         out.append(cur)
         cur = None

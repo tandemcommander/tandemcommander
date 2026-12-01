@@ -11,6 +11,9 @@ Writes variants of setup/tandemcommander.iss into a temporary folder and runs th
           wildcard with Excludes                          -> exit 1 each
   span, hashsp, onlybel, minver, shared (review 3): Tasks hidden on an ISPP continuation line,
           "# ifdef" with a space, OnlyBelowVersion, MinVersion, the flag sharedfile -> exit 1 each
+  hidepath, hidesp (review 4): a comment ending in "..\doc\" or in "\   " before an extra entry ->
+          exit 1 (ISPP does not continue such a line, so the extra entry is installed)
+  pathok  (review 4): a comment ending in "..\doc\license\" before the doc\license entry -> exit 0
   short   (review 3) a file that only its 8.3 short name matches the wildcard -> reported (NOT DRIVEN
           when %TEMP%'s volume keeps no short names)
 Every variant must change the script (asserted). Prints one line per variant and
@@ -57,6 +60,11 @@ def main():
         ("onlybel", text.replace(SEVEN, SEVEN.replace("; Flags:", "; OnlyBelowVersion: 10.0; Flags:")), 1),
         ("minver", text.replace(SEVEN, SEVEN.replace("; Flags:", "; MinVersion: 99.0; Flags:")), 1),
         ("shared", text.replace(SEVEN, SEVEN.replace("Flags: ignoreversion", "Flags: ignoreversion sharedfile")), 1),
+        # review 4 (SHOULD): ISPP continues a line only on "<space or tab>\" at its very end - a comment that
+        # ends in a path, or in a backslash and spaces, must neither hide the next entry nor swallow one
+        ("hidepath", text.replace(NOTICE, "; texts of ..\\doc\\\n" + EXTRA + NOTICE), 1),
+        ("hidesp", text.replace(NOTICE, "; note \\   \n" + EXTRA + NOTICE), 1),
+        ("pathok", text.replace(r'Source: "..\doc\license\*.txt"', "; every text of ..\\doc\\license\\\n" + r'Source: "..\doc\license\*.txt"'), 0),
     ]
     ok = True
     with tempfile.TemporaryDirectory(prefix="tc441chk_") as tmp:
