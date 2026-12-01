@@ -91,3 +91,29 @@ published `setup/output/tandemcommander-0.4.0-x64-portable.zip`.
 ## Translations
 
 No UI string, menu or dialog changed - no `.slt` refresh.
+
+## Review
+
+### Review 1 (independent, refute-first)
+
+No MUST, no SHOULD. The reviewer re-ran the probe (0 FAIL) and its own negative controls in
+`%TEMP%\tc441_rev` with another AppId: a dropped 7zip_license.txt line -> L1 + L2 FAIL; an extra file
+in `doc\` -> L2 FAIL (L2 catches extras too); LICENSE.txt from another source -> L1 FAIL (differ).
+Callers checked: the installer's other sections, `src/`, `release.py`, `dist_summary.py`, the packer.
+NOTEs:
+
+1. *The two lists can drift apart* (the installer's entries and `licence_files()`; only the probe
+   compares them, nothing runs it during a build) - severity 3, **fixed here**: new guard
+   `tools/check_licence_files.py`, run by `build.cmd` after the other guards. It reads every `[Files]`
+   entry not under `..\build\` (installed name from DestDir / DestName, wildcards expanded), and requires
+   the names and sources to be exactly `licence_files()`'s and every source to exist. Negative controls
+   `probe/check_negatives.py` (as-is exit 0; drop / extra / another source / renamed LGPL -> exit 1, each
+   variant asserted to change the script): `NEGATIVES: PASS`. `.\build.cmd` prints
+   `check_licence_files: OK - 9 licence files, ...` and `BUILD SUCCEEDED`. This replaces the spec's
+   "no new build-time check" clarification (updated).
+2. *The notice still points at files neither package ships* (WebView2 `LICENSE.txt`, md4c `LICENSE.md`,
+   and - found while checking it - the Apache 2.0 text of 24 shipped grammars and the Code Viewer's
+   licence manifest) - pre-existing, a change of what both packages ship, severity 6 -> Inbox item
+   `the-third-party-notice-points-at-licence-texts-that-neither` (source review:441).
+3. *U1 printed "after 0,0 s"* (Start-Process -Wait already waited for the uninstaller's copy) - severity
+   1, **fixed**: the stopwatch starts before the uninstaller; `result_after.txt` now says 1,1 s, 0 FAIL.

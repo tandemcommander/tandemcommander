@@ -325,6 +325,15 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 441: the installer and the portable ZIP carry the same licence texts (the LGPL text
+:: and 7-Zip's licence among them); a text added to only one of the two lists is reported here.
+python "%~dp0tools\check_licence_files.py"
+if errorlevel 1 (
+    echo.
+    echo Licence file check FAILED - see the lines above.
+    exit /b 1
+)
+
 :: ============================================================
 :: Display build configuration
 :: ============================================================

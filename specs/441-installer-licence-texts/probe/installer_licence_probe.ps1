@@ -172,9 +172,10 @@ try {
 finally {
     $unins = Join-Path $App 'unins000.exe'
     if (Test-Path -LiteralPath $unins) {
-        $u = Start-Process -FilePath $unins -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -PassThru -Wait
-        # the uninstaller runs a copy of itself from %TEMP% and returns at once: wait for its work
+        # the time covers the whole uninstall: -Wait already waits for the copy the uninstaller runs from
+        # %TEMP%; the loop is a safety net in case it does not
         $sw = [Diagnostics.Stopwatch]::StartNew()
+        $u = Start-Process -FilePath $unins -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -PassThru -Wait
         while ($sw.Elapsed.TotalSeconds -lt 120 -and ((Test-Path -LiteralPath $unins) -or (Test-Path -LiteralPath $UninstKey))) { Start-Sleep -Milliseconds 500 }
         $left = @($Expected.Keys | Where-Object { Test-Path -LiteralPath (Join-Path $App $_) })
         $docLeft = Test-Path -LiteralPath (Join-Path $App 'doc')

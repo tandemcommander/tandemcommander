@@ -280,6 +280,7 @@ Last triaged: 2026-12-01
 | Item | Type | Sev | Area | Source | Created |
 |---|---|---|---|---|---|
 | [Release checklist line of feature 425 shows a garbled Czech folder name](items/release-checklist-line-of-feature-425-shows-a-garbled-czech/desc.md) | bug | 2 | tooling | review:440 | 2026-12-01 |
+| [The third-party notice points at licence texts that neither package ships](items/the-third-party-notice-points-at-licence-texts-that-neither/desc.md) | bug | 6 | build-release | review:441 | 2026-12-01 |
 
 ## Parked
 
