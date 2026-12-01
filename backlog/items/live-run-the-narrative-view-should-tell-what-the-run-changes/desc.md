@@ -44,6 +44,9 @@ Every message of the Narrative view says concretely, in plain language, what the
 
 - The fix applies to every kind of message of the Narrative view, not only code changes and probes: studying the code, changing it, trying the program, checks, the review, findings and the run's closing all say concretely what is happening - the maintainer wants the whole view to be informative (2026-12-01)
 - The content of the messages is taken from every source it can be taken from, so that the best possible description can be composed - the goal is the best description, not a limited set of inputs (2026-12-01)
+- The messages may be composed by AI (the app's existing `claude -p` runner); this replaces the "deterministic rules, no AI" choice of feature 438 (spec FR-012), and the README's "no AI, nothing leaves the machine" description of the view is updated to match - the best description cannot be composed by fixed rules (2026-12-01)
+- The AI writes each message directly in the chosen narrative language (English / Czech); it is not written in English and then translated - one step and natural wording in each language (2026-12-01)
+- The AI does not merely restate what the run did: it analyses it and describes and explains it better, so that the maintainer understands what is going on and why (2026-12-01)
 
 ## Log
 
@@ -54,3 +57,4 @@ Every message of the Narrative view says concretely, in plain language, what the
 - 2026-12-01 — planning conversation, auto-applied: The maintainer's example: probe messages have the same defect (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: The maintainer's answers to questions 1 and 2 (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: Decision 1: applies to every kind of message (2026-12-01)
+- 2026-12-01 — planning conversation, auto-applied: The maintainer's answers (2026-12-01): AI yes, written directly in the chosen language, AI analyses and explains
