@@ -22,6 +22,8 @@ reason: -
 
 The maintainer follows a run in the backlog app's live dashboard through the Narrative view (feature 438), and it tells them almost nothing. Its messages are generic sentences fixed per kind of work: "It changed the code.", "It studied the code to understand how things work now.", "All 5 checks passed.". The run is changing code nearly all the time, so "It changed the code" carries no information. The view never says which part of the program the run is working on, what that part does, or what the change is meant to achieve. The maintainer wants a detailed account at a high level, like a manager's summary told as a story. For example: "It changed the code that receives a signal from the operating system and passes it on to the part that handles it, so that this part can work with it further." File names, paths, commands and the exact text written should still stay out.
 
+The same holds for trying the program: the maintainer saw "Zkouška programu tak, jak ho používá člověk, našla problém" ("Trying the program the way a person uses it found a problem"). That message is useless because it says neither what was tried nor what problem was found.
+
 ## Evidence
 
 By reading, at 63b13e7c (branch 446-viewer-find-codepage; the backlog-app files match feature 438's state):
@@ -41,3 +43,4 @@ Every work message of the Narrative view about changing code (and about studying
 
 - 2026-12-01 — created (source manual)
 - 2026-12-01 — moved to Next position 1
+- 2026-12-01 — planning conversation, auto-applied: The maintainer's second example (2026-12-01)
