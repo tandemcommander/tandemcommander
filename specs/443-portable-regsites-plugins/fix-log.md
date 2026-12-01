@@ -109,3 +109,31 @@ After: check `OK (51 classified sites)` (33 + 12 + 6); tests `Ran 20 tests`, OK;
 `FAILED (failures=12, skipped=2)`; NEG round-1 check `FAILED (failures=4, skipped=2)` (core .c,
 common subfolder, LOCAL_SETTINGS, marker in a string); `build.cmd` BUILD SUCCEEDED; saltests
 `287804 checks, 0 failed`; encoding guard TOTAL: 0.
+
+### Round 2 (fresh independent agent, with round 1's findings)
+
+No MUST. Re-measured in a scratch copy: main's check passes an unmarked pictview / 7zip site
+(OK 33); HEAD reports both; 51 sites OK in 1.1 s; 20/20 tests; NEG main 12 failures, NEG
+pre-review check 4 failures; all 6 shexreg.c markers verified true; no unscanned project
+source of salamand.vcxproj or a plug-in project holds a site.
+
+- SHOULD-1 (sev 3): extensions were matched case-sensitively (`src/plugins/zip/selfextr/RESOURCE.H`
+  exists; a `NEWSITE.CPP` was skipped). Fixed: `name.lower().endswith(exts)`; test
+  `test_upper_case_extension_fails`.
+- SHOULD-2 (sev 3, pre-existing, same block as the fix on the way): `OpenActiveFolder` ignored
+  the result of `GetCurrentPath`, which fails for a key path over MAX_PATH as UTF-8 and leaves
+  its buffer uninitialised - then the garbage was written to regedit's `LastKey`. Fixed: the
+  path is read with `GetCurrentPathW` into a `MAX_FULL_KEYNAME` buffer (holds every current key,
+  no UTF-8 round trip), and `LastKey` is written only when both the read and `RegCreateKeyEx`
+  succeed; regedit starts either way. NOT DRIVEN by a probe (it starts regedit.exe and writes the
+  user's real `LastKey`): a release-checklist line is owed (a long key opens in regedit).
+- NOTE-1 (sev 2, from 428): reglib headers were not scanned (`regparse.h` is compiled into the
+  core). Fixed: reglib scans `.cpp` and `.h`; test `test_unmarked_reglib_header_fails`.
+- NOTE-2: indirect writes (`SHRegSetUSValue`, HKCR's user half, `SystemParametersInfo`) are out
+  of the item's scope ("direct" writes); the registry snapshot probe of 428 stays the runtime
+  proof. No plug-in uses `SHReg*` / `SHSetValue` today. Recorded, no change.
+
+After: check `OK (51 classified sites)`; tests `Ran 22 tests`, OK; NEG round-2 check
+`FAILED (failures=2, skipped=2)` (upper-case extension, reglib header); NEG main
+`FAILED (failures=14, skipped=2)`; `build.cmd` BUILD SUCCEEDED (regedt.spl 17:02:34); encoding
+guard TOTAL: 0.

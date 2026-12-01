@@ -137,7 +137,7 @@ code reaches the configuration only through `SalCfgBaseKey()` (HKCU in the
 normal edition), registry sites are classified by
 `tools/check_portable_regsites.py` (every direct `HKEY_CURRENT_USER[_LOCAL_SETTINGS]` /
 `RegOpenCurrentUser` in code of `src/*.{c,cpp,h}`, `src/common/**` without
-`dep/`, reglib and - since feature 443 - `src/plugins/**` carries a
+`dep/`, reglib (`.cpp`, `.h`) and - since feature 443 - `src/plugins/**` carries a
 `// portable: <reason>` comment; the separate programs under `src/setup`,
 `src/salopen`, `src/shellext`, `src/translator`, `src/tserver` are not scanned;
 test `tools/test_check_portable_regsites.py`). Named kernel objects shared by one copy
