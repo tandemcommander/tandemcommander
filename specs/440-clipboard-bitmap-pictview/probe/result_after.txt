@@ -1,9 +1,9 @@
 pv440_probe (feature 440)
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-01 13:17; desktop 'tc_probe_45588'; registry key existed True; backup SHA-256 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361
+Date    : 2026-12-01 13:18; desktop 'tc_probe_43800'; registry key existed True; backup SHA-256 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361
 
 paste-none OPEN   PASS        viewer title before Paste: 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\pic.png (40 x 30 x 16777216 colors - 100%) - PictView' (40x30)
-paste-none PASTE  PASS        clipboard: none (only its format and size were read); after Paste title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\pic.png (40 x 30 x 16777216 colors - 100%) - PictView' (40x30); box: [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: The file cannot be opened. | [Button id=1] OK; clipboard sequence 144 -> 144
+paste-none PASTE  PASS        clipboard: none (only its format and size were read; OpenClipboard from this desktop: error 5); after Paste title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\pic.png (40 x 30 x 16777216 colors - 100%) - PictView' (40x30); box: [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: The file cannot be opened. | [Button id=1] OK; clipboard sequence 144 -> 144
 paste-none END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 bad-file   MSG    PASS        box: [#32770 'PictView Error'] [Static id=2477] Could not open file C:\Users\pavel\AppData\Local\Temp\tc440\p\img\bad.png: The image file is damaged or has an unknown structure. | [Button id=1] OK
 bad-file   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
