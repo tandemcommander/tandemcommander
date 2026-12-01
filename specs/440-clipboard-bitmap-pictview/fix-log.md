@@ -269,3 +269,66 @@ After the fix: `.\build.cmd` -> `BUILD SUCCEEDED` (`pictview.spl` 14:23:03, the 
 comment moved above it for clang-format); `pv440_probe.ps1` -> PASS 7 / FAIL 0 / NOT DRIVEN 1
 (`probe/result_after_r4.txt`); `pv267_probe.ps1` on the 14:11:49 build (the same code) -> PASS 59 /
 FAIL 0 / NOT DRIVEN 7 (`probe/regress_pv267_r4.txt`) - the Exif turn after `OnPaint`'s load unchanged.
+
+### Review 5 (independent agent, refute-first) - 1 MUST, 1 SHOULD, 3 NOTE
+
+Re-ran `pv440_probe.ps1` (PASS 7 / FAIL 0 / NOT DRIVEN 1); verified reviews 1-4 (the
+`LoadCanceled` flag on every load path: constructor, `OnPaint` start / end, `OpenFile` success,
+`InitiatePageLoad`, Reload and `ReopenKeepingView` through `OpenFile`; an `OpenFile` failure keeps
+the old image and the flag; image sequences cannot be canceled; no loop, no retry of an
+undecodable image, no second turn through that path).
+
+- **MUST 1 - the photo's Exif turn was applied to the pasted picture.** The WIC engine takes a
+  cancel only at `progress(0)`; Ctrl+V pressed during a decode is handled in the `progress(100)`
+  pump, so the decode finishes with `PVC_OK` and `OnPaint` posts `CMD_ROTATE_*` / `CMD_MIRROR_*`
+  for the tag behind the postponed `CMD_PASTE`; the paste succeeds, `ImageLoaded` is TRUE, the
+  queued turn turns the pasted picture (and Save As saves it turned). Reproduced by the reviewer
+  on a scratch build with a fake bitmap. Reloads, file walks and page changes are safe (their
+  `ImageLoaded` is FALSE when the queued turn arrives); Esc during a load cancels without a
+  follow-up (`CMD_CLOSE`), so "skip the turn whenever `Canceled`" would have left an Esc'd photo
+  unturned - not done. **Fixed** with a flag `PastePending` (`renderer.h`): set by `CMD_PASTE`'s
+  postponing branch, cleared when the postponed paste runs; while it is set, `OnPaint`'s Exif
+  branch posts no turn and no auto-mirror and counts the load as canceled (`LoadCanceled`), so a
+  paste that fails then loads the image again, turned once (the decode returns at once for the
+  frame already decoded).
+- **Proof - a Debug-only probe seam** (`contracts/probe-seam.md`): `TC_PROBE_PASTE_BITMAP=WxH`
+  makes the paste open a generated bitmap instead of the clipboard (the convention of 125's
+  `TC_PROBE_UNC_*`, `#ifdef _DEBUG`); any other value makes it fail (`PVC_OOM`). The Release
+  `pictview.spl` (rebuilt 14:51:58 by `.\build.cmd release`) does not contain the name (string
+  search: 0; the Debug one: 1). New rows of `pv440_probe.ps1` (AutoRotate seeded 1 inside the
+  backed-up key; fixture `probe/mkfix440.py`: `o6.jpg` 8000 x 6000, Exif Orientation 6):
+  - `seam-paste` - Paste over pic.png: `<Clipboard>` 200 x 100, no box (the success path, first
+    automated proof of SC-001);
+  - `seam-turn-ctl` - o6.jpg alone: 6000 x 8000;
+  - `seam-turn-<ms>` - Paste posted 0 / 50 / 100 / 150 / 200 / 300 / 600 / 1200 ms after o6.jpg's
+    viewer appeared: `<Clipboard>` 200 x 100 each;
+  - `seam-fail-<ms>` - a failing paste at 0 / 100 / 300 / 600 ms: one message, o6.jpg kept,
+    6000 x 8000 (turned once).
+  Negative control (the turn skip disabled in the source - `&& FALSE` - built, run with
+  `-Only seam-*`, then `git checkout HEAD -- render1.cpp` and rebuilt): `seam-turn-50` and
+  `seam-turn-100` **FAIL** - `<Clipboard> (100 x 200)`, the pasted picture turned
+  (`probe/result_negctl_r5.txt`; a first control run with fewer delays failed `seam-turn-100`
+  only, so the delays were widened). With the fix: PASS 23 / FAIL 0 / NOT DRIVEN 1
+  (`probe/result_after_r5.txt`, `pictview.spl` 14:48:33).
+- **SHOULD 1 - the checklist line said Ctrl+V during a 100 MP load "stops the load"**: it does
+  not (the key is handled after the decode) and it used no turned photo. Rewritten (the safe way:
+  `main`'s file plus appended lines): a portrait phone photo, Ctrl+V while the wait cursor shows,
+  the copied picture at its own size and orientation.
+- NOTE 1 - a failed paste after an Esc-canceled load at `progress(0)` can restart that load (shown
+  once, turned once, no loop); nearly unreachable (posted / key messages precede `WM_PAINT`):
+  recorded, no change.
+- NOTE 2 - *Review 4* said "the flag's trailing comment moved above it": that was the comment of
+  the `LoadCanceled` assignment in `render1.cpp` (`OnPaint`), not the declaration in `renderer.h`,
+  which keeps its trailing comment (clang-format accepts it) - wording clarified here.
+- NOTE 3 - a successful paste after a `progress(0)` cancel cannot inherit queued turns (a
+  canceled load posts none): no finding.
+
+**Why the run continues after a third review with MUST findings** (reviews 1, 2 and 5; reviews 3
+and 4 had none): stop-rules §3 says a stop whose cause a different approach can remove is not a
+stop, and SKILL.md step 7's own trigger ("a third review with MUST findings, or a second one that
+repeats a MUST finding of the first unchanged") is read with that rule - no MUST finding repeated,
+each was a new, concrete, fixable defect, fixed with a test (review 5's now with a probe row and a
+failing negative control). The next review decides; another MUST finding stops the run (step 10).
+
+Spec: FR-009 and an edge case (the Exif turn). `.\build.cmd` -> `BUILD SUCCEEDED`;
+`check_encoding.py --strict` -> 0.

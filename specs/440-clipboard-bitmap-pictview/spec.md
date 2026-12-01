@@ -57,6 +57,7 @@ In an open PictView window the user chooses Edit > Paste, the toolbar's Paste bu
 - The viewer is in full screen when Paste runs: it stays in full screen (the same rule as opening another file in an open window).
 - Ctrl+V / Shift+Insert while a large image is still being decoded: the decode is canceled and the paste follows (as Reload does); never a crash.
 - Ctrl+V with only text on the clipboard (the shortcut is not gated by the grayed menu item): the "Could not open file <Clipboard>" message; the shown image stays.
+- Ctrl+V while a photo with an Exif orientation is decoded (Auto-rotate on): the pasted picture is shown at its own size and orientation - the photo's turn is never applied to it; when that paste fails, the photo is shown turned once (review 5).
 
 ## Requirements *(mandatory)*
 
@@ -70,6 +71,7 @@ In an open PictView window the user chooses Edit > Paste, the toolbar's Paste bu
 - **FR-006**: When the clipboard holds no picture, the menu command MUST stay disabled, as before (no change to when it is offered).
 - **FR-007**: No user-visible text or dialog changes (the existing command names and messages are reused); the viewer's Paste entries that feature 006 removed (Edit menu, context menu, toolbar button) are shown again with their existing texts and icon, with their existing enable rule (an image is shown and the clipboard offers a bitmap - unchanged since Open Salamander; in an empty window Ctrl+V still works, review 2).
 - **FR-008**: Paste requested while the viewer is still decoding an image MUST NOT replace the image being decoded under the decoder: the load is canceled and the paste runs after it (review 1).
+- **FR-009**: A paste postponed during a decode MUST NOT receive the decoded image's Exif turn or mirror; a failed postponed paste MUST leave the image shown with its turn applied exactly once (review 5).
 
 ## Success Criteria *(mandatory)*
 
