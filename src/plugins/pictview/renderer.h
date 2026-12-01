@@ -144,6 +144,7 @@ public:
     BOOL ImageLoaded;
     BOOL DoNotAttempToLoad;
     BOOL Canceled;
+    BOOL LoadCanceled; // feature 440: the last decode started by OnPaint ended canceled (nothing decoded, nothing turned)
     DWORD OldMousePos;
     HCURSOR HOldCursor;
     LPTSTR FileName;

@@ -210,7 +210,8 @@ toolbar layout is not stored, tooltip indices stay aligned); the unattended-clos
   re-posted paste then fails (text only, clipboard busy) nothing decoded the image again - an empty
   window with Copy / Save / Paste / Reload disabled, against FR-004. By reading (the window between
   `OnPaint` and `progress(0)` is too narrow to drive; the probe's `paste-loading` posts land later).
-  Severity 4, inside the item. **Fixed** in `PasteFromClipboard`: on any failure (before or in
+  Severity 4, inside the item. (Review 4: the premise was wrong - a canceled load ends with
+  `ImageLoaded = TRUE`; the guard below never fired; replaced, see *Review 4*.) **Fixed** in `PasteFromClipboard`: on any failure (before or in
   `OpenFile`), when `Canceled && !Loading && !ImageLoaded && PVHandle != NULL &&
   DoNotAttempToLoad`, reset `Canceled` / `DoNotAttempToLoad` and invalidate - the next paint
   decodes the image again. Only a *canceled* load is resumed: after a decode error `Canceled` is
@@ -229,3 +230,40 @@ toolbar layout is not stored, tooltip indices stay aligned); the unattended-clos
 
 After the fix: `.\build.cmd` -> `BUILD SUCCEEDED` (`pictview.spl` 14:03:35); `pv440_probe.ps1` ->
 PASS 7 / FAIL 0 / NOT DRIVEN 1 (`probe/result_after_r3.txt`); `check_encoding.py --strict` -> 0.
+
+### Review 4 (independent agent, refute-first) - no MUST, 1 SHOULD, 3 NOTE
+
+Re-ran `pv440_probe.ps1` (PASS 7 / FAIL 0 / NOT DRIVEN 1); encoding guard 0; restored entries
+identical to 006's; `ShowOpenError` a verbatim move, `<Clipboard>` shown right in Czech through
+`SplLegacyToU8Alloc`; callers enumerated (panel command, accelerators, Edit menu, context menu,
+toolbar, `ProgressProcedure`'s list) - no regression. Answers to the review-3 questions: the
+guard cannot loop, cannot retry an undecodable image - and in practice never fired.
+
+- **SHOULD 1 - review 3's guard was dead code, its premise wrong.** A load canceled at
+  `progress(0)` returns `PVC_CANCELED`; `OnPaint` treats it as success (`code != PVC_OK && code !=
+  PVC_CANCELED` is the error branch) and sets `ImageLoaded = TRUE` - so `!ImageLoaded` never held,
+  and *Review 3*'s description ("ImageLoaded = FALSE, Copy / Save / Paste / Reload disabled") was
+  wrong. The real effect (by reading; the timing cannot be driven): after a failed postponed
+  paste the window shows the background, repainted only where the error box covered it (lazy
+  decode in `WicDrawImage`), an Exif-turned JPEG unturned, a canceled page change the old page's
+  pixels. Confirmed by reading `OnPaint`. **Fixed** as the reviewer proposed: a flag
+  `LoadCanceled` (`renderer.h`) - cleared in the constructor, at the start of every `OnPaint` load,
+  in `OpenFile`'s success and in `InitiatePageLoad` (`render2.cpp`), set to
+  `code == PVC_CANCELED` when `OnPaint`'s load ends. A failed paste with `LoadCanceled && !Loading
+  && PVHandle != NULL` resets `LoadCanceled`, `Canceled`, `ImageLoaded`, `DoNotAttempToLoad` and
+  invalidates: the next paint loads the image again, its Exif turn included. Not `!ImageLoaded`
+  removed instead: a cancel taken at `progress(100)` finishes the decode and posts the turn - a
+  reload would turn twice; there `code` is `PVC_OK`, so `LoadCanceled` stays FALSE. The Exif turn
+  is posted only when `code == PVC_OK` (`OnPaint`, feature 267), so the reload after a canceled
+  load cannot turn twice. (The same blank-after-cancel class exists for Esc during a load,
+  `CMD_CLOSE` - closing anyway, not touched.)
+- NOTE 1 - the only way the old guard could fire (paste at `progress(100)` then a failed
+  `StretchBlt`, inside `OnPaint`'s error box): one extra box, no loop - now covered by the flag
+  (code is the GDI error, `LoadCanceled` FALSE: nothing resumed).
+- NOTE 2 - no probe row tells the review-3/4 code from the one before (hidden desktop: the paste
+  fails before `OpenFile`, the posts land after `progress(0)`): recorded; by reading only.
+- NOTE 3 - a failed `OpenFile` resets the kept image's mirror flags, selection and comment before
+  `PVOpenImageEx` (old, also for File > Open): recorded, not touched.
+
+After the fix: `.\build.cmd` -> `BUILD SUCCEEDED` (`pictview.spl` 14:11:49); `pv440_probe.ps1` ->
+PASS 7 / FAIL 0 / NOT DRIVEN 1 (`probe/result_after_r4.txt`).
