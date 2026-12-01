@@ -1,0 +1,61 @@
+# Contract - 437 Auto-apply of chat proposals
+
+Extends `specs/429-item-planning-chat/contracts/proposals.md`.
+
+## HTTP
+
+`POST /api/items/{slug}/chat/auto-apply`
+
+- Body: `{ "on": true | false | null }` (`null` = follow the stored default again).
+- Answer 200: the conversation (`Conversation`, with `autoApply` set).
+- 400 `invalid-request` for another body; the slug is validated by form like the other chat routes.
+- Changes only the app's state file `chats/<slug>.json`; no backlog file, no tray entry.
+
+`GET /api/settings` / `PUT /api/settings`: the settings carry `chatAutoApply` (boolean, default
+false).
+
+`GET /api/items/{slug}/chat`: the conversation carries `autoApply`, `autoApplyTold`, and each proposal
+`auto` (data-model.md).
+
+## Server behaviour
+
+1. `send`: the effective mode is remembered for the turn; before `takeOutcomes` the item's running
+   automatic applies are awaited; when the effective mode differs from `autoApplyTold` (or the
+   message is the first), a block `# Proposal mode (data)` states it, and `autoApplyTold` is set.
+2. `finishTurn` (turn `done`): when the mode was on at send and is on now, every proposal of the
+   turn with state `open` and a payload is marked `auto: pending`, then applied one after another
+   with `apply(slug, id, { base: {} })`; success -> `auto: applied`; any error -> `auto: skipped`
+   with the reason (state stays `open`, or `refused` when the tool refused). A proposal decided by
+   the maintainer meanwhile is left as decided with `auto: null`.
+3. `finishTurn` (turn `stopped` / `failed`) with the mode on: open proposals get `auto: skipped`
+   ("the reply did not finish - not applied automatically").
+4. Mode on at end, off at send: open proposals get `auto: skipped` ("Auto-apply was off when the
+   message was sent").
+5. Loading a conversation (`get`, after a restart): `auto: pending` -> `skipped` ("the app stopped
+   before it was applied").
+6. Outcomes block: `- <id> applied automatically[ as item <slug>]`; `- <id> not applied
+   automatically: <reason>; it waits for the maintainer` for an open skipped one.
+
+## Reasons (texts on the card, after "Not applied automatically: ")
+
+| Cause | Reason |
+|---|---|
+| stale | the item changed since Claude read it - look at the current text before applying |
+| refused | the tool's refusal text |
+| frozen | the item a run works on is frozen |
+| gate / other error | the error text |
+| reply not finished | the reply did not finish |
+| mode off at send | Auto-apply was off when the message was sent |
+| restart | the app stopped before it was applied |
+
+## Page
+
+- Switch: a checkbox labelled *Auto-apply* next to the composer; checked = effective mode; toggling
+  posts `on: !current`.
+- Card: `applied` + `auto.applied` -> a line `Auto-applied: <Change a section - <section> | Change
+  fields - <names> | New Inbox item - <created slug>>`, button with `aria-expanded`, expanding to the
+  decided card; `auto.pending` -> line "Applying automatically…"; `auto.skipped` -> the full card
+  with an alert "Not applied automatically: <reason>".
+- Texts: empty state and composer note per mode.
+- Settings page: checkbox "Apply Claude's proposals automatically (the default of a conversation's
+  Auto-apply switch)".
