@@ -84,6 +84,27 @@ Backlog item `environment-variables-passed-to-the-program-arrive-as`. No maintai
   launcher-only variable the user had since added to their environment could be overwritten with the
   launcher's old value. Severity 3. Fixed by `SalEnvFind`; saltests negative control (old loop misses
   present names), probe row LATE.
+- The "Don't run specified Windows applications" / "Run only specified Windows applications" lists
+  (`CSystemPolicies::LoadList`, `salamdr5.cpp`) were read with the code-page `RegEnumValue` and compared
+  with the code-page `StrICmp`, while every caller of `GetMyCanRun` passes a UTF-8 name (the typed
+  command, the Command Shell's program, the associations' command): a listed program whose name has a
+  letter outside ASCII was not refused (DisallowRun; RestrictRun refused it - fails closed). And the
+  value-name buffer held one character, so the entries named `10` and up were never loaded (a list of ten
+  or more programs let the tenth and later run). Severity 4 (review 2 SHOULD 2). Now `RegEnumValueW` with a
+  256-unit name buffer, the value converted with `SalWToU8Alloc` (terminated if stored without its NUL),
+  compared with `SalNameEqualOrdinalCI` (rule 092). Leftover, not this feature's: a non-ASCII COMSPEC is
+  still read through the code page by the command line (`command-line-comspec-read-wide`), so a listed
+  shell with such a name is no longer matched in `GetMyCanRun(cmd)` - the item's fix makes it UTF-8 too.
+  - A standard user cannot write `HKCU\...\Policies\Explorer` (access denied, measured): new Debug-only seam
+    `TC_PROBE_POLICIES_KEY` in `CSystemPolicies::LoadFromRegistry` reads a probe-owned key under HKCU
+    instead (the loader and the check run unchanged).
+  - Probe rows POLICY-OK (control: `copy nul "pol-OK.flag"` runs), POLICY-CZ (`tc445ř.cmd`, entry 1),
+    POLICY-CJK (`tc445中文.cmd`, entry 2), POLICY-TEN (`tc445ten.cmd`, entry 10): refused with the
+    *Restrictions* message, no shell started. Negative control (the old loader and `StrICmp` with the seam,
+    built in the run's tree and restored from d4d4be4b): PASS 12 / FAIL 3 - CZ, CJK and TEN start a shell
+    (`probe/result_negative_policy.txt`); fixed: PASS 15 / FAIL 0.
+  - Trap: a listed batch file run as the control did not create its flag on the hidden desktop (the shell
+    started, `cmd /K "tc445ok.cmd"`); the control is the builtin `copy nul` as in feature 093's probe.
 
 ## Review
 
@@ -111,14 +132,15 @@ Backlog item `environment-variables-passed-to-the-program-arrive-as`. No maintai
   - SHOULD 2: with the COMSPEC change, the policy check `GetMyCanRun(cmd)` compared a UTF-8 COMSPEC with the
     code-page DisallowRun / RestrictRun lists (`salamdr5.cpp` `CSystemPolicies::LoadList` / `StrICmp`) - a
     narrow regression for a code-page non-ASCII shell name in DisallowRun. Gone with the revert; the lists'
-    code-page read is older and shared by the other UTF-8 callers (`cmdLine`, `cmdshell.cpp`, `fileswn5.cpp`)
-    -> Inbox item (`review:445`, below).
+    code-page read is older and hits the other UTF-8 callers (the typed command `cmdLine`, `cmdshell.cpp`,
+    `fileswn5.cpp`) - severity 4 (band 4-6, rare reach) -> fixed in this feature (rule 11), see *Findings
+    fixed on the way*.
   - NOTE 1 (`GetCmdLineLimit` buffer) and NOTE 3 (the negative control built in the run's tree - restored,
     a copy is the safer habit, kept in mind) - moot with the revert / noted. NOTE 2 (other code-page
     environment calls: `ExpandEnvironmentStrings` fallbacks `fileswn9.cpp`, `icncache.cpp`, the legacy
     fallback `mainwnd4.cpp`, ASCII seams) - outside the item, no action.
-- After the revert: the tree's sources equal b819a9b3 + the fix-log (reviewed by review 1 and 2); checks
-  repeated below.
+- After the revert and the policy fix (d4d4be4b): build SUCCEEDED (no C4xxx), saltests 288122 / 0, guard
+  TOTAL 0, `check_portable_regsites.py` OK (51 sites), probe PASS 15 / FAIL 0 (`probe/result_after.txt`).
 
 ## Translations
 
