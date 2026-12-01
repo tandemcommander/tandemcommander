@@ -84,11 +84,11 @@ $Expected['doc\license\7zip_license.txt'] = Join-Path $Repo 'src\plugins\7zip\7z
 
 # the probe copy of the script
 $text = [IO.File]::ReadAllText($Iss)
-$lines = $text -split "`r?`n"
+$issLines = $text -split "`r?`n"
 $outLines = New-Object System.Collections.ArrayList
 $section = ''
 $appIdDone = $false
-foreach ($l in $lines) {
+foreach ($l in $issLines) {
     if ($l -match '^\s*\[([A-Za-z]+)\]\s*$') { $section = $Matches[1].ToLower() }
     if ($l -match '^#define MyAppName ') { [void]$outLines.Add('#define MyAppName "TC licence probe"'); continue }
     if ($section -eq 'setup' -and $l -match '^AppId=') { [void]$outLines.Add('AppId=' + $ProbeAppId); $appIdDone = $true; continue }
@@ -126,10 +126,24 @@ try {
         $installed += @(Get-ChildItem -LiteralPath (Join-Path $App 'doc') -Recurse -File | ForEach-Object { $_.FullName.Substring($App.Length + 1) })
     }
     $installed = @($installed | ForEach-Object { $_.ToLower() } | Sort-Object)
-    $py = "import sys; sys.path.insert(0, sys.argv[1]); import make_portable_zip as m; print('\n'.join(r.replace('/', '\\') for r, _ in m.licence_files()))"
-    $zipSet = @(& python -I -c $py (Join-Path $Repo 'tools\portable') 2>&1 | ForEach-Object { "$_".Trim().ToLower() } | Where-Object { $_ } | Sort-Object)
-    $diff = @(Compare-Object -ReferenceObject $zipSet -DifferenceObject $installed | ForEach-Object { ('{0}{1}' -f $_.SideIndicator, $_.InputObject) })
-    Row 'L2' (($zipSet.Count -gt 0) -and ($diff.Count -eq 0)) ("ZIP set {0}, installed {1}; differences: {2}" -f $zipSet.Count, $installed.Count, ($diff -join ', '))
+    # the portable ZIP's licence set, from the packer itself (a script file: no quoting through the command line)
+    $pyFile = Join-Path $Root 'zipset.py'
+    $pyErr = Join-Path $Root 'zipset.err'
+    [IO.File]::WriteAllLines($pyFile, @(
+            'import sys',
+            'sys.path.insert(0, sys.argv[1])',
+            'import make_portable_zip as m',
+            'for rel, _ in m.licence_files():',
+            '    print(rel.replace("/", "\\"))'))
+    $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $zipOut = @(& python -I $pyFile (Join-Path $Repo 'tools\portable') 2> $pyErr)
+    $pyExit = $LASTEXITCODE
+    $ErrorActionPreference = $eap
+    $zipSet = @($zipOut | ForEach-Object { "$_".Trim().ToLower() } | Where-Object { $_ } | Sort-Object)
+    $pyMsg = if ($pyExit -ne 0) { ' python exit {0}: {1}' -f $pyExit, ((Get-Content -LiteralPath $pyErr | Select-Object -Last 1) -join '') } else { '' }
+    $diff = @()
+    if ($zipSet.Count -and $installed.Count) { $diff = @(Compare-Object -ReferenceObject $zipSet -DifferenceObject $installed | ForEach-Object { ('{0}{1}' -f $_.SideIndicator, $_.InputObject) }) }
+    Row 'L2' (($pyExit -eq 0) -and ($zipSet.Count -gt 0) -and ($installed.Count -gt 0) -and ($diff.Count -eq 0)) ("ZIP set {0}, installed {1}; differences: {2}{3}" -f $zipSet.Count, $installed.Count, ($diff -join ', '), $pyMsg)
 
     $dll = Join-Path $App 'plugins\7zip\7za.dll'
     Row 'L3' (Test-Path -LiteralPath $dll) ("7za.dll installed: {0}" -f (Test-Path -LiteralPath $dll))
