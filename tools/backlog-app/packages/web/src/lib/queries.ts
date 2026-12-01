@@ -7,7 +7,8 @@
  * Data stays fresh through invalidation by events, not through polling.
  */
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import type {
   BoardView,
   CheckResult,
@@ -16,11 +17,12 @@ import type {
   Item,
   Legend,
   LoopView,
+  NarrativeLanguage,
   Run,
   SavedView,
   Settings,
 } from "@backlog-app/shared";
-import { apiGet } from "./api.ts";
+import { apiCall, apiGet, errorText } from "./api.ts";
 
 /**
  * The (filtered) board.
@@ -161,4 +163,48 @@ export function useSettings() {
     queryKey: ["settings"],
     queryFn: ({ signal }) => apiGet<Settings>("/api/settings", signal),
   });
+}
+
+/**
+ * The language of the run's narrative (feature 436) and its change. The choice is the app's
+ * setting (`settings.json`): one for every run, live or finished, kept across restarts. A change
+ * writes only that setting (`PATCH /api/settings`) and shows at once (the cached settings are
+ * updated before the server answers, and put back if it refuses).
+ *
+ * @returns The language (null while the settings load), the change and whether one is under way.
+ */
+export function useNarrativeLanguage(): {
+  language: NarrativeLanguage | null;
+  setLanguage: (language: NarrativeLanguage) => void;
+  pending: boolean;
+} {
+  // Read again when the window gets the focus: a switch made in another tab applies here from the
+  // next message on (review 1; the app does not refetch on focus otherwise).
+  const settings = useQuery({
+    queryKey: ["settings"],
+    queryFn: ({ signal }) => apiGet<Settings>("/api/settings", signal),
+    refetchOnWindowFocus: "always",
+  });
+  const queryClient = useQueryClient();
+  const change = useMutation({
+    mutationFn: (language: NarrativeLanguage) =>
+      apiCall<Settings>("PATCH", "/api/settings", { narrativeLanguage: language }),
+    onMutate: async (language) => {
+      await queryClient.cancelQueries({ queryKey: ["settings"] });
+      const before = queryClient.getQueryData<Settings>(["settings"]);
+      if (before)
+        queryClient.setQueryData<Settings>(["settings"], { ...before, narrativeLanguage: language });
+      return { before };
+    },
+    onError: (error, _language, context) => {
+      if (context?.before) queryClient.setQueryData(["settings"], context.before);
+      toast.error(errorText(error));
+    },
+    onSuccess: (stored) => queryClient.setQueryData(["settings"], stored),
+  });
+  return {
+    language: settings.data ? settings.data.narrativeLanguage : null,
+    setLanguage: (language) => change.mutate(language),
+    pending: change.isPending,
+  };
 }

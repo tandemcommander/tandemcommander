@@ -13,10 +13,14 @@
 
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
-import { ApiError, type TraceEvent } from "@backlog-app/shared";
+import { z } from "zod";
+import { ApiError, NarrativeStampsSchema, type TraceEvent } from "@backlog-app/shared";
 import type { Services } from "../services.ts";
 import { RUN_ID_PATTERN } from "../runs/service.ts";
-import { param } from "./common.ts";
+import { param, readBody } from "./common.ts";
+
+/** The body of a post of narrative stamps. */
+const NarrativeStampsRequestSchema = z.object({ stamps: NarrativeStampsSchema }).strict();
 
 /** Form of a run id in a path: a trace folder or a journal row. */
 const RUN_PARAM = /^(\d{8}-\d{6}-claude-[a-z0-9-]+|runs-md-\d+)$/;
@@ -51,6 +55,17 @@ export function runRoutes(services: Services): Hono {
     const from = Number(c.req.query("from") ?? "0");
     if (!Number.isInteger(from) || from < 0) throw new ApiError("invalid-request", "from is a byte offset");
     return c.json(services.runs.events(id, from));
+  });
+
+  // Feature 436: the languages the narrative's bubbles were first shown in. A post adds the stamps
+  // of bubbles not stamped yet; a stamp stored first wins, so a bubble is never re-translated.
+  app.get("/runs/:id/narrative-stamps", (c) =>
+    c.json({ stamps: services.settings.narrativeStamps(param(c.req.param("id"), RUN_ID_PATTERN, "run")) }),
+  );
+  app.post("/runs/:id/narrative-stamps", async (c) => {
+    const id = param(c.req.param("id"), RUN_ID_PATTERN, "run");
+    const { stamps } = await readBody(c, NarrativeStampsRequestSchema);
+    return c.json({ stamps: services.settings.addNarrativeStamps(id, stamps) });
   });
 
   // Feature 415 (contracts/http-api.md): documents, decisions, gallery and estimate of a run.

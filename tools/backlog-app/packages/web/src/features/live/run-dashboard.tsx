@@ -5,7 +5,7 @@
  * @file The run dashboard (features 415 and 419): what a person reads to follow a run without
  * knowing the trace format. One column that fills the page - the title with the run in one line,
  * a row of views, and the chosen view below it: the overview (progress head, what happens now, live
- * figures), the story in words, what is critical, the decisions, the screenshots, diagrams of the
+ * figures), the story in words, the narrative in plain language (feature 436), what is critical, the decisions, the screenshots, diagrams of the
  * solution, the files and commits, the feature's documents, the raw transcript and, while the item
  * runs, the conversation with Claude about it (every message carries a fresh snapshot of the run).
  * The page itself never scrolls: each view has one scroll area of its own. The page changes
@@ -24,6 +24,7 @@ import { ArchitectureView } from "./architecture-view.tsx";
 import { DocumentsView, FilesView } from "./documents-view.tsx";
 import { Gallery } from "./gallery.tsx";
 import { MetricsStrip } from "./metrics-strip.tsx";
+import { NarrativeView } from "./narrative-view.tsx";
 import { NowPanel } from "./now-panel.tsx";
 import { ProgressHeader, progressOf, RunSummaryLine } from "./progress-header.tsx";
 import { availableViews, chatMark, viewFromAddress, type RunView } from "./run-views.ts";
@@ -162,6 +163,7 @@ export function RunDashboard({
         <TabsList className="flex-wrap" aria-label="Views of the run">
           <TabsTrigger value="overview">{label("Overview", null)}</TabsTrigger>
           <TabsTrigger value="story">{label("Story", null)}</TabsTrigger>
+          <TabsTrigger value="narrative">{label("Narrative", null)}</TabsTrigger>
           <TabsTrigger value="critical">{label("Critical", openCritical, openCritical > 0)}</TabsTrigger>
           <TabsTrigger value="decisions">
             {label("Decisions", (insight.data?.decisions.length ?? 0) + runView.decisions.length)}
@@ -222,6 +224,12 @@ export function RunDashboard({
             filters={storyFilters}
             onFilters={setStoryFilters}
           />
+          {live && !connected ? (
+            <p className="mt-1 text-xs text-muted-foreground">Connecting to the trace…</p>
+          ) : null}
+        </TabsContent>
+        <TabsContent value="narrative" className={FILL}>
+          <NarrativeView runId={run.id} entries={runView.entries} follow={live} />
           {live && !connected ? (
             <p className="mt-1 text-xs text-muted-foreground">Connecting to the trace…</p>
           ) : null}
