@@ -44,3 +44,4 @@ The maintainer may attach screenshots later.
 ## Log
 
 - 2026-12-01 — created (source manual)
+- 2026-12-01 — attached explorer_jyy2CI8MN0.png (150.7 KB)
