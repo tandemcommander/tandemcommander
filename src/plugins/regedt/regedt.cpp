@@ -442,6 +442,7 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
     if (regKey)
     {
         registry->GetValue(regKey, CONFIG_RECENTPATH, REG_BINARY, RecentFullPath, MAX_FULL_KEYNAME * 2);
+        RecentFullPath[MAX_FULL_KEYNAME - 1] = 0; // feature 443: a value that fills the buffer has no terminator
 
         WCHAR buffer[max(MAX_FULL_KEYNAME, 1024)];
         // history of opened files

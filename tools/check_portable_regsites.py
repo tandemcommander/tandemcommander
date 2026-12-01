@@ -15,7 +15,7 @@ Scanned (feature 443): the core (src\*.c, *.cpp, *.h), every .c / .cpp / .h unde
 (not dep\, vendored), reglib (src\reglib\src\*.cpp, *.h), and every .c / .cpp / .h under src\plugins (enabled and disabled
 plug-ins alike); a scan folder that does not exist fails the check. Every use counts, not only
 writes: a write usually goes through a handle opened earlier. HKEY_CURRENT_USER_LOCAL_SETTINGS
-counts too. The marker counts only inside a comment.
+counts too. The marker counts only as a comment that starts with it.
 (HKEY_LOCAL_MACHINE / HKEY_CLASSES_ROOT are not listed here: the code only reads them, and the
 registry snapshot probe of the portable edition - specs\428-portable-build\probe - checks writes.)
 
@@ -42,6 +42,15 @@ SKIP_DIRS = {os.path.join("src", "common", "dep")}
 TOKEN = re.compile(r"\b(?:HKEY_CURRENT_USER(?:_LOCAL_SETTINGS)?|RegOpenCurrentUser)\b")
 
 
+def is_digit_separator(line, i):
+    """Is the apostrophe at 'i' a C++14 digit separator? It is when the run of identifier
+    characters before it starts with a digit (1'000, 0xFF'FF); L'a' and u8'a' are literals."""
+    j = i
+    while j > 0 and (line[j - 1].isalnum() or line[j - 1] == "_"):
+        j -= 1
+    return j < i and line[j].isdigit()
+
+
 def strip_code(line, in_block, comments=None):
     """The line without comments and string / character literals; the block-comment state.
     The text of the line's comments is appended to 'comments' (a list) when given."""
@@ -66,6 +75,10 @@ def strip_code(line, in_block, comments=None):
         if line.startswith("/*", i):
             in_block = True
             i += 2
+            continue
+        if c == "'" and is_digit_separator(line, i):
+            out.append(c)  # 1'000, 0xFF'FF: not a character literal
+            i += 1
             continue
         if c in "\"'":
             q = c
@@ -121,8 +134,9 @@ def scan(root):
             code, in_block = strip_code(line, in_block, comments)
             if TOKEN.search(code):
                 sites += 1
-                # the marker counts only in a comment ("portable:" inside a string literal does not)
-                if not any("portable:" in c for c in comments):
+                # the marker counts only as a comment that starts with it ("portable:" inside a
+                # string literal or in the middle of a comment - "not portable: TODO" - does not)
+                if not any(c.lstrip().startswith("portable:") for c in comments):
                     bad.append("%s:%d: %s" % (os.path.relpath(path, root), lineno, line.strip()))
     return sites, bad
 

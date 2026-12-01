@@ -19,7 +19,8 @@ CPluginFSInterface::CPluginFSInterface()
     NewPathValid = FALSE;
 
     WCHAR* keyName;
-    if (ParseFullPath(RecentFullPath, keyName, CurrentKeyRoot))
+    // feature 443: a stored path whose key does not fit CurrentKeyName is refused (never cut)
+    if (ParseFullPath(RecentFullPath, keyName, CurrentKeyRoot) && wcslen(keyName) < MAX_KEYNAME)
         wcscpy(CurrentKeyName, keyName);
     else
         CurrentKeyRoot = -1;
