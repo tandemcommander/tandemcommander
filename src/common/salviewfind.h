@@ -187,6 +187,24 @@ inline bool SalViewerFindU8HitOk(const char* hit, int len)
     return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, hit, len, NULL, 0) > 0;
 }
 
+// review 4, SHOULD 1: a regular expression works on bytes, so in a real UTF-8 file its match can start
+// or end inside a character ("ž." matches C5 BE C3 of "žá", 0.4.0 found it) - the hit is widened to
+// whole characters within [lo, hi) (back over up to 3 continuation bytes to a lead byte, forward over
+// up to 3 continuation bytes) and that is checked; a code page letter stays rejected (1250 't-caron'
+// 9D after ASCII, 'A-breve' C3 before a space, "äť" E4 9D before a space)
+inline bool SalViewerFindU8HitOkIn(const char* lo, const char* hi, const char* hit, int len)
+{
+    if (lo == NULL || hi == NULL || hit == NULL || len <= 0 || hit < lo || hit + len > hi)
+        return true;
+    const char* s = hit;
+    for (int k = 0; k < 3 && s > lo && ((BYTE)*s & 0xC0) == 0x80; k++)
+        s--;
+    const char* e = hit + len;
+    for (int k = 0; k < 3 && e < hi && ((BYTE)*e & 0xC0) == 0x80; k++)
+        e++;
+    return SalViewerFindU8HitOk(s, (int)(e - s));
+}
+
 inline bool SalViewerFindDbcsHitOk(const char* hit, const char* pat, int len, unsigned int codePage, const BYTE* lower)
 {
     if (hit == NULL || pat == NULL || len <= 0 || lower == NULL)

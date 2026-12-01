@@ -37,6 +37,9 @@
                     PASS = "ă" selected
       pair          (1250) "xäť čaj", typed "č", Case off: UTF-8 C4 8D lowers to E4 9D = "äť";
                     PASS = "č" selected
+      u8late-dot    (1250) UTF-8 file with the ASCII start, "x žár y", regular expression "ž." (Case on):
+                    the match C5 BE C3 ends inside "á" (review 4, SHOULD 1). PASS = found (as 0.4.0)
+      u8late-class  the same with "x čaj y" and "[čć]": the match is C4 alone. PASS = found
     The code-page rows assume ANSI code page 1250 or 1252 (both hold é and í, neither ж nor ā
     exactly); another ANSI code page makes them NOT DRIVEN.
     Driver of 398's probe (098's library). MUST run through tools\run_on_hidden_desktop.ps1.
@@ -73,6 +76,8 @@ $CAcute = [string][char]0x0107    # 1250 E6; UTF-8 C4 87
 $ABreve = [string][char]0x0103    # 1250 E3; UTF-8 C4 83
 $ABreveUp = [string][char]0x0102  # 1250 C3
 $ACirc = [string][char]0x00E2     # 1250 E2; UTF-8 C3 A2
+$ZCaron = [string][char]0x017E    # UTF-8 C5 BE
+$AAcute = [string][char]0x00E1    # UTF-8 C3 A1
 $AUml = [string][char]0x00E4      # 1250 E4 - with t-caron (9D) the bytes c-caron's UTF-8 (C4 8D) lowers to
 $Word = 'caf' + $EAcute
 $Text = $Word + ' au lait'
@@ -260,6 +265,11 @@ $Cases = [ordered]@{
     # single bytes that are code page letters, a case-insensitive search lowers bytes (1250 only)
     'cz-class'     = @{ File = ('chu' + $TCaron + ' a ' + $CCaron + 'aj'); Enc = 'acp'; Need1250 = $true; Field = ('[' + $CCaron + $CAcute + ']'); Regexp = $true; Expect = 'found'; Again = $CCaron }
     'ro-class'     = @{ File = ('Ana ' + $ABreveUp + ' are ' + $ABreve); Enc = 'acp'; Need1250 = $true; Field = ('[' + $ABreve + $ACirc + ']'); Regexp = $true; Case = $true; Expect = 'found'; Again = $ABreve }
+    # review 4, SHOULD 1: in a UTF-8 file shown as code page content a regexp match can end inside a
+    # character ("ž." = C5 BE C3 of "žá"; "[čć]" = C4 of "č") - found as by 0.4.0 (the selection drawn
+    # in the code page: the matched bytes)
+    'u8late-dot'   = @{ File = ($Ascii + 'x ' + $ZCaron + $AAcute + 'r y'); Enc = 'utf8'; Need1250 = $true; Field = ($ZCaron + '.'); Regexp = $true; Case = $true; Expect = 'found'; Again = (Shown-AsAcp ($ZCaron + $AAcute)).Substring(0, 3) }
+    'u8late-class' = @{ File = ($Ascii + 'x ' + $CCaron + 'aj y'); Enc = 'utf8'; Need1250 = $true; Field = ('[' + $CCaron + $CAcute + ']'); Regexp = $true; Case = $true; Expect = 'found'; Again = (Shown-AsAcp $CCaron).Substring(0, 1) }
     'pair'         = @{ File = ('x' + $AUml + $TCaron + ' ' + $CCaron + 'aj'); Enc = 'acp'; Need1250 = $true; Field = $CCaron; Expect = 'found'; Again = $CCaron }
 }
 
