@@ -393,39 +393,60 @@ export function proposalModeBlock(on: boolean): string {
   ].join("\n");
 }
 
+/** A new top-level entry of a Markdown list (no indentation): what a new decision starts with. */
+const TOP_LEVEL_ENTRY = /^([-*+]|\d+[.)])\s/;
+
 /**
- * Whether a replacement of the item's *Decisions* does more than add after the decisions the item
- * holds (review 437: round 1 M1, round 5 S1). The maintainer's decisions bind every run (CLAUDE.md,
- * 429), so the automatic apply only extends them: the current section, line by line (trailing
- * spaces, line ends and blank lines aside), must be the start of the new text. Anything else - a
- * decision dropped, reworded, reordered, moved under another, or wrapped in a comment or a code
- * block - waits for the maintainer as a card.
+ * Whether a change of the item's *Decisions* does more than add new decisions after the ones the
+ * item holds (review 437: round 1 M1, rounds 5 and 6). The maintainer's decisions bind every run
+ * (CLAUDE.md, 429), so the automatic apply only adds new entries after them:
+ * - a replacement must start with the current section, line by line with its blank lines (a blank
+ *   line can end a Markdown block; trailing spaces, line ends and blank lines at its start or end
+ *   aside) - nothing dropped, reworded, reordered, moved under another, commented out or fenced;
+ * - what is added (the append, or what follows the kept text) must begin a new top-level list
+ *   entry - an indented line, a sub-point or a lazy line would read as part of the last decision.
+ * A section without decisions may take anything. Anything else waits for the maintainer as a card.
  *
  * @param payload - The payload.
  * @param item - The item now.
- * @returns The reason, or null when it only adds (or it is not such a replacement).
+ * @returns The reason, or null when it only adds decisions (or it is no change of *Decisions*).
  */
 export function droppedDecisions(payload: ProposalPayload, item: Item): string | null {
-  if (payload.kind !== "section" || payload.section !== "Decisions" || payload.text === undefined)
-    return null;
+  if (payload.kind !== "section" || payload.section !== "Decisions") return null;
   /**
-   * The trimmed, non-empty lines of a text.
+   * The lines of a text: line ends normalised, trailing spaces and the blank lines at its start and
+   * end removed (blank lines inside are kept).
    *
    * @param t - The text.
    * @returns Its lines.
    */
-  const lines = (t: string): string[] =>
-    t
+  const lines = (t: string): string[] => {
+    const all = t
       .replace(/\r\n?/g, "\n")
       .split("\n")
-      .map((l) => l.trimEnd())
-      .filter((l) => l.trim() !== "");
+      .map((l) => l.trimEnd());
+    while (all.length > 0 && all[0] === "") all.shift();
+    while (all.length > 0 && all.at(-1) === "") all.pop();
+    return all;
+  };
   const now = lines(sectionText(item, "Decisions") ?? "");
-  const proposed = lines(payload.text);
-  const extends_ = now.length <= proposed.length && now.every((line, i) => proposed[i] === line);
-  return extends_
-    ? null
-    : "it would change your decisions, not only add after them - a replacement of the Decisions waits for your review";
+  if (now.length === 0) return null;
+  let added: string[];
+  if (payload.text !== undefined) {
+    const proposed = lines(payload.text);
+    const kept = now.length <= proposed.length && now.every((line, i) => proposed[i] === line);
+    if (!kept) {
+      return "it would change your decisions, not only add after them - a replacement of the Decisions waits for your review";
+    }
+    added = proposed.slice(now.length);
+  } else {
+    added = lines(payload.append ?? "");
+  }
+  const first = added.find((l) => l !== "");
+  if (first !== undefined && !TOP_LEVEL_ENTRY.test(first)) {
+    return "what it adds would read as part of your last decision (not a new list entry) - it waits for your review";
+  }
+  return null;
 }
 
 /**

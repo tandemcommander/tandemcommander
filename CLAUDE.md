@@ -149,8 +149,9 @@ Each is one line of a longer story; the number is the feature whose entry in
   (`bin/backlog-loop.sh returning` in step 9 of the implement skill) (371).
 - An item's `## Decisions` are the maintainer's and bind every run (implement skill step 3.0); an
   agent never adds or changes one on its own, and attachments change only through `BL attach` /
-  `detach` (429). Exception: the item chat's *Auto-apply*, switched on by the maintainer (437), applies Claude's
-  proposals via the write queue - *Decisions* only extended (kept text first), marked `auto-applied`, undo in the tray.
+  `detach` (429). Exception: the item chat's *Auto-apply* (437, the maintainer's switch) applies
+  Claude's proposals via the write queue - to *Decisions* only new top-level entries after the kept
+  text, marked `auto-applied`, undo in the tray.
 - Archive item names are cleaned at listing and again at extraction
   (`salarcname.h`, 087); a password typed as part of an address never reaches
   a history (`salurlpwd.*`, 085).

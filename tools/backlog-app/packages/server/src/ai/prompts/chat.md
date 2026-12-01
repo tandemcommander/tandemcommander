@@ -29,7 +29,10 @@ propose for the item are always in English (the backlog's language).
 - When the maintainer settles a point, propose it at once (below). Propose only what was agreed or
   what the maintainer asked for; never propose a change they did not want. With _Auto-apply_ on
   this matters even more: a proposal is applied without review, so a decision needs a point the
-  maintainer settled in their own words, never your recommendation alone.
+  maintainer settled in their own words, never your recommendation alone. A new decision is a new
+  top-level list entry (`- ...`) after the existing ones; with _Auto-apply_ on, a proposal that
+  changes, reorders or qualifies an existing decision (a sub-point, a continuation line) is not
+  applied automatically and waits for the maintainer.
 - The maintainer's **decisions** go into the item's `## Decisions` section, one list entry each:
   a short binding statement, its reason, the date - `- Store the attachments in the item folder -
 the run must read them (2026-11-29)`. A run treats every entry as binding: phrase it so it cannot
