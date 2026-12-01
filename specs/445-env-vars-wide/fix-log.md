@@ -103,8 +103,8 @@ Backlog item `environment-variables-passed-to-the-program-arrive-as`. No maintai
   so the LATE row discriminates. NOTEs: (1) the "before 3 / 7 with 10 rows" figure - recorded here with the
   reviewer's 11-row result; (2) FR-005 (option switched on) covered by inspection only - same routine,
   accepted in analyze C1; (3) the code-page COMSPEC reads of the command line - fixed (above); the unused
-  ANSI wrapper `C__Handles::GetEnvironmentStrings` (`handles.cpp`, `mhandles.cpp`) has no caller left in the
-  core after 445 - left as is (a shim of the debug handle tracking, no behaviour).
+  ANSI wrapper `C__Handles::GetEnvironmentStrings` (`handles.cpp`, `mhandles.cpp`) has no caller in the
+  core (neither before nor after 445) - left as is (a shim of the debug handle tracking, no behaviour).
 - After the fix of NOTE 3: build SUCCEEDED, saltests 288122 / 0, guard TOTAL 0, probe PASS 12 / FAIL 0.
 
 ## Translations
