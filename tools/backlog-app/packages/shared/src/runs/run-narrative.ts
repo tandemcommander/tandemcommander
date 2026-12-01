@@ -148,8 +148,11 @@ function kindOf(e: StoryEntry): BeatKind | null {
     case "attempt":
       return "restart";
     case "group":
-      // Before and after the code, edits write the feature's documents.
-      kind = e.label === "EDIT" ? (DOC_PHASES.has(e.phase) ? "docs" : "edit") : null;
+      // Before and after the code, edits write the feature's documents; while the code is worked on,
+      // only an edit of a source file is a change of the code - a note, the feature's records or a
+      // temporary file is routine (review of 438: a scratch note while measuring read "It changed
+      // the code").
+      kind = e.label !== "EDIT" ? null : DOC_PHASES.has(e.phase) ? "docs" : e.sourceEdit ? "edit" : null;
       break;
     case "agent":
       kind = e.label === "REVIEW" ? "review" : "agent";

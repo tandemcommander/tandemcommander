@@ -332,6 +332,45 @@ describe("narrate", () => {
     expect(edit.marks).toEqual(["ok"]);
     expect(tellBeat(edit, "en").text).toBe("It changed the code.");
   });
+
+  it("tells only an edit of a source file as a change of the code (438 review)", () => {
+    const scratch = "C:/Users/me/AppData/Local/Temp/claude/x/scratchpad/specify-input.md";
+    // While measuring: a scratch note is no change of the code.
+    const measuring = beatsOf([
+      ...run("b1", "build.cmd", "BUILD SUCCEEDED"),
+      call("n1", "Write", { file_path: scratch }),
+    ]);
+    expect(measuring.some((b) => b.kind === "edit")).toBe(false);
+    for (const b of measuring)
+      for (const language of NARRATIVE_LANGUAGES) {
+        expect(tellBeat(b, language).text).not.toMatch(/changed the code|Upravil kód/);
+        expect(tellBeat(b, language).caption ?? "").not.toMatch(/edit|úprav/);
+      }
+    // While implementing: the feature's records and a scratch note join the work, a source edit is told.
+    const implementing = work(
+      beatsOf([
+        ...IMPLEMENTING,
+        call("n1", "Edit", { file_path: "specs/438-x/fix-log.md" }),
+        result("n1", "ok"),
+        ...run("b1", "build.cmd", "BUILD SUCCEEDED"),
+        call("n2", "Write", { file_path: scratch }),
+        result("n2", "ok"),
+      ]),
+    );
+    expect(implementing.map((b) => b.kind)).toEqual(["build"]);
+    // A group that wrote a note and then a source file is a change of the code.
+    const mixed = work(
+      beatsOf([
+        ...IMPLEMENTING,
+        call("n1", "Write", { file_path: scratch }),
+        result("n1", "ok"),
+        call("e1", "Edit", { file_path: "D:/repo/src/a.cpp" }),
+        result("e1", "ok"),
+      ]),
+    );
+    expect(mixed.map((b) => b.kind)).toEqual(["edit"]);
+    expect(tellBeat(mixed[0]!, "en").text).toBe("It changed the code.");
+  });
 });
 
 describe("tellBeat", () => {

@@ -56,10 +56,17 @@ the count line of the graphic ("5 checks · 4 passed · 1 failed"), empty for be
 `languageOf(key, current)`: the stamped language of `key`; the first call stamps `current`;
 `adopt(key, language)` takes a stamp made elsewhere unless the key has one. The web
 (`narrative-model.ts`, `RunStamps`) keeps one per run in the page (never dropped), loads the run's
-stored stamps from the server before it tells anything (`GET /api/runs/<id>/narrative-stamps`; on an
-error it goes on with its own), tells a beat only once the settings are loaded, and posts its stamps
-when new ones were made (`POST`, the server keeps the first of each key; a failed post is repeated
-with the next new bubble).
+stored stamps from the server afresh every time the view is shown (`GET
+/api/runs/<id>/narrative-stamps`); until that read settles it tells only beats it already knows; a
+failed read shows an alert with *Try again* and tells no new beat (436 review 3, S1). It tells a
+beat only once the settings are loaded, and posts its stamps when new ones were made (`POST`, the
+server keeps the first of each key; a failed post is sent again after 5 s while the view is shown,
+and with the next new bubble).
+
+Edits: while the code is worked on (outside the document phases) only an EDIT group that changed a
+source file of the repository (`StoryEntry.sourceEdit`, `isSourcePath`) is an `edit` beat; a group
+that wrote only notes, the feature's records or temporary files is routine (438 review: a scratch
+note while measuring read "It changed the code").
 
 Edits: an edit beat has one `ok` (or `running`) mark per edit; a refused edit call the agent repeats
 is routine, not a warning.

@@ -115,8 +115,8 @@ app and open another run: its narrative is in the chosen language.
 - **FR-003**: Each message MUST be a short plain-language sentence (or two) that says what the run is
   doing or did and why, in terms of the feature's progress; it MUST NOT contain tool names, file
   paths, commands or the trace's label words.
-- **FR-004**: Each bubble MUST carry an infographic: the phase (name and its position in the flow),
-  an icon for the kind of work, and - for builds, checks, probes, edits, reviews and commits - a
+- **FR-004**: Each bubble MUST carry an infographic: the phase (its name; a phase bubble also its
+  position in the flow, as a small stepper), an icon for the kind of work, and - for builds, checks, probes, edits, reviews and commits - a
   count graphic (one mark per counted step, coloured by its outcome, up to a cap with "+n" beyond).
 - **FR-005**: A bubble whose work failed and was not resolved later, a stop, an error and a usage
   limit pause MUST be visibly different (colour and icon) from normal progress; a resolved or

@@ -55,9 +55,11 @@ are made by rules from the story (`run-narrative.ts`, no AI, nothing leaves the
 machine) in English or Czech: the language control writes the app's setting
 `narrativeLanguage` (`PATCH /api/settings`), which holds for every run and after
 a restart; a switch tells only the messages that follow - a bubble keeps the
-language it was first shown in, also in another tab or browser and after a
-restart (the server keeps each run's stamps in `narrative/<run id>.json` of its
-state folder).
+language it was first shown in after a reload and a restart, and usually also in
+another tab or browser (the server keeps each run's stamps in
+`narrative/<run id>.json` of its state folder; re-telling there, or in a narrow
+race, is accepted). A finished run's bubbles are all stamped the first time its
+narrative is opened.
 
 **Planning an item ahead of a run** (feature 429, `specs/429-item-planning-chat/`):
 the conversation about an item (_Chat about this item_) is a planning

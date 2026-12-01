@@ -61,3 +61,57 @@ cross-tab machinery.
   nothing else running): 51 passed (10.2 min) - among them us7 Q3 (the Narrative view on the
   replay, axe in both themes) 1.2 min, us7 `438` (the language switch, the ended run, the restart)
   1.4 min, us8 (Narrative in the row, one scroll area) 54.8 s, and 437's `us10-auto-apply`.
+- Step 6 checks before the review: `python tools/check_encoding.py --strict` `TOTAL: 0 finding(s)`;
+  `.\build.cmd` `BUILD SUCCEEDED` (product sources unchanged - nothing to compile; no `saltests`,
+  probe or `.slt` refresh: only `tools/backlog-app/` changed, no product UI string).
+
+## Review
+
+Reviews 1-3 of 436 are in `436/fix-log.md`.
+
+### Review 1 of 438 (refute-first agent, at be64bfd8) - MUST 0, SHOULD 2, NOTE 5
+
+Reproduced by the reviewer: `npm run check` 666 / 0; us7 Q3, us7 `438` and us8 passed; its own
+probe (outside the repository) on a finished run: the failed read (S1) shows the alert, tells and
+sends nothing, *Try again* recovers; after a switch and a reload the shown bubbles stay English; the
+settings page's save keeps `cs`. Bubble keys folded one event at a time over 40 real traces (up to
+2889 events, 133 bubbles): none vanished, inserted in the middle or reappeared. All three decisions
+followed (decision 2 as relaxed); no data-loss path (PUT / PATCH keep every other setting; stamp
+files in the state folder, name guarded by the anchored run id pattern).
+
+- SHOULD 1 (severity 3, fixed) - every EDIT group outside the document phases was told "It changed
+  the code", also a scratch note written while measuring (this run's own trace, bubble `245530:0`,
+  *Checking the problem*: "It changed the code. | 1 edit" for `specify-input-….md`) - against
+  FR-003's "never invent". Fixed: `StoryEntry.sourceEdit` (run-story.ts; true when an EDIT group
+  changed a file `isSourcePath` counts as a source; the Story view does not show it), and
+  `kindOf` tells an EDIT group outside the document phases as `edit` only with `sourceEdit`; one
+  that wrote only notes, records or temporary files is routine. Test "tells only an edit of a source
+  file as a change of the code (438 review)" (a scratch note while measuring, `fix-log.md` and a
+  scratch note while implementing, a group of a note then a source file). Negative control: the old
+  rule back -> that test fails (1 of 24). The reviewer's script on this run's trace: the bubble is
+  gone; 627 events, 35 beats, vanished 0, inserted-mid 0, reappeared 0.
+- SHOULD 2 (severity 4, fixed) - 436's fixes after its review 3 (the fresh read on every showing,
+  the S1 alert, the 5 s retry of a failed send) had no test in the suite. New e2e
+  `e2e/us7-narrative-stamps.spec.ts` on a finished run placed in the fixture: (1) while `GET
+  narrative-stamps` fails: the alert, no bubble, no `POST`, nothing stored; *Try again* tells and
+  stores; (2) the first `POST` fails: the stamps are stored by the view's own retry (a finished run
+  gets no new bubble); (3) a switch, then a reload: the bubbles shown before stay English, the
+  control shows Czech; the settings page's save keeps `cs`. 3 passed. Negative controls (built and
+  run, sources restored): no retry timer -> (2) fails; `settled` always true -> (1) fails; stored
+  stamps not adopted -> (3) fails (`Expected "en"`, `Received "cs"`).
+- NOTE `contracts/narrative-rules.md` described the read error and the failed post as before 436's
+  review-3 fixes: rewritten (and the new edit rule added).
+- NOTE `README.md` claimed a bubble keeps its language "also in another tab or browser": now "after a
+  reload and a restart, and usually also in another tab or browser ... re-telling there, or in a
+  narrow race, is accepted"; also that a finished run's bubbles are all stamped the first time its
+  narrative is opened (the reviewer's NOTE 4).
+- NOTE FR-004 asked for the phase's position in the flow on every bubble; the item asks only for
+  "the phase": FR-004 now says a phase bubble draws the stepper, a work bubble names its phase (the
+  build matches).
+- NOTE accepted limits of 436 (stamp files never pruned; stories over 6000 entries re-key trimmed
+  bubbles): unchanged, named in the closing report.
+
+After the fixes: `npm run check` 668 passed, 2 skipped (34 files, 1 skipped); `npm run build` OK;
+us7 Q3 + us7 `438` + us7-narrative-stamps (3) + us8: 5 passed, us8 failed once at 60.0 s (a 60 s wait
+of its replay ran out, the run right after the full us7 runs); us8 alone then passed (55.0 s) and
+the same combination again 6 / 6 (3.8 min) - not reproduced, recorded as a timing flake.

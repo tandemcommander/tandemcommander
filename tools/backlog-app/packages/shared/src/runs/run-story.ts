@@ -120,6 +120,12 @@ export interface StoryEntry {
   resolved: boolean;
   /** True when it states a decision. */
   decision: boolean;
+  /**
+   * An EDIT group that changed a source file of the repository ({@link isSourcePath}); false for one
+   * that wrote only notes, the feature's records or temporary files (feature 438: the narrative
+   * tells only a source change as "it changed the code").
+   */
+  sourceEdit: boolean;
 }
 
 /** A file the run changed. */
@@ -976,6 +982,7 @@ export class RunStory {
       critical: null,
       resolved: false,
       decision: false,
+      sourceEdit: false,
       ...fields,
     };
     this.index.set(id, this.entries.length);
@@ -1314,11 +1321,13 @@ export class RunStory {
       outcome: "running",
       toolUseId: event.toolUseId,
     });
-    this.update(group.id, {
+    const sourceEdit = label === "EDIT" && file !== null && isSourcePath(file, this.root);
+    this.update(group.id, (old) => ({
       title: groupTitle(group, (f) => this.rel(f)),
       outcome: "running",
       endedAt: null,
-    });
+      sourceEdit: old.sourceEdit || sourceEdit,
+    }));
     if (event.toolUseId) this.byTool.set(event.toolUseId, group.id);
   }
 
