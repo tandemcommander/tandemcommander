@@ -480,7 +480,7 @@ const MdTheme* CViewerWindow::EffectiveTheme()
         else
         {
             HKEY k;
-            if (RegOpenKeyExW(HKEY_CURRENT_USER,
+            if (RegOpenKeyExW(HKEY_CURRENT_USER, // portable: system read (the OS light/dark setting)
                               L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
                               0, KEY_READ, &k) == ERROR_SUCCESS)
             {

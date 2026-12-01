@@ -290,7 +290,7 @@ static int GetHkcrHalves(LPCWSTR key, BOOL& machineHeld, BOOL& userHeld)
     WCHAR path[MAX_KEYNAME + 32];
     if (!SalRegJoinClassesPath(path, _countof(path), key))
         return ERROR_FILENAME_EXCED_RANGE;
-    HKEY halves[2] = {HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER};
+    HKEY halves[2] = {HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER}; // portable: system read (which halves of HKCR hold a key)
     for (int i = 0; i < 2; i++)
     {
         HKEY hKey;
@@ -336,7 +336,7 @@ static int HkcrMachineHalfCopied(LPCWSTR path, BOOL& copied)
     int err = RegOpenKeyExW(HKEY_LOCAL_MACHINE, path, 0, KEY_QUERY_VALUE, &machine);
     if (err != ERROR_SUCCESS)
         return err;
-    err = RegOpenKeyExW(HKEY_CURRENT_USER, path, 0, KEY_QUERY_VALUE, &user);
+    err = RegOpenKeyExW(HKEY_CURRENT_USER, path, 0, KEY_QUERY_VALUE, &user); // portable: system read (the user's half of an HKCR key)
     if (err != ERROR_SUCCESS)
     {
         RegCloseKey(machine);
@@ -436,7 +436,7 @@ static int HkcrMachineHalfCopied(LPCWSTR path, BOOL& copied)
 static BOOL SafeDeleteHkcrHalf(int hkcrRoot, LPWSTR key, CSalHkcrDeleteHalf half, int errorTitle,
                                BOOL& skip, BOOL& skipAll, BOOL checkCopied = FALSE)
 {
-    HKEY root = half == SAL_HKCR_DELETE_MACHINE ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER;
+    HKEY root = half == SAL_HKCR_DELETE_MACHINE ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER; // portable: the user's own registry edit (an HKCR key's half deleted on the user's request)
     int rootIndex = PredefinedRootIndex(root);
     WCHAR path[MAX_KEYNAME + 32];
     BOOL joined = SalRegJoinClassesPath(path, _countof(path), key);
@@ -1281,10 +1281,10 @@ static int AddRegRootIds(HKEY root, CSalRegKeyIds& ids)
         return SalRegKeyIdsAdd(ids, L"\\REGISTRY\\MACHINE", NULL) ? ERROR_SUCCESS : ERROR_FILENAME_EXCED_RANGE;
     if (root == HKEY_USERS)
         return SalRegKeyIdsAdd(ids, L"\\REGISTRY\\USER", NULL) ? ERROR_SUCCESS : ERROR_FILENAME_EXCED_RANGE;
-    if (root == HKEY_CURRENT_USER)
+    if (root == HKEY_CURRENT_USER) // portable: system read (key identity)
     {
         HKEY hKey;
-        int err = RegOpenCurrentUser(KEY_READ, &hKey);
+        int err = RegOpenCurrentUser(KEY_READ, &hKey); // portable: system read (key identity)
         if (err != ERROR_SUCCESS)
             return err;
         err = AddOpenedRegKeyId(hKey, ids);
@@ -1297,7 +1297,7 @@ static int AddRegRootIds(HKEY root, CSalRegKeyIds& ids)
     {
         int err = AddRegKeyIdOf(HKEY_LOCAL_MACHINE, L"Software\\Classes", ids);
         if (err == ERROR_SUCCESS)
-            err = AddRegKeyIdOf(HKEY_CURRENT_USER, L"Software\\Classes", ids);
+            err = AddRegKeyIdOf(HKEY_CURRENT_USER, L"Software\\Classes", ids); // portable: system read (key identity)
         return err;
     }
     return ERROR_INVALID_HANDLE; // HKEY_DYN_DATA and unknown roots: no identity, fails closed
@@ -1321,7 +1321,7 @@ static int GetRegKeyIds(int root, LPCWSTR key, CSalRegKeyIds& ids, BOOL mayNotEx
         if (_snwprintf_s(path, _TRUNCATE, L"Software\\Classes\\%s", key) < 0)
             return ERROR_FILENAME_EXCED_RANGE; // never a cut path
         err = ERROR_FILE_NOT_FOUND;
-        HKEY halves[2] = {HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER};
+        HKEY halves[2] = {HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER}; // portable: system read (key identity)
         for (int i = 0; i < 2; i++)
         {
             int e = AddRegKeyIdOf(halves[i], path, ids);
@@ -2065,22 +2065,26 @@ void CPluginFSInterface::OpenActiveFolder(const char* fsName, HWND parent)
     // NOTE: the word "Computer" is localized as "Počítač" on Czech Win7, fortunately regedit.exe
     // does not require the word and the path may start directly at the HKEY_* root
 
-    // store the current panel path into the LastKey value for RegEdit
+    // store the current panel path into the LastKey value for RegEdit; feature 443: only through a
+    // key that was really created or opened (the result used to be ignored and LastKey written
+    // through an uninitialised handle) - regedit is started either way
     HKEY hKey;
     DWORD disp;
-    RegCreateKeyEx(HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Applets\\Regedit", 0, NULL,
-                   REG_OPTION_NON_VOLATILE, KEY_CREATE_SUB_KEY | KEY_WRITE, NULL, &hKey, &disp);
-    char path[100 + MAX_PATH];
-    GetCurrentPath(path);
-    const char* path2 = path;
-    if (*path2 == '\\')
-        path2++;
-    // path2 is UTF-8 (plugin interface 104); write LastKey as Unicode so a
-    // non-ASCII key path reaches regedit.exe intact
-    WCHAR path2W[100 + MAX_PATH];
-    U8ToWStr(path2W, (int)(sizeof(path2W) / sizeof(path2W[0])), path2, -1);
-    RegSetValueExW(hKey, L"LastKey", 0, REG_SZ, (LPBYTE)path2W, (DWORD)((wcslen(path2W) + 1) * sizeof(WCHAR)));
-    RegCloseKey(hKey);
+    if (RegCreateKeyEx(HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Applets\\Regedit", 0, NULL, // portable: Windows setting changed on the user's request (Open Folder > Active Folder, PRIVACY.md)
+                       REG_OPTION_NON_VOLATILE, KEY_CREATE_SUB_KEY | KEY_WRITE, NULL, &hKey, &disp) == ERROR_SUCCESS)
+    {
+        char path[100 + MAX_PATH];
+        GetCurrentPath(path);
+        const char* path2 = path;
+        if (*path2 == '\\')
+            path2++;
+        // path2 is UTF-8 (plugin interface 104); write LastKey as Unicode so a
+        // non-ASCII key path reaches regedit.exe intact
+        WCHAR path2W[100 + MAX_PATH];
+        U8ToWStr(path2W, (int)(sizeof(path2W) / sizeof(path2W[0])), path2, -1);
+        RegSetValueExW(hKey, L"LastKey", 0, REG_SZ, (LPBYTE)path2W, (DWORD)((wcslen(path2W) + 1) * sizeof(WCHAR)));
+        RegCloseKey(hKey);
+    }
 
     // launch regedit with optional elevation (Vista/7)
     char regEditPath[MAX_PATH];

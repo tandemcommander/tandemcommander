@@ -317,7 +317,7 @@ if errorlevel 1 (
 
 :: Feature 428: the portable edition keeps its configuration in a private hive reached through
 :: SalCfgBaseKey(); a configuration site that names HKEY_CURRENT_USER would write the user's
-:: registry - every HKEY_CURRENT_USER of the core must be classified.
+:: registry - every HKEY_CURRENT_USER of the core and (feature 443) of the plug-ins must be classified.
 python "%~dp0tools\check_portable_regsites.py"
 if errorlevel 1 (
     echo.
