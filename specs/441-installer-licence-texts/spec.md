@@ -124,6 +124,10 @@ and no `doc` folder remain, and the uninstall entry is gone.
   change and the CLAUDE.md standing rule requires it in the same change as a change of what the
   installer writes; the wording is a factual addition only, and looking it over is owed to the
   maintainer (autonomous run: item | rule).
+- Q: How is the installer's licence set kept equal to the portable ZIP's when a licence text is added
+  later? → A: both take every `*.txt` of `doc\license\` by wildcard, so a new text reaches both
+  without an edit; the two 7-Zip texts are named in both; the probe's set comparison (SC-002)
+  proves equality - no new build-time check (autonomous run: conservative).
 
 ## Assumptions
 

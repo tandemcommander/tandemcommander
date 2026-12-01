@@ -1,0 +1,10 @@
+installer licence probe (before) - script D:\Projects\tandemcommander\setup\tandemcommander.iss
+C0 PASS ISCC exit 0 in 4,0 s 
+L4 PASS install exit code 0
+L1 FAIL 9 expected; missing: LICENSE.txt, doc\third_party.txt, doc\license\license_bsd3.txt, doc\license\license_gpl.txt, doc\license\license_gpl3.txt, doc\license\license_mit.txt, doc\license\license_zlib.txt, doc\license\license_lgpl21.txt, doc\license\7zip_license.txt; differ: 
+L2 FAIL ZIP set 0, installed 0; differences:  python exit 1: AttributeError: module 'make_portable_zip' has no attribute 'licence_files'
+L3 PASS 7za.dll installed: True
+U1 PASS uninstall exit 0 after 0,0 s; licence files left: ; doc folder left: False
+U2 PASS uninstall entry left: False
+R1 PASS product key 33887CDBBC40 -> 33887CDBBC40
+SUMMARY before: 2 FAIL
