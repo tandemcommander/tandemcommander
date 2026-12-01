@@ -404,8 +404,8 @@ export function droppedDecisions(payload: ProposalPayload, item: Item): string |
     t
       .replace(/\r\n?/g, "\n")
       .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
+      .map((l) => l.trimEnd())
+      .filter((l) => l.trim() !== "");
   const kept = new Set(lines(payload.text));
   const lost = lines(sectionText(item, "Decisions") ?? "").filter((l) => !kept.has(l));
   return lost.length > 0
@@ -423,6 +423,9 @@ export function droppedDecisions(payload: ProposalPayload, item: Item): string |
 export function autoApplyReason(error: unknown): string {
   if (error instanceof ApiError && error.code === "stale") {
     return "the item changed since Claude read it - look at the current text before applying";
+  }
+  if (error instanceof ApiError && error.code === "changed-underneath") {
+    return "the item changed while it was being applied - look at the current text before applying";
   }
   const text = error instanceof Error ? error.message : String(error);
   return text.trim() || "the change failed";

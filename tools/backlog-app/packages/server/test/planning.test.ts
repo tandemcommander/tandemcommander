@@ -18,6 +18,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { ChangeResult, Conversation, Item, Proposal, Tray } from "@backlog-app/shared";
 import { ApiError } from "@backlog-app/shared";
 import { ChatService } from "../src/chat/service.ts";
+import { droppedDecisions } from "../src/chat/proposals.ts";
 import { checkRequest, MAX_UPLOAD_BODY_BYTES } from "../src/gate/rules.ts";
 import { SessionAuth } from "../src/gate/token.ts";
 import { fixtureRepo, writeRunLock } from "./helpers/fixture-repo.ts";
@@ -754,6 +755,101 @@ describe("feature 429", () => {
       expect(lastMessage()).toContain("- 1.1 not applied automatically: Auto-apply was turned off");
       // An item not on the board takes no choice (review 437, N4).
       expect((await app.post(`/api/items/no-such-item/chat/auto-apply`, { on: true })).status).toBe(404);
+    });
+
+    /**
+     * Runs a hook right after the automatic apply's staleness read of the item (the second read of
+     * the item while a proposal waits for its automatic apply: the duplicate check, then the
+     * staleness check).
+     *
+     * @param hook - What happens in the window between that read and the write.
+     * @param message - The message that brings the proposal.
+     */
+    const inTheWindow = async (hook: () => Promise<void>, message: string): Promise<void> => {
+      const tool = app.services.tool;
+      const original = tool.show.bind(tool);
+      let reads = 0;
+      let done = false;
+      tool.show = async (...args: Parameters<typeof tool.show>) => {
+        const result = await original(...args);
+        const waiting = app.services.chat.get(FTP).proposals.some((p) => p.auto?.state === "pending");
+        if (!done && args[0] === FTP && waiting && ++reads === 2) {
+          done = true;
+          await hook();
+        }
+        return result;
+      };
+      try {
+        await talk(message);
+        await settled();
+      } finally {
+        tool.show = original;
+      }
+    };
+
+    it("a hand edit saved between the stale check and the write is never written over (review 437, round 2, M1)", async () => {
+      await setDefault(true);
+      await inTheWindow(async () => {
+        const hand = await app.post(`/api/items/${FTP}/body/Expected`, {
+          base: {},
+          markdown: "Hand edit in the window.",
+        });
+        expect(hand.status, JSON.stringify(hand.json)).toBe(200);
+      }, "PROPOSE-EXPECTED");
+      const c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      expect(c.proposals[0]).toMatchObject({ state: "open", auto: { state: "skipped" } });
+      expect(c.proposals[0]!.auto!.reason).toContain("the item changed while it was being applied");
+      expect(await section("Expected")).toBe("Hand edit in the window.");
+    });
+
+    it("a dismissal while the automatic apply writes is refused, not overwritten (review 437, round 2, S1)", async () => {
+      await setDefault(true);
+      let dismissed = 0;
+      await inTheWindow(async () => {
+        dismissed = (await app.post(`/api/items/${FTP}/chat/proposals/1.1/dismiss`, {})).status;
+      }, "PROPOSE-DECISION");
+      expect(dismissed).toBe(409);
+      const c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      expect(c.proposals[0]).toMatchObject({ state: "applied", auto: { state: "applied" } });
+    });
+
+    it("a sub-point made a decision of its own is a reworded decision (review 437, round 2, NOTE 1)", async () => {
+      const item = await show();
+      const withDecisions: Item = {
+        ...item,
+        body: [...item.body, { name: "Decisions", markdown: "- Keep A (2026-11-01)\n  - only for B" }],
+      };
+      /**
+       * A replacement of the Decisions.
+       *
+       * @param text - Its text.
+       * @returns The payload.
+       */
+      const replace = (text: string) => ({
+        kind: "section" as const,
+        section: "Decisions" as const,
+        text,
+        reason: "r",
+      });
+      // The same lines, the sub-point moved out: refused.
+      expect(droppedDecisions(replace("- Keep A (2026-11-01)\n- only for B"), withDecisions)).toContain(
+        "remove or reword 1",
+      );
+      // Every line kept (trailing spaces, CRLF and blank lines aside), one added: allowed.
+      expect(
+        droppedDecisions(
+          replace("- Keep A (2026-11-01)  \r\n  - only for B\r\n\r\n- New (2026-12-01)"),
+          withDecisions,
+        ),
+      ).toBeNull();
+      // Appends and other sections are not its business.
+      expect(
+        droppedDecisions(
+          { kind: "section", section: "Decisions", append: "- x", reason: "r" },
+          withDecisions,
+        ),
+      ).toBeNull();
+      expect(droppedDecisions({ ...replace("x"), section: "Notes" }, withDecisions)).toBeNull();
     });
 
     it("a reset while the automatic applies run writes nothing into the new conversation", async () => {
