@@ -435,7 +435,7 @@ test("438: the narrative's language - a switch tells only what follows, and it i
   await shot(page, "438-narrative-switched");
 
   // The ended run's page (a page opened anew): the bubbles shown in English stay English - a message
-  // shown is never re-translated - and the rest is told in the chosen language.
+  // shown keeps its language - and the rest is told in the chosen language.
   await expect
     .poll(
       async () =>

@@ -771,7 +771,7 @@ export function tellBeat(beat: NarrativeBeat, language: NarrativeLanguage): Told
 
 /**
  * The language each beat of one run was first told in (feature 438, the maintainer's decision: a
- * switch applies from the next message on; a message shown is never re-translated). The first call
+ * switch applies from the next message on; a message shown keeps its language). The first call
  * for a key stamps the current language; later calls return the stamp, whatever is current.
  */
 export class LanguageStamps {

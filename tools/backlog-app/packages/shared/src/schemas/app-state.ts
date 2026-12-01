@@ -252,7 +252,8 @@ export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;
 /**
  * The languages the narrative's bubbles of one run were first shown in (feature 438): the language
  * of each beat key. Kept by the server in the state folder (`narrative/<run id>.json`), so a bubble shown
- * once is never re-translated - in another tab, browser or address of the app, or after a restart.
+ * once keeps its language after a reload and a restart, and usually in another tab, browser or
+ * address of the app (re-telling there, or in a narrow race, is accepted - decision of 2026-12-01).
  */
 export const NarrativeStampsSchema = z
   .record(z.string().min(1).max(200), z.enum(NARRATIVE_LANGUAGES))
