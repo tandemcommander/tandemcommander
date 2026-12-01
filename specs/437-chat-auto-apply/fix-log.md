@@ -284,3 +284,28 @@ proposal, the fake's PROPOSE-DECISION), and `node_modules` 362.
 - NOTE 3 the `CLAUDE.md` line: "non-empty *Decisions*" (an empty one takes any text) and "the
   item's log says `auto-applied`" (not the decision lines). Trailing spaces (a Markdown hard break)
   are ignored in the comparison - layout only; accepted.
+
+### Round 8 (focused refute-first agent) - MUST 0, SHOULD 0, NOTE 3
+
+The reviewer reverted `proposals.ts` to HEAD~1 in its copy (the round-7 test fails), ran the
+planning tests 57 / 57, `npm run check` 613 / 2 skipped and the us10 e2e, and fed the forms Claude
+normally writes (an ordered list continuing, CRLF and CR-only, a one-paragraph Decisions then a
+blank line and `- Y`, a nested sub-point then `3. Mine`, a fence or a quote inside an entry, nine
+digits) to `droppedDecisions` and micromark: all applied and rendered as a new entry; nothing can
+drop or reword a kept decision. `node_modules` 362.
+
+- NOTE 1 an indented last line counts as "in a list" (`IN_A_LIST` `\s+\S`), also when it ends a
+  paragraph: `Decided so far:\n continued` + `3. Mine` renders as one paragraph. Accepted (limit):
+  it needs the maintainer's own paragraph ending indented and an ordered marker other than 1 -
+  `chat.md` asks for `- ` entries, which interrupt a paragraph; only Claude's new line is affected;
+  undo in the tray. `backlog.py body` joins an append the same way (any line starting with two
+  spaces).
+- NOTE 2 a new entry after an unclosed HTML block in the maintainer's own *Decisions*
+  (`<details>` without its end, an unclosed `<!--`) becomes part of it. Accepted (limit): the same
+  reasons; nothing of the maintainer's is changed.
+- NOTE 3 the comment said any entry after a paragraph joins it; CommonMark joins only an ordered
+  marker other than 1 (the code refuses more - on the safe side). Comment corrected (no behaviour
+  change; prettier and eslint clean, no further review needed for a comment).
+
+Reviews: 8 rounds, MUST 2 / 1 / 0 / 0 / 0 / 0 / 0 / 0, SHOULD 3 / 1 / 1 / 1 / 1 / 1 / 0 / 0 - all
+fixed with a test and a negative control, or recorded as accepted limits above.

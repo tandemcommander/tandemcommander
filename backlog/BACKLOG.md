@@ -17,7 +17,6 @@ Last triaged: 2026-11-30
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Item chat: an Auto-apply mode that applies Claude's proposals without review cards](items/item-chat-an-auto-apply-mode-that-applies-claude-s-proposals/desc.md) | improvement | 4 | tooling | 437 |
 
 ## Next
 

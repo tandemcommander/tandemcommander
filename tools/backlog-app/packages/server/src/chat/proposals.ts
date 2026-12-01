@@ -446,8 +446,10 @@ export function droppedDecisions(payload: ProposalPayload, item: Item): string |
       return "it would change your decisions, not only add after them - a replacement of the Decisions waits for your review";
     }
     added = proposed.slice(now.length);
-    // Straight after a paragraph or an HTML block (no blank line between) a new entry would join
-    // it; after a list line it starts a new entry - as the tool's own append joins (round 7).
+    // Straight after a paragraph (no blank line between) an ordered entry other than 1 joins it,
+    // and an HTML block swallows any; after a list line any entry starts a new one. Conservative:
+    // without a blank line only a list line may come before - as the tool's own append joins
+    // (rounds 7 and 8).
     if (added.length > 0 && added[0] !== "" && !IN_A_LIST.test(now.at(-1)!)) {
       return "what it adds would read as part of your last decision (no blank line after it) - it waits for your review";
     }
