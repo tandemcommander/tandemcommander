@@ -8,21 +8,28 @@ text added to only one of them would ship in one package and not in the other, a
 would report it, so build.cmd runs this check on every build.
 
 Every [Files] entry of the installer script whose Source is not under ..\build\ is read as a licence
-entry: its installed name (DestDir below {app}, plus DestName or the file name; a wildcard Source is
-expanded in the repository) and its source file. The check passes when those names and sources are
-exactly licence_files()'s, and every source exists.
+entry (its fields in any order): its installed name (DestDir below {app}, plus DestName or the file
+name; a wildcard Source is expanded in the repository as Inno Setup does) and its source file. The
+check passes when those names and sources are exactly licence_files()'s and every source exists; it
+refuses a licence entry that would not be in every installation or would stay at uninstall (inside
+an ISPP #if, with Tasks / Components / Check / Languages / Excludes / Before- or AfterInstall, or
+with a flag such as uninsneveruninstall, onlyifdoesntexist, skipifsourcedoesntexist).
 
 Usage: python tools/check_licence_files.py [--iss <installer script>] [--help]
   --iss  check another copy of the script (a negative control); default setup\tandemcommander.iss
 Exit code 0 when the two sets are equal, 1 when they differ (each difference is listed).
 """
 
-import glob
+import fnmatch
 import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETUP = os.path.join(ROOT, "setup")
+# fields and flags that make an entry conditional or keep it at uninstall - refused for a licence text
+CONDITIONAL_KEYS = ("tasks", "components", "check", "languages", "excludes", "beforeinstall", "afterinstall")
+REFUSED_FLAGS = {"dontcopy", "external", "skipifsourcedoesntexist", "uninsneveruninstall", "onlyifdestfileexists",
+                 "onlyifdoesntexist", "recursesubdirs", "deleteafterinstall"}
 
 
 def split_entry(line):
@@ -54,18 +61,37 @@ def installer_set(iss_path, problems):
     """{installed name (lower case, backslashes): source path} of the licence entries of [Files]."""
     with open(iss_path, encoding="utf-8-sig") as f:
         lines = f.read().splitlines()
-    section, result = "", {}
+    section, result, depth = "", {}, 0
     for line in lines:
         s = line.strip()
+        low = s.lower()
+        # ISPP conditions (#if / #ifdef / #ifndef ... #endif): an entry inside one is not in every installer
+        if low.startswith("#if"):
+            depth += 1
+            continue
+        if low.startswith("#endif"):
+            depth = max(0, depth - 1)
+            continue
         if s.startswith("[") and s.endswith("]"):
             section = s[1:-1].lower()
             continue
-        if section != "files" or not s.lower().startswith("source:"):
+        if section != "files" or not s or s.startswith(";") or s.startswith("#"):
             continue
         e = split_entry(s)
-        src = e.get("source", "")
+        if "source" not in e:
+            continue
+        src = e["source"]
         if src.lower().startswith("..\\build\\"):
             continue
+        # a licence text must be in every installation and leave with it
+        if depth:
+            problems.append("licence entry inside an ISPP #if (not in every installer): %s" % s)
+        for key in CONDITIONAL_KEYS:
+            if key in e:
+                problems.append("licence entry with %s (not in every installation): %s" % (key, s))
+        flags = set(e.get("flags", "").lower().split())
+        for flag in sorted(flags & REFUSED_FLAGS):
+            problems.append("licence entry with the flag %s: %s" % (flag, s))
         dest = e.get("destdir", "")
         if not dest.lower().startswith("{app}"):
             problems.append("installer entry outside {app}: %s" % s)
@@ -75,10 +101,14 @@ def installer_set(iss_path, problems):
         if any(c in src for c in "*?"):
             if "destname" in e:
                 problems.append("installer entry with a wildcard and a DestName: %s" % s)
-            matches = sorted(glob.glob(path))
-            if not matches:
+            # like Inno Setup (and the packer's os.listdir): every file whose name matches, also a
+            # name that starts with a dot (glob would skip it)
+            folder, pattern = os.path.split(path)
+            names = sorted(n for n in (os.listdir(folder) if os.path.isdir(folder) else [])
+                           if os.path.isfile(os.path.join(folder, n)) and fnmatch.fnmatch(n.lower(), pattern.lower()))
+            if not names:
                 problems.append("installer wildcard matches nothing: %s" % src)
-            pairs = [(os.path.basename(m), m) for m in matches]
+            pairs = [(n, os.path.join(folder, n)) for n in names]
         else:
             pairs = [(e.get("destname") or os.path.basename(path), path)]
         for name, p in pairs:

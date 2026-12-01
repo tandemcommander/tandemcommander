@@ -117,3 +117,26 @@ NOTEs:
    `the-third-party-notice-points-at-licence-texts-that-neither` (source review:441).
 3. *U1 printed "after 0,0 s"* (Start-Process -Wait already waited for the uninstaller's copy) - severity
    1, **fixed**: the stopwatch starts before the uninstaller; `result_after.txt` now says 1,1 s, 0 FAIL.
+
+### Review 2 (independent, refute-first; covered the fixes of review 1)
+
+No MUST, no SHOULD. Probe re-run `rev2`: 0 FAIL. Guard: no false failure found (run from another
+folder, `OPENSAL_BUILD_DIR` set, `python -I` with a bad `PYTHONPATH`, CRLF / BOM copy, lower-case keys).
+NOTEs, all **fixed here**:
+
+1. (sev 2) The guard missed differences written unusually: an entry with `DestDir` before `Source`;
+   a licence entry with `Tasks:` (or Components / Check / Languages); inside `#ifdef SIGN`; the
+   wildcard with `Excludes:`. Now: entries are chosen by the parsed `source` field in any order; a
+   licence entry inside an ISPP `#if`, with Tasks / Components / Check / Languages / Excludes /
+   Before- / AfterInstall, or with a flag that makes it conditional or keeps it at uninstall
+   (`uninsneveruninstall`, `onlyifdoesntexist`, `skipifsourcedoesntexist`, `dontcopy`, `external`,
+   `onlyifdestfileexists`, `recursesubdirs`, `deleteafterinstall`) is refused. `check_negatives.py`
+   gained the rows order / tasks / ifdef / exclude / keep - all exit 1: `NEGATIVES: PASS` (11 rows).
+2. (sev 1) `glob` skipped dot-names that Inno's `*.txt` and the packer's `os.listdir` include: the
+   wildcard is now expanded with `os.listdir` + `fnmatch` (case-insensitive), as the packer does. Not
+   driven by a row (it would need a dot-file in `doc/license/`); read in the code.
+3. `architecture/12-project-reference.md` did not name the guard: a *Licence texts (feature 441)*
+   paragraph next to the portable edition's guards.
+
+After the fixes: `.\build.cmd` -> `check_licence_files: OK - 9 licence files ...`, `BUILD SUCCEEDED`;
+encoding guard `TOTAL: 0 finding(s)`; probe `result_after.txt` 0 FAIL.
