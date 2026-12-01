@@ -28,7 +28,7 @@
                      seam-turn-ctl    o6.jpg (8000 x 6000, Exif Orientation 6) alone: 6000 x 8000
                      seam-turn-<ms>   Paste posted <ms> after o6.jpg's viewer appears (during its
                                       decode): <Clipboard> 200 x 100 - never turned by the photo's tag
-                     seam-fail-<ms>   the seam set unusable, the paste fails during the decode:
+                     seam-fail-<ms>   the seam set unusable, the paste fails during the decode (0-600 ms):
                                       one message, o6.jpg kept, turned once (6000 x 8000)
       key            Ctrl+Shift+B in a panel: NOT DRIVEN (no real keyboard on a hidden desktop);
                      the key only opens a viewer that posts the same CMD_PASTE.
@@ -287,7 +287,7 @@ function Run-SeamRows {
             $script:id440 = Start-P $Dir
         }
         $id = $script:id440
-        foreach ($ms in @(0, 100, 300, 600)) {
+        foreach ($ms in @(0, 25, 50, 75, 100, 150, 300, 600)) {
             $r = Paste-Into $id ($Dir + '\o6.jpg') $ms
             $box = ($r.Boxes -join ' || ')
             Row ('seam-fail-' + $ms) 'PASTE' (V (($r.Title -match 'o6\.jpg') -and (Dims $r.Title) -eq '6000x8000' -and $r.Boxes.Count -eq 1 -and $box -match 'Could not open file' -and $box -match 'Clipboard')) ("failed paste posted {0} ms after the viewer appeared: title '{1}' ({2}); boxes {3}" -f $ms, (Esc $r.Title), (Dims $r.Title), $(if ($box) { $box } else { 'none' }))
