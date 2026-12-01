@@ -8,12 +8,15 @@ text added to only one of them would ship in one package and not in the other, a
 would report it, so build.cmd runs this check on every build.
 
 Every [Files] entry of the installer script whose Source is not under ..\build\ is read as a licence
-entry (its fields in any order): its installed name (DestDir below {app}, plus DestName or the file
-name; a wildcard Source is expanded in the repository as Inno Setup does) and its source file. The
-check passes when those names and sources are exactly licence_files()'s and every source exists; it
+entry (its fields in any order, ISPP line continuations joined): its installed name (DestDir below
+{app}, plus DestName or the file name; a wildcard Source is expanded in the repository as Inno Setup
+does - a file that only its 8.3 short name would match is reported) and its source file. The check
+passes when those names and sources are exactly licence_files()'s and every source exists; it
 refuses a licence entry that would not be in every installation or would stay at uninstall (inside
-an ISPP #if, with Tasks / Components / Check / Languages / Excludes / Before- or AfterInstall, or
-with a flag such as uninsneveruninstall, onlyifdoesntexist, skipifsourcedoesntexist).
+an ISPP #if, with Tasks / Components / Check / Languages / Excludes / Before- or AfterInstall /
+MinVersion / OnlyBelowVersion, or with a flag such as uninsneveruninstall, sharedfile,
+onlyifdoesntexist, skipifsourcedoesntexist). It does not follow #include / #emit (the script uses
+neither).
 
 Usage: python tools/check_licence_files.py [--iss <installer script>] [--help]
   --iss  check another copy of the script (a negative control); default setup\tandemcommander.iss
@@ -22,14 +25,43 @@ Exit code 0 when the two sets are equal, 1 when they differ (each difference is 
 
 import fnmatch
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETUP = os.path.join(ROOT, "setup")
 # fields and flags that make an entry conditional or keep it at uninstall - refused for a licence text
-CONDITIONAL_KEYS = ("tasks", "components", "check", "languages", "excludes", "beforeinstall", "afterinstall")
+CONDITIONAL_KEYS = ("tasks", "components", "check", "languages", "excludes", "beforeinstall", "afterinstall",
+                    "minversion", "onlybelowversion")
 REFUSED_FLAGS = {"dontcopy", "external", "skipifsourcedoesntexist", "uninsneveruninstall", "onlyifdestfileexists",
-                 "onlyifdoesntexist", "recursesubdirs", "deleteafterinstall"}
+                 "onlyifdoesntexist", "recursesubdirs", "deleteafterinstall", "sharedfile"}
+PP_IF = re.compile(r"#\s*if", re.IGNORECASE)        # #if, #ifdef, #ifndef, "# ifdef" (ISPP allows the space)
+PP_ENDIF = re.compile(r"#\s*endif", re.IGNORECASE)
+
+
+def short_name(path):
+    """The 8.3 short name of an existing file (Windows; '' when the volume keeps none)."""
+    if os.name != "nt":
+        return ""
+    import ctypes
+    buf = ctypes.create_unicode_buffer(1024)
+    n = ctypes.windll.kernel32.GetShortPathNameW(path, buf, len(buf))
+    return os.path.basename(buf.value) if 0 < n < len(buf) else ""
+
+
+def logical_lines(text):
+    """The script's lines with ISPP line continuations joined (a line ending in a backslash goes on)."""
+    out, cur = [], None
+    for line in text.splitlines():
+        cur = line if cur is None else cur + " " + line.lstrip()
+        if cur.rstrip().endswith("\\"):
+            cur = cur.rstrip()[:-1]
+            continue
+        out.append(cur)
+        cur = None
+    if cur is not None:
+        out.append(cur)
+    return out
 
 
 def split_entry(line):
@@ -57,20 +89,19 @@ def split_entry(line):
     return fields
 
 
-def installer_set(iss_path, problems):
+def installer_set(iss_path, problems, setup_dir=SETUP):
     """{installed name (lower case, backslashes): source path} of the licence entries of [Files]."""
     with open(iss_path, encoding="utf-8-sig") as f:
-        lines = f.read().splitlines()
+        lines = logical_lines(f.read())
     section, result, depth = "", {}, 0
     for line in lines:
         s = line.strip()
-        low = s.lower()
         # ISPP conditions (#if / #ifdef / #ifndef ... #endif): an entry inside one is not in every installer
-        if low.startswith("#if"):
-            depth += 1
-            continue
-        if low.startswith("#endif"):
+        if PP_ENDIF.match(s):
             depth = max(0, depth - 1)
+            continue
+        if PP_IF.match(s):
+            depth += 1
             continue
         if s.startswith("[") and s.endswith("]"):
             section = s[1:-1].lower()
@@ -97,15 +128,22 @@ def installer_set(iss_path, problems):
             problems.append("installer entry outside {app}: %s" % s)
             continue
         sub = dest[len("{app}"):].strip("\\")
-        path = os.path.normpath(os.path.join(SETUP, src))
+        path = os.path.normpath(os.path.join(setup_dir, src))
         if any(c in src for c in "*?"):
             if "destname" in e:
                 problems.append("installer entry with a wildcard and a DestName: %s" % s)
             # like Inno Setup (and the packer's os.listdir): every file whose name matches, also a
             # name that starts with a dot (glob would skip it)
             folder, pattern = os.path.split(path)
-            names = sorted(n for n in (os.listdir(folder) if os.path.isdir(folder) else [])
-                           if os.path.isfile(os.path.join(folder, n)) and fnmatch.fnmatch(n.lower(), pattern.lower()))
+            files = [n for n in (os.listdir(folder) if os.path.isdir(folder) else []) if os.path.isfile(os.path.join(folder, n))]
+            names = sorted(n for n in files if fnmatch.fnmatch(n.lower(), pattern.lower()))
+            # Inno Setup matches the 8.3 short name too (LONGNA~1.TXT for longname.txtold): a file that
+            # only its short name brings in would be installed but not packed
+            for n in files:
+                if n not in names:
+                    sn = short_name(os.path.join(folder, n))
+                    if sn and fnmatch.fnmatch(sn.lower(), pattern.lower()):
+                        problems.append("installer wildcard %s also takes %s through its short name %s" % (src, n, sn))
             if not names:
                 problems.append("installer wildcard matches nothing: %s" % src)
             pairs = [(n, os.path.join(folder, n)) for n in names]
