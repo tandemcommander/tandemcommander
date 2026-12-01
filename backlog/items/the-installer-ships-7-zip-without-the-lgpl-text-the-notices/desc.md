@@ -7,8 +7,8 @@ area: build-release
 source: review:428
 who: agent
 created: 2026-11-14
-updated: 2026-11-29
-verified: -
+updated: 2026-12-01
+verified: 2026-12-01 9ea05478
 effort: S
 feature: -
 related: []
@@ -34,3 +34,4 @@ The installer installs the same licence files as the portable ZIP (the GPL text,
 
 - 2026-11-14 — created (source review:428)
 - 2026-11-29 — moved to Next position 1
+- 2026-12-01 — verified at 9ea05478: present at 9ea05478: iss Files packs only the Release tree; the tree has no LICENSE, doc folder, LGPL or 7-Zip licence
