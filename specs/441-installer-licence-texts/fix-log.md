@@ -161,3 +161,25 @@ ISCC on scratch scripts - all **fixed here**:
 (a temporary tree on `%TEMP%`, driven: `LONGNA~1.TXT` reported) - `NEGATIVES: PASS` (17 rows).
 `installer_set()` takes the setup folder as a parameter for that row. After the fixes: `.\build.cmd`
 -> guard OK, `BUILD SUCCEEDED`; encoding guard `TOTAL: 0 finding(s)`; probe `result_after.txt` 0 FAIL.
+
+### Review 4 (independent, refute-first; covered the fixes of review 3)
+
+No MUST. Probe re-run `rev4`: 0 FAIL; guard OK; `check_negatives.py` 17 rows PASS; `.\build.cmd` guard
+OK + `BUILD SUCCEEDED`. One **SHOULD** (sev 2), **fixed**:
+
+- `logical_lines` joined every line whose stripped text ended in a backslash. ISPP (measured by the
+  reviewer with ISCC 7 and `#expr SaveToFile`) continues a line only when it ends in a space or tab
+  followed by a backslash, nothing after it: `; note \` joins, `; see ..\doc\license\`,
+  `DestDir: {app}\sub\` and `; note \   ` do not. So a comment ending in a path hid the next
+  (extra) entry - the reviewer's installer probe copy showed L2 FAIL (10 installed) while the guard said
+  OK - and a comment ending in a path before the `doc\license\*.txt` line made the guard fail a correct
+  build. Now `CONTINUED = [ \t]\$` on the raw line. New rows `hidepath`, `hidesp` (exit 1) and
+  `pathok` (exit 0): `NEGATIVES: PASS` (20 rows).
+
+NOTEs (no change): the short-name check is safe (returns '' outside Windows or when
+`GetShortPathNameW` fails; a path over MAX_PATH skips it, the probe's L2 would catch such a file);
+`#\s*if` does not match `#include` / `#insert` / Pascal `#13#10`; ISPP's `#pragma spansymbol` is not
+modelled (exotic; the probe's L2 would catch what it hides).
+
+After the fix: `.\build.cmd` -> guard OK, `BUILD SUCCEEDED`; encoding guard `TOTAL: 0 finding(s)`;
+probe `result_after.txt` 0 FAIL.
