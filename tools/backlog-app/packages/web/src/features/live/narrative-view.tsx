@@ -266,8 +266,9 @@ export function NarrativeView({
     [beats, language, settled, stamps],
   );
   // The stamps of new bubbles go to the server (a stamp stored first wins there); a failed send is
-  // tried again after a while, and with the next new bubble (review 3). A send the server refused (a
-  // 4xx answer, e.g. more stamps than a run's file takes) is not repeated on a timer (438 review 2).
+  // tried again after a while, and with the next new bubble (review 3) - never on each render. A send
+  // the server refused (a 4xx answer, e.g. more stamps than a run's file takes) is not repeated on a
+  // timer (438 reviews 2 and 3).
   const [retryAt, setRetryAt] = useState(0);
   useEffect(() => {
     const unsaved = stamps.takeUnsaved();
@@ -279,7 +280,11 @@ export function NarrativeView({
     }).catch((error: unknown) => {
       stamps.markUnsaved();
       const refused = error instanceof ApiFailure && error.status >= 400 && error.status < 500;
-      if (!gone && !refused) timer = setTimeout(() => setRetryAt(Date.now()), 5000);
+      if (!gone && !refused)
+        timer = setTimeout(() => {
+          stamps.retry();
+          setRetryAt(Date.now());
+        }, 5000);
     });
     return () => {
       gone = true;

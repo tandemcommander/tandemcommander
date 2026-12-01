@@ -119,8 +119,17 @@ describe("tellNarrative", () => {
     tellNarrative([beat("p", "phase"), beat("e", "edit")], stamps, "cs");
     expect(stamps.takeUnsaved()).toEqual({ p: "en", e: "cs" });
     expect(stamps.takeUnsaved()).toBeNull();
+    // A failed send waits - a live run re-renders on nearly every event (438 review 3) - until the
+    // retry comes or a new bubble is stamped.
     stamps.markUnsaved();
+    tellNarrative([beat("p", "phase"), beat("e", "edit")], stamps, "cs");
+    expect(stamps.takeUnsaved()).toBeNull();
+    stamps.retry();
     expect(stamps.takeUnsaved()).toEqual({ p: "en", e: "cs" });
+    stamps.markUnsaved();
+    expect(stamps.takeUnsaved()).toBeNull();
+    tellNarrative([beat("p", "phase"), beat("e", "edit"), beat("b", "build")], stamps, "cs");
+    expect(stamps.takeUnsaved()).toEqual({ p: "en", e: "cs", b: "cs" });
   });
 
   it("tells another run in the language in effect", () => {
