@@ -1,16 +1,16 @@
 ---
 title: Plug-in hot keys on F-keys never run; F-keys run commands bound to letters
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: panels-ui
 source: measure:346
 who: agent
 created: 2026-10-31
-updated: 2026-10-31
-verified: -
+updated: 2026-12-01
+verified: 2026-12-01 268bad36
 effort: S
-feature: -
+feature: 444
 related: []
 depends-on: []
 reason: -
@@ -43,3 +43,5 @@ Only letters are upper-cased (VK 'a'..'z' do not occur as virtual keys anyway; t
 - 2026-10-31 — created (source measure:346)
 - 2026-10-31 — related item shift-f6-renames-the-focused-item-in-place-without-the done in feature 346
 - 2026-10-31 — moved to Next position 33
+- 2026-12-01 — verified at 268bad36: still present at 268bad36: QueryHotKey upper-cases the VK via UpperCase[]; probe hk444 3 FAIL (Ctrl+Shift+F6 opens Undelete, Ctrl+Alt+F6 binding never runs, Ctrl+Alt+Numpad1 runs Ctrl+Alt+A)
+- 2026-12-01 — run started, feature 444
