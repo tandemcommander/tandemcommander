@@ -274,6 +274,7 @@ Last triaged: 2026-12-01
 
 | Item | Type | Sev | Area | Source | Created |
 |---|---|---|---|---|---|
+| [Backlog app: the item chat gives the whole page height to the conversation and a wider column](items/backlog-app-the-item-chat-gives-the-whole-page-height-to-the/desc.md) | improvement | 3 | tooling | manual | 2026-12-01 |
 | [Find a Windows build where plug-in checkbox labels draw black in Dark](items/dark-checkbox-labels-find-windows-build/desc.md) | person-step | 4 | other-plugins | manual | 2026-12-01 |
 | [Release checklist line of feature 425 shows a garbled Czech folder name](items/release-checklist-line-of-feature-425-shows-a-garbled-czech/desc.md) | bug | 2 | tooling | review:440 | 2026-12-01 |
 | [The third-party notice points at licence texts that neither package ships](items/the-third-party-notice-points-at-licence-texts-that-neither/desc.md) | bug | 6 | build-release | review:441 | 2026-12-01 |
