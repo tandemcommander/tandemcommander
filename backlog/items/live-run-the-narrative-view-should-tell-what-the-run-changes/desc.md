@@ -38,7 +38,7 @@ By reading, at 63b13e7c (branch 446-viewer-find-codepage; the backlog-app files 
 
 ## Expected
 
-Every work message of the Narrative view about changing code (and about studying it) says, in plain language, which part of the program is involved, what that part does, and what the change is for. Example: "It changed the part that receives the operating system's signal and hands it to the part that processes it, so that this part can use it." Messages still contain no file names, paths, commands, code or trace label words. They remain faithful to what the run actually did and never invent work. They are told in the chosen narrative language (English / Czech), and the language stamps of feature 438 still hold. The phase, kind icon, marks and counts of each bubble are unchanged. Tests cover the new message content on a replayed real run, including the check that no path or command leaks.
+Every work message of the Narrative view about changing code (and about studying it) says, in plain language, which part of the program is involved, what that part does, and what the change is for. Example: "It changed the part that receives the operating system's signal and hands it to the part that processes it, so that this part can use it." Every message about trying the program (a probe) says what was tried and, when it found a problem, what the problem is, in the same plain language. Messages still contain no file names, paths, commands, code or trace label words. They remain faithful to what the run actually did and never invent work. They are told in the chosen narrative language (English / Czech), and the language stamps of feature 438 still hold. The phase, kind icon, marks and counts of each bubble are unchanged. Tests cover the new message content on a replayed real run, including the check that no path or command leaks.
 
 ## Log
 
@@ -46,3 +46,4 @@ Every work message of the Narrative view about changing code (and about studying
 - 2026-12-01 — moved to Next position 1
 - 2026-12-01 — planning conversation, auto-applied: The maintainer's second example (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: Source of the maintainer's second example
+- 2026-12-01 — planning conversation, auto-applied: The maintainer's example: probe messages have the same defect (2026-12-01)
