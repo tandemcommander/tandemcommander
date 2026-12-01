@@ -27,9 +27,12 @@
                then absent: a variable deleted from the user's environment leaves the program, and
                the launcher's value (replaced by the registry one at start) does not come back
                (behaviour kept)
-      COMSPEC  (a second start, the option off) the launcher's COMSPEC names a copy of cmd.exe in a
-               folder with CJK letters; 'copy nul "c445.flag"' + Enter in the command line creates
-               the file (the command line read COMSPEC through the code page before 445)
+      POLICY-* (a second start) the Explorer DisallowRun list holds a name with r-caron (1), one
+               with CJK letters (2), unused names (3..9) and an ASCII name (10); typing a listed batch
+               file into the command line is refused (no flag file, a message), the unlisted control
+               runs. A standard user cannot write the real policy key: the Debug seam
+               TC_PROBE_POLICIES_KEY points the program at HKCU\Software\TC445Probe\Explorer (created
+               only when absent, removed afterwards).
     The probe's own values in HKCU\Environment are removed in finally (they must not exist before:
     REFUSED otherwise). The product key is exported, restored and verified.
     MUST run through tools\run_on_hidden_desktop.ps1. Exit code = number of FAIL rows.
@@ -46,6 +49,7 @@ $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
 if ($Only) { $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
 function Want([string]$n) { return (-not $Only) -or (@($Only | Where-Object { $n -like ($_ + '*') }).Count -gt 0) }
+$script:PolicyKeyCreated = $false
 if (-not $Lib) { $Lib = Join-Path $PSScriptRoot '..\..\098-long-path-overruns\probe\fix_probe_lib.ps1' }
 $others = @(Get-Process tandemcommander -ErrorAction SilentlyContinue)
 if ($others.Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
@@ -221,55 +225,83 @@ try {
     if ($fatal) { Row 'END' 'FATAL' 'FAIL' $fatal }
     Kill-Mine $id; $id = 0
 
-    # COMSPEC (review NOTE 3, found on the way): the command line runs its command through the shell
-    # COMSPEC names. With "Reload Environment Variables" off (the regeneration would replace a
-    # launcher's COMSPEC with the system value) the program keeps the launcher's COMSPEC: a copy of
-    # cmd.exe in a folder with CJK letters. 'copy nul "c445.flag"' + Enter in the command line must
-    # create the file in the panel's folder (before 445 the code-page read made the shell path '?').
-    if (Want 'COMSPEC') {
-        $shellDir = $Root + '\' + $Cjk.Substring(0, 8)
-        NewDir $shellDir
-        [IO.File]::Copy((Join-Path $env:windir 'System32\cmd.exe'), $LP + $shellDir + '\cmd.exe')
-        & reg.exe add "$RegKey\Settings\Configuration" /v 'Reload Environment Variables' /t REG_DWORD /d 0 /f | Out-Null
-        & reg.exe add "$RegKey\Settings\Configuration" /v 'Command Line' /t REG_DWORD /d 1 /f | Out-Null
-        $oldComspec = $env:COMSPEC
-        [Environment]::SetEnvironmentVariable('COMSPEC', $shellDir + '\cmd.exe', 'Process')
-        try {
-            $p2 = Start-Process -FilePath $Exe -ArgumentList @('-t', 'T445', '-l', ('"{0}"' -f $StartDir), '-r', ('"{0}"' -f $StartDir), '-p', '1') -PassThru
-        }
-        finally { [Environment]::SetEnvironmentVariable('COMSPEC', $oldComspec, 'Process') }
-        [void]$Started.Add($p2.Id); [void]$p2.Handle; $script:Procs[$p2.Id] = $p2; $id = $p2.Id
-        $sw = [Diagnostics.Stopwatch]::StartNew()
-        while ($sw.Elapsed.TotalSeconds -lt 60 -and (Test-Alive $id) -and (Get-Main $id) -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 100 }
-        if ((Get-Main $id) -eq [IntPtr]::Zero) { throw 'the program did not show its main window (COMSPEC row)' }
-        try { [void]$p2.WaitForInputIdle(30000) } catch { }
-        [void][Drv098f]::Send((Get-Main $id), 0, 0, 0, 20000)
-        Start-Sleep -Milliseconds 2500
-        $main = Get-Main $id
-        $progComspec = Get-Var (Read-ProgramEnv $id) 'COMSPEC'
-        $findCombo = { @([Drv098f]::Kids($main) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 955 -and [Drv098f]::Cls($_) -eq 'ComboBox' }) | Select-Object -First 1 }
-        $cb = & $findCombo
-        if (-not $cb) { Post-Cmd $main 745; Start-Sleep -Milliseconds 800; $cb = & $findCombo }
-        $ed = $null
-        if ($cb) { $ed = @([Drv098f]::Kids($cb) | Where-Object { [Drv098f]::Cls($_) -eq 'Edit' }) | Select-Object -First 1 }
-        if (-not $ed) { Row 'COMSPEC' 'RUN' 'NOT DRIVEN' 'the command line (ComboBox id 955 and its edit) was not found' }
+    # POLICY (review 2 SHOULD 2, found on the way): the "Don't run specified Windows applications"
+    # list (HKCU ...\Policies\Explorer\DisallowRun) is checked for a command typed into the command
+    # line with its UTF-8 name. Entries: 1 = a name with r-caron (in ACP 1250), 2 = a name with CJK
+    # letters, 3..9 = unused names, 10 = an ASCII name (before 445 the list loader read only the
+    # entries with a one-character value name). Each listed batch file must be refused (no flag file,
+    # a message); the control (an unlisted name) must run. A standard user cannot write the real
+    # Policies key (access denied, measured): the Debug seam TC_PROBE_POLICIES_KEY (salamdr5.cpp,
+    # LoadFromRegistry) points the program at the probe's own key HKCU\Software\TC445Probe\Explorer,
+    # created only when absent and removed afterwards (NOT DRIVEN otherwise).
+    if (Want 'POLICY') {
+        $polPath = 'Software\TC445Probe\Explorer'
+        $existingPol = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\TC445Probe', $false)
+        if ($null -ne $existingPol) { $existingPol.Close(); Row 'POLICY' 'SETUP' 'NOT DRIVEN' 'HKCU\Software\TC445Probe exists - not the probe''s key, left alone' }
         else {
-            $r = [IntPtr]::Zero
-            [void][Env445]::SendMessageTimeoutW($ed, 0x000C, [IntPtr]::Zero, 'copy nul "c445.flag"', 0, 5000, [ref]$r)
-            [void][Drv098f]::PostMessageW($ed, 0x0102, [IntPtr]13, [IntPtr]1)   # Enter
-            $flag = $StartDir + '\c445.flag'
+            $script:PolicyKeyCreated = $true
+            $pk = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($polPath)
+            $pk.SetValue('DisallowRun', 1, [Microsoft.Win32.RegistryValueKind]::DWord)
+            $dk = $pk.CreateSubKey('DisallowRun')
+            $polNames = [ordered]@{
+                'OK'  = 'copy nul "pol-OK.flag"'
+                'CZ'  = 'tc445' + [char]0x0159 + '.cmd'
+                'CJK' = 'tc445' + [char]0x4E2D + [char]0x6587 + '.cmd'
+                'TEN' = 'tc445ten.cmd'
+            }
+            $dk.SetValue('1', $polNames['CZ'], [Microsoft.Win32.RegistryValueKind]::String)
+            $dk.SetValue('2', $polNames['CJK'], [Microsoft.Win32.RegistryValueKind]::String)
+            foreach ($n in 3..9) { $dk.SetValue([string]$n, ('tc445unused' + $n + '.cmd'), [Microsoft.Win32.RegistryValueKind]::String) }
+            $dk.SetValue('10', $polNames['TEN'], [Microsoft.Win32.RegistryValueKind]::String)
+            $dk.Close(); $pk.Close()
+            foreach ($k in @($polNames.Keys | Where-Object { $_ -ne 'OK' })) {
+                [IO.File]::WriteAllText($LP + $StartDir + '\' + $polNames[$k], ("@type nul > pol-{0}.flag`r`n" -f $k), (New-Object Text.ASCIIEncoding))
+            }
+            & reg.exe add "$RegKey\Settings\Configuration" /v 'Command Line' /t REG_DWORD /d 1 /f | Out-Null
+            [Environment]::SetEnvironmentVariable('TC_PROBE_POLICIES_KEY', $polPath, 'Process')
+            try { $p3 = Start-Process -FilePath $Exe -ArgumentList @('-t', 'T445', '-l', ('"{0}"' -f $StartDir), '-r', ('"{0}"' -f $StartDir), '-p', '1') -PassThru }
+            finally { [Environment]::SetEnvironmentVariable('TC_PROBE_POLICIES_KEY', $null, 'Process') }
+            [void]$Started.Add($p3.Id); [void]$p3.Handle; $script:Procs[$p3.Id] = $p3; $id = $p3.Id
             $sw = [Diagnostics.Stopwatch]::StartNew()
-            while ($sw.Elapsed.TotalSeconds -lt 15 -and -not [IO.File]::Exists($LP + $flag)) { Start-Sleep -Milliseconds 200 }
-            $made = [IO.File]::Exists($LP + $flag)
-            $wins = @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass } | ForEach-Object { WinDesc $_ })
-            $facts = "the program's COMSPEC: " + (Hex $progComspec 40) + "; c445.flag created: $made"
-            if ($wins.Count) { $facts += '; windows: ' + ($wins -join ' || ') }
-            Row 'COMSPEC' 'RUN' (V ($made -and [string]::Equals($progComspec, $shellDir + '\cmd.exe', [StringComparison]::Ordinal))) $facts
+            while ($sw.Elapsed.TotalSeconds -lt 60 -and (Test-Alive $id) -and (Get-Main $id) -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 100 }
+            if ((Get-Main $id) -eq [IntPtr]::Zero) { throw 'the program did not show its main window (POLICY rows)' }
+            try { [void]$p3.WaitForInputIdle(30000) } catch { }
+            [void][Drv098f]::Send((Get-Main $id), 0, 0, 0, 20000)
+            Start-Sleep -Milliseconds 2500
+            $main = Get-Main $id
+            $findCombo = { @([Drv098f]::Kids($main) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 955 -and [Drv098f]::Cls($_) -eq 'ComboBox' }) | Select-Object -First 1 }
+            $cb = & $findCombo
+            if (-not $cb) { Post-Cmd $main 745; Start-Sleep -Milliseconds 800; $cb = & $findCombo }
+            $ed = $null
+            if ($cb) { $ed = @([Drv098f]::Kids($cb) | Where-Object { [Drv098f]::Cls($_) -eq 'Edit' }) | Select-Object -First 1 }
+            if (-not $ed) { Row 'POLICY' 'RUN' 'NOT DRIVEN' 'the command line (ComboBox id 955 and its edit) was not found' }
+            else {
+                foreach ($k in $polNames.Keys) {
+                    $flag = $StartDir + '\pol-' + $k + '.flag'
+                    $r = [IntPtr]::Zero
+                    [void][Env445]::SendMessageTimeoutW($ed, 0x000C, [IntPtr]::Zero, $polNames[$k], 0, 5000, [ref]$r)
+                    [void][Drv098f]::PostMessageW($ed, 0x0102, [IntPtr]13, [IntPtr]1)   # Enter
+                    $sw = [Diagnostics.Stopwatch]::StartNew()
+                    while ($sw.Elapsed.TotalSeconds -lt 10 -and -not [IO.File]::Exists($LP + $flag)) { Start-Sleep -Milliseconds 200 }
+                    $made = [IO.File]::Exists($LP + $flag)
+                    $wins = @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass })
+                    $descs = @($wins | ForEach-Object { WinDesc $_ })
+                    foreach ($w in $wins) { Close-Win $w }
+                    $shells = @()
+                    foreach ($c in @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$id" -ErrorAction SilentlyContinue)) {
+                        $shells += ($c.Name + ' ' + $c.CommandLine)
+                        if ($c.Name -ieq 'cmd.exe' -or $c.Name -ieq 'conhost.exe') { try { Stop-Process -Id $c.ProcessId -Force -ErrorAction Stop } catch { } }
+                    }
+                    if ($shells.Count) { $descs += ('child processes: ' + (Esc ($shells -join ' ; '))) }
+                    if ($k -eq 'OK' -and -not $made) { $descs += ('flag files in the fixture: ' + (@([IO.Directory]::GetFiles($LP + $Root, '*.flag', 'AllDirectories')) -join ', ')) }
+                    Start-Sleep -Milliseconds 500
+                    if ($k -eq 'OK') { $ok = $made } else { $ok = (-not $made) -and ($wins.Count -gt 0) -and ($shells.Count -eq 0) }
+                    $facts = ("typed {0}; flag created: {1}; windows: {2}" -f (Esc $polNames[$k]), $made, $(if ($descs.Count) { $descs -join ' || ' } else { 'none' }))
+                    Row ('POLICY-' + $k) 'RUN' (V $ok) $facts
+                }
+            }
+            Kill-Mine $id; $id = 0
         }
-        foreach ($c in @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$id" -ErrorAction SilentlyContinue)) {
-            if ($c.Name -ieq 'cmd.exe' -or $c.Name -ieq 'conhost.exe') { try { Stop-Process -Id $c.ProcessId -Force -ErrorAction Stop } catch { } }
-        }
-        Kill-Mine $id; $id = 0
     }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace); $nf = 1 }
@@ -279,6 +311,11 @@ finally {
             if ($c.Name -ieq 'cmd.exe' -or $c.Name -ieq 'conhost.exe') { try { Stop-Process -Id $c.ProcessId -Force -ErrorAction Stop } catch { } }
         }
         if (Test-Alive $q) { Stop-Process -Id $q -Force }
+    }
+    if ($script:PolicyKeyCreated) {
+        [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('Software\TC445Probe', $false)
+        $gone = $null -eq [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\TC445Probe', $false)
+        Out ("HKCU\Software\TC445Probe (created by the probe) removed: {0}" -f $gone)
     }
     Start-Sleep -Milliseconds 600
     if ($null -ne $envKey) {
