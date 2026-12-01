@@ -1,7 +1,7 @@
 ---
 title: The installer ships 7-Zip without the LGPL text the notices promise
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: build-release
 source: review:428
@@ -10,7 +10,7 @@ created: 2026-11-14
 updated: 2026-12-01
 verified: 2026-12-01 9ea05478
 effort: S
-feature: -
+feature: 441
 related: []
 depends-on: []
 reason: -
@@ -35,3 +35,4 @@ The installer installs the same licence files as the portable ZIP (the GPL text,
 - 2026-11-14 — created (source review:428)
 - 2026-11-29 — moved to Next position 1
 - 2026-12-01 — verified at 9ea05478: present at 9ea05478: iss Files packs only the Release tree; the tree has no LICENSE, doc folder, LGPL or 7-Zip licence
+- 2026-12-01 — run started, feature 441

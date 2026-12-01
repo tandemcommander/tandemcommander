@@ -3,7 +3,7 @@
 **Feature Branch**: `441-installer-licence-texts`
 **Created**: 2026-12-01
 **Status**: Draft
-**Input**: User description: "Backlog item the-installer-ships-7-zip-without-the-lgpl-text-the-notices (backlog/items/the-installer-ships-7-zip-without-the-lgpl-text-the-notices/desc.md) - implement exactly what it describes."
+**Input**: User description: "Backlog item the-installer-ships-7-zip-without-the-lgpl-text-the-notices (backlog/items/the-installer-ships-7-zip-without-the-lgpl-text-the-notices/desc.md) - implement exactly what it describes." From backlog item the-installer-ships-7-zip-without-the-lgpl-text-the-notices.
 
 ## Background
 
