@@ -1,0 +1,24 @@
+# Quickstart - validating 446
+
+Prerequisites: `build.cmd` (Debug x64), Python, no other `tandemcommander.exe` running.
+
+1. Unit rule: `& "build\tandemcommander\Debug_x64\saltests\saltests.exe"` -> last line
+   `saltests: <n> checks, 0 failed` (`TestViewerFindBytes446`).
+2. Probe (hidden desktop, registry backed up and restored):
+
+   ```text
+   powershell -File tools\run_on_hidden_desktop.ps1 -Log specs\446-viewer-find-codepage\probe\result_after.txt -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs\446-viewer-find-codepage\probe\find446_probe.ps1 -Exe build\tandemcommander\Debug_x64\tandemcommander.exe"
+   ```
+
+   Rows (code-page file in the ANSI code page unless said):
+   - `seed` - `café au lait`, Select All, Find, OK: nothing asked, Find again pre-fills the same text (found).
+   - `typed` - typed `café`: found.
+   - `upper` - typed `CAFÉ`, Match case off: found (`café`).
+   - `regexp` - regular expression `caf[éè] au`: found.
+   - `notcp-plain` - typed `caf ж`: the refusal message naming the text, nothing selected.
+   - `notcp-regexp` - regular expression `ж|café`: the refusal message.
+   - `bestfit` - typed `cafā` - a letter the ANSI code page holds only as a best-fit look-alike (1250: `ā` U+0101 -> `a`): refused, never searched as `cafa`.
+   - `u8-word` - UTF-8 file `café`: found (unchanged).
+   - `hex` - hex `63 61 66` on the code-page file: found as before.
+3. Regressions: `specs/398-viewer-find-seed/probe/seed398_probe.ps1` (14 / 0 expected, its `legacy`
+   row's answer is now "found"), `specs/397-hex-find-quoted/probe/hex397_probe.ps1` (8 / 0).
