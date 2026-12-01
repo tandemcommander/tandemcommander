@@ -1,7 +1,7 @@
 ---
 title: Live run: the Narrative view should tell what the run changes and why, not just "It changed the code"
 type: improvement
-status: new
+status: open
 severity: 4
 area: tooling
 source: manual
@@ -40,3 +40,4 @@ Every work message of the Narrative view about changing code (and about studying
 ## Log
 
 - 2026-12-01 — created (source manual)
+- 2026-12-01 — moved to Next position 1
