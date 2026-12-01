@@ -9,7 +9,7 @@
  * buttons, Undo from the change tray, and the switch turned off for one conversation.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -20,6 +20,9 @@ let app: App;
 
 /** The fixture's open item of Next. */
 const ITEM = "ftp-per-server-encoding-flag";
+
+/** The item the fake claude's PROPOSE-NEWITEM creates. */
+const CREATED = "export-of-the-planned-list-can-wait";
 
 /** The decision the fake claude proposes for PROPOSE-DECISION. */
 const DECISION = "- Keep the dialog modal - the maintainer decided (2026-11-29)";
@@ -82,12 +85,16 @@ test("auto-apply: the stored default, collapsed lines, a card with its reason, u
     "with Auto-apply on they are applied as each reply ends",
   );
 
-  // A reply with a section and a fields proposal: both applied without a click, in order.
-  await talk(page, "Settle it. PROPOSE-DECISION PROPOSE-FIELDS", 0);
+  // A reply with a section, a fields and a new-item proposal: applied without a click, in order.
+  await talk(page, "Settle it. PROPOSE-DECISION PROPOSE-FIELDS PROPOSE-NEWITEM", 0);
   const decision = page.getByLabel("Proposal 1.1");
   const fields = page.getByLabel("Proposal 1.2");
   await expect(decision).toContainText("Auto-applied: Change a section - Decisions", { timeout: 20_000 });
   await expect(fields).toContainText("Auto-applied: Change fields - Severity, Effort", { timeout: 20_000 });
+  await expect(page.getByLabel("Proposal 1.3")).toContainText(`Auto-applied: New Inbox item - ${CREATED}`, {
+    timeout: 20_000,
+  });
+  expect(existsSync(join(fixture.root, "backlog", "items", CREATED, "desc.md"))).toBe(true);
   await expect(decision.getByRole("button", { name: "Apply", exact: true })).toHaveCount(0);
   await expect(decision.getByLabel("Changes")).toHaveCount(0);
   expect(desc()).toContain(DECISION);
@@ -116,6 +123,10 @@ test("auto-apply: the stored default, collapsed lines, a card with its reason, u
 
   // Undo in the change tray takes the automatic changes back, newest first.
   await page.getByRole("button", { name: /uncommitted change/ }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect
+    .poll(() => existsSync(join(fixture.root, "backlog", "items", CREATED, "desc.md")), { timeout: 20_000 })
+    .toBe(false);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect.poll(() => desc().includes("severity: 4"), { timeout: 20_000 }).toBe(false);
   await page.getByRole("button", { name: "Undo", exact: true }).click();

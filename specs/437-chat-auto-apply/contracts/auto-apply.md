@@ -6,6 +6,8 @@ Extends `specs/429-item-planning-chat/contracts/proposals.md`.
 
 `POST /api/items/{slug}/chat/auto-apply`
 
+- 404 `not-found` for an item not on the board (review 437, N4).
+
 - Body: `{ "on": true | false | null }` (`null` = follow the stored default again).
 - Answer 200: the conversation (`Conversation`, with `autoApply` set).
 - 400 `invalid-request` for another body; the slug is validated by form like the other chat routes.
@@ -46,7 +48,10 @@ false).
 | gate / other error | the error text |
 | reply not finished | the reply did not finish |
 | mode off at send | Auto-apply was off when the message was sent |
-| restart | the app stopped before it was applied |
+| restart | the app stopped during the automatic apply - look at the item and the change tray before applying |
+| mode off at the end | Auto-apply was turned off before the reply ended |
+| item unknown at send | the item could not be read when the message was sent - look at it before applying |
+| Decisions replaced, a line lost | it would remove or reword N of your decisions - a replacement of the Decisions waits for your review |
 
 ## Page
 

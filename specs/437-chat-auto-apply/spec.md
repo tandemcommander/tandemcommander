@@ -16,7 +16,9 @@
 - Q: What is the built-in value of the stored default before the maintainer sets it? → A: Off - with it off the app behaves as today; the maintainer turns it on once in the settings (the item: "for example ON" is the maintainer's choice) (autonomous run: conservative)
 - Q: Where does the automatic apply run - on the server when the reply ends, or in the open page? → A: On the server, when the turn ends; it then happens once for several tabs and also with the page closed (autonomous run: recommended)
 - Q: Are proposals to the item's *Decisions* section auto-applied like the other sections? → A: Yes - the item's own example is "Auto-applied: Change a section - Decisions"; the switch is the maintainer's consent, Claude's instructions keep that a decision is proposed only for a point the maintainer settled in their own words, and every change is in the tray with Undo (autonomous run: item)
-- Q: Which mode decides when the mode is switched while a reply is written? → A: Auto-apply happens only when it is on both when the message is sent (what Claude was told) and when the reply ends; otherwise the proposals stay cards, with the reason when the mode was on at the end (autonomous run: conservative)
+- Q: Which mode decides when the mode is switched while a reply is written? → A: Auto-apply happens only when it is on both when the message is sent (what Claude was told) and when the reply ends; otherwise the proposals stay cards with the reason - "Auto-apply was off when the message was sent", or "Auto-apply was turned off before the reply ended" (told to Claude, which was told the mode was on; review 437, S2) (autonomous run: conservative)
+- Q: May the automatic apply replace the *Decisions* section when that drops or rewords a decision the item holds? → A: No - such a replacement waits for the maintainer as a card with the reason; appends, and replacements that keep every current line, are applied (CLAUDE.md standing rule 429; review 437, M1) (autonomous run: rule)
+- Q: What if the item could not be read when the message was sent (no record of what Claude saw)? → A: The reply's proposals are not applied automatically - nothing would guard a section changed meanwhile; they wait with the reason (review 437, M2) (autonomous run: conservative)
 - Q: Does an auto-applied proposal stay a collapsed line after a reload or a restart? → A: Yes - the proposal records that it was applied automatically, so every view of the conversation shows the collapsed line (autonomous run: recommended)
 
 ## User Scenarios & Testing *(mandatory)*
@@ -155,7 +157,12 @@ the message sent to Claude names the active mode.
   with the reason that the app stopped before it was applied; it is never applied later on its own.
 - The mode is switched on while a reply is written: Claude was told the review mode, so that reply's
   proposals stay cards with the reason "Auto-apply was off when the message was sent". Switched off
-  while a reply is written: nothing is applied automatically.
+  while a reply is written: nothing is applied automatically; the cards say "Auto-apply was turned
+  off before the reply ended" and Claude is told so.
+- A replacement of *Decisions* that would drop or reword a decision the item holds: never applied
+  automatically; a card with the reason.
+- The item could not be read when the message was sent: nothing of that reply is applied
+  automatically.
 - The same decision proposed in two replies: the second is refused by the existing duplicate check
   and stays a card with the reason.
 - A proposal against a field changed by hand since the message was sent: stale, stays a card.

@@ -74,6 +74,15 @@ The gap is present; `BL verify` recorded it.
   *Dismiss*; axe clean; tray Undo twice -> desc.md back; the switch off -> the next proposal is a
   card with *Apply*, nothing written, the stored default still on. 1 passed.
 
+## Checks (step 6)
+
+- `npm run check` (tools/backlog-app): typecheck, eslint, prettier clean; vitest `602 passed | 2
+  skipped` (590 before); exit 0.
+- `npx playwright test` (whole e2e suite, after `npm run build`): `50 passed` (49 before + us10).
+- `python tools/check_encoding.py --strict`: `TOTAL: 0 finding(s)`.
+- `.\build.cmd` (Debug x64, product untouched): `BUILD SUCCEEDED`. `saltests` not run: no core or
+  `src/common/` change. No UI string of the product changed: no `.slt` refresh.
+
 ## Findings fixed on the way
 
 - The first e2e run found the switch lagging: a controlled checkbox snapped back until the server
@@ -87,3 +96,35 @@ The fixture's live run lock of the item with the tree on `main` both freezes the
 gate ("read-only for a moment: the run ... is on main"), so the frozen-item test cannot show a
 new-item proposal applied while the item is frozen: it shows both left with their reasons. The path
 is the manual *Apply*'s (429 applies new items of a frozen item through the same `applyOnce`).
+
+## Review
+
+### Round 1 (refute-first agent) - MUST 2, SHOULD 3, NOTE 6
+
+- M1 Decisions rewritten without review: a `section` replacement of *Decisions* (`text`) was
+  auto-applied and removed the maintainer's own decision (reproduced by the reviewer). Fixed:
+  `droppedDecisions` (proposals.ts) - with the automatic apply, a replacement that loses or rewords a
+  current line of *Decisions* is refused before anything is written and stays a card ("it would
+  remove or reword N of your decisions ..."). Test "a replacement of the Decisions that drops one
+  waits" (+ the replacement of an empty Decisions is applied). Negative control (guard off) -> 1
+  failed.
+- M2 item unreadable at send: `seen` was `{}` and the stale guard off. Fixed: `markAutoApply` takes
+  `live.item !== null`; without it the reply's proposals are skipped with "the item could not be
+  read when the message was sent". Test with `tool.show` failing once; negative control -> 1 failed.
+- S1 FR-010 untested: test with `chat.apply` held 1.5 s - the next message carries "1.1 applied
+  automatically"; negative control (no await in `send`) -> 1 failed.
+- S2 mode turned off during a reply: now skipped with "Auto-apply was turned off before the reply
+  ended" and told to Claude. Test.
+- S3 e2e without a new item: us10 now sends PROPOSE-NEWITEM, checks the line "Auto-applied: New
+  Inbox item - export-of-the-planned-list-can-wait", the file, and its undo.
+- N1 Dismiss during an apply in flight: `dismiss` now refuses (`busy`) while the proposal is being
+  applied; a dismissal before the apply starts wins (apply's state check) - test in the S1 test.
+- N2 the `applyOnce` re-check is a defensive belt (with N1 every other decide path is guarded by
+  `applying`); kept, noted.
+- N3 restart after the write but before the save: the reason now says "the app stopped during the
+  automatic apply - look at the item and the change tray before applying" (no claim that nothing was
+  written).
+- N4 the auto-apply route created a conversation file for any slug: now `not-found` unless the item
+  is on the board. Tested.
+- N5 `base: {}` is the manual Apply's (429); not changed.
+- N6 CLAUDE.md's Decisions rule: amended at closing (the switch and its limit).

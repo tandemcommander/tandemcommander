@@ -22,7 +22,8 @@
  * Feature 429: a message holding one of these words gets proposal blocks after the echo:
  * `PROPOSE-DECISION` (append to Decisions), `PROPOSE-EXPECTED` (replace Expected), `PROPOSE-FIELDS`
  * (severity 4, effort S), `PROPOSE-NEWITEM` (a new Inbox item), `PROPOSE-BAD` (a block that is not
- * JSON), `PROPOSE-HEADING` (a section text with a `##` line - invalid), `PROPOSE-TWO` (two blocks).
+ * JSON), `PROPOSE-HEADING` (a section text with a `##` line - invalid), `PROPOSE-TWO` (two blocks),
+ * `PROPOSE-REPLACE-DECISIONS` (the whole Decisions section replaced; feature 437).
  */
 
 import { appendFileSync, writeFileSync } from "node:fs";
@@ -141,6 +142,13 @@ function proposalsFor(body) {
       section: "Expected",
       text: "The probe row X passes; nothing else changes.",
       reason: "testable expected state",
+    });
+  if (body.includes("PROPOSE-REPLACE-DECISIONS"))
+    out += block({
+      kind: "section",
+      section: "Decisions",
+      text: "- Claude rewrote this (2026-12-01)",
+      reason: "a whole new Decisions section",
     });
   if (body.includes("PROPOSE-FIELDS"))
     out += block({ kind: "fields", set: { severity: 4, effort: "S" }, reason: "smaller than thought" });
