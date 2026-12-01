@@ -1,7 +1,7 @@
 ---
 title: Viewer Find does not find non-ASCII text in a file shown in a code page
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: encoding
 source: leftover:398
@@ -10,7 +10,7 @@ created: 2026-11-02
 updated: 2026-12-01
 verified: 2026-12-01 0aca1c89
 effort: M
-feature: -
+feature: 446
 related: []
 depends-on: []
 reason: -
@@ -60,3 +60,4 @@ UTF-16 content is not detected into a wide mode yet (`ContentEncoding` is only `
 - 2026-11-02 — auto-triage: severity 3 -> 4: a function does not work (Find answers cannot find for a word the viewer shows), hex mode is the workaround
 - 2026-11-02 — moved to Next position 22
 - 2026-12-01 — verified at 0aca1c89: reproduced at 0aca1c89: seed398 probe row legacy (ACP 1250 file cafe au lait, Alt+F3, Select All, Find, OK) answers Cannot find the string
+- 2026-12-01 — run started, feature 446
