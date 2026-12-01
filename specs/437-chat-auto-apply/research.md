@@ -11,8 +11,10 @@
 
 ## R2 The path of an automatic apply
 
-- Decision: `ChatService.apply(slug, id, { base: {} })` - exactly the card's *Apply* request (no
-  revision base, review 429 round 2; no `force`; no edited payload).
+- Decision: `ChatService.apply(slug, id, { base: {} }, auto=true)` - the card's *Apply* path (no
+  `force`, no edited payload); with `auto` the write is pinned to the revision of the item read for
+  its checks (review 437, round 2), and a replacement of *Decisions* that drops a line is refused
+  (round 1).
 - Rationale: FR-003 "the same path"; the duplicate-append check, the staleness check, the frozen
   item, the gate and the tray come with it. Errors are caught: `stale`, `frozen-item`, `refused`,
   gate / queue errors become the proposal's `auto.reason`; a `refused` already sets state `refused`.
@@ -30,7 +32,7 @@
 - Decision: proposals to be applied are marked `auto.state = "pending"` synchronously in
   `finishTurn` (so the page shows "Applying automatically…" instead of a card flashing), then
   applied in order. `get()` (loading a conversation after a restart) turns a `pending` into
-  `skipped` with "the app stopped before it was applied" - never applied later.
+  `skipped` with "the app stopped during the automatic apply - look at the item and the change tray before applying" - never applied later.
 
 ## R5 The next message
 

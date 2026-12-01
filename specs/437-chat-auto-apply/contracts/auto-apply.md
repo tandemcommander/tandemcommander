@@ -26,15 +26,15 @@ false).
    message is the first), a block `# Proposal mode (data)` states it, and `autoApplyTold` is set.
 2. `finishTurn` (turn `done`): when the mode was on at send and is on now, every proposal of the
    turn with state `open` and a payload is marked `auto: pending`, then applied one after another
-   with `apply(slug, id, { base: {} })`; success -> `auto: applied`; any error -> `auto: skipped`
+   with `apply(slug, id, { base: {} }, auto=true)` - pinned to the revision of the item it read for
+   its checks (a hand edit saved before the write refuses it: `changed-underneath`); success -> `auto: applied`; any error -> `auto: skipped`
    with the reason (state stays `open`, or `refused` when the tool refused). A proposal decided by
    the maintainer meanwhile is left as decided with `auto: null`.
 3. `finishTurn` (turn `stopped` / `failed`) with the mode on: open proposals get `auto: skipped`
    ("the reply did not finish - not applied automatically").
 4. Mode on at end, off at send: open proposals get `auto: skipped` ("Auto-apply was off when the
    message was sent").
-5. Loading a conversation (`get`, after a restart): `auto: pending` -> `skipped` ("the app stopped
-   before it was applied").
+5. Loading a conversation (`get`, after a restart): `auto: pending` -> `skipped` ("the app stopped during the automatic apply - look at the item and the change tray before applying").
 6. Outcomes block: `- <id> applied automatically[ as item <slug>]`; `- <id> not applied
    automatically: <reason>; it waits for the maintainer` for an open skipped one.
 

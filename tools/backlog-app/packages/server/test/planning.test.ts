@@ -529,6 +529,8 @@ describe("feature 429", () => {
       );
       const item = await show();
       expect([item.severity, item.effort]).toEqual([4, "S"]);
+      // The item's log tells an automatic change from one the maintainer applied (review 437, round 3).
+      expect(item.log.filter((l) => l.text.includes("planning conversation, auto-applied:"))).toHaveLength(2);
       const created = c.proposals[2]!.outcome!;
       expect((await show(created)).section).toBe("Inbox");
       // In the reply's order, one tray entry each.
@@ -758,9 +760,9 @@ describe("feature 429", () => {
     });
 
     /**
-     * Runs a hook right after the automatic apply's staleness read of the item (the second read of
-     * the item while a proposal waits for its automatic apply: the duplicate check, then the
-     * staleness check).
+     * Runs a hook right after the automatic apply's read of the item (its one read while a proposal
+     * waits for its automatic apply: the duplicate and the staleness check and the pinned revision
+     * all come from it).
      *
      * @param hook - What happens in the window between that read and the write.
      * @param message - The message that brings the proposal.
@@ -773,7 +775,7 @@ describe("feature 429", () => {
       tool.show = async (...args: Parameters<typeof tool.show>) => {
         const result = await original(...args);
         const waiting = app.services.chat.get(FTP).proposals.some((p) => p.auto?.state === "pending");
-        if (!done && args[0] === FTP && waiting && ++reads === 2) {
+        if (!done && args[0] === FTP && waiting && ++reads === 1) {
           done = true;
           await hook();
         }
@@ -860,6 +862,21 @@ describe("feature 429", () => {
       const fresh = new ChatService(app.services).get(FTP);
       expect(fresh.turns).toHaveLength(0);
       expect(fresh.proposals).toHaveLength(0);
+    });
+
+    it("a failure of the automatic apply itself leaves the proposals as cards (review 437, round 3)", async () => {
+      await setDefault(true);
+      const chat = app.services.chat;
+      const original: unknown = Reflect.get(chat, "autoApplyAll");
+      Reflect.set(chat, "autoApplyAll", () => Promise.reject(new Error("the state file is locked")));
+      try {
+        await talk("PROPOSE-DECISION");
+        const c = await settled();
+        expect(c.proposals[0]).toMatchObject({ state: "open", auto: { state: "skipped" } });
+        expect(c.proposals[0]!.auto!.reason).toBe("the automatic apply failed: the state file is locked");
+      } finally {
+        Reflect.set(chat, "autoApplyAll", original);
+      }
     });
 
     it("Claude is told the mode at the first message and when it changes", async () => {

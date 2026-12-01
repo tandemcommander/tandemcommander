@@ -959,11 +959,37 @@ export class ChatService {
    */
   private startAutoApply(slug: string, conversation: Conversation, ids: string[]): void {
     const before = this.autoApplies.get(slug) ?? Promise.resolve();
-    const chain = before.then(() => this.autoApplyAll(slug, conversation, ids)).catch(() => undefined);
+    const chain = before
+      .then(() => this.autoApplyAll(slug, conversation, ids))
+      .catch((error: unknown) => this.abandonAutoApply(conversation, error));
     this.autoApplies.set(slug, chain);
     void chain.then(() => {
       if (this.autoApplies.get(slug) === chain) this.autoApplies.delete(slug);
     });
+  }
+
+  /**
+   * Leaves every proposal still waiting for its automatic apply to the maintainer, after the
+   * automatic apply itself failed (review 437, round 3: they showed "Applying automatically…"
+   * with no button until a restart).
+   *
+   * @param conversation - The conversation.
+   * @param error - What failed.
+   */
+  private abandonAutoApply(conversation: Conversation, error: unknown): void {
+    const waiting = conversation.proposals.filter((p) => p.auto?.state === "pending");
+    if (waiting.length === 0 || !this.current(conversation)) return;
+    const reason = `the automatic apply failed: ${autoApplyReason(error)}`;
+    for (const p of waiting) {
+      p.auto = { state: "skipped", reason, at: new Date().toISOString() };
+      if (p.state === "open") p.rev = nextRev(conversation);
+    }
+    try {
+      this.save(conversation);
+    } catch {
+      // The state file cannot be written: the restart path turns them into cards.
+    }
+    this.services.ctx.hub.publish("chat.changed", { slug: conversation.slug, turn: 0, state: "done" });
   }
 
   /**
@@ -1243,7 +1269,10 @@ export class ChatService {
         `${slug} is the item a run works on - it is never changed by the app meanwhile`,
       );
     }
+    let base = request.base;
     if (changesItem) {
+      // One read for every check and the pin (review 437, round 3: two reads let a matching
+      // decision added between them through).
       const now = await this.services.tool.show(slug, this.services.source());
       // The maintainer's decisions are never dropped or reworded without review (CLAUDE.md, 429;
       // review 437, M1): the automatic apply leaves such a replacement as a card.
@@ -1255,22 +1284,20 @@ export class ChatService {
         if (this.current(conversation)) this.decide(conversation, proposal, "refused", duplicate, null);
         throw new ApiError("refused", duplicate);
       }
-    }
-    let base = request.base;
-    if (changesItem && !request.force) {
-      const item = await this.services.tool.show(slug, this.services.source());
-      const stale = staleness(proposal, payload, item);
-      if (stale) {
-        throw new ApiError(
-          "stale",
-          "the item changed since the proposal was made - look at the current text, then apply over it or edit the proposal",
-          { current: stale },
-        );
+      if (!request.force) {
+        const stale = staleness(proposal, payload, now);
+        if (stale) {
+          throw new ApiError(
+            "stale",
+            "the item changed since the proposal was made - look at the current text, then apply over it or edit the proposal",
+            { current: stale },
+          );
+        }
       }
       // The automatic apply writes only over the item it just checked: a hand edit saved between
       // this read and the write refuses it (review 437, round 2, M1). The maintainer's own Apply
       // keeps 429's behaviour (they see the card).
-      if (auto) base = { ...request.base, item: item.revision };
+      if (auto) base = { ...request.base, item: now.revision };
     }
     let answer: ApplyAnswer;
     try {
@@ -1279,7 +1306,7 @@ export class ChatService {
         `apply proposal ${id} of ${slug}`,
         base,
         changesItem ? slug : null,
-        proposalOperations(slug, payload),
+        proposalOperations(slug, payload, auto),
       );
     } catch (error) {
       // The tool's refusal is the proposal's outcome (it may be edited and applied again); any

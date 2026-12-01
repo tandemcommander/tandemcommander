@@ -197,14 +197,17 @@ function setValue(value: unknown): string {
  * The log line of an applied proposal.
  *
  * @param reason - Claude's reason.
+ * @param auto - True when it was applied automatically (feature 437): the item's log then tells a
+ *   decision Claude wrote without the maintainer's review from one the maintainer applied.
  * @returns The one-line log text.
  */
-function logLine(reason: string): string {
+function logLine(reason: string, auto = false): string {
   const one = reason
     .replace(/\p{Cc}+/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return `planning conversation: ${one || "applied a proposal"}`.slice(0, 300);
+  const source = auto ? "planning conversation, auto-applied" : "planning conversation";
+  return `${source}: ${one || "applied a proposal"}`.slice(0, 300);
 }
 
 /**
@@ -212,16 +215,17 @@ function logLine(reason: string): string {
  *
  * @param slug - The planned item.
  * @param p - The payload.
+ * @param auto - True for the automatic apply (feature 437): the log says so.
  * @returns The commands.
  */
-function sectionOperations(slug: string, p: SectionProposal): ApplyOperation[] {
+function sectionOperations(slug: string, p: SectionProposal, auto: boolean): ApplyOperation[] {
   return [
     {
       operation: "body",
       args: ["body", slug, "--section", p.section],
       texts: {
         ...(p.append !== undefined ? { append: p.append } : { markdown: p.text }),
-        log: logLine(p.reason),
+        log: logLine(p.reason, auto),
       },
       summary: `${slug}: ${p.append !== undefined ? "added to" : "edited"} ${p.section} (planning)`,
       reason: p.reason,
@@ -234,11 +238,12 @@ function sectionOperations(slug: string, p: SectionProposal): ApplyOperation[] {
  *
  * @param slug - The planned item.
  * @param p - The payload.
+ * @param auto - True for the automatic apply (feature 437): the log says so.
  * @returns The commands.
  */
-function fieldsOperations(slug: string, p: FieldsProposal): ApplyOperation[] {
+function fieldsOperations(slug: string, p: FieldsProposal, auto: boolean): ApplyOperation[] {
   const pairs: string[] = [];
-  const texts: Record<string, unknown> = { log: logLine(p.reason) };
+  const texts: Record<string, unknown> = { log: logLine(p.reason, auto) };
   for (const [key, value] of Object.entries(p.set)) {
     if (value === undefined) continue;
     // The title goes on stdin (any text); the other values are validated enums, numbers or slugs.
@@ -263,9 +268,10 @@ function fieldsOperations(slug: string, p: FieldsProposal): ApplyOperation[] {
  * @param slug - The planned item (listed in the new item's `related`).
  * @param p - The payload.
  * @param today - The date for the evidence line.
+ * @param auto - True for the automatic apply (feature 437): the log says so.
  * @returns The commands.
  */
-function newItemOperations(slug: string, p: NewItemProposal, today: string): ApplyOperation[] {
+function newItemOperations(slug: string, p: NewItemProposal, today: string, auto: boolean): ApplyOperation[] {
   const args = [
     "new",
     `--type=${p.type}`,
@@ -286,7 +292,7 @@ function newItemOperations(slug: string, p: NewItemProposal, today: string): App
       texts: {
         title: p.title,
         problem: p.problem,
-        evidence: `${p.evidence.trimEnd()}\n\nSplit off in the planning conversation of \`${slug}\` (${today}).`,
+        evidence: `${p.evidence.trimEnd()}\n\nSplit off in the planning conversation of \`${slug}\` (${today}${auto ? ", auto-applied" : ""}).`,
         expected: p.expected,
       },
       summary: (created) => `${created}: created in Inbox (split off while planning ${slug})`,
@@ -300,12 +306,13 @@ function newItemOperations(slug: string, p: NewItemProposal, today: string): App
  *
  * @param slug - The planned item.
  * @param payload - The payload.
+ * @param auto - True for the automatic apply (feature 437): the log says so.
  * @returns The commands.
  */
-export function proposalOperations(slug: string, payload: ProposalPayload): ApplyOperation[] {
-  if (payload.kind === "section") return sectionOperations(slug, payload);
-  if (payload.kind === "fields") return fieldsOperations(slug, payload);
-  return newItemOperations(slug, payload, new Date().toISOString().slice(0, 10));
+export function proposalOperations(slug: string, payload: ProposalPayload, auto = false): ApplyOperation[] {
+  if (payload.kind === "section") return sectionOperations(slug, payload, auto);
+  if (payload.kind === "fields") return fieldsOperations(slug, payload, auto);
+  return newItemOperations(slug, payload, new Date().toISOString().slice(0, 10), auto);
 }
 
 /**

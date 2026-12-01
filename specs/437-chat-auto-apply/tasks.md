@@ -32,7 +32,7 @@ All paths are under `tools/backlog-app/` unless they start with `specs/`.
 **Independent test**: planning.test.ts stale / refused / frozen / stopped / invalid cases.
 
 - [X] T012 [US2] `finishTurn` with state `stopped` / `failed` and the mode on: open proposals of the turn get `auto: skipped` "the reply did not finish"; mode on at end only: "Auto-apply was off when the message was sent"
-- [X] T013 [US2] `get()` turns `auto.pending` into `skipped` "the app stopped before it was applied" (state stays open)
+- [X] T013 [US2] `get()` turns `auto.pending` into `skipped` "the app stopped during the automatic apply - ..." (state stays open; wording of review 437, round 1)
 - [X] T014 [US2] `ProposalCard`: `auto.skipped` adds `Alert` "Not applied automatically: <reason>" to the full card with its buttons
 - [X] T015 [US2] Server tests: a hand edit of Expected while the reply is written (`FAKE_CHAT_MODE=slow`) -> proposal open with the stale reason, Expected unchanged; a duplicate decision -> `refused` + skipped reason; frozen item -> section skipped, new-item applied; a stopped reply -> skipped; invalid block untouched; a restart with a pending proposal -> skipped, not applied; a reset while auto-applying writes nothing into the new conversation; a closed write gate (when the fixture can close it, else the generic error path, noted in fix-log) -> skipped with the gate's reason; a card applied by hand meanwhile is not applied twice
 
