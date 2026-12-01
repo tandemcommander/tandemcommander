@@ -207,3 +207,16 @@ that. New rows tabend, vt (exit 1), slashes (exit 0), lead (`logical_lines` dire
 (24 rows). Negative control: with the guard of HEAD (`git stash push tools/check_licence_files.py`) the
 four new rows FAIL (tabend / vt exit 0, slashes exit 1, lead keeps the blanks) - restored after.
 After: `.\build.cmd` -> guard OK, `BUILD SUCCEEDED`; encoding guard `TOTAL: 0 finding(s)`; probe 0 FAIL.
+
+### Review 6 (independent, refute-first; covered the fixes of review 5)
+
+No MUST, no SHOULD. Probe 0 FAIL; `check_negatives.py` 24 rows PASS; `test_release`, `test_dist_summary`,
+the encoding guard and `test_bin_help` pass. One NOTE (sev 2), **fixed**: review 5's change tested the
+continuation on the line *without* its leading blanks, but ISPP tests the raw line and needs one
+character before the blank (measured, 34 cases): two spaces / two tabs / space + tab + backslash
+*continue*, one blank + backslash does not. So a continued comment followed by a line of two spaces and
+a backslash swallowed the 7-Zip licence entry in ISPP (the reviewer's installer probe copy: L1 FAIL,
+L2 FAIL 8 installed) while the guard said OK. Now `CONTINUED = .[ \t]\$` on the raw line; the leading
+blanks are still dropped from what is appended. New rows `twosp`, `twotab` (exit 1): `NEGATIVES: PASS`
+(26 rows); with the guard of HEAD both FAIL (exit 0). After: `.\build.cmd` -> guard OK, `BUILD
+SUCCEEDED`; encoding guard `TOTAL: 0 finding(s)`; probe 0 FAIL.
