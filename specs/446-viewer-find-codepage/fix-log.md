@@ -217,3 +217,38 @@ a backward second pass (found), and a negative control in a scratch worktree (wi
 After the fixes: saltests `288186 checks, 0 failed`; `.\build.cmd full` BUILD SUCCEEDED; guard
 TOTAL: 0; `find446_probe.ps1` -> `result_after.txt` **PASS 26, FAIL 0** (13 rows); regressions 398
 14 / 0, 397 8 / 0. No UI text changed in this round.
+
+### Review 3 (refute-first, general-purpose agent)
+
+No MUST. Re-measured 0.4.0 ("Cannot find the string 'café'") vs the branch (found); its own rows
+`mixed-rev` (code page hit first, then UTF-8), `mixed-re` (regexp), `u8late-whole` passed; saltests
+288,186 / 0, guard 0; decisions: none in the item; callers unchanged.
+
+- **SHOULD 1 - a code page letter won as the nearer second-pass hit** (caused by review 2's change;
+  0.4.0 selected the same wrong letter): a class of the UTF-8 pattern holds single bytes (`[čć]` =
+  C4 8D 87; 8D is `Ť`, lowered `ť` in 1250; `[ăâ]` holds C3 = `Ă`). **Fixed** (severity <= 5):
+  the second pass takes only a hit whose bytes are UTF-8 (`SalViewerFindU8HitOk`,
+  `MB_ERR_INVALID_CHARS`); otherwise it searches on (regexp forward `start = found + 1`, backward
+  `length = found + foundLen - 1`, plain the whole-words mechanism). This also fixes the
+  reviewer's NOTE 3 (a plain case-insensitive UTF-8 `č` C4 8D lowered to E4 9D = `äť`). Probe rows
+  `cz-class`, `ro-class` (Case on), `pair`: PASS (`č`, `ă`, `č`). **Negative control** (the check
+  off, rebuilt, reverted): `result_negcontrol_u8hit.txt` - the three rows FAIL (`ť`, `Ă`, `äť`
+  selected), u8late / mixed PASS. saltests: valid / invalid hits (8D alone, C4 alone, E4 9D, the
+  code page form).
+- **SHOULD 2 - ESC during the second pass after a first-pass hit**: the hit was restored and
+  `escPressed` cleared, so the buffered ESC was not discarded - ESC is `CM_EXIT` in
+  `IDA_VIEWERACCELS` and would close the viewer. **Fixed**: `escInPass2` - the queued keys are
+  discarded without the "terminated" message and the first hit stands. NOT DRIVEN (no real
+  keyboard for `GetAsyncKeyState` on the hidden desktop; the reviewer did not drive it either) -
+  a line of the release checklist.
+- **NOTE 1** - regular expression ranges follow the code page's byte order (`caf[é-ž]` is E9-9E in
+  1250: "Invalid [] range", 0.4.0 said "Cannot find a match"): recorded in the spec's edge cases;
+  no change (the engine is byte-wise).
+- **NOTE 2** - a message of the second pass (empty match / low memory) followed by the restored
+  first hit: cosmetic, could not be made to happen (the UTF-8 form is valid whenever the code page
+  form is); recorded.
+- **NOTE 3** - fixed with SHOULD 1.
+
+After the fixes: saltests `288193 checks, 0 failed`; `.\build.cmd full` BUILD SUCCEEDED; guard
+TOTAL: 0; `find446_probe.ps1` -> `result_after.txt` **PASS 32, FAIL 0** (16 rows); regressions 398
+14 / 0, 397 8 / 0. No UI text changed in this round.

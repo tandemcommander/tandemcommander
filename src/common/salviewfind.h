@@ -176,6 +176,17 @@ inline bool SalViewerFindRegexSafe(const char* bytes, int len, unsigned int code
     return true;
 }
 
+// review 3, SHOULD 1: the second pass (the UTF-8 bytes in code page content) takes only a hit whose
+// bytes are UTF-8 - a class of the UTF-8 pattern holds single bytes ("[čć]" = C4 8D 87, in 1250
+// 'Ä', 'Ť', '‡') and a case-insensitive search lowers bytes ('č' C4 8D -> E4 9D = "äť"), so a
+// code page letter would win as the nearer hit
+inline bool SalViewerFindU8HitOk(const char* hit, int len)
+{
+    if (hit == NULL || len <= 0)
+        return true;
+    return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, hit, len, NULL, 0) > 0;
+}
+
 inline bool SalViewerFindDbcsHitOk(const char* hit, const char* pat, int len, unsigned int codePage, const BYTE* lower)
 {
     if (hit == NULL || pat == NULL || len <= 0 || lower == NULL)

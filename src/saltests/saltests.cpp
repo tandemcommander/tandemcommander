@@ -29832,6 +29832,15 @@ static void TestViewerFindBytes446()
         }
     }
 
+    // (4d) review 3, SHOULD 1: a second-pass hit must be UTF-8
+    CHECK(SalViewerFindU8HitOk("caf\xC3\xA9", 5));
+    CHECK(SalViewerFindU8HitOk("\xD0\xB6", 2));
+    CHECK(!SalViewerFindU8HitOk("\x8D", 1));         // a class byte of "[\xC4\x8D\xC4\x87]" alone (1250 T-caron)
+    CHECK(!SalViewerFindU8HitOk("\xC4", 1));         // a lead byte alone
+    CHECK(!SalViewerFindU8HitOk("\xE4\x9D", 2));     // c-caron lowered byte by byte in 1250
+    CHECK(!SalViewerFindU8HitOk("caf\xE9", 4));      // the code page form
+    CHECK(SalViewerFindU8HitOk(NULL, 0) && SalViewerFindU8HitOk("x", 0));
+
     // (5) bad arguments
     {
         char b[8];

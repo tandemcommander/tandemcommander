@@ -31,6 +31,12 @@
       mixed         "x " + UTF-8 "café" + " y " + code page "café" + " z" (review 2, SHOULD 1): Find
                     selects the UTF-8 hit (the nearer one), F3 the code page one, F3 "Cannot find",
                     Shift+F3 the code page one, Shift+F3 the UTF-8 one
+      cz-class      (1250) "chuť a čaj", regular expression "[čć]", Case off (review 3, SHOULD 1): the
+                    UTF-8 class bytes C4 8D 87 hold 8D (Ť, lowered ť); PASS = "č" selected, not "ť"
+      ro-class      (1250) "Ana Ă are ă", regular expression "[ăâ]", Case on: C3 (Ă) is a class byte;
+                    PASS = "ă" selected
+      pair          (1250) "xäť čaj", typed "č", Case off: UTF-8 C4 8D lowers to E4 9D = "äť";
+                    PASS = "č" selected
     The code-page rows assume ANSI code page 1250 or 1252 (both hold é and í, neither ж nor ā
     exactly); another ANSI code page makes them NOT DRIVEN.
     Driver of 398's probe (098's library). MUST run through tools\run_on_hidden_desktop.ps1.
@@ -61,6 +67,13 @@ $EAcuteUp = [string][char]0x00C9
 $IAcute = [string][char]0x00ED
 $Zhe = [string][char]0x0436
 $AMacron = [string][char]0x0101
+$TCaron = [string][char]0x0165    # 1250 9D
+$CCaron = [string][char]0x010D    # 1250 E8; UTF-8 C4 8D
+$CAcute = [string][char]0x0107    # 1250 E6; UTF-8 C4 87
+$ABreve = [string][char]0x0103    # 1250 E3; UTF-8 C4 83
+$ABreveUp = [string][char]0x0102  # 1250 C3
+$ACirc = [string][char]0x00E2     # 1250 E2; UTF-8 C3 A2
+$AUml = [string][char]0x00E4      # 1250 E4 - with t-caron (9D) the bytes c-caron's UTF-8 (C4 8D) lowers to
 $Word = 'caf' + $EAcute
 $Text = $Word + ' au lait'
 $Refused = 'It holds characters that the code page this file is shown in cannot show'
@@ -178,7 +191,7 @@ function Find-Row([string]$Case, [hashtable]$Cfg) {
         Set-Check $dlg 6127 ([bool]$Cfg.Hex)                 # HEX-mode
         Set-Check $dlg 6124 ([bool]$Cfg.Regexp)              # Regular expression
         Set-Check $dlg 6122 ([bool]$Cfg.Whole)               # Whole words
-        Set-Check $dlg 6123 $false                         # Case sensitive off
+        Set-Check $dlg 6123 ([bool]$Cfg.Case)              # Case sensitive (off unless the row says)
         if ($null -ne $Cfg.Field) { Set-Field $dlg 6125 $Cfg.Field }
         $field = Get-Field $dlg 6125
         Click-Ok $dlg
@@ -243,6 +256,11 @@ $Cases = [ordered]@{
     'mixed'        = @{ Bytes = 'mixed'; Enc = 'bytes'; Field = $Word; Expect = 'found'; Again = (Shown-AsAcp $Word)
                         Next = @(@{ Cmd = 6064; Expect = 'found'; Again = $Word }, @{ Cmd = 6064; Expect = 'notfound' },
                                  @{ Cmd = 6065; Expect = 'found'; Again = $Word }, @{ Cmd = 6065; Expect = 'found'; Again = (Shown-AsAcp $Word) }) }
+    # review 3, SHOULD 1: the second pass takes only a UTF-8 hit - a class of the UTF-8 pattern holds
+    # single bytes that are code page letters, a case-insensitive search lowers bytes (1250 only)
+    'cz-class'     = @{ File = ('chu' + $TCaron + ' a ' + $CCaron + 'aj'); Enc = 'acp'; Need1250 = $true; Field = ('[' + $CCaron + $CAcute + ']'); Regexp = $true; Expect = 'found'; Again = $CCaron }
+    'ro-class'     = @{ File = ('Ana ' + $ABreveUp + ' are ' + $ABreve); Enc = 'acp'; Need1250 = $true; Field = ('[' + $ABreve + $ACirc + ']'); Regexp = $true; Case = $true; Expect = 'found'; Again = $ABreve }
+    'pair'         = @{ File = ('x' + $AUml + $TCaron + ' ' + $CCaron + 'aj'); Enc = 'acp'; Need1250 = $true; Field = $CCaron; Expect = 'found'; Again = $CCaron }
 }
 
 # ---- main --------------------------------------------------------------------------
@@ -272,6 +290,7 @@ try {
     Out ''
     foreach ($k in @($Cases.Keys)) {
         if (Want $k) {
+            if ($Cases[$k].Need1250 -and $acpNum -ne 1250) { Row $k 'RUN' 'NOT DRIVEN' "ANSI code page $acpNum (the row's letters assume 1250)"; continue }
             if ($Cases[$k].Enc -ne 'utf8' -and $acpNum -ne 1250 -and $acpNum -ne 1252) { Row $k 'RUN' 'NOT DRIVEN' "ANSI code page $acpNum (the row's letters assume 1250 or 1252)"; continue }
             & cmd.exe /c "reg delete `"$RegKey`" /f >nul 2>&1"
             if ($existed) { & cmd.exe /c "reg import `"$backup`" >nul 2>&1" }

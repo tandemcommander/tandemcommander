@@ -1196,6 +1196,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             __int64 passStart = FindOffset;   // feature 446: where the second pass starts again
             __int64 passLimit = -1;           // review 2, SHOULD 1: the second pass ends at the first pass's hit (-1 = no limit)
             BOOL havePass1 = FALSE;           // the first pass's hit, kept while the second looks for a nearer one
+            BOOL u8HitCheck = FALSE;          // review 3, SHOULD 1: the second pass takes only a hit that is UTF-8
+            BOOL escInPass2 = FALSE;          // review 3, SHOULD 2: ESC stopped the second pass after a first-pass hit
             __int64 p1Start = 0, p1End = 0, p1Offset = 0;
             int p1Found = -1;
 
@@ -1251,6 +1253,16 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                         REGEXP_FIND_NEXT_FORWARD:
 
                                             found = RegExp.SearchForward(start, foundLen);
+
+                                            if (found != -1 && u8HitCheck && foundLen > 0 &&
+                                                !SalViewerFindU8HitOk((const char*)(Buffer + (lineBegin + found - Seek)), foundLen))
+                                            { // review 3, SHOULD 1: bytes of code page letters (a class of the UTF-8
+                                                // pattern holds single bytes) - search on after it
+                                                start = found + 1;
+                                                if (start < lineEnd - lineBegin)
+                                                    goto REGEXP_FIND_NEXT_FORWARD;
+                                                found = -1;
+                                            }
 
                                             if (found != -1 && FindDialog.WholeWords)
                                             {
@@ -1365,6 +1377,15 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                                             found = RegExp.SearchBackward(length, foundLen);
 
+                                            if (found != -1 && u8HitCheck && foundLen > 0 &&
+                                                !SalViewerFindU8HitOk((const char*)(Buffer + (lineBegin + found - Seek)), foundLen))
+                                            { // review 3, SHOULD 1: bytes of code page letters - search on before it
+                                                length = found + foundLen - 1;
+                                                if (length > 0)
+                                                    goto REGEXP_FIND_NEXT_BACKWARD;
+                                                found = -1;
+                                            }
+
                                             if (found != -1 && FindDialog.WholeWords)
                                             {
                                                 BOOL fail = FALSE;
@@ -1476,10 +1497,13 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             {
                                 found = SearchData.SearchForward((char*)(Buffer + (FindOffset - Seek)),
                                                                  (int)len, 0);
-                                if (found != -1 && dbcsHitCheck &&
-                                    !SalViewerFindDbcsHitOk((const char*)(Buffer + (FindOffset + found - Seek)), SearchData.GetPattern(),
-                                                            SearchData.GetLength(), CP_ACP, LowerCase))
-                                { // review 2, SHOULD 2: only a lowered trail byte matched - search on after it
+                                if (found != -1 &&
+                                    (dbcsHitCheck &&
+                                         !SalViewerFindDbcsHitOk((const char*)(Buffer + (FindOffset + found - Seek)), SearchData.GetPattern(),
+                                                                 SearchData.GetLength(), CP_ACP, LowerCase) ||
+                                     u8HitCheck && !SalViewerFindU8HitOk((const char*)(Buffer + (FindOffset + found - Seek)), SearchData.GetLength())))
+                                { // review 2, SHOULD 2: only a lowered trail byte matched; review 3, SHOULD 1: a
+                                    // second-pass hit made of code page letters (a lowered byte) - search on after it
                                     len = found + SearchData.GetLength();
                                     found = -1;
                                 }
@@ -1558,10 +1582,12 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             if (len >= SearchData.GetLength())
                             {
                                 found = SearchData.SearchBackward((char*)(Buffer + (off - Seek)), (int)len);
-                                if (found != -1 && dbcsHitCheck &&
-                                    !SalViewerFindDbcsHitOk((const char*)(Buffer + (off + found - Seek)), SearchData.GetPattern(),
-                                                            SearchData.GetLength(), CP_ACP, LowerCase))
-                                { // review 2, SHOULD 2: only a lowered trail byte matched - search on before it
+                                if (found != -1 &&
+                                    (dbcsHitCheck &&
+                                         !SalViewerFindDbcsHitOk((const char*)(Buffer + (off + found - Seek)), SearchData.GetPattern(),
+                                                                 SearchData.GetLength(), CP_ACP, LowerCase) ||
+                                     u8HitCheck && !SalViewerFindU8HitOk((const char*)(Buffer + (off + found - Seek)), SearchData.GetLength())))
+                                { // review 2, SHOULD 2 / review 3, SHOULD 1 (see the forward search) - search on before it
                                     len -= found;
                                     found = -1;
                                 }
@@ -1634,6 +1660,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 PrepareFindPattern(TRUE, &dummyRefused, &dummyPass, &dummyCp);
                 u8Pass = FALSE;
                 dbcsHitCheck = FALSE;
+                u8HitCheck = TRUE;
                 found = -1;
                 FindOffset = passStart;
                 goto FIND_PASS;
@@ -1649,7 +1676,9 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     EndSelection = p1End;
                     FindOffset = p1Offset;
                     SelectionIsFindResult = TRUE;
-                    escPressed = FALSE; // the first pass's hit stands
+                    if (escPressed)
+                        escInPass2 = TRUE; // the first pass's hit stands; the buffered ESC is discarded below
+                    escPressed = FALSE;
                     noNotFound = FALSE;
                 }
             }
@@ -1668,6 +1697,13 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 return 0;
             }
 
+            if (escInPass2)
+            { // review 3, SHOULD 2: ESC is CM_EXIT in the viewer's accelerators - left in the queue it
+                // would close the viewer with the hit the user waited for
+                MSG msg;
+                while (PeekMessage(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
+                    ;
+            }
             if (escPressed)
             {
                 MSG msg; // discard the buffered ESC
