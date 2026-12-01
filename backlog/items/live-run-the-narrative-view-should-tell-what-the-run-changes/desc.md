@@ -53,6 +53,26 @@ A bubble first shows the fixed sentence and is replaced by the AI description wh
 - A bubble shows today's fixed sentence at once and silently replaces it with the AI description when that arrives; if the AI fails, is unavailable, the cap is reached, or the description has not arrived yet, the fixed sentence stays - the view is never empty and never waits (2026-12-01)
 - Messages may contain file names and texts from the run whenever that makes the description more precise; there is no filter that removes or rejects them - a precise description matters more than keeping such details out (2026-12-01)
 
+## Approach
+
+Where things are (at 63b13e7c):
+- The narrative is computed in the browser: `packages/web/src/features/live/narrative-model.ts` builds `NarrativeBeat`s with `packages/shared/src/runs/run-narrative.ts` and tells them with the fixed sentence tables; `narrative-view.tsx` draws them. Each beat already has a stable `key` (the id of its first story entry, `run-narrative.ts:55-56`).
+- AI runs only on the server: `packages/server/src/ai/runner.ts` (`claude -p`, read-only tools, budget cap, stdin prompt, `--json-schema`, tests replace claude via `BACKLOG_APP_CLAUDE`, :23-24).
+
+Idea:
+1. **Server: a narrative describer.** It watches the live run's story or trace. When a beat is finished (no step in flight), it builds an input from every source available for it (decision 2): the beat's story entries and the trace lines behind them (the agent's texts, tool inputs and results, edits/diffs, probe and check output), plus the item (`desc.md`), the feature's spec / plan / tasks / fix-log, and the phase. It asks `claude-haiku-5-5` for one description in the chosen narrative language. The prompt tells the model to analyse and explain, not restate (decision 5), and never to claim work the inputs do not show.
+2. **Its own queue, not the job slot.** `runner.ts` allows one job at a time (`409 busy`, :17). Narrative descriptions must not block the item chat or other jobs, nor be blocked by them. Reuse the runner's process and stream parsing, but give the describer its own sequential queue, and do not count it as a job.
+3. **Cache and cap.** Key = run + beat key + a hash of the beat's content + language; stored in the app's state folder next to the run, so a reload or a second browser does not pay again. A per-run spend counter (from the `result` event's reported cost) stops new requests at 1 USD (decision 6).
+4. **Delivery.** Publish `narrative.described` (run, beat key, language, text) on the existing event stream, plus a GET that returns all known descriptions of a run for a client that connects late. `narrative-model.ts` overlays a description on the beat with that key; any beat without one keeps the fixed sentence (decision 7).
+5. **Language switch.** Switching the narrative language shows the fixed sentences in the new language at once, then describes the visible finished beats in that language (cached separately).
+6. **Docs.** Update the README (`:48-62`) and the file comment of `run-narrative.ts` (:4-16). Record in the feature's spec that FR-012 of 438 is replaced by this item's decision 3.
+
+Risks and what to measure first:
+- Measure on one real past run (a trace in `.agent-traces/`): how many beats it has, the input size per beat, and the cost per description with Haiku. This shows whether 1 USD covers a typical run. If it does not, report it in the fix-log; the cap stays as decided.
+- Latency: a running beat keeps its fixed sentence; only a finished beat is described, so a growing beat is never described twice.
+- Inputs can be large (diffs, probe logs): trim each source to a fixed size, keeping the beginning and the end. Never drop a whole source silently; mention the trim in the prompt.
+- Tests: stub claude via `BACKLOG_APP_CLAUDE` and replay a real trace. Check every beat kind, overlay and fallback (stub fails or times out), the cap, the cache (second request not made), both languages, and late-joining clients. The existing tests of the fixed sentences (`shared/test/run-narrative.test.ts`, `web/test/narrative-stamps.test.ts`) stay green.
+
 ## Log
 
 - 2026-12-01 — created (source manual)
@@ -68,3 +88,4 @@ A bubble first shows the fixed sentence and is replaced by the AI description wh
 - 2026-12-01 — planning conversation, auto-applied: The maintainer's answer to the leak-guard question (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: Drop the 'no file names' wish - superseded by the maintainer's decision (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: Drop the no-leak rule and its test - superseded by the maintainer's decision (2026-12-01)
+- 2026-12-01 — planning conversation, auto-applied: The maintainer asked to fill in Approach (2026-12-01)
