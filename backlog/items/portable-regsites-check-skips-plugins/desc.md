@@ -1,7 +1,7 @@
 ---
 title: The portable registry-site check does not scan the plug-ins
 type: tech-debt
-status: open
+status: in-progress
 severity: 4
 area: tooling
 source: review:428
@@ -10,7 +10,7 @@ created: 2026-11-14
 updated: 2026-12-01
 verified: 2026-12-01 f257310a
 effort: S
-feature: -
+feature: 443
 related: []
 depends-on: []
 reason: -
@@ -35,3 +35,4 @@ The check also scans `src/plugins/**` (and `src/common/*.h`) for direct registry
 - 2026-11-14 — created (source review:428)
 - 2026-11-29 — moved to Next position 2
 - 2026-12-01 — verified at f257310a: reproduced at f257310a: an unmarked HKCU write in a temp src/plugins file and src/common header passes the check (OK, 33 sites, exit 0)
+- 2026-12-01 — run started, feature 443
