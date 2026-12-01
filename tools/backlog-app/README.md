@@ -45,6 +45,20 @@ pure and unit-tested in `packages/shared/src/runs/` (`run-story.ts`,
 `node packages/shared/test/fold-real-trace.ts <trace.jsonl>` folds a real
 trace and prints what a reviewer checks.
 
+The **Narrative** view (feature 436, `specs/436-live-run-narrative/`), next to
+Story, tells the run the way a person explains it to a manager: short
+plain-language messages, oldest first, each in a bubble with an icon for the
+kind of work (its own colour for a failure, a stop or a pause), the phase with
+its place in the flow and, for builds, checks and other counted work, one mark
+per step coloured by its result. No tool names, paths or commands. The messages
+are made by rules from the story (`run-narrative.ts`, no AI, nothing leaves the
+machine) in English or Czech: the language control writes the app's setting
+`narrativeLanguage` (`PATCH /api/settings`), which holds for every run and after
+a restart; a switch tells only the messages that follow - a bubble keeps the
+language it was first shown in, also in another tab or browser and after a
+restart (the server keeps each run's stamps in `narrative/<run id>.json` of its
+state folder).
+
 **Planning an item ahead of a run** (feature 429, `specs/429-item-planning-chat/`):
 the conversation about an item (_Chat about this item_) is a planning
 conversation. Claude reads the item, its attachments and the repository, asks

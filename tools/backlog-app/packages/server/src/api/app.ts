@@ -18,6 +18,7 @@ import {
   LoopStartOptionsSchema,
   SavedViewSchema,
   SettingsSchema,
+  SettingsPatchSchema,
   ConfirmRequestSchema,
   RunItemRequestSchema,
   type StateView,
@@ -205,9 +206,21 @@ export function createApi(services: Services): Hono {
 
   // --- settings and saved views ---
   app.get("/settings", (c) => c.json(services.settings.settings()));
-  app.put("/settings", async (c) =>
-    c.json(services.settings.saveSettings(await readBody(c, SettingsSchema))),
-  );
+  // The settings page sends every setting it loaded; the narrative's language is changed only by the
+  // view's own control (PATCH below), so a page loaded before a switch never undoes it (feature 436,
+  // review 1).
+  app.put("/settings", async (c) => {
+    const next = await readBody(c, SettingsSchema);
+    const stored = services.settings.settings();
+    return c.json(services.settings.saveSettings({ ...next, narrativeLanguage: stored.narrativeLanguage }));
+  });
+  // One setting at a time (feature 436): only the fields named are written, so a view that changes
+  // its own setting never overwrites one changed elsewhere (`lastSeenEventId`, the settings page).
+  app.patch("/settings", async (c) => {
+    const patch = await readBody(c, SettingsPatchSchema);
+    const fields = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+    return c.json(services.settings.updateSettings(fields));
+  });
   app.get("/views", (c) => c.json({ views: services.settings.views() }));
   app.post("/views", async (c) =>
     c.json({ views: services.settings.saveView(await readBody(c, SavedViewSchema)) }),
