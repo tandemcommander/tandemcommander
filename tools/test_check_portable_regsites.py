@@ -137,6 +137,12 @@ class CheckTest(unittest.TestCase):
         self.assertIn("a.cpp:2:", out)
         self.assertNotIn("a.cpp:3:", out)
 
+    def test_prefixed_character_literal_is_a_literal(self):
+        # L'"' must close at its own apostrophe: read as a separator, the '"' would open a string
+        # that swallows the site
+        self.write("src/plugins/x/a.cpp", "    wchar_t q = L'\"'; f(HKEY_CURRENT_USER); // \"\n")
+        self.assertFails("src/plugins/x/a.cpp", 1)
+
     def test_unmarked_core_c_fails(self):
         self.write("src/f.c", UNMARKED)
         self.assertFails("src/f.c", 1)
