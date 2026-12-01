@@ -63,16 +63,16 @@ Where things are (at 63b13e7c):
 Idea:
 1. **Server: a narrative describer.** It watches the live run's story or trace. When a beat is finished (no step in flight), it builds an input from every source available for it (decision 2): the beat's story entries and the trace lines behind them (the agent's texts, tool inputs and results, edits/diffs, probe and check output), plus the item (`desc.md`), the feature's spec / plan / tasks / fix-log, and the phase. It asks `claude-haiku-5-5` for one description in the chosen narrative language. The prompt tells the model to analyse and explain, not restate (decision 5), and never to claim work the inputs do not show.
 2. **Its own queue, not the job slot.** `runner.ts` allows one job at a time (`409 busy`, :17). Narrative descriptions must not block the item chat or other jobs, nor be blocked by them. Reuse the runner's process and stream parsing, but give the describer its own sequential queue, and do not count it as a job.
-3. **Cache and cap.** Key = run + beat key + a hash of the beat's content + language; stored in the app's state folder next to the run, so a reload or a second browser does not pay again. A per-run spend counter (from the `result` event's reported cost) stops new requests at 1 USD (decision 6).
+3. **Cache, no cap.** Key = run + beat key + a hash of the beat's content + language; stored in the app's state folder next to the run, so a reload or a second browser does not ask again. There is no per-run spending cap (decision of 2026-12-01).
 4. **Delivery.** Publish `narrative.described` (run, beat key, language, text) on the existing event stream, plus a GET that returns all known descriptions of a run for a client that connects late. `narrative-model.ts` overlays a description on the beat with that key; any beat without one keeps the fixed sentence (decision 7).
 5. **Language switch.** Switching the narrative language shows the fixed sentences in the new language at once, then describes the visible finished beats in that language (cached separately).
 6. **Docs.** Update the README (`:48-62`) and the file comment of `run-narrative.ts` (:4-16). Record in the feature's spec that FR-012 of 438 is replaced by this item's decision 3.
 
 Risks and what to measure first:
-- Measure on one real past run (a trace in `.agent-traces/`): how many beats it has, the input size per beat, and the cost per description with Haiku. This shows whether 1 USD covers a typical run. If it does not, report it in the fix-log; the cap stays as decided.
+- Measure on one real past run (a trace in `.agent-traces/`): how many beats it has, the input size per beat, and the time per description with Haiku. Record the figures in the fix-log.
 - Latency: a running beat keeps its fixed sentence; only a finished beat is described, so a growing beat is never described twice.
 - Inputs can be large (diffs, probe logs): trim each source to a fixed size, keeping the beginning and the end. Never drop a whole source silently; mention the trim in the prompt.
-- Tests: stub claude via `BACKLOG_APP_CLAUDE` and replay a real trace. Check every beat kind, overlay and fallback (stub fails or times out), the cap, the cache (second request not made), both languages, and late-joining clients. The existing tests of the fixed sentences (`shared/test/run-narrative.test.ts`, `web/test/narrative-stamps.test.ts`) stay green.
+- Tests: stub claude via `BACKLOG_APP_CLAUDE` and replay a real trace. Check every beat kind, overlay and fallback (stub fails or times out), the cache (second request not made), both languages, and late-joining clients. The existing tests of the fixed sentences (`shared/test/run-narrative.test.ts`, `web/test/narrative-stamps.test.ts`) stay green.
 
 ## Log
 
@@ -91,4 +91,5 @@ Risks and what to measure first:
 - 2026-12-01 — planning conversation, auto-applied: Drop the no-leak rule and its test - superseded by the maintainer's decision (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: The maintainer asked to fill in Approach (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: The maintainer cancelled the 1 USD cap (2026-12-01)
+- 2026-12-01 — planning conversation, auto-applied: Cap dropped by the maintainer (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: Cap dropped by the maintainer (2026-12-01)
