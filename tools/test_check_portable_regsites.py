@@ -101,16 +101,46 @@ class CheckTest(unittest.TestCase):
                    "/* a block comment\n"
                    "   HKEY_CURRENT_USER inside it */\n"
                    "const wchar_t* n = L\"HKEY_CURRENT_USER\";\n"
-                   "HKEY k = HKEY_CURRENT_USER_LOCAL_SETTINGS;\n"
+                   "HKEY k = HKEY_CURRENT_USER_X;\n"
                    "int MyRegOpenCurrentUserX = 0;\n")
         code, out = self.run_check()
         self.assertEqual(code, 0, out)
         self.assertIn("OK (0 classified sites)", out)
 
+    def test_local_settings_root_counts(self):
+        self.write("src/plugins/x/a.cpp", "HKEY k = HKEY_CURRENT_USER_LOCAL_SETTINGS;\n")
+        self.assertFails("src/plugins/x/a.cpp", 1)
+
+    def test_marker_in_a_string_does_not_count(self):
+        self.write("src/plugins/x/a.cpp",
+                   "    RegCreateKeyExA(HKEY_CURRENT_USER, \"portable: no\", 0, 0, 0, KEY_WRITE, 0, &k, 0);\n")
+        self.assertFails("src/plugins/x/a.cpp", 1)
+
+    def test_marker_in_a_block_comment_counts(self):
+        self.write("src/plugins/x/a.cpp", "    f(HKEY_CURRENT_USER /* portable: test */);\n")
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("OK (1 classified sites)", out)
+
+    def test_unmarked_core_c_fails(self):
+        self.write("src/f.c", UNMARKED)
+        self.assertFails("src/f.c", 1)
+
+    def test_unmarked_common_subfolder_fails(self):
+        self.write("src/common/webhost/g.h", UNMARKED)
+        self.assertFails("src/common/webhost/g.h", 1)
+
     def test_vendored_common_dep_not_scanned(self):
         self.write("src/common/dep/lib/r.h", UNMARKED)
         code, out = self.run_check()
         self.assertEqual(code, 0, out)
+
+    @unittest.skipIf(os.environ.get("NEG_CHECK"), "the rule of the new check")
+    def test_missing_scan_folder_fails(self):
+        shutil.rmtree(os.path.join(self.root, "src", "plugins"))
+        code, out = self.run_check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("missing", out)
 
     def test_other_extensions_not_scanned(self):
         self.write("src/plugins/x/tool.cs", UNMARKED)

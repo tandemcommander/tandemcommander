@@ -135,10 +135,12 @@ a private registry hive (`RegLoadAppKeyW`) of a session folder
 `<program>\settings\tandemcommander.reg` (`src/portstore.*`); configuration
 code reaches the configuration only through `SalCfgBaseKey()` (HKCU in the
 normal edition), registry sites are classified by
-`tools/check_portable_regsites.py` (every direct `HKEY_CURRENT_USER` /
-`RegOpenCurrentUser` in the core, `src/common` and, since feature 443, every
-plug-in under `src/plugins` carries `// portable: <reason>`; test
-`tools/test_check_portable_regsites.py`). Named kernel objects shared by one copy
+`tools/check_portable_regsites.py` (every direct `HKEY_CURRENT_USER[_LOCAL_SETTINGS]` /
+`RegOpenCurrentUser` in code of `src/*.{c,cpp,h}`, `src/common/**` without
+`dep/`, reglib and - since feature 443 - `src/plugins/**` carries a
+`// portable: <reason>` comment; the separate programs under `src/setup`,
+`src/salopen`, `src/shellext`, `src/translator`, `src/tserver` are not scanned;
+test `tools/test_check_portable_regsites.py`). Named kernel objects shared by one copy
 carry `PortableScopedName()` / `GetInstanceScopeSuffix()`. The ZIP is made by
 `tools/portable/make_portable_zip.py` (sorted, commit-time stamps, refuses a
 normal-edition exe) and checked by `specs/428-portable-build/probe/zip_check.py`.

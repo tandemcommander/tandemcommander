@@ -342,22 +342,22 @@ HRESULT DllUnregisterServerBody(REGSAM regView)
     wsprintf(key, "CLSID\\%s", shellExtIID);
     MyDeleteKey(HKEY_CLASSES_ROOT, key, regView);
     wsprintf(key, "Software\\Classes\\CLSID\\%s", shellExtIID);
-    MyDeleteKey(HKEY_CURRENT_USER, key, regView);
+    MyDeleteKey(HKEY_CURRENT_USER, key, regView); // portable: the shell extension DLL's own unregistration (not compiled INSIDE_SALAMANDER)
     wsprintf(key, "directory\\shellex\\CopyHookHandlers\\%s", SHEXREG_OPENSALAMANDER);
     MyDeleteKey(HKEY_CLASSES_ROOT, key, regView);
     wsprintf(key, "Software\\Classes\\directory\\shellex\\CopyHookHandlers\\%s", SHEXREG_OPENSALAMANDER);
-    MyDeleteKey(HKEY_CURRENT_USER, key, regView);
+    MyDeleteKey(HKEY_CURRENT_USER, key, regView); // portable: the shell extension DLL's own unregistration (not compiled INSIDE_SALAMANDER)
 
 #ifdef ENABLE_SH_MENU_EXT
 
     wsprintf(key, "*\\shellex\\ContextMenuHandlers\\%s", SHEXREG_OPENSALAMANDER);
     MyDeleteKey(HKEY_CLASSES_ROOT, key, regView);
     wsprintf(key, "Software\\Classes\\*\\shellex\\ContextMenuHandlers\\%s", SHEXREG_OPENSALAMANDER);
-    MyDeleteKey(HKEY_CURRENT_USER, key, regView);
+    MyDeleteKey(HKEY_CURRENT_USER, key, regView); // portable: not compiled (ENABLE_SH_MENU_EXT is off)
     wsprintf(key, "Directory\\shellex\\ContextMenuHandlers\\%s", SHEXREG_OPENSALAMANDER);
     MyDeleteKey(HKEY_CLASSES_ROOT, key, regView);
     wsprintf(key, "Software\\Classes\\Directory\\shellex\\ContextMenuHandlers\\%s", SHEXREG_OPENSALAMANDER);
-    MyDeleteKey(HKEY_CURRENT_USER, key, regView);
+    MyDeleteKey(HKEY_CURRENT_USER, key, regView); // portable: not compiled (ENABLE_SH_MENU_EXT is off)
 
 #endif // ENABLE_SH_MENU_EXT
 
@@ -536,7 +536,7 @@ BOOL SECRegisterToRegistry(const char* shellExtensionPath, BOOL doNotLoadDLL, RE
         {
             if (classesKey == HKEY_CLASSES_ROOT)
             {
-                if (NOHANDLES(RegOpenKeyEx(HKEY_CURRENT_USER, "Software\\Classes", 0,
+                if (NOHANDLES(RegOpenKeyEx(HKEY_CURRENT_USER, "Software\\Classes", 0, // portable: not reached (TC_PORTABLE never registers the shell extension, salamdr1.cpp)
                                            KEY_READ | KEY_WRITE | regView, &classesKey)) == ERROR_SUCCESS)
                 {
                     if (MyCreateKey(classesKey, "CLSID", &hKey, regView))
@@ -605,7 +605,7 @@ BOOL SECSaveRegistry()
     lstrcat(key, "\\");
     lstrcat(key, SHELLEXT_CONTEXTMENU);
 
-    if (MyCreateKey(HKEY_CURRENT_USER, key, &hKey))
+    if (MyCreateKey(HKEY_CURRENT_USER, key, &hKey)) // portable: not compiled (ENABLE_SH_MENU_EXT is off)
     {
         DWORD version;
         int res;
