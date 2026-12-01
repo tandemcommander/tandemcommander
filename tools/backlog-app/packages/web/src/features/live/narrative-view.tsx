@@ -271,23 +271,24 @@ export function NarrativeView({
   // timer (438 reviews 2 and 3).
   const [retryAt, setRetryAt] = useState(0);
   useEffect(() => {
-    const unsaved = stamps.takeUnsaved();
-    if (!unsaved) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let gone = false;
-    apiCall<{ stamps: NarrativeStamps }>("POST", `/api/runs/${runId}/narrative-stamps`, {
-      stamps: unsaved,
-    }).catch((error: unknown) => {
-      stamps.markUnsaved();
-      const refused = error instanceof ApiFailure && error.status >= 400 && error.status < 500;
-      if (!gone && !refused)
-        timer = setTimeout(() => {
-          stamps.retry();
-          setRetryAt(Date.now());
-        }, 5000);
-    });
+    const unsaved = stamps.takeUnsaved();
+    if (unsaved)
+      apiCall<{ stamps: NarrativeStamps }>("POST", `/api/runs/${runId}/narrative-stamps`, {
+        stamps: unsaved,
+      }).catch((error: unknown) => {
+        stamps.markUnsaved(error instanceof ApiFailure && error.status >= 400 && error.status < 500);
+        // Look again - also when this effect was cleaned up while the send ran (a re-render, Strict
+        // Mode): the effect then mounted arms the retry (438 review 4).
+        setRetryAt(Date.now());
+      });
+    else {
+      // Held after a failed send: wake when its time comes, however often the view re-renders or is
+      // hidden and shown again meanwhile (438 review 4).
+      const wait = stamps.retryIn();
+      if (wait !== null) timer = setTimeout(() => setRetryAt(Date.now()), wait);
+    }
     return () => {
-      gone = true;
       if (timer) clearTimeout(timer);
     };
   }, [bubbles, retryAt, runId, stamps]);
