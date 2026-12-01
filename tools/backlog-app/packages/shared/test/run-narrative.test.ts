@@ -268,6 +268,70 @@ describe("narrate", () => {
     expect(after.slice(0, before.length).map((b) => b.key)).toEqual(before.map((b) => b.key));
     expect(after.find((b) => b.kind === "check")!.count).toBe(2);
   });
+
+  it("never tells a failure as a success (review 2)", () => {
+    // A helper (review) agent whose call ended with an error.
+    const review = work(
+      beatsOf([
+        ...IMPLEMENTING,
+        call("a1", "Agent", { description: "Independent refute-first review", prompt: "x" }),
+        result("a1", "API Error: overloaded", true),
+      ]),
+    ).find((b) => b.kind === "review")!;
+    expect(review.marks).toEqual(["warn"]);
+    expect(review.tone).toBe("warn");
+    expect(tellBeat(review, "en").text).toBe("The review did not finish cleanly.");
+    expect(tellBeat(review, "cs").text).toBe("Posudek neskončil čistě.");
+    // A commit that committed nothing.
+    const commit = work(
+      beatsOf([...IMPLEMENTING, ...run("c1", "git commit -m 'x'", "nothing to commit", true)]),
+    ).find((b) => b.kind === "commit")!;
+    expect(commit.marks).toEqual(["warn"]);
+    expect(tellBeat(commit, "en").text).toBe("Saving the work did not go through.");
+    expect(tellBeat(commit, "cs").text).toBe("Uložení práce neprošlo.");
+    // A refused backlog change is not "something new for the maintainer".
+    const backlog = work(
+      beatsOf([
+        ...IMPLEMENTING,
+        ...run("n1", "bin/backlog.sh new --title 'A bug' --type bug", "refused: x", true),
+      ]),
+    ).find((b) => b.kind === "backlog")!;
+    expect(backlog.marks).not.toContain("attention");
+    expect(tellBeat(backlog, "en").text).toBe("A change to the backlog did not go through.");
+    // A new Inbox item that went through asks for the maintainer's attention.
+    const added = work(
+      beatsOf([...IMPLEMENTING, ...run("n2", "bin/backlog.sh new --title 'A bug' --type bug", "a-bug")]),
+    ).find((b) => b.kind === "backlog")!;
+    expect(added.marks).toEqual(["attention"]);
+    expect(tellBeat(added, "en").text).toBe(
+      "It recorded something new in the backlog for the maintainer to look at.",
+    );
+    expect(tellBeat(added, "en").caption).toBe("");
+    // For every kind, a warning or a failure never reads like the success sentence.
+    for (const kind of ["review", "agent", "docs", "commit", "backlog", "translate", "lookup"] as const)
+      for (const mark of ["warn", "fail"] as const) {
+        const ok: NarrativeBeat = { ...review, kind, marks: ["ok"], count: 1, tone: "ok" };
+        const bad: NarrativeBeat = { ...ok, marks: [mark], tone: mark === "fail" ? "fail" : "warn" };
+        for (const language of NARRATIVE_LANGUAGES)
+          expect(tellBeat(bad, language).text, `${kind} ${mark} ${language}`).not.toBe(
+            tellBeat(ok, language).text,
+          );
+      }
+  });
+
+  it("does not keep an edit cut off by a restart running (review 2)", () => {
+    const beats = beatsOf([
+      attempt(1),
+      ...IMPLEMENTING,
+      call("e1", "Edit", { file_path: "D:/repo/src/a.cpp" }),
+      attempt(2, "usage-limit"),
+      ...run("b1", "build.cmd", "BUILD SUCCEEDED"),
+    ]);
+    const edit = beats.find((b) => b.kind === "edit")!;
+    expect(edit.running).toBe(false);
+    expect(edit.marks).toEqual(["ok"]);
+    expect(tellBeat(edit, "en").text).toBe("It changed the code.");
+  });
 });
 
 describe("tellBeat", () => {
@@ -317,6 +381,7 @@ describe("tellBeat", () => {
       fixed: 1,
       expected: 1,
       warn: 1,
+      attention: 0,
       running: 1,
     });
   });

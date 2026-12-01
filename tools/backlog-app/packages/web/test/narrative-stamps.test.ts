@@ -4,13 +4,14 @@
 /**
  * @file Unit test of what the Narrative view shows (feature 436): a language switch tells only the
  * beats that come after it - the bubbles shown keep their language, also when their count grows -
- * the stamps are kept per run in the page and in the browser's storage (a reload, other runs in
- * between, another tab), and another run is told in the language chosen once.
+ * the stamps are kept per run in the page (never dropped) and taken from the server (a reload,
+ * another tab, browser or address of the app: the stamp stored first wins), new stamps are sent
+ * (again after a failed send), and another run is told in the language chosen once.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { NarrativeBeat } from "@backlog-app/shared";
-import { forgetStamps, MAX_STORED_RUNS, stampsFor, tellNarrative } from "@/features/live/narrative-model.ts";
+import { forgetStamps, RunStamps, stampsFor, tellNarrative } from "@/features/live/narrative-model.ts";
 
 /**
  * A beat.
@@ -34,17 +35,25 @@ function beat(key: string, kind: NarrativeBeat["kind"], marks: NarrativeBeat["ma
   };
 }
 
-beforeEach(() => {
-  forgetStamps();
-  window.localStorage.clear();
-});
+/**
+ * The stamps of a run whose stored stamps are loaded.
+ *
+ * @param runId - The run.
+ * @param stored - What the server keeps.
+ * @returns The stamps.
+ */
+function loaded(runId: string, stored: Record<string, "en" | "cs"> = {}): RunStamps {
+  const stamps = stampsFor(runId);
+  stamps.adoptStored(stored);
+  return stamps;
+}
 
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => forgetStamps());
 
 describe("tellNarrative", () => {
   it("keeps the bubbles shown before a switch in their language and tells new ones in the new one", () => {
     const before = [beat("p", "phase"), beat("c", "check", ["ok", "running"])];
-    const english = tellNarrative(before, stampsFor("run-1"), "en");
+    const english = tellNarrative(before, loaded("run-1"), "en");
     expect(english.map((b) => b.language)).toEqual(["en", "en"]);
     expect(english[1]!.text).toBe("Running 2 checks to verify the change… 1 passed so far.");
 
@@ -60,77 +69,55 @@ describe("tellNarrative", () => {
     expect(mixed[2]!.caption).toBe("1 sestavení · úspěšné: 1");
   });
 
-  it("keeps the stamps of a run across views (the same stamps come back)", () => {
-    const stamps = stampsFor("run-1");
-    tellNarrative([beat("a", "edit")], stamps, "en");
-    expect(stampsFor("run-1")).toBe(stamps);
-    expect(tellNarrative([beat("a", "edit")], stampsFor("run-1"), "cs")[0]!.language).toBe("en");
+  it("keeps a run's stamps however many other runs are told in between (review 1)", () => {
+    tellNarrative([beat("a1", "edit")], loaded("run-A"), "en");
+    for (const other of ["run-B", "run-C", "run-D", "run-E", "run-F"])
+      tellNarrative([beat("x", "edit")], loaded(other), "cs");
+    expect(stampsFor("run-A")).toBeInstanceOf(RunStamps);
+    expect(tellNarrative([beat("a1", "edit")], stampsFor("run-A"), "cs")[0]!.language).toBe("en");
   });
 
-  it("never re-translates a bubble after a reload (the stamps are stored)", () => {
-    tellNarrative([beat("p", "phase"), beat("e", "edit", ["ok"])], stampsFor("run-1"), "en");
-    forgetStamps();
-    const again = tellNarrative(
-      [beat("p", "phase"), beat("e", "edit", ["ok", "ok"]), beat("b", "build", ["ok"])],
-      stampsFor("run-1"),
+  it("tells a bubble shown elsewhere in the language the server keeps for it (review 2)", () => {
+    // A reload, another tab, browser or address: the page knows nothing, the server has the stamps.
+    const told = tellNarrative(
+      [beat("p", "phase"), beat("e", "edit", ["ok"]), beat("b", "build", ["ok"])],
+      loaded("run-1", { p: "en", e: "en" }),
       "cs",
     );
-    expect(again.map((b) => b.language)).toEqual(["en", "en", "cs"]);
+    expect(told.map((b) => b.language)).toEqual(["en", "en", "cs"]);
   });
 
-  it("keeps a run's stamps however many other runs are told in between (review 1, MUST 1)", () => {
-    tellNarrative([beat("a1", "edit")], stampsFor("run-A"), "en");
-    for (const other of ["run-B", "run-C", "run-D", "run-E", "run-F"])
-      tellNarrative([beat("x", "edit")], stampsFor(other), "cs");
-    expect(tellNarrative([beat("a1", "edit")], stampsFor("run-A"), "cs")[0]!.language).toBe("en");
-    // Also when the page forgot them (a reload).
-    forgetStamps();
-    expect(tellNarrative([beat("a1", "edit")], stampsFor("run-A"), "cs")[0]!.language).toBe("en");
-  });
-
-  it("takes the stamp another tab stored first", () => {
-    tellNarrative([beat("a", "edit")], stampsFor("run-1"), "en");
-    // Another tab told the next beat in Czech and stored it.
-    const stored = JSON.parse(window.localStorage.getItem("backlog-app.narrative.run-1")!) as Record<
-      string,
-      string
-    >;
-    window.localStorage.setItem("backlog-app.narrative.run-1", JSON.stringify({ ...stored, b: "cs" }));
-    const told = tellNarrative([beat("a", "edit"), beat("b", "build", ["ok"])], stampsFor("run-1"), "en");
+  it("keeps what the page showed when stored stamps arrive later", () => {
+    const stamps = loaded("run-1");
+    tellNarrative([beat("a", "edit")], stamps, "en");
+    stamps.adoptStored({ a: "cs", b: "cs" });
+    const told = tellNarrative([beat("a", "edit"), beat("b", "edit")], stamps, "en");
     expect(told.map((b) => b.language)).toEqual(["en", "cs"]);
   });
 
-  it("ignores a damaged or unknown stored stamp", () => {
-    window.localStorage.setItem("backlog-app.narrative.run-1", JSON.stringify({ a: "klingon", b: 3 }));
-    window.localStorage.setItem("backlog-app.narrative.run-2", "{not json");
-    expect(tellNarrative([beat("a", "edit")], stampsFor("run-1"), "cs")[0]!.language).toBe("cs");
-    expect(tellNarrative([beat("a", "edit")], stampsFor("run-2"), "cs")[0]!.language).toBe("cs");
+  it("is not ready before the stored stamps are known; goes on without them when they cannot be read", () => {
+    const stamps = stampsFor("run-1");
+    expect(stamps.ready).toBe(false);
+    stamps.goOnWithout();
+    expect(stamps.ready).toBe(true);
+    expect(loaded("run-2").ready).toBe(true);
   });
 
-  it("keeps the stamps in the page when the storage cannot be used", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    tellNarrative([beat("a", "edit")], stampsFor("run-1"), "en");
-    expect(tellNarrative([beat("a", "edit")], stampsFor("run-1"), "cs")[0]!.language).toBe("en");
-  });
-
-  it("stores the stamps of the runs used last, at most MAX_STORED_RUNS", () => {
-    let now = 1_000;
-    vi.spyOn(Date, "now").mockImplementation(() => now++);
-    for (let i = 0; i <= MAX_STORED_RUNS; i++)
-      tellNarrative([beat("a", "edit")], stampsFor(`run-${i}`), "en");
-    expect(window.localStorage.getItem("backlog-app.narrative.run-0")).toBeNull();
-    expect(window.localStorage.getItem("backlog-app.narrative.run-1")).not.toBeNull();
-    expect(window.localStorage.getItem(`backlog-app.narrative.run-${MAX_STORED_RUNS}`)).not.toBeNull();
+  it("hands new stamps over once, and again after a failed send", () => {
+    const stamps = loaded("run-1", { p: "en" });
+    tellNarrative([beat("p", "phase")], stamps, "cs");
+    // Nothing new: nothing to send.
+    expect(stamps.takeUnsaved()).toBeNull();
+    tellNarrative([beat("p", "phase"), beat("e", "edit")], stamps, "cs");
+    expect(stamps.takeUnsaved()).toEqual({ p: "en", e: "cs" });
+    expect(stamps.takeUnsaved()).toBeNull();
+    stamps.markUnsaved();
+    expect(stamps.takeUnsaved()).toEqual({ p: "en", e: "cs" });
   });
 
   it("tells another run in the language in effect", () => {
-    tellNarrative([beat("a", "edit")], stampsFor("run-1"), "en");
-    const other = tellNarrative([beat("a", "edit")], stampsFor("run-2"), "cs");
+    tellNarrative([beat("a", "edit")], loaded("run-1"), "en");
+    const other = tellNarrative([beat("a", "edit")], loaded("run-2"), "cs");
     expect(other[0]).toMatchObject({ language: "cs", text: "Upravil kód." });
   });
 });

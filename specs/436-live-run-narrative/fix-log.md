@@ -126,3 +126,40 @@ damaged storage, blocked storage, the 500-run cap; server: a settings page loade
 Negative controls: stamps not stored -> 3 web tests fail; `PUT` taking the body's language -> the
 server test fails. `npm run check`: 635 passed, 2 skipped. e2e 436 passed (1.4 min), us7 Q3 and
 us8 passed.
+
+### Review 2 (refute-first agent, at a7fde0c7) - MUST 1, SHOULD 2, NOTE 3
+
+Review 1's fixes confirmed (stamps never dropped, PUT keeps the language, negative controls fail
+as recorded); `npm run check` 635 / 0, us7 Q3 + 436 passed; stamps measured on all 275 real traces:
+at most 111 bubbles and 1.9 KB per run; the 5 s re-read of a "running" record costs nothing.
+
+- MUST A - the stamps lived in one browser origin: another browser, `localhost` against
+  `127.0.0.1` (both accepted by the gate), and the 500-run cap re-told shown bubbles; the e2e even
+  asserted it after the restart (another port). The same narrowing of decision 2 one level up -
+  not the review-1 finding unchanged (that was "a page"). Fixed: the server keeps each run's stamps
+  in its state folder (`narrative/<run id>.json`; `GET` / `POST /api/runs/<id>/narrative-stamps`;
+  the run id pattern guards the name; a stored stamp wins; written only when a key is new; no cap).
+  The page loads them before telling anything and posts the stamps of new bubbles (again after a
+  failed post); the browser storage is no longer used. The e2e after the restart now expects the
+  English first bubble and the Czech last one.
+- SHOULD B - failures told as successes: an unresolved non-critical `fail` became "expected" (a
+  failed review agent read "The independent review is finished."); a failed commit, translation or
+  backlog change read as done. Fixed: such a `fail` is a warning; commit, translate, backlog,
+  agent, review, docs and look-up have a sentence for a warning / failure in both languages (a test
+  checks that it differs from the success sentence for every kind, mark and language); a new Inbox
+  item is a separate mark `attention`, so a refused backlog change is no longer "something new for
+  the maintainer".
+- SHOULD C - review 1's edit marks kept an edit cut off by a restart running for ever. Fixed: a
+  child is running only while its group runs.
+- NOTE - over 6000 story entries the story drops old routine entries; a bubble whose first entry
+  is dropped gets a new key and the current language: accepted, rare (the longest of the 275
+  traces is far below; recorded in the closing report as a limit).
+- NOTE - a failure resolved later can merge or split bubbles; a split-off part is a new bubble:
+  accepted (its content is told anew, the old bubble keeps its language).
+- NOTE - a tab with cached settings stamps in the old language until it gets the focus: accepted,
+  consistent with "first stamp wins"; recorded as an edge case in the spec.
+
+Negative controls: newest-stamp-wins on the server -> the server stamps test fails; `fail` ->
+`expected` -> the shared "never tells a failure as a success" test fails; edit children always
+running -> the "cut off by a restart" test fails. `npm run check`: 641 passed, 2 skipped; us7 Q3,
+us7 436 and us8 passed (3.6 min).

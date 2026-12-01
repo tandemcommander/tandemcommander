@@ -45,9 +45,10 @@ export type BeatTone = "progress" | "ok" | "warn" | "fail" | "pause";
 
 /**
  * The outcome of one counted step: passed, an open failure, a failure a later step fixed, a planned
- * failure (measuring the problem, a negative control), a warning, still running.
+ * failure (measuring the problem, a negative control), a warning (it did not go through cleanly),
+ * done but asking for the maintainer's attention (a new Inbox item, a person step), still running.
  */
-export type BeatMark = "ok" | "fail" | "fixed" | "expected" | "warn" | "running";
+export type BeatMark = "ok" | "fail" | "fixed" | "expected" | "warn" | "attention" | "running";
 
 /** One message of the narrative, before it is told in a language. */
 export interface NarrativeBeat {
@@ -195,10 +196,12 @@ function markOf(e: StoryEntry): BeatMark {
     case "warn":
       return PLANNED_LABELS.has(e.label) && PLANNED_NOTE.test(e.title) ? "expected" : "warn";
     case "fail":
-      return e.resolved ? "fixed" : e.critical ? "fail" : "expected";
+      // A failure the run does not count as critical (a helper's error) is still no success
+      // (review 2); planned failures reach the story as warnings with their note.
+      return e.resolved ? "fixed" : e.critical ? "fail" : "warn";
     default:
       // Done, but it asks for the maintainer's attention (a new item, a person step).
-      return e.critical && !e.resolved ? "warn" : "ok";
+      return e.critical && !e.resolved ? "attention" : "ok";
   }
 }
 
@@ -246,8 +249,11 @@ function add(draft: Draft, e: StoryEntry, counted: boolean): void {
   beat.endedAt = e.endedAt ?? e.at ?? beat.endedAt;
   if (!counted) return;
   if (beat.kind === "edit" && e.kind === "group") {
-    // One mark per edit; a call the tool refused and the agent repeated is routine, not a warning.
-    for (const child of e.children) beat.marks.push(child.outcome === "running" ? "running" : "ok");
+    // One mark per edit; a call the tool refused and the agent repeated is routine, not a warning; a
+    // call cut off by a restart (the group no longer runs) is not running (review 2).
+    const groupRuns = e.outcome === "running";
+    for (const child of e.children)
+      beat.marks.push(groupRuns && child.outcome === "running" ? "running" : "ok");
     for (let i = e.children.length; i < e.childCount; i++) beat.marks.push("ok");
     beat.count = beat.marks.length;
     return;
@@ -279,7 +285,8 @@ function finish(draft: Draft, last: boolean): NarrativeBeat {
   else if (beat.kind === "restart") beat.tone = "warn";
   else if (marks.includes("fail")) beat.tone = "fail";
   else if (beat.running) beat.tone = "progress";
-  else if (marks.includes("fixed") || marks.includes("warn")) beat.tone = "warn";
+  else if (marks.includes("fixed") || marks.includes("warn") || marks.includes("attention"))
+    beat.tone = "warn";
   else beat.tone = "ok";
   return beat;
 }
@@ -345,6 +352,8 @@ export interface BeatCounts {
   expected: number;
   /** Warnings. */
   warn: number;
+  /** Done, for the maintainer's attention. */
+  attention: number;
   /** Still running. */
   running: number;
 }
@@ -363,6 +372,7 @@ export function beatCounts(beat: NarrativeBeat): BeatCounts {
     fixed: 0,
     expected: 0,
     warn: 0,
+    attention: 0,
     running: 0,
   };
   for (const m of beat.marks) counts[m]++;
@@ -500,25 +510,31 @@ const ENGLISH: Language = {
           return "The reviewer found problems that must be fixed before the work can be closed.";
         if (c.running > 0) return "An independent reviewer examines the change and looks for mistakes…";
         if (c.fixed > 0) return "The problems the reviewer found are fixed.";
+        if (c.warn > 0) return "The review did not finish cleanly.";
         return "The independent review is finished.";
       case "agent":
         if (c.running > 0) return "A helper is working on a part of the task…";
+        if (c.warn > 0 || c.fail > 0) return "A helper ran into a problem.";
         return n === 1 ? "A helper finished a part of the task." : `Helpers finished ${n} parts of the task.`;
       case "docs":
-        return c.running > 0
-          ? "It works on the feature's documents…"
-          : "The feature's documents are updated.";
+        if (c.running > 0) return "It works on the feature's documents…";
+        if (c.warn > 0 || c.fail > 0) return "Work on the feature's documents did not go through cleanly.";
+        return "The feature's documents are updated.";
       case "commit":
+        if (c.running > 0) return "It saves the work so far…";
+        if (c.warn > 0 || c.fail > 0) return "Saving the work did not go through.";
         return n === 1 ? "It saved the work so far." : `It saved the work so far (${n} times).`;
       case "backlog":
-        return c.warn > 0
+        if (c.warn > 0 || c.fail > 0) return "A change to the backlog did not go through.";
+        return c.attention > 0
           ? "It recorded something new in the backlog for the maintainer to look at."
           : "It updated the backlog.";
       case "translate":
-        return c.running > 0
-          ? "It translates the program's new texts into the other languages…"
-          : "The program's new texts are translated.";
+        if (c.running > 0) return "It translates the program's new texts into the other languages…";
+        if (c.warn > 0 || c.fail > 0) return "Translating the new texts did not go through.";
+        return "The program's new texts are translated.";
       case "lookup":
+        if (c.warn > 0 || c.fail > 0) return "A look-up on the web did not work.";
         return "It looked something up on the web.";
       case "decision":
         return n === 1
@@ -544,6 +560,7 @@ const ENGLISH: Language = {
       c.fixed > 0 && `${c.fixed} fixed later`,
       c.expected > 0 && `${c.expected} failed as expected`,
       c.warn > 0 && `${c.warn} with a warning`,
+      c.attention > 0 && `${c.attention} for the maintainer`,
       c.running > 0 && `${c.running} running`,
     ];
     switch (beat.kind) {
@@ -646,23 +663,31 @@ const CZECH: Language = {
         if (c.fail > 0) return "Posuzovatel našel problémy, které se musí opravit, než se práce uzavře.";
         if (c.running > 0) return "Nezávislý posuzovatel prověřuje změnu a hledá chyby…";
         if (c.fixed > 0) return "Problémy, které posuzovatel našel, jsou opravené.";
+        if (c.warn > 0) return "Posudek neskončil čistě.";
         return "Nezávislý posudek je hotový.";
       case "agent":
         if (c.running > 0) return "Pomocník pracuje na části úkolu…";
+        if (c.warn > 0 || c.fail > 0) return "Pomocník narazil na problém.";
         return n === 1 ? "Pomocník dokončil část úkolu." : `Pomocníci dokončili části úkolu (${n}).`;
       case "docs":
-        return c.running > 0 ? "Pracuje na dokumentech funkce…" : "Dokumenty funkce jsou aktualizované.";
+        if (c.running > 0) return "Pracuje na dokumentech funkce…";
+        if (c.warn > 0 || c.fail > 0) return "Práce na dokumentech funkce neprošla čistě.";
+        return "Dokumenty funkce jsou aktualizované.";
       case "commit":
+        if (c.running > 0) return "Ukládá dosavadní práci…";
+        if (c.warn > 0 || c.fail > 0) return "Uložení práce neprošlo.";
         return n === 1 ? "Uložil dosavadní práci." : `Uložil dosavadní práci (${n}×).`;
       case "backlog":
-        return c.warn > 0
+        if (c.warn > 0 || c.fail > 0) return "Změna backlogu neprošla.";
+        return c.attention > 0
           ? "Zapsal do backlogu něco nového, na co se má správce podívat."
           : "Aktualizoval backlog.";
       case "translate":
-        return c.running > 0
-          ? "Překládá nové texty programu do dalších jazyků…"
-          : "Nové texty programu jsou přeložené.";
+        if (c.running > 0) return "Překládá nové texty programu do dalších jazyků…";
+        if (c.warn > 0 || c.fail > 0) return "Překlad nových textů neprošel.";
+        return "Nové texty programu jsou přeložené.";
       case "lookup":
+        if (c.warn > 0 || c.fail > 0) return "Vyhledání na webu nevyšlo.";
         return "Něco si vyhledal na webu.";
       case "decision":
         return n === 1 ? "Rozhodl se a zapsal proč." : `Učinil ${n} rozhodnutí a zapsal proč.`;
@@ -686,6 +711,7 @@ const CZECH: Language = {
       c.fixed > 0 && `opravené později: ${c.fixed}`,
       c.expected > 0 && `selhané podle očekávání: ${c.expected}`,
       c.warn > 0 && `s varováním: ${c.warn}`,
+      c.attention > 0 && `pro správce: ${c.attention}`,
       c.running > 0 && `běží: ${c.running}`,
     ];
     switch (beat.kind) {
