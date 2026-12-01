@@ -10,7 +10,10 @@
  * entries, the decisions of the spec, the gallery (viewer with arrow keys and Escape), the change
  * map, the documents, and the Chat view, whose message reaches claude with the live snapshot first;
  * a line the run writes shows in the story within 3 s (SC-003); axe finds no WCAG AA violation in
- * either theme on the Overview, Story and Chat views. `BACKLOG_APP_E2E_SHOTS=<folder>` saves
+ * either theme on the Overview, Story, Narrative and Chat views. The Narrative view (feature 436) tells
+ * the replay in plain language; a language switch while the run works keeps the bubbles shown in
+ * English and tells the later ones in Czech; the choice holds for the ended run's page and after the
+ * app restarts. `BACKLOG_APP_E2E_SHOTS=<folder>` saves
  * screenshots.
  */
 
@@ -94,12 +97,21 @@ test.beforeEach(async () => {
   fixture = fixtureRepo();
   plan = join(fixture.root, "..", `${fixture.root.split(/[\\/]/).pop()}-plan.json`);
   chatInput = join(fixture.root, "..", `${fixture.root.split(/[\\/]/).pop()}-chat.txt`);
-  app = await startApp(fixture.root, {
+  app = await startApp(fixture.root, appEnv());
+});
+
+/**
+ * The environment the app of these tests runs with (also for a restart on the same fixture).
+ *
+ * @returns The variables.
+ */
+function appEnv(): Record<string, string> {
+  return {
     FAKE_CLAUDE_PLAN: plan,
     BACKLOG_APP_CLAUDE: join(APP_DIR, "packages", "server", "test", "fixtures", "fake-claude-chat.mjs"),
     FAKE_CHAT_STDIN_FILE: chatInput,
-  });
-});
+  };
+}
 
 test.afterEach(() => {
   try {
@@ -180,6 +192,17 @@ test("Q3: the live run reads as a dashboard - story, progress, figures, critical
   await expect(story).toContainText(MARKER, { timeout: 3000 });
   await shot(page, "415-live-story");
 
+  // The narrative tells the same run in plain words: phases, the build fixed later, the checks, the
+  // review - never a tool name, a path or a command (feature 436).
+  await page.getByRole("tab", { name: "Narrative" }).click();
+  const narrative = page.getByRole("log", { name: "The narrative of the run" });
+  await expect(narrative).toContainText("It saved the work so far.", { timeout: 10_000 });
+  for (const text of await narrative.locator("article").allInnerTexts())
+    expect(text).not.toMatch(
+      /\b(?:Bash|PowerShell|build\.cmd|git commit|npm|backlog\.sh)\b|[\\/][\w.-]+\.(?:ts|cpp|md)\b/,
+    );
+  await shot(page, "436-live-narrative");
+
   // Figures: a price (reported, then estimated beyond), tokens, the usage limit.
   await page.getByRole("tab", { name: "Overview" }).click();
   const figures = page.getByRole("region", { name: "Live figures" });
@@ -259,9 +282,11 @@ test("Q3: the live run reads as a dashboard - story, progress, figures, critical
   for (const [scheme, view] of [
     ["light", "Overview"],
     ["light", "Story"],
+    ["light", "Narrative"],
     ["light", "Chat"],
     ["dark", "Overview"],
     ["dark", "Story"],
+    ["dark", "Narrative"],
     ["dark", "Chat"],
   ] as const) {
     await page.emulateMedia({ colorScheme: scheme });
@@ -315,4 +340,146 @@ test("Q3: the live run reads as a dashboard - story, progress, figures, critical
   await expect(page.getByRole("tab", { name: /^Chat/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Chat about the run" })).toHaveCount(0);
   await shot(page, "415-run-ended");
+});
+
+/**
+ * The bubbles the narrative shows now, by beat key.
+ *
+ * @param page - The page.
+ * @returns Language and text of each rendered bubble.
+ */
+async function bubbles(page: Page): Promise<Map<string, { lang: string; text: string; kind: string }>> {
+  const log = page.getByRole("log", { name: "The narrative of the run" });
+  const found = await log.locator("article").evaluateAll((nodes) =>
+    nodes.map((n) => ({
+      key: n.getAttribute("data-key") ?? "",
+      lang: n.getAttribute("lang") ?? "",
+      text: n.querySelector("p")?.textContent ?? "",
+      kind: n.getAttribute("data-kind") ?? "",
+    })),
+  );
+  return new Map(found.map((b) => [b.key, { lang: b.lang, text: b.text, kind: b.kind }]));
+}
+
+test("436: the narrative's language - a switch tells only what follows, and it is remembered", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  // A slower replay than Q3's: the switch must fall in the middle of the run.
+  writePlan(plan, [
+    {
+      do: "replay",
+      trace: join(APP_DIR, "e2e", "fixtures", "live-run-trace.jsonl"),
+      feature: join(APP_DIR, "e2e", "fixtures", "live-feature"),
+      branch: "415-live-dash",
+      pace: 1.2,
+      hold: 5,
+      then: "close",
+    },
+  ]);
+  await openApp(page, app, "/loop");
+  await page.getByRole("button", { name: "Start the loop…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Start" }).click();
+  await expect.poll(() => status().live, { timeout: 30_000 }).toBe(true);
+  await page.goto(`${app.base}/live`);
+  await page.getByRole("tab", { name: "Narrative" }).click({ timeout: 20_000 });
+  const narrative = page.getByRole("log", { name: "The narrative of the run" });
+  const language = page.getByLabel("Language of the narrative");
+  await expect(language).toHaveValue("en");
+
+  // A few English bubbles, then the switch while the run works (before its review).
+  await expect(narrative).toContainText("It picks the item to work on", { timeout: 30_000 });
+  expect(traceText()).not.toContain("refute-first review");
+  const before = await bubbles(page);
+  expect([...before.values()].every((b) => b.lang === "en")).toBe(true);
+  await language.selectOption("cs");
+  await expect(language).toHaveValue("cs");
+
+  // The run goes on: the later bubbles are Czech, the earlier ones keep their English text.
+  await expect(narrative).toContainText("Nezávislý posuzovatel", { timeout: 60_000 });
+  // SC-002: the run's last step shows within 3 s of being written.
+  await expect.poll(() => traceText().includes("1a2b3c4"), { timeout: 60_000, intervals: [100] }).toBe(true);
+  await expect(narrative).toContainText("Uložil dosavadní práci.", { timeout: 3000 });
+  const after = await bubbles(page);
+  let kept = 0;
+  let told = 0;
+  for (const [key, bubble] of after) {
+    const old = before.get(key);
+    if (old) {
+      expect(bubble.lang, key).toBe("en");
+      kept++;
+    } else {
+      expect(bubble.lang, key).toBe("cs");
+      told++;
+    }
+  }
+  expect(told).toBeGreaterThan(0);
+  // The list follows the end: the earlier bubbles are scrolled away; scroll to the start to see them.
+  await narrative.locator("[data-virtuoso-scroller]").evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await expect(narrative.locator("article").first()).toHaveAttribute("lang", "en");
+  await expect(narrative.locator("article").first()).toContainText("The run is starting up.");
+  for (const [key, bubble] of await bubbles(page)) {
+    const old = before.get(key);
+    if (old) {
+      expect(bubble.lang, key).toBe("en");
+      // A phase bubble is word for word what it was; a work bubble may have grown, still in English.
+      if (old.kind === "phase") expect(bubble.text, key).toBe(old.text);
+      kept++;
+    }
+  }
+  expect(kept).toBeGreaterThan(0);
+  await shot(page, "436-narrative-switched");
+
+  // The choice is the app's setting: the ended run's page tells the whole run in Czech.
+  await expect
+    .poll(
+      async () =>
+        (
+          (await (
+            await fetch(`${app.base}/api/runs`, { headers: { Authorization: `Bearer ${app.token}` } })
+          ).json()) as { runs: { id: string; outcome: string }[] }
+        ).runs.find((r) => r.outcome === "closed" && !r.id.startsWith("runs-md-"))?.id ?? null,
+      { timeout: 120_000, intervals: [1000] },
+    )
+    .not.toBeNull();
+  const runs = (await (
+    await fetch(`${app.base}/api/runs`, { headers: { Authorization: `Bearer ${app.token}` } })
+  ).json()) as { runs: { id: string; outcome: string }[] };
+  const ended = runs.runs.find((r) => r.outcome === "closed" && !r.id.startsWith("runs-md-"))!;
+  // The run's own record may still say "running" for a moment after the journal row (then the page
+  // follows the end like a live run): wait until it is ended, as a reader opening it later finds it.
+  await expect
+    .poll(
+      async () =>
+        (
+          (await (
+            await fetch(`${app.base}/api/runs/${ended.id}`, {
+              headers: { Authorization: `Bearer ${app.token}` },
+            })
+          ).json()) as { outcome: string }
+        ).outcome,
+      { timeout: 60_000, intervals: [500] },
+    )
+    .not.toBe("running");
+  await page.goto(`${app.base}/runs/${ended.id}?view=narrative`);
+  const endedLog = page.getByRole("log", { name: "The narrative of the run" });
+  // An ended run opens at its start.
+  await expect(endedLog.locator("article").first()).toHaveAttribute("lang", "cs", { timeout: 20_000 });
+  await expect(endedLog.locator("article").first()).toContainText("Běh se spouští.");
+
+  // After a restart of the app the choice still holds.
+  app.stop();
+  app = await startApp(fixture.root, appEnv());
+  const settings = (await (
+    await fetch(`${app.base}/api/settings`, { headers: { Authorization: `Bearer ${app.token}` } })
+  ).json()) as { narrativeLanguage: string };
+  expect(settings.narrativeLanguage).toBe("cs");
+  await openApp(page, app, `/runs/${ended.id}?view=narrative`);
+  await expect(page.getByLabel("Language of the narrative")).toHaveValue("cs", { timeout: 20_000 });
+  await expect(
+    page.getByRole("log", { name: "The narrative of the run" }).locator("article").first(),
+  ).toHaveAttribute("lang", "cs");
+  await shot(page, "436-narrative-after-restart");
 });

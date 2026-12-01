@@ -121,11 +121,13 @@ async function measure(page: Page, view: string, size: string): Promise<Measure>
       const target =
         shown === "Story"
           ? panel.querySelector('[aria-label="The story of the run"]')
-          : shown === "Raw trace"
-            ? ([...panel.querySelectorAll("*")].find(scrolling) ?? null)
-            : shown === "Chat"
-              ? (panel.querySelector("form")?.parentElement ?? null)
-              : null;
+          : shown === "Narrative"
+            ? panel.querySelector('[aria-label="The narrative of the run"]')
+            : shown === "Raw trace"
+              ? ([...panel.querySelectorAll("*")].find(scrolling) ?? null)
+              : shown === "Chat"
+                ? (panel.querySelector("form")?.parentElement ?? null)
+                : null;
       if (target) fillGap = panelBox.bottom - target.getBoundingClientRect().bottom;
     }
     const list = [...document.querySelectorAll("body *")].filter(
@@ -336,6 +338,7 @@ test("the live run page never scrolls; each view has at most one scroll area", a
     .toEqual([
       "Overview",
       "Story",
+      "Narrative",
       "Critical",
       "Decisions",
       "Gallery",
@@ -539,7 +542,7 @@ test("the live run page never scrolls; each view has at most one scroll area", a
       expect
         .soft(r.panelGap ?? 99, `${where}: the view does not reach the page's bottom`)
         .toBeLessThanOrEqual(2);
-      if (["Story", "Raw trace", "Chat"].includes(r.view))
+      if (["Story", "Narrative", "Raw trace", "Chat"].includes(r.view))
         expect
           .soft(r.fillGap ?? 99, `${where}: the list or log does not fill the view`)
           .toBeLessThanOrEqual(2);
