@@ -34,6 +34,7 @@ By reading, at 63b13e7c (branch 446-viewer-find-codepage; the backlog-app files 
 - `specs/438-live-run-narrative/spec.md:140-141` FR-012: "by rules that read only what the run did, never invent - no AI service and no network request is involved". Clarification at :184: "by deterministic rules ... no AI" is marked "(autonomous run: conservative)". It is not one of the maintainer's decisions (:179-181).
 - The app already runs AI jobs: `tools/backlog-app/packages/server/src/ai/runner.ts:8` runs `claude -p` with read-only tools, no session on disk and a budget cap.
 - The README describes the view as "no AI, nothing leaves the machine": `tools/backlog-app/README.md:48-62`.
+- Probe messages are fixed sentences too: `run-narrative.ts:505-511` (English, e.g. :506 "Trying the program the way a person uses it found a problem.") and `:660-666` (Czech, :661). A probe beat counts only fail / running / fixed / expected / warn; what was tried and what failed are never passed on.
 
 ## Expected
 
@@ -44,3 +45,4 @@ Every work message of the Narrative view about changing code (and about studying
 - 2026-12-01 — created (source manual)
 - 2026-12-01 — moved to Next position 1
 - 2026-12-01 — planning conversation, auto-applied: The maintainer's second example (2026-12-01)
+- 2026-12-01 — planning conversation, auto-applied: Source of the maintainer's second example
