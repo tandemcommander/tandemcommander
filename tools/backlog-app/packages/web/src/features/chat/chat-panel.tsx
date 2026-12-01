@@ -11,7 +11,9 @@
  * maintainer), and the maintainer adds attachments to a message (a pasted screenshot, dropped or
  * chosen files), which are stored with the item first. Since feature 435 the transcript and the
  * composer keep to the reading column (`.reading-column`), centred; the scroll area and the
- * composer's border still span the panel.
+ * composer's border still span the panel. Since feature 437 an *Auto-apply* switch next to the
+ * composer lets the server apply the proposals of each finished reply itself (its default is a
+ * stored setting); the texts say what the mode in use does.
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,7 +38,7 @@ import {
   type Turn,
 } from "@backlog-app/shared";
 import { restoreDraft, useDraft } from "@/lib/drafts.ts";
-import { useItem } from "@/lib/queries.ts";
+import { useItem, useSettings } from "@/lib/queries.ts";
 import { droppedFiles, useAttachFiles } from "@/features/item/attachments.tsx";
 import { ProposalCard } from "./proposal-card.tsx";
 import { itemReason, useWriteAccess } from "@/features/gate/gate-banner.tsx";
@@ -380,6 +382,21 @@ export function ChatPanel({
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["chat", slug] }),
     onError: (error) => toast.error(errorText(error)),
   });
+  // Feature 437: the conversation's own Auto-apply choice, else the stored default.
+  const settings = useSettings();
+  // The switch follows the click at once (a controlled checkbox would snap back until the answer);
+  // a refusal shows the stored choice again.
+  const [clickedAuto, setClickedAuto] = useState<boolean | null>(null);
+  const autoApply = clickedAuto ?? conversation.data?.autoApply ?? settings.data?.chatAutoApply ?? false;
+  const setAutoApply = useMutation({
+    mutationFn: (on: boolean) => apiPost<Conversation>(`/api/items/${slug}/chat/auto-apply`, { on }),
+    onSuccess: (fresh) => {
+      queryClient.setQueryData(["chat", slug], fresh);
+      void queryClient.invalidateQueries({ queryKey: ["chat", slug] });
+    },
+    onError: (error) => toast.error(errorText(error)),
+    onSettled: () => setClickedAuto(null),
+  });
   const reset = useMutation({
     mutationFn: () => apiPost(`/api/items/${slug}/chat/reset`, {}),
     onSuccess: () => {
@@ -418,7 +435,9 @@ export function ChatPanel({
             <p className="text-sm text-muted-foreground">
               <MessageSquareTextIcon className="mr-1 inline size-4" aria-hidden />
               {intro ??
-                "Plan this item with Claude: ask what is unclear, settle the approach and your decisions, attach screenshots or logs (paste, drop or the paperclip). Claude reads the repository and proposes changes to the item as cards - nothing changes until you apply one."}
+                (autoApply
+                  ? "Plan this item with Claude: ask what is unclear, settle the approach and your decisions, attach screenshots or logs (paste, drop or the paperclip). Claude reads the repository and proposes changes to the item; with Auto-apply on they are applied as each reply ends - Undo in the change tray takes one back."
+                  : "Plan this item with Claude: ask what is unclear, settle the approach and your decisions, attach screenshots or logs (paste, drop or the paperclip). Claude reads the repository and proposes changes to the item as cards - nothing changes until you apply one.")}
             </p>
           ) : null}
           <ol className="flex flex-col gap-4">
@@ -578,9 +597,30 @@ export function ChatPanel({
             </div>
           </form>
           {attach.dialog}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <label className="flex items-center gap-1.5 text-xs">
+              <input
+                type="checkbox"
+                checked={autoApply}
+                disabled={setAutoApply.isPending || !conversation.data || !settings.data}
+                onChange={(e) => {
+                  setClickedAuto(e.target.checked);
+                  setAutoApply.mutate(e.target.checked);
+                }}
+              />
+              Auto-apply
+            </label>
+            <span className="text-xs text-muted-foreground">
+              {autoApply
+                ? "Claude's proposals are applied when each reply ends; what cannot be applied stays a card."
+                : "Each proposal waits as a card until you apply it."}
+            </span>
+          </div>
           <p className={cn("text-xs text-muted-foreground")}>
-            Claude reads the repository and proposes; only what you apply changes the item (through the change
-            tray, with undo). Attachments are stored with the item in the repository.
+            {autoApply
+              ? "Claude reads the repository and proposes; with Auto-apply on its proposals change the item at once (through the change tray, with undo)."
+              : "Claude reads the repository and proposes; only what you apply changes the item (through the change tray, with undo)."}{" "}
+            Attachments are stored with the item in the repository.
             {conversation.data && conversation.data.costUsd > 0
               ? ` Cost so far $${conversation.data.costUsd.toFixed(2)}.`
               : ""}

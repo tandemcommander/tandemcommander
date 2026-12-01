@@ -7,11 +7,22 @@
  * section, current and proposed values for fields, the whole new item for a split-off part - with
  * *Apply*, *Edit then apply* and *Dismiss*. Applying runs the backlog tool through the server like
  * every change (tray, undo, gate, frozen item); a section that changed since the proposal was made
- * is shown next to it and applied over only on request.
+ * is shown next to it and applied over only on request. With *Auto-apply* on (feature 437) the server
+ * applies a reply's proposals itself: one waiting for that is a short line, one applied
+ * automatically a collapsed line that expands to the card, and one the automatic apply had to leave
+ * is the full card with the reason.
  */
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, PencilIcon, SparklesIcon, XIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  LoaderIcon,
+  PencilIcon,
+  SparklesIcon,
+  XIcon,
+} from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
@@ -410,6 +421,23 @@ function EditDialog({
   );
 }
 
+/**
+ * What a proposal changes, in a few words: its kind and its target (feature 437).
+ *
+ * @param proposal - The proposal.
+ * @returns For example "Change a section - Decisions".
+ */
+export function proposalTitle(proposal: Proposal): string {
+  const payload = proposal.applied ?? proposal.payload;
+  if (!payload) return "Proposal";
+  if (payload.kind === "section") return `Change a section - ${payload.section}`;
+  if (payload.kind === "fields")
+    return `Change fields - ${Object.keys(payload.set)
+      .map((k) => FIELD_LABEL[k] ?? k)
+      .join(", ")}`;
+  return `New Inbox item - ${proposal.state === "applied" && proposal.outcome ? proposal.outcome : payload.title}`;
+}
+
 /** Labels of the states. */
 const STATE_LABEL: Record<Proposal["state"], string> = {
   open: "proposed",
@@ -445,6 +473,8 @@ export function ProposalCard({
     null,
   );
   const [lastPayload, setLastPayload] = useState<ProposalPayload | undefined>(undefined);
+  // An automatically applied proposal is a collapsed line until the maintainer opens it (437).
+  const [expanded, setExpanded] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
   const apply = useMutation({
     mutationFn: ({ payload, force }: { payload?: ProposalPayload; force?: boolean }) =>
@@ -504,6 +534,47 @@ export function ProposalCard({
       </div>
     );
   }
+  if (proposal.state === "open" && proposal.auto?.state === "pending") {
+    return (
+      <div
+        className="my-1 flex items-center gap-2 rounded-md border border-dashed px-2 py-1 text-xs text-muted-foreground"
+        aria-label={`Proposal ${proposal.id}`}
+      >
+        <LoaderIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
+        Applying automatically: {proposalTitle(proposal)}
+      </div>
+    );
+  }
+  const autoApplied = proposal.state === "applied" && proposal.auto?.state === "applied";
+  const toggle = autoApplied ? (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      className="inline-flex items-center gap-1 text-left font-medium hover:underline"
+      onClick={() => setExpanded((e) => !e)}
+    >
+      {expanded ? (
+        <ChevronDownIcon className="size-3.5" aria-hidden />
+      ) : (
+        <ChevronRightIcon className="size-3.5" aria-hidden />
+      )}
+      Auto-applied: {proposalTitle(proposal)}
+    </button>
+  ) : null;
+  if (autoApplied && !expanded) {
+    return (
+      <div
+        className="my-1 flex flex-wrap items-center gap-2 rounded-md border px-2 py-1 text-xs"
+        aria-label={`Proposal ${proposal.id}`}
+      >
+        <CheckIcon className="size-3.5 text-ok" aria-hidden />
+        {toggle}
+      </div>
+    );
+  }
+  // What the automatic apply had to leave to the maintainer, and why (feature 437).
+  const autoSkipped =
+    proposal.auto?.state === "skipped" && (proposal.state === "open" || proposal.state === "refused");
   const payload = proposal.applied ?? proposal.payload;
   const decided =
     proposal.state === "applied" || proposal.state === "dismissed" || proposal.state === "invalid";
@@ -522,15 +593,17 @@ export function ProposalCard({
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <SparklesIcon className="size-4 text-primary" aria-hidden />
-        <span className="font-medium">
-          {proposal.kind === "section"
-            ? "Change a section"
-            : proposal.kind === "fields"
-              ? "Change fields"
-              : proposal.kind === "new-item"
-                ? "New Inbox item"
-                : "Proposal"}
-        </span>
+        {toggle ?? (
+          <span className="font-medium">
+            {proposal.kind === "section"
+              ? "Change a section"
+              : proposal.kind === "fields"
+                ? "Change fields"
+                : proposal.kind === "new-item"
+                  ? "New Inbox item"
+                  : "Proposal"}
+          </span>
+        )}
         <Badge variant={proposal.state === "open" ? "primary" : "outline"}>
           {STATE_LABEL[proposal.state]}
         </Badge>
@@ -570,7 +643,16 @@ export function ProposalCard({
           in the Inbox.
         </p>
       ) : null}
-      {proposal.state === "refused" && proposal.outcome ? <Alert tone="bad">{proposal.outcome}</Alert> : null}
+      {autoSkipped ? (
+        <Alert tone={proposal.state === "refused" ? "bad" : "info"}>
+          Not applied automatically: {proposal.auto?.reason}
+        </Alert>
+      ) : null}
+      {proposal.state === "refused" &&
+      proposal.outcome &&
+      !(autoSkipped && proposal.auto?.reason === proposal.outcome) ? (
+        <Alert tone="bad">{proposal.outcome}</Alert>
+      ) : null}
       {stale ? (
         <Alert tone="info">
           The item changed since the proposal was made.

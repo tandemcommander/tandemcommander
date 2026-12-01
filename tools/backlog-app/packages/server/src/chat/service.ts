@@ -10,7 +10,8 @@
  * tool uses, the `result` of each turn). The process stays alive between turns and is ended after
  * an idle time, at `reset`, at `stop` and at the app's shutdown; a later message starts a new one
  * with `--resume <session-id>`. Tools are read-only (files and read-only git commands); nothing a
- * conversation does changes the backlog. Transcripts live in `chats/<slug>.json` of the app's
+ * conversation does changes the backlog - its proposals are applied through the app's write queue,
+ * by the maintainer or, with *Auto-apply* on, when the reply ends (feature 437). Transcripts live in `chats/<slug>.json` of the app's
  * state folder; every change of a turn reaches the page through {@link ChatService.subscribe}
  * and the app stream's `chat.changed`.
  */
@@ -36,9 +37,11 @@ import { runOperations, type ApplyAnswer } from "../ai/apply.ts";
 import type { Base } from "../backlog/write-queue.ts";
 import { showBlob } from "../repo/git.ts";
 import {
+  autoApplyReason,
   duplicateAppend,
   nextRev,
   payloadToApply,
+  proposalModeBlock,
   proposalOperations,
   recordProposals,
   staleness,
@@ -136,6 +139,10 @@ interface LiveChat {
   item: Item | null;
   /** `reported` before the running turn's outcomes block, or null when it carried none. */
   reportedBefore: number | null;
+  /** Whether *Auto-apply* was on when the running turn's message was sent (feature 437). */
+  autoApply: boolean;
+  /** `autoApplyTold` before the running turn's message (restored when the turn fails). */
+  toldBefore: boolean | null;
 }
 
 /**
@@ -371,6 +378,9 @@ export class ChatService {
   /** When the running turns' files were last written, by slug. */
   private readonly lastSave = new Map<string, number>();
 
+  /** The running automatic applies of each item's replies (feature 437). */
+  private readonly autoApplies = new Map<string, Promise<void>>();
+
   /**
    * Creates the service and prunes old archives.
    *
@@ -457,6 +467,17 @@ export class ChatService {
         turn.endedAt = turn.endedAt ?? new Date().toISOString();
       }
     }
+    // A proposal left waiting for its automatic apply is never applied later on its own (437).
+    for (const proposal of conversation.proposals) {
+      if (proposal.auto?.state === "pending") {
+        proposal.auto = {
+          state: "skipped",
+          reason: "the app stopped before it was applied",
+          at: new Date().toISOString(),
+        };
+        if (proposal.state === "open") proposal.rev = nextRev(conversation);
+      }
+    }
     this.conversations.set(slug, conversation);
     return conversation;
   }
@@ -480,7 +501,41 @@ export class ChatService {
       proposals: [],
       reported: 0,
       itemRevision: null,
+      autoApply: null,
+      autoApplyTold: null,
     };
+  }
+
+  /**
+   * Whether a conversation's proposals are applied automatically now (feature 437): its own
+   * choice, else the settings' default.
+   *
+   * @param conversation - The conversation.
+   * @returns True for *Auto-apply* on.
+   */
+  autoApplyOn(conversation: Conversation): boolean {
+    return conversation.autoApply ?? this.services.settings.settings().chatAutoApply;
+  }
+
+  /**
+   * Sets a conversation's own *Auto-apply* choice (feature 437); the settings' default is not
+   * changed.
+   *
+   * @param slug - The item.
+   * @param on - On, off, or null to follow the default.
+   * @returns The conversation.
+   */
+  setAutoApply(slug: string, on: boolean | null): Conversation {
+    const conversation = this.get(slug);
+    conversation.autoApply = on;
+    this.save(conversation);
+    const last = conversation.turns.at(-1);
+    this.services.ctx.hub.publish("chat.changed", {
+      slug,
+      turn: last?.id ?? 0,
+      state: last?.state ?? "done",
+    });
+    return conversation;
   }
 
   /**
@@ -556,6 +611,9 @@ export class ChatService {
    */
   async send(slug: string, text: string, attachments: string[] = []): Promise<Turn> {
     if (!(await this.known(slug))) throw new ApiError("not-found", "no such item on the board");
+    // The automatic applies of the last reply end first: their outcomes and the item they changed
+    // belong to this message (feature 437).
+    await this.autoApplies.get(slug);
     const conversation = this.get(slug);
     // The item as it is now: what this turn's proposals are made from (feature 429), the
     // attachments Claude may read, and whether it changed since the last message.
@@ -628,6 +686,11 @@ export class ChatService {
         ].join("\n"),
       );
     }
+    // The proposal mode, at the first message and whenever it changed (feature 437).
+    const autoApply = this.autoApplyOn(conversation);
+    const toldBefore = conversation.autoApplyTold;
+    if (first || toldBefore !== autoApply) blocks.push(proposalModeBlock(autoApply));
+    conversation.autoApplyTold = autoApply;
     if (named.length > 0) {
       blocks.push(
         [
@@ -670,6 +733,8 @@ export class ChatService {
     process.streamed = false;
     process.item = item;
     process.reportedBefore = outcomes ? reportedBefore : null;
+    process.autoApply = autoApply;
+    process.toldBefore = toldBefore;
     process.limit = setTimeout(
       () => void this.stop(slug, "the reply took longer than the time limit"),
       this.turnTimeoutMs,
@@ -712,6 +777,8 @@ export class ChatService {
       streamed: false,
       item: null,
       reportedBefore: null,
+      autoApply: false,
+      toldBefore: null,
     };
     const started = startProcess(
       command.file,
@@ -813,13 +880,16 @@ export class ChatService {
     live.turn = null;
     // Feature 429: the reply's proposal blocks (closed blocks only, also of a stopped reply).
     const conversation = this.get(live.slug);
-    recordProposals(conversation, turn, live.item);
-    // A turn that failed may never have reached Claude: its outcomes are told again (review 429).
+    const made = recordProposals(conversation, turn, live.item);
+    // A turn that failed may never have reached Claude: its outcomes are told again (review 429),
+    // and the proposal mode too (feature 437).
     if ((state === "failed" || state === "stopped") && live.reportedBefore !== null) {
       conversation.reported = Math.min(conversation.reported, live.reportedBefore);
     }
+    if (state === "failed" || state === "stopped") conversation.autoApplyTold = live.toldBefore;
     live.reportedBefore = null;
-    this.save(this.get(live.slug));
+    const toApply = this.markAutoApply(conversation, made, state, live.autoApply);
+    this.save(conversation);
     this.emit(
       state === "done"
         ? { kind: "done", slug: live.slug, turn: turn.id }
@@ -827,6 +897,101 @@ export class ChatService {
     );
     if (!live.ending && this.live.get(live.slug) === live) {
       live.idle = setTimeout(() => this.end(live), this.idleMs);
+    }
+    if (toApply.length > 0) this.startAutoApply(live.slug, conversation, toApply);
+  }
+
+  /**
+   * Marks the new proposals of a finished turn for the automatic apply (feature 437,
+   * `contracts/auto-apply.md`): with the mode on when the message was sent and now, the valid
+   * open ones wait for it (`pending`); a reply that did not finish, or one written while the mode
+   * was off, leaves them to the maintainer with the reason.
+   *
+   * @param conversation - The conversation (its proposals are changed in place).
+   * @param made - The turn's new proposals.
+   * @param state - How the turn ended.
+   * @param atSend - Whether the mode was on when the message was sent.
+   * @returns The ids to apply, in the reply's order.
+   */
+  private markAutoApply(
+    conversation: Conversation,
+    made: Proposal[],
+    state: Turn["state"],
+    atSend: boolean,
+  ): string[] {
+    const open = made.filter((p) => p.state === "open" && p.payload !== null);
+    if (open.length === 0) return [];
+    const now = this.autoApplyOn(conversation);
+    const at = new Date().toISOString();
+    if (state === "done" && atSend && now) {
+      for (const p of open) p.auto = { state: "pending", reason: null, at };
+      return open.map((p) => p.id);
+    }
+    let reason: string | null = null;
+    if (state !== "done" && (atSend || now)) reason = "the reply did not finish";
+    else if (state === "done" && !atSend && now) reason = "Auto-apply was off when the message was sent";
+    if (reason !== null) {
+      for (const p of open) {
+        p.auto = { state: "skipped", reason, at };
+        p.rev = nextRev(conversation);
+      }
+    }
+    return [];
+  }
+
+  /**
+   * Starts the automatic applies of a reply after those of the item's earlier replies.
+   *
+   * @param slug - The item.
+   * @param conversation - The conversation the proposals belong to.
+   * @param ids - The proposals, in the reply's order.
+   */
+  private startAutoApply(slug: string, conversation: Conversation, ids: string[]): void {
+    const before = this.autoApplies.get(slug) ?? Promise.resolve();
+    const chain = before.then(() => this.autoApplyAll(slug, conversation, ids)).catch(() => undefined);
+    this.autoApplies.set(slug, chain);
+    void chain.then(() => {
+      if (this.autoApplies.get(slug) === chain) this.autoApplies.delete(slug);
+    });
+  }
+
+  /**
+   * Applies a reply's proposals one after another through {@link ChatService.apply} - the
+   * *Apply* button's path, never forced over a changed section (feature 437). A proposal that
+   * cannot be applied stays for the maintainer with the reason; one the maintainer decided
+   * meanwhile is left as decided.
+   *
+   * @param slug - The item.
+   * @param conversation - The conversation.
+   * @param ids - The proposals, in order.
+   */
+  private async autoApplyAll(slug: string, conversation: Conversation, ids: string[]): Promise<void> {
+    for (const id of ids) {
+      // A reset archived the conversation: nothing more is applied from it.
+      if (!this.current(conversation)) return;
+      const proposal = conversation.proposals.find((p) => p.id === id);
+      if (proposal?.auto?.state !== "pending") continue;
+      if (proposal.state !== "open") {
+        proposal.auto = null;
+        this.save(conversation);
+        continue;
+      }
+      try {
+        await this.apply(slug, id, { base: {} }, true);
+      } catch (error) {
+        if (!this.current(conversation) || proposal.auto?.state !== "pending") continue;
+        // Read again: the state may have changed while the apply waited (TypeScript narrowed it).
+        const state = proposal.state as Proposal["state"];
+        if (state === "applied" || state === "dismissed") {
+          // The maintainer's own apply or dismissal won the race.
+          proposal.auto = null;
+        } else {
+          proposal.auto = { state: "skipped", reason: autoApplyReason(error), at: new Date().toISOString() };
+          proposal.rev = nextRev(conversation);
+        }
+        this.save(conversation);
+        this.services.ctx.hub.publish("chat.changed", { slug, turn: proposal.turn, state: "done" });
+      }
     }
   }
 
@@ -992,6 +1157,8 @@ export class ChatService {
    * @param slug - The planned item.
    * @param id - The proposal.
    * @param request - The view's revisions, an edited payload, `force` over a changed section.
+   * @param auto - True for the automatic apply (feature 437): the proposal is recorded as applied
+   *   automatically, or refused with its automatic apply skipped.
    * @returns The answer of the change and the proposal.
    * @throws ApiError `stale` (nothing written), `frozen-item`, `refused` (recorded), and the
    *   queue's errors.
@@ -1000,6 +1167,7 @@ export class ChatService {
     slug: string,
     id: string,
     request: { base: Base; payload?: ProposalPayload | undefined; force?: boolean | undefined },
+    auto = false,
   ): Promise<ApplyAnswer & { proposal: Proposal }> {
     const { conversation, proposal } = this.proposal(slug, id);
     if (proposal.state !== "open" && proposal.state !== "refused") {
@@ -1018,7 +1186,7 @@ export class ChatService {
     this.itemApplies.set(slug, chain);
     try {
       await before;
-      return await this.applyOnce(slug, conversation, proposal, request);
+      return await this.applyOnce(slug, conversation, proposal, request, auto);
     } finally {
       this.applying.delete(key);
       release();
@@ -1033,6 +1201,7 @@ export class ChatService {
    * @param conversation - The conversation the proposal belongs to.
    * @param proposal - The proposal.
    * @param request - The request.
+   * @param auto - True for the automatic apply (feature 437).
    * @returns The answer and the proposal.
    */
   private async applyOnce(
@@ -1040,8 +1209,21 @@ export class ChatService {
     conversation: Conversation,
     proposal: Proposal,
     request: { base: Base; payload?: ProposalPayload | undefined; force?: boolean | undefined },
+    auto: boolean,
   ): Promise<ApplyAnswer & { proposal: Proposal }> {
     const id = proposal.id;
+    // Decided while it waited in the item's queue (the maintainer's click, the automatic apply).
+    if (proposal.state !== "open" && proposal.state !== "refused") {
+      throw new ApiError("invalid-request", `the proposal is ${proposal.state}`);
+    }
+    /**
+     * Records the reason of an automatic apply's refusal with the refusal (feature 437).
+     *
+     * @param reason - The reason.
+     */
+    const skipped = (reason: string): void => {
+      if (auto) proposal.auto = { state: "skipped", reason, at: new Date().toISOString() };
+    };
     const payload = payloadToApply(proposal, request.payload);
     const changesItem = payload.kind !== "new-item";
     if (changesItem && this.services.gate().frozenSlug === slug) {
@@ -1054,6 +1236,7 @@ export class ChatService {
       const now = await this.services.tool.show(slug, this.services.source());
       const duplicate = duplicateAppend(payload, now);
       if (duplicate) {
+        skipped(duplicate);
         if (this.current(conversation)) this.decide(conversation, proposal, "refused", duplicate, null);
         throw new ApiError("refused", duplicate);
       }
@@ -1082,6 +1265,7 @@ export class ChatService {
       // The tool's refusal is the proposal's outcome (it may be edited and applied again); any
       // other error (gate, changed underneath, frozen) leaves it open.
       if (error instanceof ApiError && error.code === "refused" && this.current(conversation)) {
+        skipped(error.message);
         this.decide(conversation, proposal, "refused", error.message, null);
       }
       throw error;
@@ -1089,6 +1273,7 @@ export class ChatService {
     const created = payload.kind === "new-item" ? (answer.changes[0]?.slugs[0] ?? null) : null;
     // A conversation reset while the change ran is archived; its proposal is not written back over
     // the new conversation (review 429).
+    if (auto) proposal.auto = { state: "applied", reason: null, at: new Date().toISOString() };
     if (this.current(conversation)) this.decide(conversation, proposal, "applied", created, payload);
     return { ...answer, proposal };
   }
@@ -1149,6 +1334,7 @@ export class ChatService {
   async stopAll(): Promise<void> {
     await Promise.all([...this.live.keys()].map((slug) => this.stop(slug, "the app stopped")));
     await Promise.all([...this.dying]);
+    await Promise.all([...this.autoApplies.values()]);
   }
 
   /**

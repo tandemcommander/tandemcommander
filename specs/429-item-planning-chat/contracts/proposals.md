@@ -1,5 +1,8 @@
 # Contract: proposals of the planning conversation (feature 429)
 
+Feature 437 adds the *Auto-apply* mode (the server applies a finished reply's proposals itself, by
+the *Applying* path below, never forced): `specs/437-chat-auto-apply/contracts/auto-apply.md`.
+
 ## The block Claude writes
 
 ````text

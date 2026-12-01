@@ -432,6 +432,265 @@ describe("feature 429", () => {
     });
   });
 
+  // Feature 437: the Auto-apply mode (specs/437-chat-auto-apply/contracts/auto-apply.md).
+  describe("auto-apply (feature 437)", () => {
+    /**
+     * Stores the settings' default of Auto-apply through the settings route.
+     *
+     * @param on - The default.
+     * @returns The stored settings.
+     */
+    const setDefault = async (on: boolean): Promise<Record<string, unknown>> => {
+      const now = (await app.get("/api/settings")).json as Record<string, unknown>;
+      const response = await app.api.request("/api/settings", {
+        method: "PUT",
+        body: JSON.stringify({ ...now, chatAutoApply: on }),
+        headers: { "Content-Type": "application/json" },
+      });
+      expect(response.status).toBe(200);
+      return (await response.json()) as Record<string, unknown>;
+    };
+
+    /**
+     * The conversation once no proposal waits for its automatic apply.
+     *
+     * @returns The conversation.
+     */
+    const settled = async (): Promise<Conversation> => {
+      await until(async () => {
+        const c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+        return c.proposals.every((p) => p.auto?.state !== "pending");
+      });
+      return (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+    };
+
+    /**
+     * Sends a message without waiting for the reply.
+     *
+     * @param text - The message.
+     * @returns The turn id.
+     */
+    const sendOnly = async (text: string): Promise<number> => {
+      const sent = await app.post(`/api/items/${FTP}/chat/messages`, { text });
+      expect(sent.status, JSON.stringify(sent.json)).toBe(200);
+      return (sent.json as { id: number }).id;
+    };
+
+    /**
+     * Waits until a turn is no longer running.
+     *
+     * @param id - The turn.
+     * @returns The conversation then.
+     */
+    const ended = async (id: number): Promise<Conversation> => {
+      await until(async () => {
+        const c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+        const t = c.turns.find((x) => x.id === id);
+        return t !== undefined && t.state !== "running";
+      });
+      return settled();
+    };
+
+    it("the default is off, stored and read back; a conversation's own choice overrides it", async () => {
+      const first = (await app.get("/api/settings")).json as { chatAutoApply: boolean };
+      expect(first.chatAutoApply).toBe(false);
+      expect((await setDefault(true))["chatAutoApply"]).toBe(true);
+      expect(((await app.get("/api/settings")).json as { chatAutoApply: boolean }).chatAutoApply).toBe(true);
+      expect(app.services.settings.settings().chatAutoApply).toBe(true);
+      const conversation = app.services.chat.get(FTP);
+      expect(conversation.autoApply).toBeNull();
+      expect(app.services.chat.autoApplyOn(conversation)).toBe(true);
+      const off = await app.post(`/api/items/${FTP}/chat/auto-apply`, { on: false });
+      expect(off.status, JSON.stringify(off.json)).toBe(200);
+      expect((off.json as Conversation).autoApply).toBe(false);
+      // The default is unchanged; the choice survives a restart; a reset follows the default again.
+      expect(app.services.settings.settings().chatAutoApply).toBe(true);
+      expect(new ChatService(app.services).get(FTP).autoApply).toBe(false);
+      await talk("PROPOSE-DECISION");
+      expect((await settled()).proposals[0]).toMatchObject({ state: "open", auto: null });
+      expect(await section("Decisions")).toBeUndefined();
+      expect((await app.post(`/api/items/${FTP}/chat/reset`, {})).json).toMatchObject({ autoApply: null });
+      expect((await app.post(`/api/items/${FTP}/chat/auto-apply`, { on: "yes" })).status).toBe(400);
+    });
+
+    it("applies a section, a fields and a new-item proposal in order; undo from the tray takes them back", async () => {
+      await setDefault(true);
+      const traySize = (await tray()).pending.length;
+      await talk("Settle it. PROPOSE-DECISION PROPOSE-FIELDS PROPOSE-NEWITEM");
+      const c = await settled();
+      expect(c.proposals.map((p) => [p.id, p.kind, p.state, p.auto?.state])).toEqual([
+        ["1.1", "section", "applied", "applied"],
+        ["1.2", "fields", "applied", "applied"],
+        ["1.3", "new-item", "applied", "applied"],
+      ]);
+      expect(await section("Decisions")).toBe(
+        "- Keep the dialog modal - the maintainer decided (2026-11-29)",
+      );
+      const item = await show();
+      expect([item.severity, item.effort]).toEqual([4, "S"]);
+      const created = c.proposals[2]!.outcome!;
+      expect((await show(created)).section).toBe("Inbox");
+      // In the reply's order, one tray entry each.
+      const pending = (await tray()).pending.slice(traySize);
+      expect(pending.map((p) => p.summary)).toEqual([
+        expect.stringContaining("added to Decisions (planning)"),
+        expect.stringContaining("set severity, effort (planning)"),
+        expect.stringContaining("created in Inbox"),
+      ]);
+      // The next message, sent at once, carries the automatic outcomes (FR-009, FR-010).
+      await talk("And now?");
+      const told = lastMessage();
+      expect(told).toContain("- 1.1 applied automatically");
+      expect(told).toContain(`- 1.3 applied automatically as item ${created}`);
+      // Undo, newest first, takes every automatic change back.
+      for (const entry of [...pending].reverse()) {
+        const undone = await app.post("/api/tray/undo", { changeId: entry.id });
+        expect(undone.status, JSON.stringify(undone.json)).toBe(200);
+      }
+      expect(await section("Decisions")).toBeUndefined();
+      const back = await show();
+      expect([back.severity, back.effort]).not.toEqual([4, "S"]);
+      expect((await app.get(`/api/items/${created}`)).status).toBe(404);
+    });
+
+    it("never writes over a section changed while the reply was written: the proposal waits with the reason", async () => {
+      await setDefault(true);
+      process.env["FAKE_CHAT_MODE"] = "slow";
+      const id = await sendOnly("PROPOSE-EXPECTED");
+      const hand = await app.post(`/api/items/${FTP}/body/Expected`, {
+        base: {},
+        markdown: "Changed by hand.",
+      });
+      expect(hand.status, JSON.stringify(hand.json)).toBe(200);
+      const c = await ended(id);
+      expect(c.turns.find((t) => t.id === id)!.state).toBe("done");
+      expect(c.proposals[0]).toMatchObject({ state: "open", auto: { state: "skipped" } });
+      expect(c.proposals[0]!.auto!.reason).toContain("the item changed since Claude read it");
+      expect(await section("Expected")).toBe("Changed by hand.");
+      // The card's own Apply then shows the stale answer, as before.
+      const stale = await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} });
+      expect(stale.status).toBe(409);
+      delete process.env["FAKE_CHAT_MODE"];
+      await talk("next");
+      expect(lastMessage()).toContain(
+        "- 1.1 not applied automatically: the item changed since Claude read it",
+      );
+    });
+
+    it("a refusal of the tool leaves the proposal refused with the reason", async () => {
+      await setDefault(true);
+      await talk("PROPOSE-DECISION");
+      await settled();
+      await talk("again PROPOSE-DECISION");
+      const c = await settled();
+      const second = c.proposals.find((p) => p.id === "2.1")!;
+      expect(second).toMatchObject({ state: "refused", auto: { state: "skipped" } });
+      expect(second.auto!.reason).toContain("already holds this text");
+      expect((await section("Decisions"))?.split("\n")).toHaveLength(1);
+    });
+
+    it("the frozen item keeps its proposals for the maintainer, each with its reason", async () => {
+      await setDefault(true);
+      // A live run of the item, still on main (its start): the item is frozen and the gate closed.
+      writeRunLock(root, 0, FTP, "429-x");
+      await app.refresh();
+      await talk("PROPOSE-DECISION PROPOSE-NEWITEM");
+      const c = await settled();
+      expect(c.proposals[0]).toMatchObject({ state: "open", auto: { state: "skipped" } });
+      expect(c.proposals[0]!.auto!.reason).toContain("the item a run works on");
+      // A new item does not change the frozen item; here the closed gate keeps it back.
+      expect(c.proposals[1]).toMatchObject({ state: "open", auto: { state: "skipped" } });
+      expect(c.proposals[1]!.auto!.reason).toContain("read-only for a moment");
+      expect(await section("Decisions")).toBeUndefined();
+    });
+
+    it("a closed write gate leaves every proposal for the maintainer with the gate's reason", async () => {
+      await setDefault(true);
+      writeRunLock(root, 48, "some-item", "345-some-item");
+      await app.refresh();
+      expect(app.services.gate().writable).toBe(false);
+      await talk("PROPOSE-DECISION PROPOSE-NEWITEM");
+      const c = await settled();
+      for (const p of c.proposals) {
+        expect(p).toMatchObject({ state: "open", auto: { state: "skipped" } });
+        expect(p.auto!.reason).toContain("stale run lock");
+      }
+      expect(await section("Decisions")).toBeUndefined();
+    });
+
+    it("a stopped reply and a reply written with the mode off are not applied", async () => {
+      await setDefault(true);
+      process.env["FAKE_CHAT_MODE"] = "slow";
+      const id = await sendOnly("PROPOSE-DECISION");
+      // The blocks are in the reply 0.6 s in; the result comes 2 s later.
+      await until(() => app.services.chat.get(FTP).turns.at(-1)!.assistant.includes("tc-proposal"));
+      expect((await app.post(`/api/items/${FTP}/chat/stop`, {})).status).toBe(200);
+      let c = await ended(id);
+      expect(c.turns.at(-1)!.state).toBe("stopped");
+      expect(c.proposals[0]).toMatchObject({
+        state: "open",
+        auto: { state: "skipped", reason: "the reply did not finish" },
+      });
+      // Off when sent, on when the reply ends: Claude wrote it for review.
+      await setDefault(false);
+      const second = await sendOnly("PROPOSE-FIELDS");
+      await setDefault(true);
+      c = await ended(second);
+      expect(c.proposals.find((p) => p.turn === second)).toMatchObject({
+        state: "open",
+        auto: { state: "skipped", reason: "Auto-apply was off when the message was sent" },
+      });
+      expect(await section("Decisions")).toBeUndefined();
+    });
+
+    it("an invalid block is shown as before; a card applied by hand is not applied twice", async () => {
+      await setDefault(true);
+      await talk("PROPOSE-BAD PROPOSE-DECISION");
+      const c = await settled();
+      expect(c.proposals.find((p) => p.kind === "invalid")).toMatchObject({ state: "invalid", auto: null });
+      expect(c.proposals.find((p) => p.kind === "section")).toMatchObject({ state: "applied" });
+      expect((await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, { base: {} })).status).toBe(400);
+      expect((await section("Decisions"))?.split("\n")).toHaveLength(1);
+    });
+
+    it("after a restart a proposal left waiting is never applied on its own", async () => {
+      await talk("PROPOSE-DECISION");
+      const stored = app.services.chat.get(FTP);
+      const copy = structuredClone(stored);
+      copy.proposals[0]!.auto = { state: "pending", reason: null, at: new Date().toISOString() };
+      app.services.ctx.state.writeJson(`chats/${FTP}.json`, copy);
+      const fresh = new ChatService(app.services).get(FTP);
+      expect(fresh.proposals[0]).toMatchObject({
+        state: "open",
+        auto: { state: "skipped", reason: "the app stopped before it was applied" },
+      });
+      expect(await section("Decisions")).toBeUndefined();
+    });
+
+    it("a reset while the automatic applies run writes nothing into the new conversation", async () => {
+      await setDefault(true);
+      await talk("PROPOSE-TWO PROPOSE-FIELDS PROPOSE-NEWITEM");
+      expect((await app.post(`/api/items/${FTP}/chat/reset`, {})).status).toBe(200);
+      await app.services.chat.stopAll();
+      const fresh = new ChatService(app.services).get(FTP);
+      expect(fresh.turns).toHaveLength(0);
+      expect(fresh.proposals).toHaveLength(0);
+    });
+
+    it("Claude is told the mode at the first message and when it changes", async () => {
+      await talk("hello");
+      expect(lastMessage()).toContain("# Proposal mode (data)");
+      expect(lastMessage()).toContain("Auto-apply is OFF");
+      await talk("again");
+      expect(lastMessage()).not.toContain("# Proposal mode (data)");
+      expect((await app.post(`/api/items/${FTP}/chat/auto-apply`, { on: true })).status).toBe(200);
+      await talk("now on");
+      expect(lastMessage()).toContain("Auto-apply is ON");
+      await talk("still on");
+      expect(lastMessage()).not.toContain("# Proposal mode (data)");
+    });
+  });
+
   describe("attachments", () => {
     /**
      * Uploads a file.

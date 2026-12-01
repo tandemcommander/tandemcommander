@@ -209,6 +209,26 @@ export type NewItemProposal = z.infer<typeof NewItemProposalSchema>;
 /** States of a proposal. */
 export const PROPOSAL_STATES = ["open", "applied", "dismissed", "refused", "invalid"] as const;
 
+/** States of a proposal's automatic apply (feature 437). */
+export const PROPOSAL_AUTO_STATES = ["pending", "applied", "skipped"] as const;
+
+/**
+ * The automatic apply of a proposal (feature 437, `specs/437-chat-auto-apply/data-model.md`):
+ * waiting for its turn, applied automatically, or not applied automatically with the reason (the
+ * proposal then waits for the maintainer as a card).
+ */
+export const ProposalAutoSchema = z.object({
+  /** The state. */
+  state: z.enum(PROPOSAL_AUTO_STATES),
+  /** Why it was not applied automatically (null otherwise). */
+  reason: z.string().nullable(),
+  /** When the state was set (ISO). */
+  at: z.string(),
+});
+
+/** The automatic apply of a proposal. */
+export type ProposalAuto = z.infer<typeof ProposalAutoSchema>;
+
 /** A proposal as the conversation keeps it. */
 export const ProposalSchema = z.object({
   /** `<turn>.<n>`: the n-th block of the turn's reply. */
@@ -247,6 +267,8 @@ export const ProposalSchema = z.object({
   at: z.string(),
   /** When it was applied, dismissed or refused (ISO). */
   decidedAt: z.string().nullable(),
+  /** Its automatic apply (feature 437), or null when none was attempted. */
+  auto: ProposalAutoSchema.nullable().default(null),
 });
 
 /** A proposal. */

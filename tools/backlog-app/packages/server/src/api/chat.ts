@@ -4,14 +4,19 @@
 /**
  * @file Routes of the conversation about an item (feature 371,
  * `specs/371-backlog-app-live-editing/contracts/http-api-additions.md`): the transcript, the
- * item's context, a message, stop, reset, and the stream of the running reply. The slug is
- * validated by form; `send` checks the item against the board. The message text goes to claude
- * on stdin, never on a command line.
+ * item's context, a message, stop, reset, the Auto-apply choice (feature 437), and the stream of the
+ * running reply. The slug is validated by form; `send` checks the item against the board. The
+ * message text goes to claude on stdin, never on a command line.
  */
 
 import { Hono, type Context } from "hono";
 import { streamSSE } from "hono/streaming";
-import { ChatMessageRequestSchema, ProposalApplyRequestSchema, type Turn } from "@backlog-app/shared";
+import {
+  ChatAutoApplyRequestSchema,
+  ChatMessageRequestSchema,
+  ProposalApplyRequestSchema,
+  type Turn,
+} from "@backlog-app/shared";
 import type { Services } from "../services.ts";
 import type { ChatEvent } from "../chat/service.ts";
 import { param, readBody, SLUG_PATTERN } from "./common.ts";
@@ -59,6 +64,13 @@ export function chatRoutes(services: Services): Hono {
     const slug = slugOf(c);
     const id = param(c.req.param("id"), /^\d{1,4}\.\d{1,3}$/, "proposal");
     return c.json(chat.dismiss(slug, id));
+  });
+
+  // Feature 437: the conversation's own Auto-apply choice (null follows the settings' default).
+  app.post("/items/:slug/chat/auto-apply", async (c) => {
+    const slug = slugOf(c);
+    const body = await readBody(c, ChatAutoApplyRequestSchema);
+    return c.json(chat.setAutoApply(slug, body.on));
   });
 
   app.post("/items/:slug/chat/stop", async (c) => c.json(await chat.stop(slugOf(c))));
