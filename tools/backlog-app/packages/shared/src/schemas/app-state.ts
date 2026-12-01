@@ -11,7 +11,7 @@
 
 import { z } from "zod";
 
-/** The languages the run's narrative is told in (feature 436): English and Czech. */
+/** The languages the run's narrative is told in (feature 438): English and Czech. */
 export const NARRATIVE_LANGUAGES = ["en", "cs"] as const;
 
 /** One language of the narrative. */
@@ -226,7 +226,7 @@ export const SettingsSchema = z.object({
   /** When the maintainer last opened the app (ISO time), for "since your last visit". */
   lastVisit: z.string().nullable().default(null),
   /**
-   * The language of the run's narrative (feature 436). A value this version does not know reads as
+   * The language of the run's narrative (feature 438). A value this version does not know reads as
    * English and keeps the other settings (a failed field would discard the whole file).
    */
   narrativeLanguage: z.enum(NARRATIVE_LANGUAGES).catch("en"),
@@ -236,7 +236,7 @@ export const SettingsSchema = z.object({
 export type Settings = z.infer<typeof SettingsSchema>;
 
 /**
- * The settings a page may change one by one (`PATCH /api/settings`, feature 436): only the listed
+ * The settings a page may change one by one (`PATCH /api/settings`, feature 438): only the listed
  * fields are written, so a change from a view never overwrites a setting changed elsewhere.
  */
 export const SettingsPatchSchema = z
@@ -250,7 +250,7 @@ export const SettingsPatchSchema = z
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;
 
 /**
- * The languages the narrative's bubbles of one run were first shown in (feature 436): the language
+ * The languages the narrative's bubbles of one run were first shown in (feature 438): the language
  * of each beat key. Kept by the server in the state folder (`narrative/<run id>.json`), so a bubble shown
  * once is never re-translated - in another tab, browser or address of the app, or after a restart.
  */

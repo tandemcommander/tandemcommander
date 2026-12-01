@@ -1,4 +1,4 @@
-# Contract - the narrative language setting (feature 436)
+# Contract - the narrative language setting (feature 438, carried over from 436)
 
 - `SettingsSchema.narrativeLanguage`: `"en" | "cs"`, default `"en"`; a stored value outside the
   list reads as `"en"` and the rest of `settings.json` is kept.

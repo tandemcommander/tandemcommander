@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /**
- * @file Unit test of what the Narrative view shows (feature 436): a language switch tells only the
+ * @file Unit test of what the Narrative view shows (feature 438): a language switch tells only the
  * beats that come after it - the bubbles shown keep their language, also when their count grows -
  * the stamps are kept per run in the page (never dropped) and taken from the server (a reload,
  * another tab, browser or address of the app: the stamp stored first wins), new stamps are sent

@@ -85,7 +85,7 @@ export class SettingsStore {
   }
 
   /**
-   * The languages the narrative's bubbles of a run were first shown in (feature 436).
+   * The languages the narrative's bubbles of a run were first shown in (feature 438).
    *
    * @param runId - The run (checked by the caller against the run id pattern).
    * @returns The stamps; empty for a run without any (or a damaged file).

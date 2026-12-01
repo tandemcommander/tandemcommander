@@ -57,7 +57,7 @@ export function runRoutes(services: Services): Hono {
     return c.json(services.runs.events(id, from));
   });
 
-  // Feature 436: the languages the narrative's bubbles were first shown in. A post adds the stamps
+  // Feature 438: the languages the narrative's bubbles were first shown in. A post adds the stamps
   // of bubbles not stamped yet; a stamp stored first wins, so a bubble is never re-translated.
   app.get("/runs/:id/narrative-stamps", (c) =>
     c.json({ stamps: services.settings.narrativeStamps(param(c.req.param("id"), RUN_ID_PATTERN, "run")) }),

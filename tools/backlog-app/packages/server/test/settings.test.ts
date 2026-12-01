@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /**
- * @file Tests of the narrative language setting (feature 436, `contracts/settings-api.md`): the
+ * @file Tests of the narrative language setting (feature 438, `contracts/settings-api.md`): the
  * one-setting `PATCH /api/settings` writes only the field it names, refuses anything else, and the
  * choice is in `settings.json` - still in effect for a new server on the same state folder (an app
  * restart); a stored value this version does not know reads as English and keeps every other

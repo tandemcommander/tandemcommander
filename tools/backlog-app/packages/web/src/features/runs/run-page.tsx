@@ -34,7 +34,7 @@ export function RunPage() {
     queryFn: ({ signal }) => apiGet<Run>(`/api/runs/${id}`, signal),
     // A run whose record still says "running" (the live run, or one whose journal row is just
     // written) is read again until it has ended: the page then stops ticking and following as a
-    // live run (feature 436, review 1).
+    // live run (feature 438, review 1).
     refetchInterval: (query) => (query.state.data?.outcome === "running" ? 5000 : false),
   });
   const trace = useTraceStream(run.data?.hasTrace ? id : null);

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /**
- * @file What the Narrative view shows (feature 436): the beats of a run told each in the language it
+ * @file What the Narrative view shows (feature 438): the beats of a run told each in the language it
  * was first shown in. The maintainer's decision - a message already shown is never re-translated -
  * holds wherever the run is opened: the server keeps each run's stamps
  * (`/api/runs/<id>/narrative-stamps`, read and added to; the state folder; a stamp stored first wins), so another tab,
