@@ -25,7 +25,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Area | Features |
 |------|----------|
 | Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428 |
-| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435 |
+| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
@@ -7426,3 +7426,44 @@ a few early ones are out of sequence).
   fix with a negative control that fails; `us4-chat` same window, `us8-live-layout` the dashboard's
   column, `us7` the draft beside a ready question; Playwright 45 -> 49 passed, vitest 590 / 0; six
   refute-first reviews (MUST 1 / 0 / 0 / 0 / 0 / 0, SHOULD 1 / 1 / 1 / 2 / 1 / 0 - fixed).
+- 437-chat-auto-apply: **every proposal of the item chat waited as a full card with a diff** - the
+  maintainer planning an item (371, 429) had to press *Apply* on each card, and nothing changed
+  until they did. Now an *Auto-apply* mode exists: a stored default in the settings (built-in off) and a
+  switch per conversation next to the composer. With it on, the server applies a finished reply's
+  valid proposals itself, in order, through the *Apply* path (write queue, tray with Undo, gate,
+  frozen item, duplicate append, staleness, never forced). Each applied proposal shows as a collapsed
+  line ("Auto-applied: Change a section - Decisions") that expands to the diff. A proposal that cannot
+  be applied stays a card with "Not applied automatically: <reason>" (stale, refused, frozen, gate,
+  reply not finished, mode switched during the reply, item unreadable at send, app stopped). Claude
+  is told the mode (a `# Proposal mode` block at the first message and on change; `chat.md` describes
+  both), and the outcomes say what was applied automatically. Traps:
+  - Auto-applying *Decisions* collides with 429's rule (the maintainer's, binding every run). Eight
+    review rounds narrowed it to the one safe form: a *Decisions* change is auto-applied only when
+    it adds new top-level list entries after the kept text, line by line with its inner blank lines.
+    A replacement that drops, rewords, reorders, comments out or fences a decision waits; so does a
+    sub-point, a lazy line or an indented paragraph after the last decision, and a new entry straight
+    after a paragraph. The item's log says `planning conversation, auto-applied:`. `CLAUDE.md`'s 429
+    line names the exception.
+  - `base: {}` (429's manual Apply) leaves a window between the stale check and the write: the
+    automatic apply pins `base.item` to the revision of its one read, and a hand edit in the window
+    refuses it.
+  - No automatic apply without the item read at send (`seen` would be empty, the stale guard off);
+    a dismissal is refused while an apply of the proposal runs (manual too - a named exception in
+    FR-007); a failed chain leaves cards, never "Applying automatically…" forever.
+  - A log line cut at 300 UTF-16 units split an emoji, and `backlog.py body` refused the lone
+    surrogate: cut on code points (CLAUDE.md "cut at a whole character").
+  - A controlled checkbox snaps back until the server answers: the switch keeps the clicked value
+    locally until the request settles.
+  - The main tree's `tools/backlog-app/node_modules` was emptied once during the run by an unknown
+    process (as in 435): restored with `npm ci --prefer-offline`; reviewers' copies run their own
+    `npm ci`, remove the `@backlog-app` junctions with `rmdir` first, and never use `git worktree
+    remove --force`.
+  Limits: a paragraph that ends in an indented line, or an unclosed HTML block, in the maintainer's own
+  *Decisions* can still absorb Claude's new entry (undo in the tray); a new entry that narrows an
+  earlier decision is applied (the prompt asks for the maintainer's own words). From backlog item
+  `item-chat-an-auto-apply-mode-that-applies-claude-s-proposals`. Server tests: the planning block
+  "auto-apply (feature 437)" (22 tests: default and switch, section / fields / new item in order with
+  undo, stale, window, refused, frozen, gate, stopped, mode at send and end, restart, reset, FR-010
+  wait, the Decisions rules, log cut); new e2e `us10-auto-apply.spec.ts`; vitest 590 -> 613, Playwright
+  49 -> 50; every fix with a negative control that fails; eight refute-first reviews (MUST 2 / 1 / 0 /
+  0 / 0 / 0 / 0 / 0, SHOULD 3 / 1 / 1 / 1 / 1 / 1 / 0 / 0 - fixed or recorded as limits).

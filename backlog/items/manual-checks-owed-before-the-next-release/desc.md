@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-11-30
+updated: 2026-12-01
 verified: -
 effort: M
 feature: -
@@ -118,6 +118,7 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Portable Devices with a USB stick (Windows lists it as a portable device too): Move a file and an empty folder from `pd:` onto the same folder seen through the stick's drive letter - refused with "This device is a storage drive ...", both stay; copy a OneDrive folder (cloud placeholders) from the disk to the phone - its files are copied, a junction is skipped (feature 433)
 - [ ] Portable Devices: type a target `pd:\<phone>\<storage>\<folder>` in the Copy dialog of a disk panel, and drag files from Explorer onto the phone's panel - both copy into that folder; Delete, Copy and F7 on the device list or on a storage are refused at once with "Only files and folders on a storage of a device ..." (feature 433)
 - [ ] Portables with a real Android phone (MTP): open a folder in the Portable Devices panel, then lock the phone's screen (or switch it from File transfer to Charging only) and press Ctrl+R - the program keeps responding, at most one "Error Changing Directory" box per folder level names the folder, and the panel ends in a folder above it (or on a disk if the phone is gone); it never has to be killed (feature 434)
+- [ ] Backlog app item chat with the real Claude (not the test fake): tick *Auto-apply* in an item's conversation and settle a decision - the reply ends with a collapsed line "Auto-applied: Change a section - Decisions" that expands to the diff, the item's log says `planning conversation, auto-applied: ...`, and Undo in the change tray takes the decision back; untick it and the next proposal is a card with *Apply* (feature 437)
 
 ## Log
 
@@ -153,3 +154,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-11-29 — added to Steps
 - 2026-11-30 — edited Steps
 - 2026-11-30 — added to Steps
+- 2026-12-01 — edited Steps
