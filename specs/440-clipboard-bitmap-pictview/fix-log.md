@@ -332,3 +332,27 @@ failing negative control). The next review decides; another MUST finding stops t
 
 Spec: FR-009 and an edge case (the Exif turn). `.\build.cmd` -> `BUILD SUCCEEDED`;
 `check_encoding.py --strict` -> 0.
+
+### Review 6 (independent agent, refute-first) - no MUST, no SHOULD, 2 NOTE
+
+Re-ran `pv440_probe.ps1` (PASS 23 / FAIL 0 / NOT DRIVEN 1). Built its own negative control
+(PictView alone from HEAD in a scratch worktree, `LoadCanceled = code == PVC_CANCELED;` - the
+reload after a skipped turn disabled): `seam-fail-25/50/75/100` FAIL (o6.jpg left 8000 x 6000,
+unturned), the real build PASS - FR-009's second half proven. Seam: Release `pictview.spl`
+(14:51:58, after the last source change) 0 hits for `TC_PROBE`, Debug 1; unset or too long ->
+the real clipboard path. `PastePending` cannot stay set (set only in the postponing branch,
+which always posts `CMD_PASTE`; posted messages precede input and `WM_PAINT`; loads never nest;
+traced: Ctrl+V with a file walk / a drop in both orders, with Reload, twice in a row, a held key,
+Esc + Ctrl+V); auto-mirror consistent; no reload loop; an undecodable image not retried. Callers
+enumerated (panel Ctrl+Shift+B, Ctrl+V / Shift+Ins, the restored entries - grayed during a load,
+`ProgressProcedure`'s list, `ShowOpenError`, `PVLoadFromClipboard` has no compiled caller); Save
+As still recognises `<Clipboard>`; the clipboard only read; no name or path cut.
+
+- NOTE 1 - only `seam-fail-100` landed in the decode window: **done** - the `seam-fail` delays
+  are now 0 / 25 / 50 / 75 / 100 / 150 / 300 / 600 ms; `pv440_probe.ps1` -> PASS 27 / FAIL 0 /
+  NOT DRIVEN 1 (`probe/result_after_r6.txt`).
+- NOTE 2 - known, unchanged: a paste replaces an unsaved capture / scan without asking (as File >
+  Open); a busy clipboard reads "The file cannot be opened." (existing texts, FR-007); a failed
+  Ctrl+V after an Esc-canceled load restarts that load (review 5 NOTE 1). Recorded.
+
+Review loop ends here: review 6 has no MUST or SHOULD finding.

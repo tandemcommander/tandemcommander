@@ -1,0 +1,35 @@
+pv440_probe (feature 440)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-01 15:07; desktop 'tc_probe_9284'; registry key existed True; backup SHA-256 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361
+
+paste-none OPEN   PASS        viewer title before Paste: 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\pic.png (40 x 30 x 16777216 colors - 100%) - PictView' (40x30)
+paste-none PASTE  PASS        clipboard: none (only its format and size were read; OpenClipboard from this desktop: error 5); after Paste title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\pic.png (40 x 30 x 16777216 colors - 100%) - PictView' (40x30); box: [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: The file cannot be opened. | [Button id=1] OK; clipboard sequence 144 -> 144
+paste-none END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+paste-loading PASTE  PASS        viewer seen after 60 ms, 3 x CMD_PASTE posted; boxes 3 (last: [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: The file cannot be opened. | [Button id=1] OK); alive True, responding True; title now 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\big.png (9000 x 7000 x 16777216 colors - 15%) - PictView' (9000x7000)
+paste-loading END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+bad-file   MSG    PASS        box: [#32770 'PictView Error'] [Static id=2477] Could not open file C:\Users\pavel\AppData\Local\Temp\tc440\p\img\bad.png: The image file is damaged or has an unknown structure. | [Button id=1] OK
+bad-file   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+seam-paste PASTE  PASS        title '<Clipboard> (200 x 100 x 16777216 colors - 100%) - PictView' (200x100); boxes none
+seam-turn-ctl TURN   PASS        no paste: title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\o6.jpg (6000 x 8000 x 16777216 colors - 13%) - PictView' (6000x8000)
+seam-turn-0 PASTE  PASS        paste posted 0 ms after the viewer appeared (29 ms): title '<Clipboard> (200 x 100 x 16777216 colors - 100%) - PictView' (200x100); boxes none
+seam-turn-50 PASTE  PASS        paste posted 50 ms after the viewer appeared (29 ms): title '<Clipboard> (200 x 100 x 16777216 colors - 100%) - PictView' (200x100); boxes none
+seam-turn-100 PASTE  PASS        paste posted 100 ms after the viewer appeared (29 ms): title '<Clipboard> (200 x 100 x 16777216 colors - 100%) - PictView' (200x100); boxes none
+seam-turn-150 PASTE  PASS        paste posted 150 ms after the viewer appeared (29 ms): title '<Clipboard> (200 x 100 x 16777216 colors - 100%) - PictView' (200x100); boxes none
+seam-turn-200 PASTE  PASS        paste posted 200 ms after the viewer appeared (29 ms): title '<Clipboard> (200 x 100 x 16777216 colors - 100%) - PictView' (200x100); boxes none
+seam-turn-300 PASTE  PASS        paste posted 300 ms after the viewer appeared (30 ms): title '<Clipboard> (200 x 100 x 16777216 colors - 100%) - PictView' (200x100); boxes none
+seam-turn-600 PASTE  PASS        paste posted 600 ms after the viewer appeared (30 ms): title '<Clipboard> (200 x 100 x 16777216 colors - 100%) - PictView' (200x100); boxes none
+seam-turn-1200 PASTE  PASS        paste posted 1200 ms after the viewer appeared (29 ms): title '<Clipboard> (200 x 100 x 16777216 colors - 100%) - PictView' (200x100); boxes none
+seam-paste END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+seam-fail-0 PASTE  PASS        failed paste posted 0 ms after the viewer appeared: title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\o6.jpg (6000 x 8000 x 16777216 colors - 13%) - PictView' (6000x8000); boxes [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: Not enough memory to process the image. | [Button id=1] OK
+seam-fail-25 PASTE  PASS        failed paste posted 25 ms after the viewer appeared: title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\o6.jpg (6000 x 8000 x 16777216 colors - 13%) - PictView' (6000x8000); boxes [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: Not enough memory to process the image. | [Button id=1] OK
+seam-fail-50 PASTE  PASS        failed paste posted 50 ms after the viewer appeared: title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\o6.jpg (6000 x 8000 x 16777216 colors - 13%) - PictView' (6000x8000); boxes [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: Not enough memory to process the image. | [Button id=1] OK
+seam-fail-75 PASTE  PASS        failed paste posted 75 ms after the viewer appeared: title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\o6.jpg (6000 x 8000 x 16777216 colors - 13%) - PictView' (6000x8000); boxes [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: Not enough memory to process the image. | [Button id=1] OK
+seam-fail-100 PASTE  PASS        failed paste posted 100 ms after the viewer appeared: title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\o6.jpg (6000 x 8000 x 16777216 colors - 13%) - PictView' (6000x8000); boxes [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: Not enough memory to process the image. | [Button id=1] OK
+seam-fail-150 PASTE  PASS        failed paste posted 150 ms after the viewer appeared: title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\o6.jpg (6000 x 8000 x 16777216 colors - 13%) - PictView' (6000x8000); boxes [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: Not enough memory to process the image. | [Button id=1] OK
+seam-fail-300 PASTE  PASS        failed paste posted 300 ms after the viewer appeared: title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\o6.jpg (6000 x 8000 x 16777216 colors - 13%) - PictView' (6000x8000); boxes [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: Not enough memory to process the image. | [Button id=1] OK
+seam-fail-600 PASTE  PASS        failed paste posted 600 ms after the viewer appeared: title 'C:\Users\pavel\AppData\Local\Temp\tc440\p\img\o6.jpg (6000 x 8000 x 16777216 colors - 13%) - PictView' (6000x8000); boxes [#32770 'PictView Error'] [Static id=2477] Could not open file <Clipboard>: Not enough memory to process the image. | [Button id=1] OK
+seam-fail  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+key        KEY    NOT DRIVEN  Ctrl+Shift+B needs a real keyboard (modifier state); it opens a viewer that posts the same CMD_PASTE - a person step
+Registry: restored; identical=True; SHA-256 before 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361 / after 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361
+
+Rows: PASS 27, FAIL 0, NOT DRIVEN 1. Left running: 0; fixture removed: True; registry restored+identical: True
