@@ -33,10 +33,10 @@
 
 ## Phase 5: Polish & cross-cutting
 
-- [ ] T013 Extend `e2e/us7-live-dashboard.spec.ts`: Narrative on the replay (the last step's beat within 3 s, SC-002), switch to Czech while live (old bubbles English, new Czech), the ended run's page in Czech, setting after an app restart, axe on Narrative in both themes
-- [ ] T014 [P] Extend `e2e/us8-live-layout.spec.ts`: Narrative in the row of views, one scroll area, filled
-- [ ] T015 [P] Describe the view in `README.md`
-- [ ] T016 Run `npm run check`, `npm run build`, the Playwright suite; record in `specs/436-live-run-narrative/fix-log.md`
+- [X] T013 Extend `e2e/us7-live-dashboard.spec.ts`: Narrative on the replay (the last step's beat within 3 s, SC-002), switch to Czech while live (old bubbles English, new Czech), the ended run's page in Czech, setting after an app restart, axe on Narrative in both themes
+- [X] T014 [P] Extend `e2e/us8-live-layout.spec.ts`: Narrative in the row of views, one scroll area, filled
+- [X] T015 [P] Describe the view in `README.md`
+- [X] T016 Run `npm run check`, `npm run build`, the Playwright suite; record in `specs/436-live-run-narrative/fix-log.md`
 
 ## Dependencies
 

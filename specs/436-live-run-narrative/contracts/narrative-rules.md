@@ -4,30 +4,34 @@
 
 ## narrate(entries) -> NarrativeBeat[]
 
-1. A `phase` entry always starts a new beat of kind `phase` (tone `fail` for `stopped`, `ok` for
-   `done`, else `progress` while it is the last phase, `ok` once a later beat exists).
-2. Every other entry has a kind (table below) or is routine.
+1. A `phase` entry always starts a new beat of kind `phase` (tone `fail` for `stopped`, else `ok`).
+   The run's first phase has no phase entry in the story (it starts in it): when the first entry is
+   not a phase, a phase beat for its phase is told first (key `<entry id>:phase`).
+2. Every other entry has a beat kind (table below) or is routine.
 3. A work entry joins the current beat when the current beat has the same kind and the same phase;
    otherwise it starts a new beat.
-4. A routine entry joins the current beat (no new beat) - unless the current beat is a phase beat,
-   then it starts (or joins) a `study` beat; a routine entry that is critical and not resolved is a
-   `problem` entry instead.
-5. Marks: `running` -> running; `ok` / `info` -> ok; `warn` -> warn; `fail` -> `fail` when the
-   entry is critical and not resolved, `fixed` when resolved, else `expected` (planned failure).
-   Edit groups count their edits (`childCount`), study beats their reads.
+4. A routine entry joins the current beat without counting; a READ / SEARCH group that comes right
+   after a phase beat starts (or a further one joins) a `study` beat, which counts the reads.
+5. Marks: a message entry that is critical -> `fail`, `fixed` once resolved (a review's MUST);
+   `running` -> running; a `warn` of a BUILD / TEST / CHECK / PROBE whose title carries the story's
+   planned-failure note ("failed while measuring the problem", "failed, as intended") -> `expected`,
+   any other `warn` -> warn; `fail` -> `fail` when critical and not resolved, `fixed` when resolved,
+   else `expected`; `ok` / `info` -> ok, or `warn` when the entry is critical and not resolved (a
+   new Inbox item, a person step). Edit beats count their edits (`childCount`), study beats their
+   reads.
 6. Tone: `fail` for `stop` / `problem` beats and for any open `fail` mark; `pause` for `limit`;
    `warn` for `restart` and for beats with `fixed` / `warn` marks; `progress` while running; `ok`
-   otherwise.
+   otherwise. `running`: a mark is running, or (edit / study) the newest beat has a call in flight.
 
 | Story entry | Beat kind |
 |---|---|
-| group EDIT | edit |
+| group EDIT | edit; `docs` in the document phases (specify .. analyze, close, merge, done) |
 | action BUILD | build |
 | action TEST, CHECK | check |
 | action PROBE, SCREENSHOT | probe |
 | agent REVIEW, message REVIEW | review |
 | agent AGENT | agent |
-| action SPEC KIT | docs |
+| action SPEC KIT | docs in the document phases, else routine (it only starts a phase) |
 | action COMMIT | commit |
 | action BACKLOG | backlog |
 | action TRANSLATE | translate |
@@ -36,7 +40,7 @@
 | limit | limit |
 | attempt (RESTART) | restart |
 | action STOP | stop |
-| turn / action with label ERROR, failed (critical) | problem |
+| any other entry that failed and is an ERROR or critical and unresolved | problem |
 | everything else (READ / SEARCH groups, GIT, SHELL, INFO, PLAN, MESSAGE, session, unreadable) | routine |
 
 ## tellBeat(beat, language) -> { text, caption }
@@ -47,4 +51,6 @@ the count line of the graphic ("5 checks · 4 passed · 1 failed"), empty for be
 
 ## LanguageStamps
 
-`languageOf(key, current)`: the stamped language of `key`; the first call stamps `current`.
+`languageOf(key, current)`: the stamped language of `key`; the first call stamps `current`. The web
+keeps one per run (`narrative-model.ts`, at most 4 runs) and tells a beat only once the settings
+are loaded.

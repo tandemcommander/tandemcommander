@@ -202,6 +202,7 @@ const NarrativeBubble = memo(function NarrativeBubble({ bubble }: { /** The bubb
         lang={language}
         data-tone={beat.tone}
         data-kind={beat.kind}
+        data-key={beat.key}
         className={cn(
           "max-w-[44rem] min-w-0 flex-1 rounded-2xl rounded-tl-sm border px-3.5 py-2 shadow-xs",
           phase ? "border-primary/30 bg-primary/6" : tone.bubble,
