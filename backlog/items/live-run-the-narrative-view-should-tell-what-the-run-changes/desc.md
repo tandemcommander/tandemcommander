@@ -20,7 +20,7 @@ reason: -
 
 ## Problem
 
-The maintainer follows a run in the backlog app's live dashboard through the Narrative view (feature 438), and it tells them almost nothing. Its messages are generic sentences fixed per kind of work: "It changed the code.", "It studied the code to understand how things work now.", "All 5 checks passed.". The run is changing code nearly all the time, so "It changed the code" carries no information. The view never says which part of the program the run is working on, what that part does, or what the change is meant to achieve. The maintainer wants a detailed account at a high level, like a manager's summary told as a story. For example: "It changed the code that receives a signal from the operating system and passes it on to the part that handles it, so that this part can work with it further." File names, paths, commands and the exact text written should still stay out.
+The maintainer follows a run in the backlog app's live dashboard through the Narrative view (feature 438), and it tells them almost nothing. Its messages are generic sentences fixed per kind of work: "It changed the code.", "It studied the code to understand how things work now.", "All 5 checks passed.". The run is changing code nearly all the time, so "It changed the code" carries no information. The view never says which part of the program the run is working on, what that part does, or what the change is meant to achieve. The maintainer wants a detailed account at a high level, like a manager's summary told as a story. For example: "It changed the code that receives a signal from the operating system and passes it on to the part that handles it, so that this part can work with it further."
 
 The same holds for trying the program: the maintainer saw "Zkouška programu tak, jak ho používá člověk, našla problém" ("Trying the program the way a person uses it found a problem"). That message is useless because it says neither what was tried nor what problem was found.
 
@@ -66,3 +66,4 @@ A bubble first shows the fixed sentence and is replaced by the AI description wh
 - 2026-12-01 — planning conversation, auto-applied: The maintainer agreed to model, cache, cap and fallback (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: Testable form of the decisions on fallback, cap and cache (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: The maintainer's answer to the leak-guard question (2026-12-01)
+- 2026-12-01 — planning conversation, auto-applied: Drop the 'no file names' wish - superseded by the maintainer's decision (2026-12-01)
