@@ -18,7 +18,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { ChangeResult, Conversation, Item, Proposal, Tray } from "@backlog-app/shared";
 import { ApiError } from "@backlog-app/shared";
 import { ChatService } from "../src/chat/service.ts";
-import { droppedDecisions } from "../src/chat/proposals.ts";
+import { droppedDecisions, proposalOperations } from "../src/chat/proposals.ts";
 import { checkRequest, MAX_UPLOAD_BODY_BYTES } from "../src/gate/rules.ts";
 import { SessionAuth } from "../src/gate/token.ts";
 import { fixtureRepo, writeRunLock } from "./helpers/fixture-repo.ts";
@@ -877,6 +877,60 @@ describe("feature 429", () => {
       } finally {
         Reflect.set(chat, "autoApplyAll", original);
       }
+    });
+
+    it("a log line is cut at a whole character, never inside an emoji (review 437, round 4)", async () => {
+      /** A lone half of a surrogate pair. */
+      const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+      for (const auto of [false, true]) {
+        for (let n = 250; n <= 290; n++) {
+          const reason = `${"x".repeat(n)}\u{1F600}tail`;
+          const [op] = proposalOperations(FTP, { kind: "fields", set: { severity: 4 }, reason }, auto);
+          const log = String(op!.texts!["log"]);
+          expect(lone.test(log), `n=${n} auto=${auto}`).toBe(false);
+          expect(Array.from(log).length).toBeLessThanOrEqual(300);
+        }
+      }
+      // Through the tool: the emoji at the cut of the maintainer's log line ("planning
+      // conversation: " is 23 characters, the cut at 300).
+      await talk("PROPOSE-FIELDS");
+      const reason = `${"x".repeat(276)}\u{1F600}tail`;
+      const applied = await app.post(`/api/items/${FTP}/chat/proposals/1.1/apply`, {
+        base: {},
+        payload: { kind: "fields", set: { severity: 4, effort: "S" }, reason },
+      });
+      expect(applied.status, JSON.stringify(applied.json)).toBe(200);
+      const stored = (await show()).log.at(-1)?.text ?? "";
+      expect(stored).toMatch(/^planning conversation: x+/u);
+      expect(lone.test(stored)).toBe(false);
+    });
+
+    it("the same decision saved by hand in the window is not written twice (review 437, round 4)", async () => {
+      await setDefault(true);
+      await inTheWindow(async () => {
+        const hand = await app.post(`/api/items/${FTP}/body/Decisions`, {
+          base: {},
+          markdown: "- Keep the dialog modal - the maintainer decided (2026-11-29)",
+        });
+        expect(hand.status, JSON.stringify(hand.json)).toBe(200);
+      }, "PROPOSE-DECISION");
+      const c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      expect(c.proposals[0]).toMatchObject({ state: "open", auto: { state: "skipped" } });
+      expect((await section("Decisions"))?.split("\n")).toHaveLength(1);
+    });
+
+    it("the maintainer's own refused attempt replaces the automatic apply's old reason (review 437, round 4)", async () => {
+      await setDefault(true);
+      await talk("PROPOSE-DECISION");
+      await settled();
+      await talk("again PROPOSE-DECISION");
+      expect((await settled()).proposals.find((p) => p.id === "2.1")).toMatchObject({
+        state: "refused",
+        auto: { state: "skipped" },
+      });
+      expect((await app.post(`/api/items/${FTP}/chat/proposals/2.1/apply`, { base: {} })).status).toBe(422);
+      const c = (await app.get(`/api/items/${FTP}/chat`)).json as Conversation;
+      expect(c.proposals.find((p) => p.id === "2.1")).toMatchObject({ state: "refused", auto: null });
     });
 
     it("Claude is told the mode at the first message and when it changes", async () => {

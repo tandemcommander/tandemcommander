@@ -194,7 +194,9 @@ the message sent to Claude names the active mode.
   to the diff of an applied card; a proposal waiting for its automatic apply is shown as a short line
   saying so.
 - **FR-007**: With *Auto-apply* off, recording, showing, applying, editing and dismissing proposals
-  MUST behave exactly as before this feature.
+  MUST behave exactly as before this feature - with one deliberate exception (review 437, round 3):
+  a dismissal while an apply of the same proposal is running is refused (`busy`) instead of being
+  accepted and then written over.
 - **FR-008**: The empty-state text and the note under the composer MUST describe the mode in use; the
   instructions Claude gets (its prompt) MUST describe both modes, and the messages MUST tell Claude the
   active mode at the first message and whenever it changed.

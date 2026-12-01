@@ -207,7 +207,11 @@ function logLine(reason: string, auto = false): string {
     .replace(/\s+/g, " ")
     .trim();
   const source = auto ? "planning conversation, auto-applied" : "planning conversation";
-  return `${source}: ${one || "applied a proposal"}`.slice(0, 300);
+  // Cut at a whole character, never inside a surrogate pair (review 437, round 4: a lone half of
+  // an emoji made the backlog tool refuse the line).
+  return Array.from(`${source}: ${one || "applied a proposal"}`)
+    .slice(0, 300)
+    .join("");
 }
 
 /**

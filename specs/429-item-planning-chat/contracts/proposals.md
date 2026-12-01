@@ -2,6 +2,7 @@
 
 Feature 437 adds the *Auto-apply* mode (the server applies a finished reply's proposals itself, by
 the *Applying* path below, never forced): `specs/437-chat-auto-apply/contracts/auto-apply.md`.
+Since 437 a dismissal is refused (409 `busy`) while an apply of the same proposal runs.
 
 ## The block Claude writes
 

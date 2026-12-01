@@ -201,3 +201,26 @@ round-3 reviewer's scratch folder held no junction, and nothing in the app's cod
 `node_modules`; the cause is unknown. Restored with `npm ci --prefer-offline` (569 packages from the
 cache, lockfile unchanged), then `npm run check` 610 passed / 2 skipped, exit 0, and the whole e2e
 suite 50 passed, exit 0; `node_modules` checked intact (362 entries) after the suite.
+
+### Round 4 (refute-first agent) - MUST 0, SHOULD 1, NOTE 4
+
+The reviewer verified the round-3 changes (the log mark off -> the main test fails; the old two
+reads restored -> a decision saved by hand in the window was written twice and the round-2 window
+test failed; the manual Apply's checks in the same order, 429 tests green) and checked
+`node_modules` intact (362) after its work.
+
+- S1 a long reason cut inside an emoji (`.slice(0, 300)` on UTF-16 units) left a lone surrogate in
+  the log line and `backlog.py body` failed - from 429, reachable sooner with round 3's longer
+  prefix; against the rule "cut at a whole character" (097-101). Fixed: `logLine` cuts on code points.
+  Test: `proposalOperations` for reasons with the emoji at every position 250-290, both modes - no
+  lone surrogate, at most 300 characters - and a real apply with the emoji at the cut (200, the
+  stored line clean). Negative control (`.slice(0, 300)`) -> 1 failed.
+- The reviewer's duplicate probe is now a test: the same decision saved by hand right after the
+  automatic apply's read -> the proposal waits, *Decisions* holds one line.
+- NOTE 1 the dismissal refusal during an apply is now in FR-007 (a named exception) and in both
+  contracts (437, and a line in 429's `proposals.md`).
+- NOTE 2 the chain's end is guarded (`.catch` before `.finally`), so `autoApplies` is always cleared.
+- NOTE 3 the *Decisions* guard is line-based (an added sub-point that qualifies a kept decision
+  passes, as an append can): within the decided scope; named in the `CLAUDE.md` amendment.
+- NOTE 4 the maintainer's own refused attempt clears the automatic apply's older reason (one alert,
+  the current one). Test; negative control -> 1 failed.
