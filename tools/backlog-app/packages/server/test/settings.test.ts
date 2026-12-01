@@ -72,11 +72,13 @@ describe("the narrative language setting", () => {
   });
 
   it("changes only the narrative language and keeps every other setting", async () => {
-    // Settings changed elsewhere: the settings page and the server's own `lastSeenEventId`.
+    // Settings changed elsewhere: the settings page (also 437's Auto-apply) and the server's own
+    // `lastSeenEventId`.
     app.services.settings.saveSettings({
       ...app.services.settings.settings(),
       theme: "dark",
       aiBudgetUsd: 7,
+      chatAutoApply: true,
       lastSeenEventId: 42,
     });
     const answer = await send(app, "PATCH", { narrativeLanguage: "cs" });
@@ -85,6 +87,7 @@ describe("the narrative language setting", () => {
       narrativeLanguage: "cs",
       theme: "dark",
       aiBudgetUsd: 7,
+      chatAutoApply: true,
       lastSeenEventId: 42,
     });
     const stored = JSON.parse(readFileSync(file(), "utf8")) as Settings;
@@ -92,6 +95,7 @@ describe("the narrative language setting", () => {
       narrativeLanguage: "cs",
       theme: "dark",
       aiBudgetUsd: 7,
+      chatAutoApply: true,
       lastSeenEventId: 42,
     });
     // An empty patch changes nothing.
@@ -146,5 +150,12 @@ describe("the narrative language setting", () => {
     const loaded = (await app.get("/api/settings")).json as Settings;
     const saved = await send(app, "PUT", { ...loaded, density: "comfortable" });
     expect(saved.json).toMatchObject({ narrativeLanguage: "cs", density: "comfortable" });
+  });
+
+  it("keeps the narrative language when the settings page turns Auto-apply on (437)", async () => {
+    await send(app, "PATCH", { narrativeLanguage: "cs" });
+    const loaded = (await app.get("/api/settings")).json as Settings;
+    const saved = await send(app, "PUT", { ...loaded, chatAutoApply: true });
+    expect(saved.json).toMatchObject({ narrativeLanguage: "cs", chatAutoApply: true });
   });
 });

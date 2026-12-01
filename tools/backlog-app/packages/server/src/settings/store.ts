@@ -95,8 +95,8 @@ export class SettingsStore {
   }
 
   /**
-   * Adds the stamps of bubbles not stamped yet; a stamp stored before wins (a bubble shown once is
-   * never re-translated, whichever tab or browser showed it first).
+   * Adds the stamps of bubbles not stamped yet; a stamp stored before wins (a bubble shown once keeps
+   * the language it was first shown in, whichever tab or browser stored it first).
    *
    * @param runId - The run (checked by the caller against the run id pattern).
    * @param stamps - Stamps the page made.

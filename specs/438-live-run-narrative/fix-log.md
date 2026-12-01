@@ -38,3 +38,22 @@ cross-tab machinery.
   `specs/438-live-run-narrative/`.
 
 ## Work
+
+- T001 `npm run check` on the merged tree (before any change of this feature): typecheck, lint,
+  format OK; vitest 34 files passed, 1 skipped; 665 passed, 2 skipped (436 had 642 on its base;
+  the rest are 437's tests).
+- T002 437 and the narrative share `settings.json`: 437's settings page saves with `PUT` (the whole
+  form) - `PUT` keeps the stored `narrativeLanguage`; the narrative's `PATCH` merges into the stored
+  settings, so it keeps `chatAutoApply`. `packages/server/test/settings.test.ts`: the "changes only
+  the narrative language" case now also sets `chatAutoApply` before the `PATCH` and checks it after
+  (answer and file); new case "keeps the narrative language when the settings page turns Auto-apply
+  on (437)". 8 / 8 passed.
+- T006 the tests against decision 2 as relaxed: the e2e `438` test checks the same page after the
+  switch, the ended run's page, and the run after a restart (another port = another origin) - all
+  cases the relaxed decision names (same tab, reload) or that the server stamps deliver beyond it;
+  no test requires anything the decision no longer asks that the code does not deliver. The cross-
+  tab reproduction of 436's review 3 (`probe/review3-repro.spec.ts.txt`) is not in the suite (it is
+  a `.txt`); kept as the record. Comments that still said "a message shown is never re-translated"
+  (seven places: `runs.ts`, `store.ts`, `narrative-stamps.test.ts`, `run-narrative.ts`,
+  `app-state.ts`, `narrative-model.ts`, the e2e) now say what the relaxed decision says. Code
+  comments that cite "review 1" / "review 2" / "review 3" mean 436's reviews (`436/fix-log.md`).

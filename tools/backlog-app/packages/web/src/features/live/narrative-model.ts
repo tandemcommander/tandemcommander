@@ -3,11 +3,11 @@
 
 /**
  * @file What the Narrative view shows (feature 438): the beats of a run told each in the language it
- * was first shown in. The maintainer's decision - a message already shown is never re-translated -
- * holds wherever the run is opened: the server keeps each run's stamps
- * (`/api/runs/<id>/narrative-stamps`, read and added to; the state folder; a stamp stored first wins), so another tab,
- * another browser or address of the app, a reload and a restart tell a bubble in the language it was
- * first shown in (reviews 1 and 2). The page keeps the stamps it knows for as long as it lives (never
+ * was first shown in. The maintainer's decision - a message already shown keeps its language where
+ * the view can tell (re-telling across tabs or in a narrow race is accepted, 2026-12-01): the server
+ * keeps each run's stamps (`/api/runs/<id>/narrative-stamps`, read and added to; the state folder; a
+ * stamp stored first wins), so a reload, the Runs page, a restart and usually another tab, browser
+ * or address of the app tell a bubble in the language it was first shown in (436 reviews 1 and 2). The page keeps the stamps it knows for as long as it lives (never
  * dropped), tells nothing of a run before its stored stamps are loaded, and sends the stamps of new
  * bubbles (again after a failed send). Pure rules, no React, unit-tested in
  * `packages/web/test/narrative-stamps.test.ts`.

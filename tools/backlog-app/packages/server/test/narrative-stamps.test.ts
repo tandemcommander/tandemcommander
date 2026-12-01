@@ -4,7 +4,7 @@
 /**
  * @file Tests of the narrative's language stamps on the server (feature 438, review 2): the languages
  * a run's bubbles were first shown in are kept in the state folder, a stamp stored first wins (a
- * bubble shown once is never re-translated, whichever page showed it first), they survive a restart,
+ * bubble shown once keeps its language, whichever page stored it first), they survive a restart,
  * and the routes refuse a bad run id, an unknown language and a malformed body.
  */
 

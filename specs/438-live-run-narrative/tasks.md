@@ -13,7 +13,7 @@ Paths below are under `tools/backlog-app/` unless they start with `specs/`.
 ## Phase 2: Foundational (the merged tree)
 
 - [X] T001 Run `npm run check` on the merged tree (437's `chatAutoApply` and 436's `narrativeLanguage` in `packages/shared/src/schemas/app-state.ts`): typecheck, lint, format, vitest - record the counts in `specs/438-live-run-narrative/fix-log.md`
-- [ ] T002 Check by reading that 437's settings page (`packages/web/src/features/settings/settings-page.tsx`) and `PUT /api/settings` (`packages/server/src/api/app.ts`) keep `narrativeLanguage` and that the narrative's `PATCH` keeps `chatAutoApply`; add a server test case in `packages/server/test/settings.test.ts` if no test proves the second
+- [X] T002 Check by reading that 437's settings page (`packages/web/src/features/settings/settings-page.tsx`) and `PUT /api/settings` (`packages/server/src/api/app.ts`) keep `narrativeLanguage` and that the narrative's `PATCH` keeps `chatAutoApply`; add a server test case in `packages/server/test/settings.test.ts` if no test proves the second
 
 ## Phase 3: User Story 1 - Follow a run as a plain-language story (P1)
 
@@ -27,7 +27,7 @@ Goal and independent test: spec User Story 1 (the view on a replayed run).
 Goal and independent test: spec User Story 2 (switch while live, restart).
 
 - [X] T005 [US2] Stamps, the setting, `PATCH`, the server stamps and their tests (436 T009-T012, reviews 1-3) - carried over
-- [ ] T006 [US2] Check against decision 2 as relaxed on 2026-12-01 that every test still asserts only what the decision requires or what the code delivers (the e2e `438` test, `packages/web/test/narrative-stamps.test.ts`); keep 436's stricter cross-tab protection (it meets the decision), record in `specs/438-live-run-narrative/fix-log.md`
+- [X] T006 [US2] Check against decision 2 as relaxed on 2026-12-01 that every test still asserts only what the decision requires or what the code delivers (the e2e `438` test, `packages/web/test/narrative-stamps.test.ts`); keep 436's stricter cross-tab protection (it meets the decision), record in `specs/438-live-run-narrative/fix-log.md`
 
 ## Phase 5: Polish & closing
 
