@@ -26,8 +26,6 @@ import {
 export class RunStamps {
   /** The stamps the page knows. */
   private readonly stamps = new LanguageStamps();
-  /** The stored stamps were loaded (or could not be: the page goes on with its own). */
-  private loaded = false;
   /** Stamps made here that the server has not taken yet. */
   private unsaved = false;
 
@@ -38,21 +36,16 @@ export class RunStamps {
    */
   adoptStored(stored: NarrativeStamps): void {
     for (const [key, language] of Object.entries(stored)) this.stamps.adopt(key, language);
-    this.loaded = true;
-  }
-
-  /** The stored stamps could not be loaded: tell with what the page knows. */
-  goOnWithout(): void {
-    this.loaded = true;
   }
 
   /**
-   * Whether bubbles can be told: the stored stamps are known.
+   * Whether the page knows the language of a beat.
    *
-   * @returns True when ready.
+   * @param key - The beat's key.
+   * @returns True when stamped.
    */
-  get ready(): boolean {
-    return this.loaded;
+  has(key: string): boolean {
+    return this.stamps.has(key);
   }
 
   /**
@@ -121,23 +114,28 @@ export interface Bubble extends ToldBeat {
 
 /**
  * The bubbles of a run: each beat told in its stamped language; a beat told for the first time is
- * stamped with the current language.
+ * stamped with the current language - but only once the stored stamps were read afresh for this
+ * showing of the view (another tab or browser may have shown it since, review 3); until then only
+ * the beats the page already knows are told.
  *
  * @param beats - The beats, oldest first.
- * @param stamps - The run's stamps (ready: the stored ones are loaded).
+ * @param stamps - The run's stamps.
  * @param current - The language in effect now (known: no bubble is told before the settings load).
+ * @param settled - The stored stamps were read since the view was shown.
  * @returns The bubbles.
  */
 export function tellNarrative(
   beats: readonly NarrativeBeat[],
   stamps: RunStamps,
   current: NarrativeLanguage,
+  settled = true,
 ): Bubble[] {
+  const told = settled ? beats : beats.filter((b) => stamps.has(b.key));
   const languages = stamps.languagesOf(
-    beats.map((b) => b.key),
+    told.map((b) => b.key),
     current,
   );
-  return beats.map((beat, i) => {
+  return told.map((beat, i) => {
     const language = languages[i]!;
     return { beat, language, ...tellBeat(beat, language) };
   });

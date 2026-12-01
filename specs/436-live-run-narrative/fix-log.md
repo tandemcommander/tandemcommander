@@ -163,3 +163,61 @@ Negative controls: newest-stamp-wins on the server -> the server stamps test fai
 `expected` -> the shared "never tells a failure as a success" test fails; edit children always
 running -> the "cut off by a restart" test fails. `npm run check`: 641 passed, 2 skipped; us7 Q3,
 us7 436 and us8 passed (3.6 min).
+
+### Review 3 (refute-first agent, at 5ac27e82) - MUST 1, SHOULD 1, NOTE 4
+
+Confirmed: `npm run check` 641 / 0, build OK; review 2's server stamps, failure sentences and
+cut-off edits fixed; path safety of `narrative/<id>.json` (anchored `RUN_ID_PATTERN`, a decoded
+`../../settings` gets 404); concurrent posts (read-merge-write synchronous, atomic write, stored
+stamp wins); nothing told before the stamps load.
+
+- MUST M1 - a tab that loaded a run's stamps earlier re-told bubbles another tab or browser showed
+  after a language switch: the stamps query ran once per page (`enabled: !stamps.ready`,
+  `staleTime: Infinity`), so a later visit of the view stamped every unknown key in the page's
+  current language. Reproduced end to end by the reviewer (`probe/review3-repro.spec.ts.txt`, test
+  `REVIEW3`): 11 bubbles tab B showed in English appeared in Czech in tab A.
+- SHOULD S1 - a failed read of the stamps told the whole run in the current language and never
+  recovered.
+- NOTE 1 - a failed post was re-sent only with the next new bubble (never on a finished run).
+- NOTE 2 - the server could write more stamps than its schema reads back (two 15 000-key posts),
+  after which the file read as empty.
+- NOTE 3 - a well-formed id of a run that does not exist gets a stamps file; never pruned (about
+  2 KB each, behind the session token).
+- NOTE 4 - two pages stamping the same bubble at the same moment keep different languages (the
+  accepted edge case).
+
+**Third review with a MUST: the run stops** (SKILL.md step 7, stop-rules §3 #3). The three rounds
+were three different approaches to the same binding decision 2 ("messages already shown are never
+re-translated"): stamps in the page (review 1: dropped after 4 runs, gone on reload), in the
+browser's storage (review 2: one origin only), on the server read once per page (review 3: a tab
+reading early misses what another tab showed later).
+
+### After review 3 - fixes on the branch, NOT reviewed
+
+So that the next run only has to review them (SKILL.md step 4.6 carries this branch over):
+
+- M1: the view reads the stored stamps afresh every time it is shown (`refetchOnMount: "always"`,
+  `staleTime: 0`); until that read settles only bubbles the page already knows are told
+  (`tellNarrative(..., settled)`), so a bubble another page showed meanwhile is taken from the
+  server, never stamped anew. The reviewer's reproduction on this build: 0 re-told bubbles (11
+  before); web test "tells only known bubbles until the stored stamps are read afresh".
+- S1: a failed read no longer tells with the page's own stamps: an alert with *Try again*; new
+  bubbles wait for the read (`goOnWithout` removed).
+- NOTE 1: a failed post is tried again after 5 s while the view is shown (and with the next new
+  bubble).
+- NOTE 2: the server refuses a post whose merge would exceed what the file schema reads back and
+  keeps the stored stamps (server test with two 15 000-key posts).
+- NOTE 3 and 4: left as recorded.
+- `npm run check`: 642 passed, 2 skipped; e2e (the reviewer's copy of us7 with Q3, 436 and REVIEW3)
+  3 passed (4.2 min).
+
+Open for the next run: an independent review of these fixes (and of the whole feature), then the
+closing steps (FEATURE-HISTORY, CHANGELOG, closing report, merge).
+- Full Playwright suite on this state, nothing else running: 50 passed (10.3 min). (After review 2's
+  fixes, us8 failed once while the reviewer ran its own e2e on the same machine; alone it passed
+  4 / 4 then and passes here.)
+
+## Stop
+
+Stopped by stop-rules §3 #3: the third independent review rejected the fix with a MUST finding.
+The work is committed on `436-live-run-narrative`; the item is blocked on `main`.

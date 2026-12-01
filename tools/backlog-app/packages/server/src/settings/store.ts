@@ -105,6 +105,9 @@ export class SettingsStore {
   addNarrativeStamps(runId: string, stamps: NarrativeStamps): NarrativeStamps {
     const stored = this.narrativeStamps(runId);
     const merged: NarrativeStamps = { ...stamps, ...stored };
+    // The file stays readable: more stamps than its schema takes are refused (review 3, NOTE 2).
+    if (!NarrativeStampsSchema.safeParse(merged).success)
+      throw new ApiError("refused", "too many narrative stamps for one run");
     if (Object.keys(merged).length !== Object.keys(stored).length)
       this.state.writeJson(`narrative/${runId}.json`, merged);
     return merged;
