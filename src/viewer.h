@@ -148,31 +148,17 @@ public:
 
     virtual BOOL Is(int type) { return type == otViewerWindow || CWindow::Is(type); }
     BOOL IsGood() { return Buffer != NULL && ViewerFont != NULL; }
-    void InitFindDialog(CFindSetDialog& dlg)
-    {
-        FindDialog = dlg;
-        if (FindDialog.Text[0] == 0)
-            return;
-        else
-        {
-            if (FindDialog.Regular)
-            {
-                RegExp.Set(FindDialog.Text, 0);
-            }
-            else
-            {
-                if (FindDialog.HexMode)
-                {
-                    char hex[FIND_TEXT_LEN];
-                    int len;
-                    ConvertHexToString(FindDialog.Text, hex, len);
-                    SearchData.Set(hex, len, 0);
-                }
-                else
-                    SearchData.Set(FindDialog.Text, 0);
-            }
-        }
-    }
+    // feature 446: only takes the find state; the search bytes depend on the encoding the viewer
+    // shows the content in, which can change before the search (this runs before a new viewer's
+    // file is detected, and the Coding menu switches it), so PrepareFindPattern makes them at
+    // every search
+    void InitFindDialog(CFindSetDialog& dlg) { FindDialog = dlg; }
+
+    // feature 446: sets SearchData / RegExp from FindDialog for the current ContentEncoding (code
+    // page content: the text in the ANSI code page the viewer shows it in - salviewfind.h); returns
+    // FALSE after telling the user that the text cannot be searched for (a character the code page
+    // cannot hold) - then nothing is set and nothing must be searched
+    BOOL PrepareFindPattern();
 
     HANDLE GetLockObject(); // object for the disk cache - viewing from a ZIP
     void CloseLockObject();

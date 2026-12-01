@@ -130,6 +130,7 @@
 #include "salwsl.h"            // feature 374
 #include "salhexfield.h"       // feature 397
 #include "salfindseed.h"       // feature 398
+#include "salviewfind.h"       // feature 446
 #include "salisowalk.h"        // feature 400
 #include "salisoxboxentry.h"   // feature 402
 #include "salfindsort.h"       // feature 407
@@ -29718,6 +29719,154 @@ static void TestWpdRules433()
 
 // feature 434: a path whose listing failed is shortened by the next ChangePath (the core's loop
 // asks for the same path again; answering it unchanged hung the program) - every input combination
+// feature 446: the bytes the viewer's Find searches for (salviewfind.h)
+
+static int Find446(const std::string& u8, int enc, UINT cp, std::string* out = NULL, int outCap = 201,
+                   bool* untouched = NULL)
+{
+    std::vector<char> buf((size_t)(outCap > 0 ? outCap : 1) + 8, (char)0x77);
+    int len = -1;
+    int r = SalViewerFindBytes(u8.data(), (int)u8.size(), enc, cp, buf.data(), outCap, &len);
+    if (out != NULL)
+        *out = (r == SVFB_OK && len >= 0 && buf[(size_t)len] == 0) ? std::string(buf.data(), (size_t)len) : std::string("<none>");
+    if (untouched != NULL) // nothing but the empty string is left in the buffer after a refusal
+        *untouched = (buf[0] == 0) && (len == 0);
+    return r;
+}
+
+static void TestViewerFindBytes446()
+{
+    std::string o;
+    bool empty = false;
+    const std::string cafeU8 = "caf\xC3\xA9";
+
+    // (1) code page content: the text in the code page the viewer shows (the defect's case)
+    CHECK(Find446(cafeU8, 0, 1250, &o) == SVFB_OK && o == "caf\xE9");
+    CHECK(Find446("caf\xC3\xA9 au lait", 0, 1250, &o) == SVFB_OK && o == "caf\xE9 au lait");
+    // "zlutoucky" with its Czech letters: z-caron 9E, t-caron 9D, c-caron E8, y-acute FD in 1250
+    CHECK(Find446("\xC5\xBElu\xC5\xA5ou\xC4\x8Dk\xC3\xBD", 0, 1250, &o) == SVFB_OK && o == "\x9Elu\x9Dou\xE8k\xFD");
+    CHECK(Find446("CAF\xC3\x89", 0, 1250, &o) == SVFB_OK && o == "CAF\xC9");
+    CHECK(Find446("caf[\xC3\xA9\xC3\xAD] au", 0, 1250, &o) == SVFB_OK && o == "caf[\xE9\xED] au"); // a regular expression
+    CHECK(Find446("caf[\xC3\xA9\xC3\xA8] au", 0, 1250, &o) == SVFB_NOTINCODEPAGE);                   // e-grave is not in 1250
+    CHECK(Find446("caf[\xC3\xA9\xC3\xA8] au", 0, 1252, &o) == SVFB_OK && o == "caf[\xE9\xE8] au");   // but in 1252
+    CHECK(Find446("\xD0\xB6", 0, 1251, &o) == SVFB_OK && o == "\xE6");                           // Cyrillic zhe in 1251
+    CHECK(Find446("plain ascii", 0, 1250, &o) == SVFB_OK && o == "plain ascii");
+    CHECK(Find446("", 0, 1250, &o) == SVFB_OK && o.empty());
+    if (IsValidCodePage(932)) // a double-byte code page: two CJK letters
+        CHECK(Find446("\xE6\x97\xA5\xE6\x9C\xAC", 0, 932, &o) == SVFB_OK && o == "\x93\xFA\x96\x7B");
+
+    // (2) a character the code page cannot hold is refused, never searched as other bytes
+    CHECK(Find446("caf \xD0\xB6", 0, 1250, &o, 201, &empty) == SVFB_NOTINCODEPAGE && empty); // zhe in 1250
+    CHECK(Find446("\xD0\xB6|caf\xC3\xA9", 0, 1250, &o) == SVFB_NOTINCODEPAGE);                // also in a regexp
+    CHECK(Find446("caf\xC4\x81", 0, 1250, &o) == SVFB_NOTINCODEPAGE);                         // a-macron: best fit only
+    CHECK(Find446("\xC4\x8D", 0, 1252, &o) == SVFB_NOTINCODEPAGE);                            // c-caron in 1252 (best fit 'c')
+    CHECK(Find446("\xE2\x82\xAC", 0, 1252, &o) == SVFB_OK && o == "\x80");                    // the euro sign is in 1252
+    CHECK(Find446("a\xF0\x9F\x98\x80", 0, 1250, &o) == SVFB_NOTINCODEPAGE);                   // an emoji
+    CHECK(Find446("a\xED\xA0\x80" "b", 0, 1250, &o) == SVFB_NOTINCODEPAGE);                   // WTF-8 lone surrogate
+    CHECK(Find446("a\xFF", 0, 1250, &o) == SVFB_NOTINCODEPAGE);                               // not UTF-8
+    CHECK(Find446(std::string("a\0b", 3), 0, 1250, &o) == SVFB_NOTINCODEPAGE);                // a NUL would end the text
+
+    // (3) UTF-8 (and the not yet detected UTF-16) content, a UTF-8 code page: the UTF-8 bytes unchanged
+    for (int enc = 1; enc <= 3; enc++)
+        CHECK(Find446(cafeU8, enc, 1250, &o) == SVFB_OK && o == cafeU8);
+    CHECK(Find446(cafeU8, 0, CP_UTF8, &o) == SVFB_OK && o == cafeU8);
+    CHECK(Find446("a\xED\xA0\x80", 1, 1250, &o) == SVFB_OK && o == "a\xED\xA0\x80"); // UTF-8 content: as before
+    {
+        std::string viaAcp, viaCp;
+        int rAcp = Find446(cafeU8, 0, CP_ACP, &viaAcp);
+        int rCp = Find446(cafeU8, 0, GetACP(), &viaCp);
+        if (GetACP() == CP_UTF8)
+            CHECK(rAcp == SVFB_OK && viaAcp == cafeU8);
+        else
+            CHECK(rAcp == rCp && viaAcp == viaCp);
+    }
+
+    // (4) never cut: a buffer one byte short refuses and leaves nothing
+    CHECK(Find446(cafeU8, 0, 1250, &o, 4, &empty) == SVFB_TOOLONG && empty);
+    CHECK(Find446(cafeU8, 0, 1250, &o, 5) == SVFB_OK && o == "caf\xE9");
+    CHECK(Find446(cafeU8, 1, 1250, &o, 5, &empty) == SVFB_TOOLONG && empty);
+    CHECK(Find446(cafeU8, 1, 1250, &o, 6) == SVFB_OK && o == cafeU8);
+    // the viewer's buffer: 200 bytes of UTF-8 always fit FIND_TEXT_LEN in the code page
+    CHECK(Find446(std::string(100, '\xC3') /* not UTF-8 alone */, 0, 1250, &o) == SVFB_NOTINCODEPAGE);
+    {
+        std::string longU8;
+        for (int i = 0; i < 100; i++)
+            longU8 += "\xC3\xA9"; // 200 bytes of e-acute
+        CHECK(Find446(longU8, 0, 1250, &o) == SVFB_OK && o == std::string(100, '\xE9'));
+    }
+
+    // (5) bad arguments
+    {
+        char b[8];
+        int len = 5;
+        CHECK(SalViewerFindBytes(NULL, 1, 0, 1250, b, 8, &len) == SVFB_BADARG && len == 0);
+        CHECK(SalViewerFindBytes("a", -1, 0, 1250, b, 8, &len) == SVFB_BADARG);
+        CHECK(SalViewerFindBytes("a", 1, 0, 1250, NULL, 8, &len) == SVFB_BADARG);
+        CHECK(SalViewerFindBytes("a", 1, 0, 1250, b, 0, &len) == SVFB_BADARG);
+        CHECK(SalViewerFindBytes("a", 1, 0, 1250, b, 8, NULL) == SVFB_BADARG);
+    }
+
+    // (6) what the viewer shows is found: every byte of a code page, decoded as feature 398's seed
+    // decodes a selection (what the user sees and the Find field gets), comes back as that byte
+    {
+        const UINT cps[] = {1250, 1251, 1252, 1253, 1257};
+        bool allOk = true;
+        int checked = 0;
+        for (UINT cp : cps)
+        {
+            if (!IsValidCodePage(cp))
+                continue;
+            for (int b = 1; b < 256 && allOk; b++)
+            {
+                std::string one(1, (char)b);
+                std::wstring shown = Seed398(one, 0, cp, 201, 200, 200, NULL, true);
+                if (shown.empty() || shown == L"<err>" || shown[0] == (wchar_t)0xFFFD)
+                    continue; // not a character of the code page: drawn as U+FFFD
+                std::string got;
+                int r = Find446(U8Of398(shown), 0, cp, &got);
+                checked++;
+                if (r != SVFB_OK || got != one)
+                {
+                    allOk = false;
+                    printf("  446 round trip: code page %u byte %02X -> U+%04X -> %d '%s'\n", cp, b, (unsigned)shown[0], r, got.c_str());
+                }
+            }
+        }
+        CHECK(allOk);
+        CHECK(checked > 1000);
+    }
+
+    // (7) every BMP character in 1250: accepted exactly when the code page holds it without best
+    // fit, and then it decodes back to itself
+    {
+        bool allOk = true;
+        int accepted = 0;
+        for (unsigned int c = 1; c < 0x10000 && allOk; c++)
+        {
+            if (c >= 0xD800 && c <= 0xDFFF)
+                continue;
+            wchar_t w = (wchar_t)c;
+            std::string got;
+            int r = Find446(U8Of398(std::wstring(1, w)), 0, 1250, &got);
+            char mb[4];
+            BOOL def = FALSE;
+            int n = WideCharToMultiByte(1250, WC_NO_BEST_FIT_CHARS, &w, 1, mb, 4, NULL, &def);
+            wchar_t back = 0;
+            bool exact = n == 1 && !def && MultiByteToWideChar(1250, 0, mb, 1, &back, 1) == 1 && back == w;
+            if (exact != (r == SVFB_OK))
+                allOk = false;
+            if (r == SVFB_OK)
+            {
+                accepted++;
+                if (got.size() != 1 || got[0] != mb[0])
+                    allOk = false;
+            }
+        }
+        CHECK(allOk);
+        CHECK(accepted >= 240 && accepted <= 255);
+    }
+}
+
 static void TestWpdFailedListing434()
 {
     CHECK(SalWpdAfterFailedListing(FALSE, FALSE, FALSE) == swflChangeAsAsked);
@@ -30134,6 +30283,7 @@ int main(int argc, char** argv)
     TestViewerFind432();
     TestWpdRules433();
     TestWpdFailedListing434();
+    TestViewerFindBytes446();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

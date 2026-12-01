@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
@@ -41,10 +41,10 @@
 
 #include <windows.h>
 
-#define SVFB_OK 0           // 'out' holds the bytes to search for ('*outLen' without the NUL)
+#define SVFB_OK 0            // 'out' holds the bytes to search for ('*outLen' without the NUL)
 #define SVFB_NOTINCODEPAGE 1 // the text holds a character the code page cannot hold
-#define SVFB_TOOLONG 2      // the bytes do not fit 'outCap' (nothing written)
-#define SVFB_BADARG 3       // a NULL pointer, a negative length or 'outCap' <= 0
+#define SVFB_TOOLONG 2       // the bytes do not fit 'outCap' (nothing written)
+#define SVFB_BADARG 3        // a NULL pointer, a negative length or 'outCap' <= 0
 
 inline int SalViewerFindBytes(const char* u8, int u8Len, int enc, unsigned int codePage,
                               char* out, int outCap, int* outLen)
