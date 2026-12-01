@@ -21,6 +21,10 @@ false).
 
 ## Server behaviour
 
+0. `POST /api/items/{slug}/chat/proposals/{id}/dismiss` answers 409 `busy` while an apply of the
+   same proposal runs (manual or automatic; review 437) - before, the dismissal was accepted and
+   then written over by that apply.
+
 1. `send`: the effective mode is remembered for the turn; before `takeOutcomes` the item's running
    automatic applies are awaited; when the effective mode differs from `autoApplyTold` (or the
    message is the first), a block `# Proposal mode (data)` states it, and `autoApplyTold` is set.

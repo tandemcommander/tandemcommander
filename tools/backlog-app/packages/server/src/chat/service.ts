@@ -963,9 +963,11 @@ export class ChatService {
       .then(() => this.autoApplyAll(slug, conversation, ids))
       .catch((error: unknown) => this.abandonAutoApply(conversation, error));
     this.autoApplies.set(slug, chain);
-    void chain.then(() => {
-      if (this.autoApplies.get(slug) === chain) this.autoApplies.delete(slug);
-    });
+    void chain
+      .catch(() => undefined)
+      .finally(() => {
+        if (this.autoApplies.get(slug) === chain) this.autoApplies.delete(slug);
+      });
   }
 
   /**
@@ -1260,6 +1262,9 @@ export class ChatService {
      */
     const skipped = (reason: string): void => {
       if (auto) proposal.auto = { state: "skipped", reason, at: new Date().toISOString() };
+      // The maintainer's own attempt is refused for its own reason: the automatic apply's older
+      // reason is no longer shown next to it (review 437, round 4).
+      else if (proposal.auto?.state === "skipped") proposal.auto = null;
     };
     const payload = payloadToApply(proposal, request.payload);
     const changesItem = payload.kind !== "new-item";
