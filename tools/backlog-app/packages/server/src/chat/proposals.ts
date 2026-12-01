@@ -219,7 +219,7 @@ function logLine(reason: string, auto = false): string {
  *
  * @param slug - The planned item.
  * @param p - The payload.
- * @param auto - True for the automatic apply (feature 437): the log says so.
+ * @param auto - True for the automatic apply (feature 437): the log or the evidence line says so.
  * @returns The commands.
  */
 function sectionOperations(slug: string, p: SectionProposal, auto: boolean): ApplyOperation[] {
@@ -242,7 +242,7 @@ function sectionOperations(slug: string, p: SectionProposal, auto: boolean): App
  *
  * @param slug - The planned item.
  * @param p - The payload.
- * @param auto - True for the automatic apply (feature 437): the log says so.
+ * @param auto - True for the automatic apply (feature 437): the log or the evidence line says so.
  * @returns The commands.
  */
 function fieldsOperations(slug: string, p: FieldsProposal, auto: boolean): ApplyOperation[] {
@@ -272,7 +272,7 @@ function fieldsOperations(slug: string, p: FieldsProposal, auto: boolean): Apply
  * @param slug - The planned item (listed in the new item's `related`).
  * @param p - The payload.
  * @param today - The date for the evidence line.
- * @param auto - True for the automatic apply (feature 437): the log says so.
+ * @param auto - True for the automatic apply (feature 437): the log or the evidence line says so.
  * @returns The commands.
  */
 function newItemOperations(slug: string, p: NewItemProposal, today: string, auto: boolean): ApplyOperation[] {
@@ -310,7 +310,7 @@ function newItemOperations(slug: string, p: NewItemProposal, today: string, auto
  *
  * @param slug - The planned item.
  * @param payload - The payload.
- * @param auto - True for the automatic apply (feature 437): the log says so.
+ * @param auto - True for the automatic apply (feature 437): the log or the evidence line says so.
  * @returns The commands.
  */
 export function proposalOperations(slug: string, payload: ProposalPayload, auto = false): ApplyOperation[] {
@@ -394,13 +394,16 @@ export function proposalModeBlock(on: boolean): string {
 }
 
 /**
- * Whether a replacement of the item's *Decisions* drops or rewords a decision the item holds
- * (review 437, M1): the maintainer's decisions bind every run (CLAUDE.md, 429), so the automatic
- * apply only adds to them; such a replacement waits for the maintainer as a card.
+ * Whether a replacement of the item's *Decisions* does more than add after the decisions the item
+ * holds (review 437: round 1 M1, round 5 S1). The maintainer's decisions bind every run (CLAUDE.md,
+ * 429), so the automatic apply only extends them: the current section, line by line (trailing
+ * spaces, line ends and blank lines aside), must be the start of the new text. Anything else - a
+ * decision dropped, reworded, reordered, moved under another, or wrapped in a comment or a code
+ * block - waits for the maintainer as a card.
  *
  * @param payload - The payload.
  * @param item - The item now.
- * @returns The reason, or null when every current line is kept (or it is not such a replacement).
+ * @returns The reason, or null when it only adds (or it is not such a replacement).
  */
 export function droppedDecisions(payload: ProposalPayload, item: Item): string | null {
   if (payload.kind !== "section" || payload.section !== "Decisions" || payload.text === undefined)
@@ -417,11 +420,12 @@ export function droppedDecisions(payload: ProposalPayload, item: Item): string |
       .split("\n")
       .map((l) => l.trimEnd())
       .filter((l) => l.trim() !== "");
-  const kept = new Set(lines(payload.text));
-  const lost = lines(sectionText(item, "Decisions") ?? "").filter((l) => !kept.has(l));
-  return lost.length > 0
-    ? `it would remove or reword ${lost.length} of your decisions - a replacement of the Decisions waits for your review`
-    : null;
+  const now = lines(sectionText(item, "Decisions") ?? "");
+  const proposed = lines(payload.text);
+  const extends_ = now.length <= proposed.length && now.every((line, i) => proposed[i] === line);
+  return extends_
+    ? null
+    : "it would change your decisions, not only add after them - a replacement of the Decisions waits for your review";
 }
 
 /**

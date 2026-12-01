@@ -224,3 +224,23 @@ test failed; the manual Apply's checks in the same order, 429 tests green) and c
   passes, as an append can): within the decided scope; named in the `CLAUDE.md` amendment.
 - NOTE 4 the maintainer's own refused attempt clears the automatic apply's older reason (one alert,
   the current one). Test; negative control -> 1 failed.
+
+### Round 5 (refute-first agent) - MUST 0, SHOULD 1, NOTE 2
+
+The reviewer covered round 4 (the `.slice(0, 300)` negative control fails at n=276; the chain end
+guard is defensive; NOTE 4 clears only on the maintainer's own refusal; the dismissal exception
+documented) and the `CLAUDE.md` amendment; `node_modules` intact (362) after its work.
+
+- SHOULD 1 the *Decisions* guard compared lines: a replacement keeping every line but wrapped in
+  `<!-- -->` (or a code block) was auto-applied and hid the maintainer's decision on the page (the
+  view renders with `skipHtml`) - against the amended `CLAUDE.md` line. Fixed: a *Decisions*
+  replacement is auto-applied only when the current section, line by line (trailing spaces, line
+  ends and blank lines aside), is the start of the new text - a pure extension. Dropped, reworded,
+  reordered, moved under another, commented out or fenced -> a card ("it would change your
+  decisions, not only add after them"). This also closes the sub-point case accepted in round 4,
+  NOTE 3. Unit checks for the comment, the fence, the reorder and an inserted sub-point; negative
+  control (the old set check) -> 1 failed (the comment case).
+- NOTE 1 the `CLAUDE.md` line now says exactly what the code does, in two lines: *Decisions* only
+  extended (kept text first), marked `auto-applied` (a section or fields change in the item's log, a
+  split-off item in its evidence line - the `@param` docs say so), undo in the tray.
+- NOTE 2 the FEATURE-HISTORY entry is written at closing.
