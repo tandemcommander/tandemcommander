@@ -13,6 +13,7 @@
 #include "toolbar.h"
 #include "zip.h"
 #include "pack.h"
+#include "salpluginhotkey.h" // feature 444
 #include "dialogs.h"
 
 // feature 170: "<the program's folder>" + tail as UTF-8 (defined below, before SearchForSPLs)
@@ -3641,22 +3642,15 @@ void CPlugins::RemoveHotKey(WORD hotKey, const CPluginData* ignorePlugin)
 BOOL CPlugins::QueryHotKey(WPARAM wParam, LPARAM lParam, int* pluginIndex, int* menuItemIndex)
 {
     CALL_STACK_MESSAGE3("CPlugins::QueryHotKey(0x%IX, 0x%IX, , )", wParam, lParam);
-    BYTE vk = UpperCase[(BYTE)wParam]; // we should be case-insensitive; the user might accidentally have caps lock on and the hotkey edit line always treats the key as uppercase
-    if (vk == 0)
-        return FALSE; // hotkeys with vk == 0 are disabled for plugins
+    // feature 444: the key code as it is - the virtual key of a letter is upper case whatever Caps Lock
+    // says; the character case table used here before turned F1..F11 into P..Z and the numeric keypad
+    // into A..O (salpluginhotkey.h)
     BOOL controlPressed = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
     BOOL shiftPressed = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
     BOOL altPressed = (GetKeyState(VK_MENU) & 0x8000) != 0;
-    BYTE mods = 0;
-    if (controlPressed)
-        mods |= HOTKEYF_CONTROL;
-    if (shiftPressed)
-        mods |= HOTKEYF_SHIFT;
-    if (altPressed)
-        mods |= HOTKEYF_ALT;
-    if (lParam & F_EXT)
-        mods |= HOTKEYF_EXT;
-    WORD hotKey = (WORD)((WORD)vk | (WORD)mods << 8);
+    WORD hotKey = SalPluginHotKeyFromKeyDown(wParam, controlPressed, shiftPressed, altPressed, (lParam & F_EXT) != 0);
+    if (hotKey == 0)
+        return FALSE; // hotkeys with vk == 0 are disabled for plugins
 
     return FindHotKey(hotKey, FALSE, NULL, pluginIndex, menuItemIndex);
 }

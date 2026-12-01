@@ -2859,7 +2859,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
 
     // feature 346: Shift+F6 renames the focused item in place - after the plug-ins, which keep their
     // place in front of the panel's keys (a binding of Shift+F6 from before 346 is kept at load,
-    // IsSalHotKeyKeptAtLoad)
+    // IsSalHotKeyKeptAtLoad, and since feature 444 it runs here instead of the rename)
     if (SalIsRenameInPlaceKey(wParam, controlPressed, shiftPressed, altPressed))
     {
         PostMessage(MainWindow->HWindow, WM_COMMAND, CM_QUICKRENAMEINPLACE, 0);

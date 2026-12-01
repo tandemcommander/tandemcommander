@@ -1,0 +1,16 @@
+hk444_probe (feature 444) after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-01 19:04; registry key existed True; fixture C:\Users\pavel\AppData\Local\Temp\tc444\R
+
+S1         START  PASS        Undelete item stored hot key 0x355; left panel in C:\Users\pavel\AppData\Local\Temp\tc444\R
+S1         U-RUNS PASS        Ctrl+Shift+U (bound): [#32770 'Undelete'] [Button id=3000] Select &disk to analyze | [Button id=1104] Disk &Image | [Button id=1402] &Browse... | [Button id=1101] Scan &vacant clusters on FAT partitions | [Button id=1102] Show e&xisting files and directories | [Button id=1106] Show files with &zero size | [Button id=1107] Show &empty directories | [Button id=1108] Show &metafiles | [Button id=1109] Estimate &files damage | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+S1         F6-NOT-U PASS        Ctrl+Shift+F6 (not bound): no window
+S2         START  PASS        Undelete item stored hot key 0x10675; left panel in C:\Users\pavel\AppData\Local\Temp\tc444\R
+S2         F6-RUNS PASS        Ctrl+Alt+F6 (bound): [#32770 'Undelete'] [Button id=3000] Select &disk to analyze | [Button id=1104] Disk &Image | [Button id=1402] &Browse... | [Button id=1101] Scan &vacant clusters on FAT partitions | [Button id=1102] Show e&xisting files and directories | [Button id=1106] Show files with &zero size | [Button id=1107] Show &empty directories | [Button id=1108] Show &metafiles | [Button id=1109] Estimate &files damage | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+S2         U-NOT-F6 PASS        Ctrl+Alt+U (not bound): no window
+S3         START  PASS        Undelete item stored hot key 0x10641; left panel in C:\Users\pavel\AppData\Local\Temp\tc444\R
+S3         A-RUNS PASS        Ctrl+Alt+A (bound): [#32770 'Undelete'] [Button id=3000] Select &disk to analyze | [Button id=1104] Disk &Image | [Button id=1402] &Browse... | [Button id=1101] Scan &vacant clusters on FAT partitions | [Button id=1102] Show e&xisting files and directories | [Button id=1106] Show files with &zero size | [Button id=1107] Show &empty directories | [Button id=1108] Show &metafiles | [Button id=1109] Estimate &files damage | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+S3         NUM1-NOT-A PASS        Ctrl+Alt+Numpad1 (not bound): no window
+Registry: restored; identical=True; SHA-256 before 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361 / after 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361
+
+Rows: PASS 9, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
