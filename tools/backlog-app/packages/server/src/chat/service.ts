@@ -1256,6 +1256,7 @@ export class ChatService {
         throw new ApiError("refused", duplicate);
       }
     }
+    let base = request.base;
     if (changesItem && !request.force) {
       const item = await this.services.tool.show(slug, this.services.source());
       const stale = staleness(proposal, payload, item);
@@ -1266,13 +1267,17 @@ export class ChatService {
           { current: stale },
         );
       }
+      // The automatic apply writes only over the item it just checked: a hand edit saved between
+      // this read and the write refuses it (review 437, round 2, M1). The maintainer's own Apply
+      // keeps 429's behaviour (they see the card).
+      if (auto) base = { ...request.base, item: item.revision };
     }
     let answer: ApplyAnswer;
     try {
       answer = await runOperations(
         this.services,
         `apply proposal ${id} of ${slug}`,
-        request.base,
+        base,
         changesItem ? slug : null,
         proposalOperations(slug, payload),
       );

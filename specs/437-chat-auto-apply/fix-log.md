@@ -128,3 +128,32 @@ is the manual *Apply*'s (429 applies new items of a frozen item through the same
   is on the board. Tested.
 - N5 `base: {}` is the manual Apply's (429); not changed.
 - N6 CLAUDE.md's Decisions rule: amended at closing (the switch and its limit).
+
+### Round 2 (refute-first agent) - MUST 1, SHOULD 1, NOTE 5
+
+Round-1 fixes verified by the reviewer (M1, M2, S1 guards disabled together -> 3 failed).
+
+- M1 (new) a hand edit saved between the automatic apply's stale check and its write was written
+  over (`base: {}` - the write queue checks nothing). Fixed: the automatic apply pins the item
+  revision it just checked (`base.item = item.revision`); the queue then refuses with
+  `changed-underneath` and the proposal waits with "the item changed while it was being applied".
+  The manual Apply keeps 429's behaviour (the maintainer sees the card). Test "a hand edit saved
+  between the stale check and the write" (the edit is saved inside `tool.show` right after the
+  staleness read); negative control (no pin) -> 1 failed.
+- S1 the N1 dismiss guard had no test. Test "a dismissal while the automatic apply writes is
+  refused" (dismiss inside the same window -> 409, the proposal ends applied); negative control
+  (guard off) -> 1 failed.
+- NOTE 1 `droppedDecisions` trimmed lines, so a sub-point moved out to a decision of its own counted
+  as kept. Now only trailing spaces are ignored; a unit check of `droppedDecisions` (sub-point moved
+  -> refused; lines kept with CRLF / trailing spaces / blank lines and one added -> allowed; appends
+  and other sections untouched); negative control (`trim`) -> 1 failed. A decision hidden in an HTML
+  comment by a replacement that keeps its text is not detected - Claude has no reason to write one,
+  and the change is in the tray; accepted.
+- NOTE 2 turning Auto-apply off after a reply ended does not stop that reply's pending applies: as
+  the spec decides (the mode at send and at the end of the reply); accepted.
+- NOTE 3 `send` waits for the item's automatic applies without a limit (each may wait up to 30 s for
+  the loop's edit lock): accepted - the message must carry their outcomes (FR-010), and the wait is
+  bounded by the queue's own limit per apply.
+- NOTE 4 CLAUDE.md: amended at closing (step 8.7).
+- NOTE 5 a reset during an apply in flight archives the old conversation with that proposal still
+  `pending` (the archive is a record only; it is never loaded as the current conversation); accepted.
