@@ -25,6 +25,16 @@ import {
 /** How long a failed send of stamps waits before it is sent again (436 review 3). */
 export const SEND_RETRY_MS = 5000;
 
+/**
+ * The clock of the send hold: monotonic, so a system clock set back never stretches a wait (438
+ * review 5).
+ *
+ * @returns Milliseconds since the page started.
+ */
+export function clock(): number {
+  return performance.now();
+}
+
 /** The stamps of one run in this page. */
 export class RunStamps {
   /** The stamps the page knows. */
@@ -32,12 +42,14 @@ export class RunStamps {
   /** Stamps made here that the server has not taken yet. */
   private unsaved = false;
   /**
-   * After a failed send: the time (ms since the epoch) before which it is not sent again unless a new
+   * After a failed send: the time ({@link clock}) before which it is not sent again unless a new
    * beat is stamped - `Infinity` after a refusal, 0 when nothing is held. A time, not a flag, so a
    * re-render, a hidden view or a send cut off by a re-render never loses the retry (438 reviews 3
    * and 4).
    */
   private holdUntil = 0;
+  /** The views of this run now shown, woken when a send failed (438 review 5). */
+  private readonly wakers = new Set<() => void>();
 
   /**
    * Takes the stamps the server keeps; a stamp the page made itself stays (what it showed).
@@ -78,10 +90,10 @@ export class RunStamps {
   /**
    * The stamps to send, when some are new since the last send and no failed send holds them.
    *
-   * @param now - The time now (ms since the epoch).
+   * @param now - The time now (ms, {@link clock}).
    * @returns All stamps the page knows (the server keeps the first of each), or null.
    */
-  takeUnsaved(now: number = Date.now()): NarrativeStamps | null {
+  takeUnsaved(now: number = clock()): NarrativeStamps | null {
     if (!this.unsaved || now < this.holdUntil) return null;
     this.unsaved = false;
     this.holdUntil = 0;
@@ -94,20 +106,36 @@ export class RunStamps {
    * 3). A refused send waits for a new bubble only.
    *
    * @param refused - The server refused the send (a 4xx answer).
-   * @param now - The time now (ms since the epoch).
+   * @param now - The time now (ms, {@link clock}).
    */
-  markUnsaved(refused = false, now: number = Date.now()): void {
+  markUnsaved(refused = false, now: number = clock()): void {
     this.unsaved = true;
     this.holdUntil = refused ? Number.POSITIVE_INFINITY : now + SEND_RETRY_MS;
+    // Wake the view shown now - not the one that sent, which may be gone (hidden while the send
+    // ran, 438 review 5).
+    for (const wake of [...this.wakers]) wake();
+  }
+
+  /**
+   * Registers a shown view to be woken when a send failed.
+   *
+   * @param wake - Called after a failed send.
+   * @returns Removes the registration.
+   */
+  onWake(wake: () => void): () => void {
+    this.wakers.add(wake);
+    return () => {
+      this.wakers.delete(wake);
+    };
   }
 
   /**
    * How long until held stamps may be sent again, for the view's timer.
    *
-   * @param now - The time now (ms since the epoch).
+   * @param now - The time now (ms, {@link clock}).
    * @returns The delay in ms, or null when nothing waits for a time (nothing held, or a refusal).
    */
-  retryIn(now: number = Date.now()): number | null {
+  retryIn(now: number = clock()): number | null {
     if (!this.unsaved || this.holdUntil === 0 || this.holdUntil === Number.POSITIVE_INFINITY) return null;
     return Math.max(0, this.holdUntil - now);
   }

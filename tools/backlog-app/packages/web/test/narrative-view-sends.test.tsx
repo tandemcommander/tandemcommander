@@ -96,11 +96,23 @@ async function sendsWhileGrowing(runId: string, status: number): Promise<{ posts
   return { posts, renders: steps.length };
 }
 
+/**
+ * Tells React whether the test drives it through act() (the testing library's default) or lets it
+ * render on its own as in a page.
+ *
+ * @param on - act() drives React.
+ */
+function actEnvironment(on: boolean): void {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = on;
+}
+
 describe("NarrativeView sends", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     forgetStamps();
+    actEnvironment(true);
   });
 
   it("sends once per batch of new bubbles when the server takes them", async () => {
@@ -132,6 +144,7 @@ describe("NarrativeView sends", () => {
    * @returns The counts of posts and of stored posts.
    */
   function failingServer(failures: number, delay = 0): { posts: number; stored: number } {
+    actEnvironment(false);
     const log = { posts: 0, stored: 0 };
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -162,15 +175,16 @@ describe("NarrativeView sends", () => {
   }
 
   /**
-   * Waits inside act().
+   * Waits as a page does, outside act(): React renders a wake when it comes, as in the browser - a
+   * long act() would hold the state updates of the timers inside it until its end.
    *
    * @param ms - How long.
    * @returns When the time passed.
    */
-  const wait = (ms: number) =>
-    act(async () => {
-      await new Promise((r) => setTimeout(r, ms));
-    });
+  const wait = async (ms: number) => {
+    actEnvironment(false);
+    await new Promise((r) => setTimeout(r, ms));
+  };
 
   /**
    * The recorded run's whole story.
@@ -235,4 +249,39 @@ describe("NarrativeView sends", () => {
     await wait(6500);
     expect(log.stored, `posts ${log.posts}`).toBeGreaterThan(0);
   }, 15_000);
+
+  it("sends a failed send again when the view was hidden while it ran (438 review 5)", async () => {
+    const log = failingServer(1, 1500);
+    const entries = whole();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = () => (
+      <QueryClientProvider client={client}>
+        <NarrativeView runId="run-hidden-inflight" entries={entries} follow={false} />
+      </QueryClientProvider>
+    );
+    const first = render(view());
+    await wait(200);
+    expect(log.posts).toBe(1); // the send runs
+    first.unmount(); // another view chosen while it runs
+    render(view()); // the Narrative view shown again before it fails
+    await wait(8000);
+    expect(log.stored, `posts ${log.posts}`).toBeGreaterThan(0);
+  }, 15_000);
+
+  it("sends a failed send again with a coarse clock (438 review 5)", async () => {
+    // A retry and its failure in one clock tick must still wake the view (a clock rounded to 100 ms).
+    const realPerf = performance.now.bind(performance);
+    const realDate = Date.now.bind(Date);
+    vi.spyOn(performance, "now").mockImplementation(() => Math.floor(realPerf() / 100) * 100);
+    vi.spyOn(Date, "now").mockImplementation(() => Math.floor(realDate() / 100) * 100);
+    const log = failingServer(2, 5);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <NarrativeView runId="run-coarse" entries={whole()} follow={false} />
+      </QueryClientProvider>,
+    );
+    await wait(12_000);
+    expect(log.stored, `posts ${log.posts}`).toBeGreaterThan(0);
+  }, 20_000);
 });

@@ -269,29 +269,31 @@ export function NarrativeView({
   // tried again after a while, and with the next new bubble (review 3) - never on each render. A send
   // the server refused (a 4xx answer, e.g. more stamps than a run's file takes) is not repeated on a
   // timer (438 reviews 2 and 3).
-  const [retryAt, setRetryAt] = useState(0);
+  // A counter, not the clock: a wake must always render again, also within one clock tick (438
+  // review 5).
+  const [wakes, setWakes] = useState(0);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // A failed send wakes the view shown now - also when the one that sent was hidden meanwhile.
+    const stopWaking = stamps.onWake(() => setWakes((n) => n + 1));
     const unsaved = stamps.takeUnsaved();
     if (unsaved)
       apiCall<{ stamps: NarrativeStamps }>("POST", `/api/runs/${runId}/narrative-stamps`, {
         stamps: unsaved,
       }).catch((error: unknown) => {
         stamps.markUnsaved(error instanceof ApiFailure && error.status >= 400 && error.status < 500);
-        // Look again - also when this effect was cleaned up while the send ran (a re-render, Strict
-        // Mode): the effect then mounted arms the retry (438 review 4).
-        setRetryAt(Date.now());
       });
     else {
       // Held after a failed send: wake when its time comes, however often the view re-renders or is
       // hidden and shown again meanwhile (438 review 4).
       const wait = stamps.retryIn();
-      if (wait !== null) timer = setTimeout(() => setRetryAt(Date.now()), wait);
+      if (wait !== null) timer = setTimeout(() => setWakes((n) => n + 1), wait);
     }
     return () => {
+      stopWaking();
       if (timer) clearTimeout(timer);
     };
-  }, [bubbles, retryAt, runId, stamps]);
+  }, [bubbles, wakes, runId, stamps]);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">

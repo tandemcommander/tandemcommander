@@ -152,6 +152,18 @@ describe("tellNarrative", () => {
     expect(stamps.takeUnsaved(3000)).toEqual({ p: "en", e: "cs", b: "cs", c: "cs" });
   });
 
+  it("wakes the views shown when a send failed, not the ones gone (438 review 5)", () => {
+    const stamps = new RunStamps();
+    const woken: string[] = [];
+    const stopA = stamps.onWake(() => woken.push("a"));
+    stamps.onWake(() => woken.push("b"));
+    stopA(); // view a hidden
+    stamps.markUnsaved(false, 0);
+    expect(woken).toEqual(["b"]);
+    stamps.markUnsaved(true, 0);
+    expect(woken).toEqual(["b", "b"]);
+  });
+
   it("tells another run in the language in effect", () => {
     tellNarrative([beat("a", "edit")], loaded("run-1"), "en");
     const other = tellNarrative([beat("a", "edit")], loaded("run-2"), "cs");
