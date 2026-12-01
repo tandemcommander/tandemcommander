@@ -32,7 +32,7 @@ Goal and independent test: spec User Story 2 (switch while live, restart).
 ## Phase 5: Polish & closing
 
 - [X] T007 Run the full Playwright suite once on the merged tree; record the counts
-- [ ] T008 Independent refute-first review (SKILL.md step 7) of the whole feature, including 436's unreviewed fixes after its review 3; fix MUST findings, record in `specs/438-live-run-narrative/fix-log.md` *Review*
+- [X] T008 Independent refute-first review (SKILL.md step 7) of the whole feature, including 436's unreviewed fixes after its review 3; fix MUST findings, record in `specs/438-live-run-narrative/fix-log.md` *Review*
 - [X] T009 `python tools/check_encoding.py --strict` (repository root) - `TOTAL: 0 finding(s)`
 
 ## Dependencies
