@@ -89,3 +89,39 @@ None: no UI string, menu or dialog changed.
 
 `CHANGELOG.md` has no `## [Unreleased]` section (the tree's top section is the released 0.4.0); the
 entry text is in `closing-report.md` and goes to the maintainer (SKILL step 8.5).
+
+## Review
+
+### Review 1 (refute-first, general-purpose agent)
+
+MUST 0. Re-ran saltests (287922 / 0) and a copy of the probe with three extra rows on the hidden
+desktop: 17 PASS / 0 FAIL, registry identical - S4 a kept Shift+F6 binding now opens Undelete
+instead of Rename in Place (intended, item *Notes*), S5 a Ctrl+Alt+Numpad1 binding runs and Ctrl+Alt+A
+does not, S6 a Ctrl+Alt+F12 binding runs. Negative control recomputed under cp1250: exactly the 59
+failures recorded. The hot-key control (HKM_GETHOTKEY, hidden window) stores Ctrl+Alt+F6 as 0x0675
+and Ctrl+Alt+Numpad1 as 0x0661 - what the new lookup builds. Callers enumerated: only
+`HandleKeyDown` from the panel and the command line.
+
+- SHOULD 1 - `src/plugins/shared/spl_base.h` (SALHOTKEY comment): the example
+  `SALHOTKEY(VK_F1, HOTKEYF_CONTROL | HOTKEYF_ALT | HOTKEYF_EXT)` can never match (an F-key is not
+  extended). **Fixed** (severity 3, comment only): the example drops `HOTKEYF_EXT` and says the flag
+  belongs to extended keys. Not a plug-in interface change: the comment's own contract line already
+  lists only CONTROL / SHIFT / ALT; no type, value or ABI changes. Full Debug build `BUILD SUCCEEDED`.
+- NOTE 1 - an Alt+NumpadN binding (never reserved by `IsSalHotKey`) used to be dead and now runs,
+  taking that key from typing Alt-codes in the command line / quick search. Accepted, recorded: only
+  a binding the user makes themselves; reserving keypad keys would change what Plugins Manager
+  accepts - beyond the item.
+- NOTE 2 - Ctrl+Shift+F6 is an accelerator in real use (Restore Selection), so row F6-NOT-U proves the
+  lookup only; Ctrl+Alt+F6 has no accelerator row. Real keyboard and the command line: owed to a
+  person (release checklist line).
+- NOTE 3 - the changelog text must name the kept Shift+F6 binding: done in `closing-report.md`.
+- NOTE 4 - `src/keyboard.cpp` `case VK_F11: // 0x80`, `case VK_F12: // 0x81` (wrong codes, pre-existing):
+  **fixed** to 0x7A / 0x7B.
+
+## Findings fixed on the way (severity 5 or less)
+
+- The numeric keypad (0x61..0x6F -> A..O) and code-page OEM keys (cp1250 '.' -> ',') were mapped
+  by the same table: fixed with the F-keys; saltests rows (keypad, 12 OEM keys), probe row
+  NUM1-NOT-A FAIL -> PASS.
+- `spl_base.h` SALHOTKEY example with `HOTKEYF_EXT` on an F-key (review SHOULD 1): comment fixed.
+- `keyboard.cpp` wrong hex comments of VK_F11 / VK_F12 (review NOTE 4): fixed.
