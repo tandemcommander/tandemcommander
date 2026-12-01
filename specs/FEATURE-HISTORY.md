@@ -29,7 +29,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
-| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398 |
+| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403 |
@@ -7658,3 +7658,27 @@ a few early ones are out of sequence).
   `plug-in-hot-keys-on-f-keys-never-run-f-keys-run-commands` (measure:346). Probe `hk444_probe` 6 PASS /
   3 FAIL -> 9 / 0; saltests +118 checks (old rule: 59 of them fail); one refute-first review (MUST 0, SHOULD 1 and
   NOTE 4 fixed, 3 NOTEs recorded; its probe copy 17 / 0). One release-checklist line.
+- 445-env-vars-wide: a variable the launcher passed to the program (a shortcut, a script, a parent
+  program) lost every letter outside the ANSI code page - with "Reload Environment Variables" on (the
+  default) `CEnvVariables` (`salamdr7.cpp`) took its snapshot with the code-page `GetEnvironmentStrings` and
+  re-added what the shell's regeneration dropped with the code-page `SetEnvironmentVariable`: 90 CJK
+  letters became 90 `?`, `à` became `a` (best fit), a non-ASCII **name** arrived as `TC445_ŘÍZENÍ_??` - in
+  the program and every program it starts, at start and again at each "Environment" refresh. Now the
+  header-only `salenvdiff.h` (`SalEnvParseBlock`, `SalEnvNameCompare` = `CompareStringOrdinal(..., TRUE)`,
+  `SalEnvFind`, `SalEnvLauncherOnly`) decides on wide copies and the re-add is `SetEnvironmentVariableW`;
+  the same set is re-added (nothing deleted, the regenerated value wins for a name in both). Found on the
+  way: the old binary search never checked its last candidate (a launcher-only variable later added to the
+  user's environment could be overwritten at a refresh); the DisallowRun / RestrictRun policy lists
+  (`CSystemPolicies`, `salamdr5.cpp`) were read through the code page with a one-character value-name
+  buffer (entries `10`+ never loaded) and compared with `StrICmp` against the callers' UTF-8 names, and a
+  name of 260+ bytes skipped DisallowRun - now `RegEnumValueW` + UTF-8 + `SalNameEqualOrdinalCI`, compared
+  whole; Debug seam `TC_PROBE_POLICIES_KEY` (a standard user cannot write the policy key). Traps: the
+  regeneration replaces a launcher's COMSPEC (a system variable) with the system value; review 1's COMSPEC
+  fix of the command line was the open item `command-line-comspec-read-wide` and was taken out again (kept
+  in commit dc4b6e36 for that item); a listed batch file run as a control created no flag on the hidden
+  desktop - the control is `copy nul`. From backlog item
+  `environment-variables-passed-to-the-program-arrive-as` (measure:386). Probe `env445_probe` 3 / 7 ->
+  16 / 0 (old core 4 / 7 on the 11 env rows; old policy loader 12 / 3, old length guard 15 / 1), RestrictRun
+  variant 19 / 0; saltests 288,122 / 0 (`TestEnvDiff445`, the old lookup as negative control); four
+  refute-first reviews (MUST 0; review 2 SHOULD 1 - COMSPEC left to its item, SHOULD 2 - the policy lists
+  fixed; review 3 NOTEs 2-4 fixed; review 4 NOTE 1 - its RestrictRun probe added).
