@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /**
- * @file The narrative of a run (feature 436, `specs/436-live-run-narrative/contracts/narrative-rules.md`):
+ * @file The narrative of a run (feature 438, `specs/438-live-run-narrative/contracts/narrative-rules.md`):
  * the story of a run (feature 415) retold the way a person explains it to a manager - a short
  * sequence of plain-language messages ("beats"), one per phase and one per stretch of the same kind
  * of work within a phase. Routine steps (reading, searching, to-do updates, the agent's own words)
@@ -770,7 +770,7 @@ export function tellBeat(beat: NarrativeBeat, language: NarrativeLanguage): Told
 }
 
 /**
- * The language each beat of one run was first told in (feature 436, the maintainer's decision: a
+ * The language each beat of one run was first told in (feature 438, the maintainer's decision: a
  * switch applies from the next message on; a message shown is never re-translated). The first call
  * for a key stamps the current language; later calls return the stamp, whatever is current.
  */

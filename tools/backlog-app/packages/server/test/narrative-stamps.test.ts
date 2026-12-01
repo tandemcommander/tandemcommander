@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /**
- * @file Tests of the narrative's language stamps on the server (feature 436, review 2): the languages
+ * @file Tests of the narrative's language stamps on the server (feature 438, review 2): the languages
  * a run's bubbles were first shown in are kept in the state folder, a stamp stored first wins (a
  * bubble shown once is never re-translated, whichever page showed it first), they survive a restart,
  * and the routes refuse a bad run id, an unknown language and a malformed body.

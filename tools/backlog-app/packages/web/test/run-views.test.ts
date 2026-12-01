@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /**
- * @file Unit test of the views of the run dashboard (feature 419; the narrative, 436): the views a run has, the view
+ * @file Unit test of the views of the run dashboard (feature 419; the narrative, 438): the views a run has, the view
  * the address asks for, the conversation's signature and the mark on the Chat tab.
  */
 
@@ -33,7 +33,7 @@ describe("availableViews", () => {
     expect(availableViews(false, false)).toHaveLength(RUN_VIEWS.length - 1);
   });
 
-  it("offers the narrative right after the story, for live and ended runs (feature 436)", () => {
+  it("offers the narrative right after the story, for live and ended runs (feature 438)", () => {
     for (const [live, hasItem] of [
       [true, true],
       [false, true],

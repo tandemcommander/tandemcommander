@@ -1,4 +1,4 @@
-# Contract - narrative rules (feature 436)
+# Contract - narrative rules (feature 438, carried over from 436)
 
 `packages/shared/src/runs/run-narrative.ts`. Pure; input the story entries, oldest first.
 

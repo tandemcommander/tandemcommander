@@ -45,7 +45,7 @@ pure and unit-tested in `packages/shared/src/runs/` (`run-story.ts`,
 `node packages/shared/test/fold-real-trace.ts <trace.jsonl>` folds a real
 trace and prints what a reviewer checks.
 
-The **Narrative** view (feature 436, `specs/436-live-run-narrative/`), next to
+The **Narrative** view (feature 438, `specs/438-live-run-narrative/`), next to
 Story, tells the run the way a person explains it to a manager: short
 plain-language messages, oldest first, each in a bubble with an icon for the
 kind of work (its own colour for a failure, a stop or a pause), the phase with

@@ -10,7 +10,7 @@
  * entries, the decisions of the spec, the gallery (viewer with arrow keys and Escape), the change
  * map, the documents, and the Chat view, whose message reaches claude with the live snapshot first;
  * a line the run writes shows in the story within 3 s (SC-003); axe finds no WCAG AA violation in
- * either theme on the Overview, Story, Narrative and Chat views. The Narrative view (feature 436) tells
+ * either theme on the Overview, Story, Narrative and Chat views. The Narrative view (feature 438) tells
  * the replay in plain language; a language switch while the run works keeps the bubbles shown in
  * English and tells the later ones in Czech; the choice holds for the ended run's page and after the
  * app restarts. `BACKLOG_APP_E2E_SHOTS=<folder>` saves
@@ -193,7 +193,7 @@ test("Q3: the live run reads as a dashboard - story, progress, figures, critical
   await shot(page, "415-live-story");
 
   // The narrative tells the same run in plain words: phases, the build fixed later, the checks, the
-  // review - never a tool name, a path or a command (feature 436).
+  // review - never a tool name, a path or a command (feature 438).
   await page.getByRole("tab", { name: "Narrative" }).click();
   const narrative = page.getByRole("log", { name: "The narrative of the run" });
   await expect(narrative).toContainText("It saved the work so far.", { timeout: 10_000 });
@@ -201,7 +201,7 @@ test("Q3: the live run reads as a dashboard - story, progress, figures, critical
     expect(text).not.toMatch(
       /\b(?:Bash|PowerShell|build\.cmd|git commit|npm|backlog\.sh)\b|[\\/][\w.-]+\.(?:ts|cpp|md)\b/,
     );
-  await shot(page, "436-live-narrative");
+  await shot(page, "438-live-narrative");
 
   // Figures: a price (reported, then estimated beyond), tokens, the usage limit.
   await page.getByRole("tab", { name: "Overview" }).click();
@@ -361,7 +361,7 @@ async function bubbles(page: Page): Promise<Map<string, { lang: string; text: st
   return new Map(found.map((b) => [b.key, { lang: b.lang, text: b.text, kind: b.kind }]));
 }
 
-test("436: the narrative's language - a switch tells only what follows, and it is remembered", async ({
+test("438: the narrative's language - a switch tells only what follows, and it is remembered", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -432,7 +432,7 @@ test("436: the narrative's language - a switch tells only what follows, and it i
     }
   }
   expect(kept).toBeGreaterThan(0);
-  await shot(page, "436-narrative-switched");
+  await shot(page, "438-narrative-switched");
 
   // The ended run's page (a page opened anew): the bubbles shown in English stay English - a message
   // shown is never re-translated - and the rest is told in the chosen language.
@@ -483,7 +483,7 @@ test("436: the narrative's language - a switch tells only what follows, and it i
   await expect(endedLog.locator("article").last()).toHaveAttribute("lang", "cs");
   for (const [key, bubble] of await bubbles(page))
     if (!before.has(key) && !between.has(key)) expect(bubble.lang, key).toBe("cs");
-  await shot(page, "436-narrative-ended");
+  await shot(page, "438-narrative-ended");
 
   // After a restart of the app the choice still holds, and so do the languages the bubbles were
   // first shown in: the server keeps them. (The restarted test app listens on another port - another
@@ -508,5 +508,5 @@ test("436: the narrative's language - a switch tells only what follows, and it i
     });
   }).toPass({ timeout: 15_000 });
   await expect(restartedLog.locator("article").last()).toHaveAttribute("lang", "cs");
-  await shot(page, "436-narrative-after-restart");
+  await shot(page, "438-narrative-after-restart");
 });

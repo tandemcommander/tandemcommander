@@ -250,7 +250,7 @@ export function StoryView({
   const { routine, important, query, open } = filters;
   const list = useRef<VirtuosoHandle>(null);
   // While the run lives, the list keeps to its end until the reader scrolls away (feature 419; the
-  // rule is shared with the Narrative view, feature 436).
+  // rule is shared with the Narrative view, feature 438).
   const { stuck, stick, stuckRef, scrollerRef, onHeightChanged } = useFollowEnd(follow);
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();

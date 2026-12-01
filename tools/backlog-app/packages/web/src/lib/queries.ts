@@ -166,7 +166,7 @@ export function useSettings() {
 }
 
 /**
- * The language of the run's narrative (feature 436) and its change. The choice is the app's
+ * The language of the run's narrative (feature 438) and its change. The choice is the app's
  * setting (`settings.json`): one for every run, live or finished, kept across restarts. A change
  * writes only that setting (`PATCH /api/settings`) and shows at once (the cached settings are
  * updated before the server answers, and put back if it refuses).

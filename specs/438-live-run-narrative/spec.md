@@ -9,7 +9,7 @@
 review found a MUST against the stricter first wording of decision 2 ("messages already shown are
 never re-translated"). The maintainer relaxed decision 2 on 2026-12-01. This feature carries 436's
 work over onto the current `main` (SKILL.md step 4.6), has it reviewed against the relaxed decision
-and closes the item. 436's record is copied into `specs/438-live-run-narrative/` (`fix-log.md`,
+and closes the item. 436's record is copied into `specs/438-live-run-narrative/` (`436/fix-log.md`,
 `probe/`).
 
 ## User Scenarios & Testing *(mandatory)*

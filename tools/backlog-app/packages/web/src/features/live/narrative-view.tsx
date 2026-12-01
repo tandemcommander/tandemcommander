@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /**
- * @file The Narrative view of the run dashboard (feature 436): the run told the way a person
+ * @file The Narrative view of the run dashboard (feature 438): the run told the way a person
  * explains it to a manager - short plain-language messages, oldest first, each in a bubble of its
  * own with an infographic: an icon for the kind of work (in the colour of its outcome; a failure, a
  * stop and a pause have their own), the phase with its place in the flow, and for counted work one

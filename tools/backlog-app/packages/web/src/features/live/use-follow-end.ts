@@ -3,7 +3,7 @@
 
 /**
  * @file How a live list keeps to its end (feature 419), shared by the Story and the Narrative views
- * (feature 436; moved here from the Story view unchanged). While the run lives, the list keeps to
+ * (feature 438; moved here from the Story view unchanged). While the run lives, the list keeps to
  * its end until the reader scrolls away from it, and sticks again when the reader reaches the end
  * (or presses "Latest"). Decided by the reader's own input (wheel, touch, keys, the scroll bar),
  * never by the list's "at bottom" state or by scrolls the list makes itself: a new line taller than

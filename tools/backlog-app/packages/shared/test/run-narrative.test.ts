@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /**
- * @file Tests of the narrative of a run (feature 436, `contracts/narrative-rules.md`): beats from
+ * @file Tests of the narrative of a run (feature 438, `contracts/narrative-rules.md`): beats from
  * story entries (phases, routine steps joining, kinds), marks and tone (open, fixed and planned
  * failures, stops, limits, restarts, problems, reviews), both languages with Czech plurals, the
  * language stamps of the maintainer's decision, and the recorded trace of the e2e replay told
