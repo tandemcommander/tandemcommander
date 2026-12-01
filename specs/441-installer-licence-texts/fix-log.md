@@ -236,3 +236,14 @@ CR; NBSP / U+3000). Two NOTEs (sev <= 1), **fixed**:
 
 New rows `ff`, `climb` (exit 1): `NEGATIVES: PASS` (28 rows); with the guard of HEAD both FAIL (exit 0).
 After: `.\build.cmd` -> guard OK, `BUILD SUCCEEDED`; encoding guard `TOTAL: 0 finding(s)`; probe 0 FAIL.
+
+### Review 8 (independent, refute-first; covered the fix of review 7)
+
+No MUST, no SHOULD. Probe 0 FAIL; main's script L1 / L2 FAIL. `logical_lines` vs ISPP on 13 more shapes
+(#1-#32 blanks, DEL / NBSP not blanks, chains, quotes): 12 agree, the 13th (`\x01\` alone, ISPP keeps
+the leading \x01) changes no entry. ISCC also ends a line at a lone CR, as the guard does. The real
+script's two build entries (one with `{#MyAppExeName}`) are skipped; `installer_set()` returns exactly
+the 9 names. `ff` / `climb` FAIL on the guard of HEAD~1, PASS on HEAD (28 rows). One NOTE (sev 1, **no
+change**): installing into a non-dedicated folder that already holds a `LICENSE.txt` or `doc\license\...`
+of its own overwrites and later uninstalls them - every installed file behaves so, the default folder
+is `{autopf}\Tandem Commander`.
