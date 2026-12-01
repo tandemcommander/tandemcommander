@@ -20,8 +20,9 @@ BOOL IsSalHotKeyKeptAtLoad(WORD hotKey)
     // off nothing changes; with it on the program's key runs first). Plugins Manager and the
     // settings import still refuse it as a new assignment (IsSalHotKey).
     // feature 346: Shift+F6 became the program's key (rename in place); a plug-in hot key the user
-    // assigned to it earlier is kept, not erased (it never ran from the key: CPlugins::QueryHotKey
-    // looks an F-key up as a letter, F6 as U; the panel tries the plug-ins first)
+    // assigned to it earlier is kept, not erased (until feature 444 it never ran from the key:
+    // CPlugins::QueryHotKey looked an F-key up as a letter, F6 as U; since 444 it runs - the panel
+    // tries the plug-ins first, the user's own binding wins)
     return LOBYTE(hotKey) == 'G' && HIBYTE(hotKey) == (HOTKEYF_CONTROL | HOTKEYF_SHIFT) ||
            SalIsRenameInPlaceHotKey(hotKey);
 }

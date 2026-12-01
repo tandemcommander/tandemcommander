@@ -123,6 +123,7 @@
 #include "salisoudfentry.h"    // feature 361
 #include "salisoudfmaps.h"     // feature 378
 #include "salrenamekey.h"      // feature 346
+#include "salpluginhotkey.h"   // feature 444
 #include "salbkgndcheck.h"     // feature 372
 #include "salclipcheck.h"      // feature 375
 #include "salwsl.h"            // feature 374
@@ -26278,6 +26279,52 @@ static void TestRenameInPlaceKey346()
     CHECK(!SalIsRenameInPlaceHotKey(MAKEWORD('G', HOTKEYF_CONTROL | HOTKEYF_SHIFT)));
 }
 
+// feature 444: the hot key a key-down looks up among the plug-in commands - the key code as it is
+// (src/common/salpluginhotkey.h); before 444 F1..F11 were looked up as P..Z, the keypad as A..O
+static void TestPluginHotKey444()
+{
+    const BYTE CS = HOTKEYF_CONTROL | HOTKEYF_SHIFT, CA = HOTKEYF_CONTROL | HOTKEYF_ALT;
+    // F1..F12 and F24 keep their codes and never equal a letter's hot key
+    for (int f = VK_F1; f <= VK_F12; f++)
+    {
+        CHECK(SalPluginHotKeyFromKeyDown(f, TRUE, TRUE, FALSE, FALSE) == MAKEWORD(f, CS));
+        CHECK(SalPluginHotKeyFromKeyDown(f, TRUE, TRUE, FALSE, FALSE) != MAKEWORD('P' + (f - VK_F1), CS));
+    }
+    CHECK(SalPluginHotKeyFromKeyDown(VK_F24, FALSE, FALSE, TRUE, FALSE) == MAKEWORD(VK_F24, HOTKEYF_ALT));
+    CHECK(SalPluginHotKeyFromKeyDown(VK_F6, TRUE, FALSE, TRUE, FALSE) == 0x0675); // Ctrl+Alt+F6
+    CHECK(SalPluginHotKeyFromKeyDown(VK_F6, TRUE, TRUE, FALSE, FALSE) != 0x0355); // not Ctrl+Shift+U
+    CHECK(SalPluginHotKeyFromKeyDown(VK_F6, FALSE, TRUE, FALSE, FALSE) == MAKEWORD(VK_F6, HOTKEYF_SHIFT));
+    // letters and digits unchanged (their virtual keys are upper case whatever Caps Lock says)
+    for (int c = 'A'; c <= 'Z'; c++)
+        CHECK(SalPluginHotKeyFromKeyDown(c, TRUE, TRUE, FALSE, FALSE) == MAKEWORD(c, CS));
+    for (int d = '0'; d <= '9'; d++)
+        CHECK(SalPluginHotKeyFromKeyDown(d, TRUE, FALSE, TRUE, FALSE) == MAKEWORD(d, CA));
+    CHECK(SalPluginHotKeyFromKeyDown('U', TRUE, TRUE, FALSE, FALSE) == 0x0355); // Undelete's default
+    // the numeric keypad (0x60..0x6F) keeps its codes, never a letter
+    for (int k = VK_NUMPAD0; k <= VK_DIVIDE; k++)
+    {
+        CHECK(SalPluginHotKeyFromKeyDown(k, TRUE, FALSE, TRUE, FALSE) == MAKEWORD(k, CA));
+        CHECK(LOBYTE(SalPluginHotKeyFromKeyDown(k, TRUE, FALSE, TRUE, FALSE)) < 'A' ||
+              LOBYTE(SalPluginHotKeyFromKeyDown(k, TRUE, FALSE, TRUE, FALSE)) > 'Z');
+    }
+    // OEM keys keep their codes in every code page ('.' never becomes ',')
+    const int oem[] = {VK_OEM_1, VK_OEM_PLUS, VK_OEM_COMMA, VK_OEM_MINUS, VK_OEM_PERIOD, VK_OEM_2,
+                       VK_OEM_3, VK_OEM_4, VK_OEM_5, VK_OEM_6, VK_OEM_7, VK_OEM_102};
+    for (int i = 0; i < (int)(sizeof(oem) / sizeof(oem[0])); i++)
+        CHECK(SalPluginHotKeyFromKeyDown(oem[i], FALSE, FALSE, TRUE, FALSE) == MAKEWORD(oem[i], HOTKEYF_ALT));
+    // modifiers and the extended-key flag
+    CHECK(SalPluginHotKeyFromKeyDown('A', FALSE, FALSE, FALSE, FALSE) == MAKEWORD('A', 0));
+    CHECK(SalPluginHotKeyFromKeyDown('A', TRUE, FALSE, FALSE, FALSE) == MAKEWORD('A', HOTKEYF_CONTROL));
+    CHECK(SalPluginHotKeyFromKeyDown('A', FALSE, TRUE, FALSE, FALSE) == MAKEWORD('A', HOTKEYF_SHIFT));
+    CHECK(SalPluginHotKeyFromKeyDown('A', FALSE, FALSE, TRUE, FALSE) == MAKEWORD('A', HOTKEYF_ALT));
+    CHECK(SalPluginHotKeyFromKeyDown(VK_INSERT, TRUE, FALSE, TRUE, TRUE) == MAKEWORD(VK_INSERT, CA | HOTKEYF_EXT));
+    CHECK(SalPluginHotKeyFromKeyDown(VK_RIGHT, FALSE, FALSE, TRUE, TRUE) == MAKEWORD(VK_RIGHT, HOTKEYF_ALT | HOTKEYF_EXT));
+    // nothing to look up
+    CHECK(SalPluginHotKeyFromKeyDown(0, TRUE, TRUE, TRUE, FALSE) == 0);
+    CHECK(SalPluginHotKeyFromKeyDown(0x100, TRUE, FALSE, FALSE, FALSE) == 0);
+    CHECK(SalPluginHotKeyFromKeyDown(0x175, TRUE, FALSE, TRUE, FALSE) == 0); // never truncated to F6
+}
+
 // feature 372: the background path check of a panel (src/common/salbkgndcheck.h)
 static void TestBkgndPathCheck372()
 {
@@ -29909,6 +29956,7 @@ int main(int argc, char** argv)
     TestIsoSessionTracks_340();
     TestIsoSessionDump_370();
     TestRenameInPlaceKey346();
+    TestPluginHotKey444();
     TestBkgndPathCheck372();
     TestClipCheck375();
     TestCabName381();

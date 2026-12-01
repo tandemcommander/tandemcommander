@@ -37,3 +37,55 @@ F-keys never run; F-keys run commands bound to letters. No maintainer decisions 
 - *Expected* "only letters are upper-cased": letter key codes are already upper case, so the
   lookup uses the key code unchanged (spec *Clarifications*).
 - The keypad and OEM key mappings are the same defect at the same site (severity 4): fixed here.
+
+## Analyze
+
+One run: CRITICAL 0, HIGH 0. MEDIUM C1 (no changelog task) -> T011 added; MEDIUM C2 (the probe drives
+the panel, not the command line) accepted - the command line calls the same `HandleKeyDown` /
+`QueryHotKey`, and the person check covers it; LOW U1 -> F24 added to the checks of T003; LOW U2
+(Caps Lock not modelled) accepted - letter codes do not depend on Caps Lock (research R1).
+
+## Implementation
+
+- `src/common/salpluginhotkey.h` (new): `SalPluginHotKeyFromKeyDown(vk, ctrl, shift, alt, extended)`
+  - the key code as it is, `HOTKEYF_*` modifiers, `HOTKEYF_EXT`; 0 for code 0 or above 0xFF.
+- `src/plugins2.cpp` `CPlugins::QueryHotKey`: uses it instead of `UpperCase[(BYTE)wParam]`; a 0
+  result returns FALSE (as `vk == 0` did). Callers unchanged: `CPlugins::HandleKeyDown` <-
+  `CFilesWindow::OnSysKeyDown` (`src/fileswn0.cpp`) and the command line (`src/editwnd.cpp`).
+- Comments that described the old lookup ("QueryHotKey looks F6 up as U"): `src/common/salrenamekey.h`,
+  `src/keyboard.cpp` (`IsSalHotKeyKeptAtLoad`), `src/fileswn0.cpp` (before the Shift+F6 check).
+- `src/saltests/saltests.cpp`: `TestPluginHotKey444` (F1..F12, F24, letters, digits, keypad 0x60..0x6F,
+  12 OEM keys, modifiers, extended flag, 0 / 0x100 / 0x175). Formatted with clang-format on the new
+  lines only (the file as a whole is not clang-format clean - pre-existing).
+
+## Checks
+
+- `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
+- `.\build.cmd` -> `BUILD SUCCEEDED`, exit 0.
+- `saltests.exe` -> `saltests: 287922 checks, 0 failed`.
+- Negative control: the header's return temporarily replaced by the old rule
+  (`CharUpperA` of the byte, as `UpperCase[]` is built), built, saltests -> **59 failed** (the F-key,
+  keypad and code-page OEM rows); the real header restored, rebuilt -> 0 failed.
+- Probe after: `powershell -File tools\run_on_hidden_desktop.ps1 -Log ... -CommandLine "powershell
+  -NoProfile -ExecutionPolicy Bypass -File specs\444-plugin-fkey-hotkeys\probe\hk444_probe.ps1 -Exe
+  build\tandemcommander\Debug_x64\tandemcommander.exe -Label after -OutFile
+  specs\444-plugin-fkey-hotkeys\probe\result_after.txt"` -> **PASS 9, FAIL 0** (before 6 / 3);
+  registry restored identical (SHA-256 33887CDB... before and after).
+- The item's measurement repeated: Ctrl+Shift+F6 no longer opens Undelete (S1 F6-NOT-U), a
+  Ctrl+Alt+F6 binding runs (S2 F6-RUNS).
+
+## Translations
+
+None: no UI string, menu or dialog changed.
+
+## Owed to a person (release checklist)
+
+- With a real keyboard: bind an Undelete command to Ctrl+Alt+F6 in Plugins Manager; the key in a
+  panel and in the command line opens Undelete; with a Ctrl+Alt+A binding, Ctrl+Alt+Numpad1 runs
+  nothing (feature 444). NOT DRIVEN on the hidden desktop (no real keyboard; the probe sends the
+  messages to the panel list).
+
+## Changelog
+
+`CHANGELOG.md` has no `## [Unreleased]` section (the tree's top section is the released 0.4.0); the
+entry text is in `closing-report.md` and goes to the maintainer (SKILL step 8.5).

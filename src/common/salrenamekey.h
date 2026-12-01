@@ -11,7 +11,8 @@
 // edit over the focused item's name, as in Total Commander (F2 keeps the Rename
 // dialog). The panel recognises the key after the plug-in hot keys; IsSalHotKey
 // reserves the key for new bindings and IsSalHotKeyKeptAtLoad keeps a stored one
-// (not erased - it never ran from the key, CPlugins::QueryHotKey looks F6 up as U).
+// (not erased; until feature 444 it never ran from the key - CPlugins::QueryHotKey looked
+// F6 up as U - since 444 such a kept binding runs instead of the rename in place).
 // Header-only, no globals; saltests checks it.
 //
 //*****************************************************************************
