@@ -55,6 +55,11 @@ no such use in code (comments only).
   whose creation it never checks (found while measuring, severity 3) - fix here? → A: yes
   (stop-rules rule 11, severity 5 or less): when the key cannot be created or opened, nothing is
   written and regedit is still started. (autonomous run: rule)
+- Q: Does the check's new test run on every build? → A: no; it is a standalone unit test of the
+  tool (`python -m unittest`), as the other tool tests; every build keeps running only the check
+  itself. (autonomous run: conservative - the build's steps stay as they are)
+- Q: How long may the wider scan take on every build? → A: it stays a fraction of the build: at
+  most 2 seconds on the full tree. (autonomous run: conservative)
 
 ### Maintainer decisions
 
@@ -177,6 +182,7 @@ cannot be driven without changing the user's registry permissions).
 - **SC-003**: The new test passes on this feature's check and fails for the plug-in and header
   cases with the check of f257310a.
 - **SC-004**: `build.cmd` ends with `BUILD SUCCEEDED`; the encoding guard reports 0 findings.
+- **SC-005**: The check on the full tree finishes within 2 seconds.
 
 ## Assumptions
 
