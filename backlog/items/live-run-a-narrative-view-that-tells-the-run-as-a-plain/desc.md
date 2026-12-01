@@ -1,7 +1,7 @@
 ---
 title: Live run: a Narrative view that tells the run as a plain-language story in bubbles
 type: feature
-status: open
+status: in-progress
 severity: 3
 area: tooling
 source: manual
@@ -10,7 +10,7 @@ created: 2026-11-30
 updated: 2026-12-01
 verified: 2026-12-01 d5d42ef4
 effort: M
-feature: -
+feature: 438
 related: []
 depends-on: []
 reason: -
@@ -54,3 +54,4 @@ The view has a language control. A switch changes only the messages produced aft
 - 2026-12-01 — unblocked: maintainer 2026-12-01: decision 2 relaxed (cross-tab re-telling accepted); the next run reviews the fixes on branch 436-live-run-narrative and closes the feature
 - 2026-12-01 — moved to Next position 1
 - 2026-12-01 — verified at d5d42ef4: still missing at d5d42ef4: RUN_VIEWS has no narrative view, SettingsSchema no language; work of 436 on its branch
+- 2026-12-01 — run started, feature 438
