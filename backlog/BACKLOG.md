@@ -22,7 +22,7 @@ Last triaged: 2026-12-01
 
 | # | Item | Type | Sev | Area | Who | Effort | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | [Dark theme: black checkbox labels in plug-in windows on some Windows builds](items/dark-checkbox-labels-other-windows-builds/desc.md) | bug | 4 | other-plugins | both | M | open |
+| 1 | [Dark theme: black checkbox labels in plug-in windows on some Windows builds](items/dark-checkbox-labels-other-windows-builds/desc.md) | bug | 4 | other-plugins | both | M | blocked |
 | 2 | [Configuration offers the update level in an unpacked copy that can only notify](items/update-level-offered-in-unpacked-copy/desc.md) | bug | 3 | panels-ui | agent | S | open |
 | 3 | [The portable registry-site check does not scan the plug-ins](items/portable-regsites-check-skips-plugins/desc.md) | tech-debt | 4 | tooling | agent | S | open |
 | 4 | [Plug-in hot keys on F-keys never run; F-keys run commands bound to letters](items/plug-in-hot-keys-on-f-keys-never-run-f-keys-run-commands/desc.md) | bug | 4 | panels-ui | agent | S | open |
@@ -278,6 +278,7 @@ Last triaged: 2026-12-01
 
 | Item | Type | Sev | Area | Source | Created |
 |---|---|---|---|---|---|
+| [Find a Windows build where plug-in checkbox labels draw black in Dark](items/dark-checkbox-labels-find-windows-build/desc.md) | person-step | 4 | other-plugins | manual | 2026-12-01 |
 | [Release checklist line of feature 425 shows a garbled Czech folder name](items/release-checklist-line-of-feature-425-shows-a-garbled-czech/desc.md) | bug | 2 | tooling | review:440 | 2026-12-01 |
 | [The third-party notice points at licence texts that neither package ships](items/the-third-party-notice-points-at-licence-texts-that-neither/desc.md) | bug | 6 | build-release | review:441 | 2026-12-01 |
 

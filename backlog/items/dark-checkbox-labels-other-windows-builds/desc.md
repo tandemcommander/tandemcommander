@@ -1,19 +1,19 @@
 ---
 title: Dark theme: black checkbox labels in plug-in windows on some Windows builds
 type: bug
-status: open
+status: blocked
 severity: 4
 area: other-plugins
 source: leftover:427
 who: both
 created: 2026-11-12
-updated: 2026-11-29
+updated: 2026-12-01
 verified: -
 effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: needs a person to confirm: the Windows build that draws the plug-in checkbox labels black - not reproduced on 10.0.26300 at cc59d62a (PictView 6/6, Batch Rename 8/8 light), no VM with another build here; person step dark-checkbox-labels-find-windows-build
 ---
 
 # Dark theme: black checkbox labels in plug-in windows on some Windows builds
@@ -66,3 +66,4 @@ not known.
 - 2026-11-12 — created (source leftover:427)
 - 2026-11-12 — moved to Inbox
 - 2026-11-29 — moved to Next position 1
+- 2026-12-01 — blocked: needs a person to confirm: the Windows build that draws the plug-in checkbox labels black - not reproduced on 10.0.26300 at cc59d62a (PictView 6/6, Batch Rename 8/8 light), no VM with another build here; person step dark-checkbox-labels-find-windows-build
