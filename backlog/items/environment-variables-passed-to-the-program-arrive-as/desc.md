@@ -1,16 +1,16 @@
 ---
 title: Environment variables passed to the program arrive as question marks outside the code page
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: encoding
 source: measure:386
 who: agent
 created: 2026-11-02
-updated: 2026-11-02
-verified: -
+updated: 2026-12-01
+verified: 2026-12-01 6ff2e85e
 effort: M
-feature: -
+feature: 445
 related: []
 depends-on: []
 reason: -
@@ -59,3 +59,5 @@ file named by an ASCII variable).
 
 - 2026-11-02 — created (source measure:386)
 - 2026-11-02 — moved to Next position 29
+- 2026-12-01 — verified at 6ff2e85e: reproduced at 6ff2e85e: probe env445 (PEB read) - launcher CJK value 90 ?, a-grave best-fit to a, Omega/emoji ?, non-ASCII name mangled; also after WM_SETTINGCHANGE
+- 2026-12-01 — run started, feature 445
