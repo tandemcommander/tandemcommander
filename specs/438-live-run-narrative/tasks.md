@@ -20,7 +20,7 @@ Paths below are under `tools/backlog-app/` unless they start with `specs/`.
 Goal and independent test: spec User Story 1 (the view on a replayed run).
 
 - [X] T003 [US1] The view, rules and tests (436 T004-T008, T013-T015) - carried over
-- [ ] T004 [US1] Run `npm run build` and the e2e specs `e2e/us7-live-dashboard.spec.ts` and `e2e/us8-live-layout.spec.ts` on the merged tree; record in `specs/438-live-run-narrative/fix-log.md`
+- [X] T004 [US1] Run `npm run build` and the e2e specs `e2e/us7-live-dashboard.spec.ts` and `e2e/us8-live-layout.spec.ts` on the merged tree; record in `specs/438-live-run-narrative/fix-log.md`
 
 ## Phase 4: User Story 2 - Read the narrative in one's own language (P1)
 
@@ -31,9 +31,9 @@ Goal and independent test: spec User Story 2 (switch while live, restart).
 
 ## Phase 5: Polish & closing
 
-- [ ] T007 Run the full Playwright suite once on the merged tree; record the counts
+- [X] T007 Run the full Playwright suite once on the merged tree; record the counts
 - [ ] T008 Independent refute-first review (SKILL.md step 7) of the whole feature, including 436's unreviewed fixes after its review 3; fix MUST findings, record in `specs/438-live-run-narrative/fix-log.md` *Review*
-- [ ] T009 `python tools/check_encoding.py --strict` (repository root) - `TOTAL: 0 finding(s)`
+- [X] T009 `python tools/check_encoding.py --strict` (repository root) - `TOTAL: 0 finding(s)`
 
 ## Dependencies
 
