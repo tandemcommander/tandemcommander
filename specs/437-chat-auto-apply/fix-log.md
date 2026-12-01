@@ -265,3 +265,22 @@ the item's (empty) decisions and the spec's choices, and no data-loss path; `nod
   or end aside). Unit check; negative control (blank lines dropped) -> 1 failed.
 - NOTE 2 the `CLAUDE.md` lines wrapped at about 115 characters: now at about 100, and the wording
   exact ("to *Decisions* only new top-level entries after the kept text").
+
+### Round 7 (refute-first agent) - MUST 0, SHOULD 0, NOTE 3
+
+The reviewer re-broke both round-6 guards (each failed its test), confirmed normal use is not held
+back (a new entry with a nested sub-point, an append with leading blank lines, a CRLF item with an LF
+proposal, the fake's PROPOSE-DECISION), and `node_modules` 362.
+
+- NOTE 1 the check was looser than the page renders: a ten-digit "number" is no list marker, and a
+  new entry straight after a paragraph or an HTML block joins it (measured with the web's
+  `micromark`: `Decided so far:\n3. Mine` is one paragraph; after a list line any marker starts a
+  new entry). Fixed: markers of at most nine digits; in a replacement, the added part follows a
+  blank line unless the kept text ends in a list line (as `backlog.py body` joins an append). Unit
+  checks for both and for the allowed forms; negative controls (`\d+`, rule off) -> 1 failed each.
+- NOTE 2 `chat.md` said a qualifying proposal waits; the check is about layout. Now it says what
+  waits (a change, a reorder, a sub-point or continuation line) and that a new entry narrowing an
+  earlier decision is applied - so Claude proposes one only in the maintainer's own words.
+- NOTE 3 the `CLAUDE.md` line: "non-empty *Decisions*" (an empty one takes any text) and "the
+  item's log says `auto-applied`" (not the decision lines). Trailing spaces (a Markdown hard break)
+  are ignored in the comparison - layout only; accepted.

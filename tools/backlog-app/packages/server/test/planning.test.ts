@@ -891,6 +891,33 @@ describe("feature 429", () => {
       expect(
         droppedDecisions(replace("- A (2026-11-01)\n<details>\n- B (2026-11-02)\n- New"), withBlocks),
       ).toContain("would change your decisions");
+      // A number of ten digits is no list marker (round 7).
+      expect(
+        droppedDecisions(
+          { kind: "section", section: "Decisions", append: "1234567890. Mine", reason: "r" },
+          withDecisions,
+        ),
+      ).toContain("part of your last decision");
+      // Straight after a paragraph or an HTML block a new entry joins it; after a blank line, or
+      // after a list line, it is a new entry (round 7).
+      /**
+       * Decisions that end in a given line.
+       *
+       * @param markdown - The section's text.
+       * @returns The item.
+       */
+      const ending = (markdown: string): Item => ({
+        ...item,
+        body: [...item.body, { name: "Decisions", markdown }],
+      });
+      expect(droppedDecisions(replace("Decided so far:\n3. Mine"), ending("Decided so far:"))).toContain(
+        "no blank line",
+      );
+      expect(
+        droppedDecisions(replace("- A\n<details>x</details>\n- Mine"), ending("- A\n<details>x</details>")),
+      ).toContain("no blank line");
+      expect(droppedDecisions(replace("Decided so far:\n\n3. Mine"), ending("Decided so far:"))).toBeNull();
+      expect(droppedDecisions(replace("- A\n  - only B\n3. Mine"), ending("- A\n  - only B"))).toBeNull();
       // An empty Decisions takes anything; other sections are not its business.
       expect(
         droppedDecisions({ kind: "section", section: "Decisions", append: "  anything", reason: "r" }, item),

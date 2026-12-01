@@ -393,8 +393,14 @@ export function proposalModeBlock(on: boolean): string {
   ].join("\n");
 }
 
-/** A new top-level entry of a Markdown list (no indentation): what a new decision starts with. */
-const TOP_LEVEL_ENTRY = /^([-*+]|\d+[.)])\s/;
+/**
+ * A new top-level entry of a Markdown list (no indentation): what a new decision starts with. At
+ * most nine digits - CommonMark's limit; a longer number is no list marker (review 437, round 7).
+ */
+const TOP_LEVEL_ENTRY = /^([-*+]|\d{1,9}[.)])\s/;
+
+/** A line of a list: an entry at any depth, or an indented continuation of one. */
+const IN_A_LIST = /^(\s*([-*+]|\d{1,9}[.)])\s|\s+\S)/;
 
 /**
  * Whether a change of the item's *Decisions* does more than add new decisions after the ones the
@@ -404,7 +410,8 @@ const TOP_LEVEL_ENTRY = /^([-*+]|\d+[.)])\s/;
  *   line can end a Markdown block; trailing spaces, line ends and blank lines at its start or end
  *   aside) - nothing dropped, reworded, reordered, moved under another, commented out or fenced;
  * - what is added (the append, or what follows the kept text) must begin a new top-level list
- *   entry - an indented line, a sub-point or a lazy line would read as part of the last decision.
+ *   entry - an indented line, a sub-point or a lazy line would read as part of the last decision -
+ *   and, in a replacement, follow a blank line unless the kept text ends in a list line.
  * A section without decisions may take anything. Anything else waits for the maintainer as a card.
  *
  * @param payload - The payload.
@@ -439,6 +446,11 @@ export function droppedDecisions(payload: ProposalPayload, item: Item): string |
       return "it would change your decisions, not only add after them - a replacement of the Decisions waits for your review";
     }
     added = proposed.slice(now.length);
+    // Straight after a paragraph or an HTML block (no blank line between) a new entry would join
+    // it; after a list line it starts a new entry - as the tool's own append joins (round 7).
+    if (added.length > 0 && added[0] !== "" && !IN_A_LIST.test(now.at(-1)!)) {
+      return "what it adds would read as part of your last decision (no blank line after it) - it waits for your review";
+    }
   } else {
     added = lines(payload.append ?? "");
   }
