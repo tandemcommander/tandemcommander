@@ -598,7 +598,7 @@ void CRendererWindow::SetAsWallpaper(WORD command)
         return;
     WCHAR* dryLog = WpDryRunLog();
     HKEY key;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Control Panel\\Desktop", 0, KEY_QUERY_VALUE | KEY_SET_VALUE, &key) != ERROR_SUCCESS)
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Control Panel\\Desktop", 0, KEY_QUERY_VALUE | KEY_SET_VALUE, &key) != ERROR_SUCCESS) // portable: Windows setting changed on the user's request (Set as Wallpaper, PRIVACY.md)
     {
         free(dryLog);
         return;

@@ -27,7 +27,55 @@ scan the plug-ins (review:428, finding B7 of feature 428). No maintainer decisio
   added (not `src/common/dep`).
 - `RegOpenCurrentUser` counts as a site.
 
+## Analyze
+
+One run: 0 CRITICAL, 0 HIGH. C1 (LOW, exit 2 not in the test list) fixed in tasks.md T003;
+U1 (LOW, the failure path of OpenActiveFolder cannot be driven - creating a key under the user's
+own HKCU does not fail without changing the user's registry permissions) accepted: code review.
+
+## Implementation
+
+- `tools/check_portable_regsites.py`: SCAN gets a recursive flag; `src/common` scans `.cpp` and
+  `.h`; `src/plugins` recursive `.c/.cpp/.h`; token `\b(?:HKEY_CURRENT_USER|RegOpenCurrentUser)\b`;
+  `--root <dir>` (exit 2 on bad usage); a scan folder that does not exist is skipped.
+  Speed: the first version took ~4 s on a cold cache; a whole-file pre-filter (strip comments
+  only in files that contain the token) brings it to 1.07 s (3 runs) - SC-005 (<= 2 s).
+  Lines are split on "\n" only (`splitlines()` also splits on form feeds / Unicode separators
+  and would report wrong line numbers).
+- 12 markers: mdview/viewer.cpp (system read, OS theme); pictview/render2.cpp `SetAsWallpaper`
+  and regedt/fs5.cpp `OpenActiveFolder` ("Windows setting changed on the user's request ...,
+  PRIVACY.md"); regedt/fs.cpp root table and fs5.cpp `SafeDeleteHkcrHalf` ("the user's own
+  registry edit"); fs5.cpp 6 reads (HKCR halves, key identity incl. `RegOpenCurrentUser`);
+  zip/iosfxset.cpp (self-extractor target root name).
+- Trap met: a Bash here-document collapsed the `\\` of `L"Software\\Classes"` in a session
+  script (CLAUDE.md, 123) - its assert stopped it before any write; the edits were made with the
+  editor.
+- `build.cmd` comment and `architecture/12-project-reference.md` name the plug-ins.
+
+## Measurement after
+
+- `python tools/check_portable_regsites.py` before the markers: exit 1 listing exactly the 12
+  plug-in sites (no false site); after: `OK (45 classified sites)` (33 + 12), exit 0.
+- `python -m unittest tools/test_check_portable_regsites.py` -> `Ran 14 tests`, `OK`.
+- Negative control 1: `NEG_CHECK=<git show f257310a:tools/check_portable_regsites.py>` ->
+  `FAILED (failures=7, skipped=1)`: nested plug-in .cpp, plug-in .c, plug-in .h, src/common .h,
+  RegOpenCurrentUser, marked count (3 vs 1), form-feed line; the core case passes (the harness
+  runs the old script correctly).
+- Negative control 2: the new check with `splitlines()` -> `test_line_number_after_form_feed`
+  fails (1 failure).
+- Build level: a temporary `src/plugins/regedt/zz_measure443.cpp` with an unmarked
+  `RegCreateKeyExW(HKEY_CURRENT_USER, ...)` -> `build.cmd` prints
+  `check_portable_regsites: FAILED ... src\plugins\regedt\zz_measure443.cpp:1: ...` and
+  `Portable registry-site check FAILED`, exit 1 (file removed). (A new folder under src/plugins
+  is stopped earlier by the plugins.cfg guard.)
+- `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
+- `build.cmd` -> `BUILD SUCCEEDED` (Debug x64); mdview / pictview / regedt / zip `.spl`
+  rebuilt (16:49:52, after the edits). saltests not run: no core or `src/common` code changed.
+
 ## Findings fixed on the way
 
 - (sev 3) regedt `OpenActiveFolder` ignored the result of `RegCreateKeyEx` and wrote `LastKey`
-  through an uninitialised handle when it failed.
+  through an uninitialised handle when it failed. Now `LastKey` is written only when the create
+  returns ERROR_SUCCESS; regedit starts either way. NOT DRIVEN: the failure needs a denied ACL on
+  the user's own `HKCU\...\Applets\Regedit` (would change the maintainer's registry); verified by
+  reading the code and the build. The success path is unchanged (same calls, same order).

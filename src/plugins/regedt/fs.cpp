@@ -57,7 +57,7 @@ CPredefinedHKey PredefinedHKeys[] =
     {
         HKEY_CLASSES_ROOT, L"HKEY_CLASSES_ROOT",
         HKEY_CURRENT_CONFIG, L"HKEY_CURRENT_CONFIG",
-        HKEY_CURRENT_USER, L"HKEY_CURRENT_USER",
+        HKEY_CURRENT_USER, L"HKEY_CURRENT_USER", // portable: the Registry Editor's root - the user browses and edits their registry
         HKEY_DYN_DATA, L"HKEY_DYN_DATA",
         HKEY_LOCAL_MACHINE, L"HKEY_LOCAL_MACHINE",
         //HKEY_PERFORMANCE_DATA, L"HKEY_PERFORMANCE_DATA",
