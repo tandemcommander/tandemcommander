@@ -32,7 +32,7 @@ A user views a Windows-1250 (or other code-page) text file in the internal viewe
 
 1. **Given** a code-page file holding `café au lait` shown in the viewer, **When** the user selects all, opens Find and presses OK, **Then** no "Cannot find" message appears and the text is selected.
 2. **Given** the same file, **When** the user types `CAFÉ` with Match case off, **Then** `café` is found.
-3. **Given** the same file, **When** the user searches with the regular expression `caf.`-style pattern holding a non-ASCII letter (`caf[éè]`), **Then** `café` is found.
+3. **Given** the same file, **When** the user searches with the regular expression `caf[éí] au` (a character class with non-ASCII letters of the code page), **Then** `café` is found.
 
 ---
 
