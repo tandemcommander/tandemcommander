@@ -1145,7 +1145,8 @@ BOOL WINAPI ProgressProcedure(int done, void* data)
                         cmd == CMD_FILE_PREVSELFILE ||
                         cmd == CMD_FILE_NEXTSELFILE ||
                         cmd == CMD_FILE_LAST ||
-                        cmd == CMD_RELOAD)
+                        cmd == CMD_RELOAD ||
+                        cmd == CMD_PASTE) // feature 440: postponed until the load is canceled
                     {
                         return TRUE;
                     }
@@ -4721,6 +4722,15 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
 */
     case CMD_PASTE:
         // feature 440: was PVW32DLL.PVLoadFromClipboard - a stub of the WIC engine since 006
+        if (Loading)
+        {
+            // Ctrl+V / Shift+Ins reach here from ProgressProcedure's message loop while an image
+            // is decoded: OpenFile would close the image being decoded (review 1) - cancel the
+            // load and paste after it, as CMD_RELOAD does
+            Canceled = TRUE; // postpone
+            PostMessage(HWindow, WM_COMMAND, CMD_PASTE, 0);
+            return 0;
+        }
         if (PasteFromClipboard())
             PostMessage(HWindow, WM_MOUSEMOVE, 0, 0); // update SB
         break;
