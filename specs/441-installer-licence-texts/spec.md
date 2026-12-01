@@ -127,7 +127,8 @@ and no `doc` folder remain, and the uninstall entry is gone.
 - Q: How is the installer's licence set kept equal to the portable ZIP's when a licence text is added
   later? → A: both take every `*.txt` of `doc\license\` by wildcard, so a new text reaches both
   without an edit; the two 7-Zip texts are named in both; the probe's set comparison (SC-002)
-  proves equality - no new build-time check (autonomous run: conservative).
+  proves equality - no new build-time check (autonomous run: conservative). Amended after review 1
+  (NOTE 1): `tools/check_licence_files.py`, run by `build.cmd`, compares the two lists on every build.
 
 ## Assumptions
 
