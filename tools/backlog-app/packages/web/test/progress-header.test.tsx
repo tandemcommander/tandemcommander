@@ -4,7 +4,7 @@
 /**
  * @file Component test of the run dashboard's head and its one-line summary when a phase is over its
  * usual time (feature 439): a review lasting three times its share showed "≈ 11 min" remaining for
- * half an hour; now the head says "over by", the usual time after the phase and "usually ≈", and the
+ * half an hour; now the head says "over by", when the run usually ends after the phase, and the
  * summary line names the excess. Within its time a phase keeps the "≈" estimate.
  */
 
@@ -95,11 +95,9 @@ describe("the run head when a phase is over its usual time", () => {
     expect(progress.overrun).not.toBeNull();
     const remaining = cell("Remaining");
     expect(remaining).toContain("over by 28 min 48 s");
-    expect(remaining).toContain("usually 7 min 12 s after Review");
-    expect(remaining).not.toContain("at least");
-    expect(remaining).not.toContain("≈");
-    expect(cell("Expected end")).toMatch(/^usually ≈ \d/);
-    expect(cell("Expected end")).not.toMatch(/or later|not before/);
+    expect(remaining).toBe("over by 28 min 48 s");
+    // No clock time: now plus the usual rest would recede with the clock (review 4).
+    expect(cell("Expected end")).toBe("usually 7 min 12 s after Review ends");
     expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toContain(
       "Review over its usual time by 28 min 48 s",
     );

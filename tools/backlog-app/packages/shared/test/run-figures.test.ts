@@ -374,6 +374,13 @@ describe("estimateProgress", () => {
       expect(later.basis).toContain("by 38 min");
     });
 
+    it("never says more minutes than the seconds shown beside it", () => {
+      // 439 review 4: "by 1 min" stood beside "over by 36 s".
+      const p = review(1, 36);
+      expect(p.overrun?.overSeconds).toBeCloseTo(36, 6);
+      expect(p.basis).toContain("review over its usual time by less than 1 min");
+    });
+
     it("leaves out the time after the last phase", () => {
       const p = estimateProgress({
         ...base,

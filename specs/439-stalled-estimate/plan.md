@@ -15,7 +15,7 @@ its remaining time is `afterSeconds` (the usual time of the later phases - what 
 run's own pace), its basis says the estimate is exceeded, and the in-phase share reaches its 0.9 cap
 exactly at the expected length (no freeze before). The live dashboard's progress head and summary
 line, and the item conversation's run snapshot, show "over by N", "usually N after <phase>",
-"usually ≈ HH:MM" instead of a plain "≈" figure.
+"usually N after <Phase> ends" instead of a plain "≈" figure.
 
 Maintainer decisions followed: none (the item has none). The run's own choices are in the spec's
 *Clarifications* (say plainly, no review-round counting; usual time after the phase as a lower
