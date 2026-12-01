@@ -49,10 +49,10 @@ A bubble first shows the fixed sentence and is replaced by the AI description wh
 - The messages may be composed by AI (the app's existing `claude -p` runner); this replaces the "deterministic rules, no AI" choice of feature 438 (spec FR-012), and the README's "no AI, nothing leaves the machine" description of the view is updated to match - the best description cannot be composed by fixed rules (2026-12-01)
 - The AI writes each message directly in the chosen narrative language (English / Czech); it is not written in English and then translated - one step and natural wording in each language (2026-12-01)
 - The AI does not merely restate what the run did: it analyses it and describes and explains it better, so that the maintainer understands what is going on and why (2026-12-01)
-- The descriptions use a cheap, fast model (Haiku 5.5, `claude-haiku-5-5`), are cached by the content of the bubble (the same bubble is never described twice), and are capped at 1 USD per run; once the cap is reached, further bubbles are not described - cost stays bounded over long runs (2026-12-01)
-- A bubble shows today's fixed sentence at once and silently replaces it with the AI description when that arrives; if the AI fails, is unavailable, the cap is reached, or the description has not arrived yet, the fixed sentence stays - the view is never empty and never waits (2026-12-01)
+- The descriptions use a cheap, fast model (Haiku 5.5, `claude-haiku-5-5`) and are cached by the content of the bubble (the same bubble is never described twice) - fast descriptions, no repeated requests (2026-12-01)
+- A bubble shows today's fixed sentence at once and silently replaces it with the AI description when that arrives; if the AI fails, is unavailable, or the description has not arrived yet, the fixed sentence stays - the view is never empty and never waits (2026-12-01)
 - Messages may contain file names and texts from the run whenever that makes the description more precise; there is no filter that removes or rejects them - a precise description matters more than keeping such details out (2026-12-01)
-- There is no spending cap per run: the 1 USD cap of the decision on model and cache above is dropped and bubbles are always described - runs mostly go through a subscription (2026-12-01)
+- There is no spending cap per run; every finished bubble is described - runs mostly go through a subscription (2026-12-01)
 
 ## Approach
 
@@ -93,3 +93,4 @@ Risks and what to measure first:
 - 2026-12-01 — planning conversation, auto-applied: The maintainer cancelled the 1 USD cap (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: Cap dropped by the maintainer (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: Cap dropped by the maintainer (2026-12-01)
+- 2026-12-01 — planning conversation: The maintainer asked to remove the dropped 1 USD cap from the existing decisions (2026-12-01)
