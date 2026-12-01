@@ -18,6 +18,8 @@
                      Before 440: no message at all (silent failure).
       paste-busy     the clipboard could not be opened by the probe either (another program holds
                      it, a locked workstation): Paste must show the message, keep pic.png.
+      paste-loading  CMD_PASTE posted 3 x right after the viewer of a 9000 x 7000 PNG appears
+                     (during its decode): postponed (review 1) - one message, no hang, no crash.
       bad-file       F3 on a damaged bad.png: the message "Could not open file <path>:" with the
                      engine's reason (the text OpenFile showed before 440 - both builds).
       key            Ctrl+Shift+B in a panel: NOT DRIVEN (no real keyboard on a hidden desktop);
@@ -172,6 +174,44 @@ function Run-Paste {
     finally { if ($id) { End-P $case $id $before } }
 }
 
+# review 1 (MUST 1): Paste while the viewer decodes must not open over the image being decoded -
+# 440 postpones it (load canceled, paste after it). Here the clipboard cannot be opened (hidden
+# desktop), so the paste ends in its message; the row proves the postponement neither hangs nor
+# crashes, and records what the window shows afterwards.
+function Run-PasteLoading {
+    $case = 'paste-loading'
+    if (-not (Want $case)) { return }
+    $id = 0; $before = Reports
+    try {
+        $id = Start-P $Dir
+        Focus-File $id ($Dir + '\big.png')
+        $known = Get-Tops $id
+        Post-Cmd (Get-Main $id) 742
+        $w = [IntPtr]::Zero; $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 30 -and $w -eq [IntPtr]::Zero) {
+            $w = @(Get-Tops $id | Where-Object { $known -notcontains $_ -and [Drv098f]::Cls($_) -ne '#32770' }) | Select-Object -First 1
+            if (-not $w) { $w = [IntPtr]::Zero; Start-Sleep -Milliseconds 20 }
+        }
+        if ($w -eq [IntPtr]::Zero) { Row $case 'OPEN' 'FAIL' 'no viewer for big.png'; return }
+        $tPost = $sw.Elapsed.TotalMilliseconds
+        for ($i = 0; $i -lt 3; $i++) { Post-Cmd $w 105; Start-Sleep -Milliseconds 60 }   # like Ctrl+V pressed during the load
+        $known2 = @($known) + @($w)
+        $boxes = @(); $sw2 = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw2.Elapsed.TotalSeconds -lt 20) {
+            $b = Wait-Box $id ($known2 + $boxes) 3
+            if ($b -eq [IntPtr]::Zero) { break }
+            $boxes += $b; $script:lastBox = WinDesc $b; Close-Win $b; Start-Sleep -Milliseconds 500
+        }
+        $alive = Test-Alive $id
+        $resp = $alive -and [Drv098f]::Send($w, 0, 0, 0, 10000)
+        $t = if ($alive) { [Drv098f]::Txt($w) } else { '<gone>' }
+        $ok = $alive -and $resp -and ($boxes.Count -ge 1) -and ($script:lastBox -match 'Could not open file') -and ($script:lastBox -match 'Clipboard')
+        Row $case 'PASTE' (V $ok) ("viewer seen after {0:N0} ms, 3 x CMD_PASTE posted; boxes {1} (last: {2}); alive {3}, responding {4}; title now '{5}' ({6})" -f $tPost, $boxes.Count, $script:lastBox, $alive, $resp, (Esc $t), (Dims $t))
+    }
+    catch { Row $case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-P $case $id $before } }
+}
+
 function Run-BadFile {
     $case = 'bad-file'
     if (-not (Want $case)) { return }
@@ -199,6 +239,7 @@ try {
     if ([IO.Directory]::Exists($LP + $Root)) { [IO.Directory]::Delete($LP + $Root, $true) }
     NewDir $StartDir; NewDir $Dir
     Make-Png ($Dir + '\pic.png') 40 30
+    Make-Png ($Dir + '\big.png') 9000 7000
     [IO.File]::WriteAllBytes($LP + $Dir + '\bad.png', [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10))
     Set-Config
     Out ("pv440_probe (feature 440)")
@@ -206,6 +247,7 @@ try {
     Out ("Date    : {0}; desktop '{1}'; registry key existed {2}; backup SHA-256 {3}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), [DeskLib098]::Name(), $existed, $(if ($existed) { (Get-FileHash -LiteralPath $backup).Hash } else { '-' }))
     Out ''
     Run-Paste
+    Run-PasteLoading
     Run-BadFile
     if (Want 'key') { Row 'key' 'KEY' 'NOT DRIVEN' 'Ctrl+Shift+B needs a real keyboard (modifier state); it opens a viewer that posts the same CMD_PASTE - a person step' }
 }

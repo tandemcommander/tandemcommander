@@ -247,7 +247,7 @@ MENU_TEMPLATE_ITEM MenuTemplate[] =
         // Edit
         {MNTT_PB, IDS_MENU_EDIT, MNTS_B | MNTS_I | MNTS_A, CML_EDIT, -1, 0, NULL},
         {MNTT_IT, IDS_MENU_EDIT_COPY, MNTS_B | MNTS_I | MNTS_A, CMD_COPY, IDX_TB_COPY, 0, (DWORD*)vweFileOpened},
-        // feature 006: Paste (clipboard image decode) has no engine backing - removed
+        {MNTT_IT, IDS_MENU_EDIT_PASTE, MNTS_B | MNTS_I | MNTS_A, CMD_PASTE, IDX_TB_PASTE, 0, (DWORD*)vwePaste}, // feature 440: back (006 removed it)
         {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
         {MNTT_IT, IDS_MENU_EDIT_SELECTALL, MNTS_B | MNTS_I | MNTS_A, CMD_SELECTALL, -1, 0, (DWORD*)vweFileOpened},
         {MNTT_IT, IDS_MENU_EDIT_DESELECT, MNTS_B | MNTS_I | MNTS_A, CMD_DESELECT, -1, 0, (DWORD*)vweSelection},
@@ -318,7 +318,7 @@ MENU_TEMPLATE_ITEM PopupMenuTemplate[] =
         {MNTT_IT, IDS_MENU_FILE_PREV, MNTS_B | MNTS_I | MNTS_A, CMD_FILE_PREV, IDX_TB_PREV, 0, (DWORD*)vwePrevFile},
         {MNTT_IT, IDS_MENU_FILE_NEXT, MNTS_B | MNTS_I | MNTS_A, CMD_FILE_NEXT, IDX_TB_NEXT, 0, (DWORD*)vweNextFile},
         {MNTT_IT, IDS_MENU_EDIT_COPY, MNTS_B | MNTS_I | MNTS_A, CMD_COPY, IDX_TB_COPY, 0, (DWORD*)vweFileOpened},
-        // feature 006: Paste removed (no clipboard image decode in the WIC engine)
+        {MNTT_IT, IDS_MENU_EDIT_PASTE, MNTS_B | MNTS_I | MNTS_A, CMD_PASTE, IDX_TB_PASTE, 0, (DWORD*)vwePaste}, // feature 440: back (006 removed it)
         {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
         {MNTT_IT, IDS_MENU_FILE_PROP, MNTS_B | MNTS_I | MNTS_A, CMD_IMG_PROP, IDX_TB_PROPERTIES, 0, (DWORD*)vweImgInfoAvailable},
         {MNTT_IT, IDS_MENU_FILE_EXIF, MNTS_B | MNTS_I | MNTS_A, CMD_IMG_EXIF, -1, 0, (DWORD*)vweImgExifAvailable},
@@ -359,7 +359,7 @@ CButtonData ToolBarButtons[] =
         {IDX_TB_NEXTSELFILE, IDS_TT_NEXTSELFILE, CMD_FILE_NEXTSELFILE, vweNextSelFile},
         {IDX_TB_SEPARATOR},
         {IDX_TB_COPY, IDS_TT_COPY, CMD_COPY, vweFileOpened},
-        // feature 006: Paste button removed (no clipboard image decode)
+        {IDX_TB_PASTE, IDS_TT_PASTE, CMD_PASTE, vwePaste}, // feature 440: back (006 removed it)
         {IDX_TB_SEPARATOR},
         {IDX_TB_HAND, IDS_TT_TOOL_HAND, CMD_TOOLS_HAND, vweFileOpened},
         {IDX_TB_ZOOM, IDS_TT_TOOL_ZOOM, CMD_TOOLS_ZOOM, vweFileOpened},

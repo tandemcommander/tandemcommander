@@ -72,9 +72,11 @@ captures and scans.
   comment says so.
 - No UI string, menu or dialog changed (no `.slt` refresh); the enable rules
   (`GetMenuItemState` CF_BITMAP, `vwePaste`) are unchanged (FR-006).
-- T005 (by reading): the viewer's Edit > Paste posts `CMD_PASTE` 105 to the same handler (the
-  viewer window forwards `WM_COMMAND` to the renderer, `pictview.cpp`; `CMD_PASTE` is not gated by
-  an enabler in `OnCommand`); `OpenFile(name, -1, hBmp)` calls `ForgetRelease` on success, keeps
+- T005 (by reading): the viewer's Ctrl+V / Shift+Insert (accelerators, `pictview.rc2`) post
+  `CMD_PASTE` 105 to the same handler (the viewer window forwards `WM_COMMAND` to the renderer,
+  `pictview.cpp`; `CMD_PASTE` is not gated by an enabler in `OnCommand`). **Corrected by review 1**:
+  this line first said "Edit > Paste" - feature 006 had removed the Edit menu's, the context menu's
+  and the toolbar's Paste entries; 440 now restores them (below, *Review 1*); `OpenFile(name, -1, hBmp)` calls `ForgetRelease` on success, keeps
   `eZoomFullScreen` when the window is in full screen (`showCmd == -1` branch) and on a failure
   closes the new handle and restores the old one (`PVHandle = OldPVHandle`).
 
@@ -120,3 +122,43 @@ rebuilding (`pictview.spl` 13:18:53).
 Two lines added to `manual-checks-owed-before-the-next-release` *Steps*: Ctrl+Shift+B with a real
 screenshot (picture shown at its size, `<Clipboard>`, Save As, the clipboard still pastes
 elsewhere); Edit > Paste in an open viewer (and grayed with only text on the clipboard).
+
+## Review
+
+### Review 1 (independent agent, refute-first) - 2 MUST, 3 NOTE
+
+Re-ran `pv440_probe.ps1`: PASS 5 / FAIL 0 / NOT DRIVEN 1 as recorded; no maintainer decisions to
+check; no data loss, no standing-rule breach.
+
+- **MUST 1 - Paste during a load frees the image being decoded (crash).** `ProgressProcedure`
+  (`render1.cpp`) pumps messages with `TranslateAccelerator` during a decode, so Ctrl+V /
+  Shift+Insert dispatch `CMD_PASTE` mid-decode; `OpenFile` then closes the old handle and the decode
+  continues on freed memory (`wicengine.cpp` progress at 100 %, `BlitTo`). Unreachable before 440
+  (the paste did nothing). Confirmed by reading (`ProgressProcedure`, the `Loading` guards of
+  `CMD_OPEN`, `CMD_RELOAD`, page changes). **Fixed**: `CMD_PASTE` while `Loading` sets
+  `Canceled = TRUE` and posts itself again (as `CMD_RELOAD`); `CMD_PASTE` joined the list
+  `ProgressProcedure` returns on when canceled (without it the re-posted message would be
+  dispatched inside the same loop again and again). Probe row `paste-loading`: 3 x `CMD_PASTE`
+  posted 45 ms after the viewer of a 9000 x 7000 PNG appeared - 3 messages ("Could not open file
+  <Clipboard>: The file cannot be opened."; the hidden desktop cannot open the clipboard), the
+  viewer alive and responding, big.png shown afterwards (9000 x 7000), END clean. Whether the posts
+  landed inside the decode cannot be observed from outside; the crash itself needs a real bitmap
+  on the clipboard - a release-checklist step (Ctrl+V while a 100 MP photo loads).
+- **MUST 2 - "Edit > Paste" did not exist.** Feature 006 (`e3666ab5`) removed the Edit menu's
+  Paste, the context menu's Paste and the toolbar's Paste button (`pictview.cpp` comments
+  "feature 006: Paste ... removed"); the spec's US2, the fix-log's T005 and the checklist line
+  named a menu item a person could not find. Confirmed. **Fixed** by restoring the three entries as
+  006 found them (`IDS_MENU_EDIT_PASTE` / `IDS_TT_PASTE`, image `IDX_TB_PASTE` of PictView's own
+  toolbar strip, enabler `vwePaste`) - the item's *Expected* reads "the viewer's own Paste command";
+  the strings are in every language's `pictview.slt` (e.g. czech `532` and `2205`) and no `.rc`
+  file changed, so no `.slt` refresh; the toolbar is PictView's bitmap strip, not the icon set of
+  416/417. The spec (US2, FR-007, FR-008, edge cases), T005 above and the checklist lines are
+  corrected.
+- NOTE 1 - Ctrl+V / Shift+Insert ignore `vwePaste` (accelerators): with text only on the
+  clipboard Ctrl+V shows the message - FR-004 behaviour; now named in the checklist line and the
+  spec's edge cases. NOTE 2 - Paste replaces an unsaved capture/scan without asking, as File > Open
+  does: unchanged behaviour class, no action. NOTE 3 - the shown picture rests on the person's
+  checks: recorded; the checklist line now includes Ctrl+V during a large load.
+
+After the fixes: `.\build.cmd` -> `BUILD SUCCEEDED` (`pictview.spl` 13:41:15);
+`pv440_probe.ps1` -> PASS 7 / FAIL 0 / NOT DRIVEN 1 (`probe/result_after_r1.txt`).

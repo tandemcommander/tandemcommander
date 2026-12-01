@@ -37,7 +37,7 @@ A user takes a screenshot (Win+Shift+S, Print Screen, or "Copy image" in a brows
 
 ### User Story 2 - Paste a picture into an open PictView window (Priority: P2)
 
-In an open PictView window the user chooses Paste (Edit menu / its shortcut). The window replaces the shown image with the clipboard's picture.
+In an open PictView window the user chooses Edit > Paste, the toolbar's Paste button or the context menu's Paste, or presses Ctrl+V / Shift+Insert. The window replaces the shown image with the clipboard's picture. (Feature 006 removed the three Paste entries with the engine; they come back with the command - review 1.)
 
 **Why this priority**: The same broken engine function also left the in-viewer Paste doing nothing; fixing one without the other would leave a dead command.
 
@@ -55,6 +55,8 @@ In an open PictView window the user chooses Paste (Edit menu / its shortcut). Th
 - A very large picture that cannot be allocated: the error message ("not enough memory"), nothing else changes.
 - The clipboard's own picture is never changed or released by the viewer: after the paste the clipboard still holds it and other programs can still paste it.
 - The viewer is in full screen when Paste runs: it stays in full screen (the same rule as opening another file in an open window).
+- Ctrl+V / Shift+Insert while a large image is still being decoded: the decode is canceled and the paste follows (as Reload does); never a crash.
+- Ctrl+V with only text on the clipboard (the shortcut is not gated by the grayed menu item): the "Could not open file <Clipboard>" message; the shown image stays.
 
 ## Requirements *(mandatory)*
 
@@ -66,7 +68,8 @@ In an open PictView window the user chooses Paste (Edit menu / its shortcut). Th
 - **FR-004**: When the clipboard cannot be read or holds no picture at the moment of the command, the viewer MUST show its "could not open" error naming `<Clipboard>` and the reason, and MUST keep the image it showed before.
 - **FR-005**: The command MUST NOT change, empty or take ownership of the clipboard's content.
 - **FR-006**: When the clipboard holds no picture, the menu command MUST stay disabled, as before (no change to when it is offered).
-- **FR-007**: No user-visible text, menu or dialog changes (the existing command names and messages are reused).
+- **FR-007**: No user-visible text or dialog changes (the existing command names and messages are reused); the viewer's Paste entries that feature 006 removed (Edit menu, context menu, toolbar button) are shown again with their existing texts and icon, enabled while the clipboard offers a bitmap.
+- **FR-008**: Paste requested while the viewer is still decoding an image MUST NOT replace the image being decoded under the decoder: the load is canceled and the paste runs after it (review 1).
 
 ## Success Criteria *(mandatory)*
 
