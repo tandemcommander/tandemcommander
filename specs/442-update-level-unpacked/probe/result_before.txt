@@ -1,0 +1,12 @@
+Feature 442 probe, 2026-12-01T16:28:37, exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe, registry backup C:\Users\pavel\AppData\Local\Temp\tc442_backup.reg
+--- group U
+U1         disabled FAIL        check on, stored level 2: check 1, list enabled True (visible True), label enabled True, selected 2 of 3
+U2         toggle FAIL        box cleared: check 0, list enabled False (visible True), label enabled False, selected 2 of 3 | box set again: check 1, list enabled True (visible True), label enabled True, selected 2 of 3
+U3         kept   PASS        after OK: Update Level 2, Check At Startup 1
+U4         checkoff PASS        check off, stored level 1: check 0, list enabled False (visible True), label enabled False, selected 1 of 3
+--- group I
+I1         enabled PASS        installed, check on, stored level 1: check 1, list enabled True (visible True), label enabled True, selected 1 of 3
+I2         follows PASS        box cleared: check 0, list enabled False (visible True), label enabled False, selected 1 of 3 | box set again: check 1, list enabled True (visible True), label enabled True, selected 1 of 3
+I3         store  PASS        installed, third item chosen and OK: Update Level 2
+Registry: restored; identical=True; SHA-256 before 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361 / after 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361
+TOTAL: 5 PASS, 2 FAIL, 0 NOT DRIVEN; registry restored: True

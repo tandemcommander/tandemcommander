@@ -1,16 +1,16 @@
 ---
 title: Configuration offers the update level in an unpacked copy that can only notify
 type: bug
-status: open
+status: in-progress
 severity: 3
 area: panels-ui
 source: review:428
 who: agent
 created: 2026-11-14
-updated: 2026-11-29
-verified: -
+updated: 2026-12-01
+verified: 2026-12-01 3ec788c7
 effort: S
-feature: -
+feature: 442
 related: []
 depends-on: []
 reason: -
@@ -34,3 +34,5 @@ In a copy that cannot install updates, the General page disables the level list 
 
 - 2026-11-14 — created (source review:428)
 - 2026-11-29 — moved to Next position 3
+- 2026-12-01 — verified at 3ec788c7: probe level442 on the HEAD build: unpacked copy, check on - level list and label enabled (U1/U2 FAIL)
+- 2026-12-01 — run started, feature 442
