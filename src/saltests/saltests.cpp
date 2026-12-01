@@ -124,6 +124,7 @@
 #include "salisoudfmaps.h"     // feature 378
 #include "salrenamekey.h"      // feature 346
 #include "salpluginhotkey.h"   // feature 444
+#include "salenvdiff.h"        // feature 445
 #include "salbkgndcheck.h"     // feature 372
 #include "salclipcheck.h"      // feature 375
 #include "salwsl.h"            // feature 374
@@ -29729,6 +29730,163 @@ static void TestWpdFailedListing434()
     CHECK(SalWpdAfterFailedListing(TRUE, TRUE, FALSE) == swflNoneAccessible); // nothing to cut: FALSE
 }
 
+// feature 445: the variables re-added after the environment regeneration (src/common/salenvdiff.h) -
+// wide, exact copies, names by the system's rule; the old lookup never checked its last candidate
+static int OldFindItemIndex445(const std::vector<SalEnvEntry>& v, const std::wstring& name)
+{
+    int left = 0;
+    int right = (int)v.size() - 1;
+    while (left < right) // the loop of CEnvVariables::FindItemIndex before 445
+    {
+        int index = (left + right) / 2;
+        int cmp = SalEnvNameCompare(v[index].Name, name);
+        if (cmp == 0)
+            return index;
+        else if (cmp > 0)
+            right = index - 1;
+        else
+            left = index + 1;
+    }
+    return -1;
+}
+
+static void TestEnvDiff445()
+{
+    std::wstring cjk = L"C:\\tc445\\";
+    for (int i = 1; i <= 90; i++)
+        cjk += (WCHAR)(0x4E00 + i);
+    const std::wstring nameCz = L"TC445_\x0158\x00CDZEN\x00CD_\x4E2D\x6587";
+    const std::wstring mixed = L"voil\x00E0 \x20AC \x0159 \x03A9 \xD83D\xDE00 \x4E2D";
+
+    // parse: '=X:' entries skipped, entry without '=', empty value, exact UTF-16, sorted
+    std::wstring block;
+    block += L"=C:=C:\\work";
+    block += L'\0';
+    block += L"Zeta=last";
+    block += L'\0';
+    block += L"TC445_CJK=" + cjk;
+    block += L'\0';
+    block += nameCz + L"=name-row";
+    block += L'\0';
+    block += L"TC445_MIXED=" + mixed;
+    block += L'\0';
+    block += L"NOVALUE";
+    block += L'\0';
+    block += L"EMPTY=";
+    block += L'\0';
+    block += L"alpha=a=b";
+    block += L'\0';
+    block += L'\0';
+    std::vector<SalEnvEntry> v;
+    SalEnvParseBlock(block.c_str(), v);
+    CHECK(v.size() == 7);
+    for (size_t i = 1; i < v.size(); i++)
+        CHECK(SalEnvNameCompare(v[i - 1].Name, v[i].Name) < 0);
+    int i;
+    CHECK((i = SalEnvFind(v, L"tc445_cjk")) >= 0 && v[i].Value == cjk && v[i].Name == L"TC445_CJK");
+    CHECK((i = SalEnvFind(v, nameCz)) >= 0 && v[i].Name == nameCz && v[i].Value == L"name-row");
+    CHECK((i = SalEnvFind(v, L"TC445_MIXED")) >= 0 && v[i].Value == mixed && v[i].Value.size() == 16);
+    CHECK((i = SalEnvFind(v, L"NOVALUE")) >= 0 && v[i].Value.empty());
+    CHECK((i = SalEnvFind(v, L"EMPTY")) >= 0 && v[i].Value.empty());
+    CHECK((i = SalEnvFind(v, L"ALPHA")) >= 0 && v[i].Value == L"a=b");
+    CHECK(SalEnvFind(v, L"C:") == -1 && SalEnvFind(v, L"=C:") == -1 && SalEnvFind(v, L"TC445") == -1);
+    SalEnvParseBlock(NULL, v);
+    CHECK(v.empty());
+    SalEnvParseBlock(L"\0", v);
+    CHECK(v.empty());
+
+    // names by the system's rule: case-insensitive also outside ASCII, CJK names not collapsed
+    CHECK(SalEnvNameCompare(L"Path", L"PATH") == 0);
+    CHECK(SalEnvNameCompare(L"\x03C9_X", L"\x03A9_X") == 0); // Greek omega / OMEGA
+    CHECK(SalEnvNameCompare(L"\x0159", L"\x0158") == 0);     // r-caron / R-caron
+    CHECK(SalEnvNameCompare(L"V_\x4E01", L"V_\x4E02") != 0); // two CJK names, both '?' in a code page
+    CHECK(SalEnvNameCompare(L"A", L"AB") < 0 && SalEnvNameCompare(L"AB", L"A") > 0);
+
+    // lookup: every element of sorted lists of 1..12 entries is found, an absent name is not;
+    // the old loop misses present names (negative control)
+    int oldMisses = 0;
+    for (int n = 1; n <= 12; n++)
+    {
+        std::vector<SalEnvEntry> list;
+        for (int k = 0; k < n; k++)
+        {
+            SalEnvEntry e;
+            e.Name = std::wstring(L"V") + (WCHAR)(L'A' + 2 * k);
+            list.push_back(e);
+        }
+        for (int k = 0; k < n; k++)
+        {
+            CHECK(SalEnvFind(list, list[k].Name) == k);
+            if (OldFindItemIndex445(list, list[k].Name) != k)
+                oldMisses++;
+            CHECK(SalEnvFind(list, std::wstring(L"V") + (WCHAR)(L'A' + 2 * k + 1)) == -1);
+        }
+        CHECK(SalEnvFind(list, L"U") == -1 && SalEnvFind(list, L"W") == -1);
+    }
+    CHECK(oldMisses > 0); // the defect the old FindItemIndex had
+    std::vector<SalEnvEntry> none;
+    CHECK(SalEnvFind(none, L"X") == -1);
+
+    // launcher-only: the start snapshot minus the names of the regenerated one
+    std::wstring before;
+    before += L"PATH=C:\\launcher";
+    before += L'\0';
+    before += L"TC445_CJK=" + cjk;
+    before += L'\0';
+    before += nameCz + L"=name-row";
+    before += L'\0';
+    before += L"V_\x4E01=one";
+    before += L'\0';
+    before += L"V_\x4E02=two";
+    before += L'\0';
+    before += L"\x03C9_X=launcher";
+    before += L'\0';
+    before += L"TC445_BOTH=launcher";
+    before += L'\0';
+    before += L'\0';
+    std::wstring after;
+    after += L"Path=C:\\Windows";
+    after += L'\0';
+    after += L"\x03A9_X=registry";
+    after += L'\0';
+    after += L"tc445_both=registry";
+    after += L'\0';
+    after += L"ONLYNEW=x";
+    after += L'\0';
+    after += L'\0';
+    std::vector<SalEnvEntry> vb, va, diff;
+    SalEnvParseBlock(before.c_str(), vb);
+    SalEnvParseBlock(after.c_str(), va);
+    SalEnvLauncherOnly(vb, va, diff);
+    CHECK(diff.size() == 4);
+    CHECK((i = SalEnvFind(diff, L"TC445_CJK")) >= 0 && diff[i].Name == L"TC445_CJK" && diff[i].Value == cjk);
+    CHECK((i = SalEnvFind(diff, nameCz)) >= 0 && diff[i].Name == nameCz && diff[i].Value == L"name-row");
+    CHECK((i = SalEnvFind(diff, L"V_\x4E01")) >= 0 && diff[i].Value == L"one");
+    CHECK((i = SalEnvFind(diff, L"V_\x4E02")) >= 0 && diff[i].Value == L"two");
+    CHECK(SalEnvFind(diff, L"PATH") == -1 && SalEnvFind(diff, L"ONLYNEW") == -1 &&
+          SalEnvFind(diff, L"TC445_BOTH") == -1 && SalEnvFind(diff, L"\x03A9_X") == -1);
+    // nothing before -> nothing; nothing after -> everything
+    SalEnvLauncherOnly(none, va, diff);
+    CHECK(diff.empty());
+    SalEnvLauncherOnly(vb, none, diff);
+    CHECK(diff.size() == vb.size());
+    // a same-named duplicate in the start snapshot (a raw block can hold one) is left out with its twin
+    std::wstring dup;
+    dup += L"Dup=1";
+    dup += L'\0';
+    dup += L"DUP=2";
+    dup += L'\0';
+    dup += L"Own=3";
+    dup += L'\0';
+    dup += L'\0';
+    std::vector<SalEnvEntry> vd;
+    SalEnvParseBlock(dup.c_str(), vd);
+    std::vector<SalEnvEntry> regen;
+    SalEnvParseBlock(L"dup=9\0\0", regen);
+    SalEnvLauncherOnly(vd, regen, diff);
+    CHECK(diff.size() == 1 && diff[0].Name == L"Own" && diff[0].Value == L"3");
+}
+
 int main(int argc, char** argv)
 {
     // feature 126: "saltests --package-path <family>" prints what the program's real package
@@ -29957,6 +30115,7 @@ int main(int argc, char** argv)
     TestIsoSessionDump_370();
     TestRenameInPlaceKey346();
     TestPluginHotKey444();
+    TestEnvDiff445();
     TestBkgndPathCheck372();
     TestClipCheck375();
     TestCabName381();

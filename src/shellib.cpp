@@ -2887,9 +2887,9 @@ STDMETHODIMP CTextDataObject::GetData(FORMATETC* formatEtc, STGMEDIUM* medium)
 #ifdef _DEBUG
 // probe seam, Debug builds only (feature 386, specs/386-mydocs-path-whole/contracts/salmydocs.md):
 // with TC_PROBE_MYDOCS_FILE=<file> the Documents folder is the UTF-8 text of that file (without a
-// BOM and line ends) instead of the folder the shell reports. A file, not the variable itself: the
-// environment is copied through the code page at start (CEnvVariables, salamdr7.cpp), so a value
-// with letters outside it would arrive as '?'. Returns a heap copy (free()) or NULL.
+// BOM and line ends) instead of the folder the shell reports. A file, not the variable itself: until
+// feature 445 the environment was copied through the code page at start (CEnvVariables,
+// salamdr7.cpp) and a value with letters outside it arrived as '?'. Returns a heap copy (free()) or NULL.
 // Feature 425: the same for the Desktop drive item with TC_PROBE_DESKTOP_FILE (an empty file = the
 // shell reports no Desktop path; specs/425-desktop-drive-item/contracts/probe-seams.md).
 static WCHAR* ProbeDocumentsPathW(const WCHAR* variable = L"TC_PROBE_MYDOCS_FILE")

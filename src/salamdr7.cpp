@@ -10,6 +10,7 @@
 #include "fileswnd.h"
 #include "mainwnd.h"
 #include "salinflt.h"
+#include "salenvdiff.h" // feature 445
 
 // ************************************************************************************************************************
 //
@@ -32,7 +33,7 @@
 // the function will differ across Windows versions. FAR uses this procedure as a reaction to WM_SETTINGCHANGE.
 //
 // As an optimal solution, we see using the system RegenerateUserEnvironment in a smarter way.
-// When the process starts, retrieve the environment variables using the GetEnvironmentStrings() API. Then call
+// When the process starts, retrieve the environment variables using the GetEnvironmentStringsW() API. Then call
 // RegenerateUserEnvironment() (it takes 4 ms, so it is not a problem) and retrieve the environment variables again.
 // Determine the differences. We will obtain a list of variables that disappeared, were added, or were changed.
 
@@ -64,241 +65,71 @@ BOOL RegenerateUserEnvironment()
     return TRUE;
 }
 
-#define ENVVARTYPE_NONE 0
-#define ENVVARTYPE_ADD 1 // if the variable does not exist in the array after reload, we add it
-#define ENVVARTYPE_DEL 2 // if the variable exists in the array after reload, we remove it
-
-struct CEnvVariable
-{
-    char* Name;        // allocated variable, originally NAME=VAL\0 overwritten to NAME\0VAL\0
-    const char* Value; // non-allocated variable, only a pointer into the Name buffer to the VAL value (after the original equal sign)
-    DWORD Type;        // 0
-};
+// feature 445: the snapshots and the re-add are wide (salenvdiff.h). They were the code-page
+// GetEnvironmentStrings / SetEnvironmentVariable: a variable the launcher passed with letters
+// outside the ANSI code page (name or value) arrived as '?' or as a best-fit look-alike, in the
+// program and in every program it starts. Names are compared by the system's rule
+// (CompareStringOrdinal, case-insensitive) instead of the code-page StrICmp.
 
 class CEnvVariables
 {
 protected:
-    TDirectArray<CEnvVariable> Variables;
-    BOOL Sorted;
+    std::vector<SalEnvEntry> Variables; // sorted by SalEnvNameCompare
 
 public:
-    CEnvVariables() : Variables(20, 10)
-    {
-        Sorted = FALSE;
-    }
-
-    ~CEnvVariables()
-    {
-        Clean();
-    }
-
-    // fills the array based on data returned by the GetEnvironmentStrings() API
+    // fills the array from the process environment (GetEnvironmentStringsW)
     void LoadFromProcess();
 
-    // fills the array based on 'oldVars' and 'newVars'
+    // fills the array with the variables of 'oldVars' that 'newVars' lacks
     void FindDifferences(CEnvVariables* oldVars, CEnvVariables* newVars);
 
-    // applies the 'diffVars' differences to our process (adds / removes items)
+    // applies the 'diffVars' differences to our process (re-adds the variables this snapshot lacks)
     // NOTE: does not modify the object's array, it only uses it as the current snapshot against which the differences are compared
     void ApplyDifferencesToCurrentProcess(CEnvVariables* diffVars);
-
-protected:
-    void Clean()
-    {
-        for (int i = 0; i < Variables.Count; i++)
-            free(Variables[i].Name);
-        Variables.DestroyMembers();
-        Sorted = FALSE;
-    }
-
-    // sorts the array case-insensitively by name
-    void QuickSort(int left, int right);
-
-    // if it finds the 'name' item in the array, it returns its index; otherwise it returns -1
-    // it assumes the array is sorted alphabetically, it uses interval bisection
-    int FindItemIndex(const char* name);
-
-    // adds a copy of the item to the array and sets Type
-    void AddVarCopy(const CEnvVariable* var, DWORD type);
 };
-
-void CEnvVariables::QuickSort(int left, int right)
-{
-    int i = left, j = right;
-    const char* pivot = Variables[(i + j) / 2].Name;
-
-    do
-    {
-        while (StrICmp(Variables[i].Name, pivot) < 0 && i < right)
-            i++;
-        while (StrICmp(pivot, Variables[j].Name) < 0 && j > left)
-            j--;
-
-        if (i <= j)
-        {
-            CEnvVariable swap = Variables[i];
-            Variables[i] = Variables[j];
-            Variables[j] = swap;
-            i++;
-            j--;
-        }
-    } while (i <= j);
-
-    if (left < j)
-        QuickSort(left, j);
-    if (i < right)
-        QuickSort(i, right);
-
-    Sorted = TRUE;
-}
-
-int CEnvVariables::FindItemIndex(const char* name)
-{
-    if (!Sorted)
-    {
-        TRACE_C("CEnvVariables::FindItemIndex() Array is not sorted!");
-        return -1;
-    }
-
-    int left = 0;
-    int right = Variables.Count - 1;
-    while (left < right)
-    {
-        int index = (left + right) / 2;
-        int cmp = StrICmp(Variables[index].Name, name);
-        if (cmp == 0)
-            return index;
-        else if (cmp > 0)
-            right = index - 1;
-        else
-            left = index + 1;
-    }
-    return -1;
-}
-
-void CEnvVariables::AddVarCopy(const CEnvVariable* var, DWORD type)
-{
-    CEnvVariable newVar;
-    int len = (int)strlen(var->Name) + 1 + (int)strlen(var->Value) + 1;
-    newVar.Name = (char*)malloc(len);
-    strcpy(newVar.Name, var->Name);
-    strcpy(newVar.Name + strlen(newVar.Name) + 1, var->Value);
-    newVar.Value = newVar.Name + strlen(newVar.Name) + 1;
-    newVar.Type = type;
-    Variables.Add(newVar);
-}
 
 void CEnvVariables::LoadFromProcess()
 {
     CALL_STACK_MESSAGE1("CEnvVariables::LoadFromProcess()");
 
-    // discard the current items in the array
-    Clean();
-
-    char* vars = GetEnvironmentStrings();
-    char* p = vars;
-    while (*p != 0)
+    WCHAR* vars = GetEnvironmentStringsW();
+    if (vars == NULL)
     {
-        char* begin = p;
-        while (*p != 0)
-            p++;
-        // if this is not the current directory for drives, store the found item into the array
-        // We ignore:
-        // =::=::\
-    // =C:=C:\Program Files (x86)\Microsoft Visual Studio 9.0\Common7\IDE
-        // =E:=E:\Source\salamand\vcproj
-        if (*begin != '=')
-        {
-            CEnvVariable envVar;
-            ZeroMemory(&envVar, sizeof(envVar));
-            envVar.Name = DupStr(begin);
-            char* value = envVar.Name;
-            while (*value != 0 && *value != '=')
-                value++;
-            if (*value == '=')
-            {
-                *value = 0;
-                value++;
-            }
-            envVar.Value = value;
-            Variables.Add(envVar);
-        }
-        p++;
+        TRACE_E("GetEnvironmentStringsW failed");
+        Variables.clear();
+        return;
     }
-
-    FreeEnvironmentStrings(vars);
-
-    // note that the array returned by GetEnvironmentStrings() looks sorted, but when environment variables are set the new ones are appended to the end,
-    // so we sort it to make comparisons and lookups possible
-    if (Variables.Count > 1)
-        QuickSort(0, Variables.Count - 1);
-
-    //  for (int i = 0; i < Variables.Count; i++)
-    //    TRACE_I(Variables[i].Name);
+    // the '=X:' entries (current directories of the drives) are skipped; the result is sorted,
+    // because variables set later are appended to the end of the block
+    SalEnvParseBlock(vars, Variables);
+    FreeEnvironmentStringsW(vars);
 }
 
 void CEnvVariables::FindDifferences(CEnvVariables* oldVars, CEnvVariables* newVars)
 {
     CALL_STACK_MESSAGE1("CEnvVariables::FindDifferences()");
 
-    if (!oldVars->Sorted || !newVars->Sorted)
-    {
-        TRACE_C("CEnvVariables::FindItemIndex() Array is not sorted!");
-        return;
-    }
-
-    // discard the current items in the array
-    Clean();
-
-    // compare the oldVars and newVars arrays and store the differences
-    int oldIndex = 0;
-    int newIndex = 0;
-    while (oldIndex < oldVars->Variables.Count || newIndex < newVars->Variables.Count)
-    {
-        const CEnvVariable* oldVar = oldIndex < oldVars->Variables.Count ? &oldVars->Variables[oldIndex] : NULL;
-        const CEnvVariable* newVar = newIndex < newVars->Variables.Count ? &newVars->Variables[newIndex] : NULL;
-        int cmp = oldVar == NULL ? 1 : newVar == NULL ? -1
-                                                      : StrICmp(oldVar->Name, newVar->Name);
-        if (cmp < 0)
-        {
-            AddVarCopy(oldVar, ENVVARTYPE_ADD);
-            //      TRACE_I("ADD: "<<oldVar->Name<<" = "<<oldVar->Value);
-            oldIndex++;
-        }
-        else
-        {
-            if (cmp > 0)
-            {
-                //        AddVarCopy(newVar, ENVVARTYPE_DEL);  // we decided it is better not to delete anything... Petr+Honza
-                //        TRACE_I("DEL: "<<newVar->Name<<" = "<<newVar->Value);
-                newIndex++;
-            }
-            else
-            {
-                // differences are ignored for now, for example in PATH, etc.
-                //        if (strcmp(oldVar->Value, newVar->Value) != 0)
-                //          TRACE_I("DIFF: " << oldVar->Name << " = "<<oldVar->Value<<" : "<<newVar->Value);
-                //        else
-                //          TRACE_I("SAME: " << oldVar->Name << " = "<<oldVar->Value);
-                oldIndex++;
-                newIndex++;
-            }
-        }
-    }
+    // only the variables that disappeared are remembered; the variables that appeared are never
+    // deleted ("we decided it is better not to delete anything... Petr+Honza") and the differences
+    // of values (PATH, etc.) are left to the regenerated environment
+    SalEnvLauncherOnly(oldVars->Variables, newVars->Variables, Variables);
 }
 
 void CEnvVariables::ApplyDifferencesToCurrentProcess(CEnvVariables* diffVars)
 {
-    for (int i = 0; i < diffVars->Variables.Count; i++)
+    for (size_t i = 0; i < diffVars->Variables.size(); i++)
     {
-        const CEnvVariable* var = &diffVars->Variables[i];
-        if (FindItemIndex(var->Name) == -1)
-            SetEnvironmentVariable(var->Name, var->Type == ENVVARTYPE_ADD ? var->Value : NULL);
+        const SalEnvEntry& var = diffVars->Variables[i];
+        if (SalEnvFind(Variables, var.Name) == -1 &&
+            !SetEnvironmentVariableW(var.Name.c_str(), var.Value.c_str()))
+        {
+            TRACE_E("SetEnvironmentVariableW failed, error " << GetLastError());
+        }
     }
 #ifndef _WIN64
     // HACK: we work around a bug that Microsoft introduced and has not yet fixed (according to a statement on the web)
     // it occurs for x86 processes running on x64 Windows where the reload incorrectly sets the value to AMD64
-    SetEnvironmentVariable("PROCESSOR_ARCHITECTURE", "x86");
+    SetEnvironmentVariableW(L"PROCESSOR_ARCHITECTURE", L"x86");
 #endif // _WIN64
 }
 

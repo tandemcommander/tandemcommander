@@ -20,6 +20,9 @@
       is sent WM_SETTINGCHANGE "Environment" (only to it - nothing is broadcast):
       REGEN-*  CJK, MIXED and NAME still exact after the refresh
       REGNEW   TC445_REG arrived with its exact value (the refresh still works)
+      LATE     TC445_LATE passed by the launcher only, then added to HKCU\Environment as "registry"
+               before the refresh: the refreshed (registry) value is kept, not overwritten by the
+               remembered launcher value (the lookup found every present name only after 445)
       REGDEL   the probe-owned registry value of KEEP removed before the refresh - TC445_BOTH is
                then absent: a variable deleted from the user's environment leaves the program, and
                the launcher's value (replaced by the registry one at start) does not come back
@@ -150,7 +153,7 @@ $backup = Join-Path $env:TEMP 'tc445_backup.reg'
 $existed = Backup-Reg $backup
 $restored = $false; $nf = 0; $id = 0
 $envKey = $null
-$probeRegNames = @('TC445_REG', 'TC445_BOTH')
+$probeRegNames = @('TC445_REG', 'TC445_BOTH', 'TC445_LATE')
 try {
     $envKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($EnvKeyPath, $true)
     foreach ($n in $probeRegNames) { if ($null -ne $envKey.GetValue($n)) { $probeRegNames = @(); throw "REFUSED: HKCU\Environment already holds $n - not the probe's value, left alone" } }
@@ -167,6 +170,7 @@ try {
     foreach ($k in $Vars.Keys) { [Environment]::SetEnvironmentVariable($k, $Vars[$k], 'Process') }
     [Environment]::SetEnvironmentVariable($NameRowName, $NameRowValue, 'Process')
     [Environment]::SetEnvironmentVariable('TC445_BOTH', 'launcher', 'Process')
+    [Environment]::SetEnvironmentVariable('TC445_LATE', 'launcher', 'Process')
     try {
         $p = Start-Process -FilePath $Exe -ArgumentList @('-t', 'T445', '-l', ('"{0}"' -f $StartDir), '-r', ('"{0}"' -f $StartDir), '-p', '1') -PassThru
     }
@@ -174,6 +178,7 @@ try {
         foreach ($k in $Vars.Keys) { [Environment]::SetEnvironmentVariable($k, $null, 'Process') }
         [Environment]::SetEnvironmentVariable($NameRowName, $null, 'Process')
         [Environment]::SetEnvironmentVariable('TC445_BOTH', $null, 'Process')
+        [Environment]::SetEnvironmentVariable('TC445_LATE', $null, 'Process')
     }
     [void]$Started.Add($p.Id); [void]$p.Handle; $script:Procs[$p.Id] = $p; $id = $p.Id
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -194,6 +199,7 @@ try {
     # the refresh: a new registry value, the probe-owned TC445_BOTH removed from the registry
     $envKey.SetValue('TC445_REG', $RegVal, [Microsoft.Win32.RegistryValueKind]::String)
     $envKey.DeleteValue('TC445_BOTH', $false)
+    $envKey.SetValue('TC445_LATE', 'registry', [Microsoft.Win32.RegistryValueKind]::String)
     $r = [IntPtr]::Zero
     $sent = [Env445]::SendMessageTimeoutW((Get-Main $id), 0x001A, [IntPtr]::Zero, 'Environment', 2, 15000, [ref]$r)
     Start-Sleep -Milliseconds 1500
@@ -203,6 +209,8 @@ try {
     Check-Var 'REGNEW' $list2 'TC445_REG' $RegVal
     $both2 = Get-Var $list2 'TC445_BOTH'
     Row 'REGDEL' 'READ' (V ($null -eq $both2)) ("TC445_BOTH after the refresh = {0} (SendMessageTimeout {1})" -f $(if ($null -eq $both2) { '<absent>' } else { "'" + $both2 + "'" }), $sent)
+    $late = Get-Var $list2 'TC445_LATE'
+    Row 'LATE' 'READ' (V ($late -ceq 'registry')) ("TC445_LATE (launcher 'launcher', added to the registry as 'registry' before the refresh) = '{0}'" -f $late)
     $fatal = Fatal-Win $id
     if ($fatal) { Row 'END' 'FATAL' 'FAIL' $fatal }
 }
