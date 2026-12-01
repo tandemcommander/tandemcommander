@@ -277,6 +277,7 @@ Last triaged: 2026-12-01
 | Item | Type | Sev | Area | Source | Created |
 |---|---|---|---|---|---|
 | [Find a Windows build where plug-in checkbox labels draw black in Dark](items/dark-checkbox-labels-find-windows-build/desc.md) | person-step | 4 | other-plugins | manual | 2026-12-01 |
+| [Live run: the Narrative view should tell what the run changes and why, not just "It changed the code"](items/live-run-the-narrative-view-should-tell-what-the-run-changes/desc.md) | improvement | 4 | tooling | manual | 2026-12-01 |
 | [Release checklist line of feature 425 shows a garbled Czech folder name](items/release-checklist-line-of-feature-425-shows-a-garbled-czech/desc.md) | bug | 2 | tooling | review:440 | 2026-12-01 |
 
 ## Parked

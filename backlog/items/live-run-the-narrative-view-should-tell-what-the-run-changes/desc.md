@@ -1,0 +1,42 @@
+---
+title: Live run: the Narrative view should tell what the run changes and why, not just "It changed the code"
+type: improvement
+status: new
+severity: 4
+area: tooling
+source: manual
+who: agent
+created: 2026-12-01
+updated: 2026-12-01
+verified: -
+effort: L
+feature: -
+related: []
+depends-on: []
+reason: -
+---
+
+# Live run: the Narrative view should tell what the run changes and why, not just "It changed the code"
+
+## Problem
+
+The maintainer follows a run in the backlog app's live dashboard through the Narrative view (feature 438), and it tells them almost nothing. Its messages are generic sentences fixed per kind of work: "It changed the code.", "It studied the code to understand how things work now.", "All 5 checks passed.". The run is changing code nearly all the time, so "It changed the code" carries no information. The view never says which part of the program the run is working on, what that part does, or what the change is meant to achieve. The maintainer wants a detailed account at a high level, like a manager's summary told as a story. For example: "It changed the code that receives a signal from the operating system and passes it on to the part that handles it, so that this part can work with it further." File names, paths, commands and the exact text written should still stay out.
+
+## Evidence
+
+By reading, at 63b13e7c (branch 446-viewer-find-codepage; the backlog-app files match feature 438's state):
+- `tools/backlog-app/packages/shared/src/runs/run-narrative.ts:4-16` (file comment): the narrative "read[s] only what the story recorded, never invent[s]: no tool name, path, command or label word reaches a message".
+- Same file, `NarrativeBeat` (:54-73): a beat holds only its kind, phase, tone, marks, count and times. Nothing in it says what was changed or why.
+- Same file, `ENGLISH.tell` (:478-558): fixed sentences per kind, e.g. `case "edit"` (:485-486) returns "It is writing the change in the code." / "It changed the code."; `case "study"` (:481-484). The Czech table has the same sentences: "Upravil kód." (:639).
+- `kindOf` (:143-176) tells a source edit apart from other edits only by the story entry's boolean `sourceEdit` (`run-story.ts:129`). Which code and why is never passed on.
+- `specs/438-live-run-narrative/spec.md:140-141` FR-012: "by rules that read only what the run did, never invent - no AI service and no network request is involved". Clarification at :184: "by deterministic rules ... no AI" is marked "(autonomous run: conservative)". It is not one of the maintainer's decisions (:179-181).
+- The app already runs AI jobs: `tools/backlog-app/packages/server/src/ai/runner.ts:8` runs `claude -p` with read-only tools, no session on disk and a budget cap.
+- The README describes the view as "no AI, nothing leaves the machine": `tools/backlog-app/README.md:48-62`.
+
+## Expected
+
+Every work message of the Narrative view about changing code (and about studying it) says, in plain language, which part of the program is involved, what that part does, and what the change is for. Example: "It changed the part that receives the operating system's signal and hands it to the part that processes it, so that this part can use it." Messages still contain no file names, paths, commands, code or trace label words. They remain faithful to what the run actually did and never invent work. They are told in the chosen narrative language (English / Czech), and the language stamps of feature 438 still hold. The phase, kind icon, marks and counts of each bubble are unchanged. Tests cover the new message content on a replayed real run, including the check that no path or command leaks.
+
+## Log
+
+- 2026-12-01 — created (source manual)
