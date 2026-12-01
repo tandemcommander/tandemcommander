@@ -1,0 +1,2 @@
+installer licence probe (negative_missing) - script C:\Users\pavel\AppData\Local\Temp\tc441_negmiss\tandemcommander.iss
+C0 FAIL tandemcommander.iss: ISCC exit 2 in 0,3 s Error on line 118 in C:\Users\pavel\AppData\Local\Temp\tc441_inst\probe-setup.iss: Source file "\\?\D:\Projects\tandemcommander\doc\third_party_missing.txt" does not exist. | Compile aborted.

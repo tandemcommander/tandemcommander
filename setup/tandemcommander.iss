@@ -108,6 +108,16 @@ Source: "..\build\tandemcommander\Release_x64\{#MyAppExeName}"; DestDir: "{app}"
 ; build tree still contains them (the release build keeps the tree clean
 ; on its own - this Excludes is an independent safety net).
 Source: "..\build\tandemcommander\Release_x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.lib,*.exp"
+; Feature 441: the licence texts, the same set as the portable ZIP
+; (tools\portable\make_portable_zip.py licence_files()): the GPL text, the
+; third-party notice and every licence it refers to - among them the GNU LGPL 2.1
+; and 7-Zip's own licence for plugins\7zip\7za.dll. A missing source fails the
+; compile. The uninstaller removes them like every other installed file.
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\doc\third_party.txt"; DestDir: "{app}\doc"; Flags: ignoreversion
+Source: "..\doc\license\*.txt"; DestDir: "{app}\doc\license"; Flags: ignoreversion
+Source: "..\src\plugins\7zip\7za\DOC\copying.txt"; DestDir: "{app}\doc\license"; DestName: "license_lgpl21.txt"; Flags: ignoreversion
+Source: "..\src\plugins\7zip\7za\DOC\License.txt"; DestDir: "{app}\doc\license"; DestName: "7zip_license.txt"; Flags: ignoreversion
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]

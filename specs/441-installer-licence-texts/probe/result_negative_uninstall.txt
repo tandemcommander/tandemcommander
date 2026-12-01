@@ -1,0 +1,10 @@
+installer licence probe (negative_uninstall) - script C:\Users\pavel\AppData\Local\Temp\tc441_negu\tandemcommander.iss
+C0 PASS tandemcommander.iss: ISCC exit 0 in 3,7 s 
+L4 PASS install exit code 0
+L1 PASS 9 expected; missing: ; differ: 
+L2 PASS ZIP set 9, installed 9; differences: 
+L3 PASS 7za.dll installed: True
+U1 FAIL uninstall exit 0 after 0,0 s; licence files left: LICENSE.txt; doc folder left: False
+U2 PASS uninstall entry left: False
+R1 PASS product key 33887CDBBC40 -> 33887CDBBC40
+SUMMARY negative_uninstall: 1 FAIL

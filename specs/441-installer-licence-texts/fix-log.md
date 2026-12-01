@@ -39,3 +39,55 @@ Run (PowerShell, hidden desktop):
 **Before** (`result_before.txt`, the script of 9ea05478): C0 PASS (ISCC 4.0 s), L4 PASS, **L1 FAIL -
 all 9 missing**, **L2 FAIL** (no `licence_files()` yet, 0 installed), L3 PASS, U1 PASS, U2 PASS,
 R1 PASS - `SUMMARY before: 2 FAIL`.
+
+## Analyze
+
+Pass 1: E1 (MEDIUM) FR-006 had no verification -> T003 checks the script diff; E2 (MEDIUM) the CHANGELOG
+entry had no task -> T011; C1 (LOW) T009 is a read-only check - accepted. Pass 2: 0 CRITICAL, 0 HIGH.
+
+## Implementation
+
+- `tools/portable/make_portable_zip.py`: the licence entries moved into `licence_files()`; `main()` uses
+  it and appends `README-portable.txt` (the same entries; the ZIP's entries are sorted anyway).
+- `setup/tandemcommander.iss` `[Files]`: five entries after the Release tree (LICENSE as LICENSE.txt,
+  `doc\third_party.txt`, `doc\license\*.txt`, the two 7-Zip texts renamed), `Flags: ignoreversion`, a
+  feature-441 comment. `git diff` of the script: only these 10 lines (FR-006).
+- `PRIVACY.md` *Installing and uninstalling*: the installer copies the program files and their licence
+  texts (`LICENSE.txt` and the `doc` folder); uninstalling removes the program files, the licence texts
+  and the uninstall entry.
+- No `## [Unreleased]` section in `CHANGELOG.md` (0.4.0 is tagged): the entry is in `closing-report.md`
+  for the maintainer (SKILL step 8.5).
+- Manual: `help/.../introduction_license.htm` is the GPL text itself - no change.
+
+## After (probe, hidden desktop)
+
+| Run | Script | Result |
+|---|---|---|
+| `result_after.txt` | the branch | C0 L4 L1 L2 L3 U1 U2 R1 PASS - **0 FAIL** (9/9 licence files, byte-equal; ZIP set 9 = installed 9) |
+| `result_upgrade.txt` (`-UpgradeFrom` the script of 9ea05478) | old build installed, then the branch's over it | L0 PASS (old: 0 licence files), then all PASS - **0 FAIL** |
+| `result_negative.txt` (`-Iss` the script of 9ea05478) | negative control | **L1 FAIL** (9 missing), **L2 FAIL** - 2 FAIL |
+| `result_negative_uninstall.txt` (LICENSE entry with `uninsneveruninstall`) | negative control of U1 | **U1 FAIL** (LICENSE.txt left) - 1 FAIL |
+| `result_negative_missing.txt` (`..\doc\third_party_missing.txt`) | FR-008 | **C0 FAIL**: `Source file ... does not exist. Compile aborted.` (ISCC exit 2) |
+
+The probe got `-UpgradeFrom` (acceptance scenario 3) and the ISCC call under `Continue` (its stderr
+threw under `Stop` in the first FR-008 run).
+
+## Portable ZIP (T006)
+
+`python tools/portable/make_portable_zip.py build/tandemcommander/Release_x64_portable %TEMP%/tc441_zip/p.zip`
+-> OK (626 files); `python specs/428-portable-build/probe/zip_check.py` -> `ZIP CHECK: PASS` (Z1-Z7).
+Its `LICENSE.txt`, `README-portable.txt` and `doc/` entries: the same 10 names and the same bytes as the
+published `setup/output/tandemcommander-0.4.0-x64-portable.zip`.
+
+## Checks
+
+- `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`
+- `.\build.cmd` -> `BUILD SUCCEEDED` (no C++ change; saltests not needed - no core / `src/common` change)
+- `python tools/portable/test_dist_summary.py` -> 11 tests OK; `python tools/release/test_release.py` -> 50 tests OK
+- The real `setup\build_setup.cmd` was not run: it writes `setup\output\tandemcommander-0.4.0-x64-setup.exe`,
+  the published 0.4.0 installer. The probe compiles the same script (only `AppId`, `AppName`, `[Icons]`,
+  `[Run]` and `SourceDir` differ) with the same ISCC.
+
+## Translations
+
+No UI string, menu or dialog changed - no `.slt` refresh.

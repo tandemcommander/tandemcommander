@@ -20,6 +20,8 @@
       U1  the uninstaller removed every licence file and the doc folder
       U2  the uninstaller removed its uninstall entry (HKCU ...\Uninstall\<probe AppId>_is1)
       R1  HKCU\Software\Tandem Commander is the same before and after (the product key is not touched)
+    -UpgradeFrom <older script>: L0 installs a build of the older script first, the script under test is
+    installed over it into the same folder (acceptance scenario 3: an update adds the texts).
     The negative control is the installer script of main before the fix (-Iss <a copy of it>): L1 / L2 FAIL.
     No program window is started; still run through tools\run_on_hidden_desktop.ps1.
     Exit code = number of FAIL rows.
@@ -28,6 +30,7 @@
 param(
     [string]$Iss,
     [string]$Label = 'run',
+    [string]$UpgradeFrom,
     [string]$OutFile
 )
 $ErrorActionPreference = 'Stop'
@@ -82,34 +85,52 @@ foreach ($f in (Get-ChildItem -LiteralPath (Join-Path $Repo 'doc\license') -Filt
 $Expected['doc\license\license_lgpl21.txt'] = Join-Path $Repo 'src\plugins\7zip\7za\DOC\copying.txt'
 $Expected['doc\license\7zip_license.txt'] = Join-Path $Repo 'src\plugins\7zip\7za\DOC\License.txt'
 
-# the probe copy of the script
-$text = [IO.File]::ReadAllText($Iss)
-$issLines = $text -split "`r?`n"
-$outLines = New-Object System.Collections.ArrayList
-$section = ''
-$appIdDone = $false
-foreach ($l in $issLines) {
-    if ($l -match '^\s*\[([A-Za-z]+)\]\s*$') { $section = $Matches[1].ToLower() }
-    if ($l -match '^#define MyAppName ') { [void]$outLines.Add('#define MyAppName "TC licence probe"'); continue }
-    if ($section -eq 'setup' -and $l -match '^AppId=') { [void]$outLines.Add('AppId=' + $ProbeAppId); $appIdDone = $true; continue }
-    if (($section -eq 'icons' -or $section -eq 'run') -and $l -notmatch '^\s*\[') { continue }
-    [void]$outLines.Add($l)
-    if ($l -match '^\s*\[Setup\]\s*$') { [void]$outLines.Add('SourceDir=' + (Join-Path $Repo 'setup')) }
+# a probe copy of an installer script, compiled to <Root>\out\<Name>.exe; FALSE when ISCC refused it
+function Build-Probe([string]$IssPath, [string]$Name) {
+    $text = [IO.File]::ReadAllText($IssPath)
+    $issLines = $text -split "`r?`n"
+    $outLines = New-Object System.Collections.ArrayList
+    $section = ''
+    $appIdDone = $false
+    foreach ($l in $issLines) {
+        if ($l -match '^\s*\[([A-Za-z]+)\]\s*$') { $section = $Matches[1].ToLower() }
+        if ($l -match '^#define MyAppName ') { [void]$outLines.Add('#define MyAppName "TC licence probe"'); continue }
+        if ($section -eq 'setup' -and $l -match '^AppId=') { [void]$outLines.Add('AppId=' + $ProbeAppId); $appIdDone = $true; continue }
+        if (($section -eq 'icons' -or $section -eq 'run') -and $l -notmatch '^\s*\[') { continue }
+        [void]$outLines.Add($l)
+        if ($l -match '^\s*\[Setup\]\s*$') { [void]$outLines.Add('SourceDir=' + (Join-Path $Repo 'setup')) }
+    }
+    if (-not $appIdDone) { throw "no AppId line in [Setup] of $IssPath" }
+    $probeIss = Join-Path $Root ($Name + '.iss')
+    [IO.File]::WriteAllText($probeIss, ($outLines -join "`r`n"), (New-Object Text.UTF8Encoding($true)))
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'   # ISCC writes its errors to stderr
+    $cl = @(& $script:Iscc '/Q' ('/O' + (Join-Path $Root 'out')) ('/F' + $Name) $probeIss 2>&1 | ForEach-Object { "$_" })
+    $isccExit = $LASTEXITCODE
+    $ErrorActionPreference = $eap
+    $ok = ($isccExit -eq 0) -and (Test-Path -LiteralPath (Join-Path $Root ('out\' + $Name + '.exe')))
+    Row ('C0' + $(if ($Name -ne 'probe-setup') { '-' + $Name } else { '' })) $ok ("{0}: ISCC exit {1} in {2:n1} s {3}" -f (Split-Path -Leaf $IssPath), $isccExit, $sw.Elapsed.TotalSeconds, (($cl | Select-Object -Last 3) -join ' | '))
+    return $ok
 }
-if (-not $appIdDone) { throw 'no AppId line in [Setup]' }
-$probeIss = Join-Path $Root 'probe.iss'
-[IO.File]::WriteAllText($probeIss, ($outLines -join "`r`n"), (New-Object Text.UTF8Encoding($true)))
+function Install-Probe([string]$Name) {
+    $log = Join-Path $Root ($Name + '-install.log')
+    $p = Start-Process -FilePath (Join-Path $Root ('out\' + $Name + '.exe')) -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', ('/DIR="{0}"' -f $App), ('/LOG="{0}"' -f $log)) -PassThru -Wait
+    return $p.ExitCode
+}
 
-$iscc = Find-Iscc
-$sw = [Diagnostics.Stopwatch]::StartNew()
-$cl = & $iscc '/Q' ('/O' + (Join-Path $Root 'out')) '/Fprobe-setup' $probeIss 2>&1
-$compiled = ($LASTEXITCODE -eq 0) -and (Test-Path -LiteralPath (Join-Path $Root 'out\probe-setup.exe'))
-Row 'C0' $compiled ("ISCC exit {0} in {1:n1} s {2}" -f $LASTEXITCODE, $sw.Elapsed.TotalSeconds, (($cl | Select-Object -Last 3) -join ' | '))
-if (-not $compiled) { if ($OutFile) { $script:Lines | Set-Content -LiteralPath $OutFile -Encoding UTF8 }; exit 99 }
-
-$setupLog = Join-Path $Root 'install.log'
-$p = Start-Process -FilePath (Join-Path $Root 'out\probe-setup.exe') -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', ('/DIR="{0}"' -f $App), ('/LOG="{0}"' -f $setupLog)) -PassThru -Wait
-Row 'L4' ($p.ExitCode -eq 0) ("install exit code {0}" -f $p.ExitCode)
+$script:Iscc = Find-Iscc
+if ($UpgradeFrom) {
+    # acceptance scenario 3: an installation of the older script first, the script under test over it
+    if (-not (Build-Probe (Resolve-Path -LiteralPath $UpgradeFrom).Path 'old-setup')) { if ($OutFile) { $script:Lines | Set-Content -LiteralPath $OutFile -Encoding UTF8 }; exit 99 }
+}
+if (-not (Build-Probe $Iss 'probe-setup')) { if ($OutFile) { $script:Lines | Set-Content -LiteralPath $OutFile -Encoding UTF8 }; exit 99 }
+if ($UpgradeFrom) {
+    $c = Install-Probe 'old-setup'
+    $oldLic = @($Expected.Keys | Where-Object { Test-Path -LiteralPath (Join-Path $App $_) }).Count
+    Row 'L0' ($c -eq 0) ("older installation: exit code {0}, licence files present {1}" -f $c, $oldLic)
+}
+$c = Install-Probe 'probe-setup'
+Row 'L4' ($c -eq 0) ("install exit code {0}" -f $c)
 
 try {
     $missing = @(); $differ = @()
