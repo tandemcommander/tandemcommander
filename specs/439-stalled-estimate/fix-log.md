@@ -219,3 +219,25 @@ clock time; the snapshot uses the same estimate.
 
 After the fixes: `npm run check` exit 0 - 36 files, 692 passed, 2 skipped; measurement unchanged;
 encoding guard `TOTAL: 0 finding(s)`.
+
+### Review 6 (refute-first agent) - MUST 0, SHOULD 0, NOTE 3
+
+The reviewer re-ran the measurement (identical), `npm run check` (exit 0, 692 passed), the hours
+formatting at 59 / 60 / 61 / 3599 / 3600 / 3660 / 36000 s (basis and dashboard agree), the snapshot's
+worst line length (298 of 300 characters, nothing cut), and a negative control (HEAD~1's sources under
+HEAD's tests: exactly the three assertions of 8816f9ec fail).
+
+- NOTE 1 (severity 1, fixed): `formatDuration` rounds to the nearest second, `minutes()` cut the raw
+  seconds - at 59.5-60 s the cell read "1 min 00 s" beside "less than 1 min". `minutes()` now rounds to
+  whole seconds first (new assertion: 59.6 s -> "by 1 min"; without the rounding it reads "less than
+  1 min" and fails).
+- NOTE 2 (fixed): `plan.md` still called the usual time after the phase a lower bound, `quickstart.md`
+  named the continuity test 90 % / 99 % and a scratch path - corrected. The *Implementation* and
+  *Measurement after* sections of this log keep the first wording as history; the review sections
+  record the current texts.
+- NOTE 3 (accepted): the short title "Select" reads oddly as a phase name ("Select over by 3 min") -
+  cosmetic; the short titles are the dashboard's step names.
+
+After the fixes: `npm run check` exit 0 - 36 files, 692 passed, 2 skipped. These last two fixes (one
+rounding line with its test, two document lines) were not reviewed again: review 6 had no MUST or
+SHOULD, and they change no behaviour beyond the case the new assertion pins.

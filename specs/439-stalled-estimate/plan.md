@@ -18,8 +18,9 @@ line, and the item conversation's run snapshot, show "over by N", "usually N aft
 "usually N after <Phase> ends" instead of a plain "≈" figure.
 
 Maintainer decisions followed: none (the item has none). The run's own choices are in the spec's
-*Clarifications* (say plainly, no review-round counting; usual time after the phase as a lower
-bound; threshold = the phase's expected length; implement-with-tasks and triage unchanged).
+*Clarifications* (say plainly, no review-round counting; the usual time after the phase, said as
+"usually" and never as a clock time; threshold = the phase's expected length; implement-with-tasks
+and triage unchanged).
 
 ## Technical Context
 
