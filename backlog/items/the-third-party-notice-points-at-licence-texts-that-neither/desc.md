@@ -1,7 +1,7 @@
 ---
 title: The third-party notice points at licence texts that neither package ships
 type: bug
-status: new
+status: open
 severity: 6
 area: build-release
 source: review:441
@@ -57,3 +57,4 @@ under it are shipped. The installer and the ZIP stay equal (`check_licence_files
 ## Log
 
 - 2026-12-01 — created (source review:441)
+- 2026-12-01 — moved to Next position 1
