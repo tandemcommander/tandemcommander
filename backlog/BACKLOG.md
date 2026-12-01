@@ -11,7 +11,7 @@ changing command of the tool runs it). Manage the backlog with
 Formats: `specs/242-backlog-system/contracts/`. Runs: `RUNS.md`. Release
 procedure: `RELEASE.md`.
 
-Last triaged: 2026-11-30
+Last triaged: 2026-12-01
 
 ## In progress
 
@@ -22,7 +22,7 @@ Last triaged: 2026-11-30
 
 | # | Item | Type | Sev | Area | Who | Effort | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | [Live run: a Narrative view that tells the run as a plain-language story in bubbles](items/live-run-a-narrative-view-that-tells-the-run-as-a-plain/desc.md) | feature | 3 | tooling | agent | M | blocked |
+| 1 | [Live run: a Narrative view that tells the run as a plain-language story in bubbles](items/live-run-a-narrative-view-that-tells-the-run-as-a-plain/desc.md) | feature | 3 | tooling | agent | M | open |
 | 2 | [Backlog app: remaining-time estimate stalls when a phase runs long](items/backlog-app-remaining-time-estimate-stalls-when-a-phase-runs/desc.md) | bug | 2 | tooling | agent | S | open |
 | 3 | [CTRL+SHIFT+B to PictView](items/ctrl-shift-b-to-pictview/desc.md) | feature | 5 | panels-ui | agent | - | open |
 | 4 | [The installer ships 7-Zip without the LGPL text the notices promise](items/the-installer-ships-7-zip-without-the-lgpl-text-the-notices/desc.md) | bug | 6 | build-release | agent | S | open |
