@@ -3,7 +3,7 @@
 **Feature Branch**: `437-chat-auto-apply`
 **Created**: 2026-12-01
 **Status**: Draft
-**Input**: User description: "Backlog item item-chat-an-auto-apply-mode-that-applies-claude-s-proposals - implement exactly what it describes (Item chat: an Auto-apply mode that applies Claude's proposals without review cards)."
+**Input**: User description: "Backlog item item-chat-an-auto-apply-mode-that-applies-claude-s-proposals - implement exactly what it describes (Item chat: an Auto-apply mode that applies Claude's proposals without review cards)." From backlog item item-chat-an-auto-apply-mode-that-applies-claude-s-proposals.
 
 ## User Scenarios & Testing *(mandatory)*
 
