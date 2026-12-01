@@ -852,12 +852,48 @@ describe("feature 429", () => {
           withDecisions,
         ),
       ).toBeNull();
-      // Appends and other sections are not its business.
+      // What is added must begin a new top-level entry, in a replacement and in an append: a
+      // sub-point, a lazy line or an indented paragraph after the last decision reads as part of
+      // it (round 6).
+      for (const tail of ["  - except C", "not for the GUI at all", "  Actually use Y, not X."]) {
+        expect(
+          droppedDecisions(replace(`- Keep A (2026-11-01)\n  - only for B\n${tail}`), withDecisions),
+          tail,
+        ).toContain("part of your last decision");
+        expect(
+          droppedDecisions(
+            { kind: "section", section: "Decisions", append: tail, reason: "r" },
+            withDecisions,
+          ),
+          tail,
+        ).toContain("part of your last decision");
+      }
       expect(
         droppedDecisions(
           { kind: "section", section: "Decisions", append: "- x", reason: "r" },
           withDecisions,
         ),
+      ).toBeNull();
+      expect(
+        droppedDecisions(
+          { kind: "section", section: "Decisions", append: "1. x", reason: "r" },
+          withDecisions,
+        ),
+      ).toBeNull();
+      // Blank lines inside the kept text are kept: one removed can end a block differently (round 6).
+      const withBlocks: Item = {
+        ...item,
+        body: [
+          ...item.body,
+          { name: "Decisions", markdown: "- A (2026-11-01)\n\n<details>\n\n- B (2026-11-02)" },
+        ],
+      };
+      expect(
+        droppedDecisions(replace("- A (2026-11-01)\n<details>\n- B (2026-11-02)\n- New"), withBlocks),
+      ).toContain("would change your decisions");
+      // An empty Decisions takes anything; other sections are not its business.
+      expect(
+        droppedDecisions({ kind: "section", section: "Decisions", append: "  anything", reason: "r" }, item),
       ).toBeNull();
       expect(droppedDecisions({ ...replace("x"), section: "Notes" }, withDecisions)).toBeNull();
     });

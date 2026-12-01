@@ -244,3 +244,24 @@ documented) and the `CLAUDE.md` amendment; `node_modules` intact (362) after its
   extended (kept text first), marked `auto-applied` (a section or fields change in the item's log, a
   split-off item in its evidence line - the `@param` docs say so), undo in the tray.
 - NOTE 2 the FEATURE-HISTORY entry is written at closing.
+
+### Round 6 (refute-first agent) - MUST 0, SHOULD 1, NOTE 2
+
+The reviewer confirmed the round-5 negative control (the set check -> the comment case fails),
+the item's (empty) decisions and the spec's choices, and no data-loss path; `node_modules` 362.
+
+- SHOULD 1 text added after the last decision still qualified it: in a replacement (a sub-point, a
+  lazy line or an indented paragraph after the kept text) and in an append (`backlog.py body` joins
+  an indented list line straight after the last entry) - the page and a run read it as part of the
+  maintainer's decision. Fixed: for the automatic apply, what is added - the append, or what
+  follows the kept text - must begin a new top-level list entry (`^([-*+]|\d+[.)])\s`, no
+  indentation), else the proposal waits ("what it adds would read as part of your last decision").
+  A section without decisions takes anything. Unit checks for the three tails in both paths and for
+  `- x` / `1. x` appends; negative control (check off) -> 1 failed. `chat.md` tells Claude a new
+  decision is a new top-level entry and that a qualifying one waits.
+- NOTE 1 the kept text was compared without its blank lines: removing one can end a Markdown block
+  differently (a `<details>` line swallowed later decisions on the page). Now the kept prefix is
+  compared with its inner blank lines (only line ends, trailing spaces and blank lines at its start
+  or end aside). Unit check; negative control (blank lines dropped) -> 1 failed.
+- NOTE 2 the `CLAUDE.md` lines wrapped at about 115 characters: now at about 100, and the wording
+  exact ("to *Decisions* only new top-level entries after the kept text").
