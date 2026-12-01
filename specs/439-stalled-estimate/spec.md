@@ -5,6 +5,19 @@
 **Status**: Draft
 **Input**: From backlog item backlog-app-remaining-time-estimate-stalls-when-a-phase-runs. User description: "Backlog item backlog-app-remaining-time-estimate-stalls-when-a-phase-runs - Backlog app: remaining-time estimate stalls when a phase runs long" (the specify input of the autonomous run, measured at `10bb40ce`).
 
+## Clarifications
+
+### Maintainer decisions
+
+- none (the item has no `## Decisions` section)
+
+### Session 2026-12-01
+
+- Q: Should the estimate keep a remaining time for an overrunning phase (counting review rounds from the trace) or say plainly that the phase is over its usual time? → A: Say plainly that it is over, with the excess in minutes; the remaining figure is only the usual time of the phases after it, as a lower bound (autonomous run: conservative - the item allows either; no reliable signal tells how many review rounds are still to come, so a number for the rest of the phase would be a guess).
+- Q: Should the time after an overrunning phase be scaled by the run's own pace? → A: No - the phases' usual shares of the expected duration, shown as "at least" (autonomous run: conservative - the own-pace projection is what stalls, and a lower bound is never late).
+- Q: When does a phase count as over its usual time? → A: When the time spent in it is greater than its expected length (its weight times the expected duration, at least one minute); the in-phase share reaches its cap exactly then (autonomous run: item - "once a phase lasts longer than its weight of the median").
+- Q: Does the implement phase with a task list, or a whole run whose phases each stay within their share, get the overrun state? → A: No - out of scope, today's behaviour kept (autonomous run: conservative - the item names a phase running long, measured by time).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A long phase no longer shows a frozen remaining time (Priority: P1)
@@ -140,11 +153,8 @@ phase line.
 
 ## Assumptions
 
-- Assumption (autonomous run): the item offers two ways - a credible remaining time for the phase
-  (e.g. counting review rounds from the trace) or saying plainly that the run is over its estimate.
-  This feature takes the second: the trace gives no reliable count of how many review rounds are
-  still to come, so any number for the rest of an overrunning phase would be a guess presented as an
-  estimate. Counting review rounds is not built.
+- Assumption (autonomous run): counting review rounds from the trace is not built (see
+  *Clarifications*: the feature says plainly that the phase is over its usual time).
 - The percentage of the progress bar stays capped at the phase's cap (90 % of its share) while the
   phase overruns: it shows how far the flow is, not when it ends.
 - The phase weights, the default expected duration and the median history are unchanged.
