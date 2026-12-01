@@ -447,7 +447,7 @@ void CUpdateNoticeDialog::RefreshLevel()
         SendMessageW(hLevel, CB_SETCURSEL, (WPARAM)(int)UpdInstall_GetLevel(), 0);
     // as on Configuration > General: the level means something only while the check is on, and only
     // for a copy installed by the installer (a portable copy is told why, ApplyForm)
-    BOOL enable = Eligible && IsDlgButtonChecked(HWindow, IDC_UPDN_ATSTARTUP) == BST_CHECKED;
+    BOOL enable = SalUpdLevelChoiceEnabled(IsDlgButtonChecked(HWindow, IDC_UPDN_ATSTARTUP) == BST_CHECKED, Eligible); // 442: one rule
     EnableWindow(hLevel, enable);
     EnableWindow(GetDlgItem(HWindow, IDC_UPDN_LEVELLABEL), enable);
 }
