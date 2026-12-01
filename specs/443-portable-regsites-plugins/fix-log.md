@@ -137,3 +137,34 @@ After: check `OK (51 classified sites)`; tests `Ran 22 tests`, OK; NEG round-2 c
 `FAILED (failures=2, skipped=2)` (upper-case extension, reglib header); NEG main
 `FAILED (failures=14, skipped=2)`; `build.cmd` BUILD SUCCEEDED (regedt.spl 17:02:34); encoding
 guard TOTAL: 0.
+
+### Round 3 (fresh independent agent, with rounds 1-2)
+
+No MUST. Re-measured: an unmarked ftp .cpp and src/common .h site -> HEAD exit 1 listing both,
+main `OK (33)`; tree 51 sites in 1.1 s; 22/22 tests; NEG main 14 failures, NEG round-1 check 2.
+`OpenActiveFolder` rewrite verified: same LastKey text for keys that fitted (leading `\` dropped,
+root + key; empty at the root), no UTF-8 round trip, longest path 533 < MAX_FULL_KEYNAME 545.
+
+- SHOULD-1: the owed release-checklist line was not yet written - done at closing (step 8.3).
+- NOTE-1 (sev 2): an apostrophe of a C++14 digit separator (`1'000`) opened a "character
+  literal" to the end of the line and hid a site on that line. Fixed: `is_digit_separator` (the
+  run of identifier characters before the apostrophe starts with a digit: `1'000`, `0xFF'FF`;
+  `L'a'` / `u8'a'` stay literals); test `test_digit_separator_does_not_hide_a_site`.
+- NOTE-2 (sev 2): any `portable:` inside a comment classified a site (`// not portable: TODO`).
+  Fixed: the comment must start with `portable:`; all 55 markers in the tree have that form;
+  test `test_marker_in_the_middle_of_a_comment_does_not_count`.
+- NOTE-3 (sev 3, pre-existing, met on the way): regedt loads `RecentFullPath`
+  (WCHAR[MAX_FULL_KEYNAME]) from its configuration as up to MAX_FULL_KEYNAME*2 bytes with no
+  terminator, and the FS constructor `wcscpy`s its key part (up to ~532 characters) into
+  `CurrentKeyName[MAX_KEYNAME]`. Reachable only with a crafted value in the program's own
+  configuration (the program saves `wcslen*2+2` bytes of a valid path). Fixed:
+  `RecentFullPath[MAX_FULL_KEYNAME - 1] = 0` after the load (regedt.cpp), and the constructor
+  takes the stored path only when its key fits (`wcslen(keyName) < MAX_KEYNAME`), else starts at
+  the root (fs2.cpp) - refused, never cut. NOT DRIVEN (a crafted registry value plus a GUI run);
+  verified by reading the code and the build; the next review covers it.
+- NOTE-4: separate programs (tserver, translator, setup) not scanned - documented, no change.
+
+After: check `OK (51 classified sites)`; tests `Ran 24 tests`, OK; NEG round-3 check
+`FAILED (failures=2, skipped=2)` (digit separator, mid-comment marker); NEG main
+`FAILED (failures=16, skipped=2)`; `build.cmd` BUILD SUCCEEDED (regedt.spl 17:07:23); encoding
+guard TOTAL: 0.

@@ -122,6 +122,21 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("OK (1 classified sites)", out)
 
+    def test_marker_in_the_middle_of_a_comment_does_not_count(self):
+        self.write("src/plugins/x/a.cpp", "    f(HKEY_CURRENT_USER); // not portable: TODO\n")
+        self.assertFails("src/plugins/x/a.cpp", 1)
+
+    def test_digit_separator_does_not_hide_a_site(self):
+        self.write("src/plugins/x/a.cpp",
+                   "    int n = 1'000; f(HKEY_CURRENT_USER);\n"
+                   "    int m = 0xFF'FF; g(HKEY_CURRENT_USER);\n"
+                   "    wchar_t c = L'\"'; h(HKEY_CURRENT_USER); // portable: test\n")
+        code, out = self.run_check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("a.cpp:1:", out)
+        self.assertIn("a.cpp:2:", out)
+        self.assertNotIn("a.cpp:3:", out)
+
     def test_unmarked_core_c_fails(self):
         self.write("src/f.c", UNMARKED)
         self.assertFails("src/f.c", 1)
