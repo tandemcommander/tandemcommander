@@ -24,7 +24,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 
 | Area | Features |
 |------|----------|
-| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441 |
+| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
@@ -7616,3 +7616,28 @@ a few early ones are out of sequence).
   From backlog item `update-level-offered-in-unpacked-copy` (review:428). Probe `level442_probe.ps1`
   5 PASS / 2 FAIL (U1, U2) -> 7 PASS (reviewer's negative control on `main`: 2 FAIL); one refute-first
   review (MUST 0, SHOULD 0, 4 NOTEs recorded).
+- 443-portable-regsites-plugins: **the portable registry-site check did not read the plug-ins** - a
+  plug-in (or a `src/common` header) writing `HKEY_CURRENT_USER` directly would have passed the build
+  and broken the portable edition's "nothing of its own in the registry". Now
+  `tools/check_portable_regsites.py` scans `src/*.{c,cpp,h}`, `src/common/**` (not `dep/`), reglib
+  `.cpp`/`.h` and every `.c/.cpp/.h` under `src/plugins` (on and off plug-ins), counts
+  `HKEY_CURRENT_USER[_LOCAL_SETTINGS]` and `RegOpenCurrentUser`, takes a marker only as a comment that
+  starts with `portable:`, fails on a missing scan folder, has `--root` and a unit test
+  (`tools/test_check_portable_regsites.py`, 25 tests). 18 sites marked: 12 in plug-ins (PictView
+  wallpaper and regedit's `LastKey` "on the user's request", reads, the Registry Editor's own edits,
+  ZIP's self-extractor root names) and 6 in `src/shexreg.c` (not compiled / shell extension DLL only /
+  not reached in TC_PORTABLE). Traps: a write usually goes through a handle opened earlier, so every
+  use is a site, not only writes; `splitlines()` splits on form feeds (wrong line numbers); a C++14
+  digit separator `1'000` opened a "character literal" that hid a site; extensions compared
+  case-sensitively skipped `RESOURCE.H`; a Bash here-document collapsed `\\` in a session script (123).
+  Fixed on the way in the Registry Editor: *Open Folder > Active Folder* wrote `LastKey` through an
+  unchecked key handle and from an uninitialised path buffer (now `GetCurrentPathW` into a full-key
+  buffer, written only when read and created); the stored `RecentFullPath` had no forced terminator
+  and the FS constructor and `ChangePath` copied a key of up to ~532 characters into
+  `CurrentKeyName[512]` (now refused with IDS_LONGNAME, never cut). Limits: separate programs
+  (setup, salopen, shellext, translator, tserver) are not scanned; indirect writes (`SHRegSetUSValue`,
+  HKCR's user half) stay with 428's registry snapshot probe. From backlog item
+  `portable-regsites-check-skips-plugins` (review:428). Measurement: unmarked plug-in / header site
+  `OK (33)` exit 0 -> exit 1 naming it (also through `build.cmd`); 51 sites, 1.1 s; tests vs main's
+  check 17 failures, mutants caught; five refute-first reviews (MUST 0 in all; every SHOULD / NOTE
+  fixed; two release-checklist lines).

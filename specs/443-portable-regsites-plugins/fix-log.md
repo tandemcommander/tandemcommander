@@ -199,3 +199,25 @@ user data.
 After: check `OK (51 classified sites)`; tests `Ran 25 tests`, OK; NEG mutant
 `FAILED (failures=1, skipped=2)`; NEG main `FAILED (failures=17, skipped=2)`; `build.cmd` BUILD
 SUCCEEDED (regedt.spl 18:44:39); encoding guard TOTAL: 0.
+
+### Round 5 (fresh independent agent, with rounds 1-4)
+
+No MUST, no SHOULD. Re-measured: main's check passes an unmarked site added to
+`pictview/render2.cpp` (OK 33), HEAD names `render2.cpp:733`; 51 sites; 25/25 tests; NEG main
+17 failures; round 4's mutant caught. The `ChangePath` refusal: keys that fit unchanged, the
+key handle closed, `CurrentKeyName` / `CurrentKeyRoot` / `RecentFullPath` untouched, the core
+goes back to the old path or the rescue path (as for a missing key); modes 1-2 and the
+`PathError` branch cannot reach it.
+
+- NOTE-1 (sev 1): `Error(IDS_LONGNAME)` appended a stale `GetLastError()` text. Fixed:
+  `SetLastError(ERROR_SUCCESS)` first, as the two refusals above it in fs2.cpp. Build
+  SUCCEEDED (regedt.spl 18:49:52); one-line mirror of existing code - no further review round.
+- NOTE-2: "only a typed path reaches it" was imprecise: absolute typed paths are capped at 260
+  bytes by the core, so only a `reg:`-relative path appended to a current key of ~256+
+  characters reaches a 512-character key. The release-checklist line describes that route.
+
+## Owed to a person
+
+Two lines added to `manual-checks-owed-before-the-next-release` (feature 443): Open Folder >
+Active Folder opens regedit at the key (non-ASCII too); a `reg:`-relative path to a key of 512+
+characters is refused with "name too long", 511 still opens.

@@ -368,7 +368,10 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
             // feature 443: a typed path may hold a longer key than CurrentKeyName (the full path is
             // only limited to MAX_FULL_KEYNAME) - refused, never cut and never copied past the end
             if (wcslen(keyName) >= MAX_KEYNAME)
+            {
+                SetLastError(ERROR_SUCCESS); // no stale system error in the box (as the refusals above)
                 return Error(IDS_LONGNAME);
+            }
             wcscpy(CurrentKeyName, keyName);
             CurrentKeyRoot = keyRoot;
             if (cutFileName)
