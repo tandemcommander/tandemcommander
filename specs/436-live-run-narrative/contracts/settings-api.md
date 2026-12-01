@@ -6,4 +6,5 @@
 - `PATCH /api/settings` body `{ "narrativeLanguage": "en" | "cs" }` (strict: any other key or value
   -> 400 `invalid`); writes only that field (`SettingsStore.updateSettings`) and returns the stored
   settings. Same session-token guard as every API route.
-- `PUT /api/settings` is unchanged (the settings page).
+- `PUT /api/settings` (the settings page) saves everything except `narrativeLanguage`, which keeps
+  its stored value: a page loaded before a switch never undoes it (review 1).

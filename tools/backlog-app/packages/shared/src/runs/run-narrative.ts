@@ -61,7 +61,7 @@ export interface NarrativeBeat {
   tone: BeatTone;
   /** A step of it is still in flight. */
   running: boolean;
-  /** One mark per counted step, in order (empty for phase, edit and study beats). */
+  /** One mark per counted step, in order (empty for phase and study beats). */
   marks: BeatMark[];
   /** Counted steps: marks, edits of an edit beat, reads of a study beat. */
   count: number;
@@ -88,6 +88,7 @@ export const NARRATIVE_FLOW: readonly Phase[] = [
 
 /** Kinds whose steps are counted with a mark each. */
 const MARKED = new Set<BeatKind>([
+  "edit",
   "build",
   "check",
   "probe",
@@ -244,6 +245,13 @@ function add(draft: Draft, e: StoryEntry, counted: boolean): void {
   const beat = draft.beat;
   beat.endedAt = e.endedAt ?? e.at ?? beat.endedAt;
   if (!counted) return;
+  if (beat.kind === "edit" && e.kind === "group") {
+    // One mark per edit; a call the tool refused and the agent repeated is routine, not a warning.
+    for (const child of e.children) beat.marks.push(child.outcome === "running" ? "running" : "ok");
+    for (let i = e.children.length; i < e.childCount; i++) beat.marks.push("ok");
+    beat.count = beat.marks.length;
+    return;
+  }
   if (MARKED.has(beat.kind)) {
     beat.marks.push(markOf(e));
     beat.count = beat.marks.length;
@@ -756,6 +764,36 @@ export class LanguageStamps {
     if (known) return known;
     this.stamps.set(key, current);
     return current;
+  }
+
+  /**
+   * Whether a beat has a stamp.
+   *
+   * @param key - The beat's key.
+   * @returns True when stamped.
+   */
+  has(key: string): boolean {
+    return this.stamps.has(key);
+  }
+
+  /**
+   * Takes a stamp made elsewhere (stored earlier, another tab) unless the beat already has one: the
+   * first stamp wins.
+   *
+   * @param key - The beat's key.
+   * @param language - The stamp.
+   */
+  adopt(key: string, language: NarrativeLanguage): void {
+    if (!this.stamps.has(key)) this.stamps.set(key, language);
+  }
+
+  /**
+   * Every stamp.
+   *
+   * @returns Key and language pairs.
+   */
+  entries(): [string, NarrativeLanguage][] {
+    return [...this.stamps];
   }
 
   /**

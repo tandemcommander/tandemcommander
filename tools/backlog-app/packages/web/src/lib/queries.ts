@@ -178,7 +178,13 @@ export function useNarrativeLanguage(): {
   setLanguage: (language: NarrativeLanguage) => void;
   pending: boolean;
 } {
-  const settings = useSettings();
+  // Read again when the window gets the focus: a switch made in another tab applies here from the
+  // next message on (review 1; the app does not refetch on focus otherwise).
+  const settings = useQuery({
+    queryKey: ["settings"],
+    queryFn: ({ signal }) => apiGet<Settings>("/api/settings", signal),
+    refetchOnWindowFocus: "always",
+  });
   const queryClient = useQueryClient();
   const change = useMutation({
     mutationFn: (language: NarrativeLanguage) =>
