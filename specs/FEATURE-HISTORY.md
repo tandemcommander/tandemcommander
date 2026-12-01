@@ -24,7 +24,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 
 | Area | Features |
 |------|----------|
-| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428 |
+| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
@@ -7583,3 +7583,25 @@ a few early ones are out of sequence).
   controls: Exif turn on the pasted picture, unturned photo after a failed paste); regressions
   `pv267_probe.ps1` 59/0/7, `pv120_probe.ps1` 20/0/2; six refute-first reviews (MUST 2 / 1 / 0 /
   0 / 1 / 0, SHOULD 0 / 0 / 1 / 1 / 1 / 0, all fixed); 2 release-checklist lines.
+- 441-installer-licence-texts: **the installer shipped 7-Zip (LGPL 2.1) without the LGPL text that
+  `doc\third_party.txt` says is included** - it installed no licence text at all (the GPL was only shown
+  on the wizard page); feature 428 had fixed it for the portable ZIP only. Now `setup/tandemcommander.iss`
+  installs the ZIP's set from the repository sources - `LICENSE` as `LICENSE.txt`, `doc\third_party.txt`,
+  `doc\license\*.txt`, the LGPL text and 7-Zip's licence (`7za\DOC\copying.txt` / `License.txt` renamed) -
+  and the uninstaller removes them; `make_portable_zip.licence_files()` is the one list of the ZIP, and
+  `tools/check_licence_files.py` (run by `build.cmd`) fails the build when the installer's licence entries
+  differ from it or are conditional (ISPP `#if`, Tasks / Components / Check / Languages / Excludes /
+  versions, flags such as `uninsneveruninstall` / `sharedfile`, a file matched only by its 8.3 short name).
+  `PRIVACY.md` *Installing and uninstalling* names the licence texts. **Traps**: the guard must read the
+  script as ISPP does - a line continues only when the raw line ends in a blank (#1-#32) + backslash with a
+  character before the blank (so a comment ending in `..\doc\` does not continue, two spaces + `\` does);
+  continued lines lose their leading blanks; only LF / CR end a line (no `splitlines()`); `//` lines are
+  comments (reviews 4-7, measured with `#expr SaveToFile` under `ISCC /O-`). A probe never installs with
+  the real AppId (`UsePreviousAppDir` would update the maintainer's installation) and never runs
+  `setup\build_setup.cmd` (it overwrites the published installer in `setup\output`). Limits: the notice
+  still points at texts neither package ships (WebView2, md4c, Apache 2.0 - Inbox item). From backlog item
+  `the-installer-ships-7-zip-without-the-lgpl-text-the-notices`. Probe `installer_licence_probe.ps1`
+  (compiles a copy with its own AppId, installs per user into `%TEMP%`, uninstalls) 2 FAIL before (L1: 0
+  of 9 installed, L2) -> 0 FAIL after, upgrade from the old script 0 FAIL, controls (old script, a kept
+  file, a missing source) fail as they should; guard controls `check_negatives.py` 28 rows; eight
+  refute-first reviews (MUST 0 in all; SHOULD 1 in review 4, fixed; every NOTE fixed or moved to the Inbox).

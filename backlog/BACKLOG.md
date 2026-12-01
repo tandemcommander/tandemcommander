@@ -17,7 +17,6 @@ Last triaged: 2026-12-01
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [The installer ships 7-Zip without the LGPL text the notices promise](items/the-installer-ships-7-zip-without-the-lgpl-text-the-notices/desc.md) | bug | 6 | build-release | 441 |
 
 ## Next
 
