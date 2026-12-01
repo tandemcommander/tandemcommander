@@ -7,8 +7,8 @@ area: tooling
 source: manual
 who: agent
 created: 2026-11-30
-updated: 2026-11-30
-verified: -
+updated: 2026-12-01
+verified: 2026-12-01 d0a9bd5a
 effort: M
 feature: -
 related: []
@@ -45,3 +45,4 @@ By reading at d8a101f6; not measured in a browser.
 
 - 2026-11-30 — created (source manual)
 - 2026-11-30 — moved to Next position 1
+- 2026-12-01 — verified at d0a9bd5a: present at d0a9bd5a: no auto-apply in server or web; recordProposals leaves every block open, only POST apply decides
