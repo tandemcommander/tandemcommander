@@ -28,6 +28,9 @@
       u8late-zhe    the same with "zhe жж"; typed "ж". PASS = nothing asked, found "ж"
       hex           "café au lait"; Hex "63 61 66 E9". PASS = nothing asked, Find again pre-fills
                     "63 61 66 E9"
+      mixed         "x " + UTF-8 "café" + " y " + code page "café" + " z" (review 2, SHOULD 1): Find
+                    selects the UTF-8 hit (the nearer one), F3 the code page one, F3 "Cannot find",
+                    Shift+F3 the code page one, Shift+F3 the UTF-8 one
     The code-page rows assume ANSI code page 1250 or 1252 (both hold é and í, neither ж nor ā
     exactly); another ANSI code page makes them NOT DRIVEN.
     Driver of 398's probe (098's library). MUST run through tools\run_on_hidden_desktop.ps1.
@@ -195,8 +198,25 @@ function Find-Row([string]$Case, [hashtable]$Cfg) {
             $ok = ($shown -match [regex]::Escape($Refused)) -and ($shown -notmatch 'Cannot find the string|Cannot find a match') -and (-not $Cfg.Never -or $again -cne $Cfg.Never)
             $want = "'... $Refused ...', not the plain 'Cannot find the string / a match'"
         }
+        # review 2: then F3 (6064) / Shift+F3 (6065) steps - each 'found' (Find again pre-fills Again) or 'notfound'
+        $steps = @()
+        foreach ($st in @($Cfg.Next)) {
+            if ($null -eq $st) { continue }
+            [void][Drv098f]::PostMessageW($view, 0x0111, [IntPtr]$st.Cmd, [IntPtr]::Zero)
+            Start-Sleep -Milliseconds 1000
+            $rs = Serve-Box $id @($view) 15
+            $sh = Shown $rs
+            $ag = '<no window>'
+            $d3 = Open-Find $id $view
+            if ($d3 -ne [IntPtr]::Zero) { $ag = Get-Field $d3 6125; Close-Win $d3; Start-Sleep -Milliseconds 400 }
+            if ($st.Expect -eq 'found') { $sok = ($sh -eq 'nothing') -and ($ag -ceq $st.Again) }
+            else { $sok = ($sh -match 'Cannot find the string') }
+            $ok = $ok -and $sok
+            $steps += ("{0}: asked {1}, pre-filled '{2}' (expected {3} '{4}')" -f $(if ($st.Cmd -eq 6064) { 'F3' } else { 'Shift+F3' }), $sh, (Esc $ag), $st.Expect, (Esc $st.Again))
+        }
         $ok = $ok -and (-not $script:RowFatal)
-        Row $Case 'RUN' (V $ok) ("searched '{0}'; asked after OK: {1}; Find again pre-filled '{2}' (expected: {3})" -f (Esc $field), $shown, (Esc $again), $want)
+        $tail = if ($steps.Count) { '; then ' + ($steps -join '; ') } else { '' }
+        Row $Case 'RUN' (V $ok) ("searched '{0}'; asked after OK: {1}; Find again pre-filled '{2}' (expected: {3}){4}" -f (Esc $field), $shown, (Esc $again), $want, $tail)
         Close-View $id $view
     }
 }
@@ -217,6 +237,12 @@ $Cases = [ordered]@{
     'u8late'       = @{ File = ($Ascii + $Text); Enc = 'utf8'; Field = $Word; Expect = 'found'; Again = (Shown-AsAcp $Word) }
     'u8late-zhe'   = @{ File = ($Ascii + 'zhe ' + $Zhe + $Zhe); Enc = 'utf8'; Field = $Zhe; Expect = 'found'; Again = (Shown-AsAcp $Zhe) }
     'hex'        = @{ File = $Text; Enc = 'acp'; Field = '63 61 66 E9'; Hex = $true; Expect = 'found'; Again = '63 61 66 E9' }
+    # review 2, SHOULD 1: "x " + UTF-8 café + " y " + code page café + " z" (E9 + space: shown in the code
+    # page). The nearer hit wins in both directions: Find -> the UTF-8 one, F3 -> the code page one,
+    # F3 -> not found; Shift+F3 -> the code page one, Shift+F3 -> the UTF-8 one
+    'mixed'        = @{ Bytes = 'mixed'; Enc = 'bytes'; Field = $Word; Expect = 'found'; Again = (Shown-AsAcp $Word)
+                        Next = @(@{ Cmd = 6064; Expect = 'found'; Again = $Word }, @{ Cmd = 6064; Expect = 'notfound' },
+                                 @{ Cmd = 6065; Expect = 'found'; Again = $Word }, @{ Cmd = 6065; Expect = 'found'; Again = (Shown-AsAcp $Word) }) }
 }
 
 # ---- main --------------------------------------------------------------------------
@@ -231,6 +257,11 @@ try {
     $acp = [Text.Encoding]::GetEncoding($acpNum)
     foreach ($k in @($Cases.Keys)) {
         $d = $Root + '\' + $k; NewDir $d
+        if ($Cases[$k].Enc -eq 'bytes') {   # the mixed row: UTF-8 and code page bytes in one file
+            $b = [Text.Encoding]::UTF8.GetBytes('x ' + $Word + ' y ') + $acp.GetBytes($Word + ' z')
+            [IO.File]::WriteAllBytes($LP + "$d\$k.txt", [byte[]]$b)
+            continue
+        }
         $enc = if ($Cases[$k].Enc -eq 'acp') { $acp } else { New-Object Text.UTF8Encoding($false) }
         [IO.File]::WriteAllText($LP + "$d\$k.txt", $Cases[$k].File, $enc)
     }
@@ -241,7 +272,7 @@ try {
     Out ''
     foreach ($k in @($Cases.Keys)) {
         if (Want $k) {
-            if ($Cases[$k].Enc -eq 'acp' -and $acpNum -ne 1250 -and $acpNum -ne 1252) { Row $k 'RUN' 'NOT DRIVEN' "ANSI code page $acpNum (the row's letters assume 1250 or 1252)"; continue }
+            if ($Cases[$k].Enc -ne 'utf8' -and $acpNum -ne 1250 -and $acpNum -ne 1252) { Row $k 'RUN' 'NOT DRIVEN' "ANSI code page $acpNum (the row's letters assume 1250 or 1252)"; continue }
             & cmd.exe /c "reg delete `"$RegKey`" /f >nul 2>&1"
             if ($existed) { & cmd.exe /c "reg import `"$backup`" >nul 2>&1" }
             Set-Config

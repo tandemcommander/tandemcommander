@@ -176,3 +176,44 @@ After the fixes:
   (10811), ro "Converteste" (12043). cs / nl / sk / es read right (their Convert menu names match
   12043). Merge again: 0 gaps; `slt --verify` byte-exact; layout drift none.
 - `.\build.cmd full` -> BUILD SUCCEEDED; encoding guard TOTAL: 0.
+
+### Review 2 (refute-first, general-purpose agent)
+
+No MUST. The reviewer re-measured 0.4.0 (seed / typed / regexp "Cannot find") and the branch (12
+rows PASS), drove its own F3 / Shift+F3 sequences in a 1250 file and a late-UTF-8 file (correct),
+a backward second pass (found), and a negative control in a scratch worktree (without
+`FindOffset = passStart` the rows u8late / F3 / backward FAIL). saltests 288,173 / 0, guard 0.
+
+- **SHOULD 1 - mixed content** (severity <= 5, fixed here): the second pass ran only when the code
+  page form found nothing after the position, so in a file holding UTF-8 `café` before a 1250
+  `café`, Find selected the 1250 one and F3 then said "Cannot find" - the UTF-8 hit 0.4.0 found
+  first was never reached going forward. **Fixed**: the second pass also runs after a first-pass
+  hit, from the same place up to that hit (`passLimit`: plain forward stops at
+  `FindOffset >= limit`, backward at `FindOffset <= limit`; regexp forward `lineBegin < limit`,
+  backward `lineEnd > limit`), and the nearer hit in the search direction wins (forward the smaller
+  start, backward the larger); otherwise the first pass's selection, `FindOffset` and `found` are
+  restored (also after ESC or a message of the second pass - the first hit stands). Probe row
+  `mixed`: Find -> the UTF-8 hit (`cafĂ©`), F3 -> the 1250 hit, F3 -> "Cannot find the string",
+  Shift+F3 -> the 1250 hit, Shift+F3 -> the UTF-8 hit: PASS. **Negative control** (the second pass
+  again only when the first found nothing, rebuilt, reverted): `result_negcontrol_nearer.txt` -
+  `mixed` FAIL (Find selected the 1250 hit, F3 "Cannot find"), typed / u8late PASS.
+- **SHOULD 2 - double-byte code page, Match case off** (severity <= 5, fixed here): the search lowers
+  every byte with `LowerCase[]` (`moore.h`, `regexp.cpp`), trail bytes too, so in Shift-JIS U+30A2
+  (83 41) matched U+30C2 (83 61). **Fixed**: `SalViewerFindDbcsHitOk` checks a plain hit of the code
+  page form character by character (a double-byte character exactly, a single-byte one through
+  `LowerCase[]`); a hit made only by a lowered trail byte is skipped and the search goes on (the
+  whole-words mechanism); a regular expression whose code page form has a trail byte that is an
+  ASCII letter keeps its UTF-8 pattern when Match case is off (`SalViewerFindRegexSafe(...,
+  caseInsensitive)`). A no-op for single-byte code pages. saltests: 932 U+30A2 / U+30C2 both ways,
+  ASCII around a double-byte letter still folds, 1250 folds; regex guard with and without the case
+  flag. NOT DRIVEN in the GUI (this machine's ANSI code page is 1250) - a line of the release
+  checklist.
+- **NOTE 1** - 434's comment sat above the 446 test in saltests: **fixed** (moved back above
+  `TestWpdFailedListing434`).
+- **NOTE 2** - a "not found" in code page content holding non-ASCII text now scans the file twice
+  (both forms): accepted, inherent to keeping the UTF-8 hits of review 1; a hit of the first pass
+  limits the second to the range before it.
+
+After the fixes: saltests `288186 checks, 0 failed`; `.\build.cmd full` BUILD SUCCEEDED; guard
+TOTAL: 0; `find446_probe.ps1` -> `result_after.txt` **PASS 26, FAIL 0** (13 rows); regressions 398
+14 / 0, 397 8 / 0. No UI text changed in this round.

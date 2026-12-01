@@ -160,8 +160,10 @@ public:
     // whose start the detection took for code page content was searched so before 446). Returns in
     // '*cpRefused' TRUE when the text holds a character the shown code page cannot hold exactly
     // (then the UTF-8 bytes are set), in '*u8Pass' TRUE when a second pass with the UTF-8 bytes
-    // can find something the first could not (code page content, the two forms differ)
-    void PrepareFindPattern(BOOL u8Form, BOOL* cpRefused, BOOL* u8Pass);
+    // can find something the first could not or a nearer hit (code page content, the two forms
+    // differ), in '*cpForm' TRUE when the code page form was set (review 2: its hits are checked
+    // character by character in a double-byte code page)
+    void PrepareFindPattern(BOOL u8Form, BOOL* cpRefused, BOOL* u8Pass, BOOL* cpForm);
 
     HANDLE GetLockObject(); // object for the disk cache - viewing from a ZIP
     void CloseLockObject();
