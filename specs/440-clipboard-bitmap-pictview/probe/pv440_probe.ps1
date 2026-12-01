@@ -272,7 +272,7 @@ function Run-SeamRows {
         $r = Paste-Into $id ($Dir + '\o6.jpg') -1
         Row 'seam-turn-ctl' 'TURN' (V ((Dims $r.Title) -eq '6000x8000')) ("no paste: title '{0}' ({1})" -f (Esc $r.Title), (Dims $r.Title))
         # 3) review 5 MUST 1: Ctrl+V while o6.jpg decodes - the pasted picture must keep 200 x 100
-        foreach ($ms in @(0, 100, 300, 600, 1200)) {
+        foreach ($ms in @(0, 50, 100, 150, 200, 300, 600, 1200)) {
             $r = Paste-Into $id ($Dir + '\o6.jpg') $ms
             Row ('seam-turn-' + $ms) 'PASTE' (V (($r.Title -match 'Clipboard') -and (Dims $r.Title) -eq '200x100' -and $r.Boxes.Count -eq 0)) ("paste posted {0} ms after the viewer appeared ({1:N0} ms): title '{2}' ({3}); boxes {4}" -f $ms, $r.SeenMs, (Esc $r.Title), (Dims $r.Title), $(if ($r.Boxes.Count) { $r.Boxes -join ' || ' } else { 'none' }))
         }
