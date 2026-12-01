@@ -893,7 +893,7 @@ BOOL IsSalHotKey(WORD hotKey)
         break;
     }
 
-    case VK_F11: // 0x80
+    case VK_F11: // 0x7A
     {
         switch (mods)
         {
@@ -906,7 +906,7 @@ BOOL IsSalHotKey(WORD hotKey)
         break;
     }
 
-    case VK_F12: // 0x81
+    case VK_F12: // 0x7B
     {
         switch (mods)
         {
