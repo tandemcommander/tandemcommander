@@ -14,9 +14,20 @@
 
 ## R3 Language stamps
 
-- Decision: `LanguageStamps` per run id at module level in the web (like `folds`): the first time the view tells a beat key it records the current language; later renders use the recorded one. Stamping waits until the settings are loaded.
-- Rationale: decision 2 (never re-translate); a beat's text is re-rendered from its data, so an updated count stays in its stamped language. Kept across view switches; a new page tells anew (spec clarification).
-- Alternatives: stamping by the beat's event time against a stored history of switches - would tell a run finished before the choice in the old language, against decision 3 ("applies to every run, live or finished"); storing the produced texts on the server - a new store for no gain.
+- Decision: each beat key is stamped once with the language in effect when the app first tells it.
+  The page keeps a run's stamps (`RunStamps`, never dropped) and the server keeps them in its state
+  folder (`narrative/<run id>.json`, the first stamp stored wins); the view reads them afresh each
+  time it is shown and tells only beats it knows until that read settles. (436 got there in three
+  steps: page only -> browser storage -> server, after its reviews 1-3.)
+- Rationale: decision 2 - a switch applies from the next message on, a shown message keeps its
+  language where the view can tell (same tab, reload); a beat's text is re-rendered from its data,
+  so an updated count stays in its stamped language. Since the maintainer relaxed decision 2 on
+  2026-12-01, re-telling across another tab or in a narrow race is accepted: the server stamps are
+  kept (they meet the decision for a reload, the Runs page and a restart), nothing more is added.
+- Alternatives: stamping by the beat's event time against a stored history of switches - would tell
+  a run finished before the choice in the old language, against decision 3 ("applies to every run,
+  live or finished"); stamps in the page only - lost on a reload (review 1 of 436); in the browser's
+  storage - one origin only (review 2 of 436).
 
 ## R4 Storing the language
 
