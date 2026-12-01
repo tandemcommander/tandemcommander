@@ -544,32 +544,41 @@ BOOL CRendererWindow::PasteFromClipboard()
             break;
         }
     }
-    if (!opened)
-    {
-        ShowOpenError(title, PVC_CANNOT_OPEN_FILE);
-        return FALSE;
-    }
     PVCODE code = PVC_OK;
     HBITMAP hCopy = NULL;
-    HBITMAP hClip = (HBITMAP)GetClipboardData(CF_BITMAP);
-    if (hClip == NULL)
-        code = PVC_UNSUP_FILE_TYPE; // the picture is gone (replaced since the command was enabled)
+    if (!opened)
+        code = PVC_CANNOT_OPEN_FILE;
     else
     {
-        hCopy = (HBITMAP)CopyImage(hClip, IMAGE_BITMAP, 0, 0, 0);
-        if (hCopy == NULL)
-            code = PVC_OOM;
-    }
-    CloseClipboard();
-    if (code != PVC_OK)
-    {
-        ShowOpenError(title, code);
-        return FALSE;
+        HBITMAP hClip = (HBITMAP)GetClipboardData(CF_BITMAP);
+        if (hClip == NULL)
+            code = PVC_UNSUP_FILE_TYPE; // the picture is gone (replaced since the command was enabled)
+        else
+        {
+            hCopy = (HBITMAP)CopyImage(hClip, IMAGE_BITMAP, 0, 0, 0);
+            if (hCopy == NULL)
+                code = PVC_OOM;
+        }
+        CloseClipboard();
     }
 
-    BOOL ok = OpenFile(title, -1, hCopy) != 0; // takes over hCopy (deleted there, also on a failure)
-    if (ok)
-        EnumFilesSourceUID = -1; // no panel to walk from a clipboard picture; a failure keeps the old image and its walk
+    BOOL ok = FALSE;
+    if (code != PVC_OK)
+        ShowOpenError(title, code);
+    else
+    {
+        ok = OpenFile(title, -1, hCopy) != 0; // takes over hCopy (deleted there, also on a failure)
+        if (ok)
+            EnumFilesSourceUID = -1; // no panel to walk from a clipboard picture; a failure keeps the old image and its walk
+    }
+    if (!ok && Canceled && !Loading && !ImageLoaded && PVHandle != NULL && DoNotAttempToLoad)
+    {
+        // review 3: a paste postponed during a load canceled that load (CMD_PASTE while Loading);
+        // when the paste fails the shown image must stay (FR-004) - let the next paint decode it
+        // again. Only a canceled load: after a decode error Canceled is FALSE (no retry loop).
+        Canceled = DoNotAttempToLoad = FALSE;
+        InvalidateRect(HWindow, NULL, FALSE);
+    }
     Viewer->UpdateEnablers();
     Viewer->UpdateToolBar();
     return ok;
