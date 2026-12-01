@@ -157,3 +157,47 @@ Round-1 fixes verified by the reviewer (M1, M2, S1 guards disabled together -> 3
 - NOTE 4 CLAUDE.md: amended at closing (step 8.7).
 - NOTE 5 a reset during an apply in flight archives the old conversation with that proposal still
   `pending` (the archive is a record only; it is never loaded as the current conversation); accepted.
+
+### Round 3 (refute-first agent) - MUST 0, SHOULD 1, NOTE 5
+
+The reviewer re-broke four round 1/2 fixes one at a time (each failed exactly its test), and probed
+three more paths that passed: a run on another item's branch (auto-applied to `main` through the
+side worktree - the pin uses the revision the queue checks there too), a run on the planned item's
+own branch (the section proposal waits as frozen, the new item is applied - US2 scenario 3, which
+our own fixture could not show), and a manual Apply from an old tab while the automatic apply waits
+(written once).
+
+- SHOULD 1 an auto-applied decision looked like the maintainer's own. Fixed (severity 4): the
+  item's log line of an automatic apply reads `planning conversation, auto-applied: <reason>` (and a
+  split-off item's evidence line says `auto-applied`), so the maintainer and a run can tell such a
+  decision from one the maintainer applied; checked in the main auto-apply test (2 log lines). The
+  decision line itself is not marked (it is the maintainer's to keep or edit). Accepted risk: with
+  Auto-apply on, a decision Claude appends binds a run until the maintainer removes it; the prompt
+  allows a decision only for a point the maintainer settled in their own words, texts of the item
+  are data, every change is in the tray with Undo, and `CLAUDE.md`'s standing rule is amended to name
+  the switch and its limits.
+- NOTE 1 stale texts after round 2: spec *Assumptions*, contract, research, data model, tasks and
+  `chat.md` updated (the pin; the restart reason; "proposals applied by them, or by the app").
+- NOTE 2 `applyOnce` read the item twice: now once - the *Decisions* guard, the duplicate check, the
+  staleness check and the pin come from one read (the manual path the same, one read fewer). The
+  window tests now hook that one read; negative control (no pin) -> 1 failed.
+- NOTE 3 a failure of the chain itself left proposals "Applying automatically…" with no button
+  until a restart: `abandonAutoApply` turns every still-pending proposal into a card with "the
+  automatic apply failed: <error>". Test with `autoApplyAll` failing; negative control
+  (`.catch(() => undefined)`) -> 1 failed.
+- NOTE 4 `dismiss` now refuses (busy) also while a manual Apply of the same proposal runs: before,
+  the dismissal was accepted and then written over by that Apply - a deviation from FR-007 ("exactly
+  as before") recorded as a fix of a 429 race (severity 3).
+- NOTE 5 the switch stores an explicit choice until *New conversation*: as FR-002 says.
+
+Checks after round 3: `npm run check` first run 609 passed, 1 failed - `write-channels.test.ts`
+"commits at once while a loop lives" with `EPERM` on its temporary repository (the 371 test 429
+records as intermittent under load); rerun alone 13 / 13 twice.
+
+**Incident (not this feature's code):** at about 05:06 the main tree's `tools/backlog-app/node_modules`
+was emptied (only the workspace links `@backlog-app` stayed) while the e2e suite ran; its last test
+failed with `Cannot find package ...node_modules\zod`. No npm process was running afterwards, the
+round-3 reviewer's scratch folder held no junction, and nothing in the app's code removes a
+`node_modules`; the cause is unknown. Restored with `npm ci --prefer-offline` (569 packages from the
+cache, lockfile unchanged), then `npm run check` 610 passed / 2 skipped, exit 0, and the whole e2e
+suite 50 passed, exit 0; `node_modules` checked intact (362 entries) after the suite.

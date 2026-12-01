@@ -34,7 +34,7 @@ State transitions:
   open, auto=null -> open, auto=pending -> applied, auto=applied
                                         -> open|refused, auto=skipped(reason)   (stale, refused, frozen, gate, error)
                                         -> (decided by the maintainer meanwhile) auto=null, left as decided
-(app restart with auto=pending)         -> open, auto=skipped("the app stopped before it was applied")
+(app restart with auto=pending)         -> open, auto=skipped("the app stopped during the automatic apply ...")
 (turn stopped/failed, mode on)          -> open, auto=skipped("the reply did not finish")
 (mode on at end only)                   -> open, auto=skipped("Auto-apply was off when the message was sent")
 (invalid block)                         -> invalid, auto=null (shown as today)

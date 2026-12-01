@@ -154,7 +154,8 @@ the message sent to Claude names the active mode.
 - The conversation is reset while automatic applies run: the old conversation is archived; nothing
   is written back into the new one (as for a manual apply, review 429).
 - The app stops while a proposal waits for its automatic apply: after the restart it is an open card
-  with the reason that the app stopped before it was applied; it is never applied later on its own.
+  with the reason that the app stopped during the automatic apply; it is never applied later on
+  its own.
 - The mode is switched on while a reply is written: Claude was told the review mode, so that reply's
   proposals stay cards with the reason "Auto-apply was off when the message was sent". Switched off
   while a reply is written: nothing is applied automatically; the cards say "Auto-apply was turned
@@ -232,5 +233,6 @@ the message sent to Claude names the active mode.
 
 - The choices of the run are under *Clarifications* (default off, server-side apply, *Decisions*
   included, mode at send and at end, the collapsed line kept).
-- The automatic apply sends no revision base (the same as the card's *Apply*, review 429 round 2):
-  replacements are guarded by the staleness check, appends by the duplicate check.
+- The automatic apply pins the revision of the item it has just checked (staleness, duplicate
+  append, *Decisions* kept): a hand edit saved before its write refuses it (review 437, round 2).
+  The card's own *Apply* keeps 429's behaviour (no revision base; the maintainer sees the card).
