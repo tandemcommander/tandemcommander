@@ -72,6 +72,9 @@ UTF-8 files keep being searched as UTF-8; hex mode searches the bytes typed.
 - A system whose ANSI code page is UTF-8: unchanged (UTF-8 bytes).
 - A double-byte code page (Japanese, Chinese, Korean ANSI code page): the text is converted to that code page; characters outside it are never searched as look-alikes; a regular expression whose converted form has a trail byte that is regular expression syntax keeps its UTF-8 bytes.
 - A UTF-8 file shown as code-page content (detection reads only the first 10,000 bytes): the UTF-8 bytes are searched as a second pass - found as before 446.
+- The second (UTF-8) pass takes only a hit whose bytes are UTF-8: a code-page letter that happens to be one byte of a UTF-8 class or of a case-folded UTF-8 pair is never selected (review 3).
+- A regular-expression range follows the code page's byte order (in 1250 `[é-ž]` is the bytes E9-9E, an invalid range) - the engine compares bytes (review 3, NOTE 1).
+- Esc during the search keeps a hit already found and never closes the viewer (review 3).
 - A text that is pure ASCII: identical bytes, unchanged behaviour.
 - An invalid regular expression: the error message still shows the pattern as typed (not code-page bytes as UTF-8).
 - Whole words and case-insensitive search work on the code-page bytes, as for ASCII.

@@ -1,0 +1,17 @@
+find446_probe (viewer Find in code-page content) negative-control-no-utf8-hit-check
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-01 22:22; ACP 1250; registry key existed True
+
+u8late     RUN    PASS        searched 'caf\u00E9'; asked after OK: nothing; Find again pre-filled 'caf\u0102\u00A9' (expected: nothing asked, Find again pre-fills 'caf\u0102\u00A9')
+u8late     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+mixed      RUN    PASS        searched 'caf\u00E9'; asked after OK: nothing; Find again pre-filled 'caf\u0102\u00A9' (expected: nothing asked, Find again pre-fills 'caf\u0102\u00A9'); then F3: asked nothing, pre-filled 'caf\u00E9' (expected found 'caf\u00E9'); F3: asked [#32770 'Find'] Cannot find the string 'caf\u00E9'. |, pre-filled 'caf\u00E9' (expected notfound ''); Shift+F3: asked nothing, pre-filled 'caf\u00E9' (expected found 'caf\u00E9'); Shift+F3: asked nothing, pre-filled 'caf\u0102\u00A9' (expected found 'caf\u0102\u00A9')
+mixed      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cz-class   RUN    FAIL        searched '[\u010D\u0107]'; asked after OK: nothing; Find again pre-filled '\u0165' (expected: nothing asked, Find again pre-fills '\u010D')
+cz-class   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ro-class   RUN    FAIL        searched '[\u0103\u00E2]'; asked after OK: nothing; Find again pre-filled '\u0102' (expected: nothing asked, Find again pre-fills '\u0103')
+ro-class   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+pair       RUN    FAIL        searched '\u010D'; asked after OK: nothing; Find again pre-filled '\u00E4\u0165' (expected: nothing asked, Find again pre-fills '\u010D')
+pair       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before A4A8A25E9CAE610894297D950D0C81276AE789E2D98D344E213F1191444A3560 / after A4A8A25E9CAE610894297D950D0C81276AE789E2D98D344E213F1191444A3560
+
+Rows: PASS 7, FAIL 3, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
