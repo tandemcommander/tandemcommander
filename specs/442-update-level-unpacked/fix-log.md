@@ -74,3 +74,23 @@ decisions on the item.
 ## Findings fixed on the way
 
 None.
+
+## Review
+
+Round 1 (independent agent, refute-first): **no MUST, no SHOULD**. It re-ran the probe on the
+branch (7 PASS, registry restored) and, as a negative control, on `main` 3ec788c7 built in its own
+worktree and build folder (5 PASS, 2 FAIL: U1, U2) - the probe tells old from new; saltests
+287804 / 0 failed; `check_encoding.py --strict` and `check_portable_regsites.py` pass; all
+callers of `UpdInstall_IsEligible` run on the main thread with a per-process cached answer.
+NOTEs and what was done:
+
+1. U3 passes on old and new code (the level is never changed on the page) - accepted: a probe
+   cannot change a disabled list as a user would (a programmatic `CB_SETCURSEL` changes even a
+   disabled list), so "nothing written" rests on U1/U2 (disabled) and the unchanged `Transfer`
+   (writes only a changed selection). Recorded here; no change.
+2. `CUpdateNoticeDialog::RefreshLevel` is covered by reading only - the expression is the same as
+   before (`Eligible && check`); accepted.
+3. Behaviour change: the level can no longer be changed from an unpacked copy's page (the copies
+   share one configuration); the notification window has done so since 421 - named in the
+   CHANGELOG entry.
+4. CHANGELOG entry owed - written at closing (step 8.5).

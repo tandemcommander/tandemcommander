@@ -44,7 +44,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442 |
 
 ## Feature notes
 
@@ -7605,3 +7605,14 @@ a few early ones are out of sequence).
   of 9 installed, L2) -> 0 FAIL after, upgrade from the old script 0 FAIL, controls (old script, a kept
   file, a missing source) fail as they should; guard controls `check_negatives.py` 28 rows; eight
   refute-first reviews (MUST 0 in all; SHOULD 1 in review 4, fixed; every NOTE fixed or moved to the Inbox).
+- 442-update-level-unpacked: **Configuration > General offered *Download it and offer installation* /
+  *Install it automatically* in a copy the installer did not install** (the build tree, an unpacked or
+  copied folder), where only notifying works - the page enabled the level list on the start-up check box
+  alone. Now the list and its label are disabled there (the stored level stays shown and is never
+  written), as the update notification has done since 421; both windows use one rule
+  `SalUpdLevelChoiceEnabled(checkOn, eligible)` (`salupdinstall.h`, 4 saltests checks). No text was added
+  (the notification already says why), so no `.slt` refresh; the portable edition still hides the list
+  (428). Limit: the copies share one configuration, so the level is changed only from an installed copy.
+  From backlog item `update-level-offered-in-unpacked-copy` (review:428). Probe `level442_probe.ps1`
+  5 PASS / 2 FAIL (U1, U2) -> 7 PASS (reviewer's negative control on `main`: 2 FAIL); one refute-first
+  review (MUST 0, SHOULD 0, 4 NOTEs recorded).
