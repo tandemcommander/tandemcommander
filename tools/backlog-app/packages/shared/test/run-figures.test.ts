@@ -360,7 +360,7 @@ describe("estimateProgress", () => {
       expect(p.expectedTotalSeconds).toBeCloseTo(p.elapsedSeconds + afterReview, 6);
       expect(p.basis).toContain("estimate exceeded");
       expect(p.basis).toContain("review over its usual time by 28 min"); // 28 min 48 s, rounded down
-      expect(p.basis).toContain("at least 7 min after it"); // 7 min 12 s: a lower bound never rounded up
+      expect(p.basis).toContain("usually 7 min after it"); // 7 min 12 s, rounded down as shown
       expect(p.basis).toContain("median of 40 closed runs");
       expect(p.basis).not.toContain("own pace");
       expect(p.fraction).toBeCloseTo(0.82 + 0.12 * 0.9, 6); // the shares before review + its cap
@@ -419,7 +419,7 @@ describe("estimateProgress", () => {
     });
 
     it("never expects less than the usual time left, so the remaining time does not jump up at the overrun", () => {
-      // 439 review 1: verify showed "≈ 9.8 min", then "at least 21.6 min after Verify" five minutes later.
+      // 439 review 1: verify showed "≈ 9.8 min", then 21.6 min after Verify five minutes later.
       const verifySeconds = median * 0.12;
       const afterVerify = median * (0.12 + 0.04 + 0.02);
       const verify = (share: number) =>
@@ -433,7 +433,7 @@ describe("estimateProgress", () => {
       const late = verify(0.99);
       expect(late.overrun).toBeNull();
       expect(late.remainingSeconds).toBeGreaterThanOrEqual(afterVerify + 0.01 * verifySeconds - 1e-6);
-      expect(late.basis).toContain("at least the usual time of the steps left");
+      expect(late.basis).toContain("not below the usual time of the steps left");
       expect(late.remainingSeconds).toBeGreaterThanOrEqual(verify(1.01).remainingSeconds);
     });
 

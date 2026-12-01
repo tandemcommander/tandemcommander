@@ -314,7 +314,7 @@ export function ProgressHeader({
                 <span className="text-warn">over by {formatDuration(progress.overrun.overSeconds)}</span>
                 {progress.overrun.afterSeconds > 0 ? (
                   <span className="block text-[11px] font-normal text-muted-foreground">
-                    at least {formatDuration(progress.overrun.afterSeconds)} after{" "}
+                    usually {formatDuration(progress.overrun.afterSeconds)} after{" "}
                     {SHORT[progress.overrun.phase] ?? progress.overrun.phase}
                   </span>
                 ) : null}
@@ -335,7 +335,7 @@ export function ProgressHeader({
                 ? clock(timeOf(run.ended) ?? nowMs, nowMs)
                 : "—"
               : progress.overrun
-                ? `not before ${clock(progress.expectedEndMs, nowMs)}`
+                ? `≈ ${clock(progress.expectedEndMs, nowMs)} or later`
                 : `≈ ${clock(progress.expectedEndMs, nowMs)}`}
           </dd>
         </div>

@@ -13,10 +13,10 @@
 
 ### Session 2026-12-01
 
-- Q: Should the estimate keep a remaining time for an overrunning phase (counting review rounds from the trace) or say plainly that the phase is over its usual time? → A: Say plainly that it is over, with the excess in minutes; the remaining figure is only the usual time of the phases after it, as a lower bound (autonomous run: conservative - the item allows either; no reliable signal tells how many review rounds are still to come, so a number for the rest of the phase would be a guess).
-- Q: Should the time after an overrunning phase be scaled by the run's own pace? → A: No - the phases' usual shares of the expected duration, shown as "at least" (autonomous run: conservative - the own-pace projection is what stalls, and a lower bound is never late).
+- Q: Should the estimate keep a remaining time for an overrunning phase (counting review rounds from the trace) or say plainly that the phase is over its usual time? → A: Say plainly that it is over, with the excess in minutes; the remaining figure is only the usual time of the phases after it, said as "usually" (autonomous run: conservative - the item allows either; no reliable signal tells how many review rounds are still to come, so a number for the rest of the phase would be a guess).
+- Q: Should the time after an overrunning phase be scaled by the run's own pace? → A: No - the phases' usual shares of the expected duration, shown as "usually" (autonomous run: conservative - the own-pace projection is what stalls; review 2: it is not a bound, a run faster than the median ends sooner, so the texts never say "at least" or "not before").
 - Q: When does a phase count as over its usual time? → A: When the time spent in it is greater than its expected length (its weight times the expected duration, at least one minute); the in-phase share reaches its cap exactly then (autonomous run: item - "once a phase lasts longer than its weight of the median").
-- Q: The minutes of the basis - rounded up or down? → A: Down, at least 1 - a lower bound is never overstated and the basis agrees with the dashboard's "28 min 48 s" (autonomous run: review 1 SHOULD, conservative).
+- Q: The minutes of the basis - rounded up or down? → A: Down, at least 1 - the basis agrees with the dashboard's "28 min 48 s" (autonomous run: review 1 SHOULD, conservative).
 - Q: May an in-time phase show less remaining than the later phases usually take? → A: No - the remaining time is at least the rest of the phase's usual length plus the later phases' usual time (FR-009; autonomous run: review 1 NOTE 1, conservative - continuous with the overrun state).
 - Q: Does the implement phase with a task list, or a whole run whose phases each stay within their share, get the overrun state? → A: No - out of scope, today's behaviour kept (autonomous run: conservative - the item names a phase running long, measured by time).
 
@@ -30,7 +30,7 @@ a phase (for example the independent review) and that phase lasts much longer th
 remaining" stays for more than half an hour. After the change, as soon as the phase has run longer
 than its usual length, the dashboard says plainly that the phase is over its usual time and by how
 much (a figure that grows while the phase goes on), and gives as remaining only what can still be
-stated honestly: the usual time of the steps that come after this phase, marked as a lower bound.
+stated honestly: the usual time of the steps that come after this phase, marked as "usually".
 
 **Why this priority**: This is the whole defect: the figure misleads the maintainer about when the
 run ends.
@@ -49,7 +49,7 @@ share and compare with the value measured at `10bb40ce` (93 %, 11.5 min remainin
    "over by" figure has grown by ten minutes (it never stands still while the phase goes on).
 3. **Given** the live dashboard of that run, **When** the maintainer looks at the progress head and
    the one-line summary above the views, **Then** the *Remaining* cell reads "over by N min" with
-   the time after the phase as "at least" text, and *Expected end* reads "not before HH:MM" instead
+   the time after the phase as "usually" text, and *Expected end* reads "≈ HH:MM or later" instead
    of "≈ HH:MM".
 
 ---
@@ -89,7 +89,7 @@ phase line.
 
 1. **Given** a live run in review lasting 3x its expected share, **When** the snapshot is built,
    **Then** its phase line says the review is over its usual time by N min and gives the time after
-   it as "at least".
+   it as "usually".
 
 ---
 
@@ -114,8 +114,8 @@ phase line.
   and has lasted longer than that phase's expected length, that the phase is over its usual time,
   with the excess (time in the phase minus the phase's expected length).
 - **FR-002**: In that state the remaining time MUST be the usual time of the phases after the
-  current one (their shares of the expected duration), presented as a lower bound; the expected end
-  MUST be presented as "not before" that time. The figure MUST NOT be derived from the run's own
+  current one (their shares of the expected duration), presented as what usually follows (never as a bound);
+  the expected end MUST be presented as "≈ that time or later". The figure MUST NOT be derived from the run's own
   pace (the projection that stalls).
 - **FR-003**: In that state the basis text MUST say that the estimate is exceeded, name the phase
   and the excess in minutes, name what the remaining time is (the usual time after the phase), and
@@ -124,7 +124,7 @@ phase line.
   the cap exactly at the phase's expected length.
 - **FR-005**: The live dashboard's progress head (*Remaining*, *Expected end*, the progress bar's
   spoken text, the basis line) and the one-line run summary MUST show the overrun state in words
-  ("over by N min", "at least N min after <phase>", "not before HH:MM") instead of an "≈" figure.
+  ("over by N min", "usually N min after <phase>", "≈ HH:MM or later") instead of an "≈" figure.
 - **FR-006**: The run snapshot sent with the item conversation MUST show the overrun state in the
   same terms.
 - **FR-007**: Everything else MUST keep today's behaviour: the implement phase with tasks, triage

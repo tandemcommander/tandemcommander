@@ -119,3 +119,34 @@ review 2x weight: ... remaining 7.2 min, basis "review over its usual time by 14
 review 3x weight: ... remaining 7.2 min, basis "review over its usual time by 28 min - estimate exceeded; at least 7 min after it (median of 40 closed runs)"
 review 4x weight: ... remaining 7.2 min, basis "review over its usual time by 43 min - estimate exceeded; at least 7 min after it (median of 40 closed runs)"
 ```
+
+### Review 2 (refute-first agent) - MUST 0, SHOULD 1, NOTE 3
+
+The reviewer re-ran the measurement (identical), the negative controls in a copy (the floor
+disabled: its test fails `1066.08 >= 1304.64`; minutes rounded up: two tests fail), and replayed the
+last 40 closed item runs of `.agent-traces` through `main`'s and the branch's estimator.
+
+- SHOULD 1 (severity 3, fixed): "at least" / "not before" were not bounds - the time after the phase
+  is the later phases' share of the *median*, and about half of the runs are faster (on the 40 real
+  runs "not before" was later than the real end in 43 % of selection overrun moments, 6 % in review).
+  Now the texts say what it is: the basis "usually M min after it", the *Remaining* cell "usually
+  <d> after <Phase>", *Expected end* "≈ HH:MM or later"; the floor of FR-009 is named "not below the
+  usual time of the steps left". Spec (FR-002, FR-005, clarifications), contract, plan, research and
+  tasks reworded; tests assert "usually" and the absence of "at least".
+- NOTE 1 (accepted): the floor makes the remaining time jump up at implement (by tasks) -> verify
+  (18 -> 36 min in a run uniformly twice as fast as the median); on the 40 real runs the new figure
+  was closer to the real time left in all 32 cases with a jump (real verify + review take far more
+  than their 0.30 share; the old own-pace figure said 5-10 min against a real 16-157 min). The phase
+  weights look off (implement 0.38 too heavy) - outside this item; FR-009 promises continuity only at
+  the overrun boundary.
+- NOTE 2 (accepted): at the end of an overrun the next phase's own-pace figure can be higher than the
+  usual time shown during the overrun (review -> close 7.2 -> 10.0 min) - consistent with "usually".
+- NOTE 3 (information): the longest stall within a time-measured phase fell from 27-44 min to at most
+  3.5 min in the reviewer's simulations; the mean error over the real runs is unchanged (47.4 -> 46.9
+  min).
+
+After the fixes: `npm run check` - first run 1 failed | 689 passed (an unnamed test; the summary only
+was captured), then `npx vitest run` with no failure and `npm run check` again: exit 0, 36 files,
+690 passed, 2 skipped. Recorded as a flake not reproduced in two later full runs. Measurement:
+`review 3x weight: ... remaining 7.2 min, basis "review over its usual time by 28 min - estimate
+exceeded; usually 7 min after it (median of 40 closed runs)"`. Encoding guard `TOTAL: 0 finding(s)`.

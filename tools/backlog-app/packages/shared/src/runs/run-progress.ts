@@ -10,7 +10,8 @@
  * A phase measured by time that outlasts its expected length (feature 439) is not projected any
  * further: the run's own pace froze at the phase's cap and kept saying "8 min remaining" through four
  * review rounds. The estimate then says the phase is over its usual time by how much (growing with
- * the time) and gives as remaining only the usual time of the phases after it - a lower bound.
+ * the time) and gives as remaining only the usual time of the phases after it - what usually
+ * follows, never a projection of the run's own pace (a run faster than the median ends sooner).
  */
 
 import type { Phase } from "../schemas/runs.ts";
@@ -59,7 +60,7 @@ export interface PhaseOverrun {
   phase: Phase;
   /** Seconds the phase has run beyond its expected length (always positive). */
   overSeconds: number;
-  /** The usual seconds of the phases after it (0 after the last one): the least that is left. */
+  /** The usual seconds of the phases after it (0 after the last one). */
   afterSeconds: number;
 }
 
@@ -83,14 +84,15 @@ export interface ProgressEstimate {
   basis: string;
   /**
    * The current phase is over its usual time, or null. When set, `remainingSeconds` is its
-   * `afterSeconds` and `expectedEndMs` the earliest end: both are lower bounds, never estimates.
+   * `afterSeconds` and `expectedEndMs` the end if the later phases take their usual time: what
+   * usually follows, not a bound (439 review 2: a run faster than the median ends sooner).
    */
   overrun: PhaseOverrun | null;
 }
 
 /**
  * Whole minutes of a positive duration, rounded down as the dashboard's `28 min 48 s` reads (a lower
- * bound is never overstated, 439 review 1), at least 1.
+ * 439 review 1), at least 1.
  *
  * @param seconds - The duration.
  * @returns `N min`.
@@ -194,7 +196,7 @@ export function estimateProgress(input: ProgressInput): ProgressEstimate {
   }
   const fraction = Math.min(0.99, before + weight * phaseFraction);
   if (overrun) {
-    const after = overrun.afterSeconds > 0 ? `; at least ${minutes(overrun.afterSeconds)} after it` : "";
+    const after = overrun.afterSeconds > 0 ? `; usually ${minutes(overrun.afterSeconds)} after it` : "";
     return {
       fraction,
       phaseFraction,
@@ -218,7 +220,7 @@ export function estimateProgress(input: ProgressInput): ProgressEstimate {
   expectedTotal = Math.max(expectedTotal, elapsed * 1.02 + 60);
   if (leastLeft !== null && elapsed + leastLeft > expectedTotal) {
     expectedTotal = elapsed + leastLeft;
-    basis = `${basis}; at least the usual time of the steps left`;
+    basis = `${basis}; not below the usual time of the steps left`;
   }
   const remaining = Math.max(0, expectedTotal - elapsed);
   return {
