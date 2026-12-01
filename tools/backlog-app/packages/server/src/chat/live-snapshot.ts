@@ -8,7 +8,13 @@
  * read more. It is data for claude, never instructions, and at most about 8 000 characters.
  */
 
-import { estimateProgress, PHASE_TITLES, storyLine, type RunInsight } from "@backlog-app/shared";
+import {
+  estimateProgress,
+  PHASE_TITLES,
+  storyLine,
+  type ProgressEstimate,
+  type RunInsight,
+} from "@backlog-app/shared";
 import type { LiveInsight } from "../runs/service.ts";
 
 /** Most characters of the snapshot. */
@@ -61,6 +67,20 @@ function cut(line: string): string {
 }
 
 /**
+ * The remaining time of the phase line: an estimate, or - when the phase is over its usual time
+ * (feature 439) - the estimate's own statement of it (the phase, the excess, the least time left
+ * after it), never a figure that stands still.
+ *
+ * @param progress - The estimate.
+ * @returns The words.
+ */
+function remaining(progress: ProgressEstimate): string {
+  return progress.overrun
+    ? `no remaining time estimated: ${progress.basis}`
+    : `expected remaining ${words(progress.remainingSeconds)} (${progress.basis})`;
+}
+
+/**
  * Builds the snapshot.
  *
  * @param live - The live run's story, figures and progress.
@@ -92,7 +112,7 @@ export function buildLiveSnapshot(
     "",
     `Taken ${new Date(nowMs).toISOString()}. Run ${live.id}${live.slug ? ` on item ${live.slug}` : ""}.`,
     cut(
-      `- Phase: ${state.phase} (${PHASE_TITLES[state.phase]})${phaseAt ? ` since ${phaseAt}` : ""}; progress ${Math.round(progress.fraction * 100)} %, elapsed ${words(elapsed)}, expected remaining ${words(progress.remainingSeconds)} (${progress.basis})`,
+      `- Phase: ${state.phase} (${PHASE_TITLES[state.phase]})${phaseAt ? ` since ${phaseAt}` : ""}; progress ${Math.round(progress.fraction * 100)} %, elapsed ${words(elapsed)}, ${remaining(progress)}`,
     ),
     live.tasks ? `- Tasks: ${live.tasks.done} / ${live.tasks.total}` : "- Tasks: no tasks.md yet",
     now
