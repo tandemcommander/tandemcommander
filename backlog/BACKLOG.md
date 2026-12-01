@@ -22,7 +22,7 @@ Last triaged: 2026-11-30
 
 | # | Item | Type | Sev | Area | Who | Effort | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | [Live run: a Narrative view that tells the run as a plain-language story in bubbles](items/live-run-a-narrative-view-that-tells-the-run-as-a-plain/desc.md) | feature | 3 | tooling | agent | M | open |
+| 1 | [Live run: a Narrative view that tells the run as a plain-language story in bubbles](items/live-run-a-narrative-view-that-tells-the-run-as-a-plain/desc.md) | feature | 3 | tooling | agent | M | blocked |
 | 2 | [Item chat: an Auto-apply mode that applies Claude's proposals without review cards](items/item-chat-an-auto-apply-mode-that-applies-claude-s-proposals/desc.md) | improvement | 4 | tooling | agent | M | open |
 | 3 | [Backlog app: remaining-time estimate stalls when a phase runs long](items/backlog-app-remaining-time-estimate-stalls-when-a-phase-runs/desc.md) | bug | 2 | tooling | agent | S | open |
 | 4 | [CTRL+SHIFT+B to PictView](items/ctrl-shift-b-to-pictview/desc.md) | feature | 5 | panels-ui | agent | - | open |

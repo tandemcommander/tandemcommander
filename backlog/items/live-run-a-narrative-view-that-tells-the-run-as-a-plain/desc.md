@@ -1,19 +1,19 @@
 ---
 title: Live run: a Narrative view that tells the run as a plain-language story in bubbles
 type: feature
-status: open
+status: blocked
 severity: 3
 area: tooling
 source: manual
 who: agent
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 verified: -
 effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: review 3 found a MUST: a tab that loaded the language stamps earlier re-told bubbles another tab showed (decision 2); fixes for it are on the branch but not reviewed - the next run reviews and closes (feature 436, branch 436-live-run-narrative)
 ---
 
 # Live run: a Narrative view that tells the run as a plain-language story in bubbles
@@ -49,3 +49,4 @@ The view has a language control. A switch changes only the messages produced aft
 - 2026-11-30 — planning conversation: The maintainer's decisions on the narrative's language.
 - 2026-11-30 — planning conversation: Makes the language decisions testable.
 - 2026-11-30 — moved to Next position 1
+- 2026-12-01 — blocked: review 3 found a MUST: a tab that loaded the language stamps earlier re-told bubbles another tab showed (decision 2); fixes for it are on the branch but not reviewed - the next run reviews and closes (feature 436, branch 436-live-run-narrative)
