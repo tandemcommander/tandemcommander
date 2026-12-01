@@ -220,3 +220,19 @@ L2 FAIL 8 installed) while the guard said OK. Now `CONTINUED = .[ \t]\$` on the 
 blanks are still dropped from what is appended. New rows `twosp`, `twotab` (exit 1): `NEGATIVES: PASS`
 (26 rows); with the guard of HEAD both FAIL (exit 0). After: `.\build.cmd` -> guard OK, `BUILD
 SUCCEEDED`; encoding guard `TOTAL: 0 finding(s)`; probe 0 FAIL.
+
+### Review 7 (independent, refute-first; covered the fix of review 6)
+
+No MUST, no SHOULD. Probe 0 FAIL; on main's script L1 / L2 FAIL; guard OK; 26 rows PASS. `logical_lines`
+compared with ISPP's output (`#expr SaveToFile`, `/O-`) on 49 line shapes, LF and CRLF: agreement on every
+shape built from spaces and tabs (one blank does not continue, two do; chains; leading blanks; quotes;
+CR; NBSP / U+3000). Two NOTEs (sev <= 1), **fixed**:
+
+1. ISPP's blanks are every character #1-#32, not only space and tab (an FF before the final backslash
+   continued a comment over the 7-Zip licence entry: the reviewer's probe copy L1 / L2 FAIL, the guard
+   OK) -> `CONTINUED = .[\x01- ]\$`, leading blanks `PP_BLANKS` = #1-#32.
+2. A Source that climbs out of the Release tree again (`..\build\..\doc\x.txt`) was skipped as a build
+   entry -> the build test is now on the normalised path (under `<repo>\build\`).
+
+New rows `ff`, `climb` (exit 1): `NEGATIVES: PASS` (28 rows); with the guard of HEAD both FAIL (exit 0).
+After: `.\build.cmd` -> guard OK, `BUILD SUCCEEDED`; encoding guard `TOTAL: 0 finding(s)`; probe 0 FAIL.
