@@ -159,6 +159,24 @@ Backlog item `environment-variables-passed-to-the-program-arrive-as`. No maintai
 - After review 3's NOTEs (b446251f + this record): build SUCCEEDED, saltests 288122 / 0, guard TOTAL 0,
   portable check OK, probe PASS 16 / FAIL 0.
 
+- Review 4 (refute-first, d9b3855e): no MUST, no SHOULD. Re-measured build / saltests 288122 / 0 / guard 0 /
+  portable OK / probe 16 / 0; the item's measurement repeated (exact at start and after the refresh). The
+  `GetMyCanRun` change is never less strict than `main` (a whole command line: DisallowRun now checked,
+  RestrictRun still refuses an unlisted one). NOTEs:
+  1. no RestrictRun row - the reviewer's variant `probe/env445_restrict_probe.ps1` (RestrictRun=1, listed
+     r-caron / upper case / CJK / entry 10 / 279-byte / spaced names run, entry 12 `cmd.exe` loaded, unlisted
+     names refused) is added to the feature and re-run from the repository: PASS 19 / FAIL 0
+     (`probe/result_restrict_after.txt`).
+  2. the code-page COMSPEC against the UTF-8 lists (a shell whose own file name has a code-page letter: not
+     matched under DisallowRun, refused under RestrictRun even when listed) - belongs to the open item
+     `command-line-comspec-read-wide` (its *Notes* ask for this check); named in the closing report.
+  3. `len > INT_MAX` cannot be true for the callers' buffers - harmless, kept as a guard for the cast.
+  4. matching only the leaf of a typed command (`bad.exe x`, a quoted path, `bad.exe.`) lets a listed
+     program past DisallowRun - older, unchanged on `main` and the branch, outside the item. Not recorded
+     as an item: a typed command runs through the shell, where any program can be reached indirectly
+     (`start`, `call`, a batch file), so no name rule can enforce the list there; the policy itself only
+     covers programs started by File Explorer (its policy text says so).
+
 ## Translations
 
 None - no UI string, menu or dialog changed.
