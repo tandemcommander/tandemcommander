@@ -51,6 +51,7 @@ A bubble first shows the fixed sentence and is replaced by the AI description wh
 - The AI does not merely restate what the run did: it analyses it and describes and explains it better, so that the maintainer understands what is going on and why (2026-12-01)
 - The descriptions use a cheap, fast model (Haiku 5.5, `claude-haiku-5-5`), are cached by the content of the bubble (the same bubble is never described twice), and are capped at 1 USD per run; once the cap is reached, further bubbles are not described - cost stays bounded over long runs (2026-12-01)
 - A bubble shows today's fixed sentence at once and silently replaces it with the AI description when that arrives; if the AI fails, is unavailable, the cap is reached, or the description has not arrived yet, the fixed sentence stays - the view is never empty and never waits (2026-12-01)
+- Messages may contain file names and texts from the run whenever that makes the description more precise; there is no filter that removes or rejects them - a precise description matters more than keeping such details out (2026-12-01)
 
 ## Log
 
@@ -64,3 +65,4 @@ A bubble first shows the fixed sentence and is replaced by the AI description wh
 - 2026-12-01 — planning conversation, auto-applied: The maintainer's answers (2026-12-01): AI yes, written directly in the chosen language, AI analyses and explains
 - 2026-12-01 — planning conversation, auto-applied: The maintainer agreed to model, cache, cap and fallback (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: Testable form of the decisions on fallback, cap and cache (2026-12-01)
+- 2026-12-01 — planning conversation, auto-applied: The maintainer's answer to the leak-guard question (2026-12-01)
