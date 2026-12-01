@@ -45,3 +45,4 @@ The maintainer may attach screenshots later.
 
 - 2026-12-01 — created (source manual)
 - 2026-12-01 — attached explorer_jyy2CI8MN0.png (150.7 KB)
+- 2026-12-01 — attached chrome_Ai8x7AKCBO.png (92.9 KB)
