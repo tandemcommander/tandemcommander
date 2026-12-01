@@ -116,10 +116,11 @@ void CViewerWindow::SetViewerCaption()
 // CViewerWindow
 //
 
-void CViewerWindow::PrepareFindPattern(BOOL u8Form, BOOL* cpRefused, BOOL* u8Pass)
+void CViewerWindow::PrepareFindPattern(BOOL u8Form, BOOL* cpRefused, BOOL* u8Pass, BOOL* cpForm)
 {
     *cpRefused = FALSE;
     *u8Pass = FALSE;
+    *cpForm = FALSE;
     if (FindDialog.Text[0] == 0)
         return; // nothing to search for (the caller opens the dialog)
     if (!FindDialog.Regular && FindDialog.HexMode)
@@ -142,13 +143,15 @@ void CViewerWindow::PrepareFindPattern(BOOL u8Form, BOOL* cpRefused, BOOL* u8Pas
     if (!u8Form)
     {
         int r = SalViewerFindBytes(text, textLen, ContentEncoding, CP_ACP, bytes, (int)sizeof(bytes), &len);
-        if (r == SVFB_OK && FindDialog.Regular && !SalViewerFindRegexSafe(bytes, len, CP_ACP))
+        if (r == SVFB_OK && FindDialog.Regular && !SalViewerFindRegexSafe(bytes, len, CP_ACP, !FindDialog.CaseSensitive))
         { // a double-byte character's trail byte would be read as regular expression syntax
-            // (review 1, NOTE 1): the UTF-8 pattern, as before 446
+            // (review 1, NOTE 1) or lowered by a case-insensitive search (review 2, SHOULD 2):
+            // the UTF-8 pattern, as before 446
         }
         else if (r == SVFB_OK)
         {
             use = bytes;
+            *cpForm = TRUE;
             // review 1, MUST 1: the viewer detects UTF-8 only in the start of the file, a UTF-8 file
             // with a long ASCII beginning is shown as code page content - its UTF-8 text was found
             // before 446, so a second pass searches the UTF-8 bytes when this form finds nothing
@@ -1154,8 +1157,12 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
             // feature 446: the search bytes for the encoding shown now (code page content: the
             // code page form first, then the UTF-8 bytes - see PrepareFindPattern)
-            BOOL cpRefused, u8Pass;
-            PrepareFindPattern(FALSE, &cpRefused, &u8Pass);
+            BOOL cpRefused, u8Pass, cpForm;
+            PrepareFindPattern(FALSE, &cpRefused, &u8Pass, &cpForm);
+            // review 2, SHOULD 2: a case-insensitive search lowers every byte, trail bytes of a
+            // double-byte code page too - a plain hit of the code page form is checked character by
+            // character (a no-op for a single-byte code page)
+            BOOL dbcsHitCheck = cpForm && !FindDialog.CaseSensitive && !FindDialog.Regular;
             BOOL forward = (LOWORD(wParam) != CM_FINDPREV) ^ (!FindDialog.Forward);
             WORD flags = (WORD)((FindDialog.CaseSensitive ? sfCaseSensitive : 0) |
                                 (forward ? sfForward : 0));
@@ -1187,6 +1194,10 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             BOOL fatalErr = FALSE;
             FindingSoDonotSwitchToHex = TRUE; // during searching disable switching to "hex" when a line has more than 10000 characters
             __int64 passStart = FindOffset;   // feature 446: where the second pass starts again
+            __int64 passLimit = -1;           // review 2, SHOULD 1: the second pass ends at the first pass's hit (-1 = no limit)
+            BOOL havePass1 = FALSE;           // the first pass's hit, kept while the second looks for a nearer one
+            __int64 p1Start = 0, p1End = 0, p1Offset = 0;
+            int p1Found = -1;
 
         FIND_PASS: // feature 446: the second pass (the UTF-8 bytes in code page content) comes back here
 
@@ -1210,7 +1221,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                         if (!fatalErr /*&& !ExitTextMode*/) // FindingSoDonotSwitchToHex is TRUE, ExitTextMode cannot occur
                         {
-                            while (lineBegin < FileSize)
+                            while (lineBegin < FileSize && (passLimit < 0 || lineBegin < passLimit))
                             {
                                 __int64 maxSeek = min(FileSize, lineBegin + FIND_LINE_LEN);
                                 if (!FindNextEOL(&hFile, lineBegin, maxSeek, lineEnd, nextLineBegin, fatalErr))
@@ -1323,7 +1334,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                         if (!fatalErr)
                         {
-                            while (lineEnd > 0)
+                            while (lineEnd > 0 && (passLimit < 0 || lineEnd > passLimit))
                             {
                                 if (!FindPreviousEOL(&hFile, lineEnd, lineEnd - FIND_LINE_LEN,
                                                      lineBegin, previousLineEnd, FALSE, TRUE, fatalErr, NULL))
@@ -1456,6 +1467,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         while (1)
                         {
+                            if (passLimit >= 0 && FindOffset >= passLimit)
+                                break; // review 2, SHOULD 1: no nearer hit than the first pass's
                             __int64 len = Prepare(&hFile, FindOffset, FIND_LINE_LEN, fatalErr);
                             if (fatalErr)
                                 break;
@@ -1463,6 +1476,13 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             {
                                 found = SearchData.SearchForward((char*)(Buffer + (FindOffset - Seek)),
                                                                  (int)len, 0);
+                                if (found != -1 && dbcsHitCheck &&
+                                    !SalViewerFindDbcsHitOk((const char*)(Buffer + (FindOffset + found - Seek)), SearchData.GetPattern(),
+                                                            SearchData.GetLength(), CP_ACP, LowerCase))
+                                { // review 2, SHOULD 2: only a lowered trail byte matched - search on after it
+                                    len = found + SearchData.GetLength();
+                                    found = -1;
+                                }
                                 if (found != -1 && FindDialog.WholeWords)
                                 {
                                     BOOL fail = FALSE;
@@ -1518,6 +1538,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         while (1)
                         {
                             __int64 off, len;
+                            if (passLimit >= 0 && FindOffset <= passLimit)
+                                break; // review 2, SHOULD 1: no nearer hit than the first pass's
                             if (FindOffset > 0)
                             {
                                 off = FindOffset - FIND_LINE_LEN;
@@ -1536,6 +1558,13 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             if (len >= SearchData.GetLength())
                             {
                                 found = SearchData.SearchBackward((char*)(Buffer + (off - Seek)), (int)len);
+                                if (found != -1 && dbcsHitCheck &&
+                                    !SalViewerFindDbcsHitOk((const char*)(Buffer + (off + found - Seek)), SearchData.GetPattern(),
+                                                            SearchData.GetLength(), CP_ACP, LowerCase))
+                                { // review 2, SHOULD 2: only a lowered trail byte matched - search on before it
+                                    len -= found;
+                                    found = -1;
+                                }
                                 if (found != -1 && FindDialog.WholeWords)
                                 {
                                     BOOL fail = FALSE;
@@ -1588,14 +1617,41 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
                 }
             }
-            if (found == -1 && u8Pass && !fatalErr && !escPressed && !noNotFound)
-            { // feature 446: the code page form found nothing - the UTF-8 bytes from the same place
-                // (a UTF-8 file the viewer shows as code page content was searched so before 446)
-                BOOL dummyRefused, dummyPass;
-                PrepareFindPattern(TRUE, &dummyRefused, &dummyPass);
+            if (u8Pass && !fatalErr && !escPressed && !noNotFound)
+            { // feature 446: the UTF-8 bytes from the same place (a UTF-8 file the viewer shows as
+                // code page content was searched so before 446); review 2, SHOULD 1: also after a
+                // hit of the code page form - up to that hit, the nearer one wins
+                if (found != -1)
+                {
+                    havePass1 = TRUE;
+                    p1Found = found;
+                    p1Start = StartSelection;
+                    p1End = EndSelection;
+                    p1Offset = FindOffset;
+                    passLimit = StartSelection;
+                }
+                BOOL dummyRefused, dummyPass, dummyCp;
+                PrepareFindPattern(TRUE, &dummyRefused, &dummyPass, &dummyCp);
                 u8Pass = FALSE;
+                dbcsHitCheck = FALSE;
+                found = -1;
                 FindOffset = passStart;
                 goto FIND_PASS;
+            }
+            if (havePass1 && !fatalErr)
+            { // review 2, SHOULD 1: the second pass's hit only when it is nearer in the search direction
+                BOOL nearer = found != -1 && !escPressed && !noNotFound &&
+                              (forward ? StartSelection < p1Start : StartSelection > p1Start);
+                if (!nearer)
+                {
+                    found = p1Found;
+                    StartSelection = p1Start;
+                    EndSelection = p1End;
+                    FindOffset = p1Offset;
+                    SelectionIsFindResult = TRUE;
+                    escPressed = FALSE; // the first pass's hit stands
+                    noNotFound = FALSE;
+                }
             }
             FindingSoDonotSwitchToHex = FALSE;
 

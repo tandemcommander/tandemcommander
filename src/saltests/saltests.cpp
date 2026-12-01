@@ -29717,8 +29717,6 @@ static void TestWpdRules433()
     CHECK(SalWpdAsideName(1, NULL) == L"~tcold-00000001");
 }
 
-// feature 434: a path whose listing failed is shortened by the next ChangePath (the core's loop
-// asks for the same path again; answering it unchanged hung the program) - every input combination
 // feature 446: the bytes the viewer's Find searches for (salviewfind.h)
 
 static int Find446(const std::string& u8, int enc, UINT cp, std::string* out = NULL, int outCap = 201,
@@ -29808,6 +29806,30 @@ static void TestViewerFindBytes446()
         CHECK(!SalViewerFindRegexSafe("\x81\x7C", 2, 932));         // '|'
         CHECK(SalViewerFindRegexSafe("a\\[b]", 5, 932));                       // ASCII syntax itself is fine
         CHECK(SalViewerFindRegexSafe("\x83", 1, 932));                         // a lead byte at the end
+        // review 2, SHOULD 2: case-insensitive - a trail byte that is a letter is lowered too
+        CHECK(SalViewerFindRegexSafe("\x83\x41", 2, 932, false));
+        CHECK(!SalViewerFindRegexSafe("\x83\x41", 2, 932, true));  // U+30A2: trail 'A'
+        CHECK(!SalViewerFindRegexSafe("\x83\x61", 2, 932, true));  // U+30C2: trail 'a'
+        CHECK(SalViewerFindRegexSafe("\x93\xFA", 2, 932, true));   // trail FA: no letter
+        CHECK(SalViewerFindRegexSafe("Caf\xE9", 4, 1250, true));   // single-byte: always safe
+    }
+
+    // (4c) review 2, SHOULD 2: a plain case-insensitive hit is checked character by character
+    {
+        BYTE lower[256];
+        for (int i = 0; i < 256; i++)
+            lower[i] = (BYTE)((i >= 'A' && i <= 'Z') ? i + 32 : i); // the ASCII part of LowerCase[]
+        CHECK(SalViewerFindDbcsHitOk("CAF\xE9", "caf\xE9", 4, 1250, lower)); // single-byte: folded
+        CHECK(!SalViewerFindDbcsHitOk("cag\xE9", "caf\xE9", 4, 1250, lower));
+        CHECK(SalViewerFindDbcsHitOk(NULL, "a", 1, 1250, lower) && SalViewerFindDbcsHitOk("a", "a", 1, 1250, NULL));
+        if (IsValidCodePage(932))
+        {
+            CHECK(SalViewerFindDbcsHitOk("\x83\x41", "\x83\x41", 2, 932, lower));       // U+30A2 itself
+            CHECK(!SalViewerFindDbcsHitOk("\x83\x61", "\x83\x41", 2, 932, lower));      // U+30C2 for U+30A2
+            CHECK(!SalViewerFindDbcsHitOk("\x83\x41", "\x83\x61", 2, 932, lower));      // and back
+            CHECK(SalViewerFindDbcsHitOk("X\x83\x41y", "x\x83\x41Y", 4, 932, lower));   // ASCII around it folds
+            CHECK(!SalViewerFindDbcsHitOk("x\x83\x61y", "x\x83\x41y", 4, 932, lower));
+        }
     }
 
     // (5) bad arguments
@@ -29882,6 +29904,8 @@ static void TestViewerFindBytes446()
     }
 }
 
+// feature 434: a path whose listing failed is shortened by the next ChangePath (the core's loop
+// asks for the same path again; answering it unchanged hung the program) - every input combination
 static void TestWpdFailedListing434()
 {
     CHECK(SalWpdAfterFailedListing(FALSE, FALSE, FALSE) == swflChangeAsAsked);

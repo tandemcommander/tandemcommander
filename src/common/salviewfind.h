@@ -39,17 +39,30 @@
 //                        byte the byte-wise regular expression parser would
 //                        read as its syntax - META of regexp.cpp and a class's
 //                        ']' / '-' (Shift-JIS U+30BD = 83 5C, the 5C a
-//                        backslash; U+30FC = 81 5B, the 5B a '['); the viewer then keeps the UTF-8 pattern
-//                        (review 1, NOTE 1). Always TRUE for a single-byte code
-//                        page.
+//                        backslash; U+30FC = 81 5B, the 5B a '['); the viewer
+//                        then keeps the UTF-8 pattern (review 1, NOTE 1). With
+//                        'caseInsensitive' also a trail byte that is an ASCII
+//                        letter: the search lowers every byte (LowerCase[]),
+//                        trail bytes too, so U+30A2 (83 41) would match U+30C2
+//                        (83 61) (review 2, SHOULD 2). Always TRUE for a
+//                        single-byte code page.
+//
+//   SalViewerFindDbcsHitOk - for a plain case-insensitive search of the code
+//                        page form: TRUE when the 'len' bytes found at 'hit'
+//                        match the pattern 'pat' character by character - a
+//                        double-byte character exactly, a single-byte one
+//                        through 'lower' (the search's LowerCase[] table); a
+//                        hit made only by lowering a trail byte is FALSE
+//                        (review 2, SHOULD 2). Always TRUE for a single-byte
+//                        code page.
 //
 // The viewer (CViewerWindow::PrepareFindPattern, review 1 MUST 1) searches code
-// page content for this form first and, when it is not found or the code page
-// cannot hold the text, for the UTF-8 bytes too: the viewer detects UTF-8 only
-// in the start of a file (RECOGNIZE_FILE_TYPE_BUFFER_LEN), so a UTF-8 file with a
-// long ASCII beginning is shown as code page content and was searched as UTF-8
-// before 446 - that keeps working; a best-fit look-alike or a '?' default
-// character is never searched.
+// page content for this form first and then for the UTF-8 bytes too (up to the
+// first form's hit, the nearer one wins - review 2, SHOULD 1): the viewer
+// detects UTF-8 only in the start of a file (RECOGNIZE_FILE_TYPE_BUFFER_LEN), so
+// a UTF-8 file with a long ASCII beginning is shown as code page content and was
+// searched as UTF-8 before 446 - that keeps working; a best-fit look-alike or a
+// '?' default character is never searched.
 //
 // Header-only and pure apart from the code-page calls: saltests
 // (TestViewerFindBytes446).
@@ -144,7 +157,7 @@ inline int SalViewerFindBytes(const char* u8, int u8Len, int enc, unsigned int c
     return ret;
 }
 
-inline bool SalViewerFindRegexSafe(const char* bytes, int len, unsigned int codePage)
+inline bool SalViewerFindRegexSafe(const char* bytes, int len, unsigned int codePage, bool caseInsensitive = false)
 {
     if (bytes == NULL || len <= 0)
         return true;
@@ -155,8 +168,28 @@ inline bool SalViewerFindRegexSafe(const char* bytes, int len, unsigned int code
             unsigned char t = (unsigned char)bytes[i + 1];
             if (t < 0x80 && t != 0 && strchr("\\[]()|^$.*+?-", (char)t) != NULL)
                 return false;
+            if (caseInsensitive && ((t >= 'A' && t <= 'Z') || (t >= 'a' && t <= 'z')))
+                return false;
             i++; // the trail byte
         }
+    }
+    return true;
+}
+
+inline bool SalViewerFindDbcsHitOk(const char* hit, const char* pat, int len, unsigned int codePage, const BYTE* lower)
+{
+    if (hit == NULL || pat == NULL || len <= 0 || lower == NULL)
+        return true;
+    for (int i = 0; i < len; i++)
+    {
+        if (IsDBCSLeadByteEx(codePage, (BYTE)pat[i]) && i + 1 < len)
+        {
+            if (hit[i] != pat[i] || hit[i + 1] != pat[i + 1])
+                return false; // a double-byte character matches only itself
+            i++;
+        }
+        else if (lower[(BYTE)hit[i]] != lower[(BYTE)pat[i]])
+            return false;
     }
     return true;
 }
