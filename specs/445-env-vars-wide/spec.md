@@ -16,6 +16,7 @@ The item has no `## Decisions` section - no maintainer decision binds this run.
 - Q: Which variables does the program re-add after the regeneration, and how are names matched? → A: exactly the set it re-added before (variables of the start environment whose name is absent from the regenerated one; nothing is deleted, a variable present in both keeps the regenerated value), matched by the system's case-insensitive rule for environment names (ordinal, case-insensitive on UTF-16, as Windows itself compares them) instead of the code-page `StrICmp` (autonomous run: item - *Expected* "names compared by the system's rule"; "the regeneration still drops or refreshes what it did before").
 - Q: The lookup that decides whether a remembered variable is already present after a later refresh misses entries (binary search that never checks its last candidate) - fix here? → A: yes, as a finding of severity 5 or less (stop-rules rule 11): a variable present after the refresh is always found (autonomous run: rule).
 - Q: Entries whose name starts with `=` (the per-drive current directories `=C:`) → A: still ignored, as before (autonomous run: conservative).
+- Q: What happens when re-adding one variable fails (the system refuses it), and to the 32-bit `PROCESSOR_ARCHITECTURE` correction? → A: as before - a failed variable is skipped (traced, the others are still re-added), and the 32-bit correction stays, written in the wide form; the shipped build is 64-bit, where it is not compiled (autonomous run: conservative).
 
 ## User Scenarios & Testing *(mandatory)*
 
