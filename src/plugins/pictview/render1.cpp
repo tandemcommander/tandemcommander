@@ -74,7 +74,7 @@ CRendererWindow::CRendererWindow(int enumFilesSourceUID, int enumFilesCurrentInd
     Viewer = NULL;
     PVHandle = NULL;
     PVSequence = NULL;
-    ImageLoaded = DoNotAttempToLoad = Loading = FALSE;
+    ImageLoaded = DoNotAttempToLoad = Loading = LoadCanceled = FALSE;
     fMirrorHor = fMirrorVert = FALSE;
     fAutoMirrorHor = fAutoMirrorVert = FALSE; // feature 267
     pvii.Width = pvii.Height = (DWORD)CW_USEDEFAULT;
@@ -438,7 +438,7 @@ BOOL CRendererWindow::OpenFile(LPCTSTR name, int showCmd, HBITMAP hBmp)
         PVW32DLL.PVCloseImage(OldPVHandle);
         SetScrollPos(HWindow, SB_VERT, 0, FALSE);
         SetScrollPos(HWindow, SB_HORZ, 0, FALSE);
-        Canceled = DoNotAttempToLoad = Loading = FALSE;
+        Canceled = DoNotAttempToLoad = Loading = LoadCanceled = FALSE;
         if (hBmp)
         {
             TryEnterHandToolMode();
@@ -571,12 +571,15 @@ BOOL CRendererWindow::PasteFromClipboard()
         if (ok)
             EnumFilesSourceUID = -1; // no panel to walk from a clipboard picture; a failure keeps the old image and its walk
     }
-    if (!ok && Canceled && !Loading && !ImageLoaded && PVHandle != NULL && DoNotAttempToLoad)
+    if (!ok && LoadCanceled && !Loading && PVHandle != NULL)
     {
-        // review 3: a paste postponed during a load canceled that load (CMD_PASTE while Loading);
-        // when the paste fails the shown image must stay (FR-004) - let the next paint decode it
-        // again. Only a canceled load: after a decode error Canceled is FALSE (no retry loop).
-        Canceled = DoNotAttempToLoad = FALSE;
+        // reviews 3 and 4: a paste postponed during a load canceled that load (CMD_PASTE while
+        // Loading); when the engine took the cancel (at its start - nothing decoded, no Exif turn
+        // posted) OnPaint still marked the image loaded and the window showed only the background.
+        // The shown image must stay (FR-004): the next paint loads it again, turn included. Only a
+        // canceled load: a decode error or a load finished despite the cancel leaves LoadCanceled
+        // FALSE (no retry of an undecodable image, no second turn).
+        LoadCanceled = Canceled = ImageLoaded = DoNotAttempToLoad = FALSE;
         InvalidateRect(HWindow, NULL, FALSE);
     }
     Viewer->UpdateEnablers();
@@ -1735,6 +1738,7 @@ LRESULT CRendererWindow::OnPaint()
 
             DoNotAttempToLoad = TRUE;
             Canceled = FALSE;
+            LoadCanceled = FALSE;
             Loading = TRUE;
             Viewer->UpdateEnablers(); // after setting the Loading variable the Fullscreen enabler changes
             Viewer->UpdateToolBar();
@@ -1816,6 +1820,8 @@ LRESULT CRendererWindow::OnPaint()
             // PostMessage(HWindow, WM_COMMAND, CMD_FILE_NEXT, 0);
 
             Loading = FALSE; // signal that loading finished so Esc will close the window
+            // feature 440: a failed postponed paste decodes it again
+            LoadCanceled = code == PVC_CANCELED;
             if ((code != PVC_OK) && (code != PVC_CANCELED))
             {
                 SalamanderGeneral->SalMessageBox(HWindow, PVW32DLL.PVGetErrorText(code),

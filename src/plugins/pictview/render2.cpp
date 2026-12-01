@@ -314,7 +314,7 @@ PVCODE CRendererWindow::InitiatePageLoad(void)
         YStretchedRange = YRange;
         ZoomFactor = ZOOM_SCALE_FACTOR;
         ZoomIndex = 0;
-        Canceled = ImageLoaded = DoNotAttempToLoad = FALSE;
+        Canceled = ImageLoaded = DoNotAttempToLoad = LoadCanceled = FALSE;
         InvalidateRect(HWindow, NULL, FALSE);
         InvalidateCage(&SelectRect);
         Viewer->SetStatusBarTexts();
