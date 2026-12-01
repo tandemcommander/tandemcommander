@@ -85,16 +85,6 @@ Backlog item `environment-variables-passed-to-the-program-arrive-as`. No maintai
   launcher's old value. Severity 3. Fixed by `SalEnvFind`; saltests negative control (old loop misses
   present names), probe row LATE.
 
-- Review 1 NOTE 3: the command line (`editwnd.cpp`, `GetCmdLineLimit` and the run of a typed command) read
-  `COMSPEC` with the code-page `GetEnvironmentVariable` and joined it with the UTF-8 command line for the
-  UTF-8 `SalCreateProcess` - a shell outside the ANSI code page did not start ("Error Executing Command
-  Line - (2) the system cannot find the file"). Severity 2. Now `SalGetEnvVarU8` (feature 071's helper,
-  already in saltests; the User Menu's twin was fixed the same way in 226); a value that does not fit is
-  treated as unset (before: the buffer's content was undefined). Probe row COMSPEC (a second start with
-  the option off - the regeneration replaces a launcher's COMSPEC with the system one - COMSPEC = a copy
-  of cmd.exe in a folder of 8 CJK letters; `copy nul "c445.flag"` + Enter): old `editwnd.cpp` built in the
-  run's tree and restored -> FAIL (the error box above; `probe/result_negative_comspec.txt`), fixed -> PASS.
-
 ## Review
 
 - Review 1 (refute-first, b819a9b3): no MUST, no SHOULD. Re-measured build / saltests 288122 / 0 / guard 0 /
@@ -102,10 +92,33 @@ Backlog item `environment-variables-passed-to-the-program-arrive-as`. No maintai
   PASS 4 / FAIL 7 - CJK, MIXED, NAME, the REGEN rows and LATE fail (`probe/result_negative_control.txt`),
   so the LATE row discriminates. NOTEs: (1) the "before 3 / 7 with 10 rows" figure - recorded here with the
   reviewer's 11-row result; (2) FR-005 (option switched on) covered by inspection only - same routine,
-  accepted in analyze C1; (3) the code-page COMSPEC reads of the command line - fixed (above); the unused
+  accepted in analyze C1; (3) the code-page COMSPEC reads of the command line - see below; the unused
   ANSI wrapper `C__Handles::GetEnvironmentStrings` (`handles.cpp`, `mhandles.cpp`) has no caller in the
   core (neither before nor after 445) - left as is (a shim of the debug handle tracking, no behaviour).
-- After the fix of NOTE 3: build SUCCEEDED, saltests 288122 / 0, guard TOTAL 0, probe PASS 12 / FAIL 0.
+- NOTE 3, COMSPEC: fixed in dc4b6e36 (`SalGetEnvVarU8` at both `editwnd.cpp` sites, probe row COMSPEC; old
+  `editwnd.cpp` -> FAIL "Error Executing Command Line - (2) the system cannot find the file", fixed -> PASS,
+  probe 12 / 0), then **taken out again** after review 2 (below): it is the whole of the open item
+  `command-line-comspec-read-wide` (Next, severity 2), whose *Notes* also ask about the policy check - a
+  run does not do or close another item's work (SKILL.md §0.4). The tested change stays in the branch
+  history for that item's run: `git show dc4b6e36 -- src/editwnd.cpp specs/445-env-vars-wide/probe/env445_probe.ps1`
+  (the row needs a second start with "Reload Environment Variables" off: the regeneration replaces a
+  launcher's COMSPEC with the system one). Named in the closing report.
+- Review 2 (refute-first, 08a046c7): no MUST. Re-measured build / saltests 288122 / 0 / guard 0 / probe 12 / 0;
+  its own COMSPEC negative control (old `editwnd.cpp` in a worktree, own build folder) PASS 11 / FAIL 1.
+  The core fix confirmed (same set, name rule a total order, `SalEnvFind`, callers unchanged).
+  - SHOULD 1: the COMSPEC change is the open item `command-line-comspec-read-wide` - neither recorded.
+    Done: the change is taken out of 445 (above) and left to that item; recorded here and in the closing report.
+  - SHOULD 2: with the COMSPEC change, the policy check `GetMyCanRun(cmd)` compared a UTF-8 COMSPEC with the
+    code-page DisallowRun / RestrictRun lists (`salamdr5.cpp` `CSystemPolicies::LoadList` / `StrICmp`) - a
+    narrow regression for a code-page non-ASCII shell name in DisallowRun. Gone with the revert; the lists'
+    code-page read is older and shared by the other UTF-8 callers (`cmdLine`, `cmdshell.cpp`, `fileswn5.cpp`)
+    -> Inbox item (`review:445`, below).
+  - NOTE 1 (`GetCmdLineLimit` buffer) and NOTE 3 (the negative control built in the run's tree - restored,
+    a copy is the safer habit, kept in mind) - moot with the revert / noted. NOTE 2 (other code-page
+    environment calls: `ExpandEnvironmentStrings` fallbacks `fileswn9.cpp`, `icncache.cpp`, the legacy
+    fallback `mainwnd4.cpp`, ASCII seams) - outside the item, no action.
+- After the revert: the tree's sources equal b819a9b3 + the fix-log (reviewed by review 1 and 2); checks
+  repeated below.
 
 ## Translations
 

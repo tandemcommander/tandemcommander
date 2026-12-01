@@ -1406,16 +1406,20 @@ BOOL CSystemPolicies::LoadList(TDirectArray<char*>* list, HKEY hRootKey, const c
             int i;
             for (i = 0; i < (int)values; i++)
             {
-                char valueName[2];
-                DWORD valueNameLen = 2;
+                // feature 445: read wide and kept in UTF-8 - GetMyCanRun gets UTF-8 names (the command
+                // line, the Command Shell, the associations); the code-page read never matched a program
+                // name outside ASCII. The value-name buffer held one character, so the entries named
+                // "10" and up (ERROR_MORE_DATA) were skipped.
+                WCHAR valueName[256];
+                DWORD valueNameLen = _countof(valueName);
                 DWORD type;
-                char data[2 * MAX_PATH];
-                DWORD dataLen = 2 * MAX_PATH;
-                res = RegEnumValue(hKey, i, valueName, &valueNameLen, 0, &type, (BYTE*)data, &dataLen);
+                WCHAR data[2 * MAX_PATH + 1];
+                DWORD dataLen = 2 * MAX_PATH * sizeof(WCHAR);
+                res = RegEnumValueW(hKey, i, valueName, &valueNameLen, NULL, &type, (BYTE*)data, &dataLen);
                 if (res == ERROR_SUCCESS && type == REG_SZ)
                 {
-                    int len = lstrlen(data);
-                    char* appName = (char*)malloc(len + 1);
+                    data[dataLen / sizeof(WCHAR)] = 0; // a value stored without its terminator
+                    char* appName = SalWToU8Alloc(data);
                     if (appName == NULL)
                     {
                         CloseKeyAux(hKey);
@@ -1429,7 +1433,6 @@ BOOL CSystemPolicies::LoadList(TDirectArray<char*>* list, HKEY hRootKey, const c
                         CloseKeyAux(hKey);
                         return FALSE;
                     }
-                    memcpy(appName, data, len + 1);
                 }
             }
         }
@@ -1442,7 +1445,7 @@ BOOL CSystemPolicies::FindNameInList(TDirectArray<char*>* list, const char* name
 {
     int i;
     for (i = 0; i < list->Count; i++)
-        if (StrICmp(list->At(i), name) == 0)
+        if (SalNameEqualOrdinalCI(list->At(i), -1, name, -1)) // feature 445: UTF-8 names, the file system's rule
             return TRUE;
     return FALSE;
 }
@@ -1487,8 +1490,19 @@ void CSystemPolicies::LoadFromRegistry()
     EnableAll();
 
     // retrieve the restrictions
+    const char* explorerKey = "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer";
+#ifdef _DEBUG
+    // probe seam, Debug builds only (feature 445): TC_PROBE_POLICIES_KEY=<a key under HKCU> is read
+    // instead of the Explorer policy key - a standard user cannot write the real one, and the probe
+    // drives the list loader and GetMyCanRun (specs/445-env-vars-wide/probe/env445_probe.ps1)
+    char seamKey[200];
+    DWORD seamLen = GetEnvironmentVariableA("TC_PROBE_POLICIES_KEY", seamKey, sizeof(seamKey));
+    if (seamLen > 0 && seamLen < sizeof(seamKey))
+        explorerKey = seamKey;
+#endif
+    char listKey[260];
     HKEY hKey;
-    if (OpenKeyAux(NULL, HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer", hKey)) // portable: system read
+    if (OpenKeyAux(NULL, HKEY_CURRENT_USER, explorerKey, hKey)) // portable: system read
     {
         // according to MSDN the values can be of type DWORD or BINARY:
         // It is a REG_DWORD or 4-byte REG_BINARY data value, found under the same key.
@@ -1501,10 +1515,12 @@ void CSystemPolicies::LoadFromRegistry()
         //GetValueDontCheckTypeAux(hKey, "NoComputersNearMe", /*REG_DWORD,*/ &NoComputersNearMe, sizeof(DWORD));
         GetValueDontCheckTypeAux(hKey, "NoNetConnectDisconnect", /*REG_DWORD,*/ &NoNetConnectDisconnect, sizeof(DWORD));
         GetValueDontCheckTypeAux(hKey, "RestrictRun", /*REG_DWORD,*/ &RestrictRun, sizeof(DWORD));
-        if (RestrictRun && !LoadList(&RestrictRunList, HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\RestrictRun")) // portable: system read
+        sprintf(listKey, "%s\\RestrictRun", explorerKey);
+        if (RestrictRun && !LoadList(&RestrictRunList, HKEY_CURRENT_USER, listKey)) // portable: system read
             RestrictRun = 0; // low memory; disable this option
         GetValueDontCheckTypeAux(hKey, "DisallowRun", /*REG_DWORD,*/ &DisallowRun, sizeof(DWORD));
-        if (DisallowRun && !LoadList(&DisallowRunList, HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\DisallowRun")) // portable: system read
+        sprintf(listKey, "%s\\DisallowRun", explorerKey);
+        if (DisallowRun && !LoadList(&DisallowRunList, HKEY_CURRENT_USER, listKey)) // portable: system read
             DisallowRun = 0; // low memory; disable this option
         CloseKeyAux(hKey);
     }
