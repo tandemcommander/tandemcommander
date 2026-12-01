@@ -37,7 +37,8 @@ REFUSED_FLAGS = {"dontcopy", "external", "skipifsourcedoesntexist", "uninsneveru
                  "onlyifdoesntexist", "recursesubdirs", "deleteafterinstall", "sharedfile"}
 PP_IF = re.compile(r"#\s*if", re.IGNORECASE)        # #if, #ifdef, #ifndef, "# ifdef" (ISPP allows the space)
 PP_ENDIF = re.compile(r"#\s*endif", re.IGNORECASE)
-CONTINUED = re.compile(r".[ \t]\\$")                # ISPP's line continuation, on the raw line (see logical_lines)
+CONTINUED = re.compile(r".[\x01- ]\\$")             # ISPP's line continuation, on the raw line (see logical_lines)
+PP_BLANKS = "".join(chr(c) for c in range(1, 33))  # ISPP's blanks: every character #1-#32 (review 7)
 
 
 def short_name(path):
@@ -57,11 +58,12 @@ def logical_lines(text):
     before that blank - so "; note \\", "x \\" and two spaces + "\\" continue, while "\\" alone, one
     blank + "\\", a path that ends in a backslash ("..\\doc\\") and a backslash followed by blanks do
     not. A continued line's leading blanks are dropped ("{app}\\s \\" + "    ub" is "{app}\\s ub").
-    Lines end at LF only (the file is read with universal newlines, so CR LF and a lone CR end a line
+    A "blank" is any character #1-#32 for ISPP, not only a space or tab (review 7: FF before the
+    backslash continues the line). Lines end at LF only (the file is read with universal newlines, so CR LF and a lone CR end a line
     too); FF, VT, NEL, U+2028 are ordinary characters for ISCC (review 5), so no splitlines()."""
     out, cur = [], None
     for raw in text.split("\n"):
-        line = raw.lstrip(" \t")
+        line = raw.lstrip(PP_BLANKS)
         cur = line if cur is None else cur + line
         if CONTINUED.search(raw):
             cur = cur[:-1]
@@ -121,7 +123,9 @@ def installer_set(iss_path, problems, setup_dir=SETUP):
         if "source" not in e:
             continue
         src = e["source"]
-        if src.lower().startswith("..\\build\\"):
+        # the Release tree (..\build\...); a path that climbs out of it again (..\build\..\doc\x) is not
+        build = os.path.normcase(os.path.join(os.path.dirname(os.path.abspath(setup_dir)), "build")) + os.sep
+        if os.path.normcase(os.path.normpath(os.path.join(os.path.abspath(setup_dir), src))).startswith(build):
             continue
         # a licence text must be in every installation and leave with it
         if depth:

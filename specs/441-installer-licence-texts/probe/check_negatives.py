@@ -20,6 +20,8 @@ Writes variants of setup/tandemcommander.iss into a temporary folder and runs th
   lead    (review 5): logical_lines drops the leading blanks of a continued line, as ISPP does
   twosp, twotab (review 6): a continued comment, then a line of two spaces (two tabs) and a backslash:
           ISPP continues again and swallows the 7-Zip licence entry -> exit 1 each
+  ff, climb (review 7): a comment ending in FF + backslash swallows the 7-Zip licence entry; an extra
+          entry whose Source is ..\build\..\doc\... -> exit 1 each
   short   (review 3) a file that only its 8.3 short name matches the wildcard -> reported (NOT DRIVEN
           when %TEMP%'s volume keeps no short names)
 Every variant must change the script (asserted). Prints one line per variant and
@@ -81,6 +83,10 @@ def main():
         # the 7-Zip licence entry, which is then not installed
         ("twosp", text.replace(SEVEN, "; the two 7-Zip texts \\\n  \\\n" + SEVEN), 1),
         ("twotab", text.replace(SEVEN, "; the two 7-Zip texts \\\n\t\t\\\n" + SEVEN), 1),
+        # review 7: an FF before the final backslash continues the line too (ISPP's blanks are #1-#32); a Source that
+        # climbs out of ..\build\ again is a licence entry
+        ("ff", text.replace(SEVEN, "; 7-Zip's own licence \x0c\\\n" + SEVEN), 1),
+        ("climb", text.replace(NOTICE, EXTRA.replace(r'"..\doc\plugin', r'"..\build\..\doc\plugin') + NOTICE), 1),
     ]
     ok = True
     with tempfile.TemporaryDirectory(prefix="tc441chk_") as tmp:
