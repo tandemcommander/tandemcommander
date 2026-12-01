@@ -24,4 +24,4 @@ Internal to the backlog app (`packages/shared` -> `packages/server`, `packages/w
 | bar `aria-valuetext` | `<p> %, about <d> left` | `<p> %, <phase> over its usual time by <d>` |
 | summary line | `≈ <d> left` | `<phase> over by <d>` |
 | Estimate line | `Estimate: <basis>.` | the same (the basis says it) |
-| snapshot phase line | `expected remaining <words> (<basis>)` | `estimate exceeded: <phase> over its usual time by <words>, at least <words> after it (<history>)` |
+| snapshot phase line | `expected remaining <words> (<basis>)` | `no remaining time estimated: <basis>` (the basis names the phase, the excess, the time after it and the history) |

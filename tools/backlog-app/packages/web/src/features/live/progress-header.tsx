@@ -86,6 +86,21 @@ export function progressOf(
 }
 
 /**
+ * The remaining time in words: an estimate, or - when the current phase is over its usual time
+ * (feature 439) - the excess, never a figure that stands still.
+ *
+ * @param progress - The estimate.
+ * @returns `about 12 min left` or `review over its usual time by 28 min 48 s`.
+ */
+export function remainingText(progress: ProgressEstimate): string {
+  if (progress.finished) return "finished";
+  if (progress.overrun) {
+    return `${progress.overrun.phase} over its usual time by ${formatDuration(progress.overrun.overSeconds)}`;
+  }
+  return `about ${formatDuration(progress.remainingSeconds)} left`;
+}
+
+/**
  * A clock time, with the day when it is not today.
  *
  * @param ms - Epoch ms.
@@ -258,7 +273,7 @@ export function ProgressHeader({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        aria-valuetext={`${percent} %, ${progress.finished ? "finished" : `about ${formatDuration(progress.remainingSeconds)} left`}`}
+        aria-valuetext={`${percent} %, ${remainingText(progress)}`}
       >
         <div
           className={cn(
@@ -292,7 +307,21 @@ export function ProgressHeader({
             Remaining
           </dt>
           <dd className="font-medium tabular-nums">
-            {progress.finished ? "—" : `≈ ${formatDuration(progress.remainingSeconds)}`}
+            {progress.finished ? (
+              "—"
+            ) : progress.overrun ? (
+              <>
+                <span className="text-warn">over by {formatDuration(progress.overrun.overSeconds)}</span>
+                {progress.overrun.afterSeconds > 0 ? (
+                  <span className="block text-[11px] font-normal text-muted-foreground">
+                    at least {formatDuration(progress.overrun.afterSeconds)} after{" "}
+                    {SHORT[progress.overrun.phase] ?? progress.overrun.phase}
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              `≈ ${formatDuration(progress.remainingSeconds)}`
+            )}
           </dd>
         </div>
         <div>
@@ -305,7 +334,9 @@ export function ProgressHeader({
               ? run.ended
                 ? clock(timeOf(run.ended) ?? nowMs, nowMs)
                 : "—"
-              : `≈ ${clock(progress.expectedEndMs, nowMs)}`}
+              : progress.overrun
+                ? `not before ${clock(progress.expectedEndMs, nowMs)}`
+                : `≈ ${clock(progress.expectedEndMs, nowMs)}`}
           </dd>
         </div>
         <div>
@@ -387,7 +418,9 @@ export function RunSummaryLine({
           ? "stopped"
           : progress.finished
             ? "finished"
-            : `≈ ${formatDuration(progress.remainingSeconds)} left`}
+            : progress.overrun
+              ? `${progress.overrun.phase} over by ${formatDuration(progress.overrun.overSeconds)}`
+              : `≈ ${formatDuration(progress.remainingSeconds)} left`}
       </span>
     </section>
   );

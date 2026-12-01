@@ -1,0 +1,87 @@
+# Fix log - 439-stalled-estimate
+
+Backlog item `backlog-app-remaining-time-estimate-stalls-when-a-phase-runs` (severity 2, tooling).
+Maintainer decisions: none.
+
+## Measurement before (at `10bb40ce`, on `main`)
+
+Script `specs/439-stalled-estimate/probe/measure.ts` (`node specs/439-stalled-estimate/probe/measure.ts`; imports `estimateProgress` from
+`tools/backlog-app/packages/shared/src/runs/run-progress.ts` by a `file:///` URL; median 7200 s of
+40 closed runs; review started at 88 % of the median, i.e. on schedule), `node measure.ts`:
+
+```text
+review 0.5x weight: elapsed 113 min, 88 %, remaining 15.4 min, basis "median of 40 closed runs; own pace"
+review 1x weight: elapsed 120 min, 93 %, remaining 9.3 min, basis "median of 40 closed runs; own pace"
+review 2x weight: elapsed 134 min, 93 %, remaining 10.4 min, basis "median of 40 closed runs; own pace"
+review 3x weight: elapsed 149 min, 93 %, remaining 11.5 min, basis "median of 40 closed runs; own pace"
+review 4x weight: elapsed 163 min, 93 %, remaining 12.7 min, basis "median of 40 closed runs; own pace"
+```
+
+The defect is present and reachable: the live dashboard (`progress-header.tsx`, `progressOf` from
+`run-dashboard.tsx`) and the item conversation's snapshot (`live-snapshot.ts`) both show this
+estimate for every live item run.
+
+Consumers of `remainingSeconds` / `expectedEndMs` / `basis` (grep over `packages/` and `e2e/`):
+`progress-header.tsx` (`ProgressHeader`, `RunSummaryLine`), `live-snapshot.ts` (`buildLiveSnapshot`).
+No e2e test reads these texts.
+
+## Decisions
+
+- Say plainly that the phase is over its usual time (the item's second option); no review-round
+  counting (spec *Clarifications*, research R2).
+
+## Analyze
+
+- Pass 1: C1 MEDIUM (FR-007 triage / finished not tested for `overrun = null`) -> added to T003;
+  I1 LOW (SC-003 expected an existing test to change; none does) -> reworded. Pass 2: no findings.
+
+## Implementation
+
+- T002/T004/T008 `run-progress.ts`: `PhaseOverrun` and `ProgressEstimate.overrun`; the in-phase
+  share is `0.9 x min(1, inPhase / phaseExpected)` (reaches its cap exactly at the expected length);
+  over it, `overrun = { phase, overSeconds, afterSeconds }`, remaining = `afterSeconds` (the later
+  phases' usual time, a lower bound), basis `<phase> over its usual time by N min - estimate
+  exceeded; at least M min after it (<history>)` (minutes rounded up; no "after it" for the last
+  phase; never "own pace").
+- T005 `progress-header.tsx`: *Remaining* "over by <d>" (warn colour) with "at least <d> after
+  <Phase>", *Expected end* "not before HH:MM", the bar's spoken text and the summary line name the
+  excess (`remainingText`).
+- T009 `live-snapshot.ts`: the phase line says "no remaining time estimated: <basis>" (the basis
+  already names the phase, the excess, the time after it and the history - repeating them risked
+  the 300-character cut of the line; the contract was aligned).
+- T003/T006/T007/T010 tests: shared 5 new cases, server 1, web 2 (new file
+  `packages/web/test/progress-header.test.tsx`).
+- A first version of the continuity test compared 90 % and 99 % of the phase: it passed on the old
+  estimator by a floating-point hair (0.8999 < 0.9 cap) - a negative control that did not fail; now
+  95 % / 99 %, which fails on the old code (0.243 = 0.243).
+- T013: `packages/web/dist` is not tracked; `bin/start-backlog-app.sh` rebuilds the client when its
+  sources' hash changes. Not rebuilt by hand (a running app may serve it); typecheck covers the web.
+
+## Checks
+
+- `npm run check` in `tools/backlog-app`: typecheck, eslint (one tsdoc `>` fixed), prettier, vitest
+  36 files, 689 passed, 2 skipped (skipped before the change too), 0 failed.
+- `python tools/check_encoding.py --strict`: `TOTAL: 0 finding(s)` (no product source changed).
+- No product build / saltests / probe: the change is inside `tools/backlog-app` only.
+
+## Measurement after (same script)
+
+```text
+review 0.5x weight: elapsed 113 min, 87 %, remaining 16.3 min, basis "median of 40 closed runs; own pace"
+review 1x weight: elapsed 120 min, 93 %, remaining 9.3 min, basis "median of 40 closed runs; own pace"
+review 2x weight: elapsed 134 min, 93 %, remaining 7.2 min, basis "review over its usual time by 15 min - estimate exceeded; at least 8 min after it (median of 40 closed runs)"
+review 3x weight: elapsed 149 min, 93 %, remaining 7.2 min, basis "review over its usual time by 29 min - estimate exceeded; at least 8 min after it (median of 40 closed runs)"
+review 4x weight: elapsed 163 min, 93 %, remaining 7.2 min, basis "review over its usual time by 44 min - estimate exceeded; at least 8 min after it (median of 40 closed runs)"
+```
+
+The excess grows 1:1 with the time in the phase; the remaining figure is the fixed lower bound of
+the later phases (7.2 min = 6 % of 2 h), shown as "at least ... after Review" / "not before HH:MM".
+At 0.5x the percentage is 87 % (was 88 %): the in-phase share now reaches its cap at the expected
+length instead of at 90 % of it.
+
+## Negative control
+
+`main`'s `run-progress.ts`, `live-snapshot.ts` and `progress-header.tsx` copied over the branch's
+files, `npx vitest run test/run-figures.test.ts test/insight.test.ts test/progress-header.test.tsx`:
+8 failed (all 8 new tests) | 33 passed; the branch's files restored (`git status` showed only the
+feature's changes).

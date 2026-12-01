@@ -323,4 +323,111 @@ describe("estimateProgress", () => {
     expect(later.fraction).toBeGreaterThan(early.fraction);
     expect(later.phaseFraction).toBe(0.9);
   });
+
+  // Feature 439: a phase that outlasts its share said "7-8 min remaining" for half an hour.
+  describe("a phase over its usual time", () => {
+    const median = 7200;
+    const reviewSeconds = median * 0.12; // the review's expected length
+    const afterReview = median * (0.04 + 0.02); // close + merge
+    /**
+     * A run in review that began on schedule and has lasted `times` x its expected length.
+     *
+     * @param times - How long the review has lasted, in its expected lengths.
+     * @param extraSeconds - Further seconds on top.
+     * @returns The estimate.
+     */
+    const review = (times: number, extraSeconds = 0) => {
+      const inPhase = times * reviewSeconds + extraSeconds;
+      return estimateProgress({
+        ...base,
+        history: { medianSeconds: median, count: 40 },
+        phase: "review",
+        phaseStartedMs: base.nowMs - inPhase * 1000,
+        elapsedSeconds: median * 0.88 + inPhase,
+      });
+    };
+
+    it("says a review lasting 3x its share is over its estimate, not a stalled remaining time", () => {
+      const p = review(3);
+      expect(p.overrun).not.toBeNull();
+      expect(p.overrun?.phase).toBe("review");
+      expect(p.overrun?.overSeconds).toBeCloseTo(2 * reviewSeconds, 6);
+      expect(p.overrun?.afterSeconds).toBeCloseTo(afterReview, 6);
+      // Today's stalled figure at 3x was 11.5 min (the projection of the run's own pace).
+      expect(Math.abs(p.remainingSeconds - 690)).toBeGreaterThan(60);
+      expect(p.remainingSeconds).toBeCloseTo(afterReview, 6);
+      expect(p.expectedEndMs).toBe(base.nowMs + p.remainingSeconds * 1000);
+      expect(p.expectedTotalSeconds).toBeCloseTo(p.elapsedSeconds + afterReview, 6);
+      expect(p.basis).toContain("estimate exceeded");
+      expect(p.basis).toContain("review over its usual time by 29 min");
+      expect(p.basis).toContain("at least 8 min after it");
+      expect(p.basis).toContain("median of 40 closed runs");
+      expect(p.basis).not.toContain("own pace");
+      expect(p.fraction).toBeCloseTo(0.82 + 0.12 * 0.9, 6); // the shares before review + its cap
+    });
+
+    it("lets the excess grow with the time in the phase", () => {
+      const now = review(3);
+      const later = review(3, 600);
+      expect((later.overrun?.overSeconds ?? 0) - (now.overrun?.overSeconds ?? 0)).toBeCloseTo(600, 6);
+      expect(later.remainingSeconds).toBeCloseTo(now.remainingSeconds, 6);
+      expect(later.basis).toContain("by 39 min");
+    });
+
+    it("leaves out the time after the last phase", () => {
+      const p = estimateProgress({
+        ...base,
+        phase: "merge",
+        phaseStartedMs: base.nowMs - 3 * 0.02 * 7200 * 1000,
+        elapsedSeconds: 7500,
+      });
+      expect(p.overrun?.afterSeconds).toBe(0);
+      expect(p.remainingSeconds).toBe(0);
+      expect(p.basis).toContain("merge over its usual time by");
+      expect(p.basis).toContain("estimate exceeded");
+      expect(p.basis).not.toContain("after it");
+    });
+
+    it("keeps today's estimate where no overrun can be measured", () => {
+      // No known start of the phase.
+      expect(estimateProgress({ ...base, phase: "review", elapsedSeconds: 9000 }).overrun).toBeNull();
+      // Implement with a task list goes by its tasks.
+      const implement = estimateProgress({
+        ...base,
+        phase: "implement",
+        tasks: { done: 2, total: 10 },
+        phaseStartedMs: base.nowMs - 50_000_000,
+        elapsedSeconds: 60_000,
+      });
+      expect(implement.overrun).toBeNull();
+      expect(implement.basis).toContain("tasks 2/10");
+      // Within its length.
+      expect(review(0.99).overrun).toBeNull();
+      expect(review(0.99).basis).toContain("own pace");
+      // A triage, a finished and a stopped run.
+      const startedLongAgo = { ...base, phaseStartedMs: base.nowMs - 50_000_000, elapsedSeconds: 50_000 };
+      expect(estimateProgress({ ...startedLongAgo, phase: "review", kind: "triage" }).overrun).toBeNull();
+      expect(estimateProgress({ ...startedLongAgo, phase: "done" }).overrun).toBeNull();
+      expect(estimateProgress({ ...startedLongAgo, phase: "stopped" }).overrun).toBeNull();
+    });
+
+    it("moves the share of a phase on until its usual length, never frozen before", () => {
+      const planSeconds = 7200 * 0.07;
+      const at = (share: number) =>
+        estimateProgress({
+          ...base,
+          phase: "plan",
+          phaseStartedMs: base.nowMs - share * planSeconds * 1000,
+          elapsedSeconds: 1500,
+        });
+      const half = at(0.5);
+      const ninety = at(0.95);
+      const almost = at(0.99);
+      expect(ninety.fraction).toBeGreaterThan(half.fraction);
+      expect(almost.fraction).toBeGreaterThan(ninety.fraction);
+      expect([half, ninety, almost].every((p) => p.overrun === null)).toBe(true);
+      expect(at(1.01).phaseFraction).toBe(0.9);
+      expect(at(1.01).overrun).not.toBeNull();
+    });
+  });
 });

@@ -6,6 +6,11 @@
  * implementation flow's phases, the task progress inside *implement*, the time spent in other
  * phases against their expected share, and the median duration of earlier closed runs blended with
  * the projection of the run's own pace. An estimate, always shown with its basis.
+ *
+ * A phase measured by time that outlasts its expected length (feature 439) is not projected any
+ * further: the run's own pace froze at the phase's cap and kept saying "8 min remaining" through four
+ * review rounds. The estimate then says the phase is over its usual time by how much (growing with
+ * the time) and gives as remaining only the usual time of the phases after it - a lower bound.
  */
 
 import type { Phase } from "../schemas/runs.ts";
@@ -48,6 +53,16 @@ export interface ProgressInput {
   nowMs: number;
 }
 
+/** A phase measured by time that has outlasted its expected length (feature 439). */
+export interface PhaseOverrun {
+  /** The phase. */
+  phase: Phase;
+  /** Seconds the phase has run beyond its expected length (always positive). */
+  overSeconds: number;
+  /** The usual seconds of the phases after it (0 after the last one): the least that is left. */
+  afterSeconds: number;
+}
+
 /** The estimate. */
 export interface ProgressEstimate {
   /** Fraction done, 0 - 1. */
@@ -66,6 +81,21 @@ export interface ProgressEstimate {
   finished: boolean;
   /** What the estimate rests on, in words. */
   basis: string;
+  /**
+   * The current phase is over its usual time, or null. When set, `remainingSeconds` is its
+   * `afterSeconds` and `expectedEndMs` the earliest end: both are lower bounds, never estimates.
+   */
+  overrun: PhaseOverrun | null;
+}
+
+/**
+ * Whole minutes of a positive duration, rounded up (a minute started counts).
+ *
+ * @param seconds - The duration.
+ * @returns `N min`.
+ */
+function minutes(seconds: number): string {
+  return `${Math.max(1, Math.ceil(seconds / 60))} min`;
 }
 
 /**
@@ -78,6 +108,19 @@ function shareBefore(phase: Phase): number {
   const index = PHASE_ORDER.indexOf(phase);
   let sum = 0;
   for (const p of PHASE_ORDER.slice(0, Math.max(0, index))) sum += PHASE_WEIGHTS[p] ?? 0;
+  return sum;
+}
+
+/**
+ * Sum of the weights of the phases after the given one.
+ *
+ * @param phase - A phase of the flow.
+ * @returns The share still ahead after it.
+ */
+function shareAfter(phase: Phase): number {
+  const index = PHASE_ORDER.indexOf(phase);
+  let sum = 0;
+  for (const p of PHASE_ORDER.slice(index + 1)) sum += PHASE_WEIGHTS[p] ?? 0;
   return sum;
 }
 
@@ -105,6 +148,7 @@ export function estimateProgress(input: ProgressInput): ProgressEstimate {
       expectedEndMs: input.nowMs,
       finished: true,
       basis: input.phase === "done" ? "finished" : "stopped",
+      overrun: null,
     };
   }
   if (input.kind === "triage") {
@@ -120,20 +164,46 @@ export function estimateProgress(input: ProgressInput): ProgressEstimate {
       expectedEndMs: input.nowMs + Math.max(0, total - elapsed) * 1000,
       finished: false,
       basis: "a triage takes about 15 min",
+      overrun: null,
     };
   }
   const weight = PHASE_WEIGHTS[input.phase] ?? 0;
   const before = shareBefore(input.phase);
   let phaseFraction = 0;
   let basis = basisHistory;
+  let overrun: PhaseOverrun | null = null;
   if (input.phase === "implement" && input.tasks && input.tasks.total > 0) {
     phaseFraction = Math.min(1, input.tasks.done / input.tasks.total);
     basis = `${basisHistory}; tasks ${input.tasks.done}/${input.tasks.total}`;
   } else if (weight > 0 && input.phaseStartedMs !== null) {
     const inPhase = Math.max(0, (input.nowMs - input.phaseStartedMs) / 1000);
-    phaseFraction = Math.min(0.9, inPhase / Math.max(60, expectedBase * weight));
+    const phaseExpected = Math.max(60, expectedBase * weight);
+    // The share moves on until the phase's expected length and reaches its cap exactly there, so
+    // the figure never stands still before the phase counts as over its time (feature 439).
+    phaseFraction = 0.9 * Math.min(1, inPhase / phaseExpected);
+    if (inPhase > phaseExpected) {
+      overrun = {
+        phase: input.phase,
+        overSeconds: inPhase - phaseExpected,
+        afterSeconds: expectedBase * shareAfter(input.phase),
+      };
+    }
   }
   const fraction = Math.min(0.99, before + weight * phaseFraction);
+  if (overrun) {
+    const after = overrun.afterSeconds > 0 ? `; at least ${minutes(overrun.afterSeconds)} after it` : "";
+    return {
+      fraction,
+      phaseFraction,
+      elapsedSeconds: elapsed,
+      expectedTotalSeconds: elapsed + overrun.afterSeconds,
+      remainingSeconds: overrun.afterSeconds,
+      expectedEndMs: input.nowMs + overrun.afterSeconds * 1000,
+      finished: false,
+      basis: `${input.phase} over its usual time by ${minutes(overrun.overSeconds)} - estimate exceeded${after} (${basisHistory})`,
+      overrun,
+    };
+  }
   // The run's own pace counts more the further it is.
   let expectedTotal = expectedBase;
   if (fraction >= 0.05 && elapsed > 0) {
@@ -153,5 +223,6 @@ export function estimateProgress(input: ProgressInput): ProgressEstimate {
     expectedEndMs: input.nowMs + remaining * 1000,
     finished: false,
     basis,
+    overrun: null,
   };
 }

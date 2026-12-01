@@ -442,4 +442,66 @@ describe("live snapshot", () => {
     expect(text).toContain("2 commits");
     expect(text.split("\n").every((l) => l.length <= 300)).toBe(true);
   });
+
+  // Feature 439: a review lasting three times its share said "expected remaining 11 min".
+  it("says plainly that a phase is over its usual time", () => {
+    const story = new RunStory("item");
+    const metrics = new RunMetrics();
+    let offset = 0;
+    for (const o of [
+      {
+        type: "assistant",
+        message: {
+          id: "a",
+          content: [{ type: "tool_use", id: "s1", name: "Skill", input: { skill: "speckit-implement" } }],
+        },
+      },
+      {
+        type: "assistant",
+        message: {
+          id: "b",
+          content: [
+            { type: "tool_use", id: "r1", name: "Agent", input: { description: "Review", prompt: "review" } },
+          ],
+        },
+      },
+    ]) {
+      const text = JSON.stringify(o);
+      for (const e of normalizeTraceLine(text, offset, offset + text.length + 1, "2026-11-07T12:00:00Z")) {
+        story.apply(e);
+        metrics.apply(e);
+      }
+      offset += text.length + 1;
+    }
+    expect(story.state.phase).toBe("review");
+    const reviewSeconds = 7200 * 0.12;
+    const snapshot = (nowMs: number): string =>
+      buildLiveSnapshot(
+        {
+          id: "20261107-100000-claude-x",
+          slug: "x",
+          story,
+          metrics,
+          tasks: { done: 9, total: 9 },
+          startedMs: Date.parse("2026-11-07T10:00:00Z"),
+          commits: 4,
+        },
+        { branch: "439-x", featureFolder: "specs/439-x", estimate: { medianSeconds: 7200, count: 40 } },
+        nowMs,
+      );
+    const now = Date.parse("2026-11-07T12:00:00Z") + 3 * reviewSeconds * 1000;
+    const phaseLine = (text: string): string => text.split("\n").find((l) => l.startsWith("- Phase:"))!;
+    const line = phaseLine(snapshot(now));
+    expect(line).toContain(
+      "no remaining time estimated: review over its usual time by 29 min - estimate exceeded",
+    );
+    expect(line).toContain("at least 8 min after it");
+    expect(line).toContain("median of 40 closed runs");
+    expect(line).not.toContain("own pace");
+    expect(line).not.toContain("expected remaining");
+    expect(line.length).toBeLessThanOrEqual(300);
+    expect(line.endsWith("…")).toBe(false);
+    // Ten minutes later the excess has grown by ten minutes.
+    expect(phaseLine(snapshot(now + 600_000))).toContain("over its usual time by 39 min");
+  });
 });

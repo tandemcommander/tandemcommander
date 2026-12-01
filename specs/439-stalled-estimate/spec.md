@@ -149,7 +149,7 @@ phase line.
   unchanged for more than one minute while the phase goes on: either the percentage advances (within
   the expected length) or the "over by" figure grows (beyond it).
 - **SC-003**: Every case named in FR-007 produces the same estimate as before the change (the
-  existing unit tests pass unchanged, except the one whose expectation FR-004 changes on purpose).
+  existing unit tests pass unchanged; the existing "at most 90 % of its share" case still reaches the 0.9 cap under FR-004).
 
 ## Assumptions
 
