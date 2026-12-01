@@ -16,7 +16,7 @@
 - Q: Should the estimate keep a remaining time for an overrunning phase (counting review rounds from the trace) or say plainly that the phase is over its usual time? → A: Say plainly that it is over, with the excess in minutes; the remaining figure is only the usual time of the phases after it, said as "usually" (autonomous run: conservative - the item allows either; no reliable signal tells how many review rounds are still to come, so a number for the rest of the phase would be a guess).
 - Q: Should the time after an overrunning phase be scaled by the run's own pace? → A: No - the phases' usual shares of the expected duration, shown as "usually" (autonomous run: conservative - the own-pace projection is what stalls; review 2: it is not a bound, a run faster than the median ends sooner, so the texts never say "at least" or "not before").
 - Q: When does a phase count as over its usual time? → A: When the time spent in it is greater than its expected length (its weight times the expected duration, at least one minute); the in-phase share reaches its cap exactly then (autonomous run: item - "once a phase lasts longer than its weight of the median").
-- Q: The minutes of the basis - rounded up or down? → A: Down, at least 1 - the basis agrees with the dashboard's "28 min 48 s" (autonomous run: review 1 SHOULD, conservative).
+- Q: The minutes of the basis - rounded up or down? → A: Down; under a minute "less than 1 min", from an hour "H h MM min" - the basis agrees with the dashboard's "28 min 48 s" (autonomous run: review 1 SHOULD, conservative).
 - Q: May an in-time phase show less remaining than the later phases usually take? → A: No - the remaining time is at least the rest of the phase's usual length plus the later phases' usual time (FR-009; autonomous run: review 1 NOTE 1, conservative - continuous with the overrun state).
 - Q: Does the implement phase with a task list, or a whole run whose phases each stay within their share, get the overrun state? → A: No - out of scope, today's behaviour kept (autonomous run: conservative - the item names a phase running long, measured by time).
 
@@ -48,7 +48,7 @@ share and compare with the value measured at `10bb40ce` (93 %, 11.5 min remainin
 2. **Given** the same run ten minutes later, **When** the estimate is computed again, **Then** the
    "over by" figure has grown by ten minutes (it never stands still while the phase goes on).
 3. **Given** the live dashboard of that run, **When** the maintainer looks at the progress head and
-   the one-line summary above the views, **Then** the *Remaining* cell reads "over by N min" and
+   the one-line summary above the views, **Then** the *Remaining* cell reads "Review over by N min" and
    *Expected end* reads "usually N min after Review ends" instead of "≈ HH:MM" (no clock time: now
    plus the usual rest would recede with the clock).
 
@@ -151,8 +151,10 @@ phase line.
   maintainer reads "over by" about 29 min (2 x 12 % of 2 h = 28 min 48 s) instead of
   "≈ 11 min remaining"; ten minutes later the reading has grown by ten minutes.
 - **SC-002**: In no state of a time-measured phase does the shown remaining information stay
-  unchanged for more than one minute while the phase goes on: either the percentage advances (within
-  the expected length) or the "over by" figure grows (beyond it).
+  unchanged for more than one minute while the phase goes on: either the phase's share of the
+  percentage advances (within the expected length) or the "over by" figure grows (beyond it). The
+  overall 0.99 cap of the percentage, which can hold the end of *merge* for under a minute to about
+  2.5 min (review 5), is today's behaviour, kept by FR-007.
 - **SC-003**: Every case named in FR-007 produces the same estimate as before the change (the
   existing unit tests pass unchanged; the existing "at most 90 % of its share" case still reaches the 0.9 cap under FR-004).
 

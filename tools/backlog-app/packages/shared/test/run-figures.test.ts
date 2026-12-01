@@ -379,6 +379,8 @@ describe("estimateProgress", () => {
       const p = review(1, 36);
       expect(p.overrun?.overSeconds).toBeCloseTo(36, 6);
       expect(p.basis).toContain("review over its usual time by less than 1 min");
+      // 439 review 5: hours as the dashboard writes them, not "by 417 min".
+      expect(review(30).basis).toContain("review over its usual time by 6 h 57 min");
     });
 
     it("leaves out the time after the last phase", () => {

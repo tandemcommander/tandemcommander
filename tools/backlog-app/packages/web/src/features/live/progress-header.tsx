@@ -310,7 +310,10 @@ export function ProgressHeader({
             {progress.finished ? (
               "—"
             ) : progress.overrun ? (
-              <span className="text-warn">over by {formatDuration(progress.overrun.overSeconds)}</span>
+              <span className="text-warn">
+                {SHORT[progress.overrun.phase] ?? progress.overrun.phase} over by{" "}
+                {formatDuration(progress.overrun.overSeconds)}
+              </span>
             ) : (
               `≈ ${formatDuration(progress.remainingSeconds)}`
             )}
