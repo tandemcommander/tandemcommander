@@ -61,10 +61,11 @@ stored stamps from the server afresh every time the view is shown (`GET
 failed read shows an alert with *Try again* and tells no new beat (436 review 3, S1). It tells a
 beat only once the settings are loaded, and posts its stamps when new ones were made (`POST`, the
 server keeps the first of each key; a failed post is held - never sent on each render - until a
-time 5 s later, kept in the run's stamps so that a re-render, a hidden and shown view or a send cut
-off by a re-render never loses it: the view sends again once that time has come while it is shown,
-or with the next new bubble; a post the server refused - a 4xx answer - only with the next new
-bubble).
+time 5 s later (a monotonic clock), kept in the run's stamps so that a re-render, a hidden and
+shown view or a send cut off by a re-render never loses it; a failed send wakes the view of the run
+shown at that moment (not the one that sent), and every wake renders again (a counter): the view
+sends again once that time has come while it is shown, or with the next new bubble; a post the
+server refused - a 4xx answer - only with the next new bubble).
 
 Edits: while the code is worked on (outside the document phases) only an EDIT group that changed a
 source file of the repository (`StoryEntry.sourceEdit`: `isSourcePath` and not `isDocumentPath` -

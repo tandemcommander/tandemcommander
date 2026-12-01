@@ -244,3 +244,36 @@ when the next run rewrote `test-results`), passed alone and in every later run: 
 (`--repeat-each=2`, 6 / 6, 7.1 min) and us7 + us7-narrative-stamps + us8 twice (14 / 14, 8.0 min;
 us8 55.5-55.6 s each). Not reproduced; its 60 s wait is the story's overflow poll of 419, which the
 feature does not change - recorded as a timing flake, not fixed.
+
+### Review 5 of 438 (refute-first agent, at e4f78300) - MUST 0, SHOULD 1, NOTE 2
+
+Reproduced: review 4's reproduction passes; the three review-4 cases fail on ac583143's model and
+view (3 of 5); `npm run check` 677 passed; `npm run build`; us7-narrative-stamps 4 / 4. No loop: a
+refused send is posted once in 7 s; a server answering 500 gets a post about every 5 s; a timer firing
+a millisecond early re-arms 1 ms; `setRetryAt` after unmount does nothing. Review 3's no-send-per-
+render case still passes.
+
+- SHOULD 1 (severity 3, fixed) - the retry was lost when the view was hidden *while* the failing send
+  ran: the Narrative tab unmounts (no `forceMount`), the new instance's effect found nothing unsaved
+  (the send had taken it) and armed nothing, and the failure's `setRetryAt` went to the unmounted
+  instance. Reviewer's case A: the first post fails after 1.5 s, the view unmounted at 200 ms and
+  shown again -> `posts 1, stored 0`.
+- NOTE 1 (fixed) - the wake was `setRetryAt(Date.now())`: a value equal to the current one renders
+  nothing, so a retry and its failure in one clock tick (a coarse clock, e.g. 100 ms) left the stamps
+  held. Case B -> `posts 2, stored 0`.
+- NOTE 2 (fixed) - the hold used the wall clock; a clock set back stretched the wait.
+
+Fix (the reviewer's suggestion): the run's `RunStamps` keeps the wakers of the views now shown
+(`onWake`, removed at the effect's cleanup); `markUnsaved` wakes them - the view shown at the moment
+of the failure, not the one that sent; the wake is a counter (`setWakes((n) => n + 1)`), so every
+wake renders again; the hold's clock is `performance.now()` (`clock()`).
+Tests: `narrative-stamps.test.ts` "wakes the views shown when a send failed, not the ones gone";
+`narrative-view-sends.test.tsx` case A ("hidden while it ran") and case B ("a coarse clock":
+`performance.now` and `Date.now` rounded to 100 ms, two failures, 12 s). The retry cases now wait
+outside `act()` as a page does (a 12 s `act()` held the timers' state updates until its end - case B
+failed with the fix inside one `act()`). Negative controls: HEAD's (e4f78300) model and view -> case
+A and case B fail (`posts 1` / `posts 2: expected 0 to be greater than 0`); ac583143's -> the three
+review-4 cases and case A fail (4 of 7), so the new wait style keeps review 4's controls.
+
+After the fixes: `npm run check` 680 passed, 2 skipped; `npm run build` OK; us7 Q3, us7 `438`,
+us7-narrative-stamps 4 / 4 and us8 (55.4 s): 7 passed (3.9 min).
