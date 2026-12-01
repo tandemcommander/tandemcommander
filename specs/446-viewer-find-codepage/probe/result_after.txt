@@ -1,0 +1,27 @@
+find446_probe (viewer Find in code-page content) after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-01 20:52; ACP 1250; registry key existed True
+
+seed       RUN    PASS        searched 'caf\u00E9 au lait'; asked after OK: nothing; Find again pre-filled 'caf\u00E9 au lait' (expected: nothing asked, Find again pre-fills 'caf\u00E9 au lait')
+seed       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+typed      RUN    PASS        searched 'caf\u00E9'; asked after OK: nothing; Find again pre-filled 'caf\u00E9' (expected: nothing asked, Find again pre-fills 'caf\u00E9')
+typed      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+upper      RUN    PASS        searched 'CAF\u00C9'; asked after OK: nothing; Find again pre-filled 'caf\u00E9' (expected: nothing asked, Find again pre-fills 'caf\u00E9')
+upper      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+whole      RUN    PASS        searched 'caf\u00E9'; asked after OK: nothing; Find again pre-filled 'caf\u00E9' (expected: nothing asked, Find again pre-fills 'caf\u00E9')
+whole      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+regexp     RUN    PASS        searched 'caf[\u00E9\u00ED] au'; asked after OK: nothing; Find again pre-filled 'caf\u00E9 au' (expected: nothing asked, Find again pre-fills 'caf\u00E9 au')
+regexp     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+notcp-plain RUN    PASS        searched 'caf \u0436'; asked after OK: [#32770 'Find'] Cannot search for 'caf \u0436': it holds characters that the code page this file is shown in cannot show. |; Find again pre-filled 'caf \u0436' (expected: 'Cannot search for ...', no 'Cannot find')
+notcp-plain END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+notcp-regexp RUN    PASS        searched '\u0436|caf\u00E9'; asked after OK: [#32770 'Find'] Cannot search for '\u0436|caf\u00E9': it holds characters that the code page this file is shown in cannot show. |; Find again pre-filled '\u0436|caf\u00E9' (expected: 'Cannot search for ...', no 'Cannot find')
+notcp-regexp END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+bestfit    RUN    PASS        searched 'caf\u0101'; asked after OK: [#32770 'Find'] Cannot search for 'caf\u0101': it holds characters that the code page this file is shown in cannot show. |; Find again pre-filled 'caf\u0101' (expected: 'Cannot search for ...', no 'Cannot find')
+bestfit    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+u8-word    RUN    PASS        searched 'caf\u00E9'; asked after OK: nothing; Find again pre-filled 'caf\u00E9' (expected: nothing asked, Find again pre-fills 'caf\u00E9')
+u8-word    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+hex        RUN    PASS        searched '63 61 66 E9'; asked after OK: nothing; Find again pre-filled '63 61 66 E9' (expected: nothing asked, Find again pre-fills '63 61 66 E9')
+hex        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361 / after 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361
+
+Rows: PASS 20, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

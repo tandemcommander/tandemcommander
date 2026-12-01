@@ -568,7 +568,8 @@
       "IDS_PORTABLE_EXPORTHINT": "Pour utiliser la configuration exportée dans une autre copie portable, choisissez Options > Configuration d'Importation dans cette copie. Un Tandem Commander installé l’importe lorsque vous ouvrez le fichier (l’Éditeur du Registre l’ajoute au Registre).\\n\\nNous vous recommandons d’ajouter l’effacement de la configuration existante directement dans le fichier exporté. Sinon, la configuration importée est fusionnée avec la configuration actuelle, ce qui peut rendre les paramètres incohérents.",
       "IDS_UPDATE_HINT_PORTABLE_EDITION": "Il s’agit de l’édition portable. Pour la mettre à jour, téléchargez la nouvelle archive portable depuis la page de publication, décompressez-la à côté de cette copie, puis copiez le dossier « settings » dans la nouvelle copie.",
       "IDS_PORTABLE_PWDNOTE": "Il s’agit de l’édition portable : les mots de passe qu’elle enregistre sont conservés dans son dossier et l’accompagnent partout. Sans mot de passe principal, toute personne qui met la main sur le dossier (par exemple, une clé USB perdue) peut les lire.\\n\\nSouhaitez-vous définir un mot de passe principal dès maintenant ?",
-      "IDS_BTBTEXTS_S": "Aide contextuelle,,Dossier actif,Modifier/Nouveau,,RenomSurPlace,Changer de répertoire,Supprimer,Chemins d'accès,Menu contextuel,,"
+      "IDS_BTBTEXTS_S": "Aide contextuelle,,Dossier actif,Modifier/Nouveau,,RenomSurPlace,Changer de répertoire,Supprimer,Chemins d'accès,Menu contextuel,,",
+      "IDS_VIEWERFIND_NOTINCP": "Impossible de rechercher « %s » : ce texte contient des caractères que la page de code utilisée pour afficher ce fichier ne peut pas représenter."
     },
     "dutch": {
       "IDS_MENU_TAB_MOVETOOTHER": "Naar ander paneel &verplaatsen",
@@ -865,6 +866,9 @@
     ],
     "_feature_431": [
       "Bottom toolbar, Shift layer: F6 = Rename in Place (IDS_BTBTEXTS_S, sixth field). The whole row is pinned so the other eleven labels stay byte-identical; each label abbreviates the language's own menu text of IDS_MENU_FILES_RENAMEINPLACE (cs 'Přejmenovat na místě', sk 'Premenovať na mieste', de 'An Ort und Stelle umbenennen', fr 'Renommer sur place', nl 'Naam ter plaatse veranderen', hu 'Helyben átnevezés', ro 'Redenumire pe loc', es 'Cambiar nombre en el mismo lugar') in the style of the row's other labels and fits the bar's 15 bytes (BOTTOMTB_TEXT_MAX) uncut."
+    ],
+    "_feature_446": [
+      "IDS_VIEWERFIND_NOTINCP (viewer Find refuses a text the shown code page cannot hold): DeepL called the search text 'ce nom' (a name) - 'ce texte'; 'page de code' as the module's Coding menu says it (10811 'Page de code'), not 'page de codes'."
     ]
   },
   "zip": {
