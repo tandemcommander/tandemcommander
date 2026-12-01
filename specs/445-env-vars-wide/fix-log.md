@@ -85,6 +85,28 @@ Backlog item `environment-variables-passed-to-the-program-arrive-as`. No maintai
   launcher's old value. Severity 3. Fixed by `SalEnvFind`; saltests negative control (old loop misses
   present names), probe row LATE.
 
+- Review 1 NOTE 3: the command line (`editwnd.cpp`, `GetCmdLineLimit` and the run of a typed command) read
+  `COMSPEC` with the code-page `GetEnvironmentVariable` and joined it with the UTF-8 command line for the
+  UTF-8 `SalCreateProcess` - a shell outside the ANSI code page did not start ("Error Executing Command
+  Line - (2) the system cannot find the file"). Severity 2. Now `SalGetEnvVarU8` (feature 071's helper,
+  already in saltests; the User Menu's twin was fixed the same way in 226); a value that does not fit is
+  treated as unset (before: the buffer's content was undefined). Probe row COMSPEC (a second start with
+  the option off - the regeneration replaces a launcher's COMSPEC with the system one - COMSPEC = a copy
+  of cmd.exe in a folder of 8 CJK letters; `copy nul "c445.flag"` + Enter): old `editwnd.cpp` built in the
+  run's tree and restored -> FAIL (the error box above; `probe/result_negative_comspec.txt`), fixed -> PASS.
+
+## Review
+
+- Review 1 (refute-first, b819a9b3): no MUST, no SHOULD. Re-measured build / saltests 288122 / 0 / guard 0 /
+  probe 11 / 0. Negative control (old core built from a worktree of HEAD~1 in its own folder):
+  PASS 4 / FAIL 7 - CJK, MIXED, NAME, the REGEN rows and LATE fail (`probe/result_negative_control.txt`),
+  so the LATE row discriminates. NOTEs: (1) the "before 3 / 7 with 10 rows" figure - recorded here with the
+  reviewer's 11-row result; (2) FR-005 (option switched on) covered by inspection only - same routine,
+  accepted in analyze C1; (3) the code-page COMSPEC reads of the command line - fixed (above); the unused
+  ANSI wrapper `C__Handles::GetEnvironmentStrings` (`handles.cpp`, `mhandles.cpp`) has no caller left in the
+  core after 445 - left as is (a shim of the debug handle tracking, no behaviour).
+- After the fix of NOTE 3: build SUCCEEDED, saltests 288122 / 0, guard TOTAL 0, probe PASS 12 / FAIL 0.
+
 ## Translations
 
 None - no UI string, menu or dialog changed.
