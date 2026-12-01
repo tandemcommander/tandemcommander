@@ -149,7 +149,9 @@ check; no data loss, no standing-rule breach.
   "feature 006: Paste ... removed"); the spec's US2, the fix-log's T005 and the checklist line
   named a menu item a person could not find. Confirmed. **Fixed** by restoring the three entries as
   006 found them (`IDS_MENU_EDIT_PASTE` / `IDS_TT_PASTE`, image `IDX_TB_PASTE` of PictView's own
-  toolbar strip, enabler `vwePaste`) - the item's *Expected* reads "the viewer's own Paste command";
+  toolbar strip, enabler `vwePaste`) - the item's *Expected* was not written ("(to be written)");
+  the specify input read it from the *Problem* as "the viewer's own Paste command does the same"
+  (corrected by review 3, NOTE 1: this line first said the item's *Expected* reads so);
   the strings are in every language's `pictview.slt` (e.g. czech `532` and `2205`) and no `.rc`
   file changed, so no `.slt` refresh; the toolbar is PictView's bitmap strip, not the icon set of
   416/417. The spec (US2, FR-007, FR-008, edge cases), T005 above and the checklist lines are
@@ -167,7 +169,8 @@ After the fixes: `.\build.cmd` -> `BUILD SUCCEEDED` (`pictview.spl` 13:41:15);
 
 Re-ran `pv440_probe.ps1`: PASS 7 / FAIL 0 / NOT DRIVEN 1; review 1's fixes verified (the
 postponed paste leaves exactly one `CMD_PASTE` after `Loading = FALSE`, no loop; a canceled load is
-decoded again on the next paint, so a failed paste keeps the image; the three Paste entries use
+decoded again on the next paint, so a failed paste keeps the image - **refuted by review 3, SHOULD
+1**: nothing reset `DoNotAttempToLoad` after a cancel at `progress(0)`, see *Review 3*; the three Paste entries use
 existing strings and PictView's own toolbar strip). `ShowOpenError` is a verbatim move; the
 `<Clipboard>` window counts as "something to lose" for an unattended close (088).
 
@@ -191,3 +194,38 @@ existing strings and PictView's own toolbar strip). `ShowOpenError` is a verbati
 - NOTE 3 - `OpenFile`'s failure box runs while `PVHandle` is NULL (old, not new in 440; for a
   paste only after an out-of-memory `AttachBitmap`, and nothing is queued then): recorded, no
   change.
+
+### Review 3 (independent agent, refute-first) - no MUST, 1 SHOULD, 4 NOTE
+
+Re-ran `pv440_probe.ps1` (PASS 7 / FAIL 0 / NOT DRIVEN 1) and, for the first time after the
+restored toolbar / menu entries, `pv120_probe.ps1` (PASS 20 / FAIL 0 / NOT DRIVEN 2); encoding
+guard 0. Verified: the restored entries are byte-identical to what 006 removed (PictView's
+toolbar layout is not stored, tooltip indices stay aligned); the unattended-close guard of 088
+(a name starting `<`) holds for `<Clipboard>` in all 11 translations; review 2's checklist fix
+(3 added lines only, UTF-8 on both sides); the postponed paste ends.
+
+- **SHOULD 1 - a failed paste after a canceled load left the window blank.** The engine honours a
+  cancel only at `progress(0)` (`wicengine.cpp` `DecodeFrame`); a `CMD_PASTE` dispatched there
+  cancels the load, `OnPaint` leaves `DoNotAttempToLoad = TRUE`, `ImageLoaded = FALSE`; if the
+  re-posted paste then fails (text only, clipboard busy) nothing decoded the image again - an empty
+  window with Copy / Save / Paste / Reload disabled, against FR-004. By reading (the window between
+  `OnPaint` and `progress(0)` is too narrow to drive; the probe's `paste-loading` posts land later).
+  Severity 4, inside the item. **Fixed** in `PasteFromClipboard`: on any failure (before or in
+  `OpenFile`), when `Canceled && !Loading && !ImageLoaded && PVHandle != NULL &&
+  DoNotAttempToLoad`, reset `Canceled` / `DoNotAttempToLoad` and invalidate - the next paint
+  decodes the image again. Only a *canceled* load is resumed: after a decode error `Canceled` is
+  FALSE (set at the start of every load, `OnPaint`), so an undecodable image is not retried in a
+  loop. The failure paths now share one exit (the enablers are updated on all of them).
+- NOTE 1 - the fix-log claimed the item's *Expected* reads "the viewer's own Paste command"; it is
+  "(to be written)" - corrected in *Review 1* above (it was the specify input's reading).
+- NOTE 2 - three posted pastes give three boxes (and a box's modal loop may nest the next one):
+  harmless, noisy; a real user presses Ctrl+V once per box. No change.
+- NOTE 3 - the restored toolbar button changes PictView's toolbar: feature 427's
+  `dark427_probe.ps1` row `DEFAULT-SAME` compares 427's own before / after captures and will show
+  the extra button on its next run - an intended difference, recorded here. The Paste glyph in Dark
+  was never measured: the checklist line now asks to look at it in Default and Dark.
+- NOTE 4 - `paste-loading` cannot fail on pre-review code (already review 2 NOTE 1); the success
+  path with a real bitmap rests on the release-checklist lines: recorded.
+
+After the fix: `.\build.cmd` -> `BUILD SUCCEEDED` (`pictview.spl` 14:03:35); `pv440_probe.ps1` ->
+PASS 7 / FAIL 0 / NOT DRIVEN 1 (`probe/result_after_r3.txt`); `check_encoding.py --strict` -> 0.
