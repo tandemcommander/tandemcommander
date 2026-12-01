@@ -139,6 +139,11 @@ normal edition), registry sites are classified by
 carry `PortableScopedName()` / `GetInstanceScopeSuffix()`. The ZIP is made by
 `tools/portable/make_portable_zip.py` (sorted, commit-time stamps, refuses a
 normal-edition exe) and checked by `specs/428-portable-build/probe/zip_check.py`.
+**Licence texts (feature 441)**: the installer and the ZIP carry the same set -
+`LICENSE.txt`, `doc\third_party.txt`, `doc\license\*.txt`, the LGPL 2.1 text and
+7-Zip's licence (`make_portable_zip.licence_files()` = the licence entries of the
+installer's `[Files]`); `tools/check_licence_files.py`, run by `build.cmd`, fails
+the build when they differ or a licence entry is conditional.
 **`build.cmd dist`** refuses without the certificate of
 `tools/codesign/codesign.cfg`, runs `full release rebuild sign setup`, then
 `full release rebuild sign portable`, stops at the first failure

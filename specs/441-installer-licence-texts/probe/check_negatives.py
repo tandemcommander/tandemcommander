@@ -6,6 +6,9 @@ Writes variants of setup/tandemcommander.iss into a temporary folder and runs th
   extra   doc\plugin-vnext-migration.md also installed   -> exit 1 (installed, not in the ZIP)
   source  LICENSE.txt taken from setup\license.txt        -> exit 1 (another source)
   rename  the LGPL text installed under another name     -> exit 1 (both directions)
+  order, tasks, ifdef, exclude, keep (review 2): an extra entry written DestDir first; the 7-Zip
+          licence entry with Tasks, inside #ifdef SIGN, with uninsneveruninstall; the doc\license
+          wildcard with Excludes                          -> exit 1 each
 Every variant must change the script (asserted). Prints one line per variant and
 "NEGATIVES: PASS" / "NEGATIVES: FAIL"; exit code 0 / 1.
 Usage: python specs/441-installer-licence-texts/probe/check_negatives.py
@@ -36,6 +39,13 @@ def main():
         ("extra", text.replace(NOTICE, EXTRA + NOTICE), 1),
         ("source", text.replace(LICENSE, r'Source: "license.txt"'), 1),
         ("rename", text.replace(LGPL, r'DestName: "lgpl.txt"'), 1),
+        # review 2 (NOTE 1): entries the first version of the guard did not see or did not question
+        ("order", text.replace(NOTICE, r'DestDir: "{app}\doc"; Source: "..\doc\plugin-vnext-migration.md"; Flags: ignoreversion' + "\n" + NOTICE), 1),
+        ("tasks", text.replace(SEVEN, SEVEN.replace("; Flags: ignoreversion", "; Tasks: desktopicon; Flags: ignoreversion")), 1),
+        ("ifdef", text.replace(SEVEN, "#ifdef SIGN\n" + SEVEN + "#endif\n"), 1),
+        ("exclude", text.replace(r'Source: "..\doc\license\*.txt"; DestDir: "{app}\doc\license"; Flags: ignoreversion',
+                                 r'Source: "..\doc\license\*.txt"; DestDir: "{app}\doc\license"; Excludes: "mit*"; Flags: ignoreversion'), 1),
+        ("keep", text.replace(SEVEN, SEVEN.replace("Flags: ignoreversion", "Flags: ignoreversion uninsneveruninstall")), 1),
     ]
     ok = True
     with tempfile.TemporaryDirectory(prefix="tc441chk_") as tmp:
