@@ -1,0 +1,74 @@
+pv267_probe (feature 267)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-01 13:19; ACP 1250; desktop 'tc_probe_7572'; registry key existed True; backup SHA-256 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361
+
+o1         ROT    PASS        o1.jpg, AutoRotate 1: title size 64x48; shown 64x48 RGBY (want 64x48 RGBY, turned by the tag)
+o1         EXIF   PASS        Exif command: dialog, 9 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Pixel X Dimension, Pixel Y Dimension, Exif Version, FlashPixVersion
+o1         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+o2         ROT    PASS        o2.jpg, AutoRotate 1: title size 64x48; shown 64x48 GRYB (want 64x48 GRYB, turned by the tag)
+o2         EXIF   PASS        Exif command: dialog, 9 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Pixel X Dimension, Pixel Y Dimension, Exif Version, FlashPixVersion
+o2         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+o3         ROT    PASS        o3.jpg, AutoRotate 1: title size 64x48; shown 64x48 YBGR (want 64x48 YBGR, turned by the tag)
+o3         EXIF   PASS        Exif command: dialog, 9 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Pixel X Dimension, Pixel Y Dimension, Exif Version, FlashPixVersion
+o3         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+o4         ROT    PASS        o4.jpg, AutoRotate 1: title size 64x48; shown 64x48 BYRG (want 64x48 BYRG, turned by the tag)
+o4         EXIF   PASS        Exif command: dialog, 9 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Pixel X Dimension, Pixel Y Dimension, Exif Version, FlashPixVersion
+o4         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+o5         ROT    PASS        o5.jpg, AutoRotate 1: title size 48x64; shown 48x64 RBGY (want 48x64 RBGY, turned by the tag)
+o5         EXIF   PASS        Exif command: dialog, 9 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Pixel X Dimension, Pixel Y Dimension, Exif Version, FlashPixVersion
+o5         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+o6         ROT    PASS        o6.jpg, AutoRotate 1: title size 48x64; shown 48x64 BRYG (want 48x64 BRYG, turned by the tag)
+o6         EXIF   PASS        Exif command: dialog, 9 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Pixel X Dimension, Pixel Y Dimension, Exif Version, FlashPixVersion
+o6         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+o7         ROT    PASS        o7.jpg, AutoRotate 1: title size 48x64; shown 48x64 YGBR (want 48x64 YGBR, turned by the tag)
+o7         EXIF   PASS        Exif command: dialog, 9 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Pixel X Dimension, Pixel Y Dimension, Exif Version, FlashPixVersion
+o7         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+o8         ROT    PASS        o8.jpg, AutoRotate 1: title size 48x64; shown 48x64 GYRB (want 48x64 GYRB, turned by the tag)
+o8         EXIF   PASS        Exif command: dialog, 9 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Pixel X Dimension, Pixel Y Dimension, Exif Version, FlashPixVersion
+o8         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+o6-nodims  ROT    PASS        o6-nodims.jpg, AutoRotate 1: title size 48x64; shown 48x64 BRYG (want 48x64 BRYG, turned by the tag)
+o6-nodims  EXIF   PASS        Exif command: dialog, 7 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Exif Version, FlashPixVersion, Color Space
+o6-nodims  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+o6-moddims ROT    PASS        o6-moddims.jpg, AutoRotate 1: title size 48x64; shown 48x64 BRYG (want 48x64 BRYG, turned by the tag)
+o6-moddims EXIF   PASS        Exif command: dialog, 9 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Pixel X Dimension, Pixel Y Dimension, Exif Version, FlashPixVersion
+o6-moddims END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+noexif     ROT    PASS        noexif.jpg, AutoRotate 1: title size 64x48; shown 64x48 RGBY (want 64x48 RGBY, as stored)
+noexif     EXIF   PASS        Exif command on a file without Exif: no dialog (right)
+noexif     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+xmp        ROT    PASS        xmp.jpg, AutoRotate 1: title size 64x48; shown 64x48 RGBY (want 64x48 RGBY, as stored)
+xmp        EXIF   PASS        Exif command on a file without Exif: no dialog (right)
+xmp        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+uni        ROT    PASS        Kon\u00ED\u010Dek \u65E5\u672C o6.jpg, AutoRotate 1: title size 48x64; shown 48x64 BRYG (want 48x64 BRYG, turned by the tag)
+uni        EXIF   PASS        Exif command: dialog, 9 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Pixel X Dimension, Pixel Y Dimension, Exif Version, FlashPixVersion
+uni        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+off        ROT    PASS        o6.jpg, AutoRotate 0: title size 64x48; shown 64x48 RGBY (want 64x48 RGBY, as stored)
+off        EXIF   PASS        Exif command: dialog, 9 tags: Orientation, X-Resolution, Y-Resolution, Resolution Unit, Pixel X Dimension, Pixel Y Dimension, Exif Version, FlashPixVersion
+off        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+tif6       ROT    INFO        o6.tif, AutoRotate 1: title size 64x48; shown 64x48 RGBY (want 48x64 BRYG, as stored)
+tif6       EXIF   PASS        Exif command on a file without Exif: no dialog (right)
+tif6       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+keep-ctl   B-BEFORE PASS        B shows z.jpg (noexif.jpg) before: 64x48 RGBY (want 64x48 RGBY)
+keep-ctl   B-AFTER PASS        A renamed x.jpg (o2.jpg) onto z.jpg; B title size 64x48, shows 64x48 GRYB (want 64x48 GRYB); boxes: [#32770 'Confirm File Overwrite'] [Static id=3000] Overwrite file: | [Static id=2181] C:\Users\pavel\AppData\Local\Temp\tc267\p\keep-ctl\z.jpg | [Static id=2182] 783, 01.12.2026, 13:19:32 | [Static id=3001] With file: | [Static id=2183] C:\Users\pavel\AppData\Local\Temp\tc267\p\keep-ctl\x.jpg | [Static id=2184] 861, 01.12.2026, 13:19:32 | [Button id=6] &Yes | [Button id=7] &No | [Button id=2] Cancel; x exists False
+keep-ctl   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+keep-o6    B-BEFORE PASS        B shows z.jpg (o6.jpg) before: 48x64 BRYG (want 48x64 BRYG)
+keep-o6    B-AFTER PASS        A renamed x.jpg (o6.jpg) onto z.jpg; B title size 48x64, shows 48x64 BRYG (want 48x64 BRYG); boxes: [#32770 'Confirm File Overwrite'] [Static id=3000] Overwrite file: | [Static id=2181] C:\Users\pavel\AppData\Local\Temp\tc267\p\keep-o6\z.jpg | [Static id=2182] 861, 01.12.2026, 13:19:32 | [Static id=3001] With file: | [Static id=2183] C:\Users\pavel\AppData\Local\Temp\tc267\p\keep-o6\x.jpg | [Static id=2184] 861, 01.12.2026, 13:19:32 | [Button id=6] &Yes | [Button id=7] &No | [Button id=2] Cancel; x exists False
+keep-o6    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+keep-o2    B-BEFORE PASS        B shows z.jpg (o2.jpg) before: 64x48 GRYB (want 64x48 GRYB)
+keep-o2    B-AFTER PASS        A renamed x.jpg (o2.jpg) onto z.jpg; B title size 64x48, shows 64x48 GRYB (want 64x48 GRYB); boxes: [#32770 'Confirm File Overwrite'] [Static id=3000] Overwrite file: | [Static id=2181] C:\Users\pavel\AppData\Local\Temp\tc267\p\keep-o2\z.jpg | [Static id=2182] 861, 01.12.2026, 13:19:32 | [Static id=3001] With file: | [Static id=2183] C:\Users\pavel\AppData\Local\Temp\tc267\p\keep-o2\x.jpg | [Static id=2184] 861, 01.12.2026, 13:19:32 | [Button id=6] &Yes | [Button id=7] &No | [Button id=2] Cancel; x exists False
+keep-o2    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+keep-o5    B-BEFORE PASS        B shows z.jpg (o5.jpg) before: 48x64 RBGY (want 48x64 RBGY)
+keep-o5    B-AFTER PASS        A renamed x.jpg (o5.jpg) onto z.jpg; B title size 48x64, shows 48x64 RBGY (want 48x64 RBGY); boxes: [#32770 'Confirm File Overwrite'] [Static id=3000] Overwrite file: | [Static id=2181] C:\Users\pavel\AppData\Local\Temp\tc267\p\keep-o5\z.jpg | [Static id=2182] 861, 01.12.2026, 13:19:32 | [Static id=3001] With file: | [Static id=2183] C:\Users\pavel\AppData\Local\Temp\tc267\p\keep-o5\x.jpg | [Static id=2184] 861, 01.12.2026, 13:19:32 | [Button id=6] &Yes | [Button id=7] &No | [Button id=2] Cancel; x exists False
+keep-o5    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+keep-user6 B-BEFORE PASS        B shows z.jpg (o6.jpg, mirrored by the user) before: 48x64 RBGY (want 48x64 RBGY)
+keep-user6 B-AFTER PASS        A renamed x.jpg (o6.jpg) onto z.jpg; B title size 48x64, shows 48x64 RBGY (want 48x64 RBGY); boxes: [#32770 'Confirm File Overwrite'] [Static id=3000] Overwrite file: | [Static id=2181] C:\Users\pavel\AppData\Local\Temp\tc267\p\keep-user6\z.jpg | [Static id=2182] 861, 01.12.2026, 13:19:32 | [Static id=3001] With file: | [Static id=2183] C:\Users\pavel\AppData\Local\Temp\tc267\p\keep-user6\x.jpg | [Static id=2184] 861, 01.12.2026, 13:19:32 | [Button id=6] &Yes | [Button id=7] &No | [Button id=2] Cancel; x exists False
+keep-user6 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+real-land6 REAL   NOT DRIVEN  no -RealRoot given (the public collection ianare/exif-samples)
+real-land5 REAL   NOT DRIVEN  no -RealRoot given (the public collection ianare/exif-samples)
+real-port8 REAL   NOT DRIVEN  no -RealRoot given (the public collection ianare/exif-samples)
+real-canon6 REAL   NOT DRIVEN  no -RealRoot given (the public collection ianare/exif-samples)
+real-nokia6 REAL   NOT DRIVEN  no -RealRoot given (the public collection ianare/exif-samples)
+real-kodak1 REAL   NOT DRIVEN  no -RealRoot given (the public collection ianare/exif-samples)
+real-noexif REAL   NOT DRIVEN  no -RealRoot given (the public collection ianare/exif-samples)
+Registry: restored; identical=True; SHA-256 before 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361 / after 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361
+
+Rows: PASS 59, FAIL 0, NOT DRIVEN 7. Left running: 0; fixture removed: True; registry restored+identical: True
