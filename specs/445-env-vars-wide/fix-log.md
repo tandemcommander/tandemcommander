@@ -142,6 +142,23 @@ Backlog item `environment-variables-passed-to-the-program-arrive-as`. No maintai
 - After the revert and the policy fix (d4d4be4b): build SUCCEEDED (no C4xxx), saltests 288122 / 0, guard
   TOTAL 0, `check_portable_regsites.py` OK (51 sites), probe PASS 15 / FAIL 0 (`probe/result_after.txt`).
 
+- Review 3 (refute-first, 01de6385): no MUST, no SHOULD. Re-measured build / saltests 288122 / 0 / guard 0 /
+  portable check OK / probe 15 / 0; its own negative controls in a worktree: the old policy loader 12 / 3
+  (CZ, CJK, TEN start a shell), the old environment code 5 / 10. NOTEs:
+  1. a COMSPEC whose own file name holds a code-page letter is not matched in `GetMyCanRun(cmd)` - the
+     open item `command-line-comspec-read-wide` closes it; nothing here.
+  2. `GetMyCanRun` let a name of `MAX_PATH` bytes or more pass DisallowRun unchecked (`return RestrictRun
+     == 0`) - with UTF-8 names about 87 CJK letters. Severity 3, fixed: the name is compared whole
+     (`FindNameInList` takes a length; no fixed buffer, nothing cut; RestrictRun still refuses an unlisted
+     name). Probe row POLICY-LONG (entry 11 = `tc445` + 90 CJK + `.cmd`, 279 bytes): the old guard
+     (built in the run's tree, restored from b446251f) FAIL - a shell starts
+     (`probe/result_negative_policy_long.txt`, 15 / 1); fixed PASS.
+  3. the refusal criterion accepted any window - now the `#32770` *Restrictions* box (read before the
+     windows are closed - the first try read the titles of closed windows and failed every row).
+  4. the seam documented in `contracts/probe-seams.md`.
+- After review 3's NOTEs (b446251f + this record): build SUCCEEDED, saltests 288122 / 0, guard TOTAL 0,
+  portable check OK, probe PASS 16 / FAIL 0.
+
 ## Translations
 
 None - no UI string, menu or dialog changed.
