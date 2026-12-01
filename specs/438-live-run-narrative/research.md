@@ -1,4 +1,4 @@
-# Research - 438 live run (from 436) narrative
+# Research - 438 live run narrative (from 436)
 
 ## R1 Where the messages come from
 
