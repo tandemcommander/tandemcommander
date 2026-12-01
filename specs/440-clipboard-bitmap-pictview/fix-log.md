@@ -162,3 +162,32 @@ check; no data loss, no standing-rule breach.
 
 After the fixes: `.\build.cmd` -> `BUILD SUCCEEDED` (`pictview.spl` 13:41:15);
 `pv440_probe.ps1` -> PASS 7 / FAIL 0 / NOT DRIVEN 1 (`probe/result_after_r1.txt`).
+
+### Review 2 (independent agent, refute-first) - 1 MUST, 3 NOTE
+
+Re-ran `pv440_probe.ps1`: PASS 7 / FAIL 0 / NOT DRIVEN 1; review 1's fixes verified (the
+postponed paste leaves exactly one `CMD_PASTE` after `Loading = FALSE`, no loop; a canceled load is
+decoded again on the next paint, so a failed paste keeps the image; the three Paste entries use
+existing strings and PictView's own toolbar strip). `ShowOpenError` is a verbatim move; the
+`<Clipboard>` window counts as "something to lose" for an unattended close (088).
+
+- **MUST 1 - the review-1 commit garbled Czech text of other lines of the release checklist.**
+  Rewriting the whole *Steps* section (`{"markdown": ...}`) from `BL show --json` piped into
+  Windows Python decoded stdin in the console code page: line 113 (feature 431, `PřejmNaMístě`)
+  became mojibake, line 92 (feature 425, already garbled on `main`) got garbled once more.
+  Confirmed (`git show main:` vs the branch). **Fixed**: `main`'s file restored
+  (`git checkout main -- …/desc.md`) and only the two final feature-440 lines appended with
+  `{"append": ...}` JSON written `ensure_ascii` by a script that reads nothing from a pipe;
+  `git diff main` of the file now shows 3 added lines only (two checks, one log line). The line-92
+  garbling that was already on `main` is not repaired here (the checklist's append-only rule,
+  `/tandem-backlog` `SKILL.md` §0.3) - Inbox item
+  `release-checklist-line-of-feature-425-shows-a-garbled-czech` (review:440).
+- NOTE 1 - the `paste-loading` row cannot fail on the pre-review code (the hidden desktop's paste
+  returns before `OpenFile`): agreed and already said in *Review 1*; the row proves only that the
+  postponement neither hangs nor crashes; the crash case is the person's checklist step.
+- NOTE 2 - FR-007 said the restored entries are enabled while the clipboard offers a bitmap;
+  `vwePaste` also needs a shown image (unchanged since Open Salamander). Spec FR-007 corrected to
+  the existing rule (conservative: the enable rule is not changed; Ctrl+V works in an empty window).
+- NOTE 3 - `OpenFile`'s failure box runs while `PVHandle` is NULL (old, not new in 440; for a
+  paste only after an out-of-memory `AttachBitmap`, and nothing is queued then): recorded, no
+  change.
