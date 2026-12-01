@@ -25,7 +25,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Area | Features |
 |------|----------|
 | Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428 |
-| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437 |
+| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
@@ -7467,3 +7467,60 @@ a few early ones are out of sequence).
   wait, the Decisions rules, log cut); new e2e `us10-auto-apply.spec.ts`; vitest 590 -> 613, Playwright
   49 -> 50; every fix with a negative control that fails; eight refute-first reviews (MUST 2 / 1 / 0 /
   0 / 0 / 0 / 0 / 0, SHOULD 3 / 1 / 1 / 1 / 1 / 1 / 0 / 0 - fixed or recorded as limits).
+- 438-live-run-narrative: **a run in the backlog app's live dashboard could only be followed in the
+  trace's own vocabulary** - the Story view lists every step with label pills, outcome marks, tool
+  calls and groups; nothing told the run the way a person would explain it. Now a **Narrative** view
+  after Story tells the run as plain-language bubbles, oldest first, following the live end with the
+  Story view's own rule (extracted verbatim into `use-follow-end.ts`; a finished run opens at its
+  start): `narrate()` (`packages/shared/src/runs/run-narrative.ts`) folds the story entries into
+  language-neutral beats - a phase start, a stretch of the same kind of work in a phase (routine
+  reads, searches and to-do steps join it) - with marks per counted step and a tone (open failure,
+  fixed, planned failure, stop, pause, problem); `tellBeat()` tells a beat in English or Czech (Czech
+  plurals) without a tool name, path or command. Each bubble has an icon by kind and tone, its phase
+  (a phase bubble a small stepper of the flow) and a marks graphic with a count line. The language is
+  a control in the view, stored as `narrativeLanguage` in `settings.json` (unknown value -> English,
+  other settings kept; changed only by a narrow `PATCH /api/settings`; `PUT` keeps it, so the settings
+  page never undoes it). Each bubble is stamped with the language it was first shown in; the server
+  keeps each run's stamps (`narrative/<run id>.json` in its state folder, `GET` / `POST
+  /api/runs/<id>/narrative-stamps`, the first stamp wins), and the view reads them afresh each time
+  it is shown, so a switch tells only what follows and a reload, the Runs page and a restart keep the
+  languages. Continues 436 (branch `436-live-run-narrative`, stopped after three reviews against the
+  first wording of decision 2, "never re-translated"; the maintainer relaxed it on 2026-12-01 -
+  re-telling across tabs or in a narrow race is accepted); its work carried over three-way onto
+  `main` (every file clean; 437's `chatAutoApply` shares `settings.json`). Traps:
+  - Stamps in the page were lost on a reload, in the browser's storage they were one origin only
+    (436 reviews 1 and 2): the server keeps them. A tab that read them once stamped bubbles another
+    tab showed later (436 review 3): the view reads them afresh on every showing and tells only
+    known bubbles until the read settles; a failed read shows *Try again* and tells nothing new.
+  - A failed stamp send: repeated on every render of a live run (438 review 3), then a hold whose
+    timer lived in the effect and was lost by a re-render, a hidden view or a cleanup while the send
+    ran (review 4, MUST), then a wake sent to the view that had sent, gone meanwhile, and a wake
+    `setState(Date.now())` equal to the current value (review 5). Now the hold is a time in the run's
+    stamps (`performance.now()`), each effect sends or arms a timer for the time left, a failure wakes
+    the views of the run shown at that moment (`onWake`), the wake is a counter; a 4xx refusal waits
+    for a new bubble only. Component tests in jsdom wait outside `act()` - a long `act()` holds the
+    timers' state updates until its end.
+  - A reviewer removed its worktree with `git worktree remove --force`; its `node_modules`
+    junctions pointed into the main tree and git deleted 211 tracked files there (restored with
+    `git checkout HEAD -- tools/backlog-app/packages` and `npm ci`) - as in 437.
+  - `StateDir.readJson` returns all defaults when one field fails: the new enum is `.catch("en")`.
+  - A scratch note written while measuring, and a `CHANGELOG.md` edited in review, were told "It
+    changed the code": the story marks an EDIT group that changed a source file that is not
+    documentation (`StoryEntry.sourceEdit`, `isSourcePath` and not `isDocumentPath`); only that is
+    an edit beat outside the document phases (over 277 traces: 100 groups became routine, keys
+    stable). The Story's own measuring rule (`sourceChanged`) is unchanged (FR-011).
+  - `apiCall` / `apiBlob` read `parsed?.error.code`: an error answer without the server's error
+    object threw a `TypeError`, not an `ApiFailure` - now `?.error?.`.
+  - Planned failures reach the story as `warn` with a note; a review's MUST is a critical message
+    with outcome `info`: both are read for their meaning, not their outcome.
+  - A finished run whose record still said `running` opened at its end: the run page re-reads such a
+    run every 5 s.
+  Limits: stamp files are never pruned (about 2 KB a run); a story over 6000 entries drops old
+  routine entries and the affected bubbles get new keys (told in the current language); a finished
+  run's bubbles are all stamped the first time its narrative is opened. From backlog item
+  `live-run-a-narrative-view-that-tells-the-run-as-a-plain`. Tests: vitest 613 -> 680 (shared
+  narrative rules, server settings + stamps, web stamps, views, a jsdom component test of the
+  sends), Playwright 50 -> 55 (us7 Q3 and `438`, new `us7-narrative-stamps.spec.ts` with 4 tests,
+  us8); a negative control that fails for every rule; nine refute-first reviews (436: MUST 2 / 1 /
+  1; 438: MUST 0 / 0 / 0 / 1 / 0 / 0). us8 failed twice in nine runs at its 60 s overflow wait right
+  after us7 and passed in every later run - not reproduced, recorded.

@@ -219,7 +219,8 @@ Each is one line of a longer story; the number is the feature whose entry in
   part of the main loop (`salamdr1.cpp`) and set busy around what it starts (421).
 - Have an independent agent review a finished fix (refute-first); reviews
   rejected fixes that built and tested green in 075, 085, 087, 093, 098, 109,
-  111, 117.
+  111, 117. A reviewer's worktree of `tools/backlog-app` removes its `node_modules` junctions with
+  `rmdir` first, never `git worktree remove --force`: git followed them into the main tree (437, 438).
 - Findings on the way (rule of 2026-11-06, `/tandem-backlog-implement`
   stop-rules rule 11):
   - severity **≤ 5**: fixed inside the current feature, with a test, in

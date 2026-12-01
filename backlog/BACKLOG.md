@@ -17,7 +17,6 @@ Last triaged: 2026-12-01
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Live run: a Narrative view that tells the run as a plain-language story in bubbles](items/live-run-a-narrative-view-that-tells-the-run-as-a-plain/desc.md) | feature | 3 | tooling | 438 |
 
 ## Next
 
