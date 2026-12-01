@@ -779,7 +779,7 @@ private:
     // returns FALSE if there was not enough memory to allocate the list
     BOOL LoadList(TDirectArray<char*>* list, HKEY hRootKey, const char* keyName);
     // returns TRUE if 'name' is in the list
-    BOOL FindNameInList(TDirectArray<char*>* list, const char* name);
+    BOOL FindNameInList(TDirectArray<char*>* list, const char* name, int nameLen); // 'nameLen' bytes of UTF-8 (feature 445)
 };
 
 extern CSystemPolicies SystemPolicies;

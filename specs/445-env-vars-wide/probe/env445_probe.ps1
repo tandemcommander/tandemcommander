@@ -28,7 +28,8 @@
                the launcher's value (replaced by the registry one at start) does not come back
                (behaviour kept)
       POLICY-* (a second start) the Explorer DisallowRun list holds a name with r-caron (1), one
-               with CJK letters (2), unused names (3..9) and an ASCII name (10); typing a listed batch
+               with CJK letters (2), unused names (3..9), an ASCII name (10) and a name of 90 CJK
+               letters (11, 279 bytes of UTF-8 - names of 260+ bytes skipped the list); typing a listed batch
                file into the command line is refused (no flag file, a message), the unlisted control
                runs. A standard user cannot write the real policy key: the Debug seam
                TC_PROBE_POLICIES_KEY points the program at HKCU\Software\TC445Probe\Explorer (created
@@ -248,11 +249,13 @@ try {
                 'CZ'  = 'tc445' + [char]0x0159 + '.cmd'
                 'CJK' = 'tc445' + [char]0x4E2D + [char]0x6587 + '.cmd'
                 'TEN' = 'tc445ten.cmd'
+                'LONG' = 'tc445' + $Cjk + '.cmd'   # 279 bytes of UTF-8: skipped the list before (review 3 NOTE 2)
             }
             $dk.SetValue('1', $polNames['CZ'], [Microsoft.Win32.RegistryValueKind]::String)
             $dk.SetValue('2', $polNames['CJK'], [Microsoft.Win32.RegistryValueKind]::String)
             foreach ($n in 3..9) { $dk.SetValue([string]$n, ('tc445unused' + $n + '.cmd'), [Microsoft.Win32.RegistryValueKind]::String) }
             $dk.SetValue('10', $polNames['TEN'], [Microsoft.Win32.RegistryValueKind]::String)
+            $dk.SetValue('11', $polNames['LONG'], [Microsoft.Win32.RegistryValueKind]::String)
             $dk.Close(); $pk.Close()
             foreach ($k in @($polNames.Keys | Where-Object { $_ -ne 'OK' })) {
                 [IO.File]::WriteAllText($LP + $StartDir + '\' + $polNames[$k], ("@type nul > pol-{0}.flag`r`n" -f $k), (New-Object Text.ASCIIEncoding))
@@ -286,6 +289,7 @@ try {
                     $made = [IO.File]::Exists($LP + $flag)
                     $wins = @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass })
                     $descs = @($wins | ForEach-Object { WinDesc $_ })
+                    $refusal = @($wins | Where-Object { [Drv098f]::Cls($_) -eq '#32770' -and [Drv098f]::Txt($_) -eq 'Restrictions' }).Count -gt 0
                     foreach ($w in $wins) { Close-Win $w }
                     $shells = @()
                     foreach ($c in @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$id" -ErrorAction SilentlyContinue)) {
@@ -295,7 +299,7 @@ try {
                     if ($shells.Count) { $descs += ('child processes: ' + (Esc ($shells -join ' ; '))) }
                     if ($k -eq 'OK' -and -not $made) { $descs += ('flag files in the fixture: ' + (@([IO.Directory]::GetFiles($LP + $Root, '*.flag', 'AllDirectories')) -join ', ')) }
                     Start-Sleep -Milliseconds 500
-                    if ($k -eq 'OK') { $ok = $made } else { $ok = (-not $made) -and ($wins.Count -gt 0) -and ($shells.Count -eq 0) }
+                    if ($k -eq 'OK') { $ok = $made } else { $ok = (-not $made) -and $refusal -and ($shells.Count -eq 0) }
                     $facts = ("typed {0}; flag created: {1}; windows: {2}" -f (Esc $polNames[$k]), $made, $(if ($descs.Count) { $descs -join ' || ' } else { 'none' }))
                     Row ('POLICY-' + $k) 'RUN' (V $ok) $facts
                 }
