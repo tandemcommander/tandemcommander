@@ -11,9 +11,11 @@ the same line, a marker
     // portable: <why this is not the configuration> (system read, reglib name, ...)
 
 or the site is reported. A new configuration site is written with SalCfgBaseKey() instead.
-Scanned: the core (src\*.cpp, src\*.h), src\common\*.cpp and *.h (not dep\), reglib, and every
-.c / .cpp / .h under src\plugins (feature 443 - enabled and disabled plug-ins alike). Every use
-counts, not only writes: a write usually goes through a handle opened earlier.
+Scanned (feature 443): the core (src\*.c, *.cpp, *.h), every .c / .cpp / .h under src\common
+(not dep\, vendored), reglib, and every .c / .cpp / .h under src\plugins (enabled and disabled
+plug-ins alike); a scan folder that does not exist fails the check. Every use counts, not only
+writes: a write usually goes through a handle opened earlier. HKEY_CURRENT_USER_LOCAL_SETTINGS
+counts too. The marker counts only inside a comment.
 (HKEY_LOCAL_MACHINE / HKEY_CLASSES_ROOT are not listed here: the code only reads them, and the
 registry snapshot probe of the portable edition - specs\428-portable-build\probe - checks writes.)
 
@@ -27,24 +29,30 @@ import os
 import re
 import sys
 
-# (folder, extensions, recursive)
+# (folder, extensions, recursive); every folder must exist - a renamed one would otherwise pass
+# the check with nothing scanned
 SCAN = [
-    ("src", (".cpp", ".h"), False),
-    (os.path.join("src", "common"), (".cpp", ".h"), False),
+    ("src", (".c", ".cpp", ".h"), False),
+    (os.path.join("src", "common"), (".c", ".cpp", ".h"), True),  # without dep\ (vendored)
     (os.path.join("src", "reglib", "src"), (".cpp",), False),
     (os.path.join("src", "plugins"), (".c", ".cpp", ".h"), True),
 ]
-TOKEN = re.compile(r"\b(?:HKEY_CURRENT_USER|RegOpenCurrentUser)\b")
+SKIP_DIRS = {os.path.join("src", "common", "dep")}
+# HKEY_CURRENT_USER_LOCAL_SETTINGS is the user's registry too (HKCU\Software\Classes\Local Settings)
+TOKEN = re.compile(r"\b(?:HKEY_CURRENT_USER(?:_LOCAL_SETTINGS)?|RegOpenCurrentUser)\b")
 
 
-def strip_code(line, in_block):
-    """The line without comments and string / character literals; the block-comment state."""
+def strip_code(line, in_block, comments=None):
+    """The line without comments and string / character literals; the block-comment state.
+    The text of the line's comments is appended to 'comments' (a list) when given."""
     out = []
     i = 0
     n = len(line)
     while i < n:
         if in_block:
             j = line.find("*/", i)
+            if comments is not None:
+                comments.append(line[i:] if j < 0 else line[i:j])
             if j < 0:
                 return "".join(out), True
             i = j + 2
@@ -52,6 +60,8 @@ def strip_code(line, in_block):
             continue
         c = line[i]
         if line.startswith("//", i):
+            if comments is not None:
+                comments.append(line[i + 2:])
             break
         if line.startswith("/*", i):
             in_block = True
@@ -70,15 +80,19 @@ def strip_code(line, in_block):
     return "".join(out), in_block
 
 
+def missing_folders(root):
+    """The scan folders that do not exist under 'root'."""
+    return [folder for folder, _, _ in SCAN if not os.path.isdir(os.path.join(root, folder))]
+
+
 def source_files(root):
     """Every file to scan, in a stable order."""
+    skip = {os.path.normcase(os.path.join(root, s)) for s in SKIP_DIRS}
     for folder, exts, recursive in SCAN:
         d = os.path.join(root, folder)
-        if not os.path.isdir(d):
-            continue
         if recursive:
             for dirpath, dirnames, filenames in os.walk(d):
-                dirnames.sort()
+                dirnames[:] = sorted(x for x in dirnames if os.path.normcase(os.path.join(dirpath, x)) not in skip)
                 for name in sorted(filenames):
                     if name.endswith(exts):
                         yield os.path.join(dirpath, name)
@@ -103,10 +117,12 @@ def scan(root):
         # report wrong line numbers
         for lineno, line in enumerate(text.split("\n"), 1):
             line = line.rstrip("\r")
-            code, in_block = strip_code(line, in_block)
+            comments = []
+            code, in_block = strip_code(line, in_block, comments)
             if TOKEN.search(code):
                 sites += 1
-                if "portable:" not in line:
+                # the marker counts only in a comment ("portable:" inside a string literal does not)
+                if not any("portable:" in c for c in comments):
                     bad.append("%s:%d: %s" % (os.path.relpath(path, root), lineno, line.strip()))
     return sites, bad
 
@@ -124,6 +140,10 @@ def main(argv):
             continue
         sys.stderr.write("usage: python tools/check_portable_regsites.py [--root <dir>] [--help]\n")
         return 2
+    missing = missing_folders(root)
+    if missing:
+        print("check_portable_regsites: FAILED - scan folder(s) missing (renamed? update SCAN): " + ", ".join(missing))
+        return 1
     sites, bad = scan(root)
     if bad:
         print("check_portable_regsites: FAILED - HKEY_CURRENT_USER without SalCfgBaseKey() or a 'portable:' marker:")

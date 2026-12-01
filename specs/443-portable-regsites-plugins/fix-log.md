@@ -79,3 +79,33 @@ own HKCU does not fail without changing the user's registry permissions) accepte
   returns ERROR_SUCCESS; regedit starts either way. NOT DRIVEN: the failure needs a denied ACL on
   the user's own `HKCU\...\Applets\Regedit` (would change the maintainer's registry); verified by
   reading the code and the build. The success path is unchanged (same calls, same order).
+
+## Review
+
+### Round 1 (independent agent, refute-first)
+
+No MUST. Re-measured: 45 sites OK, 14/14 tests, NEG main 7 failures, an unmarked ftp site and a
+removed mdview marker both reported in a scratch copy, all 32 token lines the check treats as
+comment / literal are genuine.
+
+- SHOULD-1 (sev 4): the core's `.c` files (`src/shexreg.c`, built into salamand.vcxproj) and
+  `src/common` subfolders (`webhost/`) were not scanned, and the new architecture text claimed
+  they were. Fixed: `src` scans `.c` too, `src/common` is recursive without `dep/`; 6 sites in
+  `src/shexreg.c` marked: 345 / 349 the shell extension DLL's own unregistration (not compiled
+  INSIDE_SALAMANDER), 356 / 360 / 608 not compiled (ENABLE_SH_MENU_EXT off), 539 not reached
+  (TC_PORTABLE never registers the shell extension, salamdr1.cpp `#ifndef TC_PORTABLE`). Line
+  105 holds the token but sits inside the commented-out block 53-268 - not a site (a marker added
+  there first was removed). The doc now names the scanned folders and the separate programs that
+  are not scanned (setup, salopen, shellext, translator, tserver - their own executables, not the
+  portable program).
+- NOTE-1: a missing scan folder was skipped silently. Now the check fails naming it.
+- NOTE-2: `HKEY_CURRENT_USER_LOCAL_SETTINGS` (the user's registry) was ignored. Now counted (no
+  code use in the scanned tree).
+- NOTE-3 (pre-existing): `portable:` inside a string literal satisfied the check. Now the marker
+  counts only inside a `//` or `/* */` comment (all 51 markers are comments).
+- NOTE-4: FEATURE-HISTORY entry - done at closing.
+
+After: check `OK (51 classified sites)` (33 + 12 + 6); tests `Ran 20 tests`, OK; NEG main
+`FAILED (failures=12, skipped=2)`; NEG round-1 check `FAILED (failures=4, skipped=2)` (core .c,
+common subfolder, LOCAL_SETTINGS, marker in a string); `build.cmd` BUILD SUCCEEDED; saltests
+`287804 checks, 0 failed`; encoding guard TOTAL: 0.
