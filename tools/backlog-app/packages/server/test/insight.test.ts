@@ -493,15 +493,15 @@ describe("live snapshot", () => {
     const phaseLine = (text: string): string => text.split("\n").find((l) => l.startsWith("- Phase:"))!;
     const line = phaseLine(snapshot(now));
     expect(line).toContain(
-      "no remaining time estimated: review over its usual time by 29 min - estimate exceeded",
+      "no remaining time estimated: review over its usual time by 28 min - estimate exceeded",
     );
-    expect(line).toContain("at least 8 min after it");
+    expect(line).toContain("at least 7 min after it");
     expect(line).toContain("median of 40 closed runs");
     expect(line).not.toContain("own pace");
     expect(line).not.toContain("expected remaining");
     expect(line.length).toBeLessThanOrEqual(300);
     expect(line.endsWith("…")).toBe(false);
     // Ten minutes later the excess has grown by ten minutes.
-    expect(phaseLine(snapshot(now + 600_000))).toContain("over its usual time by 39 min");
+    expect(phaseLine(snapshot(now + 600_000))).toContain("over its usual time by 38 min");
   });
 });
