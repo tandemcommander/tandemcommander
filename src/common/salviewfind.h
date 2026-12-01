@@ -1,0 +1,128 @@
+// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#pragma once
+
+//*****************************************************************************
+//
+// salviewfind.h (feature 446)
+//
+// The internal viewer's Find takes its text from a wide field as UTF-8 and
+// compares bytes with the file's bytes (after the viewer's conversion table).
+// Before 446 the UTF-8 bytes were searched also in content the viewer shows in
+// a code page (no BOM, not valid UTF-8): `café` was searched as 63 61 66 C3 A9
+// in a file holding 63 61 66 E9 - "Cannot find the string" for a word the
+// viewer shows.
+//
+//   SalViewerFindBytes - the bytes the viewer searches for the Find text 'u8'
+//                        ('u8Len' bytes of UTF-8 / WTF-8, no NUL inside) in
+//                        content of the encoding 'enc' (the viewer's VCE_*
+//                        value: 0 code page 'codePage', 1 UTF-8, 2 / 3 UTF-16
+//                        LE / BE). UTF-8 and UTF-16 content (the latter is not
+//                        detected by the viewer yet): the UTF-8 bytes as they
+//                        are (unchanged behaviour). Code page content: the text
+//                        in that code page, so a word the viewer shows is
+//                        found; a code page that is UTF-8 (CP_UTF8, or CP_ACP on
+//                        a system whose ANSI code page is 65001) keeps the
+//                        UTF-8 bytes, as the viewer draws such content as UTF-8.
+//                        A character the code page cannot hold (no mapping, a
+//                        best-fit look-alike, a lone surrogate of WTF-8, bytes
+//                        that are not UTF-8) is never searched as other bytes:
+//                        the result is SVFB_NOTINCODEPAGE. The conversion is
+//                        accepted only when decoding the bytes back gives the
+//                        same UTF-16 text (round trip). The bytes are written
+//                        whole with a terminating NUL or not at all (never cut:
+//                        SVFB_TOOLONG when they do not fit 'outCap').
+//
+// Header-only and pure apart from the code-page calls: saltests
+// (TestViewerFindBytes446).
+//
+//*****************************************************************************
+
+#include <windows.h>
+
+#define SVFB_OK 0           // 'out' holds the bytes to search for ('*outLen' without the NUL)
+#define SVFB_NOTINCODEPAGE 1 // the text holds a character the code page cannot hold
+#define SVFB_TOOLONG 2      // the bytes do not fit 'outCap' (nothing written)
+#define SVFB_BADARG 3       // a NULL pointer, a negative length or 'outCap' <= 0
+
+inline int SalViewerFindBytes(const char* u8, int u8Len, int enc, unsigned int codePage,
+                              char* out, int outCap, int* outLen)
+{
+    if (outLen != NULL)
+        *outLen = 0;
+    if (u8 == NULL || u8Len < 0 || out == NULL || outCap <= 0 || outLen == NULL)
+        return SVFB_BADARG;
+    out[0] = 0;
+    if (enc == 0 && (codePage == CP_UTF8 || (codePage == CP_ACP && GetACP() == CP_UTF8)))
+        enc = 1; // the viewer draws code page 65001 content as UTF-8 (feature 398)
+    if (enc != 0 || u8Len == 0)
+    {
+        if (u8Len >= outCap)
+            return SVFB_TOOLONG;
+        memcpy(out, u8, (size_t)u8Len);
+        out[u8Len] = 0;
+        *outLen = u8Len;
+        return SVFB_OK;
+    }
+    // UTF-8 -> UTF-16; a lone surrogate (WTF-8) or a byte that is not UTF-8 fails here: no code
+    // page holds such a character
+    int wLen = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, u8, u8Len, NULL, 0);
+    if (wLen <= 0)
+        return SVFB_NOTINCODEPAGE;
+    wchar_t* w = (wchar_t*)HeapAlloc(GetProcessHeap(), 0, (size_t)wLen * 2 * sizeof(wchar_t));
+    if (w == NULL)
+        return SVFB_TOOLONG; // no memory: refused like a text that does not fit, nothing searched
+    wchar_t* back = w + wLen;
+    int ret = SVFB_NOTINCODEPAGE;
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, u8, u8Len, w, wLen) == wLen)
+    {
+        // WC_NO_BEST_FIT_CHARS: a look-alike ('č' -> 'c' in 1252) would be another word; some code
+        // pages refuse the flag - then without it, the round trip below decides
+        BOOL usedDefault = FALSE;
+        int n = WideCharToMultiByte(codePage, WC_NO_BEST_FIT_CHARS, w, wLen, NULL, 0, NULL, &usedDefault);
+        BOOL withFlags = TRUE;
+        if (n <= 0)
+        {
+            withFlags = FALSE;
+            usedDefault = FALSE;
+            n = WideCharToMultiByte(codePage, 0, w, wLen, NULL, 0, NULL, NULL);
+        }
+        if (n > 0 && !usedDefault)
+        {
+            if (n >= outCap)
+                ret = SVFB_TOOLONG;
+            else
+            {
+                char* tmp = (char*)HeapAlloc(GetProcessHeap(), 0, (size_t)n);
+                if (tmp == NULL)
+                    ret = SVFB_TOOLONG;
+                else
+                {
+                    usedDefault = FALSE;
+                    int m = withFlags ? WideCharToMultiByte(codePage, WC_NO_BEST_FIT_CHARS, w, wLen, tmp, n, NULL, &usedDefault)
+                                      : WideCharToMultiByte(codePage, 0, w, wLen, tmp, n, NULL, NULL);
+                    if (m == n && !usedDefault &&
+                        MultiByteToWideChar(codePage, 0, tmp, n, back, wLen) == wLen &&
+                        memcmp(back, w, (size_t)wLen * sizeof(wchar_t)) == 0)
+                    {
+                        bool nul = false;
+                        for (int i = 0; i < n; i++)
+                            if (tmp[i] == 0)
+                                nul = true;
+                        if (!nul) // a NUL byte would end the search text (the viewer's Set takes a string)
+                        {
+                            memcpy(out, tmp, (size_t)n);
+                            out[n] = 0;
+                            *outLen = n;
+                            ret = SVFB_OK;
+                        }
+                    }
+                    HeapFree(GetProcessHeap(), 0, tmp);
+                }
+            }
+        }
+    }
+    HeapFree(GetProcessHeap(), 0, w);
+    return ret;
+}
