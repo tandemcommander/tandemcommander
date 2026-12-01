@@ -47,6 +47,8 @@ Every message of the Narrative view says concretely, in plain language, what the
 - The messages may be composed by AI (the app's existing `claude -p` runner); this replaces the "deterministic rules, no AI" choice of feature 438 (spec FR-012), and the README's "no AI, nothing leaves the machine" description of the view is updated to match - the best description cannot be composed by fixed rules (2026-12-01)
 - The AI writes each message directly in the chosen narrative language (English / Czech); it is not written in English and then translated - one step and natural wording in each language (2026-12-01)
 - The AI does not merely restate what the run did: it analyses it and describes and explains it better, so that the maintainer understands what is going on and why (2026-12-01)
+- The descriptions use a cheap, fast model (Haiku 5.5, `claude-haiku-5-5`), are cached by the content of the bubble (the same bubble is never described twice), and are capped at 1 USD per run; once the cap is reached, further bubbles are not described - cost stays bounded over long runs (2026-12-01)
+- A bubble shows today's fixed sentence at once and silently replaces it with the AI description when that arrives; if the AI fails, is unavailable, the cap is reached, or the description has not arrived yet, the fixed sentence stays - the view is never empty and never waits (2026-12-01)
 
 ## Log
 
@@ -58,3 +60,4 @@ Every message of the Narrative view says concretely, in plain language, what the
 - 2026-12-01 — planning conversation, auto-applied: The maintainer's answers to questions 1 and 2 (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: Decision 1: applies to every kind of message (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: The maintainer's answers (2026-12-01): AI yes, written directly in the chosen language, AI analyses and explains
+- 2026-12-01 — planning conversation, auto-applied: The maintainer agreed to model, cache, cap and fallback (2026-12-01)
