@@ -3,7 +3,7 @@
 **Feature Branch**: `438-live-run-narrative`
 **Created**: 2026-12-01
 **Status**: Draft
-**Input**: User description: "Backlog item live-run-a-narrative-view-that-tells-the-run-as-a-plain - implement exactly what it describes (Live run: a Narrative view that tells the run as a plain-language story in bubbles)."
+**Input**: User description: "Backlog item live-run-a-narrative-view-that-tells-the-run-as-a-plain - implement exactly what it describes (Live run: a Narrative view that tells the run as a plain-language story in bubbles)." From backlog item live-run-a-narrative-view-that-tells-the-run-as-a-plain.
 
 **Continues**: feature 436 (branch `436-live-run-narrative`), a run that stopped after its third
 review found a MUST against the stricter first wording of decision 2 ("messages already shown are
