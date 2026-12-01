@@ -37,7 +37,7 @@ REFUSED_FLAGS = {"dontcopy", "external", "skipifsourcedoesntexist", "uninsneveru
                  "onlyifdoesntexist", "recursesubdirs", "deleteafterinstall", "sharedfile"}
 PP_IF = re.compile(r"#\s*if", re.IGNORECASE)        # #if, #ifdef, #ifndef, "# ifdef" (ISPP allows the space)
 PP_ENDIF = re.compile(r"#\s*endif", re.IGNORECASE)
-CONTINUED = re.compile(r"[ \t]\\$")                 # ISPP's line continuation (see logical_lines)
+CONTINUED = re.compile(r".[ \t]\\$")                # ISPP's line continuation, on the raw line (see logical_lines)
 
 
 def short_name(path):
@@ -51,18 +51,19 @@ def short_name(path):
 
 
 def logical_lines(text):
-    """The script's lines with ISPP line continuations joined. ISPP (measured with ISCC 7, review 4)
-    continues a line only when it ends in a space or tab followed by a backslash, with nothing after
-    it; a path that ends in a backslash ("..\\doc\\") or a backslash followed by spaces does not. The
-    test is made on the line without its leading whitespace, which ISPP drops from a continued line
-    (review 5: a line of only a tab and a backslash ends a continuation; "{app}\\s \\" + "    ub" is
-    "{app}\\s ub"). Lines end at LF only (the file is read with universal newlines, so CR LF and a lone CR
-    end a line too); FF, VT, NEL, U+2028 are ordinary characters for ISCC (review 5), so no splitlines()."""
+    """The script's lines with ISPP line continuations joined, as ISPP does it (measured with ISCC 7
+    and #expr SaveToFile in reviews 4-6, 34 cases): a physical line is continued when the raw line,
+    leading blanks included, ends in a space or tab followed by a backslash with at least one character
+    before that blank - so "; note \\", "x \\" and two spaces + "\\" continue, while "\\" alone, one
+    blank + "\\", a path that ends in a backslash ("..\\doc\\") and a backslash followed by blanks do
+    not. A continued line's leading blanks are dropped ("{app}\\s \\" + "    ub" is "{app}\\s ub").
+    Lines end at LF only (the file is read with universal newlines, so CR LF and a lone CR end a line
+    too); FF, VT, NEL, U+2028 are ordinary characters for ISCC (review 5), so no splitlines()."""
     out, cur = [], None
     for raw in text.split("\n"):
         line = raw.lstrip(" \t")
         cur = line if cur is None else cur + line
-        if CONTINUED.search(line):
+        if CONTINUED.search(raw):
             cur = cur[:-1]
             continue
         out.append(cur)

@@ -1,5 +1,5 @@
 installer licence probe (after) - script D:\Projects\tandemcommander\setup\tandemcommander.iss
-C0 PASS tandemcommander.iss: ISCC exit 0 in 3,6 s 
+C0 PASS tandemcommander.iss: ISCC exit 0 in 3,7 s 
 L4 PASS install exit code 0
 L1 PASS 9 expected; missing: ; differ: 
 L2 PASS ZIP set 9, installed 9; differences: 

@@ -18,6 +18,8 @@ Writes variants of setup/tandemcommander.iss into a temporary folder and runs th
           after it is seen); a VT before "; Tasks:" does not split the line -> exit 1 each
   slashes (review 5): a // comment that contains "; Source: ..." is not an entry -> exit 0
   lead    (review 5): logical_lines drops the leading blanks of a continued line, as ISPP does
+  twosp, twotab (review 6): a continued comment, then a line of two spaces (two tabs) and a backslash:
+          ISPP continues again and swallows the 7-Zip licence entry -> exit 1 each
   short   (review 3) a file that only its 8.3 short name matches the wildcard -> reported (NOT DRIVEN
           when %TEMP%'s volume keeps no short names)
 Every variant must change the script (asserted). Prints one line per variant and
@@ -75,6 +77,10 @@ def main():
         ("tabend", text.replace(NOTICE, "; note \\\n\t\\\n" + EXTRA + NOTICE), 1),
         ("vt", text.replace(SEVEN, SEVEN.replace("; Flags: ignoreversion", "\x0b; Tasks: desktopicon; Flags: ignoreversion")), 1),
         ("slashes", text.replace(NOTICE, "// an old entry; " + EXTRA + NOTICE), 0),
+        # review 6: a line of two blanks and a backslash continues (ISPP tests the raw line): the comment swallows
+        # the 7-Zip licence entry, which is then not installed
+        ("twosp", text.replace(SEVEN, "; the two 7-Zip texts \\\n  \\\n" + SEVEN), 1),
+        ("twotab", text.replace(SEVEN, "; the two 7-Zip texts \\\n\t\t\\\n" + SEVEN), 1),
     ]
     ok = True
     with tempfile.TemporaryDirectory(prefix="tc441chk_") as tmp:
