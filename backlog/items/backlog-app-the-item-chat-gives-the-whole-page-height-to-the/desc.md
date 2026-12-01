@@ -34,6 +34,11 @@ By reading, at 63b13e7c (branch `446-viewer-find-codepage`):
 
 The maintainer may attach screenshots later.
 
+Screenshots attached by the maintainer (2026-12-01):
+
+- `explorer_jyy2CI8MN0.png` (window about 1180 px wide, description unfolded): the item block takes about the upper 43 % of the height with its own scroll bar; below it the empty transcript and the composer. The whole column (block, transcript, composer) sits at the left edge of the main area with about 640 px empty on the right, although `.reading-column` has `margin-inline: auto` - the block's scroll bar spans the full width, so the main area is wide and the centring does not take effect (cause not measured).
+- `chrome_Ai8x7AKCBO.png` (window about 560 px wide, description folded): even folded, the block takes about 30 % of the height; the field grid breaks values mid-word ("2026-11-02 / 2026- / 11-02", "branch 446- / viewer-find- / codepage"); the composer's text field is about 370 px wide.
+
 ## Expected
 
 - On the item chat page (`/items/$slug/chat`) the conversation (transcript and composer) takes the whole height of the app's main area below the frame; the item's field grid, the description toggle and the unfolded description are no longer shown there (the item page, linked from the chat, keeps them).
@@ -46,3 +51,4 @@ The maintainer may attach screenshots later.
 - 2026-12-01 — created (source manual)
 - 2026-12-01 — attached explorer_jyy2CI8MN0.png (150.7 KB)
 - 2026-12-01 — attached chrome_Ai8x7AKCBO.png (92.9 KB)
+- 2026-12-01 — planning conversation: Records what the maintainer's screenshots show, including the column not being centred.
