@@ -183,3 +183,27 @@ modelled (exotic; the probe's L2 would catch what it hides).
 
 After the fix: `.\build.cmd` -> guard OK, `BUILD SUCCEEDED`; encoding guard `TOTAL: 0 finding(s)`;
 probe `result_after.txt` 0 FAIL.
+
+### Review 5 (independent, refute-first; covered the fix of review 4)
+
+No MUST, no SHOULD. The reviewer compared `logical_lines` with ISPP's own output (`#expr SaveToFile`,
+`/O-`) on LF and CRLF scratch scripts: agreement for space / tab + backslash, `..\doc\`, `\`, a
+backslash followed by a space, chains, continuations inside quotes, `//` comments, a trailing CR; for
+the real script the guard's `[Files]` entries equal ISPP's. The rows hidepath / hidesp / pathok fail
+on the guard of HEAD~1 as they should. Probe `rev5` 0 FAIL; on main's script 2 FAIL (L1, L2). NOTEs
+(sev <= 1), all **fixed here**:
+
+1. a continuation line of only a tab and a backslash: ISPP drops a line's leading whitespace before the
+   test, so it ends the continuation; the guard kept joining (hid the next entry);
+2. ISPP drops the leading blanks of a continued line ("{app}\s \" + "    ub" = "{app}\s ub"), the guard
+   kept them (a false failure);
+3. `splitlines()` split at FF / VT / FS / NEL / U+2028 / U+2029, which ISCC treats as ordinary
+   characters (a VT before `; Tasks:` hid the condition) -> `split("\n")` after universal newlines;
+4. a `//` comment line containing `; Source: ...` was read as an entry (a false failure) -> skipped;
+5. `closing-report.md` - written at closing (step 8).
+
+`logical_lines` now strips each physical line's leading spaces / tabs and tests the continuation on
+that. New rows tabend, vt (exit 1), slashes (exit 0), lead (`logical_lines` directly): `NEGATIVES: PASS`
+(24 rows). Negative control: with the guard of HEAD (`git stash push tools/check_licence_files.py`) the
+four new rows FAIL (tabend / vt exit 0, slashes exit 1, lead keeps the blanks) - restored after.
+After: `.\build.cmd` -> guard OK, `BUILD SUCCEEDED`; encoding guard `TOTAL: 0 finding(s)`; probe 0 FAIL.
