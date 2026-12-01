@@ -45,3 +45,14 @@
 
 - `RegExp.GetPattern()` would hold code-page bytes after the fix; the message template is UTF-8
   (127), so the message shows `FindDialog.Text` (the typed pattern) instead.
+
+## R7 - Review 1 (MUST 1): UTF-8 files shown as code-page content
+
+- The viewer's detection (`ViewerDetectEncoding`) reads only the first 10,000 bytes; a UTF-8 file
+  without a BOM whose start is ASCII is shown as code-page content. Before 446 its UTF-8 text was
+  found (the UTF-8 bytes were searched). Decision: for code-page content the UTF-8 bytes are a
+  second pass when the code-page form finds nothing, and the only pass when the code page cannot
+  hold the text; R5's refusal without searching is replaced by the not-found message with the
+  reason and the way out (Convert menu, UTF-8). Rationale: constitution II.
+- Double-byte ANSI code pages and regular expressions: `regexp.cpp` parses bytes (META
+  `^$.[()|?+*` and backslash); a converted pattern whose trail byte is syntax keeps its UTF-8 bytes.

@@ -1400,7 +1400,7 @@ STRINGTABLE
 
  IDS_FIND_NOMATCH, "Cannot find the string '%s'."
  IDS_FIND_NOREGEXPMATCH, "Cannot find a match for the regular expression '%s'."
- IDS_VIEWERFIND_NOTINCP, "Cannot search for '%s': it holds characters that the code page this file is shown in cannot show."
+ IDS_VIEWERFIND_NOTINCP, "Cannot find '%s'. It holds characters that the code page this file is shown in cannot show; if the file is in UTF-8, choose UTF-8 in the Convert menu."
 
 //
 // plural strings -- begin

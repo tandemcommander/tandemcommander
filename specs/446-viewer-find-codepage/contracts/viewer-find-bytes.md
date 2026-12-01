@@ -17,13 +17,24 @@ int SalViewerFindBytes(const char* u8, int u8Len, int enc, unsigned int codePage
 | `enc == 0`: the bytes (+ NUL) do not fit `outCap` | `SVFB_TOOLONG`, nothing written (never cut) |
 | `enc == 0`: otherwise | the bytes in `codePage`, NUL-terminated, `*outLen` without the NUL; decoding them back gives the same UTF-16 |
 
-Caller (viewer `CM_FINDNEXT` / `CM_FINDPREV` / `CM_FINDSET`, `CViewerWindow::PrepareFindPattern`):
+`SalViewerFindRegexSafe(bytes, len, codePage)`: FALSE when a double-byte character's trail byte is
+regular expression syntax (`regexp.cpp` META `^$.[()|?+*` and backslash, plus a class's `]` / `-`);
+TRUE for a single-byte code page, an empty or NULL text.
 
-- `SVFB_OK` -> `SearchData.Set` / `RegExp.Set` with the bytes, then the search as before;
-- `SVFB_NOTINCODEPAGE` -> message `IDS_VIEWERFIND_NOTINCP` with the typed text; nothing is
-  searched, the selection and the search position stay;
-- any other result (`SVFB_TOOLONG` - a code page never needs more bytes than UTF-8 for the same
-  characters, so only a failed allocation reaches it) -> `IDS_TOOLONGPATH`, the refusal feature
-  311 gives a Find text that does not fit; nothing is searched.
+Caller (viewer `CM_FINDNEXT` / `CM_FINDPREV` / `CM_FINDSET`, `CViewerWindow::PrepareFindPattern`,
+revised after review 1 MUST 1):
+
+- `SVFB_OK` (and, for a regular expression, `SalViewerFindRegexSafe`) -> `SearchData.Set` /
+  `RegExp.Set` with the code page bytes; for code page content whose form differs from the UTF-8
+  bytes, a second pass from the same place searches the UTF-8 bytes when the first finds nothing
+  (a UTF-8 file the viewer shows as code page content - detection reads only the first 10,000
+  bytes - was searched so before 446);
+- `SVFB_NOTINCODEPAGE` -> only the UTF-8 bytes are searched (as before 446, never a look-alike);
+  not found -> `IDS_VIEWERFIND_NOTINCP` ("Cannot find '%s'. It holds characters that the code
+  page this file is shown in cannot show; if the file is in UTF-8, choose UTF-8 in the Convert
+  menu.") instead of `IDS_FIND_NOMATCH` / `IDS_FIND_NOREGEXPMATCH`;
+- a regular expression that is not regex-safe, or any other result (`SVFB_TOOLONG` - a code page
+  never needs more bytes than UTF-8 for the same characters, so only a failed allocation reaches
+  it): the UTF-8 bytes, as before 446 (`TRACE_E` for the latter).
 
 Hex mode does not use the rule (`ConvertHexToString` as before).

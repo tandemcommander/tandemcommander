@@ -16,11 +16,16 @@
       upper         typed "CAFÉ", Case sensitive off. PASS = nothing asked, found "café"
       whole         typed "café", Whole words on. PASS = nothing asked, found "café"
       regexp        Regular expression "caf[éí] au". PASS = nothing asked, found "café au"
-      notcp-plain   typed "caf ж" (not in 1250). PASS = "Cannot search for ..." and no "Cannot find"
-      notcp-regexp  Regular expression "ж|café". PASS = "Cannot search for ..."
+      notcp-plain   typed "caf ж" (not in 1250). PASS = "Cannot find '...'. It holds characters that
+                    the code page ..." (not the plain "Cannot find the string")
+      notcp-regexp  Regular expression "ж|café". PASS = the same message
       bestfit       file "cafa au lait"; typed "cafā" (U+0101: in 1250 only as the look-alike "a").
-                    PASS = "Cannot search for ...", "cafa" never selected
+                    PASS = the same message, "cafa" never selected
       u8-word       UTF-8 file "café au lait"; typed "café". PASS = nothing asked, found "café"
+      u8late        UTF-8 file (no BOM): 200 lines of 60 "x", then "café au lait" - the viewer's
+                    detection reads only the start, so it shows the file as code page content
+                    (review 1, MUST 1); typed "café". PASS = nothing asked, found "café" (as before 446)
+      u8late-zhe    the same with "zhe жж"; typed "ж". PASS = nothing asked, found "ж"
       hex           "café au lait"; Hex "63 61 66 E9". PASS = nothing asked, Find again pre-fills
                     "63 61 66 E9"
     The code-page rows assume ANSI code page 1250 or 1252 (both hold é and í, neither ж nor ā
@@ -55,7 +60,8 @@ $Zhe = [string][char]0x0436
 $AMacron = [string][char]0x0101
 $Word = 'caf' + $EAcute
 $Text = $Word + ' au lait'
-$Refused = 'Cannot search for'
+$Refused = 'It holds characters that the code page this file is shown in cannot show'
+$Ascii = (('x' * 60) + "`r`n") * 200   # 12,400 bytes: past the viewer's 10,000-byte detection sample
 
 function Find-Btn([IntPtr]$Dlg, [int]$CtlId) {
     return (@([Drv098f]::Kids($Dlg) | Where-Object { [Drv098f]::Cls($_) -eq 'Button' -and [Drv098f]::GetDlgCtrlID($_) -eq $CtlId }) | Select-Object -First 1)
@@ -186,14 +192,16 @@ function Find-Row([string]$Case, [hashtable]$Cfg) {
             $want = "nothing asked, Find again pre-fills '{0}'" -f (Esc $Cfg.Again)
         }
         else {
-            $ok = ($shown -match [regex]::Escape($Refused)) -and ($shown -notmatch 'Cannot find') -and (-not $Cfg.Never -or $again -cne $Cfg.Never)
-            $want = "'$Refused ...', no 'Cannot find'"
+            $ok = ($shown -match [regex]::Escape($Refused)) -and ($shown -notmatch 'Cannot find the string|Cannot find a match') -and (-not $Cfg.Never -or $again -cne $Cfg.Never)
+            $want = "'... $Refused ...', not the plain 'Cannot find the string / a match'"
         }
         $ok = $ok -and (-not $script:RowFatal)
         Row $Case 'RUN' (V $ok) ("searched '{0}'; asked after OK: {1}; Find again pre-filled '{2}' (expected: {3})" -f (Esc $field), $shown, (Esc $again), $want)
         Close-View $id $view
     }
 }
+
+function Shown-AsAcp([string]$s) { return [Text.Encoding]::GetEncoding([int][Drv098f]::GetACP()).GetString([Text.Encoding]::UTF8.GetBytes($s)) }
 
 $Cases = [ordered]@{
     'seed'         = @{ File = $Text; Enc = 'acp'; SelectAll = $true; Expect = 'found'; Again = $Text }
@@ -205,7 +213,10 @@ $Cases = [ordered]@{
     'notcp-regexp' = @{ File = $Text; Enc = 'acp'; Field = ($Zhe + '|' + $Word); Regexp = $true; Expect = 'refused'; Never = $Word }
     'bestfit'      = @{ File = 'cafa au lait'; Enc = 'acp'; Field = ('caf' + $AMacron); Expect = 'refused'; Never = 'cafa' }
     'u8-word'      = @{ File = $Text; Enc = 'utf8'; Field = $Word; Expect = 'found'; Again = $Word }
-    'hex'          = @{ File = $Text; Enc = 'acp'; Field = '63 61 66 E9'; Hex = $true; Expect = 'found'; Again = '63 61 66 E9' }
+    # Find again pre-fills the selection as the viewer draws it: the UTF-8 bytes read in the code page
+    'u8late'       = @{ File = ($Ascii + $Text); Enc = 'utf8'; Field = $Word; Expect = 'found'; Again = (Shown-AsAcp $Word) }
+    'u8late-zhe'   = @{ File = ($Ascii + 'zhe ' + $Zhe + $Zhe); Enc = 'utf8'; Field = $Zhe; Expect = 'found'; Again = (Shown-AsAcp $Zhe) }
+    'hex'        = @{ File = $Text; Enc = 'acp'; Field = '63 61 66 E9'; Hex = $true; Expect = 'found'; Again = '63 61 66 E9' }
 }
 
 # ---- main --------------------------------------------------------------------------

@@ -119,3 +119,60 @@ No maintainer decisions in the item.
 - `.\build.cmd` / `.\build.cmd full` -> BUILD SUCCEEDED.
 - saltests -> 288,163 checks, 0 failed.
 - probes: find446 20 / 0, 398 14 / 0, 397 8 / 0.
+
+## Review
+
+### Review 1 (refute-first, general-purpose agent)
+
+Re-measured the defect on the installed 0.4.0 (ACP 1250: typed `café` in a 1250 file -> "Cannot
+find the string 'café'"); branch build current, saltests 288,163 / 0; the item has no decisions.
+
+- **MUST 1 - regression**: `ContentEncoding` is `VCE_LEGACY` for a UTF-8 file without a BOM whose
+  first 10,000 bytes (`RECOGNIZE_FILE_TYPE_BUFFER_LEN`, `ViewerDetectEncoding`) are ASCII (also a
+  forced Hex default or a NUL in the sample); before 446 its UTF-8 `café` / `ж` was found, after
+  446 converted to 1250 and missed / refused. Reviewer's rows (a copy of the probe under %TEMP%):
+  `u8late` and `u8late-zhe` found on 0.4.0, "Cannot find" / the refusal on the branch.
+  **Fixed**: `PrepareFindPattern(u8Form, &cpRefused, &u8Pass)` - code page content: the code page
+  form first, then (`goto FIND_PASS`, `FindOffset` back to `passStart`) the UTF-8 bytes from the
+  same place when the forms differ and the first pass found nothing (no ESC, no error, no
+  empty-match / bad-regexp message); a text the code page cannot hold is searched only as UTF-8
+  (as before 446, never a look-alike) and, not found, answered by `IDS_VIEWERFIND_NOTINCP`
+  reworded: "Cannot find '%s'. It holds characters that the code page this file is shown in cannot
+  show; if the file is in UTF-8, choose UTF-8 in the Convert menu." (the menu is "&Convert",
+  `IDS_VIEWERCODINGMENU`). Spec clarifications / FR-003 / FR-004 / SC-002 / User Story 2 revised
+  (constitution II decides: autonomous run, rule). Probe rows `u8late`, `u8late-zhe` added (12,400
+  ASCII bytes, then the word; Find again pre-fills the selection as the viewer draws it -
+  `cafĂ©`, `Đ¶`).
+- **NOTE 1 - double-byte code pages and regular expressions** (not a regression): `regexp.cpp`
+  parses bytes; a converted trail byte 5C / 5B / 5D ... is syntax. **Fixed** (severity <= 5):
+  `SalViewerFindRegexSafe` (META `^$.[()|?+*` + backslash + `]` `-`) - such a pattern keeps its
+  UTF-8 bytes; saltests: U+30BD (83 5C), U+30AF U+30FC (81 5B), 81 5D, 81 7C unsafe; 93 FA 96 7B
+  (`{` is no syntax there) and ASCII syntax safe.
+- **NOTE 2** - the message had no `MSGBOXEX_SILENT`: **fixed** - it is now the not-found message box
+  itself (same flags as "Cannot find").
+- **NOTE 3** - unreachable `SVFB_TOOLONG` showed `IDS_TOOLONGPATH`: **fixed** - any other result
+  falls back to the UTF-8 bytes (`TRACE_E`), no message.
+- **NOTE 4** - the shown code page is `CP_ACP` (a custom font with another charset would draw
+  another script): same assumption as 398, recorded in the spec's Assumptions; no change.
+
+After the fixes:
+
+- saltests `288173 checks, 0 failed` (10 new checks of the regex guard).
+- `find446_probe.ps1` -> `result_after.txt` **PASS 24, FAIL 0** (12 rows; the three not-holdable rows
+  answer the reworded message, `u8late` / `u8late-zhe` found).
+- Negative control of the second pass (`&& FALSE` on its condition, rebuilt, reverted) ->
+  `result_negcontrol_pass2.txt` (rows typed, u8late, u8late-zhe): PASS 5, FAIL 1 - `u8late`
+  "Cannot find the string 'café'."; `u8late-zhe` still found (the not-holdable text goes straight
+  to the UTF-8 bytes - that path is the first pass).
+- `result_negcontrol.txt` stays the first round's control (the viewer searching only the UTF-8
+  bytes, i.e. before 446: 8 code page rows FAIL); it predates the `u8late` rows and the rewording.
+- Regressions: 398 14 / 0, 397 8 / 0.
+- Translations: the English of 12358 changed - its `.origin` key `STRINGTABLE:93:12358` set to
+  `english_fallback` in all 8 languages, the old French pin removed; dry run 1 gap each (~150
+  characters), merge `--budget 4400`: DeepL 1,336 characters, 0 validation failures. Read back:
+  de "Die Datei enthält", fr "Ce fichier contient" and hu "a „%s” fájl" made the file (or a file
+  named by the text) hold the characters; ro left the menu name English ("Convert"); fr "page de
+  codes". Pinned de / fr / hu / ro (`_feature_446` note): the text holds them, fr "page de code"
+  (10811), ro "Converteste" (12043). cs / nl / sk / es read right (their Convert menu names match
+  12043). Merge again: 0 gaps; `slt --verify` byte-exact; layout drift none.
+- `.\build.cmd full` -> BUILD SUCCEEDED; encoding guard TOTAL: 0.

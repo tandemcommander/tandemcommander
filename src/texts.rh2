@@ -1725,7 +1725,7 @@
 
 #define IDS_FIND_NOMATCH              12353
 #define IDS_FIND_NOREGEXPMATCH        12354
-// feature 446: viewer Find - the text holds a character the code page the file is shown in cannot hold (free slot)
+// feature 446: viewer Find - not found; the text holds a character the code page the file is shown in cannot hold (free slot)
 #define IDS_VIEWERFIND_NOTINCP        12358
 
 #define IDS_CLEARHISTORY_CNFRM        12355

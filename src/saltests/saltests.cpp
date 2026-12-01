@@ -29795,6 +29795,21 @@ static void TestViewerFindBytes446()
         CHECK(Find446(longU8, 0, 1250, &o) == SVFB_OK && o == std::string(100, '\xE9'));
     }
 
+    // (4b) review 1, NOTE 1: a double-byte character whose trail byte is regular expression syntax
+    CHECK(SalViewerFindRegexSafe("caf\xE9[a-z]*", 9, 1250));             // single-byte: always safe
+    CHECK(SalViewerFindRegexSafe(NULL, 0, 1250) && SalViewerFindRegexSafe("", 0, 932));
+    if (IsValidCodePage(932))
+    {
+        CHECK(Find446("\xE3\x82\xBD", 0, 932, &o) == SVFB_OK && o == "\x83\x5C"); // U+30BD: trail byte 5C '\'
+        CHECK(!SalViewerFindRegexSafe(o.data(), (int)o.size(), 932));
+        CHECK(SalViewerFindRegexSafe("\x93\xFA\x96\x7B", 4, 932));  // trail bytes FA, 7B ('{' is no syntax there)
+        CHECK(!SalViewerFindRegexSafe("\x83\x4E\x81\x5B", 4, 932)); // U+30AF U+30FC: 81 5B, the 5B a '['
+        CHECK(!SalViewerFindRegexSafe("\x81\x5D", 2, 932));         // ']'
+        CHECK(!SalViewerFindRegexSafe("\x81\x7C", 2, 932));         // '|'
+        CHECK(SalViewerFindRegexSafe("a\\[b]", 5, 932));                       // ASCII syntax itself is fine
+        CHECK(SalViewerFindRegexSafe("\x83", 1, 932));                         // a lead byte at the end
+    }
+
     // (5) bad arguments
     {
         char b[8];

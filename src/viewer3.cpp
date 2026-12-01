@@ -116,48 +116,55 @@ void CViewerWindow::SetViewerCaption()
 // CViewerWindow
 //
 
-BOOL CViewerWindow::PrepareFindPattern()
+void CViewerWindow::PrepareFindPattern(BOOL u8Form, BOOL* cpRefused, BOOL* u8Pass)
 {
+    *cpRefused = FALSE;
+    *u8Pass = FALSE;
     if (FindDialog.Text[0] == 0)
-        return TRUE; // nothing to search for (the caller opens the dialog)
+        return; // nothing to search for (the caller opens the dialog)
     if (!FindDialog.Regular && FindDialog.HexMode)
     { // hex mode: the bytes typed, whatever the content's encoding (unchanged)
         char hex[FIND_TEXT_LEN];
         int len;
         ConvertHexToString(FindDialog.Text, hex, len);
         SearchData.Set(hex, len, 0);
-        return TRUE;
+        return;
     }
     // feature 446: the text (UTF-8) in the bytes the viewer's buffer holds for what it shows -
-    // for code page content the ANSI code page it draws in (after the Coding menu's table, which
-    // CodeCharacters applies to the buffer); before 446 the UTF-8 bytes were searched there and
-    // a non-ASCII word the viewer shows was "not found"
+    // for code page content the ANSI code page it draws in (after the Convert menu's table, which
+    // CodeCharacters applies to the buffer); before 446 only the UTF-8 bytes were searched there
+    // and a non-ASCII word the viewer shows was "not found"
+    const char* text = FindDialog.Text;
+    int textLen = (int)strlen(text);
     char bytes[FIND_TEXT_LEN];
     int len = 0;
-    int r = SalViewerFindBytes(FindDialog.Text, (int)strlen(FindDialog.Text), ContentEncoding, CP_ACP,
-                               bytes, (int)sizeof(bytes), &len);
-    if (r != SVFB_OK)
+    const char* use = text; // the UTF-8 bytes: UTF-8 content, the second pass, a refused form
+    if (!u8Form)
     {
-        if (r == SVFB_NOTINCODEPAGE)
-        {
-            char buff[1000];
-            // the text is UTF-8, so is the template (as IDS_FIND_NOMATCH, feature 127)
-            _snprintf_s(buff, _TRUNCATE, LoadStrU8(IDS_VIEWERFIND_NOTINCP), FindDialog.Text);
-            SalU8TrimIncompleteTail(buff);
-            SalMessageBox(HWindow, buff, LoadStr(IDS_FINDTITLE), MB_OK | MB_ICONINFORMATION);
+        int r = SalViewerFindBytes(text, textLen, ContentEncoding, CP_ACP, bytes, (int)sizeof(bytes), &len);
+        if (r == SVFB_OK && FindDialog.Regular && !SalViewerFindRegexSafe(bytes, len, CP_ACP))
+        { // a double-byte character's trail byte would be read as regular expression syntax
+            // (review 1, NOTE 1): the UTF-8 pattern, as before 446
         }
-        else // cannot happen with this buffer (a code page needs no more bytes than UTF-8), see salviewfind.h
+        else if (r == SVFB_OK)
         {
+            use = bytes;
+            // review 1, MUST 1: the viewer detects UTF-8 only in the start of the file, a UTF-8 file
+            // with a long ASCII beginning is shown as code page content - its UTF-8 text was found
+            // before 446, so a second pass searches the UTF-8 bytes when this form finds nothing
+            *u8Pass = ContentEncoding == VCE_LEGACY && (len != textLen || memcmp(bytes, text, (size_t)len) != 0);
+        }
+        else if (r == SVFB_NOTINCODEPAGE)
+            *cpRefused = TRUE; // never searched as a look-alike: only the UTF-8 bytes (as before 446)
+        else
+        { // cannot happen with this buffer (a code page needs no more bytes than UTF-8), see salviewfind.h
             TRACE_E("PrepareFindPattern: SalViewerFindBytes returned " << r);
-            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FINDTITLE), MB_OK | MB_ICONEXCLAMATION);
         }
-        return FALSE;
     }
     if (FindDialog.Regular)
-        RegExp.Set(bytes, 0); // an error is reported by SetFlags in CM_FINDNEXT
+        RegExp.Set(use, 0); // an error is reported by SetFlags in CM_FINDNEXT
     else
-        SearchData.Set(bytes, 0);
-    return TRUE;
+        SearchData.Set(use, 0);
 }
 
 void CViewerWindow::SetCodeType(int c)
@@ -1145,10 +1152,10 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
                 }
             }
-            // feature 446: the search bytes for the encoding shown now; a text the code page
-            // cannot hold was refused (told to the user) - nothing searched, selection kept
-            if (!PrepareFindPattern())
-                return 0;
+            // feature 446: the search bytes for the encoding shown now (code page content: the
+            // code page form first, then the UTF-8 bytes - see PrepareFindPattern)
+            BOOL cpRefused, u8Pass;
+            PrepareFindPattern(FALSE, &cpRefused, &u8Pass);
             BOOL forward = (LOWORD(wParam) != CM_FINDPREV) ^ (!FindDialog.Forward);
             WORD flags = (WORD)((FindDialog.CaseSensitive ? sfCaseSensitive : 0) |
                                 (forward ? sfForward : 0));
@@ -1179,6 +1186,10 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
             BOOL fatalErr = FALSE;
             FindingSoDonotSwitchToHex = TRUE; // during searching disable switching to "hex" when a line has more than 10000 characters
+            __int64 passStart = FindOffset;   // feature 446: where the second pass starts again
+
+        FIND_PASS: // feature 446: the second pass (the UTF-8 bytes in code page content) comes back here
+
             if (FindDialog.Regular)
             {
                 if (RegExp.SetFlags(flags))
@@ -1577,6 +1588,15 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
                 }
             }
+            if (found == -1 && u8Pass && !fatalErr && !escPressed && !noNotFound)
+            { // feature 446: the code page form found nothing - the UTF-8 bytes from the same place
+                // (a UTF-8 file the viewer shows as code page content was searched so before 446)
+                BOOL dummyRefused, dummyPass;
+                PrepareFindPattern(TRUE, &dummyRefused, &dummyPass);
+                u8Pass = FALSE;
+                FindOffset = passStart;
+                goto FIND_PASS;
+            }
             FindingSoDonotSwitchToHex = FALSE;
 
             // if the file was successfully opened, closing it is our responsibility
@@ -1610,8 +1630,12 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (!noNotFound)
                 {
                     char buff[5000];
-                    // the searched text is UTF-8, so is the template (feature 127)
-                    _snprintf_s(buff, _TRUNCATE, LoadStrU8(FindDialog.Regular ? IDS_FIND_NOREGEXPMATCH : IDS_FIND_NOMATCH), FindDialog.Text);
+                    // the searched text is UTF-8, so is the template (feature 127); feature 446: a
+                    // text the shown code page cannot hold says why (only its UTF-8 bytes were searched)
+                    int msgId = FindDialog.Regular ? IDS_FIND_NOREGEXPMATCH : IDS_FIND_NOMATCH;
+                    if (cpRefused)
+                        msgId = IDS_VIEWERFIND_NOTINCP;
+                    _snprintf_s(buff, _TRUNCATE, LoadStrU8(msgId), FindDialog.Text);
                     SalU8TrimIncompleteTail(buff);
                     SalMessageBox(HWindow, buff, LoadStr(IDS_FINDTITLE), MB_OK | MB_ICONINFORMATION | MSGBOXEX_SILENT);
                 }
