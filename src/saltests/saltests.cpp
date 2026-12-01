@@ -10495,6 +10495,11 @@ static void TestAutoUpdate420()
     CHECK(SalUpdLevelFromStored(FALSE, 0) == sulOffer && SalUpdLevelFromStored(TRUE, 0) == sulNotify &&
           SalUpdLevelFromStored(TRUE, 1) == sulOffer && SalUpdLevelFromStored(TRUE, 2) == sulAutomatic &&
           SalUpdLevelFromStored(TRUE, 3) == sulOffer && SalUpdLevelFromStored(TRUE, 0xFFFFFFFF) == sulOffer);
+    // feature 442: the level list is enabled only with the check on in an installed copy
+    CHECK(SalUpdLevelChoiceEnabled(TRUE, TRUE));
+    CHECK(!SalUpdLevelChoiceEnabled(TRUE, FALSE)); // an unpacked copy: only notifies
+    CHECK(!SalUpdLevelChoiceEnabled(FALSE, TRUE));
+    CHECK(!SalUpdLevelChoiceEnabled(FALSE, FALSE));
     CSalUpdRelease full = Upd420Parse("\"url\":\"" UPD420_API_7 "\",\"digest\":\"sha256:" UPD420_HEX "\",", &ok);
     CHECK(SalUpdAfterCheck(sulOffer, TRUE, TRUE, FALSE, full) == suacDownload);
     CHECK(SalUpdAfterCheck(sulAutomatic, TRUE, TRUE, FALSE, full) == suacDownload);

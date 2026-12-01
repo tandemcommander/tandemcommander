@@ -910,10 +910,13 @@ void CCfgPageGeneral::EnableControls()
     BOOL useTimeRes = IsDlgButtonChecked(HWindow, IDC_TIMERESOLUTION);
     EnableWindow(GetDlgItem(HWindow, IDE_TIMERESOLUTION), useTimeRes);
     EnableWindow(GetDlgItem(HWindow, IDC_ASYNCCOPYALG), Windows7AndLater);
-    // feature 420: the level applies only while the check is on
+    // feature 420: the level applies only while the check is on; feature 442: and only in a copy
+    // installed by the installer - one that cannot install only notifies (as the notification
+    // window decides, 421); the disabled list still shows the stored level and is not written
     BOOL check = IsDlgButtonChecked(HWindow, IDC_CHECKNEWVERSION) == BST_CHECKED;
-    EnableWindow(GetDlgItem(HWindow, IDC_UPDATELEVEL_LABEL), check);
-    EnableWindow(GetDlgItem(HWindow, IDC_UPDATELEVEL), check);
+    BOOL levelOn = SalUpdLevelChoiceEnabled(check, UpdInstall_IsEligible(NULL));
+    EnableWindow(GetDlgItem(HWindow, IDC_UPDATELEVEL_LABEL), levelOn);
+    EnableWindow(GetDlgItem(HWindow, IDC_UPDATELEVEL), levelOn);
 }
 
 INT_PTR

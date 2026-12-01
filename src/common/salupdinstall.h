@@ -57,6 +57,11 @@ inline CSalUpdLevel SalUpdLevelFromStored(BOOL present, DWORD value)
     return (CSalUpdLevel)value;
 }
 
+// feature 442: is the level list (Configuration > General, the update notification) enabled? It
+// means something only while the start-up check is on, and only in a copy installed by the
+// installer - a copy that cannot install updates can only notify, whatever level is stored
+inline BOOL SalUpdLevelChoiceEnabled(BOOL checkOn, BOOL eligible) { return checkOn && eligible; }
+
 //
 // ****************************************************************************
 // After a check: download or only notify?
