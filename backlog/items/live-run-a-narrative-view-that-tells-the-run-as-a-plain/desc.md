@@ -1,7 +1,7 @@
 ---
 title: Live run: a Narrative view that tells the run as a plain-language story in bubbles
 type: feature
-status: blocked
+status: open
 severity: 3
 area: tooling
 source: manual
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: review 3 found a MUST: a tab that loaded the language stamps earlier re-told bubbles another tab showed (decision 2); fixes for it are on the branch but not reviewed - the next run reviews and closes (feature 436, branch 436-live-run-narrative)
+reason: -
 ---
 
 # Live run: a Narrative view that tells the run as a plain-language story in bubbles
@@ -40,7 +40,7 @@ The view has a language control. A switch changes only the messages produced aft
 ## Decisions
 
 - The Narrative view's messages are written in a language the maintainer chooses in the app and may switch at any time - the maintainer wants to read the run's story in their own language (2026-11-30)
-- A language switch applies from the next message on; messages already shown are never re-translated - no retroactive translation is wanted (2026-11-30)
+- A language switch applies from the next message on; messages already shown keep their language where the view can tell (same tab, reload). Re-telling a bubble in the new language when another tab or a narrow race is involved is accepted - the maintainer does not want the feature held back by this detail; this replaces the stricter wording of 2026-11-30 ("never re-translated") (2026-12-01)
 - The chosen language is remembered in the app's settings and applies to every run, live or finished, and after a restart of the app - it is chosen once, not per run (2026-11-30)
 
 ## Log
@@ -50,3 +50,6 @@ The view has a language control. A switch changes only the messages produced aft
 - 2026-11-30 — planning conversation: Makes the language decisions testable.
 - 2026-11-30 — moved to Next position 1
 - 2026-12-01 — blocked: review 3 found a MUST: a tab that loaded the language stamps earlier re-told bubbles another tab showed (decision 2); fixes for it are on the branch but not reviewed - the next run reviews and closes (feature 436, branch 436-live-run-narrative)
+- 2026-12-01 — maintainer decision 2026-12-01: decision 2 relaxed - re-telling a bubble across tabs or in a narrow race is accepted; finish the feature
+- 2026-12-01 — unblocked: maintainer 2026-12-01: decision 2 relaxed (cross-tab re-telling accepted); the next run reviews the fixes on branch 436-live-run-narrative and closes the feature
+- 2026-12-01 — moved to Next position 1
