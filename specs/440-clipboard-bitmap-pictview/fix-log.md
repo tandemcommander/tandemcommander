@@ -265,5 +265,7 @@ guard cannot loop, cannot retry an undecodable image - and in practice never fir
 - NOTE 3 - a failed `OpenFile` resets the kept image's mirror flags, selection and comment before
   `PVOpenImageEx` (old, also for File > Open): recorded, not touched.
 
-After the fix: `.\build.cmd` -> `BUILD SUCCEEDED` (`pictview.spl` 14:11:49); `pv440_probe.ps1` ->
-PASS 7 / FAIL 0 / NOT DRIVEN 1 (`probe/result_after_r4.txt`).
+After the fix: `.\build.cmd` -> `BUILD SUCCEEDED` (`pictview.spl` 14:23:03, the flag's trailing
+comment moved above it for clang-format); `pv440_probe.ps1` -> PASS 7 / FAIL 0 / NOT DRIVEN 1
+(`probe/result_after_r4.txt`); `pv267_probe.ps1` on the 14:11:49 build (the same code) -> PASS 59 /
+FAIL 0 / NOT DRIVEN 7 (`probe/regress_pv267_r4.txt`) - the Exif turn after `OnPaint`'s load unchanged.
