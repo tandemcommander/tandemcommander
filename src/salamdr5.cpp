@@ -1441,11 +1441,11 @@ BOOL CSystemPolicies::LoadList(TDirectArray<char*>* list, HKEY hRootKey, const c
     return TRUE;
 }
 
-BOOL CSystemPolicies::FindNameInList(TDirectArray<char*>* list, const char* name)
+BOOL CSystemPolicies::FindNameInList(TDirectArray<char*>* list, const char* name, int nameLen)
 {
     int i;
     for (i = 0; i < list->Count; i++)
-        if (SalNameEqualOrdinalCI(list->At(i), -1, name, -1)) // feature 445: UTF-8 names, the file system's rule
+        if (SalNameEqualOrdinalCI(list->At(i), -1, name, nameLen)) // feature 445: UTF-8 names, the file system's rule
             return TRUE;
     return FALSE;
 }
@@ -1460,25 +1460,23 @@ BOOL CSystemPolicies::GetMyCanRun(const char* fileName)
     // skip spaces from the left
     while (*p != 0 && *p == ' ')
         p++;
-    if (strlen(p) >= MAX_PATH)
-        return RestrictRun == 0; // forbid execution if only selected commands are allowed to run (this one could not be separated from the command line)
-    char name[MAX_PATH];
-    lstrcpyn(name, p, MAX_PATH);
     // trim spaces from the right
-    char* p2 = name + strlen(name) - 1;
-    while (p2 >= name && *p2 == ' ')
-    {
-        *p2 = 0;
-        p2--;
-    }
+    size_t len = strlen(p);
+    while (len > 0 && p[len - 1] == ' ')
+        len--;
+    // feature 445 (review 3): the name is compared whole, however long - a name of MAX_PATH bytes or more
+    // (about 87 CJK letters in UTF-8) skipped the DisallowRun list before (RestrictRun refused it, as it
+    // still does when the name is not listed)
+    if (len > INT_MAX)
+        return RestrictRun == 0 && DisallowRun == 0;
     if (DisallowRun != 0)
     {
-        if (FindNameInList(&DisallowRunList, name))
+        if (FindNameInList(&DisallowRunList, p, (int)len))
             return FALSE;
     }
     if (RestrictRun != 0)
     {
-        if (!FindNameInList(&RestrictRunList, name))
+        if (!FindNameInList(&RestrictRunList, p, (int)len))
             return FALSE;
     }
     return TRUE;

@@ -1,6 +1,6 @@
 env445_probe (feature 445) after
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-01 19:52; registry key existed True; ACP 1250
+Date    : 2026-12-01 20:03; registry key existed True; ACP 1250
 
 ASCII      READ   PASS        got 15 units, '?' x0: 0070 006C 0061 0069 006E 002D 0076 0061 006C 0075 0065 002D ...
 CJK        READ   PASS        got 99 units, '?' x0: 0043 003A 005C 0074 0063 0034 0034 0035 005C 4E01 4E02 4E03 ...
@@ -17,8 +17,9 @@ POLICY-OK  RUN    PASS        typed copy nul "pol-OK.flag"; flag created: True; 
 POLICY-CZ  RUN    PASS        typed tc445\u0159.cmd; flag created: False; windows: [#32770 'Restrictions'] [Static id=2477] This operation has been canceled due to restrictions in effect on this computer. Please contact your system administrator. | [Button id=1] OK | [Button id=9] Help
 POLICY-CJK RUN    PASS        typed tc445\u4E2D\u6587.cmd; flag created: False; windows: [#32770 'Restrictions'] [Static id=2477] This operation has been canceled due to restrictions in effect on this computer. Please contact your system administrator. | [Button id=1] OK | [Button id=9] Help
 POLICY-TEN RUN    PASS        typed tc445ten.cmd; flag created: False; windows: [#32770 'Restrictions'] [Static id=2477] This operation has been canceled due to restrictions in effect on this computer. Please contact your system administrator. | [Button id=1] OK | [Button id=9] Help
+POLICY-LONG RUN    PASS        typed tc445\u4E01\u4E02\u4E03\u4E04\u4E05\u4E06\u4E07\u4E08\u4E09\u4E0A\u4E0B\u4E0C\u4E0D\u4E0E\u4E0F\u4E10\u4E11\u4E12\u4E13\u4E14\u4E15\u4E16\u4E17\u4E18\u4E19\u4E1A\u4E1B\u4E1C\u4E1D\u4E1E\u4E1F\u4E20\u4E21\u4E22\u4E23\u4E24\u4E25\u4E26\u4E27\u4E28\u4E29\u4E2A\u4E2B\u4E2C\u4E2D\u4E2E\u4E2F\u4E30\u4E31\u4E32\u4E33\u4E34\u4E35\u4E36\u4E37\u4E38\u4E39\u4E3A\u4E3B\u4E3C\u4E3D\u4E3E\u4E3F\u4E40\u4E41\u4E42\u4E43\u4E44\u4E45\u4E46\u4E47\u4E48\u4E49\u4E4A\u4E4B\u4E4C\u4E4D\u4E4E\u4E4F\u4E50\u4E51\u4E52\u4E53\u4E54\u4E55\u4E56\u4E57\u4E58\u4E59\u4E5A.cmd; flag created: False; windows: [#32770 'Restrictions'] [Static id=2477] This operation has been canceled due to restrictions in effect on this computer. Please contact your system administrator. | [Button id=1] OK | [Button id=9] Help
 HKCU\Software\TC445Probe (created by the probe) removed: True
 HKCU\Environment: probe values left 0
 Registry: restored; identical=True; SHA-256 before 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361 / after 33887CDBBC401BDC9DE8AB0B9E5AFD30E67510DE96618C965586A17FFFDD2361
 
-Rows: PASS 15, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 16, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
