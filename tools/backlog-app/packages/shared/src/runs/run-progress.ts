@@ -91,8 +91,8 @@ export interface ProgressEstimate {
 }
 
 /**
- * Whole minutes of a positive duration, rounded down as the dashboard's `28 min 48 s` reads (a lower
- * 439 review 1), at least 1.
+ * Whole minutes of a positive duration, rounded down, as the dashboard's `28 min 48 s` reads
+ * (439 review 1), at least 1.
  *
  * @param seconds - The duration.
  * @returns `N min`.
@@ -175,9 +175,9 @@ export function estimateProgress(input: ProgressInput): ProgressEstimate {
   let phaseFraction = 0;
   let basis = basisHistory;
   let overrun: PhaseOverrun | null = null;
-  // The least time left of a phase measured by time: the rest of its usual length and the usual
+  // The usual time left of a phase measured by time: the rest of its usual length and the usual
   // time of the phases after it (439 review 1: an own-pace figure below it jumped up at the overrun).
-  let leastLeft: number | null = null;
+  let usualLeft: number | null = null;
   if (input.phase === "implement" && input.tasks && input.tasks.total > 0) {
     phaseFraction = Math.min(1, input.tasks.done / input.tasks.total);
     basis = `${basisHistory}; tasks ${input.tasks.done}/${input.tasks.total}`;
@@ -191,7 +191,7 @@ export function estimateProgress(input: ProgressInput): ProgressEstimate {
     if (inPhase > phaseExpected) {
       overrun = { phase: input.phase, overSeconds: inPhase - phaseExpected, afterSeconds };
     } else {
-      leastLeft = phaseExpected - inPhase + afterSeconds;
+      usualLeft = phaseExpected - inPhase + afterSeconds;
     }
   }
   const fraction = Math.min(0.99, before + weight * phaseFraction);
@@ -218,8 +218,8 @@ export function estimateProgress(input: ProgressInput): ProgressEstimate {
     basis = `${basis}; own pace`;
   }
   expectedTotal = Math.max(expectedTotal, elapsed * 1.02 + 60);
-  if (leastLeft !== null && elapsed + leastLeft > expectedTotal) {
-    expectedTotal = elapsed + leastLeft;
+  if (usualLeft !== null && elapsed + usualLeft > expectedTotal) {
+    expectedTotal = elapsed + usualLeft;
     basis = `${basis}; not below the usual time of the steps left`;
   }
   const remaining = Math.max(0, expectedTotal - elapsed);

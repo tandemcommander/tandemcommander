@@ -68,7 +68,7 @@ function cut(line: string): string {
 
 /**
  * The remaining time of the phase line: an estimate, or - when the phase is over its usual time
- * (feature 439) - the estimate's own statement of it (the phase, the excess, the least time left
+ * (feature 439) - the estimate's own statement of it (the phase, the excess, the usual time
  * after it), never a figure that stands still.
  *
  * @param progress - The estimate.

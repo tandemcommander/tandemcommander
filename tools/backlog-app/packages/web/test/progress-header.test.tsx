@@ -4,7 +4,7 @@
 /**
  * @file Component test of the run dashboard's head and its one-line summary when a phase is over its
  * usual time (feature 439): a review lasting three times its share showed "≈ 11 min" remaining for
- * half an hour; now the head says "over by", the usual time after the phase and "or later", and the
+ * half an hour; now the head says "over by", the usual time after the phase and "usually ≈", and the
  * summary line names the excess. Within its time a phase keeps the "≈" estimate.
  */
 
@@ -48,12 +48,12 @@ function liveRun(): Run {
 /**
  * Renders the head and the summary line of the run at a time.
  *
- * @param inReviewSeconds - Seconds since the review began.
+ * @param inReviewSeconds - Seconds since the phase began.
+ * @param phase - The phase (review unless given).
  * @returns The estimate shown.
  */
-function show(inReviewSeconds: number) {
+function show(inReviewSeconds: number, phase: Phase = "review") {
   const run = liveRun();
-  const phase: Phase = "review";
   const timeline = [
     { phase: "implement" as Phase, at: "2026-11-07T11:00:00Z" },
     { phase, at: new Date(REVIEW_AT).toISOString() },
@@ -98,11 +98,12 @@ describe("the run head when a phase is over its usual time", () => {
     expect(remaining).toContain("usually 7 min 12 s after Review");
     expect(remaining).not.toContain("at least");
     expect(remaining).not.toContain("≈");
-    expect(cell("Expected end")).toMatch(/^≈ .* or later$/);
+    expect(cell("Expected end")).toMatch(/^usually ≈ \d/);
+    expect(cell("Expected end")).not.toMatch(/or later|not before/);
     expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toContain(
-      "review over its usual time by 28 min 48 s",
+      "Review over its usual time by 28 min 48 s",
     );
-    expect(screen.getByLabelText("Run in short").textContent).toContain("review over by 28 min 48 s");
+    expect(screen.getByLabelText("Run in short").textContent).toContain("Review over by 28 min 48 s");
     expect(screen.getByText(/^Estimate:/).textContent).toContain("estimate exceeded");
   });
 
@@ -113,5 +114,12 @@ describe("the run head when a phase is over its usual time", () => {
     expect(cell("Expected end")).toMatch(/^≈ /);
     expect(screen.getByLabelText("Run in short").textContent).toMatch(/≈ .* left/);
     expect(screen.getByText(/^Estimate:/).textContent).not.toContain("exceeded");
+  });
+
+  it("names the end of the last step instead of a time when it is over", () => {
+    const progress = show(3 * 7200 * 0.02, "merge");
+    expect(progress.overrun?.afterSeconds).toBe(0);
+    expect(cell("Remaining")).toBe("over by 4 min 48 s");
+    expect(cell("Expected end")).toBe("when Merge ends");
   });
 });

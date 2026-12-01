@@ -49,7 +49,7 @@ share and compare with the value measured at `10bb40ce` (93 %, 11.5 min remainin
    "over by" figure has grown by ten minutes (it never stands still while the phase goes on).
 3. **Given** the live dashboard of that run, **When** the maintainer looks at the progress head and
    the one-line summary above the views, **Then** the *Remaining* cell reads "over by N min" with
-   the time after the phase as "usually" text, and *Expected end* reads "≈ HH:MM or later" instead
+   the time after the phase as "usually" text, and *Expected end* reads "usually ≈ HH:MM" instead
    of "≈ HH:MM".
 
 ---
@@ -115,7 +115,7 @@ phase line.
   with the excess (time in the phase minus the phase's expected length).
 - **FR-002**: In that state the remaining time MUST be the usual time of the phases after the
   current one (their shares of the expected duration), presented as what usually follows (never as a bound);
-  the expected end MUST be presented as "≈ that time or later". The figure MUST NOT be derived from the run's own
+  the expected end MUST be presented as "usually ≈" that time. The figure MUST NOT be derived from the run's own
   pace (the projection that stalls).
 - **FR-003**: In that state the basis text MUST say that the estimate is exceeded, name the phase
   and the excess in minutes, name what the remaining time is (the usual time after the phase), and
@@ -124,7 +124,7 @@ phase line.
   the cap exactly at the phase's expected length.
 - **FR-005**: The live dashboard's progress head (*Remaining*, *Expected end*, the progress bar's
   spoken text, the basis line) and the one-line run summary MUST show the overrun state in words
-  ("over by N min", "usually N min after <phase>", "≈ HH:MM or later") instead of an "≈" figure.
+  ("over by N min", "usually N min after <phase>", "usually ≈ HH:MM") instead of an "≈" figure.
 - **FR-006**: The run snapshot sent with the item conversation MUST show the overrun state in the
   same terms.
 - **FR-007**: Everything else MUST keep today's behaviour: the implement phase with tasks, triage

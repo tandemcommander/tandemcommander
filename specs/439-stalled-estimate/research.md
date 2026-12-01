@@ -27,7 +27,7 @@
 
 - Decision: `afterSeconds = expectedBase x (sum of the weights of the phases after the current one)`;
   `remainingSeconds = afterSeconds`, `expectedTotalSeconds = elapsed + afterSeconds`,
-  `expectedEndMs = now + afterSeconds`. Displays mark it as "usually" / "or later" - not a bound (review 2).
+  `expectedEndMs = now + afterSeconds`. Displays mark it as "usually" - not a bound (reviews 2 and 3).
 - Rationale: honest about what it is - the later phases at their usual length; a run faster than
   the median ends sooner, so it is never called a bound.
 - Alternatives: scale by the run's pace (elapsed / expected) - rejected: the same projection that
