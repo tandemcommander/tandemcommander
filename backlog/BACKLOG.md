@@ -17,7 +17,6 @@ Last triaged: 2026-12-01
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [The portable registry-site check does not scan the plug-ins](items/portable-regsites-check-skips-plugins/desc.md) | tech-debt | 4 | tooling | 443 |
 
 ## Next
 
