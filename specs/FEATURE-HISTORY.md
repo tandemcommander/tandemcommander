@@ -29,7 +29,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
-| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445 |
+| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403 |
@@ -7682,3 +7682,35 @@ a few early ones are out of sequence).
   variant 19 / 0; saltests 288,122 / 0 (`TestEnvDiff445`, the old lookup as negative control); four
   refute-first reviews (MUST 0; review 2 SHOULD 1 - COMSPEC left to its item, SHOULD 2 - the policy lists
   fixed; review 3 NOTEs 2-4 fixed; review 4 NOTE 1 - its RestrictRun probe added).
+- 446-viewer-find-codepage: the internal viewer's Find searched the field's UTF-8 bytes also in a
+  file it shows in a code page (no BOM, not UTF-8 - a Windows-1250 text): `café` was searched as
+  63 61 66 C3 A9 in a file holding 63 61 66 E9 - "Cannot find the string 'café'" for every
+  non-ASCII word the viewer shows (typed or pre-filled by 398), plain or regular expression - now
+  the text is converted at each search into the ANSI code page the viewer draws such content in
+  (after the Convert menu's table): the pure `SalViewerFindBytes` (`src/common/salviewfind.h`; round
+  trip checked, `WC_NO_BEST_FIT_CHARS`, never cut), so a shown word is found, also with Match case
+  off, Whole words and in a regexp class; the UTF-8 bytes stay a second pass from the same place up
+  to the code-page hit, the nearer hit winning (the viewer detects UTF-8 only in the first 10,000
+  bytes, so a UTF-8 file with a long ASCII start is shown as code-page content and was searched as
+  UTF-8 - review 1's MUST: the first version lost those finds); a text the code page cannot hold
+  (`ж` in 1250, a best-fit-only `ā`) is never searched as a look-alike, only as UTF-8, and not
+  found it says "Cannot find '...'. It holds characters that the code page this file is shown in
+  cannot show; if the file is in UTF-8, choose UTF-8 in the Convert menu." (12358, 8 languages, de /
+  fr / hu / ro pinned - DeepL made the file hold the characters). Traps: a second-pass hit must be
+  UTF-8 - a UTF-8 class holds single bytes that are code-page letters (`[čć]` = C4 8D 87, 8D = `Ť`)
+  and Match case off lowers bytes (`č` C4 8D -> `äť`); a regexp match may end inside a UTF-8
+  character (`ž.`), so the hit is widened to whole characters, but only in a line that is UTF-8 as a
+  whole (else `ÝŠ` DD 8A passes; trimming a "cut" character at the line's end took a real
+  `ă` E3 for one); a double-byte code page: a trail byte that is regexp syntax (`ソ` 83 5C) or,
+  with Match case off, a letter keeps the UTF-8 pattern, a plain hit is checked character by
+  character (`ア` 83 41 vs `ヂ` 83 61); Esc in the second pass discards the queued key (Esc is
+  CM_EXIT); PowerShell names ignore case (`$R` overwritten by `$r`); Bash here-documents ate `\a`
+  and `\b` (123). Limits: the shown code page is the ANSI one (not a custom font's charset); UTF-16
+  content is not detected (UTF-8 bytes); a regexp range follows the code page's byte order; in a
+  10,000-byte block of a longer UTF-8 line a regexp hit of part of a character is not taken; a "not
+  found" scans twice. From backlog item `viewer-find-does-not-find-non-ascii-text-in-a-file-shown-in`.
+  Probe `find446_probe.ps1` 12 / 8 (control: the viewer searching only UTF-8 bytes, as before) ->
+  36 / 0 (18 rows; controls of the second pass 5 / 1, the nearer hit 5 / 1, the UTF-8 hit check
+  7 / 3); 398's 14 / 0 (its legacy row now found), 397's 8 / 0; saltests 288,213 / 0 (negative
+  controls 8, 3, 4 failed); six refute-first reviews (review 1 MUST - fixed; SHOULDs of reviews
+  2-5 fixed; review 6 none).

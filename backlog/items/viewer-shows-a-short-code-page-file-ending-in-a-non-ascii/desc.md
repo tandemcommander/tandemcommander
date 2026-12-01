@@ -7,11 +7,11 @@ area: encoding
 source: measure:398
 who: agent
 created: 2026-11-02
-updated: 2026-11-02
+updated: 2026-12-01
 verified: -
 effort: S
 feature: -
-related: [viewer-find-does-not-find-non-ascii-text-in-a-file-shown-in]
+related: []
 depends-on: []
 reason: -
 ---
@@ -52,3 +52,4 @@ bytes read with `Prepare`, so the caller knows whether the sample reached the fi
 
 - 2026-11-02 — created (source measure:398)
 - 2026-11-02 — moved to Next position 85
+- 2026-12-01 — related item viewer-find-does-not-find-non-ascii-text-in-a-file-shown-in done in feature 446

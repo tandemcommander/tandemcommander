@@ -17,7 +17,6 @@ Last triaged: 2026-12-01
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Viewer Find does not find non-ASCII text in a file shown in a code page](items/viewer-find-does-not-find-non-ascii-text-in-a-file-shown-in/desc.md) | bug | 4 | encoding | 446 |
 
 ## Next
 

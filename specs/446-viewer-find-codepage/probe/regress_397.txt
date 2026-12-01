@@ -1,6 +1,6 @@
-hex397_probe (feature 397) regress-446-r3
+hex397_probe (feature 397) regress-446-final
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-01 22:31; ACP 1250; registry key existed True
+Date    : 2026-12-01 23:07; ACP 1250; registry key existed True
 C5 = U+4E01 U+4E02 U+4E03 U+4E04 U+4E05; hit.txt = x C5 A; miss1.txt, miss2.txt = ?????A
 
 grep-type  RUN    PASS        typed '41' into 7 units: the field '"\u4E01\u4E02\u4E03\u4E04\u4E05" 41' [U+0022 U+4E01 U+4E02 U+4E03 U+4E04 U+4E05 U+0022 U+0020 U+0034 U+0031], caret 10-10 (expected '"\u4E01\u4E02\u4E03\u4E04\u4E05" 41', caret 10-10); Find asked: nothing; found: 1 (expected 1)
@@ -11,6 +11,6 @@ grep-mid   RUN    PASS        typed 'a' into 10 units: the field '"\u4E01\u4E02\
 grep-mid   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 view-type  RUN    PASS        the field after typing '41': '"\u4E01\u4E02\u4E03\u4E04\u4E05" 41' [U+0022 U+4E01 U+4E02 U+4E03 U+4E04 U+4E05 U+0022 U+0020 U+0034 U+0031], caret 10-10; asked after OK: nothing; Find again pre-filled 'E4 B8 81 E4 B8 82 E4 B8 83 E4 B8 84 E4 B8 85 41' (found text = 'E4 B8 81 E4 B8 82 E4 B8 83 E4 B8 84 E4 B8 85 41')
 view-type  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-Registry: restored; identical=True; SHA-256 before A4A8A25E9CAE610894297D950D0C81276AE789E2D98D344E213F1191444A3560 / after A4A8A25E9CAE610894297D950D0C81276AE789E2D98D344E213F1191444A3560
+Registry: restored; identical=True; SHA-256 before EF5C7E9AA8CED235431E0A47B27C409DA0D7918654C394471CD311432AD64AF5 / after EF5C7E9AA8CED235431E0A47B27C409DA0D7918654C394471CD311432AD64AF5
 
 Rows: PASS 8, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
