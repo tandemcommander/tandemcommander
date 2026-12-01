@@ -191,11 +191,26 @@ inline bool SalViewerFindU8HitOk(const char* hit, int len)
 // or end inside a character ("ž." matches C5 BE C3 of "žá", 0.4.0 found it) - the hit is widened to
 // whole characters within [lo, hi) (back over up to 3 continuation bytes to a lead byte, forward over
 // up to 3 continuation bytes) and that is checked; a code page letter stays rejected (1250 't-caron'
-// 9D after ASCII, 'A-breve' C3 before a space, "äť" E4 9D before a space)
+// 9D after ASCII, 'A-breve' C3 before a space, "äť" E4 9D before a space). Review 5, SHOULD 1: the
+// widening only in a line that is UTF-8 as a whole; in a line that is not, a code page letter next to
+// a byte that happens to be a UTF-8 lead byte ("ÝŠ" DD 8A in 1250) would pass, so there the hit itself
+// must be UTF-8 (review 3's check). A line is taken whole - leaving a character cut by its start or
+// end out of the test would also take a code page letter at a real line end ("ă" E3) for a cut lead
+// byte; a line longer than FIND_LINE_LEN is searched in blocks that may cut a character, there a hit
+// inside a cut character is not found (rare; 0.4.0 found it - review 5, NOTE 1)
+inline bool SalViewerFindU8LineOk(const char* lo, const char* hi)
+{
+    if (lo == NULL || hi == NULL || hi <= lo)
+        return true;
+    return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, lo, (int)(hi - lo), NULL, 0) > 0;
+}
+
 inline bool SalViewerFindU8HitOkIn(const char* lo, const char* hi, const char* hit, int len)
 {
     if (lo == NULL || hi == NULL || hit == NULL || len <= 0 || hit < lo || hit + len > hi)
         return true;
+    if (!SalViewerFindU8LineOk(lo, hi))
+        return SalViewerFindU8HitOk(hit, len); // review 5: not a UTF-8 line - the hit alone
     const char* s = hit;
     for (int k = 0; k < 3 && s > lo && ((BYTE)*s & 0xC0) == 0x80; k++)
         s--;
