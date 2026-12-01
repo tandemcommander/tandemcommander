@@ -7,7 +7,7 @@
  * next message on; a message shown keeps its language where the view can tell). While the stored
  * languages cannot be read, the view tells nothing and sends nothing, and *Try again* recovers; a
  * failed send of new stamps is sent again by itself; after a switch and a reload the bubbles shown
- * before keep English; saving the settings page keeps the chosen language. (Review of 438: the fixes
+ * before keep English; a settings page loaded before the switch saves and the chosen language stays. (Review of 438: the fixes
  * 436 made after its review 3 had no test in the suite.)
  */
 
@@ -110,6 +110,26 @@ test("438: a failed send of the stamps is sent again by itself", async ({ page }
     .toBeGreaterThan(0);
 });
 
+test("438: a send the server refused is not repeated on a timer", async ({ page }) => {
+  let posts = 0;
+  await page.route("**/narrative-stamps", (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    posts++;
+    return route.fulfill({
+      status: 400,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { code: "refused", message: "too many narrative stamps for one run" } }),
+    });
+  });
+  await openApp(page, app, `/runs/${RUN}?view=narrative`);
+  const log = page.getByRole("log", { name: "The narrative of the run" });
+  await expect(log.locator("article").first()).toContainText("The run is starting up.", { timeout: 20_000 });
+  await expect.poll(() => posts, { timeout: 10_000 }).toBe(1);
+  // A failed send is repeated after 5 s; a refused one is not.
+  await page.waitForTimeout(7000);
+  expect(posts).toBe(1);
+});
+
 test("438: after a switch and a reload the bubbles shown before keep their language", async ({ page }) => {
   await openApp(page, app, `/runs/${RUN}?view=narrative`);
   const log = page.getByRole("log", { name: "The narrative of the run" });
@@ -119,6 +139,13 @@ test("438: after a switch and a reload the bubbles shown before keep their langu
   await expect
     .poll(async () => Object.keys(await storedStamps()).length)
     .toBeGreaterThanOrEqual(shown.length);
+
+  // A settings page loaded in another tab before the switch: its form still carries English.
+  const settingsPage = await page.context().newPage();
+  await settingsPage.goto(`${app.base}/settings`);
+  const save = settingsPage.getByRole("button", { name: /save/i }).first();
+  await expect(save).toBeVisible({ timeout: 20_000 });
+  await page.bringToFront();
 
   const language = page.getByLabel("Language of the narrative");
   await language.selectOption("cs");
@@ -130,9 +157,12 @@ test("438: after a switch and a reload the bubbles shown before keep their langu
   await expect(page.getByLabel("Language of the narrative")).toHaveValue("cs");
   for (const [key, lang] of await shownBubbles(page)) if (shown.includes(key)) expect(lang, key).toBe("en");
 
-  // The settings page saves its whole form: the narrative's language stays.
-  await page.goto(`${app.base}/settings`);
-  await page.getByRole("button", { name: /save/i }).first().click();
+  // That settings page saves its whole form (loaded before the switch): the narrative's language stays.
+  const saved = settingsPage.waitForResponse(
+    (r) => r.request().method() === "PUT" && r.url().endsWith("/api/settings"),
+  );
+  await save.click();
+  expect((await saved).ok()).toBe(true);
   await expect
     .poll(async () => {
       const answer = await fetch(`${app.base}/api/settings`, {

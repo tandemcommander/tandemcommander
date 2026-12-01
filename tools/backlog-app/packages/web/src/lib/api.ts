@@ -178,9 +178,10 @@ export async function apiCall<T>(
     }
     throw new ApiFailure(
       answer.status,
-      parsed?.error.code ?? "http",
-      parsed?.error.message ?? `${answer.status} ${answer.statusText}`,
-      parsed?.error.detail,
+      // An answer without the server's error object (a proxy, a stub) is still an ApiFailure (438).
+      parsed?.error?.code ?? "http",
+      parsed?.error?.message ?? `${answer.status} ${answer.statusText}`,
+      parsed?.error?.detail,
     );
   }
   return (text ? JSON.parse(text) : null) as T;
@@ -220,9 +221,10 @@ export async function apiBlob(path: string, signal?: AbortSignal): Promise<Blob>
     }
     throw new ApiFailure(
       answer.status,
-      parsed?.error.code ?? "http",
-      parsed?.error.message ?? `${answer.status} ${answer.statusText}`,
-      parsed?.error.detail,
+      // An answer without the server's error object (a proxy, a stub) is still an ApiFailure (438).
+      parsed?.error?.code ?? "http",
+      parsed?.error?.message ?? `${answer.status} ${answer.statusText}`,
+      parsed?.error?.detail,
     );
   }
   return answer.blob();

@@ -61,11 +61,13 @@ stored stamps from the server afresh every time the view is shown (`GET
 failed read shows an alert with *Try again* and tells no new beat (436 review 3, S1). It tells a
 beat only once the settings are loaded, and posts its stamps when new ones were made (`POST`, the
 server keeps the first of each key; a failed post is sent again after 5 s while the view is shown,
-and with the next new bubble).
+and with the next new bubble; a post the server refused - a 4xx answer - only with the next new
+bubble).
 
 Edits: while the code is worked on (outside the document phases) only an EDIT group that changed a
-source file of the repository (`StoryEntry.sourceEdit`, `isSourcePath`) is an `edit` beat; a group
-that wrote only notes, the feature's records or temporary files is routine (438 review: a scratch
+source file of the repository (`StoryEntry.sourceEdit`: `isSourcePath` and not `isDocumentPath` -
+Markdown, text, `architecture/`, `help/`, `doc/`, `docs/`) is an `edit` beat; a group that wrote only
+notes, documentation, the feature's records or temporary files is routine (438 review: a scratch
 note while measuring read "It changed the code").
 
 Edits: an edit beat has one `ok` (or `running`) mark per edit; a refused edit call the agent repeats

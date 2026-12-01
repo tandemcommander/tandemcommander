@@ -21,7 +21,7 @@ import {
   tellBeat,
   type NarrativeBeat,
 } from "../src/runs/run-narrative.ts";
-import { RunStory, type StoryEntry } from "../src/runs/run-story.ts";
+import { isDocumentPath, RunStory, type StoryEntry } from "../src/runs/run-story.ts";
 import { normalizeTraceLine } from "../src/runs/trace-event.ts";
 import type { TraceEvent } from "../src/schemas/runs.ts";
 import { NARRATIVE_LANGUAGES, SettingsSchema } from "../src/schemas/app-state.ts";
@@ -370,6 +370,32 @@ describe("narrate", () => {
     );
     expect(mixed.map((b) => b.kind)).toEqual(["edit"]);
     expect(tellBeat(mixed[0]!, "en").text).toBe("It changed the code.");
+    // The change log and a README edited while the code is checked are no change of the code (438
+    // review 2: a CHANGELOG edit in the review phase read "It changed the code").
+    const documents = work(
+      beatsOf([
+        ...IMPLEMENTING,
+        ...run("b1", "build.cmd", "BUILD SUCCEEDED"),
+        call("d1", "Edit", { file_path: "D:/repo/CHANGELOG.md" }),
+        result("d1", "ok"),
+        call("d2", "Edit", { file_path: "D:/repo/tools/app/README.md" }),
+        result("d2", "ok"),
+      ]),
+    );
+    expect(documents.map((b) => b.kind)).toEqual(["build"]);
+  });
+
+  it("knows documentation from code by its file (438 review 2)", () => {
+    for (const doc of [
+      "CHANGELOG.md",
+      "tools/x/README.md",
+      "notes.txt",
+      "architecture/01-x.html",
+      "help\\en\\a.htm",
+    ])
+      expect(isDocumentPath(doc), doc).toBe(true);
+    for (const code of ["src/a.cpp", "tools/x/package.json", "src/lang/lang.rc", "helpers/a.ts"])
+      expect(isDocumentPath(code), code).toBe(false);
   });
 });
 
@@ -410,6 +436,19 @@ describe("tellBeat", () => {
     );
     expect(tellBeat(checks(["ok"]), "en").text).toBe("The check passed.");
     expect(tellBeat(checks(["ok", "ok"]), "en").text).toBe("All 2 checks passed.");
+  });
+
+  it("tells a try of the program a later attempt fixed as fixed (438 review 2)", () => {
+    const probe: NarrativeBeat = { ...checks(["fixed", "fixed"]), kind: "probe", tone: "warn" };
+    const plain: NarrativeBeat = { ...checks(["ok"]), kind: "probe" };
+    expect(tellBeat(probe, "en").text).toBe(
+      "Trying the program found a problem; it is fixed and the program now works.",
+    );
+    expect(tellBeat(probe, "cs").text).toBe(
+      "Zkouška programu našla problém; je opravený a program teď funguje.",
+    );
+    for (const language of NARRATIVE_LANGUAGES)
+      expect(tellBeat(probe, language).text).not.toBe(tellBeat(plain, language).text);
   });
 
   it("counts the marks", () => {
