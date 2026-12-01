@@ -150,3 +150,24 @@ was captured), then `npx vitest run` with no failure and `npm run check` again: 
 690 passed, 2 skipped. Recorded as a flake not reproduced in two later full runs. Measurement:
 `review 3x weight: ... remaining 7.2 min, basis "review over its usual time by 28 min - estimate
 exceeded; usually 7 min after it (median of 40 closed runs)"`. Encoding guard `TOTAL: 0 finding(s)`.
+
+### Review 3 (refute-first agent) - MUST 0, SHOULD 1, NOTE 4
+
+The reviewer re-ran the measurement (identical) and `npm run check` (exit 0, 690 passed); a negative
+control in a worktree copy (7734e7ed's sources under HEAD's tests) failed 4 of 42 - the tests catch a
+return to the old wording.
+
+- SHOULD 1 (severity 3, fixed): *Expected end* "≈ HH:MM or later" still claimed a one-sided bound
+  (on the last 40 real runs the real end came before it in 44 % of selection overrun minutes, 6 % in
+  review; worst 42 min earlier). Now "usually ≈ HH:MM"; after the last phase (nothing follows)
+  "when Merge ends". Spec FR-002 / FR-005 / US1 scenario 3, contract, plan, research, tasks aligned;
+  the test requires "usually ≈" and rejects "or later" / "not before"; a new test covers the last
+  phase.
+- NOTE 1 (fixed): comments said "the least time left"; the variable `leastLeft` is now `usualLeft`.
+- NOTE 2 (fixed): the garbled comment of `minutes()`.
+- NOTE 3 (fixed): the bar's spoken text and the summary line now name the phase by its short title
+  ("Review over by 28 min 48 s"), as the *Remaining* cell does; the basis and the snapshot keep the id.
+- NOTE 4 (fixed with SHOULD 1): the last phase's end reads "when Merge ends".
+
+After the fixes: `npm run check` exit 0 - 36 files, 691 passed, 2 skipped; measurement unchanged
+(`review 3x ... usually 7 min after it`); encoding guard `TOTAL: 0 finding(s)`.

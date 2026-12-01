@@ -90,12 +90,12 @@ export function progressOf(
  * (feature 439) - the excess, never a figure that stands still.
  *
  * @param progress - The estimate.
- * @returns `about 12 min left` or `review over its usual time by 28 min 48 s`.
+ * @returns `about 12 min left` or `Review over its usual time by 28 min 48 s`.
  */
 export function remainingText(progress: ProgressEstimate): string {
   if (progress.finished) return "finished";
   if (progress.overrun) {
-    return `${progress.overrun.phase} over its usual time by ${formatDuration(progress.overrun.overSeconds)}`;
+    return `${SHORT[progress.overrun.phase] ?? progress.overrun.phase} over its usual time by ${formatDuration(progress.overrun.overSeconds)}`;
   }
   return `about ${formatDuration(progress.remainingSeconds)} left`;
 }
@@ -335,7 +335,9 @@ export function ProgressHeader({
                 ? clock(timeOf(run.ended) ?? nowMs, nowMs)
                 : "—"
               : progress.overrun
-                ? `≈ ${clock(progress.expectedEndMs, nowMs)} or later`
+                ? progress.overrun.afterSeconds > 0
+                  ? `usually ≈ ${clock(progress.expectedEndMs, nowMs)}`
+                  : `when ${SHORT[progress.overrun.phase] ?? progress.overrun.phase} ends`
                 : `≈ ${clock(progress.expectedEndMs, nowMs)}`}
           </dd>
         </div>
@@ -419,7 +421,7 @@ export function RunSummaryLine({
           : progress.finished
             ? "finished"
             : progress.overrun
-              ? `${progress.overrun.phase} over by ${formatDuration(progress.overrun.overSeconds)}`
+              ? `${SHORT[progress.overrun.phase] ?? progress.overrun.phase} over by ${formatDuration(progress.overrun.overSeconds)}`
               : `≈ ${formatDuration(progress.remainingSeconds)} left`}
       </span>
     </section>

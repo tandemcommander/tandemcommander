@@ -20,9 +20,9 @@ Internal to the backlog app (`packages/shared` -> `packages/server`, `packages/w
 | Place | Within | Over |
 |---|---|---|
 | Remaining (progress head) | `≈ <duration>` | `over by <duration of overSeconds>`, below it `usually <duration> after <Phase>` (omitted when 0) |
-| Expected end | `≈ HH:MM` | `≈ HH:MM or later` (now + the usual time after the phase) |
-| bar `aria-valuetext` | `<p> %, about <d> left` | `<p> %, <phase> over its usual time by <d>` |
-| summary line | `≈ <d> left` | `<phase> over by <d>` |
+| Expected end | `≈ HH:MM` | `usually ≈ HH:MM` (now + the usual time after the phase); after the last phase `when <Phase> ends` |
+| bar `aria-valuetext` | `<p> %, about <d> left` | `<p> %, <Phase> over its usual time by <d>` |
+| summary line | `≈ <d> left` | `<Phase> over by <d>` (`<Phase>` = the short title, e.g. `Review`) |
 | Estimate line | `Estimate: <basis>.` | the same (the basis says it) |
 | snapshot phase line | `expected remaining <words> (<basis>)` | `no remaining time estimated: <basis>` (the basis names the phase, the excess, the time after it and the history) |
 
@@ -33,4 +33,4 @@ afterSeconds`; when this floor binds, the basis ends `; not below the usual time
 
 The time after an overrunning phase is what *usually* follows (the later phases' shares of the
 expected duration), never a bound: a run faster than the median ends sooner (review 2). The texts
-say "usually" and "or later", never "at least" or "not before".
+say "usually", never "at least", "not before" or "or later" (review 3).
