@@ -84,21 +84,23 @@ export interface ProgressEstimate {
   basis: string;
   /**
    * The current phase is over its usual time, or null. When set, `remainingSeconds` is its
-   * `afterSeconds` and `expectedEndMs` the end if the later phases take their usual time: what
-   * usually follows, not a bound (439 review 2: a run faster than the median ends sooner).
+   * `afterSeconds` and `expectedEndMs` is now plus it - the end only if the phase ended this
+   * instant, so displays never show it as a clock time (439 review 4: it recedes with the clock).
+   * `afterSeconds` is what usually follows the phase, not a bound (review 2: a run faster than the
+   * median ends sooner).
    */
   overrun: PhaseOverrun | null;
 }
 
 /**
- * Whole minutes of a positive duration, rounded down, as the dashboard's `28 min 48 s` reads
- * (439 review 1), at least 1.
+ * Whole minutes of a duration, rounded down, as the dashboard's `28 min 48 s` reads (439 reviews
+ * 1 and 4: never more than the seconds shown beside it).
  *
  * @param seconds - The duration.
- * @returns `N min`.
+ * @returns `N min`, or `less than 1 min`.
  */
 function minutes(seconds: number): string {
-  return `${Math.max(1, Math.floor(seconds / 60))} min`;
+  return seconds < 60 ? "less than 1 min" : `${Math.floor(seconds / 60)} min`;
 }
 
 /**

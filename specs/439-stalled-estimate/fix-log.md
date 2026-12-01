@@ -171,3 +171,28 @@ return to the old wording.
 
 After the fixes: `npm run check` exit 0 - 36 files, 691 passed, 2 skipped; measurement unchanged
 (`review 3x ... usually 7 min after it`); encoding guard `TOTAL: 0 finding(s)`.
+
+### Review 4 (refute-first agent) - MUST 0, SHOULD 1, NOTE 3
+
+The reviewer re-ran the measurement (identical) and `npm run check` (exit 0, 691 passed); a negative
+control (HEAD~1's sources under HEAD's tests) failed the two changed web tests.
+
+- SHOULD 1 (severity 4, fixed): during an overrun *Expected end* "usually ≈ HH:MM" was now + 7 min 12 s
+  at every moment - a clock time receding with the clock, the item's stall in another cell (13:15
+  "usually ≈ 13:22", 14:00 "usually ≈ 14:07", ...). Now no clock time while a phase is over its
+  usual time: *Expected end* reads "usually 7 min 12 s after Review ends" (the last phase "when Merge
+  ends"); the *Remaining* cell reads only "over by <d>" (its "usually ... after Review" line moved
+  into *Expected end*, no duplicate). Spec (US1 scenario 3, FR-002, FR-005), contract, plan, tasks
+  aligned; the web test requires the exact texts.
+- NOTE 1 (fixed): "at least 1 min" in `minutes()` said "by 1 min" beside "over by 36 s"; now "less
+  than 1 min" under a minute (new shared test: review 1x + 36 s).
+- NOTE 2 (process, recorded): the web test runs from the app root (`npx vitest run
+  test/progress-header.test.tsx` in `tools/backlog-app`, as `npm run check` does); run inside
+  `packages/web` it lacks the jsdom project ("document is not defined").
+- NOTE 3 (not this run, recorded): `git worktree list` shows temporary worktrees left by reviewers of
+  earlier features (`%TEMP%\rev325` ... `rev341r3\neg`, `rev414r5`, `rev414r6`); this run's reviewers
+  removed theirs. Left as they are (another feature's leftovers; `git worktree prune` is the
+  maintainer's call) - named in the closing report.
+
+After the fixes: `npm run check` exit 0 - 36 files, 692 passed, 2 skipped; measurement unchanged;
+encoding guard `TOTAL: 0 finding(s)`.
