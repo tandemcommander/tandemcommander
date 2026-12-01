@@ -277,3 +277,28 @@ review-4 cases and case A fail (4 of 7), so the new wait style keeps review 4's 
 
 After the fixes: `npm run check` 680 passed, 2 skipped; `npm run build` OK; us7 Q3, us7 `438`,
 us7-narrative-stamps 4 / 4 and us8 (55.4 s): 7 passed (3.9 min).
+
+### Review 6 of 438 (refute-first agent, at 0986d9a4) - MUST 0, SHOULD 0, NOTE 2
+
+Reproduced in a worktree copy: `npm run check` 680 / 0; reviews 4 and 5 reproductions pass; `npm run
+build`, us7-narrative-stamps 4 / 4. Its own cases (`%TEMP%\rev438r6\zz\zz-review6.test.tsx`), all pass:
+two views of one run at once (stamps stored, at most 2 posts, 2 wakers while shown, 0 after
+unmount); `StrictMode` (1 post at first, the failed send repeated once and stored, no leaking
+waker); view A hidden while its send fails and view B of the run shown -> B sends; a story
+re-rendering every 20 ms during a failing send -> stored, the last post carries every stamp; a post
+that never answers (NOTE 2). Negative controls on e4f78300's model and view: its two-views,
+`StrictMode` and other-view cases fail. A wake during render cannot happen (`markUnsaved` only in a
+promise's `catch`). All three decisions followed; no data-loss path.
+
+- NOTE 1 (record corrected) - case B ("a coarse clock") is a probabilistic negative control: on
+  e4f78300 it failed 4 / 4 alone (`-t "coarse clock"`) but passed once with the whole file, since the
+  old bug needs the retry and its failure in one 100 ms tick. The claim in *Review 5 of 438* ("case A
+  and case B fail") holds for case B only when run alone; case A and the "wakes the views shown" unit
+  test fail reliably.
+- NOTE 2 (accepted) - a stamp post that never answers (no timeout in `apiCall`) is not sent again
+  until a new bubble; a switch and a reload of a finished run could then re-tell those bubbles - with
+  the local server a narrow race, which decision 2 accepts. A 401 after an app restart is handled like
+  a refusal and ends in a page reload anyway.
+
+Review rounds of this feature: 6 (MUST 0 / 0 / 0 / 1 / 0 / 0); with 436's three (MUST 2 / 1 / 1)
+nine in all.
