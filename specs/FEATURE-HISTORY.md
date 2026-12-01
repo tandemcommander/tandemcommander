@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
-| PictView | 105, 111, 120, 267, 427 |
+| PictView | 105, 111, 120, 267, 427, 440 |
 | Undelete | 114, 115, 148, 324 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427 |
 | Crash reporting, antivirus findings | 077, 079 |
@@ -7554,3 +7554,32 @@ a few early ones are out of sequence).
   usual time by 28 min, usually 7 min after it"; vitest 681 -> 692 (shared 7 cases, server 1, web 3
   in a new jsdom component test), a negative control with `main`'s sources failing every new test;
   six refute-first reviews (MUST 0 / 0 / 0 / 0 / 0 / 0; SHOULD 1 / 1 / 1 / 1 / 0 / 0, all fixed).
+- 440-clipboard-bitmap-pictview: **Ctrl+Shift+B (PictView's View Bitmap from Clipboard) opened an
+  empty window** - feature 006's WIC engine left `PVLoadFromClipboard` a stub that always failed,
+  and the viewer ignored the failure; 006 had also removed the viewer's Paste from the Edit menu,
+  the context menu and the toolbar. Not a Windows 11 limitation (GitHub issue #37). Now the paste
+  (`CRendererWindow::PasteFromClipboard`, `render1.cpp`) reads the clipboard's `CF_BITMAP`
+  (Windows provides it from a `CF_DIB` / `CF_DIBV5` - Win+Shift+S, Print Screen, a browser's Copy
+  image), opens a `CopyImage` of it through the capture / scan path `OpenFile(<Clipboard>, -1,
+  hBmp)` and never changes the clipboard; a failure (clipboard busy - 5 tries 20 ms apart - or no
+  bitmap any more) shows the existing "Could not open file <Clipboard>" message and keeps the
+  image; the three Paste entries are back (existing strings and PictView's own toolbar strip, no
+  `.slt` refresh). **Traps**: Ctrl+V / Shift+Insert reach `CMD_PASTE` from `ProgressProcedure`'s
+  pump during a decode - pasting there closed the image being decoded (review 1): postponed as
+  `CMD_RELOAD` is, `CMD_PASTE` on the pump's return list; the WIC engine takes a cancel only at
+  `progress(0)` and `OnPaint` marks a canceled load as loaded, so a failed postponed paste must
+  reload explicitly (`LoadCanceled`, reviews 3 / 4 - review 3's first guard never fired); a decode
+  that finishes despite the cancel posts the photo's Exif turn behind the paste, which turned the
+  pasted picture (review 5) - `PastePending` suppresses that turn and counts the load as canceled
+  (not "skip when `Canceled`": Esc cancels without a follow-up and would leave a photo unturned).
+  The hidden desktop cannot open the clipboard (`OpenClipboard` error 5; `IsClipboardFormatAvailable`
+  answers) and a private window station refuses it too, so the success path is driven by a
+  Debug-only seam `TC_PROBE_PASTE_BITMAP=WxH` (`contracts/probe-seam.md`, absent from Release by
+  string search). Writing a backlog section through Windows Python's stdin garbles UTF-8 (review
+  2): build the JSON from a UTF-8 file read, `ensure_ascii`, or use `{"append": ...}`. Limits: the
+  picture is opaque; clipboard formats other than a bitmap are not offered (as in Open Salamander);
+  a busy clipboard reads "The file cannot be opened.". From backlog item `ctrl-shift-b-to-pictview`.
+  Probe `pv440_probe.ps1` paste row 4/1 FAIL before (silent) -> 27/0/1 after (seam rows; negative
+  controls: Exif turn on the pasted picture, unturned photo after a failed paste); regressions
+  `pv267_probe.ps1` 59/0/7, `pv120_probe.ps1` 20/0/2; six refute-first reviews (MUST 2 / 1 / 0 /
+  0 / 1 / 0, SHOULD 0 / 0 / 1 / 1 / 1 / 0, all fixed); 2 release-checklist lines.
