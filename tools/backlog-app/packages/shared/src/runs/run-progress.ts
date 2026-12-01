@@ -97,10 +97,12 @@ export interface ProgressEstimate {
  * 1 and 4: never more than the seconds shown beside it).
  *
  * @param seconds - The duration.
- * @returns `N min`, or `less than 1 min`.
+ * @returns `N min`, `H h MM min` from an hour (as the dashboard), or `less than 1 min`.
  */
 function minutes(seconds: number): string {
-  return seconds < 60 ? "less than 1 min" : `${Math.floor(seconds / 60)} min`;
+  if (seconds < 60) return "less than 1 min";
+  const m = Math.floor(seconds / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
 }
 
 /**

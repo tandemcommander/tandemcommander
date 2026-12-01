@@ -196,3 +196,26 @@ control (HEAD~1's sources under HEAD's tests) failed the two changed web tests.
 
 After the fixes: `npm run check` exit 0 - 36 files, 692 passed, 2 skipped; measurement unchanged;
 encoding guard `TOTAL: 0 finding(s)`.
+
+### Review 5 (refute-first agent) - MUST 0, SHOULD 0, NOTE 4
+
+The reviewer re-ran the measurement (identical), `npm run check` (exit 0, 692 passed), negative
+controls in worktree copies (the code before 7d92a548: 2 of 44 fail, exactly its two changed cases;
+`main`'s sources: 10 of 44 fail - every new test), and a throwaway component walk rendering the head
+and the summary line every 60 s (and every 1 s around the boundaries) from verify through review,
+close and merge, on schedule, twice as fast and slow: during an overrun no combination of percentage,
+*Remaining* and *Expected end* stayed the same from one minute to the next; *Expected end* carries no
+clock time; the snapshot uses the same estimate.
+
+- NOTE 1 (recorded, SC-002 narrowed): the overall 0.99 cap of the percentage holds the end of *merge*
+  within its usual time (49 s identical in 1-s steps with a 2 h median; about 58 s with the real
+  1.12 h median; about 2.5 min with the 3 h default) - today's behaviour, kept by FR-007; SC-002 now
+  says it covers the phase's share and names this.
+- NOTE 2 (fixed): the *Remaining* cell names the phase - "Review over by 28 min 48 s", as the summary
+  line and the spoken text.
+- NOTE 3 (fixed): the spec's clarification still said "at least 1" - now "less than 1 min" / hours.
+- NOTE 4 (fixed): the basis wrote a long excess as "by 300 min"; `minutes()` now writes hours as the
+  dashboard does ("by 6 h 57 min"; new assertion at 30x the review's length).
+
+After the fixes: `npm run check` exit 0 - 36 files, 692 passed, 2 skipped; measurement unchanged;
+encoding guard `TOTAL: 0 finding(s)`.

@@ -95,7 +95,7 @@ describe("the run head when a phase is over its usual time", () => {
     expect(progress.overrun).not.toBeNull();
     const remaining = cell("Remaining");
     expect(remaining).toContain("over by 28 min 48 s");
-    expect(remaining).toBe("over by 28 min 48 s");
+    expect(remaining).toBe("Review over by 28 min 48 s");
     // No clock time: now plus the usual rest would recede with the clock (review 4).
     expect(cell("Expected end")).toBe("usually 7 min 12 s after Review ends");
     expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toContain(
@@ -117,7 +117,7 @@ describe("the run head when a phase is over its usual time", () => {
   it("names the end of the last step instead of a time when it is over", () => {
     const progress = show(3 * 7200 * 0.02, "merge");
     expect(progress.overrun?.afterSeconds).toBe(0);
-    expect(cell("Remaining")).toBe("over by 4 min 48 s");
+    expect(cell("Remaining")).toBe("Merge over by 4 min 48 s");
     expect(cell("Expected end")).toBe("when Merge ends");
   });
 });

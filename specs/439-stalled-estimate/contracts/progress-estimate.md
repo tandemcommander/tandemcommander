@@ -9,7 +9,7 @@ Internal to the backlog app (`packages/shared` -> `packages/server`, `packages/w
   it is greater than `max(60, expectedBase x weight)`.
 - Then `basis` is
   `<phase> over its usual time by <N> min - estimate exceeded; usually <M> min after it (<history>)`
-  where `<N>` = `overSeconds` and `<M>` = `afterSeconds` in whole minutes (rounded down; under a minute `less than 1 min`
+  where `<N>` = `overSeconds` and `<M>` = `afterSeconds` in whole minutes (rounded down; under a minute `less than 1 min`, from an hour `H h MM min`
   for a positive value), `<history>` is `median of <n> closed runs` or the default text. For the last
   phase (`afterSeconds` = 0) the part `; usually <M> min after it` is left out. `basis` never
   contains `own pace` in this state.
@@ -19,7 +19,7 @@ Internal to the backlog app (`packages/shared` -> `packages/server`, `packages/w
 
 | Place | Within | Over |
 |---|---|---|
-| Remaining (progress head) | `≈ <duration>` | `over by <duration of overSeconds>` |
+| Remaining (progress head) | `≈ <duration>` | `<Phase> over by <duration of overSeconds>` |
 | Expected end | `≈ HH:MM` | `usually <duration of afterSeconds> after <Phase> ends`; after the last phase `when <Phase> ends` - never a clock time (now + the usual rest recedes with the clock, review 4) |
 | bar `aria-valuetext` | `<p> %, about <d> left` | `<p> %, <Phase> over its usual time by <d>` |
 | summary line | `≈ <d> left` | `<Phase> over by <d>` (`<Phase>` = the short title, e.g. `Review`) |
