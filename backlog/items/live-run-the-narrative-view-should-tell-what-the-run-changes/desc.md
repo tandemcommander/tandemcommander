@@ -40,6 +40,8 @@ By reading, at 63b13e7c (branch 446-viewer-find-codepage; the backlog-app files 
 
 Every message of the Narrative view says concretely, in plain language, what the run is doing. This covers every kind of work: studying the code, changing it, trying the program, checks, the review, findings and the run's closing. A message about code names the part of the program involved, what that part does, and what the change is for. Example: "It changed the part that receives the operating system's signal and hands it to the part that processes it, so that this part can use it." A message about trying the program says what was tried and, when it found a problem, what the problem is. A message about checks says what was checked and, on failure, what failed. A message about the review or a finding says what it is about. Messages still contain no file names, paths, commands, code or trace label words. They remain faithful to what the run actually did and never invent work. They are told in the chosen narrative language (English / Czech), and the language stamps of feature 438 still hold. The phase, kind icon, marks and counts of each bubble are unchanged. Tests cover the new message content on a replayed real run for every kind, including the check that no path or command leaks.
 
+A bubble first shows the fixed sentence and is replaced by the AI description when it arrives; with the AI unavailable or failing, or the per-run cap of 1 USD reached, the fixed sentence stays and the view keeps working. The same bubble content is described only once (cache). Tests drive the description with a stubbed AI runner (no real AI call in tests) and cover: replacement, fallback on failure, the cap, the cache, and both languages.
+
 ## Decisions
 
 - The fix applies to every kind of message of the Narrative view, not only code changes and probes: studying the code, changing it, trying the program, checks, the review, findings and the run's closing all say concretely what is happening - the maintainer wants the whole view to be informative (2026-12-01)
@@ -61,3 +63,4 @@ Every message of the Narrative view says concretely, in plain language, what the
 - 2026-12-01 — planning conversation, auto-applied: Decision 1: applies to every kind of message (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: The maintainer's answers (2026-12-01): AI yes, written directly in the chosen language, AI analyses and explains
 - 2026-12-01 — planning conversation, auto-applied: The maintainer agreed to model, cache, cap and fallback (2026-12-01)
+- 2026-12-01 — planning conversation, auto-applied: Testable form of the decisions on fallback, cap and cache (2026-12-01)
