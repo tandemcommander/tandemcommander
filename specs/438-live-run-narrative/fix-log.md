@@ -57,3 +57,7 @@ cross-tab machinery.
   (seven places: `runs.ts`, `store.ts`, `narrative-stamps.test.ts`, `run-narrative.ts`,
   `app-state.ts`, `narrative-model.ts`, the e2e) now say what the relaxed decision says. Code
   comments that cite "review 1" / "review 2" / "review 3" mean 436's reviews (`436/fix-log.md`).
+- T004 / T007 `npm run test:e2e` (web build OK, then the whole Playwright suite on the merged tree,
+  nothing else running): 51 passed (10.2 min) - among them us7 Q3 (the Narrative view on the
+  replay, axe in both themes) 1.2 min, us7 `438` (the language switch, the ended run, the restart)
+  1.4 min, us8 (Narrative in the row, one scroll area) 54.8 s, and 437's `us10-auto-apply`.
