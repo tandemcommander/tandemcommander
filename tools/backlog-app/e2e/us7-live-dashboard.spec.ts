@@ -485,9 +485,9 @@ test("436: the narrative's language - a switch tells only what follows, and it i
     if (!before.has(key) && !between.has(key)) expect(bubble.lang, key).toBe("cs");
   await shot(page, "436-narrative-ended");
 
-  // After a restart of the app the choice still holds. (The restarted test app listens on another
-  // port - another origin with a browser storage of its own, like a run this browser never showed -
-  // so the whole run is told in the chosen language.)
+  // After a restart of the app the choice still holds, and so do the languages the bubbles were
+  // first shown in: the server keeps them. (The restarted test app listens on another port - another
+  // origin with nothing of this page's in its browser storage, like another browser.)
   app.stop();
   app = await startApp(fixture.root, appEnv());
   const settings = (await (
@@ -496,11 +496,17 @@ test("436: the narrative's language - a switch tells only what follows, and it i
   expect(settings.narrativeLanguage).toBe("cs");
   await openApp(page, app, `/runs/${ended.id}?view=narrative`);
   await expect(page.getByLabel("Language of the narrative")).toHaveValue("cs", { timeout: 20_000 });
-  await expect(
-    page.getByRole("log", { name: "The narrative of the run" }).locator("article").first(),
-  ).toHaveAttribute("lang", "cs");
-  await expect(
-    page.getByRole("log", { name: "The narrative of the run" }).locator("article").first(),
-  ).toContainText("Běh se spouští.");
+  const restartedLog = page.getByRole("log", { name: "The narrative of the run" });
+  await expect(restartedLog.locator("article").first()).toHaveAttribute("lang", "en");
+  await expect(restartedLog.locator("article").first()).toContainText("The run is starting up.");
+  await expect(async () => {
+    await restartedLog.locator("[data-virtuoso-scroller]").evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await expect(restartedLog.locator("article").last()).toContainText("Uložil dosavadní práci.", {
+      timeout: 500,
+    });
+  }).toPass({ timeout: 15_000 });
+  await expect(restartedLog.locator("article").last()).toHaveAttribute("lang", "cs");
   await shot(page, "436-narrative-after-restart");
 });

@@ -54,8 +54,10 @@ per step coloured by its result. No tool names, paths or commands. The messages
 are made by rules from the story (`run-narrative.ts`, no AI, nothing leaves the
 machine) in English or Czech: the language control writes the app's setting
 `narrativeLanguage` (`PATCH /api/settings`), which holds for every run and after
-a restart; a switch tells only the messages that follow - the bubbles shown
-keep their language (a page opened anew tells the run in the language chosen).
+a restart; a switch tells only the messages that follow - a bubble keeps the
+language it was first shown in, also in another tab or browser and after a
+restart (the server keeps each run's stamps in `narrative/<run id>.json` of its
+state folder).
 
 **Planning an item ahead of a run** (feature 429, `specs/429-item-planning-chat/`):
 the conversation about an item (_Chat about this item_) is a planning

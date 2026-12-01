@@ -34,7 +34,8 @@ import {
   TriangleAlertIcon,
   type LucideIcon,
 } from "lucide-react";
-import { memo, useMemo, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import {
   localClock,
@@ -47,9 +48,11 @@ import {
   type BeatMark,
   type BeatTone,
   type NarrativeLanguage,
+  type NarrativeStamps,
   type StoryEntry,
 } from "@backlog-app/shared";
 import { NativeSelect } from "@/components/ui/primitives.tsx";
+import { apiCall, apiGet } from "@/lib/api.ts";
 import { useNarrativeLanguage } from "@/lib/queries.ts";
 import { cn } from "@/lib/utils.ts";
 import { stampsFor, tellNarrative, type Bubble } from "./narrative-model.ts";
@@ -99,6 +102,7 @@ const MARKS: Readonly<Record<BeatMark, string>> = {
   fixed: "bg-bad/35 ring-1 ring-ok ring-inset",
   expected: "bg-muted-foreground/45",
   warn: "bg-warn",
+  attention: "bg-warn ring-1 ring-primary ring-inset",
   running: "bg-primary/60 animate-pulse motion-reduce:animate-none",
 };
 
@@ -241,11 +245,36 @@ export function NarrativeView({
   const list = useRef<VirtuosoHandle>(null);
   const { stuck, stick, scrollerRef, onHeightChanged } = useFollowEnd(follow);
   const beats = useMemo(() => narrate(entries), [entries]);
-  // A bubble is told - and its language stamped - only once the chosen language is known.
+  const stamps = stampsFor(runId);
+  // The languages the run's bubbles were first shown in, wherever that was (the server keeps them).
+  const stored = useQuery({
+    queryKey: ["run", runId, "narrative-stamps"],
+    queryFn: ({ signal }) =>
+      apiGet<{ stamps: NarrativeStamps }>(`/api/runs/${runId}/narrative-stamps`, signal),
+    enabled: !stamps.ready,
+    staleTime: Infinity,
+    retry: 2,
+  });
+  if (!stamps.ready) {
+    if (stored.data) stamps.adoptStored(stored.data.stamps);
+    else if (stored.isError) stamps.goOnWithout();
+  }
+  // A bubble is told - and its language stamped - only once the chosen language and the stored
+  // stamps are known.
+  const ready = stamps.ready;
   const bubbles = useMemo(
-    () => (language === null ? null : tellNarrative(beats, stampsFor(runId), language)),
-    [beats, language, runId],
+    () => (language === null || !ready ? null : tellNarrative(beats, stamps, language)),
+    [beats, language, ready, stamps],
   );
+  // The stamps of new bubbles go to the server (a stamp stored first wins there); a failed send is
+  // repeated with the next new bubble.
+  useEffect(() => {
+    const unsaved = stamps.takeUnsaved();
+    if (!unsaved) return;
+    apiCall<{ stamps: NarrativeStamps }>("POST", `/api/runs/${runId}/narrative-stamps`, {
+      stamps: unsaved,
+    }).catch(() => stamps.markUnsaved());
+  }, [bubbles, runId, stamps]);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
@@ -279,7 +308,7 @@ export function NarrativeView({
         role="log"
       >
         {bubbles === null ? (
-          <p className="p-4 text-sm text-muted-foreground">Loading the chosen language…</p>
+          <p className="p-4 text-sm text-muted-foreground">Loading the narrative…</p>
         ) : bubbles.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">
             Nothing to tell yet - the narrative appears as the run works.

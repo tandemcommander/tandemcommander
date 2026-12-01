@@ -13,7 +13,9 @@ import { z } from "zod";
 import {
   ApiError,
   SavedViewSchema,
+  NarrativeStampsSchema,
   SettingsSchema,
+  type NarrativeStamps,
   type SavedView,
   type Settings,
 } from "@backlog-app/shared";
@@ -80,6 +82,32 @@ export class SettingsStore {
    */
   updateSettings(patch: Partial<Settings>): Settings {
     return this.saveSettings({ ...this.settings(), ...patch });
+  }
+
+  /**
+   * The languages the narrative's bubbles of a run were first shown in (feature 436).
+   *
+   * @param runId - The run (checked by the caller against the run id pattern).
+   * @returns The stamps; empty for a run without any (or a damaged file).
+   */
+  narrativeStamps(runId: string): NarrativeStamps {
+    return this.state.readJson(`narrative/${runId}.json`, NarrativeStampsSchema, {});
+  }
+
+  /**
+   * Adds the stamps of bubbles not stamped yet; a stamp stored before wins (a bubble shown once is
+   * never re-translated, whichever tab or browser showed it first).
+   *
+   * @param runId - The run (checked by the caller against the run id pattern).
+   * @param stamps - Stamps the page made.
+   * @returns All stamps of the run.
+   */
+  addNarrativeStamps(runId: string, stamps: NarrativeStamps): NarrativeStamps {
+    const stored = this.narrativeStamps(runId);
+    const merged: NarrativeStamps = { ...stamps, ...stored };
+    if (Object.keys(merged).length !== Object.keys(stored).length)
+      this.state.writeJson(`narrative/${runId}.json`, merged);
+    return merged;
   }
 
   /**

@@ -16,11 +16,13 @@
    `running` -> running; a `warn` of a BUILD / TEST / CHECK / PROBE whose title carries the story's
    planned-failure note ("failed while measuring the problem", "failed, as intended") -> `expected`,
    any other `warn` -> warn; `fail` -> `fail` when critical and not resolved, `fixed` when resolved,
-   else `expected`; `ok` / `info` -> ok, or `warn` when the entry is critical and not resolved (a
-   new Inbox item, a person step). Edit beats count their edits (`childCount`), study beats their
-   reads.
+   else `warn` (a helper's error is no success - review 2); `ok` / `info` -> ok, or `attention` when
+   the entry is critical and not resolved (a new Inbox item, a person step). Edit beats have one mark
+   per edit (`running` only while the group itself runs - a call cut off by a restart is done),
+   study beats count their reads. Every kind has a sentence for a warning or failure that differs
+   from its success sentence.
 6. Tone: `fail` for `stop` / `problem` beats and for any open `fail` mark; `pause` for `limit`;
-   `warn` for `restart` and for beats with `fixed` / `warn` marks; `progress` while running; `ok`
+   `warn` for `restart` and for beats with `fixed` / `warn` / `attention` marks; `progress` while running; `ok`
    otherwise. `running`: a mark is running, or (edit / study) the newest beat has a call in flight.
 
 | Story entry | Beat kind |
@@ -53,9 +55,11 @@ the count line of the graphic ("5 checks · 4 passed · 1 failed"), empty for be
 
 `languageOf(key, current)`: the stamped language of `key`; the first call stamps `current`;
 `adopt(key, language)` takes a stamp made elsewhere unless the key has one. The web
-(`narrative-model.ts`, `RunStamps`) keeps one per run in the page (never dropped) and in the
-browser's storage (data-model.md), reads the storage before stamping new beats (another tab's stamp
-wins), and tells a beat only once the settings are loaded.
+(`narrative-model.ts`, `RunStamps`) keeps one per run in the page (never dropped), loads the run's
+stored stamps from the server before it tells anything (`GET /api/runs/<id>/narrative-stamps`; on an
+error it goes on with its own), tells a beat only once the settings are loaded, and posts its stamps
+when new ones were made (`POST`, the server keeps the first of each key; a failed post is repeated
+with the next new bubble).
 
 Edits: an edit beat has one `ok` (or `running`) mark per edit; a refused edit call the agent repeats
 is routine, not a warning.
