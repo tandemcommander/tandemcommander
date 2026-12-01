@@ -40,7 +40,7 @@ By reading, at 63b13e7c (branch 446-viewer-find-codepage; the backlog-app files 
 
 Every message of the Narrative view says concretely, in plain language, what the run is doing. This covers every kind of work: studying the code, changing it, trying the program, checks, the review, findings and the run's closing. A message about code names the part of the program involved, what that part does, and what the change is for. Example: "It changed the part that receives the operating system's signal and hands it to the part that processes it, so that this part can use it." A message about trying the program says what was tried and, when it found a problem, what the problem is. A message about checks says what was checked and, on failure, what failed. A message about the review or a finding says what it is about. File names and texts from the run may appear when they make the description more precise. Messages remain faithful to what the run actually did and never invent work. They are told in the chosen narrative language (English / Czech), and the language stamps of feature 438 still hold. The phase, kind icon, marks and counts of each bubble are unchanged.
 
-A bubble first shows the fixed sentence and is replaced by the AI description when it arrives; with the AI unavailable or failing, or the per-run cap of 1 USD reached, the fixed sentence stays and the view keeps working. The same bubble content is described only once (cache). Tests drive the description with a stubbed AI runner (no real AI call in tests) on a replayed real run and cover: every kind of bubble, replacement, fallback on failure, the cap, the cache, and both languages.
+A bubble first shows the fixed sentence and is replaced by the AI description when it arrives; with the AI unavailable or failing, the fixed sentence stays and the view keeps working. There is no spending cap. The same bubble content is described only once (cache). Tests drive the description with a stubbed AI runner (no real AI call in tests) on a replayed real run and cover: every kind of bubble, replacement, fallback on failure, the cache, and both languages.
 
 ## Decisions
 
@@ -91,3 +91,4 @@ Risks and what to measure first:
 - 2026-12-01 — planning conversation, auto-applied: Drop the no-leak rule and its test - superseded by the maintainer's decision (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: The maintainer asked to fill in Approach (2026-12-01)
 - 2026-12-01 — planning conversation, auto-applied: The maintainer cancelled the 1 USD cap (2026-12-01)
+- 2026-12-01 — planning conversation, auto-applied: Cap dropped by the maintainer (2026-12-01)
