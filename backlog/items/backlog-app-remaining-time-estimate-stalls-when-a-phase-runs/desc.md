@@ -1,16 +1,16 @@
 ---
 title: Backlog app: remaining-time estimate stalls when a phase runs long
 type: bug
-status: open
+status: in-progress
 severity: 2
 area: tooling
 source: manual
 who: agent
 created: 2026-11-30
-updated: 2026-11-30
-verified: -
+updated: 2026-12-01
+verified: 2026-12-01 10bb40ce
 effort: S
-feature: -
+feature: 439
 related: []
 depends-on: []
 reason: -
@@ -39,3 +39,5 @@ A run whose phase lasts longer than its expected share never shows a frozen rema
 - 2026-11-30 — created (source manual)
 - 2026-11-30 — related item portable-devices-file-operations done in feature 433
 - 2026-11-30 — moved to Next position 1
+- 2026-12-01 — verified at 10bb40ce: measured at 10bb40ce: estimateProgress with review at 1x-4x its weight stays 93 %, remaining 9-13 min, basis unchanged
+- 2026-12-01 — run started, feature 439
