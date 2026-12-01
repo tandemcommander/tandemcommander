@@ -17,7 +17,6 @@ Last triaged: 2026-12-01
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Backlog app: remaining-time estimate stalls when a phase runs long](items/backlog-app-remaining-time-estimate-stalls-when-a-phase-runs/desc.md) | bug | 2 | tooling | 439 |
 
 ## Next
 
