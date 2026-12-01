@@ -2449,6 +2449,8 @@ BOOL WicGetSourceFormat(void* hPVImage, CWicSourceFormat* out)
 // Graceful stubs - operations with no engine backing (feature 006 scope)
 //
 
+// no caller since feature 440: the viewer reads the clipboard's bitmap itself and opens it
+// attached (CRendererWindow::PasteFromClipboard, the path of a capture); the slot stays a stub
 static PVCODE WINAPI WicLoadFromClipboard(LPPVHandle* Img, LPPVImageInfo pInfo, int cbSize)
 {
     UNREFERENCED_PARAMETER(pInfo);

@@ -411,23 +411,7 @@ BOOL CRendererWindow::OpenFile(LPCTSTR name, int showCmd, HBITMAP hBmp)
 
     if (code != PVC_OK)
     {
-        // the name may be longer than MAX_PATH -> build the message on the heap
-        // feature 130: one UTF-8 text - the name is UTF-8 (the code-page "<Scan>" of a scanned
-        // bitmap is converted), the engine's text is ASCII, so the template is loaded as UTF-8
-        LPCTSTR errFmt = LoadStrU8(IDS_ERROR_OPENING);
-        LPCTSTR pvErr = PVW32DLL.PVGetErrorText(code);
-        char* nameU8 = SplLegacyToU8Alloc(name);
-        LPCTSTR shownName = nameU8 != NULL ? nameU8 : name;
-        size_t errSize = _tcslen(errFmt) + _tcslen(shownName) + _tcslen(pvErr) + 16;
-        LPTSTR errText = (LPTSTR)malloc(errSize * sizeof(TCHAR));
-        if (errText != NULL)
-        {
-            _sntprintf_s(errText, errSize, _TRUNCATE, errFmt, shownName, pvErr);
-            SalamanderGeneral->SalMessageBox(HWindow, errText, LoadStr(IDS_ERRORTITLE), MB_ICONEXCLAMATION);
-            free(errText);
-        }
-        if (nameU8 != NULL)
-            free(nameU8);
+        ShowOpenError(name, code);
         // In case the new file is not recognized, we keep the old one
         if (PVHandle != NULL)
             PVW32DLL.PVCloseImage(PVHandle);
@@ -513,6 +497,83 @@ BOOL CRendererWindow::OpenFile(LPCTSTR name, int showCmd, HBITMAP hBmp)
 
     return (code == PVC_OK);
 } /* CRendererWindow::OpenFile */
+
+void CRendererWindow::ShowOpenError(LPCTSTR name, PVCODE code)
+{
+    // the name may be longer than MAX_PATH -> build the message on the heap
+    // feature 130: one UTF-8 text - the name is UTF-8 (the code-page "<Scan>" of a scanned
+    // bitmap is converted), the engine's text is ASCII, so the template is loaded as UTF-8
+    LPCTSTR errFmt = LoadStrU8(IDS_ERROR_OPENING);
+    LPCTSTR pvErr = PVW32DLL.PVGetErrorText(code);
+    char* nameU8 = SplLegacyToU8Alloc(name);
+    LPCTSTR shownName = nameU8 != NULL ? nameU8 : name;
+    size_t errSize = _tcslen(errFmt) + _tcslen(shownName) + _tcslen(pvErr) + 16;
+    LPTSTR errText = (LPTSTR)malloc(errSize * sizeof(TCHAR));
+    if (errText != NULL)
+    {
+        _sntprintf_s(errText, errSize, _TRUNCATE, errFmt, shownName, pvErr);
+        SalamanderGeneral->SalMessageBox(HWindow, errText, LoadStr(IDS_ERRORTITLE), MB_ICONEXCLAMATION);
+        free(errText);
+    }
+    if (nameU8 != NULL)
+        free(nameU8);
+}
+
+// feature 440: View Bitmap from Clipboard (Ctrl+Shift+B in the panels, PictView's menu) and the
+// viewer's Paste. Since feature 006 they called the engine's PVLoadFromClipboard - a stub of the
+// WIC engine that always failed, silently: an empty window. The clipboard's bitmap now takes the
+// path of a capture or a scan (OpenFile with an attached HBITMAP). CF_BITMAP is the format the
+// command is enabled for; Windows provides it from a CF_DIB / CF_DIBV5 (Win+Shift+S, Print Screen,
+// a browser's Copy image). The clipboard owns its bitmap and OpenFile deletes the one it is given,
+// so a copy is opened; the clipboard is only read (never emptied or changed).
+BOOL CRendererWindow::PasteFromClipboard()
+{
+    CALL_STACK_MESSAGE1("CRendererWindow::PasteFromClipboard()");
+    LPCTSTR title = LoadStr(IDS_CLIPBOARD_TITLE);
+
+    // another program may hold the clipboard for a moment: a few short attempts (~100 ms)
+    BOOL opened = FALSE;
+    int attempt;
+    for (attempt = 0; attempt < 5; attempt++)
+    {
+        if (attempt > 0)
+            Sleep(20);
+        if (OpenClipboard(HWindow))
+        {
+            opened = TRUE;
+            break;
+        }
+    }
+    if (!opened)
+    {
+        ShowOpenError(title, PVC_CANNOT_OPEN_FILE);
+        return FALSE;
+    }
+    PVCODE code = PVC_OK;
+    HBITMAP hCopy = NULL;
+    HBITMAP hClip = (HBITMAP)GetClipboardData(CF_BITMAP);
+    if (hClip == NULL)
+        code = PVC_UNSUP_FILE_TYPE; // the picture is gone (replaced since the command was enabled)
+    else
+    {
+        hCopy = (HBITMAP)CopyImage(hClip, IMAGE_BITMAP, 0, 0, 0);
+        if (hCopy == NULL)
+            code = PVC_OOM;
+    }
+    CloseClipboard();
+    if (code != PVC_OK)
+    {
+        ShowOpenError(title, code);
+        return FALSE;
+    }
+
+    BOOL ok = OpenFile(title, -1, hCopy) != 0; // takes over hCopy (deleted there, also on a failure)
+    if (ok)
+        EnumFilesSourceUID = -1; // no panel to walk from a clipboard picture; a failure keeps the old image and its walk
+    Viewer->UpdateEnablers();
+    Viewer->UpdateToolBar();
+    return ok;
+}
 
 BOOL IsCageValid(const RECT* r)
 {
@@ -4659,38 +4720,9 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
           break;
 */
     case CMD_PASTE:
-        LPPVHandle pvhnd;
-        PVImageInfo pvii2;
-        PVCODE result;
-
-        result = PVW32DLL.PVLoadFromClipboard(&pvhnd, &pvii2, sizeof(pvii2));
-        if (result == PVC_OK)
-        {
-            if (PVSequence)
-            {
-                KillTimer(HWindow, IMGSEQ_TIMER_ID);
-            }
-            PVCurImgInSeq = PVSequence = NULL;
-            PVW32DLL.PVCloseImage(PVHandle);
-            PVHandle = pvhnd;
-            memcpy(&pvii, &pvii2, sizeof(pvii2));
-            InvalidateRect(HWindow, NULL, FALSE);
-            EnumFilesSourceUID = -1;
-            SalamanderGeneral->Free(FileName);
-            FileName = SalamanderGeneral->DupStr(LoadStr(IDS_CLIPBOARD_TITLE));
-            fMirrorHor = fMirrorVert = FALSE;
-            fAutoMirrorHor = fAutoMirrorVert = FALSE; // feature 267
-            XStretchedRange = XRange = max(1, pvii.Width);
-            YStretchedRange = YRange = pvii.Height;
-            ZoomFactor = ZOOM_SCALE_FACTOR;
-            ZoomIndex = 0;
-            ZoomType = G.ZoomType;
-            ImageLoaded = TRUE;
-            InvalidateCage(&SelectRect);
-            TryEnterHandToolMode();
-            WMSize();
+        // feature 440: was PVW32DLL.PVLoadFromClipboard - a stub of the WIC engine since 006
+        if (PasteFromClipboard())
             PostMessage(HWindow, WM_MOUSEMOVE, 0, 0); // update SB
-        }
         break;
 
     case CMD_PREVPAGE:

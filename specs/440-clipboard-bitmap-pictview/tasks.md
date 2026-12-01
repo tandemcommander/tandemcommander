@@ -24,7 +24,7 @@
 **Goal**: Edit > Paste in an open viewer replaces the image; a failure keeps it.
 **Independent test**: quickstart "By a person" 2.
 
-- [ ] T005 [US2] Check by reading that the viewer's Paste (`pictview.cpp` `CMD_PASTE` menu / enabler `vwePaste`) reaches the same `CMD_PASTE` handler and that `OpenFile(name, -1, hBmp)` keeps full screen and the old image on failure (`src/plugins/pictview/render1.cpp`); record in `fix-log.md`
+- [ ] T005 [US2] Check by reading that the viewer's Paste (`pictview.cpp` `CMD_PASTE` menu / enabler `vwePaste`) reaches the same `CMD_PASTE` handler and that `OpenFile(name, -1, hBmp)` calls feature 111's `ForgetRelease` on success, keeps full screen, and keeps the old image on failure; that the enable rules (`GetMenuItemState`, `vwePaste`) are unchanged (FR-006) (`src/plugins/pictview/render1.cpp`); record in `fix-log.md`
 
 ## Phase 5: Polish
 
