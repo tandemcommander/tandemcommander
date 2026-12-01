@@ -351,10 +351,19 @@ line drops none.
 
 - Esc during the second pass (review 3, SHOULD 2) - no real keyboard on the hidden desktop.
 - A double-byte ANSI code page with Match case off (review 2, SHOULD 2) - this machine is 1250.
-- The probe's rows `u8late-dot`, `u8late-class` (review 4) and a full run of the 18 rows - the
-  maintainer's instance of 0.4.0 was open from review 4 on.
 
-## Final checks
+(The probe rows `u8late-dot`, `u8late-class` of review 4 were driven at the end, once the
+maintainer's instance had closed - see below.)
 
-- Encoding guard, build, saltests, the probe: see the closing report (the last full probe run is
-  `result_after.txt`, 32 / 0, made before review 4's change).
+## Final checks (after review 6)
+
+- `python tools/check_encoding.py --strict` -> TOTAL: 0 finding(s).
+- `.\build.cmd full` -> BUILD SUCCEEDED.
+- saltests -> `saltests: 288213 checks, 0 failed`.
+- `find446_probe.ps1` -> `result_after.txt` **PASS 36, FAIL 0** (18 rows, all driven; ACP 1250).
+- Regressions: 398 `regress_398.txt` 14 / 0, 397 `regress_397.txt` 8 / 0.
+- Registry: every probe restored the key identical. Between review 4's probe (its hash before
+  33887CDB...) and the final run (EF5C7E9A...) the key changed while the maintainer's instance of
+  0.4.0 was open (22:38 - about 22:58) - normal use writes the configuration on exit; review 4 noted
+  that the instance started during its probe run, so it may have read the probe's temporary
+  settings. Named in the closing report for the maintainer.

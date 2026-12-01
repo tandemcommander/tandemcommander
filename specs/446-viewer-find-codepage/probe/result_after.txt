@@ -1,6 +1,6 @@
-find446_probe (viewer Find in code-page content) after-review3
+find446_probe (viewer Find in code-page content) after-review6
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-01 22:24; ACP 1250; registry key existed True
+Date    : 2026-12-01 23:00; ACP 1250; registry key existed True
 
 seed       RUN    PASS        searched 'caf\u00E9 au lait'; asked after OK: nothing; Find again pre-filled 'caf\u00E9 au lait' (expected: nothing asked, Find again pre-fills 'caf\u00E9 au lait')
 seed       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
@@ -32,8 +32,12 @@ cz-class   RUN    PASS        searched '[\u010D\u0107]'; asked after OK: nothing
 cz-class   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 ro-class   RUN    PASS        searched '[\u0103\u00E2]'; asked after OK: nothing; Find again pre-filled '\u0103' (expected: nothing asked, Find again pre-fills '\u0103')
 ro-class   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+u8late-dot RUN    PASS        searched '\u017E.'; asked after OK: nothing; Find again pre-filled '\u0139\u013E\u0102' (expected: nothing asked, Find again pre-fills '\u0139\u013E\u0102')
+u8late-dot END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+u8late-class RUN    PASS        searched '[\u010D\u0107]'; asked after OK: nothing; Find again pre-filled '\u00C4' (expected: nothing asked, Find again pre-fills '\u00C4')
+u8late-class END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 pair       RUN    PASS        searched '\u010D'; asked after OK: nothing; Find again pre-filled '\u010D' (expected: nothing asked, Find again pre-fills '\u010D')
 pair       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-Registry: restored; identical=True; SHA-256 before A4A8A25E9CAE610894297D950D0C81276AE789E2D98D344E213F1191444A3560 / after A4A8A25E9CAE610894297D950D0C81276AE789E2D98D344E213F1191444A3560
+Registry: restored; identical=True; SHA-256 before EF5C7E9AA8CED235431E0A47B27C409DA0D7918654C394471CD311432AD64AF5 / after EF5C7E9AA8CED235431E0A47B27C409DA0D7918654C394471CD311432AD64AF5
 
-Rows: PASS 32, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 36, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
