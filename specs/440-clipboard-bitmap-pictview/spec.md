@@ -68,7 +68,7 @@ In an open PictView window the user chooses Edit > Paste, the toolbar's Paste bu
 - **FR-004**: When the clipboard cannot be read or holds no picture at the moment of the command, the viewer MUST show its "could not open" error naming `<Clipboard>` and the reason, and MUST keep the image it showed before.
 - **FR-005**: The command MUST NOT change, empty or take ownership of the clipboard's content.
 - **FR-006**: When the clipboard holds no picture, the menu command MUST stay disabled, as before (no change to when it is offered).
-- **FR-007**: No user-visible text or dialog changes (the existing command names and messages are reused); the viewer's Paste entries that feature 006 removed (Edit menu, context menu, toolbar button) are shown again with their existing texts and icon, enabled while the clipboard offers a bitmap.
+- **FR-007**: No user-visible text or dialog changes (the existing command names and messages are reused); the viewer's Paste entries that feature 006 removed (Edit menu, context menu, toolbar button) are shown again with their existing texts and icon, with their existing enable rule (an image is shown and the clipboard offers a bitmap - unchanged since Open Salamander; in an empty window Ctrl+V still works, review 2).
 - **FR-008**: Paste requested while the viewer is still decoding an image MUST NOT replace the image being decoded under the decoder: the load is canceled and the paste runs after it (review 1).
 
 ## Success Criteria *(mandatory)*
