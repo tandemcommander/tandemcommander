@@ -121,9 +121,10 @@ export interface StoryEntry {
   /** True when it states a decision. */
   decision: boolean;
   /**
-   * An EDIT group that changed a source file of the repository ({@link isSourcePath}); false for one
-   * that wrote only notes, the feature's records or temporary files (feature 438: the narrative
-   * tells only a source change as "it changed the code").
+   * An EDIT group that changed a source file of the repository ({@link isSourcePath}, not
+   * {@link isDocumentPath}); false for one that wrote only notes, documentation, the feature's records
+   * or temporary files (feature 438: the narrative tells only a source change as "it changed the
+   * code").
    */
   sourceEdit: boolean;
 }
@@ -186,6 +187,22 @@ const READ_TOOLS = new Set(["Read", "Grep", "Glob", "LS", "LSP", "NotebookRead"]
 
 /** Tools that change files. */
 const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
+
+/** Top folders of the repository that hold documentation, not code (feature 438). */
+const DOC_FOLDERS = new Set(["architecture", "help", "doc", "docs"]);
+
+/**
+ * Whether a file of the repository is documentation rather than code (feature 438, review 2): a
+ * Markdown or text file, or anything under a documentation folder. A change log or a README edited
+ * while the code is checked is no change of the code.
+ *
+ * @param rel - The path relative to the repository.
+ * @returns True for documentation.
+ */
+export function isDocumentPath(rel: string): boolean {
+  const p = rel.replace(/\\/g, "/").replace(/^\.\//, "");
+  return /\.(?:md|markdown|txt)$/i.test(p) || DOC_FOLDERS.has((p.split("/")[0] ?? "").toLowerCase());
+}
 
 /** Words of a message that states a decision. */
 const DECISION_WORDS =
@@ -1321,7 +1338,8 @@ export class RunStory {
       outcome: "running",
       toolUseId: event.toolUseId,
     });
-    const sourceEdit = label === "EDIT" && file !== null && isSourcePath(file, this.root);
+    const sourceEdit =
+      label === "EDIT" && file !== null && isSourcePath(file, this.root) && !isDocumentPath(this.rel(file));
     this.update(group.id, (old) => ({
       title: groupTitle(group, (f) => this.rel(f)),
       outcome: "running",

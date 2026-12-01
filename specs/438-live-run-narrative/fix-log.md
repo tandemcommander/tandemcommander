@@ -115,3 +115,51 @@ After the fixes: `npm run check` 668 passed, 2 skipped (34 files, 1 skipped); `n
 us7 Q3 + us7 `438` + us7-narrative-stamps (3) + us8: 5 passed, us8 failed once at 60.0 s (a 60 s wait
 of its replay ran out, the run right after the full us7 runs); us8 alone then passed (55.0 s) and
 the same combination again 6 / 6 (3.8 min) - not reproduced, recorded as a timing flake.
+
+### Review 2 of 438 (refute-first agent, at 9a4d7a14) - MUST 0, SHOULD 1, NOTE 5
+
+Reproduced: `npm run check` 667 passed (one unrelated `EPERM` while deleting a temp repo in
+`write-channels.test.ts`; that file alone 13 / 13); us7 `438` and the three stamps e2e tests passed
+in a worktree copy; all 277 recorded traces (154 338 events) folded one event at a time: no bubble
+vanished, was inserted in the middle, reappeared or changed its kind, no tool name / path / command
+in any bubble in either language. Negative controls (stamps ignored, the wait gate removed, `PUT`
+taking the page's language) fail their unit tests. Review 1's SHOULDs fixed (SHOULD 1 in part).
+
+- SHOULD 1 (severity 3, fixed) - `isSourcePath` counts every repository file outside the records, so
+  a `CHANGELOG.md` or README edit in the verify / review phase was still "It changed the code": 86 of
+  1233 source-edit groups over all traces touched only `.md` / `.txt` / `.json` (e.g. trace
+  `20261021-013306-…`, bubble `3524264:0`, review phase, only `CHANGELOG.md`). Fixed:
+  `isDocumentPath` (run-story.ts: Markdown, text, `architecture/`, `help/`, `doc/`, `docs/`) - an
+  EDIT group sets `sourceEdit` only for a source that is not documentation. Tests: the CHANGELOG and
+  a README edited while checking join the build beat; `isDocumentPath` cases (5 documents, 4 code
+  files). Negative control: the rule removed -> the edit test fails. The reviewer's scripts after the
+  fix: `fold.ts` over all traces - vanished 0, inserted-mid 0, reappeared 0, kind changed 0, tech 0;
+  `edits.ts` - 1139 source-edit groups, 1 with only text files (`translations/ui-overrides.json`,
+  pins of the program's texts - kept as a change of the program).
+- NOTE 1 (fixed) - a probe bubble whose tries all failed and were fixed later said "It tried the
+  program the way a person would use it.": now "Trying the program found a problem; it is fixed and
+  the program now works." / "Zkouška programu našla problém; je opravený a program teď funguje."
+  Test (both languages, differs from the plain sentence); negative control: the sentence removed ->
+  it fails.
+- NOTE 2 (fixed) - the e2e settings-page step loaded the page after the switch, so it passed without
+  the server's guard. Now the settings page is opened in a second tab before the switch and saves
+  after it (waits for the `PUT`). Negative control: `PUT` taking the body's language -> the test
+  fails (`Expected "cs"`, `Received "en"`).
+- NOTE 3 (accepted, documented in the README) - a finished run's bubbles are all stamped the first
+  time its narrative is opened, so a later switch changes nothing on that run (decision 2).
+- NOTE 4 (fixed in part) - a stamp post the server refused (4xx, e.g. "too many narrative stamps")
+  was repeated every 5 s: now a refused post is sent again only with the next new bubble. New e2e
+  "a send the server refused is not repeated on a timer"; negative control (always retry) -> 2 posts,
+  fails. The run page re-reading a record that says `running` every 5 s is kept: only the live run
+  gets that outcome from the server (review 1 of 438 checked), harmless.
+- NOTE 5 (accepted) - the limits already named (stamp files never pruned; stories over 6000 entries).
+
+Finding on the way (severity 2, fixed): `apiCall` / `apiBlob` (`packages/web/src/lib/api.ts`) read
+`parsed?.error.code` - an error answer that is JSON without the server's `error` object (`{}`, a
+proxy) threw a `TypeError` instead of an `ApiFailure` with its status (seen while writing the
+refusal test: a stubbed `{}` 500 answer). Now `parsed?.error?.…`. Test `apiCall` in
+`packages/web/test/error-text.test.ts` (`{}`, not JSON, empty -> `ApiFailure` 500 `http`; a server
+error object -> its code and message); negative control (the old reads) -> it fails.
+
+After the fixes: `npm run check` 671 passed, 2 skipped; `npm run build` OK; us7 Q3, us7 `438`,
+us7-narrative-stamps (4) and us8: 7 passed (3.9 min).

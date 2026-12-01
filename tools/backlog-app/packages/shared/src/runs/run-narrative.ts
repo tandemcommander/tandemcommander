@@ -505,6 +505,7 @@ const ENGLISH: Language = {
       case "probe":
         if (c.fail > 0) return "Trying the program the way a person uses it found a problem.";
         if (c.running > 0) return "It tries the program the way a person would use it…";
+        if (c.fixed > 0) return "Trying the program found a problem; it is fixed and the program now works.";
         if (c.expected > 0) return "Trying the program shows the problem, as expected.";
         if (c.warn > 0) return "Trying the program did not finish cleanly.";
         return "It tried the program the way a person would use it.";
@@ -659,6 +660,7 @@ const CZECH: Language = {
       case "probe":
         if (c.fail > 0) return "Zkouška programu tak, jak ho používá člověk, našla problém.";
         if (c.running > 0) return "Zkouší program tak, jak by ho používal člověk…";
+        if (c.fixed > 0) return "Zkouška programu našla problém; je opravený a program teď funguje.";
         if (c.expected > 0) return "Zkouška programu podle očekávání ukazuje problém.";
         if (c.warn > 0) return "Zkouška programu neskončila čistě.";
         return "Vyzkoušel program tak, jak by ho používal člověk.";

@@ -7,8 +7,8 @@
  * character, structured details and other errors unchanged.
  */
 
-import { describe, expect, it } from "vitest";
-import { ApiFailure, errorText } from "@/lib/api.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiFailure, apiCall, errorText } from "@/lib/api.ts";
 
 describe("errorText", () => {
   it("adds a textual detail to the message", () => {
@@ -41,5 +41,28 @@ describe("errorText", () => {
   it("gives the text of other errors", () => {
     expect(errorText(new Error("network down"))).toBe("network down");
     expect(errorText("plain")).toBe("plain");
+  });
+});
+
+describe("apiCall", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("throws an ApiFailure with the status also for an error answer without the server's error object (438)", async () => {
+    for (const body of ["{}", "not json", ""]) {
+      vi.stubGlobal("fetch", () =>
+        Promise.resolve(new Response(body, { status: 500, statusText: "Server Error" })),
+      );
+      const error: unknown = await apiCall("POST", "/api/x", {}).catch((e: unknown) => e);
+      expect(error, body).toBeInstanceOf(ApiFailure);
+      expect((error as ApiFailure).status).toBe(500);
+      expect((error as ApiFailure).code).toBe("http");
+    }
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(
+        new Response(JSON.stringify({ error: { code: "refused", message: "too many" } }), { status: 400 }),
+      ),
+    );
+    const refused = (await apiCall("POST", "/api/x", {}).catch((e: unknown) => e)) as ApiFailure;
+    expect([refused.status, refused.code, refused.message]).toEqual([400, "refused", "too many"]);
   });
 });
