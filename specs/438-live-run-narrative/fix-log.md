@@ -163,3 +163,49 @@ error object -> its code and message); negative control (the old reads) -> it fa
 
 After the fixes: `npm run check` 671 passed, 2 skipped; `npm run build` OK; us7 Q3, us7 `438`,
 us7-narrative-stamps (4) and us8: 7 passed (3.9 min).
+
+### Review 3 of 438 (refute-first agent, at 4124d110) - MUST 0, SHOULD 1, NOTE 4
+
+Reproduced: `npm run check` 671 / 0; `fold.ts` over 277 traces (154 837 events): nothing vanished,
+inserted, reappeared or changed kind, no tool word; 521 edit beats; us7-narrative-stamps 4 / 4 and
+us7 `438` in a worktree; negative control (no `isDocumentPath`) fails the edit test. The `apiCall` /
+`apiBlob` change checked against every caller that branches on the error code (`proposal-card`
+`stale`, `attachments` `refused`, `item-view` `not-found`, `changes.ts` `changed-underneath`, loop
+page and tray problem boxes, the narrative view's 4xx): none matches the fallback code `http`; the
+server's own handlers always send the error object. 100 edit groups over all traces are now routine
+instead of "It changed the code" (most `CHANGELOG.md` in verify / review; 3 READMEs in implement; no
+run loses all its edit beats).
+
+**Incident (the reviewer's, repaired by it, verified here):** the reviewer removed its scratch
+worktree with `git worktree remove --force`; its `node_modules` were junctions to this tree and git
+followed them - 211 tracked files under `tools/backlog-app/packages/{server,shared,web}` and this
+tree's `node_modules` were deleted. The reviewer restored the files with `git checkout HEAD --
+tools/backlog-app/packages`, ran `npm ci` and `npm run build`. Verified by the run: `git status`
+clean and `git diff HEAD` empty; no reviewer worktree left registered; `node_modules` and
+`packages/web/dist` present; `tsc` of shared and web OK and the full `npm run check` below green.
+(The same trap as 437's record: reviewers' copies must remove the `@backlog-app` junctions with
+`rmdir` first and never use `git worktree remove --force`.)
+
+- SHOULD 1 (severity 2, fixed) - a failed or refused stamp send was repeated on every render of a
+  live run, not "only with the next new bubble": `markUnsaved()` re-armed the send effect, which runs
+  whenever `bubbles` changes (nearly every trace event). The reviewer's jsdom count over the replay's
+  growing story: 20 sends on a 422 or a 500, 8 on a 200. Fixed: `RunStamps` holds a failed send
+  (`held`) until a new beat is stamped or the view's 5 s timer calls `retry()` (not for a refusal).
+  Tests: `narrative-stamps.test.ts` (held after a failure; sent after `retry()` or a new stamp); new
+  component test `packages/web/test/narrative-view-sends.test.tsx` (jsdom, `NarrativeView` over the
+  replay's story in about 20 renders, posts counted: a 422 and a 500 send no more often than a 200).
+  Negative control (no hold) -> both fail (component test: `422: expected 21 to be less than or
+  equal to 15`).
+- NOTE 1 (not changed) - the story's own measuring rule (`sourceChanged`, ends the expected-failure
+  window) still counts a documentation edit as a source change, now unlike the narrative's
+  `sourceEdit`. Pre-existing (`main`), it decides what the Story view shows - FR-011 keeps the Story
+  view unchanged; recorded only.
+- NOTE 2 (accepted) - the language switch is optimistic: a `PATCH` that fails leaves the bubbles told
+  in that short window in the new language (decision 2: a narrow race is accepted).
+- NOTE 3 (accepted) - `readJson` returns `{}` on any read error, so after a transient read error a
+  post could rewrite a run's stamps with only the page's own: the worst case is a bubble re-told in
+  another language (decision 2 accepts re-telling), never lost user data.
+- NOTE 4 (accepted) - the known limits.
+
+After the fixes: `npm run check` 674 passed, 2 skipped (35 files + 1 skipped); `npm run build` OK;
+us7-narrative-stamps 4 / 4.

@@ -28,6 +28,8 @@ export class RunStamps {
   private readonly stamps = new LanguageStamps();
   /** Stamps made here that the server has not taken yet. */
   private unsaved = false;
+  /** A send failed: wait for a new stamp or {@link retry} before sending again (438 review 3). */
+  private held = false;
 
   /**
    * Takes the stamps the server keeps; a stamp the page made itself stays (what it showed).
@@ -57,7 +59,10 @@ export class RunStamps {
    */
   languagesOf(keys: readonly string[], current: NarrativeLanguage): NarrativeLanguage[] {
     return keys.map((k) => {
-      if (!this.stamps.has(k)) this.unsaved = true;
+      if (!this.stamps.has(k)) {
+        this.unsaved = true;
+        this.held = false;
+      }
       return this.stamps.languageOf(k, current);
     });
   }
@@ -68,14 +73,23 @@ export class RunStamps {
    * @returns All stamps the page knows (the server keeps the first of each), or null.
    */
   takeUnsaved(): NarrativeStamps | null {
-    if (!this.unsaved) return null;
+    if (!this.unsaved || this.held) return null;
     this.unsaved = false;
     return Object.fromEntries(this.stamps.entries());
   }
 
-  /** A send failed: send again with the next new bubble. */
+  /**
+   * A send failed: the stamps are sent again with the next new bubble or after {@link retry} - not
+   * whenever the view renders (a live run re-renders on nearly every trace event; 438 review 3).
+   */
   markUnsaved(): void {
     this.unsaved = true;
+    this.held = true;
+  }
+
+  /** The time to send again a failed send has come. */
+  retry(): void {
+    this.held = false;
   }
 }
 
