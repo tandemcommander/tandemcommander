@@ -12,7 +12,7 @@ the same line, a marker
 
 or the site is reported. A new configuration site is written with SalCfgBaseKey() instead.
 Scanned (feature 443): the core (src\*.c, *.cpp, *.h), every .c / .cpp / .h under src\common
-(not dep\, vendored), reglib, and every .c / .cpp / .h under src\plugins (enabled and disabled
+(not dep\, vendored), reglib (src\reglib\src\*.cpp, *.h), and every .c / .cpp / .h under src\plugins (enabled and disabled
 plug-ins alike); a scan folder that does not exist fails the check. Every use counts, not only
 writes: a write usually goes through a handle opened earlier. HKEY_CURRENT_USER_LOCAL_SETTINGS
 counts too. The marker counts only inside a comment.
@@ -34,7 +34,7 @@ import sys
 SCAN = [
     ("src", (".c", ".cpp", ".h"), False),
     (os.path.join("src", "common"), (".c", ".cpp", ".h"), True),  # without dep\ (vendored)
-    (os.path.join("src", "reglib", "src"), (".cpp",), False),
+    (os.path.join("src", "reglib", "src"), (".cpp", ".h"), False),
     (os.path.join("src", "plugins"), (".c", ".cpp", ".h"), True),
 ]
 SKIP_DIRS = {os.path.join("src", "common", "dep")}
@@ -94,12 +94,12 @@ def source_files(root):
             for dirpath, dirnames, filenames in os.walk(d):
                 dirnames[:] = sorted(x for x in dirnames if os.path.normcase(os.path.join(dirpath, x)) not in skip)
                 for name in sorted(filenames):
-                    if name.endswith(exts):
+                    if name.lower().endswith(exts):  # RESOURCE.H is a header too
                         yield os.path.join(dirpath, name)
         else:
             for name in sorted(os.listdir(d)):
                 path = os.path.join(d, name)
-                if name.endswith(exts) and os.path.isfile(path):
+                if name.lower().endswith(exts) and os.path.isfile(path):
                     yield path
 
 

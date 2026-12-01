@@ -130,6 +130,14 @@ class CheckTest(unittest.TestCase):
         self.write("src/common/webhost/g.h", UNMARKED)
         self.assertFails("src/common/webhost/g.h", 1)
 
+    def test_upper_case_extension_fails(self):
+        self.write("src/plugins/x/NEWSITE.CPP", UNMARKED)
+        self.assertFails("src/plugins/x/NEWSITE.CPP", 1)
+
+    def test_unmarked_reglib_header_fails(self):
+        self.write("src/reglib/src/h.h", UNMARKED)
+        self.assertFails("src/reglib/src/h.h", 1)
+
     def test_vendored_common_dep_not_scanned(self):
         self.write("src/common/dep/lib/r.h", UNMARKED)
         code, out = self.run_check()

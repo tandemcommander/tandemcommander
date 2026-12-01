@@ -2065,24 +2065,22 @@ void CPluginFSInterface::OpenActiveFolder(const char* fsName, HWND parent)
     // NOTE: the word "Computer" is localized as "Počítač" on Czech Win7, fortunately regedit.exe
     // does not require the word and the path may start directly at the HKEY_* root
 
-    // store the current panel path into the LastKey value for RegEdit; feature 443: only through a
-    // key that was really created or opened (the result used to be ignored and LastKey written
-    // through an uninitialised handle) - regedit is started either way
+    // store the current panel path into the LastKey value for RegEdit, as Unicode so a non-ASCII
+    // key path reaches regedit.exe intact. Feature 443: only a path that was really read (the
+    // MAX_PATH UTF-8 copy used to fail for a long key and leave its buffer uninitialised; the
+    // full-key buffer holds every current key) and only through a key that was really created or
+    // opened (the result used to be ignored) - regedit is started either way
+    WCHAR pathW[MAX_FULL_KEYNAME];
     HKEY hKey;
     DWORD disp;
-    if (RegCreateKeyEx(HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Applets\\Regedit", 0, NULL, // portable: Windows setting changed on the user's request (Open Folder > Active Folder, PRIVACY.md)
+    if (GetCurrentPathW(pathW, MAX_FULL_KEYNAME) &&
+        RegCreateKeyEx(HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Applets\\Regedit", 0, NULL, // portable: Windows setting changed on the user's request (Open Folder > Active Folder, PRIVACY.md)
                        REG_OPTION_NON_VOLATILE, KEY_CREATE_SUB_KEY | KEY_WRITE, NULL, &hKey, &disp) == ERROR_SUCCESS)
     {
-        char path[100 + MAX_PATH];
-        GetCurrentPath(path);
-        const char* path2 = path;
-        if (*path2 == '\\')
-            path2++;
-        // path2 is UTF-8 (plugin interface 104); write LastKey as Unicode so a
-        // non-ASCII key path reaches regedit.exe intact
-        WCHAR path2W[100 + MAX_PATH];
-        U8ToWStr(path2W, (int)(sizeof(path2W) / sizeof(path2W[0])), path2, -1);
-        RegSetValueExW(hKey, L"LastKey", 0, REG_SZ, (LPBYTE)path2W, (DWORD)((wcslen(path2W) + 1) * sizeof(WCHAR)));
+        const WCHAR* path2W = pathW;
+        if (*path2W == L'\\')
+            path2W++;
+        RegSetValueExW(hKey, L"LastKey", 0, REG_SZ, (const BYTE*)path2W, (DWORD)((wcslen(path2W) + 1) * sizeof(WCHAR)));
         RegCloseKey(hKey);
     }
 
