@@ -168,3 +168,34 @@ After: check `OK (51 classified sites)`; tests `Ran 24 tests`, OK; NEG round-3 c
 `FAILED (failures=2, skipped=2)` (digit separator, mid-comment marker); NEG main
 `FAILED (failures=16, skipped=2)`; `build.cmd` BUILD SUCCEEDED (regedt.spl 17:07:23); encoding
 guard TOTAL: 0.
+
+### Round 4 (fresh independent agent; it ran 96 min - a relaunch at 18:40 for a reviewer thought
+stopped was itself stopped when the first one reported)
+
+No MUST. Re-measured: main's check passes an unmarked pictview site, HEAD reports it; 51 sites;
+24/24 tests; the digit-separator and marker-start rules each caught by their own mutant; HEAD~1
+and HEAD checkers strip every scanned line identically (no digit separators in the tree);
+~30 character-literal cases keep the site; the regedt RecentFullPath / constructor change keeps
+every valid stored path (terminator index <= 544, key <= 511) and the root fallback loses no
+user data.
+
+- SHOULD-1 (sev 2): a mutant `is_digit_separator` returning `j < i` (any identifier run) passed
+  all tests. Fixed: `test_prefixed_character_literal_is_a_literal` (`L'"'; f(HKEY_CURRENT_USER); // "`
+  must be reported). Mutant now `FAILED (failures=1)`.
+- SHOULD-2 (sev 4, pre-existing, the same overflow as round 3's NOTE-3): `ChangePath`
+  (regedt/fs2.cpp) `wcscpy`d the key of a typed path (limited only to MAX_FULL_KEYNAME, up to
+  ~532 characters) into `CurrentKeyName[MAX_KEYNAME]` after a successful `RegOpenKeyExW` -
+  writing up to ~21 WCHARs into `TopIndexMem`. Fixed: a key of MAX_KEYNAME characters or more is
+  refused with IDS_LONGNAME (ChangePath returns FALSE, as its other refusals) - never cut, never
+  copied past the end. The only other copy (the FS constructor) was bounded in round 3. NOT
+  DRIVEN: the command-line panel path (`-l`, 2*MAX_PATH = 520) cannot hold the shortest prefix
+  plus a 512-character key, so only a typed path reaches it (real keyboard) - a release-checklist
+  line is owed.
+- NOTE-1: `/// portable:` and `//! portable:` are rejected (fail closed) - now said in the
+  docstring.
+- NOTE-2: 55 markers vs 51 sites - 4 markers sit on lines that are not sites (comment-only
+  lines / continuation); harmless.
+
+After: check `OK (51 classified sites)`; tests `Ran 25 tests`, OK; NEG mutant
+`FAILED (failures=1, skipped=2)`; NEG main `FAILED (failures=17, skipped=2)`; `build.cmd` BUILD
+SUCCEEDED (regedt.spl 18:44:39); encoding guard TOTAL: 0.

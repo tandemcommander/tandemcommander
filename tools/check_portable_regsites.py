@@ -15,7 +15,8 @@ Scanned (feature 443): the core (src\*.c, *.cpp, *.h), every .c / .cpp / .h unde
 (not dep\, vendored), reglib (src\reglib\src\*.cpp, *.h), and every .c / .cpp / .h under src\plugins (enabled and disabled
 plug-ins alike); a scan folder that does not exist fails the check. Every use counts, not only
 writes: a write usually goes through a handle opened earlier. HKEY_CURRENT_USER_LOCAL_SETTINGS
-counts too. The marker counts only as a comment that starts with it.
+counts too. The marker counts only as a comment that starts with it (after spaces: "// portable:"
+and "/* portable: */" count; "/// portable:", "//! portable:" and "// not portable:" do not).
 (HKEY_LOCAL_MACHINE / HKEY_CLASSES_ROOT are not listed here: the code only reads them, and the
 registry snapshot probe of the portable edition - specs\428-portable-build\probe - checks writes.)
 
