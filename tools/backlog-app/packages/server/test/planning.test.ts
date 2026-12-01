@@ -681,7 +681,7 @@ describe("feature 429", () => {
       await talk("PROPOSE-REPLACE-DECISIONS");
       const c = await settled();
       expect(c.proposals[0]).toMatchObject({ state: "open", auto: { state: "skipped" } });
-      expect(c.proposals[0]!.auto!.reason).toContain("remove or reword 1 of your decisions");
+      expect(c.proposals[0]!.auto!.reason).toContain("would change your decisions");
       expect(await section("Decisions")).toBe("- The maintainer's own decision (2026-11-01)");
       // Without a decision to lose (the hand-written one undone), the replacement is applied.
       const newest = (await tray()).pending.at(-1)!;
@@ -835,8 +835,16 @@ describe("feature 429", () => {
       });
       // The same lines, the sub-point moved out: refused.
       expect(droppedDecisions(replace("- Keep A (2026-11-01)\n- only for B"), withDecisions)).toContain(
-        "remove or reword 1",
+        "would change your decisions",
       );
+      // Every line kept but hidden in a comment or a code block, or reordered: refused (round 5).
+      for (const text of [
+        "<!--\n- Keep A (2026-11-01)\n  - only for B\n-->\n- Mine (2026-12-01)",
+        "```\n- Keep A (2026-11-01)\n  - only for B\n```\n- Mine (2026-12-01)",
+        "- Mine (2026-12-01)\n- Keep A (2026-11-01)\n  - only for B",
+        "- Keep A (2026-11-01)\n  - except C\n  - only for B",
+      ])
+        expect(droppedDecisions(replace(text), withDecisions), text).not.toBeNull();
       // Every line kept (trailing spaces, CRLF and blank lines aside), one added: allowed.
       expect(
         droppedDecisions(
