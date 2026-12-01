@@ -8,7 +8,7 @@ source: manual
 who: agent
 created: 2026-11-30
 updated: 2026-12-01
-verified: -
+verified: 2026-12-01 d5d42ef4
 effort: M
 feature: -
 related: []
@@ -53,3 +53,4 @@ The view has a language control. A switch changes only the messages produced aft
 - 2026-12-01 — maintainer decision 2026-12-01: decision 2 relaxed - re-telling a bubble across tabs or in a narrow race is accepted; finish the feature
 - 2026-12-01 — unblocked: maintainer 2026-12-01: decision 2 relaxed (cross-tab re-telling accepted); the next run reviews the fixes on branch 436-live-run-narrative and closes the feature
 - 2026-12-01 — moved to Next position 1
+- 2026-12-01 — verified at d5d42ef4: still missing at d5d42ef4: RUN_VIEWS has no narrative view, SettingsSchema no language; work of 436 on its branch
