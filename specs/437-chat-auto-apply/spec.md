@@ -5,6 +5,20 @@
 **Status**: Draft
 **Input**: User description: "Backlog item item-chat-an-auto-apply-mode-that-applies-claude-s-proposals - implement exactly what it describes (Item chat: an Auto-apply mode that applies Claude's proposals without review cards)." From backlog item item-chat-an-auto-apply-mode-that-applies-claude-s-proposals.
 
+## Clarifications
+
+### Maintainer decisions
+
+- None - the item has no `## Decisions` section.
+
+### Session 2026-12-01
+
+- Q: What is the built-in value of the stored default before the maintainer sets it? → A: Off - with it off the app behaves as today; the maintainer turns it on once in the settings (the item: "for example ON" is the maintainer's choice) (autonomous run: conservative)
+- Q: Where does the automatic apply run - on the server when the reply ends, or in the open page? → A: On the server, when the turn ends; it then happens once for several tabs and also with the page closed (autonomous run: recommended)
+- Q: Are proposals to the item's *Decisions* section auto-applied like the other sections? → A: Yes - the item's own example is "Auto-applied: Change a section - Decisions"; the switch is the maintainer's consent, Claude's instructions keep that a decision is proposed only for a point the maintainer settled in their own words, and every change is in the tray with Undo (autonomous run: item)
+- Q: Which mode decides when the mode is switched while a reply is written? → A: Auto-apply happens only when it is on both when the message is sent (what Claude was told) and when the reply ends; otherwise the proposals stay cards, with the reason when the mode was on at the end (autonomous run: conservative)
+- Q: Does an auto-applied proposal stay a collapsed line after a reload or a restart? → A: Yes - the proposal records that it was applied automatically, so every view of the conversation shows the collapsed line (autonomous run: recommended)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Agreed changes are saved as the conversation goes (Priority: P1)
@@ -209,13 +223,7 @@ the message sent to Claude names the active mode.
 
 ## Assumptions
 
-- Assumption (autonomous run): the automatic apply runs on the server when the reply ends, not in the
-  page, so it happens also with the page closed and once for several tabs.
-- Assumption (autonomous run): the built-in default is off (it keeps today's behaviour); the
-  maintainer turns it on once in the settings, as the item suggests ("for example ON").
-- Assumption (autonomous run): *Decisions* proposals are auto-applied like the other sections - the
-  item names "Auto-applied: Change a section - Decisions" as its example; the maintainer's switch is
-  the maintainer's consent, and Claude's instructions keep that a decision is proposed only for a point
-  the maintainer settled in their own words. Every such change is in the tray with Undo.
+- The choices of the run are under *Clarifications* (default off, server-side apply, *Decisions*
+  included, mode at send and at end, the collapsed line kept).
 - The automatic apply sends no revision base (the same as the card's *Apply*, review 429 round 2):
   replacements are guarded by the staleness check, appends by the duplicate check.
