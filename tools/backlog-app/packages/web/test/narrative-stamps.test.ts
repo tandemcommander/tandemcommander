@@ -95,12 +95,20 @@ describe("tellNarrative", () => {
     expect(told.map((b) => b.language)).toEqual(["en", "cs"]);
   });
 
-  it("is not ready before the stored stamps are known; goes on without them when they cannot be read", () => {
-    const stamps = stampsFor("run-1");
-    expect(stamps.ready).toBe(false);
-    stamps.goOnWithout();
-    expect(stamps.ready).toBe(true);
-    expect(loaded("run-2").ready).toBe(true);
+  it("tells only known bubbles until the stored stamps are read afresh (review 3)", () => {
+    // Tab A showed the first bubble, then looked at another view; meanwhile tab B showed the next
+    // ones in English, and A's language became Czech.
+    const stamps = loaded("run-1");
+    tellNarrative([beat("p", "phase")], stamps, "en");
+    const beats = [beat("p", "phase"), beat("e", "edit", ["ok"]), beat("b", "build", ["ok"])];
+    // Back on the view, before the fresh read settles: only what A knows, nothing stamped in Czech.
+    const waiting = tellNarrative(beats, stamps, "cs", false);
+    expect(waiting.map((b) => [b.beat.key, b.language])).toEqual([["p", "en"]]);
+    expect(stamps.has("e")).toBe(false);
+    // The fresh read brings B's stamps: B's bubbles keep English, only a bubble nobody showed is Czech.
+    stamps.adoptStored({ p: "en", e: "en" });
+    const told = tellNarrative(beats, stamps, "cs", true);
+    expect(told.map((b) => b.language)).toEqual(["en", "en", "cs"]);
   });
 
   it("hands new stamps over once, and again after a failed send", () => {

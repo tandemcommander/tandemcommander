@@ -102,6 +102,14 @@ describe("narrative stamps", () => {
     expect((await get(app, other)).stamps).toEqual({ a: "cs" });
   });
 
+  it("refuses stamps beyond what the file may hold and keeps what it has (review 3)", async () => {
+    const many = (prefix: string) =>
+      Object.fromEntries(Array.from({ length: 15_000 }, (_, i) => [`${prefix}${i}`, "en"]));
+    expect((await post(app, RUN, { stamps: many("a") })).status).toBe(200);
+    expect((await post(app, RUN, { stamps: many("b") })).status).not.toBe(200);
+    expect(Object.keys((await get(app)).stamps)).toHaveLength(15_000);
+  });
+
   it("refuses a bad run id, an unknown language and a malformed body", async () => {
     for (const run of ["..%2F..%2Fsettings", "not-a-run", "20261201-005517-claude-X"])
       expect((await post(app, run, { stamps: { a: "en" } })).status, run).not.toBe(200);

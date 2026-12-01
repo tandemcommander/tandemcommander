@@ -35,7 +35,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import {
   localClock,
@@ -247,34 +247,43 @@ export function NarrativeView({
   const beats = useMemo(() => narrate(entries), [entries]);
   const stamps = stampsFor(runId);
   // The languages the run's bubbles were first shown in, wherever that was (the server keeps them).
+  // Read afresh every time the view is shown: another tab or browser may have shown bubbles since
+  // (review 3). Until the read settles only bubbles the page already knows are told; a failed read
+  // is offered again, never replaced by the current language (review 3, S1).
   const stored = useQuery({
     queryKey: ["run", runId, "narrative-stamps"],
     queryFn: ({ signal }) =>
       apiGet<{ stamps: NarrativeStamps }>(`/api/runs/${runId}/narrative-stamps`, signal),
-    enabled: !stamps.ready,
-    staleTime: Infinity,
+    staleTime: 0,
+    refetchOnMount: "always",
     retry: 2,
   });
-  if (!stamps.ready) {
-    if (stored.data) stamps.adoptStored(stored.data.stamps);
-    else if (stored.isError) stamps.goOnWithout();
-  }
-  // A bubble is told - and its language stamped - only once the chosen language and the stored
-  // stamps are known.
-  const ready = stamps.ready;
+  const settled = stored.isSuccess && stored.isFetchedAfterMount && !stored.isFetching;
+  if (stored.data) stamps.adoptStored(stored.data.stamps);
+  // A bubble is told - and its language stamped - only once the chosen language is known.
   const bubbles = useMemo(
-    () => (language === null || !ready ? null : tellNarrative(beats, stamps, language)),
-    [beats, language, ready, stamps],
+    () => (language === null ? null : tellNarrative(beats, stamps, language, settled)),
+    [beats, language, settled, stamps],
   );
   // The stamps of new bubbles go to the server (a stamp stored first wins there); a failed send is
-  // repeated with the next new bubble.
+  // tried again after a while, and with the next new bubble (review 3).
+  const [retryAt, setRetryAt] = useState(0);
   useEffect(() => {
     const unsaved = stamps.takeUnsaved();
     if (!unsaved) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let gone = false;
     apiCall<{ stamps: NarrativeStamps }>("POST", `/api/runs/${runId}/narrative-stamps`, {
       stamps: unsaved,
-    }).catch(() => stamps.markUnsaved());
-  }, [bubbles, runId, stamps]);
+    }).catch(() => {
+      stamps.markUnsaved();
+      if (!gone) timer = setTimeout(() => setRetryAt(Date.now()), 5000);
+    });
+    return () => {
+      gone = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [bubbles, retryAt, runId, stamps]);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
@@ -307,7 +316,15 @@ export function NarrativeView({
         aria-label="The narrative of the run"
         role="log"
       >
-        {bubbles === null ? (
+        {stored.isError && !settled ? (
+          <div className="flex items-center gap-2 border-b px-4 py-2 text-sm" role="alert">
+            The languages of the messages already shown could not be read; new messages wait for them.
+            <button type="button" className="text-primary underline" onClick={() => void stored.refetch()}>
+              Try again
+            </button>
+          </div>
+        ) : null}
+        {bubbles === null || (bubbles.length === 0 && !settled) ? (
           <p className="p-4 text-sm text-muted-foreground">Loading the narrative…</p>
         ) : bubbles.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">
