@@ -25,7 +25,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Area | Features |
 |------|----------|
 | Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428 |
-| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438 |
+| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
@@ -7524,3 +7524,33 @@ a few early ones are out of sequence).
   us8); a negative control that fails for every rule; nine refute-first reviews (436: MUST 2 / 1 /
   1; 438: MUST 0 / 0 / 0 / 1 / 0 / 0). us8 failed twice in nine runs at its 60 s overflow wait right
   after us7 and passed in every later run - not reproduced, recorded.
+- 439-stalled-estimate: **the backlog app's live dashboard showed a remaining time that did not
+  move** - run 20261130-175007 (feature 433) stood at 93 % and "7-8 min remaining" for more than 30
+  minutes through four review rounds: `estimateProgress` (`packages/shared/src/runs/run-progress.ts`,
+  415) capped a time-measured phase at 90 % of its share already at 90 % of its usual length, and the
+  remaining time `elapsed / fraction - elapsed` then grew only with the elapsed time (measured: review
+  at 1x-4x its share -> 93 %, 9.3 -> 12.7 min, basis "own pace"). Now the in-phase share reaches its
+  cap exactly at the phase's usual length, and past it the estimate carries an `overrun` (phase,
+  excess, the later phases' usual time): the head's *Remaining* reads "Review over by 28 min 48 s"
+  (growing with the clock), *Expected end* "usually 7 min 12 s after Review ends" (the last phase
+  "when Merge ends"), the summary line and the bar's spoken text name the excess, the basis reads
+  "review over its usual time by 28 min - estimate exceeded; usually 7 min after it (median of 40
+  closed runs)", and the item conversation's snapshot says "no remaining time estimated: <basis>".
+  Within its usual length a time-measured phase never expects less than the rest of that length plus
+  the later phases' usual time (no jump up at the overrun). Review rounds are not counted (the trace
+  shows a round's start, not how many follow). Traps: every wording of the time after the phase was
+  refuted in turn - "at least" / "not before" (review 2: it is the later phases' share of the
+  *median*; on the last 40 real runs the real end came first in 43 % of selection overrun moments),
+  "≈ HH:MM or later" (review 3), then "usually ≈ HH:MM" (review 4: now + 7 min at every moment, a
+  clock time receding with the clock - the item's stall in another cell): during an overrun no clock
+  time is shown; minutes in the basis are whole seconds rounded down as the dashboard reads them
+  ("less than 1 min", hours "6 h 57 min"); a continuity test at exactly 90 % passed on the old code
+  by a floating-point hair. Limits: the phase weights are unchanged (small-weight phases such as
+  selection count as over after a few minutes; implement 0.38 looks too heavy - the floor jumps up at
+  implement -> verify, closer to the real time left in all 32 real cases); the overall 0.99 cap still
+  holds the end of merge for up to about 2.5 min; a usage-limit wait reads "over by". From backlog
+  item `backlog-app-remaining-time-estimate-stalls-when-a-phase-runs`. Probe
+  `specs/439-stalled-estimate/probe/measure.ts` review 3x: 93 %, "11.5 min remaining" -> "over its
+  usual time by 28 min, usually 7 min after it"; vitest 681 -> 692 (shared 7 cases, server 1, web 3
+  in a new jsdom component test), a negative control with `main`'s sources failing every new test;
+  six refute-first reviews (MUST 0 / 0 / 0 / 0 / 0 / 0; SHOULD 1 / 1 / 1 / 1 / 0 / 0, all fixed).
