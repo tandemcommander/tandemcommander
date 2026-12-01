@@ -17,7 +17,6 @@ Last triaged: 2026-12-01
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Configuration offers the update level in an unpacked copy that can only notify](items/update-level-offered-in-unpacked-copy/desc.md) | bug | 3 | panels-ui | 442 |
 
 ## Next
 
