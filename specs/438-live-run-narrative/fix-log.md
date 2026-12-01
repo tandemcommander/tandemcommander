@@ -235,3 +235,12 @@ us7-narrative-stamps 4 / 4.
   timer: the same cause, covered by the same fix (the re-render-while-sending case).
 - NOTE 2 - what the reviewer checked and found in order (callers of the stamps routes, `useFollowEnd`,
   `PUT` / `PATCH`, the run page's 5 s refetch does not change `entries`).
+
+After review 4's fix: `npm run check` (lint fixed: two `@returns`) and the web tests 26 / 26 (5 in
+`narrative-view-sends.test.tsx`); `npm run build` OK; us7 Q3, us7 `438`, us7-narrative-stamps 4 / 4
+passed; us8 failed once at 1.0 m in that combined run. **us8 flake:** us8 failed 2 times in 9 runs
+of this feature (both at about 60 s, both right after us7 + us7-narrative-stamps, the error text lost
+when the next run rewrote `test-results`), passed alone and in every later run: us7 + us8 twice
+(`--repeat-each=2`, 6 / 6, 7.1 min) and us7 + us7-narrative-stamps + us8 twice (14 / 14, 8.0 min;
+us8 55.5-55.6 s each). Not reproduced; its 60 s wait is the story's overflow poll of 419, which the
+feature does not change - recorded as a timing flake, not fixed.
