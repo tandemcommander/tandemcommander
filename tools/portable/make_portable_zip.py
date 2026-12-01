@@ -133,6 +133,24 @@ def collect(tree):
     return files
 
 
+def licence_files():
+    """The licence texts both packages carry, as [(name relative to the package, source path)]: LICENSE
+    as LICENSE.txt, doc/third_party.txt, every doc/license/*.txt, and 7-Zip's licence with the LGPL
+    text it refers to. setup/tandemcommander.iss installs the same set (feature 441; its probe
+    specs/441-installer-licence-texts/probe/installer_licence_probe.ps1 compares the two)."""
+    files = [("LICENSE.txt", os.path.join(ROOT, "LICENSE")),
+             ("doc/third_party.txt", os.path.join(ROOT, "doc", "third_party.txt"))]
+    for n in sorted(os.listdir(os.path.join(ROOT, "doc", "license"))):
+        if n.lower().endswith(".txt"):
+            files.append(("doc/license/" + n, os.path.join(ROOT, "doc", "license", n)))
+    # 7-Zip (plugins/7zip/7za.dll) is LGPL: its licence and the LGPL text travel with it
+    # (doc/third_party.txt says a copy is included)
+    seven = os.path.join(ROOT, "src", "plugins", "7zip", "7za", "DOC")
+    files.append(("doc/license/license_lgpl21.txt", os.path.join(seven, "copying.txt")))
+    files.append(("doc/license/7zip_license.txt", os.path.join(seven, "License.txt")))
+    return files
+
+
 def main(argv):
     if len(argv) < 2 or argv[1] in ("--help", "-h", "/?"):
         print(__doc__.strip())
@@ -161,17 +179,8 @@ def main(argv):
         return 1
     top = "TandemCommander-%s-portable" % ver
     entries = [(top + "/" + rel, p) for rel, p in collect(tree)]
-    extra = [("LICENSE.txt", os.path.join(ROOT, "LICENSE")),
-             ("README-portable.txt", os.path.join(ROOT, "tools", "portable", "README-portable.txt")),
-             ("doc/third_party.txt", os.path.join(ROOT, "doc", "third_party.txt"))]
-    for n in sorted(os.listdir(os.path.join(ROOT, "doc", "license"))):
-        if n.lower().endswith(".txt"):
-            extra.append(("doc/license/" + n, os.path.join(ROOT, "doc", "license", n)))
-    # 7-Zip (plugins/7zip/7za.dll) is LGPL: its licence and the LGPL text travel with it
-    # (doc/third_party.txt says a copy is included)
-    seven = os.path.join(ROOT, "src", "plugins", "7zip", "7za", "DOC")
-    extra.append(("doc/license/license_lgpl21.txt", os.path.join(seven, "copying.txt")))
-    extra.append(("doc/license/7zip_license.txt", os.path.join(seven, "License.txt")))
+    extra = licence_files()
+    extra.append(("README-portable.txt", os.path.join(ROOT, "tools", "portable", "README-portable.txt")))
     for rel, p in extra:
         if not os.path.isfile(p):
             print("make_portable_zip: FAILED - %s is missing" % p)

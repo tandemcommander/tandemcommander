@@ -495,14 +495,15 @@ To remove the portable edition and everything it stores, delete its folder
 
 ## Installing and uninstalling
 
-The installer downloads nothing. It copies the program files, creates
-shortcuts and registers the program with Windows so that it can be
-uninstalled. When it updates an existing installation, it also deletes
+The installer downloads nothing. It copies the program files and their
+licence texts (`LICENSE.txt` and the `doc` folder in the installation
+folder), creates shortcuts and registers the program with Windows so that it
+can be uninstalled. When it updates an existing installation, it also deletes
 program files that earlier versions installed and this version no longer
 uses; it does not touch your settings or other data.
 
-Uninstalling removes the program files and the uninstall entry. It leaves in
-place:
+Uninstalling removes the program files, the licence texts and the uninstall
+entry. It leaves in place:
 
 - your settings, history and saved passwords
   (`HKEY_CURRENT_USER\Software\Tandem Commander`);
