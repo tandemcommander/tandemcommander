@@ -8,14 +8,14 @@ Outcome: closed
 - `setup/tandemcommander.iss`: no *License Agreement* page (`LicenseFile` removed), no AI
   *Disclaimer* page (its `[CustomMessages]` and `[Code]` removed), no *Ready to Install* page
   (`DisableReadyPage=yes`); `CurPageChanged` gives the last pre-installation page (*Select
-  Additional Tasks*, fresh and update alike) the language's *Install* caption, *Finish* on the
-  finished page, *Next* elsewhere. The install-mode logic is untouched (per-machine default,
+  Additional Tasks*, fresh and update alike) the language's *Install* caption and touches no other
+  page (Inno captions them itself). The install-mode logic is untouched (per-machine default,
   `PrivilegesRequiredOverridesAllowed=dialog`, previous-installation lookup); `[Files]` untouched,
   so the licence texts of 441 are still installed. The 072 rule (a page that disables *Next* needs a
   `WizardSilent` guard) is kept as a comment.
 - `setup/license.txt` deleted (byte-identical to `LICENSE`, used only by the removed page).
 - `README.md` *Installing* -> *Unattended installation*: the per-user, per-machine and update
-  command lines; `/SUPPRESSMSGBOXES` required; opposite switch = second copy; exit codes; the
+  command lines; keep `/SUPPRESSMSGBOXES` (why); opposite switch = second copy; exit codes; the
   elevated per-user caveat. Contract: `contracts/installer-command-line.md`.
 - `tools/winget/README.md`: the disclaimer page is history; `/SUPPRESSMSGBOXES` note.
 
@@ -57,7 +57,21 @@ never elevated:
 
 ## Reviews
 
-(see the section added after the review)
+- Review 1 (refute-first, independent agent): no blocker, 8 findings of severity 1-4, all fixed
+  (`fix-log.md` *Review 1*): the Install caption is set on the tasks page only (the help's example
+  would have turned a restart page's Finish into Next); README / contract: an all-users update needs
+  an elevated prompt, both installations present, the `/SUPPRESSMSGBOXES` reason, the exit-code
+  sentence, `/DIR` on an update (measured: it installs into the new folder and leaves the old one -
+  feature 080's history note said the opposite and now points here); research R5 exit code; the
+  probe's uninstall rows and its section-by-section read-back. Probe re-run: 0 FAIL.
+- Review 2 (refute-first, independent agent, whole branch): no blocker; the Install caption holds in
+  every page sequence (tasks page is never skipped - `desktopicon` has no filter; Back / Next and
+  the later pages are captioned by Inno). 5 documentation findings of severity 1-3, all fixed: an
+  update from an over-the-shoulder elevated prompt does not find the user's per-user installation
+  and installs a second copy per machine (README, contract); a per-user installation made elevated
+  marks its uninstaller as needing administrator rights (README, contract - spec edge case); the
+  README's `/SUPPRESSMSGBOXES` reason also names "both installed"; stale sentences of this report and
+  research R3; `/SP-` left out of the spec's documented forms (no effect).
 
 ## Owed to a person (the lines added to the release checklist)
 
