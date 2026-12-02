@@ -33,6 +33,27 @@ winget upgrade tandemcommander
 
 It installs for all users, into `Program Files`, and asks for administrator rights the same way the installer does.
 
+### Unattended installation
+
+The installer asks nothing you have to accept: the licence texts (`LICENSE.txt` and the `doc` folder) are copied into the installation folder. To install or update without any window or question, run it with these parameters:
+
+```
+:: for the current user only - into %LOCALAPPDATA%\Programs, no administrator rights, from any command prompt
+tandemcommander-<version>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER
+
+:: for all users - into Program Files; run it from an elevated ("Run as administrator") command prompt
+tandemcommander-<version>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ALLUSERS
+
+:: update an existing installation, whichever kind it is - no /CURRENTUSER or /ALLUSERS
+tandemcommander-<version>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+```
+
+- `/SUPPRESSMSGBOXES` is required: without it the installer still asks *for me only or for all users* on a computer where Tandem Commander is not installed.
+- An update needs no `/CURRENTUSER` or `/ALLUSERS`: the installer finds the existing installation and keeps its kind and folder. The opposite switch (for example `/CURRENTUSER` where Tandem Commander is installed for all users) installs a second, separate copy.
+- Without either switch a new installation is for all users and needs administrator rights: from a normal command prompt Windows asks for them.
+- A running Tandem Commander is closed for the update and started again afterwards; one that is busy (a file operation running, work that would be lost) declines, and the installation then stops. Exit code `0` means installed; any other code means the installation was not completed and was rolled back. Add `/LOG="<file>"` for a log of the run, `/SILENT` instead of `/VERYSILENT` to see the progress window, `/TASKS=desktopicon` for a desktop icon.
+- An elevated per-user installation goes into the profile of the account that was elevated - with another administrator's credentials, that is not the user who is logged on.
+
 ### Portable edition
 
 Each release from the one after 0.3.0 also offers `tandemcommander-<version>-x64-portable.zip`: unpack it anywhere you can write (a USB stick, a folder, a network share) and run `tandemcommander.exe`. It needs no installation and keeps nothing of its own in the registry: settings, plugin settings, histories and saved passwords are kept in the `settings` folder next to the program, so copying the folder takes everything to another PC. The title bar says `[portable]`; it has no Explorer integration and never downloads updates (the new-version check opens the release page). `README-portable.txt` in the ZIP has the details; what it stores is in [`PRIVACY.md`](PRIVACY.md) (*Portable edition*).

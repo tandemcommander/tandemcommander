@@ -133,7 +133,7 @@ winget list PavelStupka.TandemCommander
 winget uninstall PavelStupka.TandemCommander
 ```
 
-The install must be completely silent — no wizard, no disclaimer page, and the
+The install must be completely silent — no wizard, no question, and the
 application must not start afterwards. Note that this replaces whatever
 Tandem Commander you already have installed, and the uninstall step removes
 it; run it only when you mean to, or use the sandbox below instead.
@@ -167,12 +167,21 @@ The catalogue installs every submitted package unattended. If `/VERYSILENT`
 fails, nothing you write in the manifest can save the submission.
 
 That is what sank the first two attempts for 0.1.6. The installer's AI
-disclaimer page keeps the *Next* button disabled until a checkbox is ticked,
+disclaimer page kept the *Next* button disabled until a checkbox was ticked,
 and a silent install still walks through the wizard's pages — so Setup met a
 button it could not press and aborted with exit code 1 and
 `Failed to proceed to next wizard page`. Every release from 0.1.0 to 0.1.6 was
 affected; unattended installation had never worked. Fixed in 0.1.7 by guarding
-`CurPageChanged` with `not WizardSilent` in `setup/tandemcommander.iss`.
+`CurPageChanged` with `not WizardSilent` in `setup/tandemcommander.iss`; feature
+447 removed the disclaimer page (and the licence and *Ready to Install* pages)
+altogether. A comment at `CurPageChanged` keeps the rule: a page that disables
+*Next* needs that guard.
+
+Also keep `/SUPPRESSMSGBOXES` (winget passes it): without it, on a machine where
+the program is not installed, the installer asks *Select Setup Install Mode*
+even in a `/VERYSILENT` run (measured in feature 447, case S0 of its probe). The
+unattended command lines users get are in the main `README.md`, *Unattended
+installation*.
 
 **Verify this before every submission**, on the installer you are about to
 publish, from an elevated shell:

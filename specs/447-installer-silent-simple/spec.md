@@ -119,7 +119,7 @@ When neither the user nor the command line chooses the mode, the installer keeps
 - **FR-010**: The winget manifests MUST keep installing in the scope they declare (one `Scope: machine` entry, no switch); since the default mode does not change, the manifest template stays as it is. A per-user winget entry is out of scope (backlog item `winget-per-user-scope-entry`).
 - **FR-011**: `PRIVACY.md` *Installing and uninstalling* MUST be checked in the same change; with the default mode unchanged nothing the installer writes or removes changes, so no claim is expected to change (the check is recorded).
 - **FR-012**: The rationale comments that explain the removed page (feature 072's silent-install trap) MUST leave the installer script with the page; `tools/winget/README.md` MUST stop describing a disclaimer page as current behaviour (history may stay as history).
-- **FR-013**: The change MUST be recorded under the `unreleased` heading of `CHANGELOG.md` as a user-visible change of the installer (constitution II: a deliberate, documented change of installer behaviour).
+- **FR-013**: The change MUST be recorded as a user-visible change of the installer (constitution II: a deliberate, documented change of installer behaviour): under `## [Unreleased]` of `CHANGELOG.md` when the tree has that section; it has none (0.4.0 is tagged and versions are the maintainer's), so the entry text goes into `closing-report.md` with a step for the maintainer (`/tandem-backlog-implement` step 5, as 441 did).
 
 ### Key Entities
 
