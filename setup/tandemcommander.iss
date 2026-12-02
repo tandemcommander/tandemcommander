@@ -28,7 +28,12 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; Uncomment the following line to use a 64-bit installer.
 ;SetupArchitecture=x64
 DisableProgramGroupPage=yes
-LicenseFile=license.txt
+; Feature 447: no licence page and no Ready to Install page. The licence texts
+; are installed into the installation folder instead ([Files], feature 441) -
+; GPLv2 asks for a copy of the licence with the program, not for an accepted
+; wizard page. Without the Ready page Inno Setup does not relabel the last page
+; before the installation, so CurPageChanged ([Code]) sets the Install caption.
+DisableReadyPage=yes
 ; Uncomment the following line to run in non administrative install mode (install for current user only).
 ;PrivilegesRequired=lowest
 ; Feature 072: permitting the install-mode dialog also enables the /ALLUSERS
@@ -62,43 +67,6 @@ Name: "hungarian"; MessagesFile: "compiler:Languages\Hungarian.isl"
 Name: "slovak"; MessagesFile: "compiler:Languages\Slovak.isl"
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
-[CustomMessages]
-; Disclaimer page chrome, localized per installer language; the disclaimer
-; BODY itself intentionally stays English (single wording everywhere).
-; Unprefixed entries are the English defaults / fallback.
-DisclaimerCaption=Disclaimer
-DisclaimerDescription=Please read the following important information before continuing
-DisclaimerSubCaption=By continuing, you acknowledge the disclaimer below:
-DisclaimerAccept=I understand and accept this disclaimer
-czech.DisclaimerCaption=Prohlášení o vyloučení odpovědnosti
-czech.DisclaimerDescription=Než budete pokračovat, přečtěte si prosím následující důležité informace
-czech.DisclaimerSubCaption=Pokračováním berete na vědomí níže uvedené prohlášení:
-czech.DisclaimerAccept=Rozumím a souhlasím s tímto prohlášením
-dutch.DisclaimerCaption=Disclaimer
-dutch.DisclaimerDescription=Lees de volgende belangrijke informatie voordat u verdergaat
-dutch.DisclaimerSubCaption=Door verder te gaan, erkent u de onderstaande disclaimer:
-dutch.DisclaimerAccept=Ik begrijp en aanvaard deze disclaimer
-french.DisclaimerCaption=Avertissement
-french.DisclaimerDescription=Veuillez lire les informations importantes suivantes avant de continuer
-french.DisclaimerSubCaption=En continuant, vous reconnaissez l'avertissement ci-dessous :
-french.DisclaimerAccept=Je comprends et j'accepte cet avertissement
-german.DisclaimerCaption=Haftungsausschluss
-german.DisclaimerDescription=Bitte lesen Sie die folgenden wichtigen Informationen, bevor Sie fortfahren
-german.DisclaimerSubCaption=Indem Sie fortfahren, erkennen Sie den nachstehenden Haftungsausschluss an:
-german.DisclaimerAccept=Ich habe den Haftungsausschluss verstanden und akzeptiere ihn
-hungarian.DisclaimerCaption=Felelősségkizáró nyilatkozat
-hungarian.DisclaimerDescription=Kérjük, olvassa el az alábbi fontos információkat, mielőtt folytatná
-hungarian.DisclaimerSubCaption=A folytatással tudomásul veszi az alábbi nyilatkozatot:
-hungarian.DisclaimerAccept=Megértettem és elfogadom ezt a nyilatkozatot
-slovak.DisclaimerCaption=Vyhlásenie o vylúčení zodpovednosti
-slovak.DisclaimerDescription=Skôr než budete pokračovať, prečítajte si nasledujúce dôležité informácie
-slovak.DisclaimerSubCaption=Pokračovaním beriete na vedomie nižšie uvedené vyhlásenie:
-slovak.DisclaimerAccept=Rozumiem a súhlasím s týmto vyhlásením
-spanish.DisclaimerCaption=Descargo de responsabilidad
-spanish.DisclaimerDescription=Lea la siguiente información importante antes de continuar
-spanish.DisclaimerSubCaption=Al continuar, usted acepta el siguiente descargo de responsabilidad:
-spanish.DisclaimerAccept=Entiendo y acepto este descargo de responsabilidad
-
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
@@ -128,65 +96,28 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-{ AI disclaimer page: shown right after the GPL license page and gated by a
-  checkbox - Next stays disabled until the user explicitly accepts. The page
-  chrome (title, subtitle, checkbox) is localized via [CustomMessages]; the
-  disclaimer body itself intentionally stays English.
+{ Feature 447: the Ready to Install page is disabled ([Setup] DisableReadyPage),
+  and Inno Setup then leaves the Next caption on the page before the
+  installation - so it is set here, as the Inno Setup help's own example for
+  DisableReadyPage does. That page is Select Additional Tasks on a fresh
+  install and on an update alike (the program group page is disabled, and an
+  update skips the folder page). wpReady keeps Install for the one case in
+  which Inno Setup still shows it: no other page was shown before it. The
+  captions are the active language's own (SetupMessage), so all [Languages]
+  get them.
 
-  Feature 072: the WizardSilent guard in CurPageChanged is load-bearing, not a
-  nicety. A silent install still traverses the wizard pages, so disabling the
-  Next button there aborted Setup outright - "Failed to proceed to next wizard
-  page", exit code 1. /VERYSILENT and /SILENT installs had therefore been
-  impossible since this page was introduced in feature 050, which is what made
-  winget's Installation Validation reject the package. With the guard, a silent
-  install skips the page exactly as it skips the license page. }
-var
-  DisclaimerPage: TOutputMsgMemoWizardPage;
-  DisclaimerAcceptedCheck: TNewCheckBox;
-
-procedure DisclaimerCheckClick(Sender: TObject);
-begin
-  WizardForm.NextButton.Enabled := DisclaimerAcceptedCheck.Checked;
-end;
-
-procedure InitializeWizard;
-begin
-  DisclaimerPage := CreateOutputMsgMemoPage(wpLicense,
-    CustomMessage('DisclaimerCaption'),
-    CustomMessage('DisclaimerDescription'),
-    CustomMessage('DisclaimerSubCaption'),
-    'DISCLAIMER' + #13#10 + #13#10 +
-    'Tandem Commander was created using AI-assisted, agentic software ' +
-    'development. Large portions of its source code, documentation, and ' +
-    'release tooling were produced by AI agents following a spec-driven ' +
-    'process, under human direction and review.' + #13#10 + #13#10 +
-    'This software is provided "AS IS", without warranty of any kind, ' +
-    'express or implied. The author assumes NO responsibility or liability ' +
-    'for the use of this software, or for any damage or data loss that may ' +
-    'result from it. You install and use this software entirely AT YOUR ' +
-    'OWN RISK.' + #13#10 + #13#10 +
-    'If you do not agree with these terms, please cancel the installation.');
-
-  { make room for the acceptance checkbox below the memo }
-  DisclaimerPage.RichEditViewer.Height :=
-    DisclaimerPage.RichEditViewer.Height - ScaleY(28);
-
-  DisclaimerAcceptedCheck := TNewCheckBox.Create(DisclaimerPage);
-  DisclaimerAcceptedCheck.Parent := DisclaimerPage.Surface;
-  DisclaimerAcceptedCheck.Left := DisclaimerPage.RichEditViewer.Left;
-  DisclaimerAcceptedCheck.Top := DisclaimerPage.RichEditViewer.Top +
-    DisclaimerPage.RichEditViewer.Height + ScaleY(8);
-  DisclaimerAcceptedCheck.Width := DisclaimerPage.RichEditViewer.Width;
-  DisclaimerAcceptedCheck.Height := ScaleY(17);
-  DisclaimerAcceptedCheck.Caption := CustomMessage('DisclaimerAccept');
-  DisclaimerAcceptedCheck.Checked := False;
-  DisclaimerAcceptedCheck.OnClick := @DisclaimerCheckClick;
-end;
-
+  Never add a page that disables the Next button without a "not WizardSilent"
+  guard: a silent install still walks the pages, and a disabled Next aborts it
+  with exit code 1 - every unattended install and the winget validation failed
+  that way until 0.1.7 (feature 072, the AI disclaimer page that 447 removed). }
 procedure CurPageChanged(CurPageID: Integer);
 begin
-  if (CurPageID = DisclaimerPage.ID) and not WizardSilent then
-    WizardForm.NextButton.Enabled := DisclaimerAcceptedCheck.Checked;
+  if (CurPageID = wpSelectTasks) or (CurPageID = wpReady) then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall)
+  else if CurPageID = wpFinished then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonFinish)
+  else
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);
 end;
 
 { Feature 080: remove the crash-reporting helper that releases up to 0.1.7

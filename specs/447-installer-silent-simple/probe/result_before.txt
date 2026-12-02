@@ -1,0 +1,24 @@
+Feature 447 installer probe - 2026-12-02 07:00 - BASELINE (unchanged script)
+script: D:\Projects\tandemcommander\setup\tandemcommander.iss
+compiler: C:\Program Files\Inno Setup 7\ISCC.exe
+elevated: False; desktop: hidden (run_on_hidden_desktop.ps1)
+G    INFO       probe script generated: sections Setup,Languages,CustomMessages,Tasks,Files,Icons,Run,Code; replaced AppId,Files,Icons,LicenseFile,MyAppExeName,MyAppName,OutputBaseFilename,OutputDir,Run,SetupIconFile; 229 lines copied verbatim
+G    PASS       ISCC exit 0: 
+S0   PASS       /VERYSILENT without /SUPPRESSMSGBOXES, nothing installed: install-mode question shown True; closed by the probe -> exit 1; installed False; windows: [#32770 'Select Setup Install Mode'] Install for &all users (recommended) | Install for &me only | Zrušit
+S1   PASS       /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER: exit 0 in 0,7 s; windows 0; HKCU True, HKLM False; folder 'C:\Users\pavel\AppData\Local\Programs\TC447 Probe\'; log succeeded True; admin mode: No; user privileges: None
+S2   PASS       update, no switch: exit 0 in 0,6 s; windows 0; HKCU True, HKLM False; same folder True; log succeeded True; admin mode: No; user privileges: None
+U1   PASS       uninstaller exit 0; HKCU key after: False; folder after: False; windows: 0
+I1   INFO       pages: WizardLicense [&Next, disabled] -> WizardLicense [&Next] -> other: Disclaimer / Please read the following important information before continuing / I understand and accept this disclaimer [&Next, disabled] -> other: Disclaimer / Please read the following important information before continuing / I understand and accept this disclaimer [&Next] -> WizardSelectDir [&Next] -> WizardSelectTasks [&Next] -> WizardReady [&Install] -> Finished [&Finish]
+I1   PASS       setup exit code 0
+I1   INFO       baseline: licence page True, Ready page True, other (disclaimer) pages 2
+I1   PASS       installed per user: HKCU True, HKLM False
+I2   INFO       pages: WizardLicense [&Další, disabled] -> WizardLicense [&Další] -> other: Prohlášení o vyloučení odpovědnosti / Než budete pokračovat, přečtěte si prosím následující důležité informace / Rozumím a souhlasím s tímto prohlášením [&Další, disabled] -> other: Prohlášení o vyloučení odpovědnosti / Než budete pokračovat, přečtěte si prosím následující důležité informace / Rozumím a souhlasím s tímto prohlášením [&Další] -> WizardSelectTasks [&Další] -> WizardReady [&Instalovat] -> Finished [&Dokončit]
+I2   PASS       setup exit code 0
+I2   INFO       baseline: licence page True, Ready page True, other (disclaimer) pages 2
+U2   PASS       uninstaller exit 0; HKCU key after: False; folder after: False; windows: 0
+N1   NOT DRIVEN elevated: /VERYSILENT /SUPPRESSMSGBOXES /NORESTART (no switch) on a machine without the program -> per machine, exit 0 (winget pre-submission check) - needs an elevated shell
+N2   NOT DRIVEN elevated: the same over 0.4.0 per machine -> updated in place - needs an elevated shell
+N3   NOT DRIVEN normal shell, no switch, fresh machine -> UAC prompt (documented) - a prompt on a real desktop
+N4   NOT DRIVEN interactive install on a real desktop in a third language: the tasks page reads Install - a person
+
+RESULT: 0 FAIL
