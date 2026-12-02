@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-01
+updated: 2026-12-02
 verified: -
 effort: M
 feature: -
@@ -126,6 +126,8 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Plug-in hot key on an F-key with a real keyboard: in Plugins Manager bind Undelete's *Recover Deleted Files and Directories* to Ctrl+Alt+F6, press Ctrl+Alt+F6 in a panel and then in the command line - the Undelete dialog opens both times; bind it to Ctrl+Alt+A instead - Ctrl+Alt+A opens it, Ctrl+Alt+Numpad1 (NumLock on) opens nothing; restore Ctrl+Shift+U afterwards (feature 444)
 - [ ] Viewer Find, Esc during a long search: in the internal viewer (Alt+F3) open a Windows-1250 text file of about 200 MB that holds `café` near its start and again near its end (written in code page 1250, not UTF-8); Find `café` selects the first one; press F3 and then Esc while it searches - the viewer stays open (the Esc key does not close it); either the second `café` is selected or the search reports it was stopped (feature 446)
 - [ ] Viewer Find on a system whose ANSI code page is Japanese (932): a Shift-JIS text file holding `ヂ` and no `ア`, internal viewer, Find `ア` with Case sensitive off - "Cannot find the string" (not `ヂ` selected); Find `ヂ` - found; the regular expression `ー` (U+30FC) is searched without an "invalid" message (feature 446)
+- [ ] Installer, unattended for all users (needs an elevated prompt): on a machine (or Windows Sandbox) without Tandem Commander run `tandemcommander-<version>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG="%TEMP%\tc_silent.log"` from an elevated prompt - exit code 0, `Installation process succeeded` in the log, installed in `C:\Program Files\Tandem Commander` (the winget pre-submission check of `tools/winget/README.md`); then the same command over an installed 0.4.0 updates it in place; from a normal prompt the same command raises a UAC prompt (documented) (feature 447)
+- [ ] Installer, interactive on the real desktop in German (or any language other than English and Czech): no licence page, no disclaimer page, no *Ready to Install* page; the *Select Additional Tasks* page's button reads that language's *Install* (German *&Installieren*) and installs; the install-mode question (for me only / for all users) still appears on a fresh machine (feature 447)
 
 ## Log
 
@@ -166,3 +168,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-01 — added to Steps
 - 2026-12-01 — added to Steps
 - 2026-12-01 — added to Steps
+- 2026-12-02 — added to Steps

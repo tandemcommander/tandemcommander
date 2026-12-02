@@ -1,13 +1,13 @@
-Feature 447 installer probe - 2026-12-02 07:01 - changed script
+Feature 447 installer probe - 2026-12-02 07:14 - changed script
 script: D:\Projects\tandemcommander\setup\tandemcommander.iss
 compiler: C:\Program Files\Inno Setup 7\ISCC.exe
 elevated: False; desktop: hidden (run_on_hidden_desktop.ps1)
-G    INFO       probe script generated: sections Setup,Languages,Tasks,Files,Icons,Run,Code; replaced AppId,Files,Icons,MyAppExeName,MyAppName,OutputBaseFilename,OutputDir,Run,SetupIconFile; 161 lines copied verbatim
+G    INFO       probe script generated: sections Setup,Languages,Tasks,Files,Icons,Run,Code; replaced AppId,Files,Icons,MyAppExeName,MyAppName,OutputBaseFilename,OutputDir,Run,SetupIconFile; 159 lines copied verbatim
 G    PASS       ISCC exit 0: 
 S0   PASS       /VERYSILENT without /SUPPRESSMSGBOXES, nothing installed: install-mode question shown True; closed by the probe -> exit 1; installed False; windows: [#32770 'Select Setup Install Mode'] Install for &all users (recommended) | Install for &me only | Zrušit
 S1   PASS       /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER: exit 0 in 0,7 s; windows 0; HKCU True, HKLM False; folder 'C:\Users\pavel\AppData\Local\Programs\TC447 Probe\'; log succeeded True; admin mode: No; user privileges: None
 S2   PASS       update, no switch: exit 0 in 0,6 s; windows 0; HKCU True, HKLM False; same folder True; log succeeded True; admin mode: No; user privileges: None
-U1   PASS       uninstaller exit 0; HKCU key after: False; folder after: False; windows: 0
+U1   PASS       silent uninstall: unins000 exit 0; windows of unins000 and its _iu copy: none; HKCU key after: False; folder after: False
 I1   INFO       pages: WizardSelectDir [&Next] -> WizardSelectTasks [&Install] -> Finished [&Finish]
 I1   PASS       setup exit code 0
 I1   PASS       no License / Ready / custom (disclaimer) page: found none
@@ -22,13 +22,13 @@ I2   PASS       no License / Ready / custom (disclaimer) page: found none
 I2   PASS       last page before the installation: WizardSelectTasks, Next caption '&Instalovat' (expected '&Instalovat' = ButtonInstall of czech)
 I2   PASS       page sequence WizardSelectTasks,Finished (expected WizardSelectTasks,Finished)
 I2   PASS       finished page button '&Dokončit' (expected '&Dokončit')
-U2   PASS       uninstaller exit 0; HKCU key after: False; folder after: False; windows: 0
+U2   PASS       silent uninstall: unins000 exit 0; windows of unins000 and its _iu copy: none; HKCU key after: False; folder after: False
 R    PASS       real script compiled (unsigned, into the work folder): ISCC exit 0: 
 R    PASS       per-user install of the real installer over a per-machine 0.4.0 (HKLM before True): exit 0 in 2,3 s; windows 0; HKCU True -> 'C:\Users\pavel\AppData\Local\Temp\tc447probe\realinst\'; log succeeded True; admin mode: No; user privileges: None
 R    PASS       the per-machine installation is untouched: HKLM key before True, after True
 R    PASS       licence texts installed (10 files checked): missing none
 R    PASS       installed LICENSE.txt equals the repository's LICENSE: True
-R    PASS       uninstaller exit 0; HKCU key after: False; folder after: False; windows: 0
+R    PASS       silent uninstall: unins000 exit 0; windows of unins000 and its _iu copy: none; HKCU key after: False; folder after: False
 N1   NOT DRIVEN elevated: /VERYSILENT /SUPPRESSMSGBOXES /NORESTART (no switch) on a machine without the program -> per machine, exit 0 (winget pre-submission check) - needs an elevated shell
 N2   NOT DRIVEN elevated: the same over 0.4.0 per machine -> updated in place - needs an elevated shell
 N3   NOT DRIVEN normal shell, no switch, fresh machine -> UAC prompt (documented) - a prompt on a real desktop

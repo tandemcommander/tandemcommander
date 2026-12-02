@@ -44,14 +44,15 @@ tandemcommander-<version>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 :: for all users - into Program Files; run it from an elevated ("Run as administrator") command prompt
 tandemcommander-<version>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ALLUSERS
 
-:: update an existing installation, whichever kind it is - no /CURRENTUSER or /ALLUSERS
+:: update an existing installation, whichever kind it is - no /CURRENTUSER or /ALLUSERS;
+:: an installation for all users (the default one, and winget's) is updated from an elevated command prompt
 tandemcommander-<version>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 
-- `/SUPPRESSMSGBOXES` is required: without it the installer still asks *for me only or for all users* on a computer where Tandem Commander is not installed.
-- An update needs no `/CURRENTUSER` or `/ALLUSERS`: the installer finds the existing installation and keeps its kind and folder. The opposite switch (for example `/CURRENTUSER` where Tandem Commander is installed for all users) installs a second, separate copy.
-- Without either switch a new installation is for all users and needs administrator rights: from a normal command prompt Windows asks for them.
-- A running Tandem Commander is closed for the update and started again afterwards; one that is busy (a file operation running, work that would be lost) declines, and the installation then stops. Exit code `0` means installed; any other code means the installation was not completed and was rolled back. Add `/LOG="<file>"` for a log of the run, `/SILENT` instead of `/VERYSILENT` to see the progress window, `/TASKS=desktopicon` for a desktop icon.
+- Keep `/SUPPRESSMSGBOXES`: a run without `/CURRENTUSER` or `/ALLUSERS` would otherwise ask *for me only or for all users* on a computer where Tandem Commander is not installed, and any error message would wait for an answer.
+- An update needs no `/CURRENTUSER` or `/ALLUSERS`: the installer finds the existing installation and keeps its kind and folder. The opposite switch (for example `/CURRENTUSER` where Tandem Commander is installed for all users) installs a second, separate copy. When both kinds are installed, a run without a switch updates the one for all users; `/CURRENTUSER` updates the per-user one. Do not pass `/DIR` to an update: the program is then installed into that folder and the old folder keeps its files.
+- Without either switch a new installation is for all users and needs administrator rights: from a normal command prompt Windows asks for them (the same holds for updating an installation for all users).
+- A running Tandem Commander is closed for the update and started again afterwards; one that is busy (a file operation running, work that would be lost) declines, and the installation then stops. Exit code `0` means installed; any other code means the installation did not complete (a failure while the files are being copied is rolled back). Add `/LOG="<file>"` for a log of the run, `/SILENT` instead of `/VERYSILENT` to see the progress window, `/TASKS=desktopicon` for a desktop icon, `/DIR="<folder>"` for another folder of a new installation.
 - An elevated per-user installation goes into the profile of the account that was elevated - with another administrator's credentials, that is not the user who is logged on.
 
 ### Portable edition
