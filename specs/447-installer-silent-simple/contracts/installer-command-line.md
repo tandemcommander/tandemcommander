@@ -9,7 +9,7 @@ command line the project documents and supports for an installation without any 
 |---|---|---|
 | Install or update **for the current user** (no administrator rights) | `tandemcommander-<v>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER` | any |
 | Install or update **for all users** | `tandemcommander-<v>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ALLUSERS` | elevated ("Run as administrator"); from a normal session Windows asks for consent (UAC) |
-| **Update** an existing installation in its own mode | `tandemcommander-<v>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART` | as the installation needs: per user from any session, per machine elevated |
+| **Update** an existing installation in its own mode | `tandemcommander-<v>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART` | as the installation needs: per user from the user's own session, per machine elevated |
 
 Optional, any form: `/LOG="<file>"` (a log of the run), `/SILENT` instead of `/VERYSILENT` (shows
 the progress window), `/DIR="<folder>"` (another installation folder; fresh installs only - on an
@@ -46,7 +46,11 @@ has no start-up prompt).
   an elevated session.
 - A per-user install from an elevated session goes into the profile of the account that is
   elevated; with *over-the-shoulder* UAC (another administrator's credentials) that is not the
-  logged-on user.
+  logged-on user - and an update without a switch from such a session looks in that account's HKCU,
+  does not find the user's installation and (boxes suppressed, no per-machine entry) installs a
+  second copy per machine. A per-user installation made from an elevated session marks its
+  uninstaller as requiring administrator rights (Inno help *Non Administrative Install Mode*;
+  `Setup.Install.pas` `ufAdminInstalled`).
 
 ## Unchanged consumers
 

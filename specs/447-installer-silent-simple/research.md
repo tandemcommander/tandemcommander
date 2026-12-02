@@ -42,7 +42,7 @@ downloaded 2026-12-02), the tree at `e51a781e`, and the probe of this feature (`
   (`desktopicon`), the last pre-installation page is *Select Additional Tasks* on a fresh install
   and on an update alike (on an update `DisableDirPage=auto` skips the folder page, the tasks page
   stays). The help also says the directive is ignored in a non-silent run when no wizard page was
-  shown before the Ready page - then `wpReady` is shown and gets *Install* through the same branch.
+  shown before the Ready page - then `wpReady` is shown, and Inno's `SetCurPage` captions it *Install* itself.
   `SetupMessage` returns the active language's text, so all eight languages get their own
   *Install* (`ButtonInstall` of each `.isl`; English `&Install`, Czech `&Instalovat`).
 - **Alternatives**: hard-code the caption per language in `[CustomMessages]` - rejected, the

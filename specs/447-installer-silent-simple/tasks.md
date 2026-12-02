@@ -56,11 +56,11 @@ elevation are recorded as owed to a person.
 ## Phase 7: Polish & Cross-Cutting
 
 - [X] T015 Run the probe on the changed script on the hidden desktop; save `probe/result.txt`; every driven row PASS
-- [ ] T016 [P] Write the 447 CHANGELOG entry (Before / Now / Limitation / For maintainers) into `closing-report.md` for the maintainer - the tree has no `## [Unreleased]` section and agents do not create one (implement skill step 5)
+- [X] T016 [P] Write the 447 CHANGELOG entry (Before / Now / Limitation / For maintainers) into `closing-report.md` for the maintainer - the tree has no `## [Unreleased]` section and agents do not create one (implement skill step 5)
 - [X] T017 [P] Check `PRIVACY.md` *Installing and uninstalling* (no change expected) and record it in `fix-log.md`
-- [ ] T018 Independent refute-first review of the diff by an agent; fix findings (severity <= 5) with a re-run of the probe; record in `fix-log.md`
-- [ ] T019 [P] Add the `- 447-installer-silent-simple:` entry to `specs/FEATURE-HISTORY.md` (and its area index) and write `specs/447-installer-silent-simple/closing-report.md` with the person's steps
-- [ ] T020 Commit on branch `447-installer-silent-simple` (no push)
+- [X] T018 Independent refute-first review of the diff by an agent; fix findings (severity <= 5) with a re-run of the probe; record in `fix-log.md`
+- [X] T019 [P] Add the `- 447-installer-silent-simple:` entry to `specs/FEATURE-HISTORY.md` (and its area index) and write `specs/447-installer-silent-simple/closing-report.md` with the person's steps
+- [X] T020 Commit on branch `447-installer-silent-simple` (no push)
 
 ## Dependencies & Execution Order
 

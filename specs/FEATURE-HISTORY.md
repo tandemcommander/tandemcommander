@@ -24,7 +24,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 
 | Area | Features |
 |------|----------|
-| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443 |
+| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
@@ -473,7 +473,8 @@ a few early ones are out of sequence).
   waits for the process *tree* (the restarted program is Setup's descendant —
   also corrected in 072 quickstart §2b), Git Bash rewrites `/SWITCH` arguments
   into paths, Setup ignores `/DIR` while an installation with the same AppId
-  exists. Owed to a person: the elevated machine-wide update, a real
+  exists (447 measured the opposite with Inno Setup 7: `/DIR` wins and the old
+  folder keeps its files). Owed to a person: the elevated machine-wide update, a real
   `winget upgrade`, real sign-out/shutdown. Records:
   `specs/080-restart-manager-upgrade/closing-report.md`, `fix-log.md`.
 - 081-mdview-shared-webhost: **one WebView2 host in the product**, ships with
@@ -7714,3 +7715,33 @@ a few early ones are out of sequence).
   7 / 3); 398's 14 / 0 (its legacy row now found), 397's 8 / 0; saltests 288,213 / 0 (negative
   controls 8, 3, 4 failed); six refute-first reviews (review 1 MUST - fixed; SHOULDs of reviews
   2-5 fixed; review 6 none).
+- 447-installer-silent-simple: **the installer asks nothing to be accepted, and unattended
+  installation is documented** (maintainer's request, no backlog item). `setup/tandemcommander.iss`
+  shows no GPL *License Agreement* page (`LicenseFile` gone, `setup/license.txt` deleted - the
+  licence texts are installed since 441), no AI *Disclaimer* page (its `[CustomMessages]` and `[Code]`
+  gone; the disclosure stays in `README.md`) and no *Ready to Install* page (`DisableReadyPage=yes`);
+  `CurPageChanged` gives only `wpSelectTasks` - the last pre-installation page, fresh and update
+  alike - the language's `msgButtonInstall`. The install-mode logic is unchanged on purpose
+  (maintainer: per-machine default kept; `dialog` override, previous-installation lookup); `README.md`
+  *Unattended installation* gives `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER` (per user, no
+  elevation), the same with `/ALLUSERS` elevated, and no switch for an update (contract
+  `contracts/installer-command-line.md`). Facts from Inno's source (`HandlePrivilegesRequiredOverrides`)
+  and measured: a mode switch is applied before the previous-installation lookup, so the opposite
+  switch makes a **second installation** (real installer per user over the per-machine 0.4.0);
+  **`/VERYSILENT` without `/SUPPRESSMSGBOXES` still asks *Select Setup Install Mode*** when neither or
+  both installations exist (exit 1 when cancelled); with both and suppressed boxes the per-machine one
+  is updated; **`/DIR` on an update installs into the new folder and leaves the old one's files** (080's
+  note "Setup ignores /DIR" does not hold for Inno Setup 7). Traps: Inno does not relabel *Next* when
+  the Ready page is disabled, but it sets every page's caption itself before `CurPageChanged` runs -
+  the help's example (Next on every other page) would turn a restart-needing Preparing page's
+  *Finish* into *Next* (review 1); a page that disables *Next* needs a `WizardSilent` guard (072, kept
+  as a comment); never compile a test installer into `setup/output` (a stray unsigned
+  `tandemcommander-<ver>-x64-setup.exe` there looks like the release asset). In-app update, winget
+  manifests and `PRIVACY.md` unchanged; no `## [Unreleased]` in the tree, the CHANGELOG entry is in the
+  closing report. Probe `installer_probe.ps1` (hidden desktop, a probe installer generated from the
+  real script with only identity and payload replaced, per user): before License + Disclaimer + Ready
+  pages, after 0 FAIL (English fresh / Czech update page walks, silent install / update / uninstall,
+  the S0 negative control, the real installer per user with its licence texts); elevated cases owed to
+  a person. Two refute-first reviews (review 1: 8 findings, severity 1-4; review 2: 5 documentation
+  findings, severity 1-3 - an over-the-shoulder elevated update installs a second copy per machine,
+  an elevated per-user install marks its uninstaller admin-only; all fixed).
