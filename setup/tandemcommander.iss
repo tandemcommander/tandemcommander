@@ -98,13 +98,15 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 [Code]
 { Feature 447: the Ready to Install page is disabled ([Setup] DisableReadyPage),
   and Inno Setup then leaves the Next caption on the page before the
-  installation - so it is set here, as the Inno Setup help's own example for
-  DisableReadyPage does. That page is Select Additional Tasks on a fresh
-  install and on an update alike (the program group page is disabled, and an
-  update skips the folder page). wpReady keeps Install for the one case in
-  which Inno Setup still shows it: no other page was shown before it. The
-  captions are the active language's own (SetupMessage), so all [Languages]
-  get them.
+  installation - so it is set here. That page is Select Additional Tasks on a
+  fresh install and on an update alike (the program group page is disabled, and
+  an update skips the folder page). Only that page is touched: before this
+  procedure runs, Inno Setup has already set every other page's caption itself
+  (Install on wpReady - shown when no page came before it -, Finish on
+  wpFinished and on a Preparing page that needs a restart, Next elsewhere), and
+  the Inno Setup help's example for DisableReadyPage, which sets Next on every
+  other page, would turn that restart page's Finish into Next. The caption is
+  the active language's own (SetupMessage), so all [Languages] get it.
 
   Never add a page that disables the Next button without a "not WizardSilent"
   guard: a silent install still walks the pages, and a disabled Next aborts it
@@ -112,12 +114,8 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
   that way until 0.1.7 (feature 072, the AI disclaimer page that 447 removed). }
 procedure CurPageChanged(CurPageID: Integer);
 begin
-  if (CurPageID = wpSelectTasks) or (CurPageID = wpReady) then
-    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall)
-  else if CurPageID = wpFinished then
-    WizardForm.NextButton.Caption := SetupMessage(msgButtonFinish)
-  else
-    WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);
+  if CurPageID = wpSelectTasks then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
 end;
 
 { Feature 080: remove the crash-reporting helper that releases up to 0.1.7

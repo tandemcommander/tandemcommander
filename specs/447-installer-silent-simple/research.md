@@ -30,9 +30,12 @@ downloaded 2026-12-02), the tree at `e51a781e`, and the probe of this feature (`
 
 ## R3 - Removing the *Ready to Install* page and the *Install* caption
 
-- **Decision**: `DisableReadyPage=yes`; in `CurPageChanged` set the *Next* button's caption exactly
-  as the Inno Setup help's own example does: `wpSelectTasks`, `wpReady` -> `SetupMessage(msgButtonInstall)`,
-  `wpFinished` -> `msgButtonFinish`, every other page -> `msgButtonNext`.
+- **Decision**: `DisableReadyPage=yes`; in `CurPageChanged` set only `wpSelectTasks`'s caption to
+  `SetupMessage(msgButtonInstall)`. (First implemented as the Inno help's example - Install on
+  `wpSelectTasks` / `wpReady`, Finish on `wpFinished`, Next elsewhere; review 1 F1 showed from
+  `Setup.WizardForm.pas` `SetCurPage` that Inno already sets every page's caption before it calls
+  `CurPageChanged`, *Finish* also on a `wpPreparing` page that needs a restart, which the example's
+  `else` branch would turn into *Next*.)
 - **Rationale**: help topic *DisableReadyPage*: "Setting this to yes does not automatically change
   the caption of the Next button on the new last pre-installation wizard page to Install. You must
   do so manually instead." With `DisableProgramGroupPage=yes` (already set) and one task
@@ -74,8 +77,9 @@ downloaded 2026-12-02), the tree at `e51a781e`, and the probe of this feature (`
 
 ## R5 - Exit codes
 
-Help topic *Setup Exit Codes*: 0 success (also `/HELP`), 1 failed to initialize, 2 cancelled
-before installing (also a cancelled install-mode question / UAC refused), 3 fatal between phases,
+Help topic *Setup Exit Codes*: 0 success (also `/HELP`), 1 failed to initialize (also a cancelled
+install-mode question - `Abort` during initialisation, measured: probe S0 exit 1), 2 cancelled
+before installing (also a refused UAC prompt, `RespawnSetupElevated`), 3 fatal between phases,
 4 fatal during installation, 5 cancelled or *Abort* during installation (what
 `/SUPPRESSMSGBOXES` answers to a file-in-use box), 7 / 8 *Preparing to Install* refused (8 = needs
 a restart). "Any non-zero exit code indicates that Setup was not run to completion." The contract

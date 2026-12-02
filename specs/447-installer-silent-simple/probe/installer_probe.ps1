@@ -8,7 +8,8 @@
     Generates a probe installer "TC447 Probe" from setup\tandemcommander.iss: only the identity
     (AppId, MyAppName, MyAppExeName) and the payload ([Files] -> one text file; [Icons] and [Run]
     dropped) are replaced, plus OutputDir / OutputBaseFilename / SetupIconFile; every other line of
-    [Setup], and [Languages], [Tasks], [CustomMessages] and [Code] are copied verbatim (asserted).
+    [Setup], and [Languages], [Tasks], [CustomMessages] and [Code] are copied verbatim (read back and
+    compared section by section after generation).
     So the wizard pages, the captions and the install-mode logic are the real script's.
 
     Cases (rows in the result file):
@@ -181,6 +182,17 @@ function Make-ProbeIss {
     }
     $p = Join-Path $Work 'tc447probe.iss'
     [IO.File]::WriteAllLines($p, $out, (New-Object System.Text.UTF8Encoding($true)))
+    # read back: every section other than [Files] / [Icons] / [Run] equals the real script's, the
+    # [Setup] lines and the preprocessor lines except the replaced ones line by line
+    $gen = @{}
+    foreach ($s in (Get-Sections ([IO.File]::ReadAllText($p, [Text.Encoding]::UTF8) -split "`r?`n"))) { $gen[$s.Name] = $s.Lines }
+    $skip = '^(AppId|SetupIconFile|OutputDir|OutputBaseFilename|LicenseFile)=|^#define\s+(MyAppName|MyAppExeName)\s'
+    foreach ($s in (Get-Sections $src)) {
+        if (@('Files', 'Icons', 'Run') -contains $s.Name) { continue }
+        $a = (@($s.Lines | Where-Object { $_ -notmatch $skip }) -join "`n").TrimEnd("`n")
+        $b = (@($gen[$s.Name] | Where-Object { $_ -notmatch $skip }) -join "`n").TrimEnd("`n")
+        if ($a -ne $b) { throw "probe generation: section [$($s.Name)] differs from $Iss" }
+    }
     $names = (Get-Sections $src | ForEach-Object { $_.Name } | Where-Object { $_ }) -join ','
     return [pscustomobject]@{ Path = $p; Verbatim = $verbatim; Sections = $names; Replaced = (($replaced.Keys | Sort-Object) -join ',') }
 }
@@ -239,17 +251,30 @@ function KeyState([string]$Guid) {
     if ($cu) { $loc = (Get-ItemProperty -LiteralPath (Key 'HKCU' $Guid)).InstallLocation }
     return [pscustomobject]@{ CU = $cu; LM = $lm; Loc = $loc }
 }
-function Uninstall-Probe([string]$Case, [string]$Guid, [string]$Pattern) {
+function Uninstall-Probe([string]$Case, [string]$Guid) {
     $k = KeyState $Guid
     if (-not $k.CU) { if ($Case) { Row $Case 'FAIL' 'no per-user installation to uninstall' }; return }
     $unins = Join-Path $k.Loc 'unins000.exe'
     $r = Run-Watched $unins '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' 'unins000*' 120
-    # the uninstaller runs a copy of itself from %TEMP% and the first process returns at once
+    # unins000.exe hands over to a copy of itself in %TEMP% (_iu*.tmp) and returns at once, so its
+    # exit code says little: the copy is watched for windows (closed and recorded, like a setup's)
+    # until the key and the folder are gone or it ended
+    $seen = New-Object System.Collections.Generic.List[string]
+    foreach ($w in $r.Windows) { $seen.Add($w) }
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    while ($sw.Elapsed.TotalSeconds -lt 120 -and ((Test-Path -LiteralPath (Key 'HKCU' $Guid)) -or (Test-Path -LiteralPath $k.Loc))) { Start-Sleep -Milliseconds 500 }
+    while ($sw.Elapsed.TotalSeconds -lt 120) {
+        foreach ($w in (Shown '_iu*')) {
+            $d = WinDesc $w
+            if (-not $seen.Contains($d)) { $seen.Add($d) }
+            [void][W447]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        }
+        $done = -not (Test-Path -LiteralPath (Key 'HKCU' $Guid)) -and -not (Test-Path -LiteralPath $k.Loc)
+        if ($done -and (Pids '_iu*').Count -eq 0) { break }
+        Start-Sleep -Milliseconds 300
+    }
     $k2 = KeyState $Guid
     if ($Case) {
-        Row $Case (V ($r.Exit -eq 0 -and -not $k2.CU -and -not (Test-Path -LiteralPath $k.Loc))) ("uninstaller exit {0}; HKCU key after: {1}; folder after: {2}; windows: {3}" -f $r.Exit, $k2.CU, (Test-Path -LiteralPath $k.Loc), $r.Windows.Count)
+        Row $Case (V ($r.Exit -eq 0 -and $seen.Count -eq 0 -and -not $k2.CU -and -not (Test-Path -LiteralPath $k.Loc))) ("silent uninstall: unins000 exit {0}; windows of unins000 and its _iu copy: {1}; HKCU key after: {2}; folder after: {3}" -f $r.Exit, $(if ($seen.Count) { $seen -join ' || ' } else { 'none' }), $k2.CU, (Test-Path -LiteralPath $k.Loc))
     }
 }
 
@@ -384,7 +409,7 @@ if (Test-Path -LiteralPath $Work) { Remove-Item -LiteralPath $Work -Recurse -For
 [void](New-Item -ItemType Directory -Force -Path $Work)
 
 # leftovers of an interrupted run of THIS probe (own AppId only)
-if ((KeyState $ProbeGuid).CU) { Out 'note: removing a probe installation left by an earlier run'; Uninstall-Probe '' $ProbeGuid 'tc447probe-setup*' }
+if ((KeyState $ProbeGuid).CU) { Out 'note: removing a probe installation left by an earlier run'; Uninstall-Probe '' $ProbeGuid }
 if ((KeyState $ProbeGuid).LM) { Out 'NOT RUN: a per-machine probe installation exists (HKLM); remove it by hand'; Save; exit 99 }
 
 $gen = Make-ProbeIss
@@ -417,7 +442,7 @@ $k2 = KeyState $ProbeGuid
 $lt = LogTail $log
 Row 'S2' (V ($r.Exit -eq 0 -and $r.Windows.Count -eq 0 -and $k2.CU -and -not $k2.LM -and $k2.Loc -eq $k.Loc -and $lt.Ok -and $lt.Mode -match 'admin mode: No')) ("update, no switch: exit {0} in {1} s; windows {2}; HKCU {3}, HKLM {4}; same folder {5}; log succeeded {6}; {7}" -f $r.Exit, $r.Seconds, $r.Windows.Count, $k2.CU, $k2.LM, ($k2.Loc -eq $k.Loc), $lt.Ok, $lt.Mode)
 
-Uninstall-Probe 'U1' $ProbeGuid $Pat
+Uninstall-Probe 'U1' $ProbeGuid
 Save
 
 # ---- I1: interactive fresh install, English
@@ -431,7 +456,7 @@ Save
 if ($k.CU) {
     $r = Walk 'I2' $probeExe '/LANG=czech' 'czech' $Pat
     Judge-Walk 'I2' $r 'czech' $false
-    Uninstall-Probe 'U2' $ProbeGuid $Pat
+    Uninstall-Probe 'U2' $ProbeGuid
 }
 else { Row 'I2' 'FAIL' 'not run: I1 left no installation' }
 Save
@@ -459,7 +484,7 @@ if (-not $SkipReal -and -not $Before) {
         Row 'R' (V ($missing.Count -eq 0)) ("licence texts installed ({0} files checked): missing {1}" -f $need.Count, $(if ($missing.Count) { $missing -join ', ' } else { 'none' }))
         $same = (Get-FileHash -LiteralPath (Join-Path $Root 'LICENSE')).Hash -eq (Get-FileHash -LiteralPath (Join-Path $inst 'LICENSE.txt')).Hash
         Row 'R' (V $same) ("installed LICENSE.txt equals the repository's LICENSE: {0}" -f $same)
-        Uninstall-Probe 'R' $RealGuid 'tc447real-setup*'
+        Uninstall-Probe 'R' $RealGuid
     }
 }
 
