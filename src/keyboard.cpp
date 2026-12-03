@@ -15,15 +15,16 @@
 
 BOOL IsSalHotKeyKeptAtLoad(WORD hotKey)
 {
-    // feature 312: Ctrl+Shift+G became the program's key only for the opt-in browser-like tab
-    // shortcuts; a plug-in hot key the user assigned to it earlier keeps working (with the option
-    // off nothing changes; with it on the program's key runs first). Plugins Manager and the
-    // settings import still refuse it as a new assignment (IsSalHotKey).
+    // feature 312: the opt-in browser-like tab shortcuts' Go to Shortcut became the program's key;
+    // a plug-in hot key the user assigned to it earlier keeps working (with the option off nothing
+    // changes; with it on the program's key runs first). Plugins Manager and the settings import
+    // still refuse it as a new assignment (IsSalHotKey). Feature 449 moved that key from
+    // Ctrl+Shift+G (now the Git Client's default) to Ctrl+Shift+L.
     // feature 346: Shift+F6 became the program's key (rename in place); a plug-in hot key the user
     // assigned to it earlier is kept, not erased (until feature 444 it never ran from the key:
     // CPlugins::QueryHotKey looked an F-key up as a letter, F6 as U; since 444 it runs - the panel
     // tries the plug-ins first, the user's own binding wins)
-    return LOBYTE(hotKey) == 'G' && HIBYTE(hotKey) == (HOTKEYF_CONTROL | HOTKEYF_SHIFT) ||
+    return LOBYTE(hotKey) == 'L' && HIBYTE(hotKey) == (HOTKEYF_CONTROL | HOTKEYF_SHIFT) ||
            SalIsRenameInPlaceHotKey(hotKey);
 }
 
@@ -455,8 +456,7 @@ BOOL IsSalHotKey(WORD hotKey)
         case CONTROL:       // change directory
         case ALT:           // enter menu
         case SHIFT:         // change drive
-        case CONTROL_SHIFT: // go to shortcut or link target, browser-like tab shortcuts (feature 312)
-            found = TRUE;
+            found = TRUE;   // feature 449: Ctrl+Shift+G is free (the Git Client's default key)
         }
         break;
     }
@@ -518,9 +518,10 @@ BOOL IsSalHotKey(WORD hotKey)
         switch (mods)
         {
         case NONE:    // quick search/type in command line
-        case CONTROL: // drive information
-        case ALT:     // enter menu
-        case SHIFT:   // change drive
+        case CONTROL:       // drive information
+        case ALT:           // enter menu
+        case SHIFT:         // change drive
+        case CONTROL_SHIFT: // go to shortcut or link target, browser-like tab shortcuts (312, 449)
             found = TRUE;
         }
         break;

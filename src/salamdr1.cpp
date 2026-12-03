@@ -31,6 +31,7 @@
 #include "tasklist.h"
 #include <uxtheme.h>
 #include "olespy.h"
+#include "plugreq111.h" // feature 449 (interface 111)
 #include "geticon.h"
 #include "logo.h"
 #include "color.h"
@@ -5236,6 +5237,18 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                         CannotCloseSalMainWnd = FALSE;
                                         goto TEST_IDLE; // zkusime znovu "idle" (napr. aby se mohl zpracovat dalsi postnuty prikaz/unload/Pack/Unpack)
                                     }
+                                }
+                                // feature 449 (interface 111): a plug-in window's request (view, edit,
+                                // command shell, compare) runs here, where the program is idle (rule 421)
+                                if (!SalamanderBusy && PluginReq111Pending())
+                                {
+                                    SalamanderBusy = TRUE;
+                                    LastSalamanderIdleTime = GetTickCount();
+                                    PluginReq111RunOne();
+                                    if (MainWindow != NULL && MainWindow->CanClose)
+                                        SalamanderBusy = FALSE;
+                                    CannotCloseSalMainWnd = FALSE;
+                                    goto TEST_IDLE; // the next request, or the next message
                                 }
                                 if (!SalamanderBusy && OpenReadmeInNotepad[0] != 0)
                                 { // spustime notepad se souborem 'OpenReadmeInNotepad' pro instalak pod Vista+

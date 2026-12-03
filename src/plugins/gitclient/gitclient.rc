@@ -1,0 +1,16 @@
+// gitclient main-module resource script (language-independent: plug-in icon, version and
+// the Git window icons, Fluent 2, feature 449).
+//
+#pragma code_page(65001)
+
+#include "gitclient.rh"
+
+#define APSTUDIO_READONLY_SYMBOLS
+#include "winresrc.h"
+#include "gitclient.rh2"
+#undef APSTUDIO_READONLY_SYMBOLS
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_NEU)
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+#include "gitclient.rc2"   // non-Microsoft Visual C++ edited resources
+#endif

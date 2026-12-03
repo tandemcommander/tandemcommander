@@ -691,7 +691,8 @@ public:
     // feature 071: the Command Shell command (CM_DOSSHELL) - opens the program
     // chosen in Configuration > Command Shell in the active panel's directory
     // (cmdshell.cpp)
-    void OpenCommandShell(CFilesWindow* activePanel);
+    // feature 449: 'folderU8' (interface 111, OpenCommandShellW) - the folder to start in instead of the panel's
+    void OpenCommandShell(CFilesWindow* activePanel, const char* folderU8 = NULL);
 
     HWND GetActivePanelHWND();
     int GetDirectoryLineHeight();

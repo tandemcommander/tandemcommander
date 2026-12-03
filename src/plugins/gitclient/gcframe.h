@@ -1,0 +1,424 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// gcframe.h - the Git window (research D1: one thread per window; workers for Git; results
+// posted back), its repository tabs and the views (contracts/ui-layout.md): sidebar, History
+// (filter bar, graph list, changed files, commit details), File Status (staged / unstaged lists,
+// commit box), banners, progress / error panel and status bar.
+
+#pragma once
+
+#include "gcwidgets.h"
+#include "gcgit.h"
+#include "gcconfig.h"
+#include "../../common/salgitgraph.h"
+
+#define GC_FRAME_CLASS L"TandemGitClientFrame"
+
+#define WM_GC_ASYNC (WM_APP + 4490)          // lParam = CGcAsyncDone*: runs on the window thread
+#define WM_GC_THEMECHANGED (WM_APP + 4491)   // the theme changed: rebuild the look
+#define WM_GC_OPENPATH (WM_APP + 4492)       // lParam = std::wstring* (a folder to open in a tab)
+#define WM_GC_CLOSEALL (WM_APP + 4493)       // Release: close without questions (wParam = unattended)
+#define WM_GC_FSCHANGE (WM_APP + 4494)       // the watcher saw a change (wParam = tab id)
+#define WM_GC_HISTORYCLEARED (WM_APP + 4495) // ClearHistory: forget recent lists in memory
+
+// --- workers ---
+
+// runs 'work' on a worker thread of the plug-in (tracked: Release waits for them), then
+// 'done' on the thread of 'target' (dropped when the window is gone)
+void GcAsync(HWND target, std::function<void()> work, std::function<void()> done);
+// cancels and waits for all workers (Release)
+BOOL GcWorkersStop(int waitMs);
+int GcWorkersRunning();
+
+// --- the repository of one tab ---
+
+struct CGcFileItem // a row of a file list
+{
+    std::string Path, OrigPath; // UTF-8, '/' separators
+    char Status = 'M';          // tile letter
+    char Index = '.', Work = '.';
+    bool Staged = false; // File Status: in the staged list
+    bool Conflict = false;
+    bool Submodule = false;
+    bool Lfs = false;
+    std::string ConflictKind;
+};
+
+struct CGcTabRepo
+{
+    int Id = 0;
+    CGcRepoPaths Paths;
+    CGcRepoSettings Settings;
+    CGcCommandLog Log;
+    std::shared_ptr<CGcCancel> Cancel = std::make_shared<CGcCancel>();
+    bool Untrusted = false;
+    std::wstring SafeDir;
+    CGcRepoState State;
+    std::vector<CSalGitRef> Refs;
+    std::vector<std::string> Remotes; // "origin", ...
+    std::vector<CSalGitStash> Stashes;
+    CSalGitStatus Status;
+    bool StatusValid = false;
+    std::string HeadOid;    // "" = unborn
+    std::string HeadBranch; // short name, "" = detached
+    std::string Upstream;   // refs/remotes/...
+    int Ahead = 0, Behind = 0;
+    bool UsesLfs = false;
+    bool Stale = false; // changed while inactive
+    bool RefreshPending = false;
+    bool Loaded = false;             // the first refresh arrived
+    unsigned Generation = 0;         // of the last refresh started
+    std::string UserName, UserEmail; // the commit identity
+    // history
+    std::vector<CSalGitLogRecord> Commits;
+    std::unique_ptr<CSalGitGraph> Graph = std::make_unique<CSalGitGraph>(10);
+    bool HistoryLoading = false, HistoryComplete = false, HistoryCapped = false;
+    unsigned HistoryGen = 0;
+    std::string HistoryError;
+    // operation
+    int BusyOp = 0; // IDS_OP_* of the running write / network operation, 0 = none
+    std::shared_ptr<CGcCancel> OpCancel;
+    std::wstring OpProgress;
+    int OpPercent = -1;
+    // view state
+    int View = 1;                     // 0 File Status, 1 History
+    std::vector<std::string> SelOids; // History selection
+    std::string FocusOid;
+    std::vector<std::string> NavBack, NavForward;
+    std::set<std::string> SidebarCollapsed = {"S:tags", "S:stashes"}; // "S:<section>", "F:<folder>", "R:<remote>"
+    std::vector<std::pair<std::string, std::string>> Upstreams;       // local branch -> its upstream (badges)
+    std::wstring DraftMessage;
+    bool Amend = false;
+    std::vector<std::wstring> Banners; // dismissed banner keys
+    CSalGitJournalEntry LastOp;        // the last operation (Edit > Undo)
+    bool LastOpValid = false;
+    std::wstring Title() const;
+    CGcRepoCtx Ctx() const
+    {
+        CGcRepoCtx c;
+        c.Top = Paths.TopLevel;
+        c.Untrusted = Untrusted;
+        c.SafeDir = SafeDir;
+        c.Log = const_cast<CGcCommandLog*>(&Log);
+        c.Cancel = Cancel.get();
+        return c;
+    }
+    bool IsBare() const { return Paths.Bare; }
+    const CSalGitRef* FindRef(const std::string& full) const
+    {
+        for (const CSalGitRef& r : Refs)
+            if (r.FullName == full)
+                return &r;
+        return nullptr;
+    }
+};
+
+// --- the window ---
+
+class CGcFrame;
+
+class CGcSidebar : public CGcListOwner
+{
+public:
+    enum RowKind
+    {
+        srSection,
+        srFileStatus,
+        srHistory,
+        srBranchFolder,
+        srBranch,
+        srTag,
+        srRemote,
+        srRemoteBranch,
+        srStash,
+    };
+    struct Row
+    {
+        RowKind Kind;
+        int Section = 0; // IDS_SB_* of the section
+        int Indent = 0;
+        std::wstring Text;
+        std::string Ref; // full ref name / stash ref / folder path
+        int Ahead = 0, Behind = 0;
+        bool Current = false;
+        bool Collapsed = false;
+        int Count = 0;
+    };
+    CGcFrame* Frame = nullptr;
+    CGcList List;
+    HWND Filter = NULL;
+    COLORREF Bg = 0; // the list's background (BgSidebar)
+    std::vector<Row> Rows;
+    void Rebuild();
+    virtual int ListCount(CGcList* l) override { return (int)Rows.size(); }
+    virtual void ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, const CGcRowState& st) override;
+    virtual void ListSelChanged(CGcList* l) override;
+    virtual void ListActivate(CGcList* l, int row) override;
+    virtual void ListContext(CGcList* l, int row, POINT screen) override;
+    virtual bool ListClick(CGcList* l, int row, POINT client, bool dbl) override;
+    virtual bool ListSelectable(CGcList* l, int row) override;
+    virtual bool ListKey(CGcList* l, UINT vk) override;
+};
+
+class CGcHistoryView : public CGcListOwner
+{
+public:
+    CGcFrame* Frame = nullptr;
+    CGcBand FilterBar;
+    HWND JumpEdit = NULL, AuthorEdit = NULL, MessageEdit = NULL;
+    CGcList List;
+    bool ShowWorktreeRow = false; // the "Uncommitted changes" pseudo row
+    std::string AuthorFilter, MessageFilter;
+    int CommitRow(int listRow) const { return listRow - (ShowWorktreeRow ? 1 : 0); }
+    int ListRowOf(int commitRow) const { return commitRow + (ShowWorktreeRow ? 1 : 0); }
+    void UpdateFilterBar();
+    virtual int ListCount(CGcList* l) override;
+    virtual void ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, const CGcRowState& st) override;
+    virtual void ListSelChanged(CGcList* l) override;
+    virtual void ListActivate(CGcList* l, int row) override;
+    virtual void ListContext(CGcList* l, int row, POINT screen) override;
+    virtual bool ListKey(CGcList* l, UINT vk) override;
+    virtual std::wstring ListTooltip(CGcList* l, int row, POINT client) override;
+    virtual std::wstring ListEmptyText(CGcList* l) override;
+    virtual void ListColumnsChanged(CGcList* l) override;
+    void PaintGraph(HDC dc, int commitRow, const RECT& cell, bool selected);
+    bool HiddenColumn(int id) const { return (HiddenColumns & (1u << id)) != 0; }
+    unsigned HiddenColumns = 0;
+    std::string SaveColumns() const;
+    void LoadColumns(const std::string& s);
+    void InitColumns();
+};
+
+class CGcFilesView : public CGcListOwner // the changed files of the selected commit(s) / File Status lists
+{
+public:
+    CGcFrame* Frame = nullptr;
+    CGcList List;
+    CGcBand Header;
+    std::vector<CGcFileItem> Files;
+    int Kind = 0;                   // 0 History changed files, 1 staged, 2 unstaged
+    std::string ContextA, ContextB; // History: compare a..b ("" b = working tree)
+    bool Loading = false;
+    virtual int ListCount(CGcList* l) override { return (int)Files.size(); }
+    virtual void ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, const CGcRowState& st) override;
+    virtual void ListActivate(CGcList* l, int row) override;
+    virtual void ListContext(CGcList* l, int row, POINT screen) override;
+    virtual bool ListClick(CGcList* l, int row, POINT client, bool dbl) override;
+    virtual bool ListKey(CGcList* l, UINT vk) override;
+    virtual void ListSelChanged(CGcList* l) override;
+    virtual std::wstring ListEmptyText(CGcList* l) override;
+    virtual std::wstring ListTooltip(CGcList* l, int row, POINT client) override;
+    virtual void ListFocusChanged(CGcList* l, bool focus) override;
+    std::vector<CGcFileItem> Selected() const;
+    void UpdateHeader();
+};
+
+class CGcDetailsView : public CGcWnd
+{
+public:
+    CGcFrame* Frame = nullptr;
+    HWND Message = NULL; // read-only multi-line edit with the full message
+    bool HasCommit = false;
+    CSalGitShowRecord Rec;
+    std::wstring Placeholder;
+    std::vector<std::pair<RECT, std::string>> Links; // parent links -> oid
+    RECT CopyRect = {0, 0, 0, 0};
+    int HeaderHeight = 0;
+    int HotLink = -1;
+    bool Tracking = false;
+    HWND Create(HWND parent, int id);
+    void SetCommit(const CSalGitShowRecord* rec, const std::wstring& placeholder);
+    void Layout();
+    virtual LRESULT WndProc(UINT msg, WPARAM wParam, LPARAM lParam) override;
+
+private:
+    void Paint(HDC dc);
+};
+
+// the empty state of the window (no tab): what to do next, and the recent repositories
+class CGcWelcome : public CGcWnd
+{
+public:
+    CGcFrame* Frame = nullptr;
+    struct Item
+    {
+        int Cmd;
+        int IconId;
+        std::wstring Text, Sub;
+        RECT Rect;
+    };
+    std::vector<Item> Items;
+    int Hot = -1, Focus = 0;
+    bool Tracking = false;
+    HWND Create(HWND parent, int id);
+    void Rebuild();
+    virtual LRESULT WndProc(UINT msg, WPARAM wParam, LPARAM lParam) override;
+
+private:
+    void Paint(HDC dc);
+};
+
+struct CGcSplit // a splitter between two panes
+{
+    int Id = 0;
+    bool Vertical = true; // true: a vertical bar between left and right
+    RECT Bar = {0, 0, 0, 0};
+};
+
+class CGcFrame : public CGcWnd
+{
+public:
+    CGcFrame();
+    ~CGcFrame();
+
+    // creates the window on the current thread
+    bool CreateFrame(const std::vector<std::wstring>& openPaths);
+    // opens (or activates) the repository of 'folder' in a tab; the window thread
+    void OpenPath(const std::wstring& folder, bool interactive);
+    void CloseTab(int index);
+    bool CanClose(bool ask);
+
+    std::vector<std::unique_ptr<CGcTabRepo>> Tabs;
+    int Active = -1;
+    CGcTabRepo* Repo() { return Active >= 0 && Active < (int)Tabs.size() ? Tabs[Active].get() : nullptr; }
+
+    // children
+    CGcTabs TabStrip;
+    CGcToolbar Toolbar;
+    CGcSidebar Sidebar;
+    CGcHistoryView History;
+    CGcFilesView Changed; // History: changed files
+    CGcDetailsView Details;
+    CGcFilesView StagedList; // File Status
+    CGcFilesView UnstagedList;
+    CGcBand StatusFilterBar; // File Status: show / sort
+    CGcBand CommitBar;       // the commit box's band (identity, options, commit button)
+    HWND CommitEdit = NULL;
+    CGcBand Banner;
+    CGcBand ProgressBar; // progress / error panel
+    CGcBand StatusBar;
+    CGcWelcome Welcome;     // no tab
+    CGcBand RulerBand;      // the 50 / 72 ruler + counter above the commit message
+    std::wstring ErrorText; // the error panel's details
+    bool ErrorShown = false;
+    int StatusShow = 0; // File Status filter: 0 pending, 1 conflicts, 2 untracked, 3 ignored, 4 all, 5 modified
+    bool CommitAmend = false, CommitSignOff = false, CommitNoVerify = false, CommitPush = false;
+
+    // layout
+    int SidebarW = 220, LowerRatio = 400, FilesRatio = 400, StatusSplit = 500, CommitH = 150;
+    bool SidebarVisible = true;
+    std::vector<CGcSplit> Splits;
+    int DragSplit = -1;
+    POINT DragStart = {0, 0};
+    int DragStartValue = 0;
+    RECT MainRect = {0, 0, 0, 0};
+    void Layout();
+    void ApplyView();
+    HMENU MenuBar = NULL;
+    void BuildMenu();
+    void UpdateMenu(HMENU popup);
+    void UpdateToolbar();
+    void UpdateStatusBar();
+    void UpdateBanner();
+    void UpdateTitle();
+    void UpdateTabs();
+    void UpdateCommitBar();
+
+    // data
+    void Refresh(CGcTabRepo* repo, bool history);
+    void LoadHistory(CGcTabRepo* repo);
+    void SelectCommits();
+    void ShowWorktreeChanges();
+    void RebuildStatusLists();
+    void RefreshLater(CGcTabRepo* repo, int ms);
+    void OnFsChange(int tabId);
+
+    // commands
+    void OnCommand(int id, HWND from, int code);
+    void Progress(int opId, const std::wstring& text, int percent);
+    void EndProgress();
+    void ShowError(int opId, const std::wstring& message);
+    void ShowInfo(const std::wstring& message);
+    bool BeginOp(CGcTabRepo* repo, int opId);
+    void EndOp(CGcTabRepo* repo);
+    // runs a Git command of an operation on a worker and refreshes after it; 'after' (UI thread)
+    // gets the result
+    void RunOp(int opId, std::vector<std::wstring> args, CGcClass cls,
+               std::function<void(const CGcResult&)> after = nullptr, std::string stdinData = std::string(), bool hasStdin = false);
+    void RunOpSeq(int opId, std::vector<std::vector<std::wstring>> cmds, CGcClass cls,
+                  std::function<void(const CGcResult&)> after = nullptr);
+    CGcTabRepo* TabById(int id);
+    int Box(const std::wstring& text, UINT type);
+    void ShowDiff(const CGcFileItem& file, int kind, const std::string& a, const std::string& b);
+    std::wstring AbsPath(const std::string& relU8) const;
+    void NavigateTo(const std::string& oid, bool record = true);
+    void SetView(int view);
+    void FocusNextPane(bool back);
+    void ContextMenuToolbar(POINT screen);
+    void CommitNow(bool stageAll);
+    void RunJournalUndo();
+
+    virtual LRESULT WndProc(UINT msg, WPARAM wParam, LPARAM lParam) override;
+
+    void ActivateTab(int index);
+    void SaveOpenTabs();
+    void LoadHistoryMore(CGcTabRepo* repo, CGcLogQuery q, unsigned gen);
+    void AppendHistory(int id, unsigned gen, std::vector<CSalGitLogRecord>& batch);
+    void LoadMoreHistory();
+    void CreateChildren();
+    void OnEditNotify(int id, int code, HWND h);
+    void OnThemeChanged();
+    void OnDpiChanged();
+    void SaveWindowState();
+    bool AnyBusy() const;
+    int ActiveId();
+    std::vector<CGcFileItem> CurrentFiles(int* kind); // the files the Actions commands work on
+    bool CmdEnabled(int id);
+    int CmdChecked(int id); // -1 = not a check item, 0 / 1
+    void ApplyHistoryFilters();
+    void JumpTo(const std::wstring& what);
+    void OpenTerminal();
+    void UpdateRuler();
+    HMENU RecentMenu = NULL;
+    void UpdateStatusFilterBar();
+    void FillRecentMenu();
+    unsigned SelectionGen = 0;
+    CGcFilesView* FilesFocus = nullptr; // the file list the Actions commands work on
+    std::string CtxRef, CtxOid;         // the reference / commit of a context menu command
+    HWND LastFocus = NULL;
+    RECT SidebarFilterRect = {0, 0, 0, 0}, CommitAvatarRect = {0, 0, 0, 0}, CommitBoxRect = {0, 0, 0, 0};
+    std::wstring BannerKey;
+    int ProgressPercent = -1;
+
+    HACCEL Accel = NULL;
+    bool ClosePending = false;
+    bool Unattended = false;
+    int NextTabId = 1;
+    std::shared_ptr<CGcCancel> CloneCancel; // a clone running (it has no tab yet)
+    UINT_PTR RefreshTimer = 0;
+
+private:
+    void PaintSplitters(HDC dc);
+    int SplitAt(POINT p) const;
+    void OnTabsCommand(int code, int index);
+};
+
+// the thread of one Git window
+class CGcFrameThread : public CThread
+{
+public:
+    CGcFrameThread(const std::vector<std::wstring>& paths) : CThread("Git Client Window"), Paths(paths) {}
+    virtual unsigned Body() override;
+
+private:
+    std::vector<std::wstring> Paths;
+};
+
+// opens a Git window for 'paths' (main thread; a new thread), or hands the paths to the open
+// window when one exists (one window: tabs)
+void GcOpenWindow(const std::vector<std::wstring>& paths);
+// broadcasts to all Git windows
+void GcBroadcast(UINT msg, WPARAM wParam, LPARAM lParam);
+// the open window (any thread), NULL if none
+HWND GcMainFrameWindow();

@@ -2206,7 +2206,8 @@ static void TestTabKeys312()
     CHECK(SalTabKeyMeaning(VK_PRIOR, C, FALSE) == stkaParentDir);
     CHECK(SalTabKeyMeaning('T', CS, FALSE) == stkaNewTab);
     CHECK(SalTabKeyMeaning('W', CS, FALSE) == stkaCloseTab);
-    CHECK(SalTabKeyMeaning('G', CS, FALSE) == stkaNone);
+    CHECK(SalTabKeyMeaning('L', CS, FALSE) == stkaNone);
+    CHECK(SalTabKeyMeaning('G', CS, FALSE) == stkaNone); // feature 449: free for the Git Client
     CHECK(SalTabKeyMeaning(VK_NEXT, CS, FALSE) == stkaNextTab);
     CHECK(SalTabKeyMeaning(VK_PRIOR, CS, FALSE) == stkaPrevTab);
     CHECK(SalTabKeyMeaning(VK_TAB, C, FALSE) == stkaCommandLine);
@@ -2217,7 +2218,8 @@ static void TestTabKeys312()
     CHECK(SalTabKeyMeaning(VK_PRIOR, C, TRUE) == stkaPrevTab);
     CHECK(SalTabKeyMeaning('T', CS, TRUE) == stkaReopenTab);
     CHECK(SalTabKeyMeaning('W', CS, TRUE) == stkaRestoreSel);
-    CHECK(SalTabKeyMeaning('G', CS, TRUE) == stkaGoToShortcut);
+    CHECK(SalTabKeyMeaning('L', CS, TRUE) == stkaGoToShortcut); // feature 449: moved from Ctrl+Shift+G
+    CHECK(SalTabKeyMeaning('G', CS, TRUE) == stkaNone);
     CHECK(SalTabKeyMeaning(VK_NEXT, CS, TRUE) == stkaNextTab);
     CHECK(SalTabKeyMeaning(VK_PRIOR, CS, TRUE) == stkaPrevTab);
     CHECK(SalTabKeyMeaning(VK_TAB, C, TRUE) == stkaCommandLine); // Ctrl+Tab unchanged
@@ -2230,7 +2232,7 @@ static void TestTabKeys312()
     CHECK(SalTabKeyMeaning(VK_NEXT, SAL_TABKEY_SHIFT, TRUE) == stkaNone);
 
     // dispatch, classic: only the 078 tab keys; Ctrl+T/W/PgDn/PgUp and Ctrl+Tab keep their code,
-    // Ctrl+Shift+G stays free (a plug-in key may hold it)
+    // Ctrl+Shift+L stays free (a plug-in key may hold it)
     CHECK(SalTabKeyDispatch('T', CS, FALSE) == stkaNewTab);
     CHECK(SalTabKeyDispatch('W', CS, FALSE) == stkaCloseTab);
     CHECK(SalTabKeyDispatch(VK_NEXT, CS, FALSE) == stkaNextTab);
@@ -2239,6 +2241,7 @@ static void TestTabKeys312()
     CHECK(SalTabKeyDispatch('W', C, FALSE) == stkaNone);
     CHECK(SalTabKeyDispatch(VK_NEXT, C, FALSE) == stkaNone);
     CHECK(SalTabKeyDispatch(VK_PRIOR, C, FALSE) == stkaNone);
+    CHECK(SalTabKeyDispatch('L', CS, FALSE) == stkaNone);
     CHECK(SalTabKeyDispatch('G', CS, FALSE) == stkaNone);
     CHECK(SalTabKeyDispatch(VK_TAB, C, FALSE) == stkaNone);
     // dispatch, browser-like: every key of the table except Ctrl+Tab
@@ -2248,7 +2251,8 @@ static void TestTabKeys312()
     CHECK(SalTabKeyDispatch(VK_PRIOR, C, TRUE) == stkaPrevTab);
     CHECK(SalTabKeyDispatch('T', CS, TRUE) == stkaReopenTab);
     CHECK(SalTabKeyDispatch('W', CS, TRUE) == stkaRestoreSel);
-    CHECK(SalTabKeyDispatch('G', CS, TRUE) == stkaGoToShortcut);
+    CHECK(SalTabKeyDispatch('L', CS, TRUE) == stkaGoToShortcut);
+    CHECK(SalTabKeyDispatch('G', CS, TRUE) == stkaNone); // feature 449: the Git Client's key
     CHECK(SalTabKeyDispatch(VK_NEXT, CS, TRUE) == stkaNextTab);
     CHECK(SalTabKeyDispatch(VK_PRIOR, CS, TRUE) == stkaPrevTab);
     CHECK(SalTabKeyDispatch(VK_TAB, C, TRUE) == stkaNone);
@@ -2261,7 +2265,7 @@ static void TestTabKeys312()
         int n = SalTabKeyRows(FALSE, rows, 16);
         CHECK(n == 11);
         CHECK(n == 11 && rows[0].Vk == 'T' && rows[0].Mods == C && rows[0].Action == stkaGoToShortcut);
-        CHECK(n == 11 && rows[6].Vk == 'G' && rows[6].Action == stkaNone);
+        CHECK(n == 11 && rows[6].Vk == 'L' && rows[6].Action == stkaNone);
         CHECK(n == 11 && rows[9].Vk == VK_TAB && rows[9].Action == stkaCommandLine);
         CHECK(n == 11 && rows[10].Vk == 0 && rows[10].Action == stkaReopenTab); // no key in the classic mode
         n = SalTabKeyRows(TRUE, rows, 16);
@@ -2285,7 +2289,7 @@ static void TestTabKeys312()
     CHECK(TabKeyTextIs(stkaPrevTab, TRUE, "Ctrl+Page Up"));
     CHECK(TabKeyTextIs(stkaReopenTab, TRUE, "Ctrl+Shift+T"));
     CHECK(TabKeyTextIs(stkaRestoreSel, TRUE, "Ctrl+Shift+W"));
-    CHECK(TabKeyTextIs(stkaGoToShortcut, TRUE, "Ctrl+Shift+G"));
+    CHECK(TabKeyTextIs(stkaGoToShortcut, TRUE, "Ctrl+Shift+L"));
     CHECK(TabKeyTextIs(stkaEnterFocused, TRUE, NULL));
     CHECK(TabKeyTextIs(stkaNone, TRUE, NULL));
     {
@@ -29494,6 +29498,8 @@ static void TestPluginIcons417()
     CHECK(SalIconSetPluginIdAt(SAL_ICONSET_PLUGIN_ID_COUNT) == NULL);
     CHECK(strcmp(SalIconSetPluginId("Ftp\\FTP.Spl"), "ftp") == 0);
     CHECK(strcmp(SalIconSetPluginId("7zip\\7zip.spl"), "7zip") == 0);
+    CHECK(strcmp(SalIconSetPluginId("GitClient\\gitclient.spl"), "gitclient") == 0); // feature 449
+    CHECK(SAL_ICONSET_PLUGIN_ID_COUNT == 32);
     CHECK(SalIconSetPluginId("ftp\\sftp.spl") == NULL); // another file name
     CHECK(SalIconSetPluginId("sftp\\ftp.spl") == NULL);
     CHECK(SalIconSetPluginId("ftp\\ftp.dll") == NULL); // another extension
@@ -30143,6 +30149,8 @@ static void TestEnvDiff445()
     CHECK(diff.size() == 1 && diff[0].Name == L"Own" && diff[0].Value == L"3");
 }
 
+#include "git449_tests.inc" // feature 449: the Git Client's pure rules
+
 int main(int argc, char** argv)
 {
     // feature 126: "saltests --package-path <family>" prints what the program's real package
@@ -30391,6 +30399,7 @@ int main(int argc, char** argv)
     TestWpdRules433();
     TestWpdFailedListing434();
     TestViewerFindBytes446();
+    TestGitClient449();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

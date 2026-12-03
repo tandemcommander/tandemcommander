@@ -4,7 +4,7 @@
 # a cut-out plate in the bottom-right corner with a small glyph (the technique of the toolbar's Network icon).
 # Two own drawings: the 7-Zip "7" tile and the RegEdit block of cubes. The mapping, palettes and drawings are
 # those of the maintainer's design study of 2026-11-07 (the RegEdit icon approved after three rounds).
-# Writes <out>/plugins/<id>.svg and <out>/plugins/dark/<id>.svg for the 31 plug-in ids of
+# Writes <out>/plugins/<id>.svg and <out>/plugins/dark/<id>.svg for the 32 plug-in ids of
 # src/common/saliconset.h (SalIconSetPluginId) and the defaults _plugin (a plug-in without an icon) and
 # _pluginfs (a file system without an icon). Contract: specs/417-fluent-plugin-icons/contracts/plugin-icon-files.md.
 # Usage: python gen_fluent_plugins.py <unpacked @fluentui/svg-icons 1.1.344 folder (holds package/)> [<out>]
@@ -75,6 +75,7 @@ PLUGINS = {
     "renamer": ("text_edit_style", 16, "ink", None),                          # a letter with a pencil
     "automation": ("script", 16, "ink", None),
     "checkver": ("arrow_sync_circle", 16, "green", None),
+    "gitclient": ("branch_fork", 16, "blueduo", None),                       # feature 449: branches that fork
     # samples for plug-in authors: a puzzle piece (= a plug-in) + a badge
     "demoplug": ("puzzle_piece", 16, "blueduo", ("glyph", "ink", "server")),
     "demoview": ("puzzle_piece", 16, "blueduo", ("glyph", "ink", "eye")),

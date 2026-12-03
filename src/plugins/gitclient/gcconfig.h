@@ -1,0 +1,112 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// gcconfig.h - the Git Client's settings, recent repositories and per-repository answers
+// (contracts/gitclient-storage.md). The core loads and saves them on the main thread through the
+// registry interface; the Git windows (other threads) work on copies taken under GcConfigLock.
+
+#pragma once
+
+#include "../../common/salgitrules.h"
+
+#define GC_CONFIG_VERSION 1
+#define GC_RECENT_MAX 20
+
+struct CGcRepoSettings
+{
+    std::wstring Path;              // top level (Windows form)
+    std::string Identity;           // hex volume serial + file id ("" = unknown)
+    unsigned long long LastUse = 0; // FILETIME as 64 bits
+    DWORD Trust = 0;                // hash of the trust findings the user accepted (0 = none)
+    int View = 1;                   // 0 File Status, 1 History
+    int BranchScope = 0;            // 0 all branches, 1 current branch
+    BOOL ShowRemotes = TRUE;
+    int Order = 0; // 0 date order, 1 ancestor (topo) order
+    BOOL FirstParent = FALSE;
+    BOOL ShowTags = TRUE;
+    int PullMode = 0; // 0 ask / merge, 1 rebase, 2 fast-forward only
+    BOOL StashBeforePull = FALSE;
+    BOOL SignOff = FALSE;
+    BOOL PushAfterCommit = FALSE;
+    std::string Protected = SALGIT_DEFAULT_PROTECTED;
+    std::string NoLargeWarn; // ";"-separated extensions not warned about
+};
+
+struct CGcOptions
+{
+    // General
+    BOOL AutoRefresh = TRUE;
+    BOOL RestoreTabs = TRUE;
+    BOOL ConfirmHarmless = FALSE; // stage / unstage / checkout of a clean tree without a question
+    int RecentSize = GC_RECENT_MAX;
+    // History
+    int HistoryCap = 10000; // commits loaded before "Load more"; 0 = all
+    BOOL CommitDate = TRUE; // dates: commit date (TRUE) or author date
+    BOOL RelativeDates = FALSE;
+    // Diff
+    int DiffContext = 3;
+    BOOL DiffIgnoreWhitespace = FALSE;
+    BOOL DiffShowWhitespace = FALSE;
+    int DiffTabWidth = 4;
+    BOOL DiffSideBySide = FALSE;
+    // Commit
+    BOOL CommitRuler = TRUE;
+    // Remotes
+    BOOL AllowForcePush = FALSE;
+    BOOL BackgroundFetch = FALSE;
+    int BackgroundFetchMinutes = 10;
+    BOOL QuickSync = FALSE; // Pull / Push / Fetch run without their dialog
+    BOOL FetchPrune = TRUE;
+    // Advanced
+    unsigned long long LargeFileMB = 50;
+    int SnapshotDays = 30;
+    int SnapshotKeep = 50;
+    DWORD ToolbarHidden = 0;      // bit per toolbar button
+    std::wstring GitPathOverride; // empty = find git.exe on PATH (Q001: Git must be installed)
+};
+
+struct CGcWindowState
+{
+    WINDOWPLACEMENT Place = {0};
+    int SidebarWidth = 220;    // DIP
+    int LowerRatio = 380;      // permille of the main area for the lower panes (History)
+    int FilesRatio = 400;      // permille of the lower area for the changed files
+    int StatusSplit = 500;     // permille: staged above unstaged (File Status)
+    int CommitBoxHeight = 150; // DIP
+    std::string Columns;       // History columns "id:width:visible;..."
+    WINDOWPLACEMENT DiffPlace = {0};
+    BOOL SidebarVisible = TRUE;
+    BOOL ToolbarLabels = TRUE;
+};
+
+struct CGcConfig
+{
+    CGcOptions Options;
+    CGcWindowState Window;
+    std::vector<CGcRepoSettings> Recent; // newest first
+    std::vector<std::wstring> OpenTabs;  // top levels to restore
+    std::string WarnedGitVersions;       // ";"-separated
+    DWORD StoredVersion = 0;
+};
+
+extern CGcConfig GcConfig; // guarded by GcConfigLock
+extern SRWLOCK GcConfigLock;
+
+// copies the whole configuration (any thread)
+CGcConfig GcConfigGet();
+// changes the configuration (any thread): 'change' runs under the lock
+void GcConfigChange(const std::function<void(CGcConfig&)>& change);
+
+// the recent entry for 'identity' / 'path' (a copy; default settings when unknown)
+CGcRepoSettings GcRepoSettingsGet(const std::string& identity, const std::wstring& path);
+// stores per-repository settings and moves the repository to the top of the recent list
+void GcRepoTouch(const CGcRepoSettings& s);
+
+// main thread: the core's configuration load / save
+void GcConfigLoad(HKEY regKey, CSalamanderRegistryAbstract* registry);
+void GcConfigSave(HKEY regKey, CSalamanderRegistryAbstract* registry);
+// main thread: Tandem Commander's Save history (SALCFG_SAVEHISTORY)
+BOOL GcSaveHistoryAllowed();
+
+// the user-data folder of one repository (created): ...\Git Client\repos\<identity>; "" if none
+std::wstring GcRepoDataFolder(const std::string& identity);

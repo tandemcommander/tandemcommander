@@ -1,0 +1,457 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// gitclient.cpp - the plug-in's entry point, its menu in Plugins > Git Client, the configuration
+// load / save, events, and the main-thread requests of the Git windows (feature 449).
+
+#include "precomp.h"
+#include "gcframe.h"
+#include "gcdialogs.h"
+#include "gcwatch.h"
+
+const char* PluginNameEN = "Git Client";
+
+HINSTANCE DLLInstance = NULL;
+HINSTANCE HLanguage = NULL;
+
+CSalamanderGeneralAbstract* SalamanderGeneral = NULL;
+CSalamanderDebugAbstract* SalamanderDebug = NULL;
+CSalamanderGUIAbstract* SalamanderGUI = NULL;
+int SalamanderVersion = 0;
+
+CPluginInterface PluginInterface;
+CPluginInterfaceForMenuExt InterfaceForMenuExt;
+CThreadQueue GcThreadQueue("Git Client Windows");
+
+BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
+{
+    if (fdwReason == DLL_PROCESS_ATTACH)
+    {
+        DLLInstance = hinstDLL;
+        INITCOMMONCONTROLSEX ic;
+        ic.dwSize = sizeof(ic);
+        ic.dwICC = ICC_BAR_CLASSES; // tooltips
+        InitCommonControlsEx(&ic);
+    }
+    return TRUE;
+}
+
+// ---------------------------------------------------------------------------
+// strings
+
+char* LoadStr(int resID)
+{
+    return SalamanderGeneral->LoadStr(HLanguage, resID);
+}
+
+static SRWLOCK GcStrLock = SRWLOCK_INIT;
+static std::map<int, std::wstring>* GcStrCache = nullptr;
+
+const std::wstring& GcStr(int resID)
+{
+    AcquireSRWLockShared(&GcStrLock);
+    if (GcStrCache != nullptr)
+    {
+        auto it = GcStrCache->find(resID);
+        if (it != GcStrCache->end())
+        {
+            const std::wstring& s = it->second; // map nodes never move
+            ReleaseSRWLockShared(&GcStrLock);
+            return s;
+        }
+    }
+    ReleaseSRWLockShared(&GcStrLock);
+    const WCHAR* p = NULL;
+    int n = LoadStringW(HLanguage, (UINT)resID, (LPWSTR)&p, 0); // read-only pointer into the resource
+    std::wstring s = (n > 0 && p != NULL) ? std::wstring(p, n) : std::wstring();
+    AcquireSRWLockExclusive(&GcStrLock);
+    if (GcStrCache == nullptr)
+        GcStrCache = new std::map<int, std::wstring>;
+    auto ins = GcStrCache->emplace(resID, s);
+    const std::wstring& r = ins.first->second;
+    ReleaseSRWLockExclusive(&GcStrLock);
+    return r;
+}
+
+static std::wstring GcFormatV(const WCHAR* fmt, va_list args)
+{
+    std::vector<WCHAR> buf(512);
+    for (;;)
+    {
+        va_list copy;
+        va_copy(copy, args);
+        int n = _vsnwprintf_s(buf.data(), buf.size(), _TRUNCATE, fmt, copy);
+        va_end(copy);
+        if (n >= 0)
+            return std::wstring(buf.data(), (size_t)n);
+        if (buf.size() >= 1024 * 1024)
+            return std::wstring(buf.data());
+        buf.resize(buf.size() * 4); // never cut: a path in a message is shown whole (097)
+    }
+}
+
+std::wstring GcFormat(const WCHAR* fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+    std::wstring s = GcFormatV(fmt, args);
+    va_end(args);
+    return s;
+}
+
+std::wstring GcFormatStr(int resID, ...)
+{
+    va_list args;
+    va_start(args, resID);
+    std::wstring s = GcFormatV(GcStr(resID).c_str(), args);
+    va_end(args);
+    return s;
+}
+
+std::wstring GcW(const std::string& u8)
+{
+    if (u8.empty())
+        return std::wstring();
+    std::vector<WCHAR> buf(u8.size() + 2);
+    int n = SplUnicodeDetail::Wtf8ToW(u8.c_str(), buf.data(), (int)buf.size());
+    if (n <= 0)
+        return std::wstring();
+    return std::wstring(buf.data());
+}
+
+std::string GcU8(const std::wstring& w)
+{
+    if (w.empty())
+        return std::string();
+    std::vector<char> buf(w.size() * 3 + 4);
+    int n = SplUnicodeDetail::WToWtf8(w.c_str(), buf.data(), (int)buf.size());
+    if (n <= 0)
+        return std::string();
+    return std::string(buf.data());
+}
+
+void OnAbout(HWND hParent)
+{
+    std::wstring t = GcStr(IDS_PLUGINNAME) + L" " + GcW(VERSINFO_VERSION) + L"\n\n" + GcW(VERSINFO_COPYRIGHT) + L"\n\n" +
+                     GcStr(IDS_PLUGIN_DESCRIPTION);
+    CGcModalScope modal;
+    SalamanderGeneral->SalMessageBox(hParent, GcU8(t).c_str(), GcU8(GcStr(IDS_ABOUT)).c_str(), MB_OK | MB_ICONINFORMATION);
+}
+
+// ---------------------------------------------------------------------------
+// main-thread requests of the Git windows
+
+static CRITICAL_SECTION GcMainReqCS;
+static std::deque<CGcMainReq>* GcMainReqs = nullptr;
+struct CGcMainReqLife
+{
+    CGcMainReqLife() { InitializeCriticalSection(&GcMainReqCS); }
+    ~CGcMainReqLife()
+    {
+        delete GcMainReqs;
+        DeleteCriticalSection(&GcMainReqCS);
+    }
+} GcMainReqLife;
+
+void GcPostMainRequest(CGcMainReqKind kind, const std::wstring& path)
+{
+    EnterCriticalSection(&GcMainReqCS);
+    if (GcMainReqs == nullptr)
+        GcMainReqs = new std::deque<CGcMainReq>;
+    if (GcMainReqs->size() < 256)
+        GcMainReqs->push_back({kind, path});
+    LeaveCriticalSection(&GcMainReqCS);
+    SalamanderGeneral->PostMenuExtCommand(GC_MENUCMD_MAINREQ, kind == gmrShowInPanel ? FALSE : TRUE);
+}
+
+static void GcRunMainRequests()
+{
+    for (;;)
+    {
+        CGcMainReq r;
+        EnterCriticalSection(&GcMainReqCS);
+        bool have = GcMainReqs != nullptr && !GcMainReqs->empty();
+        if (have)
+        {
+            r = GcMainReqs->front();
+            GcMainReqs->pop_front();
+        }
+        LeaveCriticalSection(&GcMainReqCS);
+        if (!have)
+            return;
+        std::string u8 = GcU8(r.Path);
+        switch (r.Kind)
+        {
+        case gmrShowInPanel:
+        {
+            // a file: its folder in the active panel and the name focused; a folder: the folder
+            DWORD attr = GetFileAttributesW(r.Path.c_str());
+            int panel = PANEL_SOURCE;
+            if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) != 0)
+                SalamanderGeneral->ChangePanelPathToDisk(panel, u8.c_str());
+            else
+            {
+                std::wstring folder = SalGitParentFolder(r.Path);
+                std::wstring name = r.Path.substr(folder.size() + (folder.size() > 3 ? 1 : 0));
+                std::string folderU8 = GcU8(folder);
+                if (SalamanderGeneral->ChangePanelPathToDisk(panel, folderU8.c_str()))
+                    SalamanderGeneral->FocusNameInPanel(panel, folderU8.c_str(), GcU8(name).c_str());
+            }
+            HWND main = SalamanderGeneral->GetMainWindowHWND();
+            if (IsIconic(main))
+                ShowWindow(main, SW_RESTORE);
+            SetForegroundWindow(main);
+            break;
+        }
+        case gmrPanelRefresh:
+            SalamanderGeneral->PostChangeOnPathNotification(u8.c_str(), TRUE);
+            break;
+        case gmrSaveConfig:
+            break;
+        }
+    }
+}
+
+// the folder of the source panel and its focused folder (FR-008), the main thread
+static bool GcPanelStart(HWND parent, std::wstring* folder, std::wstring* focusedDir)
+{
+    CSalMaxPathBuffer buf;
+    int type = 0;
+    char* archiveOrFS = NULL;
+    if (buf.Get() == NULL || !SalamanderGeneral->GetPanelPath(PANEL_SOURCE, buf.Get(), SAL_MAX_PATH_UTF8, &type, &archiveOrFS))
+        return false;
+    CSalGitPanelKind kind = type == PATH_TYPE_WINDOWS ? sgpkDisk : type == PATH_TYPE_ARCHIVE ? sgpkArchive
+                                                                                             : sgpkPluginFS;
+    std::wstring path;
+    if (type == PATH_TYPE_ARCHIVE && archiveOrFS != NULL)
+        path = GcW(std::string(buf.Get(), archiveOrFS - buf.Get()));
+    else
+        path = GcW(buf.Get());
+    CSalGitStartResult r = SalGitStartFolder(kind, path, folder);
+    if (r == sgsrRefusedFS)
+    {
+        CGcModalScope modal;
+        SalamanderGeneral->SalMessageBox(parent, GcU8(GcStr(IDS_E_PLUGINFS)).c_str(), GcU8(GcStr(IDS_PLUGINNAME)).c_str(),
+                                         MB_OK | MB_ICONINFORMATION);
+        return false;
+    }
+    if (r != sgsrFolder)
+        return false;
+    focusedDir->clear();
+    if (type == PATH_TYPE_WINDOWS)
+    {
+        BOOL isDir = FALSE;
+        const CFileData* f = SalamanderGeneral->GetPanelFocusedItem(PANEL_SOURCE, &isDir);
+        if (f != NULL && isDir && f->Name != NULL && strcmp(f->Name, "..") != 0)
+        {
+            std::wstring name = GcW(f->Name);
+            *focusedDir = *folder + (folder->size() > 3 ? L"\\" : L"") + name;
+        }
+    }
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// plug-in menu
+
+DWORD WINAPI CPluginInterfaceForMenuExt::GetMenuItemState(int id, DWORD eventMask)
+{
+    return MENU_ITEM_STATE_ENABLED;
+}
+
+BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstract* salamander, HWND parent, int id,
+                                                        DWORD eventMask)
+{
+    switch (id)
+    {
+    case GC_MENUCMD_MAINREQ:
+        GcRunMainRequests();
+        break;
+    case GC_MENUCMD_OPEN:
+    {
+        std::wstring folder, focused;
+        if (GcPanelStart(parent, &folder, &focused))
+            GcOpenWindow({folder + (focused.empty() ? L"" : L"\n" + focused)});
+        break;
+    }
+    case GC_MENUCMD_OPENNEW:
+        GcOpenWindow({L"?open"});
+        break;
+    case GC_MENUCMD_CLONE:
+        GcOpenWindow({L"?clone"});
+        break;
+    case GC_MENUCMD_INIT:
+    {
+        std::wstring folder, focused;
+        if (!GcPanelStart(parent, &folder, &focused))
+            folder.clear();
+        GcOpenWindow({L"?init\n" + folder});
+        break;
+    }
+    }
+    return FALSE; // nothing in the panel is selected or deselected
+}
+
+BOOL WINAPI CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+{
+    return SalamanderGeneral->OpenHtmlHelp(parent, HHCDisplayContext, 0, FALSE);
+}
+
+void WINAPI CPluginInterfaceForMenuExt::BuildMenu(HWND parent, CSalamanderBuildMenuAbstract* salamander) {}
+
+// ---------------------------------------------------------------------------
+// entry
+
+int WINAPI SalamanderPluginGetReqVer()
+{
+    return LAST_VERSION_OF_SALAMANDER;
+}
+
+CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbstract* salamander)
+{
+    SalamanderDebug = salamander->GetSalamanderDebug();
+    SalamanderVersion = salamander->GetVersion();
+    HANDLES_CAN_USE_TRACE();
+    CALL_STACK_MESSAGE1("SalamanderPluginEntry()");
+
+    if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
+    {
+        MessageBoxA(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER, PluginNameEN, MB_OK | MB_ICONERROR);
+        return NULL;
+    }
+
+    HLanguage = salamander->LoadLanguageModule(salamander->GetParentWindow(), "Git Client");
+    if (HLanguage == NULL)
+        return NULL;
+
+    SalamanderGeneral = salamander->GetSalamanderGeneral();
+    SalamanderGUI = salamander->GetSalamanderGUI();
+
+    GcGdiplusStart();
+
+    // the plug-in's help (Help > Git Client Help, F1)
+    SalamanderGeneral->SetHelpFileName("gitclient.chm");
+
+    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME), FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
+                                   VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT, LoadStr(IDS_PLUGIN_DESCRIPTION),
+                                   "GITCLIENT", NULL, NULL);
+    salamander->SetPluginHomePageURL(LoadStr(IDS_PLUGIN_HOME));
+    return &PluginInterface;
+}
+
+// ---------------------------------------------------------------------------
+// CPluginInterface
+
+void WINAPI CPluginInterface::About(HWND parent)
+{
+    OnAbout(parent);
+}
+
+BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
+{
+    CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
+    BOOL unattended = !force && SalamanderGeneral->IsUnattendedClose();
+    HWND frame = GcMainFrameWindow();
+    if (frame != NULL)
+    {
+        // a running operation is never cancelled for an unattended close (088): refuse instead
+        if (unattended && GcWorkersRunning() > 0)
+            return FALSE;
+        if (!force && !unattended)
+        {
+            CGcModalScope modal;
+            if (SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_GC_OPENWNDS), LoadStr(IDS_PLUGINNAME),
+                                                 MB_YESNO | MB_ICONQUESTION) != IDYES)
+                return FALSE;
+        }
+        GcBroadcast(WM_GC_CLOSEALL, unattended || force ? 1 : 0, 0);
+    }
+    BOOL ok = unattended ? GcThreadQueue.KillAll(FALSE, 5000) : GcThreadQueue.KillAll(force);
+    if (!ok && !force)
+        return FALSE;
+    GcWatchStopAll();
+    if (!GcWorkersStop(force ? 2000 : 10000) && !force)
+        return FALSE;
+    GcGdiplusStop();
+    return TRUE;
+}
+
+void WINAPI CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
+{
+    GcConfigLoad(regKey, registry);
+}
+
+void WINAPI CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
+{
+    GcConfigSave(regKey, registry);
+}
+
+void WINAPI CPluginInterface::Configuration(HWND parent)
+{
+    GcOptionsDialog(parent);
+}
+
+void WINAPI CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
+{
+    CALL_STACK_MESSAGE1("CPluginInterface::Connect(,)");
+    /* for the export_mnu.py script (salmenu.mnu of the Translator); keep in step with the calls below
+MENU_TEMPLATE_ITEM PluginMenu[] =
+{
+    {MNTT_PB, 0
+    {MNTT_IT, IDS_PM_OPEN
+    {MNTT_IT, IDS_PM_OPENREPO
+    {MNTT_IT, IDS_PM_CLONE
+    {MNTT_IT, IDS_PM_INIT
+    {MNTT_PE, 0
+};
+*/
+    // Ctrl+Shift+G: free since the browser-like Go to Shortcut moved to Ctrl+Shift+L (449)
+    salamander->AddMenuItem(0, LoadStr(IDS_PM_OPEN), SALHOTKEY('G', HOTKEYF_CONTROL | HOTKEYF_SHIFT), GC_MENUCMD_OPEN, FALSE,
+                            MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
+    salamander->AddMenuItem(-1, LoadStr(IDS_PM_OPENREPO), 0, GC_MENUCMD_OPENNEW, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE,
+                            MENU_SKILLLEVEL_ALL);
+    salamander->AddMenuItem(-1, NULL, 0, 0, FALSE, 0, 0, MENU_SKILLLEVEL_ALL);
+    salamander->AddMenuItem(-1, LoadStr(IDS_PM_CLONE), 0, GC_MENUCMD_CLONE, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE,
+                            MENU_SKILLLEVEL_ALL);
+    salamander->AddMenuItem(-1, LoadStr(IDS_PM_INIT), 0, GC_MENUCMD_INIT, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE,
+                            MENU_SKILLLEVEL_ALL);
+
+    HBITMAP hBmp = (HBITMAP)HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDB_PLUGINICO), IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR));
+    if (hBmp != NULL)
+    {
+        salamander->SetBitmapWithIcons(hBmp);
+        HANDLES(DeleteObject(hBmp));
+        salamander->SetPluginIcon(0);
+        salamander->SetPluginMenuAndToolbarIcon(0);
+    }
+}
+
+CPluginInterfaceForMenuExtAbstract* WINAPI CPluginInterface::GetInterfaceForMenuExt()
+{
+    return &InterfaceForMenuExt;
+}
+
+void WINAPI CPluginInterface::Event(int event, DWORD param)
+{
+    if (event == PLUGINEVENT_COLORSCHANGED || event == PLUGINEVENT_SETTINGCHANGE || event == PLUGINEVENT_CONFIGURATIONCHANGED)
+    {
+        GcPaletteRebuild();
+        GcBroadcast(WM_GC_THEMECHANGED, 0, 0);
+    }
+}
+
+void WINAPI CPluginInterface::ClearHistory(HWND parent)
+{
+    // FR-119: the recent list and the tabs to restore, in memory, in the windows and (at the next
+    // save) in the stored configuration
+    GcConfigChange([](CGcConfig& c)
+                   {
+        c.Recent.clear();
+        c.OpenTabs.clear(); });
+    GcBroadcast(WM_GC_HISTORYCLEARED, 0, 0);
+}
+
+void WINAPI CPluginInterface::AcceptChangeOnPathNotification(const char* path, BOOL includingSubdirs)
+{
+    GcBroadcast(WM_GC_FSCHANGE, 0, 0);
+}

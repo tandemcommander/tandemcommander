@@ -420,6 +420,7 @@ scale.
 | `ftp` | the FTP plug-in |
 | `sftp` | the SFTP plug-in |
 | `pictview` | the PictView plug-in |
+| `git-client` | the Git Client plug-in (feature 449) |
 | `other-plugins` | every other plug-in (Registry Editor, Renamer, Undelete, Disk Map, Checksum, …) |
 | `help-docs` | the manual, README, architecture and project documents |
 | `tooling` | probes, checkers, scripts, the backlog itself |

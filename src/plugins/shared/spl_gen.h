@@ -3630,7 +3630,50 @@ public:
     // UTF-8 bytes) - a term is never cut
     // can be called from any thread
     virtual BOOL WINAPI SetViewerFindStateW(const WCHAR* text, DWORD flags) = 0;
+
+    // ------------------------------------------------------------------------
+    // services for plug-in windows (feature 449, interface version 111)
+    //
+    // A plug-in with a window of its own (the Git Client) hands files and folders to the program's
+    // own services. Every method may be called from any thread: the program copies the request
+    // and runs it on its main thread when it is idle, in the order of arrival; TRUE means the
+    // request was accepted (errors after that are shown as for the same action started in a
+    // panel). Paths are absolute UTF-16 Windows paths ("C:\...", "\\server\share\...", also
+    // "\\?\..."); a path the program cannot handle is refused (FALSE), never cut. None of them
+    // changes a panel's path, focus or selection. Contract:
+    // specs/449-git-client-plugin/contracts/plugin-api-111.md
+
+    // opens 'fullName' with the viewer the user's F3 associations choose for it (Options >
+    // Viewers), as the Find window's View does; FALSE: no or a relative name, or the request
+    // could not be queued (a missing file is checked when the request runs)
+    // can be called from any thread
+    virtual BOOL WINAPI ViewFileW(const WCHAR* fullName) = 0;
+
+    // opens 'fullName' with the editor of the user's F4 associations (Options > Editors), as the
+    // Find window's Edit does; FALSE as ViewFileW
+    // can be called from any thread
+    virtual BOOL WINAPI EditFileW(const WCHAR* fullName) = 0;
+
+    // opens the Command Shell (feature 071, Options > Command Shell) in 'folder'; FALSE: no or a
+    // relative folder, or the request could not be queued
+    // can be called from any thread
+    virtual BOOL WINAPI OpenCommandShellW(const WCHAR* folder) = 0;
+
+    // compares two files in File Comparator, loading the plug-in when it is not loaded; FALSE: a
+    // name is missing or relative, or the request could not be queued (a File Comparator that is
+    // not installed is reported when the request runs)
+    // can be called from any thread
+    virtual BOOL WINAPI CompareFilesW(const WCHAR* first, const WCHAR* second) = 0;
+
+    // the icon style chosen in Options > Appearance: SAL_ICONSET_FLUENT or SAL_ICONSET_CLASSIC
+    // can be called from any thread
+    virtual int WINAPI GetIconSet() = 0;
 };
+
+// icon styles of GetIconSet (feature 449, interface version 111) - the values of the program's
+// own icon-set setting (feature 416, src/common/saliconset.h defines the same macros)
+#define SAL_ICONSET_FLUENT 0  // the default
+#define SAL_ICONSET_CLASSIC 1 // the look of 0.2.0
 
 // kinds of GetUserDataFolderW (feature 428, interface version 109)
 // WebView2 user data folder: normal edition %LOCALAPPDATA%\Tandem Commander\WebView2, portable

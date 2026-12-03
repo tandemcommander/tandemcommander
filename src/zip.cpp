@@ -3,6 +3,8 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "plugreq111.h"         // feature 449 (interface 111)
+#include "common/salplugreq111.h"
 #include "salheapstr.h"    // feature 178
 #include "salfmtinserts.h" // feature 180
 
@@ -6980,4 +6982,31 @@ BOOL TestFreeSpace(HWND parent, const char* path, const CQuadWord& totalSize, co
         return SalMessageBox(parent, buf3, messageTitle, MB_YESNO | MB_ICONQUESTION | MSGBOXEX_ESCAPEENABLED) == IDYES;
     }
     return TRUE;
+}
+
+// feature 449 (interface 111): requests of plug-in windows, run on the main thread when the
+// program is idle (plugreq111.cpp); any thread
+BOOL CSalamanderGeneral::ViewFileW(const WCHAR* fullName)
+{
+    return PluginReq111Add(sprkView, fullName, NULL);
+}
+
+BOOL CSalamanderGeneral::EditFileW(const WCHAR* fullName)
+{
+    return PluginReq111Add(sprkEdit, fullName, NULL);
+}
+
+BOOL CSalamanderGeneral::OpenCommandShellW(const WCHAR* folder)
+{
+    return PluginReq111Add(sprkShell, folder, NULL);
+}
+
+BOOL CSalamanderGeneral::CompareFilesW(const WCHAR* first, const WCHAR* second)
+{
+    return PluginReq111Add(sprkCompare, first, second);
+}
+
+int CSalamanderGeneral::GetIconSet()
+{
+    return GetActiveIconSet();
 }

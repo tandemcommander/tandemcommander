@@ -1,0 +1,134 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// gcgit.h - Git detection (research D4), repository discovery (D5), identity, repository state
+// files, the trust scan (D17) and the readers of refs, status, history, details and diffs.
+
+#pragma once
+
+#include "gcprocess.h"
+#include "../../common/salgitparse.h"
+#include "../../common/salgitrules.h"
+
+enum CGcGitState
+{
+    ggsOk,
+    ggsMissing, // no git.exe on PATH
+    ggsOffPath, // installed (OffPathInstall) but not on PATH
+    ggsTooOld,  // older than 2.41
+};
+
+struct CGcGitInfo
+{
+    CGcGitState State = ggsMissing;
+    std::wstring Path; // git.exe used
+    CSalGitVersion Version;
+    CSalGitVersion Lfs;          // Valid = Git LFS installed
+    std::wstring OffPathInstall; // ggsOffPath: where Git for Windows was found
+    bool BelowSecurityFloor() const
+    {
+        return Version.Valid && !SalGitVersionAtLeast(Version, SALGIT_SAFE_MAJOR, SALGIT_SAFE_MINOR, SALGIT_SAFE_PATCH);
+    }
+};
+
+// cached; 'force' detects again (Detect Git again)
+CGcGitInfo GcDetectGit(bool force);
+// the last detection without running Git (UI thread; State ggsMissing before the first detection)
+CGcGitInfo GcDetectGitCached();
+
+struct CGcRepoPaths
+{
+    std::wstring TopLevel; // Windows form; bare: the git dir
+    std::wstring GitDir, CommonDir;
+    std::wstring SuperProject; // submodule: the containing work tree
+    bool Bare = false, Shallow = false, LinkedWorktree = false;
+    std::string Identity; // hex identity of TopLevel
+};
+
+enum CGcDiscoverResult
+{
+    gdrOk,
+    gdrNotRepo,
+    gdrOwnership, // "detected dubious ownership" (Q074)
+    gdrError,
+};
+
+// 'safeDir' non-empty: "-c safe.directory=<safeDir>" (Open this time only)
+CGcDiscoverResult GcDiscover(const std::wstring& folder, const std::wstring& safeDir, CGcRepoPaths* out,
+                             std::wstring* message, CGcCommandLog* log);
+
+// hex of volume serial + file id of a folder ("" when it cannot be read)
+std::string GcIdentityOf(const std::wstring& path);
+
+struct CGcRepoState
+{
+    bool Merge = false, Rebase = false, RebaseInteractive = false, CherryPick = false, Revert = false, Bisect = false;
+    bool Sparse = false, CommitGraph = false, Partial = false;
+    int RebaseStep = 0, RebaseTotal = 0;
+    std::string RebaseHeadName;
+    bool Any() const { return Merge || Rebase || CherryPick || Revert; }
+};
+
+CGcRepoState GcReadRepoState(const CGcRepoPaths& p);
+
+// a repository's context for running commands
+struct CGcRepoCtx
+{
+    std::wstring Top;
+    bool Untrusted = false;
+    std::wstring SafeDir;
+    CGcCommandLog* Log = nullptr;
+    CGcCancel* Cancel = nullptr;
+
+    CGcRun Make(std::initializer_list<std::wstring> args, CGcClass cls = gccRead) const
+    {
+        CGcRun r;
+        r.Args.assign(args.begin(), args.end());
+        r.Dir = Top;
+        r.Class = cls;
+        r.Untrusted = Untrusted;
+        r.SafeDirectory = SafeDir;
+        r.Cancel = Cancel;
+        r.Log = Log;
+        return r;
+    }
+    CGcRun Make(const std::vector<std::wstring>& args, CGcClass cls = gccRead) const
+    {
+        CGcRun r = Make({}, cls);
+        r.Args = args;
+        return r;
+    }
+};
+
+std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctx, const CGcRepoPaths& p);
+
+// readers
+bool GcReadRefs(const CGcRepoCtx& ctx, std::vector<CSalGitRef>* refs, std::wstring* err);
+bool GcReadStashes(const CGcRepoCtx& ctx, std::vector<CSalGitStash>* stashes);
+bool GcReadStatus(const CGcRepoCtx& ctx, CSalGitStatus* st, std::wstring* err);
+bool GcReadShow(const CGcRepoCtx& ctx, const std::string& oid, CSalGitShowRecord* rec);
+// files changed by 'b' against 'a' ("" a = first parent of b / root; "" b = working tree vs. a)
+bool GcReadChanges(const CGcRepoCtx& ctx, const std::string& a, const std::string& b, std::vector<CSalGitChange>* out);
+std::string GcReadConfigValue(const CGcRepoCtx& ctx, const wchar_t* key);
+bool GcUsesLfs(const CGcRepoCtx& ctx, const CGcRepoPaths& p);
+
+struct CGcLogQuery
+{
+    bool AllBranches = true;
+    bool ShowRemotes = true;
+    bool TopoOrder = false;
+    bool FirstParent = false;
+    bool ShowTags = true;
+    std::string Author;  // filter (case-insensitive)
+    std::string Message; // filter (fixed string, case-insensitive)
+    int Skip = 0;
+    int Max = 0;             // 0 = all
+    bool IncludeHead = true; // FALSE on an unborn branch
+};
+
+// streams the history; 'onRecords' gets batches of parsed records; FALSE when Git failed
+bool GcStreamLog(const CGcRepoCtx& ctx, const CGcLogQuery& q,
+                 const std::function<void(std::vector<CSalGitLogRecord>& batch)>& onRecords, std::wstring* err);
+
+// the text of a file at a revision ("" rev = the index), raw bytes
+bool GcCatFile(const CGcRepoCtx& ctx, const std::string& rev, const std::string& path, std::string* out);

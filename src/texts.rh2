@@ -2651,6 +2651,8 @@
 #define IDS_UNABLETORESOLVELINK         14170
 // Copy/Move operation: when it founds link and it is volume mount point
 #define IDS_VOLMOUNTPOINT               14171
+// feature 449 (interface 111, CompareFilesW): a free slot of the bundle of 14161
+#define IDS_PLUGREQ111_NOFILECOMP       14172
 
 // error box title: some error during getting file size of link target
 #define IDS_ERRORGETTINGLINKTGTSIZE     14180

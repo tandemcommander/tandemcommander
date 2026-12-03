@@ -14,11 +14,13 @@ tooltips, and the list on the Configuration > Tabs page. Pure, in `src/common/sa
 | 4 | Ctrl+Page Up | Go to the parent folder | Previous Tab | no / yes |
 | 5 | Ctrl+Shift+T | New Tab | Reopen Closed Tab | yes / yes |
 | 6 | Ctrl+Shift+W | Close Tab | Restore Selection | yes / yes |
-| 7 | Ctrl+Shift+G | (none) | Go to Shortcut or Link Target | no / yes |
+| 7 | Ctrl+Shift+L | (none) | Go to Shortcut or Link Target | no / yes |
 | 8 | Ctrl+Shift+Page Down | Next Tab | Next Tab | yes / yes |
 | 9 | Ctrl+Shift+Page Up | Previous Tab | Previous Tab | yes / yes |
 | 10 | Ctrl+Tab | Go to the command line | Go to the command line | no / no |
 | 11 | (no key) | Reopen Closed Tab | - (row 5 shows it) | - |
+
+*Amended by feature 449 (2026-12-03, `specs/449-git-client-plugin/contracts/tab-keys-312-change.md`): row 7 was Ctrl+Shift+G until 0.4.0; that key is now the Git Client's default.*
 
 Row 11 is listed in the classic mode only. With tabs off nothing is dispatched by the tab code (all
 keys classic); the page then shows the list greyed for the checkbox's mode.

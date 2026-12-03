@@ -1899,6 +1899,7 @@ STRINGTABLE
 
  IDS_UNABLETORESOLVELINK, "unable to resolve link"
  IDS_VOLMOUNTPOINT, "volume mount point"
+ IDS_PLUGREQ111_NOFILECOMP, "Files cannot be compared: the File Comparator plugin is not installed."
  
  IDS_DELFILESAFTERPACKINGNOLINKS, "You are trying to move selected files and directories to archive. This is not possible because selection contains link to directory (junction point, volume mount point, or symbolic link). Please continue without deleting files from disk after packing to archive.\n\nLink: %s"
  IDS_DELFILESAFTERPACKINGUNREADABLE, "You are trying to move selected files and directories to archive. This is not possible because a directory in the selection cannot be read, so it cannot be checked for links to directories. Files will not be deleted from disk. Please continue without deleting files from disk after packing to archive.\n\nDirectory: %s"

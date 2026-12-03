@@ -42,15 +42,19 @@ virtual BOOL WINAPI OpenCommandShellW(const WCHAR* folder) = 0;
 // not be queued.
 virtual BOOL WINAPI CompareFilesW(const WCHAR* first, const WCHAR* second) = 0;
 
-// The icon style chosen in Options > Appearance: SAL_ICONSET_CLASSIC (0) or
-// SAL_ICONSET_FLUENT (1). Any thread; never fails.
+// The icon style chosen in Options > Appearance: SAL_ICONSET_CLASSIC (1) or
+// SAL_ICONSET_FLUENT (0). Any thread; never fails.
 virtual int WINAPI GetIconSet() = 0;
 ```
 
 ```cpp
-#define SAL_ICONSET_CLASSIC 0
-#define SAL_ICONSET_FLUENT 1
+#define SAL_ICONSET_FLUENT 0  // the default
+#define SAL_ICONSET_CLASSIC 1 // the look of 0.2.0
 ```
+
+*Amended during implementation (autonomous run, 2026-12-03):* the values are the core's own
+(feature 416, `src/common/saliconset.h` - Fluent 0, Classic 1); the first draft had them
+swapped, which would have redefined the core's macros with other values.
 
 ## Behaviour rules
 

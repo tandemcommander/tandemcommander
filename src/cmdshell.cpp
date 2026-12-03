@@ -64,17 +64,20 @@ static int WideLengthU8(const char* u8)
     return n > 0 ? n - 1 : 0;
 }
 
-void CMainWindow::OpenCommandShell(CFilesWindow* activePanel)
+void CMainWindow::OpenCommandShell(CFilesWindow* activePanel, const char* folderU8)
 {
     CALL_STACK_MESSAGE1("CMainWindow::OpenCommandShell()");
-    if (activePanel == NULL)
+    if (activePanel == NULL && folderU8 == NULL)
         return;
-    activePanel->UserWorkedOnThisPath = TRUE;
+    if (folderU8 == NULL)
+        activePanel->UserWorkedOnThisPath = TRUE;
 
     // working directory: the pre-071 rule - a disk directory, for an archive
     // panel the folder containing the archive (that is what GetPath() holds),
-    // none for a plugin file system
-    const char* curDir = (activePanel->Is(ptDisk) || activePanel->Is(ptZIPArchive)) ? activePanel->GetPath() : NULL;
+    // none for a plugin file system; feature 449 (interface 111, OpenCommandShellW): a plug-in's
+    // folder instead, and the panels are not touched
+    const char* curDir = folderU8 != NULL ? folderU8
+                                          : ((activePanel->Is(ptDisk) || activePanel->Is(ptZIPArchive)) ? activePanel->GetPath() : NULL);
     if (curDir != NULL && curDir[0] == 0)
         curDir = NULL;
 
