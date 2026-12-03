@@ -44,7 +44,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448 |
 
 ## Feature notes
 
@@ -7745,3 +7745,26 @@ a few early ones are out of sequence).
   a person. Two refute-first reviews (review 1: 8 findings, severity 1-4; review 2: 5 documentation
   findings, severity 1-3 - an over-the-shoulder elevated update installs a second copy per machine,
   an elevated per-user install marks its uninstaller admin-only; all fixed).
+- 448-tabs-startup-no-jump: **with panel tabs on, the whole window jumped at every start** - the
+  panels appeared without the tab strips and a moment later everything in them moved down by the
+  strip's height (maintainer's report). Measured first (WinEvent order on the hidden desktop):
+  `CMainWindow::LoadConfig` showed the window (`SetWindowPlacement`), painted it, changed and painted
+  both panels, and only then turned the strips on (`SetTabsEnabled` -> `ToggleTabStrip`), moving the
+  directory line 0 -> 30 and the list 23 -> 52 px after the show. Now the strips are created while
+  the window is still hidden (`CFilesWindow::CreateTabStripBeforeShow`, called right before the show
+  with the panels' saved start-up paths); the final `SetTabsEnabled` keeps capturing the active tab
+  from the real start-up path and only repaints. The active tab's first title is the start-up path
+  (`SalTabTakeStartLocation` in `saltabs.*`, never cut; a remembered archive / plug-in location is not
+  restored at start-up anyway - review 1); with `-l` / `-r` / `-a` or a rescue path the title changes
+  once in place, nothing moves. Traps: a child made visible while its top-level window is hidden
+  raises no `EVENT_OBJECT_SHOW` (judge "created before the show"); the status line is anchored to the
+  panel's bottom and follows a maximize / minimize (judge only the strip, directory line and list
+  tops); the first start asks for the language and offers Open Salamander's settings import before
+  the main window exists (a probe must answer "Not now"). Tabs off and the first start (strips
+  already before the show) unchanged; no configuration, string, ABI or `PRIVACY.md` change; no
+  `## [Unreleased]` in the tree, the CHANGELOG entry is in the closing report. Probe
+  `startup448_probe.ps1` 14 PASS / 19 FAIL (control) -> 33 / 0 (A x10 reported start + saved tabs,
+  command line, one tab, maximized x2, minimized, Dark, rounded, missing path, tabs off x10, run-time
+  toggle, first start); saltests 288,213 -> 288,226; two refute-first reviews (review 1: severity 2
+  first title, severity 1 test buffer - both fixed; review 2: no defect). Owed to a person: another
+  display scaling and the Release build by eye.

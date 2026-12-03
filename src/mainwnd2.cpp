@@ -4474,6 +4474,15 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                      Configuration.AlwaysOnTop ? HWND_TOPMOST : HWND_NOTOPMOST,
                      0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 
+        // feature 448: the tab strips exist before the window is first shown - created only at the end
+        // (after the show and the panels' first paint) they pushed everything in the panels down by their
+        // height at every start; the saved tabs are loaded, the active tabs are captured at the end
+        if (Configuration.PanelTabs)
+        {
+            LeftPanel->CreateTabStripBeforeShow(leftPanelPath);
+            RightPanel->CreateTabStripBeforeShow(rightPanelPath);
+        }
+
         // show the window in full
         if (useWinPlacement)
         {
@@ -4624,7 +4633,8 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
         // restore DefaultDir
         MainWindow->UpdateDefaultDir(TRUE);
 
-        // feature 078: the strips (and the capture of the active tab) once the panels show their start-up paths
+        // feature 078: the capture of the active tab once the panels show their start-up paths (the strips
+        // exist since before the show - feature 448 - so with tabs on this only repaints them)
         LeftPanel->SetTabsEnabled(Configuration.PanelTabs);
         RightPanel->SetTabsEnabled(Configuration.PanelTabs);
 

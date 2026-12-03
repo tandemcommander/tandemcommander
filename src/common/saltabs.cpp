@@ -667,6 +667,17 @@ BOOL SalTabLocationsSame(const char* a, const char* b)
     return SalPathEqualOrdinalCI(a, b); // IsTheSamePath's rules: a leading / trailing backslash does not matter
 }
 
+BOOL SalTabTakeStartLocation(char* location, int locationSize, const char* startPath)
+{
+    if (location == NULL || locationSize <= 0 || startPath == NULL || startPath[0] == 0)
+        return FALSE;
+    size_t len = strlen(startPath);
+    if (len >= (size_t)locationSize) // does not fit whole: keep what the tab has (the capture sets it later)
+        return FALSE;
+    memcpy(location, startPath, len + 1);
+    return TRUE;
+}
+
 int SalTabLocationKind(const char* location, int* fsNameLen)
 {
     if (fsNameLen != NULL)

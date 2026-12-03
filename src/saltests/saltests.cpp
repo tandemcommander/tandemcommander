@@ -2480,6 +2480,28 @@ static void TestTabStrip404()
     CHECK(!SalTabLocationsSame("G:\\M\xC5\xAFj", "G:\\Muj"));
     CHECK(SalTabLocationsSame("sftp:host/path", "sftp:host/path"));
     CHECK(!SalTabLocationsSame(NULL, "C:\\"));
+
+    // feature 448: the active tab's first title at start-up - the start-up path, only when it fits whole
+    {
+        char loc[8];
+        loc[0] = 0;
+        CHECK(SalTabTakeStartLocation(loc, sizeof(loc), "C:\\Work") && strcmp(loc, "C:\\Work") == 0); // 7 + 1 = fits exactly
+        CHECK(SalTabTakeStartLocation(loc, sizeof(loc), "D:\\") && strcmp(loc, "D:\\") == 0);         // a remembered location is replaced (review 1)
+        CHECK(!SalTabTakeStartLocation(loc, sizeof(loc), "C:\\Work1"));                              // one byte too long: never cut
+        CHECK(strcmp(loc, "D:\\") == 0);                                                              // ... and the tab keeps what it had
+        loc[0] = 0;
+        CHECK(!SalTabTakeStartLocation(loc, sizeof(loc), "C:\\Work1"));
+        CHECK(loc[0] == 0);
+        CHECK(!SalTabTakeStartLocation(loc, sizeof(loc), ""));
+        CHECK(!SalTabTakeStartLocation(loc, sizeof(loc), NULL));
+        CHECK(loc[0] == 0);
+        CHECK(!SalTabTakeStartLocation(NULL, sizeof(loc), "C:\\"));
+        CHECK(!SalTabTakeStartLocation(loc, 0, "C:\\"));
+        CHECK(SalTabTakeStartLocation(loc, sizeof(loc), "G:\\M\xC5\xAFj") && strcmp(loc, "G:\\M\xC5\xAFj") == 0); // UTF-8 kept byte for byte
+        static char big[SAL_TAB_LOCATION_MAX];                                                                      // review 1: not on the stack
+        strcpy(big, "zip:C:\\a.zip\\in");
+        CHECK(SalTabTakeStartLocation(big, sizeof(big), "C:\\a") && strcmp(big, "C:\\a") == 0);
+    }
 }
 
 // feature 405: a tab switch whose window took the button-up never arms a drag (GitHub issue #22)
