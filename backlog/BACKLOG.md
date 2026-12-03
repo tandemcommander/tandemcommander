@@ -278,6 +278,9 @@ Last triaged: 2026-12-01
 |---|---|---|---|---|---|
 | [Find a Windows build where plug-in checkbox labels draw black in Dark](items/dark-checkbox-labels-find-windows-build/desc.md) | person-step | 4 | other-plugins | manual | 2026-12-01 |
 | [Release checklist line of feature 425 shows a garbled Czech folder name](items/release-checklist-line-of-feature-425-shows-a-garbled-czech/desc.md) | bug | 2 | tooling | review:440 | 2026-12-01 |
+| [A WebView2 helper-process exit closes the web viewers and drops the keeper](items/a-webview2-helper-process-exit-closes-the-web-viewers-and/desc.md) | bug | 4 | webview | manual | 2026-12-03 |
+| [F3 shows an empty viewer window for about 10 s before the content appears](items/prohlizec-souboru-pomaly/desc.md) | bug | 5 | webview | github#38 | 2026-12-03 |
+| [The rendering-engine keeper leaves SmartScreen reputation checking on](items/the-rendering-engine-keeper-leaves-smartscreen-reputation/desc.md) | bug | 4 | webview | manual | 2026-12-03 |
 
 ## Parked
 
