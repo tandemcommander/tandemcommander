@@ -435,7 +435,8 @@
       "IDS_DESKTOPNOTFOUND": "Zložka Plocha sa nedá nájsť.",
       "IDS_PORTABLE_PWDNOTE_CONTINUE": "&Teraz nie",
       "IDS_UPDATE_HINT_PORTABLE_EDITION": "Toto je prenosná verzia. Ak ju chcete aktualizovať, stiahnite si nový prenosný archív zo stránky s vydaniami, rozbaľte ho vedľa tejto kópie a skopírujte priečinok settings do novej kópie.",
-      "IDS_BTBTEXTS_S": "KontNáp,,AktivZlož,UprNov,,PremNaMieste,ZmenAdr,Odstrániť,SkrCest,KontPon,,"
+      "IDS_BTBTEXTS_S": "KontNáp,,AktivZlož,UprNov,,PremNaMieste,ZmenAdr,Odstrániť,SkrCest,KontPon,,",
+      "IDS_PLUGREQ111_NOFILECOMP": "Súbory nie je možné porovnať: plugin File Comparator nie je nainštalovaný."
     },
     "german": {
       "IDS_MENU_TAB_MOVETOOTHER": "In das andere &Fenster verschieben",
@@ -622,7 +623,8 @@
       "IDS_PORTABLE_PWDNOTE_CONTINUE": "&Niet nu",
       "IDS_PORTABLE_IMPORTPENDING": "De configuratie in dit bestand wordt geïmporteerd wanneer Tandem Commander de volgende keer start (als er geen ander venster van deze draagbare kopie geopend is):\\n%s\\n\\nTot die tijd blijven de huidige instellingen gelden. Wilt u Tandem Commander nu sluiten?",
       "IDS_PORTABLE_EXPORTHINT": "Om de geëxporteerde configuratie in een andere draagbare kopie te gebruiken, kiest u daar Opties > Configuratie importeren. Een geïnstalleerde Tandem Commander importeert het bestand wanneer u het opent (de Register-editor voegt het toe aan het register).\\n\\nWij raden u aan het wissen van de bestaande configuratie direct aan het geëxporteerde bestand toe te voegen. Anders wordt de geïmporteerde configuratie samengevoegd met de huidige, wat tot inconsistente instellingen kan leiden.",
-      "IDS_BTBTEXTS_S": "CtxHelp,,ActMap,EditNieuw,,NaamTerPlaatse,ChMap,Wissen,Favorieten,CtxMenu,,"
+      "IDS_BTBTEXTS_S": "CtxHelp,,ActMap,EditNieuw,,NaamTerPlaatse,ChMap,Wissen,Favorieten,CtxMenu,,",
+      "IDS_PLUGREQ111_NOFILECOMP": "Bestanden kunnen niet worden vergeleken: de plugin File Comparator is niet geïnstalleerd."
     },
     "hungarian": {
       "IDS_MENU_TAB_MOVETOOTHER": "Át&helyezés a másik panelre",
@@ -873,6 +875,9 @@
     "_feature_446": [
       "IDS_VIEWERFIND_NOTINCP (viewer Find: not found, the search text holds characters the shown code page cannot hold): the characters are the search text's, not the file's - DeepL wrote 'Die Datei enthält' (de), 'Ce fichier contient' (fr) and 'a „%s” fájl' (hu, the text called a file); fixed to the text ('Der Text', 'Ce texte', 'A szöveg').",
       "fr: 'page de code' as the module's 10811 'Page de code', not 'page de codes'; ro: the Convert menu as the module names it (12043 '&Converteste'), DeepL left the English 'Convert'."
+    ],
+    "_feature_449": [
+      "IDS_PLUGREQ111_NOFILECOMP (interface 111): sk and nl keep the module's established \"plugin\" (DeepL gave \"doplnok\" / \"plug-in\")."
     ]
   },
   "zip": {

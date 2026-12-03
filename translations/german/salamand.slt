@@ -3598,6 +3598,7 @@ SLGINCOMPLETE,""
 14169,1,"Linux"
 14170,1,"Link kann nicht aufgelöst werden"
 14171,1,"Volume Mount Point"
+14172,1,"Dateien können nicht verglichen werden: Das Plugin „File Comparator“ ist nicht installiert."
 
 [STRINGTABLE 156]
 14176,1,"Gesch&lossene Registerkarte erneut öffnen"

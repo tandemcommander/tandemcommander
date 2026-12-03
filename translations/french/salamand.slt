@@ -3598,6 +3598,7 @@ SLGINCOMPLETE,""
 14169,1,"Linux"
 14170,1,"impossible de résoudre le lien"
 14171,1,"Point de montage du volume"
+14172,1,"Les fichiers ne peuvent pas être comparés : le plugin File Comparator n’est pas installé."
 
 [STRINGTABLE 156]
 14176,1,"Rouvrir un ong&let fermé"
