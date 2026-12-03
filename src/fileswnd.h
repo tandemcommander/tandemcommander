@@ -1902,6 +1902,9 @@ public:
     void ResolveTabIconKind(CPanelTab* tab, BOOL panelShowsIt = FALSE);
     void OpenIndexInNewTab(int itemIndex); // a folder of the listing into a new background tab
     void SetTabsEnabled(BOOL on);  // the option changed (or start-up): strip on/off, extra tabs dropped when off
+    // feature 448: start-up, before the main window is first shown - the strip window is created and laid
+    // out while the window is hidden (no jump); the active tab's first title shows 'startPath'
+    void CreateTabStripBeforeShow(const char* startPath);
 };
 
 //****************************************************************************

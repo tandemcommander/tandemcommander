@@ -726,6 +726,23 @@ void CFilesWindow::ResolveTabIconKind(CPanelTab* tab, BOOL panelShowsIt)
     tab->IconKind = kind;
 }
 
+void CFilesWindow::CreateTabStripBeforeShow(const char* startPath)
+{
+    CALL_STACK_MESSAGE1("CFilesWindow::CreateTabStripBeforeShow()");
+    // feature 448: created after the window was shown and painted (in SetTabsEnabled at the end of
+    // LoadConfig), the strip pushed the directory line and the list down by its height - the whole
+    // panel jumped at every start. Created here, the panel is laid out once, while still hidden;
+    // SetTabsEnabled later only captures the active tab from the real start-up path and repaints.
+    if (TabStrip == NULL || TabStrip->HWindow != NULL || HWindow == NULL)
+        return;
+    // the panel opens 'startPath' (a disk path; a remembered archive / plug-in location of the active tab
+    // is not restored), so the first title shows it; the capture at the end of LoadConfig sets the real one
+    CPanelTab* tab = Tabs.Active();
+    if (tab != NULL && SalTabTakeStartLocation(tab->Location, SAL_TAB_LOCATION_MAX, startPath))
+        tab->IconKind = SAL_TAB_KIND_UNKNOWN; // resolved from the text when painted
+    ToggleTabStrip();
+}
+
 void CFilesWindow::SetTabsEnabled(BOOL on)
 {
     CALL_STACK_MESSAGE2("CFilesWindow::SetTabsEnabled(%d)", on);

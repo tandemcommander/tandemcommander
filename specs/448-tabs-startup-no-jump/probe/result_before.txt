@@ -1,0 +1,168 @@
+startup448 on D:\Projects\tandemcommander\build\pre448\Debug_x64\tandemcommander.exe
+A1         start  FAIL        tabs on, 3+2 tabs, saved paths: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+A1         saved  PASS        left [C:\Users\pavel\AppData\Local\Temp\tc448\L0 | C:\Users\pavel\AppData\Local\Temp\tc448\L1 | C:\Users\pavel\AppData\Local\Temp\tc448\L2] active 1; right [C:\Users\pavel\AppData\Local\Temp\tc448\R0 | C:\Users\pavel\AppData\Local\Temp\tc448\R1] active 0
+A2         start  FAIL        tabs on, 3+2 tabs, saved paths: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+A3         start  FAIL        tabs on, 3+2 tabs, saved paths: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+A4         start  FAIL        tabs on, 3+2 tabs, saved paths: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+A5         start  FAIL        tabs on, 3+2 tabs, saved paths: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+A6         start  FAIL        tabs on, 3+2 tabs, saved paths: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+A7         start  FAIL        tabs on, 3+2 tabs, saved paths: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+A8         start  FAIL        tabs on, 3+2 tabs, saved paths: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+A9         start  FAIL        tabs on, 3+2 tabs, saved paths: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+A10        start  FAIL        tabs on, 3+2 tabs, saved paths: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+B          start  FAIL        tabs on, -l/-r on the command line: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+B          saved  PASS        left [C:\Users\pavel\AppData\Local\Temp\tc448\L0 | C:\Users\pavel\AppData\Local\Temp\tc448\C1 | C:\Users\pavel\AppData\Local\Temp\tc448\L2] active 1; right [C:\Users\pavel\AppData\Local\Temp\tc448\C2 | C:\Users\pavel\AppData\Local\Temp\tc448\R1] active 0
+C          start  FAIL        tabs on, one tab each: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+D          start  FAIL        tabs on, saved maximized: main shown #195; strips: created #227 shown #233; created #238 shown #244 (count 2, in place before the show: False, visible at the end: 2); moves after show: 14 (tops: 6) 
+             #202 id952: 0,0 374x22 -> 0,0 1534x22
+             #207 id950: 0,23 374x331 -> 0,23 1534x1498
+             #208 id951: 0,354 374x20 -> 0,1520 1534x20
+             #209 panel: 1,72 374x374 -> 1,72 1534x1540
+             #210 id952: 0,0 375x22 -> 0,0 1534x22
+             #215 id950: 0,23 375x331 -> 0,23 1534x1498
+             #216 id951: 0,354 375x20 -> 0,1520 1534x20
+             #217 panel: 378,72 375x374 -> 1537,72 1534x1540
+             #228 id958: ? -> 0,0 1534x30
+             #229 id952: 0,0 1534x22 -> 0,30 1534x22
+             #232 id950: 0,23 1534x1498 -> 0,52 1534x1468
+             #239 id958: ? -> 0,0 1534x30
+E          start  FAIL        tabs on, started maximized (shortcut): main shown #195; strips: created #227 shown #233; created #238 shown #244 (count 2, in place before the show: False, visible at the end: 2); moves after show: 14 (tops: 6) 
+             #201 id952: 0,0 374x22 -> 0,0 1534x22
+             #206 id950: 0,23 374x331 -> 0,23 1534x1498
+             #207 id951: 0,354 374x20 -> 0,1520 1534x20
+             #208 panel: 1,72 374x374 -> 1,72 1534x1540
+             #209 id952: 0,0 375x22 -> 0,0 1534x22
+             #214 id950: 0,23 375x331 -> 0,23 1534x1498
+             #215 id951: 0,354 375x20 -> 0,1520 1534x20
+             #216 panel: 378,72 375x374 -> 1537,72 1534x1540
+             #228 id958: ? -> 0,0 1534x30
+             #229 id952: 0,0 1534x22 -> 0,30 1534x22
+             #232 id950: 0,23 1534x1498 -> 0,52 1534x1468
+             #239 id958: ? -> 0,0 1534x30
+F          start  FAIL        tabs on, started minimized: main shown #195; strips: created #220 shown #224; created #225 shown #229 (count 2, in place before the show: False, visible at the end: 2); moves after show: 28 (tops: 6) 
+             #200 panel: 1,72 374x374 -> 1,94 0x0
+             #201 panel: 378,72 375x374 -> -2,94 2x0
+             #206 id952: 0,0 374x22 -> 0,0 0x22
+             #207 id950: 0,23 374x331 -> 0,23 0x0
+             #208 id951: 0,354 374x20 -> 0,-20 0x20
+             #209 panel: 1,94 0x0 -> 1,94 0x0
+             #210 id952: 0,0 375x22 -> 0,0 2x22
+             #211 id950: 0,23 375x331 -> 0,23 2x0
+             #212 id951: 0,354 375x20 -> 0,-20 2x20
+             #213 panel: -2,94 2x0 -> -2,94 2x0
+             #221 id958: ? -> 0,0 0x30
+             #222 id952: 0,0 0x22 -> 0,30 0x22
+G          start  FAIL        tabs on, Dark theme: main shown #186; strips: created #194 shown #200; created #205 shown #211 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #195 id958: ? -> 0,0 374x30
+             #196 id952: 0,0 374x22 -> 0,30 374x22
+             #199 id950: 0,23 374x331 -> 0,52 374x302
+             #206 id958: ? -> 0,0 375x30
+             #207 id952: 0,0 375x22 -> 0,30 375x22
+             #210 id950: 0,23 375x331 -> 0,52 375x302
+H          start  FAIL        tabs on, rounded style: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+I          start  FAIL        tabs on, saved path missing: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+J1         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J2         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J3         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J4         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J5         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J6         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J7         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J8         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J9         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J10        start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+K          start  FAIL        tabs on, toggled at run time: main shown #195; strips: created #203 shown #209; created #214 shown #220 (count 2, in place before the show: False, visible at the end: 2); moves after show: 6 (tops: 6) 
+             #204 id958: ? -> 0,0 374x30
+             #205 id952: 0,0 374x22 -> 0,30 374x22
+             #208 id950: 0,23 374x331 -> 0,52 374x302
+             #215 id958: ? -> 0,0 375x30
+             #216 id952: 0,0 375x22 -> 0,30 375x22
+             #219 id950: 0,23 375x331 -> 0,52 375x302
+K          toggle PASS        visible strips after off: 0; after on: 2; [#32770 'Question'] [Static id=2477] 3 tab(s) will be closed when tabs are turned off. Continue? | [Button id=6] &Yes | [Button id=7] &No | no window
+L          start  PASS        no configuration (first start): main shown #231; strips: created #182 shown #-; created #199 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0)  msgs: [#32770 'Tandem Commander'] [Static id=1150] Select one of the installed languages. | [Button id=1029] Get More &Languages... | [Button id=1028] &Refresh | [Button id=1151] About language version | [Static id=1152] Authors: | [Static id=1154] Web: | [Static id=1155] Comment: | [Static id=1036] English version | [Static id=1156] Help Directory: | [Static id=1038] ENGLISH | [Button id=1] OK | [Button id=2] &Exit || [#32770 'Import Settings from Salamander'] [Static id=2477] Settings of Open Salamander 5.0 were found on this computer. Do you want to import your hot paths, FTP connections, user menu and other settings now? Nothing is changed before you confirm the preview. You can also do it later: Options > Import Settings from Salamander. | [Button id=6] &Import now | [Button id=7] &Not now
+Registry: restored; identical=True; SHA-256 before F485F2A2C55D4EE4BB79AA227632676CC204B69697AD680E308308DD272831C6 / after F485F2A2C55D4EE4BB79AA227632676CC204B69697AD680E308308DD272831C6
+SUMMARY: 14 PASS, 19 not PASS; registry restored+identical: True

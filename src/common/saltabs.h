@@ -273,3 +273,11 @@ int SalTabLocationKind(const char* location, int* fsNameLen);
 // another place (FALSE - the move is undone)? The same place by SalPathEqualOrdinalCI (ordinal
 // case-insensitive, a leading / trailing backslash does not matter); NULL -> FALSE
 BOOL SalTabLocationsSame(const char* a, const char* b);
+
+// feature 448: at start-up the tab strip is shown before the panel has its start-up path, so the
+// active tab takes the panel's saved start-up path for its first title - the panel opens that disk
+// path (an archive or plug-in location the tab remembered is not restored), and a tab without a
+// remembered location (one tab, no saved tab list) would show no title. Replaces 'location' only when
+// the whole of 'startPath' fits into 'locationSize' bytes including the terminator (a path is never
+// cut); returns TRUE when it did. NULL / empty 'startPath' or a path that does not fit -> FALSE, unchanged.
+BOOL SalTabTakeStartLocation(char* location, int locationSize, const char* startPath);

@@ -1,0 +1,68 @@
+startup448 on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+A1         start  PASS        tabs on, 3+2 tabs, saved paths: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+A1         saved  PASS        left [C:\Users\pavel\AppData\Local\Temp\tc448\L0 | C:\Users\pavel\AppData\Local\Temp\tc448\L1 | C:\Users\pavel\AppData\Local\Temp\tc448\L2] active 1; right [C:\Users\pavel\AppData\Local\Temp\tc448\R0 | C:\Users\pavel\AppData\Local\Temp\tc448\R1] active 0
+A2         start  PASS        tabs on, 3+2 tabs, saved paths: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+A3         start  PASS        tabs on, 3+2 tabs, saved paths: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+A4         start  PASS        tabs on, 3+2 tabs, saved paths: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+A5         start  PASS        tabs on, 3+2 tabs, saved paths: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+A6         start  PASS        tabs on, 3+2 tabs, saved paths: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+A7         start  PASS        tabs on, 3+2 tabs, saved paths: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+A8         start  PASS        tabs on, 3+2 tabs, saved paths: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+A9         start  PASS        tabs on, 3+2 tabs, saved paths: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+A10        start  PASS        tabs on, 3+2 tabs, saved paths: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+B          start  PASS        tabs on, -l/-r on the command line: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+B          saved  PASS        left [C:\Users\pavel\AppData\Local\Temp\tc448\L0 | C:\Users\pavel\AppData\Local\Temp\tc448\C1 | C:\Users\pavel\AppData\Local\Temp\tc448\L2] active 1; right [C:\Users\pavel\AppData\Local\Temp\tc448\C2 | C:\Users\pavel\AppData\Local\Temp\tc448\R1] active 0
+C          start  PASS        tabs on, one tab each: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+D          start  FAIL        tabs on, saved maximized: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 10 (tops: 2) 
+             #223 id958: 0,0 374x30 -> 0,0 1534x30
+             #224 id952: 0,30 374x22 -> 0,30 1534x22
+             #229 id950: 0,52 374x302 -> 0,52 1534x1468
+             #230 id951: 0,354 374x20 -> 0,1520 1534x20
+             #231 panel: 1,72 374x374 -> 1,72 1534x1540
+             #232 id958: 0,0 375x30 -> 0,0 1534x30
+             #233 id952: 0,30 375x22 -> 0,30 1534x22
+             #238 id950: 0,52 375x302 -> 0,52 1534x1468
+             #239 id951: 0,354 375x20 -> 0,1520 1534x20
+             #240 panel: 378,72 375x374 -> 1537,72 1534x1540
+E          start  FAIL        tabs on, started maximized (shortcut): main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 10 (tops: 2) 
+             #223 id958: 0,0 374x30 -> 0,0 1534x30
+             #224 id952: 0,30 374x22 -> 0,30 1534x22
+             #229 id950: 0,52 374x302 -> 0,52 1534x1468
+             #230 id951: 0,354 374x20 -> 0,1520 1534x20
+             #231 panel: 1,72 374x374 -> 1,72 1534x1540
+             #232 id958: 0,0 375x30 -> 0,0 1534x30
+             #233 id952: 0,30 375x22 -> 0,30 1534x22
+             #238 id950: 0,52 375x302 -> 0,52 1534x1468
+             #239 id951: 0,354 375x20 -> 0,1520 1534x20
+             #240 panel: 378,72 375x374 -> 1537,72 1534x1540
+F          start  FAIL        tabs on, started minimized: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 24 (tops: 4) 
+             #222 panel: 1,72 374x374 -> 1,94 0x0
+             #223 panel: 378,72 375x374 -> -2,94 2x0
+             #228 id958: 0,0 374x30 -> 0,0 0x30
+             #229 id952: 0,30 374x22 -> 0,30 0x22
+             #230 id950: 0,52 374x302 -> 0,52 0x0
+             #231 id951: 0,354 374x20 -> 0,-20 0x20
+             #232 panel: 1,94 0x0 -> 1,94 0x0
+             #233 id958: 0,0 375x30 -> 0,0 2x30
+             #234 id952: 0,30 375x22 -> 0,30 2x22
+             #235 id950: 0,52 375x302 -> 0,52 2x0
+             #236 id951: 0,354 375x20 -> 0,-20 2x20
+             #237 panel: -2,94 2x0 -> -2,94 2x0
+G          start  PASS        tabs on, Dark theme: main shown #208; strips: created #158 shown #-; created #168 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+H          start  PASS        tabs on, rounded style: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+I          start  PASS        tabs on, saved path missing: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+J1         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J2         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J3         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J4         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J5         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J6         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J7         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J8         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J9         start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+J10        start  PASS        tabs off: main shown #195; strips:  (count 0, in place before the show: False, visible at the end: 0); moves after show: 0 (tops: 0) 
+K          start  PASS        tabs on, toggled at run time: main shown #217; strips: created #167 shown #-; created #177 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0) 
+K          toggle PASS        visible strips after off: 0; after on: 2; [#32770 'Question'] [Static id=2477] 3 tab(s) will be closed when tabs are turned off. Continue? | [Button id=6] &Yes | [Button id=7] &No | no window
+L          start  PASS        no configuration (first start): main shown #231; strips: created #182 shown #-; created #199 shown #- (count 2, in place before the show: True, visible at the end: 2); moves after show: 0 (tops: 0)  msgs: [#32770 'Tandem Commander'] [Static id=1150] Select one of the installed languages. | [Button id=1029] Get More &Languages... | [Button id=1028] &Refresh | [Button id=1151] About language version | [Static id=1152] Authors: | [Static id=1154] Web: | [Static id=1155] Comment: | [Static id=1036] English version | [Static id=1156] Help Directory: | [Static id=1038] ENGLISH | [Button id=1] OK | [Button id=2] &Exit || [#32770 'Import Settings from Salamander'] [Static id=2477] Settings of Open Salamander 5.0 were found on this computer. Do you want to import your hot paths, FTP connections, user menu and other settings now? Nothing is changed before you confirm the preview. You can also do it later: Options > Import Settings from Salamander. | [Button id=6] &Import now | [Button id=7] &Not now
+Registry: restored; identical=True; SHA-256 before F485F2A2C55D4EE4BB79AA227632676CC204B69697AD680E308308DD272831C6 / after F485F2A2C55D4EE4BB79AA227632676CC204B69697AD680E308308DD272831C6
+SUMMARY: 30 PASS, 3 not PASS; registry restored+identical: True
