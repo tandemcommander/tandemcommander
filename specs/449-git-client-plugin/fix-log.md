@@ -13,8 +13,8 @@ limit.
 - Cron job of this session: `371187b8` (17,47 * * * *), delete it at the end.
 - Run lock: acquired by this session (`bin/backlog.sh lock status` → item `-`, host PC-Doma).
 - Branch: `449-git-client-plugin`.
-- Current phase: **analyze** (next: `/speckit-analyze`, then implement from T001 of tasks.md).
-- Last completed step: tasks committed (`[449] tasks`, 98 tasks).
+- Current phase: **implement** (next: the first unchecked task of tasks.md, starting at T001).
+- Last completed step: analyze done, findings C1-C11 fixed in tasks.md (100 tasks).
 
 ## Phases
 
@@ -24,7 +24,7 @@ limit.
 | clarify | done (94 answers) |
 | plan | done (plan.md, research.md D1-D30, data-model.md, contracts/ x5, quickstart.md) |
 | tasks | done (98 tasks) |
-| analyze | - |
+| analyze | done (0 critical, 2 high, 7 medium, 2 low - all fixed in tasks.md) |
 | implement I1 | - |
 | implement I2 | - |
 | implement I3 | - |
