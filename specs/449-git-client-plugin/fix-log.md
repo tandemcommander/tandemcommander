@@ -127,7 +127,23 @@ The plug-in was written in fewer, larger files than tasks.md names; the mapping:
 
 ## Findings fixed on the way
 
-## Translations
+## Translations
+
+### salamand (core), 2026-12-03 (stop-rules §2.13)
+
+- Step 0: one new entry, `IDS_PLUGREQ111_NOFILECOMP` (14172, interface 111 `CompareFilesW`
+  when File Comparator is not installed); no changed English.
+- `build_langs.cmd --export-templates --module salamand`; dry run: 1 unique gap, ~70 chars per
+  language (8 languages); real merge `--formality prefer_more --budget 3200`: 560 DeepL
+  characters, 0 validation failures.
+- Read back in all 8 languages: formal / neutral register everywhere. Pins
+  (`ui-overrides.json`, `salamand` / `_feature_449`): slovak and dutch keep the module's
+  established "plugin" (DeepL wrote "doplnok" / "de plug-in"); hungarian "bővítmény" matches the
+  module's newer texts (10203, 10214, 10219) and stays.
+- Merge again with the pins; `translate.slt --verify` round-trip byte-exact (298 files); no
+  layout drift in the diff (16 lines: one row per `.slt` / `.origin`).
+- `build.cmd full` (Debug): BUILD SUCCEEDED, 190 language modules; `gitclient` "skipped (no .slt
+  yet)" by D28 (its `.slt` come with the closing change).
 
 ## Probes
 

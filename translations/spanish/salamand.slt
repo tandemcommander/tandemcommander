@@ -3598,6 +3598,7 @@ SLGINCOMPLETE,""
 14169,1,"Linux"
 14170,1,"no se puede resolver el enlace"
 14171,1,"punto de montaje del volumen"
+14172,1,"No se pueden comparar los archivos: el complemento «File Comparator» no está instalado."
 
 [STRINGTABLE 156]
 14176,1,"Vo&lver a abrir una pestaña cerrada"

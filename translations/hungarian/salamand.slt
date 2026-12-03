@@ -3598,6 +3598,7 @@ SLGINCOMPLETE,""
 14169,1,"Linux"
 14170,1,"a link nem oldható fel"
 14171,1,"kötet csatlakozási pont"
+14172,1,"A fájlok nem összehasonlíthatók: a File Comparator bővítmény nincs telepítve."
 
 [STRINGTABLE 156]
 14176,1,"Be&zárt lap újbóli megnyitása"

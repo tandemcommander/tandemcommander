@@ -3598,6 +3598,7 @@ SLGINCOMPLETE,""
 14169,1,"Linux"
 14170,1,"niet in staat om koppeling te vinden"
 14171,1,"volume koppel punt"
+14172,1,"Bestanden kunnen niet worden vergeleken: de plugin File Comparator is niet geïnstalleerd."
 
 [STRINGTABLE 156]
 14176,1,"Ges&loten tabblad opnieuw openen"

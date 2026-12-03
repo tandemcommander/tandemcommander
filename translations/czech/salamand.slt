@@ -3598,6 +3598,7 @@ SLGINCOMPLETE,""
 14169,1,"Linux"
 14170,1,"nelze zjistit cíl odkazu"
 14171,1,"připojovací bod svazku"
+14172,1,"Soubory nelze porovnat: plugin File Comparator není nainstalován."
 
 [STRINGTABLE 156]
 14176,1,"Zno&vu otevřít zavřenou kartu"
