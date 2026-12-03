@@ -2381,6 +2381,12 @@ public:
     // feature 432, interface version 110
     virtual BOOL WINAPI GetViewerFindStateW(WCHAR* text, int textSize, DWORD* flags);
     virtual BOOL WINAPI SetViewerFindStateW(const WCHAR* text, DWORD flags);
+    // feature 449, interface version 111
+    virtual BOOL WINAPI ViewFileW(const WCHAR* fullName);
+    virtual BOOL WINAPI EditFileW(const WCHAR* fullName);
+    virtual BOOL WINAPI OpenCommandShellW(const WCHAR* folder);
+    virtual BOOL WINAPI CompareFilesW(const WCHAR* first, const WCHAR* second);
+    virtual int WINAPI GetIconSet();
 };
 
 //

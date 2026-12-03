@@ -274,7 +274,7 @@ would corrupt memory; the migration path is a rebuild against the 104
 SDK - see `doc/plugin-vnext-migration.md` and
 `specs/004-long-paths-unicode/contracts/plugin-interface-vnext.md`.
 
-## Plugin Interfaces 105-110 (additions only)
+## Plugin Interfaces 105-111 (additions only)
 
 Every version after 104 is a pure append at the end of a core-implemented
 class (`CSalamanderGeneralAbstract`; 108: `CSalamanderPluginEntryAbstract`)
@@ -292,6 +292,7 @@ version history is the comment block above `LAST_VERSION_OF_SALAMANDER` in
 | 108 | 245 | settings import from Altap Salamander / Open Salamander: `CSalamanderPluginEntryAbstract::SetPluginSettingsImport`, `CPluginSettingsImportAbstract` (plugin), `CSalamanderSettingsImportAbstract` (core), `SALIMPORT_*` | `specs/245-settings-import-salamander/contracts/plugin-api-v108.md` |
 | 109 | 428 | the portable edition: `IsPortableEdition`, `GetUserDataFolderW` (`SALUSERDATA_WEBVIEW2`, `SALUSERDATA_LOCAL`), `GetInstanceScopeSuffix` | `specs/428-portable-build/contracts/plugin-api-109.md` |
 | 110 | 432 | the viewer find state shared with plugin viewers: `GetViewerFindStateW`, `SetViewerFindStateW`, `SALVIEWERFIND_*` (any thread; a term is whole or refused) | `specs/432-viewer-find-state/contracts/plugin-api-110.md` |
+| 111 | 449 | services for plug-in windows: `ViewFileW`, `EditFileW`, `OpenCommandShellW`, `CompareFilesW` (any thread; queued, run on the main thread when idle; a path is whole or refused), `GetIconSet` + `SAL_ICONSET_*` | `specs/449-git-client-plugin/contracts/plugin-api-111.md` |
 
 **Viewer find state (110).** The core keeps one find state for its viewers
 (the term, Case sensitive, Whole words, Hex, Regular expression): the Find
@@ -302,6 +303,17 @@ buffer of `SALVIEWERFIND_TEXTSIZE` WCHARs always suffices; skip a Hex or
 Regular state) and writes its term after a search (`SetViewerFindStateW`,
 plain text; the term also enters the built-in viewer's find history). The
 Code Viewer does both; call them only when `SalamanderVersion >= 110`.
+
+**Services for plug-in windows (111).** A plug-in with a window of its own
+hands files and folders to the program's own services: the F3 viewer
+association (`ViewFileW`), the F4 editor (`EditFileW`), the Command Shell
+(`OpenCommandShellW`) and File Comparator (`CompareFilesW`, which loads the
+plug-in and hands it the names through `fcremote.exe`). Each call copies the
+request into a queue (`plugreq111.cpp`, rules in `src/common/salplugreq111.h`)
+that the main loop runs in its idle part (rule 421), one request at a time;
+no panel's path, focus or selection changes. `GetIconSet` tells a plug-in
+window whether to draw Fluent 2 or Classic icons. The Git Client uses them;
+call them only when `SalamanderVersion >= 111`.
 
 **Portable edition (109).** The portable edition (feature 428) keeps the
 whole configuration in a private registry hive the core maps in place of

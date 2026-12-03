@@ -1,0 +1,112 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// gcprocess.h - how the Git Client runs git.exe (contracts/git-invocation.md, research D2/D3):
+// the absolute path found by detection, a scrubbed environment, fixed global options, a job
+// object (a cancelled command takes its children along), pipes for stdin / stdout / stderr,
+// redacted entries in the window's command log.
+
+#pragma once
+
+enum CGcClass
+{
+    gccRead,    // may be cancelled at any time, runs in parallel with others
+    gccNetwork, // may be cancelled (the job is ended), one at a time per repository
+    gccWrite,   // never cancelled, one at a time per repository
+};
+
+// one command of the log (memory only, Q088)
+struct CGcLogEntry
+{
+    SYSTEMTIME Time;
+    std::string Command; // redacted
+    DWORD Exit = 0;
+    DWORD Ms = 0;
+    std::string Out; // first 256 KiB
+    std::string Err; // first 1 MiB
+    bool Cancelled = false;
+};
+
+class CGcCommandLog
+{
+public:
+    CGcCommandLog() { InitializeCriticalSection(&CS); }
+    ~CGcCommandLog() { DeleteCriticalSection(&CS); }
+    void Add(const CGcLogEntry& e);
+    std::vector<CGcLogEntry> Get();
+    void Clear();
+    unsigned Generation() { return Gen; }
+
+private:
+    CRITICAL_SECTION CS;
+    std::deque<CGcLogEntry> Entries;
+    std::atomic<unsigned> Gen{0};
+};
+
+// a cancel request shared by the UI and a worker
+class CGcCancel
+{
+public:
+    CGcCancel() { Event = CreateEventW(NULL, TRUE, FALSE, NULL); }
+    ~CGcCancel()
+    {
+        if (Event != NULL)
+            CloseHandle(Event);
+    }
+    void Cancel()
+    {
+        Requested = true;
+        if (Event != NULL)
+            SetEvent(Event);
+    }
+    bool IsCancelled() const { return Requested; }
+    HANDLE GetEvent() const { return Event; }
+
+private:
+    std::atomic<bool> Requested{false};
+    HANDLE Event;
+};
+
+struct CGcRun
+{
+    std::vector<std::wstring> Args; // after the global options
+    std::wstring Dir;               // "-C <Dir>" (Windows form); empty = none
+    CGcClass Class = gccRead;
+    bool HasStdin = false;
+    std::string Stdin;
+    bool Untrusted = false;                                 // "-c core.fsmonitor=false" (until the user trusted the repo)
+    std::wstring SafeDirectory;                             // "-c safe.directory=<path>" (ownership: this time only)
+    bool Background = false;                                // GCM_INTERACTIVE=never (background fetch)
+    std::vector<std::pair<std::wstring, std::wstring>> Env; // extra variables
+    // stderr pieces split at '\r' / '\n' (progress)
+    std::function<void(const std::string& line)> OnProgress;
+    // streaming stdout; when set, the result's Out stays empty
+    std::function<void(const char* data, size_t len)> OnStdout;
+    CGcCancel* Cancel = nullptr;
+    CGcCommandLog* Log = nullptr;
+    size_t OutLimit = 256u * 1024 * 1024;
+};
+
+struct CGcResult
+{
+    bool Started = false;
+    DWORD StartError = 0;
+    DWORD Exit = (DWORD)-1;
+    bool Cancelled = false;
+    DWORD Ms = 0;
+    std::string Out;
+    std::string Err;
+    bool Ok() const { return Started && !Cancelled && Exit == 0; }
+    // Git's message for the error panel: stderr (redacted), else stdout, else the start error
+    std::wstring Message() const;
+};
+
+// runs git with the detected executable; any thread (not the UI thread for long commands)
+CGcResult GcRun(const CGcRun& run);
+
+// the command line as shown in the log (redacted, UTF-8)
+std::string GcCommandText(const CGcRun& run);
+
+// the path of git.exe used for every command (gcgit.cpp sets it after detection)
+void GcSetGitExe(const std::wstring& path);
+std::wstring GcGetGitExe();

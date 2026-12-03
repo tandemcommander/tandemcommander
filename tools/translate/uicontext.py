@@ -89,6 +89,10 @@ _DOMAINS: dict[str, str] = {
                 "volumes",
     "folders": "a plugin that browses Windows shell folders such as "
                "Desktop, Control Panel and the Recycle Bin",
+    "gitclient": "a graphical Git client (repository history with a commit "
+                 "graph, staging, commits, branches, remotes); Git command "
+                 "names such as commit, push, pull, fetch, merge, rebase, "
+                 "stash and cherry-pick stay in English",
 }
 
 

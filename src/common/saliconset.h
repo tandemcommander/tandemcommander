@@ -119,12 +119,12 @@ inline bool SalIconSetBuildPath(char* buf, size_t size, const char* dir, int set
 
 // The ids of the plug-ins of the tree (their folder and file name), also those that are 'off'
 // in plugins.cfg. A new plug-in: add its id here, its row to gen_fluent_plugins.py and a test.
-#define SAL_ICONSET_PLUGIN_ID_COUNT 31
+#define SAL_ICONSET_PLUGIN_ID_COUNT 32
 inline const char* SalIconSetPluginIdAt(int i)
 {
     static const char* const ids[SAL_ICONSET_PLUGIN_ID_COUNT] = {
         "7zip", "automation", "checksum", "checkver", "codeview", "dbviewer", "demomenu", "demoplug",
-        "demoview", "diskmap", "filecomp", "folders", "ftp", "mdview", "mmviewer", "nethood",
+        "demoview", "diskmap", "filecomp", "folders", "ftp", "gitclient", "mdview", "mmviewer", "nethood",
         "peviewer", "pictview", "portables", "regedt", "renamer", "sftp", "tar", "uncab",
         "unchm", "undelete", "uniso", "unmime", "unole", "unrar", "zip"};
     return (i >= 0 && i < SAL_ICONSET_PLUGIN_ID_COUNT) ? ids[i] : 0;

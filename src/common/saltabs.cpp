@@ -206,7 +206,7 @@ static const CSalTabKeyDef SalTabKeyTable[] = {
     {VK_PRIOR, SAL_TABKEY_CTRL, stkaParentDir, stkaPrevTab},
     {'T', SAL_TABKEY_CTRL | SAL_TABKEY_SHIFT, stkaNewTab, stkaReopenTab},
     {'W', SAL_TABKEY_CTRL | SAL_TABKEY_SHIFT, stkaCloseTab, stkaRestoreSel},
-    {'G', SAL_TABKEY_CTRL | SAL_TABKEY_SHIFT, stkaNone, stkaGoToShortcut},
+    {'L', SAL_TABKEY_CTRL | SAL_TABKEY_SHIFT, stkaNone, stkaGoToShortcut}, // feature 449: was Ctrl+Shift+G (now Git Client)
     {VK_NEXT, SAL_TABKEY_CTRL | SAL_TABKEY_SHIFT, stkaNextTab, stkaNextTab},
     {VK_PRIOR, SAL_TABKEY_CTRL | SAL_TABKEY_SHIFT, stkaPrevTab, stkaPrevTab},
     {VK_TAB, SAL_TABKEY_CTRL, stkaCommandLine, stkaCommandLine},

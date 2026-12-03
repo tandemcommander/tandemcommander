@@ -1,0 +1,829 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// gcform.cpp - run-time built dialogs of the Git window (see gcform.h).
+
+#include "precomp.h"
+#include "gcwidgets.h"
+#include "gcform.h"
+
+#include <shobjidl.h>
+
+#define GCF_CTL_BASE 1000
+#define GCF_BROWSE_BASE 3000
+
+int CGcForm::AddSection(const std::wstring& t)
+{
+    CGcField f;
+    f.Kind = gfkSection;
+    f.Label = t;
+    return Add(f);
+}
+
+int CGcForm::AddText(const std::wstring& t, COLORREF color)
+{
+    CGcField f;
+    f.Kind = gfkText;
+    f.Label = t;
+    f.Color = color;
+    return Add(f);
+}
+
+int CGcForm::AddEdit(const std::wstring& label, const std::wstring& value, const std::wstring& cue)
+{
+    CGcField f;
+    f.Kind = gfkEdit;
+    f.Label = label;
+    f.Value = value;
+    f.Cue = cue;
+    return Add(f);
+}
+
+int CGcForm::AddMultiEdit(const std::wstring& label, const std::wstring& value, int lines)
+{
+    CGcField f;
+    f.Kind = gfkMultiEdit;
+    f.Label = label;
+    f.Value = value;
+    f.Lines = lines;
+    return Add(f);
+}
+
+int CGcForm::AddCombo(const std::wstring& label, const std::vector<std::wstring>& items, int sel)
+{
+    CGcField f;
+    f.Kind = gfkCombo;
+    f.Label = label;
+    f.Items = items;
+    f.Sel = sel;
+    return Add(f);
+}
+
+int CGcForm::AddComboEdit(const std::wstring& label, const std::vector<std::wstring>& items, const std::wstring& value)
+{
+    CGcField f;
+    f.Kind = gfkComboEdit;
+    f.Label = label;
+    f.Items = items;
+    f.Value = value;
+    return Add(f);
+}
+
+int CGcForm::AddCheck(const std::wstring& label, bool checked, int indent)
+{
+    CGcField f;
+    f.Kind = gfkCheck;
+    f.Label = label;
+    f.Checked = checked;
+    f.Indent = indent;
+    return Add(f);
+}
+
+int CGcForm::AddRadio(const std::wstring& label, bool checked, int indent)
+{
+    CGcField f;
+    f.Kind = gfkRadio;
+    f.Label = label;
+    f.Checked = checked;
+    f.Indent = indent;
+    return Add(f);
+}
+
+int CGcForm::AddFolder(const std::wstring& label, const std::wstring& value)
+{
+    CGcField f;
+    f.Kind = gfkFolder;
+    f.Label = label;
+    f.Value = value;
+    return Add(f);
+}
+
+int CGcForm::AddFile(const std::wstring& label, const std::wstring& value)
+{
+    CGcField f;
+    f.Kind = gfkFile;
+    f.Label = label;
+    f.Value = value;
+    return Add(f);
+}
+
+int CGcForm::AddList(const std::wstring& label, const std::vector<std::wstring>& items, int lines)
+{
+    CGcField f;
+    f.Kind = gfkList;
+    f.Label = label;
+    f.Items = items;
+    f.Lines = lines;
+    return Add(f);
+}
+
+int CGcForm::AddNumber(const std::wstring& label, int value)
+{
+    CGcField f;
+    f.Kind = gfkNumber;
+    f.Label = label;
+    f.Value = std::to_wstring(value);
+    f.Inline = true;
+    return Add(f);
+}
+
+void CGcForm::OkCancel(const std::wstring& ok)
+{
+    Buttons.push_back({IDOK, ok.empty() ? GcStr(IDS_BTN_OK) : ok});
+    Buttons.push_back({IDCANCEL, GcStr(IDS_BTN_CANCEL)});
+}
+
+static void GcfAppendString(std::vector<WORD>& t, const wchar_t* s)
+{
+    do
+        t.push_back((WORD)*s);
+    while (*s++ != 0);
+}
+
+int CGcForm::Show(HWND parent)
+{
+    // a minimal template: the dialog manager gives us a themed, modal, DPI-aware frame; the
+    // controls are created and laid out in WM_INITDIALOG
+    std::vector<WORD> t;
+    t.resize(sizeof(DLGTEMPLATE) / sizeof(WORD), 0);
+    DLGTEMPLATE* d = (DLGTEMPLATE*)t.data();
+    d->style = DS_MODALFRAME | DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU;
+    d->dwExtendedStyle = 0;
+    d->cdit = 0;
+    d->x = d->y = 0;
+    d->cx = 200;
+    d->cy = 100;
+    t.push_back(0); // menu
+    t.push_back(0); // class
+    GcfAppendString(t, Title.c_str());
+    t.push_back(9); // point size
+    GcfAppendString(t, L"Segoe UI");
+    if (t.size() % 2)
+        t.push_back(0);
+    CGcModalScope modal;
+    INT_PTR r = DialogBoxIndirectParamW(DLLInstance, (DLGTEMPLATE*)t.data(), parent, DlgProc, (LPARAM)this);
+    return r == -1 ? IDCANCEL : Result;
+}
+
+void CGcForm::Create()
+{
+    Creating = true;
+    int id = GCF_CTL_BASE;
+    bool prevRadio = false;
+    auto make = [&](const wchar_t* cls, const std::wstring& text, DWORD style, DWORD ex, int cid)
+    {
+        HWND h = CreateWindowExW(ex, cls, text.c_str(), WS_CHILD | WS_VISIBLE | style, 0, 0, 10, 10, Hwnd, (HMENU)(INT_PTR)cid,
+                                 DLLInstance, NULL);
+        return h;
+    };
+    if (IconKind != 0)
+    {
+        IconCtl = make(L"STATIC", L"", SS_ICON | SS_REALSIZECONTROL, 0, -1);
+    }
+    if (!Pages.empty())
+    {
+        TabCtl = make(WC_TABCONTROLW, L"", WS_TABSTOP | WS_CLIPSIBLINGS, 0, 2999);
+        for (size_t i = 0; i < Pages.size(); i++)
+        {
+            TCITEMW ti = {};
+            ti.mask = TCIF_TEXT;
+            ti.pszText = const_cast<LPWSTR>(Pages[i].c_str());
+            SendMessageW(TabCtl, TCM_INSERTITEMW, i, (LPARAM)&ti);
+        }
+    }
+    for (size_t i = 0; i < Fields.size(); i++)
+    {
+        CGcField& f = Fields[i];
+        f.CtlId = id + (int)i;
+        bool radio = f.Kind == gfkRadio;
+        switch (f.Kind)
+        {
+        case gfkSection:
+            f.Ctl = make(L"STATIC", f.Label, SS_LEFT, 0, -1);
+            break;
+        case gfkText:
+            f.Ctl = make(L"STATIC", f.Label, SS_LEFT | SS_NOPREFIX, 0, -1);
+            break;
+        case gfkEdit:
+        case gfkNumber:
+        case gfkFolder:
+        case gfkFile:
+        {
+            if (!f.Label.empty())
+                f.LabelCtl = make(L"STATIC", f.Label, SS_LEFT, 0, -1);
+            DWORD st = WS_TABSTOP | ES_AUTOHSCROLL | (f.Kind == gfkNumber ? ES_NUMBER : 0);
+            f.Ctl = make(L"EDIT", f.Value, st, WS_EX_CLIENTEDGE, f.CtlId);
+            SendMessageW(f.Ctl, EM_SETLIMITTEXT, 0x7FFFFFFE, 0);
+            if (!f.Cue.empty())
+                SendMessageW(f.Ctl, EM_SETCUEBANNER, FALSE, (LPARAM)f.Cue.c_str());
+            if (f.Kind == gfkFolder || f.Kind == gfkFile)
+                f.Button = make(L"BUTTON", GcStr(IDS_BTN_BROWSE), WS_TABSTOP | BS_PUSHBUTTON, 0, GCF_BROWSE_BASE + (int)i);
+            break;
+        }
+        case gfkMultiEdit:
+            if (!f.Label.empty())
+                f.LabelCtl = make(L"STATIC", f.Label, SS_LEFT, 0, -1);
+            f.Ctl = make(L"EDIT", f.Value, WS_TABSTOP | ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL, WS_EX_CLIENTEDGE, f.CtlId);
+            SendMessageW(f.Ctl, EM_SETLIMITTEXT, 0x7FFFFFFE, 0);
+            break;
+        case gfkCombo:
+        case gfkComboEdit:
+        {
+            if (!f.Label.empty())
+                f.LabelCtl = make(L"STATIC", f.Label, SS_LEFT, 0, -1);
+            DWORD st = WS_TABSTOP | WS_VSCROLL | (f.Kind == gfkCombo ? CBS_DROPDOWNLIST : CBS_DROPDOWN | CBS_AUTOHSCROLL);
+            f.Ctl = make(L"COMBOBOX", L"", st, 0, f.CtlId);
+            for (const std::wstring& it : f.Items)
+                SendMessageW(f.Ctl, CB_ADDSTRING, 0, (LPARAM)it.c_str());
+            if (f.Kind == gfkCombo)
+                SendMessageW(f.Ctl, CB_SETCURSEL, f.Sel, 0);
+            else
+            {
+                SendMessageW(f.Ctl, CB_LIMITTEXT, 0, 0);
+                SetWindowTextW(f.Ctl, f.Value.c_str());
+            }
+            break;
+        }
+        case gfkCheck:
+            f.Ctl = make(L"BUTTON", f.Label, WS_TABSTOP | BS_AUTOCHECKBOX | BS_MULTILINE, 0, f.CtlId);
+            SendMessageW(f.Ctl, BM_SETCHECK, f.Checked ? BST_CHECKED : BST_UNCHECKED, 0);
+            break;
+        case gfkRadio:
+            f.Ctl = make(L"BUTTON", f.Label, (prevRadio ? 0 : WS_GROUP | WS_TABSTOP) | BS_AUTORADIOBUTTON | BS_MULTILINE, 0, f.CtlId);
+            SendMessageW(f.Ctl, BM_SETCHECK, f.Checked ? BST_CHECKED : BST_UNCHECKED, 0);
+            break;
+        case gfkList:
+            if (!f.Label.empty())
+                f.LabelCtl = make(L"STATIC", f.Label, SS_LEFT, 0, -1);
+            f.Ctl = make(L"LISTBOX", L"", WS_TABSTOP | WS_VSCROLL | WS_HSCROLL | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY, WS_EX_CLIENTEDGE, f.CtlId);
+            for (const std::wstring& it : f.Items)
+                SendMessageW(f.Ctl, LB_ADDSTRING, 0, (LPARAM)it.c_str());
+            break;
+        }
+        if (!radio && f.Kind != gfkSection && f.Kind != gfkText && prevRadio)
+        {
+            // the control after a radio group starts a new group
+            SetWindowLongPtrW(f.LabelCtl != NULL ? f.LabelCtl : f.Ctl, GWL_STYLE,
+                              GetWindowLongPtrW(f.LabelCtl != NULL ? f.LabelCtl : f.Ctl, GWL_STYLE) | WS_GROUP);
+        }
+        prevRadio = radio;
+        if (!f.Enabled)
+        {
+            EnableWindow(f.Ctl, FALSE);
+            if (f.LabelCtl)
+                EnableWindow(f.LabelCtl, FALSE);
+            if (f.Button)
+                EnableWindow(f.Button, FALSE);
+        }
+    }
+    for (size_t i = 0; i < Buttons.size(); i++)
+    {
+        HWND b = make(L"BUTTON", Buttons[i].second, WS_TABSTOP | (i == 0 ? BS_DEFPUSHBUTTON : BS_PUSHBUTTON) | (i == 0 ? WS_GROUP : 0), 0,
+                      Buttons[i].first);
+        ButtonCtls.push_back(b);
+    }
+    Creating = false;
+}
+
+void CGcForm::Layout(UINT dpi)
+{
+    const CGcFonts& fonts = GcFonts(dpi);
+    auto dip = [&](int v)
+    { return GcDip(v, dpi); };
+    HDC dc = GetDC(Hwnd);
+    HGDIOBJ oldFont = SelectObject(dc, fonts.Normal);
+    int margin = dip(12);
+    int width = dip(WidthDip);
+    int x0 = margin;
+    if (IconCtl != NULL)
+    {
+        int is = dip(32);
+        if (Icon != NULL)
+            DestroyIcon(Icon);
+        PCWSTR name = MAKEINTRESOURCEW(IconKind == 1 ? 32516 : IconKind == 2 ? 32515
+                                                           : IconKind == 3   ? 32514
+                                                                             : 32513); // IDI_INFORMATION / WARNING / QUESTION / ERROR
+        Icon = NULL;
+        LoadIconWithScaleDown(NULL, name, is, is, &Icon);
+        SendMessageW(IconCtl, STM_SETICON, (WPARAM)Icon, 0);
+        MoveWindow(IconCtl, margin, margin, is, is, FALSE);
+        x0 = margin + is + dip(12);
+    }
+    int cw = width - x0 - margin; // content width
+    int textH = fonts.NormalH;
+    int editH = (std::max)(dip(23), textH + dip(8));
+    int checkH = (std::max)(dip(20), textH + dip(4));
+    int y = margin;
+    int pageTop = margin, pageBottom = margin;
+    RECT tabRect = {0, 0, 0, 0};
+    if (TabCtl != NULL)
+    {
+        SendMessageW(TabCtl, WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
+        // the tab strip's height from a trial rectangle
+        RECT tr = {0, 0, width - 2 * margin, dip(200)};
+        MoveWindow(TabCtl, margin, margin, tr.right, tr.bottom, FALSE);
+        RECT disp = tr;
+        SendMessageW(TabCtl, TCM_ADJUSTRECT, FALSE, (LPARAM)&disp);
+        tabRect = disp;
+        x0 = margin + disp.left + dip(12);
+        cw = width - 2 * margin - disp.left - (tr.right - disp.right) - dip(24);
+        y = pageTop = margin + disp.top + dip(12);
+    }
+    // inline label column
+    int inlineW = 0;
+    for (CGcField& f : Fields)
+        if (f.Inline && !f.Label.empty())
+        {
+            SIZE s;
+            GetTextExtentPoint32W(dc, f.Label.c_str(), (int)f.Label.size(), &s);
+            inlineW = (std::max)(inlineW, (int)s.cx);
+        }
+    if (inlineW > 0)
+        inlineW += dip(10);
+    auto wrapHeight = [&](const std::wstring& s, int w, HFONT font)
+    {
+        HGDIOBJ o = SelectObject(dc, font);
+        RECT r = {0, 0, w, 0};
+        DrawTextW(dc, s.c_str(), (int)s.size(), &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL);
+        SelectObject(dc, o);
+        return (int)(r.bottom - r.top);
+    };
+    CGcFieldKind prev = gfkSection;
+    int curPage = 0;
+    bool firstOfPage = true;
+    for (size_t i = 0; i < Fields.size(); i++)
+    {
+        CGcField& f = Fields[i];
+        if (TabCtl != NULL && f.Page != curPage)
+        {
+            pageBottom = (std::max)(pageBottom, y);
+            curPage = f.Page;
+            y = pageTop;
+            firstOfPage = true;
+        }
+        int ind = dip(f.Indent);
+        int fx = x0 + ind, fw = cw - ind;
+        if (!firstOfPage)
+        {
+            bool tight = (f.Kind == gfkCheck || f.Kind == gfkRadio) && (prev == gfkCheck || prev == gfkRadio);
+            y += f.Kind == gfkSection ? dip(16) : tight ? dip(4)
+                                                        : dip(10);
+        }
+        HFONT font = f.Kind == gfkSection ? fonts.Bold : (f.Mono ? fonts.Mono : fonts.Normal);
+        SendMessageW(f.Ctl, WM_SETFONT, (WPARAM)font, FALSE);
+        if (f.LabelCtl)
+            SendMessageW(f.LabelCtl, WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
+        if (f.Button)
+            SendMessageW(f.Button, WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
+        switch (f.Kind)
+        {
+        case gfkSection:
+        case gfkText:
+        {
+            int h = wrapHeight(f.Label, fw, font);
+            MoveWindow(f.Ctl, fx, y, fw, h, FALSE);
+            y += h;
+            break;
+        }
+        case gfkCheck:
+        case gfkRadio:
+        {
+            int boxW = GetSystemMetricsForDpi(SM_CXMENUCHECK, dpi) + dip(6);
+            int h = (std::max)(checkH, wrapHeight(f.Label, fw - boxW, fonts.Normal) + dip(2));
+            MoveWindow(f.Ctl, fx, y, fw, h, FALSE);
+            y += h;
+            break;
+        }
+        default:
+        {
+            int lx = fx, fieldX = fx, fieldW = fw;
+            if (f.LabelCtl != NULL)
+            {
+                if (f.Inline)
+                {
+                    MoveWindow(f.LabelCtl, lx, y + (editH - textH) / 2, inlineW, textH, FALSE);
+                    fieldX = fx + inlineW;
+                    fieldW = fw - inlineW;
+                }
+                else
+                {
+                    int lh = wrapHeight(f.Label, fw, fonts.Normal);
+                    MoveWindow(f.LabelCtl, lx, y, fw, lh, FALSE);
+                    y += lh + dip(4);
+                }
+            }
+            if (f.Kind == gfkNumber)
+                fieldW = (std::min)(fieldW, dip(80));
+            int h = editH;
+            if (f.Kind == gfkMultiEdit || f.Kind == gfkList)
+                h = (f.Mono ? fonts.MonoH : textH) * f.Lines + dip(8);
+            if (f.Button != NULL)
+            {
+                int bw = dip(88);
+                MoveWindow(f.Ctl, fieldX, y, fieldW - bw - dip(8), h, FALSE);
+                MoveWindow(f.Button, fieldX + fieldW - bw, y - 1, bw, editH + 2, FALSE);
+            }
+            else if (f.Kind == gfkCombo || f.Kind == gfkComboEdit)
+            {
+                MoveWindow(f.Ctl, fieldX, y, fieldW, dip(240), FALSE);
+                SendMessageW(f.Ctl, CB_SETITEMHEIGHT, (WPARAM)-1, editH - dip(6));
+                RECT cr;
+                GetWindowRect(f.Ctl, &cr);
+                h = cr.bottom - cr.top;
+            }
+            else
+                MoveWindow(f.Ctl, fieldX, y, fieldW, h, FALSE);
+            y += h;
+            break;
+        }
+        }
+        prev = f.Kind;
+        firstOfPage = false;
+    }
+    if (TabCtl != NULL)
+    {
+        pageBottom = (std::max)(pageBottom, y);
+        int tabH = pageBottom + dip(12) - margin + (dip(200) - tabRect.bottom);
+        MoveWindow(TabCtl, margin, margin, width - 2 * margin, tabH, FALSE);
+        y = margin + tabH;
+        ShowPage(CurPage);
+    }
+    if (IconCtl != NULL)
+        y = (std::max)(y, margin + dip(32));
+    // buttons: right aligned, the default first (Windows order: OK, Cancel)
+    y += dip(20);
+    int bh = dip(26);
+    int bx = width - margin;
+    std::vector<int> widths;
+    for (size_t i = 0; i < ButtonCtls.size(); i++)
+    {
+        SIZE s;
+        GetTextExtentPoint32W(dc, Buttons[i].second.c_str(), (int)Buttons[i].second.size(), &s);
+        widths.push_back((std::max)(dip(88), (int)s.cx + dip(24)));
+    }
+    for (int i = (int)ButtonCtls.size() - 1; i >= 0; i--)
+    {
+        bx -= widths[i];
+        SendMessageW(ButtonCtls[i], WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
+        MoveWindow(ButtonCtls[i], bx, y, widths[i], bh, FALSE);
+        bx -= dip(8);
+    }
+    y += bh + margin;
+    SelectObject(dc, oldFont);
+    ReleaseDC(Hwnd, dc);
+    // the frame around the client size
+    RECT wr = {0, 0, width, y};
+    AdjustWindowRectExForDpi(&wr, (DWORD)GetWindowLongPtrW(Hwnd, GWL_STYLE), FALSE, (DWORD)GetWindowLongPtrW(Hwnd, GWL_EXSTYLE), dpi);
+    RECT cur;
+    GetWindowRect(Hwnd, &cur);
+    SetWindowPos(Hwnd, NULL, cur.left, cur.top, wr.right - wr.left, wr.bottom - wr.top, SWP_NOZORDER | SWP_NOACTIVATE);
+    InvalidateRect(Hwnd, NULL, TRUE);
+}
+
+void CGcForm::ShowPage(int page)
+{
+    CurPage = page;
+    if (TabCtl != NULL)
+        SendMessageW(TabCtl, TCM_SETCURSEL, page, 0);
+    for (CGcField& f : Fields)
+    {
+        int cmd = f.Page == page || TabCtl == NULL ? SW_SHOW : SW_HIDE;
+        for (HWND h : {f.Ctl, f.LabelCtl, f.Button})
+            if (h != NULL)
+                ShowWindow(h, cmd);
+    }
+}
+
+void CGcForm::Store()
+{
+    for (CGcField& f : Fields)
+    {
+        if (f.Ctl == NULL)
+            continue;
+        switch (f.Kind)
+        {
+        case gfkEdit:
+        case gfkMultiEdit:
+        case gfkFolder:
+        case gfkFile:
+        case gfkNumber:
+        case gfkComboEdit:
+        {
+            int len = GetWindowTextLengthW(f.Ctl);
+            std::wstring v(len, L'\0');
+            if (len > 0)
+                GetWindowTextW(f.Ctl, &v[0], len + 1);
+            f.Value = v;
+            if (f.Kind == gfkComboEdit)
+                f.Sel = (int)SendMessageW(f.Ctl, CB_GETCURSEL, 0, 0);
+            break;
+        }
+        case gfkCombo:
+            f.Sel = (int)SendMessageW(f.Ctl, CB_GETCURSEL, 0, 0);
+            break;
+        case gfkCheck:
+        case gfkRadio:
+            f.Checked = SendMessageW(f.Ctl, BM_GETCHECK, 0, 0) == BST_CHECKED;
+            break;
+        case gfkList:
+            f.Sel = (int)SendMessageW(f.Ctl, LB_GETCURSEL, 0, 0);
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+std::wstring CGcForm::Get(int field)
+{
+    if (field < 0 || field >= (int)Fields.size())
+        return std::wstring();
+    if (Hwnd != NULL)
+        Store();
+    return Fields[field].Value;
+}
+
+int CGcForm::GetInt(int field, int def)
+{
+    std::wstring v = Get(field);
+    if (v.empty())
+        return def;
+    return _wtoi(v.c_str());
+}
+
+bool CGcForm::Checked(int field)
+{
+    if (field < 0 || field >= (int)Fields.size())
+        return false;
+    if (Hwnd != NULL)
+        Store();
+    return Fields[field].Checked;
+}
+
+int CGcForm::Sel(int field)
+{
+    if (field < 0 || field >= (int)Fields.size())
+        return -1;
+    if (Hwnd != NULL)
+        Store();
+    return Fields[field].Sel;
+}
+
+void CGcForm::Enable(int field, bool e)
+{
+    if (field < 0 || field >= (int)Fields.size())
+        return;
+    CGcField& f = Fields[field];
+    f.Enabled = e;
+    if (f.Ctl)
+        EnableWindow(f.Ctl, e);
+    if (f.LabelCtl)
+        EnableWindow(f.LabelCtl, e);
+    if (f.Button)
+        EnableWindow(f.Button, e);
+}
+
+void CGcForm::SetValue(int field, const std::wstring& v)
+{
+    if (field < 0 || field >= (int)Fields.size())
+        return;
+    Fields[field].Value = v;
+    if (Fields[field].Ctl)
+        SetWindowTextW(Fields[field].Ctl, v.c_str());
+}
+
+void CGcForm::SetChecked(int field, bool c)
+{
+    if (field < 0 || field >= (int)Fields.size())
+        return;
+    Fields[field].Checked = c;
+    if (Fields[field].Ctl)
+        SendMessageW(Fields[field].Ctl, BM_SETCHECK, c ? BST_CHECKED : BST_UNCHECKED, 0);
+}
+
+void CGcForm::Focus(int field)
+{
+    if (field >= 0 && field < (int)Fields.size() && Fields[field].Ctl && Hwnd)
+    {
+        if (TabCtl != NULL && Fields[field].Page != CurPage)
+            ShowPage(Fields[field].Page);
+        SendMessageW(Hwnd, WM_NEXTDLGCTL, (WPARAM)Fields[field].Ctl, TRUE);
+        if (Fields[field].Kind == gfkEdit || Fields[field].Kind == gfkFolder || Fields[field].Kind == gfkFile)
+            SendMessageW(Fields[field].Ctl, EM_SETSEL, 0, -1);
+    }
+}
+
+void CGcForm::Error(const std::wstring& text)
+{
+    CGcModalScope modal;
+    SalamanderGeneral->SalMessageBox(Hwnd, GcU8(text).c_str(), GcU8(Title).c_str(), MB_OK | MB_ICONEXCLAMATION);
+}
+
+INT_PTR CALLBACK CGcForm::DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    CGcForm* f = (CGcForm*)GetWindowLongPtrW(hwnd, DWLP_USER);
+    switch (msg)
+    {
+    case WM_INITDIALOG:
+    {
+        f = (CGcForm*)lParam;
+        SetWindowLongPtrW(hwnd, DWLP_USER, (LONG_PTR)f);
+        f->Hwnd = hwnd;
+        SalamanderGeneral->MultiMonCenterWindow(hwnd, GetParent(hwnd), TRUE);
+        f->Create();
+        f->Layout(GetDpiForWindow(hwnd));
+        SalamanderGeneral->MultiMonCenterWindow(hwnd, GetParent(hwnd), TRUE);
+        SalamanderGeneral->ThemeApplyToDialog(hwnd);
+        SplSetWindowTitleW(hwnd, f->Title.c_str());
+        // the first input field gets the focus
+        for (size_t i = 0; i < f->Fields.size(); i++)
+        {
+            CGcFieldKind k = f->Fields[i].Kind;
+            if (f->Fields[i].Enabled && k != gfkSection && k != gfkText && (f->TabCtl == NULL || f->Fields[i].Page == f->CurPage))
+            {
+                f->Focus((int)i);
+                return FALSE;
+            }
+        }
+        if (!f->ButtonCtls.empty())
+            SetFocus(f->ButtonCtls[0]);
+        return FALSE;
+    }
+    case WM_NOTIFY:
+        if (f != NULL && f->TabCtl != NULL && ((NMHDR*)lParam)->hwndFrom == f->TabCtl && ((NMHDR*)lParam)->code == TCN_SELCHANGE)
+        {
+            f->ShowPage((int)SendMessageW(f->TabCtl, TCM_GETCURSEL, 0, 0));
+            return TRUE;
+        }
+        break;
+    case WM_DPICHANGED:
+        if (f != NULL)
+        {
+            RECT* r = (RECT*)lParam;
+            SetWindowPos(hwnd, NULL, r->left, r->top, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+            f->Layout(HIWORD(wParam));
+        }
+        return TRUE;
+    case WM_CTLCOLORDLG:
+    case WM_CTLCOLORSTATIC:
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORLISTBOX:
+    case WM_CTLCOLORBTN:
+    {
+        INT_PTR res = 0;
+        BOOL handled = SalamanderGeneral->ThemeHandleCtlColor(msg, wParam, lParam, &res);
+        if (f != NULL && msg == WM_CTLCOLORSTATIC)
+            for (CGcField& fl : f->Fields)
+                if (fl.Ctl == (HWND)lParam && fl.Color != CLR_INVALID)
+                {
+                    SetTextColor((HDC)wParam, GcPal().Dark() ? GcPal().Warning : fl.Color);
+                    if (!handled)
+                    {
+                        SetBkMode((HDC)wParam, TRANSPARENT);
+                        return (INT_PTR)GetSysColorBrush(COLOR_BTNFACE);
+                    }
+                }
+        if (handled)
+            return res;
+        return FALSE;
+    }
+    case WM_COMMAND:
+    {
+        if (f == NULL)
+            break;
+        int id = LOWORD(wParam), code = HIWORD(wParam);
+        if (id >= GCF_BROWSE_BASE && id < GCF_BROWSE_BASE + (int)f->Fields.size())
+        {
+            CGcField& fl = f->Fields[id - GCF_BROWSE_BASE];
+            std::wstring cur = f->Get(id - GCF_BROWSE_BASE);
+            std::wstring label = fl.Label;
+            label.erase(std::remove(label.begin(), label.end(), L'&'), label.end());
+            if (!label.empty() && label.back() == L':')
+                label.pop_back();
+            std::wstring pick = fl.Kind == gfkFolder ? GcPickFolder(hwnd, label, cur) : GcPickFile(hwnd, label, cur, false, std::wstring());
+            if (!pick.empty())
+            {
+                f->SetValue(id - GCF_BROWSE_BASE, pick);
+                if (f->OnChange)
+                    f->OnChange(*f, id - GCF_BROWSE_BASE);
+            }
+            return TRUE;
+        }
+        if (id >= GCF_CTL_BASE && id < GCF_CTL_BASE + (int)f->Fields.size())
+        {
+            if (!f->Creating && f->OnChange &&
+                (code == BN_CLICKED || code == EN_CHANGE || code == CBN_SELCHANGE || code == CBN_EDITCHANGE || code == LBN_SELCHANGE))
+                f->OnChange(*f, id - GCF_CTL_BASE);
+            return TRUE;
+        }
+        for (auto& b : f->Buttons)
+            if (b.first == id && (code == BN_CLICKED || code == 0))
+            {
+                if (id != IDCANCEL && f->Validate && !f->Validate(*f, id))
+                    return TRUE;
+                f->Store();
+                f->Result = id;
+                EndDialog(hwnd, id);
+                return TRUE;
+            }
+        if (id == IDCANCEL)
+        {
+            f->Result = IDCANCEL;
+            EndDialog(hwnd, IDCANCEL);
+            return TRUE;
+        }
+        if (id == IDOK && !f->Buttons.empty())
+        {
+            // Enter: the default button
+            SendMessageW(hwnd, WM_COMMAND, MAKEWPARAM(f->Buttons[0].first, BN_CLICKED), 0);
+            return TRUE;
+        }
+        break;
+    }
+    case WM_DESTROY:
+        if (f != NULL)
+        {
+            if (f->Icon != NULL)
+                DestroyIcon(f->Icon);
+            f->Icon = NULL;
+            for (CGcField& fl : f->Fields)
+                fl.Ctl = fl.LabelCtl = fl.Button = NULL;
+            f->ButtonCtls.clear();
+            f->IconCtl = NULL;
+            f->TabCtl = NULL;
+            f->Hwnd = NULL;
+        }
+        break;
+    }
+    return FALSE;
+}
+
+// ---------------------------------------------------------------------------
+// folder / file pickers (IFileOpenDialog: wide, no MAX_PATH limit)
+
+static std::wstring GcPick(HWND parent, const std::wstring& title, const std::wstring& start, bool folder, bool save,
+                           const std::wstring& defName)
+{
+    std::wstring result;
+    IFileDialog* dlg = NULL;
+    HRESULT hr = CoCreateInstance(save ? CLSID_FileSaveDialog : CLSID_FileOpenDialog, NULL, CLSCTX_INPROC_SERVER,
+                                  save ? IID_IFileSaveDialog : IID_IFileOpenDialog, (void**)&dlg);
+    if (FAILED(hr) || dlg == NULL)
+        return result;
+    DWORD opts = 0;
+    dlg->GetOptions(&opts);
+    opts |= FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR;
+    if (folder)
+        opts |= FOS_PICKFOLDERS;
+    dlg->SetOptions(opts);
+    if (!title.empty())
+        dlg->SetTitle(title.c_str());
+    if (!defName.empty())
+        dlg->SetFileName(defName.c_str());
+    if (!start.empty())
+    {
+        std::wstring s = start;
+        DWORD a = GetFileAttributesW(s.c_str());
+        while (!s.empty() && (a == INVALID_FILE_ATTRIBUTES || (a & FILE_ATTRIBUTE_DIRECTORY) == 0))
+        {
+            std::wstring p = SalGitParentFolder(s);
+            if (p == s || p.empty())
+                break;
+            s = p;
+            a = GetFileAttributesW(s.c_str());
+        }
+        IShellItem* item = NULL;
+        if (a != INVALID_FILE_ATTRIBUTES && SUCCEEDED(SHCreateItemFromParsingName(s.c_str(), NULL, IID_PPV_ARGS(&item))))
+        {
+            dlg->SetFolder(item);
+            item->Release();
+        }
+    }
+    CGcModalScope modal;
+    if (SUCCEEDED(dlg->Show(parent)))
+    {
+        IShellItem* item = NULL;
+        if (SUCCEEDED(dlg->GetResult(&item)) && item != NULL)
+        {
+            PWSTR path = NULL;
+            if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path != NULL)
+            {
+                result = path;
+                CoTaskMemFree(path);
+            }
+            item->Release();
+        }
+    }
+    dlg->Release();
+    return result;
+}
+
+std::wstring GcPickFolder(HWND parent, const std::wstring& title, const std::wstring& start)
+{
+    return GcPick(parent, title, start, true, false, std::wstring());
+}
+
+std::wstring GcPickFile(HWND parent, const std::wstring& title, const std::wstring& start, bool save, const std::wstring& defName)
+{
+    return GcPick(parent, title, start, false, save, defName);
+}

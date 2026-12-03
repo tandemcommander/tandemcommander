@@ -389,8 +389,13 @@
 //         end of CSalamanderGeneralAbstract, the SALVIEWERFIND_* constants added.
 //         Pure vtable append - plugins built for 104-109 keep loading and running
 //         unchanged. See specs/432-viewer-find-state/contracts/plugin-api-110.md
+//   111 - after 0.4.0 (feature 449): ViewFileW, EditFileW, OpenCommandShellW,
+//         CompareFilesW and GetIconSet appended at the end of
+//         CSalamanderGeneralAbstract, the SAL_ICONSET_* constants added. Pure vtable
+//         append - plugins built for 104-110 keep loading and running unchanged. See
+//         specs/449-git-client-plugin/contracts/plugin-api-111.md
 
-#define LAST_VERSION_OF_SALAMANDER 110
-#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 110, first shipped after version 0.4.0."
+#define LAST_VERSION_OF_SALAMANDER 111
+#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 111, first shipped after version 0.4.0."
 
 #endif // __SPL_VERS_H

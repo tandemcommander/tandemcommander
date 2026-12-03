@@ -1,0 +1,4 @@
+LIBRARY GITCLIENT.SPL
+
+EXPORTS SalamanderPluginEntry
+EXPORTS SalamanderPluginGetReqVer

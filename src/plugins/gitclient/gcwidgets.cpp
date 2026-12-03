@@ -1,0 +1,1691 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// gcwidgets.cpp - the custom-painted controls of the Git window (see gcwidgets.h).
+
+#include "precomp.h"
+#include "gcwidgets.h"
+#include "gcdarkmenu.h"
+
+#include <uxtheme.h>
+
+thread_local int GcModalDepth = 0;
+
+// ---------------------------------------------------------------------------
+// base
+
+void GcRegisterWidgetClasses()
+{
+    static bool done = false;
+    if (done)
+        return;
+    WNDCLASSEXW wc = {sizeof(wc)};
+    wc.style = CS_DBLCLKS;
+    wc.lpfnWndProc = CGcWnd::StaticProc;
+    wc.hInstance = DLLInstance;
+    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.lpszClassName = GC_WIDGET_CLASS;
+    if (RegisterClassExW(&wc) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS)
+        done = true;
+}
+
+HWND CGcWnd::Create(const wchar_t* cls, DWORD style, DWORD exStyle, HWND parent, int id)
+{
+    GcRegisterWidgetClasses();
+    HWindow = CreateWindowExW(exStyle, cls, L"", style, 0, 0, 0, 0, parent, (HMENU)(INT_PTR)id, DLLInstance, this);
+    return HWindow;
+}
+
+LRESULT CALLBACK CGcWnd::StaticProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    CGcWnd* w;
+    if (msg == WM_NCCREATE)
+    {
+        w = (CGcWnd*)((CREATESTRUCTW*)lParam)->lpCreateParams;
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)w);
+        if (w != nullptr)
+            w->HWindow = hwnd;
+    }
+    else
+        w = (CGcWnd*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
+    if (w == nullptr)
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    LRESULT r = w->WndProc(msg, wParam, lParam);
+    if (msg == WM_NCDESTROY)
+    {
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+        w->HWindow = NULL;
+    }
+    return r;
+}
+
+LRESULT CGcWnd::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg)
+    {
+    case WM_MEASUREITEM:
+        if (wParam == 0 && GcDarkMenuMeasureItem((MEASUREITEMSTRUCT*)lParam, Dpi()))
+            return TRUE;
+        break;
+    case WM_DRAWITEM:
+        if (wParam == 0 && GcDarkMenuDrawItem((const DRAWITEMSTRUCT*)lParam, Dpi()))
+            return TRUE;
+        break;
+    case WM_MENUCHAR:
+        if (GcPal().Dark())
+            return GcDarkMenuHandleMenuChar((HMENU)lParam, wParam);
+        break;
+    case WM_ERASEBKGND:
+        return TRUE;
+    }
+    return DefWindowProcW(HWindow, msg, wParam, lParam);
+}
+
+void GcTrackLeave(HWND hwnd)
+{
+    TRACKMOUSEEVENT t = {sizeof(t), TME_LEAVE, hwnd, 0};
+    TrackMouseEvent(&t);
+}
+
+HWND GcCreateTooltip(HWND owner)
+{
+    HWND tip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, NULL, WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP, CW_USEDEFAULT,
+                               CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, owner, NULL, DLLInstance, NULL);
+    if (tip != NULL)
+    {
+        SendMessageW(tip, TTM_SETMAXTIPWIDTH, 0, GcDip(480, GetDpiForWindow(owner)));
+        if (GcPal().Dark())
+            SetWindowTheme(tip, L"DarkMode_Explorer", NULL);
+    }
+    return tip;
+}
+
+void GcSetTooltip(HWND tip, HWND owner, const RECT& r, const std::wstring& text, UINT_PTR id)
+{
+    if (tip == NULL)
+        return;
+    TTTOOLINFOW ti = {sizeof(ti)};
+    ti.hwnd = owner;
+    ti.uId = id;
+    SendMessageW(tip, TTM_DELTOOLW, 0, (LPARAM)&ti);
+    if (text.empty())
+        return;
+    ti.uFlags = TTF_SUBCLASS;
+    ti.rect = r;
+    ti.hinst = DLLInstance;
+    ti.lpszText = (LPWSTR)text.c_str();
+    SendMessageW(tip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
+}
+
+int GcTrackMenu(HMENU menu, HWND owner, int x, int y, UINT flags)
+{
+    bool dark = GcPal().Dark();
+    if (dark)
+        GcDarkMenuApplyPopup(menu);
+    CGcModalScope modal;
+    int cmd = (int)TrackPopupMenuEx(menu, flags | TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, owner, NULL);
+    if (dark)
+        GcDarkMenuRelease(menu);
+    return cmd;
+}
+
+void GcMenuAdd(HMENU menu, UINT id, const std::wstring& text, bool enabled, bool checked, bool radio)
+{
+    MENUITEMINFOW mi = {sizeof(mi)};
+    mi.fMask = MIIM_ID | MIIM_STRING | MIIM_STATE | MIIM_FTYPE;
+    mi.fType = radio ? MFT_RADIOCHECK : MFT_STRING;
+    mi.wID = id;
+    mi.dwTypeData = (LPWSTR)text.c_str();
+    mi.fState = (enabled ? MFS_ENABLED : MFS_DISABLED) | (checked ? MFS_CHECKED : 0);
+    InsertMenuItemW(menu, GetMenuItemCount(menu), TRUE, &mi);
+}
+
+void GcMenuAddSep(HMENU menu)
+{
+    MENUITEMINFOW mi = {sizeof(mi)};
+    mi.fMask = MIIM_FTYPE;
+    mi.fType = MFT_SEPARATOR;
+    InsertMenuItemW(menu, GetMenuItemCount(menu), TRUE, &mi);
+}
+
+void GcMenuAddSub(HMENU menu, HMENU sub, const std::wstring& text, bool enabled)
+{
+    MENUITEMINFOW mi = {sizeof(mi)};
+    mi.fMask = MIIM_SUBMENU | MIIM_STRING | MIIM_STATE;
+    mi.hSubMenu = sub;
+    mi.dwTypeData = (LPWSTR)text.c_str();
+    mi.fState = enabled ? MFS_ENABLED : MFS_DISABLED;
+    InsertMenuItemW(menu, GetMenuItemCount(menu), TRUE, &mi);
+}
+
+HWND GcCreateEdit(HWND parent, int id, bool multiLine, bool readOnly, const std::wstring& cue)
+{
+    DWORD style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL;
+    if (multiLine)
+        style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL;
+    if (readOnly)
+        style |= ES_READONLY;
+    HWND e = CreateWindowExW(0, L"EDIT", L"", style, 0, 0, 0, 0, parent, (HMENU)(INT_PTR)id, DLLInstance, NULL);
+    if (e != NULL)
+    {
+        if (GcPal().Dark())
+            SetWindowTheme(e, L"DarkMode_Explorer", NULL);
+        if (!cue.empty())
+            SendMessageW(e, EM_SETCUEBANNER, TRUE, (LPARAM)cue.c_str());
+        SendMessageW(e, WM_SETFONT, (WPARAM)GcFonts(GetDpiForWindow(parent)).Normal, FALSE);
+    }
+    return e;
+}
+
+static CRITICAL_SECTION GcBrushCS;
+static HBRUSH GcInputBrush = NULL, GcContentBrush = NULL;
+static COLORREF GcInputBrushColor = CLR_INVALID, GcContentBrushColor = CLR_INVALID;
+struct CGcBrushLife
+{
+    CGcBrushLife() { InitializeCriticalSection(&GcBrushCS); }
+    ~CGcBrushLife()
+    {
+        if (GcInputBrush != NULL)
+            DeleteObject(GcInputBrush);
+        if (GcContentBrush != NULL)
+            DeleteObject(GcContentBrush);
+        DeleteCriticalSection(&GcBrushCS);
+    }
+} GcBrushLife;
+
+LRESULT GcCtlColor(HDC dc, bool input)
+{
+    const CGcPalette& p = GcPal();
+    COLORREF bg = input ? p.BgInput : p.BgContent;
+    SetTextColor(dc, p.Text);
+    SetBkColor(dc, bg);
+    EnterCriticalSection(&GcBrushCS);
+    HBRUSH& b = input ? GcInputBrush : GcContentBrush;
+    COLORREF& c = input ? GcInputBrushColor : GcContentBrushColor;
+    if (b == NULL || c != bg)
+    {
+        if (b != NULL)
+            DeleteObject(b);
+        b = CreateSolidBrush(bg);
+        c = bg;
+    }
+    HBRUSH r = b;
+    LeaveCriticalSection(&GcBrushCS);
+    return (LRESULT)r;
+}
+
+// ---------------------------------------------------------------------------
+// CGcList
+
+HWND CGcList::Create(HWND parent, int id, CGcListOwner* owner)
+{
+    Owner = owner;
+    HWND h = CGcWnd::Create(GC_WIDGET_CLASS, WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_TABSTOP | WS_CLIPSIBLINGS, 0, parent, id);
+    if (h != NULL && GcPal().Dark())
+        SetWindowTheme(h, L"DarkMode_Explorer", NULL);
+    Tip = GcCreateTooltip(h);
+    return h;
+}
+
+int CGcList::VisibleRows() const
+{
+    RECT r;
+    GetClientRect(HWindow, &r);
+    int h = r.bottom - HeaderHeight();
+    return h > 0 ? h / RowHeight() : 0;
+}
+
+void CGcList::UpdateScroll()
+{
+    int count = Owner != nullptr ? Owner->ListCount(const_cast<CGcList*>(this)) : 0;
+    int vis = VisibleRows();
+    if (Top > count - vis)
+        Top = count - vis;
+    if (Top < 0)
+        Top = 0;
+    SCROLLINFO si = {sizeof(si)};
+    si.fMask = SIF_RANGE | SIF_PAGE | SIF_POS | SIF_DISABLENOSCROLL;
+    si.nMin = 0;
+    si.nMax = count > 0 ? count - 1 : 0;
+    si.nPage = (UINT)(vis > 0 ? vis : 1);
+    si.nPos = Top;
+    SetScrollInfo(HWindow, SB_VERT, &si, TRUE);
+}
+
+void CGcList::Reset()
+{
+    int count = Owner != nullptr ? Owner->ListCount(this) : 0;
+    std::set<int> keep;
+    for (int s : Sel)
+        if (s < count)
+            keep.insert(s);
+    Sel.swap(keep);
+    if (Focus >= count)
+        Focus = count - 1;
+    if (Anchor >= count)
+        Anchor = Focus;
+    Hot = -1;
+    UpdateScroll();
+    Invalidate();
+}
+
+void CGcList::ScrollTo(int top)
+{
+    int count = Owner->ListCount(this);
+    int vis = VisibleRows();
+    if (top > count - vis)
+        top = count - vis;
+    if (top < 0)
+        top = 0;
+    if (top != Top)
+    {
+        Top = top;
+        UpdateScroll();
+        Invalidate();
+    }
+}
+
+void CGcList::EnsureVisible(int row)
+{
+    if (row < 0)
+        return;
+    int vis = VisibleRows();
+    if (row < Top)
+        ScrollTo(row);
+    else if (vis > 0 && row >= Top + vis)
+        ScrollTo(row - vis + 1);
+}
+
+bool CGcList::IsSelected(int row) const { return Sel.count(row) != 0; }
+
+std::vector<int> CGcList::Selection() const { return std::vector<int>(Sel.begin(), Sel.end()); }
+
+void CGcList::SelectOnly(int row)
+{
+    Sel.clear();
+    if (row >= 0 && (Owner == nullptr || Owner->ListSelectable(this, row)))
+        Sel.insert(row);
+    Invalidate();
+}
+
+void CGcList::SelectAll()
+{
+    if (!MultiSelect)
+        return;
+    int count = Owner->ListCount(this);
+    Sel.clear();
+    for (int i = 0; i < count; i++)
+        if (Owner->ListSelectable(this, i))
+            Sel.insert(i);
+    Invalidate();
+    Owner->ListSelChanged(this);
+}
+
+void CGcList::ClearSelection()
+{
+    Sel.clear();
+    Invalidate();
+}
+
+void CGcList::SetSelection(const std::vector<int>& rows)
+{
+    Sel.clear();
+    for (int r : rows)
+        Sel.insert(r);
+    Invalidate();
+}
+
+void CGcList::SetFocusRow(int row, bool select, bool ensureVisible)
+{
+    int count = Owner->ListCount(this);
+    if (row >= count)
+        row = count - 1;
+    Focus = row;
+    Anchor = row;
+    if (select)
+        SelectOnly(row);
+    if (ensureVisible)
+        EnsureVisible(row);
+    Invalidate();
+    if (select)
+        Owner->ListSelChanged(this);
+}
+
+int CGcList::RowAt(int y) const
+{
+    int hh = HeaderHeight();
+    if (y < hh)
+        return -1;
+    int row = Top + (y - hh) / RowHeight();
+    int count = Owner->ListCount(const_cast<CGcList*>(this));
+    return row < count ? row : -1;
+}
+
+RECT CGcList::RowRect(int row) const
+{
+    RECT c;
+    GetClientRect(HWindow, &c);
+    int y = HeaderHeight() + (row - Top) * RowHeight();
+    RECT r = {0, y, c.right, y + RowHeight()};
+    return r;
+}
+
+void CGcList::InvalidateRow(int row)
+{
+    if (row < 0)
+        return;
+    RECT r = RowRect(row);
+    InvalidateRect(HWindow, &r, FALSE);
+}
+
+void CGcList::ComputeColumns(std::vector<std::pair<int, int>>* xs) const
+{
+    RECT c;
+    GetClientRect(HWindow, &c);
+    int fixed = 0;
+    int fillCount = 0;
+    for (const CGcColumn& col : Columns)
+        if (col.Visible)
+        {
+            if (col.Fill)
+                fillCount++;
+            else
+                fixed += Dip(col.Width);
+        }
+    int rest = c.right - fixed;
+    int x = 0;
+    xs->clear();
+    for (const CGcColumn& col : Columns)
+    {
+        if (!col.Visible)
+        {
+            xs->push_back({-1, -1});
+            continue;
+        }
+        int w = col.Fill ? (fillCount > 0 ? (rest > Dip(col.MinWidth) ? rest : Dip(col.MinWidth)) / fillCount : 0) : Dip(col.Width);
+        xs->push_back({x, x + w});
+        x += w;
+    }
+}
+
+bool CGcList::ColumnRange(int id, int* left, int* right) const
+{
+    std::vector<std::pair<int, int>> xs;
+    ComputeColumns(&xs);
+    for (size_t i = 0; i < Columns.size(); i++)
+        if (Columns[i].Id == id)
+        {
+            if (xs[i].first < 0)
+                return false;
+            *left = xs[i].first;
+            *right = xs[i].second;
+            return true;
+        }
+    return false;
+}
+
+int CGcList::HeaderDivider(int x) const
+{
+    std::vector<std::pair<int, int>> xs;
+    ComputeColumns(&xs);
+    int slop = Dip(3);
+    for (size_t i = 0; i < Columns.size(); i++)
+        if (xs[i].first >= 0 && !Columns[i].Fill && abs(x - xs[i].second) <= slop)
+            return (int)i;
+    return -1;
+}
+
+void CGcList::Paint(HDC dc, const RECT& clip)
+{
+    const CGcPalette& p = GcPal();
+    const CGcFonts& f = GcFonts(Dpi());
+    RECT c;
+    GetClientRect(HWindow, &c);
+    COLORREF bg = Background != nullptr ? *Background : p.BgContent;
+    GcFill(dc, c, bg);
+    int hh = HeaderHeight();
+    if (hh > 0)
+    {
+        RECT hr = {0, 0, c.right, hh};
+        GcFill(dc, hr, p.BgChrome);
+        GcHLine(dc, 0, c.right, hh - 1, p.Line);
+        std::vector<std::pair<int, int>> xs;
+        ComputeColumns(&xs);
+        for (size_t i = 0; i < Columns.size(); i++)
+        {
+            if (xs[i].first < 0)
+                continue;
+            RECT tr = {xs[i].first + Dip(6), 0, xs[i].second - Dip(4), hh - 1};
+            GcText(dc, Columns[i].Title, tr, p.Text2, f.Normal, Columns[i].Align);
+            if (xs[i].second < c.right - 1)
+                GcVLine(dc, xs[i].second - 1, Dip(4), hh - Dip(4), p.Line);
+        }
+    }
+    int count = Owner != nullptr ? Owner->ListCount(this) : 0;
+    bool hasFocus = GetFocus() == HWindow;
+    int rh = RowHeight();
+    if (count == 0 && Owner != nullptr)
+    {
+        std::wstring e = Owner->ListEmptyText(this);
+        if (!e.empty())
+        {
+            RECT er = {Dip(12), hh + Dip(12), c.right - Dip(12), c.bottom};
+            GcText(dc, e, er, p.Text2, f.Normal, DT_LEFT | DT_TOP | DT_WORDBREAK);
+        }
+    }
+    for (int row = Top; row < count; row++)
+    {
+        int y = hh + (row - Top) * rh;
+        if (y >= c.bottom)
+            break;
+        RECT r = {0, y, c.right, y + rh};
+        if (r.bottom < clip.top || r.top > clip.bottom)
+            continue;
+        CGcRowState st;
+        st.Selected = Sel.count(row) != 0;
+        st.Focused = row == Focus;
+        st.HasFocus = hasFocus;
+        st.Hot = row == Hot;
+        if (!Owner->ListPaintsBackground(this))
+        {
+            if (st.Selected)
+                GcFill(dc, r, hasFocus ? p.SelFocusBg : p.SelNoFocusBg);
+            else if (st.Hot && !p.HC())
+                GcFill(dc, r, p.Hover);
+        }
+        HRGN rgn = CreateRectRgn(0, 0, 0, 0);
+        int hadClip = GetClipRgn(dc, rgn);
+        IntersectClipRect(dc, r.left, r.top, r.right, r.bottom);
+        Owner->ListPaintRow(this, dc, row, r, st);
+        SelectClipRgn(dc, hadClip == 1 ? rgn : NULL);
+        DeleteObject(rgn);
+        if (st.Focused && hasFocus && (p.HC() || (Sel.size() > 1 || !st.Selected)))
+        {
+            RECT fr = r;
+            InflateRect(&fr, -1, 0);
+            DrawFocusRect(dc, &fr);
+        }
+    }
+}
+
+void CGcList::ClickRow(int row, bool ctrl, bool shift)
+{
+    if (row < 0)
+        return;
+    if (!MultiSelect || (!ctrl && !shift))
+    {
+        Sel.clear();
+        if (Owner->ListSelectable(this, row))
+            Sel.insert(row);
+        Anchor = row;
+    }
+    else if (shift)
+    {
+        int a = Anchor >= 0 ? Anchor : row;
+        if (!ctrl)
+            Sel.clear();
+        for (int i = (std::min)(a, row); i <= (std::max)(a, row); i++)
+            if (Owner->ListSelectable(this, i))
+                Sel.insert(i);
+    }
+    else
+    {
+        if (Sel.count(row))
+            Sel.erase(row);
+        else if (Owner->ListSelectable(this, row))
+            Sel.insert(row);
+        Anchor = row;
+    }
+    Focus = row;
+    Invalidate();
+    Owner->ListSelChanged(this);
+}
+
+void CGcList::MoveFocus(int row, bool shift, bool ctrl)
+{
+    int count = Owner->ListCount(this);
+    if (count == 0)
+        return;
+    if (row < 0)
+        row = 0;
+    if (row >= count)
+        row = count - 1;
+    if (ctrl && !shift)
+    {
+        Focus = row;
+        EnsureVisible(row);
+        Invalidate();
+        return;
+    }
+    if (shift && MultiSelect)
+    {
+        int a = Anchor >= 0 ? Anchor : (Focus >= 0 ? Focus : row);
+        Sel.clear();
+        for (int i = (std::min)(a, row); i <= (std::max)(a, row); i++)
+            if (Owner->ListSelectable(this, i))
+                Sel.insert(i);
+        Anchor = a;
+    }
+    else
+    {
+        Sel.clear();
+        if (Owner->ListSelectable(this, row))
+            Sel.insert(row);
+        Anchor = row;
+    }
+    Focus = row;
+    EnsureVisible(row);
+    Invalidate();
+    Owner->ListSelChanged(this);
+}
+
+LRESULT CGcList::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg)
+    {
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(HWindow, &ps);
+        RECT c;
+        GetClientRect(HWindow, &c);
+        {
+            CGcBuffer buf(HWindow, dc, c);
+            Paint(buf.DC(), ps.rcPaint);
+        }
+        EndPaint(HWindow, &ps);
+        return 0;
+    }
+    case WM_SIZE:
+        UpdateScroll();
+        Invalidate();
+        break;
+    case WM_VSCROLL:
+    {
+        SCROLLINFO si = {sizeof(si)};
+        si.fMask = SIF_ALL;
+        GetScrollInfo(HWindow, SB_VERT, &si);
+        int top = Top;
+        switch (LOWORD(wParam))
+        {
+        case SB_LINEUP:
+            top--;
+            break;
+        case SB_LINEDOWN:
+            top++;
+            break;
+        case SB_PAGEUP:
+            top -= VisibleRows();
+            break;
+        case SB_PAGEDOWN:
+            top += VisibleRows();
+            break;
+        case SB_THUMBTRACK:
+        case SB_THUMBPOSITION:
+            top = si.nTrackPos;
+            break;
+        case SB_TOP:
+            top = 0;
+            break;
+        case SB_BOTTOM:
+            top = si.nMax;
+            break;
+        }
+        ScrollTo(top);
+        return 0;
+    }
+    case WM_MOUSEWHEEL:
+    {
+        int delta = GET_WHEEL_DELTA_WPARAM(wParam);
+        UINT lines = 3;
+        SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, &lines, 0);
+        if (lines == WHEEL_PAGESCROLL)
+            lines = (UINT)VisibleRows();
+        ScrollTo(Top - delta * (int)lines / WHEEL_DELTA);
+        return 0;
+    }
+    case WM_SETFOCUS:
+    case WM_KILLFOCUS:
+        Invalidate();
+        if (Owner != nullptr)
+            Owner->ListFocusChanged(this, msg == WM_SETFOCUS);
+        break;
+    case WM_GETDLGCODE:
+        return DLGC_WANTARROWS | DLGC_WANTCHARS;
+    case WM_MOUSEMOVE:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        if (DragColumn >= 0)
+        {
+            int w = DragStartW + MulDiv(pt.x - DragStartX, 96, (int)Dpi());
+            if (w < Columns[DragColumn].MinWidth)
+                w = Columns[DragColumn].MinWidth;
+            Columns[DragColumn].Width = w;
+            Invalidate();
+            return 0;
+        }
+        if (!Tracking)
+        {
+            GcTrackLeave(HWindow);
+            Tracking = true;
+        }
+        int row = RowAt(pt.y);
+        if (row != Hot)
+        {
+            InvalidateRow(Hot);
+            Hot = row;
+            InvalidateRow(Hot);
+        }
+        if (Tip != NULL && row != TipRow)
+        {
+            TipRow = row;
+            std::wstring t = row >= 0 ? Owner->ListTooltip(this, row, pt) : std::wstring();
+            if (t != TipText)
+            {
+                TipText = t;
+                RECT c;
+                GetClientRect(HWindow, &c);
+                GcSetTooltip(Tip, HWindow, c, t);
+            }
+        }
+        break;
+    }
+    case WM_MOUSELEAVE:
+        Tracking = false;
+        InvalidateRow(Hot);
+        Hot = -1;
+        break;
+    case WM_SETCURSOR:
+    {
+        POINT pt;
+        GetCursorPos(&pt);
+        ScreenToClient(HWindow, &pt);
+        if (pt.y < HeaderHeight() && HeaderDivider(pt.x) >= 0)
+        {
+            SetCursor(LoadCursor(NULL, IDC_SIZEWE));
+            return TRUE;
+        }
+        break;
+    }
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONDBLCLK:
+    case WM_RBUTTONDOWN:
+    {
+        SetFocus(HWindow);
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        if (pt.y < HeaderHeight())
+        {
+            if (msg == WM_LBUTTONDOWN)
+            {
+                int d = HeaderDivider(pt.x);
+                if (d >= 0)
+                {
+                    DragColumn = d;
+                    DragStartX = pt.x;
+                    DragStartW = Columns[d].Width;
+                    SetCapture(HWindow);
+                }
+            }
+            else if (msg == WM_RBUTTONDOWN)
+            {
+                POINT s = pt;
+                ClientToScreen(HWindow, &s);
+                Owner->ListContext(this, -2, s); // -2 = the header
+            }
+            return 0;
+        }
+        int row = RowAt(pt.y);
+        if (Owner->ListClick(this, row, pt, msg == WM_LBUTTONDBLCLK))
+            return 0;
+        if (msg == WM_RBUTTONDOWN)
+        {
+            if (row >= 0 && !IsSelected(row))
+                ClickRow(row, false, false);
+            return 0;
+        }
+        if (row < 0)
+            return 0;
+        if (msg == WM_LBUTTONDBLCLK)
+        {
+            Owner->ListActivate(this, row);
+            return 0;
+        }
+        ClickRow(row, (GetKeyState(VK_CONTROL) & 0x8000) != 0, (GetKeyState(VK_SHIFT) & 0x8000) != 0);
+        return 0;
+    }
+    case WM_LBUTTONUP:
+        if (DragColumn >= 0)
+        {
+            DragColumn = -1;
+            ReleaseCapture();
+            Owner->ListColumnsChanged(this);
+        }
+        return 0;
+    case WM_CAPTURECHANGED:
+        if (DragColumn >= 0)
+        {
+            DragColumn = -1;
+            Owner->ListColumnsChanged(this);
+        }
+        break;
+    case WM_RBUTTONUP:
+    case WM_CONTEXTMENU:
+    {
+        POINT s;
+        int row = Focus;
+        if (msg == WM_RBUTTONUP)
+        {
+            POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+            if (pt.y < HeaderHeight())
+                return 0;
+            row = RowAt(pt.y);
+            s = pt;
+            ClientToScreen(HWindow, &s);
+        }
+        else
+        {
+            if (GET_X_LPARAM(lParam) != -1 || GET_Y_LPARAM(lParam) != -1)
+            {
+                if (msg == WM_CONTEXTMENU)
+                    return 0; // the WM_RBUTTONUP above handled the mouse
+            }
+            RECT r = RowRect(row >= 0 ? row : Top);
+            s.x = r.left + Dip(20);
+            s.y = r.bottom;
+            ClientToScreen(HWindow, &s);
+        }
+        Owner->ListContext(this, row, s);
+        return 0;
+    }
+    case WM_KEYDOWN:
+    {
+        bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+        bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
+        if (Owner->ListKey(this, (UINT)wParam))
+            return 0;
+        int count = Owner->ListCount(this);
+        switch (wParam)
+        {
+        case VK_UP:
+            MoveFocus(Focus - 1, shift, ctrl);
+            return 0;
+        case VK_DOWN:
+            MoveFocus(Focus < 0 ? 0 : Focus + 1, shift, ctrl);
+            return 0;
+        case VK_PRIOR:
+            MoveFocus(Focus - (std::max)(1, VisibleRows() - 1), shift, ctrl);
+            return 0;
+        case VK_NEXT:
+            MoveFocus(Focus + (std::max)(1, VisibleRows() - 1), shift, ctrl);
+            return 0;
+        case VK_HOME:
+            MoveFocus(0, shift, ctrl);
+            return 0;
+        case VK_END:
+            MoveFocus(count - 1, shift, ctrl);
+            return 0;
+        case VK_SPACE:
+            if (ctrl && Focus >= 0)
+                ClickRow(Focus, true, false);
+            return 0;
+        case 'A':
+            if (ctrl)
+            {
+                SelectAll();
+                return 0;
+            }
+            break;
+        case VK_RETURN:
+            if (Focus >= 0)
+                Owner->ListActivate(this, Focus);
+            return 0;
+        case VK_F10:
+            if (shift)
+            {
+                SendMessageW(HWindow, WM_CONTEXTMENU, (WPARAM)HWindow, MAKELPARAM(-1, -1));
+                return 0;
+            }
+            break;
+        case VK_APPS:
+            SendMessageW(HWindow, WM_CONTEXTMENU, (WPARAM)HWindow, MAKELPARAM(-1, -1));
+            return 0;
+        }
+        break;
+    }
+    case WM_DPICHANGED_AFTERPARENT:
+        UpdateScroll();
+        Invalidate();
+        break;
+    }
+    return CGcWnd::WndProc(msg, wParam, lParam);
+}
+
+// ---------------------------------------------------------------------------
+// CGcBand
+
+HWND CGcBand::Create(HWND parent, int id)
+{
+    HWND h = CGcWnd::Create(GC_WIDGET_CLASS, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, 0, parent, id);
+    Tip = GcCreateTooltip(h);
+    return h;
+}
+
+void CGcBand::SetItems(const std::vector<CGcBandItem>& items)
+{
+    Items = items;
+    HotItem = PressItem = -1;
+    Relayout();
+}
+
+CGcBandItem* CGcBand::Find(int id)
+{
+    for (CGcBandItem& i : Items)
+        if (i.Id == id)
+            return &i;
+    return nullptr;
+}
+
+void CGcBand::SetText(int id, const std::wstring& t)
+{
+    CGcBandItem* i = Find(id);
+    if (i != nullptr && i->Text != t)
+    {
+        i->Text = t;
+        Relayout();
+    }
+}
+
+void CGcBand::SetEnabled(int id, bool e)
+{
+    CGcBandItem* i = Find(id);
+    if (i != nullptr && i->Enabled != e)
+    {
+        i->Enabled = e;
+        Invalidate();
+    }
+}
+
+void CGcBand::SetChecked(int id, bool c)
+{
+    CGcBandItem* i = Find(id);
+    if (i != nullptr && i->Checked != c)
+    {
+        i->Checked = c;
+        Invalidate();
+    }
+}
+
+RECT CGcBand::ItemRect(int id)
+{
+    CGcBandItem* i = Find(id);
+    RECT r = {0, 0, 0, 0};
+    return i != nullptr ? i->Rect : r;
+}
+
+int CGcBand::IdealHeight() const
+{
+    return Dip(28);
+}
+
+void CGcBand::Relayout()
+{
+    if (HWindow == NULL)
+        return;
+    RECT c;
+    GetClientRect(HWindow, &c);
+    HDC dc = GetDC(HWindow);
+    const CGcFonts& f = GcFonts(Dpi());
+    int pad = Dip(PadDip);
+    int gap = Dip(6);
+    int h = c.bottom;
+    int btnH = (std::min)(h - Dip(6), Dip(22));
+    std::vector<int> widths(Items.size());
+    size_t spacer = Items.size();
+    for (size_t k = 0; k < Items.size(); k++)
+    {
+        CGcBandItem& it = Items[k];
+        HFONT font = it.Bold ? f.Bold : f.Normal;
+        int w = it.Text.empty() ? 0 : GcTextWidth(dc, it.Text, font);
+        switch (it.Kind)
+        {
+        case gbiButton:
+            w += (it.IconId != 0 ? Dip(16) + (it.Text.empty() ? 0 : Dip(4)) : 0) + Dip(16);
+            break;
+        case gbiToggle:
+            w += Dip(13) + Dip(6) + Dip(4);
+            break;
+        case gbiDropdown:
+            w += Dip(8) + Dip(10) + Dip(8) + (it.IconId != 0 ? Dip(20) : 0);
+            break;
+        case gbiIcon:
+            w = Dip(16);
+            break;
+        case gbiSpacer:
+            w = 0;
+            spacer = k;
+            break;
+        case gbiSeparator:
+            w = Dip(1);
+            break;
+        case gbiLabel:
+        case gbiCounter:
+        case gbiLink:
+            w += it.IconId != 0 ? Dip(20) : 0;
+            break;
+        }
+        if (w < Dip(it.MinWidthDip))
+            w = Dip(it.MinWidthDip);
+        widths[k] = w;
+    }
+    ReleaseDC(HWindow, dc);
+    // left part
+    int x = pad;
+    for (size_t k = 0; k < Items.size() && k < spacer; k++)
+    {
+        int ih = Items[k].Kind == gbiButton || Items[k].Kind == gbiDropdown ? btnH : h;
+        Items[k].Rect = {x, (h - ih) / 2, x + widths[k], (h - ih) / 2 + ih};
+        x += widths[k] + gap;
+    }
+    // right part (from the right edge)
+    int rx = c.right - pad;
+    for (size_t k = Items.size(); k-- > spacer + 1 && spacer < Items.size();)
+    {
+        int ih = Items[k].Kind == gbiButton || Items[k].Kind == gbiDropdown ? btnH : h;
+        int left = rx - widths[k];
+        if (left < x) // no room: hidden (the band never overlaps items)
+        {
+            Items[k].Rect = {0, 0, 0, 0};
+            continue;
+        }
+        Items[k].Rect = {left, (h - ih) / 2, rx, (h - ih) / 2 + ih};
+        rx = left - gap;
+    }
+    // a left label that runs into the right part is ellipsized
+    for (size_t k = 0; k < Items.size() && k < spacer; k++)
+        if (Items[k].Rect.right > rx + gap && (Items[k].Kind == gbiLabel || Items[k].Kind == gbiCounter))
+            Items[k].Rect.right = (std::max)((int)Items[k].Rect.left, rx);
+    if (Tip != NULL)
+        for (size_t k = 0; k < Items.size(); k++)
+            GcSetTooltip(Tip, HWindow, Items[k].Rect, Items[k].Tooltip, k + 1);
+    Invalidate();
+}
+
+int CGcBand::ItemAt(POINT p) const
+{
+    for (size_t k = 0; k < Items.size(); k++)
+    {
+        const CGcBandItem& it = Items[k];
+        if (it.Kind == gbiLabel || it.Kind == gbiSpacer || it.Kind == gbiCounter || it.Kind == gbiSeparator || it.Kind == gbiIcon)
+            continue;
+        if (PtInRect(&it.Rect, p))
+            return (int)k;
+    }
+    return -1;
+}
+
+void CGcBand::Paint(HDC dc)
+{
+    const CGcPalette& p = GcPal();
+    const CGcFonts& f = GcFonts(Dpi());
+    RECT c;
+    GetClientRect(HWindow, &c);
+    COLORREF bg = Bg != CLR_INVALID ? Bg : p.BgChrome;
+    COLORREF fg = Fg != CLR_INVALID ? Fg : p.Text;
+    GcFill(dc, c, bg);
+    if (TopLine)
+        GcHLine(dc, 0, c.right, 0, p.Line);
+    if (BottomLine)
+        GcHLine(dc, 0, c.right, c.bottom - 1, p.Line);
+    for (size_t k = 0; k < Items.size(); k++)
+    {
+        const CGcBandItem& it = Items[k];
+        RECT r = it.Rect;
+        if (r.right <= r.left)
+            continue;
+        HFONT font = it.Bold ? f.Bold : f.Normal;
+        COLORREF tc = it.Color != CLR_INVALID ? it.Color : fg;
+        if (!it.Enabled)
+            tc = p.TbDisabledText;
+        bool hot = (int)k == HotItem && it.Enabled;
+        bool pressed = (int)k == PressItem && hot;
+        switch (it.Kind)
+        {
+        case gbiLabel:
+        case gbiCounter:
+        {
+            RECT tr = r;
+            if (it.Kind == gbiLabel && it.Text.empty() && it.IconId == 0 && it.MinWidthDip > 0)
+            {
+                // the frame of an edit placed over this item (filter / jump fields)
+                int h = Dip(26);
+                RECT box = {r.left, (r.top + r.bottom - h) / 2, r.right, (r.top + r.bottom - h) / 2 + h};
+                GcRoundRect(dc, box, Dip(4), p.BgInput, p.Line, true);
+                break;
+            }
+            if (it.IconId != 0)
+            {
+                GcDrawIcon(dc, it.IconId, r.left, (r.top + r.bottom - Dip(16)) / 2, Dip(16), !it.Enabled);
+                tr.left += Dip(20);
+            }
+            GcText(dc, it.Text, tr, it.Kind == gbiCounter && it.Color == CLR_INVALID ? p.Text2 : tc, font);
+            break;
+        }
+        case gbiIcon:
+            GcDrawIcon(dc, it.IconId, r.left, (r.top + r.bottom - Dip(16)) / 2, Dip(16), !it.Enabled);
+            break;
+        case gbiSeparator:
+            GcVLine(dc, r.left, r.top + Dip(6), r.bottom - Dip(6), p.Line);
+            break;
+        case gbiButton:
+        case gbiDropdown:
+        {
+            if (it.Primary && it.Enabled && !p.HC())
+            {
+                GcRoundRect(dc, r, Dip(3), pressed ? p.Chips[gchHead].Border : p.SelFocusBg, p.SelFocusBg, false);
+                tc = p.SelFocusFg;
+            }
+            else if (pressed || hot || (it.Kind == gbiDropdown && it.Checked))
+                GcRoundRect(dc, r, Dip(3), pressed ? p.TbPressed : p.TbHot, p.Line, p.HC());
+            else
+                GcRoundRect(dc, r, Dip(3), bg, p.Line, true);
+            RECT tr = r;
+            tr.left += Dip(8);
+            if (it.IconId != 0)
+            {
+                GcDrawIcon(dc, it.IconId, tr.left, (r.top + r.bottom - Dip(16)) / 2, Dip(16), !it.Enabled);
+                tr.left += Dip(16) + (it.Text.empty() ? 0 : Dip(4));
+            }
+            if (it.Kind == gbiDropdown)
+            {
+                tr.right -= Dip(18);
+                // the chevron
+                int cx = r.right - Dip(12), cy = (r.top + r.bottom) / 2;
+                for (int i = 0; i < Dip(4); i++)
+                    GcHLine(dc, cx - Dip(4) + i, cx + Dip(4) - i + 1, cy - Dip(2) + i, tc);
+            }
+            GcText(dc, it.Text, tr, tc, font, it.Kind == gbiDropdown ? DT_LEFT : DT_LEFT);
+            break;
+        }
+        case gbiLink:
+        {
+            RECT tr = r;
+            if (it.IconId != 0)
+            {
+                GcDrawIcon(dc, it.IconId, r.left, (r.top + r.bottom - Dip(16)) / 2, Dip(16), !it.Enabled);
+                tr.left += Dip(20);
+            }
+            COLORREF lc = it.Enabled ? p.Link : p.TbDisabledText;
+            GcText(dc, it.Text, tr, lc, font);
+            if (hot)
+                GcHLine(dc, tr.left, tr.left + GcTextWidth(dc, it.Text, font), (r.top + r.bottom) / 2 + f.NormalH / 2, lc);
+            break;
+        }
+        case gbiToggle:
+        {
+            int box = Dip(13);
+            RECT br = {r.left, (r.top + r.bottom - box) / 2, r.left + box, (r.top + r.bottom - box) / 2 + box};
+            if (it.Checked)
+            {
+                GcRoundRect(dc, br, Dip(2), p.HC() ? p.Text : p.SelFocusBg, p.SelFocusBg, false);
+                // the check mark
+                HPEN pen = CreatePen(PS_SOLID, (std::max)(1, Dip(2) - 1), p.HC() ? p.BgContent : RGB(255, 255, 255));
+                HPEN old = (HPEN)SelectObject(dc, pen);
+                MoveToEx(dc, br.left + box * 3 / 13, br.top + box * 7 / 13, NULL);
+                LineTo(dc, br.left + box * 5 / 13, br.top + box * 9 / 13);
+                LineTo(dc, br.left + box * 10 / 13, br.top + box * 4 / 13);
+                SelectObject(dc, old);
+                DeleteObject(pen);
+            }
+            else
+                GcRoundRect(dc, br, Dip(2), hot ? p.TbHot : p.BgInput, it.Enabled ? p.Text2 : p.TbDisabledText, true);
+            RECT tr = r;
+            tr.left += box + Dip(6);
+            GcText(dc, it.Text, tr, tc, font);
+            break;
+        }
+        case gbiSpacer:
+            break;
+        }
+    }
+}
+
+LRESULT CGcBand::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg)
+    {
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(HWindow, &ps);
+        RECT c;
+        GetClientRect(HWindow, &c);
+        {
+            CGcBuffer buf(HWindow, dc, c);
+            Paint(buf.DC());
+        }
+        EndPaint(HWindow, &ps);
+        return 0;
+    }
+    case WM_SIZE:
+        Relayout();
+        break;
+    case WM_DPICHANGED_AFTERPARENT:
+        Relayout();
+        break;
+    case WM_MOUSEMOVE:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        if (!Tracking)
+        {
+            GcTrackLeave(HWindow);
+            Tracking = true;
+        }
+        int i = ItemAt(pt);
+        if (i != HotItem)
+        {
+            HotItem = i;
+            Invalidate();
+        }
+        break;
+    }
+    case WM_MOUSELEAVE:
+        Tracking = false;
+        HotItem = -1;
+        Invalidate();
+        break;
+    case WM_SETCURSOR:
+        if (HotItem >= 0 && Items[HotItem].Kind == gbiLink && Items[HotItem].Enabled)
+        {
+            SetCursor(LoadCursor(NULL, IDC_HAND));
+            return TRUE;
+        }
+        break;
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONDBLCLK:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        int i = ItemAt(pt);
+        if (i >= 0 && Items[i].Enabled)
+        {
+            PressItem = i;
+            SetCapture(HWindow);
+            Invalidate();
+        }
+        return 0;
+    }
+    case WM_LBUTTONUP:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        int i = ItemAt(pt);
+        int pressed = PressItem;
+        PressItem = -1;
+        if (GetCapture() == HWindow)
+            ReleaseCapture();
+        Invalidate();
+        if (i >= 0 && i == pressed && Items[i].Enabled)
+        {
+            if (Items[i].Kind == gbiToggle)
+                Items[i].Checked = !Items[i].Checked;
+            HWND target = CommandTarget != NULL ? CommandTarget : GetParent(HWindow);
+            PostMessageW(target, WM_COMMAND, MAKEWPARAM(Items[i].Id, 0), (LPARAM)HWindow);
+        }
+        return 0;
+    }
+    }
+    return CGcWnd::WndProc(msg, wParam, lParam);
+}
+
+// ---------------------------------------------------------------------------
+// CGcToolbar
+
+HWND CGcToolbar::Create(HWND parent, int id)
+{
+    HWND h = CGcWnd::Create(GC_WIDGET_CLASS, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, 0, parent, id);
+    Tip = GcCreateTooltip(h);
+    return h;
+}
+
+CGcToolButton* CGcToolbar::Find(int id)
+{
+    for (CGcToolButton& b : Buttons)
+        if (b.Id == id)
+            return &b;
+    return nullptr;
+}
+
+std::vector<int> CGcToolbar::FoldedIds() const
+{
+    std::vector<int> v;
+    for (const CGcToolButton& b : Buttons)
+        if (b.Folded && !b.Hidden)
+            v.push_back(b.Id);
+    return v;
+}
+
+void CGcToolbar::Relayout()
+{
+    if (HWindow == NULL)
+        return;
+    RECT c;
+    GetClientRect(HWindow, &c);
+    HDC dc = GetDC(HWindow);
+    const CGcFonts& f = GcFonts(Dpi());
+    int sep = Dip(9);
+    int pad = Dip(6);
+    auto widthOf = [&](const CGcToolButton& b)
+    {
+        if (!Labels)
+            return Dip(36);
+        int w = GcTextWidth(dc, b.Label, f.Normal) + Dip(16);
+        return (std::max)(w, Dip(56));
+    };
+    // the right group from the right edge; when the left group does not fit, the right group folds
+    int total = pad;
+    for (const CGcToolButton& b : Buttons)
+        if (!b.Hidden)
+            total += widthOf(b) + (b.GroupStart ? sep : 0);
+    total += pad;
+    Overflow = total > c.right;
+    int moreW = Overflow ? (Labels ? Dip(48) : Dip(30)) : 0;
+    int x = pad;
+    int limit = c.right - pad - moreW;
+    // left group
+    for (CGcToolButton& b : Buttons)
+    {
+        b.Folded = false;
+        if (b.Hidden || b.RightGroup)
+            continue;
+        if (b.GroupStart && x > pad)
+            x += sep;
+        int w = widthOf(b);
+        if (x + w > limit)
+        {
+            b.Folded = true;
+            b.Rect = {0, 0, 0, 0};
+            continue;
+        }
+        b.Rect = {x, Dip(2), x + w, c.bottom - Dip(2)};
+        x += w;
+    }
+    // right group
+    int rx = limit;
+    for (size_t k = Buttons.size(); k-- > 0;)
+    {
+        CGcToolButton& b = Buttons[k];
+        if (b.Hidden || !b.RightGroup)
+            continue;
+        int w = widthOf(b);
+        if (Overflow || rx - w < x + sep)
+        {
+            b.Folded = true;
+            b.Rect = {0, 0, 0, 0};
+            continue;
+        }
+        b.Rect = {rx - w, Dip(2), rx, c.bottom - Dip(2)};
+        rx -= w;
+    }
+    MoreRect = Overflow ? RECT{c.right - pad - moreW, Dip(2), c.right - pad, c.bottom - Dip(2)} : RECT{0, 0, 0, 0};
+    ReleaseDC(HWindow, dc);
+    if (Tip != NULL)
+    {
+        for (size_t k = 0; k < Buttons.size(); k++)
+            GcSetTooltip(Tip, HWindow, Buttons[k].Rect, Buttons[k].Folded ? std::wstring() : Buttons[k].Tip, k + 1);
+        GcSetTooltip(Tip, HWindow, MoreRect, Overflow ? GcStr(IDS_TB_MORE) : std::wstring(), 1000);
+    }
+    Invalidate();
+}
+
+int CGcToolbar::HitTest(POINT p) const
+{
+    if (Overflow && PtInRect(&MoreRect, p))
+        return -2;
+    for (size_t k = 0; k < Buttons.size(); k++)
+        if (!Buttons[k].Hidden && !Buttons[k].Folded && PtInRect(&Buttons[k].Rect, p))
+            return (int)k;
+    return -1;
+}
+
+void CGcToolbar::Paint(HDC dc)
+{
+    const CGcPalette& p = GcPal();
+    const CGcFonts& f = GcFonts(Dpi());
+    RECT c;
+    GetClientRect(HWindow, &c);
+    GcFill(dc, c, p.BgChrome);
+    GcHLine(dc, 0, c.right, c.bottom - 1, p.Line);
+    int icon = Labels ? Dip(24) : Dip(20);
+    int prevRight = -1;
+    for (size_t k = 0; k < Buttons.size(); k++)
+    {
+        const CGcToolButton& b = Buttons[k];
+        if (b.Hidden || b.Folded)
+            continue;
+        RECT r = b.Rect;
+        if (b.GroupStart && prevRight >= 0 && !b.RightGroup)
+            GcVLine(dc, (prevRight + r.left) / 2, Dip(10), c.bottom - Dip(10), p.Line);
+        prevRight = r.right;
+        bool hot = (int)k == Hot && b.Enabled;
+        bool pressed = (int)k == Press && hot;
+        if (hot || pressed)
+            GcRoundRect(dc, r, Dip(4), pressed ? p.TbPressed : p.TbHot, p.Line, p.HC());
+        int ix = (r.left + r.right - icon) / 2;
+        int iy = Labels ? r.top + Dip(5) : (r.top + r.bottom - icon) / 2;
+        GcDrawIcon(dc, b.IconId, ix, iy, icon, !b.Enabled);
+        if (Labels)
+        {
+            RECT tr = {r.left + Dip(2), iy + icon + Dip(2), r.right - Dip(2), r.bottom - Dip(2)};
+            GcText(dc, b.Label, tr, b.Enabled ? p.Text : p.TbDisabledText, f.Normal, DT_CENTER);
+        }
+        if (b.Badge > 0)
+        {
+            std::wstring t = b.Badge > 99 ? L"99+" : std::to_wstring(b.Badge);
+            const CGcChipColors& cc = b.BadgeKind == 2 ? p.Behind : b.BadgeKind == 1 ? p.Ahead
+                                                                                     : p.Chips[gchLocal];
+            int bh = Dip(15);
+            int bw = (std::max)(bh, GcTextWidth(dc, t, f.Small) + Dip(8));
+            RECT br = {ix + icon - Dip(6), iy - Dip(3), ix + icon - Dip(6) + bw, iy - Dip(3) + bh};
+            GcRoundRect(dc, br, bh / 2, cc.Fill, p.BgChrome, true);
+            GcText(dc, t, br, cc.Text, f.Small, DT_CENTER);
+        }
+    }
+    if (Overflow)
+    {
+        bool hot = Hot == -2;
+        if (hot)
+            GcRoundRect(dc, MoreRect, Dip(4), Press == -2 ? p.TbPressed : p.TbHot, p.Line, p.HC());
+        int ix = (MoreRect.left + MoreRect.right - icon) / 2;
+        int iy = Labels ? MoreRect.top + Dip(5) : (MoreRect.top + MoreRect.bottom - icon) / 2;
+        GcDrawIcon(dc, IDR_GCI_TMORE, ix, iy, icon);
+        if (Labels)
+        {
+            RECT tr = {MoreRect.left, iy + icon + Dip(2), MoreRect.right, MoreRect.bottom - Dip(2)};
+            GcText(dc, GcStr(IDS_TB_MORE), tr, p.Text, f.Normal, DT_CENTER);
+        }
+    }
+}
+
+LRESULT CGcToolbar::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg)
+    {
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(HWindow, &ps);
+        RECT c;
+        GetClientRect(HWindow, &c);
+        {
+            CGcBuffer buf(HWindow, dc, c);
+            Paint(buf.DC());
+        }
+        EndPaint(HWindow, &ps);
+        return 0;
+    }
+    case WM_SIZE:
+    case WM_DPICHANGED_AFTERPARENT:
+        Relayout();
+        break;
+    case WM_MOUSEMOVE:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        if (!Tracking)
+        {
+            GcTrackLeave(HWindow);
+            Tracking = true;
+        }
+        int h = HitTest(pt);
+        if (h != Hot)
+        {
+            Hot = h;
+            Invalidate();
+        }
+        break;
+    }
+    case WM_MOUSELEAVE:
+        Tracking = false;
+        Hot = -1;
+        Invalidate();
+        break;
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONDBLCLK:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        int h = HitTest(pt);
+        if (h == -2 || (h >= 0 && Buttons[h].Enabled))
+        {
+            Press = h;
+            SetCapture(HWindow);
+            Invalidate();
+        }
+        return 0;
+    }
+    case WM_LBUTTONUP:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        int h = HitTest(pt);
+        int pressed = Press;
+        Press = -1;
+        if (GetCapture() == HWindow)
+            ReleaseCapture();
+        Invalidate();
+        if (h == pressed && h == -2)
+            PostMessageW(GetParent(HWindow), WM_COMMAND, MAKEWPARAM(MoreId, 0), (LPARAM)HWindow);
+        else if (h == pressed && h >= 0 && Buttons[h].Enabled)
+            PostMessageW(GetParent(HWindow), WM_COMMAND, MAKEWPARAM(Buttons[h].Id, 0), (LPARAM)HWindow);
+        return 0;
+    }
+    case WM_RBUTTONUP:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        ClientToScreen(HWindow, &pt);
+        SendMessageW(GetParent(HWindow), WM_CONTEXTMENU, (WPARAM)HWindow, MAKELPARAM(pt.x, pt.y));
+        return 0;
+    }
+    }
+    return CGcWnd::WndProc(msg, wParam, lParam);
+}
+
+// ---------------------------------------------------------------------------
+// CGcTabs
+
+HWND CGcTabs::Create(HWND parent, int id)
+{
+    HWND h = CGcWnd::Create(GC_WIDGET_CLASS, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, 0, parent, id);
+    Tip = GcCreateTooltip(h);
+    return h;
+}
+
+void CGcTabs::Relayout()
+{
+    if (HWindow == NULL)
+        return;
+    RECT c;
+    GetClientRect(HWindow, &c);
+    HDC dc = GetDC(HWindow);
+    const CGcFonts& f = GcFonts(Dpi());
+    int x = 0;
+    int plusW = Dip(30);
+    int avail = c.right - plusW;
+    int n = (int)Tabs.size();
+    int maxW = Dip(240), minW = Dip(90);
+    int each = n > 0 ? (std::min)(maxW, (std::max)(minW, avail / n)) : maxW;
+    for (int i = 0; i < n; i++)
+    {
+        CGcTabItem& t = Tabs[i];
+        int w = (std::min)(each, GcTextWidth(dc, t.Title, f.Normal) + Dip(16 + 16 + 20 + 8));
+        w = (std::max)(w, minW);
+        t.Rect = {x, 0, x + w, c.bottom};
+        int cs = Dip(16);
+        t.CloseRect = {t.Rect.right - Dip(6) - cs, (c.bottom - cs) / 2, t.Rect.right - Dip(6), (c.bottom - cs) / 2 + cs};
+        x += w;
+    }
+    PlusRect = {x + Dip(2), (c.bottom - Dip(22)) / 2, x + Dip(2) + Dip(24), (c.bottom - Dip(22)) / 2 + Dip(22)};
+    ReleaseDC(HWindow, dc);
+    if (Tip != NULL)
+    {
+        for (int i = 0; i < n; i++)
+            GcSetTooltip(Tip, HWindow, Tabs[i].Rect, Tabs[i].Tip, i + 1);
+        GcSetTooltip(Tip, HWindow, PlusRect, GcStr(IDS_L_TAB_NEW) + L" (Ctrl+T)", 1000);
+    }
+    Invalidate();
+}
+
+void CGcTabs::Paint(HDC dc)
+{
+    const CGcPalette& p = GcPal();
+    const CGcFonts& f = GcFonts(Dpi());
+    RECT c;
+    GetClientRect(HWindow, &c);
+    GcFill(dc, c, p.BgChrome);
+    GcHLine(dc, 0, c.right, c.bottom - 1, p.Line);
+    for (int i = 0; i < (int)Tabs.size(); i++)
+    {
+        const CGcTabItem& t = Tabs[i];
+        RECT r = t.Rect;
+        bool active = i == Active;
+        if (active)
+        {
+            RECT ar = {r.left, r.top, r.right, r.bottom};
+            GcFill(dc, ar, p.BgContent);
+            GcVLine(dc, r.left, r.top, r.bottom, p.Line);
+            GcVLine(dc, r.right - 1, r.top, r.bottom, p.Line);
+            RECT acc = {r.left, r.top, r.right, r.top + Dip(2)};
+            GcFill(dc, acc, p.HC() ? p.SelFocusBg : p.Chips[gchHead].Fill);
+        }
+        else
+        {
+            if (i == Hot && !p.HC())
+            {
+                RECT hr = {r.left, r.top, r.right, r.bottom - 1};
+                GcFill(dc, hr, p.TbHot);
+            }
+            if (i + 1 != Active)
+                GcVLine(dc, r.right - 1, r.top + Dip(6), r.bottom - Dip(6), p.Line);
+        }
+        int ix = r.left + Dip(8);
+        GcDrawIcon(dc, IDR_GCI_REPO, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16));
+        RECT tr = {ix + Dip(20), r.top, t.CloseRect.left - Dip(4), r.bottom};
+        GcText(dc, t.Title, tr, active ? p.Text : p.Text2, active ? f.Bold : f.Normal);
+        if (active || i == Hot)
+        {
+            if (i == HotClose && !p.HC())
+                GcRoundRect(dc, t.CloseRect, Dip(3), p.TbPressed, p.Line, false);
+            int s = Dip(12);
+            GcDrawIcon(dc, IDR_GCI_CLOSE, (t.CloseRect.left + t.CloseRect.right - s) / 2, (t.CloseRect.top + t.CloseRect.bottom - s) / 2, s);
+        }
+        if (t.Busy)
+        {
+            RECT br = {r.left + Dip(4), r.bottom - Dip(3), r.right - Dip(4), r.bottom - Dip(1)};
+            GcFill(dc, br, p.Link);
+        }
+    }
+    if (HotPlus && !p.HC())
+        GcRoundRect(dc, PlusRect, Dip(3), p.TbHot, p.Line, false);
+    int s = Dip(16);
+    GcDrawIcon(dc, IDR_GCI_ADD, (PlusRect.left + PlusRect.right - s) / 2, (PlusRect.top + PlusRect.bottom - s) / 2, s);
+}
+
+void CGcTabs::Notify(int code, int index)
+{
+    PostMessageW(GetParent(HWindow), WM_COMMAND, MAKEWPARAM(index, code), (LPARAM)HWindow);
+}
+
+LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg)
+    {
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(HWindow, &ps);
+        RECT c;
+        GetClientRect(HWindow, &c);
+        {
+            CGcBuffer buf(HWindow, dc, c);
+            Paint(buf.DC());
+        }
+        EndPaint(HWindow, &ps);
+        return 0;
+    }
+    case WM_SIZE:
+    case WM_DPICHANGED_AFTERPARENT:
+        Relayout();
+        break;
+    case WM_MOUSEMOVE:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        if (!Tracking)
+        {
+            GcTrackLeave(HWindow);
+            Tracking = true;
+        }
+        int hot = -1, hotClose = -1;
+        for (int i = 0; i < (int)Tabs.size(); i++)
+            if (PtInRect(&Tabs[i].Rect, pt))
+            {
+                hot = i;
+                if (PtInRect(&Tabs[i].CloseRect, pt))
+                    hotClose = i;
+            }
+        bool plus = PtInRect(&PlusRect, pt) != 0;
+        if (hot != Hot || hotClose != HotClose || plus != HotPlus)
+        {
+            Hot = hot;
+            HotClose = hotClose;
+            HotPlus = plus;
+            Invalidate();
+        }
+        break;
+    }
+    case WM_MOUSELEAVE:
+        Tracking = false;
+        Hot = HotClose = -1;
+        HotPlus = false;
+        Invalidate();
+        break;
+    case WM_LBUTTONUP:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        if (PtInRect(&PlusRect, pt))
+        {
+            Notify(GCN_TAB_NEW, 0);
+            return 0;
+        }
+        for (int i = 0; i < (int)Tabs.size(); i++)
+            if (PtInRect(&Tabs[i].Rect, pt))
+            {
+                if (PtInRect(&Tabs[i].CloseRect, pt))
+                    Notify(GCN_TAB_CLOSE, i);
+                else
+                    Notify(GCN_TAB_SELECT, i);
+                return 0;
+            }
+        return 0;
+    }
+    case WM_MBUTTONUP:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        for (int i = 0; i < (int)Tabs.size(); i++)
+            if (PtInRect(&Tabs[i].Rect, pt))
+                Notify(GCN_TAB_CLOSE, i);
+        return 0;
+    }
+    case WM_RBUTTONUP:
+    {
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        for (int i = 0; i < (int)Tabs.size(); i++)
+            if (PtInRect(&Tabs[i].Rect, pt))
+            {
+                Notify(GCN_TAB_SELECT, i);
+                Notify(GCN_TAB_CONTEXT, i);
+            }
+        return 0;
+    }
+    }
+    return CGcWnd::WndProc(msg, wParam, lParam);
+}
+
+void GcCopyText(HWND owner, const std::wstring& text)
+{
+    SalamanderGeneral->CopyTextToClipboardW(text.c_str(), (int)text.size(), FALSE, owner);
+}
