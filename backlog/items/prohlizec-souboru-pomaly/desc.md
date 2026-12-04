@@ -1,8 +1,8 @@
 ---
 title: F3 shows an empty viewer window for about 10 s before the content appears
 type: bug
-status: new
-severity: 5
+status: open
+severity: 6
 area: webview
 source: github#38
 who: both
@@ -165,16 +165,101 @@ Reading of 2026-12-04 (inference, not measured):
   `.localhost` host name helps; only avoiding the per-view process start
   does (Approach 6).
 
+The maintainer then reported (2026-12-04) that his own machine runs ESET
+too and F3 is fast - measured: ESET Endpoint Security 13.1.2036, active.
+ESET as such is therefore not the cause (at most a different policy).
+
+**Measured 2026-12-04 - the identified cause** (Release build, WebView2
+158.0.4370.45, hidden desktop, own user data folder, net-logs; runs, scripts
+and outputs in `evidence/`, summary `evidence/README.md`):
+
+1. **Reputation checking is on for every view.** The viewers set
+   `IsReputationCheckingRequired(FALSE)` (`src/common/webhost/webhost.cpp:354-356`
+   at ea1819a3), the keeper's hidden controller sets no settings
+   (`src/common/webhost/webkeeper.cpp`, `CTcWebKeeper::ControllerReady`);
+   Microsoft: the setting applies if it is TRUE for **any** web view of the
+   user data folder. Measured: with the keeper armed, F3 sends
+   `POST https://nav-edge.smartscreen.microsoft.com/api/browser/edge/navigate/3`
+   (views 1 and 2; view 3 cached); with `KeepReady=0` no SmartScreen request
+   at all.
+2. **SmartScreen makes the navigation wait for DNS.** With reputation on,
+   each navigation starts a non-speculative host resolution of
+   `codeview.invalid:443` and the page's resources are served only after it
+   ends - with the lookup slowed to 7.3 s (a `.local` name via
+   `--host-resolver-rules`), content appeared at **+2.01 s on 3 of 3 views**
+   (the resolution is cut at 2.00 s); with the keeper off, at **+57 ms** with
+   the same slow lookup. On a machine whose DNS answers slowly or not at all
+   for `codeview.invalid`, every F3 waits (the reporter: "every time").
+   WebView2Feedback #2381 saw the same ~2 s and that turning reputation
+   checking off removed it.
+3. **Ruled out by measurement**: proxy auto-detection / PAC (a PAC fetch
+   hanging 21 s did not delay the content: +34 ms), the SmartScreen response
+   itself (hung 15 s, content at once), the speculative preconnect lookups.
+4. **Confirmed**: every F3 starts a new renderer process (PIDs), the
+   keeper's renderer stays; `--host-resolver-rules="MAP codeview.invalid ~NOTFOUND"`
+   removes the real DNS work (0 ms) and the content is still served.
+5. **Not explained**: the measured cut is 2 s, the reporter estimates "maybe
+   10 s"; the rest may be an estimate or another per-view cost on his
+   machine (Windows 10 is not a supported platform of 0.4.0 - release notes:
+   "Windows 11 or newer").
+6. **Public claim false**: `PRIVACY.md` says the program turns SmartScreen
+   checks off for the viewers' engine; the requests above go to Microsoft
+   with the viewer's URL. Same defect as the related item
+   `the-rendering-engine-keeper-leaves-smartscreen-reputation` (now measured).
+
+Independent read-only audits of 2026-12-04 (C++ path, web page, web
+research): no timer, retry, timeout or synchronous external wait in our own
+code between the window and the content; the page has no web font, no
+external request, no handshake retry; `firstPaintMs` of `rendered` is parsed
+but ignored (`webglue.cpp:488`, `viewer.cpp:1099-1146`); Release builds have no
+trace (`TRACE_ENABLE` only in `sal_debug.props`). Next file in the same window
+(Ctrl+PgDn) does not navigate (`viewer.cpp:513-516`, `SendInit`).
+
 ## Expected
 
-On a machine whose DNS server does not answer (and with WPAD on), F3 on a
-small `.txt` shows the text within about 1 s, cold and warm, in the
+No web view the product creates (Code Viewer, Markdown Viewer, the keeper)
+has reputation checking on: viewing a file sends no request to SmartScreen
+and never waits on DNS for the made-up host. With the host's lookup slowed
+to several seconds (the `evidence/` method), F3 on a small `.txt` and `.md`
+shows the content within about 0.5 s, every view, cold and warm, in the
 installed and the portable edition; a probe measures F3 -> content (the
-page's `rendered`), not only F3 -> window; while the engine is starting the
-window says so instead of staying empty; the reporter of #38 confirms the
-delay is gone (or the cause found on their machine is recorded).
+page's `rendered`), not only F3 -> window, and the net-log shows no
+SmartScreen request; everything that worked before still works (zoom,
+schemes, find, next/previous file, Markdown links, keeper crash recovery);
+`PRIVACY.md` is true; the reporter of #38 confirms the delay is gone (or the
+remaining cause on their machine is recorded).
+
+## Decisions
+
+- Implement the whole fix found on 2026-12-04 in this item, the keeper's reputation checking of the related item `the-rendering-engine-keeper-leaves-smartscreen-reputation` included - the measured cause of #38 is that defect (2026-12-04)
+- The goal is stability: analyse everything again in detail, fix, and above all test - before and after the fix, and for regressions of everything the shared WebView2 host serves (2026-12-04)
 
 ## Approach
+
+**Plan of 2026-12-04 (after the measurement):**
+
+A. **The cause**: reputation checking off on every controller the product
+   creates - one shared settings helper in `src/common/webhost/` used by the
+   viewers' host and the keeper, so they cannot drift apart again (contract
+   `architecture/11-webview2-integration.md`); also check runtimes without
+   `ICoreWebView2Settings8` (what happens, what `PRIVACY.md` must say).
+B. **Defence in depth** (measured to remove the DNS work): a resolver rule
+   for the made-up hosts (`codeview.invalid`, `mdview.invalid`) in the one
+   `TcWebBrowserArguments()` - a coordinated change under contract §2.2;
+   verify it does not change the origin, the content policy or the
+   interception, and what happens when another app's browser process with
+   other arguments already owns the user data folder (arguments apply only
+   at the browser's start).
+C. **Tests first and last**: a reproduction probe (the `evidence/` method:
+   slowed lookup via `--host-resolver-rules` to a slow `.local` name, net-log
+   through `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`, own user data folder)
+   that fails before the fix and passes after; F3 -> `rendered` timing; the
+   081 probe's scenarios for regressions; `saltests` for any pure rule.
+D. Diagnostics for the next report (phase timings, `rendered.firstPaintMs`)
+   and the perceived-latency steps below are optional - only if they add no
+   risk to stability (the maintainer's goal).
+
+Earlier notes (before the measurement):
 
 1. **Measure first**: reproduce in a VM or on the hidden desktop with the
    adapter's DNS pointed at an address that never answers -
@@ -225,9 +310,19 @@ delay is gone (or the cause found on their machine is recorded).
 
 ## Notes
 
-Severity 5: a function does not work as expected (every view delayed ~10 s,
-the window looks broken) but a workaround exists (Alt+F3 always opens the
-internal viewer) - one reporter, default settings; GitHub labels: bug.
+Severity 6 (raised 2026-12-04 from 5): a function does not work as expected
+(every view waits on DNS, the window looks broken) and a public privacy
+claim is false (SmartScreen requests), but a workaround exists (Alt+F3) and
+nothing is lost - one reporter, default settings; GitHub labels: bug.
+
+Reply draft for #38 (2026-12-04, not sent): thanks; the answers led to a
+defect - the Code Viewer waits before showing the content until Windows
+resolves the internal name `codeview.invalid`, which is slow on some
+networks; a fix is coming; two quick checks: (1) after a file is shown,
+Ctrl+PgDn to the next file - immediate? (2) in PowerShell
+`Measure-Command { Resolve-DnsName codeview.invalid -ErrorAction SilentlyContinue }`,
+the TotalSeconds value; meanwhile Alt+F3; 0.4.0 officially supports
+Windows 11.
 
 Next questions for the reporter (2026-12-04, not sent): does the delay
 also happen on the home PC, or does ESET only run there too; the airplane
@@ -265,3 +360,6 @@ reputation checking, `ProcessFailed` handling).
 - 2026-12-03 — fields set from the issue text and labels
 - 2026-12-03 — related: the two side findings of the 2026-12-03 analysis
 - 2026-12-04 — extended: the reporter's answers of 2026-12-04 (Alt+F3 fast, every F3 slow, Windows 10, ESET at work and home), causes re-read, Approach 5-7 (cause-independent steps, spare controller, choosing the fix), next questions; reply of 2026-12-03 marked sent, comments added to issue.md
+- 2026-12-04 — maintainer decisions 2026-12-04: whole fix in this item; goal stability, test above all
+- 2026-12-04 — measured 2026-12-04: the keeper turns SmartScreen on, every view waits on DNS for the made-up host (evidence/); severity 5 -> 6
+- 2026-12-04 — moved to Next position 1
