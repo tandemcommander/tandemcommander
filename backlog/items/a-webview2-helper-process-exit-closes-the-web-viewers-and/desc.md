@@ -1,7 +1,7 @@
 ---
 title: A WebView2 helper-process exit closes the web viewers and drops the keeper
 type: bug
-status: new
+status: open
 severity: 4
 area: webview
 source: manual
@@ -78,3 +78,4 @@ machines often enough to matter is not measured.
 
 - 2026-12-03 — created (source manual)
 - 2026-12-04 — related item prohlizec-souboru-pomaly done in feature 450
+- 2026-12-04 — moved to Next position 2

@@ -1,7 +1,7 @@
 ---
 title: Git Client: "No staging" File Status mode
 type: improvement
-status: new
+status: open
 severity: 2
 area: git-client
 source: leftover:449
@@ -33,3 +33,4 @@ A single-list mode that commits the checked files (Clarify 449 Q037).
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — moved to Next position 3

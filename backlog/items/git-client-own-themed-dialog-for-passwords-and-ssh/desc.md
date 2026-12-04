@@ -1,7 +1,7 @@
 ---
 title: Git Client: own themed dialog for passwords and SSH passphrases
 type: feature
-status: new
+status: rejected
 severity: 5
 area: git-client
 source: leftover:449
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: neni treba
 ---
 
 # Git Client: own themed dialog for passwords and SSH passphrases
@@ -33,3 +33,4 @@ A themed askpass dialog (GIT_ASKPASS / SSH_ASKPASS with SSH_ASKPASS_REQUIRE) tha
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — moved to Rejected: neni treba

@@ -1,13 +1,13 @@
 ---
 title: Find a Windows build where plug-in checkbox labels draw black in Dark
 type: person-step
-status: new
+status: open
 severity: 4
 area: other-plugins
 source: manual
 who: person
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-04
 verified: -
 effort: S
 feature: -
@@ -87,3 +87,4 @@ agent reaches it), and that item is unblocked so a run can reproduce and fix it.
 ## Log
 
 - 2026-12-01 — created (source manual)
+- 2026-12-04 — moved to Person steps position 2

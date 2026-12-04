@@ -1,7 +1,7 @@
 ---
 title: Git Client: Git LFS locks
 type: feature
-status: new
+status: open
 severity: 2
 area: git-client
 source: leftover:449
@@ -33,3 +33,4 @@ Lock / unlock files, the locks list and lock status in File Status (Clarify 449,
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — moved to Next position 3

@@ -1,7 +1,7 @@
 ---
 title: Git Client: Search view, file history and blame
 type: feature
-status: new
+status: open
 severity: 5
 area: git-client
 source: leftover:449
@@ -33,3 +33,4 @@ A Search view (commit message, author, content), *Log Selected* for a file or fo
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — moved to Next position 2

@@ -1,13 +1,13 @@
 ---
 title: Release checklist line of feature 425 shows a garbled Czech folder name
 type: bug
-status: new
+status: open
 severity: 2
 area: tooling
 source: review:440
 who: agent
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-04
 verified: -
 effort: S
 feature: -
@@ -52,3 +52,4 @@ rule above.
 ## Log
 
 - 2026-12-01 — created (source review:440)
+- 2026-12-04 — moved to Next position 2

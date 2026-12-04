@@ -1,7 +1,7 @@
 ---
 title: Git Client: compact toolbar and Open in New Window for a repository tab
 type: improvement
-status: new
+status: open
 severity: 2
 area: git-client
 source: leftover:449
@@ -33,3 +33,4 @@ A compact toolbar option (Q020) and *Open in New Window* in the tab menu (Q010),
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — moved to Next position 2

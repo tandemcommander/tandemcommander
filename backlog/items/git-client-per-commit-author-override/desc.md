@@ -1,7 +1,7 @@
 ---
 title: Git Client: per-commit author override
 type: improvement
-status: new
+status: open
 severity: 2
 area: git-client
 source: leftover:449
@@ -33,3 +33,4 @@ An *Author* field under *Commit options* for one commit (Clarify 449 Q040).
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — moved to Next position 124

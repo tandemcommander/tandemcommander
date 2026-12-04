@@ -1,7 +1,7 @@
 ---
 title: Git Client: Clean of untracked files and a Recovery view
 type: feature
-status: new
+status: open
 severity: 5
 area: git-client
 source: leftover:449
@@ -33,3 +33,4 @@ Untracked files are discarded one selection at a time; lost commits and snapshot
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — moved to Next position 1
