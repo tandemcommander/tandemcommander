@@ -1,0 +1,29 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tc451; theme light; remote main 0236182; slow URL ext::C:/Program% Files/Python314/python.exe D:/Projects/tandemcommander/specs/451-git-operation-progress/probe/slow_transport.py %S C:/Users/pavel/AppData/Local/Temp/tc451/remote.git
+QUICK      stage a file (well under 1.5 s) FAIL        window False; strip kind seen 2; staged 36
+FETCH-WINDOW a slow fetch: the window after ~1.5 s, Cancel on, strip and taskbar FAIL        window at 8,58 s; <no window>; Cancel enabled False; strip 0; taskbar 0; phases []; detail sample ''; ended at 9,4 s; fetched False;  
+FETCH-CLOSES the success closes the window by itself PASS        window gone True (0,1 s after the end); strip 0; taskbar 0
+FETCH-CANCEL Cancel while Git waits for the server FAIL        clicked False; stopped in 0,0 s; '' seen; <no window>; origin/main unchanged True; git.exe left 0; window stays False; 
+PULL-STEPS pull: a fetch that may be cancelled, then the fast-forward FAIL        steps []; Cancel enabled False; HEAD = remote False; runs: 16:40:13  exit code 0, 484 ms  git fetch --progress --prune --end-of-options origin | 16:40:03  exit code 0, 485 ms  git fetch --progress --prune --end-of-options origin | 16:39:53  exit code 0, 610 ms  git fetch --progress --prune --end-of-options origin; 
+PULL-CANCEL-RESTORE pull with Stash, cancelled during the download FAIL        stash box True; steps while running []; <no window>; local change back True; stash list ''; HEAD unchanged True; 
+PULL-ONE-STEP pull with submodule.recurse: one pull, Cancel off, the setting named FAIL        <no window>; Cancel disabled False; pulled False; last runs: 16:40:03  exit code 0, 485 ms  git fetch --progress --prune --end-of-options origin | 16:39:53  exit code 0, 610 ms  git fetch --progress --prune --end-of-options origin; 
+COMMIT-HOOK commit with a 4 s hook: Cancel off, the hook phase, the message kept FAIL        running: <no window>; Cancel disabled False; hook phase False; committed False; after the end: stays False, <no window>; output has the hook's line False;  
+PUSH-FAIL  a push the remote refuses FAIL        <no window>; strip 4; taskbar 3; other window ''; 
+PUSH-FAIL-CLOSE Close acknowledges the failure FAIL        strip 4; taskbar 3; window 0
+BACKGROUND Run in Background: the strip runs, the end is a band FAIL        clicked False; window hidden False; strip while running 0, after the end 0; window stays away True
+REOPEN     View > Operation Progress after the end FAIL        title 'tandemcommander - Fetch'; heading ''; sub ''; phase ''; detail ''; note ''; steps []
+ESC        Esc during a fetch FAIL        fetched False; strip 0; key ''
+OPTION-OFF the option off: no window, the strip shows the run PASS        check box True; window seen False; strip running seen 1
+CLONE      clone through the slow transport PASS        title 'c1 \u2014 Clone'; heading ''; sub ''; phase ''; detail ''; note ''; steps []; new tab True; shot pw_clone.png
+TAB-HIDE   another tab: the window is hidden PASS        window 983426; hidden True; taskbar 0
+TAB-BACK   its tab again: the window is back PASS        visible True; property 983426
+CLONE-CANCEL cancel a clone while the server waits FAIL        folder made True; clicked False; removed False; <no window>; 
+FOREGROUND the window never rises above another application; flash at the end NOT DRIVEN  no foreground window on the hidden desktop - a person check
+NARRATOR   announcements of the steps and the end NOT DRIVEN  UI Automation notifications need a screen reader - a person check
+DPI-HC     150 % and High Contrast NOT DRIVEN  the hidden desktop runs at 100 % - a person check
+SIGN-IN    Git waits in another window (Go to That Window) NOT DRIVEN  no credential prompt without a network - a person check
+STILL RUNNING: [#32770 'Git Client'] [Static id=2477] Enter a commit message. | [Button id=1] OK || [#32770 'c2 \u2014 Clone'] [Button id=4540] Show &Output | [Button id=4543] Run in &Background | [Button id=4544] C&ancel | [Static id=4510] Clone... | [Static id=4511] c2 \u00B7 ext::C:/Program% Files/Python314/python.exe D:/Projects/tandemcommander/specs/451-git-operation-progress/probe/slow_transport.py %S C:/Users/pavel/AppData/Local/Temp/tc451/remote.git | [Static id=4512] Downloading objects | [Static id=4518] 55% | [Static id=4514] 429 of 780 \u00B7 836.00 KiB \u00B7 29.00 KiB/s | [Static id=4515] 0:39 elapsed || [TandemGitClientFrame 'c1 \u2014 Git Client']  || [#32770 'Question'] [Static id=2477] Git Client plugin has rejected to unload. Do you want to force it to unload? | [Button id=6] &Yes | [Button id=7] &No || [TandemCommanderMainWindowVer01 'T098 - work - Tandem Commander 0.4.0 (x64) ST'] 
+LEAKS      debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT       program exit FAIL        exit code 0xFFFFFFFF
+Registry: restored; identical=True; SHA-256 before 1B16E80EB65FA38DC909773C54CD943B2B2F7293811317DC124A03DAE9ABC392 / after 1B16E80EB65FA38DC909773C54CD943B2B2F7293811317DC124A03DAE9ABC392
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 14

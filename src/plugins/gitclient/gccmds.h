@@ -161,6 +161,8 @@ enum CGcCmd
     CM_TB_SETTINGS,
     CM_TB_HIDE,
     CM_TB_SHOWALL,
+    CM_B_SHOWMSG,     // 451: the success band's Show Message
+    CM_PROGRESS_SHOW, // 451: View > Operation Progress
 };
 
 // child window ids

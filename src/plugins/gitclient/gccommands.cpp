@@ -527,6 +527,9 @@ static void GcCheckoutJob(CGcFrame* f, std::vector<std::wstring> args, bool retr
     CGcTabRepo* repo = f->Repo();
     if (repo == nullptr)
         return;
+    // 451: "Updating files: 45%" also without a terminal
+    if (!args.empty() && args[0] == L"switch" && std::find(args.begin(), args.end(), L"--progress") == args.end())
+        args.insert(args.begin() + 1, L"--progress");
     if (!retried && repo->HeadBranch.empty() && !repo->HeadOid.empty())
     {
         // leaving a detached HEAD: its commits on no branch, tag or remote are lost from sight
@@ -607,10 +610,16 @@ static bool GcAutostashAsked(CGcFrame* f, CGcTabRepo* repo, int opId, bool* auto
 }
 
 static void GcSimpleJob(CGcFrame* f, int opId, std::vector<std::wstring> args, CGcClass cls = gccWrite, const std::string& op = std::string(),
-                        bool history = false)
+                        bool history = false, int nameId = 0)
 {
     CGcJob job;
     job.OpId = opId;
+    if (nameId != 0) // 451 (S18): the menu's name where IDS_OP_* is generic ("Fetch LFS Content")
+    {
+        job.Name = GcNoMnemonic(GcStr(nameId));
+        while (!job.Name.empty() && job.Name.back() == L'.')
+            job.Name.pop_back();
+    }
     job.Op = op;
     job.Class = cls;
     job.RefreshHistory = history;
@@ -717,23 +726,134 @@ static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
         token = GcNewStashToken();
         job.Steps.push_back(GcStashPushStep("pull", token));
     }
-    CGcJobStep p;
-    p.Args = {L"pull", L"--progress", L"--no-edit"};
     // the repository's configuration decides by itself (pull.rebase=merges, branch.<name>.rebase,
     // Q049); otherwise unset: a fast-forward runs without a question, diverged branches ask
     // afterwards (FR-077)
-    if (repo->PullConfig == sgpmUnset || r.Mode != repo->PullConfig)
-        p.Args.push_back(r.Mode == sgpmRebase ? L"--rebase" : r.Mode == sgpmMerge ? L"--no-rebase"
-                                                                                  : L"--ff-only");
+    bool byConfig = repo->PullConfig != sgpmUnset && r.Mode == repo->PullConfig;
+    CSalGitPullAsk ask = byConfig ? sgpaConfig : r.Mode == sgpmRebase ? sgpaRebase : r.Mode == sgpmMerge ? sgpaMerge : sgpaFfOnly;
+    // 451 (Q2): pull's own children - its fetch (may be cancelled), then its merge / rebase of what
+    // the fetch brought - where that is exactly the pull (SalGitPullPlan, research/pull-two-step.md,
+    // contracts/git-steps.md §5); else one pull
+    CGcRepoCtx ctx = repo->Ctx();
+    CGcResult list = GcRun(ctx.Make({L"config", L"-z", L"--list"}));
+    CSalGitPullConfig cfg = SalGitPullConfigFromList(list.Ok() ? list.Out : std::string(), repo->HeadBranch);
+    cfg.Unborn = repo->HeadOid.empty();
+    cfg.Upstream = repo->Upstream;
+    cfg.InProgress = GcReadRepoState(repo->Paths).Any();
+    for (const CSalGitStatusEntry& e : repo->Status.Entries)
+    {
+        if (e.Kind == sgskUnmerged)
+            cfg.InProgress = true;
+        else if (e.Kind != sgskUntracked && e.Kind != sgskIgnored && (e.IndexState != '.' || e.WorktreeState != '.'))
+            cfg.DirtyTracked = true;
+    }
+    if (!token.empty())
+        cfg.DirtyTracked = false; // the plug-in's own stash put the changes aside first
+    CSalGitPullPlan plan = list.Ok() && repo->StatusValid ? SalGitPullPlan(cfg, ask, r.Remote, r.Branch) : CSalGitPullPlan();
+    std::string head = repo->HeadBranch;
+    std::string from; // "origin/main": what the pull brings
+    if (!r.Branch.empty())
+        from = r.Remote + "/" + r.Branch;
+    else if (!cfg.MergeRefs.empty())
+    {
+        std::string m = cfg.MergeRefs[0];
+        if (m.compare(0, 11, "refs/heads/") == 0)
+            m = m.substr(11);
+        from = (r.Remote.empty() ? cfg.BranchRemote : r.Remote) + "/" + m;
+    }
+    // the pull as one command: the fallback, and the GIT_REFLOG_ACTION both steps carry
+    std::vector<std::wstring> pullArgs = {L"pull", L"--progress", L"--no-edit"};
+    if (!byConfig)
+        pullArgs.push_back(r.Mode == sgpmRebase ? L"--rebase" : r.Mode == sgpmMerge ? L"--no-rebase"
+                                                                                    : L"--ff-only");
     if (!r.Remote.empty())
     {
-        p.Args.push_back(L"--end-of-options");
-        p.Args.push_back(GcW(r.Remote));
+        pullArgs.push_back(L"--end-of-options");
+        pullArgs.push_back(GcW(r.Remote));
         if (!r.Branch.empty())
-            p.Args.push_back(GcW(r.Branch));
+            pullArgs.push_back(GcW(r.Branch));
     }
-    p.Env.push_back({L"GIT_EDITOR", L"true"});
-    job.Steps.push_back(p);
+    if (plan.TwoSteps)
+    {
+        std::vector<std::string> pu8;
+        for (const std::wstring& a : pullArgs)
+            pu8.push_back(GcU8(a));
+        std::wstring reflog = GcW(SalGitPullReflogAction(pu8));
+        auto forkPoint = std::make_shared<std::string>();
+        CGcJobStep fetch;
+        for (const std::string& a : SalGitPullStepA(plan))
+            fetch.Args.push_back(GcW(a));
+        fetch.Env.push_back({L"GIT_REFLOG_ACTION", reflog});
+        fetch.Title = GcFormatStr(IDS_PW_ST_DOWNLOAD, GcW(plan.FetchRemote).c_str());
+        if (plan.RebasePath)
+        {
+            // the pull reads the fork point before it fetches (a force-pushed upstream)
+            std::string forkRef = plan.ForkRef, branch = "refs/heads/" + head;
+            fetch.Prepare = [forkPoint, forkRef, branch](const CGcRepoCtx& c, std::vector<std::wstring>*, std::string*)
+            {
+                forkPoint->clear();
+                if (!forkRef.empty())
+                {
+                    CGcResult fp = GcRun(c.Make({L"merge-base", L"--fork-point", L"--end-of-options", GcW(forkRef), GcW(branch)}));
+                    if (fp.Ok())
+                        *forkPoint = SalGitTrimEol(fp.Out);
+                }
+                return true; // no fork point: the pull rebases onto what it fetched
+            };
+        }
+        job.Steps.push_back(fetch);
+        CGcJobStep m;
+        if (plan.RebasePath)
+        {
+            m.Args = {L"rebase"}; // (decided after the fetch)
+            m.Title = GcFormatStr(IDS_PW_ST_REBASE, GcW(head).c_str(), GcW(from).c_str());
+        }
+        else if (plan.MergeFf == "--ff-only")
+        {
+            m.Args = {L"merge", L"--ff-only", L"FETCH_HEAD"};
+            m.Title = GcFormatStr(IDS_PW_ST_FF, GcW(head).c_str(), GcW(from).c_str());
+        }
+        else
+        {
+            m.Args = {L"merge", L"FETCH_HEAD"};
+            m.Title = GcFormatStr(IDS_PW_ST_MERGE, GcW(from).c_str(), GcW(head).c_str());
+        }
+        m.Prepare = [plan, forkPoint](const CGcRepoCtx& c, std::vector<std::wstring>* args, std::string* error)
+        {
+            // what the fetch brought, and whether HEAD can fast-forward to it (the pull's reads)
+            CGcResult mh = GcRun(c.Make({L"rev-parse", L"--verify", L"--end-of-options", L"FETCH_HEAD^{commit}"}));
+            std::string oid = SalGitTrimEol(mh.Out);
+            if (!mh.Ok() || oid.empty())
+            {
+                *error = mh.Err.empty() ? std::string("fatal: FETCH_HEAD names no commit") : mh.Err;
+                return false;
+            }
+            bool canFf = GcRun(c.Make({L"merge-base", L"--is-ancestor", L"HEAD", GcW(oid)})).Ok();
+            bool forkInMh = !forkPoint->empty() && GcRun(c.Make({L"merge-base", L"--is-ancestor", GcW(*forkPoint), GcW(oid)})).Ok();
+            args->clear();
+            for (const std::string& a : SalGitPullStepB(plan, oid, canFf, *forkPoint, forkInMh))
+                args->push_back(GcW(a));
+            return true;
+        };
+        m.Env.push_back({L"GIT_REFLOG_ACTION", reflog});
+        m.Env.push_back({L"GIT_EDITOR", L"true"});
+        job.Steps.push_back(m);
+    }
+    else
+    {
+        CGcJobStep p;
+        p.Args = pullArgs;
+        p.Env.push_back({L"GIT_EDITOR", L"true"});
+        // the window says why this pull is one step that cannot be stopped (FR-017)
+        if (!plan.Why.empty())
+        {
+            p.NoCancelId = IDS_PW_NOCANCEL_PULL;
+            p.NoCancelArg = GcW(plan.Why);
+        }
+        if (!from.empty())
+            p.Title = GcFormatStr(IDS_PW_ST_PULL1, GcW(from).c_str(), GcW(head).c_str());
+        job.Steps.push_back(p);
+    }
     if (!token.empty())
     {
         job.Steps.push_back(GcStashPopStep(token));
@@ -1185,6 +1305,12 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         return;
     case CM_B_DETAILS:
     {
+        if (StripRun && !ErrorShown)
+        {
+            // 451: the run's window (the error view of a failure), activated: the user asked
+            GcProgressShowRun(this, StripRun, true);
+            return;
+        }
         CGcForm form;
         form.Title = GcStr(IDS_P_DETAILS);
         form.WidthDip = 640;
@@ -1215,26 +1341,41 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         return;
     }
     case CM_B_COPYERROR:
-        GcCopyText(HWindow, ErrorText);
+        if (StripRun && !ErrorShown)
+            GcCopyText(HWindow, StripRun->Message);
+        else
+            GcCopyText(HWindow, ErrorText);
         return;
     case CM_B_CANCEL:
-        if (CloneCancel)
-            CloneCancel->Cancel();
-        if (repo != nullptr && repo->OpCancel)
-            repo->OpCancel->Cancel();
+        // exactly the run the strip shows (451 S8); never a local write (D3)
+        if (StripRun)
+            CancelRun(StripRun);
+        return;
+    case CM_B_SHOWMSG:
+        if (StripRun)
+        {
+            GcProgressShowRun(this, StripRun, true);
+            if (StripRun && StripRun->Wnd != nullptr)
+                StripRun->Wnd->ExpandOutputAtMessage();
+        }
+        return;
+    case CM_PROGRESS_SHOW:
+        if (std::shared_ptr<CGcOpRun> r = ShownRun())
+            GcProgressShowRun(this, r, true);
         return;
     case CM_B_CLOSEPANEL:
     case CM_ESCAPE:
-        if (id == CM_ESCAPE && busy && repo->OpCancel)
-        {
-            repo->OpCancel->Cancel();
-            return;
-        }
+        // Esc never cancels an operation (FR-020) and never closes a run's result the user has
+        // not seen (S11); it closes the window's own error panel as before
         if (ErrorShown)
         {
             ErrorShown = false;
-            EndProgress();
+            StripSig.clear();
+            UpdateProgressStrip();
+            return;
         }
+        if (id == CM_B_CLOSEPANEL && StripRun)
+            AckRun(StripRun);
         return;
     case CM_B_SHOWONLY:
     {
@@ -2745,17 +2886,17 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         return;
     }
     case CM_LFS_FETCH:
-        GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"fetch"}, gccNetwork);
+        GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"fetch"}, gccNetwork, std::string(), false, IDS_M_LFS_FETCH);
         return;
     case CM_LFS_PULL:
-        GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"pull"}, gccNetwork);
+        GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"pull"}, gccNetwork, std::string(), false, IDS_M_LFS_PULL);
         return;
     case CM_LFS_CHECKOUT:
-        GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"checkout"});
+        GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"checkout"}, gccWrite, std::string(), false, IDS_M_LFS_CHECKOUT);
         return;
     case CM_LFS_PRUNE:
         if (GcAsk(this, GcStr(IDS_Q_LFSPRUNE), IDS_BTN_DELETE, 2, true))
-            GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"prune"}, gccNetwork);
+            GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"prune"}, gccNetwork, std::string(), false, IDS_M_LFS_PRUNE);
         return;
     case CM_LFS_INSTALLREPO:
     {

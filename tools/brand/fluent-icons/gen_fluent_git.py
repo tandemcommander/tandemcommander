@@ -54,6 +54,8 @@ MAP = {
     "Commit": ("add_circle", "greenduo", 16), "Settings": ("settings", "ink", 16), "Terminal": ("window_console", "ink", 20),
     "ShowInPanel": ("panel_left", "blueduo", 16), "Merge": ("merge", "blue", 16), "Checkout": ("arrow_swap", "blue", 16),
     "Refresh": ("arrow_clockwise", "blue", 16), "Fetch": ("arrow_sync", "blue", 16),
+    # the progress window (feature 451): a finished step, a succeeded operation
+    "Success": ("checkmark_circle", "greenduo", 16),
 }
 NO_PAPER = {"arrow_sync", "arrow_undo", "arrow_clockwise", "add", "dismiss", "more_horizontal", "branch", "merge", "history",
             "link", "search", "arrow_swap"}
@@ -104,7 +106,7 @@ for i, (name, spec) in enumerate(MAP.items()):
 ids.append(f"#define GCI_COUNT {len(MAP)}")
 with open(os.path.join(OUT, "icons.rc2"), "w", encoding="utf-8", newline="\r\n") as f:
     f.write("\n".join(rc) + "\n")
-with open(os.path.join(OUT, "..", "..", "gcicons.h"), "w", encoding="utf-8", newline="\r\n") as f:
+with open(os.path.join(OUT, "..", "..", "gcicons.h"), "w", encoding="utf-8-sig", newline="\r\n") as f:  # C++ sources are UTF-8-BOM
     f.write("\n".join(ids) + "\n")
 shutil.copy(os.path.join(PKG, "LICENSE.txt"), os.path.join(OUT, "LICENSE-fluent.txt"))
 print(len(MAP), "icons")

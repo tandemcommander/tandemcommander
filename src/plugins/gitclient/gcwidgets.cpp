@@ -1134,6 +1134,9 @@ void CGcBand::Relayout(int width, int height)
         case gbiSeparator:
             w = Dip(1);
             break;
+        case gbiBar:
+            w = 0; // MinWidthDip
+            break;
         case gbiLabel:
         case gbiCounter:
         case gbiLink:
@@ -1186,7 +1189,8 @@ int CGcBand::ItemAt(POINT p) const
     for (size_t k = 0; k < Items.size(); k++)
     {
         const CGcBandItem& it = Items[k];
-        if (it.Kind == gbiLabel || it.Kind == gbiSpacer || it.Kind == gbiCounter || it.Kind == gbiSeparator || it.Kind == gbiIcon)
+        if (it.Kind == gbiLabel || it.Kind == gbiSpacer || it.Kind == gbiCounter || it.Kind == gbiSeparator || it.Kind == gbiIcon ||
+            it.Kind == gbiBar)
             continue;
         if (PtInRect(&it.Rect, p))
             return (int)k;
@@ -1256,6 +1260,32 @@ void CGcBand::Paint(HDC dc)
         case gbiSeparator:
             GcVLine(dc, r.left, r.top + Dip(6), r.bottom - Dip(6), p.Line);
             break;
+        case gbiBar:
+        {
+            // a 4 DIP track; the done part, or a moving part while Git gives no numbers (451)
+            int th = Dip(4);
+            RECT tr = {r.left, (r.top + r.bottom - th) / 2, r.right, (r.top + r.bottom - th) / 2 + th};
+            COLORREF track = p.HC() ? p.Text2 : p.Line;
+            COLORREF fill = p.HC() ? p.SelFocusBg : p.Accent;
+            GcRoundRect(dc, tr, Dip(2), track, track, false);
+            int w = tr.right - tr.left;
+            if (it.Percent >= 0)
+            {
+                RECT fr = tr;
+                fr.right = tr.left + MulDiv(w, (std::min)(it.Percent, 100), 100);
+                if (fr.right > fr.left)
+                    GcRoundRect(dc, fr, Dip(2), fill, fill, false);
+            }
+            else
+            {
+                int seg = w / 3;
+                int pos = (int)((GetTickCount64() / 12) % (unsigned long long)(w + seg)) - seg;
+                RECT fr = {tr.left + (std::max)(0, pos), tr.top, tr.left + (std::min)(w, pos + seg), tr.bottom};
+                if (fr.right > fr.left)
+                    GcRoundRect(dc, fr, Dip(2), fill, fill, false);
+            }
+            break;
+        }
         case gbiButton:
         case gbiDropdown:
         {
@@ -1744,7 +1774,10 @@ void CGcTabs::Paint(HDC dc)
                 GcVLine(dc, r.right - 1, r.top + Dip(6), r.bottom - Dip(6), p.Line);
         }
         int ix = r.left + Dip(8);
-        GcDrawIcon(dc, IDR_GCI_REPO, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16));
+        if (t.Failed) // 451 M5: a failure not seen yet
+            GcDrawIconTinted(dc, IDR_GCI_ERROR, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16), p.HC() ? p.Text : p.BannerIcon[gbkError]);
+        else
+            GcDrawIcon(dc, IDR_GCI_REPO, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16));
         RECT tr = {ix + Dip(20), r.top, t.CloseRect.left - Dip(4), r.bottom};
         GcText(dc, t.Title, tr, active ? p.Text : p.Text2, active ? f.Bold : f.Normal);
         if (active || i == Hot)

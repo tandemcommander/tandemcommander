@@ -390,15 +390,83 @@ static bool GcIsAuthError(const std::string& err)
            e.find("terminal prompts disabled") != std::string::npos;
 }
 
+// every ref but the plug-in's own (refs/tandem/*) and the stash: what a cancelled run may have
+// changed (451, the outcome after a cancel)
+static std::map<std::string, std::string> GcReadAllRefs(const CGcRepoCtx& ctx, bool* ok)
+{
+    std::map<std::string, std::string> refs;
+    CGcResult r = GcRun(ctx.Make({L"for-each-ref", L"--format=%(refname)%00%(objectname)"}));
+    *ok = r.Ok();
+    for (const std::string& l : SalGitLines(r.Out))
+    {
+        size_t z = l.find('\0');
+        if (z == std::string::npos)
+            continue;
+        std::string name = l.substr(0, z);
+        if (name.compare(0, 12, "refs/tandem/") == 0 || name == "refs/stash")
+            continue;
+        refs[name] = l.substr(z + 1);
+    }
+    return refs;
+}
+
+// a hook of 'kind' exists in the repository (S17)
+static bool GcStepHasHook(const CGcRepoCtx& ctx, CSalGitStepKind kind)
+{
+    std::vector<const char*> hooks = SalGitStepHooks(kind);
+    if (hooks.empty() || ctx.Untrusted) // an untrusted repository runs no hooks
+        return false;
+    std::vector<std::wstring> args = {L"rev-parse"};
+    for (const char* h : hooks)
+        args.push_back(L"--git-path"), args.push_back(GcW(std::string("hooks/") + h));
+    CGcResult r = GcRun(ctx.Make(args));
+    if (!r.Ok())
+        return false;
+    for (const std::string& l : SalGitLines(r.Out))
+    {
+        if (l.empty())
+            continue;
+        std::wstring p = GcW(l);
+        if (!(p.size() > 1 && (p[1] == L':' || (p[0] == L'/' && p[1] == L'/') || (p[0] == L'\\' && p[1] == L'\\'))))
+            p = ctx.Top + L"\\" + p; // relative to the working tree Git ran in
+        for (wchar_t& c : p)
+            if (c == L'/')
+                c = L'\\';
+        DWORD a = GetFileAttributesW(p.c_str());
+        if (a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY))
+            return true;
+    }
+    return false;
+}
+
 bool GcRunJob(CGcFrame* f, CGcJob job)
 {
     CGcTabRepo* repo = f->Repo();
-    if (!f->BeginOp(repo, job.OpId))
+    if (repo == nullptr)
+        return false;
+    // the run's steps (451, contracts/git-steps.md): one row per step of the job
+    std::vector<CGcRunStep> steps;
+    for (const CGcJobStep& st : job.Steps)
+    {
+        std::vector<std::wstring> args = st.Args;
+        if (!st.PopStashToken.empty())
+            args = {L"stash", L"pop"};
+        CGcRunStep rs = GcMakeRunStep(args, job.Class, repo, job.OpId);
+        if (!st.PopStashToken.empty())
+            rs.Restores = true; // brings back what the run put aside: also after a cancel (D4)
+        if (!st.Title.empty())
+            rs.Title = st.Title;
+        rs.NoCancelId = st.NoCancelId;
+        rs.NoCancelArg = st.NoCancelArg;
+        steps.push_back(rs);
+    }
+    if (steps.size() == 1)
+        steps[0].Title = job.Name.empty() ? GcOpHeading(job.OpId) : job.Name; // one step: no rows, the operation's name
+    if (!f->BeginOp(repo, job.OpId, steps, job.Name))
         return false;
     int id = repo->Id;
     CGcRepoCtx ctx = repo->Ctx();
-    std::shared_ptr<CGcCancel> cancel = repo->OpCancel;
-    HWND hwnd = f->HWindow;
+    std::shared_ptr<CGcOpRun> run = repo->Run;
     struct COut
     {
         CGcResult Res;
@@ -406,15 +474,18 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
         std::wstring SnapshotError;
         std::string Helper;
         bool StashMoved = false;
-        bool StashKept = false; // the job failed with its stash (StashToken) still in the list
+        bool StashKept = false;     // the job failed with its stash (StashToken) still in the list
+        std::string StashMessage;   // its message, from "Tandem Commander:" on
+        int OutcomeId = 0;          // after a cancel (IDS_PW_OUT_*)
     };
     auto out = std::make_shared<COut>();
     auto shared = std::make_shared<CGcJob>(std::move(job));
     GcAsync(
-        hwnd,
-        [ctx, cancel, out, shared, hwnd, id, f]()
+        f->HWindow,
+        [ctx, run, out, shared]()
         {
             const CGcJob& j = *shared;
+            CGcRunSnap plan = run->Read();
             bool journal = !j.Op.empty();
             CGcRefState before;
             if (journal)
@@ -422,6 +493,14 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 before = GcReadRefState(ctx);
                 out->Entry.IndexBefore = GcWriteIndexTree(ctx);
             }
+            // a run that may be cancelled: its refs before, for the outcome (M6)
+            bool cancellable = false;
+            for (const CGcRunStep& rs : plan.Steps)
+                cancellable = cancellable || rs.Class != gccWrite;
+            bool refsOk = false;
+            std::map<std::string, std::string> refsBefore;
+            if (cancellable)
+                refsBefore = GcReadAllRefs(ctx, &refsOk);
             std::vector<std::string> snapPaths = j.SnapshotPaths;
             if (j.SnapshotPathsFn)
             {
@@ -434,20 +513,45 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
             {
                 out->Entry.Snapshot = GcMakeSnapshot(ctx, snapPaths, j.Op, &out->SnapshotError);
                 if (out->Entry.Snapshot.empty() && !out->SnapshotError.empty())
+                {
+                    for (size_t i = 0; i < plan.Steps.size(); i++)
+                        run->EndStep((int)i, gssSkipped);
                     return; // nothing is thrown away without its snapshot
+                }
                 out->Entry.Files = (int)snapPaths.size();
             }
             if (!j.Snapshot.empty())
                 out->Entry.Snapshot = j.Snapshot;
             out->Res.Started = true;
-            for (const CGcJobStep& stIn : j.Steps)
+            bool stopped = false;     // cancelled, or a network step failed: only Restores steps run (D4)
+            bool cancelled = false;   // the user's cancel stopped the run
+            bool writeFailed = false; // a local write failed: nothing more runs
+            bool restored = false;
+            bool pushStarted = false;
+            for (size_t i = 0; i < j.Steps.size(); i++)
             {
-                CGcJobStep st = stIn;
+                int si = (int)i;
+                CGcJobStep st = j.Steps[i];
+                const CGcRunStep& rs = plan.Steps[i];
+                if (writeFailed || (stopped && !rs.Restores))
+                {
+                    run->EndStep(si, gssSkipped);
+                    continue;
+                }
+                if (!stopped && run->CancelRequested() && !rs.Restores)
+                {
+                    // asked between two steps: the rest is not started
+                    stopped = cancelled = true;
+                    run->EndStep(si, gssSkipped);
+                    continue;
+                }
                 if (!st.VerifyRef.empty() && GcRevParse(ctx, st.VerifyRef) != st.VerifyOid)
                 {
                     out->StashMoved = true; // the list changed since it was shown: nothing is done
                     out->Res.Exit = 1;
-                    break;
+                    run->EndStep(si, gssFailed);
+                    writeFailed = true;
+                    continue;
                 }
                 if (!st.PopStashToken.empty())
                 {
@@ -464,43 +568,95 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                         }
                     }
                     if (ref.empty())
+                    {
+                        run->EndStep(si, gssSkipped);
                         continue; // nothing was put aside (the job's earlier result stays)
+                    }
                     st.Args = {L"stash", L"pop", GcW(ref)};
                 }
-                CGcRun run = ctx.Make(st.Args, j.Class);
-                run.Cancel = j.Class == gccWrite ? nullptr : cancel.get();
-                run.HasStdin = st.HasStdin;
-                run.Stdin = st.Stdin;
-                run.Env = st.Env;
-                if (j.Class == gccNetwork)
+                if (st.Prepare)
                 {
-                    run.OnProgress = [hwnd, id, f](const std::string& line)
+                    std::string error;
+                    if (!st.Prepare(ctx, &st.Args, &error))
                     {
-                        CSalGitProgress p = SalGitParseProgress(line);
-                        if (!p.Valid)
-                            return;
-                        std::wstring text = GcW(p.Phase);
-                        int pct = p.Percent;
-                        GcPostAsync(hwnd, [f, id, text, pct]()
-                                    {
-                            CGcTabRepo* r = f->TabById(id);
-                            if (r != nullptr && r->BusyOp != 0 && r == f->Repo())
-                                f->Progress(r->BusyOp, text, pct); });
-                    };
+                        out->Res = CGcResult();
+                        out->Res.Started = true;
+                        out->Res.Exit = 1;
+                        out->Res.Err = error;
+                        run->EndStep(si, gssFailed);
+                        stopped = true; // nothing changed: what the run put aside comes back (D4)
+                        continue;
+                    }
                 }
-                CGcResult r = GcRun(run);
+                CGcRun gr = ctx.Make(st.Args, j.Class);
+                gr.HasStdin = st.HasStdin;
+                gr.Stdin = st.Stdin;
+                gr.Env = st.Env;
+                if (j.Class != gccRead)
+                    gr.Env.push_back({L"GIT_LFS_FORCE_PROGRESS", L"1"}); // Git LFS's progress also without a terminal
+                run->Attach(gr, si); // the cancel of a non-write step, the output, the job's processes
+                run->BeginStep(si, GcCommandText(gr));
+                if (GcStepHasHook(ctx, rs.Kind))
+                    run->SetHooksExist(true);
+                if (rs.Kind == sgstPush)
+                    pushStarted = true;
+                CGcResult r = GcRun(gr);
                 if (!r.Ok() && st.MayFail && !r.Cancelled)
+                {
+                    run->EndStep(si, gssDone);
                     continue;
+                }
+                if (r.Cancelled)
+                {
+                    run->EndStep(si, gssStopped);
+                    stopped = cancelled = true;
+                    out->Res = r;
+                    continue;
+                }
+                run->EndStep(si, r.Ok() ? gssDone : gssFailed);
+                if (rs.Restores)
+                {
+                    restored = restored || r.Ok();
+                    if (stopped)
+                        continue; // the run's result stays the cancel's or the failure's
+                }
                 out->Res = r;
                 if (!r.Ok())
-                    break;
+                {
+                    if (rs.Class == gccNetwork)
+                        stopped = true; // nothing local was changed by it: what was put aside comes back
+                    else
+                        writeFailed = true;
+                }
+            }
+            if (cancelled)
+            {
+                out->Res.Cancelled = true;
+                // what the cancel left (M6): a push may have landed; refs moved; changes restored
+                bool okAfter = false;
+                std::map<std::string, std::string> refsAfter = refsOk ? GcReadAllRefs(ctx, &okAfter) : refsBefore;
+                if (pushStarted)
+                    out->OutcomeId = IDS_PW_OUT_PUSHMAYBE;
+                else if (refsOk && okAfter && refsAfter != refsBefore)
+                    out->OutcomeId = IDS_PW_OUT_PARTIAL;
+                else if (restored)
+                    out->OutcomeId = IDS_PW_OUT_RESTORED;
+                else if (refsOk && okAfter)
+                    out->OutcomeId = IDS_PW_OUT_NOCHANGE;
             }
             if (!out->Res.Ok() && !j.StashToken.empty())
             {
                 CGcResult l = GcRun(ctx.Make({L"stash", L"list", L"--format=%gs"}));
-                out->StashKept = l.Out.find(" #" + j.StashToken) != std::string::npos;
+                for (const std::string& line : SalGitLines(l.Out))
+                    if (line.find(" #" + j.StashToken) != std::string::npos)
+                    {
+                        out->StashKept = true;
+                        size_t t = line.find("Tandem Commander:");
+                        out->StashMessage = t == std::string::npos ? line : line.substr(t);
+                        break;
+                    }
             }
-            if (!out->Res.Ok() && GcIsAuthError(out->Res.Err))
+            if (!out->Res.Ok() && !out->Res.Cancelled && GcIsAuthError(out->Res.Err))
                 out->Helper = GcReadConfigValue(ctx, L"credential.helper");
             if (journal && !snapPaths.empty() && !out->Entry.Snapshot.empty())
                 out->Entry.FilesAfter = GcContentTree(ctx, snapPaths); // Undo's "nothing changed since" check
@@ -512,7 +668,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
             if (!snapPaths.empty())
                 GcPruneSnapshots(ctx);
         },
-        [f, id, out, shared]()
+        [f, id, out, shared, run]()
         {
             CGcTabRepo* repo = f->TabById(id);
             if (repo == nullptr)
@@ -524,7 +680,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 r.Err = GcU8(out->SnapshotError), r.Exit = 1;
             if (out->StashMoved)
                 r.Err = GcU8(GcStr(IDS_E_STASHMOVED)), r.Out.clear();
-            if (!r.Ok() && out->StashKept)
+            if (!r.Ok() && !r.Cancelled && out->StashKept)
                 r.Err += "\n\n" + GcU8(GcStr(IDS_E_STASHKEPT)); // the changes put aside are still in the stash
             // an operation outside the journal changed the repository: the last journaled one can
             // no longer be undone safely (FR-098)
@@ -536,21 +692,26 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 e.Time = GcJournalTime();
                 e.Op = j.Op;
                 e.Summary = j.Summary;
-                e.Result = r.Ok() ? "ok" : "failed";
+                e.Result = r.Ok() ? "ok" : r.Cancelled ? "cancelled" : "failed";
                 GcJournalAdd(repo, e);
             }
+            if (out->StashKept)
+                run->StashKept = GcW(out->StashMessage);
+            run->OutcomeId = out->OutcomeId;
+            // the operation's own follow-up (a question, a box) never opens under its window (S20)
+            f->HoldRun(run);
             bool handled = false;
             if (j.After)
                 handled = j.After(r);
-            if (!handled)
+            std::wstring message;
+            if (!handled && !r.Cancelled)
             {
-                if (r.Cancelled)
-                    f->ShowInfo(GcFormatStr(IDS_P_CANCELLED, GcStr(j.OpId).c_str()));
-                else if (!out->Helper.empty() || (!r.Ok() && GcIsAuthError(r.Err)))
-                    f->ShowError(j.OpId, GcFormatStr(IDS_E_AUTH, GcW(out->Helper.empty() ? "?" : out->Helper).c_str()) + L"\n\n" + r.Message());
+                if (!out->Helper.empty() || (!r.Ok() && GcIsAuthError(r.Err)))
+                    message = GcFormatStr(IDS_E_AUTH, GcW(out->Helper.empty() ? "?" : out->Helper).c_str()) + L"\n\n" + r.Message();
                 else if (!r.Ok())
-                    f->ShowError(j.OpId, !out->SnapshotError.empty() ? out->SnapshotError : r.Message());
+                    message = !out->SnapshotError.empty() ? out->SnapshotError : r.Message();
             }
+            f->FinishRun(run, r, handled, message);
             GcPostMainRequest(gmrPanelRefresh, repo->Paths.TopLevel);
             f->Refresh(repo, j.RefreshHistory);
         });
@@ -970,23 +1131,35 @@ void GcUndoLast(CGcFrame* f)
         return;
     CSalGitJournalEntry e = repo->LastOp;
     std::string headBranch = repo->HeadBranch;
-    if (!f->BeginOp(repo, IDS_OP_UNDO))
+    std::wstring undoName;
+    GcCanUndo(repo, &undoName);
+    std::vector<CGcRunStep> steps(1);
+    steps[0].Title = GcFormatStr(IDS_PW_ST_UNDO, undoName.c_str()); // one local write (451)
+    if (!f->BeginOp(repo, IDS_OP_UNDO, steps, steps[0].Title))
         return;
     int id = repo->Id;
     CGcRepoCtx ctx = repo->Ctx();
+    std::shared_ptr<CGcOpRun> run = repo->Run;
     auto err = std::make_shared<std::wstring>();
     GcAsync(
-        f->HWindow, [ctx, e, headBranch, err]()
-        { *err = GcUndoEntry(ctx, e, headBranch); },
-        [f, id, err, e]()
+        f->HWindow, [ctx, e, headBranch, err, run]()
+        {
+            run->BeginStep(0, "git (undo " + e.Op + ")");
+            *err = GcUndoEntry(ctx, e, headBranch);
+            run->EndStep(0, err->empty() ? gssDone : gssFailed);
+        },
+        [f, id, err, e, run]()
         {
             CGcTabRepo* repo = f->TabById(id);
             if (repo == nullptr)
                 return;
             f->EndOp(repo);
-            if (!err->empty())
-                f->ShowError(IDS_OP_UNDO, *err);
-            else
+            CGcResult r;
+            r.Started = true;
+            r.Exit = err->empty() ? 0 : 1;
+            r.Err = GcU8(*err);
+            f->FinishRun(run, r, false, *err);
+            if (err->empty())
             {
                 CSalGitJournalEntry u;
                 u.Time = GcJournalTime();

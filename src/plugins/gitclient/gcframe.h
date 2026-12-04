@@ -11,6 +11,7 @@
 #include "gcwidgets.h"
 #include "gcgit.h"
 #include "gcconfig.h"
+#include "gcprogress.h"
 #include "../../common/salgitgraph.h"
 
 #define GC_FRAME_CLASS L"TandemGitClientFrame"
@@ -31,6 +32,7 @@ void GcFreePendingAsync();
 #define WM_GC_FSCHANGE (WM_APP + 4494)       // the watcher saw a change (wParam = tab id)
 #define WM_GC_HISTORYCLEARED (WM_APP + 4495) // ClearHistory: forget recent lists in memory
 #define WM_GC_RELAYOUT (WM_APP + 4496)       // lay the window out again (a list sized by its rows changed)
+#define GC_TIMER_PROGRESS 12                 // 451: the runs of operations, every 100 ms while one needs it
 
 // --- workers ---
 
@@ -97,8 +99,7 @@ struct CGcTabRepo
     // operation
     int BusyOp = 0; // IDS_OP_* of the running write / network operation, 0 = none
     std::shared_ptr<CGcCancel> OpCancel;
-    std::wstring OpProgress;
-    int OpPercent = -1;
+    std::shared_ptr<CGcOpRun> Run; // 451: the last operation's run (its progress window, its result)
     // view state
     int View = 1;                     // 0 File Status, 1 History
     std::vector<std::string> SelOids; // History selection
@@ -371,22 +372,42 @@ public:
 
     // commands
     void OnCommand(int id, HWND from, int code);
+    // the strip's progress of something that is not an operation's run (opening, refreshing)
     void Progress(int opId, const std::wstring& text, int percent);
     void EndProgress();
+    // --- 451: the runs of operations (gcprogress.cpp) ---
+    std::shared_ptr<CGcOpRun> NewRun(CGcTabRepo* repo, int opId, const std::vector<CGcRunStep>& steps, const std::wstring& name);
+    void CancelRun(const std::shared_ptr<CGcOpRun>& run);
+    void AckRun(const std::shared_ptr<CGcOpRun>& run);
+    void HoldRun(const std::shared_ptr<CGcOpRun>& run); // hidden while the operation asks its follow-up questions
+    void FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult& r, bool handled, const std::wstring& message);
+    std::shared_ptr<CGcOpRun> ShownRun(); // the active tab's run not closed yet, else the clone's
+    void TickRuns();
+    void UpdateProgressStrip();
+    void UpdateTaskbar();
+    void ReleaseRuns();
+    bool ProgressDialogMessage(MSG* msg);
+    std::shared_ptr<CGcOpRun> CloneRun;
+    std::shared_ptr<CGcOpRun> StripRun; // the run the strip shows now (its buttons act on it)
+    std::wstring StripSig;              // what the strip shows (no relayout for the same)
+    bool RunTimer = false;
+    ITaskbarList3* Taskbar = nullptr;
+    int TaskbarState = -1, TaskbarValue = -1;
+    bool FreeProgress = false;
+    int FreeProgressOp = 0, FreeProgressPercent = -1;
+    std::wstring FreeProgressText;
+    std::wstring ErrorLine; // the free error panel's line
     void UpdateCommitHint();
     // the commit box gets a text from the program: a multi-line edit sends no EN_CHANGE for it, the
     // counter, the ruler and the Commit button are updated here
     void SetCommitText(const WCHAR* text);
     void ShowError(int opId, const std::wstring& message);
     void ShowInfo(const std::wstring& message);
-    bool BeginOp(CGcTabRepo* repo, int opId);
+    // starts an operation of 'repo': its run (the steps shown; empty = one step), FALSE when the tab
+    // is busy (its running window is shown, S13)
+    bool BeginOp(CGcTabRepo* repo, int opId, const std::vector<CGcRunStep>& steps = std::vector<CGcRunStep>(),
+                 const std::wstring& name = std::wstring());
     void EndOp(CGcTabRepo* repo);
-    // runs a Git command of an operation on a worker and refreshes after it; 'after' (UI thread)
-    // gets the result
-    void RunOp(int opId, std::vector<std::wstring> args, CGcClass cls,
-               std::function<void(const CGcResult&)> after = nullptr, std::string stdinData = std::string(), bool hasStdin = false);
-    void RunOpSeq(int opId, std::vector<std::vector<std::wstring>> cmds, CGcClass cls,
-                  std::function<void(const CGcResult&)> after = nullptr);
     CGcTabRepo* TabById(int id);
     int Box(const std::wstring& text, UINT type);
     void ShowDiff(const CGcFileItem& file, int kind, const std::string& a, const std::string& b);
@@ -438,7 +459,7 @@ public:
     std::vector<std::pair<bool, std::wstring>> HeldPaths; // WM_GC_OPENPATH while a box was open (interactive, path)
     bool Unattended = false;
     int NextTabId = 1;
-    std::shared_ptr<CGcCancel> CloneCancel; // a clone running (it has no tab yet)
+    std::shared_ptr<CGcCancel> CloneCancel; // a clone running (it has no tab yet; CloneRun->Cancel)
     UINT_PTR RefreshTimer = 0;
 
 private:
