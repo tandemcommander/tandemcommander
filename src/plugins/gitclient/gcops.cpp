@@ -477,6 +477,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
         bool StashKept = false;     // the job failed with its stash (StashToken) still in the list
         std::string StashMessage;   // its message, from "Tandem Commander:" on
         int OutcomeId = 0;          // after a cancel (IDS_PW_OUT_*)
+        bool OutcomeRestored = false; // ... and the local changes came back too
     };
     auto out = std::make_shared<COut>();
     auto shared = std::make_shared<CGcJob>(std::move(job));
@@ -608,9 +609,11 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 run->BeginStep(si, GcCommandText(gr));
                 if (hook)
                     run->SetHooksExist(true);
-                if (rs.Kind == sgstPush)
-                    pushStarted = true;
                 CGcResult r = GcRun(gr);
+                // only a push whose process started may have reached the remote (review 451 N4: a
+                // cancel before the start said "The push may have reached the remote")
+                if (rs.Kind == sgstPush && r.Started)
+                    pushStarted = true;
                 if (!r.Ok() && st.MayFail && !r.Cancelled)
                 {
                     run->EndStep(si, gssDone);
@@ -618,7 +621,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 }
                 if (r.Cancelled)
                 {
-                    run->EndStep(si, gssStopped);
+                    run->EndStep(si, r.Started ? gssStopped : gssSkipped); // never started: skipped
                     stopped = cancelled = true;
                     out->Res = r;
                     out->Res.Started = true; // the job ran (the journal records it, review 451)
@@ -654,6 +657,9 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                     out->OutcomeId = IDS_PW_OUT_RESTORED;
                 else if (refsOk && okAfter)
                     out->OutcomeId = IDS_PW_OUT_NOCHANGE;
+                // a stash user keeps the reassurance under a push / partial-download note (UX review
+                // 451 round 3)
+                out->OutcomeRestored = restored && out->OutcomeId != IDS_PW_OUT_RESTORED;
             }
             if (!out->Res.Ok() && !j.StashToken.empty())
             {
@@ -709,6 +715,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
             if (out->StashKept)
                 run->StashKept = GcW(out->StashMessage);
             run->OutcomeId = out->OutcomeId;
+            run->OutcomeRestored = out->OutcomeRestored;
             // the operation's own follow-up (a question, a box) never opens under its window (S20)
             f->HoldRun(run);
             bool handled = false;

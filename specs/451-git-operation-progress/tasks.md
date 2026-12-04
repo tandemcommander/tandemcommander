@@ -82,7 +82,7 @@ the evidence named.
 - [X] T060 `probe451.ps1` light and dark: 0 FAIL (incl. PULL-MERGE-EXACT, PULL-REBASE-EXACT).
 - [X] T061 449 probes I1–I4: 0 FAIL.
 - [X] T062 Restored-tab fix (F1) and the probe guards (the incident in `fix-log.md`).
-- [ ] T063 Independent refute-first reviews (engine and cancel, pull exactness) and UX/UI review of
+- [x] T063 Independent refute-first reviews (engine and cancel, pull exactness) and UX/UI review of
   the screenshots; fixes of their findings; another round until no MUST remains.
 
 ## Phase 8: Close

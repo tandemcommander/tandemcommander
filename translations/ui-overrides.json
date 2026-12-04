@@ -1138,7 +1138,9 @@
       "451: 'Committing...' read 'Sending...' (cs, hu); step titles keep the module's Git names (Commit, Push, Pull, Rebase, Checkout), no imperative, and hu has no case suffix after %s (a branch name).",
       "451: '%s elapsed' (a time) read 's écoulées' / '-Zeit verstrichen'; 'Contacting %s...' was quoted in fr; 'Cancelling...' read 'still in progress' in hu; step states agree with 'étape' in fr.",
       "451: Options > General access keys: cs/sk 'Z' twice (Reopen tabs, progress window), es 'R' twice (Refresh, Recent) and, from 449, fr/ro 'R' twice (Refresh, Reopen tabs); es Reopen was an imperative.",
-      "451 (review round): 'Contacting the remote...' read 'remote computer / device'; 'checked out' read 'unpacked' (cs) and 'logged out' (sk), also in 449's 'Branch or tag to check out:' ('to remove' / 'to log out'); hu formal register; the tooltip names the real menu items."
+      "451 (review round): 'Contacting the remote...' read 'remote computer / device'; 'checked out' read 'unpacked' (cs) and 'logged out' (sk), also in 449's 'Branch or tag to check out:' ('to remove' / 'to log out'); hu formal register; the tooltip names the real menu items.",
+      "451 (review round 2): the new step 'Put the Git LFS files into the working tree' as a step title, not an order; 'upstream changed' in the words of 'no longer %s'; 'push' as the module's other push messages; the changed 'Bringing your local changes back before stopping...' (the old pins had the old meaning; sk 'loaded', hu first person).",
+      "451 (review round 3): the changed 'Fetch to see what the remote has now.' names the Fetch command; 'push' / 'pull' as the module's other messages ('transmission', 'download', 'extraction' were wrong); hu formal."
     ],
     "czech": {
       "IDS_M_UNDO_NAMED": "&Zpět: %s\\tCtrl+Z",
@@ -1260,13 +1262,16 @@
       "IDS_PW_PH_REBASING": "Rebase...",
       "IDS_PW_PH_RESOLVE": "Zpracování delt",
       "IDS_PW_CANCELLING": "Rušení...",
-      "IDS_PW_RESTORING": "Vaše lokální změny se vrátí ještě před zastavením.",
-      "IDS_G_O_PROGRESSWND_HINT": "Selhání se zobrazí vždy. Pruh ve spodní části okna Git zobrazuje průběh v každém případě.",
+      "IDS_PW_RESTORING": "Vracení vašich lokálních změn před zastavením...",
       "IDS_G_O_PROGRESSWND": "Zobrazit &okno s průběhem u dlouhých operací",
       "IDS_PW_BG_TIP": "Skrýt toto okno. Pruh v dolní části okna Git dál ukazuje průběh; Zobrazit > Průběh operace okno znovu otevře.",
       "IDS_E_PULLBRANCHMOVED": "Aktuální větev už není %s, proto se nic nestáhlo. Spusťte Pull znovu pro větev, která je teď aktivní.",
       "IDS_PW_CONTACT_ANY": "Navazování spojení se vzdáleným repozitářem...",
-      "IDS_L_PICKCHECKOUT": "Větev nebo značka pro checkout:"
+      "IDS_L_PICKCHECKOUT": "Větev nebo značka pro checkout:",
+      "IDS_PW_ST_LFSCHECKOUT": "Vložit soubory Git LFS do pracovního stromu",
+      "IDS_E_PULLCHANGED": "Upstream větve se od spuštění Pull změnil, proto se nic nestáhlo. Spusťte Pull znovu.",
+      "IDS_PW_OUT_PUSHMAYBE": "Odeslání mohlo dorazit na vzdálený server ještě předtím, než bylo zastaveno. Spusťte Fetch a uvidíte, co je teď na vzdáleném serveru.",
+      "IDS_PW_NOCANCEL_PULL": "Tento Pull nelze bezpečně zastavit kvůli nastavení Gitu %s. Dokončí se sám."
     },
     "german": {
       "IDS_M_UNDO_NAMED": "&Rückgängig: %s\\tCtrl+Z",
@@ -1391,7 +1396,10 @@
       "IDS_PW_SW_PENDING": "wartet",
       "IDS_PW_BG_TIP": "Dieses Fenster ausblenden. Der Balken am unteren Rand des Git-Fensters zeigt den Fortschritt weiter an; Ansicht > Vorgangsfortschritt blendet das Fenster wieder ein.",
       "IDS_E_PULLBRANCHMOVED": "Der aktuelle Branch ist nicht mehr %s, daher wurde nichts abgerufen. Führen Sie den Pull erneut aus, um in den jetzt ausgecheckten Branch zu übernehmen.",
-      "IDS_PW_CONTACT_ANY": "Verbindung mit dem Remote-Repository wird hergestellt..."
+      "IDS_PW_CONTACT_ANY": "Verbindung mit dem Remote-Repository wird hergestellt...",
+      "IDS_PW_ST_LFSCHECKOUT": "Git-LFS-Dateien ins Arbeitsverzeichnis übernehmen",
+      "IDS_E_PULLCHANGED": "Der Upstream des Branches hat sich seit dem Start des Pulls geändert, daher wurde nichts abgerufen. Führen Sie den Pull erneut aus.",
+      "IDS_PW_OUT_PUSHMAYBE": "Der Push ist möglicherweise bereits beim Remote angekommen, bevor er gestoppt wurde. Führen Sie Fetch aus, um zu sehen, was sich jetzt auf dem Remote befindet."
     },
     "french": {
       "IDS_M_UNDO_NAMED": "&Annuler : %s\\tCtrl+Z",
@@ -1508,7 +1516,7 @@
       "IDS_PW_ST_PULL1": "Pull de %s dans %s",
       "IDS_PW_CONTACT": "Connexion à %s…",
       "IDS_PW_ELAPSED": "%s écoulé",
-      "IDS_PW_RESTORING": "Vos modifications locales sont restaurées avant l’arrêt.",
+      "IDS_PW_RESTORING": "Restauration de vos modifications locales avant l’arrêt...",
       "IDS_PW_SW_DONE": "terminée",
       "IDS_PW_SW_FAILED": "échouée",
       "IDS_PW_SW_SKIPPED": "ignorée",
@@ -1516,7 +1524,11 @@
       "IDS_G_O_RESTORETABS": "Rouvrir les &onglets du dépôt de la dernière session",
       "IDS_PW_BG_TIP": "Masquer cette fenêtre. La barre en bas de la fenêtre Git continue d’afficher la progression ; Afficher > Progression de l’opération rouvre la fenêtre.",
       "IDS_E_PULLBRANCHMOVED": "La branche actuelle n’est plus %s ; rien n’a donc été récupéré. Relancez le pull pour mettre à jour la branche maintenant extraite.",
-      "IDS_PW_CONTACT_ANY": "Connexion au dépôt distant…"
+      "IDS_PW_CONTACT_ANY": "Connexion au dépôt distant…",
+      "IDS_PW_ST_LFSCHECKOUT": "Placer les fichiers Git LFS dans l’arborescence de travail",
+      "IDS_E_PULLCHANGED": "L’amont de la branche a changé depuis le lancement du pull ; rien n’a donc été récupéré. Relancez le pull.",
+      "IDS_PW_OUT_PUSHMAYBE": "Le « push » a peut-être atteint le serveur distant avant d’être interrompu. Lancez Fetch pour voir ce que contient maintenant le serveur distant.",
+      "IDS_PW_NOCANCEL_PULL": "Ce pull ne peut pas être interrompu en toute sécurité en raison du paramètre Git %s. Il se terminera de lui-même."
     },
     "dutch": {
       "IDS_M_UNDO_NAMED": "&Ongedaan maken: %s\\tCtrl+Z",
@@ -1637,7 +1649,10 @@
       "IDS_PW_ST_PULL1": "Pull van %s naar %s",
       "IDS_PW_PH_REBASING": "Rebase...",
       "IDS_PW_BG_TIP": "Dit venster verbergen. De balk onderaan het Git-venster blijft de voortgang tonen; Weergave > Voortgang van de bewerking opent het venster weer.",
-      "IDS_PW_CONTACT_ANY": "Verbinding maken met de externe repository..."
+      "IDS_PW_CONTACT_ANY": "Verbinding maken met de externe repository...",
+      "IDS_PW_ST_LFSCHECKOUT": "Git LFS-bestanden in de werkboom plaatsen",
+      "IDS_E_PULLCHANGED": "De upstream van de branch is gewijzigd sinds de pull-actie werd gestart, dus er is niets opgehaald. Voer de pull-actie opnieuw uit.",
+      "IDS_PW_OUT_PUSHMAYBE": "De push is mogelijk al bij de externe server aangekomen voordat deze werd gestopt. Voer Fetch uit om te zien wat er nu op de externe server staat."
     },
     "hungarian": {
       "IDS_PLUGINNAME": "Git Client",
@@ -1771,7 +1786,11 @@
       "IDS_PW_BG_TIP": "Az ablak elrejtése. A Git-ablak alján lévő sáv továbbra is mutatja az előrehaladást; a Megtekintés > Művelet előrehaladása menüpont visszahozza az ablakot.",
       "IDS_E_PULLBRANCHMOVED": "Az aktuális ág már nem ez: %s, ezért semmi sem lett letöltve. Indítsa újra a Pull műveletet a most aktív ágra.",
       "IDS_PW_CONTACT_ANY": "Kapcsolódás a távoli tárolóhoz...",
-      "IDS_L_PICKMERGE": "Ág, címke vagy commit, amelyet be szeretne egyesíteni az aktuális ágba:"
+      "IDS_L_PICKMERGE": "Ág, címke vagy commit, amelyet be szeretne egyesíteni az aktuális ágba:",
+      "IDS_PW_ST_LFSCHECKOUT": "Git LFS-fájlok elhelyezése a munkakönyvtárban",
+      "IDS_E_PULLCHANGED": "Az ág upstreamje megváltozott a Pull indítása óta, ezért semmi sem lett letöltve. Indítsa újra a Pull műveletet.",
+      "IDS_PW_RESTORING": "A helyi módosítások visszaállítása a leállítás előtt...",
+      "IDS_PW_OUT_PUSHMAYBE": "Lehet, hogy a push eljutott a távoli szerverre, mielőtt leállították volna. Futtassa a Fetch műveletet, hogy lássa, mi van most a távoli szerveren."
     },
     "romanian": {
       "IDS_PLUGINNAME": "Git Client",
@@ -1901,7 +1920,10 @@
       "IDS_PW_SW_SKIPPED": "omis",
       "IDS_G_O_RESTORETABS": "Redeschide &filele depozitelor din ultima sesiune",
       "IDS_PW_BG_TIP": "Ascunde această fereastră. Bara din partea de jos a ferestrei Git afișează în continuare progresul; Vizualizare > Progresul operațiunii readuce fereastra.",
-      "IDS_PW_CONTACT_ANY": "Se contactează depozitul la distanță..."
+      "IDS_PW_CONTACT_ANY": "Se contactează depozitul la distanță...",
+      "IDS_E_PULLCHANGED": "Upstream-ul ramurii s-a modificat de la pornirea comenzii „pull”, așa că nu s-a descărcat nimic. Efectuați din nou comanda „pull”.",
+      "IDS_PW_OUT_PUSHMAYBE": "Este posibil ca trimiterea să fi ajuns la serverul la distanță înainte de a fi oprită. Rulați Fetch pentru a vedea ce conține acum serverul la distanță.",
+      "IDS_PW_NOCANCEL_PULL": "Această comandă „pull” nu poate fi oprită în siguranță din cauza setării Git %s. Se va finaliza automat."
     },
     "slovak": {
       "IDS_M_UNDO_NAMED": "&Späť: %s\\tCtrl+Z",
@@ -2029,7 +2051,12 @@
       "IDS_PW_BG_TIP": "Skryť toto okno. Lišta v spodnej časti okna Git ďalej zobrazuje priebeh; Zobraziť > Priebeh operácie okno znova otvorí.",
       "IDS_E_PULLBRANCHMOVED": "Aktuálna vetva už nie je %s, preto sa nič nestiahlo. Spustite Pull znova pre vetvu, ktorá je teraz aktívna.",
       "IDS_PW_CONTACT_ANY": "Nadväzovanie spojenia so vzdialeným repozitárom...",
-      "IDS_L_PICKCHECKOUT": "Vetva alebo značka pre checkout:"
+      "IDS_L_PICKCHECKOUT": "Vetva alebo značka pre checkout:",
+      "IDS_PW_ST_LFSCHECKOUT": "Vložiť súbory Git LFS do pracovného stromu",
+      "IDS_E_PULLCHANGED": "Upstream vetvy sa od spustenia Pull zmenil, preto sa nič nestiahlo. Spustite Pull znova.",
+      "IDS_PW_RESTORING": "Vracanie vašich lokálnych zmien pred zastavením...",
+      "IDS_PW_OUT_PUSHMAYBE": "Push sa mohol dostať na vzdialený server skôr, ako bol zastavený. Spustite Fetch a uvidíte, čo je teraz na vzdialenom serveri.",
+      "IDS_PW_NOCANCEL_PULL": "Tento Pull nie je možné bezpečne zastaviť kvôli nastaveniu Git %s. Dokončí sa sám."
     },
     "spanish": {
       "IDS_M_UNDO_NAMED": "&Deshacer %s\\tCtrl+Z",
@@ -2151,13 +2178,16 @@
       "IDS_PW_PH_COUNT": "Recuento de objetos",
       "IDS_PW_ELAPSED": "%s transcurrido",
       "IDS_PW_DONE": "%s finalizado.",
-      "IDS_PW_RESTORING": "Sus cambios locales se recuperan antes de que se detenga.",
+      "IDS_PW_RESTORING": "Recuperando sus cambios locales antes de detenerse...",
       "IDS_G_O_RECENT": "Repositorios re&cientes recordados:",
       "IDS_G_O_RESTORETABS": "&Volver a abrir las pestañas del repositorio de la última sesión",
       "IDS_PW_BG_TIP": "Ocultar esta ventana. La barra de la parte inferior de la ventana de Git sigue mostrando el progreso; Ver > Progreso de la operación vuelve a mostrar la ventana.",
       "IDS_E_PULLBRANCHMOVED": "La rama actual ya no es %s, por lo que no se ha descargado nada. Vuelva a hacer pull para la rama que tiene ahora activa.",
       "IDS_PW_MESSAGE_HOOK": "Un hook ha enviado un mensaje. Se muestra a continuación.",
-      "IDS_PW_CONTACT_ANY": "Conectando con el repositorio remoto..."
+      "IDS_PW_CONTACT_ANY": "Conectando con el repositorio remoto...",
+      "IDS_E_PULLCHANGED": "El upstream de la rama ha cambiado desde que se inició el pull, por lo que no se ha descargado nada. Vuelva a hacer pull.",
+      "IDS_PW_OUT_PUSHMAYBE": "Es posible que el «push» haya llegado al servidor remoto antes de que se detuviera. Ejecute Fetch para ver qué contiene ahora el servidor remoto.",
+      "IDS_PW_NOCANCEL_PULL": "Este pull no se puede detener de forma segura debido a la configuración de Git %s. Finalizará por sí solo."
     }
   }
 }

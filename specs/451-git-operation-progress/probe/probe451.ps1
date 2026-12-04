@@ -185,6 +185,20 @@ function Icon-Hue([string]$Shot, [int]$Y0 = 34, [int]$Y1 = 70) {
     }
     finally { $b.Dispose() }
 }
+# how far the icon column's pixels go from its background (the corner pixel): a quiet grey icon
+# has no hue, but it is there (review 451 N7: a missing icon passed as 'quiet')
+function Icon-Contrast([string]$Shot, [int]$Y0, [int]$Y1) {
+    $f = Join-Path $ShotDir ($Shot -replace '^shot ', '')
+    if (-not (Test-Path -LiteralPath $f)) { return -1 }
+    $b = [Drawing.Bitmap]::FromFile($f)
+    try {
+        $bg = $b.GetPixel(12, $Y0); $lb = ($bg.R + $bg.G + $bg.B) / 3; $best = 0
+        for ($x = 12; $x -lt 38; $x++) { for ($y = $Y0; $y -lt [Math]::Min($Y1, $b.Height); $y++) {
+                $c = $b.GetPixel($x, $y); $d = [Math]::Abs(($c.R + $c.G + $c.B) / 3 - $lb); if ($d -gt $best) { $best = $d } } }
+        return [int]$best
+    }
+    finally { $b.Dispose() }
+}
 function HueText($c) { if ($null -eq $c) { return '<none>' }; return ('#{0:X2}{1:X2}{2:X2}' -f $c.R, $c.G, $c.B) }
 function Close-Pw([IntPtr]$W) { if ($W -ne [IntPtr]::Zero -and [Drv098f]::IsWindow($W)) { [void](PwClick $W $PwId.BtnClose); [void](Wait-Until { -not [Drv098f]::IsWindow($W) } 3) } }
 
@@ -294,8 +308,9 @@ try {
     # the heading keeps the operation's icon, quiet (UX review 451); the note's Info icon is blue
     $hue = if ($shot) { Icon-Hue $shot 34 64 } else { $null }
     $hue2 = if ($shot) { Icon-Hue $shot 64 140 } else { $null }
-    $quiet = $null -ne $hue -and ([Math]::Max($hue.R, [Math]::Max($hue.G, $hue.B)) - [Math]::Min($hue.R, [Math]::Min($hue.G, $hue.B))) -lt 40
-    Row 'FETCH-CANCEL-ICON' 'the cancelled view: a quiet heading icon, the note''s Info icon painted blue' (V ($quiet -and $null -ne $hue2 -and $hue2.B -gt $hue2.R + 40)) ("heading icon {0}; note icon {1}" -f (HueText $hue), (HueText $hue2))
+    $present = if ($shot) { Icon-Contrast $shot 34 64 } else { -1 }
+    $quiet = $null -ne $hue -and ([Math]::Max($hue.R, [Math]::Max($hue.G, $hue.B)) - [Math]::Min($hue.R, [Math]::Min($hue.G, $hue.B))) -lt 40 -and $present -gt 40
+    Row 'FETCH-CANCEL-ICON' 'the cancelled view: a quiet heading icon, the note''s Info icon painted blue' (V ($quiet -and $null -ne $hue2 -and $hue2.B -gt $hue2.R + 40)) ("heading icon {0}, contrast to the background {1}; note icon {2}" -f (HueText $hue), $present, (HueText $hue2))
     Row 'FETCH-CANCEL' 'Cancel while Git waits for the server' (V ($clicked -and $stopSec -le 5 -and $unchanged -and $gitLeft -eq 0 -and $stays -and (PwText $pw $PwId.Heading) -like 'Fetch was cancelled*' -and (PwText $pw $PwId.Note) -like 'Nothing was changed*')) ("clicked {0}; stopped in {1:N1} s; '{2}' seen; {3}; origin/main unchanged {4}; git.exe left {5}; window stays {6}; {7}" -f $clicked, $stopSec, $stoppingSeen, (Tail $d2 320), $unchanged, $gitLeft, $stays, $shot)
     Close-Pw $pw
     Slow 0 10000000

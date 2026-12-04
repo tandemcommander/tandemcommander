@@ -255,7 +255,7 @@ static void TestGitStepKinds451()
     CHECK(SalGitStepKindOf({"--no-pager"}) == sgstOther);
     // cancellable: only the steps that talk to a remote; never a local write, never one "git pull" (D3, FR-017)
     CHECK(SalGitStepIsNetwork(sgstFetch) && SalGitStepIsNetwork(sgstPush) && SalGitStepIsNetwork(sgstClone));
-    CHECK(SalGitStepIsNetwork(sgstLfsPull) && SalGitStepIsNetwork(sgstSubmoduleUpdate));
+    CHECK(!SalGitStepIsNetwork(sgstLfsPull) && SalGitStepIsNetwork(sgstLfsFetch) && SalGitStepIsNetwork(sgstSubmoduleUpdate));
     CHECK(!SalGitStepIsNetwork(sgstPull) && !SalGitStepIsNetwork(sgstStashPush) && !SalGitStepIsNetwork(sgstStashPop));
     CHECK(!SalGitStepIsNetwork(sgstCommit) && !SalGitStepIsNetwork(sgstMerge) && !SalGitStepIsNetwork(sgstOther));
     CHECK(SalGitStepHooks(sgstCommit).size() == 4 && std::string(SalGitStepHooks(sgstPush)[0]) == "pre-push");
@@ -441,10 +441,22 @@ static void TestGitPullPlan451()
     CHECK(!SalGitPullPlan(s, sgpaMerge, "origin", "main:main").TwoSteps);
     CHECK(!SalGitPullPlan(s, sgpaRebase, "origin", "+main").TwoSteps);
     // Git's booleans: an integer is one (submodule.recurse=2 is true)
-    CHECK(SalGitConfigBool("2") == 1 && SalGitConfigBool("-1") == 1 && SalGitConfigBool("10k") == 1 && SalGitConfigBool("00") == 0);
+    CHECK(SalGitConfigBool("2") == 1 && SalGitConfigBool("-1") == 1 && SalGitConfigBool("10k") == 1 && SalGitConfigBool("-0") == 0);
+    // round 2: only the plain decimal form; Git's other readings (octal, hex, out of range) are -1
+    CHECK(SalGitConfigBool(" 1") == -1 && SalGitConfigBool("0x10") == -1 && SalGitConfigBool("08") == -1 && SalGitConfigBool("00") == -1);
+    CHECK(SalGitConfigBool("2g") == -1 && SalGitConfigBool("2147483648") == -1 && SalGitConfigBool("99999999999999999999") == -1);
+    CHECK(SalGitConfigBool("2047m") == 1 && SalGitConfigBool("-2147483648") == 1 && SalGitConfigBool("2147483647") == 1);
     CHECK(SalGitConfigBool("2x") == -1 && SalGitConfigBool("+") == -1 && SalGitConfigBool("interactive") == -1);
     s.SubmoduleRecurse = "2";
     CHECK(SalGitPullPlan(s, sgpaMerge, "origin", "main").Why == "submodule.recurse");
+    s.SubmoduleRecurse = " 1"; // Git: true; not known here - one pull
+    CHECK(SalGitPullPlan(s, sgpaMerge, "origin", "main").Why == "submodule.recurse");
+    s.SubmoduleRecurse = "false";
+    CHECK(SalGitPullPlan(s, sgpaMerge, "origin", "main").TwoSteps);
+    s.SubmoduleRecurse.clear();
+    s.PullRebase = "08"; // Git refuses it: the pull itself says so
+    CHECK(!SalGitPullPlan(s, sgpaConfig, "origin", "main").TwoSteps);
+    s.PullRebase.clear();
     // a boolean key set to nothing is false, not unset
     c = SalGitPullConfigFromList(GitConfigList451({"pull.ff\n", "branch.main.rebase\n", "pull.rebase\ntrue", "pull.autostash\n",
                                                    "rebase.autostash\ntrue", "branch.main.merge\nrefs/heads/main", "branch.main.remote\norigin"}),

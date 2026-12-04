@@ -74,7 +74,8 @@ maps** (custom refspec `main:refs/remotes/origin/mymain` + `pull origin main` st
 Without `GIT_REFLOG_ACTION` the remote-tracking ref's reflog says `fetch ... origin main:
 fast-forward` instead of `pull ...: fast-forward` (exp6 §1; needs `core.logAllRefUpdates`).
 
-**Between A and B (local reads on the worker):** `MH = git rev-parse FETCH_HEAD` (the for-merge
+**Between A and B (local reads on the worker):** (as implemented after review 451: the FETCH_HEAD
+file's line not marked `not-for-merge`, contracts/git-steps.md §6.4) `MH = git rev-parse FETCH_HEAD` (the for-merge
 line is always first, exp6 §3: `zzz` before `aaa`/`bbb`/`main` marked `not-for-merge`);
 `canFf = merge-base --is-ancestor HEAD MH`; `upToDate = merge-base --is-ancestor MH HEAD`;
 `diverged = !canFf && !upToDate`.

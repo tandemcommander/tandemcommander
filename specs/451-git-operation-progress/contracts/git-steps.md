@@ -32,9 +32,13 @@ A step's class decides two things:
 | `add` before a commit | write | Stage the changes | – |
 | `checkout` / `switch` | write | Check out %s | – |
 | `clone` | network | Clone into %s | – |
-| `lfs fetch` / `lfs pull` / `lfs push` / `lfs prune` | network | Download / Upload Git LFS files / Prune old Git LFS content | – |
+| `lfs fetch` / `lfs push` | network | Download / Upload Git LFS files | – |
+| *Pull LFS Content* = `lfs fetch` (network) + `lfs checkout` (write; review 451: `lfs pull` checks files out and was killed inside its checkout) | network, then write | Download Git LFS files / Put the Git LFS files into the working tree | – |
+| `lfs prune` | write (deletes local objects; the code's class) | Prune old Git LFS content | – |
 | Undo | write | Undo %s | – |
 | any other step | the job's class | the operation's name (one step) or Run git %s | – |
+
+Known differences of *Pull LFS Content* from `git lfs pull` (review 451 round 3, git-lfs 3.7.1): with `lfs.fetchinclude` / `lfs.fetchexclude` set, `lfs checkout` prints `Skipped checkout for "<file>", content not local.` for each excluded file (the output only; the end state and exit code are the same); when the download fails part-way, nothing is checked out (`lfs pull` checks out what did download) - run it again.
 
 Step states: pending, running, done, failed, skipped (not started), **stopped** (it ran and Cancel
 ended it - probe 451 showed a cancelled download as "skipped").
@@ -101,16 +105,26 @@ The two steps are exactly the children `git pull` runs (research/pull-two-step.m
    unborn branch, an operation in progress or unmerged files; `submodule.recurse` true; a
    `remote.<r>.fetch` value of the remote that does not write under `refs/remotes/`; no branch
    given and (another remote than the branch's, or not exactly one `branch.<b>.merge`); a branch
-   given as `HEAD`, `refs/...`, `heads/...`, `tags/...`, `remotes/...`; a value Git would not accept
+   given as `HEAD`, `refs/...`, `heads/...`, `tags/...`, `remotes/...` or anything but a plain branch
+   name (`main:main`, `+main`, a pattern - `SalGitPullPlainBranch`); a value Git would not accept
    as the plug-in reads it (`pull.rebase` / `branch.<b>.rebase` other than a boolean, `merges`,
    `m` - so `interactive`; `pull.ff` other than a boolean or `only`; the autostash settings not
-   booleans); no flag and neither `pull.rebase` nor `pull.ff` set; the rebase path without an
+   booleans - a boolean is true / yes / on / false / no / off, an empty value (false) or a plain
+   decimal integer within int, anything else (` 1`, `0x10`, `08`) is "not known" and gives one
+   pull; `submodule.recurse` set to anything but false); no flag and neither `pull.rebase` nor `pull.ff` set; the rebase path without an
    autostash on a dirty tracked tree (the pull refuses before it fetches).
 3. **Step A** (network, cancellable): `git fetch --update-head-ok --progress --end-of-options <R>
-   [<B>]`. On the rebase path the step first reads the fork point:
-   `git merge-base --fork-point <refs/remotes/<R>/<B> or the upstream> refs/heads/<b>`.
+   [<B>]`. Its `Prepare` first reads again what the plan read from the tab's last refresh and
+   fails the step (nothing fetched) when it changed: the checked-out branch (`symbolic-ref`),
+   unmerged files (`ls-files -u`) and `MERGE_HEAD` (with pull's own words), the branch's upstream
+   when no branch was given, and on the rebase path without an autostash a clean tree
+   (`diff [--cached] --quiet --no-ext-diff --ignore-submodules`, both messages as pull prints
+   them). On the rebase path it then reads the fork point as pull does:
+   `git merge-base --fork-point <refs/remotes/<R>/<B> or the upstream> <b>` (the short name).
 4. **Step B** (write, not cancellable), decided on the worker after step A
-   (`CGcJobStep::Prepare`): `MH = rev-parse FETCH_HEAD^{commit}`,
+   (`CGcJobStep::Prepare`): `MH` = the one line of the FETCH_HEAD file (`rev-parse --git-path
+   FETCH_HEAD`) not marked `not-for-merge` (`SalGitFetchHeadMergeOids`; none or several: the step
+   fails with pull's words),
    `canFf = merge-base --is-ancestor HEAD MH`, and for the rebase path whether the fork point is an
    ancestor of `MH`. Then
    - rebase path, fast-forward possible or only allowed:
