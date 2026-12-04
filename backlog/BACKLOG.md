@@ -279,7 +279,6 @@ Last triaged: 2026-12-04
 | [Find a Windows build where plug-in checkbox labels draw black in Dark](items/dark-checkbox-labels-find-windows-build/desc.md) | person-step | 4 | other-plugins | manual | 2026-12-01 |
 | [Release checklist line of feature 425 shows a garbled Czech folder name](items/release-checklist-line-of-feature-425-shows-a-garbled-czech/desc.md) | bug | 2 | tooling | review:440 | 2026-12-01 |
 | [A WebView2 helper-process exit closes the web viewers and drops the keeper](items/a-webview2-helper-process-exit-closes-the-web-viewers-and/desc.md) | bug | 4 | webview | manual | 2026-12-03 |
-| [The rendering-engine keeper leaves SmartScreen reputation checking on](items/the-rendering-engine-keeper-leaves-smartscreen-reputation/desc.md) | bug | 6 | webview | manual | 2026-12-03 |
 | [Git Client: Clean of untracked files and a Recovery view](items/git-client-clean-of-untracked-files-and-a-recovery-view/desc.md) | feature | 5 | git-client | leftover:449 | 2026-12-04 |
 | [Git Client: compact toolbar and Open in New Window for a repository tab](items/git-client-compact-toolbar-and-open-in-new-window-for-a/desc.md) | improvement | 2 | git-client | leftover:449 | 2026-12-04 |
 | [Git Client: Git LFS locks](items/git-client-git-lfs-locks/desc.md) | feature | 2 | git-client | leftover:449 | 2026-12-04 |
