@@ -17,6 +17,9 @@
 - Q: Is a native (non-WebView2) viewer part of the fix? → A: No - the maintainer said in the planning conversation that it is not wanted now (autonomous run: item - the conversation note recorded with the item's input).
 - Q: Rename the made-up hosts to `*.localhost` or move to a custom scheme instead of turning reputation checking off? → A: No; the measured cause is reputation checking, and turning it off on every controller removes the wait without changing the page's origin (measured: content at +57 ms with a 2.7 s lookup); the alternatives are compared in `research.md` (autonomous run: conservative - changes least, keeps the origin, the content policy and the interception as they are).
 - Q: Does the run add a Release log of the view phases or a "starting the engine" text in the empty window (the item's optional step D)? → A: No; a log file is stored data and a new text is a new UI string - both add risk the maintainer's stability goal does not ask for; recorded as a limit (autonomous run: item - Approach D says "only if they add no risk").
+- Q: What moment counts as "the content" for the 0.5 s target, without adding a log to the product? → A: The page's own request for its content in the engine's network log - `text` for the Code Viewer, `doc.html` for the Markdown Viewer - converted to wall-clock time and compared with the moment the probe posts F3 (autonomous run: conservative - measurable on any build, before and after, with no product change).
+- Q: How is FR-004 (an older instance running at the same time) tested? → A: The build before the change (0.4.0's arguments and settings) runs with its engine started, then this build views files in the same engine data folder; pass = this build's viewers show content as the same-version pair does today, and the older instance's viewers keep working (autonomous run: item - Approach B asks for exactly this check).
+- Q: How many quick views does the keeper race (Edge Cases, second bullet) need? → A: Ten F3 views in quick succession right after the program starts (the keeper arms during the first), none with a SmartScreen request (autonomous run: conservative - enough to make an unlucky interleaving visible, short enough for every probe run).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -95,7 +98,8 @@ Zoom, colour schemes, find, next / previous file, Markdown links and the copy co
 ### Measurable Outcomes
 
 - **SC-001**: With the made-up host's lookup slowed to at least 5 s, F3 to content is under 0.5 s on 3 of 3 Code Viewer views and on the Markdown view (before: about 2 s each).
-- **SC-002**: Zero SmartScreen requests in the engine's network log over at least five views, keeper on and off (before: requests on the first views).
+- **SC-002**: Zero SmartScreen requests in the engine's network log over at least five views, keeper on and off, and over ten quick views right after start (before: requests on the first views).
+- **SC-005**: With the build before the change running and its engine started in the same engine data folder, this build's views show their content as today and the older instance's views keep working.
 - **SC-003**: Every regression-probe row that passed on the build before the change passes after it.
 - **SC-004**: The engine keeps running after the last viewer is closed (keeper on) and the first view after the engine is killed works.
 
