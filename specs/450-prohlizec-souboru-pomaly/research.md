@@ -14,7 +14,7 @@ hidden controller; turn it off on every controller through one shared rule.
 **Rationale**:
 
 - The viewers' host (`ApplyControllerReady`, `src/common/webhost/webhost.cpp`) sets
-  `ICoreWebView2Settings8::put_IsReputationCheckingRequired(FALSE)` since feature 085.
+  `ICoreWebView2Settings8::put_IsReputationCheckingRequired(FALSE)` since the lockdown of feature 021.
 - The keeper (`CTcWebKeeper::ControllerReady`, `src/common/webhost/webkeeper.cpp`) applies no
   setting at all; its controller keeps the default `TRUE`.
 - With the keeper armed, the engine sends every view's address to
@@ -26,7 +26,7 @@ hidden controller; turn it off on every controller through one shared rule.
 - So the setting is effectively per engine data folder: one controller with it on turns it on
   for the others. The fix must reach every controller, and a rule that lives in one function
   called by every creator is the only form that cannot drift again (the drift is exactly what
-  happened between 085's host and the keeper).
+  happened between the host's lockdown and the keeper, which feature 065 added and 070 moved into the shared host).
 
 **Alternatives considered**:
 
@@ -76,7 +76,7 @@ speculative lookup, which runs beside the navigation and does not gate it).
 
 ## R3 - Runtimes without `ICoreWebView2Settings8`
 
-**Decision**: skip the setting when the interface is missing (as 085 does), read it back when it
+**Decision**: skip the setting when the interface is missing (as the host has done since 021), read it back when it
 is there; a debug build traces a mismatch.
 
 **Rationale**: the interface exists since runtime 1.0.1245 (2022); the product's minimum is
@@ -90,7 +90,7 @@ done; the program's arguments do not carry a SmartScreen switch (and R2 forbids 
 declared in the internal, WRL-only `webenvopts.h` next to `TcWebBuildEnvOptions()` (the one
 place for things every web view of the data folder must agree on). The keeper calls it right
 after it gets its web view, before it registers handlers or suspends; the host calls it inside
-its settings lockdown in place of the 085 lines.
+its settings lockdown in place of the 021 lines.
 
 **Rationale**: the keeper is created during the first view (the measured race of the
 Edge Cases): the earlier its setting is written, the shorter the time during which a viewer's

@@ -77,15 +77,24 @@ already been used in the session.
    at its entry point.
 
 2. **One browser-arguments set** — `AdditionalBrowserArguments` apply only
-   when the browser process *starts*; arguments passed by environments
-   created after that are **silently ignored**. Since feature 081 the set has
+   when the browser process *starts*. An environment created later in the same
+   data folder with **different** arguments is **not** silently ignored, as
+   this contract said until feature 450: measured there (runtime 158, two
+   instances of the program sharing the folder, the second one's set differing
+   by one `--host-resolver-rules` switch), the second instance's viewer reported
+   the engine as unavailable (`IDS_ENGINE_UNAVAILABLE`) and closed, in both
+   orders; with identical sets both worked. So **changing the set breaks the
+   viewers of whichever version starts its engine second while an older version
+   runs** — weigh that before extending it (450 left its resolver rule out for
+   this reason, `specs/450-prohlizec-souboru-pomaly/research.md` R2). Since feature 081 the set has
    exactly one definition in the tree: **`TcWebBrowserArguments()` in
    `src/common/webhost/webhost.cpp`**, declared in the COM-free `webhost.h` and
    used by the viewer surfaces and by both keepers. (Before 081 the literal was
    written out three times — in mdview's own host, in `webhost.cpp` and in
    `webkeeper.cpp`, whose comment claimed to include the one definition but did
-   not.) Guard: `rg -c "disable-features=msWebOOUI" src/` must report exactly
-   one file. Current set:
+   not.) Guard: the literal `disable-features=msWebOOUI` occurs in exactly one
+   file of `src/` - checked on every build by `tools/check_webview_settings.py`
+   (450; before, a person ran `rg`). Current set:
 
    ```
    --disable-background-networking --disable-sync --disable-component-update
@@ -123,8 +132,9 @@ already been used in the session.
      (`IDS_ENGINE_UNAVAILABLE`) and closes, until the other instance closes.
      Accepted.
 
-   Guard: `rg -c "put_IsCustomCrashReportingEnabled" src/ --glob '!src/common/dep/**'`
-   must report exactly one file.
+   Guard: `put_IsCustomCrashReportingEnabled` and `put_AdditionalBrowserArguments`
+   occur in exactly one file of `src/` (without `src/common/dep/`) -
+   `tools/check_webview_settings.py`, every build (450).
 
 3. **Per-controller settings stay per-plugin** — security lockdown, script
    enablement, zoom, resource interception are configured on each plugin's
@@ -133,6 +143,28 @@ already been used in the session.
    WebGPU plugin may enable scripts on *its* controllers. Choose your own
    controller settings deliberately — the lockdown is per-WebView, the
    process tree is shared.
+
+   **Except the settings that act on the whole data folder** (feature 450,
+   GitHub #38; contract
+   `specs/450-prohlizec-souboru-pomaly/contracts/webhost-datafolder-settings.md`).
+   Some settings are per controller in the API but per data folder in effect:
+   **reputation (SmartScreen) checking** is on for every web view of the
+   folder as soon as one controller leaves it at its default `TRUE`. Measured
+   in 450: the keeper's hidden controller set nothing, so with the keeper armed
+   every viewer navigation waited on a lookup of its made-up host (cut at 2 s;
+   with a slow DNS server every view showed an empty window for 2 s) and its
+   address went to `nav-edge.smartscreen.microsoft.com` — although the viewers'
+   own controllers had it off since 021. Such settings have **one function**,
+   `TcWebApplyDataFolderSettings()` (`webhost.cpp`, declared in the internal
+   `webenvopts.h`), and **every creator of a controller calls it** as soon as
+   it has the web view: the host in `ApplyControllerReady`, the keeper first
+   thing in `ControllerReady`. A new setting of this kind goes into that
+   function, never into one creator. Guard: `tools/check_webview_settings.py`
+   (every build) fails when `put_IsReputationCheckingRequired` is written
+   anywhere else or when a file that calls `CreateCoreWebView2Controller`
+   does not call the function. An *older* instance running at the same time
+   (0.4.0 and before, whose keeper sets nothing) still turns SmartScreen on
+   for the folder while it runs, when it started the engine first (measured in 450).
 
    One navigation rule is **not** per-plugin: the shared host cancels every
    navigation away from the plugin's own document and hands it to
@@ -172,7 +204,9 @@ already been used in the session.
    - hidden, never-shown `WS_EX_TOOLWINDOW` window on the main thread
      (STA + message pump; WebView2 objects are bound to their creating
      thread);
-   - environment + controller via the shared options helper;
+   - environment + controller via the shared options helper; first thing
+     once it has the web view, `TcWebApplyDataFolderSettings()` (450 - the
+     keeper is a web view of the data folder like any other; see 3);
      `put_IsVisible(FALSE)`, best-effort `TrySuspend` +
      `MemoryUsageTargetLevel(LOW)` (QueryInterface, skip if unavailable);
    - never navigates, never focused, invisible to Alt+Tab/taskbar;

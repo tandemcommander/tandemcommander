@@ -13,3 +13,9 @@
 // AdditionalBrowserArguments = TcWebBrowserArguments(), IsCustomCrashReportingEnabled = TRUE.
 // See webhost.cpp for why each is set and why there is only one builder.
 Microsoft::WRL::ComPtr<CoreWebView2EnvironmentOptions> TcWebBuildEnvOptions();
+
+// Feature 450: applies the per-controller settings that act on the whole engine data folder
+// (reputation / SmartScreen checking off). Every creator of a controller calls it as soon as it
+// has the web view - the host and the keeper; tools/check_webview_settings.py checks it.
+// Returns true when every setting is in force (read back). See webhost.cpp.
+bool TcWebApplyDataFolderSettings(ICoreWebView2* webview);

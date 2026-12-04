@@ -1,0 +1,22 @@
+pair probe 450: order old-first
+  old: D:\Projects\tandemcommander\specs\450-prohlizec-souboru-pomaly\probe\..\..\..\build\tandemcommander\Debug_x64_before450\tandemcommander.exe
+  new: D:\Projects\tandemcommander\specs\450-prohlizec-souboru-pomaly\probe\..\..\..\build\tandemcommander\Debug_x64\tandemcommander.exe
+  F3 a.txt (old-1-a.txt): window after 48 ms
+CHECK no dialog old first view: PASS 
+  [old] 7 engine processes: 11796:browser, 22444:gpu-process, 22592:utility, 31700:utility, 41296:renderer, 51584:renderer, 54008:crashpad-handler
+  F3 b.txt (new-1-b.txt): window after 48 ms
+CHECK no dialog new first view: PASS 
+  [new (own engine processes; 0 = it uses the shared tree)] 0 engine processes: 
+  F3 c.md (new-2-c.md): window after 46 ms
+CHECK no dialog new Markdown view: PASS 
+  F3 a.txt (old-2-a.txt): window after 62 ms
+CHECK no dialog old view after the other instance: PASS 
+CHECK registry restored: PASS 
+PROBE: PASS
+net-log (F3 -> content, informational - an older keeper turns SmartScreen on for the folder):
+  old-1-a.txt              code F3 -> content 2238 ms
+  new-1-b.txt              code F3 -> content 2096 ms
+  new-2-c.md               md   F3 -> content 2071 ms
+  old-2-a.txt              code F3 -> content 2048 ms
+  SmartScreen requests: 4 (https://data-edge.smartscreen.microsoft.com/api/browser/edge/data/settings/3, https://nav-edge.smartscreen.microsoft.com/api/browser/edge/navigate/3)
+probe exit 0

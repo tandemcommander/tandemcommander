@@ -1,0 +1,10 @@
+pair probe: order=old-first
+  F3 a.txt: window after 74 ms, title '' at 10:37:23.195
+  [A after F3] viewers=3 dialogs=0 
+  [A] 7 engine processes: 38628:renderer, 44152:utility/NetworkService, 51664:browser, 52288:crashpad-handler, 52584:gpu-process, 52980:renderer, 53164:utility/StorageService
+  F3 b.txt: window after 76 ms, title 'C:\Users\pavel\AppData\Local\Temp\claude\s\965404219136\scratchpad\f3probe\fx\b.txt [Plain Text] - Prohl°ßeü k¢du' at 10:37:31.799
+  [B after F3] viewers=1 dialogs=1 Code Viewer
+  [B] 0 engine processes: 
+  F3 a.txt: window after 61 ms, title 'C:\Users\pavel\AppData\Local\Temp\claude\s\965404219136\scratchpad\f3probe\fx\a.txt [Plain Text] - Prohl°ßeü k¢du' at 10:37:39.065
+  [A second F3] viewers=1 dialogs=0 
+done

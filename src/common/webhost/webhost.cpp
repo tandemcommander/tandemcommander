@@ -123,6 +123,39 @@ ComPtr<CoreWebView2EnvironmentOptions> TcWebBuildEnvOptions()
     return options;
 }
 
+// The ONE place of the per-controller settings that act on the whole engine data folder
+// (feature 450, GitHub #38; contract specs/450-prohlizec-souboru-pomaly/contracts/
+// webhost-datafolder-settings.md). Every creator of a controller calls it - the viewers' host
+// in ApplyControllerReady() below and the keeper in CTcWebKeeper::ControllerReady() - and
+// tools/check_webview_settings.py fails the build when a creator does not.
+//
+// Reputation checking (SmartScreen): the API sets it per controller, but the engine applies it
+// to every web view of the data folder as soon as one of them leaves it on (measured in 450:
+// with the keeper's controller at its default TRUE, every viewer navigation waited on a name
+// lookup of the made-up host - cut at 2 s - and sent the address to Microsoft; with the keeper
+// off, none did). Off since the lockdown of feature 021; PRIVACY.md (083) says SmartScreen checks are off.
+// Returns true when the setting is in force (read back); false on a runtime without
+// ICoreWebView2Settings8 - the view goes on, there is no other way to switch it off.
+bool TcWebApplyDataFolderSettings(ICoreWebView2* webview)
+{
+    if (webview == NULL)
+        return false;
+    ComPtr<ICoreWebView2Settings> st;
+    if (FAILED(webview->get_Settings(&st)) || !st)
+        return false;
+    ComPtr<ICoreWebView2Settings8> st8;
+    if (FAILED(st.As(&st8)) || !st8)
+        return false;
+    st8->put_IsReputationCheckingRequired(FALSE);
+    BOOL required = TRUE;
+    if (FAILED(st8->get_IsReputationCheckingRequired(&required)) || required)
+    {
+        TRACE_E("TcWebApplyDataFolderSettings: reputation checking is still required");
+        return false;
+    }
+    return true;
+}
+
 static std::wstring TcWebUserDataFolderFromProgram; // feature 428 (TcWebSetUserDataFolder)
 
 static bool TcWebUserDataFolderIsRefused = false;
@@ -351,9 +384,10 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
         ComPtr<ICoreWebView2Settings6> st6;
         if (SUCCEEDED(st.As(&st6)) && st6)
             st6->put_IsSwipeNavigationEnabled(FALSE);
-        ComPtr<ICoreWebView2Settings8> st8;
-        if (SUCCEEDED(st.As(&st8)) && st8)
-            st8->put_IsReputationCheckingRequired(FALSE);
+        // Reputation (SmartScreen) checking acts on the whole engine data folder: the one shared
+        // rule below, also called by the keeper (feature 450, GitHub #38).
+        if (!TcWebApplyDataFolderSettings(wv))
+            TRACE_I(impl->cfg.TraceName << ": the data-folder settings are not all in force (older runtime?)");
         AssertLockdown(impl, st.Get());
     }
 
