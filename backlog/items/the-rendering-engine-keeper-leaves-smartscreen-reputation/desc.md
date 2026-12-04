@@ -2,12 +2,12 @@
 title: The rendering-engine keeper leaves SmartScreen reputation checking on
 type: bug
 status: new
-severity: 4
+severity: 6
 area: webview
 source: manual
 who: agent
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 verified: -
 effort: S
 feature: -
@@ -50,6 +50,16 @@ By reading at 202f93dc, not measured:
 - Found during the analysis of GitHub issue #38 (item
   `prohlizec-souboru-pomaly`).
 
+**Measured 2026-12-04** (net-logs of a Release build, WebView2 158.0.4370.45;
+method and outputs in `backlog/items/prohlizec-souboru-pomaly/evidence/`):
+with the keeper armed, F3 on a `.txt` sends
+`POST https://nav-edge.smartscreen.microsoft.com/api/browser/edge/navigate/3`
+(and `data-edge.../data/settings/3`) on the first and second view; with the
+Code Viewer's `KeepReady=0` no SmartScreen request at all. With reputation
+on, each navigation also waits for a host resolution of the made-up host
+(cut at 2 s) - the measured cause of GitHub #38. The premise is therefore
+confirmed: the keeper does matter although it never navigates.
+
 ## Expected
 
 Every web view the product creates, the keeper's included, has reputation
@@ -68,11 +78,14 @@ again (contract `architecture/11-webview2-integration.md`).
 
 ## Notes
 
-Severity 4 (lower value while unverified): if confirmed, a public privacy
-claim is false and navigations may wait on the network; nothing is lost.
+Severity 6 (raised 2026-12-04 from 4, confirmed by measurement): a public
+privacy claim is false and every navigation waits on DNS for the made-up
+host; nothing is lost. Fixed as part of `prohlizec-souboru-pomaly` (the
+maintainer's decision of 2026-12-04 there).
 Also check whether runtimes older than `ICoreWebView2Settings8` (no setting
 at all) need a mention in `PRIVACY.md`.
 
 ## Log
 
 - 2026-12-03 — created (source manual)
+- 2026-12-04 — confirmed by measurement 2026-12-04 (SmartScreen requests with the keeper armed, none without); severity 4 -> 6; to be fixed within prohlizec-souboru-pomaly

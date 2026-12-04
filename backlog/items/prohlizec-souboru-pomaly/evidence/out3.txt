@@ -1,0 +1,15 @@
+F3 probe: D:\Projects\tandemcommander\build\tandemcommander\Release_x64\tandemcommander.exe
+  WEBVIEW2_USER_DATA_FOLDER=C:\Users\pavel\AppData\Local\Temp\claude\s\965404219136\scratchpad\f3probe\udf3
+  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--disable-background-networking --disable-sync --disable-component-update --disable-features=msWebOOUI,msPdfOOUI --log-net-log=C:\Users\pavel\AppData\Local\Temp\claude\s\965404219136\scratchpad\f3probe\netlog3.json --enable-features=DnsOverHttps:Fallback/false/Templates/https%3A%2F%2F10.255.255.1%2Fdns-query
+  app pid 47344
+  [after start] 0 engine processes: 
+  F3 a.txt: window after 59 ms, title '' at 10:18:45.136
+  [round 1, viewer open] 7 engine processes: 17504:gpu-process, 19236:renderer, 20404:utility/StorageService, 3960:renderer, 41404:utility/NetworkService, 44860:crashpad-handler, 47940:browser
+  [round 1, viewer closed] 6 engine processes: 17504:gpu-process, 19236:renderer, 20404:utility/StorageService, 41404:utility/NetworkService, 44860:crashpad-handler, 47940:browser
+  F3 b.txt: window after 62 ms, title 'C:\Users\pavel\AppData\Local\Temp\claude\s\965404219136\scratchpad\f3probe\fx\b.txt [Plain Text] - Prohlížeč kódu' at 10:18:54.528
+  [round 2, viewer open] 7 engine processes: 17504:gpu-process, 19236:renderer, 20404:utility/StorageService, 24068:renderer, 41404:utility/NetworkService, 44860:crashpad-handler, 47940:browser
+  [round 2, viewer closed] 6 engine processes: 17504:gpu-process, 19236:renderer, 20404:utility/StorageService, 41404:utility/NetworkService, 44860:crashpad-handler, 47940:browser
+  F3 a.txt: window after 63 ms, title 'C:\Users\pavel\AppData\Local\Temp\claude\s\965404219136\scratchpad\f3probe\fx\a.txt [Plain Text] - Prohlížeč kódu' at 10:19:03.865
+  [round 3, viewer open] 7 engine processes: 17504:gpu-process, 19236:renderer, 20404:utility/StorageService, 41404:utility/NetworkService, 43812:renderer, 44860:crashpad-handler, 47940:browser
+  [round 3, viewer closed] 6 engine processes: 17504:gpu-process, 19236:renderer, 20404:utility/StorageService, 41404:utility/NetworkService, 44860:crashpad-handler, 47940:browser
+done
