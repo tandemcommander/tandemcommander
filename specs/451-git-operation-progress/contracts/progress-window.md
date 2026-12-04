@@ -165,11 +165,40 @@ wording table there is the string table of the implementation (ASCII `...`, em d
 - The height follows the content at every layout: `WM_GETMINMAXINFO` answers with the height
   `Layout` computed (`WantH`); it had pinned the first height, so the ended window kept an empty
   band below its buttons.
-- The running sub-line is one line with an end ellipsis (a long clone address wrapped into a cut
-  second line); at the end it wraps, up to 3 lines.
+- The sub-line is always one line (superseded by §9: it no longer carries the failure reason).
 - A fetch's subject is the remote it contacts (`origin`, `all remotes`), never
   `origin/main → main`; `Contacting %s...` takes no host from a remote helper's address
   (`ext::...`), the remote's name instead.
 - The heading and step icons paint their designed colours: the plug-in read nanosvg's premultiplied
   B,G,R,A as straight R,G,B,A (red and blue swapped in every Git Client icon) -
   `salsvgpixels.h`; the probe checks the painted pixels (FETCH-CANCEL-ICON, PUSH-FAIL-ICON).
+
+## 9. Amendments from the review round 1 (UX / UI, engine, pull exactness; 2026-12-04)
+
+- **Sub-line and note.** The sub-line is the repository and the subject only, always one line
+  (`SS_ENDELLIPSIS`; a clone: `address → folder` with `SS_PATHELLIPSIS`). A failure's reason is the
+  note under the bar, with the Error icon, in the body colour; a kept stash adds its line there.
+  The note is measured whole: its height is the tallest of the texts it can show in this state
+  (while running: the notes of the run's write steps, so the window does not jump when one
+  starts) - a two-line note is never cut.
+- **Heading icon.** A cancelled run keeps the operation's icon, painted in the secondary text
+  colour; the Info icon is the note's only (no two Info icons). Failed: the Error icon.
+- **Message note.** "A hook sent a message" when the run has no network step (a commit), else
+  "The remote or a hook sent a message".
+- **Contacting.** "Contacting the remote..." when the run has no remote name (a clone).
+- **Bar.** Painted by the plug-in in both themes: the track in the line colour, the fill in the
+  accent; the marquee moves on its own timer; High Contrast uses the system colours.
+- **Step glyphs.** Running: a solid accent dot (8 DIP); waiting: a small dot (6 DIP) in the
+  secondary text colour - no radio-button look.
+- **Output.** A 1 px frame in the line colour; its height is whole monospace lines.
+- **Run in Background** has a tooltip naming where the progress goes and how to bring the window
+  back (View > Operation Progress).
+- **Strip label.** The operation's name alone when a phase follows it (no double ellipsis).
+- **Timer.** 100 ms while a run moves (running, the 6 s after the end, a hover); 1000 ms while
+  only an ended result waits for the user; off when nothing needs it.
+- **Cancel boundary.** Between two steps the next step decides whether Cancel is offered: Cancel
+  is off while a write step is being prepared; a cancel that arrives while a step is prepared is
+  honoured before the step starts (`Skipped`), never ignored.
+- **Flash.** A run's end flashes the taskbar button also when the Git window is minimised or no
+  progress window was ever shown.
+- **Width** follows `Layout` at every DPI (`WantW`, as `WantH`).

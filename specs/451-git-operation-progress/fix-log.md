@@ -103,3 +103,67 @@ restored; the real repository unchanged).
     twice (Refresh / Reopen tabs).
 - `python -m translate.slt --verify`: round-trip byte-exact for every file (306 files);
   `build.cmd full`: BUILD SUCCEEDED.
+
+## Negative control (T003)
+
+The probe ran against the 449 Git Client (a worktree of `b318a9e3^` without the 451 plug-in,
+built and swapped in for the run, then the 451 files restored and their hashes compared):
+`result_before_light.txt`, shots in `probe/shots_before/`. **10 FAIL** as expected - RESTORE (the
+restored tab took the active place, F1), QUICK, FETCH-WINDOW (no window), FETCH-CANCEL-ICON,
+FETCH-CANCEL, PULL-STEPS (one `git pull`), PULL-CANCEL-RESTORE, PULL-ONE-STEP, PULL-MERGE-EXACT,
+PULL-REBASE-EXACT; the probe then stopped at its own guard (`git push ... failed`). FETCH-CLOSES
+passed trivially (there was no window to close) - recorded as a row that cannot fail without a
+window, and the later rows read the window first. Registry identical afterwards; the real
+FETCH_HEAD unchanged.
+
+## Review round 1 (three independent refute-first reviews, 2026-12-04)
+
+### UX / UI (screenshots of both themes)
+
+| # | Level | Finding | Fix |
+|---|---|---|---|
+| U1 | MUST | The two-line note (one-step pull: the setting named) was cut to one line. | The note's height is measured over every text it can show (running: the write steps' notes). Shot `pw_pull_onestep`. |
+| U2 | SHOULD | Waiting / running step glyphs looked like radio buttons. | Solid dots: running 8 DIP accent, waiting 6 DIP secondary. |
+| U3 | SHOULD | The bar was the system green in light, unthemed in dark. | The bar is painted by the plug-in (track line colour, fill accent, HC system colours). |
+| U4 | SHOULD | The failure reason sat on the grey sub-line. | The reason is the note with the Error icon; probe PUSH-FAIL reads it there. |
+| U5 | SHOULD | A clone said "Contacting origin..." and its sub-line had no target. | "Contacting the remote..."; `address → folder` with a path ellipsis. |
+| U6 | SHOULD | The ended clone's sub-line wrapped to three lines. | One line always. |
+| U7 | SHOULD | A commit's message note said "The remote or a hook". | "A hook sent a message" without a network step; probe COMMIT-HOOK. |
+| U8 | SHOULD | The output had no border and showed half lines. | 1 px frame; whole monospace lines. |
+| U9 | SHOULD | Run in Background did not say where the run goes. | Tooltip (View > Operation Progress). |
+| U10 | NIT | Two Info icons in the cancelled view. | The heading keeps the operation's icon, quiet; probe FETCH-CANCEL-ICON now checks both icons in the icon column (its first sampling box reached the heading text and had passed on a ClearType fringe). |
+| U11 | NIT | The strip said "Pull... Contacting..." (two ellipses). | The name alone when a phase follows. |
+| U12 | NIT | An empty line can follow the `> git ...` echo when Git starts with a newline. | Not changed: it is Git's own output, kept as Git wrote it. |
+
+### Engine and Cancel
+
+| # | Sev | Finding | Fix / test |
+|---|---|---|---|
+| E1 | 5 | Cancel stayed available while step B (a write step) of the pull was prepared; the request was accepted and then ignored - the merge ran. | `CanCancel` looks at the step about to start when none runs; the worker honours a cancel that arrived during `Prepare` before the step starts. |
+| E2 | 3 | No flash at the end when the Git window was minimised or no window had been shown. | The flash is decided before the early returns of `TickRuns`. |
+| E3 | 3 | After a DPI change the window kept the old width (`WM_GETMINMAXINFO` used the current width). | `WantW`. |
+| E4 | 3 | A cancel during the hook check before a step cleared `Started` and the journal missed the run. | The hook check runs before the step begins; the cancel branch keeps `Started`. |
+| E5 | 2 | stdout and stderr shared the "line left open by CR" state: a stdout line replaced a hook's stderr line. | Per stream; saltests `TestGitOutputBuffer451`. |
+| E6 | 2 | The 100 ms timer ran as long as an unacknowledged result waited. | 1000 ms then (`RunTimerMs`). |
+
+### Pull exactness (experiments against `git pull`, git 2.51.1)
+
+| # | Sev | Finding | Fix / test |
+|---|---|---|---|
+| P1 | 6 → fixed here | A refspec typed as the branch (`main:main`, `+main`) passed the plan: the fetch moved the checked-out branch under the work tree, and the merge said "Already up to date" with a staged reverse diff. | `SalGitPullPlainBranch`: anything but a plain branch name is one `git pull`; saltests. Fixed in the feature (it is the feature's own two-step path, not a separate defect). |
+| P2 | 3-4 | `pull.ff=`, `branch.<b>.rebase=`, `pull.autostash=` (empty) were read as unset; Git reads false. | `SalGitPullConfigFromList` turns an empty boolean into `false`; saltests for all three. |
+| P3 | 3 | Integers (`submodule.recurse=2`) were not booleans. | `SalGitConfigBool` takes integers (with k / m / g) as Git does; saltests. |
+| P4 | 2 | The fork point used `refs/heads/<b>`, pull the short name (a tag `main` resolves first). | The short name, as pull passes it. |
+| P5 | 3 | The plan used the tab's last refresh: another branch checked out meanwhile, a tree dirtied before a rebase without autostash; `rev-parse FETCH_HEAD` took the first line even when it was not for merging. | Step A's `Prepare` checks `symbolic-ref HEAD` (`IDS_E_PULLBRANCHMOVED`) and, for a rebase without autostash, a clean tree with Git's own words; step B reads FETCH_HEAD's lines to merge (`SalGitFetchHeadMergeOids`, saltests) and refuses none or several as pull does. |
+
+A bug of the fixes themselves: the first `SalGitConfigBool` integer loop advanced its index inside
+`||`, so it stopped advancing after the first non-zero digit (saltests hung; found with cdb on the
+running test). Rewritten as a plain loop.
+
+After round 1: saltests 288,929 checks, 0 failed; probe 451 light and dark 0 FAIL
+(`result_after_*.txt`, PUSH-FAIL now reads the reason in the note, COMMIT-HOOK the hook note);
+the real FETCH_HEAD unchanged. Translations: 4 new strings (`IDS_PW_MESSAGE_HOOK`,
+`IDS_PW_CONTACT_ANY`, `IDS_PW_BG_TIP`, `IDS_E_PULLBRANCHMOVED`), 2,560 DeepL characters, 26 pins
+("remote" read as a computer / device; "checked out" read "unpacked" (cs) / "logged out" (sk),
+also in 449's `Branch or tag to check out:`; hu formal; the tooltip names the real menu items),
+`translate.slt --verify` byte-exact, `build.cmd full` OK.

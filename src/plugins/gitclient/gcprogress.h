@@ -63,6 +63,7 @@ public:
     std::wstring Repo;    // the repository's name
     std::wstring Subject; // "main -> origin/main" (may be empty)
     std::wstring Contact; // the remote or host for "Contacting %s..."
+    std::wstring Target;  // a clone: the folder it creates (the sub-line, UX review 451)
     int IconId = 0;
     std::shared_ptr<CGcCancel> Cancel = std::make_shared<CGcCancel>();
     std::shared_ptr<CGcRunWatch> Watch = std::make_shared<CGcRunWatch>();
@@ -184,6 +185,7 @@ private:
     UINT Dpi = 96;
     HFONT BoldFont = NULL, MonoFont = NULL;
     bool Expanded = false;
+    int WantW = 0; // the width Layout gave (WM_GETMINMAXINFO: a DPI change must not keep the old one, review 451)
     int WantH = 0; // the window height Layout gave (WM_GETMINMAXINFO keeps it while the output is hidden)
     bool Ended = false;   // the layout of the ended state
     bool Laid = false;

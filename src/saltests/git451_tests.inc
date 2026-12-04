@@ -106,6 +106,12 @@ static void TestGitOutputBuffer451()
     CHECK(g.Get().size() == 4 && g.Get()[0] == "one" && g.Get()[1] == "two" && g.Get()[2].empty() && g.Get()[3] == "three");
     g.Add("", true, true); // a bare CR
     CHECK(g.Get().size() == 4);
+    // review 451: a stderr line left open by '\r' is not replaced by a stdout line
+    CSalGitOutputBuffer h;
+    h.Add("hook: checking", true, true);
+    h.Add("[main 1a2b3c4] Fix", false, false);
+    h.Add("", false, true); // the hook's '\n' after its '\r'
+    CHECK(h.Get().size() == 2 && h.Get()[0] == "hook: checking" && h.Get()[1] == "[main 1a2b3c4] Fix");
 }
 
 static void TestGitElapsedAndTiming451()
@@ -424,6 +430,39 @@ static void TestGitPullPlan451()
     // GIT_REFLOG_ACTION: the pull's arguments
     CHECK(SalGitPullReflogAction({"pull", "--progress", "--no-edit", "--no-rebase", "--end-of-options", "origin", "main"}) ==
           "pull --progress --no-edit --no-rebase --end-of-options origin main");
+
+    // review 451: a refspec or an expression typed as the branch is one pull
+    CHECK(SalGitPullPlainBranch("main") && SalGitPullPlainBranch("feature/x-1") && SalGitPullPlainBranch("release.2"));
+    CHECK(!SalGitPullPlainBranch("main:main") && !SalGitPullPlainBranch("+main") && !SalGitPullPlainBranch("ma*") &&
+          !SalGitPullPlainBranch("-x") && !SalGitPullPlainBranch("a..b") && !SalGitPullPlainBranch("main@{1}") &&
+          !SalGitPullPlainBranch("main^") && !SalGitPullPlainBranch("a b") && !SalGitPullPlainBranch("x.lock") &&
+          !SalGitPullPlainBranch("@") && !SalGitPullPlainBranch(""));
+    s = b;
+    CHECK(!SalGitPullPlan(s, sgpaMerge, "origin", "main:main").TwoSteps);
+    CHECK(!SalGitPullPlan(s, sgpaRebase, "origin", "+main").TwoSteps);
+    // Git's booleans: an integer is one (submodule.recurse=2 is true)
+    CHECK(SalGitConfigBool("2") == 1 && SalGitConfigBool("-1") == 1 && SalGitConfigBool("10k") == 1 && SalGitConfigBool("00") == 0);
+    CHECK(SalGitConfigBool("2x") == -1 && SalGitConfigBool("+") == -1 && SalGitConfigBool("interactive") == -1);
+    s.SubmoduleRecurse = "2";
+    CHECK(SalGitPullPlan(s, sgpaMerge, "origin", "main").Why == "submodule.recurse");
+    // a boolean key set to nothing is false, not unset
+    c = SalGitPullConfigFromList(GitConfigList451({"pull.ff\n", "branch.main.rebase\n", "pull.rebase\ntrue", "pull.autostash\n",
+                                                   "rebase.autostash\ntrue", "branch.main.merge\nrefs/heads/main", "branch.main.remote\norigin"}),
+                                 "main");
+    CHECK(c.PullFf == "false" && c.BranchRebase == "false" && c.PullAutoStash == "false");
+    c.Upstream = "refs/remotes/origin/main";
+    p = SalGitPullPlan(c, sgpaConfig, "origin", "main");
+    CHECK(p.TwoSteps && !p.RebasePath && p.MergeFf == "--no-ff" && p.AsMerge == "--no-autostash"); // branch.main.rebase= wins: a merge
+    p = SalGitPullPlan(c, sgpaMerge, "origin", "main");
+    CHECK(p.MergeFf == "--no-ff");
+    c.DirtyTracked = true;
+    CHECK(!SalGitPullPlan(c, sgpaRebase, "origin", "main").TwoSteps); // pull.autostash= is false: the pull refuses itself
+
+    // FETCH_HEAD: the lines to merge, as the pull reads them
+    std::vector<std::string> oids = SalGitFetchHeadMergeOids("aaa\t\tbranch 'main' of x\nbbb\tnot-for-merge\tbranch 'dev' of x\n");
+    CHECK(oids.size() == 1 && oids[0] == "aaa");
+    CHECK(SalGitFetchHeadMergeOids("bbb\tnot-for-merge\tbranch 'dev' of x\n").empty());
+    CHECK(SalGitFetchHeadMergeOids("").empty() && SalGitFetchHeadMergeOids("aaa\t\tx\nccc\t\ty").size() == 2);
 }
 
 static void TestGitMessages451()

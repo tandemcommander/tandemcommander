@@ -480,6 +480,7 @@ void GcCloneDialog(CGcFrame* f)
         f->AckRun(f->CloneRun);
     std::shared_ptr<CGcOpRun> crun = f->NewRun(nullptr, IDS_OP_CLONE, steps, std::wstring());
     crun->Repo = leaf;
+    crun->Target = target;
     std::string urlU8 = GcU8(form.Get(url));
     crun->Subject = GcW(SalGitRedact(urlU8));
     crun->Contact = GcW(SalGitUrlHost(urlU8));

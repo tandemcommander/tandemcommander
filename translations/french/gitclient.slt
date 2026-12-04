@@ -337,6 +337,8 @@ COMMENT,"Version française"
 1831,1,"Ignorer"
 1832,1,"Continuer"
 1833,1,"Abandonner"
+1834,1,"Masquer cette fenêtre. La barre en bas de la fenêtre Git continue d’afficher la progression ; Afficher > Progression de l’opération rouvre la fenêtre."
+1836,1,"La branche actuelle n’est plus %s ; rien n’a donc été récupéré. Relancez le pull pour mettre à jour la branche maintenant extraite."
 
 [STRINGTABLE 30]
 1888,1,"Aller à cette &fenêtre"
@@ -389,6 +391,8 @@ COMMENT,"Version française"
 1931,1,"Afficher &sous la forme"
 1932,1,"&Automatique"
 1933,1,"Pas de saut de ligne à la fin du fichier"
+1934,1,"Un hook a envoyé un message. Celui-ci est affiché ci-dessous."
+1935,1,"Connexion au dépôt distant…"
 
 [STRINGTABLE 33]
 1936,1,"{!}%d &ligne{1:|1|s}"

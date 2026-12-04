@@ -1137,7 +1137,8 @@
       "451: 'all remotes' and the Remotes headings (449: IDS_G_REMOTES_TITLE, IDS_L_TAB_REMOTES) read 'remote controls' / 'devices' / 'dispatchers' in nl, ro, sk, hu, fr - remote repositories.",
       "451: 'Committing...' read 'Sending...' (cs, hu); step titles keep the module's Git names (Commit, Push, Pull, Rebase, Checkout), no imperative, and hu has no case suffix after %s (a branch name).",
       "451: '%s elapsed' (a time) read 's écoulées' / '-Zeit verstrichen'; 'Contacting %s...' was quoted in fr; 'Cancelling...' read 'still in progress' in hu; step states agree with 'étape' in fr.",
-      "451: Options > General access keys: cs/sk 'Z' twice (Reopen tabs, progress window), es 'R' twice (Refresh, Recent) and, from 449, fr/ro 'R' twice (Refresh, Reopen tabs); es Reopen was an imperative."
+      "451: Options > General access keys: cs/sk 'Z' twice (Reopen tabs, progress window), es 'R' twice (Refresh, Recent) and, from 449, fr/ro 'R' twice (Refresh, Reopen tabs); es Reopen was an imperative.",
+      "451 (review round): 'Contacting the remote...' read 'remote computer / device'; 'checked out' read 'unpacked' (cs) and 'logged out' (sk), also in 449's 'Branch or tag to check out:' ('to remove' / 'to log out'); hu formal register; the tooltip names the real menu items."
     ],
     "czech": {
       "IDS_M_UNDO_NAMED": "&Zpět: %s\\tCtrl+Z",
@@ -1261,7 +1262,11 @@
       "IDS_PW_CANCELLING": "Rušení...",
       "IDS_PW_RESTORING": "Vaše lokální změny se vrátí ještě před zastavením.",
       "IDS_G_O_PROGRESSWND_HINT": "Selhání se zobrazí vždy. Pruh ve spodní části okna Git zobrazuje průběh v každém případě.",
-      "IDS_G_O_PROGRESSWND": "Zobrazit &okno s průběhem u dlouhých operací"
+      "IDS_G_O_PROGRESSWND": "Zobrazit &okno s průběhem u dlouhých operací",
+      "IDS_PW_BG_TIP": "Skrýt toto okno. Pruh v dolní části okna Git dál ukazuje průběh; Zobrazit > Průběh operace okno znovu otevře.",
+      "IDS_E_PULLBRANCHMOVED": "Aktuální větev už není %s, proto se nic nestáhlo. Spusťte Pull znovu pro větev, která je teď aktivní.",
+      "IDS_PW_CONTACT_ANY": "Navazování spojení se vzdáleným repozitářem...",
+      "IDS_L_PICKCHECKOUT": "Větev nebo značka pro checkout:"
     },
     "german": {
       "IDS_M_UNDO_NAMED": "&Rückgängig: %s\\tCtrl+Z",
@@ -1383,7 +1388,10 @@
       "IDS_PW_PH_REBASING": "Rebase...",
       "IDS_PW_ELAPSED": "%s vergangen",
       "IDS_PW_SW_DONE": "abgeschlossen",
-      "IDS_PW_SW_PENDING": "wartet"
+      "IDS_PW_SW_PENDING": "wartet",
+      "IDS_PW_BG_TIP": "Dieses Fenster ausblenden. Der Balken am unteren Rand des Git-Fensters zeigt den Fortschritt weiter an; Ansicht > Vorgangsfortschritt blendet das Fenster wieder ein.",
+      "IDS_E_PULLBRANCHMOVED": "Der aktuelle Branch ist nicht mehr %s, daher wurde nichts abgerufen. Führen Sie den Pull erneut aus, um in den jetzt ausgecheckten Branch zu übernehmen.",
+      "IDS_PW_CONTACT_ANY": "Verbindung mit dem Remote-Repository wird hergestellt..."
     },
     "french": {
       "IDS_M_UNDO_NAMED": "&Annuler : %s\\tCtrl+Z",
@@ -1505,7 +1513,10 @@
       "IDS_PW_SW_FAILED": "échouée",
       "IDS_PW_SW_SKIPPED": "ignorée",
       "IDS_PW_SW_STOPPED": "arrêtée",
-      "IDS_G_O_RESTORETABS": "Rouvrir les &onglets du dépôt de la dernière session"
+      "IDS_G_O_RESTORETABS": "Rouvrir les &onglets du dépôt de la dernière session",
+      "IDS_PW_BG_TIP": "Masquer cette fenêtre. La barre en bas de la fenêtre Git continue d’afficher la progression ; Afficher > Progression de l’opération rouvre la fenêtre.",
+      "IDS_E_PULLBRANCHMOVED": "La branche actuelle n’est plus %s ; rien n’a donc été récupéré. Relancez le pull pour mettre à jour la branche maintenant extraite.",
+      "IDS_PW_CONTACT_ANY": "Connexion au dépôt distant…"
     },
     "dutch": {
       "IDS_M_UNDO_NAMED": "&Ongedaan maken: %s\\tCtrl+Z",
@@ -1624,7 +1635,9 @@
       "IDS_PW_ST_MERGE": "%s samenvoegen in %s",
       "IDS_PW_ST_FF": "%s fast-forwarden naar %s",
       "IDS_PW_ST_PULL1": "Pull van %s naar %s",
-      "IDS_PW_PH_REBASING": "Rebase..."
+      "IDS_PW_PH_REBASING": "Rebase...",
+      "IDS_PW_BG_TIP": "Dit venster verbergen. De balk onderaan het Git-venster blijft de voortgang tonen; Weergave > Voortgang van de bewerking opent het venster weer.",
+      "IDS_PW_CONTACT_ANY": "Verbinding maken met de externe repository..."
     },
     "hungarian": {
       "IDS_PLUGINNAME": "Git Client",
@@ -1754,7 +1767,11 @@
       "IDS_PW_WAITWND": "A Git egy másik ablakban várja Önt.",
       "IDS_PW_CANCELLING": "Megszakítás...",
       "IDS_PW_DONE": "%s befejeződött.",
-      "IDS_PW_SW_RUNNING": "fut"
+      "IDS_PW_SW_RUNNING": "fut",
+      "IDS_PW_BG_TIP": "Az ablak elrejtése. A Git-ablak alján lévő sáv továbbra is mutatja az előrehaladást; a Megtekintés > Művelet előrehaladása menüpont visszahozza az ablakot.",
+      "IDS_E_PULLBRANCHMOVED": "Az aktuális ág már nem ez: %s, ezért semmi sem lett letöltve. Indítsa újra a Pull műveletet a most aktív ágra.",
+      "IDS_PW_CONTACT_ANY": "Kapcsolódás a távoli tárolóhoz...",
+      "IDS_L_PICKMERGE": "Ág, címke vagy commit, amelyet be szeretne egyesíteni az aktuális ágba:"
     },
     "romanian": {
       "IDS_PLUGINNAME": "Git Client",
@@ -1882,7 +1899,9 @@
       "IDS_PW_PH_COUNT": "Numărarea obiectelor",
       "IDS_PW_PH_RESOLVE": "Rezolvarea deltelor",
       "IDS_PW_SW_SKIPPED": "omis",
-      "IDS_G_O_RESTORETABS": "Redeschide &filele depozitelor din ultima sesiune"
+      "IDS_G_O_RESTORETABS": "Redeschide &filele depozitelor din ultima sesiune",
+      "IDS_PW_BG_TIP": "Ascunde această fereastră. Bara din partea de jos a ferestrei Git afișează în continuare progresul; Vizualizare > Progresul operațiunii readuce fereastra.",
+      "IDS_PW_CONTACT_ANY": "Se contactează depozitul la distanță..."
     },
     "slovak": {
       "IDS_M_UNDO_NAMED": "&Späť: %s\\tCtrl+Z",
@@ -2006,7 +2025,11 @@
       "IDS_PW_PH_RESOLVE": "Spracovanie delt",
       "IDS_PW_CANCELLING": "Rušenie...",
       "IDS_PW_SW_RUNNING": "prebieha",
-      "IDS_G_O_PROGRESSWND": "Zobraziť &okno s priebehom dlhých operácií"
+      "IDS_G_O_PROGRESSWND": "Zobraziť &okno s priebehom dlhých operácií",
+      "IDS_PW_BG_TIP": "Skryť toto okno. Lišta v spodnej časti okna Git ďalej zobrazuje priebeh; Zobraziť > Priebeh operácie okno znova otvorí.",
+      "IDS_E_PULLBRANCHMOVED": "Aktuálna vetva už nie je %s, preto sa nič nestiahlo. Spustite Pull znova pre vetvu, ktorá je teraz aktívna.",
+      "IDS_PW_CONTACT_ANY": "Nadväzovanie spojenia so vzdialeným repozitárom...",
+      "IDS_L_PICKCHECKOUT": "Vetva alebo značka pre checkout:"
     },
     "spanish": {
       "IDS_M_UNDO_NAMED": "&Deshacer %s\\tCtrl+Z",
@@ -2130,7 +2153,11 @@
       "IDS_PW_DONE": "%s finalizado.",
       "IDS_PW_RESTORING": "Sus cambios locales se recuperan antes de que se detenga.",
       "IDS_G_O_RECENT": "Repositorios re&cientes recordados:",
-      "IDS_G_O_RESTORETABS": "&Volver a abrir las pestañas del repositorio de la última sesión"
+      "IDS_G_O_RESTORETABS": "&Volver a abrir las pestañas del repositorio de la última sesión",
+      "IDS_PW_BG_TIP": "Ocultar esta ventana. La barra de la parte inferior de la ventana de Git sigue mostrando el progreso; Ver > Progreso de la operación vuelve a mostrar la ventana.",
+      "IDS_E_PULLBRANCHMOVED": "La rama actual ya no es %s, por lo que no se ha descargado nada. Vuelva a hacer pull para la rama que tiene ahora activa.",
+      "IDS_PW_MESSAGE_HOOK": "Un hook ha enviado un mensaje. Se muestra a continuación.",
+      "IDS_PW_CONTACT_ANY": "Conectando con el repositorio remoto..."
     }
   }
 }

@@ -588,15 +588,25 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                         continue;
                     }
                 }
+                if (!stopped && run->CancelRequested() && !rs.Restores)
+                {
+                    // asked while the step was prepared: it is not started
+                    stopped = cancelled = true;
+                    run->EndStep(si, gssSkipped);
+                    continue;
+                }
                 CGcRun gr = ctx.Make(st.Args, j.Class);
                 gr.HasStdin = st.HasStdin;
                 gr.Stdin = st.Stdin;
                 gr.Env = st.Env;
                 if (j.Class != gccRead)
                     gr.Env.push_back({L"GIT_LFS_FORCE_PROGRESS", L"1"}); // Git LFS's progress also without a terminal
+                // (read before the step begins: a cancel during this read would end the step's own
+                // GcRun before it started - review 451)
+                bool hook = GcStepHasHook(ctx, rs.Kind);
                 run->Attach(gr, si); // the cancel of a non-write step, the output, the job's processes
                 run->BeginStep(si, GcCommandText(gr));
-                if (GcStepHasHook(ctx, rs.Kind))
+                if (hook)
                     run->SetHooksExist(true);
                 if (rs.Kind == sgstPush)
                     pushStarted = true;
@@ -611,6 +621,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                     run->EndStep(si, gssStopped);
                     stopped = cancelled = true;
                     out->Res = r;
+                    out->Res.Started = true; // the job ran (the journal records it, review 451)
                     continue;
                 }
                 run->EndStep(si, r.Ok() ? gssDone : gssFailed);

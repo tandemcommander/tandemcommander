@@ -247,6 +247,13 @@ public:
         std::string line = SalGitRedact(piece);
         while (!line.empty() && (line.back() == '\r' || line.back() == '\n'))
             line.pop_back();
+        // a line is left open by one stream only: the other stream's line never replaces it, and
+        // each stream's "\r\n" is its own (review 451: a stdout line overwrote a hook's stderr
+        // line ended by '\r')
+        int k = err ? 1 : 0;
+        if (LastOpen && LastErr != err)
+            LastOpen = false;
+        LastErr = err;
         if (line.empty())
         {
             // "\r\n": the '\n' after a '\r' ends the line the '\r' left open (a hook printing
@@ -254,8 +261,9 @@ public:
             // "\n\n" is an empty line
             if (cr)
                 return;
-            if (LastOpen)
+            if (CrPending[k])
             {
+                CrPending[k] = false;
                 LastOpen = false;
                 return;
             }
@@ -267,6 +275,7 @@ public:
         else
             Push(line);
         LastOpen = cr;
+        CrPending[k] = cr;
         if (err && IsMessage(line, errIsMessage))
         {
             if (!HasMessage)
@@ -284,6 +293,7 @@ public:
     {
         Lines.clear();
         LastOpen = false;
+        CrPending[0] = CrPending[1] = false;
         HasMessage = false;
         Total = 0;
         FirstMessage = 0;
@@ -354,6 +364,8 @@ private:
     std::deque<std::string> Lines;
     size_t Max;
     bool LastOpen = false;
+    bool LastErr = false;                     // the stream of the last piece
+    bool CrPending[2] = {false, false};       // stdout / stderr: its last line ended with '\r'
     size_t Total = 0;        // lines ever pushed
     size_t FirstMessage = 0; // Total index of the first message line
 };
@@ -718,7 +730,60 @@ inline int SalGitConfigBool(const std::string& v)
         return 1;
     if (l == "false" || l == "no" || l == "off" || l == "0" || l.empty())
         return 0;
-    return -1;
+    // an integer, as git_parse_maybe_bool: an optional sign, digits, one unit k / m / g; 0 = false
+    // (review 451: submodule.recurse=2 is true for Git)
+    size_t i = 0;
+    if (l[i] == '+' || l[i] == '-')
+        i++;
+    size_t d = i;
+    bool nonzero = false;
+    for (; i < l.size() && l[i] >= '0' && l[i] <= '9'; i++)
+        if (l[i] != '0')
+            nonzero = true;
+    if (i == d)
+        return -1;
+    if (i < l.size() && (l[i] == 'k' || l[i] == 'm' || l[i] == 'g'))
+        i++;
+    if (i != l.size())
+        return -1;
+    return nonzero ? 1 : 0;
+}
+
+// a branch name the pull's two steps take as written: not a refspec (main:main, +main, a pattern),
+// not a revision expression (review 451: "main:main" made the fetch move the checked-out branch)
+inline bool SalGitPullPlainBranch(const std::string& b)
+{
+    if (b.empty() || b[0] == '-' || b[0] == '+' || b[0] == '.' || b.back() == '/' || b.back() == '.')
+        return false;
+    for (size_t i = 0; i < b.size(); i++)
+    {
+        unsigned char c = (unsigned char)b[i];
+        if (c <= ' ' || c == 0x7f || c == ':' || c == '*' || c == '?' || c == '[' || c == '\\' || c == '^' || c == '~')
+            return false;
+        if (i + 1 < b.size() && ((c == '.' && b[i + 1] == '.') || (c == '@' && b[i + 1] == '{') || (c == '/' && b[i + 1] == '/')))
+            return false;
+    }
+    return b != "@" && (b.size() < 5 || b.compare(b.size() - 5, 5, ".lock") != 0);
+}
+
+// FETCH_HEAD's commits to merge, as pull reads them: the lines not marked "not-for-merge"
+// ("<oid>\t\t<description>"); the merge / rebase step takes the first and only one (review 451)
+inline std::vector<std::string> SalGitFetchHeadMergeOids(const std::string& content)
+{
+    std::vector<std::string> oids;
+    size_t i = 0;
+    while (i < content.size())
+    {
+        size_t e = content.find('\n', i);
+        if (e == std::string::npos)
+            e = content.size();
+        std::string line = content.substr(i, e - i);
+        i = e + 1;
+        size_t t = line.find('\t');
+        if (t != std::string::npos && t > 0 && t + 1 < line.size() && line[t + 1] == '\t')
+            oids.push_back(line.substr(0, t));
+    }
+    return oids;
 }
 
 // the values of 'git config -z --list' a pull depends on, for the current branch 'branch'
@@ -739,6 +804,11 @@ inline CSalGitPullConfig SalGitPullConfigFromList(const std::string& z, const st
         i = e + 1;
         size_t nl = entry.find('\n');
         std::string key = entry.substr(0, nl), value = nl == std::string::npos ? std::string("true") : entry.substr(nl + 1);
+        // a boolean key set to nothing ("pull.ff =") is false for Git, never "unset" (review 451)
+        bool boolish = key == "pull.rebase" || key == "pull.ff" || key == "pull.autostash" || key == "rebase.autostash" ||
+                       key == "submodule.recurse" || (!branch.empty() && key == "branch." + branch + ".rebase");
+        if (boolish && value.empty())
+            value = "false";
         if (key == "pull.rebase")
             c.PullRebase = value;
         else if (key == "pull.ff")
@@ -807,7 +877,7 @@ inline CSalGitPullPlan SalGitPullPlan(const CSalGitPullConfig& c, CSalGitPullAsk
         }
     }
     else if (branch == "HEAD" || branch.compare(0, 5, "refs/") == 0 || branch.compare(0, 6, "heads/") == 0 ||
-             branch.compare(0, 5, "tags/") == 0 || branch.compare(0, 8, "remotes/") == 0)
+             branch.compare(0, 5, "tags/") == 0 || branch.compare(0, 8, "remotes/") == 0 || !SalGitPullPlainBranch(branch))
         return p;
     // the values Git accepts; anything else is left to the pull itself
     auto isBool = [](const std::string& v)

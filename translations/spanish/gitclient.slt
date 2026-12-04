@@ -337,6 +337,8 @@ COMMENT,"Versión en español"
 1831,1,"Ignorar"
 1832,1,"Continuar"
 1833,1,"Abortar"
+1834,1,"Ocultar esta ventana. La barra de la parte inferior de la ventana de Git sigue mostrando el progreso; Ver > Progreso de la operación vuelve a mostrar la ventana."
+1836,1,"La rama actual ya no es %s, por lo que no se ha descargado nada. Vuelva a hacer pull para la rama que tiene ahora activa."
 
 [STRINGTABLE 30]
 1888,1,"&Ir a esa ventana"
@@ -389,6 +391,8 @@ COMMENT,"Versión en español"
 1931,1,"&Mostrar como"
 1932,1,"&Automático"
 1933,1,"No hay salto de línea al final del archivo"
+1934,1,"Un hook ha enviado un mensaje. Se muestra a continuación."
+1935,1,"Conectando con el repositorio remoto..."
 
 [STRINGTABLE 33]
 1936,1,"{!}%d &línea{1:s|0||1|s}"
