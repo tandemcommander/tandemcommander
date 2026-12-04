@@ -17,7 +17,6 @@ Last triaged: 2026-12-04
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [F3 shows an empty viewer window for about 10 s before the content appears](items/prohlizec-souboru-pomaly/desc.md) | bug | 6 | webview | 450 |
 
 ## Next
 

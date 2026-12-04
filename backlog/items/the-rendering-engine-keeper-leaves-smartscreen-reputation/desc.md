@@ -11,7 +11,7 @@ updated: 2026-12-04
 verified: -
 effort: S
 feature: -
-related: [prohlizec-souboru-pomaly]
+related: []
 depends-on: []
 reason: -
 ---
@@ -89,3 +89,5 @@ at all) need a mention in `PRIVACY.md`.
 
 - 2026-12-03 — created (source manual)
 - 2026-12-04 — confirmed by measurement 2026-12-04 (SmartScreen requests with the keeper armed, none without); severity 4 -> 6; to be fixed within prohlizec-souboru-pomaly
+- 2026-12-04 — fixed by feature 450 (TcWebApplyDataFolderSettings, the keeper switches reputation checking off; probe 450: 0 SmartScreen requests) - the maintainer closes this item
+- 2026-12-04 — related item prohlizec-souboru-pomaly done in feature 450
