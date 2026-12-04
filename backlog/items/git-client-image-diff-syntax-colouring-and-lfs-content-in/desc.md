@@ -1,7 +1,7 @@
 ---
 title: Git Client: image diff, syntax colouring and LFS content in diffs
 type: feature
-status: new
+status: open
 severity: 2
 area: git-client
 source: leftover:449
@@ -33,3 +33,4 @@ Image diff side by side (Q042), syntax colouring (Q044) and downloading LFS cont
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — moved to Next position 3

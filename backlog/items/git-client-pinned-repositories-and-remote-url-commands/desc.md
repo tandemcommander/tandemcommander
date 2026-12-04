@@ -1,7 +1,7 @@
 ---
 title: Git Client: pinned repositories and remote URL commands
 type: improvement
-status: new
+status: open
 severity: 2
 area: git-client
 source: leftover:449
@@ -33,3 +33,4 @@ Pinned repositories in the recent list (Q017); *Copy remote URL* and *Open remot
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — moved to Next position 125

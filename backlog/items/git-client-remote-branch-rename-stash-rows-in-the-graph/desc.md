@@ -1,7 +1,7 @@
 ---
 title: Git Client: remote branch rename, stash rows in the graph, patches and archive
 type: improvement
-status: new
+status: open
 severity: 2
 area: git-client
 source: leftover:449
@@ -33,3 +33,4 @@ Rename a remote branch, show stashes in the history graph, create / apply patche
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — moved to Next position 3

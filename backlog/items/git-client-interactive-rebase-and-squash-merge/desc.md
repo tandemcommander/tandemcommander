@@ -1,8 +1,8 @@
 ---
 title: Git Client: interactive rebase and squash merge
 type: feature
-status: new
-severity: 5
+status: open
+severity: 3
 area: git-client
 source: leftover:449
 who: agent
@@ -33,3 +33,5 @@ An interactive rebase editor (reorder, squash, fixup, edit, drop) and *Squash me
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — triage: severity 3
+- 2026-12-04 — moved to Next position 2

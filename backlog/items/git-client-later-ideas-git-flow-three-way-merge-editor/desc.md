@@ -1,7 +1,7 @@
 ---
 title: Git Client: Later ideas (Git-flow, three-way merge editor, bisect, subtrees, custom actions, hosting, Git in the panels)
 type: decision
-status: new
+status: open
 severity: 0
 area: git-client
 source: leftover:449
@@ -45,3 +45,4 @@ The maintainer decides whether any of these becomes work: Git-flow, a built-in t
 ## Log
 
 - 2026-12-04 — created (source leftover:449)
+- 2026-12-04 — moved to Decisions for the maintainer position 1
