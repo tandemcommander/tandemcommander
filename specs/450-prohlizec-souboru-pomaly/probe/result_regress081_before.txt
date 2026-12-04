@@ -1,0 +1,48 @@
+Probe D:\Projects\tandemcommander\specs\081-mdview-shared-webhost\probe\mdview_probe.ps1
+Build D:\Projects\tandemcommander\build\tandemcommander\Debug_x64_before450\tandemcommander.exe (before)
+Exit 0
+mdview probe (feature 081)
+  exe      : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64_before450\tandemcommander.exe
+  fixtures : C:\Users\pavel\AppData\Local\Temp\md081
+  scenario : all
+
+--- smoke: open the control fixture and exercise every command ---
+  [PASS] smoke/open: 104 ms, title 'C:\Users\pavel\AppData\Local\Temp\md081\10-legit-control.md - Markdown Viewer (100%)'
+  [PASS] smoke/engine: 7 engine process(es) belong to our pid
+  [PASS] smoke/zoom: 110% -> 120% -> reset 100% (titles: ' (110%)',' (120%)',' (100%)')
+  [PASS] smoke/source: after first toggle: ' [Source] (100%)', after second: ' (100%)'
+  [PASS] smoke/scheme: viewer alive after scheme cycling, 0 dialog(s)
+
+--- hostile: every hostile fixture opens, alone, with no dialog ---
+  [PASS] hostile/01-script-tag.md: 1 viewer(s), 0 dialog(s), 7 engine proc(s), title ok=True
+  [PASS] hostile/02-event-handlers.md: 1 viewer(s), 0 dialog(s), 7 engine proc(s), title ok=True
+  [PASS] hostile/03-javascript-link.md: 1 viewer(s), 0 dialog(s), 7 engine proc(s), title ok=True
+  [PASS] hostile/04-remote-image.md: 1 viewer(s), 0 dialog(s), 7 engine proc(s), title ok=True
+  [PASS] hostile/05-iframe.md: 1 viewer(s), 0 dialog(s), 8 engine proc(s), title ok=True
+  [PASS] hostile/06-meta-refresh.md: 1 viewer(s), 0 dialog(s), 7 engine proc(s), title ok=True
+  [PASS] hostile/07-form.md: 1 viewer(s), 0 dialog(s), 7 engine proc(s), title ok=True
+  [PASS] hostile/08-path-traversal-image.md: 1 viewer(s), 0 dialog(s), 7 engine proc(s), title ok=True
+  [PASS] hostile/09-download-link.md: 1 viewer(s), 0 dialog(s), 7 engine proc(s), title ok=True
+
+--- keeper-warm: the tree survives a closed viewer; the next open is warm ---
+  [PASS] keeper/cold: cold open 95 ms
+  [PASS] keeper/alive-after-65s: 6 engine process(es) still ours (keeper armed)
+  [PASS] keeper/warm: warm open 93 ms vs back-to-back 93 ms (065 SC-002: within 2x)
+
+--- keeper-crash: the tree dies, the next view still works and re-arms ---
+  [PASS] crash/killed: 6 engine process(es) killed
+  [PASS] crash/view-after: view after the crash: 105 ms
+  [PASS] crash/rearm: view after re-arm: 96 ms
+
+--- cold-close: close the window while the engine is still starting, 10x ---
+  [PASS] cold-close/survives: 10 open-and-close-immediately cycles
+  [PASS] cold-close/still-works: a normal open afterwards: 93 ms
+
+--- cross-warm: the Code Viewer warms the tree for the Markdown Viewer ---
+  [PASS] cross-warm/codeview: Code Viewer opened in 92 ms ('C:\Users\pavel\AppData\Local\Temp\md081\hello.cpp [C++] - Code Viewer')
+  [PASS] cross-warm/mdview: first Markdown view 93 ms vs back-to-back 93 ms
+
+============================================================
+  24 checks, 0 failed
+============================================================
+Registry (regress450): restored; identical=True

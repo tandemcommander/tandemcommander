@@ -1,0 +1,22 @@
+pair probe 450: order new-first
+  old: D:\Projects\tandemcommander\specs\450-prohlizec-souboru-pomaly\probe\..\..\..\build\tandemcommander\Debug_x64_before450\tandemcommander.exe
+  new: D:\Projects\tandemcommander\specs\450-prohlizec-souboru-pomaly\probe\..\..\..\build\tandemcommander\Debug_x64\tandemcommander.exe
+  F3 a.txt (new-1-a.txt): window after 65 ms
+CHECK no dialog new first view: PASS 
+  [new] 7 engine processes: 11892:utility, 15256:renderer, 16400:gpu-process, 40140:utility, 41788:crashpad-handler, 49064:browser, 49292:renderer
+  F3 b.txt (old-1-b.txt): window after 47 ms
+CHECK no dialog old first view: PASS 
+  [old (own engine processes; 0 = it uses the shared tree)] 0 engine processes: 
+  F3 c.md (old-2-c.md): window after 46 ms
+CHECK no dialog old Markdown view: PASS 
+  F3 a.txt (new-2-a.txt): window after 46 ms
+CHECK no dialog new view after the other instance: PASS 
+CHECK registry restored: PASS 
+PROBE: PASS
+net-log (F3 -> content, informational - an older keeper turns SmartScreen on for the folder):
+  new-1-a.txt              code F3 -> content 263 ms
+  old-1-b.txt              code F3 -> content 116 ms
+  old-2-c.md               md   F3 -> content 93 ms
+  new-2-a.txt              code F3 -> content 72 ms
+  SmartScreen requests: 0
+probe exit 0

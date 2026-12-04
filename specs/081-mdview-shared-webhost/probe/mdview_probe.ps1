@@ -123,6 +123,10 @@ function Get-AnyViewer([int]$TargetPid) {
         if (-not [Mdp]::IsWindowVisible($h)) { continue }
         if ([Mdp]::Cls($h) -eq $MainClass) { continue }
         if ([Mdp]::Cls($h) -eq '#32770') { continue }   # a dialog, not a viewer
+        # Windows 11 (seen on build 26300, feature 450) gives every GUI process two visible
+        # windows of its own, "UAC_InputIndicatorOverlayWnd" and "UAC Input Indicator": not
+        # viewers (counted, they made smoke/open read an empty title and hostile/01 see 3 viewers)
+        if ([Mdp]::Cls($h) -like 'UAC*Input*Indicator*') { continue }
         $out += $h
     }
     return @($out)

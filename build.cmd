@@ -334,6 +334,17 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 450 (GitHub #38): some WebView2 settings act on the whole engine data folder - a web
+:: view that leaves reputation checking on makes every view wait on a name lookup and report its
+:: address to SmartScreen. One function sets them and every creator of a web view must call it;
+:: the engine's arguments and options have one definition each.
+python "%~dp0tools\check_webview_settings.py"
+if errorlevel 1 (
+    echo.
+    echo WebView2 settings check FAILED - see the lines above.
+    exit /b 1
+)
+
 :: ============================================================
 :: Display build configuration
 :: ============================================================

@@ -1,0 +1,31 @@
+F3 probe 450: D:\Projects\tandemcommander\specs\450-prohlizec-souboru-pomaly\probe\..\..\..\build\tandemcommander\Debug_x64_before450\tandemcommander.exe, scenario nokeeper
+  WEBVIEW2_USER_DATA_FOLDER=C:\Users\pavel\AppData\Local\Temp\tc450\before-nokeeper\udf
+  KeepReady before: CODEVIEW=1 MDVIEW=1
+  app pid 48820
+  F3 a.txt (view1-a.txt): window after 54 ms
+CHECK no dialog view 1: PASS 
+  [view 1 open] 6 engine processes: 34752:utility, 35784:renderer, 42608:crashpad-handler, 49412:browser, 51104:utility, 53188:gpu-process
+  F3 b.txt (view2-b.txt): window after 45 ms
+CHECK no dialog view 2: PASS 
+  [view 2 open] 6 engine processes: 12360:utility, 14516:browser, 39716:crashpad-handler, 40640:gpu-process, 45024:renderer, 51848:utility
+  F3 a.txt (view3-a.txt): window after 47 ms
+CHECK no dialog view 3: PASS 
+  [view 3 open] 6 engine processes: 19496:utility, 20384:gpu-process, 20688:renderer, 22340:browser, 22504:crashpad-handler, 50984:utility
+  F3 c.md (view4-c.md): window after 46 ms
+CHECK no dialog view 4: PASS 
+  [view 4 open] 6 engine processes: 22492:utility, 25036:crashpad-handler, 37528:gpu-process, 51236:utility, 53496:renderer, 53788:browser
+  F3 b.txt (view5-b.txt): window after 45 ms
+CHECK no dialog view 5: PASS 
+  [view 5 open] 6 engine processes: 16248:renderer, 22052:gpu-process, 35948:browser, 43532:utility, 48892:crashpad-handler, 49200:utility
+  [after the last close (no keeper)] 0 engine processes: 
+CHECK registry restored: PASS 
+PROBE: PASS
+net-log (F3 -> content, limit 500 ms):
+  view1-a.txt              code F3 -> content 264 ms  PASS
+  view2-b.txt              code F3 -> content 246 ms  PASS
+  view3-a.txt              code F3 -> content 247 ms  PASS
+  view4-c.md               md   F3 -> content 256 ms  PASS
+  view5-b.txt              code F3 -> content 264 ms  PASS
+  SmartScreen requests: 0
+RESULT: PASS (limit 500 ms, 5 views)
+probe exit 0, net-log exit 0

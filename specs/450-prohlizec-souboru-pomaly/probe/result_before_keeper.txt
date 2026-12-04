@@ -1,0 +1,32 @@
+F3 probe 450: D:\Projects\tandemcommander\specs\450-prohlizec-souboru-pomaly\probe\..\..\..\build\tandemcommander\Debug_x64_before450\tandemcommander.exe, scenario keeper
+  WEBVIEW2_USER_DATA_FOLDER=C:\Users\pavel\AppData\Local\Temp\tc450\before-keeper\udf
+  KeepReady before: CODEVIEW=1 MDVIEW=1
+  app pid 21748
+  F3 a.txt (view1-a.txt): window after 50 ms
+CHECK no dialog view 1: PASS 
+  [view 1 open] 7 engine processes: 19364:utility, 20168:crashpad-handler, 20872:gpu-process, 21928:browser, 45620:utility, 49972:renderer, 5032:renderer
+  F3 b.txt (view2-b.txt): window after 46 ms
+CHECK no dialog view 2: PASS 
+  [view 2 open] 7 engine processes: 19364:utility, 20168:crashpad-handler, 20872:gpu-process, 21928:browser, 45620:utility, 49300:renderer, 5032:renderer
+  F3 a.txt (view3-a.txt): window after 46 ms
+CHECK no dialog view 3: PASS 
+  [view 3 open] 7 engine processes: 19364:utility, 20168:crashpad-handler, 20872:gpu-process, 21928:browser, 36652:renderer, 45620:utility, 5032:renderer
+  F3 c.md (view4-c.md): window after 46 ms
+CHECK no dialog view 4: PASS 
+  [view 4 open] 8 engine processes: 19364:utility, 19404:renderer, 20168:crashpad-handler, 20872:gpu-process, 21928:browser, 35232:renderer, 45620:utility, 5032:renderer
+  F3 b.txt (view5-b.txt): window after 45 ms
+CHECK no dialog view 5: PASS 
+  [view 5 open] 8 engine processes: 19364:utility, 20168:crashpad-handler, 20872:gpu-process, 21928:browser, 35232:renderer, 45620:utility, 5032:renderer, 50900:renderer
+  [60 s after the last close] 7 engine processes: 19364:utility, 20168:crashpad-handler, 20872:gpu-process, 21928:browser, 35232:renderer, 45620:utility, 5032:renderer
+CHECK keeper keeps the engine warm: PASS 
+CHECK registry restored: PASS 
+PROBE: PASS
+net-log (F3 -> content, limit 500 ms):
+  view1-a.txt              code F3 -> content 2285 ms  FAIL
+  view2-b.txt              code F3 -> content 2042 ms  FAIL
+  view3-a.txt              code F3 -> content 2050 ms  FAIL
+  view4-c.md               md   F3 -> content 2074 ms  FAIL
+  view5-b.txt              code F3 -> content 2037 ms  FAIL
+  SmartScreen requests: 4 (https://data-edge.smartscreen.microsoft.com/api/browser/edge/data/settings/3, https://nav-edge.smartscreen.microsoft.com/api/browser/edge/navigate/3)
+RESULT: FAIL (limit 500 ms, 5 views)
+probe exit 0, net-log exit 1

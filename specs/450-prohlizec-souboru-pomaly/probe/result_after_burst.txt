@@ -1,0 +1,40 @@
+F3 probe 450: D:\Projects\tandemcommander\specs\450-prohlizec-souboru-pomaly\probe\..\..\..\build\tandemcommander\Debug_x64\tandemcommander.exe, scenario burst
+  WEBVIEW2_USER_DATA_FOLDER=C:\Users\pavel\AppData\Local\Temp\tc450\after-burst\udf
+  KeepReady before: CODEVIEW=1 MDVIEW=1
+  app pid 32720
+  F3 a.txt (burst1-a.txt): window after 53 ms
+CHECK no dialog burst 1: PASS 
+  F3 b.txt (burst2-b.txt): window after 46 ms
+CHECK no dialog burst 2: PASS 
+  F3 a.txt (burst3-a.txt): window after 46 ms
+CHECK no dialog burst 3: PASS 
+  F3 b.txt (burst4-b.txt): window after 46 ms
+CHECK no dialog burst 4: PASS 
+  F3 a.txt (burst5-a.txt): window after 46 ms
+CHECK no dialog burst 5: PASS 
+  F3 b.txt (burst6-b.txt): window after 48 ms
+CHECK no dialog burst 6: PASS 
+  F3 a.txt (burst7-a.txt): window after 46 ms
+CHECK no dialog burst 7: PASS 
+  F3 b.txt (burst8-b.txt): window after 48 ms
+CHECK no dialog burst 8: PASS 
+  F3 a.txt (burst9-a.txt): window after 44 ms
+CHECK no dialog burst 9: PASS 
+  F3 b.txt (burst10-b.txt): window after 46 ms
+CHECK no dialog burst 10: PASS 
+CHECK registry restored: PASS 
+PROBE: PASS
+net-log (F3 -> content, limit 500 ms):
+  burst1-a.txt             code F3 -> content 278 ms  PASS
+  burst2-b.txt             code F3 -> content 67 ms  PASS
+  burst3-a.txt             code F3 -> content 71 ms  PASS
+  burst4-b.txt             code F3 -> content 71 ms  PASS
+  burst5-a.txt             code F3 -> content 68 ms  PASS
+  burst6-b.txt             code F3 -> content 82 ms  PASS
+  burst7-a.txt             code F3 -> content 70 ms  PASS
+  burst8-b.txt             code F3 -> content 71 ms  PASS
+  burst9-a.txt             code F3 -> content 66 ms  PASS
+  burst10-b.txt            code F3 -> content 77 ms  PASS
+  SmartScreen requests: 0
+RESULT: PASS (limit 500 ms, 10 views)
+probe exit 0, net-log exit 0

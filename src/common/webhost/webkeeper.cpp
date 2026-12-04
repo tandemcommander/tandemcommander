@@ -130,6 +130,12 @@ void CTcWebKeeper::ControllerReady(void* controllerRaw)
         ReleaseAll();
         return;
     }
+    // First, before anything else: the keeper's controller is one of the data folder's web views,
+    // and a setting it leaves at its default acts on the viewers too. Until feature 450 it applied
+    // none - reputation checking stayed on and every view waited on a name lookup and was sent to
+    // SmartScreen (GitHub #38). Never navigates, so this is all the keeper needs.
+    if (!TcWebApplyDataFolderSettings(s->webview.Get()))
+        TRACE_I(s->cfg.TraceName << ": the data-folder settings are not all in force (older runtime?)");
     HWND hwnd = s->hwnd;
     s->webview->add_ProcessFailed(
         Callback<ICoreWebView2ProcessFailedEventHandler>(

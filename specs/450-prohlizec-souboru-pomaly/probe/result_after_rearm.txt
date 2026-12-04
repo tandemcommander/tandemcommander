@@ -1,0 +1,22 @@
+F3 probe 450: D:\Projects\tandemcommander\specs\450-prohlizec-souboru-pomaly\probe\..\..\..\build\tandemcommander\Debug_x64\tandemcommander.exe, scenario rearm
+  WEBVIEW2_USER_DATA_FOLDER=C:\Users\pavel\AppData\Local\Temp\tc450\after-rearm\udf
+  KeepReady before: CODEVIEW=1 MDVIEW=1
+  app pid 27072
+  F3 a.txt (rearm0-a.txt): window after 52 ms
+  [before the kill] 6 engine processes: 11848:utility, 20412:browser, 22964:utility, 23000:gpu-process, 46012:crashpad-handler, 48436:renderer
+CHECK engine warm before the kill: PASS 
+  [after the kill] 0 engine processes: 
+  F3 b.txt (rearm1-b.txt): window after 48 ms
+CHECK no dialog rearm 1: PASS 
+  F3 c.md (rearm2-c.md): window after 48 ms
+CHECK no dialog rearm 2: PASS 
+  [after the views (keeper re-armed?)] 7 engine processes: 21276:renderer, 21684:gpu-process, 22888:utility, 34676:utility, 36816:browser, 46452:renderer, 51804:crashpad-handler
+CHECK engine running again after the views: PASS 
+CHECK registry restored: PASS 
+PROBE: PASS
+net-log (F3 -> content, limit 500 ms):
+  rearm1-b.txt             code F3 -> content 238 ms  PASS
+  rearm2-c.md              md   F3 -> content 99 ms  PASS
+  SmartScreen requests: 0
+RESULT: PASS (limit 500 ms, 2 views)
+probe exit 0, net-log exit 0
