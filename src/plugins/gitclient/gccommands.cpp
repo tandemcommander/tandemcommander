@@ -15,6 +15,11 @@
 #include "gcform.h"
 #include "gcicons.h"
 
+static std::function<bool(const CGcResult&)> GcConflictsAreState(CGcFrame* f);
+static void GcSaveRepoSettings(CGcTabRepo* repo);
+static const CSalGitLogRecord* GcCommitOf(CGcTabRepo* repo, const std::string& oid);
+static std::function<bool(const CGcResult&)> GcPushAfter(CGcFrame* f, int id, CGcPushReq r);
+
 static std::vector<std::string> GcPathsOf(const std::vector<CGcFileItem>& files, bool withOrig = false)
 {
     std::vector<std::string> p;
@@ -32,7 +37,7 @@ static std::wstring GcNameList(const std::vector<CGcFileItem>& files)
 {
     std::wstring s;
     for (size_t i = 0; i < files.size() && i < 10; i++)
-        s += L"    " + GcW(files[i].Path) + L"\n";
+        s += L"    " + (files[i].OrigPath.empty() ? std::wstring() : GcW(files[i].OrigPath) + L" \x2192 ") + GcW(files[i].Path) + L"\n";
     if (files.size() > 10)
         s += L"    ...\n";
     return s;
@@ -85,13 +90,13 @@ static std::wstring GcExtractTemp(const CGcRepoCtx& ctx, const std::string& rev,
     std::wstring dir = GcTempFolder();
     if (dir.empty())
         return std::wstring();
-    dir += L"\\" + tag;
+    dir += L"\\" + GcW(SalGitTempLeafName(GcU8(tag)));
     CreateDirectoryW(dir.c_str(), NULL);
-    std::string name = path;
-    size_t sl = name.rfind('/');
-    if (sl != std::string::npos)
-        name = name.substr(sl + 1);
-    std::wstring file = dir + L"\\" + GcW(name);
+    // the last component only, made a safe Windows name: a name from a commit ("..\\x") never
+    // leaves the folder (review:449)
+    std::wstring leaf = GcW(SalGitTempLeafName(path));
+    std::wstring file = dir + L"\\" + (leaf.empty() ? std::wstring(L"file") : leaf);
+    SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_NORMAL); // the copy of an earlier View is read-only
     HANDLE h = CreateFileW(file.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return std::wstring();
@@ -116,11 +121,38 @@ static bool GcRecycle(const std::vector<std::wstring>& files, std::wstring* erro
         list.push_back(L'\0');
     }
     list.push_back(L'\0');
+    // every volume must have a Recycle Bin: otherwise the shell deletes for good and says nothing
+    std::set<std::wstring> volumes;
+    for (const std::wstring& f : files)
+    {
+        WCHAR vol[MAX_PATH + 1];
+        if (!GetVolumePathNameW(f.c_str(), vol, _countof(vol)))
+        {
+            if (error != nullptr)
+                *error = f;
+            return false;
+        }
+        volumes.insert(vol);
+    }
+    for (const std::wstring& v : volumes)
+    {
+        SHQUERYRBINFO info = {sizeof(info)};
+        if (FAILED(SHQueryRecycleBinW(v.c_str(), &info)) || GetDriveTypeW(v.c_str()) == DRIVE_REMOTE)
+        {
+            if (error != nullptr)
+                *error = v;
+            return false;
+        }
+    }
     SHFILEOPSTRUCTW op = {};
     op.wFunc = FO_DELETE;
     op.pFrom = list.c_str();
-    op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
-    int r = SHFileOperationW(&op);
+    op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING | FOF_SILENT | FOF_NOERRORUI;
+    int r;
+    {
+        CGcModalScope modal; // the shell may pump messages: a close waits for its end (rule 143)
+        r = SHFileOperationW(&op);
+    }
     if (r != 0 || op.fAnyOperationsAborted)
     {
         if (error != nullptr)
@@ -194,20 +226,7 @@ static bool GcAppendLine(const std::wstring& file, const std::string& line)
         data += c;
     }
     data += crlf ? "\r\n" : "\n";
-    std::wstring tmp = file + L".tc-tmp";
-    h = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h == INVALID_HANDLE_VALUE)
-        return false;
-    DWORD w = 0;
-    BOOL ok = WriteFile(h, data.data(), (DWORD)data.size(), &w, NULL) && w == data.size();
-    ok = FlushFileBuffers(h) && ok;
-    CloseHandle(h);
-    if (!ok || !MoveFileExW(tmp.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-    {
-        DeleteFileW(tmp.c_str());
-        return false;
-    }
-    return true;
+    return GcWriteFileExact(file, data).empty();
 }
 
 static std::wstring GcEditText(HWND edit)
@@ -325,10 +344,10 @@ void CGcFrame::CommitNow(bool stageAll)
             return;
         // the identity is read again by the refresh; the commit uses Git's own lookup
     }
-    if (CommitAmend && !repo->Upstream.empty() && repo->Ahead == 0 && !repo->HeadOid.empty())
+    if (CommitAmend && !repo->HeadOid.empty())
     {
-        std::wstring up = GcW(GcShortRef(repo->Upstream));
-        if (Box(GcFormatStr(IDS_Q_AMENDPUSHED, up.c_str()), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
+        std::string on = GcRemoteContaining(repo->Ctx(), repo->HeadOid);
+        if (!on.empty() && Box(GcFormatStr(IDS_Q_AMENDPUSHED, GcW(on).c_str()), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
             return;
     }
     CGcJob job;
@@ -362,14 +381,16 @@ void CGcFrame::CommitNow(bool stageAll)
     job.Steps.push_back(c);
     bool push = CommitPush && !repo->Upstream.empty();
     int id = repo->Id;
-    job.After = [this, id, push](const CGcResult& r)
+    std::wstring committed = blank ? std::wstring() : text;
+    job.After = [this, id, push, committed](const CGcResult& r)
     {
         CGcTabRepo* repo = TabById(id);
         if (repo == nullptr || !r.Ok())
             return false;
+        GcRememberMessage(repo, committed);
         if (repo == Repo())
         {
-            SetWindowTextW(CommitEdit, L"");
+            SetCommitText(L"");
             CommitAmend = false;
             UpdateCommitBar();
         }
@@ -381,14 +402,23 @@ void CGcFrame::CommitNow(bool stageAll)
             CGcJob pj;
             pj.OpId = IDS_OP_PUSH;
             pj.Class = gccNetwork;
+            pj.RefreshHistory = true;
             CGcJobStep s;
             s.Args = {L"push", L"--progress"};
             pj.Steps.push_back(s);
+            CGcPushReq pr;
+            pr.Branch = repo->HeadBranch;
+            if (repo->Upstream.compare(0, 13, "refs/remotes/") == 0)
+            {
+                std::string up = repo->Upstream.substr(13);
+                size_t sl = up.find('/');
+                if (sl != std::string::npos)
+                    pr.Remote = up.substr(0, sl), pr.RemoteBranch = up.substr(sl + 1);
+            }
+            pj.After = GcPushAfter(this, id, pr);
             // after this job ends: the commit job refreshes, then the push starts
-            auto* fn = new std::function<void()>([this, pj]()
-                                                 { GcRunJob(this, pj); });
-            if (!PostMessageW(HWindow, WM_GC_ASYNC, 0, (LPARAM)fn))
-                delete fn;
+            GcPostAsync(HWindow, [this, pj]()
+                        { GcRunJob(this, pj); });
         }
         return false;
     };
@@ -399,17 +429,9 @@ void CGcFrame::CommitNow(bool stageAll)
 // helpers of the commands
 
 // asks before a write: a form with a warning / question icon and the action's own button
-static bool GcAsk(CGcFrame* f, const std::wstring& text, int buttonText, int icon = 3)
+static bool GcAsk(CGcFrame* f, const std::wstring& text, int buttonText, int icon = 3, bool safeDefault = false)
 {
-    CGcForm form;
-    form.Title = GcStr(IDS_PLUGINNAME);
-    form.IconKind = icon;
-    form.WidthDip = 460;
-    form.AddText(text);
-    form.AddButton(IDOK, GcStr(buttonText));
-    form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
-    CGcModalScope modal;
-    return form.Show(f->HWindow) == IDOK;
+    return GcAskAction(f->HWindow, text, GcStr(buttonText), icon, safeDefault);
 }
 
 static bool GcProtectedRefused(CGcFrame* f, CGcTabRepo* repo, const std::string& branch)
@@ -420,6 +442,46 @@ static bool GcProtectedRefused(CGcFrame* f, CGcTabRepo* repo, const std::string&
         return true;
     }
     return false;
+}
+
+// rewriting commits that are already on a remote (rebase, reset) warns with them and goes on only
+// when confirmed (Q047); 'base' = what stays (the commits of HEAD not in 'base' are rewritten)
+static bool GcPushedRewriteOk(CGcFrame* f, CGcTabRepo* repo, const std::string& base, int buttonId)
+{
+    CGcRepoCtx ctx = repo->Ctx();
+    auto list = [&](bool notRemotes)
+    {
+        std::vector<std::wstring> a = {L"rev-list", L"--max-count=500"};
+        if (notRemotes)
+            a.insert(a.end(), {L"--not", L"--remotes", L"--not"});
+        a.insert(a.end(), {L"--end-of-options", L"HEAD", L"^" + GcW(base)});
+        CGcResult res = GcRun(ctx.Make(a));
+        std::set<std::string> oids;
+        std::vector<std::string> order;
+        for (const std::string& l : SalGitLines(res.Out))
+            if (!l.empty() && oids.insert(l).second)
+                order.push_back(l);
+        return std::make_pair(order, oids);
+    };
+    auto all = list(false);
+    auto local = list(true);
+    std::wstring text;
+    int n = 0;
+    for (const std::string& oid : all.first)
+    {
+        if (local.second.count(oid) != 0)
+            continue;
+        if (++n > 10)
+        {
+            text += L"  ...\n";
+            break;
+        }
+        const CSalGitLogRecord* c = GcCommitOf(repo, oid);
+        text += L"  " + GcW(oid.substr(0, 7)) + (c != nullptr ? L"  " + GcW(c->Subject) : std::wstring()) + L"\n";
+    }
+    if (n == 0)
+        return true;
+    return GcAsk(f, GcStr(IDS_Q_PUSHEDREWRITE) + L"\n\n" + text, buttonId, 2, true);
 }
 
 // the commit of the command: the context menu's, else the focused History row
@@ -465,6 +527,33 @@ static void GcCheckoutJob(CGcFrame* f, std::vector<std::wstring> args, bool retr
     CGcTabRepo* repo = f->Repo();
     if (repo == nullptr)
         return;
+    if (!retried && repo->HeadBranch.empty() && !repo->HeadOid.empty())
+    {
+        // leaving a detached HEAD: its commits on no branch, tag or remote are lost from sight
+        CGcRepoCtx ctx = repo->Ctx();
+        CGcResult r = GcRun(ctx.Make({L"rev-list", L"--count", L"HEAD", L"--not", L"--branches", L"--tags", L"--remotes"}));
+        int n = r.Ok() ? atoi(SalGitTrimEol(r.Out).c_str()) : 0;
+        if (n > 0)
+        {
+            CGcForm form;
+            form.Title = GcStr(IDS_PLUGINNAME);
+            form.IconKind = 2;
+            form.WidthDip = 460;
+            form.AddText(GcFormatStr(IDS_Q_DETACHEDLEAVE, n));
+            form.AddButton(IDOK, GcStr(IDS_BTN_RUN));
+            form.AddButton(100, GcStr(IDS_B_CREATEBRANCH));
+            form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
+            int b;
+            {
+                CGcModalScope modal;
+                b = form.Show(f->HWindow);
+            }
+            if (b == 100)
+                f->OnCommand(CM_B_CREATEBRANCH, NULL, 0);
+            if (b != IDOK)
+                return;
+        }
+    }
     CGcJob job;
     job.OpId = IDS_OP_CHECKOUT;
     job.Op = "checkout";
@@ -488,22 +577,33 @@ static void GcCheckoutJob(CGcFrame* f, std::vector<std::wstring> args, bool retr
         j2.OpId = IDS_OP_CHECKOUT;
         j2.Op = "checkout";
         j2.RefreshHistory = true;
-        CGcJobStep st;
-        st.Args = {L"stash", L"push", L"--include-untracked", L"-m", L"Tandem Commander: before checkout"};
+        j2.StashToken = GcNewStashToken();
+        CGcJobStep st = GcStashPushStep("checkout", j2.StashToken);
+        st.Args.insert(st.Args.begin() + 2, L"--include-untracked");
         j2.Steps.push_back(st);
         CGcJobStep co;
         co.Args = args;
         j2.Steps.push_back(co);
-        CGcJobStep pop;
-        pop.Args = {L"stash", L"pop"};
-        j2.Steps.push_back(pop);
-        auto* fn = new std::function<void()>([f, j2]()
-                                             { GcRunJob(f, j2); });
-        if (!PostMessageW(f->HWindow, WM_GC_ASYNC, 0, (LPARAM)fn))
-            delete fn;
+        j2.Steps.push_back(GcStashPopStep(j2.StashToken));
+        GcPostAsync(f->HWindow, [f, j2]()
+                    { GcRunJob(f, j2); });
         return true;
     };
     GcRunJob(f, job);
+}
+
+// local changes before a merge or a rebase: put aside by Git (--autostash, kept through a
+// conflict until the operation ends or is aborted) after a question; FALSE = cancelled
+static bool GcAutostashAsked(CGcFrame* f, CGcTabRepo* repo, int opId, bool* autostash)
+{
+    *autostash = false;
+    CGcResult st = GcRun(repo->Ctx().Make({L"status", L"--porcelain", L"--untracked-files=no", L"--ignore-submodules"}));
+    if (!st.Ok() || SalGitTrimEol(st.Out).empty())
+        return true;
+    if (!GcAsk(f, GcFormatStr(IDS_Q_STASHFIRST, GcStr(opId).c_str()), IDS_BTN_STASHRUN))
+        return false;
+    *autostash = true;
+    return true;
 }
 
 static void GcSimpleJob(CGcFrame* f, int opId, std::vector<std::wstring> args, CGcClass cls = gccWrite, const std::string& op = std::string(),
@@ -518,6 +618,218 @@ static void GcSimpleJob(CGcFrame* f, int opId, std::vector<std::wstring> args, C
     s.Args = args;
     job.Steps.push_back(s);
     GcRunJob(f, job);
+}
+
+// posts 'fn' to run on the window's thread after the current message (a follow-up job after a job's
+// end: the ending job's refresh comes first)
+static void GcPostLater(CGcFrame* f, std::function<void()> fn)
+{
+    GcPostAsync(f->HWindow, std::move(fn));
+}
+
+// the pull mode this repository uses (Q049): Git's configuration, else the remembered answer, else
+// sgpmUnset (a fast-forward runs; diverged branches ask)
+static int GcEffectivePullMode(CGcTabRepo* repo)
+{
+    if (repo->PullConfig != sgpmUnset)
+        return repo->PullConfig;
+    switch (repo->Settings.PullMode)
+    {
+    case 1:
+        return sgpmRebase;
+    case 2:
+        return sgpmFastForwardOnly;
+    case 3:
+        return sgpmMerge;
+    }
+    return sgpmUnset;
+}
+
+static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const std::string& stashed);
+
+// a pull whose branches diverged with nothing configured: Merge / Rebase / Cancel, the answer
+// remembered for the repository (nothing written to the Git configuration); then the pull again
+static std::function<bool(const CGcResult&)> GcPullAfter(CGcFrame* f, int id, CGcPullReq r, std::string stashed)
+{
+    auto conflicts = GcConflictsAreState(f);
+    return [f, id, r, stashed, conflicts](const CGcResult& res)
+    {
+        if (r.Mode != sgpmUnset || res.Ok() || res.Cancelled || !SalGitPullDiverged(res.Out + res.Err))
+            return conflicts(res);
+        CGcTabRepo* repo = f->TabById(id);
+        if (repo == nullptr)
+            return false;
+        CGcForm form;
+        form.Title = GcStr(IDS_G_PULL_TITLE);
+        form.IconKind = 2;
+        form.WidthDip = 460;
+        form.AddText(GcStr(IDS_Q_PULLMODE));
+        form.AddButton(IDOK, GcStr(IDS_BTN_MERGE));
+        form.AddButton(100, GcStr(IDS_BTN_REBASE));
+        form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
+        int b;
+        {
+            CGcModalScope modal;
+            b = form.Show(f->HWindow);
+        }
+        if (b != IDOK && b != 100)
+        {
+            if (!stashed.empty()) // the changes put aside before the pull come back
+                GcPostLater(f, [f, id, stashed]()
+                            {
+                    CGcTabRepo* rp = f->TabById(id);
+                    if (rp != nullptr)
+                    {
+                        CGcJob job;
+                        job.OpId = IDS_OP_PULL;
+                        job.StashToken = stashed;
+                        job.Steps.push_back(GcStashPopStep(stashed));
+                        GcRunJob(f, job);
+                    } });
+            return true;
+        }
+        repo->Settings.PullMode = b == 100 ? 1 : 3;
+        GcSaveRepoSettings(repo);
+        CGcPullReq again = r;
+        again.Mode = b == 100 ? sgpmRebase : sgpmMerge;
+        again.Stash = false; // already put aside: the pull's job pops it
+        GcPostLater(f, [f, id, again, stashed]()
+                    {
+            CGcTabRepo* rp = f->TabById(id);
+            if (rp != nullptr)
+                GcRunPull(f, rp, again, stashed); });
+        return true;
+    };
+}
+
+// one pull: [stash] pull [stash pop]; 'stashed' = the token of the stash an earlier step made
+// (the pop finds exactly that stash; a clean tree stashes nothing and nothing is popped)
+static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const std::string& stashed)
+{
+    CGcJob job;
+    job.OpId = IDS_OP_PULL;
+    job.Op = "pull";
+    job.Class = gccNetwork;
+    job.RefreshHistory = true;
+    std::string token = stashed;
+    if (r.Stash && token.empty())
+    {
+        token = GcNewStashToken();
+        job.Steps.push_back(GcStashPushStep("pull", token));
+    }
+    CGcJobStep p;
+    p.Args = {L"pull", L"--progress", L"--no-edit"};
+    // the repository's configuration decides by itself (pull.rebase=merges, branch.<name>.rebase,
+    // Q049); otherwise unset: a fast-forward runs without a question, diverged branches ask
+    // afterwards (FR-077)
+    if (repo->PullConfig == sgpmUnset || r.Mode != repo->PullConfig)
+        p.Args.push_back(r.Mode == sgpmRebase ? L"--rebase" : r.Mode == sgpmMerge ? L"--no-rebase"
+                                                                                  : L"--ff-only");
+    if (!r.Remote.empty())
+    {
+        p.Args.push_back(L"--end-of-options");
+        p.Args.push_back(GcW(r.Remote));
+        if (!r.Branch.empty())
+            p.Args.push_back(GcW(r.Branch));
+    }
+    p.Env.push_back({L"GIT_EDITOR", L"true"});
+    job.Steps.push_back(p);
+    if (!token.empty())
+    {
+        job.Steps.push_back(GcStashPopStep(token));
+        job.StashToken = token;
+    }
+    job.After = GcPullAfter(f, repo->Id, r, token);
+    GcRunJob(f, job);
+}
+
+// a confirmed force push bound to the remote commit the window shows (FR-079): the confirmation
+// names the commits the remote branch loses; refused for a protected branch
+static void GcForcePush(CGcFrame* f, CGcTabRepo* repo, const CGcPushReq& r)
+{
+    std::string rb = r.RemoteBranch.empty() ? r.Branch : r.RemoteBranch;
+    // Q047: the branch on the remote is what a force push rewrites (its name may differ)
+    if (!GcConfigGet().Options.AllowForcePush || GcProtectedRefused(f, repo, rb) || GcProtectedRefused(f, repo, r.Branch))
+        return;
+    const CSalGitRef* seen = repo->FindRef("refs/remotes/" + r.Remote + "/" + rb);
+    const CSalGitRef* local = repo->FindRef("refs/heads/" + r.Branch);
+    std::string seenOid = seen != nullptr ? seen->Oid : std::string();
+    std::wstring lost;
+    if (!seenOid.empty() && local != nullptr)
+    {
+        CGcRepoCtx ctx = repo->Ctx();
+        CGcRun run = ctx.Make({L"log", L"--format=%h  %s", L"-n", L"21", GcW(seenOid), L"^" + GcW(local->Oid), L"--"});
+        CGcResult res = GcRun(run);
+        int n = 0;
+        for (const std::string& l : SalGitLines(res.Out))
+        {
+            if (l.empty())
+                continue;
+            if (++n > 20)
+            {
+                lost += L"...\n";
+                break;
+            }
+            lost += L"  " + GcW(l) + L"\n";
+        }
+    }
+    if (lost.empty())
+        lost = L"  " + GcStr(IDS_L_FORCE_NOLOSS) + L"\n";
+    if (!GcAsk(f, GcFormatStr(IDS_Q_FORCEPUSH, GcW(r.Branch).c_str(), GcW(r.Remote + "/" + rb).c_str(), lost.c_str()), IDS_BTN_FORCEPUSH, 2, true))
+        return;
+    std::vector<std::wstring> a = {L"push", L"--progress"};
+    if (r.SetUpstream)
+        a.push_back(L"--set-upstream");
+    if (r.Tags)
+        a.push_back(L"--follow-tags");
+    a.push_back(GcW(SalGitLeaseArg(rb, seenOid)));
+    a.push_back(L"--force-if-includes");
+    a.push_back(L"--end-of-options");
+    a.push_back(GcW(r.Remote));
+    a.push_back(GcW("refs/heads/" + r.Branch + ":refs/heads/" + rb));
+    GcSimpleJob(f, IDS_OP_PUSH, a, gccNetwork, std::string(), true);
+}
+
+// a push the remote refused because it has commits we do not (FR-078): explained, with Pull and -
+// where allowed - a force push; never retried with force on its own
+static std::function<bool(const CGcResult&)> GcPushAfter(CGcFrame* f, int id, CGcPushReq r)
+{
+    return [f, id, r](const CGcResult& res)
+    {
+        if (res.Ok() || res.Cancelled || !SalGitPushRejectedBehind(res.Out + res.Err))
+            return false;
+        CGcTabRepo* repo = f->TabById(id);
+        if (repo == nullptr)
+            return false;
+        std::string rb = r.RemoteBranch.empty() ? r.Branch : r.RemoteBranch;
+        CGcForm form;
+        form.Title = GcStr(IDS_G_PUSH_TITLE);
+        form.IconKind = 2;
+        form.WidthDip = 460;
+        form.AddText(GcFormatStr(IDS_Q_PUSHREJECTED, GcW(r.Remote + "/" + rb).c_str(), GcW(r.Branch).c_str()));
+        form.AddButton(IDOK, GcStr(IDS_BTN_PULL));
+        bool force = GcConfigGet().Options.AllowForcePush && !r.Branch.empty() &&
+                     !SalGitBranchProtected(repo->Settings.Protected, r.Branch) && !SalGitBranchProtected(repo->Settings.Protected, rb);
+        if (force)
+            form.AddButton(100, GcStr(IDS_BTN_FORCEPUSH));
+        form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
+        if (force)
+            form.LeftButtons = {100};
+        int b;
+        {
+            CGcModalScope modal;
+            b = form.Show(f->HWindow);
+        }
+        if (b == IDOK)
+            PostMessageW(f->HWindow, WM_COMMAND, CM_PULL, 0);
+        else if (b == 100)
+            GcPostLater(f, [f, id, r]()
+                        {
+                CGcTabRepo* rp = f->TabById(id);
+                if (rp != nullptr)
+                    GcForcePush(f, rp, r); });
+        return true;
+    };
 }
 
 // a merge / rebase / cherry-pick that stops on conflicts is not an error: the banner leads on
@@ -821,6 +1133,49 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             repo->Banners.push_back(BannerKey);
         UpdateBanner();
         return;
+    case CM_B_TRUST:
+    {
+        if (!repo->Untrusted || repo->Findings.empty())
+            return;
+        CGcForm form;
+        form.Title = GcStr(IDS_G_TRUST_TITLE);
+        form.IconKind = 2;
+        form.WidthDip = 540;
+        form.AddText(GcFormatStr(IDS_G_TRUST_TEXT, repo->Paths.TopLevel.c_str()));
+        std::vector<std::wstring> items;
+        for (const CSalGitTrustFinding& fd : repo->Findings)
+            items.push_back(GcFindingText(fd));
+        form.AddList(std::wstring(), items, (std::min)(8, (int)items.size() + 1));
+        form.AddText(GcStr(IDS_G_TRUST_HINT), GcPal().Text2);
+        form.AddButton(100, GcNoMnemonic(GcStr(IDS_B_TRUST)));
+        form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
+        int b;
+        {
+            CGcModalScope modal;
+            b = form.Show(HWindow);
+        }
+        if (b != 100)
+            return;
+        repo->Settings.Trust = SalGitTrustHash(repo->Findings);
+        repo->Untrusted = false;
+        repo->Neutralize.clear();
+        repo->Findings.clear();
+        GcSaveRepoSettings(repo);
+        UpdateBanner();
+        Refresh(repo, true);
+        return;
+    }
+    case CM_B_STOPREADS:
+        // stop the reads of every tab (writes are never stopped); the tabs refresh on the next change
+        for (auto& t : Tabs)
+        {
+            t->Cancel->Cancel();
+            t->Cancel = std::make_shared<CGcCancel>(); // later reads run again (running ones keep the old flag)
+            t->Stale = true;
+        }
+        ReadsStalled = false;
+        UpdateBanner();
+        return;
     case CM_B_CREATEBRANCH:
         CtxOid = repo->HeadOid;
         OnCommand(CM_BRANCHHERE, NULL, 0);
@@ -959,7 +1314,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                         else if (c != L'\r')
                             w += c;
                     }
-                    SetWindowTextW(CommitEdit, w.c_str());
+                    SetCommitText(w.c_str());
                 });
         }
         UpdateCommitBar();
@@ -977,9 +1332,47 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         GcMenuAdd(m, 2, GcStr(IDS_S_NOVERIFY), !repo->Untrusted, CommitNoVerify);
         GcMenuAddSep(m);
         GcMenuAdd(m, 3, GcStr(IDS_S_RESETAUTHOR));
+        // the last 20 messages of this repository: one picked replaces the text of the box
+        std::vector<std::wstring> recent = GcLoadMessages(repo);
+        HMENU rm = NULL;
+        if (!recent.empty())
+        {
+            rm = CreatePopupMenu();
+            for (size_t i = 0; i < recent.size(); i++)
+            {
+                std::wstring first = recent[i].substr(0, recent[i].find_first_of(L"\r\n"));
+                if (first.size() > 72)
+                {
+                    size_t cut = 72;
+                    if (IS_LOW_SURROGATE(first[cut])) // never half a character
+                        cut--;
+                    first = first.substr(0, cut) + L"\x2026";
+                }
+                for (size_t k = 0; k < first.size(); k++)
+                    if (first[k] == L'&')
+                        first.insert(k++, 1, L'&');
+                GcMenuAdd(rm, 100 + (int)i, first);
+            }
+            GcMenuAddSep(m);
+            GcMenuAddSub(m, rm, GcStr(IDS_S_RECENTMSGS));
+        }
         POINT pt = GcDropPoint(this, from, id);
         int cmd = GcTrackMenu(m, HWindow, pt.x, pt.y);
-        DestroyMenu(m);
+        DestroyMenu(m); // (with the submenu)
+        if (cmd >= 100 && cmd < 100 + (int)recent.size())
+        {
+            std::wstring t = recent[cmd - 100];
+            std::wstring crlf;
+            for (size_t k = 0; k < t.size(); k++)
+            {
+                if (t[k] == L'\n' && (k == 0 || t[k - 1] != L'\r'))
+                    crlf += L'\r';
+                crlf += t[k];
+            }
+            SetCommitText(crlf.c_str());
+            repo->DraftMessage = t;
+            GcSaveDraft(repo);
+        }
         if (cmd == 1)
         {
             CommitSignOff = !CommitSignOff;
@@ -1160,53 +1553,17 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     {
         CGcPullReq r;
         r.Remote = GcDefaultRemote(repo);
-        r.Mode = repo->Settings.PullMode;
+        r.Mode = GcEffectivePullMode(repo);
         r.Stash = repo->Settings.StashBeforePull != FALSE;
         if (!GcConfigGet().Options.QuickSync || repo->Upstream.empty())
         {
             if (!GcPullDialog(this, &r))
                 return;
-            repo->Settings.PullMode = r.Mode;
+            // the stash answer is remembered (FR-077a); the mode choice was for this pull only (Q049)
             repo->Settings.StashBeforePull = r.Stash;
             GcSaveRepoSettings(repo);
         }
-        if (r.Mode == 1 && GcProtectedRefused(this, repo, repo->HeadBranch))
-            return;
-        CGcJob job;
-        job.OpId = IDS_OP_PULL;
-        job.Op = "pull";
-        job.Class = gccNetwork;
-        job.RefreshHistory = true;
-        bool dirty = false;
-        for (const CSalGitStatusEntry& e : repo->Status.Entries)
-            if (e.Kind != sgskIgnored && e.Kind != sgskUntracked)
-                dirty = true;
-        if (r.Stash && dirty)
-        {
-            CGcJobStep s;
-            s.Args = {L"stash", L"push", L"-m", L"Tandem Commander: before pull"};
-            job.Steps.push_back(s);
-        }
-        CGcJobStep p;
-        p.Args = {L"pull", L"--progress", L"--no-edit"};
-        p.Args.push_back(r.Mode == 1 ? L"--rebase" : r.Mode == 2 ? L"--ff-only"
-                                                                 : L"--no-rebase");
-        if (!r.Remote.empty())
-        {
-            p.Args.push_back(GcW(r.Remote));
-            if (!r.Branch.empty())
-                p.Args.push_back(GcW(r.Branch));
-        }
-        p.Env.push_back({L"GIT_EDITOR", L"true"});
-        job.Steps.push_back(p);
-        if (r.Stash && dirty)
-        {
-            CGcJobStep s;
-            s.Args = {L"stash", L"pop"};
-            job.Steps.push_back(s);
-        }
-        job.After = GcConflictsAreState(this);
-        GcRunJob(this, job);
+        GcRunPull(this, repo, r, std::string());
         return;
     }
     case CM_PUSH:
@@ -1223,15 +1580,16 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         bool quick = GcConfigGet().Options.QuickSync && lr != nullptr && !lr->Upstream.empty() && branch == repo->HeadBranch;
         if (!quick && !GcPushDialog(this, branch, &r))
             return;
-        if (r.Force && GcProtectedRefused(this, repo, r.Branch))
+        if (r.Force)
+        {
+            GcForcePush(this, repo, r);
             return;
+        }
         std::vector<std::wstring> a = {L"push", L"--progress"};
         if (r.SetUpstream)
             a.push_back(L"--set-upstream");
         if (r.Tags)
             a.push_back(L"--follow-tags");
-        if (r.Force)
-            a.push_back(L"--force-with-lease");
         if (!quick)
         {
             a.push_back(L"--end-of-options");
@@ -1239,7 +1597,23 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             if (!r.Branch.empty())
                 a.push_back(GcW("refs/heads/" + r.Branch + ":refs/heads/" + (r.RemoteBranch.empty() ? r.Branch : r.RemoteBranch)));
         }
-        GcSimpleJob(this, IDS_OP_PUSH, a, gccNetwork, std::string(), true);
+        else if (lr != nullptr && lr->Upstream.compare(0, 13, "refs/remotes/") == 0)
+        {
+            // the quick push goes to the upstream: name it for the rejection's explanation
+            std::string up = lr->Upstream.substr(13);
+            size_t sl = up.find('/');
+            if (sl != std::string::npos)
+                r.Remote = up.substr(0, sl), r.RemoteBranch = up.substr(sl + 1);
+        }
+        CGcJob job;
+        job.OpId = IDS_OP_PUSH;
+        job.Class = gccNetwork;
+        job.RefreshHistory = true;
+        CGcJobStep s;
+        s.Args = a;
+        job.Steps.push_back(s);
+        job.After = GcPushAfter(this, repo->Id, r);
+        GcRunJob(this, job);
         return;
     }
     case CM_BRANCH:
@@ -1270,7 +1644,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     case CM_CHECKOUT:
     {
         std::string ref;
-        if (!GcPickRefDialog(this, IDS_OP_CHECKOUT, IDS_L_PICKCHECKOUT, 1 | 2 | 4, &ref))
+        if (!GcPickRefDialog(this, IDS_OP_CHECKOUT, IDS_L_PICKCHECKOUT, 1 | 2 | 4, &ref, IDS_BTN_CHECKOUT))
             return;
         CtxRef = ref;
         if (ref.compare(0, 13, "refs/remotes/") == 0)
@@ -1284,7 +1658,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         std::string ref = CtxRef;
         if (ref.compare(0, 11, "refs/heads/") == 0)
         {
-            GcCheckoutJob(this, {L"switch", L"--no-guess", GcW(ref.substr(11))});
+            GcCheckoutJob(this, {L"switch", L"--no-guess", L"--end-of-options", GcW(ref.substr(11))});
             return;
         }
         if (ref.compare(0, 13, "refs/remotes/") == 0)
@@ -1296,7 +1670,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         {
             if (!GcAsk(this, GcFormatStr(IDS_Q_DETACH, GcW(ref.substr(10)).c_str()), IDS_BTN_RUN))
                 return;
-            GcCheckoutJob(this, {L"switch", L"--detach", GcW(ref)});
+            GcCheckoutJob(this, {L"switch", L"--detach", L"--end-of-options", GcW(ref)});
         }
         return;
     }
@@ -1312,12 +1686,12 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                 branches.push_back(r.Name);
         if (branches.size() == 1)
         {
-            GcCheckoutJob(this, {L"switch", L"--no-guess", GcW(branches.front())});
+            GcCheckoutJob(this, {L"switch", L"--no-guess", L"--end-of-options", GcW(branches.front())});
             return;
         }
         if (!GcAsk(this, GcFormatStr(IDS_Q_DETACH, GcW(oid.substr(0, 7)).c_str()), IDS_BTN_RUN))
             return;
-        GcCheckoutJob(this, {L"switch", L"--detach", GcW(oid)});
+        GcCheckoutJob(this, {L"switch", L"--detach", L"--end-of-options", GcW(oid)});
         return;
     }
     case CM_CHECKOUTREMOTE:
@@ -1333,13 +1707,13 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         for (const CSalGitRef& r : repo->Refs)
             if (r.Kind == sgrkLocal && r.Upstream == ref)
             {
-                GcCheckoutJob(this, {L"switch", L"--no-guess", GcW(r.Name)});
+                GcCheckoutJob(this, {L"switch", L"--no-guess", L"--end-of-options", GcW(r.Name)});
                 return;
             }
         std::string name;
         if (!GcNameDialog(this, IDS_M_CHECKOUTREMOTE, IDS_L_LOCALNAME, local, &name))
             return;
-        GcCheckoutJob(this, {L"switch", L"-c", GcW(name), L"--track", GcW(ref)});
+        GcCheckoutJob(this, {L"switch", L"-c", GcW(name), L"--track", L"--end-of-options", GcW(ref)});
         return;
     }
     case CM_TRACKREMOTE:
@@ -1355,17 +1729,39 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     case CM_MERGEINTO:
     {
         std::string target = id == CM_MERGEINTO ? GcContextTarget(this) : std::string();
-        if (target.empty() && !GcPickRefDialog(this, IDS_OP_MERGE, IDS_L_PICKMERGE, 1 | 2 | 4, &target))
+        // picked in the Merge dialog (its button says Merge): no second question (V2-08)
+        bool picked = target.empty();
+        if (picked && !GcPickRefDialog(this, IDS_OP_MERGE, IDS_L_PICKMERGE, 1 | 2 | 4, &target, IDS_BTN_MERGE))
             return;
         std::wstring into = repo->HeadBranch.empty() ? L"HEAD" : GcW(repo->HeadBranch);
-        if (!GcAsk(this, GcFormatStr(IDS_Q_MERGE, GcTargetText(target).c_str(), into.c_str()), IDS_BTN_MERGE))
+        bool autostash;
+        if ((!picked && !GcAsk(this, GcFormatStr(IDS_Q_MERGE, GcTargetText(target).c_str(), into.c_str()), IDS_BTN_MERGE)) ||
+            !GcAutostashAsked(this, repo, IDS_OP_MERGE, &autostash))
             return;
         CGcJob job;
         job.OpId = IDS_OP_MERGE;
         job.Op = "merge";
         job.RefreshHistory = true;
+        std::string name = target;
+        for (const char* pre : {"refs/heads/", "refs/remotes/"})
+        {
+            size_t pl = strlen(pre);
+            if (name.compare(0, pl, pre) != 0)
+                continue;
+            std::string shortName = name.substr(pl);
+            int same = 0;
+            for (const char* other : {"refs/heads/", "refs/remotes/", "refs/tags/"})
+                if (repo->FindRef(other + shortName) != nullptr)
+                    same++;
+            if (same == 1)
+                name = shortName;
+            break;
+        }
         CGcJobStep s;
-        s.Args = {L"merge", L"--no-edit", L"--end-of-options", GcW(target)};
+        s.Args = {L"merge", L"--no-edit"};
+        if (autostash)
+            s.Args.push_back(L"--autostash");
+        s.Args.insert(s.Args.end(), {L"--end-of-options", GcW(name)});
         s.Env.push_back({L"GIT_EDITOR", L"true"});
         job.Steps.push_back(s);
         job.After = GcConflictsAreState(this);
@@ -1376,19 +1772,24 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     case CM_REBASEONTO:
     {
         std::string target = id == CM_REBASEONTO ? GcContextTarget(this) : std::string();
-        if (target.empty() && !GcPickRefDialog(this, IDS_OP_REBASE, IDS_L_PICKREBASE, 1 | 2 | 4, &target))
+        if (target.empty() && !GcPickRefDialog(this, IDS_OP_REBASE, IDS_L_PICKREBASE, 1 | 2 | 4, &target, IDS_BTN_REBASE))
             return;
-        if (repo->HeadBranch.empty() || GcProtectedRefused(this, repo, repo->HeadBranch))
+        if (repo->HeadBranch.empty())
             return;
         std::wstring b = GcW(repo->HeadBranch), t = GcTargetText(target);
-        if (!GcAsk(this, GcFormatStr(IDS_Q_REBASE, b.c_str(), t.c_str()), IDS_BTN_REBASE, 2))
+        bool autostash;
+        if (!GcAsk(this, GcFormatStr(IDS_Q_REBASE, b.c_str(), t.c_str()), IDS_BTN_REBASE, 2) ||
+            !GcPushedRewriteOk(this, repo, target, IDS_BTN_REBASE) || !GcAutostashAsked(this, repo, IDS_OP_REBASE, &autostash))
             return;
         CGcJob job;
         job.OpId = IDS_OP_REBASE;
         job.Op = "rebase";
         job.RefreshHistory = true;
         CGcJobStep s;
-        s.Args = {L"rebase", L"--end-of-options", GcW(target)};
+        s.Args = {L"rebase"};
+        if (autostash)
+            s.Args.push_back(L"--autostash");
+        s.Args.insert(s.Args.end(), {L"--end-of-options", GcW(target)});
         s.Env.push_back({L"GIT_EDITOR", L"true"});
         job.Steps.push_back(s);
         job.After = GcConflictsAreState(this);
@@ -1463,6 +1864,9 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         job.RefreshHistory = true;
         CGcJobStep s;
         s.Args = {L"stash", id == CM_STASHPOP ? L"pop" : L"apply", GcW(ref)};
+        for (const CSalGitStash& x : repo->Stashes)
+            if (x.Ref == ref)
+                s.VerifyRef = ref, s.VerifyOid = x.Oid;
         job.Steps.push_back(s);
         job.After = GcConflictsAreState(this);
         GcRunJob(this, job);
@@ -1470,14 +1874,20 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     }
     case CM_STASHDROP:
     {
-        const CSalGitStash* st = nullptr;
+        // a copy: a refresh finishing while the question is open replaces repo->Stashes
+        CSalGitStash stash;
+        bool found = false;
         for (const CSalGitStash& s : repo->Stashes)
             if (s.Ref == CtxRef)
-                st = &s;
-        if (st == nullptr)
+            {
+                stash = s;
+                found = true;
+            }
+        if (!found)
             return;
+        const CSalGitStash* st = &stash;
         std::wstring name = GcW(st->Ref + "  " + st->Message);
-        if (!GcAsk(this, GcFormatStr(IDS_Q_DROPSTASH, name.c_str()), IDS_BTN_DELETE, 2))
+        if (!GcAsk(this, GcFormatStr(IDS_Q_DROPSTASH, name.c_str()), IDS_BTN_DELETE, 2, true))
             return;
         CGcJob job;
         job.OpId = IDS_OP_STASHDROP;
@@ -1487,6 +1897,8 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         job.RefreshHistory = true;
         CGcJobStep s;
         s.Args = {L"stash", L"drop", GcW(st->Ref)};
+        s.VerifyRef = st->Ref;
+        s.VerifyOid = st->Oid;
         job.Steps.push_back(s);
         GcRunJob(this, job);
         return;
@@ -1496,11 +1908,9 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         if (CtxRef.compare(0, 11, "refs/heads/") != 0)
             return;
         std::string old = CtxRef.substr(11), name;
-        if (GcProtectedRefused(this, repo, old))
-            return;
         if (!GcNameDialog(this, IDS_OP_RENAMEBRANCH, IDS_L_NEWNAME, old, &name) || name == old)
             return;
-        GcSimpleJob(this, IDS_OP_RENAMEBRANCH, {L"branch", L"-m", GcW(old), GcW(name)}, gccWrite, std::string(), true);
+        GcSimpleJob(this, IDS_OP_RENAMEBRANCH, {L"branch", L"-m", L"--end-of-options", GcW(old), GcW(name)}, gccWrite, std::string(), true);
         return;
     }
     case CM_DELETEBRANCH:
@@ -1508,34 +1918,40 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         if (CtxRef.compare(0, 11, "refs/heads/") != 0)
             return;
         std::string name = CtxRef.substr(11);
-        if (name == repo->HeadBranch || GcProtectedRefused(this, repo, name))
+        if (name == repo->HeadBranch)
             return;
-        if (!GcAsk(this, GcFormatStr(IDS_Q_DELETEBRANCH, GcW(name).c_str()), IDS_BTN_DELETE, 2))
+        if (!GcAsk(this, GcFormatStr(IDS_Q_DELETEBRANCH, GcW(name).c_str()), IDS_BTN_DELETE, 2, true))
             return;
         CGcJob job;
         job.OpId = IDS_OP_DELETEBRANCH;
         job.Op = "branch-delete";
         job.RefreshHistory = true;
         CGcJobStep s;
-        s.Args = {L"branch", L"-d", GcW(name)};
+        s.Args = {L"branch", L"-d", L"--end-of-options", GcW(name)};
         job.Steps.push_back(s);
-        job.After = [this, name](const CGcResult& r)
+        int tid = repo->Id;
+        job.After = [this, name, tid](const CGcResult& r)
         {
             if (r.Ok() || r.Err.find("not fully merged") == std::string::npos)
                 return false;
-            if (!GcAsk(this, GcFormatStr(IDS_Q_DELETEUNMERGED, GcW(name).c_str()), IDS_BTN_FORCEDELETE, 2))
+            CGcTabRepo* rp = TabById(tid);
+            int only = 0;
+            if (rp != nullptr)
+            {
+                CGcResult c = GcRun(rp->Ctx().Make({L"rev-list", L"--count", GcW("refs/heads/" + name), L"^HEAD", L"--"}));
+                only = c.Ok() ? atoi(SalGitTrimEol(c.Out).c_str()) : 0;
+            }
+            if (!GcAsk(this, GcFormatStr(IDS_Q_DELETEUNMERGED, only, GcW(name).c_str()), IDS_BTN_FORCEDELETE, 2, true))
                 return true;
             CGcJob j2;
             j2.OpId = IDS_OP_DELETEBRANCH;
             j2.Op = "branch-delete";
             j2.RefreshHistory = true;
             CGcJobStep s2;
-            s2.Args = {L"branch", L"-D", GcW(name)};
+            s2.Args = {L"branch", L"-D", L"--end-of-options", GcW(name)};
             j2.Steps.push_back(s2);
-            auto* fn = new std::function<void()>([this, j2]()
-                                                 { GcRunJob(this, j2); });
-            if (!PostMessageW(HWindow, WM_GC_ASYNC, 0, (LPARAM)fn))
-                delete fn;
+            GcPostAsync(HWindow, [this, j2]()
+                        { GcRunJob(this, j2); });
             return true;
         };
         GcRunJob(this, job);
@@ -1555,6 +1971,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             chk = form.AddCheck(GcFormatStr(IDS_Q_DELETEREMOTETAG, GcW(remote).c_str()), false);
         form.AddButton(IDOK, GcStr(IDS_BTN_DELETE));
         form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
+        form.DefaultIndex = 1; // the remote deletion cannot be undone (FR-095)
         {
             CGcModalScope modal;
             if (form.Show(HWindow) != IDOK)
@@ -1567,7 +1984,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         job.Class = alsoRemote ? gccNetwork : gccWrite;
         job.RefreshHistory = true;
         CGcJobStep s;
-        s.Args = {L"tag", L"-d", GcW(name)};
+        s.Args = {L"tag", L"-d", L"--end-of-options", GcW(name)};
         job.Steps.push_back(s);
         if (alsoRemote)
         {
@@ -1599,7 +2016,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             }
         if (remote.empty() || GcProtectedRefused(this, repo, branch))
             return;
-        if (!GcAsk(this, GcFormatStr(IDS_Q_DELETEREMOTEBRANCH, GcW(branch).c_str(), GcW(remote).c_str()), IDS_BTN_DELETE, 2))
+        if (!GcAsk(this, GcFormatStr(IDS_Q_DELETEREMOTEBRANCH, GcW(branch).c_str(), GcW(remote).c_str()), IDS_BTN_DELETE, 2, true))
             return;
         GcSimpleJob(this, IDS_OP_DELETEBRANCH, {L"push", L"--progress", L"--end-of-options", GcW(remote), GcW(":refs/heads/" + branch)},
                     gccNetwork, std::string(), true);
@@ -1620,19 +2037,42 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         if (const CSalGitLogRecord* c = GcCommitOf(repo, oid))
             target += L"  " + GcW(c->Subject);
         int mode = GcResetDialog(this, branch, target);
-        if (mode < 0)
+        if (mode < 0 || !GcPushedRewriteOk(this, repo, oid, IDS_BTN_RESET))
             return;
-        if (mode != 0 && GcProtectedRefused(this, repo, repo->HeadBranch))
-            return;
+
         static const WCHAR* modes[] = {L"--soft", L"--mixed", L"--keep", L"--hard"};
+        static const char* modeNames[] = {"soft", "mixed", "keep", "hard"};
+        {
+            CGcRepoCtx ctx = repo->Ctx();
+            std::wstring text;
+            if (mode == 3)
+            {
+                std::vector<std::string> lost = GcPathsLostByReset(ctx, oid);
+                if (!lost.empty())
+                {
+                    std::wstring list;
+                    for (size_t i = 0; i < lost.size() && i < 10; i++)
+                        list += L"  " + GcW(lost[i]) + L"\n";
+                    if (lost.size() > 10)
+                        list += L"  ...\n";
+                    text = GcFormatStr(IDS_Q_RESETFILES, (int)lost.size(), list.c_str());
+                }
+            }
+            CGcResult lv = GcRun(ctx.Make({L"rev-list", L"--count", L"HEAD", L"^" + GcW(oid)}));
+            int leaving = lv.Ok() ? atoi(SalGitTrimEol(lv.Out).c_str()) : 0;
+            if (leaving > 0)
+                text += (text.empty() ? L"" : L"\n") + GcFormatStr(IDS_Q_RESETLEAVE, leaving);
+            if (!text.empty() && !GcAsk(this, text, IDS_BTN_RESET, 2, true))
+                return;
+        }
         CGcJob job;
         job.OpId = IDS_OP_RESET;
         job.Op = "reset";
+        job.Summary = std::string(modeNames[mode]) + " " + oid.substr(0, 12);
         job.RefreshHistory = true;
         if (mode == 3)
-            for (const CSalGitStatusEntry& e : repo->Status.Entries)
-                if (e.Kind != sgskIgnored && e.Kind != sgskUntracked && (e.WorktreeState != '.' || e.IndexState != '.'))
-                    job.SnapshotPaths.push_back(e.Path);
+            job.SnapshotPathsFn = [oid](const CGcRepoCtx& c)
+            { return GcPathsLostByReset(c, oid); };
         CGcJobStep s;
         s.Args = {L"reset", modes[mode], GcW(oid)};
         job.Steps.push_back(s);
@@ -1654,7 +2094,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         if (oids.empty())
             return;
         std::wstring b = repo->HeadBranch.empty() ? L"HEAD" : GcW(repo->HeadBranch);
-        if (!GcAsk(this, GcFormatStr(IDS_Q_CHERRYPICK, (int)oids.size(), b.c_str()), IDS_BTN_RUN))
+        if (!GcAsk(this, GcFormatStr(IDS_Q_CHERRYPICK, (int)oids.size(), b.c_str()), IDS_BTN_CHERRYPICK))
             return;
         CGcJob job;
         job.OpId = IDS_OP_CHERRYPICK;
@@ -1685,7 +2125,31 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         std::string oid = GcCommandOid(this, repo);
         if (oid.empty())
             return;
-        if (!GcAsk(this, GcFormatStr(IDS_Q_REVERT, GcW(oid.substr(0, 7)).c_str()), IDS_BTN_RUN))
+        const CSalGitLogRecord* c = GcCommitOf(repo, oid);
+        int mainline = 0;
+        if (c != nullptr && c->Parents.size() > 1)
+        {
+            CGcForm form;
+            form.Title = GcStr(IDS_OP_REVERT);
+            form.WidthDip = 520;
+            form.AddText(GcFormatStr(IDS_Q_REVERTMERGE, GcW(oid.substr(0, 7)).c_str()));
+            std::vector<std::wstring> items;
+            for (size_t i = 0; i < c->Parents.size(); i++)
+            {
+                const CSalGitLogRecord* p = GcCommitOf(repo, c->Parents[i]);
+                items.push_back(std::to_wstring(i + 1) + L"   " + GcW(c->Parents[i].substr(0, 7)) +
+                                (p != nullptr ? L"   " + GcW(p->Subject) : std::wstring()));
+            }
+            int combo = form.AddCombo(GcStr(IDS_L_MAINLINE), items, 0);
+            form.OkCancel(GcStr(IDS_BTN_REVERT));
+            if (form.Show(HWindow) != IDOK)
+                return;
+            mainline = form.Sel(combo) + 1;
+            if (mainline < 1)
+                return;
+        }
+        else if (!GcAsk(this, GcFormatStr(IDS_Q_REVERT, GcW(oid.substr(0, 7)).c_str(), GcW(c != nullptr ? c->Subject : std::string()).c_str()),
+                        IDS_BTN_REVERT))
             return;
         CGcJob job;
         job.OpId = IDS_OP_REVERT;
@@ -1693,11 +2157,10 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         job.RefreshHistory = true;
         CGcJobStep s;
         s.Args = {L"revert", L"--no-edit"};
-        const CSalGitLogRecord* c = GcCommitOf(repo, oid);
-        if (c != nullptr && c->Parents.size() > 1)
+        if (mainline > 0)
         {
             s.Args.push_back(L"-m");
-            s.Args.push_back(L"1");
+            s.Args.push_back(std::to_wstring(mainline));
         }
         s.Args.push_back(GcW(oid));
         s.Env.push_back({L"GIT_EDITOR", L"true"});
@@ -1903,7 +2366,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             text = GcFormatStr(IDS_Q_DISCARD, (int)tracked.size(), GcNameList(tracked).c_str());
         if (!untracked.empty())
             text += (text.empty() ? L"" : L"\n") + GcFormatStr(IDS_Q_DISCARDUNTRACKED, (int)untracked.size(), GcNameList(untracked).c_str());
-        if (!GcAsk(this, text, IDS_BTN_DISCARD, 2))
+        if (!GcAsk(this, text, IDS_BTN_DISCARD, 2, true))
             return;
         std::vector<std::wstring> recycle;
         for (const CGcFileItem& f : untracked)
@@ -1917,6 +2380,14 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         job.Op = "discard";
         job.Summary = std::to_string(files.size()) + " files";
         job.SnapshotPaths = GcPathsOf(tracked);
+        if (fromStaged)
+        {
+            // restoring a staged rename from HEAD writes its source too: a file the user made
+            // there since goes into the snapshot first (a path that does not exist is skipped)
+            for (const CGcFileItem& f : tracked)
+                if (!f.OrigPath.empty())
+                    job.SnapshotPaths.push_back(f.OrigPath);
+        }
         if (!tracked.empty())
         {
             if (fromStaged)
@@ -1939,7 +2410,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             job.Op.clear(); // only untracked files: the Recycle Bin is their undo
         job.After = [this, recycle](const CGcResult& r)
         {
-            if (!r.Ok() && r.Started)
+            if (!r.Ok())
                 return false;
             std::wstring err;
             if (!GcRecycle(recycle, &err))
@@ -1947,7 +2418,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                 std::wstring list;
                 for (size_t i = 0; i < recycle.size() && i < 10; i++)
                     list += recycle[i] + L"\n";
-                if (GcAsk(this, GcFormatStr(IDS_Q_PERMANENT, list.c_str()), IDS_BTN_PERMANENT, 2))
+                if (GcAsk(this, GcFormatStr(IDS_Q_PERMANENT, list.c_str()), IDS_BTN_PERMANENT, 2, true))
                     for (const std::wstring& p : recycle)
                         GcDeleteTree(p);
             }
@@ -1974,7 +2445,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             OnCommand(CM_DISCARD, NULL, 0); // untracked: Remove = to the Recycle Bin
             return;
         }
-        if (!GcAsk(this, GcFormatStr(IDS_Q_REMOVE, (int)files.size(), GcNameList(files).c_str()), IDS_BTN_REMOVE, 2))
+        if (!GcAsk(this, GcFormatStr(IDS_Q_REMOVE, (int)files.size(), GcNameList(files).c_str()), IDS_BTN_REMOVE, 2, true))
             return;
         CGcJob job;
         job.OpId = IDS_OP_REMOVE;
@@ -1992,7 +2463,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                 files.push_back(f);
         if (files.empty())
             return;
-        if (!GcAsk(this, GcFormatStr(IDS_Q_STOPTRACKING, (int)files.size()), IDS_BTN_RUN))
+        if (!GcAsk(this, GcFormatStr(IDS_Q_STOPTRACKING, (int)files.size()), IDS_BTN_STOPTRACK))
             return;
         CGcJob job;
         job.OpId = IDS_OP_REMOVE;
@@ -2134,7 +2605,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             {
                 CGcTabRepo* t = TabById(tid);
                 if (t != nullptr && t == Repo())
-                    SetWindowTextW(CommitEdit, L"");
+                    SetCommitText(L"");
                 return false;
             }
             return after(r);
@@ -2148,11 +2619,16 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         const WCHAR* what = repo->State.Rebase ? L"rebase" : repo->State.CherryPick ? L"cherry-pick"
                                                          : repo->State.Revert       ? L"revert"
                                                                                     : L"merge";
-        if (id == CM_ABORT && !GcAsk(this, GcStr(IDS_Q_ABORT), IDS_B_ABORT, 2))
+        if (id == CM_ABORT && !GcAsk(this, GcStr(IDS_Q_ABORT), IDS_B_ABORT, 2, true))
+            return;
+        if (id == CM_SKIP && !GcAsk(this, GcStr(IDS_Q_SKIP), IDS_B_SKIP, 2, true))
             return;
         CGcJob job;
         job.OpId = id == CM_ABORT ? IDS_OP_ABORT : IDS_OP_CONTINUE;
         job.RefreshHistory = true;
+        // hand-made conflict resolutions and other changes: a snapshot first (refs/tandem/safety)
+        job.SnapshotPathsFn = [](const CGcRepoCtx& c)
+        { return GcPathsLostByReset(c, std::string()); };
         CGcJobStep s;
         s.Args = {what, id == CM_ABORT ? L"--abort" : L"--skip"};
         s.Env.push_back({L"GIT_EDITOR", L"true"});
@@ -2171,7 +2647,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         if (files.empty())
             return;
         bool mine = id == CM_USEMINE;
-        if (!GcAsk(this, GcFormatStr(mine ? IDS_Q_USEMINE : IDS_Q_USETHEIRS, (int)files.size()), IDS_BTN_RUN, 2))
+        if (!GcAsk(this, GcFormatStr(mine ? IDS_Q_USEMINE : IDS_Q_USETHEIRS, (int)files.size()), mine ? IDS_BTN_USEMINE : IDS_BTN_USETHEIRS, 2, true))
             return;
         // during a rebase "ours" is the branch being rebased onto: mine = theirs
         bool ours = repo->State.Rebase ? !mine : mine;
@@ -2278,7 +2754,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"checkout"});
         return;
     case CM_LFS_PRUNE:
-        if (GcAsk(this, GcStr(IDS_Q_LFSPRUNE), IDS_BTN_DELETE, 2))
+        if (GcAsk(this, GcStr(IDS_Q_LFSPRUNE), IDS_BTN_DELETE, 2, true))
             GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"prune"}, gccNetwork);
         return;
     case CM_LFS_INSTALLREPO:
@@ -2290,9 +2766,8 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     }
     case CM_LFS_INSTALLUSER:
     {
-        WCHAR home[MAX_PATH] = L"%USERPROFILE%";
-        ExpandEnvironmentStringsW(L"%USERPROFILE%\\.gitconfig", home, _countof(home));
-        if (GcAsk(this, GcFormatStr(IDS_Q_LFSINSTALLUSER, home), IDS_BTN_ENABLE))
+        std::wstring home = GcExpandEnv(L"%USERPROFILE%\\.gitconfig");
+        if (GcAsk(this, GcFormatStr(IDS_Q_LFSINSTALLUSER, home.c_str()), IDS_BTN_ENABLE))
             GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"install"});
         return;
     }

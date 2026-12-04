@@ -8,6 +8,7 @@
 #include "gcframe.h"
 #include "gcdialogs.h"
 #include "gcwatch.h"
+#include "gcops.h"
 
 const char* PluginNameEN = "Git Client";
 
@@ -46,6 +47,15 @@ char* LoadStr(int resID)
 
 static SRWLOCK GcStrLock = SRWLOCK_INIT;
 static std::map<int, std::wstring>* GcStrCache = nullptr;
+// freed when the DLL unloads (before the debug heap's leak check of the plug-in runs)
+static struct CGcStrCacheLife
+{
+    ~CGcStrCacheLife()
+    {
+        delete GcStrCache;
+        GcStrCache = nullptr;
+    }
+} GcStrCacheLife;
 
 const std::wstring& GcStr(int resID)
 {
@@ -99,11 +109,38 @@ std::wstring GcFormat(const WCHAR* fmt, ...)
     return s;
 }
 
+// a "{!}" text uses the core's plural syntax ("{!}%d file{s|0||1|s}", ExpandPluralString): the
+// forms follow the first argument, which must be the int count
+static std::wstring GcExpandPlural(const std::wstring& fmt, int count)
+{
+    std::string u8 = GcU8(fmt);
+    CQuadWord q((DWORD)(count < 0 ? 0 : count), 0);
+    std::vector<char> buf(u8.size() * 2 + 64);
+    for (;;)
+    {
+        int n = SalamanderGeneral->ExpandPluralString(buf.data(), (int)buf.size(), u8.c_str(), 1, &q);
+        if (n > 0 && n < (int)buf.size() - 1)
+            return GcW(std::string(buf.data(), (size_t)n));
+        if (buf.size() > 64 * 1024)
+            return fmt.substr(3); // (never: the texts are short)
+        buf.resize(buf.size() * 4);
+    }
+}
+
 std::wstring GcFormatStr(int resID, ...)
 {
     va_list args;
     va_start(args, resID);
-    std::wstring s = GcFormatV(GcStr(resID).c_str(), args);
+    std::wstring fmt = GcStr(resID);
+    if (fmt.compare(0, 3, L"{!}") == 0)
+    {
+        va_list peek;
+        va_copy(peek, args);
+        int count = va_arg(peek, int);
+        va_end(peek);
+        fmt = GcExpandPlural(fmt, count);
+    }
+    std::wstring s = GcFormatV(fmt.c_str(), args);
     va_end(args);
     return s;
 }
@@ -115,8 +152,27 @@ std::wstring GcW(const std::string& u8)
     std::vector<WCHAR> buf(u8.size() + 2);
     int n = SplUnicodeDetail::Wtf8ToW(u8.c_str(), buf.data(), (int)buf.size());
     if (n <= 0)
-        return std::wstring();
+    {
+        // not UTF-8 (a legacy commit message, author or name): each bad byte as U+FFFD (FR-053)
+        int m = MultiByteToWideChar(CP_UTF8, 0, u8.data(), (int)u8.size(), NULL, 0);
+        if (m <= 0)
+            return std::wstring();
+        std::wstring w(m, L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, u8.data(), (int)u8.size(), &w[0], m);
+        return w;
+    }
     return std::wstring(buf.data());
+}
+
+std::wstring GcExpandEnv(const wchar_t* text)
+{
+    DWORD n = ExpandEnvironmentStringsW(text, NULL, 0);
+    if (n == 0)
+        return text;
+    std::wstring r(n, L'\0');
+    n = ExpandEnvironmentStringsW(text, &r[0], n);
+    r.resize(n > 0 ? n - 1 : 0);
+    return r;
 }
 
 std::string GcU8(const std::wstring& w)
@@ -132,7 +188,7 @@ std::string GcU8(const std::wstring& w)
 
 void OnAbout(HWND hParent)
 {
-    std::wstring t = GcStr(IDS_PLUGINNAME) + L" " + GcW(VERSINFO_VERSION) + L"\n\n" + GcW(VERSINFO_COPYRIGHT) + L"\n\n" +
+    std::wstring t = GcStr(IDS_PLUGINNAME) + L" " + GcW(VERSINFO_VERSION) + L"\n\n" + std::wstring(L"" VERSINFO_COPYRIGHT) + L"\n\n" +
                      GcStr(IDS_PLUGIN_DESCRIPTION);
     CGcModalScope modal;
     SalamanderGeneral->SalMessageBox(hParent, GcU8(t).c_str(), GcU8(GcStr(IDS_ABOUT)).c_str(), MB_OK | MB_ICONINFORMATION);
@@ -161,7 +217,9 @@ void GcPostMainRequest(CGcMainReqKind kind, const std::wstring& path)
     if (GcMainReqs->size() < 256)
         GcMainReqs->push_back({kind, path});
     LeaveCriticalSection(&GcMainReqCS);
-    SalamanderGeneral->PostMenuExtCommand(GC_MENUCMD_MAINREQ, kind == gmrShowInPanel ? FALSE : TRUE);
+    // delivered only in the main window's idle loop: never inside a dialog or a plug-in file
+    // system's method, where changing a panel is forbidden (review:449)
+    SalamanderGeneral->PostMenuExtCommand(GC_MENUCMD_MAINREQ, TRUE);
 }
 
 static void GcRunMainRequests()
@@ -352,16 +410,45 @@ BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
     CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
     BOOL unattended = !force && SalamanderGeneral->IsUnattendedClose();
     HWND frame = GcMainFrameWindow();
+    // a Git window inside a menu, a box or a shell command cannot close now (rule 143): refuse
+    // before anything is cancelled - the decision has no side effects (088)
+    if (frame != NULL && !force && GcModalThreads.load() > 0)
+        return FALSE;
     if (frame != NULL)
     {
         // a running operation is never cancelled for an unattended close (088): refuse instead
-        if (unattended && GcWorkersRunning() > 0)
+        if (unattended && (GcFrameOpsRunning > 0 || GcWorkersRunning() > 0))
             return FALSE;
-        if (!force && !unattended)
+        if (!force && !unattended && GcFrameOpsRunning > 0)
         {
+            // FR-016 (Q011): a write operation runs - wait for it or cancel closing; closing never
+            // stops a running Git process (an idle window closes without a question)
             CGcModalScope modal;
-            if (SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_GC_OPENWNDS), LoadStr(IDS_PLUGINNAME),
-                                                 MB_YESNO | MB_ICONQUESTION) != IDYES)
+            std::string text = GcU8(GcStr(IDS_GC_BUSYWNDS)), caption = GcU8(GcStr(IDS_PLUGINNAME));
+            std::string btns = "1\t" + GcU8(GcStr(IDS_GC_BTN_WAIT)) + "\t2\t" + GcU8(GcStr(IDS_GC_BTN_CANCELCLOSE));
+            MSGBOXEX_PARAMS mb;
+            ZeroMemory(&mb, sizeof(mb));
+            mb.HParent = parent;
+            mb.Text = text.c_str();
+            mb.Caption = caption.c_str();
+            mb.Flags = MSGBOXEX_OKCANCEL | MSGBOXEX_ICONQUESTION;
+            mb.AliasBtnNames = btns.c_str();
+            if (SalamanderGeneral->SalMessageBoxEx(&mb) != IDOK)
+                return FALSE;
+            std::string wait = GcU8(GcStr(IDS_GC_WAITOP));
+            SalamanderGeneral->CreateSafeWaitWindow(wait.c_str(), caption.c_str(), 300, TRUE, parent);
+            bool cancelled = false;
+            while (GcFrameOpsRunning > 0 && GcMainFrameWindow() != NULL)
+            {
+                if (SalamanderGeneral->GetSafeWaitWindowClosePressed())
+                {
+                    cancelled = true;
+                    break;
+                }
+                Sleep(100);
+            }
+            SalamanderGeneral->DestroySafeWaitWindow();
+            if (cancelled)
                 return FALSE;
         }
         GcBroadcast(WM_GC_CLOSEALL, unattended || force ? 1 : 0, 0);
@@ -372,7 +459,9 @@ BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
     GcWatchStopAll();
     if (!GcWorkersStop(force ? 2000 : 10000) && !force)
         return FALSE;
+    GcFreePendingAsync(); // completions no window ran (posted while it closed)
     GcGdiplusStop();
+    GcUnregisterClasses();
     return TRUE;
 }
 
@@ -448,6 +537,7 @@ void WINAPI CPluginInterface::ClearHistory(HWND parent)
                    {
         c.Recent.clear();
         c.OpenTabs.clear(); });
+    GcForgetAllMessages(); // the recent commit messages of every repository (messages.txt)
     GcBroadcast(WM_GC_HISTORYCLEARED, 0, 0);
 }
 

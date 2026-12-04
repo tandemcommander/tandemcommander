@@ -58,6 +58,9 @@ static void GcBuildPalette(CGcPalette& p)
         p.FocusRing = txt;
         p.TbHot = p.TbPressed = hl;
         p.TbDisabledText = gray;
+        p.InputBorder = txt;
+        p.Accent = hl;
+        p.Placeholder = p.Text2;
         for (COLORREF& c : p.Lanes)
             c = txt;
         for (CGcChipColors& c : p.Chips)
@@ -105,6 +108,9 @@ static void GcBuildPalette(CGcPalette& p)
         p.TbHot = RGB(0x3D, 0x3D, 0x3D);
         p.TbPressed = RGB(0x4A, 0x4A, 0x4A);
         p.TbDisabledText = RGB(0x8C, 0x8C, 0x8C);
+        p.InputBorder = RGB(0x9B, 0x9B, 0x9B);
+        p.Accent = RGB(0x4C, 0xC2, 0xFF);
+        p.Placeholder = RGB(0xA0, 0xA0, 0xA0); // 4.6:1 on the input fill 383838
         const COLORREF lanes[10] = {RGB(0x4F, 0xA3, 0xF7), RGB(0xE6, 0x7C, 0xDA), RGB(0x54, 0xC2, 0x4F), RGB(0xF7, 0x89, 0x4A),
                                     RGB(0xB4, 0x9B, 0xF0), RGB(0x3C, 0xC6, 0xC9), RGB(0xFF, 0x6B, 0x6B), RGB(0xD6, 0xAE, 0x2E),
                                     RGB(0x8D, 0xA2, 0xFF), RGB(0xFF, 0x6F, 0xB5)};
@@ -170,6 +176,9 @@ static void GcBuildPalette(CGcPalette& p)
     p.TbHot = RGB(0xE1, 0xE1, 0xE1);
     p.TbPressed = RGB(0xD2, 0xD2, 0xD2);
     p.TbDisabledText = RGB(0x6D, 0x6D, 0x6D);
+    p.InputBorder = RGB(0xD1, 0xD1, 0xD1);
+    p.Accent = RGB(0x00, 0x67, 0xC0);
+    p.Placeholder = RGB(0x6D, 0x6D, 0x6D);
     const COLORREF lanes[10] = {RGB(0x0F, 0x6C, 0xBD), RGB(0xB4, 0x00, 0x9E), RGB(0x0E, 0x7A, 0x0D), RGB(0xC4, 0x3E, 0x00),
                                 RGB(0x6B, 0x48, 0xC8), RGB(0x00, 0x77, 0x7A), RGB(0xC5, 0x0F, 0x1F), RGB(0x8A, 0x63, 0x00),
                                 RGB(0x3B, 0x57, 0xD4), RGB(0xBF, 0x00, 0x77)};
@@ -340,7 +349,8 @@ const CGcFonts& GcFonts(UINT dpi)
 struct CGcIconKey
 {
     int Id, Size;
-    bool Dark, Disabled;
+    bool Dark;
+    COLORREF Tint; // CLR_INVALID = the icon's own colours
     bool operator<(const CGcIconKey& o) const
     {
         if (Id != o.Id)
@@ -349,7 +359,7 @@ struct CGcIconKey
             return Size < o.Size;
         if (Dark != o.Dark)
             return Dark < o.Dark;
-        return Disabled < o.Disabled;
+        return Tint < o.Tint;
     }
 };
 
@@ -372,7 +382,7 @@ struct CGcIconLife
     }
 } GcIconLife;
 
-static HBITMAP GcRasterizeIcon(int resId, int size, bool disabled, bool premultiply = true)
+static HBITMAP GcRasterizeIcon(int resId, int size, COLORREF tint, bool premultiply = true)
 {
     HRSRC r = FindResourceW(DLLInstance, MAKEINTRESOURCEW(resId), MAKEINTRESOURCEW(10) /* RT_RCDATA */);
     if (r == NULL)
@@ -406,11 +416,17 @@ static HBITMAP GcRasterizeIcon(int resId, int size, bool disabled, bool premulti
     if (bmp == NULL)
         return NULL;
     unsigned char* d = (unsigned char*)bits;
+    // a one-colour icon (a disabled one: every shape in the theme's disabled colour, Rec5 - not a
+    // faded colour icon; a chip's glyph in the chip's text colour)
     for (int i = 0; i < size * size; i++)
     {
         unsigned a = px[i * 4 + 3];
-        if (disabled)
-            a = a * 40 / 100;
+        if (tint != CLR_INVALID)
+        {
+            px[i * 4 + 0] = GcRv(tint);
+            px[i * 4 + 1] = GcGv(tint);
+            px[i * 4 + 2] = GcBv(tint);
+        }
         // RGBA (straight) -> BGRA premultiplied
         unsigned m = premultiply ? a : 255;
         d[i * 4 + 0] = (unsigned char)(px[i * 4 + 2] * m / 255);
@@ -423,7 +439,7 @@ static HBITMAP GcRasterizeIcon(int resId, int size, bool disabled, bool premulti
 
 HICON GcCreateSvgIcon(int resId, int size)
 {
-    HBITMAP color = GcRasterizeIcon(resId, size, false, false); // icons take straight alpha
+    HBITMAP color = GcRasterizeIcon(resId, size, CLR_INVALID, false); // icons take straight alpha
     if (color == NULL)
         return NULL;
     HBITMAP mask = CreateBitmap(size, size, 1, 1, NULL);
@@ -436,10 +452,15 @@ HICON GcCreateSvgIcon(int resId, int size)
 
 void GcDrawIcon(HDC dc, int id, int x, int y, int size, bool disabled)
 {
+    GcDrawIconTinted(dc, id, x, y, size, disabled ? GcPal().TbDisabledText : CLR_INVALID);
+}
+
+void GcDrawIconTinted(HDC dc, int id, int x, int y, int size, COLORREF tint)
+{
     if (size <= 0)
         return;
     bool dark = GcPal().Theme == gctDark;
-    CGcIconKey key = {id, size, dark, disabled};
+    CGcIconKey key = {id, size, dark, tint};
     EnterCriticalSection(&GcIconCS);
     if (GcIconCache == nullptr)
         GcIconCache = new std::map<CGcIconKey, HBITMAP>;
@@ -449,7 +470,7 @@ void GcDrawIcon(HDC dc, int id, int x, int y, int size, bool disabled)
         bmp = it->second;
     else
     {
-        bmp = GcRasterizeIcon(dark ? id + GCI_DARK_OFFSET : id, size, disabled);
+        bmp = GcRasterizeIcon(dark ? id + GCI_DARK_OFFSET : id, size, tint);
         (*GcIconCache)[key] = bmp;
     }
     if (bmp != NULL)
@@ -538,7 +559,7 @@ void GcGdiplusStop()
 
 static Gdiplus::Color GcColor(COLORREF c, BYTE a = 255)
 {
-    return Gdiplus::Color(a, GetRValue(c), GetGValue(c), GetBValue(c));
+    return Gdiplus::Color(a, GcRv(c), GcGv(c), GcBv(c));
 }
 
 static void GcRoundPath(Gdiplus::GraphicsPath& path, float x, float y, float w, float h, float r)
@@ -593,7 +614,7 @@ int GcDrawChip(HDC dc, int x, int y, int h, const std::wstring& text, const CGcC
     int cx = x + pad;
     if (iconId != 0)
     {
-        GcDrawIcon(dc, iconId, cx, y + (h - icon) / 2, icon);
+        GcDrawIconTinted(dc, iconId, cx, y + (h - icon) / 2, icon, c.Text); // the glyph in the chip's text colour
         cx += icon + gap;
     }
     RECT tr = {cx, y, x + w - pad + 1, y + h};

@@ -14,10 +14,22 @@
 // counts the menus, boxes and dialogs running on this thread (rule of 143, salloopclose.h): a Git
 // window is never destroyed inside one of them; the close waits until the count is zero
 extern thread_local int GcModalDepth;
+// threads with GcModalDepth > 0 (the plug-in's Release refuses while one is, without side effects)
+extern std::atomic<int> GcModalThreads;
+inline void GcModalEnter()
+{
+    if (GcModalDepth++ == 0)
+        GcModalThreads++;
+}
+inline void GcModalLeave()
+{
+    if (--GcModalDepth == 0)
+        GcModalThreads--;
+}
 struct CGcModalScope
 {
-    CGcModalScope() { GcModalDepth++; }
-    ~CGcModalScope() { GcModalDepth--; }
+    CGcModalScope() { GcModalEnter(); }
+    ~CGcModalScope() { GcModalLeave(); }
 };
 
 // registered once per process (gcwidgets.cpp)
@@ -84,6 +96,7 @@ public:
     virtual std::wstring ListEmptyText(CGcList* l) { return std::wstring(); }
     virtual void ListColumnsChanged(CGcList* l) {}
     virtual void ListFocusChanged(CGcList* l, bool focus) {}
+    virtual void ListScrolled(CGcList* l) {} // the first visible row or the size changed
 };
 
 class CGcList : public CGcWnd
@@ -179,6 +192,7 @@ public:
     bool TopLine = false, BottomLine = true;
     int PadDip = 8;
     HWND CommandTarget = NULL; // NULL = parent
+    std::vector<int> Ticks;    // x (client) of short marks at the band's bottom (the commit ruler)
 
     HWND Create(HWND parent, int id);
     void SetItems(const std::vector<CGcBandItem>& items);
@@ -188,7 +202,9 @@ public:
     void SetChecked(int id, bool c);
     RECT ItemRect(int id); // client coordinates (for a dropdown menu)
     int IdealHeight() const;
-    void Relayout();
+    // lays the items out for the client size, or for width x height when given (a size a deferred
+    // move will give the band: the edits placed over its items need the new rectangles now)
+    void Relayout(int width = -1, int height = -1);
     virtual LRESULT WndProc(UINT msg, WPARAM wParam, LPARAM lParam) override;
 
 private:
@@ -289,6 +305,13 @@ void GcMenuAddSep(HMENU menu);
 void GcMenuAddSub(HMENU menu, HMENU sub, const std::wstring& text, bool enabled = true);
 // a themed EDIT (single or multi line) child; dark scroll bars in Dark
 HWND GcCreateEdit(HWND parent, int id, bool multiLine, bool readOnly, const std::wstring& cue);
+// One look of a text field in both themes (Win11): 'flatFrame' - a control with WS_EX_CLIENTEDGE (edit,
+// list box) gets a flat 1 px frame in the input border colour and a 2 px accent line at its bottom while it
+// has the focus, instead of the classic sunken edge; 'placeholder' - shown while an edit is empty, in the
+// palette's placeholder colour (the system cue banner is a grey unreadable on the Dark input fill).
+void GcStyleField(HWND ctl, bool flatFrame, const std::wstring& placeholder);
+// a field styled by GcStyleField gets another placeholder
+void GcSetFieldPlaceholder(HWND ctl, const std::wstring& placeholder);
 // WM_CTLCOLOREDIT / STATIC of the window's own edits
 LRESULT GcCtlColor(HDC dc, bool input);
 

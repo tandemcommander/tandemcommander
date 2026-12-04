@@ -55,10 +55,15 @@ public:
     std::vector<std::wstring> Pages; // tabs (empty = none); a field added after AddPage belongs to it
     int CurPage = 0;
     std::vector<std::pair<int, std::wstring>> Buttons; // id, text; the first is the default
+    int DefaultIndex = 0;                              // ...unless this names another (a risky action: Cancel)
+    std::vector<int> LeftButtons;                      // ids laid out from the left margin (Detect, Remotes...)
+    std::vector<int> Required;                         // fields that must not be empty: the default button waits for them
     // called for a button other than Cancel; FALSE keeps the dialog open (show the reason first)
     std::function<bool(CGcForm& f, int button)> Validate;
     // called when a field changes (check box, radio, combo selection, edit text)
     std::function<void(CGcForm& f, int field)> OnChange;
+    // called once the controls exist, before the dialog shows (control styles a field kind lacks)
+    std::function<void(CGcForm& f)> OnInit;
     HWND Hwnd = NULL; // while the dialog runs
 
     int Add(const CGcField& f)
@@ -88,6 +93,7 @@ public:
 
     // values (during Validate / OnChange read the controls; after Show the stored values)
     std::wstring Get(int field);
+    void UpdateRequired(); // the default button enabled only when every Required field has text
     std::string GetU8(int field) { return GcU8(Get(field)); }
     int GetInt(int field, int def);
     bool Checked(int field);
@@ -113,6 +119,11 @@ public:
     std::vector<HWND> ButtonCtls;
     bool Creating = false;
 };
+
+// a confirmation whose button names the action ("Discard", "Undo") next to Cancel - every
+// question of the window that changes something asks this way; icon as CGcForm::IconKind
+// safeDefault: Cancel is the default button (an action that cannot be undone in the window, V2-04)
+bool GcAskAction(HWND owner, const std::wstring& text, const std::wstring& button, int icon = 3, bool safeDefault = false);
 
 // IFileOpenDialog for a folder (FOS_PICKFOLDERS) / a file; empty when cancelled
 std::wstring GcPickFolder(HWND parent, const std::wstring& title, const std::wstring& start);

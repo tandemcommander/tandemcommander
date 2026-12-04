@@ -26,6 +26,7 @@ std::wstring GcFormatStr(int resID, ...);
 
 // UTF-8 (WTF-8) <-> UTF-16 for std::string / std::wstring
 std::wstring GcW(const std::string& u8);
+std::wstring GcExpandEnv(const wchar_t* text); // ExpandEnvironmentStringsW of any length
 std::string GcU8(const std::wstring& w);
 
 // --- menu extension command ids (plug-in menu, Plugins > Git Client) ---

@@ -13,7 +13,7 @@
 #include <commctrl.h>
 
 // ---------------------------------------------------------------------------
-// edit subclass: Enter / Escape in the one-line fields, the 50 / 72 ruler in the commit message
+// edit subclass: Enter / Escape in the one-line fields
 
 static LRESULT CALLBACK GcEditSubclass(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR ref)
 {
@@ -56,40 +56,10 @@ static LRESULT CALLBACK GcEditSubclass(HWND hwnd, UINT msg, WPARAM wParam, LPARA
         if (id != IDW_COMMITEDIT && (wParam == L'\r' || wParam == 27))
             return 0; // no beep
         break;
-    case WM_PAINT:
-        if (id == IDW_COMMITEDIT && GcConfigGet().Options.CommitRuler)
-        {
-            LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
-            // guides at columns 50 (summary) and 72 (body), Git's conventions
-            HDC dc = GetDC(hwnd);
-            HGDIOBJ of = SelectObject(dc, (HFONT)SendMessageW(hwnd, WM_GETFONT, 0, 0));
-            SIZE s;
-            GetTextExtentPoint32W(dc, L"0000000000", 10, &s);
-            SelectObject(dc, of);
-            RECT fr;
-            SendMessageW(hwnd, EM_GETRECT, 0, (LPARAM)&fr);
-            RECT c;
-            GetClientRect(hwnd, &c);
-            const CGcPalette& p = GcPal();
-            int cols[] = {50, 72};
-            for (int col : cols)
-            {
-                int x = fr.left + s.cx * col / 10;
-                if (x < c.right)
-                {
-                    HPEN pen = CreatePen(PS_DOT, 1, p.Line);
-                    HGDIOBJ op = SelectObject(dc, pen);
-                    int oldBk = SetBkMode(dc, TRANSPARENT);
-                    MoveToEx(dc, x, c.top, NULL);
-                    LineTo(dc, x, c.bottom);
-                    SetBkMode(dc, oldBk);
-                    SelectObject(dc, op);
-                    DeleteObject(pen);
-                }
-            }
-            ReleaseDC(hwnd, dc);
-            return r;
-        }
+    case WM_SETFOCUS:
+    case WM_KILLFOCUS:
+        if (id == IDW_SIDEFILTER && frame->Sidebar.List.HWindow != NULL)
+            InvalidateRect(frame->Sidebar.List.HWindow, NULL, FALSE); // the field's frame shows the focus
         break;
     case WM_NCDESTROY:
         RemoveWindowSubclass(hwnd, GcEditSubclass, id);
@@ -125,8 +95,8 @@ void CGcFrame::CreateChildren()
         {CM_DISCARD, IDR_GCI_TDISCARD, IDS_TB_DISCARD, false, false},
         {CM_TAG, IDR_GCI_TTAG, IDS_TB_TAG, false, false},
         {CM_REFRESH, IDR_GCI_TREFRESH, IDS_TB_REFRESH, true, false},
-        {CM_SHOWINPANEL, IDR_GCI_TSHOWINPANEL, IDS_TB_SHOWINPANEL, true, false},
         {CM_TERMINAL, IDR_GCI_TTERMINAL, IDS_TB_TERMINAL, true, false},
+        {CM_SHOWINPANEL, IDR_GCI_TSHOWINPANEL, IDS_TB_SHOWINPANEL, true, false},
         {CM_REPOSETTINGS, IDR_GCI_TSETTINGS, IDS_TB_SETTINGS, true, false},
     };
     int bit = 0;
@@ -244,16 +214,17 @@ void CGcFrame::CreateChildren()
         CGcBandItem sp;
         sp.Kind = gbiSpacer;
         items.push_back(sp);
-        CGcBandItem s;
-        s.Kind = gbiButton;
-        s.Id = sel;
-        s.Text = GcStr(selText);
-        items.push_back(s);
         CGcBandItem a;
         a.Kind = gbiButton;
         a.Id = all;
         a.Text = GcStr(allText);
         items.push_back(a);
+        CGcBandItem s;
+        s.Kind = gbiButton;
+        s.Id = sel;
+        s.Text = GcStr(selText);
+        s.Enabled = false; // nothing selected yet
+        items.push_back(s);
         b.SetItems(items);
     };
     header(StagedList.Header, CM_B_UNSTAGEALL_S, IDS_S_UNSTAGEALL, CM_B_UNSTAGESEL_S, IDS_S_UNSTAGESEL);
@@ -266,7 +237,10 @@ void CGcFrame::CreateChildren()
     RulerBand.Create(h, IDW_RULER);
     RulerBand.BottomLine = false;
     RulerBand.PadDip = 0;
-    CommitEdit = GcCreateEdit(h, IDW_COMMITEDIT, true, false, GcStr(IDS_S_COMMITHINT));
+    // a field like the dialogs' (F03): a frame, the accent line while typing, the placeholder
+    CommitEdit = GcCreateEdit(h, IDW_COMMITEDIT, true, false, L"");
+    SetWindowLongW(CommitEdit, GWL_EXSTYLE, GetWindowLongW(CommitEdit, GWL_EXSTYLE) | WS_EX_CLIENTEDGE);
+    GcStyleField(CommitEdit, true, GcStr(IDS_S_COMMITHINT));
     SendMessageW(CommitEdit, WM_SETFONT, (WPARAM)GcFonts(Dpi()).Mono, FALSE);
     SendMessageW(CommitEdit, EM_SETLIMITTEXT, 0x7FFFFFFE, 0);
     SetWindowSubclass(CommitEdit, GcEditSubclass, IDW_COMMITEDIT, (DWORD_PTR)this);
@@ -329,7 +303,7 @@ void CGcFrame::UpdateCommitBar()
             id.Text = GcStr(IDS_S_NOIDENTITY);
             id.Color = p.Warning;
         }
-        id.Tooltip = GcStr(IDS_S_RESETAUTHOR);
+        id.Tooltip = GcNoMnemonic(GcStr(IDS_S_RESETAUTHOR));
         items.push_back(id);
         CGcBandItem sp;
         sp.Kind = gbiSpacer;
@@ -337,7 +311,7 @@ void CGcFrame::UpdateCommitBar()
         CGcBandItem am;
         am.Kind = gbiToggle;
         am.Id = CM_B_AMEND;
-        am.Text = GcStr(IDS_S_AMEND);
+        am.Text = GcNoMnemonic(GcStr(IDS_S_AMEND));
         am.Checked = CommitAmend;
         am.Enabled = !repo->HeadOid.empty() && repo->BusyOp == 0;
         items.push_back(am);
@@ -345,28 +319,46 @@ void CGcFrame::UpdateCommitBar()
         pu.Kind = gbiToggle;
         pu.Id = CM_B_PUSHAFTER;
         std::wstring up = repo->Upstream.size() > 13 ? GcW(repo->Upstream.substr(13)) : GcW(repo->Upstream);
-        pu.Text = GcFormatStr(IDS_S_PUSHAFTER, up.empty() ? L"origin" : up.c_str());
+        pu.Text = up.empty() ? GcStr(IDS_S_PUSHNOUPSTREAM) : GcFormat(GcNoMnemonic(GcStr(IDS_S_PUSHAFTER)).c_str(), up.c_str());
         pu.Checked = CommitPush && !repo->Upstream.empty();
         pu.Enabled = !repo->Upstream.empty() && repo->BusyOp == 0;
         items.push_back(pu);
         CGcBandItem op;
         op.Kind = gbiDropdown;
         op.Id = CM_B_COMMITOPTS;
-        op.Text = GcStr(IDS_S_COMMITOPTIONS);
+        op.Text = GcNoMnemonic(GcStr(IDS_S_COMMITOPTIONS));
         items.push_back(op);
         CGcBandItem c;
         c.Kind = gbiButton;
         c.Id = CM_COMMIT;
-        c.Text = GcStr(IDS_S_COMMITBTN);
+        c.Text = GcNoMnemonic(GcStr(IDS_S_COMMITBTN));
         c.Primary = true;
         c.MinWidthDip = 88;
-        c.Enabled = CmdEnabled(CM_COMMIT);
+        CommitSummaryShown = CommitHasSummary();
+        c.Enabled = CmdEnabled(CM_COMMIT) && (CommitAmend || CommitSummaryShown);
         items.push_back(c);
     }
     CommitBar.Bg = p.BgContent;
     CommitBar.SetItems(items);
     if (HWindow != NULL && CommitAvatarRect.right > CommitAvatarRect.left)
         InvalidateRect(HWindow, &CommitAvatarRect, FALSE);
+}
+
+bool CGcFrame::CommitHasSummary() const
+{
+    int len = CommitEdit != NULL ? GetWindowTextLengthW(CommitEdit) : 0;
+    if (len <= 0)
+        return false;
+    std::wstring t(len, L'\0');
+    GetWindowTextW(CommitEdit, &t[0], len + 1);
+    for (wchar_t ch : t)
+    {
+        if (ch == L'\r' || ch == L'\n')
+            return false;
+        if (!iswspace(ch))
+            return true;
+    }
+    return false;
 }
 
 void CGcFrame::UpdateRuler()
@@ -390,6 +382,23 @@ void CGcFrame::UpdateRuler()
                                                 : CLR_INVALID;
     items.push_back(c);
     RulerBand.Bg = p.BgContent;
+    // the guides at columns 50 (summary) and 72 (body), Git's conventions: ticks over the message's columns
+    RulerBand.Ticks.clear();
+    if (CommitEdit != NULL && RulerBand.HWindow != NULL && GcConfigGet().Options.CommitRuler)
+    {
+        HDC dc = GetDC(CommitEdit);
+        HGDIOBJ of = SelectObject(dc, (HFONT)SendMessageW(CommitEdit, WM_GETFONT, 0, 0));
+        SIZE s;
+        GetTextExtentPoint32W(dc, L"0000000000", 10, &s);
+        SelectObject(dc, of);
+        ReleaseDC(CommitEdit, dc);
+        RECT fr;
+        SendMessageW(CommitEdit, EM_GETRECT, 0, (LPARAM)&fr);
+        POINT o = {fr.left, 0};
+        MapWindowPoints(CommitEdit, RulerBand.HWindow, &o, 1);
+        for (int col : {50, 72})
+            RulerBand.Ticks.push_back(o.x + s.cx * col / 10);
+    }
     RulerBand.SetItems(items);
 }
 
@@ -727,6 +736,15 @@ void CGcFrame::BuildMenu()
     FillRecentMenu();
     if (dark)
         GcDarkMenuApply(bar);
+    else
+    {
+        // the bar on the chrome colour, as the main window's menu and the toolbar under it
+        if (MenuBarBrush != NULL)
+            DeleteObject(MenuBarBrush);
+        MenuBarBrush = CreateSolidBrush(GcPal().BgChrome);
+        if (!GcPal().HC())
+            GcLightMenuBarApply(bar, MenuBarBrush, GcPal().BgChrome, GcPal().Hover, GcPal().Text, GcPal().TbDisabledText);
+    }
     MenuBar = bar;
     SetMenu(HWindow, bar);
     if (old != NULL)
@@ -741,6 +759,7 @@ void CGcFrame::FillRecentMenu()
 {
     if (RecentMenu == NULL)
         return;
+    GcDarkMenuRelease(RecentMenu); // the paint data of the dark items goes with them
     while (GetMenuItemCount(RecentMenu) > 0)
         DeleteMenu(RecentMenu, 0, MF_BYPOSITION);
     CGcConfig cfg = GcConfigGet();
@@ -800,17 +819,20 @@ void CGcFrame::UpdateMenu(HMENU popup)
             GcDarkMenuApplyPopup(RecentMenu);
         return;
     }
-    // the undo item names the operation
+    // the undo item names the operation (in Dark too: the item draws its own text)
     CGcTabRepo* repo = Repo();
     std::wstring name;
-    if (repo != nullptr && GcCanUndo(repo, &name) && !name.empty())
+    if (GetMenuState(popup, CM_UNDO, MF_BYCOMMAND) != (UINT)-1)
     {
-        MENUITEMINFOW mi = {sizeof(mi)};
-        mi.fMask = MIIM_STRING;
-        std::wstring t = GcFormatStr(IDS_M_UNDO_NAMED, name.c_str());
-        mi.dwTypeData = &t[0];
-        if (!GcPal().Dark())
+        std::wstring t = repo != nullptr && GcCanUndo(repo, &name) && !name.empty() ? GcFormatStr(IDS_M_UNDO_NAMED, name.c_str())
+                                                                                    : GcStr(IDS_M_UNDO);
+        if (!GcDarkMenuSetItemText(popup, CM_UNDO, t))
+        {
+            MENUITEMINFOW mi = {sizeof(mi)};
+            mi.fMask = MIIM_STRING;
+            mi.dwTypeData = &t[0];
             SetMenuItemInfoW(popup, CM_UNDO, FALSE, &mi);
+        }
     }
     GcUpdateMenuItems(this, popup);
 }
@@ -902,6 +924,14 @@ void CGcFrame::ContextMenuToolbar(POINT screen)
 // ---------------------------------------------------------------------------
 // edits of the window
 
+void CGcFrame::SetCommitText(const WCHAR* text)
+{
+    if (CommitEdit == NULL)
+        return;
+    SetWindowTextW(CommitEdit, text);
+    OnEditNotify(IDW_COMMITEDIT, EN_CHANGE, CommitEdit);
+}
+
 void CGcFrame::OnEditNotify(int id, int code, HWND h)
 {
     if (code != EN_CHANGE)
@@ -917,6 +947,8 @@ void CGcFrame::OnEditNotify(int id, int code, HWND h)
         break;
     case IDW_COMMITEDIT:
         UpdateRuler();
+        if (CommitHasSummary() != CommitSummaryShown)
+            UpdateCommitBar();
         break;
     }
 }

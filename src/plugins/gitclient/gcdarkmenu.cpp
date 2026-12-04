@@ -14,7 +14,12 @@ struct GcDarkMenuItemData
     std::wstring text; // label incl. '&' mnemonic and optional "\tCtrl+X" accel
     bool isSeparator;
     bool isBarItem;
+    bool lightBar = false; // a Light menu bar item on the chrome colour (V2-14): GcLightBar* colours
 };
+
+// the colours of the Light menu bar (GcLightMenuBarApply; every Git window has the same palette)
+static COLORREF GcLightBarBg = RGB(240, 240, 240), GcLightBarHot = RGB(224, 224, 224), GcLightBarText = RGB(0, 0, 0),
+                GcLightBarGray = RGB(109, 109, 109);
 
 // One menu font per DPI (feature 424: the viewer windows are per-monitor aware, a window on a
 // monitor of another scaling needs the font of that scaling). Every viewer window has its own
@@ -95,11 +100,18 @@ static void ApplyToMenu(HMENU menu, bool barLevel)
         MENUITEMINFOW mii;
         memset(&mii, 0, sizeof(mii));
         mii.cbSize = sizeof(mii);
-        mii.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_STRING;
+        mii.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_STRING | MIIM_DATA;
         mii.dwTypeData = buf;
         mii.cch = _countof(buf) - 1;
         if (!GetMenuItemInfoW(menu, i, TRUE, &mii))
             continue;
+        if ((mii.fType & MFT_OWNERDRAW) != 0 && mii.dwItemData != 0)
+        {
+            // applied before (a popup filled again keeps its old items): its data stays, nothing new
+            if (mii.hSubMenu != NULL)
+                ApplyToMenu(mii.hSubMenu, false);
+            continue;
+        }
 
         GcDarkMenuItemData* d = new GcDarkMenuItemData;
         d->text = buf;
@@ -136,6 +148,51 @@ void GcDarkMenuApply(HMENU bar)
 {
     if (bar != NULL)
         ApplyToMenu(bar, true);
+}
+
+void GcLightMenuBarApply(HMENU bar, HBRUSH bg, COLORREF bgColor, COLORREF hot, COLORREF text, COLORREF gray)
+{
+    if (bar == NULL)
+        return;
+    GcLightBarBg = bgColor;
+    GcLightBarHot = hot;
+    GcLightBarText = text;
+    GcLightBarGray = gray;
+    // only the bar's own items are drawn by the program: a menu bar with owner-drawn items paints
+    // its background with MIM_BACKGROUND; the popups stay the system's
+    int count = GetMenuItemCount(bar);
+    for (int i = 0; i < count; i++)
+    {
+        WCHAR buf[400];
+        buf[0] = 0;
+        MENUITEMINFOW mii;
+        memset(&mii, 0, sizeof(mii));
+        mii.cbSize = sizeof(mii);
+        mii.fMask = MIIM_FTYPE | MIIM_STRING | MIIM_DATA;
+        mii.dwTypeData = buf;
+        mii.cch = _countof(buf) - 1;
+        if (!GetMenuItemInfoW(bar, i, TRUE, &mii) || ((mii.fType & MFT_OWNERDRAW) != 0 && mii.dwItemData != 0))
+            continue;
+        GcDarkMenuItemData* d = new GcDarkMenuItemData;
+        d->text = buf;
+        d->isSeparator = (mii.fType & MFT_SEPARATOR) != 0;
+        d->isBarItem = true;
+        d->lightBar = true;
+        MENUITEMINFOW set;
+        memset(&set, 0, sizeof(set));
+        set.cbSize = sizeof(set);
+        set.fMask = MIIM_FTYPE | MIIM_DATA;
+        set.fType = mii.fType | MFT_OWNERDRAW;
+        set.dwItemData = (ULONG_PTR)d;
+        if (!SetMenuItemInfoW(bar, i, TRUE, &set))
+            delete d;
+    }
+    MENUINFO mi;
+    memset(&mi, 0, sizeof(mi));
+    mi.cbSize = sizeof(mi);
+    mi.fMask = MIM_BACKGROUND;
+    mi.hbrBack = bg;
+    SetMenuInfo(bar, &mi);
 }
 
 void GcDarkMenuApplyPopup(HMENU popup)
@@ -242,7 +299,11 @@ BOOL GcDarkMenuMeasureItem(MEASUREITEMSTRUCT* mis, UINT dpi)
 
     if (d->isBarItem)
     {
-        mis->itemWidth = szLabel.cx;
+        // the system adds the check-mark column's width to an owner-drawn bar item (measured:
+        // Dark items were 11-14 px wider than Light ones at 96 DPI); the text keeps 3 px each side
+        int extra = GetSystemMetricsForDpi(SM_CXMENUCHECK, GcDarkMenuDpi(dpi)) - 1;
+        int pad = MulDiv(3, (int)GcDarkMenuDpi(dpi), 96);
+        mis->itemWidth = szLabel.cx + 2 * pad > extra ? szLabel.cx + 2 * pad - extra : 1;
         mis->itemHeight = GetSystemMetricsForDpi(SM_CYMENU, GcDarkMenuDpi(dpi));
     }
     else
@@ -293,6 +354,23 @@ BOOL GcDarkMenuDrawItem(const DRAWITEMSTRUCT* dis, UINT dpi)
     BOOL selected = (dis->itemState & (ODS_SELECTED | ODS_HOTLIGHT)) != 0 &&
                     (dis->itemState & (ODS_GRAYED | ODS_DISABLED)) == 0;
 
+    if (d->lightBar)
+    {
+        HBRUSH b = CreateSolidBrush(selected ? GcLightBarHot : GcLightBarBg);
+        FillRect(dc, &rc, b);
+        DeleteObject(b);
+        std::wstring label, accel;
+        SplitLabelAccel(d->text, label, accel);
+        SetTextColor(dc, (dis->itemState & (ODS_GRAYED | ODS_DISABLED)) != 0 ? GcLightBarGray : GcLightBarText);
+        SetBkMode(dc, TRANSPARENT);
+        HFONT oldFont = (HFONT)SelectObject(dc, GcDarkMenuFont(dpi));
+        UINT dt = DT_SINGLELINE | DT_VCENTER | DT_NOCLIP | DT_CENTER;
+        if ((dis->itemState & ODS_NOACCEL) != 0)
+            dt |= DT_HIDEPREFIX;
+        DrawTextW(dc, label.c_str(), (int)label.size(), &rc, dt);
+        SelectObject(dc, oldFont);
+        return TRUE;
+    }
     int bkIndex;
     if (selected)
         bkIndex = d->isBarItem ? COLOR_MENUHILIGHT : COLOR_HIGHLIGHT;
@@ -360,6 +438,21 @@ BOOL GcDarkMenuDrawItem(const DRAWITEMSTRUCT* dis, UINT dpi)
         }
     }
     SelectObject(dc, oldFont);
+    return TRUE;
+}
+
+BOOL GcDarkMenuSetItemText(HMENU menu, UINT id, const std::wstring& text)
+{
+    MENUITEMINFOW mii = {sizeof(mii)};
+    mii.fMask = MIIM_FTYPE | MIIM_DATA | MIIM_BITMAP;
+    if (menu == NULL || !GetMenuItemInfoW(menu, id, FALSE, &mii) || (mii.fType & MFT_OWNERDRAW) == 0 || mii.dwItemData == 0)
+        return FALSE;
+    ((GcDarkMenuItemData*)mii.dwItemData)->text = text;
+    // setting the bitmap again is what makes the menu measure the item anew (RemeasureMenu, 424)
+    MENUITEMINFOW set = {sizeof(set)};
+    set.fMask = MIIM_BITMAP;
+    set.hbmpItem = mii.hbmpItem;
+    SetMenuItemInfoW(menu, id, FALSE, &set);
     return TRUE;
 }
 

@@ -38,9 +38,7 @@ bool GcValidRefName(const std::string& n)
 
 static std::wstring GcGlobalConfigFile()
 {
-    WCHAR buf[MAX_PATH] = L"";
-    ExpandEnvironmentStringsW(L"%USERPROFILE%\\.gitconfig", buf, _countof(buf));
-    return buf;
+    return GcExpandEnv(L"%USERPROFILE%\\.gitconfig");
 }
 
 static std::wstring GcForwardSlashes(std::wstring p)
@@ -128,7 +126,7 @@ int GcOwnershipDialog(CGcFrame* f, const std::wstring& folder, std::wstring* saf
     form.WidthDip = 500;
     form.AddText(GcFormatStr(IDS_E_OWNERSHIP, top.c_str(), GcGlobalConfigFile().c_str()));
     form.AddButton(1, GcStr(IDS_BTN_TRUST));
-    form.AddButton(2, GcStr(IDS_BTN_THISTIME));
+    form.AddButton(100, GcStr(IDS_BTN_THISTIME)); // (never 2: that is IDCANCEL)
     form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
     form.Validate = [&](CGcForm& fm, int b)
     {
@@ -144,8 +142,8 @@ int GcOwnershipDialog(CGcFrame* f, const std::wstring& folder, std::wstring* saf
     };
     int b = form.Show(f->HWindow);
     *safeDir = value;
-    return b == 1 ? 1 : b == 2 ? 2
-                               : 0;
+    return b == 1 ? 1 : b == 100 ? 2
+                                 : 0;
 }
 
 void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstring& safeDir)
@@ -203,7 +201,7 @@ void GcNoRepoDialog(CGcFrame* f, const std::wstring& folder)
         f->OnCommand(CM_OPENREPO, NULL, 0);
 }
 
-static std::wstring GcFindingText(const CSalGitTrustFinding& fd)
+std::wstring GcFindingText(const CSalGitTrustFinding& fd)
 {
     std::string k = SalGitLower(fd.Key);
     std::wstring v = GcW(fd.Value);
@@ -265,13 +263,13 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
                     items.push_back(GcFindingText(fd));
                 form.AddList(std::wstring(), items, (std::min)(8, (int)items.size() + 1));
                 form.AddText(GcStr(IDS_G_TRUST_HINT), GcPal().Text2);
-                form.AddButton(1, GcStr(IDS_G_TRUST_SAFE));
-                form.AddButton(2, GcStr(IDS_G_TRUST_RUN));
+                form.AddButton(IDOK, GcStr(IDS_G_TRUST_SAFE));
+                form.AddButton(100, GcStr(IDS_G_TRUST_RUN));
                 form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
                 int b = form.Show(f->HWindow);
-                if (b == IDCANCEL)
+                if (b != IDOK && b != 100)
                     return;
-                if (b == 2)
+                if (b == 100)
                     s.Trust = hash;
                 else
                     untrusted = true;
@@ -283,6 +281,10 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
     t->Paths = paths;
     t->Settings = s;
     t->Untrusted = untrusted;
+    if (untrusted)
+        t->Findings = findings;
+    for (const std::string& v : SalGitNeutralizeArgs(findings))
+        t->Neutralize.push_back(GcW(v));
     t->SafeDir = safeDir;
     t->View = paths.Bare ? 1 : s.View;
     t->DraftMessage = GcLoadDraft(t.get());
@@ -353,11 +355,10 @@ static std::wstring GcDefaultParentFolder(CGcFrame* f)
     CGcTabRepo* repo = f->Repo();
     if (repo != nullptr)
         return SalGitParentFolder(repo->Paths.TopLevel);
-    WCHAR buf[MAX_PATH] = L"";
-    ExpandEnvironmentStringsW(L"%USERPROFILE%\\source\\repos", buf, _countof(buf));
-    if (GetFileAttributesW(buf) != INVALID_FILE_ATTRIBUTES)
-        return buf;
-    ExpandEnvironmentStringsW(L"%USERPROFILE%", buf, _countof(buf));
+    std::wstring repos = GcExpandEnv(L"%USERPROFILE%\\source\\repos");
+    if (GetFileAttributesW(repos.c_str()) != INVALID_FILE_ATTRIBUTES)
+        return repos;
+    std::wstring buf = GcExpandEnv(L"%USERPROFILE%");
     return buf;
 }
 
@@ -374,6 +375,7 @@ void GcCloneDialog(CGcFrame* f)
     int recurse = form.AddCheck(GcStr(IDS_G_CLONE_RECURSE), true);
     int shallow = form.AddCheck(GcStr(IDS_G_CLONE_SHALLOW), false);
     form.OkCancel(GcStr(IDS_G_CLONE_BTN));
+    form.Required = {url};
     bool nameEdited = false;
     std::string lastAuto;
     form.OnChange = [&](CGcForm& fm, int field)
@@ -454,6 +456,7 @@ void GcCloneDialog(CGcFrame* f)
     bool created = GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES;
     auto cancel = std::make_shared<CGcCancel>();
     f->CloneCancel = cancel;
+    f->NoteOps();
     f->Progress(IDS_OP_CLONE, std::wstring(), -1);
     GcAsync(
         hwnd,
@@ -471,10 +474,8 @@ void GcCloneDialog(CGcFrame* f)
                     return;
                 std::wstring text = GcW(p.Phase);
                 int pct = p.Percent;
-                auto* fn = new std::function<void()>([f, text, pct]()
-                                                     { f->Progress(IDS_OP_CLONE, text, pct); });
-                if (!PostMessageW(hwnd, WM_GC_ASYNC, 0, (LPARAM)fn))
-                    delete fn;
+                GcPostAsync(hwnd, [f, text, pct]()
+                            { f->Progress(IDS_OP_CLONE, text, pct); });
             };
             *res = GcRun(run);
         },
@@ -482,6 +483,7 @@ void GcCloneDialog(CGcFrame* f)
         {
             if (f->CloneCancel == cancel)
                 f->CloneCancel.reset();
+            f->NoteOps();
             f->EndProgress();
             if (res->Cancelled || !res->Ok())
             {
@@ -560,6 +562,7 @@ bool GcBranchDialog(CGcFrame* f, const std::string& startOid, const std::wstring
     form.AddText(GcFormatStr(IDS_G_STARTAT, startText.c_str()), GcPal().Text2);
     int co = form.AddCheck(GcStr(IDS_G_BRANCH_CHECKOUT), true);
     form.OkCancel(GcStr(IDS_G_BRANCH_BTN));
+    form.Required = {name};
     form.Validate = [&](CGcForm& fm, int)
     {
         std::string n = fm.GetU8(name);
@@ -594,9 +597,11 @@ bool GcTagDialog(CGcFrame* f, const std::wstring& targetText, CGcTagReq* r)
     int name = form.AddEdit(GcStr(IDS_G_TAG_NAME), std::wstring());
     form.AddText(GcFormatStr(IDS_G_STARTAT, targetText.c_str()), GcPal().Text2);
     int msg = form.AddMultiEdit(GcStr(IDS_G_TAG_MESSAGE), std::wstring(), 3);
-    int push = form.AddCheck(GcStr(IDS_G_TAG_PUSH), false);
-    form.OkCancel(GcStr(IDS_G_TAG_BTN));
     bool hasRemote = repo != nullptr && !repo->Remotes.empty();
+    // disabled with its reason (V2-18)
+    int push = form.AddCheck(GcStr(hasRemote ? IDS_G_TAG_PUSH : IDS_G_TAG_PUSHNOREMOTE), false);
+    form.OkCancel(GcStr(IDS_G_TAG_BTN));
+    form.Required = {name};
     form.Validate = [&](CGcForm& fm, int)
     {
         std::string n = fm.GetU8(name);
@@ -784,9 +789,9 @@ bool GcPullDialog(CGcFrame* f, CGcPullReq* r)
     int rem = form.AddCombo(GcStr(IDS_G_PUSH_REMOTE), remotes, remSel);
     int br = form.AddComboEdit(GcStr(IDS_G_PULL_BRANCH), branchesOf(r->Remote), GcW(upBranch));
     form.AddSection(GcStr(IDS_G_PULL_MODE));
-    int mMerge = form.AddRadio(GcStr(IDS_L_PULLMODE_MERGE), r->Mode == 0);
-    int mRebase = form.AddRadio(GcStr(IDS_L_PULLMODE_REBASE), r->Mode == 1);
-    int mFf = form.AddRadio(GcStr(IDS_L_PULLMODE_FF), r->Mode == 2);
+    int mMerge = form.AddRadio(GcStr(IDS_L_PULLMODE_MERGE), r->Mode == sgpmMerge || r->Mode == sgpmUnset);
+    int mRebase = form.AddRadio(GcStr(IDS_L_PULLMODE_REBASE), r->Mode == sgpmRebase);
+    int mFf = form.AddRadio(GcStr(IDS_L_PULLMODE_FF), r->Mode == sgpmFastForwardOnly);
     form.AddSection(GcStr(IDS_G_OPTIONS));
     int stash = form.AddCheck(GcStr(IDS_G_PULL_STASH), r->Stash);
     form.OkCancel(GcStr(IDS_G_PULL_BTN));
@@ -800,8 +805,13 @@ bool GcPullDialog(CGcFrame* f, CGcPullReq* r)
         r->Branch.clear(); // the upstream: plain "git pull <remote>" would take another branch's config; keep the name
     if (r->Branch.empty() && !upBranch.empty())
         r->Branch = upBranch;
-    r->Mode = form.Checked(mRebase) ? 1 : form.Checked(mFf) ? 2
-                                                            : 0;
+    // the radios changed only for this pull (Q049); untouched, the effective mode stays (an unset one
+    // keeps "fast-forward, else ask")
+    int chosen = form.Checked(mRebase) ? sgpmRebase : form.Checked(mFf) ? sgpmFastForwardOnly
+                                                                        : sgpmMerge;
+    int shown = r->Mode == sgpmUnset ? sgpmMerge : r->Mode;
+    if (chosen != shown)
+        r->Mode = chosen;
     r->Stash = form.Checked(stash);
     return true;
 }
@@ -840,7 +850,7 @@ bool GcFetchDialog(CGcFrame* f, CGcFetchReq* r)
     return true;
 }
 
-bool GcPickRefDialog(CGcFrame* f, int titleId, int promptId, int kinds, std::string* ref)
+bool GcPickRefDialog(CGcFrame* f, int titleId, int promptId, int kinds, std::string* ref, int okId)
 {
     CGcTabRepo* repo = f->Repo();
     if (repo == nullptr)
@@ -859,7 +869,7 @@ bool GcPickRefDialog(CGcFrame* f, int titleId, int promptId, int kinds, std::str
     form.Title = GcStr(titleId);
     form.WidthDip = 460;
     int combo = form.AddComboEdit(GcStr(promptId), names, names.empty() ? std::wstring() : names.front());
-    form.OkCancel();
+    form.OkCancel(okId != 0 ? GcStr(okId) : std::wstring());
     std::string result;
     form.Validate = [&](CGcForm& fm, int)
     {
@@ -1083,6 +1093,7 @@ static void GcRemotesDialog(CGcFrame* f)
     form.AddButton(102, GcStr(IDS_G_REMOTES_EDIT));
     form.AddButton(103, GcStr(IDS_G_REMOTES_REMOVE));
     form.AddButton(IDOK, GcStr(IDS_P_CLOSE));
+    form.LeftButtons = {101, 102, 103};
     auto edit = [&](CGcForm& parent, const CRemote* old)
     {
         CGcForm e;
@@ -1199,9 +1210,19 @@ void GcRepoSettingsDialog(CGcFrame* f)
     form.WidthDip = 520;
     form.AddText(repo->Paths.TopLevel, GcPal().Text2);
     form.AddSection(GcStr(IDS_G_PULL_MODE));
-    int mMerge = form.AddRadio(GcStr(IDS_L_PULLMODE_MERGE), s.PullMode == 0);
+    if (repo->PullConfig != sgpmUnset)
+    {
+        int cfgId = repo->PullConfig == sgpmRebase ? IDS_L_PULLMODE_REBASE : repo->PullConfig == sgpmFastForwardOnly ? IDS_L_PULLMODE_FF
+                                                                                                                     : IDS_L_PULLMODE_MERGE;
+        form.AddText(GcFormatStr(IDS_G_PULL_CFG, GcNoMnemonic(GcStr(cfgId)).c_str()), GcPal().Text2);
+    }
+    int mAsk = form.AddRadio(GcStr(IDS_L_PULLMODE_ASK), s.PullMode == 0);
+    int mMerge = form.AddRadio(GcStr(IDS_L_PULLMODE_MERGE), s.PullMode == 3);
     int mRebase = form.AddRadio(GcStr(IDS_L_PULLMODE_REBASE), s.PullMode == 1);
     int mFf = form.AddRadio(GcStr(IDS_L_PULLMODE_FF), s.PullMode == 2);
+    if (repo->PullConfig != sgpmUnset) // the configuration decides: the choice would do nothing (V2-09)
+        for (int r : {mAsk, mMerge, mRebase, mFf})
+            form.Fields[r].Enabled = false;
     int stash = form.AddCheck(GcStr(IDS_G_PULL_STASH), s.StashBeforePull != FALSE);
     form.AddSection(GcStr(IDS_G_COMMIT));
     int signoff = form.AddCheck(GcStr(IDS_S_SIGNOFF), s.SignOff != FALSE);
@@ -1213,6 +1234,7 @@ void GcRepoSettingsDialog(CGcFrame* f)
     form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
     form.AddButton(101, GcStr(IDS_G_REMOTES_BTN));
     form.AddButton(102, GcStr(IDS_G_IDENTITY_BTN));
+    form.LeftButtons = {101, 102};
     form.Validate = [&](CGcForm& fm, int b)
     {
         if (b == 101)
@@ -1228,11 +1250,12 @@ void GcRepoSettingsDialog(CGcFrame* f)
         }
         return true;
     };
-    (void)mMerge;
+    (void)mAsk;
     if (form.Show(f->HWindow) != IDOK)
         return;
-    s.PullMode = form.Checked(mRebase) ? 1 : form.Checked(mFf) ? 2
-                                                               : 0;
+    s.PullMode = form.Checked(mRebase) ? 1 : form.Checked(mFf)  ? 2
+                                         : form.Checked(mMerge) ? 3
+                                                                : 0;
     s.StashBeforePull = form.Checked(stash);
     s.SignOff = form.Checked(signoff);
     s.PushAfterCommit = form.Checked(pushAfter);
@@ -1290,6 +1313,9 @@ void GcOptionsDialog(HWND parent)
     int prune = form.AddCheck(GcStr(IDS_G_FETCH_PRUNE), o.FetchPrune != FALSE);
     int force = form.AddCheck(GcStr(IDS_G_O_ALLOWFORCE), o.AllowForcePush != FALSE);
     form.AddText(GcStr(IDS_G_O_ALLOWFORCEHINT), GcPal().Text2);
+    int bg = form.AddCheck(GcStr(IDS_G_O_BGFETCH), o.BackgroundFetch != FALSE);
+    int bgMin = form.AddNumber(GcStr(IDS_G_O_BGMINUTES), o.BackgroundFetchMinutes);
+    form.AddText(GcStr(IDS_G_O_BGFETCHHINT), GcPal().Text2);
     // Advanced
     form.AddPage(GcStr(IDS_L_TAB_ADVANCED));
     int snapDays = form.AddNumber(GcStr(IDS_G_O_SNAPDAYS), o.SnapshotDays);
@@ -1297,6 +1323,7 @@ void GcOptionsDialog(HWND parent)
     form.AddText(GcStr(IDS_G_O_SNAPHINT), GcPal().Text2);
     form.OkCancel();
     form.AddButton(101, GcStr(IDS_BTN_DETECT));
+    form.LeftButtons = {101};
     form.Validate = [&](CGcForm& fm, int b)
     {
         if (b == 101)
@@ -1329,6 +1356,8 @@ void GcOptionsDialog(HWND parent)
     o.QuickSync = form.Checked(quick);
     o.FetchPrune = form.Checked(prune);
     o.AllowForcePush = form.Checked(force);
+    o.BackgroundFetch = form.Checked(bg);
+    o.BackgroundFetchMinutes = clamp(form.GetInt(bgMin, o.BackgroundFetchMinutes), 1, 24 * 60);
     o.SnapshotDays = clamp(form.GetInt(snapDays, o.SnapshotDays), 1, 3650);
     o.SnapshotKeep = clamp(form.GetInt(snapKeep, o.SnapshotKeep), 1, 10000);
     CGcOptions copy = o;
@@ -1338,5 +1367,19 @@ void GcOptionsDialog(HWND parent)
 
 void GcAboutDialog(HWND parent)
 {
-    OnAbout(parent);
+    CGcGitInfo g = GcDetectGitCached();
+    std::wstring git = g.State == ggsOk ? GcFormatStr(IDS_ST_GIT, GcW(g.Version.Text).c_str()) + L", " +
+                                              (g.Lfs.Valid ? GcFormatStr(IDS_ST_LFS, GcW(g.Lfs.Text).c_str()) : GcStr(IDS_ST_NOLFS))
+                                        : GcStr(IDS_E_NOGIT);
+    CGcForm form;
+    form.Title = GcNoMnemonic(GcStr(IDS_M_ABOUT));
+    form.IconKind = 1;
+    form.WidthDip = 420;
+    form.AddSection(GcStr(IDS_PLUGINNAME) + L" " + GcW(VERSINFO_VERSION));
+    form.AddText(GcStr(IDS_PLUGIN_DESCRIPTION));
+    form.AddText(git, GcPal().Text2);
+    form.AddText(std::wstring(L"" VERSINFO_COPYRIGHT) + L"\n" + GcStr(IDS_L_LICENSE), GcPal().Text2);
+    form.AddButton(IDOK, GcStr(IDS_BTN_OK));
+    CGcModalScope modal;
+    form.Show(parent);
 }

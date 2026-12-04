@@ -131,9 +131,16 @@ inline bool SalGitIsProgramKey(const std::string& keyIn, const std::string& valu
         return SalGitEndsWith(k, ".cmd") || SalGitEndsWith(k, ".path");
     if (k.compare(0, 7, "filter.") == 0 && (SalGitEndsWith(k, ".clean") || SalGitEndsWith(k, ".smudge") || SalGitEndsWith(k, ".process")))
     {
-        // the Git LFS filter is expected (git-lfs clean/smudge/filter-process)
+        // the Git LFS filter is expected - only the exact commands `git lfs install` writes (a value
+        // that merely starts with "git-lfs " can chain another program through the shell)
         if (k == "filter.lfs.clean" || k == "filter.lfs.smudge" || k == "filter.lfs.process")
-            return value.compare(0, 8, "git-lfs ") != 0;
+        {
+            static const char* lfs[] = {"git-lfs clean -- %f", "git-lfs smudge -- %f", "git-lfs smudge --skip -- %f",
+                                        "git-lfs filter-process", "git-lfs filter-process --skip"};
+            for (const char* v : lfs)
+                if (value == v)
+                    return false;
+        }
         return true;
     }
     if (k.compare(0, 6, "alias.") == 0)
@@ -488,6 +495,9 @@ struct CSalGitJournalEntry
     std::vector<std::string> RefMoves;   // "name:old:new"
     std::string IndexBefore, IndexAfter; // trees
     std::string Snapshot;                // ref
+    // a tree of the snapshot's files as the operation left them (blob ids of their bytes; a file
+    // the operation removed is not in it); "" = not recorded (an older entry)
+    std::string FilesAfter;
     int Files = 0;
     std::string Summary;
 };
@@ -540,7 +550,40 @@ inline std::string SalGitJournalFormat(const CSalGitJournalEntry& e)
     snprintf(files, sizeof(files), "%d", e.Files);
     return SalGitJournalEscape(e.Time) + "\t" + SalGitJournalEscape(e.Op) + "\t" + num + "\t" + SalGitJournalEscape(e.Result) +
            "\tref=" + SalGitJournalEscape(refs) + "\tindex=" + e.IndexBefore + ":" + e.IndexAfter + "\tsnapshot=" +
-           SalGitJournalEscape(e.Snapshot) + "\tfiles=" + files + "\t" + SalGitJournalEscape(e.Summary);
+           SalGitJournalEscape(e.Snapshot) + (e.FilesAfter.empty() ? std::string() : ":" + e.FilesAfter) + "\tfiles=" + files +
+           "\t" + SalGitJournalEscape(e.Summary);
+}
+
+// The journal keeps its last 'maxLines' lines (storage contract, PRIVACY.md: the last 500
+// operations): returns the text to keep, whole lines only; 'trimmed' says whether any went.
+inline std::string SalGitJournalKeepLast(const std::string& text, size_t maxLines, bool* trimmed)
+{
+    if (trimmed != nullptr)
+        *trimmed = false;
+    if (maxLines == 0)
+    {
+        if (trimmed != nullptr)
+            *trimmed = !text.empty();
+        return std::string();
+    }
+    size_t start = text.size();
+    if (start > 0 && text[start - 1] == '\n')
+        start--; // the last line's own end
+    size_t count = 0;
+    for (;;)
+    {
+        size_t nl = start == 0 ? std::string::npos : text.rfind('\n', start - 1);
+        count++; // the line after 'nl' (or the first line)
+        if (nl == std::string::npos)
+            return text; // every line fits
+        if (count == maxLines)
+        {
+            if (trimmed != nullptr)
+                *trimmed = true;
+            return text.substr(nl + 1);
+        }
+        start = nl;
+    }
 }
 
 inline bool SalGitJournalParse(const std::string& lineIn, CSalGitJournalEntry* e)
@@ -583,7 +626,14 @@ inline bool SalGitJournalParse(const std::string& lineIn, CSalGitJournalEntry* e
         e->IndexBefore = idx.substr(0, c);
         e->IndexAfter = idx.substr(c + 1);
     }
+    // "snapshot=<ref>[:<tree>]" (a ref name never holds ':'; older lines have no tree)
     e->Snapshot = SalGitJournalUnescape(f[6].substr(9));
+    size_t sc = e->Snapshot.find(':');
+    if (sc != std::string::npos)
+    {
+        e->FilesAfter = e->Snapshot.substr(sc + 1);
+        e->Snapshot.erase(sc);
+    }
     e->Files = atoi(f[7].c_str() + 6);
     e->Summary = SalGitJournalUnescape(f[8]);
     return true;
@@ -760,4 +810,202 @@ inline std::string SalGitIgnorePattern(const std::string& path, CSalGitIgnoreKin
         return "/" + esc(path.substr(0, sl + 1));
     }
     return "/" + esc(path);
+}
+
+// --- pull and push (I3, FR-077 / FR-078 / FR-079) ---
+
+enum CSalGitPullMode
+{
+    sgpmUnset = -1, // nothing configured: a fast-forward runs, diverged branches ask (Q049)
+    sgpmMerge = 0,
+    sgpmRebase = 1,
+    sgpmFastForwardOnly = 2,
+};
+
+// the pull mode the repository's effective Git configuration asks for: 'rebase' = the value of
+// pull.rebase, 'ff' = the value of pull.ff ("" = not set). Git's own reading: pull.rebase true /
+// merges / interactive rebase, false merges; pull.ff=only refuses anything but a fast-forward;
+// pull.ff set to true / false (without pull.rebase) is a merge. Anything else Git rejects itself.
+inline CSalGitPullMode SalGitPullModeFromConfig(const std::string& rebaseIn, const std::string& ffIn)
+{
+    std::string rebase = SalGitLower(rebaseIn), ff = SalGitLower(ffIn);
+    if (rebase == "true" || rebase == "yes" || rebase == "on" || rebase == "1" || rebase == "merges" ||
+        rebase == "m" || rebase == "interactive" || rebase == "i")
+        return sgpmRebase;
+    if (ff == "only")
+        return sgpmFastForwardOnly;
+    if (!rebase.empty() || !ff.empty())
+        return sgpmMerge;
+    return sgpmUnset;
+}
+
+// Git's output (LC_ALL=C) of a `pull --ff-only` that failed because the branches diverged
+inline bool SalGitPullDiverged(const std::string& out)
+{
+    return out.find("Not possible to fast-forward") != std::string::npos ||
+           out.find("Diverging branches can't be fast-forwarded") != std::string::npos;
+}
+
+// Git's output (LC_ALL=C) of a push the remote refused because it has commits the local branch
+// does not have (not an authentication or a hook refusal)
+inline bool SalGitPushRejectedBehind(const std::string& out)
+{
+    if (out.find("[rejected]") == std::string::npos && out.find("! [remote rejected]") == std::string::npos &&
+        out.find("Updates were rejected") == std::string::npos)
+        return false;
+    return out.find("non-fast-forward") != std::string::npos || out.find("(fetch first)") != std::string::npos ||
+           out.find("tip of your current branch is behind") != std::string::npos;
+}
+
+// a conflicted file's two-letter status in words (V2-06): 0 both changed, 1 both added,
+// 2 deleted by you, 3 deleted by them, 4 added by you, 5 added by them, 6 both deleted, -1 other;
+// during a rebase Git's "us" is the branch being rebased onto - "you" are "them" there
+inline int SalGitConflictWords(const std::string& xy, bool rebase)
+{
+    int w = xy == "UU" ? 0 : xy == "AA" ? 1
+                         : xy == "DU"   ? 2
+                         : xy == "UD"   ? 3
+                         : xy == "AU"   ? 4
+                         : xy == "UA"   ? 5
+                         : xy == "DD"   ? 6
+                                        : -1;
+    if (rebase && w >= 2 && w <= 5)
+        w ^= 1; // 2<->3, 4<->5
+    return w;
+}
+
+// the line of a failed command's message that says why (visual review 449 V2-02): a push's
+// "! [rejected] ... (reason)" first, then the first "fatal:" / "error:" line, then the first line
+// that is not Git's "To <url>" / "From <url>" heading; Kind tells the window which explanation fits
+enum CSalGitFailKind
+{
+    sgfLine,          // Text = the line (its "fatal: " / "error: " prefix removed)
+    sgfPushStale,     // the lease saw another remote commit (stale info)
+    sgfPushBehind,    // non-fast-forward / fetch first
+    sgfRemoteRefused, // "! [remote rejected]": Text = the remote's reason
+};
+struct CSalGitFailure
+{
+    CSalGitFailKind Kind = sgfLine;
+    std::string Text;
+};
+inline CSalGitFailure SalGitFailureHeadline(const std::string& msg)
+{
+    std::vector<std::string> lines;
+    size_t p = 0;
+    while (p <= msg.size())
+    {
+        size_t e = msg.find_first_of("\r\n", p);
+        std::string l = msg.substr(p, e == std::string::npos ? std::string::npos : e - p);
+        size_t a = l.find_first_not_of(" \t");
+        size_t b = l.find_last_not_of(" \t");
+        lines.push_back(a == std::string::npos ? std::string() : l.substr(a, b - a + 1));
+        if (e == std::string::npos)
+            break;
+        p = e + 1;
+    }
+    CSalGitFailure r;
+    for (const std::string& l : lines)
+    {
+        bool remote = l.compare(0, 19, "! [remote rejected]") == 0;
+        if (!remote && l.compare(0, 12, "! [rejected]") != 0)
+            continue;
+        size_t o = l.rfind('(');
+        std::string why = o != std::string::npos && l.back() == ')' ? l.substr(o + 1, l.size() - o - 2) : std::string();
+        if (remote)
+        {
+            r.Kind = sgfRemoteRefused;
+            r.Text = why;
+        }
+        else if (why == "stale info")
+            r.Kind = sgfPushStale;
+        else if (why == "non-fast-forward" || why == "fetch first")
+            r.Kind = sgfPushBehind;
+        else
+            r.Text = l;
+        return r;
+    }
+    for (const std::string& l : lines)
+        if (l.compare(0, 7, "fatal: ") == 0 || l.compare(0, 7, "error: ") == 0)
+        {
+            r.Text = l.substr(7);
+            return r;
+        }
+    for (const std::string& l : lines)
+        if (!l.empty() && l.compare(0, 3, "To ") != 0 && l.compare(0, 5, "From ") != 0)
+        {
+            r.Text = l;
+            return r;
+        }
+    return r;
+}
+
+// the --force-with-lease value bound to the remote commit the user saw ("" = the branch did not
+// exist on the remote when the window last read it: the push must still create it)
+inline std::string SalGitLeaseArg(const std::string& remoteBranch, const std::string& seenOid)
+{
+    return "--force-with-lease=refs/heads/" + remoteBranch + ":" + seenOid;
+}
+
+// --- temporary copies and untrusted repositories (review:449) ---
+
+// the file name of a temporary copy of a Git path: its last component (after '/' or '\', both
+// separators on Windows), characters Windows forbids replaced by '_', trailing dots and spaces
+// dropped, a reserved device name prefixed - a name from a commit never leaves its folder
+inline std::string SalGitTempLeafName(const std::string& gitPath)
+{
+    size_t cut = gitPath.find_last_of("/\\");
+    std::string n = cut == std::string::npos ? gitPath : gitPath.substr(cut + 1);
+    for (char& c : n)
+    {
+        unsigned char u = (unsigned char)c;
+        if (u < 0x20 || c == '<' || c == '>' || c == ':' || c == '"' || c == '|' || c == '?' || c == '*')
+            c = '_';
+    }
+    while (!n.empty() && (n.back() == '.' || n.back() == ' '))
+        n.pop_back();
+    if (n.empty())
+        return "file";
+    std::string stem = SalGitLower(n.substr(0, n.find('.')));
+    while (!stem.empty() && stem.back() == ' ')
+        stem.pop_back();
+    bool reserved = stem == "con" || stem == "prn" || stem == "aux" || stem == "nul" || stem == "conin$" || stem == "conout$";
+    bool comLpt = stem.compare(0, 3, "com") == 0 || stem.compare(0, 3, "lpt") == 0;
+    if (comLpt && stem.size() == 4 && stem[3] >= '0' && stem[3] <= '9')
+        reserved = true;
+    if (comLpt && stem.size() == 5 && (unsigned char)stem[3] == 0xC2 &&
+        ((unsigned char)stem[4] == 0xB9 || (unsigned char)stem[4] == 0xB2 || (unsigned char)stem[4] == 0xB3))
+        reserved = true; // COM¹, LPT² ...
+    if (reserved)
+        n = "_" + n;
+    return n;
+}
+
+// the "-c" values that keep an untrusted repository's programs from running (Open Safely): each
+// finding's key set empty (an empty filter, textconv or helper runs nothing), a filter also made
+// not required; hooks stay off by core.hooksPath=NUL, includes are already expanded into findings
+inline std::vector<std::string> SalGitNeutralizeArgs(const std::vector<CSalGitTrustFinding>& f)
+{
+    std::vector<std::string> r;
+    auto add = [&r](const std::string& v)
+    {
+        for (const std::string& e : r)
+            if (e == v)
+                return;
+        r.push_back(v);
+    };
+    for (const CSalGitTrustFinding& x : f)
+    {
+        std::string k = SalGitLower(x.Key);
+        if (k.compare(0, 5, "hook:") == 0 || k == "core.hookspath" || k == "include.path" ||
+            (k.compare(0, 10, "includeif.") == 0 && SalGitEndsWith(k, ".path")))
+            continue;
+        add(x.Key + "=");
+        if (k.compare(0, 7, "filter.") == 0)
+        {
+            size_t dot = x.Key.rfind('.');
+            add(x.Key.substr(0, dot) + ".required=false");
+        }
+    }
+    return r;
 }

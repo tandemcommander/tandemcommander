@@ -363,6 +363,27 @@ CGcRepoState GcReadRepoState(const CGcRepoPaths& p)
         s.RebaseTotal = atoi(GcReadSmallFile(g + L"\\rebase-apply\\last").c_str());
         s.RebaseHeadName = GcReadSmallFile(g + L"\\rebase-apply\\head-name");
     }
+    if (s.Merge || s.CherryPick || s.Revert)
+    {
+        // the first line that is not a comment: what Continue commits with (V2-13)
+        std::string m = GcReadSmallFile(g + L"\\MERGE_MSG");
+        size_t pos = 0;
+        while (pos < m.size())
+        {
+            size_t e = m.find('\n', pos);
+            std::string l = m.substr(pos, e == std::string::npos ? std::string::npos : e - pos);
+            if (!l.empty() && l.back() == '\r')
+                l.pop_back();
+            if (!l.empty() && l[0] != '#')
+            {
+                s.OpMessage = l;
+                break;
+            }
+            if (e == std::string::npos)
+                break;
+            pos = e + 1;
+        }
+    }
     s.Sparse = GcFileExists(p.GitDir + L"\\info\\sparse-checkout");
     s.CommitGraph = GcFileExists(p.CommonDir + L"\\objects\\info\\commit-graph") ||
                     GcDirExists(p.CommonDir + L"\\objects\\info\\commit-graphs");
@@ -377,10 +398,51 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
     CGcRepoCtx ctx = ctxIn;
     ctx.Untrusted = true;
     std::vector<std::pair<std::string, std::string>> cfg;
-    CGcResult r = GcRun(ctx.Make({L"config", L"--local", L"--list", L"-z", L"--includes"}));
-    if (r.Ok())
-        for (auto& e : SalGitParseConfigZ(r.Out))
-            cfg.push_back({e.Key, e.Value});
+    auto take = [&cfg](const CGcResult& res)
+    {
+        if (!res.Ok())
+            return;
+        for (auto& e : SalGitParseConfigZ(res.Out))
+        {
+            std::pair<std::string, std::string> kv = {e.Key, e.Value};
+            if (std::find(cfg.begin(), cfg.end(), kv) == cfg.end())
+                cfg.push_back(kv);
+        }
+    };
+    // the repository's own files: .git/config and (extensions.worktreeConfig) config.worktree
+    take(GcRun(ctx.Make({L"config", L"--local", L"--list", L"-z", L"--includes"})));
+    take(GcRun(ctx.Make({L"config", L"--worktree", L"--list", L"-z", L"--includes"})));
+    // the submodules' configurations (.git/modules/<name>/config, nested): `git status` runs in
+    // each submodule with its own configuration (review:449)
+    std::vector<std::pair<std::wstring, int>> dirs = {{p.CommonDir + L"\\modules", 0}};
+    int files = 0;
+    while (!dirs.empty() && files < 200)
+    {
+        std::pair<std::wstring, int> d = dirs.back();
+        dirs.pop_back();
+        std::wstring pat = d.first + L"\\*";
+        if (pat.size() >= 240 && pat.compare(0, 4, L"\\\\?\\") != 0)
+            pat = L"\\\\?\\" + pat;
+        WIN32_FIND_DATAW md;
+        HANDLE mf = FindFirstFileW(pat.c_str(), &md);
+        if (mf == INVALID_HANDLE_VALUE)
+            continue;
+        do
+        {
+            if ((md.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || (md.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 ||
+                wcscmp(md.cFileName, L".") == 0 || wcscmp(md.cFileName, L"..") == 0)
+                continue;
+            std::wstring sub = d.first + L"\\" + md.cFileName;
+            if (GcFileExists(sub + L"\\config") && GcFileExists(sub + L"\\HEAD"))
+            {
+                files++;
+                take(GcRun(ctx.Make({L"config", L"--file", sub + L"\\config", L"--list", L"-z", L"--includes"})));
+            }
+            if (d.second < 8)
+                dirs.push_back({sub, d.second + 1});
+        } while (FindNextFileW(mf, &md));
+        FindClose(mf);
+    }
     std::vector<std::string> hooks;
     WIN32_FIND_DATAW fd;
     HANDLE f = FindFirstFileW((p.CommonDir + L"\\hooks\\*").c_str(), &fd);
@@ -448,9 +510,9 @@ bool GcReadShow(const CGcRepoCtx& ctx, const std::string& oid, CSalGitShowRecord
 bool GcReadChanges(const CGcRepoCtx& ctx, const std::string& a, const std::string& b, std::vector<CSalGitChange>* out)
 {
     CGcResult r;
-    if (a.empty() && !b.empty())
+    if (a.empty() && !b.empty()) // a merge commit: its changes against the first parent (Git >= 2.31; the floor is 2.41)
         r = GcRun(ctx.Make({L"diff-tree", L"-r", L"-z", L"--no-commit-id", L"--root", L"-M", L"--name-status", L"--no-ext-diff",
-                            GcW(b), L"--"}));
+                            L"--diff-merges=first-parent", GcW(b), L"--"}));
     else if (!a.empty() && b.empty())
         r = GcRun(ctx.Make({L"diff", L"-z", L"--name-status", L"-M", L"--no-ext-diff", GcW(a), L"--"}));
     else
@@ -472,8 +534,9 @@ std::string GcReadConfigValue(const CGcRepoCtx& ctx, const wchar_t* key)
 bool GcUsesLfs(const CGcRepoCtx& ctx, const CGcRepoPaths& p)
 {
     std::string attrs;
-    HANDLE h = CreateFileW((p.TopLevel + L"\\.gitattributes").c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
-                           OPEN_EXISTING, 0, NULL);
+    // shared for delete too: Git replaces the file by renaming its lock file over it
+    HANDLE h = CreateFileW((p.TopLevel + L"\\.gitattributes").c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           NULL, OPEN_EXISTING, 0, NULL);
     if (h != INVALID_HANDLE_VALUE)
     {
         char buf[65536];
@@ -558,7 +621,7 @@ bool GcStreamLog(const CGcRepoCtx& ctx, const CGcLogQuery& q,
 bool GcCatFile(const CGcRepoCtx& ctx, const std::string& rev, const std::string& path, std::string* out)
 {
     CGcResult r = GcRun(ctx.Make({L"cat-file", L"blob", GcW(rev + ":" + path)}));
-    if (!r.Ok())
+    if (!r.Ok() || r.OutCut) // a blob past the output limit is never shown as the file
         return false;
     *out = std::move(r.Out);
     return true;

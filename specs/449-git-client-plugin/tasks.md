@@ -102,42 +102,42 @@ every story uses.
 **Goal**: Ctrl+Shift+G opens the repository of the panel's folder. **Independent test**:
 quickstart rows 1–3.
 
-- [ ] T050 [US1] Start-folder flow in `gitclient.cpp` / `gcframe.cpp`: panel path → `SalGitStartFolder` → discovery on a worker → existing tab by identity activates (FR-011) or a new tab opens; worktree tabs labelled; FR-008 focused-folder rule; inside a submodule / nested repository the innermost opens with a banner link *Open containing repository* (FR-010)
-- [ ] T051 [US1] Not-in-a-repository chooser dialog `src/plugins/gitclient/gcdialogs.cpp` (`IDD_GC_NOREPO`: Recent list, *Browse…* via `SplBrowseForFolderU8`, *Initialize here…*, *Clone…* from I3; Q015) and plug-in-FS message (FR-007)
-- [ ] T052 [US1] Git-missing / too-old / off-PATH explanation dialog with *Detect again* and the Git for Windows link text (no network), security-floor warning once per version (Q076); the "path too long" failure explained with *Enable long paths for this repository* (`git config core.longpaths true` after a confirmation naming `.git/config`, FR-026a, Q077)
-- [ ] T053 [US1] Trust dialog (`IDD_GC_TRUST`: findings list, *Open*, *Cancel*, stored hash) and ownership dialog (`IDD_GC_OWNERSHIP`: *Trust this folder* with the `~/.gitconfig` confirmation, *Open this time only*, *Cancel*) (D17)
-- [ ] T054 [US1] Open Repository… (Ctrl+Shift+O), Recent Repositories menu (File menu + plug-in menu), tabs restore at next open (FR-013), New / Close tab keys, window title `<repo> — Git Client`
-- [ ] T055 [US1] Initialize Repository… dialog (`git init` in a chosen folder, confirmation, opens the tab)
-- [ ] T056 [US1] Bare repository: opens History only with the File Status item disabled and a banner; unborn branch: empty history with a hint row
+- [X] T050 [US1] Start-folder flow in `gitclient.cpp` / `gcframe.cpp`: panel path → `SalGitStartFolder` → discovery on a worker → existing tab by identity activates (FR-011) or a new tab opens; worktree tabs labelled; FR-008 focused-folder rule; inside a submodule / nested repository the innermost opens with a banner link *Open containing repository* (FR-010)
+- [X] T051 [US1] Not-in-a-repository chooser dialog `src/plugins/gitclient/gcdialogs.cpp` (`IDD_GC_NOREPO`: Recent list, *Browse…* via `SplBrowseForFolderU8`, *Initialize here…*, *Clone…* from I3; Q015) and plug-in-FS message (FR-007)
+- [X] T052 [US1] Git-missing / too-old / off-PATH explanation dialog with *Detect again* and the Git for Windows link text (no network), security-floor warning once per version (Q076); the "path too long" failure explained with *Enable long paths for this repository* (`git config core.longpaths true` after a confirmation naming `.git/config`, FR-026a, Q077)
+- [X] T053 [US1] Trust dialog (`IDD_GC_TRUST`: findings list, *Open*, *Cancel*, stored hash) and ownership dialog (`IDD_GC_OWNERSHIP`: *Trust this folder* with the `~/.gitconfig` confirmation, *Open this time only*, *Cancel*) (D17)
+- [X] T054 [US1] Open Repository… (Ctrl+Shift+O), Recent Repositories menu (File menu + plug-in menu), tabs restore at next open (FR-013), New / Close tab keys, window title `<repo> — Git Client`
+- [X] T055 [US1] Initialize Repository… dialog (`git init` in a chosen folder, confirmation, opens the tab)
+- [X] T056 [US1] Bare repository: opens History only with the File Status item disabled and a banner; unborn branch: empty history with a hint row
 
 ### User Story 2 — Browse the history with the commit graph (P1)
 
 **Goal**: SourceTree-like History. **Independent test**: quickstart rows 4–6, 15.
 
-- [ ] T060 [US2] `src/plugins/gitclient/gcsidebar.cpp/.h`: WORKSPACE (File Status *n*, History), filter box, BRANCHES (tree by `/`, current bold + glyph, ↑n ↓m), TAGS, REMOTES (remote → branches), STASHES; counts; selection navigates (branch → its tip in History); collapsed state persisted
-- [ ] T061 [US2] `src/plugins/gitclient/gchistory.cpp/.h`: filter bar (All Branches / Current Branch, Show Remote Branches, Date Order / Ancestor Order, First Parent Only, Show Tags, Author filter, message filter, *Jump to*), owner-data ListView with columns Graph | Description | Date | Author | Commit (hide / show / reorder / widths persisted), uncommitted-changes pseudo row, loading row, cap row (*Load more* / *Load all*)
-- [ ] T062 [US2] Row painting: graph cell with GDI+ (lanes, nodes, HEAD ring, merge dots, boundary ends, fade at clipped width, dots only under author / message filter), badges (Q033/Q034 kinds, `+N` overflow with tooltip), selection rules (Q084/Q085), hover, dates (locale, commit date default, Q035), `.mailmap` names
-- [ ] T063 [US2] `src/plugins/gitclient/gcdetails.cpp/.h`: commit details pane (initials avatar Q086, SHA with *Copy*, Parents as links, Author, Committer when different, Date, refs, full message with selectable text) and changed-files list (status tiles, path, rename `old → new`, sort modes, path filter), no diff (Q041); two selected commits list the files changed between them, the uncommitted pseudo row compared with a selected commit lists commit ↔ working copy (FR-050)
-- [ ] T064 [US2] History navigation: Alt+Down / Alt+Up parent / child, Alt+Left / Alt+Right selection history, Ctrl+J *Jump to* (SHA prefix / ref name; loads more when needed), Ctrl+C copy SHA, context menu (I1 has only the read items: Copy SHA, Copy message, Show Diff of the commit's file; the write items come with I4, T135)
-- [ ] T065 [US2] Commit-graph hint banner when `objects/info/commit-graph` is missing on a large history (Q030) with *Optimize history loading* (`git commit-graph write --reachable --changed-paths`, confirmation)
-- [ ] T066 [US2] `src/plugins/gitclient/gcdiffwnd.cpp/.h`: the on-request diff window (ui-layout §Diff window) — read-only in I1: unified and side-by-side, hunk headers, gutters, tints, intra-line highlights, ⚙ menu (context, whitespace, tab width, *Show as…*), large-diff notice (S44), binary / LFS / mode / rename summaries, *Open in File Comparator* (`CompareFilesW` with files extracted by `git cat-file` to a temp folder), placement persisted; opened by *Show Diff* / Ctrl+D from the changed-files list (commit or two-commit context)
+- [X] T060 [US2] `src/plugins/gitclient/gcsidebar.cpp/.h`: WORKSPACE (File Status *n*, History), filter box, BRANCHES (tree by `/`, current bold + glyph, ↑n ↓m), TAGS, REMOTES (remote → branches), STASHES; counts; selection navigates (branch → its tip in History); collapsed state persisted
+- [X] T061 [US2] `src/plugins/gitclient/gchistory.cpp/.h`: filter bar (All Branches / Current Branch, Show Remote Branches, Date Order / Ancestor Order, First Parent Only, Show Tags, Author filter, message filter, *Jump to*), owner-data ListView with columns Graph | Description | Date | Author | Commit (hide / show / reorder / widths persisted), uncommitted-changes pseudo row, loading row, cap row (*Load more* / *Load all*)
+- [X] T062 [US2] Row painting: graph cell with GDI+ (lanes, nodes, HEAD ring, merge dots, boundary ends, fade at clipped width, dots only under author / message filter), badges (Q033/Q034 kinds, `+N` overflow with tooltip), selection rules (Q084/Q085), hover, dates (locale, commit date default, Q035), `.mailmap` names
+- [X] T063 [US2] `src/plugins/gitclient/gcdetails.cpp/.h`: commit details pane (initials avatar Q086, SHA with *Copy*, Parents as links, Author, Committer when different, Date, refs, full message with selectable text) and changed-files list (status tiles, path, rename `old → new`, sort modes, path filter), no diff (Q041); two selected commits list the files changed between them, the uncommitted pseudo row compared with a selected commit lists commit ↔ working copy (FR-050)
+- [X] T064 [US2] History navigation: Alt+Down / Alt+Up parent / child, Alt+Left / Alt+Right selection history, Ctrl+J *Jump to* (SHA prefix / ref name; loads more when needed), Ctrl+C copy SHA, context menu (I1 has only the read items: Copy SHA, Copy message, Show Diff of the commit's file; the write items come with I4, T135)
+- [X] T065 [US2] Commit-graph hint banner when `objects/info/commit-graph` is missing on a large history (Q030) with *Optimize history loading* (`git commit-graph write --reachable --changed-paths`, confirmation)
+- [X] T066 [US2] `src/plugins/gitclient/gcdiffwnd.cpp/.h`: the on-request diff window (ui-layout §Diff window) — read-only in I1: unified and side-by-side, hunk headers, gutters, tints, intra-line highlights, ⚙ menu (context, whitespace, tab width, *Show as…*), large-diff notice (S44), binary / LFS / mode / rename summaries, *Open in File Comparator* (`CompareFilesW` with files extracted by `git cat-file` to a temp folder), placement persisted; opened by *Show Diff* / Ctrl+D from the changed-files list (commit or two-commit context)
 
 ### User Story 9 — Move between the Git window and Tandem Commander (P2, I1 part)
 
-- [ ] T070 [US9] *Show in Panel* (toolbar, Repository menu, file context menus: focus the file in the active panel via the main-thread queue, `ChangePanelPathToDisk` + focus), *Open in Explorer*, *Terminal* (`OpenCommandShellW`), View F3 / Edit F4 (`ViewFileW` / `EditFileW`; for a commit's file a temp copy read-only), refresh of panels after operations (`PostChangeOnPathNotification`)
+- [X] T070 [US9] *Show in Panel* (toolbar, Repository menu, file context menus: focus the file in the active panel via the main-thread queue, `ChangePanelPathToDisk` + focus), *Open in Explorer*, *Terminal* (`OpenCommandShellW`), View F3 / Edit F4 (`ViewFileW` / `EditFileW`; for a commit's file a temp copy read-only), refresh of panels after operations (`PostChangeOnPathNotification`)
 
 ### User Story 10 — The window fits Tandem Commander in Light and Dark (P1, I1 part)
 
-- [ ] T075 [US10] Live theme switch (Dark ↔ Light ↔ High Contrast): palette rebuild, all windows and dialogs repaint, menus re-measure, icons re-rasterized; no light chrome in Dark (FR-129); DPI change between monitors re-lays out everything
-- [ ] T076 [US10] Options dialog `IDD_GC_OPTIONS` (tabs: General, History, Diff, Commit, Remotes (from I3), Advanced) per contract storage; `DIALOGEX` + `DS_SHELLFONT`; `ThemeApplyToDialog`
+- [X] T075 [US10] Live theme switch (Dark ↔ Light ↔ High Contrast): palette rebuild, all windows and dialogs repaint, menus re-measure, icons re-rasterized; no light chrome in Dark (FR-129); DPI change between monitors re-lays out everything
+- [X] T076 [US10] Options dialog `IDD_GC_OPTIONS` (tabs: General, History, Diff, Commit, Remotes (from I3), Advanced) per contract storage; `DIALOGEX` + `DS_SHELLFONT`; `ThemeApplyToDialog`
 
 ### I1 verification
 
-- [ ] T080 [P] Fixture builder `specs/449-git-client-plugin/probe/make_fixtures.ps1` (quickstart list; `big` generated with `git fast-import`)
-- [ ] T081 Probe I1 `specs/449-git-client-plugin/probe/probe_i1.ps1` on the hidden desktop (registry backup / restore): open from panel, SUBST tab identity, archive / FS refusal, history rows and timing, no `git diff` in the command log without *Show Diff* (SC-015), diff window open, theme switch pixel check, collapse widths 1280 / 1000 / 860 / 720 screenshots (Light / Dark, 100 % / 150 %), Ctrl+Shift+G / Ctrl+Shift+L keys (NOT DRIVEN if they need the real keyboard), interface 111 services; no `git.exe` started while panels browse folders and menus open (FR-014); results in `fix-log.md` *Probes*
-- [ ] T082 Encoding guard, `build.cmd`, saltests, `check_iconset.py`, `check_portable_regsites.py` green
-- [ ] T083 Visual review round 1 (dedicated agent, D27) on the I1 screenshots; fix MUST findings and SHOULD findings ≤ severity 5; record in `fix-log.md` *Review*
-- [ ] T084 Independent refute-first review of I1 (one agent; code + contracts, not my conclusions); fix confirmed findings; commit `[449] I1: …`
+- [X] T080 [P] Fixture builder `specs/449-git-client-plugin/probe/make_fixtures.ps1` (quickstart list; `big` generated with `git fast-import`)
+- [X] T081 Probe I1 `specs/449-git-client-plugin/probe/probe_i1.ps1` on the hidden desktop (registry backup / restore): open from panel, SUBST tab identity, archive / FS refusal, history rows and timing, no `git diff` in the command log without *Show Diff* (SC-015), diff window open, theme switch pixel check, collapse widths 1280 / 1000 / 860 / 720 screenshots (Light / Dark, 100 % / 150 %), Ctrl+Shift+G / Ctrl+Shift+L keys (NOT DRIVEN if they need the real keyboard), interface 111 services; no `git.exe` started while panels browse folders and menus open (FR-014); results in `fix-log.md` *Probes*
+- [X] T082 Encoding guard, `build.cmd`, saltests, `check_iconset.py`, `check_portable_regsites.py` green
+- [X] T083 Visual review round 1 (dedicated agent, D27) on the I1 screenshots; fix MUST findings and SHOULD findings ≤ severity 5; record in `fix-log.md` *Review*
+- [X] T084 Independent refute-first review of I1 (one agent; code + contracts, not my conclusions); fix confirmed findings; commit `[449] I1: …`
 
 **Checkpoint**: I1 usable read-only; committed.
 
@@ -149,26 +149,26 @@ quickstart rows 1–3.
 
 **Independent test**: quickstart row 7 (byte fidelity, SC-006).
 
-- [ ] T090 [US3] `src/plugins/gitclient/gcstatus.cpp/.h`: File Status view (Ctrl+1): *Staged files (n)* [Unstage All] [Unstage Selected] above *Unstaged files (n)* [Stage All] [Stage Selected], per-row + / − buttons, status tiles, sort / path filter, *Show only* (Pending default, Conflicts, Untracked, Ignored, Clean, Modified, All), sorting (status default, path, file name, reverses), flat list (default) or tree, path filter (FR-058; split view only, Q037), multi-select, keyboard (Space, Ctrl+Shift+Plus / Minus, Enter = Show Diff)
-- [ ] T091 [US3] `src/plugins/gitclient/gcops.cpp/.h`: write queue per repository (D14: one write at a time, preview ids re-checked, lock retries and Q057 rules), stage / unstage files (`add -A` / `restore --staged`, unborn: `rm --cached`), large-file warning on staging (Q070), refresh after each operation, journal entries
-- [ ] T092 [US3] Diff window staging: *Stage hunk* / *Unstage hunk* / *Discard hunk*, line selection and *Stage / Unstage / Discard lines (n)* via `SalGitBuildPartialPatch` + `git apply --cached [--reverse] --recount`; disabled with a reason for binary / LFS / conflicted / submodule / truncated / ignore-whitespace (FR-062); window refreshes after apply
-- [ ] T093 [US3] Commit box (`gcstatus.cpp`): avatar + identity line (local identity default, Q038; identity dialog `IDD_GC_IDENTITY` writing `user.name` / `user.email` after a confirmation naming the file), summary ruler strip (50 / 72) and counter, body, *Amend last commit* (loads the message, warns if pushed), *Commit options ▾* (sign-off, skip hooks `--no-verify`, commit date, Q040), *Push changes immediately* (enabled in I3, fast-forward only Q051), recent messages ▾ (20), draft autosave (Q016), Ctrl+Enter commit, Ctrl+Shift+Enter *Stage all and commit* (Q039), commit via `-F <temp UTF-8 file>`, hook output shown in the error panel; a signing failure explained with the program Git ran and its message (FR-068)
-- [ ] T094 [US3] Unborn branch first commit, empty-commit refusal unless *Allow empty* in options, merge commit message prefilled during a merge state
-- [ ] T095 [US3] File context menu of the File Status and diff contexts (FR-069): Show Diff, Stage / Unstage, Discard…, Remove…, *Ignore…* (dialog: this file / all `*.ext` / this folder, into `.gitignore` or `.git/info/exclude`, Ignore of a tracked file offers *Stop Tracking*), *Stop Tracking* (`rm --cached`), View, Edit, Show in Panel, Copy Path (Resolve ▸ from I4, Track in Git LFS from I3)
+- [X] T090 [US3] `src/plugins/gitclient/gcstatus.cpp/.h`: File Status view (Ctrl+1): *Staged files (n)* [Unstage All] [Unstage Selected] above *Unstaged files (n)* [Stage All] [Stage Selected], per-row + / − buttons, status tiles, sort / path filter, *Show only* (Pending default, Conflicts, Untracked, Ignored, Clean, Modified, All), sorting (status default, path, file name, reverses), flat list (default) or tree, path filter (FR-058; split view only, Q037), multi-select, keyboard (Space, Ctrl+Shift+Plus / Minus, Enter = Show Diff)
+- [X] T091 [US3] `src/plugins/gitclient/gcops.cpp/.h`: write queue per repository (D14: one write at a time, preview ids re-checked, lock retries and Q057 rules), stage / unstage files (`add -A` / `restore --staged`, unborn: `rm --cached`), large-file warning on staging (Q070), refresh after each operation, journal entries
+- [X] T092 [US3] Diff window staging: *Stage hunk* / *Unstage hunk* / *Discard hunk*, line selection and *Stage / Unstage / Discard lines (n)* via `SalGitBuildPartialPatch` + `git apply --cached [--reverse] --recount`; disabled with a reason for binary / LFS / conflicted / submodule / truncated / ignore-whitespace (FR-062); window refreshes after apply
+- [X] T093 [US3] Commit box (`gcstatus.cpp`): avatar + identity line (local identity default, Q038; identity dialog `IDD_GC_IDENTITY` writing `user.name` / `user.email` after a confirmation naming the file), summary ruler strip (50 / 72) and counter, body, *Amend last commit* (loads the message, warns if pushed), *Commit options ▾* (sign-off, skip hooks `--no-verify`, commit date, Q040), *Push changes immediately* (enabled in I3, fast-forward only Q051), recent messages ▾ (20), draft autosave (Q016), Ctrl+Enter commit, Ctrl+Shift+Enter *Stage all and commit* (Q039), commit via `-F <temp UTF-8 file>`, hook output shown in the error panel; a signing failure explained with the program Git ran and its message (FR-068)
+- [X] T094 [US3] Unborn branch first commit, empty-commit refusal unless *Allow empty* in options, merge commit message prefilled during a merge state
+- [X] T095 [US3] File context menu of the File Status and diff contexts (FR-069): Show Diff, Stage / Unstage, Discard…, Remove…, *Ignore…* (dialog: this file / all `*.ext` / this folder, into `.gitignore` or `.git/info/exclude`, Ignore of a tracked file offers *Stop Tracking*), *Stop Tracking* (`rm --cached`), View, Edit, Show in Panel, Copy Path (Resolve ▸ from I4, Track in Git LFS from I3)
 
 ### User Story 4 — Throw changes away or undo a mistake without losing work (P1)
 
 **Independent test**: quickstart rows 8–9.
 
-- [ ] T100 [US4] `src/plugins/gitclient/gcsafety.cpp/.h`: snapshots (D11: `hash-object -w --no-filters --stdin-paths`, `mktree -z` via `SalGitBuildMktree`, `commit-tree`, `update-ref refs/tandem/safety/…`), pruning (30 days / 50), restore from a snapshot into a temp file + replace (safe-replace rule)
-- [ ] T101 [US4] Recycle Bin for untracked files (D13, `IFileOperation`, refuse permanent deletion without a second confirmation, Q053)
-- [ ] T102 [US4] Discard (file / hunk / lines) with the confirmation dialog listing what is lost (`IDD_GC_CONFIRM`, Cancel default, FR-095), Ctrl+Shift+R; *Remove* (git rm, Ctrl+Del)
-- [ ] T103 [US4] Journal file (`journal.log`, data-model format, 500 entries) and *Undo last operation* (Ctrl+Z, Edit menu): ref moves by CAS, staging by `read-tree` when unchanged, discards from snapshots, with the reason when refused (D12)
+- [X] T100 [US4] `src/plugins/gitclient/gcsafety.cpp/.h`: snapshots (D11: `hash-object -w --no-filters --stdin-paths`, `mktree -z` via `SalGitBuildMktree`, `commit-tree`, `update-ref refs/tandem/safety/…`), pruning (30 days / 50), restore from a snapshot into a temp file + replace (safe-replace rule)
+- [X] T101 [US4] Recycle Bin for untracked files (D13, `IFileOperation`, refuse permanent deletion without a second confirmation, Q053)
+- [X] T102 [US4] Discard (file / hunk / lines) with the confirmation dialog listing what is lost (`IDD_GC_CONFIRM`, Cancel default, FR-095), Ctrl+Shift+R; *Remove* (git rm, Ctrl+Del)
+- [X] T103 [US4] Journal file (`journal.log`, data-model format, 500 entries) and *Undo last operation* (Ctrl+Z, Edit menu): ref moves by CAS, staging by `read-tree` when unchanged, discards from snapshots, with the reason when refused (D12)
 
 ### I2 verification
 
-- [ ] T105 Probe I2 `probe/probe_i2.ps1`: staging fidelity on fixtures (CRLF, CP1250, no final newline, Unicode names, names with `*[`) compared with `git add -p` reference results; discard + Undo restores bytes; untracked discard lands in the Recycle Bin (NOT DRIVEN if the shell refuses on the hidden desktop); commit / amend / sign-off; draft survives a window close
-- [ ] T106 saltests, build, guard green; independent review of I2; fix; commit `[449] I2: …`
+- [X] T105 Probe I2 `probe/probe_i2.ps1`: staging fidelity on fixtures (CRLF, CP1250, no final newline, Unicode names, names with `*[`) compared with `git add -p` reference results; discard + Undo restores bytes; untracked discard lands in the Recycle Bin (NOT DRIVEN if the shell refuses on the hidden desktop); commit / amend / sign-off; draft survives a window close
+- [X] T106 saltests, build, guard green; independent review of I2; fix; commit `[449] I2: …`
 
 ---
 
@@ -178,22 +178,22 @@ quickstart rows 1–3.
 
 **Independent test**: quickstart row 10 (local bare remote, no network).
 
-- [ ] T110 [US5] Fetch / Pull / Push dialogs (`IDD_GC_FETCH`, `IDD_GC_PULL`, `IDD_GC_PUSH`; *Run without dialog* option Q050), runs with progress strip and *Cancel* (network class), output in the error panel / command log, panel refresh
-- [ ] T111 [US5] Pull mode from Git configuration with the first-time question when unset (Q049), stash-before-pull answer stored per repository, fast-forward-only push after commit (Q051, enables T093's checkbox)
-- [ ] T112 [US5] Push: upstream setting (`-u`), tags, force push only with lease + `--force-if-includes` and *Allow force push* option (Q046), protected branch patterns refuse force push / deletion (Q047)
-- [ ] T113 [US5] Credentials: askpass rule (Q048), `GIT_TERMINAL_PROMPT=0`, authentication failure explained with the helper name, URL password rule in every dialog (Q087, `SalGitUrlHasPassword` warning, never stored)
-- [ ] T114 [US5] Ahead / behind in the toolbar badges, sidebar and status bar; *Refresh remote status* (Shift+Alt+R) = `fetch --all --prune` quietly; background fetch option (off by default, Q045; `GCM_INTERACTIVE=never`, never asks for credentials)
+- [X] T110 [US5] Fetch / Pull / Push dialogs (`IDD_GC_FETCH`, `IDD_GC_PULL`, `IDD_GC_PUSH`; *Run without dialog* option Q050), runs with progress strip and *Cancel* (network class), output in the error panel / command log, panel refresh
+- [X] T111 [US5] Pull mode from Git configuration with the first-time question when unset (Q049), stash-before-pull answer stored per repository, fast-forward-only push after commit (Q051, enables T093's checkbox)
+- [X] T112 [US5] Push: upstream setting (`-u`), tags, force push only with lease + `--force-if-includes` and *Allow force push* option (Q046), protected branch patterns refuse force push / deletion (Q047)
+- [X] T113 [US5] Credentials: askpass rule (Q048), `GIT_TERMINAL_PROMPT=0`, authentication failure explained with the helper name, URL password rule in every dialog (Q087, `SalGitUrlHasPassword` warning, never stored)
+- [X] T114 [US5] Ahead / behind in the toolbar badges, sidebar and status bar; *Refresh remote status* (Shift+Alt+R) = `fetch --all --prune` quietly; background fetch option (off by default, Q045; `GCM_INTERACTIVE=never`, never asks for credentials)
 
 ### User Story 6 — Work with Git LFS repositories (P1)
 
-- [ ] T120 [US6] LFS detection per repository (`.gitattributes` filters, `lfs` config), LFS missing → banner + read-only mode for writes that would break pointers (Q068), LFS markers in file lists (`check-attr filter`), large-file warning suggesting LFS tracking (Q070)
-- [ ] T121 [US6] Git LFS menu ▸ (Track pattern…, Untrack…, Fetch, Pull, Checkout, Prune, Install for this repository / for this user with confirmations, Q069); LFS pointer summary in the diff window (Q071)
-- [ ] T122 [US6] Clone dialog (`IDD_GC_CLONE`: URL with the password rule, target folder, *Recurse submodules*, LFS content; progress, cancel removes only the folder it created), enabled in the plug-in menu and the no-repository chooser (US11 scenario 1–2)
+- [X] T120 [US6] LFS detection per repository (`.gitattributes` filters, `lfs` config), LFS missing → banner + read-only mode for writes that would break pointers (Q068), LFS markers in file lists (`check-attr filter`), large-file warning suggesting LFS tracking (Q070)
+- [X] T121 [US6] Git LFS menu ▸ (Track pattern…, Untrack…, Fetch, Pull, Checkout, Prune, Install for this repository / for this user with confirmations, Q069); LFS pointer summary in the diff window (Q071)
+- [X] T122 [US6] Clone dialog (`IDD_GC_CLONE`: URL with the password rule, target folder, *Recurse submodules*, LFS content; progress, cancel removes only the folder it created), enabled in the plug-in menu and the no-repository chooser (US11 scenario 1–2)
 
 ### I3 verification
 
-- [ ] T125 Probe I3 `probe/probe_i3.ps1` against `%TEMP%\tc449\remote.git`: fetch / pull (merge, rebase, ff-only) / push / force-with-lease refusal on a protected branch / clone + cancel / ahead-behind counts; LFS rows when Git LFS exists (else NOT DRIVEN); credential prompt rows NOT DRIVEN → release checklist
-- [ ] T126 Build, saltests, guard; independent review of I3; fix; commit `[449] I3: …`
+- [X] T125 Probe I3 `probe/probe_i3.ps1` against `%TEMP%\tc449\remote.git`: fetch / pull (merge, rebase, ff-only) / push / force-with-lease refusal on a protected branch / clone + cancel / ahead-behind counts; LFS rows when Git LFS exists (else NOT DRIVEN); credential prompt rows NOT DRIVEN → release checklist
+- [X] T126 Build, saltests, guard; independent review of I3; fix; commit `[449] I3: …`
 
 ---
 
@@ -201,40 +201,48 @@ quickstart rows 1–3.
 
 ### User Story 7 — Branch, merge, rebase, tag and stash (P2)
 
-- [ ] T130 [US7] Branch dialog (`IDD_GC_BRANCH`: new branch at HEAD / selected commit, checkout after create, track) and branch operations from the sidebar / history context menus: checkout (dirty-tree rules Q059/Q060), rename, delete (unmerged warning, protected patterns), track remote branch, checkout remote branch as a new local branch; Ctrl+Shift+B, Ctrl+Shift+U
-- [ ] T131 [US7] Merge dialog (`IDD_GC_MERGE`: no-ff, fast-forward only, message), Rebase current onto… (non-interactive, confirmation of rewritten commits, pushed-commit warning), Cherry-pick (several selected commits applied oldest first, FR-089), Revert (*Reverse commit*), with continue / abort / skip; merge and rebase on a dirty tree ask to stash, run and re-apply (remembered per repository, FR-077a, Q060)
-- [ ] T132 [US7] Reset current branch to this commit (`IDD_GC_RESET`: Soft / Mixed / Keep / Hard, Hard snapshot first, Q058), detached-HEAD leave warning with the count and *Create branch*
-- [ ] T133 [US7] Tags (`IDD_GC_TAG`: lightweight / annotated, at commit, push tag; delete local / remote with confirmation), Ctrl+Shift+T
-- [ ] T134 [US7] Stashes (`IDD_GC_STASH`: message, keep index, include untracked; apply, pop, drop with Undo via `stash store`, show changed files and *Show Diff*; Q063), Ctrl+Shift+S
-- [ ] T135 [US7] History commit context menu write items (Checkout…, Branch…, Tag…, Merge…, Rebase…, Cherry Pick, Reset…, Reverse commit…) and the toolbar's Branch / Merge / Stash / Tag buttons enabled
+- [X] T130 [US7] Branch dialog (`IDD_GC_BRANCH`: new branch at HEAD / selected commit, checkout after create, track) and branch operations from the sidebar / history context menus: checkout (dirty-tree rules Q059/Q060), rename, delete (unmerged warning, protected patterns), track remote branch, checkout remote branch as a new local branch; Ctrl+Shift+B, Ctrl+Shift+U
+- [X] T131 [US7] Merge dialog (`IDD_GC_MERGE`: no-ff, fast-forward only, message), Rebase current onto… (non-interactive, confirmation of rewritten commits, pushed-commit warning), Cherry-pick (several selected commits applied oldest first, FR-089), Revert (*Reverse commit*), with continue / abort / skip; merge and rebase on a dirty tree ask to stash, run and re-apply (remembered per repository, FR-077a, Q060)
+- [X] T132 [US7] Reset current branch to this commit (`IDD_GC_RESET`: Soft / Mixed / Keep / Hard, Hard snapshot first, Q058), detached-HEAD leave warning with the count and *Create branch*
+- [X] T133 [US7] Tags (`IDD_GC_TAG`: lightweight / annotated, at commit, push tag; delete local / remote with confirmation), Ctrl+Shift+T
+- [X] T134 [US7] Stashes (`IDD_GC_STASH`: message, keep index, include untracked; apply, pop, drop with Undo via `stash store`, show changed files and *Show Diff*; Q063), Ctrl+Shift+S
+- [X] T135 [US7] History commit context menu write items (Checkout…, Branch…, Tag…, Merge…, Rebase…, Cherry Pick, Reset…, Reverse commit…) and the toolbar's Branch / Merge / Stash / Tag buttons enabled
 
 ### User Story 8 — Resolve a conflict (P2)
 
-- [ ] T140 [US8] Operation-in-progress banner (merge / rebase / cherry-pick / revert, started inside or outside) with *Continue* / *Abort* / *Skip*; conflicted files group in File Status with conflict kinds
-- [ ] T141 [US8] Resolve ▸ *Use Mine* / *Use Theirs* (`checkout --ours/--theirs` + add; snapshot first), *Open in merge tool* (`git mergetool --tool=<configured>` only when configured, Q066), *Open in File Comparator* (base / ours / theirs extracted), *Mark resolved* / *Mark unresolved*; refuse continue while conflicts remain
+- [X] T140 [US8] Operation-in-progress banner (merge / rebase / cherry-pick / revert, started inside or outside) with *Continue* / *Abort* / *Skip*; conflicted files group in File Status with conflict kinds
+- [X] T141 [US8] Resolve ▸ *Use Mine* / *Use Theirs* (`checkout --ours/--theirs` + add; snapshot first), *Open in merge tool* (`git mergetool --tool=<configured>` only when configured, Q066), *Open in File Comparator* (base / ours / theirs extracted), *Mark resolved* / *Mark unresolved*; refuse continue while conflicts remain
 
 ### User Story 11 — Set up and configure repositories (P3, I4 part)
 
-- [ ] T145 [US11] Repository settings dialog (`IDD_GC_REPOSETTINGS`, Ctrl+Shift+,: remotes add / edit / remove with the URL password rule, local identity, `core.longpaths` offer Q077, *Edit .gitignore* via `EditFileW`, *Open .git/config* read-only View), Q079; every write confirmed naming the file
+- [X] T145 [US11] Repository settings dialog (`IDD_GC_REPOSETTINGS`, Ctrl+Shift+,: remotes add / edit / remove with the URL password rule, local identity, `core.longpaths` offer Q077, *Edit .gitignore* via `EditFileW`, *Open .git/config* read-only View), Q079; every write confirmed naming the file
 
 ### I4 verification
 
-- [ ] T148 Probe I4 `probe/probe_i4.ps1`: branch create / checkout / rename / delete, merge with conflict → Mine / Theirs → continue, rebase, cherry-pick, revert, reset modes + Undo, tags, stashes, repository settings remote edit
-- [ ] T149 Build, saltests, guard; independent review of I4; fix; commit `[449] I4: …`
+- [X] T148 Probe I4 `probe/probe_i4.ps1`: branch create / checkout / rename / delete, merge with conflict → Mine / Theirs → continue, rebase, cherry-pick, revert, reset modes + Undo, tags, stashes, repository settings remote edit
+- [X] T149 Build, saltests, guard; independent review of I4; fix; commit `[449] I4: …`
 
 ---
 
+**Implementation notes (2026-12-04).** T050-T149 are done in the files `fix-log.md` *Source
+layout* lists (the views live in `gcviews.cpp`, the status / commit box in `gcviews.cpp` +
+`gccommands.cpp`, snapshots and the journal in `gcops.cpp`, dialogs in `gcdialogs.cpp` /
+`gcform.cpp`), not in the per-view files the tasks named. Deviations: T094 offers no *Allow
+empty* option (the spec has none: an empty commit is refused, Q039); T113's own askpass dialog
+is Phase 2 (Q048: Git's credential helper answers, `GIT_TERMINAL_PROMPT=0`, review I2-I4 #15).
+Verification: probes I1-I4 and the two refute-first reviews (fix-log *Probes*, *Review*).
+
 ## Phase 7: Closing change (polish, documentation, enablement)
 
-- [ ] T180 [P] Help pages `help/src/hh/salamand/plugins_gitclient.htm` and `configuration_gitclient.htm` (+ the help index / TOC entries the help build needs), Help menu links (Q092)
-- [ ] T181 [P] `PRIVACY.md`: the Git Client section (runs the user's Git, network only through Git on the user's actions or the opt-in background fetch, what is stored per `contracts/gitclient-storage.md`, links git-scm.com / git-lfs.com opened on request)
-- [ ] T182 [P] `CHANGELOG.md` unreleased entries (Git Client; Ctrl+Shift+L for browser-like Go to Shortcut; interface 111)
-- [ ] T183 [P] Catalogue and counts: `architecture/06` (111), `architecture/09` plug-in catalogue row, `architecture/02` solution count, `CLAUDE.md` counts (plug-ins 32, 21 on; 81 projects; interface 111 line), `src/plugins/README` if it lists plug-ins
-- [ ] T184 Translations: two-stage `.slt` refresh for `gitclient` (new module) and `salamand` (core texts changed), glossary pins in `translations/ui-overrides.json` (command names English, ui-layout glossary), register-pinning for de / fr / nl / es; `build.cmd full` green
-- [ ] T185 Final visual review round 2 (the dedicated agent) on screenshots of all views, dialogs and the diff window in Light / Dark / High Contrast at 100 % / 150 %; fix findings
-- [ ] T186 Final whole-feature independent review (refute-first) across I1–I4 + core changes; fix confirmed findings (≤ 5 in the feature, ≥ 6 to the Inbox with `review:449`)
-- [ ] T187 Backlog: Phase 2 and Later items as backlog items in area `git-client` with source `leftover:449` and the clarify answers as their `## Decisions`; person checks (glossary confirmation Q090, credential prompts, real network remotes, real keyboard keys) as lines of the *Manual checks owed before the next release* item
-- [ ] T188 `specs/FEATURE-HISTORY.md` entry for 449 (index by area), `specs/449-git-client-plugin/closing-report.md`, final `fix-log.md`
+- [X] T180 [P] Help pages `help/src/hh/salamand/plugins_gitclient.htm` and `configuration_gitclient.htm` (+ the help index / TOC entries the help build needs), Help menu links (Q092)
+- [X] T181 [P] `PRIVACY.md`: the Git Client section (runs the user's Git, network only through Git on the user's actions or the opt-in background fetch, what is stored per `contracts/gitclient-storage.md`, links git-scm.com / git-lfs.com opened on request)
+- [X] T182 [P] `CHANGELOG.md` unreleased entries (Git Client; Ctrl+Shift+L for browser-like Go to Shortcut; interface 111)
+- [X] T183 [P] Catalogue and counts: `architecture/06` (111), `architecture/09` plug-in catalogue row, `architecture/02` solution count, `CLAUDE.md` counts (plug-ins 32, 21 on; 81 projects; interface 111 line), `src/plugins/README` if it lists plug-ins
+- [X] T184 Translations: two-stage `.slt` refresh for `gitclient` (new module) and `salamand` (core texts changed), glossary pins in `translations/ui-overrides.json` (command names English, ui-layout glossary), register-pinning for de / fr / nl / es; `build.cmd full` green
+- [X] T185 Final visual review round 2 (the dedicated agent) on screenshots of all views, dialogs and the diff window in Light / Dark / High Contrast at 100 % / 150 %; fix findings
+- [X] T186 Final whole-feature independent review (refute-first) across I1–I4 + core changes; fix confirmed findings (≤ 5 in the feature, ≥ 6 to the Inbox with `review:449`)
+- [X] T187 Backlog: Phase 2 and Later items as backlog items in area `git-client` with source `leftover:449` and the clarify answers as their `## Decisions`; person checks (glossary confirmation Q090, credential prompts, real network remotes, real keyboard keys) as lines of the *Manual checks owed before the next release* item
+- [X] T188 `specs/FEATURE-HISTORY.md` entry for 449 (index by area), `specs/449-git-client-plugin/closing-report.md`, final `fix-log.md`
 - [ ] T190 Enablement: `plugins.cfg` `gitclient=on` committed together with T181 (PRIVACY same change, 083) — `build.cmd full` and `build.cmd full release` green, saltests green; commit `[449] closing: Git Client enabled …`
 - [ ] T191 Run end: `bin/backlog-loop.sh returning` per the implement skill step 9, fast-forward `main` locally to the branch (no push), release the run lock, delete the session cron job `371187b8`
 

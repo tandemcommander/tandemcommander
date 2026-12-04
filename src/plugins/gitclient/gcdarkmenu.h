@@ -22,9 +22,17 @@ void GcDarkMenuApply(HMENU bar);
 // GcDarkMenuRelease frees the data before the menu is destroyed (feature 449)
 void GcDarkMenuApplyPopup(HMENU popup);
 
+// Light: the bar's items drawn by the program on 'bg' (the chrome colour, as the main window's menu
+// bar); the popups stay the system's. GcDarkMenuRelease frees it too.
+void GcLightMenuBarApply(HMENU bar, HBRUSH bg, COLORREF bgColor, COLORREF hot, COLORREF text, COLORREF gray);
+
 // Frees the paint data attached by GcDarkMenuApply. Call before the menu is
 // destroyed (WM_DESTROY); the HMENU itself is destroyed with the window.
 void GcDarkMenuRelease(HMENU bar);
+
+// Sets the text of an owner-drawn item (by command id) and has the menu measure it again;
+// FALSE when the item is not one of these (the caller sets the item's string).
+BOOL GcDarkMenuSetItemText(HMENU menu, UINT id, const std::wstring& text);
 
 // WM_MEASUREITEM / WM_DRAWITEM handlers; return FALSE if the item is not one
 // of ours (caller falls through to default handling). 'dpi' is the window's

@@ -22,6 +22,49 @@
 static CThreadQueue GcWorkerQueue("Git Client Workers");
 static std::atomic<int> GcWorkerCount{0};
 
+static std::mutex GcPendingLock;
+static std::set<std::function<void()>*> GcPending; // posted, not yet run or freed
+
+std::function<void()>* GcTakeAsync(LPARAM lParam)
+{
+    auto* fn = (std::function<void()>*)lParam;
+    std::lock_guard<std::mutex> g(GcPendingLock);
+    return GcPending.erase(fn) != 0 ? fn : nullptr;
+}
+
+bool GcPostAsync(HWND hwnd, std::function<void()> fn)
+{
+    if (hwnd == NULL)
+        return false;
+    auto* p = new std::function<void()>(std::move(fn));
+    {
+        std::lock_guard<std::mutex> g(GcPendingLock);
+        GcPending.insert(p);
+    }
+    if (PostMessageW(hwnd, WM_GC_ASYNC, 0, (LPARAM)p))
+        return true;
+    delete GcTakeAsync((LPARAM)p);
+    return false;
+}
+
+void GcDropQueuedAsync(HWND hwnd)
+{
+    MSG msg;
+    while (PeekMessageW(&msg, hwnd, WM_GC_ASYNC, WM_GC_ASYNC, PM_REMOVE))
+        delete GcTakeAsync(msg.lParam);
+}
+
+void GcFreePendingAsync()
+{
+    std::set<std::function<void()>*> left;
+    {
+        std::lock_guard<std::mutex> g(GcPendingLock);
+        left.swap(GcPending);
+    }
+    for (auto* fn : left)
+        delete fn;
+}
+
 class CGcWorker : public CThread
 {
 public:
@@ -34,9 +77,8 @@ public:
             Work();
         if (Done)
         {
-            auto* d = new std::function<void()>(std::move(Done));
-            if (Target == NULL || !IsWindow(Target) || !PostMessageW(Target, WM_GC_ASYNC, 0, (LPARAM)d))
-                delete d;
+            if (Target != NULL && IsWindow(Target))
+                GcPostAsync(Target, std::move(Done));
         }
         GcWorkerCount--;
         return 0;
@@ -61,6 +103,29 @@ void GcAsync(HWND target, std::function<void()> work, std::function<void()> done
 int GcWorkersRunning()
 {
     return GcWorkerCount.load();
+}
+
+// the operations the Git window runs (any tab's foreground operation or a clone), kept by the
+// window's thread for Release on the main thread (FR-016)
+std::atomic<int> GcFrameOpsRunning{0};
+
+void GcUnregisterClasses()
+{
+    // a DLL's window classes outlive it: a plug-in loaded again would meet its old class (and the
+    // procedure address of the unloaded copy)
+    for (const wchar_t* c : {GC_FRAME_CLASS, L"TandemGitClientDiff", GC_WIDGET_CLASS})
+    {
+        WNDCLASSEXW wc = {sizeof(wc)};
+        if (!GetClassInfoExW(DLLInstance, c, &wc))
+            continue;
+        if (UnregisterClassW(c, DLLInstance))
+        {
+            if (wc.hIcon != NULL)
+                DestroyIcon(wc.hIcon);
+            if (wc.hIconSm != NULL && wc.hIconSm != wc.hIcon)
+                DestroyIcon(wc.hIconSm);
+        }
+    }
 }
 
 BOOL GcWorkersStop(int waitMs)
@@ -134,6 +199,26 @@ static bool GcEditHasFocus()
     return GetClassNameW(f, cls, 16) > 0 && _wcsicmp(cls, L"Edit") == 0;
 }
 
+// A callback (WM_GC_ASYNC) or a path (WM_GC_OPENPATH) posted to a window that no longer exists:
+// freed without running it (it would use the destroyed window's object). Messages posted to a
+// destroyed window stay in the thread's queue and would be lost with their heap data.
+static bool GcFreeDeadWindowMessage(const MSG& msg)
+{
+    if (msg.hwnd == NULL || IsWindow(msg.hwnd))
+        return false;
+    if (msg.message == WM_GC_ASYNC)
+    {
+        delete GcTakeAsync(msg.lParam);
+        return true;
+    }
+    if (msg.message == WM_GC_OPENPATH)
+    {
+        delete (std::wstring*)msg.lParam;
+        return true;
+    }
+    return false;
+}
+
 unsigned CGcFrameThread::Body()
 {
     CALL_STACK_MESSAGE1("CGcFrameThread::Body()");
@@ -154,6 +239,8 @@ unsigned CGcFrameThread::Body()
         MSG msg;
         while (GetMessageW(&msg, NULL, 0, 0))
         {
+            if (GcFreeDeadWindowMessage(msg))
+                continue;
             HWND top = frame->HWindow;
             bool skipAccel = false;
             if (msg.message == WM_KEYDOWN && GcEditHasFocus())
@@ -173,7 +260,11 @@ unsigned CGcFrameThread::Body()
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
+        // what is still queued (WM_QUIT came first): the callbacks of destroyed windows are freed
+        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
+            GcFreeDeadWindowMessage(msg);
     }
+    GcDiffWindowsFlushClosed();
     AcquireSRWLockExclusive(&GcFrameLock);
     GcFrameHwnd = NULL;
     ReleaseSRWLockExclusive(&GcFrameLock);
@@ -215,6 +306,8 @@ CGcFrame::~CGcFrame()
 {
     if (Accel != NULL)
         DestroyAcceleratorTable(Accel);
+    if (MenuBarBrush != NULL)
+        DeleteObject(MenuBarBrush);
 }
 
 CGcTabRepo* CGcFrame::TabById(int id)
@@ -279,9 +372,13 @@ bool CGcFrame::CreateFrame(const std::vector<std::wstring>& openPaths)
     wc.hInstance = DLLInstance;
     wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     wc.lpszClassName = GC_FRAME_CLASS;
-    wc.hIcon = GcCreateSvgIcon(IDR_GC_APPICON, GetSystemMetrics(SM_CXICON));
-    wc.hIconSm = GcCreateSvgIcon(IDR_GC_APPICON, GetSystemMetrics(SM_CXSMICON));
-    RegisterClassExW(&wc);
+    WNDCLASSEXW have = {sizeof(have)};
+    if (!GetClassInfoExW(DLLInstance, GC_FRAME_CLASS, &have)) // the icons once, not with every window
+    {
+        wc.hIcon = GcCreateSvgIcon(IDR_GC_APPICON, GetSystemMetrics(SM_CXICON));
+        wc.hIconSm = GcCreateSvgIcon(IDR_GC_APPICON, GetSystemMetrics(SM_CXSMICON));
+        RegisterClassExW(&wc);
+    }
 
     CGcConfig cfg = GcConfigGet();
     SidebarW = cfg.Window.SidebarWidth;
@@ -477,7 +574,9 @@ void CGcFrame::OnFsChange(int tabId)
     {
         if (tabId != 0 && t->Id != tabId)
             continue;
-        if (t.get() == Repo() && GcConfigGet().Options.AutoRefresh)
+        HWND fg = GetForegroundWindow();
+        bool inFront = fg != NULL && (fg == HWindow || GetAncestor(fg, GA_ROOTOWNER) == HWindow);
+        if (t.get() == Repo() && GcConfigGet().Options.AutoRefresh && inFront)
             RefreshLater(t.get(), 300);
         else
             t->Stale = true;
@@ -489,6 +588,14 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
 {
     if (repo == nullptr)
         return;
+    if (repo->Refreshing)
+    {
+        // a refresh runs: one more follows it (changes during a build do not pile up Git runs)
+        repo->RefreshAgain = true;
+        repo->RefreshAgainHistory = repo->RefreshAgainHistory || history;
+        return;
+    }
+    repo->Refreshing = true;
     repo->Stale = false;
     repo->RefreshPending = false;
     unsigned gen = ++repo->Generation;
@@ -504,6 +611,7 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
         bool StatusOk = false;
         std::wstring RefsErr, StatusErr;
         std::string UserName, UserEmail;
+        std::string PullRebase, PullFf;
         bool UsesLfs = false;
         std::string HeadOid;
     };
@@ -527,6 +635,16 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
                 d->StatusOk = GcReadStatus(ctx, &d->Status, &d->StatusErr);
             d->UserName = GcReadConfigValue(ctx, L"user.name");
             d->UserEmail = GcReadConfigValue(ctx, L"user.email");
+            d->PullRebase = GcReadConfigValue(ctx, L"pull.rebase");
+            CGcResult hb = GcRun(ctx.Make({L"symbolic-ref", L"--quiet", L"--short", L"HEAD"}));
+            std::string headName = hb.Ok() ? SalGitTrimEol(hb.Out) : std::string();
+            if (!headName.empty())
+            {
+                std::string br = GcReadConfigValue(ctx, (L"branch." + GcW(headName) + L".rebase").c_str());
+                if (!br.empty())
+                    d->PullRebase = br; // branch.<name>.rebase wins over pull.rebase (Git's order)
+            }
+            d->PullFf = GcReadConfigValue(ctx, L"pull.ff");
             d->UsesLfs = GcUsesLfs(ctx, paths);
             CGcResult r = GcRun(ctx.Make({L"rev-parse", L"--verify", L"--quiet", L"HEAD"}));
             if (r.Ok())
@@ -535,7 +653,17 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
         [this, d, id, gen, history]()
         {
             CGcTabRepo* repo = TabById(id);
-            if (repo == nullptr || repo->Generation != gen)
+            if (repo == nullptr)
+                return;
+            repo->Refreshing = false;
+            if (repo->RefreshAgain)
+            {
+                bool h = repo->RefreshAgainHistory;
+                repo->RefreshAgain = repo->RefreshAgainHistory = false;
+                GcPostAsync(HWindow, [this, id, h]()
+                            { Refresh(TabById(id), h); });
+            }
+            if (repo->Generation != gen)
                 return;
             bool refsChanged = repo->Refs.size() != d->Refs.size() || repo->HeadOid != d->HeadOid || !repo->Loaded;
             if (!refsChanged)
@@ -546,6 +674,8 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
                         break;
                     }
             repo->State = d->State;
+            if (repo == Repo())
+                UpdateCommitHint();
             repo->Refs = std::move(d->Refs);
             repo->Stashes = std::move(d->Stashes);
             repo->Remotes = std::move(d->Remotes);
@@ -555,6 +685,7 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
                 repo->StatusValid = true;
             }
             repo->UserName = d->UserName;
+            repo->PullConfig = SalGitPullModeFromConfig(d->PullRebase, d->PullFf);
             repo->UserEmail = d->UserEmail;
             repo->UsesLfs = d->UsesLfs;
             repo->HeadOid = d->HeadOid;
@@ -650,10 +781,8 @@ void CGcFrame::LoadHistoryMore(CGcTabRepo* repo, CGcLogQuery q, unsigned gen)
                     return;
                 auto batch = std::make_shared<std::vector<CSalGitLogRecord>>(std::move(pending));
                 pending.clear();
-                auto* fn = new std::function<void()>([this, batch, id, gen]()
-                                                     { AppendHistory(id, gen, *batch); });
-                if (!PostMessageW(hwnd, WM_GC_ASYNC, 0, (LPARAM)fn))
-                    delete fn;
+                GcPostAsync(hwnd, [this, batch, id, gen]()
+                            { AppendHistory(id, gen, *batch); });
             };
             GcStreamLog(
                 ctx, q,
@@ -845,7 +974,11 @@ void CGcFrame::SelectCommits()
             }
             Changed.List.Reset();
             Changed.List.SetFocusRow(Changed.Files.empty() ? -1 : 0, false, true);
-            Changed.Header.SetText(1, GcFormatStr(IDS_D_FILES, (int)Changed.Files.size()));
+            std::wstring count = GcFormatStr(IDS_D_FILES, (int)Changed.Files.size());
+            // a merge commit lists its changes against its first parent: the header says so
+            if (!between && *ok && rec->Parents.size() > 1)
+                count = GcFormatStr(IDS_D_FILESVSPARENT, count.c_str(), GcW(rec->Parents[0].substr(0, 7)).c_str());
+            Changed.Header.SetText(1, count);
             if (between)
             {
                 std::wstring sa = GcW(a.substr(0, 7)), sb = worktree ? GcStr(IDS_H_UNCOMMITTED) : GcW(b.substr(0, 7));
@@ -954,9 +1087,14 @@ void CGcFrame::RebuildStatusLists()
     StagedList.Header.SetText(1, GcFormatStr(IDS_S_STAGED, (int)StagedList.Files.size()));
     UnstagedList.Header.SetText(1, GcFormatStr(IDS_S_UNSTAGED, (int)UnstagedList.Files.size()));
     StagedList.Header.SetEnabled(CM_B_UNSTAGEALL_S, !StagedList.Files.empty());
-    StagedList.Header.SetEnabled(CM_B_UNSTAGESEL_S, !StagedList.Files.empty());
+    StagedList.Header.SetEnabled(CM_B_UNSTAGESEL_S, !StagedList.Selected().empty());
     UnstagedList.Header.SetEnabled(CM_B_STAGEALL_S, !UnstagedList.Files.empty());
-    UnstagedList.Header.SetEnabled(CM_B_STAGESEL_S, !UnstagedList.Files.empty());
+    UnstagedList.Header.SetEnabled(CM_B_STAGESEL_S, !UnstagedList.Selected().empty());
+    if (!SidebarShownNow)
+    {
+        History.UpdateFilterBar();                   // its "File Status (n)" button
+        PostMessageW(HWindow, WM_GC_RELAYOUT, 0, 0); // the edits over the bar follow its new layout
+    }
     if (repo != nullptr && repo->View == 1 && History.ShowWorktreeRow && History.List.FocusRow() == 0 &&
         History.List.IsSelected(0))
         ShowWorktreeChanges();
@@ -1006,7 +1144,8 @@ void CGcFrame::ActivateTab(int index)
     History.AuthorFilter.clear();
     History.MessageFilter.clear();
     if (CommitEdit != NULL)
-        SetWindowTextW(CommitEdit, repo->DraftMessage.c_str());
+        SetCommitText(repo->DraftMessage.c_str());
+    UpdateCommitHint();
     CommitAmend = repo->Amend;
     CommitPush = repo->Settings.PushAfterCommit != FALSE;
     CommitSignOff = repo->Settings.SignOff != FALSE;
@@ -1198,10 +1337,16 @@ void CGcFrame::Layout()
             cl.Visible = col.ShowCommit && !History.HiddenColumn(4);
     }
     bool sidebar = SidebarVisible && col.Sidebar && Repo() != nullptr;
+    if (sidebar != SidebarShownNow)
+    {
+        SidebarShownNow = sidebar;
+        UpdateViewSwitch();
+    }
     if (Sidebar.List.HWindow != NULL)
     {
         ShowWindow(Sidebar.List.HWindow, sidebar ? SW_SHOWNA : SW_HIDE);
-        ShowWindow(Sidebar.Filter, sidebar ? SW_SHOWNA : SW_HIDE);
+        if (!sidebar)
+            ShowWindow(Sidebar.Filter, SW_HIDE); // else placed over its row after the layout
     }
     Splits.clear();
     HDWP dwp = BeginDeferWindowPos(32);
@@ -1239,16 +1384,10 @@ void CGcFrame::Layout()
     {
         int sw = GcDip(SidebarW, dpi);
         sw = (std::max)(GcDip(160, dpi), (std::min)(sw, (int)(c.right * 40 / 100)));
-        int fh = GcDip(38, dpi);
-        int feh = GcFonts(dpi).NormalH + GcDip(2, dpi);
-        place(Sidebar.Filter, GcDip(15, dpi), y + (fh - feh) / 2, sw - GcDip(30, dpi), feh);
-        place(Sidebar.List.HWindow, 0, y + fh, sw, bottom - y - fh);
-        SidebarFilterRect = {0, y, sw, y + fh};
+        place(Sidebar.List.HWindow, 0, y, sw, bottom - y);
         Splits.push_back({1, true, {sw, y, sw + split, bottom}});
         x = sw + split;
     }
-    else
-        SidebarFilterRect = {0, 0, 0, 0};
     MainRect = {x, y, c.right, bottom};
     int mw = c.right - x;
     CGcTabRepo* repo = Repo();
@@ -1257,6 +1396,7 @@ void CGcFrame::Layout()
     {
         int fbh = GcDip(32, dpi);
         place(History.FilterBar.HWindow, x, y, mw, fbh);
+        History.FilterBar.Relayout(mw, fbh); // the move is deferred: lay the items out for the new size now
         // the edits of the filter bar sit on the band's placeholders
         RECT jr = History.FilterBar.ItemRect(CM_FIND);
         RECT ar = History.FilterBar.ItemRect(CM_B_FIRST + 900);
@@ -1274,6 +1414,12 @@ void CGcFrame::Layout()
         lowerH = (std::max)(GcDip(120, dpi), (std::min)(lowerH, avail - GcDip(120, dpi)));
         if (avail < GcDip(240, dpi))
             lowerH = avail / 2;
+        else if (col.LowerStacked)
+        {
+            // stacked: the files list and the details share the lower part - the details keep room
+            // for their header and a few lines of the message (visual review V2-03)
+            lowerH = (std::max)(lowerH, (std::min)(GcDip(300, dpi), avail - GcDip(120, dpi)));
+        }
         int upperH = avail - lowerH - split;
         place(History.List.HWindow, x, hy, mw, upperH);
         Splits.push_back({2, false, {x, hy + upperH, c.right, hy + upperH + split}});
@@ -1281,6 +1427,7 @@ void CGcFrame::Layout()
         int hh = GcDip(30, dpi);
         if (!col.LowerStacked)
         {
+            Changed.LaidOutCount = -1;
             int filesW = mw * FilesRatio / 1000;
             filesW = (std::max)(GcDip(200, dpi), (std::min)(filesW, mw - GcDip(280, dpi)));
             place(Changed.Header.HWindow, x, ly, filesW, hh);
@@ -1290,7 +1437,11 @@ void CGcFrame::Layout()
         }
         else
         {
-            int lh = (bottom - ly) / 2;
+            // the files list as tall as its rows (3 at least, half at most), the details the rest
+            int n = Changed.List.Owner != nullptr ? Changed.List.Owner->ListCount(&Changed.List) : 0;
+            Changed.LaidOutCount = n;
+            int lh = hh + (std::max)(3, n) * Changed.List.RowHeight() + GcDip(4, dpi);
+            lh = (std::min)(lh, (bottom - ly) / 3);
             place(Changed.Header.HWindow, x, ly, mw, hh);
             place(Changed.List.HWindow, x, ly + hh, mw, lh - hh);
             place(Details.HWindow, x, ly + lh + split, mw, bottom - ly - lh - split);
@@ -1331,6 +1482,10 @@ void CGcFrame::Layout()
         CommitBoxRect = {x, cy, c.right, cy + ch - cbh};
     }
     EndDeferWindowPos(dwp);
+    if (sidebar)
+        Sidebar.PlaceFilter();
+    if (CommitEdit != NULL && IsWindowVisible(CommitEdit))
+        UpdateRuler(); // the ruler's ticks follow the message's columns
     InvalidateRect(HWindow, NULL, FALSE);
 }
 
@@ -1355,16 +1510,6 @@ void CGcFrame::PaintSplitters(HDC dc)
             GcVLine(dc, (s.Bar.left + s.Bar.right) / 2, s.Bar.top, s.Bar.bottom, p.Line);
         else
             GcHLine(dc, s.Bar.left, s.Bar.right, (s.Bar.top + s.Bar.bottom) / 2, p.Line);
-    }
-    if (SidebarFilterRect.right > 0)
-    {
-        // the sidebar's filter field: a framed input like the filter bar's
-        GcFill(dc, SidebarFilterRect, p.BgSidebar);
-        UINT dpi = Dpi();
-        int h = GcDip(26, dpi);
-        RECT box = {SidebarFilterRect.left + GcDip(8, dpi), (SidebarFilterRect.top + SidebarFilterRect.bottom - h) / 2,
-                    SidebarFilterRect.right - GcDip(8, dpi), (SidebarFilterRect.top + SidebarFilterRect.bottom - h) / 2 + h};
-        GcRoundRect(dc, box, GcDip(4, dpi), p.BgInput, p.Line, true);
     }
     CGcTabRepo* repo = Repo();
     if (repo != nullptr && repo->View == 0 && CommitBoxRect.right > CommitBoxRect.left)
@@ -1414,7 +1559,11 @@ void CGcFrame::UpdateStatusBar()
         {
             CGcBandItem ab;
             ab.Kind = gbiCounter;
-            ab.Text = L"\x2191" + std::to_wstring(repo->Ahead) + L" \x2193" + std::to_wstring(repo->Behind);
+            // only the non-zero side, as the sidebar shows it (V2-18)
+            if (repo->Ahead > 0)
+                ab.Text = L"\x2191" + std::to_wstring(repo->Ahead);
+            if (repo->Behind > 0)
+                ab.Text += (ab.Text.empty() ? L"" : L" ") + std::wstring(L"\x2193") + std::to_wstring(repo->Behind);
             items.push_back(ab);
         }
         CGcBandItem sep;
@@ -1466,6 +1615,18 @@ void CGcFrame::UpdateStatusBar()
     StatusBar.TopLine = true;
     StatusBar.SetItems(items);
     (void)p;
+    // the state for the GUI probes of the feature (specs/449-git-client-plugin/probe), which cannot
+    // read the painted widgets: tab count, history rows (-1 while loading), File Status counts, the
+    // running operation. Window properties only: nothing leaves the process.
+    SetPropW(HWindow, L"TcGit.Tabs", (HANDLE)(INT_PTR)Tabs.size());
+    INT_PTR rows = repo == nullptr || repo->HistoryLoading ? -1 : (INT_PTR)repo->Commits.size();
+    SetPropW(HWindow, L"TcGit.HistoryRows", (HANDLE)rows);
+    SetPropW(HWindow, L"TcGit.Staged", (HANDLE)(INT_PTR)StagedList.Files.size());
+    SetPropW(HWindow, L"TcGit.Unstaged", (HANDLE)(INT_PTR)UnstagedList.Files.size());
+    SetPropW(HWindow, L"TcGit.Busy", (HANDLE)(INT_PTR)(repo != nullptr ? repo->BusyOp : 0));
+    NoteOps();
+    SetPropW(HWindow, L"TcGit.Ahead", (HANDLE)(INT_PTR)(repo != nullptr ? repo->Ahead : 0));
+    SetPropW(HWindow, L"TcGit.Behind", (HANDLE)(INT_PTR)(repo != nullptr ? repo->Behind : 0));
 }
 
 void CGcFrame::UpdateBanner()
@@ -1480,7 +1641,13 @@ void CGcFrame::UpdateBanner()
     {
         const CGcRepoState& s = repo->State;
         CGcGitInfo g = GcDetectGitCached();
-        if (s.Rebase)
+        if (ReadsStalled)
+        {
+            kind = gbkWarning;
+            text = GcStr(IDS_B_NOANSWER);
+            buttons = {{CM_B_STOPREADS, IDS_BTN_CANCEL}};
+        }
+        else if (s.Rebase)
         {
             kind = gbkWarning;
             text = GcFormatStr(IDS_B_REBASE, s.RebaseStep, s.RebaseTotal);
@@ -1523,6 +1690,8 @@ void CGcFrame::UpdateBanner()
             key = L"untrusted";
             kind = gbkInfo;
             text = GcStr(IDS_B_UNTRUSTED);
+            if (!repo->Findings.empty())
+                buttons = {{CM_B_TRUST, IDS_B_TRUST}};
         }
         else if (!repo->Paths.SuperProject.empty())
         {
@@ -1563,6 +1732,7 @@ void CGcFrame::UpdateBanner()
         icon.Kind = gbiIcon;
         icon.IconId = kind == gbkError ? IDR_GCI_ERROR : kind == gbkWarning ? IDR_GCI_WARNING
                                                                             : IDR_GCI_INFO;
+        icon.Color = p.BannerIcon[kind];
         items.push_back(icon);
         CGcBandItem t;
         t.Kind = gbiLabel;
@@ -1648,22 +1818,47 @@ void CGcFrame::EndProgress()
     }
 }
 
+// the commit box's placeholder: during a merge / cherry-pick / revert it shows the message the
+// band's Continue commits with (V2-13)
+void CGcFrame::UpdateCommitHint()
+{
+    CGcTabRepo* repo = Repo();
+    std::wstring hint = GcStr(IDS_S_COMMITHINT);
+    if (repo != nullptr && !repo->State.Rebase && !repo->State.OpMessage.empty())
+        hint = GcFormatStr(IDS_S_COMMITHINTOP, GcW(repo->State.OpMessage).c_str());
+    GcSetFieldPlaceholder(CommitEdit, hint);
+}
+
 void CGcFrame::ShowError(int opId, const std::wstring& message)
 {
     const CGcPalette& p = GcPal();
-    std::wstring first = message;
-    size_t nl = first.find_first_of(L"\r\n");
-    if (nl != std::wstring::npos)
-        first = first.substr(0, nl);
+    // the line that says why, in words where Git's own words are a code (V2-02)
+    CSalGitFailure why = SalGitFailureHeadline(GcU8(message));
+    std::wstring first;
+    switch (why.Kind)
+    {
+    case sgfPushStale:
+        first = GcStr(IDS_E_PUSHSTALE);
+        break;
+    case sgfPushBehind:
+        first = GcStr(IDS_E_PUSHBEHIND);
+        break;
+    case sgfRemoteRefused:
+        first = GcFormatStr(IDS_E_PUSHREFUSED, GcW(why.Text).c_str());
+        break;
+    default:
+        first = GcW(why.Text);
+    }
     ErrorText = message;
     std::vector<CGcBandItem> items;
     CGcBandItem icon;
     icon.Kind = gbiIcon;
     icon.IconId = IDR_GCI_ERROR;
+    icon.Color = p.BannerIcon[gbkError];
     items.push_back(icon);
     CGcBandItem t;
     t.Kind = gbiLabel;
-    t.Text = GcFormatStr(IDS_P_FAILED, GcStr(opId).c_str()) + L"  " + first;
+    t.Text = first.empty() ? GcFormatStr(IDS_P_FAILED, GcStr(opId).c_str()) : GcFormatStr(IDS_P_FAILED, GcStr(opId).c_str()) + L" " + first;
     t.Tooltip = message;
     items.push_back(t);
     CGcBandItem sp;
@@ -1712,12 +1907,13 @@ bool CGcFrame::BeginOp(CGcTabRepo* repo, int opId)
 {
     if (repo == nullptr)
         return false;
-    if (repo->BusyOp != 0)
+    if (repo->BusyOp != 0 || repo->BgFetching) // (a background fetch ends in moments)
     {
         ShowInfo(GcStr(IDS_E_BUSY));
         return false;
     }
     repo->BusyOp = opId;
+    NoteOps();
     repo->OpCancel = std::make_shared<CGcCancel>();
     GcWatchSuppress(repo->Id, true);
     if (repo == Repo())
@@ -1730,11 +1926,62 @@ bool CGcFrame::BeginOp(CGcTabRepo* repo, int opId)
     return true;
 }
 
+void CGcFrame::BackgroundFetchTick()
+{
+    CGcOptions o = GcConfigGet().Options;
+    if (!o.BackgroundFetch)
+        return;
+    DWORD now = GetTickCount();
+    for (auto& t : Tabs)
+    {
+        // never for a repository not trusted yet (its configuration could run programs), never
+        // while an operation runs; quiet: no credential prompt (GCM_INTERACTIVE=never)
+        if (t->Untrusted || !t->Loaded || t->BusyOp != 0 || t->BgFetching || t->Remotes.empty())
+            continue;
+        if (t->BgFetchTick != 0 && now - t->BgFetchTick < (DWORD)o.BackgroundFetchMinutes * 60000)
+            continue;
+        t->BgFetchTick = now;
+        t->BgFetching = true;
+        std::vector<std::wstring> a = {L"fetch", L"--all", L"--quiet", L"--no-write-fetch-head"};
+        if (o.FetchPrune)
+            a.push_back(L"--prune");
+        CGcRepoCtx ctx = t->Ctx(); // (keeps the tab's log and cancel flag alive for the worker)
+        CGcRun run = ctx.Make(a, gccNetwork);
+        run.Background = true;
+        run.Env.push_back({L"GIT_TERMINAL_PROMPT", L"0"});
+        int id = t->Id;
+        GcAsync(
+            HWindow, [ctx, run]()
+            { GcRun(run); },
+            [this, id]()
+            {
+                CGcTabRepo* r = TabById(id);
+                if (r == nullptr)
+                    return;
+                r->BgFetching = false;
+                if (r == Repo())
+                    RefreshLater(r, 100);
+                else
+                    r->Stale = true;
+            });
+    }
+}
+
+void CGcFrame::NoteOps()
+{
+    int ops = CloneCancel ? 1 : 0;
+    for (auto& t : Tabs)
+        if (t->BusyOp != 0)
+            ops++;
+    GcFrameOpsRunning = ops;
+}
+
 void CGcFrame::EndOp(CGcTabRepo* repo)
 {
     if (repo == nullptr)
         return;
     repo->BusyOp = 0;
+    NoteOps();
     repo->OpCancel.reset();
     GcWatchSuppress(repo->Id, false);
     if (repo == Repo())
@@ -1781,13 +2028,11 @@ void CGcFrame::RunOpSeq(int opId, std::vector<std::vector<std::wstring>> cmds, C
                         return;
                     std::wstring text = GcW(p.Phase);
                     int pct = p.Percent;
-                    auto* fn = new std::function<void()>([this, id, text, pct]()
-                                                         {
+                    GcPostAsync(hwnd, [this, id, text, pct]()
+                                {
                         CGcTabRepo* r = TabById(id);
                         if (r != nullptr && r->BusyOp != 0 && r == Repo())
                             Progress(r->BusyOp, text, pct); });
-                    if (!PostMessageW(hwnd, WM_GC_ASYNC, 0, (LPARAM)fn))
-                        delete fn;
                 };
                 *res = GcRun(run);
                 if (!res->Ok())
@@ -1851,7 +2096,11 @@ void CGcFrame::RunOp(int opId, std::vector<std::wstring> args, CGcClass cls, std
 
 std::wstring CGcFrame::AbsPath(const std::string& relU8) const
 {
-    const CGcTabRepo* repo = const_cast<CGcFrame*>(this)->Repo();
+    return AbsPathIn(const_cast<CGcFrame*>(this)->Repo(), relU8);
+}
+
+std::wstring CGcFrame::AbsPathIn(const CGcTabRepo* repo, const std::string& relU8) const
+{
     if (repo == nullptr)
         return std::wstring();
     std::wstring rel = GcW(SalGitToWindowsPath(relU8));
@@ -1926,10 +2175,12 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_CREATE:
         CreateChildren();
         BuildMenu();
+        SetTimer(HWindow, 3, 1000, NULL);  // the read watchdog's band
+        SetTimer(HWindow, 4, 60000, NULL); // the background fetch (Q045, off by default)
         return 0;
     case WM_GC_ASYNC:
     {
-        auto* fn = (std::function<void()>*)lParam;
+        auto* fn = GcTakeAsync(lParam);
         if (fn != nullptr)
         {
             (*fn)();
@@ -1942,7 +2193,15 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         std::wstring* p = (std::wstring*)lParam;
         if (p != nullptr)
         {
-            OpenPath(*p, wParam == 0);
+            if (GcModalDepth > 0)
+            {
+                // a new tab would become the active one under an open question: the operation
+                // the person confirms must run in the tab it was asked for (final review F2)
+                HeldPaths.push_back({wParam == 0, *p});
+                SetTimer(HWindow, 10, 200, NULL);
+            }
+            else
+                OpenPath(*p, wParam == 0);
             delete p;
         }
         return 0;
@@ -1966,6 +2225,22 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
             if (t->OpCancel)
                 t->OpCancel->Cancel();
         }
+        if (GcModalDepth > 0)
+        {
+            // rule of 143: never destroyed inside a menu or a box of its own thread - a menu is
+            // ended, the window's own dialogs are cancelled (a shell command and the core's
+            // message boxes are left to their person), the close is tried again
+            EndMenu();
+            EnumThreadWindows(
+                GetCurrentThreadId(), [](HWND w, LPARAM) -> BOOL
+                {
+                                  if (GetPropW(w, L"TcGit.Form") != NULL)
+                                      PostMessageW(w, WM_COMMAND, MAKEWPARAM(IDCANCEL, BN_CLICKED), 0);
+                                  return TRUE; },
+                0);
+            SetTimer(HWindow, 9, 100, NULL);
+            return 0;
+        }
         DestroyWindow(HWindow);
         return 0;
     case WM_TIMER:
@@ -1973,6 +2248,38 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         {
             KillTimer(HWindow, 2);
             ApplyHistoryFilters();
+        }
+        else if (wParam == 4)
+            BackgroundFetchTick();
+        else if (wParam == 10) // paths held while a box was open (WM_GC_OPENPATH)
+        {
+            if (GcModalDepth == 0)
+            {
+                KillTimer(HWindow, 10);
+                std::vector<std::pair<bool, std::wstring>> held;
+                held.swap(HeldPaths);
+                for (auto& h : held)
+                    OpenPath(h.second, h.first);
+            }
+        }
+        else if (wParam == 11) // a close waits for a menu or a box to end (WM_CLOSE)
+        {
+            KillTimer(HWindow, 11);
+            PostMessageW(HWindow, WM_CLOSE, 0, 0);
+        }
+        else if (wParam == 9) // a close of the plug-in waits for a menu or a box to end (WM_GC_CLOSEALL)
+        {
+            KillTimer(HWindow, 9);
+            PostMessageW(HWindow, WM_GC_CLOSEALL, Unattended ? 1 : 0, 0);
+        }
+        else if (wParam == 3)
+        {
+            bool stalled = GcStalledReads.load() > 0;
+            if (stalled != ReadsStalled)
+            {
+                ReadsStalled = stalled;
+                UpdateBanner();
+            }
         }
         else if (wParam >= 1000)
         {
@@ -2002,6 +2309,12 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         }
         OnCommand(LOWORD(wParam), (HWND)lParam, HIWORD(wParam));
         return 0;
+    case WM_ENTERMENULOOP:
+        GcModalEnter(); // the menu bar's menus: no close inside them (rule 143)
+        break;
+    case WM_EXITMENULOOP:
+        GcModalLeave();
+        break;
     case WM_INITMENUPOPUP:
         UpdateMenu((HMENU)wParam);
         break;
@@ -2077,7 +2390,7 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
             switch (Splits[s].Id)
             {
             case 1:
-                SidebarW = 220;
+                SidebarW = 240;
                 break;
             case 2:
                 LowerRatio = 400;
@@ -2164,21 +2477,35 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_THEMECHANGED:
         PostMessageW(HWindow, WM_GC_THEMECHANGED, 0, 0);
         break;
+    case WM_GC_RELAYOUT:
+        Layout();
+        return 0;
+    case WM_NCPAINT:
+    case WM_NCACTIVATE:
+    {
+        LRESULT r = CGcWnd::WndProc(msg, wParam, lParam);
+        PaintMenuBarLine();
+        return r;
+    }
     case WM_CLOSE:
         if (!CanClose(true))
             return 0;
         if (GcModalDepth > 0)
         {
-            PostMessageW(HWindow, WM_CLOSE, 0, 0); // rule of 143: never inside a menu or a box
+            SetTimer(HWindow, 11, 100, NULL); // rule of 143: never inside a menu or a box - tried again
             return 0;
         }
         DestroyWindow(HWindow);
         return 0;
     case WM_DESTROY:
     {
+        GcDropQueuedAsync(HWindow);
+        for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind"})
+            RemovePropW(HWindow, prop);
         if (CloneCancel)
             CloneCancel->Cancel();
         SaveWindowState();
+        GcFrameOpsRunning = 0;
         for (auto& t : Tabs)
         {
             if (t->Id == ActiveId())
@@ -2195,8 +2522,8 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         }
         SaveOpenTabs();
         GcLogWindowClose();
-        if (MenuBar != NULL && GcPal().Dark())
-            GcDarkMenuRelease(MenuBar);
+        if (MenuBar != NULL)
+            GcDarkMenuRelease(MenuBar); // Dark, and the Light bar's items
         PostQuitMessage(0);
         return 0;
     }
@@ -2263,6 +2590,45 @@ void CGcFrame::OnThemeChanged()
     GcDiffWindowsThemeChanged();
 }
 
+// The system draws a 1 px line of the light theme under a menu bar whose items are drawn by the
+// program (the Dark menu); it lies in the non-client area just above the client area. Painted over
+// with the bar's own colour after every non-client paint - the window keeps no light chrome (418).
+void CGcFrame::PaintMenuBarLine()
+{
+    if (MenuBar == NULL || !GcPal().Dark() || IsIconic(HWindow))
+        return;
+    RECT client, window;
+    GetClientRect(HWindow, &client);
+    MapWindowPoints(HWindow, NULL, (POINT*)&client, 2);
+    GetWindowRect(HWindow, &window);
+    OffsetRect(&client, -window.left, -window.top);
+    RECT line = {client.left, client.top - 1, client.right, client.top};
+    HDC dc = GetWindowDC(HWindow);
+    if (dc != NULL)
+    {
+        FillRect(dc, &line, SalamanderGeneral->GetThemeSysColorBrush(COLOR_MENUBAR));
+        ReleaseDC(HWindow, dc);
+    }
+}
+
+void CGcFrame::UpdateViewSwitch()
+{
+    History.UpdateFilterBar();
+    std::vector<CGcBandItem> items = StagedList.Header.Items;
+    if (!items.empty() && items[0].Id == CM_HISTORY)
+        items.erase(items.begin());
+    if (!SidebarShownNow)
+    {
+        CGcBandItem h;
+        h.Kind = gbiButton;
+        h.Id = CM_HISTORY;
+        h.Text = GcStr(IDS_SB_HISTORY);
+        h.Tooltip = GcStr(IDS_SB_HISTORY) + L" (Ctrl+2)";
+        items.insert(items.begin(), h);
+    }
+    StagedList.Header.SetItems(items);
+}
+
 void CGcFrame::OnDpiChanged()
 {
     UINT dpi = Dpi();
@@ -2271,7 +2637,7 @@ void CGcFrame::OnDpiChanged()
     for (HWND h : edits)
         if (h != NULL)
             SendMessageW(h, WM_SETFONT, (WPARAM)(h == CommitEdit ? f.Mono : f.Normal), TRUE);
-    if (MenuBar != NULL && GcPal().Dark())
+    if (MenuBar != NULL && !GcPal().HC())
     {
         GcDarkMenuRemeasure(MenuBar);
         DrawMenuBar(HWindow);

@@ -94,7 +94,7 @@ answers made, and the parts the code must follow exactly.
 ## Collapse steps (Q027, Rec4)
 
 Widths in DIP at which the next step applies: < 1000 toolbar labels hidden; < 920 right toolbar
-group folded into `»`; < 880 History columns hide Author, then Date (< 820), then Commit (< 780);
+group folded into the *More* button (Fluent "More horizontal" `…`, V2-19); < 880 History columns hide Author, then Date (< 820), then Commit (< 780);
 < 860 sidebar hidden (View ▸ Sidebar shows it as an overlay); < 760 lower area stacked
 vertically. Minimum window 720 × 480. Probes capture 1280, 1000, 860 and 720.
 

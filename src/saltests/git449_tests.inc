@@ -73,7 +73,8 @@ static void TestGitConfigAndRefs449()
 
     std::string o1(40, 'a'), o2(40, 'b'), o3(40, 'c');
     std::string refs;
-    auto rec = [&](std::initializer_list<std::string> f) {
+    auto rec = [&](std::initializer_list<std::string> f)
+    {
         size_t k = 0;
         for (auto& s : f)
         {
@@ -122,7 +123,9 @@ static void TestGitConfigAndRefs449()
 static void TestGitStatus449()
 {
     std::string o(40, '0');
-    std::string out = Git449Z({"# branch.oid " "1234567890123456789012345678901234567890", "# branch.head main",
+    std::string out = Git449Z({"# branch.oid "
+                               "1234567890123456789012345678901234567890",
+                               "# branch.head main",
                                "# branch.upstream origin/main", "# branch.ab +3 -2",
                                "1 M. N... 100644 100644 100644 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa src/a b.cpp",
                                "1 .M N... 100644 100644 100644 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -lead",
@@ -131,7 +134,9 @@ static void TestGitStatus449()
                                "old name.txt",
                                "u UU N... 100644 100644 100644 100644 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conflict.c",
                                "1 .M S.M. 160000 160000 160000 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa lib/sub",
-                               "? \xC4\x8D" "ervena.txt", "! build/out.o", "1 X"});
+                               "? \xC4\x8D"
+                               "ervena.txt",
+                               "! build/out.o", "1 X"});
     CSalGitStatus s = SalGitParseStatusV2(out);
     CHECK(s.Valid && s.BranchHead == "main" && s.Upstream == "origin/main" && s.HasAb && s.Ahead == 3 && s.Behind == 2);
     CHECK(s.Entries.size() == 8);
@@ -146,7 +151,9 @@ static void TestGitStatus449()
         CHECK(s.Entries[4].Kind == sgskUnmerged && s.Entries[4].Conflict == "UU" && s.Entries[4].Path == "conflict.c" &&
               !s.Entries[4].IsStaged() && !s.Entries[4].IsUnstaged());
         CHECK(s.Entries[5].IsSubmodule() && s.Entries[5].Path == "lib/sub");
-        CHECK(s.Entries[6].Kind == sgskUntracked && s.Entries[6].Path == "\xC4\x8D" "ervena.txt" && s.Entries[6].IsUnstaged());
+        CHECK(s.Entries[6].Kind == sgskUntracked && s.Entries[6].Path == "\xC4\x8D"
+                                                                         "ervena.txt" &&
+              s.Entries[6].IsUnstaged());
         CHECK(s.Entries[7].Kind == sgskIgnored && !s.Entries[7].IsUnstaged());
     }
     CSalGitStatus u = SalGitParseStatusV2(Git449Z({"# branch.oid (initial)", "# branch.head main"}));
@@ -251,7 +258,8 @@ static void TestGitProgressAndUrls449()
 // a deterministic DAG generator for the graph checks
 static void Git449RandomDag(int n, unsigned seed, std::vector<std::string>* oids, std::vector<std::vector<std::string>>* parents)
 {
-    auto rnd = [&]() {
+    auto rnd = [&]()
+    {
         seed = seed * 1103515245u + 12345u;
         return (seed >> 16) & 0x7fff;
     };
@@ -287,7 +295,8 @@ static void Git449RandomDag(int n, unsigned seed, std::vector<std::string>* oids
 
 static void TestGitGraph449()
 {
-    auto oid = [](int i) {
+    auto oid = [](int i)
+    {
         char b[48];
         snprintf(b, sizeof(b), "%040x", i);
         return std::string(b);
@@ -466,7 +475,11 @@ static void TestGitPatch449()
     CHECK(ra.empty() && rb.empty());
     SalGitIntraLine("a(b, c)", "a(b, d, c)", &ra, &rb);
     CHECK(ra.empty() && rb.size() == 1);
-    SalGitIntraLine("\xC4\x8D" "a", "\xC4\x8C" "a", &ra, &rb); // differs in the 2nd byte of one character
+    SalGitIntraLine("\xC4\x8D"
+                    "a",
+                    "\xC4\x8C"
+                    "a",
+                    &ra, &rb); // differs in the 2nd byte of one character
     CHECK(ra.size() == 1 && ra[0].Start == 0 && ra[0].Len == 2);
 
     CHECK(SalGitDetectEncoding("plain") == sgteUtf8);
@@ -489,9 +502,7 @@ static void TestGitRules449()
     CHECK(SalGitStartFolder(sgpkDisk, L"\\\\srv\\share\\r", &out) == sgsrFolder && out == L"\\\\srv\\share\\r");
 
     std::vector<std::pair<std::string, std::string>> cfg = {
-        {"core.bare", "false"}, {"core.fsmonitor", "true"}, {"core.fsmonitor", "false"}, {"filter.lfs.clean", "git-lfs clean -- %f"},
-        {"filter.lfs.smudge", "evil.exe %f"}, {"diff.foo.textconv", "x"}, {"alias.st", "status"}, {"alias.x", "!rm -rf"},
-        {"core.sshCommand", "ssh -i k"}, {"includeIf.gitdir:x.path", "../c"}, {"user.name", "P"}};
+        {"core.bare", "false"}, {"core.fsmonitor", "true"}, {"core.fsmonitor", "false"}, {"filter.lfs.clean", "git-lfs clean -- %f"}, {"filter.lfs.smudge", "evil.exe %f"}, {"diff.foo.textconv", "x"}, {"alias.st", "status"}, {"alias.x", "!rm -rf"}, {"core.sshCommand", "ssh -i k"}, {"includeIf.gitdir:x.path", "../c"}, {"user.name", "P"}};
     std::vector<CSalGitTrustFinding> f = SalGitTrustFindings(cfg, {"pre-commit", "pre-commit.sample", "readme.txt", "post-checkout.ps1"});
     // fsmonitor=true, lfs smudge (not git-lfs), textconv, alias !, sshCommand, includeIf, 2 hooks
     CHECK(f.size() == 8);
@@ -503,6 +514,43 @@ static void TestGitRules449()
     CHECK(SalGitBranchProtected(SALGIT_DEFAULT_PROTECTED, "main") && SalGitBranchProtected(SALGIT_DEFAULT_PROTECTED, "release/1.0"));
     CHECK(!SalGitBranchProtected(SALGIT_DEFAULT_PROTECTED, "feature/main") && !SalGitBranchProtected("", "main"));
     CHECK(SalGitBranchProtected(" hotfix-* ; x", "hotfix-12") && SalGitGlobMatch("a*b?d", "aXYbcd"));
+
+    // review:449 - temporary names, the LFS exemption, neutralizing an untrusted repository
+    CHECK(SalGitTempLeafName("dir/sub/a.txt") == "a.txt");
+    CHECK(SalGitTempLeafName("x/..\\..\\..\\Startup\\a.bat") == "a.bat");
+    CHECK(SalGitTempLeafName("..") == "file" && SalGitTempLeafName("a/. . ") == "file" && SalGitTempLeafName("") == "file");
+    CHECK(SalGitTempLeafName("c:evil:stream") == "c_evil_stream");
+    CHECK(SalGitTempLeafName("dir/CON.txt") == "_CON.txt" && SalGitTempLeafName("nul") == "_nul" && SalGitTempLeafName("com7.log") == "_com7.log");
+    CHECK(SalGitTempLeafName("lpt\xC2\xB9.x") == "_lpt\xC2\xB9.x" && SalGitTempLeafName("console.txt") == "console.txt");
+    CHECK(SalGitTempLeafName("a\x01"
+                             "b?.txt.") == "a_b_.txt");
+    CHECK(!SalGitIsProgramKey("filter.lfs.process", "git-lfs filter-process"));
+    CHECK(!SalGitIsProgramKey("filter.lfs.smudge", "git-lfs smudge --skip -- %f"));
+    CHECK(SalGitIsProgramKey("filter.lfs.process", "git-lfs filter-process & calc.exe"));
+    CHECK(SalGitIsProgramKey("filter.lfs.clean", "git-lfs clean -- %f; x"));
+    {
+        std::vector<CSalGitTrustFinding> nf = {{"filter.x.clean", "evil"}, {"filter.x.smudge", "evil"}, {"diff.d.textconv", "t"}, {"core.fsmonitor", "m"}, {"hook:pre-commit", ""}, {"include.path", "../x"}};
+        std::vector<std::string> na = SalGitNeutralizeArgs(nf);
+        CHECK(na.size() == 5 && na[0] == "filter.x.clean=" && na[1] == "filter.x.required=false" && na[2] == "filter.x.smudge=");
+        CHECK(na[3] == "diff.d.textconv=" && na[4] == "core.fsmonitor=");
+    }
+
+    // pull mode from the effective configuration (Q049)
+    CHECK(SalGitPullModeFromConfig("", "") == sgpmUnset);
+    CHECK(SalGitPullModeFromConfig("true", "") == sgpmRebase && SalGitPullModeFromConfig("Merges", "") == sgpmRebase);
+    CHECK(SalGitPullModeFromConfig("interactive", "only") == sgpmRebase);
+    CHECK(SalGitPullModeFromConfig("false", "") == sgpmMerge && SalGitPullModeFromConfig("", "false") == sgpmMerge);
+    CHECK(SalGitPullModeFromConfig("", "true") == sgpmMerge);
+    CHECK(SalGitPullModeFromConfig("", "only") == sgpmFastForwardOnly && SalGitPullModeFromConfig("false", "ONLY") == sgpmFastForwardOnly);
+    CHECK(SalGitPullDiverged("hint: ...\nfatal: Not possible to fast-forward, aborting.\n"));
+    CHECK(!SalGitPullDiverged("fatal: couldn't find remote ref nope\n"));
+    CHECK(SalGitPushRejectedBehind(" ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs\n"));
+    CHECK(SalGitPushRejectedBehind(" ! [rejected]        main -> main (non-fast-forward)\nhint: Updates were rejected because the tip of your current branch is behind\n"));
+    CHECK(!SalGitPushRejectedBehind(" ! [remote rejected] main -> main (pre-receive hook declined)\n"));
+    CHECK(!SalGitPushRejectedBehind("fatal: Authentication failed for 'https://example.invalid/r.git/'\n"));
+    CHECK(!SalGitPushRejectedBehind(" ! [rejected]        main -> main (stale info)\n"));
+    CHECK(SalGitLeaseArg("main", "0123abcd") == "--force-with-lease=refs/heads/main:0123abcd");
+    CHECK(SalGitLeaseArg("feature/x", "") == "--force-with-lease=refs/heads/feature/x:");
 
     CHECK(SalGitWarnLargeFile(20u << 20, 10u << 20, false, "data/big.bin", ""));
     CHECK(!SalGitWarnLargeFile(20u << 20, 10u << 20, true, "data/big.bin", ""));
@@ -556,7 +604,57 @@ static void TestGitRules449()
     CSalGitJournalEntry back;
     CHECK(SalGitJournalParse(line + "\r\n", &back) && back.Summary == e.Summary && back.RefMoves.size() == 1 &&
           back.IndexAfter == e.IndexAfter && back.Files == 3 && back.Safety == 2 && back.Snapshot == e.Snapshot);
+    CHECK(back.FilesAfter.empty());
+    e.FilesAfter = std::string(40, 'e'); // the files as the operation left them (Undo's check)
+    CHECK(SalGitJournalParse(SalGitJournalFormat(e), &back) && back.Snapshot == e.Snapshot && back.FilesAfter == e.FilesAfter &&
+          back.Summary == e.Summary);
+    CHECK(SalGitJournalParse("t\tdiscard\t2\tok\tref=\tindex=a:b\tsnapshot=refs/tandem/safety/old\tfiles=1\ts", &back) &&
+          back.Snapshot == "refs/tandem/safety/old" && back.FilesAfter.empty()); // an older line
     CHECK(!SalGitJournalParse("broken\tline", &back));
+    // the journal keeps its last 500 lines (review 449 R5)
+    {
+        bool tr = true;
+        CHECK(SalGitJournalKeepLast("a\nb\nc\n", 2, &tr) == "b\nc\n" && tr);
+        CHECK(SalGitJournalKeepLast("a\nb\nc\n", 3, &tr) == "a\nb\nc\n" && !tr);
+        CHECK(SalGitJournalKeepLast("a\nb\nc", 2, &tr) == "b\nc" && tr);
+        CHECK(SalGitJournalKeepLast("a\nb\nc", 1, &tr) == "c" && tr);
+        CHECK(SalGitJournalKeepLast("", 500, &tr).empty() && !tr);
+        CHECK(SalGitJournalKeepLast("a\n\nc\n", 2, &tr) == "\nc\n" && tr); // an empty line is a line
+        CHECK(SalGitJournalKeepLast("x\n", 0, &tr).empty() && tr);
+        std::string big;
+        for (int i = 0; i < 600; i++)
+            big += "line " + std::to_string(i) + "\n";
+        std::string kept = SalGitJournalKeepLast(big, 500, &tr);
+        CHECK(tr && kept.compare(0, 9, "line 100\n") == 0 && std::count(kept.begin(), kept.end(), '\n') == 500);
+        CHECK(SalGitJournalKeepLast(kept, 500, &tr) == kept && !tr);
+    }
+    // conflict words (V2-06)
+    CHECK(SalGitConflictWords("UU", false) == 0 && SalGitConflictWords("AA", true) == 1 && SalGitConflictWords("DD", true) == 6);
+    CHECK(SalGitConflictWords("DU", false) == 2 && SalGitConflictWords("DU", true) == 3);
+    CHECK(SalGitConflictWords("UD", false) == 3 && SalGitConflictWords("UD", true) == 2);
+    CHECK(SalGitConflictWords("AU", false) == 4 && SalGitConflictWords("UA", false) == 5 && SalGitConflictWords("AU", true) == 5);
+    CHECK(SalGitConflictWords("M ", false) == -1 && SalGitConflictWords("", true) == -1);
+    // the failure headline (V2-02)
+    {
+        CSalGitFailure f = SalGitFailureHeadline("To C:\\r\\remote.git\n ! [rejected]        main -> main (stale info)\nerror: failed to push some refs to 'x'\n");
+        CHECK(f.Kind == sgfPushStale);
+        f = SalGitFailureHeadline("To u\n ! [rejected]        main -> main (fetch first)\nerror: failed\nhint: Updates were rejected");
+        CHECK(f.Kind == sgfPushBehind);
+        f = SalGitFailureHeadline("To u\r\n ! [rejected]        main -> main (non-fast-forward)\r\n");
+        CHECK(f.Kind == sgfPushBehind);
+        f = SalGitFailureHeadline("To u\n ! [remote rejected] main -> main (pre-receive hook declined)\nerror: failed");
+        CHECK(f.Kind == sgfRemoteRefused && f.Text == "pre-receive hook declined");
+        f = SalGitFailureHeadline("Cloning into 'x'...\nfatal: repository 'y' not found\n");
+        CHECK(f.Kind == sgfLine && f.Text == "repository 'y' not found");
+        f = SalGitFailureHeadline("From u\nerror: Your local changes would be overwritten");
+        CHECK(f.Kind == sgfLine && f.Text == "Your local changes would be overwritten");
+        f = SalGitFailureHeadline("To u\nsomething else");
+        CHECK(f.Kind == sgfLine && f.Text == "something else");
+        f = SalGitFailureHeadline("");
+        CHECK(f.Kind == sgfLine && f.Text.empty());
+        f = SalGitFailureHeadline(" ! [rejected]        v1 -> v1 (already exists)");
+        CHECK(f.Kind == sgfLine && f.Text == "! [rejected]        v1 -> v1 (already exists)");
+    }
     std::string rn, ro, rnew;
     CHECK(SalGitSplitRefMove(e.RefMoves[0], &rn, &ro, &rnew) && rn == "refs/heads/main" && ro == std::string(40, 'a'));
     CHECK(!SalGitSplitRefMove("x", &rn, &ro, &rnew));
@@ -572,7 +670,9 @@ static void TestGitRules449()
 
     CHECK(SalGitInitials("Pavel Stupka") == "PS");
     CHECK(SalGitInitials("pavel") == "P");
-    CHECK(SalGitInitials("\xC5\xA0" "imon Novak") == "\xC5\xA0" "N");
+    CHECK(SalGitInitials("\xC5\xA0"
+                         "imon Novak") == "\xC5\xA0"
+                                          "N");
     CHECK(SalGitInitials("") == "?" && SalGitInitials("  ") == "?");
     CHECK(SalGitAvatarColorIndex("A@x", 8) == SalGitAvatarColorIndex("a@X", 8));
 

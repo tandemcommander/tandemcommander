@@ -23,6 +23,15 @@ struct CGcWatchShared
 
 static SRWLOCK GcWatchLock = SRWLOCK_INIT;
 static std::map<int, std::shared_ptr<CGcWatchShared>>* GcWatches = nullptr;
+// freed when the DLL unloads (GcWatchStopAll has stopped the threads; the map may still hold entries)
+static struct CGcWatchesLife
+{
+    ~CGcWatchesLife()
+    {
+        delete GcWatches;
+        GcWatches = nullptr;
+    }
+} GcWatchesLife;
 
 bool GcWatchRelevant(const std::wstring& relIn, bool inGitDir)
 {
@@ -60,6 +69,12 @@ bool GcWatchRelevant(const std::wstring& relIn, bool inGitDir)
     return true;
 }
 
+// the errors a folder without change notifications gives (an SMB share of some NAS, WebDAV, ...)
+static bool GcWatchNoNotifications(DWORD err)
+{
+    return err == ERROR_INVALID_FUNCTION || err == ERROR_NOT_SUPPORTED || err == ERROR_INVALID_PARAMETER;
+}
+
 class CGcWatcher : public CThread
 {
 public:
@@ -80,6 +95,8 @@ public:
         std::vector<BYTE> buf(64 * 1024);
         bool pendingPost = false;
         DWORD firstChange = 0;
+        bool firstRead = true;
+        bool poll = false;
         for (;;)
         {
             OVERLAPPED ov = {};
@@ -87,7 +104,10 @@ public:
             ResetEvent(ev);
             DWORD filter = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE;
             if (!ReadDirectoryChangesW(h, buf.data(), (DWORD)buf.size(), TRUE, filter, NULL, &ov, NULL))
+            {
+                poll = firstRead && GcWatchNoNotifications(GetLastError());
                 break;
+            }
             HANDLE waits[2] = {Shared->Stop, ev};
             bool stop = false;
             for (;;)
@@ -124,7 +144,11 @@ public:
             }
             DWORD bytes = 0;
             if (!GetOverlappedResult(h, &ov, &bytes, FALSE))
+            {
+                poll = firstRead && GcWatchNoNotifications(GetLastError());
                 break;
+            }
+            firstRead = false;
             bool relevant = bytes == 0; // an overflow: something changed
             for (DWORD off = 0; bytes > 0 && off < bytes;)
             {
@@ -148,7 +172,25 @@ public:
         }
         CloseHandle(ev);
         CloseHandle(h);
+        if (poll)
+            Poll();
         return 0;
+    }
+
+    // A share without change notifications (spec Q094, research D8): a check every 10 s while the
+    // window is in front - the window refreshes the active tab and marks the others stale.
+    void Poll()
+    {
+        while (WaitForSingleObject(Shared->Stop, 10000) == WAIT_TIMEOUT)
+        {
+            if (!IsWindow(Target))
+                return;
+            HWND fg = GetForegroundWindow();
+            bool inFront = fg != NULL && (fg == Target || GetAncestor(fg, GA_ROOTOWNER) == Target);
+            bool quiet = Shared->Suppressed.load() || GetTickCount() - Shared->SuppressEnd.load() < 500;
+            if (inFront && !quiet && !PostMessageW(Target, WM_GC_FSCHANGE, (WPARAM)TabId, 0))
+                return;
+        }
     }
 
 private:

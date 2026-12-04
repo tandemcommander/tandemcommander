@@ -62,6 +62,8 @@ struct CGcPalette
     COLORREF BgContent, BgCode, BgSidebar, BgChrome, BgInput, Line;
     COLORREF Text, Text2, Section, SelFocusBg, SelFocusFg, SelNoFocusBg, SelNoFocusFg, Hover;
     COLORREF Link, FocusRing, TbHot, TbPressed, TbDisabledText;
+    // text fields (Win11): the frame, the focus line at the bottom, the placeholder text
+    COLORREF InputBorder, Accent, Placeholder;
     COLORREF Lanes[10];
     CGcChipColors Chips[gchCount];
     COLORREF Tiles[gtiCount];
@@ -84,6 +86,28 @@ void GcPaletteRebuild();
 CGcTheme GcCurrentTheme();
 
 // DIP -> pixels at 'dpi'
+// the channels of a COLORREF without the (WORD) casts of GetGValue / GetBValue, which the debug
+// build's /RTCc reports as data loss
+inline BYTE GcRv(COLORREF c) { return (BYTE)(c & 0xFF); }
+inline BYTE GcGv(COLORREF c) { return (BYTE)((c >> 8) & 0xFF); }
+inline BYTE GcBv(COLORREF c) { return (BYTE)((c >> 16) & 0xFF); }
+
+// a resource label without its mnemonic marks ("&Commit" -> "Commit", "&&" -> "&") for a band item:
+// the bands are not dialogs, so a mark would show as a literal '&' (their keys are the window's own).
+// Never for user data (a branch or file name may contain '&').
+inline std::wstring GcNoMnemonic(const std::wstring& s)
+{
+    std::wstring r;
+    r.reserve(s.size());
+    for (size_t i = 0; i < s.size(); i++)
+    {
+        if (s[i] == L'&' && i + 1 < s.size())
+            i++;
+        r += s[i];
+    }
+    return r;
+}
+
 inline int GcDip(int v, UINT dpi) { return MulDiv(v, (int)dpi, 96); }
 
 struct CGcFonts
@@ -107,6 +131,7 @@ const CGcFonts& GcFonts(UINT dpi);
 // draws the icon 'id' (light id) at 'size' pixels at (x, y) for the current theme; 'disabled'
 // draws it faded
 void GcDrawIcon(HDC dc, int id, int x, int y, int size, bool disabled = false);
+void GcDrawIconTinted(HDC dc, int id, int x, int y, int size, COLORREF tint); // every shape in 'tint' (CLR_INVALID = as drawn)
 // an icon from an SVG resource (the window icon); the caller destroys it
 HICON GcCreateSvgIcon(int resId, int size);
 

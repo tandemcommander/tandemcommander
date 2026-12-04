@@ -34,6 +34,11 @@ struct CGcJobStep
     std::string Stdin;
     std::vector<std::pair<std::wstring, std::wstring>> Env;
     bool MayFail = false; // a failure does not stop the job (its result is not the job's)
+    // the step runs only when 'VerifyRef' still names 'VerifyOid' (a stash by position, FR-099)
+    std::string VerifyRef, VerifyOid;
+    // "stash pop" of the stash whose message ends with this token (one this job or an earlier
+    // one put aside); no such stash = nothing was put aside, the step is skipped
+    std::string PopStashToken;
 };
 
 // one write / network operation of a tab: runs its steps on a worker, journals it (refs, index
@@ -47,6 +52,10 @@ struct CGcJob
     std::vector<CGcJobStep> Steps;
     std::vector<std::string> SnapshotPaths; // files whose content the operation throws away
     std::string Snapshot;                   // a commit the undo needs (a dropped stash)
+    // more paths for the snapshot, found on the worker right before the first step (the files a
+    // reset or an abort throws away as they are then, not as the last refresh saw them)
+    std::function<std::vector<std::string>(const CGcRepoCtx& ctx)> SnapshotPathsFn;
+    std::string StashToken; // the job put local changes aside under this token: a failure says so
     // UI thread, after the job (also on failure); TRUE = the error was handled (no error panel)
     std::function<bool(const CGcResult& r)> After;
     bool RefreshHistory = false;
@@ -54,6 +63,17 @@ struct CGcJob
 
 // starts 'job' in the active tab; FALSE when the tab is busy (the user was told)
 bool GcRunJob(CGcFrame* f, CGcJob job);
+// a unique token for the message of a stash the plug-in makes ("... #<token>")
+std::string GcNewStashToken();
+// the stash push step that puts local changes aside under 'token'; the pop step that brings them back
+CGcJobStep GcStashPushStep(const std::string& what, const std::string& token);
+CGcJobStep GcStashPopStep(const std::string& token);
+// the paths that differ from HEAD (index or work tree) plus untracked files 'target' has (worker)
+std::vector<std::string> GcPathsLostByReset(const CGcRepoCtx& ctx, const std::string& target);
+// a remote-tracking ref that contains 'oid' ("" = none; UI thread, a short Git run)
+std::string GcRemoteContaining(const CGcRepoCtx& ctx, const std::string& oid);
+// writes 'bytes' as the file exactly (temporary file + SalReplaceWithTempW); "" or the error
+std::wstring GcWriteFileExact(const std::wstring& target, const std::string& bytes);
 // a step with the paths of 'files' on stdin (NUL-separated, --pathspec-from-file)
 CGcJobStep GcPathStep(std::vector<std::wstring> args, const std::vector<std::string>& paths);
 
@@ -71,6 +91,9 @@ std::string GcJournalTime();
 // --- drafts ---
 void GcSaveDraft(CGcTabRepo* repo);
 std::wstring GcLoadDraft(CGcTabRepo* repo);
+std::vector<std::wstring> GcLoadMessages(CGcTabRepo* repo); // newest first, at most 20
+void GcRememberMessage(CGcTabRepo* repo, const std::wstring& message);
+void GcForgetAllMessages(); // ClearHistory: every repository's messages.txt
 
 // --- the command log ---
 void GcShowCommandLog(CGcFrame* f);
