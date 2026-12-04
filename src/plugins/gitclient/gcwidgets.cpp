@@ -10,6 +10,7 @@
 #include <uxtheme.h>
 
 thread_local int GcModalDepth = 0;
+std::atomic<int> GcModalThreads{0};
 
 // ---------------------------------------------------------------------------
 // base
@@ -72,9 +73,13 @@ LRESULT CGcWnd::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
             return TRUE;
         break;
     case WM_MENUCHAR:
-        if (GcPal().Dark())
-            return GcDarkMenuHandleMenuChar((HMENU)lParam, wParam);
+    {
+        // owner-drawn items (the Dark menus, the Light menu bar) lose the system's '&' matching
+        LRESULT r = GcDarkMenuHandleMenuChar((HMENU)lParam, wParam);
+        if (HIWORD(r) != MNC_IGNORE)
+            return r;
         break;
+    }
     case WM_ERASEBKGND:
         return TRUE;
     }
@@ -171,10 +176,168 @@ HWND GcCreateEdit(HWND parent, int id, bool multiLine, bool readOnly, const std:
         if (GcPal().Dark())
             SetWindowTheme(e, L"DarkMode_Explorer", NULL);
         if (!cue.empty())
-            SendMessageW(e, EM_SETCUEBANNER, TRUE, (LPARAM)cue.c_str());
+            GcStyleField(e, false, cue);
         SendMessageW(e, WM_SETFONT, (WPARAM)GcFonts(GetDpiForWindow(parent)).Normal, FALSE);
     }
     return e;
+}
+
+struct CGcFieldStyle
+{
+    bool Flat;
+    std::wstring Placeholder;
+    bool WasEmpty;
+};
+
+static bool GcFieldEmpty(HWND h)
+{
+    WCHAR cls[16];
+    return GetClassNameW(h, cls, _countof(cls)) > 0 && _wcsicmp(cls, L"EDIT") == 0 && GetWindowTextLengthW(h) == 0;
+}
+
+static void GcPaintFieldFrame(HWND h)
+{
+    if ((GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_CLIENTEDGE) == 0)
+        return;
+    RECT w;
+    GetWindowRect(h, &w);
+    OffsetRect(&w, -w.left, -w.top);
+    HDC dc = GetWindowDC(h);
+    if (dc == NULL)
+        return;
+    const CGcPalette& p = GcPal();
+    bool focus = GetFocus() == h;
+    bool enabled = IsWindowEnabled(h) != FALSE;
+    // the client edge is 2 px: the outer one is the frame, the inner one the field's own fill
+    int e = GetSystemMetricsForDpi(SM_CXEDGE, GetDpiForWindow(h));
+    if (e < 1)
+        e = 2;
+    RECT in = w;
+    InflateRect(&in, -1, -1);
+    HBRUSH frame = CreateSolidBrush(enabled ? p.InputBorder : p.Line);
+    FrameRect(dc, &w, frame);
+    DeleteObject(frame);
+    HBRUSH fill = CreateSolidBrush(p.BgInput);
+    for (int i = 1; i < e; i++)
+    {
+        FrameRect(dc, &in, fill);
+        InflateRect(&in, -1, -1);
+    }
+    DeleteObject(fill);
+    if (focus)
+    {
+        RECT line = {w.left + 1, w.bottom - 2, w.right - 1, w.bottom};
+        GcFill(dc, line, p.Accent);
+    }
+    ReleaseDC(h, dc);
+}
+
+static void GcPaintPlaceholder(HWND h, const std::wstring& text)
+{
+    HDC dc = GetDC(h);
+    if (dc == NULL)
+        return;
+    RECT r;
+    SendMessageW(h, EM_GETRECT, 0, (LPARAM)&r);
+    HGDIOBJ of = SelectObject(dc, (HFONT)SendMessageW(h, WM_GETFONT, 0, 0));
+    SetTextColor(dc, GcPal().Placeholder);
+    SetBkMode(dc, TRANSPARENT);
+    bool multi = (GetWindowLongW(h, GWL_STYLE) & ES_MULTILINE) != 0;
+    DrawTextW(dc, text.c_str(), (int)text.size(), &r,
+              DT_NOPREFIX | DT_EDITCONTROL | (multi ? DT_WORDBREAK : DT_SINGLELINE | DT_END_ELLIPSIS));
+    SelectObject(dc, of);
+    ReleaseDC(h, dc);
+}
+
+static LRESULT CALLBACK GcFieldSubclass(HWND h, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR ref)
+{
+    CGcFieldStyle* st = (CGcFieldStyle*)ref;
+    switch (msg)
+    {
+    case WM_NCPAINT:
+    {
+        LRESULT r = DefSubclassProc(h, msg, wParam, lParam);
+        if (st->Flat)
+            GcPaintFieldFrame(h);
+        return r;
+    }
+    case WM_PAINT:
+    {
+        LRESULT r = DefSubclassProc(h, msg, wParam, lParam);
+        if (!st->Placeholder.empty() && GcFieldEmpty(h))
+            GcPaintPlaceholder(h, st->Placeholder);
+        return r;
+    }
+    case WM_SETFOCUS:
+    case WM_KILLFOCUS:
+    case WM_ENABLE:
+    {
+        LRESULT r = DefSubclassProc(h, msg, wParam, lParam);
+        if (st->Flat)
+            GcPaintFieldFrame(h);
+        return r;
+    }
+    case WM_NCDESTROY:
+        RemoveWindowSubclass(h, GcFieldSubclass, id);
+        delete st;
+        return DefSubclassProc(h, msg, wParam, lParam);
+    }
+    LRESULT r = DefSubclassProc(h, msg, wParam, lParam);
+    if (!st->Placeholder.empty())
+    {
+        // the placeholder goes when the first character comes (the edit repaints only the new text)
+        // and comes back when the last one goes
+        switch (msg)
+        {
+        case WM_CHAR:
+        case WM_KEYDOWN:
+        case WM_SETTEXT:
+        case WM_PASTE:
+        case WM_CUT:
+        case WM_CLEAR:
+        case WM_UNDO:
+        case EM_UNDO:
+        case EM_REPLACESEL:
+        case WM_IME_COMPOSITION:
+        case WM_IME_ENDCOMPOSITION:
+        {
+            bool empty = GcFieldEmpty(h);
+            if (empty != st->WasEmpty)
+            {
+                st->WasEmpty = empty;
+                InvalidateRect(h, NULL, TRUE);
+            }
+            break;
+        }
+        }
+    }
+    return r;
+}
+
+void GcStyleField(HWND ctl, bool flatFrame, const std::wstring& placeholder)
+{
+    if (ctl == NULL || (!flatFrame && placeholder.empty()))
+        return;
+    CGcFieldStyle* st = new CGcFieldStyle{flatFrame, placeholder, GcFieldEmpty(ctl)};
+    if (!SetWindowSubclass(ctl, GcFieldSubclass, 0x4643, (DWORD_PTR)st))
+    {
+        delete st;
+        return;
+    }
+    if (flatFrame)
+        SetWindowPos(ctl, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+}
+
+void GcSetFieldPlaceholder(HWND ctl, const std::wstring& placeholder)
+{
+    DWORD_PTR data = 0;
+    if (ctl == NULL || !GetWindowSubclass(ctl, GcFieldSubclass, 0x4643, &data) || data == 0)
+        return;
+    CGcFieldStyle* st = (CGcFieldStyle*)data;
+    if (st->Placeholder == placeholder)
+        return;
+    st->Placeholder = placeholder;
+    InvalidateRect(ctl, NULL, TRUE);
 }
 
 static CRITICAL_SECTION GcBrushCS;
@@ -244,12 +407,14 @@ void CGcList::UpdateScroll()
     if (Top < 0)
         Top = 0;
     SCROLLINFO si = {sizeof(si)};
-    si.fMask = SIF_RANGE | SIF_PAGE | SIF_POS | SIF_DISABLENOSCROLL;
+    si.fMask = SIF_RANGE | SIF_PAGE | SIF_POS; // the bar shows only when there is something to scroll
     si.nMin = 0;
     si.nMax = count > 0 ? count - 1 : 0;
     si.nPage = (UINT)(vis > 0 ? vis : 1);
     si.nPos = Top;
     SetScrollInfo(HWindow, SB_VERT, &si, TRUE);
+    if (Owner != nullptr)
+        Owner->ListScrolled(this);
 }
 
 void CGcList::Reset()
@@ -927,12 +1092,14 @@ int CGcBand::IdealHeight() const
     return Dip(28);
 }
 
-void CGcBand::Relayout()
+void CGcBand::Relayout(int width, int height)
 {
     if (HWindow == NULL)
         return;
     RECT c;
     GetClientRect(HWindow, &c);
+    if (width >= 0 && height >= 0)
+        c = {0, 0, width, height};
     HDC dc = GetDC(HWindow);
     const CGcFonts& f = GcFonts(Dpi());
     int pad = Dip(PadDip);
@@ -988,12 +1155,16 @@ void CGcBand::Relayout()
     }
     // right part (from the right edge)
     int rx = c.right - pad;
+    bool full = false;
     for (size_t k = Items.size(); k-- > spacer + 1 && spacer < Items.size();)
     {
         int ih = Items[k].Kind == gbiButton || Items[k].Kind == gbiDropdown ? btnH : h;
         int left = rx - widths[k];
-        if (left < x) // no room: hidden (the band never overlaps items)
+        // no room: hidden (the band never overlaps items), and every item left of it too - the
+        // items drop in one order at every width (a narrower one further left never comes back)
+        if (full || left < x)
         {
+            full = true;
             Items[k].Rect = {0, 0, 0, 0};
             continue;
         }
@@ -1036,6 +1207,12 @@ void CGcBand::Paint(HDC dc)
         GcHLine(dc, 0, c.right, 0, p.Line);
     if (BottomLine)
         GcHLine(dc, 0, c.right, c.bottom - 1, p.Line);
+    for (int x : Ticks)
+    {
+        RECT t = {x, c.bottom - GcDip(6, Dpi()), x + 1, c.bottom};
+        if (x >= 0 && x < c.right)
+            GcFill(dc, t, p.Text2);
+    }
     for (size_t k = 0; k < Items.size(); k++)
     {
         const CGcBandItem& it = Items[k];
@@ -1071,7 +1248,10 @@ void CGcBand::Paint(HDC dc)
             break;
         }
         case gbiIcon:
-            GcDrawIcon(dc, it.IconId, r.left, (r.top + r.bottom - Dip(16)) / 2, Dip(16), !it.Enabled);
+            if (it.Color != CLR_INVALID && it.Enabled) // a banner's icon in the banner's colour (V2-12)
+                GcDrawIconTinted(dc, it.IconId, r.left, (r.top + r.bottom - Dip(16)) / 2, Dip(16), it.Color);
+            else
+                GcDrawIcon(dc, it.IconId, r.left, (r.top + r.bottom - Dip(16)) / 2, Dip(16), !it.Enabled);
             break;
         case gbiSeparator:
             GcVLine(dc, r.left, r.top + Dip(6), r.bottom - Dip(6), p.Line);
@@ -1285,7 +1465,7 @@ void CGcToolbar::Relayout()
         if (!b.Hidden)
             total += widthOf(b) + (b.GroupStart ? sep : 0);
     total += pad;
-    Overflow = total > c.right;
+    Overflow = total > c.right || FoldRight; // below 920 DIP the right group folds (contract delta 3)
     int moreW = Overflow ? (Labels ? Dip(48) : Dip(30)) : 0;
     int x = pad;
     int limit = c.right - pad - moreW;
@@ -1379,8 +1559,9 @@ void CGcToolbar::Paint(HDC dc)
         if (b.Badge > 0)
         {
             std::wstring t = b.Badge > 99 ? L"99+" : std::to_wstring(b.Badge);
+            // a count of changes: an accent-filled pill with white digits (Rec5); ahead / behind keep theirs
             const CGcChipColors& cc = b.BadgeKind == 2 ? p.Behind : b.BadgeKind == 1 ? p.Ahead
-                                                                                     : p.Chips[gchLocal];
+                                                                                     : p.Chips[gchHead];
             int bh = Dip(15);
             int bw = (std::max)(bh, GcTextWidth(dc, t, f.Small) + Dip(8));
             RECT br = {ix + icon - Dip(6), iy - Dip(3), ix + icon - Dip(6) + bw, iy - Dip(3) + bh};

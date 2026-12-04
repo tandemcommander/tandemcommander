@@ -162,7 +162,7 @@ static void GcLoadRepo(CSalamanderRegistryAbstract* r, HKEY k, CGcRepoSettings* 
     GcGetInt(r, k, "Order", &s->Order, 0, 1);
     GcGetBool(r, k, "FirstParent", &s->FirstParent);
     GcGetBool(r, k, "ShowTags", &s->ShowTags);
-    GcGetInt(r, k, "PullMode", &s->PullMode, 0, 2);
+    GcGetInt(r, k, "PullMode", &s->PullMode, 0, 3);
     GcGetBool(r, k, "StashBeforePull", &s->StashBeforePull);
     GcGetBool(r, k, "SignOff", &s->SignOff);
     GcGetBool(r, k, "PushAfterCommit", &s->PushAfterCommit);

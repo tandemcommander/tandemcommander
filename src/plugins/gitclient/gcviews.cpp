@@ -34,7 +34,7 @@ static COLORREF GcRowFg2(const CGcRowState& st)
 static bool GcLocalTime(long long t, SYSTEMTIME* out)
 {
     ULONGLONG v = (ULONGLONG)(t + 11644473600LL) * 10000000ULL;
-    FILETIME ft = {(DWORD)v, (DWORD)(v >> 32)};
+    FILETIME ft = {(DWORD)(v & 0xFFFFFFFFULL), (DWORD)(v >> 32)}; // masked: /RTCc of the debug build
     SYSTEMTIME utc;
     if (!FileTimeToSystemTime(&ft, &utc))
         return false;
@@ -105,7 +105,7 @@ std::wstring GcFormatIsoTime(const std::string& iso)
         v -= off;
     else if (sign == '-')
         v += off;
-    ft.dwLowDateTime = (DWORD)v;
+    ft.dwLowDateTime = (DWORD)(v & 0xFFFFFFFFLL); // masked: /RTCc of the debug build
     ft.dwHighDateTime = (DWORD)(v >> 32);
     SYSTEMTIME utc, local;
     if (!FileTimeToSystemTime(&ft, &utc) || !SystemTimeToTzSpecificLocalTime(NULL, &utc, &local))
@@ -207,7 +207,8 @@ void CGcSidebar::Rebuild()
         r.Section = ids;
         r.Text = GcStr(ids);
         r.Ref = std::string("S:") + key;
-        r.Collapsed = collapsed(r.Ref);
+        // an empty section shows collapsed (nothing to expand); the others follow the user's choice
+        r.Collapsed = count == 0 || collapsed(r.Ref);
         r.Count = count;
         Rows.push_back(r);
         return !r.Collapsed;
@@ -230,6 +231,11 @@ void CGcSidebar::Rebuild()
         h.Indent = 1;
         Rows.push_back(h);
     }
+    // the filter of the ref sections below it
+    Row fr;
+    fr.Kind = srFilter;
+    fr.Ref = "F:";
+    Rows.push_back(fr);
     // BRANCHES (folders "a/b" nested)
     std::vector<const CSalGitRef*> locals, tags, remotes;
     for (const CSalGitRef& r : repo->Refs)
@@ -366,7 +372,7 @@ void CGcSidebar::Rebuild()
                 Rows.erase(Rows.begin() + at);
         }
     }
-    if (!repo->Stashes.empty() && section(IDS_SB_STASHES, "stashes", (int)repo->Stashes.size()))
+    if (section(IDS_SB_STASHES, "stashes", (int)repo->Stashes.size()))
     {
         for (const CSalGitStash& s : repo->Stashes)
         {
@@ -397,14 +403,24 @@ void CGcSidebar::ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, const 
     // the workspace rows show the current view as selected
     if (w.Kind == srFileStatus || w.Kind == srHistory)
     {
+        // the current view: an accent mark at the left, not a second selection (V2-10)
         bool cur = repo != nullptr && repo->View == (w.Kind == srFileStatus ? 0 : 1);
-        if (cur && !st.Selected)
+        if (cur)
         {
-            RECT sr = r;
-            GcFill(dc, sr, p.SelNoFocusBg);
-            st.Selected = true;
-            st.HasFocus = false;
+            int mh = GcDip(16, dpi);
+            RECT mr = {r.left + GcDip(2, dpi), r.top + (r.bottom - r.top - mh) / 2, r.left + GcDip(5, dpi), 0};
+            mr.bottom = mr.top + mh;
+            GcRoundRect(dc, mr, GcDip(2, dpi), p.Accent, p.Accent, true);
         }
+    }
+    if (w.Kind == srFilter)
+    {
+        // the frame of the filter field (the edit lies inside it)
+        int h = (r.bottom - r.top) - GcDip(2, dpi);
+        RECT box = {r.left + GcDip(8, dpi), r.top + (r.bottom - r.top - h) / 2, r.right - GcDip(8, dpi), 0};
+        box.bottom = box.top + h;
+        GcRoundRect(dc, box, GcDip(4, dpi), p.BgInput, GetFocus() == Filter ? p.Accent : p.Line, true);
+        return;
     }
     int x = r.left + GcDip(8 + 14 * w.Indent, dpi);
     int icon = GcDip(16, dpi);
@@ -503,12 +519,15 @@ void CGcSidebar::ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, const 
     }
     else if (w.Kind == srFileStatus && w.Count > 0)
     {
-        std::wstring t = std::to_wstring(w.Count);
+        // the count of changes: the same accent pill as the toolbar's Commit badge
+        std::wstring t = w.Count > 999 ? L"999+" : std::to_wstring(w.Count);
         int ch = GcDip(16, dpi);
-        CGcChipColors cc = p.Chips[gchRemote];
-        int cw = GcDrawChip(dc, 0, 0, ch, t, cc, f.Small, 0, dpi, true);
+        const CGcChipColors& cc = p.Chips[gchHead];
+        int cw = (std::max)(ch, GcTextWidth(dc, t, f.Small) + GcDip(10, dpi));
         right -= cw;
-        GcDrawChip(dc, right, r.top + (r.bottom - r.top - ch) / 2, ch, t, cc, f.Small, 0, dpi);
+        RECT pr = {right, r.top + (r.bottom - r.top - ch) / 2, right + cw, r.top + (r.bottom - r.top - ch) / 2 + ch};
+        GcRoundRect(dc, pr, ch / 2, cc.Fill, cc.Border, true);
+        GcText(dc, t, pr, cc.Text, f.Small, DT_CENTER);
         right -= GcDip(6, dpi);
     }
     RECT tr = {tx, r.top, right, r.bottom};
@@ -526,7 +545,48 @@ void CGcSidebar::ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, const 
 
 bool CGcSidebar::ListSelectable(CGcList* l, int row)
 {
-    return true;
+    return row < 0 || row >= (int)Rows.size() || Rows[row].Kind != srFilter;
+}
+
+int CGcSidebar::FilterRow() const
+{
+    for (int i = 0; i < (int)Rows.size(); i++)
+        if (Rows[i].Kind == srFilter)
+            return i;
+    return -1;
+}
+
+void CGcSidebar::ListScrolled(CGcList* l)
+{
+    PlaceFilter();
+}
+
+void CGcSidebar::PlaceFilter()
+{
+    if (Filter == NULL || List.HWindow == NULL)
+        return;
+    int row = FilterRow();
+    RECT c, rr = {0, 0, 0, 0};
+    GetClientRect(List.HWindow, &c);
+    bool show = row >= 0 && IsWindowVisible(List.HWindow);
+    if (show)
+    {
+        rr = List.RowRect(row);
+        show = rr.top >= List.HeaderHeight() && rr.bottom <= c.bottom && c.right > 0;
+    }
+    if (!show)
+    {
+        if (GetFocus() == Filter)
+            SetFocus(List.HWindow);
+        ShowWindow(Filter, SW_HIDE);
+        return;
+    }
+    HWND parent = GetParent(Filter);
+    MapWindowPoints(List.HWindow, parent, (POINT*)&rr, 2);
+    UINT dpi = List.Dpi();
+    int eh = GcFonts(dpi).NormalH + GcDip(2, dpi);
+    SetWindowPos(Filter, HWND_TOP, rr.left + GcDip(15, dpi), (rr.top + rr.bottom - eh) / 2, (rr.right - rr.left) - GcDip(30, dpi), eh,
+                 SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
 static void GcToggleCollapsed(CGcTabRepo* repo, const std::string& key)
@@ -545,14 +605,40 @@ bool CGcSidebar::ListClick(CGcList* l, int row, POINT client, bool dbl)
     if (repo == nullptr)
         return false;
     const Row& w = Rows[row];
+    if (w.Kind == srFilter)
+    {
+        SetFocus(Filter);
+        return true;
+    }
     if (w.Kind == srSection || w.Kind == srBranchFolder || w.Kind == srRemote)
     {
+        // a click folds the group: the selection stays where it was (one selected row, V2-10)
         std::string key = w.Ref;
+        RowKind kind = w.Kind; // (w dies with Rebuild)
+        std::vector<int> sel = List.Selection();
+        RowKind selKind = srSection;
+        std::string selRef;
+        if (sel.size() == 1 && sel[0] < (int)Rows.size())
+        {
+            selKind = Rows[sel[0]].Kind;
+            selRef = Rows[sel[0]].Ref;
+        }
         GcToggleCollapsed(repo, key);
         Rebuild();
+        int keep = -1, at = -1;
         for (int i = 0; i < (int)Rows.size(); i++)
-            if (Rows[i].Ref == key)
-                List.SetFocusRow(i, true, true);
+        {
+            if (Rows[i].Ref == key && Rows[i].Kind == kind)
+                at = i;
+            if (selKind != srSection && Rows[i].Kind == selKind && Rows[i].Ref == selRef)
+                keep = i;
+        }
+        if (keep >= 0)
+            List.SetSelection({keep});
+        else
+            List.ClearSelection();
+        if (at >= 0)
+            List.SetFocusRow(at, false, true);
         return true;
     }
     return false;
@@ -586,6 +672,13 @@ bool CGcSidebar::ListKey(CGcList* l, UINT vk)
                 return true;
             }
     }
+    if (vk == VK_F2 && w.Kind == srBranch && w.Ref.compare(0, 11, "refs/heads/") == 0)
+    {
+        // F2 renames, as in Explorer and the panels
+        Frame->CtxRef = w.Ref;
+        Frame->OnCommand(CM_RENAMEBRANCH, NULL, 0);
+        return true;
+    }
     if (vk == VK_DELETE && (w.Kind == srBranch || w.Kind == srTag || w.Kind == srStash || w.Kind == srRemoteBranch))
     {
         Frame->CtxRef = w.Ref;
@@ -607,6 +700,8 @@ void CGcSidebar::ListSelChanged(CGcList* l)
     if (repo == nullptr)
         return;
     const Row& w = Rows[row];
+    // the kind of the focused row, read by UI Automation-less probes like the other TcGit props
+    SetPropW(Frame->HWindow, L"TcGit.SideKind", (HANDLE)(INT_PTR)(w.Kind + 1));
     switch (w.Kind)
     {
     case srFileStatus:
@@ -797,7 +892,7 @@ void CGcHistoryView::InitColumns()
     CGcColumn g;
     g.Id = GC_COL_GRAPH;
     g.Title = GcStr(IDS_H_GRAPH);
-    g.Width = 110;
+    g.Width = 80; // five lanes (10 + 5 x 14 DIP); wider graphs: the user widens the column
     g.MinWidth = 40;
     List.Columns.push_back(g);
     CGcColumn d;
@@ -815,7 +910,7 @@ void CGcHistoryView::InitColumns()
     CGcColumn a;
     a.Id = GC_COL_AUTHOR;
     a.Title = GcStr(IDS_H_AUTHOR);
-    a.Width = 170;
+    a.Width = 140;
     List.Columns.push_back(a);
     CGcColumn c;
     c.Id = GC_COL_COMMIT;
@@ -895,7 +990,7 @@ void CGcHistoryView::PaintGraph(HDC dc, int commitRow, const RECT& cell, bool se
     auto color = [&](int c)
     {
         COLORREF cr = p.Lanes[c % 10];
-        return Gdiplus::Color(255, GetRValue(cr), GetGValue(cr), GetBValue(cr));
+        return Gdiplus::Color(255, GcRv(cr), GcGv(cr), GcBv(cr));
     };
     auto lx = [&](int lane)
     { return (float)(x0 + lane * laneW); };
@@ -910,13 +1005,13 @@ void CGcHistoryView::PaintGraph(HDC dc, int commitRow, const RECT& cell, bool se
                 lane = repo->Graph->Row(hr).Lane;
         }
         COLORREF cr = p.Text2;
-        Gdiplus::Pen pen(Gdiplus::Color(255, GetRValue(cr), GetGValue(cr), GetBValue(cr)), w);
+        Gdiplus::Pen pen(Gdiplus::Color(255, GcRv(cr), GcGv(cr), GcBv(cr)), w);
         pen.SetDashStyle(Gdiplus::DashStyleDot);
         if (repo != nullptr && !repo->HeadOid.empty())
             g.DrawLine(&pen, lx(lane), (float)mid, lx(lane), (float)bottom);
         float r = (float)GcDip(4, dpi);
-        Gdiplus::SolidBrush bg(Gdiplus::Color(255, GetRValue(p.BgContent), GetGValue(p.BgContent), GetBValue(p.BgContent)));
-        Gdiplus::Pen solid(Gdiplus::Color(255, GetRValue(cr), GetGValue(cr), GetBValue(cr)), w);
+        Gdiplus::SolidBrush bg(Gdiplus::Color(255, GcRv(p.BgContent), GcGv(p.BgContent), GcBv(p.BgContent)));
+        Gdiplus::Pen solid(Gdiplus::Color(255, GcRv(cr), GcGv(cr), GcBv(cr)), w);
         g.FillEllipse(&bg, lx(lane) - r, (float)mid - r, 2 * r, 2 * r);
         g.DrawEllipse(&solid, lx(lane) - r, (float)mid - r, 2 * r, 2 * r);
         return;
@@ -926,6 +1021,19 @@ void CGcHistoryView::PaintGraph(HDC dc, int commitRow, const RECT& cell, bool se
     const CSalGitGraphRow& row = repo->Graph->Row(commitRow);
     const CSalGitSeg* segs = repo->Graph->RowSegs(commitRow);
     bool last = commitRow + 1 == (int)repo->Graph->RowCount();
+    if (ShowWorktreeRow && !repo->HeadOid.empty())
+    {
+        // the dashed line of the "Uncommitted changes" row continues down to HEAD's node
+        int hr = repo->Graph->RowOf(repo->HeadOid);
+        if (hr >= 0 && commitRow <= hr)
+        {
+            int lane = repo->Graph->Row(hr).Lane;
+            COLORREF cr = p.Text2;
+            Gdiplus::Pen pen(Gdiplus::Color(255, GcRv(cr), GcGv(cr), GcBv(cr)), w);
+            pen.SetDashStyle(Gdiplus::DashStyleDot);
+            g.DrawLine(&pen, lx(lane), (float)top, lx(lane), (float)(commitRow == hr ? mid : bottom));
+        }
+    }
     for (int i = 0; i < row.SegCount; i++)
     {
         const CSalGitSeg& s = segs[i];
@@ -963,7 +1071,7 @@ void CGcHistoryView::PaintGraph(HDC dc, int commitRow, const RECT& cell, bool se
     {
         float hr = r + GcDip(2, dpi);
         COLORREF ring = selected ? p.SelFocusFg : p.BgContent;
-        Gdiplus::SolidBrush rb(Gdiplus::Color(255, GetRValue(ring), GetGValue(ring), GetBValue(ring)));
+        Gdiplus::SolidBrush rb(Gdiplus::Color(255, GcRv(ring), GcGv(ring), GcBv(ring)));
         g.FillEllipse(&fill, nx - hr - w / 2, ny - hr - w / 2, 2 * hr + w, 2 * hr + w);
         g.FillEllipse(&rb, nx - hr + w / 2, ny - hr + w / 2, 2 * hr - w, 2 * hr - w);
         g.FillEllipse(&fill, nx - r + w / 2, ny - r + w / 2, 2 * r - w, 2 * r - w);
@@ -971,7 +1079,7 @@ void CGcHistoryView::PaintGraph(HDC dc, int commitRow, const RECT& cell, bool se
     else if (row.Flags & SALGIT_ROW_MERGE)
     {
         COLORREF bgc = selected ? p.SelFocusBg : p.BgContent;
-        Gdiplus::SolidBrush bg(Gdiplus::Color(255, GetRValue(bgc), GetGValue(bgc), GetBValue(bgc)));
+        Gdiplus::SolidBrush bg(Gdiplus::Color(255, GcRv(bgc), GcGv(bgc), GcBv(bgc)));
         Gdiplus::Pen pen(color(row.Color), w);
         g.FillEllipse(&bg, nx - r, ny - r, 2 * r, 2 * r);
         g.DrawEllipse(&pen, nx - r, ny - r, 2 * r, 2 * r);
@@ -1007,7 +1115,7 @@ void CGcHistoryView::ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, co
         {
             RECT tr = {left + GcDip(6, dpi), r.top, right - GcDip(4, dpi), r.bottom};
             int n = repo->StatusValid ? (int)repo->Status.Entries.size() : 0;
-            GcText(dc, GcStr(IDS_H_UNCOMMITTED) + L"  (" + GcFormatStr(IDS_L_FILESCOUNT, n) + L")", tr, fg, f.Bold);
+            GcText(dc, GcStr(IDS_H_UNCOMMITTED) + L" (" + GcFormatStr(IDS_L_FILESCOUNT, n) + L")", tr, fg, f.Bold);
         }
         return;
     }
@@ -1053,10 +1161,8 @@ void CGcHistoryView::ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, co
     if (List.ColumnRange(GC_COL_AUTHOR, &left, &right))
     {
         RECT tr = {left + GcDip(6, dpi), r.top, right - GcDip(4, dpi), r.bottom};
-        std::wstring a = GcW(rec.AuthorName);
-        if (!rec.AuthorEmail.empty())
-            a += L" <" + GcW(rec.AuthorEmail) + L">";
-        GcText(dc, a, tr, fg2, f.Normal);
+        // the name only: the e-mail is in the tooltip and the details (SourceTree shows the same)
+        GcText(dc, GcW(rec.AuthorName), tr, fg2, f.Normal);
     }
     if (List.ColumnRange(GC_COL_COMMIT, &left, &right))
     {
@@ -1086,6 +1192,8 @@ std::wstring CGcHistoryView::ListTooltip(CGcList* l, int row, POINT client)
     }
     if (List.ColumnRange(GC_COL_COMMIT, &left, &right) && client.x >= left && client.x < right)
         return GcW(rec.Oid);
+    if (List.ColumnRange(GC_COL_AUTHOR, &left, &right) && client.x >= left && client.x < right)
+        return GcW(rec.AuthorName) + (rec.AuthorEmail.empty() ? std::wstring() : L" <" + GcW(rec.AuthorEmail) + L">");
     return std::wstring();
 }
 
@@ -1188,6 +1296,19 @@ void CGcHistoryView::UpdateFilterBar()
     std::vector<CGcBandItem> items;
     if (repo != nullptr)
     {
+        if (!Frame->SidebarShownNow && !repo->IsBare())
+        {
+            CGcBandItem fs;
+            fs.Kind = gbiButton;
+            fs.Id = CM_FILESTATUS;
+            int n = repo->StatusValid ? (int)repo->Status.Entries.size() : 0;
+            fs.Text = n > 0 ? GcStr(IDS_SB_FILESTATUS) + L" (" + std::to_wstring(n) + L")" : GcStr(IDS_SB_FILESTATUS);
+            fs.Tooltip = GcStr(IDS_SB_FILESTATUS) + L" (Ctrl+1)";
+            items.push_back(fs);
+            CGcBandItem sep0;
+            sep0.Kind = gbiSeparator;
+            items.push_back(sep0);
+        }
         CGcBandItem scope;
         scope.Kind = gbiDropdown;
         scope.Id = CM_B_BRANCHSCOPE;
@@ -1306,7 +1427,11 @@ void CGcFilesView::ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, cons
     if (fi.Submodule)
         extra += L"  [" + GcStr(IDS_S_SUBMODULE) + L"]";
     if (fi.Conflict && !fi.ConflictKind.empty())
-        extra += L"  (" + GcW(fi.ConflictKind) + L")";
+    {
+        CGcTabRepo* repo = Frame != nullptr ? Frame->Repo() : nullptr;
+        int w = SalGitConflictWords(fi.ConflictKind, repo != nullptr && repo->State.Rebase);
+        extra += L"  (" + (w >= 0 ? GcStr(IDS_K_BOTHCHANGED + w) : GcW(fi.ConflictKind)) + L")";
+    }
     int nw = GcTextWidth(dc, name, f.Normal);
     RECT nr = {x, r.top, (std::min)(right, x + nw + 1), r.bottom};
     GcText(dc, name, nr, GcRowFg(st), f.Normal);
@@ -1379,6 +1504,21 @@ bool CGcFilesView::ListKey(CGcList* l, UINT vk)
 void CGcFilesView::ListSelChanged(CGcList* l)
 {
     Frame->FilesFocus = this;
+    // the header's "... Selected" button acts only on a selection
+    if (Kind == 1)
+        Header.SetEnabled(CM_B_UNSTAGESEL_S, !Selected().empty());
+    else if (Kind == 2)
+        Header.SetEnabled(CM_B_STAGESEL_S, !Selected().empty());
+}
+
+void CGcFilesView::ListScrolled(CGcList* l)
+{
+    // the stacked History layout sizes this list by its rows: a new count lays the window out again
+    if (Kind == 0 && LaidOutCount >= 0 && (int)Files.size() != LaidOutCount && Frame != nullptr && Frame->HWindow != NULL)
+    {
+        LaidOutCount = (int)Files.size();
+        PostMessageW(Frame->HWindow, WM_GC_RELAYOUT, 0, 0);
+    }
 }
 
 void CGcFilesView::ListFocusChanged(CGcList* l, bool focus)
@@ -1529,9 +1669,16 @@ void CGcDetailsView::Paint(HDC dc)
     // Commit: full SHA + copy button
     label(IDS_D_COMMIT);
     {
+        // never a cut SHA: the full one when it fits, else the short one (the copy button and the
+        // tooltip give the full)
         std::wstring sha = GcW(Rec.Oid);
         int w = GcTextWidth(dc, sha, f.Mono);
-        RECT vr = {vx, y, (std::min)((int)c.right - Dip(40), vx + w + 1), y + lh};
+        if (vx + w + 1 > (int)c.right - Dip(40))
+        {
+            sha = sha.substr(0, 12);
+            w = GcTextWidth(dc, sha, f.Mono);
+        }
+        RECT vr = {vx, y, vx + w + 1, y + lh};
         GcText(dc, sha, vr, p.Text, f.Mono);
         int is = Dip(16);
         CopyRect = {vr.right + Dip(6), y + (lh - is) / 2, vr.right + Dip(6) + is, y + (lh - is) / 2 + is};

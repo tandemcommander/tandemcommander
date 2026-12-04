@@ -66,6 +66,7 @@ struct CGcRepoState
     bool Sparse = false, CommitGraph = false, Partial = false;
     int RebaseStep = 0, RebaseTotal = 0;
     std::string RebaseHeadName;
+    std::string OpMessage; // the summary Git prepared for a merge / cherry-pick / revert (MERGE_MSG)
     bool Any() const { return Merge || Rebase || CherryPick || Revert; }
 };
 
@@ -79,6 +80,11 @@ struct CGcRepoCtx
     std::wstring SafeDir;
     CGcCommandLog* Log = nullptr;
     CGcCancel* Cancel = nullptr;
+    std::vector<std::wstring> Neutralize; // untrusted: the repository's programs switched off
+    // a context copied into a worker's job keeps its tab's log and cancel flag alive: the tab (and
+    // the window) may close while the job still runs Git (the job then writes into a log no one reads)
+    std::shared_ptr<CGcCommandLog> KeepLog;
+    std::shared_ptr<CGcCancel> KeepCancel;
 
     CGcRun Make(std::initializer_list<std::wstring> args, CGcClass cls = gccRead) const
     {
@@ -90,6 +96,7 @@ struct CGcRepoCtx
         r.SafeDirectory = SafeDir;
         r.Cancel = Cancel;
         r.Log = Log;
+        r.Neutralize = Neutralize;
         return r;
     }
     CGcRun Make(const std::vector<std::wstring>& args, CGcClass cls = gccRead) const

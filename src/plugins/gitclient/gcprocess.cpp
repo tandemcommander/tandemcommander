@@ -30,11 +30,13 @@ std::wstring GcGetGitExe()
 // ---------------------------------------------------------------------------
 // command log
 
+std::atomic<int> GcStalledReads{0};
+
 void CGcCommandLog::Add(const CGcLogEntry& e)
 {
     EnterCriticalSection(&CS);
     Entries.push_back(e);
-    while (Entries.size() > 500)
+    while (Entries.size() > 300)
         Entries.pop_front();
     LeaveCriticalSection(&CS);
     Gen++;
@@ -93,6 +95,18 @@ static std::vector<std::wstring> GcFullArgs(const CGcRun& run)
         a.push_back(L"core.fsmonitor=false");
         a.push_back(L"-c");
         a.push_back(L"core.hooksPath=NUL"); // no hook of an untrusted repository runs
+        for (const std::wstring& v : run.Neutralize)
+        {
+            a.push_back(L"-c");
+            a.push_back(v); // its filters, textconv, helpers ... set to nothing (review:449)
+        }
+    }
+    if (run.Class == gccRead)
+    {
+        // a read never goes to the network: no lazy fetch of a partial clone through a transport
+        // the repository names (review:449)
+        a.push_back(L"-c");
+        a.push_back(L"protocol.allow=never");
     }
     if (!run.SafeDirectory.empty())
     {
@@ -177,7 +191,10 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run)
     def(L"GIT_PAGER", L"cat");
     def(L"PAGER", L"cat");
     if (run.Class == gccRead)
+    {
         def(L"GIT_OPTIONAL_LOCKS", L"0");
+        def(L"GIT_NO_LAZY_FETCH", L"1");
+    }
     if (run.Background)
         vars.push_back(L"GCM_INTERACTIVE=never");
     for (auto& kv : run.Env)
@@ -343,6 +360,8 @@ CGcResult GcRun(const CGcRun& run)
             }
         }
         GcCloseH(inWrite); });
+    // the time of the last output (the read watchdog)
+    std::atomic<DWORD> lastOut{GetTickCount()};
     // stderr
     std::string errAll;
     std::thread errThread([&]()
@@ -354,6 +373,7 @@ CGcResult GcRun(const CGcRun& run)
             DWORD n = 0;
             if (!ReadFile(errRead, buf, sizeof(buf), &n, NULL) || n == 0)
                 break;
+            lastOut = GetTickCount();
             if (errAll.size() < 1024 * 1024)
                 errAll.append(buf, (std::min)((size_t)n, 1024 * 1024 - errAll.size()));
             if (run.OnProgress)
@@ -382,7 +402,22 @@ CGcResult GcRun(const CGcRun& run)
         h[n++] = pi.hProcess;
         if (run.Cancel != nullptr && run.Cancel->GetEvent() != NULL && run.Class != gccWrite)
             h[n++] = run.Cancel->GetEvent();
-        DWORD w = WaitForMultipleObjects(n, h, FALSE, INFINITE);
+        bool stalled = false;
+        DWORD w;
+        for (;;)
+        {
+            w = WaitForMultipleObjects(n, h, FALSE, run.Class == gccRead ? 1000 : INFINITE);
+            if (w != WAIT_TIMEOUT)
+                break;
+            bool quiet = GetTickCount() - lastOut.load() >= 30000;
+            if (quiet != stalled)
+            {
+                stalled = quiet;
+                GcStalledReads += quiet ? 1 : -1;
+            }
+        }
+        if (stalled)
+            GcStalledReads--;
         if (w == WAIT_OBJECT_0 + 2)
         {
             cancelled = true;
@@ -399,10 +434,16 @@ CGcResult GcRun(const CGcRun& run)
             DWORD n = 0;
             if (!ReadFile(outRead, buf, 65536, &n, NULL) || n == 0)
                 break;
+            lastOut = GetTickCount();
             if (run.OnStdout)
                 run.OnStdout(buf, n);
-            else if (r.Out.size() < run.OutLimit)
-                r.Out.append(buf, (std::min)((size_t)n, run.OutLimit - r.Out.size()));
+            else
+            {
+                size_t room = r.Out.size() < run.OutLimit ? run.OutLimit - r.Out.size() : 0;
+                if (n > room)
+                    r.OutCut = true;
+                r.Out.append(buf, (std::min)((size_t)n, room));
+            }
         }
         free(buf);
     }
@@ -432,8 +473,9 @@ CGcResult GcRun(const CGcRun& run)
         e.Exit = r.Exit;
         e.Ms = r.Ms;
         e.Cancelled = r.Cancelled;
-        e.Out = SalGitRedact(r.Out.substr(0, 256 * 1024));
-        e.Err = SalGitRedact(r.Err);
+        // the log keeps the start of what Git printed (500 entries per tab stay small)
+        e.Out = SalGitRedact(r.Out.substr(0, 16 * 1024));
+        e.Err = SalGitRedact(r.Err.substr(0, 64 * 1024));
         run.Log->Add(e);
     }
     return r;

@@ -19,3 +19,5 @@ void GcShowDiffWindow(CGcFrame* f, const CGcFileItem& file, int kind, const std:
 void GcDiffWindowsThemeChanged();
 // the tab's repository changed (an operation ended): diff windows of the tab reload
 void GcDiffWindowsRepoChanged(int tabId);
+// deletes the objects of the closed diff windows of this thread (also called when the thread ends)
+void GcDiffWindowsFlushClosed();

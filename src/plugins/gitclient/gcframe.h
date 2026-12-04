@@ -15,12 +15,22 @@
 
 #define GC_FRAME_CLASS L"TandemGitClientFrame"
 
+// frees the WM_GC_ASYNC completions still queued for a window that is being destroyed
+void GcDropQueuedAsync(HWND hwnd);
+// WM_GC_ASYNC: takes the completion of lParam (nullptr when it was already freed); the caller runs
+// and deletes it. Every completion posted is registered, so the ones a closing window's queue
+// threw away are freed at the plug-in's release (GcFreePendingAsync).
+std::function<void()>* GcTakeAsync(LPARAM lParam);
+// posts fn to hwnd as WM_GC_ASYNC (registered); false = not posted (fn dropped)
+bool GcPostAsync(HWND hwnd, std::function<void()> fn);
+void GcFreePendingAsync();
 #define WM_GC_ASYNC (WM_APP + 4490)          // lParam = CGcAsyncDone*: runs on the window thread
 #define WM_GC_THEMECHANGED (WM_APP + 4491)   // the theme changed: rebuild the look
 #define WM_GC_OPENPATH (WM_APP + 4492)       // lParam = std::wstring* (a folder to open in a tab)
 #define WM_GC_CLOSEALL (WM_APP + 4493)       // Release: close without questions (wParam = unattended)
 #define WM_GC_FSCHANGE (WM_APP + 4494)       // the watcher saw a change (wParam = tab id)
 #define WM_GC_HISTORYCLEARED (WM_APP + 4495) // ClearHistory: forget recent lists in memory
+#define WM_GC_RELAYOUT (WM_APP + 4496)       // lay the window out again (a list sized by its rows changed)
 
 // --- workers ---
 
@@ -30,6 +40,8 @@ void GcAsync(HWND target, std::function<void()> work, std::function<void()> done
 // cancels and waits for all workers (Release)
 BOOL GcWorkersStop(int waitMs);
 int GcWorkersRunning();
+extern std::atomic<int> GcFrameOpsRunning; // FR-016: operations of the Git window (any thread may read)
+void GcUnregisterClasses();                // plug-in unload, after every window is gone
 
 // --- the repository of one tab ---
 
@@ -50,13 +62,18 @@ struct CGcTabRepo
     int Id = 0;
     CGcRepoPaths Paths;
     CGcRepoSettings Settings;
-    CGcCommandLog Log;
+    std::shared_ptr<CGcCommandLog> Log = std::make_shared<CGcCommandLog>(); // shared with running jobs
     std::shared_ptr<CGcCancel> Cancel = std::make_shared<CGcCancel>();
     bool Untrusted = false;
+    std::vector<std::wstring> Neutralize;      // Untrusted: "-c" values that switch the repository's programs off
+    std::vector<CSalGitTrustFinding> Findings; // Untrusted: what the trust scan found (the band's Trust)
     std::wstring SafeDir;
     CGcRepoState State;
+    bool Refreshing = false, RefreshAgain = false, RefreshAgainHistory = false; // one refresh at a time
     std::vector<CSalGitRef> Refs;
     std::vector<std::string> Remotes; // "origin", ...
+    bool BgFetching = false;          // a background fetch runs (Q045): operations wait for it
+    DWORD BgFetchTick = 0;            // when the last background fetch started (0 = never)
     std::vector<CSalGitStash> Stashes;
     CSalGitStatus Status;
     bool StatusValid = false;
@@ -67,9 +84,10 @@ struct CGcTabRepo
     bool UsesLfs = false;
     bool Stale = false; // changed while inactive
     bool RefreshPending = false;
-    bool Loaded = false;             // the first refresh arrived
-    unsigned Generation = 0;         // of the last refresh started
-    std::string UserName, UserEmail; // the commit identity
+    bool Loaded = false;                    // the first refresh arrived
+    unsigned Generation = 0;                // of the last refresh started
+    std::string UserName, UserEmail;        // the commit identity
+    CSalGitPullMode PullConfig = sgpmUnset; // pull.rebase / pull.ff of the effective configuration
     // history
     std::vector<CSalGitLogRecord> Commits;
     std::unique_ptr<CSalGitGraph> Graph = std::make_unique<CSalGitGraph>(10);
@@ -99,9 +117,13 @@ struct CGcTabRepo
         CGcRepoCtx c;
         c.Top = Paths.TopLevel;
         c.Untrusted = Untrusted;
+        if (Untrusted)
+            c.Neutralize = Neutralize;
         c.SafeDir = SafeDir;
-        c.Log = const_cast<CGcCommandLog*>(&Log);
+        c.Log = Log.get();
         c.Cancel = Cancel.get();
+        c.KeepLog = Log;
+        c.KeepCancel = Cancel;
         return c;
     }
     bool IsBare() const { return Paths.Bare; }
@@ -132,6 +154,7 @@ public:
         srRemote,
         srRemoteBranch,
         srStash,
+        srFilter, // the branch filter field (the edit Filter lies over it)
     };
     struct Row
     {
@@ -159,6 +182,9 @@ public:
     virtual bool ListClick(CGcList* l, int row, POINT client, bool dbl) override;
     virtual bool ListSelectable(CGcList* l, int row) override;
     virtual bool ListKey(CGcList* l, UINT vk) override;
+    virtual void ListScrolled(CGcList* l) override;
+    int FilterRow() const;
+    void PlaceFilter(); // the edit over its row (hidden while the row is scrolled away)
 };
 
 class CGcHistoryView : public CGcListOwner
@@ -210,8 +236,10 @@ public:
     virtual std::wstring ListEmptyText(CGcList* l) override;
     virtual std::wstring ListTooltip(CGcList* l, int row, POINT client) override;
     virtual void ListFocusChanged(CGcList* l, bool focus) override;
+    virtual void ListScrolled(CGcList* l) override;
     std::vector<CGcFileItem> Selected() const;
     void UpdateHeader();
+    int LaidOutCount = -1; // the row count the stacked layout sized the list for
 };
 
 class CGcDetailsView : public CGcWnd
@@ -306,7 +334,7 @@ public:
     bool CommitAmend = false, CommitSignOff = false, CommitNoVerify = false, CommitPush = false;
 
     // layout
-    int SidebarW = 220, LowerRatio = 400, FilesRatio = 400, StatusSplit = 500, CommitH = 150;
+    int SidebarW = 240, LowerRatio = 400, FilesRatio = 400, StatusSplit = 500, CommitH = 150;
     bool SidebarVisible = true;
     std::vector<CGcSplit> Splits;
     int DragSplit = -1;
@@ -316,10 +344,17 @@ public:
     void Layout();
     void ApplyView();
     HMENU MenuBar = NULL;
+    bool SidebarShownNow = true; // the last layout showed the sidebar (else the views' switch buttons show)
+    void UpdateViewSwitch();
+    HBRUSH MenuBarBrush = NULL; // the Light menu bar's background (bg.chrome); Dark uses the engine's brush
+    void PaintMenuBarLine();
     void BuildMenu();
     void UpdateMenu(HMENU popup);
     void UpdateToolbar();
     void UpdateStatusBar();
+    void NoteOps();             // GcFrameOpsRunning = the operations running now (FR-016)
+    bool ReadsStalled = false;  // a read printed nothing for 30 s (the band "Git does not answer")
+    void BackgroundFetchTick(); // Q045: the opt-in background fetch of the open repositories
     void UpdateBanner();
     void UpdateTitle();
     void UpdateTabs();
@@ -338,6 +373,10 @@ public:
     void OnCommand(int id, HWND from, int code);
     void Progress(int opId, const std::wstring& text, int percent);
     void EndProgress();
+    void UpdateCommitHint();
+    // the commit box gets a text from the program: a multi-line edit sends no EN_CHANGE for it, the
+    // counter, the ruler and the Commit button are updated here
+    void SetCommitText(const WCHAR* text);
     void ShowError(int opId, const std::wstring& message);
     void ShowInfo(const std::wstring& message);
     bool BeginOp(CGcTabRepo* repo, int opId);
@@ -352,6 +391,7 @@ public:
     int Box(const std::wstring& text, UINT type);
     void ShowDiff(const CGcFileItem& file, int kind, const std::string& a, const std::string& b);
     std::wstring AbsPath(const std::string& relU8) const;
+    std::wstring AbsPathIn(const CGcTabRepo* repo, const std::string& relU8) const;
     void NavigateTo(const std::string& oid, bool record = true);
     void SetView(int view);
     void FocusNextPane(bool back);
@@ -380,6 +420,8 @@ public:
     void JumpTo(const std::wstring& what);
     void OpenTerminal();
     void UpdateRuler();
+    bool CommitHasSummary() const;   // the message's first line has text
+    bool CommitSummaryShown = false; // what the Commit button's state was built for
     HMENU RecentMenu = NULL;
     void UpdateStatusFilterBar();
     void FillRecentMenu();
@@ -387,12 +429,13 @@ public:
     CGcFilesView* FilesFocus = nullptr; // the file list the Actions commands work on
     std::string CtxRef, CtxOid;         // the reference / commit of a context menu command
     HWND LastFocus = NULL;
-    RECT SidebarFilterRect = {0, 0, 0, 0}, CommitAvatarRect = {0, 0, 0, 0}, CommitBoxRect = {0, 0, 0, 0};
+    RECT CommitAvatarRect = {0, 0, 0, 0}, CommitBoxRect = {0, 0, 0, 0};
     std::wstring BannerKey;
     int ProgressPercent = -1;
 
     HACCEL Accel = NULL;
     bool ClosePending = false;
+    std::vector<std::pair<bool, std::wstring>> HeldPaths; // WM_GC_OPENPATH while a box was open (interactive, path)
     bool Unattended = false;
     int NextTabId = 1;
     std::shared_ptr<CGcCancel> CloneCancel; // a clone running (it has no tab yet)

@@ -24,7 +24,7 @@ struct CGcRepoSettings
     int Order = 0; // 0 date order, 1 ancestor (topo) order
     BOOL FirstParent = FALSE;
     BOOL ShowTags = TRUE;
-    int PullMode = 0; // 0 ask / merge, 1 rebase, 2 fast-forward only
+    int PullMode = 0; // when Git's configuration says nothing (Q049): 0 ask, 1 rebase, 2 fast-forward only, 3 merge
     BOOL StashBeforePull = FALSE;
     BOOL SignOff = FALSE;
     BOOL PushAfterCommit = FALSE;
@@ -52,7 +52,7 @@ struct CGcOptions
     // Commit
     BOOL CommitRuler = TRUE;
     // Remotes
-    BOOL AllowForcePush = FALSE;
+    BOOL AllowForcePush = TRUE; // FR-079, Q046: on by default (the lease kind only, never for protected branches)
     BOOL BackgroundFetch = FALSE;
     int BackgroundFetchMinutes = 10;
     BOOL QuickSync = FALSE; // Pull / Push / Fetch run without their dialog
@@ -68,7 +68,7 @@ struct CGcOptions
 struct CGcWindowState
 {
     WINDOWPLACEMENT Place = {0};
-    int SidebarWidth = 220;    // DIP
+    int SidebarWidth = 240;    // DIP (Rec4)
     int LowerRatio = 380;      // permille of the main area for the lower panes (History)
     int FilesRatio = 400;      // permille of the lower area for the changed files
     int StatusSplit = 500;     // permille: staged above unstaged (File Status)

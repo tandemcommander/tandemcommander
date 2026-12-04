@@ -4,6 +4,8 @@
 // gcform.cpp - run-time built dialogs of the Git window (see gcform.h).
 
 #include "precomp.h"
+#include <uxtheme.h>
+#include <vssym32.h>
 #include "gcwidgets.h"
 #include "gcform.h"
 
@@ -133,6 +135,104 @@ void CGcForm::OkCancel(const std::wstring& ok)
     Buttons.push_back({IDCANCEL, GcStr(IDS_BTN_CANCEL)});
 }
 
+// The page tabs of a form are painted here, flat (Fluent 2 "pivot": the page names on the dialog's
+// background, the selected one in the normal text colour with an accent bar under it, a line under
+// the row). The common control paints a white page and light tabs in Dark, which the core's dialog
+// theming does not reach; painting both themes alike keeps Light and Dark the same layout.
+static LRESULT CALLBACK GcfTabSubclass(HWND h, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
+{
+    switch (msg)
+    {
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PRINTCLIENT:
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps = {};
+        HDC dc = msg == WM_PAINT ? BeginPaint(h, &ps) : (HDC)wParam;
+        RECT c;
+        GetClientRect(h, &c);
+        HWND parent = GetParent(h);
+        // the strip is the first window of the form (its Tab order), so it lies above the page's
+        // fields: they are cut out of the painting, or the page's background covers them on every
+        // repaint of the strip (an empty Options page, review V2)
+        if (msg == WM_PAINT)
+            for (HWND s = GetWindow(parent, GW_CHILD); s != NULL; s = GetWindow(s, GW_HWNDNEXT))
+            {
+                if (s == h || !IsWindowVisible(s))
+                    continue;
+                RECT sr;
+                GetWindowRect(s, &sr);
+                MapWindowPoints(NULL, h, (POINT*)&sr, 2);
+                ExcludeClipRect(dc, sr.left, sr.top, sr.right, sr.bottom);
+            }
+        // the dialog's own background and text colours, as the core's theming gives them
+        HBRUSH bg = (HBRUSH)SendMessageW(parent, WM_CTLCOLORDLG, (WPARAM)dc, (LPARAM)parent);
+        if (bg == NULL)
+            bg = GetSysColorBrush(COLOR_BTNFACE);
+        FillRect(dc, &c, bg);
+        SendMessageW(parent, WM_CTLCOLORSTATIC, (WPARAM)dc, (LPARAM)h);
+        COLORREF text = GetTextColor(dc);
+        const CGcPalette& p = GcPal();
+        UINT dpi = GetDpiForWindow(h);
+        HFONT font = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+        int n = (int)SendMessageW(h, TCM_GETITEMCOUNT, 0, 0);
+        int sel = (int)SendMessageW(h, TCM_GETCURSEL, 0, 0);
+        bool focus = GetFocus() == h;
+        bool cues = (SendMessageW(h, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS) == 0;
+        int rowBottom = 0;
+        for (int i = 0; i < n; i++)
+        {
+            RECT r;
+            if (!SendMessageW(h, TCM_GETITEMRECT, i, (LPARAM)&r))
+                continue;
+            rowBottom = (std::max)(rowBottom, (int)r.bottom);
+            WCHAR buf[128] = {};
+            TCITEMW ti = {};
+            ti.mask = TCIF_TEXT;
+            ti.pszText = buf;
+            ti.cchTextMax = 127;
+            SendMessageW(h, TCM_GETITEMW, i, (LPARAM)&ti);
+            bool on = i == sel;
+            COLORREF tc = on ? text : (p.HC() ? text : p.Text2);
+            RECT tr = r;
+            GcText(dc, buf, tr, tc, font, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+            if (on)
+            {
+                int tw = GcTextWidth(dc, buf, font);
+                int bw = (std::max)(GcDip(16, dpi), tw - GcDip(8, dpi));
+                int cx = (r.left + r.right) / 2;
+                RECT bar = {cx - bw / 2, r.bottom - GcDip(3, dpi), cx + bw / 2, r.bottom};
+                GcRoundRect(dc, bar, GcDip(1, dpi), p.SelFocusBg, p.SelFocusBg, false);
+                if (focus && cues)
+                {
+                    RECT fr = {cx - tw / 2 - GcDip(4, dpi), r.top + GcDip(2, dpi), cx + tw / 2 + GcDip(4, dpi),
+                               r.bottom - GcDip(4, dpi)};
+                    GcFrame(dc, fr, p.FocusRing);
+                }
+            }
+        }
+        if (rowBottom > 0)
+            GcHLine(dc, c.left, c.right, rowBottom, p.Line);
+        if (msg == WM_PAINT)
+            EndPaint(h, &ps);
+        return 0;
+    }
+    case WM_SETFOCUS:
+    case WM_KILLFOCUS:
+    case WM_UPDATEUISTATE:
+    {
+        LRESULT r = DefSubclassProc(h, msg, wParam, lParam);
+        InvalidateRect(h, NULL, FALSE);
+        return r;
+    }
+    case WM_NCDESTROY:
+        RemoveWindowSubclass(h, GcfTabSubclass, 1);
+        break;
+    }
+    return DefSubclassProc(h, msg, wParam, lParam);
+}
+
 static void GcfAppendString(std::vector<WORD>& t, const wchar_t* s)
 {
     do
@@ -183,6 +283,7 @@ void CGcForm::Create()
     if (!Pages.empty())
     {
         TabCtl = make(WC_TABCONTROLW, L"", WS_TABSTOP | WS_CLIPSIBLINGS, 0, 2999);
+        SetWindowSubclass(TabCtl, GcfTabSubclass, 1, 0);
         for (size_t i = 0; i < Pages.size(); i++)
         {
             TCITEMW ti = {};
@@ -214,8 +315,7 @@ void CGcForm::Create()
             DWORD st = WS_TABSTOP | ES_AUTOHSCROLL | (f.Kind == gfkNumber ? ES_NUMBER : 0);
             f.Ctl = make(L"EDIT", f.Value, st, WS_EX_CLIENTEDGE, f.CtlId);
             SendMessageW(f.Ctl, EM_SETLIMITTEXT, 0x7FFFFFFE, 0);
-            if (!f.Cue.empty())
-                SendMessageW(f.Ctl, EM_SETCUEBANNER, FALSE, (LPARAM)f.Cue.c_str());
+            GcStyleField(f.Ctl, true, f.Cue);
             if (f.Kind == gfkFolder || f.Kind == gfkFile)
                 f.Button = make(L"BUTTON", GcStr(IDS_BTN_BROWSE), WS_TABSTOP | BS_PUSHBUTTON, 0, GCF_BROWSE_BASE + (int)i);
             break;
@@ -225,6 +325,7 @@ void CGcForm::Create()
                 f.LabelCtl = make(L"STATIC", f.Label, SS_LEFT, 0, -1);
             f.Ctl = make(L"EDIT", f.Value, WS_TABSTOP | ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL, WS_EX_CLIENTEDGE, f.CtlId);
             SendMessageW(f.Ctl, EM_SETLIMITTEXT, 0x7FFFFFFE, 0);
+            GcStyleField(f.Ctl, true, f.Cue);
             break;
         case gfkCombo:
         case gfkComboEdit:
@@ -256,6 +357,7 @@ void CGcForm::Create()
             if (!f.Label.empty())
                 f.LabelCtl = make(L"STATIC", f.Label, SS_LEFT, 0, -1);
             f.Ctl = make(L"LISTBOX", L"", WS_TABSTOP | WS_VSCROLL | WS_HSCROLL | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY, WS_EX_CLIENTEDGE, f.CtlId);
+            GcStyleField(f.Ctl, true, L"");
             for (const std::wstring& it : f.Items)
                 SendMessageW(f.Ctl, LB_ADDSTRING, 0, (LPARAM)it.c_str());
             break;
@@ -278,7 +380,7 @@ void CGcForm::Create()
     }
     for (size_t i = 0; i < Buttons.size(); i++)
     {
-        HWND b = make(L"BUTTON", Buttons[i].second, WS_TABSTOP | (i == 0 ? BS_DEFPUSHBUTTON : BS_PUSHBUTTON) | (i == 0 ? WS_GROUP : 0), 0,
+        HWND b = make(L"BUTTON", Buttons[i].second, WS_TABSTOP | ((int)i == DefaultIndex ? BS_DEFPUSHBUTTON : BS_PUSHBUTTON) | (i == 0 ? WS_GROUP : 0), 0,
                       Buttons[i].first);
         ButtonCtls.push_back(b);
     }
@@ -319,6 +421,7 @@ void CGcForm::Layout(UINT dpi)
     if (TabCtl != NULL)
     {
         SendMessageW(TabCtl, WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
+        SendMessageW(TabCtl, TCM_SETMINTABWIDTH, 0, 0); // a short label (Diff) is not padded to the default minimum: even gaps (V2-17)
         // the tab strip's height from a trial rectangle
         RECT tr = {0, 0, width - 2 * margin, dip(200)};
         MoveWindow(TabCtl, margin, margin, tr.right, tr.bottom, FALSE);
@@ -461,12 +564,25 @@ void CGcForm::Layout(UINT dpi)
         GetTextExtentPoint32W(dc, Buttons[i].second.c_str(), (int)Buttons[i].second.size(), &s);
         widths.push_back((std::max)(dip(88), (int)s.cx + dip(24)));
     }
+    auto isLeft = [&](size_t i)
+    { return std::find(LeftButtons.begin(), LeftButtons.end(), Buttons[i].first) != LeftButtons.end(); };
     for (int i = (int)ButtonCtls.size() - 1; i >= 0; i--)
     {
+        if (isLeft(i))
+            continue;
         bx -= widths[i];
         SendMessageW(ButtonCtls[i], WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
         MoveWindow(ButtonCtls[i], bx, y, widths[i], bh, FALSE);
         bx -= dip(8);
+    }
+    int lx = margin;
+    for (size_t i = 0; i < ButtonCtls.size(); i++)
+    {
+        if (!isLeft(i))
+            continue;
+        SendMessageW(ButtonCtls[i], WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
+        MoveWindow(ButtonCtls[i], lx, y, widths[i], bh, FALSE);
+        lx += widths[i] + dip(8);
     }
     y += bh + margin;
     SelectObject(dc, oldFont);
@@ -532,6 +648,23 @@ void CGcForm::Store()
             break;
         }
     }
+}
+
+void CGcForm::UpdateRequired()
+{
+    if (Required.empty() || ButtonCtls.empty())
+        return;
+    bool ok = true;
+    for (int i : Required)
+    {
+        std::wstring v = Get(i);
+        bool any = false;
+        for (wchar_t c : v)
+            if (!iswspace(c))
+                any = true;
+        ok = ok && any;
+    }
+    EnableWindow(ButtonCtls[0], ok);
 }
 
 std::wstring CGcForm::Get(int field)
@@ -629,12 +762,16 @@ INT_PTR CALLBACK CGcForm::DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
         f = (CGcForm*)lParam;
         SetWindowLongPtrW(hwnd, DWLP_USER, (LONG_PTR)f);
         f->Hwnd = hwnd;
+        SetPropW(hwnd, L"TcGit.Form", (HANDLE)1); // the frame cancels it when the plug-in closes (rule 143)
         SalamanderGeneral->MultiMonCenterWindow(hwnd, GetParent(hwnd), TRUE);
         f->Create();
         f->Layout(GetDpiForWindow(hwnd));
         SalamanderGeneral->MultiMonCenterWindow(hwnd, GetParent(hwnd), TRUE);
         SalamanderGeneral->ThemeApplyToDialog(hwnd);
         SplSetWindowTitleW(hwnd, f->Title.c_str());
+        if (f->OnInit)
+            f->OnInit(*f);
+        f->UpdateRequired();
         // the first input field gets the focus
         for (size_t i = 0; i < f->Fields.size(); i++)
         {
@@ -646,7 +783,7 @@ INT_PTR CALLBACK CGcForm::DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             }
         }
         if (!f->ButtonCtls.empty())
-            SetFocus(f->ButtonCtls[0]);
+            SetFocus(f->ButtonCtls[f->DefaultIndex >= 0 && f->DefaultIndex < (int)f->ButtonCtls.size() ? f->DefaultIndex : 0]);
         return FALSE;
     }
     case WM_NOTIFY:
@@ -654,6 +791,34 @@ INT_PTR CALLBACK CGcForm::DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
         {
             f->ShowPage((int)SendMessageW(f->TabCtl, TCM_GETCURSEL, 0, 0));
             return TRUE;
+        }
+        if (f != NULL && ((NMHDR*)lParam)->code == NM_CUSTOMDRAW && GcPal().Dark())
+        {
+            // Dark: the system's dark button theme writes a disabled push button's label almost as
+            // bright as an enabled one - the label drawn again in the disabled colour (V2-05)
+            NMCUSTOMDRAW* cd = (NMCUSTOMDRAW*)lParam;
+            HWND b = cd->hdr.hwndFrom;
+            WCHAR cls[16];
+            if (cd->dwDrawStage == CDDS_PREPAINT && !IsWindowEnabled(b) && GetClassNameW(b, cls, 16) > 0 &&
+                _wcsicmp(cls, L"Button") == 0 && ((DWORD)GetWindowLongPtrW(b, GWL_STYLE) & BS_TYPEMASK) <= BS_DEFPUSHBUTTON)
+            {
+                HTHEME th = OpenThemeData(b, L"Button");
+                if (th != NULL)
+                {
+                    DrawThemeBackground(th, cd->hdc, BP_PUSHBUTTON, PBS_DISABLED, &cd->rc, NULL);
+                    CloseThemeData(th);
+                }
+                WCHAR text[128];
+                GetWindowTextW(b, text, 128);
+                HGDIOBJ of = SelectObject(cd->hdc, (HFONT)SendMessageW(b, WM_GETFONT, 0, 0));
+                SetBkMode(cd->hdc, TRANSPARENT);
+                SetTextColor(cd->hdc, GcPal().TbDisabledText);
+                RECT tr = cd->rc;
+                DrawTextW(cd->hdc, text, -1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_HIDEPREFIX);
+                SelectObject(cd->hdc, of);
+                SetWindowLongPtrW(hwnd, DWLP_MSGRESULT, CDRF_SKIPDEFAULT);
+                return TRUE;
+            }
         }
         break;
     case WM_DPICHANGED:
@@ -676,7 +841,7 @@ INT_PTR CALLBACK CGcForm::DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             for (CGcField& fl : f->Fields)
                 if (fl.Ctl == (HWND)lParam && fl.Color != CLR_INVALID)
                 {
-                    SetTextColor((HDC)wParam, GcPal().Dark() ? GcPal().Warning : fl.Color);
+                    SetTextColor((HDC)wParam, fl.Color); // the palette colour of the theme (secondary text, a warning)
                     if (!handled)
                     {
                         SetBkMode((HDC)wParam, TRANSPARENT);
@@ -714,11 +879,16 @@ INT_PTR CALLBACK CGcForm::DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             if (!f->Creating && f->OnChange &&
                 (code == BN_CLICKED || code == EN_CHANGE || code == CBN_SELCHANGE || code == CBN_EDITCHANGE || code == LBN_SELCHANGE))
                 f->OnChange(*f, id - GCF_CTL_BASE);
+            if (!f->Creating && (code == EN_CHANGE || code == CBN_EDITCHANGE || code == CBN_SELCHANGE))
+                f->UpdateRequired();
             return TRUE;
         }
-        for (auto& b : f->Buttons)
-            if (b.first == id && (code == BN_CLICKED || code == 0))
+        for (size_t k = 0; k < f->Buttons.size(); k++)
+            if (f->Buttons[k].first == id && (code == BN_CLICKED || code == 0))
             {
+                // Enter reaches a disabled default button too: it waits for its fields
+                if (k < f->ButtonCtls.size() && !IsWindowEnabled(f->ButtonCtls[k]))
+                    return TRUE;
                 if (id != IDCANCEL && f->Validate && !f->Validate(*f, id))
                     return TRUE;
                 f->Store();
@@ -735,12 +905,14 @@ INT_PTR CALLBACK CGcForm::DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
         if (id == IDOK && !f->Buttons.empty())
         {
             // Enter: the default button
-            SendMessageW(hwnd, WM_COMMAND, MAKEWPARAM(f->Buttons[0].first, BN_CLICKED), 0);
+            int d = f->DefaultIndex >= 0 && f->DefaultIndex < (int)f->Buttons.size() ? f->DefaultIndex : 0;
+            SendMessageW(hwnd, WM_COMMAND, MAKEWPARAM(f->Buttons[d].first, BN_CLICKED), 0);
             return TRUE;
         }
         break;
     }
     case WM_DESTROY:
+        RemovePropW(hwnd, L"TcGit.Form");
         if (f != NULL)
         {
             if (f->Icon != NULL)
@@ -826,4 +998,19 @@ std::wstring GcPickFolder(HWND parent, const std::wstring& title, const std::wst
 std::wstring GcPickFile(HWND parent, const std::wstring& title, const std::wstring& start, bool save, const std::wstring& defName)
 {
     return GcPick(parent, title, start, false, save, defName);
+}
+
+bool GcAskAction(HWND owner, const std::wstring& text, const std::wstring& button, int icon, bool safeDefault)
+{
+    CGcForm form;
+    if (safeDefault)
+        form.DefaultIndex = 1;
+    form.Title = GcStr(IDS_PLUGINNAME);
+    form.IconKind = icon;
+    form.WidthDip = 460;
+    form.AddText(text);
+    form.AddButton(IDOK, button);
+    form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
+    CGcModalScope modal;
+    return form.Show(owner) == IDOK;
 }

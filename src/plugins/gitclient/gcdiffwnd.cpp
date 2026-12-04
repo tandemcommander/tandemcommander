@@ -8,6 +8,7 @@
 #include "gccmds.h"
 #include "gcops.h"
 #include "gcdiffwnd.h"
+#include "gcform.h"
 #include "../../common/salgitpatch.h"
 
 #define GC_DIFF_CLASS L"TandemGitClientDiff"
@@ -64,6 +65,7 @@ public:
     int AnchorRow = -1;
     bool Dragging = false;
     int Top = 0, ScrollX = 0, MaxTextW = 0;
+    int ScrollDepth = 0; // UpdateScroll nested by the size change a shown bar makes
     struct HitBtn
     {
         RECT R;
@@ -80,7 +82,8 @@ public:
     void Layout();
     void UpdateScroll();
     void Paint(HDC dc);
-    int RowH() const { return GcFonts(Dpi()).MonoH + Dip(5); }
+    // 22 px rows at 96 DPI: the hunk header's buttons get a 20 px click target (F31)
+    int RowH() const { return GcFonts(Dpi()).MonoH + Dip(7); }
     int VisibleRows() const;
     int TextLeft() const; // unified: the x where the code starts
     int RowAt(int y) const { return Top + y / (std::max)(1, RowH()); }
@@ -102,6 +105,19 @@ public:
 };
 
 static thread_local std::vector<CGcDiffWnd*>* GcDiffWnds = nullptr;
+static thread_local std::vector<CGcDiffWnd*>* GcDiffClosed = nullptr; // destroyed windows, objects not deleted yet
+
+void GcDiffWindowsFlushClosed()
+{
+    if (GcDiffClosed == nullptr)
+        return;
+    std::vector<CGcDiffWnd*> v;
+    v.swap(*GcDiffClosed);
+    delete GcDiffClosed;
+    GcDiffClosed = nullptr;
+    for (CGcDiffWnd* w : v)
+        delete w;
+}
 
 LRESULT CGcDiffBody::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
 {
@@ -278,7 +294,7 @@ void CGcDiffWnd::Load()
     bool untracked = Kind == 2 && File.Status == '?';
     if (untracked)
     {
-        a = {L"diff", L"--no-index", L"--no-ext-diff", L"--no-color", U};
+        a = {L"diff", L"--no-index", L"--no-ext-diff", L"--no-textconv", L"--no-color", U};
         if (IgnoreWs)
             a.push_back(L"-w");
         a.push_back(L"--");
@@ -289,9 +305,9 @@ void CGcDiffWnd::Load()
     {
         bool show = Kind == 0 && A.empty() && !B.empty() && Parent.empty();
         if (show)
-            a = {L"show", L"--format=", L"--no-ext-diff", L"--no-color", U, L"-M"};
+            a = {L"show", L"--format=", L"--no-ext-diff", L"--no-textconv", L"--no-color", L"--diff-merges=first-parent", U, L"-M"};
         else
-            a = {L"diff", L"--no-ext-diff", L"--no-color", U, L"-M"};
+            a = {L"diff", L"--no-ext-diff", L"--no-textconv", L"--no-color", U, L"-M"};
         if (IgnoreWs)
             a.push_back(L"-w");
         if (Kind == 1)
@@ -318,18 +334,28 @@ void CGcDiffWnd::Load()
     Loading = true;
     UpdateHeader();
     auto out = std::make_shared<CGcResult>();
+    auto parsed = std::make_shared<CSalGitDiff>();
     GcAsync(
-        HWindow, [ctx, a, out]()
-        { *out = GcRun(ctx.Make(a)); },
-        [this, gen, out, untracked]()
+        HWindow,
+        [ctx, a, out, parsed, untracked]()
+        {
+            *out = GcRun(ctx.Make(a));
+            // parsed here, not on the window's thread: a large diff does not freeze the window
+            if (out->Ok() || (untracked && out->Exit == 1 && !out->Out.empty()))
+            {
+                *parsed = SalGitParseUnifiedDiff(out->Out);
+                std::string().swap(out->Out);
+            }
+        },
+        [this, gen, out, parsed, untracked]()
         {
             if (gen != Gen)
                 return;
             Loading = false;
             Loaded = true;
-            bool ok = out->Ok() || (untracked && out->Exit == 1 && !out->Out.empty());
+            bool ok = out->Ok() || (untracked && out->Exit == 1);
             LoadError = ok ? std::wstring() : out->Message();
-            Diff = ok ? SalGitParseUnifiedDiff(out->Out) : CSalGitDiff();
+            Diff = ok ? std::move(*parsed) : CSalGitDiff();
             // one code page for the whole diff (Q043): UTF-8 when every line is valid UTF-8
             DecodedCp = CodePage == 1 ? CP_UTF8 : CodePage == 2 ? CP_ACP
                                               : CodePage == 3   ? CP_OEMCP
@@ -472,6 +498,11 @@ void CGcDiffWnd::UpdateHeader()
 {
     if (Header.HWindow == NULL)
         return;
+    // the state for the GUI probes of the feature (window properties, like the Git window's
+    // "TcGit.*"): row height in pixels, rows, selected changed lines
+    SetPropW(HWindow, L"TcGit.RowH", (HANDLE)(INT_PTR)RowH());
+    SetPropW(HWindow, L"TcGit.Rows", (HANDLE)(INT_PTR)Rows.size());
+    SetPropW(HWindow, L"TcGit.Sel", (HANDLE)(INT_PTR)SelectedCount());
     std::vector<CGcBandItem> items;
     CGcBandItem path;
     path.Kind = gbiLabel;
@@ -588,8 +619,16 @@ int CGcDiffWnd::TextLeft() const
 
 void CGcDiffWnd::UpdateScroll()
 {
-    if (Body.HWindow == NULL)
+    // the bars show only when there is something to scroll; showing one changes the client size,
+    // which calls this again (WM_SIZE): one nested pass settles it, no more
+    if (Body.HWindow == NULL || ScrollDepth > 1)
         return;
+    struct Depth
+    {
+        int& D;
+        Depth(int& d) : D(d) { D++; }
+        ~Depth() { D--; }
+    } depth(ScrollDepth);
     RECT r;
     GetClientRect(Body.HWindow, &r);
     int vis = VisibleRows();
@@ -597,7 +636,7 @@ void CGcDiffWnd::UpdateScroll()
     if (Top > maxTop)
         Top = maxTop;
     SCROLLINFO si = {sizeof(si)};
-    si.fMask = SIF_RANGE | SIF_PAGE | SIF_POS | SIF_DISABLENOSCROLL;
+    si.fMask = SIF_RANGE | SIF_PAGE | SIF_POS;
     si.nMin = 0;
     si.nMax = (std::max)(0, (int)Rows.size() - 1);
     si.nPage = vis;
@@ -696,9 +735,7 @@ void CGcDiffWnd::ApplySel(CSalGitPatchMode mode, const CSalGitLineSel& sel, int 
     {
         int n = SalGitSelectedChanges(Diff, sel);
         std::wstring q = hunkForText >= 0 ? GcStr(IDS_Q_DISCARDHUNK) : GcFormatStr(IDS_Q_DISCARDLINES, n);
-        CGcModalScope modal;
-        if (SalamanderGeneral->SalMessageBox(HWindow, GcU8(q).c_str(), GcU8(GcStr(IDS_PLUGINNAME)).c_str(),
-                                             MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
+        if (!GcAskAction(HWindow, q, GcStr(IDS_BTN_DISCARD), 2, true))
             return;
     }
     // the operation runs in the tab of the window
@@ -735,16 +772,15 @@ static std::wstring GcDiffExtract(const CGcRepoCtx& ctx, const std::string& rev,
         return std::wstring();
     std::wstring dir = std::wstring(tmp) + L"TandemGitClient";
     CreateDirectoryW(dir.c_str(), NULL);
-    dir += L"\\" + tag;
+    dir += L"\\" + GcW(SalGitTempLeafName(GcU8(tag)));
     CreateDirectoryW(dir.c_str(), NULL);
     std::string data;
+    // an empty 'path' = the side does not exist (compared with an empty file); a side that cannot be
+    // read is an error, never an empty file (review:449)
     if (!path.empty() && !GcCatFile(ctx, rev, path, &data))
-        data.clear(); // the side does not exist: compared with an empty file
-    std::string name = path.empty() ? std::string("(empty)") : path;
-    size_t sl = name.rfind('/');
-    if (sl != std::string::npos)
-        name = name.substr(sl + 1);
-    std::wstring file = dir + L"\\" + GcW(name);
+        return std::wstring();
+    std::wstring leaf = GcW(SalGitTempLeafName(path.empty() ? std::string("(empty)") : path));
+    std::wstring file = dir + L"\\" + (leaf.empty() ? std::wstring(L"file") : leaf);
     SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_NORMAL);
     HANDLE h = CreateFileW(file.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE)
@@ -777,7 +813,7 @@ void CGcDiffWnd::OpenComparator()
         leftRev = A.empty() ? Parent : A;
         rightRev = B.empty() ? "*" : B;
     }
-    std::wstring work = Frame->AbsPath(File.Path);
+    std::wstring work = Frame->AbsPathIn(repo, File.Path); // this window's repository, not the active tab's
     std::string path = File.Path;
     std::wstring tagL = GcW((leftRev.empty() ? std::string("index") : leftRev).substr(0, 10)) + L"-a";
     std::wstring tagR = GcW((rightRev.empty() ? std::string("index") : rightRev).substr(0, 10)) + L"-b";
@@ -1044,12 +1080,12 @@ void CGcDiffWnd::Paint(HDC dc)
                 {
                     std::wstring bt = GcStr(a.second);
                     int bw = GcTextWidth(dc, bt, fonts.Normal) + Dip(16);
-                    RECT br = {bx - bw, y + Dip(2), bx, y + rh - Dip(2)};
+                    RECT br = {bx - bw, y + 1, bx, y + rh - 1};
                     bool hot = HotBtn == (int)Buttons.size();
                     GcRoundRect(dc, br, Dip(4), hot ? p.Hover : p.BgContent, p.Line, true);
                     GcText(dc, bt, br, a.first == 2 ? p.Error : p.Link, fonts.Normal, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
                     Buttons.push_back({br, r.Hunk, a.first});
-                    bx = br.left - Dip(6);
+                    bx = br.left - Dip(12); // the destructive Discard apart from Stage
                 }
             }
             RECT tr = {Dip(8), y, bx - Dip(8), y + rh};
@@ -1065,15 +1101,17 @@ void CGcDiffWnd::Paint(HDC dc)
         else
             side(0, c.right, y, r.Hunk, r.Line, true, true);
     }
-    // the gutters' right edge
-    if (!Rows.empty())
+    // the gutters' right edge: along the line rows only, never across a hunk heading (V2-11)
+    for (int i = Top; i < (int)Rows.size(); i++)
     {
-        int gx = SideBySide ? numW + markW : 2 * numW;
-        int bottom = (std::min)((int)c.bottom, ((int)Rows.size() - Top) * rh);
-        GcVLine(dc, SideBySide ? numW : 2 * numW, 0, bottom, p.Line);
+        int ry = (i - Top) * rh;
+        if (ry >= c.bottom)
+            break;
+        if (Rows[i].Type == 'h' || Rows[i].Type == 'n')
+            continue;
+        GcVLine(dc, SideBySide ? numW : 2 * numW, ry, ry + rh, p.Line);
         if (SideBySide)
-            GcVLine(dc, half + numW, 0, bottom, p.Line);
-        (void)gx;
+            GcVLine(dc, half + numW, ry, ry + rh, p.Line);
     }
     if (Rows.empty() && Loading)
     {
@@ -1100,7 +1138,7 @@ LRESULT CGcDiffWnd::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
     case WM_GC_ASYNC:
     {
-        auto* fn = (std::function<void()>*)lParam;
+        auto* fn = GcTakeAsync(lParam);
         if (fn != nullptr)
         {
             (*fn)();
@@ -1252,21 +1290,30 @@ LRESULT CGcDiffWnd::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         DestroyWindow(HWindow);
         return 0;
     case WM_DESTROY:
+        GcDropQueuedAsync(HWindow);
+        for (const wchar_t* prop : {L"TcGit.RowH", L"TcGit.Rows", L"TcGit.Sel"})
+            RemovePropW(HWindow, prop);
         if (GcDiffWnds != nullptr)
         {
             auto it = std::find(GcDiffWnds->begin(), GcDiffWnds->end(), this);
             if (it != GcDiffWnds->end())
                 GcDiffWnds->erase(it);
+            if (GcDiffWnds->empty()) // the list is per thread: freed with its last window
+            {
+                delete GcDiffWnds;
+                GcDiffWnds = nullptr;
+            }
         }
         break;
     case WM_NCDESTROY:
     {
-        // deleted after the window procedure returned (StaticProc still uses the object)
-        CGcDiffWnd* self = this;
-        auto* fn = new std::function<void()>([self]()
-                                             { delete self; });
-        if (FrameHwnd == NULL || !PostMessageW(FrameHwnd, WM_GC_ASYNC, 0, (LPARAM)fn))
-            delete fn; // the Git window is closing: the object is left to the process
+        // deleted after the window procedure returned (StaticProc still uses the object): by a
+        // message to the Git window, or when the thread ends (the Git window was closing)
+        if (GcDiffClosed == nullptr)
+            GcDiffClosed = new std::vector<CGcDiffWnd*>;
+        GcDiffClosed->push_back(this);
+        GcPostAsync(FrameHwnd, []()
+                    { GcDiffWindowsFlushClosed(); });
         break;
     }
     }

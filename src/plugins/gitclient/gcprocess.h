@@ -22,8 +22,8 @@ struct CGcLogEntry
     std::string Command; // redacted
     DWORD Exit = 0;
     DWORD Ms = 0;
-    std::string Out; // first 256 KiB
-    std::string Err; // first 1 MiB
+    std::string Out; // first 16 KiB
+    std::string Err; // first 64 KiB
     bool Cancelled = false;
 };
 
@@ -75,6 +75,7 @@ struct CGcRun
     bool HasStdin = false;
     std::string Stdin;
     bool Untrusted = false;                                 // "-c core.fsmonitor=false" (until the user trusted the repo)
+    std::vector<std::wstring> Neutralize;                   // untrusted: "-c" values that switch the repo's programs off
     std::wstring SafeDirectory;                             // "-c safe.directory=<path>" (ownership: this time only)
     bool Background = false;                                // GCM_INTERACTIVE=never (background fetch)
     std::vector<std::pair<std::wstring, std::wstring>> Env; // extra variables
@@ -96,6 +97,7 @@ struct CGcResult
     DWORD Ms = 0;
     std::string Out;
     std::string Err;
+    bool OutCut = false; // stdout went past the run's OutLimit (Out holds its start only)
     bool Ok() const { return Started && !Cancelled && Exit == 0; }
     // Git's message for the error panel: stderr (redacted), else stdout, else the start error
     std::wstring Message() const;
@@ -103,6 +105,9 @@ struct CGcResult
 
 // runs git with the detected executable; any thread (not the UI thread for long commands)
 CGcResult GcRun(const CGcRun& run);
+// reads that printed nothing for 30 s and still run: the window reports "Git does not answer" with
+// Cancel (contracts/git-invocation.md); the reads are never stopped by the watchdog itself
+extern std::atomic<int> GcStalledReads;
 
 // the command line as shown in the log (redacted, UTF-8)
 std::string GcCommandText(const CGcRun& run);

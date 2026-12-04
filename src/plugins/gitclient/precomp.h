@@ -34,6 +34,7 @@
 #include <deque>
 #include <map>
 #include <set>
+#include <mutex>
 #include <memory>
 #include <functional>
 #include <algorithm>

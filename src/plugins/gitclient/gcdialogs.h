@@ -28,6 +28,7 @@ void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstri
 void GcNoRepoDialog(CGcFrame* f, const std::wstring& folder);
 // adds (or activates) the tab of a discovered repository; asks about the trust findings of a
 // repository opened for the first time (interactive)
+std::wstring GcFindingText(const CSalGitTrustFinding& fd); // a trust finding as one line
 void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& safeDir, const std::vector<CSalGitTrustFinding>& findings,
                   bool interactive);
 
@@ -75,7 +76,7 @@ bool GcPushDialog(CGcFrame* f, const std::string& branch, CGcPushReq* r);
 struct CGcPullReq
 {
     std::string Remote, Branch; // Branch "" = the upstream
-    int Mode = 0;               // 0 merge, 1 rebase, 2 fast-forward only
+    int Mode = sgpmUnset;       // CSalGitPullMode; sgpmUnset = fast-forward, else ask (Q049)
     bool Stash = false;
 };
 bool GcPullDialog(CGcFrame* f, CGcPullReq* r);
@@ -88,7 +89,8 @@ struct CGcFetchReq
 bool GcFetchDialog(CGcFrame* f, CGcFetchReq* r);
 
 // a branch / tag / ref from a list (Checkout..., Merge..., Rebase...): 'kinds' 1 local, 2 remote, 4 tags
-bool GcPickRefDialog(CGcFrame* f, int titleId, int promptId, int kinds, std::string* ref);
+// okId: the default button's text (0 = OK)
+bool GcPickRefDialog(CGcFrame* f, int titleId, int promptId, int kinds, std::string* ref, int okId = 0);
 // a new name for 'old' (branch rename) / a local name for a remote branch
 bool GcNameDialog(CGcFrame* f, int titleId, int labelId, const std::string& initial, std::string* name, bool* checkbox = nullptr,
                   int checkLabelId = 0);

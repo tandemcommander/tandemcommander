@@ -8,6 +8,7 @@
 #include "gccmds.h"
 #include "gcops.h"
 #include "gcform.h"
+#include "../../common/salsafereplace.h"
 
 // identity for the snapshot commits (they are never pushed; the user's identity may be unset)
 static void GcSnapshotEnv(CGcRun* run)
@@ -31,6 +32,26 @@ std::string GcRevParse(const CGcRepoCtx& ctx, const std::string& rev)
 }
 
 static std::atomic<int> GcSnapshotCounter{0};
+static std::wstring GcWinErrorText(DWORD code);
+static std::wstring GcLongPathW(const std::wstring& p);
+
+// A file standing where a parent folder of 'full' (below 'top') should be: Git deletes it to
+// restore the path (final review F1). Returns its name, "" when there is none.
+static std::wstring GcFileInPlaceOfFolder(const std::wstring& full, const std::wstring& top)
+{
+    std::wstring p = full;
+    for (;;)
+    {
+        size_t slash = p.find_last_of(L'\\');
+        if (slash == std::wstring::npos || slash + 1 <= top.size())
+            return std::wstring();
+        p.resize(slash);
+        DWORD a = GetFileAttributesW(p.c_str());
+        if (a == INVALID_FILE_ATTRIBUTES)
+            continue; // missing too: look further up
+        return (a & FILE_ATTRIBUTE_DIRECTORY) != 0 ? std::wstring() : p;
+    }
+}
 
 std::string GcMakeSnapshot(const CGcRepoCtx& ctx, const std::vector<std::string>& pathsIn, const std::string& op, std::wstring* err)
 {
@@ -41,9 +62,38 @@ std::string GcMakeSnapshot(const CGcRepoCtx& ctx, const std::vector<std::string>
         top += L'\\';
     for (const std::string& p : pathsIn)
     {
-        DWORD a = GetFileAttributesW((top + GcW(SalGitToWindowsPath(p))).c_str());
-        if (a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY) == 0)
+        std::wstring full = top + GcW(SalGitToWindowsPath(p));
+        if (full.size() >= 240 && full.compare(0, 4, L"\\\\?\\") != 0)
+            full = full.compare(0, 2, L"\\\\") == 0 ? L"\\\\?\\UNC\\" + full.substr(2) : L"\\\\?\\" + full;
+        DWORD a = GetFileAttributesW(full.c_str());
+        if (a == INVALID_FILE_ATTRIBUTES)
+        {
+            DWORD e = GetLastError();
+            if (e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND)
+            {
+                // a deleted file has nothing to keep - unless a file of the person's stands where
+                // its folder was (Git would delete it): refused, nothing is thrown away unkept
+                std::wstring blocker = GcFileInPlaceOfFolder(full, top);
+                if (blocker.empty())
+                    continue;
+                if (err != nullptr)
+                    *err = blocker + L": " + GcWinErrorText(ERROR_FILE_EXISTS);
+                return std::string();
+            }
+            if (err != nullptr) // cannot tell: nothing is thrown away unkept
+                *err = full + L": " + GcWinErrorText(e);
+            return std::string();
+        }
+        if ((a & FILE_ATTRIBUTE_DIRECTORY) == 0)
             paths.push_back(p);
+        else if (GetFileAttributesW((full + L"\\.git").c_str()) == INVALID_FILE_ATTRIBUTES)
+        {
+            // a folder of the person's where Git restores a file (it would delete the folder's
+            // files); a submodule (a folder with .git) is left alone by the restore and skipped
+            if (err != nullptr)
+                *err = full + L": " + GcWinErrorText(ERROR_DIRECTORY_NOT_SUPPORTED);
+            return std::string();
+        }
     }
     if (paths.empty())
         return std::string();
@@ -108,6 +158,83 @@ std::string GcMakeSnapshot(const CGcRepoCtx& ctx, const std::vector<std::string>
         return std::string();
     }
     return ref;
+}
+
+// the snapshot paths' bytes as they are now: a tree of their blob ids (`hash-object --no-filters`,
+// nothing written but the trees: `mktree --missing`); files that do not exist are left out (an
+// empty tree when none does); "" = could not be read
+static std::string GcContentTree(const CGcRepoCtx& ctx, const std::vector<std::string>& pathsIn)
+{
+    std::wstring top = ctx.Top;
+    if (!top.empty() && top.back() != L'\\')
+        top += L'\\';
+    std::vector<std::string> paths;
+    for (const std::string& p : pathsIn)
+    {
+        std::wstring full = GcLongPathW(top + GcW(SalGitToWindowsPath(p)));
+        DWORD a = GetFileAttributesW(full.c_str());
+        if (a == INVALID_FILE_ATTRIBUTES)
+        {
+            DWORD e = GetLastError();
+            if (e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND)
+                continue;
+            return std::string();
+        }
+        if ((a & FILE_ATTRIBUTE_DIRECTORY) == 0)
+            paths.push_back(p);
+    }
+    std::vector<CSalGitTreeEntry> files;
+    if (!paths.empty())
+    {
+        std::string in;
+        for (const std::string& p : paths)
+            in += p + "\n";
+        CGcRun hr = ctx.Make({L"hash-object", L"--no-filters", L"--stdin-paths"});
+        hr.HasStdin = true;
+        hr.Stdin = in;
+        CGcResult h = GcRun(hr);
+        std::vector<std::string> oids = SalGitLines(h.Out);
+        while (!oids.empty() && oids.back().empty())
+            oids.pop_back();
+        if (!h.Ok() || oids.size() != paths.size())
+            return std::string();
+        for (size_t i = 0; i < paths.size(); i++)
+            files.push_back({paths[i], "100644", oids[i]});
+    }
+    std::vector<CSalGitTreeEntry> trees;
+    std::string root;
+    std::vector<std::string> dirs = paths.empty() ? std::vector<std::string>{std::string()} : SalGitMktreeDirs(paths);
+    for (const std::string& d : dirs)
+    {
+        CGcRun mr = ctx.Make({L"mktree", L"-z", L"--missing"}, gccWrite);
+        mr.HasStdin = true;
+        mr.Stdin = SalGitMktreeInput(d, files, trees);
+        CGcResult m = GcRun(mr);
+        if (!m.Ok())
+            return std::string();
+        std::string oid = SalGitTrimEol(m.Out);
+        if (d.empty())
+            root = oid;
+        else
+            trees.push_back({d, "040000", oid});
+    }
+    return root;
+}
+
+// path -> blob id of a tree (recursive)
+static bool GcTreeIds(const CGcRepoCtx& ctx, const std::string& tree, std::map<std::string, std::string>* ids)
+{
+    CGcResult ls = GcRun(ctx.Make({L"ls-tree", L"-r", L"-z", L"--full-tree", GcW(tree)}));
+    if (!ls.Ok())
+        return false;
+    for (const std::string& rec : SalGitSplit(ls.Out, '\0'))
+    {
+        size_t tab = rec.find('\t');
+        size_t sp = tab != std::string::npos ? rec.rfind(' ', tab) : std::string::npos;
+        if (sp != std::string::npos)
+            (*ids)[rec.substr(tab + 1)] = rec.substr(sp + 1, tab - sp - 1);
+    }
+    return true;
 }
 
 void GcPruneSnapshots(const CGcRepoCtx& ctx)
@@ -186,6 +313,63 @@ static std::vector<std::string> GcRefMoves(const CGcRefState& a, const CGcRefSta
     return moves;
 }
 
+std::string GcNewStashToken()
+{
+    static std::atomic<unsigned> counter{0};
+    char buf[40];
+    sprintf_s(buf, "%llx%x", (unsigned long long)GetTickCount64(), (unsigned)++counter);
+    return buf;
+}
+
+CGcJobStep GcStashPushStep(const std::string& what, const std::string& token)
+{
+    CGcJobStep s;
+    s.Args = {L"stash", L"push", L"-m", GcW("Tandem Commander: before " + what + " #" + token)};
+    return s;
+}
+
+CGcJobStep GcStashPopStep(const std::string& token)
+{
+    CGcJobStep s;
+    s.PopStashToken = token;
+    return s;
+}
+
+std::vector<std::string> GcPathsLostByReset(const CGcRepoCtx& ctx, const std::string& target)
+{
+    std::vector<std::string> paths;
+    std::set<std::string> seen;
+    CGcResult d = GcRun(ctx.Make({L"diff", L"--name-only", L"-z", L"--no-renames", L"HEAD"}));
+    for (const std::string& p : SalGitSplit(d.Out, '\0'))
+        if (!p.empty() && seen.insert(p).second)
+            paths.push_back(p);
+    if (!target.empty())
+    {
+        // an untracked file the target has is overwritten by the reset
+        CGcResult o = GcRun(ctx.Make({L"ls-files", L"--others", L"-z"}));
+        std::set<std::string> others;
+        for (const std::string& p : SalGitSplit(o.Out, '\0'))
+            if (!p.empty())
+                others.insert(p);
+        if (!others.empty())
+        {
+            CGcResult t = GcRun(ctx.Make({L"ls-tree", L"-r", L"-z", L"--name-only", L"--full-tree", GcW(target)}));
+            for (const std::string& p : SalGitSplit(t.Out, '\0'))
+                if (others.count(p) != 0 && seen.insert(p).second)
+                    paths.push_back(p);
+        }
+    }
+    return paths;
+}
+
+std::string GcRemoteContaining(const CGcRepoCtx& ctx, const std::string& oid)
+{
+    if (oid.empty())
+        return std::string();
+    CGcResult r = GcRun(ctx.Make({L"for-each-ref", L"--count=1", L"--format=%(refname:short)", L"--contains", GcW(oid), L"refs/remotes"}));
+    return r.Ok() ? SalGitTrimEol(r.Out) : std::string();
+}
+
 CGcJobStep GcPathStep(std::vector<std::wstring> args, const std::vector<std::string>& paths)
 {
     CGcJobStep s;
@@ -221,6 +405,8 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
         CSalGitJournalEntry Entry;
         std::wstring SnapshotError;
         std::string Helper;
+        bool StashMoved = false;
+        bool StashKept = false; // the job failed with its stash (StashToken) still in the list
     };
     auto out = std::make_shared<COut>();
     auto shared = std::make_shared<CGcJob>(std::move(job));
@@ -236,18 +422,51 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 before = GcReadRefState(ctx);
                 out->Entry.IndexBefore = GcWriteIndexTree(ctx);
             }
-            if (!j.SnapshotPaths.empty())
+            std::vector<std::string> snapPaths = j.SnapshotPaths;
+            if (j.SnapshotPathsFn)
             {
-                out->Entry.Snapshot = GcMakeSnapshot(ctx, j.SnapshotPaths, j.Op, &out->SnapshotError);
+                std::set<std::string> have(snapPaths.begin(), snapPaths.end());
+                for (const std::string& p : j.SnapshotPathsFn(ctx))
+                    if (have.insert(p).second)
+                        snapPaths.push_back(p);
+            }
+            if (!snapPaths.empty())
+            {
+                out->Entry.Snapshot = GcMakeSnapshot(ctx, snapPaths, j.Op, &out->SnapshotError);
                 if (out->Entry.Snapshot.empty() && !out->SnapshotError.empty())
                     return; // nothing is thrown away without its snapshot
-                out->Entry.Files = (int)j.SnapshotPaths.size();
+                out->Entry.Files = (int)snapPaths.size();
             }
             if (!j.Snapshot.empty())
                 out->Entry.Snapshot = j.Snapshot;
             out->Res.Started = true;
-            for (const CGcJobStep& st : j.Steps)
+            for (const CGcJobStep& stIn : j.Steps)
             {
+                CGcJobStep st = stIn;
+                if (!st.VerifyRef.empty() && GcRevParse(ctx, st.VerifyRef) != st.VerifyOid)
+                {
+                    out->StashMoved = true; // the list changed since it was shown: nothing is done
+                    out->Res.Exit = 1;
+                    break;
+                }
+                if (!st.PopStashToken.empty())
+                {
+                    CGcResult l = GcRun(ctx.Make({L"stash", L"list", L"--format=%gd%x00%gs"}));
+                    std::string ref, tail = " #" + st.PopStashToken;
+                    for (const std::string& line : SalGitLines(l.Out))
+                    {
+                        size_t z = line.find('\0');
+                        if (z != std::string::npos && line.size() >= tail.size() &&
+                            line.compare(line.size() - tail.size(), tail.size(), tail) == 0)
+                        {
+                            ref = line.substr(0, z);
+                            break;
+                        }
+                    }
+                    if (ref.empty())
+                        continue; // nothing was put aside (the job's earlier result stays)
+                    st.Args = {L"stash", L"pop", GcW(ref)};
+                }
                 CGcRun run = ctx.Make(st.Args, j.Class);
                 run.Cancel = j.Class == gccWrite ? nullptr : cancel.get();
                 run.HasStdin = st.HasStdin;
@@ -262,13 +481,11 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                             return;
                         std::wstring text = GcW(p.Phase);
                         int pct = p.Percent;
-                        auto* fn = new std::function<void()>([f, id, text, pct]()
-                                                             {
+                        GcPostAsync(hwnd, [f, id, text, pct]()
+                                    {
                             CGcTabRepo* r = f->TabById(id);
                             if (r != nullptr && r->BusyOp != 0 && r == f->Repo())
                                 f->Progress(r->BusyOp, text, pct); });
-                        if (!PostMessageW(hwnd, WM_GC_ASYNC, 0, (LPARAM)fn))
-                            delete fn;
                     };
                 }
                 CGcResult r = GcRun(run);
@@ -278,14 +495,21 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 if (!r.Ok())
                     break;
             }
+            if (!out->Res.Ok() && !j.StashToken.empty())
+            {
+                CGcResult l = GcRun(ctx.Make({L"stash", L"list", L"--format=%gs"}));
+                out->StashKept = l.Out.find(" #" + j.StashToken) != std::string::npos;
+            }
             if (!out->Res.Ok() && GcIsAuthError(out->Res.Err))
                 out->Helper = GcReadConfigValue(ctx, L"credential.helper");
+            if (journal && !snapPaths.empty() && !out->Entry.Snapshot.empty())
+                out->Entry.FilesAfter = GcContentTree(ctx, snapPaths); // Undo's "nothing changed since" check
             if (journal)
             {
                 out->Entry.IndexAfter = GcWriteIndexTree(ctx);
                 out->Entry.RefMoves = GcRefMoves(before, GcReadRefState(ctx));
             }
-            if (!j.SnapshotPaths.empty())
+            if (!snapPaths.empty())
                 GcPruneSnapshots(ctx);
         },
         [f, id, out, shared]()
@@ -298,6 +522,14 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
             CGcResult& r = out->Res;
             if (!out->SnapshotError.empty())
                 r.Err = GcU8(out->SnapshotError), r.Exit = 1;
+            if (out->StashMoved)
+                r.Err = GcU8(GcStr(IDS_E_STASHMOVED)), r.Out.clear();
+            if (!r.Ok() && out->StashKept)
+                r.Err += "\n\n" + GcU8(GcStr(IDS_E_STASHKEPT)); // the changes put aside are still in the stash
+            // an operation outside the journal changed the repository: the last journaled one can
+            // no longer be undone safely (FR-098)
+            if (j.Op.empty() && r.Started)
+                repo->LastOpValid = false;
             if (!j.Op.empty() && r.Started)
             {
                 CSalGitJournalEntry e = out->Entry;
@@ -359,7 +591,25 @@ void GcJournalAdd(CGcTabRepo* repo, const CSalGitJournalEntry& e)
 {
     repo->LastOp = e;
     repo->LastOpValid = e.Result == "ok";
-    GcAppendFile(GcJournalFile(repo), SalGitJournalFormat(e) + "\n");
+    std::wstring file = GcJournalFile(repo);
+    GcAppendFile(file, SalGitJournalFormat(e) + "\n");
+    // the last 500 operations (storage contract, PRIVACY.md): checked when the file has grown
+    // past ~600 lines' worth, rewritten through a temporary file
+    WIN32_FILE_ATTRIBUTE_DATA fa;
+    if (file.empty() || !GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &fa) || fa.nFileSizeHigh != 0 ||
+        fa.nFileSizeLow < 600 * 200 || fa.nFileSizeLow > 64 * 1024 * 1024)
+        return;
+    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return;
+    std::string text(fa.nFileSizeLow, '\0');
+    DWORD rd = 0;
+    BOOL ok = ReadFile(h, &text[0], fa.nFileSizeLow, &rd, NULL) && rd == fa.nFileSizeLow;
+    CloseHandle(h);
+    bool trimmed = false;
+    std::string kept = ok ? SalGitJournalKeepLast(text, 500, &trimmed) : std::string();
+    if (trimmed)
+        GcWriteFileExact(file, kept); // a failure leaves the longer journal
 }
 
 static int GcOpNameId(const std::string& op)
@@ -409,6 +659,74 @@ bool GcCanUndo(CGcTabRepo* repo, std::wstring* name)
 }
 
 // the undo of one journal entry (worker); returns an error text, "" on success
+// a path the wide API takes at any length (a work tree may be deeper than MAX_PATH)
+static std::wstring GcLongPathW(const std::wstring& p)
+{
+    if (p.size() < 240 || p.compare(0, 4, L"\\\\?\\") == 0)
+        return p;
+    if (p.compare(0, 2, L"\\\\") == 0)
+        return L"\\\\?\\UNC\\" + p.substr(2);
+    return L"\\\\?\\" + p;
+}
+
+static std::wstring GcWinErrorText(DWORD code)
+{
+    WCHAR* buf = NULL;
+    FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, code, 0,
+                   (LPWSTR)&buf, 0, NULL);
+    std::wstring m = buf != NULL ? buf : L"";
+    if (buf != NULL)
+        LocalFree(buf);
+    while (!m.empty() && (m.back() == L'\n' || m.back() == L'\r'))
+        m.pop_back();
+    return m;
+}
+
+// writes 'bytes' as the file 'target' exactly: a temporary file next to it, then it takes the
+// target's place (salsafereplace.h, feature 105) - a failure leaves the target as it was
+std::wstring GcWriteFileExact(const std::wstring& target, const std::string& bytes)
+{
+    std::wstring t = GcLongPathW(target);
+    size_t slash = t.find_last_of(L'\\');
+    if (slash != std::wstring::npos)
+        SHCreateDirectoryExW(NULL, t.substr(0, slash).c_str(), NULL); // the folder of a removed file
+    WCHAR* tmp = NULL;
+    HANDLE h = INVALID_HANDLE_VALUE;
+    DWORD err = 0;
+    if (!SalCreateTempNextToW(t.c_str(), L"tcg", &tmp, &h, &err))
+        return target + L": " + GcWinErrorText(err);
+    DWORD w = 0;
+    BOOL ok = bytes.empty() || (WriteFile(h, bytes.data(), (DWORD)bytes.size(), &w, NULL) && w == bytes.size());
+    if (!ok)
+        err = GetLastError();
+    if (ok && !FlushFileBuffers(h))
+    {
+        ok = FALSE;
+        err = GetLastError();
+    }
+    CloseHandle(h);
+    std::wstring result;
+    if (ok)
+    {
+        BOOL existed = GetFileAttributesW(t.c_str()) != INVALID_FILE_ATTRIBUTES;
+        CSalReplaceResult r = SalReplaceWithTempW(t.c_str(), tmp, existed, FALSE, &err);
+        if (r == srrDone)
+        {
+            free(tmp);
+            return std::wstring();
+        }
+        if (r == srrLeftAtTemp)
+        {
+            result = target + L": " + GcWinErrorText(err) + L" (" + tmp + L")";
+            free(tmp);
+            return result; // the only copy of the content: kept
+        }
+    }
+    DeleteFileW(tmp);
+    free(tmp);
+    return target + L": " + GcWinErrorText(err);
+}
+
 static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry& e, const std::string& headBranch)
 {
     auto changed = [&]()
@@ -416,51 +734,150 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
         int id = GcOpNameId(e.Op);
         return GcFormatStr(IDS_E_UNDO_CHANGED, id != 0 ? GcStr(id).c_str() : L"", GcStr(IDS_L_UNDO_MOVED).c_str());
     };
-    auto run = [&](std::initializer_list<std::wstring> args)
+    auto runV = [&](const std::vector<std::wstring>& args)
     {
         CGcResult r = GcRun(ctx.Make(args, gccWrite));
         return r.Ok() ? std::wstring() : r.Message();
     };
-    auto indexBack = [&]() -> std::wstring
+    auto run = [&](std::initializer_list<std::wstring> args)
+    { return runV(std::vector<std::wstring>(args)); };
+    const std::string& op = e.Op;
+    // the reset's mode is the first word of its summary (an older entry has none: --keep)
+    std::string mode = op == "reset" ? e.Summary.substr(0, e.Summary.find(' ')) : std::string();
+    bool fileSnapshot = !e.Snapshot.empty() && op != "stash-drop";
+
+    // the snapshot's files ("<mode> blob <oid>\t<path>")
+    std::vector<std::pair<std::string, std::string>> snapFiles; // oid, path
+    if (fileSnapshot)
     {
-        if (e.IndexBefore.empty())
-            return std::wstring();
-        if (!e.IndexAfter.empty() && GcWriteIndexTree(ctx) != e.IndexAfter)
-            return changed();
-        return run({L"read-tree", GcW(e.IndexBefore)});
-    };
-    auto snapshotBack = [&]() -> std::wstring
-    {
-        if (e.Snapshot.empty())
-            return std::wstring();
-        // exactly the snapshot's files (a pathspec of the whole tree would delete the others)
-        CGcResult ls = GcRun(ctx.Make({L"ls-tree", L"-r", L"-z", L"--name-only", L"--full-tree", GcW(e.Snapshot)}));
+        CGcResult ls = GcRun(ctx.Make({L"ls-tree", L"-r", L"-z", L"--full-tree", GcW(e.Snapshot)}));
         if (!ls.Ok())
             return ls.Message();
-        if (ls.Out.empty())
-            return std::wstring();
-        CGcRun rr = ctx.Make({L"restore", L"--source=" + GcW(e.Snapshot), L"--worktree", L"--pathspec-from-file=-", L"--pathspec-file-nul"}, gccWrite);
-        rr.HasStdin = true;
-        // the paths are literal: every command runs with --literal-pathspecs
-        for (const std::string& p : SalGitSplit(ls.Out, '\0'))
-            if (!p.empty())
-                rr.Stdin += p + std::string(1, '\0');
-        CGcResult r = GcRun(rr);
-        return r.Ok() ? std::wstring() : r.Message();
+        for (const std::string& rec : SalGitSplit(ls.Out, '\0'))
+        {
+            size_t tab = rec.find('\t');
+            size_t sp = tab != std::string::npos ? rec.rfind(' ', tab) : std::string::npos;
+            if (sp != std::string::npos)
+                snapFiles.push_back({rec.substr(sp + 1, tab - sp - 1), rec.substr(tab + 1)});
+        }
+    }
+
+    // 1. nothing moved since the operation (FR-098): the index it left ...
+    bool touchesIndex = op == "stage" || op == "unstage" || op == "stop-tracking" || op == "discard" || op == "remove" ||
+                        op == "resolve" || op == "reset";
+    if (touchesIndex && !e.IndexAfter.empty() && GcWriteIndexTree(ctx) != e.IndexAfter)
+        return changed();
+    // ... and the files it restored or removed are as it left them: no edit since, no new file in
+    // a removed one's place - the undo never writes over later work (FR-096)
+    if (!snapFiles.empty() && !e.FilesAfter.empty())
+    {
+        // the snapshot's files (and any the operation created) hold exactly the bytes it left
+        std::map<std::string, std::string> after, now;
+        if (!GcTreeIds(ctx, e.FilesAfter, &after))
+            return changed();
+        std::set<std::string> all;
+        for (auto& f : snapFiles)
+            all.insert(f.second);
+        for (auto& kv : after)
+            all.insert(kv.first);
+        std::string cur = GcContentTree(ctx, std::vector<std::string>(all.begin(), all.end()));
+        if (cur.empty() || !GcTreeIds(ctx, cur, &now) || now != after)
+            return changed();
+    }
+    else if (!snapFiles.empty())
+    {
+        std::set<std::string> mine;
+        for (auto& f : snapFiles)
+            mine.insert(f.second);
+        CGcResult st = GcRun(ctx.Make({L"status", L"--porcelain=v1", L"-z", L"--untracked-files=all", L"--no-renames"}));
+        if (!st.Ok())
+            return st.Message();
+        for (const std::string& rec : SalGitSplit(st.Out, '\0'))
+            if (rec.size() > 3 && rec[1] != ' ' && mine.count(rec.substr(3)) != 0)
+                return changed(); // the work tree differs from the index (edited, deleted, new)
+        if (op == "remove")
+        {
+            std::wstring top = ctx.Top;
+            if (!top.empty() && top.back() != L'\\')
+                top += L'\\';
+            for (auto& f : snapFiles)
+                if (GetFileAttributesW(GcLongPathW(top + GcW(SalGitToWindowsPath(f.second))).c_str()) != INVALID_FILE_ATTRIBUTES)
+                    return changed(); // a file (perhaps ignored) took the removed one's place
+        }
+    }
+
+    auto writeFiles = [&]() -> std::wstring
+    {
+        // exactly the snapshot's bytes: `git restore` would pass them through the checkout
+        // conversion (core.autocrlf, eol attributes, filters)
+        std::wstring top = ctx.Top;
+        if (!top.empty() && top.back() != L'\\')
+            top += L'\\';
+        for (auto& f : snapFiles)
+        {
+            CGcResult sz = GcRun(ctx.Make({L"cat-file", L"-s", GcW(f.first)}));
+            if (!sz.Ok())
+                return sz.Message();
+            CGcRun br = ctx.Make({L"cat-file", L"blob", GcW(f.first)});
+            br.OutLimit = (size_t)_strtoui64(SalGitTrimEol(sz.Out).c_str(), NULL, 10) + 1;
+            CGcResult b = GcRun(br);
+            if (!b.Ok())
+                return b.Message();
+            if (b.Out.size() + 1 != br.OutLimit)
+                return GcW(f.second) + L": " + GcWinErrorText(ERROR_READ_FAULT); // never a cut file
+            std::wstring werr = GcWriteFileExact(top + GcW(SalGitToWindowsPath(f.second)), b.Out);
+            if (!werr.empty())
+                return werr;
+        }
+        return std::wstring();
     };
+    auto indexBack = [&]() -> std::wstring
+    { return e.IndexBefore.empty() ? std::wstring() : run({L"read-tree", GcW(e.IndexBefore)}); };
+
     std::wstring err;
-    if (e.Op == "stage" || e.Op == "unstage" || e.Op == "stop-tracking")
+    if (op == "stage" || op == "unstage" || op == "stop-tracking")
+        return indexBack();
+    if (op == "discard" || op == "remove")
     {
-        err = indexBack();
-        return err;
+        err = writeFiles();
+        if (err.empty() && !e.FilesAfter.empty())
+        {
+            // a file the operation created (the source of a staged rename, a staged deletion
+            // restored from HEAD) and nobody touched since (checked above) goes away again
+            std::map<std::string, std::string> after;
+            std::set<std::string> snapped;
+            for (auto& f : snapFiles)
+                snapped.insert(f.second);
+            std::wstring top = ctx.Top;
+            if (!top.empty() && top.back() != L'\\')
+                top += L'\\';
+            if (GcTreeIds(ctx, e.FilesAfter, &after))
+                for (auto& kv : after)
+                    if (snapped.count(kv.first) == 0)
+                        DeleteFileW(GcLongPathW(top + GcW(SalGitToWindowsPath(kv.first))).c_str());
+        }
+        return err.empty() ? indexBack() : err;
     }
-    if (e.Op == "discard" || e.Op == "remove" || e.Op == "resolve")
+    if (op == "resolve")
     {
-        err = snapshotBack();
-        if (err.empty())
-            err = indexBack();
-        return err;
+        // the conflict comes back: the file with its markers, the index entry unmerged again
+        // (Git keeps the conflict stages in the index's resolve-undo record)
+        err = writeFiles();
+        if (!err.empty() || snapFiles.empty())
+            return err;
+        std::vector<std::wstring> a = {L"update-index", L"--unresolve", L"--"};
+        for (auto& f : snapFiles)
+            a.push_back(GcW(f.second));
+        return runV(a);
     }
+    // a branch or a detached HEAD moved by the operation goes back to where it was
+    auto moveBack = [&](const std::string& oldOid) -> std::wstring
+    {
+        // a commit (and a soft or mixed reset) is undone softly: the changes stay in the index;
+        // the rest with --keep, which keeps local changes and refuses to overwrite them
+        bool soft = op == "commit" || op == "amend" || mode == "soft" || mode == "mixed";
+        return run({L"reset", soft ? L"--soft" : L"--keep", GcW(oldOid)});
+    };
     for (const std::string& m : e.RefMoves)
     {
         std::string name, oldOid, newOid;
@@ -468,12 +885,14 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
             continue;
         if (name == "HEAD")
         {
-            // a checkout: back to the previous branch / commit when HEAD is still where it went
             std::string cur = GcRevParse(ctx, "HEAD");
             std::string want = GcRevParse(ctx, newOid);
             if (!want.empty() && cur != want)
                 return changed();
-            err = run({L"checkout", L"--end-of-options", GcW(oldOid)});
+            if (op == "checkout" || op == "branch-create")
+                err = run({L"checkout", L"--end-of-options", GcW(oldOid)}); // back to the previous branch / commit
+            else
+                err = moveBack(oldOid); // a commit, merge, reset ... made on a detached HEAD
             if (!err.empty())
                 return err;
             continue;
@@ -498,21 +917,24 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
         {
             if (cur != newOid)
                 return changed();
-            // a commit is undone softly (its changes return to the index); the rest keeps local changes
-            bool soft = e.Op == "commit" || e.Op == "amend";
-            err = run({L"reset", soft ? L"--soft" : L"--keep", GcW(oldOid)});
+            err = moveBack(oldOid);
         }
         else
             err = run({L"update-ref", GcW(name), GcW(oldOid), GcW(newOid)});
         if (!err.empty())
             return err;
     }
-    if (e.Op == "stash-drop" && !e.Snapshot.empty())
+    if (op == "stash-drop" && !e.Snapshot.empty())
         return run({L"stash", L"store", L"-m", GcW(e.Summary), GcW(e.Snapshot)});
-    if (!e.Snapshot.empty())
-        err = snapshotBack();
-    if (err.empty() && e.Op == "reset")
-        err = indexBack();
+    if (op == "reset")
+    {
+        err = indexBack(); // what was staged before the reset (checked above: nothing moved)
+        if (err.empty())
+            err = writeFiles(); // a hard reset: the uncommitted changes it threw away
+        return err;
+    }
+    if (fileSnapshot)
+        err = writeFiles();
     return err;
 }
 
@@ -525,7 +947,26 @@ void GcUndoLast(CGcFrame* f)
         f->ShowInfo(GcStr(IDS_E_UNDO_NONE));
         return;
     }
-    if (f->Box(GcFormatStr(IDS_Q_UNDO, name.c_str()), MB_YESNO | MB_ICONQUESTION) != IDYES)
+    std::wstring question = GcFormatStr(IDS_Q_UNDO, name.c_str());
+    int icon = 3;
+    const std::string& lop = repo->LastOp.Op;
+    if (lop == "commit" || lop == "amend" || lop == "merge" || lop == "cherry-pick" || lop == "revert" || lop == "pull" ||
+        lop == "rebase")
+    {
+        CGcRepoCtx qctx = repo->Ctx();
+        for (const std::string& m : repo->LastOp.RefMoves)
+        {
+            std::string n, o, nw;
+            if (SalGitSplitRefMove(m, &n, &o, &nw) && !nw.empty() && !SalGitIsZeroOid(nw) &&
+                !GcRemoteContaining(qctx, nw).empty())
+            {
+                question += L"\n\n" + GcStr(IDS_Q_UNDOPUSHED);
+                icon = 2;
+                break;
+            }
+        }
+    }
+    if (!GcAskAction(f->HWindow, question, GcStr(IDS_BTN_UNDO), icon))
         return;
     CSalGitJournalEntry e = repo->LastOp;
     std::string headBranch = repo->HeadBranch;
@@ -588,6 +1029,100 @@ void GcSaveDraft(CGcTabRepo* repo)
         DeleteFileW(tmp.c_str());
 }
 
+// messages.txt: UTF-8, the messages separated by the character 0x1E (never in a message: Git keeps
+// control characters, but the commit box does not produce this one)
+static std::string GcReadSmallFile(const std::wstring& file)
+{
+    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return std::string();
+    LARGE_INTEGER sz;
+    std::string data;
+    if (GetFileSizeEx(h, &sz) && sz.QuadPart > 0 && sz.QuadPart < 4 * 1024 * 1024)
+    {
+        data.resize((size_t)sz.QuadPart);
+        DWORD r = 0;
+        if (!ReadFile(h, &data[0], (DWORD)data.size(), &r, NULL))
+            r = 0;
+        data.resize(r);
+    }
+    CloseHandle(h);
+    return data;
+}
+
+std::vector<std::wstring> GcLoadMessages(CGcTabRepo* repo)
+{
+    std::vector<std::wstring> r;
+    std::wstring dir = GcRepoDataFolder(repo->Paths.Identity);
+    if (dir.empty())
+        return r;
+    std::string data = GcReadSmallFile(dir + L"\\messages.txt");
+    size_t p = 0;
+    while (p < data.size() && r.size() < 20)
+    {
+        size_t e = data.find('\x1e', p);
+        if (e == std::string::npos)
+            e = data.size();
+        if (e > p)
+            r.push_back(GcW(data.substr(p, e - p)));
+        p = e + 1;
+    }
+    return r;
+}
+
+void GcRememberMessage(CGcTabRepo* repo, const std::wstring& message)
+{
+    if (message.find_first_not_of(L" \t\r\n") == std::wstring::npos || !GcSaveHistoryAllowed())
+        return;
+    std::wstring dir = GcRepoDataFolder(repo->Paths.Identity);
+    if (dir.empty())
+        return;
+    std::wstring m = message;
+    for (wchar_t& c : m)
+        if (c == 0x1e)
+            c = L' ';
+    std::vector<std::wstring> list = GcLoadMessages(repo);
+    list.erase(std::remove(list.begin(), list.end(), m), list.end());
+    list.insert(list.begin(), m);
+    if (list.size() > 20)
+        list.resize(20);
+    std::string out;
+    for (const std::wstring& x : list)
+    {
+        if (!out.empty())
+            out += '\x1e';
+        out += GcU8(x);
+    }
+    std::wstring file = dir + L"\\messages.txt", tmp = file + L".tmp";
+    HANDLE h = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return;
+    DWORD w;
+    BOOL ok = WriteFile(h, out.data(), (DWORD)out.size(), &w, NULL) && w == out.size();
+    CloseHandle(h);
+    if (!ok || !MoveFileExW(tmp.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING))
+        DeleteFileW(tmp.c_str());
+}
+
+void GcForgetAllMessages()
+{
+    std::wstring any = GcRepoDataFolder("0");
+    if (any.empty())
+        return;
+    std::wstring repos = any.substr(0, any.find_last_of(L'\\'));
+    RemoveDirectoryW(any.c_str()); // (made by the lookup above when it was new)
+    WIN32_FIND_DATAW fd;
+    HANDLE f = FindFirstFileW((repos + L"\\*").c_str(), &fd);
+    if (f == INVALID_HANDLE_VALUE)
+        return;
+    do
+    {
+        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && wcscmp(fd.cFileName, L".") != 0 && wcscmp(fd.cFileName, L"..") != 0)
+            DeleteFileW((repos + L"\\" + fd.cFileName + L"\\messages.txt").c_str());
+    } while (FindNextFileW(f, &fd));
+    FindClose(f);
+}
+
 std::wstring GcLoadDraft(CGcTabRepo* repo)
 {
     std::wstring dir = GcRepoDataFolder(repo->Paths.Identity);
@@ -618,24 +1153,58 @@ void GcShowCommandLog(CGcFrame* f)
     CGcTabRepo* repo = f->Repo();
     std::vector<CGcLogEntry> entries;
     if (repo != nullptr)
-        entries = repo->Log.Get();
+        entries = repo->Log->Get();
+    // the repository's folder is said once above the list; a command run elsewhere (a SUBST path,
+    // a submodule) keeps its folder in its row
+    std::wstring top = repo != nullptr ? repo->Paths.TopLevel : std::wstring();
+    std::string topPrefix = "[" + GcU8(top) + "] ";
     std::vector<std::wstring> items;
     for (auto it = entries.rbegin(); it != entries.rend(); ++it)
     {
         WCHAR t[32];
         swprintf_s(t, L"%02d:%02d:%02d", it->Time.wHour, it->Time.wMinute, it->Time.wSecond);
-        std::wstring line = std::wstring(t) + L"  " + GcFormatStr(IDS_L_LOGEXIT, (int)it->Exit, (int)it->Ms) + L"  " + GcW(it->Command);
+        std::string cmd = it->Command;
+        if (!top.empty() && cmd.size() >= topPrefix.size() &&
+            CompareStringOrdinal(GcW(cmd.substr(0, topPrefix.size())).c_str(), -1, GcW(topPrefix).c_str(), -1, TRUE) == CSTR_EQUAL)
+            cmd = cmd.substr(topPrefix.size());
+        std::wstring line = std::wstring(t) + L"  " + GcFormatStr(IDS_L_LOGEXIT, (int)it->Exit, (int)it->Ms) + L"  " + GcW(cmd);
         items.push_back(line);
     }
     CGcForm form;
     form.Title = GcStr(IDS_L_LOGTITLE);
     form.WidthDip = 760;
+    if (!top.empty())
+        form.AddText(GcFormatStr(IDS_L_LOGFOLDER, top.c_str()), GcPal().Text2);
     int list = form.AddList(std::wstring(), items, 12);
-    int detail = form.AddMultiEdit(std::wstring(), std::wstring(), 10);
+    form.Fields[list].Mono = true;
+    int detail = form.AddMultiEdit(GcStr(IDS_L_LOGOUTPUT), std::wstring(), 10);
     form.Fields[detail].Mono = true;
-    form.AddButton(IDOK, GcStr(IDS_P_CLOSE));
+    form.Fields[detail].Cue = GcStr(IDS_L_LOGPICK);
+    // Windows order: the commands on the left side of the row, the default (Close) at the right end
     form.AddButton(100, GcStr(IDS_P_COPY));
     form.AddButton(101, GcStr(IDS_L_CLEAR));
+    form.AddButton(IDOK, GcStr(IDS_P_CLOSE));
+    form.DefaultIndex = 2; // Close (V2-16)
+    form.OnInit = [&](CGcForm& fm)
+    {
+        HWND lb = fm.Fields[list].Ctl;
+        SendMessageW(fm.Fields[detail].Ctl, EM_SETREADONLY, TRUE, 0);
+        // a long command scrolls sideways instead of being cut
+        HDC dc = GetDC(lb);
+        HGDIOBJ of = SelectObject(dc, (HFONT)SendMessageW(lb, WM_GETFONT, 0, 0));
+        int widest = 0;
+        for (const std::wstring& s : items)
+        {
+            SIZE sz;
+            if (GetTextExtentPoint32W(dc, s.c_str(), (int)s.size(), &sz) && sz.cx > widest)
+                widest = sz.cx;
+        }
+        SelectObject(dc, of);
+        ReleaseDC(lb, dc);
+        SendMessageW(lb, LB_SETHORIZONTALEXTENT, widest + GcDip(8, GetDpiForWindow(lb)), 0);
+        // the default button is Close, wherever it stands in the row
+        SendMessageW(fm.Hwnd, DM_SETDEFID, IDOK, 0);
+    };
     auto detailOf = [entries](int sel)
     {
         if (sel < 0 || sel >= (int)entries.size())
@@ -673,7 +1242,7 @@ void GcShowCommandLog(CGcFrame* f)
         }
         if (button == 101 && repo != nullptr)
         {
-            repo->Log.Clear();
+            repo->Log->Clear();
             SendMessageW(fm.Fields[list].Ctl, LB_RESETCONTENT, 0, 0);
             fm.SetValue(detail, std::wstring());
             entries.clear();
