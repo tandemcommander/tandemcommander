@@ -35,7 +35,8 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
-| Plug-in interface 107/108/109/110, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432 |
+| Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS) | 449 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -7768,3 +7769,27 @@ a few early ones are out of sequence).
   toggle, first start); saltests 288,213 -> 288,226; two refute-first reviews (review 1: severity 2
   first title, severity 1 test buffer - both fixed; review 2: no defect). Owed to a person: another
   display scaling and the Release build by eye.
+- 449-git-client-plugin: **a new plug-in, the Git Client** - a graphical Git client in its own
+  window with SourceTree's layout (sidebar, *History* with the graph, *File Status* with the commit
+  box, repository tabs, a diff window), Fluent 2 icons, Light / Dark / High Contrast; opened by
+  **Ctrl+Shift+G** (or *Plugins > Git Client*) at the repository of the active panel's folder
+  (also through SUBST and from inside an archive). The browser-like tab keys' *Go to Shortcut*
+  moved to Ctrl+Shift+L. Specify + clarify (94 answers) with the maintainer, the rest autonomous
+  (decisions *(implement)* in the fix-log). Uses the system's `git.exe` (floor 2.41, detected,
+  path in the options) and Git LFS; untrusted repositories open with hooks, filters, fsmonitor and
+  external programs off; every argument list ends options with `--end-of-options`. Pure rules in
+  `salgitrules.h` / `salgitparse.h` / `salgitpatch.h` (saltests). Plug-in interface **111**
+  (`ViewFileW`, `EditFileW`, `OpenCommandShellW`, `CompareFilesW` queued for the idle main loop, `GetIconSet`). Traps: `--show-toplevel` fails in a
+  bare repository and in the git dir (discovery is two `rev-parse` calls); Undo of a discard must
+  write the snapshot's bytes, not `git restore` (autocrlf / filters change them); a multi-line edit
+  sends no `EN_CHANGE` for `WM_SETTEXT` (`SetCommitText`); completions posted to a closing window
+  leak unless registered (`GcPostAsync` / `GcFreePendingAsync`); `MIM_BACKGROUND` does nothing under
+  the themed Light menu bar (items owner-drawn); `CopyFromScreen` fails on the hidden desktop
+  (probes use `PrintWindow`); DeepL translates Git command names despite the context (the labels
+  are pinned English, Q089) and breaks plural texts (hand-written; the plug-in passes one
+  parameter). Probes I1-I4 green (fixtures `fixture@example.invalid`); saltests 288,226 ->
+  288,707; two visual reviews (42 + 19 findings) and four refute-first reviews (the last two found a
+  staged-rename Discard that overwrote the person's file at the source - fixed, probe row with a
+  negative control). 13 backlog items
+  `leftover:449`; owed to a person: 150 % / mixed DPI, real HTTPS / SSH remotes, a large clone,
+  a network share, High Contrast, the glossary (Q090).

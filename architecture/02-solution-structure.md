@@ -71,6 +71,7 @@ Each plugin produces a `.spl` file (DLL with Salamander Plugin extension).
 | diskmap | plugins/diskmap/vcxproj/diskmap.vcxproj | .spl | Disk space usage visualization |
 | filecomp | plugins/filecomp/vcxproj/filecomp.vcxproj | .spl | File comparison |
 | folders | plugins/folders/vcxproj/folders.vcxproj | .spl | Folder shortcuts |
+| gitclient | plugins/gitclient/vcxproj/gitclient.vcxproj | .spl | Git Client window (feature 449) |
 | renamer | plugins/renamer/vcxproj/renamer.vcxproj | .spl | Batch file renaming |
 
 #### Utility Plugins
@@ -119,6 +120,7 @@ only UI strings, dialogs, and menus.
 | lang_diskmap | diskmap |
 | lang_filecomp | filecomp |
 | lang_folders | folders |
+| lang_gitclient | gitclient |
 | lang_ftp | ftp |
 | lang_mmviewer | mmviewer |
 | lang_nethood | nethood |
