@@ -243,7 +243,7 @@ Verification: probes I1-I4 and the two refute-first reviews (fix-log *Probes*, *
 - [X] T186 Final whole-feature independent review (refute-first) across I1–I4 + core changes; fix confirmed findings (≤ 5 in the feature, ≥ 6 to the Inbox with `review:449`)
 - [X] T187 Backlog: Phase 2 and Later items as backlog items in area `git-client` with source `leftover:449` and the clarify answers as their `## Decisions`; person checks (glossary confirmation Q090, credential prompts, real network remotes, real keyboard keys) as lines of the *Manual checks owed before the next release* item
 - [X] T188 `specs/FEATURE-HISTORY.md` entry for 449 (index by area), `specs/449-git-client-plugin/closing-report.md`, final `fix-log.md`
-- [ ] T190 Enablement: `plugins.cfg` `gitclient=on` committed together with T181 (PRIVACY same change, 083) — `build.cmd full` and `build.cmd full release` green, saltests green; commit `[449] closing: Git Client enabled …`
+- [X] T190 Enablement: `plugins.cfg` `gitclient=on` committed together with T181 (PRIVACY same change, 083) — `build.cmd full` and `build.cmd full release` green, saltests green; commit `[449] closing: Git Client enabled …`
 - [ ] T191 Run end: `bin/backlog-loop.sh returning` per the implement skill step 9, fast-forward `main` locally to the branch (no push), release the run lock, delete the session cron job `371187b8`
 
 ---

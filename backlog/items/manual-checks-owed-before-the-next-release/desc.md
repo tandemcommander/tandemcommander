@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-03
+updated: 2026-12-04
 verified: -
 effort: M
 feature: -
@@ -129,6 +129,13 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Installer, unattended for all users (needs an elevated prompt): on a machine (or Windows Sandbox) without Tandem Commander run `tandemcommander-<version>-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG="%TEMP%\tc_silent.log"` from an elevated prompt - exit code 0, `Installation process succeeded` in the log, installed in `C:\Program Files\Tandem Commander` (the winget pre-submission check of `tools/winget/README.md`); then the same command over an installed 0.4.0 updates it in place; from a normal prompt the same command raises a UAC prompt (documented) (feature 447)
 - [ ] Installer, interactive on the real desktop in German (or any language other than English and Czech): no licence page, no disclaimer page, no *Ready to Install* page; the *Select Additional Tasks* page's button reads that language's *Install* (German *&Installieren*) and installs; the install-mode question (for me only / for all users) still appears on a fresh machine (feature 447)
 - [ ] Start-up with panel tabs on, Release build on the real desktop, at 100 % and at another display scaling (e.g. 150 %), restored and maximized: the window appears with both tab strips and nothing in it moves down afterwards - no jump of the panels' contents; with tabs off the panels start directly under their directory lines (feature 448)
+- [ ] Git Client (449) on the real desktop at 150 % display scaling, Light and Dark: Ctrl+Shift+G in a repository - sidebar, toolbar, History graph, File Status, commit box, the diff window and the Options / Repository Settings dialogs are sharp, nothing is cut or overlaps, the Dark theme has no light parts; move the window to a monitor of another scaling - it re-lays out.
+- [ ] Git Client (449) with a real HTTPS remote that needs a sign-in (GitHub or another host, Git Credential Manager): Fetch / Pull / Push - the credential manager asks once and the operation completes; with a wrong token the window explains the failure and names the credential helper; a clone URL with a password in it is refused.
+- [ ] Git Client (449) with an SSH remote whose key has a passphrase (no agent running): Fetch - note what happens (the passphrase cannot be asked yet: expected a clear error, not a hang; backlog `git-client-own-themed-dialog-for-passwords-and-ssh`).
+- [ ] Git Client (449) Clone of a large repository over the network, then *Cancel* during *Receiving objects*: the clone stops within a few seconds, the target folder is removed when the clone made it, an existing folder is kept.
+- [ ] Git Client (449) Discard of an untracked file in a repository on a network share (no Recycle Bin): the window asks *Delete permanently?* before anything is deleted; *Cancel* keeps the file. If the share gives no change notifications (some NAS), a file changed there from another computer appears in *File Status* within about 10 s while the window is in front.
+- [ ] Git Client (449) under Windows High Contrast (a contrast theme on, then off): the window, its dialogs and the diff window take the system colours, every text and focus mark is readable, nothing stays in the Light or Dark palette; switching back restores the theme without a restart (the hidden desktop cannot switch contrast themes).
+- [ ] Git Client (449) translations: confirm the glossary of `specs/449-git-client-plugin/contracts/ui-layout.md` (Q090: Git command names English, the descriptive nouns per language) and read the machine-translated texts of your languages in `translations/<lang>/gitclient.slt` against it (DeepL kept its own words in sentences, e.g. de "Zweig", nl "tak", es "confirmación"; the labels and the plural / menu texts are pinned in `translations/ui-overrides.json`).
 
 ## Log
 
@@ -171,3 +178,5 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-01 — added to Steps
 - 2026-12-02 — added to Steps
 - 2026-12-03 — feature 448: one check added
+- 2026-12-04 — added to Steps
+- 2026-12-04 — feature 449: seven Git Client checks added (High Contrast, the glossary and the translations)

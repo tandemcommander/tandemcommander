@@ -84,7 +84,7 @@ affected — in `CLAUDE.md`.
 src/                   All source code (~2,224 files)
   common/              Shared libraries and headers
     dep/               Third-party libs (zlib, bzip2, sqlite, fmt, wil...)
-  plugins/             31 plugins (archive, viewer, utility, network)
+  plugins/             32 plugins (archive, viewer, utility, network, Git)
     shared/            Shared plugin build infrastructure
   vcxproj/             VS solution (salamand.sln) and project files
   lang/                English resources for main app
@@ -158,7 +158,7 @@ the build when they differ or a licence entry is conditional.
 
 **Plugin build policy**: `plugins.cfg` in the repository root decides
 which plugins are compiled and shipped (`name=on|off`, one line per
-plugin; currently 20 on / 11 off). Every `build.cmd` run validates the
+plugin; currently 21 on / 11 off). Every `build.cmd` run validates the
 file, builds only enabled plugins (via a generated solution filter
 `src\vcxproj\salamand.gen.slnf`, gitignored), and removes outputs of
 disabled plugins. See `specs/007-plugin-build-policy/`.
@@ -186,7 +186,7 @@ Alternative scripts in `src\vcxproj\`: `build.cmd` (simple), `rebuild.cmd` (inte
 
 ## Key Facts
 
-- **79 projects** in salamand.sln (1 main app, 31 plugins, 32 lang
+- **81 projects** in salamand.sln (1 main app, 32 plugins, 33 lang
   modules, 6 helper libs, 3 utilities, 2 shell exts, 3 setup, 1 other;
   the `salspawn` helper left in feature 084, `7zwrapper` in feature 087)
 - **Plugin set is policy-driven**: 8 obsolete plugins were removed in

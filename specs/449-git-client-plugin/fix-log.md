@@ -27,8 +27,9 @@ limit.
   restored after), then the closing change (T186 final review, T188 FEATURE-HISTORY and closing
   report, T190 closing commit with `gitclient=on`, T191 ff `main`, lock, cron).
 - 2026-12-04: T186 done (final review R1-R9 and the review of its fixes F1-F8, all fixed; probes
-  rerun), T188 done (FEATURE-HISTORY entry, `closing-report.md`). Next: the I1-I4 commit, then
-  T190 (closing commit, `build.cmd full release`) and T191.
+  rerun), T188 done (FEATURE-HISTORY entry, `closing-report.md`); I1-I4 committed (`d90dc5b2`);
+  `build.cmd full release` green; the closing commit turns the plug-in on. Last: T191 (ff `main`,
+  lock release, cron deleted).
 
 ## Phases
 
@@ -46,7 +47,7 @@ limit.
 | translations, help, PRIVACY, changelog | done (gitclient `.slt` 2026-12-04) |
 | visual review | rounds 1 and 2 done |
 | independent reviews | I1, I2-I4, the final one (T186) and the review of its fixes done |
-| close (FEATURE-HISTORY, closing report, ff main) | - |
+| close (FEATURE-HISTORY, closing report, ff main) | done 2026-12-04 |
 
 ## Measurements
 

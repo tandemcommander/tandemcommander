@@ -281,6 +281,19 @@ Last triaged: 2026-12-01
 | [A WebView2 helper-process exit closes the web viewers and drops the keeper](items/a-webview2-helper-process-exit-closes-the-web-viewers-and/desc.md) | bug | 4 | webview | manual | 2026-12-03 |
 | [F3 shows an empty viewer window for about 10 s before the content appears](items/prohlizec-souboru-pomaly/desc.md) | bug | 5 | webview | github#38 | 2026-12-03 |
 | [The rendering-engine keeper leaves SmartScreen reputation checking on](items/the-rendering-engine-keeper-leaves-smartscreen-reputation/desc.md) | bug | 4 | webview | manual | 2026-12-03 |
+| [Git Client: Clean of untracked files and a Recovery view](items/git-client-clean-of-untracked-files-and-a-recovery-view/desc.md) | feature | 5 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: compact toolbar and Open in New Window for a repository tab](items/git-client-compact-toolbar-and-open-in-new-window-for-a/desc.md) | improvement | 2 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: Git LFS locks](items/git-client-git-lfs-locks/desc.md) | feature | 2 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: image diff, syntax colouring and LFS content in diffs](items/git-client-image-diff-syntax-colouring-and-lfs-content-in/desc.md) | feature | 2 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: interactive rebase and squash merge](items/git-client-interactive-rebase-and-squash-merge/desc.md) | feature | 5 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: Later ideas (Git-flow, three-way merge editor, bisect, subtrees, custom actions, hosting, Git in the panels)](items/git-client-later-ideas-git-flow-three-way-merge-editor/desc.md) | decision | 0 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: "No staging" File Status mode](items/git-client-no-staging-file-status-mode/desc.md) | improvement | 2 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: own themed dialog for passwords and SSH passphrases](items/git-client-own-themed-dialog-for-passwords-and-ssh/desc.md) | feature | 5 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: per-commit author override](items/git-client-per-commit-author-override/desc.md) | improvement | 2 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: pinned repositories and remote URL commands](items/git-client-pinned-repositories-and-remote-url-commands/desc.md) | improvement | 2 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: remote branch rename, stash rows in the graph, patches and archive](items/git-client-remote-branch-rename-stash-rows-in-the-graph/desc.md) | improvement | 2 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: Search view, file history and blame](items/git-client-search-view-file-history-and-blame/desc.md) | feature | 5 | git-client | leftover:449 | 2026-12-04 |
+| [Git Client: submodule and worktree management](items/git-client-submodule-and-worktree-management/desc.md) | feature | 5 | git-client | leftover:449 | 2026-12-04 |
 
 ## Parked
 

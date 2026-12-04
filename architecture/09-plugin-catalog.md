@@ -26,12 +26,12 @@ are the user-facing strings from each plugin's English language resources
 | Archivers (extract-only) | 8 | tar, unarj, uncab, unchm, unlha, unmime, unole, unrar |
 | Disk image browsers | 2 | uniso, unfat |
 | File viewers | 5 | pictview, ieviewer, mmviewer, peviewer, dbviewer |
-| File tools | 5 | filecomp, renamer, checksum, splitcbn, diskmap |
+| File tools | 6 | filecomp, renamer, checksum, splitcbn, diskmap, gitclient |
 | Network / remote access | 3 | ftp, winscp, nethood |
 | Portable devices | 2 | wmobile, portables |
 | System & integration | 5 | regedt, undelete, folders, automation, checkver |
 | SDK examples | 3 | demoplug, demoview, demomenu |
-| **Total** | **36** | |
+| **Total** | **37** | |
 
 Integration models used by the categories:
 
@@ -95,7 +95,7 @@ Standalone viewer windows for specific file formats (`FUNCTION_VIEWER`).
 | **peviewer** | Display information about Portable Executable files such as EXE, DLL, etc. | Headers, sections, imports/exports. |
 | **dbviewer** | Display dBase, FoxPro and CSV database files. | Tabular data viewer (DBF/CSV). |
 
-## File tools (5)
+## File tools (6)
 
 Commands invoked from the Plugins menu that operate on selected files;
 no panel or viewer integration.
@@ -107,6 +107,7 @@ no panel or viewer integration.
 | **checksum** | SFV, MD5, SHA-1, SHA-256, and SHA-512 checksum verifier and calculator. | |
 | **splitcbn** | Split and combine files. | Splits files to media-sized chunks and rejoins them. |
 | **diskmap** | Displays a treemap of files on your disk. | Visual disk-space usage map. |
+| **gitclient** | Git Client: a window for the Git repository of the panel's folder (Ctrl+Shift+G) - status, staging, commits, history graph, branches, remotes, merge / rebase / conflicts, stashes, Git LFS. | Feature 449. Runs the installed Git for Windows (2.41+); a window of its own (not a panel or viewer); uses the interface-111 services (`ViewFileW`, `CompareFilesW`, `GetIconSet`). |
 
 ## Network / remote access (3)
 
@@ -173,6 +174,7 @@ Flags declared in each plugin's `SetBasicPluginData()` call
 | diskmap | | | | | | ✔ | | | |
 | filecomp | | | | | ✔ | ✔ | | | |
 | folders | | | | | | | | ✔ | |
+| gitclient | | | | | ✔ | ✔ | | | |
 | ftp | | | | | ✔ | ✔ | | ✔ | |
 | ieviewer | | | | | | ✔ | ✔ | | |
 | mmviewer | | | | | | ✔ | ✔ | | |
@@ -203,7 +205,7 @@ Flags declared in each plugin's `SetBasicPluginData()` call
 `ENABLE_DYNAMICMENUEXT`.
 
 Plugins with no flags at all (demomenu) or only configuration flags
-(checksum, checkver, diskmap, filecomp, renamer, splitcbn, automation)
+(checksum, checkver, diskmap, filecomp, gitclient, renamer, splitcbn, automation)
 integrate purely through menu items registered in `Connect()`.
 
 ## Build / dependency caveats

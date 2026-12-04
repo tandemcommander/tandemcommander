@@ -10,6 +10,15 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
+## [Unreleased]
+
+- **Git Client: a window for your Git repositories** (feature 449).
+  - **Before:** Tandem Commander showed files only; work with a Git repository meant a separate program or the command line.
+  - **Now:** **Ctrl+Shift+G** (or *Plugins > Git Client*) opens the Git window for the repository of the folder in the active panel. Its layout is the one Git users know: a sidebar with branches, remotes, tags, stashes and submodules; *File Status* with staged and unstaged files and a commit box; *History* with the commit graph, filters and search; repository tabs. You stage, unstage and discard files, hunks and single lines, commit (amend, sign-off, recent messages, a saved draft), switch, create, rename and delete branches and tags, fetch, pull, push (force push only with lease, after a confirmation, never for a protected branch) and clone; merge, rebase, cherry-pick and revert with a conflict view (Use Mine, Use Theirs, the merge tool, Continue, Abort); stash; reset in each mode. Diffs open in their own window (unified or side by side) or in File Comparator. Every operation that throws away work keeps a snapshot first and *Edit > Undo* takes the last operation back, refusing when anything changed since. Git LFS is supported (track, untrack, fetch, pull, checkout, prune). A repository from an untrusted place opens safely: its hooks, filters and other programs it names do not run until you trust it. Light and Dark follow the program, with Fluent icons. The window uses Git for Windows (2.41 or newer) installed on the computer.
+  - **Limitation:** no Git built into the program - Git for Windows must be installed; interactive rebase, file history and blame, LFS locks, submodule and worktree management and Git status in the panels are not part of this version.
+  - **Changed:** with browser-like tab shortcuts on, *Go to Shortcut* (the target of the focused .lnk file) moves from Ctrl+Shift+G to **Ctrl+Shift+L**, so that Ctrl+Shift+G opens the Git window in every setting.
+  - **For maintainers:** the plug-in is `src/plugins/gitclient` (on in `plugins.cfg`); the plug-in interface is version 111 (a plug-in window opens a file in the viewer or the editor, a folder in the Command Shell, two files in File Comparator, and asks for the icon set). Pure rules in `src/common/salgitrules.h` with saltests checks; probes `specs/449-git-client-plugin/probe/`.
+
 ## [0.4.0] — 2026-11-26
 
 **Build 197.** Feature release. Tandem Commander now also comes as a portable

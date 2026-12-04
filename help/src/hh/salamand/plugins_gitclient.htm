@@ -1,0 +1,145 @@
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<title>Git Client</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Tandem Commander: Using Plugins</div>
+<div class="page">
+<h1>Git Client</h1>
+
+<p>The Git Client plugin is a graphical Git client in its own window: the history of a
+repository with its commit graph, the changes of the working tree, staging and committing,
+branches, tags, stashes, remotes and Git LFS. It uses the Git installed in Windows (the command
+<code>git</code>, from Git for Windows); it does not bring its own Git. Settings of the plugin
+are described in <a href="configuration_gitclient.htm">Git Client Configuration</a>.</p>
+
+<h4>Opening the Git Window</h4>
+<p>Press <b>Ctrl+Shift+G</b> (or choose <i>Plugins/Git Client/Open Git Window</i>). The window
+opens the repository of the folder shown in the active panel, at the repository's root; for a
+submodule or a nested repository the innermost one. When the panel shows an archive, the
+repository of the folder that contains the archive opens. When the panel's folder is in no
+repository, a repository folder focused in the panel opens. Otherwise the window offers the
+recent repositories, <i>Open Repository</i>, <i>Clone</i> and <i>Initialize Repository</i>.</p>
+<p>One Git window holds a tab for each open repository (<b>Ctrl+T</b> opens another one,
+<b>Ctrl+W</b> closes a tab, <b>Ctrl+Tab</b> switches). The window and its tabs are restored the
+next time it opens.</p>
+
+<h4>The Window</h4>
+<dl>
+<dt>Toolbar</dt>
+<dd>Commit, Pull, Push, Fetch, Branch, Merge, Stash and Tag on the left; Refresh, Terminal,
+Show in Panel and Settings on the right. The badges on Pull and Push show how many commits
+the branch is behind and ahead of its upstream.</dd>
+<dt>Sidebar</dt>
+<dd><i>File Status</i> and <i>History</i>, then the branches, tags, remotes and stashes of
+the repository with a filter field. Double-click checks out a branch or applies a stash;
+<b>F2</b> renames a branch, <b>Delete</b> deletes the selected branch, tag or stash (with a
+question); the context menu offers the other operations.</dd>
+<dt>History (Ctrl+2)</dt>
+<dd>The commits with their graph, description, date, author and commit id; the uncommitted
+changes as the first row. The filters above the list search by text, author and branch.
+Below are the selected commit's details and its changed files. Selecting commits and files
+reads no file contents; <b>Ctrl+D</b> or a double-click opens the diff window.</dd>
+<dt>File Status (Ctrl+1)</dt>
+<dd>The staged files above the unstaged ones, with <i>Stage All</i>, <i>Stage Selected</i>,
+<i>Unstage All</i> and <i>Unstage Selected</i>, and the commit box below.</dd>
+<dt>Diff window</dt>
+<dd>A file's changes, unified or side by side. In the working tree you can stage, unstage or
+discard a hunk or selected lines. <i>External Compare</i> opens the File Comparator.</dd>
+</dl>
+
+<h4>Committing</h4>
+<p>Write the summary (the first line) and the description in the commit box and press
+<b>Ctrl+Enter</b> (<b>Ctrl+Shift+Enter</b> stages all changes first). The box offers
+<i>Amend last commit</i>, <i>Sign off</i> and <i>Push after commit</i>. The author is the
+repository's Git identity; when none is set, the window asks for it and names the file it
+writes. An unfinished message is kept when the window closes.</p>
+
+<h4>Remotes</h4>
+<p><i>Fetch</i> (<b>Ctrl+Shift+F</b>), <i>Pull</i> (<b>Ctrl+Shift+L</b>) and <i>Push</i>
+(<b>Ctrl+Shift+P</b>) show a dialog with their options. Pull follows the repository's Git
+configuration (<code>pull.rebase</code>, <code>pull.ff</code>); when it says nothing, a
+fast-forward runs without a question and, when the branches have diverged, the window asks
+whether to merge or rebase and remembers the answer for the repository. A push the remote
+refused because it has new commits is explained and offers <i>Pull</i>. A force push always
+uses a lease bound to the remote commit the window last saw, after a question that lists the
+commits the remote branch loses; it is never offered for a protected branch. Credentials are
+asked for by Git's credential helper (for example Git Credential Manager), never by the
+plugin, which stores no passwords.</p>
+
+<h4>Branches, Merging and Conflicts</h4>
+<p>The commit context menu of History offers <i>Checkout</i>, <i>Branch</i>, <i>Tag</i>,
+<i>Merge</i>, <i>Rebase</i>, <i>Cherry Pick</i> (several commits are applied oldest first),
+<i>Reset</i> (Soft, Mixed, Keep or Hard) and <i>Reverse Commit</i>. Rewriting commits that are
+already pushed (Rebase, Reset) asks first and lists them. During a merge, rebase, cherry-pick
+or revert a band shows the state with <i>Continue</i>, <i>Abort</i> and, for a rebase,
+<i>Skip</i>; the conflicted files are at the top of File Status, where <i>Resolve</i> offers
+<i>Use Mine</i>, <i>Use Theirs</i>, the File Comparator and the merge tool configured in
+Git.</p>
+
+<h4>Safety</h4>
+<ul>
+<li>Before Discard, Reset Hard, Use Mine / Theirs and similar operations the plugin stores the
+files they throw away as a snapshot, so <i>Edit/Undo</i> (<b>Ctrl+Z</b>) can bring them back.
+Undo also moves a branch back after a reset, a commit or a branch operation.</li>
+<li>Untracked files are moved to the Recycle Bin, never deleted.</li>
+<li>A repository opened for the first time whose configuration would run programs (filters,
+hooks, helpers) is shown with a band: until you trust it, the plugin runs Git with those
+programs switched off (<i>Open Safely</i>).</li>
+<li>Closing Tandem Commander while a Git operation runs asks whether to wait for it; a running
+Git command is never stopped.</li>
+</ul>
+
+<h4>Git LFS</h4>
+<p>When Git LFS is installed, the <i>Repository/Git LFS</i> menu tracks and untracks patterns
+and fetches, pulls, checks out and prunes LFS content. A repository that uses LFS while LFS is
+not installed shows a band, and operations that would store pointers as file content are
+refused.</p>
+
+<h4>Keyboard</h4>
+<table class="keys">
+<tr><td>F5</td><td>Refresh</td></tr>
+<tr><td>Ctrl+1 / Ctrl+2</td><td>File Status / History</td></tr>
+<tr><td>Ctrl+Enter / Ctrl+Shift+Enter</td><td>Commit / Stage All and Commit</td></tr>
+<tr><td>Ctrl+Shift+C</td><td>The commit box</td></tr>
+<tr><td>Ctrl+Shift++ / Ctrl+Shift+-</td><td>Stage / Unstage the selected files</td></tr>
+<tr><td>Ctrl+Shift+R</td><td>Discard the selected changes</td></tr>
+<tr><td>Ctrl+D</td><td>Show Diff</td></tr>
+<tr><td>F3 / F4</td><td>View / Edit the file</td></tr>
+<tr><td>Ctrl+Shift+F / L / P</td><td>Fetch / Pull / Push</td></tr>
+<tr><td>Ctrl+Shift+B / M / T / S</td><td>Branch / Merge / Tag / Stash</td></tr>
+<tr><td>Ctrl+Shift+U</td><td>Checkout</td></tr>
+<tr><td>Ctrl+Shift+,</td><td>Repository Settings</td></tr>
+<tr><td>Ctrl+Shift+O</td><td>Open Repository</td></tr>
+<tr><td>Ctrl+T / Ctrl+W / Ctrl+Tab</td><td>New tab / Close tab / Next tab</td></tr>
+<tr><td>Ctrl+J</td><td>Find in History</td></tr>
+<tr><td>Alt+Left / Alt+Right</td><td>Back / Forward in History</td></tr>
+<tr><td>Ctrl+Z</td><td>Undo the last operation</td></tr>
+<tr><td>Shift+Alt+T</td><td>Terminal in the repository</td></tr>
+<tr><td>F6 / Shift+F6</td><td>Next / previous pane</td></tr>
+</table>
+
+<h4>Remarks</h4>
+<p>The window's <i>Help</i> menu opens the command log (every Git command the window ran, with
+its output; passwords in addresses are hidden) and the Git and Git LFS documentation on
+git-scm.com and git-lfs.com. The plugin sends nothing over the network itself: Git connects to
+the remotes when you fetch, pull, push or clone, or, when you turn it on, in the background
+fetch.</p>
+
+<h4>See Also</h4>
+<p>
+<a href="configuration_gitclient.htm">Git Client Configuration</a><br />
+<a href="plugins_using.htm">Using Plugins</a>
+</p>
+
+</div>
+<div class="footer">&#169; 2026 Pavel Stupka</div>
+</div>
+</body>
+</html>

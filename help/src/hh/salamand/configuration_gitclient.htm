@@ -1,0 +1,83 @@
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<title>Git Client Configuration</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Tandem Commander: Using Plugins</div>
+<div class="page">
+<h1>Git Client Configuration</h1>
+
+<p>The <a href="plugins_gitclient.htm">Git Client</a> has two kinds of settings: the options
+of the plugin, which apply to every repository, and the settings of one repository.</p>
+
+<h4>Options</h4>
+<p>Open them with <i>Edit/Options</i> in the Git window or with <i>Options/Plugin
+Configuration/Git Client</i> in Tandem Commander.</p>
+<dl>
+<dt>General</dt>
+<dd><i>Refresh automatically when files change</i>; <i>Reopen the repository tabs of the last
+session</i>; the number of recent repositories remembered. The Git section shows the Git found
+in Windows and its version; <i>Detect Again</i> looks for it again after you install or update
+Git for Windows.</dd>
+<dt>History</dt>
+<dd>How many commits load at once (more load when you scroll to the end); whether dates are
+commit or author dates and whether they are shown as relative times.</dd>
+<dt>Diff</dt>
+<dd>Unified or side-by-side view, lines of context, tab width, ignoring and showing
+whitespace.</dd>
+<dt>Commit</dt>
+<dd>The 50 / 72 character guides in the commit message; the size above which staging a file
+asks first.</dd>
+<dt>Remotes</dt>
+<dd><i>Pull, push and fetch without their dialogs</i> when the branch has an upstream;
+<i>Remove remote branches that no longer exist</i> on fetch; <i>Allow force push (with
+lease)</i> - a force push is never offered for a protected branch; <i>Fetch the remotes in the
+background</i> every given number of minutes (off by default; a background fetch never asks for
+a password, never changes your branches and does not run for a repository opened safely).</dd>
+<dt>Advanced</dt>
+<dd>How long the safety snapshots taken before Discard, Reset Hard and similar operations are
+kept, and how many are always kept.</dd>
+</dl>
+
+<h4>Repository Settings</h4>
+<p><i>Repository/Repository Settings</i> (<b>Ctrl+Shift+,</b>) holds the settings of the
+repository of the active tab:</p>
+<ul>
+<li><i>Pull</i>: what Pull does when the branches have diverged - ask, merge, rebase or
+fast-forward only. When the repository's Git configuration (<code>pull.rebase</code>,
+<code>pull.ff</code>) chooses, the dialog says so and the configuration wins. <i>Stash local
+changes first</i> puts uncommitted changes aside for the pull and brings them back.</li>
+<li><i>Commit</i>: push after commit and sign-off defaults.</li>
+<li><i>Safety</i>: the protected branches (patterns separated by semicolons, for example
+<code>main;release/*</code>) - they are never force-pushed and never deleted on the remote;
+file extensions for which large files never ask before staging.</li>
+<li><i>Remotes</i> adds, edits and removes remotes. A password typed as part of an address is
+refused; Git's credential helper keeps passwords.</li>
+<li><i>Identity</i> sets <code>user.name</code> and <code>user.email</code> for this
+repository (the dialog names the file it writes).</li>
+</ul>
+
+<h4>Remarks</h4>
+<p>The options and the list of recent repositories with their settings are stored with Tandem
+Commander's configuration in the registry, under <i>Plugins Configuration\Git Client</i>.
+Commit message drafts, the undo journal and the message history are kept in Tandem Commander's
+data folder; the safety snapshots are kept inside each repository as references under
+<code>refs/tandem/safety/</code>, which Git never pushes unless you push them by name.</p>
+
+<h4>See Also</h4>
+<p>
+<a href="plugins_gitclient.htm">Git Client</a><br />
+<a href="plugins_config.htm">Configuring Plugins</a>
+</p>
+
+</div>
+<div class="footer">&#169; 2026 Pavel Stupka</div>
+</div>
+</body>
+</html>

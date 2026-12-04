@@ -11,7 +11,9 @@ web link. The exception is the check for a new version: unless you turn it
 off, the program asks GitHub about once a day, when it starts, which version
 of Tandem Commander is the latest, and when there is a newer one it downloads
 that version's installer from GitHub, so that you can install it with one click,
-or installs it right away if you choose so (see *Checking for a new version*). What it
+or installs it right away if you choose so (see *Checking for a new version*). If you turn
+it on, the Git Client also fetches from your repositories' remotes in the background (off by
+default, see *Git Client*). What it
 stores — settings, history and, if you choose, saved passwords — stays in
 your Windows user profile; the portable edition keeps it in its own folder
 instead and downloads no update (see *Portable edition*).
@@ -141,6 +143,35 @@ address it sends when you log in anonymously (by default the placeholder
 plain text. Connection logs are kept in memory only
 and disappear when the program closes, unless you save or copy a log
 yourself.
+
+### Git Client
+
+The Git Client plugin keeps its options, the list of recently opened repositories (their path,
+an identifier of the folder, when you last used them, the trust decision you made for each and
+its per-repository settings such as the pull mode and the protected branches) and the
+repository tabs to reopen with the other settings in the registry. The list and the tabs follow
+*Save history* and are removed by *Clear History*.
+
+In `%LOCALAPPDATA%\Tandem Commander\Git Client\repos` it keeps, in one folder per repository
+(named by an identifier, not by the path): the commit message you have not committed yet
+(`draft.txt`, deleted after the commit), the last 20 commit messages you used (`messages.txt`,
+only with *Save history* on, deleted by *Clear History*) and a journal of the last 500
+operations it ran there (`journal.log`: the operation, when, the commits, branches and file
+counts it changed and, for a commit, the first line of its message), which *Undo* uses.
+
+Inside each repository, before an operation that throws away uncommitted changes (Discard,
+Reset Hard, Skip, Abort and similar), it keeps a safety snapshot of those files as Git
+references under `refs/tandem/safety/` (in the repository's own `.git` folder; Git never pushes
+them unless you push them by name). Snapshots older than the days set in the options are
+deleted, except the last ones the options keep.
+
+Some commands write where you ask them to: *Identity* writes `user.name` and `user.email` into
+the repository's Git configuration or, when you choose *for all repositories*, into your global
+Git configuration (`.gitconfig` in your profile); *Trust this folder* adds a `safe.directory`
+line to your global Git configuration; *Ignore* adds a line to `.gitignore` or
+`.git\info\exclude`; *Git LFS: Install* runs `git lfs install`, which writes Git LFS's filter
+settings into the configuration you choose. To view or compare a version of a file, the plugin
+writes a temporary copy into `%TEMP%\TandemGitClient`.
 
 ### Crash reports
 
@@ -394,6 +425,18 @@ you do:
   pictview.com.
 - **E-mail** — **Files → Email** passes the selected files to your e-mail
   program; nothing is sent until you send the message there.
+- **Git Client** — the plugin runs Git (Git for Windows, installed separately) on your
+  computer. Git connects to a repository's remote servers when you fetch, pull, push or clone,
+  and Git LFS when you fetch, pull or push large files; they receive what Git and Git LFS send
+  them, as when you run those commands yourself. Names and passwords for those servers are
+  handled by Git and its credential helper (for example Git Credential Manager); the plugin
+  stores none and refuses a remote address with a password written in it. With *Fetch the
+  remotes in the background* turned on (off by default, **Options → Remotes** of the plugin), it
+  runs `git fetch` every few minutes, as you set, for each open repository that has remotes and
+  that you did not open safely; such a fetch never asks for a name or password and changes
+  only the remote branches (and adds the tags they bring), never your own branches or files. The plugin's help links open the
+  documentation of Git (git-scm.com) and of Git LFS (git-lfs.com) in your web browser when you
+  click them; both belong to third parties.
 
 When you open a phone or camera in the program, the Portables plugin
 identifies itself to the device as "Windows Portable Devices for Tandem
@@ -422,6 +465,10 @@ Commander" with the plugin's version number.
   your computer; they are separate programs with their own behaviour. To find
   them, *Archivers Autoconfiguration* reads where they are installed (their
   registry entries and the Program Files folders); nothing is sent anywhere.
+- **Git and Git LFS**, which the Git Client plugin runs, are separate programs installed
+  separately, with their own configuration, credential helpers and behaviour (including hooks
+  and filters a repository defines, which the plugin switches off for a repository you open
+  safely).
 - **Plugins from other sources** are not covered by this statement.
 
 ## Optional components
@@ -457,7 +504,8 @@ same program, with these differences in what it stores:
   (`settings\Backups`), the default place for exported configurations, the
   PictView wallpaper picture (`settings\PictView_Wallpaper.bmp`) and the
   background PictView remembers (`settings\PictView wallpaper.ini`, instead
-  of the three `Prev...` values). *Set as Wallpaper* still changes the
+  of the three `Prev...` values), and the Git Client's commit drafts, recent messages and
+  journals (`settings\Git Client`). *Set as Wallpaper* still changes the
   Windows desktop background, as you asked; while the picture is on a drive
   that is removed, Windows cannot show it. *Options → Import Configuration*
   keeps a copy of the file you choose as `settings\import.reg` until the next
@@ -479,6 +527,9 @@ same program, with these differences in what it stores:
   it keeps no `Updates` folder.
 - **No Explorer integration and no jump list**: the program registers no
   shell extension and creates no taskbar jump list.
+- **Git's own files are Git's**: the Git Client's safety snapshots stay inside each
+  repository, and what Git writes (your global Git configuration, its credential helper) is
+  where Git keeps it, outside the portable folder.
 
 Windows itself, as for any program you run, can record that the program ran
 (for example its list of recently used programs and its prefetch files). When
@@ -535,7 +586,11 @@ entry. It leaves in place:
      copied elsewhere;
    - in your temporary folder (`%TEMP%`), delete leftover files and folders
      whose names start with `SAL`, `PACK` or `MFL` and end with `.tmp`, if
-     there are any.
+     there are any, and the folder `TandemGitClient`;
+   - in a Git repository you used with the Git Client, its safety snapshots can be removed
+     with `git for-each-ref --format="delete %(refname)" refs/tandem/ | git update-ref --stdin`;
+     the settings the plugin wrote into your Git configuration at your request (identity,
+     `safe.directory`) are removed with `git config`.
 
 The taskbar jump list is kept by Windows and is not removed by these steps.
 
