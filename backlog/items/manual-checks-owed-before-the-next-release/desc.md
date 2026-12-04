@@ -136,6 +136,8 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Git Client (449) Discard of an untracked file in a repository on a network share (no Recycle Bin): the window asks *Delete permanently?* before anything is deleted; *Cancel* keeps the file. If the share gives no change notifications (some NAS), a file changed there from another computer appears in *File Status* within about 10 s while the window is in front.
 - [ ] Git Client (449) under Windows High Contrast (a contrast theme on, then off): the window, its dialogs and the diff window take the system colours, every text and focus mark is readable, nothing stays in the Light or Dark palette; switching back restores the theme without a restart (the hidden desktop cannot switch contrast themes).
 - [ ] Git Client (449) translations: confirm the glossary of `specs/449-git-client-plugin/contracts/ui-layout.md` (Q090: Git command names English, the descriptive nouns per language) and read the machine-translated texts of your languages in `translations/<lang>/gitclient.slt` against it (DeepL kept its own words in sentences, e.g. de "Zweig", nl "tak", es "confirmación"; the labels and the plural / menu texts are pinned in `translations/ui-overrides.json`).
+- [ ] Regression probes of the shared WebView2 host on the build with feature 450, with **no** Tandem Commander running (each refuses otherwise), through `tools/run_on_hidden_desktop.ps1`: `specs/262-codeview-code-tables/probe/cvtab262_probe.ps1`, `specs/408-mdview-code-copy/probe/copy408_probe.ps1`, `specs/424-webview-dpi-awareness/probe/dpi424_probe.ps1`, `specs/430-mdview-reload/probe/reload430_probe.ps1` with `-Exe build\tandemcommander\Debug_x64\tandemcommander.exe` - every row as in the probe's `result_after*.txt` (feature 450 changed what every web view applies; the run could not drive them while the maintainer's instance ran)
+- [ ] F3 on a machine (or network) whose DNS answers slowly - ideally the reporter of GitHub #38: a small .txt and a .md show their content at once (well under a second), every time; with the previous version installed side by side and started first, the wait is back until it ends (feature 450)
 
 ## Log
 
@@ -180,3 +182,5 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-03 — feature 448: one check added
 - 2026-12-04 — added to Steps
 - 2026-12-04 — feature 449: seven Git Client checks added (High Contrast, the glossary and the translations)
+- 2026-12-04 — added to Steps
+- 2026-12-04 — feature 450: two checks added (WebView2 regression probes 262/408/424/430, F3 with a slow DNS)

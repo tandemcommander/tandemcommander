@@ -37,7 +37,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS) | 449 |
-| WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430 |
+| WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
 | PictView | 105, 111, 120, 267, 427, 440 |
@@ -7793,3 +7793,28 @@ a few early ones are out of sequence).
   negative control). 13 backlog items
   `leftover:449`; owed to a person: 150 % / mixed DPI, real HTTPS / SSH remotes, a large clone,
   a network share, High Contrast, the glossary (Q090).
+- 450-prohlizec-souboru-pomaly: **F3 showed an empty Code / Markdown Viewer window for seconds**
+  (GitHub #38) - with the engine kept ready (default) every view waited on a name lookup of the
+  made-up host (`codeview.invalid`, cut at 2 s) and its address went to SmartScreen, against
+  `PRIVACY.md`. Cause: the keeper's hidden controller set no setting; reputation checking left at
+  its default `TRUE` on one controller acts on the other web views of the data folder (the
+  viewers had it off since 021). Now `TcWebApplyDataFolderSettings()` (`webhost.cpp`, declared in
+  `webenvopts.h`) is the one place of such settings and every controller creator calls it (host
+  and keeper); `tools/check_webview_settings.py` (every build) fails when a file that creates a
+  controller does not call it, when the setting is written elsewhere, or when the arguments /
+  options get a second home. Traps: a differing `AdditionalBrowserArguments` set is **not**
+  silently ignored - measured, the second of two instances sharing the folder loses its viewers
+  (engine unavailable), so the item's resolver rule was left out and architecture/11 corrected;
+  the engine's exact rule for the setting is not known (a later default-TRUE controller did not
+  turn it on again in one order) - every controller sets it; in the net-log the Markdown
+  document (intercepted main navigation) is not a URL request - its favicon marks the commit;
+  stale non-English Debug language modules stop a probe at a message box (`build.cmd full`);
+  Windows 11 26300 gives every GUI process two visible `UAC ... Input Indicator` windows (the 081
+  probe counted them as viewers - fixed). From backlog item `prohlizec-souboru-pomaly` (and the
+  related `the-rendering-engine-keeper-leaves-smartscreen-reputation`). Probe
+  `probe/run450.cmd` (lookup slowed to ~7 s): keeper 2.04-2.29 s and 4 SmartScreen requests ->
+  65-94 ms warm / ~0.27 s cold and 0; burst 0/10 -> 10/10; pair with the before build no dialog in
+  either order; 081 regression 24/24 both builds; one refute-first review (no MUST; guard widened
+  to every creator call). Limits: an older instance that started the engine first keeps
+  SmartScreen on while it runs; owed to a person: the 262/408/424/430 probes (they refuse while
+  any instance runs) and F3 on a slow-DNS machine.

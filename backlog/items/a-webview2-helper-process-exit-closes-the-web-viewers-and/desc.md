@@ -7,11 +7,11 @@ area: webview
 source: manual
 who: agent
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 verified: -
 effort: S
 feature: -
-related: [prohlizec-souboru-pomaly]
+related: []
 depends-on: []
 reason: -
 ---
@@ -77,3 +77,4 @@ machines often enough to matter is not measured.
 ## Log
 
 - 2026-12-03 — created (source manual)
+- 2026-12-04 — related item prohlizec-souboru-pomaly done in feature 450
