@@ -311,7 +311,7 @@ inline std::vector<CSalGitConfigEntry> SalGitParseConfigZ(const std::string& out
 //
 
 // the format the plug-in asks for; fields separated by NUL, records by RS (0x1e)
-#define SALGIT_REFS_FORMAT "%(objectname)%00%(refname)%00%(objecttype)%00%(*objectname)%00%(upstream)%00%(HEAD)%00%(upstream:track,nobracket)%00%(symref)%1e"
+#define SALGIT_REFS_FORMAT "%(objectname)%00%(refname)%00%(objecttype)%00%(*objectname)%00%(upstream)%00%(HEAD)%00%(upstream:track,nobracket)%00%(symref)%00%(push)%00%(push:remotename)%1e"
 
 enum CSalGitRefKind
 {
@@ -335,6 +335,9 @@ struct CSalGitRef
     int Ahead = 0, Behind = 0; // relative to the upstream
     bool UpstreamGone = false;
     std::string SymRef; // refs/remotes/origin/HEAD -> refs/remotes/origin/main
+    std::string Push;   // where a push that names nothing goes: refs/remotes/fork/main (local branches;
+                        // branch.<b>.pushRemote, remote.pushDefault, push.default - feature 451)
+    std::string PushRemote; // the remote such a push goes to (%(push:remotename); "" = none)
 };
 
 // "ahead 2, behind 1" / "ahead 3" / "behind 4" / "gone" / ""
@@ -360,7 +363,7 @@ inline std::vector<CSalGitRef> SalGitParseRefs(const std::string& out)
         if (rec.empty())
             continue;
         std::vector<std::string> f = SalGitSplit(rec + '\0', '\0');
-        while (f.size() < 8)
+        while (f.size() < 10)
             f.push_back("");
         CSalGitRef ref;
         ref.Oid = f[0];
@@ -373,6 +376,8 @@ inline std::vector<CSalGitRef> SalGitParseRefs(const std::string& out)
         ref.IsHead = f[5] == "*";
         SalGitParseTrack(f[6], &ref.Ahead, &ref.Behind, &ref.UpstreamGone);
         ref.SymRef = f[7];
+        ref.Push = f[8];
+        ref.PushRemote = f[9];
         if (SalGitStartsWith(ref.FullName, "refs/heads/"))
         {
             ref.Kind = sgrkLocal;

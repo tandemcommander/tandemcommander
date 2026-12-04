@@ -163,15 +163,17 @@ void GcMenuAddSub(HMENU menu, HMENU sub, const std::wstring& text, bool enabled)
     InsertMenuItemW(menu, GetMenuItemCount(menu), TRUE, &mi);
 }
 
-// an edit's own context menu is a modal loop (TrackPopupMenu tells only the edit): counted, so no
-// window closes and the plug-in never unloads inside it (rule 143; review 451 round 3)
+// an edit's own context menu is a modal loop: counted, so no window closes and the plug-in never
+// unloads inside it (rule 143; review 451 rounds 3-4 - the edit opens it with TPM_NONOTIFY, so no
+// WM_ENTERMENULOOP arrives: the whole WM_CONTEXTMENU is counted; balanced even if the edit goes)
 static LRESULT CALLBACK GcEditMenuLoopSubclass(HWND h, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
 {
-    if (msg == WM_ENTERMENULOOP)
-        GcModalEnter();
-    else if (msg == WM_EXITMENULOOP)
-        GcModalLeave();
-    else if (msg == WM_NCDESTROY)
+    if (msg == WM_CONTEXTMENU)
+    {
+        CGcModalScope m;
+        return DefSubclassProc(h, msg, wParam, lParam);
+    }
+    if (msg == WM_NCDESTROY)
         RemoveWindowSubclass(h, GcEditMenuLoopSubclass, 0x451E);
     return DefSubclassProc(h, msg, wParam, lParam);
 }

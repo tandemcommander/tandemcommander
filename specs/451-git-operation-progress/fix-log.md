@@ -273,3 +273,68 @@ No MUST, no data loss; round 2's fixes verified except where noted.
 | - | 1 | A rebase in progress with a stale tab: Prepare's own "the branch is no longer" instead of Git's words. | Accepted (the plan gives one pull when the tab knows the rebase). |
 
 Refuted by the reviews: the strict `SalGitConfigBool` (31 values against `git config --type=bool`: no value Git rejects gives two steps), the upstream format (`%(upstream)` on both sides), worktrees, the clean-tree texts, the modal-loop balance, the tooltip lifetime, `Snap.Next` under the lock.
+
+## Review round 4 (a refute-first review of round 3's fixes, 2026-12-04)
+
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| F1 | 3 | Round 3's #7 did nothing: the edit opens its context menu with `TPM_NONOTIFY`, no `WM_ENTERMENULOOP` reaches it (measured on a hidden desktop, comctl32 v5 and v6). | The whole `WM_CONTEXTMENU` runs inside a `CGcModalScope` (balanced even if the edit is destroyed inside). |
+| F2 | 3 | Round 3's S1 regressed: a push that names no remote (Quick Sync, Commit & Push) was shown as "origin" though Git pushes to the upstream's remote. | Such a push step names no remote; the upstream's subject and contact stay; its title names the upstream's remote. |
+| F3 | 3 | The Push dialog's `refs/heads/main:refs/heads/main` was shown raw. | `src:dst` shortened: "main → origin", or "main → origin/dst" when the names differ. |
+| F4 | 2 | The end's Close focus ran only when the focus was already inside (the window is hidden by HoldRun at the end); a later caption click focused Show Output or a hidden button. | On activation of an ended view, the focus goes to Close unless it is on a shown control other than Show Output. |
+| F5 | 1 | An unborn HEAD in step A's `Prepare`: `diff-index HEAD` fails, so the "index" text instead of Git's "Updating an unborn branch ...". | Accepted: reachable only when the branch became unborn after the last refresh (the plan gives one pull for an unborn branch); both refuse. |
+| F6 | 1 | An invalid `advice.*` value: Prepare's "the branch is no longer" instead of Git's "bad boolean config value". | Accepted: Git's own fetch and pull die on it too. |
+
+Verified by the review: `WriteSince` and the note, the row folding, Refocus, `OutcomeRestored`'s second line, `GcGitPathFile` (relative only in the main worktree, joined with its top), the `advice.resolveConflict` texts byte for byte, the intent-to-add refusal.
+
+## Review round 5 (a refute-first review of round 4's fixes, 2026-12-04)
+
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| 1 | 4 | Round 4's F4 moved the focus to Close under a click: the first click on Show / Hide Output of an inactive ended window was lost (the button lost the focus and its capture while pressed). | The end's Close focus is owed once (`CloseFocusPending`) and given at the next activation only when no click activated the window (`GetCapture`, mouse buttons); a click keeps what was clicked. |
+| 2 | 3 | A push that names nothing goes to `branch.<b>.pushRemote` / `remote.pushDefault` and the branch `push.default` gives - not always to the upstream (449's quick push and Commit & Push explanation had it too). | `%(push)` read with the refs (`SALGIT_REFS_FORMAT`'s 9th field, `CSalGitRef::Push`, `CGcTabRepo::Push`, saltests); the window's subject and contact, the step title and the rejection's explanation use it, else the upstream. |
+| 3 | 2 | Step titles showed raw refspecs; Delete Tag's remote delete read "Push :refs/tags/v1 to origin". | Titles in short names; `:dst` is "Delete v1 on origin" (new `IDS_PW_ST_PUSHDELETE`, translated, ro / sk / hu pinned). |
+| 4 | 1 | A detached HEAD's Push dialog subject " → origin"; a local upstream's contact. | Accepted (Git refuses the first; the second names no network). |
+
+F1 (an edit's context menu counted through `WM_CONTEXTMENU`) verified: per-thread count on the frame thread, Shift+F10 / Apps key included, balanced if the edit goes.
+
+## Review round 6 (a refute-first review of round 5's fixes, 2026-12-04; git 2.51.1)
+
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| F1 | 5 | `%(push)` is empty with `push.default=simple` (the default) and `remote.pushDefault` / `branch.<b>.pushRemote` set - the usual fork setup - though Git pushes the same name to the fork; the code fell back to the upstream, and the rejection's *Force Push* would have pushed to the upstream's remote (its lease from that remote's branch, so it would pass). Splitting `refs/remotes/<r>/<b>` at the first `/` also misread remote names with `/` and custom fetch refspecs. | `%(push:remotename)` read as a 10th field (`CSalGitRef::PushRemote`); the pure rule `SalGitPushDest` (saltests: fork, `upstream` mode, a remote with `/`, a custom refspec, none, the repository itself) gives the remote and branch for the window, the step title and the rejection; no remote known → no rejection question and no force push. |
+| F2 | 3 | A caption click never gave the end's Close focus (the move loop captures the window itself and the button reads down). | "A click" = a control of the window holds the capture. |
+| F3 | 2 | Texts in unusual settings (`push.default=nothing`, `simple` with another upstream name, a local upstream) - Git refuses with its own message. | Mostly covered by F1's fields; the rest accepted. |
+| F4 | 3 | `push.default=matching`: another branch's rejection was explained as HEAD's and offered a force push of HEAD's branch, which had been pushed. | `SalGitPushRejectedIncludes` (saltests): the question only when the rejected refs include this branch; else Git's message. |
+
+Verified by the review: the refs parse (the only reader, the 8-field tests), `%(push)` costs nothing measurable (3000 branches: 1217-1229 ms with, 1222-1224 without), no new for-each-ref failures, a click on a button of an inactive ended window works on the first click, Alt+Tab gives Close, no loop or focus theft; ref deletes run as delete operations.
+
+## Review round 7 (a refute-first review of round 6's fixes, 2026-12-04; git 2.51.1)
+
+The remote is right in every measured case (`%(push:remotename)` = where `git push` went, whenever it is not empty): simple / current / upstream / matching, `remote.pushDefault`, `branch.<b>.pushRemote`, a remote with `/`, no upstream, a local upstream, a detached HEAD.
+
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| R7-1 | 4 | `remote.origin.push=refs/heads/*:refs/heads/me/*` with a narrow fetch refspec: `%(push)` empty, Git rejected `main -> me/main`; the question named `origin/main` and *Force Push* overwrote the remote's `main` (its lease from `origin/main` passed). | The rejected branch comes from Git's own `! [rejected] src -> dst` line (`SalGitPushRejectedIncludes(out, branch, &dst)`, saltests); the question, the protected-branch check and the force push use it; a destination that is no branch gives Git's message only. |
+| R7-2 | 3 | `push.default=upstream` with a mirror fetch refspec: Git rejected `trk -> other`; *Force Push* created a stray `trk` on the remote. | The same. |
+
+### The 449 regression's timing row
+
+I1's `HISTORY-TIME` (rows of History after the key, Debug build, limit 1000 ms; 449's own runs 938 / 956 ms) failed three times as the first run after a build (1004, 1227, 1008 ms); repeats on the same build: 845, 854, 863, 850 ms (`regress_449_i1.txt` keeps the first run). A cold-cache first run, not a slowdown of 451.
+
+## Review round 8 (a refute-first review of round 7's fix, 2026-12-04; git 2.51.1)
+
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| F1 | 5 | Git's status line shortens the destination (`refs/remotes/`, `refs/tags/` stripped): with `remote.origin.push=refs/heads/*:refs/remotes/laptop/*` the line read `main -> laptop/main`, and *Force Push* (empty lease) created a new `refs/heads/laptop/main` on the remote. | Fail closed: the question and its force push only when Git's line names exactly the branch derived here (`SalGitPushDest`) and its remote-tracking ref exists for the lease; anything else shows Git's own message. Round 7's use of the line's destination dropped. |
+| F2 | 3 | A remote hook's `remote:  ! [rejected] main -> evil` echo was taken as Git's line. | Only a line that starts with ` ! [rejected]` counts (saltests). |
+| F3 | 3 | Round 7's setups: the force push's lease could never pass (no tracking ref of the destination), the question said "no commits lost". | Covered by F1: no tracking ref, no force push offered. |
+
+Verified: the normal `main -> main` case unchanged; hint-only forms and a `HEAD -> main` source fail closed; no branch name holds ` -> ` or ` (`.
+
+### Final runs (the build after round 8)
+
+Probe 451: Light 0 FAIL, Dark 0 FAIL (26 PASS each). 449 I1-I4: 0 FAIL (I1 `HISTORY-TIME` 838 / 877 ms).
+One earlier I2 run on the round-7 build read the unstaged list mid-refresh (1 row of 6, 9 FAIL);
+its rerun and the final run listed all 6 rows - a timing flake of the probe, no code of 451 on that path.
+The saved tabs (`OpenTabs`) restored after every run; the real repository's `FETCH_HEAD` unchanged.

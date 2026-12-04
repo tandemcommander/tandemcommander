@@ -663,6 +663,7 @@ STRINGTABLE
  IDS_PW_ST_FF,             "Fast-forward %s to %s"
  IDS_PW_ST_PULL1,          "Pull %s into %s"
  IDS_PW_ST_PUSH,           "Push %s to %s"
+ IDS_PW_ST_PUSHDELETE,     "Delete %s on %s"
  IDS_PW_ST_COMMIT,         "Commit to %s"
  IDS_PW_ST_CHECKOUT,       "Check out %s"
  IDS_PW_ST_CLONE,          "Clone into %s"

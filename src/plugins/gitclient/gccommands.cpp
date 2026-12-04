@@ -408,13 +408,9 @@ void CGcFrame::CommitNow(bool stageAll)
             pj.Steps.push_back(s);
             CGcPushReq pr;
             pr.Branch = repo->HeadBranch;
-            if (repo->Upstream.compare(0, 13, "refs/remotes/") == 0)
-            {
-                std::string up = repo->Upstream.substr(13);
-                size_t sl = up.find('/');
-                if (sl != std::string::npos)
-                    pr.Remote = up.substr(0, sl), pr.RemoteBranch = up.substr(sl + 1);
-            }
+            // where Git pushes (pushRemote / pushDefault / push.default - review 451 rounds 5-6);
+            // no remote: no rejection question, no force push to a guessed one
+            SalGitPushDest(repo->HeadBranch, repo->Push, repo->PushRemote, &pr.Remote, &pr.RemoteBranch);
             pj.After = GcPushAfter(this, id, pr);
             // after this job ends: the commit job refreshes, then the push starts
             GcPostAsync(HWindow, [this, pj]()
@@ -1017,6 +1013,18 @@ static std::function<bool(const CGcResult&)> GcPushAfter(CGcFrame* f, int id, CG
     {
         if (res.Ok() || res.Cancelled || !SalGitPushRejectedBehind(res.Out + res.Err))
             return false;
+        // the question is about this branch on a known remote: another rejected branch of a
+        // push.default=matching push, or no remote known, shows Git's own message (review 451 round 6)
+        std::string dst;
+        if (r.Remote.empty() || r.Branch.empty() || !SalGitPushRejectedIncludes(res.Out + res.Err, r.Branch, &dst))
+            return false;
+        // the question and its force push only for the branch derived here, when Git's line names
+        // exactly it and its remote-tracking ref is there for the lease; a push mapping, another
+        // fetch refspec or a shortened "refs/remotes/..." name (Git's status line strips it) shows
+        // Git's own message (review 451 rounds 7-8: the force push went to another ref or created one)
+        std::string derived = r.RemoteBranch.empty() ? r.Branch : r.RemoteBranch;
+        if (!dst.empty() && dst != derived)
+            return false;
         CGcTabRepo* repo = f->TabById(id);
         if (repo == nullptr)
             return false;
@@ -1028,7 +1036,8 @@ static std::function<bool(const CGcResult&)> GcPushAfter(CGcFrame* f, int id, CG
         form.AddText(GcFormatStr(IDS_Q_PUSHREJECTED, GcW(r.Remote + "/" + rb).c_str(), GcW(r.Branch).c_str()));
         form.AddButton(IDOK, GcStr(IDS_BTN_PULL));
         bool force = GcConfigGet().Options.AllowForcePush && !r.Branch.empty() &&
-                     !SalGitBranchProtected(repo->Settings.Protected, r.Branch) && !SalGitBranchProtected(repo->Settings.Protected, rb);
+                     !SalGitBranchProtected(repo->Settings.Protected, r.Branch) && !SalGitBranchProtected(repo->Settings.Protected, rb) &&
+                     repo->FindRef("refs/remotes/" + r.Remote + "/" + rb) != nullptr; // the lease's ref (round 8)
         if (force)
             form.AddButton(100, GcStr(IDS_BTN_FORCEPUSH));
         form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
@@ -1837,13 +1846,13 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             if (!r.Branch.empty())
                 a.push_back(GcW("refs/heads/" + r.Branch + ":refs/heads/" + (r.RemoteBranch.empty() ? r.Branch : r.RemoteBranch)));
         }
-        else if (lr != nullptr && lr->Upstream.compare(0, 13, "refs/remotes/") == 0)
+        else
         {
-            // the quick push goes to the upstream: name it for the rejection's explanation
-            std::string up = lr->Upstream.substr(13);
-            size_t sl = up.find('/');
-            if (sl != std::string::npos)
-                r.Remote = up.substr(0, sl), r.RemoteBranch = up.substr(sl + 1);
+            // the quick push goes where Git pushes (pushRemote / pushDefault / push.default - review
+            // 451 rounds 5-6): named for the rejection's explanation and its force push; none known,
+            // no force push to a guessed remote
+            if (lr == nullptr || !SalGitPushDest(branch, lr->Push, lr->PushRemote, &r.Remote, &r.RemoteBranch))
+                r.Remote.clear(), r.RemoteBranch.clear();
         }
         CGcJob job;
         job.OpId = IDS_OP_PUSH;

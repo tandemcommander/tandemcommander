@@ -1140,7 +1140,8 @@
       "451: Options > General access keys: cs/sk 'Z' twice (Reopen tabs, progress window), es 'R' twice (Refresh, Recent) and, from 449, fr/ro 'R' twice (Refresh, Reopen tabs); es Reopen was an imperative.",
       "451 (review round): 'Contacting the remote...' read 'remote computer / device'; 'checked out' read 'unpacked' (cs) and 'logged out' (sk), also in 449's 'Branch or tag to check out:' ('to remove' / 'to log out'); hu formal register; the tooltip names the real menu items.",
       "451 (review round 2): the new step 'Put the Git LFS files into the working tree' as a step title, not an order; 'upstream changed' in the words of 'no longer %s'; 'push' as the module's other push messages; the changed 'Bringing your local changes back before stopping...' (the old pins had the old meaning; sk 'loaded', hu first person).",
-      "451 (review round 3): the changed 'Fetch to see what the remote has now.' names the Fetch command; 'push' / 'pull' as the module's other messages ('transmission', 'download', 'extraction' were wrong); hu formal."
+      "451 (review round 3): the changed 'Fetch to see what the remote has now.' names the Fetch command; 'push' / 'pull' as the module's other messages ('transmission', 'download', 'extraction' were wrong); hu formal.",
+      "451 (review round 5): the step 'Delete %s on %s' in the step titles' form (not an order); hu without a case ending on the placeholder, as 'Push %s to %s'."
     ],
     "czech": {
       "IDS_M_UNDO_NAMED": "&Zpět: %s\\tCtrl+Z",
@@ -1790,7 +1791,8 @@
       "IDS_PW_ST_LFSCHECKOUT": "Git LFS-fájlok elhelyezése a munkakönyvtárban",
       "IDS_E_PULLCHANGED": "Az ág upstreamje megváltozott a Pull indítása óta, ezért semmi sem lett letöltve. Indítsa újra a Pull műveletet.",
       "IDS_PW_RESTORING": "A helyi módosítások visszaállítása a leállítás előtt...",
-      "IDS_PW_OUT_PUSHMAYBE": "Lehet, hogy a push eljutott a távoli szerverre, mielőtt leállították volna. Futtassa a Fetch műveletet, hogy lássa, mi van most a távoli szerveren."
+      "IDS_PW_OUT_PUSHMAYBE": "Lehet, hogy a push eljutott a távoli szerverre, mielőtt leállították volna. Futtassa a Fetch műveletet, hogy lássa, mi van most a távoli szerveren.",
+      "IDS_PW_ST_PUSHDELETE": "%s törlése innen: %s"
     },
     "romanian": {
       "IDS_PLUGINNAME": "Git Client",
@@ -1923,7 +1925,8 @@
       "IDS_PW_CONTACT_ANY": "Se contactează depozitul la distanță...",
       "IDS_E_PULLCHANGED": "Upstream-ul ramurii s-a modificat de la pornirea comenzii „pull”, așa că nu s-a descărcat nimic. Efectuați din nou comanda „pull”.",
       "IDS_PW_OUT_PUSHMAYBE": "Este posibil ca trimiterea să fi ajuns la serverul la distanță înainte de a fi oprită. Rulați Fetch pentru a vedea ce conține acum serverul la distanță.",
-      "IDS_PW_NOCANCEL_PULL": "Această comandă „pull” nu poate fi oprită în siguranță din cauza setării Git %s. Se va finaliza automat."
+      "IDS_PW_NOCANCEL_PULL": "Această comandă „pull” nu poate fi oprită în siguranță din cauza setării Git %s. Se va finaliza automat.",
+      "IDS_PW_ST_PUSHDELETE": "Șterge %s de pe %s"
     },
     "slovak": {
       "IDS_M_UNDO_NAMED": "&Späť: %s\\tCtrl+Z",
@@ -2056,7 +2059,8 @@
       "IDS_E_PULLCHANGED": "Upstream vetvy sa od spustenia Pull zmenil, preto sa nič nestiahlo. Spustite Pull znova.",
       "IDS_PW_RESTORING": "Vracanie vašich lokálnych zmien pred zastavením...",
       "IDS_PW_OUT_PUSHMAYBE": "Push sa mohol dostať na vzdialený server skôr, ako bol zastavený. Spustite Fetch a uvidíte, čo je teraz na vzdialenom serveri.",
-      "IDS_PW_NOCANCEL_PULL": "Tento Pull nie je možné bezpečne zastaviť kvôli nastaveniu Git %s. Dokončí sa sám."
+      "IDS_PW_NOCANCEL_PULL": "Tento Pull nie je možné bezpečne zastaviť kvôli nastaveniu Git %s. Dokončí sa sám.",
+      "IDS_PW_ST_PUSHDELETE": "Odstrániť %s z %s"
     },
     "spanish": {
       "IDS_M_UNDO_NAMED": "&Deshacer %s\\tCtrl+Z",

@@ -228,3 +228,10 @@ wording table there is the string table of the implementation (ASCII `...`, em d
    from the start of a series of write steps; at the end the focus inside the window moves to
    Close; after a cancel, "Your local changes are back" stays as a second line under another
    outcome.
+10. **(rounds 4-7)** A push that names nothing is shown where Git pushes it: the remote of
+    `%(push:remotename)` (pushRemote, pushDefault, the branch's remote) and the branch of `%(push)`
+    or the local name (`SalGitPushDest`); a rejection's question and *Force Push* come only when Git's
+    own `! [rejected] src -> dst` line names exactly that branch and its remote-tracking ref exists
+    (else Git's message alone - round 8). Step titles use short names; a push of
+    `:dst` is "Delete dst on remote". The end's focus on Close is given once, at the next activation
+    that is not a click on a control.

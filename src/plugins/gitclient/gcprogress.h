@@ -197,6 +197,7 @@ private:
     int WantW = 0; // the width Layout gave (WM_GETMINMAXINFO: a DPI change must not keep the old one, review 451)
     int WantH = 0; // the window height Layout gave (WM_GETMINMAXINFO keeps it while the output is hidden)
     bool Ended = false;   // the layout of the ended state
+    bool CloseFocusPending = false; // the end's focus on Close is still owed (given at the next activation)
     bool Laid = false;
     int RowCount = 0;     // step rows shown
     int FoldedDone = 0;   // leading done rows folded into "Steps 1-n done"

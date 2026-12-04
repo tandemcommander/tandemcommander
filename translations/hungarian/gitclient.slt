@@ -341,6 +341,7 @@ COMMENT,"Magyar változat"
 1836,1,"Az aktuális ág már nem ez: %s, ezért semmi sem lett letöltve. Indítsa újra a Pull műveletet a most aktív ágra."
 1837,1,"Git LFS-fájlok elhelyezése a munkakönyvtárban"
 1838,1,"Az ág upstreamje megváltozott a Pull indítása óta, ezért semmi sem lett letöltve. Indítsa újra a Pull műveletet."
+1839,1,"%s törlése innen: %s"
 
 [STRINGTABLE 30]
 1888,1,"U&grás arra az ablakra"

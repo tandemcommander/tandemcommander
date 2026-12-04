@@ -558,8 +558,61 @@ static void TestGitUrlHost451()
     CHECK(SalGitUrlHost("").empty());
 }
 
+// where a push that names nothing goes: %(push), the 9th field of SALGIT_REFS_FORMAT (review 451 round 5:
+// the window showed the upstream's remote while Git pushed to remote.pushDefault)
+static void TestGitRefsPush451()
+{
+    CHECK(std::string(SALGIT_REFS_FORMAT).find("%(symref)%00%(push)%00%(push:remotename)%1e") != std::string::npos);
+    const std::string o(40, 'a');
+    std::string out = o + '\0' + "refs/heads/main" + '\0' + "commit" + '\0' + "" + '\0' + "refs/remotes/upstream/main" + '\0' + "*" + '\0' + "" +
+                      '\0' + "" + '\0' + "refs/remotes/fork/main" + '\0' + "fork" + "\x1e\n";
+    // an older record of 8 fields still parses (no push)
+    out += o + '\0' + "refs/heads/old" + '\0' + "commit" + '\0' + "" + '\0' + "" + '\0' + " " + '\0' + "" + '\0' + "" + "\x1e\n";
+    std::vector<CSalGitRef> r = SalGitParseRefs(out);
+    CHECK(r.size() == 2);
+    if (r.size() == 2)
+    {
+        CHECK(r[0].Upstream == "refs/remotes/upstream/main" && r[0].Push == "refs/remotes/fork/main" && r[0].IsHead);
+        CHECK(r[0].PushRemote == "fork");
+        CHECK(r[1].Name == "old" && r[1].Push.empty() && r[1].PushRemote.empty());
+    }
+    // the destination of a push that names nothing (review 451 round 6, measured with git 2.51.1)
+    std::string rem, br;
+    CHECK(SalGitPushDest("main", "refs/remotes/fork/main", "fork", &rem, &br) && rem == "fork" && br == "main");
+    // push.default=simple to a fork: %(push) empty, Git pushes the local name to the fork
+    CHECK(SalGitPushDest("trk", "", "fork", &rem, &br) && rem == "fork" && br == "trk");
+    // push.default=upstream with another name; a remote name with '/'
+    CHECK(SalGitPushDest("trk", "refs/remotes/origin/main", "origin", &rem, &br) && br == "main");
+    CHECK(SalGitPushDest("x", "refs/remotes/team/a/x", "team/a", &rem, &br) && rem == "team/a" && br == "x");
+    // a custom fetch refspec (refs/remotes/mirror/...) of remote origin: the local name - a guess for the
+    // window; a rejection takes the branch from Git's own line (SalGitPushRejectedIncludes, round 7)
+    CHECK(SalGitPushDest("trk", "refs/remotes/mirror/trk", "origin", &rem, &br) && rem == "origin" && br == "trk");
+    // no remote, the repository itself
+    CHECK(!SalGitPushDest("main", "", "", &rem, &br) && rem.empty() && br.empty());
+    CHECK(!SalGitPushDest("main", "refs/heads/x", ".", &rem, &br));
+    // which branch was rejected (push.default=matching sends several)
+    const std::string rej = "To ../r.git\n ! [rejected]        dev -> dev (fetch first)\n   1a2b..3c4d  main -> main\nerror: failed to push some refs\n";
+    CHECK(SalGitPushRejectedIncludes(rej, "dev") && !SalGitPushRejectedIncludes(rej, "main"));
+    CHECK(SalGitPushRejectedIncludes(" ! [rejected]        refs/heads/main -> main (non-fast-forward)\n", "main"));
+    CHECK(SalGitPushRejectedIncludes("hint: Updates were rejected because the tip of your current branch is behind\n", "main"));
+    // where the rejected branch went, from Git's own line (round 7: remote.origin.push=refs/heads/*:refs/heads/me/*,
+    // push.default=upstream with another name - no derived rule knows it)
+    std::string d = "x";
+    CHECK(SalGitPushRejectedIncludes(" ! [rejected]        main -> me/main (fetch first)\r\n", "main", &d) && d == "me/main");
+    CHECK(SalGitPushRejectedIncludes(" ! [rejected]        trk -> other (non-fast-forward)\n", "trk", &d) && d == "other");
+    CHECK(SalGitPushRejectedIncludes(rej, "dev", &d) && d == "dev");
+    CHECK(SalGitPushRejectedIncludes(" ! [rejected]        main -> refs/notes/x (fetch first)\n", "main", &d) && d == "refs/notes/x");
+    CHECK(SalGitPushRejectedIncludes("hint: Updates were rejected\n", "main", &d) && d.empty());
+    CHECK(!SalGitPushRejectedIncludes(rej, "main", &d) && d.empty());
+    // a remote hook's echo is no status line of Git's (round 8)
+    const std::string echo = "remote:  ! [rejected]        main -> evil (fetch first)\nTo ../r4.git\n   8eba397..4c6c879  dev -> dev\n ! [rejected]        main -> main (fetch first)\n";
+    CHECK(SalGitPushRejectedIncludes(echo, "main", &d) && d == "main");
+    CHECK(SalGitPushRejectedIncludes(" ! [rejected]        main -> main (fetch first)\n", "main", &d) && d == "main");
+}
+
 static void TestGitProgress451()
 {
+    TestGitRefsPush451();
     TestGitUrlHost451();
     TestGitMessages451();
     TestSvgPixels451();

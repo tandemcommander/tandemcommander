@@ -341,6 +341,7 @@ COMMENT,"Slovenská verzia"
 1836,1,"Aktuálna vetva už nie je %s, preto sa nič nestiahlo. Spustite Pull znova pre vetvu, ktorá je teraz aktívna."
 1837,1,"Vložiť súbory Git LFS do pracovného stromu"
 1838,1,"Upstream vetvy sa od spustenia Pull zmenil, preto sa nič nestiahlo. Spustite Pull znova."
+1839,1,"Odstrániť %s z %s"
 
 [STRINGTABLE 30]
 1888,1,"Prejsť &na toto okno"

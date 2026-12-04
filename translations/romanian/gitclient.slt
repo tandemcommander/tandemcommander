@@ -341,6 +341,7 @@ COMMENT,"Versiunea romana"
 1836,1,"Ramura curentă nu mai este %s, așa că nu s-a descărcat nimic. Efectuați din nou comanda „pull” pentru a descărca în ramura selectată acum."
 1837,1,"Pune fișierele Git LFS în arborele de lucru"
 1838,1,"Upstream-ul ramurii s-a modificat de la pornirea comenzii „pull”, așa că nu s-a descărcat nimic. Efectuați din nou comanda „pull”."
+1839,1,"Șterge %s de pe %s"
 
 [STRINGTABLE 30]
 1888,1,"Mer&gi la fereastra respectivă"
