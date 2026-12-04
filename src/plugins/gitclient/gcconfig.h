@@ -39,6 +39,7 @@ struct CGcOptions
     BOOL RestoreTabs = TRUE;
     BOOL ConfirmHarmless = FALSE; // stage / unstage / checkout of a clean tree without a question
     int RecentSize = GC_RECENT_MAX;
+    BOOL ShowProgressWindow = TRUE; // 451: a window for an operation that runs 1.5 s and more
     // History
     int HistoryCap = 10000; // commits loaded before "Load more"; 0 = all
     BOOL CommitDate = TRUE; // dates: commit date (TRUE) or author date

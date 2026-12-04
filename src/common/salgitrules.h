@@ -829,6 +829,10 @@ enum CSalGitPullMode
 inline CSalGitPullMode SalGitPullModeFromConfig(const std::string& rebaseIn, const std::string& ffIn)
 {
     std::string rebase = SalGitLower(rebaseIn), ff = SalGitLower(ffIn);
+    // pull.ff=only wins over pull.rebase for a pull without a flag: Git only fast-forwards
+    // (measured on git 2.51.1, 451 research/pull-two-step.md §5.5 - the dialog said "Rebase")
+    if (ff == "only")
+        return sgpmFastForwardOnly;
     if (rebase == "true" || rebase == "yes" || rebase == "on" || rebase == "1" || rebase == "merges" ||
         rebase == "m" || rebase == "interactive" || rebase == "i")
         return sgpmRebase;

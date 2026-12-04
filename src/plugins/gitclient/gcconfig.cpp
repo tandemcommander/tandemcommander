@@ -212,6 +212,7 @@ void GcConfigLoad(HKEY regKey, CSalamanderRegistryAbstract* r)
             GcGetBool(r, k, "RestoreTabs", &o.RestoreTabs);
             GcGetBool(r, k, "ConfirmHarmless", &o.ConfirmHarmless);
             GcGetInt(r, k, "RecentSize", &o.RecentSize, 1, GC_RECENT_MAX);
+            GcGetBool(r, k, "ShowProgressWindow", &o.ShowProgressWindow);
             GcGetInt(r, k, "HistoryCap", &o.HistoryCap, 0, 10000000);
             GcGetBool(r, k, "CommitDate", &o.CommitDate);
             GcGetBool(r, k, "RelativeDates", &o.RelativeDates);
@@ -304,6 +305,7 @@ void GcConfigSave(HKEY regKey, CSalamanderRegistryAbstract* r)
         GcSetDword(r, k, "RestoreTabs", o.RestoreTabs);
         GcSetDword(r, k, "ConfirmHarmless", o.ConfirmHarmless);
         GcSetDword(r, k, "RecentSize", o.RecentSize);
+        GcSetDword(r, k, "ShowProgressWindow", o.ShowProgressWindow);
         GcSetDword(r, k, "HistoryCap", o.HistoryCap);
         GcSetDword(r, k, "CommitDate", o.CommitDate);
         GcSetDword(r, k, "RelativeDates", o.RelativeDates);

@@ -426,6 +426,15 @@ bool CGcFrame::CmdEnabled(int id)
     case CM_ABOUT:
     case CM_COMMANDLOG:
         return true;
+    case CM_PROGRESS_SHOW: // 451 (M6): the active tab's run or a clone's
+        return ShownRun() != nullptr;
+    case CM_B_CANCEL: // the strip's buttons act on what it shows - a clone also without a tab (451)
+    case CM_B_DETAILS:
+    case CM_B_COPYERROR:
+    case CM_B_CLOSEPANEL:
+    case CM_B_SHOWMSG:
+    case CM_ESCAPE:
+        return true;
     }
     if (id >= CM_RECENT0 && id < CM_RECENT0 + GC_RECENT_MAX)
         return true;
@@ -651,6 +660,7 @@ void CGcFrame::BuildMenu()
     item(view, CM_TBLABELS, IDS_M_TBLABELS);
     GcMenuAddSep(view);
     item(view, CM_COMMANDLOG, IDS_M_COMMANDLOG);
+    item(view, CM_PROGRESS_SHOW, IDS_M_OPPROGRESS);
 
     HMENU repo = sub(IDS_M_REPO);
     item(repo, CM_REMOTESTATUS, IDS_M_REMOTESTATUS);

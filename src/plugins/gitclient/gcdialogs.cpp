@@ -293,7 +293,13 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
     f->Tabs.push_back(std::move(t));
     f->SaveOpenTabs();
     GcWatchStart(f->HWindow, id, paths.Bare ? std::wstring() : paths.TopLevel, paths.GitDir);
-    f->ActivateTab((int)f->Tabs.size() - 1);
+    // a tab of the last session restored in the background never takes the place of the tab the
+    // user opened: the restores end in any order after it (probe 451 ran a fetch in a restored
+    // repository instead of the panel's one); it becomes active only in an empty window
+    if (interactive || f->Active < 0)
+        f->ActivateTab((int)f->Tabs.size() - 1);
+    else
+        f->UpdateTabs();
     f->FillRecentMenu();
     GcPostMainRequest(gmrSaveConfig, std::wstring());
     // a Git with known security problems: told once per version (FR-004)
@@ -364,6 +370,11 @@ static std::wstring GcDefaultParentFolder(CGcFrame* f)
 
 void GcCloneDialog(CGcFrame* f)
 {
+    if (f->CloneRun && !SalGitRunEnded(f->CloneRun->State))
+    {
+        GcProgressShowRun(f, f->CloneRun, true); // 451: one clone at a time - its window
+        return;
+    }
     CGcForm form;
     form.Title = GcStr(IDS_G_CLONE_TITLE);
     form.WidthDip = 520;
@@ -454,57 +465,65 @@ void GcCloneDialog(CGcFrame* f)
     auto res = std::make_shared<CGcResult>();
     // a cancelled clone removes the folder only when the clone created it (it did not exist)
     bool created = GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES;
-    auto cancel = std::make_shared<CGcCancel>();
-    f->CloneCancel = cancel;
+    // 451: the clone's run - no tab yet (TabId 0); its window and the strip show it
+    std::wstring leaf = target;
+    while (!leaf.empty() && leaf.back() == L'\\')
+        leaf.pop_back();
+    size_t cut = leaf.find_last_of(L"\\/");
+    if (cut != std::wstring::npos)
+        leaf = leaf.substr(cut + 1);
+    std::vector<CGcRunStep> steps(1);
+    steps[0].Kind = sgstClone;
+    steps[0].Class = gccNetwork;
+    steps[0].Title = GcFormatStr(IDS_PW_ST_CLONE, target.c_str());
+    if (f->CloneRun)
+        f->AckRun(f->CloneRun);
+    std::shared_ptr<CGcOpRun> crun = f->NewRun(nullptr, IDS_OP_CLONE, steps, std::wstring());
+    crun->Repo = leaf;
+    std::string urlU8 = GcU8(form.Get(url));
+    crun->Subject = GcW(SalGitRedact(urlU8));
+    crun->Contact = GcW(SalGitUrlHost(urlU8));
+    f->CloneRun = crun;
+    f->CloneCancel = crun->Cancel;
     f->NoteOps();
-    f->Progress(IDS_OP_CLONE, std::wstring(), -1);
+    f->TickRuns();
     GcAsync(
         hwnd,
-        [args, parentDir, res, hwnd, f, cancel]()
+        [args, parentDir, res, crun]()
         {
             CGcRun run;
             run.Args = args;
             run.Dir = parentDir;
             run.Class = gccNetwork;
-            run.Cancel = cancel.get();
-            run.OnProgress = [hwnd, f](const std::string& line)
-            {
-                CSalGitProgress p = SalGitParseProgress(line);
-                if (!p.Valid)
-                    return;
-                std::wstring text = GcW(p.Phase);
-                int pct = p.Percent;
-                GcPostAsync(hwnd, [f, text, pct]()
-                            { f->Progress(IDS_OP_CLONE, text, pct); });
-            };
+            crun->Attach(run, 0);
+            crun->BeginStep(0, GcCommandText(run));
             *res = GcRun(run);
+            crun->EndStep(0, res->Ok() ? gssDone : res->Cancelled ? gssStopped : gssFailed);
         },
-        [f, res, target, created, cancel]()
+        [f, res, target, created, crun]()
         {
-            if (f->CloneCancel == cancel)
+            if (f->CloneCancel == crun->Cancel)
                 f->CloneCancel.reset();
             f->NoteOps();
-            f->EndProgress();
-            if (res->Cancelled || !res->Ok())
+            if (res->Cancelled && created && GetFileAttributesW(target.c_str()) != INVALID_FILE_ATTRIBUTES)
             {
-                if (res->Cancelled && created && GetFileAttributesW(target.c_str()) != INVALID_FILE_ATTRIBUTES)
+                // the half-made clone (only Git's files): removed for good, never the user's data
+                std::wstring from = target;
+                from.push_back(L'\0'); // double-null-terminated list
+                SHFILEOPSTRUCTW op = {};
+                op.wFunc = FO_DELETE;
+                op.pFrom = from.c_str();
+                op.fFlags = FOF_NO_UI;
+                SHFileOperationW(&op);
+                if (GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES)
                 {
-                    // the half-made clone (only Git's files): removed for good, never the user's data
-                    std::wstring from = target;
-                    from.push_back(L'\0'); // double-null-terminated list
-                    SHFILEOPSTRUCTW op = {};
-                    op.wFunc = FO_DELETE;
-                    op.pFrom = from.c_str();
-                    op.fFlags = FOF_NO_UI;
-                    SHFileOperationW(&op);
+                    crun->OutcomeId = IDS_PW_OUT_CLONEGONE;
+                    crun->OutcomeArg = target;
                 }
-                if (res->Cancelled)
-                    f->ShowInfo(GcFormatStr(IDS_P_CANCELLED, GcStr(IDS_OP_CLONE).c_str()));
-                else
-                    f->ShowError(IDS_OP_CLONE, res->Message());
-                return;
             }
-            f->OpenPath(target, true);
+            f->FinishRun(crun, *res, false, res->Cancelled || res->Ok() ? std::wstring() : res->Message());
+            if (res->Ok())
+                f->OpenPath(target, true);
         });
 }
 
@@ -1283,6 +1302,8 @@ void GcOptionsDialog(HWND parent)
     int autoRefresh = form.AddCheck(GcStr(IDS_G_O_AUTOREFRESH), o.AutoRefresh != FALSE);
     int restore = form.AddCheck(GcStr(IDS_G_O_RESTORETABS), o.RestoreTabs != FALSE);
     int recent = form.AddNumber(GcStr(IDS_G_O_RECENT), o.RecentSize);
+    int progressWnd = form.AddCheck(GcStr(IDS_G_O_PROGRESSWND), o.ShowProgressWindow != FALSE);
+    form.AddText(GcStr(IDS_G_O_PROGRESSWND_HINT), GcPal().Text2);
     form.AddSection(GcStr(IDS_G_O_GIT));
     CGcGitInfo g = GcDetectGitCached();
     std::wstring gitText = g.State == ggsOk ? g.Path + L"  (" + GcFormatStr(IDS_ST_GIT, GcW(g.Version.Text).c_str()) + L", " +
@@ -1343,6 +1364,7 @@ void GcOptionsDialog(HWND parent)
     o.AutoRefresh = form.Checked(autoRefresh);
     o.RestoreTabs = form.Checked(restore);
     o.RecentSize = clamp(form.GetInt(recent, o.RecentSize), 1, GC_RECENT_MAX);
+    o.ShowProgressWindow = form.Checked(progressWnd);
     o.HistoryCap = clamp(form.GetInt(cap, o.HistoryCap), 0, 10000000);
     o.CommitDate = form.Sel(dateKind) == 0;
     o.RelativeDates = form.Checked(relative);

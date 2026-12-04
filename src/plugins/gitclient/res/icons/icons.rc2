@@ -94,3 +94,5 @@
 3545 RCDATA "res\\icons\\dark\\Refresh.svg"
 3046 RCDATA "res\\icons\\Fetch.svg"
 3546 RCDATA "res\\icons\\dark\\Fetch.svg"
+3047 RCDATA "res\\icons\\Success.svg"
+3547 RCDATA "res\\icons\\dark\\Success.svg"

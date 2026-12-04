@@ -14,6 +14,7 @@
 #pragma warning(disable : 4244 4456 4701 4702 4100 4189)
 #include "nanosvg.h"
 #include "nanosvgrast.h"
+#include "../../common/salsvgpixels.h"
 #pragma warning(pop)
 
 // ---------------------------------------------------------------------------
@@ -415,25 +416,11 @@ static HBITMAP GcRasterizeIcon(int resId, int size, COLORREF tint, bool premulti
     HBITMAP bmp = CreateDIBSection(NULL, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
     if (bmp == NULL)
         return NULL;
-    unsigned char* d = (unsigned char*)bits;
-    // a one-colour icon (a disabled one: every shape in the theme's disabled colour, Rec5 - not a
-    // faded colour icon; a chip's glyph in the chip's text colour)
-    for (int i = 0; i < size * size; i++)
-    {
-        unsigned a = px[i * 4 + 3];
-        if (tint != CLR_INVALID)
-        {
-            px[i * 4 + 0] = GcRv(tint);
-            px[i * 4 + 1] = GcGv(tint);
-            px[i * 4 + 2] = GcBv(tint);
-        }
-        // RGBA (straight) -> BGRA premultiplied
-        unsigned m = premultiply ? a : 255;
-        d[i * 4 + 0] = (unsigned char)(px[i * 4 + 2] * m / 255);
-        d[i * 4 + 1] = (unsigned char)(px[i * 4 + 1] * m / 255);
-        d[i * 4 + 2] = (unsigned char)(px[i * 4 + 0] * m / 255);
-        d[i * 4 + 3] = (unsigned char)a;
-    }
+    // nanosvgrast (Open Salamander's patched copy) writes premultiplied B, G, R, A: read as straight
+    // R, G, B, A it swapped red and blue in every icon (salsvgpixels.h, probe 451); a one-colour icon
+    // (a disabled one: every shape in the theme's disabled colour, Rec5 - not a faded colour icon; a
+    // chip's glyph in the chip's text colour) keeps only the coverage
+    SalSvgPixelsToDib(px.data(), (unsigned char*)bits, size * size, premultiply, tint != CLR_INVALID, GcRv(tint), GcGv(tint), GcBv(tint));
     return bmp;
 }
 

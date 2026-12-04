@@ -67,6 +67,25 @@ private:
     HANDLE Event;
 };
 
+// the job object of the step that runs now (451 D8): the progress window lists its processes to
+// find a window Git waits in (a sign-in prompt, a hook's dialog); any thread
+class CGcRunWatch
+{
+public:
+    CGcRunWatch() { InitializeSRWLock(&Lock); }
+    ~CGcRunWatch() { Set(NULL); }
+    CGcRunWatch(const CGcRunWatch&) = delete;
+    CGcRunWatch& operator=(const CGcRunWatch&) = delete;
+    // 'job' is duplicated (query rights only); NULL = the step ended
+    void Set(HANDLE job);
+    // the processes of the job now (empty = none / no job)
+    std::vector<DWORD> Processes();
+
+private:
+    SRWLOCK Lock;
+    HANDLE Job = NULL;
+};
+
 struct CGcRun
 {
     std::vector<std::wstring> Args; // after the global options
@@ -83,6 +102,11 @@ struct CGcRun
     std::function<void(const std::string& line)> OnProgress;
     // streaming stdout; when set, the result's Out stays empty
     std::function<void(const char* data, size_t len)> OnStdout;
+    // every piece of stderr and stdout, split at CR / LF (empty pieces too); 'cr' = the piece
+    // ended with CR (a progress line the next piece replaces), 'err' = stderr (451); the result
+    // still gets Out and Err
+    std::function<void(const std::string& piece, bool cr, bool err)> OnOutput;
+    std::shared_ptr<CGcRunWatch> Watch; // the job object while the process runs (451 D8)
     CGcCancel* Cancel = nullptr;
     CGcCommandLog* Log = nullptr;
     size_t OutLimit = 256u * 1024 * 1024;

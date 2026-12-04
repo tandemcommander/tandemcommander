@@ -165,6 +165,7 @@ enum CGcBandItemKind
     gbiIcon,     // icon only
     gbiCounter,  // secondary text
     gbiSeparator,
+    gbiBar, // 451: a small progress bar (Percent; -1 = activity), MinWidthDip wide
 };
 
 struct CGcBandItem
@@ -180,6 +181,7 @@ struct CGcBandItem
     COLORREF Color = CLR_INVALID; // text colour override
     std::wstring Tooltip;
     int MinWidthDip = 0;
+    int Percent = -1;         // gbiBar
     RECT Rect = {0, 0, 0, 0}; // laid out
 };
 
@@ -264,6 +266,7 @@ struct CGcTabItem
     std::wstring Title;
     std::wstring Tip;
     bool Busy = false;
+    bool Failed = false; // 451: an operation of the tab failed and was not seen yet (the Error icon)
     RECT Rect = {0, 0, 0, 0}, CloseRect = {0, 0, 0, 0};
 };
 

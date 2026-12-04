@@ -39,6 +39,15 @@ struct CGcJobStep
     // "stash pop" of the stash whose message ends with this token (one this job or an earlier
     // one put aside); no such stash = nothing was put aside, the step is skipped
     std::string PopStashToken;
+    // 451: the step's row in the progress window ("" = by its arguments, contracts/git-steps.md),
+    // the note while it runs when it cannot be cancelled (0 = the general one)
+    std::wstring Title;
+    int NoCancelId = 0;
+    std::wstring NoCancelArg;
+    // 451: run on the worker just before the step (local reads; it may change the arguments - the
+    // two-step pull's merge / rebase is decided after its fetch); false = the step fails with
+    // '*error' (Git's or the plug-in's text) and the rest is skipped as after a write failure
+    std::function<bool(const CGcRepoCtx& ctx, std::vector<std::wstring>* args, std::string* error)> Prepare;
 };
 
 // one write / network operation of a tab: runs its steps on a worker, journals it (refs, index
@@ -46,6 +55,7 @@ struct CGcJobStep
 struct CGcJob
 {
     int OpId = 0;   // IDS_OP_*
+    std::wstring Name; // 451: the heading's name ("" = IDS_OP_*; a menu name where IDS_OP_* is generic)
     std::string Op; // journal name ("stage", "commit", ...); "" = not journaled
     std::string Summary;
     CGcClass Class = gccWrite;

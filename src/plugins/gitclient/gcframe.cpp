@@ -254,6 +254,8 @@ unsigned CGcFrameThread::Body()
                                                   vk == VK_BACK || vk == VK_LEFT || vk == VK_RIGHT || vk == VK_HOME || vk == VK_END))))
                     skipAccel = vk != VK_F5 && vk != VK_F6 && vk != VK_F1 && vk != VK_ESCAPE && !(vk == VK_RETURN && ctrl);
             }
+            if (msg.message >= WM_KEYFIRST && msg.message <= WM_KEYLAST && msg.hwnd != NULL && frame->ProgressDialogMessage(&msg))
+                continue; // 451: the progress windows' keys (Tab, Enter, Esc, mnemonics, F6)
             if (top != NULL && frame->Accel != NULL && !skipAccel && (msg.hwnd == top || IsChild(top, msg.hwnd)) &&
                 TranslateAcceleratorW(top, frame->Accel, &msg))
                 continue;
@@ -1112,6 +1114,12 @@ void CGcFrame::UpdateTabs()
         it.Title = t->Title();
         it.Tip = t->Paths.TopLevel;
         it.Busy = t->BusyOp != 0 || t->HistoryLoading;
+        // 451 M5: a failure not seen yet marks its tab
+        if (t->Run && t->Run->State == sgrsFailed && !t->Run->Acknowledged && t.get() != Repo())
+        {
+            it.Failed = true;
+            it.Tip = GcFormatStr(IDS_PW_TABFAILED, t->Title().c_str(), t->Run->Name.c_str()) + L"\n" + t->Paths.TopLevel;
+        }
         TabStrip.Tabs.push_back(it);
     }
     TabStrip.Active = Active;
@@ -1164,6 +1172,7 @@ void CGcFrame::ActivateTab(int index)
     UpdateBanner();
     UpdateTitle();
     UpdateCommitBar();
+    TickRuns(); // 451: the windows follow their tabs (clarify 2026-12-04)
     if (repo->Stale || !repo->Loaded)
         Refresh(repo, !repo->Loaded);
     else if (!repo->Commits.empty())
@@ -1186,6 +1195,12 @@ void CGcFrame::CloseTab(int index)
     }
     t->Cancel->Cancel();
     GcWatchStop(t->Id);
+    if (t->Run)
+    {
+        std::shared_ptr<CGcOpRun> run = t->Run;
+        t->Run.reset();
+        AckRun(run); // its window goes with the tab
+    }
     if (index == Active)
     {
         // the draft of the closing tab is kept on disk
@@ -1772,50 +1787,19 @@ void CGcFrame::UpdateBanner()
 
 void CGcFrame::Progress(int opId, const std::wstring& text, int percent)
 {
-    std::vector<CGcBandItem> items;
-    CGcBandItem t;
-    t.Kind = gbiLabel;
-    std::wstring s = GcFormatStr(IDS_ST_RUNNING, GcStr(opId).c_str());
-    if (!text.empty())
-        s += L"  " + text;
-    if (percent >= 0)
-        s += L"  " + std::to_wstring(percent) + L" %";
-    t.Text = s;
-    items.push_back(t);
-    CGcBandItem sp;
-    sp.Kind = gbiSpacer;
-    items.push_back(sp);
-    CGcTabRepo* repo = Repo();
-    if ((repo != nullptr && repo->OpCancel) || CloneCancel)
-    {
-        CGcBandItem c;
-        c.Kind = gbiButton;
-        c.Id = CM_B_CANCEL;
-        c.Text = GcStr(IDS_P_CANCEL);
-        items.push_back(c);
-    }
-    ProgressBar.Bg = CLR_INVALID;
-    ProgressBar.Fg = CLR_INVALID;
-    ProgressBar.TopLine = true;
-    ProgressBar.SetItems(items);
+    FreeProgress = true;
+    FreeProgressOp = opId;
+    FreeProgressText = text;
+    FreeProgressPercent = percent;
     ErrorShown = false;
     ProgressPercent = percent;
-    if (!IsWindowVisible(ProgressBar.HWindow))
-    {
-        ShowWindow(ProgressBar.HWindow, SW_SHOWNA);
-        Layout();
-    }
+    UpdateProgressStrip();
 }
 
 void CGcFrame::EndProgress()
 {
-    if (ErrorShown)
-        return;
-    if (IsWindowVisible(ProgressBar.HWindow))
-    {
-        ShowWindow(ProgressBar.HWindow, SW_HIDE);
-        Layout();
-    }
+    FreeProgress = false;
+    UpdateProgressStrip();
 }
 
 // the commit box's placeholder: during a merge / cherry-pick / revert it shows the message the
@@ -1831,7 +1815,6 @@ void CGcFrame::UpdateCommitHint()
 
 void CGcFrame::ShowError(int opId, const std::wstring& message)
 {
-    const CGcPalette& p = GcPal();
     // the line that says why, in words where Git's own words are a code (V2-02)
     CSalGitFailure why = SalGitFailureHeadline(GcU8(message));
     std::wstring first;
@@ -1850,45 +1833,11 @@ void CGcFrame::ShowError(int opId, const std::wstring& message)
         first = GcW(why.Text);
     }
     ErrorText = message;
-    std::vector<CGcBandItem> items;
-    CGcBandItem icon;
-    icon.Kind = gbiIcon;
-    icon.IconId = IDR_GCI_ERROR;
-    icon.Color = p.BannerIcon[gbkError];
-    items.push_back(icon);
-    CGcBandItem t;
-    t.Kind = gbiLabel;
-    t.Text = first.empty() ? GcFormatStr(IDS_P_FAILED, GcStr(opId).c_str()) : GcFormatStr(IDS_P_FAILED, GcStr(opId).c_str()) + L" " + first;
-    t.Tooltip = message;
-    items.push_back(t);
-    CGcBandItem sp;
-    sp.Kind = gbiSpacer;
-    items.push_back(sp);
-    CGcBandItem d;
-    d.Kind = gbiButton;
-    d.Id = CM_B_DETAILS;
-    d.Text = GcStr(IDS_P_DETAILS);
-    items.push_back(d);
-    CGcBandItem cp;
-    cp.Kind = gbiButton;
-    cp.Id = CM_B_COPYERROR;
-    cp.Text = GcStr(IDS_P_COPY);
-    items.push_back(cp);
-    CGcBandItem cl;
-    cl.Kind = gbiButton;
-    cl.Id = CM_B_CLOSEPANEL;
-    cl.IconId = IDR_GCI_CLOSE;
-    cl.Tooltip = GcStr(IDS_P_CLOSE);
-    items.push_back(cl);
-    ProgressBar.Bg = p.BannerBg[gbkError];
-    ProgressBar.Fg = p.BannerText;
-    ProgressBar.SetItems(items);
+    ErrorLine = first.empty() ? GcFormatStr(IDS_P_FAILED, GcStr(opId).c_str()) : GcFormatStr(IDS_P_FAILED, GcStr(opId).c_str()) + L" " + first;
     ErrorShown = true;
-    if (!IsWindowVisible(ProgressBar.HWindow))
-    {
-        ShowWindow(ProgressBar.HWindow, SW_SHOWNA);
-        Layout();
-    }
+    FreeProgress = false;
+    StripSig.clear();
+    UpdateProgressStrip();
     MessageBeep(MB_ICONEXCLAMATION);
 }
 
@@ -1903,26 +1852,34 @@ int CGcFrame::Box(const std::wstring& text, UINT type)
     return SalamanderGeneral->SalMessageBox(HWindow, GcU8(text).c_str(), GcU8(GcStr(IDS_PLUGINNAME)).c_str(), type);
 }
 
-bool CGcFrame::BeginOp(CGcTabRepo* repo, int opId)
+bool CGcFrame::BeginOp(CGcTabRepo* repo, int opId, const std::vector<CGcRunStep>& steps, const std::wstring& name)
 {
     if (repo == nullptr)
         return false;
     if (repo->BusyOp != 0 || repo->BgFetching) // (a background fetch ends in moments)
     {
-        ShowInfo(GcStr(IDS_E_BUSY));
+        // S13: the running operation's window instead of a message box
+        if (repo->BusyOp != 0 && repo->Run && repo == Repo())
+            GcProgressShowRun(this, repo->Run, true);
+        else
+            ShowInfo(GcStr(IDS_E_BUSY));
         return false;
     }
+    // the previous result of the tab is closed by the new operation (S13)
+    if (repo->Run)
+        AckRun(repo->Run);
     repo->BusyOp = opId;
     NoteOps();
-    repo->OpCancel = std::make_shared<CGcCancel>();
+    repo->Run = NewRun(repo, opId, steps, name);
+    repo->OpCancel = repo->Run->Cancel;
     GcWatchSuppress(repo->Id, true);
     if (repo == Repo())
     {
-        Progress(opId, std::wstring(), -1);
         UpdateToolbar();
         UpdateStatusBar();
         UpdateTabs();
     }
+    TickRuns();
     return true;
 }
 
@@ -1986,7 +1943,6 @@ void CGcFrame::EndOp(CGcTabRepo* repo)
     GcWatchSuppress(repo->Id, false);
     if (repo == Repo())
     {
-        EndProgress();
         UpdateToolbar();
         UpdateStatusBar();
         UpdateTabs();
@@ -2001,97 +1957,6 @@ bool CGcFrame::AnyBusy() const
         if (t->BusyOp != 0)
             return true;
     return false;
-}
-
-void CGcFrame::RunOpSeq(int opId, std::vector<std::vector<std::wstring>> cmds, CGcClass cls, std::function<void(const CGcResult&)> after)
-{
-    CGcTabRepo* repo = Repo();
-    if (!BeginOp(repo, opId))
-        return;
-    int id = repo->Id;
-    CGcRepoCtx ctx = repo->Ctx();
-    std::shared_ptr<CGcCancel> cancel = repo->OpCancel;
-    auto res = std::make_shared<CGcResult>();
-    HWND hwnd = HWindow;
-    GcAsync(
-        HWindow,
-        [ctx, cmds, cls, cancel, res, hwnd, id, this]()
-        {
-            for (const auto& args : cmds)
-            {
-                CGcRun run = ctx.Make(args, cls);
-                run.Cancel = cls == gccWrite ? nullptr : cancel.get();
-                run.OnProgress = [hwnd, id, this](const std::string& line)
-                {
-                    CSalGitProgress p = SalGitParseProgress(line);
-                    if (!p.Valid)
-                        return;
-                    std::wstring text = GcW(p.Phase);
-                    int pct = p.Percent;
-                    GcPostAsync(hwnd, [this, id, text, pct]()
-                                {
-                        CGcTabRepo* r = TabById(id);
-                        if (r != nullptr && r->BusyOp != 0 && r == Repo())
-                            Progress(r->BusyOp, text, pct); });
-                };
-                *res = GcRun(run);
-                if (!res->Ok())
-                    break;
-            }
-        },
-        [this, id, opId, res, after]()
-        {
-            CGcTabRepo* repo = TabById(id);
-            if (repo == nullptr)
-                return;
-            EndOp(repo);
-            if (res->Cancelled)
-                ShowInfo(GcFormatStr(IDS_P_CANCELLED, GcStr(opId).c_str()));
-            else if (!res->Ok() && !after)
-                ShowError(opId, res->Message());
-            if (after)
-                after(*res);
-            GcPostMainRequest(gmrPanelRefresh, repo->Paths.TopLevel);
-            Refresh(repo, false);
-        });
-}
-
-void CGcFrame::RunOp(int opId, std::vector<std::wstring> args, CGcClass cls, std::function<void(const CGcResult&)> after,
-                     std::string stdinData, bool hasStdin)
-{
-    if (!hasStdin)
-    {
-        RunOpSeq(opId, {args}, cls, after);
-        return;
-    }
-    CGcTabRepo* repo = Repo();
-    if (!BeginOp(repo, opId))
-        return;
-    int id = repo->Id;
-    CGcRepoCtx ctx = repo->Ctx();
-    auto res = std::make_shared<CGcResult>();
-    GcAsync(
-        HWindow,
-        [ctx, args, cls, res, stdinData]()
-        {
-            CGcRun run = ctx.Make(args, cls);
-            run.HasStdin = true;
-            run.Stdin = stdinData;
-            *res = GcRun(run);
-        },
-        [this, id, opId, res, after]()
-        {
-            CGcTabRepo* repo = TabById(id);
-            if (repo == nullptr)
-                return;
-            EndOp(repo);
-            if (!res->Ok() && !after)
-                ShowError(opId, res->Message());
-            if (after)
-                after(*res);
-            GcPostMainRequest(gmrPanelRefresh, repo->Paths.TopLevel);
-            Refresh(repo, false);
-        });
 }
 
 std::wstring CGcFrame::AbsPath(const std::string& relU8) const
@@ -2155,6 +2020,10 @@ void CGcFrame::FocusNextPane(bool back)
         panes.push_back(UnstagedList.List.HWindow);
         panes.push_back(CommitEdit);
     }
+    // 451 (FR-026): a visible progress window is the last pane - the tab's, then the clone's
+    for (CGcOpRun* r : {repo->Run.get(), CloneRun.get()})
+        if (r != nullptr && r->Wnd != nullptr && r->Wnd->IsVisible())
+            panes.push_back(r->Wnd->Hwnd);
     HWND f = GetFocus();
     int cur = -1;
     for (size_t i = 0; i < panes.size(); i++)
@@ -2162,6 +2031,24 @@ void CGcFrame::FocusNextPane(bool back)
             cur = (int)i;
     int n = (int)panes.size();
     int next = cur < 0 ? 0 : (cur + (back ? n - 1 : 1)) % n;
+    if (GetPropW(panes[next], L"TcGit.Progress") != NULL)
+    {
+        // into the window: its output when shown, else its default button (S21)
+        HWND w = panes[next];
+        HWND out = GetDlgItem(w, GC_PW_OUTPUT);
+        HWND target = out != NULL && IsWindowVisible(out) ? out : NULL;
+        if (target == NULL)
+        {
+            LRESULT def = SendMessageW(w, DM_GETDEFID, 0, 0);
+            target = HIWORD(def) == DC_HASDEFID ? GetDlgItem(w, LOWORD(def)) : NULL;
+        }
+        SetActiveWindow(w);
+        if (target != NULL)
+            SendMessageW(w, WM_NEXTDLGCTL, (WPARAM)target, TRUE);
+        return;
+    }
+    if (GetActiveWindow() != HWindow)
+        SetActiveWindow(HWindow);
     SetFocus(panes[next]);
 }
 
@@ -2251,6 +2138,8 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         }
         else if (wParam == 4)
             BackgroundFetchTick();
+        else if (wParam == GC_TIMER_PROGRESS)
+            TickRuns();
         else if (wParam == 10) // paths held while a box was open (WM_GC_OPENPATH)
         {
             if (GcModalDepth == 0)
@@ -2500,10 +2389,14 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
     {
         GcDropQueuedAsync(HWindow);
-        for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind"})
+        for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind", L"TcGit.ProgressHwnd", L"TcGit.TaskbarState", L"TcGit.StripKind"})
             RemovePropW(HWindow, prop);
         if (CloneCancel)
             CloneCancel->Cancel();
+        if (RunTimer)
+            KillTimer(HWindow, GC_TIMER_PROGRESS);
+        RunTimer = false;
+        ReleaseRuns();
         SaveWindowState();
         GcFrameOpsRunning = 0;
         for (auto& t : Tabs)
@@ -2588,6 +2481,13 @@ void CGcFrame::OnThemeChanged()
     History.UpdateFilterBar();
     RedrawWindow(HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_ERASE | RDW_FRAME);
     GcDiffWindowsThemeChanged();
+    for (auto& t : Tabs)
+        if (t->Run && t->Run->Wnd != nullptr)
+            t->Run->Wnd->OnThemeChanged();
+    if (CloneRun && CloneRun->Wnd != nullptr)
+        CloneRun->Wnd->OnThemeChanged();
+    StripSig.clear();
+    UpdateProgressStrip();
 }
 
 // The system draws a 1 px line of the light theme under a menu bar whose items are drawn by the

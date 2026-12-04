@@ -28,6 +28,43 @@ std::wstring GcGetGitExe()
 }
 
 // ---------------------------------------------------------------------------
+// the running step's job (451 D8)
+
+void CGcRunWatch::Set(HANDLE job)
+{
+    AcquireSRWLockExclusive(&Lock);
+    if (Job != NULL)
+        CloseHandle(Job);
+    Job = NULL;
+    if (job != NULL && !DuplicateHandle(GetCurrentProcess(), job, GetCurrentProcess(), &Job, JOB_OBJECT_QUERY, FALSE, 0))
+        Job = NULL;
+    ReleaseSRWLockExclusive(&Lock);
+}
+
+std::vector<DWORD> CGcRunWatch::Processes()
+{
+    std::vector<DWORD> r;
+    AcquireSRWLockShared(&Lock);
+    if (Job != NULL)
+    {
+        // room for 64 processes: Git with a remote helper, a credential helper and a hook's
+        // programs stays far below; the list is only searched for a window
+        struct
+        {
+            JOBOBJECT_BASIC_PROCESS_ID_LIST L;
+            ULONG_PTR More[63];
+        } buf;
+        memset(&buf, 0, sizeof(buf));
+        if (QueryInformationJobObject(Job, JobObjectBasicProcessIdList, &buf, sizeof(buf), NULL) ||
+            GetLastError() == ERROR_MORE_DATA)
+            for (DWORD i = 0; i < buf.L.NumberOfProcessIdsInList && i < 64; i++)
+                r.push_back((DWORD)buf.L.ProcessIdList[i]);
+    }
+    ReleaseSRWLockShared(&Lock);
+    return r;
+}
+
+// ---------------------------------------------------------------------------
 // command log
 
 std::atomic<int> GcStalledReads{0};
@@ -338,7 +375,11 @@ CGcResult GcRun(const CGcRun& run)
         return r;
     }
     if (job != NULL)
+    {
         AssignProcessToJobObject(job, pi.hProcess);
+        if (run.Watch)
+            run.Watch->Set(job);
+    }
     ResumeThread(pi.hThread);
     CloseHandle(pi.hThread);
     r.Started = true;
@@ -376,21 +417,29 @@ CGcResult GcRun(const CGcRun& run)
             lastOut = GetTickCount();
             if (errAll.size() < 1024 * 1024)
                 errAll.append(buf, (std::min)((size_t)n, 1024 * 1024 - errAll.size()));
-            if (run.OnProgress)
+            if (run.OnProgress || run.OnOutput)
             {
                 pending.append(buf, n);
                 size_t p;
                 while ((p = pending.find_first_of("\r\n")) != std::string::npos)
                 {
                     std::string line = pending.substr(0, p);
+                    bool cr = pending[p] == '\r';
                     pending.erase(0, p + 1);
-                    if (!line.empty())
+                    if (run.OnOutput)
+                        run.OnOutput(line, cr, true);
+                    if (run.OnProgress && !line.empty())
                         run.OnProgress(line);
                 }
             }
         }
-        if (run.OnProgress && !pending.empty())
-            run.OnProgress(pending); });
+        if (!pending.empty())
+        {
+            if (run.OnOutput)
+                run.OnOutput(pending, false, true);
+            if (run.OnProgress)
+                run.OnProgress(pending);
+        } });
     // cancel watcher
     HANDLE doneEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
     std::atomic<bool> cancelled{false};
@@ -429,12 +478,30 @@ CGcResult GcRun(const CGcRun& run)
     // stdout on this thread
     {
         char* buf = (char*)malloc(65536);
+        std::string pending; // OnOutput: the part after the last line end
         for (; buf != NULL;)
         {
             DWORD n = 0;
             if (!ReadFile(outRead, buf, 65536, &n, NULL) || n == 0)
                 break;
             lastOut = GetTickCount();
+            if (run.OnOutput)
+            {
+                pending.append(buf, n);
+                size_t p;
+                while ((p = pending.find_first_of("\r\n")) != std::string::npos)
+                {
+                    std::string line = pending.substr(0, p);
+                    bool cr = pending[p] == '\r';
+                    pending.erase(0, p + 1);
+                    run.OnOutput(line, cr, false);
+                }
+                if (pending.size() > 64 * 1024) // a line without an end (binary output): passed on in parts
+                {
+                    run.OnOutput(pending, false, false);
+                    pending.clear();
+                }
+            }
             if (run.OnStdout)
                 run.OnStdout(buf, n);
             else
@@ -446,6 +513,8 @@ CGcResult GcRun(const CGcRun& run)
             }
         }
         free(buf);
+        if (run.OnOutput && !pending.empty())
+            run.OnOutput(pending, false, false);
     }
     WaitForSingleObject(pi.hProcess, INFINITE);
     SetEvent(doneEvent);
@@ -461,6 +530,8 @@ CGcResult GcRun(const CGcRun& run)
     CloseHandle(doneEvent);
     GcCloseH(outRead);
     GcCloseH(errRead);
+    if (run.Watch)
+        run.Watch->Set(NULL);
     if (job != NULL)
         CloseHandle(job);
     r.Ms = GetTickCount() - start;

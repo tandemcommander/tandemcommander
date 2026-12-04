@@ -538,7 +538,8 @@ static void TestGitRules449()
     // pull mode from the effective configuration (Q049)
     CHECK(SalGitPullModeFromConfig("", "") == sgpmUnset);
     CHECK(SalGitPullModeFromConfig("true", "") == sgpmRebase && SalGitPullModeFromConfig("Merges", "") == sgpmRebase);
-    CHECK(SalGitPullModeFromConfig("interactive", "only") == sgpmRebase);
+    CHECK(SalGitPullModeFromConfig("interactive", "only") == sgpmFastForwardOnly); // 451: Git only fast-forwards
+    CHECK(SalGitPullModeFromConfig("true", "only") == sgpmFastForwardOnly && SalGitPullModeFromConfig("true", "false") == sgpmRebase);
     CHECK(SalGitPullModeFromConfig("false", "") == sgpmMerge && SalGitPullModeFromConfig("", "false") == sgpmMerge);
     CHECK(SalGitPullModeFromConfig("", "true") == sgpmMerge);
     CHECK(SalGitPullModeFromConfig("", "only") == sgpmFastForwardOnly && SalGitPullModeFromConfig("false", "ONLY") == sgpmFastForwardOnly);
