@@ -337,6 +337,8 @@ COMMENT,"Versiunea romana"
 1831,1,"Ignorare"
 1832,1,"Continuare"
 1833,1,"Anulare"
+1834,1,"Ascunde această fereastră. Bara din partea de jos a ferestrei Git afișează în continuare progresul; Vizualizare > Progresul operațiunii readuce fereastra."
+1836,1,"Ramura curentă nu mai este %s, așa că nu s-a descărcat nimic. Efectuați din nou comanda „pull” pentru a descărca în ramura selectată acum."
 
 [STRINGTABLE 30]
 1888,1,"Mer&gi la fereastra respectivă"
@@ -389,6 +391,8 @@ COMMENT,"Versiunea romana"
 1931,1,"Afișează &ca"
 1932,1,"&Automat"
 1933,1,"Fără linie nouă la sfârșitul fișierului"
+1934,1,"Un hook a trimis un mesaj. Acesta este afișat mai jos."
+1935,1,"Se contactează depozitul la distanță..."
 
 [STRINGTABLE 33]
 1936,1,"{!}%d {1:&linii|0|&linie|1|&linii|19|de &linii}"

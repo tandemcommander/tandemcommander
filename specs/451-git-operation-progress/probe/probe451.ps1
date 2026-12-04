@@ -170,13 +170,15 @@ function Read-Shared([string]$Path) {
 # the most saturated pixel of the heading icon in a shot of the window (x 12-48, y 34-70 of the
 # image, title bar included): painted colours, not only bits (rule 407)
 Add-Type -AssemblyName System.Drawing
-function Icon-Hue([string]$Shot) {
+# the most saturated pixel of the icon column (x 12..37: left of every text, so no ClearType
+# fringe of the heading counts - the first probe's box reached into 'Fetch' and passed by it)
+function Icon-Hue([string]$Shot, [int]$Y0 = 34, [int]$Y1 = 70) {
     $f = Join-Path $ShotDir ($Shot -replace '^shot ', '')
     if (-not (Test-Path -LiteralPath $f)) { return $null }
     $b = [Drawing.Bitmap]::FromFile($f)
     try {
         $best = $null; $bs = -1
-        for ($x = 12; $x -lt 48; $x++) { for ($y = 34; $y -lt 70; $y++) {
+        for ($x = 12; $x -lt 38; $x++) { for ($y = $Y0; $y -lt [Math]::Min($Y1, $b.Height); $y++) {
                 $c = $b.GetPixel($x, $y); $mx = [Math]::Max($c.R, [Math]::Max($c.G, $c.B)); $mn = [Math]::Min($c.R, [Math]::Min($c.G, $c.B))
                 if ($mx - $mn -gt $bs) { $bs = $mx - $mn; $best = $c } } }
         return $best
@@ -289,8 +291,11 @@ try {
     $gitLeft = @(GitProcs).Count
     $unchanged = (Rev $Work 'origin/main') -eq $originBefore
     $stays = $pw -ne [IntPtr]::Zero -and [Drv098f]::IsWindow($pw) -and [Drv098f]::IsWindowVisible($pw)
-    $hue = if ($shot) { Icon-Hue $shot } else { $null }
-    Row 'FETCH-CANCEL-ICON' 'the cancelled view: the Info icon is painted blue' (V ($null -ne $hue -and $hue.B -gt $hue.R + 40)) ("icon {0}" -f (HueText $hue))
+    # the heading keeps the operation's icon, quiet (UX review 451); the note's Info icon is blue
+    $hue = if ($shot) { Icon-Hue $shot 34 64 } else { $null }
+    $hue2 = if ($shot) { Icon-Hue $shot 64 140 } else { $null }
+    $quiet = $null -ne $hue -and ([Math]::Max($hue.R, [Math]::Max($hue.G, $hue.B)) - [Math]::Min($hue.R, [Math]::Min($hue.G, $hue.B))) -lt 40
+    Row 'FETCH-CANCEL-ICON' 'the cancelled view: a quiet heading icon, the note''s Info icon painted blue' (V ($quiet -and $null -ne $hue2 -and $hue2.B -gt $hue2.R + 40)) ("heading icon {0}; note icon {1}" -f (HueText $hue), (HueText $hue2))
     Row 'FETCH-CANCEL' 'Cancel while Git waits for the server' (V ($clicked -and $stopSec -le 5 -and $unchanged -and $gitLeft -eq 0 -and $stays -and (PwText $pw $PwId.Heading) -like 'Fetch was cancelled*' -and (PwText $pw $PwId.Note) -like 'Nothing was changed*')) ("clicked {0}; stopped in {1:N1} s; '{2}' seen; {3}; origin/main unchanged {4}; git.exe left {5}; window stays {6}; {7}" -f $clicked, $stopSec, $stoppingSeen, (Tail $d2 320), $unchanged, $gitLeft, $stays, $shot)
     Close-Pw $pw
     Slow 0 10000000
@@ -452,7 +457,7 @@ try {
     # FR-021: the output opens by itself at the first message (no click)
     $outShown = $stays -and (PwText $pw $PwId.Output) -like '*fixture hook says hello*'
     $shot2 = if ($stays) { Snap $pw 'pw_commit_message' } else { '' }
-    Row 'COMMIT-HOOK' 'commit with a 4 s hook: Cancel off, the hook phase, the message kept' (V ($cancelOff -and $hookPhase -and $committed -and $stays -and (PwText $pw $PwId.Note) -like 'The remote or a hook sent a message*' -and $outShown)) ("running: {0}; Cancel disabled {1}; hook phase {2}; committed {3}; after the end: stays {4}, {5}; output has the hook's line {6}; {7} {8}" -f (Tail $d5 220), $cancelOff, $hookPhase, $committed, $stays, (Tail $d5b 200), $outShown, $shot, $shot2)
+    Row 'COMMIT-HOOK' 'commit with a 4 s hook: Cancel off, the hook phase, the message kept' (V ($cancelOff -and $hookPhase -and $committed -and $stays -and (PwText $pw $PwId.Note) -like 'A hook sent a message*' -and $outShown)) ("running: {0}; Cancel disabled {1}; hook phase {2}; committed {3}; after the end: stays {4}, {5}; output has the hook's line {6}; {7} {8}" -f (Tail $d5 220), $cancelOff, $hookPhase, $committed, $stays, (Tail $d5b 200), $outShown, $shot, $shot2)
     Close-Pw $pw
     Remove-Item -LiteralPath $hook -Force
 
@@ -475,8 +480,10 @@ try {
     $shot = if ($stays) { Snap $pw 'pw_push_failed' } else { '' }
     [void](Snap $frame 'frame_push_failed')
     $remoteText = $stays -and (PwText $pw $PwId.Output) -like '*fixture refuses this push*'
+    # the reason is the note under the bar (UX review 451), the sub-line keeps the branches
+    $reason = $stays -and (PwText $pw $PwId.Note) -like '*refused*' -and (PwText $pw $PwId.Sub) -notlike '*refused*'
     $hue = if ($shot) { Icon-Hue $shot } else { $null }
-    Row 'PUSH-FAIL' 'a push the remote refuses: the error view with the output open' (V ($stays -and (PwText $pw $PwId.Heading) -like 'Push failed*' -and $remoteText -and $sk -eq 4 -and $tb -eq 3 -and -not $boxd)) ("{0}; output has the remote's line {1}; strip {2}; taskbar {3}; other window '{4}'; {5}" -f (Tail $d6 300), $remoteText, $sk, $tb, (Tail $boxd 120), $shot)
+    Row 'PUSH-FAIL' 'a push the remote refuses: the error view with the output open' (V ($stays -and (PwText $pw $PwId.Heading) -like 'Push failed*' -and $remoteText -and $reason -and $sk -eq 4 -and $tb -eq 3 -and -not $boxd)) ("{0}; output has the remote's line {1}; strip {2}; taskbar {3}; other window '{4}'; {5}" -f (Tail $d6 300), $remoteText, $sk, $tb, (Tail $boxd 120), $shot)
     Row 'PUSH-FAIL-ICON' 'the failed view: the Error icon is painted red' (V ($null -ne $hue -and $hue.R -gt $hue.B + 40)) ("icon {0}" -f (HueText $hue))
     if ($box -ne [IntPtr]::Zero) { Press $box 2 }
     Close-Pw $pw

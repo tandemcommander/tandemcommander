@@ -391,6 +391,7 @@ public:
     std::shared_ptr<CGcOpRun> StripRun; // the run the strip shows now (its buttons act on it)
     std::wstring StripSig;              // what the strip shows (no relayout for the same)
     bool RunTimer = false;
+    UINT RunTimerMs = 0; // 100 while a run moves, 1000 while only an ended result waits (review 451)
     ITaskbarList3* Taskbar = nullptr;
     int TaskbarState = -1, TaskbarValue = -1;
     bool FreeProgress = false;

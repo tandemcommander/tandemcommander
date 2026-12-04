@@ -337,6 +337,8 @@ COMMENT,"Deutsche Version"
 1831,1,"Ignorieren"
 1832,1,"Weiter"
 1833,1,"Abbrechen"
+1834,1,"Dieses Fenster ausblenden. Der Balken am unteren Rand des Git-Fensters zeigt den Fortschritt weiter an; Ansicht > Vorgangsfortschritt blendet das Fenster wieder ein."
+1836,1,"Der aktuelle Branch ist nicht mehr %s, daher wurde nichts abgerufen. Führen Sie den Pull erneut aus, um in den jetzt ausgecheckten Branch zu übernehmen."
 
 [STRINGTABLE 30]
 1888,1,"&Zu diesem Fenster wechseln"
@@ -389,6 +391,8 @@ COMMENT,"Deutsche Version"
 1931,1,"A&nzeigen als"
 1932,1,"&Automatisch"
 1933,1,"Kein Zeilenumbruch am Ende der Datei"
+1934,1,"Ein Hook hat eine Meldung gesendet. Diese wird im Folgenden angezeigt."
+1935,1,"Verbindung mit dem Remote-Repository wird hergestellt..."
 
 [STRINGTABLE 33]
 1936,1,"{!}%d &Zeile{1:n|0||1|n}"

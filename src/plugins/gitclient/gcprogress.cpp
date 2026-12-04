@@ -124,7 +124,11 @@ bool CGcOpRun::CanCancel() const
     if (State != sgrsRunning || Cancel->IsCancelled())
         return false;
     std::lock_guard<std::mutex> g(Lock);
-    int i = Snap.Current >= 0 ? Snap.Current : 0;
+    // between two steps the next one decides: a write step about to start is not cancelled (review
+    // 451: Cancel stayed on after the fetch while step B was prepared, then the merge ran anyway)
+    int i = Snap.Current;
+    if (i < 0 || (i < (int)Snap.Steps.size() && Snap.Steps[i].State != gssRunning))
+        i++;
     return i < (int)Snap.Steps.size() && Snap.Steps[i].Class != gccWrite;
 }
 
@@ -416,7 +420,8 @@ static std::wstring GcPwPhase(const CGcOpRun& run, const CGcRunSnap& s, HWND wai
     // a pull in one step (not cancelled: a write step) contacts the remote first too - "Merging..."
     // before Git said anything was wrong (probe 451, PULL-ONE-STEP)
     if (st->Class != gccWrite || (st->Kind == sgstPull && s.LastOutput == 0))
-        return GcFormatStr(IDS_PW_CONTACT, (run.Contact.empty() ? std::wstring(L"origin") : run.Contact).c_str());
+        // no host or remote name known (a remote helper's address): no name is made up (UX review 451)
+        return run.Contact.empty() ? GcStr(IDS_PW_CONTACT_ANY) : GcFormatStr(IDS_PW_CONTACT, run.Contact.c_str());
     unsigned long long quiet = now - (s.LastOutput != 0 ? s.LastOutput : s.StepStart);
     if (s.HooksExist && quiet >= 1000)
         return GcStr(IDS_PW_PH_HOOKS);
@@ -496,16 +501,42 @@ static std::wstring GcPwNote(const CGcOpRun& run, const CGcRunSnap& s, int* icon
             return GcFormatStr(st.NoCancelId, st.NoCancelArg.c_str());
         return GcStr(s.Steps.size() >= 2 ? IDS_PW_NOCANCEL : IDS_PW_NOCANCEL1);
     }
-    if (!run.StashKept.empty())
+    // a failure: its reason in the text colour with the Error icon, the context stays on the
+    // sub-line (UX review 451: the reason was the grey sub-line); a kept stash follows it
+    std::wstring kept = run.StashKept.empty() ? std::wstring() : GcFormatStr(IDS_PW_STASHKEPT, run.StashKept.c_str());
+    if (run.State == sgrsFailed && !run.Headline.empty())
+    {
+        *icon = IDR_GCI_ERROR;
+        return run.Headline + (kept.empty() ? std::wstring() : L"\r\n" + kept);
+    }
+    if (!kept.empty())
     {
         *icon = IDR_GCI_WARNING;
-        return GcFormatStr(IDS_PW_STASHKEPT, run.StashKept.c_str());
+        return kept;
     }
     if (run.State == sgrsCancelled && run.OutcomeId != 0)
         return GcFormatStr(run.OutcomeId, run.OutcomeArg.c_str());
     if (run.State == sgrsSucceeded && run.HasMessage)
-        return GcStr(IDS_PW_MESSAGE);
+    {
+        // a local operation has no remote: only a hook can have sent it
+        bool network = false;
+        for (const CGcRunStep& st : s.Steps)
+            network = network || st.Class == gccNetwork;
+        return GcStr(network ? IDS_PW_MESSAGE : IDS_PW_MESSAGE_HOOK);
+    }
     return std::wstring();
+}
+
+// the tallest note a running run can show (why Cancel is off for one of its write steps; 0 = none):
+// the note's height is kept for the whole run (M3) and never cut (UX review 451)
+static std::vector<std::wstring> GcPwRunningNotes(const CGcRunSnap& s)
+{
+    std::vector<std::wstring> notes;
+    for (const CGcRunStep& st : s.Steps)
+        if (st.Class == gccWrite)
+            notes.push_back(st.NoCancelId != 0 ? GcFormatStr(st.NoCancelId, st.NoCancelArg.c_str())
+                                               : GcStr(s.Steps.size() >= 2 ? IDS_PW_NOCANCEL : IDS_PW_NOCANCEL1));
+    return notes;
 }
 
 static std::wstring GcPwHeading(const CGcOpRun& run)
@@ -533,17 +564,17 @@ static int GcPwHeadingIcon(const CGcOpRun& run)
         return IDR_GCI_SUCCESS;
     case sgrsFailed:
         return IDR_GCI_ERROR;
-    case sgrsCancelled:
-        return IDR_GCI_INFO;
-    default:
+    default: // (a cancelled run keeps the operation's icon, painted in Text2: the Info icon is the note's)
         return run.IconId != 0 ? run.IconId : IDR_GCI_REPO;
     }
 }
 
+// the context line: "work · main → origin/main"; a clone "<address> → <folder>" (the folder in full,
+// its end kept by the path ellipsis)
 static std::wstring GcPwSubLine(const CGcOpRun& run)
 {
-    if (run.State == sgrsFailed && !run.Headline.empty())
-        return run.Headline;
+    if (run.TabId == 0 && !run.Target.empty())
+        return run.Subject.empty() ? run.Target : run.Subject + L" \x2192 " + run.Target;
     return run.Repo + (run.Subject.empty() ? std::wstring() : L" \x00B7 " + run.Subject);
 }
 
@@ -624,6 +655,56 @@ static LRESULT CALLBACK GcPwOutputSubclass(HWND h, UINT msg, WPARAM wParam, LPAR
     return DefSubclassProc(h, msg, wParam, lParam);
 }
 
+// the bar stays a progress control (screen readers read its value) but is painted as the strip's
+// bar: the accent on the Line track in every theme (UX review 451: the themed bar was green in
+// Light and #264F78 on #1A1A1A - about 2:1 - in Dark, unlike the strip's)
+static LRESULT CALLBACK GcPwBarSubclass(HWND h, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
+{
+    switch (msg)
+    {
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(h, &ps);
+        RECT rc;
+        GetClientRect(h, &rc);
+        HWND parent = GetParent(h);
+        HBRUSH bg = (HBRUSH)SendMessageW(parent, WM_CTLCOLORDLG, (WPARAM)dc, (LPARAM)parent);
+        FillRect(dc, &rc, bg != NULL ? bg : GetSysColorBrush(COLOR_BTNFACE));
+        const CGcPalette& p = GcPal();
+        COLORREF track = p.HC() ? p.Text2 : p.Line;
+        COLORREF fill = p.HC() ? p.SelFocusBg : p.Accent;
+        int rad = (rc.bottom - rc.top) / 2;
+        GcRoundRect(dc, rc, rad, track, track, false);
+        int w = rc.right - rc.left;
+        RECT fr = rc;
+        if ((GetWindowLongPtrW(h, GWL_STYLE) & PBS_MARQUEE) != 0)
+        {
+            int seg = w / 3;
+            int pos = (int)((GetTickCount64() / 12) % (unsigned long long)(w + seg)) - seg;
+            fr.left = rc.left + (std::max)(0, pos);
+            fr.right = rc.left + (std::min)(w, pos + seg);
+        }
+        else
+        {
+            int lo = (int)SendMessageW(h, PBM_GETRANGE, TRUE, 0), hi = (int)SendMessageW(h, PBM_GETRANGE, FALSE, 0);
+            int pos = (int)SendMessageW(h, PBM_GETPOS, 0, 0);
+            fr.right = hi > lo ? rc.left + MulDiv(w, (std::min)((std::max)(pos - lo, 0), hi - lo), hi - lo) : rc.left;
+        }
+        if (fr.right > fr.left)
+            GcRoundRect(dc, fr, rad, fill, fill, false);
+        EndPaint(h, &ps);
+        return 0;
+    }
+    case WM_NCDESTROY:
+        RemoveWindowSubclass(h, GcPwBarSubclass, 1);
+        break;
+    }
+    return DefSubclassProc(h, msg, wParam, lParam);
+}
+
 int CGcProgressWnd::DlgDip(int v) const
 {
     return MulDiv(v, (int)Dpi, 96);
@@ -641,7 +722,8 @@ void CGcProgressWnd::CreateControls()
         make(L"STATIC", SS_OWNERDRAW | SS_NOPREFIX, GC_PW_STEP0 + i);
     make(L"STATIC", SS_LEFT | SS_NOPREFIX | SS_ENDELLIPSIS, GC_PW_PHASE);
     make(L"STATIC", SS_RIGHT | SS_NOPREFIX, GC_PW_PHASE + 6); // the percent (4518)
-    make(PROGRESS_CLASSW, PBS_SMOOTH, GC_PW_BAR);
+    if (HWND bar = make(PROGRESS_CLASSW, PBS_SMOOTH, GC_PW_BAR))
+        SetWindowSubclass(bar, GcPwBarSubclass, 1, 0);
     make(L"STATIC", SS_LEFT | SS_NOPREFIX | SS_ENDELLIPSIS, GC_PW_DETAIL);
     make(L"STATIC", SS_RIGHT | SS_NOPREFIX, GC_PW_ELAPSED);
     make(L"STATIC", SS_OWNERDRAW | SS_NOPREFIX, GC_PW_NOTE);
@@ -665,6 +747,18 @@ void CGcProgressWnd::CreateControls()
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_BG), GcStr(IDS_PW_BTN_BG).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_CANCEL), GcStr(IDS_PW_BTN_CANCEL).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_CLOSE), GcStr(IDS_PW_BTN_CLOSE).c_str());
+    // where the progress goes after Run in Background (UX review 451); the tip is owned by the
+    // window and destroyed with it
+    if (HWND tip = GcCreateTooltip(Hwnd))
+    {
+        std::wstring text = GcStr(IDS_PW_BG_TIP);
+        TTTOOLINFOW ti = {sizeof(ti)};
+        ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
+        ti.hwnd = Hwnd;
+        ti.uId = (UINT_PTR)GetDlgItem(Hwnd, GC_PW_BTN_BG);
+        ti.lpszText = (LPWSTR)text.c_str();
+        SendMessageW(tip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
+    }
     // the bar is not a tab stop; the tab order: output -> left buttons -> right buttons (N11)
     HWND after = HWND_TOP;
     for (int id : {GC_PW_OUTPUT, GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE})
@@ -726,24 +820,15 @@ void CGcProgressWnd::Layout()
     setFont(GC_PW_HEADING, f.Bold);
     place(GC_PW_HEADING, m + DlgDip(24), y, cw - DlgDip(24), lineH + DlgDip(2), true);
     y += lineH + DlgDip(4);
-    // the sub-line: one line while running, up to 3 lines at the end (M3)
+    // the sub-line: always one line with an ellipsis - a clone's keeps the folder's end (path
+    // ellipsis); the whole text is in the output and the copied text (UX review 451: a wrapped
+    // address broke inside its words; the failure's reason is the note's now)
     setFont(GC_PW_SUB, f.Normal);
     int subH = lineH;
-    if (ended)
-    {
-        RECT tr = {0, 0, cw - DlgDip(24), 0};
-        std::wstring sub = GcPwSubLine(*Run);
-        HGDIOBJ of = SelectObject(dc, f.Normal);
-        DrawTextW(dc, sub.c_str(), (int)sub.size(), &tr, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
-        SelectObject(dc, of);
-        subH = (std::min)((int)(tr.bottom - tr.top) + DlgDip(2), 3 * f.NormalH + DlgDip(4));
-        subH = (std::max)(subH, lineH);
-    }
-    // one line with an ellipsis while running (a long clone address, M3); the whole text wraps at the end
     if (HWND sh = GetDlgItem(Hwnd, GC_PW_SUB))
     {
-        LONG_PTR st = GetWindowLongPtrW(sh, GWL_STYLE) & ~(LONG_PTR)(SS_EDITCONTROL | SS_ENDELLIPSIS);
-        SetWindowLongPtrW(sh, GWL_STYLE, st | (ended ? SS_EDITCONTROL : SS_ENDELLIPSIS));
+        LONG_PTR st = GetWindowLongPtrW(sh, GWL_STYLE) & ~(LONG_PTR)(SS_EDITCONTROL | SS_ELLIPSISMASK);
+        SetWindowLongPtrW(sh, GWL_STYLE, st | (Run->TabId == 0 && !Run->Target.empty() ? SS_PATHELLIPSIS : SS_ENDELLIPSIS));
     }
     place(GC_PW_SUB, m + DlgDip(24), y, cw - DlgDip(24), subH, true);
     y += subH + DlgDip(8);
@@ -773,23 +858,29 @@ void CGcProgressWnd::Layout()
     place(GC_PW_ELAPSED, m + cw - elW, y, elW, lineH, !ended);
     if (!ended)
         y += lineH + DlgDip(6);
-    // the note: its height is kept while running (M3); at the end it wraps
+    // the note: while running the height of the tallest note the run can show, kept for the whole
+    // run (M3; 0 when no step can show one); at the end the note's own height
     setFont(GC_PW_NOTE, f.Normal);
-    int noteH = lineH;
-    if (ended)
+    int noteH = 0;
     {
-        int icon;
-        std::wstring note = GcPwNote(*Run, s, &icon);
-        if (note.empty())
-            noteH = 0;
-        else
+        std::vector<std::wstring> notes;
+        if (ended)
         {
-            RECT tr = {0, 0, cw - DlgDip(24), 0};
-            HGDIOBJ of = SelectObject(dc, f.Normal);
-            DrawTextW(dc, note.c_str(), (int)note.size(), &tr, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
-            SelectObject(dc, of);
-            noteH = (std::max)(lineH, (int)(tr.bottom - tr.top) + DlgDip(2));
+            int icon;
+            notes.push_back(GcPwNote(*Run, s, &icon));
         }
+        else
+            notes = GcPwRunningNotes(s);
+        HGDIOBJ of = SelectObject(dc, f.Normal);
+        for (const std::wstring& note : notes)
+        {
+            if (note.empty())
+                continue;
+            RECT tr = {0, 0, cw - DlgDip(24), 0};
+            DrawTextW(dc, note.c_str(), (int)note.size(), &tr, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+            noteH = (std::max)(noteH, (std::max)(lineH, (int)(tr.bottom - tr.top) + DlgDip(2)));
+        }
+        SelectObject(dc, of);
     }
     place(GC_PW_NOTE, m, y, cw, noteH, noteH > 0);
     if (noteH > 0)
@@ -800,11 +891,14 @@ void CGcProgressWnd::Layout()
         SendMessageW(out, WM_SETFONT, (WPARAM)f.Mono, FALSE);
     RECT cr;
     GetClientRect(Hwnd, &cr);
-    int outH = DlgDip(OutputLinesDip);
+    // whole lines of the mono font inside a 1 px frame (painted in WM_PAINT, as the Command Log's
+    // output): the last line is never cut in half (UX review 451)
+    int monoH = (std::max)(1, f.MonoH);
+    int outH = (std::max)(3, (DlgDip(OutputLinesDip) - 2) / monoH) * monoH + 2;
     if (Expanded)
     {
         y += DlgDip(2);
-        place(GC_PW_OUTPUT, m, y, cw, outH, true);
+        place(GC_PW_OUTPUT, m + 1, y + 1, cw - 2, outH - 2, true);
         y += outH;
     }
     else if (out != NULL)
@@ -863,6 +957,7 @@ void CGcProgressWnd::Layout()
     AdjustWindowRectExForDpi(&wr, (DWORD)GetWindowLongPtrW(Hwnd, GWL_STYLE), FALSE, (DWORD)GetWindowLongPtrW(Hwnd, GWL_EXSTYLE), Dpi);
     // (WM_GETMINMAXINFO answers with this height: it pinned the old one and the window never shrank
     // at the end - probe 451)
+    WantW = wr.right - wr.left;
     WantH = wr.bottom - wr.top;
     SetWindowPos(Hwnd, NULL, 0, 0, wr.right - wr.left, wr.bottom - wr.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     if (!Laid)
@@ -1175,26 +1270,20 @@ void CGcProgressWnd::PaintStepGlyph(HDC dc, const RECT& r, CGcStepState s)
     }
     default:
     {
-        // a ring; a running step has the accent ring with a dot (S3: the pending ring in Text2)
+        // a solid dot: the running step's 8 DIP in the accent, a waiting step's 6 DIP in Text2 - no
+        // ring (UX review 451: ring + dot read as the Pull dialog's radio buttons)
         COLORREF c = s == gssRunning ? (p.HC() ? GetSysColor(COLOR_HIGHLIGHT) : p.Accent) : text2;
-        int pw = (std::max)(1, DlgDip(1) + (s == gssRunning ? 1 : 0));
-        HPEN pen = CreatePen(PS_SOLID, pw, c);
+        int d = DlgDip(s == gssRunning ? 8 : 6);
+        int ox = x + (sz - d) / 2, oy = y + (sz - d) / 2;
+        HBRUSH b = CreateSolidBrush(c);
+        HPEN pen = CreatePen(PS_SOLID, 1, c);
+        HGDIOBJ ob = SelectObject(dc, b);
         HGDIOBJ op = SelectObject(dc, pen);
-        HGDIOBJ ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
-        int in = DlgDip(2);
-        Ellipse(dc, x + in, y + in, x + sz - in, y + sz - in);
-        SelectObject(dc, ob);
-        if (s == gssRunning)
-        {
-            HBRUSH b = CreateSolidBrush(c);
-            HGDIOBJ ob2 = SelectObject(dc, b);
-            int d = DlgDip(5);
-            Ellipse(dc, x + d, y + d, x + sz - d, y + sz - d);
-            SelectObject(dc, ob2);
-            DeleteObject(b);
-        }
+        Ellipse(dc, ox, oy, ox + d, oy + d);
         SelectObject(dc, op);
+        SelectObject(dc, ob);
         DeleteObject(pen);
+        DeleteObject(b);
         break;
     }
     }
@@ -1331,7 +1420,7 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
         GetWindowRect(Hwnd, &wr);
         if (Laid && WantH > 0)
         {
-            mm->ptMinTrackSize.x = mm->ptMaxTrackSize.x = wr.right - wr.left;
+            mm->ptMinTrackSize.x = mm->ptMaxTrackSize.x = WantW > 0 ? WantW : wr.right - wr.left;
             if (!Expanded)
                 mm->ptMinTrackSize.y = mm->ptMaxTrackSize.y = WantH;
             else
@@ -1349,10 +1438,13 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
             GetWindowRect(out, &orc);
             MapWindowPoints(NULL, Hwnd, (POINT*)&orc, 2);
             int bh = DlgDip(26), m = DlgDip(12);
-            int bottomOfOut = cr.bottom - m - bh - DlgDip(16);
+            int bottomOfOut = cr.bottom - m - bh - DlgDip(16) - 1;
             if (bottomOfOut > orc.top + DlgDip(40))
             {
-                MoveWindow(out, orc.left, orc.top, orc.right - orc.left, bottomOfOut - orc.top, TRUE);
+                int monoH = (std::max)(1, GcFonts(Dpi).MonoH);
+                int inner = (bottomOfOut - orc.top) / monoH * monoH; // whole lines
+                MoveWindow(out, orc.left, orc.top, orc.right - orc.left, inner, TRUE);
+                InvalidateRect(Hwnd, NULL, TRUE); // the frame around it
                 for (int id : {GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE})
                 {
                     HWND b = GetDlgItem(Hwnd, id);
@@ -1387,8 +1479,22 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
             int icon = GcPwHeadingIcon(*Run);
             if (GcPal().HC())
                 GcDrawIconTinted(dc, icon, x, y, sz, GetSysColor(COLOR_BTNTEXT));
+            else if (Run->State == sgrsCancelled)
+                GcDrawIconTinted(dc, icon, x, y, sz, GcPal().Text2); // the operation's icon, quiet
             else
                 GcDrawIcon(dc, icon, x, y, sz);
+        }
+        // the output's frame
+        HWND out = GetDlgItem(Hwnd, GC_PW_OUTPUT);
+        if (Expanded && out != NULL && IsWindowVisible(out))
+        {
+            RECT orc;
+            GetWindowRect(out, &orc);
+            MapWindowPoints(NULL, Hwnd, (POINT*)&orc, 2);
+            InflateRect(&orc, 1, 1);
+            HBRUSH b = CreateSolidBrush(GcPal().HC() ? GetSysColor(COLOR_BTNTEXT) : GcPal().Line);
+            FrameRect(dc, &orc, b);
+            DeleteObject(b);
         }
         EndPaint(Hwnd, &ps);
         return TRUE;
@@ -1566,10 +1672,11 @@ std::shared_ptr<CGcOpRun> CGcFrame::NewRun(CGcTabRepo* repo, int opId, const std
     }
     run->SetSteps(st);
     run->StartTick = GetTickCount64();
-    if (!RunTimer)
+    if (!RunTimer || RunTimerMs != 100)
     {
         SetTimer(HWindow, GC_TIMER_PROGRESS, 100, NULL);
         RunTimer = true;
+        RunTimerMs = 100;
     }
     return run;
 }
@@ -1728,6 +1835,7 @@ void CGcFrame::TickRuns()
     bool fg = fgw != NULL && GetWindowThreadProcessId(fgw, NULL) == GetCurrentThreadId();
     bool iconic = IsIconic(HWindow) != FALSE;
     bool need = false;
+    bool fast = false; // something moves: a run, a countdown, a hover; else an ended result waits (1 s)
     HWND shownHwnd = NULL;
     auto tick = [&](const std::shared_ptr<CGcOpRun>& run, bool tabActive)
     {
@@ -1737,6 +1845,19 @@ void CGcFrame::TickRuns()
         bool ended = SalGitRunEnded(r.State);
         if (!ended || (!r.Acknowledged && (r.State == sgrsFailed || now - r.EndTick < 6000 || r.HasMessage)))
             need = true;
+        if (!ended || now - r.EndTick < 6000 || r.Hover)
+            fast = true;
+        // the end of a run while the Git window is not in front (S9) - also when it is minimised or
+        // no window was ever shown (review 451: the flash came after the early returns below)
+        if (ended && !r.Flashed)
+        {
+            r.Flashed = true;
+            if (!fg && (r.State == sgrsFailed || (r.State == sgrsSucceeded && r.EndTick - r.StartTick >= 10000)))
+            {
+                FLASHWINFO fi = {sizeof(fi), HWindow, FLASHW_TRAY | FLASHW_TIMERNOFG, 0, 0};
+                FlashWindowEx(&fi);
+            }
+        }
         if (r.State == sgrsRunning && r.Cancel->IsCancelled())
         {
             r.State = sgrsStopping;
@@ -1821,16 +1942,6 @@ void CGcFrame::TickRuns()
         }
         else
             r.VisibleSince = 0;
-        // the end of a run while the Git window is not in front (S9)
-        if (ended && !r.Flashed)
-        {
-            r.Flashed = true;
-            if (!fg && (r.State == sgrsFailed || (r.State == sgrsSucceeded && r.EndTick - r.StartTick >= 10000)))
-            {
-                FLASHWINFO fi = {sizeof(fi), HWindow, FLASHW_TRAY | FLASHW_TIMERNOFG, 0, 0};
-                FlashWindowEx(&fi);
-            }
-        }
     };
     for (auto& t : Tabs)
         tick(t->Run, t.get() == Repo());
@@ -1838,15 +1949,18 @@ void CGcFrame::TickRuns()
     SetPropW(HWindow, L"TcGit.ProgressHwnd", (HANDLE)shownHwnd);
     UpdateProgressStrip();
     UpdateTaskbar();
+    UINT ms = fast ? 100 : 1000;
     if (!need && RunTimer)
     {
         KillTimer(HWindow, GC_TIMER_PROGRESS);
         RunTimer = false;
+        RunTimerMs = 0;
     }
-    else if (need && !RunTimer)
+    else if (need && (!RunTimer || RunTimerMs != ms))
     {
-        SetTimer(HWindow, GC_TIMER_PROGRESS, 100, NULL);
+        SetTimer(HWindow, GC_TIMER_PROGRESS, ms, NULL);
         RunTimer = true;
+        RunTimerMs = ms;
     }
 }
 
@@ -1903,7 +2017,8 @@ void CGcFrame::UpdateProgressStrip()
         items.push_back(icon);
         int pct = -1;
         std::wstring phase = GcPwPhase(r, s, r.Wnd != nullptr ? r.Wnd->WaitWindow : NULL, now, &pct);
-        std::wstring label = r.State == sgrsStopping ? GcStr(IDS_PW_CANCELLING) : GcFormatStr(IDS_ST_RUNNING, r.Name.c_str());
+        // "Fetch · Contacting origin...": one ellipsis (the operation's only without a phase, UX review 451)
+        std::wstring label = r.State == sgrsStopping ? GcStr(IDS_PW_CANCELLING) : phase.empty() ? GcFormatStr(IDS_ST_RUNNING, r.Name.c_str()) : r.Name;
         if (s.Steps.size() >= 2 && s.Current >= 0)
             label += L" \x00B7 " + GcFormatStr(IDS_PW_STEPOF, s.Current + 1, (int)s.Steps.size());
         if (!phase.empty())

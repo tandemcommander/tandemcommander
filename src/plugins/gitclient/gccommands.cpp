@@ -713,6 +713,27 @@ static std::function<bool(const CGcResult&)> GcPullAfter(CGcFrame* f, int id, CG
 
 // one pull: [stash] pull [stash pop]; 'stashed' = the token of the stash an earlier step made
 // (the pop finds exactly that stash; a clean tree stashes nothing and nothing is popped)
+// FETCH_HEAD's start (its lines to merge come first; 64 KiB hold them), whole lines only
+static std::string GcReadFetchHead(const std::wstring& path)
+{
+    std::string s;
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return s;
+    s.resize(65536);
+    DWORD n = 0;
+    if (!ReadFile(h, &s[0], (DWORD)s.size(), &n, NULL))
+        n = 0;
+    CloseHandle(h);
+    s.resize(n);
+    if (n == 65536)
+    {
+        size_t last = s.rfind('\n');
+        s.resize(last == std::string::npos ? 0 : last + 1);
+    }
+    return s;
+}
+
 static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const std::string& stashed)
 {
     CGcJob job;
@@ -785,22 +806,41 @@ static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
             fetch.Args.push_back(GcW(a));
         fetch.Env.push_back({L"GIT_REFLOG_ACTION", reflog});
         fetch.Title = GcFormatStr(IDS_PW_ST_DOWNLOAD, GcW(plan.FetchRemote).c_str());
-        if (plan.RebasePath)
+        // before the fetch, read now (the plan used the tab's last refresh - review 451): still on the
+        // branch the plan is for; a rebase without an autostash needs a clean tree, as the pull checks
+        // first; the fork point, as the pull reads it (the branch's short name, as pull passes it)
+        bool rebase = plan.RebasePath, needClean = plan.RebasePath && plan.AsRebase == "--no-autostash" && token.empty();
+        std::string forkRef = plan.ForkRef;
+        fetch.Prepare = [forkPoint, forkRef, head, rebase, needClean](const CGcRepoCtx& c, std::vector<std::wstring>*, std::string* error)
         {
-            // the pull reads the fork point before it fetches (a force-pushed upstream)
-            std::string forkRef = plan.ForkRef, branch = "refs/heads/" + head;
-            fetch.Prepare = [forkPoint, forkRef, branch](const CGcRepoCtx& c, std::vector<std::wstring>*, std::string*)
+            CGcResult hr = GcRun(c.Make({L"symbolic-ref", L"-q", L"HEAD"}));
+            if (!hr.Ok() || SalGitTrimEol(hr.Out) != "refs/heads/" + head)
             {
-                forkPoint->clear();
-                if (!forkRef.empty())
+                *error = GcU8(GcFormatStr(IDS_E_PULLBRANCHMOVED, GcW(head).c_str()));
+                return false;
+            }
+            if (needClean)
+            {
+                if (!GcRun(c.Make({L"diff", L"--quiet", L"--ignore-submodules"})).Ok())
                 {
-                    CGcResult fp = GcRun(c.Make({L"merge-base", L"--fork-point", L"--end-of-options", GcW(forkRef), GcW(branch)}));
-                    if (fp.Ok())
-                        *forkPoint = SalGitTrimEol(fp.Out);
+                    *error = "error: cannot pull with rebase: You have unstaged changes.\nerror: Please commit or stash them.";
+                    return false;
                 }
-                return true; // no fork point: the pull rebases onto what it fetched
-            };
-        }
+                if (!GcRun(c.Make({L"diff", L"--cached", L"--quiet", L"--ignore-submodules", L"HEAD", L"--"})).Ok())
+                {
+                    *error = "error: cannot pull with rebase: Your index contains uncommitted changes.\nerror: Please commit or stash them.";
+                    return false;
+                }
+            }
+            forkPoint->clear();
+            if (rebase && !forkRef.empty())
+            {
+                CGcResult fp = GcRun(c.Make({L"merge-base", L"--fork-point", L"--end-of-options", GcW(forkRef), GcW(head)}));
+                if (fp.Ok())
+                    *forkPoint = SalGitTrimEol(fp.Out);
+            }
+            return true; // no fork point: the pull rebases onto what it fetched
+        };
         job.Steps.push_back(fetch);
         CGcJobStep m;
         if (plan.RebasePath)
@@ -820,14 +860,24 @@ static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
         }
         m.Prepare = [plan, forkPoint](const CGcRepoCtx& c, std::vector<std::wstring>* args, std::string* error)
         {
-            // what the fetch brought, and whether HEAD can fast-forward to it (the pull's reads)
-            CGcResult mh = GcRun(c.Make({L"rev-parse", L"--verify", L"--end-of-options", L"FETCH_HEAD^{commit}"}));
-            std::string oid = SalGitTrimEol(mh.Out);
-            if (!mh.Ok() || oid.empty())
+            // what the fetch brought - FETCH_HEAD's line to merge, as the pull reads it (review 451:
+            // "rev-parse FETCH_HEAD" takes the first line even when it is not for merging) - and
+            // whether HEAD can fast-forward to it
+            CGcResult gp = GcRun(c.Make({L"rev-parse", L"--git-path", L"FETCH_HEAD"}));
+            std::wstring path = GcW(SalGitTrimEol(gp.Out));
+            if (!(path.size() > 1 && (path[1] == L':' || (path[0] == L'/' && path[1] == L'/') || (path[0] == L'\\' && path[1] == L'\\'))))
+                path = c.Top + L"\\" + path;
+            for (wchar_t& ch : path)
+                if (ch == L'/')
+                    ch = L'\\';
+            std::vector<std::string> oids = gp.Ok() ? SalGitFetchHeadMergeOids(GcReadFetchHead(path)) : std::vector<std::string>();
+            if (oids.size() != 1)
             {
-                *error = mh.Err.empty() ? std::string("fatal: FETCH_HEAD names no commit") : mh.Err;
+                *error = oids.empty() ? "There is no candidate for merging among the refs that you just fetched."
+                                      : "fatal: Cannot merge or rebase onto multiple branches.";
                 return false;
             }
+            std::string oid = oids[0];
             bool canFf = GcRun(c.Make({L"merge-base", L"--is-ancestor", L"HEAD", GcW(oid)})).Ok();
             bool forkInMh = !forkPoint->empty() && GcRun(c.Make({L"merge-base", L"--is-ancestor", GcW(*forkPoint), GcW(oid)})).Ok();
             args->clear();
