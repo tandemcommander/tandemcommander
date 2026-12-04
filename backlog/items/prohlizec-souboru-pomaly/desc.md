@@ -7,7 +7,7 @@ area: webview
 source: github#38
 who: both
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 verified: -
 effort: M
 feature: -
@@ -132,6 +132,39 @@ cannot reproduce):
    / UI Automation clients, a file-system filter delaying `CreateFile` (that
    would also hit Alt+F3).
 
+**The reporter's answers (2026-12-04)** to the maintainer's questions of
+2026-12-03 (both comments verbatim in `issue.md`):
+
+| Question | Answer | What it means |
+|---|---|---|
+| version, edition | 0.4.0 x64, installed | 428's per-session portable profile in `%TEMP%` is ruled out |
+| Alt+F3 on the same file | content appears at once | file reading, plug-in loading and the internal viewer are fine; the delay is on the Code Viewer / WebView2 path - **confirmed** |
+| first F3 or every one | every time, any file, any time | not a cold start only: paid per view, with the keeper warm or not (causes 1, 3, 4 and reputation checking; a first-start-only cause such as building the profile is ruled out) |
+| `ping codeview.invalid` time | not understood ("of course ping tries something that does not exist") | open - the question must ask for the **time** until "could not find host", not the outcome |
+| airplane mode | not done yet ("later") | open - the test that separates DNS (fast offline) from process start (still slow offline) |
+| environment | Windows 10 x64 on a physical PC, no VM; local network; ESET Endpoint Security at work, "the same at home on the home PC" | cause 5 (VM / RDP GPU) much weaker; ESET is the common factor; the maintainer tests on Windows 11 |
+
+Reading of 2026-12-04 (inference, not measured):
+
+- **ESET slowing every `msedgewebview2.exe` start** (cause 3) is now the
+  most likely: every F3 starts a new renderer process even with the keeper
+  warm, and ESET (HIPS, exploit blocker for browsers, advanced memory
+  scanner) may inspect each start. That ESET costs ~10 s is not shown.
+- **DNS** (cause 1) weakens **if** "the same at home" means the delay also
+  happens at home - a second network with another DNS server is unlikely
+  to stall the same way. The sentence may only say that ESET runs at home
+  too; to be asked.
+- **Reputation checking** (related item
+  `the-rendering-engine-keeper-leaves-smartscreen-reputation`) fits too:
+  checked per navigation; if the keeper turns it back on and ESET's HTTPS
+  filtering delays the SmartScreen request, every F3 waits. Speculation.
+- **Keeper lost** (cause 4) would make every F3 a cold start, slower still
+  under ESET; told apart by WebView2 processes staying in Task Manager
+  after the viewer is closed.
+- If ESET's process inspection is the cause, neither a resolver rule nor a
+  `.localhost` host name helps; only avoiding the per-view process start
+  does (Approach 6).
+
 ## Expected
 
 On a machine whose DNS server does not answer (and with WPAD on), F3 on a
@@ -169,6 +202,26 @@ delay is gone (or the cause found on their machine is recorded).
 4. Arming the keeper before the first F3 (idle after start-up) contradicts
    065 FR-001 (nothing before the first view) - only with the maintainer's
    decision.
+5. **Independent of the cause** (proposed 2026-12-04, can be done before the
+   reporter's tests): the fallback to the built-in viewer after N seconds
+   without `rendered` (step 3) - the user never waits longer than N; the
+   "Starting the rendering engine..." text (step 3); the phase log in
+   Release (step 1) so the next report is diagnosed from a log, not from
+   another round of questions; reputation checking off in the keeper (the
+   related item).
+6. **Spare controller** (proposed 2026-12-04; the only fix if ESET's
+   inspection of each process start is the cause): the keeper also holds a
+   hidden, already navigated viewer controller with its renderer started;
+   F3 adopts it (`put_ParentWindow` to the viewer window) and starts a new
+   spare in the background. Hides both the DNS wait and the process start
+   except on the first F3. Created only after the first view, so 065 FR-001
+   holds. Larger change: measure first; review the binding contract
+   `architecture/11-webview2-integration.md` and the memory cost of the
+   spare.
+7. **Which fix**, after the reporter's tests: fast offline -> DNS / proxy
+   (step 2); slow offline and fast with ESET paused -> ESET (step 6, and a
+   note for ESET users: an exclusion for `msedgewebview2.exe`); slow in both
+   -> keeper or another cause (phase log first).
 
 ## Notes
 
@@ -176,7 +229,17 @@ Severity 5: a function does not work as expected (every view delayed ~10 s,
 the window looks broken) but a workaround exists (Alt+F3 always opens the
 internal viewer) - one reporter, default settings; GitHub labels: bug.
 
-Questions for the reporter (draft for `reply.md`, not sent): version and
+Next questions for the reporter (2026-12-04, not sent): does the delay
+also happen on the home PC, or does ESET only run there too; the airplane
+mode test (pending); on the home PC, pause ESET protection (tray icon ->
+pause protection), restart the program, press F3 - fast or not; `ping
+codeview.invalid` asked again as "how many seconds until the message
+appears (measure it, e.g. with a stopwatch) - that the host is not found
+is expected"; do "Microsoft Edge WebView2" processes stay in Task Manager
+after the viewer is closed; optionally (home, administrator) the hosts
+file line below - fast then = DNS. Meanwhile advise Alt+F3.
+
+First questions for the reporter (sent 2026-12-03, `reply.md`): version and
 edition (installed / portable); is Alt+F3 on the same file also slow; only
 the first F3 after start or every one; how long `ping codeview.invalid`
 takes to answer "could not find host" (over 1 s supports cause 1); does it
@@ -201,3 +264,4 @@ reputation checking, `ProcessFailed` handling).
 - 2026-12-03 — created (source github#38)
 - 2026-12-03 — fields set from the issue text and labels
 - 2026-12-03 — related: the two side findings of the 2026-12-03 analysis
+- 2026-12-04 — extended: the reporter's answers of 2026-12-04 (Alt+F3 fast, every F3 slow, Windows 10, ESET at work and home), causes re-read, Approach 5-7 (cause-independent steps, spare controller, choosing the fix), next questions; reply of 2026-12-03 marked sent, comments added to issue.md
