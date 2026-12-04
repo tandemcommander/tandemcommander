@@ -15,7 +15,8 @@ keeper), with a debug read-back, a build-time guard and the binding contract (ar
 corrected. The resolver rule of the item's Approach B is left out: measured, a changed argument
 set breaks the viewers of a concurrently running 0.4.0 (research R2).
 
-Maintainer decisions followed (spec *Clarifications*, both binding):
+Maintainer decisions (spec *Clarifications*; the first binding, the second a procedure decision
+the run followed as far as it could - marked *not followed (procedure)* in the spec by step 3.0):
 
 - "Implement the whole fix found on 2026-12-04 in this item, the keeper's reputation checking of
   the related item `the-rendering-engine-keeper-leaves-smartscreen-reputation` included" - the
@@ -23,7 +24,8 @@ Maintainer decisions followed (spec *Clarifications*, both binding):
 - "The goal is stability: analyse everything again in detail, fix, and above all test - before
   and after the fix, and for regressions of everything the shared WebView2 host serves" - a
   before build is preserved (`build/tandemcommander/Debug_x64_before450`); the new probe runs
-  on it and on the fixed build; the regression probes of 081, 262, 408, 424 and 430 run on both;
+  on it and on the fixed build; the regression probes of 081, 262, 408, 424 and 430 run on both
+  (262 / 408 / 424 / 430 refused while the maintainer's instance ran - owed to a person);
   the pair test (FR-004) runs before-build + fixed build; a guard with negative controls.
 
 ## Technical Context
