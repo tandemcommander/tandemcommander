@@ -221,13 +221,39 @@ CGcRunStep GcMakeRunStep(const std::vector<std::wstring>& args, CGcClass jobClas
     case sgstPush:
     {
         std::wstring remote = GcPwArgAfterEnd(args, 0), what = GcPwArgAfterEnd(args, 1);
-        if (what.empty())
-            what = head;
-        if (remote.empty())
-            remote = L"origin";
-        s.Title = GcFormatStr(IDS_PW_ST_PUSH, what.c_str(), remote.c_str());
+        // the subject's parts (round 3: a tag push was shown as the branch's); a push that names no
+        // remote goes where Git pushes it, and NewRun keeps that subject (rounds 4-5)
         s.Remote = remote;
-        s.Target = what; // the subject (round 3: a tag push was shown as the branch's)
+        if (!what.empty())
+            s.Target = what;
+        if (remote.empty())
+        {
+            // where Git pushes (pushRemote / pushDefault / push.default - review 451 rounds 5-6)
+            std::string pr, pb;
+            if (repo != nullptr && SalGitPushDest(repo->HeadBranch, repo->Push, repo->PushRemote, &pr, &pb))
+                remote = GcW(pr);
+            else
+                remote = upstream.find(L'/') != std::wstring::npos ? upstream.substr(0, upstream.find(L'/')) : std::wstring(L"origin");
+        }
+        // the title in short names (round 5: "Push refs/heads/main:refs/heads/main", a delete
+        // ":refs/tags/v1" read as a push)
+        std::wstring src = what, dst;
+        if (!src.empty() && src[0] == L'+')
+            src.erase(0, 1);
+        size_t colon = src.find(L':');
+        if (colon != std::wstring::npos)
+        {
+            dst = GcPwShortRef(GcU8(src.substr(colon + 1)));
+            src = src.substr(0, colon);
+        }
+        if (colon != std::wstring::npos && src.empty() && !dst.empty())
+        {
+            s.Title = GcFormatStr(IDS_PW_ST_PUSHDELETE, dst.c_str(), remote.c_str());
+            break;
+        }
+        src = src.empty() ? head : GcPwShortRef(GcU8(src));
+        std::wstring to = !dst.empty() && dst != src ? remote + L"/" + dst : remote;
+        s.Title = GcFormatStr(IDS_PW_ST_PUSH, src.c_str(), to.c_str());
         break;
     }
     case sgstCommit:
@@ -1091,10 +1117,14 @@ void CGcProgressWnd::Update()
         Layout();
         // the focus inside the window moves to Close, the default button of the end (UX review 451
         // round 3: it stayed on Show Output, so Enter opened the output instead of closing)
+        // round 5: when the window is not active now, once at its next activation by the keyboard
+        // or a caption click (never under a click on a button - the click would be lost)
         HWND focus = GetFocus();
         HWND close = GetDlgItem(Hwnd, GC_PW_BTN_CLOSE);
         if (ended && close != NULL && focus != NULL && (focus == Hwnd || IsChild(Hwnd, focus)))
             SendMessageW(Hwnd, WM_NEXTDLGCTL, (WPARAM)close, TRUE);
+        else if (ended)
+            CloseFocusPending = true;
         // FR-021 / US2: a failure, or a success with a message of the remote or a hook, opens the
         // output at the first message (probe 451: "It is shown below" with the output closed)
         if (ended && (r.State == sgrsFailed || (r.State == sgrsSucceeded && r.HasMessage)))
@@ -1491,8 +1521,37 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
         return TRUE;
     case WM_ACTIVATE:
         if (LOWORD(wParam) != WA_INACTIVE)
+        {
             Run->Interacted = true;
+            // an ended view activated later (a caption click, Alt+Tab): once, the focus goes to Close
+            // unless it is on a control still shown - not Show Output (the first tab stop) nor a
+            // hidden Cancel (UX review 451 rounds 4-5; the dialog sets its saved focus after this
+            // message: posted)
+            if (SalGitRunEnded(Run->State) && CloseFocusPending)
+                PostMessageW(Hwnd, WM_APP + 451, 0, 0);
+        }
         return FALSE;
+    case WM_APP + 451:
+    {
+        // a click activated it: the clicked control takes the focus and the click (round 5: moving
+        // the focus under a pressed button lost its click); the user chose, nothing is moved
+        // (a control of the window holds the capture; a caption click's move loop captures the window
+        // itself and gets the focus moved - round 6)
+        HWND cap = GetCapture();
+        bool clicking = cap != NULL && cap != Hwnd && IsChild(Hwnd, cap);
+        if (!CloseFocusPending || clicking)
+        {
+            CloseFocusPending = false;
+            return TRUE;
+        }
+        CloseFocusPending = false;
+        HWND focus = GetFocus(), close = GetDlgItem(Hwnd, GC_PW_BTN_CLOSE);
+        bool kept = focus != NULL && IsChild(Hwnd, focus) && IsWindowVisible(focus) && IsWindowEnabled(focus) &&
+                    focus != GetDlgItem(Hwnd, GC_PW_BTN_OUTPUT);
+        if (!kept && close != NULL && GetActiveWindow() == Hwnd && SalGitRunEnded(Run->State))
+            SendMessageW(Hwnd, WM_NEXTDLGCTL, (WPARAM)close, TRUE);
+        return TRUE;
+    }
     case WM_ENTERSIZEMOVE:
         Run->Interacted = true; // a drag is never ended by the auto-close (S12)
         // the window's own modal loops (a move, a size, the system menu) are counted: no unattended
@@ -1752,7 +1811,15 @@ std::shared_ptr<CGcOpRun> CGcFrame::NewRun(CGcTabRepo* repo, int opId, const std
     run->Name = name.empty() ? GcOpHeading(opId) : name;
     run->Repo = repo != nullptr ? repo->Title() : std::wstring();
     run->IconId = GcOpIcon(opId);
-    if (repo != nullptr && repo->Upstream.compare(0, 13, "refs/remotes/") == 0)
+    // a push that names nothing goes where Git pushes (pushRemote, pushDefault, push.default), not
+    // always to the upstream (review 451 rounds 5-6)
+    std::string pushRemote, pushBranch;
+    if (repo != nullptr && opId == IDS_OP_PUSH && SalGitPushDest(repo->HeadBranch, repo->Push, repo->PushRemote, &pushRemote, &pushBranch))
+    {
+        run->Contact = GcW(pushRemote);
+        run->Subject = GcW(repo->HeadBranch) + L" \x2192 " + GcW(pushBranch == repo->HeadBranch ? pushRemote : pushRemote + "/" + pushBranch);
+    }
+    else if (repo != nullptr && repo->Upstream.compare(0, 13, "refs/remotes/") == 0)
     {
         std::string up = repo->Upstream.substr(13);
         std::string remote = up.substr(0, up.find('/'));
@@ -1808,14 +1875,24 @@ std::shared_ptr<CGcOpRun> CGcFrame::NewRun(CGcTabRepo* repo, int opId, const std
                 run->Subject = farEnd(s.Remote, s.Target) + L" \x2192 " + head;
             else if (opId == IDS_OP_PUSH && s.Kind == sgstPush)
             {
-                std::wstring what = s.Target;
-                if (what.find(L':') != std::wstring::npos)
-                    run->Subject = what + L" \x2192 " + s.Remote; // a refspec: as given
-                else
+                // "src:dst" (the Push dialog's refs/heads/main:refs/heads/main, round 4) is shortened:
+                // "main -> origin" when both sides are the same, else "main -> origin/dst"
+                std::wstring what = s.Target, dst;
+                if (!what.empty() && what[0] == L'+')
+                    what.erase(0, 1);
+                size_t colon = what.find(L':');
+                if (colon != std::wstring::npos)
                 {
-                    std::wstring shortWhat = GcPwShortRef(GcU8(what));
-                    run->Subject = shortWhat + L" \x2192 " + (shortWhat == head ? farEnd(s.Remote, std::wstring()) : s.Remote);
+                    dst = GcPwShortRef(GcU8(what.substr(colon + 1)));
+                    what = what.substr(0, colon);
                 }
+                std::wstring shortWhat = what.empty() ? head : GcPwShortRef(GcU8(what));
+                std::wstring to;
+                if (!dst.empty() && dst != shortWhat)
+                    to = s.Remote + L"/" + dst;
+                else
+                    to = shortWhat == head ? farEnd(s.Remote, dst) : s.Remote;
+                run->Subject = shortWhat + L" \x2192 " + to;
             }
             break; // the first step that names a remote
         }

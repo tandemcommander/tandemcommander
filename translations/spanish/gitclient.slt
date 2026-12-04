@@ -341,6 +341,7 @@ COMMENT,"Versión en español"
 1836,1,"La rama actual ya no es %s, por lo que no se ha descargado nada. Vuelva a hacer pull para la rama que tiene ahora activa."
 1837,1,"Incluir los archivos Git LFS en el árbol de trabajo"
 1838,1,"El upstream de la rama ha cambiado desde que se inició el pull, por lo que no se ha descargado nada. Vuelva a hacer pull."
+1839,1,"Eliminar %s en %s"
 
 [STRINGTABLE 30]
 1888,1,"&Ir a esa ventana"

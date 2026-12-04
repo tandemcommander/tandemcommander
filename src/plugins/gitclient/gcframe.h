@@ -82,6 +82,8 @@ struct CGcTabRepo
     std::string HeadOid;    // "" = unborn
     std::string HeadBranch; // short name, "" = detached
     std::string Upstream;   // refs/remotes/...
+    std::string Push;       // refs/remotes/...: where a push that names nothing goes (%(push), 451)
+    std::string PushRemote; // its remote (%(push:remotename)); SalGitPushDest gives the destination
     int Ahead = 0, Behind = 0;
     bool UsesLfs = false;
     bool Stale = false; // changed while inactive

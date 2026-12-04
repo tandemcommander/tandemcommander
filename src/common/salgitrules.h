@@ -861,6 +861,74 @@ inline bool SalGitPushRejectedBehind(const std::string& out)
            out.find("tip of your current branch is behind") != std::string::npos;
 }
 
+// whether the rejected refs of a push include the local branch 'branch' (" ! [rejected]  main -> main"):
+// a push that names nothing may send several branches (push.default=matching) and another one may be
+// the rejected one (review 451 round 6); true when Git names no rejected ref at all (older forms).
+// '*dst' (optional) = where Git pushed it, from the same line - the remote's branch, "refs/..." kept
+// whole when it is no branch, "" when not named (review 451 round 7: remote.<r>.push and
+// push.default=upstream can send it under another name than any rule here derives)
+inline bool SalGitPushRejectedIncludes(const std::string& out, const std::string& branch, std::string* dst = nullptr)
+{
+    if (dst != nullptr)
+        dst->clear();
+    bool any = false;
+    size_t p = 0;
+    while ((p = out.find("! [rejected]", p)) != std::string::npos)
+    {
+        // Git's own status line only (" ! [rejected]" at a line's start): a remote hook's "remote:"
+        // echo of such a line must not count (review 451 round 8)
+        if (!(p == 1 || (p >= 2 && out[p - 2] == '\n')) || out[p - 1] != ' ')
+        {
+            p += 12;
+            continue;
+        }
+        size_t e = out.find('\n', p);
+        std::string line = out.substr(p + 12, e == std::string::npos ? std::string::npos : e - p - 12);
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' '))
+            line.pop_back();
+        size_t a = line.find_first_not_of(' ');
+        size_t arrow = line.find(" -> ");
+        if (a != std::string::npos && arrow != std::string::npos && arrow > a)
+        {
+            any = true;
+            std::string src = line.substr(a, arrow - a);
+            if (src == branch || src == "refs/heads/" + branch)
+            {
+                if (dst != nullptr)
+                {
+                    std::string d = line.substr(arrow + 4);
+                    size_t sp = d.find(" (");
+                    if (sp != std::string::npos)
+                        d.erase(sp);
+                    if (d.compare(0, 11, "refs/heads/") == 0)
+                        d.erase(0, 11);
+                    *dst = d;
+                }
+                return true;
+            }
+        }
+        p += 12;
+    }
+    return !any;
+}
+
+// where a push that names nothing goes (review 451 rounds 5-6): '*remote' = %(push:remotename) (Git's
+// pushRemote / pushDefault / the branch's remote), '*branch' = the branch there - %(push)'s under
+// refs/remotes/<remote>/ when it is that remote's, else the local name (push.default=simple to a fork
+// gives an empty %(push) though Git pushes the same name); false when Git names no remote
+inline bool SalGitPushDest(const std::string& local, const std::string& push, const std::string& pushRemote,
+                           std::string* remote, std::string* branch)
+{
+    remote->clear();
+    branch->clear();
+    if (pushRemote.empty() || pushRemote == ".")
+        return false;
+    *remote = pushRemote;
+    std::string pre = "refs/remotes/" + pushRemote + "/";
+    *branch = push.compare(0, pre.size(), pre) == 0 && push.size() > pre.size() ? push.substr(pre.size()) : local;
+    return true;
+}
+
 // a conflicted file's two-letter status in words (V2-06): 0 both changed, 1 both added,
 // 2 deleted by you, 3 deleted by them, 4 added by you, 5 added by them, 6 both deleted, -1 other;
 // during a rebase Git's "us" is the branch being rebased onto - "you" are "them" there

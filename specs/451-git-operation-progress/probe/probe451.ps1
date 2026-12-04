@@ -538,7 +538,10 @@ try {
     $ke = [Tc449]::KeyMods((Kid $frame (Cid 'IDW_HISTORY')), 0x1B, $false, $false, $false, 3000)
     Idle $frame
     $fetched = (Rev $Work 'origin/main') -eq (Rev $Remote 'main')
-    Row 'ESC' 'Esc during a fetch' (V ($fetched -and (Strip $frame) -ne 3)) ("fetched {0}; strip {1}; key '{2}'" -f $fetched, (Strip $frame), $ke)
+    # the command Esc maps to is driven; the key itself only when the hidden desktop lets it in
+    # (UX review 451 round 3: the row passed while the keystroke failed)
+    $keyNote = if ("$ke" -like '*failed*') { ' - the key itself NOT DRIVEN (a person check)' } else { '' }
+    Row 'ESC' 'Esc during a fetch (its command; the key when it can be sent)' (V ($fetched -and (Strip $frame) -ne 3)) ("fetched {0}; strip {1}; key '{2}'{3}" -f $fetched, (Strip $frame), $ke, $keyNote)
     [void](Wait-Until { -not [Drv098f]::IsWindow($pw) } 4)
 
     # OPTION-OFF: "Show a progress window for long operations" off - only the strip

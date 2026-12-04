@@ -341,6 +341,7 @@ COMMENT,"Nederlandse versie"
 1836,1,"De huidige branch is niet langer %s, dus er is niets opgehaald. Voer de pull-actie opnieuw uit om de gegevens op te halen in de branch die nu is uitgecheckt."
 1837,1,"Git LFS-bestanden in de werkboom plaatsen"
 1838,1,"De upstream van de branch is gewijzigd sinds de pull-actie werd gestart, dus er is niets opgehaald. Voer de pull-actie opnieuw uit."
+1839,1,"%s op %s verwijderen"
 
 [STRINGTABLE 30]
 1888,1,"&Ga naar dat venster"

@@ -11,14 +11,14 @@ UNSTAGE-HUNK stage file, unstage hunk 1 of [x] name.txt PASS        file staged=
 DISCARD-HUNK discard hunk 2 of nofinal.txt PASS        hunk 2 header row 7; question: [#32770 'Git Client'] [Static id=-1] Discard 2 lines? A snapshot is kept, so Edit > Undo can bring them back. | [Button id=1] &Discard | [Button id=2] Cancel; file now '... 5\u000D\u000An 6\u000D\u000An 7\u000D\u000An 8\u000D\u000An 9\u000D\u000An 10\u000D\u000An 11\u000D\u000An 12' / git checkout -p '... 5\u000D\u000An 6\u000D\u000An 7\u000D\u000An 8\u000D\u000An 9\u000D\u000An 10\u000D\u000An 11\u000D\u000An 12'
 UNDO       Undo last operation PASS        question: ... id=-1] Undo Discard? The branches, the staged changes and the files it changed go back to how they were before it. | [Button id=1] &Undo | [Button id=2] Cancel; bytes restored=True
 RECYCLE    discard the untracked file PASS        question: ...] [Static id=-1] Move 1 untracked file to the Recycle Bin? trash me.txt  | [Button id=1] &Discard | [Button id=2] Cancel; gone=True; in the Recycle Bin=True; permanent question: 
-COMMIT     stage all + commit PASS        HEAD 7e1397e; message 'Probe commit\u000A\u000AThe body of the probe commit.'; clean=True; window: 
-AMEND      amend the last commit PASS        loaded '... commit\u000D\u000A\u000D\u000AThe body of the probe commit.'; HEAD 7b26183; parent kept=True; summary 'Probe commit amended'; question: 
+COMMIT     stage all + commit PASS        HEAD b6917a5; message 'Probe commit\u000A\u000AThe body of the probe commit.'; clean=True; window: 
+AMEND      amend the last commit PASS        loaded '... commit\u000D\u000A\u000D\u000AThe body of the probe commit.'; HEAD 82c89c2; parent kept=True; summary 'Probe commit amended'; question: 
 SIGNOFF    commit with Signed-off-by PASS        checkbox clicked=True; message 'Signed probe commit\u000A\u000ASigned-off-by: Fixture User <fixture@example.invalid>'
 DISCARD-RENAME discard a staged rename, then Undo PASS        question: ...changes in 1 file? ren-src.txt \u2192 ren-dst.txt A snapshot is kept, so Edit > Undo can bring the changes back. | [Button id=1] &Discard | [Button id=2] Cancel; after Discard 'original text'; after Undo 'the person's own text that must survive'; undo question: ...he files it changed go back to how they were before it. | [Button id=1] &Undo | [Button id=2] Cancel
 DISCARD-BLOCKED discard dd/x.txt with a file dd in the way PASS        question: ... is kept, so Edit > Undo can bring the changes back. | [Button id=1] &Discard | [Button id=2] Cancel; file kept=True; box: 
 DRAFT      message after close + reopen PASS        commit box 'A draft that must survive'
 LEAKS      debug heap at the exit PASS        leak box=False; 0 debug lines 
 EXIT       program exit PASS        exit code 0x00000000
-Registry: restored; identical=True; SHA-256 before A1D7157E11E10F48BD1B3F1ECF9E68E71FB21DC127385A9E6310364F6888364B / after A1D7157E11E10F48BD1B3F1ECF9E68E71FB21DC127385A9E6310364F6888364B
+Registry: restored; identical=True; SHA-256 before B85170ED6675CBAFCA3035CDD8BFF56B742EEF4233970767DC026A0D527333E8 / after B85170ED6675CBAFCA3035CDD8BFF56B742EEF4233970767DC026A0D527333E8
 BUGREPORTS bug reports written during the run PASS        0 new: 
 FAIL rows: 0

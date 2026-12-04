@@ -341,6 +341,7 @@ COMMENT,"Version française"
 1836,1,"La branche actuelle n’est plus %s ; rien n’a donc été récupéré. Relancez le pull pour mettre à jour la branche maintenant extraite."
 1837,1,"Placer les fichiers Git LFS dans l’arborescence de travail"
 1838,1,"L’amont de la branche a changé depuis le lancement du pull ; rien n’a donc été récupéré. Relancez le pull."
+1839,1,"Supprimer %s sur %s"
 
 [STRINGTABLE 30]
 1888,1,"Aller à cette &fenêtre"

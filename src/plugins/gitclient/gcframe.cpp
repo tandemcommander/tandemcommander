@@ -697,12 +697,16 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
                     repo->Upstreams.push_back({r.FullName, r.Upstream});
             repo->HeadBranch.clear();
             repo->Upstream.clear();
+            repo->Push.clear();
+            repo->PushRemote.clear();
             repo->Ahead = repo->Behind = 0;
             for (const CSalGitRef& r : repo->Refs)
                 if (r.IsHead && r.Kind == sgrkLocal)
                 {
                     repo->HeadBranch = r.Name;
                     repo->Upstream = r.Upstream;
+                    repo->Push = r.Push;
+                    repo->PushRemote = r.PushRemote;
                     repo->Ahead = r.Ahead;
                     repo->Behind = r.Behind;
                 }

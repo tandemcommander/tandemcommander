@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS) | 449 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window) | 449, 451 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -7818,3 +7818,44 @@ a few early ones are out of sequence).
   to every creator call). Limits: an older instance that started the engine first keeps
   SmartScreen on while it runs; owed to a person: the 262/408/424/430 probes (they refuse while
   any instance runs) and F3 on a slow-DNS machine.
+- 451-git-operation-progress: **the Git Client shows what a long operation is doing and can stop
+  it safely** - a modeless progress window (owned by the Git window, one per run, shown only
+  while its tab is active, after ~0.4 s so quick operations stay silent) with the step list, Git's
+  measured phase and percent (no time estimate, Q1), the elapsed time, the output and
+  *Cancel*; a strip at the bottom of the Git window and taskbar progress (`ITaskbarList3`); the
+  end view closes itself after success, stays after a failure (an inactive tab is marked) and
+  takes no focus. Specify + clarify with the maintainer (Q1-Q3, four clarify answers), the rest
+  autonomous. Runs are `CGcOpRun` (worker reports under a lock, a 100 ms UI timer reads a
+  snapshot) from `GcRunJob` steps; **a write step is never cancelled** (D3: no kill inside a
+  checkout, merge, commit with hooks or stash pop - Q3), *Restores* steps (stash pop) run after a
+  cancel too; `CanCancel` decides by the running step, else the next (`Snap.Next`). **The pull is
+  two steps when the plug-in can reproduce `git pull` exactly** - fetch (cancellable), then the
+  merge / rebase / fast-forward pull itself would run, decided after the fetch from FETCH_HEAD's
+  for-merge line (Q2; about 200 compared pulls, `research/pull-two-step.md`; pure rules
+  `SalGitPullPlan` / `StepA` / `StepB` in `salgitprogress.h`); anything it cannot reproduce
+  (`submodule.recurse`, interactive / unusual config values, refspec branches, an operation in
+  progress, a custom fetch refspec into local branches, ...) runs one plain `git pull` with the
+  reason named. Step A's `Prepare` re-reads what the plan took from the tab's last refresh (the
+  branch, unmerged files, `MERGE_HEAD` by file, the upstream, a clean tree by `diff-index`) and
+  refuses with Git's own words. *Pull LFS Content* became `lfs fetch` + `lfs checkout`. Traps:
+  the tree's nanosvg rasterizer writes **premultiplied B, G, R, A** (Open Salamander's patch) - the
+  Git Client read it as straight RGBA: every icon had red and blue swapped and a dark fringe that
+  looked blurred in Light (`salsvgpixels.h`); a `nonzero = nonzero || ...` short-circuit hung
+  saltests (found with cdb); `far` is a Windows macro; `SalGitConfigBool` must accept only Git's
+  plain decimal form - an unusual value read as a boolean gave two steps where pull would refuse
+  or update submodules; an edit's own context menu sends `WM_ENTERMENULOOP` only to the edit
+  (`GcCreateEdit` now counts it, rule 143); **a push that names nothing goes where Git pushes it**
+  (`%(push:remotename)` + `%(push)`, `SalGitPushDest`) - `%(push)` alone is empty in the usual fork
+  setup (`push.default=simple` + `remote.pushDefault`) and the upstream is wrong there; a rejection's
+  question and *Force Push* come only when Git's own ` ! [rejected] src -> dst` line names exactly
+  that branch and its tracking ref exists (`SalGitPushRejectedIncludes`; Git's status line shortens
+  `refs/remotes/`, a hook can echo such a line); a probe that opens the Git window **must neutralise the
+  saved tabs** (`OpenTabs`) or it acts on the maintainer's real repository (it did once in this
+  run: read-only fetches and one failed push, nothing lost). Probe `probe/probe451.ps1` (slow
+  transport `slow_transport.py`, both themes): 26 PASS, 0 FAIL, 4 NOT DRIVEN; negative control
+  on the build before: 10 FAIL; 449 probes I1-I4 green; saltests 288,707 -> 288,958. Reviews:
+  three refute-first rounds of UX/UI, engine and pull exactness (round 1 fixed 23 findings,
+  rounds 2-3 no MUST), then rounds 4-8 each on the previous round's fixes (push destination,
+  focus, rejection parsing). Owed to a person: the foreground / flash
+  rules, Narrator, 150 % / High Contrast, a real sign-in prompt, the Esc key, the glossary of the
+  new strings.
