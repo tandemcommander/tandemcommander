@@ -148,20 +148,24 @@ already been used in the session.
    GitHub #38; contract
    `specs/450-prohlizec-souboru-pomaly/contracts/webhost-datafolder-settings.md`).
    Some settings are per controller in the API but per data folder in effect:
-   **reputation (SmartScreen) checking** is on for every web view of the
-   folder as soon as one controller leaves it at its default `TRUE`. Measured
-   in 450: the keeper's hidden controller set nothing, so with the keeper armed
+   **reputation (SmartScreen) checking** of one controller acts on the other
+   web views of the folder. Measured in 450: the keeper's hidden controller set
+   nothing, so with the keeper armed
    every viewer navigation waited on a lookup of its made-up host (cut at 2 s;
    with a slow DNS server every view showed an empty window for 2 s) and its
    address went to `nav-edge.smartscreen.microsoft.com` — although the viewers'
-   own controllers had it off since 021. Such settings have **one function**,
+   own controllers had it off since 021; with the keeper off, no view waited
+   and none was reported. The engine's exact rule is **not known** (in one
+   measured order a controller left at `TRUE` that was created *after* the
+   others did not turn it back on) - so never rely on any order: every
+   controller sets it. Such settings have **one function**,
    `TcWebApplyDataFolderSettings()` (`webhost.cpp`, declared in the internal
    `webenvopts.h`), and **every creator of a controller calls it** as soon as
    it has the web view: the host in `ApplyControllerReady`, the keeper first
    thing in `ControllerReady`. A new setting of this kind goes into that
    function, never into one creator. Guard: `tools/check_webview_settings.py`
    (every build) fails when `put_IsReputationCheckingRequired` is written
-   anywhere else or when a file that calls `CreateCoreWebView2Controller`
+   anywhere else or when a file that creates a controller (`CreateCoreWebView2[Composition]Controller[WithOptions]`)
    does not call the function. An *older* instance running at the same time
    (0.4.0 and before, whose keeper sets nothing) still turns SmartScreen on
    for the folder while it runs, when it started the engine first (measured in 450).

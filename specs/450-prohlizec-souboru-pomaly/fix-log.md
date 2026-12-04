@@ -142,3 +142,34 @@ handled by `regress450.ps1 -English`.
 - `python tools/check_encoding.py --strict` - TOTAL: 0 finding(s).
 - `.\build.cmd` - BUILD SUCCEEDED (the guard runs in it: OK).
 - `saltests` - 288707 checks, 0 failed.
+
+## Review
+
+Review 1 (independent agent, refute-first, 2026-12-04): **no MUST**. It re-ran the probe
+(before keeper 2245/2042/2037/2058/2051 ms, SmartScreen 4; after keeper 261/77/65/80/68 ms,
+burst 279 then 60-86 ms, rearm 244/86 ms, SmartScreen 0), confirmed the before build is a valid
+baseline (`git diff main 9a274c0c -- src` empty) and the guard's negative control on main's tree.
+
+- SHOULD 1 - the guard's `\bCreateCoreWebView2Controller\b` missed `...WithOptions` and the
+  composition controller: fixed - `CreateCoreWebView2(?:Composition)?Controller\w*`, two tests
+  added (18 tests OK; the previous guard, `NEG_CHECK`, fails the 3 new cases); contract and
+  architecture/11 name all four calls; the docstring says G2 checks the file, not each path.
+- SHOULD 2 - architecture/11 stated "on for every web view as soon as one controller leaves it
+  TRUE" more firmly than measured (the new-first pair run: an old keeper created later did not
+  turn it back on): reworded - measured effect, exact rule not known, never rely on an order.
+- SHOULD 3 - the regression probes 262 / 408 / 424 / 430 not run: they are lines of the release
+  checklist at closing; the maintainer's decision 2 ("above all test...") is a procedure decision
+  by step 3.0 and is now marked *not followed (procedure)* in the spec, with what the run did
+  instead (plan.md says the same).
+- NOTE - decision 1 / Approach B (resolver rule) left out, reason R2: said in the closing report.
+- NOTE - a small window between the keeper's controller existing (default TRUE) and
+  `ControllerReady` running on the main thread: not observed (burst 10 of 10, rearm); the
+  controller options offer no reputation setting, so it cannot be closed earlier. Recorded as a limit.
+- NOTE - the CHANGELOG entry is written at closing (it says that 0.4.0 and earlier sent
+  SmartScreen requests).
+- NOTE - `f3common450.ps1` did not skip the Windows 11 `UAC ... Input Indicator` windows (only
+  slowed `Close-Viewers`): fixed; after keeper re-run 264/80/68/94/68 ms, SmartScreen 0, PASS.
+
+Checks after the fixes: `.\build.cmd` BUILD SUCCEEDED (guard OK in it), unit tests 18 OK.
+No second review: review 1 had no MUST finding; the changes since are the guard pattern (tests
+with a negative control), wording and a probe filter.

@@ -11,9 +11,12 @@ build.cmd on every build, keeps it so. In the code of src\ (without src\common\d
 comments and string literals do not count):
 
   G1  put_IsReputationCheckingRequired occurs exactly once, in src\common\webhost\webhost.cpp;
-  G2  every file that calls CreateCoreWebView2Controller also calls
+  G2  every file that creates a controller (CreateCoreWebView2Controller, ...WithOptions,
+      CreateCoreWebView2CompositionController, ...WithOptions) also calls
       TcWebApplyDataFolderSettings( (a call - not the definition or a declaration), and at
-      least one such file exists (a renamed folder would otherwise pass with nothing checked);
+      least one such file exists (a renamed folder would otherwise pass with nothing checked).
+      It checks the file, not each creation path: a creator calls the function where it first
+      gets the web view, as the host and the keeper do;
   G3  the engine's start options have one home: put_AdditionalBrowserArguments and
       put_IsCustomCrashReportingEnabled occur in one file each, and the argument literal
       "disable-features=msWebOOUI" (raw text, comments included) in one file (feature 081 /
@@ -41,7 +44,8 @@ HELPER = "TcWebApplyDataFolderSettings"
 HELPER_DECL = re.compile(r"\b(?:bool|void|BOOL|HRESULT)\s+" + HELPER + r"\s*\(")
 HELPER_ANY = re.compile(r"\b" + HELPER + r"\s*\(")
 REPUTATION = re.compile(r"\bput_IsReputationCheckingRequired\b")
-CREATOR = re.compile(r"\bCreateCoreWebView2Controller\b")
+# every way to create a controller: plain, with options, composition (and composition with options)
+CREATOR = re.compile(r"\bCreateCoreWebView2(?:Composition)?Controller\w*")
 ONE_FILE_TOKENS = [re.compile(r"\bput_AdditionalBrowserArguments\b"), re.compile(r"\bput_IsCustomCrashReportingEnabled\b")]
 ARGS_LITERAL = "disable-features=msWebOOUI"
 
@@ -124,7 +128,7 @@ def check(root):
             raw = f.read()
         if ARGS_LITERAL in raw:
             literal_files.add(rel)
-        if not any(t in raw for t in ("put_IsReputationCheckingRequired", "CreateCoreWebView2Controller",
+        if not any(t in raw for t in ("put_IsReputationCheckingRequired", "CreateCoreWebView2",
                                       "put_AdditionalBrowserArguments", "put_IsCustomCrashReportingEnabled")):
             continue
         code = strip_code(raw)
@@ -146,7 +150,7 @@ def check(root):
                         "(TcWebApplyDataFolderSettings); found %d: %s" % (HOST_FILE, len(reputation_sites), where))
     # G2
     if not creators:
-        findings.append("G2: no file calls CreateCoreWebView2Controller - the web view host moved? "
+        findings.append("G2: no file creates a WebView2 controller - the web view host moved? "
                         "(update tools/check_webview_settings.py)")
     for rel, ncalls, line in creators:
         if ncalls == 0:

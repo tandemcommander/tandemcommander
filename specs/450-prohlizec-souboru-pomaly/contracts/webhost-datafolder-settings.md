@@ -27,14 +27,14 @@ bool TcWebApplyDataFolderSettings(ICoreWebView2* webview);
 | keeper | `CTcWebKeeper::ControllerReady` (`webkeeper.cpp`) | right after `get_CoreWebView2`, before handlers and `TrySuspend` |
 
 A new creator of a controller calls it as well; `tools/check_webview_settings.py` fails the
-build when a file that calls `CreateCoreWebView2Controller` does not.
+build when a file that creates a controller (`CreateCoreWebView2[Composition]Controller[WithOptions]`) does not.
 
 ## Invariants checked by the build (`tools/check_webview_settings.py`)
 
 In the code of `src/` without `src/common/dep/` (comments and string literals do not count):
 
 - G1 `put_IsReputationCheckingRequired` occurs exactly once, in `src/common/webhost/webhost.cpp`;
-- G2 every file that calls `CreateCoreWebView2Controller` also calls
+- G2 every file that creates a controller (`CreateCoreWebView2[Composition]Controller[WithOptions]`) also calls
   `TcWebApplyDataFolderSettings(` (a call, not the definition or declaration), and at least one
   such file exists;
 - G3 `put_AdditionalBrowserArguments` and `put_IsCustomCrashReportingEnabled` occur in one file

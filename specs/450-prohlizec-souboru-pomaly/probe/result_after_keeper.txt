@@ -1,32 +1,32 @@
 F3 probe 450: D:\Projects\tandemcommander\specs\450-prohlizec-souboru-pomaly\probe\..\..\..\build\tandemcommander\Debug_x64\tandemcommander.exe, scenario keeper
   WEBVIEW2_USER_DATA_FOLDER=C:\Users\pavel\AppData\Local\Temp\tc450\after-keeper\udf
   KeepReady before: CODEVIEW=1 MDVIEW=1
-  app pid 20236
+  app pid 15316
   F3 a.txt (view1-a.txt): window after 54 ms
 CHECK no dialog view 1: PASS 
-  [view 1 open] 7 engine processes: 20152:gpu-process, 20156:browser, 20504:crashpad-handler, 22352:utility, 28420:renderer, 43348:utility, 53640:renderer
-  F3 b.txt (view2-b.txt): window after 47 ms
+  [view 1 open] 7 engine processes: 33040:browser, 35088:gpu-process, 38312:renderer, 46172:renderer, 53316:utility, 53820:crashpad-handler, 6196:utility
+  F3 b.txt (view2-b.txt): window after 48 ms
 CHECK no dialog view 2: PASS 
-  [view 2 open] 7 engine processes: 20152:gpu-process, 20156:browser, 20504:crashpad-handler, 22352:utility, 43348:utility, 45020:renderer, 53640:renderer
-  F3 a.txt (view3-a.txt): window after 46 ms
+  [view 2 open] 7 engine processes: 33040:browser, 35088:gpu-process, 46172:renderer, 50052:renderer, 53316:utility, 53820:crashpad-handler, 6196:utility
+  F3 a.txt (view3-a.txt): window after 47 ms
 CHECK no dialog view 3: PASS 
-  [view 3 open] 7 engine processes: 20152:gpu-process, 20156:browser, 20504:crashpad-handler, 22352:utility, 39488:renderer, 43348:utility, 53640:renderer
-  F3 c.md (view4-c.md): window after 61 ms
+  [view 3 open] 7 engine processes: 24240:renderer, 33040:browser, 35088:gpu-process, 46172:renderer, 53316:utility, 53820:crashpad-handler, 6196:utility
+  F3 c.md (view4-c.md): window after 47 ms
 CHECK no dialog view 4: PASS 
-  [view 4 open] 8 engine processes: 20152:gpu-process, 20156:browser, 20504:crashpad-handler, 22352:utility, 22472:renderer, 43348:utility, 51736:renderer, 53640:renderer
-  F3 b.txt (view5-b.txt): window after 46 ms
+  [view 4 open] 8 engine processes: 24540:renderer, 33040:browser, 35088:gpu-process, 46172:renderer, 49788:renderer, 53316:utility, 53820:crashpad-handler, 6196:utility
+  F3 b.txt (view5-b.txt): window after 47 ms
 CHECK no dialog view 5: PASS 
-  [view 5 open] 8 engine processes: 11312:renderer, 20152:gpu-process, 20156:browser, 20504:crashpad-handler, 22352:utility, 22472:renderer, 43348:utility, 53640:renderer
-  [60 s after the last close] 7 engine processes: 20152:gpu-process, 20156:browser, 20504:crashpad-handler, 22352:utility, 22472:renderer, 43348:utility, 53640:renderer
+  [view 5 open] 8 engine processes: 33040:browser, 35088:gpu-process, 46172:renderer, 49788:renderer, 53316:utility, 53372:renderer, 53820:crashpad-handler, 6196:utility
+  [60 s after the last close] 7 engine processes: 33040:browser, 35088:gpu-process, 46172:renderer, 49788:renderer, 53316:utility, 53820:crashpad-handler, 6196:utility
 CHECK keeper keeps the engine warm: PASS 
 CHECK registry restored: PASS 
 PROBE: PASS
 net-log (F3 -> content, limit 500 ms):
-  view1-a.txt              code F3 -> content 283 ms  PASS
-  view2-b.txt              code F3 -> content 72 ms  PASS
-  view3-a.txt              code F3 -> content 71 ms  PASS
-  view4-c.md               md   F3 -> content 87 ms  PASS
-  view5-b.txt              code F3 -> content 73 ms  PASS
+  view1-a.txt              code F3 -> content 264 ms  PASS
+  view2-b.txt              code F3 -> content 80 ms  PASS
+  view3-a.txt              code F3 -> content 68 ms  PASS
+  view4-c.md               md   F3 -> content 94 ms  PASS
+  view5-b.txt              code F3 -> content 68 ms  PASS
   SmartScreen requests: 0
 RESULT: PASS (limit 500 ms, 5 views)
 probe exit 0, net-log exit 0

@@ -10,7 +10,7 @@
 ### Maintainer decisions
 
 - Implement the whole fix found on 2026-12-04 in this item, the keeper's reputation checking of the related item `the-rendering-engine-keeper-leaves-smartscreen-reputation` included - the measured cause of #38 is that defect (2026-12-04) - binding
-- The goal is stability: analyse everything again in detail, fix, and above all test - before and after the fix, and for regressions of everything the shared WebView2 host serves (2026-12-04) - binding
+- The goal is stability: analyse everything again in detail, fix, and above all test - before and after the fix, and for regressions of everything the shared WebView2 host serves (2026-12-04) - not followed (procedure): it decides how the run tests, not what is built (implement skill step 3.0); the run tested that way anyway - the probe before and after, the pair test, the 081 regression probe on both builds; the probes of 262, 408, 424 and 430 refused while the maintainer's own instance ran and are owed to a person (fix-log, release checklist)
 
 ### Session 2026-12-04
 

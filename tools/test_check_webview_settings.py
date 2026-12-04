@@ -137,6 +137,20 @@ class CheckTest(unittest.TestCase):
         self.write("src/plugins/newview/host.cpp", "void Go() { env->CreateCoreWebView2Controller(h, cb); }\n")
         self.assertFails("G2", os.path.join("src", "plugins", "newview", "host.cpp"))
 
+    def test_other_creation_calls_without_the_call_fail(self):
+        # review 1 of 450: the word boundary missed ...WithOptions and the composition controller
+        for call in ("CreateCoreWebView2ControllerWithOptions(h, o, cb)",
+                     "CreateCoreWebView2CompositionController(h, cb)",
+                     "CreateCoreWebView2CompositionControllerWithOptions(h, o, cb)"):
+            with self.subTest(call=call):
+                self.write("src/plugins/newview/host.cpp", "void Go() { env->%s; }\n" % call)
+                self.assertFails("G2", os.path.join("src", "plugins", "newview", "host.cpp"))
+
+    def test_environment_creation_is_not_a_controller(self):
+        self.write("src/plugins/newview/env.cpp",
+                   "void E() { CreateCoreWebView2EnvironmentWithOptions(0, 0, 0, cb); }\n")
+        self.assertPasses()
+
     def test_a_third_creator_with_the_call_passes(self):
         self.write("src/plugins/newview/host.cpp",
                    "void Go() { env->CreateCoreWebView2Controller(h, cb); }\n"
@@ -146,7 +160,7 @@ class CheckTest(unittest.TestCase):
     def test_no_creator_at_all_fails(self):
         self.write("src/common/webhost/webhost.cpp", HOST.replace("CreateCoreWebView2Controller", "Create2"))
         self.write("src/common/webhost/webkeeper.cpp", KEEPER.replace("CreateCoreWebView2Controller", "Create2"))
-        self.assertFails("G2", "no file calls")
+        self.assertFails("G2", "no file creates")
 
     def test_a_second_reputation_write_fails(self):
         self.write("src/plugins/codeview/viewer.cpp",

@@ -54,7 +54,8 @@ function Get-Viewers([int]$TargetPid) {
     foreach ($h in [F3p]::Top([uint32]$TargetPid)) {
         if (-not [F3p]::IsWindowVisible($h)) { continue }
         $c = [F3p]::Cls($h)
-        if ($c -eq $MainClass -or $c -eq '#32770' -or $c -like 'tooltips*') { continue }
+        # Windows 11 (build 26300) gives every GUI process two visible 'UAC ... Input Indicator' windows
+        if ($c -eq $MainClass -or $c -eq '#32770' -or $c -like 'tooltips*' -or $c -like 'UAC*Input*Indicator*') { continue }
         $out += $h
     }
     return @($out)
