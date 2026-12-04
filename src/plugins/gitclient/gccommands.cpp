@@ -714,6 +714,23 @@ static std::function<bool(const CGcResult&)> GcPullAfter(CGcFrame* f, int id, CG
 // one pull: [stash] pull [stash pop]; 'stashed' = the token of the stash an earlier step made
 // (the pop finds exactly that stash; a clean tree stashes nothing and nothing is popped)
 // FETCH_HEAD's start (its lines to merge come first; 64 KiB hold them), whole lines only
+// the file of a repository's own path (rev-parse --git-path: per worktree), "" when Git cannot say
+static std::wstring GcGitPathFile(const CGcRepoCtx& c, const wchar_t* name)
+{
+    CGcResult gp = GcRun(c.Make({L"rev-parse", L"--git-path", name}));
+    if (!gp.Ok())
+        return std::wstring();
+    std::wstring path = GcW(SalGitTrimEol(gp.Out));
+    if (path.empty())
+        return std::wstring();
+    if (!(path.size() > 1 && (path[1] == L':' || (path[0] == L'/' && path[1] == L'/') || (path[0] == L'\\' && path[1] == L'\\'))))
+        path = c.Top + L"\\" + path;
+    for (wchar_t& ch : path)
+        if (ch == L'/')
+            ch = L'\\';
+    return path;
+}
+
 static std::string GcReadFetchHead(const std::wstring& path)
 {
     std::string s;
@@ -810,8 +827,9 @@ static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
         // branch the plan is for; a rebase without an autostash needs a clean tree, as the pull checks
         // first; the fork point, as the pull reads it (the branch's short name, as pull passes it)
         bool rebase = plan.RebasePath, needClean = plan.RebasePath && plan.AsRebase == "--no-autostash" && token.empty();
-        std::string forkRef = plan.ForkRef;
-        fetch.Prepare = [forkPoint, forkRef, head, rebase, needClean](const CGcRepoCtx& c, std::vector<std::wstring>*, std::string* error)
+        std::string forkRef = plan.ForkRef, upstream = repo->Upstream;
+        bool byUpstream = r.Branch.empty();
+        fetch.Prepare = [forkPoint, forkRef, head, rebase, needClean, upstream, byUpstream](const CGcRepoCtx& c, std::vector<std::wstring>*, std::string* error)
         {
             CGcResult hr = GcRun(c.Make({L"symbolic-ref", L"-q", L"HEAD"}));
             if (!hr.Ok() || SalGitTrimEol(hr.Out) != "refs/heads/" + head)
@@ -819,16 +837,53 @@ static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
                 *error = GcU8(GcFormatStr(IDS_E_PULLBRANCHMOVED, GcW(head).c_str()));
                 return false;
             }
-            if (needClean)
+            // pull's own refusals before it fetches, read now (round 2: the plan's came from the
+            // tab's last refresh): unmerged files, a merge not concluded
+            // (Git's hints only while advice.resolveConflict is not off - review 451 round 3)
+            CGcResult adv = GcRun(c.Make({L"config", L"--type=bool", L"advice.resolveConflict"}));
+            bool hints = !(adv.Ok() && SalGitTrimEol(adv.Out) == "false");
+            CGcResult un = GcRun(c.Make({L"ls-files", L"-u"}));
+            if (un.Ok() && !SalGitTrimEol(un.Out).empty())
             {
-                if (!GcRun(c.Make({L"diff", L"--quiet", L"--ignore-submodules"})).Ok())
+                *error = "error: Pulling is not possible because you have unmerged files.\n";
+                if (hints)
+                    *error += "hint: Fix them up in the work tree, and then use 'git add/rm <file>'\nhint: as appropriate to mark resolution and make a commit.\n";
+                *error += "fatal: Exiting because of an unresolved conflict.";
+                return false;
+            }
+            // as pull: the file's existence, not a valid commit in it (review 451 round 3)
+            std::wstring mh = GcGitPathFile(c, L"MERGE_HEAD");
+            if (!mh.empty() && GetFileAttributesW(mh.c_str()) != INVALID_FILE_ATTRIBUTES)
+            {
+                *error = "error: You have not concluded your merge (MERGE_HEAD exists).\n";
+                if (hints)
+                    *error += "hint: Please, commit your changes before merging.\n";
+                *error += "fatal: Exiting because of unfinished merge.";
+                return false;
+            }
+            // the upstream the plan read (the fork point and what is merged follow it)
+            if (byUpstream)
+            {
+                CGcResult ur = GcRun(c.Make({L"for-each-ref", L"--format=%(upstream)", L"--end-of-options", GcW("refs/heads/" + head)}));
+                if (ur.Ok() && SalGitTrimEol(ur.Out) != upstream)
                 {
-                    *error = "error: cannot pull with rebase: You have unstaged changes.\nerror: Please commit or stash them.";
+                    *error = GcU8(GcStr(IDS_E_PULLCHANGED));
                     return false;
                 }
-                if (!GcRun(c.Make({L"diff", L"--cached", L"--quiet", L"--ignore-submodules", L"HEAD", L"--"})).Ok())
+            }
+            if (needClean)
+            {
+                // as pull: both checks, its words; an external diff tool never decides (--no-ext-diff);
+                // the index by plumbing, which counts an intent-to-add entry as pull does (review 451
+                // round 3: porcelain diff --cached hides it)
+                bool unstaged = !GcRun(c.Make({L"diff", L"--quiet", L"--no-ext-diff", L"--ignore-submodules"})).Ok();
+                bool staged = !GcRun(c.Make({L"diff-index", L"--cached", L"--quiet", L"--ignore-submodules", L"HEAD", L"--"})).Ok();
+                if (unstaged || staged)
                 {
-                    *error = "error: cannot pull with rebase: Your index contains uncommitted changes.\nerror: Please commit or stash them.";
+                    *error = unstaged ? "error: cannot pull with rebase: You have unstaged changes." : "error: cannot pull with rebase: Your index contains uncommitted changes.";
+                    if (unstaged && staged)
+                        *error += "\nerror: additionally, your index contains uncommitted changes.";
+                    *error += "\nerror: Please commit or stash them.";
                     return false;
                 }
             }
@@ -863,14 +918,8 @@ static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
             // what the fetch brought - FETCH_HEAD's line to merge, as the pull reads it (review 451:
             // "rev-parse FETCH_HEAD" takes the first line even when it is not for merging) - and
             // whether HEAD can fast-forward to it
-            CGcResult gp = GcRun(c.Make({L"rev-parse", L"--git-path", L"FETCH_HEAD"}));
-            std::wstring path = GcW(SalGitTrimEol(gp.Out));
-            if (!(path.size() > 1 && (path[1] == L':' || (path[0] == L'/' && path[1] == L'/') || (path[0] == L'\\' && path[1] == L'\\'))))
-                path = c.Top + L"\\" + path;
-            for (wchar_t& ch : path)
-                if (ch == L'/')
-                    ch = L'\\';
-            std::vector<std::string> oids = gp.Ok() ? SalGitFetchHeadMergeOids(GcReadFetchHead(path)) : std::vector<std::string>();
+            std::wstring path = GcGitPathFile(c, L"FETCH_HEAD");
+            std::vector<std::string> oids = !path.empty() ? SalGitFetchHeadMergeOids(GcReadFetchHead(path)) : std::vector<std::string>();
             if (oids.size() != 1)
             {
                 *error = oids.empty() ? "There is no candidate for merging among the refs that you just fetched."
@@ -1402,11 +1451,11 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             CancelRun(StripRun);
         return;
     case CM_B_SHOWMSG:
-        if (StripRun)
+        if (std::shared_ptr<CGcOpRun> run = StripRun) // (showing the window clears StripRun, review 451 N11)
         {
-            GcProgressShowRun(this, StripRun, true);
-            if (StripRun && StripRun->Wnd != nullptr)
-                StripRun->Wnd->ExpandOutputAtMessage();
+            GcProgressShowRun(this, run, true);
+            if (run->Wnd != nullptr)
+                run->Wnd->ExpandOutputAtMessage();
         }
         return;
     case CM_PROGRESS_SHOW:
@@ -2939,8 +2988,25 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"fetch"}, gccNetwork, std::string(), false, IDS_M_LFS_FETCH);
         return;
     case CM_LFS_PULL:
-        GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"pull"}, gccNetwork, std::string(), false, IDS_M_LFS_PULL);
+    {
+        // "git lfs pull" is "git lfs fetch" + "git lfs checkout" (Git LFS's own definition): the
+        // download may be cancelled, the checkout writes the working tree and is never killed
+        // (review 451 N6: Cancel ended the pull inside its checkout)
+        CGcJob job;
+        job.OpId = IDS_OP_LFS;
+        job.Name = GcNoMnemonic(GcStr(IDS_M_LFS_PULL));
+        while (!job.Name.empty() && job.Name.back() == L'.')
+            job.Name.pop_back();
+        job.Class = gccNetwork;
+        CGcJobStep fetch, checkout;
+        fetch.Args = {L"lfs", L"fetch"};
+        checkout.Args = {L"lfs", L"checkout"};
+        checkout.Title = GcStr(IDS_PW_ST_LFSCHECKOUT);
+        job.Steps.push_back(fetch);
+        job.Steps.push_back(checkout);
+        GcRunJob(this, job);
         return;
+    }
     case CM_LFS_CHECKOUT:
         GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"checkout"}, gccWrite, std::string(), false, IDS_M_LFS_CHECKOUT);
         return;

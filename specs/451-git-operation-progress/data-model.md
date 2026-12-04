@@ -16,6 +16,7 @@ are guarded by `Lock` (an SRW lock); everything else is UI-thread only.
 | `IconId` | UI | `IDR_GCI_*` of the operation |
 | `Steps` | UI (titles / classes), worker (states) | `CGcRunStep` list (below) |
 | `Current` | worker | index of the running step, -1 before the first |
+| `Next` | worker | the step the worker starts next: one after the last ended step (review round 2: `CanCancel` decides by it when no step runs) |
 | `Snap` | worker | `CSalGitProgressSnap`: phase kind / name / server flag, percent, done, total, amount, rate, `LastChangeTick`, `LastOutputTick` |
 | `Out` | worker | `CSalGitOutputBuffer` (500 lines, redacted, `HasMessage`) |
 | `Dirty` | worker | counter, incremented on every change |

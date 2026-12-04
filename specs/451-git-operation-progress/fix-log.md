@@ -167,3 +167,109 @@ the real FETCH_HEAD unchanged. Translations: 4 new strings (`IDS_PW_MESSAGE_HOOK
 ("remote" read as a computer / device; "checked out" read "unpacked" (cs) / "logged out" (sk),
 also in 449's `Branch or tag to check out:`; hu formal; the tooltip names the real menu items),
 `translate.slt --verify` byte-exact, `build.cmd full` OK.
+
+## Review round 2 (three fresh refute-first reviews told the round-1 findings, 2026-12-04)
+
+No MUST, no data loss. All round-1 fixes verified (U5 half: the clone sub-line lost its folder).
+
+### UX / UI
+
+| # | Level | Finding | Fix |
+|---|---|---|---|
+| R1 | SHOULD | The failed view had the Error icon twice (heading and note); a kept stash shared the Error icon. | The reason has no icon of its own (text in the heading's column); a kept stash is its own line with the Warning icon. |
+| R2 | SHOULD | The running two-step pull kept an empty band for the fast-forward's note (78 ms in the probe). | No reserved band: a write step's note appears once the step has run 1 s, with one re-layout (`LaidNote`). Contract §9 amended (M3's "height kept for the run" no longer holds for the note). |
+| R3 | SHOULD | The clone's `address → folder` sub-line lost the folder to the path ellipsis. | The sub-line is the folder (path ellipsis); the address is the output's first line. |
+| R4 | SHOULD | The strip said "Clone: Clone...". | "Clone c1 · Downloading objects". |
+| R5 | SHOULD | A long branch lost the push's target to the end ellipsis. | `main → origin` when the branch there has the local name; the sub-line has a tooltip with its whole text. |
+| R6 | SHOULD | A path longer than a line in the note was clipped. | `DT_EDITCONTROL` when measured and drawn. |
+| R7 | SHOULD | The window's status icons (Fluent duo) differed from the strip's (tinted). | Tinted with the banner colours (`GcPwDrawStatusIcon`). |
+| R8 | SHOULD | "Your local changes are brought back before it stops." in the phase line; "before it stopped". | "Bringing your local changes back before stopping..."; "before the download was stopped"; "before it was stopped" (retranslated). |
+| N1 | NIT | Aliased step dots. | `GcRoundRect` (GDI+). |
+| N4 | NIT | The commit sub-line had no branch. | "work · main". |
+| N5 | NIT | The option sat after *Recent repositories*; its hint under the box. | After *Reopen the repository tabs* (S14); the hint indented to the label. |
+| N7 | NIT | FETCH-CANCEL-ICON passed with no icon at all. | The probe also measures the icon's contrast to the background. |
+| N2, N3, N6 | NIT | Mixed ellipsis in phases; two kept-stash texts (window / panel); the status bar repeats the strip. | Not changed: Git's measured phases are names, the waiting ones are activities; 449's panel text stays; the status bar is 449's. |
+
+### Engine and Cancel
+
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| N1 | 3 | Each `Layout` with the output shown lost one line of it. | `WM_SIZE` stores the framed height with half a line spare. |
+| N2 | 2 | The minimum height after a user resize came from the old `WantH`. | `FixedH` (the window without its output) + 80 DIP. |
+| N3 | 2 | An end view shown again after 6 s (tab switch, restore) never closed: the timer was off. | A visible end view keeps the timer (fast while it counts down); a minimised window's end view too. |
+| N4 | 2 | A cancel before the push process started said "The push may have reached the remote". | Only a started push counts; a step cancelled before its start is Skipped. |
+| N5 | 3-4 | The window's own move / size / system-menu loops were not counted (rule 143). | `GcModalEnter` / `Leave` on `WM_ENTERSIZEMOVE` / `EXITSIZEMOVE` / `ENTERMENULOOP` / `EXITMENULOOP`, balanced at `WM_NCDESTROY`. |
+| N6 | 4 | *Pull LFS Content* (`lfs pull`) was cancellable and could be killed inside its checkout (449 too). | Run as `lfs fetch` (cancellable) + `lfs checkout` (write, new title); `SalGitStepIsNetwork(sgstLfsPull)` false; saltests. |
+| N7 | 2 | The title was set 10 times a second. | Only when it changes. |
+| N8 | 2 | The jump to the first message used the edit's (wrapped) line numbers. | The character offset from the buffer's lines. |
+| N9 | 1-2 | `CanCancel` guessed the next step as Current+1 (a failed Prepare / skipped step never became Current). | `Snap.Next`, advanced by `EndStep`. |
+| N10 | 1 | More than 8 steps: one step too many folded, a blank last row; the fold said "done" for skipped steps. | `n - RowCount`; only done steps are folded. |
+| N11 | 1 | *Show message* lost the run after showing it. | A local copy. |
+| N12 | 1-2 | A follow-up question hid a focused window; it came back without the focus. | `Refocus`: shown again with the focus. |
+| - | 1 | The hidden bar's marquee timer ran after the end. | Stopped at the end. |
+
+### Pull exactness (experiments, git 2.51.1)
+
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| F1 | 3 | `SalGitConfigBool` took `08`, `2g`, `2147483648` as true and ` 1`, `0x10` as not booleans: `submodule.recurse=" 1"` gave two steps (the submodule not updated), `pull.rebase=08` fetched where pull refuses. | Only the plain decimal form within int; anything else is "not known" → one pull; `submodule.recurse` set to anything but false → one pull; saltests. |
+| F2 | 2 | Unmerged files / `MERGE_HEAD` came from the last refresh: the fetch ran, then the merge refused. | Step A's `Prepare` reads them and refuses with pull's words before fetching. |
+| F3 | 2 | The upstream for the fork point came from the last refresh. | Step A's `Prepare` refuses when it changed (`IDS_E_PULLCHANGED`). |
+| F4 | 1 | An external diff tool could decide the clean-tree check. | `--no-ext-diff`. |
+| F5 | 1 | Both dirty: pull prints two lines. | Composed as pull does. |
+| F6 | 1 | contracts/git-steps.md §6 and the research named `refs/heads/<b>` and `rev-parse FETCH_HEAD`. | Updated. |
+
+Regression 449 I1-I4 after round 1: I2-I4 0 FAIL; I1 first 1 FAIL (HISTORY-TIME 1004 ms against
+the 1000 ms limit of a Debug build, 872 ms before - a timing row), rerun 0 FAIL. The saved Git
+Client tab was removed and restored around each run; the real FETCH_HEAD unchanged.
+
+### The maintainer's report: blurred light-theme icons (2026-12-04)
+
+The maintainer showed the installed 0.4.0 (`C:\Program Files\Tandem Commander`): orange, "hairy" toolbar
+icons in the light theme, fine in the dark one. Measured on the screenshot: the icon colour #BD6C0F
+(= #0F6CBD with red and blue swapped) and a grey fringe #BABABA-#C2C2C2, darker than the #F0F0F0
+background - the rasterizer's premultiplied edge read as straight alpha and premultiplied again by
+AlphaBlend (invisible on a dark background). This is the defect fixed in this feature
+(`salsvgpixels.h`, saltests `SalSvgPixelsToDib`); the 451 build's shots have #0F6CBD with light-blue
+edge blends and no fringe. The core's nanosvg users (`svg.cpp`, `tabwnd.cpp`) read the output
+correctly. CHANGELOG now names the fringe too.
+
+## Review round 3 (three fresh refute-first reviews told the round-2 findings, 2026-12-04)
+
+No MUST, no data loss; round 2's fixes verified except where noted.
+
+### Engine and Cancel
+
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| 1 | 2 | The note of a write step reset at each step (merge, then stash pop: gone for 1 s, back) and stayed while Cancel was on again for the coming network step. | The note follows the step Cancel decides by (running, else `Next`); 1 s counted from the start of a series of write steps (`Snap.WriteSince`). |
+| 2 | 2 | `lfs fetch` + `lfs checkout` print "Skipped checkout ..." per excluded file; a part-failed download checks out nothing. | Accepted as known differences, contracts/git-steps.md §1 (output only; same end state). |
+| 3 | 1-2 | Refocus activated the window even when another application was in front. | Only when the foreground window is this thread's; `Refocus` used once; the always-false `IsChild` dropped. |
+| 4 | 1 | MERGE_HEAD tested by `rev-parse --verify` (a branch named MERGE_HEAD refused falsely - confirmed by the pull review). | The file's existence (`--git-path`, per worktree), as pull. |
+| 5 | 1 | More than 8 steps with an early failure: the fold shrank and the current step fell off. | Without a fold row the rows then start so the current step shows. |
+| 6 | 1 | A comment on the wrong member. | Moved. |
+| 7 | 3 | An edit's own context menu was no counted modal loop (every `GcCreateEdit` edit of the plug-in, 449 too). | `GcCreateEdit` counts it (`WM_ENTERMENULOOP` / `EXITMENULOOP` → `GcModalEnter` / `Leave`). |
+
+### UX / UI
+
+| # | Level | Finding | Fix |
+|---|---|---|---|
+| S1 | SHOULD | The sub-line and "Contacting %s..." came from HEAD's upstream: a pull / push from its dialog's other remote, a tag push, said "main → origin". | From the steps: the first step naming a remote gives the contact; a pull's subject is its remote / branch, a push's its ref and remote (`v1 → fork`); one-step pull titles name the pull's remote and branch. |
+| S2 | SHOULD | "The history shows what the remote has now." - it shows the remote-tracking branch, not updated by a killed push. | "Fetch to see what the remote has now." (retranslated, pinned to the Fetch command). |
+| S3 | SHOULD | "the repository's setting %s" - often a global one. | "the Git setting %s" (retranslated; "pull" pinned as the module says it). |
+| S4 | SHOULD | At the end the focus stayed on Show Output; Enter opened the output. | The focus inside the window moves to Close at the end. |
+| N | NIT | A partial-download / push note replaced "Your local changes are back". | Both lines. |
+| N | NIT | The options hint "Failures are always shown." | "Failures still open the window." (retranslated). |
+| N | NIT | A stale `shots_dark/pw_fetch_phase.png` (before round 2). | Removed (the probe writes it when it catches the counted phase). |
+| N | NIT | Untinted step glyphs; stopped and skipped share a dash; the clone-cancelled path twice; the strip's clone label joined in code; the window growing at 1 s; missing probe rows (stash kept on failure, long path, clone strip). | Not changed: the step glyphs are 449's list glyphs; a new string for the clone label and stopped glyph would add strings without a measured problem; the growth is §10's accepted trade-off; the rows are person checks. |
+
+### Pull exactness (git 2.51.1)
+
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| N1 | 2 | The MERGE_HEAD refusal began with `fatal:`; Git prints `error:`. | `error:`. |
+| N2 | 2 | The hints were printed with `advice.resolveConflict=false`. | Read in Prepare; hints left out when false (`GIT_ADVICE` not followed - noted). |
+| N3 | 2 | An intent-to-add entry: pull says the index has changes too; porcelain `diff --cached` hid it. | The index by `diff-index --cached --quiet --ignore-submodules HEAD --`. |
+| - | 1 | A rebase in progress with a stale tab: Prepare's own "the branch is no longer" instead of Git's words. | Accepted (the plan gives one pull when the tab knows the rebase). |
+
+Refuted by the reviews: the strict `SalGitConfigBool` (31 values against `git config --type=bool`: no value Git rejects gives two steps), the upstream format (`%(upstream)` on both sides), worktrees, the clean-tree texts, the modal-loop balance, the tooltip lifetime, `Snap.Next` under the lock.

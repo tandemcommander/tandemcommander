@@ -202,3 +202,29 @@ wording table there is the string table of the implementation (ASCII `...`, em d
 - **Flash.** A run's end flashes the taskbar button also when the Git window is minimised or no
   progress window was ever shown.
 - **Width** follows `Layout` at every DPI (`WantW`, as `WantH`).
+
+## 10. Amendments from the review round 2 (2026-12-04)
+
+1. **The note of a write step** appears once the step has run 1 s (a fast-forward never shows it);
+   the window lays itself out again once when the note appears or changes - no band is reserved
+   for it (overrides §9's "height kept for the run" for the note only).
+2. **A failure's reason** has no icon of its own: the heading's Error icon stands for it; a stash
+   the run kept is its own line with the Warning icon.
+3. **Status icons** (heading, note) are the Fluent shapes tinted with the banner colours
+   (`GcPal().BannerIcon`), as the strip's; High Contrast draws them in the button text colour.
+4. **The sub-line** of a clone is the folder it creates (path ellipsis); the address is the
+   output's first line. The subject is `main → origin` when the upstream branch has the local
+   name, else the whole upstream. A commit's sub-line names the branch. The sub-line has a
+   tooltip with its whole text.
+5. **The strip** names a clone "Clone <folder>".
+6. ***Pull LFS Content*** is two steps: download (network, cancellable) and *Put the Git LFS files
+   into the working tree* (write).
+7. **The end view** keeps the window's timer while it is visible or minimised, so the countdown of
+   §2 always ends.
+8. The window's own move, size and system-menu loops count as modal loops (rule 143).
+9. **(round 3)** The subject and the remote in "Contacting %s..." come from the run's steps, not
+   from HEAD's upstream: the first step that names a remote (a pull's `origin/feature → main`, a
+   push's `v1 → fork`); the note of a write step follows the step Cancel decides by and counts 1 s
+   from the start of a series of write steps; at the end the focus inside the window moves to
+   Close; after a cancel, "Your local changes are back" stays as a second line under another
+   outcome.

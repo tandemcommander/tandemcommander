@@ -1302,9 +1302,11 @@ void GcOptionsDialog(HWND parent)
     form.AddPage(GcStr(IDS_L_TAB_GENERAL));
     int autoRefresh = form.AddCheck(GcStr(IDS_G_O_AUTOREFRESH), o.AutoRefresh != FALSE);
     int restore = form.AddCheck(GcStr(IDS_G_O_RESTORETABS), o.RestoreTabs != FALSE);
-    int recent = form.AddNumber(GcStr(IDS_G_O_RECENT), o.RecentSize);
+    // after the window's other check boxes (S14); its hint under the label, not under the box
     int progressWnd = form.AddCheck(GcStr(IDS_G_O_PROGRESSWND), o.ShowProgressWindow != FALSE);
-    form.AddText(GcStr(IDS_G_O_PROGRESSWND_HINT), GcPal().Text2);
+    int progressHint = form.AddText(GcStr(IDS_G_O_PROGRESSWND_HINT), GcPal().Text2);
+    form.Fields[progressHint].Indent = 17; // the check box's glyph and its gap at 100 %
+    int recent = form.AddNumber(GcStr(IDS_G_O_RECENT), o.RecentSize);
     form.AddSection(GcStr(IDS_G_O_GIT));
     CGcGitInfo g = GcDetectGitCached();
     std::wstring gitText = g.State == ggsOk ? g.Path + L"  (" + GcFormatStr(IDS_ST_GIT, GcW(g.Version.Text).c_str()) + L", " +

@@ -594,8 +594,9 @@ inline CSalGitStepKind SalGitStepKindOf(const std::vector<std::string>& args)
 // (it merges or rebases after the fetch - FR-017)
 inline bool SalGitStepIsNetwork(CSalGitStepKind k)
 {
-    return k == sgstFetch || k == sgstPush || k == sgstClone || k == sgstLfsFetch || k == sgstLfsPull || k == sgstLfsPush ||
-           k == sgstSubmoduleUpdate;
+    // ("lfs pull" checks files out: a write - the plug-in runs it as "lfs fetch" + "lfs checkout",
+    // review 451)
+    return k == sgstFetch || k == sgstPush || k == sgstClone || k == sgstLfsFetch || k == sgstLfsPush || k == sgstSubmoduleUpdate;
 }
 
 // the hooks a step may run (S17: "Running the repository's hooks..." when one exists)
@@ -730,23 +731,32 @@ inline int SalGitConfigBool(const std::string& v)
         return 1;
     if (l == "false" || l == "no" || l == "off" || l == "0" || l.empty())
         return 0;
-    // an integer, as git_parse_maybe_bool: an optional sign, digits, one unit k / m / g; 0 = false
-    // (review 451: submodule.recurse=2 is true for Git)
+    // an integer, as git_parse_maybe_bool reads it (strtoimax base 0, a unit k / m / g, within
+    // int): only the plain decimal form is taken - an optional sign, digits without a leading
+    // zero, the unit, at most 2147483647 (2147483648 negative); anything else (" 1", 0x10, 08,
+    // 2g) is -1, "not known", and the plan then runs one pull (review 451 rounds 1-2)
     size_t i = 0;
-    if (l[i] == '+' || l[i] == '-')
+    bool neg = l[0] == '-';
+    if (l[0] == '+' || l[0] == '-')
         i++;
     size_t d = i;
-    bool nonzero = false;
+    unsigned long long n = 0;
     for (; i < l.size() && l[i] >= '0' && l[i] <= '9'; i++)
-        if (l[i] != '0')
-            nonzero = true;
-    if (i == d)
+    {
+        n = n * 10 + (unsigned)(l[i] - '0');
+        if (n > 2147483648ULL)
+            return -1;
+    }
+    if (i == d || (l[d] == '0' && i - d > 1))
         return -1;
     if (i < l.size() && (l[i] == 'k' || l[i] == 'm' || l[i] == 'g'))
+    {
+        n *= l[i] == 'k' ? 1024ULL : l[i] == 'm' ? 1048576ULL : 1073741824ULL;
         i++;
-    if (i != l.size())
+    }
+    if (i != l.size() || n > (neg ? 2147483648ULL : 2147483647ULL))
         return -1;
-    return nonzero ? 1 : 0;
+    return n != 0 ? 1 : 0;
 }
 
 // a branch name the pull's two steps take as written: not a refspec (main:main, +main, a pattern),
@@ -846,7 +856,7 @@ inline CSalGitPullPlan SalGitPullPlan(const CSalGitPullConfig& c, CSalGitPullAsk
     // the pull's own paths: a detached HEAD, an unborn branch, a state it refuses before fetching
     if (c.Branch.empty() || c.Unborn || c.InProgress)
         return p;
-    if (SalGitConfigBool(c.SubmoduleRecurse) == 1)
+    if (!c.SubmoduleRecurse.empty() && SalGitConfigBool(c.SubmoduleRecurse) != 0) // (unknown counts as on)
     {
         p.Why = "submodule.recurse"; // the pull also updates the submodules afterwards
         return p;

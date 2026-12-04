@@ -45,9 +45,11 @@ struct CGcRunSnap
 {
     std::vector<CGcRunStep> Steps;
     int Current = -1;
+    int Next = 0; // the step the worker starts next (one after the last ended step)
     CSalGitProgressLine Line; // the last progress line of the current step (IsProgress = false: none yet)
     unsigned long long LastOutput = 0; // GetTickCount64 of the last piece of output (0 = none in this step)
     unsigned long long StepStart = 0;
+    unsigned long long WriteSince = 0; // the start of the current series of write steps (0 = none)
     bool HooksExist = false; // the current step has a hook to run (S17)
     unsigned OutGen = 0;     // changes with the output
     unsigned Gen = 0;        // changes with anything
@@ -64,6 +66,7 @@ public:
     std::wstring Subject; // "main -> origin/main" (may be empty)
     std::wstring Contact; // the remote or host for "Contacting %s..."
     std::wstring Target;  // a clone: the folder it creates (the sub-line, UX review 451)
+    bool Refocus = false; // the window had the focus when HoldRun hid it (UI thread)
     int IconId = 0;
     std::shared_ptr<CGcCancel> Cancel = std::make_shared<CGcCancel>();
     std::shared_ptr<CGcRunWatch> Watch = std::make_shared<CGcRunWatch>();
@@ -107,6 +110,7 @@ public:
     std::wstring Headline;     // failure: why, in words (the strip, the sub-line)
     std::wstring Message;      // failure: the whole message (Details, Copy)
     int OutcomeId = 0;         // after a cancel: IDS_PW_OUT_* (0 = none)
+    bool OutcomeRestored = false; // ... and IDS_PW_OUT_RESTORED on a second line
     std::wstring OutcomeArg;
     std::wstring StashKept;      // the message of a stash the run left in the list
     CGcProgressWnd* Wnd = nullptr; // the window (owned by the Git window; it deletes itself)
@@ -185,6 +189,11 @@ private:
     UINT Dpi = 96;
     HFONT BoldFont = NULL, MonoFont = NULL;
     bool Expanded = false;
+    std::wstring Title;    // the title set
+    int Loops = 0;         // its modal loops running (GcModalEnter, rule 143)
+    HWND Tip = NULL;       // the window's tooltip (owned by the window)
+    std::wstring LaidNote; // the note Layout measured (Update lays out again when it changes)
+    int FixedH = 0; // WantH without the output
     int WantW = 0; // the width Layout gave (WM_GETMINMAXINFO: a DPI change must not keep the old one, review 451)
     int WantH = 0; // the window height Layout gave (WM_GETMINMAXINFO keeps it while the output is hidden)
     bool Ended = false;   // the layout of the ended state

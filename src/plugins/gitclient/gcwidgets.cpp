@@ -163,6 +163,19 @@ void GcMenuAddSub(HMENU menu, HMENU sub, const std::wstring& text, bool enabled)
     InsertMenuItemW(menu, GetMenuItemCount(menu), TRUE, &mi);
 }
 
+// an edit's own context menu is a modal loop (TrackPopupMenu tells only the edit): counted, so no
+// window closes and the plug-in never unloads inside it (rule 143; review 451 round 3)
+static LRESULT CALLBACK GcEditMenuLoopSubclass(HWND h, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
+{
+    if (msg == WM_ENTERMENULOOP)
+        GcModalEnter();
+    else if (msg == WM_EXITMENULOOP)
+        GcModalLeave();
+    else if (msg == WM_NCDESTROY)
+        RemoveWindowSubclass(h, GcEditMenuLoopSubclass, 0x451E);
+    return DefSubclassProc(h, msg, wParam, lParam);
+}
+
 HWND GcCreateEdit(HWND parent, int id, bool multiLine, bool readOnly, const std::wstring& cue)
 {
     DWORD style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL;
@@ -173,6 +186,7 @@ HWND GcCreateEdit(HWND parent, int id, bool multiLine, bool readOnly, const std:
     HWND e = CreateWindowExW(0, L"EDIT", L"", style, 0, 0, 0, 0, parent, (HMENU)(INT_PTR)id, DLLInstance, NULL);
     if (e != NULL)
     {
+        SetWindowSubclass(e, GcEditMenuLoopSubclass, 0x451E, 0);
         if (GcPal().Dark())
             SetWindowTheme(e, L"DarkMode_Explorer", NULL);
         if (!cue.empty())
