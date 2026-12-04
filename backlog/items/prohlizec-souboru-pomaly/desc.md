@@ -8,7 +8,7 @@ source: github#38
 who: both
 created: 2026-12-03
 updated: 2026-12-04
-verified: -
+verified: 2026-12-04 4e4ebfa9
 effort: M
 feature: -
 related: [the-rendering-engine-keeper-leaves-smartscreen-reputation, a-webview2-helper-process-exit-closes-the-web-viewers-and, onscreen-pass-081-mdview-shared-host]
@@ -363,3 +363,4 @@ reputation checking, `ProcessFailed` handling).
 - 2026-12-04 — maintainer decisions 2026-12-04: whole fix in this item; goal stability, test above all
 - 2026-12-04 — measured 2026-12-04: the keeper turns SmartScreen on, every view waits on DNS for the made-up host (evidence/); severity 5 -> 6
 - 2026-12-04 — moved to Next position 1
+- 2026-12-04 — verified at 4e4ebfa9: still present at 4e4ebfa9 (Release build of HEAD sources): with the made-up host slowed, content +2.01 s on 3/3 views and SmartScreen POSTs with the keeper armed; +57 ms without the keeper (evidence/README.md)
