@@ -100,7 +100,7 @@ a `Tree State` string. `View` keeps a template that 0.4.0 understands (FR-041).
 | II. Backward compatibility | PASS - nothing changes until the user presses Alt+1. A 0.4.0 configuration opens unchanged: absent values = defaults, the tree is off. 0.4.0 opens the new configuration: `View` stays a template it knows, and `Tree` / `Tree State` are ignored. A page index remembered by 0.4.0 is mapped (FR-041) |
 | III. Incremental modernization | PASS - the reserved slot gets its feature; the Detailed layout is reused, no new layout enum |
 | IV. Windows commitment | PASS - WinAPI only |
-| V. Plug-in architecture | PASS - no interface change (111 stays). A plug-in cannot switch a panel into Tree (FR-004). In Tree, the plug-in getters give names relative to the panel path, so path + name stays the right file; documented in contracts/tree-view.md |
+| V. Plug-in architecture | PASS - no interface change (111 stays). A plug-in cannot switch a panel into Tree (FR-004). In Tree, the plug-in getters give only the root's own items (never a nested row), so path + name stays the right file; documented in contracts/tree-view.md C2 |
 | VI. UI consistency | PASS - the scheme colours and the panel font are used; both themes; chevrons drawn identically in both icon sets (FR-007); a configuration page in the existing style |
 
 Re-checked after Phase 1 (data model, contract): unchanged.

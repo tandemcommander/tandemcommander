@@ -1404,6 +1404,11 @@ struct COpenViewerData
 // (a restored or damaged settings file, settings that cannot be saved); posted by the store
 #define WM_USER_PORTABLE_NOTE WM_APP + 427 // [0, 0]
 
+// feature 454 (review 8): the user stopped reading a tree's folders during a refresh (Esc in the wait
+// window) - the panel drops the buffered key once the listing is complete (posted messages come
+// before input, so the Esc is still queued)
+#define WM_USER_TREE_DROPKEYS WM_APP + 428 // [0, 0]
+
 // states for Shift+F1 help mode
 #define HELP_INACTIVE 0 // not in Shift+F1 help mode (must be 0)
 #define HELP_ACTIVE 1   // in Shift+F1 help mode (non-zero)

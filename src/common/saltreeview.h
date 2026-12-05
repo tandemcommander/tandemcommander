@@ -167,6 +167,35 @@ inline void SalTreeSplit(const char* path, std::vector<std::string>* comps)
     }
 }
 
+// review 8: 'target' lies under 'root' by the file system's name rule (SalTreeRelOfPath) but spells
+// a folder below the volume otherwise ("C:\cs\d" for the root "C:\cs\D"): returns TRUE and the
+// target's own spelling of the root in '*spelled' - in a case-sensitive folder it may be a twin, which
+// the caller tells apart by identity. The volume ("C:", "\\server\share") is never case-sensitive.
+inline BOOL SalTreeRootSpelledOtherwise(const char* root, const char* target, std::string* spelled)
+{
+    spelled->clear();
+    std::vector<std::string> r, t;
+    SalTreeSplit(root, &r);
+    SalTreeSplit(target, &t);
+    BOOL unc = root[0] == '\\' && root[1] == '\\';
+    size_t volume = unc ? 2 : 1;
+    if (t.size() < r.size())
+        return FALSE;
+    BOOL differs = FALSE;
+    for (size_t i = volume; i < r.size() && !differs; i++)
+        differs = r[i] != t[i];
+    if (!differs)
+        return FALSE;
+    *spelled = unc ? "\\\\" : "";
+    for (size_t i = 0; i < r.size(); i++)
+    {
+        if (i > 0)
+            *spelled += '\\';
+        *spelled += t[i];
+    }
+    return TRUE;
+}
+
 // reveal or re-root (FR-021): when 'target' is 'root' or lies under it by whole
 // components (the file system's name rule), returns TRUE and the relative path
 // in '*rel' (empty = the root itself); otherwise FALSE (the tree re-roots)

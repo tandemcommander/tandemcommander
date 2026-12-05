@@ -939,6 +939,14 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return 0;
     }
 
+    case WM_USER_TREE_DROPKEYS: // feature 454: the Esc that stopped a tree refresh (review 8)
+    {
+        MSG msg;
+        while (PeekMessage(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
+            ;
+        return 0;
+    }
+
     case WM_USER_FOCUSFILE:
     {
         // Musime okno vytahnout uz tady, protoze behem volani ChangeDir muze dojit

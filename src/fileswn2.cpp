@@ -1969,6 +1969,14 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
             *failReason = CHPPFR_SUCCESS; // review 5: the callers read it after TRUE too
         return TRUE;
     }
+    if (!isRefresh && IsTreeActive() && TreeRevealStopped())
+    {
+        // the user stopped reading a folder on the way (Esc): the panel stays, the folder reached
+        // has the focus - no new root inside the folder just stopped (review 8)
+        if (failReason != NULL)
+            *failReason = CHPPFR_SHORTERPATH;
+        return FALSE;
+    }
     if (!isRefresh && IsTreeActive() && TreeRevealMissing(parent, path, shorterPathWarning))
     {
         // as a classic panel's shortened path: not the path asked for (the plug-in contract of

@@ -22,7 +22,7 @@ Derived (never stored, `saltreeview.h`):
 | Member | Meaning |
 |---|---|
 | `TreeWanted` | the user chose Tree; survives archives and plug-in FS (D2) |
-| `TreeExpanded` | set of expanded relative paths (case-insensitive by the file-system rule) |
+| `TreeExpanded` | set of expanded relative paths, keyed by the exact spelling of the listing (review 7: twins `D` and `d` of a case-sensitive folder are two folders); a remembered or typed spelling is matched by the file-system rule only when no exact one exists |
 | `TreeUnreadable` | set of relative paths whose listing failed (row mark) |
 | `TreeRowToItem`, `TreeItemToRow` | the display permutation of the current `Dirs`/`Files` (or the quick-search views) |
 | `TreeRootMemory` | LRU of up to 10 `(root, expanded set, focused relative path)` of the active tab |

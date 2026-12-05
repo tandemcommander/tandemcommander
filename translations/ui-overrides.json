@@ -383,7 +383,7 @@
       "IDS_BTBTEXTS_S": "KontNáp,,AktivSlož,UprNov,,PřejmNaMístě,ZměnAdr,Odstranit,ZkrCest,KontNab,,",
       "IDS_TREE_VIEW_NAME": "Stromový",
       "IDC_TREE_REMEMBER": "Zapamatovat &rozbalené složky (posledních 10 kořenů každé karty)",
-      "IDS_TREE_VIEW": "Strom",
+      "IDS_TREE_VIEW": "S&trom",
       "IDS_TREE_SETROOT": "&Nastavit jako kořen stromu\tCtrl+PgDn",
       "IDS_TREE_SHOWEXCLUDED": "Zo&brazit vyloučené položky ve stromu",
       "IDS_TREE_UNREADABLE": "Obsah této složky nelze načíst: %s"
@@ -446,7 +446,7 @@
       "IDS_TREE_VIEW_NAME": "Stromový",
       "IDC_TREE_REMEMBER": "Zapamätať &rozbalené priečinky (posledných 10 koreňov každej karty)",
       "IDS_TREE_SHOWEXCLUDED": "Zo&braziť vylúčené položky v strome",
-      "IDS_TREE_VIEW": "Strom",
+      "IDS_TREE_VIEW": "S&trom",
       "IDS_TREE_SETROOT": "&Nastaviť ako koreň stromu\tCtrl+PgDn",
       "IDS_TREE_UNREADABLE": "Obsah tohto priečinka nemožno načítať: %s"
     },
@@ -531,7 +531,7 @@
       "IDS_TREE_NEWFILE_IN": "Neuer Dateiname (in %s):",
       "IDS_TREE_CYCLE": "Dieser Link führt zu einem übergeordneten Ordner zurück und wird daher nicht aufgeklappt.",
       "IDS_TREE_SHOWEXCLUDED": "Ausgesch&lossene Elemente im Baum anzeigen",
-      "IDS_TREE_VIEW": "Baum"
+      "IDS_TREE_VIEW": "&Baum"
     },
     "french": {
       "IDS_MENU_TAB_MOVETOOTHER": "Dé&placer vers l'autre panneau",
@@ -598,7 +598,7 @@
       "IDT_TREE_EXCLUDE": "&Masquer les éléments correspondant à ces masques (par exemple node_modules;.git;*.obj) :",
       "IDS_TREE_NEWFILE_IN": "Nouveau nom de fichier (dans %s) :",
       "IDS_TREE_LIMITREACHED": "Le développement s’est arrêté après %d éléments. La limite peut être modifiée dans Configuration > Vue arborescente.",
-      "IDS_TREE_VIEW": "Arborescence",
+      "IDS_TREE_VIEW": "&Arborescence",
       "IDS_TREE_SETROOT": "Définir comme &racine de l’arborescence\tCtrl+PgDn",
       "IDS_TREE_UNREADABLE": "Impossible de lire le contenu de ce dossier : %s"
     },
@@ -659,7 +659,7 @@
       "IDS_TREE_TOODEEP": "Deze map bevindt zich te diep onder de hoofdmap om in de boomstructuur te worden weergegeven. Stel deze map, of een map erboven, in als hoofdmap met „Als hoofdmap van boom instellen”.",
       "IDC_TREE_SHOWEXCLUDED": "Uitgesloten items &toch weergeven",
       "IDS_TREE_LIMITREACHED": "Het uitvouwen is gestopt na %d items. De limiet kan worden gewijzigd in Configuratie > Boomstructuurweergave.",
-      "IDS_TREE_VIEW": "Boomstructuur",
+      "IDS_TREE_VIEW": "&Boomstructuur",
       "IDS_TREE_SHOWEXCLUDED": "Uitgesloten &items in boomstructuur weergeven",
       "IDS_TREE_UNREADABLE": "De inhoud van deze map kan niet worden gelezen: %s"
     },
@@ -719,7 +719,7 @@
       "IDS_TREE_CREATEDIR_IN": "Könyvtár neve (itt: %s):",
       "IDS_TREE_SHOWEXCLUDED": "&A kizárt elemek megjelenítése a fában",
       "IDC_TREE_REMEMBER": "A kibontott mappák megjegyzése (minden lap utolsó 10 gyöké&rmappája)",
-      "IDS_TREE_VIEW": "Fa",
+      "IDS_TREE_VIEW": "&Fa",
       "IDS_TREE_SETROOT": "Beállítás &fa gyökérként\tCtrl+PgDn",
       "IDS_TREE_UNREADABLE": "A mappa tartalma nem olvasható be: %s"
     },
@@ -765,7 +765,7 @@
       "IDS_TREE_VIEW_NAME": "Arbore",
       "IDS_TREE_TOODEEP": "Acest folder se află prea adânc sub rădăcină pentru a fi afișat în arbore. Stabiliți-l pe acesta sau un folder de deasupra lui ca rădăcină cu „Stabilește ca rădăcină a arborelui”.",
       "IDS_TREE_MOREFOLDERS": "Această comandă acționează asupra elementelor unui singur folder. Selectați doar elemente dintr-un singur folder.",
-      "IDS_TREE_VIEW": "Arbore",
+      "IDS_TREE_VIEW": "&Arbore",
       "IDS_TREE_SETROOT": "Stab&ilește ca rădăcină a arborelui\tCtrl+PgDn",
       "IDS_TREE_SHOWEXCLUDED": "Afișează elementele excluse în arb&ore",
       "IDS_TREE_UNREADABLE": "Conținutul acestui folder nu poate fi citit: %s"
@@ -823,7 +823,7 @@
       "IDS_TREE_NEWFILE_IN": "Nombre del nuevo archivo (en %s):",
       "IDS_TREE_LIMITREACHED": "La expansión se ha detenido tras %d elementos. El límite se puede modificar en «Configuración > Vista en árbol».",
       "IDS_TREE_CYCLE": "Este enlace conduce a una carpeta situada por encima de él, por lo que no se expande.",
-      "IDS_TREE_VIEW": "Árbol",
+      "IDS_TREE_VIEW": "Á&rbol",
       "IDS_TREE_SETROOT": "E&stablecer como raíz del árbol\tCtrl+PgDn",
       "IDS_TREE_SHOWEXCLUDED": "Mostrar elementos excluidos e&n el árbol",
       "IDS_TREE_UNREADABLE": "No se puede leer el contenido de esta carpeta: %s"
@@ -950,7 +950,8 @@
       "IDS_TREE_NEWFILE_IN). Tabs are cs 'karta', hu 'lap' as on the Tabs page; Configuration > page as",
       "in IDS 10689; de Ctrl = Strg, PgDn = Bild ab; hu 'nincs kibontva', postfix-free 'itt: %s'.",
       "Mnemonics of Set as Tree Root / Show Excluded Items are unique in the Left/Right menu they are inserted into at run time (the merge's duplicate check does not see that menu): DeepL's letters clashed with Go/Refresh/Show/Zoom/Icons in all 8 languages. Also unique within string bundle 132 (the view names, Descriptions included).",
-      "IDS_TREE_UNREADABLE: the row is shown, its content cannot be read - not 'cannot be displayed/shown' (cs/sk/fr/nl/hu/ro/es; review 6); ro 'folder' as the feature's other strings."
+      "IDS_TREE_UNREADABLE: the row is shown, its content cannot be read - not 'cannot be displayed/shown' (cs/sk/fr/nl/hu/ro/es; review 6); ro 'folder' as the feature's other strings.",
+      "IDS_TREE_VIEW: an access key as every other view name; a letter no other view name of the language uses (review 8)."
     ]
   },
   "zip": {

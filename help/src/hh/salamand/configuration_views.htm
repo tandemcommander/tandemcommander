@@ -26,10 +26,12 @@ Use toolbar above list or keyboard shortcuts.</dd>
 <dt><i>Available Columns</i></dt>
 <dd>Contains list of all columns in the selected view. Check the columns you
 want to see. This list is disabled when no named view is selected or type of
-selected view is not detailed.</dd>
+selected view is neither detailed nor the tree view (the tree view shows only names by
+default).</dd>
 
 <dt><i>Fixed column width in left/right panel</i></dt>
-<dd>Only for detailed views. When checked, fixed width of selected column in
+<dd>Only for detailed views and the columns of the tree view other than Name (in the tree
+view the Name column always takes the width its rows need). When checked, fixed width of selected column in
 left/right panel can be set (usually it's set by dragging column right edge
 in the Header line). Otherwise it will be automatically calculated to fit the
 longest value in the column. You can change the column to fixed/automatic width
@@ -37,7 +39,7 @@ also using Automatic Column Width item in right-click context menu on column
 header in the Header line.</dd>
 
 <dt><i>Set smart mode: Left/Right panel</i></dt>
-<dd>Only for detailed views. When checked and the Name column has not fixed
+<dd>Only for detailed views (not the tree view, whose names are never narrowed). When checked and the Name column has not fixed
 width (previous option must be turned off), it tries to narrow the Name column
 (if needed) to reduce horizontal scrolling in panel. It helps in situations
 when you have few files with very long names which cause that other columns

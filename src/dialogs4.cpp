@@ -1268,6 +1268,12 @@ void CCfgPageView::EnableControls()
 
     int index2 = ListView_GetNextItem(HListView2, -1, LVNI_SELECTED);
     BOOL supportFixedWidth = (index2 != -1 && enable);
+    // feature 454 (review 8): a tree's Name column is always elastic and Smart Mode is off in a tree -
+    // the controls that would not act are disabled (the column list stays)
+    BOOL treeView = index == 0;
+    if (treeView && index2 == 0)
+        supportFixedWidth = FALSE;
+    BOOL enableSmart = enable && !treeView;
 
     EnableWindow(HListView2, enable);
     CTransferInfo ti(HWindow, ttDataToWindow);
@@ -1280,7 +1286,7 @@ void CCfgPageView::EnableControls()
         ti.EditLine(IDC_VIEW_LEFT_WIDTH, buff, 1);
         ti.EditLine(IDC_VIEW_RIGHT_WIDTH, buff, 1);
     }
-    if (!enable)
+    if (!enableSmart)
     {
         ti.CheckBox(IDC_VIEW_LEFT_SMARTMODE, tmp);
         ti.CheckBox(IDC_VIEW_RIGHT_SMARTMODE, tmp);
@@ -1296,9 +1302,9 @@ void CCfgPageView::EnableControls()
     EnableWindow(GetDlgItem(HWindow, IDC_VIEW_RIGHT_WIDTH), enableRightEdit);
     EnableWindow(GetDlgItem(HWindow, IDC_VIEW_TEXT2), supportFixedWidth);
     EnableWindow(GetDlgItem(HWindow, IDC_VIEW_TEXT5), supportFixedWidth);
-    EnableWindow(GetDlgItem(HWindow, IDC_VIEW_TEXT7), enable);
-    EnableWindow(GetDlgItem(HWindow, IDC_VIEW_LEFT_SMARTMODE), enable);
-    EnableWindow(GetDlgItem(HWindow, IDC_VIEW_RIGHT_SMARTMODE), enable);
+    EnableWindow(GetDlgItem(HWindow, IDC_VIEW_TEXT7), enableSmart);
+    EnableWindow(GetDlgItem(HWindow, IDC_VIEW_LEFT_SMARTMODE), enableSmart);
+    EnableWindow(GetDlgItem(HWindow, IDC_VIEW_RIGHT_SMARTMODE), enableSmart);
 }
 
 DWORD

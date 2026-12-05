@@ -625,3 +625,63 @@ B (no crash; wrong or lost state and freezes):
     the user does before a deferred first refresh of a tree (B-10, severity 1).
 
 Probe run 36: 53 PASS, 0 not PASS, registry identical. Negative controls R41 (notice), R51 and R52 failed as expected. `build.cmd full` OK, saltests 289182 / 0, encoding 0, clang-format on the changed lines.
+
+## Review round 8 (two fresh refute-first reviewers: A refuting round 7, B conformance to the spec)
+
+A (nothing loses data or crashes; classic panels unaffected):
+1. Esc during a reveal re-rooted the tree inside the folder just stopped (severity 3, A-1): the
+   classic change then listed the target. `TreeReveal` reports the stop (`TreeRevealStopped`):
+   `ChangePathToDisk` changes nothing else (the folder reached has the focus, `CHPPFR_SHORTERPATH`),
+   and the loop of `TreeRevealMissing` ends at a stop (no box, no refresh). Probe R53 (a debug seam
+   9 stops a read as Esc does; negative control: the root became `slow53\deep53`).
+2. A quick Esc tap while a refresh started by itself dropped the expansion (severity 2-3, A-2):
+   an Esc counts only once the read's own wait window is shown (`TREE_READ_WAIT_DELAY`); the Esc
+   that stopped a refresh is dropped from the queue by a message posted to the panel
+   (`WM_USER_TREE_DROPKEYS` - posted messages come before input; no `PeekMessage` while the arrays
+   are half-built). Not driven (the timing of a real Esc; a person check).
+3. Roots D and d of a case-sensitive folder shared one state (severity 2, A-3): "same root" is the
+   exact spelling (`TreeRestoreState`, `TreeBeforeRead`); a path spelled through the twin
+   (`SalTreeRootSpelledOtherwise`, saltests) is revealed only when the file system's identity does
+   not say it is another folder. Probe R54 (negative control: D\foo was revealed).
+4. The link kind of a folder was cached for a root's lifetime (severity 2, A-4): read from the
+   listing's own find data in `TreeReadFolderItems`, cleared at each listing - no extra find per
+   reparse folder.
+5. A reparse tag of 0 counted as "not a link" (severity 2, A-5): `TreeReparseIsLink` - an unknown
+   tag is a link.
+6. The re-key of a remembered spelling dropped the explicit-link flag and could read an unreadable
+   folder twice (severity 1, A-6): the flag moves first; folders read in this pass are skipped.
+7. The stale-row refresh of `TreeRevealMissing` (severity 1, A-7): the row is found by the file
+   system's rule and only for a folder that is really gone.
+8. The comment of `Expanded` (severity 1, A-8).
+9. A folder whose attributes are refused but which can be listed (severity 1, A-9): the classic
+   change, as before the reveal.
+
+B (no requirement missing outright):
+10. Alt+Shift+Left on an expanded top-level folder collapsed only that folder (severity 3, B-1;
+    FR-013, the clarification and the help say the whole tree): any top-level row collapses all.
+    Probe R11 extended (negative control: `docs` stayed expanded).
+11. The keyboard-shortcuts page lacked the tree keys (severity 3, B-2): a Tree view group; Ctrl+PgUp
+    / Ctrl+PgDn, Backspace and Alt+0..9 point to it.
+12. A tree refreshes after a pause of 1-10 s, not 200 ms (severity 3, B-3; the deliberate choice of
+    rounds 3-4): US4/FR-038/SC-007 and the Assumptions amended; one sentence in the help.
+13. With *Remember expanded folders* off the expansion is gone after a view switch, an archive and
+    Alt+Left too (severity 2, B-4): FR-021/022/023 and the Assumption amended (the help already said so).
+14. Design documents (severity 2, B-5): contract C2 and the plan - plug-ins see only the root's own
+    items; data-model section 2 - exact keys. The 8.3 claim was checked: nested items have none
+    (`fileswnt.cpp`), the document was right.
+15. *Set as Tree Root* is not in the item context menu (severity 2, B-6): T028 corrected (the view
+    lists of the Left/Right menus and the Views button; the item menu is the shell's).
+16. "Tree" was the only view name without an access key (severity 2, B-7): "&Tree"; pinned letters
+    no other view name of the language uses (cs/sk S&trom, de &Baum, fr &Arborescence, nl
+    &Boomstructuur, hu &Fa, ro &Arbore, es Á&rbol); merged, `slt --verify` byte-exact.
+17. The Views help and page (severity 2, B-8): both help pages name the Tree view; on the page
+    *Fixed column width* of Tree's Name column and *Smart mode* are disabled for Tree (they never act
+    there).
+18. The too-deep edge case (B-9), the F7 dialog at the root (B-10: the classic prompt - the root is
+    the panel's path), SC-004's wording (B-12) amended in the spec; `CM_TREE_SHOWEXCLUDED` mapped in
+    `salamand.hhp`.
+19. SC-001, SC-002 at 150/200 % and SC-006's timings were not evidenced (severity 2, B-11): the spec
+    names who measures them; person checks added. Reads run while the program waits, as a classic
+    listing does - the wait window and Esc after a second (Assumption added).
+
+Probe run 39: 55 PASS, 0 not PASS, registry identical. Negative controls R11, R53 and R54 failed as expected. `build.cmd full` OK (two stages, translations merged), saltests 289190 / 0, encoding 0, clang-format on the changed lines.

@@ -119,7 +119,7 @@ data-model.md, contracts/tree-view.md, quickstart.md)
 **Independent test**: Ctrl+PgDn re-roots; Backspace on a top-level row goes up with the old root expanded; Change Directory inside the root reveals.
 
 - [x] T028 [US3] Re-root in `src/fileswnt.cpp` + `src/fileswn0.cpp`:
-  - `TreeSetRoot(rel)` via Ctrl+PgDn and *Set as tree root* (`CM_TREE_SETROOT`, panel context menu + View menu);
+  - `TreeSetRoot(rel)` via Ctrl+PgDn and *Set as tree root* (`CM_*_TREESETROOT`, in the view lists of the Left/Right menus and the Views button - review 8: not in the item context menu, which is the shell's);
   - Backspace / Ctrl+PgUp go to the parent row; on a top-level row they re-root up, with the old root expanded and focused.
 - [x] T029 [US3] Reveal vs re-root in `ChangePathToDisk` (`src/fileswn2.cpp`):
   - a target inside the root expands its ancestors and focuses it (no new listing of the root, no history entry);

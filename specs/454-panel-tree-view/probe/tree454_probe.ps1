@@ -245,7 +245,14 @@ try {
     if (& $want 'R11') {
         Focus-Name $id 'a.txt'; SeamKey $id $VK_LEFT ($M_ALT -bor $M_SHIFT); $null = Settle $id
         $t = Get-Tree $id; $names = Names $t
-        Check 'R11' 'Alt+Shift+Left on a top-level row collapses everything (key via seam)' (V ($names -ceq '..,docs,locked,src,z_empty,a.txt,README.md')) ("rows {0}; focus {1}" -f $names, (Focused $t))
+        $okA = $names -ceq '..,docs,locked,src,z_empty,a.txt,README.md'
+        $fa = "file: rows {0}; focus {1}" -f $names, (Focused $t)
+        # review 8: on an expanded top-level folder too (it collapsed only that folder)
+        Ensure-Expanded $id 'docs'; Ensure-Expanded $id 'src'
+        Focus-Name $id 'src'; SeamKey $id $VK_LEFT ($M_ALT -bor $M_SHIFT); $null = Settle $id
+        $t = Get-Tree $id; $names = Names $t
+        $okB = $names -ceq '..,docs,locked,src,z_empty,a.txt,README.md'
+        Check 'R11' 'Alt+Shift+Left on a top-level row (a file, an expanded folder) collapses everything (key via seam)' (V ($okA -and $okB)) ("{0}; expanded src: rows {1}; focus {2}" -f $fa, $names, (Focused $t))
     }
     # R12 Detailed and back: flat listing in Detailed, the expansion back in Tree
     if (& $want 'R12') {
@@ -797,6 +804,50 @@ try {
         $okC = (RowOf $t3 'cs52\D\x52.txt') -ge 0 -and (RowOf $t3 'cs52\d\y52.txt') -lt 0 -and (Dups $t3) -eq 0
         Check 'R52' 'case-sensitive twins D and d: each its own expansion' (V ($twins -and $okA -and $okB -and $okC)) ("twins {0}; D only: x {1} d expanded {2}; both: y {3}; d collapsed + refresh: x {4} y {5} dups {6}" -f $twins, (RowOf $t1 'cs52\D\x52.txt'), [bool]($dRow -and $dRow.Exp), (RowOf $t2 'cs52\d\y52.txt'), (RowOf $t3 'cs52\D\x52.txt'), (RowOf $t3 'cs52\d\y52.txt'), (Dups $t3))
         Remove-Fixture-Dir (P 'cs52')
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+    }
+    # R53 Esc while a reveal reads a folder on the way (seam 9 stops the read as Esc in its wait
+    # window does): the root stays, the folder reached is focused, no box (review 8: the classic
+    # change re-rooted inside the folder the user had just stopped)
+    if (& $want 'R53') {
+        NewDir (P 'slow53'); NewDir (P 'slow53\deep53')
+        for ($k = 0; $k -lt 300; $k++) { WriteFile (P ('slow53\f{0:D3}.txt' -f $k)) 'f' }
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Focus-Name $id 'a.txt'
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 9, 1, 30000)
+        [IO.File]::WriteAllText($FocusFile, (P 'slow53\deep53'), (New-Object Text.UTF8Encoding($false)))
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 7, 0, 30000)
+        $s = Settle $id
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 9, 0, 30000)
+        $t = Get-Tree $id
+        $inside = @($t.Rows | Where-Object { $_.Name -like 'slow53\*' }).Count
+        $msgs = @($s.Messages).Count
+        $ok = $t.H['path'] -ceq $Root -and (Focused $t) -ceq 'slow53' -and $inside -eq 0 -and $msgs -eq 0
+        Check 'R53' 'Esc during a reveal: the root stays, the folder reached is focused, no box' (V $ok) ("root {0}; focus {1}; rows inside {2}; messages {3}: {4}" -f $t.H['path'], (Focused $t), $inside, $msgs, ((@($s.Messages) -join ' / ') -replace '\s+', ' '))
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Remove-Fixture-Dir (P 'slow53')
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+    }
+    # R54 the root D of a case-sensitive folder and a path through its twin d: another folder - the
+    # tree re-roots there instead of revealing D's own folder of that name (review 8)
+    if (& $want 'R54') {
+        NewDir (P 'cs54')
+        & fsutil.exe file setCaseSensitiveInfo (P 'cs54') enable | Out-Null
+        NewDir (P 'cs54\D'); NewDir (P 'cs54\D\foo'); WriteFile (P 'cs54\D\foo\big.txt') 'D'
+        NewDir (P 'cs54\d'); NewDir (P 'cs54\d\foo'); WriteFile (P 'cs54\d\foo\small.txt') 'd'
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'cs54'
+        Focus-Name $id 'cs54\D'; Cmd $id $CM_ACTIVE_TREESETROOT; $null = Settle $id
+        $t0 = Get-Tree $id
+        $okRoot = $t0.H['path'] -ceq (P 'cs54\D')
+        [IO.File]::WriteAllText($FocusFile, (P 'cs54\d\foo'), (New-Object Text.UTF8Encoding($false)))
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 7, 0, 30000)
+        $s = Settle $id
+        $t = Get-Tree $id
+        $ok = $okRoot -and $t.H['path'] -ceq (P 'cs54\d\foo') -and (RowOf $t 'small.txt') -ge 0 -and @($s.Messages).Count -eq 0
+        Check 'R54' 'root D, path d\foo of its case-sensitive twin: re-rooted there, D\foo not revealed' (V $ok) ("root D set {0}; now root {1}; rows {2}; messages {3}" -f $okRoot, $t.H['path'], (Names $t), @($s.Messages).Count)
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Remove-Fixture-Dir (P 'cs54')
         $null = Do-ChangeDir $id $Root; $null = Settle $id
     }
     # R35 a row wider than the panel: the Name column keeps its width - reached by scrolling, never

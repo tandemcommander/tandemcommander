@@ -30279,6 +30279,16 @@ static void TestTreeView454()
     CHECK(SalTreeRelOfPath("\\\\srv\\share", "\\\\SRV\\Share\\d", &rel) && rel == "d");
     CHECK(!SalTreeRelOfPath("\\\\srv\\share", "srv\\share\\d", &rel));
     CHECK(SalTreeRelOfPath("C:\\\xC5\xBDlu\xC5\xA5", "C:\\\xC5\xBElu\xC5\xA5\\a", &rel) && rel == "a"); // Z-caron vs z-caron
+    // review 8: the root spelled otherwise below the volume (a possible twin in a case-sensitive folder)
+    std::string spelled;
+    CHECK(SalTreeRootSpelledOtherwise("C:\\cs\\D", "C:\\cs\\d\\foo", &spelled) && spelled == "C:\\cs\\d");
+    CHECK(!SalTreeRootSpelledOtherwise("C:\\cs\\D", "c:\\cs\\D\\foo", &spelled) && spelled.empty()); // drive letter only
+    CHECK(!SalTreeRootSpelledOtherwise("C:\\cs\\D", "C:\\cs\\D", &spelled));
+    CHECK(!SalTreeRootSpelledOtherwise("C:\\", "C:\\x", &spelled));
+    CHECK(!SalTreeRootSpelledOtherwise("\\\\srv\\share\\D", "\\\\SRV\\Share\\D\\x", &spelled)); // the share only
+    CHECK(SalTreeRootSpelledOtherwise("\\\\srv\\share\\D", "\\\\srv\\share\\d\\x", &spelled) && spelled == "\\\\srv\\share\\d");
+    CHECK(SalTreeRootSpelledOtherwise("C:\\Proj\\", "C:\\proj\\x\\", &spelled) && spelled == "C:\\proj");
+    CHECK(!SalTreeRootSpelledOtherwise("C:\\Proj\\Sub", "C:\\Proj", &spelled)); // shorter: not under the root
     // where new items go (FR-033)
     CHECK(SalTreeTargetFolder("src\\app", 7, TRUE, FALSE) == "src\\app");
     CHECK(SalTreeTargetFolder("src\\app\\m.cpp", 13, FALSE, FALSE) == "src\\app");

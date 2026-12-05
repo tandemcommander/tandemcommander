@@ -41,8 +41,8 @@ archive opens the archive.</dd>
 expanded; Esc stops it at any time. Links to folders (junctions, symbolic links) are expanded only
 when you expand them yourself; cloud folders (OneDrive) are ordinary folders here.</dd>
 <dt>Alt+Shift+Left</dt>
-<dd>Collapses the folder and everything below it; on an item directly under the root it collapses
-the whole tree.</dd>
+<dd>Collapses the focused folder and everything below it (on a file or a collapsed folder: its
+folder); on an item directly under the root it collapses the whole tree.</dd>
 </dl>
 
 <p>A folder that cannot be read (for example access is denied), a link that leads back to a
@@ -86,7 +86,10 @@ that folder, items dropped onto a file into that file's folder. When the other p
 match visible. The command line works in the root; Ctrl+Enter inserts the focused item's path
 relative to the root. Compare Directories is not available while a panel shows a tree. Plugins see
 only the items directly under the root.</p>
-<p>Changes on the disk appear by themselves in the root and in every expanded folder.</p>
+<p>Changes on the disk appear by themselves in the root and in every expanded folder. While
+folders are expanded, the tree waits at least a second between two such refreshes (longer when
+reading the tree takes long), so that a build or another program writing many files does not keep
+the panel busy.</p>
 
 <h4>See Also</h4>
 <p><a href="environment_selview.htm">Selecting Current View</a></p>

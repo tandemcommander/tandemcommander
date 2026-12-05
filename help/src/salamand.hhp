@@ -329,6 +329,7 @@ IDD_CFGPAGE_TREEVIEW=hh\salamand\configuration_treeview.htm
 CM_ACTIVE_TREESETROOT=hh\salamand\environment_treeview.htm
 CM_LEFT_TREESETROOT=hh\salamand\environment_treeview.htm
 CM_RIGHT_TREESETROOT=hh\salamand\environment_treeview.htm
+CM_TREE_SHOWEXCLUDED=hh\salamand\environment_treeview.htm
 IDD_CFGPAGE_MAINWINDOW=hh\salamand\configuration_mainwnd.htm
 IDD_CFGPAGE_VIEWER=hh\salamand\configuration_intvw.htm
 IDD_CFGPAGE_ARCHIVERS=hh\salamand\configuration_archi.htm
