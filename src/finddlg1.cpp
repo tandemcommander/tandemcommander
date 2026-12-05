@@ -3803,8 +3803,8 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                     path[0] = 0;
                     if (start < end && end <= buffLen)
                         SalWToU8(buff + start, end - start, path, MAX_PATH); // leaves "" when it does not fit
-                    if (GetTargetDirectory(HWindow, HWindow, LoadStr(IDS_CHANGE_DIRECTORY),
-                                           LoadStr(IDS_BROWSECHANGEDIRTEXT), path, FALSE, path))
+                    if (GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_CHANGE_DIRECTORY),
+                                           LoadStrU8(IDS_BROWSECHANGEDIRTEXT), path, FALSE, path))
                     {
                         char* s = path;
                         while (*s != 0) // duplicate ';' characters (escape sequence for ';' is ';;')

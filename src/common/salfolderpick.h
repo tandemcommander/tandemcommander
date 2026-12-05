@@ -1,0 +1,288 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#pragma once
+
+//*****************************************************************************
+//
+// salfolderpick.h (feature 453)
+//
+// The program's folder picker: the modern Windows folder picker (the common
+// item dialog, IFileOpenDialog in its pick-folders form - address bar,
+// navigation pane, search, resizable, themed by Windows) for the core's
+// GetTargetDirectory (shellib.cpp) and the plug-ins' SplBrowseForFolderU8
+// (src/plugins/shared/splfiledlg.h). It replaced the old SHBrowseForFolder
+// tree, whose core version set a UTF-8 caption with the code-page
+// SetWindowText (garbled title) and which stayed light in Dark mode.
+//
+// Header-only: the core, the plug-ins (relative include) and saltests use it.
+// The pure part (which folder the picker opens in) is checked by saltests
+// (TestFolderPick453); contract: specs/453-modern-folder-picker/contracts/folder-picker.md.
+//
+//*****************************************************************************
+
+#include <windows.h>
+#include <shobjidl.h>
+#include <shlobj.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
+
+namespace SalFolderPickDetail
+{
+inline BOOL IsSep(WCHAR c) { return c == L'\\' || c == L'/'; }
+inline BOOL IsLetter(WCHAR c) { return (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z'); }
+
+// appends 'c' to out[*n] when a terminator still fits after it
+inline BOOL Put(WCHAR* out, size_t outCount, size_t* n, WCHAR c)
+{
+    if (*n + 1 >= outCount)
+        return FALSE;
+    out[(*n)++] = c;
+    return TRUE;
+}
+} // namespace SalFolderPickDetail
+
+// Units of the root of a normalized folder (SalFolderPickStartW's output) that are never removed:
+// "X:\" = 3, "\\server\share" = its length; 0 = not a normalized folder.
+inline size_t SalFolderPickRootLenW(const WCHAR* path)
+{
+    if (path == NULL)
+        return 0;
+    if (SalFolderPickDetail::IsLetter(path[0]) && path[1] == L':' && path[2] == L'\\')
+        return 3;
+    if (path[0] == L'\\' && path[1] == L'\\')
+    {
+        const WCHAR* s = wcschr(path + 2, L'\\');
+        if (s == NULL || s == path + 2 || s[1] == 0 || s[1] == L'\\')
+            return 0; // no server or no share
+        const WCHAR* e = wcschr(s + 1, L'\\');
+        return e != NULL ? (size_t)(e - path) : wcslen(path);
+    }
+    return 0;
+}
+
+// The first folder to try for the caller's start text 'in': TRUE and 'out' (outCount units) holds
+// the normalized absolute folder - "X:\..." or "\\server\share..." ('/' read as '\', the "\\?\" and
+// "\\?\UNC\" prefixes removed, doubled separators collapsed, trailing separators removed except
+// the drive root's, "X:" -> "X:\"). FALSE (and 'out' empty) for anything else: a relative path,
+// "X:name" (relative to the drive), a URL or plug-in path ("ftp://..."), a server without a share,
+// a device path ("\\.\", "\\?\Volume{...}"), an empty text, or a folder that does not fit 'out'.
+inline BOOL SalFolderPickStartW(const WCHAR* in, WCHAR* out, size_t outCount)
+{
+    using namespace SalFolderPickDetail;
+    if (out == NULL || outCount == 0)
+        return FALSE;
+    out[0] = 0;
+    if (in == NULL || in[0] == 0)
+        return FALSE;
+    const WCHAR* src = in;
+    BOOL unc = FALSE;
+    if (IsSep(src[0]) && IsSep(src[1]) && src[2] == L'?' && IsSep(src[3]))
+    {
+        src += 4;
+        if ((src[0] == L'U' || src[0] == L'u') && (src[1] == L'N' || src[1] == L'n') &&
+            (src[2] == L'C' || src[2] == L'c') && IsSep(src[3]))
+        {
+            src += 4;
+            unc = TRUE;
+        }
+        else if (!(IsLetter(src[0]) && src[1] == L':'))
+            return FALSE; // "\\?\Volume{...}" and other device forms
+    }
+    else if (IsSep(src[0]) && IsSep(src[1]))
+    {
+        src += 2;
+        unc = TRUE;
+    }
+
+    size_t n = 0;
+    if (unc)
+    {
+        if (!Put(out, outCount, &n, L'\\') || !Put(out, outCount, &n, L'\\'))
+            goto REFUSE;
+        // the server: not empty, not a device namespace ("." or "?")
+        const WCHAR* server = src;
+        while (*src != 0 && !IsSep(*src))
+        {
+            if (!Put(out, outCount, &n, *src++))
+                goto REFUSE;
+        }
+        size_t serverLen = (size_t)(src - server);
+        if (serverLen == 0 || (serverLen == 1 && (server[0] == L'.' || server[0] == L'?')))
+            goto REFUSE;
+        while (IsSep(*src))
+            src++;
+        if (*src == 0) // "\\server" alone is not a folder
+            goto REFUSE;
+        if (!Put(out, outCount, &n, L'\\'))
+            goto REFUSE;
+        while (*src != 0 && !IsSep(*src))
+        {
+            if (!Put(out, outCount, &n, *src++))
+                goto REFUSE;
+        }
+    }
+    else
+    {
+        if (!IsLetter(src[0]) || src[1] != L':')
+            goto REFUSE;
+        if (src[2] != 0 && !IsSep(src[2]))
+            goto REFUSE; // "X:name" is relative to the drive's current folder
+        if (!Put(out, outCount, &n, src[0]) || !Put(out, outCount, &n, L':') || !Put(out, outCount, &n, L'\\'))
+            goto REFUSE;
+        src += 2;
+    }
+    // the rest: components separated by one '\'
+    while (*src != 0)
+    {
+        while (IsSep(*src))
+            src++;
+        if (*src == 0)
+            break;
+        if (out[n - 1] != L'\\' && !Put(out, outCount, &n, L'\\'))
+            goto REFUSE;
+        while (*src != 0 && !IsSep(*src))
+        {
+            if (!Put(out, outCount, &n, *src++))
+                goto REFUSE;
+        }
+    }
+    out[n] = 0;
+    return TRUE;
+
+REFUSE:
+    out[0] = 0;
+    return FALSE;
+}
+
+// In place: the parent of a normalized folder (SalFolderPickStartW's output); FALSE and 'path'
+// unchanged at the root ("X:\", "\\server\share") or for a text that is not a normalized folder.
+inline BOOL SalFolderPickParentW(WCHAR* path)
+{
+    size_t root = SalFolderPickRootLenW(path);
+    if (root == 0)
+        return FALSE;
+    size_t len = wcslen(path);
+    if (len <= root)
+        return FALSE;
+    size_t i = len;
+    while (i > root && path[i - 1] != L'\\')
+        i--;
+    if (i > root)
+        path[i - 1] = 0; // "C:\a\b" -> "C:\a", "\\s\sh\a" -> "\\s\sh"
+    else
+        path[root] = 0; // "C:\a" -> "C:\" (the drive root keeps its backslash)
+    return TRUE;
+}
+
+namespace SalFolderPickDetail
+{
+// the shell item of the first existing folder among the start text's folder and its parents,
+// or NULL (the picker then opens where Windows chooses)
+inline IShellItem* StartItem(const WCHAR* startDir)
+{
+    if (startDir == NULL || startDir[0] == 0)
+        return NULL;
+    size_t count = wcslen(startDir) + 4; // "X:" -> "X:\" grows; nothing grows more
+    WCHAR* folder = (WCHAR*)malloc(count * sizeof(WCHAR));
+    if (folder == NULL)
+        return NULL;
+    IShellItem* item = NULL;
+    if (SalFolderPickStartW(startDir, folder, count))
+    {
+        do
+        {
+            DWORD attrs = GetFileAttributesW(folder);
+            if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0)
+            {
+                if (SUCCEEDED(SHCreateItemFromParsingName(folder, NULL, IID_PPV_ARGS(&item))))
+                    break;
+                item = NULL;
+            }
+            else if (attrs == INVALID_FILE_ATTRIBUTES)
+            {
+                DWORD err = GetLastError();
+                if (err == ERROR_BAD_NETPATH || err == ERROR_BAD_NET_NAME || err == ERROR_NETWORK_UNREACHABLE ||
+                    err == ERROR_HOST_UNREACHABLE || err == ERROR_NOT_READY)
+                {
+                    break; // a missing server / share or an empty drive: its parents cannot help, and asking costs time
+                }
+            }
+        } while (SalFolderPickParentW(folder));
+    }
+    free(folder);
+    return item;
+}
+} // namespace SalFolderPickDetail
+
+// Shows the modern folder picker; only file-system folders can be picked.
+//   owner    - the owner window (the picker is modal to it)
+//   title    - the caption (UTF-16); NULL or "" = Windows' own
+//   startDir - the start text (UTF-16): the picker opens in that folder or its nearest existing
+//              parent (SalFolderPickStartW); NULL / "" / unusable = where Windows chooses
+//   network  - TRUE = open at Network (startDir ignored); the user may still go elsewhere
+//   picked   - S_OK: the picked folder's file-system path, release it with CoTaskMemFree
+// Returns S_OK (picked), S_FALSE (cancelled) or the error that kept the picker from showing.
+// COM must be initialised (apartment-threaded) on the calling thread.
+inline HRESULT SalPickFolderW(HWND owner, const WCHAR* title, const WCHAR* startDir, BOOL network,
+                              WCHAR** picked)
+{
+    if (picked == NULL)
+        return E_POINTER;
+    *picked = NULL;
+    IFileOpenDialog* dlg = NULL;
+    HRESULT hr = CoCreateInstance(__uuidof(FileOpenDialog), NULL, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg));
+    if (FAILED(hr) || dlg == NULL)
+        return FAILED(hr) ? hr : E_FAIL;
+    FILEOPENDIALOGOPTIONS opts = 0;
+    hr = dlg->GetOptions(&opts);
+    if (SUCCEEDED(hr))
+        hr = dlg->SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_NOCHANGEDIR);
+    if (SUCCEEDED(hr))
+    {
+        if (title != NULL && title[0] != 0)
+            dlg->SetTitle(title);
+        IShellItem* start = NULL;
+        if (network)
+        {
+            // FOLDERID_NetworkFolder, spelled out so that no GUID library is needed
+            static const GUID networkFolder = {0xD20BEEC4, 0x5CA8, 0x4905, {0xAE, 0x3B, 0xBF, 0x25, 0x1E, 0xA0, 0x9B, 0x53}};
+            if (FAILED(SHGetKnownFolderItem(networkFolder, KF_FLAG_DEFAULT, NULL, IID_PPV_ARGS(&start))))
+                start = NULL;
+        }
+        else
+            start = SalFolderPickDetail::StartItem(startDir);
+        if (start != NULL)
+        {
+            dlg->SetFolder(start);
+            start->Release();
+        }
+        hr = dlg->Show(owner);
+        if (hr == HRESULT_FROM_WIN32(ERROR_CANCELLED))
+            hr = S_FALSE;
+        else if (SUCCEEDED(hr))
+        {
+            IShellItem* result = NULL;
+            hr = dlg->GetResult(&result);
+            if (SUCCEEDED(hr) && result != NULL)
+            {
+                hr = result->GetDisplayName(SIGDN_FILESYSPATH, picked);
+                result->Release();
+                if (SUCCEEDED(hr) && *picked == NULL)
+                    hr = E_FAIL;
+                if (SUCCEEDED(hr))
+                    hr = S_OK;
+            }
+            else if (SUCCEEDED(hr))
+                hr = E_FAIL;
+        }
+    }
+    dlg->Release();
+    if (hr != S_OK && *picked != NULL)
+    {
+        CoTaskMemFree(*picked);
+        *picked = NULL;
+    }
+    return hr;
+}

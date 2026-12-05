@@ -1,0 +1,122 @@
+# Fix log - 453-modern-folder-picker
+
+Backlog item `modern-folder-picker` (created 2026-12-05 at the maintainer's request, run by
+`/tandem-backlog-implement`). `HEAD0` = `c9571a26`.
+
+## Maintainer decisions (binding, item `## Decisions`)
+
+1. Replace the folder picker completely with the modern standard Windows folder picker.
+2. Remove the clickable "path hints" hyperlink of the Change Directory dialog entirely.
+
+Both bind what is built; neither is about the procedure.
+
+## Measurement before (step 3)
+
+Probe `probe/mfp453_probe.ps1` (written for this feature), Debug build of `c9571a26`, hidden
+desktop, fixture under `build\tc453_mfp` (the old tree hides `%TEMP%` - feature 286's trap):
+
+```text
+powershell -File tools\run_on_hidden_desktop.ps1 -Log <scratch>\result_before.txt -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File <scratch>\mfp453_probe.ps1 -Exe build\tandemcommander\Debug_x64\tandemcommander.exe -Lib ...\fix_probe_lib.ps1 -FixtureBase D:\Projects\tandemcommander\build -Label before"
+```
+
+Result `probe/result_before.txt`: 7 FAIL.
+- `cd-title-cs`: caption `Změnit adresář`, picker title `ZmÄ›nit adresĂˇĹ™` (UTF-8 bytes shown in
+  code page 1250 - `SetWindowText` of `DirectoryBrowse`, `shellib.cpp`), modern False.
+- `cd-hint`: control 457 present ("path hints").
+- `cd-child`, `cd-long`: the old picker, no folder field.
+- `cd-missing`: start folder gone -> OK left the field at the missing path.
+- `cd-cancel`, `drv-browse`: correct result, but modern False.
+
+Probe trap: the folder button's menu is the program's own popup (`PopupMenuClass`, not
+`#32768`); the probe opens it with `WM_USER_BUTTON` (WM_APP + 244, lParam 1 = first item
+selected) and posts Enter.
+
+Environment: `AppsUseLightTheme = 1` (Windows apps light), `SystemUsesLightTheme = 0`. The
+program's Dark theme is its own setting (`IsDarkThemeActive`); the modern picker follows the
+Windows app theme only (research R4).
+
+## Analyze
+
+Pass 1: C1 MEDIUM (T012 did not name the helper's network switch) fixed; D1 LOW accepted - the
+constitution's principle II ("user-facing behaviour changes opt-in") read as in the tree's
+practice: the function (a folder is picked, the same result) is unchanged, only the dialog's
+look, by the maintainer's binding decision. Pass 2: no CRITICAL / HIGH.
+
+## Implementation
+
+- `src/common/salfolderpick.h` (new, header-only): `SalFolderPickStartW` / `SalFolderPickParentW`
+  (pure: which folder the picker opens in), `SalFolderPickDetail::StartItem` (the first existing
+  folder among the start text and its parents; stops at a missing server / share / empty drive),
+  `SalPickFolderW` (`IFileOpenDialog`, `FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM |
+  FOS_PATHMUSTEXIST | FOS_NOCHANGEDIR`, `SetTitle`, `SetFolder`, Network by its known-folder id
+  spelled out - no GUID library needed; `__uuidof(FileOpenDialog)`).
+- `src/shellib.cpp`: `DirectoryBrowse`, `CBrowseData` and `SalSHGetPathFromIDListU8` removed;
+  `GetTargetDirectoryAux` converts the UTF-8 title / start folder, calls the picker through
+  `PickFolderGuarded` (`__try` kept there - `TRACE_E` in the caller needs unwinding, C2712),
+  converts the result whole into `MAX_PATH` bytes or sets `tooLong` (286 unchanged:
+  `ResolveNetHoodPath`, `IDS_TOOLONGPATH`, `path` written only on success).
+- Core callers: titles (and the unused comments) `LoadStr` -> `LoadStrU8` in `dialogs2.cpp`,
+  `dialogs5.cpp`, `execute.cpp`, `fileswn0.cpp`, `fileswn3.cpp`, `finddlg1.cpp`, `salamdr3.cpp`
+  (2), `toolbar6.cpp`. The Change Directory route already passed its caption as UTF-8 - the
+  garbled title is gone because the picker now takes the title wide.
+- `src/zip.cpp` `CSalamanderGeneral::GetTargetDirectory`: the plug-in's title and start folder
+  through `SalLegacyToU8Alloc` (code page or UTF-8 - FTP passes a UTF-8 folder, which the old
+  code-page `BFFM_SETSELECTION` could not select); the result still goes back in the code page
+  (069).
+- `src/plugins/shared/splfiledlg.h`: `SplBrowseForFolderU8` on `SalPickFolderW`; the old callback
+  (`CBrowseData`, `BrowseCallback`) removed; NetHood (121) and the whole-target refusal (304)
+  unchanged. `spl_gen.h`: comment only (no ABI change).
+- Change Directory: the `CHyperLink` (dialogs3.cpp), the `RTEXT` 457 (`lang.rc`, `lang.rh`) and
+  `IDS_CHANGEDIR_HINT` 13556 (`texts.rc2`, `texts.rh2`) removed; the string bundle 13552-13567
+  keeps its other strings (rule 084).
+- Manual: `dlgboxes_chdir.htm`, `dlgboxes_copy.htm`, `dlgboxes_move.htm` say "the standard Windows
+  folder picker" instead of "the Browse dialog box".
+
+Traps met:
+- Bash here-documents collapsed the doubled backslashes of the first saltests block (rule 123):
+  the block was rewritten with the editor and spliced by a script file.
+- In the pick-folders form the picker's folder field is `Edit` id 1152 right in the dialog (not
+  the file form's name box 1148) - the probe looks for it first.
+
+## Tests
+
+- saltests `TestFolderPick453`: 50 checks (normalization, refusals, buffer whole-or-refused, the
+  parent walk, and the walk on real folders under `%TEMP%`: a missing folder and a path inside a
+  file both open the nearest existing folder; an `ftp://` / relative / empty text gives no item).
+  Whole run: `saltests: 289061 checks, 0 failed`.
+- Negative control (T004): the "X:name" refusal disabled and the parent walk switched off ->
+  `saltests: 289061 checks, 3 failed` (`Start453(L"C:doc", NULL)`, the missing-folder walk, the
+  archive-path walk); header restored, 0 failed.
+- Probe after (`probe/result_after.txt`, Debug build of the feature): 7 RUN rows PASS (before 7
+  FAIL): `cd-title-cs` the picker titled `Změnit adresář` like the dialog, modern; `cd-hint` no
+  control 457; `cd-child` a 20-CJK-letter child typed and picked whole (107 bytes); `cd-missing`
+  opens and returns the nearest existing parent; `cd-cancel` field unchanged; `cd-long` a
+  317-byte child refused with "The path specified is too long.", field unchanged; `drv-browse`
+  modern, returns the initial folder. Every END row PASS (exit 0, no stray window, no report);
+  registry restored identical.
+- `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
+- `.\build.cmd` and `.\build.cmd full` -> BUILD SUCCEEDED (198 language modules).
+
+## Translations (stop-rules §2.13)
+
+- Step 0 (`git diff $(git merge-base main HEAD) -- src/lang src/texts.rh2`): removed only -
+  `DIALOG IDD_CHANGEDIR` control 457, `STRINGTABLE` 13556. No new or changed entries.
+- Export: `src\vcxproj\build_langs.cmd --export-templates --module salamand` -> 1/1.
+- Dry run (`--formality prefer_more`): 0 unique gaps, ~0 chars in all 8 languages (expected:
+  nothing to translate).
+- Merge `--budget 2000`: DeepL characters 0, validation failures 0. `git diff -- translations`:
+  16 files, 32 deletions - per language the `.slt` rows `457,...` and `13556,...` and their two
+  `.origin` keys; no layout drift, no other row.
+- No pins needed (nothing new). `python -m translate.slt --verify` -> 306 files, round-trip
+  byte-exact.
+
+## Owed to a person (release checklist)
+
+- Real mouse: Czech UI, Shift+F7 > folder button > *Procházet*: the standard Windows picker titled
+  "Změnit adresář" in the field's folder; click a folder in the navigation pane, *Vybrat
+  složku*: the field holds it.
+- Windows apps in Dark mode: the picker is dark (it follows the Windows app theme only).
+- Change Drive > Network (menu or drive bar): the picker opens at Network; picking a share opens
+  it in the panel.
+- PictView / Undelete / UnCAB / FTP *Browse*: the same modern picker; a folder with Czech letters
+  comes back right.

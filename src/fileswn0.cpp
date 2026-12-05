@@ -2066,8 +2066,8 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                     return TRUE;
                 }
 
-                if (GetTargetDirectory(HWindow, HWindow, LoadStr(IDS_CHANGEDRIVE),
-                                       LoadStr(IDS_CHANGEDRIVETEXT), path, TRUE))
+                if (GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_CHANGEDRIVE),
+                                       LoadStrU8(IDS_CHANGEDRIVETEXT), path, TRUE))
                 {
                     TopIndexMem.Clear(); // long jump
                     UpdateWindow(MainWindow->HWindow);

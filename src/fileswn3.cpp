@@ -2831,8 +2831,8 @@ void CFilesWindow::ChangeDrive(char drive)
         // is it Network?
         case drvtNeighborhood:
         {
-            if (GetTargetDirectory(HWindow, HWindow, LoadStr(IDS_CHANGEDRIVE),
-                                   LoadStr(IDS_CHANGEDRIVETEXT), path, TRUE))
+            if (GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_CHANGEDRIVE),
+                                   LoadStrU8(IDS_CHANGEDRIVETEXT), path, TRUE))
             {
                 UpdateWindow(MainWindow->HWindow);
                 ChangePathToDisk(HWindow, path);

@@ -189,8 +189,8 @@ void CDriveBar::Execute(DWORD id)
             // jde o Network?
             case drvtNeighborhood:
             {
-                if (GetTargetDirectory(panel->HWindow, panel->HWindow, LoadStr(IDS_CHANGEDRIVE),
-                                       LoadStr(IDS_CHANGEDRIVETEXT), path, TRUE))
+                if (GetTargetDirectory(panel->HWindow, panel->HWindow, LoadStrU8(IDS_CHANGEDRIVE),
+                                       LoadStrU8(IDS_CHANGEDRIVETEXT), path, TRUE))
                 {
                     UpdateWindow(MainWindow->HWindow);
                     panel->ChangePathToDisk(panel->HWindow, path);

@@ -3696,8 +3696,8 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
     CALL_STACK_MESSAGE3("CFileTimeStamps::CopyFilesTo(, , %d, %s)", count, initPath);
     char path[MAX_PATH];
     if (count > 0 &&
-        GetTargetDirectory(parent, parent, LoadStr(IDS_BROWSEARCUPDATE),
-                           LoadStr(IDS_BROWSEARCUPDATETEXT), path, FALSE, initPath))
+        GetTargetDirectory(parent, parent, LoadStrU8(IDS_BROWSEARCUPDATE),
+                           LoadStrU8(IDS_BROWSEARCUPDATETEXT), path, FALSE, initPath))
     {
         CDynamicStringImp fromStr, toStr;   // UTF-8: the legacy fallback
         CDynamicStringImp fromStrW, toStrW; // UTF-16: the operational pair
@@ -4547,7 +4547,7 @@ void InvokeDirectoryMenuCommand(DWORD cmd, HWND hDialog, int editID, int editBuf
         SalGetDlgItemTextU8(hDialog, editID, path, MAX_PATH); // paths are UTF-8 (feature 010)
         char caption[100];
         SalGetWindowTextU8(hDialog, caption, 100); // use the same caption as the dialog
-        if (GetTargetDirectory(hDialog, hDialog, caption, LoadStr(IDS_BROWSETARGETDIRECTORY), path, FALSE, path))
+        if (GetTargetDirectory(hDialog, hDialog, caption, LoadStrU8(IDS_BROWSETARGETDIRECTORY), path, FALSE, path))
             setPathToEdit = TRUE;
         break;
     }

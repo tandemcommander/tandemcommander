@@ -2274,7 +2274,6 @@
 #define IDS_NETWORK_PLUGINS             13555
 
 // Change Directory (Shift+F7) hint
-#define IDS_CHANGEDIR_HINT              13556
 
 // Use the Change Directory command
 #define IDS_CHANGEDIR_TC_HINT           13557
