@@ -344,3 +344,64 @@ longer sends Refresh after creating files (it waits for the automatic refresh).
 
 Probe runs 16-25: 38 PASS, 0 not PASS (run 25), registry identical every time. Build OK, saltests
 289167 / 0, encoding 0.
+
+### 2026-12-05 - review round 3 (two independent reviewers on f543628f)
+
+Reviewer X refuted the round-2 fixes; reviewer Y read persistence, configuration, help, PRIVACY,
+the subtree watch and the exclusion masks. Nothing loses data; all severities 1-3 (one 4).
+
+1. Smart Mode still narrowed the tree's Name column on every resize (severity 3, X-F1):
+   `CFilesBox::LayoutChilds` repeats the Smart Mode pass on WM_SIZE - never in a tree now; the
+   header menu greys *Smart Mode* in a tree and the command does nothing there
+   (`GetSmartColumnMode` FALSE). Probe R39 (window 700x500, then 1500x900; negative control:
+   narrowed=1, nameW=boxW).
+2. Back two entries from an archive to a root below the tree it was entered from landed on the old
+   root (severity 3, X-F2): `TreeReturnRoot` yields while Back / Forward re-root. Probe R38 (seam
+   wParam 5 = the Back list's entry; negative control: back at `root`).
+3. A tab switch that stayed on the original path without reading it (a plug-in FS that could not be
+   opened) left the old rows with the state cleared (severity 4, X-F3): `SwitchToTab` posts a refresh
+   when `TreeListingUnread()`. Not driven (needs a plug-in FS that refuses; a person check).
+4. *Remember expanded folders* off still filled the memory, which came back when the option was
+   turned on again (severity 2, X-F4 = Y-F4): `TreeCaptureState` / `TreeBeforeRead` keep nothing
+   with the option off, `TreeGoUp`'s one-step state is dropped after its step, and
+   `TreeClearHistory` also clears closed tabs (Reopen Closed Tab). Probe R42 (negative control:
+   memory=3).
+5. A focused file that vanished with its folder handed the focus to the old caret position, a row of
+   another folder (severity 1, X-F5): the last root item of its kind. Probe R44 (negative control:
+   focus `src\build.cmd`).
+6. The exclusion masks were not applied when the view changed (severity 3, Y-F1): Alt+1 on a root
+   with nothing remembered kept the excluded names until a refresh, and Detailed lacked them after
+   the tree. `TreeEnter` reads the folder when `TreeMasksHide()`, and leaving the tree on a disk
+   does too. Probe R40 (masks `zz_hidden`; negative control: the tree showed `zz_hidden`).
+7. A busy subtree kept the tree reading itself (severity 3, Y-F2): the snooper's pause after a tree
+   refresh is `SalTreeRefreshPause` - twice the refresh's own duration, at least 1 s, at most 10 s
+   (saltreeview.h, 7 saltests checks). Not changed: the same-path workaround (`sameHandle`) for a
+   classic panel of the same path - it is there for a Windows quirk of UNC handles, and the pause
+   bounds its cost; an Esc held during a long refresh stops it as the classic read does.
+8. A refused subtree watch lost the automatic refresh for good (severity 3, Y-F3):
+   `SnoopFindFirstChange` keeps the flat watch. Debug fault injection
+   `TC_PROBE_REFUSE_SUBTREE_WATCH` (contract). Probe R41 (negative control: the new file never
+   appeared in 9 s).
+9. An archive entered from an expanded tree kept a recursive watch (severity 2, Y-F5): the archive
+   branch of `ReadDirectory` calls `SnoopTreeWatch`. Probe R38 `snoopRec` (negative control: 1).
+10. A USB disk reported as fixed lost its safe-removal registration after an expand (severity 2,
+    Y-F6): `SnoopTreeWatch` registers the device as `AddDirectory` does (REMOVABLE or FIXED). Not
+    driven (needs such a disk; a person check).
+11. An over-long "Tree State" showed "Error Loading Configuration" at the start (severity 2, Y-F7):
+    the size is read first, a value that does not fit is ignored (panel and tabs). Probe R43
+    (40,000 characters; negative control: the box blocked the start).
+12. The Altap / Open Salamander import replaced the Tree view's columns with the old program's
+    never-used template 0 (severity 2, Y-F8): the import starts at template 1. Not driven (the
+    import runs through its dialog with an old configuration; a person check).
+13. A root holding a separator character would split its record (severity 1, Y-F9): `Serialize`
+    skips it (saltests).
+14. Help: the masks only hide rows - F5, F6, F8 and the size of a folder include its hidden items
+    (Y-F10). Noted only: the configuration page index after a 0.4.0 round trip (Y-F11, as 312).
+15. Noted only (X): `ShiftFolderSet` stays set after a Shift pressed in another window (severity 1;
+    the next Shift press resets it).
+
+Probe runs 26-28 (run 26 stopped: a variable named `$started` replaced `$Started`, the list of the
+probe's processes - PowerShell names are case-insensitive - and `finally` threw before the registry
+was restored; the instance was stopped and the registry restored from the backup by hand, identical
+hash; `finally` now cannot throw before the restore). Run 28: 45 PASS, 0 not PASS, registry
+identical. Build OK, saltests 289176 / 0, encoding 0, `build.cmd full` BUILD SUCCEEDED.

@@ -107,6 +107,20 @@ inline DWORD SalTreeStoredView(DWORD viewType, BOOL treeFound, DWORD treeValue)
     return treeFound && treeValue == 1 && viewType == 2 ? 0 : viewType;
 }
 
+// The pause after a refresh the snooper asked for (ms). A tree watches its whole subtree and is told
+// about every write below its root; its refresh re-reads every expanded folder, so a busy subtree
+// must not keep the panel reading: the pause is at least 'treePause' and twice the refresh's own
+// duration, at most 'maxPause' (review 3). A classic panel keeps 'basePause'.
+inline DWORD SalTreeRefreshPause(BOOL treeWatch, DWORD refreshMs, DWORD basePause, DWORD treePause, DWORD maxPause)
+{
+    if (!treeWatch)
+        return basePause;
+    DWORD pause = refreshMs > maxPause / 2 ? maxPause : 2 * refreshMs;
+    if (pause < treePause)
+        pause = treePause;
+    return pause > maxPause ? maxPause : pause;
+}
+
 // The remembered roots of a panel or tab ("Tree State") are written to the configuration only with
 // both *Save history* and *Remember expanded folders* on (FR-042, PRIVACY.md); otherwise none is.
 inline BOOL SalTreeStoresState(BOOL saveHistory, BOOL rememberExpansion)
@@ -373,7 +387,9 @@ public:
         for (size_t i = 0; i < Roots.size(); i++)
         {
             const CSalTreeRootState& st = Roots[i];
-            if (st.Root.empty())
+            // a root holding a separator (a name made outside Win32) would split its record (review 3)
+            if (st.Root.empty() || st.Root.find(SAL_TREE_STATE_FIELD) != std::string::npos ||
+                st.Root.find(SAL_TREE_STATE_RECORD) != std::string::npos)
                 continue;
             std::string rec;
             rec.push_back(SAL_TREE_STATE_RECORD);

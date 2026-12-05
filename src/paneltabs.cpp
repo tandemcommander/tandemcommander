@@ -394,6 +394,14 @@ BOOL CFilesWindow::SwitchToTab(int target)
     }
 
     // the panel shows the target (or, when the location was gone, its fallback)
+    if (TreeListingUnread())
+    {
+        // feature 454 (review 3): the change stayed on the original path without reading it (a plug-in
+        // FS that could not be opened) - the rows on screen are the old tab's; read them with the
+        // loaded tab's tree state
+        int t1 = MyTimeCounter++;
+        PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
+    }
     TopIndexMem = tab->TopIndexMem; // ChangeDir cleared the panel's ("long jump")
     if (tab->Selection.GetCount() > 0 && Files != NULL && Dirs != NULL)
     {

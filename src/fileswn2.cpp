@@ -1268,7 +1268,17 @@ BOOL CFilesWindow::SelectViewTemplate(int templateIndex, BOOL canRefreshPath,
     if (!wasTree && IsTreeActive())
         TreeEnter(canRefreshPath);
     else if (wasTree != IsTreeActive())
+    {
         SnoopTreeWatch();
+        if (canRefreshPath && Is(ptDisk) && TreeMasksHide())
+        {
+            // the tree's listing lacks the names its masks hid: another view lists them (review 3)
+            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            int t1 = MyTimeCounter++;
+            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
+        }
+    }
 
     return TRUE;
 }

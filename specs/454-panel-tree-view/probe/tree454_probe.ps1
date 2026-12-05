@@ -29,6 +29,8 @@ using System.Runtime.InteropServices;
 public static class Tp454
 {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern uint RegisterWindowMessageW(string s);
+    [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool repaint);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
 }
 '@
 }
@@ -144,6 +146,8 @@ $want = { param($c) (-not $Only) -or (($Only -split ',') -contains $c) }
 $backup = Join-Path $env:TEMP 'tc454_reg_backup.reg'
 $existed = Backup-Reg $backup
 $env:TC_PROBE_TREE_DUMP = $Dump
+$Refuse = $Base + '\refuse.flag' # R41: while it exists, a Debug build refuses the subtree watch
+$env:TC_PROBE_REFUSE_SUBTREE_WATCH = $Refuse
 try {
     Out ("Feature 454 probe; exe {0}; {1}" -f $Exe, (Get-Date -Format s))
     Make-Fixture
@@ -151,6 +155,7 @@ try {
     & reg.exe add "$CfgKey" /v 'Quick Search Filter' /t REG_DWORD /d 1 /f | Out-Null
     & reg.exe add "$CfgKey" /v 'Quick Search Enter Alt' /t REG_DWORD /d 0 /f | Out-Null
     & reg.exe add "$CfgKey" /v 'Use Recycle Bin' /t REG_DWORD /d 0 /f | Out-Null
+    & reg.exe add "$CfgKey" /v 'Tree Exclude Masks' /t REG_SZ /d 'zz_hidden' /f | Out-Null # R40
     $id = Start-Tc $Root
     $null = Settle $id
 
@@ -517,6 +522,85 @@ try {
         Check 'R37' 'the focused root item vanishes: the focus stays among the root items' (V $ok) ("focus {0} | a.txt row {1} b_fold\f.txt row {2}" -f $f, (RowOf $t 'a.txt'), (RowOf $t 'b_fold\f.txt'))
         WriteFile (P 'a.txt') 'a'
     }
+    # R38 Back from an archive to an entry below the tree it was entered from: the tree is rooted at the
+    # entry (review 3: the archive's return to its tree root won, the panel stayed at the old root)
+    if (& $want 'R38') {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zp = P 'arc.zip'
+        if (-not [IO.File]::Exists($zp)) {
+            $z = [IO.Compression.ZipFile]::Open($zp, 'Create')
+            $w = New-Object IO.StreamWriter(($z.CreateEntry('inner.txt')).Open()); $w.Write('x'); $w.Close(); $z.Dispose()
+        }
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        for ($k = 0; $k -lt 12 -and (RowOf (Get-Tree $id) 'arc.zip') -lt 0; $k++) { $null = Settle $id; Start-Sleep -Milliseconds 500 }
+        Focus-Name $id 'src'; Cmd $id $CM_ACTIVE_TREESETROOT; $null = Settle $id; Start-Sleep -Milliseconds 500
+        $a = Get-Tree $id
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'src' # a subtree watch is on before the archive is entered
+        $b = Get-Tree $id
+        $null = Do-ChangeDir $id $zp; $null = Settle $id; Start-Sleep -Milliseconds 500
+        $c = Get-Tree $id
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 5, 3, 30000); $null = Settle $id; Start-Sleep -Milliseconds 500; $null = Settle $id
+        $t = Get-Tree $id
+        $ok = $a.H['path'] -ceq (P 'src') -and $b.H['path'] -ceq $Root -and $b.H['snoopRec'] -eq '1' -and $c.H['tree'] -eq '0' -and $c.H['snoopRec'] -eq '0' -and $t.H['path'] -ceq (P 'src') -and $t.H['tree'] -eq '1'
+        Check 'R38' 'Back from an archive two entries: rooted at root\src; the archive watched flat' (V $ok) ("set {0} | up {1} snoopRec={7} | archive {2} tree={3} snoopRec={6} | back {4} tree={5}" -f $a.H['path'], $b.H['path'], $c.H['path'], $c.H['tree'], $t.H['path'], $t.H['tree'], $c.H['snoopRec'], $b.H['snoopRec'])
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        try { [IO.File]::Delete($zp) } catch { }
+    }
+    # R40 the exclusion masks ("zz_hidden", set at the start) apply when the view changes to Tree on a
+    # root with nothing remembered, and the names come back in Detailed (review 3, FR-011)
+    if (& $want 'R40') {
+        NewDir (P 'mroot'); NewDir (P 'mroot\zz_hidden'); NewDir (P 'mroot\keep'); WriteFile (P 'mroot\m.txt') 'm'
+        Cmd $id $CM_DETAILED; $null = Settle $id
+        $null = Do-ChangeDir $id (P 'mroot'); $null = Settle $id; Start-Sleep -Milliseconds 300; $null = Settle $id
+        $d = Get-Tree $id
+        Cmd $id $CM_TREE; $null = Settle $id; Start-Sleep -Milliseconds 800; $null = Settle $id
+        $t = Get-Tree $id
+        Cmd $id $CM_DETAILED; $null = Settle $id; Start-Sleep -Milliseconds 800; $null = Settle $id
+        $u = Get-Tree $id
+        Cmd $id $CM_TREE; $null = Settle $id
+        $ok = (RowOf $d 'zz_hidden') -ge 0 -and $t.H['tree'] -eq '1' -and (RowOf $t 'zz_hidden') -lt 0 -and (RowOf $t 'keep') -ge 0 -and (RowOf $u 'zz_hidden') -ge 0
+        Check 'R40' 'masks: Alt+1 hides zz_hidden at once, Detailed shows it again' (V $ok) ("detailed {0} | tree {1} | detailed again {2}" -f (Names $d), (Names $t), (Names $u))
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+    }
+    # R41 a file system that refuses the subtree watch (Debug fault injection): the panel keeps its flat
+    # watch - a new file in the root still appears by itself (review 3: automatic refresh was lost)
+    if (& $want 'R41') {
+        NewDir (P 'docs\rsub'); WriteFile (P 'docs\rsub\k.txt') 'k'
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        [IO.File]::WriteAllText($Refuse, '1')
+        Focus-Name $id 'docs'; Cmd $id $CM_ACTIVE_TREESETROOT; $null = Settle $id; Start-Sleep -Milliseconds 500
+        for ($k = 0; $k -lt 12 -and (RowOf (Get-Tree $id) 'rsub') -lt 0; $k++) { $null = Settle $id; Start-Sleep -Milliseconds 500 }
+        Ensure-Expanded $id 'rsub'
+        $t0 = Get-Tree $id
+        WriteFile (P 'docs\refused_probe.txt') 'r'
+        $sw = [Diagnostics.Stopwatch]::StartNew(); $seen = $false
+        while ($sw.Elapsed.TotalSeconds -lt 8 -and -not $seen) { $null = Serve $id 2; Start-Sleep -Milliseconds 300; $seen = (RowOf (Get-Tree $id) 'refused_probe.txt') -ge 0 }
+        $t = Get-Tree $id
+        $ok = $t0.H['path'] -ceq (P 'docs') -and (RowOf $t0 'rsub\k.txt') -ge 0 -and $seen
+        Check 'R41' 'subtree watch refused: a new root file still appears (flat watch kept)' (V $ok) ("after {0:N1} s; {1} | rows {2}" -f $sw.Elapsed.TotalSeconds, $t.Head, (Names $t))
+        [IO.File]::Delete($Refuse)
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        try { [IO.File]::Delete($LP + (P 'docs\refused_probe.txt')) } catch { }
+    }
+    # R44 the focused file vanishes with its whole folder and no root file sorts after it: the focus goes
+    # to the last root item, never to the old caret position (a row of another folder; review 3)
+    if (& $want 'R44') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'src'; Ensure-Expanded $id 'src\app'
+        NewDir (P 'zz_last'); WriteFile (P 'zz_last\inner.txt') 'i'
+        for ($k = 0; $k -lt 12 -and (RowOf (Get-Tree $id) 'zz_last') -lt 0; $k++) { $null = Settle $id; Start-Sleep -Milliseconds 500 }
+        Ensure-Expanded $id 'zz_last'
+        Focus-Name $id 'zz_last\inner.txt'; $null = Settle $id
+        $t0 = Get-Tree $id
+        [IO.Directory]::Delete($LP + (P 'zz_last'), $true)
+        for ($k = 0; $k -lt 12 -and (RowOf (Get-Tree $id) 'zz_last') -ge 0; $k++) { $null = Settle $id; Start-Sleep -Milliseconds 500 }
+        $null = Settle $id
+        $t = Get-Tree $id
+        $f = Focused $t
+        $ok = (Focused $t0) -ceq 'zz_last\inner.txt' -and (RowOf $t 'zz_last') -lt 0 -and $f -cne '<none>' -and -not $f.Contains('\')
+        Check 'R44' 'the focused file vanishes with its folder: the focus goes to a root item' (V $ok) ("before {0} | after {1} | rows {2}" -f (Focused $t0), $f, (Names $t))
+    }
     # R35 a row wider than the panel: the Name column keeps its width - reached by scrolling, never
     # cut (FR-010; review 2: Smart Mode of the Tree template narrowed it)
     if (& $want 'R35') {
@@ -534,12 +618,54 @@ try {
         $t = Get-Tree $id
         $ok = (RowOf $t $long) -ge 0 -and [int]$t.H['nameW'] -gt [int]$t.H['boxW'] -and $t.H['narrowed'] -eq '0'
         Check 'R35' 'a long row: the Name column is not narrowed to the panel' (V $ok) ("row={0} nameW={1} boxW={2} narrowed={3} | rows twice: start {5}, new folder (snooper) {6}, refresh {7}, expanded {8} | rows {4}" -f (RowOf $t $long), $t.H['nameW'], $t.H['boxW'], $t.H['narrowed'], (Tail (Names $t) 200), $d0, $d1, $d2, (Dups $t))
+        # R39 the window resized (smaller, then larger): still not narrowed (review 3: the layout's own
+        # Smart Mode pass narrowed the tree on every WM_SIZE)
+        if (& $want 'R39') {
+            $main = Get-Main $id
+            [void][Tp454]::ShowWindow($main, 9)
+            [void][Tp454]::MoveWindow($main, 0, 0, 700, 500, $true); $null = Settle $id
+            $s = Get-Tree $id
+            [void][Tp454]::MoveWindow($main, 0, 0, 1500, 900, $true); $null = Settle $id
+            $l = Get-Tree $id
+            $ok = $s.H['narrowed'] -eq '0' -and $l.H['narrowed'] -eq '0' -and [int]$s.H['nameW'] -gt [int]$s.H['boxW'] -and [int]$l.H['nameW'] -gt [int]$l.H['boxW']
+            Check 'R39' 'window resized: the Name column of the tree is never narrowed' (V $ok) ("small nameW={0} boxW={1} narrowed={2} | large nameW={3} boxW={4} narrowed={5}" -f $s.H['nameW'], $s.H['boxW'], $s.H['narrowed'], $l.H['nameW'], $l.H['boxW'], $l.H['narrowed'])
+        }
+    }
+    # R43 an over-long "Tree State" (40,000 characters, a hand edit) is ignored at the start without the
+    # "Error Loading Configuration" box; R42 with *Remember expanded folders* off nothing is remembered:
+    # browsing roots leaves the memory empty and the exit writes no "Tree State" (review 3)
+    if ((& $want 'R42') -or (& $want 'R43')) {
+        Stop-Tc $id
+        & reg.exe add "$CfgKey" /v 'Tree Remember Expansion' /t REG_DWORD /d 0 /f | Out-Null
+        $big = '1|' + $Root + [char]0x1F + ('x' * 40000)
+        Set-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'Tree State' -Value $big
+        $tcUp = $true
+        try { $id = Start-Tc $Root } catch { $tcUp = $false; Out ('start: ' + $_.Exception.Message) }
+        $r = $null; if ($tcUp) { $r = Serve $id 8 }
+        $t0 = $null; if ($tcUp) { $t0 = Get-Tree $id }
+        $msgs = if ($r) { Msgs $r } else { '<not started>' }
+        $mem0 = if ($t0 -and $t0.RootLine -match 'memory=(\d+)') { [int]$matches[1] } else { -1 }
+        Check 'R43' 'over-long Tree State: no box at the start, nothing remembered from it' (V ($tcUp -and $msgs -eq 'no window' -and $mem0 -eq 0)) ("windows: {0} | {1} | {2}" -f $msgs, $(if ($t0) { $t0.Head } else { '' }), $(if ($t0) { $t0.RootLine } else { '' }))
+        if ($tcUp) {
+            if ($t0.H['tree'] -ne '1') { Cmd $id $CM_TREE; $null = Settle $id }
+            Ensure-Expanded $id 'src'
+            Focus-Name $id 'src'; Cmd $id $CM_ACTIVE_TREESETROOT; $null = Settle $id; Start-Sleep -Milliseconds 500
+            Ensure-Expanded $id 'app'
+            $null = Do-ChangeDir $id $Root; $null = Settle $id
+            $t = Get-Tree $id
+            $mem = if ($t.RootLine -match 'memory=(\d+)') { [int]$matches[1] } else { -1 }
+            Stop-Tc $id
+            $ts = (Get-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'Tree State' -ErrorAction SilentlyContinue).'Tree State'
+            $ok = $t.H['path'] -ceq $Root -and $mem -eq 0 -and $null -eq $ts
+            Check 'R42' 'Remember off: browsing roots keeps no memory, the exit stores no Tree State' (V $ok) ("memory={0} | Tree State {1} | {2} | {3}" -f $mem, (Tail $ts 60), $t.Head, $t.RootLine)
+        }
     }
     Stop-Tc $id
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {
-    foreach ($p in @($Started)) { if (Test-Alive $p) { Stop-Process -Id $p -Force } }
+    # nothing here may throw before the registry is restored
+    foreach ($p in @($Started)) { try { if ($p -is [int] -and $p -gt 0 -and (Test-Alive $p)) { Stop-Process -Id $p -Force } } catch { } }
     Start-Sleep -Milliseconds 600
     $restored = Restore-Reg $backup $existed
     if ($restored -and (Test-Path -LiteralPath $backup)) { Remove-Item -LiteralPath $backup -Force }

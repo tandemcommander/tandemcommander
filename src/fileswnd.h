@@ -1813,6 +1813,7 @@ public:
     BOOL TreeSetRerooting(BOOL on);
     void TreeSetChangeCaptured(BOOL on);    // ChangePathToDisk captured the root's state: ReadDirectory keeps it
     BOOL TreeInShiftFolder(int item);       // quick search + Shift: the item is in the Shift range's folder
+    BOOL TreeListingUnread();               // a tree whose rows are not the loaded state (a tab switch read nothing)
     void QSSetSel(BOOL select, int index);   // quick search + Shift: SetSel within that folder         // a path change re-roots, never reveals; returns the old value
     void TreeClearMemory();                 // the panel's remembered roots
     void TreeClearHistory();                // Clear History: the remembered roots of the panel and its tabs
@@ -2117,6 +2118,8 @@ BOOL PackArchiveIsSelectedSource(const char* archive, const char* panelPath, CPa
 // feature 454: ChangePathToDisk captures the tree root's state before it reveals or leaves; until it
 // returns, ReadDirectory (TreeBeforeRead) keeps that state (a reveal that failed half way may have
 // expanded folders the user never opened)
+BOOL TreeMasksHide(); // feature 454: the Tree view's exclusion masks hide names now
+
 class CTreeChangeCapture
 {
 public:

@@ -2856,7 +2856,12 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                 if (treeState != NULL)
                 {
                     treeState[0] = 0;
-                    if (GetValue(actKey, PANEL_TREESTATE_REG, REG_SZ, treeState, SAL_TREE_STATE_MAX + 1))
+                    // a value too long for the buffer (a hand edit, a later version) is ignored without
+                    // the "Error Loading Configuration" box (review 3)
+                    DWORD treeStateSize = 0;
+                    if (GetSize(actKey, PANEL_TREESTATE_REG, REG_SZ, treeStateSize) &&
+                        treeStateSize <= SAL_TREE_STATE_MAX + 1 &&
+                        GetValue(actKey, PANEL_TREESTATE_REG, REG_SZ, treeState, SAL_TREE_STATE_MAX + 1))
                         panel->TreeLoadMemory(treeState);
                     free(treeState);
                 }
@@ -2938,8 +2943,11 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                         rec.ViewTemplateIndex = (int)SalTreeStoredView((DWORD)rec.ViewTemplateIndex, tabTreeFound, tabTree);
                     }
                     char* tabTreeState = (char*)malloc(SAL_TREE_STATE_MAX + 1);
+                    DWORD tabTreeStateSize = 0; // too long: ignored without a box (review 3)
                     if (tabTreeState != NULL &&
-                        !GetValue(tabKey, PANEL_TREESTATE_REG, REG_SZ, tabTreeState, SAL_TREE_STATE_MAX + 1))
+                        (!GetSize(tabKey, PANEL_TREESTATE_REG, REG_SZ, tabTreeStateSize) ||
+                         tabTreeStateSize > SAL_TREE_STATE_MAX + 1 ||
+                         !GetValue(tabKey, PANEL_TREESTATE_REG, REG_SZ, tabTreeState, SAL_TREE_STATE_MAX + 1)))
                     {
                         free(tabTreeState);
                         tabTreeState = NULL;

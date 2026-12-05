@@ -1061,6 +1061,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
     {
         if (Is(ptZIPArchive))
         {
+            SnoopTreeWatch(); // feature 454: an archive entered from a tree watches its folder flat (review 3)
             RefreshDiskFreeSpace();
 
             if (PluginData.NotEmpty())

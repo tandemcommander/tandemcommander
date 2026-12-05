@@ -1509,6 +1509,7 @@ extern COLORREF CustomColors[NUMBER_OF_CUSTOMCOLORS]; // pro standardni color di
 
 #define REFRESH_PAUSE 200 // pauza mezi dvema nejblizsimi refreshi
 #define REFRESH_PAUSE_TREE 1000 // feature 454: after a refresh of a tree that watches its whole subtree
+#define REFRESH_PAUSE_TREE_MAX 10000 // feature 454: ... at most (the pause grows with the refresh's duration)
 
 extern int SPACE_WIDTH; // mezera mezi sloupcema v detailed view
 
