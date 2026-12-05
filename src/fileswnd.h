@@ -983,6 +983,22 @@ public:
     void* QFKeys;                 // CSalQFKey per full-listing item (salquickfilter.h), built on demand; NULL = none
     int QFKeysCount;              // items of QFKeys (dirs then files of the full listing)
 
+    // feature 454: the Tree view (view template 0, specs/454-panel-tree-view/research.md section 8).
+    // Tree rows are ordinary items of Dirs/Files whose Name is the path relative to the panel
+    // path, which is the tree's root; the list box shows them in tree order: every list box
+    // position is a display ROW, every other index of the panel is an ITEM index (dirs first),
+    // TreeItemOfRow/TreeRowOfItem convert (identity outside the tree).
+    BOOL TreeWanted;                // Tree is chosen while an archive / plug-in FS shows Detailed (D2)
+    struct CPanelTreeState* Tree;   // expansion, unreadable folders, remembered roots (fileswnt.cpp)
+    int* TreeRowToItem;             // display row -> item index (valid with TreeRowsValid)
+    int* TreeItemToRow;             // item index -> display row
+    int TreeRowsCount;              // items the maps were built for
+    CFilesArray* TreeRowsDirs;      // the arrays the maps were built for (another array = rebuild)
+    CFilesArray* TreeRowsFiles;
+    BOOL TreeRowsValid;             // FALSE = the maps are rebuilt before their next use
+    BOOL TreeChangingArrays;        // TRUE while the tree itself changes Dirs/Files (no rebuild in between)
+    BOOL SnoopRecursive;            // the snooper watches the panel path with its subtree (D6, FR-038)
+
     int FocusedIndex;  // current caret position
     BOOL FocusVisible; // is focus displayed?
 
@@ -1110,8 +1126,10 @@ public:
     // If it returns FALSE, an error that occurred during recognition was already displayed to the user, 'errorTitle' is the message box title with the error.
     // If 'nextFocus' is not NULL and the Windows/archive path doesn't contain '\\' or ends with
     // it, the path is copied to 'nextFocus' (see SalGetFullName)
+    // 'relBase' (feature 454): when not NULL, the folder a relative disk path is resolved against
+    // (the items' own folder in a tree) instead of the panel path
     BOOL ParsePath(char* path, int& type, BOOL& isDir, char*& secondPart, const char* errorTitle,
-                   char* nextFocus, int* error, int pathBufSize);
+                   char* nextFocus, int* error, int pathBufSize, const char* relBase = NULL);
 
     void Execute(int index); // enter + l_dblclk
     // file from archive: execute (edit==FALSE) or edit (edit + editWithMenuParent != NULL means
@@ -1645,6 +1663,7 @@ public:
     // writes the visible items back and puts the full listing back as Dirs/Files (the focus
     // maps to its full index); no repaint
     void QFRestoreArrays();
+    int QFChooseFocusShown(const BYTE* kinds, int count, int current); // feature 454: by rows in a tree
     // ends the filtered view of a search that is being ended (EndQuickSearch); 'repaint'
     // FALSE when the panel is being destroyed; 'deferPaint' as for EndQuickSearch
     void QFEndView(BOOL repaint, BOOL deferPaint = FALSE);
@@ -1696,6 +1715,117 @@ public:
         if (QuickSearchMode && QFMode)
             EndQuickSearch();
     }
+
+    // feature 454: the Tree view (fileswnt.cpp)
+    BOOL IsTreeActive();                    // the panel shows a disk tree now (template 0 on disk)
+    BOOL IsTreeChosen();                    // Tree is the panel's view, shown or waiting for a disk location
+    void TreeInvalidateRows() { TreeRowsValid = FALSE; }
+    void TreeEnsureRows();                  // (re)builds the row maps when the arrays changed
+    int TreeItemOfRow(int row);             // display row -> item index (identity outside the tree)
+    int TreeRowOfItem(int item);            // item index -> display row
+    CFileData* TreeItemAt(int item);        // the item (NULL when out of range)
+    // the item as a name of its own folder: a shallow copy whose Name is the last component (the
+    // tree's rows) or 'f' itself (other views); the copy shares the item's strings
+    CFileData* TreeDisplayData(CFileData* f, CFileData* tmp);
+    int TreeIndentPx();                     // pixels of one level
+    int TreePrefixWidth(int item);          // pixels before the icon of an item (indent + expander)
+    // paints the indentation, guides and expander of 'item' into [x, x + prefix) of the row 'r'
+    void TreePaintPrefix(HDC hDC, int item, int x, const RECT* r, DWORD drawFlags);
+    BOOL TreeHitExpander(int item, int x);  // 'x' in list box coordinates hits the item's expander
+    BOOL TreeIsExpanded(const CFileData* f);
+    BOOL TreeIsUnreadable(const CFileData* f);
+    BOOL TreeMayExpand(int item);           // a folder that can be expanded (not "..", not known empty)
+    int TreeParentItem(int item);           // the item's folder row (-1 = the root)
+    int TreeDepthOf(int item);
+    void TreeReadExpanded(BOOL* stopped);   // ReadDirectory: lists every expanded folder
+    BOOL TreeExpand(int item, BOOL explicitUser, BOOL focusIt);
+    void TreeCollapse(int item, BOOL focusIt);
+    void TreeToggle(int item);
+    void TreeExpandRecursive(int item);
+    void TreeCollapseSubtreeOrAll(int item);
+    // keys of the tree (Right, Left, Alt+Shift+Right/Left, Up/Down/PgUp/PgDn/Home/End in row
+    // order); TRUE = handled
+    BOOL TreeOnKeyDown(WPARAM vk, BOOL shift, BOOL ctrl, BOOL alt);
+    // a mouse click at 'x' on 'item': TRUE when it hit the expander and was handled
+    BOOL TreeOnClick(int item, int x, BOOL alt);
+    // the folder (full path) new items go to (FR-033); FALSE = too long (never cut)
+    BOOL TreeTargetFolder(char* path, int pathSize);
+    // the one folder of the selection (or of the focused item) as a full path; FALSE = none / too long
+    BOOL TreeScopeFolder(char* path, int pathSize);
+    // feature 454 (FR-030): how a command sees the items it acts on (the selection, or the focused
+    // item). In a tree every such item is in one folder (FR-032): 'path' receives that folder's full
+    // path and '*skip' the bytes of the folder part each item's Name starts with, so that
+    // Name + *skip is the item's own name in 'path'. Outside a tree: GetPath() and 0. FALSE = the
+    // path does not fit 'pathSize' (never cut) or the items are not in one folder (never guessed).
+    BOOL TreeCommandFolder(char* path, int pathSize, int* skip);
+    // the bytes of the folder part of an item's Name in a tree (0 for a child of the root and outside
+    // a tree): Name + TreeNameSkip(f) is its own name
+    int TreeNameSkip(const CFileData* f);
+    // the full path of the folder an item is in (the panel path outside a tree); FALSE = too long
+    BOOL TreeItemFolder(const CFileData* f, char* path, int pathSize);
+    // TRUE when the items a command acts on are all children of the root (the classic case)
+    BOOL TreeCommandAtRoot();
+    // the folder of the items 'selection' (selCount indexes) or 'oneFile' (selCount <= 1 with
+    // oneFile set) - TreeCommandFolder for an explicit list; FALSE (after a message to 'parent')
+    // when the path is too long or the items are in more folders
+    BOOL TreeItemsFolder(HWND parent, int selCount, const int* selection, const CFileData* oneFile,
+                         char* path, int pathSize, int* skip);
+    // NextFocusName = 'ownName' in the folder of 'sibling' (its relative path in a tree; the name
+    // itself elsewhere or when 'sibling' is NULL); a name that does not fit is not focused
+    void TreeSetNextFocusName(const CFileData* sibling, const char* ownName);
+    // NextFocusName = 'ownName' in the folder 'fullFolder' (a full path): relative to the root in a
+    // tree when the folder is inside it; FALSE = not focused (outside the root, or too long)
+    BOOL TreeSetNextFocusInFolder(const char* fullFolder, const char* ownName);
+    // PostChangeOnPathNotification for the folder an item is in (the panel path outside a tree)
+    void PostChangeOnItemFolder(const CFileData* f, BOOL includingSubdirs);
+    // a new item goes into 'fullFolder' (FR-033): a collapsed folder of the tree is expanded at the
+    // next listing, so that the new item shows and gets the focus
+    void TreeExpandForNewItem(const char* fullFolder);
+    // the subject of a "new item" dialog: 'textWithFolder' (a "%s" for the folder relative to the
+    // root) when 'fullFolder' is a folder below the root of a tree, else 'plainText'
+    BOOL TreeNewItemSubject(CTruncatedString* subject, const char* fullFolder, int textWithFolder, int plainText);
+    // the selection is confined to one folder (FR-032): selecting 'item' first clears a selection in
+    // another folder; TRUE = something was cleared (the caller repaints)
+    BOOL TreeConfineSelection(int item);
+    BOOL TreeSameFolder(int item1, int item2);
+    BOOL TreeConfineToFolder(const char* folder, int folderLen); // clears the selection outside 'folder'
+    void TreeShiftPressed();                // Shift pressed: the range anchor's folder (FR-032)
+    BOOL TreeRowNoteText(int item, char* buf, int bufSize); // why a folder row is not expanded (FR-016)
+    // re-roots at the folder of 'item' (Ctrl+PgDn, Set as tree root)
+    BOOL TreeSetRootAt(int item);
+    // Backspace / Ctrl+PgUp: the parent row; on a top-level row the tree re-roots one level up
+    void TreeGoUp();
+    // a path the panel is asked to show: TRUE = it lies inside the root and was revealed (expanded
+    // to, focused), FALSE = the caller changes the path (re-roots)
+    BOOL TreeReveal(const char* path, const char* focusName);
+    // FR-023: leaving an archive (or a plug-in FS) shown instead of a tree for 'path' - when Tree is
+    // the panel's choice and 'path' lies below the tree's last root, that root goes to 'root' (the
+    // tree comes back there and reveals 'path'); FALSE = an ordinary change
+    BOOL TreeReturnRoot(const char* path, char* root, int rootSize);
+    // the tree state of the active tab: captured into / restored from a serialised string
+    void TreeCaptureState();                // the current root into the panel's root memory
+    void TreeRestoreState();                // the root's expansion from the root memory (before reading)
+    char* TreeSerializeMemory();            // malloc()ed "Tree State" value; NULL = nothing
+    void TreeLoadMemory(const char* text);
+    void TreeClearMemory();                 // the panel's remembered roots
+    void TreeClearHistory();                // Clear History: the remembered roots of the panel and its tabs
+#ifdef _DEBUG
+    // the probe seam (specs/454-panel-tree-view/contracts/probe-seam.md): a registered message the
+    // probe sends to the panel window; TRUE = it was that message
+    BOOL TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);
+#endif // _DEBUG
+    void TreeFree();
+    // an item of a nested folder the tree's exclusion masks hide (FR-012)
+    BOOL TreeNameExcluded(const char* name, int len, BOOL isDir);
+    BOOL TreeInFocusFolder(int item);       // 'item' lies in the folder of the focused row
+    int TreeItemOfData(const CFileData* data); // the item index of an element of Dirs/Files (-1 = none)
+    void TreeBeforeRead();                  // ReadDirectory, old listing still present: keep its state
+    void EnsureItemVisibleTree(int item);
+    void SnoopTreeWatch();                  // the snooper's recursive watch follows the expansion
+    void TreeFocusChanged();                // the focused row's folder changed: the strong guide moves
+    void TreeSyncTemplate();                // D2: Tree on a disk, Detailed elsewhere (ReadDirectory)
+    void TreeLeave();                       // another view: the nested rows go, the state is remembered
+    void TreeEnter(BOOL canRefresh);        // Tree chosen on a disk listing
 
     // QuickRenameWindow
     void AdjustQuickRenameRect(const char* text, RECT* r); // adjusts 'r' so it doesn't exceed the panel and is large enough at the same time
@@ -1968,6 +2098,45 @@ int ScanMoveSelectionForDirLinks(HWND parent, CPanelTmpEnumData* data, const cha
 // selected folder (fileswn7.cpp)? Then a pack into it would read its own output (ZIP: a sharing
 // violation; 7-Zip: the old archive inside the new one, and a Move then failed to delete it).
 BOOL PackArchiveIsSelectedSource(const char* archive, const char* panelPath, CPanelTmpEnumData* data);
+
+// feature 454 (FR-030): the items a command reads from a Tree view panel, as the one-folder listing
+// they come from. A tree row's Name is its path relative to the root ("src\app\main.cpp") and the
+// selection is in one folder (FR-032); the packers, the enumerators of CPanelTmpEnumData and the
+// "pack into itself" guard (106/119) expect a folder and its own names. Project() puts shallow
+// copies of the items of 'data->Indexes' into arrays of its own with Name = the item's own name (a
+// suffix of the panel's copy, which outlives the command - the arrays never free it) and rewrites
+// the indexes; Path() is their folder. Outside a tree, and for children of the root, nothing is
+// projected: the panel's arrays and its path, as before.
+class CTreeCommandProjection
+{
+public:
+    CFilesArray* Dirs;
+    CFilesArray* Files;
+    char* Folder; // the items' folder (full path); NULL = the panel's path
+
+    CTreeCommandProjection()
+    {
+        Dirs = NULL;
+        Files = NULL;
+        Folder = NULL;
+    }
+    ~CTreeCommandProjection()
+    {
+        if (Dirs != NULL)
+            delete Dirs;
+        if (Files != NULL)
+            delete Files;
+        if (Folder != NULL)
+            free(Folder);
+    }
+
+    const char* Path(CFilesWindow* panel) { return Folder != NULL ? Folder : panel->GetPath(); }
+
+    // sets data->Dirs / Files (and rewrites data->Indexes in a tree); FALSE = refused after a
+    // message to 'parent': the folder's path does not fit, the items are not in one folder, or low
+    // memory (data->Indexes are unchanged then)
+    BOOL Project(HWND parent, CFilesWindow* panel, CPanelTmpEnumData* data);
+};
 
 // Feature 119: the refusal for PackArchiveIsSelectedSource - names the archive (Name:) with "Cannot
 // copy (move) a file to itself." under 'caption' (OK only)

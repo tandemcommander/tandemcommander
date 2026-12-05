@@ -29,7 +29,7 @@
 struct CSalTabRecord
 {
     char Location[SAL_TAB_LOCATION_MAX]; // external form, as the Change Directory dialog shows it; empty = invalid
-    int ViewTemplateIndex;               // index into the view templates; >= 1 (0 = tree, unsupported)
+    int ViewTemplateIndex;               // index into the view templates, 0-9 (feature 454: 0 = Tree)
     int SortType;                        // CSortType value (0 = by name)
     BOOL ReverseSort;
     BOOL FilterEnabled;

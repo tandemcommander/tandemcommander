@@ -1163,6 +1163,17 @@ CSalamanderGeneral::GetPanelPluginFS(int panel)
     return NULL;
 }
 
+// feature 454 (FR-030): what a plug-in is shown of a Tree view panel. A tree row's Name is its
+// path relative to the root ("src\app\main.cpp"); the API documents Name as the item's name in
+// the folder of GetPanelPath (the root), and the pointers it hands out are the panel's own items
+// (SelectPanelItem / SetPanelFocusedItem find them by address) - a copy with a shorter name would
+// break that, so the items of nested folders are never shown: only the root's children (the
+// up-dir included); everything outside a tree is shown as before
+static BOOL PluginSeesPanelItem(CFilesWindow* p, const CFileData* f)
+{
+    return p->TreeNameSkip(f) == 0;
+}
+
 const CFileData*
 CSalamanderGeneral::GetPanelFocusedItem(int panel, BOOL* isDir)
 {
@@ -1178,9 +1189,12 @@ CSalamanderGeneral::GetPanelFocusedItem(int panel, BOOL* isDir)
         int caret = p->GetCaretIndex();
         if (caret >= 0 && caret < p->Files->Count + p->Dirs->Count)
         {
+            CFileData* f = (caret < p->Dirs->Count) ? &p->Dirs->At(caret) : &p->Files->At(caret - p->Dirs->Count);
+            if (!PluginSeesPanelItem(p, f))
+                return NULL; // feature 454: a nested tree row - no item (never a relative name)
             if (isDir != NULL)
                 *isDir = caret < p->Dirs->Count;
-            return (caret < p->Dirs->Count) ? &p->Dirs->At(caret) : &p->Files->At(caret - p->Dirs->Count);
+            return f;
         }
     }
     return NULL;
@@ -1200,19 +1214,22 @@ CSalamanderGeneral::GetPanelItem(int panel, int* index, BOOL* isDir)
     {
         int i = *index;
         if (i < 0)
-            return NULL;                          // enumeration already finished
-        if (i < p->Files->Count + p->Dirs->Count) // enumerate more items
+            return NULL;                             // enumeration already finished
+        while (i < p->Files->Count + p->Dirs->Count) // enumerate more items
         {
+            CFileData* f = (i < p->Dirs->Count) ? &p->Dirs->At(i) : &p->Files->At(i - p->Dirs->Count);
+            if (!PluginSeesPanelItem(p, f))
+            {
+                i++; // feature 454: a nested tree row is not shown
+                continue;
+            }
             *index = i + 1; // next time move to the following item
             if (isDir != NULL)
                 *isDir = i < p->Dirs->Count;
-            return (i < p->Dirs->Count) ? &p->Dirs->At(i) : &p->Files->At(i - p->Dirs->Count);
+            return f;
         }
-        else
-        {
-            *index = -1; // end of enumeration
-            return NULL;
-        }
+        *index = -1; // end of enumeration
+        return NULL;
     }
     return NULL;
 }
@@ -1240,6 +1257,22 @@ BOOL CSalamanderGeneral::GetPanelSelection(int panel, int* selectedFiles, int* s
                 if (dirs->At(i).Selected)
                     selDirs++;
             }
+            if (p->IsTreeActive())
+            {
+                // feature 454: only the items GetPanelSelectedItem shows (the root's children)
+                count = 0;
+                selDirs = 0;
+                for (i = 0; i < p->Dirs->Count + p->Files->Count; i++)
+                {
+                    CFileData* f = (i < p->Dirs->Count) ? &p->Dirs->At(i) : &p->Files->At(i - p->Dirs->Count);
+                    if (f->Selected && PluginSeesPanelItem(p, f))
+                    {
+                        count++;
+                        if (i < p->Dirs->Count)
+                            selDirs++;
+                    }
+                }
+            }
         }
         else
             count = 0;
@@ -1250,6 +1283,14 @@ BOOL CSalamanderGeneral::GetPanelSelection(int panel, int* selectedFiles, int* s
             *selectedFiles = count - selDirs;
 
         int i = p->GetCaretIndex();
+        // feature 454: in a tree a focused nested row is nothing to work with (GetPanelFocusedItem
+        // does not show it)
+        if (count == 0 && p->IsTreeActive() &&
+            (i < 0 || i >= p->Dirs->Count + p->Files->Count ||
+             !PluginSeesPanelItem(p, (i < p->Dirs->Count) ? &p->Dirs->At(i) : &p->Files->At(i - p->Dirs->Count))))
+        {
+            return FALSE;
+        }
         return p->Dirs->Count + p->Files->Count > 0 && // the panel is not empty
                (i != 0 || count > 0 || p->Dirs->Count == 0 ||
                 strcmp(p->Dirs->At(0).Name, "..") != 0); // the focus is not on the up-dir, or at least one item is selected
@@ -1275,7 +1316,7 @@ CSalamanderGeneral::GetPanelSelectedItem(int panel, int* index, BOOL* isDir)
         while (i < p->Files->Count + p->Dirs->Count) // searching for the next selected item
         {
             CFileData* data = (i < p->Dirs->Count) ? &p->Dirs->At(i) : &p->Files->At(i - p->Dirs->Count);
-            if (data->Selected) // selected item?
+            if (data->Selected && PluginSeesPanelItem(p, data)) // selected item? (feature 454: not a nested tree row)
             {
                 *index = i + 1; // next time start searching from the following item
                 if (isDir != NULL)

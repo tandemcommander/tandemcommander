@@ -13,6 +13,7 @@
 #include "dialogs.h"
 #include "plugins.h"
 #include "fileswnd.h"
+#include "saltreeview.h" // feature 454
 #include "shellib.h"
 #include "editwnd.h"
 #include "codetbl.h"
@@ -387,6 +388,12 @@ CConfiguration::CConfiguration()
     ShowPanelZoom = TRUE;
     PanelTabs = TRUE; // feature 078
     PanelTabsBrowserKeys = FALSE; // feature 312
+    TreeIndentChars = SAL_TREE_INDENT_DEFAULT; // feature 454
+    TreeIndentGuides = TRUE;
+    TreeRememberExpansion = TRUE;
+    TreeExpandLimit = SAL_TREE_LIMIT_DEFAULT;
+    TreeExcludeMasks.SetMasksString("");
+    TreeShowExcluded = FALSE;
     strcpy(InfoLineContent, "$(FileName): $(FileSize), $(FileDate), $(FileTime), $(FileAttributes), $(FileDOSName)");
 
     HotPathAutoConfig = TRUE;
@@ -693,9 +700,9 @@ int CConfiguration::GetMainWindowIconIndex()
 CConfigurationDlg::CConfigurationDlg(HWND parent, CUserMenuItems* userMenuItems,
                                      int mode, int param)
     : CTreePropDialog(parent, HLanguage, LoadStr(IDS_CONFIGURATION),
-                      mode == 0 ? Configuration.LastFocusedPage : mode == 1 ? 15 /* feature 312: +1, Tabs precedes */
-                                                              : mode == 2   ? 14
-                                                              : mode == 3   ? 23 /* feature 071: +1, Command Shell precedes; 312: +1 */
+                      mode == 0 ? Configuration.LastFocusedPage : mode == 1 ? 16 /* feature 312: +1, Tabs precedes; 454: +1, Tree View */
+                                                              : mode == 2   ? 15 /* feature 454: +1, Tree View precedes */
+                                                              : mode == 3   ? 24 /* feature 071: +1, Command Shell precedes; 312: +1; 454: +1 */
                                                               : mode == 4   ? 13
                                                               : mode == 5   ? 1
                                                                             : 12 /* mode == 6 */,
@@ -728,22 +735,23 @@ CConfigurationDlg::CConfigurationDlg(HWND parent, CUserMenuItems* userMenuItems,
     /*11*/ Add(&PageChangeDrive);   // Change Drive Menu
     /*12*/ Add(&PageDrives);        // Drives
     /*13*/ Add(&PageView);          // Views
-    /*14*/ Add(&PageUserMenu);      // User Menu
-    /*15*/ Add(&PageHotPath);       // Hot Paths
-    /*16*/ Add(&PageCmdShell);      // Command Shell (feature 071)
-    /*17*/ Add(&PageSecurity);      // Security
-    /*18*/ Add(&PageIconOvrls);     // Icon Overlays
-    /*19*/ Add(&PageViewEdit, NULL, &Configuration.ViewersAndEditorsExpanded);
-    /*20*/ Add(&Page13, &PageViewEdit);
-    /*21*/ Add(&Page14, &PageViewEdit);
-    /*22*/ Add(&Page15, &PageViewEdit);
-    /*23*/ Add(&PageViewer, &PageViewEdit);
-    /*24*/ Add(&PagePP, NULL, &Configuration.PackersAndUnpackersExpanded);
-    /*25*/ Add(&PageP4, &PagePP);
-    /*26*/ Add(&PageP3, &PagePP);
-    /*27*/ Add(&PageP1, &PagePP);
-    /*28*/ Add(&PageP2, &PagePP);
-    /*29*/ //  Add(&PageShellExtensions);
+    /*14*/ Add(&PageTreeView);      // Tree View (feature 454; an older remembered page index is mapped at load: SalCfgPageIndexFrom453)
+    /*15*/ Add(&PageUserMenu);      // User Menu
+    /*16*/ Add(&PageHotPath);       // Hot Paths
+    /*17*/ Add(&PageCmdShell);      // Command Shell (feature 071)
+    /*18*/ Add(&PageSecurity);      // Security
+    /*19*/ Add(&PageIconOvrls);     // Icon Overlays
+    /*20*/ Add(&PageViewEdit, NULL, &Configuration.ViewersAndEditorsExpanded);
+    /*21*/ Add(&Page13, &PageViewEdit);
+    /*22*/ Add(&Page14, &PageViewEdit);
+    /*23*/ Add(&Page15, &PageViewEdit);
+    /*24*/ Add(&PageViewer, &PageViewEdit);
+    /*25*/ Add(&PagePP, NULL, &Configuration.PackersAndUnpackersExpanded);
+    /*26*/ Add(&PageP4, &PagePP);
+    /*27*/ Add(&PageP3, &PagePP);
+    /*28*/ Add(&PageP1, &PagePP);
+    /*29*/ Add(&PageP2, &PagePP);
+    /*30*/ //  Add(&PageShellExtensions);
            // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
            // when the page order changes, update the constructor
            // mode == 0 ? Configuration.LastFocusedPage : 4
@@ -1160,6 +1168,12 @@ const int CFGP2ItemsCount = 8 /*9*/;
 const int CFGP2Flags[CFGP2ItemsCount] = {0, VIEW_SHOW_EXTENSION, VIEW_SHOW_DOSNAME, VIEW_SHOW_SIZE, VIEW_SHOW_TYPE, VIEW_SHOW_DATE, VIEW_SHOW_TIME, VIEW_SHOW_ATTRIBUTES /*, VIEW_SHOW_DESCRIPTION*/};
 const int CFGP2ResID[CFGP2ItemsCount] = {IDS_COLUMN_CFG_NAME, IDS_COLUMN_CFG_EXT, IDS_COLUMN_CFG_DOSNAME, IDS_COLUMN_CFG_SIZE, IDS_COLUMN_CFG_TYPE, IDS_COLUMN_CFG_DATE, IDS_COLUMN_CFG_TIME, IDS_COLUMN_CFG_ATTR /*,  IDS_COLUMN_CFG_DESC*/};
 
+// feature 454: the views whose columns the page configures - Tree (0) and the detailed ones
+static BOOL CfgViewHasColumns(int index)
+{
+    return index == 0 || (index >= 2 && index != 3 && index != 4 && index != 5);
+}
+
 void CCfgPageView::LoadControls()
 {
     DisableNotification = TRUE;
@@ -1168,7 +1182,7 @@ void CCfgPageView::LoadControls()
     BOOL checked[CFGP2ItemsCount];
 
     BOOL empty = TRUE;
-    if (index >= 2 && index != 3 && index != 4 && index != 5) // tree a brief ma disabled checkboxy
+    if (CfgViewHasColumns(index)) // brief, icons, thumbnails and tiles have no columns (feature 454: Tree has)
     {
         checked[0] = TRUE;
         int i;
@@ -1230,7 +1244,7 @@ void CCfgPageView::LoadControls()
 void CCfgPageView::StoreControls()
 {
     int index = ListView_GetNextItem(HListView, -1, LVNI_SELECTED);
-    if (index >= 2)
+    if (CfgViewHasColumns(index))
     {
         DWORD flags = 0;
         int i;
@@ -1249,7 +1263,7 @@ void CCfgPageView::EnableControls()
 {
     int index = ListView_GetNextItem(HListView, -1, LVNI_SELECTED);
     BOOL enable = TRUE;
-    if (index == -1 || index < 2 || index == 3 || index == 4 || index == 5 || strlen(Config.Items[index].Name) == 0)
+    if (index == -1 || !CfgViewHasColumns(index) || strlen(Config.Items[index].Name) == 0)
         enable = FALSE;
 
     int index2 = ListView_GetNextItem(HListView2, -1, LVNI_SELECTED);
@@ -1648,7 +1662,7 @@ CCfgPageView::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 int index = ListView_GetNextItem(HListView, -1, LVNI_SELECTED);
                 int index2 = ListView_GetNextItem(HListView2, -1, LVNI_SELECTED);
-                if (index >= 2 && index2 != -1)
+                if (CfgViewHasColumns(index) && index2 != -1) // feature 454: Tree too
                 {
                     BOOL checked = IsDlgButtonChecked(HWindow, LOWORD(wParam)) == BST_CHECKED;
                     switch (LOWORD(wParam))
@@ -1679,7 +1693,7 @@ CCfgPageView::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 int index = ListView_GetNextItem(HListView, -1, LVNI_SELECTED);
                 int index2 = ListView_GetNextItem(HListView2, -1, LVNI_SELECTED);
-                if (index >= 2 && index2 != -1)
+                if (CfgViewHasColumns(index) && index2 != -1) // feature 454: Tree too
                 {
                     CTransferInfo ti(HWindow, ttDataFromWindow);
                     int tmp;

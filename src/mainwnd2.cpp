@@ -25,6 +25,7 @@
 #include "salurlpwd.h"    // feature 085
 #include "salumbalance.h" // feature 268
 #include "salcfgmigrate.h" // feature 343
+#include "saltreeview.h"  // feature 454
 
 //
 // ConfigVersion - version number of the loaded configuration
@@ -197,6 +198,11 @@ const char* SALAMANDER_LEFTP_REG = "Left Panel";
 const char* SALAMANDER_RIGHTP_REG = "Right Panel";
 const char* PANEL_PATH_REG = "Path";
 const char* PANEL_VIEW_REG = "View Type";
+// feature 454 (D7): "View Type" says Detailed (2) while Tree is chosen, so that an older build opens
+// the panel in Detailed; "Tree" = 1 marks the Tree view; "Tree State" holds the remembered roots
+// (expanded folders and focus) and is written only while Save history is on
+const char* PANEL_TREE_REG = "Tree";
+const char* PANEL_TREESTATE_REG = "Tree State";
 const char* PANEL_SORT_REG = "Sort Type";
 const char* PANEL_REVERSE_REG = "Reverse Sort";
 const char* PANEL_DIRLINE_REG = "Directory Line";
@@ -299,6 +305,12 @@ const char* CONFIG_SHOWPANELCAPTION_REG = "Show Panel Caption";
 const char* CONFIG_SHOWPANELZOOM_REG = "Show Panel Zoom";
 const char* CONFIG_PANELTABS_REG = "Panel Tabs"; // feature 078
 const char* CONFIG_PANELTABSBROWSERKEYS_REG = "Browser Tab Shortcuts"; // feature 312
+const char* CONFIG_TREEINDENT_REG = "Tree Indent Chars"; // feature 454; its presence also marks a configuration that knows the Tree View page
+const char* CONFIG_TREEGUIDES_REG = "Tree Indent Guides";
+const char* CONFIG_TREEREMEMBER_REG = "Tree Remember Expansion";
+const char* CONFIG_TREELIMIT_REG = "Tree Expand Limit";
+const char* CONFIG_TREEEXCLUDE_REG = "Tree Exclude Masks";
+const char* CONFIG_TREESHOWEXCLUDED_REG = "Tree Show Excluded";
 const char* CONFIG_INFOLINECONTENT_REG = "Information Line Content";
 const char* CONFIG_IFPATHISINACCESSIBLEGOTOISMYDOCS_REG = "If Path Is Inaccessible Go To My Docs";
 const char* CONFIG_IFPATHISINACCESSIBLEGOTO_REG = "If Path Is Inaccessible Go To";
@@ -1693,7 +1705,19 @@ void CMainWindow::SavePanelConfig(CFilesWindow* panel, HKEY hSalamander, const c
         SetValue(actKey, PANEL_HEADER_REG, REG_DWORD, &value, sizeof(DWORD));
         SetValue(actKey, PANEL_PATH_REG, REG_SZ, panel->GetPath(), -1);
         value = panel->GetViewTemplateIndex();
+        DWORD treeValue = value == 0 ? 1 : 0; // feature 454
+        if (value == 0)
+            value = 2;
         SetValue(actKey, PANEL_VIEW_REG, REG_DWORD, &value, sizeof(DWORD));
+        SetValue(actKey, PANEL_TREE_REG, REG_DWORD, &treeValue, sizeof(DWORD));
+        {
+            char* treeState = Configuration.SaveHistory ? panel->TreeSerializeMemory() : NULL;
+            if (treeState != NULL)
+                SetValue(actKey, PANEL_TREESTATE_REG, REG_SZ, treeState, -1);
+            else
+                DeleteValue(actKey, PANEL_TREESTATE_REG);
+            free(treeState);
+        }
         value = panel->SortType;
         SetValue(actKey, PANEL_SORT_REG, REG_DWORD, &value, sizeof(DWORD));
         value = panel->ReverseSort;
@@ -1725,7 +1749,13 @@ void CMainWindow::SavePanelConfig(CFilesWindow* panel, HKEY hSalamander, const c
                 {
                     SetValue(tabKey, PANEL_PATH_REG, REG_SZ, tab->Location, -1);
                     value = tab->ViewTemplateIndex;
+                    DWORD tabTree = value == 0 ? 1 : 0; // feature 454
+                    if (value == 0)
+                        value = 2;
                     SetValue(tabKey, PANEL_VIEW_REG, REG_DWORD, &value, sizeof(DWORD));
+                    SetValue(tabKey, PANEL_TREE_REG, REG_DWORD, &tabTree, sizeof(DWORD));
+                    if (Configuration.SaveHistory && tab->TreeState != NULL)
+                        SetValue(tabKey, PANEL_TREESTATE_REG, REG_SZ, tab->TreeState, -1);
                     value = tab->SortType;
                     SetValue(tabKey, PANEL_SORT_REG, REG_DWORD, &value, sizeof(DWORD));
                     value = tab->ReverseSort;
@@ -2167,6 +2197,12 @@ void CMainWindow::SaveConfig(HWND parent)
                          &Configuration.PanelTabs, sizeof(DWORD));
                 SetValue(actKey, CONFIG_PANELTABSBROWSERKEYS_REG, REG_DWORD, // feature 312; its presence also marks
                          &Configuration.PanelTabsBrowserKeys, sizeof(DWORD)); // a configuration that knows the Tabs page
+                SetValue(actKey, CONFIG_TREEINDENT_REG, REG_DWORD, &Configuration.TreeIndentChars, sizeof(DWORD)); // feature 454
+                SetValue(actKey, CONFIG_TREEGUIDES_REG, REG_DWORD, &Configuration.TreeIndentGuides, sizeof(DWORD));
+                SetValue(actKey, CONFIG_TREEREMEMBER_REG, REG_DWORD, &Configuration.TreeRememberExpansion, sizeof(DWORD));
+                SetValue(actKey, CONFIG_TREELIMIT_REG, REG_DWORD, &Configuration.TreeExpandLimit, sizeof(DWORD));
+                SetValue(actKey, CONFIG_TREEEXCLUDE_REG, REG_SZ, Configuration.TreeExcludeMasks.GetMasksString(), -1);
+                SetValue(actKey, CONFIG_TREESHOWEXCLUDED_REG, REG_DWORD, &Configuration.TreeShowExcluded, sizeof(DWORD));
                 SetValue(actKey, CONFIG_SINGLECLICK_REG, REG_DWORD,
                          &Configuration.SingleClick, sizeof(DWORD));
                 //      SetValue(actKey, CONFIG_SHOWTIPOFTHEDAY_REG, REG_DWORD,
@@ -2807,7 +2843,21 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
             {
                 if (Configuration.ConfigVersion < 13 && !value) // conversion: the Detailed view was stored as FALSE
                     value = 2;
+                DWORD treeValue = 0; // feature 454: "View Type" says Detailed while Tree is chosen
+                if (GetValue(actKey, PANEL_TREE_REG, REG_DWORD, &treeValue, sizeof(DWORD)) && treeValue == 1)
+                    value = 0;
                 panel->SelectViewTemplate(value, FALSE, FALSE, VALID_DATA_ALL, FALSE, TRUE);
+            }
+            {
+                // feature 454: the remembered tree roots of the panel (the active tab)
+                char* treeState = (char*)malloc(SAL_TREE_STATE_MAX + 1);
+                if (treeState != NULL)
+                {
+                    treeState[0] = 0;
+                    if (GetValue(actKey, PANEL_TREESTATE_REG, REG_SZ, treeState, SAL_TREE_STATE_MAX + 1))
+                        panel->TreeLoadMemory(treeState);
+                    free(treeState);
+                }
             }
             if (GetValue(actKey, PANEL_REVERSE_REG, REG_DWORD, &value, sizeof(DWORD)))
                 panel->ReverseSort = value;
@@ -2880,6 +2930,15 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                     GetValue(tabKey, PANEL_PATH_REG, REG_SZ, rec.Location, SAL_TAB_LOCATION_MAX);
                     if (GetValue(tabKey, PANEL_VIEW_REG, REG_DWORD, &value, sizeof(DWORD)))
                         rec.ViewTemplateIndex = value;
+                    if (GetValue(tabKey, PANEL_TREE_REG, REG_DWORD, &value, sizeof(DWORD)) && value == 1)
+                        rec.ViewTemplateIndex = 0; // feature 454
+                    char* tabTreeState = (char*)malloc(SAL_TREE_STATE_MAX + 1);
+                    if (tabTreeState != NULL &&
+                        !GetValue(tabKey, PANEL_TREESTATE_REG, REG_SZ, tabTreeState, SAL_TREE_STATE_MAX + 1))
+                    {
+                        free(tabTreeState);
+                        tabTreeState = NULL;
+                    }
                     if (GetValue(tabKey, PANEL_SORT_REG, REG_DWORD, &value, sizeof(DWORD)))
                         rec.SortType = value;
                     if (GetValue(tabKey, PANEL_REVERSE_REG, REG_DWORD, &value, sizeof(DWORD)))
@@ -2889,7 +2948,10 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                     GetValue(tabKey, PANEL_FILTER, REG_SZ, rec.FilterMasks, SAL_TAB_FILTER_MAX);
                     CloseKey(tabKey);
                     if (!SalTabRecordClamp(&rec, stAttr))
+                    {
+                        free(tabTreeState);
                         continue; // an unusable record is dropped
+                    }
                     CPanelTab* tab;
                     if (first) // the panel's first tab keeps its (still empty) history
                     {
@@ -2904,7 +2966,11 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                     {
                         tab->ResetSession();
                         tab->Visited = FALSE; // opened when first activated
+                        free(tab->TreeState);
+                        tab->TreeState = tabTreeState; // feature 454
                     }
+                    else
+                        free(tabTreeState);
                 }
                 CloseKey(tabsKey);
                 DWORD active = 0;
@@ -3837,6 +3903,29 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
             BOOL browserKeysFound = GetValue(actKey, CONFIG_PANELTABSBROWSERKEYS_REG, REG_DWORD,
                                              &Configuration.PanelTabsBrowserKeys, sizeof(DWORD));
             Configuration.PanelTabsBrowserKeys = Configuration.PanelTabsBrowserKeys ? TRUE : FALSE;
+            // feature 454: the Tree view; absent "Tree Indent Chars" = a configuration written before
+            // the Tree View page was inserted (its remembered page is mapped below)
+            DWORD treeValue;
+            BOOL treeKeysFound = GetValue(actKey, CONFIG_TREEINDENT_REG, REG_DWORD, &treeValue, sizeof(DWORD));
+            if (treeKeysFound)
+                Configuration.TreeIndentChars = SalTreeClampIndent((int)treeValue);
+            if (GetValue(actKey, CONFIG_TREEGUIDES_REG, REG_DWORD, &treeValue, sizeof(DWORD)))
+                Configuration.TreeIndentGuides = treeValue ? TRUE : FALSE;
+            if (GetValue(actKey, CONFIG_TREEREMEMBER_REG, REG_DWORD, &treeValue, sizeof(DWORD)))
+                Configuration.TreeRememberExpansion = treeValue ? TRUE : FALSE;
+            if (GetValue(actKey, CONFIG_TREELIMIT_REG, REG_DWORD, &treeValue, sizeof(DWORD)))
+                Configuration.TreeExpandLimit = SalTreeClampLimit((int)treeValue);
+            if (GetValue(actKey, CONFIG_TREEEXCLUDE_REG, REG_SZ, Configuration.TreeExcludeMasks.GetWritableMasksString(), MAX_PATH))
+            {
+                int treeErrPos;
+                if (!Configuration.TreeExcludeMasks.PrepareMasks(treeErrPos))
+                {
+                    Configuration.TreeExcludeMasks.SetMasksString(""); // an invalid stored value hides nothing
+                    Configuration.TreeExcludeMasks.PrepareMasks(treeErrPos);
+                }
+            }
+            if (GetValue(actKey, CONFIG_TREESHOWEXCLUDED_REG, REG_DWORD, &treeValue, sizeof(DWORD)))
+                Configuration.TreeShowExcluded = treeValue ? TRUE : FALSE;
             GetValue(actKey, CONFIG_SINGLECLICK_REG, REG_DWORD,
                      &Configuration.SingleClick, sizeof(DWORD));
             //      GetValue(actKey, CONFIG_SHOWTIPOFTHEDAY_REG, REG_DWORD,
@@ -4225,6 +4314,8 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                          &Configuration.LastFocusedPage, sizeof(DWORD)) &&
                 !browserKeysFound) // feature 312: the same page as before the Tabs page was inserted
                 Configuration.LastFocusedPage = SalCfgPageIndexFrom311(Configuration.LastFocusedPage);
+            if (!treeKeysFound) // feature 454: the same page as before the Tree View page was inserted
+                Configuration.LastFocusedPage = SalCfgPageIndexFrom453(Configuration.LastFocusedPage);
             GetValue(actKey, CONFIG_CONFIGURATION_HEIGHT, REG_DWORD,
                      &Configuration.ConfigurationHeight, sizeof(DWORD));
             GetValue(actKey, CONFIG_VIEWANDEDITEXPAND, REG_DWORD,

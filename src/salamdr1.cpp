@@ -275,6 +275,7 @@ HFONT Font = NULL;
 HFONT FontUL = NULL;
 LOGFONT LogFont;
 int FontCharHeight = 0;
+int FontCharAvgWidth = 7; // feature 454
 
 HFONT EnvFont = NULL;
 HFONT EnvFontUL = NULL;
@@ -476,6 +477,7 @@ DWORD EnablerShowProperties = FALSE;
 DWORD EnablerItemsContextMenu = FALSE;
 DWORD EnablerOpenActiveFolder = FALSE;
 DWORD EnablerPermissions = FALSE;
+DWORD EnablerCompareDirs = TRUE; // feature 454
 
 COLORREF* CurrentColors = SalamanderColors;
 

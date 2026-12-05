@@ -1,0 +1,440 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#pragma once
+
+//*****************************************************************************
+//
+// saltreeview.h
+//
+// Feature 454 (the panel's Tree view, Alt+1): the pure rules of the tree,
+// header-only, checked by saltests (TestTreeView454).
+//
+// A tree row is an ordinary panel item whose name is its path relative to the
+// tree's root ("src\app\main.cpp"; separator '\', never a leading, trailing or
+// doubled one). Depth, parent and the last component are derived from that
+// name. Names are WTF-8 (feature 066); "the same name" is the file system's
+// rule (feature 092) - compared component by component with
+// SalNameOrderEqualCI, never by a byte-length guard.
+//
+//*****************************************************************************
+
+#include <string>
+#include <vector>
+#include <unordered_map>
+#include <algorithm>
+
+#include "salnameorder.h"
+
+#define SAL_TREE_INDENT_MIN 1
+#define SAL_TREE_INDENT_MAX 12
+#define SAL_TREE_INDENT_DEFAULT 4
+#define SAL_TREE_LIMIT_MIN 100
+#define SAL_TREE_LIMIT_MAX 100000
+#define SAL_TREE_LIMIT_DEFAULT 5000
+#define SAL_TREE_ROOTS_MAX 10        // roots remembered per tab (FR-022)
+#define SAL_TREE_STATE_MAX 32768     // bytes of one stored "Tree State" value
+#define SAL_TREE_STATE_RECORD '|'    // separates root records (never in a file name)
+#define SAL_TREE_STATE_FIELD '\x1F'  // separates fields of a record (never in a file name)
+#define SAL_TREE_CFG_PAGE_INSERTED 14 // index of the Tree View configuration page
+
+// number of '\' in a relative name = its depth (0 = a child of the root)
+inline int SalTreeDepth(const char* rel, int len)
+{
+    int d = 0;
+    for (int i = 0; i < len; i++)
+        if (rel[i] == '\\')
+            d++;
+    return d;
+}
+
+// length of the parent part of a relative name (without the separator); 0 = the root
+inline int SalTreeParentLen(const char* rel, int len)
+{
+    for (int i = len - 1; i >= 0; i--)
+        if (rel[i] == '\\')
+            return i;
+    return 0;
+}
+
+// the last component of a relative name; '*compLen' receives its length
+inline const char* SalTreeLastComponent(const char* rel, int len, int* compLen)
+{
+    int start = 0;
+    for (int i = len - 1; i >= 0; i--)
+    {
+        if (rel[i] == '\\')
+        {
+            start = i + 1;
+            break;
+        }
+    }
+    if (compLen != NULL)
+        *compLen = len - start;
+    return rel + start;
+}
+
+// pixels of one indentation level: 'chars' average characters of the panel font,
+// never narrower than a small icon + 2 px (FR-006); 'chars' is clamped to 1..12
+inline int SalTreeIndentPx(int chars, int avgCharW, int smallIcon)
+{
+    if (chars < SAL_TREE_INDENT_MIN)
+        chars = SAL_TREE_INDENT_MIN;
+    if (chars > SAL_TREE_INDENT_MAX)
+        chars = SAL_TREE_INDENT_MAX;
+    int px = chars * (avgCharW > 0 ? avgCharW : 1);
+    int floorPx = smallIcon + 2;
+    return px < floorPx ? floorPx : px;
+}
+
+inline int SalTreeClampIndent(int chars)
+{
+    return chars < SAL_TREE_INDENT_MIN ? SAL_TREE_INDENT_DEFAULT : chars > SAL_TREE_INDENT_MAX ? SAL_TREE_INDENT_MAX
+                                                                                              : chars;
+}
+
+inline int SalTreeClampLimit(int limit)
+{
+    return limit < SAL_TREE_LIMIT_MIN ? SAL_TREE_LIMIT_MIN : limit > SAL_TREE_LIMIT_MAX ? SAL_TREE_LIMIT_MAX
+                                                                                        : limit;
+}
+
+// TRUE when 'rel' lies strictly under 'folder' ("a\b" is under "a"; "ab" is not);
+// an empty 'folder' is the root: every non-empty name is under it
+inline BOOL SalTreeIsUnder(const char* rel, int relLen, const char* folder, int folderLen)
+{
+    if (folderLen == 0)
+        return relLen > 0;
+    if (relLen <= folderLen || rel[folderLen] != '\\')
+        return FALSE;
+    // the names of one panel listing spell a parent the same way: byte equality is
+    // the identity here (both come from the same folder's listing)
+    return memcmp(rel, folder, folderLen) == 0;
+}
+
+// TRUE when 'a' and 'b' are items of one folder (the selection rule, FR-032)
+inline BOOL SalTreeSameFolder(const char* a, int aLen, const char* b, int bLen)
+{
+    int pa = SalTreeParentLen(a, aLen);
+    int pb = SalTreeParentLen(b, bLen);
+    return pa == pb && memcmp(a, b, pa) == 0;
+}
+
+// splits an absolute or relative path into its components (empty ones skipped)
+inline void SalTreeSplit(const char* path, std::vector<std::string>* comps)
+{
+    comps->clear();
+    const char* s = path;
+    while (*s != 0)
+    {
+        const char* e = s;
+        while (*e != 0 && *e != '\\' && *e != '/')
+            e++;
+        if (e > s)
+            comps->push_back(std::string(s, e - s));
+        s = (*e != 0) ? e + 1 : e;
+    }
+}
+
+// reveal or re-root (FR-021): when 'target' is 'root' or lies under it by whole
+// components (the file system's name rule), returns TRUE and the relative path
+// in '*rel' (empty = the root itself); otherwise FALSE (the tree re-roots)
+inline BOOL SalTreeRelOfPath(const char* root, const char* target, std::string* rel)
+{
+    rel->clear();
+    std::vector<std::string> r, t;
+    SalTreeSplit(root, &r);
+    SalTreeSplit(target, &t);
+    if (r.empty() || t.size() < r.size())
+        return FALSE;
+    // a UNC root "\\server\share" and a drive "C:" must agree on their kind
+    BOOL rUnc = root[0] == '\\' && root[1] == '\\';
+    BOOL tUnc = target[0] == '\\' && target[1] == '\\';
+    if (rUnc != tUnc)
+        return FALSE;
+    for (size_t i = 0; i < r.size(); i++)
+    {
+        if (!SalNameOrderEqualCI(r[i].c_str(), (int)r[i].size(), t[i].c_str(), (int)t[i].size()))
+            return FALSE;
+    }
+    for (size_t i = r.size(); i < t.size(); i++)
+    {
+        if (t[i] == "." || t[i] == "..")
+        {
+            rel->clear();
+            return FALSE;
+        }
+        if (!rel->empty())
+            rel->push_back('\\');
+        rel->append(t[i]);
+    }
+    return TRUE;
+}
+
+// the folder (relative, "" = root) new items go to (FR-033): a focused folder,
+// else the focused file's folder, else (nothing focused or "..") the root
+inline std::string SalTreeTargetFolder(const char* focusRel, int focusLen, BOOL focusIsDir, BOOL focusIsUpDir)
+{
+    if (focusRel == NULL || focusLen <= 0 || focusIsUpDir)
+        return std::string();
+    if (focusIsDir)
+        return std::string(focusRel, focusLen);
+    return std::string(focusRel, SalTreeParentLen(focusRel, focusLen));
+}
+
+// a stored relative name is usable: not empty, not absolute, no empty, "." or ".."
+// component, no ':' (drive) and no separator at either end
+inline BOOL SalTreeRelValid(const char* rel)
+{
+    if (rel == NULL || rel[0] == 0 || rel[0] == '\\' || rel[0] == '/')
+        return FALSE;
+    const char* s = rel;
+    while (TRUE)
+    {
+        const char* e = s;
+        while (*e != 0 && *e != '\\')
+        {
+            if (*e == ':' || *e == '/' || *e == SAL_TREE_STATE_FIELD || *e == SAL_TREE_STATE_RECORD)
+                return FALSE;
+            e++;
+        }
+        int n = (int)(e - s);
+        if (n == 0 || (n == 1 && s[0] == '.') || (n == 2 && s[0] == '.' && s[1] == '.'))
+            return FALSE;
+        if (*e == 0)
+            return TRUE;
+        s = e + 1;
+    }
+}
+
+//*****************************************************************************
+// display order (data-model.md section 3)
+
+struct CSalTreeOrderItem
+{
+    const char* Name; // relative name
+    int Len;
+    BOOL IsDir;
+    BOOL IsUpDir; // ".." (always first)
+};
+
+// 'siblingLess(i, j)' orders two items of the same folder and kind (indexes into
+// 'items'); the result 'order' lists item indexes in display order: "..", then
+// depth-first per folder: its folders, each followed by its subtree, then its
+// files; an item whose parent is not shown is appended at the end
+template <class LESS>
+void SalTreeBuildOrder(const std::vector<CSalTreeOrderItem>& items, LESS siblingLess, std::vector<int>* order)
+{
+    order->clear();
+    int n = (int)items.size();
+    order->reserve(n);
+    std::vector<int> idx;
+    idx.reserve(n);
+    for (int i = 0; i < n; i++)
+    {
+        if (items[i].IsUpDir)
+            order->push_back(i);
+        else
+            idx.push_back(i);
+    }
+    // group by parent (bytes), folders before files, then the panel's sibling order
+    std::stable_sort(idx.begin(), idx.end(), [&](int a, int b)
+                     {
+                         const CSalTreeOrderItem& x = items[a];
+                         const CSalTreeOrderItem& y = items[b];
+                         int px = SalTreeParentLen(x.Name, x.Len);
+                         int py = SalTreeParentLen(y.Name, y.Len);
+                         int m = px < py ? px : py;
+                         int c = memcmp(x.Name, y.Name, m);
+                         if (c != 0)
+                             return c < 0;
+                         if (px != py)
+                             return px < py;
+                         if (x.IsDir != y.IsDir)
+                             return x.IsDir != FALSE;
+                         return siblingLess(a, b) ? true : false;
+                     });
+    // parent -> [first, last) in 'idx'
+    std::unordered_map<std::string, std::pair<int, int>> groups;
+    for (int k = 0; k < (int)idx.size();)
+    {
+        const CSalTreeOrderItem& it = items[idx[k]];
+        int p = SalTreeParentLen(it.Name, it.Len);
+        int e = k + 1;
+        while (e < (int)idx.size())
+        {
+            const CSalTreeOrderItem& it2 = items[idx[e]];
+            if (SalTreeParentLen(it2.Name, it2.Len) != p || memcmp(it2.Name, it.Name, p) != 0)
+                break;
+            e++;
+        }
+        groups[std::string(it.Name, p)] = std::make_pair(k, e);
+        k = e;
+    }
+    std::vector<char> placed(n, 0);
+    for (int i = 0; i < (int)order->size(); i++)
+        placed[(*order)[i]] = 1;
+    // explicit stack of (group cursor, group end) - deep trees never recurse
+    std::vector<std::pair<int, int>> stack;
+    auto root = groups.find(std::string());
+    if (root != groups.end())
+        stack.push_back(root->second);
+    while (!stack.empty())
+    {
+        std::pair<int, int>& top = stack.back();
+        if (top.first >= top.second)
+        {
+            stack.pop_back();
+            continue;
+        }
+        int item = idx[top.first++];
+        order->push_back(item);
+        placed[item] = 1;
+        if (items[item].IsDir)
+        {
+            auto g = groups.find(std::string(items[item].Name, items[item].Len));
+            if (g != groups.end())
+                stack.push_back(g->second);
+        }
+    }
+    for (int k = 0; k < (int)idx.size(); k++) // orphans (not expected after a consistent rebuild)
+        if (!placed[idx[k]])
+            order->push_back(idx[k]);
+}
+
+//*****************************************************************************
+// the remembered roots of a tab (data-model.md section 5)
+
+struct CSalTreeRootState
+{
+    std::string Root;                  // absolute path of the root (as the panel shows it)
+    std::string Focus;                 // focused relative name ("" = none)
+    std::vector<std::string> Expanded; // expanded relative names
+};
+
+class CSalTreeStateList
+{
+public:
+    std::vector<CSalTreeRootState> Roots; // newest first, at most SAL_TREE_ROOTS_MAX
+
+    static BOOL SameRoot(const std::string& a, const std::string& b)
+    {
+        std::string rel;
+        return SalTreeRelOfPath(a.c_str(), b.c_str(), &rel) && rel.empty();
+    }
+
+    const CSalTreeRootState* Find(const char* root) const
+    {
+        for (size_t i = 0; i < Roots.size(); i++)
+            if (SameRoot(Roots[i].Root, root))
+                return &Roots[i];
+        return NULL;
+    }
+
+    // stores 'st' as the newest record (replacing one of the same root), keeps at most 10
+    void Put(const CSalTreeRootState& st)
+    {
+        for (size_t i = 0; i < Roots.size(); i++)
+        {
+            if (SameRoot(Roots[i].Root, st.Root))
+            {
+                Roots.erase(Roots.begin() + i);
+                break;
+            }
+        }
+        Roots.insert(Roots.begin(), st);
+        if (Roots.size() > SAL_TREE_ROOTS_MAX)
+            Roots.resize(SAL_TREE_ROOTS_MAX);
+    }
+
+    void Clear() { Roots.clear(); }
+
+    // "1|root\x1Ffocus\x1Fexp1\x1Fexp2|root2..." of at most 'cap' bytes: shallow
+    // expanded entries first; an entry that does not fit is dropped whole, a root
+    // record whose root and focus do not fit is dropped whole (with the older ones)
+    std::string Serialize(size_t cap = SAL_TREE_STATE_MAX) const
+    {
+        std::string out = "1";
+        for (size_t i = 0; i < Roots.size(); i++)
+        {
+            const CSalTreeRootState& st = Roots[i];
+            if (st.Root.empty())
+                continue;
+            std::string rec;
+            rec.push_back(SAL_TREE_STATE_RECORD);
+            rec += st.Root;
+            rec.push_back(SAL_TREE_STATE_FIELD);
+            if (SalTreeRelValid(st.Focus.c_str()))
+                rec += st.Focus;
+            if (out.size() + rec.size() > cap)
+                break;
+            std::vector<std::string> exp = st.Expanded;
+            std::stable_sort(exp.begin(), exp.end(), [](const std::string& a, const std::string& b)
+                             { return SalTreeDepth(a.c_str(), (int)a.size()) < SalTreeDepth(b.c_str(), (int)b.size()); });
+            for (size_t k = 0; k < exp.size(); k++)
+            {
+                if (!SalTreeRelValid(exp[k].c_str()))
+                    continue;
+                if (out.size() + rec.size() + 1 + exp[k].size() > cap)
+                    continue; // dropped whole
+                rec.push_back(SAL_TREE_STATE_FIELD);
+                rec += exp[k];
+            }
+            out += rec;
+        }
+        return out;
+    }
+
+    // parses a stored value; unknown versions and invalid entries are skipped
+    void Parse(const char* s)
+    {
+        Roots.clear();
+        if (s == NULL || s[0] != '1' || (s[1] != 0 && s[1] != SAL_TREE_STATE_RECORD))
+            return;
+        const char* p = s + 1;
+        while (*p == SAL_TREE_STATE_RECORD && Roots.size() < SAL_TREE_ROOTS_MAX)
+        {
+            p++;
+            const char* e = p;
+            while (*e != 0 && *e != SAL_TREE_STATE_RECORD)
+                e++;
+            std::string rec(p, e - p);
+            p = e;
+            std::vector<std::string> f;
+            size_t a = 0;
+            while (TRUE)
+            {
+                size_t b = rec.find(SAL_TREE_STATE_FIELD, a);
+                f.push_back(rec.substr(a, b == std::string::npos ? std::string::npos : b - a));
+                if (b == std::string::npos)
+                    break;
+                a = b + 1;
+            }
+            CSalTreeRootState st;
+            st.Root = f[0];
+            // an absolute root only: "C:\..." or "\\server\share..."
+            BOOL abs = (st.Root.size() >= 2 && st.Root[1] == ':') ||
+                       (st.Root.size() >= 3 && st.Root[0] == '\\' && st.Root[1] == '\\');
+            if (!abs)
+                continue;
+            if (f.size() > 1 && SalTreeRelValid(f[1].c_str()))
+                st.Focus = f[1];
+            for (size_t k = 2; k < f.size(); k++)
+                if (SalTreeRelValid(f[k].c_str()))
+                    st.Expanded.push_back(f[k]);
+            BOOL dup = FALSE;
+            for (size_t k = 0; k < Roots.size(); k++)
+                if (SameRoot(Roots[k].Root, st.Root))
+                    dup = TRUE;
+            if (!dup)
+                Roots.push_back(st);
+        }
+    }
+};
+
+// feature 454: the Tree View page was inserted after Views (index 14); a page index
+// remembered by a configuration without the tree values points one page too early
+inline int SalCfgPageIndexFrom453(int index)
+{
+    return index < SAL_TREE_CFG_PAGE_INSERTED ? index : index + 1;
+}

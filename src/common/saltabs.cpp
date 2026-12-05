@@ -29,7 +29,7 @@ BOOL SalTabRecordClamp(CSalTabRecord* rec, int maxSortType)
         return FALSE;
     if (rec->SortType < 0 || rec->SortType > maxSortType)
         rec->SortType = 0;
-    if (rec->ViewTemplateIndex < 1)
+    if (rec->ViewTemplateIndex < 0 || rec->ViewTemplateIndex > 9) // feature 454: 0 is the Tree view
         rec->ViewTemplateIndex = 2;
     rec->ReverseSort = rec->ReverseSort ? TRUE : FALSE;
     rec->FilterEnabled = rec->FilterEnabled ? TRUE : FALSE;

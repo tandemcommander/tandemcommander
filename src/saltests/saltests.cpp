@@ -88,6 +88,7 @@
 #include "salviewrefresh.h"   // feature 430
 #include "salregroot.h"       // feature 263
 #include "salfolderpick.h"    // feature 453
+#include "saltreeview.h"      // feature 454
 #include "salcfgmigrate.h"    // feature 343
 #include "salexiforient.h"    // feature 267
 #include "salumbalance.h"     // feature 268
@@ -2161,10 +2162,14 @@ static void TestPanelTabs078()
         CHECK(!SalTabRecordClamp(&rec, 5)); // empty location -> dropped
         lstrcpynA(rec.Location, "D:\\Work", sizeof(rec.Location));
         rec.SortType = 9;
-        rec.ViewTemplateIndex = 0;
+        rec.ViewTemplateIndex = -1;
         rec.FilterMasks[0] = 0;
         CHECK(SalTabRecordClamp(&rec, 5));
         CHECK(rec.SortType == 0 && rec.ViewTemplateIndex == 2 && strcmp(rec.FilterMasks, "*.*") == 0);
+        rec.ViewTemplateIndex = 0; // feature 454: the Tree view is kept
+        CHECK(SalTabRecordClamp(&rec, 5) && rec.ViewTemplateIndex == 0);
+        rec.ViewTemplateIndex = 10;
+        CHECK(SalTabRecordClamp(&rec, 5) && rec.ViewTemplateIndex == 2);
         rec.SortType = 5;
         rec.ViewTemplateIndex = 7;
         CHECK(SalTabRecordClamp(&rec, 5) && rec.SortType == 5 && rec.ViewTemplateIndex == 7);
@@ -30173,6 +30178,201 @@ static std::wstring Parents453(const WCHAR* start)
     return all;
 }
 
+//*****************************************************************************
+// feature 454: the pure rules of the panel's Tree view
+
+static std::string Order454(const char* const* names, int count)
+{
+    std::vector<CSalTreeOrderItem> items;
+    for (int i = 0; i < count; i++)
+    {
+        CSalTreeOrderItem it;
+        const char* n = names[i];
+        BOOL dir = n[0] == '+';
+        if (dir)
+            n++;
+        it.Name = n;
+        it.Len = (int)strlen(n);
+        it.IsDir = dir || strcmp(n, "..") == 0;
+        it.IsUpDir = strcmp(n, "..") == 0;
+        items.push_back(it);
+    }
+    std::vector<int> order;
+    SalTreeBuildOrder(items, [&](int a, int b)
+                      {
+                          int la, lb;
+                          const char* x = SalTreeLastComponent(items[a].Name, items[a].Len, &la);
+                          const char* y = SalTreeLastComponent(items[b].Name, items[b].Len, &lb);
+                          return SalNameOrderCompareCI(x, la, y, lb) < 0;
+                      },
+                      &order);
+    std::string out;
+    for (size_t i = 0; i < order.size(); i++)
+    {
+        if (i > 0)
+            out += ",";
+        out += items[order[i]].Name;
+    }
+    return out;
+}
+
+static void TestTreeView454()
+{
+    int l;
+    // components
+    CHECK(SalTreeDepth("a", 1) == 0);
+    CHECK(SalTreeDepth("a\\b\\c", 5) == 2);
+    CHECK(SalTreeParentLen("a", 1) == 0);
+    CHECK(SalTreeParentLen("ab\\cd", 5) == 2);
+    CHECK(strcmp(SalTreeLastComponent("ab\\cd", 5, &l), "cd") == 0 && l == 2);
+    CHECK(strcmp(SalTreeLastComponent("x.txt", 5, &l), "x.txt") == 0 && l == 5);
+    CHECK(strcmp(SalTreeLastComponent("a\\b\\c.d", 7, &l), "c.d") == 0 && l == 3);
+    // indent: N average characters, clamped 1..12, never below a small icon + 2
+    CHECK(SalTreeIndentPx(4, 7, 16) == 28);
+    CHECK(SalTreeIndentPx(1, 7, 16) == 18);
+    CHECK(SalTreeIndentPx(0, 7, 16) == 18);  // clamped to 1
+    CHECK(SalTreeIndentPx(40, 7, 16) == 84); // clamped to 12
+    CHECK(SalTreeIndentPx(4, 11, 24) == 44); // 150 %
+    CHECK(SalTreeIndentPx(4, 14, 32) == 56); // 200 %
+    CHECK(SalTreeClampIndent(0) == 4 && SalTreeClampIndent(13) == 12 && SalTreeClampIndent(7) == 7);
+    CHECK(SalTreeClampLimit(5) == 100 && SalTreeClampLimit(999999) == 100000 && SalTreeClampLimit(5000) == 5000);
+    // under / same folder
+    CHECK(SalTreeIsUnder("a\\b", 3, "a", 1));
+    CHECK(!SalTreeIsUnder("ab", 2, "a", 1));
+    CHECK(!SalTreeIsUnder("ab\\c", 4, "a", 1));
+    CHECK(!SalTreeIsUnder("a", 1, "a", 1));
+    CHECK(SalTreeIsUnder("a", 1, "", 0));
+    CHECK(SalTreeSameFolder("x\\a", 3, "x\\b", 3));
+    CHECK(!SalTreeSameFolder("x\\a", 3, "y\\b", 3));
+    CHECK(SalTreeSameFolder("a", 1, "b", 1));
+    CHECK(!SalTreeSameFolder("a", 1, "x\\b", 3));
+    // reveal or re-root (whole components, the file system's name rule)
+    std::string rel;
+    CHECK(SalTreeRelOfPath("C:\\Proj", "C:\\Proj", &rel) && rel.empty());
+    CHECK(SalTreeRelOfPath("C:\\Proj", "c:\\proj\\Src\\a.cpp", &rel) && rel == "Src\\a.cpp");
+    CHECK(SalTreeRelOfPath("C:\\Proj\\", "C:\\Proj\\x\\", &rel) && rel == "x");
+    CHECK(SalTreeRelOfPath("C:\\", "C:\\Windows", &rel) && rel == "Windows");
+    CHECK(!SalTreeRelOfPath("C:\\Proj", "C:\\Project", &rel));
+    CHECK(!SalTreeRelOfPath("C:\\Proj", "C:\\", &rel));
+    CHECK(!SalTreeRelOfPath("C:\\Proj", "D:\\Proj\\a", &rel));
+    CHECK(!SalTreeRelOfPath("C:\\Proj", "C:\\Proj\\..\\x", &rel));
+    CHECK(SalTreeRelOfPath("\\\\srv\\share", "\\\\SRV\\Share\\d", &rel) && rel == "d");
+    CHECK(!SalTreeRelOfPath("\\\\srv\\share", "srv\\share\\d", &rel));
+    CHECK(SalTreeRelOfPath("C:\\\xC5\xBDlu\xC5\xA5", "C:\\\xC5\xBElu\xC5\xA5\\a", &rel) && rel == "a"); // Z-caron vs z-caron
+    // where new items go (FR-033)
+    CHECK(SalTreeTargetFolder("src\\app", 7, TRUE, FALSE) == "src\\app");
+    CHECK(SalTreeTargetFolder("src\\app\\m.cpp", 13, FALSE, FALSE) == "src\\app");
+    CHECK(SalTreeTargetFolder("m.cpp", 5, FALSE, FALSE) == "");
+    CHECK(SalTreeTargetFolder("..", 2, TRUE, TRUE) == "");
+    CHECK(SalTreeTargetFolder(NULL, 0, FALSE, FALSE) == "");
+    // stored relative names
+    CHECK(SalTreeRelValid("a\\b"));
+    CHECK(!SalTreeRelValid(""));
+    CHECK(!SalTreeRelValid("\\a"));
+    CHECK(!SalTreeRelValid("a\\"));
+    CHECK(!SalTreeRelValid("a\\\\b"));
+    CHECK(!SalTreeRelValid("a\\..\\b"));
+    CHECK(!SalTreeRelValid("."));
+    CHECK(!SalTreeRelValid("C:\\a"));
+    CHECK(!SalTreeRelValid("a|b"));
+    // display order: "..", folders each followed by its subtree, then files
+    {
+        const char* n[] = {"..", "z.txt", "+src", "+docs", "a.txt", "src\\b.cpp", "+src\\app", "src\\app\\m.cpp", "src\\A.cpp", "docs\\r.md"};
+        CHECK(Order454(n, 10) == "..,docs,docs\\r.md,src,src\\app,src\\app\\m.cpp,src\\A.cpp,src\\b.cpp,a.txt,z.txt");
+    }
+    {
+        const char* n[] = {"+b", "+a", "b\\x", "a\\y"}; // no ".." (root of a drive)
+        CHECK(Order454(n, 4) == "a,a\\y,b,b\\x");
+    }
+    {
+        const char* n[] = {"..", "+a", "q\\orphan"}; // an item whose parent is not shown goes last
+        CHECK(Order454(n, 3) == "..,a,q\\orphan");
+    }
+    {
+        // "a b" sorts before "a\x" by bytes but the subtree of "a" must follow "a" directly
+        const char* n[] = {"+a", "+a b", "a\\x", "a b\\y"};
+        CHECK(Order454(n, 4) == "a,a\\x,a b,a b\\y");
+    }
+    {
+        // deep chain: no recursion limit
+        std::vector<std::string> deep;
+        std::string cur;
+        for (int i = 0; i < 3000; i++)
+        {
+            if (i > 0)
+                cur += "\\";
+            cur += "d";
+            deep.push_back("+" + cur);
+        }
+        std::vector<const char*> ptrs;
+        for (size_t i = deep.size(); i-- > 0;)
+            ptrs.push_back(deep[i].c_str());
+        std::string o = Order454(ptrs.data(), (int)ptrs.size());
+        CHECK(o.substr(0, 6) == "d,d\\d,");
+        CHECK((int)std::count(o.begin(), o.end(), ',') == 2999);
+    }
+    // the remembered roots: LRU of 10, serialisation, caps, parse
+    {
+        CSalTreeStateList list;
+        for (int i = 0; i < 11; i++)
+        {
+            CSalTreeRootState st;
+            char root[32];
+            sprintf_s(root, "C:\\r%d", i);
+            st.Root = root;
+            st.Focus = "f";
+            st.Expanded.push_back("a");
+            list.Put(st);
+        }
+        CHECK(list.Roots.size() == 10);
+        CHECK(list.Roots[0].Root == "C:\\r10");
+        CHECK(list.Find("C:\\r0") == NULL); // the oldest was evicted
+        CHECK(list.Find("c:\\R5") != NULL);
+        CSalTreeRootState again;
+        again.Root = "C:\\R3";
+        list.Put(again); // same root, other spelling: replaced, moved to the front
+        CHECK(list.Roots.size() == 10 && list.Roots[0].Root == "C:\\R3");
+        std::string ser = list.Serialize();
+        CSalTreeStateList back;
+        back.Parse(ser.c_str());
+        CHECK(back.Roots.size() == 10);
+        CHECK(back.Roots[1].Root == "C:\\r10" && back.Roots[1].Focus == "f" && back.Roots[1].Expanded.size() == 1);
+        CHECK(back.Serialize() == ser);
+    }
+    {
+        CSalTreeStateList list;
+        CSalTreeRootState st;
+        st.Root = "C:\\p";
+        st.Focus = "src\\m.cpp";
+        st.Expanded.push_back("src\\deep\\deeper");
+        st.Expanded.push_back("src");
+        st.Expanded.push_back("bad\\..\\x");
+        list.Put(st);
+        std::string ser = list.Serialize();
+        CHECK(ser == std::string("1|C:\\p\x1F" "src\\m.cpp\x1F" "src\x1F" "src\\deep\\deeper"));
+        // a cap that fits only the shallow entry: the deeper one is dropped whole
+        std::string capped = list.Serialize(strlen("1|C:\\p\x1F" "src\\m.cpp\x1F" "src") + 3);
+        CHECK(capped == std::string("1|C:\\p\x1F" "src\\m.cpp\x1F" "src"));
+        // a cap below the root record: nothing but the version
+        CHECK(list.Serialize(4) == "1");
+        CSalTreeStateList bad;
+        bad.Parse("2|C:\\p");
+        CHECK(bad.Roots.empty()); // unknown version
+        bad.Parse("1|relative\x1F" "a|C:\\ok\x1F" "..\x1F" "x\x1F" "\\abs");
+        CHECK(bad.Roots.size() == 1 && bad.Roots[0].Root == "C:\\ok" && bad.Roots[0].Focus.empty() &&
+              bad.Roots[0].Expanded.size() == 1 && bad.Roots[0].Expanded[0] == "x");
+        bad.Parse(NULL);
+        CHECK(bad.Roots.empty());
+        bad.Parse("1");
+        CHECK(bad.Roots.empty());
+    }
+    // configuration page remap
+    CHECK(SalCfgPageIndexFrom453(0) == 0);
+    CHECK(SalCfgPageIndexFrom453(13) == 13); // Views
+    CHECK(SalCfgPageIndexFrom453(14) == 15); // User Menu
+    CHECK(SalCfgPageIndexFrom453(28) == 29);
+}
+
 static void TestFolderPick453()
 {
     // accepted forms, normalized
@@ -30676,6 +30876,7 @@ int main(int argc, char** argv)
     TestMaskOptimize283();
     TestFolderShortcut286();
     TestFolderPick453();
+    TestTreeView454();
     TestFolderPickCom453();
     TestFolderPickShortcut453();
     TestFolderShortcutCut304();

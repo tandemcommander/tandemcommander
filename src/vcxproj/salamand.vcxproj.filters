@@ -153,6 +153,9 @@
     <ClCompile Include="..\fileswnb.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
+    <ClCompile Include="..\fileswnt.cpp">
+      <Filter>cpp</Filter>
+    </ClCompile>
     <ClCompile Include="..\filter.cpp">
       <Filter>cpp</Filter>
     </ClCompile>

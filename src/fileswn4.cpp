@@ -567,6 +567,18 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
     if (!(drawFlags & DRAWFLAG_KEEP_DIRTY))
         f->Dirty = 0;
 
+    // feature 454: a tree row starts with its indentation, indent guides and expander; the rest of
+    // the row (icon, name, columns) is drawn after it, the Name column keeps its total width
+    int treePrefix = TreePrefixWidth(itemIndex);
+    if (treePrefix > 0)
+    {
+        if ((drawFlags & DRAWFLAG_MASK) == 0)
+            TreePaintPrefix(hDC, itemIndex, rect.left, &rect, drawFlags);
+        rect.left += treePrefix;
+        if (drawFlags & DRAWFLAG_SELFOC_CHANGE)
+            cacheValidWidth = treePrefix;
+    }
+
     TransferAssocIndex = -2; // we haven't looked up the extension for the drawn item in Associations yet
 
     //*****************************************
@@ -604,6 +616,10 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
         if (drawFlags & DRAWFLAG_SELFOC_CHANGE)
             cacheValidWidth += 1 + IconSizes[ICONSIZE_16] + 1;
     }
+    // feature 454: from here on a tree row is drawn as a name of its own folder (the icon above was
+    // looked up by the whole relative name); the copy shares the item's strings and flags
+    CFileData treeTmp;
+    f = TreeDisplayData(f, &treeTmp);
 
     BOOL showCaret = FALSE;
     if (!(drawFlags & DRAWFLAG_ICON_ONLY))
@@ -645,7 +661,9 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
             showCaret = TRUE;
         }
 
-        int nameWidth = Columns[0].Width;
+        int nameWidth = Columns[0].Width - treePrefix; // feature 454: the indentation is part of the Name column
+        if (nameWidth < 0)
+            nameWidth = 0;
 
         r.left = x + 1 + IconSizes[ICONSIZE_16] + 1;
         r.right = x + nameWidth;
@@ -833,7 +851,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
         }
         x += nameWidth;
         if (drawFlags & DRAWFLAG_SELFOC_CHANGE)
-            cacheValidWidth = nameWidth;
+            cacheValidWidth = treePrefix + nameWidth;
         // if FullRowSelect is off and we draw only dirty items or only focus/select changed,
         // skip drawing the remaining columns - nothing changed there
         if (GetViewMode() == vmDetailed && (fullRowHighlight || Configuration.FullRowSelect ||

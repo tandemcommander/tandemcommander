@@ -74,6 +74,16 @@ void CFilesWindow::Execute(int index)
                 Panel->QFFinishDeferredPaint();
         }
     } qfDeferredPaint;
+    // feature 454 (FR-012, FR-020): in a tree Enter and a double-click expand or collapse a folder
+    // row; ".." goes one level up with the old root expanded and focused
+    if (IsTreeActive() && index < Dirs->Count)
+    {
+        if (index == 0 && strcmp(Dirs->At(0).Name, "..") == 0)
+            TreeGoUp();
+        else
+            TreeToggle(index);
+        return;
+    }
     if (QuickSearchMode && QFMode && QFActive && index < Dirs->Count)
     {
         // feature 244: a directory opens: the full listing is back before its position (top index,
@@ -338,10 +348,28 @@ void CFilesWindow::Execute(int index)
             if (!SalPathAppend(fullPath, fileName, SAL_MAX_PATH_UTF8)) // long-path capable (feature 010)
                 fullPath[0] = 0;
 
+            // feature 454 (FR-030): a tree row is opened in its own folder by its own name (the shell
+            // binds the name to the folder - a multi-level name would be a multi-level PIDL), which is
+            // also the working folder of what it starts
+            const char* assocPath = GetPath();
+            const char* assocName = fileName;
+            int treeSkip = TreeNameSkip(file);
+            if (treeSkip > 0 && fileName == file->Name)
+            {
+                if (!TreeItemFolder(file, path, SAL_MAX_PATH_UTF8))
+                {
+                    SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    EndStopRefresh();
+                    return;
+                }
+                assocPath = path;
+                assocName = file->Name + treeSkip;
+            }
+
             // launch of the default context menu item (association)
             HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
             MainWindow->SetDefaultDirectories(); // to ensure the launching process inherits the correct current directories
-            ExecuteAssociation(GetListBoxHWND(), GetPath(), fileName);
+            ExecuteAssociation(GetListBoxHWND(), assocPath, assocName);
 
             // we add the file to history
             if (fullPath[0] != 0)
@@ -1066,6 +1094,8 @@ void CFilesWindow::ToggleHeaderLine()
 
 int CFilesWindow::GetViewTemplateIndex()
 {
+    if (TreeWanted)
+        return 0; // feature 454 (D2): Tree is chosen, an archive / plug-in FS shows Detailed meanwhile
     return (int)(ViewTemplate - MainWindow->ViewTemplates.Items);
 }
 
@@ -1082,11 +1112,11 @@ int CFilesWindow::GetNextTemplateIndex(BOOL forward, BOOL wrap)
             if (forward)
             {
                 if (newIndex > 9)
-                    newIndex = 1; // the edge item was empty; jump to the other end of the list
+                    newIndex = 0; // the edge item was empty; jump to the other end of the list (feature 454: Tree is 0)
             }
             else
             {
-                if (newIndex < 1)
+                if (newIndex < 0)
                     newIndex = 9; // the edge item was empty; jump to the other end of the list
             }
         }
@@ -1099,7 +1129,7 @@ int CFilesWindow::GetNextTemplateIndex(BOOL forward, BOOL wrap)
             }
             else
             {
-                if (newIndex < 1)
+                if (newIndex < 0)
                     newIndex = oldIndex; // the edge item was empty; return to the last valid one
             }
         }
@@ -1110,7 +1140,7 @@ int CFilesWindow::GetNextTemplateIndex(BOOL forward, BOOL wrap)
 BOOL CFilesWindow::IsViewTemplateValid(int templateIndex)
 {
     CALL_STACK_MESSAGE2("CFilesWindow::IsViewTemplateValid(%d)", templateIndex);
-    if (templateIndex < 1) // tree is not supported yet
+    if (templateIndex < 0 || templateIndex > 9) // feature 454: 0 is the Tree view
         return FALSE;
     CViewTemplate* newTemplate = &Parent->ViewTemplates.Items[templateIndex];
     if (lstrlen(newTemplate->Name) == 0)
@@ -1125,8 +1155,17 @@ BOOL CFilesWindow::SelectViewTemplate(int templateIndex, BOOL canRefreshPath,
     CALL_STACK_MESSAGE5("CFilesWindow::SelectViewTemplate(%d, %d, %d, 0x%X)", templateIndex,
                         canRefreshPath, calledFromPluginBeforeListing, columnValidMask);
 
-    if (templateIndex == 0)
+    if (templateIndex < 0 || templateIndex > 9)
         return FALSE;
+    // feature 454 (D2): Tree is a view of a disk; an archive or a plug-in FS shows Detailed while
+    // Tree stays the panel's choice (TreeWanted), the next disk listing shows the tree again
+    if (templateIndex == 0 && !Is(ptDisk))
+    {
+        TreeWanted = TRUE;
+        templateIndex = 2;
+    }
+    else if (!calledFromPluginBeforeListing && templateIndex != GetViewTemplateIndex())
+        TreeWanted = FALSE; // the user chose another view
     CViewTemplate* newTemplate = &Parent->ViewTemplates.Items[templateIndex];
     if (lstrlen(newTemplate->Name) == 0)
     {
@@ -1134,6 +1173,9 @@ BOOL CFilesWindow::SelectViewTemplate(int templateIndex, BOOL canRefreshPath,
         templateIndex = 2;
         newTemplate = &Parent->ViewTemplates.Items[templateIndex];
     }
+    BOOL wasTree = IsTreeActive();
+    if (wasTree && newTemplate != &Parent->ViewTemplates.Items[0])
+        TreeLeave(); // the nested rows go, the flat listing of the panel path stays
 
     CViewModeEnum oldViewMode = GetViewMode();
     if (!calledFromPluginBeforeListing || ViewTemplate != newTemplate)
@@ -1219,6 +1261,13 @@ BOOL CFilesWindow::SelectViewTemplate(int templateIndex, BOOL canRefreshPath,
     if (oldViewMode != GetViewMode())
         TopIndexMem.Clear();
 
+    // feature 454: the tree starts on the flat listing it already has; a remembered expansion of
+    // this root is read by a refresh
+    if (!wasTree && IsTreeActive())
+        TreeEnter(canRefreshPath);
+    else if (wasTree != IsTreeActive())
+        SnoopTreeWatch();
+
     return TRUE;
 }
 
@@ -1296,7 +1345,10 @@ void CFilesWindow::ItemFocused(int index)
                 textLen = nextLen;
             }
         }
-        if (done)
+        char treeNote[1000];
+        if (TreeRowNoteText(index, treeNote, (int)sizeof(treeNote))) // feature 454: why it is not expanded
+            StatusLine->SetText(treeNote);
+        else if (done)
         {
             if (StatusLine->SetText(text))
                 StatusLine->SetSubTexts(varPlacements, varPlacementsCount);
@@ -1304,6 +1356,7 @@ void CFilesWindow::ItemFocused(int index)
         if (heapText != NULL)
             free(heapText);
     }
+    TreeFocusChanged(); // feature 454: the indent guide of the focused row's folder
     QFStatusFallback();       // feature 244: with the directory line hidden, the search shows here
     IdleRefreshStates = TRUE; // we force state-variables check on next Idle
 }
@@ -1878,6 +1931,33 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
         return FALSE;
     }
     path = backup;
+
+    // feature 454 (FR-021): a folder or file below the root of a shown tree is revealed in place -
+    // its ancestors expand and it gets the focus; no new listing, no history entry. Outside the root
+    // (or when it is not listed) the path changes as always and the tree re-roots there
+    if (!isRefresh && IsTreeActive() && TreeReveal(path, suggestedFocusName))
+        return TRUE;
+    // feature 454 (FR-023): leaving an archive (or a plug-in FS) the panel showed instead of its tree
+    // to a folder below the tree's root: the tree comes back at its root with its expansion and
+    // reveals the folder and the focused name (the archive row); heap copies - this frame is large
+    if (!isRefresh && !Is(ptDisk))
+    {
+        char* treeRoot = (char*)malloc(SAL_MAX_PATH_UTF8);
+        if (treeRoot != NULL && TreeReturnRoot(path, treeRoot, SAL_MAX_PATH_UTF8))
+        {
+            char* revealPath = DupStr(path);
+            char* revealFocus = suggestedFocusName != NULL ? DupStr(suggestedFocusName) : NULL;
+            BOOL ok = ChangePathToDisk(parent, treeRoot, -1, NULL, noChange, refreshListBox, canForce, FALSE,
+                                       failReason, shorterPathWarning, tryCloseReason);
+            if (ok && IsTreeActive() && revealPath != NULL)
+                TreeReveal(revealPath, revealFocus);
+            free(revealPath);
+            free(revealFocus);
+            free(treeRoot);
+            return ok;
+        }
+        free(treeRoot);
+    }
 
     // start the waiting cursor
     BOOL setWait = (GetCursor() != LoadCursor(NULL, IDC_WAIT)); // is it already waiting?
@@ -4139,6 +4219,10 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
         {
             BOOL isDir = i < Dirs->Count;
             CFileData* f = isDir ? &Dirs->At(i) : &Files->At(i - dirsCount);
+            // feature 454: a tree row shows its last component after the indentation
+            int treePrefix = TreePrefixWidth(i);
+            CFileData treeTmp;
+            f = TreeDisplayData(f, &treeTmp);
             //--- name
             BOOL extIsInExtColumn = extColumnIsVisible && (!isDir || Configuration.SortDirsByExt) &&
                                     f->Ext[0] != 0 && f->Ext > f->Name + 1; // exception for names like ".htaccess"; they appear in Name even though they are extensions
@@ -4155,7 +4239,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                         GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                     else // should not happen for panel data: byte-wise fallback
                         GetTextExtentPoint32(dc, formatedFileName, nameLen, &act);
-                    act.cx += 1 + IconSizes[ICONSIZE_16] + 1 + 2 + SPACE_WIDTH;
+                    act.cx += treePrefix + 1 + IconSizes[ICONSIZE_16] + 1 + 2 + SPACE_WIDTH;
                     if (columnWidthName < act.cx)
                         columnWidthName = act.cx;
                     if (nameColWidths != NULL)
@@ -4544,6 +4628,8 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
     if (suggestedFocusIndex != -1)
     {
         FocusedIndex = suggestedFocusIndex;
+        // feature 454: in a tree the list box positions are display rows, the focus is an item
+        int suggestedFocusRow = TreeRowOfItem(suggestedFocusIndex);
         // if no TopIndex is suggested or focus visibility
         // is required, compute a new TopIndex
         // -- clearer version with support for vmIcons and vmThumbnails
@@ -4591,7 +4677,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
 
                 case vmDetailed:
                 {
-                    if (suggestedFocusIndex < suggestedTopIndex)
+                    if (suggestedFocusRow < suggestedTopIndex)
                         break; // focus lies above the panel, we must find a better TopIndex
 
                     int rows = (ListBox->FilesRect.bottom - ListBox->FilesRect.top +
@@ -4602,12 +4688,12 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
 
                     if (wholeItemVisible)
                     {
-                        if (suggestedTopIndex + rows <= suggestedFocusIndex + 1) // avoid partial visibility, hence the +1
-                            break;                                               // focus lies below the panel, we must find a better TopIndex
+                        if (suggestedTopIndex + rows <= suggestedFocusRow + 1) // avoid partial visibility, hence the +1
+                            break;                                             // focus lies below the panel, we must find a better TopIndex
                     }
                     else
                     {
-                        if (suggestedTopIndex + rows <= suggestedFocusIndex)
+                        if (suggestedTopIndex + rows <= suggestedFocusRow)
                             break; // focus lies below the panel, we must find a better TopIndex
                     }
 

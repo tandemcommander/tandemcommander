@@ -1340,10 +1340,7 @@ void CMainWindow::FillViewModeMenu(CMenuPopup* popup, int firstIndex, int type)
     int i;
     for (i = 0; i < VIEW_TEMPLATES_COUNT; i++)
     {
-        if (i == 0) // tree view is not shown yet
-            continue;
-
-        CViewTemplate* tmpl = &ViewTemplates.Items[i];
+        CViewTemplate* tmpl = &ViewTemplates.Items[i]; // feature 454: 0 is the Tree view
         if (tmpl->Name[0] != 0)
         {
             sprintf(buff, "%s\tAlt+%d", tmpl->Name, i < VIEW_TEMPLATES_COUNT - 1 ? i + 1 : 0);
@@ -1354,11 +1351,38 @@ void CMainWindow::FillViewModeMenu(CMenuPopup* popup, int firstIndex, int type)
             //      if (i > 2)
             //        mii.SkillLevel |= MENU_LEVEL_BEGINNER;
 
-            mii.State = panel->ViewTemplate == tmpl ? MENU_STATE_CHECKED : 0;
+            mii.State = panel->GetViewTemplateIndex() == i ? MENU_STATE_CHECKED : 0; // feature 454: Tree stays checked in an archive (D2)
 
             popup->InsertItem(firstIndex, TRUE, &mii);
             firstIndex++;
         }
+    }
+
+    // feature 454 (FR-019): Set as Tree Root - enabled on a folder row of a tree
+    {
+        MENU_ITEM_INFO sep;
+        sep.Mask = MENU_MASK_TYPE;
+        sep.Type = MENU_TYPE_SEPARATOR;
+        popup->InsertItem(firstIndex++, TRUE, &sep);
+        mii.Type = MENU_TYPE_STRING;
+        mii.String = LoadStr(IDS_TREE_SETROOT);
+        mii.ID = type == 1 ? CM_LEFT_TREESETROOT : type == 2 ? CM_RIGHT_TREESETROOT : CM_ACTIVE_TREESETROOT;
+        int caret = panel->GetCaretIndex();
+        BOOL folderRow = panel->IsTreeActive() && caret >= 0 && caret < panel->Dirs->Count &&
+                         strcmp(panel->Dirs->At(caret).Name, "..") != 0;
+        mii.State = folderRow ? 0 : MENU_STATE_GRAYED;
+        popup->InsertItem(firstIndex++, TRUE, &mii);
+    }
+
+    // feature 454 (FR-040): the tree's Show Excluded Items, while exclusion masks are set
+    if (Configuration.TreeExcludeMasks.GetMasksString()[0] != 0)
+    {
+        mii.Type = MENU_TYPE_STRING;
+        mii.String = LoadStr(IDS_TREE_SHOWEXCLUDED); // as the other menu texts (buff is for view names)
+        mii.ID = CM_TREE_SHOWEXCLUDED;
+        mii.State = (Configuration.TreeShowExcluded ? MENU_STATE_CHECKED : 0) |
+                    (panel->IsTreeActive() ? 0 : MENU_STATE_GRAYED);
+        popup->InsertItem(firstIndex++, TRUE, &mii);
     }
 }
 
@@ -3049,7 +3073,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                                 else
                                     break;
                             }
-                            if (!AddToListOfNames(&list, listEnd, file->Name, file->NameLen))
+                            // feature 454 (FR-035): the own name (a tree row's Name is relative to the root)
+                            int skip = activePanel->TreeNameSkip(file);
+                            if (!AddToListOfNames(&list, listEnd, file->Name + skip, file->NameLen - skip))
                                 break;
                         }
                     }
@@ -3068,7 +3094,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                         (index != 0 || !subDir))
                     {
                         CFileData* file = (index < activePanel->Dirs->Count) ? &activePanel->Dirs->At(index) : &activePanel->Files->At(index - activePanel->Dirs->Count);
-                        if (!AddToListOfNames(&list, listEnd, file->Name, file->NameLen))
+                        int skip = activePanel->TreeNameSkip(file); // feature 454: the own name
+                        if (!AddToListOfNames(&list, listEnd, file->Name + skip, file->NameLen - skip))
                             smallBuf = TRUE;
                     }
                 }
@@ -3230,12 +3257,17 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                             // feature 261 (salnamerun.h): the byte-identical item, else the only one of
                             // the same name ignoring case - in a case-sensitive folder holding "a.txt" and
                             // "A.txt" the first case-insensitive match was the other twin
+                            // feature 454: by the own name of f1, among the other panel's items of its folder
+                            // (in a tree only the children of its root - a nested row's Name is a relative
+                            // path, never the same name)
                             CFilesArray* list = userMenuAdvancedData.CompareNamesAreDirs ? inactivePanel->Dirs : inactivePanel->Files;
-                            int i = SalNamePickIndex(list->Count, f1->Name, (int)f1->NameLen,
-                                                     [list](int k, const char** n, int* len)
+                            int f1Skip = activePanel->TreeNameSkip(f1);
+                            int i = SalNamePickIndex(list->Count, f1->Name + f1Skip, (int)f1->NameLen - f1Skip,
+                                                     [list, inactivePanel](int k, const char** n, int* len)
                                                      {
-                                                         *n = list->At(k).Name;
-                                                         *len = (int)list->At(k).NameLen;
+                                                         BOOL nested = inactivePanel->TreeNameSkip(&list->At(k)) != 0;
+                                                         *n = nested ? "" : list->At(k).Name;
+                                                         *len = nested ? 0 : (int)list->At(k).NameLen;
                                                      });
                             if (i != -1)
                             {
@@ -3276,9 +3308,17 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 // feature 226: a command without an initial directory runs in the panel's folder
                 // (the A call never set a folder with letters outside ASCII - the command ran in
                 // the program's resting current folder, the system folder); when it cannot be set,
-                // that system folder - never another panel's
-                if (!SalSetCurrentDirectoryU8(activePanel->GetPath()))
+                // that system folder - never another panel's; feature 454 (FR-035): in a tree the
+                // folder of the items the command acts on (their names are given relative to it)
+                char* cmdFolder = (char*)malloc(SAL_MAX_PATH_UTF8);
+                int cmdSkip;
+                if (cmdFolder == NULL || !activePanel->TreeCommandFolder(cmdFolder, SAL_MAX_PATH_UTF8, &cmdSkip) ||
+                    !SalSetCurrentDirectoryU8(cmdFolder))
+                {
                     SetCurrentDirectoryToSystem();
+                }
+                if (cmdFolder != NULL)
+                    free(cmdFolder);
                 BOOL started = UserMenu(HWindow, LOWORD(wParam) - CM_USERMENU_MIN, GetNextFileFromPanel,
                                         &data, &userMenuAdvancedData);
                 SetCurrentDirectoryToSystem();
@@ -4724,6 +4764,14 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_COMPAREDIRS:
         {
+            // feature 454 (FR-036): not while a panel shows a tree (a tree row's Name is a relative
+            // path, the comparison marks items of one listing per panel); the menu and the toolbar
+            // disable it (EnablerCompareDirs), a hot key or a plug-in may still post it
+            if (LeftPanel->IsTreeActive() || RightPanel->IsTreeActive())
+            {
+                MessageBeep(MB_ICONEXCLAMATION);
+                return 0;
+            }
             // currently we support only ptDisk<->ptDisk, ptDisk<->ptZIPArchive and ptZIPArchive<->ptZIPArchive
             //if (LeftPanel->Is(ptPluginFS) || RightPanel->Is(ptPluginFS))
             //{
@@ -5302,6 +5350,34 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         case CM_TOGGLEELASTICSMART:
         {
             ToggleSmartColumnMode(activePanel);
+            return 0;
+        }
+
+        case CM_ACTIVE_TREESETROOT: // feature 454 (FR-019): Set as Tree Root on the focused folder row
+        case CM_LEFT_TREESETROOT:
+        case CM_RIGHT_TREESETROOT:
+        {
+            CFilesWindow* p = LOWORD(wParam) == CM_LEFT_TREESETROOT ? LeftPanel : LOWORD(wParam) == CM_RIGHT_TREESETROOT ? RightPanel : GetActivePanel();
+            int caret = p->GetCaretIndex();
+            if (!p->IsTreeActive() || caret < 0 || caret >= p->Dirs->Count || strcmp(p->Dirs->At(caret).Name, "..") == 0 ||
+                !p->TreeSetRootAt(caret))
+            {
+                MessageBeep(0);
+            }
+            return 0;
+        }
+
+        case CM_TREE_SHOWEXCLUDED: // feature 454 (FR-040): the tree's exclusion masks off / on
+        {
+            Configuration.TreeShowExcluded = !Configuration.TreeShowExcluded;
+            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            int t1 = MyTimeCounter++;
+            int t2 = MyTimeCounter++;
+            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            if (LeftPanel->IsTreeActive())
+                SendMessage(LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
+            if (RightPanel->IsTreeActive())
+                SendMessage(RightPanel->HWindow, WM_USER_REFRESH_DIR, 0, t2);
             return 0;
         }
 

@@ -792,6 +792,7 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (wParam == VK_SHIFT && firstPress && panel->Dirs->Count + panel->Files->Count > 0)
         {
             panel->SelectItems = !panel->GetSel(panel->FocusedIndex);
+            panel->TreeShiftPressed(); // feature 454
         }
 
         if (MainWindow->EditWindow->Dropped())
@@ -964,7 +965,8 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 // MAX_PATH-5 cap is gone since plugin interface 104), so the
                 // former char[MAX_PATH + 1] was up to 506 bytes short and the
                 // copy below overran the stack frame.
-                char path[SAL_FIND_NAME_U8 + 2]; // name + ' ' + terminator
+                char path[SAL_FIND_NAME_U8 + 16]; // name + ' ' + terminator (feature 454: + a tree row's 8.3 name)
+                char treeDosName[SAL_FIND_NAME_U8 + 16];
                 const char* s;
                 int l;
                 CFilesWindow* p = MainWindow->GetActivePanel();
@@ -975,10 +977,20 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (shiftPressed) // DOS name
                     {
                         s = (file->DosName == NULL) ? file->Name : file->DosName;
+                        // feature 454: a tree row's 8.3 name is of its last component - keep the folder
+                        // part relative to the root in front, the way the long name has it
+                        int skip = p->TreeNameSkip(file);
+                        if (file->DosName != NULL && skip > 0 &&
+                            skip + (int)strlen(file->DosName) < (int)sizeof(treeDosName))
+                        {
+                            memcpy(treeDosName, file->Name, skip);
+                            strcpy(treeDosName + skip, file->DosName);
+                            s = treeDosName;
+                        }
                     }
                     else
                     {
-                        s = file->Name;
+                        s = file->Name; // feature 454: a tree row's path relative to the root, whole
                     }
                 }
                 else

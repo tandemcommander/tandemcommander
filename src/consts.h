@@ -1601,6 +1601,7 @@ extern WORD LanguageID;               // language-id jazykove zavislych resourcu
 extern BOOL UseCustomPanelFont; // pokud je TRUE, vychazi Font a FontUL ze struktury LogFont; jinak ze systemoveho fontu (default)
 extern HFONT Font;              // panel font
 extern HFONT FontUL;            // podtrzena verze
+extern int FontCharAvgWidth;    // feature 454: average character width of the panel font (tmAveCharWidth)
 extern int FontCharHeight;      // vyska fontu
 extern LOGFONT LogFont;         // struktura popisujici panel font
 
@@ -2223,6 +2224,7 @@ extern DWORD EnablerShowProperties;       // focus|select je na souborech|adresa
 extern DWORD EnablerItemsContextMenu;     // focus|select je na souborech|adresarich && panel je disk nebo FS (s podporou context-menu)
 extern DWORD EnablerOpenActiveFolder;     // panel je disk nebo FS (s podporou open-active-folder)
 extern DWORD EnablerPermissions;          // focus|select je na souborech|adresarich && panel je disk, bezime nejmene na W2K, disk umi ACL (NTFS)
+extern DWORD EnablerCompareDirs;          // feature 454 (FR-036): neither panel shows a tree
 
 //******************************************************************************
 //

@@ -2310,6 +2310,18 @@
 #define IDS_ICONS_VIEW                  13685
 #define IDS_TREE_VIEW                   13686
 #define IDS_TILES_VIEW                  13687
+// feature 454: the Tree view (free slots of the bundle)
+#define IDS_TREE_LIMITREACHED           13688
+#define IDS_TREE_BADINDENT              13689
+#define IDS_TREE_BADLIMIT               13690
+#define IDS_TREE_TOODEEP                13691
+#define IDS_TREE_UNREADABLE             13692
+#define IDS_TREE_CYCLE                  13693
+#define IDS_TREE_SHOWEXCLUDED           13694
+#define IDS_TREE_CREATEDIR_IN           13695
+#define IDS_TREE_NEWFILE_IN             13677
+#define IDS_TREE_MOREFOLDERS            13678
+#define IDS_TREE_SETROOT                13679
 
 #define IDS_HOTKEY_PLUGIN_CONFLICT      13700
 #define IDS_HOTKEY_SAL_CONFLICT         13701

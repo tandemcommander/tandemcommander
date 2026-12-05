@@ -1575,7 +1575,19 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
     GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
 
     char sourcePath[SAL_MAX_PATH_UTF8 + 10]; // long-path capable (feature 011); +extra space for mask ("\\*")
-    strcpy(sourcePath, GetPath());
+    // feature 454 (FR-030): in a tree the items are in one folder (FR-032) - the source path is that
+    // folder and each item's own name is Name + treeSkip; outside a tree the panel path and Name
+    // Counting sizes only reads, so in a tree each item is read in its own folder (the sizes of all
+    // shown folders, countSizeMode 2, come from many folders)
+    int treeSkip = 0;
+    BOOL perItemFolder = IsTreeActive() && type == atCountSize;
+    if (perItemFolder)
+        strcpy(sourcePath, GetPath());
+    else if (!TreeItemsFolder(HWindow, selCount, selection, oneFile, sourcePath, SAL_MAX_PATH_UTF8, &treeSkip))
+    {
+        SetCurrentDirectoryToSystem();
+        return FALSE;
+    }
 
     BOOL sourceSupADS = FALSE;
     BOOL targetSupADS = FALSE;
@@ -1624,7 +1636,7 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
     BOOL countSize = (type == atCountSize);
     CQuadWord oldTotalSize;
 
-    char* useName = (oneFile != NULL ? oneFile->Name : NULL);
+    char* useName = (oneFile != NULL ? oneFile->Name + treeSkip : NULL);
     char* useDOSName = (oneFile != NULL ? oneFile->DosName : NULL);
     if (type == atDelete && selCount <= 1 && oneFile != NULL && oneFile->DosName != NULL)
     {
@@ -1632,7 +1644,7 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
         char* end = s;
         if (s > sourcePath && *(s - 1) != '\\')
             *s++ = '\\';
-        strcpy(s, oneFile->Name);
+        strcpy(s, oneFile->Name + treeSkip);
         // try whether the file name is valid; if not, try its DOS name
         // (handles files accessible only via Unicode or DOS names)
         if (SalGetFileAttributes(sourcePath) == 0xffffffff)
@@ -1670,8 +1682,18 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
             if (selCount > 1 || oneFile == NULL)
             {
                 oneFile = (selection[i] < Dirs->Count) ? &Dirs->At(selection[i]) : &Files->At(selection[i] - Dirs->Count);
-                useName = oneFile->Name;
+                useName = oneFile->Name + treeSkip; // feature 454: the own name (one folder, TreeItemsFolder)
                 useDOSName = oneFile->DosName;
+            }
+            if (perItemFolder) // feature 454: this item's own folder and name
+            {
+                treeSkip = TreeNameSkip(oneFile);
+                if (!TreeItemFolder(oneFile, sourcePath, SAL_MAX_PATH_UTF8))
+                {
+                    i++;
+                    continue; // cannot be (Name is short, see TreeReadFolderItems): not counted
+                }
+                useName = oneFile->Name + treeSkip;
             }
             i++;
             // oneFile points to the selected or caret item in the filebox
@@ -1709,7 +1731,7 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
                         op.Size = MOVE_DIR_SIZE;
                         op.Attr = oneFile->Attr;
                         BOOL skip;
-                        if ((op.SourceName = BuildName(sourcePath, oneFile->Name, NULL, &skip,
+                        if ((op.SourceName = BuildName(sourcePath, useName, NULL, &skip,
                                                        &ErrTooLongDirNameSkipAll, sourcePath)) == NULL)
                         {
                             if (!skip)
@@ -1720,13 +1742,13 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
                         }
                         else
                         {
-                            if ((op.TargetName = BuildName(sourcePath, oneFile->Name)) == NULL) // too long name already handled by previous condition
+                            if ((op.TargetName = BuildName(sourcePath, useName)) == NULL) // too long name already handled by previous condition
                             {
                                 free(op.SourceName);
                                 SetCurrentDirectoryToSystem();
                                 return FALSE;
                             }
-                            int offset = (int)strlen(op.SourceName) - oneFile->NameLen;
+                            int offset = (int)strlen(op.SourceName) - (int)strlen(useName);
                             AlterFileName(op.TargetName + offset, op.SourceName + offset, -1,
                                           chCaseData->FileNameFormat, chCaseData->Change, TRUE);
                             BOOL sameName = strcmp(op.SourceName + offset, op.TargetName + offset) == 0;

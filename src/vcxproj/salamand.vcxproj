@@ -433,6 +433,8 @@
     </ClCompile>
     <ClCompile Include="..\fileswnb.cpp">
     </ClCompile>
+    <ClCompile Include="..\fileswnt.cpp">
+    </ClCompile>
     <ClCompile Include="..\filter.cpp">
     </ClCompile>
     <ClCompile Include="..\find.cpp">

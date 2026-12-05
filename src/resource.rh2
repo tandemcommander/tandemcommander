@@ -485,6 +485,8 @@
 #define CM_RIGHT_MOVETABTOOTHER    2886
 #define CM_LEFT_NEWTABASOTHER      2887
 #define CM_RIGHT_NEWTABASOTHER     2888
+// feature 454: the Tree view's Show Excluded Items toggle (panel menus, view mode menu)
+#define CM_TREE_SHOWEXCLUDED       2889
 
 // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! FREESPACE
 
@@ -528,6 +530,10 @@
 #define CM_LEFT_SMARTMODE          2952
 #define CM_RIGHT_SMARTMODE         2953
 #define CM_QUICKRENAMEINPLACE      2954 // feature 346: Shift+F6, Files > Rename in Place
+// feature 454 (FR-019): Set as Tree Root (Ctrl+PgDn) for the active, left and right panel
+#define CM_ACTIVE_TREESETROOT      2955
+#define CM_LEFT_TREESETROOT        2956
+#define CM_RIGHT_TREESETROOT       2957
 
 #define CM_ACTIVEMODE_1            2970  // Alt+1..0 pro volbu rezimu aktivniho pohledu
 #define CM_ACTIVEMODE_2            2971
