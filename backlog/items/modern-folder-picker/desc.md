@@ -1,7 +1,7 @@
 ---
 title: Browse for folder: old light tree dialog, garbled title; cut hint link
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: panels-ui
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-05
 updated: 2026-12-05
 verified: 2026-12-05 c9571a26
 effort: M
-feature: -
+feature: 453
 related: [check-the-plug-in-folder-picker-with-a-long-target-network, confirm-a-network-location-with-a-long-target-is-refused-in]
 depends-on: []
 reason: -
@@ -94,3 +94,4 @@ Windows is light is not verified.
 - 2026-12-05 — set title=Browse for folder: old light tree dialog, garbled title; cut hint link
 - 2026-12-05 — moved to Next position 1
 - 2026-12-05 — verified at c9571a26: reproduced at c9571a26 by probe mfp453 (hidden desktop): Czech picker title mojibake, old SHBrowseForFolder tree, hint control 457 present
+- 2026-12-05 — run started, feature 453
