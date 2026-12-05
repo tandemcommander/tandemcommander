@@ -8,7 +8,6 @@
 #include "fileswnd.h"
 #include "mainwnd.h"
 #include "snooper.h"
-#include "saltreeview.h" // feature 454
 
 CWindowArray WindowArray(10, 5);
 CObjectArray ObjectArray(10, 5);
@@ -309,9 +308,6 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main-thread functions
                 // (happens for UNC paths), so simulate the signaled state manually
                 HANDLE sameHandle = NULL; // != NULL -> handle for the same path
                 CFilesWindow* actWin = WindowArray[index];
-                // feature 454: a tree watching its whole subtree (FR-038) is told about every write
-                // below its root; a longer pause keeps a busy subtree from refreshing it all the time
-                BOOL treeWatch = actWin->SnoopRecursive;
                 int e;
                 for (e = 0; e < WindowArray.Count; e++)
                 {
@@ -331,7 +327,6 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main-thread functions
                 HANDLES(EnterCriticalSection(&TimeCounterSection));
                 PostMessage(WindowArray[index]->HWindow, WM_USER_REFRESH_DIR, TRUE, MyTimeCounter++);
                 HANDLES(LeaveCriticalSection(&TimeCounterSection));
-                DWORD refreshStart = GetTickCount(); // feature 454: the pause grows with the refresh's duration
                 FindNextChangeNotification((HANDLE)ObjectArray[index]); // discard this change
                                                                         // indexes might change...
             ERROR_BYPASS:
@@ -391,9 +386,9 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main-thread functions
 
                 // take a break to avoid overloading the system
                 ignoreRefreshes = TRUE;
-                ignoreRefreshesAbsTimeout = GetTickCount() + SalTreeRefreshPause(treeWatch, GetTickCount() - refreshStart,
-                                                                                 REFRESH_PAUSE, REFRESH_PAUSE_TREE,
-                                                                                 REFRESH_PAUSE_TREE_MAX);
+                // feature 454: the same short pause for a tree - this pause stops every panel's watch; a
+                // tree watching its subtree delays its own refreshes (fileswnb.cpp, review 4)
+                ignoreRefreshesAbsTimeout = GetTickCount() + REFRESH_PAUSE;
 
                 break;
             }
@@ -580,6 +575,7 @@ static HANDLE SnoopFindFirstChange(const WCHAR* path, CFilesWindow* win)
     const DWORD filter = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_ATTRIBUTES |
                          FILE_NOTIFY_CHANGE_SIZE | FILE_NOTIFY_CHANGE_LAST_WRITE;
     HANDLE h = INVALID_HANDLE_VALUE;
+    DWORD err = ERROR_INVALID_FUNCTION;
     BOOL refuse = FALSE;
 #ifdef _DEBUG
     if (win->SnoopRecursive)
@@ -590,8 +586,15 @@ static HANDLE SnoopFindFirstChange(const WCHAR* path, CFilesWindow* win)
     }
 #endif // _DEBUG
     if (!refuse)
+    {
         h = HANDLES_Q(FindFirstChangeNotificationW(path, win->SnoopRecursive, filter));
-    if (h == INVALID_HANDLE_VALUE && win->SnoopRecursive)
+        if (h == INVALID_HANDLE_VALUE)
+            err = GetLastError();
+    }
+    // only a file system that does not support a subtree watch: a share that is gone must not block
+    // the program a second time (review 4)
+    if (h == INVALID_HANDLE_VALUE && win->SnoopRecursive &&
+        (err == ERROR_INVALID_FUNCTION || err == ERROR_NOT_SUPPORTED || err == ERROR_INVALID_PARAMETER))
     {
         TRACE_I("The subtree watch was refused, the folder is watched alone.");
         h = HANDLES_Q(FindFirstChangeNotificationW(path, FALSE, filter));

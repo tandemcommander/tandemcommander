@@ -1897,8 +1897,10 @@ BOOL CFilesWindow::TreeReveal(const char* path, const char* focusName)
     if (!SalTreeRelOfPath(GetPath(), path, &rel))
         return FALSE; // outside the root: the caller changes the path (re-roots)
     std::string target = rel;
+    BOOL named = FALSE; // the target is a name in the folder 'rel' (below the root)
     if (focusName != NULL && focusName[0] != 0 && strchr(focusName, '\\') == NULL)
     {
+        named = !rel.empty();
         if (!target.empty())
             target += "\\";
         target += focusName;
@@ -1948,6 +1950,12 @@ BOOL CFilesWindow::TreeReveal(const char* path, const char* focusName)
             if (SalNameEqualOrdinalCI(d->Name, d->NameLen, target.c_str(), (int)target.size()))
                 item = i;
         }
+    }
+    if (item < 0 && named)
+    {
+        // the name is not listed (gone, hidden, filtered): the folder is shown and its row gets the
+        // focus - not a new root there (review 4: Find's Focus on a file deleted since)
+        item = TreeFindItem(this, target.substr(0, target.rfind('\\')));
     }
     if (item < 0)
         return FALSE;
@@ -2217,7 +2225,8 @@ void CFilesWindow::TreeClearHistory()
 //             4 Alt (keys with modifiers - the hidden desktop has no keyboard state);
 //   wParam 2  focuses display row lParam;
 //   wParam 3  a click on the expander of display row lParam (HIWORD bit 4 = Alt);
-//   wParam 5  the Back list's entry lParam of the panel's history (2 = one step back, as Alt+Left).
+//   wParam 5  the Back list's entry lParam of the panel's history (2 = one step back, as Alt+Left);
+//   wParam 6  Find's Focus (WM_USER_FOCUSFILE) on the "folder|name" the file TC_PROBE_FOCUS_FILE names.
 
 static void TreeProbeAppend(const std::string& text)
 {
@@ -2264,6 +2273,31 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (PathHistory != NULL)
             PathHistory->Execute((int)lParam, FALSE, this);
+        return TRUE;
+    }
+    if (wParam == 6)
+    {
+        // Find's Focus: the file TC_PROBE_FOCUS_FILE names holds "folder|name" (UTF-8)
+        WCHAR file[MAX_PATH];
+        DWORD len = GetEnvironmentVariableW(L"TC_PROBE_FOCUS_FILE", file, _countof(file));
+        if (len == 0 || len >= _countof(file))
+            return TRUE;
+        HANDLE h = CreateFileW(file, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
+                               FILE_ATTRIBUTE_NORMAL, NULL);
+        if (h == INVALID_HANDLE_VALUE)
+            return TRUE;
+        char buf[2 * MAX_PATH + 2];
+        DWORD read = 0;
+        BOOL ok = ReadFile(h, buf, sizeof(buf) - 1, &read, NULL);
+        CloseHandle(h);
+        if (!ok)
+            return TRUE;
+        buf[read] = 0;
+        char* sep = strchr(buf, '|');
+        if (sep == NULL)
+            return TRUE;
+        *sep = 0;
+        SendMessage(HWindow, WM_USER_FOCUSFILE, (WPARAM)(sep + 1), (LPARAM)buf);
         return TRUE;
     }
     if (wParam == 3)

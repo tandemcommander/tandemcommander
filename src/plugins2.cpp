@@ -874,6 +874,14 @@ void CPlugins::CalculateStateCache()
     // MENU_EVENT_FILE_FOCUSED, MENU_EVENT_DIR_FOCUSED and MENU_EVENT_UPDIR_FOCUSED
     // + computation of FileUnpackerIndex and FilePackerIndex
     int caret = MainWindow->GetActivePanel()->GetCaretIndex();
+    // feature 454 (FR-030): a nested tree row is never shown to a plug-in (GetPanelFocusedItem and the
+    // selection calls skip it) - it sets no state, or a command would run on an item it cannot get
+    // (review 4: Checksum's Verify read NULL)
+    CFilesWindow* statePanel = MainWindow->GetActivePanel();
+    if (caret >= 0 && caret < statePanel->Dirs->Count + statePanel->Files->Count &&
+        statePanel->TreeNameSkip(caret < statePanel->Dirs->Count ? &statePanel->Dirs->At(caret)
+                                                                 : &statePanel->Files->At(caret - statePanel->Dirs->Count)) != 0)
+        caret = -1;
     if (caret >= 0)
     {
         if (caret == 0 && upDir)
@@ -922,7 +930,11 @@ void CPlugins::CalculateStateCache()
             {
                 while (count-- > 0)
                 {
-                    if (buf[count] > 0 || buf[count] == 0 && !upDir)
+                    if ((buf[count] > 0 || buf[count] == 0 && !upDir) &&
+                        buf[count] < statePanel->Dirs->Count + statePanel->Files->Count &&
+                        statePanel->TreeNameSkip(buf[count] < statePanel->Dirs->Count
+                                                     ? &statePanel->Dirs->At(buf[count])
+                                                     : &statePanel->Files->At(buf[count] - statePanel->Dirs->Count)) == 0)
                     {
                         if (buf[count] < MainWindow->GetActivePanel()->Dirs->Count)
                             StateCache.ActualStateMask |= MENU_EVENT_DIRS_SELECTED;

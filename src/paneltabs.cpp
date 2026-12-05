@@ -386,7 +386,9 @@ BOOL CFilesWindow::SwitchToTab(int target)
         TreeLoadMemory(cur->TreeState); // feature 454: the refresh below restores the tree's expansion
         UpdateFilterSymbol();
         DirectoryLineSetText();
-        int t1 = MyTimeCounter++; // icons may have gone "temporarily simple"
+        HANDLES(EnterCriticalSection(&TimeCounterSection)); // review 4: the snooper counts too
+        int t1 = MyTimeCounter++;                           // icons may have gone "temporarily simple"
+        HANDLES(LeaveCriticalSection(&TimeCounterSection));
         PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
         Tabs.SwitchInProgress = FALSE;
         UpdateTabStrip();
@@ -399,7 +401,9 @@ BOOL CFilesWindow::SwitchToTab(int target)
         // feature 454 (review 3): the change stayed on the original path without reading it (a plug-in
         // FS that could not be opened) - the rows on screen are the old tab's; read them with the
         // loaded tab's tree state
+        HANDLES(EnterCriticalSection(&TimeCounterSection));
         int t1 = MyTimeCounter++;
+        HANDLES(LeaveCriticalSection(&TimeCounterSection));
         PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
     }
     TopIndexMem = tab->TopIndexMem; // ChangeDir cleared the panel's ("long jump")

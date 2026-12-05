@@ -107,10 +107,12 @@ inline DWORD SalTreeStoredView(DWORD viewType, BOOL treeFound, DWORD treeValue)
     return treeFound && treeValue == 1 && viewType == 2 ? 0 : viewType;
 }
 
-// The pause after a refresh the snooper asked for (ms). A tree watches its whole subtree and is told
-// about every write below its root; its refresh re-reads every expanded folder, so a busy subtree
-// must not keep the panel reading: the pause is at least 'treePause' and twice the refresh's own
-// duration, at most 'maxPause' (review 3). A classic panel keeps 'basePause'.
+// How long a panel waits after its last refresh before it refreshes for a change the snooper reported
+// (ms). A tree watches its whole subtree and is told about every write below its root; its refresh
+// re-reads every expanded folder, so a busy subtree must not keep the panel reading: at least
+// 'treePause' and twice the last refresh's duration, at most 'maxPause' (reviews 3, 4: the panel
+// waits, not the snooper - the snooper's pause would stop the other panel's watch too). Without a
+// subtree watch: 'basePause'.
 inline DWORD SalTreeRefreshPause(BOOL treeWatch, DWORD refreshMs, DWORD basePause, DWORD treePause, DWORD maxPause)
 {
     if (!treeWatch)

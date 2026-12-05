@@ -933,6 +933,10 @@ public:
 
     BOOL InactiveRefreshTimerSet;   // TRUE when the timer for sending WM_USER_INACTREFRESH_DIR is running
     LPARAM InactRefreshLParam;      // lParam for sending WM_USER_INACTREFRESH_DIR
+    BOOL TreeRefreshTimerSet;       // feature 454: a reported change of a tree's subtree waits for IDT_TREEREFRESH
+    LPARAM TreeRefreshLParam;       // ... and its time (lParam of WM_USER_REFRESH_DIR)
+    DWORD TreeLastRefreshEnd;       // feature 454: GetTickCount at the end of the tree's last refresh (0 = none)
+    DWORD TreeLastRefreshMs;        // ... and how long it took
     DWORD LastInactiveRefreshStart; // info about the last snooper-initiated refresh in an inactive window: when did it start + matching the line below...
     DWORD LastInactiveRefreshEnd;   // info about the last snooper-initiated refresh in an inactive window: when did it finish + equality with LastInactiveRefreshStart means that no such refresh has occurred since the last deactivation
 

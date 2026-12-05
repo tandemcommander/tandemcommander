@@ -10,6 +10,7 @@
 #include "fileswnd.h"
 #include "tabwnd.h" // feature 078
 #include "salnamerun.h" // feature 261
+#include "saltreeview.h" // feature 454
 #include "filesbox.h"
 #include "stswnd.h"
 #include "snooper.h"
@@ -396,6 +397,14 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
                 else
                 {
+                    if (wParam == IDT_TREEREFRESH) // feature 454: the delayed refresh of a tree's subtree
+                    {
+                        KillTimer(HWindow, IDT_TREEREFRESH);
+                        if (TreeRefreshTimerSet)
+                            PostMessage(HWindow, WM_USER_REFRESH_DIR, FALSE, TreeRefreshLParam);
+                        TreeRefreshTimerSet = FALSE;
+                        return 0;
+                    }
                     if (wParam == IDT_INACTIVEREFRESH)
                     {
                         KillTimer(HWindow, IDT_INACTIVEREFRESH);
@@ -657,6 +666,29 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             }
                         }
                     }
+                    if (!skipRefresh && uMsg == WM_USER_REFRESH_DIR && wParam && SnoopRecursive)
+                    {
+                        // feature 454: a tree watching its subtree is told about every write below its
+                        // root and re-reads every expanded folder: a change waits until the pause after
+                        // its last refresh is over (twice that refresh's duration, 1-10 s) - only this
+                        // panel waits, the snooper keeps watching the others (review 3, 4)
+                        DWORD ti = GetTickCount();
+                        DWORD pause = SalTreeRefreshPause(TRUE, TreeLastRefreshMs, REFRESH_PAUSE, REFRESH_PAUSE_TREE,
+                                                          REFRESH_PAUSE_TREE_MAX);
+                        if (TreeRefreshTimerSet)
+                        {
+                            if (lParam > TreeRefreshLParam)
+                                TreeRefreshLParam = lParam;
+                            skipRefresh = TRUE;
+                        }
+                        else if (TreeLastRefreshEnd != 0 && ti - TreeLastRefreshEnd < pause &&
+                                 SetTimer(HWindow, IDT_TREEREFRESH, max(100, pause - (ti - TreeLastRefreshEnd)), NULL))
+                        {
+                            TreeRefreshTimerSet = TRUE;
+                            TreeRefreshLParam = lParam;
+                            skipRefresh = TRUE;
+                        }
+                    }
                     if (!skipRefresh)
                     {
                         if (uMsg == WM_USER_REFRESH_DIR || uMsg == WM_USER_REFRESH_DIR_EX_DELAYED ||
@@ -679,7 +711,16 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         LastRefreshTime = MyTimeCounter++;
                         HANDLES(LeaveCriticalSection(&TimeCounterSection));
 
+                        BOOL treeTimed = SnoopRecursive; // feature 454: the duration sets the next pause
+                        DWORD treeStart = GetTickCount();
                         RefreshDirectory(probablyUselessRefresh, FALSE, isInactiveRefresh);
+                        if (treeTimed)
+                        {
+                            TreeLastRefreshEnd = GetTickCount();
+                            TreeLastRefreshMs = TreeLastRefreshEnd - treeStart;
+                            if (TreeLastRefreshEnd == 0)
+                                TreeLastRefreshEnd = 1; // 0 = no refresh yet
+                        }
 
                         if (isInactiveRefresh)
                         {
@@ -906,10 +947,18 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             ShowWindow(MainWindow->HWindow, SW_RESTORE);
         }
         QFEndAtPathChange(); // feature 244: the file asked for is shown even when the search hides it
+        // feature 454: in a tree a folder below the root is revealed with the file in it (its folder
+        // expands, the file gets the focus) - the folder alone would leave the focus on the folder row
+        BOOL treeFocus = IsTreeActive();
         if (Is(ptDisk) && SalPathEqualOrdinalCI(GetPath(), (char*)lParam) ||
-            ChangeDir((char*)lParam))
+            ChangeDir((char*)lParam, -1, treeFocus ? (char*)wParam : NULL))
         {
-            strcpy(NextFocusName, (char*)wParam);
+            // feature 454: a tree's rows are named relative to its root - the file's own name alone
+            // would focus a same-named file at the root (review 4); a file outside it focuses nothing
+            if (IsTreeActive())
+                TreeSetNextFocusInFolder((char*)lParam, (char*)wParam);
+            else
+                strcpy(NextFocusName, (char*)wParam);
             SendMessage(HWindow, WM_USER_DONEXTFOCUS, 0, 0);
             //        SetForegroundWindow(MainWindow->HWindow);  // tady uz je pozde - presunuto nahoru
             UpdateWindow(MainWindow->HWindow);

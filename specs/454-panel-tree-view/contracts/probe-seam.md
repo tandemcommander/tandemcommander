@@ -18,6 +18,7 @@ a Release build has no handler and the message does nothing.
 | 3 | `LOWORD` display row, `HIWORD` bit 4 = Alt | A click on that folder row's expander (`TreeOnClick` at the chevron's x). |
 | 4 | - | The first press of Shift, as `OnSysKeyDown` handles `VK_SHIFT` (sets the selection anchor). |
 | 5 | Back list entry (2 = one step back) | `PathHistory->Execute(lParam, FALSE, panel)`, as an entry picked from the Back button's list (review 3). |
+| 6 | - | Find's *Focus*: sends `WM_USER_FOCUSFILE` with the folder and the name the file named by the environment variable `TC_PROBE_FOCUS_FILE` holds as `folder|name` (UTF-8) (review 4). |
 
 The message returns `TRUE` when handled.
 
