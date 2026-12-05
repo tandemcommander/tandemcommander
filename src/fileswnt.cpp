@@ -1967,6 +1967,47 @@ BOOL CFilesWindow::TreeItemsFolder(HWND parent, int selCount, const int* selecti
 // root: re-root, up, reveal, the remembered roots
 //
 
+// review 9: two spellings of a root are the same folder unless the file system's identity says
+// they are two (twins D and d of a case-sensitive folder); a spelling only the volume differs in
+// (c: and C:) is the same root without asking; an unknown identity (a folder gone) counts as the same
+static BOOL TreeSameRootFolder(const char* a, const char* b)
+{
+    if (SalTreeRootsSameSpelling(a, b))
+        return TRUE;
+    std::string rel;
+    if (!SalTreeRelOfPath(a, b, &rel) || !rel.empty())
+        return FALSE;
+    CSalFileIdentity x, y;
+    return !(SalGetFileIdentity(a, FALSE, &x) && SalGetFileIdentity(b, FALSE, &y) && SalFileIdMatch(x, y) == simDifferent);
+}
+
+// review 8/9: "d\foo" while the root is "D" - in a case-sensitive folder a path below another folder
+// (the root's twin): the identity decides, an unknown one keeps the reveal (as before)
+static BOOL TreePathThroughTwin(const char* root, const char* path)
+{
+    std::string spelled;
+    return SalTreeRootSpelledOtherwise(root, path, &spelled) && !TreeSameRootFolder(root, spelled.c_str());
+}
+
+// the remembered state of 'root': its own spelling, else another spelling of the same folder
+static const CSalTreeRootState* TreeMemoryFind(CSalTreeStateList* mem, const char* root)
+{
+    const CSalTreeRootState* rs = mem->Find(root);
+    if (rs != NULL)
+        return rs;
+    int i = mem->FindFolded(root);
+    return i >= 0 && TreeSameRootFolder(mem->Roots[i].Root.c_str(), root) ? &mem->Roots[i] : NULL;
+}
+
+// stores the state of a root as the newest; a record of another spelling of the same folder goes
+static void TreeMemoryPut(CSalTreeStateList* mem, const CSalTreeRootState& rs)
+{
+    int i = mem->FindFolded(rs.Root.c_str());
+    if (i >= 0 && TreeSameRootFolder(mem->Roots[i].Root.c_str(), rs.Root.c_str()))
+        mem->RemoveAt(i);
+    mem->Put(rs);
+}
+
 // the expansion of the current root into the root memory (before the root or the tab changes)
 void CFilesWindow::TreeCaptureState()
 {
@@ -1985,7 +2026,7 @@ void CFilesWindow::TreeCaptureState()
             continue; // a link is never stored (FR-015: restored only by the user's own action)
         rs.Expanded.push_back(it->second);
     }
-    Tree->Memory.Put(rs);
+    TreeMemoryPut(&Tree->Memory, rs);
 }
 
 // called at the start of ReadDirectory with the new path set: the old root's state goes into the
@@ -1993,11 +2034,14 @@ void CFilesWindow::TreeCaptureState()
 void CFilesWindow::TreeRestoreState()
 {
     CPanelTreeState* st = TreeStateOf(this);
-    // the same spelling only (review 8: roots D and d of a case-sensitive folder are two roots - the
-    // marks and link kinds of one never apply to the other); a root spelled in another case comes
-    // back from the memory below, which finds it by the file system's rule
-    if (!st->CurrentRoot.empty() && strcmp(st->CurrentRoot.c_str(), GetPath()) == 0)
-        return; // the same root (a refresh)
+    // review 8/9: roots D and d of a case-sensitive folder are two roots - the marks and link kinds of
+    // one never apply to the other; another spelling of the same folder (C:\Proj, c:\proj) is the
+    // same root: its state stays, the new spelling is kept
+    if (!st->CurrentRoot.empty() && TreeSameRootFolder(st->CurrentRoot.c_str(), GetPath()))
+    {
+        st->CurrentRoot = GetPath(); // the same root (a refresh)
+        return;
+    }
     st->Expanded.clear();
     st->ExplicitLinks.clear();
     st->Unreadable.clear();
@@ -2009,7 +2053,7 @@ void CFilesWindow::TreeRestoreState()
     st->CurrentRoot = GetPath();
     if (!TreeRemembers(st))
         return;
-    const CSalTreeRootState* rs = st->Memory.Find(GetPath());
+    const CSalTreeRootState* rs = TreeMemoryFind(&st->Memory, GetPath());
     if (rs == NULL)
         return;
     st->RestoredFocus = rs->Focus; // CommonRefresh focuses it when nothing else is asked for
@@ -2039,7 +2083,7 @@ void CFilesWindow::TreeBeforeRead()
 {
     if (Tree == NULL || Tree->CurrentRoot.empty() || !TreeRemembers(Tree))
         return;
-    if (strcmp(Tree->CurrentRoot.c_str(), GetPath()) == 0) // the same spelling (review 8)
+    if (TreeSameRootFolder(Tree->CurrentRoot.c_str(), GetPath())) // review 8/9: not a twin
         return; // a refresh of the same root
     if (!Tree->ChangeCaptured.empty() && SalPathEqualOrdinalCI(Tree->ChangeCaptured.c_str(), Tree->CurrentRoot.c_str()))
         return; // ChangePathToDisk stored this root's state before it set the listing aside
@@ -2050,13 +2094,13 @@ void CFilesWindow::TreeBeforeRead()
     CFileData* f = IsTreeActive() ? TreeItemAt(FocusedIndex) : NULL;
     if (f != NULL && !TreeIsUpDir(f))
         rs.Focus.assign(f->Name, f->NameLen);
-    const CSalTreeRootState* old = Tree->Memory.Find(rs.Root.c_str());
+    const CSalTreeRootState* old = TreeMemoryFind(&Tree->Memory, rs.Root.c_str());
     if (old != NULL && rs.Focus.empty())
         rs.Focus = old->Focus;
     for (auto it = Tree->Expanded.begin(); it != Tree->Expanded.end(); ++it)
         if (Tree->ExplicitLinks.find(it->first) == Tree->ExplicitLinks.end())
             rs.Expanded.push_back(it->second);
-    Tree->Memory.Put(rs);
+    TreeMemoryPut(&Tree->Memory, rs);
 }
 
 BOOL CFilesWindow::TreeSetRootAt(int item)
@@ -2078,7 +2122,7 @@ BOOL CFilesWindow::TreeSetRootAt(int item)
     // the new root keeps what was expanded inside it (the names lose the folder's prefix)
     CPanelTreeState* st = TreeStateOf(this);
     TreeCaptureState();
-    if (Configuration.TreeRememberExpansion && st->Memory.Find(path) == NULL)
+    if (Configuration.TreeRememberExpansion && TreeMemoryFind(&st->Memory, path) == NULL)
     {
         CSalTreeRootState rs;
         rs.Root = path;
@@ -2089,7 +2133,7 @@ BOOL CFilesWindow::TreeSetRootAt(int item)
                 SalTreeIsUnder(e.c_str(), (int)e.size(), f->Name, f->NameLen))
                 rs.Expanded.push_back(e.substr(f->NameLen + 1));
         }
-        st->Memory.Put(rs);
+        TreeMemoryPut(&st->Memory, rs);
     }
     st->Rerooting = TRUE; // a folder below the root: ChangePathToDisk must change the path (FR-019)
     BOOL ret = ChangePathToDisk(HWindow, path);
@@ -2131,7 +2175,7 @@ BOOL CFilesWindow::TreeGoUp()
     TreeCaptureState();
     // the parent root: what it remembers + the old root and everything expanded in it
     CSalTreeRootState rs;
-    const CSalTreeRootState* known = st->Memory.Find(parentPath);
+    const CSalTreeRootState* known = TreeMemoryFind(&st->Memory, parentPath);
     if (known != NULL)
         rs = *known;
     rs.Root = parentPath;
@@ -2143,7 +2187,7 @@ BOOL CFilesWindow::TreeGoUp()
                 rs.Expanded.push_back(std::string(oldName) + "\\" + it->second);
         rs.Focus = oldName;
     }
-    st->Memory.Put(rs);
+    TreeMemoryPut(&st->Memory, rs);
     st->RememberForced = TRUE; // this one step always keeps the old root open (FR-020)
     ChangePathToDisk(HWindow, parentPath, -1, ol > 0 ? oldName : NULL);
     st->RememberForced = FALSE;
@@ -2176,16 +2220,8 @@ BOOL CFilesWindow::TreeReveal(const char* path, const char* focusName)
     std::string rel;
     if (!SalTreeRelOfPath(GetPath(), path, &rel))
         return FALSE; // outside the root: the caller changes the path (re-roots)
-    std::string spelled;
-    if (SalTreeRootSpelledOtherwise(GetPath(), path, &spelled))
-    {
-        // review 8: "d\foo" while the root is "D" - in a case-sensitive folder another folder (a twin):
-        // the identity decides, an unknown one keeps the reveal (as before)
-        CSalFileIdentity a, b;
-        if (SalGetFileIdentity(GetPath(), FALSE, &a) && SalGetFileIdentity(spelled.c_str(), FALSE, &b) &&
-            SalFileIdMatch(a, b) == simDifferent)
-            return FALSE; // another folder: the caller changes the path (re-roots there)
-    }
+    if (TreePathThroughTwin(GetPath(), path))
+        return FALSE; // another folder: the caller changes the path (re-roots there)
     std::string target = rel;
     BOOL named = FALSE; // the target is a name in the folder 'rel' (below the root)
     if (focusName != NULL && focusName[0] != 0 && strchr(focusName, '\\') == NULL)
@@ -2275,6 +2311,8 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
     std::string rel;
     if (!SalTreeRelOfPath(GetPath(), path, &rel) || rel.empty())
         return FALSE;
+    if (TreePathThroughTwin(GetPath(), path))
+        return FALSE; // review 9: below the root's twin - the classic change finds its folder there
     DWORD rootAttrs = SalGetFileAttributes(GetPath());
     if (rootAttrs == INVALID_FILE_ATTRIBUTES || !(rootAttrs & FILE_ATTRIBUTE_DIRECTORY))
         return FALSE; // the root itself is gone: the classic change finds an existing folder (review 7)
@@ -2360,7 +2398,8 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
             CFileData* d = &Dirs->At(i);
             shown = SalNameEqualOrdinalCI(d->Name, d->NameLen, missing.c_str(), (int)missing.size());
         }
-        if (shown && SalGetFileAttributes((root + missing).c_str()) == INVALID_FILE_ATTRIBUTES)
+        DWORD gone = shown && SalGetFileAttributes((root + missing).c_str()) == INVALID_FILE_ATTRIBUTES ? GetLastError() : NO_ERROR;
+        if (gone == ERROR_FILE_NOT_FOUND || gone == ERROR_PATH_NOT_FOUND) // review 9: not a denied one
         {
             HANDLES(EnterCriticalSection(&TimeCounterSection));
             int t = MyTimeCounter++;
@@ -2486,7 +2525,10 @@ void CFilesWindow::TreeSyncTemplate()
         TreeWanted = FALSE;
         if (Tree != NULL)
             Tree->LeftRoot.clear();
-        if (ViewTemplate == detailed)
+        // review 9: also from another view a third-party plug-in chose for its file system (TreeWanted
+        // survives only a plug-in's choice; the user's own choice of a view clears it) - the listing is
+        // read after this, so the icons come in the tree's size
+        if (ViewTemplate != treeTemplate)
         {
             ViewTemplate = treeTemplate;
             ListBox->SetMode(vmDetailed, HeaderLineVisible);
@@ -2552,7 +2594,7 @@ void CFilesWindow::TreeEnter(BOOL canRefresh)
     st->CurrentRoot.clear(); // the next listing takes the root's state from the memory
     st->Expanded.clear();
     TreeInvalidateRows();
-    const CSalTreeRootState* rs = Configuration.TreeRememberExpansion ? st->Memory.Find(GetPath()) : NULL;
+    const CSalTreeRootState* rs = Configuration.TreeRememberExpansion ? TreeMemoryFind(&st->Memory, GetPath()) : NULL;
     // the flat listing shows the excluded names too: read it again with the masks (review 3, FR-011)
     if ((rs != NULL && !rs->Expanded.empty() || TreeMasksHide()) && canRefresh)
     {

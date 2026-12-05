@@ -970,7 +970,7 @@ STRINGTABLE
  IDS_TREE_VIEW_NAME, "Tree"
  IDS_TILES_VIEW_NAME, "Tiles"
 
- IDS_TREE_VIEW, "&Tree"
+ IDS_TREE_VIEW, "Tree"
  IDS_TREE_LIMITREACHED, "Expanding stopped after %d items. The limit can be changed in Configuration, Tree View."
  IDS_TREE_BADINDENT, "The indentation must be a number from 1 to 12."
  IDS_TREE_BADLIMIT, "The limit must be a number from 100 to 100000."

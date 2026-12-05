@@ -1105,6 +1105,13 @@ int CFilesWindow::GetViewTemplateIndex()
     return (int)(ViewTemplate - MainWindow->ViewTemplates.Items);
 }
 
+// review 9: the view whose columns are shown (Detailed in an archive while Tree is chosen) - what
+// "Customize View" opens on the Views page
+int CFilesWindow::GetShownViewTemplateIndex()
+{
+    return (int)(ViewTemplate - MainWindow->ViewTemplates.Items);
+}
+
 int CFilesWindow::GetNextTemplateIndex(BOOL forward, BOOL wrap)
 {
     int oldIndex = GetViewTemplateIndex();
@@ -4559,7 +4566,9 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                 switch (column->ID)
                 {
                 case COLUMN_ID_NAME:
-                    column->Width = (WORD)columnWidthName;
+                    // review 9: a very deep tree (12 characters of a large font, hundreds of levels) must
+                    // not wrap the WORD - the column stays as wide as it can be
+                    column->Width = (WORD)min(columnWidthName, 0xFFFF);
                     break;
                 case COLUMN_ID_EXTENSION:
                     column->Width = (WORD)columnWidthExt;

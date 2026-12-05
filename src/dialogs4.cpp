@@ -1280,11 +1280,16 @@ void CCfgPageView::EnableControls()
     int tmp = 0;
     if (!supportFixedWidth)
     {
+        // review 9: emptying the fields is display only - their EN_CHANGE must not store 0 widths (the
+        // Name column of Tree is selected here, a column the handler would write into)
+        BOOL disabled = DisableNotification;
+        DisableNotification = TRUE;
         ti.CheckBox(IDC_VIEW_LEFT_FIXED, tmp);
         ti.CheckBox(IDC_VIEW_RIGHT_FIXED, tmp);
         char buff[] = "";
         ti.EditLine(IDC_VIEW_LEFT_WIDTH, buff, 1);
         ti.EditLine(IDC_VIEW_RIGHT_WIDTH, buff, 1);
+        DisableNotification = disabled;
     }
     if (!enableSmart)
     {

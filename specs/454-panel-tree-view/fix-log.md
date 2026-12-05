@@ -685,3 +685,47 @@ B (no requirement missing outright):
     listing does - the wait window and Esc after a second (Assumption added).
 
 Probe run 39: 55 PASS, 0 not PASS, registry identical. Negative controls R11, R53 and R54 failed as expected. `build.cmd full` OK (two stages, translations merged), saltests 289190 / 0, encoding 0, clang-format on the changed lines.
+
+## Review round 9 (two fresh refute-first reviewers: A refuting round 8, B painting, configuration and compatibility)
+
+A (the Esc stop, the dropped key, the link kinds, the re-key and Alt+Shift+Left found correct):
+1. "&Tree" clashed with another access key of the Left/Right menu in 7 of 9 languages (severity 3,
+   A-1: en Tabs, de/hu *Set as Tree Root*, es Refresh... - two items with one key are only
+   highlighted, never run): round 8 had checked the letters against the view names only. Now a
+   letter no top-level item of the Left/Right menu uses (the view names, *Set as Tree Root*,
+   *Show Excluded Items*, Go To, Tabs, Refresh...), none where every letter is taken: en "Tree",
+   cs "Str&om", sk "S&trom", de "Baum", fr "Arb&orescence", nl "Boomst&ructuur", hu "Fa",
+   ro "Arbore", es "&Árbol". Checked by a script over the menu template and the `.slt` files: no
+   clash with Tree in any language. The other duplicates it lists (cs Přejí&t / Kar&ty, de
+   Registerkar&ten / &Typen...) are older than the feature and in the merge's own count (148,
+   unchanged) - not touched.
+2. A missing folder below the root's twin was handled in the root's tree (severity 2, A-2):
+   `TreeRevealMissing` asks the same twin question as `TreeReveal` (`TreePathThroughTwin`); the
+   classic change shortens to the twin. Probe R55.
+3. The root memory treated the twins D and d as one root (severity 2, A-3): `SameRoot` compares
+   the volume by the name rule and the folders below it byte for byte
+   (`SalTreeRootsSameSpelling`); another spelling is found apart (`FindFolded`) and taken - or
+   replaced on `Put` - only when the identity does not say it is another folder
+   (`TreeMemoryFind` / `TreeMemoryPut`). saltests; probe R55 (negative control: d showed D's
+   expansion, the missing folder stayed in D's tree).
+4. The same root spelled otherwise (C:\Proj, c:\proj) became a new root after round 8's exact
+   comparison (severity 2, A-4): `TreeSameRootFolder` - the same spelling, or the same folder by
+   identity (unknown = the same); the new spelling is kept. Probe R56 with *Remember* off
+   (negative control: the expansion was dropped).
+5. A refresh was posted for a folder whose attributes are only refused (severity 1-2, A-5): only for
+   "not found".
+6. Emptying the width fields on the Views page could store 0 widths into Tree's Name column and
+   mark the page changed (severity 1, A-6): the fields are emptied with notifications off. Not
+   driven (the dialog; covered by the Views-page person check).
+
+B (no finding of severity 3 or more in painting, configuration or compatibility):
+7. *Customize View* and the header's menu opened the Views page on Tree while an archive shows
+   Detailed (severity 2, B-1): they open the view shown (`GetShownViewTemplateIndex`); the menus'
+   check mark keeps Tree (D2).
+8. The Name column's width is a WORD: a tree more than 65,535 px deep wrapped it (severity 1,
+   B-2): clamped.
+9. A third-party plug-in choosing Brief/Icons for its file system dropped the Tree choice on the
+   way back to a disk (severity 1, B-3): `TreeSyncTemplate` returns to Tree from any view
+   (`TreeWanted` survives only a plug-in's choice). Not driven (no such plug-in in the tree).
+
+Probe run 41: 57 PASS, 0 not PASS, registry identical. Negative controls R55 and R56 failed as expected (and saltests 3). `build.cmd full` OK, translations merged (no gaps, `slt --verify` byte-exact), saltests 289200 / 0, encoding 0, clang-format on the changed lines.
