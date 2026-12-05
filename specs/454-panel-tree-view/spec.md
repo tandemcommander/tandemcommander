@@ -409,6 +409,11 @@ the exclusion masks; the open tree follows each change.
   Tree stays chosen, and returns to the tree on the disk; plug-ins never see a tree (research.md D2).
 - The drag box (selecting with a rectangle dragged with the mouse) does not start in a tree: it would
   span folders, and a selection stays in one folder (research.md D10).
+- Back / Forward (Alt+Left / Alt+Right) walk the panel's history, which holds roots only (FR-018): each
+  step re-roots, also to a root below the current one. "History" in FR-021 is the directory history
+  (Alt+F12), which reveals a folder below the root (review round 2).
+- With *Remember expanded folders* off a root opens collapsed after a tab switch too; turning the option
+  off forgets the remembered roots of every tab at once (review round 2).
 - Screen readers are not supported by the panel today and are not added here; keyboard-only use is.
 - Automatic refresh behaves at least as well as the classic panel's does today; a refresh may take
   longer on network shares, as it does today.

@@ -23,7 +23,7 @@ The message returns `TRUE` when handled.
 ## Dump format (wParam 0)
 
 ```text
-== panel=L|R path=<panel path> tmpl=<view template index> tree=<IsTreeActive> wanted=<TreeWanted> focus=<focused row> sel=<SelectedCount> top=<top row> snoopRec=<recursive watch> qf=<QFActive> indent=<indent px>
+== panel=L|R path=<panel path> tmpl=<view template index> tree=<IsTreeActive> wanted=<TreeWanted> focus=<focused row> sel=<SelectedCount> top=<top row> snoopRec=<recursive watch> qf=<QFActive> indent=<indent px> tabs=<tab count> tab=<active tab> nameW=<Name column width px> boxW=<file box width px> narrowed=<NarrowedNameColumn>
    root=<CurrentRoot> expanded=<count> memory=<remembered roots>
    info=<the information line's text>
 row <r> item=<i> d=<depth> D|F <relative name>[ [F]][ [S]][ [E]][ [U]][ [-]] pfx=<prefix width px>

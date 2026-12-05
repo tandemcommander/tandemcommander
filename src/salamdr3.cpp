@@ -2236,6 +2236,10 @@ void CPathHistory::Execute(int index, BOOL forward, CFilesWindow* panel, BOOL al
 {
     if (Lock)
         return;
+    // feature 454: Back / Forward walk the panel's own history of tree roots - each step re-roots
+    // (a reveal would leave ForwardIndex out of step with the panel); the directory history
+    // (Alt+F12) still reveals a folder below the root (FR-021)
+    CTreeRerootScope rerootScope(panel != NULL && panel->PathHistory == this ? panel : NULL);
 
     CPathHistoryItem* item = NULL; // if the path should be removed, keep a pointer for later lookup
 

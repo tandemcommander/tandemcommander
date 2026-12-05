@@ -42,6 +42,7 @@ $LeftKey = "$RegKey\Settings\Left Panel"
 $ProbeMsg = [Tp454]::RegisterWindowMessageW('TandemCommander.TreeProbe454')
 $CM_TREE = 2970; $CM_DETAILED = 2972; $CM_REFRESH = 740
 $CM_COPYFILES = 727; $CM_MOVEFILES = 728; $CM_DELETEFILES = 729; $CM_CREATEDIR = 730; $CM_RENAMEFILE = 754; $CM_ACTIVE_TREESETROOT = 2955; $CM_PACK = 850
+$CM_LEFT_NEWTAB = 2861; $CM_LEFT_CLOSETAB = 2864; $CM_LEFT_NEXTTAB = 2867; $CM_LEFT_PREVTAB = 2870; $CM_LEFT_DUPTAB = 2873; $CM_LBACK = 834; $CM_LFORWARD = 835
 $VK_RIGHT = 0x27; $VK_LEFT = 0x25; $VK_UP = 0x26; $VK_DOWN = 0x28; $VK_RETURN = 0x0D; $VK_BACK = 0x08; $VK_INSERT = 0x2D; $VK_HOME = 0x24; $VK_END = 0x23
 $M_SHIFT = 1; $M_CTRL = 2; $M_ALT = 4
 
@@ -105,6 +106,7 @@ function Check([string]$Case, [string]$Step, [string]$Verdict, [string]$Facts) {
 function Names($t) { return (@($t.Rows | ForEach-Object { $_.Name }) -join ',') }
 function Focused($t) { $f = @($t.Rows | Where-Object { $_.Focus }); if ($f.Count) { return $f[0].Name }; return '<none>' }
 function Selected($t) { return (@($t.Rows | Where-Object { $_.Sel } | ForEach-Object { $_.Name }) -join ',') }
+function Dups($t) { return @($t.Rows | Group-Object Name | Where-Object { $_.Count -gt 1 }).Count }
 function RowOf($t, [string]$name) { foreach ($r in $t.Rows) { if ($r.Name -ceq $name) { return $r.Row } }; return -1 }
 function Focus-Name([int]$Id, [string]$name) {
     $t = Get-Tree $Id; $r = RowOf $t $name
@@ -453,6 +455,85 @@ try {
         $ok = $c -and $c.Unr -and $nestedD -eq 0 -and $s.Messages.Count -eq 0
         Focus-Name $id $DeepC; $t2 = Get-Tree $id
         Check 'R29' 'too deep below the root: the folder is marked, nothing cut, no message box' (V $ok) ("c shown={0} unr={1} nested={2}; info {3}; {4}" -f [bool]$c, $c.Unr, $nestedD, (Tail $t2.Info 140), (Msgs $s))
+    }
+    # R32 a tab switch reads the target tab's own root - never reveals it in the rows of the tab left
+    # (review 2: tab B below tab A's root stayed at A's root, an expanded folder was listed twice)
+    if (& $want 'R32') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'src'
+        Cmd $id $CM_LEFT_NEWTAB; $null = Settle $id
+        Focus-Name $id 'src'; Cmd $id $CM_ACTIVE_TREESETROOT; $null = Settle $id
+        Focus-Name $id 'app'; $null = Settle $id # a real row: the switch back would reveal it
+        $tB = Get-Tree $id
+        Cmd $id $CM_LEFT_PREVTAB; $null = Settle $id
+        $tA = Get-Tree $id
+        Cmd $id $CM_LEFT_NEXTTAB; $null = Settle $id
+        $tB2 = Get-Tree $id
+        $dupB = @($tB2.Rows | Group-Object Name | Where-Object { $_.Count -gt 1 }).Count
+        $ok = $tB.H['path'] -ceq (P 'src') -and $tA.H['path'] -ceq $Root -and (RowOf $tA 'src\app') -ge 0 -and
+              $tB2.H['path'] -ceq (P 'src') -and (RowOf $tB2 'app') -ge 0 -and $dupB -eq 0
+        Check 'R32' 'tab switch: each tab shows its own root, no row twice' (V $ok) ("B {0} | A {1} src\app={2} | B again {3} app={4} dup={5} tabs={6}" -f $tB.H['path'], $tA.H['path'], (RowOf $tA 'src\app'), $tB2.H['path'], (RowOf $tB2 'app'), $dupB, $tB2.H['tabs'])
+        Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id
+    }
+    # R33 Duplicate Tab keeps the tab's tree roots (FR-022; review 2: the copy opened collapsed)
+    if (& $want 'R33') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'src'
+        $t0 = Get-Tree $id
+        Cmd $id $CM_LEFT_DUPTAB; $null = Settle $id
+        $t = Get-Tree $id
+        $ok = [int]$t.H['tabs'] -eq [int]$t0.H['tabs'] + 1 -and [int]$t.H['tab'] -eq [int]$t0.H['tab'] + 1 -and $t.H['path'] -ceq $Root -and (RowOf $t 'src\app') -ge 0
+        Check 'R33' 'Duplicate Tab: the copy shows the expansion of the original' (V $ok) ("tabs={0} tab={1} path {2} src\app={3}" -f $t.H['tabs'], $t.H['tab'], $t.H['path'], (RowOf $t 'src\app'))
+        Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id
+    }
+    # R34 Back / Forward walk the history of roots: Forward re-roots at the deeper root again
+    # (review 2: it only revealed the folder while the history moved on)
+    if (& $want 'R34') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Focus-Name $id 'src'; Cmd $id $CM_ACTIVE_TREESETROOT; $null = Settle $id
+        Focus-Name $id 'app'; $null = Settle $id # a real row: Forward would reveal it
+        $tSet = Get-Tree $id
+        Cmd $id $CM_LBACK; $null = Settle $id; $tBack = Get-Tree $id
+        Cmd $id $CM_LFORWARD; $null = Settle $id; $tFwd = Get-Tree $id
+        $ok = $tSet.H['path'] -ceq (P 'src') -and $tBack.H['path'] -ceq $Root -and $tFwd.H['path'] -ceq (P 'src')
+        Check 'R34' 'Alt+Left / Alt+Right: back to the root, forward to the deeper root' (V $ok) ("set {0} | back {1} | forward {2}" -f $tSet.H['path'], $tBack.H['path'], $tFwd.H['path'])
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+    }
+    # R37 the focused item of the root vanishes (deleted outside): the focus goes to an item of the root,
+    # never into an expanded folder (review 2: it went to the first larger name of any folder)
+    if (& $want 'R37') {
+        # its own folder: a nested file that sorts between a.txt and README.md (earlier rows move docs)
+        NewDir (P 'b_fold'); WriteFile (P 'b_fold\f.txt') 'f'
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        for ($k = 0; $k -lt 12 -and (RowOf (Get-Tree $id) 'b_fold') -lt 0; $k++) { $null = Settle $id; Start-Sleep -Milliseconds 500 }
+        Ensure-Expanded $id 'b_fold'
+        Focus-Name $id 'a.txt'; $null = Settle $id
+        [IO.File]::Delete($LP + (P 'a.txt'))
+        for ($k = 0; $k -lt 12 -and (RowOf (Get-Tree $id) 'a.txt') -ge 0; $k++) { $null = Settle $id; Start-Sleep -Milliseconds 500 }
+        $null = Settle $id
+        $t = Get-Tree $id
+        $f = Focused $t
+        $ok = (RowOf $t 'a.txt') -lt 0 -and (RowOf $t 'b_fold\f.txt') -ge 0 -and $f -cne '<none>' -and -not $f.Contains('\')
+        Check 'R37' 'the focused root item vanishes: the focus stays among the root items' (V $ok) ("focus {0} | a.txt row {1} b_fold\f.txt row {2}" -f $f, (RowOf $t 'a.txt'), (RowOf $t 'b_fold\f.txt'))
+        WriteFile (P 'a.txt') 'a'
+    }
+    # R35 a row wider than the panel: the Name column keeps its width - reached by scrolling, never
+    # cut (FR-010; review 2: Smart Mode of the Tree template narrowed it)
+    if (& $want 'R35') {
+        $long = 'wide\' + ('n' * 230) + '.txt'
+        # no Refresh command here: the probe sends commands with SendMessage from another process, and
+        # Refresh ends the stop-refresh mode on purpose, so a refresh sent while the snooper's refresh
+        # reads the folder (ReadDirectory's PeekMessage delivers sent messages) is read into the same
+        # listing - every row twice. A key press is posted and cannot do that (fix-log, review round 2)
+        $d0 = Dups (Get-Tree $id)
+        NewDir (P 'wide'); WriteFile (P $long) 'w'
+        for ($k = 0; $k -lt 12 -and (RowOf (Get-Tree $id) 'wide') -lt 0; $k++) { $null = Settle $id; Start-Sleep -Milliseconds 500 }
+        $null = Settle $id; Start-Sleep -Milliseconds 1200; $null = Settle $id
+        $d1 = Dups (Get-Tree $id); $d2 = $d1
+        Ensure-Expanded $id 'wide'
+        $t = Get-Tree $id
+        $ok = (RowOf $t $long) -ge 0 -and [int]$t.H['nameW'] -gt [int]$t.H['boxW'] -and $t.H['narrowed'] -eq '0'
+        Check 'R35' 'a long row: the Name column is not narrowed to the panel' (V $ok) ("row={0} nameW={1} boxW={2} narrowed={3} | rows twice: start {5}, new folder (snooper) {6}, refresh {7}, expanded {8} | rows {4}" -f (RowOf $t $long), $t.H['nameW'], $t.H['boxW'], $t.H['narrowed'], (Tail (Names $t) 200), $d0, $d1, $d2, (Dups $t))
     }
     Stop-Tc $id
 }

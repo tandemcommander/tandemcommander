@@ -764,8 +764,9 @@ protected:
     int LastVisibleItem;  // index of the last visible item
     // feature 454: in a tree the visible rows are not a range of items - their item indexes (sorted)
     int* ArrItems;
-    int ArrItemsCount; // 0 = not a tree: FirstVisibleItem..LastVisibleItem are the items
+    int ArrItemsCount; // the number of item indexes in ArrItems
     int ArrItemsAllocated;
+    BOOL ArrTree; // the array was filled from a tree's rows (ArrItems, not FirstVisibleItem..LastVisibleItem)
 
 public:
     CVisibleItemsArray(BOOL surroundArr);
@@ -1809,6 +1810,10 @@ public:
     void TreeRestoreState();                // the root's expansion from the root memory (before reading)
     char* TreeSerializeMemory();            // malloc()ed "Tree State" value; NULL = nothing
     void TreeLoadMemory(const char* text);
+    BOOL TreeSetRerooting(BOOL on);
+    void TreeSetChangeCaptured(BOOL on);    // ChangePathToDisk captured the root's state: ReadDirectory keeps it
+    BOOL TreeInShiftFolder(int item);       // quick search + Shift: the item is in the Shift range's folder
+    void QSSetSel(BOOL select, int index);   // quick search + Shift: SetSel within that folder         // a path change re-roots, never reveals; returns the old value
     void TreeClearMemory();                 // the panel's remembered roots
     void TreeClearHistory();                // Clear History: the remembered roots of the panel and its tabs
 #ifdef _DEBUG
@@ -2109,6 +2114,50 @@ BOOL PackArchiveIsSelectedSource(const char* archive, const char* panelPath, CPa
 // suffix of the panel's copy, which outlives the command - the arrays never free it) and rewrites
 // the indexes; Path() is their folder. Outside a tree, and for children of the root, nothing is
 // projected: the panel's arrays and its path, as before.
+// feature 454: ChangePathToDisk captures the tree root's state before it reveals or leaves; until it
+// returns, ReadDirectory (TreeBeforeRead) keeps that state (a reveal that failed half way may have
+// expanded folders the user never opened)
+class CTreeChangeCapture
+{
+public:
+    CTreeChangeCapture(CFilesWindow* panel, BOOL capture) : Panel(capture ? panel : NULL)
+    {
+        if (Panel != NULL)
+        {
+            Panel->TreeCaptureState();
+            Panel->TreeSetChangeCaptured(TRUE);
+        }
+    }
+    ~CTreeChangeCapture()
+    {
+        if (Panel != NULL)
+            Panel->TreeSetChangeCaptured(FALSE);
+    }
+
+private:
+    CFilesWindow* Panel;
+};
+
+// feature 454: path changes made while this lives re-root the panel's tree, never reveal in it
+class CTreeRerootScope
+{
+public:
+    explicit CTreeRerootScope(CFilesWindow* panel) : Panel(panel), Old(FALSE)
+    {
+        if (Panel != NULL)
+            Old = Panel->TreeSetRerooting(TRUE);
+    }
+    ~CTreeRerootScope()
+    {
+        if (Panel != NULL)
+            Panel->TreeSetRerooting(Old);
+    }
+
+private:
+    CFilesWindow* Panel;
+    BOOL Old;
+};
+
 class CTreeCommandProjection
 {
 public:

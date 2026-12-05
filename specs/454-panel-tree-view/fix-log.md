@@ -246,3 +246,101 @@ No crash, no data loss. Findings and what was done:
     refresh of a classic listing of that size.
 
 Probe run 15: 33 PASS, 0 not PASS, registry identical. Build OK, saltests 289163 / 0, encoding 0.
+
+### 2026-12-05 - Translations (stop-rules 2.13)
+
+- Step 0 (`git diff $(git merge-base main HEAD) -- src/lang/*.rc* src/texts.rh2 src/lang/lang.rh`):
+  new dialog `IDD_CFGPAGE_TREEVIEW` (6306: caption + 7 texts); new strings IDS_TREE_LIMITREACHED,
+  BADINDENT, BADLIMIT, TOODEEP, UNREADABLE, CYCLE, SHOWEXCLUDED, CREATEDIR_IN, NEWFILE_IN,
+  MOREFOLDERS, SETROOT; changed IDS_TREE_VIEW_NAME (13675) and IDS_TREE_VIEW (13686) "Reserved" ->
+  "Tree" (`english_fallback` set in the 8 `salamand.origin` files: STRINGTABLE:131:13675,
+  STRINGTABLE:132:13686).
+- Commands: `.\build.cmd`; `src\vcxproj\build_langs.cmd --export-templates --module salamand`;
+  `python -m translate.merge --module salamand --templates <tpl> --formality prefer_more --dry-run`
+  (20 gaps per language, ~862 characters); the real merge with `--budget 15792` (6,968 characters
+  sent, 0 validation failures); two more merges after the pins (nothing sent);
+  `python -m translate.slt --verify` (306 files, round trip byte-exact); `.\build.cmd full` BUILD
+  SUCCEEDED (22 modules x 8 languages).
+- Read back in all 8 languages. Pinned in `translations/ui-overrides.json` (`_feature_454`):
+  - IDS_TREE_VIEW / IDS_TREE_VIEW_NAME: DeepL gave case forms (cs "stromu", sk "strome", hu "fában",
+    lower-case fr/nl/ro/es): pinned as the menu / mode-list names (cs/sk "Strom" / "Stromový",
+    de "Baum", fr "Arborescence", nl "Boomstructuur", hu "Fa", ro "Arbore", es "Árbol").
+  - de: "Baumstamm" (tree trunk) for the root and "Erweiterte" (advanced) for expanded were wrong;
+    SetRoot, TooDeep (quotes the menu command), Remember, Limit, LimitReached, Cycle, ShowExcluded,
+    NewFileIn; Ctrl+PgDn as the corpus spells it (Strg+Bild ab).
+  - nl: "boomstam" -> "hoofdmap van boom", the TooDeep message quotes the same command; ShowExcluded
+    word order; LimitReached "Configuratie > ...".
+  - fr: the example masks got spaces around ';' (not the literal masks) - restored; NewFileIn had
+    « » quotes; LimitReached named the page differently from its caption.
+  - es: NewFileIn had « » quotes; LimitReached page name as the caption; Cycle "de ella" -> "de él".
+  - hu: "nem van kibontva" -> "nincs kibontva"; "%s-ben" after a path -> "itt: %s"; "a fán" ->
+    "a fában"; tabs are "lap" (the Tabs page), not "fül".
+  - cs/sk: tabs are "karta" (the Tabs page), not "záložka"; the Remember label shortened.
+  - ro: TooDeep quoted a command that is not the menu's; "dosar" -> "folder" as in the dialog.
+- Accelerators: the dialog's six mnemonics are unique in every language. Set as Tree Root and Show
+  Excluded Items are inserted at run time into the Left / Right menu, which the merge's duplicate
+  check does not see: a script over the menu's items (Change Drive, Go, the view names, Sort by,
+  Show, Customize View, Zoom, Swap, Filter, Refresh, Tabs) found a clash in all 8 languages (e.g. cs
+  "N&astavit" vs "&Aktualizovat", de "&Stammordner" vs "&Symbole", es "e&xcluidos" vs "Ma&ximizar").
+  Pinned free letters; a first choice (cs/sk "vy&loučené", de "&Elemente") clashed with
+  "Descriptions" in string bundle 132 (the merge's count rose 148 -> 151) and was moved. Final: 148,
+  as before the feature (all pre-existing), and no clash in the menu in any language.
+- Layout drift: 0 in every language (each `salamand.slt` changed by exactly the feature's 25 new and
+  2 changed lines).
+
+### 2026-12-05 - review round 2 (two independent reviewers on af51b0fd)
+
+Reviewer V verified the round-1 fixes (classic views unchanged on every changed path; thread safety
+of `ArrItems`, ownership in `CallPluginOperationFromDisk`, the selection hint, the capture in
+`ChangePathToDisk`, the restored focus, quick-search keys, 8.3 fallback, drop target - correct).
+Reviewer W read the areas round 1 covered least (tabs, keyboard/mouse selection, painting, sorting,
+other-panel interactions, live configuration). Both found the tab-switch defect independently.
+
+1. A tab switch revealed the target tab's location in the rows of the tab left (severity 5; W1, V-F1):
+   `TreeLoadMemory` cleared `CurrentRoot` but the old rows stayed, `ChangePathToDisk` revealed in them
+   - a folder expanded twice (every child listed twice), the tab lost its root, the old selection
+   stayed; an archive's `LeftRoot` of another tab re-rooted the target. `TreeReveal` refuses while
+   `CurrentRoot` is empty (the listing on screen is not the loaded state); `TreeLoadMemory` clears
+   `LeftRoot`. Probe R32 (negative control: FAIL - B stayed at A's root, 4 rows twice).
+2. Smart Mode narrowed the Name column of the Tree template - deep rows cut with "..." and no
+   horizontal scroll (severity 3, FR-010; W2): never in a tree. Probe R35 (seam: `nameW`, `boxW`,
+   `narrowed`; negative control: narrowed=1, nameW=boxW).
+3. Tabs kept and saved remembered roots after *Remember expanded folders* was turned off (severity 4,
+   PRIVACY.md; W3): saving goes through `SalTreeStoresState(saveHistory, remember)` (saltreeview.h,
+   4 saltests checks) for panels and tabs; turning the option off clears the remembered roots of both
+   panels and all tabs (`TreeClearHistory`). The toggle itself is a person check (the configuration
+   dialog is not driven by the probe).
+4. Duplicate Tab and Move Tab to Other Panel dropped the tab's tree state (severity 3; W4): copied.
+   Probe R33 (negative control: the copy collapsed).
+5. Alt+Right only revealed a deeper root while the history moved on (severity 3; W5): Back / Forward of
+   the panel's own history re-root (`CTreeRerootScope` in `CPathHistory::Execute`); the directory
+   history (Alt+F12) still reveals (spec Assumptions). Probe R34 (negative control: forward stayed at
+   the root).
+6. Quick search with Shift selected across folders, wiping the selection (severity 2; W6):
+   `QSSetSel` selects only in the Shift range's folder (`TreeInShiftFolder`). NOT DRIVEN (Shift is
+   read with GetKeyState; no real keyboard on the hidden desktop) - a person check.
+7. Rows hidden by the quick-search filter kept a selection in another folder (severity 3; V-F2):
+   `TreeConfineToFolder` also clears hidden rows of the full listing outside the folder, and the
+   confinement runs while a filter shows no selected row. NOT DRIVEN (Shift) - a person check.
+8. A vanished focused root item handed the focus into an expanded folder (severity 2; V-F3): the
+   fallback considers only root items; the parent is compared by the file system's rule (rule 092).
+   Probe R37 (negative control: focus `docs\guide.txt`).
+9. A refused paste fell through to run shell command 0 (severity 1, unreachable; V-F4): a
+   `pasteRefused` flag skips the execution.
+10. `ArrContainsIndex` fell back to a row range for a tree whose item array could not be allocated
+    (severity 1; V-F5): `ArrTree` says "no" then.
+11. A reveal that failed half way stored its expansions into the old root's memory (severity 1; V-F6):
+    `CTreeChangeCapture` captures before the reveal and keeps `TreeBeforeRead` from overwriting it.
+12. Not changed: `LeftRoot` is per panel (cleared on a tab switch now); with Remember off a tab switch
+    opens the root collapsed (documented in help and spec).
+
+Measured on the way: a probe-only artefact, not a product defect. A Refresh command the probe sends
+(SendMessage from another process) while the snooper's refresh reads the folder is delivered inside
+`ReadDirectory` (its `PeekMessage` calls deliver sent messages), and `CM_*REFRESH` ends the
+stop-refresh mode on purpose ("safety catch"), so the nested `ReadDirectory` fills the listing the
+outer one still writes to - every row twice, also in Detailed (traced: RF/RD start, nested RF/RD, end
+counts 6/12). The same code is on main; a key press is posted and is never delivered there. R35 no
+longer sends Refresh after creating files (it waits for the automatic refresh).
+
+Probe runs 16-25: 38 PASS, 0 not PASS (run 25), registry identical every time. Build OK, saltests
+289167 / 0, encoding 0.

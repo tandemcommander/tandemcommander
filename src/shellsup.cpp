@@ -2473,6 +2473,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                         }
                         if (cmd == 10000 || cmd == 10001)
                             strcpy(pastePath, shellPath);
+                        BOOL pasteRefused = FALSE; // feature 454: a refused paste runs no other command either
                         if (cmd < 5000 && stricmp(cmdName, "paste") == 0 && count <= 1)
                         {
                             if (useSelection) // paste into a subdirectory of shellPath
@@ -2496,7 +2497,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                     {
                                         SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
                                                       MB_OK | MB_ICONEXCLAMATION);
-                                        cmd = 0;
+                                        pasteRefused = TRUE;
                                     }
                                 }
                             }
@@ -2514,7 +2515,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                         cmdMapNetDrv = uncRootPath && (stricmp(cmdName, "connectNetworkDrive") == 0 ||
                                                        !WindowsVistaAndLater && cmd == 40);
 
-                        if (cmd != 10000 && cmd != 10001 && !clipCopy && !clipCut && !cmdDelete && !cmdMapNetDrv)
+                        if (cmd != 10000 && cmd != 10001 && !clipCopy && !clipCut && !cmdDelete && !cmdMapNetDrv && !pasteRefused)
                         {
                             if (cmd < 5000 && stricmp(cmdName, "rename") == 0)
                             {

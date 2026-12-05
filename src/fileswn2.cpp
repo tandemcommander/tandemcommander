@@ -1937,12 +1937,12 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
     // feature 454 (FR-021): a folder or file below the root of a shown tree is revealed in place -
     // its ancestors expand and it gets the focus; no new listing, no history entry. Outside the root
     // (or when it is not listed) the path changes as always and the tree re-roots there
+    // feature 454 (FR-022): the root that may be left keeps its focus and expansion in the memory -
+    // now, while its listing is still here (ReadDirectory runs after the listing was set aside), and
+    // before a reveal that fails half way could add expansions the user never made (review 2)
+    CTreeChangeCapture treeCapture(this, !isRefresh && IsTreeActive());
     if (!isRefresh && IsTreeActive() && TreeReveal(path, suggestedFocusName))
         return TRUE;
-    // feature 454 (FR-022): the root being left keeps its focus and expansion in the memory - now,
-    // while its listing is still here (ReadDirectory runs after the listing was set aside)
-    if (!isRefresh && IsTreeActive())
-        TreeCaptureState();
     // feature 454 (FR-023): leaving an archive (or a plug-in FS) the panel showed instead of its tree
     // to a folder below the tree's root: the tree comes back at its root with its expansion and
     // reveals the folder and the focused name (the archive row); heap copies - this frame is large
@@ -4594,9 +4594,10 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             totalWidth += column->Width;
         }
 
-        // handle Smart Mode for the Name column
+        // handle Smart Mode for the Name column (feature 454, FR-010: never in a tree - a deep row is
+        // reached by scrolling, not cut)
         BOOL leftPanel = (MainWindow->LeftPanel == this);
-        if (Columns[0].FixedWidth == 0 &&
+        if (Columns[0].FixedWidth == 0 && !IsTreeActive() &&
             (leftPanel && ViewTemplate->LeftSmartMode || !leftPanel && ViewTemplate->RightSmartMode) &&
             ListBox->FilesRect.right - ListBox->FilesRect.left > 0) // only if the files-box has already been initialized
         {
