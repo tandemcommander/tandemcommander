@@ -747,10 +747,16 @@ void CFilesWindow::ViewFile(char* name, BOOL altView, DWORD handlerID, int enumF
                 if (GetPath()[strlen(GetPath()) - 1] != '\\')
                     strcat(path, "\\");
                 char* s = path + strlen(path);
+                // feature 454: in a tree the DOS name replaces only the last component (the folder
+                // part of the relative name stays), never the whole name below the root
+                int dosSkip = TreeNameSkip(f);
                 if ((s - path) + f->NameLen >= SAL_MAX_PATH_UTF8) // feature 012: long-path capable
                 {
-                    if (f->DosName != NULL && strlen(f->DosName) + (s - path) < SAL_MAX_PATH_UTF8)
-                        strcpy(s, f->DosName);
+                    if (f->DosName != NULL && strlen(f->DosName) + (s - path) + dosSkip < SAL_MAX_PATH_UTF8)
+                    {
+                        memcpy(s, f->Name, dosSkip);
+                        strcpy(s + dosSkip, f->DosName);
+                    }
                     else
                     {
                         SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
@@ -767,9 +773,10 @@ void CFilesWindow::ViewFile(char* name, BOOL altView, DWORD handlerID, int enumF
                     DWORD err = GetLastError();
                     if (err == ERROR_FILE_NOT_FOUND || err == ERROR_INVALID_NAME)
                     {
-                        if (strlen(f->DosName) + (s - path) < SAL_MAX_PATH_UTF8)
+                        if (strlen(f->DosName) + (s - path) + dosSkip < SAL_MAX_PATH_UTF8)
                         {
-                            strcpy(s, f->DosName);
+                            memcpy(s, f->Name, dosSkip);
+                            strcpy(s + dosSkip, f->DosName);
                             if (SalGetFileAttributes(path) == 0xffffffff) // still error -> revert to the long name
                             {
                                 if ((s - path) + f->NameLen < SAL_MAX_PATH_UTF8)
@@ -1310,10 +1317,16 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
                 if (GetPath()[strlen(GetPath()) - 1] != '\\')
                     strcat(path, "\\");
                 char* s = path + strlen(path);
+                // feature 454: in a tree the DOS name replaces only the last component (the folder
+                // part of the relative name stays), never the whole name below the root
+                int dosSkip = TreeNameSkip(f);
                 if ((s - path) + f->NameLen >= SAL_MAX_PATH_UTF8) // feature 012: long-path capable
                 {
-                    if (f->DosName != NULL && strlen(f->DosName) + (s - path) < SAL_MAX_PATH_UTF8)
-                        strcpy(s, f->DosName);
+                    if (f->DosName != NULL && strlen(f->DosName) + (s - path) + dosSkip < SAL_MAX_PATH_UTF8)
+                    {
+                        memcpy(s, f->Name, dosSkip);
+                        strcpy(s + dosSkip, f->DosName);
+                    }
                     else
                     {
                         SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
@@ -1330,9 +1343,10 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
                     DWORD err = GetLastError();
                     if (err == ERROR_FILE_NOT_FOUND || err == ERROR_INVALID_NAME)
                     {
-                        if (strlen(f->DosName) + (s - path) < SAL_MAX_PATH_UTF8)
+                        if (strlen(f->DosName) + (s - path) + dosSkip < SAL_MAX_PATH_UTF8)
                         {
-                            strcpy(s, f->DosName);
+                            memcpy(s, f->Name, dosSkip);
+                            strcpy(s + dosSkip, f->DosName);
                             if (SalGetFileAttributes(path) == 0xffffffff) // still error -> revert to the long name
                             {
                                 if ((s - path) + f->NameLen < SAL_MAX_PATH_UTF8)

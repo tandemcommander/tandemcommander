@@ -99,6 +99,14 @@ inline int SalTreeClampLimit(int limit)
                                                                                         : limit;
 }
 
+// The view template stored for a panel or a tab: Tree is stored as "View Type" 2 (Detailed, what
+// 0.4.0 and older understand) plus "Tree" 1. An older version that changed the view rewrites
+// "View Type" but leaves "Tree" as it was, so "Tree" 1 counts only with "View Type" 2.
+inline DWORD SalTreeStoredView(DWORD viewType, BOOL treeFound, DWORD treeValue)
+{
+    return treeFound && treeValue == 1 && viewType == 2 ? 0 : viewType;
+}
+
 // TRUE when 'rel' lies strictly under 'folder' ("a\b" is under "a"; "ab" is not);
 // an empty 'folder' is the root: every non-empty name is under it
 inline BOOL SalTreeIsUnder(const char* rel, int relLen, const char* folder, int folderLen)

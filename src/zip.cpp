@@ -1285,8 +1285,10 @@ BOOL CSalamanderGeneral::GetPanelSelection(int panel, int* selectedFiles, int* s
         int i = p->GetCaretIndex();
         // feature 454: in a tree a focused nested row is nothing to work with (GetPanelFocusedItem
         // does not show it)
+        // ... nor is the focus while the user's selection lies in a nested folder: the plug-in would
+        // work on the focused item instead of the selection the core commands use (FR-030)
         if (count == 0 && p->IsTreeActive() &&
-            (i < 0 || i >= p->Dirs->Count + p->Files->Count ||
+            (p->GetSelCount() > 0 || i < 0 || i >= p->Dirs->Count + p->Files->Count ||
              !PluginSeesPanelItem(p, (i < p->Dirs->Count) ? &p->Dirs->At(i) : &p->Files->At(i - p->Dirs->Count))))
         {
             return FALSE;
@@ -3591,11 +3593,21 @@ void CSalamanderGeneral::CallPluginOperationFromDisk(int panel, SalPluginOperati
         data.Dirs = p->Dirs;
         data.Files = p->Files;
         data.ArchiveDir = p->GetArchiveDir();
-        data.SetWorkPath(p->GetPath()); // feature 098: whole (it was cut at 259 bytes)
+        // feature 454 (FR-030): in a tree the plug-in gets the items' folder and their own names
+        // (the indexes are this function's own array, so they are projected in place)
+        CTreeCommandProjection proj;
+        if (!proj.Project(MainWindow->HWindow, p, &data)) // the refusal was reported
+        {
+            if (count > 0)
+                delete[] (data.Indexes);
+            return;
+        }
+        const char* projPath = proj.Path(p);
+        data.SetWorkPath(projPath); // feature 098: whole (it was cut at 259 bytes)
         data.EnumLastDir = NULL;
         data.EnumLastIndex = -1;
 
-        callback(p->GetPath(), PanelEnumDiskSelection, &data, param);
+        callback(projPath, PanelEnumDiskSelection, &data, param);
 
         if (count > 0)
             delete[] (data.Indexes);

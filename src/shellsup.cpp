@@ -293,6 +293,7 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
 {
     CFilesWindow* panel = (CFilesWindow*)param;
     isTgtFile = FALSE; // drop target is not a file yet -> we can still handle the operation ourselves
+    int treeFileRow = -1; // feature 454: a drop on a plain file row of a tree goes into that file's folder
     tgtType = idtttWindows;
     RECT r;
     GetWindowRect(panel->GetListBoxHWND(), &r);
@@ -646,6 +647,7 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
                 strcpy(panel->DropPath, fullName);
                 return panel->DropPath;
             }
+            treeFileRow = index;
         }
         panel->SetDropTarget(-1); // hide the marker
     }
@@ -656,9 +658,9 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
             return NULL; // without modifiers, the stop cursor remains (prevents accidental copying into the current directory)
         *effect &= ~DROPEFFECT_MOVE;
     }
-    // feature 454 (FR-033): in a tree a drop with no row marked (empty space, a plain file row) goes
-    // where new items go - the focused folder, or the focused file's folder
-    return TreeDropFolder(panel, -1);
+    // feature 454 (FR-033, FR-034): in a tree a drop on a plain file row goes into that file's folder;
+    // on empty space where new items go - the focused folder, or the focused file's folder
+    return TreeDropFolder(panel, treeFileRow);
 }
 
 const char* GetCurrentDirClipboard(POINTL& pt, void* param, DWORD* effect, BOOL rButton,
@@ -916,8 +918,9 @@ const char* EnumFileNames(int index, void* param)
 // feature 454 (FR-030): the folder the shell objects of ShellAction are bound to - the folder of
 // the items 'idx' (all in one folder, FR-032) in a tree, the panel path elsewhere; FALSE = the
 // items are not in one folder or the path does not fit (never guessed, never cut)
-static BOOL ShellItemsFolder(CFilesWindow* panel, const int* idx, int cnt, char* path, int pathSize)
+static BOOL ShellItemsFolder(CFilesWindow* panel, const int* idx, int cnt, char* path, int pathSize, BOOL* moreFolders)
 {
+    *moreFolders = FALSE;
     if (!panel->IsTreeActive())
     {
         if ((int)strlen(panel->GetPath()) >= pathSize)
@@ -938,7 +941,10 @@ static BOOL ShellItemsFolder(CFilesWindow* panel, const int* idx, int cnt, char*
         {
             int skip = panel->TreeNameSkip(f);
             if (skip != panel->TreeNameSkip(first) || (skip > 0 && memcmp(f->Name, first->Name, skip) != 0))
-                return FALSE; // byte-equal folder parts: rows of one folder carry its listing's spelling
+            {
+                *moreFolders = TRUE; // byte-equal folder parts: rows of one folder carry its listing's spelling
+                return FALSE;
+            }
         }
     }
     if (first == NULL)
@@ -1499,13 +1505,14 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
     char shellPath[SAL_MAX_PATH_UTF8];
     if (panel->Is(ptDisk))
     {
+        BOOL moreFolders = FALSE;
         BOOL folderOk = useSelection ? ShellItemsFolder(panel, (count == 0) ? &index : indexes, (count == 0) ? 1 : count,
-                                                        shellPath, SAL_MAX_PATH_UTF8)
+                                                        shellPath, SAL_MAX_PATH_UTF8, &moreFolders)
                                      : ShellNewItemsFolder(panel, shellPath, SAL_MAX_PATH_UTF8);
         if (!folderOk)
         {
-            SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
-                          MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(MainWindow->HWindow, LoadStr(moreFolders ? IDS_TREE_MOREFOLDERS : IDS_TOOLONGPATH),
+                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             if (indexes != NULL)
                 delete[] (indexes);
             EndStopRefresh();
@@ -2479,13 +2486,18 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                     specialIndex = panel->GetCaretIndex(); // focus
                                 if (specialIndex >= 0 && specialIndex < panel->Dirs->Count)
                                 {
+                                    // in a tree Name is relative to the root (feature 454): the path is
+                                    // the root + Name; a path that does not fit is refused, never cut
                                     const char* subdir = panel->Dirs->At(specialIndex).Name;
-                                    strcpy(pastePath, panel->GetPath());
-                                    char* s = pastePath + strlen(pastePath);
-                                    if (s > pastePath && *(s - 1) != '\\')
-                                        *s++ = '\\';
-                                    strcpy(s, subdir);
-                                    cmd = 10000; // the command will be executed elsewhere
+                                    lstrcpyn(pastePath, panel->GetPath(), SAL_MAX_PATH_UTF8);
+                                    if (SalPathAppend(pastePath, subdir, SAL_MAX_PATH_UTF8))
+                                        cmd = 10000; // the command will be executed elsewhere
+                                    else
+                                    {
+                                        SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
+                                                      MB_OK | MB_ICONEXCLAMATION);
+                                        cmd = 0;
+                                    }
                                 }
                             }
                             else // paste do shellPath

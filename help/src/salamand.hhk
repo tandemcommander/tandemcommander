@@ -374,6 +374,10 @@
 			<param name="Local" value="hh\salamand\configuration_tabs.htm">
 			</OBJECT>
 		<LI> <OBJECT type="text/sitemap">
+			<param name="Name" value="Tree View">
+			<param name="Local" value="hh\salamand\configuration_treeview.htm">
+			</OBJECT>
+		<LI> <OBJECT type="text/sitemap">
 			<param name="Name" value="Unpackers in Unpack Dialog Box">
 			<param name="Local" value="hh\salamand\configuration_unpck.htm">
 			</OBJECT>
@@ -693,6 +697,10 @@
 	<LI> <OBJECT type="text/sitemap">
 		<param name="Name" value="Current View">
 		<param name="Local" value="hh\salamand\environment_selview.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Tree View (Alt+1)">
+		<param name="Local" value="hh\salamand\environment_treeview.htm">
 		</OBJECT>
 	<LI> <OBJECT type="text/sitemap">
 		<param name="Name" value="Swapping Panels">

@@ -1,0 +1,42 @@
+# Contract: the Tree view probe seam (Debug builds only)
+
+The GUI probe `probe/tree454_probe.ps1` runs on the hidden desktop, where there is no keyboard state
+and no real mouse. It drives and reads the tree through one registered window message. The seam is
+compiled only in Debug builds (`#ifdef _DEBUG` in `src/fileswnt.cpp`, `CFilesWindow::TreeProbeMessage`);
+a Release build has no handler and the message does nothing.
+
+## Message
+
+`RegisterWindowMessageW(L"TandemCommander.TreeProbe454")`, sent (`SendMessage`) to a panel's window
+(`CFilesWindow::HWindow`).
+
+| wParam | lParam | Effect |
+|--------|--------|--------|
+| 0 | - | Appends the panel's state to the file named by the environment variable `TC_PROBE_TREE_DUMP` (UTF-8, CRLF). Nothing when the variable is unset or too long. |
+| 1 | `LOWORD` virtual key, `HIWORD` bits: 1 Shift, 2 Ctrl, 4 Alt | Calls the tree's key handler `TreeOnKeyDown` as if the key were pressed with those modifiers. |
+| 2 | display row | Focuses the item shown on that row (`TreeItemOfRow`, `SetCaretIndex`). |
+| 3 | `LOWORD` display row, `HIWORD` bit 4 = Alt | A click on that folder row's expander (`TreeOnClick` at the chevron's x). |
+| 4 | - | The first press of Shift, as `OnSysKeyDown` handles `VK_SHIFT` (sets the selection anchor). |
+
+The message returns `TRUE` when handled.
+
+## Dump format (wParam 0)
+
+```text
+== panel=L|R path=<panel path> tmpl=<view template index> tree=<IsTreeActive> wanted=<TreeWanted> focus=<focused row> sel=<SelectedCount> top=<top row> snoopRec=<recursive watch> qf=<QFActive> indent=<indent px>
+   root=<CurrentRoot> expanded=<count> memory=<remembered roots>
+   info=<the information line's text>
+row <r> item=<i> d=<depth> D|F <relative name>[ [F]][ [S]][ [E]][ [U]][ [-]] pfx=<prefix width px>
+...
+   memory=<serialized memory, field separator shown as '>'>
+```
+
+Markers: `[F]` focused, `[S]` selected, `[E]` expanded, `[U]` cannot be listed (unreadable, cycle or
+too deep), `[-]` a folder known to have nothing to expand.
+
+## Rules
+
+- The seam only reads state or calls the same handlers a key or a click calls; it adds no behaviour.
+- The probe also uses the existing seams of earlier features (WM_COMMAND for commands, dialog
+  enumeration). Registry: the probe backs up the configuration key, restores it at the end and
+  compares SHA-256 before and after (`Registry: restored; identical=True`).

@@ -195,7 +195,7 @@ BOOL CFilesWindow::QFApply(const char* typedMask, BOOL keepFocus, int xOffset, i
     BOOL tree = IsTreeActive();
     CSalQFMatch r;
     int i;
-    if (tree)
+    if (tree && ok) // the maps exist (a failed allocation: no view, as in the classic loops below)
     {
         // feature 454 (FR-037): the loaded rows are searched by their own name; a match keeps the
         // folders above it (shown without a match, so the focus never goes to them)
@@ -1136,7 +1136,7 @@ void CFilesWindow::SetCaretIndex(int index, int scroll, BOOL forcePaint)
             // optimization comes into play only when TopIndex changes
             // and the cursor visually remains in the same place
             if (newTopIndex != ListBox->TopIndex &&
-                index - newTopIndex == FocusedIndex - ListBox->TopIndex)
+                TreeRowOfItem(index) - newTopIndex == TreeRowOfItem(FocusedIndex) - ListBox->TopIndex) // feature 454: rows
             {
                 // we use non-flickering scrolling: only the part without the cursor is scrolled
                 // then the remaining items are redrawn
@@ -2538,7 +2538,8 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
 
         case VK_PRIOR: // we search a page further
         {
-            int limit = GetCaretIndex() - ListBox->GetColumnsCount() * ListBox->GetEntireItemsInColumn() + 2;
+            // feature 454: the page is counted in display rows (identity outside a tree)
+            int limit = TreeRowOfItem(GetCaretIndex()) - ListBox->GetColumnsCount() * ListBox->GetEntireItemsInColumn() + 2;
             int index;
             newIndex = GetCaretIndex();
             BOOL found;
@@ -2552,7 +2553,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                 found = QSFindNext(newIndex, FALSE, TRUE, FALSE, NULL, index);
                 if (found)
                     newIndex = index;
-                if (newIndex < limit)
+                if (TreeRowOfItem(newIndex) < limit)
                     break;
             } while (found);
             break;
@@ -2560,7 +2561,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
 
         case VK_NEXT: // we search on the previous page
         {
-            int limit = GetCaretIndex() + ListBox->GetColumnsCount() * ListBox->GetEntireItemsInColumn() - 2;
+            int limit = TreeRowOfItem(GetCaretIndex()) + ListBox->GetColumnsCount() * ListBox->GetEntireItemsInColumn() - 2;
             int index;
             newIndex = GetCaretIndex();
             BOOL found;
@@ -2574,7 +2575,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                 found = QSFindNext(newIndex, TRUE, TRUE, FALSE, NULL, index);
                 if (found)
                     newIndex = index;
-                if (newIndex > limit)
+                if (TreeRowOfItem(newIndex) > limit)
                     break;
             } while (found);
             break;
@@ -2598,7 +2599,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
             }
             else
             {
-                newIndex = 0;
+                newIndex = TreeItemOfRow(0); // feature 454: the first row (identity outside a tree)
                 index = newIndex;
                 BOOL found;
                 BOOL skip = FALSE;
@@ -2635,7 +2636,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
             }
             else
             {
-                newIndex = Dirs->Count + Files->Count - 1;
+                newIndex = TreeItemOfRow(Dirs->Count + Files->Count - 1); // feature 454: the last row
                 index = newIndex;
                 BOOL found;
                 BOOL skip = FALSE;
@@ -4157,7 +4158,31 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
             break;
         }
 
-        if (focusData.Name != NULL) // we should search for the focus
+        // feature 454 (FR-038): in a tree the vanished focused item hands the focus to the nearest
+        // folder above it that is still listed (its parent), not to an item of another folder
+        BOOL treeFocusFound = FALSE;
+        if (focusData.Name != NULL && IsTreeActive())
+        {
+            int pl = SalTreeParentLen(focusData.Name, focusData.NameLen);
+            while (pl > 0 && !treeFocusFound)
+            {
+                for (i = 0; i < Dirs->Count; i++)
+                {
+                    CFileData* d2 = &Dirs->At(i);
+                    if (d2->NameLen == pl && memcmp(d2->Name, focusData.Name, pl) == 0)
+                    {
+                        focusIndex = i;
+                        treeFocusFound = TRUE;
+                        break;
+                    }
+                }
+                if (!treeFocusFound)
+                    pl = SalTreeParentLen(focusData.Name, pl);
+            }
+            if (treeFocusFound)
+                count = Dirs->Count + Files->Count;
+        }
+        if (focusData.Name != NULL && !treeFocusFound) // we should search for the focus
         {
             if (focusIsDir)
             {

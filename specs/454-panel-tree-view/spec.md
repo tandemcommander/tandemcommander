@@ -403,6 +403,12 @@ the exclusion masks; the open tree follows each change.
   confirmed in clarify.
 - The root changes only by explicit actions (re-root commands, Backspace at the top, navigation
   outside it); there is no pinned root (confirmed in clarify).
+- The tree keeps the `..` row at the top: it goes one level up like Backspace at the top level
+  (research.md D3).
+- Tree is a view of a disk: in an archive or on a plug-in file system the panel shows Detailed while
+  Tree stays chosen, and returns to the tree on the disk; plug-ins never see a tree (research.md D2).
+- The drag box (selecting with a rectangle dragged with the mouse) does not start in a tree: it would
+  span folders, and a selection stays in one folder (research.md D10).
 - Screen readers are not supported by the panel today and are not added here; keyboard-only use is.
 - Automatic refresh behaves at least as well as the classic panel's does today; a refresh may take
   longer on network shares, as it does today.

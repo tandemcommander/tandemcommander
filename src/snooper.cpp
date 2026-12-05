@@ -308,6 +308,9 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main-thread functions
                 // (happens for UNC paths), so simulate the signaled state manually
                 HANDLE sameHandle = NULL; // != NULL -> handle for the same path
                 CFilesWindow* actWin = WindowArray[index];
+                // feature 454: a tree watching its whole subtree (FR-038) is told about every write
+                // below its root; a longer pause keeps a busy subtree from refreshing it all the time
+                BOOL treeWatch = actWin->SnoopRecursive;
                 int e;
                 for (e = 0; e < WindowArray.Count; e++)
                 {
@@ -386,7 +389,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main-thread functions
 
                 // take a break to avoid overloading the system
                 ignoreRefreshes = TRUE;
-                ignoreRefreshesAbsTimeout = GetTickCount() + REFRESH_PAUSE;
+                ignoreRefreshesAbsTimeout = GetTickCount() + (treeWatch ? REFRESH_PAUSE_TREE : REFRESH_PAUSE);
 
                 break;
             }

@@ -16,6 +16,7 @@
 #include "pack.h"
 #include "salheapstr.h" // feature 228
 #include "salnamerun.h" // feature 230
+#include <algorithm> // feature 454
 
 void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
 {
@@ -929,6 +930,9 @@ CVisibleItemsArray::CVisibleItemsArray(BOOL surroundArr)
     SurroundArr = surroundArr;
     FirstVisibleItem = -1;
     LastVisibleItem = -1;
+    ArrItems = NULL;
+    ArrItemsCount = 0;
+    ArrItemsAllocated = 0;
 }
 
 CVisibleItemsArray::~CVisibleItemsArray()
@@ -938,6 +942,8 @@ CVisibleItemsArray::~CVisibleItemsArray()
         free(ArrNames);
     ArrNamesCount = 0;
     ArrNamesAllocated = 0;
+    if (ArrItems != NULL)
+        free(ArrItems);
 }
 
 BOOL CVisibleItemsArray::IsArrValid(int* versionNum)
@@ -958,6 +964,7 @@ void CVisibleItemsArray::InvalidateArr()
     HANDLES(EnterCriticalSection(&Monitor));
     ArrIsValid = FALSE;
     ArrNamesCount = 0;
+    ArrItemsCount = 0;
     FirstVisibleItem = -1;
     LastVisibleItem = -1;
     HANDLES(LeaveCriticalSection(&Monitor));
@@ -1037,9 +1044,25 @@ void CVisibleItemsArray::RefreshArr(CFilesWindow* panel)
         int end = firstIndex + count;
         int x = 0;
         int i;
+        // feature 454: in a tree the item indexes of the visible rows, for ArrContainsIndex
+        BOOL tree = panel->IsTreeActive();
+        ArrItemsCount = 0;
+        if (tree && count > ArrItemsAllocated)
+        {
+            int* n = (int*)realloc(ArrItems, count * sizeof(int));
+            if (n != NULL)
+            {
+                ArrItems = n;
+                ArrItemsAllocated = count;
+            }
+            else
+                TRACE_E(LOW_MEMORY); // ArrContainsIndex then says "no" (a priority only)
+        }
         for (i = firstIndex; i < end; i++)
         {
             int item = panel->TreeItemOfRow(i); // feature 454: the list box's rows are a tree's rows
+            if (tree && count <= ArrItemsAllocated)
+                ArrItems[ArrItemsCount++] = item;
             CFileData* f = &(item < dirsCount ? panel->Dirs->At(item) : panel->Files->At(item - dirsCount));
             ArrNames[x++] = f->Name;
             //#ifdef _DEBUG
@@ -1050,6 +1073,8 @@ void CVisibleItemsArray::RefreshArr(CFilesWindow* panel)
         ArrNamesCount = count;
         if (ArrNamesCount > 1)
             SortNamesCS(ArrNames, 0, ArrNamesCount - 1);
+        if (ArrItemsCount > 1)
+            std::sort(ArrItems, ArrItems + ArrItemsCount);
         ArrIsValid = TRUE;
         ArrVersionNum++;
         FirstVisibleItem = firstIndex;
@@ -1120,7 +1145,11 @@ BOOL CVisibleItemsArray::ArrContainsIndex(int index, BOOL* isArrValid, int* vers
         return FALSE;
     }
 
-    BOOL ret = index >= FirstVisibleItem && index <= LastVisibleItem;
+    BOOL ret;
+    if (ArrItemsCount > 0) // feature 454: a tree's visible rows are scattered items
+        ret = std::binary_search(ArrItems, ArrItems + ArrItemsCount, index);
+    else
+        ret = index >= FirstVisibleItem && index <= LastVisibleItem;
     HANDLES(LeaveCriticalSection(&Monitor));
     return ret;
 }

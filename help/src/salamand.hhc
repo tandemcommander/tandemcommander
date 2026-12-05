@@ -149,6 +149,10 @@
 				<param name="Local" value="hh\salamand\environment_selview.htm">
 				</OBJECT>
 			<LI> <OBJECT type="text/sitemap">
+				<param name="Name" value="Tree View">
+				<param name="Local" value="hh\salamand\environment_treeview.htm">
+				</OBJECT>
+			<LI> <OBJECT type="text/sitemap">
 				<param name="Name" value="Choosing Visible Columns">
 				<param name="Local" value="hh\salamand\environment_columns.htm">
 				</OBJECT>
@@ -670,6 +674,10 @@
 			<LI> <OBJECT type="text/sitemap">
 				<param name="Name" value="Tabs">
 				<param name="Local" value="hh\salamand\configuration_tabs.htm">
+				</OBJECT>
+			<LI> <OBJECT type="text/sitemap">
+				<param name="Name" value="Tree View">
+				<param name="Local" value="hh\salamand\configuration_treeview.htm">
 				</OBJECT>
 			<LI> <OBJECT type="text/sitemap">
 				<param name="Name" value="Unpackers in Unpack Dialog">

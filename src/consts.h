@@ -1508,6 +1508,7 @@ extern COLORREF CustomColors[NUMBER_OF_CUSTOMCOLORS]; // pro standardni color di
 #define MIN_PANELWIDTH 5 // uzsi panel nedostava focus
 
 #define REFRESH_PAUSE 200 // pauza mezi dvema nejblizsimi refreshi
+#define REFRESH_PAUSE_TREE 1000 // feature 454: after a refresh of a tree that watches its whole subtree
 
 extern int SPACE_WIDTH; // mezera mezi sloupcema v detailed view
 

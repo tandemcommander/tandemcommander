@@ -2699,6 +2699,12 @@ BOOL CFilesWindow::CommonRefresh(HWND parent, int suggestedTopIndex, const char*
     }
     //TRACE_I("read directory: begin");
 
+    // feature 454 (FR-022): a tree back at a remembered root focuses the row it had there, unless
+    // the caller asks for another one (taken in any case: it belongs to this listing only)
+    char treeFocus[3 * MAX_PATH + 1]; // a relative name is shorter (SAL_LISTING_NAME_MAX_BYTES)
+    if (TreeTakeRestoredFocus(treeFocus, _countof(treeFocus)) && suggestedFocusName == NULL && !isRefresh)
+        suggestedFocusName = treeFocus;
+
     if (refreshListBox)
     {
         // find the item that should be selected

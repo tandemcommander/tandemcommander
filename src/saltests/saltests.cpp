@@ -30236,6 +30236,13 @@ static void TestTreeView454()
     CHECK(SalTreeIndentPx(4, 14, 32) == 56); // 200 %
     CHECK(SalTreeClampIndent(0) == 4 && SalTreeClampIndent(13) == 12 && SalTreeClampIndent(7) == 7);
     CHECK(SalTreeClampLimit(5) == 100 && SalTreeClampLimit(999999) == 100000 && SalTreeClampLimit(5000) == 5000);
+    // a stale "Tree" 1 left by an older version that switched the panel to Brief keeps Brief
+    CHECK(SalTreeStoredView(2, TRUE, 1) == 0);
+    CHECK(SalTreeStoredView(1, TRUE, 1) == 1);
+    CHECK(SalTreeStoredView(4, TRUE, 1) == 4);
+    CHECK(SalTreeStoredView(2, TRUE, 0) == 2);
+    CHECK(SalTreeStoredView(2, FALSE, 1) == 2);
+    CHECK(SalTreeStoredView(2, TRUE, 7) == 2);
     // under / same folder
     CHECK(SalTreeIsUnder("a\\b", 3, "a", 1));
     CHECK(!SalTreeIsUnder("ab", 2, "a", 1));

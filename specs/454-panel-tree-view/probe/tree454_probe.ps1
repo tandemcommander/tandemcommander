@@ -418,6 +418,29 @@ try {
         $ok = $a.H['tree'] -eq '0' -and $a.H['wanted'] -eq '1' -and $t.H['path'] -ceq $Root -and $t.H['tree'] -eq '1' -and (Focused $t) -ceq $an
         Check 'R28' 'archive row: opens in Detailed (Tree kept chosen); back at the root, archive focused' (V $ok) ("in archive: {0} | back: {1} focus {2}" -f $a.Head, $t.Head, (Focused $t))
     }
+    # R30 quick search End / Home go to the last / first matching ROW (review 1: they used item order,
+    # where src\app\README.md sorts after README.md although it is shown above it)
+    if (& $want 'R30') {
+        Ensure-Expanded $id 'src'; Ensure-Expanded $id 'src\app'
+        Focus-Name $id 'a.txt'
+        Type-Text $id 'readme'; $null = Settle $id
+        $t = Get-Tree $id; $during = Names $t
+        Key $id $VK_END; $null = Settle $id; $tEnd = Get-Tree $id
+        Key $id $VK_HOME; $null = Settle $id; $tHome = Get-Tree $id
+        Key $id 0x1B; $null = Settle $id
+        $ok = $t.H['qf'] -eq '1' -and (Focused $tEnd) -ceq 'README.md' -and (Focused $tHome) -ceq 'src\app\README.md'
+        Check 'R30' 'quick search: End = the last matching row, Home = the first' (V $ok) ("during {0} | End {1} | Home {2}" -f $during, (Focused $tEnd), (Focused $tHome))
+    }
+    # R31 back at a remembered root the focus is the row it had there (FR-022; review 1: stored, never read)
+    if (& $want 'R31') {
+        Focus-Name $id 'a.txt'; $null = Settle $id
+        $null = Do-ChangeDir $id $StartDir; $null = Settle $id
+        $tAway = Get-Tree $id
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        $t = Get-Tree $id
+        $ok = $tAway.H['path'] -ceq $StartDir -and $t.H['path'] -ceq $Root -and (Focused $t) -ceq 'a.txt'
+        Check 'R31' 'away to another root and back: the focus returns to a.txt' (V $ok) ("away {0} memory {3} | back {1} focus {2}" -f $tAway.H['path'], $t.H['path'], (Focused $t), $tAway.Memory)
+    }
     # R29 a folder whose children would exceed the length of a relative name is not listed: marked,
     # no message box, the tree stays usable
     if (& $want 'R29') {
