@@ -77,7 +77,7 @@ differ it states both sides and who decides. `/speckit-plan` extends it; the rep
 
 ## 3. Where the analysts differ
 
-### 3.1 How commands reach the right file (plan decision, not the maintainer's)
+### 3.1 How commands reach the right file (plan decision - decided in §8 D1: root-relative names)
 
 - **A - root-relative names (N1)**: tree rows sit in the panel's arrays with `Name` = path relative
   to the root (`src\app\main.cpp`) and a display permutation (`RowToItem`). Every "panel path +
@@ -189,3 +189,87 @@ Archive trees; plug-in file systems; cross-folder operations (if Q1 = one folder
 rows; compact single-child chains (default off); `.gitignore`/git status; quick open over the root;
 linked panels (other panel follows the tree's folder); folders-only tree; spring-loaded folders on
 drag; several roots.
+
+## 8. Plan decisions (`/speckit-plan`, autonomous run)
+
+Each entry: Decision / Rationale / Alternatives considered.
+
+**D1 - Mechanism for FR-030 (resolves 3.1): root-relative names + display permutation (A/N1),
+with a one-folder `TreeScope` for engine entries that need "parent + children".**
+- Decision: tree rows are ordinary items of `Dirs` / `Files` (dirs first, `..` at 0) whose `Name`
+  is the path relative to the root. A permutation `row <-> item` orders them as a tree and is
+  applied only at the list box boundary (`CFilesBox` paint, rect, hit test, ensure-visible) and in
+  the tree's own keyboard navigation. Sites that need one component take it from
+  `TreeLastComponent()`; sites that need one parent folder + child names (shell context menu,
+  clipboard, drag-out, pack, copy/move target naming) use `TreeScope` = the selection's single
+  folder (FR-032 guarantees there is one).
+- Rationale: every one of the ~300 "panel path + name" sites is then right *without change* - the
+  data-loss class (risk 1) disappears by construction instead of by a guard at each entry; a site
+  that is missed shows an odd name (`sub\a.txt`), never a wrong file. Name-keyed helpers
+  (`NextFocusName`, `Reselect`, the refresh merge, tab selection) stay correct because relative
+  names are unique in the panel (risk 2). The panel path stays the root (title, history, command
+  line, saved location keep their meaning).
+- Alternatives: B (swap the panel to a one-folder projection while a command runs) - rejected: a
+  modal dialog of the command repaints the panel from the projected arrays, the permutation would
+  not match, and every engine entry would need a guard that fails closed; a missed entry is a
+  wrong-file operation. A separate tree control (agent A option 3) - rejected: duplicates the
+  panel (selection, colours, icons, QF, commands).
+
+**D2 - "Tree chosen" vs "tree active".** `ViewTemplate == &Items[0]` means the panel shows the
+tree; it is only possible on disk. Entering an archive or plug-in FS with Tree chosen switches the
+panel to Detailed (template 2) and sets `TreeWanted`; returning to disk with `TreeWanted` selects
+template 0 again (FR-003, FR-023). `GetViewTemplateIndex()` for persistence and tabs reports 0
+while `TreeWanted`. Plug-ins see `VIEW_MODE_DETAILED` in archives (they never run in a disk tree).
+
+**D3 - Keep `..` in Tree.** Row 0 stays `..` (dirs-first index model, up-dir detection in ~40
+sites). Backspace / Ctrl+PgUp follow FR-020 (parent row; on a top-level row re-root up). Recorded
+in the spec Assumptions.
+
+**D4 - Sorting.** `Dirs` / `Files` stay sorted by the panel's normal sort on the whole relative
+name (the refresh merge and name lookups rely on a stable order). The display order is computed
+separately: children grouped by parent, siblings ordered with the panel's comparator applied to
+shallow copies whose `Name` points to the last component; then depth-first (`..`, then per folder:
+its folders each followed by its subtree, then its files). Rebuilt after read, sort, expand,
+collapse and quick search.
+
+**D5 - Reading.** `ReadDirectory` reads the root as today, then every expanded folder whose
+ancestors are all expanded and loaded (breadth-first, by relative path), with the same per-item
+rules (filters, hidden, icons, associations). One shared item builder serves both. A folder that
+cannot be listed keeps its row with an "unreadable" mark (no message box). Reparse folders are not
+read by a recursive expand or a restore, only on an explicit expand (FR-015); a folder whose
+file identity equals an ancestor's is never expandable.
+
+**D6 - Change watching.** While the tree shows at least one expanded folder, the snooper watches
+the root with `bWatchSubtree = TRUE` (one handle per panel, as today); otherwise non-recursively
+as today. A change refreshes the panel, which rereads the root and the expanded folders and
+restores focus, scroll, expansion and selection by relative path (FR-038).
+- Rationale: one handle keeps the 64-handle wait intact.
+- Alternative: a handle per expanded folder - rejected (does not scale, 64-handle limit).
+- Alternative: `ReadDirectoryChangesW` path filtering - deferred (more machinery, measured need
+  first).
+
+**D7 - Persistence (FR-022, FR-041, FR-042).**
+- `View` keeps a template that 0.4.0 knows (2 = Detailed while Tree is chosen).
+- A new `Tree` DWORD = 1 marks Tree.
+- A new `Tree State` string holds the LRU of up to 10 roots. Each holds the expanded relative
+  paths and the focused relative path.
+- It is written only while *Save history* is on, and erased by *Clear History*.
+- It is capped at 32 KiB; an entry that does not fit is dropped whole.
+
+**D8 - Configuration page.** "Tree View" is inserted right after "Views" (index 14).
+- A remembered page index from a configuration without the tree values is mapped
+  (`SalCfgPageIndexFrom453`: >= 14 -> +1), as 312 did.
+- The hard-coded page numbers of the dialog's modes move with it.
+
+**D9 - Indent.** `indentPx = max(N * FontCharAvgWidth, IconSizes[ICONSIZE_16] + 2)` with
+`FontCharAvgWidth` = `tmAveCharWidth` of the panel font, measured where `FontCharHeight` is.
+DPI and font changes follow automatically (SC-002). The chevron box is one small-icon width
+left of the icon at every depth (top level included); `..` has none.
+
+**D10 - Selection confined to one folder (FR-032).** `SetSel` stays generic. The tree enforces the
+rule at the entry points:
+- Insert, Space, the Shift ranges, `+` / `-` / `*`, Ctrl+A and Ctrl+click act on the focused
+  row's folder.
+- Selecting in another folder first clears the old one.
+- Collapsing a folder clears the selection inside it.
+- The drag box (rubber band) is not started in Tree: it spans folders by nature.
