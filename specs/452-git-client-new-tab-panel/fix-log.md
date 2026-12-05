@@ -22,6 +22,15 @@ Read in the code (the consumers enumerated with Grep):
 Build: `build.cmd` (incremental) at `d558631b` -> BUILD SUCCEEDED; the before tree copied to
 `%TEMP%\tc452_before\Debug_x64` (no pdb / Intermediate) for the negative control of the probe.
 
+## Analyze
+
+Run 1: HIGH I1 - US1 scenario 7 / SC-007 asked the left tab to keep "selection, scroll", which
+a switch between two repository tabs does not keep today (`ActivateTab` clears them, keeps the
+draft, amend, view and focused commit): reworded to "as after switching between two repository
+tabs". MEDIUM C1 - no probe row for FR-011 (the page never restored): RESTART added to T027.
+LOW T1 (start panel / page - distinct terms, kept), LOW U1 (clone "page still exists" = the same
+page instance, the plan's serial). Run 2: no CRITICAL / HIGH; the two LOW accepted.
+
 ## Decisions (implement)
 
 ## Findings fixed on the way

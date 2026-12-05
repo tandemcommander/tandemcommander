@@ -126,7 +126,8 @@ earlier tabs are unchanged.
    dialog or the create dialog, **Then** the page is still shown and nothing else changed.
 7. **Given** the *New tab* page is active, **When** the user closes it without choosing (Esc,
    the tab's ×, Ctrl+W), **Then** the tab closes and the window shows the tab that was active
-   before, with its state unchanged (selection, scroll, view, commit message).
+   before, with its state as after switching between two repository tabs (view, commit message
+   and amend, the focused commit, a running operation).
 8. **Given** the window has repository tabs, **When** the user presses Ctrl+T or chooses *File >
    New Tab*, **Then** the same happens as for "+".
 9. **Given** a *New tab* page exists, **When** the user clicks "+" (or Ctrl+T) again, **Then**
@@ -455,8 +456,9 @@ keys named in menus and hints, each with its result on the build; none fails.
   the build; today 2 do (*Git Client Help*, F1), plus help for the *Plugins* menu items.
 - **SC-006**: 100 % of the inventory of offered items is checked and recorded with a result; 0
   fail.
-- **SC-007**: No repository tab changes state (view, selection, scroll, commit message, running
-  operation) when the user opens the *New tab* page and closes it without a choice.
+- **SC-007**: Opening the *New tab* page and closing it without a choice leaves the tab active
+  before it as a switch between two repository tabs does: the same view, commit message, amend,
+  focused commit and running operation.
 - **SC-008**: Removing a recent entry takes 1 key (Delete) or 2 clicks (right click, *Remove
   from List*) and never changes anything on disk.
 
