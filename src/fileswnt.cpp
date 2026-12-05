@@ -444,10 +444,15 @@ static BOOL TreeIsPlaceholder(const WIN32_FIND_DATA* fd)
            (fd->dwReserved0 == IO_REPARSE_TAG_FILE_PLACEHOLDER);
 }
 
+// the exclusion masks hide names (in a tree): a change of the view to or from Tree reads the folder
+BOOL TreeMasksHide()
+{
+    return !Configuration.TreeShowExcluded && Configuration.TreeExcludeMasks.GetMasksString()[0] != 0;
+}
+
 BOOL CFilesWindow::TreeNameExcluded(const char* name, int len, BOOL isDir)
 {
-    if (!IsTreeActive() || Configuration.TreeShowExcluded ||
-        Configuration.TreeExcludeMasks.GetMasksString()[0] == 0)
+    if (!IsTreeActive() || !TreeMasksHide())
         return FALSE;
     const char* ext = name + len;
     if (!isDir)
@@ -1691,7 +1696,9 @@ BOOL CFilesWindow::TreeItemsFolder(HWND parent, int selCount, const int* selecti
 // the expansion of the current root into the root memory (before the root or the tab changes)
 void CFilesWindow::TreeCaptureState()
 {
-    if (Tree == NULL || Tree->CurrentRoot.empty())
+    // with Remember off nothing is kept, also not for later in the session (review 3: turned on
+    // again, the roots browsed meanwhile came back and were saved)
+    if (Tree == NULL || Tree->CurrentRoot.empty() || !Configuration.TreeRememberExpansion)
         return;
     CSalTreeRootState rs;
     rs.Root = Tree->CurrentRoot;
@@ -1751,7 +1758,7 @@ BOOL CFilesWindow::TreeTakeRestoredFocus(char* buf, int bufSize)
 // ReadDirectory, before it destroys the old listing: the old root's expansion and focus are kept
 void CFilesWindow::TreeBeforeRead()
 {
-    if (Tree == NULL || Tree->CurrentRoot.empty())
+    if (Tree == NULL || Tree->CurrentRoot.empty() || !Configuration.TreeRememberExpansion)
         return;
     if (SalPathEqualOrdinalCI(Tree->CurrentRoot.c_str(), GetPath()))
         return; // a refresh of the same root
@@ -1862,11 +1869,14 @@ void CFilesWindow::TreeGoUp()
     Configuration.TreeRememberExpansion = TRUE; // this one step always keeps the old root open (FR-020)
     ChangePathToDisk(HWindow, parentPath, -1, ol > 0 ? oldName : NULL);
     Configuration.TreeRememberExpansion = remember;
+    if (!remember)
+        st->Memory.Roots.clear(); // the step's state was for this step only (review 3)
 }
 
 BOOL CFilesWindow::TreeReturnRoot(const char* path, char* root, int rootSize)
 {
-    if (Is(ptDisk) || !TreeWanted || Tree == NULL || Tree->LeftRoot.empty())
+    // Back / Forward re-root at their entry (CTreeRerootScope): no return to the root left (review 3)
+    if (Is(ptDisk) || !TreeWanted || Tree == NULL || Tree->LeftRoot.empty() || Tree->Rerooting)
         return FALSE;
     std::string rel;
     if (!SalTreeRelOfPath(Tree->LeftRoot.c_str(), path, &rel) || rel.empty())
@@ -1976,6 +1986,11 @@ void CFilesWindow::TreeSetChangeCaptured(BOOL on)
         Tree->ChangeCaptured.clear();
 }
 
+BOOL CFilesWindow::TreeListingUnread()
+{
+    return IsTreeActive() && Tree != NULL && Tree->CurrentRoot.empty();
+}
+
 BOOL CFilesWindow::TreeSetRerooting(BOOL on)
 {
     if (Tree == NULL)
@@ -2012,7 +2027,12 @@ void CFilesWindow::SnoopTreeWatch()
         // a registered watch is replaced now; one that is not (hands off, not monitored) takes the
         // flag when it is registered again
         if (GetMonitorChanges() && AutomaticRefresh)
-            ChangeDirectory(this, GetPath(), MyGetDriveType(GetPath()) == DRIVE_REMOVABLE);
+        {
+            // the device registration as AddDirectory makes it (fileswn1.cpp): a USB disk that Windows
+            // reports as fixed must stay removable safely (review 3)
+            UINT driveType = MyGetDriveType(GetPath());
+            ChangeDirectory(this, GetPath(), driveType == DRIVE_REMOVABLE || driveType == DRIVE_FIXED);
+        }
     }
 }
 
@@ -2104,7 +2124,8 @@ void CFilesWindow::TreeEnter(BOOL canRefresh)
     st->Expanded.clear();
     TreeInvalidateRows();
     const CSalTreeRootState* rs = Configuration.TreeRememberExpansion ? st->Memory.Find(GetPath()) : NULL;
-    if (rs != NULL && !rs->Expanded.empty() && canRefresh)
+    // the flat listing shows the excluded names too: read it again with the masks (review 3, FR-011)
+    if ((rs != NULL && !rs->Expanded.empty() || TreeMasksHide()) && canRefresh)
     {
         HANDLES(EnterCriticalSection(&TimeCounterSection));
         int t1 = MyTimeCounter++;
@@ -2174,6 +2195,15 @@ void CFilesWindow::TreeClearHistory()
             tab->TreeState = NULL;
         }
     }
+    for (int i = 0; i < Tabs.Closed.Count; i++) // a reopened closed tab must not bring it back (review 3)
+    {
+        CPanelTab* tab = Tabs.Closed[i];
+        if (tab != NULL)
+        {
+            free(tab->TreeState);
+            tab->TreeState = NULL;
+        }
+    }
 }
 
 #ifdef _DEBUG
@@ -2186,7 +2216,8 @@ void CFilesWindow::TreeClearHistory()
 //   wParam 1  the tree's key handler with LOWORD(lParam) = virtual key, HIWORD bits 1 Shift, 2 Ctrl,
 //             4 Alt (keys with modifiers - the hidden desktop has no keyboard state);
 //   wParam 2  focuses display row lParam;
-//   wParam 3  a click on the expander of display row lParam (HIWORD bit 4 = Alt).
+//   wParam 3  a click on the expander of display row lParam (HIWORD bit 4 = Alt);
+//   wParam 5  the Back list's entry lParam of the panel's history (2 = one step back, as Alt+Left).
 
 static void TreeProbeAppend(const std::string& text)
 {
@@ -2227,6 +2258,12 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         int item = TreeItemOfRow((int)lParam);
         if (item >= 0 && item < Dirs->Count + Files->Count)
             SetCaretIndex(item, FALSE);
+        return TRUE;
+    }
+    if (wParam == 5)
+    {
+        if (PathHistory != NULL)
+            PathHistory->Execute((int)lParam, FALSE, this);
         return TRUE;
     }
     if (wParam == 3)

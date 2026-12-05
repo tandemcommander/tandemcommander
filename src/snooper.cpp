@@ -8,6 +8,7 @@
 #include "fileswnd.h"
 #include "mainwnd.h"
 #include "snooper.h"
+#include "saltreeview.h" // feature 454
 
 CWindowArray WindowArray(10, 5);
 CObjectArray ObjectArray(10, 5);
@@ -330,6 +331,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main-thread functions
                 HANDLES(EnterCriticalSection(&TimeCounterSection));
                 PostMessage(WindowArray[index]->HWindow, WM_USER_REFRESH_DIR, TRUE, MyTimeCounter++);
                 HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                DWORD refreshStart = GetTickCount(); // feature 454: the pause grows with the refresh's duration
                 FindNextChangeNotification((HANDLE)ObjectArray[index]); // discard this change
                                                                         // indexes might change...
             ERROR_BYPASS:
@@ -389,7 +391,9 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main-thread functions
 
                 // take a break to avoid overloading the system
                 ignoreRefreshes = TRUE;
-                ignoreRefreshesAbsTimeout = GetTickCount() + (treeWatch ? REFRESH_PAUSE_TREE : REFRESH_PAUSE);
+                ignoreRefreshesAbsTimeout = GetTickCount() + SalTreeRefreshPause(treeWatch, GetTickCount() - refreshStart,
+                                                                                 REFRESH_PAUSE, REFRESH_PAUSE_TREE,
+                                                                                 REFRESH_PAUSE_TREE_MAX);
 
                 break;
             }
@@ -567,6 +571,34 @@ void TerminateThread()
     HANDLES(DeleteCriticalSection(&SafeFindCloseCS));
 }
 
+// feature 454: a tree watches its subtree; a file system that refuses a subtree watch (some
+// redirectors watch only one folder) keeps the panel's flat watch instead of losing the automatic
+// refresh (review 3). Debug: the probe makes the subtree watch fail while the file named by
+// TC_PROBE_REFUSE_SUBTREE_WATCH exists.
+static HANDLE SnoopFindFirstChange(const WCHAR* path, CFilesWindow* win)
+{
+    const DWORD filter = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_ATTRIBUTES |
+                         FILE_NOTIFY_CHANGE_SIZE | FILE_NOTIFY_CHANGE_LAST_WRITE;
+    HANDLE h = INVALID_HANDLE_VALUE;
+    BOOL refuse = FALSE;
+#ifdef _DEBUG
+    if (win->SnoopRecursive)
+    {
+        WCHAR flag[MAX_PATH];
+        DWORD len = GetEnvironmentVariableW(L"TC_PROBE_REFUSE_SUBTREE_WATCH", flag, _countof(flag));
+        refuse = len > 0 && len < _countof(flag) && GetFileAttributesW(flag) != INVALID_FILE_ATTRIBUTES;
+    }
+#endif // _DEBUG
+    if (!refuse)
+        h = HANDLES_Q(FindFirstChangeNotificationW(path, win->SnoopRecursive, filter));
+    if (h == INVALID_HANDLE_VALUE && win->SnoopRecursive)
+    {
+        TRACE_I("The subtree watch was refused, the folder is watched alone.");
+        h = HANDLES_Q(FindFirstChangeNotificationW(path, FALSE, filter));
+    }
+    return h;
+}
+
 void AddDirectory(CFilesWindow* win, const char* path, BOOL registerDevNotification)
 {
     CALL_STACK_MESSAGE3("AddDirectory(, %s, %d)", path, registerDevNotification);
@@ -587,12 +619,7 @@ void AddDirectory(CFilesWindow* win, const char* path, BOOL registerDevNotificat
         MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, path, -1, wPath, _countof(wPath));
         wPath[_countof(wPath) - 1] = 0;
     }
-    HANDLE h = HANDLES_Q(FindFirstChangeNotificationW(wPath, win->SnoopRecursive, /* feature 454: a tree watches its subtree */
-                                                      FILE_NOTIFY_CHANGE_FILE_NAME |
-                                                          FILE_NOTIFY_CHANGE_DIR_NAME |
-                                                          FILE_NOTIFY_CHANGE_ATTRIBUTES |
-                                                          FILE_NOTIFY_CHANGE_SIZE |
-                                                          FILE_NOTIFY_CHANGE_LAST_WRITE));
+    HANDLE h = SnoopFindFirstChange(wPath, win); // feature 454: a tree watches its subtree
     if (h != INVALID_HANDLE_VALUE)
     {
         win->SetAutomaticRefresh(TRUE);
@@ -736,12 +763,7 @@ void ChangeDirectory(CFilesWindow* win, const char* newPath, BOOL registerDevNot
                 MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, newPath, -1, wNewPath, _countof(wNewPath));
                 wNewPath[_countof(wNewPath) - 1] = 0;
             }
-            ObjectArray[i] = HANDLES_Q(FindFirstChangeNotificationW(wNewPath, win->SnoopRecursive, /* feature 454 */
-                                                                    FILE_NOTIFY_CHANGE_FILE_NAME |
-                                                                        FILE_NOTIFY_CHANGE_DIR_NAME |
-                                                                        FILE_NOTIFY_CHANGE_ATTRIBUTES |
-                                                                        FILE_NOTIFY_CHANGE_SIZE |
-                                                                        FILE_NOTIFY_CHANGE_LAST_WRITE));
+            ObjectArray[i] = SnoopFindFirstChange(wNewPath, win); // feature 454
             if ((HANDLE)ObjectArray[i] == INVALID_HANDLE_VALUE)
             {
                 win->SetAutomaticRefresh(FALSE);
@@ -773,12 +795,7 @@ void ChangeDirectory(CFilesWindow* win, const char* newPath, BOOL registerDevNot
             MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, newPath, -1, wNewPath, _countof(wNewPath));
             wNewPath[_countof(wNewPath) - 1] = 0;
         }
-        HANDLE h = HANDLES_Q(FindFirstChangeNotificationW(wNewPath, win->SnoopRecursive, /* feature 454 */
-                                                          FILE_NOTIFY_CHANGE_FILE_NAME |
-                                                              FILE_NOTIFY_CHANGE_DIR_NAME |
-                                                              FILE_NOTIFY_CHANGE_ATTRIBUTES |
-                                                              FILE_NOTIFY_CHANGE_SIZE |
-                                                              FILE_NOTIFY_CHANGE_LAST_WRITE));
+        HANDLE h = SnoopFindFirstChange(wNewPath, win); // feature 454
         if (h != INVALID_HANDLE_VALUE)
         {
             win->SetAutomaticRefresh(TRUE);

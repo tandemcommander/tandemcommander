@@ -17,8 +17,11 @@ a Release build has no handler and the message does nothing.
 | 2 | display row | Focuses the item shown on that row (`TreeItemOfRow`, `SetCaretIndex`). |
 | 3 | `LOWORD` display row, `HIWORD` bit 4 = Alt | A click on that folder row's expander (`TreeOnClick` at the chevron's x). |
 | 4 | - | The first press of Shift, as `OnSysKeyDown` handles `VK_SHIFT` (sets the selection anchor). |
+| 5 | Back list entry (2 = one step back) | `PathHistory->Execute(lParam, FALSE, panel)`, as an entry picked from the Back button's list (review 3). |
 
 The message returns `TRUE` when handled.
+
+Debug builds also make a subtree watch fail (`src/snooper.cpp`, `SnoopFindFirstChange`) while the file named by the environment variable `TC_PROBE_REFUSE_SUBTREE_WATCH` exists, as a file system that watches only one folder does; the panel must then keep its flat watch (review 3).
 
 ## Dump format (wParam 0)
 

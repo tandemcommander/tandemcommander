@@ -2474,7 +2474,8 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
                     {
                         mii.String = LoadStr(IDS_HDR_SMARTMODE);
                         mii.ID = 17;
-                        mii.State = GetSmartColumnMode(panel) ? MENU_STATE_CHECKED : 0;
+                        mii.State = (GetSmartColumnMode(panel) ? MENU_STATE_CHECKED : 0) |
+                                    (panel->IsTreeActive() ? MENU_STATE_GRAYED : 0); // feature 454: not in a tree
                         menu.InsertItem(0xffffffff, TRUE, &mii);
                     }
                 }

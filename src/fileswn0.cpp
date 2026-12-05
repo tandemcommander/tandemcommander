@@ -4201,30 +4201,52 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
                 count = Dirs->Count;
                 if (count > 0 && strcmp(Dirs->At(0).Name, "..") == 0)
                     i = 1; // we must skip "..", it's not sorted
+                int lastRootDir = -1; // feature 454: no larger root folder - the last one
                 for (; i < count; i++)
                 {
                     CFileData* d2 = &Dirs->At(i);
                     if (treeRootOnly && TreeNameSkip(d2) != 0)
                         continue; // feature 454: a row of another folder
+                    lastRootDir = i;
                     if (!lessDirs(*d2, focusData, ReverseSort)) // due to sorting, it will be TRUE only on the first larger item
                     {
                         focusIndex = i;
                         break;
                     }
                 }
+                if (treeRootOnly && i >= count && lastRootDir >= 0)
+                    focusIndex = lastRootDir; // never the old caret index, a row of another folder (review 3)
             }
             else
             {
                 count = Files->Count;
+                int lastRootFile = -1; // feature 454: no larger root file - the last one (or the last root folder)
                 for (i = 0; i < count; i++)
                 {
                     CFileData* d2 = &Files->At(i);
                     if (treeRootOnly && TreeNameSkip(d2) != 0)
                         continue; // feature 454: a row of another folder
+                    lastRootFile = i;
                     if (!lessFiles(*d2, focusData, ReverseSort)) // due to sorting, it will be TRUE only on the first larger item
                     {
                         focusIndex = Dirs->Count + i;
                         break;
+                    }
+                }
+                if (treeRootOnly && i >= count)
+                {
+                    // never the old caret index, a row of another folder (review 3)
+                    if (lastRootFile >= 0)
+                        focusIndex = Dirs->Count + lastRootFile;
+                    else
+                    {
+                        focusIndex = 0;
+                        for (int k = Dirs->Count - 1; k >= 0; k--)
+                            if (TreeNameSkip(&Dirs->At(k)) == 0)
+                            {
+                                focusIndex = k;
+                                break;
+                            }
                     }
                 }
                 count += Dirs->Count;

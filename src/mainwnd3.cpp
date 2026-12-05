@@ -1476,6 +1476,8 @@ BOOL CMainWindow::IsPanelZoomed(BOOL leftPanel)
 
 void CMainWindow::ToggleSmartColumnMode(CFilesWindow* panel)
 {
+    if (panel->IsTreeActive()) // feature 454 (FR-010): a tree never narrows its Name column
+        return;
     if (panel->GetViewMode() == vmDetailed) // the panel must be running in detailed mode
     {
         if (panel->Columns.Count < 1)
@@ -1507,7 +1509,7 @@ void CMainWindow::ToggleSmartColumnMode(CFilesWindow* panel)
 
 BOOL CMainWindow::GetSmartColumnMode(CFilesWindow* panel)
 {
-    if (panel->Columns.Count < 1)
+    if (panel->Columns.Count < 1 || panel->IsTreeActive()) // feature 454: no Smart Mode in a tree
         return FALSE;
     CColumn* column = &panel->Columns[0];
     BOOL smartMode = (!column->FixedWidth &&

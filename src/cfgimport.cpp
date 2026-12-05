@@ -3757,7 +3757,7 @@ static BOOL CfgImpPlanTemplates(CCfgImpRun* run, CCfgImpGroup* g)
     static const int builtIn[7] = {IDS_TREE_VIEW, IDS_BRIEF_VIEW, IDS_DETAILED_VIEW, IDS_ICONS_VIEW, IDS_THUMBNAILS_VIEW,
                                    IDS_TILES_VIEW, IDS_TYPES_VIEW};
     int i;
-    for (i = 0; i < VIEW_TEMPLATES_COUNT; i++)
+    for (i = 1; i < VIEW_TEMPLATES_COUNT; i++) // feature 454: 0 is Tree here, a never-used template there (review 3)
     {
         char keyName[8];
         _snprintf_s(keyName, _TRUNCATE, "%d", i < VIEW_TEMPLATES_COUNT - 1 ? i + 1 : 0);

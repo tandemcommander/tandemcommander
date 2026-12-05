@@ -30243,6 +30243,14 @@ static void TestTreeView454()
     CHECK(SalTreeStoredView(2, TRUE, 0) == 2);
     CHECK(SalTreeStoredView(2, FALSE, 1) == 2);
     CHECK(SalTreeStoredView(2, TRUE, 7) == 2);
+    // the snooper's pause after a refresh (review 3: a busy subtree kept a tree reading)
+    CHECK(SalTreeRefreshPause(FALSE, 5000, 200, 1000, 10000) == 200);
+    CHECK(SalTreeRefreshPause(TRUE, 0, 200, 1000, 10000) == 1000);
+    CHECK(SalTreeRefreshPause(TRUE, 499, 200, 1000, 10000) == 1000);
+    CHECK(SalTreeRefreshPause(TRUE, 800, 200, 1000, 10000) == 1600);
+    CHECK(SalTreeRefreshPause(TRUE, 4999, 200, 1000, 10000) == 9998);
+    CHECK(SalTreeRefreshPause(TRUE, 7000, 200, 1000, 10000) == 10000);
+    CHECK(SalTreeRefreshPause(TRUE, 0xFFFFFFF0, 200, 1000, 10000) == 10000); // no overflow
     // the stored roots: only with Save history and Remember expanded folders (review 2: tabs kept them)
     CHECK(SalTreeStoresState(TRUE, TRUE));
     CHECK(!SalTreeStoresState(TRUE, FALSE));
@@ -30367,6 +30375,13 @@ static void TestTreeView454()
         CHECK(capped == std::string("1|C:\\p\x1F" "src\\m.cpp\x1F" "src"));
         // a cap below the root record: nothing but the version
         CHECK(list.Serialize(4) == "1");
+        // a root holding a separator is not written (it would split its record; review 3)
+        CSalTreeRootState sep;
+        sep.Root = "\\\\?\\X:\\a|b";
+        sep.Expanded.push_back("x");
+        list.Put(sep);
+        CHECK(list.Serialize() == ser);
+        CHECK(list.Roots.size() == 2);
         CSalTreeStateList bad;
         bad.Parse("2|C:\\p");
         CHECK(bad.Roots.empty()); // unknown version

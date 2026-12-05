@@ -41,7 +41,9 @@ expanded so far stay expanded.</dd>
 <dt><i>Hide items matching these masks</i></dt>
 <dd>Folders and files whose names match one of these masks are not shown in the tree, for example
 <code>node_modules;.git;*.obj</code> (masks are separated by semicolons, as in the other mask
-fields). Empty by default: nothing is hidden. Other views are not affected.</dd>
+fields). Empty by default: nothing is hidden. Other views are not affected.
+The masks only hide rows: copying, moving or deleting a folder, or calculating its size, still
+includes everything in it, the hidden items too.</dd>
 
 <dt><i>Show excluded items anyway</i></dt>
 <dd>Shows the items the masks hide, without changing the masks. The same switch is <i>Show Excluded

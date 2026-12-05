@@ -2581,7 +2581,7 @@ void CFilesBox::LayoutChilds(BOOL updateAndCheck)
             {
                 BOOL leftPanel = (Parent == MainWindow->LeftPanel);
                 CColumn* nameCol = &Parent->Columns[0];
-                if (nameCol->FixedWidth == 0 &&
+                if (nameCol->FixedWidth == 0 && !Parent->IsTreeActive() && // feature 454 (FR-010): never in a tree
                     (leftPanel && Parent->ViewTemplate->LeftSmartMode ||
                      !leftPanel && Parent->ViewTemplate->RightSmartMode))
                 {
