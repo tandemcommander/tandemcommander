@@ -66,7 +66,7 @@ Independent test: probe rows HELP-MENU, F1, inventory.
 
 ## Phase 8: Probe, translations, polish
 
-- [ ] T027 GUI probe (rows of US1-US5, live menu dump, registry backup / restore, the user's open tabs and recent list neutralised, both themes, shots) in specs/452-git-client-new-tab-panel/probe/probe452.ps1
+- [ ] T027 GUI probe (rows of US1-US5, RESTART: the page is not restored after closing and reopening the window, live menu dump, registry backup / restore, the user's open tabs and recent list neutralised, both themes, shots) in specs/452-git-client-new-tab-panel/probe/probe452.ps1
 - [ ] T028 Build (`build.cmd`), saltests, probe light + dark, negative control on `%TEMP%\tc452_before`, 449 I1-I4 and probe451 regression; results in specs/452-git-client-new-tab-panel/probe/ and fix-log.md
 - [ ] T029 Translations: the two-stage `.slt` refresh of module `gitclient` (stop-rules §2.13), pins, `slt --verify`, `build.cmd full` in translations/*/gitclient.slt, translations/ui-overrides.json
 - [ ] T030 Encoding guard `python tools/check_encoding.py --strict` and clang-format of the changed sources
