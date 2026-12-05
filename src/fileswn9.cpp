@@ -1068,6 +1068,13 @@ BOOL CFilesWindow::OnLButtonDblclk(WPARAM wParam, LPARAM lParam, LRESULT* lResul
     int x = LOWORD(lParam);
     int y = HIWORD(lParam);
     int index = GetIndex(x, y);
+    // feature 454: a double click on a folder's expander - its first click toggled the folder
+    // already; the second is not Enter / Properties (review 5)
+    if (index >= 0 && index < Dirs->Count && IsTreeActive() && TreeHitExpander(index, (short)LOWORD(lParam)))
+    {
+        *lResult = 0;
+        return TRUE;
+    }
     if (index >= 0 && index < Dirs->Count + Files->Count)
     {
         SetCaretIndex(index, TRUE);
@@ -1149,6 +1156,7 @@ BOOL CFilesWindow::OnRButtonDown(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
                     SelectItems = !select;
                     SetSel(!select, index);
                     SetCaretIndex(index, TRUE, TRUE);
+                    TreeShiftPressed(); // feature 454: the drag stays in the folder it started in (review 5)
                     ScrollObject.BeginScroll();
                 }
                 PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
@@ -1498,7 +1506,10 @@ BOOL CFilesWindow::OnMouseMove(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
             BOOL select = GetSel(index);
             if (index != caret || select != (int)SelectItems)
             {
-                SetSelRange(SelectItems, caret, index);
+                if (IsTreeActive())
+                    TreeDragSelectRange(SelectItems, caret, index); // feature 454: the start's folder (review 5)
+                else
+                    SetSelRange(SelectItems, caret, index);
                 RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);
                 PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
                 SetCaretIndex(index, TRUE);
@@ -2377,6 +2388,10 @@ BOOL CFilesWindow::CopyColumnsTemplateToColumns()
             Columns.ResetState();
             return FALSE;
         }
+        // feature 454 (FR-010): the Name column of a tree is always elastic - a fixed width would let
+        // deep rows paint their indentation over the next columns (review 5); the template keeps it
+        if (IsTreeActive())
+            Columns[0].FixedWidth = 0;
     }
     return TRUE;
 }

@@ -2043,7 +2043,7 @@ void CFilesWindow::SelectUnselect(BOOL forceIncludeDirs, BOOL select, BOOL showM
             for (; i < count; i++)
             {
                 CFileData* d = (i < dirsCount) ? &Dirs->At(i) : &Files->At(i - dirsCount);
-                if (tree && !TreeInFocusFolder(i))
+                if (tree && select && !TreeInFocusFolder(i)) // unselecting: wherever the selection is (review 5)
                     continue;
                 CFileData treeTmp;
                 CFileData* md = TreeDisplayData(d, &treeTmp); // the mask matches the item's own name
@@ -2145,7 +2145,7 @@ void CFilesWindow::SelectUnselectByFocusedItem(BOOL select, BOOL byName)
         for (i = firstIndex; i <= lastIndex; i++)
         {
             BOOL itemIsDir = i < Dirs->Count;
-            if (tree && !TreeInFocusFolder(i))
+            if (tree && select && !TreeInFocusFolder(i)) // unselecting: wherever the selection is (review 5)
                 continue;
             CFileData* realItem = itemIsDir ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
             CFileData itemTmp;

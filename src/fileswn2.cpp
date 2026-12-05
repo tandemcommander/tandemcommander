@@ -1889,6 +1889,9 @@ void CFilesWindow::InvalidateChangesInPanelWeHaveNewListing()
         KillTimer(HWindow, IDT_TREEREFRESH);
         TreeRefreshTimerSet = FALSE;
     }
+    // feature 454: the pause of a tree is measured anew for the new listing (another root, an
+    // archive...); a refresh sets both after its listing (fileswnb.cpp) - review 5
+    TreeLastRefreshEnd = TreeLastRefreshMs = 0;
 }
 
 BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggestedTopIndex,
@@ -1957,7 +1960,11 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
     // before a reveal that fails half way could add expansions the user never made (review 2)
     CTreeChangeCapture treeCapture(this, !isRefresh && IsTreeActive());
     if (!isRefresh && IsTreeActive() && TreeReveal(path, suggestedFocusName))
+    {
+        if (failReason != NULL)
+            *failReason = CHPPFR_SUCCESS; // review 5: the callers read it after TRUE too
         return TRUE;
+    }
     // feature 454 (FR-023): leaving an archive (or a plug-in FS) the panel showed instead of its tree
     // to a folder below the tree's root: the tree comes back at its root with its expansion and
     // reveals the folder and the focused name (the archive row); heap copies - this frame is large

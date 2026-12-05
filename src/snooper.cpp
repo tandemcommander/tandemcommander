@@ -591,10 +591,13 @@ static HANDLE SnoopFindFirstChange(const WCHAR* path, CFilesWindow* win)
         if (h == INVALID_HANDLE_VALUE)
             err = GetLastError();
     }
-    // only a file system that does not support a subtree watch: a share that is gone must not block
-    // the program a second time (review 4)
+    // not when the folder or the share is gone (or denied): it must not block the program a second
+    // time (review 4); any other refusal is a file system without a subtree watch - a flat one
+    // still works there (review 5)
     if (h == INVALID_HANDLE_VALUE && win->SnoopRecursive &&
-        (err == ERROR_INVALID_FUNCTION || err == ERROR_NOT_SUPPORTED || err == ERROR_INVALID_PARAMETER))
+        err != ERROR_PATH_NOT_FOUND && err != ERROR_FILE_NOT_FOUND && err != ERROR_BAD_NETPATH &&
+        err != ERROR_BAD_NET_NAME && err != ERROR_NETNAME_DELETED && err != ERROR_UNEXP_NET_ERR &&
+        err != ERROR_SEM_TIMEOUT && err != ERROR_ACCESS_DENIED)
     {
         TRACE_I("The subtree watch was refused, the folder is watched alone.");
         h = HANDLES_Q(FindFirstChangeNotificationW(path, FALSE, filter));

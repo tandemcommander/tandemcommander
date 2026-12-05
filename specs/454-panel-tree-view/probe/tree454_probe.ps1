@@ -653,6 +653,45 @@ try {
         try { [IO.Directory]::Delete($LP + (P 'f46'), $true) } catch { }
         $null = Settle $id
     }
+    # R47 Space on an expanded folder row: it is selected and the focus goes to the next ROW (its first
+    # child), not the next item of the listing (review 5)
+    if (& $want 'R47') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'src'; Ensure-Expanded $id 'src\app'
+        $t = Get-Tree $id; $r = RowOf $t 'src\app'
+        $next = @($t.Rows | Where-Object { $_.Row -eq ($r + 1) })[0].Name
+        Focus-Name $id 'src\app'
+        Key $id 0x20
+        $null = Settle $id
+        $t = Get-Tree $id
+        $ok = (Focused $t) -ceq $next -and (Selected $t) -ceq 'src\app'
+        Check 'R47' 'Space on an expanded folder: selected, the focus on the next row' (V $ok) ("next row {0}; focus {1}; selected {2}" -f $next, (Focused $t), (Selected $t))
+        Focus-Name $id 'src\app'; Key $id 0x20; $null = Settle $id
+    }
+    # R48 Unselect All with the focus in another folder: the selection in src\app goes (review 5)
+    if (& $want 'R48') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'src'; Ensure-Expanded $id 'src\app'
+        Focus-Name $id 'src\app\main.cpp'; Key $id $VK_INSERT; $null = Settle $id
+        $s0 = Selected (Get-Tree $id)
+        Focus-Name $id 'a.txt'
+        Cmd $id 844 # CM_ACTIVEUNSELECTALL
+        $null = Settle $id
+        $t = Get-Tree $id
+        Check 'R48' 'Unselect All with the focus in another folder clears the selection there' (V ($s0 -ceq 'src\app\main.cpp' -and (Selected $t) -eq '')) ("before {0}; after '{1}'" -f $s0, (Selected $t))
+    }
+    # R49 Ctrl+Home in a tree: the first file of the root, by rows (review 5)
+    if (& $want 'R49') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'src'; Ensure-Expanded $id 'src\app'
+        $t = Get-Tree $id
+        $firstRootFile = @($t.Rows | Where-Object { -not $_.Dir -and $_.Name -notmatch '\\' })[0].Name
+        Focus-Name $id 'src\app\main.cpp'
+        SeamKey $id $VK_HOME 2
+        $null = Settle $id
+        $t = Get-Tree $id
+        Check 'R49' 'Ctrl+Home in a tree focuses the first file of the root' (V ($firstRootFile -and (Focused $t) -ceq $firstRootFile)) ("expected {0}; focus {1}" -f $firstRootFile, (Focused $t))
+    }
     # R35 a row wider than the panel: the Name column keeps its width - reached by scrolling, never
     # cut (FR-010; review 2: Smart Mode of the Tree template narrowed it)
     if (& $want 'R35') {

@@ -1069,9 +1069,16 @@ void CFilesWindow::TreeExpandRecursive(int item)
     CIconSizeEnum iconSize = GetIconSizeForCurrentViewMode();
     std::vector<std::string> iconNames;
 
+    std::string shown = GetPath(); // review 5: the folder being expanded, not the root
+    if (!rel.empty())
+    {
+        if (!shown.empty() && shown.back() != '\\')
+            shown += '\\';
+        shown += rel;
+    }
     char buf[2 * MAX_PATH + 100];
-    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_READINGPATHESC), GetPath());
-    SalU8TrimIncompleteTail(buf);
+    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_READINGPATHESC), shown.c_str());
+    SalU8TrimIncompleteTail(buf); // a long path is shortened at a whole character (only shown)
     CreateSafeWaitWindow(buf, NULL, 1000, TRUE, MainWindow->HWindow);
     GetAsyncKeyState(VK_ESCAPE); // init
 
@@ -1312,6 +1319,38 @@ BOOL CFilesWindow::TreeOnKeyDown(WPARAM vk, BOOL shift, BOOL ctrl, BOOL alt)
             TreeCollapseSubtreeOrAll(item);
         return TRUE;
     }
+    if (ctrl && !alt)
+    {
+        // the classic Ctrl keys that move the focus go by rows here (review 5: item order jumped
+        // into other folders): Ctrl+Home the first file of the root (row 0 without one), Ctrl+End
+        // the last row, Ctrl+Shift+Up/Down as Shift+Up/Down
+        if (vk == VK_HOME)
+        {
+            int target = 0;
+            for (int r = 0; r < total; r++)
+            {
+                int it = TreeItemOfRow(r);
+                if (it >= Dirs->Count && TreeNameSkip(TreeItemAt(it)) == 0)
+                {
+                    target = r;
+                    break;
+                }
+            }
+            TreeMoveTo(this, target, shift, shift);
+            return TRUE;
+        }
+        if (vk == VK_END)
+        {
+            TreeMoveTo(this, total - 1, shift, shift);
+            return TRUE;
+        }
+        if (shift && (vk == VK_UP || vk == VK_DOWN))
+        {
+            int target = vk == VK_UP ? row - 1 : row + 1;
+            TreeMoveTo(this, target, TRUE, vk == VK_UP ? row == 0 : row == total - 1);
+            return TRUE;
+        }
+    }
     if (ctrl || alt)
         return FALSE; // Ctrl+arrows scroll, Alt+arrows find the selected items: the classic meaning
 
@@ -1477,6 +1516,32 @@ void CFilesWindow::TreeShiftPressed()
     if (f != NULL && !TreeIsUpDir(f))
         st->ShiftFolder.assign(f->Name, SalTreeParentLen(f->Name, f->NameLen));
     st->ShiftFolderSet = TRUE;
+}
+
+BOOL CFilesWindow::TreeDragSelectRange(BOOL select, int fromItem, int toItem)
+{
+    int r1 = TreeRowOfItem(fromItem);
+    int r2 = TreeRowOfItem(toItem);
+    if (r1 > r2)
+        std::swap(r1, r2);
+    int total = Dirs->Count + Files->Count;
+    BYTE sel = select ? 1 : 0;
+    BOOL changed = FALSE;
+    for (int r = max(r1, 0); r <= r2 && r < total; r++)
+    {
+        int i = TreeItemOfRow(r);
+        CFileData* f = TreeItemAt(i);
+        if (f == NULL || TreeIsUpDir(f) || !TreeInShiftFolder(i))
+            continue;
+        if (f->Selected != sel)
+        {
+            f->Dirty = 1;
+            f->Selected = sel;
+            SelectedCount += select ? 1 : -1;
+            changed = TRUE;
+        }
+    }
+    return changed;
 }
 
 // quick search with Shift: a row is selected only in the folder the Shift range started in (FR-032)
