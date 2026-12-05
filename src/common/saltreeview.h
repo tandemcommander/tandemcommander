@@ -414,10 +414,11 @@ public:
         return NULL;
     }
 
-    // the index of the newest record of 'root' spelled otherwise (the file system's name rule), -1 = none
-    int FindFolded(const char* root) const
+    // the index of the newest record of 'root' spelled otherwise (the file system's name rule) from
+    // index 'from' on, -1 = none
+    int FindFolded(const char* root, int from = 0) const
     {
-        for (size_t i = 0; i < Roots.size(); i++)
+        for (size_t i = from < 0 ? 0 : (size_t)from; i < Roots.size(); i++)
         {
             std::string rel;
             if (!SameRoot(Roots[i].Root, root) && SalTreeRelOfPath(Roots[i].Root.c_str(), root, &rel) && rel.empty())

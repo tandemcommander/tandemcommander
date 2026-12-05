@@ -729,3 +729,30 @@ B (no finding of severity 3 or more in painting, configuration or compatibility)
    (`TreeWanted` survives only a plug-in's choice). Not driven (no such plug-in in the tree).
 
 Probe run 41: 57 PASS, 0 not PASS, registry identical. Negative controls R55 and R56 failed as expected (and saltests 3). `build.cmd full` OK, translations merged (no gaps, `slt --verify` byte-exact), saltests 289200 / 0, encoding 0, clang-format on the changed lines.
+
+## Review round 10 (two fresh refute-first reviewers: A refuting round 9, B the tree combined with other features)
+
+A (the root memory's indices, Parse/Serialize, the read order, TreeSyncTemplate's switch, the width
+clamp, the Views page flag and the other languages' keys found correct):
+1. Slovak "S&trom" still clashed in the Right menu with "Kar&ty" (severity 3, A-1: round 9's script
+   read the Left menu only): "St&rom"; the script now reads both menus - no clash with Tree in any
+   language in either.
+2. `TreeReturnRoot` (leaving an archive below the root) had no twin check (severity 2, A-2): a path
+   below the left root's twin is an ordinary change. Not driven (an archive in a case-sensitive
+   twin; the twin question itself is driven by R54/R55).
+3. `FindFolded` gave only the first record of another spelling (severity 1-2, A-3: twins D and d
+   both remembered, the root spelled C:\CS\D): `FindFolded(root, from)`; `TreeMemoryFind` and
+   `TreeMemoryPut` ask every such record. saltests.
+4. *Choose Columns* was enabled for Brief of a plug-in's file system while Tree is chosen (severity 1,
+   A-4): the enabler asks the view shown, as the command does.
+5. A folder pending deletion reports "access denied" and gets no refresh from a reveal (A-5): noted
+   only - the change watcher refreshes it.
+
+B (swap panels, the other panel's path, tabs, quick search and the filter, selection commands,
+drag and drop into itself, viewer next/previous, closing during a read: found correct):
+6. The focused item deleted from outside handed the focus to its folder row (severity 3, B-1;
+   FR-038 says the next sibling): `RefreshDirectory` first takes the next item of the same folder
+   in row order (folders, then files), else the last one before it; only an emptied folder gives
+   the focus to the folder. Probe R57 (negative control: the focus went to `src\app`).
+
+Probe run 43: 58 PASS, 0 not PASS, registry identical. Negative control R57 failed as expected. `build.cmd full` OK, translations merged (`slt --verify` byte-exact), saltests 289205 / 0, encoding 0, clang-format on the changed lines.

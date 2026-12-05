@@ -446,7 +446,7 @@
       "IDS_TREE_VIEW_NAME": "Stromový",
       "IDC_TREE_REMEMBER": "Zapamätať &rozbalené priečinky (posledných 10 koreňov každej karty)",
       "IDS_TREE_SHOWEXCLUDED": "Zo&braziť vylúčené položky v strome",
-      "IDS_TREE_VIEW": "S&trom",
+      "IDS_TREE_VIEW": "St&rom",
       "IDS_TREE_SETROOT": "&Nastaviť ako koreň stromu\tCtrl+PgDn",
       "IDS_TREE_UNREADABLE": "Obsah tohto priečinka nemožno načítať: %s"
     },
@@ -951,7 +951,7 @@
       "in IDS 10689; de Ctrl = Strg, PgDn = Bild ab; hu 'nincs kibontva', postfix-free 'itt: %s'.",
       "Mnemonics of Set as Tree Root / Show Excluded Items are unique in the Left/Right menu they are inserted into at run time (the merge's duplicate check does not see that menu): DeepL's letters clashed with Go/Refresh/Show/Zoom/Icons in all 8 languages. Also unique within string bundle 132 (the view names, Descriptions included).",
       "IDS_TREE_UNREADABLE: the row is shown, its content cannot be read - not 'cannot be displayed/shown' (cs/sk/fr/nl/hu/ro/es; review 6); ro 'folder' as the feature's other strings.",
-      "IDS_TREE_VIEW: an access key only with a letter no other item of the Left/Right menu and the Views button menu uses (the view names, Set as Tree Root, Show Excluded Items, Go To, Tabs, Refresh...); none where every letter is taken (en, de, hu, ro) - review 9."
+      "IDS_TREE_VIEW: an access key only with a letter no other item of the Left/Right menu and the Views button menu uses (the view names, Set as Tree Root, Show Excluded Items, Go To, Tabs, Refresh...); none where every letter is taken (en, de, hu, ro) - review 9; the Right menu checked too (sk Kar&ty), review 10."
     ]
   },
   "zip": {
