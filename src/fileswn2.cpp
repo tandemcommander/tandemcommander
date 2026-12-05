@@ -78,11 +78,15 @@ void CFilesWindow::Execute(int index)
     // row; ".." goes one level up with the old root expanded and focused
     if (IsTreeActive() && index < Dirs->Count)
     {
-        if (index == 0 && strcmp(Dirs->At(0).Name, "..") == 0)
-            TreeGoUp();
-        else
+        if (index != 0 || strcmp(Dirs->At(0).Name, "..") != 0)
+        {
             TreeToggle(index);
-        return;
+            return;
+        }
+        if (TreeGoUp())
+            return;
+        // a share's root cannot be shortened: the classic ".." below (the Network plug-in or the
+        // server's shares) - review 6
     }
     if (QuickSearchMode && QFMode && QFActive && index < Dirs->Count)
     {
@@ -1963,6 +1967,12 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
     {
         if (failReason != NULL)
             *failReason = CHPPFR_SUCCESS; // review 5: the callers read it after TRUE too
+        return TRUE;
+    }
+    if (!isRefresh && IsTreeActive() && TreeRevealMissing(parent, path, shorterPathWarning))
+    {
+        if (failReason != NULL)
+            *failReason = CHPPFR_SUCCESS; // as a classic panel's shortened path
         return TRUE;
     }
     // feature 454 (FR-023): leaving an archive (or a plug-in FS) the panel showed instead of its tree

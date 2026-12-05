@@ -505,3 +505,53 @@ B:
 Probe run 33: 50 PASS, 0 not PASS, registry identical. Negative controls R47, R48, R49 failed as
 expected (one build with the three fixes reverted). Build OK (the unused `root` removed),
 saltests 289176 / 0, encoding 0.
+
+## Review round 6 (two fresh refute-first reviewers: A refuting round 5, B the integration and the public texts)
+
+A (nothing above severity 3, classic panels unaffected):
+1. The double click guard tested the row under the cursor (severity 2, A-1): an empty folder loses
+   its expander at the first click (`KnownEmpty`), so Alt+double click still opened Properties. The
+   press that toggled a folder sets `TreeExpanderClicked`; its double click is swallowed whatever is
+   under the cursor. Not driven (a mouse double click; the person check of round 5).
+2. Ctrl+Shift+PgUp/PgDn (tabs off: Shift+PgUp/PgDn) paged in item order (severity 2, A-2): by rows.
+3. The flat fallback's deny-list missed codes of a share or device that is gone (severity 2, A-3):
+   network unreachable, host unreachable, network access denied, bad net response, not connected,
+   no network, logon failure, connection aborted, device does not exist, not ready, invalid drive.
+4. Ctrl+Shift+Home ran to the first root file, out of the folder, and Ctrl+Shift at an edge selected
+   the focused row (severity 1-2, A-4): with Shift, Ctrl+Home goes to the first file of the focused
+   row's folder; Ctrl never selects at an edge. Probe R49 extended (Ctrl+Shift+Home in `src\app`).
+5. A column resize wrote the elastic Name width of a tree into the template (severity 1, A-5):
+   skipped in a tree.
+6. A right-button drag left `ShiftFolderSet` set for a later Shift range (severity 1, A-6): cleared
+   when the drag ends (`TreeForgetShiftFolder`).
+7. Noted only: Ctrl+R and other refreshes outside the handler clear the pause measurement (one
+   change without a pause, severity 1); the viewer waits while a tree refresh runs for its next file
+   (no deadlock found, severity 1-2).
+
+B (nothing loses data, at most severity 4):
+8. Copy / Move from a plug-in file system (FTP, SFTP, WebDAV) into a tree offered its root
+   (severity 4, B-1, FR-033): `PluginFSFilesAction` takes `TreeTargetFolder` (the root only when
+   the folder does not fit the plug-in's 2 x MAX_PATH buffer). Not driven (needs a plug-in FS; a
+   person check).
+9. `..` / Backspace / Ctrl+PgUp at the root of a share did nothing (severity 3, B-2): `TreeGoUp`
+   returns FALSE when the root cannot be shortened and the classic `..` runs (the Network plug-in or
+   the server's shares, 284). Not driven (needs a share; a person check).
+10. A direct path change to a missing folder below the root re-rooted at its nearest existing
+    folder (severity 3, B-3, FR-021): `TreeRevealMissing` - the error is shown as the classic
+    shortened path's, the root stays, the nearest existing folder below it is revealed. Measured
+    first: Change Directory and Find's Focus check the path themselves (`ChangeDir`: reported, the
+    panel stays) - the routes are the directory history (Alt+F12) and a plug-in's
+    `ChangePanelPathToDisk`. Seam wParam 7 (contract). Probe R50 (negative control: the root became
+    `src`).
+11. A refused subtree watch also lost the refresh after the program's own operations below the root
+    (severity 2-3, B-4): `SnoopSubtreeRefused` (set by the snooper's fallback); a tree with it takes
+    `AcceptChangeOnPathNotification` for paths below its root. Not driven (an operation from the
+    other panel into a nested folder with the refusal; a person check).
+12. Help: "the history" -> "the directory history (Alt+F12)" (Back / Forward re-root by design), and
+    the missing folder's behaviour (B-5).
+13. `IDS_TREE_UNREADABLE` said "cannot be displayed" in cs, sk, fr, nl, hu, ro, es - the row is
+    shown, its content cannot be read (severity 1, B-6): pinned in `ui-overrides.json`; the merge
+    (no characters sent), `slt --verify` byte-exact (306 files).
+
+Probe run 35: 51 PASS, 0 not PASS, registry identical. Negative control R50 failed as expected.
+Build OK, saltests 289176 / 0, encoding 0.

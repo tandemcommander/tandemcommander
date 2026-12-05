@@ -19,6 +19,7 @@ a Release build has no handler and the message does nothing.
 | 4 | - | The first press of Shift, as `OnSysKeyDown` handles `VK_SHIFT` (sets the selection anchor). |
 | 5 | Back list entry (2 = one step back) | `PathHistory->Execute(lParam, FALSE, panel)`, as an entry picked from the Back button's list (review 3). |
 | 6 | - | Find's *Focus*: sends `WM_USER_FOCUSFILE` with the folder and the name the file named by the environment variable `TC_PROBE_FOCUS_FILE` holds as `folder|name` (UTF-8) (review 4). |
+| 7 | - | A direct disk path change (`ChangePathToDisk`, as the directory history Alt+F12 or a plug-in's `ChangePanelPathToDisk`) to the folder of the same file's `folder|name` (the name, if any, focused) (review 6). |
 
 The message returns `TRUE` when handled.
 
