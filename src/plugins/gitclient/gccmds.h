@@ -14,7 +14,8 @@ enum CGcCmd
     CM_INIT,
     CM_CLOSETAB,
     CM_CLOSEWND,
-    CM_RECENT0 = 40100, // .. CM_RECENT0 + 19
+    CM_RECENT0 = 40100,   // .. CM_RECENT0 + 19
+    CM_W_RECENT0 = 40120, // 452: the start panel's recent items (.. + 19) - not the menu's
     // Edit
     CM_UNDO = 40200,
     CM_COPY,
@@ -88,7 +89,7 @@ enum CGcCmd
     CM_COPYFILES,
     // Tools / Help
     CM_DETECTGIT = 40600,
-    CM_HELP,
+    CM_HELP, // 452: retired (no help file exists) - reserved, never reused: ids after it keep their values
     CM_GITDOCS,
     CM_LFSDOCS,
     CM_ABOUT,
@@ -127,7 +128,7 @@ enum CGcCmd
     CM_PREVPANE,
     CM_ESCAPE,
     CM_FOCUSCOMMIT,
-    CM_HELPF1,
+    CM_HELPF1, // 452: retired (F1 had only the missing help) - reserved
     // bands (not in menus)
     CM_B_FIRST = 41000,
     CM_B_DISMISS = CM_B_FIRST,
@@ -161,8 +162,9 @@ enum CGcCmd
     CM_TB_SETTINGS,
     CM_TB_HIDE,
     CM_TB_SHOWALL,
-    CM_B_SHOWMSG,     // 451: the success band's Show Message
-    CM_PROGRESS_SHOW, // 451: View > Operation Progress
+    CM_B_SHOWMSG,      // 451: the success band's Show Message
+    CM_PROGRESS_SHOW,  // 451: View > Operation Progress
+    CM_W_REMOVERECENT, // 452: the start panel's recent item - Remove from List
 };
 
 // child window ids

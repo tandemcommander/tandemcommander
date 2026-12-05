@@ -1,0 +1,49 @@
+Fixture: C:\tc452_probe; theme light; exe C:\Users\pavel\AppData\Local\Temp\tc452_before\Debug_x64\tandemcommander.exe
+OPEN       Ctrl+Shift+G in r1 PASS        title 'r1 - Git Client'; tabs 1; page 0 at 0; strip active 0; panel items 0, recent 0
+PLUS       "+": the New Tab page, no picker FAIL        title 'r1 - Git Client'; tabs 1; page 0 at 0; strip active 0; panel items 0, recent 0; new windows 1; panel '<hidden>'; shot page_plus.png
+PLUS-AGAIN Ctrl+T with the page open: that page again FAIL        after selecting r1: title 'r1 - Git Client'; tabs 1; page 0 at 0; strip active 0; panel items 0, recent 0; after Ctrl+T: title 'r1 - Git Client'; tabs 1; page 0 at 0; strip active 0; panel items 0, recent 0
+PAGE-RECENT r2 chosen on the page replaces it FAIL        recent index 2; title 'r1 - Git Client'; tabs 1; page 0 at 0; strip active 0; panel items 0, recent 0
+MENU-ROUTE a menu route adds a tab and leaves the page FAIL        menu index 1; title 'r3 - Git Client'; tabs 2; page 0 at 0; strip active 0; panel items 0, recent 0
+CTRL-TAB   Ctrl+Tab cycles over the page FAIL        back: title 'r1 - Git Client'; tabs 2; page 0 at 0; strip active 0; panel items 0, recent 0; forward: title 'r3 - Git Client'; tabs 2; page 0 at 0; strip active 0; panel items 0, recent 0
+PAGE-OPEN-ALREADY an open repository chosen on the page: its tab, the page closed FAIL        index 1; title 'r1 - Git Client'; tabs 2; page 0 at 0; strip active 0; panel items 0, recent 0
+ESC        Esc on the page closes it FAIL        title 'r1 - Git Client'; tabs 2; page 0 at 0; strip active 0; panel items 0, recent 0
+CTRL-W     Ctrl+W on the page closes the page FAIL        title 'r3 - Git Client'; tabs 1; page 0 at 0; strip active 0; panel items 0, recent 0
+STRIP-CLOSE the strip closes the page behind the active tab FAIL        before: title 'r3 - Git Client'; tabs 1; page 0 at 0; strip active 0; panel items 0, recent 0; after: title 'r3 - Git Client'; tabs 1; page 0 at 0; strip active 0; panel items 0, recent 0
+PAGE-MENU  the tab menu of the page: Close Tab only FAIL        items [0|40302|0|&Refresh	F5 ; 1|40412|0|Show in &Panel ; 2|40413|0|Open in E&xplorer ; 3|40414|0|Te&rminal	Shift+Alt+T ; 4|0|2051| ; 5|40005|0|Close &Tab	Ctrl+W]; title 'r3 - Git Client'; tabs 1; page 0 at 0; strip active 0; panel items 0, recent 0
+NOTREPO-GITKEY Ctrl+Shift+G outside a repository: the page names the folder FAIL        key ''; title 'Git Client'; tabs 0; page 0 at 0; strip active 0; panel items 0, recent 0; new windows []; panel ''; shot page_notrepo.png
+NOTREPO-FOCUS the page for a folder: Create focused, the actions name the folder FAIL        focus 0; item line ''
+KEYS-HOME-END End / Home on the panel; the item line (screen reader) follows FAIL        end 0 ''; home 0 ''
+NOTREPO-EXISTING the page that exists takes the new folder FAIL        title 'Git Client'; tabs 0; page 0 at 0; strip active 0; panel items 0, recent 0; panel ''
+PAGE-INIT-PREFILL Create on the page: the folder field holds the page's folder FAIL        fields []; 
+PAGE-CLONE-PARENT Clone on the page: the parent folder is the page's folder FAIL        parent '<no dialog>'
+PAGE-OPEN-START Open on the page: the picker starts in the page's folder FAIL        <no picker>; texts ''; cancelled -> title 'Git Client'; tabs 0; page 0 at 0; strip active 0; panel items 0, recent 0
+PAGE-INIT  Create on the page: the repository replaces the page FAIL        title 'Git Client'; tabs 0; page 0 at 0; strip active 0; panel items 0, recent 0
+EMPTY-WINDOW all tabs closed: the empty window FAIL        title 'Git Client'; tabs 0; page 0 at 0; strip active 0; panel items 0, recent 0; panel ''; shot empty_window.png
+EMPTY-STRIP the empty window: a failed clone's strip closes FAIL        strip 0 -> 0; title 'Git Client'; tabs 0; page 0 at 0; strip active 0; panel items 0, recent 0; shot empty_clone_failed.png
+EMPTY-NOTREPO the empty window: the page for the folder FAIL        title 'Git Client'; tabs 0; page 0 at 0; strip active 0; panel items 0, recent 0; panel ''; shot page_alone.png
+RECENT-REMOVE Delete on a recent item removes it (panel + menu) FAIL        recent 0 -> 0; removed '&1  C:\tc452_probe\r3'; menu [&1  C:\tc452_probe\r3 | &2  C:\tc452_probe\r1 | &3  C:\tc452_probe\r2] -> [&1  C:\tc452_probe\r3 | &2  C:\tc452_probe\r1 | &3  C:\tc452_probe\r2]; shot page_after_remove.png
+RECENT-CONTEXT the context menu: Remove from List (enabled) FAIL        items []; recent 0
+RECENT-CONTEXT-X64 the keyboard context menu with lParam 0x00000000FFFFFFFF FAIL        items []
+RECENT-REFUSED an open repository: Remove disabled, Delete refused, marked open in a tab FAIL        menu []; recent 0 -> 0; first '&1  C:\tc452_probe\r3'; item line ''
+HELP-MENU  Help: Git Documentation, Git LFS Documentation, About FAIL        items [0|40601|0|Git Client &Help	F1 ; 1|0|2051| ; 2|40602|0|&Git Documentation ; 3|40603|0|Git &LFS Documentation ; 4|0|2051| ; 5|40604|0|&About Git Client]
+F1: closing a window left open: ...w32 id=0] Horn\u00ED p\u00E1smo | [ToolbarWindow32 id=1001] Adresa: Dokumenty | [ToolbarWindow32 id=0] P\u00E1smo adresy
+F1: closing a window left open: ...d=0] Horn\u00ED p\u00E1smo | [ToolbarWindow32 id=1001] Adresa: C:\tc452_probe | [ToolbarWindow32 id=0] P\u00E1smo adresy
+F1: closing a window left open: ...d=0] Horn\u00ED p\u00E1smo | [ToolbarWindow32 id=1001] Adresa: C:\tc452_probe | [ToolbarWindow32 id=0] P\u00E1smo adresy
+F1: closing a window left open: ...d=0] Horn\u00ED p\u00E1smo | [ToolbarWindow32 id=1001] Adresa: C:\tc452_probe | [ToolbarWindow32 id=0] P\u00E1smo adresy
+F1: closing a window left open: ...d=0] Horn\u00ED p\u00E1smo | [ToolbarWindow32 id=1001] Adresa: C:\tc452_probe | [ToolbarWindow32 id=0] P\u00E1smo adresy
+F1: closing a window left open: ...d=0] Horn\u00ED p\u00E1smo | [ToolbarWindow32 id=1001] Adresa: C:\tc452_probe | [ToolbarWindow32 id=0] P\u00E1smo adresy
+F1: closing a window left open: ...d=0] Horn\u00ED p\u00E1smo | [ToolbarWindow32 id=1001] Adresa: C:\tc452_probe | [ToolbarWindow32 id=0] P\u00E1smo adresy
+F1         F1 in the Git window does nothing PASS        new windows []; strip 0 -> 0
+MENU-STATE on the page: New Tab, Open, Clone, Create, Close Tab on; repository commands off FAIL        file [0|40001|0|&New Tab	Ctrl+T ; 1|40002|0|&Open Repository...	Ctrl+Shift+O ; 2|-1|784|&Recent Repositories ; 3|0|2051| ; 4|40003|0|&Clone... ; 5|40004|0|&Initialize Repository... ; 6|0|2051| ; 7|40005|0|Close &Tab	Ctrl+W ; 8|40006|0|Close &Window	Alt+F4]; repository items [&View|3|40302|0|&Refresh	F5 ; &Repository|1|40401|1|&Fetch...	Ctrl+Shift+F ; &Repository|2|40402|1|P&ull...	Ctrl+Shift+L ; &Repository|3|40403|1|&Push...	Ctrl+Shift+P ; &Actions|0|40500|1|&Commit	Ctrl+Shift+C]; LFS submenu [&Repository|13|-1|2576|Git &LFS]; dump menu_on_page.txt (89 lines)
+RESTART    reopened: the repository tabs, no page FAIL        before: page 0, tabs 1; saved open tabs ''; title 'r1 - Git Client'; tabs 1; page 0 at 0; strip active 0; panel items 0, recent 0
+MOUSE-PAINT hover, the x of the page tab, the menu key, a real right click NOT DRIVEN  no input desktop: the rows post the messages the mouse and keys send - a person check
+HELP-MODE  Shift+F1 on Plugins > Git Client in the main window (HelpForMenuItem -> the core's help) NOT DRIVEN  help mode of the main menu needs the real keyboard - a person check
+NARRATOR   the page and the folder line read by a screen reader NOT DRIVEN  needs a screen reader - a person check
+DPI-HC     150 % and High Contrast of the page NOT DRIVEN  the hidden desktop runs at 100 % - a person check
+STILL RUNNING: [#32770 'Select a folder of a Git repository'] [NamespaceTreeControl id=0] Ovl\u00E1dac\u00ED prvek Strom oboru n\u00E1zv\u016F | [SysTreeView32 id=100] Naviga\u010Dn\u00ED podokno | [SHELLDLL_DefView id=1121] ShellView | [Static id=1090] Slo\u017Eka: | [Button id=1] Vybrat slo\u017Eku | [Button id=2] Zru\u0161it | [ToolbarWindow32 id=0] Naviga\u010Dn\u00ED tla\u010D\u00EDtka | [ToolbarWindow32 id=0] Horn\u00ED p\u00E1smo | [ToolbarWindow32 id=1001] Adresa: C:\tc452_probe | [ToolbarWindow32 id=0] P\u00E1smo adresy || [#32770 'Git Client'] [Static id=-1] C:\tc452_probe\plain is not inside a Git repository. | [Button id=1] &Create a Repository Here... | [Button id=100] &Open Another Folder... | [Button id=2] Close || [TandemGitClientFrame 'r1 \u2014 Git Client']  || [#32770 'Question'] [Static id=2477] Git Client plugin has rejected to unload. Do you want to force it to unload? | [Button id=6] &Yes | [Button id=7] &No || [TandemCommanderMainWindowVer01 'T098 - r1 - Tandem Commander 0.4.0 (x64) ST'] 
+LEAKS      debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT       program exit FAIL        exit code 0xFFFFFFFF
+RECENT-SAVED the removed entry is not in the saved configuration FAIL        removed 'C:\tc452_probe\r3'; saved [C:\tc452_probe\r1 | C:\tc452_probe\r3 | C:\tc452_probe\r2]; open tabs saved at the Git window's close ''
+Registry: restored; identical=True; SHA-256 before B1F4B146AAECB1CFE3703B855B4DD01F898C141E08D74A24DE1AE663A9301DC7 / after B1F4B146AAECB1CFE3703B855B4DD01F898C141E08D74A24DE1AE663A9301DC7
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 30

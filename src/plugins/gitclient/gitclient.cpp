@@ -352,7 +352,10 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
 
 BOOL WINAPI CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
 {
-    return SalamanderGeneral->OpenHtmlHelp(parent, HHCDisplayContext, 0, FALSE);
+    // 452: the Git Client has no help file - FALSE lets the core show its own help on plug-ins
+    (void)parent;
+    (void)id;
+    return FALSE;
 }
 
 void WINAPI CPluginInterfaceForMenuExt::BuildMenu(HWND parent, CSalamanderBuildMenuAbstract* salamander) {}
@@ -387,8 +390,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     GcGdiplusStart();
 
-    // the plug-in's help (Help > Git Client Help, F1)
-    SalamanderGeneral->SetHelpFileName("gitclient.chm");
+    // 452: no help file (no SetHelpFileName): Help > Git Documentation names Git's own
 
     salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME), FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
                                    VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT, LoadStr(IDS_PLUGIN_DESCRIPTION),
