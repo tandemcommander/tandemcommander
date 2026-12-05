@@ -162,10 +162,11 @@ in the expanded folders from outside the program; each change shows up and the f
 **Acceptance Scenarios**:
 
 1. **Given** an expanded folder, **When** a file is created in it by another program, **Then** the row
-   appears within the time the classic panel takes to show a change today, and the focused row and
+   appears within about a second (the tree's refresh pause, SC-007), and the focused row and
    scroll position stay.
 2. **Given** the focused row, **When** its file is deleted from outside, **Then** the focus moves to
-   the next sibling, or to the parent folder if there is none.
+   the next sibling, or the sibling before it at the folder's end, or to the parent folder if the folder
+   is now empty.
 3. **Given** an expanded folder, **When** it is deleted from outside, **Then** its rows disappear; its
    remembered expansion is forgotten.
 
@@ -341,7 +342,8 @@ the exclusion masks; the open tree follows each change.
 - **FR-038**: Changes in the root and in every expanded folder MUST appear automatically, as changes
   appear in the classic views today (while folders are expanded, at most one refresh per pause of at
   least a second - see Assumptions); focus, scroll position, expansion and selection MUST be kept by
-  path (a removed focused row passes focus to its next sibling, else its parent).
+  path (a removed focused row passes focus to its next sibling, else the one before it, else its
+  parent).
 
 **Configuration, compatibility, privacy**
 

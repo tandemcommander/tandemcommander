@@ -117,12 +117,9 @@ static BOOL QFSameMap(TDirectArray<int>* a, TDirectArray<int>* b)
 // feature 454: the identity key of a relative folder path (the tree's folders by the file system's rule)
 static std::string QFTreeKey(const char* name, int len)
 {
-    char* k = SalNameIdentityKeyAlloc(name, len, 0);
-    if (k == NULL)
-        return std::string(name, len);
-    std::string s(k);
-    free(k);
-    return s;
+    // a row's relative name repeats its folder rows' names byte for byte (all come from the listings):
+    // exact bytes, so twins of a case-sensitive folder (D and d) stay apart (review 11)
+    return std::string(name, len);
 }
 
 static const CSalQFKey* QFKeyOf(CSalQFKey* keys, int index, const CFileData* f, BOOL maskAscii, BOOL tree)
@@ -4172,18 +4169,21 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
         // item of another folder
         BOOL treeFocusFound = FALSE;
         BOOL treeRootOnly = IsTreeActive(); // not found below: only an item of the root is a candidate
-        if (focusData.Name != NULL && IsTreeActive() && SalTreeParentLen(focusData.Name, focusData.NameLen) > 0)
+        // folders sorted by name while the files are sorted by time are never reversed (as drawn,
+        // TreeEnsureRows; review 11 - the classic search below had the same slip)
+        BOOL dirsReverse = (SortType == stTime && Configuration.SortDirsByName) ? FALSE : ReverseSort;
+        if (focusData.Name != NULL && IsTreeActive() && !(focusData.NameLen == 2 && strcmp(focusData.Name, "..") == 0))
         {
             // review 10 (FR-038): first its next sibling in the folder's row order (folders, then
             // files), else the last item before it in that folder; only an emptied folder gives the
-            // focus to the folder itself (below)
+            // focus to the folder itself (below) - review 11: a top-level item the same way
             int nextDir = -1, lastDir = -1, firstFile = -1, nextFile = -1, lastFile = -1;
             for (i = 0; i < Dirs->Count; i++)
             {
                 CFileData* d2 = &Dirs->At(i);
-                if (!SalTreeSameFolder(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen))
+                if ((d2->NameLen == 2 && strcmp(d2->Name, "..") == 0) || !SalTreeSameFolder(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen))
                     continue;
-                if (focusIsDir && nextDir < 0 && !lessDirs(*d2, focusData, ReverseSort))
+                if (focusIsDir && nextDir < 0 && !lessDirs(*d2, focusData, dirsReverse))
                     nextDir = i;
                 if (nextDir < 0)
                     lastDir = i; // the last sibling folder before the focus (or of all, for a file)
@@ -4252,7 +4252,7 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
                     if (treeRootOnly && TreeNameSkip(d2) != 0)
                         continue; // feature 454: a row of another folder
                     lastRootDir = i;
-                    if (!lessDirs(*d2, focusData, ReverseSort)) // due to sorting, it will be TRUE only on the first larger item
+                    if (!lessDirs(*d2, focusData, dirsReverse)) // due to sorting, it will be TRUE only on the first larger item
                     {
                         focusIndex = i;
                         break;

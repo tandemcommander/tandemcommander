@@ -313,7 +313,18 @@ try {
             $t = Get-Tree $id
             $f2 = Focused $t
             $lastBefore = @($t.Rows | Where-Object { $_.Name -like 'src\app\*' -and $_.Name -notlike 'src\app\*\*' } | Select-Object -Last 1).Name
-            $ok = $f1 -ceq 'src\app\zq57c.txt' -and $f2 -ceq $lastBefore -and $f2 -ne 'src\app'
+            # review 11: a top-level folder the same way - the last folder of the root deleted: the
+            # next row is the root's first file (it went to the folder before it)
+            NewDir (P 'zz57')
+            for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'zz57') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+            Focus-Name $id 'zz57'
+            Remove-Item -LiteralPath (P 'zz57') -Force
+            for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'zz57') -ge 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+            $t3 = Get-Tree $id
+            $f3 = Focused $t3
+            $firstRootFile = @($t3.Rows | Where-Object { -not $_.Name.Contains('\') -and -not $_.Dir } | Select-Object -First 1).Name
+            $ok = $f1 -ceq 'src\app\zq57c.txt' -and $f2 -ceq $lastBefore -and $f2 -ne 'src\app' -and $f3 -ceq $firstRootFile
+            $lastBefore = "{0}; top-level last folder deleted: {1}, want {2}" -f $lastBefore, $f3, $firstRootFile
             Check 'R57' 'the focused file deleted from outside: focus to the next sibling, at the end to the one before' (V $ok) ("after b: {0}; after c (last): {1}, want {2}" -f $f1, $f2, $lastBefore)
             Remove-Item -LiteralPath (P 'src\app\zq57a.txt') -Force -ErrorAction SilentlyContinue
             $null = Settle $id

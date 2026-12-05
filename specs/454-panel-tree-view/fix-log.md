@@ -756,3 +756,38 @@ drag and drop into itself, viewer next/previous, closing during a read: found co
    the focus to the folder. Probe R57 (negative control: the focus went to `src\app`).
 
 Probe run 43: 58 PASS, 0 not PASS, registry identical. Negative control R57 failed as expected. `build.cmd full` OK, translations merged (`slt --verify` byte-exact), saltests 289205 / 0, encoding 0, clang-format on the changed lines.
+
+## Review round 11 (two fresh refute-first reviewers: A refuting round 10, B hunting only severity 6+ across the whole feature)
+
+B found **no defect of severity 6 or more** after tracing every operation, shell, clipboard, drag,
+rename, run, plug-in, refresh, cycle and registry route (its list of routes checked is the record of
+this round); its lower items are fixed here.
+
+A:
+1. The access keys of *Set as Tree Root* (ro "Stab&ilește" vs "F&ile") and *Show Excluded Items*
+   (hu "&A kizárt" vs "L&apok") clashed in the Right menu (severity 3, A-1; round 10's script asked
+   Tree only): ro "Stabile&ște", hu "megjele&nítése"; the script now checks every string this feature
+   inserts against both menus and the Views button - no clash in any language.
+2. Folders sorted by name while the files are sorted by time are never reversed, but the sibling
+   search compared them with the reverse flag (severity 2, A-2; the classic search below it had the
+   same slip since Open Salamander): both use the direction the folders are drawn in. Not driven
+   (an option that is off by default; the comparison is the drawing's own rule).
+3. A top-level item deleted from outside went to the folder before it, a nested one to its next
+   sibling (severity 2, A-3): the sibling search runs for top-level rows too (never the `..` row).
+   Probe R57 extended (the root's last folder deleted: the focus goes to the root's first file);
+   negative control: it went to `z_empty`.
+4. FR-038 and US4 scenario 2 said "next sibling, else the parent": amended to the behaviour (the one
+   before it at the folder's end); US4 scenario 1 says "about a second" (SC-007) (A-4).
+
+B:
+5. The User Menu ran a command in the system folder when the selection spanned folders (severity
+   3-4, B-1): it refuses with `IDS_TREE_MOREFOLDERS`, as the core's operations do (`TreeCommandFolder`
+   reports the case by `skip = -1`). Not driven: FR-032 keeps a selection in one folder, so only
+   item 6 could reach it.
+6. Restoring a tab's selection did not confine it to one folder (severity 3, B-2): it keeps the
+   folder of the first item restored. Not driven (a stored selection is written from a confined one).
+7. The quick filter's ancestor key folded case (severity 1-2, B-3): exact bytes - a row's relative
+   name repeats its folder rows' names byte for byte.
+8. The single-item confirmation shows the relative name (B-4): by design (it names the row as shown).
+
+Probe run 45: 58 PASS, 0 not PASS, registry identical. Negative control R57 (top-level) failed as expected. `build.cmd full` OK, translations merged (`slt --verify` byte-exact), saltests 289205 / 0, encoding 0, clang-format on the changed lines.

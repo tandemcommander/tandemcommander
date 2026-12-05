@@ -1842,6 +1842,7 @@ BOOL CFilesWindow::TreeCommandFolder(char* path, int pathSize, int* skip)
                      (TreeNameSkip(f) > 0 && !SalTreeSameFolder(f->Name, f->NameLen, first->Name, first->NameLen)))
             {
                 TRACE_E("TreeCommandFolder: the selection is in more folders"); // FR-032 keeps it in one
+                *skip = -1;                                                     // review 11: the caller refuses
                 return FALSE;
             }
         }
