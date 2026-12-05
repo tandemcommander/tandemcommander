@@ -24,6 +24,7 @@
 #include <windows.h>
 #include <shobjidl.h>
 #include <shlobj.h>
+#include <ole2.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
@@ -215,21 +216,108 @@ inline IShellItem* StartItem(const WCHAR* startDir)
     return item;
 }
 
-// Review 453 (SHOULD 1): runs 'call' (returns an HRESULT); when it answers CO_E_NOTINITIALIZED -
-// a thread nobody initialised COM on (a dialog thread of the core, a plug-in's worker) - COM is
-// initialised apartment-threaded for the one call and released after it, so the picker never
-// silently fails to open there. A thread that has COM already is left exactly as it is.
+// the calling thread's COM, as far as the picker is concerned (reviews 1 and 2 of 453)
+enum CComState
+{
+    ComReady,     // a single-threaded apartment (or a state COM does not name): the picker runs here
+    ComNone,      // no COM of its own (none at all, or the process' implicit MTA): OLE is
+                  // initialised here for the one call
+    ComExplicitMta // the thread joined the multithreaded apartment: the picker - an
+                  // apartment-threaded object - runs on a helper thread of its own
+};
+
+inline CComState ComStateOfThread()
+{
+    APTTYPE type;
+    APTTYPEQUALIFIER qualifier;
+    HRESULT hr = CoGetApartmentType(&type, &qualifier);
+    if (hr == CO_E_NOTINITIALIZED)
+        return ComNone;
+    if (FAILED(hr))
+        return ComReady;
+    if (type == APTTYPE_MTA)
+        return qualifier == APTTYPEQUALIFIER_IMPLICIT_MTA ? ComNone : ComExplicitMta;
+    return ComReady;
+}
+
+// runs 'call' on a new thread with OLE (a single-threaded apartment) and waits for it while the
+// calling thread keeps dispatching its messages (the picker's owner belongs to it: disabling and
+// re-enabling it are messages to this thread); a WM_QUIT met while waiting is posted again after
+template <class CALL> HRESULT OnStaThread(CALL& call)
+{
+    struct CContext
+    {
+        CALL* Call;
+        HRESULT Result;
+    } context = {&call, E_FAIL};
+    auto proc = [](void* param) -> DWORD
+    {
+        CContext* c = (CContext*)param;
+        HRESULT init = OleInitialize(NULL);
+        if (FAILED(init))
+            c->Result = init;
+        else
+        {
+            c->Result = (*c->Call)();
+            OleUninitialize();
+        }
+        return 0;
+    };
+    HANDLE thread = CreateThread(NULL, 0, proc, &context, 0, NULL);
+    if (thread == NULL)
+        return HRESULT_FROM_WIN32(GetLastError());
+    BOOL quit = FALSE;
+    WPARAM quitCode = 0;
+    for (;;)
+    {
+        DWORD w = MsgWaitForMultipleObjectsEx(1, &thread, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+        if (w != WAIT_OBJECT_0 + 1)
+            break; // the thread ended (or the wait failed: then waiting without messages below)
+        MSG msg;
+        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
+        {
+            if (msg.message == WM_QUIT)
+            {
+                quit = TRUE;
+                quitCode = msg.wParam;
+                continue;
+            }
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+    WaitForSingleObject(thread, INFINITE);
+    CloseHandle(thread);
+    if (quit)
+        PostQuitMessage((int)quitCode);
+    return context.Result;
+}
+
+// Review 453 (SHOULD 1 of both reviews): runs 'call' (returns an HRESULT) where the picker can
+// run: on a thread without COM of its own (a dialog thread of the core, a plug-in's worker) OLE
+// is initialised for the one call and released after it (OLE, not only COM: drag and drop and
+// the clipboard inside the picker's folder view); on a thread of the multithreaded apartment the
+// call runs on a helper thread (there the picker would be created on a COM host thread and
+// Show would wait for ever on the owner of this thread); a single-threaded apartment is left
+// exactly as it is.
 template <class CALL> HRESULT WithCom(CALL call)
 {
-    HRESULT hr = call();
-    if (hr != CO_E_NOTINITIALIZED)
+    switch (ComStateOfThread())
+    {
+    case ComNone:
+    {
+        HRESULT init = OleInitialize(NULL);
+        if (FAILED(init))
+            return init;
+        HRESULT hr = call();
+        OleUninitialize();
         return hr;
-    HRESULT init = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-    if (FAILED(init))
-        return hr;
-    hr = call();
-    CoUninitialize();
-    return hr;
+    }
+    case ComExplicitMta:
+        return OnStaThread(call);
+    default:
+        return call();
+    }
 }
 
 // the owner that the picker is modal to: a child window (a panel) is replaced by its top-level
@@ -245,34 +333,36 @@ inline HWND OwnerWindow(HWND owner)
     return owner;
 }
 
-inline HRESULT PickFolderOnCom(HWND owner, const WCHAR* title, const WCHAR* startDir, BOOL network,
-                               WCHAR** picked);
+inline HRESULT PickFolderOnCom(HWND owner, const WCHAR* title, const WCHAR* comment, const WCHAR* startDir,
+                               BOOL network, WCHAR** picked);
 } // namespace SalFolderPickDetail
 
 // Shows the modern folder picker; only file-system folders can be picked.
 //   owner    - the owner window (the picker is modal to it)
 //   title    - the caption (UTF-16); NULL or "" = Windows' own
+//   comment  - a line of text shown in the picker (UTF-16, why or what to pick); NULL or "" = none
 //   startDir - the start text (UTF-16): the picker opens in that folder or its nearest existing
 //              parent (SalFolderPickStartW); NULL / "" / unusable = where Windows chooses
 //   network  - TRUE = open at Network (startDir ignored); the user may still go elsewhere
 //   picked   - S_OK: the picked folder's file-system path, release it with CoTaskMemFree
 // Returns S_OK (picked), S_FALSE (cancelled) or the error that kept the picker from showing.
-// On a thread without COM, COM is initialised for the call (SalFolderPickDetail::WithCom); a child
-// window as the owner stands for its top-level window.
-inline HRESULT SalPickFolderW(HWND owner, const WCHAR* title, const WCHAR* startDir, BOOL network,
-                              WCHAR** picked)
+// Any thread: on one without COM, OLE is initialised for the call; on one of the multithreaded
+// apartment, the picker runs on a helper thread while this one dispatches its messages
+// (SalFolderPickDetail::WithCom). A child window as the owner stands for its top-level window.
+inline HRESULT SalPickFolderW(HWND owner, const WCHAR* title, const WCHAR* comment, const WCHAR* startDir,
+                              BOOL network, WCHAR** picked)
 {
     if (picked == NULL)
         return E_POINTER;
     *picked = NULL;
     HWND top = SalFolderPickDetail::OwnerWindow(owner);
     return SalFolderPickDetail::WithCom([&]() -> HRESULT
-                                        { return SalFolderPickDetail::PickFolderOnCom(top, title, startDir, network, picked); });
+                                        { return SalFolderPickDetail::PickFolderOnCom(top, title, comment, startDir, network, picked); });
 }
 
 // the picker itself, on a thread with COM (SalPickFolderW's contract otherwise)
-inline HRESULT SalFolderPickDetail::PickFolderOnCom(HWND owner, const WCHAR* title, const WCHAR* startDir,
-                                                    BOOL network, WCHAR** picked)
+inline HRESULT SalFolderPickDetail::PickFolderOnCom(HWND owner, const WCHAR* title, const WCHAR* comment,
+                                                    const WCHAR* startDir, BOOL network, WCHAR** picked)
 {
     *picked = NULL;
     IFileOpenDialog* dlg = NULL;
@@ -287,6 +377,17 @@ inline HRESULT SalFolderPickDetail::PickFolderOnCom(HWND owner, const WCHAR* tit
     {
         if (title != NULL && title[0] != 0)
             dlg->SetTitle(title);
+        if (comment != NULL && comment[0] != 0)
+        {
+            // review 2 of 453: the old dialog's comment line said why a folder is asked for
+            // (Undelete: "... a temporary directory on a different logical disk than C:")
+            IFileDialogCustomize* custom = NULL;
+            if (SUCCEEDED(dlg->QueryInterface(IID_PPV_ARGS(&custom))) && custom != NULL)
+            {
+                custom->AddText(1, comment);
+                custom->Release();
+            }
+        }
         IShellItem* start = NULL;
         if (network)
         {

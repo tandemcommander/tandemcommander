@@ -442,23 +442,21 @@ inline BOOL SplGetFileNameU8(OPENFILENAMEA* ofn, BOOL save)
 
 // the folder picker - since feature 453 the modern Windows folder picker (SalPickFolderW, the same
 // as the core's GetTargetDirectory): 'title' = the dialog's caption (UTF-16, or NULL); 'commentW'
-// and 'centerWindow' are not used since feature 453 (the modern picker has no comment line and
-// places itself); 'initDir' UTF-8 or NULL - the picker opens there or in its nearest existing
-// parent; the picked folder goes to 'path' (UTF-8, 'pathSize' bytes). onlyNet: the picker starts
-// at Network. A picked folder whose UTF-8 form does not fit is refused with a message. Call it on
-// a thread with COM initialised (every plug-in's main thread is). Returns TRUE when a folder was
-// picked.
+// = a line of text shown in the picker (UTF-16, or NULL); 'centerWindow' is not used since
+// feature 453 (the modern picker places itself); 'initDir' UTF-8 or NULL - the picker opens there
+// or in its nearest existing parent; the picked folder goes to 'path' (UTF-8, 'pathSize' bytes).
+// onlyNet: the picker starts at Network. A picked folder whose UTF-8 form does not fit is refused
+// with a message. Any thread (SalPickFolderW). Returns TRUE when a folder was picked.
 inline BOOL SplBrowseForFolderU8(HWND parent, HWND centerWindow, const WCHAR* titleW,
                                  const WCHAR* commentW, char* path, int pathSize, BOOL onlyNet,
                                  const char* initDir)
 {
     (void)centerWindow;
-    (void)commentW;
     if (path == NULL || pathSize <= 0)
         return FALSE;
     WCHAR* initDirW = !onlyNet && initDir != NULL && initDir[0] != 0 ? SplU8ToWAlloc(initDir) : NULL;
     WCHAR* picked = NULL;
-    HRESULT hr = SalPickFolderW(parent, titleW, initDirW, onlyNet, &picked);
+    HRESULT hr = SalPickFolderW(parent, titleW, commentW, initDirW, onlyNet, &picked);
     BOOL ret = FALSE;
     if (hr == S_OK && picked != NULL)
     {

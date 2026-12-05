@@ -3467,11 +3467,14 @@ BOOL CSalamanderGeneral::GetTargetDirectory(HWND parent, HWND hCenterWindow, con
     // feature 453: the core's picker takes its title and start folder as UTF-8 (the old dialog
     // showed them through code-page calls); a plug-in passes code-page text (a resource string,
     // a caption read with GetWindowText) or already UTF-8 (FTP reads its folder field wide) - the
-    // 052 intake rule takes both. Not convertible: no title / no start folder, never a wrong one.
+    // 052 intake rule takes both (and the comment line, shown since review 2 of 453). Not
+    // convertible: no title / comment / start folder, never a wrong one.
     char* titleU8 = title != NULL ? SalLegacyToU8Alloc(title) : NULL;
+    char* commentU8 = comment != NULL ? SalLegacyToU8Alloc(comment) : NULL;
     char* initDirU8 = initDir != NULL ? SalLegacyToU8Alloc(initDir) : NULL;
-    BOOL picked = ::GetTargetDirectory(parent, hCenterWindow, titleU8, comment, path, onlyNet, initDirU8);
+    BOOL picked = ::GetTargetDirectory(parent, hCenterWindow, titleU8, commentU8, path, onlyNet, initDirU8);
     free(titleU8);
+    free(commentU8);
     free(initDirU8);
     if (!picked)
         return FALSE;

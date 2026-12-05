@@ -40,9 +40,9 @@ void OpenSpecFolder(HWND hOwnerWindow, int specFolder);
 void OpenFolderAndFocusItem(HWND hOwnerWindow, const char* dir, const char* item);
 
 // Opens the modern Windows folder picker (feature 453, salfolderpick.h) and lets the user choose
-// a file-system folder; 'title' and 'initDir' are UTF-8, the picked folder comes back as UTF-8
-// in 'path' (MAX_PATH bytes; a longer one is refused with IDS_TOOLONGPATH); onlyNet = start at
-// Network; 'hCenterWindow' and 'comment' are not used since feature 453 (kept for the callers)
+// a file-system folder; 'title', 'comment' (a line of text in the picker) and 'initDir' are
+// UTF-8, the picked folder comes back as UTF-8 in 'path' (MAX_PATH bytes; a longer one is refused
+// with IDS_TOOLONGPATH); onlyNet = start at Network; 'hCenterWindow' is not used since feature 453
 BOOL GetTargetDirectory(HWND parent, HWND hCenterWindow, const char* title, const char* comment,
                         char* path, BOOL onlyNet = FALSE, const char* initDir = NULL);
 

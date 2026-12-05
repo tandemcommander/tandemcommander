@@ -1045,8 +1045,9 @@ public:
     //        OLE - viz CoInitialize nebo OLEInitialize)
     // mozne volat z libovolneho threadu
     // Feature 453: the dialog is the modern Windows folder picker (file-system folders only);
-    // 'hCenterWindow' and 'comment' are accepted and not used; 'title' and 'initDir' may be
-    // code-page or UTF-8 text; the picked path comes back as before (code page when it can be
+    // 'hCenterWindow' is accepted and not used; 'comment' is a line of text in the picker;
+    // 'title', 'comment' and 'initDir' may be code-page or UTF-8 text; any thread (COM is set up
+    // for the call when needed); the picked path comes back as before (code page when it can be
     // expressed there, feature 069). Plug-ins with UTF-8 names use SplBrowseForFolderU8.
     virtual BOOL WINAPI GetTargetDirectory(HWND parent, HWND hCenterWindow, const char* title,
                                            const char* comment, char* path, BOOL onlyNet,

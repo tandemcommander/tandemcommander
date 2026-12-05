@@ -159,3 +159,50 @@ new build the modern picker on the Find thread, the Find window answering, the f
 After the fixes: build SUCCEEDED; saltests `289070 checks, 0 failed`; encoding guard 0; probe
 `result_after.txt` (label `after-review1`): 8 RUN rows PASS (`find-browse` new: picker on the Find
 thread, Find answers while it is open), every END row PASS, registry restored identical.
+
+Round 2 (refute-first, independent agent, HEAD `fa5c4ce6`, scratch `%TEMP%\rev453b`): no MUST.
+saltests 289,070 / 0; probe 16 PASS (fixture under `%LOCALAPPDATA%\Temp`); a re-run with a
+visible fixture NOT RUN (the maintainer had started the installed program). Decisions followed;
+no data-loss route (the shared start / result buffer is safe: the inputs are converted first);
+callers enumerated again (9 core; automation, demoplug, FTP, PictView, UnCAB, Undelete 3x).
+
+- SHOULD 1 (severity 5): on a thread of the multithreaded apartment `CoCreateInstance` succeeds,
+  the apartment-threaded picker is created on a COM host thread and `Show(owner)` waits for ever
+  on the caller's owner window (reviewer's `mta.exe 1 0`: hung > 25 s; the old
+  `SHBrowseForFolderW` worked there). No caller in the tree browses from an MTA, but
+  `spl_gen.h` lets plug-ins call from any thread. Fixed: `WithCom` decides by
+  `CoGetApartmentType` - no COM or the implicit MTA: `OleInitialize` on this thread for the one
+  call (OLE, not only COM - review 2's NOTE on drag and drop / clipboard in the picker's view);
+  an explicit MTA: the call runs on a helper thread with its own STA while the caller dispatches
+  its messages (`MsgWaitForMultipleObjectsEx`, a `WM_QUIT` met is posted again); an STA: as it is.
+  `TestFolderPickCom453` rewritten: no COM (one call, saw an STA, released after), own STA (same
+  thread, kept), explicit MTA (the call on another thread in an STA, a message sent to the
+  waiting caller's window dispatched during the call, the caller still MTA after), implicit MTA
+  (same thread, STA during the call, implicit MTA again after).
+- SHOULD 2 (severity 4): the comment line was dropped - for Undelete (`fs2.cpp`, the temporary
+  folder must be on another disk; the picker is asked again in a loop) and UnCAB (which cabinet
+  is wanted) it is the only explanation. Fixed: `SalPickFolderW` takes the comment and shows it
+  as a text line (`IFileDialogCustomize::AddText`); `GetTargetDirectory` (UTF-8, display fallback
+  like the title), the plug-in forwarder (`SalLegacyToU8Alloc`) and `SplBrowseForFolderU8` pass it.
+  Spec (clarification revised, FR-007), research, plan and contract updated. Probe `cd-child`
+  checks the comment "Select the target directory." in the picker: `shown: window` (the previous
+  build had no route for it: `(void)commentW` / not passed).
+- SHOULD 3 (severity 3): `find-browse` passed on "modern" alone; in the reviewer's runs the
+  look-in text was replaced by `Documents`. Cause: Find opens the picker in the SELECTED part of
+  the look-in field (its rule since the old dialog, `finddlg1.cpp`, unchanged by 453): nothing
+  selected = Windows' default folder, and the picked folder replaces the selection. The row now
+  selects the whole text (`CB_SETEDITSEL`) and requires the field unchanged after *Select Folder*
+  with nothing typed, and the Find window answering: PASS, `start folder kept: True`.
+- NOTE (COM after an exception): an exception inside the shell skips the `OleUninitialize` of
+  `WithCom` (the core catches it in `PickFolderGuarded`) - accepted, the thread's state after an
+  exception in the shell is unknown anyway.
+- NOTE (network only): the user may leave Network and pick a local folder - by the spec.
+- NOTE (`splfiledlg.h` includes `../../common/salfolderpick.h`) - accepted, precedent
+  `mhandles.cpp`; the header is header-only by the standing rule.
+- Negative control: `WithCom` switched to "run as it is" -> `saltests: 289075 checks, 3 failed`
+  (no COM, explicit MTA, implicit MTA rows); restored -> 0 failed.
+
+After the fixes: build SUCCEEDED (core and every plug-in); saltests `289075 checks, 0 failed`;
+encoding guard 0; probe `result_after.txt` (label `after-review2`): 8 RUN rows PASS (`cd-child`
+with the comment shown, `find-browse` with the start folder kept), every END row PASS, registry
+restored identical.
