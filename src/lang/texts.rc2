@@ -1675,7 +1675,6 @@ STRINGTABLE
  IDS_NETWORK_NETWORK, "Network"
  IDS_NETWORK_PLUGINS, "Plugins"
 
- IDS_CHANGEDIR_HINT, "Enter the path you want to visit. Examples:\nLocal path: C:\\Program Files\nRelative path: ..\\doc\nUNC path: \\\\server\\share\nPlugin path: REG:\\HKEY_USERS\nArchive path: C:\\archive.zip"
  IDS_CHANGEDIR_TC_HINT, "To change the current directory use the Change Directory command (Shift+F7)."
  IDS_DONTSHOWAGAIN2, "&Don't show this message again"
 

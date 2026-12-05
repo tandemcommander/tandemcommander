@@ -1930,8 +1930,8 @@ CCfgPageDrives::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 return 0;
             char path[MAX_PATH];
             SalGetDlgItemTextU8(HWindow, IDE_DRVSPEC_ONERRGOTO, path, MAX_PATH); // path is UTF-8 (feature 010)
-            if (GetTargetDirectory(HWindow, HWindow, LoadStr(IDS_BROWSEONERRGOTOTITLE),
-                                   LoadStr(IDS_BROWSEONERRGOTOTEXT), path, FALSE, path))
+            if (GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_BROWSEONERRGOTOTITLE),
+                                   LoadStrU8(IDS_BROWSEONERRGOTOTEXT), path, FALSE, path))
             {
                 SalSetDlgItemTextU8(HWindow, IDE_DRVSPEC_ONERRGOTO, path);
             }

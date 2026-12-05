@@ -1275,11 +1275,8 @@ CChangeDirDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         InstallWordBreakProc(GetDlgItem(HWindow, IDE_PATH));    // install WordBreakProc into the combobox
         CreateKeyForwarder(HWindow, IDE_PATH);                  // so that we receive WM_USER_KEYDOWN
         ChangeToIconButton(HWindow, IDB_BROWSE, IDI_DIRECTORY); // the button will have a folder icon and an arrow to the right
-
-        CHyperLink* hl = new CHyperLink(HWindow, IDC_CHANGEDIR_HINT, STF_DOTUNDERLINE);
-        if (hl != NULL)
-            hl->SetActionShowHint(LoadStrU8(IDS_CHANGEDIR_HINT));
-
+        // feature 453: the "path hints" hyperlink was removed (the maintainer's decision: not needed,
+        // and its translated text was cut)
         break;
     }
 

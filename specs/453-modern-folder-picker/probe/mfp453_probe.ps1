@@ -128,8 +128,11 @@ function Run-Row([string]$Case, [scriptblock]$Body) {
 }
 function Kinds([IntPtr]$W) { return @([Drv098f]::Kids($W) | ForEach-Object { [Drv098f]::Cls($_) } | Sort-Object -Unique) }
 function Is-Modern([IntPtr]$W) { return (@(Kinds $W) -contains 'DUIViewWndClassName') }
-# the picker's folder field: the Edit inside control 1148 (the name box of the common item dialog)
+# the picker's folder field: in the pick-folders form an Edit with id 1152 (edt1) right in the
+# dialog (measured on Windows 11); the file form's name box (the Edit inside control 1148) as a fallback
 function Folder-Edit([IntPtr]$W) {
+    $direct = @([Drv098f]::Kids($W) | Where-Object { [Drv098f]::Cls($_) -eq 'Edit' -and [Drv098f]::GetDlgCtrlID($_) -eq 1152 -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1
+    if ($direct) { return $direct }
     foreach ($k in [Drv098f]::Kids($W)) {
         if ([Drv098f]::Cls($k) -ne 'Edit' -or -not [Drv098f]::IsWindowVisible($k)) { continue }
         $p = [Drv098f]::GetParent($k)
@@ -168,7 +171,10 @@ function Finish-Picker([IntPtr]$W, [string]$Type, [int]$Button = 1) {
     $typed = 'no'
     if ($Type) {
         $e = Folder-Edit $W
-        if ($e -eq [IntPtr]::Zero) { return 'no folder field' }
+        if ($e -eq [IntPtr]::Zero) {
+            $edits = @([Drv098f]::Kids($W) | Where-Object { @('Edit', 'ComboBox', 'ComboBoxEx32') -contains [Drv098f]::Cls($_) } | ForEach-Object { $p = [Drv098f]::GetParent($_); '{0}#{1} vis={2} parent {3}#{4}' -f [Drv098f]::Cls($_), [Drv098f]::GetDlgCtrlID($_), [Drv098f]::IsWindowVisible($_), [Drv098f]::Cls($p), [Drv098f]::GetDlgCtrlID($p) })
+            return ('no folder field; edits: ' + ($edits -join '; '))
+        }
         [void][Drv098f]::SetText($e, $Type, 5000)
         $typed = if ([Drv098f]::GetText($e, 5000) -ceq $Type) { 'yes' } else { 'not taken' }
         Start-Sleep -Milliseconds 300

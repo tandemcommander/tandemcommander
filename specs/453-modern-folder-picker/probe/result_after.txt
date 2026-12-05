@@ -1,0 +1,22 @@
+mfp453_probe (feature 453) after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-05 09:32; ACP 1250; registry key existed True
+Fixture : D:\Projects\tandemcommander\build\tc453_mfp; accented folder 57 units; long child 317 bytes
+
+cd-title-cs RUN    PASS        caption 'Zm\u011Bnit adres\u00E1\u0159'; picker title 'Zm\u011Bnit adres\u00E1\u0159' (same: True); modern True; typed no; asked: nothing; field after: 57 units / 63 bytes, tail '...\build\tc453_mfp\\u017Dlu\u0165ou\u010Dk\u00FD k\u016F\u0148', as expected: True
+cd-title-cs END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cd-hint    RUN    PASS        control 457 present: False ('')
+cd-hint    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cd-child   RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed yes; asked: nothing; field after: 67 units / 107 bytes, tail '...53_mfp\pc\\u4E01\u4E02\u4E03\u4E04\u4E05\u4E06\u4E07\u4E08\u4E09\u4E0A\u4E0B\u4E0C\u4E0D\u4E0E\u4E0F\u4E10\u4E11\u4E12\u4E13\u4E14', as expected: True
+cd-child   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cd-missing RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed no; asked: nothing; field after: 46 units / 46 bytes, tail '...emcommander\build\tc453_mfp\pc', as expected: True
+cd-missing END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cd-cancel  RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed no; asked: nothing; field after: 46 units / 46 bytes, tail '...emcommander\build\tc453_mfp\pc', as expected: True
+cd-cancel  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cd-long    RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed yes; asked: [#32770 'Error'] The path specified is too long. |; field after: 46 units / 46 bytes, tail '...emcommander\build\tc453_mfp\pl', as expected: True
+cd-long    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+drv-browse RUN    PASS        picker title 'Select Path'; modern True; typed no; asked: nothing; field after '...emcommander\build\tc453_mfp\pc', as expected: True
+drv-browse END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 796A9A695883B19343A916377DB27E8D61B8067DCBC1BE4EEE40B4BC299A3E4F / after 796A9A695883B19343A916377DB27E8D61B8067DCBC1BE4EEE40B4BC299A3E4F
+
+Rows: PASS 14, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

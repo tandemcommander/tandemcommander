@@ -39,8 +39,10 @@ void OpenSpecFolder(HWND hOwnerWindow, int specFolder);
 // Opens the folder window 'dir' and sets the focus to 'item'
 void OpenFolderAndFocusItem(HWND hOwnerWindow, const char* dir, const char* item);
 
-// Opens a browse dialog and lets the user choose a path (optionally restricted to network paths)
-// hCenterWindow - window to which the dialog will be centered
+// Opens the modern Windows folder picker (feature 453, salfolderpick.h) and lets the user choose
+// a file-system folder; 'title' and 'initDir' are UTF-8, the picked folder comes back as UTF-8
+// in 'path' (MAX_PATH bytes; a longer one is refused with IDS_TOOLONGPATH); onlyNet = start at
+// Network; 'hCenterWindow' and 'comment' are not used since feature 453 (kept for the callers)
 BOOL GetTargetDirectory(HWND parent, HWND hCenterWindow, const char* title, const char* comment,
                         char* path, BOOL onlyNet = FALSE, const char* initDir = NULL);
 

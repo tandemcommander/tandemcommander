@@ -1293,8 +1293,8 @@ CCompareArgsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 char path[MAX_PATH];
                 SalGetDlgItemTextU8(HWindow, editID, path, MAX_PATH); // path is UTF-8 (feature 005)
-                if (GetTargetDirectory(HWindow, HWindow, LoadStr(IDS_BROWSEUMCDIRTITLE),
-                                       LoadStr(IDS_BROWSEUMCDIRTEXT), path, FALSE, path))
+                if (GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_BROWSEUMCDIRTITLE),
+                                       LoadStrU8(IDS_BROWSEUMCDIRTEXT), path, FALSE, path))
                 {
                     SalSetDlgItemTextU8(HWindow, editID, path);
                 }

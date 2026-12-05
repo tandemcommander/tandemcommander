@@ -225,7 +225,6 @@
 #define IDE_NETUSER                     453
 #define IDD_CHANGEDIR                   455
 #define IDC_SENDDIRECTTOPLG             456
-#define IDC_CHANGEDIR_HINT              457
 #define IDD_CFGPAGE_CONFIRMATIONS       460
 #define IDC_CNFRM_TREE                  461
 #define IDD_CFGPAGE_DRIVES              476

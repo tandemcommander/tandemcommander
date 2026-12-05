@@ -15,6 +15,7 @@ extern "C"
 #include "salshlib.h"
 #include "salshelllink.h" // feature 194
 #include "salmydocs.h"    // feature 386
+#include "salfolderpick.h" // feature 453
 
 // original location in fileswnd.h (kept here only because of MakeCopyOfName in CImpDropTarget::ProcessClipboardData)
 extern BOOL OurClipDataObject; // TRUE when "paste" is done with our IDataObject
@@ -2449,142 +2450,62 @@ void OpenFolderAndFocusItem(HWND hOwnerWindow, const char* dir, const char* item
 // GetTargetDirectory
 //
 //  parent  - owner window of the dialog
-//  title   - dialog title
-//  comment - text displayed above the tree view
-//  path    - buffer for the selected path (length at least MAX_PATH)
+//  title   - dialog title (UTF-8)
+//  comment - ignored since feature 453 (the modern picker has no place for it)
+//  path    - buffer for the selected path (length at least MAX_PATH bytes, UTF-8)
 //
 //  returns TRUE if the path is a valid new path
 
-struct CBrowseData
+// the picker inside __try (a shell extension may crash it); no C++ objects here (C2712)
+static HRESULT PickFolderGuarded(HWND parent, const WCHAR* titleW, const WCHAR* initDirW, BOOL onlyNet,
+                                 WCHAR** picked)
 {
-    const char* Title;
-    const char* InitDir;
-    HWND HCenterWindow;
-};
-
-// feature 069 (F-P1-24): the ANSI SHGetPathFromIDList returns the picked folder
-// in the active code page, and the value goes straight on to the copy/move
-// engine and to the panel - both strict UTF-8 consumers - so picking an accented
-// target directory in the Browse dialog produced a path they rejected at the
-// moment of use, long after the pick.  The wide twin gives the true path.
-// Feature 286: the path whole or not at all - a folder whose UTF-8 path does not
-// fit 'u8PathSize' got the code-page form (best-fit letters or '?' = another
-// folder); now FALSE with '*tooLong' set. FALSE without it = no file-system path.
-static BOOL SalSHGetPathFromIDListU8(LPCITEMIDLIST pidl, char* u8Path, int u8PathSize, BOOL* tooLong = NULL)
-{
-    if (tooLong != NULL)
-        *tooLong = FALSE;
-    u8Path[0] = 0;
-    WCHAR pathW[MAX_PATH];
-    if (SHGetPathFromIDListW(pidl, pathW))
-    {
-        if (SalWToU8(pathW, -1, u8Path, u8PathSize) != 0)
-            return TRUE;
-        u8Path[0] = 0;
-        if (tooLong != NULL)
-            *tooLong = TRUE;
-    }
-    return FALSE;
-}
-
-int CALLBACK DirectoryBrowse(HWND hwnd, UINT uMsg, LPARAM lParam, LPARAM lpData)
-{
-    CALL_STACK_MESSAGE4("DirectoryBrowse(, 0x%X, 0x%IX, 0x%IX)", uMsg, lParam, lpData);
-    if (uMsg == BFFM_INITIALIZED)
-    {
-        MultiMonCenterWindow(hwnd, ((CBrowseData*)lpData)->HCenterWindow, FALSE);
-
-        // set the header
-        SetWindowText(hwnd, ((CBrowseData*)lpData)->Title);
-        if (((CBrowseData*)lpData)->InitDir != NULL)
-        {
-            char path[SAL_MAX_PATH_UTF8]; // long-path capable (feature 013); InitDir may be a long panel path (the shell browse dialog itself is MAX_PATH-bound = safe degradation)
-            GetRootPath(path, ((CBrowseData*)lpData)->InitDir);
-            if (strlen(path) < strlen(((CBrowseData*)lpData)->InitDir)) // not a root directory
-            {
-                strcpy(path, ((CBrowseData*)lpData)->InitDir);
-                char& ch = path[strlen(path) - 1];
-                if (ch == '\\')
-                    ch = 0;
-            }
-            SendMessage(hwnd, BFFM_SETSELECTION, TRUE, (LPARAM)path);
-        }
-    }
-    if (uMsg == BFFM_SELCHANGED)
-    {
-        if ((ITEMIDLIST*)lParam != NULL)
-        {
-            char path[MAX_PATH];
-            BOOL tooLong;
-            BOOL ret = SalSHGetPathFromIDListU8((ITEMIDLIST*)lParam, path, MAX_PATH, &tooLong);
-            // feature 286: a file-system folder too long for the caller keeps OK enabled -
-            // OK then explains the refusal (GetTargetDirectory) instead of a dead button
-            SendMessage(hwnd, BFFM_ENABLEOK, 0, ret || tooLong);
-        }
-    }
-    return 0;
-}
-
-// feature 286: '*tooLong' = the picked folder's UTF-8 path does not fit 'path' (MAX_PATH bytes);
-// 'path' must not be 'initDir' (GetTargetDirectory passes its own buffer)
-static BOOL GetTargetDirectoryAux(HWND parent, HWND hCenterWindow,
-                                  const char* title, const char* comment,
-                                  char* path, BOOL onlyNet, const char* initDir, BOOL* tooLong)
-{
-    *tooLong = FALSE;
     __try
     {
-        ITEMIDLIST* pidl; // select the root folder
-        if (onlyNet)
-            SHGetSpecialFolderLocation(parent, CSIDL_NETWORK, &pidl);
-        else
-            pidl = NULL;
-
-        // open the dialog
-        char display[MAX_PATH];
-        BROWSEINFO bi;
-        ZeroMemory(&bi, sizeof(bi));
-        bi.hwndOwner = parent;
-        bi.pidlRoot = pidl;
-        bi.pszDisplayName = display;
-        bi.lpszTitle = comment;
-        bi.ulFlags = BIF_RETURNONLYFSDIRS;
-        /* j.r.: under W2K, after opening, the focus is set to OK instead of the tree view (as it used to);
-           moreover, ensure_visible stops working; simply AWFUL, so we are returning to the old version of the dialog;
-           we may rewrite it later.
-    if (!onlyNet)  // Petr: the Network dialog works only in the old version - the new one cannot ask the user for server login credentials (when the current login is not sufficient)
-      bi.ulFlags |= BIF_NEWDIALOGSTYLE; // larger and resizable dialog
-    */
-        bi.lpfn = DirectoryBrowse;
-        CBrowseData bd;
-        bd.Title = title;
-        bd.InitDir = initDir;
-        bd.HCenterWindow = hCenterWindow;
-        bi.lParam = (LPARAM)&bd;
-        LPITEMIDLIST res = SHBrowseForFolder(&bi);
-        BOOL ret = FALSE; // return value
-        if (res != NULL)
-        {
-            // FALSE: too long (refused by the caller) or no file-system path - nothing picked
-            ret = SalSHGetPathFromIDListU8(res, path, MAX_PATH, tooLong);
-        }
-        // release the item ID list
-        IMalloc* alloc;
-        if ((pidl != NULL || res != NULL) && SUCCEEDED(CoGetMalloc(1, &alloc)))
-        {
-            if (pidl != NULL && alloc->DidAlloc(pidl) == 1)
-                alloc->Free(pidl);
-            if (res != NULL && alloc->DidAlloc(res) == 1)
-                alloc->Free(res);
-            alloc->Release();
-        }
-        return ret;
+        return SalPickFolderW(parent, titleW, initDirW, onlyNet, picked);
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
     {
         GTDExceptionHasOccured++;
-        return FALSE; // error
+        *picked = NULL; // never released: the state after an exception inside the shell is unknown
+        return E_UNEXPECTED;
     }
+}
+
+// feature 453: the modern Windows folder picker (salfolderpick.h) replaced the SHBrowseForFolder
+// tree, whose callback set the UTF-8 caption with the code-page SetWindowText (a garbled title in
+// Czech) and passed the UTF-8 start folder to the code-page BFFM_SETSELECTION.
+// Feature 286 (kept): '*tooLong' = the picked folder's UTF-8 path does not fit 'path' (MAX_PATH
+// bytes); FALSE without it = nothing picked; 'path' must not be 'initDir'.
+static BOOL GetTargetDirectoryAux(HWND parent, const char* title, char* path, BOOL onlyNet,
+                                  const char* initDir, BOOL* tooLong)
+{
+    *tooLong = FALSE;
+    path[0] = 0;
+    WCHAR* titleW = (title != NULL && title[0] != 0) ? SalU8ToWAlloc(title) : NULL;
+    if (titleW == NULL && title != NULL && title[0] != 0)
+        titleW = SalU8ToWDisplayAlloc(title); // only shown: a stray byte must not cost the title
+    WCHAR* initDirW = (!onlyNet && initDir != NULL && initDir[0] != 0) ? SalU8ToWAlloc(initDir) : NULL;
+    WCHAR* picked = NULL;
+    HRESULT hr = PickFolderGuarded(parent, titleW, initDirW, onlyNet, &picked);
+    free(titleW);
+    free(initDirW);
+    BOOL ret = FALSE;
+    if (hr == S_OK && picked != NULL)
+    {
+        if (SalWToU8(picked, -1, path, MAX_PATH) != 0)
+            ret = TRUE;
+        else
+        {
+            path[0] = 0;
+            *tooLong = TRUE; // whole or not at all (feature 286)
+        }
+    }
+    else if (FAILED(hr))
+        TRACE_E("GetTargetDirectory: the folder picker could not be shown, error 0x" << std::hex << hr << std::dec);
+    if (picked != NULL)
+        CoTaskMemFree(picked);
+    return ret;
 }
 
 BOOL ResolveNetHoodPath(char* path)
@@ -2617,7 +2538,8 @@ BOOL GetTargetDirectory(HWND parent, HWND hCenterWindow,
     // feature 286: resolved in 'picked', 'path' is written only when TRUE is returned
     char picked[MAX_PATH];
     BOOL tooLong;
-    BOOL ret = GetTargetDirectoryAux(parent, hCenterWindow, title, comment, picked, onlyNet, initDir, &tooLong);
+    // feature 453: 'comment' and 'hCenterWindow' are not used by the modern picker
+    BOOL ret = GetTargetDirectoryAux(parent, title, picked, onlyNet, initDir, &tooLong);
     if (ret && !ResolveNetHoodPath(picked))
     {
         ret = FALSE; // a folder shortcut whose target does not fit 'path'

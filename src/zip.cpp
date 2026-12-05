@@ -3464,7 +3464,16 @@ BOOL CSalamanderGeneral::GetTargetDirectory(HWND parent, HWND hCenterWindow, con
     // persists it, so handing them UTF-8 would write mojibake into their
     // configuration.  Convert back at the forwarder - the plugin's bytes are
     // exactly what they were, and 'initDir' coming the other way is theirs.
-    if (!::GetTargetDirectory(parent, hCenterWindow, title, comment, path, onlyNet, initDir))
+    // feature 453: the core's picker takes its title and start folder as UTF-8 (the old dialog
+    // showed them through code-page calls); a plug-in passes code-page text (a resource string,
+    // a caption read with GetWindowText) or already UTF-8 (FTP reads its folder field wide) - the
+    // 052 intake rule takes both. Not convertible: no title / no start folder, never a wrong one.
+    char* titleU8 = title != NULL ? SalLegacyToU8Alloc(title) : NULL;
+    char* initDirU8 = initDir != NULL ? SalLegacyToU8Alloc(initDir) : NULL;
+    BOOL picked = ::GetTargetDirectory(parent, hCenterWindow, titleU8, comment, path, onlyNet, initDirU8);
+    free(titleU8);
+    free(initDirU8);
+    if (!picked)
         return FALSE;
     char acpPath[MAX_PATH];
     if (SalU8ToACP(path, acpPath, _countof(acpPath)) != 0)

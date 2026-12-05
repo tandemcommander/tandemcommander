@@ -87,6 +87,7 @@
 #include "saldpirect.h"       // feature 424
 #include "salviewrefresh.h"   // feature 430
 #include "salregroot.h"       // feature 263
+#include "salfolderpick.h"    // feature 453
 #include "salcfgmigrate.h"    // feature 343
 #include "salexiforient.h"    // feature 267
 #include "salumbalance.h"     // feature 268
@@ -30149,6 +30150,131 @@ static void TestEnvDiff445()
     CHECK(diff.size() == 1 && diff[0].Name == L"Own" && diff[0].Value == L"3");
 }
 
+// feature 453: the modern folder picker opens in the caller's folder or its nearest existing parent;
+// only absolute local / UNC folders are tried (an archive or plug-in path never becomes a shell item)
+static BOOL Start453(const WCHAR* in, const WCHAR* expect, size_t count = 300)
+{
+    WCHAR out[300];
+    BOOL ok = SalFolderPickStartW(in, out, count);
+    if (expect == NULL)
+        return !ok && out[0] == 0;
+    return ok && wcscmp(out, expect) == 0;
+}
+
+static std::wstring Parents453(const WCHAR* start)
+{
+    WCHAR buf[300];
+    std::wstring all;
+    if (!SalFolderPickStartW(start, buf, _countof(buf)))
+        return L"<none>";
+    all = buf;
+    while (SalFolderPickParentW(buf))
+        all += std::wstring(L"|") + buf;
+    return all;
+}
+
+static void TestFolderPick453()
+{
+    // accepted forms, normalized
+    CHECK(Start453(L"C:\\", L"C:\\"));
+    CHECK(Start453(L"c:", L"c:\\"));
+    CHECK(Start453(L"D:\\Projects\\tc", L"D:\\Projects\\tc"));
+    CHECK(Start453(L"D:\\Projects\\tc\\", L"D:\\Projects\\tc"));
+    CHECK(Start453(L"D:/Projects//tc/", L"D:\\Projects\\tc"));
+    CHECK(Start453(L"D:\\\\\\a\\\\b", L"D:\\a\\b"));
+    CHECK(Start453(L"\\\\server\\share", L"\\\\server\\share"));
+    CHECK(Start453(L"\\\\server\\share\\", L"\\\\server\\share"));
+    CHECK(Start453(L"\\\\server\\\\share\\dir\\", L"\\\\server\\share\\dir"));
+    CHECK(Start453(L"//server/share/dir", L"\\\\server\\share\\dir"));
+    CHECK(Start453(L"\\\\?\\C:\\long\\path", L"C:\\long\\path"));
+    CHECK(Start453(L"\\\\?\\UNC\\server\\share\\x", L"\\\\server\\share\\x"));
+    CHECK(Start453(L"\\\\?\\unc\\server\\share", L"\\\\server\\share"));
+    CHECK(Start453(L"D:\\\x017Dlu\x0165ou\x010Dk\x00FD k\x016F\x0148\\\x4E2D", L"D:\\\x017Dlu\x0165ou\x010Dk\x00FD k\x016F\x0148\\\x4E2D"));
+    CHECK(Start453(L"C:\\a.zip\\dir", L"C:\\a.zip\\dir")); // an archive path: its parents are tried (the file is no folder)
+    // refused: nothing the shell could turn into a non-folder item
+    CHECK(Start453(NULL, NULL));
+    CHECK(Start453(L"", NULL));
+    CHECK(Start453(L"..\\doc", NULL));
+    CHECK(Start453(L"doc", NULL));
+    CHECK(Start453(L"\\doc", NULL));
+    CHECK(Start453(L"C:doc", NULL)); // relative to the drive's current folder
+    CHECK(Start453(L"ftp://host/dir", NULL));
+    CHECK(Start453(L"REG:\\HKEY_USERS", NULL));
+    CHECK(Start453(L"\\\\server", NULL));
+    CHECK(Start453(L"\\\\server\\", NULL));
+    CHECK(Start453(L"\\\\\\share", NULL));
+    CHECK(Start453(L"\\\\.\\PhysicalDrive0", NULL));
+    CHECK(Start453(L"\\\\?\\Volume{01234567-89ab-cdef-0123-456789abcdef}\\", NULL));
+    CHECK(Start453(L"1:\\x", NULL));
+    // the buffer: whole or refused, never cut
+    CHECK(Start453(L"C:\\abc", L"C:\\abc", 7));
+    CHECK(Start453(L"C:\\abc", NULL, 6));
+    CHECK(Start453(L"C:", NULL, 3));
+    CHECK(Start453(L"\\\\s\\sh", NULL, 6));
+    {
+        WCHAR out[4] = L"xyz";
+        CHECK(!SalFolderPickStartW(L"C:\\", NULL, 0) && !SalFolderPickStartW(L"C:\\", out, 0) && out[0] == L'x');
+    }
+    // the parent walk ends at the root, which keeps its form
+    CHECK(Parents453(L"C:\\a\\b\\c") == L"C:\\a\\b\\c|C:\\a\\b|C:\\a|C:\\");
+    CHECK(Parents453(L"C:\\") == L"C:\\");
+    CHECK(Parents453(L"\\\\srv\\sh\\a\\b") == L"\\\\srv\\sh\\a\\b|\\\\srv\\sh\\a|\\\\srv\\sh");
+    CHECK(Parents453(L"\\\\srv\\sh") == L"\\\\srv\\sh");
+    CHECK(Parents453(L"ftp://x") == L"<none>");
+    {
+        WCHAR notNormalized[] = L"relative\\x";
+        CHECK(!SalFolderPickParentW(notNormalized) && wcscmp(notNormalized, L"relative\\x") == 0);
+        CHECK(!SalFolderPickParentW(NULL));
+        CHECK(SalFolderPickRootLenW(L"C:\\x") == 3 && SalFolderPickRootLenW(L"\\\\s\\sh\\x") == 6 &&
+              SalFolderPickRootLenW(L"\\\\s") == 0 && SalFolderPickRootLenW(L"x") == 0);
+    }
+
+    // the walk on real folders: a missing folder opens its nearest existing parent; a file in the
+    // way (an archive) is skipped; an unusable text gives no item
+    WCHAR tempW[MAX_PATH];
+    if (GetTempPathW(MAX_PATH, tempW) == 0)
+    {
+        CHECK(FALSE);
+        return;
+    }
+    HRESULT coInit = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    WCHAR tempLongW[1024];
+    DWORD longLen = GetLongPathNameW(tempW, tempLongW, _countof(tempLongW));
+    std::wstring root = std::wstring(longLen > 0 && longLen < _countof(tempLongW) ? tempLongW : tempW) + L"tc453_saltests";
+    std::wstring sub = root + L"\\\x017Dlu\x0165ou\x010Dk\x00FD";
+    std::wstring zip = sub + L"\\a.zip";
+    CreateDirectoryW(root.c_str(), NULL);
+    CreateDirectoryW(sub.c_str(), NULL);
+    HANDLE h = CreateFileW(zip.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h != INVALID_HANDLE_VALUE)
+        CloseHandle(h);
+    auto itemPath = [](const std::wstring& start) -> std::wstring
+    {
+        IShellItem* item = SalFolderPickDetail::StartItem(start.c_str());
+        if (item == NULL)
+            return L"<none>";
+        WCHAR* name = NULL;
+        std::wstring r = L"<no path>";
+        if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &name)) && name != NULL)
+            r = name;
+        CoTaskMemFree(name);
+        item->Release();
+        return r;
+    };
+    CHECK(itemPath(sub) == sub);
+    CHECK(itemPath(sub + L"\\") == sub);
+    CHECK(itemPath(sub + L"\\gone\\deeper") == sub);
+    CHECK(itemPath(zip + L"\\dir\\in\\archive") == sub);
+    CHECK(itemPath(L"ftp://host/dir") == L"<none>");
+    CHECK(itemPath(L"..\\x") == L"<none>");
+    CHECK(itemPath(L"") == L"<none>");
+    DeleteFileW(zip.c_str());
+    RemoveDirectoryW(sub.c_str());
+    RemoveDirectoryW(root.c_str());
+    if (SUCCEEDED(coInit))
+        CoUninitialize();
+}
+
 #include "git449_tests.inc" // feature 449: the Git Client's pure rules
 #include "git451_tests.inc" // feature 451: the Git Client's progress window
 #include "git452_tests.inc" // feature 452: the Git Client's New Tab page
@@ -30312,6 +30438,7 @@ int main(int argc, char** argv)
     TestMoveBack281();
     TestMaskOptimize283();
     TestFolderShortcut286();
+    TestFolderPick453();
     TestFolderShortcutCut304();
     TestShellLinkWholeTarget305();
     TestFtpServerEncoding288();

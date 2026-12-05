@@ -1728,7 +1728,7 @@ BOOL BrowseDirCommand(HWND hParent, int editlineResID, int filterResID)
         path[0] = 0; // longer than a folder the browser takes: start without it
 
     CALL_STACK_MESSAGE1("BrowseDirCommand::GetOpenFileName");
-    if (GetTargetDirectory(hParent, hParent, LoadStr(IDS_BROWSEDIRECTORY_TITLE), LoadStr(IDS_BROWSEDIRECTORY_TEXT), path, FALSE, path))
+    if (GetTargetDirectory(hParent, hParent, LoadStrU8(IDS_BROWSEDIRECTORY_TITLE), LoadStrU8(IDS_BROWSEDIRECTORY_TEXT), path, FALSE, path))
     {
         CALL_STACK_MESSAGE2("BrowseDirCommand::SendMessage( , , ,%s)", path);
         SalSetDlgItemTextU8(hParent, editlineResID, path);

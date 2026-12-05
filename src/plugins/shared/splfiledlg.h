@@ -23,7 +23,8 @@
 //
 //   SplGetFileNameU8   - GetOpenFileNameW / GetSaveFileNameW for an OPENFILENAMEA
 //                        whose NAMES are UTF-8 and whose TEXTS are code-page
-//   SplBrowseForFolderU8 - SHBrowseForFolderW with UTF-8 in and out
+//   SplBrowseForFolderU8 - the modern Windows folder picker (feature 453,
+//                        ../../common/salfolderpick.h) with UTF-8 in and out
 //
 // Never best fit: a picked name that does not fit the caller's buffer is
 // refused with the system's "file name too long" text, never cut or converted.
@@ -40,6 +41,7 @@
 #include <wchar.h>
 
 #include "splunicode.h"
+#include "../../common/salfolderpick.h" // feature 453: the modern folder picker
 
 namespace SplFileDlgDetail
 {
@@ -133,68 +135,6 @@ inline void SplShowNameTooLong(HWND owner, const char* caption)
 
 namespace SplFileDlgDetail
 {
-struct CBrowseData
-{
-    const WCHAR* Title;
-    const WCHAR* InitDir;
-    HWND CenterWindow;
-};
-
-inline int CALLBACK BrowseCallback(HWND hwnd, UINT uMsg, LPARAM lParam, LPARAM lpData)
-{
-    CBrowseData* bd = (CBrowseData*)lpData;
-    if (uMsg == BFFM_SELCHANGED) // feature 121: as the core's dialog - OK only for a folder with a path
-    {
-        WCHAR selPath[MAX_PATH];
-        BOOL hasPath = lParam != 0 && SHGetPathFromIDListW((LPCITEMIDLIST)lParam, selPath);
-        SendMessageW(hwnd, BFFM_ENABLEOK, 0, hasPath);
-        return 0;
-    }
-    if (uMsg == BFFM_INITIALIZED && bd != NULL)
-    {
-        if (bd->CenterWindow != NULL) // the core's browse dialog is centred on this window too
-        {
-            RECT c, r;
-            if (GetWindowRect(bd->CenterWindow, &c) && GetWindowRect(hwnd, &r))
-            {
-                MONITORINFO mi;
-                mi.cbSize = sizeof(mi);
-                int x = c.left + ((c.right - c.left) - (r.right - r.left)) / 2;
-                int y = c.top + ((c.bottom - c.top) - (r.bottom - r.top)) / 2;
-                if (GetMonitorInfoW(MonitorFromWindow(bd->CenterWindow, MONITOR_DEFAULTTONEAREST), &mi))
-                {
-                    if (x + (r.right - r.left) > mi.rcWork.right)
-                        x = mi.rcWork.right - (r.right - r.left);
-                    if (y + (r.bottom - r.top) > mi.rcWork.bottom)
-                        y = mi.rcWork.bottom - (r.bottom - r.top);
-                    if (x < mi.rcWork.left)
-                        x = mi.rcWork.left;
-                    if (y < mi.rcWork.top)
-                        y = mi.rcWork.top;
-                }
-                SetWindowPos(hwnd, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-            }
-        }
-        if (bd->Title != NULL)
-            SplSetWindowTitleW(hwnd, bd->Title);
-        if (bd->InitDir != NULL && bd->InitDir[0] != 0)
-        {
-            // the core's rule: no trailing backslash except for a root
-            size_t len = wcslen(bd->InitDir);
-            WCHAR* dir = (WCHAR*)malloc((len + 1) * sizeof(WCHAR));
-            if (dir != NULL)
-            {
-                memcpy(dir, bd->InitDir, (len + 1) * sizeof(WCHAR));
-                if (len > 3 && dir[len - 1] == L'\\')
-                    dir[len - 1] = 0;
-                SendMessageW(hwnd, BFFM_SETSELECTIONW, TRUE, (LPARAM)dir);
-                free(dir);
-            }
-        }
-    }
-    return 0;
-}
-
 // feature 121: does the content of a desktop.ini name the "folder shortcut" class
 // {0AFACED1-E828-11D1-9187-B532F1E9575D} (the folders in NetHood / "Network
 // shortcuts" are such folders: a target.lnk inside points at the real place)?
@@ -341,7 +281,7 @@ inline WCHAR* LinkTargetWholeW(IShellLinkW* link, BOOL* refused)
 // drive, only when desktop.ini names the folder shortcut class and target.lnk exists; the
 // link's path (UNC preferred, as the core) without Resolve. 'path' is the picked folder;
 // returns a malloc'ed target or NULL (no shortcut, or it cannot be read). COM must be
-// initialised on the thread (it is for SHBrowseForFolderW).
+// initialised on the thread (it is for the folder picker).
 // Feature 304: the target is whole or refused (WholeFolderShortcutTargetW); with NULL,
 // '*refused' (when given) is TRUE for a folder shortcut whose target could not be read whole -
 // the caller refuses the pick instead of taking a cut path or the shortcut folder itself.
@@ -500,65 +440,46 @@ inline BOOL SplGetFileNameU8(OPENFILENAMEA* ofn, BOOL save)
     return ret;
 }
 
-// the folder picker (SHBrowseForFolderW, the same old-style dialog as the core's
-// GetTargetDirectory): 'title' = the dialog's caption, 'comment' = the text above the
-// tree (UTF-16, or NULL); 'initDir' UTF-8 or NULL; the picked folder goes to 'path'
-// (UTF-8, 'pathSize' bytes). onlyNet: the tree starts at Network. A picked folder whose
-// UTF-8 form does not fit is refused with a message. Call it on a thread with COM
-// initialised (every plug-in's main thread is). Returns TRUE when a folder was picked.
+// the folder picker - since feature 453 the modern Windows folder picker (SalPickFolderW, the same
+// as the core's GetTargetDirectory): 'title' = the dialog's caption (UTF-16, or NULL); 'commentW'
+// and 'centerWindow' are not used since feature 453 (the modern picker has no comment line and
+// places itself); 'initDir' UTF-8 or NULL - the picker opens there or in its nearest existing
+// parent; the picked folder goes to 'path' (UTF-8, 'pathSize' bytes). onlyNet: the picker starts
+// at Network. A picked folder whose UTF-8 form does not fit is refused with a message. Call it on
+// a thread with COM initialised (every plug-in's main thread is). Returns TRUE when a folder was
+// picked.
 inline BOOL SplBrowseForFolderU8(HWND parent, HWND centerWindow, const WCHAR* titleW,
                                  const WCHAR* commentW, char* path, int pathSize, BOOL onlyNet,
                                  const char* initDir)
 {
+    (void)centerWindow;
+    (void)commentW;
     if (path == NULL || pathSize <= 0)
         return FALSE;
-    WCHAR* initDirW = initDir != NULL && initDir[0] != 0 ? SplU8ToWAlloc(initDir) : NULL;
-
-    LPITEMIDLIST root = NULL;
-    if (onlyNet)
-        SHGetSpecialFolderLocation(parent, CSIDL_NETWORK, &root);
-
-    WCHAR display[MAX_PATH];
-    BROWSEINFOW bi;
-    memset(&bi, 0, sizeof(bi));
-    bi.hwndOwner = parent;
-    bi.pidlRoot = root;
-    bi.pszDisplayName = display;
-    bi.lpszTitle = commentW;
-    bi.ulFlags = BIF_RETURNONLYFSDIRS;
-    bi.lpfn = SplFileDlgDetail::BrowseCallback;
-    SplFileDlgDetail::CBrowseData bd;
-    bd.Title = titleW;
-    bd.InitDir = initDirW;
-    bd.CenterWindow = centerWindow;
-    bi.lParam = (LPARAM)&bd;
-    LPITEMIDLIST res = SHBrowseForFolderW(&bi);
+    WCHAR* initDirW = !onlyNet && initDir != NULL && initDir[0] != 0 ? SplU8ToWAlloc(initDir) : NULL;
+    WCHAR* picked = NULL;
+    HRESULT hr = SalPickFolderW(parent, titleW, initDirW, onlyNet, &picked);
     BOOL ret = FALSE;
-    if (res != NULL)
+    if (hr == S_OK && picked != NULL)
     {
-        WCHAR picked[MAX_PATH];
-        if (SHGetPathFromIDListW(res, picked)) // a folder without a path cannot be confirmed (BFFM_ENABLEOK)
+        // feature 121: a NetHood folder shortcut means the folder it points at (the core's rule)
+        BOOL refused = FALSE;
+        WCHAR* target = SplFileDlgDetail::ResolveNetHoodFolderW(picked, &refused);
+        char* u8 = refused ? NULL : SplWToU8Alloc(target != NULL ? target : picked);
+        free(target);
+        if (refused) // feature 304: a target that could not be read whole - never a cut one
+            SplShowNameTooLongW(parent, titleW);
+        else if (u8 != NULL && (int)strlen(u8) < pathSize)
         {
-            // feature 121: a NetHood folder shortcut means the folder it points at (the core's rule)
-            BOOL refused = FALSE;
-            WCHAR* target = SplFileDlgDetail::ResolveNetHoodFolderW(picked, &refused);
-            char* u8 = refused ? NULL : SplWToU8Alloc(target != NULL ? target : picked);
-            free(target);
-            if (refused) // feature 304: a target that could not be read whole - never a cut one
-                SplShowNameTooLongW(parent, titleW);
-            else if (u8 != NULL && (int)strlen(u8) < pathSize)
-            {
-                memcpy(path, u8, strlen(u8) + 1);
-                ret = TRUE;
-            }
-            else if (u8 != NULL)
-                SplShowNameTooLongW(parent, titleW);
-            free(u8);
+            memcpy(path, u8, strlen(u8) + 1);
+            ret = TRUE;
         }
-        CoTaskMemFree(res);
+        else if (u8 != NULL)
+            SplShowNameTooLongW(parent, titleW);
+        free(u8);
     }
-    if (root != NULL)
-        CoTaskMemFree(root);
+    if (picked != NULL)
+        CoTaskMemFree(picked);
     free(initDirW);
     return ret;
 }
