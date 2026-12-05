@@ -2941,8 +2941,12 @@ void CMainWindow_RefreshCommandStates(CMainWindow* obj)
         leftViewMode = obj->LeftPanel->GetViewTemplateIndex();
         rightViewMode = obj->RightPanel->GetViewTemplateIndex();
 
-        customizeLeftView = leftViewMode > 1 || leftViewMode == 0; // feature 454: Tree has columns too
-        customizeRightView = rightViewMode > 1 || rightViewMode == 0;
+        // feature 454: Tree has columns too; the command opens the view shown (review 10: Brief of a
+        // plug-in's file system while Tree is chosen has none)
+        int leftShown = obj->LeftPanel->GetShownViewTemplateIndex();
+        int rightShown = obj->RightPanel->GetShownViewTemplateIndex();
+        customizeLeftView = leftShown > 1 || leftShown == 0;
+        customizeRightView = rightShown > 1 || rightShown == 0;
 
         int caret = activePanel->GetCaretIndex();
         if (caret >= 0)

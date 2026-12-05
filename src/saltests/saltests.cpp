@@ -30377,6 +30377,20 @@ static void TestTreeView454()
         other.Root = "C:\\R6";
         list.Put(other); // a twin (another folder): both kept, the oldest goes
         CHECK(list.Find("C:\\r6") != NULL && list.Find("C:\\R6") != NULL && list.Roots.size() == 10);
+        // review 10: every other spelling, from an index on (twins ab and AB both remembered, the root
+        // spelled Ab: both are found, the newest first)
+        CSalTreeRootState ab, AB;
+        ab.Root = "C:\\ab";
+        AB.Root = "C:\\AB";
+        list.Put(ab);
+        list.Put(AB);
+        int f0 = list.FindFolded("C:\\Ab");
+        CHECK(f0 == 0 && list.Roots[f0].Root == "C:\\AB");
+        int f1 = list.FindFolded("C:\\Ab", f0 + 1);
+        CHECK(f1 == 1 && list.Roots[f1].Root == "C:\\ab");
+        CHECK(list.FindFolded("C:\\Ab", f1 + 1) == -1);
+        CHECK(list.FindFolded("C:\\ab") == 0 && list.FindFolded("C:\\ab", 1) == -1); // its own spelling is not "folded"
+        CHECK(list.FindFolded("C:\\Ab", 99) == -1 && list.FindFolded("C:\\Ab", -5) == 0);
         CHECK(SalTreeRootsSameSpelling("C:\\a\\B", "c:/a/B/") && !SalTreeRootsSameSpelling("C:\\a\\B", "C:\\a\\b"));
         CHECK(SalTreeRootsSameSpelling("\\\\Srv\\Share\\D", "\\\\srv\\share\\D") &&
               !SalTreeRootsSameSpelling("\\\\srv\\share\\D", "\\\\srv\\share\\d"));
@@ -30385,7 +30399,7 @@ static void TestTreeView454()
         CSalTreeStateList back;
         back.Parse(ser.c_str());
         CHECK(back.Roots.size() == 10);
-        CHECK(back.Roots[3].Root == "C:\\r10" && back.Roots[3].Focus == "f" && back.Roots[3].Expanded.size() == 1);
+        CHECK(back.Roots[5].Root == "C:\\r10" && back.Roots[5].Focus == "f" && back.Roots[5].Expanded.size() == 1);
         CHECK(back.Find("C:\\r6") != NULL && back.Find("C:\\R6") != NULL); // Parse keeps twins apart
         CHECK(back.Serialize() == ser);
     }

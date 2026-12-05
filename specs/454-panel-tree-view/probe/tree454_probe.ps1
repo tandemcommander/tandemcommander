@@ -298,6 +298,26 @@ try {
         while ($sw.Elapsed.TotalSeconds -lt 10 -and -not $seen) { Start-Sleep -Milliseconds 500; $seen = (Names (Get-Tree $id)) -like '*src\app\new_by_probe.txt*' }
         $t = Get-Tree $id
         Check 'R14' 'a new file in an expanded folder appears (FR-038)' (V $seen) ("after {0:N1} s; snoopRec={1}; rows {2}" -f $sw.Elapsed.TotalSeconds, $t.H['snoopRec'], (Names $t))
+        # R57 the focused file deleted from outside: the focus goes to its next sibling, the last file of
+        # the folder to the one before it (FR-038; review 10: it went to the folder row)
+        if (& $want 'R57') {
+            WriteFile (P 'src\app\zq57a.txt') 'a'; WriteFile (P 'src\app\zq57b.txt') 'b'; WriteFile (P 'src\app\zq57c.txt') 'c'
+            for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'src\app\zq57c.txt') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+            Focus-Name $id 'src\app\zq57b.txt'
+            Remove-Item -LiteralPath (P 'src\app\zq57b.txt') -Force
+            for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'src\app\zq57b.txt') -ge 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+            $f1 = Focused (Get-Tree $id)
+            Focus-Name $id 'src\app\zq57c.txt'
+            Remove-Item -LiteralPath (P 'src\app\zq57c.txt') -Force
+            for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'src\app\zq57c.txt') -ge 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+            $t = Get-Tree $id
+            $f2 = Focused $t
+            $lastBefore = @($t.Rows | Where-Object { $_.Name -like 'src\app\*' -and $_.Name -notlike 'src\app\*\*' } | Select-Object -Last 1).Name
+            $ok = $f1 -ceq 'src\app\zq57c.txt' -and $f2 -ceq $lastBefore -and $f2 -ne 'src\app'
+            Check 'R57' 'the focused file deleted from outside: focus to the next sibling, at the end to the one before' (V $ok) ("after b: {0}; after c (last): {1}, want {2}" -f $f1, $f2, $lastBefore)
+            Remove-Item -LiteralPath (P 'src\app\zq57a.txt') -Force -ErrorAction SilentlyContinue
+            $null = Settle $id
+        }
     }
     # R15 restart: Tree, root and expansion come back; the registry says View Type 2 + Tree 1
     if (& $want 'R15') {

@@ -1995,16 +1995,26 @@ static const CSalTreeRootState* TreeMemoryFind(CSalTreeStateList* mem, const cha
     const CSalTreeRootState* rs = mem->Find(root);
     if (rs != NULL)
         return rs;
-    int i = mem->FindFolded(root);
-    return i >= 0 && TreeSameRootFolder(mem->Roots[i].Root.c_str(), root) ? &mem->Roots[i] : NULL;
+    // review 10: every other spelling is asked (twins D and d both remembered, the root spelled C:\CS\D)
+    for (int i = mem->FindFolded(root); i >= 0; i = mem->FindFolded(root, i + 1))
+        if (TreeSameRootFolder(mem->Roots[i].Root.c_str(), root))
+            return &mem->Roots[i];
+    return NULL;
 }
 
 // stores the state of a root as the newest; a record of another spelling of the same folder goes
 static void TreeMemoryPut(CSalTreeStateList* mem, const CSalTreeRootState& rs)
 {
-    int i = mem->FindFolded(rs.Root.c_str());
-    if (i >= 0 && TreeSameRootFolder(mem->Roots[i].Root.c_str(), rs.Root.c_str()))
-        mem->RemoveAt(i);
+    for (int i = mem->FindFolded(rs.Root.c_str()); i >= 0;)
+    {
+        if (TreeSameRootFolder(mem->Roots[i].Root.c_str(), rs.Root.c_str()))
+        {
+            mem->RemoveAt(i); // review 10: every record of the same folder goes (one is kept: the new)
+            i = mem->FindFolded(rs.Root.c_str(), i);
+        }
+        else
+            i = mem->FindFolded(rs.Root.c_str(), i + 1);
+    }
     mem->Put(rs);
 }
 
@@ -2204,6 +2214,8 @@ BOOL CFilesWindow::TreeReturnRoot(const char* path, char* root, int rootSize)
     std::string rel;
     if (!SalTreeRelOfPath(Tree->LeftRoot.c_str(), path, &rel) || rel.empty())
         return FALSE; // the root itself or outside it: an ordinary change
+    if (TreePathThroughTwin(Tree->LeftRoot.c_str(), path))
+        return FALSE; // review 10: below the left root's twin - another folder, an ordinary change
     if ((int)Tree->LeftRoot.size() >= rootSize)
         return FALSE;
     lstrcpyn(root, Tree->LeftRoot.c_str(), rootSize);

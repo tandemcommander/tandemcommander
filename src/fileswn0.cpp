@@ -4167,11 +4167,54 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
             break;
         }
 
-        // feature 454 (FR-038): in a tree the vanished focused item hands the focus to the nearest
-        // folder above it that is still listed (its parent), not to an item of another folder
+        // feature 454 (FR-038): in a tree the vanished focused item hands the focus to its next sibling
+        // (below), else to the nearest folder above it that is still listed (its parent) - never to an
+        // item of another folder
         BOOL treeFocusFound = FALSE;
         BOOL treeRootOnly = IsTreeActive(); // not found below: only an item of the root is a candidate
-        if (focusData.Name != NULL && IsTreeActive())
+        if (focusData.Name != NULL && IsTreeActive() && SalTreeParentLen(focusData.Name, focusData.NameLen) > 0)
+        {
+            // review 10 (FR-038): first its next sibling in the folder's row order (folders, then
+            // files), else the last item before it in that folder; only an emptied folder gives the
+            // focus to the folder itself (below)
+            int nextDir = -1, lastDir = -1, firstFile = -1, nextFile = -1, lastFile = -1;
+            for (i = 0; i < Dirs->Count; i++)
+            {
+                CFileData* d2 = &Dirs->At(i);
+                if (!SalTreeSameFolder(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen))
+                    continue;
+                if (focusIsDir && nextDir < 0 && !lessDirs(*d2, focusData, ReverseSort))
+                    nextDir = i;
+                if (nextDir < 0)
+                    lastDir = i; // the last sibling folder before the focus (or of all, for a file)
+            }
+            for (i = 0; i < Files->Count; i++)
+            {
+                CFileData* d2 = &Files->At(i);
+                if (!SalTreeSameFolder(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen))
+                    continue;
+                if (firstFile < 0)
+                    firstFile = i;
+                if (!focusIsDir && nextFile < 0 && !lessFiles(*d2, focusData, ReverseSort))
+                    nextFile = i;
+                if (nextFile < 0)
+                    lastFile = i;
+            }
+            int sibling = -1;
+            if (focusIsDir)
+                sibling = nextDir >= 0 ? nextDir : firstFile >= 0 ? Dirs->Count + firstFile
+                                                                  : lastDir;
+            else
+                sibling = nextFile >= 0 ? Dirs->Count + nextFile : lastFile >= 0 ? Dirs->Count + lastFile
+                                                                                 : lastDir;
+            if (sibling >= 0)
+            {
+                focusIndex = sibling;
+                treeFocusFound = TRUE;
+                count = Dirs->Count + Files->Count;
+            }
+        }
+        if (focusData.Name != NULL && IsTreeActive() && !treeFocusFound)
         {
             int pl = SalTreeParentLen(focusData.Name, focusData.NameLen);
             while (pl > 0 && !treeFocusFound)
