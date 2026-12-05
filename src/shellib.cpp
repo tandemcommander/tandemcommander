@@ -2544,7 +2544,13 @@ BOOL GetTargetDirectory(HWND parent, HWND hCenterWindow,
     BOOL tooLong;
     // feature 453: 'hCenterWindow' is not used by the modern picker (it places itself)
     BOOL ret = GetTargetDirectoryAux(parent, title, comment, picked, onlyNet, initDir, &tooLong);
-    if (ret && !ResolveNetHoodPath(picked))
+    // review 3 of 453: the folder shortcut is read through COM - on a thread without COM of its own
+    // the picker had OLE only for its call, so the reading gets it the same way
+    BOOL resolved = TRUE;
+    if (ret)
+        SalFolderPickDetail::WithCom([&]() -> HRESULT
+                                     { resolved = ResolveNetHoodPath(picked); return S_OK; });
+    if (ret && !resolved)
     {
         ret = FALSE; // a folder shortcut whose target does not fit 'path'
         tooLong = TRUE;

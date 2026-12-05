@@ -206,3 +206,31 @@ After the fixes: build SUCCEEDED (core and every plug-in); saltests `289075 chec
 encoding guard 0; probe `result_after.txt` (label `after-review2`): 8 RUN rows PASS (`cd-child`
 with the comment shown, `find-browse` with the start folder kept), every END row PASS, registry
 restored identical.
+
+Round 3 (refute-first, independent agent, HEAD `34fb0e1a`, scratch `%TEMP%\rev453c`): no MUST, no
+SHOULD. It drove the real picker from a test program on every COM state (explicit MTA with the
+owner on the waiting thread: the picker on another thread, the owner disabled and enabled again,
+the comment shown, S_OK, a `WM_QUIT` posted again with its code, the caller still MTA; the owner
+of another thread; folder shortcuts on threads with no COM / STA / MTA: the target returned; a
+188-character comment wraps, not clipped; Find's own `OleInitialize` still S_OK after the
+picker). Negative controls of `TestFolderPickCom453` in a copy: no dispatching -> `MtaPumped`
+fails; no `OleUninitialize` -> 4 fail; no `WM_QUIT` re-post -> 0 fail (NOTE 1). Probe NOT RUN
+there (the installed program was running).
+
+- NOTE 1 (severity 2): the re-posted `WM_QUIT` had no check. Fixed: the MTA call posts `WM_QUIT`
+  (code 7) to the waiting caller; `CHECK(r.MtaQuitKept)`. Negative control (re-post switched
+  off) -> `saltests: 289076 checks, 1 failed` (`r.MtaQuitKept`); restored -> 0.
+- NOTE 3 (severity 1): a failed `MsgWaitForMultipleObjectsEx` fell through to a wait without
+  dispatching. Fixed: it polls the thread (50 ms) and dispatches in between.
+- NOTE 4 (severity 2): the folder-shortcut reading (`ResolveNetHoodPath` in the core,
+  `ResolveNetHoodFolderW` in `SplBrowseForFolderU8`) needs COM and ran after `WithCom` had
+  released it (measured by the reviewer: NULL on a thread without COM). Fixed: both run through
+  `WithCom` as well (the wrapper itself is what `TestFolderPickCom453` proves; no path where the
+  picker itself returned a shortcut appeared).
+- NOTE 2 (severity 2): on the explicit-MTA route a crash inside the shell happens on the helper
+  thread, outside the core's `__try` (`PickFolderGuarded`) - accepted: no caller in the tree
+  browses from an MTA; a crash there reaches the program's crash handler, as any other thread's.
+
+After the fixes: build SUCCEEDED; saltests `289076 checks, 0 failed`; encoding guard 0; probe
+`result_after.txt` (label `after-review3`): 8 RUN rows PASS, every END row PASS, registry restored
+identical.

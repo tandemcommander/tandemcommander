@@ -271,8 +271,15 @@ template <class CALL> HRESULT OnStaThread(CALL& call)
     for (;;)
     {
         DWORD w = MsgWaitForMultipleObjectsEx(1, &thread, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+        if (w == WAIT_OBJECT_0)
+            break; // the thread ended
         if (w != WAIT_OBJECT_0 + 1)
-            break; // the thread ended (or the wait failed: then waiting without messages below)
+        {
+            // review 3 of 453: the wait failed - never wait without dispatching (the owner's
+            // messages would hang the picker): poll the thread and dispatch in between
+            if (WaitForSingleObject(thread, 50) == WAIT_OBJECT_0)
+                break;
+        }
         MSG msg;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
         {

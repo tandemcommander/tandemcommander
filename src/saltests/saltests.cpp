@@ -30294,6 +30294,7 @@ struct CCom453
     BOOL MtaOtherThread;  //   ... the call ran on another thread
     BOOL MtaPumped;       //   ... a message posted to the caller was dispatched while it waited
     APTTYPE MtaAfter;     //   ... the caller is still in the MTA afterwards
+    BOOL MtaQuitKept;     //   ... a WM_QUIT the caller got while it waited is posted again (review 3)
     HRESULT ImplWrapped;  // WithCom on a thread without COM in a process with an MTA (implicit MTA)
     APTTYPE ImplApt;      //   ... the call saw an STA
     BOOL ImplSameThread;  //   ... on the calling thread
@@ -30392,11 +30393,15 @@ static DWORD WINAPI ComThread453(void* param)
                                                      // the call runs (the picker's owner lives there)
                                                      SendMessageTimeoutW(wnd, WM_APP + 453, 0, 0, SMTO_NORMAL, 5000, NULL);
                                                      pumpedDuring = Pumped453;
+                                                     PostThreadMessageW(tid, WM_QUIT, 7, 0); // met while waiting
+                                                     Sleep(200);                             // ... before the call ends
                                                      return Create453(); });
     r->MtaApt = seen;
     r->MtaOtherThread = seenTid != 0 && seenTid != tid;
     r->MtaPumped = pumpedDuring;
     r->MtaAfter = Apt453();
+    MSG quitMsg;
+    r->MtaQuitKept = PeekMessageW(&quitMsg, NULL, WM_QUIT, WM_QUIT, PM_REMOVE) && quitMsg.wParam == 7;
     // a thread without COM while this process has an MTA (this thread's): the implicit MTA
     HANDLE t = CreateThread(NULL, 0, ImplicitThread453, r, 0, NULL);
     if (t != NULL)
@@ -30428,6 +30433,7 @@ static void TestFolderPickCom453()
     CHECK(r.MtaWrapped == S_OK && IsSta453(r.MtaApt) && r.MtaOtherThread);
     CHECK(r.MtaPumped);
     CHECK(r.MtaAfter == APTTYPE_MTA);
+    CHECK(r.MtaQuitKept);
     CHECK(r.ImplWrapped == S_OK && IsSta453(r.ImplApt) && r.ImplSameThread && r.ImplAfter == S_OK);
     // the owner: a top-level window or NULL stays, a child stands for its top-level window
     CHECK(SalFolderPickDetail::OwnerWindow(NULL) == NULL);
