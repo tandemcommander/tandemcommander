@@ -76,6 +76,14 @@
   modern picker has no root lock); whatever file-system folder is picked is used, as with any
   other folder. (autonomous run: conservative - the result is still a valid folder the panel
   can open; a lock is impossible in the modern picker)
+- Q: When the modern picker cannot be created (a COM failure), should the old tree dialog be
+  shown instead? → A: No fallback: nothing is picked (as Cancel), and the failure is traced.
+  The program targets Windows 11+, where the picker always exists (constitution principle IV);
+  keeping the old dialog as a second path would keep the garbled-title code alive. (autonomous
+  run: rule - constitution IV, Windows commitment)
+- Q: The plug-ins' helper also has a *network only* switch - does it start at *Network* too?
+  → A: Yes, the same rule as the core (FR-008 covers both). (autonomous run: conservative -
+  the same behaviour for the same switch)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -149,7 +157,7 @@ helper; saltests for the start-folder rule.
 - A picked network location (folder shortcut in NetHood) is followed to its target (core and
   plug-ins as before); a target that cannot be read whole is refused (286 / 304).
 - The picker cannot be created (COM failure): nothing is picked (FALSE), as when the user
-  cancels.
+  cancels; no fallback to the old tree dialog.
 - A picked folder whose path does not fit the caller's buffer: refused with the too-long
   message (core: `IDS_TOOLONGPATH`; plug-ins: their existing message).
 
@@ -176,7 +184,8 @@ helper; saltests for the start-folder rule.
 - **FR-007**: The plug-in interface MUST NOT change (same functions, same parameters, same
   encodings); a parameter the modern picker cannot use (the comment, the centre window) is
   accepted and ignored.
-- **FR-008**: The Change Drive menu's network entry MUST open the picker at *Network*.
+- **FR-008**: A *network only* request (the Change Drive menu's network entry; the plug-ins'
+  helper with its network switch) MUST open the picker at *Network*.
 
 ### Key Entities
 
