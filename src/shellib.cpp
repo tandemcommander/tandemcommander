@@ -2451,18 +2451,18 @@ void OpenFolderAndFocusItem(HWND hOwnerWindow, const char* dir, const char* item
 //
 //  parent  - owner window of the dialog
 //  title   - dialog title (UTF-8)
-//  comment - ignored since feature 453 (the modern picker has no place for it)
+//  comment - a line of text shown in the picker (UTF-8; review 2 of 453)
 //  path    - buffer for the selected path (length at least MAX_PATH bytes, UTF-8)
 //
 //  returns TRUE if the path is a valid new path
 
 // the picker inside __try (a shell extension may crash it); no C++ objects here (C2712)
-static HRESULT PickFolderGuarded(HWND parent, const WCHAR* titleW, const WCHAR* initDirW, BOOL onlyNet,
-                                 WCHAR** picked)
+static HRESULT PickFolderGuarded(HWND parent, const WCHAR* titleW, const WCHAR* commentW,
+                                 const WCHAR* initDirW, BOOL onlyNet, WCHAR** picked)
 {
     __try
     {
-        return SalPickFolderW(parent, titleW, initDirW, onlyNet, picked);
+        return SalPickFolderW(parent, titleW, commentW, initDirW, onlyNet, picked);
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
     {
@@ -2477,18 +2477,22 @@ static HRESULT PickFolderGuarded(HWND parent, const WCHAR* titleW, const WCHAR* 
 // Czech) and passed the UTF-8 start folder to the code-page BFFM_SETSELECTION.
 // Feature 286 (kept): '*tooLong' = the picked folder's UTF-8 path does not fit 'path' (MAX_PATH
 // bytes); FALSE without it = nothing picked; 'path' must not be 'initDir'.
-static BOOL GetTargetDirectoryAux(HWND parent, const char* title, char* path, BOOL onlyNet,
-                                  const char* initDir, BOOL* tooLong)
+static BOOL GetTargetDirectoryAux(HWND parent, const char* title, const char* comment, char* path,
+                                  BOOL onlyNet, const char* initDir, BOOL* tooLong)
 {
     *tooLong = FALSE;
     path[0] = 0;
     WCHAR* titleW = (title != NULL && title[0] != 0) ? SalU8ToWAlloc(title) : NULL;
     if (titleW == NULL && title != NULL && title[0] != 0)
         titleW = SalU8ToWDisplayAlloc(title); // only shown: a stray byte must not cost the title
+    WCHAR* commentW = (comment != NULL && comment[0] != 0) ? SalU8ToWAlloc(comment) : NULL;
+    if (commentW == NULL && comment != NULL && comment[0] != 0)
+        commentW = SalU8ToWDisplayAlloc(comment); // only shown, like the title
     WCHAR* initDirW = (!onlyNet && initDir != NULL && initDir[0] != 0) ? SalU8ToWAlloc(initDir) : NULL;
     WCHAR* picked = NULL;
-    HRESULT hr = PickFolderGuarded(parent, titleW, initDirW, onlyNet, &picked);
+    HRESULT hr = PickFolderGuarded(parent, titleW, commentW, initDirW, onlyNet, &picked);
     free(titleW);
+    free(commentW);
     free(initDirW);
     BOOL ret = FALSE;
     if (hr == S_OK && picked != NULL)
@@ -2538,8 +2542,8 @@ BOOL GetTargetDirectory(HWND parent, HWND hCenterWindow,
     // feature 286: resolved in 'picked', 'path' is written only when TRUE is returned
     char picked[MAX_PATH];
     BOOL tooLong;
-    // feature 453: 'comment' and 'hCenterWindow' are not used by the modern picker
-    BOOL ret = GetTargetDirectoryAux(parent, title, picked, onlyNet, initDir, &tooLong);
+    // feature 453: 'hCenterWindow' is not used by the modern picker (it places itself)
+    BOOL ret = GetTargetDirectoryAux(parent, title, comment, picked, onlyNet, initDir, &tooLong);
     if (ret && !ResolveNetHoodPath(picked))
     {
         ret = FALSE; // a folder shortcut whose target does not fit 'path'

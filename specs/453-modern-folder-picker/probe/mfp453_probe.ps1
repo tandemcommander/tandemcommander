@@ -189,7 +189,20 @@ function Lang([string]$Slg) { & reg.exe add $Key01 /v 'Language' /t REG_SZ /d $S
 
 # Change Directory row: $Init in the field, the picker opened from the menu, $Type typed (or not),
 # $Button pressed; checks by $Check (a scriptblock over $facts)
-function Cd-Row([string]$Case, [string]$Init, [string]$Type, [int]$Button, [string]$Expect, [switch]$Refuse, [switch]$TitleCheck, [switch]$Czech) {
+# review 2 of 453: the caller's comment line is shown in the picker (IFileDialogCustomize::AddText) -
+# a child window with that text, or else an element of that name in the UI Automation tree
+function Picker-Shows([IntPtr]$W, [string]$Text) {
+    foreach ($k in [Drv098f]::Kids($W)) { if ([Drv098f]::Txt($k) -ceq $Text) { return 'window' } }
+    try {
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes -ErrorAction Stop
+        $el = [System.Windows.Automation.AutomationElement]::FromHandle($W)
+        $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $Text)
+        if ($el.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)) { return 'automation' }
+    } catch { return ('automation error: ' + $_.Exception.Message) }
+    return 'no'
+}
+
+function Cd-Row([string]$Case, [string]$Init, [string]$Type, [int]$Button, [string]$Expect, [switch]$Refuse, [switch]$TitleCheck, [switch]$Czech, [string]$Comment = '') {
     Run-Row $Case {
         if ($Czech) { Lang 'czech.slg' }
         $id = Start-Tc $StartDir; $script:RowId = $id
@@ -202,6 +215,7 @@ function Cd-Row([string]$Case, [string]$Init, [string]$Type, [int]$Button, [stri
         $title = [Drv098f]::Txt($w)
         $modern = Is-Modern $w
         if ($Type -and -not $modern) { Close-Win $w; Start-Sleep -Milliseconds 400; Close-Win $dlg; [void](Serve453 $id @() 'cancel' 10); Row $Case 'RUN' 'FAIL' ("the old picker (no folder field to type into); title '{0}'; children: {1}" -f (Esc $title), ((Kinds $w) -join ',')); return }
+        $shows = if ($Comment) { Picker-Shows $w $Comment } else { '' }
         $how = Finish-Picker $w $Type $Button
         $r = Serve453 $id @($dlg) 'ok'
         $script:RowFatal = $r.Fatal; if (-not $script:RowFatal) { $script:RowFatal = Fatal-Win $id }
@@ -211,8 +225,9 @@ function Cd-Row([string]$Case, [string]$Init, [string]$Type, [int]$Button, [stri
         $titleOk = (-not $TitleCheck) -or ($title -ceq $caption)
         if ($Refuse) { $verdict = ($s -match $TooLong) -and (@($r.Messages).Count -eq 1) -and ($now -ceq $Init) }
         else { $verdict = ($s -eq 'nothing') -and ($now -ceq $Expect) }
-        $ok = (-not $script:RowFatal) -and (-not $r.TimedOut) -and $modern -and $titleOk -and $verdict
-        Row $Case 'RUN' (V $ok) ("caption '{0}'; picker title '{1}' (same: {2}); modern {3}; {4}; asked: {5}; field after: {6} units / {7} bytes, tail '{8}', as expected: {9}{10}" -f (Esc $caption), (Esc $title), ($title -ceq $caption), $modern, $how, $s, $now.Length, (U8 $now), (Tail $now 30), ($(if ($Refuse) { $now -ceq $Init } else { $now -ceq $Expect })), $(if ($r.TimedOut) { '; TIMED OUT' } else { '' }))
+        $commentOk = (-not $Comment) -or ($shows -eq 'window') -or ($shows -eq 'automation')
+        $ok = (-not $script:RowFatal) -and (-not $r.TimedOut) -and $modern -and $titleOk -and $verdict -and $commentOk
+        Row $Case 'RUN' (V $ok) ("caption '{0}'; picker title '{1}' (same: {2}); modern {3}; {4}; asked: {5}; field after: {6} units / {7} bytes, tail '{8}', as expected: {9}{10}{11}" -f (Esc $caption), (Esc $title), ($title -ceq $caption), $modern, $how, $s, $now.Length, (U8 $now), (Tail $now 30), ($(if ($Refuse) { $now -ceq $Init } else { $now -ceq $Expect })), $(if ($Comment) { "; comment '" + $Comment + "' shown: " + $shows } else { '' }), $(if ($r.TimedOut) { '; TIMED OUT' } else { '' }))
     }
 }
 
@@ -229,7 +244,7 @@ $Cases['cd-hint'] = {
         Row 'cd-hint' 'RUN' (V (-not $has)) ("control 457 present: {0} ('{1}')" -f $has, (Esc $texts))
     }
 }
-$Cases['cd-child'] = { Cd-Row 'cd-child' ($Root + '\pc') $Kid20 1 ($Root + '\pc\' + $Kid20) }
+$Cases['cd-child'] = { Cd-Row 'cd-child' ($Root + '\pc') $Kid20 1 ($Root + '\pc\' + $Kid20) -Comment 'Select the target directory.' }
 $Cases['cd-missing'] = { Cd-Row 'cd-missing' ($Root + '\pc\gone\deeper') '' 1 ($Root + '\pc') }
 $Cases['cd-cancel'] = { Cd-Row 'cd-cancel' ($Root + '\pc') '' 2 ($Root + '\pc') }
 $Cases['cd-long'] = { Cd-Row 'cd-long' ($Root + '\pl') $Kid90 1 '' -Refuse }
@@ -241,6 +256,8 @@ $Cases['find-browse'] = {
         if ($find -eq [IntPtr]::Zero) { throw 'Find (741) opened no window' }
         Start-Sleep -Milliseconds 4000
         $lookBefore = Get-Field $find 2501
+        $lookCombo = @([Drv098f]::Kids($find) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2501 }) | Select-Object -First 1
+        [void][Drv098f]::Send($lookCombo, 0x0142, 0, 0xFFFF0000, 3000) # CB_SETEDITSEL 0..-1: the whole text is the start folder
         Out ('find-browse: look-in before: ' + (Esc $lookBefore))
         $menu = [IntPtr]::Zero
         for ($try = 1; $try -le 4 -and $menu -eq [IntPtr]::Zero; $try++) {
@@ -276,7 +293,8 @@ $Cases['find-browse'] = {
         Start-Sleep -Milliseconds 1500
         $lookAfter = Get-Field $find 2501
         Close-Win $find; Start-Sleep -Milliseconds 400; [void](Serve453 $id @() 'cancel' 10)
-        Row 'find-browse' 'RUN' (V $modern) ("window class {0} title '{1}'; modern {2}; thread find {3} picker {4} main {5}; find answers WM_NULL while picker open: {6}; {7}; look-in after: {8}" -f $cls, (Esc $title), $modern, $tidFind, $tidPick, $tidMain, $findResponds, $how, (Esc $lookAfter))
+        $kept = ($lookAfter -ceq $lookBefore)
+        Row 'find-browse' 'RUN' (V ($modern -and $kept -and $findResponds)) ("window class {0} title '{1}'; modern {2}; thread find {3} picker {4} main {5}; find answers WM_NULL while picker open: {6}; {7}; look-in after: {8}; start folder kept: {9}" -f $cls, (Esc $title), $modern, $tidFind, $tidPick, $tidMain, $findResponds, $how, (Esc $lookAfter), $kept)
     }
 }
 $Cases['drv-browse'] = {

@@ -50,7 +50,7 @@ plug-in helper, 1 dialog resource + 1 string, translations of `salamand` (8 lang
 | II. Backward compatibility | PASS with justification - the dialog's look changes (the maintainer's binding decision, documented here and in `CHANGELOG.md`); what every route returns is unchanged (FR-004); plug-in binary compatibility kept (FR-007) |
 | III. Incremental modernization | PASS - only the two pickers and their callers' title strings are touched |
 | IV. Windows commitment | PASS - the standard Windows dialog, Windows 11+ |
-| V. Plug-in architecture | PASS - no interface change; the interface comment in `spl_gen.h` documents that the comment / centre arguments are ignored now |
+| V. Plug-in architecture | PASS - no interface change; the interface comment in `spl_gen.h` documents that the centre argument is ignored now and the comment is a text line of the picker (review 2) |
 | VI. UI consistency | PASS - the standard themed system dialog, as the program's Open / Save dialogs; nothing process-wide altered (no `SetPreferredAppMode`) |
 
 Re-checked after Phase 1: unchanged.
@@ -74,7 +74,7 @@ specs/453-modern-folder-picker/
 ```text
 src/common/salfolderpick.h          NEW: pure start-folder rule + SalPickFolderW (IFileOpenDialog)
 src/shellib.cpp                     GetTargetDirectoryAux -> SalPickFolderW; DirectoryBrowse removed
-src/shellib.h                       GetTargetDirectory: UTF-8 title, comment / centre ignored (comment)
+src/shellib.h                       GetTargetDirectory: UTF-8 title and comment, centre ignored (comment)
 src/zip.cpp                         CSalamanderGeneral::GetTargetDirectory: plug-in title / initDir -> UTF-8
 src/salamdr3.cpp, dialogs2.cpp, dialogs5.cpp, execute.cpp, fileswn0.cpp, fileswn3.cpp,
 src/finddlg1.cpp, toolbar6.cpp      titles LoadStr -> LoadStrU8

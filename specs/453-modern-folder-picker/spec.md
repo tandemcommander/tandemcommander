@@ -54,7 +54,10 @@
 - Q: The old dialog showed a comment line above the tree ("Select the directory you want to
   visit."); the modern picker has no such place. → A: The comment is not shown; the title says
   what is picked. The parameter stays (plug-in interface) and the strings stay (no translation
-  churn). (autonomous run: item - its *Approach*)
+  churn). (autonomous run: item - its *Approach*) **Revised by review 2**: some callers' comment
+  is the only explanation (Undelete: "... a temporary directory on a different logical disk than
+  C:", asked again in a loop; UnCAB: which cabinet is wanted) - the comment is shown as a line of
+  text in the picker (`IFileDialogCustomize::AddText`).
 - Q: The old dialog was centred over the calling dialog; the modern picker places itself. → A:
   The picker is owned by the calling window and placed by Windows (as the standard Open
   dialog is); the "centre on" argument stays and is no longer used. (autonomous run:
@@ -182,8 +185,8 @@ helper; saltests for the start-folder rule.
 - **FR-006**: The Change Directory dialog MUST NOT contain the hint hyperlink; its control and
   string MUST be removed and every enabled language's translation refreshed.
 - **FR-007**: The plug-in interface MUST NOT change (same functions, same parameters, same
-  encodings); a parameter the modern picker cannot use (the comment, the centre window) is
-  accepted and ignored.
+  encodings); the centre window, which the modern picker cannot use, is accepted and ignored;
+  the comment is shown as a line of text in the picker (review 2).
 - **FR-008**: A *network only* request (the Change Drive menu's network entry; the plug-ins'
   helper with its network switch) MUST open the picker at *Network*.
 
@@ -211,8 +214,7 @@ helper; saltests for the start-folder rule.
   own Dark theme cannot make it dark when Windows apps are light without the undocumented API
   the project avoids. On a Windows with dark apps it is dark.
 - Assumption (autonomous run): the old comment strings (`IDS_*TEXT` of the browse calls) stay in
-  the language files although no longer shown, to keep the translations and the plug-in
-  interface unchanged.
+  the language files - since review 2 they are shown again, as a line of text in the picker.
 - Assumption (autonomous run): the separate programs (installer `src/setup/`, translator
   `src/translator/`, ZIP self-extractor) are out of scope (the item's *Notes*).
 - Real-mouse checks (picking by clicking in the navigation pane, the Dark look with Windows in

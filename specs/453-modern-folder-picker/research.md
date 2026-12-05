@@ -12,8 +12,8 @@
   `FOS_NOCHANGEDIR` keeps the process's current directory (the program sets it per panel).
 - **Alternatives**: `SHBrowseForFolderW` with `BIF_NEWDIALOGSTYLE` (still the tree, no address
   bar - not the standard picker, and the code comment of the old dialog records focus problems);
-  `IFileDialogCustomize::AddText` for the old comment (a stray label at the bottom - rejected,
-  the title says what is picked).
+  `IFileDialogCustomize::AddText` for the old comment (first rejected as a stray label at the
+  bottom; taken by review 2: for Undelete and UnCAB the comment is the only explanation).
 
 ## R2 The start folder
 
@@ -37,7 +37,7 @@
   (core callers: `LoadStrU8`; Change Directory's caption is already UTF-8). The plug-in
   forwarder `CSalamanderGeneral::GetTargetDirectory` converts the plug-in's title and start
   folder with `SalLegacyToU8Alloc` (valid UTF-8 kept, else code page -> UTF-8, the 052 intake
-  rule) and keeps converting the result to the code page (069). The comment is ignored.
+  rule) and keeps converting the result to the code page (069). The comment (review 2) likewise.
 - **Rationale**: plug-ins pass code-page captions (FTP: `GetWindowText`) and sometimes UTF-8
   folders (FTP reads its field wide and converts to UTF-8); the legacy-intake helper accepts
   both. The result's encoding is a frozen contract (069, FR-009 there).

@@ -30275,16 +30275,29 @@ static void TestFolderPick453()
         CoUninitialize();
 }
 
-// review 453 (SHOULD 1): the picker on a thread without COM - WithCom initialises COM for the one
-// call and releases it after; a thread with COM is left as it is
+// reviews 1 and 2 of 453: the picker on any thread - WithCom initialises OLE for the one call on a
+// thread without COM (and releases it), runs the call on a helper thread with its own
+// single-threaded apartment when the caller is in the multithreaded apartment (the picker would
+// otherwise wait for ever), and leaves a single-threaded apartment as it is
 struct CCom453
 {
-    HRESULT Plain;      // creating the picker without COM (the premise: CO_E_NOTINITIALIZED)
-    HRESULT Wrapped;    // the same through WithCom
-    HRESULT After;      // creating it again after WithCom (COM released again: CO_E_NOTINITIALIZED)
-    int Calls;          // how often WithCom ran the call (2: failed once, then with COM)
-    HRESULT OwnWrapped; // WithCom on a thread whose COM is the caller's
-    HRESULT OwnAfter;   // that thread's COM after WithCom (still there: S_OK)
+    HRESULT Plain;        // creating the picker without COM (the premise: CO_E_NOTINITIALIZED)
+    HRESULT Wrapped;      // the same through WithCom
+    int Calls;            // how often WithCom ran the call (once)
+    APTTYPE WrappedApt;   // the apartment the call saw (STA)
+    HRESULT After;        // creating it again after WithCom (COM released again: CO_E_NOTINITIALIZED)
+    HRESULT OwnWrapped;   // WithCom on a thread whose STA is the caller's
+    BOOL OwnSameThread;   //   ... the call ran on the calling thread
+    HRESULT OwnAfter;     // that thread's COM after WithCom (still there: S_OK)
+    HRESULT MtaWrapped;   // WithCom on a thread of the multithreaded apartment
+    APTTYPE MtaApt;       //   ... the apartment the call saw (STA)
+    BOOL MtaOtherThread;  //   ... the call ran on another thread
+    BOOL MtaPumped;       //   ... a message posted to the caller was dispatched while it waited
+    APTTYPE MtaAfter;     //   ... the caller is still in the MTA afterwards
+    HRESULT ImplWrapped;  // WithCom on a thread without COM in a process with an MTA (implicit MTA)
+    APTTYPE ImplApt;      //   ... the call saw an STA
+    BOOL ImplSameThread;  //   ... on the calling thread
+    HRESULT ImplAfter;    //   ... COM released again afterwards (CoGetApartmentType: implicit MTA again)
 };
 
 static HRESULT Create453()
@@ -30296,36 +30309,126 @@ static HRESULT Create453()
     return hr;
 }
 
+static APTTYPE Apt453()
+{
+    APTTYPE type = (APTTYPE)-99;
+    APTTYPEQUALIFIER q;
+    if (FAILED(CoGetApartmentType(&type, &q)))
+        type = (APTTYPE)-99;
+    return type;
+}
+
+// an STA of its own (the first one of the process is the "main" STA)
+static BOOL IsSta453(APTTYPE t)
+{
+    return t == APTTYPE_STA || t == APTTYPE_MAINSTA;
+}
+
+static BOOL Pumped453 = FALSE;
+static LRESULT CALLBACK Wnd453(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    if (msg == WM_APP + 453)
+    {
+        Pumped453 = TRUE;
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+static DWORD WINAPI ImplicitThread453(void* param)
+{
+    CCom453* r = (CCom453*)param;
+    DWORD tid = GetCurrentThreadId();
+    APTTYPE seen = (APTTYPE)-99;
+    DWORD seenTid = 0;
+    r->ImplWrapped = SalFolderPickDetail::WithCom([&]() -> HRESULT
+                                                  { seen = Apt453(); seenTid = GetCurrentThreadId(); return Create453(); });
+    r->ImplApt = seen;
+    r->ImplSameThread = seenTid == tid;
+    APTTYPEQUALIFIER q = APTTYPEQUALIFIER_NONE;
+    APTTYPE t;
+    r->ImplAfter = SUCCEEDED(CoGetApartmentType(&t, &q)) && t == APTTYPE_MTA && q == APTTYPEQUALIFIER_IMPLICIT_MTA ? S_OK : E_FAIL;
+    return 0;
+}
+
 static DWORD WINAPI ComThread453(void* param)
 {
     CCom453* r = (CCom453*)param;
+    DWORD tid = GetCurrentThreadId();
+    // no COM at all
     r->Plain = Create453();
     r->Calls = 0;
+    APTTYPE seen = (APTTYPE)-99;
     r->Wrapped = SalFolderPickDetail::WithCom([&]() -> HRESULT
-                                              { r->Calls++; return Create453(); });
+                                              { r->Calls++; seen = Apt453(); return Create453(); });
+    r->WrappedApt = seen;
     r->After = Create453();
+    // the caller's own STA
     HRESULT own = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
-    r->OwnWrapped = SalFolderPickDetail::WithCom([]() -> HRESULT
-                                                 { return Create453(); });
+    DWORD seenTid = 0;
+    r->OwnWrapped = SalFolderPickDetail::WithCom([&]() -> HRESULT
+                                                 { seenTid = GetCurrentThreadId(); return Create453(); });
+    r->OwnSameThread = seenTid == tid;
     r->OwnAfter = Create453();
     if (SUCCEEDED(own))
+        CoUninitialize();
+    // the multithreaded apartment: the call runs on a helper STA thread while this one pumps
+    HRESULT mta = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+    WNDCLASSW wc = {};
+    wc.lpfnWndProc = Wnd453;
+    wc.hInstance = GetModuleHandleW(NULL);
+    wc.lpszClassName = L"tc453pump";
+    RegisterClassW(&wc);
+    HWND wnd = CreateWindowExW(0, L"tc453pump", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, wc.hInstance, NULL);
+    Pumped453 = FALSE;
+    seen = (APTTYPE)-99;
+    seenTid = 0;
+    BOOL pumpedDuring = FALSE;
+    r->MtaWrapped = SalFolderPickDetail::WithCom([&]() -> HRESULT
+                                                 {
+                                                     seen = Apt453();
+                                                     seenTid = GetCurrentThreadId();
+                                                     // a message to the waiting caller's window must be dispatched while
+                                                     // the call runs (the picker's owner lives there)
+                                                     SendMessageTimeoutW(wnd, WM_APP + 453, 0, 0, SMTO_NORMAL, 5000, NULL);
+                                                     pumpedDuring = Pumped453;
+                                                     return Create453(); });
+    r->MtaApt = seen;
+    r->MtaOtherThread = seenTid != 0 && seenTid != tid;
+    r->MtaPumped = pumpedDuring;
+    r->MtaAfter = Apt453();
+    // a thread without COM while this process has an MTA (this thread's): the implicit MTA
+    HANDLE t = CreateThread(NULL, 0, ImplicitThread453, r, 0, NULL);
+    if (t != NULL)
+    {
+        WaitForSingleObject(t, 30000);
+        CloseHandle(t);
+    }
+    if (wnd != NULL)
+        DestroyWindow(wnd);
+    if (SUCCEEDED(mta))
         CoUninitialize();
     return 0;
 }
 
 static void TestFolderPickCom453()
 {
-    CCom453 r = {E_FAIL, E_FAIL, E_FAIL, 0, E_FAIL, E_FAIL};
+    CCom453 r = {};
+    r.Plain = r.Wrapped = r.After = r.OwnWrapped = r.OwnAfter = r.MtaWrapped = r.ImplWrapped = r.ImplAfter = E_FAIL;
     HANDLE t = CreateThread(NULL, 0, ComThread453, &r, 0, NULL);
     CHECK(t != NULL);
     if (t == NULL)
         return;
-    WaitForSingleObject(t, 30000);
+    CHECK(WaitForSingleObject(t, 60000) == WAIT_OBJECT_0);
     CloseHandle(t);
     CHECK(r.Plain == CO_E_NOTINITIALIZED);
-    CHECK(r.Wrapped == S_OK && r.Calls == 2);
+    CHECK(r.Wrapped == S_OK && r.Calls == 1 && IsSta453(r.WrappedApt));
     CHECK(r.After == CO_E_NOTINITIALIZED);
-    CHECK(r.OwnWrapped == S_OK && r.OwnAfter == S_OK);
+    CHECK(r.OwnWrapped == S_OK && r.OwnSameThread && r.OwnAfter == S_OK);
+    CHECK(r.MtaWrapped == S_OK && IsSta453(r.MtaApt) && r.MtaOtherThread);
+    CHECK(r.MtaPumped);
+    CHECK(r.MtaAfter == APTTYPE_MTA);
+    CHECK(r.ImplWrapped == S_OK && IsSta453(r.ImplApt) && r.ImplSameThread && r.ImplAfter == S_OK);
     // the owner: a top-level window or NULL stays, a child stands for its top-level window
     CHECK(SalFolderPickDetail::OwnerWindow(NULL) == NULL);
     HWND top = CreateWindowExW(0, L"STATIC", L"tc453", WS_OVERLAPPED, 0, 0, 10, 10, NULL, NULL, NULL, NULL);
