@@ -162,8 +162,8 @@ in the expanded folders from outside the program; each change shows up and the f
 **Acceptance Scenarios**:
 
 1. **Given** an expanded folder, **When** a file is created in it by another program, **Then** the row
-   appears within about a second (the tree's refresh pause, SC-007), and the focused row and
-   scroll position stay.
+   appears within the tree's refresh pause (about a second; up to ten when reading the tree takes
+   long, SC-007), and the focused row and scroll position stay.
 2. **Given** the focused row, **When** its file is deleted from outside, **Then** the focus moves to
    the next sibling, or the sibling before it at the folder's end, or to the parent folder if the folder
    is now empty.
@@ -273,7 +273,8 @@ the exclusion masks; the open tree follows each change.
   on a collapsed folder or a file moves to its parent row.
 - **FR-013**: Alt+Shift+Right and Alt+click on a chevron MUST expand a folder with all its subfolders,
   stopping after a configurable number of new rows (default 5,000) with a notice that the tree is not
-  fully expanded, and Esc MUST stop it at any time; Alt+Shift+Left MUST collapse a folder and
+  fully expanded (the limit is checked between folders: the folder in which it is reached is shown
+  whole, never cut, and the notice gives the rows added), and Esc MUST stop it at any time; Alt+Shift+Left MUST collapse a folder and
   everything below it (on a nested file or collapsed folder: its folder), and on a top-level row - a
   file or a folder, expanded or not - the whole tree. Num * keeps its selection meaning.
 - **FR-014**: A folder's content MUST be read only when the folder is expanded; expanding a large
@@ -302,7 +303,10 @@ the exclusion masks; the open tree follows each change.
   a path outside the root MUST re-root there, keep the Tree view and add a history entry; Alt+Left
   MUST return the previous root with its expansion (while remembering is on, FR-040 - see
   Assumptions). If the user stops reading a folder on the way (Esc), the root stays and the folder
-  reached keeps the focus.
+  reached keeps the focus. A folder the tree does not show (hidden or system while those are hidden,
+  or excluded by the masks, FR-011) cannot be revealed: going there re-roots as a path outside the
+  root does, and Alt+Left returns (review 12); Backspace from a root the tree would not show in its
+  parent re-roots one level up without the old root's row.
 - **FR-023**: Enter or a double-click on an archive row MUST open the archive as in the classic views
   (shown in Detailed, FR-003); leaving the archive (Backspace at its top, Alt+Left) MUST return the
   tree with its root, expansion (while remembering is on) and the focus on the archive row.
@@ -396,7 +400,7 @@ the exclusion masks; the open tree follows each change.
 - **SC-005**: Going to a path inside the root reveals and focuses it in one step, without re-rooting.
 - **SC-006**: A recursive expansion on a tree containing a junction cycle ends; on a tree of 100,000
   items it stops at its limit, and Esc stops it within 1 second (the cycle and the limit by the
-  probe; the 100,000 items and the second by a person).
+  probe, R10 and R59; the 100,000 items and the second by a person).
 - **SC-007**: A file created, renamed or deleted from outside in an expanded folder shows up in the
   tree within about a second (at most the refresh pause, 1-10 s, longer only when reading the tree
   takes long), with the focus kept.

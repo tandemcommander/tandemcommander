@@ -34,11 +34,15 @@ to a disk.</p>
 <dd>Collapses the focused folder; on a collapsed folder or a file moves to the folder above it.</dd>
 <dt>Enter, double-click, a click on the arrow</dt>
 <dd>Expands or collapses a folder. Enter on a file opens it as in the other views; Enter on an
-archive opens the archive.</dd>
+archive opens the archive, and leaving the archive returns to the tree with the archive
+focused.</dd>
+<dt>Ctrl+Left, Ctrl+Right, Shift+Left, Shift+Right</dt>
+<dd>Scroll the panel sideways, as Left and Right do in the Detailed view (a long row is never
+cut).</dd>
 <dt>Alt+Shift+Right, Alt+click on the arrow</dt>
-<dd>Expands the folder with all its subfolders. It stops after the number of items set on the
-<a href="configuration_treeview.htm">Tree View</a> page and says that the tree is not fully
-expanded; Esc stops it at any time. Links to folders (junctions, symbolic links) are expanded only
+<dd>Expands the folder with all its subfolders. It stops after the folder in which the number of
+items set on the <a href="configuration_treeview.htm">Tree View</a> page is reached (a folder is
+always shown whole) and says that the tree is not fully expanded; Esc stops it at any time. Links to folders (junctions, symbolic links) are expanded only
 when you expand them yourself; cloud folders (OneDrive) are ordinary folders here.</dd>
 <dt>Alt+Shift+Left</dt>
 <dd>Collapses the focused folder and everything below it (on a file or a collapsed folder: its
@@ -61,10 +65,12 @@ Backspace then.</dd>
 <dt>Backspace, Ctrl+PgUp</dt>
 <dd>Move the focus to the folder above the focused item; on an item directly under the root they go
 one level up and make the folder above the root the new root, with the old root expanded and
-focused.</dd>
+focused. The <b>..</b> row at the top does the same.</dd>
 <dt>Going to a folder</dt>
 <dd>Change Directory, a hot path, the directory history (Alt+F12) or Find going to a folder or
-file below the root expand the folders down to it and focus it; the root stays. A folder below the
+file below the root expand the folders down to it and focus it; the root stays. A folder the tree
+does not show (a hidden folder while hidden files are hidden, or one excluded on the Tree View page)
+becomes the new root instead; Alt+Left returns. A folder below the
 root that does not exist is reported (from the directory history, the panel shows its nearest
 existing folder below the root). A folder outside the
 root becomes the new root. Alt+Left returns to the previous root with its expanded folders.</dd>

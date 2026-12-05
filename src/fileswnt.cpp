@@ -536,18 +536,22 @@ static int TreeProbeStopReads = 0; // probe seam 9: the next reads are stopped a
 #endif
 static DWORD TreeReadStart = 0;        // when the outermost read began
 static BOOL TreeReadOwnWindow = FALSE; // the wait window is the read's own (shown after a second)
+static BOOL TreeReadByUser = FALSE;    // the user started the read (an expansion): Esc counts at once
 
 class CTreeReadWait
 {
     BOOL Own;
 
 public:
-    CTreeReadWait(const char* root, const char* rel, int relLen)
+    // 'byUser': an expansion the user asked for (review 12: Esc stops it at any time, FR-013), not
+    // a re-read of the expanded folders that a refresh started by itself
+    CTreeReadWait(const char* root, const char* rel, int relLen, BOOL byUser = FALSE)
     {
         Own = FALSE;
         if (TreeReadWaitDepth++ == 0)
         {
             TreeReadCancelled = FALSE;
+            TreeReadByUser = byUser;
             TreeReadLastEscCheck = GetTickCount();
             TreeReadStart = TreeReadLastEscCheck;
             TreeReadOwnWindow = FALSE;
@@ -575,9 +579,10 @@ public:
         if (--TreeReadWaitDepth == 0 && Own)
             DestroySafeWaitWindow();
     }
-    // the user asked to stop (checked at most 5 times a second). Review 8: an Esc counts only once the
-    // read's own wait window is shown (after a second) - it says Esc stops the read; an Esc tapped
-    // before (to clear the command line while a refresh started by itself) is not a stop
+    // the user asked to stop (checked at most 5 times a second). Review 8: in a re-read a refresh
+    // started, an Esc counts only once the read's own wait window is shown (after a second) - it says
+    // Esc stops the read; an Esc tapped before (to clear the command line) is not a stop. Review 12:
+    // in an expansion the user asked for, an Esc pressed after it began counts at once
     static BOOL Cancelled()
     {
         if (TreeReadWaitDepth == 0)
@@ -592,7 +597,7 @@ public:
         if (!TreeReadCancelled && GetTickCount() - TreeReadLastEscCheck >= 200)
         {
             TreeReadLastEscCheck = GetTickCount();
-            if (TreeReadOwnWindow && TreeReadLastEscCheck - TreeReadStart < TREE_READ_WAIT_DELAY)
+            if (TreeReadOwnWindow && !TreeReadByUser && TreeReadLastEscCheck - TreeReadStart < TREE_READ_WAIT_DELAY)
                 GetAsyncKeyState(VK_ESCAPE); // not shown yet: an Esc pressed now does not count
             else if (UserWantsToCancelSafeWaitWindow())
                 TreeReadCancelled = TRUE;
@@ -1120,7 +1125,7 @@ BOOL CFilesWindow::TreeExpand(int item, BOOL explicitUser, BOOL focusIt)
     DWORD err;
     BOOL ok;
     {
-        CTreeReadWait wait(GetPath(), rel.c_str(), (int)rel.size());
+        CTreeReadWait wait(GetPath(), rel.c_str(), (int)rel.size(), TRUE);
         ok = TreeReadFolderItems(this, rel.c_str(), (int)rel.size(), GetIconSizeForCurrentViewMode(),
                                  &iconNames, &added, &err);
     }
@@ -1266,7 +1271,7 @@ void CFilesWindow::TreeExpandRecursive(int item)
     std::vector<std::string> iconNames;
 
     // review 5: the wait window names the folder being expanded, not the root
-    CTreeReadWait* wait = new CTreeReadWait(GetPath(), rel.c_str(), (int)rel.size());
+    CTreeReadWait* wait = new CTreeReadWait(GetPath(), rel.c_str(), (int)rel.size(), TRUE);
 
     BOOL sleep = UseSystemIcons || UseThumbnails;
     if (sleep)
@@ -1354,7 +1359,7 @@ void CFilesWindow::TreeExpandRecursive(int item)
     if (limitHit)
     {
         char text[300];
-        _snprintf_s(text, _TRUNCATE, LoadStr(IDS_TREE_LIMITREACHED), limit);
+        _snprintf_s(text, _TRUNCATE, LoadStr(IDS_TREE_LIMITREACHED), total); // the rows added (review 12: a folder is read whole)
         SalMessageBox(HWindow, text, LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
     }
     IdleRefreshStates = TRUE;
@@ -1558,7 +1563,7 @@ BOOL CFilesWindow::TreeOnKeyDown(WPARAM vk, BOOL shift, BOOL ctrl, BOOL alt)
     case VK_RIGHT:
     {
         if (shift)
-            return TRUE;
+            return FALSE; // review 12: scrolls sideways, as in Detailed (FR-017)
         if (isDir)
         {
             if (!TreeIsExpanded(f))
@@ -1577,7 +1582,7 @@ BOOL CFilesWindow::TreeOnKeyDown(WPARAM vk, BOOL shift, BOOL ctrl, BOOL alt)
     case VK_LEFT:
     {
         if (shift)
-            return TRUE;
+            return FALSE; // review 12: scrolls sideways, as in Detailed (FR-017)
         if (isDir && TreeIsExpanded(f))
             TreeCollapse(item, FALSE);
         else
@@ -1657,6 +1662,23 @@ BOOL CFilesWindow::TreeConfineSelection(int item)
     }
     std::string folder(target->Name, p);
     return TreeConfineToFolder(folder.c_str(), (int)folder.size());
+}
+
+void CFilesWindow::TreeConfineToFirstSelected()
+{
+    if (!IsTreeActive() || SelectedCount <= 0)
+        return;
+    int total = Dirs->Count + Files->Count;
+    for (int i = 0; i < total; i++)
+    {
+        CFileData* f = TreeItemAt(i); // row order: the first one the user sees
+        if (f != NULL && f->Selected && !TreeIsUpDir(f))
+        {
+            std::string folder(f->Name, SalTreeParentLen(f->Name, f->NameLen));
+            TreeConfineToFolder(folder.c_str(), (int)folder.size());
+            return;
+        }
+    }
 }
 
 // clears the selection outside 'folder' (relative, "" = the root); TRUE = something was cleared
@@ -2031,6 +2053,14 @@ void CFilesWindow::TreeCaptureState()
     CFileData* f = TreeItemAt(FocusedIndex);
     if (IsTreeActive() && f != NULL && !TreeIsUpDir(f) && SalPathEqualOrdinalCI(GetPath(), Tree->CurrentRoot.c_str()))
         rs.Focus.assign(f->Name, f->NameLen);
+    else if (f == NULL || Dirs->Count + Files->Count == 0)
+    {
+        // review 12 (SC-004): the listing is already released (the exit closes the panels' paths
+        // before the configuration is saved) - the focus last captured for this root stays
+        const CSalTreeRootState* old = TreeMemoryFind(&Tree->Memory, Tree->CurrentRoot.c_str());
+        if (old != NULL)
+            rs.Focus = old->Focus;
+    }
     for (auto it = Tree->Expanded.begin(); it != Tree->Expanded.end(); ++it)
     {
         if (Tree->ExplicitLinks.find(it->first) != Tree->ExplicitLinks.end())
@@ -2611,6 +2641,15 @@ void CFilesWindow::TreeEnter(BOOL canRefresh)
     // the flat listing shows the excluded names too: read it again with the masks (review 3, FR-011)
     if ((rs != NULL && !rs->Expanded.empty() || TreeMasksHide()) && canRefresh)
     {
+        // review 12 (FR-022, US3-3): the refresh keeps the flat focus (the top-level folder TreeLeave
+        // left it on); while it is still there, the row remembered below it gets the focus back
+        if (rs != NULL && !rs->Focus.empty() && rs->Focus.size() < sizeof(NextFocusName))
+        {
+            std::string flat = TreeFocusName(this);
+            size_t cut = rs->Focus.find('\\');
+            if (cut != std::string::npos && !flat.empty() && rs->Focus.compare(0, cut, flat) == 0 && flat.size() == cut)
+                memcpy(NextFocusName, rs->Focus.c_str(), rs->Focus.size() + 1);
+        }
         HANDLES(EnterCriticalSection(&TimeCounterSection));
         int t1 = MyTimeCounter++;
         HANDLES(LeaveCriticalSection(&TimeCounterSection));

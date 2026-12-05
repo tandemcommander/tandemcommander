@@ -11,7 +11,6 @@
 #include "fileswnd.h"
 #include "filesbox.h"
 #include "tabwnd.h"
-#include "saltreeview.h"
 
 //
 // ****************************************************************************
@@ -284,7 +283,9 @@ void CFilesWindow::CaptureActiveTab()
             anySelected = (i < selDirs->Count ? selDirs->At(i) : selFiles->At(i - selDirs->Count)).Selected;
         if (anySelected)
         {
-            tab->Selection.SetCaseSensitive(IsCaseSensitive());
+            // feature 454 (review 12): a tree's rows keep the listings' spelling, and a folder below
+            // the root may hold twins of another case (D and d) - its names are matched exactly
+            tab->Selection.SetCaseSensitive(IsCaseSensitive() || IsTreeActive());
             int i;
             for (i = 0; i < selTotal; i++)
             {
@@ -419,21 +420,7 @@ BOOL CFilesWindow::SwitchToTab(int target)
             if (tab->Selection.Contains(isDir, f->Name))
                 SetSel(TRUE, f);
         }
-        // feature 454 (FR-032, review 11): a tree's selection stays in one folder - the folder of the
-        // first item restored (SetSel(BOOL, CFileData*) does not confine it)
-        if (IsTreeActive() && SelectedCount > 0)
-        {
-            for (i = 0; i < total; i++)
-            {
-                CFileData* f = i < Dirs->Count ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
-                if (f->Selected)
-                {
-                    std::string folder(f->Name, SalTreeParentLen(f->Name, f->NameLen));
-                    TreeConfineToFolder(folder.c_str(), (int)folder.size());
-                    break;
-                }
-            }
-        }
+        TreeConfineToFirstSelected(); // feature 454 (FR-032, review 11): SetSel(BOOL, CFileData*) does not
         RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);
         PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
     }

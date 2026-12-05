@@ -791,3 +791,61 @@ B:
 8. The single-item confirmation shows the relative name (B-4): by design (it names the row as shown).
 
 Probe run 45: 58 PASS, 0 not PASS, registry identical. Negative control R57 (top-level) failed as expected. `build.cmd full` OK, translations merged (`slt --verify` byte-exact), saltests 289205 / 0, encoding 0, clang-format on the changed lines.
+
+## Review round 12 (two fresh refute-first reviewers: A refuting round 11, B a conformance sweep of every FR, scenario, edge case and SC against code and evidence)
+
+Neither found a defect of severity 6 or more.
+
+A:
+1. Romanian *Set as Tree Root* "Stabile&ște" (round 11) had a key no ANSI code page holds: `LoadStr`
+   converts the menu text, the menu drew "Stabile?te", the ș key never matched and "?" ran the
+   command (severity 3, A-1): only letters of the code page - ro Show Excluded "Afișea&ză", Set as
+   Tree Root "arb&orelui"; the script now checks every feature key against the language's code page
+   (cs/sk/hu/ro 1250, the others 1252) and both menus: no clash, no missing letter.
+2. Restoring a tab's selection matched names without case, so with twins D and d expanded the
+   selection could come back on the twin the user had not selected - and the confinement of round 11
+   kept the one drawn first; Restore Selection had the same cause and no confinement (severity 3,
+   A-2: a Delete after it acts on another file): in a tree the stored selection is matched exactly
+   (rows keep the listings' spelling), and Restore Selection is confined like a tab
+   (`TreeConfineToFirstSelected`). Probe R58 (negative control: the selection came back on
+   `cs54\d\t58.txt`).
+3. US4 scenario 1 said "about a second", SC-007 1-10 s (A-3): amended.
+4. Older duplicate keys of the Left menu (hu &Levél/&Lapok, ro Fi&le/P&lăci, feature 078) involve no
+   string of this feature: outside its scope (A-4); counted in the merge's 148.
+
+B:
+5. A folder below the root that the tree does not show (hidden, filtered, excluded) is not revealed
+   but becomes the root (severity 3, B-1, FR-021 said "never re-roots"): the behaviour is kept - showing
+   the row would break FR-011 - and FR-021, the help and the spec say so; also Backspace from such a root.
+6. Switching to another view and back lost the focused row (severity 3, B-2, FR-022, US3-3):
+   `TreeEnter` hands the remembered focus to the refresh while the flat focus is still its top-level
+   folder. Probe R12 extended (negative control: the focus stayed on `src`).
+7. Esc in the first second of an expansion the user started did not stop it (severity 2, B-3, FR-013
+   "at any time"): the grace of review 8 is kept only for a re-read a refresh started; an expansion
+   (Right, Alt+Shift+Right, a reveal) counts an Esc pressed after it began. Not driven (no real
+   keyboard on the hidden desktop): a person check.
+8. The expansion limit is checked between folders and the notice gave the limit, not the rows
+   added (severity 2, B-4): the notice gives the rows added; FR-013 and both help pages say a folder is
+   always shown whole. Probe R59 (limit 100, three folders of 60: 123 rows, the notice says 123;
+   negative control: the notice said 100).
+9. Evidence (B-5): R59 drives the limit (SC-006), R15 now asserts the focused row after a restart
+   (SC-004); Clear History, the painted chevrons in Dark, 150/200 % scaling, F4/Ctrl+Enter on nested
+   rows and other features' probes are person checks or recorded as not driven.
+10. PRIVACY.md said Clear History removes the remembered expansion; the folders on the screen are
+    remembered again as the user works (B-6): the sentence says so.
+11. Shift+Left / Shift+Right did nothing in a tree (severity 1, B-7, FR-017): they scroll sideways
+    as in Detailed; help and the keyboard page list Ctrl/Shift+Left/Right.
+12. Help gaps (B-8): the `..` row, sideways scrolling and the archive row focused on leaving an
+    archive are described.
+13. CHANGELOG (B-9): "with *Save history* and *Remember expanded folders*", and F7/Shift+F4 on a file
+    row.
+14. A hand-edited "Tree Exclude Masks" longer than `MAX_PATH` gave "Error Loading Configuration" at
+    every start (severity 1, B-10): the size is read first, as for "Tree State" (review 3).
+15. Found by the extended R15 (B-5's evidence gap): the focused row was never stored at exit - the
+    exit closes the panels' paths (the listings are released) before the configuration is saved, and
+    the save captured the root again with no focused row, replacing the focus captured before
+    (severity 4, SC-004, FR-022): the exit captures both panels' trees before it closes their paths,
+    and a capture on a released listing keeps the focus last captured. Probe R15 (negative control:
+    the stored focus was empty, the restart focused `..`).
+
+Probe run 51: 60 PASS, 0 not PASS, registry identical. Negative controls R58, R12, R59 and R15 failed as expected. `build.cmd full` OK, translations merged (`slt --verify` byte-exact), saltests 289205 / 0, encoding 0, clang-format on the changed lines.

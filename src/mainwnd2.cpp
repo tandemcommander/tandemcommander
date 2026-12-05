@@ -3933,7 +3933,11 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                 Configuration.TreeRememberExpansion = treeValue ? TRUE : FALSE;
             if (GetValue(actKey, CONFIG_TREELIMIT_REG, REG_DWORD, &treeValue, sizeof(DWORD)))
                 Configuration.TreeExpandLimit = SalTreeClampLimit((int)treeValue);
-            if (GetValue(actKey, CONFIG_TREEEXCLUDE_REG, REG_SZ, Configuration.TreeExcludeMasks.GetWritableMasksString(), MAX_PATH))
+            // review 12: a value longer than the buffer (edited by hand) is not read - GetValue would
+            // report a configuration error at every start; it hides nothing instead
+            DWORD treeExcludeSize;
+            if (GetSize(actKey, CONFIG_TREEEXCLUDE_REG, REG_SZ, treeExcludeSize) && treeExcludeSize <= MAX_PATH &&
+                GetValue(actKey, CONFIG_TREEEXCLUDE_REG, REG_SZ, Configuration.TreeExcludeMasks.GetWritableMasksString(), MAX_PATH))
             {
                 int treeErrPos;
                 if (!Configuration.TreeExcludeMasks.PrepareMasks(treeErrPos))

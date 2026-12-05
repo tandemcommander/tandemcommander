@@ -7889,6 +7889,10 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             // feature 244: a running quick search ends before the panels close their paths
             LeftPanel->QFEndAtPathChange();
             RightPanel->QFEndAtPathChange();
+            // feature 454 (SC-004, review 12): the tree's focus is taken while the listings still exist
+            // (closing the paths releases them before the configuration is saved)
+            LeftPanel->TreeCaptureState();
+            RightPanel->TreeCaptureState();
             BOOL canClose = FALSE;
             BOOL detachFS1, detachFS2;
             if (LeftPanel->PrepareCloseCurrentPath(shutdown ? analysing.HWindow : LeftPanel->HWindow, TRUE, FALSE, detachFS1, FSTRYCLOSE_UNLOADCLOSEFS /* unnecessary - plugins (including FS) already unloaded */))

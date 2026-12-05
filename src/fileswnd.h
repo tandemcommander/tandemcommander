@@ -1799,6 +1799,8 @@ public:
     BOOL TreeConfineSelection(int item);
     BOOL TreeSameFolder(int item1, int item2);
     BOOL TreeConfineToFolder(const char* folder, int folderLen); // clears the selection outside 'folder'
+    // a tree's selection restored by name: kept in its first item's folder
+    void TreeConfineToFirstSelected();
     void TreeShiftPressed();                // Shift pressed: the range anchor's folder (FR-032)
     void TreeForgetShiftFolder();           // a right-button drag selection ended: no anchor folder
     // a right-button drag selection: the rows from 'fromItem' to 'toItem' in the folder the drag
