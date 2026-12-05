@@ -2019,8 +2019,9 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                     }
                 }
             }
-            if (index + 1 >= 0 && index + 1 < Dirs->Count + Files->Count) // a move
-                SetCaretIndex(index + 1, FALSE);
+            int nextRow = TreeRowOfItem(index) + 1; // feature 454: the next display row, as Insert (review 5)
+            if (nextRow >= 0 && nextRow < Dirs->Count + Files->Count) // a move
+                SetCaretIndex(TreeItemOfRow(nextRow), FALSE);
             else
                 RedrawIndex(index);
             PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);

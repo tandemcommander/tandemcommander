@@ -1480,7 +1480,6 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
     ErrGetFileSizeOfLnkTgtIgnAll = FALSE;
     CDirChainScope107 dirChainScope107; // feature 107: the target's identities, read once for this operation
 
-    char root[MAX_PATH];
     char fsName[MAX_PATH];
 
     //---  initialize the build interruption test
@@ -1515,10 +1514,10 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
 
         if (sourceType == DRIVE_REMOTE || sourceType == DRIVE_REMOVABLE)
         {
-            SetCurrentDirectory(sourcePath);
+            SalSetCurrentDirectoryU8(sourcePath); // UTF-8 paths (review 5)
         }
         else
-            SetCurrentDirectory(targetPath);
+            SalSetCurrentDirectoryU8(targetPath);
 
         if (sourceType == DRIVE_REMOVABLE)
             script->RemovableSrcDisk = TRUE;
@@ -1536,10 +1535,9 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
         {
             if (sourceType == DRIVE_REMOTE)
             {
-                GetRootPath(root, sourcePath);
                 DWORD dummy, flags;
                 fsName[0] = 0;
-                if (GetVolumeInformation(root, NULL, 0, NULL, &dummy, &flags, fsName, MAX_PATH) &&
+                if (MyGetVolumeInformation(sourcePath, NULL, NULL, NULL, NULL, 0, NULL, &dummy, &flags, fsName, MAX_PATH) && // UTF-8 (review 5)
                     StrICmp(fsName, "CDFS") == 0)
                 {
                     script->ClearReadonlyMask = ~(FILE_ATTRIBUTE_READONLY);

@@ -400,8 +400,9 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (wParam == IDT_TREEREFRESH) // feature 454: the delayed refresh of a tree's subtree
                     {
                         KillTimer(HWindow, IDT_TREEREFRESH);
-                        if (TreeRefreshTimerSet)
-                            PostMessage(HWindow, WM_USER_REFRESH_DIR, FALSE, TreeRefreshLParam);
+                        if (TreeRefreshTimerSet) // an inactive window: the inactive refresh's own rules (review 5)
+                            PostMessage(HWindow, GetForegroundWindow() != MainWindow->HWindow ? WM_USER_INACTREFRESH_DIR : WM_USER_REFRESH_DIR,
+                                        FALSE, TreeRefreshLParam);
                         TreeRefreshTimerSet = FALSE;
                         return 0;
                     }
@@ -666,12 +667,13 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             }
                         }
                     }
-                    if (!skipRefresh && uMsg == WM_USER_REFRESH_DIR && wParam && SnoopRecursive)
+                    if (!skipRefresh && !isInactiveRefresh && uMsg == WM_USER_REFRESH_DIR && wParam && SnoopRecursive)
                     {
                         // feature 454: a tree watching its subtree is told about every write below its
                         // root and re-reads every expanded folder: a change waits until the pause after
                         // its last refresh is over (twice that refresh's duration, 1-10 s) - only this
-                        // panel waits, the snooper keeps watching the others (review 3, 4)
+                        // panel waits, the snooper keeps watching the others (review 3, 4); an inactive
+                        // window keeps the inactive delay (20x the duration, at least 2 s) - review 5
                         DWORD ti = GetTickCount();
                         DWORD pause = SalTreeRefreshPause(TRUE, TreeLastRefreshMs, REFRESH_PAUSE, REFRESH_PAUSE_TREE,
                                                           REFRESH_PAUSE_TREE_MAX);
@@ -949,14 +951,19 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         QFEndAtPathChange(); // feature 244: the file asked for is shown even when the search hides it
         // feature 454: in a tree a folder below the root is revealed with the file in it (its folder
         // expands, the file gets the focus) - the folder alone would leave the focus on the folder row
-        BOOL treeFocus = IsTreeActive();
+        BOOL treeFocus = IsTreeActive() && ((char*)wParam)[0] != 0; // "" = only the folder (cache.cpp)
         if (Is(ptDisk) && SalPathEqualOrdinalCI(GetPath(), (char*)lParam) ||
             ChangeDir((char*)lParam, -1, treeFocus ? (char*)wParam : NULL))
         {
             // feature 454: a tree's rows are named relative to its root - the file's own name alone
             // would focus a same-named file at the root (review 4); a file outside it focuses nothing
             if (IsTreeActive())
-                TreeSetNextFocusInFolder((char*)lParam, (char*)wParam);
+            {
+                if (((char*)wParam)[0] != 0)
+                    TreeSetNextFocusInFolder((char*)lParam, (char*)wParam);
+                else
+                    NextFocusName[0] = 0;
+            }
             else
                 strcpy(NextFocusName, (char*)wParam);
             SendMessage(HWindow, WM_USER_DONEXTFOCUS, 0, 0);
@@ -1246,6 +1253,12 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             InactiveRefreshTimerSet = FALSE;
             LastInactiveRefreshEnd = LastInactiveRefreshStart;
             SendMessage(HWindow, WM_USER_INACTREFRESH_DIR, FALSE, InactRefreshLParam);
+        }
+        if (TreeRefreshTimerSet) // feature 454: the same for a tree's delayed refresh (review 5)
+        {
+            KillTimer(HWindow, IDT_TREEREFRESH);
+            TreeRefreshTimerSet = FALSE;
+            SendMessage(HWindow, WM_USER_REFRESH_DIR, FALSE, TreeRefreshLParam);
         }
 
         if ((int)wParam /* reqUID */ == FileNamesEnumData.RequestUID && // nedoslo k zadani dalsiho pozadaku (tento by pak byl k nicemu)

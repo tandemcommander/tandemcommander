@@ -452,3 +452,56 @@ started (set before the start now); run 31 R46, R35, R39 FAILED - an earlier row
 `docs\README.md`, the Focus re-rooted at `docs` and the rows after it ran there (finding 5's second
 half; R46 uses its own folder `f46`). Run 32: 47 PASS, 0 not PASS, registry identical. Build OK,
 saltests 289176 / 0, encoding 0, `build.cmd full` BUILD SUCCEEDED.
+
+## Review round 5 (two fresh refute-first reviewers: A refuting round 4 plus memory safety, B the interaction)
+
+A (nothing loses data or a reported change; findings 1-3 severity):
+1. The tree's delayed refresh bypassed the inactive-window throttle (severity 3, A-1): its timer
+   posted an active refresh, so an inactive tree refreshed every 1 s with all icons. The tree
+   branch is skipped for an inactive refresh, and the timer posts `WM_USER_INACTREFRESH_DIR`
+   while the main window is not in the foreground.
+2. `*failReason` unset when a path change was a reveal (severity 2-3, A-2): set to
+   `CHPPFR_SUCCESS` (plug-ins' `ChangePanelPath`, `ChangeDir` read it).
+3. The flat fallback was an allow-list of three errors (severity 2, A-3): a redirector refusing
+   with another code lost the automatic refresh. Now a deny-list: no retry only when the folder or
+   the share is gone or denied (path/file not found, bad net path/name, net name deleted,
+   unexpected net error, semaphore timeout, access denied). R41 PASS.
+4. The viewer's next/previous file could use a listing up to 10 s old (severity 2, A-4):
+   `WM_USER_ENUMFILENAMES` runs a waiting tree refresh at once, as the inactive one.
+5. The pause after a re-root came from the old root's refresh (severity 2, A-5): a new listing
+   (`InvalidateChangesInPanelWeHaveNewListing`) clears the measurement; a refresh sets it after.
+6. Noted only (severity 1, A-6): a message box during a tree refresh counts as its duration - the
+   next change waits at most 10 s, once.
+7. An empty name in `WM_USER_FOCUSFILE` (the cache's temporary folder, `mainwnd3.cpp`) in a tree
+   passed "" as the focus and stored `rel\` as the next focus (severity 1, A-7): "" = the folder
+   only.
+8. Plug-in states with the selection in a nested folder and the caret on a root row (severity 2,
+   A-8): `GetPanelSelection` gives nothing there - the focused states are cleared too.
+9. `BuildScriptMain`'s rewritten medium lines called A APIs with UTF-8 paths (severity 1, A-9):
+   `SalSetCurrentDirectoryU8`, `MyGetVolumeInformation`.
+
+B:
+10. Space moved the focus to the next item of the listing, not the next row (severity 5, B-1): the
+    next Space selected in another folder and the confinement cleared the selection just made.
+    Space steps by rows as Insert. Probe R47 (negative control: the focus went to `src\lib`).
+11. Unselect (by mask, all, by the focused name or extension) worked only in the focused row's
+    folder (severity 4, B-2): F8 then acted on items the user had unselected. Unselecting scans
+    every item; selecting stays confined. Probe R48 (negative control: `src\app\main.cpp` stayed
+    selected).
+12. Ctrl+Home / Ctrl+End / Ctrl+Shift+Up/Down used item order (severity 3, B-3): handled by rows in
+    `TreeOnKeyDown` (Ctrl+Home the first file of the root, row 0 without one). Alt+Home/End/Up/Down
+    stay classic: the selection is in one folder and its items keep their row order. Probe R49
+    (negative control: the focus stayed).
+13. A right-button drag selection re-anchored at the moving caret (severity 3, B-4): the drag
+    keeps the folder it started in (`TreeShiftPressed` at its start, `TreeDragSelectRange`). Not
+    driven (a mouse drag; a person check).
+14. A fixed-width Name column let deep rows paint over the next columns (severity 3, B-5): the
+    Name column of a tree is always elastic (`CopyColumnsTemplateToColumns`; the template keeps the
+    user's choice), its *Elastic* header item greyed. Not driven (a person check).
+15. A double click on an expander toggled twice (Alt: a recursive expand and then Properties)
+    (severity 2-3, B-6): the second click does nothing on an expander. Not driven (a person check).
+16. The recursive expand's wait window named the root (severity 1, B-7): the folder being expanded.
+
+Probe run 33: 50 PASS, 0 not PASS, registry identical. Negative controls R47, R48, R49 failed as
+expected (one build with the three fixes reverted). Build OK (the unused `root` removed),
+saltests 289176 / 0, encoding 0.

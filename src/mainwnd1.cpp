@@ -2468,6 +2468,8 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
                     mii.String = LoadStr(IDS_HDR_ELASTIC);
                     mii.ID = 1;
                     mii.State = column->FixedWidth ? 0 : MENU_STATE_CHECKED;
+                    if (index == 0 && panel->IsTreeActive())
+                        mii.State |= MENU_STATE_GRAYED; // feature 454: Name of a tree is always elastic (review 5)
                     menu.InsertItem(0xffffffff, TRUE, &mii);
 
                     if (index == 0 /* Name column */)

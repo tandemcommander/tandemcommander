@@ -1797,6 +1797,9 @@ public:
     BOOL TreeSameFolder(int item1, int item2);
     BOOL TreeConfineToFolder(const char* folder, int folderLen); // clears the selection outside 'folder'
     void TreeShiftPressed();                // Shift pressed: the range anchor's folder (FR-032)
+    // a right-button drag selection: the rows from 'fromItem' to 'toItem' in the folder the drag
+    // started in (TreeShiftPressed at its start); TRUE = something changed (review 5)
+    BOOL TreeDragSelectRange(BOOL select, int fromItem, int toItem);
     BOOL TreeRowNoteText(int item, char* buf, int bufSize); // why a folder row is not expanded (FR-016)
     // re-roots at the folder of 'item' (Ctrl+PgDn, Set as tree root)
     BOOL TreeSetRootAt(int item);

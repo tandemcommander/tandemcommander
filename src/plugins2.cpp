@@ -921,6 +921,7 @@ void CPlugins::CalculateStateCache()
 
     // MENU_EVENT_FILES_SELECTED a MENU_EVENT_DIRS_SELECTED
     int count = MainWindow->GetActivePanel()->GetSelCount();
+    BOOL nestedSel = FALSE;
     if (count > 0)
     {
         int* buf = (int*)malloc(sizeof(int) * count);
@@ -930,11 +931,15 @@ void CPlugins::CalculateStateCache()
             {
                 while (count-- > 0)
                 {
-                    if ((buf[count] > 0 || buf[count] == 0 && !upDir) &&
-                        buf[count] < statePanel->Dirs->Count + statePanel->Files->Count &&
+                    if (buf[count] >= 0 && buf[count] < statePanel->Dirs->Count + statePanel->Files->Count &&
                         statePanel->TreeNameSkip(buf[count] < statePanel->Dirs->Count
                                                      ? &statePanel->Dirs->At(buf[count])
-                                                     : &statePanel->Files->At(buf[count] - statePanel->Dirs->Count)) == 0)
+                                                     : &statePanel->Files->At(buf[count] - statePanel->Dirs->Count)) != 0)
+                    {
+                        nestedSel = TRUE; // feature 454: a selection in a nested folder of a tree
+                        continue;
+                    }
+                    if (buf[count] > 0 || buf[count] == 0 && !upDir)
                     {
                         if (buf[count] < MainWindow->GetActivePanel()->Dirs->Count)
                             StateCache.ActualStateMask |= MENU_EVENT_DIRS_SELECTED;
@@ -947,6 +952,14 @@ void CPlugins::CalculateStateCache()
         }
         else
             TRACE_E(LOW_MEMORY);
+    }
+    if (nestedSel)
+    {
+        // feature 454: GetPanelSelection gives a plug-in nothing for a selection in a nested folder
+        // (review 5) - the focused row is not what a command would work on either
+        StateCache.ActualStateMask &= ~(MENU_EVENT_FILE_FOCUSED | MENU_EVENT_DIR_FOCUSED | MENU_EVENT_UPDIR_FOCUSED);
+        StateCache.FileUnpackerIndex = -1;
+        StateCache.FilePackerIndex = -1;
     }
     //  }
 }
