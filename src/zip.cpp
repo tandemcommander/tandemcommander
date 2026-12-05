@@ -1191,7 +1191,11 @@ CSalamanderGeneral::GetPanelFocusedItem(int panel, BOOL* isDir)
         {
             CFileData* f = (caret < p->Dirs->Count) ? &p->Dirs->At(caret) : &p->Files->At(caret - p->Dirs->Count);
             if (!PluginSeesPanelItem(p, f))
+            {
+                if (isDir != NULL) // review 4: a plug-in reading *isDir without checking NULL first
+                    *isDir = FALSE;
                 return NULL; // feature 454: a nested tree row - no item (never a relative name)
+            }
             if (isDir != NULL)
                 *isDir = caret < p->Dirs->Count;
             return f;

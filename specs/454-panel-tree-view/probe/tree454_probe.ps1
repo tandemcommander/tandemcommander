@@ -31,6 +31,8 @@ public static class Tp454
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern uint RegisterWindowMessageW(string s);
     [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool repaint);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 }
 '@
 }
@@ -148,6 +150,8 @@ $existed = Backup-Reg $backup
 $env:TC_PROBE_TREE_DUMP = $Dump
 $Refuse = $Base + '\refuse.flag' # R41: while it exists, a Debug build refuses the subtree watch
 $env:TC_PROBE_REFUSE_SUBTREE_WATCH = $Refuse
+$FocusFile = $Base + '\focus.txt' # R46: Find's Focus reads "folder|name" from it (seam wParam 6)
+$env:TC_PROBE_FOCUS_FILE = $FocusFile
 try {
     Out ("Feature 454 probe; exe {0}; {1}" -f $Exe, (Get-Date -Format s))
     Make-Fixture
@@ -600,6 +604,54 @@ try {
         $f = Focused $t
         $ok = (Focused $t0) -ceq 'zz_last\inner.txt' -and (RowOf $t 'zz_last') -lt 0 -and $f -cne '<none>' -and -not $f.Contains('\')
         Check 'R44' 'the focused file vanishes with its folder: the focus goes to a root item' (V $ok) ("before {0} | after {1} | rows {2}" -f (Focused $t0), $f, (Names $t))
+    }
+    # R45 two changes in an expanded folder right after each other: the second waits for the tree's own
+    # pause (its timer) and still appears - nothing is lost (review 4: the panel waits, not the snooper)
+    if (& $want 'R45') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'src'; Ensure-Expanded $id 'src\app'
+        # an inactive window delays every reported change by itself (2 s) before the tree's own pause
+        # applies; the hidden desktop gives no foreground (fg False): the tree's timer is NOT DRIVEN here
+        [void][Tp454]::SetForegroundWindow((Get-Main $id)); Start-Sleep -Milliseconds 300
+        $fg = ([Tp454]::GetForegroundWindow() -eq (Get-Main $id))
+        WriteFile (P 'src\app\r45_a.txt') 'a'
+        $sw = [Diagnostics.Stopwatch]::StartNew(); $seenA = $false
+        while ($sw.Elapsed.TotalSeconds -lt 8 -and -not $seenA) { Start-Sleep -Milliseconds 100; $seenA = (RowOf (Get-Tree $id) 'src\app\r45_a.txt') -ge 0 }
+        $ta = $sw.Elapsed.TotalSeconds
+        WriteFile (P 'src\app\r45_b.txt') 'b'
+        $sw = [Diagnostics.Stopwatch]::StartNew(); $seenB = $false
+        while ($sw.Elapsed.TotalSeconds -lt 8 -and -not $seenB) { Start-Sleep -Milliseconds 100; $seenB = (RowOf (Get-Tree $id) 'src\app\r45_b.txt') -ge 0 }
+        $tb = $sw.Elapsed.TotalSeconds
+        $t = Get-Tree $id
+        Check 'R45' 'two quick changes in an expanded folder: both appear (the second after the pause)' (V ($seenA -and $seenB)) ("foreground {3}; first after {0:N1} s, second after {1:N1} s | {2}" -f $ta, $tb, $t.Head, $fg)
+        foreach ($n in @('r45_a.txt', 'r45_b.txt')) { try { [IO.File]::Delete($LP + (P ('src\app\' + $n))) } catch { } }
+        $null = Settle $id
+    }
+    # R46 Find's Focus on f46\README.md (a twin of the root's README.md), f46 collapsed: f46 expands
+    # and f46\README.md gets the focus - not the root's twin, not the folder row; then Focus on a file
+    # of f46 that is gone: the tree keeps its root and focuses f46 (review 4)
+    if (& $want 'R46') {
+        [void][IO.Directory]::CreateDirectory($LP + (P 'f46'))
+        WriteFile (P 'f46\README.md') 'f46 readme'
+        if (-not (Has-File 'README.md')) { WriteFile (P 'README.md') 'root readme' }
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Focus-Name $id 'a.txt'
+        [IO.File]::WriteAllText($FocusFile, ((P 'f46') + '|README.md'), (New-Object Text.UTF8Encoding($false)))
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 6, 0, 30000)
+        $null = Settle $id
+        $t = Get-Tree $id
+        $okA = (Focused $t) -ceq 'f46\README.md' -and $t.H['path'] -ceq $Root
+        $fa = "focus {0} root {1}" -f (Focused $t), $t.H['path']
+        Focus-Name $id 'f46'; Key $id $VK_LEFT; $null = Settle $id; Focus-Name $id 'a.txt'
+        [IO.File]::WriteAllText($FocusFile, ((P 'f46') + '|gone46.txt'), (New-Object Text.UTF8Encoding($false)))
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 6, 0, 30000)
+        $null = Settle $id
+        $t = Get-Tree $id
+        $okB = (Focused $t) -ceq 'f46' -and $t.H['path'] -ceq $Root
+        Check 'R46' "Find's Focus in a tree: f46\README.md is focused (not the root's twin); a gone file focuses its folder, same root" (V ($okA -and $okB)) ("{0}; gone: focus {1} root {2} | {3}" -f $fa, (Focused $t), $t.H['path'], (Names $t))
+        Focus-Name $id 'a.txt'
+        try { [IO.Directory]::Delete($LP + (P 'f46'), $true) } catch { }
+        $null = Settle $id
     }
     # R35 a row wider than the panel: the Name column keeps its width - reached by scrolling, never
     # cut (FR-010; review 2: Smart Mode of the Tree template narrowed it)

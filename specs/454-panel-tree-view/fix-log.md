@@ -405,3 +405,50 @@ probe's processes - PowerShell names are case-insensitive - and `finally` threw 
 was restored; the instance was stopped and the registry restored from the backup by hand, identical
 hash; `finally` now cannot throw before the restore). Run 28: 45 PASS, 0 not PASS, registry
 identical. Build OK, saltests 289176 / 0, encoding 0, `build.cmd full` BUILD SUCCEEDED.
+
+## Review round 4 (two fresh refute-first reviewers: A the watch and refresh, B file operations)
+
+1. The scaled pause of round 3 (item 7) was global (severity 4, A-F1): the snooper's pause stops
+   every panel's watch, so a slow tree delayed the other panel's own changes by up to 10 s. The
+   snooper is back to the classic 200 ms for everyone; the tree panel delays its own refreshes:
+   a change the snooper reports for a panel with a subtree watch waits, on `IDT_TREEREFRESH`,
+   until `SalTreeRefreshPause` after its last refresh is over (twice that refresh's duration,
+   1-10 s), changes meanwhile join the waiting one; the timer is killed when a new listing comes
+   (`InvalidateChangesInPanelWeHaveNewListing`). Probe R45 (two changes in an expanded folder:
+   both appear). Its negative control (the timer never posts) PASSED: on the hidden desktop the
+   window is never active, and an inactive panel already delays every change by its own 2 s
+   timer before this one applies - the tree's timer is NOT DRIVEN here; a person check (a busy
+   folder in an active window, the other panel still refreshing at once).
+2. The duration was measured from the snooper's post to the event, which a leftover signal could
+   end at once (severity 2, A-F2): it is measured in the panel around `RefreshDirectory`.
+3. A failed subtree watch was retried flat after any error (severity 2, A-F3): a share that is
+   gone blocked twice. The flat retry only for `ERROR_INVALID_FUNCTION`, `ERROR_NOT_SUPPORTED`,
+   `ERROR_INVALID_PARAMETER` (the Debug refusal of R41 reports `ERROR_NOT_SUPPORTED`; R41 PASS).
+4. `MyTimeCounter++` outside `TimeCounterSection` in `SwitchToTab` (severity 1, A-F4): both sites
+   enter the section.
+5. Find's *Focus* (and `FocusNameInPanel`, the viewer, plug-ins: `WM_USER_FOCUSFILE`) on a file
+   below a tree's root focused a same-named file at the root, or the folder row (severity 6 by the
+   reviewer, B-1; fixed here - it is the feature's own defect and small): in a tree the folder is
+   revealed with the name (`ChangeDir(path, -1, name)` - its folder expands) and the focus name is
+   the root-relative one (`TreeSetNextFocusInFolder`). A file that is gone since: the tree keeps
+   its root and focuses the folder (`TreeReveal` falls back to the folder row) - before, it
+   re-rooted there. Seam wParam 6 (contract). Probe R46 (negative controls: the root's
+   `README.md` was focused; a gone file re-rooted at `f46`).
+6. The Recycle Bin decision classified the root's drive, not the items' folder (severity 4, B-2):
+   a link or a mounted volume below the root (a share, a USB disk) counted as fixed, and mode 2
+   sent the files to a bin that is not there - deleted for good without a word. `FilesAction`
+   classifies `srcFolder` (and traces it); the copy dialog's ADS and permission options too
+   (B minor). Not driven (needs a link to a share or a removable volume; a person check).
+7. Plug-in menu states counted nested tree rows a plug-in is never shown (severity 4, B-3):
+   Checksum's *Verify* was enabled on `src\x.md5` and read a NULL item. Nested rows set no
+   focus or selection state (`plugins2.cpp`); `GetPanelFocusedItem` sets `*isDir = FALSE` when it
+   returns NULL for one. Not driven (plug-in menu commands are not reachable from the seam; a
+   person check).
+8. `BuildScriptMain` classified the root's medium for the read-only clearing, the current folder
+   and the Novell fast move (B minor, severity 1): the items' folder (`sourcePath`, computed first).
+
+Probe runs 29-32: run 30 R46 FAILED - the probe set `TC_PROBE_FOCUS_FILE` after the program had
+started (set before the start now); run 31 R46, R35, R39 FAILED - an earlier row had deleted
+`docs\README.md`, the Focus re-rooted at `docs` and the rows after it ran there (finding 5's second
+half; R46 uses its own folder `f46`). Run 32: 47 PASS, 0 not PASS, registry identical. Build OK,
+saltests 289176 / 0, encoding 0, `build.cmd full` BUILD SUCCEEDED.

@@ -1486,20 +1486,36 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
     //---  initialize the build interruption test
     LastTickCount = GetTickCount();
 
+    char sourcePath[SAL_MAX_PATH_UTF8 + 10]; // long-path capable (feature 011); +extra space for mask ("\\*")
+    // feature 454 (FR-030): in a tree the items are in one folder (FR-032) - the source path is that
+    // folder and each item's own name is Name + treeSkip; outside a tree the panel path and Name
+    // Counting sizes only reads, so in a tree each item is read in its own folder (the sizes of all
+    // shown folders, countSizeMode 2, come from many folders)
+    int treeSkip = 0;
+    BOOL perItemFolder = IsTreeActive() && type == atCountSize;
+    if (perItemFolder)
+        strcpy(sourcePath, GetPath());
+    else if (!TreeItemsFolder(HWindow, selCount, selection, oneFile, sourcePath, SAL_MAX_PATH_UTF8, &treeSkip))
+    {
+        SetCurrentDirectoryToSystem();
+        return FALSE;
+    }
+
     //---  when copying/moving from CD, clear the read-only attribute
-    //     and set CurrentDirectory to the slower medium
+    //     and set CurrentDirectory to the slower medium (feature 454: the medium of the items'
+    //     folder - in a tree not the root's, review 4)
     BOOL fastDirectoryMove = TRUE; // Configuration.FastDirectoryMove;
     if (type == atCopy || type == atMove)
     {
         UINT sourceType = DRIVE_REMOTE;
-        if (GetPath()[0] != '\\') // not a UNC path (those are always "remote")
+        if (sourcePath[0] != '\\') // not a UNC path (those are always "remote")
         {
-            sourceType = MyGetDriveType(GetPath());
+            sourceType = MyGetDriveType(sourcePath);
         }
 
         if (sourceType == DRIVE_REMOTE || sourceType == DRIVE_REMOVABLE)
         {
-            SetCurrentDirectory(GetPath());
+            SetCurrentDirectory(sourcePath);
         }
         else
             SetCurrentDirectory(targetPath);
@@ -1509,9 +1525,9 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
 
         if (fastDirectoryMove &&                            // fast-dir-move isn't globally disabled
             sourceType == DRIVE_REMOTE && type == atMove && // network disk + move operation
-            HasTheSameRootPath(GetPath(), targetPath))      // + within the same drive
+            HasTheSameRootPath(sourcePath, targetPath))     // + within the same drive
         {                                                   // detect Novell disks - fast-directory-move doesn't work on them
-            if (IsNOVELLDrive(GetPath()))
+            if (IsNOVELLDrive(sourcePath))
                 fastDirectoryMove = Configuration.NetwareFastDirMove;
         }
 
@@ -1520,7 +1536,7 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
         {
             if (sourceType == DRIVE_REMOTE)
             {
-                GetRootPath(root, GetPath());
+                GetRootPath(root, sourcePath);
                 DWORD dummy, flags;
                 fsName[0] = 0;
                 if (GetVolumeInformation(root, NULL, 0, NULL, &dummy, &flags, fsName, MAX_PATH) &&
@@ -1573,21 +1589,6 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
         SetCurrentDirectory(GetPath());
 
     GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
-
-    char sourcePath[SAL_MAX_PATH_UTF8 + 10]; // long-path capable (feature 011); +extra space for mask ("\\*")
-    // feature 454 (FR-030): in a tree the items are in one folder (FR-032) - the source path is that
-    // folder and each item's own name is Name + treeSkip; outside a tree the panel path and Name
-    // Counting sizes only reads, so in a tree each item is read in its own folder (the sizes of all
-    // shown folders, countSizeMode 2, come from many folders)
-    int treeSkip = 0;
-    BOOL perItemFolder = IsTreeActive() && type == atCountSize;
-    if (perItemFolder)
-        strcpy(sourcePath, GetPath());
-    else if (!TreeItemsFolder(HWindow, selCount, selection, oneFile, sourcePath, SAL_MAX_PATH_UTF8, &treeSkip))
-    {
-        SetCurrentDirectoryToSystem();
-        return FALSE;
-    }
 
     BOOL sourceSupADS = FALSE;
     BOOL targetSupADS = FALSE;

@@ -542,7 +542,9 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
         BOOL canUseRecycleBin = TRUE;
         if (type == atDelete)
         {
-            UINT panelDriveType = MyGetDriveType(GetPath());
+            // feature 454: the drive of the items' folder - in a tree it may be a link or a mounted
+            // volume below the root (review 4)
+            UINT panelDriveType = MyGetDriveType(srcFolder);
             // feature 062 (contract C2, FR-005): veto the Recycle Bin only for
             // locations that genuinely have none; an indeterminate classification
             // attempts the recoverable route (SHFileOperationW reports visibly when
@@ -570,7 +572,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
             // feature 062 (contract C5): the recycle decision must be diagnosable —
             // a wrong drive-type classification silently escalates DEL to a
             // permanent delete, which is exactly the defect class this trace guards
-            TRACE_I("FilesAction(atDelete): driveType=" << panelDriveType << " recycle=" << recycle << " canUseRecycleBin=" << canUseRecycleBin << " path: " << GetPath());
+            TRACE_I("FilesAction(atDelete): driveType=" << panelDriveType << " recycle=" << recycle << " canUseRecycleBin=" << canUseRecycleBin << " path: " << srcFolder);
         }
 
         CFileData* f = NULL;
@@ -683,10 +685,10 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
         case atMove:
         {
             BOOL havePermissions = FALSE;
-            BOOL supportsADS = IsPathOnVolumeSupADS(GetPath(), NULL);
+            BOOL supportsADS = IsPathOnVolumeSupADS(srcFolder, NULL); // feature 454: the items' folder
             DWORD dummy1, flags;
             char dummy2[MAX_PATH];
-            if (MyGetVolumeInformation(GetPath(), NULL, NULL, NULL, NULL, 0, NULL, &dummy1, &flags, dummy2, MAX_PATH))
+            if (MyGetVolumeInformation(srcFolder, NULL, NULL, NULL, NULL, 0, NULL, &dummy1, &flags, dummy2, MAX_PATH))
                 havePermissions = (flags & FS_PERSISTENT_ACLS) != 0;
             while (1)
             {

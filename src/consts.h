@@ -1508,8 +1508,8 @@ extern COLORREF CustomColors[NUMBER_OF_CUSTOMCOLORS]; // pro standardni color di
 #define MIN_PANELWIDTH 5 // uzsi panel nedostava focus
 
 #define REFRESH_PAUSE 200 // pauza mezi dvema nejblizsimi refreshi
-#define REFRESH_PAUSE_TREE 1000 // feature 454: after a refresh of a tree that watches its whole subtree
-#define REFRESH_PAUSE_TREE_MAX 10000 // feature 454: ... at most (the pause grows with the refresh's duration)
+#define REFRESH_PAUSE_TREE 1000      // feature 454: a tree watching its subtree refreshes for a change at most this often...
+#define REFRESH_PAUSE_TREE_MAX 10000 // ... or twice its last refresh's duration, at most this (SalTreeRefreshPause)
 
 extern int SPACE_WIDTH; // mezera mezi sloupcema v detailed view
 
@@ -2021,6 +2021,7 @@ DWORD CfgSkillLevelToMenu(BYTE cfgSkillLevel);
 #define IDT_CLIPCHECKRETRY 956    // feature 375: look again at a clipboard another program kept open (main window)
 #define IDT_UPDATEAUTOINSTALL 957 // feature 421: the silent automatic install waits for its moment (main window)
 #define IDT_PORTABLE_NOTE 958     // feature 428: retry showing a message of the portable settings store (main window)
+#define IDT_TREEREFRESH 959       // feature 454: a tree watching its subtree refreshes for a reported change later (panel)
 
 // Feature 428: the key the configuration root (SALAMANDER_ROOT_REG, SalamanderConfigurationRoots)
 // lives under. The normal edition: HKEY_CURRENT_USER, a constant - nothing changes. The portable

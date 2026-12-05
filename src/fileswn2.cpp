@@ -1884,6 +1884,11 @@ void CFilesWindow::InvalidateChangesInPanelWeHaveNewListing()
         KillTimer(HWindow, IDT_INACTIVEREFRESH);
         InactiveRefreshTimerSet = FALSE;
     }
+    if (TreeRefreshTimerSet) // feature 454
+    {
+        KillTimer(HWindow, IDT_TREEREFRESH);
+        TreeRefreshTimerSet = FALSE;
+    }
 }
 
 BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggestedTopIndex,
