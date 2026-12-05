@@ -1815,6 +1815,7 @@ public:
     // revealed and the error shown (as a classic panel shortens the path) - never a new root there
     // (FR-021, review 6); FALSE = not such a path
     BOOL TreeRevealMissing(HWND parent, const char* path, BOOL showError);
+    BOOL TreeRevealStopped(); // the last TreeReveal ended because the user stopped a read (Esc)
     // FR-023: leaving an archive (or a plug-in FS) shown instead of a tree for 'path' - when Tree is
     // the panel's choice and 'path' lies below the tree's last root, that root goes to 'root' (the
     // tree comes back there and reveals 'path'); FALSE = an ordinary change

@@ -76,7 +76,8 @@ display scaling; press Alt+2 and Alt+1 again.
    exactly as it would in the classic views.
 6. **Given** a folder row, **When** the user presses Alt+Shift+Right, **Then** it expands with all its
    subfolders down to the configured limit, never through a link or junction, and Esc stops it;
-   **When** the user presses Alt+Shift+Left, **Then** the folder and everything below collapse.
+   **When** the user presses Alt+Shift+Left, **Then** the folder and everything below collapse (on a
+   row directly under the root: the whole tree; on a nested file or collapsed folder: its folder).
 
 ---
 
@@ -209,7 +210,9 @@ the exclusion masks; the open tree follows each change.
 - **Root disappears** (removed drive, deleted folder): the panel falls back the way it does today when
   its folder disappears; at start a missing root never blocks the program.
 - **Deep and long paths**: names are never cut; horizontal scrolling reaches them; a path the program
-  cannot handle is refused with the existing "path too long" message, never shortened.
+  cannot handle is refused, never shortened - a command on it gives the existing "path too long"
+  message, and a folder whose content lies deeper than the tree can name below its root is marked on
+  its row ("too deep below the root" on the information line) instead of expanding (review round 8).
 - **Same name twice** (`D` and `d` in a case-sensitive folder, `README.md` at several levels): each row
   is its own item for every command, selection and focus restore.
 - **Quick search** while rows are expanded: it searches the loaded rows and keeps a match's parent
@@ -270,7 +273,8 @@ the exclusion masks; the open tree follows each change.
 - **FR-013**: Alt+Shift+Right and Alt+click on a chevron MUST expand a folder with all its subfolders,
   stopping after a configurable number of new rows (default 5,000) with a notice that the tree is not
   fully expanded, and Esc MUST stop it at any time; Alt+Shift+Left MUST collapse a folder and
-  everything below it, and on a top-level row the whole tree. Num * keeps its selection meaning.
+  everything below it (on a nested file or collapsed folder: its folder), and on a top-level row - a
+  file or a folder, expanded or not - the whole tree. Num * keeps its selection meaning.
 - **FR-014**: A folder's content MUST be read only when the folder is expanded; expanding a large
   folder MUST keep the program responsive.
 - **FR-015**: Link and junction folders MUST expand only on an explicit user action on that folder,
@@ -287,19 +291,23 @@ the exclusion masks; the open tree follows each change.
   the directory line, history and the saved panel location MUST show the root; expanding and
   collapsing MUST NOT change them or add history. The information line below the panel MUST show the
   focused item's path relative to the root.
-- **FR-019**: Ctrl+PgDn and a *Set as tree root* command on a folder row MUST re-root the tree there.
+- **FR-019**: Ctrl+PgDn and a *Set as tree root* command on a folder row MUST re-root the tree there
+  (with *Browser-like tab shortcuts* on, Ctrl+PgDn and Ctrl+PgUp switch tabs as everywhere; the command
+  is in the view lists of the Left and Right menus and the Views button).
 - **FR-020**: Backspace and Ctrl+PgUp MUST move the focus to the parent row; on a top-level row they
   MUST re-root one level up, with the previous root expanded and focused.
 - **FR-021**: Going to a path inside the root (Change Directory, hot paths, history, Find's focus,
   the directory line, drive menu) MUST expand the folders down to it and focus it without re-rooting;
   a path outside the root MUST re-root there, keep the Tree view and add a history entry; Alt+Left
-  MUST return the previous root with its expansion.
+  MUST return the previous root with its expansion (while remembering is on, FR-040 - see
+  Assumptions). If the user stops reading a folder on the way (Esc), the root stays and the folder
+  reached keeps the focus.
 - **FR-023**: Enter or a double-click on an archive row MUST open the archive as in the classic views
   (shown in Detailed, FR-003); leaving the archive (Backspace at its top, Alt+Left) MUST return the
-  tree with its root, expansion and the focus on the archive row.
+  tree with its root, expansion (while remembering is on) and the focus on the archive row.
 - **FR-022**: Each panel and each tab MUST keep its own root and expansion, restored after a view
-  switch, a tab switch and a restart (the expansion across a restart only while remembering is on,
-  FR-040, and *Save history* is on, FR-042), together with the focused row. Each tab MUST remember
+  switch, a tab switch and a restart (the expansion only while remembering is on, FR-040, and across a
+  restart only while *Save history* is on too, FR-042), together with the focused row. Each tab MUST remember
   expansion and focus for its last 10 roots and restore them when it returns to one of them (Alt+Left,
   a hot path, re-rooting); the oldest root is forgotten whole.
 
@@ -318,7 +326,8 @@ the exclusion masks; the open tree follows each change.
 - **FR-033**: New folders, new files, pasted items and items dropped onto empty space MUST go into the
   focused folder when the focus is on a folder row, and into the focused file's folder when it is on a
   file row (the root when the tree is empty); when the other panel is a tree, its target for copy and
-  move MUST follow the same rule; the dialog MUST name the folder. A new folder or file created inside
+  move MUST follow the same rule; the dialog MUST name the folder when it is below the root (at the
+  root the prompt is the classic one - the root is the panel's path, shown in its title). A new folder or file created inside
   a collapsed folder MUST expand that folder and get the focus.
 - **FR-034**: Items dropped onto a folder row MUST go into that folder.
 - **FR-035**: The command line's working folder MUST be the root; inserting the focused name MUST
@@ -330,7 +339,8 @@ the exclusion masks; the open tree follows each change.
 **Keeping up with changes**
 
 - **FR-038**: Changes in the root and in every expanded folder MUST appear automatically, as changes
-  appear in the classic views today; focus, scroll position, expansion and selection MUST be kept by
+  appear in the classic views today (while folders are expanded, at most one refresh per pause of at
+  least a second - see Assumptions); focus, scroll position, expansion and selection MUST be kept by
   path (a removed focused row passes focus to its next sibling, else its parent).
 
 **Configuration, compatibility, privacy**
@@ -368,21 +378,26 @@ the exclusion masks; the open tree follows each change.
 ### Measurable Outcomes
 
 - **SC-001**: Pressing Alt+1 on a local folder of 5,000 entries shows the tree in under 1 second;
-  expanding a folder of 10,000 entries shows its rows in under 2 seconds and the program answers to
-  input throughout.
+  expanding a folder of 10,000 entries shows its rows in under 2 seconds; a longer read shows the
+  wait window after a second, and Esc there stops it. Measured by a person on the release build
+  (manual checks owed before the next release).
 - **SC-002**: With default settings, each level is indented by 4 average characters of the panel font
-  (within 1 pixel) at 100 %, 150 % and 200 % display scaling.
+  (within 1 pixel) at 100 %, 150 % and 200 % display scaling (100 % by the probe; 150 % and 200 % by a
+  person).
 - **SC-003**: In a test tree where every nested file has a same-named twin at the root, delete, rename,
   edit, move and the command line on nested rows leave every twin untouched - zero wrong-file
   operations.
 - **SC-004**: After a restart, 100 % of panels and tabs left in Tree reopen with the same root,
   expanded folders and focused row (when remembering and *Save history* are on and the folders exist);
-  after *Clear History* no stored expanded folder remains in the configuration.
+  after *Clear History* no expanded folder of a root other than the ones on screen remains in the
+  configuration (what is expanded right now stays and is saved again, as clarified).
 - **SC-005**: Going to a path inside the root reveals and focuses it in one step, without re-rooting.
 - **SC-006**: A recursive expansion on a tree containing a junction cycle ends; on a tree of 100,000
-  items it stops at its limit, and Esc stops it within 1 second.
+  items it stops at its limit, and Esc stops it within 1 second (the cycle and the limit by the
+  probe; the 100,000 items and the second by a person).
 - **SC-007**: A file created, renamed or deleted from outside in an expanded folder shows up in the
-  tree as fast as the same change shows up in the classic views today, with the focus kept.
+  tree within about a second (at most the refresh pause, 1-10 s, longer only when reading the tree
+  takes long), with the focus kept.
 - **SC-008**: Every existing view, plug-in and saved configuration behaves as before the feature
   (existing tests and probes pass; a 0.4.0 configuration opens unchanged; 0.4.0 opens the new one).
 
@@ -412,8 +427,14 @@ the exclusion masks; the open tree follows each change.
 - Back / Forward (Alt+Left / Alt+Right) walk the panel's history, which holds roots only (FR-018): each
   step re-roots, also to a root below the current one. "History" in FR-021 is the directory history
   (Alt+F12), which reveals a folder below the root (review round 2).
-- With *Remember expanded folders* off a root opens collapsed after a tab switch too; turning the option
-  off forgets the remembered roots of every tab at once (review round 2).
+- With *Remember expanded folders* off a root opens collapsed every time it is shown again: after a
+  tab switch, a view switch, leaving an archive and Alt+Left too; turning the option off forgets the
+  remembered roots of every tab at once (review rounds 2 and 8).
 - Screen readers are not supported by the panel today and are not added here; keyboard-only use is.
 - Automatic refresh behaves at least as well as the classic panel's does today; a refresh may take
-  longer on network shares, as it does today.
+  longer on network shares, as it does today. A tree re-reads every expanded folder on a refresh, so
+  while folders are expanded it waits at least a second between two refreshes (up to ten when the
+  reads take long) - a build writing thousands of files does not keep the panel busy (review rounds 3,
+  4 and 8).
+- Reading a folder runs while the program waits, as the classic views read a folder; a read longer
+  than a second shows the wait window, where Esc stops it (review round 7).

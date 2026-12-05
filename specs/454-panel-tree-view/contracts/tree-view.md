@@ -18,9 +18,13 @@ the persistence code. No plug-in interface changes: `spl_*.h` is untouched and
 ## C2 Items
 
 - `GetPanelPath` returns the root.
-- `GetPanelFocusedItem` / `GetPanelSelectedItem` / `GetPanelItem` return `CFileData` whose
-  `Name` is relative to the root. `path + "\" + Name` is therefore the item's full path.
-- A plug-in that shows `Name` shows the relative path.
+- `GetPanelFocusedItem` / `GetPanelSelectedItem` / `GetPanelItem` show a plug-in only the root's
+  own items (the `..` row included): a nested row is never handed out (the focused item is then
+  `NULL`, the selected and listed ones skip it). `path + "\" + Name` stays the item's full path, and
+  the pointers stay the panel's own items, which `SelectPanelItem` / `SetPanelFocusedItem` find by
+  address (implementation `PluginSeesPanelItem` in `src/zip.cpp`; the earlier draft - nested items
+  with relative names - was dropped in review: a plug-in shows `Name` as one name).
+- A plug-in command that works on the focused or selected items refuses on a nested row.
 - The selection always lies in one folder (FR-032).
 
 ## C3 Commands
