@@ -233,6 +233,52 @@ $Cases['cd-child'] = { Cd-Row 'cd-child' ($Root + '\pc') $Kid20 1 ($Root + '\pc\
 $Cases['cd-missing'] = { Cd-Row 'cd-missing' ($Root + '\pc\gone\deeper') '' 1 ($Root + '\pc') }
 $Cases['cd-cancel'] = { Cd-Row 'cd-cancel' ($Root + '\pc') '' 2 ($Root + '\pc') }
 $Cases['cd-long'] = { Cd-Row 'cd-long' ($Root + '\pl') $Kid90 1 '' -Refuse }
+# find-browse (review 453): the Find dialog runs on its own thread; Browse there opens the modern picker
+$Cases['find-browse'] = {
+    Run-Row 'find-browse' {
+        $id = Start-Tc $StartDir; $script:RowId = $id
+        $find = Open-ByCmd $id 741 15
+        if ($find -eq [IntPtr]::Zero) { throw 'Find (741) opened no window' }
+        Start-Sleep -Milliseconds 4000
+        $lookBefore = Get-Field $find 2501
+        Out ('find-browse: look-in before: ' + (Esc $lookBefore))
+        $menu = [IntPtr]::Zero
+        for ($try = 1; $try -le 4 -and $menu -eq [IntPtr]::Zero; $try++) {
+            Post-Cmd $find 2502
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            while ($sw.Elapsed.TotalSeconds -lt 4 -and $menu -eq [IntPtr]::Zero) {
+                $menu = @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -eq 'PopupMenuClass' -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1
+                if (-not $menu) { $menu = [IntPtr]::Zero; Start-Sleep -Milliseconds 50 }
+            }
+            Out ("find-browse: try $try menu " + $menu)
+        }
+        if ($menu -eq [IntPtr]::Zero) { Close-Win $find; Row 'find-browse' 'RUN' 'NOT DRIVEN' 'no menu'; return }
+        $known = Get-Tops $id
+        [void][Drv098f]::PostMessageW($menu, 0x0100, [IntPtr]0x24, [IntPtr]1)
+        [void][Drv098f]::PostMessageW($menu, 0x0101, [IntPtr]0x24, [IntPtr]::new(0xC0000001L))
+        Out ("find-browse: menu still visible after Home: " + ([Drv098f]::IsWindow($menu) -and [Drv098f]::IsWindowVisible($menu)))
+        [void][Drv098f]::PostMessageW($menu, 0x0100, [IntPtr]0x0D, [IntPtr]1)
+        [void][Drv098f]::PostMessageW($menu, 0x0101, [IntPtr]0x0D, [IntPtr]::new(0xC0000001L))
+        $w = Wait-NewWin $id $known 20
+        $tops = @(Get-Tops $id | ForEach-Object { '{0}:{1}' -f [Drv098f]::Cls($_), (Esc ([Drv098f]::Txt($_))) }) -join '; '
+        $look = Get-Field $find 2501
+        if ($w -eq [IntPtr]::Zero) { Close-Win $find; Row 'find-browse' 'RUN' 'FAIL' ('Browse opened no window; look-in after: ' + (Esc $look) + '; tops: ' + $tops); return }
+        Start-Sleep -Milliseconds 2500
+        $title = [Drv098f]::Txt($w)
+        $cls = [Drv098f]::Cls($w)
+        $modern = Is-Modern $w
+        $q = [uint32]0
+        $tidFind = [Drv098f]::GetWindowThreadProcessId($find, [ref]$q)
+        $tidPick = [Drv098f]::GetWindowThreadProcessId($w, [ref]$q)
+        $tidMain = [Drv098f]::GetWindowThreadProcessId((Get-Main $id), [ref]$q)
+        $findResponds = [Drv098f]::Send($find, 0, 0, 0, 3000)
+        $how = Finish-Picker $w '' 1
+        Start-Sleep -Milliseconds 1500
+        $lookAfter = Get-Field $find 2501
+        Close-Win $find; Start-Sleep -Milliseconds 400; [void](Serve453 $id @() 'cancel' 10)
+        Row 'find-browse' 'RUN' (V $modern) ("window class {0} title '{1}'; modern {2}; thread find {3} picker {4} main {5}; find answers WM_NULL while picker open: {6}; {7}; look-in after: {8}" -f $cls, (Esc $title), $modern, $tidFind, $tidPick, $tidMain, $findResponds, $how, (Esc $lookAfter))
+    }
+}
 $Cases['drv-browse'] = {
     Run-Row 'drv-browse' {
         $id = Start-Tc $StartDir; $script:RowId = $id
