@@ -64,6 +64,16 @@ PictView plugins. Deleting the registry key (see *Removing your data*) removes
 them. The last folder you used on each drive is also kept when history is
 off, but *Clear History* removes it.
 
+The Tree view of a panel (Alt+1) keeps, for each panel and each tab, the
+folders you expanded and the row that had the focus, for the last 10 folders
+the tree was rooted at (their paths and the names of the expanded folders
+below them). They are saved in the same place only with *Save history* and
+*Remember expanded folders* (**Options → Configuration → Tree View**) on, and
+*Clear History* removes them. The folder the tree is rooted at is the panel's
+folder, stored as before; the settings of the Tree View page (indentation,
+guides, the expansion limit, exclusion masks) are stored with the other
+settings.
+
 If you use **Options → Export Configuration**, everything above — including
 saved passwords in their stored form, see below — is written to a file at the
 location you choose.

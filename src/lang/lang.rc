@@ -1325,16 +1325,16 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Tree View"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "&Indentation per level (characters, 1-12):",IDT_TREE_INDENT,1,5,200,8
-    EDITTEXT        IDC_TREE_INDENT,205,3,30,12,ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "Show indent &guides",IDC_TREE_GUIDES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,1,20,290,12
+    LTEXT           "&Indentation per level (characters, 1-12):",IDT_TREE_INDENT,1,5,295,8
+    EDITTEXT        IDC_TREE_INDENT,1,15,30,12,ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "Show indent &guides",IDC_TREE_GUIDES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,1,33,290,12
     CONTROL         "&Remember expanded folders (the last 10 roots of each tab)",IDC_TREE_REMEMBER,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,1,33,290,12
-    LTEXT           "Expanding all &subfolders stops after (items):",IDT_TREE_LIMIT,1,52,200,8
-    EDITTEXT        IDC_TREE_LIMIT,205,50,45,12,ES_AUTOHSCROLL | ES_NUMBER
-    LTEXT           "&Hide items matching these masks (for example node_modules;.git;*.obj):",IDT_TREE_EXCLUDE,1,70,295,8
-    EDITTEXT        IDC_TREE_EXCLUDE,1,80,295,12,ES_AUTOHSCROLL
-    CONTROL         "Show e&xcluded items anyway",IDC_TREE_SHOWEXCLUDED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,1,96,290,12
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,1,46,290,12
+    LTEXT           "Expanding all &subfolders stops after (items):",IDT_TREE_LIMIT,1,64,295,8
+    EDITTEXT        IDC_TREE_LIMIT,1,74,45,12,ES_AUTOHSCROLL | ES_NUMBER
+    LTEXT           "&Hide items matching these masks (for example node_modules;.git;*.obj):",IDT_TREE_EXCLUDE,1,92,295,16
+    EDITTEXT        IDC_TREE_EXCLUDE,1,109,295,12,ES_AUTOHSCROLL
+    CONTROL         "Show e&xcluded items anyway",IDC_TREE_SHOWEXCLUDED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,1,126,290,12
 END
 
 IDD_CFGPAGE_KEYBOARD DIALOGEX 67, 23, 299, 231

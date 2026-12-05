@@ -2844,8 +2844,8 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                 if (Configuration.ConfigVersion < 13 && !value) // conversion: the Detailed view was stored as FALSE
                     value = 2;
                 DWORD treeValue = 0; // feature 454: "View Type" says Detailed while Tree is chosen
-                if (GetValue(actKey, PANEL_TREE_REG, REG_DWORD, &treeValue, sizeof(DWORD)) && treeValue == 1)
-                    value = 0;
+                BOOL treeFound = GetValue(actKey, PANEL_TREE_REG, REG_DWORD, &treeValue, sizeof(DWORD));
+                value = SalTreeStoredView(value, treeFound, treeValue);
                 panel->SelectViewTemplate(value, FALSE, FALSE, VALID_DATA_ALL, FALSE, TRUE);
             }
             {
@@ -2930,8 +2930,11 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                     GetValue(tabKey, PANEL_PATH_REG, REG_SZ, rec.Location, SAL_TAB_LOCATION_MAX);
                     if (GetValue(tabKey, PANEL_VIEW_REG, REG_DWORD, &value, sizeof(DWORD)))
                         rec.ViewTemplateIndex = value;
-                    if (GetValue(tabKey, PANEL_TREE_REG, REG_DWORD, &value, sizeof(DWORD)) && value == 1)
-                        rec.ViewTemplateIndex = 0; // feature 454
+                    {
+                        DWORD tabTree = 0; // feature 454: "Tree" 1 counts only with "View Type" 2
+                        BOOL tabTreeFound = GetValue(tabKey, PANEL_TREE_REG, REG_DWORD, &tabTree, sizeof(DWORD));
+                        rec.ViewTemplateIndex = (int)SalTreeStoredView((DWORD)rec.ViewTemplateIndex, tabTreeFound, tabTree);
+                    }
                     char* tabTreeState = (char*)malloc(SAL_TREE_STATE_MAX + 1);
                     if (tabTreeState != NULL &&
                         !GetValue(tabKey, PANEL_TREESTATE_REG, REG_SZ, tabTreeState, SAL_TREE_STATE_MAX + 1))

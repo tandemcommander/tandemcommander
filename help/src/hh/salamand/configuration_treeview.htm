@@ -1,0 +1,60 @@
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<title>Tree View configuration</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Tandem Commander: Dialog Boxes: Configuration</div>
+<div class="page">
+<h1>Tree View</h1>
+
+<p>Settings of the <a href="environment_treeview.htm">Tree view</a> of the panels (Alt+1). They
+apply to both panels and to every tab at once.</p>
+
+<h4>Dialog Box Options</h4>
+<dl>
+<dt><i>Indentation per level</i></dt>
+<dd>How far each level of the tree is indented, in characters of the panel font: 1 to 12, 4 by
+default. The arrows of the folders and the icons keep their place within the indentation.</dd>
+
+<dt><i>Show indent guides</i></dt>
+<dd>Draws a thin vertical line for each level, so you can see which items belong to which
+folder. On by default.</dd>
+
+<dt><i>Remember expanded folders</i></dt>
+<dd>Each panel and each tab remembers which folders were expanded and which item had the focus,
+for its last 10 roots: when you come back to a root, the tree looks as you left it, also after a
+restart. They are saved only with <i>Save history</i> on (see
+<a href="configuration_history.htm">History</a>), and <i>Clear History</i> removes them. Turned off,
+every root opens with its folders collapsed. On by default.</dd>
+
+<dt><i>Expanding all subfolders stops after</i></dt>
+<dd>The most items Alt+Shift+Right (expand with all subfolders) adds before it stops: 100 to
+100000, 5000 by default. The panel then says that the tree is not fully expanded; the folders
+expanded so far stay expanded.</dd>
+
+<dt><i>Hide items matching these masks</i></dt>
+<dd>Folders and files whose names match one of these masks are not shown in the tree, for example
+<code>node_modules;.git;*.obj</code> (masks are separated by semicolons, as in the other mask
+fields). Empty by default: nothing is hidden. Other views are not affected.</dd>
+
+<dt><i>Show excluded items anyway</i></dt>
+<dd>Shows the items the masks hide, without changing the masks. The same switch is <i>Show Excluded
+Items in Tree</i> in the list of views of the <i>Left</i> and <i>Right</i> menus, while masks are
+set.</dd>
+</dl>
+
+<h4>See Also</h4>
+<p><a href="environment_treeview.htm">Tree View</a></p>
+<p><a href="configuration_history.htm">Configuration/History</a></p>
+
+</div>
+<div class="footer">&#169; 2026 Pavel Stupka</div>
+</div>
+</body>
+</html>

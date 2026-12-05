@@ -1365,7 +1365,15 @@ void CMainWindow::FillViewModeMenu(CMenuPopup* popup, int firstIndex, int type)
         sep.Type = MENU_TYPE_SEPARATOR;
         popup->InsertItem(firstIndex++, TRUE, &sep);
         mii.Type = MENU_TYPE_STRING;
-        mii.String = LoadStr(IDS_TREE_SETROOT);
+        char setRoot[200];
+        lstrcpyn(setRoot, LoadStr(IDS_TREE_SETROOT), _countof(setRoot));
+        if (SalTabKeysBrowserLike(Configuration.PanelTabs, Configuration.PanelTabsBrowserKeys))
+        {
+            char* tab = strchr(setRoot, '\t'); // feature 312: Ctrl+PgDn is Next Tab then - no key shown
+            if (tab != NULL)
+                *tab = 0;
+        }
+        mii.String = setRoot;
         mii.ID = type == 1 ? CM_LEFT_TREESETROOT : type == 2 ? CM_RIGHT_TREESETROOT : CM_ACTIVE_TREESETROOT;
         int caret = panel->GetCaretIndex();
         BOOL folderRow = panel->IsTreeActive() && caret >= 0 && caret < panel->Dirs->Count &&

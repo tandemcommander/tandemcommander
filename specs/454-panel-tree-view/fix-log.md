@@ -118,3 +118,131 @@ never guessed), `TreeTargetFolder` (FR-033), `TreeSetNextFocusName`, `TreeSetNex
   of the 8.3 name.
 - Probe rows R19-R26 added (F7 on a file and on a collapsed folder, rename, F5 to a plain name, F5 / F6
   to the other panel, F8, F8 after an Insert in two folders).
+
+### 2026-12-05 - re-root, archive return, packers, measurement runs 4-7
+
+- **Probe run 4** (13 PASS then PROBE ERROR): after R13 the probe's `Do-ChangeDir $Root` only
+  revealed `root` inside the new tree (the correct FR-021 effect), so the next rows ran in the wrong
+  root. Found: FR-019 had no command - Ctrl+PgDn only. Added *Set as Tree Root*
+  (`CM_ACTIVE/LEFT/RIGHT_TREESETROOT` 2955-2957, `IDS_TREE_SETROOT`) at the end of the list of views
+  (View-mode menus of Left / Right and the Views button); grayed unless the panel is a tree with a
+  folder row focused. `TreeSetRootAt` sets `Rerooting` around its `ChangePathToDisk`, so a folder below
+  the root re-roots instead of being revealed. R13 now ends with the command (R13b), R13c checks that
+  Change Directory below the root reveals.
+- `AcceptChangeOnPathNotification`: a tree refreshes on a change anywhere below its root (the
+  recursive watch reports the changed folder, not the root); the drive-root case `C:\` is handled.
+- Archive / plug-in FS targets of F5 / F6 (`fileswn8.cpp`) and Alt+F5 / Alt+F9 (`fileswn7.cpp`):
+  `CTreeCommandProjection` gives shallow copies named by own names and the items' folder; it rewrites
+  `data->Indexes`, so callers project a copy (`std::vector<int>`). `ScanMoveSelectionForDirLinks`,
+  `PackArchiveIsSelectedSource` and `SetWorkPath` take the projected folder.
+- **Probe run 5**: 28 PASS. Rows R27-R29 added (pack a nested file, archive round trip, too deep).
+- **Probe run 6**: R28 FAIL - after Enter on the archive and Backspace at its top, the panel came back
+  in `root\src\lib` as a new root, not in `root` with `src\lib\util2.zip` focused. Cause: entering the
+  archive reads it through `ReadDirectory`, whose `TreeBeforeRead` / `TreeSyncTemplate` replaced
+  `CurrentRoot` with the archive's path before `TreeReturnRoot` could use it. Fix: `TreeSyncTemplate`
+  keeps the tree's root in `LeftRoot` when the panel leaves the disk; `TreeReturnRoot` uses it and the
+  disk clears it.
+- **Probe run 7**: 31 PASS, 0 not PASS, registry restored identical (SHA-256 7ADAFD51...).
+- Checkpoint commit `8b1e8db4`; review round 1 started on it (three refute-first reviewers: command
+  data safety, tree core, configuration / persistence / compatibility).
+- Found while writing the help: with *Browser-like tab shortcuts* (312) Ctrl+PgDn is Next Tab, but
+  the new menu item showed `Ctrl+PgDn` and `IDS_TREE_TOODEEP` told the user to press it (severity 2).
+  The menu item drops its key text in that mode (as the 312 menus do); the message names the command.
+- Help: `environment_treeview.htm`, `configuration_treeview.htm` (contents, index, aliases
+  `IDD_CFGPAGE_TREEVIEW`, `CM_*_TREESETROOT`), Alt+1 in `environment_selview.htm`. `PRIVACY.md`
+  *Settings and history*: what the tree stores, under which switches, *Clear History*. CHANGELOG entry.
+- Shell context menu *Paste* on a folder row (`shellsup.cpp`): the target was built with `strcpy`
+  from `GetPath()` + the row's Name (in a tree a relative name up to 780 bytes) with no length check
+  (severity 4, found by fork 1). Now `SalPathAppend` into the `SAL_MAX_PATH_UTF8` buffer; a path that
+  does not fit is refused with `IDS_TOOLONGPATH`, the paste is not run.
+- spec.md *Assumptions*: D2, D3, D10 recorded (T002).
+
+### 2026-12-05 - review round 1, reviewer C (configuration, persistence, compatibility)
+
+No blocking defect. Findings and what was done:
+
+1. Menu mnemonics (severity 4): `&Tree` took Alt+L, T from `&Tabs`, `Set as Tree &Root` took
+   Alt+L, R from `&Refresh` (the menu runs an item at once only for a unique letter). Free letters in
+   Left / Right: A J K N P Q U V Z. `IDS_TREE_VIEW` is now `Tree` without a letter (Alt+1 is its key),
+   `IDS_TREE_SETROOT` `Set &as Tree Root`.
+2. A stale panel-level `Tree` = 1 (left by 0.4.0, which rewrites `View Type` but not `Tree`) turned a
+   Brief view chosen in 0.4.0 back into Tree (severity 3). New pure rule `SalTreeStoredView` - `Tree` 1
+   counts only with `View Type` 2 - used for the panel and for the tabs; 6 saltests checks.
+3. *Clear History* could restore a remembered expansion through the rescue path change and save it
+   again (severity 3): `OnClearHistory` clears both panels' tree memory before the rescue change too.
+4. PRIVACY.md, 6. help mapping: done in this session (see above). 5. translations: T039, still open.
+7. `EM_LIMITTEXT` of the two number fields was overridden by `ti.EditLine` (severity 1): sent after it.
+8. Labels likely cut in translations (severity 2): the page is laid out with each label on its own
+   full-width line and its field below; the masks label is two lines high.
+- Note: the `SetViewMode(VIEW_MODE_TREE)` comment said a disk tree; it runs only for panels with
+  plug-in data - comment corrected.
+
+Build: BUILD SUCCEEDED, saltests 289163 checks, 0 failed.
+
+### 2026-12-05 - review round 1, reviewer A (command data safety)
+
+No command acts on a same-named item in another folder through the main routes; no overflow, no cut
+path. Findings and what was done:
+
+1. 8.3 fallback looked in the root (severity 5): View / Edit replaced the whole relative name with the
+   DOS name (`root\LONGNA~1.TXT` instead of `root\src\LONGNA~1.TXT`); another file of the root with that
+   8.3 name could be opened, edited or run. View / Edit keep the folder part (`dosSkip`); Execute (Enter)
+   skips the fallback for a tree row (the long name then opens in its own folder; names are WTF-8, the
+   fallback is a legacy of code-page names).
+2. Copy / Move / Convert filter masks matched the relative name (severity 4: `temp*` missed
+   `src\temp1.txt`, the excluded file was moved). `BuildScriptMain` matches the own name
+   (`TreeDisplayData`).
+3. A drop on a plain file row went to the focused folder (severity 4). It now goes into the file's
+   folder (`treeFileRow` in `GetCurrentDir`); help updated.
+4. Plug-in commands worked on the focused root item while the selection lay in a nested folder
+   (severity 3). `GetPanelSelection` returns FALSE then (nothing to work with for the plug-in).
+5. `CallPluginOperationFromDisk` was not projected (severity 2): now `CTreeCommandProjection`.
+- Minor: the shell menu on items of more folders said "path too long" - now `IDS_TREE_MOREFOLDERS`;
+  dead helpers `TreeCommandAtRoot`, `TreeScopeFolder` removed. Not changed: the F5 / F6 default target
+  falls back to the other tree's root when its focused folder does not fit (severity 1, the dialog shows
+  it); going to a folder below the root by path focuses that folder (FR-021 by design), so Select All
+  then selects in the folder above it (F8 still asks).
+
+Build: BUILD SUCCEEDED, saltests 289163 / 0 failed, encoding TOTAL: 0.
+
+### 2026-12-05 - review round 1, reviewer B (tree core)
+
+No crash, no data loss. Findings and what was done:
+
+1. The icon reader could read freed names after a collapse (severity 5): the visible-items arrays
+   still pointed to names `TreeRemoveUnder` freed, and the reader was woken before they were
+   invalidated. `TreeRemoveUnder` invalidates both arrays first (as `ReadDirectory` does).
+2. Recursive expansion scanned all folders per queued folder - O(folders x dirs) (severity 4). The
+   children read now are the tail of `Dirs` (sorted only after the loop); the ones listed before come
+   from a parent -> children map built once.
+3. Refresh storms from the recursive watch (severity 4): after a refresh of a tree that watches its
+   subtree the snooper pauses `REFRESH_PAUSE_TREE` (1000 ms) instead of 200 ms - a busy subtree
+   refreshes the tree at most about once a second. The first change still shows at once (R14 0.5 s);
+   the pause is the snooper's one, so the other panel's next refresh may wait up to 1 s too.
+4. Quick search Home / End / PgUp / PgDn used item order (severity 3): Home / End start at the first /
+   last row, the page is counted in rows. Probe R30 (End = `README.md`, Home = `src\app\README.md`).
+5. `SetCaretIndex` compared items with rows in its no-flicker scroll test (severity 2): rows.
+6. Expanding an empty folder did not start the recursive watch (severity 3): `SnoopTreeWatch` on any
+   successful expansion.
+7. A vanished focused row handed the focus to an item of another folder (severity 3): the refresh
+   focuses the nearest folder above it that is still listed.
+8. The remembered focus was stored but never read (severity 3, FR-022): `TreeRestoreState` keeps it,
+   `CommonRefresh` focuses it when the caller asks for no other row. Probe R31 then still FAILED (focus
+   `..`): measured with a temporary trace - `TreeBeforeRead` saw `FocusedIndex` 10 but no item, because
+   `ChangePathToDisk` sets the old listing aside before `ReadDirectory`; the stored focus was always
+   empty. `ChangePathToDisk` now calls `TreeCaptureState` before it leaves a tree's root (the listing
+   is still there). R31 PASS (negative control: FAIL in runs 9-13).
+9. A stale Esc could drop the expansion on a refresh (severity 3): only an Esc held now counts (0x8000).
+10. A stale "known empty" mark could hide a chevron (severity 2-3): cleared at the start of every
+    re-read of the expanded folders and with collapse-all.
+11. `TreeReveal` had a byte-length guard before a case-insensitive compare (rule 092, severity 2):
+    removed; the next separator is taken after the listing's spelling.
+12. Overlay priority compared item indexes with a row range (severity 2): in a tree the visible-items
+    array keeps the sorted item indexes of its rows (`ArrItems`), `ArrContainsIndex` searches them.
+13. Selecting items one by one was O(N) each (severity 2): `TreeConfineSelection` skips the scan when
+    the item selected last is still selected in the same folder (the selection is in one folder).
+14. `QFApply`'s tree branch did not check the map allocation (severity 1-2): it runs only with `ok`.
+15. Not changed: an expand / collapse re-measures all rows through `RefreshListBox` - the same cost as a
+    refresh of a classic listing of that size.
+
+Probe run 15: 33 PASS, 0 not PASS, registry identical. Build OK, saltests 289163 / 0, encoding 0.

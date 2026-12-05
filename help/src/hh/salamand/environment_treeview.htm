@@ -1,0 +1,96 @@
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<title>Tree View</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Tandem Commander: Working with Windows and Panels</div>
+<div class="page">
+<h1>Tree View</h1>
+
+<p>The Tree view (Alt+1) shows the folder of the panel as an expandable tree, the way the
+explorer of a project looks in a development environment: the folder's own folders and files,
+and under each expanded folder its content, indented by one level. The folder the tree shows is
+its <i>root</i>; the title, the directory line and the history keep showing the root while you
+expand and collapse folders below it. The information line below the panel shows the focused
+item's path relative to the root.</p>
+
+<p>Choose it with Alt+1, in the menus <i>Left</i> and <i>Right</i> (the list of views), with the
+Views button of a toolbar or by turning the mouse wheel with Alt held. The panel remembers it like
+the other views, also in each tab and after a restart. In an archive or on a plugin file system
+(FTP, registry, ...) the panel shows the Detailed view and returns to the tree when you come back
+to a disk.</p>
+
+<h4>Expanding and collapsing</h4>
+<dl>
+<dt>Right</dt>
+<dd>Expands the focused folder; on an expanded folder moves to its first item.</dd>
+<dt>Left</dt>
+<dd>Collapses the focused folder; on a collapsed folder or a file moves to the folder above it.</dd>
+<dt>Enter, double-click, a click on the arrow</dt>
+<dd>Expands or collapses a folder. Enter on a file opens it as in the other views; Enter on an
+archive opens the archive.</dd>
+<dt>Alt+Shift+Right, Alt+click on the arrow</dt>
+<dd>Expands the folder with all its subfolders. It stops after the number of items set on the
+<a href="configuration_treeview.htm">Tree View</a> page and says that the tree is not fully
+expanded; Esc stops it at any time. Links to folders (junctions, symbolic links) are expanded only
+when you expand them yourself.</dd>
+<dt>Alt+Shift+Left</dt>
+<dd>Collapses the folder and everything below it; on an item directly under the root it collapses
+the whole tree.</dd>
+</dl>
+
+<p>A folder that cannot be read (for example access is denied), a link that leads back to a
+folder above it, and a folder so deep below the root that its names would be too long are marked
+and not expanded; focus the folder and the information line says why. Nothing is ever cut.</p>
+
+<h4>The root</h4>
+<dl>
+<dt>Ctrl+PgDn, <i>Set as Tree Root</i></dt>
+<dd>Makes the focused folder the root (the command is in the list of views of the <i>Left</i> and
+<i>Right</i> menus and of the Views button). With <i>Browser-like tab shortcuts</i> on (see
+<a href="configuration_tabs.htm">Tabs</a>) Ctrl+PgDn and Ctrl+PgUp switch tabs; use the command and
+Backspace then.</dd>
+<dt>Backspace, Ctrl+PgUp</dt>
+<dd>Move the focus to the folder above the focused item; on an item directly under the root they go
+one level up and make the folder above the root the new root, with the old root expanded and
+focused.</dd>
+<dt>Going to a folder</dt>
+<dd>Change Directory, a hot path, the history or Find going to a folder or file below the root
+expand the folders down to it and focus it; the root stays. A folder outside the root becomes the
+new root. Alt+Left returns to the previous root with its expanded folders.</dd>
+</dl>
+<p>Each panel and each tab remembers the expanded folders and the focused item for its last 10
+roots (see <a href="configuration_treeview.htm">Tree View</a>, <i>Remember expanded folders</i>).</p>
+
+<h4>Selecting and working with items</h4>
+<p>Every command works on the items you see, at their own place: F3, F4, F5, F6, F8, Shift+F6,
+attributes, packing, the context menu, the clipboard and drag and drop act on the selected items
+or the focused one in the folder they are in. The selection is always in one folder: selecting an
+item in another folder clears the previous selection, and Shift+arrows do not select beyond the
+folder where you started.</p>
+<p>New folders (F7) and new files (Shift+F4) are created in the focused folder, or in the focused
+file's folder; the dialog names that folder, and a collapsed folder opens to show the new item.
+Pasted items and items dropped onto empty space go there too; items dropped onto a folder go into
+that folder, items dropped onto a file into that file's folder. When the other panel shows a tree, F5 and F6 offer the folder focused there.</p>
+<p>Quick search looks for the names of the items the tree shows and keeps the folders above a
+match visible. The command line works in the root; Ctrl+Enter inserts the focused item's path
+relative to the root. Compare Directories is not available while a panel shows a tree. Plugins see
+only the items directly under the root.</p>
+<p>Changes on the disk appear by themselves in the root and in every expanded folder.</p>
+
+<h4>See Also</h4>
+<p><a href="environment_selview.htm">Selecting Current View</a></p>
+<p><a href="configuration_treeview.htm">Configuration/Tree View</a></p>
+<p><a href="shortcuts_keyboard.htm">Keyboard Shortcuts</a></p>
+
+</div>
+<div class="footer">&#169; 2026 Pavel Stupka</div>
+</div>
+</body>
+</html>

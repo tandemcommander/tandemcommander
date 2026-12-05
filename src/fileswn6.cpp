@@ -1771,7 +1771,8 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
             }
             else
             {
-                if (filterCriteria == NULL || filterCriteria->AgreeMasksAndAdvanced(oneFile))
+                CFileData maskTmp; // feature 454: the masks match the item's own name, not the relative one
+                if (filterCriteria == NULL || filterCriteria->AgreeMasksAndAdvanced(TreeDisplayData(oneFile, &maskTmp)))
                 {
                     if (!BuildScriptFile(script, type, sourcePath, sourceSupADS, targetPath,
                                          targetPathState, targetSupADS, targetIsFAT32, mask,

@@ -3364,12 +3364,6 @@ CCfgPageTreeView::CCfgPageTreeView()
 void CCfgPageTreeView::Transfer(CTransferInfo& ti)
 {
     CALL_STACK_MESSAGE1("CCfgPageTreeView::Transfer()");
-    if (ti.Type == ttDataToWindow)
-    {
-        SendDlgItemMessage(HWindow, IDC_TREE_INDENT, EM_LIMITTEXT, 2, 0);
-        SendDlgItemMessage(HWindow, IDC_TREE_LIMIT, EM_LIMITTEXT, 6, 0);
-        SendDlgItemMessage(HWindow, IDC_TREE_EXCLUDE, EM_LIMITTEXT, MAX_PATH - 1, 0);
-    }
     ti.EditLine(IDC_TREE_INDENT, Configuration.TreeIndentChars);
     ti.CheckBox(IDC_TREE_GUIDES, Configuration.TreeIndentGuides);
     ti.CheckBox(IDC_TREE_REMEMBER, Configuration.TreeRememberExpansion);
@@ -3388,6 +3382,13 @@ void CCfgPageTreeView::Transfer(CTransferInfo& ti)
         Configuration.TreeExpandLimit = SalTreeClampLimit(Configuration.TreeExpandLimit);
     }
     ti.CheckBox(IDC_TREE_SHOWEXCLUDED, Configuration.TreeShowExcluded);
+    if (ti.Type == ttDataToWindow)
+    {
+        // after ti.EditLine, which sets its own limit (15 characters for a number)
+        SendDlgItemMessage(HWindow, IDC_TREE_INDENT, EM_LIMITTEXT, 2, 0);
+        SendDlgItemMessage(HWindow, IDC_TREE_LIMIT, EM_LIMITTEXT, 6, 0);
+        SendDlgItemMessage(HWindow, IDC_TREE_EXCLUDE, EM_LIMITTEXT, MAX_PATH - 1, 0);
+    }
 }
 
 void CCfgPageTreeView::Validate(CTransferInfo& ti)

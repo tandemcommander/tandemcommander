@@ -1718,7 +1718,9 @@ void CSalamanderView::SetViewMode(DWORD viewMode, DWORD validFileData)
     if (viewMode == VIEW_MODE_TREE)
     {
         // feature 454 (FR-004, contract C1): a plug-in never switches a panel into the Tree view;
-        // the current view stays (its columns are set up as asked)
+        // the current view stays (its columns are set up as asked). This runs only for a panel with
+        // plug-in data (an archive or a plug-in FS), which never shows the tree (D2): template 0 there
+        // means "Tree chosen" and the panel shows Detailed
         TRACE_I("CSalamanderView::SetViewMode(): VIEW_MODE_TREE is refused, the view stays");
         Panel->SelectViewTemplate(Panel->GetViewTemplateIndex() == 0 ? 2 : Panel->GetViewTemplateIndex(),
                                   FALSE, TRUE, validFileData);

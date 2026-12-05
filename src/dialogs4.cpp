@@ -4412,6 +4412,13 @@ void CCfgPageHistory::EnableControls()
 
 void CCfgPageHistory::OnClearHistory()
 {
+    // feature 454 (FR-042): the trees forget their remembered roots first, so the rescue path below
+    // cannot bring a remembered expansion back on screen (and into the next save)
+    if (MainWindow->LeftPanel != NULL)
+        MainWindow->LeftPanel->TreeClearHistory();
+    if (MainWindow->RightPanel != NULL)
+        MainWindow->RightPanel->TreeClearHistory();
+
     // set panel paths to fixed (otherwise leaving the path could
     // immediately populate Alt+F12, etc.)
     if (MainWindow->LeftPanel != NULL)

@@ -762,6 +762,10 @@ protected:
 
     int FirstVisibleItem; // index of the first visible item
     int LastVisibleItem;  // index of the last visible item
+    // feature 454: in a tree the visible rows are not a range of items - their item indexes (sorted)
+    int* ArrItems;
+    int ArrItemsCount; // 0 = not a tree: FirstVisibleItem..LastVisibleItem are the items
+    int ArrItemsAllocated;
 
 public:
     CVisibleItemsArray(BOOL surroundArr);
@@ -1750,8 +1754,6 @@ public:
     BOOL TreeOnClick(int item, int x, BOOL alt);
     // the folder (full path) new items go to (FR-033); FALSE = too long (never cut)
     BOOL TreeTargetFolder(char* path, int pathSize);
-    // the one folder of the selection (or of the focused item) as a full path; FALSE = none / too long
-    BOOL TreeScopeFolder(char* path, int pathSize);
     // feature 454 (FR-030): how a command sees the items it acts on (the selection, or the focused
     // item). In a tree every such item is in one folder (FR-032): 'path' receives that folder's full
     // path and '*skip' the bytes of the folder part each item's Name starts with, so that
@@ -1763,8 +1765,8 @@ public:
     int TreeNameSkip(const CFileData* f);
     // the full path of the folder an item is in (the panel path outside a tree); FALSE = too long
     BOOL TreeItemFolder(const CFileData* f, char* path, int pathSize);
-    // TRUE when the items a command acts on are all children of the root (the classic case)
-    BOOL TreeCommandAtRoot();
+    // the remembered focus (a relative name) of the root just read, taken once (FR-022); FALSE = none
+    BOOL TreeTakeRestoredFocus(char* buf, int bufSize);
     // the folder of the items 'selection' (selCount indexes) or 'oneFile' (selCount <= 1 with
     // oneFile set) - TreeCommandFolder for an explicit list; FALSE (after a message to 'parent')
     // when the path is too long or the items are in more folders
