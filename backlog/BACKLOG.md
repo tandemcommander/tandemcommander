@@ -17,7 +17,6 @@ Last triaged: 2026-12-05
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Browse for folder: old light tree dialog, garbled title; cut hint link](items/modern-folder-picker/desc.md) | bug | 4 | panels-ui | 453 |
 
 ## Next
 

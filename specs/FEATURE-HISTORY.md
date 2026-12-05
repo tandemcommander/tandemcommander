@@ -29,7 +29,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
-| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446 |
+| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403 |
@@ -7890,3 +7890,31 @@ a few early ones are out of sequence).
   saltests 288,958 -> 289,012. Reviews: round 1 code + UX (24 findings, highest sev 5, one declined
   as decided by the spec), rounds 2-3 refute-first on the previous fixes (7 + 5 findings, highest sev 3 / 4). Owed to a person: the real
   mouse, help mode, Narrator, 150 % / High Contrast, the glossary of the new strings.
+- 453-modern-folder-picker: *Browse* for a folder (Change Directory, Copy / Move, Find, the drive
+  menu's Network, hot paths, archive update, the plug-ins) opened the old `SHBrowseForFolder` tree -
+  light in the Dark theme, and its title garbled in Czech (the UTF-8 caption went through
+  `SetWindowText` A in `DirectoryBrowse`); Change Directory carried a cut "path hints" hyperlink -
+  now one shared header-only picker `src/common/salfolderpick.h` (`SalPickFolderW`:
+  `IFileOpenDialog` with `FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM`, wide title, the caller's comment
+  as a text line via `IFileDialogCustomize::AddText`, opens in the nearest existing folder of the
+  start text by the pure `SalFolderPickStartW` / `SalFolderPickParentW`) serves the core's
+  `GetTargetDirectory` and the plug-ins' `SplBrowseForFolderU8`; core titles and comments go
+  `LoadStrU8`; the plug-in service takes code-page or UTF-8 text (`SalLegacyToU8Alloc`) and still
+  returns the code page (069); 286 / 121 / 304 (NetHood, whole-or-refused) unchanged; the hint
+  link, control 457 and `IDS_CHANGEDIR_HINT` 13556 removed (bundle kept). Traps: the picker follows
+  the Windows app theme only (the program's Dark theme is its own; no undocumented
+  `SetPreferredAppMode`) - light on a machine with light apps; any thread works through
+  `SalFolderPickDetail::WithCom` (no COM or the implicit MTA: `OleInitialize` for the call; an
+  explicit MTA: a helper STA thread while the caller dispatches - otherwise `Show` waits for ever;
+  the folder-shortcut reading after the picker goes through it too) and a child owner stands for
+  its top-level window; the comment line is the only explanation for Undelete (TEMP on the
+  recovered drive) and UnCAB; Find opens the picker in the look-in field's selection stored at
+  the last focus loss (a probe must focus the field first); in the pick-folders form the folder
+  field is `Edit` 1152 in the dialog, not the name box 1148; the program's popup menu is
+  `PopupMenuClass` (opened by `WM_USER_BUTTON`); in saltests a thread "without COM" is in the
+  implicit MTA (some code holds an MTA). Disabled languages keep the two removed `.slt` rows.
+  From backlog item `modern-folder-picker`. Probe `probe/mfp453_probe.ps1` 7 FAIL -> 8 PASS
+  (find-browse added by review 1); saltests `TestFolderPick453`, `TestFolderPickCom453`,
+  `TestFolderPickShortcut453` (the run: 289,081 checks, 0 failed; negative controls 3, 2, 3 and 1
+  failed); reviews: 4 refute-first rounds, no MUST (SHOULDs: COM on the Find thread, an MTA
+  caller hanging, the lost comment line, two probe rows that proved too little - all fixed).
