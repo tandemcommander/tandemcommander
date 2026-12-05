@@ -442,6 +442,25 @@ static BOOL WriteUserMenuBat(HANDLE file, const CSalBatchText* bat)
     }
 }
 
+// feature 454 (FR-035): an item's folder and its own name for the User Menu - in a tree a row's
+// Name is its path relative to the root, so $(Name), the folder the commands run in and the names
+// of $(ListOfSelectedNames) are the item's folder and own name ($(FullName) = the same file);
+// UMNEXT_ITEM, or UMNEXT_TOOLONG for a path or name that does not fit (never cut)
+static int UMCopyItemPathAndName(CFilesWindow* w, const CFileData* f, char* path, char* name)
+{
+    char* folder = (char*)malloc(SAL_MAX_PATH_UTF8);
+    if (folder == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return UMNEXT_TOOLONG;
+    }
+    BOOL ok = w->TreeItemFolder(f, folder, SAL_MAX_PATH_UTF8) &&
+              SalUMCopyWhole(folder, path, UM_ITEM_TEXT_SIZE) &&
+              SalUMCopyWhole(f->Name + w->TreeNameSkip(f), name, UM_ITEM_TEXT_SIZE); // feature 280
+    free(folder);
+    return ok ? UMNEXT_ITEM : UMNEXT_TOOLONG;
+}
+
 // see description in mainwnd.h
 int GetNextFileFromPanel(int index, char* path, char* name, void* param)
 {
@@ -476,11 +495,10 @@ int GetNextFileFromPanel(int index, char* path, char* name, void* param)
             {
                 name[0] = 0; // for up-dir or for the first item of an empty panel the name will be empty...
             }
-            else // copy the name for others
+            else // copy the name for others (feature 454: its folder and own name)
             {
                 CFileData* f = &((index < data->Window->Dirs->Count) ? data->Window->Dirs->At(index) : data->Window->Files->At(index - data->Window->Dirs->Count));
-                if (!SalUMCopyWhole(f->Name, name, UM_ITEM_TEXT_SIZE)) // feature 280
-                    return UMNEXT_TOOLONG;
+                return UMCopyItemPathAndName(data->Window, f, path, name);
             }
             return UMNEXT_ITEM;
         }
@@ -492,13 +510,9 @@ int GetNextFileFromPanel(int index, char* path, char* name, void* param)
     if (index >= 0 && index < data->Count)
     {
         CFileData* f = &((data->Index[index] < data->Window->Dirs->Count) ? data->Window->Dirs->At(data->Index[index]) : data->Window->Files->At(data->Index[index] - data->Window->Dirs->Count));
-        // feature 280: whole or "too long" (the selection route cut the panel path at 259 bytes)
-        if (!SalUMCopyWhole(data->Window->GetPath(), path, UM_ITEM_TEXT_SIZE) ||
-            !SalUMCopyWhole(f->Name, name, UM_ITEM_TEXT_SIZE))
-        {
-            return UMNEXT_TOOLONG;
-        }
-        return UMNEXT_ITEM;
+        // feature 280: whole or "too long" (the selection route cut the panel path at 259 bytes);
+        // feature 454: the item's folder and own name
+        return UMCopyItemPathAndName(data->Window, f, path, name);
     }
     else
     {

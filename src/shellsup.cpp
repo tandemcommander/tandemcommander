@@ -268,6 +268,26 @@ void DoGetFSToFSDropEffect(const char* srcFSPath, const char* tgtFSPath,
 // GetCurrentDir
 //
 
+// feature 454 (FR-033): the folder a drop goes to in a tree when no folder row takes it - the
+// folder of the row 'index' (an item dropped onto itself: a copy beside it), else (-1: no row
+// marked) the focused folder or the focused file's folder; the panel path outside a tree. NULL =
+// the path does not fit (no target, never cut).
+static const char* TreeDropFolder(CFilesWindow* panel, int index)
+{
+    if (!panel->IsTreeActive())
+        return panel->GetPath();
+    int total = panel->Dirs->Count + panel->Files->Count;
+    BOOL ok;
+    if (index >= 0 && index < total)
+    {
+        const CFileData* f = index < panel->Dirs->Count ? &panel->Dirs->At(index) : &panel->Files->At(index - panel->Dirs->Count);
+        ok = panel->TreeItemFolder(f, panel->DropPath, SAL_MAX_PATH_UTF8);
+    }
+    else
+        ok = panel->TreeTargetFolder(panel->DropPath, SAL_MAX_PATH_UTF8);
+    return ok ? panel->DropPath : NULL;
+}
+
 const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, BOOL& isTgtFile,
                           DWORD keyState, int& tgtType, int srcType)
 {
@@ -470,7 +490,7 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
                     return NULL; // without modifiers, the stop cursor remains (prevents accidental copying into the current directory)
                 if (effect != NULL)
                     *effect &= ~DROPEFFECT_MOVE;
-                return panel->GetPath();
+                return TreeDropFolder(panel, index); // feature 454: in a tree the directory's own folder
             }
         }
 
@@ -527,7 +547,7 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
                         return NULL; // without modifiers, the stop cursor remains (prevents accidental copying into the current directory)
                     if (effect != NULL)
                         *effect &= ~DROPEFFECT_MOVE;
-                    return panel->GetPath();
+                    return TreeDropFolder(panel, index); // feature 454: in a tree the file's own folder
                 }
             }
             char fullName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012): the memcpy below ran before the length check and overran a MAX_PATH buffer
@@ -636,7 +656,9 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
             return NULL; // without modifiers, the stop cursor remains (prevents accidental copying into the current directory)
         *effect &= ~DROPEFFECT_MOVE;
     }
-    return panel->GetPath();
+    // feature 454 (FR-033): in a tree a drop with no row marked (empty space, a plain file row) goes
+    // where new items go - the focused folder, or the focused file's folder
+    return TreeDropFolder(panel, -1);
 }
 
 const char* GetCurrentDirClipboard(POINTL& pt, void* param, DWORD* effect, BOOL rButton,
@@ -882,10 +904,58 @@ const char* EnumFileNames(int index, void* param)
     if (data->Indexes[index] >= 0 &&
         data->Indexes[index] < data->Panel->Dirs->Count + data->Panel->Files->Count)
     {
-        return (data->Indexes[index] < data->Panel->Dirs->Count) ? data->Panel->Dirs->At(data->Indexes[index]).Name : data->Panel->Files->At(data->Indexes[index] - data->Panel->Dirs->Count).Name;
+        CFileData* f = (data->Indexes[index] < data->Panel->Dirs->Count) ? &data->Panel->Dirs->At(data->Indexes[index]) : &data->Panel->Files->At(data->Indexes[index] - data->Panel->Dirs->Count);
+        // feature 454 (FR-030): a tree row's own name - the shell objects are bound to its folder
+        // (ShellItemsFolder), a multi-level name would make a multi-level PIDL
+        return f->Name + data->Panel->TreeNameSkip(f);
     }
     else
         return NULL;
+}
+
+// feature 454 (FR-030): the folder the shell objects of ShellAction are bound to - the folder of
+// the items 'idx' (all in one folder, FR-032) in a tree, the panel path elsewhere; FALSE = the
+// items are not in one folder or the path does not fit (never guessed, never cut)
+static BOOL ShellItemsFolder(CFilesWindow* panel, const int* idx, int cnt, char* path, int pathSize)
+{
+    if (!panel->IsTreeActive())
+    {
+        if ((int)strlen(panel->GetPath()) >= pathSize)
+            return FALSE;
+        lstrcpyn(path, panel->GetPath(), pathSize);
+        return TRUE;
+    }
+    int total = panel->Dirs->Count + panel->Files->Count;
+    const CFileData* first = NULL;
+    for (int i = 0; i < cnt; i++)
+    {
+        if (idx[i] < 0 || idx[i] >= total)
+            return FALSE;
+        const CFileData* f = idx[i] < panel->Dirs->Count ? &panel->Dirs->At(idx[i]) : &panel->Files->At(idx[i] - panel->Dirs->Count);
+        if (first == NULL)
+            first = f;
+        else
+        {
+            int skip = panel->TreeNameSkip(f);
+            if (skip != panel->TreeNameSkip(first) || (skip > 0 && memcmp(f->Name, first->Name, skip) != 0))
+                return FALSE; // byte-equal folder parts: rows of one folder carry its listing's spelling
+        }
+    }
+    if (first == NULL)
+        return FALSE;
+    return panel->TreeItemFolder(first, path, pathSize);
+}
+
+// feature 454 (FR-033): where new items go from the panel's background menu (New, Paste): the
+// focused folder (or the focused file's folder) in a tree, the panel path elsewhere
+static BOOL ShellNewItemsFolder(CFilesWindow* panel, char* path, int pathSize)
+{
+    if (panel->IsTreeActive())
+        return panel->TreeTargetFolder(path, pathSize);
+    if ((int)strlen(panel->GetPath()) >= pathSize)
+        return FALSE;
+    lstrcpyn(path, panel->GetPath(), pathSize);
+    return TRUE;
 }
 
 const char* EnumOneFileName(int index, void* param)
@@ -1423,6 +1493,28 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
     else
         index = -1;
 
+    // feature 454 (FR-030/033): the folder the shell sees - the items' own folder (each item then
+    // goes by its own name, EnumFileNames), or where new items go for the panel's own menu; the
+    // panel path outside a tree
+    char shellPath[SAL_MAX_PATH_UTF8];
+    if (panel->Is(ptDisk))
+    {
+        BOOL folderOk = useSelection ? ShellItemsFolder(panel, (count == 0) ? &index : indexes, (count == 0) ? 1 : count,
+                                                        shellPath, SAL_MAX_PATH_UTF8)
+                                     : ShellNewItemsFolder(panel, shellPath, SAL_MAX_PATH_UTF8);
+        if (!folderOk)
+        {
+            SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
+                          MB_OK | MB_ICONEXCLAMATION);
+            if (indexes != NULL)
+                delete[] (indexes);
+            EndStopRefresh();
+            return;
+        }
+    }
+    else
+        lstrcpyn(shellPath, panel->GetPath(), SAL_MAX_PATH_UTF8);
+
     char targetPath[2 * MAX_PATH];
     targetPath[0] = 0;
     char realDraggedPath[2 * MAX_PATH];
@@ -1840,7 +1932,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 CTmpEnumData data;
                 data.Indexes = (count == 0) ? &index : indexes;
                 data.Panel = panel;
-                IContextMenu2* menu = CreateIContextMenu2(MainWindow->HWindow, panel->GetPath(),
+                IContextMenu2* menu = CreateIContextMenu2(MainWindow->HWindow, shellPath, // feature 454: the items' folder
                                                           (count == 0) ? 1 : count,
                                                           EnumFileNames, &data);
                 if (menu != NULL)
@@ -1860,7 +1952,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                         if (!GetACLUISecurityPageName(pageName, 200))
                             lstrcpy(pageName, "Security"); // if the name could not be retrieved, use the English "Security" and accept that localized versions will quietly not work
                     }
-                    ici.lpDirectory = panel->GetPath();
+                    ici.lpDirectory = shellPath;
                     ici.nShow = SW_SHOWNORMAL;
                     GetLeftTopCornert(&ici.ptInvoke, posByMouse, useSelection, panel);
 
@@ -1902,7 +1994,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 if (longPathClip)
                     clipboardSet = PlaceLongPathSelectionOnClipboard(panel, data.Indexes, (count == 0) ? 1 : count);
                 else
-                    menu = CreateIContextMenu2(MainWindow->HWindow, panel->GetPath(), (count == 0) ? 1 : count,
+                    menu = CreateIContextMenu2(MainWindow->HWindow, shellPath, (count == 0) ? 1 : count,
                                                EnumFileNames, &data);
                 if (menu != NULL || clipboardSet)
                 {
@@ -1915,7 +2007,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                         ici.lpVerb = (action == saCopyToClipboard) ? "copy" : "cut";
                         ici.hwnd = shellExecuteWnd.Create(MainWindow->HWindow, "SEW: ShellAction::copy_cut_clipboard verb=%s", ici.lpVerb);
                         ici.lpParameters = NULL;
-                        ici.lpDirectory = panel->GetPath();
+                        ici.lpDirectory = shellPath;
                         ici.nShow = SW_SHOWNORMAL;
                         ici.dwHotKey = 0;
                         ici.hIcon = 0;
@@ -2008,7 +2100,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
             CTmpEnumData data;
             data.Indexes = (count == 0) ? &index : indexes;
             data.Panel = panel;
-            IDataObject* dataObject = CreateIDataObject(MainWindow->HWindow, panel->GetPath(),
+            IDataObject* dataObject = CreateIDataObject(MainWindow->HWindow, shellPath, // feature 454: the items' folder
                                                         (count == 0) ? 1 : count,
                                                         EnumFileNames, &data);
             CImpIDropSource* dropSource = new CImpIDropSource(FALSE);
@@ -2121,7 +2213,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 if (onlyPanelMenu)
                 {
 #ifndef _WIN64
-                    if (IsWin64RedirectedDir(panel->GetPath(), NULL, TRUE))
+                    if (IsWin64RedirectedDir(shellPath, NULL, TRUE))
                     {
                         SalMessageBox(MainWindow->HWindow, LoadStr(IDS_ERROPENMENUFORW64ALIAS),
                                       LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -2129,7 +2221,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                     else
                     {
 #endif // _WIN64
-                        panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, panel->GetPath());
+                        panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, shellPath);
                         if (panel->ContextMenu != NULL && h != NULL)
                         {
                             // work around a bug in the TortoiseHg shell extension: it has a global variable with mapping of item IDs
@@ -2149,8 +2241,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                             ShellActionAux5(flags, panel, h);
                             alreadyHaveContextMenu = TRUE;
                         }
-                        GetNewOrBackgroundMenu(MainWindow->HWindow, panel->GetPath(), panel->ContextSubmenuNew, 5000, 6000, TRUE);
-                        uncRootPath = IsUNCRootPath(panel->GetPath());
+                        GetNewOrBackgroundMenu(MainWindow->HWindow, shellPath, panel->ContextSubmenuNew, 5000, 6000, TRUE);
+                        uncRootPath = IsUNCRootPath(shellPath);
 #ifndef _WIN64
                     }
 #endif // _WIN64
@@ -2171,7 +2263,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                             CTmpEnumData data;
                             data.Indexes = (count == 0) ? &index : indexes;
                             data.Panel = panel;
-                            panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, panel->GetPath(), (count == 0) ? 1 : count,
+                            panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, shellPath, (count == 0) ? 1 : count,
                                                                      EnumFileNames, &data);
 #ifndef _WIN64
                         }
@@ -2180,7 +2272,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                     else
                     {
 #ifndef _WIN64
-                        if (IsWin64RedirectedDir(panel->GetPath(), NULL, TRUE))
+                        if (IsWin64RedirectedDir(shellPath, NULL, TRUE))
                         {
                             SalMessageBox(MainWindow->HWindow, LoadStr(IDS_ERROPENMENUFORW64ALIAS),
                                           LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -2188,9 +2280,9 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                         else
                         {
 #endif // _WIN64
-                            panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, panel->GetPath());
-                            GetNewOrBackgroundMenu(MainWindow->HWindow, panel->GetPath(), panel->ContextSubmenuNew, 5000, 6000, FALSE);
-                            uncRootPath = IsUNCRootPath(panel->GetPath());
+                            panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, shellPath);
+                            GetNewOrBackgroundMenu(MainWindow->HWindow, shellPath, panel->ContextSubmenuNew, 5000, 6000, FALSE);
+                            uncRootPath = IsUNCRootPath(shellPath);
 #ifndef _WIN64
                         }
 #endif // _WIN64
@@ -2373,10 +2465,10 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                             }
                         }
                         if (cmd == 10000 || cmd == 10001)
-                            strcpy(pastePath, panel->GetPath());
+                            strcpy(pastePath, shellPath);
                         if (cmd < 5000 && stricmp(cmdName, "paste") == 0 && count <= 1)
                         {
-                            if (useSelection) // paste into a subdirectory of panel->GetPath()
+                            if (useSelection) // paste into a subdirectory of shellPath
                             {
                                 int specialIndex;
                                 if (count == 1) // select
@@ -2396,9 +2488,9 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                     cmd = 10000; // the command will be executed elsewhere
                                 }
                             }
-                            else // paste do panel->GetPath()
+                            else // paste do shellPath
                             {
-                                strcpy(pastePath, panel->GetPath());
+                                strcpy(pastePath, shellPath);
                                 cmd = 10000; // the command will be executed elsewhere
                             }
                         }
@@ -2435,8 +2527,8 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                     stricmp(cmdName, "link") != 0)         // not necessary for Create Shortcut
                                 {
                                     char root[MAX_PATH];
-                                    GetRootPath(root, panel->GetPath());
-                                    if (strlen(root) >= strlen(panel->GetPath())) // menu for the whole drive - because of commands like
+                                    GetRootPath(root, shellPath);
+                                    if (strlen(root) >= strlen(shellPath)) // menu for the whole drive - because of commands like
                                     {                                             // for "format..." we must "take our hands off" the media
                                         CFilesWindow* win;
                                         int i;
@@ -2465,21 +2557,21 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                     // feature 014: set the working directory as Unicode; an ANSI cwd with
                                     // non-ANSI characters (e.g. "...\Můj disk\AI") is mis-decoded so Open With
                                     // fails ("The directory name is invalid")
-                                    WCHAR* cwdW = SalU8ToWAlloc(panel->GetPath());
+                                    WCHAR* cwdW = SalU8ToWAlloc(shellPath);
                                     if (cwdW != NULL)
                                     {
                                         SetCurrentDirectoryW(cwdW);
                                         free(cwdW);
                                     }
                                     else
-                                        SetCurrentDirectory(panel->GetPath()); // for files whose names contain spaces: to make Open With work even for Microsoft Paint (under W2K it failed – reported "d:\documents.bmp was not found" for the file "D:\Documents and Settings\petr\My Documents\example.bmp")
+                                        SetCurrentDirectory(shellPath); // for files whose names contain spaces: to make Open With work even for Microsoft Paint (under W2K it failed – reported "d:\documents.bmp was not found" for the file "D:\Documents and Settings\petr\My Documents\example.bmp")
                                 }
 
                                 DWORD disks = GetLogicalDrives();
 
                                 CShellExecuteWnd shellExecuteWnd;
                                 // feature 014: pass the working directory as Unicode (see ExecuteAssociation)
-                                WCHAR* iciDirW = SalU8ToWAlloc(panel->GetPath());
+                                WCHAR* iciDirW = SalU8ToWAlloc(shellPath);
                                 CMINVOKECOMMANDINFOEX ici;
                                 ZeroMemory(&ici, sizeof(CMINVOKECOMMANDINFOEX));
                                 ici.cbSize = sizeof(CMINVOKECOMMANDINFOEX);
@@ -2498,7 +2590,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                     ici.lpVerb = MAKEINTRESOURCE(cmd - 5000);
                                     ici.lpVerbW = (LPCWSTR)MAKEINTRESOURCEW(cmd - 5000);
                                 }
-                                ici.lpDirectory = panel->GetPath();
+                                ici.lpDirectory = shellPath;
                                 ici.lpDirectoryW = iciDirW;
                                 ici.nShow = SW_SHOWNORMAL;
                                 ici.ptInvoke = pt;
@@ -2539,7 +2631,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
 
                                     //---  refresh directories that are not refreshed automatically
                                     // report the change in the current directory and its subdirectories (just to be safe)
-                                    MainWindow->PostChangeOnPathNotification(panel->GetPath(), TRUE);
+                                    MainWindow->PostChangeOnPathNotification(shellPath, TRUE);
                                 }
                                 else
                                 {
@@ -2549,7 +2641,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
 
                                         //---  refresh directories that are not refreshed automatically
                                         // report the change in the current directory (a new file/directory can probably only be created there)
-                                        MainWindow->PostChangeOnPathNotification(panel->GetPath(), FALSE);
+                                        MainWindow->PostChangeOnPathNotification(shellPath, FALSE);
                                     }
                                 }
 

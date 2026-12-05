@@ -1665,6 +1665,17 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     NeedIconOvrRefreshAfterIconsReading = FALSE;
     LastIconOvrRefreshTime = GetTickCount() - ICONOVR_REFRESH_PERIOD;
     IconOvrRefreshTimerSet = FALSE;
+
+    TreeWanted = FALSE; // feature 454
+    Tree = NULL;
+    TreeRowToItem = NULL;
+    TreeItemToRow = NULL;
+    TreeRowsCount = 0;
+    TreeRowsDirs = NULL;
+    TreeRowsFiles = NULL;
+    TreeRowsValid = FALSE;
+    TreeChangingArrays = FALSE;
+    SnoopRecursive = FALSE;
 }
 
 CFilesWindow::~CFilesWindow()
@@ -1672,6 +1683,7 @@ CFilesWindow::~CFilesWindow()
     CALL_STACK_MESSAGE1("CFilesWindow::~CFilesWindow()");
     free(BkgndCheckPath); // feature 372
     BkgndCheckPath = NULL;
+    TreeFree(); // feature 454
 
     if (QFActive) // feature 244: WM_DESTROY ended the view; this only keeps the full listing for the ancestor to free
     {
@@ -2022,10 +2034,17 @@ void CFilesWindow::SelectUnselect(BOOL forceIncludeDirs, BOOL select, BOOL showM
                 start = 0;
             int i = includeDirs ? start : Dirs->Count;
             BOOL changed = FALSE;
+            BOOL tree = IsTreeActive(); // feature 454 (FR-032): the focused row's folder only
+            if (tree && select && TreeConfineSelection(FocusedIndex))
+                changed = TRUE;
             for (; i < count; i++)
             {
                 CFileData* d = (i < dirsCount) ? &Dirs->At(i) : &Files->At(i - dirsCount);
-                if (!showMaskDlg || mask.AgreeMasks(d->Name, i < dirsCount ? NULL : d->Ext)) // in the case of *.* we will not call agree mask
+                if (tree && !TreeInFocusFolder(i))
+                    continue;
+                CFileData treeTmp;
+                CFileData* md = TreeDisplayData(d, &treeTmp); // the mask matches the item's own name
+                if (!showMaskDlg || mask.AgreeMasks(md->Name, i < dirsCount ? NULL : md->Ext)) // in the case of *.* we will not call agree mask
                 {
                     SetSel(select, d);
                     changed = TRUE;
@@ -2067,9 +2086,14 @@ void CFilesWindow::InvertSelection(BOOL forceIncludeDirs)
     int lastIndex = Dirs->Count + Files->Count - 1;
     if (firstIndex <= lastIndex)
     {
+        BOOL tree = IsTreeActive(); // feature 454 (FR-032): the focused row's folder only
+        if (tree)
+            TreeConfineSelection(FocusedIndex);
         int i;
         for (i = firstIndex; i <= lastIndex; i++)
         {
+            if (tree && !TreeInFocusFolder(i))
+                continue;
             CFileData* item = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
             SetSel(item->Selected != 1, item);
         }
@@ -2104,6 +2128,12 @@ void CFilesWindow::SelectUnselectByFocusedItem(BOOL select, BOOL byName)
         }
         int lastIndex = Dirs->Count + Files->Count - 1;
         int lastSelectdCount = SelectedCount;
+        // feature 454 (FR-032): in a tree the focused row's folder only, compared by own names
+        BOOL tree = IsTreeActive();
+        if (tree && select)
+            TreeConfineSelection(FocusedIndex);
+        CFileData focusTmp;
+        focusedItem = TreeDisplayData((CFileData*)focusedItem, &focusTmp);
         const char* focusedStr = byName ? focusedItem->Name : (isDir ? "" : focusedItem->Ext);
         int focusedLen = byName ? (isDir ? focusedItem->NameLen : (int)(focusedItem->Ext - focusedItem->Name)) : (isDir ? 0 : (int)lstrlen(focusedItem->Ext));
         if (!isDir && byName && *focusedItem->Ext != 0)
@@ -2112,7 +2142,11 @@ void CFilesWindow::SelectUnselectByFocusedItem(BOOL select, BOOL byName)
         for (i = firstIndex; i <= lastIndex; i++)
         {
             BOOL itemIsDir = i < Dirs->Count;
-            CFileData* item = itemIsDir ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
+            if (tree && !TreeInFocusFolder(i))
+                continue;
+            CFileData* realItem = itemIsDir ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
+            CFileData itemTmp;
+            CFileData* item = TreeDisplayData(realItem, &itemTmp);
             const char* str = byName ? item->Name : (itemIsDir ? "" : item->Ext);
             int len = byName ? (itemIsDir ? item->NameLen : (int)(item->Ext - item->Name)) : (itemIsDir ? 0 : (int)lstrlen(item->Ext));
             if (!itemIsDir && byName && *item->Ext != 0)
@@ -2120,7 +2154,7 @@ void CFilesWindow::SelectUnselectByFocusedItem(BOOL select, BOOL byName)
             // feature 092: the same name / the same extension by the file system's rule (the
             // pieces end at character boundaries, so each is a string of its own)
             if (SalNameEqualOrdinalCI(str, len, focusedStr, focusedLen))
-                SetSel(select, item);
+                SetSel(select, realItem);
         }
         if (SelectedCount != lastSelectdCount)
         {
@@ -2154,7 +2188,7 @@ void CFilesWindow::StoreGlobalSelection()
                 {
                     CFileData* f = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
                     if (f->Selected)
-                        size += f->NameLen + 2; // nameCRLF
+                        size += f->NameLen - TreeNameSkip(f) + 2; // nameCRLF (feature 454: the own name)
                 }
                 if (size > 0)
                 {
@@ -2167,8 +2201,11 @@ void CFilesWindow::StoreGlobalSelection()
                             CFileData* f = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
                             if (f->Selected)
                             {
-                                memcpy(p, f->Name, f->NameLen);
-                                p += f->NameLen;
+                                // feature 454 (FR-032): the own name - a selection is in one folder and
+                                // is restored there by its own names
+                                int skip = TreeNameSkip(f);
+                                memcpy(p, f->Name + skip, f->NameLen - skip);
+                                p += f->NameLen - skip;
                                 memcpy(p, "\r\n", 2);
                                 p += 2;
                             }
@@ -2191,7 +2228,8 @@ void CFilesWindow::StoreGlobalSelection()
                     CFileData* f = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
                     if (f->Selected)
                     {
-                        if (!GlobalSelection.Add(i < Dirs->Count, f->Name))
+                        // feature 454 (FR-032): the own name (see the clipboard above)
+                        if (!GlobalSelection.Add(i < Dirs->Count, f->Name + TreeNameSkip(f)))
                             break; // low memory
                     }
                 }
@@ -2240,17 +2278,26 @@ void CFilesWindow::RestoreGlobalSelection()
                 CFileData* file = isDir ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
                 if (clipboard)
                     isDir = FALSE; // when using the clipboard everything is in Files
+                // feature 454 (FR-032): in a tree only the rows of the focused row's folder, by their
+                // own names; the rest is deselected (a selection stays in one folder); ".." never
+                if (IsTreeActive() && (!TreeInFocusFolder(i) || (i < Dirs->Count && strcmp(file->Name, "..") == 0)))
+                {
+                    if (file->Selected)
+                        SetSel(FALSE, file);
+                    continue;
+                }
+                const char* ownName = file->Name + TreeNameSkip(file);
                 switch (operation)
                 {
                 case lsoCOPY:
                 {
-                    SetSel(selection->Contains(isDir, file->Name), file);
+                    SetSel(selection->Contains(isDir, ownName), file);
                     break;
                 }
 
                 case lsoOR:
                 {
-                    if (selection->Contains(isDir, file->Name))
+                    if (selection->Contains(isDir, ownName))
                         SetSel(TRUE, file);
                     break;
                 }
@@ -2258,13 +2305,13 @@ void CFilesWindow::RestoreGlobalSelection()
                 case lsoDIFF:
                 {
                     if (file->Selected)
-                        SetSel(!selection->Contains(isDir, file->Name), file);
+                        SetSel(!selection->Contains(isDir, ownName), file);
                     break;
                 }
 
                 case lsoAND:
                 {
-                    SetSel(file->Selected && selection->Contains(isDir, file->Name), file);
+                    SetSel(file->Selected && selection->Contains(isDir, ownName), file);
                     break;
                 }
 
@@ -2329,6 +2376,22 @@ void CFilesWindow::Reselect()
 void CFilesWindow::ShowHideNames(int mode)
 {
     BOOL refreshPanel = FALSE;
+    // feature 454: the hidden names are own names matched while the root is read; a nested tree row
+    // is never read there - hiding a selection of a nested folder (by selected or by unselected
+    // names) is refused instead of hiding the root's items of the same names
+    if ((mode == 1 || mode == 2) && IsTreeActive())
+    {
+        int totalCount = Files->Count + Dirs->Count;
+        for (int i = 0; i < totalCount; i++)
+        {
+            CFileData* f = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
+            if (f->Selected && TreeNameSkip(f) != 0)
+            {
+                MessageBeep(MB_ICONEXCLAMATION);
+                return;
+            }
+        }
+    }
     switch (mode)
     {
     case 0: // show all
@@ -2377,7 +2440,7 @@ void CFilesWindow::ShowHideNames(int mode)
         {
             BOOL isDir = i < Dirs->Count;
             CFileData* f = (isDir) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
-            if (!f->Selected)
+            if (!f->Selected && TreeNameSkip(f) == 0) // feature 454: the root's items only (see above)
             {
                 if (!HiddenNames.Add(isDir, f->Name))
                     break; // low memory, we will not continue

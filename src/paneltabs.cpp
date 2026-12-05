@@ -27,6 +27,7 @@ CPanelTab::CPanelTab()
     IconKind = SAL_TAB_KIND_UNKNOWN;
     IconDriveType = 0;
     IconPluginIndex = -1;
+    TreeState = NULL;
 }
 
 CPanelTab::CPanelTab(const CSalTabRecord& rec)
@@ -39,12 +40,14 @@ CPanelTab::CPanelTab(const CSalTabRecord& rec)
     IconKind = SAL_TAB_KIND_UNKNOWN;
     IconDriveType = 0;
     IconPluginIndex = -1;
+    TreeState = NULL;
 }
 
 CPanelTab::~CPanelTab()
 {
     if (PathHistory != NULL)
         delete PathHistory;
+    free(TreeState);
 }
 
 void CPanelTab::ResetSession()
@@ -268,7 +271,8 @@ void CFilesWindow::CaptureActiveTab()
         if (index >= 0 && index < total)
         {
             CFileData* f = (index < Dirs->Count) ? &Dirs->At(index) : &Files->At(index - Dirs->Count);
-            lstrcpyn(tab->FocusName, f->Name, SAL_FIND_NAME_U8);
+            if (f->NameLen < SAL_FIND_NAME_U8) // feature 454: a tree row's relative name may be longer - never cut
+                lstrcpyn(tab->FocusName, f->Name, SAL_FIND_NAME_U8);
         }
         tab->TopIndex = QFActive ? -1 : ListBox->GetTopIndex();
         if (GetViewMode() == vmDetailed)
@@ -293,6 +297,8 @@ void CFilesWindow::CaptureActiveTab()
     }
     tab->TopIndexMem = TopIndexMem;
     tab->UserWorkedOnThisPath = UserWorkedOnThisPath;
+    free(tab->TreeState); // feature 454: the tab's tree roots (expansion and focus of each)
+    tab->TreeState = TreeSerializeMemory();
     ResolveTabIconKind(tab, TRUE); // feature 404: the panel still shows it - an archive or plug-in FS keeps its icon
     if (tab->PathHistory != PathHistory)
         TRACE_E("CFilesWindow::CaptureActiveTab(): the panel history is not the active tab's");
@@ -358,6 +364,7 @@ BOOL CFilesWindow::SwitchToTab(int target)
     // questions) pump messages, and no snooper or plugin refresh may re-enter the
     // panel while its tab bookkeeping is half switched
     BeginStopRefresh();
+    TreeLoadMemory(tab->TreeState); // feature 454: the target tab's tree roots
     int failReason = CHPPFR_SUCCESS;
     BOOL refusedTooLong = FALSE;
     BOOL ok = ChangeDir(tab->Location, tab->TopIndex, tab->FocusName[0] != 0 ? tab->FocusName : NULL,
@@ -376,6 +383,7 @@ BOOL CFilesWindow::SwitchToTab(int target)
         PathHistory = oldHistory;
         if (viewChanged)
             SelectViewTemplate(oldView, FALSE, FALSE, VALID_DATA_ALL, TRUE, TRUE);
+        TreeLoadMemory(cur->TreeState); // feature 454: the refresh below restores the tree's expansion
         UpdateFilterSymbol();
         DirectoryLineSetText();
         int t1 = MyTimeCounter++; // icons may have gone "temporarily simple"

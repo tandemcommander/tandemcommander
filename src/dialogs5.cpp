@@ -16,6 +16,7 @@
 #include "gui.h"
 #include "menu.h"
 #include "shellib.h"
+#include "saltreeview.h" // feature 454
 
 static char LastSelectedPluginDLLName[MAX_PATH] = {0}; // after reopening Plugins Manager, select the last chosen plugin
 
@@ -3348,6 +3349,83 @@ CCfgPageTabs::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
     }
     return CCommonPropSheetPage::DialogProc(uMsg, wParam, lParam);
+}
+
+//
+// ****************************************************************************
+// CCfgPageTreeView (feature 454)
+//
+
+CCfgPageTreeView::CCfgPageTreeView()
+    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGE_TREEVIEW, IDD_CFGPAGE_TREEVIEW, PSP_USETITLE, NULL)
+{
+}
+
+void CCfgPageTreeView::Transfer(CTransferInfo& ti)
+{
+    CALL_STACK_MESSAGE1("CCfgPageTreeView::Transfer()");
+    if (ti.Type == ttDataToWindow)
+    {
+        SendDlgItemMessage(HWindow, IDC_TREE_INDENT, EM_LIMITTEXT, 2, 0);
+        SendDlgItemMessage(HWindow, IDC_TREE_LIMIT, EM_LIMITTEXT, 6, 0);
+        SendDlgItemMessage(HWindow, IDC_TREE_EXCLUDE, EM_LIMITTEXT, MAX_PATH - 1, 0);
+    }
+    ti.EditLine(IDC_TREE_INDENT, Configuration.TreeIndentChars);
+    ti.CheckBox(IDC_TREE_GUIDES, Configuration.TreeIndentGuides);
+    ti.CheckBox(IDC_TREE_REMEMBER, Configuration.TreeRememberExpansion);
+    ti.EditLine(IDC_TREE_LIMIT, Configuration.TreeExpandLimit);
+    // Validate checked that the masks fit and are well formed
+    ti.EditLine(IDC_TREE_EXCLUDE, Configuration.TreeExcludeMasks.GetWritableMasksString(), MAX_PATH);
+    if (ti.Type == ttDataFromWindow)
+    {
+        int errPos;
+        if (!Configuration.TreeExcludeMasks.PrepareMasks(errPos))
+        {
+            Configuration.TreeExcludeMasks.SetMasksString(""); // never reached (Validate), hides nothing
+            Configuration.TreeExcludeMasks.PrepareMasks(errPos);
+        }
+        Configuration.TreeIndentChars = SalTreeClampIndent(Configuration.TreeIndentChars);
+        Configuration.TreeExpandLimit = SalTreeClampLimit(Configuration.TreeExpandLimit);
+    }
+    ti.CheckBox(IDC_TREE_SHOWEXCLUDED, Configuration.TreeShowExcluded);
+}
+
+void CCfgPageTreeView::Validate(CTransferInfo& ti)
+{
+    CALL_STACK_MESSAGE1("CCfgPageTreeView::Validate()");
+    int value = 0;
+    ti.EditLine(IDC_TREE_INDENT, value);
+    if (ti.IsGood() && (value < SAL_TREE_INDENT_MIN || value > SAL_TREE_INDENT_MAX))
+    {
+        SalMessageBox(HWindow, LoadStr(IDS_TREE_BADINDENT), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        ti.ErrorOn(IDC_TREE_INDENT);
+        return;
+    }
+    value = 0;
+    ti.EditLine(IDC_TREE_LIMIT, value);
+    if (ti.IsGood() && (value < SAL_TREE_LIMIT_MIN || value > SAL_TREE_LIMIT_MAX))
+    {
+        SalMessageBox(HWindow, LoadStr(IDS_TREE_BADLIMIT), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        ti.ErrorOn(IDC_TREE_LIMIT);
+        return;
+    }
+    if (!ti.IsGood())
+        return;
+    // masks whose UTF-8 form does not fit are refused, never stored cut (feature 291)
+    if (!DlgItemTextFitsU8(HWindow, IDC_TREE_EXCLUDE, &ti, MAX_PATH))
+        return;
+    CMaskGroup check;
+    char buf[MAX_PATH];
+    ti.EditLine(IDC_TREE_EXCLUDE, buf, MAX_PATH);
+    check.SetMasksString(buf);
+    int errorPos;
+    if (!check.PrepareMasks(errorPos))
+    {
+        SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SetFocus(GetDlgItem(HWindow, IDC_TREE_EXCLUDE));
+        SendDlgItemMessage(HWindow, IDC_TREE_EXCLUDE, EM_SETSEL, errorPos, errorPos + 1);
+        ti.ErrorOn(IDC_TREE_EXCLUDE);
+    }
 }
 
 //

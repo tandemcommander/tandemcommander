@@ -53,13 +53,17 @@ CColumDataItem* GetStdColumn(int i, BOOL isDisk)
 }
 
 BOOL CFilesWindow::ParsePath(char* path, int& type, BOOL& isDir, char*& secondPart,
-                             const char* errorTitle, char* nextFocus, int* error, int pathBufSize)
+                             const char* errorTitle, char* nextFocus, int* error, int pathBufSize,
+                             const char* relBase)
 {
     CALL_STACK_MESSAGE3("CFilesWindow::ParsePath(%s, , , , %s, ,)", path, errorTitle);
 
     const char* curArchivePath = NULL;
     char curPath[SAL_MAX_PATH_UTF8]; // long-path capable (feature 014); 2*MAX_PATH truncated Unicode long paths -> "too long"/not-found
-    GetGeneralPath(curPath, SAL_MAX_PATH_UTF8);
+    if (relBase != NULL && Is(ptDisk) && strlen(relBase) < SAL_MAX_PATH_UTF8)
+        strcpy(curPath, relBase); // feature 454: the items' own folder in a tree
+    else
+        GetGeneralPath(curPath, SAL_MAX_PATH_UTF8);
     if (Is(ptZIPArchive))
     {
         SalPathAddBackslash(curPath, SAL_MAX_PATH_UTF8);
@@ -122,6 +126,20 @@ BOOL SafeInvokeCommand(IContextMenu2* menu, CMINVOKECOMMANDINFO& ici)
 BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const char* pastePath)
 {
     CALL_STACK_MESSAGE4("CFilesWindow::ClipboardPaste(%d, %d, %s)", onlyLinks, onlyTest, pastePath);
+    // feature 454 (FR-033): in a tree a paste without a given folder goes into the focused folder,
+    // or the focused file's folder; a path that does not fit is refused (never cut, never the root)
+    char treePastePath[SAL_MAX_PATH_UTF8];
+    if (pastePath == NULL && IsTreeActive())
+    {
+        if (!TreeTargetFolder(treePastePath, SAL_MAX_PATH_UTF8))
+        {
+            if (!onlyTest)
+                SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
+                              MB_OK | MB_ICONEXCLAMATION);
+            return FALSE;
+        }
+        pastePath = treePastePath;
+    }
     IDataObject* dataObj;
     BOOL files = FALSE;       // check whether the clipboard data are files at all
     BOOL filesOnClip = FALSE; // check if there is our data on the clipboard for pasting files/directories
@@ -359,7 +377,9 @@ BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const char* pas
             {
                 //        MainWindow->ReleaseMenuNew();  // Windows are not designed for multiple context menus
 
-                IContextMenu2* menu = CreateIContextMenu2(MainWindow->HWindow, GetPath());
+                // feature 454: the shell pastes into the given folder too (it went to the panel path)
+                const char* shellPastePath = pastePath != NULL ? pastePath : GetPath();
+                IContextMenu2* menu = CreateIContextMenu2(MainWindow->HWindow, shellPastePath);
                 if (menu != NULL)
                 {
                     OurClipDataObject = ourClipDataObject;
@@ -373,7 +393,7 @@ BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const char* pas
                     else
                         ici.lpVerb = "paste";
                     ici.lpParameters = NULL;
-                    ici.lpDirectory = GetPath();
+                    ici.lpDirectory = shellPastePath;
                     ici.nShow = SW_SHOWNORMAL;
                     ici.dwHotKey = 0;
                     ici.hIcon = 0;
@@ -403,7 +423,7 @@ BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const char* pas
                 // 1/10 of a second to execute the operation or at least part of it
                 Sleep(100);
                 // announce a change in the target directory and its subdirectories
-                MainWindow->PostChangeOnPathNotification(GetPath(), TRUE);
+                MainWindow->PostChangeOnPathNotification(shellPastePath, TRUE);
                 // post refreshes to both panels (unless they auto-refresh - it won't reach FS panels)
                 if (!MainWindow->LeftPanel->AutomaticRefresh || !MainWindow->RightPanel->AutomaticRefresh)
                 {
@@ -889,6 +909,18 @@ BOOL CFilesWindow::OnLButtonDown(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
         const int index = GetIndex(x, y);
+        if (index >= 0 && index < Dirs->Count + Files->Count && IsTreeActive() &&
+            TreeHitExpander(index, (short)x))
+        {
+            // feature 454 (FR-012, FR-013): a click on a chevron expands or collapses the folder,
+            // Alt+click expands it with its subfolders
+            if (GetFocus() != GetListBoxHWND())
+                MainWindow->FocusPanel(this);
+            SetCaretIndex(index, TRUE);
+            TreeOnClick(index, (short)x, (GetKeyState(VK_MENU) & 0x8000) != 0);
+            *lResult = 0;
+            return TRUE;
+        }
         if (index >= 0 && index < Dirs->Count + Files->Count)
         {
             if ((GetKeyState(VK_CONTROL) & 0x8000) != 0 &&
@@ -1420,7 +1452,8 @@ BOOL CFilesWindow::OnMouseMove(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
         if (x > GetSystemMetrics(SM_CXDRAG) || y > GetSystemMetrics(SM_CYDRAG))
         {
             BeginBoxSelect = 0;
-            if (FilesMap.CreateMap())
+            // feature 454 (D10): a box over rows of several folders would select across folders
+            if (!IsTreeActive() && FilesMap.CreateMap())
             {
                 if (TrackingSingleClick)
                 {
@@ -1756,7 +1789,8 @@ CFilesWindow::CreateDragImage(int cursorX, int cursorY, int& dxHotspot, int& dyH
         {
             iconWidth = 1 + IconSizes[ICONSIZE_16] + 1 + 2;
             CFileData* f = (itemIndex < Dirs->Count) ? &Dirs->At(itemIndex) : &Files->At(itemIndex - Dirs->Count);
-            AlterFileName(buff, f->Name, -1, Configuration.FileNameFormat, 0, itemIndex < Dirs->Count);
+            // feature 454: the row's own name, as the tree shows it
+            AlterFileName(buff, f->Name + TreeNameSkip(f), -1, Configuration.FileNameFormat, 0, itemIndex < Dirs->Count);
             trimWidth = TRUE;
         }
         else
@@ -2140,8 +2174,12 @@ BOOL CFilesWindow::CopyFocusedNameToClipboard(CCopyFocusedNameModeEnum mode)
         if (Is(ptDisk) || Is(ptZIPArchive))
         {
             CFileData* item = (FocusedIndex < Dirs->Count) ? &Dirs->At(FocusedIndex) : &Files->At(FocusedIndex - Dirs->Count);
-            char itemName[SAL_FIND_NAME_U8]; // AlterFileName copies a full name unbounded (feature 027; was MAX_PATH)
-            AlterFileName(itemName, item->Name, -1, Configuration.FileNameFormat, 0, FocusedIndex < Dirs->Count);
+            // feature 454: a tree row's folder part (relative to the panel path) as it is, its own name
+            // formatted as shown
+            char itemName[2 * SAL_FIND_NAME_U8]; // AlterFileName copies a full name unbounded (feature 027; was MAX_PATH)
+            int skip = TreeNameSkip(item);
+            memcpy(itemName, item->Name, skip);
+            AlterFileName(itemName + skip, item->Name + skip, -1, Configuration.FileNameFormat, 0, FocusedIndex < Dirs->Count);
 
             // obtain the current path in the panel
             // feature 097: CopyUNCPathToClipboard works in 2 * MAX_PATH buffers - a location + name
@@ -2161,16 +2199,22 @@ BOOL CFilesWindow::CopyFocusedNameToClipboard(CCopyFocusedNameModeEnum mode)
     CFileData* file = (FocusedIndex < Dirs->Count) ? &Dirs->At(FocusedIndex) : &Files->At(FocusedIndex - Dirs->Count);
     if (Is(ptDisk) || Is(ptZIPArchive) || Is(ptPluginFS) && mode == cfnmShort)
     {
+        // feature 454: a tree row's own name (the name-only mode copies just that); the full mode
+        // puts its folder part (relative to the panel path) in front
+        int skip = TreeNameSkip(file);
         char fileName[SAL_FIND_NAME_U8]; // AlterFileName copies a full name unbounded (feature 027; was MAX_PATH)
-        AlterFileName(fileName, file->Name, -1, Configuration.FileNameFormat, 0, FocusedIndex < Dirs->Count);
+        AlterFileName(fileName, file->Name + skip, -1, Configuration.FileNameFormat, 0, FocusedIndex < Dirs->Count);
         // feature 097: the full name on the heap, whole (it was cut at 519 bytes on its way to the clipboard)
         CSalPathBuf full;
         BOOL ok = TRUE;
         if (mode == cfnmFull && (Is(ptDisk) || Is(ptZIPArchive)))
         {
             CSalHeapString loc;
+            char folderPart[SAL_FIND_NAME_U8];
+            memcpy(folderPart, file->Name, skip > 0 ? skip - 1 : 0);
+            folderPart[skip > 0 ? skip - 1 : 0] = 0;
             ok = loc.Copy("", SAL_TAB_LOCATION_MAX) && GetGeneralPath(loc.Get(), loc.Size()) &&
-                 full.Set(loc.Get()) && full.AppendComponent(fileName);
+                 full.Set(loc.Get()) && (skip == 0 || full.AppendComponent(folderPart)) && full.AppendComponent(fileName);
         }
         else
             ok = full.Set(fileName);

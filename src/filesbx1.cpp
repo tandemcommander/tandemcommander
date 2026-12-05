@@ -239,7 +239,7 @@ void CFilesBox::PaintAllItems(HRGN hUpdateRgn, DWORD drawFlags)
         {
             r.top = y;
             r.bottom = y + ItemHeight;
-            Parent->DrawBriefDetailedItem(HPrivateDC, index, &r, drawFlags);
+            Parent->DrawBriefDetailedItem(HPrivateDC, Parent->TreeItemOfRow(index), &r, drawFlags); // feature 454: rows of a tree
             y += ItemHeight;
             index++;
         }
@@ -520,6 +520,7 @@ BOOL CFilesBox::GetItemRect(int index, RECT* rect)
     {
     case vmDetailed:
     {
+        index = Parent->TreeRowOfItem(index); // feature 454: the item's display row
         rect->left = FilesRect.left;
         rect->right = FilesRect.right;
         rect->top = FilesRect.top + ItemHeight * (index - TopIndex);
@@ -569,6 +570,8 @@ void CFilesBox::EnsureItemVisible(int index, BOOL forcePaint, BOOL scroll, BOOL 
     case vmDetailed:
     {
         // vmDetailed
+        int item = index;                     // feature 454: painted as an item,
+        index = Parent->TreeRowOfItem(index); // positioned as a display row
         int newTopIndex = TopIndex;
         if (index < TopIndex)
             newTopIndex = index;
@@ -612,7 +615,7 @@ void CFilesBox::EnsureItemVisible(int index, BOOL forcePaint, BOOL scroll, BOOL 
             Parent->VisibleItemsArraySurround.RefreshArr(Parent);
         }
         else if (forcePaint)
-            PaintItem(index, selFocChangeOnly ? DRAWFLAG_SELFOC_CHANGE : 0);
+            PaintItem(item, selFocChangeOnly ? DRAWFLAG_SELFOC_CHANGE : 0);
         break;
     }
 
@@ -791,6 +794,7 @@ BOOL CFilesBox::IsItemVisible(int index, BOOL* isFullyVisible)
     case vmDetailed:
     {
         // vmDetailed
+        index = Parent->TreeRowOfItem(index); // feature 454
         if (index < TopIndex)
             return FALSE; // too far up
         else
@@ -860,6 +864,7 @@ int CFilesBox::PredictTopIndex(int index)
     case vmDetailed:
     {
         // vmDetailed
+        index = Parent->TreeRowOfItem(index); // feature 454
         if (index < TopIndex)
             newTopIndex = index;
         else
@@ -923,6 +928,7 @@ void CFilesBox::EnsureItemVisible2(int newTopIndex, int index)
 {
     if (newTopIndex == TopIndex)
         return;
+    index = Parent->TreeRowOfItem(index); // feature 454: the item's display row
 
     // adjust the scrolling area so that it does not contain the selected item
     RECT sRect = FilesRect;
@@ -1931,6 +1937,8 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
         itemIndex = INT_MAX;
     if (nearest && itemIndex >= ItemsCount)
         itemIndex = ItemsCount - 1;
+    if (ViewMode == vmDetailed && itemIndex != INT_MAX)
+        itemIndex = Parent->TreeItemOfRow(itemIndex); // feature 454: the item shown in that row
 
     if (itemIndex != INT_MAX)
     {
@@ -1947,12 +1955,17 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
                 f = &Parent->Dirs->At(itemIndex);
             else
                 f = &Parent->Files->At(itemIndex - Parent->Dirs->Count);
+            // feature 454: a tree row shows its last component after the indentation
+            int treePrefix = Parent->TreePrefixWidth(itemIndex);
+            CFileData treeTmp;
+            f = Parent->TreeDisplayData(f, &treeTmp);
 
-            AlterFileName(formatedFileName, f->Name, -1, Configuration.FileNameFormat, 0, isDir);
+            AlterFileName(formatedFileName, f->Name, f->NameLen, Configuration.FileNameFormat, 0, isDir);
 
             const char* s = formatedFileName;
 
-            int width = IconSizes[ICONSIZE_16] + 2;
+            int width = treePrefix + IconSizes[ICONSIZE_16] + 2;
+            labelR.left += treePrefix;
 
             SIZE sz;
             int len;
@@ -1991,7 +2004,7 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
             HANDLES(ReleaseDC(HWindow, dc));
         SKIP_MES:
 
-            labelR.right = labelR.left + width - IconSizes[ICONSIZE_16] - 2;
+            labelR.right = labelR.left + width - treePrefix - IconSizes[ICONSIZE_16] - 2;
 
             int xPos = x;
             if (ViewMode == vmBrief)

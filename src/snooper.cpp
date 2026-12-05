@@ -584,7 +584,7 @@ void AddDirectory(CFilesWindow* win, const char* path, BOOL registerDevNotificat
         MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, path, -1, wPath, _countof(wPath));
         wPath[_countof(wPath) - 1] = 0;
     }
-    HANDLE h = HANDLES_Q(FindFirstChangeNotificationW(wPath, FALSE,
+    HANDLE h = HANDLES_Q(FindFirstChangeNotificationW(wPath, win->SnoopRecursive, /* feature 454: a tree watches its subtree */
                                                       FILE_NOTIFY_CHANGE_FILE_NAME |
                                                           FILE_NOTIFY_CHANGE_DIR_NAME |
                                                           FILE_NOTIFY_CHANGE_ATTRIBUTES |
@@ -733,7 +733,7 @@ void ChangeDirectory(CFilesWindow* win, const char* newPath, BOOL registerDevNot
                 MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, newPath, -1, wNewPath, _countof(wNewPath));
                 wNewPath[_countof(wNewPath) - 1] = 0;
             }
-            ObjectArray[i] = HANDLES_Q(FindFirstChangeNotificationW(wNewPath, FALSE,
+            ObjectArray[i] = HANDLES_Q(FindFirstChangeNotificationW(wNewPath, win->SnoopRecursive, /* feature 454 */
                                                                     FILE_NOTIFY_CHANGE_FILE_NAME |
                                                                         FILE_NOTIFY_CHANGE_DIR_NAME |
                                                                         FILE_NOTIFY_CHANGE_ATTRIBUTES |
@@ -770,7 +770,7 @@ void ChangeDirectory(CFilesWindow* win, const char* newPath, BOOL registerDevNot
             MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, newPath, -1, wNewPath, _countof(wNewPath));
             wNewPath[_countof(wNewPath) - 1] = 0;
         }
-        HANDLE h = HANDLES_Q(FindFirstChangeNotificationW(wNewPath, FALSE,
+        HANDLE h = HANDLES_Q(FindFirstChangeNotificationW(wNewPath, win->SnoopRecursive, /* feature 454 */
                                                           FILE_NOTIFY_CHANGE_FILE_NAME |
                                                               FILE_NOTIFY_CHANGE_DIR_NAME |
                                                               FILE_NOTIFY_CHANGE_ATTRIBUTES |

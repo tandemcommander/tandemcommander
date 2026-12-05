@@ -1039,7 +1039,8 @@ void CVisibleItemsArray::RefreshArr(CFilesWindow* panel)
         int i;
         for (i = firstIndex; i < end; i++)
         {
-            CFileData* f = &(i < dirsCount ? panel->Dirs->At(i) : panel->Files->At(i - dirsCount));
+            int item = panel->TreeItemOfRow(i); // feature 454: the list box's rows are a tree's rows
+            CFileData* f = &(item < dirsCount ? panel->Dirs->At(item) : panel->Files->At(item - dirsCount));
             ArrNames[x++] = f->Name;
             //#ifdef _DEBUG
             //      if (i == firstIndex) TRACE_I("VisibleItemsArray: first=" << f->Name);

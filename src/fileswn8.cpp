@@ -17,6 +17,7 @@
 #include "salheapstr.h"   // feature 097
 #include "saluncserver.h" // feature 284
 #include "salarcpathspell.h" // feature 383
+#include <vector>            // feature 454
 
 //
 // ****************************************************************************
@@ -83,14 +84,20 @@ BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileDa
     // feature 011: the shell recycle bin (SHFileOperation) is MAX_PATH-bound;
     // a longer current path cannot be deleted this way - report the standard
     // too-long-name error instead of overflowing the buffer (safe degradation)
+    // feature 454 (FR-030): in a tree the items' own folder (all in one, FR-032) and their own names;
+    // the whole folder is checked for components the Recycle Bin trims, not only the root
+    char itemsFolder[SAL_MAX_PATH_UTF8];
+    int treeSkip = 0;
+    if (!TreeItemsFolder(MainWindow->HWindow, selCount, selection, oneFile, itemsFolder, SAL_MAX_PATH_UTF8, &treeSkip))
+        return FALSE;
     char path[MAX_PATH];
-    if (strlen(GetPath()) + 1 >= MAX_PATH) // +1 for the trailing backslash
+    if (strlen(itemsFolder) + 1 >= MAX_PATH) // +1 for the trailing backslash
     {
         SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
-    strcpy(path, GetPath());
+    strcpy(path, itemsFolder);
     SalPathAddBackslash(path, MAX_PATH);
     int pathLen = (int)strlen(path);
     // Verify that the path does not contain components ending with a space or dot;
@@ -114,13 +121,13 @@ BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileDa
         if (oneFile->Name[oneFile->NameLen - 1] <= ' ' || oneFile->Name[oneFile->NameLen - 1] == '.')
         {
             char textBuf[2 * MAX_PATH + 200];
-            _snprintf_s(textBuf, _TRUNCATE, LoadStrU8(IDS_RECYCLEBINERROR), oneFile->Name);
+            _snprintf_s(textBuf, _TRUNCATE, LoadStrU8(IDS_RECYCLEBINERROR), oneFile->Name + treeSkip);
             SalMessageBox(MainWindow->HWindow, textBuf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return FALSE; // quick dirty bloody hack - Recycle Bin simply cannot handle names ending with a space or dot (it deletes a different name created by trimming those characters, which we definitely do not want)
         }
         // oneFile points to the selected item or the caret item in the filebox
         if (!names.Add(path, pathLen) ||
-            !names.Add(oneFile->Name, oneFile->NameLen + 1))
+            !names.Add(oneFile->Name + treeSkip, oneFile->NameLen - treeSkip + 1))
             return FALSE;
     } while (i < selCount);
     if (!names.Add("\0", 2))
@@ -424,9 +431,44 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
         }
 #endif // _WIN64
 
+        //---  feature 454 (FR-030): the folder the items are in - the panel path outside a tree; in a
+        //     tree the one folder of the selected (or focused) items, their own names are Name + treeSkip.
+        //     Counting the sizes of all folders (countSizeMode 2) reads each folder where it is.
+        char srcFolder[SAL_MAX_PATH_UTF8];
+        int treeSkip = 0;
+        lstrcpyn(srcFolder, GetPath(), SAL_MAX_PATH_UTF8);
+        if (IsTreeActive() && countSizeMode != 2)
+        {
+            CFileData* focusedItem = NULL;
+            if (count == 0)
+            {
+                int ci = GetCaretIndex();
+                if (ci >= 0 && ci < Dirs->Count + Files->Count && !(ci == 0 && subDir))
+                    focusedItem = TreeItemAt(ci);
+            }
+            if ((count > 0 || focusedItem != NULL) &&
+                !TreeItemsFolder(HWindow, count, indexes, focusedItem, srcFolder, SAL_MAX_PATH_UTF8, &treeSkip))
+            {
+                if (indexes != NULL)
+                    delete[] (indexes);
+                FilesActionInProgress = FALSE;
+                EndStopRefresh();
+                EndSuspendMode(); // the snooper starts again now
+                return;
+            }
+        }
+
         //---  build the target path for copy/move
         char path[SAL_MAX_PATH_UTF8]; // long-path capable (feature 014); non-recursive frame
-        target->GetGeneralPath(path, SAL_MAX_PATH_UTF8);
+        // feature 454 (FR-033): a tree in the target panel takes its focused folder (or the focused
+        // file's folder), not its root
+        if (target->Is(ptDisk) && target->IsTreeActive())
+        {
+            if (!target->TreeTargetFolder(path, SAL_MAX_PATH_UTF8))
+                target->GetGeneralPath(path, SAL_MAX_PATH_UTF8);
+        }
+        else
+            target->GetGeneralPath(path, SAL_MAX_PATH_UTF8);
         if (target->Is(ptDisk))
         {
             SalPathAppend(path, "*.*", SAL_MAX_PATH_UTF8);
@@ -682,7 +724,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                 char textBuf[2 * MAX_PATH + 200];
                 if (ParsePath(path, pathType, pathIsDir, secondPart,
                               type == atCopy ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
-                              count <= 1 ? nextFocus : NULL, NULL, SAL_MAX_PATH_UTF8))
+                              count <= 1 ? nextFocus : NULL, NULL, SAL_MAX_PATH_UTF8,
+                              srcFolder)) // feature 454: a relative target is next to the items
                 {
                     // use 'if' instead of a 'switch' to ensure that 'break' and 'continue' work correctly
                     if (pathType == PATH_TYPE_WINDOWS) // Windows path (drive + UNC)
@@ -700,7 +743,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                         if (SalSplitWindowsPath(HWindow, LoadStr(type == atCopy ? IDS_COPY : IDS_MOVE),
                                                 LoadStr(type == atCopy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
                                                 count, path, secondPart, pathIsDir, backslashAtEnd || mustBePath,
-                                                dir->Name, GetPath(), mask))
+                                                dir->Name + treeSkip, srcFolder, mask)) // feature 454: own name + folder
                         {
                             if (nextFocus[0] != 0 && secondPart[0] == 0)
                                 copyToExistingDir = TRUE;
@@ -753,10 +796,24 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             }
                             data.CurrentIndex = 0;
                             data.ZIPPath = GetZIPPath();
-                            data.Dirs = Dirs;
-                            data.Files = Files;
+                            // feature 454 (FR-030): in a tree the items' own folder and names - the projection
+                            // rewrites data.Indexes, so it works on a copy ('indexes' serves the next round of
+                            // the dialog loop)
+                            std::vector<int> projIndexes(data.Indexes, data.Indexes + data.IndexesCount);
+                            data.Indexes = projIndexes.data();
+                            CTreeCommandProjection proj;
+                            if (!proj.Project(HWindow, this, &data)) // the refusal was reported
+                            {
+                                if (indexes != NULL)
+                                    delete[] (indexes);
+                                EndStopRefresh();
+                                EndSuspendMode();
+                                FilesActionInProgress = FALSE;
+                                return;
+                            }
+                            const char* projPath = proj.Path(this);
                             data.ArchiveDir = GetArchiveDir();
-                            data.SetWorkPath(GetPath()); // feature 098: whole (it was cut at 259 bytes)
+                            data.SetWorkPath(projPath); // feature 098: whole (it was cut at 259 bytes)
                             data.EnumLastDir = NULL;
                             data.EnumLastIndex = -1;
 
@@ -776,7 +833,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             // The warning says the move is not possible: it is cancelled before anything is
                             // packed or deleted (the user can copy with F5)
                             if (type == atMove &&
-                                ScanMoveSelectionForDirLinks(HWindow, &data, GetPath(), LoadStr(IDS_ERRORMOVE)) != 0)
+                                ScanMoveSelectionForDirLinks(HWindow, &data, projPath, LoadStr(IDS_ERRORMOVE)) != 0)
                             {
                                 if (indexes != NULL)
                                     delete[] (indexes);
@@ -793,7 +850,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             // the old archive into the new one and a Move then failed to delete it
                             // ("Delete Error", 32). Refused before anything is touched (also before the
                             // zero-size archive below is deleted)
-                            if (PackArchiveIsSelectedSource(path, GetPath(), &data))
+                            if (PackArchiveIsSelectedSource(path, projPath, &data))
                             {
                                 ShowPackIntoItselfRefusal(HWindow, path, type == atMove,
                                                           LoadStr(type == atCopy ? IDS_ERRORCOPY : IDS_ERRORMOVE));
@@ -851,10 +908,10 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                         RespellTypedArchiveRoot383(HWindow, this, path, packRoot);
                                 }
                                 //---  custom packing
-                                SetCurrentDirectory(GetPath());
+                                SalSetCurrentDirectoryU8(projPath); // feature 454: the items' folder
                                 SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                                 if (PackCompress(HWindow, this, path, packRoot,
-                                                 type == atMove, GetPath(), PanelEnumDiskSelection, &data))
+                                                 type == atMove, projPath, PanelEnumDiskSelection, &data))
                                 {                   // packing succeeded
                                     if (nullFile && // a zero-size file might have a different compressed attribute; set the archive to the same
                                         nullFileAttrs != INVALID_FILE_ATTRIBUTES)
@@ -986,10 +1043,23 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 }
                                 data.CurrentIndex = 0;
                                 data.ZIPPath = GetZIPPath();
-                                data.Dirs = Dirs;
-                                data.Files = Files;
+                                // feature 454 (FR-030): in a tree the items' own folder and names (a copy of the
+                                // indexes: the projection rewrites them, 'indexes' serves the dialog loop)
+                                std::vector<int> projIndexes(data.Indexes, data.Indexes + data.IndexesCount);
+                                data.Indexes = projIndexes.data();
+                                CTreeCommandProjection proj;
+                                if (!proj.Project(HWindow, this, &data)) // the refusal was reported
+                                {
+                                    if (indexes != NULL)
+                                        delete[] (indexes);
+                                    EndStopRefresh();
+                                    EndSuspendMode();
+                                    FilesActionInProgress = FALSE;
+                                    return;
+                                }
+                                const char* projPath = proj.Path(this);
                                 data.ArchiveDir = GetArchiveDir();
-                                data.SetWorkPath(GetPath()); // feature 098: whole (it was cut at 259 bytes)
+                                data.SetWorkPath(projPath); // feature 098: whole (it was cut at 259 bytes)
                                 data.EnumLastDir = NULL;
                                 data.EnumLastIndex = -1;
 
@@ -1028,7 +1098,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                         fs->GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex,
                                                                                              targetPath + strlen(fsName) + 1);
                                         if (fs->CopyOrMoveFromDiskToFS(type == atCopy, 2, fs->GetPluginFSName(),
-                                                                       HWindow, GetPath(), PanelEnumDiskSelection, &data,
+                                                                       HWindow, projPath, PanelEnumDiskSelection, &data,
                                                                        selFiles, selDirs, targetPath, &invalidPathOrCancel))
                                         {
                                             unselect = !invalidPathOrCancel;
@@ -1078,7 +1148,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                                                                                           targetPath + strlen(fsName) + 1);
                                                 if (pluginFS.CopyOrMoveFromDiskToFS(type == atCopy, 2,
                                                                                     pluginFS.GetPluginFSName(),
-                                                                                    HWindow, GetPath(),
+                                                                                    HWindow, projPath,
                                                                                     PanelEnumDiskSelection, &data,
                                                                                     selFiles, selDirs, targetPath,
                                                                                     &invalidPathOrCancel))
@@ -1209,7 +1279,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     else
                         _snprintf_s(subject, _TRUNCATE, LoadStrU8(type == atCopy ? IDS_COPYDLGTITLE : IDS_MOVEDLGTITLE), expanded);
                     SalU8TrimIncompleteTail(subject); // a cut text ends at a whole character (feature 127)
-                    script = new COperations(1000, 500, DupStr(subject), DupStr(GetPath()), DupStr(path));
+                    script = new COperations(1000, 500, DupStr(subject), DupStr(srcFolder), DupStr(path)); // feature 454: the items' folder
                 }
                 else
                     script = new COperations(1000, 500, NULL, NULL, NULL);
@@ -1231,8 +1301,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
 
                     case atMove:
                     {
-                        BOOL sameRootPath = HasTheSameRootPath(GetPath(), path);
-                        script->SameRootButDiffVolume = sameRootPath && !HasTheSameRootPathAndVolume(GetPath(), path);
+                        BOOL sameRootPath = HasTheSameRootPath(srcFolder, path);
+                        script->SameRootButDiffVolume = sameRootPath && !HasTheSameRootPathAndVolume(srcFolder, path);
                         script->ShowStatus = !sameRootPath || script->SameRootButDiffVolume;
                         script->IsCopyOperation = FALSE;
                         script->IsCopyOrMoveOperation = TRUE;
@@ -1372,7 +1442,10 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             }
                             if (!emptyScript && nextFocus[0] != 0)
                             {
-                                strcpy(NextFocusName, nextFocus);
+                                if (IsTreeActive()) // feature 454: the new name lies next to the items
+                                    TreeSetNextFocusInFolder(srcFolder, nextFocus);
+                                else
+                                    strcpy(NextFocusName, nextFocus);
                                 DontClearNextFocusName = TRUE;
                                 if (type == atCopy && copyToExistingDir)
                                 { // when copying to a directory, it is necessary (RefreshDirectory might not happen)

@@ -19,6 +19,10 @@
 #include "salheapstr.h"     // feature 182
 #include "salquickfilter.h" // feature 244
 #include "salrenamekey.h"   // feature 346
+#include "saltreeview.h"    // feature 454
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 //*****************************************************************************
 //
@@ -60,7 +64,22 @@ void CFilesWindow::EndQuickSearch(BOOL deferPaint)
 // when its name holds a dot - its extension might not be set)
 static BOOL QFHasExtension(const CFileData* f, BOOL isDir)
 {
-    return isDir ? strchr(f->Name, '.') != NULL : *f->Ext != 0;
+    // feature 454: a tree row's Name is a relative path; the dot is looked for in its last component
+    // (a classic listing has no '\' in a name, so this is the whole name there)
+    return isDir ? strchr(SalTreeLastComponent(f->Name, f->NameLen, NULL), '.') != NULL : *f->Ext != 0;
+}
+
+// feature 454: the name quick search compares - the last component of a tree row's relative
+// path (a suffix of Name, so still NUL-terminated), the whole name elsewhere
+static const char* QFName(const CFileData* f, BOOL tree, int* len)
+{
+    if (!tree)
+    {
+        if (len != NULL)
+            *len = f->NameLen;
+        return f->Name;
+    }
+    return SalTreeLastComponent(f->Name, f->NameLen, len);
 }
 
 // the full-listing index (directories first) of the visible item 'index'
@@ -95,11 +114,24 @@ static BOOL QFSameMap(TDirectArray<int>* a, TDirectArray<int>* b)
 
 // the cached key of the full-listing item 'index' when the substring test needs one (not for an
 // ASCII name against an ASCII mask); NULL lets SalQFMatchName build its own
-static const CSalQFKey* QFKeyOf(CSalQFKey* keys, int index, const CFileData* f, BOOL maskAscii)
+// feature 454: the identity key of a relative folder path (the tree's folders by the file system's rule)
+static std::string QFTreeKey(const char* name, int len)
 {
-    if (keys == NULL || maskAscii && SalIsASCII(f->Name, f->NameLen))
+    char* k = SalNameIdentityKeyAlloc(name, len, 0);
+    if (k == NULL)
+        return std::string(name, len);
+    std::string s(k);
+    free(k);
+    return s;
+}
+
+static const CSalQFKey* QFKeyOf(CSalQFKey* keys, int index, const CFileData* f, BOOL maskAscii, BOOL tree)
+{
+    int len;
+    const char* name = QFName(f, tree, &len);
+    if (keys == NULL || maskAscii && SalIsASCII(name, len))
         return NULL;
-    if (keys[index].Block == NULL && !SalQFBuildKey(f->Name, f->NameLen, keys[index]))
+    if (keys[index].Block == NULL && !SalQFBuildKey(name, len, keys[index]))
         return NULL;
     return &keys[index];
 }
@@ -160,23 +192,83 @@ BOOL CFilesWindow::QFApply(const char* typedMask, BOOL keepFocus, int xOffset, i
     TDirectArray<BYTE> kinds(64, 1024);
     BOOL ok = dirMap != NULL && fileMap != NULL;
     BOOL hasUpDir = fullDirCount > 0 && strcmp(fullDirs->At(0).Name, "..") == 0;
+    BOOL tree = IsTreeActive();
     CSalQFMatch r;
     int i;
-    for (i = hasUpDir ? 1 : 0; ok && i < fullDirCount; i++)
+    if (tree)
+    {
+        // feature 454 (FR-037): the loaded rows are searched by their own name; a match keeps the
+        // folders above it (shown without a match, so the focus never goes to them)
+        std::vector<signed char> dirKind(fullDirCount > 0 ? fullDirCount : 1, -1);
+        std::unordered_map<std::string, int> dirOfKey;
+        for (i = hasUpDir ? 1 : 0; i < fullDirCount; i++)
+        {
+            CFileData* f = &fullDirs->At(i);
+            dirOfKey[QFTreeKey(f->Name, f->NameLen)] = i;
+            if (SalQFMatchName(QFName(f, TRUE, NULL), QFHasExtension(f, TRUE), mask, TRUE, r,
+                               QFKeyOf(keys, i, f, maskAscii, TRUE), maskKeys))
+                dirKind[i] = (signed char)r.Kind;
+        }
+        std::vector<signed char> fileKind(fullFiles->Count > 0 ? fullFiles->Count : 1, -1);
+        for (i = 0; i < fullFiles->Count; i++)
+        {
+            CFileData* f = &fullFiles->At(i);
+            if (SalQFMatchName(QFName(f, TRUE, NULL), QFHasExtension(f, FALSE), mask, TRUE, r,
+                               QFKeyOf(keys, fullDirCount + i, f, maskAscii, TRUE), maskKeys))
+                fileKind[i] = (signed char)r.Kind;
+        }
+        // the ancestors of every match
+        for (int pass = 0; pass < 2; pass++)
+        {
+            int n = pass == 0 ? fullDirCount : fullFiles->Count;
+            for (i = 0; i < n; i++)
+            {
+                if ((pass == 0 ? dirKind[i] : fileKind[i]) <= 0)
+                    continue; // no own match (an ancestor added already has kind 0)
+                CFileData* f = pass == 0 ? &fullDirs->At(i) : &fullFiles->At(i);
+                int p = SalTreeParentLen(f->Name, f->NameLen);
+                while (p > 0)
+                {
+                    auto it = dirOfKey.find(QFTreeKey(f->Name, p));
+                    if (it == dirOfKey.end() || dirKind[it->second] >= 0)
+                        break; // shown already (so are its ancestors) or not listed
+                    dirKind[it->second] = SALQF_NONE;
+                    p = SalTreeParentLen(f->Name, p);
+                }
+            }
+        }
+        for (i = hasUpDir ? 1 : 0; i < fullDirCount; i++)
+        {
+            if (dirKind[i] >= 0)
+            {
+                dirMap->Add(i);
+                kinds.Add((BYTE)dirKind[i]);
+            }
+        }
+        for (i = 0; i < fullFiles->Count; i++)
+        {
+            if (fileKind[i] >= 0)
+            {
+                fileMap->Add(i);
+                kinds.Add((BYTE)fileKind[i]);
+            }
+        }
+    }
+    for (i = hasUpDir ? 1 : 0; !tree && ok && i < fullDirCount; i++)
     {
         CFileData* f = &fullDirs->At(i);
-        if (SalQFMatchName(f->Name, QFHasExtension(f, TRUE), mask, TRUE, r, QFKeyOf(keys, i, f, maskAscii),
+        if (SalQFMatchName(f->Name, QFHasExtension(f, TRUE), mask, TRUE, r, QFKeyOf(keys, i, f, maskAscii, FALSE),
                            maskKeys))
         {
             dirMap->Add(i);
             kinds.Add((BYTE)r.Kind);
         }
     }
-    for (i = 0; ok && i < fullFiles->Count; i++)
+    for (i = 0; !tree && ok && i < fullFiles->Count; i++)
     {
         CFileData* f = &fullFiles->At(i);
         if (SalQFMatchName(f->Name, QFHasExtension(f, FALSE), mask, TRUE, r,
-                           QFKeyOf(keys, fullDirCount + i, f, maskAscii), maskKeys))
+                           QFKeyOf(keys, fullDirCount + i, f, maskAscii, FALSE), maskKeys))
         {
             fileMap->Add(i);
             kinds.Add((BYTE)r.Kind);
@@ -206,7 +298,7 @@ BOOL CFilesWindow::QFApply(const char* typedMask, BOOL keepFocus, int xOffset, i
         int focus = FocusedIndex < 0 ? 0 : (FocusedIndex >= count ? count - 1 : FocusedIndex);
         if (!keepFocus)
         {
-            int f = SalQFChooseFocus(&kinds.At(0), count, focus);
+            int f = QFChooseFocusShown(&kinds.At(0), count, focus);
             if (f >= 0)
                 focus = f;
         }
@@ -266,25 +358,17 @@ BOOL CFilesWindow::QFApply(const char* typedMask, BOOL keepFocus, int xOffset, i
 
     // the focus: the old one when it matches and is to be kept, else by the rule of SalQFChooseFocus
     int current = count - 1;
-    BOOL focusMatches = FALSE;
     for (i = 0; i < count; i++)
     {
         int full = i < dirMap->Count ? dirMap->At(i) : fullDirCount + fileMap->At(i - dirMap->Count);
         if (full >= focusFull)
         {
             current = i;
-            focusMatches = full == focusFull;
             break;
         }
     }
     int focus = current;
-    if (!keepFocus || !focusMatches)
-    {
-        if (!keepFocus)
-            focus = SalQFChooseFocus(&kinds.At(0), count, current);
-        if (focus < 0)
-            focus = current;
-    }
+    BOOL chooseFocus = !keepFocus; // chosen once the new arrays are installed (a tree's rows need them)
 
     // install the visible arrays
     if (QFActive)
@@ -314,6 +398,13 @@ BOOL CFilesWindow::QFApply(const char* typedMask, BOOL keepFocus, int xOffset, i
     EnumFileNamesChangeSourceUID(HWindow, &EnumFileNamesSourceUID); // viewers enumerate the panel again
     if (wakeReader)
         WakeupIconCacheThread();
+    TreeInvalidateRows(); // feature 454: new arrays (a freed array's address can come back)
+    if (chooseFocus)
+    {
+        int f = QFChooseFocusShown(&kinds.At(0), count, current);
+        if (f >= 0)
+            focus = f;
+    }
 
     BOOL caret = QuickSearchMode && GetFocus() == ListBox->HWindow;
     if (caret)
@@ -327,6 +418,18 @@ BOOL CFilesWindow::QFApply(const char* typedMask, BOOL keepFocus, int xOffset, i
         ShowCaret(ListBox->HWindow);
     }
     return TRUE;
+}
+
+// SalQFChooseFocus over the shown items; in a tree in the order of its rows (feature 454)
+int CFilesWindow::QFChooseFocusShown(const BYTE* kinds, int count, int current)
+{
+    if (!IsTreeActive())
+        return SalQFChooseFocus(kinds, count, current);
+    std::vector<BYTE> rowKinds(count > 0 ? count : 1);
+    for (int r = 0; r < count; r++)
+        rowKinds[r] = kinds[TreeItemOfRow(r)];
+    int f = SalQFChooseFocus(rowKinds.data(), count, TreeRowOfItem(current));
+    return f >= 0 ? TreeItemOfRow(f) : -1;
 }
 
 void CFilesWindow::QFRestoreArrays()
@@ -352,6 +455,7 @@ void CFilesWindow::QFRestoreArrays()
     QFFileMap = NULL;
     QFActive = FALSE;
     QFFreeKeys(); // the full listing can change from now on
+    TreeInvalidateRows(); // feature 454
     FocusedIndex = focusFull;
     SelectedCount = QFCountSelected(Dirs, Files);
     VisibleItemsArray.InvalidateArr();
@@ -457,7 +561,7 @@ void CFilesWindow::QFResume(int focusIndex, int xOffset, int topIndex, BOOL focu
         CFileData* f = isDir ? &Dirs->At(FocusedIndex) : &Files->At(FocusedIndex - Dirs->Count);
         CSalQFMatch r;
         if ((isDir && FocusedIndex == 0 && strcmp(f->Name, "..") == 0) ||
-            !SalQFMatchName(f->Name, QFHasExtension(f, isDir), mask, TRUE, r))
+            !SalQFMatchName(QFName(f, IsTreeActive(), NULL), QFHasExtension(f, isDir), mask, TRUE, r))
         {
             keep = FALSE;
         }
@@ -698,14 +802,21 @@ BOOL CFilesWindow::QSFindNext(int currentIndex, BOOL next, BOOL skip, BOOL whole
 
     int count = Dirs->Count + Files->Count;
     int dirCount = Dirs->Count;
+    // feature 454: a tree is searched in the order of its rows, by each row's own name; elsewhere
+    // the row is the item
+    BOOL tree = IsTreeActive();
     if (next)
     {
-        int i;
-        for (i = currentIndex + delta; i < count; i++)
+        int row;
+        for (row = (currentIndex >= 0 && currentIndex < count ? TreeRowOfItem(currentIndex) : currentIndex) + delta;
+             row < count; row++)
         {
-            char* name = i < dirCount ? Dirs->At(i).Name : Files->At(i - dirCount).Name;
-            BOOL hasExtension = i < dirCount ? strchr(name, '.') != NULL : // The extension for a directory might not be set.
-                                    *Files->At(i - dirCount).Ext != 0;
+            int i = row < 0 ? row : TreeItemOfRow(row);
+            if (i < 0)
+                continue;
+            CFileData* f = i < dirCount ? &Dirs->At(i) : &Files->At(i - dirCount);
+            char* name = (char*)QFName(f, tree, NULL);
+            BOOL hasExtension = QFHasExtension(f, i < dirCount); // the extension of a directory might not be set
             if (i == 0 && i < dirCount && strcmp(name, "..") == 0)
             {
                 if (len == 0)
@@ -727,12 +838,16 @@ BOOL CFilesWindow::QSFindNext(int currentIndex, BOOL next, BOOL skip, BOOL whole
     }
     else
     {
-        int i;
-        for (i = currentIndex - delta; i >= 0; i--)
+        int row;
+        for (row = (currentIndex >= 0 && currentIndex < count ? TreeRowOfItem(currentIndex) : currentIndex) - delta;
+             row >= 0; row--)
         {
-            char* name = i < dirCount ? Dirs->At(i).Name : Files->At(i - dirCount).Name;
-            BOOL hasExtension = i < dirCount ? strchr(name, '.') != NULL : // The extension for a directory might not be set.
-                                    *Files->At(i - dirCount).Ext != 0;
+            int i = row >= count ? -1 : TreeItemOfRow(row);
+            if (i < 0)
+                continue;
+            CFileData* f = i < dirCount ? &Dirs->At(i) : &Files->At(i - dirCount);
+            char* name = (char*)QFName(f, tree, NULL);
+            BOOL hasExtension = QFHasExtension(f, i < dirCount); // the extension of a directory might not be set
             if (i == 0 && i < dirCount && strcmp(name, "..") == 0)
             {
                 if (len == 0)
@@ -823,6 +938,16 @@ void CFilesWindow::CtrlPageDnOrEnter(WPARAM key)
         else
         {
             int index = GetCaretIndex();
+            if (key == VK_NEXT && IsTreeActive())
+            {
+                // feature 454 (FR-019): Ctrl+PgDn on a folder row re-roots the tree there; an archive
+                // opens as in the classic views
+                if (index >= 0 && index < Dirs->Count)
+                    TreeSetRootAt(index);
+                else if (index >= Dirs->Count && index < Files->Count + Dirs->Count && Files->At(index - Dirs->Count).Archive)
+                    Execute(index);
+                return;
+            }
             if (key != VK_NEXT || index >= 0 && index < Dirs->Count || // Enter or directory or
                 index >= Dirs->Count && index < Files->Count + Dirs->Count &&
                     (Files->At(index - Dirs->Count).Archive || IsNethoodFS())) // an archive file or a file in the Nethood FS (it has servers listed as files and Entire Network as a directory, so the panel is sorted correctly -> Ctrl+PageDown must also open servers and their shares, because they are "directories")
@@ -838,6 +963,8 @@ void CFilesWindow::CtrlPageUpOrBackspace()
     CALL_STACK_MESSAGE1("CFilesWindow::CtrlPageUpOrBackspace()");
     if (Dirs->Count + Files->Count == 0)
         RefreshDirectory();
+    else if (IsTreeActive())
+        TreeGoUp(); // feature 454 (FR-020): the parent row; on a top-level row one level up
     else if (Dirs->Count > 0 && strcmp(Dirs->At(0).Name, "..") == 0)
     {
         Execute(0); // ".."
@@ -1061,8 +1188,9 @@ void CFilesWindow::SelectFocusedIndex()
     {
         int index = GetCaretIndex();
         SetSel(!GetSel(index), index);
-        if (index + 1 >= 0 && index + 1 < Dirs->Count + Files->Count) // a move
-            SetCaretIndex(index + 1, FALSE);
+        int nextRow = TreeRowOfItem(index) + 1; // feature 454: the next display row (the next item elsewhere)
+        if (nextRow >= 0 && nextRow < Dirs->Count + Files->Count) // a move
+            SetCaretIndex(TreeItemOfRow(nextRow), FALSE);
         else
             RedrawIndex(index);
         PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
@@ -1214,6 +1342,31 @@ void CFilesWindow::SetSel(BOOL select, int index, BOOL repaintDirtyItems)
 
     BYTE sel = select ? 1 : 0;
     BOOL repaint = FALSE;
+    // feature 454 (FR-032): a tree's selection stays in one folder - selecting in another folder
+    // first clears it; "select all" selects the focused row's folder
+    if (select && IsTreeActive())
+    {
+        if (TreeConfineSelection(index == -1 ? FocusedIndex : index))
+            repaint = TRUE;
+        if (index == -1)
+        {
+            for (int i = 0; i < totalCount; i++)
+            {
+                CFileData* item = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
+                if (i == 0 && Dirs->Count > 0 && strcmp(item->Name, "..") == 0)
+                    continue;
+                if (item->Selected != sel && TreeInFocusFolder(i))
+                {
+                    item->Dirty = 1;
+                    item->Selected = sel;
+                    SelectedCount++;
+                }
+            }
+            if (repaintDirtyItems)
+                RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST | DRAWFLAG_IGNORE_CLIPBOX);
+            return;
+        }
+    }
     if (index == -1)
     {
         // select/unselect all
@@ -1461,6 +1614,40 @@ BOOL CFilesWindow::SetSelRange(BOOL select, int firstIndex, int lastIndex)
         lastIndex < 0 || lastIndex >= totalCount)
     {
         TRACE_E("Access to index out of array bounds.");
+        return selChanged;
+    }
+    if (IsTreeActive())
+    {
+        // feature 454 (FR-032): a range runs over display rows and stays in the folder of the
+        // focused row (the anchor); a selection elsewhere is cleared first
+        BYTE sel = select ? 1 : 0;
+        int anchor = FocusedIndex >= 0 && FocusedIndex < totalCount ? FocusedIndex : firstIndex;
+        if (select && TreeConfineSelection(anchor))
+            selChanged = TRUE;
+        int r1 = TreeRowOfItem(firstIndex);
+        int r2 = TreeRowOfItem(lastIndex);
+        if (r1 > r2)
+        {
+            int tmp = r1;
+            r1 = r2;
+            r2 = tmp;
+        }
+        for (int r = r1; r <= r2; r++)
+        {
+            int i = TreeItemOfRow(r);
+            CFileData* item = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
+            if (i == 0 && Dirs->Count > 0 && strcmp(item->Name, "..") == 0)
+                continue; // I skip ".."
+            if (!TreeSameFolder(i, anchor))
+                continue;
+            if (item->Selected != sel)
+            {
+                item->Dirty = 1;
+                item->Selected = sel;
+                SelectedCount += select ? 1 : -1;
+                selChanged = TRUE;
+            }
+        }
         return selChanged;
     }
     if (lastIndex < firstIndex)
@@ -1727,6 +1914,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
     {
         //    ShiftSelect = TRUE;
         SelectItems = !GetSel(FocusedIndex);
+        TreeShiftPressed(); // feature 454: a Shift range of a tree stays in this row's folder
         //    TRACE_I("VK_SHIFT down");
     }
 
@@ -2095,6 +2283,16 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
         return TRUE;
     }
 
+    // feature 454: Right / Left in a tree expand and collapse (FR-037, rule 244): the search ends
+    // first, the focused row stays focused
+    if (QuickSearchMode && IsTreeActive() && (wParam == VK_RIGHT || wParam == VK_LEFT) && !controlPressed &&
+        (!altPressed || shiftPressed)) // Alt alone stays with the history (Alt+Left / Alt+Right)
+    {
+        EndQuickSearch();
+        TreeOnKeyDown(wParam, shiftPressed, controlPressed, altPressed);
+        *lResult = 0;
+        return TRUE;
+    }
     if (QuickSearchMode)
     {
         BOOL processed = TRUE;
@@ -2475,6 +2673,13 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
     }
     else // normal listbox mode
     {
+        // feature 454: the tree's own keys (Right/Left expand and collapse, the cursor keys in row
+        // order with the selection confined to one folder, Alt+Shift+Right/Left); the rest below
+        if (IsTreeActive() && TreeOnKeyDown(wParam, shiftPressed, controlPressed, altPressed))
+        {
+            *lResult = 0;
+            return TRUE;
+        }
         switch (wParam)
         {
         case VK_SPACE:
@@ -4055,6 +4260,10 @@ void CFilesWindow::SetQuickSearchCaretPos()
     }
     else
         file = &Files->At(FocusedIndex - Dirs->Count);
+    // feature 454: a tree row shows its last component after the indentation
+    CFileData treeTmp;
+    file = TreeDisplayData(file, &treeTmp);
+    int treePrefix = IsTreeActive() ? TreePrefixWidth(FocusedIndex) : 0;
     char formatedFileName[SAL_FIND_NAME_U8]; // UTF-8 name (feature 004)
     AlterFileName(formatedFileName, file->Name, -1,
                   Configuration.FileNameFormat, 0,
@@ -4122,7 +4331,7 @@ void CFilesWindow::SetQuickSearchCaretPos()
         case vmBrief:
         case vmDetailed:
         {
-            x = r.left + 3 + IconSizes[ICONSIZE_16] + s.cx + offset;
+            x = r.left + 3 + IconSizes[ICONSIZE_16] + s.cx + (ext ? 0 : treePrefix) + offset;
             y = r.top + 2;
             // if the column width is manually limited, we ensure that
             // the caret doesn't go beyond the limit; otherwise, it would spill into other columns

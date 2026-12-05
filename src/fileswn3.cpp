@@ -78,6 +78,8 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
         QFMode = TRUE; // EndQuickSearch puts the full listing back only in the new mode
         EndQuickSearch();
     }
+    TreeBeforeRead(); // feature 454: the old root's expansion and focus are remembered (old listing still here)
+    TreeInvalidateRows();
     UseSystemIcons = FALSE;
     UseThumbnails = FALSE;
     Files->DestroyMembers();
@@ -97,6 +99,9 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 
     TemporarilySimpleIcons = FALSE;
 
+    TreeSyncTemplate(); // feature 454 (D2): Tree on a disk, Detailed on an archive / plug-in FS
+    if (IsTreeActive())
+        TreeRestoreState(); // the expansion of this root (kept on a refresh, remembered for another root)
     if (ColumnsTemplateIsForDisk != Is(ptDisk))
         BuildColumnsTemplate();                      // it's necessary to build template again when panel type changes
     CopyColumnsTemplateToColumns();                  // fetching standard columns from cache
@@ -519,6 +524,10 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                     HiddenDirsFilesReason |= HIDDEN_REASON_HIDECMD;
                     continue;
                 }
+
+                //--- feature 454: the tree's exclusion masks (FR-012; only while the tree is shown)
+                if (TreeNameExcluded(nameU8, len, isDir))
+                    continue;
 
             ADD_ITEM: // to add ".."
 
@@ -994,6 +1003,10 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 
         SetCurrentDirectoryToSystem();
 
+        // feature 454: the tree's expanded folders join the listing (breadth-first, FR-016)
+        if (IsTreeActive())
+            TreeReadExpanded(NULL);
+
         if (Files->Count + Dirs->Count == 0)
             StatusLine->SetText(LoadStrU8(IDS_NOFILESFOUND)); // u8: drawn by the information line
 
@@ -1042,6 +1055,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                 IconCache->SortArray(0, IconCache->Count - 1, NULL);
             WakeupIconCacheThread(); // start loading icons
         }
+        SnoopTreeWatch(); // feature 454: the subtree is watched while nested rows are shown (D6)
     }
     else
     {
@@ -1776,6 +1790,7 @@ void CFilesWindow::SortDirectory(CFilesArray* files, CFilesArray* dirs)
     if (dirs == NULL)
         dirs = Dirs;
     SortFilesAndDirectories(files, dirs, SortType, ReverseSort, Configuration.SortDirsByName);
+    TreeInvalidateRows(); // feature 454: the tree's rows follow the new order
 
     // single-purpose monitors for changes of Configuration.SortUsesLocale and Configuration.SortDetectNumbers
     // variables for the method CFilesWindow::RefreshDirectory

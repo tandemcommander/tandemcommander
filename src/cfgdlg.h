@@ -298,6 +298,13 @@ struct CConfiguration
     int ShowPanelZoom;    // should the Zoom button be shown in the directory line?
     int PanelTabs;        // feature 078: tab strips in the panels (on by default)
     int PanelTabsBrowserKeys; // feature 312: browser-like tab shortcuts (Ctrl+T, Ctrl+W, ...; off by default, in effect only with tabs on)
+    // feature 454: the Tree view (Alt+1); the Tree View configuration page
+    int TreeIndentChars;          // indentation per level in average characters of the panel font (1..12, default 4)
+    int TreeIndentGuides;         // vertical indent guides (on by default)
+    int TreeRememberExpansion;    // remember expanded folders per root (the last 10 roots of a tab)
+    int TreeExpandLimit;          // rows a recursive expand may add before it stops (100..100000, default 5000)
+    CMaskGroup TreeExcludeMasks;  // names the tree hides ("" = none)
+    int TreeShowExcluded;         // show the excluded names anyway (View menu toggle)
 
     char InfoLineContent[200];
 
@@ -1161,6 +1168,20 @@ protected:
 //
 // ****************************************************************************
 
+// feature 454: the Tree view's settings (indentation, guides, remembered expansion, the recursive
+// expansion's limit, exclusion masks)
+class CCfgPageTreeView : public CCommonPropSheetPage
+{
+public:
+    CCfgPageTreeView();
+
+    virtual void Transfer(CTransferInfo& ti);
+    virtual void Validate(CTransferInfo& ti);
+};
+
+//
+// ****************************************************************************
+
 class CCfgPageMainWindow : public CCommonPropSheetPage
 {
 public:
@@ -1260,6 +1281,7 @@ public:
     CCfgPageIconOvrls PageIconOvrls;
     CCfgPageAppearance PageAppear;
     CCfgPageTabs PageTabs; // feature 312
+    CCfgPageTreeView PageTreeView; // feature 454
     CCfgPageMainWindow PageMainWindow;
     CCfgPageRegional PageRegional;
     CCfgPageHistory PageHistory;

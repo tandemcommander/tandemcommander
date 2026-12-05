@@ -1,0 +1,447 @@
+# Feature 454 probe: the panel's Tree view (Alt+1).
+#
+# Drives the Debug build on the hidden desktop through window messages and the Debug-only probe seam
+# (specs/454-panel-tree-view/contracts/probe-seam.md): RegisterWindowMessage("TandemCommander.TreeProbe454")
+# sent to the left panel window appends the panel's rows (display order, depth, focus, selection,
+# expansion) to the file TC_PROBE_TREE_DUMP names; wParam 1 runs the tree's key handler with modifiers
+# (the hidden desktop has no keyboard state - those rows say "key via seam"), wParam 2 focuses a row.
+#
+# Fixture %TEMP%\tc454\root: folders docs, src (app, lib, loop = junction to root), z_empty, locked
+# (listing denied), files a.txt, README.md, docs\README.md (a twin name), src\app\main.cpp ...
+#
+# MUST run through tools\run_on_hidden_desktop.ps1. The registry key is exported first, restored and
+# verified (hash) at the end. Pure ASCII.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)][string]$Exe,
+    [Parameter(Mandatory = $true)][string]$Repo,
+    [string]$OutFile,
+    [string]$Only = ''
+)
+$ErrorActionPreference = 'Stop'
+if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
+. (Join-Path $Repo 'specs\098-long-path-overruns\probe\fix_probe_lib.ps1')
+
+if (-not ('Tp454' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Tp454
+{
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern uint RegisterWindowMessageW(string s);
+}
+'@
+}
+
+$Base = $TempRoot + '\tc454'
+$Root = $Base + '\root'
+$Dump = $Base + '\dump.txt'
+$StartDir = $Base + '\right'
+$CfgKey = "$RegKey\Settings\Configuration"
+$LeftKey = "$RegKey\Settings\Left Panel"
+$ProbeMsg = [Tp454]::RegisterWindowMessageW('TandemCommander.TreeProbe454')
+$CM_TREE = 2970; $CM_DETAILED = 2972; $CM_REFRESH = 740
+$CM_COPYFILES = 727; $CM_MOVEFILES = 728; $CM_DELETEFILES = 729; $CM_CREATEDIR = 730; $CM_RENAMEFILE = 754; $CM_ACTIVE_TREESETROOT = 2955; $CM_PACK = 850
+$VK_RIGHT = 0x27; $VK_LEFT = 0x25; $VK_UP = 0x26; $VK_DOWN = 0x28; $VK_RETURN = 0x0D; $VK_BACK = 0x08; $VK_INSERT = 0x2D; $VK_HOME = 0x24; $VK_END = 0x23
+$M_SHIFT = 1; $M_CTRL = 2; $M_ALT = 4
+
+function P([string]$rel) { if ($rel) { return ($Root + '\' + $rel) } else { return $Root } }
+$DeepC = 'deep\' + ('a' * 200) + '\' + ('b' * 200) + '\' + ('c' * 200)
+$DeepD = $DeepC + '\' + ('d' * 200)
+
+function Make-Fixture {
+    if ([IO.Directory]::Exists($LP + $Base)) { Remove-Fixture }
+    NewDir $Root
+    NewDir $StartDir
+    foreach ($d in @('docs', 'src', 'src\app', 'src\lib', 'z_empty', 'locked', 'locked\inner')) { NewDir (P $d) }
+    WriteFile (P 'a.txt') 'a'
+    WriteFile (P 'README.md') 'root readme'
+    WriteFile (P 'docs\README.md') 'docs readme'
+    WriteFile (P 'docs\guide.txt') 'guide'
+    WriteFile (P 'src\app\main.cpp') 'int main() {}'
+    WriteFile (P 'src\app\README.md') 'app readme'
+    WriteFile (P 'src\lib\util.cpp') 'util'
+    WriteFile (P 'src\build.cmd') 'rem'
+    WriteFile (P 'locked\inner\x.txt') 'x'
+    & cmd.exe /c "mklink /J `"$(P 'src\loop')`" `"$Root`" >nul 2>&1"
+    # the listing of 'locked' is denied to everyone (restored before the fixture is removed)
+    & icacls.exe (P 'locked') /deny '*S-1-1-0:(RD)' | Out-Null
+}
+function Remove-Fixture {
+    if ([IO.Directory]::Exists($LP + (P 'locked'))) { & icacls.exe (P 'locked') /remove:d '*S-1-1-0' | Out-Null }
+    if ([IO.Directory]::Exists($LP + (P 'src\loop'))) { & cmd.exe /c "rmdir `"$(P 'src\loop')`"" }
+    try { [IO.Directory]::Delete($LP + $Base, $true) } catch { Out ('fixture: cannot remove ' + $Base + ': ' + $_.Exception.Message) }
+}
+
+function Panel-Win([int]$Id) { return [Drv098f]::GetParent((Get-LeftList $Id)) }
+# the left panel's state: the dump of the probe seam, parsed
+function Get-Tree([int]$Id) {
+    if ([IO.File]::Exists($Dump)) { [IO.File]::Delete($Dump) }
+    [void][Drv098f]::Send((Panel-Win $Id), $ProbeMsg, 0, 0, 30000)
+    $lines = @(); if ([IO.File]::Exists($Dump)) { $lines = [IO.File]::ReadAllLines($Dump, $Utf8) }
+    $script:Raw = $lines
+    $rows = @()
+    $head = ''; $info = ''; $mem = ''; $rootLine = ''
+    foreach ($l in $lines) {
+        if ($l.StartsWith('== ')) { $head = $l; continue }
+        if ($l.StartsWith('   info=')) { $info = $l.Substring(8); continue }
+        if ($l.StartsWith('   memory=')) { $mem = $l.Substring(10); continue }
+        if ($l.StartsWith('   root=')) { $rootLine = $l; continue }
+        if ($l -match '^row (\d+) item=(\d+) d=(\d+) ([DF]) (.*?)((?: \[[FSEU-]\])*) pfx=(\d+)$') {
+            $g = @($matches[0], $matches[1], $matches[2], $matches[3], $matches[4], $matches[5], $matches[6], $matches[7]) # -match below overwrites $matches
+            $rows += [pscustomobject]@{ Row = [int]$g[1]; Item = [int]$g[2]; Depth = [int]$g[3]; Dir = ($g[4] -eq 'D'); Name = $g[5]
+                Focus = $g[6].Contains('[F]'); Sel = $g[6].Contains('[S]'); Exp = $g[6].Contains('[E]'); Unr = $g[6].Contains('[U]'); NoExp = $g[6].Contains('[-]'); Pfx = [int]$g[7] }
+        }
+    }
+    $h = @{}
+    foreach ($kv in ($head -split ' ')) { if ($kv -match '^(\w+)=(.*)$') { $h[$matches[1]] = $matches[2] } }
+    return [pscustomobject]@{ Head = $head; H = $h; Rows = $rows; Info = $info; Memory = $mem; RootLine = $rootLine }
+}
+# a row; a failed one is followed by the last dump of the panel
+function Check([string]$Case, [string]$Step, [string]$Verdict, [string]$Facts) {
+    Row $Case $Step $Verdict $Facts
+    if ($Verdict -ne 'PASS') { foreach ($l in @($script:Raw)) { Out ('           | ' + $l) } }
+}
+function Names($t) { return (@($t.Rows | ForEach-Object { $_.Name }) -join ',') }
+function Focused($t) { $f = @($t.Rows | Where-Object { $_.Focus }); if ($f.Count) { return $f[0].Name }; return '<none>' }
+function Selected($t) { return (@($t.Rows | Where-Object { $_.Sel } | ForEach-Object { $_.Name }) -join ',') }
+function RowOf($t, [string]$name) { foreach ($r in $t.Rows) { if ($r.Name -ceq $name) { return $r.Row } }; return -1 }
+function Focus-Name([int]$Id, [string]$name) {
+    $t = Get-Tree $Id; $r = RowOf $t $name
+    if ($r -lt 0) { throw "row '$name' not shown: $(Names $t)" }
+    [void][Drv098f]::Send((Panel-Win $Id), $ProbeMsg, 2, $r, 30000)
+}
+function SeamKey([int]$Id, [int]$Vk, [int]$Mods) { [void][Drv098f]::Send((Panel-Win $Id), $ProbeMsg, 1, ($Vk -bor ($Mods -shl 16)), 60000) }
+function Cmd([int]$Id, [int]$C) { [void][Drv098f]::Send((Get-Main $Id), 0x0111, $C, 0, 30000) }
+function Type-Text([int]$Id, [string]$s) { $l = Get-LeftList $Id; foreach ($c in $s.ToCharArray()) { [void][Drv098f]::Send($l, 0x0102, [int]$c, 1, 30000) } }
+function Settle([int]$Id) { $s = Serve $Id 3; Start-Sleep -Milliseconds 300; return $s }
+function Has-File([string]$rel) { return [IO.File]::Exists($LP + (P $rel)) }
+function Has-Dir([string]$rel) { return [IO.Directory]::Exists($LP + (P $rel)) }
+function List-Abs([string]$abs) { return (@([IO.Directory]::GetFileSystemEntries($LP + $abs) | ForEach-Object { [IO.Path]::GetFileName($_) }) -join ',') }
+function List-Dir([string]$rel) { return (List-Abs (P $rel)) }
+function Ensure-Expanded([int]$Id, [string]$name) {
+    $t = Get-Tree $Id; $r = $t.Rows | Where-Object { $_.Name -ceq $name }
+    if ($r -and -not $r.Exp) { Focus-Name $Id $name; Key $Id $VK_RIGHT; $null = Settle $Id }
+}
+# a command's dialog: its first text field is read (Shown), set to $Text (unless $null) and OK is
+# pressed; the dialog's whole text (Full) and the windows after it (Serve) are returned
+function Run-Dlg([int]$Id, [int]$C, $Text) {
+    $dlg = Open-ByCmd $Id $C
+    if ($dlg -eq [IntPtr]::Zero) { return [pscustomobject]@{ Shown = '<no dialog>'; Full = ''; Serve = (Settle $Id) } }
+    $kids = @([Drv098f]::Kids($dlg) | Where-Object { [Drv098f]::IsWindowVisible($_) })
+    $ctl = @($kids | Where-Object { [Drv098f]::Cls($_) -eq 'ComboBox' }) + @($kids | Where-Object { [Drv098f]::Cls($_) -eq 'Edit' }) | Select-Object -First 1
+    $full = FullText $dlg
+    $shown = if ($ctl) { [Drv098f]::GetText($ctl, 5000) } else { '<no field>' }
+    if ($ctl -and $null -ne $Text) { [void][Drv098f]::SetText($ctl, $Text, 5000) }
+    Click-Ok $dlg
+    $s = Settle $Id
+    return [pscustomobject]@{ Shown = $shown; Full = $full; Serve = $s }
+}
+
+$want = { param($c) (-not $Only) -or (($Only -split ',') -contains $c) }
+$backup = Join-Path $env:TEMP 'tc454_reg_backup.reg'
+$existed = Backup-Reg $backup
+$env:TC_PROBE_TREE_DUMP = $Dump
+try {
+    Out ("Feature 454 probe; exe {0}; {1}" -f $Exe, (Get-Date -Format s))
+    Make-Fixture
+    Set-Config
+    & reg.exe add "$CfgKey" /v 'Quick Search Filter' /t REG_DWORD /d 1 /f | Out-Null
+    & reg.exe add "$CfgKey" /v 'Quick Search Enter Alt' /t REG_DWORD /d 0 /f | Out-Null
+    & reg.exe add "$CfgKey" /v 'Use Recycle Bin' /t REG_DWORD /d 0 /f | Out-Null
+    $id = Start-Tc $Root
+    $null = Settle $id
+
+    # R1 Alt+1 (CM_ACTIVEMODE_1): the tree of the root, folders first, the same panel path
+    if (& $want 'R1') {
+        Cmd $id $CM_TREE; $null = Settle $id
+        $t = Get-Tree $id
+        $names = Names $t
+        $ok = $t.H['tmpl'] -eq '0' -and $t.H['tree'] -eq '1' -and $names -ceq '..,docs,locked,src,z_empty,a.txt,README.md' -and $t.H['path'] -ceq $Root
+        Check 'R1' 'Alt+1 shows the tree of the panel path' (V $ok) ("{0} | rows {1}" -f $t.Head, $names)
+    }
+    # R2 Right on a collapsed folder expands it; its children follow it (folders first), indented one level
+    if (& $want 'R2') {
+        Focus-Name $id 'src'; Key $id $VK_RIGHT; $null = Settle $id
+        $t = Get-Tree $id; $names = Names $t
+        $src = $t.Rows | Where-Object { $_.Name -ceq 'src' }
+        $app = $t.Rows | Where-Object { $_.Name -ceq 'src\app' }
+        $ok = $names -ceq '..,docs,locked,src,src\app,src\lib,src\loop,src\build.cmd,z_empty,a.txt,README.md' -and $src.Exp -and $app.Depth -eq 1 -and ($app.Pfx - $src.Pfx) -eq [int]$t.H['indent'] -and (Focused $t) -ceq 'src'
+        Check 'R2' 'Right expands a folder (children below it, one level deeper)' (V $ok) ("rows {0}; focus {1}; pfx src {2} app {3} indent {4}" -f $names, (Focused $t), $src.Pfx, $app.Pfx, $t.H['indent'])
+    }
+    # R3 Right on an expanded folder goes to its first child; Left on a collapsed child goes to the parent
+    if (& $want 'R3') {
+        Key $id $VK_RIGHT; $null = Settle $id; $f1 = Focused (Get-Tree $id)
+        Key $id $VK_LEFT; $null = Settle $id; $f2 = Focused (Get-Tree $id)
+        Check 'R3' 'Right -> first child, Left -> parent row' (V ($f1 -ceq 'src\app' -and $f2 -ceq 'src')) ("after Right {0}; after Left {1}" -f $f1, $f2)
+    }
+    # R4 Enter on a folder row toggles it; F3 on a nested file views exactly that file
+    if (& $want 'R4') {
+        Focus-Name $id 'src\app'; Key $id $VK_RETURN; $null = Settle $id
+        Focus-Name $id 'src\app\main.cpp'
+        $title = Which-Viewer $id
+        $ok = $title -like ('*' + (P 'src\app\main.cpp') + '*')
+        Check 'R4' 'Enter expands; F3 on src\app\main.cpp views that file' (V $ok) ("viewer: {0}" -f $title)
+    }
+    # R5 twin names: docs\README.md vs README.md - F3 views the focused one
+    if (& $want 'R5') {
+        Focus-Name $id 'docs'; Key $id $VK_RIGHT; $null = Settle $id
+        Focus-Name $id 'docs\README.md'
+        $title = Which-Viewer $id
+        $ok = $title -like ('*' + (P 'docs\README.md') + '*')
+        Check 'R5' 'twin README.md: F3 views docs\README.md' (V $ok) ("viewer: {0}" -f $title)
+    }
+    # R6 a junction back to the root is never expandable (no endless tree)
+    if (& $want 'R6') {
+        Focus-Name $id 'src\loop'; Key $id $VK_RIGHT; $s = Settle $id
+        $t = Get-Tree $id; $loop = $t.Rows | Where-Object { $_.Name -ceq 'src\loop' }
+        $nested = @($t.Rows | Where-Object { $_.Name -like 'src\loop\*' }).Count
+        Check 'R6' 'junction to an ancestor: not expanded, no expander' (V ((-not $loop.Exp) -and $loop.NoExp -and $nested -eq 0)) ("loop exp={0} noexp={1} nested={2}; {3}" -f $loop.Exp, $loop.NoExp, $nested, (Msgs $s))
+    }
+    # R7 a folder that cannot be listed gets a mark and no message box
+    if (& $want 'R7') {
+        Focus-Name $id 'locked'; Key $id $VK_RIGHT; $s = Settle $id
+        $t = Get-Tree $id; $lk = $t.Rows | Where-Object { $_.Name -ceq 'locked' }
+        Check 'R7' 'unreadable folder: marked, no message box' (V ($lk.Unr -and $s.Messages.Count -eq 0)) ("locked unr={0} exp={1}; {2}" -f $lk.Unr, $lk.Exp, (Msgs $s))
+    }
+    # R8 selection stays in one folder: Insert in src\app, then Insert in docs clears the first
+    if (& $want 'R8') {
+        Focus-Name $id 'src\app\main.cpp'; Key $id $VK_INSERT; $null = Settle $id
+        $s1 = Selected (Get-Tree $id)
+        Focus-Name $id 'docs\guide.txt'; Key $id $VK_INSERT; $null = Settle $id
+        $t = Get-Tree $id; $s2 = Selected $t
+        Check 'R8' 'selection confined to one folder (FR-032)' (V ($s1 -ceq 'src\app\main.cpp' -and $s2 -ceq 'docs\guide.txt' -and $t.H['sel'] -eq '1')) ("after 1st: {0}; after 2nd: {1}; sel={2}" -f $s1, $s2, $t.H['sel'])
+    }
+    # R9 Shift+Down (key via seam) from the last file of a folder does not select into the next folder
+    if (& $want 'R9') {
+        Focus-Name $id 'docs\README.md'
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 4, 0, 30000)   # Shift pressed here (the range anchor)
+        SeamKey $id $VK_UP $M_SHIFT; SeamKey $id $VK_DOWN $M_SHIFT; SeamKey $id $VK_DOWN $M_SHIFT; SeamKey $id $VK_DOWN $M_SHIFT; $null = Settle $id
+        $t = Get-Tree $id; $sel = Selected $t
+        $bad = @($t.Rows | Where-Object { $_.Sel -and -not $_.Name.StartsWith('docs\') }).Count
+        Check 'R9' 'Shift+arrows: the range stays in the anchor folder (key via seam)' (V ($bad -eq 0)) ("selected {0}; focus {1}" -f $sel, (Focused $t))
+    }
+    # R10 Alt+Shift+Right (seam) expands recursively, never through the junction
+    if (& $want 'R10') {
+        Focus-Name $id 'src'; SeamKey $id $VK_LEFT 0; $null = Settle $id   # collapse src first
+        Focus-Name $id 'src'; SeamKey $id $VK_RIGHT ($M_ALT -bor $M_SHIFT); $null = Settle $id
+        $t = Get-Tree $id; $names = Names $t
+        $ok = ($names -like '*src\app\main.cpp*') -and ($names -like '*src\lib\util.cpp*') -and -not ($names -like '*src\loop\*')
+        Check 'R10' 'Alt+Shift+Right expands all subfolders, not through links (key via seam)' (V $ok) ("rows {0}" -f $names)
+    }
+    # R11 Alt+Shift+Left on a top-level row collapses the whole tree
+    if (& $want 'R11') {
+        Focus-Name $id 'a.txt'; SeamKey $id $VK_LEFT ($M_ALT -bor $M_SHIFT); $null = Settle $id
+        $t = Get-Tree $id; $names = Names $t
+        Check 'R11' 'Alt+Shift+Left on a top-level row collapses everything (key via seam)' (V ($names -ceq '..,docs,locked,src,z_empty,a.txt,README.md')) ("rows {0}; focus {1}" -f $names, (Focused $t))
+    }
+    # R12 Detailed and back: flat listing in Detailed, the expansion back in Tree
+    if (& $want 'R12') {
+        Focus-Name $id 'src'; Key $id $VK_RIGHT; $null = Settle $id
+        Cmd $id $CM_DETAILED; $null = Settle $id
+        $d = Get-Tree $id; $dn = Names $d
+        Cmd $id $CM_TREE; $null = Settle $id; Start-Sleep -Milliseconds 800; $null = Settle $id
+        $t = Get-Tree $id; $tn = Names $t
+        $ok = $d.H['tmpl'] -eq '2' -and -not ($dn -like '*\*') -and ($tn -like '*src\app*')
+        Check 'R12' 'Detailed is flat; back in Tree the expansion returns' (V $ok) ("detailed {0} | tree {1}" -f $dn, $tn)
+    }
+    # R13 Backspace on a top-level row re-roots one level up with the old root expanded and focused
+    if (& $want 'R13') {
+        Focus-Name $id 'a.txt'; Key $id $VK_BACK; $null = Settle $id; Start-Sleep -Milliseconds 500
+        $t = Get-Tree $id
+        if ($t.Rows.Count -eq 0) { Out '           (no rows - dump again after 3 s)'; Start-Sleep -Seconds 3; $t = Get-Tree $id }
+        $ok = $t.H['path'] -ceq $Base -and (Focused $t) -ceq 'root' -and (($t.Rows | Where-Object { $_.Name -ceq 'root' }).Exp) -and ((Names $t) -like '*root\src\app*')
+        Check 'R13' 'Backspace on a top-level row: one level up, old root expanded and focused' (V $ok) ("{0} | rows {1}" -f $t.Head, (Names $t))
+        # back: Set as Tree Root (the View menu's command of Ctrl+PgDn) on the "root" row (FR-019); a Change
+        # Directory to a folder below the root would only reveal it (FR-021)
+        Focus-Name $id 'root'; Cmd $id $CM_ACTIVE_TREESETROOT; $null = Settle $id; Start-Sleep -Milliseconds 500
+        $t = Get-Tree $id
+        $ok = $t.H['path'] -ceq $Root -and $t.H['tree'] -eq '1' -and ((Names $t) -like '..,docs,*')
+        Check 'R13b' 'Set as Tree Root on the row "root": the tree is rooted there again' (V $ok) ("{0} | rows {1}" -f $t.Head, (Names $t))
+    }
+    # R13c Change Directory to a folder below the root reveals it: no re-root, its parents expand (FR-021)
+    if (& $want 'R13c') {
+        $t0 = Get-Tree $id
+        if (($t0.Rows | Where-Object { $_.Name -ceq 'src' }).Exp) { Focus-Name $id 'src'; SeamKey $id $VK_LEFT ($M_ALT -bor $M_SHIFT); $null = Settle $id }
+        $null = Do-ChangeDir $id (P 'src\lib'); $null = Settle $id
+        $t = Get-Tree $id
+        $ok = $t.H['path'] -ceq $Root -and (Focused $t) -ceq 'src\lib' -and (($t.Rows | Where-Object { $_.Name -ceq 'src' }).Exp)
+        Check 'R13c' 'Change Directory to root\src\lib: stays rooted, src opens, src\lib focused' (V $ok) ("{0} | rows {1}" -f $t.Head, (Names $t))
+    }
+    # R14 a change in an expanded folder appears by itself (recursive watch)
+    if (& $want 'R14') {
+        $t0 = Get-Tree $id
+        if (-not (($t0.Rows | Where-Object { $_.Name -ceq 'src\app' }))) { Focus-Name $id 'src'; Key $id $VK_RIGHT; $null = Settle $id }
+        $t0 = Get-Tree $id
+        if (-not (($t0.Rows | Where-Object { $_.Name -ceq 'src\app' }).Exp)) { Focus-Name $id 'src\app'; Key $id $VK_RIGHT; $null = Settle $id }
+        WriteFile (P 'src\app\new_by_probe.txt') 'n'
+        $seen = $false; $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 10 -and -not $seen) { Start-Sleep -Milliseconds 500; $seen = (Names (Get-Tree $id)) -like '*src\app\new_by_probe.txt*' }
+        $t = Get-Tree $id
+        Check 'R14' 'a new file in an expanded folder appears (FR-038)' (V $seen) ("after {0:N1} s; snoopRec={1}; rows {2}" -f $sw.Elapsed.TotalSeconds, $t.H['snoopRec'], (Names $t))
+    }
+    # R15 restart: Tree, root and expansion come back; the registry says View Type 2 + Tree 1
+    if (& $want 'R15') {
+        Stop-Tc $id
+        $vt = (Get-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'View Type' -ErrorAction SilentlyContinue).'View Type'
+        $tr = (Get-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'Tree' -ErrorAction SilentlyContinue).'Tree'
+        $ts = (Get-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'Tree State' -ErrorAction SilentlyContinue).'Tree State'
+        $id = Start-Tc $Root; $null = Settle $id; Start-Sleep -Milliseconds 800; $null = Settle $id
+        $t = Get-Tree $id
+        $ok = $vt -eq 2 -and $tr -eq 1 -and $ts -like ('1|' + $Root + '*') -and $t.H['tree'] -eq '1' -and ((Names $t) -like '*src\app\main.cpp*')
+        Check 'R15' 'restart: Tree with its expansion; View Type 2 + Tree 1 stored' (V $ok) ("View Type={0} Tree={1} Tree State={2} | {3} | rows {4}" -f $vt, $tr, (Tail $ts 120), $t.Head, (Names $t))
+    }
+    # R16 the information line names the focused row's path relative to the root
+    if (& $want 'R16') {
+        Focus-Name $id 'src\app\main.cpp'; $null = Settle $id
+        $t = Get-Tree $id
+        Check 'R16' 'info line shows the relative path (FR-018)' (V ($t.Info -like '*src\app\main.cpp*')) ("info: {0}" -f $t.Info)
+    }
+    # R17 quick search (filter mode) searches each row's own name and keeps the folders above a match
+    if (& $want 'R17') {
+        Focus-Name $id 'a.txt'
+        Type-Text $id 'main'; $null = Settle $id
+        $t = Get-Tree $id; $names = Names $t
+        $ok = $t.H['qf'] -eq '1' -and $names -ceq 'src,src\app,src\app\main.cpp' -and (Focused $t) -ceq 'src\app\main.cpp'
+        Key $id 0x1B; $null = Settle $id   # Esc ends the search
+        $t2 = Get-Tree $id
+        $ok = $ok -and $t2.H['qf'] -eq '0' -and (Focused $t2) -ceq 'src\app\main.cpp' -and ((Names $t2) -like '..,docs*')
+        Check 'R17' 'quick search: own names, parents of a match kept; Esc keeps the focus (FR-037)' (V $ok) ("during {0} focus {1} qf {2} | after focus {3} qf {4}" -f $names, (Focused $t), $t.H['qf'], (Focused $t2), $t2.H['qf'])
+    }
+    # R18 expanding a folder during a search ends the search first (rule 244) and expands it
+    if (& $want 'R18') {
+        Focus-Name $id 'a.txt'
+        Type-Text $id 'lib'; $null = Settle $id
+        $t = Get-Tree $id; $during = Names $t
+        Key $id $VK_RIGHT; $null = Settle $id
+        $t2 = Get-Tree $id; $names = Names $t2
+        $ok = $during -ceq 'src,src\lib' -and $t2.H['qf'] -eq '0' -and ($names -like '*src\lib,src\lib\util.cpp*') -and (Focused $t2) -ceq 'src\lib'
+        Check 'R18' 'Right during a search: the search ends, the folder expands' (V $ok) ("during {0} | after {1} focus {2} qf {3}" -f $during, $names, (Focused $t2), $t2.H['qf'])
+    }
+    # R19 F7 on a nested file: the new folder goes into that file's folder, the dialog names it (FR-033)
+    if (& $want 'R19') {
+        Ensure-Expanded $id 'src'; Ensure-Expanded $id 'src\app'
+        Focus-Name $id 'src\app\main.cpp'
+        $r = Run-Dlg $id $CM_CREATEDIR 'newdir'
+        $t = Get-Tree $id
+        $ok = (Has-Dir 'src\app\newdir') -and -not (Has-Dir 'newdir') -and $r.Full -like '*(in src\app)*' -and (Focused $t) -ceq 'src\app\newdir'
+        Check 'R19' 'F7 on src\app\main.cpp creates src\app\newdir and focuses it' (V $ok) ("dialog {0} | focus {1}; {2}" -f (Tail $r.Full 90), (Focused $t), (Msgs $r.Serve))
+    }
+    # R20 F7 on a collapsed folder: created inside it, the folder opens and the new one has the focus
+    if (& $want 'R20') {
+        $t0 = Get-Tree $id
+        if (($t0.Rows | Where-Object { $_.Name -ceq 'docs' }).Exp) { Focus-Name $id 'docs'; Key $id $VK_LEFT; $null = Settle $id }
+        Focus-Name $id 'docs'
+        $r = Run-Dlg $id $CM_CREATEDIR 'sub'
+        $null = Settle $id; Start-Sleep -Milliseconds 500
+        $t = Get-Tree $id
+        $ok = (Has-Dir 'docs\sub') -and -not (Has-Dir 'sub') -and (($t.Rows | Where-Object { $_.Name -ceq 'docs' }).Exp) -and (Focused $t) -ceq 'docs\sub'
+        Check 'R20' 'F7 on the collapsed folder docs creates docs\sub, docs opens, docs\sub focused' (V $ok) ("dialog {0} | focus {1}; rows {2}" -f (Tail $r.Full 90), (Focused $t), (Names $t))
+    }
+    # R21 rename (F2) of a nested file edits its own name and renames it in its folder
+    if (& $want 'R21') {
+        Ensure-Expanded $id 'src\lib'
+        Focus-Name $id 'src\lib\util.cpp'
+        $r = Run-Dlg $id $CM_RENAMEFILE 'util2.cpp'
+        $null = Settle $id
+        $t = Get-Tree $id
+        $ok = $r.Shown -ceq 'util.cpp' -and (Has-File 'src\lib\util2.cpp') -and -not (Has-File 'src\lib\util.cpp') -and -not (Has-File 'util2.cpp') -and (Focused $t) -ceq 'src\lib\util2.cpp'
+        Check 'R21' 'rename src\lib\util.cpp: the field shows util.cpp; util2.cpp in src\lib, focused' (V $ok) ("shown '{0}' | focus {1}; {2}" -f $r.Shown, (Focused $t), (Msgs $r.Serve))
+    }
+    # R22 F5 with a plain name as the target: the copy lands next to the source (not in the root)
+    if (& $want 'R22') {
+        Focus-Name $id 'src\app\main.cpp'
+        $r = Run-Dlg $id $CM_COPYFILES 'copy.cpp'
+        $null = Settle $id
+        $ok = (Has-File 'src\app\copy.cpp') -and -not (Has-File 'copy.cpp') -and (Has-File 'src\app\main.cpp')
+        Check 'R22' 'F5 src\app\main.cpp to "copy.cpp": src\app\copy.cpp, nothing in the root' (V $ok) ("app {0} | root {1}; {2}" -f (List-Dir 'src\app'), (List-Dir ''), (Msgs $r.Serve))
+    }
+    # R23 F5 to the other panel copies the focused nested file itself (twin names elsewhere untouched)
+    if (& $want 'R23') {
+        Focus-Name $id 'src\app\README.md'
+        $r = Run-Dlg $id $CM_COPYFILES $null
+        $null = Settle $id
+        $tgt = $StartDir + '\README.md'
+        $txt = if ([IO.File]::Exists($LP + $tgt)) { [IO.File]::ReadAllText($LP + $tgt) } else { '<missing>' }
+        $ok = $txt -ceq 'app readme' -and -not [IO.Directory]::Exists($LP + $StartDir + '\src')
+        Check 'R23' 'F5 src\app\README.md to the other panel: right\README.md = app readme, no src\ structure' (V $ok) ("target field '{0}'; right\README.md '{1}'; right {2}" -f $r.Shown, $txt, (List-Abs $StartDir))
+    }
+    # R24 F6 to the other panel moves exactly the focused nested file
+    if (& $want 'R24') {
+        Focus-Name $id 'src\app\copy.cpp'
+        $r = Run-Dlg $id $CM_MOVEFILES $null
+        $null = Settle $id
+        $ok = [IO.File]::Exists($LP + $StartDir + '\copy.cpp') -and -not (Has-File 'src\app\copy.cpp') -and (Has-File 'src\app\main.cpp')
+        Check 'R24' 'F6 src\app\copy.cpp to the other panel: moved, main.cpp stays' (V $ok) ("app {0} | right {1}; {2}" -f (List-Dir 'src\app'), (List-Abs $StartDir), (Msgs $r.Serve))
+    }
+    # R25 F8 (no Recycle Bin) deletes exactly the focused nested file
+    if (& $want 'R25') {
+        Ensure-Expanded $id 'docs'
+        Focus-Name $id 'docs\guide.txt'
+        Post-Cmd (Get-Main $id) $CM_DELETEFILES
+        $s = Settle $id; $null = Settle $id
+        $t = Get-Tree $id
+        $ok = -not (Has-File 'docs\guide.txt') -and (Has-File 'docs\README.md') -and (Has-File 'README.md') -and (Has-File 'a.txt') -and -not ((Names $t) -like '*docs\guide.txt*')
+        Check 'R25' 'F8 on docs\guide.txt deletes only it' (V $ok) ("docs {0} | root {1}; {2}" -f (List-Dir 'docs'), (List-Dir ''), (Msgs $s))
+    }
+    # R26 a selection over two folders cannot be made, so a command never mixes them: Insert on
+    # src\app\main.cpp, then F8 on docs\README.md acts on docs\README.md only (the selection moved)
+    if (& $want 'R26') {
+        Ensure-Expanded $id 'src\app'
+        Focus-Name $id 'src\app\main.cpp'; Key $id $VK_INSERT; $null = Settle $id
+        Focus-Name $id 'docs\README.md'; Key $id $VK_INSERT; $null = Settle $id
+        $t = Get-Tree $id; $sel = Selected $t
+        Post-Cmd (Get-Main $id) $CM_DELETEFILES
+        $s = Settle $id; $null = Settle $id
+        $ok = $sel -ceq 'docs\README.md' -and -not (Has-File 'docs\README.md') -and (Has-File 'src\app\main.cpp') -and (Has-File 'README.md')
+        Check 'R26' 'F8 after Insert in two folders deletes only the second folder''s item' (V $ok) ("selected {0}; docs {1}; app {2}; {3}" -f $sel, (List-Dir 'docs'), (List-Dir 'src\app'), (Msgs $s))
+    }
+    # R27 Alt+F5 (Pack) on a nested file: the archive is made next to it from that file alone
+    if (& $want 'R27') {
+        Ensure-Expanded $id 'src'; Ensure-Expanded $id 'src\lib'
+        Focus-Name $id 'src\lib\util2.cpp'
+        $r = Run-Dlg $id $CM_PACK $null
+        $null = Settle $id; Start-Sleep -Milliseconds 800; $null = Settle $id
+        $arc = @([IO.Directory]::GetFiles($LP + (P 'src\lib'), 'util2.*') | Where-Object { $_ -notlike '*.cpp' })
+        $ok = $arc.Count -eq 1 -and -not (@([IO.Directory]::GetFiles($LP + $Root, 'util2.*')).Count) -and (Has-File 'src\lib\util2.cpp')
+        Check 'R27' 'Alt+F5 on src\lib\util2.cpp packs into src\lib (not the root)' (V $ok) ("dialog {0} | lib {1} | root {2}; {3}" -f (Tail $r.Full 120), (List-Dir 'src\lib'), (List-Dir ''), (Msgs $r.Serve))
+        $script:ArcName = if ($arc.Count -eq 1) { [IO.Path]::GetFileName($arc[0]) } else { '' }
+    }
+    # R28 Enter on the archive row opens it (Detailed, Tree stays chosen); Backspace at its top returns
+    # the tree at its root with the archive row focused (FR-003, FR-023)
+    if (& $want 'R28' -and $script:ArcName) {
+        $an = 'src\lib\' + $script:ArcName
+        Focus-Name $id $an; Key $id $VK_RETURN; $null = Settle $id; Start-Sleep -Milliseconds 500
+        $a = Get-Tree $id
+        Key $id $VK_HOME; Key $id $VK_BACK; $null = Settle $id; Start-Sleep -Milliseconds 800; $null = Settle $id
+        $t = Get-Tree $id
+        $ok = $a.H['tree'] -eq '0' -and $a.H['wanted'] -eq '1' -and $t.H['path'] -ceq $Root -and $t.H['tree'] -eq '1' -and (Focused $t) -ceq $an
+        Check 'R28' 'archive row: opens in Detailed (Tree kept chosen); back at the root, archive focused' (V $ok) ("in archive: {0} | back: {1} focus {2}" -f $a.Head, $t.Head, (Focused $t))
+    }
+    # R29 a folder whose children would exceed the length of a relative name is not listed: marked,
+    # no message box, the tree stays usable
+    if (& $want 'R29') {
+        NewDir (P $DeepD); WriteFile (P ($DeepD + '\x.txt')) 'deep'
+        Cmd $id $CM_REFRESH; $null = Settle $id; Start-Sleep -Milliseconds 500
+        Focus-Name $id 'deep'; SeamKey $id $VK_RIGHT ($M_ALT -bor $M_SHIFT); $s = Settle $id
+        $t = Get-Tree $id
+        $c = $t.Rows | Where-Object { $_.Name -ceq $DeepC }
+        $nestedD = @($t.Rows | Where-Object { $_.Name.StartsWith($DeepC + '\') }).Count
+        $ok = $c -and $c.Unr -and $nestedD -eq 0 -and $s.Messages.Count -eq 0
+        Focus-Name $id $DeepC; $t2 = Get-Tree $id
+        Check 'R29' 'too deep below the root: the folder is marked, nothing cut, no message box' (V $ok) ("c shown={0} unr={1} nested={2}; info {3}; {4}" -f [bool]$c, $c.Unr, $nestedD, (Tail $t2.Info 140), (Msgs $s))
+    }
+    Stop-Tc $id
+}
+catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+finally {
+    foreach ($p in @($Started)) { if (Test-Alive $p) { Stop-Process -Id $p -Force } }
+    Start-Sleep -Milliseconds 600
+    $restored = Restore-Reg $backup $existed
+    if ($restored -and (Test-Path -LiteralPath $backup)) { Remove-Item -LiteralPath $backup -Force }
+    Remove-Fixture
+    $pass = @($script:Rows | Where-Object { $_.Verdict -eq 'PASS' }).Count
+    $fail = @($script:Rows | Where-Object { $_.Verdict -ne 'PASS' }).Count
+    Out ("SUMMARY: {0} PASS, {1} not PASS; registry restored+identical: {2}" -f $pass, $fail, $restored)
+    if ($OutFile) { [IO.File]::WriteAllLines($OutFile, [string[]]$script:Lines, (New-Object Text.ASCIIEncoding)) }
+}

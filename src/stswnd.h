@@ -142,6 +142,9 @@ public:
     // Sets 'text' text into the status line; 'pathLen' specifies the path length (the rest is the filter),
     // if 'pathLen' is not used (the path equals the entire 'text') it is set to -1
     BOOL SetText(const char* text, int pathLen = -1);
+#ifdef _DEBUG
+    const char* GetTextForProbe() { return Text; } // feature 454: the probe seam reads the information line
+#endif // _DEBUG
 
     // Builds the HotTrackItems array: for disks and archives based on backslashes
     // and asks the plugin for FS entries

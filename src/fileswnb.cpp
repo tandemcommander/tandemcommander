@@ -70,6 +70,10 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     BOOL setWait;
     BOOL probablyUselessRefresh;
     HCURSOR oldCur;
+#ifdef _DEBUG
+    if (TreeProbeMessage(uMsg, wParam, lParam)) // feature 454: the probe seam (Debug builds only)
+        return 1;
+#endif // _DEBUG
     switch (uMsg)
     {
         //---  roztahovani listboxu po celem okne
@@ -1218,6 +1222,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 int index = FileNamesEnumData.LastFileIndex;
                 int count = Files->Count;
                 BOOL indexNotFound = TRUE;
+                const char* lastRel = NULL; // feature 454: the viewed file's name relative to the panel path
                 if (index == -1) // hledame od prvniho nebo od posledniho
                 {
                     if (FileNamesEnumData.RequestType == fnertFindPrevious)
@@ -1237,6 +1242,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             const char* name = FileNamesEnumData.LastFileName + pathBytes;
                             if (*name == '\\' || *name == '/')
                                 name++;
+                            lastRel = name;
 
                             CFileData* f = (index >= 0 && index < count) ? &Files->At(index) : NULL;
                             // feature 261: only the byte-identical name - in a case-sensitive folder the twin
@@ -1297,6 +1303,70 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
                 }
 
+                // feature 454 (FR-030): in a tree next / previous walk the files of the viewed file's
+                // folder in row order (the panel's item order mixes the folders); 'treeFiles' holds
+                // those file indexes in row order, 'treePos' the walk's position in it (next goes on
+                // at treePos + 1, previous at treePos - 1)
+                BOOL inTree = IsTreeActive();
+                int* treeFiles = NULL;
+                int treeCount = 0;
+                int treePos = -1;
+                if (inTree && count > 0 &&
+                    (FileNamesEnumData.RequestType == fnertFindNext || FileNamesEnumData.RequestType == fnertFindPrevious))
+                {
+                    treeFiles = (int*)malloc(count * sizeof(int));
+                    if (treeFiles == NULL)
+                        TRACE_E(LOW_MEMORY); // nothing is walked (never the mixed order)
+                    else
+                    {
+                        // the folder: of the viewed file, else of the file at 'index', else of the focus
+                        const char* ref = lastRel;
+                        if (ref == NULL && index >= 0 && index < count)
+                            ref = Files->At(index).Name;
+                        int refSkip = 0;
+                        if (ref != NULL)
+                        {
+                            const char* bs = strrchr(ref, '\\');
+                            refSkip = bs != NULL ? (int)(bs - ref) + 1 : 0;
+                        }
+                        else
+                        {
+                            CFileData* focus = TreeItemAt(FocusedIndex);
+                            if (focus != NULL)
+                            {
+                                refSkip = TreeNameSkip(focus);
+                                ref = focus->Name;
+                            }
+                        }
+                        // the walk starts at the row of 'index' (-1 = before the first, count = after the last)
+                        int refRow = index < 0 ? -1 : (index >= count ? INT_MAX : TreeRowOfItem(Dirs->Count + index));
+                        int before = 0;   // files of the folder in rows < refRow
+                        int upTo = 0;     // files of the folder in rows <= refRow
+                        int total = Dirs->Count + count;
+                        for (int r = 0; r < total; r++)
+                        {
+                            int item = TreeItemOfRow(r);
+                            if (item < Dirs->Count || item >= total)
+                                continue;
+                            CFileData* g = &Files->At(item - Dirs->Count);
+                            if (TreeNameSkip(g) != refSkip || (refSkip > 0 && memcmp(g->Name, ref, refSkip) != 0))
+                                continue;
+                            treeFiles[treeCount++] = item - Dirs->Count;
+                            if (r < refRow)
+                                before++;
+                            if (r <= refRow)
+                                upTo++;
+                        }
+                        treePos = FileNamesEnumData.RequestType == fnertFindPrevious ? before : upTo - 1;
+                        if (FileNamesEnumData.PreferSelected) // a selection elsewhere is none here (FR-032)
+                        {
+                            selExists = FALSE;
+                            for (int k = 0; k < treeCount && !selExists; k++)
+                                selExists = Files->At(treeFiles[k]).Selected;
+                        }
+                    }
+                }
+
                 BOOL preferSelected = selExists && FileNamesEnumData.PreferSelected;
                 switch (FileNamesEnumData.RequestType)
                 {
@@ -1309,13 +1379,17 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         int errorPos;
                         if (!onlyAssociatedExtensions || masks.PrepareMasks(errorPos, strViewerMasks.GetString()))
                         {
-                            while (index + 1 < count)
+                            while (inTree ? treePos + 1 < treeCount : index + 1 < count)
                             {
-                                index++;
+                                if (inTree)
+                                    index = treeFiles[++treePos]; // feature 454: the folder's files in row order
+                                else
+                                    index++;
                                 CFileData* f = &(Files->At(index));
                                 if (f->Selected || !preferSelected)
                                 {
-                                    if (!onlyAssociatedExtensions || masks.AgreeMasks(f->Name, f->Ext))
+                                    // feature 454: the own name (a tree row's Name is relative to the root)
+                                    if (!onlyAssociatedExtensions || masks.AgreeMasks(f->Name + TreeNameSkip(f), f->Ext))
                                     {
                                         FileNamesEnumData.Found = TRUE;
                                         break;
@@ -1338,13 +1412,17 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         int errorPos;
                         if (!onlyAssociatedExtensions || masks.PrepareMasks(errorPos, strViewerMasks.GetString()))
                         {
-                            while (index - 1 >= 0)
+                            while (inTree ? treePos - 1 >= 0 : index - 1 >= 0)
                             {
-                                index--;
+                                if (inTree)
+                                    index = treeFiles[--treePos]; // feature 454: the folder's files in row order
+                                else
+                                    index--;
                                 CFileData* f = &(Files->At(index));
                                 if (f->Selected || !preferSelected)
                                 {
-                                    if (!onlyAssociatedExtensions || masks.AgreeMasks(f->Name, f->Ext))
+                                    // feature 454: the own name (a tree row's Name is relative to the root)
+                                    if (!onlyAssociatedExtensions || masks.AgreeMasks(f->Name + TreeNameSkip(f), f->Ext))
                                     {
                                         FileNamesEnumData.Found = TRUE;
                                         break;
@@ -1379,6 +1457,8 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     break;
                 }
                 }
+                if (treeFiles != NULL)
+                    free(treeFiles);
                 if (FileNamesEnumData.Found)
                 {
                     lstrcpyn(FileNamesEnumData.FileName, GetPath(), SAL_MAX_PATH_UTF8);

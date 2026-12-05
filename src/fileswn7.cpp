@@ -508,12 +508,10 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
         if (target != NULL && target->Is(ptDisk))
         {
             // feature 183: only a path the dialog can hold (MAX_PATH) - a strcpy of a longer one
-            // overran 'path'; a longer one is not offered (never a cut path)
-            if (strlen(target->GetPath()) < MAX_PATH)
-            {
-                strcpy(path, target->GetPath());
+            // overran 'path'; a longer one is not offered (never a cut path); feature 454 (FR-033): a
+            // tree panel's target is its focused folder (TreeTargetFolder is the panel path elsewhere)
+            if (target->TreeTargetFolder(path, MAX_PATH))
                 target->UserWorkedOnThisPath = TRUE; // default action = operate with the path in the target panel
-            }
             else
                 path[0] = 0;
         }
@@ -1664,6 +1662,99 @@ BOOL PackArchiveIsSelectedSource(const char* archive, const char* panelPath, CPa
     return ret;
 }
 
+// feature 454 (FR-030): CTreeCommandProjection (fileswnd.h)
+BOOL CTreeCommandProjection::Project(HWND parent, CFilesWindow* panel, CPanelTmpEnumData* data)
+{
+    data->Dirs = panel->Dirs;
+    data->Files = panel->Files;
+    if (!panel->IsTreeActive())
+        return TRUE;
+    Folder = (char*)malloc(SAL_MAX_PATH_UTF8);
+    if (Folder == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+    int skip = 0;
+    // the folder of exactly the items the command packs (data->Indexes are item indexes)
+    if (!panel->TreeItemsFolder(parent, data->IndexesCount, data->Indexes, NULL, Folder, SAL_MAX_PATH_UTF8, &skip))
+        return FALSE; // the message was shown
+    if (skip == 0)
+    {
+        // children of the root: their names are their own names already; every item must be one
+        for (int k = 0; k < data->IndexesCount; k++)
+        {
+            int i = data->Indexes[k];
+            CFileData* f = i < panel->Dirs->Count ? &panel->Dirs->At(i) : &panel->Files->At(i - panel->Dirs->Count);
+            if (panel->TreeNameSkip(f) != 0)
+            {
+                SalMessageBox(parent, LoadStr(IDS_TREE_MOREFOLDERS), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                return FALSE; // never guessed
+            }
+        }
+        return TRUE;
+    }
+    Dirs = new CFilesArray(16, 64);
+    Files = new CFilesArray(16, 64);
+    int* indexes = new int[data->IndexesCount > 0 ? data->IndexesCount : 1];
+    if (Dirs == NULL || Files == NULL || indexes == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        if (indexes != NULL)
+            delete[] indexes;
+        return FALSE; // (low memory: a message box cannot be relied on)
+    }
+    Dirs->SetDeleteData(FALSE); // the names belong to the panel
+    Files->SetDeleteData(FALSE);
+    BOOL ok = TRUE;
+    BOOL lowMem = FALSE;
+    const char* prefix = NULL; // the folder part of the first item (rows of one folder share its bytes)
+    for (int pass = 0; pass < 2 && ok; pass++)
+    {
+        for (int k = 0; k < data->IndexesCount; k++)
+        {
+            int i = data->Indexes[k];
+            BOOL isDir = i < panel->Dirs->Count;
+            if (isDir != (pass == 0))
+                continue;
+            CFileData* f = isDir ? &panel->Dirs->At(i) : &panel->Files->At(i - panel->Dirs->Count);
+            if (prefix == NULL)
+                prefix = f->Name;
+            if (panel->TreeNameSkip(f) != skip || memcmp(f->Name, prefix, skip) != 0)
+            {
+                ok = FALSE; // another folder: never guessed
+                break;
+            }
+            CFileData c = *f;
+            c.Name = f->Name + skip;
+            c.NameLen = f->NameLen - skip;
+            CFilesArray* arr = isDir ? Dirs : Files;
+            arr->Add(c);
+            if (!arr->IsGood())
+            {
+                TRACE_E(LOW_MEMORY);
+                lowMem = TRUE;
+                ok = FALSE;
+                break;
+            }
+            indexes[k] = isDir ? Dirs->Count - 1 : -Files->Count; // files: fixed below
+        }
+    }
+    if (!ok)
+    {
+        delete[] indexes;
+        if (!lowMem)
+            SalMessageBox(parent, LoadStr(IDS_TREE_MOREFOLDERS), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
+    for (int k = 0; k < data->IndexesCount; k++)
+        data->Indexes[k] = indexes[k] < 0 ? Dirs->Count + (-indexes[k] - 1) : indexes[k];
+    delete[] indexes;
+    data->Dirs = Dirs;
+    data->Files = Files;
+    return TRUE;
+}
+
 // Feature 119: the refusal of a pack into an archive that is one of its own sources. Before, the
 // Pack dialog said only "Cannot copy a file to itself." (feature 106, Overwrite) and the other
 // routes reached the packer: ZIP reported a sharing violation for the archive, 7-Zip packed the old
@@ -1770,7 +1861,8 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
                 if (!isDir)
                     files = 1;
                 CFileData* f = isDir ? &Dirs->At(index) : &Files->At(index - Dirs->Count);
-                AlterFileName(path, f->Name, -1, Configuration.FileNameFormat, 0, index < Dirs->Count);
+                // feature 454: the item's own name (a tree row's Name is relative to the root)
+                AlterFileName(path, f->Name + TreeNameSkip(f), -1, Configuration.FileNameFormat, 0, index < Dirs->Count);
                 strcpy(expanded, LoadStrU8(isDir ? IDS_QUESTION_DIRECTORY : IDS_QUESTION_FILE));
             }
         }
@@ -1781,10 +1873,18 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
 
     data.CurrentIndex = 0;
     data.ZIPPath = GetZIPPath();
-    data.Dirs = Dirs;
-    data.Files = Files;
+    // feature 454 (FR-030): in a tree the items' own folder and names (see CTreeCommandProjection);
+    // 'srcPath' replaces GetPath() everywhere below
+    CTreeCommandProjection proj;
+    if (!proj.Project(HWindow, this, &data)) // the refusal was reported
+    {
+        delete[] (data.Indexes);
+        EndStopRefresh(); // the snooper resumes now
+        return;
+    }
+    const char* srcPath = proj.Path(this);
     data.ArchiveDir = GetArchiveDir();
-    data.SetWorkPath(GetPath()); // feature 098: whole (it was cut at 259 bytes)
+    data.SetWorkPath(srcPath); // feature 098: whole (it was cut at 259 bytes)
     data.EnumLastDir = NULL;
     data.EnumLastIndex = -1;
 
@@ -1795,7 +1895,7 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
     if (nameByItem && strlen(path) + 1 < MAX_PATH) // feature 027: inherit the item name only when it fits the MAX_PATH archive-name buffer
     {
         char* ext = strrchr(path, '.');
-        if (data.Indexes[0] < Dirs->Count || ext == NULL) // ".cvspass" is treated as an extension in Windows ...
+        if (data.Indexes[0] < data.Dirs->Count || ext == NULL) // feature 454: data.Dirs (projected in a tree); ".cvspass" is treated as an extension in Windows ...
                                                           //  if (data.Indexes[0] < Dirs->Count || ext == NULL || ext == path)
         {                                                 // subdirectory or no extension
             strcpy(fileBuf, path);
@@ -1809,14 +1909,14 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
     }
     else
     {
-        // build the default archive name
-        const char* end = GetPath() + strlen(GetPath());
-        if (end > GetPath() && *(end - 1) == '\\')
+        // build the default archive name (the name of the items' folder)
+        const char* end = srcPath + strlen(srcPath);
+        if (end > srcPath && *(end - 1) == '\\')
             end--;
         const char* dir = end;
         char root[MAX_PATH];
-        GetRootPath(root, GetPath());
-        const char* min = GetPath() + strlen(root);
+        GetRootPath(root, srcPath);
+        const char* min = srcPath + strlen(root);
         while (dir > min && *(dir - 1) != '\\')
             dir--;
         if (dir < end && (end - dir) + 20 < MAX_PATH) // feature 097: the folder name must fit with the dot and the extension (was unbounded)
@@ -1867,15 +1967,20 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
         if (Configuration.UseAnotherPanelForPack)
             target->UserWorkedOnThisPath = TRUE; // default action = work with the path in the target panel
 
-        int l = (int)strlen(target->GetPath());
-        if (l > 0 && target->GetPath()[l - 1] == '\\')
-            l--;
-        int ll = (int)strlen(buff);
-        if (l + 2 + ll < MAX_PATH)
+        // feature 454 (FR-033): a tree panel's target is its focused folder (the panel path elsewhere)
+        char targetPath[MAX_PATH];
+        if (target->TreeTargetFolder(targetPath, MAX_PATH))
         {
-            memmove(buff + l + 1, buff, ll + 1);
-            buff[l] = '\\';
-            memcpy(buff, target->GetPath(), l);
+            int l = (int)strlen(targetPath);
+            if (l > 0 && targetPath[l - 1] == '\\')
+                l--;
+            int ll = (int)strlen(buff);
+            if (l + 2 + ll < MAX_PATH)
+            {
+                memmove(buff + l + 1, buff, ll + 1);
+                buff[l] = '\\';
+                memcpy(buff, targetPath, l);
+            }
         }
     }
 
@@ -1937,7 +2042,7 @@ _PACK_AGAIN:
         // 'report.') is added to or overwritten as before - nothing new is created. Feature 319: a ':'
         // in the last part ('report:zip') is always refused - NTFS made it an empty file 'report' with
         // the archive hidden in its data stream 'zip.zip' (also when 'report' or the stream existed)
-        BOOL nameOk = SalGetFullName(fileBuf, &errTextID, Is(ptDisk) ? GetPath() : NULL, nextFocus, NULL, MAX_PATH, TRUE);
+        BOOL nameOk = SalGetFullName(fileBuf, &errTextID, Is(ptDisk) ? srcPath : NULL, nextFocus, NULL, MAX_PATH, TRUE);
         if (nameOk && (SalPackNameHasStreamColon(fileBuf) || (SalPackNameIsNotKeptAsTyped(fileBuf) && !FileExists(fileBuf))))
         {
             errTextID = IDS_PATHISINVALID;
@@ -1950,7 +2055,7 @@ _PACK_AGAIN:
             // would fail: Overwrite deleted a source (106), Add read the archive into itself (ZIP: a
             // sharing violation; 7-Zip: the old archive inside the new one). Nothing is touched; the
             // dialog comes back - leave the archive out of the selection
-            if (PackArchiveIsSelectedSource(fileBuf, GetPath(), &data))
+            if (PackArchiveIsSelectedSource(fileBuf, srcPath, &data))
             {
                 ShowPackIntoItselfRefusal(HWindow, fileBuf, PackerConfig.Move, LoadStr(IDS_PACKTITLE));
                 goto _PACK_AGAIN;
@@ -1961,7 +2066,7 @@ _PACK_AGAIN:
             if (PackerConfig.Move)
             {
                 // feature 099: the scan is shared with F6 and drag & drop into an archive
-                int scan = ScanMoveSelectionForDirLinks(HWindow, &data, GetPath(), LoadStr(IDS_PACKTITLE));
+                int scan = ScanMoveSelectionForDirLinks(HWindow, &data, srcPath, LoadStr(IDS_PACKTITLE));
                 if (scan == 1) // a link, or not everything checked: the message was shown
                 {
                     PackerConfig.Move = FALSE;
@@ -2009,7 +2114,7 @@ _PACK_AGAIN:
                     // feature 106: the existing archive is one of the files to be packed - deleting it
                     // would delete a source before it is read; refused, nothing is touched (feature
                     // 119 refuses this before the question - kept for a selection that changed meanwhile)
-                    if (PackArchiveIsSelectedSource(fileBuf, GetPath(), &data))
+                    if (PackArchiveIsSelectedSource(fileBuf, srcPath, &data))
                     {
                         ShowPackIntoItselfRefusal(HWindow, fileBuf, PackerConfig.Move, LoadStr(IDS_ERROROVERWRITINGFILE));
                         overwriteNotDone = TRUE;
@@ -2055,9 +2160,10 @@ _PACK_AGAIN:
             //---  actual packing
             if (performPack)
             {
-                SetCurrentDirectory(GetPath());
+                if (!SalSetCurrentDirectoryU8(srcPath)) // UTF-8 (the A call set no folder with letters outside the code page)
+                    SetCurrentDirectoryToSystem();
                 SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
-                BOOL packed = PackerConfig.ExecutePacker(this, fileBuf, PackerConfig.Move, GetPath(),
+                BOOL packed = PackerConfig.ExecutePacker(this, fileBuf, PackerConfig.Move, srcPath,
                                                          PanelEnumDiskSelection, &data);
                 if (overwriteAside[0] != 0) // feature 176: the archive "Overwrite" moved aside
                 {
@@ -2105,7 +2211,7 @@ _PACK_AGAIN:
                 if (PackerConfig.Move)
                 {
                     // changes in the current directory in the panel including its subdirectories
-                    MainWindow->PostChangeOnPathNotification(GetPath(), TRUE);
+                    MainWindow->PostChangeOnPathNotification(srcPath, TRUE);
                 }
             }
         }
@@ -2149,26 +2255,53 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
         {
             // feature 315: the unpack dialog uses MAX_PATH target buffers; a longer panel path
             // is left out (the entry stays empty, as for a non-disk panel) - never offered cut
-            // (a cut path is another folder: the files were unpacked into it)
+            // (a cut path is another folder: the files were unpacked into it); feature 454 (FR-033):
+            // a tree panel's target is its focused folder (the panel path elsewhere)
+            char targetPath[MAX_PATH];
+            const char* tgt = target->TreeTargetFolder(targetPath, MAX_PATH) ? targetPath : NULL;
             if (Configuration.UseAnotherPanelForUnpack)
             {
                 target->UserWorkedOnThisPath = TRUE; // default action = work with the path in the target panel
-                if (!SalUnpackDefaultCopy(target->GetPath(), path, MAX_PATH))
+                if (!SalUnpackDefaultCopy(tgt, path, MAX_PATH))
                     TRACE_I("CFilesWindow::Unpack(): the other panel's path is too long to offer");
             }
             else
             {
-                if (!SalUnpackDefaultCopy(target->GetPath(), pathAlt, MAX_PATH))
+                if (!SalUnpackDefaultCopy(tgt, pathAlt, MAX_PATH))
                     TRACE_I("CFilesWindow::Unpack(): the other panel's path is too long to offer");
             }
         }
+        // feature 454 (FR-030): in a tree the archive's own folder and name (a tree row's Name is its
+        // path relative to the root); 'arcFolder' replaces GetPath() and 'ownName' file->Name below
+        CSalPathBuf arcFolder;
+        {
+            char* folderBuf = (char*)malloc(SAL_MAX_PATH_UTF8);
+            BOOL folderOk = folderBuf != NULL && TreeItemFolder(file, folderBuf, SAL_MAX_PATH_UTF8) &&
+                            arcFolder.Set(folderBuf);
+            if (folderBuf != NULL)
+                free(folderBuf);
+            if (!folderOk)
+            {
+                SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
+                EndStopRefresh();
+                return;
+            }
+        }
+        char* ownName = file->Name + TreeNameSkip(file);
+        CSalPathBuf focusPrefix; // the archive's folder part in a tree ("src\app\"; "" elsewhere)
+        if (!focusPrefix.Set(file->Name, TreeNameSkip(file)))
+        {
+            TRACE_E(LOW_MEMORY);
+            EndStopRefresh();
+            return;
+        }
         char fileName[SAL_FIND_NAME_U8]; // AlterFileName copies a full name unbounded (feature 027; was MAX_PATH)
-        AlterFileName(fileName, file->Name, -1, Configuration.FileNameFormat, 0, FALSE);
+        AlterFileName(fileName, ownName, -1, Configuration.FileNameFormat, 0, FALSE);
         int subdirNameLen = 0; // feature 315: the subfolder's name length (0 = no subfolder asked)
         if (Configuration.UseSubdirNameByArchiveForUnpack)
         {
             // the name without ".ext", never past the altered name
-            int nameLen = (int)(file->Ext - file->Name) - (*file->Ext == 0 ? 0 : 1);
+            int nameLen = (int)(file->Ext - ownName) - (*file->Ext == 0 ? 0 : 1);
             if (nameLen > (int)strlen(fileName))
                 nameLen = (int)strlen(fileName);
             subdirNameLen = nameLen;
@@ -2228,7 +2361,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
             }
             int errpos = 0;
             tmpmask.PrepareMasks(errpos);
-            if (!tmpmask.AgreeMasks(file->Name, file->Ext))
+            if (!tmpmask.AgreeMasks(ownName, file->Ext))
             {
                 int i2;
                 for (i2 = 0; i2 < UnpackerConfig.GetUnpackersCount(); i2++)
@@ -2237,7 +2370,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                         continue; // feature 084: its archiver is not installed
                     tmpmask.SetMasksString(UnpackerConfig.GetUnpackerExt(i2), TRUE);
                     tmpmask.PrepareMasks(errpos);
-                    if (tmpmask.AgreeMasks(file->Name, file->Ext))
+                    if (tmpmask.AgreeMasks(ownName, file->Ext))
                     {
                         UnpackerConfig.SetPreferedUnpacker(i2);
                         break;
@@ -2259,14 +2392,14 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
             // feature 316: a relative target keeps its leading spaces (as Copy/Move targets do) - the
             // archive ' ssss.zip' offers ' ssss'; trimmed, it unpacked into another folder 'ssss'.
             // A new folder starting with a space is refused by CheckAndCreateDirectory below.
-            if (!SalGetFullName(path, &errTextID, Is(ptDisk) ? GetPath() : NULL, nextFocus, NULL, MAX_PATH, TRUE))
+            if (!SalGetFullName(path, &errTextID, Is(ptDisk) ? arcFolder.Get() : NULL, nextFocus, NULL, MAX_PATH, TRUE))
             {
                 if (errTextID == IDS_EMPTYNAMENOTALLOWED)
                 {
                     // an empty target = next to the archive; feature 315: a panel path that does not
                     // fit the MAX_PATH buffer is refused (it was cut: unpacked into another folder),
                     // so is a subfolder name that does not fit even alone (unpacked without it)
-                    if (!SalUnpackEmptyTarget(GetPath(), subdirNameLen, path, MAX_PATH))
+                    if (!SalUnpackEmptyTarget(arcFolder.Get(), subdirNameLen, path, MAX_PATH))
                         text = LoadStr(IDS_TOOLONGPATH);
                 }
                 else
@@ -2277,7 +2410,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                 // feature 097: the archive's full name on the heap (it was built in 'subject',
                 // char[MAX_PATH + 100], without a bound: an overrun from a folder of about 360 bytes)
                 CSalPathBuf arcName;
-                if (!arcName.Set(GetPath()) || !arcName.AppendComponent(file->Name))
+                if (!arcName.Set(arcFolder.Get()) || !arcName.AppendComponent(ownName))
                 {
                     TRACE_E(LOW_MEMORY);
                     EndStopRefresh();
@@ -2334,9 +2467,13 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                                 name = name + strlen(name) + 1;
                             } while (name - archiveVolumes.Text < archiveVolumes.Length);
                         }
-                        if (nextFocus[0] != 0)
+                        // feature 454: in a tree the focus name is relative to the root (the archive's
+                        // folder part + the new folder); one that does not fit is not focused
+                        int focusSkip = focusPrefix.Length();
+                        if (nextFocus[0] != 0 && focusSkip + (int)strlen(nextFocus) < SAL_FIND_NAME_U8)
                         {
-                            strcpy(NextFocusName, nextFocus);
+                            memcpy(NextFocusName, focusPrefix.Get(), focusSkip);
+                            strcpy(NextFocusName + focusSkip, nextFocus);
                             PostMessage(HWindow, WM_USER_DONEXTFOCUS, 0, 0); // it is a directory, must be
                         }
                     }
@@ -2345,7 +2482,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                     //---  refresh directories that are not automaticallyrefreshed
                     // change in the directory containing the archive (should not happen during unpack,
                     // but refresh anyway)
-                    MainWindow->PostChangeOnPathNotification(GetPath(), FALSE);
+                    MainWindow->PostChangeOnPathNotification(arcFolder.Get(), FALSE);
                     if (newDir[0] != 0) // some new subdirectories were created along the path
                     {
                         CutDirectory(newDir); // should always work (path to the first newly created directory)
@@ -2537,6 +2674,17 @@ void CFilesWindow::AcceptChangeOnPathNotification(const char* path, BOOL includi
             // on NTFS the last subdirectory timestamp also changes (unfortunately visible only after entering
             // that subdirectory, but perhaps it will be fixed eventually, so refresh proactively)
             refresh = SalNameEqualOrdinalCI(path1, -1, path2, -1);
+        }
+        if (!refresh && IsTreeActive())
+        {
+            // feature 454 (FR-038): a tree shows folders below its root - a change anywhere below it
+            // (an operation reports the item's own folder) refreshes the tree
+            lstrcpyn(path1, path, SAL_MAX_PATH_UTF8);
+            SalPathRemoveBackslash(path1);
+            int len2 = (int)strlen(path2);
+            int n2 = 0;
+            refresh = SalPathHasPrefixOrdinalCI(path1, path2, len2, &n2) &&
+                      (path1[n2] == '\\' || n2 > 0 && path1[n2 - 1] == '\\' && path1[n2] != 0); // a drive root "C:\"
         }
         if (refresh)
         {

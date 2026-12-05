@@ -514,6 +514,11 @@ void CMainWindow::ClearHistory()
 
     if (DirHistory != NULL)
         DirHistory->ClearHistory();
+    // feature 454 (FR-042): the remembered tree roots of every panel and tab (the tree on screen stays)
+    if (LeftPanel != NULL)
+        LeftPanel->TreeClearHistory();
+    if (RightPanel != NULL)
+        RightPanel->TreeClearHistory();
     // hide the little arrows in the DirLine
     if (LeftPanel != NULL)
         LeftPanel->DirectoryLine->SetHistory(FALSE);
@@ -1438,6 +1443,7 @@ BOOL CreatePanelFont()
     TEXTMETRIC tm;
     GetTextMetrics(dc, &tm);
     FontCharHeight = tm.tmHeight;
+    FontCharAvgWidth = tm.tmAveCharWidth > 0 ? tm.tmAveCharWidth : 1; // feature 454: the unit of the tree's indentation
     SIZE sz;
     GetTextExtentPoint32(dc, "...", 3, &sz);
     TextEllipsisWidth = sz.cx;
@@ -2932,8 +2938,8 @@ void CMainWindow_RefreshCommandStates(CMainWindow* obj)
         leftViewMode = obj->LeftPanel->GetViewTemplateIndex();
         rightViewMode = obj->RightPanel->GetViewTemplateIndex();
 
-        customizeLeftView = leftViewMode > 1;
-        customizeRightView = rightViewMode > 1;
+        customizeLeftView = leftViewMode > 1 || leftViewMode == 0; // feature 454: Tree has columns too
+        customizeRightView = rightViewMode > 1 || rightViewMode == 0;
 
         int caret = activePanel->GetCaretIndex();
         if (caret >= 0)
@@ -3099,6 +3105,9 @@ void CMainWindow_RefreshCommandStates(CMainWindow* obj)
                                                 validPluginFS && activePanel->GetPluginFS()->IsServiceSupported(FS_SERVICE_OPENACTIVEFOLDER)));
     obj->CheckAndSet(&EnablerPermissions, onDisk && files && acls &&
                                               ((containsFile && !containsDir) || (!containsFile && containsDir)));
+    // feature 454 (FR-036): Compare Directories marks items of one listing per panel - not in a tree
+    obj->CheckAndSet(&EnablerCompareDirs, obj->LeftPanel != NULL && obj->RightPanel != NULL &&
+                                              !obj->LeftPanel->IsTreeActive() && !obj->RightPanel->IsTreeActive());
 
     if (obj->IdleStatesChanged || IdleForceRefresh)
     {

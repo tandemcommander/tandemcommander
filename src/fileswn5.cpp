@@ -1533,8 +1533,17 @@ void CFilesWindow::EditNewFile()
         lstrcpyn(path, Configuration.EditNewFileDefault, MAX_PATH);
     else
         lstrcpyn(path, LoadStr(IDS_EDITNEWFILE_DEFAULTNAME), MAX_PATH);
+    // feature 454 (FR-033): in a tree the new file goes into the focused folder (or the focused file's
+    // folder) and the dialog names it; elsewhere into the panel path
+    char baseDir[SAL_MAX_PATH_UTF8];
+    if (!TreeTargetFolder(baseDir, SAL_MAX_PATH_UTF8))
+    {
+        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        EndStopRefresh(); // snooper will start again now
+        return;
+    }
     CTruncatedString subject;
-    subject.Set(LoadStrU8(IDS_NEWFILENAME), NULL);
+    TreeNewItemSubject(&subject, baseDir, IDS_TREE_NEWFILE_IN, IDS_NEWFILENAME);
 
     BOOL first = TRUE;
 
@@ -1581,9 +1590,18 @@ void CFilesWindow::EditNewFile()
             //                         MainWindow->GetActivePanel()->GetPath() : NULL, NextFocusName))
             // feature 259: a relative name joined with a long panel path fits the whole buffer (the
             // default MAX_PATH refused it); what does not fit is "The path specified is too long."
-            if (SalGetFullName(path, &errTextID, Is(ptDisk) ? GetPath() : NULL, NextFocusName, NULL,
+            char nextFocus[MAX_PATH]; // feature 454: one component, made relative in a tree below
+            nextFocus[0] = 0;
+            if (SalGetFullName(path, &errTextID, Is(ptDisk) ? baseDir : NULL, nextFocus, NULL,
                                SAL_MAX_PATH_UTF8)) // for consistency with ChangePathToDisk()
             {
+                if (nextFocus[0] != 0)
+                {
+                    if (IsTreeActive())
+                        TreeSetNextFocusInFolder(baseDir, nextFocus);
+                    else
+                        lstrcpyn(NextFocusName, nextFocus, MAX_PATH);
+                }
                 char checkPath[SAL_MAX_PATH_UTF8]; // long-path capable (feature 259)
                 strcpy(checkPath, path);
                 CutDirectory(checkPath);
@@ -1629,6 +1647,7 @@ void CFilesWindow::EditNewFile()
                         HANDLES(CloseHandle(hFile));
 
                     EditFile(path);
+                    TreeExpandForNewItem(baseDir); // feature 454 (FR-033): the folder opens, the file shows
 
                     // change only in the directory where the file was created
                     MainWindow->PostChangeOnPathNotification(checkPath, FALSE);
@@ -2023,8 +2042,17 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
 
     if (Is(ptDisk)) // create directory on disk
     {
+        // feature 454 (FR-033): in a tree the new folder goes into the focused folder (or the focused
+        // file's folder) and the dialog names it; elsewhere into the panel path
+        char baseDir[SAL_MAX_PATH_UTF8];
+        if (!TreeTargetFolder(baseDir, SAL_MAX_PATH_UTF8))
+        {
+            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCREATINGDIR), MB_OK | MB_ICONEXCLAMATION);
+            EndStopRefresh(); // snooper will start again now
+            return;
+        }
         CTruncatedString subject;
-        subject.Set(LoadStrU8(IDS_CREATEDIRECTORY_TEXT), NULL);
+        TreeNewItemSubject(&subject, baseDir, IDS_TREE_CREATEDIR_IN, IDS_CREATEDIRECTORY_TEXT);
         CCopyMoveDialog dlg(HWindow, path, SAL_MAX_PATH_UTF8, LoadStr(IDS_CREATEDIRECTORY_TITLE),
                             &subject, IDD_CREATEDIRDIALOG,
                             Configuration.CreateDirHistory, CREATEDIR_HISTORY_SIZE,
@@ -2050,7 +2078,7 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
             // feature 274: a relative name joined with a long panel path fits the whole buffer (the
             // default MAX_PATH refused every joined path of 260+ bytes); what does not fit is "The
             // path specified is too long."
-            BOOL fullNameOK = SalGetFullName(path, &errTextID, Is(ptDisk) ? GetPath() : NULL, nextFocus,
+            BOOL fullNameOK = SalGetFullName(path, &errTextID, Is(ptDisk) ? baseDir : NULL, nextFocus,
                                              NULL, SAL_MAX_PATH_UTF8);
             // feature 274: a new folder name no file system takes (over 255 UTF-16 units) is said to
             // be too long before anything is created (Windows answers "invalid name" for it, 259)
@@ -2110,7 +2138,15 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
                     {
                         SetCursor(oldCur);
                         if (nextFocus[0] != 0)
-                            strcpy(NextFocusName, nextFocus);
+                        {
+                            if (IsTreeActive()) // feature 454: the relative path; its folder opens (FR-033)
+                            {
+                                TreeSetNextFocusInFolder(baseDir, nextFocus);
+                                TreeExpandForNewItem(baseDir);
+                            }
+                            else
+                                strcpy(NextFocusName, nextFocus);
+                        }
 
                         // change only in the directory where the directory was created
                         MainWindow->PostChangeOnPathNotification(checkPath, FALSE);
@@ -2204,9 +2240,20 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
         // word (173 CJK letters of a typed 250) - the file was renamed to the cut name. It holds
         // any name a file system stores now; a result that does not fit it (780 bytes = over 255
         // UTF-16 units) or is longer than a file system's name is refused, the file keeps its name
+        // feature 454: a tree row is renamed in its own folder - the mask applies to its own name
+        // (Name + skip), the target is built in that folder, the focus comes back by relative path
+        int treeSkip = TreeNameSkip(f);
+        const char* ownName = f->Name + treeSkip;
+        char itemFolder[SAL_MAX_PATH_UTF8];
+        if (!TreeItemFolder(f, itemFolder, SAL_MAX_PATH_UTF8))
+        {
+            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORRENAMINGFILE),
+                          MB_OK | MB_ICONEXCLAMATION);
+            return;
+        }
         char finalName[SAL_FIND_NAME_U8];
         BOOL nameCut = FALSE;
-        MaskNameChecked(finalName, sizeof(finalName), f->Name, formatedFileName, &nameCut);
+        MaskNameChecked(finalName, sizeof(finalName), ownName, formatedFileName, &nameCut);
 
         // clean the name from undesirable characters at the beginning and end
         MakeValidFileName(finalName);
@@ -2218,22 +2265,23 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
             return; // *tryAgain is TRUE: the dialog / the edit line comes back with the typed text
         }
 
-        int l = (int)strlen(GetPath());
+        int l = (int)strlen(itemFolder);
+        int ownLen = f->NameLen - treeSkip;
         char tgtPath[SAL_MAX_PATH_UTF8]; // long-path capable (feature 011)
-        memmove(tgtPath, GetPath(), l);
-        if (GetPath()[l - 1] != '\\')
+        memmove(tgtPath, itemFolder, l);
+        if (itemFolder[l - 1] != '\\')
             tgtPath[l++] = '\\';
-        if (strlen(finalName) + l < sizeof(tgtPath) && (f->NameLen + l < sizeof(tgtPath) ||
+        if (strlen(finalName) + l < sizeof(tgtPath) && (ownLen + l < (int)sizeof(tgtPath) ||
                                                         f->DosName != NULL && strlen(f->DosName) + l < sizeof(tgtPath)))
         {
             strcpy(tgtPath + l, finalName);
             char path[SAL_MAX_PATH_UTF8]; // long-path capable (feature 011)
-            strcpy(path, GetPath());
+            strcpy(path, itemFolder);
             char* end = path + l;
             if (*(end - 1) != '\\')
                 *--end = '\\';
-            if (f->NameLen + l < sizeof(path))
-                strcpy(path + l, f->Name);
+            if (ownLen + l < (int)sizeof(path))
+                strcpy(path + l, ownName);
             else
                 strcpy(path + l, f->DosName);
 
@@ -2270,7 +2318,7 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
                     moveRet = SalMoveFile(path, tgtPath);
                     if (!moveRet)
                         err = GetLastError();
-                    strcpy(path + l, f->Name);
+                    strcpy(path + l, ownName);
                 }
             }
 
@@ -2279,7 +2327,7 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
 
             REN_OPERATION_DONE:
 
-                strcpy(NextFocusName, tgtPath + l);
+                TreeSetNextFocusName(f, tgtPath + l); // feature 454: the relative path in a tree
                 ret = TRUE;
             }
             else
@@ -2500,7 +2548,7 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
                                 {
                                     err = ERROR_SUCCESS;
                                     ret = TRUE;
-                                    strcpy(NextFocusName, tgtPath + l);
+                                    TreeSetNextFocusName(f, tgtPath + l); // feature 454
                                 }
                                 break;
                             }
@@ -2562,7 +2610,8 @@ void CFilesWindow::RenameFile(int specialIndex)
     f = isDir ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
 
     char formatedFileName[SAL_FIND_NAME_U8]; // UTF-8 name (feature 004)
-    AlterFileName(formatedFileName, f->Name, -1, Configuration.FileNameFormat, 0, isDir);
+    // feature 454: a tree row's own name (its folder stays, RenameFileInternal)
+    AlterFileName(formatedFileName, f->Name + TreeNameSkip(f), -1, Configuration.FileNameFormat, 0, isDir);
 
     // feature 005: show the name in NFC (precomposed) form in the edit field so
     // a decomposed accent (e.g. "c" + combining caron) renders as a single glyph
@@ -2663,7 +2712,7 @@ void CFilesWindow::RenameFile(int specialIndex)
         if (mayChange)
         {
             // change in the directory shown in the panel and, if a directory was renamed, then also in subdirectories
-            MainWindow->PostChangeOnPathNotification(GetPath(), isDir);
+            PostChangeOnItemFolder(f, isDir); // feature 454: the row's own folder in a tree
         }
 
         // if a Salamander window is active, end suspend mode
@@ -2907,7 +2956,8 @@ void CFilesWindow::QuickRenameBegin(int index, const RECT* labelRect)
     f = isDir ? &Dirs->At(index) : &Files->At(index - Dirs->Count);
 
     char formatedFileName[SAL_FIND_NAME_U8]; // UTF-8 name (feature 004)
-    AlterFileName(formatedFileName, f->Name, -1, Configuration.FileNameFormat, 0, isDir);
+    // feature 454: a tree row's own name is edited (RenameFileInternal keeps its folder)
+    AlterFileName(formatedFileName, f->Name + TreeNameSkip(f), -1, Configuration.FileNameFormat, 0, isDir);
 
     // Since Windows Vista, Microsoft introduced a demanded feature: quick rename selects only the name without the dot and extension
     // the same code appears here four times
@@ -3087,7 +3137,7 @@ BOOL CFilesWindow::HandeQuickRenameWindowKey(WPARAM wParam)
         // and we would display the "Access is denied" error. The user has no mouse option
         // to cancel the operation, so they would have to press Escape.
         // Explorer behaves this way now.
-        if (strcmp(f->Name, newName) != 0)
+        if (strcmp(f->Name + TreeNameSkip(f), newName) != 0) // feature 454: the row's own name
             RenameFileInternal(f, newName, &mayChange, &tryAgain);
     }
     else if (Is(ptPluginFS) && GetPluginFS()->NotEmpty() &&
@@ -3120,7 +3170,7 @@ BOOL CFilesWindow::HandeQuickRenameWindowKey(WPARAM wParam)
     if (mayChange)
     {
         // change in the directory shown in the panel and if a directory was renamed, then also in subdirectories
-        MainWindow->PostChangeOnPathNotification(GetPath(), isDir);
+        PostChangeOnItemFolder(f, isDir); // feature 454: the row's own folder in a tree
     }
 
     QuickRenameWindow.SetCloseEnabled(TRUE);

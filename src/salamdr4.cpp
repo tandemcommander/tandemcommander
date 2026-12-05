@@ -1707,19 +1707,28 @@ CSalamanderView::CSalamanderView(CFilesWindow* panel)
 DWORD
 CSalamanderView::GetViewMode()
 {
+    // feature 454 (contract C1): TREE only for a disk tree - a plug-in sees Detailed otherwise
+    if (Panel->ViewTemplate->Mode == VIEW_MODE_TREE && !Panel->IsTreeActive())
+        return VIEW_MODE_DETAILED;
     return Panel->ViewTemplate->Mode;
 }
 
 void CSalamanderView::SetViewMode(DWORD viewMode, DWORD validFileData)
 {
+    if (viewMode == VIEW_MODE_TREE)
+    {
+        // feature 454 (FR-004, contract C1): a plug-in never switches a panel into the Tree view;
+        // the current view stays (its columns are set up as asked)
+        TRACE_I("CSalamanderView::SetViewMode(): VIEW_MODE_TREE is refused, the view stays");
+        Panel->SelectViewTemplate(Panel->GetViewTemplateIndex() == 0 ? 2 : Panel->GetViewTemplateIndex(),
+                                  FALSE, TRUE, validFileData);
+        return;
+    }
     if (Panel->ViewTemplate->Mode != viewMode)
     {
         int templateIndex;
         switch (viewMode)
         {
-        case VIEW_MODE_TREE:
-            templateIndex = 0;
-            break;
         case VIEW_MODE_BRIEF:
             templateIndex = 1;
             break;
