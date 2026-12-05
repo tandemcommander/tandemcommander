@@ -39,7 +39,7 @@ archive opens the archive.</dd>
 <dd>Expands the folder with all its subfolders. It stops after the number of items set on the
 <a href="configuration_treeview.htm">Tree View</a> page and says that the tree is not fully
 expanded; Esc stops it at any time. Links to folders (junctions, symbolic links) are expanded only
-when you expand them yourself.</dd>
+when you expand them yourself; cloud folders (OneDrive) are ordinary folders here.</dd>
 <dt>Alt+Shift+Left</dt>
 <dd>Collapses the folder and everything below it; on an item directly under the root it collapses
 the whole tree.</dd>
@@ -47,7 +47,9 @@ the whole tree.</dd>
 
 <p>A folder that cannot be read (for example access is denied), a link that leads back to a
 folder above it, and a folder so deep below the root that its names would be too long are marked
-and not expanded; focus the folder and the information line says why. Nothing is ever cut.</p>
+and not expanded; focus the folder and the information line says why. Nothing is ever cut.
+Reading a large or slow folder (expanding it, or the expanded folders when the panel is refreshed)
+shows a wait window after a second; Esc stops it and the folders not read yet stay collapsed.</p>
 
 <h4>The root</h4>
 <dl>
@@ -63,7 +65,8 @@ focused.</dd>
 <dt>Going to a folder</dt>
 <dd>Change Directory, a hot path, the directory history (Alt+F12) or Find going to a folder or
 file below the root expand the folders down to it and focus it; the root stays. A folder below the
-root that does not exist is reported and its nearest existing folder is shown. A folder outside the
+root that does not exist is reported (from the directory history, the panel shows its nearest
+existing folder below the root). A folder outside the
 root becomes the new root. Alt+Left returns to the previous root with its expanded folders.</dd>
 </dl>
 <p>Each panel and each tab remembers the expanded folders and the focused item for its last 10

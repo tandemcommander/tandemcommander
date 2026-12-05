@@ -1971,9 +1971,11 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
     }
     if (!isRefresh && IsTreeActive() && TreeRevealMissing(parent, path, shorterPathWarning))
     {
+        // as a classic panel's shortened path: not the path asked for (the plug-in contract of
+        // ChangePanelPathToDisk, the rescue path's configuration hint; review 7)
         if (failReason != NULL)
-            *failReason = CHPPFR_SUCCESS; // as a classic panel's shortened path
-        return TRUE;
+            *failReason = CHPPFR_SHORTERPATH;
+        return FALSE;
     }
     // feature 454 (FR-023): leaving an archive (or a plug-in FS) the panel showed instead of its tree
     // to a folder below the tree's root: the tree comes back at its root with its expansion and

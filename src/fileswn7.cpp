@@ -2668,9 +2668,11 @@ void CFilesWindow::AcceptChangeOnPathNotification(const char* path, BOOL includi
         // feature 092: path1 is the PREFIX and path2 the path; the character after the prefix is
         // read at the byte count measured on path2 (equal characters may differ in UTF-8 length)
         int n1 = 0;
-        refresh = !treeOnly && (!includingSubdirs && SalNameEqualOrdinalCI(path1, -1, path2, -1) ||       // exact match
-                                includingSubdirs && SalPathHasPrefixOrdinalCI(path2, path1, len1, &n1) && // prefix match
-                                    (path2[n1] == 0 || path2[n1] == '\\'));
+        // a tree with a refused subtree watch skips only the change of its root alone (the flat watch
+        // reports it); "the root or above with its subfolders" may be below it (review 7)
+        refresh = !treeOnly && !includingSubdirs && SalNameEqualOrdinalCI(path1, -1, path2, -1) || // exact match
+                  includingSubdirs && SalPathHasPrefixOrdinalCI(path2, path1, len1, &n1) &&        // prefix match
+                      (path2[n1] == 0 || path2[n1] == '\\');
         if (Is(ptDisk) && !refresh && !treeOnly && CutDirectory(path1)) // pointless for archives
         {
             SalPathRemoveBackslash(path1);

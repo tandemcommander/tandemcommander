@@ -30375,6 +30375,32 @@ static void TestTreeView454()
         CHECK(capped == std::string("1|C:\\p\x1F" "src\\m.cpp\x1F" "src"));
         // a cap below the root record: nothing but the version
         CHECK(list.Serialize(4) == "1");
+        // review 7: a tab keeps the whole state in memory (no cap); the stored value gets the cap -
+        // shallow entries first, a deep one that does not fit dropped whole
+        {
+            CSalTreeStateList big;
+            CSalTreeRootState b;
+            b.Root = "C:\\big";
+            for (int i = 0; i < 2000; i++)
+            {
+                char name[64];
+                sprintf_s(name, "folder%04d\\sub%04d\\x", i, i);
+                b.Expanded.push_back(name);
+            }
+            b.Expanded.push_back("top");
+            big.Put(b);
+            std::string whole = big.Serialize((size_t)-1);
+            CHECK(whole.size() > SAL_TREE_STATE_MAX);
+            CSalTreeStateList again;
+            again.Parse(whole.c_str());
+            CHECK(again.Roots.size() == 1 && again.Roots[0].Expanded.size() == 2001);
+            std::string stored = SalTreeStateForRegistry(whole.c_str());
+            CHECK(stored.size() <= SAL_TREE_STATE_MAX);
+            CHECK(stored == big.Serialize());
+            const std::string shallow = std::string(1, '\x1F') + "top" + '\x1F';
+            CHECK(stored.find(shallow) != std::string::npos); // the shallow entry first
+            CHECK(SalTreeStateForRegistry(NULL) == "1");
+        }
         // a root holding a separator is not written (it would split its record; review 3)
         CSalTreeRootState sep;
         sep.Root = "\\\\?\\X:\\a|b";

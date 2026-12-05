@@ -659,6 +659,8 @@ void InitDefaultDir();        // inicializace pole DefaultDir (posledni navstive
 void CreateSafeWaitWindow(const char* message, const char* caption, int delay,
                           BOOL showCloseButton, HWND hForegroundWnd);
 void DestroySafeWaitWindow(BOOL killThread = FALSE);
+// feature 454: TRUE = this thread has a safe-wait window open (a second one is not created)
+BOOL SafeWaitWindowOwnedByThisThread();
 // zhasne 'show'==FALSE a pak zobrazi 'show'==TRUE vytvorene okenko
 // volat jako reakci na WM_ACTIVATE z okna hForegroundWnd:
 //    case WM_ACTIVATE:

@@ -555,3 +555,73 @@ B (nothing loses data, at most severity 4):
 
 Probe run 35: 51 PASS, 0 not PASS, registry identical. Negative control R50 failed as expected.
 Build OK, saltests 289176 / 0, encoding 0.
+
+## Review round 7 (two fresh refute-first reviewers: A refuting round 6, B the robustness of the tree core)
+
+A (nothing loses data; classic panels unaffected - every branch needs `IsTreeActive()`):
+1. A missing folder below the root reported success (severity 3, A-1): `ChangePathToDisk` returned
+   TRUE / `CHPPFR_SUCCESS` - the plug-in contract of `ChangePanelPathToDisk` (TRUE only for the
+   path asked for) and the rescue path's configuration hint were broken. Now FALSE /
+   `CHPPFR_SHORTERPATH` as a classic shortened path. Probe R50 (it ignores the return; the panel
+   state is unchanged).
+2. The refused-watch fix dropped the program's own "root with subfolders" notices (severity 3,
+   A-2): Delete to the Recycle Bin, a plug-in's refresh request, the source of a move into an
+   archive. A tree with a refused subtree watch skips only the exact root without subfolders.
+   Probe R41 extended (seam wParam 8: the notice; the nested file is not seen before it, seen after;
+   negative control: the prefix match skipped as before - the nested file never came).
+3. A deleted root, and the stale row of the missing folder (severity 2, A-3): `TreeRevealMissing`
+   returns FALSE when the root itself is gone (the classic change finds an existing folder) and
+   posts a refresh when the first missing folder is still shown.
+4. A folder that exists but cannot be listed re-rooted below the root (severity 2, A-4): the
+   unlistable folder (or an access-denied path) is handled as a missing one - the nearest folder
+   the tree can reveal gets the focus (walking up while a reveal fails), the root stays.
+5. A false `TRACE_E` on every column resize in a tree (severity 1, A-5): its own branch.
+6. Help: Change Directory and hot paths only report a missing folder (their own check); the
+   directory history shows the nearest existing folder (severity 1, A-6).
+7. `SnoopSubtreeRefused`'s comment named the snooper thread; it is written on the main thread with
+   the snooper held (severity 1, A-7).
+8. Ctrl+Shift+End ran to the tree's last row (severity 1, A-8): to the last item of the focused
+   row's folder (as Ctrl+Shift+Home to its first file).
+
+B (no crash; wrong or lost state and freezes):
+9. A listing that broke off (a share dropped) showed the part as the whole folder (severity 3,
+   B-1): `TreeReadFolderItems` checks the error after the last `FindNextFile` (as `ReadDirectory`);
+   the folder is marked unreadable and nothing of it is shown. Not driven (a share that drops).
+10. Twins of a case-sensitive folder (D and d) shared one state (severity 3, B-2): the tree's sets
+    are keyed by the exact spelling (`TreeKey`); a remembered spelling in another case is found by
+    the file system's rule only when it folds to one listed folder (`TreeFoldKey`). Probe R52
+    (`fsutil file setCaseSensitiveInfo`; negative control: the folded key - d's items never came).
+    The probe's own `Dups` grouped case-insensitively (PowerShell `Group-Object`): `-CaseSensitive`.
+11. A tab switch cut the in-session expansion to the registry's 32 KiB (severity 3, B-3): a tab
+    keeps `Serialize` without a cap; only the stored value gets it (`SalTreeStateForRegistry`, also
+    for the inactive tabs' values). Probe R51 (900 expanded folders, about 37 KB; negative control:
+    778 of 900 after the switch back); saltests: the uncapped value parses back whole, the stored
+    one fits and keeps the shallow entries.
+12. An expand, a recursive expand inside one huge folder, and the expanded folders of a refresh
+    could freeze without feedback or a way to stop (severity 3, B-4): `CTreeReadWait` - the wait
+    window after a second (none inside a caller's own: `SafeWaitWindowOwnedByThisThread`), Esc
+    checked every 128 entries inside a folder; a stopped folder is not shown and not marked
+    unreadable. Not driven (no Esc on the hidden desktop; a person check).
+13. Esc during a refresh dropped the expansion for good (severity 2, B-6): an Esc counts only from
+    the start of the read whose wait window says Esc stops it (no longer an Esc held for another
+    purpose); the user's own stop leaves the rest collapsed.
+14. Collapse-all and leaving the tree removed the rows once per top-level folder (severity 2-3,
+    B-5): one pass (`TreeRemoveUnder` with an empty folder). Probe R51 (Alt+Shift+Left after it).
+15. `TreeAddIcons` pumped sent messages while the arrays were half-built (severity 1-2, B-7): the
+    `PeekMessage` loop removed (`WakeupIconCacheThread` purges the same message afterwards).
+16. `TreeGoUp` changed the global Remember setting across a path change (severity 1, B-9): a
+    per-panel `RememberForced`.
+17. `Serialize` measured the depth in every comparison (severity 1, B-11): once per entry.
+18. `UnreadableWhy` grew across roots; the row note was cut by bytes (severity 1, B-12): erased with
+    `Unreadable`; `SalU8TrimIncompleteTail`.
+19. B's unverified note, measured: OneDrive folders are reparse points (attributes 0x80410 here), so
+    the tree treated them as links - a recursive expand stopped at each, their expansion was never
+    remembered. `TreeIsLinkFolder`: a link is a reparse tag that names another place
+    (`IsReparseTagNameSurrogate`: junction, symbolic link, mount point); read once per folder. The
+    junction of the fixture stays a link (R10). Not driven (no cloud provider on the hidden desktop;
+    a person check).
+20. Noted only: collapsed rows' icon-cache entries are still read once by the icon reader until the
+    next listing (B-8: bounded, the reader walks the whole cache as for a classic listing); work
+    the user does before a deferred first refresh of a tree (B-10, severity 1).
+
+Probe run 36: 53 PASS, 0 not PASS, registry identical. Negative controls R41 (notice), R51 and R52 failed as expected. `build.cmd full` OK, saltests 289182 / 0, encoding 0, clang-format on the changed lines.

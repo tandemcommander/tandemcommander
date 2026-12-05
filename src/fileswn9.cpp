@@ -2500,7 +2500,9 @@ void CFilesWindow::OnHeaderLineColWidthChanged()
         {
             // feature 454: the Name column of a tree is always elastic (CopyColumnsTemplateToColumns) -
             // its width is not the user's fixed width; the template keeps that one (review 6)
-            if (colIndex != -1 && !(colIndex == 0 && IsTreeActive())) // "always true"
+            if (colIndex == 0 && IsTreeActive())
+                ;                    // the tree's elastic Name: nothing to write back (review 7: no false trace)
+            else if (colIndex != -1) // "always true"
             {
                 if (leftPanel)
                     ViewTemplate->Columns[colIndex].LeftWidth = column->Width;
