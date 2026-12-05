@@ -462,7 +462,10 @@ inline BOOL SplBrowseForFolderU8(HWND parent, HWND centerWindow, const WCHAR* ti
     {
         // feature 121: a NetHood folder shortcut means the folder it points at (the core's rule)
         BOOL refused = FALSE;
-        WCHAR* target = SplFileDlgDetail::ResolveNetHoodFolderW(picked, &refused);
+        WCHAR* target = NULL;
+        // review 3 of 453: read through COM like the picker (a thread without COM of its own)
+        SalFolderPickDetail::WithCom([&]() -> HRESULT
+                                     { target = SplFileDlgDetail::ResolveNetHoodFolderW(picked, &refused); return S_OK; });
         char* u8 = refused ? NULL : SplWToU8Alloc(target != NULL ? target : picked);
         free(target);
         if (refused) // feature 304: a target that could not be read whole - never a cut one

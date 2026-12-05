@@ -1,6 +1,6 @@
-mfp453_probe (feature 453) after-review2
+mfp453_probe (feature 453) after-review3
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-05 10:12; ACP 1250; registry key existed True
+Date    : 2026-12-05 10:28; ACP 1250; registry key existed True
 Fixture : D:\Projects\tandemcommander\build\tc453_mfp; accented folder 57 units; long child 317 bytes
 
 cd-title-cs RUN    PASS        caption 'Zm\u011Bnit adres\u00E1\u0159'; picker title 'Zm\u011Bnit adres\u00E1\u0159' (same: True); modern True; typed no; asked: nothing; field after: 57 units / 63 bytes, tail '...\build\tc453_mfp\\u017Dlu\u0165ou\u010Dk\u00FD k\u016F\u0148', as expected: True
@@ -16,12 +16,12 @@ cd-cancel  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 cd-long    RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed yes; asked: [#32770 'Error'] The path specified is too long. |; field after: 46 units / 46 bytes, tail '...emcommander\build\tc453_mfp\pl', as expected: True
 cd-long    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 find-browse: look-in before: D:\Projects\tandemcommander\build\tc453_mfp\start
-find-browse: try 1 menu 9898728
+find-browse: try 1 menu 18352074
 find-browse: menu still visible after Home: True
-find-browse RUN    PASS        window class #32770 title 'Change Directory'; modern True; thread find 45592 picker 45592 main 19188; find answers WM_NULL while picker open: True; typed no; look-in after: D:\Projects\tandemcommander\build\tc453_mfp\start; start folder kept: True
+find-browse RUN    PASS        window class #32770 title 'Change Directory'; modern True; thread find 22488 picker 22488 main 30464; find answers WM_NULL while picker open: True; typed no; look-in after: D:\Projects\tandemcommander\build\tc453_mfp\start; start folder kept: True
 find-browse END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 drv-browse RUN    PASS        picker title 'Select Path'; modern True; typed no; asked: nothing; field after '...emcommander\build\tc453_mfp\pc', as expected: True
 drv-browse END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-Registry: restored; identical=True; SHA-256 before AF9052D1E36678F64E2C795225BF4D1ACC7FACB66C1855B51262DCF3DBAA1DE7 / after AF9052D1E36678F64E2C795225BF4D1ACC7FACB66C1855B51262DCF3DBAA1DE7
+Registry: restored; identical=True; SHA-256 before 176A508F382A3B5448982B866A5010E115DEA4FCA69F6083FB1E766C9DC75505 / after 176A508F382A3B5448982B866A5010E115DEA4FCA69F6083FB1E766C9DC75505
 
 Rows: PASS 16, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
