@@ -38,22 +38,40 @@ struct CPanelTreeState
     std::unordered_set<std::string> Unreadable;    // keys of folders whose listing failed (row mark)
     std::unordered_map<std::string, DWORD> UnreadableWhy; // the reason of an Unreadable key (a Win32 error;
                                                           // ERROR_FILENAME_EXCED_RANGE = too deep below the root)
-    std::unordered_set<std::string> KnownEmpty;    // keys of folders listed without any item shown
-    std::unordered_set<std::string> Cycles;        // keys of link folders leading back to an ancestor (never expandable)
-    std::string ShiftFolder;                       // the folder of the row a Shift range started at (FR-032)
-    BOOL ShiftFolderSet = FALSE;                   // ShiftFolder is valid (set when Shift is pressed)
-    std::unordered_set<std::string> ExplicitLinks; // keys of link folders the user expanded himself
-    CSalTreeStateList Memory;                      // the remembered roots of the active tab
-    std::string CurrentRoot;                       // the root the expansion above belongs to ("" = none yet)
-    std::string LastFocusParent;                   // the focused row's folder at the last guide paint
-    BOOL Rerooting = FALSE;                        // TreeSetRootAt runs: a path below the root re-roots, never reveals
-    std::string ChangeCaptured;                    // the root ChangePathToDisk captured (CTreeChangeCapture); "" = none
-    std::string LeftRoot;                          // the root of the tree an archive / plug-in FS replaced (FR-023)
-    std::string RestoredFocus;                     // the remembered focus of the root just restored (FR-022)
-    int SelHint = -1;                              // an item selected last (a hint only: checked before use)
+    std::unordered_set<std::string> KnownEmpty;           // keys of folders listed without any item shown
+    std::unordered_set<std::string> Cycles;               // keys of link folders leading back to an ancestor (never expandable)
+    std::string ShiftFolder;                              // the folder of the row a Shift range started at (FR-032)
+    BOOL ShiftFolderSet = FALSE;                          // ShiftFolder is valid (set when Shift is pressed)
+    std::unordered_set<std::string> ExplicitLinks;        // keys of link folders the user expanded himself
+    CSalTreeStateList Memory;                             // the remembered roots of the active tab
+    std::string CurrentRoot;                              // the root the expansion above belongs to ("" = none yet)
+    std::string LastFocusParent;                          // the focused row's folder at the last guide paint
+    BOOL Rerooting = FALSE;                               // TreeSetRootAt runs: a path below the root re-roots, never reveals
+    std::string ChangeCaptured;                           // the root ChangePathToDisk captured (CTreeChangeCapture); "" = none
+    std::string LeftRoot;                                 // the root of the tree an archive / plug-in FS replaced (FR-023)
+    std::string RestoredFocus;                            // the remembered focus of the root just restored (FR-022)
+    int SelHint = -1;                                     // an item selected last (a hint only: checked before use)
+    BOOL RememberForced = FALSE;                          // TreeGoUp: this one step keeps the old root open (FR-020)
+    std::unordered_map<std::string, BOOL> LinkKinds;      // reparse folders of this root: TRUE = a real link (TreeIsLinkFolder)
 };
 
+// the key of a listed folder in the tree's sets: its exact spelling (review 7: the folded identity
+// gave twins D and d of a case-sensitive folder one state - expanded together, collapsed wrongly)
 static std::string TreeKey(const char* name, int len)
+{
+    return std::string(name, len);
+}
+
+// Remember expanded folders, or the one step of TreeGoUp that always keeps the old root open (review
+// 7: the step changed the global setting across a path change that may show message boxes)
+static BOOL TreeRemembers(const CPanelTreeState* st)
+{
+    return Configuration.TreeRememberExpansion || st != NULL && st->RememberForced;
+}
+
+// the file system's identity of a relative name: a remembered or typed spelling found in the
+// listing (TreeReadExpanded)
+static std::string TreeFoldKey(const char* name, int len)
 {
     char* k = SalNameIdentityKeyAlloc(name, len, 0);
     if (k == NULL)
@@ -121,6 +139,36 @@ static CPanelTreeState* TreeStateOf(CFilesWindow* w)
     if (w->Tree == NULL)
         w->Tree = new CPanelTreeState;
     return w->Tree;
+}
+
+// a folder the tree treats as a link (FR-015: followed only on the user's own action, never by a
+// recursive expand, not remembered): a junction, a symbolic link, a mount point - a reparse tag that
+// names another place. A cloud folder (OneDrive, a placeholder of a sync provider) is a reparse point
+// too but holds its own content: a plain folder here (review 7). The tag is read once per folder
+static BOOL TreeIsLinkFolder(CFilesWindow* w, const CFileData* d)
+{
+    if (!d->IsLink)
+        return FALSE;
+    CPanelTreeState* st = TreeStateOf(w);
+    std::string key(d->Name, d->NameLen);
+    auto it = st->LinkKinds.find(key);
+    if (it != st->LinkKinds.end())
+        return it->second;
+    BOOL link = TRUE; // unknown: a link (never followed by itself)
+    char path[SAL_MAX_PATH_UTF8];
+    if (TreeFullPath(w->GetPath(), d->Name, d->NameLen, path, SAL_MAX_PATH_UTF8))
+    {
+        WIN32_FIND_DATAW fd;
+        HANDLE find = SalFindFirstFile(path, &fd);
+        if (find != INVALID_HANDLE_VALUE)
+        {
+            HANDLES(FindClose(find));
+            if ((fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && !IsReparseTagNameSurrogate(fd.dwReserved0))
+                link = FALSE;
+        }
+    }
+    st->LinkKinds[key] = link;
+    return link;
 }
 
 CFileData* CFilesWindow::TreeItemAt(int item)
@@ -470,6 +518,63 @@ BOOL CFilesWindow::TreeNameExcluded(const char* name, int len, BOOL isDir)
 // 'iconNames' receives the names that want an icon from the icon reader. FALSE = it could not be
 // listed (no message box - the row is marked, FR-016)
 // FALSE = the folder could not be listed ('*err' says why); nothing of it is then added
+// review 7: a tree read that takes long (a huge folder, a slow share) shows the wait window with Esc
+// after a second - an expand, a recursive expand, the expanded folders of a refresh. Only one wait
+// window exists per program: inside a caller's own one none is opened and none closed here
+static int TreeReadWaitDepth = 0;      // a CTreeReadWait is active (Esc is checked while reading)
+static BOOL TreeReadCancelled = FALSE; // Esc or Close stopped the current read
+static DWORD TreeReadLastEscCheck = 0;
+
+class CTreeReadWait
+{
+    BOOL Own;
+
+public:
+    CTreeReadWait(const char* root, const char* rel, int relLen)
+    {
+        Own = FALSE;
+        if (TreeReadWaitDepth++ == 0)
+        {
+            TreeReadCancelled = FALSE;
+            TreeReadLastEscCheck = GetTickCount();
+            if (!SafeWaitWindowOwnedByThisThread())
+            {
+                std::string shown = root;
+                if (relLen > 0)
+                {
+                    if (!shown.empty() && shown.back() != '\\')
+                        shown += '\\';
+                    shown.append(rel, relLen);
+                }
+                char buf[2 * MAX_PATH + 100];
+                _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_READINGPATHESC), shown.c_str());
+                SalU8TrimIncompleteTail(buf); // a long path is shortened at a whole character (only shown)
+                CreateSafeWaitWindow(buf, NULL, 1000, TRUE, MainWindow->HWindow);
+                Own = TRUE;
+            }
+            GetAsyncKeyState(VK_ESCAPE); // an Esc pressed before (a quick search ended) does not count
+        }
+    }
+    ~CTreeReadWait()
+    {
+        if (--TreeReadWaitDepth == 0 && Own)
+            DestroySafeWaitWindow();
+    }
+    // the user asked to stop (checked at most 5 times a second)
+    static BOOL Cancelled()
+    {
+        if (TreeReadWaitDepth == 0)
+            return FALSE;
+        if (!TreeReadCancelled && GetTickCount() - TreeReadLastEscCheck >= 200)
+        {
+            TreeReadLastEscCheck = GetTickCount();
+            if (UserWantsToCancelSafeWaitWindow())
+                TreeReadCancelled = TRUE;
+        }
+        return TreeReadCancelled;
+    }
+};
+
 static BOOL TreeReadFolderItems(CFilesWindow* w, const char* rel, int relLen, CIconSizeEnum iconSize,
                                 std::vector<std::string>* iconNames, int* added, DWORD* err)
 {
@@ -504,8 +609,15 @@ static BOOL TreeReadFolderItems(CFilesWindow* w, const char* rel, int relLen, CI
         return FALSE;
     }
     BOOL ok = TRUE;
+    int seen = 0;
     do
     {
+        if ((++seen & 127) == 0 && CTreeReadWait::Cancelled())
+        {
+            *err = ERROR_CANCELLED; // stopped by the user: nothing of the folder is shown
+            ok = FALSE;
+            break;
+        }
         SalConvertFindDataW(&fdw, &fd, nameU8, sizeof(nameU8), dosNameU8, sizeof(dosNameU8));
         int len = (int)strlen(nameU8);
         BOOL isDir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
@@ -631,7 +743,13 @@ static BOOL TreeReadFolderItems(CFilesWindow* w, const char* rel, int relLen, CI
         if (addIcon && iconNames != NULL)
             iconNames->push_back(std::string(file.Name, file.NameLen));
     } while (SalFindNextFile(search, &fdw));
+    DWORD endErr = ok ? GetLastError() : NO_ERROR;
     HANDLES(FindClose(search));
+    if (ok && endErr != NO_ERROR && endErr != ERROR_NO_MORE_FILES)
+    {
+        *err = endErr; // review 7: the listing broke off (a share dropped) - not the whole folder
+        ok = FALSE;
+    }
     if (!ok)
     {
         // nothing of a folder that failed is shown (a part would look like the whole folder)
@@ -701,14 +819,16 @@ static void TreeAddIcons(CFilesWindow* w, const std::vector<std::string>& names)
     }
     if (w->IconCache->Count > 1)
         w->IconCache->SortArray(0, w->IconCache->Count - 1, NULL);
-    w->IconCacheValid = FALSE; // the reader has new work
-    MSG msg; // a pending "reading finished" would set IconCacheValid again
-    while (PeekMessage(&msg, w->HWindow, WM_USER_ICONREADING_END, WM_USER_ICONREADING_END, PM_REMOVE))
-        ;
+    // the reader has new work; a pending "reading finished" is removed by WakeupIconCacheThread
+    // after the arrays are complete (review 7: PeekMessage here dispatched messages sent from other
+    // threads - Find's Focus - while the arrays were half-built)
+    w->IconCacheValid = FALSE;
 }
 
 static void TreeNoteListed(CPanelTreeState* st, const char* rel, int relLen, BOOL ok, int added, DWORD err)
 {
+    if (!ok && err == ERROR_CANCELLED)
+        return; // the user stopped the read: the folder is not unreadable, its marks stay
     std::string key = TreeKey(rel, relLen);
     if (ok)
     {
@@ -769,35 +889,67 @@ void CFilesWindow::TreeReadExpanded(BOOL* stopped)
     for (auto it = st->Expanded.begin(); it != st->Expanded.end(); ++it)
         todo.push_back(std::make_pair(SalTreeDepth(it->second.c_str(), (int)it->second.size()), it->first));
     std::sort(todo.begin(), todo.end());
-    std::unordered_map<std::string, int> listedDirs; // key -> item index of a listed folder
-    for (int i = 0; i < Dirs->Count; i++)
+    // key -> item index of a listed folder; a remembered spelling another case of a listed one (a
+    // folder renamed in case, a path typed so) is found by the file system's rule when that folds to
+    // one listed folder only (review 7: twins D and d of a case-sensitive folder keep their own state)
+    std::unordered_map<std::string, int> listedDirs;
+    std::unordered_map<std::string, int> foldedDirs; // folded key -> index; -1 = twins
+    auto addListed = [&](int i)
     {
         CFileData* d = &Dirs->At(i);
-        if (!TreeIsUpDir(d))
-            listedDirs[TreeKey(d->Name, d->NameLen)] = i;
+        listedDirs[TreeKey(d->Name, d->NameLen)] = i;
+        auto r = foldedDirs.emplace(TreeFoldKey(d->Name, d->NameLen), i);
+        if (!r.second && r.first->second != i)
+            r.first->second = -1;
+    };
+    for (int i = 0; i < Dirs->Count; i++)
+    {
+        if (!TreeIsUpDir(&Dirs->At(i)))
+            addListed(i);
     }
     CIconSizeEnum iconSize = GetIconSizeForCurrentViewMode();
     std::vector<std::string> iconNames;
-    DWORD lastEscCheck = GetTickCount();
+    CTreeReadWait wait(GetPath(), "", 0);
     for (size_t t = 0; t < todo.size(); t++)
     {
-        const std::string& key = todo[t].second;
-        auto li = listedDirs.find(key);
+        std::string key = todo[t].second;
         auto ei = st->Expanded.find(key);
         if (ei == st->Expanded.end())
             continue;
-        if (li == listedDirs.end())
+        int idx = -1;
+        auto li = listedDirs.find(key);
+        if (li != listedDirs.end())
+            idx = li->second;
+        else
+        {
+            auto fi = foldedDirs.find(TreeFoldKey(key.c_str(), (int)key.size()));
+            if (fi != foldedDirs.end())
+                idx = fi->second;
+        }
+        if (idx < 0)
         {
             st->Expanded.erase(ei); // vanished, or its parent is no longer expanded
             continue;
         }
-        CFileData* d = &Dirs->At(li->second);
-        if (d->IsLink && st->ExplicitLinks.find(key) == st->ExplicitLinks.end())
+        CFileData* d = &Dirs->At(idx);
+        std::string rel(d->Name, d->NameLen); // the listing's spelling (the stored one may differ in case)
+        if (rel != key)
+        {
+            // re-keyed to the listing's spelling (once: a twin already expanded keeps its own)
+            BOOL explicitLink = st->ExplicitLinks.erase(key) > 0;
+            st->Expanded.erase(ei);
+            if (st->Expanded.find(rel) != st->Expanded.end())
+                continue;
+            ei = st->Expanded.emplace(rel, rel).first;
+            if (explicitLink)
+                st->ExplicitLinks.insert(rel);
+            key = rel;
+        }
+        if (TreeIsLinkFolder(this, d) && st->ExplicitLinks.find(key) == st->ExplicitLinks.end())
         {
             st->Expanded.erase(ei); // FR-015: a link is followed only on the user's own action
             continue;
         }
-        std::string rel(d->Name, d->NameLen); // the listing's spelling (the stored one may differ in case)
         ei->second = rel;
         int dirsBefore = Dirs->Count;
         int added;
@@ -807,23 +959,17 @@ void CFilesWindow::TreeReadExpanded(BOOL* stopped)
         if (!ok)
             st->Expanded.erase(key);
         for (int i = dirsBefore; i < Dirs->Count; i++)
+            addListed(i);
+        // review 7: Esc counts only from the start of this read (the wait window it shows after a
+        // second says Esc stops it) - an Esc used before for something else (a quick search) does not
+        if (CTreeReadWait::Cancelled())
         {
-            CFileData* nd = &Dirs->At(i);
-            listedDirs[TreeKey(nd->Name, nd->NameLen)] = i;
-        }
-        if (GetTickCount() - lastEscCheck >= 200)
-        {
-            lastEscCheck = GetTickCount();
-            // only an Esc held now: the "pressed since the last call" bit would also report an Esc used
-            // for something else before (ending a quick search) and drop the expansion on a refresh
-            if ((GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0 && GetForegroundWindow() == MainWindow->HWindow)
-            {
-                if (stopped != NULL)
-                    *stopped = TRUE; // the rest stays collapsed (it is forgotten)
-                for (size_t k = t + 1; k < todo.size(); k++)
-                    st->Expanded.erase(todo[k].second);
-                break;
-            }
+            if (stopped != NULL)
+                *stopped = TRUE; // the user's own stop: the rest stays collapsed (a folder stopped
+                                 // inside was dropped above - nothing of it is shown)
+            for (size_t k = t + 1; k < todo.size(); k++)
+                st->Expanded.erase(todo[k].second);
+            break;
         }
     }
     if (UseSystemIcons)
@@ -913,11 +1059,12 @@ BOOL CFilesWindow::TreeExpand(int item, BOOL explicitUser, BOOL focusIt)
         return FALSE;
     if (TreeIsExpanded(f))
         return TRUE;
-    if (f->IsLink && !explicitUser)
+    BOOL isLink = TreeIsLinkFolder(this, f);
+    if (isLink && !explicitUser)
         return FALSE; // FR-015
     std::string rel(f->Name, f->NameLen);
     std::string key = TreeKey(f->Name, f->NameLen);
-    BOOL isLink = f->IsLink; // 'f' is not used below: ending a quick search replaces the arrays
+    // 'f' is not used below: ending a quick search replaces the arrays
     CPanelTreeState* st = TreeStateOf(this);
     if (isLink && TreeIsCycle(this, rel.c_str(), (int)rel.size()))
     {
@@ -935,8 +1082,12 @@ BOOL CFilesWindow::TreeExpand(int item, BOOL explicitUser, BOOL focusIt)
     std::vector<std::string> iconNames;
     int added;
     DWORD err;
-    BOOL ok = TreeReadFolderItems(this, rel.c_str(), (int)rel.size(), GetIconSizeForCurrentViewMode(),
-                                  &iconNames, &added, &err);
+    BOOL ok;
+    {
+        CTreeReadWait wait(GetPath(), rel.c_str(), (int)rel.size());
+        ok = TreeReadFolderItems(this, rel.c_str(), (int)rel.size(), GetIconSizeForCurrentViewMode(),
+                                 &iconNames, &added, &err);
+    }
     TreeNoteListed(st, rel.c_str(), (int)rel.size(), ok, added, err);
     if (ok)
     {
@@ -955,11 +1106,19 @@ BOOL CFilesWindow::TreeExpand(int item, BOOL explicitUser, BOOL focusIt)
     TreeRelayout(this, focusName, FocusedIndex, TRUE);
     if (ok)
         SnoopTreeWatch(); // an expanded folder (an empty one too): changes below the root are watched now (FR-038)
+    else if (err == ERROR_CANCELLED)
+    {
+        MSG msg; // the buffered Esc that stopped the read (the arrays are complete again)
+        while (PeekMessage(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
+            ;
+    }
     IdleRefreshStates = TRUE;
     return ok;
 }
 
-// removes every item under 'rel' (and forgets their expansion); their selection goes with them
+// removes every item under 'rel' (and forgets their expansion); their selection goes with them.
+// An empty 'rel' removes every nested item in one pass (review 7: one pass per top-level folder was
+// O(top-level folders x items) - seconds for a collapse-all of a large root)
 static void TreeRemoveUnder(CFilesWindow* w, const std::string& rel)
 {
     CPanelTreeState* st = TreeStateOf(w);
@@ -976,7 +1135,7 @@ static void TreeRemoveUnder(CFilesWindow* w, const std::string& rel)
         for (int i = 0; i < arr->Count; i++)
         {
             CFileData& d = arr->At(i);
-            if (SalTreeIsUnder(d.Name, d.NameLen, r, rl))
+            if (rl == 0 ? SalTreeParentLen(d.Name, d.NameLen) > 0 : SalTreeIsUnder(d.Name, d.NameLen, r, rl))
             {
                 if (d.Selected)
                     w->SelectedCount--;
@@ -986,6 +1145,7 @@ static void TreeRemoveUnder(CFilesWindow* w, const std::string& rel)
                     st->Expanded.erase(k);
                     st->ExplicitLinks.erase(k);
                     st->Unreadable.erase(k);
+                    st->UnreadableWhy.erase(k);
                     st->KnownEmpty.erase(k);
                     st->Cycles.erase(k);
                 }
@@ -1058,7 +1218,7 @@ void CFilesWindow::TreeExpandRecursive(int item)
         return;
     CFileData* f = &Dirs->At(item);
     std::string rel(f->Name, f->NameLen);
-    BOOL startIsLink = f->IsLink; // 'f' and 'item' are not used below: a quick search ends
+    BOOL startIsLink = TreeIsLinkFolder(this, f); // 'f' and 'item' are not used below: a quick search ends
     if (startIsLink && TreeIsCycle(this, rel.c_str(), (int)rel.size()))
         return;
     if (QuickSearchMode)
@@ -1069,18 +1229,8 @@ void CFilesWindow::TreeExpandRecursive(int item)
     CIconSizeEnum iconSize = GetIconSizeForCurrentViewMode();
     std::vector<std::string> iconNames;
 
-    std::string shown = GetPath(); // review 5: the folder being expanded, not the root
-    if (!rel.empty())
-    {
-        if (!shown.empty() && shown.back() != '\\')
-            shown += '\\';
-        shown += rel;
-    }
-    char buf[2 * MAX_PATH + 100];
-    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_READINGPATHESC), shown.c_str());
-    SalU8TrimIncompleteTail(buf); // a long path is shortened at a whole character (only shown)
-    CreateSafeWaitWindow(buf, NULL, 1000, TRUE, MainWindow->HWindow);
-    GetAsyncKeyState(VK_ESCAPE); // init
+    // review 5: the wait window names the folder being expanded, not the root
+    CTreeReadWait* wait = new CTreeReadWait(GetPath(), rel.c_str(), (int)rel.size());
 
     BOOL sleep = UseSystemIcons || UseThumbnails;
     if (sleep)
@@ -1094,7 +1244,7 @@ void CFilesWindow::TreeExpandRecursive(int item)
     for (int i = 0; i < Dirs->Count; i++)
     {
         CFileData* d = &Dirs->At(i);
-        if (d->IsLink || TreeIsUpDir(d))
+        if (TreeIsUpDir(d) || TreeIsLinkFolder(this, d))
             continue;
         int pl = SalTreeParentLen(d->Name, d->NameLen);
         listedChildren[std::string(d->Name, pl)].push_back(std::string(d->Name, d->NameLen));
@@ -1102,7 +1252,6 @@ void CFilesWindow::TreeExpandRecursive(int item)
     int total = 0;
     BOOL limitHit = FALSE;
     BOOL cancelled = FALSE;
-    DWORD lastEscCheck = GetTickCount();
     for (size_t q = 0; q < queue.size(); q++)
     {
         std::string folder = queue[q];
@@ -1128,7 +1277,7 @@ void CFilesWindow::TreeExpandRecursive(int item)
             for (int i = dirsBefore; i < Dirs->Count; i++)
             {
                 CFileData* d = &Dirs->At(i);
-                if (!d->IsLink)
+                if (!TreeIsLinkFolder(this, d))
                     queue.push_back(std::string(d->Name, d->NameLen));
             }
         }
@@ -1143,17 +1292,13 @@ void CFilesWindow::TreeExpandRecursive(int item)
             limitHit = q + 1 < queue.size();
             break;
         }
-        if (GetTickCount() - lastEscCheck >= 100)
+        if (CTreeReadWait::Cancelled()) // review 7: also inside a huge folder (TreeReadFolderItems)
         {
-            lastEscCheck = GetTickCount();
-            if (UserWantsToCancelSafeWaitWindow())
-            {
-                cancelled = TRUE;
-                break;
-            }
+            cancelled = TRUE;
+            break;
         }
     }
-    DestroySafeWaitWindow();
+    delete wait;
     if (total > 0)
     {
         TreeAddIcons(this, iconNames);
@@ -1204,15 +1349,7 @@ void CFilesWindow::TreeCollapseSubtreeOrAll(int item)
             SleepIconCacheThread();
         TreeChangingArrays = TRUE;
         CPanelTreeState* st = TreeStateOf(this);
-        std::vector<std::string> tops;
-        for (int i = 0; i < Dirs->Count; i++)
-        {
-            CFileData* d = &Dirs->At(i);
-            if (!TreeIsUpDir(d) && SalTreeDepth(d->Name, d->NameLen) == 0)
-                tops.push_back(std::string(d->Name, d->NameLen));
-        }
-        for (size_t i = 0; i < tops.size(); i++)
-            TreeRemoveUnder(this, tops[i]);
+        TreeRemoveUnder(this, std::string()); // every nested item
         st->Expanded.clear();
         st->ExplicitLinks.clear();
         st->KnownEmpty.clear(); // known only while expanded
@@ -1325,7 +1462,8 @@ BOOL CFilesWindow::TreeOnKeyDown(WPARAM vk, BOOL shift, BOOL ctrl, BOOL alt)
         // into other folders): Ctrl+Home the first file of the root (row 0 without one), Ctrl+End
         // the last row, Ctrl+Shift+Up/Down/PgUp/PgDn as Shift+Up/Down/PgUp/PgDn (the PgUp/PgDn pair
         // reaches here only with tabs off - review 6). With Shift, Ctrl+Home goes to the first file
-        // of the focused row's folder - the range stays in one folder (FR-032). Ctrl never selects
+        // of the focused row's folder and Ctrl+End to its last item - the range stays in one folder
+        // (FR-032; review 7: Ctrl+Shift+End ran to the tree's last row). Ctrl never selects
         // the target at an edge (as the classic keys)
         if (vk == VK_HOME)
         {
@@ -1344,7 +1482,20 @@ BOOL CFilesWindow::TreeOnKeyDown(WPARAM vk, BOOL shift, BOOL ctrl, BOOL alt)
         }
         if (vk == VK_END)
         {
-            TreeMoveTo(this, total - 1, shift, shift && total - 1 != row);
+            int target = total - 1;
+            if (shift)
+            {
+                target = row;
+                for (int r = total - 1; r > row; r--)
+                {
+                    if (TreeSameFolder(TreeItemOfRow(r), item))
+                    {
+                        target = r;
+                        break;
+                    }
+                }
+            }
+            TreeMoveTo(this, target, shift, shift && target != row);
             return TRUE;
         }
         if (shift && (vk == VK_UP || vk == VK_DOWN))
@@ -1723,9 +1874,10 @@ void CFilesWindow::TreeExpandForNewItem(const char* fullFolder)
     if (item < 0 || item >= Dirs->Count)
         return; // not a shown folder row (its parent is collapsed): nothing to open
     st->Expanded[key] = std::string(Dirs->At(item).Name, Dirs->At(item).NameLen);
-    if (Dirs->At(item).IsLink)
+    if (TreeIsLinkFolder(this, &Dirs->At(item)))
         st->ExplicitLinks.insert(key); // the user's own action in it
     st->Unreadable.erase(key);
+    st->UnreadableWhy.erase(key);
     st->KnownEmpty.erase(key);
     // the snooper may not watch that folder yet (nothing below the root was expanded): read now
     HANDLES(EnterCriticalSection(&TimeCounterSection));
@@ -1782,7 +1934,7 @@ void CFilesWindow::TreeCaptureState()
 {
     // with Remember off nothing is kept, also not for later in the session (review 3: turned on
     // again, the roots browsed meanwhile came back and were saved)
-    if (Tree == NULL || Tree->CurrentRoot.empty() || !Configuration.TreeRememberExpansion)
+    if (Tree == NULL || Tree->CurrentRoot.empty() || !TreeRemembers(Tree))
         return;
     CSalTreeRootState rs;
     rs.Root = Tree->CurrentRoot;
@@ -1808,11 +1960,13 @@ void CFilesWindow::TreeRestoreState()
     st->Expanded.clear();
     st->ExplicitLinks.clear();
     st->Unreadable.clear();
+    st->UnreadableWhy.clear();
     st->KnownEmpty.clear();
     st->Cycles.clear();
+    st->LinkKinds.clear();
     st->RestoredFocus.clear();
     st->CurrentRoot = GetPath();
-    if (!Configuration.TreeRememberExpansion)
+    if (!TreeRemembers(st))
         return;
     const CSalTreeRootState* rs = st->Memory.Find(GetPath());
     if (rs == NULL)
@@ -1842,7 +1996,7 @@ BOOL CFilesWindow::TreeTakeRestoredFocus(char* buf, int bufSize)
 // ReadDirectory, before it destroys the old listing: the old root's expansion and focus are kept
 void CFilesWindow::TreeBeforeRead()
 {
-    if (Tree == NULL || Tree->CurrentRoot.empty() || !Configuration.TreeRememberExpansion)
+    if (Tree == NULL || Tree->CurrentRoot.empty() || !TreeRemembers(Tree))
         return;
     if (SalPathEqualOrdinalCI(Tree->CurrentRoot.c_str(), GetPath()))
         return; // a refresh of the same root
@@ -1949,11 +2103,10 @@ BOOL CFilesWindow::TreeGoUp()
         rs.Focus = oldName;
     }
     st->Memory.Put(rs);
-    BOOL remember = Configuration.TreeRememberExpansion;
-    Configuration.TreeRememberExpansion = TRUE; // this one step always keeps the old root open (FR-020)
+    st->RememberForced = TRUE; // this one step always keeps the old root open (FR-020)
     ChangePathToDisk(HWindow, parentPath, -1, ol > 0 ? oldName : NULL);
-    Configuration.TreeRememberExpansion = remember;
-    if (!remember)
+    st->RememberForced = FALSE;
+    if (!Configuration.TreeRememberExpansion)
         st->Memory.Roots.clear(); // the step's state was for this step only (review 3)
     return TRUE;
 }
@@ -2057,31 +2210,74 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
     std::string rel;
     if (!SalTreeRelOfPath(GetPath(), path, &rel) || rel.empty())
         return FALSE;
-    if (SalGetFileAttributes(path) != INVALID_FILE_ATTRIBUTES)
-        return FALSE; // it exists (hidden, filtered...): the caller changes the path as always
-    DWORD err = GetLastError();
-    if (err != ERROR_PATH_NOT_FOUND && err != ERROR_FILE_NOT_FOUND && err != ERROR_INVALID_NAME &&
-        err != ERROR_BAD_PATHNAME && err != ERROR_DIRECTORY)
-        return FALSE; // another error (access, a drive gone): the caller reports it as always
+    DWORD rootAttrs = SalGetFileAttributes(GetPath());
+    if (rootAttrs == INVALID_FILE_ATTRIBUTES || !(rootAttrs & FILE_ATTRIBUTE_DIRECTORY))
+        return FALSE; // the root itself is gone: the classic change finds an existing folder (review 7)
+    DWORD err;
+    DWORD attrs = SalGetFileAttributes(path);
+    if (attrs != INVALID_FILE_ATTRIBUTES)
+    {
+        if (!(attrs & FILE_ATTRIBUTE_DIRECTORY))
+            return FALSE; // a file (focused, an archive opened): the caller changes the path as always
+        // a folder that exists but cannot be listed: the classic change would list its nearest
+        // listable ancestor - a new root below the root (review 7)
+        std::string pattern = path;
+        if (!pattern.empty() && pattern.back() != '\\')
+            pattern += '\\';
+        pattern += '*';
+        WIN32_FIND_DATAW fd;
+        HANDLE find = SalFindFirstFile(pattern.c_str(), &fd);
+        if (find != INVALID_HANDLE_VALUE)
+        {
+            HANDLES(FindClose(find));
+            return FALSE; // it can be listed (hidden, filtered...): the caller changes the path as always
+        }
+        err = GetLastError();
+        if (err != ERROR_ACCESS_DENIED)
+            return FALSE;
+    }
+    else
+    {
+        err = GetLastError();
+        if (err != ERROR_PATH_NOT_FOUND && err != ERROR_FILE_NOT_FOUND && err != ERROR_INVALID_NAME &&
+            err != ERROR_BAD_PATHNAME && err != ERROR_DIRECTORY && err != ERROR_ACCESS_DENIED)
+            return FALSE; // another error (a drive or share gone): the caller reports it as always
+    }
     std::string root = GetPath();
     if (!root.empty() && root.back() != '\\')
         root += '\\';
-    std::string cut = rel;
-    while (TRUE)
+    // the nearest folder that exists and the tree can show: its ancestors expand, it gets the focus
+    // (the path itself when it exists but cannot be listed - its row is shown)
+    std::string cut = attrs != INVALID_FILE_ATTRIBUTES ? rel : std::string();
+    if (cut.empty())
     {
+        cut = rel;
         size_t sep = cut.rfind('\\');
-        if (sep == std::string::npos)
-        {
-            cut.clear();
-            break;
-        }
-        cut.resize(sep);
-        DWORD a = SalGetFileAttributes((root + cut).c_str());
-        if (a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY))
-            break;
+        cut.resize(sep == std::string::npos ? 0 : sep);
     }
-    if (!cut.empty())
-        TreeReveal((root + cut).c_str(), NULL);
+    while (!cut.empty())
+    {
+        DWORD a = SalGetFileAttributes((root + cut).c_str());
+        if (a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY) && TreeReveal((root + cut).c_str(), NULL))
+            break;
+        size_t sep = cut.rfind('\\');
+        cut.resize(sep == std::string::npos ? 0 : sep);
+    }
+    // the first missing folder may still be shown (no automatic refresh, a change not reported yet):
+    // the listing is read again (review 7)
+    if (attrs == INVALID_FILE_ATTRIBUTES)
+    {
+        size_t from = cut.empty() ? 0 : cut.size() + 1;
+        size_t sep = rel.find('\\', from);
+        std::string missing = rel.substr(0, sep == std::string::npos ? rel.size() : sep);
+        if (TreeFindItem(this, missing) >= 0)
+        {
+            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            int t = MyTimeCounter++;
+            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t);
+        }
+    }
     if (showError && !UnattendedClose)
     {
         char errBuf[2 * MAX_PATH + 100];
@@ -2098,14 +2294,16 @@ void CFilesWindow::EnsureItemVisibleTree(int item)
         ListBox->EnsureItemVisible(item, FALSE, FALSE);
 }
 
-char* CFilesWindow::TreeSerializeMemory()
+char* CFilesWindow::TreeSerializeMemory(BOOL forRegistry)
 {
     if (Tree == NULL)
         return NULL;
     TreeCaptureState();
     if (!Configuration.TreeRememberExpansion || Tree->Memory.Roots.empty())
         return NULL;
-    std::string s = Tree->Memory.Serialize();
+    // a tab keeps the whole memory; only the stored value has the registry's cap (review 7: a tab
+    // switch cut a large expansion to 32 KiB)
+    std::string s = Tree->Memory.Serialize(forRegistry ? SAL_TREE_STATE_MAX : (size_t)-1);
     if (s.size() <= 1)
         return NULL;
     return DupStr(s.c_str());
@@ -2227,11 +2425,12 @@ void CFilesWindow::TreeLeave()
     int cut = (int)focusName.find('\\');
     if (cut > 0)
         focusName.resize(cut);
-    for (size_t i = 0; i < tops.size(); i++)
-        TreeRemoveUnder(this, tops[i]);
+    if (!tops.empty())
+        TreeRemoveUnder(this, std::string()); // every nested item (one pass)
     Tree->Expanded.clear();
     Tree->ExplicitLinks.clear();
     Tree->Unreadable.clear();
+    Tree->UnreadableWhy.clear();
     Tree->KnownEmpty.clear();
     Tree->Cycles.clear();
     Tree->CurrentRoot.clear();
@@ -2298,7 +2497,10 @@ BOOL CFilesWindow::TreeRowNoteText(int item, char* buf, int bufSize)
     if (err == ERROR_FILENAME_EXCED_RANGE)
         lstrcpyn(buf, LoadStrU8(IDS_TREE_TOODEEP), bufSize);
     else
+    {
         _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_TREE_UNREADABLE), GetErrorText(err));
+        SalU8TrimIncompleteTail(buf); // only shown: cut at a whole character (review 7)
+    }
     return TRUE;
 }
 
@@ -2354,7 +2556,8 @@ void CFilesWindow::TreeClearHistory()
 //   wParam 3  a click on the expander of display row lParam (HIWORD bit 4 = Alt);
 //   wParam 5  the Back list's entry lParam of the panel's history (2 = one step back, as Alt+Left);
 //   wParam 6  Find's Focus (WM_USER_FOCUSFILE) on the "folder|name" the file TC_PROBE_FOCUS_FILE names;
-//   wParam 7  ChangePathToDisk to that folder (the directory history, a plug-in's path change).
+//   wParam 7  ChangePathToDisk to that folder (the directory history, a plug-in's path change);
+//   wParam 8  the program's change notice for that folder, "|1" = with its subfolders.
 
 static void TreeProbeAppend(const std::string& text)
 {
@@ -2428,7 +2631,7 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SendMessage(HWindow, WM_USER_FOCUSFILE, (WPARAM)(sep + 1), (LPARAM)buf);
         return TRUE;
     }
-    if (wParam == 7)
+    if (wParam == 7 || wParam == 8)
     {
         // a direct disk path change (the directory history, a plug-in's ChangePanelPathToDisk) to the
         // folder the file TC_PROBE_FOCUS_FILE names as "folder|name" (the name optional)
@@ -2450,7 +2653,10 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         char* sep = strchr(buf, '|');
         if (sep != NULL)
             *sep++ = 0;
-        ChangePathToDisk(HWindow, buf, -1, sep != NULL && *sep != 0 ? sep : NULL);
+        if (wParam == 8)
+            MainWindow->PostChangeOnPathNotification(buf, sep != NULL && *sep == '1');
+        else
+            ChangePathToDisk(HWindow, buf, -1, sep != NULL && *sep != 0 ? sep : NULL);
         return TRUE;
     }
     if (wParam == 3)

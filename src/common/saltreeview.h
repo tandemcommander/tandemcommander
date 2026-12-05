@@ -401,17 +401,22 @@ public:
                 rec += st.Focus;
             if (out.size() + rec.size() > cap)
                 break;
-            std::vector<std::string> exp = st.Expanded;
-            std::stable_sort(exp.begin(), exp.end(), [](const std::string& a, const std::string& b)
-                             { return SalTreeDepth(a.c_str(), (int)a.size()) < SalTreeDepth(b.c_str(), (int)b.size()); });
-            for (size_t k = 0; k < exp.size(); k++)
+            // the depth is measured once per entry (review 7: the comparator measured it per compare)
+            std::vector<std::pair<int, size_t>> order;
+            order.reserve(st.Expanded.size());
+            for (size_t k = 0; k < st.Expanded.size(); k++)
+                order.push_back(std::make_pair(SalTreeDepth(st.Expanded[k].c_str(), (int)st.Expanded[k].size()), k));
+            std::stable_sort(order.begin(), order.end(), [](const std::pair<int, size_t>& a, const std::pair<int, size_t>& b)
+                             { return a.first < b.first; });
+            for (size_t o = 0; o < order.size(); o++)
             {
-                if (!SalTreeRelValid(exp[k].c_str()))
+                const std::string& e = st.Expanded[order[o].second];
+                if (!SalTreeRelValid(e.c_str()))
                     continue;
-                if (out.size() + rec.size() + 1 + exp[k].size() > cap)
+                if (out.size() + rec.size() + 1 + e.size() > cap)
                     continue; // dropped whole
                 rec.push_back(SAL_TREE_STATE_FIELD);
-                rec += exp[k];
+                rec += e;
             }
             out += rec;
         }
@@ -466,6 +471,15 @@ public:
 };
 
 // feature 454: the Tree View page was inserted after Views (index 14); a page index
+// a tab's in-memory "Tree State" (no cap - a tab switch keeps the whole expansion, review 7) as the
+// value stored in the registry: at most SAL_TREE_STATE_MAX bytes, shallow entries first
+inline std::string SalTreeStateForRegistry(const char* s)
+{
+    CSalTreeStateList list;
+    list.Parse(s);
+    return list.Serialize(SAL_TREE_STATE_MAX);
+}
+
 // remembered by a configuration without the tree values points one page too early
 inline int SalCfgPageIndexFrom453(int index)
 {

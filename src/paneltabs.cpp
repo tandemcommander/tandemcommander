@@ -298,7 +298,7 @@ void CFilesWindow::CaptureActiveTab()
     tab->TopIndexMem = TopIndexMem;
     tab->UserWorkedOnThisPath = UserWorkedOnThisPath;
     free(tab->TreeState); // feature 454: the tab's tree roots (expansion and focus of each)
-    tab->TreeState = TreeSerializeMemory();
+    tab->TreeState = TreeSerializeMemory(FALSE); // in memory: no cap (review 7)
     ResolveTabIconKind(tab, TRUE); // feature 404: the panel still shows it - an archive or plug-in FS keeps its icon
     if (tab->PathHistory != PathHistory)
         TRACE_E("CFilesWindow::CaptureActiveTab(): the panel history is not the active tab's");

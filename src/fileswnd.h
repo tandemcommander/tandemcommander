@@ -1008,7 +1008,7 @@ public:
     BOOL TreeRowsValid;             // FALSE = the maps are rebuilt before their next use
     BOOL TreeChangingArrays;        // TRUE while the tree itself changes Dirs/Files (no rebuild in between)
     BOOL SnoopRecursive;            // the snooper watches the panel path with its subtree (D6, FR-038)
-    BOOL SnoopSubtreeRefused;       // ... but the file system refused it: the folder is watched alone (snooper thread writes)
+    BOOL SnoopSubtreeRefused;       // ... but the file system refused it: the folder is watched alone (main thread, snooper held)
 
     int FocusedIndex;  // current caret position
     BOOL FocusVisible; // is focus displayed?
@@ -1822,7 +1822,7 @@ public:
     // the tree state of the active tab: captured into / restored from a serialised string
     void TreeCaptureState();                // the current root into the panel's root memory
     void TreeRestoreState();                // the root's expansion from the root memory (before reading)
-    char* TreeSerializeMemory();            // malloc()ed "Tree State" value; NULL = nothing
+    char* TreeSerializeMemory(BOOL forRegistry = TRUE); // malloc()ed "Tree State" value (FALSE: a tab, no cap); NULL = nothing
     void TreeLoadMemory(const char* text);
     BOOL TreeSetRerooting(BOOL on);
     void TreeSetChangeCaptured(BOOL on);    // ChangePathToDisk captured the root's state: ReadDirectory keeps it

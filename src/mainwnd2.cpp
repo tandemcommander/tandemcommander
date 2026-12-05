@@ -1757,7 +1757,12 @@ void CMainWindow::SavePanelConfig(CFilesWindow* panel, HKEY hSalamander, const c
                     SetValue(tabKey, PANEL_VIEW_REG, REG_DWORD, &value, sizeof(DWORD));
                     SetValue(tabKey, PANEL_TREE_REG, REG_DWORD, &tabTree, sizeof(DWORD));
                     if (SalTreeStoresState(Configuration.SaveHistory, Configuration.TreeRememberExpansion) && tab->TreeState != NULL)
-                        SetValue(tabKey, PANEL_TREESTATE_REG, REG_SZ, tab->TreeState, -1);
+                    {
+                        // a tab's state has no cap in memory; the stored value has (review 7)
+                        std::string stored = SalTreeStateForRegistry(tab->TreeState);
+                        if (stored.size() > 1)
+                            SetValue(tabKey, PANEL_TREESTATE_REG, REG_SZ, stored.c_str(), -1);
+                    }
                     value = tab->SortType;
                     SetValue(tabKey, PANEL_SORT_REG, REG_DWORD, &value, sizeof(DWORD));
                     value = tab->ReverseSort;

@@ -640,6 +640,14 @@ void DestroySafeWaitWindow(BOOL killThread)
     }
 }
 
+BOOL SafeWaitWindowOwnedByThisThread()
+{
+    HANDLES(EnterCriticalSection(&SafeWaitMessageCallerSetSection.cs));
+    BOOL own = SafeWaitMessageCallerSet && SafeWaitMessageCallerID == GetCurrentThreadId();
+    HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
+    return own;
+}
+
 BOOL GetSafeWaitWindowClosePressed()
 {
     HANDLES(EnterCriticalSection(&SafeWaitMessageCallerSetSection.cs));

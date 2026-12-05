@@ -110,7 +110,7 @@ function Check([string]$Case, [string]$Step, [string]$Verdict, [string]$Facts) {
 function Names($t) { return (@($t.Rows | ForEach-Object { $_.Name }) -join ',') }
 function Focused($t) { $f = @($t.Rows | Where-Object { $_.Focus }); if ($f.Count) { return $f[0].Name }; return '<none>' }
 function Selected($t) { return (@($t.Rows | Where-Object { $_.Sel } | ForEach-Object { $_.Name }) -join ',') }
-function Dups($t) { return @($t.Rows | Group-Object Name | Where-Object { $_.Count -gt 1 }).Count }
+function Dups($t) { return @($t.Rows | Group-Object Name -CaseSensitive | Where-Object { $_.Count -gt 1 }).Count } # twins D/d are two rows (R52)
 function RowOf($t, [string]$name) { foreach ($r in $t.Rows) { if ($r.Name -ceq $name) { return $r.Row } }; return -1 }
 function Focus-Name([int]$Id, [string]$name) {
     $t = Get-Tree $Id; $r = RowOf $t $name
@@ -125,6 +125,7 @@ function Has-File([string]$rel) { return [IO.File]::Exists($LP + (P $rel)) }
 function Has-Dir([string]$rel) { return [IO.Directory]::Exists($LP + (P $rel)) }
 function List-Abs([string]$abs) { return (@([IO.Directory]::GetFileSystemEntries($LP + $abs) | ForEach-Object { [IO.Path]::GetFileName($_) }) -join ',') }
 function List-Dir([string]$rel) { return (List-Abs (P $rel)) }
+function Remove-Fixture-Dir([string]$p) { try { if ([IO.Directory]::Exists($LP + $p)) { [IO.Directory]::Delete($LP + $p, $true) } } catch { Out ("           cleanup: " + $_.Exception.Message) } }
 function Ensure-Expanded([int]$Id, [string]$name) {
     $t = Get-Tree $Id; $r = $t.Rows | Where-Object { $_.Name -ceq $name }
     if ($r -and -not $r.Exp) { Focus-Name $Id $name; Key $Id $VK_RIGHT; $null = Settle $Id }
@@ -582,10 +583,22 @@ try {
         while ($sw.Elapsed.TotalSeconds -lt 8 -and -not $seen) { $null = Serve $id 2; Start-Sleep -Milliseconds 300; $seen = (RowOf (Get-Tree $id) 'refused_probe.txt') -ge 0 }
         $t = Get-Tree $id
         $ok = $t0.H['path'] -ceq (P 'docs') -and (RowOf $t0 'rsub\k.txt') -ge 0 -and $seen
-        Check 'R41' 'subtree watch refused: a new root file still appears (flat watch kept)' (V $ok) ("after {0:N1} s; {1} | rows {2}" -f $sw.Elapsed.TotalSeconds, $t.Head, (Names $t))
+        $fa = "after {0:N1} s" -f $sw.Elapsed.TotalSeconds
+        # review 7: the program's own notice "the root with its subfolders" (Delete to the Recycle Bin,
+        # a plug-in's refresh request) refreshes the tree - the flat watch does not see the nested file
+        WriteFile (P 'docs\rsub\n41.txt') 'n'
+        for ($k = 0; $k -lt 5; $k++) { $null = Serve $id 1; Start-Sleep -Milliseconds 300 }
+        $before = (RowOf (Get-Tree $id) 'rsub\n41.txt') -ge 0
+        [IO.File]::WriteAllText($FocusFile, ((P 'docs') + '|1'), (New-Object Text.UTF8Encoding($false)))
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 8, 0, 30000)
+        $sw = [Diagnostics.Stopwatch]::StartNew(); $seen = $false
+        while ($sw.Elapsed.TotalSeconds -lt 6 -and -not $seen) { $null = Serve $id 1; Start-Sleep -Milliseconds 300; $seen = (RowOf (Get-Tree $id) 'rsub\n41.txt') -ge 0 }
+        $t = Get-Tree $id
+        $ok = $ok -and -not $before -and $seen
+        Check 'R41' 'subtree watch refused: a new root file still appears (flat watch kept); the program''s notice refreshes below' (V $ok) ("{0}; nested seen before the notice {1}, after {2} ({3:N1} s) | {4} | rows {5}" -f $fa, $before, $seen, $sw.Elapsed.TotalSeconds, $t.Head, (Names $t))
         [IO.File]::Delete($Refuse)
         $null = Do-ChangeDir $id $Root; $null = Settle $id
-        try { [IO.File]::Delete($LP + (P 'docs\refused_probe.txt')) } catch { }
+        try { [IO.File]::Delete($LP + (P 'docs\refused_probe.txt')); [IO.File]::Delete($LP + (P 'docs\rsub\n41.txt')) } catch { }
     }
     # R44 the focused file vanishes with its whole folder and no root file sorts after it: the focus goes
     # to the last root item, never to the old caret position (a row of another folder; review 3)
@@ -732,6 +745,59 @@ try {
         $msgs = @($s.Messages).Count
         $okC = $t.H['path'] -ceq $Root -and (Focused $t) -ceq 'src' -and $msgs -ge 1
         Check 'R50' 'a missing folder below the root: reported, the root stays (a direct change: src focused)' (V ($okA -and $okB -and $okC)) ("{0}; {1}; direct: root {2}; focus {3}; messages {4}: {5}" -f $fa, $fb, $t.H['path'], (Focused $t), $msgs, ((@($s.Messages) -join ' / ') -replace '\s+', ' '))
+    }
+    # R51 a tab switch keeps an expansion larger than the stored value's 32 KiB (review 7: the tab's
+    # memory went through the registry cap - the deeper folders came back collapsed); Alt+Shift+Left
+    # then collapses all of it (one pass, review 7)
+    if (& $want 'R51') {
+        $n51 = 900
+        NewDir (P 'big51')
+        for ($k = 0; $k -lt $n51; $k++) { $dd = P ('big51\folder_with_a_rather_long_name_{0:D4}' -f $k); NewDir $dd; WriteFile ($dd + '\f.txt') 'f' }
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Focus-Name $id 'big51'; SeamKey $id $VK_RIGHT ($M_ALT -bor $M_SHIFT); $null = Settle $id
+        $t0 = Get-Tree $id
+        $before = @($t0.Rows | Where-Object { $_.Name -like 'big51\*\f.txt' }).Count
+        Cmd $id $CM_LEFT_NEWTAB; $null = Settle $id
+        Cmd $id $CM_LEFT_PREVTAB; $null = Settle $id
+        $t = Get-Tree $id
+        $after = @($t.Rows | Where-Object { $_.Name -like 'big51\*\f.txt' }).Count
+        Cmd $id $CM_LEFT_NEXTTAB; $null = Settle $id; Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id
+        $t = Get-Tree $id
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        Focus-Name $id 'a.txt'; SeamKey $id $VK_LEFT ($M_ALT -bor $M_SHIFT); $null = Settle $id
+        $ms = $sw.ElapsedMilliseconds
+        $t2 = Get-Tree $id
+        $nested = @($t2.Rows | Where-Object { $_.Name.Contains('\') }).Count
+        $ok = $before -eq $n51 -and $after -eq $n51 -and $nested -eq 0
+        Check 'R51' 'tab switch keeps an expansion over 32 KiB; Alt+Shift+Left collapses all' (V $ok) ("files shown before {0}, after the switch back {1} (of {2}); collapse-all with settling {3} ms, nested rows left {4}" -f $before, $after, $n51, $ms, $nested)
+        Remove-Fixture-Dir (P 'big51')
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+    }
+    # R52 twins of a case-sensitive folder (D and d): each keeps its own expansion (review 7: one
+    # folded key - expanding D showed d expanded without its items, d's own items never came)
+    if (& $want 'R52') {
+        NewDir (P 'cs52')
+        & fsutil.exe file setCaseSensitiveInfo (P 'cs52') enable | Out-Null
+        NewDir (P 'cs52\D'); WriteFile (P 'cs52\D\x52.txt') 'x'
+        NewDir (P 'cs52\d'); WriteFile (P 'cs52\d\y52.txt') 'y'
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'cs52'
+        $t0 = Get-Tree $id
+        $twins = (RowOf $t0 'cs52\D') -ge 0 -and (RowOf $t0 'cs52\d') -ge 0
+        Focus-Name $id 'cs52\D'; Key $id $VK_RIGHT; $null = Settle $id
+        $t1 = Get-Tree $id
+        $dRow = $t1.Rows | Where-Object { $_.Name -ceq 'cs52\d' }
+        $okA = (RowOf $t1 'cs52\D\x52.txt') -ge 0 -and $dRow -and -not $dRow.Exp
+        Focus-Name $id 'cs52\d'; Key $id $VK_RIGHT; $null = Settle $id
+        $t2 = Get-Tree $id
+        $okB = (RowOf $t2 'cs52\d\y52.txt') -ge 0 -and (RowOf $t2 'cs52\D\x52.txt') -ge 0
+        Focus-Name $id 'cs52\d'; Key $id $VK_LEFT; $null = Settle $id
+        Cmd $id $CM_REFRESH; $null = Settle $id
+        $t3 = Get-Tree $id
+        $okC = (RowOf $t3 'cs52\D\x52.txt') -ge 0 -and (RowOf $t3 'cs52\d\y52.txt') -lt 0 -and (Dups $t3) -eq 0
+        Check 'R52' 'case-sensitive twins D and d: each its own expansion' (V ($twins -and $okA -and $okB -and $okC)) ("twins {0}; D only: x {1} d expanded {2}; both: y {3}; d collapsed + refresh: x {4} y {5} dups {6}" -f $twins, (RowOf $t1 'cs52\D\x52.txt'), [bool]($dRow -and $dRow.Exp), (RowOf $t2 'cs52\d\y52.txt'), (RowOf $t3 'cs52\D\x52.txt'), (RowOf $t3 'cs52\d\y52.txt'), (Dups $t3))
+        Remove-Fixture-Dir (P 'cs52')
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
     }
     # R35 a row wider than the panel: the Name column keeps its width - reached by scrolling, never
     # cut (FR-010; review 2: Smart Mode of the Tree template narrowed it)
