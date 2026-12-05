@@ -234,3 +234,33 @@ there (the installed program was running).
 After the fixes: build SUCCEEDED; saltests `289076 checks, 0 failed`; encoding guard 0; probe
 `result_after.txt` (label `after-review3`): 8 RUN rows PASS, every END row PASS, registry restored
 identical.
+
+Round 4 (refute-first, independent agent, HEAD `40a10ac0`, scratch `%TEMP%\rev453d`): no MUST.
+The seven original rows PASS with a fixture path never used before; both decisions followed; no
+data-loss route; callers enumerated again. 40a10ac0 checked with a test program building a real
+folder shortcut with a Czech target: through `WithCom` the target is returned on every COM state
+(no COM - where the direct reading fails -, explicit MTA, STA, implicit MTA, which is restored
+after); the `[&]` captures outlive the helper thread; the polling fallback ends.
+
+- SHOULD 1 (severity 3): `find-browse` FAILed 4 of 4 there (`look-in after: ...\Documents`):
+  Find reads the selection it STORED when the field lost the focus (`CComboboxEdit::GetSel`,
+  `execute.cpp`), and the probe's `CB_SETEDITSEL` went to a field without the focus. The program
+  is right (a click on the button takes the focus and stores the selection); the PASS of the
+  earlier runs came from Windows' per-program memory of the last folder (not proven). Fixed: the
+  row gives the field the focus first (`WM_NEXTDLGCTL`), then selects the whole text. Re-run with a
+  fixture never used before (`%TEMP%\tc453fresh`): PASS, `start folder kept: True` - where the
+  reviewer's runs without that step failed (the negative control).
+- NOTE 1 (severity 2): no check covered the `WithCom` wrapping of the shortcut reading. Added
+  `TestFolderPickShortcut453`: a folder shortcut (feature 286's fixture helpers) with a Czech
+  target, read on a new thread through `WithCom` -> the target whole. Its premise (the direct
+  reading fails without COM) holds only on a thread with no COM at all; in the saltests process
+  that thread is in the implicit MTA (some test or library holds an MTA), so the premise check is
+  conditional (`NoCom`) and the wrapper's removal is not caught here - the reviewer's program
+  measured it (direct NULL / through `WithCom` the target). Recorded as a limit of the test.
+- NOTE 2 (severity 1): a failed `WithCom` (OLE or thread creation) leaves the shortcut unresolved,
+  as before 40a10ac0 - accepted: the picker's own `WithCom` call has just succeeded on that thread.
+
+After the fixes (only the test and the probe changed; no product code): build SUCCEEDED;
+saltests `289081 checks, 0 failed`; encoding guard 0; probe `result_after.txt` (label
+`after-review4`, fixture `%TEMP%\tc453fresh`): 8 RUN rows PASS, every END row PASS, registry
+restored identical.
