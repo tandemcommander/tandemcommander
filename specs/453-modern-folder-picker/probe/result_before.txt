@@ -1,0 +1,22 @@
+mfp453_probe (feature 453) before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-05 09:13; ACP 1250; registry key existed True
+Fixture : D:\Projects\tandemcommander\build\tc453_mfp; accented folder 57 units; long child 317 bytes
+
+cd-title-cs RUN    FAIL        caption 'Zm\u011Bnit adres\u00E1\u0159'; picker title 'Zm\u00C4\u203Anit adres\u0102\u02C7\u0139\u2122' (same: False); modern False; typed no; asked: nothing; field after: 57 units / 63 bytes, tail '...\build\tc453_mfp\\u017Dlu\u0165ou\u010Dk\u00FD k\u016F\u0148', as expected: True
+cd-title-cs END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cd-hint    RUN    FAIL        control 457 present: True ('path hints')
+cd-hint    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cd-child   RUN    FAIL        the old picker (no folder field to type into); title 'Change Directory'; children: 
+cd-child   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cd-missing RUN    FAIL        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern False; typed no; asked: nothing; field after: 58 units / 58 bytes, tail '...build\tc453_mfp\pc\gone\deeper', as expected: False
+cd-missing END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cd-cancel  RUN    FAIL        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern False; typed no; asked: nothing; field after: 46 units / 46 bytes, tail '...emcommander\build\tc453_mfp\pc', as expected: True
+cd-cancel  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cd-long    RUN    FAIL        the old picker (no folder field to type into); title 'Change Directory'; children: 
+cd-long    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+drv-browse RUN    FAIL        picker title 'Select Path'; modern False; typed no; asked: nothing; field after '...emcommander\build\tc453_mfp\pc', as expected: True
+drv-browse END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 796A9A695883B19343A916377DB27E8D61B8067DCBC1BE4EEE40B4BC299A3E4F / after 796A9A695883B19343A916377DB27E8D61B8067DCBC1BE4EEE40B4BC299A3E4F
+
+Rows: PASS 7, FAIL 7, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
