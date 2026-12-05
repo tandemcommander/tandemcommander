@@ -1128,6 +1128,15 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             OpenPath(cfg.Recent[i].Path, true);
         return;
     }
+    // 452: a recent item of the start panel - the path it shows (the list may have changed since);
+    // chosen on the "New Tab" page it takes the page's place
+    if (id >= CM_W_RECENT0 && id < CM_W_RECENT0 + GC_RECENT_MAX)
+    {
+        int i = Welcome.ItemOf(id);
+        if (i >= 0)
+            OpenPath(Welcome.Items[i].Path, true, ActiveSerial());
+        return;
+    }
     if (repo == nullptr && !CmdEnabled(id))
         return;
     if (repo != nullptr && id >= CM_COMMIT && id < CM_DETECTGIT && !CmdEnabled(id) && id != CM_STAGE && id != CM_UNSTAGE &&
@@ -1141,30 +1150,45 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     switch (id)
     {
     // --- File ---
-    case CM_NEWTAB:
+    case CM_NEWTAB: // 452: the "New Tab" page (the one that exists keeps its folder)
+        ShowPage(nullptr);
+        return;
     case CM_OPENREPO:
     case CM_B_WELCOME_OPEN:
     {
-        std::wstring start = repo != nullptr ? SalGitParentFolder(repo->Paths.TopLevel) : std::wstring();
+        // 452: the panel's item carries the page's serial (the repository replaces the page);
+        // the picker starts in the page's folder, else next to the repository in view
+        unsigned serial = id == CM_B_WELCOME_OPEN ? ActiveSerial() : 0;
+        CGcTabRepo* ctx = ContextRepo();
+        std::wstring start = PageActive() && !Page.Folder.empty() ? Page.Folder
+                             : ctx != nullptr                     ? SalGitParentFolder(ctx->Paths.TopLevel)
+                                                                  : std::wstring();
         std::wstring folder;
         {
             CGcModalScope modal;
             folder = GcPickFolder(HWindow, GcStr(IDS_L_SELECTFOLDER), start);
         }
         if (!folder.empty())
-            OpenPath(folder, true);
+            OpenPath(folder, true, serial);
         return;
     }
     case CM_CLONE:
     case CM_B_WELCOME_CLONE:
-        GcCloneDialog(this);
+        GcCloneDialog(this, id == CM_B_WELCOME_CLONE ? ActiveSerial() : 0);
         return;
     case CM_INIT:
     case CM_B_WELCOME_INIT:
-        GcInitDialog(this, std::wstring());
+        // 452: on a page shown for a folder, that folder is the one to create the repository in
+        GcInitDialog(this, PageActive() ? Page.Folder : std::wstring(), id == CM_B_WELCOME_INIT ? ActiveSerial() : 0);
+        return;
+    case CM_W_REMOVERECENT: // 452: the start panel's focused recent item
+        Welcome.RemoveFocused();
         return;
     case CM_CLOSETAB:
-        CloseTab(Active);
+        if (PageActive()) // 452: Ctrl+W on the page closes it
+            ClosePage();
+        else
+            CloseTab(Active);
         return;
     case CM_CLOSEWND:
         PostMessageW(HWindow, WM_CLOSE, 0, 0);
@@ -1335,82 +1359,8 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             });
         return;
     }
-    case CM_HELP:
-    case CM_HELPF1:
-        if (!SalamanderGeneral->OpenHtmlHelp(HWindow, HHCDisplayTOC, 0, TRUE))
-            ShowInfo(GcStr(IDS_L_HELPMISSING));
-        return;
-    case CM_GITDOCS:
-    case CM_LFSDOCS:
-        ShellExecuteW(HWindow, L"open", GcStr(id == CM_GITDOCS ? IDS_L_GITLINK : IDS_L_LFSLINK).c_str(), NULL, NULL, SW_SHOWNORMAL);
-        return;
-    case CM_ABOUT:
-        GcAboutDialog(HWindow);
-        return;
-    }
-
-    if (repo == nullptr)
-        return;
-    bool busy = repo->BusyOp != 0;
-
-    switch (id)
-    {
-    // --- bands ---
-    case CM_B_DISMISS:
-        if (!BannerKey.empty())
-            repo->Banners.push_back(BannerKey);
-        UpdateBanner();
-        return;
-    case CM_B_TRUST:
-    {
-        if (!repo->Untrusted || repo->Findings.empty())
-            return;
-        CGcForm form;
-        form.Title = GcStr(IDS_G_TRUST_TITLE);
-        form.IconKind = 2;
-        form.WidthDip = 540;
-        form.AddText(GcFormatStr(IDS_G_TRUST_TEXT, repo->Paths.TopLevel.c_str()));
-        std::vector<std::wstring> items;
-        for (const CSalGitTrustFinding& fd : repo->Findings)
-            items.push_back(GcFindingText(fd));
-        form.AddList(std::wstring(), items, (std::min)(8, (int)items.size() + 1));
-        form.AddText(GcStr(IDS_G_TRUST_HINT), GcPal().Text2);
-        form.AddButton(100, GcNoMnemonic(GcStr(IDS_B_TRUST)));
-        form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
-        int b;
-        {
-            CGcModalScope modal;
-            b = form.Show(HWindow);
-        }
-        if (b != 100)
-            return;
-        repo->Settings.Trust = SalGitTrustHash(repo->Findings);
-        repo->Untrusted = false;
-        repo->Neutralize.clear();
-        repo->Findings.clear();
-        GcSaveRepoSettings(repo);
-        UpdateBanner();
-        Refresh(repo, true);
-        return;
-    }
-    case CM_B_STOPREADS:
-        // stop the reads of every tab (writes are never stopped); the tabs refresh on the next change
-        for (auto& t : Tabs)
-        {
-            t->Cancel->Cancel();
-            t->Cancel = std::make_shared<CGcCancel>(); // later reads run again (running ones keep the old flag)
-            t->Stale = true;
-        }
-        ReadsStalled = false;
-        UpdateBanner();
-        return;
-    case CM_B_CREATEBRANCH:
-        CtxOid = repo->HeadOid;
-        OnCommand(CM_BRANCHHERE, NULL, 0);
-        return;
-    case CM_B_OPTIMIZE:
-        OnCommand(CM_OPTIMIZE, NULL, 0);
-        return;
+    // the progress strip's commands act on what it shows - also in a window without a repository
+    // (the empty window, the "New Tab" page: 452 moved them before the repository check below)
     case CM_B_DETAILS:
     {
         if (StripRun && !ErrorShown)
@@ -1484,6 +1434,88 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         }
         if (id == CM_B_CLOSEPANEL && StripRun)
             AckRun(StripRun);
+        if (id == CM_ESCAPE && PageActive()) // 452: Esc on the page closes it (FR-007)
+            ClosePage();
+        return;
+    case CM_NEXTTAB:
+    case CM_PREVTAB:
+    {
+        // 452: over the strip - the "New Tab" page included
+        int n = SalGitStripCount((int)Tabs.size(), Page.Exists);
+        if (n > 1)
+            ActivateStrip(SalGitStripCycle(TabStrip.Active, n, id == CM_PREVTAB));
+        return;
+    }
+    case CM_GITDOCS:
+    case CM_LFSDOCS:
+        ShellExecuteW(HWindow, L"open", GcStr(id == CM_GITDOCS ? IDS_L_GITLINK : IDS_L_LFSLINK).c_str(), NULL, NULL, SW_SHOWNORMAL);
+        return;
+    case CM_ABOUT:
+        GcAboutDialog(HWindow);
+        return;
+    }
+
+    if (repo == nullptr)
+        return;
+    bool busy = repo->BusyOp != 0;
+
+    switch (id)
+    {
+    // --- bands ---
+    case CM_B_DISMISS:
+        if (!BannerKey.empty())
+            repo->Banners.push_back(BannerKey);
+        UpdateBanner();
+        return;
+    case CM_B_TRUST:
+    {
+        if (!repo->Untrusted || repo->Findings.empty())
+            return;
+        CGcForm form;
+        form.Title = GcStr(IDS_G_TRUST_TITLE);
+        form.IconKind = 2;
+        form.WidthDip = 540;
+        form.AddText(GcFormatStr(IDS_G_TRUST_TEXT, repo->Paths.TopLevel.c_str()));
+        std::vector<std::wstring> items;
+        for (const CSalGitTrustFinding& fd : repo->Findings)
+            items.push_back(GcFindingText(fd));
+        form.AddList(std::wstring(), items, (std::min)(8, (int)items.size() + 1));
+        form.AddText(GcStr(IDS_G_TRUST_HINT), GcPal().Text2);
+        form.AddButton(100, GcNoMnemonic(GcStr(IDS_B_TRUST)));
+        form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
+        int b;
+        {
+            CGcModalScope modal;
+            b = form.Show(HWindow);
+        }
+        if (b != 100)
+            return;
+        repo->Settings.Trust = SalGitTrustHash(repo->Findings);
+        repo->Untrusted = false;
+        repo->Neutralize.clear();
+        repo->Findings.clear();
+        GcSaveRepoSettings(repo);
+        UpdateBanner();
+        Refresh(repo, true);
+        return;
+    }
+    case CM_B_STOPREADS:
+        // stop the reads of every tab (writes are never stopped); the tabs refresh on the next change
+        for (auto& t : Tabs)
+        {
+            t->Cancel->Cancel();
+            t->Cancel = std::make_shared<CGcCancel>(); // later reads run again (running ones keep the old flag)
+            t->Stale = true;
+        }
+        ReadsStalled = false;
+        UpdateBanner();
+        return;
+    case CM_B_CREATEBRANCH:
+        CtxOid = repo->HeadOid;
+        OnCommand(CM_BRANCHHERE, NULL, 0);
+        return;
+    case CM_B_OPTIMIZE:
+        OnCommand(CM_OPTIMIZE, NULL, 0);
         return;
     case CM_B_SHOWONLY:
     {
@@ -1725,14 +1757,6 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             if (!repo->FocusOid.empty())
                 repo->NavBack.push_back(repo->FocusOid);
             NavigateTo(oid, false);
-        }
-        return;
-    case CM_NEXTTAB:
-    case CM_PREVTAB:
-        if (Tabs.size() > 1)
-        {
-            int n = (int)Tabs.size();
-            ActivateTab((Active + (id == CM_NEXTTAB ? 1 : n - 1)) % n);
         }
         return;
     case CM_NEXTPANE:

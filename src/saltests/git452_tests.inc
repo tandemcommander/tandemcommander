@@ -1,0 +1,125 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// git452_tests.inc - feature 452 (the Git Client's "New Tab" page): saltests of the pure rules
+// in src/common/salgitpage.h (contract specs/452-git-client-new-tab-panel/contracts/page-rules.md).
+// Included by saltests.cpp after git451_tests.inc.
+
+#include "salgitpage.h"
+
+static void TestGitPageMapping452()
+{
+    // no page: the identity
+    CHECK(SalGitStripCount(3, false) == 3 && SalGitStripCount(0, false) == 0 && SalGitStripCount(-1, false) == 0);
+    CHECK(SalGitStripToTab(0, 3, false, 0) == 0 && SalGitStripToTab(2, 3, false, 0) == 2 && SalGitStripToTab(3, 3, false, 0) == -2);
+    CHECK(SalGitTabToStrip(1, 3, false, 0) == 1 && SalGitTabToStrip(3, 3, false, 0) == -2 && SalGitTabToStrip(-1, 3, false, 0) == -2);
+    CHECK(SalGitPageStrip(3, false, 1) == -1);
+    // the page alone
+    CHECK(SalGitStripCount(0, true) == 1 && SalGitStripToTab(0, 0, true, 0) == -1 && SalGitStripToTab(1, 0, true, 0) == -2);
+    CHECK(SalGitPageStrip(0, true, 5) == 0); // clamped
+    // the page at the start, in the middle, at the end of three tabs
+    CHECK(SalGitStripToTab(0, 3, true, 0) == -1 && SalGitStripToTab(1, 3, true, 0) == 0 && SalGitStripToTab(3, 3, true, 0) == 2);
+    CHECK(SalGitStripToTab(1, 3, true, 1) == -1 && SalGitStripToTab(0, 3, true, 1) == 0 && SalGitStripToTab(2, 3, true, 1) == 1);
+    CHECK(SalGitStripToTab(3, 3, true, 3) == -1 && SalGitStripToTab(2, 3, true, 3) == 2 && SalGitStripToTab(4, 3, true, 3) == -2);
+    CHECK(SalGitStripToTab(-1, 3, true, 3) == -2);
+    CHECK(SalGitTabToStrip(0, 3, true, 0) == 1 && SalGitTabToStrip(0, 3, true, 1) == 0 && SalGitTabToStrip(1, 3, true, 1) == 2);
+    CHECK(SalGitTabToStrip(2, 3, true, 3) == 2 && SalGitTabToStrip(2, 3, true, 9) == 2); // a position past the end = the end
+    CHECK(SalGitPageStrip(3, true, 1) == 1 && SalGitPageStrip(3, true, -4) == 0);
+    // round trip for every tab count and page position
+    bool ok = true;
+    for (int tabs = 0; tabs <= 5; tabs++)
+        for (int pos = 0; pos <= tabs; pos++)
+        {
+            int pageSeen = 0;
+            for (int s = 0; s < SalGitStripCount(tabs, true); s++)
+            {
+                int t = SalGitStripToTab(s, tabs, true, pos);
+                if (t == -1)
+                    pageSeen++;
+                else if (t < 0 || SalGitTabToStrip(t, tabs, true, pos) != s)
+                    ok = false;
+            }
+            for (int t = 0; t < tabs; t++)
+                if (SalGitStripToTab(SalGitTabToStrip(t, tabs, true, pos), tabs, true, pos) != t)
+                    ok = false;
+            if (pageSeen != 1 || SalGitPageStrip(tabs, true, pos) != pos)
+                ok = false;
+        }
+    CHECK(ok);
+    // a tab closed before / at / after the page
+    CHECK(SalGitPagePosAfterClose(2, 0) == 1 && SalGitPagePosAfterClose(2, 1) == 1);
+    CHECK(SalGitPagePosAfterClose(2, 2) == 2 && SalGitPagePosAfterClose(2, 5) == 2 && SalGitPagePosAfterClose(0, 0) == 0);
+    CHECK(SalGitPagePosAfterClose(2, -1) == 2);
+    CHECK(SalGitClampPagePos(-1, 3) == 0 && SalGitClampPagePos(7, 3) == 3 && SalGitClampPagePos(2, 3) == 2 && SalGitClampPagePos(2, -1) == 0);
+}
+
+static void TestGitPagePlace452()
+{
+    // already open: from the page that still exists -> its tab, and the page closes
+    CHECK(SalGitPagePlace(1, 7, true, 7, true, true) == sgplActivateOpenClosePage);
+    // already open: another route, a stale serial (the page was replaced since), no page
+    CHECK(SalGitPagePlace(1, 0, true, 7, true, true) == sgplActivateOpen);
+    CHECK(SalGitPagePlace(1, 6, true, 7, true, true) == sgplActivateOpen);
+    CHECK(SalGitPagePlace(1, 7, false, 7, true, true) == sgplActivateOpen);
+    // already open, a restore: never moves the active tab
+    CHECK(SalGitPagePlace(0, 0, true, 7, false, true) == sgplNone);
+    CHECK(SalGitPagePlace(0, 0, false, 0, false, false) == sgplNone);
+    // a new repository from the page -> its place (also a late one: a clone, the trust question)
+    CHECK(SalGitPagePlace(-1, 7, true, 7, true, true) == sgplReplacePage);
+    CHECK(SalGitPagePlace(-1, 7, true, 7, true, false) == sgplReplacePage);
+    // from a page that is gone or was replaced, or from another route -> a new tab, active
+    CHECK(SalGitPagePlace(-1, 7, false, 0, true, true) == sgplAppendActivate);
+    CHECK(SalGitPagePlace(-1, 6, true, 7, true, true) == sgplAppendActivate);
+    CHECK(SalGitPagePlace(-1, 0, true, 7, true, true) == sgplAppendActivate);
+    // a restore: active only when nothing is - the page counts as active (it stays)
+    CHECK(SalGitPagePlace(-1, 0, false, 0, false, false) == sgplAppendActivate);
+    CHECK(SalGitPagePlace(-1, 0, false, 0, false, true) == sgplAppendQuiet);
+    CHECK(SalGitPagePlace(-1, 0, true, 3, false, true) == sgplAppendQuiet);
+}
+
+static void TestGitPageNotRepo452()
+{
+    CHECK(SalGitNotRepoAction(true, 0, false, 0) == sgnrSilent);
+    CHECK(SalGitNotRepoAction(true, 4, true, 4) == sgnrSilent); // a restore is silent whatever the page
+    CHECK(SalGitNotRepoAction(false, 4, true, 4) == sgnrThisPage);
+    CHECK(SalGitNotRepoAction(false, 0, true, 4) == sgnrShowPage);
+    CHECK(SalGitNotRepoAction(false, 3, true, 4) == sgnrShowPage);  // a stale page serial
+    CHECK(SalGitNotRepoAction(false, 4, false, 4) == sgnrShowPage); // the page closed meanwhile
+    CHECK(SalGitNotRepoAction(false, 0, false, 0) == sgnrShowPage);
+}
+
+static void TestGitPageCloseCycle452()
+{
+    // the tab that was active before the page
+    CHECK(SalGitPageCloseTarget(1, 3, 3) == 1 && SalGitPageCloseTarget(0, 0, 1) == 0);
+    // it was closed meanwhile: the tab at the page's position, else the last
+    CHECK(SalGitPageCloseTarget(-1, 1, 3) == 1 && SalGitPageCloseTarget(-1, 3, 3) == 2 && SalGitPageCloseTarget(5, 9, 3) == 2);
+    CHECK(SalGitPageCloseTarget(-1, 0, 2) == 0);
+    // no tab: the empty window
+    CHECK(SalGitPageCloseTarget(-1, 0, 0) == -1 && SalGitPageCloseTarget(0, 0, 0) == -1);
+    // Ctrl+Tab / Ctrl+Shift+Tab
+    CHECK(SalGitStripCycle(0, 3, false) == 1 && SalGitStripCycle(2, 3, false) == 0);
+    CHECK(SalGitStripCycle(0, 3, true) == 2 && SalGitStripCycle(1, 3, true) == 0);
+    CHECK(SalGitStripCycle(0, 1, false) == 0 && SalGitStripCycle(0, 1, true) == 0);
+    CHECK(SalGitStripCycle(0, 0, false) == -1);
+    CHECK(SalGitStripCycle(-1, 3, false) == 0 && SalGitStripCycle(-1, 3, true) == 2 && SalGitStripCycle(7, 3, false) == 0);
+}
+
+static void TestGitFocusAfterRemove452()
+{
+    CHECK(SalGitFocusAfterRemove(1, 4) == 1); // the next one moves into its index
+    CHECK(SalGitFocusAfterRemove(0, 4) == 0);
+    CHECK(SalGitFocusAfterRemove(3, 4) == 2); // the last one: the previous
+    CHECK(SalGitFocusAfterRemove(1, 2) == 0 && SalGitFocusAfterRemove(0, 2) == 0);
+    CHECK(SalGitFocusAfterRemove(0, 1) == -1); // none left: the last action
+    CHECK(SalGitFocusAfterRemove(0, 0) == -1 && SalGitFocusAfterRemove(-1, 3) == 0);
+}
+
+static void TestGitPage452()
+{
+    TestGitPageMapping452();
+    TestGitPagePlace452();
+    TestGitPageNotRepo452();
+    TestGitPageCloseCycle452();
+    TestGitFocusAfterRemove452();
+}

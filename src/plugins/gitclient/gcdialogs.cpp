@@ -146,7 +146,7 @@ int GcOwnershipDialog(CGcFrame* f, const std::wstring& folder, std::wstring* saf
                                  : 0;
 }
 
-void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstring& safeDir)
+void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstring& safeDir, unsigned pageSerial)
 {
     struct CRes
     {
@@ -172,7 +172,7 @@ void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstri
                 res->Findings = GcTrustScan(ctx, res->Paths);
             }
         },
-        [f, res, folder, safeDir]()
+        [f, res, folder, safeDir, pageSerial]()
         {
             f->EndProgress();
             if (res->Res != gdrOk)
@@ -180,25 +180,8 @@ void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstri
                 f->ShowError(IDS_OP_REFRESH, GcFormatStr(IDS_E_DISCOVER, folder.c_str(), res->Message.c_str()));
                 return;
             }
-            GcAddRepoTab(f, res->Paths, safeDir, res->Findings, true);
+            GcAddRepoTab(f, res->Paths, safeDir, res->Findings, true, pageSerial);
         });
-}
-
-void GcNoRepoDialog(CGcFrame* f, const std::wstring& folder)
-{
-    CGcForm form;
-    form.Title = GcStr(IDS_PLUGINNAME);
-    form.IconKind = 1;
-    form.WidthDip = 460;
-    form.AddText(GcFormatStr(IDS_E_NOTREPO, folder.c_str()));
-    form.AddButton(IDOK, GcStr(IDS_G_INITHERE));
-    form.AddButton(100, GcStr(IDS_G_OPENOTHER));
-    form.AddButton(IDCANCEL, GcStr(IDS_P_CLOSE));
-    int b = form.Show(f->HWindow);
-    if (b == IDOK)
-        GcInitDialog(f, folder);
-    else if (b == 100)
-        f->OnCommand(CM_OPENREPO, NULL, 0);
 }
 
 std::wstring GcFindingText(const CSalGitTrustFinding& fd)
@@ -227,20 +210,74 @@ std::wstring GcFindingText(const CSalGitTrustFinding& fd)
     return GcFormatStr(IDS_TR_OTHER, (GcW(fd.Key) + L" = " + v).c_str());
 }
 
-void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& safeDir, const std::vector<CSalGitTrustFinding>& findings,
-                  bool interactive)
+// 452: the full form of a folder typed in any form ("c:/a", "a\b", "C:") - unchanged if refused
+static std::wstring GcFullFolder(const std::wstring& path)
 {
-    // the repository is open already: its tab
-    for (size_t i = 0; i < f->Tabs.size(); i++)
+    DWORD n = GetFullPathNameW(path.c_str(), 0, NULL, NULL);
+    if (n == 0)
+        return path;
+    std::wstring full(n, L'\0');
+    DWORD got = GetFullPathNameW(path.c_str(), n, &full[0], NULL);
+    if (got == 0 || got >= n)
+        return path;
+    full.resize(got);
+    return full;
+}
+
+// 452: 'path' is the folder 'dir' or lies inside it - both in their full form, compared whole
+// component by component with the file system's rule (never a byte prefix: a case fold may change
+// a name's byte length)
+static bool GcFolderIsWithin(std::wstring path, std::wstring dir)
+{
+    path = GcFullFolder(path);
+    dir = GcFullFolder(dir);
+    auto trim = [](std::wstring& s)
     {
-        const CGcRepoPaths& p = f->Tabs[i]->Paths;
-        std::string a = GcU8(p.TopLevel), b = GcU8(paths.TopLevel);
-        if ((!paths.Identity.empty() && p.Identity == paths.Identity) || SalNameOrderEqualCI(a.c_str(), (int)a.size(), b.c_str(), (int)b.size()))
-        {
-            if ((int)i != f->Active)
-                f->ActivateTab((int)i);
-            return;
-        }
+        while (s.size() > 1 && s.back() == L'\\')
+            s.pop_back();
+    };
+    trim(path);
+    trim(dir);
+    std::string d = GcU8(dir);
+    if (d.empty())
+        return false;
+    while (!path.empty())
+    {
+        std::string p = GcU8(path);
+        if (SalNameOrderEqualCI(p.c_str(), (int)p.size(), d.c_str(), (int)d.size()))
+            return true;
+        size_t s = path.find_last_of(L'\\');
+        if (s == std::wstring::npos)
+            break;
+        path.resize(s);
+        trim(path);
+    }
+    return false;
+}
+
+// 452: a repository open already in tab 'open': its tab, and the page it was chosen on closes (a
+// tab that is active already is not activated again - that would clear its filters and selection)
+static void GcActivateOpenTab(CGcFrame* f, int open, unsigned pageSerial, bool interactive)
+{
+    CSalGitPlace pl = SalGitPagePlace(open, pageSerial, f->Page.Exists, f->Page.Serial, interactive, true);
+    if (pl == sgplNone)
+        return;
+    if (pl == sgplActivateOpenClosePage)
+        f->DropPage();
+    if (open != f->Active)
+        f->ActivateTab(open);
+    else
+        f->UpdateTabs();
+}
+
+void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& safeDir, const std::vector<CSalGitTrustFinding>& findings,
+                  bool interactive, unsigned pageSerial)
+{
+    int open = f->TabOfRepo(paths.Identity, paths.TopLevel);
+    if (open >= 0)
+    {
+        GcActivateOpenTab(f, open, pageSerial, interactive);
+        return;
     }
     CGcRepoSettings s = GcRepoSettingsGet(paths.Identity, paths.TopLevel);
     bool untrusted = false;
@@ -290,14 +327,33 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
     t->DraftMessage = GcLoadDraft(t.get());
     int id = t->Id;
     GcRepoTouch(s);
-    f->Tabs.push_back(std::move(t));
+    // 452: where it goes - decided now, after the trust question (a modal box: the page may have
+    // gone or been replaced meanwhile); the page counts as active (a restore stays behind it)
+    int already = f->TabOfRepo(paths.Identity, paths.TopLevel); // (opened while the box was up)
+    if (already >= 0)
+    {
+        GcActivateOpenTab(f, already, pageSerial, interactive);
+        return;
+    }
+    CSalGitPlace pl = SalGitPagePlace(-1, pageSerial, f->Page.Exists, f->Page.Serial, interactive, f->Active >= 0 || f->Page.Exists);
+    int at = (int)f->Tabs.size();
+    if (pl == sgplReplacePage)
+    {
+        at = SalGitClampPagePos(f->Page.Pos, (int)f->Tabs.size());
+        f->DropPage();
+        f->Tabs.insert(f->Tabs.begin() + at, std::move(t));
+        if (f->Active >= at)
+            f->Active++; // (the page was not active: the active tab moved one place right)
+    }
+    else
+        f->Tabs.push_back(std::move(t));
     f->SaveOpenTabs();
     GcWatchStart(f->HWindow, id, paths.Bare ? std::wstring() : paths.TopLevel, paths.GitDir);
     // a tab of the last session restored in the background never takes the place of the tab the
     // user opened: the restores end in any order after it (probe 451 ran a fetch in a restored
     // repository instead of the panel's one); it becomes active only in an empty window
-    if (interactive || f->Active < 0)
-        f->ActivateTab((int)f->Tabs.size() - 1);
+    if (pl != sgplAppendQuiet)
+        f->ActivateTab(at);
     else
         f->UpdateTabs();
     f->FillRecentMenu();
@@ -358,7 +414,10 @@ static bool GcFolderUsable(const std::wstring& path)
 
 static std::wstring GcDefaultParentFolder(CGcFrame* f)
 {
-    CGcTabRepo* repo = f->Repo();
+    // 452: the page's folder (not inside a repository) is where the user is
+    if (f->PageActive() && !f->Page.Folder.empty())
+        return f->Page.Folder;
+    CGcTabRepo* repo = f->ContextRepo(); // (on the page: the repository tab active before it)
     if (repo != nullptr)
         return SalGitParentFolder(repo->Paths.TopLevel);
     std::wstring repos = GcExpandEnv(L"%USERPROFILE%\\source\\repos");
@@ -368,7 +427,7 @@ static std::wstring GcDefaultParentFolder(CGcFrame* f)
     return buf;
 }
 
-void GcCloneDialog(CGcFrame* f)
+void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
 {
     if (f->CloneRun && !SalGitRunEnded(f->CloneRun->State))
     {
@@ -501,7 +560,7 @@ void GcCloneDialog(CGcFrame* f)
             *res = GcRun(run);
             crun->EndStep(0, res->Ok() ? gssDone : res->Cancelled ? gssStopped : gssFailed);
         },
-        [f, res, target, created, crun]()
+        [f, res, target, created, crun, pageSerial]()
         {
             if (f->CloneCancel == crun->Cancel)
                 f->CloneCancel.reset();
@@ -524,11 +583,11 @@ void GcCloneDialog(CGcFrame* f)
             }
             f->FinishRun(crun, *res, false, res->Cancelled || res->Ok() ? std::wstring() : res->Message());
             if (res->Ok())
-                f->OpenPath(target, true);
+                f->OpenPath(target, true, pageSerial); // 452: the page it was started on, if it still exists
         });
 }
 
-void GcInitDialog(CGcFrame* f, const std::wstring& folderIn)
+void GcInitDialog(CGcFrame* f, const std::wstring& folderIn, unsigned pageSerial)
 {
     CGcForm form;
     form.Title = GcStr(IDS_G_INIT_TITLE);
@@ -556,7 +615,7 @@ void GcInitDialog(CGcFrame* f, const std::wstring& folderIn)
     GcAsync(
         f->HWindow, [dir, res]()
         { *res = GcRunPlain({L"init"}, dir); },
-        [f, res, dir]()
+        [f, res, dir, pageSerial]()
         {
             f->EndProgress();
             if (!res->Ok())
@@ -565,7 +624,15 @@ void GcInitDialog(CGcFrame* f, const std::wstring& folderIn)
                 return;
             }
             GcPostMainRequest(gmrPanelRefresh, dir);
-            f->OpenPath(dir, true);
+            // 452: the page shown for this folder - or for a folder inside it - no longer says it
+            // is not a repository (a menu route appends the new repository's tab and leaves the
+            // page - review 452); compared component by component (the file system's identity)
+            if (f->Page.Exists && !f->Page.Folder.empty() && GcFolderIsWithin(f->Page.Folder, dir))
+            {
+                f->Page.Folder.clear();
+                f->UpdateTabs();
+            }
+            f->OpenPath(dir, true, pageSerial);
         });
 }
 

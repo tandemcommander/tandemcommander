@@ -1272,7 +1272,11 @@
       "IDS_PW_ST_LFSCHECKOUT": "Vložit soubory Git LFS do pracovního stromu",
       "IDS_E_PULLCHANGED": "Upstream větve se od spuštění Pull změnil, proto se nic nestáhlo. Spusťte Pull znovu.",
       "IDS_PW_OUT_PUSHMAYBE": "Odeslání mohlo dorazit na vzdálený server ještě předtím, než bylo zastaveno. Spusťte Fetch a uvidíte, co je teď na vzdáleném serveru.",
-      "IDS_PW_NOCANCEL_PULL": "Tento Pull nelze bezpečně zastavit kvůli nastavení Gitu %s. Dokončí se sám."
+      "IDS_PW_NOCANCEL_PULL": "Tento Pull nelze bezpečně zastavit kvůli nastavení Gitu %s. Dokončí se sám.",
+      "IDS_W_OPENINTAB": "otevřeno na kartě",
+      "IDS_W_OPENSUB_HERE": "Složka s pracovním stromem Git; výběr začne v této složce",
+      "IDS_W_CLONESUB_HERE": "Zkopírujte vzdálený repozitář do nové složky v této složce",
+      "IDS_W_INITSUB_HERE": "Začít sledovat soubory této složky pomocí Git"
     },
     "german": {
       "IDS_M_UNDO_NAMED": "&Rückgängig: %s\\tCtrl+Z",
@@ -1400,7 +1404,12 @@
       "IDS_PW_CONTACT_ANY": "Verbindung mit dem Remote-Repository wird hergestellt...",
       "IDS_PW_ST_LFSCHECKOUT": "Git-LFS-Dateien ins Arbeitsverzeichnis übernehmen",
       "IDS_E_PULLCHANGED": "Der Upstream des Branches hat sich seit dem Start des Pulls geändert, daher wurde nichts abgerufen. Führen Sie den Pull erneut aus.",
-      "IDS_PW_OUT_PUSHMAYBE": "Der Push ist möglicherweise bereits beim Remote angekommen, bevor er gestoppt wurde. Führen Sie Fetch aus, um zu sehen, was sich jetzt auf dem Remote befindet."
+      "IDS_PW_OUT_PUSHMAYBE": "Der Push ist möglicherweise bereits beim Remote angekommen, bevor er gestoppt wurde. Führen Sie Fetch aus, um zu sehen, was sich jetzt auf dem Remote befindet.",
+      "IDS_L_NEWTAB_HEADING": "Wählen Sie ein Repository für diese Registerkarte aus",
+      "IDS_W_OPENINTAB": "in einer Registerkarte geöffnet",
+      "IDS_W_OPENSUB_HERE": "Einen Ordner mit Git-Arbeitsverzeichnis wählen, ab diesem Ordner",
+      "IDS_W_CLONESUB_HERE": "Ein Remote-Repository in einen neuen Ordner in diesem Ordner kopieren",
+      "IDS_W_INITSUB_HERE": "Die Dateien dieses Ordners mit Git verfolgen"
     },
     "french": {
       "IDS_M_UNDO_NAMED": "&Annuler : %s\\tCtrl+Z",
@@ -1529,7 +1538,11 @@
       "IDS_PW_ST_LFSCHECKOUT": "Placer les fichiers Git LFS dans l’arborescence de travail",
       "IDS_E_PULLCHANGED": "L’amont de la branche a changé depuis le lancement du pull ; rien n’a donc été récupéré. Relancez le pull.",
       "IDS_PW_OUT_PUSHMAYBE": "Le « push » a peut-être atteint le serveur distant avant d’être interrompu. Lancez Fetch pour voir ce que contient maintenant le serveur distant.",
-      "IDS_PW_NOCANCEL_PULL": "Ce pull ne peut pas être interrompu en toute sécurité en raison du paramètre Git %s. Il se terminera de lui-même."
+      "IDS_PW_NOCANCEL_PULL": "Ce pull ne peut pas être interrompu en toute sécurité en raison du paramètre Git %s. Il se terminera de lui-même.",
+      "IDS_W_OPENINTAB": "ouvert dans un onglet",
+      "IDS_W_OPENSUB_HERE": "Choisir un dossier avec un arbre de travail Git, depuis ce dossier",
+      "IDS_W_INITSUB_HERE": "Commencer à suivre les fichiers de ce dossier avec Git",
+      "IDS_W_CLONESUB_HERE": "Copier un dépôt distant dans un nouveau dossier de ce dossier"
     },
     "dutch": {
       "IDS_M_UNDO_NAMED": "&Ongedaan maken: %s\\tCtrl+Z",
@@ -1653,7 +1666,10 @@
       "IDS_PW_CONTACT_ANY": "Verbinding maken met de externe repository...",
       "IDS_PW_ST_LFSCHECKOUT": "Git LFS-bestanden in de werkboom plaatsen",
       "IDS_E_PULLCHANGED": "De upstream van de branch is gewijzigd sinds de pull-actie werd gestart, dus er is niets opgehaald. Voer de pull-actie opnieuw uit.",
-      "IDS_PW_OUT_PUSHMAYBE": "De push is mogelijk al bij de externe server aangekomen voordat deze werd gestopt. Voer Fetch uit om te zien wat er nu op de externe server staat."
+      "IDS_PW_OUT_PUSHMAYBE": "De push is mogelijk al bij de externe server aangekomen voordat deze werd gestopt. Voer Fetch uit om te zien wat er nu op de externe server staat.",
+      "IDS_W_OPENINTAB": "geopend in een tabblad",
+      "IDS_W_OPENSUB_HERE": "Kies een map met een Git-werkboom, te beginnen in deze map",
+      "IDS_W_CLONESUB_HERE": "Kopieer een externe repository naar een nieuwe map in deze map"
     },
     "hungarian": {
       "IDS_PLUGINNAME": "Git Client",
@@ -1792,7 +1808,12 @@
       "IDS_E_PULLCHANGED": "Az ág upstreamje megváltozott a Pull indítása óta, ezért semmi sem lett letöltve. Indítsa újra a Pull műveletet.",
       "IDS_PW_RESTORING": "A helyi módosítások visszaállítása a leállítás előtt...",
       "IDS_PW_OUT_PUSHMAYBE": "Lehet, hogy a push eljutott a távoli szerverre, mielőtt leállították volna. Futtassa a Fetch műveletet, hogy lássa, mi van most a távoli szerveren.",
-      "IDS_PW_ST_PUSHDELETE": "%s törlése innen: %s"
+      "IDS_PW_ST_PUSHDELETE": "%s törlése innen: %s",
+      "IDS_W_OPENINTAB": "megnyitva egy lapon",
+      "IDS_W_OPENSUB_HERE": "Git munkakönyvtárat tartalmazó mappa választása ebből a mappából",
+      "IDS_W_CLONESUB_HERE": "Távoli lerakat másolása egy új mappába ezen a mappán belül",
+      "IDS_W_INITSUB_HERE": "E mappa fájljainak nyomon követése a Git segítségével",
+      "IDS_L_NEWTAB_HEADING": "Válasszon egy tárolót ehhez a laphoz"
     },
     "romanian": {
       "IDS_PLUGINNAME": "Git Client",
@@ -1926,7 +1947,12 @@
       "IDS_E_PULLCHANGED": "Upstream-ul ramurii s-a modificat de la pornirea comenzii „pull”, așa că nu s-a descărcat nimic. Efectuați din nou comanda „pull”.",
       "IDS_PW_OUT_PUSHMAYBE": "Este posibil ca trimiterea să fi ajuns la serverul la distanță înainte de a fi oprită. Rulați Fetch pentru a vedea ce conține acum serverul la distanță.",
       "IDS_PW_NOCANCEL_PULL": "Această comandă „pull” nu poate fi oprită în siguranță din cauza setării Git %s. Se va finaliza automat.",
-      "IDS_PW_ST_PUSHDELETE": "Șterge %s de pe %s"
+      "IDS_PW_ST_PUSHDELETE": "Șterge %s de pe %s",
+      "IDS_L_NEWTAB_HEADING": "Alegeți un depozit pentru această filă",
+      "IDS_W_OPENINTAB": "deschis într-o filă",
+      "IDS_W_OPENSUB_HERE": "Alegeți un folder cu un arbore de lucru Git, începând din acest folder",
+      "IDS_W_CLONESUB_HERE": "Copierea unui depozit la distanță într-un folder nou din acest folder",
+      "IDS_W_INITSUB_HERE": "Începeți urmărirea fișierelor din acest folder cu Git"
     },
     "slovak": {
       "IDS_M_UNDO_NAMED": "&Späť: %s\\tCtrl+Z",
@@ -2060,7 +2086,10 @@
       "IDS_PW_RESTORING": "Vracanie vašich lokálnych zmien pred zastavením...",
       "IDS_PW_OUT_PUSHMAYBE": "Push sa mohol dostať na vzdialený server skôr, ako bol zastavený. Spustite Fetch a uvidíte, čo je teraz na vzdialenom serveri.",
       "IDS_PW_NOCANCEL_PULL": "Tento Pull nie je možné bezpečne zastaviť kvôli nastaveniu Git %s. Dokončí sa sám.",
-      "IDS_PW_ST_PUSHDELETE": "Odstrániť %s z %s"
+      "IDS_PW_ST_PUSHDELETE": "Odstrániť %s z %s",
+      "IDS_W_OPENINTAB": "otvorené na karte",
+      "IDS_W_CLONESUB_HERE": "Skopírujte vzdialený repozitár do novej zložky v tejto zložke",
+      "IDS_W_INITSUB_HERE": "Začnite sledovať súbory v tejto zložke pomocou Git"
     },
     "spanish": {
       "IDS_M_UNDO_NAMED": "&Deshacer %s\\tCtrl+Z",
@@ -2191,7 +2220,15 @@
       "IDS_PW_CONTACT_ANY": "Conectando con el repositorio remoto...",
       "IDS_E_PULLCHANGED": "El upstream de la rama ha cambiado desde que se inició el pull, por lo que no se ha descargado nada. Vuelva a hacer pull.",
       "IDS_PW_OUT_PUSHMAYBE": "Es posible que el «push» haya llegado al servidor remoto antes de que se detuviera. Ejecute Fetch para ver qué contiene ahora el servidor remoto.",
-      "IDS_PW_NOCANCEL_PULL": "Este pull no se puede detener de forma segura debido a la configuración de Git %s. Finalizará por sí solo."
-    }
+      "IDS_PW_NOCANCEL_PULL": "Este pull no se puede detener de forma segura debido a la configuración de Git %s. Finalizará por sí solo.",
+      "IDS_W_OPENINTAB": "abierto en una pestaña",
+      "IDS_W_OPENSUB_HERE": "Elegir una carpeta con un árbol de trabajo de Git, desde esta carpeta"
+    },
+    "_feature_452": [
+      "452: 'open in a tab' is a state (the repository is open), not a command - every engine rendered the imperative.",
+      "452: the start panel's subtitles keep the style of the existing ones (IDS_W_OPENSUB / CLONESUB / INITSUB) and the module's terms: de Registerkarte, hu lerakat in the clone subtitle, sk zložka; the formal register (ro Alegeți / Începeți; hu in the nominal style of its existing subtitles).",
+      "452: de 'into a new folder inside this one' read 'inside this repository'.",
+      "452: the subtitles of a page for a folder stay near the length of the existing ones (de, fr, hu, es were cut on the panel's row at 100 %); a shortened row shows the whole text in a tooltip."
+    ]
   }
 }

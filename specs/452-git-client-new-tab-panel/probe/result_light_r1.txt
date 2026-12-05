@@ -1,0 +1,24 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tc452; theme light; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+OPEN       Ctrl+Shift+G in r1 PASS        title 'r1 - Git Client'; tabs 1; page 0 at -1; strip active 0; panel items 6, recent 3
+PLUS       "+": the New Tab page, no picker PASS        title 'New Tab - Git Client'; tabs 1; page 2 at 1; strip active 1; panel items 6, recent 3; new windows 0; panel 'Open another repository'; shot page_plus.png
+PLUS-AGAIN Ctrl+T with the page open: that page again PASS        after selecting r1: title 'r1 - Git Client'; tabs 1; page 1 at 1; strip active 0; panel items 6, recent 3; after Ctrl+T: title 'New Tab - Git Client'; tabs 1; page 2 at 1; strip active 1; panel items 6, recent 3
+PAGE-RECENT r2 chosen on the page replaces it PASS        recent index 2; title 'r2 - Git Client'; tabs 2; page 0 at -1; strip active 1; panel items 6, recent 3
+MENU-ROUTE a menu route adds a tab and leaves the page PASS        menu index 2; title 'r3 - Git Client'; tabs 3; page 1 at 2; strip active 3; panel items 6, recent 3
+CTRL-TAB   Ctrl+Tab cycles over the page FAIL        back: title 'New Tab - Git Client'; tabs 3; page 2 at 2; strip active 2; panel items 6, recent 3; forward: title 'New Tab - Git Client'; tabs 3; page 2 at 2; strip active 2; panel items 6, recent 3
+PAGE-OPEN-ALREADY an open repository chosen on the page: its tab, the page closed PASS        index 2; title 'r1 - Git Client'; tabs 3; page 0 at -1; strip active 0; panel items 6, recent 3
+ESC        Esc on the page closes it FAIL        title 'New Tab - Git Client'; tabs 3; page 2 at 3; strip active 3; panel items 6, recent 3
+CTRL-W     Ctrl+W on the page closes the page PASS        title 'r1 - Git Client'; tabs 3; page 0 at -1; strip active 0; panel items 6, recent 3
+STRIP-CLOSE the strip closes the page behind the active tab PASS        before: title 'r2 - Git Client'; tabs 3; page 1 at 3; strip active 1; panel items 6, recent 3; after: title 'r2 - Git Client'; tabs 3; page 0 at -1; strip active 1; panel items 6, recent 3
+PAGE-MENU  the tab menu of the page: Close Tab only PASS        items [0|40005|0|Close &Tab	Ctrl+W]; title 'New Tab - Git Client'; tabs 3; page 2 at 3; strip active 3; panel items 6, recent 3
+NOTREPO-GITKEY Ctrl+Shift+G outside a repository: the page names the folder FAIL        key ''; title 'pavel - Git Client'; tabs 4; page 0 at -1; strip active 3; panel items 6, recent 3; new windows []; panel '<hidden>'; shot page_notrepo.png
+NOTREPO-EXISTING the page that exists takes the new folder FAIL        title 'pavel - Git Client'; tabs 4; page 0 at -1; strip active 3; panel items 6, recent 3; panel '<hidden>'
+PAGE-INIT-PREFILL Create on the page: the folder field holds the page's folder FAIL        fields [C:\Users]; shot dlg_init_from_page.png
+PAGE-CLONE-PARENT Clone on the page: the parent folder is the page's folder FAIL        parent 'C:\Users'
+PAGE-OPEN-START Open on the page: the picker starts in the page's folder NOT DRIVEN  ...t | [ToolbarWindow32 id=0] Naviga\u010Dn\u00ED tla\u010D\u00EDtka | [ToolbarWindow32 id=0] Horn\u00ED p\u00E1smo | [ToolbarWindow32 id=1001] Adresa: C:\Users | [ToolbarWindow32 id=0] P\u00E1smo adresy; texts '...l\u00E1dac\u00ED prvek Strom oboru n\u00E1zv\u016F | Ovl\u00E1dac\u00ED prvek Strom oboru n\u00E1zv\u016F | Naviga\u010Dn\u00ED podokno |  | ShellView |  |  |  |  |  | Slo\u017Eka: |  | Vybrat slo\u017Eku | Zru\u0161it |  |  |  |  |  |  | N\u00E1po&v\u011Bda |  |  |  | Naviga\u010Dn\u00ED tla\u010D\u00EDtka |  | Horn\u00ED p\u00E1smo |  |  |  | Adresa: C:\Users | P\u00E1smo adresy |  |  |  |  |  |  |  |  | '; cancelled -> title 'pavel - Git Client'; tabs 4; page 0 at -1; strip active 3; panel items 6, recent 3
+PAGE-INIT  Create on the page: the repository replaces the page FAIL        title 'pavel - Git Client'; tabs 4; page 0 at -1; strip active 3; panel items 6, recent 3
+PROBE ERROR: SAFETY: the active tab is not a fixture repository ('pavel - Git Client') - the probe stops @ At D:\Projects\tandemcommander\specs\452-git-client-new-tab-panel\probe\probe452.ps1:201 char:5
++     throw ("SAFETY: the active tab is not a fixture repository ('" +  ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Registry: restored; identical=True; SHA-256 before B1F4B146AAECB1CFE3703B855B4DD01F898C141E08D74A24DE1AE663A9301DC7 / after B1F4B146AAECB1CFE3703B855B4DD01F898C141E08D74A24DE1AE663A9301DC7
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 7

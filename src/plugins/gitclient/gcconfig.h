@@ -102,6 +102,9 @@ void GcConfigChange(const std::function<void(CGcConfig&)>& change);
 CGcRepoSettings GcRepoSettingsGet(const std::string& identity, const std::wstring& path);
 // stores per-repository settings and moves the repository to the top of the recent list
 void GcRepoTouch(const CGcRepoSettings& s);
+// 452: forgets a repository's saved settings (its recent entry, the trust answer included);
+// FALSE when there is no such entry
+bool GcRepoForget(const std::string& identity, const std::wstring& path);
 
 // main thread: the core's configuration load / save
 void GcConfigLoad(HKEY regKey, CSalamanderRegistryAbstract* registry);

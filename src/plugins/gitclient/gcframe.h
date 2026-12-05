@@ -13,6 +13,7 @@
 #include "gcconfig.h"
 #include "gcprogress.h"
 #include "../../common/salgitgraph.h"
+#include "../../common/salgitpage.h"
 
 #define GC_FRAME_CLASS L"TandemGitClientFrame"
 
@@ -267,7 +268,8 @@ private:
     void Paint(HDC dc);
 };
 
-// the empty state of the window (no tab): what to do next, and the recent repositories
+// the start panel: the empty state of the window (no tab) and the content of the "New Tab" page
+// (452): what to do next, and the recent repositories
 class CGcWelcome : public CGcWnd
 {
 public:
@@ -278,16 +280,55 @@ public:
         int IconId;
         std::wstring Text, Sub;
         RECT Rect;
+        std::wstring Path;    // 452: a recent item - the entry's top level (the commands act on it)
+        std::string Identity; // 452: a recent item - the entry's identity
+        bool Open = false;    // 452: a recent item - open in a tab of the window (not removable)
+        bool Cut = false;     // 452: the second line was shortened (the tooltip shows it whole)
     };
     std::vector<Item> Items;
     int Hot = -1, Focus = 0;
+    int Pressed = -1; // 452: the row the left button went down on (a click needs both on one row)
     bool Tracking = false;
+    RECT FolderRect = {0, 0, 0, 0}; // 452: the folder line (empty when none)
+    bool FolderCut = false;         // 452: the folder line was shortened
     HWND Create(HWND parent, int id);
     void Rebuild();
+    // 452: the index of item 'cmd', -1 none
+    int ItemOf(int cmd) const;
+    int RecentCount() const;
+    // 452: Remove from List on the focused recent item (refused with a beep for an open one)
+    void RemoveFocused();
+    // 452: the focused item is a recent entry that may be removed (not open in a tab)
+    bool CanRemoveFocused() const;
     virtual LRESULT WndProc(UINT msg, WPARAM wParam, LPARAM lParam) override;
 
 private:
+    HWND Tip = NULL;
+    std::wstring TipKey;      // the tooltips set (rectangles + texts)
+    UINT_PTR TipCount = 0;    // tools 1..TipCount
+    std::wstring ShownFolder; // 452: the folder of the page the items were built for
+    int KeepTop = -1;         // 452: after a removal the rows stay where they were (until a resize)
+    int LastTop = 0;          // the top of the content in the last paint
     void Paint(HDC dc);
+    // 452: the window text (screen readers; the GUI probes): the focused item, the heading, the
+    // folder line - set again (and announced) when it changes
+    void UpdateText();
+    void MoveFocus(int item);
+    void ContextMenu(int item, POINT screen);
+    void RemoveItem(int item);
+    void UpdateTips();
+};
+
+// 452: the "New Tab" page - a tab of its own that shows the start panel. It is not a repository:
+// while it is the active tab Active == -1 and Repo() == nullptr, exactly as in the empty window,
+// so every repository command and view behaves as there. Never saved with the open tabs.
+struct CGcNewTabPage
+{
+    bool Exists = false;
+    int Pos = 0;         // the page sits before Tabs[Pos] (0..Tabs.size())
+    unsigned Serial = 0; // this page instance: a request made on it carries it (0 = another route)
+    std::wstring Folder; // the folder it was shown for (not inside a repository), else empty
+    int PrevTabId = 0;   // the repository tab active before it (where closing it returns), 0 none
 };
 
 struct CGcSplit // a splitter between two panes
@@ -305,14 +346,38 @@ public:
 
     // creates the window on the current thread
     bool CreateFrame(const std::vector<std::wstring>& openPaths);
-    // opens (or activates) the repository of 'folder' in a tab; the window thread
-    void OpenPath(const std::wstring& folder, bool interactive);
+    // opens (or activates) the repository of 'folder' in a tab; the window thread; 'pageSerial'
+    // (452): the serial of the "New Tab" page the request was made on, 0 = another route
+    void OpenPath(const std::wstring& folder, bool interactive, unsigned pageSerial = 0);
     void CloseTab(int index);
     bool CanClose(bool ask);
 
     std::vector<std::unique_ptr<CGcTabRepo>> Tabs;
     int Active = -1;
     CGcTabRepo* Repo() { return Active >= 0 && Active < (int)Tabs.size() ? Tabs[Active].get() : nullptr; }
+
+    // --- 452: the "New Tab" page ---
+    CGcNewTabPage Page;
+    unsigned NextPageSerial = 1;
+    bool PageActive() const { return Page.Exists && Active < 0; }
+    // the serial a request made now on the start panel carries (0: the empty window's panel)
+    unsigned ActiveSerial() const { return PageActive() ? Page.Serial : 0; }
+    // the repository the dialogs start from: the active one, else the one active before the page
+    CGcTabRepo* ContextRepo();
+    // shows the page (creates it at the end, or activates the one that exists); 'folder' != NULL:
+    // the page is shown for that folder (not inside a repository), NULL keeps its folder
+    void ShowPage(const std::wstring* folder);
+    // closes the page; when it was active, the tab active before it (or the empty window) follows
+    void ClosePage();
+    // removes the page from the strip without showing anything (a repository takes its place)
+    void DropPage();
+    // the tab holding the repository (identity, else the top level), -1 none
+    int TabOfRepo(const std::string& identity, const std::wstring& topLevel);
+    int TabIndexById(int id);
+    // activates strip item 'strip' (a repository tab or the page)
+    void ActivateStrip(int strip);
+    // removes a recent entry (the start panel's Remove from List); refused for an open repository
+    bool ForgetRecent(const std::wstring& path, const std::string& identity);
 
     // children
     CGcTabs TabStrip;
@@ -426,6 +491,10 @@ public:
     virtual LRESULT WndProc(UINT msg, WPARAM wParam, LPARAM lParam) override;
 
     void ActivateTab(int index);
+    // 452: keeps the active repository tab's draft before the page (or another tab) takes over
+    void LeaveActiveRepo();
+    // 452: the view without a repository (the empty window or the page): panel, toolbar, title
+    void ShowNoRepoView();
     void SaveOpenTabs();
     void LoadHistoryMore(CGcTabRepo* repo, CGcLogQuery q, unsigned gen);
     void AppendHistory(int id, unsigned gen, std::vector<CSalGitLogRecord>& batch);
@@ -459,7 +528,8 @@ public:
 
     HACCEL Accel = NULL;
     bool ClosePending = false;
-    std::vector<std::pair<bool, std::wstring>> HeldPaths; // WM_GC_OPENPATH while a box was open (interactive, path)
+    std::vector<std::pair<bool, std::wstring>> HeldPaths;       // WM_GC_OPENPATH while a box was open (interactive, path)
+    std::vector<std::pair<unsigned, std::wstring>> HeldNotRepo; // 452: "not a repository" results while a box was open (serial, folder)
     bool Unattended = false;
     int NextTabId = 1;
     std::shared_ptr<CGcCancel> CloneCancel; // a clone running (it has no tab yet; CloneRun->Cancel)
@@ -468,7 +538,7 @@ public:
 private:
     void PaintSplitters(HDC dc);
     int SplitAt(POINT p) const;
-    void OnTabsCommand(int code, int index);
+    void OnTabsCommand(int code, int strip); // 452: 'strip' = the strip's item index (the page included)
 };
 
 // the thread of one Git window

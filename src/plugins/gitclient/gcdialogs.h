@@ -22,20 +22,21 @@ bool GcNoGitDialog(CGcFrame* f, const CGcGitInfo& g);
 // Git refuses the folder (another owner): 0 cancel, 1 trusted (safe.directory written), 2 open
 // this time only ('safeDir' = the value for -c safe.directory)
 int GcOwnershipDialog(CGcFrame* f, const std::wstring& folder, std::wstring* safeDir);
-// opens 'folder' with -c safe.directory=<safeDir> (this time only)
-void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstring& safeDir);
-// "not inside a repository": offers Initialize
-void GcNoRepoDialog(CGcFrame* f, const std::wstring& folder);
+// opens 'folder' with -c safe.directory=<safeDir> (this time only); 'pageSerial' as in OpenPath
+void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstring& safeDir, unsigned pageSerial);
+// (452: "not inside a repository" shows the "New Tab" page for the folder - no box)
 // adds (or activates) the tab of a discovered repository; asks about the trust findings of a
-// repository opened for the first time (interactive)
+// repository opened for the first time (interactive); 'pageSerial' (452): the serial of the "New
+// Tab" page the request was made on (0 = another route) - the repository takes that page's place
 std::wstring GcFindingText(const CSalGitTrustFinding& fd); // a trust finding as one line
 void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& safeDir, const std::vector<CSalGitTrustFinding>& findings,
-                  bool interactive);
+                  bool interactive, unsigned pageSerial);
 
-// --- File menu ---
+// --- File menu --- ('pageSerial' as in GcAddRepoTab: the clone's / the new repository's tab
+// replaces that page when it ends)
 
-void GcCloneDialog(CGcFrame* f);
-void GcInitDialog(CGcFrame* f, const std::wstring& folder);
+void GcCloneDialog(CGcFrame* f, unsigned pageSerial);
+void GcInitDialog(CGcFrame* f, const std::wstring& folder, unsigned pageSerial);
 
 // --- operations (UI thread; the dialogs only ask, gccommands.cpp runs Git) ---
 

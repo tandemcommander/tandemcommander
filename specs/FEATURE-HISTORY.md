@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window) | 449, 451 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page) | 449, 451, 452 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -7859,3 +7859,34 @@ a few early ones are out of sequence).
   focus, rejection parsing). Owed to a person: the foreground / flash
   rules, Narrator, 150 % / High Contrast, a real sign-in prompt, the Esc key, the glossary of the
   new strings.
+- 452-git-client-new-tab-panel: **"+" in the Git Client opens a *New Tab* page instead of a folder
+  picker; "not a repository" is that page, not a box; the Help item and F1 are gone** - the page
+  is the start panel (Open, Clone, Create, the recent repositories) in a tab of its own (Q1); a
+  choice made on it replaces it, a menu or key route adds a tab (Q2 B); Ctrl+Shift+G (any route)
+  in a folder outside a repository shows the page naming the folder, *Create* focused, the three
+  actions start from it (Q3 A, the box replaced everywhere - Q4 A); recent entries removable
+  (context menu, Delete; refused for an open one - Q5 A). Specify + clarify with the maintainer,
+  the rest autonomous. **The page is a state of the frame (`CGcNewTabPage`), not a tab object**:
+  `Active == -1` while it shows, the strip maps it in (`SalGitStripCount` / `SalGitStripToTab` in
+  `salgitpage.h`), and every request started on it carries the page's serial so its result
+  replaces that page only if it still exists (`SalGitPagePlace`) - a result for a page closed
+  meanwhile is placed like a menu route. Traps: the frame's `WM_INITMENUPOPUP` walk
+  (`GcUpdateMenuItems`) resets every item from `CmdEnabled` - a context menu's own state was
+  overwritten (*Remove from List*, the commit options' *skip hooks* for an untrusted repository):
+  items below `CM_NEWTAB` now keep their state, the window menu (`HIWORD(lParam)` of
+  `WM_INITMENUPOPUP`) is not walked at all (Alt+Space showed Close grayed without a repository), a
+  submenu of disabled items is grayed, but never
+  *Recent Repositories* (filled only when it opens - grayed from stale items it could never open
+  again); the progress strip's commands sat after `repo == nullptr` in `OnCommand` (a failed clone
+  in the empty window could not close its error strip); a "not a repository" result under a box or
+  menu is held (`HeldNotRepo`) like `HeldPaths`; the start panel is painted, so its window text is
+  what a screen reader gets (focused row, heading, folder line); a row runs only on press and
+  release on it (a release after a title-bar double click ran it); `WM_CONTEXTMENU`'s keyboard form
+  on x64 is `GET_X_LPARAM == -1`, not `lParam == -1`; **the user profile here is itself a Git
+  working tree** - fixtures under `%TEMP%` are inside a repository, the probe uses `C:\tc452_probe`.
+  Help removed with its strings; `CM_HELP` / `CM_HELPF1` reserved. Probe `probe/probe452.ps1` (both
+  themes): 35 PASS, 0 FAIL, 4 NOT DRIVEN; before: 30 FAIL; the static inventory of every offered
+  item, shortcut and hint `probe/inventory.py`: 0 failures (before: 17); 449 I1-I4 and 451 green;
+  saltests 288,958 -> 289,012. Reviews: round 1 code + UX (24 findings, highest sev 5, one declined
+  as decided by the spec), rounds 2-3 refute-first on the previous fixes (7 + 5 findings, highest sev 3 / 4). Owed to a person: the real
+  mouse, help mode, Narrator, 150 % / High Contrast, the glossary of the new strings.

@@ -1,0 +1,87 @@
+&File|0|40001|256|&New Tab	Ctrl+T
+&File|1|40002|256|&Open Repository...	Ctrl+Shift+O
+&File|2|-1|784|&Recent Repositories
+&File|3|0|2307|
+&File|4|40003|256|&Clone...
+&File|5|40004|256|&Initialize Repository...
+&File|6|0|2307|
+&File|7|40005|256|Close &Tab	Ctrl+W
+&File|8|40006|256|Close &Window	Alt+F4
+&Edit|0|40200|257|&Undo Last Operation	Ctrl+Z
+&Edit|1|0|2307|
+&Edit|2|40201|257|&Copy	Ctrl+C
+&Edit|3|40202|257|Select &All	Ctrl+A
+&Edit|4|0|2307|
+&Edit|5|40203|257|&Jump To...	Ctrl+J
+&Edit|6|0|2307|
+&Edit|7|40204|256|&Options...
+&View|0|40300|257|&File Status	Ctrl+1
+&View|1|40301|257|&History	Ctrl+2
+&View|2|0|2307|
+&View|3|40302|257|&Refresh	F5
+&View|4|0|2307|
+&View|5|40311|257|All Branches
+&View|6|40312|257|Current Branch
+&View|7|40303|257|Show Remote &Branches
+&View|8|40307|257|Show &Tags
+&View|9|0|2307|
+&View|10|40304|257|&Date Order
+&View|11|40305|257|&Ancestor Order
+&View|12|40306|257|First &Parent Only
+&View|13|0|2307|
+&View|14|40308|264|&Sidebar
+&View|15|40309|264|Toolbar &Labels
+&View|16|0|2307|
+&View|17|40310|256|&Command Log
+&View|18|41032|257|&Operation Progress
+&Repository|0|40400|257|Refresh Remote &Status	Shift+Alt+R
+&Repository|1|40401|257|&Fetch...	Ctrl+Shift+F
+&Repository|2|40402|257|P&ull...	Ctrl+Shift+L
+&Repository|3|40403|257|&Push...	Ctrl+Shift+P
+&Repository|4|0|2307|
+&Repository|5|40415|257|&Checkout...	Ctrl+Shift+U
+&Repository|6|40404|257|&Branch...	Ctrl+Shift+B
+&Repository|7|40405|257|&Merge...	Ctrl+Shift+M
+&Repository|8|40406|257|R&ebase...
+&Repository|9|40407|257|&Tag...	Ctrl+Shift+T
+&Repository|10|40408|257|&Stash...	Ctrl+Shift+S
+&Repository|11|40409|257|&Reset Current Branch...
+&Repository|12|0|2307|
+&Repository|13|-1|2577|Git &LFS
+&Repository|14|0|2307|
+&Repository|15|40410|257|Optimize &History Loading...
+&Repository|16|40411|257|Repository Se&ttings...	Ctrl+Shift+,
+&Repository|17|0|2307|
+&Repository|18|40412|257|Show in &Panel
+&Repository|19|40413|257|Open in E&xplorer
+&Repository|20|40414|257|Te&rminal	Shift+Alt+T
+&Actions|0|40500|257|&Commit	Ctrl+Shift+C
+&Actions|1|40501|257|Stage All and Co&mmit	Ctrl+Shift+Enter
+&Actions|2|0|2307|
+&Actions|3|40502|257|&Stage Selected	Ctrl+Shift+Plus
+&Actions|4|40503|257|&Unstage Selected	Ctrl+Shift+Minus
+&Actions|5|40521|257|Stage &All
+&Actions|6|40522|257|Unstage A&ll
+&Actions|7|40504|257|&Discard...	Ctrl+Shift+R
+&Actions|8|40517|257|Re&move...	Ctrl+Del
+&Actions|9|0|2307|
+&Actions|10|40505|257|Show Di&ff	Ctrl+D
+&Actions|11|40506|257|&View	F3
+&Actions|12|40507|257|&Edit	F4
+&Actions|13|0|2307|
+&Actions|14|-1|2065|&Resolve Conflicts
+&Actions|15|40508|257|C&ontinue Operation
+&Actions|16|40510|257|S&kip Commit
+&Actions|17|40509|257|&Abort Operation
+&Actions|18|0|2307|
+&Actions|19|40518|257|&Ignore...
+&Actions|20|40519|257|Stop &Tracking
+&Actions|21|40520|257|Copy &Path
+&Tools|0|40600|256|&Detect Git Again
+&Tools|1|40310|256|&Command Log
+&Tools|2|0|2307|
+&Tools|3|40204|256|&Options...
+&Help|0|40602|256|&Git Documentation
+&Help|1|40603|256|Git &LFS Documentation
+&Help|2|0|2307|
+&Help|3|40604|256|&About Git Client

@@ -473,8 +473,10 @@ keys named in menus and hints, each with its result on the build; none fails.
 - Clone and create keep their dialogs and their progress (451); the feature changes where they
   start from and which folder they start with.
 - Removing a recent entry asks nothing, like removing an item from a recent list elsewhere in
-  Windows; the only loss is the repository's view settings and accepted trust, which return to
-  their safe defaults.
+  Windows; what is lost are the repository's saved settings (view, scope, order, pull mode, stash
+  before pull, sign-off, push after commit, protected branches, large-file exceptions) and its
+  accepted trust, which return to their safe defaults when the repository is opened again; no
+  file changes (corrected after the UX review of the implementation).
 - F1 is left without a function in the Git window; the main program's own F1 and its help are
   out of scope.
 - The main program's help source has a page about the Git Client

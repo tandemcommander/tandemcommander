@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-04
+updated: 2026-12-05
 verified: -
 effort: M
 feature: -
@@ -144,6 +144,12 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Git Client with a real HTTPS remote that asks for sign-in (Git Credential Manager): Fetch shows "Git is waiting for you in another window." and *Go to That Window* brings the sign-in prompt forward; Cancel while it waits stops the fetch and nothing changes (feature 451)
 - [ ] Git Client: a pull of a large remote with the window open - Cancel during *Download changes* stops it within seconds with "Nothing was changed in this repository." or "Some remote branches were updated...", and your local changes come back when the pull had stashed them (feature 451)
 - [ ] Glossary of feature 451's new Git Client strings in your languages (the progress window, the steps, the notes; `IDS_PW_*`, `IDS_E_PULLBRANCHMOVED`, `IDS_E_PULLCHANGED` in `translations/<lang>/gitclient.slt`): formal register, Git command names (Pull, Push, Fetch) as the module's other texts; pins in `translations/ui-overrides.json` `gitclient._feature_451` (feature 451)
+- [ ] Git Client "New Tab" page with the real mouse (feature 452): click "+" - the page opens as a tab, no folder picker; hover the page's rows (hand cursor, the hover colour), the x of the page's tab closes it, a right click on the page's tab offers only *Close Tab*; right click on a recent repository - *Remove from List* (grayed with "open in a tab" on a repository open in a tab); the menu key / Shift+F10 on a focused recent row opens the same menu
+- [ ] Help mode of the main window (feature 452): Shift+F1, then *Plugins > Git Client > Open Git Window* - the program's own help on plug-ins opens, no "help file is not installed" message; in the Git window F1 does nothing and *Help* lists only Git Documentation, Git LFS Documentation, About
+- [ ] Git Client "New Tab" page with Narrator (feature 452): arrows / Home / End on the page read each row ("Create a repository..., Start tracking the files of this folder with Git"), then the heading and, on a page for a folder, "<folder> is not inside a Git repository."
+- [ ] Git Client "New Tab" page at 150 % and in a High Contrast theme (feature 452): the heading, hint / folder line, rows and "open in a tab" not clipped, the focus frame and the info icon visible, the page's tab in the strip readable
+- [ ] Glossary of feature 452's new Git Client strings in your languages (`IDS_L_NEWTAB_HEADING`, `IDS_L_NEWTAB_HINT`, `IDS_W_REMOVERECENT`, `IDS_W_OPENINTAB`, `IDS_W_*SUB_HERE` in `translations/<lang>/gitclient.slt`): formal register, "open in a tab" read as a state; pins in `translations/ui-overrides.json` `gitclient._feature_452`
+- [ ] Git Client "New Tab" page, real mouse (feature 452): double click the Git window's title bar while the pointer will land on a row of the page after it maximizes - the window maximizes and no row runs (no Clone dialog, no repository opened); press on one row, drag to another, release - nothing runs
 
 ## Log
 
@@ -191,3 +197,6 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-04 — added to Steps
 - 2026-12-04 — feature 450: two checks added (WebView2 regression probes 262/408/424/430, F3 with a slow DNS)
 - 2026-12-04 — feature 451: 6 checks of the Git Client progress window appended
+- 2026-12-05 — feature 452: 5 checks of the Git Client New Tab page appended (mouse, help mode, Narrator, 150 % / High Contrast, glossary)
+- 2026-12-05 — added to Steps
+- 2026-12-05 — added to Steps

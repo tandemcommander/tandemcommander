@@ -419,8 +419,6 @@ bool CGcFrame::CmdEnabled(int id)
     case CM_SIDEBAR:
     case CM_TBLABELS:
     case CM_DETECTGIT:
-    case CM_HELP:
-    case CM_HELPF1:
     case CM_GITDOCS:
     case CM_LFSDOCS:
     case CM_ABOUT:
@@ -434,9 +432,26 @@ bool CGcFrame::CmdEnabled(int id)
     case CM_B_CLOSEPANEL:
     case CM_B_SHOWMSG:
     case CM_ESCAPE:
+    case CM_B_WELCOME_OPEN: // 452: the start panel's items (the empty window, the "New Tab" page)
+    case CM_B_WELCOME_CLONE:
+    case CM_B_WELCOME_INIT:
+    case CM_TB_HIDE: // the toolbar's context menu - also without a repository (review 452)
         return true;
+    case CM_TB_SHOWALL:
+        return GcConfigGet().Options.ToolbarHidden != 0;
+    case CM_W_REMOVERECENT: // (the menu's state: TrackPopupMenu asks the window - WM_INITMENUPOPUP)
+        return Welcome.CanRemoveFocused();
+    case CM_NEXTTAB: // 452: the strip holds the page too
+    case CM_PREVTAB:
+        return SalGitStripCount((int)Tabs.size(), Page.Exists) > 1;
+    case CM_CLOSETAB:
+        if (PageActive()) // 452: closes the page
+            return true;
+        break;
     }
     if (id >= CM_RECENT0 && id < CM_RECENT0 + GC_RECENT_MAX)
+        return true;
+    if (id >= CM_W_RECENT0 && id < CM_W_RECENT0 + GC_RECENT_MAX)
         return true;
     if (repo == nullptr)
         return false;
@@ -735,9 +750,7 @@ void CGcFrame::BuildMenu()
     GcMenuAddSep(tools);
     item(tools, CM_OPTIONS, IDS_M_OPTIONS);
 
-    HMENU help = sub(IDS_M_HELP);
-    item(help, CM_HELP, IDS_M_HELPCONTENTS);
-    GcMenuAddSep(help);
+    HMENU help = sub(IDS_M_HELP); // 452: no Git Client Help - no help file exists
     item(help, CM_GITDOCS, IDS_M_GITDOCS);
     item(help, CM_LFSDOCS, IDS_M_LFSDOCS);
     GcMenuAddSep(help);
@@ -795,29 +808,47 @@ void CGcFrame::FillRecentMenu()
         GcMenuAdd(RecentMenu, 0, GcStr(IDS_M_RECENT_EMPTY), false);
 }
 
-static void GcUpdateMenuItems(CGcFrame* f, HMENU m)
+// sets the items' states; returns whether any item of 'm' (or of its submenus) is enabled - 452:
+// a submenu whose items are all disabled is disabled too (Git LFS, Resolve Conflicts on the "New
+// Tab" page and in the empty window led to a list of grayed items)
+static bool GcUpdateMenuItems(CGcFrame* f, HMENU m)
 {
+    bool any = false;
     int n = GetMenuItemCount(m);
     for (int i = 0; i < n; i++)
     {
         MENUITEMINFOW mi = {sizeof(mi)};
-        mi.fMask = MIIM_ID | MIIM_SUBMENU | MIIM_FTYPE;
+        mi.fMask = MIIM_ID | MIIM_SUBMENU | MIIM_FTYPE | MIIM_STATE;
         if (!GetMenuItemInfoW(m, i, TRUE, &mi))
             continue;
         if (mi.fType & MFT_SEPARATOR)
             continue;
         if (mi.hSubMenu != NULL)
         {
-            GcUpdateMenuItems(f, mi.hSubMenu);
+            // File > Recent Repositories is filled only when it opens (another window may have
+            // added an entry meanwhile): it stays enabled and shows "(empty)" itself (review 452)
+            bool on = mi.hSubMenu == f->RecentMenu || GcUpdateMenuItems(f, mi.hSubMenu);
+            EnableMenuItem(m, i, MF_BYPOSITION | (on ? MF_ENABLED : MF_GRAYED));
+            any = any || on;
             continue;
         }
-        if (mi.wID == 0)
+        if (mi.wID < CM_NEWTAB || mi.wID >= 0xF000)
+        {
+            // an item of a context menu's own numbering (1, 2, 100 + i, or 0) or a system command
+            // (SC_*, 0xF000 and up): its code set the
+            // state itself - the frame's command of the same number is another one (review 452:
+            // the commit options' "skip hooks" was enabled again for an untrusted repository)
+            any = any || (mi.fState & MFS_DISABLED) == 0;
             continue;
-        EnableMenuItem(m, i, MF_BYPOSITION | (f->CmdEnabled((int)mi.wID) ? MF_ENABLED : MF_GRAYED));
+        }
+        bool on = f->CmdEnabled((int)mi.wID);
+        EnableMenuItem(m, i, MF_BYPOSITION | (on ? MF_ENABLED : MF_GRAYED));
+        any = any || on;
         int c = f->CmdChecked((int)mi.wID);
         if (c >= 0)
             CheckMenuItem(m, i, MF_BYPOSITION | (c ? MF_CHECKED : MF_UNCHECKED));
     }
+    return any;
 }
 
 void CGcFrame::UpdateMenu(HMENU popup)
@@ -1030,21 +1061,57 @@ void CGcFrame::JumpTo(const std::wstring& what)
 }
 
 // ---------------------------------------------------------------------------
-// the empty state
+// the start panel: the empty window and the "New Tab" page (452)
+
+static bool GcWelcomeIsRecent(int cmd)
+{
+    return cmd >= CM_W_RECENT0 && cmd < CM_W_RECENT0 + GC_RECENT_MAX;
+}
 
 HWND CGcWelcome::Create(HWND parent, int id)
 {
     CGcWnd::Create(L"TandemGitClientWidget", WS_CHILD | WS_TABSTOP, 0, parent, id);
+    Tip = GcCreateTooltip(HWindow);
     Rebuild();
     return HWindow;
 }
 
+int CGcWelcome::ItemOf(int cmd) const
+{
+    for (size_t i = 0; i < Items.size(); i++)
+        if (Items[i].Cmd == cmd)
+            return (int)i;
+    return -1;
+}
+
+int CGcWelcome::RecentCount() const
+{
+    int n = 0;
+    for (const Item& it : Items)
+        if (GcWelcomeIsRecent(it.Cmd))
+            n++;
+    return n;
+}
+
 void CGcWelcome::Rebuild()
 {
+    std::vector<std::pair<int, std::wstring>> was; // (the rows before: Hot survives an unchanged list)
+    for (const Item& it : Items)
+        was.push_back({it.Cmd, it.Path + L"|" + it.Sub});
     Items.clear();
-    Items.push_back({CM_OPENREPO, IDR_GCI_FOLDER, GcStr(IDS_W_OPEN), GcStr(IDS_W_OPENSUB), {}});
-    Items.push_back({CM_CLONE, IDR_GCI_FETCH, GcStr(IDS_W_CLONE), GcStr(IDS_W_CLONESUB), {}});
-    Items.push_back({CM_INIT, IDR_GCI_ADD, GcStr(IDS_W_INIT), GcStr(IDS_W_INITSUB), {}});
+    // 452: on a page shown for a folder the actions say that they start from it (the focus is
+    // set by ShowPage: Create - the old "not a repository" box's default - for a new folder)
+    std::wstring folder = Frame != nullptr && Frame->PageActive() ? Frame->Page.Folder : std::wstring();
+    bool here = !folder.empty();
+    // the panel's own commands (452): a choice made here knows it was made on the panel
+    Items.push_back({CM_B_WELCOME_OPEN, IDR_GCI_FOLDER, GcStr(IDS_W_OPEN), GcStr(here ? IDS_W_OPENSUB_HERE : IDS_W_OPENSUB), {}});
+    Items.push_back({CM_B_WELCOME_CLONE, IDR_GCI_FETCH, GcStr(IDS_W_CLONE), GcStr(here ? IDS_W_CLONESUB_HERE : IDS_W_CLONESUB), {}});
+    Items.push_back({CM_B_WELCOME_INIT, IDR_GCI_ADD, GcStr(IDS_W_INIT), GcStr(here ? IDS_W_INITSUB_HERE : IDS_W_INITSUB), {}});
+    if (folder != ShownFolder)
+    {
+        ShownFolder = folder;
+        KeepTop = -1;
+    }
     CGcConfig cfg = GcConfigGet();
     int n = 0;
     for (const CGcRepoSettings& r : cfg.Recent)
@@ -1055,11 +1122,73 @@ void CGcWelcome::Rebuild()
         size_t s = name.find_last_of(L'\\');
         if (s != std::wstring::npos && s + 1 < name.size())
             name = name.substr(s + 1);
-        Items.push_back({CM_RECENT0 + n, IDR_GCI_REPO, name, r.Path, {}});
+        Item it = {CM_W_RECENT0 + n, IDR_GCI_REPO, name, r.Path, {}};
+        it.Path = r.Path;
+        it.Identity = r.Identity;
+        it.Open = Frame != nullptr && Frame->TabOfRepo(r.Identity, r.Path) >= 0;
+        Items.push_back(it);
         n++;
     }
     if (Focus >= (int)Items.size())
+        Focus = (int)Items.size() - 1;
+    if (Focus < 0)
         Focus = 0;
+    // the items moved: the row under the mouse is found again by the next mouse move (a click
+    // hit-tests its own point - never the row that was hot before a removal); an unchanged list
+    // (a background tab finished, the strip was laid out again) keeps the hover and the press
+    bool same = was.size() == Items.size();
+    for (size_t i = 0; same && i < Items.size(); i++)
+        same = was[i].first == Items[i].Cmd && was[i].second == Items[i].Path + L"|" + Items[i].Sub;
+    if (!same)
+    {
+        Hot = -1;
+        Pressed = -1;
+    }
+    if (HWindow != NULL && Frame != nullptr)
+    {
+        UpdateText();
+        SetPropW(Frame->HWindow, L"TcGit.WelcomeItems", (HANDLE)(INT_PTR)Items.size());
+        SetPropW(Frame->HWindow, L"TcGit.RecentCount", (HANDLE)(INT_PTR)n);
+        SetPropW(Frame->HWindow, L"TcGit.WelcomeFocus", (HANDLE)(INT_PTR)Focus);
+    }
+    Invalidate();
+}
+
+// 452: the panel is painted by the program - its window text is what a screen reader reads: the
+// focused item first (read again on every move), then the heading and the folder line
+void CGcWelcome::UpdateText()
+{
+    if (HWindow == NULL || Frame == nullptr)
+        return;
+    std::wstring text;
+    if (Focus >= 0 && Focus < (int)Items.size())
+    {
+        const Item& it = Items[Focus];
+        text = it.Text + L", " + it.Sub;
+        if (it.Open)
+            text += L", " + GcStr(IDS_W_OPENINTAB);
+    }
+    text += L"\n" + GcStr(Frame->PageActive() ? IDS_L_NEWTAB_HEADING : IDS_L_WELCOME);
+    if (!ShownFolder.empty())
+        text += L"\n" + GcFormatStr(IDS_E_NOTREPO, ShownFolder.c_str());
+    int len = GetWindowTextLengthW(HWindow);
+    std::wstring old(len + 1, L'\0');
+    old.resize(GetWindowTextW(HWindow, &old[0], len + 1));
+    if (old == text)
+        return;
+    SetWindowTextW(HWindow, text.c_str());
+    if (GetFocus() == HWindow)
+        NotifyWinEvent(EVENT_OBJECT_NAMECHANGE, HWindow, OBJID_CLIENT, CHILDID_SELF);
+}
+
+void CGcWelcome::MoveFocus(int item)
+{
+    if (item < 0 || item >= (int)Items.size() || item == Focus)
+        return;
+    Focus = item;
+    if (Frame != nullptr)
+        SetPropW(Frame->HWindow, L"TcGit.WelcomeFocus", (HANDLE)(INT_PTR)Focus);
+    UpdateText();
     Invalidate();
 }
 
@@ -1074,23 +1203,45 @@ void CGcWelcome::Paint(HDC dc)
     int w = (std::min)((int)c.right - Dip(48), Dip(520));
     int x = (c.right - w) / 2;
     int rowH = Dip(52);
-    int recent = 0;
-    for (const Item& it : Items)
-        if (it.Cmd >= CM_RECENT0)
-            recent++;
-    int total = Dip(48) + Dip(36) + 3 * rowH + (recent > 0 ? Dip(40) + recent * rowH : 0);
+    int recent = RecentCount();
+    // 452: the page shown for a folder that is not inside a repository names it right under the
+    // heading (the reason the page is shown) in place of the hint
+    const std::wstring& folder = ShownFolder;
+    bool page = Frame != nullptr && Frame->PageActive();
+    int total = Dip(40) + (folder.empty() ? Dip(52) : Dip(36)) + 3 * rowH + (recent > 0 ? Dip(40) + recent * rowH : 0);
     int y = (std::max)(Dip(24), ((int)c.bottom - total) / 2);
+    if (KeepTop >= 0 && KeepTop + total <= (int)c.bottom) // (after a removal: the rows do not jump)
+        y = KeepTop;
+    LastTop = y;
     RECT tr = {x, y, x + w, y + Dip(40)};
-    GcText(dc, GcStr(IDS_L_WELCOME), tr, p.Text, f.Big);
+    GcText(dc, GcStr(page ? IDS_L_NEWTAB_HEADING : IDS_L_WELCOME), tr, p.Text, f.Big);
     y += Dip(40);
-    RECT hr = {x, y, x + w, y + Dip(40)};
-    GcText(dc, GcStr(IDS_L_WELCOMEHINT), hr, p.Text2, f.Normal, DT_LEFT | DT_TOP | DT_WORDBREAK);
-    y += Dip(52);
+    if (!folder.empty())
+    {
+        // (aligned with the rows: the icon centred on theirs, the text where their text starts)
+        int is = Dip(16);
+        FolderRect = {x, y, x + w, y + Dip(24)};
+        GcDrawIcon(dc, IDR_GCI_INFO, x + Dip(16), y + (Dip(24) - is) / 2, is);
+        RECT lr = {x + Dip(48), y, x + w - Dip(12), y + Dip(24)};
+        std::wstring line = GcFormatStr(IDS_E_NOTREPO, folder.c_str());
+        FolderCut = GcTextWidth(dc, line, f.Normal) > lr.right - lr.left;
+        GcText(dc, line, lr, p.Text, f.Normal, DT_LEFT | DT_PATH_ELLIPSIS);
+        y += Dip(36);
+    }
+    else
+    {
+        FolderRect = {0, 0, 0, 0};
+        FolderCut = false;
+        RECT hr = {x, y, x + w, y + Dip(40)};
+        GcText(dc, GcStr(page ? IDS_L_NEWTAB_HINT : IDS_L_WELCOMEHINT), hr, p.Text2, f.Normal, DT_LEFT | DT_TOP | DT_WORDBREAK);
+        y += Dip(52);
+    }
     bool focus = GetFocus() == HWindow;
     for (size_t i = 0; i < Items.size(); i++)
     {
         Item& it = Items[i];
-        if (it.Cmd >= CM_RECENT0 && (i == 0 || Items[i - 1].Cmd < CM_RECENT0))
+        bool isRecent = GcWelcomeIsRecent(it.Cmd);
+        if (isRecent && (i == 0 || !GcWelcomeIsRecent(Items[i - 1].Cmd)))
         {
             y += Dip(12);
             RECT sr = {x, y, x + w, y + Dip(24)};
@@ -1105,11 +1256,107 @@ void CGcWelcome::Paint(HDC dc)
         int is = Dip(24);
         GcDrawIcon(dc, it.IconId, x + Dip(12), y + (rowH - Dip(4) - is) / 2, is);
         RECT t1 = {x + Dip(48), y + Dip(6), x + w - Dip(12), y + Dip(6) + f.NormalH + Dip(2)};
-        GcText(dc, it.Text, t1, it.Cmd >= CM_RECENT0 ? p.Text : p.Link, f.Bold);
+        GcText(dc, it.Text, t1, isRecent ? p.Text : p.Link, f.Bold);
         RECT t2 = {x + Dip(48), t1.bottom + Dip(2), x + w - Dip(12), y + rowH - Dip(6)};
+        if (it.Open) // 452: open in a tab of this window - why Remove from List is off
+        {
+            std::wstring badge = GcStr(IDS_W_OPENINTAB);
+            int bw = GcTextWidth(dc, badge, f.Normal);
+            RECT br = {t2.right - bw, t2.top, t2.right, t2.bottom};
+            GcText(dc, badge, br, p.Text2, f.Normal, DT_RIGHT);
+            t2.right -= bw + Dip(12);
+        }
+        it.Cut = GcTextWidth(dc, it.Sub, f.Normal) > t2.right - t2.left;
         GcText(dc, it.Sub, t2, p.Text2, f.Normal, DT_LEFT | DT_PATH_ELLIPSIS);
         y += rowH;
     }
+    UpdateTips();
+}
+
+// tooltips with the whole text on the folder line and the rows whose second line was shortened
+// (a recent item's path in the middle); set again only when a rectangle or a text changed (re-adding a tool hides it)
+void CGcWelcome::UpdateTips()
+{
+    if (Tip == NULL)
+        return;
+    std::wstring key;
+    std::vector<std::pair<RECT, std::wstring>> tips;
+    if (!IsRectEmpty(&FolderRect) && FolderCut)
+        tips.push_back({FolderRect, ShownFolder});
+    for (const Item& it : Items)
+        if (it.Cut) // (an action's subtitle too: a long translation - review 452)
+            tips.push_back({it.Rect, GcWelcomeIsRecent(it.Cmd) ? it.Path : it.Sub});
+    for (auto& t : tips)
+        key += std::to_wstring(t.first.left) + L"," + std::to_wstring(t.first.top) + L"," + std::to_wstring(t.first.right) + L"," +
+               std::to_wstring(t.first.bottom) + L"|" + t.second + L"\n";
+    if (key == TipKey)
+        return;
+    TipKey = key;
+    for (UINT_PTR id = 1; id <= TipCount; id++)
+        GcSetTooltip(Tip, HWindow, RECT{0, 0, 0, 0}, std::wstring(), id); // removes it
+    TipCount = (UINT_PTR)tips.size();
+    for (size_t i = 0; i < tips.size(); i++)
+        GcSetTooltip(Tip, HWindow, tips[i].first, tips[i].second, i + 1);
+}
+
+void CGcWelcome::ContextMenu(int item, POINT screen)
+{
+    if (item < 0 || item >= (int)Items.size() || !GcWelcomeIsRecent(Items[item].Cmd))
+        return;
+    MoveFocus(item);
+    std::wstring path = Items[item].Path; // (a restore ending under the menu rebuilds the items)
+    HMENU m = CreatePopupMenu();
+    // an open repository keeps (and saves) its settings: removing its entry would not last (the
+    // frame's WM_INITMENUPOPUP sets the same state again: CmdEnabled -> CanRemoveFocused)
+    GcMenuAdd(m, CM_W_REMOVERECENT, GcStr(IDS_W_REMOVERECENT), !Items[item].Open);
+    int cmd = GcTrackMenu(m, Frame->HWindow, screen.x, screen.y);
+    DestroyMenu(m);
+    if (cmd != CM_W_REMOVERECENT)
+        return;
+    // the entry the menu was opened for, wherever it is now (review 452)
+    for (size_t i = 0; i < Items.size(); i++)
+        if (GcWelcomeIsRecent(Items[i].Cmd) && Items[i].Path == path)
+        {
+            RemoveItem((int)i);
+            return;
+        }
+    MessageBeep(MB_OK); // gone meanwhile
+}
+
+bool CGcWelcome::CanRemoveFocused() const
+{
+    return Focus >= 0 && Focus < (int)Items.size() && GcWelcomeIsRecent(Items[Focus].Cmd) && !Items[Focus].Open;
+}
+
+void CGcWelcome::RemoveFocused()
+{
+    if (Focus >= 0 && Focus < (int)Items.size() && GcWelcomeIsRecent(Items[Focus].Cmd))
+        RemoveItem(Focus);
+    else
+        MessageBeep(MB_OK);
+}
+
+void CGcWelcome::RemoveItem(int item)
+{
+    if (item < 0 || item >= (int)Items.size() || !GcWelcomeIsRecent(Items[item].Cmd))
+        return;
+    int first = ItemOf(CM_W_RECENT0);
+    int r = item - first;
+    Item it = Items[item];
+    if (it.Open || !Frame->ForgetRecent(it.Path, it.Identity))
+    {
+        MessageBeep(MB_OK); // refused: open in a tab of this window (or gone already)
+        Rebuild();
+        return;
+    }
+    int top = LastTop;
+    Rebuild();
+    KeepTop = IsWindowVisible(HWindow) ? top : -1; // the rows stay where they were (the list re-centres only after a resize)
+    // the next recent item, else the previous one, else the last action (the list may show one
+    // more entry now - the ninth moved up)
+    int next = SalGitFocusAfterRemove(r, RecentCount() + 1);
+    MoveFocus(next < 0 ? first - 1 : first + next);
+    Invalidate();
 }
 
 LRESULT CGcWelcome::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
@@ -1130,8 +1377,18 @@ LRESULT CGcWelcome::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
     }
     case WM_SIZE:
+        KeepTop = -1;
         Invalidate();
         return 0;
+    case WM_SHOWWINDOW:
+        if (!wParam)
+        {
+            KeepTop = -1;
+            Pressed = -1; // (a press held while the page closed by the keyboard runs nothing)
+            if (GetCapture() == HWindow)
+                ReleaseCapture();
+        }
+        break;
     case WM_MOUSEMOVE:
     {
         POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
@@ -1162,12 +1419,67 @@ LRESULT CGcWelcome::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         Invalidate();
         return 0;
     case WM_LBUTTONUP:
-        if (Hot >= 0 && Hot < (int)Items.size())
-            Frame->OnCommand(Items[Hot].Cmd, NULL, 0);
+    {
+        // 452: a row runs only when the button went down and up on it (a release after a double
+        // click on the title bar, or after a drag from another row, runs nothing); the row is
+        // found at this point (a row that was hot before a removal moved meanwhile)
+        int pressed = IsWindowVisible(HWindow) ? Pressed : -1;
+        Pressed = -1;
+        if (GetCapture() == HWindow)
+            ReleaseCapture();
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        for (size_t i = 0; i < Items.size(); i++)
+            if (PtInRect(&Items[i].Rect, pt))
+            {
+                if ((int)i == pressed)
+                    Frame->OnCommand(Items[i].Cmd, NULL, 0);
+                break;
+            }
         return 0;
+    }
+    case WM_CAPTURECHANGED:
+        if ((HWND)lParam != HWindow)
+            Pressed = -1;
+        break;
     case WM_LBUTTONDOWN:
+    {
+        SetFocus(HWindow);
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        Pressed = -1;
+        for (size_t i = 0; i < Items.size(); i++)
+            if (PtInRect(&Items[i].Rect, pt))
+                Pressed = (int)i;
+        if (Pressed >= 0)
+            SetCapture(HWindow);
+        return 0;
+    }
+    case WM_RBUTTONDOWN:
         SetFocus(HWindow);
         return 0;
+    case WM_CONTEXTMENU: // 452: Remove from List on a recent item (mouse: the one under it,
+    {                    // keyboard: the focused one)
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        int item = -1;
+        if (GET_X_LPARAM(lParam) == -1 && GET_Y_LPARAM(lParam) == -1) // (the keyboard; x64-safe)
+        {
+            item = Focus;
+            if (item >= 0 && item < (int)Items.size())
+            {
+                pt = {Items[item].Rect.left + Dip(48), Items[item].Rect.bottom};
+                ClientToScreen(HWindow, &pt);
+            }
+        }
+        else
+        {
+            POINT cp = pt;
+            ScreenToClient(HWindow, &cp);
+            for (size_t i = 0; i < Items.size(); i++)
+                if (PtInRect(&Items[i].Rect, cp))
+                    item = (int)i;
+        }
+        ContextMenu(item, pt);
+        return 0;
+    }
     case WM_SETFOCUS:
     case WM_KILLFOCUS:
         Invalidate();
@@ -1179,13 +1491,22 @@ LRESULT CGcWelcome::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         {
             int n = (int)Items.size();
             if (n > 0)
-                Focus = (Focus + (wParam == VK_DOWN ? 1 : n - 1)) % n;
-            Invalidate();
+                MoveFocus((Focus + (wParam == VK_DOWN ? 1 : n - 1)) % n);
+            return 0;
+        }
+        if (wParam == VK_HOME || wParam == VK_END) // 452
+        {
+            MoveFocus(wParam == VK_HOME ? 0 : (int)Items.size() - 1);
             return 0;
         }
         if ((wParam == VK_RETURN || wParam == VK_SPACE) && Focus >= 0 && Focus < (int)Items.size())
         {
             Frame->OnCommand(Items[Focus].Cmd, NULL, 0);
+            return 0;
+        }
+        if (wParam == VK_DELETE && (GetKeyState(VK_CONTROL) & 0x8000) == 0 && (GetKeyState(VK_SHIFT) & 0x8000) == 0)
+        {
+            RemoveFocused(); // 452
             return 0;
         }
         break;

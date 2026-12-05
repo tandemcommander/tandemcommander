@@ -362,7 +362,7 @@ static ACCEL GcAccels[] = {
     {FVIRTKEY, VK_F6, CM_NEXTPANE},
     {FVIRTKEY | FSHIFT, VK_F6, CM_PREVPANE},
     {FVIRTKEY, VK_ESCAPE, CM_ESCAPE},
-    {FVIRTKEY, VK_F1, CM_HELPF1},
+    // 452: no F1 - the Git Client has no help file (Help > Git Documentation names Git's own)
 };
 
 bool CGcFrame::CreateFrame(const std::vector<std::wstring>& openPaths)
@@ -450,7 +450,7 @@ bool CGcFrame::CreateFrame(const std::vector<std::wstring>& openPaths)
 // ---------------------------------------------------------------------------
 // opening a repository
 
-void CGcFrame::OpenPath(const std::wstring& request, bool interactive)
+void CGcFrame::OpenPath(const std::wstring& request, bool interactive, unsigned pageSerial)
 {
     std::wstring folder = request, focused;
     bool restore = false;
@@ -466,7 +466,7 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive)
     }
     if (request.compare(0, 6, L"?init\n") == 0)
     {
-        GcInitDialog(this, request.substr(6));
+        GcInitDialog(this, request.substr(6), 0);
         return;
     }
     if (request.compare(0, 9, L"?restore\n") == 0)
@@ -522,13 +522,13 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive)
                 res->Findings = GcTrustScan(ctx, res->Paths);
             }
         },
-        [this, res, interactive, restore]()
+        [this, res, interactive, restore, pageSerial]()
         {
             EndProgress();
             if (res->Git.State != ggsOk)
             {
                 if (!restore && GcNoGitDialog(this, res->Git))
-                    OpenPath(res->Folder, interactive); // detected again
+                    OpenPath(res->Folder, interactive, pageSerial); // detected again
                 return;
             }
             if (res->Res == gdrOwnership)
@@ -538,15 +538,25 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive)
                 std::wstring safeDir;
                 int r = GcOwnershipDialog(this, res->Folder, &safeDir);
                 if (r == 1) // trusted permanently
-                    OpenPath(res->Folder, interactive);
+                    OpenPath(res->Folder, interactive, pageSerial);
                 else if (r == 2) // this time only
-                    GcOpenWithSafeDir(this, res->Folder, safeDir);
+                    GcOpenWithSafeDir(this, res->Folder, safeDir, pageSerial);
                 return;
             }
             if (res->Res == gdrNotRepo)
             {
-                if (!restore)
-                    GcNoRepoDialog(this, res->Folder);
+                // 452 (FR-024): no message box - the "New Tab" page for the folder: the page the
+                // request was made on gets it, any other route shows the page (the one that exists,
+                // else a new one); a tab of the last session is skipped silently
+                // (under a box or a menu the page would take the place of the tab the question
+                // is about: held until it ends, like WM_GC_OPENPATH - review 452)
+                if (!restore && GcModalDepth > 0)
+                {
+                    HeldNotRepo.push_back({pageSerial, res->Folder});
+                    SetTimer(HWindow, 10, 200, NULL);
+                }
+                else if (SalGitNotRepoAction(restore, pageSerial, Page.Exists, Page.Serial) != sgnrSilent)
+                    ShowPage(&res->Folder);
                 return;
             }
             if (res->Res != gdrOk)
@@ -555,7 +565,7 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive)
                     ShowError(IDS_OP_REFRESH, GcFormatStr(IDS_E_DISCOVER, res->Folder.c_str(), res->Message.c_str()));
                 return;
             }
-            GcAddRepoTab(this, res->Paths, std::wstring(), res->Findings, !restore);
+            GcAddRepoTab(this, res->Paths, std::wstring(), res->Findings, !restore, pageSerial);
         });
 }
 
@@ -1126,27 +1136,169 @@ void CGcFrame::UpdateTabs()
         }
         TabStrip.Tabs.push_back(it);
     }
-    TabStrip.Active = Active;
+    // 452: the "New Tab" page's item at its position
+    int tabs = (int)Tabs.size();
+    int pageStrip = SalGitPageStrip(tabs, Page.Exists, Page.Pos);
+    if (pageStrip >= 0)
+    {
+        Page.Pos = pageStrip; // (kept inside 0..tabs)
+        CGcTabItem it;
+        it.Title = GcStr(IDS_L_TAB_NEW);
+        it.Tip = Page.Folder.empty() ? it.Title : it.Title + L"\n" + Page.Folder;
+        it.Page = true;
+        TabStrip.Tabs.insert(TabStrip.Tabs.begin() + pageStrip, it);
+    }
+    int activeStrip = PageActive() ? pageStrip : SalGitTabToStrip(Active, tabs, Page.Exists, Page.Pos);
+    TabStrip.Active = activeStrip < 0 ? -1 : activeStrip;
     TabStrip.Relayout();
+    if (Active < 0 && Welcome.HWindow != NULL)
+        Welcome.Rebuild(); // the start panel shows the heading and the open state of the tabs
+    // the state for the GUI probes (specs/452-git-client-new-tab-panel/probe): window properties only
+    SetPropW(HWindow, L"TcGit.Page", (HANDLE)(INT_PTR)(!Page.Exists ? 0 : PageActive() ? 2
+                                                                                       : 1));
+    SetPropW(HWindow, L"TcGit.PagePos", (HANDLE)(INT_PTR)(Page.Exists ? Page.Pos : -1));
+    SetPropW(HWindow, L"TcGit.StripActive", (HANDLE)(INT_PTR)TabStrip.Active);
+}
+
+int CGcFrame::TabIndexById(int id)
+{
+    for (int i = 0; i < (int)Tabs.size(); i++)
+        if (Tabs[i]->Id == id)
+            return i;
+    return -1;
+}
+
+int CGcFrame::TabOfRepo(const std::string& identity, const std::wstring& topLevel)
+{
+    std::string b = GcU8(topLevel);
+    for (int i = 0; i < (int)Tabs.size(); i++)
+    {
+        const CGcRepoPaths& p = Tabs[i]->Paths;
+        std::string a = GcU8(p.TopLevel);
+        if ((!identity.empty() && p.Identity == identity) || SalNameOrderEqualCI(a.c_str(), (int)a.size(), b.c_str(), (int)b.size()))
+            return i;
+    }
+    return -1;
+}
+
+CGcTabRepo* CGcFrame::ContextRepo()
+{
+    CGcTabRepo* r = Repo();
+    if (r == nullptr && PageActive())
+        r = TabById(Page.PrevTabId);
+    return r;
+}
+
+void CGcFrame::LeaveActiveRepo()
+{
+    CGcTabRepo* old = Repo();
+    if (old == nullptr)
+        return;
+    // keep the view state of the tab
+    int len = CommitEdit != NULL ? GetWindowTextLengthW(CommitEdit) : 0;
+    std::wstring msg(len, L'\0');
+    if (len > 0)
+        GetWindowTextW(CommitEdit, &msg[0], len + 1);
+    old->DraftMessage = msg;
+    old->Amend = CommitAmend;
+}
+
+void CGcFrame::ShowNoRepoView()
+{
+    UpdateTabs(); // (rebuilds the start panel)
+    ApplyView();
+    UpdateToolbar();
+    UpdateStatusBar();
+    UpdateBanner();
+    UpdateTitle();
+    TickRuns(); // 451: a run's window follows its tab (the clone's has none)
+}
+
+void CGcFrame::ShowPage(const std::wstring* folder)
+{
+    // the focus starts at the top (for a folder: Create - the old box's default) on a new page or
+    // a new folder; going back to the same page keeps where the user was (review 452)
+    bool fresh = !Page.Exists || (folder != nullptr && *folder != Page.Folder);
+    if (!Page.Exists)
+    {
+        Page = CGcNewTabPage();
+        Page.Exists = true;
+        Page.Pos = (int)Tabs.size();
+        Page.Serial = NextPageSerial++;
+    }
+    if (folder != nullptr)
+        Page.Folder = *folder;
+    if (Active >= 0)
+    {
+        CGcTabRepo* r = Repo();
+        Page.PrevTabId = r != nullptr ? r->Id : 0;
+        LeaveActiveRepo();
+        Active = -1;
+    }
+    if (fresh)
+        Welcome.Focus = Page.Folder.empty() ? 0 : 2;
+    ShowNoRepoView();
+    if (Welcome.HWindow != NULL)
+        SetFocus(Welcome.HWindow);
+}
+
+void CGcFrame::DropPage()
+{
+    Page = CGcNewTabPage();
+}
+
+void CGcFrame::ClosePage()
+{
+    if (!Page.Exists)
+        return;
+    bool wasActive = PageActive();
+    int prev = TabIndexById(Page.PrevTabId);
+    int pos = Page.Pos;
+    DropPage();
+    if (!wasActive)
+    {
+        UpdateTabs();
+        return;
+    }
+    int target = SalGitPageCloseTarget(prev, pos, (int)Tabs.size());
+    if (target < 0)
+    {
+        Welcome.Focus = 0;
+        ShowNoRepoView(); // the empty window
+        return;
+    }
+    ActivateTab(target);
+}
+
+void CGcFrame::ActivateStrip(int strip)
+{
+    int t = SalGitStripToTab(strip, (int)Tabs.size(), Page.Exists, Page.Pos);
+    if (t == -1)
+    {
+        if (!PageActive())
+            ShowPage(nullptr);
+    }
+    else if (t >= 0 && t != Active)
+        ActivateTab(t);
+}
+
+bool CGcFrame::ForgetRecent(const std::wstring& path, const std::string& identity)
+{
+    // FR-032: the open tab keeps and saves its settings - its entry would come back at once
+    if (TabOfRepo(identity, path) >= 0)
+        return false;
+    if (!GcRepoForget(identity, path))
+        return false;
+    GcPostMainRequest(gmrSaveConfig, std::wstring());
+    FillRecentMenu();
+    return true;
 }
 
 void CGcFrame::ActivateTab(int index)
 {
     if (index < 0 || index >= (int)Tabs.size())
         return;
-    CGcTabRepo* old = Repo();
-    if (old != nullptr)
-    {
-        // keep the view state of the tab
-        WCHAR* buf = nullptr;
-        int len = CommitEdit != NULL ? GetWindowTextLengthW(CommitEdit) : 0;
-        std::wstring msg(len, L'\0');
-        if (len > 0)
-            GetWindowTextW(CommitEdit, &msg[0], len + 1);
-        (void)buf;
-        old->DraftMessage = msg;
-        old->Amend = CommitAmend;
-    }
+    LeaveActiveRepo();
     Active = index;
     CGcTabRepo* repo = Repo();
     ++SelectionGen;
@@ -1185,6 +1337,11 @@ void CGcFrame::ActivateTab(int index)
         if (row >= 0)
             History.List.SetFocusRow(History.ListRowOf(row));
     }
+    // 452: leaving the start panel (the "New Tab" page, the empty window) - the focus was on it,
+    // now hidden: the view's main list takes it
+    HWND fh = GetFocus();
+    if (fh != NULL && (fh == Welcome.HWindow || (IsChild(HWindow, fh) && !IsWindowVisible(fh))))
+        SetFocus(repo->View == 1 ? History.List.HWindow : UnstagedList.List.HWindow);
 }
 
 void CGcFrame::CloseTab(int index)
@@ -1215,17 +1372,26 @@ void CGcFrame::CloseTab(int index)
         t->DraftMessage = msg;
     }
     GcSaveDraft(t);
+    bool wasActive = index == Active;
     Tabs.erase(Tabs.begin() + index);
     SaveOpenTabs();
-    if (Tabs.empty())
+    if (Page.Exists) // 452: the page keeps its place among the tabs
+        Page.Pos = SalGitClampPagePos(SalGitPagePosAfterClose(Page.Pos, index), (int)Tabs.size());
+    if (Active < 0) // 452: the page is active - a tab behind it closed (middle click)
     {
-        Active = -1;
-        UpdateTabs();
-        ApplyView();
-        UpdateToolbar();
-        UpdateStatusBar();
-        UpdateBanner();
+        UpdateTabs(); // (the start panel: its recent item is no longer open; the heading when none is left)
         UpdateTitle();
+        return;
+    }
+    if (wasActive && Tabs.empty())
+    {
+        // the last repository tab: the page when it exists, else the empty window
+        Active = -1;
+        if (!Page.Exists) // (back on the page: where the user left it)
+            Welcome.Focus = 0;
+        ShowNoRepoView();
+        if (Welcome.HWindow != NULL) // (the keyboard is not left on the hidden list - review 452)
+            SetFocus(Welcome.HWindow);
         return;
     }
     if (Active >= (int)Tabs.size())
@@ -1246,22 +1412,41 @@ void CGcFrame::SaveOpenTabs()
                    { c.OpenTabs = tops; });
 }
 
-void CGcFrame::OnTabsCommand(int code, int index)
+void CGcFrame::OnTabsCommand(int code, int strip)
 {
+    // 452: the strip's index -> a repository tab, or -1 = the "New Tab" page
+    int index = SalGitStripToTab(strip, (int)Tabs.size(), Page.Exists, Page.Pos);
     switch (code)
     {
     case GCN_TAB_SELECT:
-        if (index != Active)
-            ActivateTab(index);
+        ActivateStrip(strip);
         break;
     case GCN_TAB_CLOSE:
-        CloseTab(index);
+        if (index == -1)
+            ClosePage();
+        else if (index >= 0)
+            CloseTab(index);
         break;
     case GCN_TAB_NEW:
         OnCommand(CM_NEWTAB, NULL, 0);
         break;
     case GCN_TAB_CONTEXT:
     {
+        if (index == -1) // the page: only what applies to it (FR-012)
+        {
+            unsigned serial = Page.Serial;
+            HMENU m = CreatePopupMenu();
+            GcMenuAdd(m, CM_CLOSETAB, GcStr(IDS_M_CLOSETAB));
+            POINT pt;
+            GetCursorPos(&pt);
+            int cmd = GcTrackMenu(m, HWindow, pt.x, pt.y);
+            DestroyMenu(m);
+            if (cmd == CM_CLOSETAB && Page.Exists && Page.Serial == serial) // (the same page: a result may have replaced it)
+                ClosePage();
+            break;
+        }
+        if (index < 0)
+            break;
         HMENU m = CreatePopupMenu();
         GcMenuAdd(m, CM_REFRESH, GcStr(IDS_M_REFRESH));
         GcMenuAdd(m, CM_SHOWINPANEL, GcStr(IDS_M_SHOWINPANEL));
@@ -1549,7 +1734,9 @@ void CGcFrame::PaintSplitters(HDC dc)
 void CGcFrame::UpdateTitle()
 {
     CGcTabRepo* repo = Repo();
-    std::wstring t = repo != nullptr ? repo->Title() + L" \x2014 " + GcStr(IDS_PLUGINNAME) : GcStr(IDS_PLUGINNAME);
+    std::wstring t = repo != nullptr ? repo->Title() + L" \x2014 " + GcStr(IDS_PLUGINNAME)
+                     : PageActive()  ? GcStr(IDS_L_TAB_NEW) + L" \x2014 " + GcStr(IDS_PLUGINNAME) // 452
+                                     : GcStr(IDS_PLUGINNAME);
     SplSetWindowTitleW(HWindow, t.c_str());
 }
 
@@ -2151,6 +2338,11 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
                 KillTimer(HWindow, 10);
                 std::vector<std::pair<bool, std::wstring>> held;
                 held.swap(HeldPaths);
+                std::vector<std::pair<unsigned, std::wstring>> notRepo;
+                notRepo.swap(HeldNotRepo);
+                for (auto& n : notRepo) // 452: "not a repository" results held under a box
+                    if (SalGitNotRepoAction(false, n.first, Page.Exists, Page.Serial) != sgnrSilent)
+                        ShowPage(&n.second);
                 for (auto& h : held)
                     OpenPath(h.second, h.first);
             }
@@ -2209,7 +2401,8 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         GcModalLeave();
         break;
     case WM_INITMENUPOPUP:
-        UpdateMenu((HMENU)wParam);
+        if (!HIWORD(lParam)) // not the window menu (Alt+Space): its items are the system's (review 452)
+            UpdateMenu((HMENU)wParam);
         break;
     case WM_SIZE:
         Layout();
@@ -2393,7 +2586,8 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
     {
         GcDropQueuedAsync(HWindow);
-        for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind", L"TcGit.ProgressHwnd", L"TcGit.TaskbarState", L"TcGit.StripKind"})
+        for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind", L"TcGit.ProgressHwnd", L"TcGit.TaskbarState", L"TcGit.StripKind", L"TcGit.Page", L"TcGit.PagePos",
+                                    L"TcGit.StripActive", L"TcGit.WelcomeItems", L"TcGit.RecentCount", L"TcGit.WelcomeFocus"})
             RemovePropW(HWindow, prop);
         if (CloneCancel)
             CloneCancel->Cancel();

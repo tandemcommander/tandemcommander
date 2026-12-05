@@ -13,7 +13,8 @@ int  SalGitPagePosAfterClose(int pagePos, int closedTab);             // a tab b
 int  SalGitClampPagePos(int pagePos, int tabs);                       // 0..tabs
 
 // where a repository opened by a request goes
-enum CSalGitPlace { sgplActivateOpen, sgplActivateOpenClosePage, sgplReplacePage, sgplAppendActivate, sgplAppendQuiet };
+enum CSalGitPlace { sgplNone /* a restore of a repository open already */, sgplActivateOpen, sgplActivateOpenClosePage,
+                    sgplReplacePage, sgplAppendActivate, sgplAppendQuiet };
 CSalGitPlace SalGitPagePlace(int openIndex /* -1 none */, unsigned requestSerial, bool pageExists,
                              unsigned pageSerial, bool interactive, bool somethingActive);
 

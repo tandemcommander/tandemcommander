@@ -1739,7 +1739,7 @@ void CGcTabs::Relayout()
     for (int i = 0; i < n; i++)
     {
         CGcTabItem& t = Tabs[i];
-        int w = (std::min)(each, GcTextWidth(dc, t.Title, f.Normal) + Dip(16 + 16 + 20 + 8));
+        int w = (std::min)(each, GcTextWidth(dc, t.Title, f.Normal) + Dip(16 + 16 + (t.Page ? 0 : 20) + 8)); // (452: the page: no icon)
         w = (std::max)(w, minW);
         t.Rect = {x, 0, x + w, c.bottom};
         int cs = Dip(16);
@@ -1792,9 +1792,9 @@ void CGcTabs::Paint(HDC dc)
         int ix = r.left + Dip(8);
         if (t.Failed) // 451 M5: a failure not seen yet
             GcDrawIconTinted(dc, IDR_GCI_ERROR, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16), p.HC() ? p.Text : p.BannerIcon[gbkError]);
-        else
+        else if (!t.Page) // 452: the "New Tab" page has no icon ("+" is the strip's new-tab button)
             GcDrawIcon(dc, IDR_GCI_REPO, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16));
-        RECT tr = {ix + Dip(20), r.top, t.CloseRect.left - Dip(4), r.bottom};
+        RECT tr = {ix + (t.Page ? 0 : Dip(20)), r.top, t.CloseRect.left - Dip(4), r.bottom};
         GcText(dc, t.Title, tr, active ? p.Text : p.Text2, active ? f.Bold : f.Normal);
         if (active || i == Hot)
         {
@@ -1897,7 +1897,10 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
         for (int i = 0; i < (int)Tabs.size(); i++)
             if (PtInRect(&Tabs[i].Rect, pt))
-                Notify(GCN_TAB_CLOSE, i);
+            {
+                Notify(GCN_TAB_CLOSE, i); // (one tab: the strip is laid out again by the close - review 452)
+                return 0;
+            }
         return 0;
     }
     case WM_RBUTTONUP:
@@ -1908,6 +1911,7 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
             {
                 Notify(GCN_TAB_SELECT, i);
                 Notify(GCN_TAB_CONTEXT, i);
+                return 0; // (one tab - review 452)
             }
         return 0;
     }

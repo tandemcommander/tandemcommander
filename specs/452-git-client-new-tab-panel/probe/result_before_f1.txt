@@ -1,0 +1,9 @@
+Fixture: C:\tc452_probe; theme light; exe C:\Users\pavel\AppData\Local\Temp\tc452_before\Debug_x64\tandemcommander.exe
+OPEN       Ctrl+Shift+G in r1 PASS        title 'r1 - Git Client'; tabs 1; page 0 at 0; strip active 0; panel items 0, recent 0
+F1         F1 in the Git window does nothing FAIL        new windows [[#32770 'Git Client'] [Static id=2477] The help file is not installed. | [Button id=1] OK]; strip 0 -> 0
+LEAKS      debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT       program exit PASS        exit code 0x00000000
+RECENT-SAVED the removed entry is not in the saved configuration NOT DRIVEN  removed ''; saved [C:\tc452_probe\r1 | C:\tc452_probe\r3 | C:\tc452_probe\r2]; open tabs saved at the Git window's close ''
+Registry: restored; identical=True; SHA-256 before B1F4B146AAECB1CFE3703B855B4DD01F898C141E08D74A24DE1AE663A9301DC7 / after B1F4B146AAECB1CFE3703B855B4DD01F898C141E08D74A24DE1AE663A9301DC7
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 1

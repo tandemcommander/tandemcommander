@@ -75,6 +75,22 @@ void GcRepoTouch(const CGcRepoSettings& sIn)
     ReleaseSRWLockExclusive(&GcConfigLock);
 }
 
+bool GcRepoForget(const std::string& identity, const std::wstring& path)
+{
+    bool found = false;
+    AcquireSRWLockExclusive(&GcConfigLock);
+    auto& list = GcConfig.Recent;
+    for (size_t i = 0; i < list.size(); i++)
+        if (GcSameRepo(list[i], identity, path))
+        {
+            list.erase(list.begin() + i);
+            found = true;
+            break;
+        }
+    ReleaseSRWLockExclusive(&GcConfigLock);
+    return found;
+}
+
 // ---------------------------------------------------------------------------
 // registry helpers
 
