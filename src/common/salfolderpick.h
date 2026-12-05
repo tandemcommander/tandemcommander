@@ -214,6 +214,39 @@ inline IShellItem* StartItem(const WCHAR* startDir)
     free(folder);
     return item;
 }
+
+// Review 453 (SHOULD 1): runs 'call' (returns an HRESULT); when it answers CO_E_NOTINITIALIZED -
+// a thread nobody initialised COM on (a dialog thread of the core, a plug-in's worker) - COM is
+// initialised apartment-threaded for the one call and released after it, so the picker never
+// silently fails to open there. A thread that has COM already is left exactly as it is.
+template <class CALL> HRESULT WithCom(CALL call)
+{
+    HRESULT hr = call();
+    if (hr != CO_E_NOTINITIALIZED)
+        return hr;
+    HRESULT init = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    if (FAILED(init))
+        return hr;
+    hr = call();
+    CoUninitialize();
+    return hr;
+}
+
+// the owner that the picker is modal to: a child window (a panel) is replaced by its top-level
+// window, so the whole program window is disabled while the picker is open, never only the panel
+inline HWND OwnerWindow(HWND owner)
+{
+    if (owner != NULL && IsWindow(owner) && (GetWindowLongPtrW(owner, GWL_STYLE) & WS_CHILD) != 0)
+    {
+        HWND root = GetAncestor(owner, GA_ROOT);
+        if (root != NULL)
+            return root;
+    }
+    return owner;
+}
+
+inline HRESULT PickFolderOnCom(HWND owner, const WCHAR* title, const WCHAR* startDir, BOOL network,
+                               WCHAR** picked);
 } // namespace SalFolderPickDetail
 
 // Shows the modern folder picker; only file-system folders can be picked.
@@ -224,12 +257,23 @@ inline IShellItem* StartItem(const WCHAR* startDir)
 //   network  - TRUE = open at Network (startDir ignored); the user may still go elsewhere
 //   picked   - S_OK: the picked folder's file-system path, release it with CoTaskMemFree
 // Returns S_OK (picked), S_FALSE (cancelled) or the error that kept the picker from showing.
-// COM must be initialised (apartment-threaded) on the calling thread.
+// On a thread without COM, COM is initialised for the call (SalFolderPickDetail::WithCom); a child
+// window as the owner stands for its top-level window.
 inline HRESULT SalPickFolderW(HWND owner, const WCHAR* title, const WCHAR* startDir, BOOL network,
                               WCHAR** picked)
 {
     if (picked == NULL)
         return E_POINTER;
+    *picked = NULL;
+    HWND top = SalFolderPickDetail::OwnerWindow(owner);
+    return SalFolderPickDetail::WithCom([&]() -> HRESULT
+                                        { return SalFolderPickDetail::PickFolderOnCom(top, title, startDir, network, picked); });
+}
+
+// the picker itself, on a thread with COM (SalPickFolderW's contract otherwise)
+inline HRESULT SalFolderPickDetail::PickFolderOnCom(HWND owner, const WCHAR* title, const WCHAR* startDir,
+                                                    BOOL network, WCHAR** picked)
+{
     *picked = NULL;
     IFileOpenDialog* dlg = NULL;
     HRESULT hr = CoCreateInstance(__uuidof(FileOpenDialog), NULL, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg));

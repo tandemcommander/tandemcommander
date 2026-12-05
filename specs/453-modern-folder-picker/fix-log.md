@@ -120,3 +120,42 @@ Traps met:
   it in the panel.
 - PictView / Undelete / UnCAB / FTP *Browse*: the same modern picker; a folder with Czech letters
   comes back right.
+
+## Review
+
+Round 1 (refute-first, independent agent, HEAD `f68b768d`): no MUST. It re-ran `cd-title-cs`,
+`cd-missing`, `drv-browse` (PASS), built the merge base `c9571a26` in a worktree of its own
+(`cd-hint` FAILs there: control 457 present), saltests 289,061 / 0, encoding guard 0,
+`check_portable_regsites.py` OK; both maintainer decisions followed; no data-loss route; callers
+enumerated (9 core `GetTargetDirectory` calls; automation, demoplug, FTP, PictView, UnCAB,
+Undelete). Its Find route row (scratch copy of the probe): the old build opened the old tree, the
+new build the modern picker on the Find thread, the Find window answering, the folder written.
+
+- SHOULD 1 (severity 4): `SalPickFolderW` relied on COM being initialised on the calling thread;
+  without it `CoCreateInstance` answers `CO_E_NOTINITIALIZED` and Browse silently does nothing (the
+  Find dialog's thread never initialises COM itself - in practice something did). Fixed:
+  `SalFolderPickDetail::WithCom` initialises COM apartment-threaded for the one call when (and only
+  when) the first attempt answers `CO_E_NOTINITIALIZED`, and releases it after; a thread with COM
+  is left as it is. Test `TestFolderPickCom453` (a fresh thread: plain creation
+  `CO_E_NOTINITIALIZED`, through `WithCom` S_OK after two calls, after it `CO_E_NOTINITIALIZED`
+  again; a thread with its own COM keeps it). The review's `find-browse` row is now part of the
+  probe.
+- NOTE 4 (severity 3): the Change Drive network routes pass the panel (a child window) as the
+  owner. Fixed on the way: `SalFolderPickDetail::OwnerWindow` replaces a child owner by its
+  top-level window, so the whole program window is modal to the picker; tested (top-level and NULL
+  stay, a child gives its top-level window).
+- Negative control of both: `WithCom` without the retry and `OwnerWindow` without the replacement
+  -> `saltests: 289070 checks, 2 failed` (`r.Wrapped == S_OK && r.Calls == 2`,
+  `OwnerWindow(child) == top`); restored -> 0 failed.
+- NOTE 1: the disabled languages (zh-CN, ru, uk) keep the two removed rows - accepted: the
+  refresh covers the enabled languages only and those files were last touched by 046 (the tree's
+  practice; they are not built).
+- NOTE 2: CHANGELOG / FEATURE-HISTORY - written at closing.
+- NOTE 3: the network-only route (no Nethood plug-in) is not driven by a probe - owed to a person
+  (listed above).
+- NOTE 5: the picker writes Windows' own common-dialog history (as the Open dialogs already do);
+  `PRIVACY.md` unchanged - its claims are about the program's own keys.
+
+After the fixes: build SUCCEEDED; saltests `289070 checks, 0 failed`; encoding guard 0; probe
+`result_after.txt` (label `after-review1`): 8 RUN rows PASS (`find-browse` new: picker on the Find
+thread, Find answers while it is open), every END row PASS, registry restored identical.

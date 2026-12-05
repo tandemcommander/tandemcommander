@@ -30275,6 +30275,68 @@ static void TestFolderPick453()
         CoUninitialize();
 }
 
+// review 453 (SHOULD 1): the picker on a thread without COM - WithCom initialises COM for the one
+// call and releases it after; a thread with COM is left as it is
+struct CCom453
+{
+    HRESULT Plain;      // creating the picker without COM (the premise: CO_E_NOTINITIALIZED)
+    HRESULT Wrapped;    // the same through WithCom
+    HRESULT After;      // creating it again after WithCom (COM released again: CO_E_NOTINITIALIZED)
+    int Calls;          // how often WithCom ran the call (2: failed once, then with COM)
+    HRESULT OwnWrapped; // WithCom on a thread whose COM is the caller's
+    HRESULT OwnAfter;   // that thread's COM after WithCom (still there: S_OK)
+};
+
+static HRESULT Create453()
+{
+    IFileOpenDialog* dlg = NULL;
+    HRESULT hr = CoCreateInstance(__uuidof(FileOpenDialog), NULL, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg));
+    if (dlg != NULL)
+        dlg->Release();
+    return hr;
+}
+
+static DWORD WINAPI ComThread453(void* param)
+{
+    CCom453* r = (CCom453*)param;
+    r->Plain = Create453();
+    r->Calls = 0;
+    r->Wrapped = SalFolderPickDetail::WithCom([&]() -> HRESULT
+                                              { r->Calls++; return Create453(); });
+    r->After = Create453();
+    HRESULT own = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    r->OwnWrapped = SalFolderPickDetail::WithCom([]() -> HRESULT
+                                                 { return Create453(); });
+    r->OwnAfter = Create453();
+    if (SUCCEEDED(own))
+        CoUninitialize();
+    return 0;
+}
+
+static void TestFolderPickCom453()
+{
+    CCom453 r = {E_FAIL, E_FAIL, E_FAIL, 0, E_FAIL, E_FAIL};
+    HANDLE t = CreateThread(NULL, 0, ComThread453, &r, 0, NULL);
+    CHECK(t != NULL);
+    if (t == NULL)
+        return;
+    WaitForSingleObject(t, 30000);
+    CloseHandle(t);
+    CHECK(r.Plain == CO_E_NOTINITIALIZED);
+    CHECK(r.Wrapped == S_OK && r.Calls == 2);
+    CHECK(r.After == CO_E_NOTINITIALIZED);
+    CHECK(r.OwnWrapped == S_OK && r.OwnAfter == S_OK);
+    // the owner: a top-level window or NULL stays, a child stands for its top-level window
+    CHECK(SalFolderPickDetail::OwnerWindow(NULL) == NULL);
+    HWND top = CreateWindowExW(0, L"STATIC", L"tc453", WS_OVERLAPPED, 0, 0, 10, 10, NULL, NULL, NULL, NULL);
+    HWND child = top != NULL ? CreateWindowExW(0, L"STATIC", L"", WS_CHILD, 0, 0, 5, 5, top, NULL, NULL, NULL) : NULL;
+    CHECK(top != NULL && child != NULL);
+    CHECK(SalFolderPickDetail::OwnerWindow(top) == top);
+    CHECK(SalFolderPickDetail::OwnerWindow(child) == top);
+    if (top != NULL)
+        DestroyWindow(top);
+}
+
 #include "git449_tests.inc" // feature 449: the Git Client's pure rules
 #include "git451_tests.inc" // feature 451: the Git Client's progress window
 #include "git452_tests.inc" // feature 452: the Git Client's New Tab page
@@ -30439,6 +30501,7 @@ int main(int argc, char** argv)
     TestMaskOptimize283();
     TestFolderShortcut286();
     TestFolderPick453();
+    TestFolderPickCom453();
     TestFolderShortcutCut304();
     TestShellLinkWholeTarget305();
     TestFtpServerEncoding288();
