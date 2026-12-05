@@ -30243,6 +30243,11 @@ static void TestTreeView454()
     CHECK(SalTreeStoredView(2, TRUE, 0) == 2);
     CHECK(SalTreeStoredView(2, FALSE, 1) == 2);
     CHECK(SalTreeStoredView(2, TRUE, 7) == 2);
+    // the stored roots: only with Save history and Remember expanded folders (review 2: tabs kept them)
+    CHECK(SalTreeStoresState(TRUE, TRUE));
+    CHECK(!SalTreeStoresState(TRUE, FALSE));
+    CHECK(!SalTreeStoresState(FALSE, TRUE));
+    CHECK(!SalTreeStoresState(FALSE, FALSE));
     // under / same folder
     CHECK(SalTreeIsUnder("a\\b", 3, "a", 1));
     CHECK(!SalTreeIsUnder("ab", 2, "a", 1));

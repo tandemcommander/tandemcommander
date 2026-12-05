@@ -3366,7 +3366,17 @@ void CCfgPageTreeView::Transfer(CTransferInfo& ti)
     CALL_STACK_MESSAGE1("CCfgPageTreeView::Transfer()");
     ti.EditLine(IDC_TREE_INDENT, Configuration.TreeIndentChars);
     ti.CheckBox(IDC_TREE_GUIDES, Configuration.TreeIndentGuides);
+    BOOL rememberWas = Configuration.TreeRememberExpansion;
     ti.CheckBox(IDC_TREE_REMEMBER, Configuration.TreeRememberExpansion);
+    // turned off: the remembered roots of both panels and all their tabs go now (they are no longer
+    // saved, and none comes back when the option is turned on again); what is expanded now stays
+    if (ti.Type == ttDataFromWindow && rememberWas && !Configuration.TreeRememberExpansion && MainWindow != NULL)
+    {
+        if (MainWindow->LeftPanel != NULL)
+            MainWindow->LeftPanel->TreeClearHistory();
+        if (MainWindow->RightPanel != NULL)
+            MainWindow->RightPanel->TreeClearHistory();
+    }
     ti.EditLine(IDC_TREE_LIMIT, Configuration.TreeExpandLimit);
     // Validate checked that the masks fit and are well formed
     ti.EditLine(IDC_TREE_EXCLUDE, Configuration.TreeExcludeMasks.GetWritableMasksString(), MAX_PATH);

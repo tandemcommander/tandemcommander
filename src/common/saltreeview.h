@@ -107,6 +107,13 @@ inline DWORD SalTreeStoredView(DWORD viewType, BOOL treeFound, DWORD treeValue)
     return treeFound && treeValue == 1 && viewType == 2 ? 0 : viewType;
 }
 
+// The remembered roots of a panel or tab ("Tree State") are written to the configuration only with
+// both *Save history* and *Remember expanded folders* on (FR-042, PRIVACY.md); otherwise none is.
+inline BOOL SalTreeStoresState(BOOL saveHistory, BOOL rememberExpansion)
+{
+    return saveHistory && rememberExpansion;
+}
+
 // TRUE when 'rel' lies strictly under 'folder' ("a\b" is under "a"; "ab" is not);
 // an empty 'folder' is the root: every non-empty name is under it
 inline BOOL SalTreeIsUnder(const char* rel, int relLen, const char* folder, int folderLen)

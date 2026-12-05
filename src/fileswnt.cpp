@@ -47,6 +47,7 @@ struct CPanelTreeState
     std::string CurrentRoot;                       // the root the expansion above belongs to ("" = none yet)
     std::string LastFocusParent;                   // the focused row's folder at the last guide paint
     BOOL Rerooting = FALSE;                        // TreeSetRootAt runs: a path below the root re-roots, never reveals
+    std::string ChangeCaptured;                    // the root ChangePathToDisk captured (CTreeChangeCapture); "" = none
     std::string LeftRoot;                          // the root of the tree an archive / plug-in FS replaced (FR-023)
     std::string RestoredFocus;                     // the remembered focus of the root just restored (FR-022)
     int SelHint = -1;                              // an item selected last (a hint only: checked before use)
@@ -1394,7 +1395,8 @@ BOOL CFilesWindow::TreeOnClick(int item, int x, BOOL alt)
 
 BOOL CFilesWindow::TreeConfineSelection(int item)
 {
-    if (!IsTreeActive() || SelectedCount <= 0)
+    // a quick-search filter counts only the visible rows: hidden ones may still be selected
+    if (!IsTreeActive() || SelectedCount <= 0 && !QFActive)
         return FALSE;
     CFileData* target = TreeItemAt(item);
     if (target == NULL)
@@ -1417,8 +1419,25 @@ BOOL CFilesWindow::TreeConfineSelection(int item)
 // clears the selection outside 'folder' (relative, "" = the root); TRUE = something was cleared
 BOOL CFilesWindow::TreeConfineToFolder(const char* folder, int folderLen)
 {
-    if (!IsTreeActive() || SelectedCount <= 0)
+    if (!IsTreeActive() || SelectedCount <= 0 && !QFActive)
         return FALSE;
+    if (QFActive && QFFullDirs != NULL && QFFullFiles != NULL)
+    {
+        // rows the quick-search filter hides keep their selection in the full listing (it comes back
+        // when the search ends): outside 'folder' it goes now (review 2: a selection in two folders).
+        // The full listing's copies of the visible rows are overwritten by the write-back.
+        for (int pass = 0; pass < 2; pass++)
+        {
+            CFilesArray* arr = pass == 0 ? QFFullDirs : QFFullFiles;
+            for (int i = 0; i < arr->Count; i++)
+            {
+                CFileData* f = &arr->At(i);
+                if (f->Selected && (SalTreeParentLen(f->Name, f->NameLen) != folderLen ||
+                                    !SalTreeIsUnder(f->Name, f->NameLen, folder, folderLen)))
+                    f->Selected = 0;
+            }
+        }
+    }
     int total = Dirs->Count + Files->Count;
     BOOL cleared = FALSE;
     for (int i = 0; i < total; i++)
@@ -1453,6 +1472,21 @@ void CFilesWindow::TreeShiftPressed()
     if (f != NULL && !TreeIsUpDir(f))
         st->ShiftFolder.assign(f->Name, SalTreeParentLen(f->Name, f->NameLen));
     st->ShiftFolderSet = TRUE;
+}
+
+// quick search with Shift: a row is selected only in the folder the Shift range started in (FR-032)
+BOOL CFilesWindow::TreeInShiftFolder(int item)
+{
+    if (!IsTreeActive())
+        return TRUE;
+    CPanelTreeState* st = TreeStateOf(this);
+    if (!st->ShiftFolderSet)
+        return TRUE;
+    CFileData* f = TreeItemAt(item);
+    if (f == NULL || TreeIsUpDir(f))
+        return FALSE;
+    return SalTreeParentLen(f->Name, f->NameLen) == (int)st->ShiftFolder.size() &&
+           SalTreeIsUnder(f->Name, f->NameLen, st->ShiftFolder.c_str(), (int)st->ShiftFolder.size());
 }
 
 BOOL CFilesWindow::TreeInFocusFolder(int item)
@@ -1721,6 +1755,8 @@ void CFilesWindow::TreeBeforeRead()
         return;
     if (SalPathEqualOrdinalCI(Tree->CurrentRoot.c_str(), GetPath()))
         return; // a refresh of the same root
+    if (!Tree->ChangeCaptured.empty() && SalPathEqualOrdinalCI(Tree->ChangeCaptured.c_str(), Tree->CurrentRoot.c_str()))
+        return; // ChangePathToDisk stored this root's state before it set the listing aside
     CSalTreeRootState rs;
     rs.Root = Tree->CurrentRoot;
     // the old listing may be here (a refresh-like read) or already set aside (ChangePathToDisk, which
@@ -1843,7 +1879,9 @@ BOOL CFilesWindow::TreeReturnRoot(const char* path, char* root, int rootSize)
 
 BOOL CFilesWindow::TreeReveal(const char* path, const char* focusName)
 {
-    if (!IsTreeActive() || TreeStateOf(this)->Rerooting)
+    // no reveal while the listing on screen is not the tree's state: a tab switch loaded another
+    // tab's memory (CurrentRoot cleared) - its location must be read, not revealed in the old rows
+    if (!IsTreeActive() || TreeStateOf(this)->Rerooting || Tree->CurrentRoot.empty())
         return FALSE;
     std::string rel;
     if (!SalTreeRelOfPath(GetPath(), path, &rel))
@@ -1928,6 +1966,25 @@ char* CFilesWindow::TreeSerializeMemory()
     return DupStr(s.c_str());
 }
 
+void CFilesWindow::TreeSetChangeCaptured(BOOL on)
+{
+    if (Tree == NULL)
+        return;
+    if (on)
+        Tree->ChangeCaptured = Tree->CurrentRoot;
+    else
+        Tree->ChangeCaptured.clear();
+}
+
+BOOL CFilesWindow::TreeSetRerooting(BOOL on)
+{
+    if (Tree == NULL)
+        return FALSE; // never a tree in this panel: nothing to reveal in
+    BOOL old = Tree->Rerooting;
+    Tree->Rerooting = on;
+    return old;
+}
+
 void CFilesWindow::TreeLoadMemory(const char* text)
 {
     CPanelTreeState* st = TreeStateOf(this);
@@ -1935,6 +1992,7 @@ void CFilesWindow::TreeLoadMemory(const char* text)
     st->CurrentRoot.clear(); // the next listing takes its root's state from the memory
     st->Expanded.clear();
     st->ExplicitLinks.clear();
+    st->LeftRoot.clear(); // the root an archive was entered from belongs to the tab that entered it
 }
 
 void CFilesWindow::TreeClearMemory()
@@ -2184,10 +2242,12 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
     char line[2 * SAL_MAX_PATH_UTF8 + 200];
     std::string out;
-    _snprintf_s(line, _TRUNCATE, "== panel=%s path=%s tmpl=%d tree=%d wanted=%d focus=%d sel=%d top=%d snoopRec=%d qf=%d indent=%d\r\n",
+    _snprintf_s(line, _TRUNCATE, "== panel=%s path=%s tmpl=%d tree=%d wanted=%d focus=%d sel=%d top=%d snoopRec=%d qf=%d indent=%d tabs=%d tab=%d nameW=%d boxW=%d narrowed=%d\r\n",
                 this == MainWindow->LeftPanel ? "L" : "R", GetPath(), GetViewTemplateIndex(), IsTreeActive(),
                 TreeWanted, TreeRowOfItem(FocusedIndex), SelectedCount, ListBox != NULL ? ListBox->GetTopIndex() : -1,
-                SnoopRecursive, QFActive, TreeIndentPx());
+                SnoopRecursive, QFActive, TreeIndentPx(), Tabs.Count(), Tabs.ActiveIndex,
+                Columns.Count > 0 ? (int)Columns[0].Width : -1,
+                ListBox != NULL ? (int)(ListBox->FilesRect.right - ListBox->FilesRect.left) : -1, NarrowedNameColumn);
     out += line;
     if (Tree != NULL)
     {

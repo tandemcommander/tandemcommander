@@ -454,8 +454,10 @@ void CFilesWindow::DuplicateTab(int index)
     if (src == NULL || src->Location[0] == 0)
         return;
     CSalTabRecord rec = *(const CSalTabRecord*)src;
-    if (Tabs.Add(rec, index) == NULL)
+    CPanelTab* added = Tabs.Add(rec, index);
+    if (added == NULL)
         return;
+    added->TreeState = DupStr(src->TreeState); // feature 454: the copy keeps the tree roots (FR-022)
     if (!SwitchToTab(index + 1))
         Tabs.Remove(index + 1);
     UpdateTabStrip();
@@ -603,6 +605,7 @@ BOOL CFilesWindow::MoveTabToOtherPanel(int index)
     CPanelTab* added = other->Tabs.Add(rec, -1);
     if (added == NULL)
         return FALSE;
+    added->TreeState = DupStr(moved->TreeState); // feature 454: the tab keeps its tree roots (FR-022)
     if (!other->SwitchToTab(otherNew))
     {
         int at = FindPanelTab(&other->Tabs, added);

@@ -136,6 +136,14 @@ static const CSalQFKey* QFKeyOf(CSalQFKey* keys, int index, const CFileData* f, 
     return &keys[index];
 }
 
+// quick search with Shift selects the row it leaves; in a tree only within the folder the Shift
+// range started in (FR-032 - the next match may be in another folder)
+void CFilesWindow::QSSetSel(BOOL select, int index)
+{
+    if (TreeInShiftFolder(index))
+        SetSel(select, index, TRUE);
+}
+
 static int QFCountSelected(CFilesArray* dirs, CFilesArray* files)
 {
     int count = 0;
@@ -2490,7 +2498,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
             int lastIndex = GetCaretIndex();
             if (!controlPressed && shiftPressed && !altPressed)
             {
-                SetSel(SelectItems, lastIndex, TRUE);
+                QSSetSel(SelectItems, lastIndex); // feature 454: only in the Shift range's folder
                 PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
             }
             BOOL found;
@@ -2517,7 +2525,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
             int lastIndex = GetCaretIndex();
             if (!controlPressed && shiftPressed && !altPressed)
             {
-                SetSel(SelectItems, lastIndex, TRUE);
+                QSSetSel(SelectItems, lastIndex); // feature 454: only in the Shift range's folder
                 PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
             }
             BOOL found;
@@ -2547,7 +2555,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
             {
                 if (!controlPressed && shiftPressed && !altPressed)
                 {
-                    SetSel(SelectItems, newIndex, TRUE);
+                    QSSetSel(SelectItems, newIndex); // feature 454: only in the Shift range's folder
                     PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
                 }
                 found = QSFindNext(newIndex, FALSE, TRUE, FALSE, NULL, index);
@@ -2569,7 +2577,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
             {
                 if (!controlPressed && shiftPressed && !altPressed)
                 {
-                    SetSel(SelectItems, newIndex, TRUE);
+                    QSSetSel(SelectItems, newIndex); // feature 454: only in the Shift range's folder
                     PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
                 }
                 found = QSFindNext(newIndex, TRUE, TRUE, FALSE, NULL, index);
@@ -2590,7 +2598,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                 BOOL found;
                 do
                 {
-                    SetSel(SelectItems, newIndex, TRUE);
+                    QSSetSel(SelectItems, newIndex); // feature 454: only in the Shift range's folder
                     found = QSFindNext(newIndex, FALSE, TRUE, FALSE, NULL, index);
                     if (found)
                         newIndex = index;
@@ -2627,7 +2635,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                 BOOL found;
                 do
                 {
-                    SetSel(SelectItems, newIndex, TRUE);
+                    QSSetSel(SelectItems, newIndex); // feature 454: only in the Shift range's folder
                     found = QSFindNext(newIndex, TRUE, TRUE, FALSE, NULL, index);
                     if (found)
                         newIndex = index;
@@ -4161,15 +4169,18 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
         // feature 454 (FR-038): in a tree the vanished focused item hands the focus to the nearest
         // folder above it that is still listed (its parent), not to an item of another folder
         BOOL treeFocusFound = FALSE;
+        BOOL treeRootOnly = IsTreeActive(); // not found below: only an item of the root is a candidate
         if (focusData.Name != NULL && IsTreeActive())
         {
             int pl = SalTreeParentLen(focusData.Name, focusData.NameLen);
             while (pl > 0 && !treeFocusFound)
             {
+                // the parent by the file system's rule (a case-only rename keeps it, rule 092)
+                std::string parent(focusData.Name, pl);
                 for (i = 0; i < Dirs->Count; i++)
                 {
                     CFileData* d2 = &Dirs->At(i);
-                    if (d2->NameLen == pl && memcmp(d2->Name, focusData.Name, pl) == 0)
+                    if (SalPathEqualOrdinalCI(d2->Name, parent.c_str()))
                     {
                         focusIndex = i;
                         treeFocusFound = TRUE;
@@ -4193,6 +4204,8 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
                 for (; i < count; i++)
                 {
                     CFileData* d2 = &Dirs->At(i);
+                    if (treeRootOnly && TreeNameSkip(d2) != 0)
+                        continue; // feature 454: a row of another folder
                     if (!lessDirs(*d2, focusData, ReverseSort)) // due to sorting, it will be TRUE only on the first larger item
                     {
                         focusIndex = i;
@@ -4206,6 +4219,8 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
                 for (i = 0; i < count; i++)
                 {
                     CFileData* d2 = &Files->At(i);
+                    if (treeRootOnly && TreeNameSkip(d2) != 0)
+                        continue; // feature 454: a row of another folder
                     if (!lessFiles(*d2, focusData, ReverseSort)) // due to sorting, it will be TRUE only on the first larger item
                     {
                         focusIndex = Dirs->Count + i;

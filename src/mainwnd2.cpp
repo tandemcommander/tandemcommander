@@ -1711,7 +1711,9 @@ void CMainWindow::SavePanelConfig(CFilesWindow* panel, HKEY hSalamander, const c
         SetValue(actKey, PANEL_VIEW_REG, REG_DWORD, &value, sizeof(DWORD));
         SetValue(actKey, PANEL_TREE_REG, REG_DWORD, &treeValue, sizeof(DWORD));
         {
-            char* treeState = Configuration.SaveHistory ? panel->TreeSerializeMemory() : NULL;
+            char* treeState = SalTreeStoresState(Configuration.SaveHistory, Configuration.TreeRememberExpansion)
+                                  ? panel->TreeSerializeMemory()
+                                  : NULL;
             if (treeState != NULL)
                 SetValue(actKey, PANEL_TREESTATE_REG, REG_SZ, treeState, -1);
             else
@@ -1754,7 +1756,7 @@ void CMainWindow::SavePanelConfig(CFilesWindow* panel, HKEY hSalamander, const c
                         value = 2;
                     SetValue(tabKey, PANEL_VIEW_REG, REG_DWORD, &value, sizeof(DWORD));
                     SetValue(tabKey, PANEL_TREE_REG, REG_DWORD, &tabTree, sizeof(DWORD));
-                    if (Configuration.SaveHistory && tab->TreeState != NULL)
+                    if (SalTreeStoresState(Configuration.SaveHistory, Configuration.TreeRememberExpansion) && tab->TreeState != NULL)
                         SetValue(tabKey, PANEL_TREESTATE_REG, REG_SZ, tab->TreeState, -1);
                     value = tab->SortType;
                     SetValue(tabKey, PANEL_SORT_REG, REG_DWORD, &value, sizeof(DWORD));

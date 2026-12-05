@@ -380,7 +380,12 @@
       "IDS_UPDATE_HINT_PORTABLE_EDITION": "Toto je přenosná verze. Aktualizujete ji tak, že ze stránky vydání stáhnete nový přenosný archiv, rozbalíte ho vedle této kopie a do nové kopie zkopírujete složku settings.",
       "IDS_UPDATE_NOTEST_PORTABLE": "Test aktualizace (--updatetest) v přenosné verzi není k dispozici: přenosná verze aktualizace nikdy neinstaluje.",
       "IDS_PORTABLE_IMPORTPENDING": "Konfigurace z tohoto souboru se naimportuje při příštím spuštění programu Tandem Commander (pokud nebude otevřené žádné jiné okno této přenosné kopie):\\n%s\\n\\nDo té doby zůstává současné nastavení. Chcete Tandem Commander zavřít hned?",
-      "IDS_BTBTEXTS_S": "KontNáp,,AktivSlož,UprNov,,PřejmNaMístě,ZměnAdr,Odstranit,ZkrCest,KontNab,,"
+      "IDS_BTBTEXTS_S": "KontNáp,,AktivSlož,UprNov,,PřejmNaMístě,ZměnAdr,Odstranit,ZkrCest,KontNab,,",
+      "IDS_TREE_VIEW_NAME": "Stromový",
+      "IDC_TREE_REMEMBER": "Zapamatovat &rozbalené složky (posledních 10 kořenů každé karty)",
+      "IDS_TREE_VIEW": "Strom",
+      "IDS_TREE_SETROOT": "&Nastavit jako kořen stromu\tCtrl+PgDn",
+      "IDS_TREE_SHOWEXCLUDED": "Zo&brazit vyloučené položky ve stromu"
     },
     "slovak": {
       "IDS_MENU_TAB_MOVETOOTHER": "&Presunúť do druhého panelu",
@@ -436,7 +441,12 @@
       "IDS_PORTABLE_PWDNOTE_CONTINUE": "&Teraz nie",
       "IDS_UPDATE_HINT_PORTABLE_EDITION": "Toto je prenosná verzia. Ak ju chcete aktualizovať, stiahnite si nový prenosný archív zo stránky s vydaniami, rozbaľte ho vedľa tejto kópie a skopírujte priečinok settings do novej kópie.",
       "IDS_BTBTEXTS_S": "KontNáp,,AktivZlož,UprNov,,PremNaMieste,ZmenAdr,Odstrániť,SkrCest,KontPon,,",
-      "IDS_PLUGREQ111_NOFILECOMP": "Súbory nie je možné porovnať: plugin File Comparator nie je nainštalovaný."
+      "IDS_PLUGREQ111_NOFILECOMP": "Súbory nie je možné porovnať: plugin File Comparator nie je nainštalovaný.",
+      "IDS_TREE_VIEW_NAME": "Stromový",
+      "IDC_TREE_REMEMBER": "Zapamätať &rozbalené priečinky (posledných 10 koreňov každej karty)",
+      "IDS_TREE_SHOWEXCLUDED": "Zo&braziť vylúčené položky v strome",
+      "IDS_TREE_VIEW": "Strom",
+      "IDS_TREE_SETROOT": "&Nastaviť ako koreň stromu\tCtrl+PgDn"
     },
     "german": {
       "IDS_MENU_TAB_MOVETOOTHER": "In das andere &Fenster verschieben",
@@ -509,7 +519,17 @@
       "IDS_UPDATE_HINT_PORTABLE_EDITION": "Dies ist die portable Version. Um sie zu aktualisieren, laden Sie das neue portable Archiv von der Release-Seite herunter, entpacken Sie es neben dieser Kopie und kopieren Sie den Ordner „settings“ in die neue Kopie.",
       "IDS_UPDATE_NOTEST_PORTABLE": "Der Update-Test (--updatetest) ist in der portablen Version nicht verfügbar: Die portable Version installiert niemals Updates.",
       "IDS_BTBTEXTS_S": "Kontexthilfe,,Akt. Verz.,Neue Datei,,An Ort umben.,Verz. wechseln,Löschen,Favoriten,Kontextmenü,,",
-      "IDS_VIEWERFIND_NOTINCP": "„%s“ kann nicht gefunden werden. Der Text enthält Zeichen, die von der Codepage, in der diese Datei angezeigt wird, nicht dargestellt werden können; sollte die Datei im UTF-8-Format vorliegen, wählen Sie „UTF-8“ im Menü „Konvertieren“."
+      "IDS_VIEWERFIND_NOTINCP": "„%s“ kann nicht gefunden werden. Der Text enthält Zeichen, die von der Codepage, in der diese Datei angezeigt wird, nicht dargestellt werden können; sollte die Datei im UTF-8-Format vorliegen, wählen Sie „UTF-8“ im Menü „Konvertieren“.",
+      "IDS_TREE_VIEW_NAME": "Baum",
+      "IDS_TREE_SETROOT": "Als Stammordner des &Baums festlegen\tStrg+Bild ab",
+      "IDS_TREE_TOODEEP": "Dieser Ordner liegt zu tief unter dem Stammordner, um im Baum angezeigt zu werden. Legen Sie ihn oder einen übergeordneten Ordner mit „Als Stammordner des Baums festlegen“ als Stammordner fest.",
+      "IDC_TREE_REMEMBER": "Aufgeklappte Ordner me&rken (die letzten 10 Stammordner jeder Registerkarte)",
+      "IDT_TREE_LIMIT": "Aufklappen aller Unterordner &stoppt nach (Elemente):",
+      "IDS_TREE_LIMITREACHED": "Das Aufklappen wurde nach %d Elementen beendet. Die Grenze kann unter „Konfiguration > Baumansicht“ geändert werden.",
+      "IDS_TREE_NEWFILE_IN": "Neuer Dateiname (in %s):",
+      "IDS_TREE_CYCLE": "Dieser Link führt zu einem übergeordneten Ordner zurück und wird daher nicht aufgeklappt.",
+      "IDS_TREE_SHOWEXCLUDED": "Ausgesch&lossene Elemente im Baum anzeigen",
+      "IDS_TREE_VIEW": "Baum"
     },
     "french": {
       "IDS_MENU_TAB_MOVETOOTHER": "Dé&placer vers l'autre panneau",
@@ -571,7 +591,13 @@
       "IDS_UPDATE_HINT_PORTABLE_EDITION": "Il s’agit de l’édition portable. Pour la mettre à jour, téléchargez la nouvelle archive portable depuis la page de publication, décompressez-la à côté de cette copie, puis copiez le dossier « settings » dans la nouvelle copie.",
       "IDS_PORTABLE_PWDNOTE": "Il s’agit de l’édition portable : les mots de passe qu’elle enregistre sont conservés dans son dossier et l’accompagnent partout. Sans mot de passe principal, toute personne qui met la main sur le dossier (par exemple, une clé USB perdue) peut les lire.\\n\\nSouhaitez-vous définir un mot de passe principal dès maintenant ?",
       "IDS_BTBTEXTS_S": "Aide contextuelle,,Dossier actif,Modifier/Nouveau,,RenomSurPlace,Changer de répertoire,Supprimer,Chemins d'accès,Menu contextuel,,",
-      "IDS_VIEWERFIND_NOTINCP": "Impossible de trouver « %s ». Ce texte contient des caractères que la page de code utilisée pour afficher ce fichier ne peut pas représenter ; si le fichier est au format UTF-8, sélectionnez UTF-8 dans le menu « Convertir »."
+      "IDS_VIEWERFIND_NOTINCP": "Impossible de trouver « %s ». Ce texte contient des caractères que la page de code utilisée pour afficher ce fichier ne peut pas représenter ; si le fichier est au format UTF-8, sélectionnez UTF-8 dans le menu « Convertir ».",
+      "IDS_TREE_VIEW_NAME": "Arborescence",
+      "IDT_TREE_EXCLUDE": "&Masquer les éléments correspondant à ces masques (par exemple node_modules;.git;*.obj) :",
+      "IDS_TREE_NEWFILE_IN": "Nouveau nom de fichier (dans %s) :",
+      "IDS_TREE_LIMITREACHED": "Le développement s’est arrêté après %d éléments. La limite peut être modifiée dans Configuration > Vue arborescente.",
+      "IDS_TREE_VIEW": "Arborescence",
+      "IDS_TREE_SETROOT": "Définir comme &racine de l’arborescence\tCtrl+PgDn"
     },
     "dutch": {
       "IDS_MENU_TAB_MOVETOOTHER": "Naar ander paneel &verplaatsen",
@@ -624,7 +650,14 @@
       "IDS_PORTABLE_IMPORTPENDING": "De configuratie in dit bestand wordt geïmporteerd wanneer Tandem Commander de volgende keer start (als er geen ander venster van deze draagbare kopie geopend is):\\n%s\\n\\nTot die tijd blijven de huidige instellingen gelden. Wilt u Tandem Commander nu sluiten?",
       "IDS_PORTABLE_EXPORTHINT": "Om de geëxporteerde configuratie in een andere draagbare kopie te gebruiken, kiest u daar Opties > Configuratie importeren. Een geïnstalleerde Tandem Commander importeert het bestand wanneer u het opent (de Register-editor voegt het toe aan het register).\\n\\nWij raden u aan het wissen van de bestaande configuratie direct aan het geëxporteerde bestand toe te voegen. Anders wordt de geïmporteerde configuratie samengevoegd met de huidige, wat tot inconsistente instellingen kan leiden.",
       "IDS_BTBTEXTS_S": "CtxHelp,,ActMap,EditNieuw,,NaamTerPlaatse,ChMap,Wissen,Favorieten,CtxMenu,,",
-      "IDS_PLUGREQ111_NOFILECOMP": "Bestanden kunnen niet worden vergeleken: de plugin File Comparator is niet geïnstalleerd."
+      "IDS_PLUGREQ111_NOFILECOMP": "Bestanden kunnen niet worden vergeleken: de plugin File Comparator is niet geïnstalleerd.",
+      "IDS_TREE_VIEW_NAME": "Boomstructuur",
+      "IDS_TREE_SETROOT": "Als &hoofdmap van boom instellen\tCtrl+PgDn",
+      "IDS_TREE_TOODEEP": "Deze map bevindt zich te diep onder de hoofdmap om in de boomstructuur te worden weergegeven. Stel deze map, of een map erboven, in als hoofdmap met „Als hoofdmap van boom instellen”.",
+      "IDC_TREE_SHOWEXCLUDED": "Uitgesloten items &toch weergeven",
+      "IDS_TREE_LIMITREACHED": "Het uitvouwen is gestopt na %d items. De limiet kan worden gewijzigd in Configuratie > Boomstructuurweergave.",
+      "IDS_TREE_VIEW": "Boomstructuur",
+      "IDS_TREE_SHOWEXCLUDED": "Uitgesloten &items in boomstructuur weergeven"
     },
     "hungarian": {
       "IDS_MENU_TAB_MOVETOOTHER": "Át&helyezés a másik panelre",
@@ -675,7 +708,15 @@
       "IDS_PORTABLE_PWDNOTE": "Ez a hordozható kiadás: az általa mentett jelszavakat a saját mappájában tárolja, és azok vele együtt vándorolnak. Főjelszó nélkül bárki, aki a mappához jut (például egy elveszett USB-meghajtó esetén), elolvashatja őket.\\n\\nSzeretne most főjelszót beállítani?",
       "IDS_PORTABLE_PWDNOTE_DONTSHOW": "&Ne mutassa újból",
       "IDS_BTBTEXTS_S": "Súgó,,AktMappa,ÚjSzerk,,HelybenÁtnev,MappaVlt,Törlés,GyorsÚt,KörnyMenü,,",
-      "IDS_VIEWERFIND_NOTINCP": "Nem található: „%s”. A szöveg olyan karaktereket tartalmaz, amelyeket a fájl megjelenítéséhez használt kódlap nem tud megjeleníteni; ha a fájl UTF-8 kódolású, válassza az UTF-8 lehetőséget a Konvertálás menüben."
+      "IDS_VIEWERFIND_NOTINCP": "Nem található: „%s”. A szöveg olyan karaktereket tartalmaz, amelyeket a fájl megjelenítéséhez használt kódlap nem tud megjeleníteni; ha a fájl UTF-8 kódolású, válassza az UTF-8 lehetőséget a Konvertálás menüben.",
+      "IDS_TREE_VIEW_NAME": "Fa",
+      "IDS_TREE_CYCLE": "Ez a hivatkozás egy felette lévő mappára vezet vissza, ezért nincs kibontva.",
+      "IDS_TREE_NEWFILE_IN": "Új fájlnév (itt: %s):",
+      "IDS_TREE_CREATEDIR_IN": "Könyvtár neve (itt: %s):",
+      "IDS_TREE_SHOWEXCLUDED": "&A kizárt elemek megjelenítése a fában",
+      "IDC_TREE_REMEMBER": "A kibontott mappák megjegyzése (minden lap utolsó 10 gyöké&rmappája)",
+      "IDS_TREE_VIEW": "Fa",
+      "IDS_TREE_SETROOT": "Beállítás &fa gyökérként\tCtrl+PgDn"
     },
     "romanian": {
       "IDS_MENU_TAB_MOVETOOTHER": "&Mutare în celălalt panou",
@@ -715,7 +756,13 @@
       "IDS_PORTABLE_IMPORTPENDING": "Configurația din acest fișier va fi importată la următoarea pornire a Tandem Commander (dacă nu este deschisă nicio altă fereastră a acestei copii portabile):\\n%s\\n\\nPână atunci rămân setările actuale. Doriți să închideți Tandem Commander acum?",
       "IDS_PORTABLE_EXPORTHINT": "Pentru a utiliza configurația exportată într-o altă copie portabilă, alegeți acolo Optiuni > Importa Configuratia. Un Tandem Commander instalat o importă atunci când deschideți fișierul (Editorul de registry o adaugă în registry).\\n\\nVă recomandăm să adăugați ștergerea configurației existente direct în fișierul exportat. În caz contrar, configurația importată se combină cu cea actuală, ceea ce poate duce la setări incoerente.",
       "IDS_BTBTEXTS_S": "CtxHelp,,ActFolder,EditNew,,RedenPeLoc,ChDir,Sterge,CaiRapide,CtxMenu,,",
-      "IDS_VIEWERFIND_NOTINCP": "Nu se poate găsi „%s”. Textul conține caractere pe care pagina de cod în care este afișat acest fișier nu le poate afișa; dacă fișierul este în UTF-8, alegeți UTF-8 din meniul „Converteste”."
+      "IDS_VIEWERFIND_NOTINCP": "Nu se poate găsi „%s”. Textul conține caractere pe care pagina de cod în care este afișat acest fișier nu le poate afișa; dacă fișierul este în UTF-8, alegeți UTF-8 din meniul „Converteste”.",
+      "IDS_TREE_VIEW_NAME": "Arbore",
+      "IDS_TREE_TOODEEP": "Acest folder se află prea adânc sub rădăcină pentru a fi afișat în arbore. Stabiliți-l pe acesta sau un folder de deasupra lui ca rădăcină cu „Stabilește ca rădăcină a arborelui”.",
+      "IDS_TREE_MOREFOLDERS": "Această comandă acționează asupra elementelor unui singur folder. Selectați doar elemente dintr-un singur folder.",
+      "IDS_TREE_VIEW": "Arbore",
+      "IDS_TREE_SETROOT": "Stab&ilește ca rădăcină a arborelui\tCtrl+PgDn",
+      "IDS_TREE_SHOWEXCLUDED": "Afișează elementele excluse în arb&ore"
     },
     "spanish": {
       "IDS_MENU_TAB_MOVETOOTHER": "&Mover al otro panel",
@@ -765,7 +812,14 @@
       "IDS_PORTABLE_PWDNOTE_CONTINUE": "&Ahora no",
       "IDS_PORTABLE_IMPORTPENDING": "La configuración de este archivo se importará la próxima vez que se inicie Tandem Commander (siempre que no haya abierta ninguna otra ventana de esta copia portátil):\\n%s\\n\\nHasta entonces se mantiene la configuración actual. ¿Desea cerrar Tandem Commander ahora?",
       "IDS_PORTABLE_EXPORTHINT": "Para usar la configuración exportada en otra copia portátil, elija allí Opciones > Importar configuración. Un Tandem Commander instalado la importa cuando usted abre el archivo (el Editor del Registro la añade al Registro).\\n\\nLe recomendamos que añada la eliminación de la configuración existente directamente al archivo exportado. De lo contrario, la configuración importada se combina con la actual, lo que puede dar lugar a una configuración incoherente.",
-      "IDS_BTBTEXTS_S": "Ayuda contextual,,Carpeta activa,Editar nuevo,,CambNomEnLugar,Cambiar de directorio,Eliminar,Rutas rápidas,Menú contextual,,"
+      "IDS_BTBTEXTS_S": "Ayuda contextual,,Carpeta activa,Editar nuevo,,CambNomEnLugar,Cambiar de directorio,Eliminar,Rutas rápidas,Menú contextual,,",
+      "IDS_TREE_VIEW_NAME": "Árbol",
+      "IDS_TREE_NEWFILE_IN": "Nombre del nuevo archivo (en %s):",
+      "IDS_TREE_LIMITREACHED": "La expansión se ha detenido tras %d elementos. El límite se puede modificar en «Configuración > Vista en árbol».",
+      "IDS_TREE_CYCLE": "Este enlace conduce a una carpeta situada por encima de él, por lo que no se expande.",
+      "IDS_TREE_VIEW": "Árbol",
+      "IDS_TREE_SETROOT": "E&stablecer como raíz del árbol\tCtrl+PgDn",
+      "IDS_TREE_SHOWEXCLUDED": "Mostrar elementos excluidos e&n el árbol"
     },
     "_feature_078": [
       "Panel tabs (feature 078): the term for a tab follows each language's platform",
@@ -878,6 +932,17 @@
     ],
     "_feature_449": [
       "IDS_PLUGREQ111_NOFILECOMP (interface 111): sk and nl keep the module's established \"plugin\" (DeepL gave \"doplnok\" / \"plug-in\")."
+    ],
+    "_feature_454": [
+      "Tree view (Alt+1). IDS_TREE_VIEW_NAME is the mode column of Configuration > Views, next to",
+      "Brief/Detailed: a nominative adjective or noun, capitalized (DeepL gave cs 'stromu', sk 'strome', IDS_TREE_VIEW (the View menu and template name) likewise.",
+      "hu 'fában' - a case form). Set as Tree Root: the root is the tree's root folder, not a tree trunk",
+      "(de 'Baumstamm', nl 'boomstam' were wrong); the message IDS_TREE_TOODEEP quotes the menu command",
+      "word for word. 'Expanded' folders are unfolded (de 'Erweiterte' = advanced was wrong). The",
+      "example masks stay literal (fr had spaces around ';'). No quotes around a prompt (de/fr/es",
+      "IDS_TREE_NEWFILE_IN). Tabs are cs 'karta', hu 'lap' as on the Tabs page; Configuration > page as",
+      "in IDS 10689; de Ctrl = Strg, PgDn = Bild ab; hu 'nincs kibontva', postfix-free 'itt: %s'.",
+      "Mnemonics of Set as Tree Root / Show Excluded Items are unique in the Left/Right menu they are inserted into at run time (the merge's duplicate check does not see that menu): DeepL's letters clashed with Go/Refresh/Show/Zoom/Icons in all 8 languages. Also unique within string bundle 132 (the view names, Descriptions included)."
     ]
   },
   "zip": {

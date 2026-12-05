@@ -158,7 +158,7 @@ data-model.md, contracts/tree-view.md, quickstart.md)
   - the page strings;
   - the limit notice;
   - the unreadable tooltip, if any.
-- [ ] T039 Translations: two-stage `.slt` refresh (stop-rules §2.13), DeepL `--formality prefer_more`, pins in `translations/ui-overrides.json`, `python -m translate.slt --verify`, `build.cmd full`
+- [x] T039 Translations: two-stage `.slt` refresh (stop-rules §2.13), DeepL `--formality prefer_more`, pins in `translations/ui-overrides.json`, `python -m translate.slt --verify`, `build.cmd full`
 - [x] T040 [P] Help: a Tree view page and the configuration page in `help/`, linked from the view-modes page
 - [x] T041 [P] Add an entry under `## [Unreleased]` in `CHANGELOG.md`
 - [x] T042 Write the GUI probe `specs/454-panel-tree-view/probe/tree454_probe.ps1` (quickstart rows R1-R12) and run it on the hidden desktop with a registry backup and restore. Record the results
