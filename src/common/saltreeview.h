@@ -167,6 +167,28 @@ inline void SalTreeSplit(const char* path, std::vector<std::string>* comps)
     }
 }
 
+// review 9: two roots spelled the same - the volume ("C:", "\\server\share") by the file system's
+// name rule (never case-sensitive), every folder below it byte for byte; separators and a trailing
+// one do not count
+inline BOOL SalTreeRootsSameSpelling(const char* a, const char* b)
+{
+    std::vector<std::string> x, y;
+    SalTreeSplit(a, &x);
+    SalTreeSplit(b, &y);
+    BOOL uncA = a[0] == '\\' && a[1] == '\\';
+    BOOL uncB = b[0] == '\\' && b[1] == '\\';
+    if (uncA != uncB || x.size() != y.size() || x.empty())
+        return FALSE;
+    size_t volume = uncA ? 2 : 1;
+    for (size_t i = 0; i < x.size(); i++)
+    {
+        if (i < volume ? !SalNameOrderEqualCI(x[i].c_str(), (int)x[i].size(), y[i].c_str(), (int)y[i].size())
+                       : x[i] != y[i])
+            return FALSE;
+    }
+    return TRUE;
+}
+
 // review 8: 'target' lies under 'root' by the file system's name rule (SalTreeRelOfPath) but spells
 // a folder below the volume otherwise ("C:\cs\d" for the root "C:\cs\D"): returns TRUE and the
 // target's own spelling of the root in '*spelled' - in a case-sensitive folder it may be a twin, which
@@ -377,10 +399,11 @@ class CSalTreeStateList
 public:
     std::vector<CSalTreeRootState> Roots; // newest first, at most SAL_TREE_ROOTS_MAX
 
+    // review 9: the same spelling below the volume - roots D and d of a case-sensitive folder are two
+    // records; a record spelled otherwise is found by FindFolded and the caller decides by identity
     static BOOL SameRoot(const std::string& a, const std::string& b)
     {
-        std::string rel;
-        return SalTreeRelOfPath(a.c_str(), b.c_str(), &rel) && rel.empty();
+        return SalTreeRootsSameSpelling(a.c_str(), b.c_str());
     }
 
     const CSalTreeRootState* Find(const char* root) const
@@ -389,6 +412,24 @@ public:
             if (SameRoot(Roots[i].Root, root))
                 return &Roots[i];
         return NULL;
+    }
+
+    // the index of the newest record of 'root' spelled otherwise (the file system's name rule), -1 = none
+    int FindFolded(const char* root) const
+    {
+        for (size_t i = 0; i < Roots.size(); i++)
+        {
+            std::string rel;
+            if (!SameRoot(Roots[i].Root, root) && SalTreeRelOfPath(Roots[i].Root.c_str(), root, &rel) && rel.empty())
+                return (int)i;
+        }
+        return -1;
+    }
+
+    void RemoveAt(int i)
+    {
+        if (i >= 0 && i < (int)Roots.size())
+            Roots.erase(Roots.begin() + i);
     }
 
     // stores 'st' as the newest record (replacing one of the same root), keeps at most 10

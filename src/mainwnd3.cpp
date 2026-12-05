@@ -3882,13 +3882,13 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_LCUSTOMIZEVIEW:
         {
-            PostMessage(HWindow, WM_USER_CONFIGURATION, 4, LeftPanel->GetViewTemplateIndex());
+            PostMessage(HWindow, WM_USER_CONFIGURATION, 4, LeftPanel->GetShownViewTemplateIndex());
             return 0;
         }
 
         case CM_RCUSTOMIZEVIEW:
         {
-            PostMessage(HWindow, WM_USER_CONFIGURATION, 4, RightPanel->GetViewTemplateIndex());
+            PostMessage(HWindow, WM_USER_CONFIGURATION, 4, RightPanel->GetShownViewTemplateIndex());
             return 0;
         }
 

@@ -1430,6 +1430,7 @@ public:
 
     // returns the index of the current view
     int GetViewTemplateIndex();
+    int GetShownViewTemplateIndex(); // feature 454: Detailed in an archive while Tree is chosen
 
     // returns the index of the next (or previous if 'forward' is FALSE) view
     // if 'wrap' is TRUE it continues from the other end of the list after the last/first item

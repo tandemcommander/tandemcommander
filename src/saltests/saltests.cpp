@@ -30357,16 +30357,36 @@ static void TestTreeView454()
         CHECK(list.Roots.size() == 10);
         CHECK(list.Roots[0].Root == "C:\\r10");
         CHECK(list.Find("C:\\r0") == NULL); // the oldest was evicted
-        CHECK(list.Find("c:\\R5") != NULL);
+        // review 9: a record is found by its own spelling below the volume; another spelling is found
+        // apart (FindFolded) - the panel decides by identity (twins D and d of a case-sensitive folder)
+        CHECK(list.Find("c:\\r5") != NULL); // the volume never counts
+        CHECK(list.Find("c:\\R5") == NULL);
+        CHECK(list.FindFolded("c:\\R5") >= 0 && list.Roots[list.FindFolded("c:\\R5")].Root == "C:\\r5");
+        CHECK(list.FindFolded("C:\\r5") == -1); // its own spelling is not "folded"
+        CHECK(list.FindFolded("C:\\r55") == -1);
         CSalTreeRootState again;
         again.Root = "C:\\R3";
-        list.Put(again); // same root, other spelling: replaced, moved to the front
-        CHECK(list.Roots.size() == 10 && list.Roots[0].Root == "C:\\R3");
+        list.RemoveAt(list.FindFolded("C:\\R3")); // the panel: the same folder (TreeMemoryPut)
+        list.Put(again);
+        CHECK(list.Roots.size() == 10 && list.Roots[0].Root == "C:\\R3" && list.Find("C:\\r3") == NULL);
+        CSalTreeRootState twin;
+        twin.Root = "C:\\r4\\";
+        list.Put(twin); // the same spelling (a trailing separator): replaced
+        CHECK(list.Roots.size() == 10 && list.Roots[0].Root == "C:\\r4\\");
+        CSalTreeRootState other;
+        other.Root = "C:\\R6";
+        list.Put(other); // a twin (another folder): both kept, the oldest goes
+        CHECK(list.Find("C:\\r6") != NULL && list.Find("C:\\R6") != NULL && list.Roots.size() == 10);
+        CHECK(SalTreeRootsSameSpelling("C:\\a\\B", "c:/a/B/") && !SalTreeRootsSameSpelling("C:\\a\\B", "C:\\a\\b"));
+        CHECK(SalTreeRootsSameSpelling("\\\\Srv\\Share\\D", "\\\\srv\\share\\D") &&
+              !SalTreeRootsSameSpelling("\\\\srv\\share\\D", "\\\\srv\\share\\d"));
+        CHECK(!SalTreeRootsSameSpelling("C:\\a", "C:\\a\\b") && !SalTreeRootsSameSpelling("C:\\a", "\\\\C:\\a"));
         std::string ser = list.Serialize();
         CSalTreeStateList back;
         back.Parse(ser.c_str());
         CHECK(back.Roots.size() == 10);
-        CHECK(back.Roots[1].Root == "C:\\r10" && back.Roots[1].Focus == "f" && back.Roots[1].Expanded.size() == 1);
+        CHECK(back.Roots[3].Root == "C:\\r10" && back.Roots[3].Focus == "f" && back.Roots[3].Expanded.size() == 1);
+        CHECK(back.Find("C:\\r6") != NULL && back.Find("C:\\R6") != NULL); // Parse keeps twins apart
         CHECK(back.Serialize() == ser);
     }
     {

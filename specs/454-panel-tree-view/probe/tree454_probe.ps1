@@ -846,6 +846,29 @@ try {
         $t = Get-Tree $id
         $ok = $okRoot -and $t.H['path'] -ceq (P 'cs54\d\foo') -and (RowOf $t 'small.txt') -ge 0 -and @($s.Messages).Count -eq 0
         Check 'R54' 'root D, path d\foo of its case-sensitive twin: re-rooted there, D\foo not revealed' (V $ok) ("root D set {0}; now root {1}; rows {2}; messages {3}" -f $okRoot, $t.H['path'], (Names $t), @($s.Messages).Count)
+        # R55 the twins' remembered roots stay apart (review 9: the memory found D's record for d and
+        # replaced it), and a missing folder below the twin goes the classic way (shortened to d, not
+        # revealed or reported in D's tree)
+        if (& $want 'R55') {
+            Focus-Name $id 'small.txt'
+            [IO.File]::WriteAllText($FocusFile, (P 'cs54\D'), (New-Object Text.UTF8Encoding($false)))
+            [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 7, 0, 30000); $null = Settle $id
+            Ensure-Expanded $id 'foo'
+            [IO.File]::WriteAllText($FocusFile, (P 'cs54\d'), (New-Object Text.UTF8Encoding($false)))
+            [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 7, 0, 30000); $null = Settle $id
+            $t1 = Get-Tree $id
+            $okA = $t1.H['path'] -ceq (P 'cs54\d') -and (RowOf $t1 'foo\small.txt') -lt 0 -and (RowOf $t1 'foo') -ge 0
+            [IO.File]::WriteAllText($FocusFile, (P 'cs54\D'), (New-Object Text.UTF8Encoding($false)))
+            [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 7, 0, 30000); $null = Settle $id
+            $t2 = Get-Tree $id
+            $okB = $t2.H['path'] -ceq (P 'cs54\D') -and (RowOf $t2 'foo\big.txt') -ge 0
+            [IO.File]::WriteAllText($FocusFile, (P 'cs54\d\missing55\x'), (New-Object Text.UTF8Encoding($false)))
+            [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 7, 0, 30000)
+            $s3 = Settle $id
+            $t3 = Get-Tree $id
+            $okC = $t3.H['path'] -ceq (P 'cs54\d')
+            Check 'R55' 'twins D and d: each its own remembered root; a missing folder below d shortens to d' (V ($okA -and $okB -and $okC)) ("d: root {0} small {1}; D again: big {2}; missing below d: root {3}, messages {4}" -f $t1.H['path'], (RowOf $t1 'foo\small.txt'), (RowOf $t2 'foo\big.txt'), $t3.H['path'], @($s3.Messages).Count)
+        }
         $null = Do-ChangeDir $id $Root; $null = Settle $id
         Remove-Fixture-Dir (P 'cs54')
         $null = Do-ChangeDir $id $Root; $null = Settle $id
@@ -907,6 +930,22 @@ try {
             $ts = (Get-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'Tree State' -ErrorAction SilentlyContinue).'Tree State'
             $ok = $t.H['path'] -ceq $Root -and $mem -eq 0 -and $null -eq $ts
             Check 'R42' 'Remember off: browsing roots keeps no memory, the exit stores no Tree State' (V $ok) ("memory={0} | Tree State {1} | {2} | {3}" -f $mem, (Tail $ts 60), $t.Head, $t.RootLine)
+            # R56 (Remember still off) the root spelled otherwise - the same folder: the expansion stays
+            # (review 9: an exact comparison made it a new root and dropped it)
+            if (& $want 'R56') {
+                $id = Start-Tc $Root; $null = Settle $id
+                $t0 = Get-Tree $id
+                if ($t0.H['tree'] -ne '1') { Cmd $id $CM_TREE; $null = Settle $id }
+                Ensure-Expanded $id 'src'
+                $other = $Base + '\ROOT'
+                [IO.File]::WriteAllText($FocusFile, $other, (New-Object Text.UTF8Encoding($false)))
+                [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 7, 0, 30000)
+                $s = Settle $id
+                $t = Get-Tree $id
+                $ok = (RowOf $t 'src\app') -ge 0 -and @($s.Messages).Count -eq 0
+                Check 'R56' 'Remember off: the root spelled in another case keeps its expansion' (V $ok) ("root {0}; src\app row {1}; rows {2}" -f $t.H['path'], (RowOf $t 'src\app'), (Tail (Names $t) 120))
+                Stop-Tc $id
+            }
         }
     }
     Stop-Tc $id

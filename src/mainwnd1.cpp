@@ -2754,7 +2754,7 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
         case 2:
         {
             PostMessage(HWindow, WM_USER_CONFIGURATION, 4,
-                        (leftPanel ? LeftPanel : RightPanel)->GetViewTemplateIndex());
+                        (leftPanel ? LeftPanel : RightPanel)->GetShownViewTemplateIndex());
             break;
         }
 
