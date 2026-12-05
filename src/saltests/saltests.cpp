@@ -30446,6 +30446,72 @@ static void TestFolderPickCom453()
         DestroyWindow(top);
 }
 
+// review 4 of 453: the folder-shortcut reading after the picker (ResolveNetHoodPath ->
+// SalFolderShortcutTargetU8 in the core) needs COM; on a thread without COM it runs through WithCom
+struct CShortcut453
+{
+    std::string Folder; // the folder shortcut (UTF-8)
+    BOOL NoCom;         // the thread had no COM at all (no MTA in the process - otherwise the
+                        // thread is in the implicit MTA and COM works without WithCom)
+    HRESULT Direct;     // read without COM (the premise when NoCom: it fails)
+    HRESULT Wrapped;    // read through WithCom
+    char Target[MAX_PATH];
+};
+
+static DWORD WINAPI ShortcutThread453(void* param)
+{
+    CShortcut453* r = (CShortcut453*)param;
+    APTTYPE type;
+    APTTYPEQUALIFIER qualifier;
+    r->NoCom = CoGetApartmentType(&type, &qualifier) == CO_E_NOTINITIALIZED;
+    char direct[MAX_PATH];
+    r->Direct = SalFolderShortcutTargetU8(r->Folder.c_str(), direct, MAX_PATH);
+    r->Target[0] = 0;
+    HRESULT read = E_FAIL;
+    SalFolderPickDetail::WithCom([&]() -> HRESULT
+                                 { read = SalFolderShortcutTargetU8(r->Folder.c_str(), r->Target, MAX_PATH); return S_OK; });
+    r->Wrapped = read;
+    return 0;
+}
+
+static void TestFolderPickShortcut453()
+{
+    WCHAR tempW[MAX_PATH];
+    if (GetTempPathW(MAX_PATH, tempW) == 0)
+    {
+        CHECK(FALSE);
+        return;
+    }
+    HRESULT coInit = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED); // to make the fixture
+    WCHAR tempLongW[1024];
+    DWORD longLen = GetLongPathNameW(tempW, tempLongW, _countof(tempLongW));
+    std::wstring dir = std::wstring(longLen > 0 && longLen < _countof(tempLongW) ? tempLongW : tempW) +
+                       L"saltests453_" + std::to_wstring(GetCurrentProcessId());
+    CreateDirectoryW(dir.c_str(), NULL);
+    std::wstring target = dir + L"\\c\x00EDl \x017Dlu\x0165ou\x010Dk\x00FD";
+    CreateDirectoryW(target.c_str(), NULL);
+    std::wstring folder = dir + L"\\fsc";
+    const char* ini = "[.ShellClassInfo]\r\nCLSID2={0AFACED1-E828-11D1-9187-B532F1E9575D}\r\nFlags=2\r\n";
+    CHECK(MakeFolderShortcut286(folder, target.c_str(), ini));
+    CShortcut453 r;
+    r.Folder = U8Of286(folder);
+    r.Direct = r.Wrapped = S_OK;
+    HANDLE t = CreateThread(NULL, 0, ShortcutThread453, &r, 0, NULL);
+    CHECK(t != NULL);
+    if (t != NULL)
+    {
+        CHECK(WaitForSingleObject(t, 30000) == WAIT_OBJECT_0);
+        CloseHandle(t);
+        CHECK(!r.NoCom || r.Direct != NOERROR); // without COM the shortcut cannot be read
+        CHECK(r.Wrapped == NOERROR && SalPathEqualOrdinalCI(r.Target, U8Of286(target).c_str()));
+    }
+    RemoveFolderShortcut286(folder);
+    RemoveDirectoryW(target.c_str());
+    RemoveDirectoryW(dir.c_str());
+    if (SUCCEEDED(coInit))
+        CoUninitialize();
+}
+
 #include "git449_tests.inc" // feature 449: the Git Client's pure rules
 #include "git451_tests.inc" // feature 451: the Git Client's progress window
 #include "git452_tests.inc" // feature 452: the Git Client's New Tab page
@@ -30611,6 +30677,7 @@ int main(int argc, char** argv)
     TestFolderShortcut286();
     TestFolderPick453();
     TestFolderPickCom453();
+    TestFolderPickShortcut453();
     TestFolderShortcutCut304();
     TestShellLinkWholeTarget305();
     TestFtpServerEncoding288();

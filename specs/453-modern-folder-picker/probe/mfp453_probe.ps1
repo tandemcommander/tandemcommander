@@ -257,7 +257,12 @@ $Cases['find-browse'] = {
         Start-Sleep -Milliseconds 4000
         $lookBefore = Get-Field $find 2501
         $lookCombo = @([Drv098f]::Kids($find) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2501 }) | Select-Object -First 1
-        [void][Drv098f]::Send($lookCombo, 0x0142, 0, 0xFFFF0000, 3000) # CB_SETEDITSEL 0..-1: the whole text is the start folder
+        # review 4: Find reads the selection it stored when the field lost the focus - so the field
+        # gets the focus first (WM_NEXTDLGCTL), then the whole text is selected (CB_SETEDITSEL 0..-1);
+        # the Browse button's menu then takes the focus and the selection is stored, as with a click
+        [void][Drv098f]::Send($find, 0x0028, $lookCombo.ToInt64(), 1, 3000)
+        Start-Sleep -Milliseconds 300
+        [void][Drv098f]::Send($lookCombo, 0x0142, 0, 0xFFFF0000, 3000) # the whole text is the start folder
         Out ('find-browse: look-in before: ' + (Esc $lookBefore))
         $menu = [IntPtr]::Zero
         for ($try = 1; $try -le 4 -and $menu -eq [IntPtr]::Zero; $try++) {

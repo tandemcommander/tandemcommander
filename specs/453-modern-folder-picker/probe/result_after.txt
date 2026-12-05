@@ -1,26 +1,26 @@
-mfp453_probe (feature 453) after-review3
+mfp453_probe (feature 453) after-review4
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-05 10:28; ACP 1250; registry key existed True
-Fixture : D:\Projects\tandemcommander\build\tc453_mfp; accented folder 57 units; long child 317 bytes
+Date    : 2026-12-05 10:42; ACP 1250; registry key existed True
+Fixture : C:\Users\pavel\AppData\Local\Temp\tc453fresh\tc453_mfp; accented folder 68 units; long child 328 bytes
 
-cd-title-cs RUN    PASS        caption 'Zm\u011Bnit adres\u00E1\u0159'; picker title 'Zm\u011Bnit adres\u00E1\u0159' (same: True); modern True; typed no; asked: nothing; field after: 57 units / 63 bytes, tail '...\build\tc453_mfp\\u017Dlu\u0165ou\u010Dk\u00FD k\u016F\u0148', as expected: True
+cd-title-cs RUN    PASS        caption 'Zm\u011Bnit adres\u00E1\u0159'; picker title 'Zm\u011Bnit adres\u00E1\u0159' (same: True); modern True; typed no; asked: nothing; field after: 68 units / 74 bytes, tail '...3fresh\tc453_mfp\\u017Dlu\u0165ou\u010Dk\u00FD k\u016F\u0148', as expected: True
 cd-title-cs END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 cd-hint    RUN    PASS        control 457 present: False ('')
 cd-hint    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-cd-child   RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed yes; asked: nothing; field after: 67 units / 107 bytes, tail '...53_mfp\pc\\u4E01\u4E02\u4E03\u4E04\u4E05\u4E06\u4E07\u4E08\u4E09\u4E0A\u4E0B\u4E0C\u4E0D\u4E0E\u4E0F\u4E10\u4E11\u4E12\u4E13\u4E14', as expected: True; comment 'Select the target directory.' shown: window
+cd-child   RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed yes; asked: nothing; field after: 78 units / 118 bytes, tail '...53_mfp\pc\\u4E01\u4E02\u4E03\u4E04\u4E05\u4E06\u4E07\u4E08\u4E09\u4E0A\u4E0B\u4E0C\u4E0D\u4E0E\u4E0F\u4E10\u4E11\u4E12\u4E13\u4E14', as expected: True; comment 'Select the target directory.' shown: window
 cd-child   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-cd-missing RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed no; asked: nothing; field after: 46 units / 46 bytes, tail '...emcommander\build\tc453_mfp\pc', as expected: True
+cd-missing RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed no; asked: nothing; field after: 57 units / 57 bytes, tail '...l\Temp\tc453fresh\tc453_mfp\pc', as expected: True
 cd-missing END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-cd-cancel  RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed no; asked: nothing; field after: 46 units / 46 bytes, tail '...emcommander\build\tc453_mfp\pc', as expected: True
+cd-cancel  RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed no; asked: nothing; field after: 57 units / 57 bytes, tail '...l\Temp\tc453fresh\tc453_mfp\pc', as expected: True
 cd-cancel  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-cd-long    RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed yes; asked: [#32770 'Error'] The path specified is too long. |; field after: 46 units / 46 bytes, tail '...emcommander\build\tc453_mfp\pl', as expected: True
+cd-long    RUN    PASS        caption 'Change Directory'; picker title 'Change Directory' (same: True); modern True; typed yes; asked: [#32770 'Error'] The path specified is too long. |; field after: 57 units / 57 bytes, tail '...l\Temp\tc453fresh\tc453_mfp\pl', as expected: True
 cd-long    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-find-browse: look-in before: D:\Projects\tandemcommander\build\tc453_mfp\start
-find-browse: try 1 menu 18352074
+find-browse: look-in before: C:\Users\pavel\AppData\Local\Temp\tc453fresh\tc453_mfp\start
+find-browse: try 1 menu 13240304
 find-browse: menu still visible after Home: True
-find-browse RUN    PASS        window class #32770 title 'Change Directory'; modern True; thread find 22488 picker 22488 main 30464; find answers WM_NULL while picker open: True; typed no; look-in after: D:\Projects\tandemcommander\build\tc453_mfp\start; start folder kept: True
+find-browse RUN    PASS        window class #32770 title 'Change Directory'; modern True; thread find 28104 picker 28104 main 37432; find answers WM_NULL while picker open: True; typed no; look-in after: C:\Users\pavel\AppData\Local\Temp\tc453fresh\tc453_mfp\start; start folder kept: True
 find-browse END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-drv-browse RUN    PASS        picker title 'Select Path'; modern True; typed no; asked: nothing; field after '...emcommander\build\tc453_mfp\pc', as expected: True
+drv-browse RUN    PASS        picker title 'Select Path'; modern True; typed no; asked: nothing; field after '...l\Temp\tc453fresh\tc453_mfp\pc', as expected: True
 drv-browse END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 Registry: restored; identical=True; SHA-256 before 176A508F382A3B5448982B866A5010E115DEA4FCA69F6083FB1E766C9DC75505 / after 176A508F382A3B5448982B866A5010E115DEA4FCA69F6083FB1E766C9DC75505
 
