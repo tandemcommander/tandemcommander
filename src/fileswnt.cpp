@@ -1323,31 +1323,41 @@ BOOL CFilesWindow::TreeOnKeyDown(WPARAM vk, BOOL shift, BOOL ctrl, BOOL alt)
     {
         // the classic Ctrl keys that move the focus go by rows here (review 5: item order jumped
         // into other folders): Ctrl+Home the first file of the root (row 0 without one), Ctrl+End
-        // the last row, Ctrl+Shift+Up/Down as Shift+Up/Down
+        // the last row, Ctrl+Shift+Up/Down/PgUp/PgDn as Shift+Up/Down/PgUp/PgDn (the PgUp/PgDn pair
+        // reaches here only with tabs off - review 6). With Shift, Ctrl+Home goes to the first file
+        // of the focused row's folder - the range stays in one folder (FR-032). Ctrl never selects
+        // the target at an edge (as the classic keys)
         if (vk == VK_HOME)
         {
-            int target = 0;
+            int target = shift ? row : 0;
             for (int r = 0; r < total; r++)
             {
                 int it = TreeItemOfRow(r);
-                if (it >= Dirs->Count && TreeNameSkip(TreeItemAt(it)) == 0)
+                if (it >= Dirs->Count && (shift ? TreeSameFolder(it, item) : TreeNameSkip(TreeItemAt(it)) == 0))
                 {
                     target = r;
                     break;
                 }
             }
-            TreeMoveTo(this, target, shift, shift);
+            TreeMoveTo(this, target, shift, shift && target != row);
             return TRUE;
         }
         if (vk == VK_END)
         {
-            TreeMoveTo(this, total - 1, shift, shift);
+            TreeMoveTo(this, total - 1, shift, shift && total - 1 != row);
             return TRUE;
         }
         if (shift && (vk == VK_UP || vk == VK_DOWN))
         {
-            int target = vk == VK_UP ? row - 1 : row + 1;
-            TreeMoveTo(this, target, TRUE, vk == VK_UP ? row == 0 : row == total - 1);
+            TreeMoveTo(this, vk == VK_UP ? row - 1 : row + 1, TRUE, FALSE);
+            return TRUE;
+        }
+        if (shift && (vk == VK_PRIOR || vk == VK_NEXT))
+        {
+            int c = ListBox->GetEntireItemsInColumn() - 1;
+            if (c <= 0)
+                c = 1;
+            TreeMoveTo(this, vk == VK_NEXT ? row + c : row - c, TRUE, FALSE);
             return TRUE;
         }
     }
@@ -1516,6 +1526,15 @@ void CFilesWindow::TreeShiftPressed()
     if (f != NULL && !TreeIsUpDir(f))
         st->ShiftFolder.assign(f->Name, SalTreeParentLen(f->Name, f->NameLen));
     st->ShiftFolderSet = TRUE;
+}
+
+void CFilesWindow::TreeForgetShiftFolder()
+{
+    if (Tree != NULL)
+    {
+        Tree->ShiftFolder.clear();
+        Tree->ShiftFolderSet = FALSE;
+    }
 }
 
 BOOL CFilesWindow::TreeDragSelectRange(BOOL select, int fromItem, int toItem)
@@ -1883,10 +1902,10 @@ BOOL CFilesWindow::TreeSetRootAt(int item)
     return ret;
 }
 
-void CFilesWindow::TreeGoUp()
+BOOL CFilesWindow::TreeGoUp()
 {
     if (!IsTreeActive())
-        return;
+        return TRUE;
     CFileData* f = TreeItemAt(FocusedIndex);
     if (f != NULL && !TreeIsUpDir(f))
     {
@@ -1895,17 +1914,17 @@ void CFilesWindow::TreeGoUp()
         {
             SetCaretIndex(parent, FALSE); // FR-020: the parent row
             IdleRefreshStates = TRUE;
-            return;
+            return TRUE;
         }
     }
     // a top-level row (or ".."): the tree re-roots one level up with the old root expanded and focused
     if (Dirs->Count == 0 || !TreeIsUpDir(&Dirs->At(0)))
-        return; // a drive root: there is nothing above
+        return TRUE; // a drive root: there is nothing above
     char parentPath[SAL_MAX_PATH_UTF8];
     lstrcpyn(parentPath, GetPath(), SAL_MAX_PATH_UTF8);
     char oldName[SAL_FIND_NAME_U8];
-    if (!CutDirectory(parentPath, NULL) )
-        return;
+    if (!CutDirectory(parentPath, NULL))
+        return FALSE; // a share's root: the Network plug-in or the server's shares (review 6)
     const char* last = GetPath() + strlen(parentPath);
     while (*last == '\\')
         last++;
@@ -1936,6 +1955,7 @@ void CFilesWindow::TreeGoUp()
     Configuration.TreeRememberExpansion = remember;
     if (!remember)
         st->Memory.Roots.clear(); // the step's state was for this step only (review 3)
+    return TRUE;
 }
 
 BOOL CFilesWindow::TreeReturnRoot(const char* path, char* root, int rootSize)
@@ -2027,6 +2047,48 @@ BOOL CFilesWindow::TreeReveal(const char* path, const char* focusName)
     SetCaretIndex(item, FALSE);
     EnsureItemVisibleTree(item);
     IdleRefreshStates = TRUE;
+    return TRUE;
+}
+
+BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showError)
+{
+    if (!IsTreeActive() || TreeStateOf(this)->Rerooting || Tree->CurrentRoot.empty())
+        return FALSE;
+    std::string rel;
+    if (!SalTreeRelOfPath(GetPath(), path, &rel) || rel.empty())
+        return FALSE;
+    if (SalGetFileAttributes(path) != INVALID_FILE_ATTRIBUTES)
+        return FALSE; // it exists (hidden, filtered...): the caller changes the path as always
+    DWORD err = GetLastError();
+    if (err != ERROR_PATH_NOT_FOUND && err != ERROR_FILE_NOT_FOUND && err != ERROR_INVALID_NAME &&
+        err != ERROR_BAD_PATHNAME && err != ERROR_DIRECTORY)
+        return FALSE; // another error (access, a drive gone): the caller reports it as always
+    std::string root = GetPath();
+    if (!root.empty() && root.back() != '\\')
+        root += '\\';
+    std::string cut = rel;
+    while (TRUE)
+    {
+        size_t sep = cut.rfind('\\');
+        if (sep == std::string::npos)
+        {
+            cut.clear();
+            break;
+        }
+        cut.resize(sep);
+        DWORD a = SalGetFileAttributes((root + cut).c_str());
+        if (a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY))
+            break;
+    }
+    if (!cut.empty())
+        TreeReveal((root + cut).c_str(), NULL);
+    if (showError && !UnattendedClose)
+    {
+        char errBuf[2 * MAX_PATH + 100];
+        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_PATHERRORFORMAT), path, GetErrorText(err));
+        SalU8TrimIncompleteTail(errBuf); // only shown
+        SalMessageBox(parent, errBuf, LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+    }
     return TRUE;
 }
 
@@ -2291,7 +2353,8 @@ void CFilesWindow::TreeClearHistory()
 //   wParam 2  focuses display row lParam;
 //   wParam 3  a click on the expander of display row lParam (HIWORD bit 4 = Alt);
 //   wParam 5  the Back list's entry lParam of the panel's history (2 = one step back, as Alt+Left);
-//   wParam 6  Find's Focus (WM_USER_FOCUSFILE) on the "folder|name" the file TC_PROBE_FOCUS_FILE names.
+//   wParam 6  Find's Focus (WM_USER_FOCUSFILE) on the "folder|name" the file TC_PROBE_FOCUS_FILE names;
+//   wParam 7  ChangePathToDisk to that folder (the directory history, a plug-in's path change).
 
 static void TreeProbeAppend(const std::string& text)
 {
@@ -2363,6 +2426,31 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
             return TRUE;
         *sep = 0;
         SendMessage(HWindow, WM_USER_FOCUSFILE, (WPARAM)(sep + 1), (LPARAM)buf);
+        return TRUE;
+    }
+    if (wParam == 7)
+    {
+        // a direct disk path change (the directory history, a plug-in's ChangePanelPathToDisk) to the
+        // folder the file TC_PROBE_FOCUS_FILE names as "folder|name" (the name optional)
+        WCHAR file[MAX_PATH];
+        DWORD len = GetEnvironmentVariableW(L"TC_PROBE_FOCUS_FILE", file, _countof(file));
+        if (len == 0 || len >= _countof(file))
+            return TRUE;
+        HANDLE h = CreateFileW(file, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
+                               FILE_ATTRIBUTE_NORMAL, NULL);
+        if (h == INVALID_HANDLE_VALUE)
+            return TRUE;
+        char buf[2 * MAX_PATH + 2];
+        DWORD read = 0;
+        BOOL ok = ReadFile(h, buf, sizeof(buf) - 1, &read, NULL);
+        CloseHandle(h);
+        if (!ok)
+            return TRUE;
+        buf[read] = 0;
+        char* sep = strchr(buf, '|');
+        if (sep != NULL)
+            *sep++ = 0;
+        ChangePathToDisk(HWindow, buf, -1, sep != NULL && *sep != 0 ? sep : NULL);
         return TRUE;
     }
     if (wParam == 3)

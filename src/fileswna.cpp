@@ -115,7 +115,12 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
 
             char targetPath[2 * MAX_PATH];
             if (target->Is(ptDisk))
-                target->GetGeneralPath(targetPath, 2 * MAX_PATH);
+            {
+                // feature 454 (FR-033): a tree takes its focused folder (or the focused file's), not
+                // its root (review 6); the plug-in's buffer is 2 * MAX_PATH - a longer folder: the root
+                if (!target->IsTreeActive() || !target->TreeTargetFolder(targetPath, 2 * MAX_PATH))
+                    target->GetGeneralPath(targetPath, 2 * MAX_PATH);
+            }
             else
                 targetPath[0] = 0;
 

@@ -690,7 +690,48 @@ try {
         SeamKey $id $VK_HOME 2
         $null = Settle $id
         $t = Get-Tree $id
-        Check 'R49' 'Ctrl+Home in a tree focuses the first file of the root' (V ($firstRootFile -and (Focused $t) -ceq $firstRootFile)) ("expected {0}; focus {1}" -f $firstRootFile, (Focused $t))
+        $okA = $firstRootFile -and (Focused $t) -ceq $firstRootFile
+        $fa = "expected {0}; focus {1}" -f $firstRootFile, (Focused $t)
+        # Ctrl+Shift+Home from the last file of src\app: the range runs to the first file of src\app
+        # (one folder), never into the root (review 6)
+        $t = Get-Tree $id
+        $appFiles = @($t.Rows | Where-Object { -not $_.Dir -and $_.Name -match '^src\\app\\[^\\]+$' } | ForEach-Object { $_.Name })
+        Focus-Name $id $appFiles[-1]
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 4, 0, 30000) # the Shift press
+        SeamKey $id $VK_HOME 3
+        $null = Settle $id
+        $t = Get-Tree $id
+        $want49 = ($appFiles -join ',')
+        $okB = (Focused $t) -ceq $appFiles[0] -and (Selected $t) -ceq $want49
+        Check 'R49' 'Ctrl+Home focuses the first file of the root; Ctrl+Shift+Home selects to the first file of the folder' (V ($okA -and $okB)) ("{0}; shift: focus {1} selected {2} (want {3})" -f $fa, (Focused $t), (Selected $t), $want49)
+        Focus-Name $id $appFiles[0]; Cmd $id 844; $null = Settle $id
+    }
+    # R50 a folder below the root that does not exist: Change Directory and Find's Focus check the
+    # path themselves (ChangeDir: reported, the panel stays); a direct disk path change (the directory
+    # history Alt+F12, a plug-in's ChangePanelPathToDisk - seam 7) reports it, the root stays and its
+    # nearest existing folder src is focused - no new root at src (FR-021, review 6)
+    if (& $want 'R50') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Focus-Name $id 'a.txt'
+        $null = Do-ChangeDir $id (P 'src\nonexist50')
+        $s = Settle $id
+        $t = Get-Tree $id
+        $okA = $t.H['path'] -ceq $Root -and @($s.Messages).Count -ge 1
+        $fa = "cd: root {0}; messages {1}" -f $t.H['path'], @($s.Messages).Count
+        Focus-Name $id 'a.txt'
+        [IO.File]::WriteAllText($FocusFile, ((P 'src\nonexist50') + '|x50.txt'), (New-Object Text.UTF8Encoding($false)))
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 6, 0, 30000)
+        $s = Settle $id
+        $t = Get-Tree $id
+        $okB = $t.H['path'] -ceq $Root -and (Focused $t) -ceq 'a.txt' -and @($s.Messages).Count -ge 1
+        $fb = "find: root {0}; focus {1}; messages {2}" -f $t.H['path'], (Focused $t), @($s.Messages).Count
+        [IO.File]::WriteAllText($FocusFile, (P 'src\nonexist50'), (New-Object Text.UTF8Encoding($false)))
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 7, 0, 30000)
+        $s = Settle $id
+        $t = Get-Tree $id
+        $msgs = @($s.Messages).Count
+        $okC = $t.H['path'] -ceq $Root -and (Focused $t) -ceq 'src' -and $msgs -ge 1
+        Check 'R50' 'a missing folder below the root: reported, the root stays (a direct change: src focused)' (V ($okA -and $okB -and $okC)) ("{0}; {1}; direct: root {2}; focus {3}; messages {4}: {5}" -f $fa, $fb, $t.H['path'], (Focused $t), $msgs, ((@($s.Messages) -join ' / ') -replace '\s+', ' '))
     }
     # R35 a row wider than the panel: the Name column keeps its width - reached by scrolling, never
     # cut (FR-010; review 2: Smart Mode of the Tree template narrowed it)

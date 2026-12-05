@@ -597,11 +597,20 @@ static HANDLE SnoopFindFirstChange(const WCHAR* path, CFilesWindow* win)
     if (h == INVALID_HANDLE_VALUE && win->SnoopRecursive &&
         err != ERROR_PATH_NOT_FOUND && err != ERROR_FILE_NOT_FOUND && err != ERROR_BAD_NETPATH &&
         err != ERROR_BAD_NET_NAME && err != ERROR_NETNAME_DELETED && err != ERROR_UNEXP_NET_ERR &&
-        err != ERROR_SEM_TIMEOUT && err != ERROR_ACCESS_DENIED)
+        err != ERROR_SEM_TIMEOUT && err != ERROR_ACCESS_DENIED && err != ERROR_NETWORK_UNREACHABLE &&
+        err != ERROR_HOST_UNREACHABLE && err != ERROR_NETWORK_ACCESS_DENIED && err != ERROR_BAD_NET_RESP &&
+        err != ERROR_NOT_CONNECTED && err != ERROR_NO_NETWORK && err != ERROR_LOGON_FAILURE &&
+        err != ERROR_CONNECTION_ABORTED && err != ERROR_DEV_NOT_EXIST && err != ERROR_NOT_READY &&
+        err != ERROR_INVALID_DRIVE) // review 6: more ways a share or a device is gone
     {
         TRACE_I("The subtree watch was refused, the folder is watched alone.");
         h = HANDLES_Q(FindFirstChangeNotificationW(path, FALSE, filter));
+        // the program's own operations below the root still refresh the tree
+        // (AcceptChangeOnPathNotification) - review 6
+        win->SnoopSubtreeRefused = h != INVALID_HANDLE_VALUE;
     }
+    else
+        win->SnoopSubtreeRefused = FALSE;
     return h;
 }
 

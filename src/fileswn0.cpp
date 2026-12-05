@@ -971,8 +971,8 @@ void CFilesWindow::CtrlPageUpOrBackspace()
     CALL_STACK_MESSAGE1("CFilesWindow::CtrlPageUpOrBackspace()");
     if (Dirs->Count + Files->Count == 0)
         RefreshDirectory();
-    else if (IsTreeActive())
-        TreeGoUp(); // feature 454 (FR-020): the parent row; on a top-level row one level up
+    else if (IsTreeActive() && TreeGoUp())
+        ; // feature 454 (FR-020): the parent row; on a top-level row one level up (a share's root: below)
     else if (Dirs->Count > 0 && strcmp(Dirs->At(0).Name, "..") == 0)
     {
         Execute(0); // ".."

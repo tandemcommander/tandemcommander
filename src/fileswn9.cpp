@@ -872,6 +872,7 @@ BOOL CFilesWindow::OnLButtonDown(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
     LButtonDownTime = GetTickCount();
     DragBoxLeft = 1;
     FocusedSinceClick = FALSE;
+    TreeExpanderClicked = FALSE; // feature 454
 
     BOOL noBeginDrag = FALSE; // user drags with the left button and then adds the right button
     if (BeginDragDrop)
@@ -918,6 +919,7 @@ BOOL CFilesWindow::OnLButtonDown(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
                 MainWindow->FocusPanel(this);
             SetCaretIndex(index, TRUE);
             TreeOnClick(index, (short)x, (GetKeyState(VK_MENU) & 0x8000) != 0);
+            TreeExpanderClicked = TRUE; // its double click does nothing more (review 5, 6)
             *lResult = 0;
             return TRUE;
         }
@@ -1068,10 +1070,12 @@ BOOL CFilesWindow::OnLButtonDblclk(WPARAM wParam, LPARAM lParam, LRESULT* lResul
     int x = LOWORD(lParam);
     int y = HIWORD(lParam);
     int index = GetIndex(x, y);
-    // feature 454: a double click on a folder's expander - its first click toggled the folder
-    // already; the second is not Enter / Properties (review 5)
-    if (index >= 0 && index < Dirs->Count && IsTreeActive() && TreeHitExpander(index, (short)LOWORD(lParam)))
+    // feature 454: a double click whose first click toggled a folder on its expander - the second
+    // is not Enter / Properties; decided by that press, not by the row under the cursor now (an
+    // empty folder loses its expander, a collapse may scroll the rows) - review 5, 6
+    if (TreeExpanderClicked)
     {
+        TreeExpanderClicked = FALSE;
         *lResult = 0;
         return TRUE;
     }
@@ -1223,6 +1227,7 @@ BOOL CFilesWindow::OnRButtonUp(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
         ReleaseCapture();
         KillTimer(GetListBoxHWND(), IDT_SCROLL); // it might still be running
         DragSelect = FALSE;
+        TreeForgetShiftFolder(); // feature 454: the drag's folder is not a later Shift range's (review 6)
     }
     if (DragBox)
         EndDragBox();
@@ -2493,7 +2498,9 @@ void CFilesWindow::OnHeaderLineColWidthChanged()
         }
         else
         {
-            if (colIndex != -1) // "always true"
+            // feature 454: the Name column of a tree is always elastic (CopyColumnsTemplateToColumns) -
+            // its width is not the user's fixed width; the template keeps that one (review 6)
+            if (colIndex != -1 && !(colIndex == 0 && IsTreeActive())) // "always true"
             {
                 if (leftPanel)
                     ViewTemplate->Columns[colIndex].LeftWidth = column->Width;

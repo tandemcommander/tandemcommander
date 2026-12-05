@@ -2648,7 +2648,10 @@ void CFilesWindow::AcceptChangeOnPathNotification(const char* path, BOOL includi
                         path, includingSubdirs);
 
     BOOL refresh = FALSE;
-    if ((Is(ptDisk) || Is(ptZIPArchive)) && (!AutomaticRefresh || GetNetworkDrive()))
+    // feature 454: a tree whose subtree watch was refused watches its root alone - the changes below
+    // it come only from here (review 6)
+    BOOL treeOnly = AutomaticRefresh && !GetNetworkDrive() && Is(ptDisk) && IsTreeActive() && SnoopSubtreeRefused;
+    if ((Is(ptDisk) || Is(ptZIPArchive)) && (!AutomaticRefresh || GetNetworkDrive() || treeOnly))
     {
         // test the equality of paths or at least their prefix (we only care about disk paths,
         // FS paths in 'path' are automatically excluded because they can never match GetPath())
@@ -2665,10 +2668,10 @@ void CFilesWindow::AcceptChangeOnPathNotification(const char* path, BOOL includi
         // feature 092: path1 is the PREFIX and path2 the path; the character after the prefix is
         // read at the byte count measured on path2 (equal characters may differ in UTF-8 length)
         int n1 = 0;
-        refresh = !includingSubdirs && SalNameEqualOrdinalCI(path1, -1, path2, -1) ||       // exact match
-                  includingSubdirs && SalPathHasPrefixOrdinalCI(path2, path1, len1, &n1) && // prefix match
-                      (path2[n1] == 0 || path2[n1] == '\\');
-        if (Is(ptDisk) && !refresh && CutDirectory(path1)) // pointless for archives
+        refresh = !treeOnly && (!includingSubdirs && SalNameEqualOrdinalCI(path1, -1, path2, -1) ||       // exact match
+                                includingSubdirs && SalPathHasPrefixOrdinalCI(path2, path1, len1, &n1) && // prefix match
+                                    (path2[n1] == 0 || path2[n1] == '\\'));
+        if (Is(ptDisk) && !refresh && !treeOnly && CutDirectory(path1)) // pointless for archives
         {
             SalPathRemoveBackslash(path1);
             // on NTFS the last subdirectory timestamp also changes (unfortunately visible only after entering

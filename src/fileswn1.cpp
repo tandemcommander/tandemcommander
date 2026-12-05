@@ -1575,6 +1575,7 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     InactRefreshLParam = 0;
     LastInactiveRefreshStart = LastInactiveRefreshEnd = 0;
     TreeRefreshTimerSet = FALSE; // feature 454
+    TreeExpanderClicked = FALSE;
     TreeRefreshLParam = 0;
     TreeLastRefreshEnd = TreeLastRefreshMs = 0;
     BkgndCheckRunning = FALSE; // feature 372
@@ -1679,6 +1680,7 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     TreeRowsValid = FALSE;
     TreeChangingArrays = FALSE;
     SnoopRecursive = FALSE;
+    SnoopSubtreeRefused = FALSE;
 }
 
 CFilesWindow::~CFilesWindow()

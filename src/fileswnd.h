@@ -934,6 +934,7 @@ public:
     BOOL InactiveRefreshTimerSet;   // TRUE when the timer for sending WM_USER_INACTREFRESH_DIR is running
     LPARAM InactRefreshLParam;      // lParam for sending WM_USER_INACTREFRESH_DIR
     BOOL TreeRefreshTimerSet;       // feature 454: a reported change of a tree's subtree waits for IDT_TREEREFRESH
+    BOOL TreeExpanderClicked;       // feature 454: the last left button press toggled a folder (its double click is swallowed)
     LPARAM TreeRefreshLParam;       // ... and its time (lParam of WM_USER_REFRESH_DIR)
     DWORD TreeLastRefreshEnd;       // feature 454: GetTickCount at the end of the tree's last refresh (0 = none)
     DWORD TreeLastRefreshMs;        // ... and how long it took
@@ -1007,6 +1008,7 @@ public:
     BOOL TreeRowsValid;             // FALSE = the maps are rebuilt before their next use
     BOOL TreeChangingArrays;        // TRUE while the tree itself changes Dirs/Files (no rebuild in between)
     BOOL SnoopRecursive;            // the snooper watches the panel path with its subtree (D6, FR-038)
+    BOOL SnoopSubtreeRefused;       // ... but the file system refused it: the folder is watched alone (snooper thread writes)
 
     int FocusedIndex;  // current caret position
     BOOL FocusVisible; // is focus displayed?
@@ -1797,6 +1799,7 @@ public:
     BOOL TreeSameFolder(int item1, int item2);
     BOOL TreeConfineToFolder(const char* folder, int folderLen); // clears the selection outside 'folder'
     void TreeShiftPressed();                // Shift pressed: the range anchor's folder (FR-032)
+    void TreeForgetShiftFolder();           // a right-button drag selection ended: no anchor folder
     // a right-button drag selection: the rows from 'fromItem' to 'toItem' in the folder the drag
     // started in (TreeShiftPressed at its start); TRUE = something changed (review 5)
     BOOL TreeDragSelectRange(BOOL select, int fromItem, int toItem);
@@ -1804,10 +1807,14 @@ public:
     // re-roots at the folder of 'item' (Ctrl+PgDn, Set as tree root)
     BOOL TreeSetRootAt(int item);
     // Backspace / Ctrl+PgUp: the parent row; on a top-level row the tree re-roots one level up
-    void TreeGoUp();
+    BOOL TreeGoUp(); // FALSE = the root cannot be shortened (a share's root): the classic ".." route
     // a path the panel is asked to show: TRUE = it lies inside the root and was revealed (expanded
     // to, focused), FALSE = the caller changes the path (re-roots)
     BOOL TreeReveal(const char* path, const char* focusName);
+    // a path below the root that does not exist: its deepest existing folder below the root is
+    // revealed and the error shown (as a classic panel shortens the path) - never a new root there
+    // (FR-021, review 6); FALSE = not such a path
+    BOOL TreeRevealMissing(HWND parent, const char* path, BOOL showError);
     // FR-023: leaving an archive (or a plug-in FS) shown instead of a tree for 'path' - when Tree is
     // the panel's choice and 'path' lies below the tree's last root, that root goes to 'root' (the
     // tree comes back there and reveals 'path'); FALSE = an ordinary change
