@@ -3321,7 +3321,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 // that system folder - never another panel's; feature 454 (FR-035): in a tree the
                 // folder of the items the command acts on (their names are given relative to it)
                 char* cmdFolder = (char*)malloc(SAL_MAX_PATH_UTF8);
-                int cmdSkip;
+                int cmdSkip = 0;
                 if (cmdFolder == NULL || !activePanel->TreeCommandFolder(cmdFolder, SAL_MAX_PATH_UTF8, &cmdSkip) ||
                     !SalSetCurrentDirectoryU8(cmdFolder))
                 {
@@ -3329,6 +3329,14 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 }
                 if (cmdFolder != NULL)
                     free(cmdFolder);
+                if (cmdSkip < 0)
+                {
+                    // review 11: names from more folders, relative to none of them - never run in the
+                    // system folder instead (FR-032 keeps a selection in one folder; a refusal, as the
+                    // core's operations give)
+                    SalMessageBox(HWindow, LoadStr(IDS_TREE_MOREFOLDERS), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    return 0;
+                }
                 BOOL started = UserMenu(HWindow, LOWORD(wParam) - CM_USERMENU_MIN, GetNextFileFromPanel,
                                         &data, &userMenuAdvancedData);
                 SetCurrentDirectoryToSystem();
