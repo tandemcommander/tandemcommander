@@ -2342,7 +2342,7 @@ void CFilesWindow::StoreSelection()
     int count = GetSelCount();
     if (count != 0)
     {
-        OldSelection.SetCaseSensitive(IsCaseSensitive());
+        OldSelection.SetCaseSensitive(IsCaseSensitive() || IsTreeActive()); // feature 454: exact in a tree (review 12)
         int totalCount = Files->Count + Dirs->Count;
         int i;
         for (i = 0; i < totalCount; i++)
@@ -2374,6 +2374,7 @@ void CFilesWindow::Reselect()
         else
             SetSel(FALSE, file);
     }
+    TreeConfineToFirstSelected(); // feature 454 (FR-032, review 12): SetSel(BOOL, CFileData*) does not
     RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);
     PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
 }

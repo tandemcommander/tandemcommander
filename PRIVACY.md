@@ -69,7 +69,8 @@ folders you expanded and the row that had the focus, for the last 10 folders
 the tree was rooted at (their paths and the names of the expanded folders
 below them). They are saved in the same place only with *Save history* and
 *Remember expanded folders* (**Options → Configuration → Tree View**) on, and
-*Clear History* removes them. The folder the tree is rooted at is the panel's
+*Clear History* removes them (the folders expanded on the screen at that moment
+are remembered again as you keep working). The folder the tree is rooted at is the panel's
 folder, stored as before; the settings of the Tree View page (indentation,
 guides, the expansion limit, exclusion masks) are stored with the other
 settings.

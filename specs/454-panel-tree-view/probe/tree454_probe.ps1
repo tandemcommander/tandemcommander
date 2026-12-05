@@ -257,12 +257,14 @@ try {
     # R12 Detailed and back: flat listing in Detailed, the expansion back in Tree
     if (& $want 'R12') {
         Focus-Name $id 'src'; Key $id $VK_RIGHT; $null = Settle $id
+        # review 12 (FR-022, US3-3): the focused nested row comes back too
+        Ensure-Expanded $id 'src\app'; Focus-Name $id 'src\app\main.cpp'; $null = Settle $id
         Cmd $id $CM_DETAILED; $null = Settle $id
         $d = Get-Tree $id; $dn = Names $d
         Cmd $id $CM_TREE; $null = Settle $id; Start-Sleep -Milliseconds 800; $null = Settle $id
         $t = Get-Tree $id; $tn = Names $t
-        $ok = $d.H['tmpl'] -eq '2' -and -not ($dn -like '*\*') -and ($tn -like '*src\app*')
-        Check 'R12' 'Detailed is flat; back in Tree the expansion returns' (V $ok) ("detailed {0} | tree {1}" -f $dn, $tn)
+        $ok = $d.H['tmpl'] -eq '2' -and -not ($dn -like '*\*') -and ($tn -like '*src\app*') -and (Focused $t) -ceq 'src\app\main.cpp'
+        Check 'R12' 'Detailed is flat; back in Tree the expansion and the focused row return' (V $ok) ("detailed {0} | tree {1} | focus {2}" -f $dn, $tn, (Focused $t))
     }
     # R13 Backspace on a top-level row re-roots one level up with the old root expanded and focused
     if (& $want 'R13') {
@@ -332,14 +334,16 @@ try {
     }
     # R15 restart: Tree, root and expansion come back; the registry says View Type 2 + Tree 1
     if (& $want 'R15') {
+        # review 12 (SC-004): the focused nested row comes back too
+        Ensure-Expanded $id 'src'; Ensure-Expanded $id 'src\app'; Focus-Name $id 'src\app\main.cpp'; $null = Settle $id
         Stop-Tc $id
         $vt = (Get-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'View Type' -ErrorAction SilentlyContinue).'View Type'
         $tr = (Get-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'Tree' -ErrorAction SilentlyContinue).'Tree'
         $ts = (Get-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'Tree State' -ErrorAction SilentlyContinue).'Tree State'
         $id = Start-Tc $Root; $null = Settle $id; Start-Sleep -Milliseconds 800; $null = Settle $id
         $t = Get-Tree $id
-        $ok = $vt -eq 2 -and $tr -eq 1 -and $ts -like ('1|' + $Root + '*') -and $t.H['tree'] -eq '1' -and ((Names $t) -like '*src\app\main.cpp*')
-        Check 'R15' 'restart: Tree with its expansion; View Type 2 + Tree 1 stored' (V $ok) ("View Type={0} Tree={1} Tree State={2} | {3} | rows {4}" -f $vt, $tr, (Tail $ts 120), $t.Head, (Names $t))
+        $ok = $vt -eq 2 -and $tr -eq 1 -and $ts -like ('1|' + $Root + '*') -and $t.H['tree'] -eq '1' -and ((Names $t) -like '*src\app\main.cpp*') -and (Focused $t) -ceq 'src\app\main.cpp'
+        Check 'R15' 'restart: Tree with its expansion and focused row; View Type 2 + Tree 1 stored' (V $ok) ("View Type={0} Tree={1} Tree State={2} | {3} | focus {5} | rows {4}" -f $vt, $tr, ((@(([string]$ts) -split [regex]::Escape("|") | Where-Object { $_.StartsWith($Root + [char]0x1F) }) -join "") -replace [char]0x1F, "^"), $t.Head, (Names $t), (Focused $t))
     }
     # R16 the information line names the focused row's path relative to the root
     if (& $want 'R16') {
@@ -900,6 +904,24 @@ try {
             $okC = $t3.H['path'] -ceq (P 'cs54\d')
             Check 'R55' 'twins D and d: each its own remembered root; a missing folder below d shortens to d' (V ($okA -and $okB -and $okC)) ("d: root {0} small {1}; D again: big {2}; missing below d: root {3}, messages {4}" -f $t1.H['path'], (RowOf $t1 'foo\small.txt'), (RowOf $t2 'foo\big.txt'), $t3.H['path'], @($s3.Messages).Count)
         }
+        # R58 a selection in one twin comes back on that twin after a tab switch (review 12: the
+        # names were matched without case, so both twins matched and the first one drawn was kept)
+        if (& $want 'R58') {
+            WriteFile (P 'cs54\D\t58.txt') 'D'; WriteFile (P 'cs54\d\t58.txt') 'd'
+            $null = Do-ChangeDir $id $Root; $null = Settle $id
+            Ensure-Expanded $id 'cs54'; Ensure-Expanded $id 'cs54\D'; Ensure-Expanded $id 'cs54\d'
+            $t0 = Get-Tree $id
+            # the twin drawn second: a match of both would keep the first one
+            $pick = if ((RowOf $t0 'cs54\D\t58.txt') -gt (RowOf $t0 'cs54\d\t58.txt')) { 'cs54\D\t58.txt' } else { 'cs54\d\t58.txt' }
+            Focus-Name $id $pick; Key $id $VK_INSERT; $null = Settle $id
+            $before = Selected (Get-Tree $id)
+            Cmd $id $CM_LEFT_NEWTAB; $null = Settle $id
+            Cmd $id $CM_LEFT_PREVTAB; $null = Settle $id
+            $after = Selected (Get-Tree $id)
+            Cmd $id $CM_LEFT_NEXTTAB; $null = Settle $id; Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id
+            $ok = $before -ceq $pick -and $after -ceq $pick
+            Check 'R58' 'a selection in one of twins D and d returns on that twin after a tab switch' (V $ok) ("picked {0}; before {1}; after {2}" -f $pick, $before, $after)
+        }
         $null = Do-ChangeDir $id $Root; $null = Settle $id
         Remove-Fixture-Dir (P 'cs54')
         $null = Do-ChangeDir $id $Root; $null = Settle $id
@@ -978,6 +1000,30 @@ try {
                 Stop-Tc $id
             }
         }
+    }
+    # R59 Alt+Shift+Right stops at the expansion limit (SC-006; review 12: no row reached it): the
+    # limit 100, three folders of 60 files - the folder in which the limit is reached is read whole,
+    # the notice gives the rows added, the third folder is not read
+    if (& $want 'R59') {
+        Stop-Tc $id
+        & reg.exe add "$CfgKey" /v 'Tree Expand Limit' /t REG_DWORD /d 100 /f | Out-Null
+        NewDir (P 'big59')
+        foreach ($k in 1..3) { NewDir (P "big59\f$k"); foreach ($j in 1..60) { WriteFile (P ("big59\f{0}\n{1:D3}.txt" -f $k, $j)) 'x' } }
+        $id = Start-Tc $Root; $null = Settle $id
+        $t0 = Get-Tree $id
+        if ($t0.H['tree'] -ne '1') { Cmd $id $CM_TREE; $null = Settle $id }
+        Focus-Name $id 'big59'
+        # posted: the notice is a modal box the probe has to answer
+        [void][Drv098f]::PostMessageW((Panel-Win $id), $ProbeMsg, [IntPtr]1, [IntPtr]($VK_RIGHT -bor (($M_ALT -bor $M_SHIFT) -shl 16)))
+        $s = Serve $id 20
+        $t = Get-Tree $id
+        $cnt59 = @($t.Rows | Where-Object { $_.Name.StartsWith('big59\') }).Count
+        $msg = Msgs $s
+        $n = if ($msg -match 'stopped after (\d+)') { [int]$matches[1] } else { -1 }
+        $ok = $n -eq $cnt59 -and $cnt59 -ge 100 -and $cnt59 -lt 183
+        Check 'R59' 'Alt+Shift+Right stops at the limit: a folder whole, the notice counts the rows added' (V $ok) ("rows below big59 {0} (of 183), notice {1}" -f $cnt59, (Tail $msg 120))
+        Stop-Tc $id
+        Remove-Fixture-Dir (P 'big59')
     }
     Stop-Tc $id
 }
