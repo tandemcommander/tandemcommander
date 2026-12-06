@@ -20,17 +20,21 @@
 // Header-only and pure (no I/O): the saltests check it.
 //
 
-#include <string>
+#include <wchar.h>
 
 #define SAL_SYNCROOT_CACHE_TTL 60000     // ms the answer "a sync root" stays valid
 #define SAL_SYNCROOT_CACHE_TTL_NO 600000 // ms the answer "no sync root" stays valid
 #define SAL_SYNCROOT_CACHE_SIZE 8        // folders remembered (both panels' roots, a few changes)
+#define SAL_SYNCROOT_CACHE_PATH 280      // WCHARs of a remembered folder (the reader's is MAX_PATH + 10)
 
 struct CSalSyncRootCache
 {
     struct CEntry
     {
-        std::wstring Path; // exactly as asked (another spelling only costs one more query)
+        // exactly as asked (another spelling only costs one more query); a fixed buffer, not a heap
+        // string - a reader thread ended by TerminateThread never runs a thread_local's destructor, and
+        // the Debug leak report at exit would list its blocks (review 24)
+        wchar_t Path[SAL_SYNCROOT_CACHE_PATH] = {};
         BOOL Result = FALSE;
         DWORD Tick = 0;
         BOOL Used = FALSE;
@@ -46,7 +50,7 @@ struct CSalSyncRootCache
         {
             const CEntry& e = Items[i];
             DWORD ttl = e.Result ? SAL_SYNCROOT_CACHE_TTL : SAL_SYNCROOT_CACHE_TTL_NO;
-            if (e.Used && (DWORD)(now - e.Tick) < ttl && e.Path == path)
+            if (e.Used && (DWORD)(now - e.Tick) < ttl && wcscmp(e.Path, path) == 0)
             {
                 *result = e.Result;
                 return TRUE;
@@ -55,12 +59,15 @@ struct CSalSyncRootCache
         return FALSE;
     }
 
-    // remembers the answer for 'path': its own entry is renewed, else the next one is replaced
+    // remembers the answer for 'path': its own entry is renewed, else the next one is replaced; a
+    // folder longer than the buffer is not remembered (asked each time)
     void Store(const wchar_t* path, DWORD now, BOOL result)
     {
+        if (wcslen(path) >= SAL_SYNCROOT_CACHE_PATH)
+            return;
         int slot = -1;
         for (int i = 0; i < SAL_SYNCROOT_CACHE_SIZE && slot < 0; i++)
-            if (Items[i].Used && Items[i].Path == path)
+            if (Items[i].Used && wcscmp(Items[i].Path, path) == 0)
                 slot = i;
         if (slot < 0)
         {
@@ -68,7 +75,7 @@ struct CSalSyncRootCache
             Next = (Next + 1) % SAL_SYNCROOT_CACHE_SIZE;
         }
         CEntry& e = Items[slot];
-        e.Path = path;
+        wcscpy_s(e.Path, path);
         e.Result = result;
         e.Tick = now;
         e.Used = TRUE;

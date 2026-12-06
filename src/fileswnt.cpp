@@ -58,6 +58,41 @@ struct CPanelTreeState
     // by the next refresh; given up by an Esc during that read, a collapse above it or the user's own failed
     // attempt to expand it; another root or leaving the tree keeps them in that root's record
     std::unordered_map<std::string, std::string> Retry;
+    // the maintainer's report (2026-12-06): collapsed folder rows are looked into (TreeProbeFolders) -
+    // one with nothing the tree would show has no expander from the start; the keys looked into since
+    // the last listing (a refresh looks again: a change below the root comes as a refresh), and those
+    // found without a shown item (an answer stays until the folder is looked into again)
+    std::unordered_set<std::string> Probed;
+    std::unordered_set<std::string> ProbedEmpty;
+    std::string ProbeRules;                       // the rules of showing the answers were looked up under (TreeProbeRules)
+    BOOL ProbePosted = FALSE;                     // IDT_TREEPROBE runs (the next slice)
+    BOOL ProbeOff = FALSE;                        // the root's drive answered slowly or failed: not looked into for ProbeOffMs
+    int ProbeDefer = 0;                           // a reveal opens levels: the looking waits until it ends
+    int ProbeCursor = 0;                          // where the last slice stopped in the folders (review 27: no rescan from 0)
+    std::string ProbeDrvRoot;                     // the root ProbeDrvType belongs to
+    UINT ProbeDrvType = 0;                        // MyGetDriveType of ProbeDrvRoot
+    BOOL RecheckPosted = FALSE;                   // IDT_TREEPROBE_EMPTY runs (the "empty" answers looked at again)
+    DWORD RecheckDue = 0;                         // when it fires (TreeProbeRecheckLater)
+    BOOL RecheckBackoff = FALSE;                  // a look of the last recheck was slow: the next one later
+    int RecheckSlowRounds = 0;                    // recheck rounds in a row with a slow look (review 34)
+    BOOL ProbeAllDone = FALSE;                    // every folder row looked into: pass 1 skipped (review 34)
+    int ProbeOffCount = 0;                        // looking went off this many times in a row on this root
+    DWORD ProbeOffMs = 60000;                     // ... and stays off this long (1, 2, 4, 8, 16 min; review 34)
+    int RecheckNext = -1;                         // the row the next recheck round starts at (review 33)
+    DWORD RecheckHeavyAt = 0;                     // when the heavy folders were last looked at (every 5 s)
+    int RecheckHeavyNext = -1;                    // the heavy row the next heavy pass starts at (review 41)
+    BOOL RecheckHeavyPending = FALSE;             // a heavy round was cut: the next round goes on with it (review 40)
+    std::unordered_set<std::string> ProbeUnsure;  // "cannot tell" for a passing reason (a slow read): looked at again at the next listing (review 45)
+    std::unordered_set<std::string> ProbeRetried; // review 47: "cannot tell" keys looked at once more (5 s after) - final until a listing
+    DWORD ProbeUnsureAt = 0;                      // review 47: when the last "cannot tell" for a slow read was given
+    std::unordered_set<std::string> ProbeCapped;  // "cannot tell" off the screen (256 entries read): looked at whole once on the screen (review 45)
+    std::unordered_set<std::string> RecheckHeavy; // "empty" folders full of items the tree hides (review 39)
+    BOOL ProbeStopped = FALSE;                    // the user's Esc stopped the listing: nothing is looked into until the next one
+    int ProbeSlow = 0;                            // looks whose first answer took a slice's length, 10 s apart at most
+    DWORD ProbeSlowAt = 0;                        // the last of them (review 37: unrelated hiccups over hours do not add up)
+    int ProbeLooksSinceOff = 0;                   // looks since looking last went off (or since the root) ...
+    int ProbeSlowSinceOff = 0;                    // ... and the slow ones among them: the time off resets only without
+    DWORD ProbeOffAt = 0;                         // when ProbeOff was set (it expires after ProbeOffMs)
 };
 
 // the key of a listed folder in the tree's sets: its exact spelling (review 7: the folded identity
@@ -381,11 +416,13 @@ BOOL CFilesWindow::TreeMayExpand(int item)
     CFileData* f = &Dirs->At(item);
     if (TreeIsUpDir(f))
         return FALSE;
-    if (Tree != NULL && (!Tree->KnownEmpty.empty() || !Tree->Cycles.empty()))
+    if (Tree != NULL && (!Tree->KnownEmpty.empty() || !Tree->Cycles.empty() || !Tree->ProbedEmpty.empty()))
     {
         std::string key = TreeKey(f->Name, f->NameLen);
         if (Tree->KnownEmpty.find(key) != Tree->KnownEmpty.end())
             return FALSE; // FR-007: no expander on a folder known to be empty
+        if (!TreeIsExpanded(f) && Tree->ProbedEmpty.find(key) != Tree->ProbedEmpty.end())
+            return FALSE; // FR-007: looked into while collapsed - nothing the tree would show
         if (Tree->Cycles.find(key) != Tree->Cycles.end())
             return FALSE; // FR-015: it leads back to an ancestor
     }
@@ -743,6 +780,106 @@ public:
     static void ResetStopped() { TreeReadCancelled = FALSE; }
 };
 
+// whether the tree shows a listed entry (not "." / ".."): the rules of the root's listing
+// (ReadDirectory) - hidden/system, the panel's filter, the tree's exclusion; '*extInName' = its extension
+static BOOL TreeEntryShown(CFilesWindow* w, const WIN32_FIND_DATA* fd, const char* nameU8, int len, const char** extInName)
+{
+    BOOL isDir = (fd->dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    *extInName = nameU8 + len;
+    if (len == 0 || (isDir && ((len == 1 && nameU8[0] == '.') || (len == 2 && nameU8[0] == '.' && nameU8[1] == '.'))))
+        return FALSE;
+    if (Configuration.NotHiddenSystemFiles && !TreeIsPlaceholder(fd) &&
+        (fd->dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)))
+        return FALSE;
+    {
+        const char* s = nameU8 + len;
+        while (--s >= nameU8 && *s != '.')
+            ;
+        if (s >= nameU8)
+            *extInName = s + 1; // ".cvspass" in Windows is an extension
+    }
+    if (w->FilterEnabled && !isDir && !w->Filter.AgreeMasks(nameU8, *extInName))
+        return FALSE;
+    if (w->TreeNameExcluded(nameU8, len, isDir))
+        return FALSE;
+    return TRUE;
+}
+
+// the maintainer's report (2026-12-06): a collapsed folder with nothing the tree would show gets no
+// expander from the start (before, the chevron vanished only when the user opened it). 1 = it holds
+// an item the tree shows (also one too deep to list: its expansion marks the folder), 0 = none,
+// -1 = cannot tell (an error: the chevron stays, an expansion shows why; also a folder of more than
+// TREE_PROBE_MAX_ENTRIES entries none of which is shown - review 27: one look never reads a huge folder).
+// '*firstMs' = how long the first answer of the folder took (a slow drive, not a big folder)
+#define TREE_PROBE_MAX_ENTRIES 2000
+static int TreeFolderHasShownItem(CFilesWindow* w, const char* rel, int relLen, DWORD* err, DWORD* firstMs,
+                                  int* entries = NULL, int maxEntries = TREE_PROBE_MAX_ENTRIES)
+{
+    *err = NO_ERROR;
+    *firstMs = 0;
+    if (entries != NULL)
+        *entries = 0;
+    char path[SAL_MAX_PATH_UTF8 + 4];
+    if (!TreeFullPath(w->GetPath(), rel, relLen, path, SAL_MAX_PATH_UTF8 - 2))
+    {
+        *err = ERROR_FILENAME_EXCED_RANGE;
+        return -1;
+    }
+    int pl = (int)strlen(path);
+    if (pl > 0 && path[pl - 1] != '\\')
+        path[pl++] = '\\';
+    path[pl++] = '*';
+    path[pl] = 0;
+    WIN32_FIND_DATAW fdw;
+    DWORD t0 = GetTickCount();
+    HANDLE search = SalFindFirstFile(path, &fdw);
+    DWORD firstErr = search == INVALID_HANDLE_VALUE ? GetLastError() : NO_ERROR;
+    *firstMs = GetTickCount() - t0;
+    if (search == INVALID_HANDLE_VALUE)
+    {
+        if (firstErr == ERROR_FILE_NOT_FOUND || firstErr == ERROR_NO_MORE_FILES)
+            return 0;
+        *err = firstErr;
+        return -1;
+    }
+    WIN32_FIND_DATA fd;
+    char nameU8[3 * MAX_PATH + 4];
+    char dosNameU8[3 * 14 + 2];
+    int result = 0;
+    int seen = 0;
+    BOOL capped = FALSE;
+    do
+    {
+        SalConvertFindDataW(&fdw, &fd, nameU8, sizeof(nameU8), dosNameU8, sizeof(dosNameU8));
+        const char* ext;
+        if (TreeEntryShown(w, &fd, nameU8, (int)strlen(nameU8), &ext))
+        {
+            result = 1;
+            break;
+        }
+        if (++seen >= maxEntries)
+        {
+            capped = TRUE; // many entries, none shown so far: cannot tell cheaply
+            break;
+        }
+    } while (SalFindNextFile(search, &fdw));
+    if (entries != NULL)
+        *entries = seen;
+    DWORD endErr = result == 0 && !capped ? GetLastError() : NO_ERROR;
+    if (capped)
+    {
+        HANDLES(FindClose(search));
+        return -1;
+    }
+    HANDLES(FindClose(search));
+    if (result == 0 && endErr != NO_ERROR && endErr != ERROR_NO_MORE_FILES)
+    {
+        *err = endErr;
+        return -1; // the listing broke off: not known to be empty
+    }
+    return result;
+}
+
 static BOOL TreeReadFolderItems(CFilesWindow* w, const char* rel, int relLen, CIconSizeEnum iconSize,
                                 std::vector<std::string>* iconNames, int* added, DWORD* err)
 {
@@ -823,23 +960,8 @@ static BOOL TreeReadFolderItems(CFilesWindow* w, const char* rel, int relLen, CI
         SalConvertFindDataW(&fdw, &fd, nameU8, sizeof(nameU8), dosNameU8, sizeof(dosNameU8));
         int len = (int)strlen(nameU8);
         BOOL isDir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-        if (len == 0 || (isDir && ((len == 1 && nameU8[0] == '.') || (len == 2 && nameU8[0] == '.' && nameU8[1] == '.'))))
-            continue;
-        // the rules of the root's listing (ReadDirectory): hidden/system, the filter, exclusion
-        if (Configuration.NotHiddenSystemFiles && !TreeIsPlaceholder(&fd) &&
-            (fd.dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)))
-            continue;
-        const char* extInName = nameU8 + len;
-        {
-            const char* s = nameU8 + len;
-            while (--s >= nameU8 && *s != '.')
-                ;
-            if (s >= nameU8)
-                extInName = s + 1; // ".cvspass" in Windows is an extension
-        }
-        if (w->FilterEnabled && !isDir && !w->Filter.AgreeMasks(nameU8, extInName))
-            continue;
-        if (w->TreeNameExcluded(nameU8, len, isDir))
+        const char* extInName;
+        if (!TreeEntryShown(w, &fd, nameU8, len, &extInName))
             continue;
 
         // a row's relative name stays as short as a classic listing's name (below SAL_FIND_NAME_U8, the
@@ -1052,6 +1174,13 @@ static void TreeNoteListed(CPanelTreeState* st, const char* rel, int relLen, BOO
         st->KnownEmpty.insert(key);
     else
         st->KnownEmpty.erase(key);
+    if (ok || err != ERROR_CANCELLED)
+    {
+        st->ProbedEmpty.erase(key);  // review 27/29: listed (or failed: its mark shows) - an old "empty" answer is gone
+        st->RecheckHeavy.erase(key); // review 45
+        st->ProbeCapped.erase(key);  // review 47
+        st->ProbeUnsure.erase(key);
+    }
 }
 
 // a link folder whose target is one of its ancestors (or the root) would expand forever
@@ -1078,25 +1207,694 @@ static BOOL TreeIsCycle(CFilesWindow* w, const char* rel, int relLen)
     }
 }
 
+// the maintainer's report (2026-12-06): every collapsed folder row is looked into (TreeFolderHasShownItem)
+// - one with nothing the tree would show gets no expander from the start. New rows are looked into in
+// slices of TREE_PROBE_SLICE_MS (the shown rows first; a slice continues by the timer IDT_TREEPROBE,
+// below the user's input in the queue). An answer stays while the root and the rules of showing stay
+// (review 29: a refresh does not look into every folder again): a folder answered "has items" keeps
+// its chevron even when it is emptied later (the old rule - never a false "empty"); the folders
+// answered "empty" are looked into again every TREE_PROBE_RECHECK_MS (IDT_TREEPROBE_EMPTY, in slices) -
+// a file created in one brings its chevron back. Neither a watch of the root alone (measured: it does
+// not report a file created in a subfolder) nor a folder's time in its parent's listing (updated lazily,
+// measured) could tell. Only on a local volume (fixed, removable, RAM disk): a share or a CD answers
+// late or hangs - there the chevron stays until the folder is opened (FR-007). A drive that answers
+// slowly or with a device error is not looked into for 1, 2, 4 ... 16 minutes (ProbeOffMs; a full round
+// of looks resets it), and every answer is dropped then.
+// Not looked into: links (their target may be anywhere) and folders below a link the user expanded,
+// folders unreadable, retried, leading to an ancestor, cloud placeholders whose content is not local
+// (listing may download). Nothing is looked into during the snooper's suspend mode (a file operation
+// works on the tree) or while a listing is read (a box of ReadDirectory runs a modal loop).
+#define TREE_PROBE_SLICE_MS 50
+#define TREE_PROBE_SLOW_MS 300
+#define TREE_PROBE_RECHECK_MS 1000
+#define TREE_PROBE_HEAVY_ENTRIES 64      // a folder "empty" with this many hidden items: rechecked every 5 s
+#define TREE_PROBE_OFFSCREEN_ENTRIES 256 // a folder off the screen is read this far (review 45)
+#define TREE_PROBE_RECHECK_SLOW_MS 5000  // after a slow look of a recheck (review 32)
+
+// what decides whether an item is shown: answers looked up under other rules are dropped
+static std::string TreeProbeRules(CFilesWindow* w)
+{
+    std::string r;
+    r += Configuration.NotHiddenSystemFiles ? '1' : '0';
+    r += w->FilterEnabled ? '1' : '0';
+    if (w->FilterEnabled)
+        r += w->Filter.GetMasksString();
+    r += '\x1F';
+    r += TreeMasksHide() ? '1' : '0';
+    if (TreeMasksHide())
+        r += Configuration.TreeExcludeMasks.GetMasksString();
+    return r;
+}
+
+// drops every answer (the chevrons come back): the rules changed, or the answers cannot be renewed
+static void TreeProbeDropAnswers(CFilesWindow* w, CPanelTreeState* st)
+{
+    st->Probed.clear();
+    st->ProbeAllDone = FALSE;
+    st->ProbeCursor = 0;
+    // review 36: always - an answer erased by the look that turned looking off is not painted yet
+    if (w->ListBox != NULL && w->IsTreeActive())
+        InvalidateRect(w->ListBox->HWindow, NULL, FALSE);
+    st->ProbedEmpty.clear();
+    st->RecheckHeavy.clear();
+    st->ProbeUnsure.clear();
+    st->ProbeRetried.clear();
+    st->ProbeCapped.clear();
+    st->RecheckHeavyNext = -1; // review 43
+    st->RecheckHeavyPending = FALSE;
+}
+
+// the answers belong to the rules of showing now (review 27: also when nothing is looked into)
+void CFilesWindow::TreeProbeCheckRules()
+{
+    if (Tree == NULL)
+        return;
+    std::string rules = TreeProbeRules(this);
+    if (rules != Tree->ProbeRules)
+    {
+        Tree->ProbeRules = rules; // hidden files shown, a filter or the masks changed
+        TreeProbeDropAnswers(this, Tree);
+    }
+}
+
+// no answer stays, no slice runs on (the user stopped a listing, looking in was turned off)
+void CFilesWindow::TreeProbeStop()
+{
+    if (Tree == NULL)
+        return;
+    Tree->RecheckSlowRounds = 0; // review 35: no count carried over
+    Tree->RecheckNext = -1;
+    Tree->RecheckHeavyNext = -1; // review 42
+    Tree->RecheckHeavyPending = FALSE;
+    if (Tree->ProbePosted)
+    {
+        KillTimer(HWindow, IDT_TREEPROBE);
+        Tree->ProbePosted = FALSE;
+    }
+    if (Tree->RecheckPosted)
+    {
+        KillTimer(HWindow, IDT_TREEPROBE_EMPTY);
+        Tree->RecheckPosted = FALSE;
+    }
+    TreeProbeDropAnswers(this, Tree);
+}
+
+// review 28: a folder below a link the user expanded (FR-015) - its target may be a share: not looked into
+static BOOL TreeBelowExplicitLink(CPanelTreeState* st, const char* name, int len)
+{
+    if (st->ExplicitLinks.empty())
+        return FALSE;
+    int pl = SalTreeParentLen(name, len);
+    while (pl > 0)
+    {
+        if (st->ExplicitLinks.find(TreeKey(name, pl)) != st->ExplicitLinks.end())
+            return TRUE;
+        pl = SalTreeParentLen(name, pl);
+    }
+    return FALSE;
+}
+
+// a device error of the drive (not of one folder): looking in is turned off for the root
+static BOOL TreeProbeDeviceError(DWORD err)
+{
+    switch (err)
+    {
+    case ERROR_NOT_READY:
+    case ERROR_DEVICE_NOT_CONNECTED:
+    case ERROR_IO_DEVICE:
+    case ERROR_CRC:
+    case ERROR_SEM_TIMEOUT:
+    case ERROR_GEN_FAILURE:
+    case ERROR_DEV_NOT_EXIST:
+    case ERROR_NO_MEDIA_IN_DRIVE:
+    case ERROR_MEDIA_CHANGED:
+    case ERROR_UNRECOGNIZED_VOLUME:
+    case ERROR_FILE_CORRUPT:
+    case ERROR_DISK_CORRUPT:
+        return TRUE;
+    }
+    return FALSE;
+}
+
+// whether the folders of this tree may be looked into now; FALSE with '*later' = not now, try again
+// soon (a file operation, a listing being read, a reveal opening levels)
+BOOL CFilesWindow::TreeProbeAllowed(BOOL* later, BOOL inListing)
+{
+    *later = FALSE;
+    if (Tree == NULL && IsTreeActive() && Is(ptDisk))
+        TreeStateOf(this); // review 31: the first Alt+1 of the panel looks in before its first paint
+    if (Tree == NULL)
+        return FALSE;
+    if (!IsTreeActive() || !Is(ptDisk))
+    {
+        if (!Tree->ProbedEmpty.empty())
+            TreeProbeStop(); // review 30: no "empty" answer stays that nothing renews
+        return FALSE;
+    }
+    CPanelTreeState* st = Tree;
+    TreeProbeCheckRules();
+    // review 30: a slow moment (a disk spinning up after sleep) turns looking off for a minute only
+    if (st->ProbeOff)
+    {
+        DWORD offFor = GetTickCount() - st->ProbeOffAt; // review 32: read once (no wrap below)
+        if (offFor >= st->ProbeOffMs)
+        {
+            st->ProbeOff = FALSE;
+            st->ProbeSlow = 0;
+        }
+        else
+        {
+            // review 31: looking in comes back after the minute even when no listing comes
+            TreeProbeRecheckLater(st->ProbeOffMs - offFor + 100);
+            return FALSE;
+        }
+    }
+    if (st->ProbeStopped)
+        return FALSE;
+    // review 30: the call at the end of the listing itself (arrays complete, no box open) is not held;
+    // review 31: the depth is this panel's (a box of the other panel's listing does not hold this one)
+    if (st->ProbeDefer > 0 || SnooperSuspended > 0 || TreeListingDepth > (inListing ? 1 : 0))
+    {
+        *later = TRUE; // review 29: never inside a file operation or a listing
+        return FALSE;
+    }
+    // the drive's kind once per listing (review 27: MyGetDriveType follows reparse points)
+    if (st->ProbeDrvRoot != GetPath())
+    {
+        st->ProbeDrvRoot = GetPath();
+        st->ProbeDrvType = MyGetDriveType(GetPath());
+    }
+    if (st->ProbeDrvType != DRIVE_FIXED && st->ProbeDrvType != DRIVE_REMOVABLE && st->ProbeDrvType != DRIVE_RAMDISK)
+    {
+        if (!st->Probed.empty() || !st->ProbedEmpty.empty())
+            TreeProbeStop(); // review 29: the same root became a share (a letter mapped again)
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// the rows a screen of the panel shows (at least 200; a tall panel shows more - review 32)
+static int TreeProbeScreenRows(CFilesWindow* w)
+{
+    int rows = w->ListBox != NULL ? w->ListBox->GetEntireItemsInColumn() + 2 : 0;
+    return max(200, rows);
+}
+
+// looking in is turned off: a drive slow again after its time off stays off longer each time (review 34:
+// a dying stick does not freeze the panel once a minute); a full round of fast looks resets it
+static void TreeProbeGoOff(CPanelTreeState* st)
+{
+    st->ProbeOff = TRUE;
+    st->ProbeOffAt = GetTickCount();
+    st->ProbeSlow = 0;
+    st->ProbeOffCount++;
+    st->ProbeLooksSinceOff = 0;
+    st->ProbeSlowSinceOff = 0;
+    st->ProbeOffMs = 60000u << min(st->ProbeOffCount - 1, 4);
+}
+
+// looks into one collapsed folder row and keeps the answer; FALSE = looking in was turned off
+static BOOL TreeProbeLook(CFilesWindow* w, CPanelTreeState* st, CFileData* d, const std::string& key, BOOL* changed,
+                          BOOL recheck = FALSE, BOOL offScreen = FALSE)
+{
+    st->Probed.insert(key);
+    int has = -1;
+    if (!TreeIsLinkFolder(w, d) && st->Cycles.find(key) == st->Cycles.end() &&
+        st->Unreadable.find(key) == st->Unreadable.end() && st->Retry.find(key) == st->Retry.end() &&
+        (d->Attr & (FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_OPEN | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS)) == 0 &&
+        !TreeBelowExplicitLink(st, d->Name, d->NameLen))
+    {
+        DWORD err = NO_ERROR;
+        DWORD firstMs = 0;
+        int entries = 0;
+        DWORD lookStart = GetTickCount();
+        // review 45: a folder off the screen is read up to TREE_PROBE_OFFSCREEN_ENTRIES (thousands of heavy
+        // folders on a cold disk do not keep the panel busy for minutes); more = looked at whole on the screen
+        int cap = offScreen ? TREE_PROBE_OFFSCREEN_ENTRIES : TREE_PROBE_MAX_ENTRIES;
+        has = TreeFolderHasShownItem(w, d->Name, d->NameLen, &err, &firstMs, &entries, cap);
+        if (offScreen && has < 0 && err == NO_ERROR && entries >= cap)
+            st->ProbeCapped.insert(key);
+        else
+            st->ProbeCapped.erase(key); // review 47: a final answer (or a whole read)
+        DWORD readMs = GetTickCount() - lookStart;
+        // review 44: a folder "empty" only after reading a slice's length of items the tree hides cannot
+        // be told cheaply - answered "cannot tell" (it keeps its chevron, the old rule) and not looked at
+        // again; the other folders are not paced or turned off because of it
+        // review 45: in a recheck against half a slice (pass B's share); a passing slowness (a cold cache)
+        // is not for ever - looked at again at the next listing (ProbeUnsure)
+        if (has == 0 && entries >= TREE_PROBE_HEAVY_ENTRIES && readMs >= TREE_PROBE_SLICE_MS / 2)
+        {
+            has = -1;
+            st->ProbeUnsure.insert(key);
+            st->ProbeUnsureAt = GetTickCount();
+        }
+        // review 43: another look again that reads for a slice's length sets the pace like a slow first
+        // answer (two such rounds - every 5 s, three - looking goes off); review 44: it also keeps the
+        // time off from resetting (the escalation)
+        else if (readMs >= TREE_PROBE_SLICE_MS)
+        {
+            if (recheck)
+                st->RecheckBackoff = TRUE;
+            st->ProbeSlowSinceOff++;
+        }
+        // review 39: a folder "empty" for the tree but full of items it hides (a filter over a photo
+        // archive) costs a whole read - looked at again every 5 s only (pass B)
+        if (has == 0 && entries >= TREE_PROBE_HEAVY_ENTRIES)
+            st->RecheckHeavy.insert(key);
+        else
+            st->RecheckHeavy.erase(key);
+        if (recheck && firstMs >= TREE_PROBE_SLICE_MS && firstMs < TREE_PROBE_SLOW_MS && !(has < 0 && TreeProbeDeviceError(err)))
+        {
+            // review 32: a folder looked at again answers slowly (a loaded machine, a slow drive): the
+            // answer stays, the round ends and the next one comes later (TREE_PROBE_RECHECK_SLOW_MS) -
+            // never every chevron back for a minute because of one hiccup
+            st->RecheckBackoff = TRUE;
+            if (has != 0 && st->ProbedEmpty.erase(key) > 0)
+                *changed = TRUE; // review 33: a slow answer is still an answer
+            return FALSE;
+        }
+        // review 28/38: a slow drive is one slow answer of 300 ms, or three of a slice's length within
+        // 10 s of each other, across listings (a virtual drive reported as fixed); a device error - off for a while
+        st->ProbeLooksSinceOff++;
+        if (firstMs >= TREE_PROBE_SLICE_MS)
+        {
+            DWORD now = GetTickCount();
+            if (now - st->ProbeSlowAt > 10000)
+                st->ProbeSlow = 0; // review 37: three slow looks in one burst, not over hours
+            st->ProbeSlow++;
+            st->ProbeSlowAt = now;
+            st->ProbeSlowSinceOff++;
+        }
+        if (firstMs >= TREE_PROBE_SLOW_MS || st->ProbeSlow >= 3 || has < 0 && TreeProbeDeviceError(err))
+        {
+            TreeProbeGoOff(st);
+            return FALSE;
+        }
+    }
+    if (has == 0)
+    {
+        if (st->ProbedEmpty.insert(key).second)
+            *changed = TRUE;
+    }
+    else if (st->ProbedEmpty.erase(key) > 0)
+        *changed = TRUE;
+    return TRUE;
+}
+
+// the rows not looked into yet (new rows: a listing, an expansion, another root)
+void CFilesWindow::TreeProbeFolders(BOOL shownFirst, BOOL inListing, int focusItem)
+{
+    BOOL later;
+    if (!TreeProbeAllowed(&later, inListing))
+    {
+        if (later)
+            TreeProbeLater(SnooperSuspended > 0 ? 500 : 100); // review 39: a file operation may last
+        return;
+    }
+    CPanelTreeState* st = Tree;
+    // rule 244: during a quick search Dirs is the filtered view - every folder of the full listing is
+    // looked into (read only), so none keeps an old answer when the search ends
+    CFilesArray* all = QFActive && QFFullDirs != NULL ? QFFullDirs : Dirs;
+    DWORD start = GetTickCount();
+    BOOL changed = FALSE;
+    BOOL more = FALSE;
+    int looked = 0;
+    int total = Dirs->Count + Files->Count;
+    int screen = TreeProbeScreenRows(this);
+    int top = ListBox != NULL ? ListBox->GetTopIndex() : 0;
+    if (top < 0 || top >= total)
+        top = 0; // review 32: another view's top (Icons: a pixel offset)
+    // review 32: the screen may be scrolled to the focus by the paint that follows - the page around
+    // the focused row is looked into too
+    if (focusItem < 0)
+        focusItem = FocusedIndex; // review 33: a relayout passes the focus its paint will show
+    // review 34: not for a listing (no pass -1; the row map would be built only to be thrown away)
+    int focusRow = shownFirst && focusItem >= 0 && focusItem < total ? TreeRowOfItem(focusItem) : -1;
+    // the rows from the top one (a screen) and around the focus, then every folder from where the last
+    // slice stopped
+    for (int pass = shownFirst ? -1 : 1; pass < 2 && !more && !st->ProbeOff; pass++)
+    {
+        if (pass == -1 && focusRow < 0 || pass == 1 && st->ProbeAllDone)
+            continue; // review 33: otherwise always - the top may be another view's (a pixel offset that
+                      // passed the clamp); rows looked at already are skipped
+        CFilesArray* arr = pass <= 0 ? Dirs : all;
+        int from0 = pass == -1 ? max(0, focusRow - screen) : top;
+        int n = pass == -1 ? min(total, focusRow + screen) - from0 : pass == 0 ? min(total, top + screen) - top
+                                                                               : arr->Count;
+        int first = pass <= 0 ? from0 : (arr->Count > 0 ? st->ProbeCursor % arr->Count : 0);
+        for (int step = 0; step < n; step++)
+        {
+            int k = pass <= 0 ? first + step : (first + step) % arr->Count;
+            int item = pass <= 0 ? TreeItemOfRow(k) : k;
+            if (item < 0 || item >= arr->Count)
+                continue;
+            CFileData* d = &arr->At(item);
+            if (TreeIsUpDir(d) || TreeIsExpanded(d))
+                continue;
+            std::string key = TreeKey(d->Name, d->NameLen);
+            // review 45: a folder capped off the screen is looked at whole once it is shown
+            if (st->Probed.find(key) != st->Probed.end() &&
+                !(pass <= 0 && st->ProbeCapped.find(key) != st->ProbeCapped.end()))
+                continue;
+            if (looked > 0 && GetTickCount() - start >= TREE_PROBE_SLICE_MS) // review 36: progress in every slice
+            {
+                more = TRUE; // the next slice goes on (the timer)
+                if (pass == 1)
+                    st->ProbeCursor = k;
+                break;
+            }
+            looked++;
+            if (pass <= 0)
+                st->ProbeCapped.erase(key); // review 46: only when it is really looked at
+            if (!TreeProbeLook(this, st, d, key, &changed, FALSE, pass == 1))
+                break;
+        }
+    }
+    if (!more && !st->ProbeOff)
+    {
+        st->ProbeAllDone = TRUE; // review 34: until rows are added or an answer is forgotten
+        // review 37: and only after fast looks were made since looking came back (a listing that finds
+        // everything looked into is no proof the drive recovered)
+        if (st->ProbeSlowSinceOff == 0 && st->ProbeLooksSinceOff > 0 && st->RecheckSlowRounds == 0)
+        {
+            st->ProbeOffCount = 0; // a full round of fast looks (review 36: not one with slow looks)
+            st->ProbeOffMs = 60000;
+        }
+    }
+    if (st->ProbeOff)
+    {
+        TreeProbeStop();                             // review 27: no answer stays that could not be renewed (the old rule)
+        TreeProbeRecheckLater(st->ProbeOffMs + 100); // review 30: looking in comes back after the minute
+        return;
+    }
+    if (changed && ListBox != NULL)
+        InvalidateRect(ListBox->HWindow, NULL, FALSE); // the expanders
+    if (more)
+        TreeProbeLater(10);
+    else if (!shownFirst && !st->ProbeCapped.empty() && !st->ProbeOff)
+        TreeProbeLater(10);                                                               // review 45: a listing's pass capped folders that may be on the screen -
+                                                                                          // the next slice (after the sort and the paint) looks at those whole
+    if (!st->ProbedEmpty.empty() || !st->ProbeCapped.empty() || !st->ProbeUnsure.empty()) // reviews 46/47
+        TreeProbeRecheckLater(TREE_PROBE_RECHECK_MS);
+}
+
+// the folders answered "empty" are looked into again - review 30: only the rows on the screen (about a
+// page from the top row; a row scrolled into view is looked at by the next round), not while the main
+// window is minimised; after looking in was off for a minute, the rows are looked into again
+void CFilesWindow::TreeProbeRecheck()
+{
+    KillTimer(HWindow, IDT_TREEPROBE_EMPTY);
+    if (Tree == NULL)
+        return;
+    Tree->RecheckPosted = FALSE;
+    BOOL later;
+    if (!TreeProbeAllowed(&later, FALSE))
+    {
+        if (later)
+            TreeProbeRecheckLater(500);
+        return;
+    }
+    CPanelTreeState* st = Tree;
+    if (st->Probed.empty())
+    {
+        TreeProbeFolders(TRUE, FALSE); // back after a minute off (or every answer dropped); it arms
+        return;                        // the slices and the recheck (review 33: no second look now)
+    }
+    if (st->ProbedEmpty.empty() && st->ProbeCapped.empty() && st->ProbeUnsure.empty())
+        return;
+    if (MainWindow != NULL && MainWindow->HWindow != NULL && IsIconic(MainWindow->HWindow))
+    {
+        TreeProbeRecheckLater(TREE_PROBE_RECHECK_MS); // nothing to see: nothing looked into
+        return;
+    }
+    DWORD start = GetTickCount();
+    BOOL changed = FALSE;
+    st->RecheckBackoff = FALSE;
+    int total = Dirs->Count + Files->Count;
+    int top = ListBox != NULL ? ListBox->GetTopIndex() : 0;
+    int end = min(total, top + TreeProbeScreenRows(this));
+    // review 33: a round starts where the last one stopped (a slow row or the slice's end), so a slow
+    // row at the top never keeps the rows below it from being looked at again
+    // review 43: both passes go over the rows really on the screen (a row scrolled into view is looked
+    // at by the next round), not the 200 rows a first look covers
+    int span = ListBox != NULL ? min(end - top, ListBox->GetEntireItemsInColumn() + 2) : end - top;
+    end = top + span;
+    // review 47: a folder "cannot tell" for one slow read (a cold cache) on the screen is looked at once
+    // more 5 s later (a slice's pass 0 takes a folder not in Probed); slow again - final until a listing
+    if (!st->ProbeUnsure.empty() && !st->ProbeOff && GetTickCount() - st->ProbeUnsureAt >= TREE_PROBE_RECHECK_SLOW_MS)
+    {
+        BOOL any = FALSE;
+        for (int r = top; r < end; r++)
+        {
+            int item = TreeItemOfRow(r);
+            if (item < 0 || item >= Dirs->Count)
+                continue;
+            CFileData* d = &Dirs->At(item);
+            if (TreeIsUpDir(d) || TreeIsExpanded(d))
+                continue;
+            std::string key = TreeKey(d->Name, d->NameLen);
+            if (st->ProbeUnsure.find(key) != st->ProbeUnsure.end() && st->ProbeRetried.insert(key).second)
+            {
+                st->ProbeUnsure.erase(key);
+                st->Probed.erase(key);
+                st->ProbeAllDone = FALSE;
+                any = TRUE;
+            }
+        }
+        if (any)
+            TreeProbeLater(10);
+    }
+    // review 46: a folder read only in part off the screen (ProbeCapped) that is now on the screen -
+    // a slice looks at it whole (its passes -1/0 take capped folders)
+    if (!st->ProbeCapped.empty() && !st->ProbePosted && !st->ProbeOff)
+    {
+        for (int r = top; r < end; r++)
+        {
+            int item = TreeItemOfRow(r);
+            if (item < 0 || item >= Dirs->Count)
+                continue;
+            CFileData* d = &Dirs->At(item);
+            if (TreeIsUpDir(d) || TreeIsExpanded(d))
+                continue;
+            if (st->ProbeCapped.find(TreeKey(d->Name, d->NameLen)) != st->ProbeCapped.end())
+            {
+                TreeProbeLater(10);
+                break;
+            }
+        }
+    }
+    // review 42: a heavy pass due takes half the slice, the cheap rows the other half
+    BOOL heavyDue = !st->RecheckHeavy.empty() &&
+                    (st->RecheckHeavyPending || GetTickCount() - st->RecheckHeavyAt >= TREE_PROBE_RECHECK_SLOW_MS);
+    DWORD budgetA = heavyDue ? TREE_PROBE_SLICE_MS / 2 : TREE_PROBE_SLICE_MS;
+    // pass A - the folders "empty" that are cheap to read, from where the last round stopped; at least
+    // one look (review 41: a row map rebuilt first may take the time)
+    int looked = 0;
+    int off = st->RecheckNext > top && st->RecheckNext < end ? st->RecheckNext - top : 0;
+    st->RecheckNext = -1;
+    BOOL slowCut = FALSE;
+    for (int s = 0; s < span; s++)
+    {
+        int r = top + (off + s) % span;
+        int item = TreeItemOfRow(r);
+        if (item < 0 || item >= Dirs->Count)
+            continue;
+        CFileData* d = &Dirs->At(item);
+        if (TreeIsUpDir(d))
+            continue;
+        std::string key = TreeKey(d->Name, d->NameLen);
+        if (st->ProbedEmpty.find(key) == st->ProbedEmpty.end() || TreeIsExpanded(d) ||
+            st->RecheckHeavy.find(key) != st->RecheckHeavy.end())
+            continue;
+        if (looked > 0 && GetTickCount() - start >= budgetA)
+        {
+            st->RecheckNext = r; // the rest in the next round
+            break;
+        }
+        looked++;
+        if (!TreeProbeLook(this, st, d, key, &changed, TRUE))
+        {
+            st->RecheckNext = r + 1; // a slow row goes last next time
+            slowCut = TRUE;
+            break;
+        }
+    }
+    // pass B (reviews 39-42) - the folders "empty" but full of items the tree hides, only the rows
+    // really on the screen, from their own cursor forwards (never wrapping: a pass gets through at the
+    // last visible row), at least one look; a pass that gets through sets the next one 5 s later. Not
+    // after a slow look (the drive's pace rules) - a pass A cut by the clock does not hold it back.
+    if (heavyDue && !slowCut && !st->ProbeOff)
+    {
+        DWORD startB = GetTickCount();
+        DWORD budgetB = TREE_PROBE_SLICE_MS - min((DWORD)TREE_PROBE_SLICE_MS, startB - start);
+        int vis = span;
+        // review 43: a pass whose last look was the last row (slow) gets through (from == vis)
+        int from = st->RecheckHeavyNext > top && st->RecheckHeavyNext <= top + vis ? st->RecheckHeavyNext - top : 0;
+        st->RecheckHeavyNext = -1;
+        int hlooked = 0;
+        BOOL hcut = FALSE;
+        for (int s = from; s < vis; s++)
+        {
+            int r = top + s;
+            int item = TreeItemOfRow(r);
+            if (item < 0 || item >= Dirs->Count)
+                continue;
+            CFileData* d = &Dirs->At(item);
+            if (TreeIsUpDir(d))
+                continue;
+            std::string key = TreeKey(d->Name, d->NameLen);
+            if (st->RecheckHeavy.find(key) == st->RecheckHeavy.end() ||
+                st->ProbedEmpty.find(key) == st->ProbedEmpty.end() || TreeIsExpanded(d))
+                continue;
+            if (hlooked > 0 && GetTickCount() - startB >= budgetB)
+            {
+                st->RecheckHeavyNext = r;
+                hcut = TRUE;
+                break;
+            }
+            hlooked++;
+            if (!TreeProbeLook(this, st, d, key, &changed, TRUE))
+            {
+                st->RecheckHeavyNext = r + 1;
+                hcut = TRUE;
+                break;
+            }
+        }
+        st->RecheckHeavyPending = hcut;
+        if (!hcut)
+            st->RecheckHeavyAt = GetTickCount(); // the next heavy pass 5 s after this one got through
+    }
+    // review 34: one slow round keeps the second's pace (the slice cuts it); two in a row back off;
+    // review 35: three in a row (about 6 s) are a slow drive - looking goes off, the chevrons come back
+    st->RecheckSlowRounds = st->RecheckBackoff ? st->RecheckSlowRounds + 1 : 0;
+    if (st->RecheckSlowRounds >= 3 && !st->ProbeOff)
+        TreeProbeGoOff(st);
+    if (st->ProbeOff)
+    {
+        TreeProbeStop();
+        TreeProbeRecheckLater(st->ProbeOffMs + 100);
+        return;
+    }
+    if (changed && ListBox != NULL)
+        InvalidateRect(ListBox->HWindow, NULL, FALSE);                                    // the expanders
+    if (!st->ProbedEmpty.empty() || !st->ProbeCapped.empty() || !st->ProbeUnsure.empty()) // reviews 46/47
+        TreeProbeRecheckLater(st->RecheckSlowRounds >= 2 ? TREE_PROBE_RECHECK_SLOW_MS : TREE_PROBE_RECHECK_MS);
+}
+
+// review 30: the answers of folders that are no longer rows of the listing are forgotten (a folder
+// deleted and created again empty under the same name is looked into anew)
+static void TreeProbePrune(CFilesWindow* w, CPanelTreeState* st)
+{
+    if (st->Probed.empty() && st->ProbedEmpty.empty() && st->ProbeCapped.empty() && st->ProbeUnsure.empty())
+        return;
+    std::unordered_set<std::string> rows;
+    rows.reserve(w->Dirs->Count);
+    for (int i = 0; i < w->Dirs->Count; i++)
+        rows.insert(TreeKey(w->Dirs->At(i).Name, w->Dirs->At(i).NameLen));
+    for (auto it = st->Probed.begin(); it != st->Probed.end();)
+    {
+        if (rows.find(*it) == rows.end())
+            it = st->Probed.erase(it);
+        else
+            ++it;
+    }
+    for (auto it = st->ProbedEmpty.begin(); it != st->ProbedEmpty.end();)
+    {
+        if (rows.find(*it) == rows.end())
+            it = st->ProbedEmpty.erase(it);
+        else
+            ++it;
+    }
+    for (auto it = st->RecheckHeavy.begin(); it != st->RecheckHeavy.end();) // review 40
+    {
+        if (rows.find(*it) == rows.end())
+            it = st->RecheckHeavy.erase(it);
+        else
+            ++it;
+    }
+    for (auto it = st->ProbeCapped.begin(); it != st->ProbeCapped.end();) // review 46
+    {
+        if (rows.find(*it) == rows.end())
+            it = st->ProbeCapped.erase(it);
+        else
+            ++it;
+    }
+    for (auto it = st->ProbeUnsure.begin(); it != st->ProbeUnsure.end();)
+    {
+        if (rows.find(*it) == rows.end())
+            it = st->ProbeUnsure.erase(it);
+        else
+            ++it;
+    }
+}
+
+// the next slice of TreeProbeFolders, after the user's input waiting in the queue
+void CFilesWindow::TreeProbeLater(UINT ms)
+{
+    if (Tree != NULL && !Tree->ProbePosted)
+        Tree->ProbePosted = SetTimer(HWindow, IDT_TREEPROBE, ms, NULL) != 0;
+}
+
+// the next look at the folders answered "empty"
+void CFilesWindow::TreeProbeRecheckLater(UINT ms)
+{
+    if (Tree == NULL)
+        return;
+    if (ms > 20 * 60000)
+        ms = 20 * 60000; // review 32: never a timer of weeks
+    DWORD due = GetTickCount() + ms;
+    if (Tree->RecheckPosted && (int)(due - Tree->RecheckDue) >= 0)
+        return;             // one as soon or sooner is pending
+    Tree->RecheckDue = due; // review 31: a sooner one replaces a later (the minute after a ProbeOff)
+    Tree->RecheckPosted = SetTimer(HWindow, IDT_TREEPROBE_EMPTY, ms, NULL) != 0;
+}
+
+void CFilesWindow::TreeProbeContinue()
+{
+    KillTimer(HWindow, IDT_TREEPROBE);
+    if (Tree != NULL)
+        Tree->ProbePosted = FALSE;
+    TreeProbeFolders(TRUE, FALSE);
+}
+
 void CFilesWindow::TreeReadExpanded(BOOL* stopped)
 {
     if (stopped != NULL)
         *stopped = FALSE;
     if (!IsTreeActive())
         return;
+    BOOL userStopped = FALSE;
     CPanelTreeState* st = TreeStateOf(this);
     // the marks of this root stay (a refresh re-reads only the expanded folders, which renew theirs);
     // a mark is dropped by the user's next attempt on the folder or by another root. "Known empty" is
     // known only while expanded: every expanded folder read below renews it, a vanished or collapsed
     // one must not keep it (it would hide the chevron after the folder gains content)
     st->KnownEmpty.clear();
+    TreeProbeCheckRules(); // review 27: an answer of other rules never outlives this listing
+    // review 29: the answers stay (a refresh does not look into every folder again); the "empty"
+    // ones are looked into again soon - a change below the root comes as this refresh
+    if (!st->ProbedEmpty.empty())
+        TreeProbeRecheckLater(50);
+    st->ProbeStopped = FALSE; // review 28: a new listing (set again below if the user stops it)
+    st->ProbeAllDone = FALSE; // review 34: a listing brings new rows (review 38: ProbeSlow kept - its 10 s window counts)
+    for (const std::string& k : st->ProbeUnsure)
+        st->Probed.erase(k); // review 45: a folder not told because of a slow read is looked at again
+    st->ProbeUnsure.clear();
+    st->ProbeRetried.clear();
+    st->ProbeDrvRoot.clear(); // review 28: the drive's kind again (a USB stick replaced by a mapping)
+    if (st->ProbeOff && GetTickCount() - st->ProbeOffAt >= st->ProbeOffMs)
+        st->ProbeOff = FALSE; // review 28: a slow moment (a disk spinning up) does not last the session
     // the link kinds are read again with the listing (review 8: a cloud folder replaced by a junction)
     st->LinkKinds.clear();
     for (auto r = st->Retry.begin(); r != st->Retry.end(); ++r)
         st->Expanded.emplace(r->first, r->second); // review 13: read again
     st->Retry.clear();
     if (st->Expanded.empty())
+    {
+        TreeProbePrune(this, st);      // review 30: answers of rows gone
+        TreeProbeFolders(FALSE, TRUE); // review 26: also with nothing expanded (Alt+1 on a folder)
         return;
+    }
     // breadth-first: parents before children (a folder is read only when its row was listed)
     std::vector<std::pair<int, std::string>> todo;
     for (auto it = st->Expanded.begin(); it != st->Expanded.end(); ++it)
@@ -1201,6 +1999,7 @@ void CFilesWindow::TreeReadExpanded(BOOL* stopped)
         if (CTreeReadWait::Cancelled())
         {
             PostMessage(HWindow, WM_USER_TREE_DROPKEYS, 0, 0); // the Esc that stopped it does nothing else
+            userStopped = TRUE;
             if (stopped != NULL)
                 *stopped = TRUE; // the user's own stop: the rest stays collapsed (a folder stopped
                                  // inside was dropped above - nothing of it is shown)
@@ -1241,6 +2040,19 @@ void CFilesWindow::TreeReadExpanded(BOOL* stopped)
         }
     }
     TreeInvalidateRows();
+    // the collapsed folders are looked into before the listing is first shown (no chevron flashes on an
+    // empty one); the display order is not built yet: in the array's order, the rest in later slices.
+    // Review 26: not after the user's Esc stopped the reads (the drive may be what is slow)
+    if (!userStopped)
+    {
+        TreeProbePrune(this, st);      // review 30: answers of rows gone
+        TreeProbeFolders(FALSE, TRUE); // review 30: not held by the listing's own depth (no chevron flash)
+    }
+    else
+    {
+        st->ProbeStopped = TRUE; // review 28: no later expansion looks into the drive the user stopped
+        TreeProbeStop();         // review 27: no old answer stays, no slice of the old listing runs on
+    }
 }
 
 //*****************************************************************************
@@ -1283,6 +2095,10 @@ static void TreeRelayout(CFilesWindow* w, const std::string& focusName, int fall
         focus = total - 1;
     if (focus < 0)
         focus = 0;
+    // review 31: the folders newly shown (an expansion) or collapsed again are looked into before the
+    // paint (RefreshListBox paints at once - no chevron flashes on an empty one)
+    TreeStateOf(w)->ProbeAllDone = FALSE; // review 34: an expansion added rows
+    w->TreeProbeFolders(TRUE, FALSE, focus);
     w->RefreshListBox(-1, w->ListBox->GetTopIndex(), focus, ensureVisible, FALSE);
 }
 
@@ -1420,6 +2236,13 @@ static void TreeRemoveUnder(CFilesWindow* w, const std::string& rel)
                     st->UnreadableWhy.erase(k);
                     st->KnownEmpty.erase(k);
                     st->Cycles.erase(k);
+                    st->Probed.erase(k);
+                    st->ProbeAllDone = FALSE; // review 26: shown again later = looked into again
+                    st->ProbedEmpty.erase(k);
+                    st->RecheckHeavy.erase(k); // review 43
+                    st->ProbeCapped.erase(k);  // review 46
+                    st->ProbeUnsure.erase(k);
+                    st->ProbeRetried.erase(k);
                 }
                 arr->CallDestructor(d);
             }
@@ -1460,6 +2283,8 @@ void CFilesWindow::TreeCollapse(int item, BOOL focusIt)
     TreeChangingArrays = TRUE;
     st->Expanded.erase(TreeKey(rel.c_str(), (int)rel.size()));
     st->KnownEmpty.erase(TreeKey(rel.c_str(), (int)rel.size())); // known only while expanded
+    st->Probed.erase(TreeKey(rel.c_str(), (int)rel.size()));
+    st->ProbeAllDone = FALSE;                                    // looked into again, now collapsed
     TreeRetryGiveUp(st, TreeKey(rel.c_str(), (int)rel.size()));  // review 13/14: a collapse ends a retry of it and below it
     TreeRemoveUnder(this, rel);
     TreeChangingArrays = FALSE;
@@ -1645,6 +2470,12 @@ void CFilesWindow::TreeCollapseSubtreeOrAll(int item)
         st->Retry.clear();
         st->ExplicitLinks.clear();
         st->KnownEmpty.clear(); // known only while expanded
+        st->Probed.clear();
+        st->ProbeCapped.clear(); // review 47: every folder is looked into anew
+        st->ProbeUnsure.clear();
+        st->ProbeRetried.clear();
+        st->ProbeAllDone = FALSE; // every folder collapsed: looked into again (review 31: the answers stay
+                                  // until then - the new look renews or erases each, no chevron flashes)
         TreeChangingArrays = FALSE;
         if (sleep)
             WakeupIconCacheThread();
@@ -2450,6 +3281,23 @@ void CFilesWindow::TreeRestoreState()
     st->Unreadable.clear();
     st->UnreadableWhy.clear();
     st->KnownEmpty.clear();
+    st->Probed.clear();
+    st->ProbeAllDone = FALSE; // another root: looked into afresh
+    st->ProbedEmpty.clear();
+    st->ProbeOff = FALSE;
+    st->ProbeOffCount = 0;
+    st->ProbeOffMs = 60000;
+    st->RecheckSlowRounds = 0; // review 35
+    st->RecheckNext = -1;
+    st->RecheckHeavyNext = -1; // review 42
+    st->RecheckHeavyPending = FALSE;
+    st->ProbeLooksSinceOff = st->ProbeSlowSinceOff = 0;
+    st->ProbeSlow = 0; // review 39: slow looks of the old root do not count here
+    st->RecheckHeavy.clear();
+    st->ProbeUnsure.clear();
+    st->ProbeRetried.clear();
+    st->ProbeCapped.clear();
+    st->ProbeStopped = FALSE; // review 29: another root
     st->Cycles.clear();
     st->LinkKinds.clear();
     st->RestoredFocus.clear();
@@ -2742,7 +3590,16 @@ BOOL CFilesWindow::TreeReveal(const char* path, const char* focusName)
         }
         if (it < 0 || it >= Dirs->Count)
             return FALSE; // not listed (hidden, filtered): a normal change
-        if (!TreeIsExpanded(&Dirs->At(it)) && !TreeExpand(it, TRUE, FALSE, TRUE))
+        BOOL opened = TRUE;
+        if (!TreeIsExpanded(&Dirs->At(it)))
+        {
+            // review 26: the folders are looked into once the reveal ends (the timer), not per level
+            CPanelTreeState* defer = TreeStateOf(this);
+            defer->ProbeDefer++;
+            opened = TreeExpand(it, TRUE, FALSE, TRUE);
+            defer->ProbeDefer--;
+        }
+        if (!opened)
         {
             if (CTreeReadWait::Stopped())
             {
@@ -3053,6 +3910,24 @@ void CFilesWindow::TreeLeave()
     Tree->Unreadable.clear();
     Tree->UnreadableWhy.clear();
     Tree->KnownEmpty.clear();
+    Tree->Probed.clear();
+    Tree->ProbeAllDone = FALSE;
+    Tree->ProbedEmpty.clear();
+    Tree->ProbeOff = FALSE;
+    Tree->ProbeOffCount = 0;
+    Tree->ProbeOffMs = 60000;
+    Tree->RecheckSlowRounds = 0; // review 35
+    Tree->RecheckNext = -1;
+    Tree->RecheckHeavyNext = -1; // review 42
+    Tree->RecheckHeavyPending = FALSE;
+    Tree->ProbeLooksSinceOff = Tree->ProbeSlowSinceOff = 0;
+    Tree->ProbeSlow = 0; // review 39
+    Tree->RecheckHeavy.clear();
+    Tree->ProbeUnsure.clear();
+    Tree->ProbeRetried.clear();
+    Tree->ProbeCapped.clear();
+    Tree->ProbeStopped = FALSE; // review 29: leaving the tree
+    Tree->ProbeDrvRoot.clear(); // review 36: the drive's kind again at Alt+1 (a letter mapped again meanwhile)
     Tree->Cycles.clear();
     Tree->CurrentRoot.clear();
     TreeChangingArrays = FALSE;
@@ -3102,6 +3977,9 @@ void CFilesWindow::TreeEnter(BOOL canRefresh)
         st->CurrentRoot = GetPath(); // nothing to read: this listing is the tree
         if (ListBox != NULL)
             InvalidateRect(ListBox->HWindow, NULL, FALSE); // the expanders
+        // review 37: not again when SelectViewTemplate looked already (a slice queued or all done)
+        if (canRefresh && !(Tree != NULL && (Tree->ProbePosted || Tree->ProbeAllDone)))
+            TreeProbeFolders(TRUE, FALSE); // review 27: Alt+1 without a refresh - the folders are looked into here
     }
 }
 

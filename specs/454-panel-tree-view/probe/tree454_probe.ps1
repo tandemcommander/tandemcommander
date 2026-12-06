@@ -1438,6 +1438,85 @@ try {
         Stop-Tc $id
         Remove-Fixture-Dir (P 'big59')
     }
+    # R76 (the maintainer's report 2026-12-06) a collapsed folder with nothing the tree would show has no
+    # expander from the start, never opened: empty76 (empty), only76 (only a folder that is empty - it
+    # holds a row, so it HAS one), full76 (a file - negative control: it has one); a file created in
+    # empty76 brings its expander back with the refresh the change starts
+    if (& $want 'R76') {
+        Stop-Tc $id
+        NewDir (P 'e76'); NewDir (P 'e76\empty76'); NewDir (P 'e76\only76'); NewDir (P 'e76\only76\inner'); NewDir (P 'e76\full76')
+        WriteFile (P 'e76\full76\a.txt') 'x'
+        $id = Start-Tc $Root; $null = Settle $id
+        $t0 = Get-Tree $id
+        if ($t0.H['tree'] -ne '1') { Cmd $id $CM_TREE; $null = Settle $id }
+        Focus-Name $id 'e76'; Key $id $VK_RIGHT; $null = Settle $id
+        $t = Get-Tree $id
+        $row = { param($tt, $n) $tt.Rows | Where-Object { $_.Name -ceq $n } }
+        $em = & $row $t 'e76\empty76'; $on = & $row $t 'e76\only76'; $fu = & $row $t 'e76\full76'
+        $before = "empty noexp={0} exp={1}; only noexp={2}; full noexp={3}" -f $em.NoExp, $em.Exp, $on.NoExp, $fu.NoExp
+        WriteFile (P 'e76\empty76\new.txt') 'x'
+        $null = Serve $id 6; Start-Sleep -Milliseconds 1500; $null = Settle $id
+        $t2 = Get-Tree $id; $em2 = & $row $t2 'e76\empty76'
+        $ok = $em -and $em.NoExp -and -not $em.Exp -and $on -and -not $on.NoExp -and $fu -and -not $fu.NoExp -and $em2 -and -not $em2.NoExp
+        Check 'R76' 'an empty folder has no expander before it is opened; a file created in it brings it back' (V $ok) ("{0} | after a file in empty76: noexp={1}" -f $before, $em2.NoExp)
+        Stop-Tc $id
+        # R77 (review 26) the same with nothing expanded - the tree opened at e76 itself (Alt+1 on a
+        # folder): empty76b (empty) has none, full76 keeps one; hid76 holds only a hidden file - the
+        # hidden-files switch (Ctrl+H) flips its expander both ways (an answer of other rules is dropped)
+        NewDir (P 'e76\empty76b'); NewDir (P 'e76\hid76')
+        WriteFile (P 'e76\hid76\h.txt') 'x'
+        [IO.File]::SetAttributes($LP + (P 'e76\hid76\h.txt'), [IO.FileAttributes]::Hidden)
+        $id = Start-Tc (P 'e76'); $null = Settle $id
+        $t0 = Get-Tree $id
+        if ($t0.H['tree'] -ne '1') { Cmd $id $CM_TREE; $null = Settle $id }
+        $ta = Get-Tree $id
+        $eb = & $row $ta 'empty76b'; $fa = & $row $ta 'full76'; $ha = & $row $ta 'hid76'
+        Cmd $id 853; $null = Settle $id # CM_TOGGLEHIDDENFILES
+        $tb = Get-Tree $id; $hb = & $row $tb 'hid76'; $ebb = & $row $tb 'empty76b'
+        Cmd $id 853; $null = Settle $id # back
+        $tc = Get-Tree $id; $hc = & $row $tc 'hid76'
+        $nested = @($ta.Rows | Where-Object { $_.Name.Contains('\') }).Count
+        $ok77 = $eb -and $eb.NoExp -and $fa -and -not $fa.NoExp -and $ha -and $hb -and $hc -and ($ha.NoExp -ne $hb.NoExp) -and ($hc.NoExp -eq $ha.NoExp) -and $ebb -and $ebb.NoExp -and $nested -eq 0
+        Check 'R77' 'nothing expanded: an empty folder has no expander; Ctrl+H flips that of a folder with only a hidden file' (V $ok77) ("nested={0}; empty76b noexp={1}; full76 noexp={2}; hid76 noexp {3} -> {4} -> {5}" -f $nested, $eb.NoExp, $fa.NoExp, $ha.NoExp, $hb.NoExp, $hc.NoExp)
+        Stop-Tc $id
+        # R78 (review 27) the default configuration: no exclusion masks, nothing remembered - Alt+1 from
+        # Detailed switches without a refresh; the empty folder has no expander right after the switch
+        $oldMasks = (Get-ItemProperty -Path ('Registry::' + $CfgKey) -ErrorAction SilentlyContinue).'Tree Exclude Masks'
+        & reg.exe delete "$CfgKey" /v 'Tree Exclude Masks' /f 2>$null | Out-Null
+        $id = Start-Tc (P 'e76'); $null = Settle $id
+        $t0 = Get-Tree $id
+        if ($t0.H['tree'] -eq '1') { Cmd $id $CM_DETAILED; $null = Settle $id }
+        $td = Get-Tree $id
+        Cmd $id $CM_TREE; $null = Serve $id 2
+        $tt = Get-Tree $id
+        $e8 = & $row $tt 'empty76b'; $f8 = & $row $tt 'full76'
+        $ok78 = $td.H['tree'] -ne '1' -and $tt.H['tree'] -eq '1' -and $e8 -and $e8.NoExp -and $f8 -and -not $f8.NoExp
+        Check 'R78' 'no masks, nothing remembered: Alt+1 from Detailed - the empty folder has no expander at once' (V $ok78) ("tree before {0} after {1}; empty76b noexp={2}; full76 noexp={3}" -f $td.H['tree'], $tt.H['tree'], $e8.NoExp, $f8.NoExp)
+        # R79 (review 28) nothing expanded: a file created in the empty folder by another program brings
+        # its expander back (only a subtree watch sees it - a watch of the root alone does not, measured)
+        WriteFile (P 'e76\empty76b\new.txt') 'x'
+        $null = Serve $id 6; Start-Sleep -Milliseconds 2500; $null = Settle $id
+        $t9 = Get-Tree $id; $e9 = & $row $t9 'empty76b'
+        $nested9 = @($t9.Rows | Where-Object { $_.Name.Contains('\') }).Count
+        # review 29: by looking at the "empty" folders again, not by a watch of the whole subtree (a tree
+        # with nothing expanded keeps the watch of the root alone: no refresh storm on a busy C:\)
+        $ok79 = $ok78 -and $e9 -and -not $e9.NoExp -and $nested9 -eq 0 -and $tt.H['snoopRec'] -eq '0' -and $t9.H['snoopRec'] -eq '0'
+        Check 'R79' 'nothing expanded: a file created in an empty folder brings its expander back (the root watched alone)' (V $ok79) ("before noexp={0}; after noexp={1}; nested={2}; snoopRec {3} -> {4}" -f $e8.NoExp, $e9.NoExp, $nested9, $tt.H['snoopRec'], $t9.H['snoopRec'])
+        # R80 (review 30) full76 (a file: an expander) is deleted and created again empty under the same
+        # name: the new folder is looked into anew - no expander (the old "has items" answer is forgotten
+        # when the row leaves the listing)
+        Remove-Fixture-Dir (P 'e76\full76')
+        $null = Serve $id 6; Start-Sleep -Milliseconds 1500; $null = Settle $id
+        $tgone = Get-Tree $id; $gone = -not (& $row $tgone 'full76')
+        NewDir (P 'e76\full76')
+        $null = Serve $id 6; Start-Sleep -Milliseconds 1500; $null = Settle $id
+        $t80 = Get-Tree $id; $f80 = & $row $t80 'full76'
+        $ok80 = $f8 -and -not $f8.NoExp -and $gone -and $f80 -and $f80.NoExp
+        Check 'R80' 'a folder with items deleted and created again empty: no expander' (V $ok80) ("before noexp={0}; row gone {1}; again noexp={2}" -f $f8.NoExp, $gone, $(if ($f80) { $f80.NoExp } else { 'missing' }))
+        Stop-Tc $id
+        if ($null -ne $oldMasks) { & reg.exe add "$CfgKey" /v 'Tree Exclude Masks' /t REG_SZ /d $oldMasks /f | Out-Null }
+        Remove-Fixture-Dir (P 'e76')
+    }
     Stop-Tc $id
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }

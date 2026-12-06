@@ -45,7 +45,8 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448 |
+| Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454 |
 
 ## Feature notes
 
@@ -7918,3 +7919,57 @@ a few early ones are out of sequence).
   `TestFolderPickShortcut453` (the run: 289,081 checks, 0 failed; negative controls 3, 2, 3 and 1
   failed); reviews: 4 refute-first rounds, no MUST (SHOULDs: COM on the Find thread, an MTA
   caller hanging, the lost comment line, two probe rows that proved too little - all fixed).
+- 454-panel-tree-view: a new panel view "Tree" (Alt+1, the views lists of the Left / Right menus,
+  the Views button, Alt + wheel): the panel's folder as an expandable tree like a project explorer of
+  an IDE - Right / Left / Enter / the chevron expand and collapse, Alt+Shift+Right expands a folder
+  with its subfolders up to a limit (Esc stops), Alt+Shift+Left collapses below; indentation 4
+  characters per level with guides (Configuration > *Tree View*: indent 1-12, guides, remember
+  expansion, expansion limit 100-100,000, exclusion masks and *show excluded*). The shown folder is the
+  tree's root: *Set as Tree Root* / Ctrl+PgDn re-roots, Backspace / Ctrl+PgUp on a top-level row
+  re-roots one level up with the old root expanded and focused; a path inside the root (Change
+  Directory, hot paths, history, Find's Focus, the directory line) is revealed, outside it re-roots.
+  A folder with nothing the tree would show has no chevron from the start: collapsed folders are looked into (the first shown entry, the expansion's own filter `TreeEntryShown`) on a local volume, in 50 ms slices on a timer (`IDT_TREEPROBE`, after the user's input; the shown rows and the focus's page first, before the paint), again after every listing and after a change of the rules of showing (`TreeProbeRules`); the folders found empty that are on screen are looked at again every second (`IDT_TREEPROBE_EMPTY`, rotating start, not while minimised; one full of hidden items every 5 s) - a folder's time in its parent's listing is updated lazily when a file is created in it and a flat watch does not see it (both measured), so nothing else tells; never inside a file operation, a listing (`TreeListingDepth`, per panel) or a reveal; a share or CD learns it when opened; a slow (300 ms) or failing drive is not looked into for 1, 2, 4 ... 16 minutes (`ProbeOff`), three slow looks within 10 s or three slow recheck rounds count as a slow drive; a folder read only in part off the screen (256 entries) is read whole on the screen, one full of hidden items read for half a slice says "cannot tell" (chevron) and is looked at again once 5 s later and at the next listing; reviews 26-48 shaped this. Every command works on the items shown, in their own folder (copy, move, delete, rename, attributes,
+  pack, context menu, clipboard, drag and drop; F7 / Shift+F4 in the focused folder); a selection stays
+  in one folder; quick search covers the expanded folders; the snooper watches the root's subtree and
+  every expanded folder refreshes; each panel and tab remembers the expansion and focus of its last 10
+  roots (registry `Tree` + `Tree State` per panel and tab, with *Save history* and *Remember expanded
+  folders*; the portable edition relativizes them). Archives and plug-in file systems show Detailed and
+  return to the tree on the disk. Design: rows are the panel's own `CFileData` with a `Name` relative to
+  the root (no second model) - list positions are rows (`TreeItemOfRow`), commands take their folder
+  from `TreeItemsFolder` / `TreeCommandFolder` and names from `TreeNameSkip`, packers and plug-in
+  enumerators get `CTreeCommandProjection`; the tree core is `src/fileswnt.cpp` (`CPanelTreeState`,
+  `TreeExpand`, `TreeExpandRecursive`, `TreeReadExpanded`, `TreeReveal`, `TreeGoUp`, the root memory),
+  the pure rules `src/common/saltreeview.h` (relative names, display order, roots, parting folders,
+  the state format, the refresh pause) with saltests incl. property-based `TestTreeView454Props`.
+  Traps: **twins** - a root that ignores case may hold a folder that tells case (`fsutil
+  setCaseSensitiveInfo`, only new subfolders inherit it): names below the root are compared exactly
+  first, another spelling counts as the same item only where every folder the spellings part in is
+  known to ignore case (`SalDirCaseSensitivity` 1/0/-1; -1 over SMB always, measured) or the file
+  identity says so (`SalPathsAreSameFile`, `salsamefile.h`) - an unknown answer fails closed (reveal,
+  Backspace up, the root memory, the refresh focus, Find's Focus); **refresh cost** - the subtree watch
+  cannot say where a change was, so a refresh re-reads every expanded folder: the pause after a tree
+  refresh is twice the shorter of its last two refreshes, at least 1 s, at most 2 min
+  (`SalTreeRefreshPause`, also in an inactive window; a viewer's file enumeration forces a refresh past
+  it - `InactiveRefreshForcedWnd`); the Inbox item *refresh only the expanded folder that changed* is
+  the cure; **waits** - one `CTreeReadWait` (nested counter) spans a link's cycle check and its read,
+  Esc polled by `Cancelled()`, the Esc that stopped a read is dropped (`WM_USER_TREE_DROPKEYS`), an Esc
+  during a refresh stops the whole refresh (the unread expanded folders come back collapsed, never a
+  retry per folder on a dead share); an unreadable expanded folder is kept for a retry with what was
+  expanded below it, given up by the user's own attempt; links and junctions expand only on the user's
+  action (FR-015), a folder leading to an ancestor never; **probes** send their operations with
+  `PostMessage` + a barrier: a `SendMessage` reaches the panel inside a refresh's nested wait; the hidden
+  desktop is never foreground (seam 14). Found and fixed on the way (not the tree's own): the icon
+  reader re-entered `ICSleepSection` after feature 059's sync-root query without looking at `ICSleep`
+  and could read `Files`/`Dirs` the panel was replacing (a crash, more likely with a tree's frequent
+  refreshes); `CfGetSyncRootInfoByPath` leaves a handle per call (measured +200 / 200 calls) - answers
+  cached per reader thread (`salsyncrootcache.h`, 1 min / 10 min); Find's Focus focused the twin
+  folder's file; the Debug HANDLES table grew with stock objects selected at every paint. 0.4.0
+  rewrites the inactive tabs' keys without the tree's values (they come back in Detailed; spec edge
+  case). From the maintainer's request (Spec Kit run with clarify). Probes `probe/tree454_probe.ps1`
+  (81 rows) and the test phases' suites `tree454_model.ps1` (model-based walk with shrinking),
+  `tree454_twinid.ps1`, `tree454_soak.ps1`, `tree454_iconrace.ps1`, `tree454_g2.ps1`,
+  `tree454_churn.ps1`, `tree454_heap.ps1`, `tree454_a5.ps1` (fault injection, seam 15),
+  `tree454_a3.ps1` (reentrancy), `tree454_g4*.ps1` (names, configuration fuzz, 0.4.0 round trip,
+  portable move, Release), all on `tree454_lib.ps1` and the Debug seams of `contracts/probe-seam.md`;
+  saltests 329,229 checks, 0 failed; reviews: 48 refute-first rounds and four independent test
+  agents (fix-log), no MUST left.

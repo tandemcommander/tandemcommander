@@ -335,7 +335,7 @@ function Do-Step([int]$Id, $st, $d) {
             $row = $d.Find($rel)
             $vk = @{ right = $VK_RIGHT; left = $VK_LEFT; enter = $VK_RETURN; insert = $VK_INSERT; backspace = $VK_BACK }[$st.k]
             if ($st.k -eq 'backspace' -and -not $rel.Contains('\')) { $script:BoxOk = $true } # a parent that cannot be read
-            Tl-Keys $Id $vk
+            [void](Tl-PostKeys $Id $vk)
             $script:Expect = @{ kind = $st.k; rel = $rel; wasE = $row.E; dir = $row.Dir; cur = $cur }
         }
         { @('click', 'aclick') -contains $_ } {
@@ -344,7 +344,7 @@ function Do-Step([int]$Id, $st, $d) {
             $row = $d.Find($rel)
             $alt = if ($st.k -eq 'aclick') { 4 -shl 16 } else { 0 }
             Tl-Post $Id 3 ($r -bor $alt)
-            $script:Expect = @{ kind = $st.k; rel = $rel; wasE = $row.E; dir = $true; cur = $cur }
+            $script:Expect = @{ kind = $st.k; rel = $rel; wasE = $row.E; dir = $true; cur = $cur; noExp = $row.NoExp }
         }
         { @('asr', 'asl') -contains $_ } {
             $rel = Focus-Abs $Id $d $st.p
@@ -373,7 +373,7 @@ function Do-Step([int]$Id, $st, $d) {
                 $script:Expect.mid = $mid
                 if ((PEq $mid.Path $st.p) -and $mid.Rows.Count -gt 0) {
                     [void](Tl-SendOp $Id 2 0) # the first row ('..')
-                    Tl-Keys $Id $VK_BACK
+                    [void](Tl-PostKeys $Id $VK_BACK)
                 }
                 else { $script:Expect.kind = 'setroot' }
             }
@@ -406,7 +406,7 @@ function Do-Step([int]$Id, $st, $d) {
             $mv = @([T454]::Check($mid, $Opts))
             foreach ($m in $mv) { [void]$x.Add('QFDURING: ' + $m) }
             $script:Expect.mid = $mid
-            Tl-Keys $Id $VK_ESC
+            [void](Tl-PostKeys $Id $VK_ESC)
         }
         'find' {
             $parent = Split-Path $st.p -Parent; $leaf = Split-Path $st.p -Leaf
@@ -508,6 +508,16 @@ function Check-Expect($e, $d) {
                 $err = 0; $list = [T454]::ListRaw($abs, [ref]$err)
                 $isLink = Is-Link $abs
                 $r = $d.Find($e.rel)
+                # the maintainer's report 2026-12-06: a folder with nothing the tree shows has no expander -
+                # a click there does nothing; the row must really be empty of shown items (det mode: the
+                # folders do not change under the walk)
+                if ($e.kind -eq 'click' -and $e.noExp) {
+                    if ($Mode -eq 'det' -and $null -ne $list -and -not $isLink) {
+                        $shown = @($list | Where-Object { $n = $_.Name; ($_.Attr -band 6) -eq 0 -and @($Masks | Where-Object { [T454]::WildMatch($_, $n) }).Count -eq 0 })
+                        if ($shown.Count -gt 0) { [void]$x.Add("NOEXP: the folder $([T454]::Esc($e.rel)) has no expander but holds $($shown.Count) shown item(s), e.g. $([T454]::Esc($shown[0].Name))") }
+                    }
+                    break
+                }
                 if ($null -ne $list -and -not $isLink -and $r -and -not $r.E) { [void]$x.Add("EXPAND: $($e.kind) on the readable folder $([T454]::Esc($e.rel)) left it collapsed") }
                 if ($null -eq $list -and $r -and -not $r.U) { [void]$x.Add("UNRMARK: $($e.kind) on the unreadable folder $([T454]::Esc($e.rel)) shows no mark") }
             }
@@ -678,9 +688,24 @@ function Run-Walk([int]$seed, [int]$count, $given, [string]$logFile, [switch]$Qu
         # the notice of names that differ only by their Unicode spelling (another feature's, shown once per folder)
         $bx = @($o.Boxes | Where-Object { $_ -notmatch 'different Unicode spellings' })
         $fatal = @($bx | Where-Object { $_ -match $FatalRx })
+        # a tab whose folder vanished meanwhile (also one spelled through the junction loop, which the
+        # model does not resolve): the classic "Error Changing Directory" box is the program's answer -
+        # the step is not judged (the tab's state after it is the program's; the next step starts from it)
+        $tabGone = $false
+        if ($bx.Count -and -not $fatal.Count -and @('tabround', 'tabswitch') -contains $st.k) {
+            # the box text comes escaped (\uXXXX for every character outside ASCII, review 25) and is cut in
+            # the middle when long ("...(N)...") - a cut path is never taken for gone; only one under the root
+            $gone = @($bx | Where-Object {
+                    if ($_ -notmatch 'Error Changing Directory.*Path: "([^"]+)"') { return $false }
+                    $gp = [regex]::Replace($Matches[1], '\\u([0-9A-Fa-f]{4})', { param($m) [string][char][Convert]::ToInt32($m.Groups[1].Value, 16) })
+                    -not ($gp -match '\.\.\.\(\d+\)\.\.\.') -and $gp.StartsWith($Root + '\', [StringComparison]::OrdinalIgnoreCase) -and
+                    -not [IO.Directory]::Exists($LP + $gp)
+                })
+            if ($gone.Count -eq $bx.Count) { $tabGone = $true; $script:Skipped = $true }
+        }
         if ($fatal.Count) { $v += ('FATAL: ' + ($fatal -join ' || ')) }
-        elseif ($bx.Count -and -not $script:BoxOk) { $v += ('BOX: ' + ($bx -join ' || ')) }
-        if ($null -ne $o.D) { $v += @(Check-Expect $script:Expect $o.D) }
+        elseif ($bx.Count -and -not $script:BoxOk -and -not $tabGone) { $v += ('BOX: ' + ($bx -join ' || ')) }
+        if ($null -ne $o.D -and -not $tabGone) { $v += @(Check-Expect $script:Expect $o.D) }
         $st['n'] = $n
         $st['r'] = $(if ($script:Skipped) { 'skip' } elseif ($v.Count) { 'FAIL' } else { 'ok' })
         if ($bx.Count) { $st['box'] = (($bx -join ' || ') -replace '\s+', ' ') }

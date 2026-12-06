@@ -162,8 +162,8 @@ data-model.md, contracts/tree-view.md, quickstart.md)
 - [x] T040 [P] Help: a Tree view page and the configuration page in `help/`, linked from the view-modes page
 - [x] T041 [P] Add an entry under `## [Unreleased]` in `CHANGELOG.md`
 - [x] T042 Write the GUI probe `specs/454-panel-tree-view/probe/tree454_probe.ps1` (quickstart rows R1-R12) and run it on the hidden desktop with a registry backup and restore. Record the results
-- [ ] T043 Independent refute-first review (step 7), fix MUST findings, re-review
-- [ ] T044 Closing:
+- [x] T043 Independent refute-first review (step 7), fix MUST findings, re-review
+- [x] T044 Closing:
   - `closing-report.md`;
   - the `specs/FEATURE-HISTORY.md` entry and its index;
   - person checks appended to the release checklist item;

@@ -259,7 +259,7 @@ the exclusion masks; the open tree follows each change.
   range 1-12), measured in the average character width of the panel's font, so that it follows the
   font and the display scaling; it MUST never be narrower than one small icon.
 - **FR-007**: Folder rows MUST show a chevron expander (› collapsed, ⌄ expanded) in the scheme's text
-  colour, the same in both icon sets; a folder known to be empty shows none. Indent guides MUST be
+  colour, the same in both icon sets; a folder with nothing the tree would show (hidden, filtered and excluded items do not count) shows none - on a local volume known before the folder is first opened (looked into in the background; a folder found empty is looked at again every second while it is on the screen (one full of items the tree hides, every 5 seconds), so a file created in it brings the chevron back; a folder that becomes empty keeps its chevron until it is opened), on a share or a CD once it was opened (looking in there could stall the panel). Indent guides MUST be
   shown by default - faint, in the scheme's colours, the focused row's branch more strongly - and can
   be switched off.
 - **FR-008**: Rows MUST show the same icons, highlighting, selection colours and quick-search marking

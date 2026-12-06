@@ -466,6 +466,15 @@ function Tl-FocusRow([int]$Id, $d, [string]$name) {
     return $true
 }
 function Tl-WriteFocus([string]$text) { [IO.File]::WriteAllText($TlFocus, $text, (New-Object Text.UTF8Encoding($false))) }
+# a key as the user's keyboard gives it: POSTED (down and up) and followed by a barrier - a sent key is
+# handled inside a nested wait of a refresh running then and acts on a listing being rebuilt (G2's reason for
+# posting the other ops; the model walk of review 48's build met it with the keys)
+function Tl-PostKeys([int]$Id, [int]$Vk) {
+    $l = Get-LeftList $Id
+    [void][T454]::PostMessageW($l, 0x0100, [IntPtr]$Vk, [IntPtr]1)
+    [void][T454]::PostMessageW($l, 0x0101, [IntPtr]$Vk, [IntPtr]0xC0000001)
+    return (Tl-Barrier $Id 30)
+}
 function Tl-Keys([int]$Id, [int]$Vk) { $l = Get-LeftList $Id; [void][Drv098f]::Send($l, 0x0100, $Vk, 1, 15000); [void][Drv098f]::Send($l, 0x0101, $Vk, 0xC0000001, 15000) }
 function Tl-SeamKey([int]$Id, [int]$Vk, [int]$Mods) { [void](Tl-SendOp $Id 1 ($Vk -bor ($Mods -shl 16)) 60000) }
 function Tl-Type([int]$Id, [string]$s) { $l = Get-LeftList $Id; foreach ($c in $s.ToCharArray()) { [void][Drv098f]::Send($l, 0x0102, [int]$c, 1, 15000) } }

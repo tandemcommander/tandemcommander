@@ -1009,6 +1009,7 @@ public:
     BOOL TreeRowsValid;             // FALSE = the maps are rebuilt before their next use
     BOOL TreeChangingArrays;        // TRUE while the tree itself changes Dirs/Files (no rebuild in between)
     BOOL SnoopRecursive;            // the snooper watches the panel path with its subtree (D6, FR-038)
+    int TreeListingDepth;           // ReadDirectory of this panel runs (feature 454: no look into folders meanwhile)
     BOOL SnoopSubtreeRefused;       // ... but the file system refused it: the folder is watched alone (main thread, snooper held)
 
     int FocusedIndex;  // current caret position
@@ -1751,6 +1752,14 @@ public:
     int TreeParentItem(int item);           // the item's folder row (-1 = the root)
     int TreeDepthOf(int item);
     void TreeReadExpanded(BOOL* stopped);   // ReadDirectory: lists every expanded folder
+    void TreeProbeFolders(BOOL shownFirst, BOOL inListing, int focusItem = -1); // looks into collapsed folders: none shown = no expander
+    void TreeProbeContinue();                                                   // IDT_TREEPROBE: the next slice of TreeProbeFolders
+    void TreeProbeLater(UINT ms);                                               // the next slice by the timer IDT_TREEPROBE (after input)
+    void TreeProbeRecheck();                                                    // IDT_TREEPROBE_EMPTY: the folders answered "empty" looked at again
+    void TreeProbeRecheckLater(UINT ms);                                        // arms IDT_TREEPROBE_EMPTY
+    BOOL TreeProbeAllowed(BOOL* later, BOOL inListing);                         // the folders may be looked into now ('*later': not now, soon)
+    void TreeProbeCheckRules();                                                 // answers of other rules of showing are dropped
+    void TreeProbeStop();                                                       // no answer stays, no slice runs on (a stopped listing)
     BOOL TreeExpand(int item, BOOL explicitUser, BOOL focusIt, BOOL byReveal = FALSE);
     void TreeCollapse(int item, BOOL focusIt);
     void TreeToggle(int item);

@@ -1528,3 +1528,480 @@ problems.
 NOT DRIVEN: inline F2 rename with typed text (the rename dialog was driven by WM_SETTEXT); a person's look
 at the Tree View page in each language (measured only); the portable edition on a share and on a real
 second drive (only `subst`).
+
+## Review rounds 24-25
+
+- Round 24 (severity 4): `RefreshDirectory` matched the old focus and the FR-038 parent fallback by
+  the folded name only when the panel's folder ignores case; in a tree the rows' parent folders can
+  tell case apart while the root does not (and the reverse). Now the exact spelling first, then every
+  folded candidate whose parting folders all ignore case (`TreeSpellingsSameItem`, fails closed on
+  an unknown answer). Severity 2: `CSalSyncRootCache` held `std::wstring` keys - a heap allocation per
+  lookup on the icon thread; now a fixed 280-wchar buffer, a longer path is not cached (saltests).
+- Round 25 (harness): the model walk's `$tabGone` skip decodes `\uXXXX` in the box text and never
+  treats a shortened path (`...(N)...`) as gone.
+
+## The maintainer's report: an empty folder shows the expander until it is opened (2026-12-06)
+
+Measured: a collapsed empty folder drew the chevron; it vanished only after a click (the folder was
+listed, `TreeNoteListed` put it in `KnownEmpty`). FR-007 said "a folder known to be empty shows
+none" - true to the letter, wrong for the user: the arrow promises content that is not there.
+
+Fix: `TreeProbeFolders` looks into every collapsed folder row (`TreeFolderHasShownItem`: the first
+entry the tree would show - the same filter as the expansion, factored out as `TreeEntryShown`;
+stops at the first one) and keeps the answer in `ProbedEmpty`, consulted by `TreeMayExpand`. It
+runs at the end of `TreeReadExpanded` (before the listing is first painted: no chevron flashes),
+after every `TreeRelayout` (expansions, collapses) and continues in slices of 120 ms posted as
+`WM_USER_TREE_PROBE` (shown rows first). A refresh (the subtree watch sees a file created in a
+collapsed folder) clears `Probed` and looks again. Only on a local volume (fixed, removable, RAM
+disk); a share or a CD keeps the old rule (looking in could stall the panel - spec FR-007
+amended). Not looked into: links (target anywhere), cycles, unreadable and retried folders, cloud
+placeholders whose content is not local (`OFFLINE`, `RECALL_ON_OPEN`, `RECALL_ON_DATA_ACCESS`:
+listing may download). An error answers "cannot tell" - the chevron stays.
+
+Probe R76: `e76\empty76` (empty) has no expander before it is opened, `only76` (holds an empty
+folder - a row) and `full76` (a file) keep theirs; a file created in `empty76` brings its expander
+back with the refresh: PASS. Negative control: the same build with `TreeProbeFolders` returning at
+once - R76 FAIL (`empty noexp=False`), as before the fix.
+
+## Review round 26 (the empty-folder expander)
+
+An independent refute-first reviewer read the change above and rounds 24-25 (no build, no run).
+Seven findings, all fixed:
+
+1. Severity 7: with nothing expanded `TreeReadExpanded` returned before the probe - Alt+1 on a
+   folder, a new root, a refresh of a flat tree never looked into anything (the maintainer's very
+   case; R76 expanded first and missed it). Now called before that return too; probe R77 (tree
+   opened at the folder itself, nothing expanded).
+2. Severity 5: answers survived a change of what is shown (Ctrl+H, the panel's filter, the masks,
+   *Show excluded*): a folder with only hidden files kept "empty" after hidden files were shown.
+   The rules are stored with the answers (`TreeProbeRules`); another rule set drops them all. R77
+   toggles Ctrl+H both ways.
+3. Severity 4: `TreeRemoveUnder` kept `Probed` / `ProbedEmpty` of the rows a collapse removed - a
+   subfolder changed meanwhile showed its old answer when shown again. Erased with the rows.
+4. Severity 4: a slow or failing removable drive was looked into folder after folder with no way to
+   stop it. A single look that takes 300 ms or more, or fails with another error than access denied /
+   not found / too long, turns looking off for that root (`ProbeOff`, until another root); after the
+   user's Esc stopped a refresh's reads nothing is looked into.
+5. Severity 3-4: every refresh looks into every collapsed folder again. Measured first whether the
+   folder's time in the parent's listing could tell what changed: creating a file in a folder did not
+   change it (NTFS updates that copy lazily; deleting did) - so it cannot. Instead the slices run on a
+   timer (`IDT_TREEPROBE`, 50 ms each): a timer comes after the user's input, the keys never wait for
+   more than one slice.
+6. Severity 3: a reveal (Find's *Focus*, a path typed below the root) opened level after level, each
+   with a slice. During a reveal the looking is deferred to the timer (`ProbeDefer`).
+7. Severity 2: the "slice queued" flag was set even when posting failed. Now set from `SetTimer`'s
+   result (the posted message `WM_USER_TREE_PROBE` is gone).
+
+Confirmed fine by the reviewer: one filter for the expansion and the look (`TreeEntryShown`), twins
+keep their own answers, keyboard expansion does not depend on the expander, no `A` API, paths never
+cut, rounds 24-25 correct.
+
+## Review round 27 (the empty-folder expander, after round 26)
+
+1. Severity 7: Alt+1 from Detailed with the default configuration (no exclusion masks, nothing
+   remembered for the root) does not refresh - `TreeEnter` took the "nothing to read" branch and
+   looked into nothing: the maintainer's case was still open. R77 missed it because the probe sets
+   `Tree Exclude Masks` for the whole run (masks force a refresh). `TreeEnter` now looks into the
+   folders in that branch; probe R78 (masks removed, Detailed -> CM_TREE, no further step): PASS;
+   negative control (the call commented out): R78 FAIL, `empty76b noexp=False`.
+2. Severity 5: after `ProbeOff` the old "empty" answers stayed for the session on that root. Turning
+   looking off now drops every answer (`TreeProbeStop`): the old rule, the chevron until opened.
+3. Severity 3: the rules were checked only when looking in - an Esc that stopped a refresh after
+   Ctrl+H kept answers of the old rules, and a queued slice still ran. `TreeProbeCheckRules` runs at
+   the start of every `TreeReadExpanded`; a stopped refresh calls `TreeProbeStop` (kills the timer,
+   drops the answers). During a quick search the slices walk the full listing (`QFFullDirs`, read only,
+   rule 244), so no folder keeps an old answer when the search ends.
+4. Severity 3: a huge folder with nothing shown (a filter `*.txt` over 200,000 pictures) was read
+   whole in one look and its time taken for a slow drive. One look reads at most 2,000 entries
+   (`TREE_PROBE_MAX_ENTRIES`: "cannot tell", the chevron stays); only the first answer of a folder is
+   timed for the slow-drive rule.
+5. Severity 2: any odd error of one folder turned looking off for the root. Only device errors do now
+   (`TreeProbeDeviceError`: not ready, disconnected, I/O, CRC, time-out, media changed, ...).
+6. Severity 1-2: `MyGetDriveType` ran per slice - cached per root; every slice rescanned from the
+   first folder - a cursor (`ProbeCursor`) continues where the last slice stopped.
+7. Severity 1: `TreeNoteListed` drops an old "empty" answer of a folder listed with items (no flash
+   when it is collapsed again).
+
+R76, R77, R78: PASS on the build with these fixes (`r78.log`).
+
+## Review round 28 (the empty-folder expander, after round 27)
+
+1. Severity 6 (caused by this feature - fixed here): with nothing expanded the snooper watched the
+   root alone; a file created in a folder answered "empty" never brought its chevron back (a false
+   "empty" without end). Measured first (`flatwatch.ps1` in the session's scratchpad): a
+   `FindFirstChangeNotification` of the root without the subtree flag reports neither a file created
+   nor one deleted in a subfolder (3 s each, no notification). The subtree is now watched also while
+   any folder is answered "empty" (`SnoopTreeWatch`); the answers switch the watch from the timer
+   (`ProbeWatch`), never inside a listing. Probe R79 (nothing expanded, a file written into the empty
+   folder): PASS; negative control (the answers left out of the watch's condition): R79 FAIL,
+   `after noexp=True`.
+2. Severity 5: folders below a link the user expanded (FR-015, a share behind it) were looked into on
+   the UI thread. Not any more (`TreeBelowExplicitLink`).
+3. Severity 4: one slow first answer turned looking off for the session; a virtual drive answering in
+   50-299 ms never did. Now off after one answer of 300 ms or three of a slice's length in one listing
+   (`ProbeSlow`), and the switch expires after a minute at the next listing.
+4. Severity 2-3: after the user's Esc stopped a refresh, the next expansion looked into everything
+   again. `ProbeStopped` holds until the next listing.
+5. Severity 2: the drive's kind was cached across listings - now read once per listing.
+6. Severity 1-2: a tab switch (`TreeEnter` without a refresh allowed) looked into the old tab's rows -
+   only with a refresh allowed now. Not changed (severity 1): a slice repaints the whole list.
+7. Severity 1-2: old "empty" answers are looked into first in every new listing (a folder that
+   gained content gets its chevron back before any other folder is looked into).
+
+## Review round 29 and the redesign of the looking
+
+No finding above severity 5; two (severity 4-5) showed the design was wrong, so it changed:
+
+1. Severity 5: a single "empty" answer turned on the subtree watch of the whole root - on `C:\` (an
+   empty `C:\PerfLogs`) the panel refreshed about once a second for as long as it showed the tree; and
+   every refresh looked into every collapsed folder again (20,000 folder rows on a busy volume: the
+   slices ran most of the time). Redesign: an answer stays while the root and the rules of showing
+   stay - a refresh looks only into new rows; a folder answered "has items" keeps its chevron even if
+   emptied later (FR-007's old rule, never a false "empty"); the folders answered "empty" are looked at
+   again every second by a second timer (`IDT_TREEPROBE_EMPTY`, `TreeProbeRecheck`, in slices; an
+   empty folder answers in microseconds) - a file created in one brings its chevron back within a
+   second; answers of folders no longer shown collapsed are forgotten at the end of a round. The
+   subtree watch follows the expansion only again (round 28's coupling removed).
+2. Severity 4-5: the first pass over old "empty" answers was O(answers x rows) (`TreeFindItem`) - gone
+   with the redesign (the recheck walks the rows once per round).
+3. Severity 4: slices ran during the snooper's suspend mode (a file operation working on the tree) and
+   inside the modal boxes of `ReadDirectory` (arrays half read). `TreeProbeAllowed` waits while
+   `SnooperSuspended > 0` or `TreeReadDirectoryDepth > 0` (an RAII counter at the start of
+   `ReadDirectory`).
+4. Severity 3: answers could not be renewed without a subtree watch - the recheck needs none.
+5. Severity 2: `TreeNoteListed` kept the "empty" answer of a folder whose expansion failed (its
+   unreadable mark hidden) - erased on every listing that was not cancelled.
+6. Severity 2: a root that became a share keeps no answers (`TreeProbeAllowed` drops them); a pending
+   reveal re-arms the slice timer at 100 ms, not 10; `ProbeStopped` is reset on another root and on
+   leaving the tree.
+
+Probe R79 also checks the root is watched alone (`snoopRec 0 -> 0`). R76-R79 PASS; negative control
+(the recheck disabled): R76 FAIL and R79 FAIL (`after noexp=True`).
+
+## Review round 30
+
+No lasting false "empty" found. Six findings, all fixed:
+
+1. Severity 5: the 1 s recheck walked every row (and every "empty" folder) - unbounded on thousands of
+   empty folders, also with the window minimised. It looks only at the rows on screen (from the top
+   row, 200 rows; a row scrolled into view is looked at by the next round) and not while the main
+   window is minimised.
+2. Severity 4: `ProbeSlow` added up over hours of rechecks, and `ProbeOff` expired only at a listing
+   (an idle tree watched flat may not refresh for long). `ProbeSlow` is reset per recheck round;
+   `ProbeOff` expires after a minute in `TreeProbeAllowed`, and a ProbeOff arms the recheck for just
+   after that minute, which looks into the rows again.
+3. Severity 3: the call at the end of the listing was held by the listing's own depth counter - every
+   new row was first painted with a chevron. The listing's own call (depth 1) is let through.
+4. Severity 3: "has items" answers stayed for rows that left the listing - a folder deleted and created
+   again empty under the same name kept its chevron. `TreeProbePrune` forgets answers of rows no longer
+   listed (once per listing). Probe R80: PASS; negative control (the prune disabled): R80 FAIL
+   (`again noexp=False`).
+5. Severity 2: a stop without "later" (not a tree, not a disk, a share) could keep "empty" answers
+   that nothing renews - dropped now; collapse-all drops them with the looks.
+6. Severity 1: the recheck's cursor and pruning between slices could flash a chevron - gone with
+   finding 1 (no cursor, no pruning in the recheck).
+
+## Review round 31
+
+No compile error, timer loop or recursion. Findings, all fixed:
+
+1. Severity 4: after looking was turned off, the recheck timer stayed armed for the minute; a new root
+   or Alt+2 / Alt+1 within it could not arm a sooner one - a folder answered "empty" there kept no
+   chevron for up to a minute after it gained content. `TreeProbeRecheckLater` keeps the due time
+   (`RecheckDue`): a sooner one replaces a later timer.
+2. Severity 4: the per-round reset of `ProbeSlow` made the "three slow looks" rule unreachable in the
+   recheck - a FUSE-like drive reported as fixed froze the panel for up to 300 ms every second. A
+   folder looked at again was empty (it answers in microseconds): one recheck look of a slice's length
+   turns looking off at once; the reset is gone.
+3. Severity 2-3: chevrons flashed on empty folders before the look (`RefreshListBox` paints at once):
+   `TreeRelayout` looks before it paints; Alt+1 without a refresh looks before the first paint
+   (`SelectViewTemplate`); collapse-all keeps the answers until the new look renews them.
+4. Severity 2: with `ProbeOff` set and its timer killed (an Esc), looking could stay off past the
+   minute in a quiet folder - a refused call while off arms the recheck for the rest of the minute.
+5. Severity 1: the recheck reset the slow count the look before had just made - gone with 2.
+6. Severity 1: the listing depth was global - a box of the other panel's listing held this panel's
+   looks. It is per panel now (`TreeListingDepth`).
+
+## Review round 32
+
+Round 31 held (the look before the paint uses valid row maps and the same top row). Findings, all
+severity 3 or lower, fixed:
+
+1. Severity 3: one recheck look of a slice's length (`GetTickCount` granularity, a loaded machine)
+   turned looking off and brought every chevron back for a minute. A slow recheck look keeps the
+   answer, ends the round, and the next round comes after 5 s (`TREE_PROBE_RECHECK_SLOW_MS`); only a
+   look of 300 ms or a device error turns looking off.
+2. Severity 2: `GetTickCount` read twice could wrap the delay to weeks (`SetTimer` clamps) and block
+   every sooner recheck. Read once; a delay is capped at 2 minutes.
+3. Severity 2: the looks covered 200 rows from the top - a taller panel (a portrait 4K screen) left
+   rows on screen without a look. At least a screen (`TreeProbeScreenRows`).
+4. Severity 2: Alt+1 from Icons / Thumbnails / Tiles painted chevrons before the look. The look runs
+   before either branch of `SelectViewTemplate` (not when the masks make `TreeEnter` read again); a top
+   index of another view (a pixel offset) is not used as a row.
+5. Severity 1-2: the paint may scroll to the focus - the page around the focused row is looked into
+   first too.
+6. Severity 1: the Alt+1 look was wasted when the masks make `TreeEnter` refresh - skipped then (a
+   remembered expansion of the root still costs one wasted slice; severity 1, left).
+
+### The full suite on the round-30 build (2026-12-06)
+
+walk det 6/6, live 4/4, twin 17 PASS / 1 NOT DRIVEN, probe 81 PASS. G2 50 PASS, 1 not PASS:
+`V5.control` - zz1 was held back by the long pause. The timeline showed one refresh before the slow
+ones where the passing runs had two: the rule takes the shorter of the last two refreshes, and a
+panel whose only earlier listing was not a measured refresh has none to compare - the pause was the
+slow refresh's, as the rule says. The control depended on an incidental refresh; it now makes a
+measured fast refresh itself (`pre.txt`) before the seam slows the next ones. Not a product change.
+R70 (40,000 rows) spends about 20 minutes in the probe's own parsing of the dump - no log line meanwhile;
+a watchdog's stall alarm there is not a hang (the dump file keeps growing).
+
+## Review round 33
+
+One severity-3 finding, fixed with the severity-1 ones:
+
+1. Severity 3: a recheck round always started at the top row - a row that answered slowly every time
+   (backoff) or the slice's end on a busy machine cut every round at the same place, and the rows
+   below were never looked at again (a lasting false "empty"); and the slow look's answer was thrown
+   away. A round now starts where the last one stopped (`RecheckNext`: the slow row goes last), and a
+   slow answer is used before the round backs off.
+2. Severity 1: pass -1 (the page around the focus) was skipped when the focus fell inside a top of
+   another view (a pixel offset that passed the clamp) - it runs whenever there is a focus.
+3. Severity 1: `TreeRelayout` looked around the old focus - it passes the focus its paint will show.
+4. Severity 1: the recheck looked twice after it brought looking back (`TreeProbeFolders` then its
+   own round) - it returns after `TreeProbeFolders`, which arms the slices and the recheck.
+
+## Review round 34
+
+No lasting false "empty", no loop. Findings, fixed:
+
+1. Severity 3: a drive slow again after its minute off (a dying stick, a virtual drive reported as
+   fixed) froze the panel once a minute for as long as the tree showed it. The off period doubles each
+   time looking goes off again on the root (1, 2, 4, 8, 16 minutes); a full round of looks without going
+   off, or another root, resets it.
+2. Severity 2: round 33's focus row built the whole display order on every listing (where pass -1 never
+   runs, and the sort throws the map away) - computed only for the shown-first passes.
+3. Severity 2: one slow look made the next recheck wait 5 s - on a loaded drive the rows on screen were
+   looked at again one per 5 s. The pace drops only after two slow rounds in a row; otherwise the slice
+   time cuts the round and the next comes after a second.
+4. Severity 1: pass 1 walked every folder row (two string allocations each) on every call, also with
+   all of them looked into. `ProbeAllDone` skips it until a listing or an expansion adds rows or an
+   answer is forgotten.
+
+## Review round 35
+
+`ProbeAllDone` checked against every path that adds rows or forgets an answer (quick search, reveal,
+`TreeRemoveUnder`, the root memory, refreshes, `TreeEnter`, collapse, recursive expansion): none leaves
+it set over a folder not looked into. The escalation's reset cannot happen without a full round. Findings:
+
+1. Severity 3: under a sustained load (every recheck look 50-299 ms) the rows found empty on screen
+   were looked at again one per 5 s - a file created in the last of 20 got its chevron after about
+   100 s. Three slow recheck rounds in a row (about 11 s) now turn looking off as a slow look does
+   (`TreeProbeGoOff`, with the escalation): the answers are dropped and the chevrons come back.
+2. Severity 1: `RecheckSlowRounds` and `RecheckNext` carried over to another root - reset with the
+   other state (another root, leaving the tree, `TreeProbeStop`).
+3. Severity 0-1: comments said "a minute" / "until another root"; round 32's 2-minute cap of a delay
+   became 20 minutes in round 34 (the longest time off is 16 minutes).
+
+## Review round 36
+
+Round 35's order (count, go off, stop, re-arm), the rotation and the off cycle hold. Findings, fixed:
+
+1. Severity 4: the look that turned looking off could erase the last "empty" answer (a file had been
+   created in the folder) - the stop then repainted nothing (it painted only while answers were left)
+   and the row stayed without its chevron until something else painted it. Dropping the answers now
+   always repaints a shown tree.
+2. Severity 1: the escalation reset after any full round, also one with slow looks (few rows) - it
+   resets only after a round without a slow look.
+3. Severity 1: a slice checked its time before its first look - on a starved CPU slices could repeat
+   without progress. Every slice looks at least once.
+4. Severity 1: the drive's kind stayed cached over Detailed and Alt+1 (a letter mapped again in
+   between) - forgotten when the tree is left.
+5. Severity 0: three slow rounds take about 6 s, not 11 (comment and round 35 above).
+
+## Review round 37
+
+No lasting false "empty", no repaint storm, no loop. Findings, fixed:
+
+1. Severity 2: `ProbeSlow` counted slow first looks per listing, but expansions are not listings - three
+   unrelated hiccups over hours of a quiet root turned looking off. Three slow looks count only within
+   10 s of each other (`ProbeSlowAt`).
+2. Severity 1: the escalation reset after a round that looked at nothing (a listing finding every row
+   looked into) - it resets only after fast looks since looking came back and none slow
+   (`ProbeLooksSinceOff`, `ProbeSlowSinceOff`, cleared by going off, another root and leaving the tree).
+3. Severity 1: Alt+1 without a refresh looked twice (`SelectViewTemplate`, then `TreeEnter`) - `TreeEnter`
+   does not when a slice is queued or every folder is looked into.
+
+## Review round 38
+
+Round 37's `TreeEnter` skip and the escalation's reset hold (every way out of the tree clears
+`ProbeAllDone`; `ProbePosted` follows `SetTimer`). One finding, fixed:
+
+1. Severity 2: `ProbeSlow` was still cleared at every listing - on a slow virtual drive with an
+   expanded folder under churn each refresh added one or two slow looks and the count never reached
+   three. The listing no longer clears it (the 10 s window does; round 28's "in one listing" is now
+   "within 10 s"); going off clears it.
+
+## Review round 39
+
+No crash, no timer loop, no lasting false "empty". Findings, fixed:
+
+1. Severity 3: a folder "empty" for the tree but full of items it hides (a panel filter `*.pdf` over a
+   photo archive, a folder per day of hundreds of pictures) was read whole again every second - each
+   look's first answer is fast, so neither the backoff nor the slow-drive rule saw it, and the panel
+   hiccupped once a second. A folder answered "empty" after 64 or more hidden entries
+   (`TREE_PROBE_HEAVY_ENTRIES`) is looked at again every 5th round (`RecheckHeavy`); FR-007 says so.
+2. Severity 1: `ProbeSlow` carried over to another root since round 38 - reset there and when the tree
+   is left.
+3. Severity 1: the slices polled at 10 Hz during a file operation - 2 Hz while the snooper is suspended
+   (a reveal and a listing keep 100 ms: they end soon).
+
+## Review round 40
+
+One finding of severity 4, fixed with a severity-1 one:
+
+1. Severity 4: a heavy round cut by the slice's time saved where it stopped, but the next (normal)
+   round skipped the heavy rows and cleared the place - every heavy round started at the top again and
+   heavy rows low on the screen were never looked at (45 photo folders on screen: a PDF saved into the
+   40th never brought its chevron back). A cut heavy round is now continued by the next round from
+   where it stopped until it gets through (`RecheckHeavyPending`), and heavy rounds come every 5 s by
+   the clock (`RecheckHeavyAt`), not every 5th round (listings arm extra rounds).
+2. Severity 1: `RecheckHeavy` was not pruned with the rows - `TreeProbePrune` prunes it.
+
+## Review round 41
+
+No row on screen is skipped forever any more. One finding of severity 3, fixed with a severity-1 one:
+
+1. Severity 3: heavy work over one slice kept a heavy pass pending for ever - every round read heavy
+   folders (the 1 Hz hiccup back) and the cheap rows shared their rotation (a truly empty folder's
+   chevron after up to about 16 s). A round is now two passes: the cheap "empty" rows first, from their
+   cursor (`RecheckNext`), every second; then, with what is left of the slice, the heavy rows of the
+   rows really on the screen (not the 200-row minimum) from their own cursor (`RecheckHeavyNext`); a
+   heavy pass that gets through sets the next one 5 s later (`RecheckHeavyAt` at its end).
+2. Severity 1: the recheck could be cut before its first look (a row map rebuilt first) - every round
+   looks at least once.
+
+## Review round 42
+
+Two findings in round 41's pass B, fixed:
+
+1. Severity 4: pass B ran only when pass A was not cut - on a drive that answers each read in 1-5 ms
+   (an rclone / WinFsp mount reported as fixed) with a few hundred empty folders on screen, pass A was
+   cut by the clock every round and the heavy rows were never looked at again; and pass B shared pass
+   A's one-look guarantee, so it could be cut before its first look for ever. A heavy pass due now
+   takes half the slice (pass A the other half), has its own one-look guarantee, and is held back only
+   by a slow look in pass A, never by the clock.
+2. Severity 3: a continued heavy pass wrapped over all visible rows, so a cut pass could never get
+   through (the 1 Hz hiccup back). It goes forwards from its cursor and gets through at the last
+   visible row.
+3. Severity 0-1: the heavy cursor and pending flag are reset with the others (another root, leaving the
+   tree, `TreeProbeStop`); a heavy pass is due only while heavy answers exist; the comment says 5 s.
+
+## Review round 43
+
+Round 42's loop holds (budgets, cursors, one look per pass, progress after scrolling). Findings, fixed:
+
+1. Severity 3: pass A walked the 200 rows a first look covers, not the rows on screen - on a 1-5 ms
+   drive with many empty folders below the screen a visible folder's chevron came back after up to
+   20-40 s. Both passes go over the rows really on the screen; a row scrolled into view is looked at by
+   the next round.
+2. Severity 2: a slow look at the last visible heavy row left a cursor one past the window - the pass
+   started again instead of getting through. That cursor now ends the pass.
+3. Severity 2: a heavy look with a fast first answer but a long read was never slow - with 40 heavy rows
+   of 100 ms a pass took 40 s with a hiccup every second. A recheck look that reads for a slice's length
+   sets the pace like a slow first answer (two such rounds: every 5 s; three: looking goes off and the
+   chevrons come back, the old rule).
+4. Severity 1: a round can make two looks (one per pass) - bounded, left.
+5. Severity 1: the heavy cursor and pending flag are reset when the answers are dropped; `TreeRemoveUnder`
+   erases the heavy key.
+
+## Review round 44
+
+Round 43 holds (the tree is one column; `GetEntireItemsInColumn` is at least 1). One finding, fixed:
+
+1. Severity 3: a heavy folder whose read takes a slice's length (an rclone / WinFsp mount, two photo
+   folders under `*.pdf`) set the recheck's pace until looking went off, and since such a read never
+   counted as slow the time off reset after the next round - the empty folders' chevrons flipped every
+   ~66 s for ever. Such a folder is now answered "cannot tell" (it keeps its chevron, the old rule) and
+   is not looked at again; another look that reads that long still sets the pace and now also keeps the
+   time off from resetting.
+
+## Review round 45
+
+Round 44 holds (a "cannot tell" folder flows through every later branch correctly; no flip-flop).
+Nothing above severity 2; fixed:
+
+1. Severity 2: one passing slow read (a cold cache) made a heavy folder "cannot tell" for the root's
+   whole session - such keys (`ProbeUnsure`) are looked at again at the next listing.
+2. Severity 1-2: pass B's heavy reads just under a slice were neither slow nor "cannot tell" - a recheck
+   judges a heavy read against half a slice (pass B's share).
+3. Severity 1-2: the first look read up to 2,000 entries of every folder row, also far off the screen -
+   thousands of heavy folders on a cold disk kept the panel busy for minutes. Rows off the screen
+   (pass 1) are read up to 256 entries; more is "cannot tell" for now (`ProbeCapped`), and such a folder
+   is looked at whole once it is on the screen (passes -1/0; after a listing the next slice does it,
+   after the sort and the paint).
+4. Severity 0-1: a listed folder's heavy key is erased with its "empty" answer.
+
+## Review round 46
+
+Round 45's re-arm cannot loop (the queued slice is `shownFirst`). Findings, fixed:
+
+1. Severity 3: a capped key was erased from `ProbeCapped` in the skip test, before the slice's time check
+   - a slice cut there lost it and the folder kept a false chevron for the session. The skip test only
+   reads the set; the key is erased right before the look.
+2. Severity 3: a capped folder scrolled into view while the tree was idle was never looked at whole
+   (passes -1/0 run only after a listing or relayout). The 1 s recheck now also runs while capped
+   folders exist; a capped folder among the rows on the screen sends one slice, whose passes -1/0 read
+   it whole.
+3. Severity 2: a first look and a look again judged a heavy read against different times (50 / 25 ms) -
+   a heavy folder of 25-49 ms flipped its chevron at every listing. One threshold (half a slice).
+4. Severity 1: `ProbeCapped` / `ProbeUnsure` are pruned with the other answers and erased by
+   `TreeRemoveUnder`.
+
+## Review round 47
+
+Round 46 holds (no spin on a capped folder: every slice it sends removes one; the 1 Hz scan reads
+nothing from the disk). Nothing above severity 2; fixed:
+
+1. Severity 2: a folder "cannot tell" after one slow (cold) read kept its chevron until the next
+   listing, which an idle tree may never get. Such a folder on the screen is looked at once more 5 s
+   later (`ProbeRetried`); slow again - final until a listing.
+2. Severity 1: an off-screen look with a final answer erases the folder's capped key; collapse-all and
+   `TreeNoteListed` erase capped / unsure keys too.
+
+## Review round 48 - clean
+
+Nothing above severity 1 in round 47 or in the whole probe mechanism (no lasting false "empty", no slice
+loop, no idle timer faster than 1 Hz, no crash, no compile error). By the maintainer's rule of
+2026-12-06 (a round with only severity 1-3 findings: no more fixing, the findings go to the Inbox and
+the run closes) the rest is recorded in the backlog item
+`tree-view-leftovers-of-the-empty-folder-look-after-review` and not fixed here:
+
+1. Severity 1: `TreeNoteListed` does not erase `ProbeRetried` - a folder twice "cannot tell", expanded
+   and collapsed empty, keeps its chevron until the next refresh.
+2. Severity 1: a `ProbeUnsure` holding only retried keys keeps the 1 Hz recheck (a scan of the screen
+   rows, no disk reads) until a listing.
+3. Severity 2 (since round 45): on a drive reported as fixed that reads slowly every time (rclone /
+   WinFsp), each refresh reads the on-screen "cannot tell" heavy folders again - a hiccup per refresh,
+   bounded.
+
+## The model walk on the round-44 build: a sent key inside a refresh (harness)
+
+`tree454_model.ps1 -Mode det` seed 3 failed once at step 198 (`COLLAPSE: Left on the expanded
+root\café left it expanded`); 29 shrink runs of the same steps passed, and two other runs met other
+one-off violations on the same folder (`EXPAND` right after a refresh, `SETROOTBACK`). Not
+reproducible = timing. The probe code reads folders without dispatching any message (no
+`PeekMessage` / wait window on that path), so a key cannot run inside a look. The walk still sent its
+keys with `SendMessage` (`Tl-Keys`): a sent key is handled inside a nested wait of a refresh running
+then (the snooper's, delayed by the tree's refresh pause) and acts on a listing being rebuilt, whose
+end restores the old expansion - the hazard G2 found for the other operations and cured by posting
+them. The looks only changed when refreshes happen. A real key is posted. The walk now posts its keys
+(down and up) followed by a barrier (`Tl-PostKeys` in `tree454_lib.ps1`); the other suites keep
+`Tl-Keys` (their reentrancy rows send keys into busy reads on purpose).
+
+## Final verification (the build of rounds 45-47, 2026-12-06)
+
+- Debug build BUILD SUCCEEDED; saltests `329229 checks, 0 failed`; `check_encoding.py --strict`
+  `TOTAL: 0 finding(s)`; `build.cmd full` BUILD SUCCEEDED; `python -m translate.slt --verify`
+  306 files, round-trip byte-exact.
+- Suite v38 on the hidden desktop: model walk `-Mode det` seeds 1-6 x 400 steps 6/6 PASS (keys posted),
+  live walk seeds 11-14 4/4 PASS, both panels (G2) 51 PASS, probe R76-R80 (empty folders) 5 PASS;
+  registry restored identical after each.
