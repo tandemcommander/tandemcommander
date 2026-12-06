@@ -354,7 +354,9 @@ the exclusion masks; the open tree follows each change.
   recursive expansion; a success shows the folders inside it collapsed) gives that expansion up; a
   reveal through it (a change of directory, Find's Focus, the return from an archive) is no such
   attempt - the folders below it come back with the next refresh; a folder too deep below the root
-  is never kept so (review 14/15/16/17).
+  is never kept so (review 14/15/16/17). The user's Esc during a refresh stops the whole refresh: the
+  folder being read and the expanded folders not read yet are shown collapsed (they are not retried -
+  on a share that stopped answering each of them would hang the next refresh again; test phase G3).
 
 **Configuration, compatibility, privacy**
 

@@ -1416,3 +1416,72 @@ churn, 120 expanded folders kept). No product defect of the tree.
 
 NOT DRIVEN: churn on a slow network drive (only seam 12's simulated slowness); real window activation
 (posted `WM_ACTIVATEAPP` and seam 14 instead).
+
+## Extra test phase: faults in the tree's reads, reentrancy, WebDAV (test agent G3)
+
+A third test agent added Debug-only probe seam 15 (`contracts/probe-seam.md`): faults injected into
+`TreeReadFolderItems`, the one place that lists a folder for the tree (expansion, recursive expansion,
+reveal, the re-read of the expanded folders by a refresh) - an error at once, a listing that breaks off
+after N entries, a delay per entry, a hang before the listing, the user's Esc after N entries, for a
+number of reads; op 10's dump gained an `A` line (tree folder reads, hits per rule). Release builds are
+unchanged (everything under `_DEBUG`).
+
+- `probe/tree454_a5.ps1` (A5, 44 rows, 1.9 min): expansion under ERROR_ACCESS_DENIED, PATH_NOT_FOUND,
+  NETNAME_DELETED, BAD_NETPATH, NOT_READY and a listing broken off after 0-2 entries; recursive
+  expansion with a faulted folder inside and with the start folder faulted; refresh with many folders
+  expanded and one or two faulted (kept for a retry, back with the next clean refresh); a fault that
+  comes and goes over 10 refreshes; 10 s idle with a folder kept for a retry (0 reads, 0 refreshes,
+  active and inactive); re-root, Backspace up and reveal through a faulted folder; a slow read stopped
+  by Esc in an expansion, a refresh and a recursive expansion; a dead share (4 s hang per read) with
+  the root changing every 1.5 s. 44 PASS; the negative control (`-Neg`, the expectations inverted) failed
+  in every row that has one (20 FAIL).
+- `probe/tree454_a3.ps1` (A3, 22 rows, 3.5 min): messages that reach the tree while its thread is busy
+  in a slow read (checked: WM_NULL not answered within 150 ms) - a snooper change, a change in the other
+  panel's tree, posted keys (Down x3, Left), Set as Root, Detailed and back, a new tab and its close,
+  WM_CLOSE during an expansion and during a refresh; nested message loops - the recursive expansion's
+  limit notice with a slow refresh, a view switch, a second recursive expansion (a nested notice), a tab
+  close and WM_CLOSE behind it; the reveal's "Error Changing Directory" box with a refresh, a view switch
+  and a new tab behind it; the configuration dialog with a slow tree refresh inside its loop. 22 PASS;
+  `-Neg` failed in 6 of the 6 rows that have a negative branch.
+
+No crash, no fatal window, no box per unreadable folder (FR-016), no stale rows, no retry loop. Findings
+(none of severity 6 or more; handed to the lead):
+
+1. An Esc during a refresh's re-read of one slow expanded folder gives up every expanded folder not yet
+   read in that pass (breadth-first after it), not only the stopped one - 9 expanded folders became 2
+   (`TreeReadExpanded`, the `todo[k]` erase loop); they are not kept for a retry either (severity 3,
+   tree only; the code comment calls it intended, FR-038 names only the stopped folder).
+2. A folder kept for a retry on a dead share is read again by every refresh: with the root changing,
+   the panel hung 4 s per refresh, 41 % of a 49 s window (the pause rule holds it there; Esc gives the
+   folder up) (severity 2-3, tree only, within the design of rounds 13 and 17-20).
+3. Keys typed while a tree read is stopped by Esc are dropped with the Esc (`PeekMessage` over all keys
+   of the thread in `TreeExpand`, `TreeExpandRecursive`, `WM_USER_TREE_DROPKEYS`) (severity 1, intended).
+4. WM_CLOSE posted while the limit notice is open is ignored; the program exits on the next one
+   (severity 1, not the tree's: the main window during a modal box).
+5. A reveal through a folder the tree cannot read falls back to the classic change and re-roots at the
+   target (FR-021's fallback; no box) - recorded.
+
+NOT DRIVEN: B2 WebDAV - the WebClient service is stopped (manual, ETW trigger start), `sc start` is
+refused without administrator rights, and opening `\\localhost@18454\dav` with the local test server
+(`specs/103-.../probe/davnorm.py`, bound to 127.0.0.1, stopped after the check) does not start it; the
+trigger was not fired by hand (it would change the machine's service state until a reboot). The
+configuration dialog changing the tree indent or the limit during a read: the main thread does not
+dispatch messages inside a tree read, so a dialog's change can only apply between reads. The wait
+window's Close button (its hit test needs a real cursor position): the seam's Esc goes through the same
+`Cancelled()` path.
+
+Decisions on G3's findings (lead):
+
+1. Kept, the spec made explicit (FR-038): the user's Esc during a refresh stops the whole refresh - the
+   folder being read and the expanded folders not read yet come back collapsed. Kept for a retry, each
+   of them would hang the next refresh again on a share that stopped answering (the user would press
+   Esc once per folder, refresh after refresh); stopping is the user's choice to have the reading end.
+2. Kept (rounds 13, 17-20): the pause after a refresh (twice its time, up to 2 min) bounds the share of
+   the time spent reading; the user's Esc during the read gives the folder up (A5 row F11 shows it).
+3. Kept (review 8): the Esc that stopped a read must not act again (close a viewer, clear a quick
+   search); keys typed behind it during the hang go with it.
+4. Not the tree's (a modal box of the main window); recorded only.
+5. As specified (FR-021's fallback).
+
+WebDAV (B2) becomes a line of the manual-checks item (a tree root on a WebDAV share: expand, refresh,
+Backspace up, reveal, the server stopped while folders are expanded).
