@@ -3465,9 +3465,12 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                FILE_ATTRIBUTE_NORMAL, NULL);
         if (h == INVALID_HANDLE_VALUE)
             return TRUE;
-        char buf[2 * MAX_PATH + 2];
+        // test phase G4: a whole long path (a folder name of 255 CJK characters is 765 bytes) - the
+        // former 2 * MAX_PATH + 2 bytes cut such a path in the middle of a character (harness defect)
+        std::vector<char> bufv(2 * SAL_MAX_PATH_UTF8 + 2);
+        char* buf = bufv.data();
         DWORD read = 0;
-        BOOL ok = ReadFile(h, buf, sizeof(buf) - 1, &read, NULL);
+        BOOL ok = ReadFile(h, buf, (DWORD)bufv.size() - 1, &read, NULL);
         CloseHandle(h);
         if (!ok)
             return TRUE;
@@ -3491,9 +3494,12 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                FILE_ATTRIBUTE_NORMAL, NULL);
         if (h == INVALID_HANDLE_VALUE)
             return TRUE;
-        char buf[2 * MAX_PATH + 2];
+        // test phase G4: a whole long path (a folder name of 255 CJK characters is 765 bytes) - the
+        // former 2 * MAX_PATH + 2 bytes cut such a path in the middle of a character (harness defect)
+        std::vector<char> bufv(2 * SAL_MAX_PATH_UTF8 + 2);
+        char* buf = bufv.data();
         DWORD read = 0;
-        BOOL ok = ReadFile(h, buf, sizeof(buf) - 1, &read, NULL);
+        BOOL ok = ReadFile(h, buf, (DWORD)bufv.size() - 1, &read, NULL);
         CloseHandle(h);
         if (!ok)
             return TRUE;

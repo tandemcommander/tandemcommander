@@ -30408,6 +30408,12 @@ static void TestTreeView454()
         CHECK(list.FindFolded("c:\\R5") >= 0 && list.Roots[list.FindFolded("c:\\R5")].Root == "C:\\r5");
         CHECK(list.FindFolded("C:\\r5") == -1); // its own spelling is not "folded"
         CHECK(list.FindFolded("C:\\r55") == -1);
+        // test phase G4: only "X:\..." or UNC is a root; "C:", "C:x", "1:\x", ":\x" are dropped
+        {
+            CSalTreeStateList bad;
+            bad.Parse("1|C:" "\x1F" "f" "\x1F" "a|C:x" "\x1F" "f|1:\\x|::\\x|d:\\ok" "\x1F" "f" "\x1F" "a|\\\\s\\sh" "\x1F" "f");
+            CHECK(bad.Roots.size() == 2 && bad.Roots[0].Root == "d:\\ok" && bad.Roots[1].Root == "\\\\s\\sh");
+        }
         CSalTreeRootState again;
         again.Root = "C:\\R3";
         list.RemoveAt(list.FindFolded("C:\\R3")); // the panel: the same folder (TreeMemoryPut)
@@ -30798,7 +30804,8 @@ static std::vector<CSalTreeRootState> Normalized454(const std::vector<CSalTreeRo
         const std::string& root = in[i].Root;
         if (root.find('|') != std::string::npos || root.find('\x1F') != std::string::npos)
             continue;
-        BOOL abs = (root.size() >= 2 && root[1] == ':') || (root.size() >= 3 && IsUnc454(root));
+        BOOL abs = (root.size() >= 3 && isalpha((unsigned char)root[0]) && root[1] == ':' && root[2] == '\\') ||
+                   (root.size() >= 3 && IsUnc454(root));
         if (!abs)
             continue;
         BOOL dup = FALSE;

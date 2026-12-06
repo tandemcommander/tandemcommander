@@ -226,7 +226,11 @@ the exclusion masks; the open tree follows each change.
 - **Command line**: its working folder is the root; inserting the focused item's name inserts its path
   relative to the root, so a typed command acts on the right file.
 - **An older version** opening a configuration written by this one shows the panels in Detailed with no
-  error; a configuration from 0.4.0 or earlier opens unchanged.
+  error; a configuration from 0.4.0 or earlier opens unchanged. Back in this version after 0.4.0 ran
+  (test phase G4): the active tab of each panel comes back in the Tree view with its root and
+  expansion; 0.4.0 rewrites the inactive tabs' keys without the tree's values, so they come back in
+  Detailed; a panel 0.4.0 left in Detailed (its own choice, stored only as the classic view) comes back
+  in the Tree view, as the two stored values cannot tell that apart.
 - **Dark theme, both icon sets, 100-200 % scaling**: expanders and guides follow the scheme colours;
   the chevrons are the same in both icon sets; nothing existing in the Classic set is restyled.
 

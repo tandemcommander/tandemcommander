@@ -1485,3 +1485,46 @@ Decisions on G3's findings (lead):
 
 WebDAV (B2) becomes a line of the manual-checks item (a tree root on a WebDAV share: expand, refresh,
 Backspace up, reveal, the server stopped while folders are expanded).
+
+## Extra test phase: names, configuration fuzz, 0.4.0, portable, Release, layout (test agent G4)
+
+A fourth test agent added `probe/tree454_g4names.ps1` (A2, 132 rows: names with leading and trailing
+spaces and dots, emoji, NFC/NFD twins, combining marks, RTL, a lone surrogate, `#%;&][-`,
+`$(PortableDir)`, `nul`, `COM1`, `"con "`, 255-character Latin/CJK/emoji names, deep chains, a junction
+with an odd name, case pairs Σσς, İiIı, ßẞ, Ǆǅǆ, K and the Kelvin sign, ﬀ in folders that ignore and that
+tell case; every row's name against `FindFirstFileW` and its file id - no row opens another file, no
+cut name), `tree454_g4cfg.ps1` (A7, 57 rows: the feature's values with wrong types, empty, the load
+limit and one byte over, embedded NULs, invalid UTF-8, out-of-range numbers, records with `..`,
+absolute, UNC or other-drive entries, duplicates, truncated records, portable tokens in the installed
+edition), `tree454_g4compat.ps1` (B6: this build, the installed 0.4.0, this build again, both orders),
+`tree454_g4portable.ps1` (B7: the portable edition built into scratch, the folder moved and run from a
+`subst` drive), `tree454_g4release.ps1` (B8: Release against Debug, stored state and timings) and
+`tree454_g4layout.py` (the Tree View page in the 8 enabled languages, also the two-line label
+`layout_check.py` skips). Negative controls failed as they should (names: a translated name 7
+violations, a removed row 5; cfg `-Neg`; B6 two different snapshots 3 differences; layout `--neg` 20).
+The probe seam's ops 6-8 buffer was too small for 255 CJK or emoji characters (cut mid-character, Debug
+only): now `2*SAL_MAX_PATH_UTF8`.
+
+Results: A2 132 PASS; A7 56 PASS, 1 FAIL (item 3); B6 7 PASS, 1 FAIL (item 1); B7 5 PASS (`Path` and
+`Tree State` stored as `$(PortableDir)\data`, a root outside stays absolute, root, expansion and focus
+follow a move and a `subst` drive, HKCU untouched); B8 4 PASS, no difference in behaviour, medians at
+about 40,000 rows Release/Debug: collapse of 1,000 rows 36/155 ms, expansion 177/407 ms; layout 0
+problems.
+
+1. **0.4.0 drops the tree of the inactive tabs (severity 2).** 0.4.0 rewrites the `Tabs\N` keys without
+   `Tree` and `Tree State`; back in this version the active tab (the panel's own key) returns in the
+   Tree view, the inactive ones in Detailed. 0.4.0 cannot be changed; FR-041 asks only that 0.4.0 opens
+   the configuration without an error. The spec's edge case now says what comes back.
+2. **A panel 0.4.0 left in Detailed comes back in the Tree view (severity 1-2).** The stored pair
+   (`View Type`, `Tree`) cannot tell 0.4.0's choice from this version's Tree view - in the same edge case.
+3. **A remembered root "C:" or "C:x" was taken for absolute (severity 1).** It never matched a real root
+   but took one of the 10 places for good. Fixed: a root is `X:\...` with a drive letter, or UNC; saltests
+   check "C:", "C:x", "1:\x", "::\x" dropped (and the property P1's model follows); A7 again 57 PASS.
+4. Not the tree's: a value of a wrong type shows "Error Loading Configuration / Unexpected value type"
+   before the main window (the program starts and writes the right type at exit); for a REG_QWORD the
+   text says "(234) More data is available" (`GetValueAux` checks the size before the type) -
+   recorded (severity 1).
+
+NOT DRIVEN: inline F2 rename with typed text (the rename dialog was driven by WM_SETTEXT); a person's look
+at the Tree View page in each language (measured only); the portable edition on a share and on a real
+second drive (only `subst`).
