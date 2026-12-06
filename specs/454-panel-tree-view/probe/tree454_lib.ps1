@@ -76,7 +76,7 @@ public static class T454
         public HashSet<string> E = new HashSet<string>(StringComparer.Ordinal), T = new HashSet<string>(StringComparer.Ordinal),
             U = new HashSet<string>(StringComparer.Ordinal), C = new HashSet<string>(StringComparer.Ordinal), X = new HashSet<string>(StringComparer.Ordinal);
         public string Mem = ""; public int MemCount = -1;
-        public int CrtOk = -1; public long CrtCount, CrtBytes; public int Gdi, User, Handles;
+        public int CrtOk = -1; public long CrtCount, CrtBytes; public int Gdi, User, Handles; public long RefreshCount = -1, RefreshMs = -1; public int Side = -1, Active = -1, TimerPending = -1;
         public string[] Raw = new string[0];
         public string Focused { get { foreach (var r in Rows) if (r.F) return r.Name; return "<none>"; } }
         public Row Find(string name) { foreach (var r in Rows) if (r.Name == name) return r; return null; }
@@ -156,6 +156,7 @@ public static class T454
                 case "M": d.Mem = FromHex(f[1]); d.MemCount = int.Parse(f[2]); break;
                 case "Q": d.CrtOk = int.Parse(f[1]); d.CrtCount = long.Parse(f[2]); d.CrtBytes = long.Parse(f[3]); break;
                 case "G": d.Gdi = int.Parse(f[1]); d.User = int.Parse(f[2]); d.Handles = int.Parse(f[3]); break;
+                case "P": d.RefreshCount = long.Parse(f[1]); d.RefreshMs = long.Parse(f[2]); if (f.Length > 5) { d.Side = int.Parse(f[3]); d.Active = int.Parse(f[4]); d.TimerPending = int.Parse(f[5]); } break;
                 case "END": d.Complete = true; break;
             }
         }
@@ -389,7 +390,15 @@ public static class Tp454b { [DllImport("user32.dll", CharSet = CharSet.Unicode)
 }
 function Tl-Panel([int]$Id) { return [Drv098f]::GetParent((Get-LeftList $Id)) }
 function Tl-Post([int]$Id, [int]$Op, [long]$L) { [void][T454]::PostMessageW((Tl-Panel $Id), $script:TlProbeMsg, [IntPtr]$Op, [IntPtr]$L) }
-function Tl-SendOp([int]$Id, [int]$Op, [long]$L, [int]$Timeout = 30000) { return [Drv098f]::Send((Tl-Panel $Id), $script:TlProbeMsg, $Op, $L, $Timeout) }
+# G2: an op that acts (a key, a focus, a click, a path change) is POSTED and followed by a barrier: a sent
+# one could be handled inside a refresh's cross-thread wait, on a listing being rebuilt - a real key or
+# click is posted and never does that. -Sent keeps the old synchronous SendMessage.
+function Tl-SendOp([int]$Id, [int]$Op, [long]$L, [int]$Timeout = 30000, [switch]$Sent) { return (Tl-OpWin $Id (Tl-Panel $Id) $Op $L $Timeout -Sent:$Sent) }
+function Tl-OpWin([int]$Id, [IntPtr]$Win, [int]$Op, [long]$L, [int]$Timeout = 30000, [switch]$Sent) {
+    if ($Sent -or $Op -eq 10 -or $Op -eq 11 -or $Op -eq 0) { return [Drv098f]::Send($Win, $script:TlProbeMsg, $Op, $L, $Timeout) }
+    [void][T454]::PostMessageW($Win, $script:TlProbeMsg, [IntPtr]$Op, [IntPtr]$L)
+    return (Tl-Barrier $Id ($Timeout / 1000.0))
+}
 function Tl-PostCmd([int]$Id, [int]$C) { [void][T454]::PostMessageW((Get-Main $Id), 0x0111, [IntPtr]$C, [IntPtr]::Zero) }
 # the non-main windows of the process (boxes): their texts; closes them (OK / Yes, else Cancel/Close)
 function Tl-Boxes([int]$Id, [switch]$Close) {
@@ -423,16 +432,28 @@ function Tl-Barrier([int]$Id, [double]$Seconds = 30) {
 }
 # two barriers: the second one follows what the first step posted
 function Tl-Settle([int]$Id, [int]$Rounds = 2) { for ($k = 0; $k -lt $Rounds; $k++) { if (-not (Tl-Barrier $Id)) { return $false } }; return $true }
-function Tl-Dump([int]$Id) {
+# G2: the dump is POSTED and waited for (its END line). A sent op 10 was also handled inside a refresh
+# (while the panel's thread waited in a cross-thread SendMessage of RefreshDirectory, sent messages are
+# delivered): the dump then showed the listing being rebuilt - 0 rows - and a caller that looked a row up
+# in it skipped its step (a harness defect seen by the churn test). A posted message waits for the loop.
+function Tl-DumpWin([IntPtr]$Win) {
     try { if ([IO.File]::Exists($TlDump)) { [IO.File]::Delete($TlDump) } } catch { }
-    [void](Tl-SendOp $Id 10 0 30000)
+    [void][T454]::PostMessageW($Win, $script:TlProbeMsg, [IntPtr]10, [IntPtr]::Zero)
     $lines = @()
-    for ($k = 0; $k -lt 50 -and $lines.Count -eq 0; $k++) {
-        try { if ([IO.File]::Exists($TlDump)) { $lines = [IO.File]::ReadAllLines($TlDump, $Utf8) } } catch { Start-Sleep -Milliseconds 20 }
-        if ($lines.Count -eq 0) { Start-Sleep -Milliseconds 20 }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt 60) {
+        try {
+            if ([IO.File]::Exists($TlDump)) {
+                $text = [IO.File]::ReadAllText($TlDump, $Utf8)
+                if ($text.EndsWith("END`r`n")) { $lines = $text.Substring(0, $text.Length - 2).Split([string[]]@("`r`n"), [StringSplitOptions]::None); break }
+            }
+        }
+        catch { }
+        if ($sw.ElapsedMilliseconds -lt 200) { Start-Sleep -Milliseconds 5 } else { Start-Sleep -Milliseconds 30 }
     }
     return [T454]::Parse([string[]]$lines)
 }
+function Tl-Dump([int]$Id) { return (Tl-DumpWin (Tl-Panel $Id)) }
 # names and paths are compared by their code points (PowerShell's -eq/-ceq are culture-aware: a composed
 # and a decomposed e-acute compare equal there)
 function SEq([string]$a, [string]$b) { return [string]::Equals($a, $b, [StringComparison]::Ordinal) }

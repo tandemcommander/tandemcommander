@@ -31,6 +31,17 @@ extern "C"
 // message loop)
 static HWND InactiveRefreshForcedWnd = NULL;
 
+// the refresh rules' "is the main window the foreground one?"; Debug builds: probe seam 14 (feature 454)
+// makes it TRUE on the hidden desktop, where no window is ever the foreground one
+#ifdef _DEBUG
+extern BOOL TreeProbeForeground;
+extern DWORD TreeProbeRefreshCount[2];
+extern DWORD TreeProbeRefreshMsSum[2];
+#define SAL_MAIN_IS_FOREGROUND() (TreeProbeForeground || GetForegroundWindow() == MainWindow->HWindow)
+#else
+#define SAL_MAIN_IS_FOREGROUND() (GetForegroundWindow() == MainWindow->HWindow)
+#endif
+
 //****************************************************************************
 
 // definujeme GUID udalosti "Lock Volume" (napr. "chkdsk /f E:", kde E: je USB stick): {50708874-C9AF-11D1-8FEF-00A0C9A06D32}
@@ -407,7 +418,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         KillTimer(HWindow, IDT_TREEREFRESH);
                         if (TreeRefreshTimerSet) // an inactive window: the inactive refresh's own rules (review 5)
-                            PostMessage(HWindow, GetForegroundWindow() != MainWindow->HWindow ? WM_USER_INACTREFRESH_DIR : WM_USER_REFRESH_DIR,
+                            PostMessage(HWindow, !SAL_MAIN_IS_FOREGROUND() ? WM_USER_INACTREFRESH_DIR : WM_USER_REFRESH_DIR,
                                         FALSE, TreeRefreshLParam);
                         TreeRefreshTimerSet = FALSE;
                         return 0;
@@ -631,10 +642,10 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 {
                     BOOL isInactiveRefresh = FALSE;
                     BOOL skipRefresh = FALSE;
-                    if ((uMsg == WM_USER_REFRESH_DIR && wParam ||     // zmena obsahu hlasena snooperem
-                         uMsg == WM_USER_ICONREADING_END ||           // nebo hlaseni konce cteni ikonek (odlozeny refresh vyzadany snooperem + po ukonceni suspend modu)
-                         uMsg == WM_USER_INACTREFRESH_DIR) &&         // nebo odlozeny refresh v neaktivnim okne (jde o refresh vyzadany snooperem nebo pri ukonceni suspend modu)
-                        GetForegroundWindow() != MainWindow->HWindow) // neaktivni hlavni okno Salamandera: pribrzdime refreshe, je-li treba
+                    if ((uMsg == WM_USER_REFRESH_DIR && wParam || // zmena obsahu hlasena snooperem
+                         uMsg == WM_USER_ICONREADING_END ||       // nebo hlaseni konce cteni ikonek (odlozeny refresh vyzadany snooperem + po ukonceni suspend modu)
+                         uMsg == WM_USER_INACTREFRESH_DIR) &&     // nebo odlozeny refresh v neaktivnim okne (jde o refresh vyzadany snooperem nebo pri ukonceni suspend modu)
+                        !SAL_MAIN_IS_FOREGROUND())                // neaktivni hlavni okno Salamandera: pribrzdime refreshe, je-li treba
                     {
                         //              TRACE_I("Refresh from snooper in inactive window");
                         isInactiveRefresh = TRUE;
@@ -752,6 +763,13 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         if (treeTimed)
                             treePathBefore = GetPath();
                         RefreshDirectory(probablyUselessRefresh, FALSE, isInactiveRefresh);
+#ifdef _DEBUG
+                        {
+                            int probeSide = this == MainWindow->LeftPanel ? 0 : 1;
+                            TreeProbeRefreshCount[probeSide]++;
+                            TreeProbeRefreshMsSum[probeSide] += GetTickCount() - treeStart;
+                        }
+#endif
                         if (treeTimed)
                         {
                             TreeLastRefreshEnd = GetTickCount();

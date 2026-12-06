@@ -1381,3 +1381,38 @@ severity 6 or more; no regression of the classic views on local disks.
 - Full probe: 76 PASS, 0 not PASS. After round 23: R1, R14, R45, R46, R50, R53, R71-R74 PASS; twin-id
   again 17 PASS. Every run: registry restored and identical.
 - `saltests`: 329,226 checks, 0 failed. Build `BUILD SUCCEEDED`.
+
+## Extra test phase: both panels, churn, the root vanishing, heap (test agent G2)
+
+A second test agent built `tree454_g2.ps1` (B3 the root or its parent deleted or renamed from outside,
+tree against Detailed, active and inactive; B4 F5/F6 between two trees, Swap Panels and back; B5 F2 and
+F6 of an expanded folder, renames and moves from outside, a case-only rename; V5 the viewer's Next
+while a long tree pause waits), `tree454_churn.ps1` (B1: 51 `git checkout`s in 60 s of a repository of
+a few thousand files under the root, inactive and - Debug seam 14, the window taken as the foreground
+one - active, also with about 2,900 rows expanded) and `tree454_heap.ps1` + `tree454_heapdiff.py`
+(Debug seam 13: CRT heap and HANDLES table dumps). Every test with a negative control that failed
+(B3 5 FAIL, B4 6, B5 8, churn FAIL; V5.next FAIL - Next skipped the new file - in a scratch build without
+round 22's `InactiveRefreshForcedWnd`).
+
+Results: B3 30 PASS (the tree goes to the nearest existing folder like Detailed, no box; Back to a
+vanished root gives one "Error Changing Directory" in both views), B4 8 PASS, B5 9 PASS (a renamed or
+moved expanded folder comes back collapsed - allowed), V5 4 PASS, churn PASS (reading 1-4 % of the
+time, 30 refreshes inactive and 58-60 active in 60 s, the rows equal to the disk 0.1-1.8 s after the
+churn, 120 expanded folders kept). No product defect of the tree.
+
+1. **D6 - the Debug heap grew by about 480 B per soak cycle (severity 1, Debug only, not the tree's).**
+   `DrawFocusRect` (`fileswn4.cpp`) selected `HANDLES(GetStockObject(NULL_BRUSH))` at every paint of the
+   focus: the Debug handle monitor registers each call and stock objects are never released, so its
+   table grew without bound (+574 entries in 60 cycles of Detailed too). Fixed at every per-paint site
+   (`fileswn4.cpp`, `editwnd.cpp`, `gui.cpp`, `salamdr2.cpp`, `toolbar3.cpp`): a stock object selected
+   for painting is not registered; the fonts taken once (and deleted through HANDLES) keep it. Soak
+   after the fix: 704 cycles, CRT bytes -108, CRT blocks -1, handles -15 - PASS (before: +483,200 B
+   over 1,000 cycles); the negative control was the agent's scratch build without HANDLES on that line.
+2. **Harness: probe operations sent by `SendMessage` reached the panel inside a refresh** (its nested
+   wait for the reading) and saw a listing being rebuilt - 2 of 60 checks of a churn row, and probably
+   one lost expansion of G1's runs. A real key or click is posted: the lib now posts the action
+   operations and waits on the barrier (op 11), and posts the dump and waits for its `END` line. G1's
+   tests re-run with the changed lib: unchanged results.
+
+NOT DRIVEN: churn on a slow network drive (only seam 12's simulated slowness); real window activation
+(posted `WM_ACTIVATEAPP` and seam 14 instead).

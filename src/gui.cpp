@@ -46,7 +46,7 @@ public:
         r.top = 0;
         r.right = Width;
         r.bottom = Height;
-        FillRect(hMemDC, &r, (HBRUSH)HANDLES(GetStockObject(WHITE_BRUSH)));
+        FillRect(hMemDC, &r, (HBRUSH)GetStockObject(WHITE_BRUSH));
         ImageList_Draw(hImageList, 0, hMemDC, 0, 0, ILD_TRANSPARENT);
         ImageList_Destroy(hImageList);
 
@@ -1787,7 +1787,7 @@ void CButton::PaintFrame(HDC hDC, const RECT* r, BOOL down)
     if (down)
     {
         HPEN hOldPen = (HPEN)SelectObject(hDC, BtnShadowPen);
-        HBRUSH hOldBrush = (HBRUSH)SelectObject(hDC, HANDLES(GetStockObject(NULL_BRUSH)));
+        HBRUSH hOldBrush = (HBRUSH)SelectObject(hDC, GetStockObject(NULL_BRUSH));
         Rectangle(hDC, r->left, r->top, r->right, r->bottom);
         SelectObject(hDC, hOldBrush);
         SelectObject(hDC, hOldPen);
@@ -2221,7 +2221,7 @@ CButton::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (DefPushButton && !Checked)
                 {
                     HPEN hOldPen = (HPEN)SelectObject(hMemDC, WndFramePen);
-                    HBRUSH hOldBrush = (HBRUSH)SelectObject(hMemDC, HANDLES(GetStockObject(NULL_BRUSH)));
+                    HBRUSH hOldBrush = (HBRUSH)SelectObject(hMemDC, GetStockObject(NULL_BRUSH));
                     Rectangle(hMemDC, ClientRect.left, ClientRect.top, ClientRect.right, ClientRect.bottom);
                     SelectObject(hMemDC, hOldBrush);
                     SelectObject(hMemDC, hOldPen);
@@ -2625,7 +2625,7 @@ CColorButton::PaintFace(HDC hdc, const RECT *rect)
   SetBkColor(hdc, oldBkColor);
 
   HPEN hOldPen = (HPEN)SelectObject(hdc, WndFramePen);
-  HBRUSH hOldBrush = (HBRUSH)SelectObject(hdc, HANDLES(GetStockObject(NULL_BRUSH)));
+  HBRUSH hOldBrush = (HBRUSH)SelectObject(hdc, GetStockObject(NULL_BRUSH));
   Rectangle(hdc, r.left, r.top, r.right, r.bottom);
   SelectObject(hdc, hOldBrush);
   SelectObject(hdc, hOldPen);
@@ -3835,7 +3835,7 @@ HIMAGELIST CreateCheckboxImagelist(int itemSize)
             HBITMAP hOldBmp = (HBITMAP)SelectObject(hMemDC, hBitmap);
             FillRect(hMemDC, &r, ThemeSysColorBrush(COLOR_WINDOW));
             HPEN hOldPen = (HPEN)SelectObject(hMemDC, hFramePen);
-            HBRUSH hOldBrush = (HBRUSH)SelectObject(hMemDC, HANDLES(GetStockObject(NULL_BRUSH)));
+            HBRUSH hOldBrush = (HBRUSH)SelectObject(hMemDC, GetStockObject(NULL_BRUSH));
             Rectangle(hMemDC, box.left, box.top, box.right, box.bottom);
             if (i == 1)
             {

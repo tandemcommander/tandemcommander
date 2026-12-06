@@ -2347,7 +2347,7 @@ void DrawSplitLine(HWND HWindow, int newDragSplitX, int oldDragSplitX, RECT clie
     SetViewportOrgEx(dc, -xOffset, -yOffset, &p);
 
     HBRUSH oldBrush = (HBRUSH)SelectObject(dc, HDitherBrush);
-    HPEN oldPen = (HPEN)SelectObject(dc, HANDLES(GetStockObject(NULL_PEN)));
+    HPEN oldPen = (HPEN)SelectObject(dc, GetStockObject(NULL_PEN));
     int oldROP = SetROP2(dc, R2_XORPEN); // we will AND
 
     int splitThick = MainWindow->GetSplitBarWidth() + 1;
