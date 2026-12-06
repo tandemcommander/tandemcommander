@@ -439,6 +439,13 @@ try {
         Start-Sleep -Milliseconds 2500
         $tl = New-Object System.Collections.ArrayList
         function TlNote([string]$what) { $dd = DumpP $id 0; [void]$tl.Add(("{0}: refreshes {1}, timer {2}, rows [{3}]" -f $what, $dd.RefreshCount, $dd.TimerPending, ((@($dd.Rows | Where-Object { $_.Name -like 'src\app\*' } | ForEach-Object { $_.Name.Substring(8) })) -join ','))); return $dd }
+        # a measured fast refresh before the slow ones (the rule takes the shorter of the last two; a
+        # run where only the listing of Alt+1 came before measured none - the pause was then the slow
+        # one's, by the rule, and the control failed; 2026-12-06)
+        WriteFile "$R\src\app\pre.txt" 'p'
+        $wp = WaitP $id 0 { param($d) $null -ne $d.Find('src\app\pre.txt') } 30
+        if (-not $wp.Ok) { Out '           V5 setup: pre.txt not seen' }
+        Start-Sleep -Milliseconds 2500
         [void](OpP $id 0 12 30000)   # every refresh is measured 30 s longer: the pause is about 60 s
         $null = TlNote 'start'
         WriteFile "$R\src\app\zz0.txt" '0'

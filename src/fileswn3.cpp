@@ -62,6 +62,14 @@ BOOL IsFilePlaceholder(WIN32_FIND_DATA const* findData)
 BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 {
     CALL_STACK_MESSAGE1("CFilesWindow::ReadDirectory()");
+    // feature 454 (review 29): the tree's folders are not looked into while the arrays are replaced
+    // (a box below runs a modal loop with the listing half read)
+    struct CTreeReadDirectoryDepth
+    {
+        int* Depth;
+        CTreeReadDirectoryDepth(int* depth) : Depth(depth) { (*Depth)++; }
+        ~CTreeReadDirectoryDepth() { (*Depth)--; }
+    } treeReadDepth(&TreeListingDepth);
 
     //  TRACE_I("ReadDirectory: begin");
 

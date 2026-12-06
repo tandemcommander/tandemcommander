@@ -3363,6 +3363,25 @@ static BOOL OldGroupHasExactName(CFilesArray* oldList, int j, const CFileData* n
     return FALSE;
 }
 
+// feature 454, review 24/25: two spellings of a row below a tree's root ("A\x\f", "A\X\f") name one item
+// only where every folder they part in is known to ignore case (twins of a case-sensitive folder are
+// two); the root itself goes by the listing's rule ('rootFolds' - a share's root, whose rule cannot be
+// read, ignores case as in the classic views)
+static BOOL TreeSpellingsSameItem(const char* root, BOOL rootFolds, const char* a, int al, const char* b, int bl)
+{
+    std::string base = root;
+    if (!base.empty() && base.back() != '\\')
+        base += '\\';
+    std::vector<std::string> parting;
+    SalTreePartingFolders((base + std::string(a, al)).c_str(), (base + std::string(b, bl)).c_str(), &parting);
+    for (const std::string& folder : parting)
+    {
+        if (folder.size() <= base.size() ? !rootFolds : SalDirCaseSensitivity(folder.c_str()) != 0)
+            return FALSE;
+    }
+    return TRUE;
+}
+
 void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloadThumbnails, BOOL isInactiveRefresh)
 {
     CALL_STACK_MESSAGE1("CFilesWindow::RefreshDirectory()");
@@ -4116,32 +4135,26 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
     {
         CFilesArray* arr = focusIsDir ? Dirs : Files;
         int foldedMatch = -1;
+        BOOL tree = IsTreeActive();
         count = arr->Count;
         for (i = 0; i < count; i++)
         {
             CFileData* d2 = &arr->At(i);
             if (StrCmpEx(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen) == 0)
                 break;
-            if (foldedMatch == -1 && !caseSensitive &&
-                SalNameEqualOrdinalCI(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen))
-                foldedMatch = i;
         }
-        if (i == count && foldedMatch != -1 && IsTreeActive())
+        // review 23-25: in a tree another spelling is the same item only where every folder the two
+        // spellings part in ignores case (the root by the listing's rule, a folder below it by its own):
+        // a twin is another item, the FR-038 sibling search decides; every folded candidate is tried
+        if (i == count && (!caseSensitive || tree))
         {
-            // review 23: a row below the root folds only where its own folder ignores case (the
-            // root's rule does not say): its twin is another item, the FR-038 sibling search decides
-            const char* sep = NULL;
-            for (int k = focusData.NameLen - 1; k >= 0 && sep == NULL; k--)
-                if (focusData.Name[k] == '\\')
-                    sep = focusData.Name + k;
-            if (sep != NULL)
+            for (int k = 0; k < count && foldedMatch == -1; k++)
             {
-                std::string dir = GetPath();
-                if (!dir.empty() && dir.back() != '\\')
-                    dir += '\\';
-                dir.append(focusData.Name, sep - focusData.Name);
-                if (SalDirCaseSensitivity(dir.c_str()) != 0)
-                    foldedMatch = -1;
+                CFileData* d2 = &arr->At(k);
+                if (SalNameEqualOrdinalCI(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen) &&
+                    (!tree || TreeSpellingsSameItem(GetPath(), !caseSensitive, focusData.Name, focusData.NameLen,
+                                                    d2->Name, d2->NameLen)))
+                    foldedMatch = k;
             }
         }
         int match = i < count ? i : foldedMatch;
@@ -4239,16 +4252,28 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
             int pl = SalTreeParentLen(focusData.Name, focusData.NameLen);
             while (pl > 0 && !treeFocusFound)
             {
-                // the parent by the file system's rule (a case-only rename keeps it, rule 092)
+                // the parent by its exact spelling; another spelling by the file system's rule (a
+                // case-only rename keeps it, rule 092) only where the spellings part in folders that
+                // ignore case - not the twin folder of a case-sensitive one (review 24)
                 std::string parent(focusData.Name, pl);
                 for (i = 0; i < Dirs->Count; i++)
                 {
                     CFileData* d2 = &Dirs->At(i);
-                    if (SalPathEqualOrdinalCI(d2->Name, parent.c_str()))
+                    if (d2->NameLen == pl && memcmp(d2->Name, parent.c_str(), pl) == 0)
                     {
                         focusIndex = i;
                         treeFocusFound = TRUE;
                         break;
+                    }
+                }
+                for (i = 0; i < Dirs->Count && !treeFocusFound; i++)
+                {
+                    CFileData* d2 = &Dirs->At(i);
+                    if (SalPathEqualOrdinalCI(d2->Name, parent.c_str()) &&
+                        TreeSpellingsSameItem(GetPath(), !caseSensitive, parent.c_str(), pl, d2->Name, d2->NameLen))
+                    {
+                        focusIndex = i;
+                        treeFocusFound = TRUE;
                     }
                 }
                 if (!treeFocusFound)

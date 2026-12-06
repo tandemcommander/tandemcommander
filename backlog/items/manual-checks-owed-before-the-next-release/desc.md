@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-05
+updated: 2026-12-06
 verified: -
 effort: M
 feature: -
@@ -154,6 +154,33 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Browse for a folder with Windows apps in Dark mode (feature 453): *Settings > Personalization > Colors > Choose your app mode: Dark*, then Shift+F7 > *Browse* - the picker is dark (it follows only the Windows app theme; with light apps it stays light also in the program's Dark theme).
 - [ ] Change Drive > Network without the Nethood plug-in file system (feature 453): the drive menu's or drive bar's Network entry opens the picker at Network; picking a share opens it in the panel; a network folder shortcut (Network Shortcuts) opens its target.
 - [ ] Plug-ins' Browse buttons (feature 453): PictView (save / options folder), UnCAB (the folder with the next cabinet - the picker shows "Select a folder containing ..."), Undelete (F3 on the drive holding TEMP - the picker shows the line asking for a temporary folder on another disk), FTP (the local folder of a connection) - the modern picker each time; a folder with Czech letters comes back right.
+- [ ] Tree view with a real keyboard, Default and Dark theme (feature 454): Alt+1 in a project folder - the folder becomes the root, rows indented 4 characters with chevrons and guide lines; Right / Left expand and collapse, Alt+Shift+Right expands all below, Ctrl+PgDn sets the focused folder as the root, Backspace at the top goes one level up; Alt+2 returns to Detailed of the root's folder
+- [ ] Tree view selection with a real keyboard and mouse (feature 454): Shift+arrows, Shift+click, Ctrl+click and Insert select only inside the focused row's folder; with quick search open, Shift+Up / Down selects only in that folder and a filter that hides selected rows does not keep a selection in another folder
+- [ ] Tree view drag and drop with a real mouse (feature 454): drag a file from a nested row onto another folder row of the tree - it goes into that folder (the drop target is highlighted); drag files from Explorer onto a nested folder row and onto a file row (goes into the file's folder); drag rows out to Explorer - the right files arrive
+- [ ] Tree view clipboard with a real keyboard (feature 454): Ctrl+C on a nested file, Ctrl+V on a nested folder row - pasted into that folder; Ctrl+X / Ctrl+V moves it; Shift+F4 on a nested folder row creates the file in that folder
+- [ ] Configuration > Tree View page in every enabled language (feature 454): the page's controls fit and read well (indent, guides, Remember expanded folders, expansion limit, excluded masks, Show excluded); turning *Remember expanded folders* off and OK - after a restart and after switching tabs the roots open collapsed and the registry holds no `Tree State` value
+- [ ] Left / Right menu in every enabled language (feature 454): the View submenu shows *Tree* with Alt+1, *Set as Tree Root* (Ctrl+PgDn) and *Show Excluded Items in Tree*; every mnemonic is unique in its menu
+- [ ] Tree view at 125 %, 150 % and 200 % display scaling and in a High Contrast theme (feature 454): chevrons and guide lines sharp and visible, indentation scales, long nested names scroll horizontally and are never cut with "..."
+- [ ] Tree view and a tab that cannot be opened (feature 454): with the left panel in Tree with expanded folders, switch to a tab holding an FTP connection to a server that refuses it - the panel stays on the tree, which is read again (expanded folders shown expanded, no row twice, Left collapses them)
+- [ ] Tree view on a USB disk that Windows reports as a fixed disk (feature 454): open a tree on it, expand and collapse folders, then *Safely Remove Hardware* - Windows lets the disk go (the panel releases its watch)
+- [ ] Configuration import from Open Salamander 4.0 / Altap Salamander with *View templates* ticked (feature 454): the preview does not list "Tree -> Tree", and after the import the Tree view (Alt+1) keeps its columns
+- [ ] Tree view of a busy folder, the window active (feature 454): a tree with expanded folders over a folder that changes all the time (a build writing files, `ping -t localhost > log.txt` in it) - the panel stays usable (keys and scrolling respond), the changes appear within a few seconds; the other panel, a classic view, still shows its own changes at once (F7 / F8 there)
+- [ ] Tree view, Recycle Bin by masks (feature 454): a tree whose root has a folder link to a network share (`mklink /d`) or a USB disk mounted on a folder - expand it, F8 on a file there: the program asks the plain delete question (no Recycle Bin there), not the Recycle Bin one
+- [ ] Tree view and plug-ins (feature 454): focus a `.md5` file in an expanded folder of a tree - the Checksum plug-in's *Verify* command is disabled; on a `.md5` file at the root it works
+- [ ] Tree view with the mouse (feature 454): a right-button drag selection starting at a root file and moving down over the rows of an expanded folder selects only root rows and keeps them; a quick double click on a folder's expander leaves it expanded (one toggle), Alt+double click on it does not open Properties; the Name column's header menu has *Elastic* greyed in a tree and deep rows never paint over Size and Date
+- [ ] Tree view and other locations (feature 454): an FTP or SFTP panel and a tree in the other panel with the focus on a nested folder - F5 offers that folder (not the tree's root); a tree rooted at `\server\share` - `..` / Backspace opens the Network plug-in or the server's shares; a tree on a drive whose file system refuses a subtree watch (a third-party mount; the Debug probe fakes it) - F5 from the other panel into an expanded nested folder shows the new file there
+- [ ] Tree view, long reads (feature 454): expand a folder with about 100,000 files (or a folder on a slow share) - after a second a wait window with Esc appears; Esc stops it, the folder stays collapsed and is not marked unreadable; Alt+Shift+Right on a large tree and a refresh with many expanded folders can be stopped the same way
+- [ ] Tree view in OneDrive (feature 454): a project in the OneDrive folder - Alt+Shift+Right expands its subfolders (they are not treated as links), the expansion is remembered after a restart; a junction still expands only on your own action
+- [ ] Tree view timings (feature 454, SC-001, SC-002, SC-006; release build): Alt+1 on a local folder of 5,000 entries shows the tree in under a second; expanding a folder of 10,000 entries shows its rows in under 2 seconds; at 150 % and 200 % display scaling each level is indented by 4 average characters; Alt+Shift+Right on a tree of 100,000 items stops at its limit and Esc stops it within a second
+- [ ] Tree view, Esc during a refresh (feature 454): with folders expanded and a build writing into them, a quick Esc (to clear the command line) does not collapse the tree; Esc in the wait window of a long refresh stops it and nothing else happens (the command line keeps its text)
+- [ ] Tree view on the Views page (feature 454): Configuration, Views, Tree - the Name column has *Fixed column width* greyed, the other columns not; *Smart mode* is greyed
+- [ ] Tree view in an archive (feature 454): with Tree chosen, open a ZIP (Detailed columns are shown) - Left > Customize View and the header line's menu open the Views page on Detailed, not Tree
+- [ ] Tree view, Esc in the first second (feature 454): Alt+Shift+Right on a large folder (for example a node_modules tree) and Esc tapped at once (before the wait window) - the expansion stops; Right on a folder of a slow network share and Esc at once - it stops too
+- [ ] Tree view, Romanian menu keys (feature 454): Romanian UI, Left menu - "Stabilește ca rădăcină a arb_o_relui" is drawn with all its letters (no "?"), O runs it; Z runs "Afișea_z_ă elementele excluse în arbore" (with exclusion masks set)
+- [ ] Tree view, focus kept when leaving for an archive (feature 454): tree with a ZIP file focused inside an expanded folder, Enter (the archive opens), then Shift+F7 back to the tree's root folder (or a hot path) - the tree comes back expanded with the focus on the ZIP file
+- [ ] Tree view, drop onto the items' own folder (feature 454): in a tree drag src\app\main.cpp onto the src\app row - the stop cursor, nothing moves; with Ctrl held the drop offers a copy (never a move)
+- [ ] Tree view on a WebDAV share (WebClient running): a root on \\server@port\DavWWWRoot\..., expand, refresh, Backspace up, reveal by Change Directory, the server stopped while folders are expanded and started again - no hang beyond the wait window, no crash, a marker on unreadable folders (feature 454, fix-log G3)
+- [ ] Tree view, empty folders (feature 454): Alt+1 on a project with empty folders on a local disk - an empty folder has no chevron from the first paint (also one holding only hidden files with hidden files off, or only names the exclusion masks hide); create a file in it from Explorer - its chevron appears within about a second; on a network share an empty folder loses its chevron once opened
 
 ## Log
 
@@ -204,3 +231,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-05 — feature 452: 5 checks of the Git Client New Tab page appended (mouse, help mode, Narrator, 150 % / High Contrast, glossary)
 - 2026-12-05 — added to Steps
 - 2026-12-05 — added to Steps
+- 2026-12-06 — added to Steps

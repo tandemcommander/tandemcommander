@@ -31934,6 +31934,16 @@ static void TestSyncRootCache454()
         f.Store(name, 100, i % 2 == 0);
     }
     CHECK(!f.Lookup(L"E:\\f0\\", 100, &r));
+    // a folder longer than the buffer is not remembered (asked each time), nothing else is touched
+    {
+        CSalSyncRootCache g;
+        std::wstring longPath(SAL_SYNCROOT_CACHE_PATH, L'x');
+        g.Store(longPath.c_str(), 100, TRUE);
+        CHECK(!g.Lookup(longPath.c_str(), 100, &r) && !g.Items[0].Used && g.Next == 0);
+        std::wstring fits(SAL_SYNCROOT_CACHE_PATH - 1, L'y');
+        g.Store(fits.c_str(), 100, TRUE);
+        CHECK(g.Lookup(fits.c_str(), 100, &r) && r == TRUE);
+    }
     for (int i = 1; i <= SAL_SYNCROOT_CACHE_SIZE; i++)
     {
         swprintf_s(name, L"E:\\f%d\\", i);

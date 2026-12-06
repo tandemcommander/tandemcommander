@@ -1696,6 +1696,7 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     TreeRowsValid = FALSE;
     TreeChangingArrays = FALSE;
     SnoopRecursive = FALSE;
+    TreeListingDepth = 0;
     SnoopSubtreeRefused = FALSE;
 }
 

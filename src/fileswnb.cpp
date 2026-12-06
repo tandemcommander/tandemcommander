@@ -377,6 +377,16 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_TIMER:
     {
+        if (wParam == IDT_TREEPROBE) // feature 454: the next slice of looking into collapsed folders
+        {
+            TreeProbeContinue();
+            return 0;
+        }
+        if (wParam == IDT_TREEPROBE_EMPTY) // feature 454: the folders answered "empty" looked at again
+        {
+            TreeProbeRecheck();
+            return 0;
+        }
         if (wParam == IDT_SM_END_NOTIFY)
         {
             KillTimer(HWindow, IDT_SM_END_NOTIFY);

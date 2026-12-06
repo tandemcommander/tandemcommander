@@ -292,6 +292,7 @@ Last triaged: 2026-12-05
 | Item | Type | Sev | Area | Source | Created |
 |---|---|---|---|---|---|
 | [Tree view: refresh only the expanded folder that changed](items/tree-view-refresh-only-the-expanded-folder-that-changed/desc.md) | improvement | 6 | panels-ui | review:454 | 2026-12-05 |
+| [Tree view: leftovers of the empty-folder look after review round 48](items/tree-view-leftovers-of-the-empty-folder-look-after-review/desc.md) | improvement | 2 | panels-ui | review:454 | 2026-12-06 |
 
 ## Parked
 

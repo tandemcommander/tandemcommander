@@ -1242,6 +1242,11 @@ BOOL CFilesWindow::SelectViewTemplate(int templateIndex, BOOL canRefreshPath,
         BOOL needRefresh = oldViewMode != GetViewMode() &&
                            (oldViewMode != vmBrief || GetViewMode() != vmDetailed) &&
                            (oldViewMode != vmDetailed || GetViewMode() != vmBrief);
+        // feature 454 (reviews 31/32): Alt+1 - the folders are looked into before the first paint of the
+        // tree (no chevron flashes on an empty one); not when the tree reads its listing again anyway
+        // (masks hide names: TreeEnter refreshes and the listing looks)
+        if (!wasTree && IsTreeActive() && canRefreshPath && !TreeMasksHide())
+            TreeProbeFolders(TRUE, FALSE);
         if (canRefreshPath && needRefresh)
         {
             // until ReadDirectory we work with simple icons because the icon geometry changes

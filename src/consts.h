@@ -2031,6 +2031,8 @@ DWORD CfgSkillLevelToMenu(BYTE cfgSkillLevel);
 #define IDT_UPDATEAUTOINSTALL 957 // feature 421: the silent automatic install waits for its moment (main window)
 #define IDT_PORTABLE_NOTE 958     // feature 428: retry showing a message of the portable settings store (main window)
 #define IDT_TREEREFRESH 959       // feature 454: a tree watching its subtree refreshes for a reported change later (panel)
+#define IDT_TREEPROBE 960         // feature 454: the next slice of looking into collapsed folders of a tree (panel)
+#define IDT_TREEPROBE_EMPTY 961   // feature 454: the tree's folders answered "empty" are looked at again (panel)
 
 // Feature 428: the key the configuration root (SALAMANDER_ROOT_REG, SalamanderConfigurationRoots)
 // lives under. The normal edition: HKEY_CURRENT_USER, a constant - nothing changes. The portable
