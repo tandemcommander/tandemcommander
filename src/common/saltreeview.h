@@ -206,6 +206,29 @@ inline BOOL SalTreeRootsSameSpelling(const char* a, const char* b)
     return TRUE;
 }
 
+// review 20: the folders in which two spellings of one path (equal by the name rule component for
+// component) spell a component otherwise - each a folder that, telling names apart by case, may hold
+// two of them; from the volume down, in a's spelling ("C:\" for the drive's root). The volume itself
+// never counts.
+inline void SalTreePartingFolders(const char* a, const char* b, std::vector<std::string>* folders)
+{
+    folders->clear();
+    std::vector<std::string> x, y;
+    SalTreeSplit(a, &x);
+    SalTreeSplit(b, &y);
+    BOOL unc = a[0] == '\\' && a[1] == '\\';
+    size_t volume = unc ? 2 : 1;
+    std::string cur = unc ? "\\\\" : "";
+    for (size_t i = 0; i < x.size() && i < y.size(); i++)
+    {
+        if (i >= volume && x[i] != y[i])
+            folders->push_back(i == volume ? cur + "\\" : cur);
+        if (i > 0)
+            cur += '\\';
+        cur += x[i];
+    }
+}
+
 // review 8: 'target' lies under 'root' by the file system's name rule (SalTreeRelOfPath) but spells
 // a folder below the volume otherwise ("C:\cs\d" for the root "C:\cs\D"): returns TRUE and the
 // target's own spelling of the root in '*spelled' - in a case-sensitive folder it may be a twin, which

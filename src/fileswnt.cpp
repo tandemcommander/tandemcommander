@@ -562,6 +562,7 @@ static BOOL TreeReadCancelled = FALSE; // Esc or Close stopped the current read 
 static DWORD TreeReadLastEscCheck = 0;
 #ifdef _DEBUG
 static int TreeProbeStopReads = 0; // probe seam 9: the next reads are stopped as by Esc
+DWORD TreeProbeRefreshBoostMs = 0; // probe seam 12: added to a tree refresh's measured duration (a slow share)
 #endif
 static DWORD TreeReadStart = 0;        // when the outermost read began
 static BOOL TreeReadOwnWindow = FALSE; // the wait window is the read's own (shown after a second)
@@ -2188,15 +2189,14 @@ static BOOL TreeSameRootFolder(const char* a, const char* b)
         return m == simEqual;
     // review 19: an identity that cannot be read (access denied, not only a folder gone) where the two
     // spellings part in a folder that tells names apart by case: two folders - fail closed (the
-    // reveal of d\foo under the root D focused D\foo, and F8 deleted it)
-    size_t i = 0, la = strlen(a), lb = strlen(b);
-    while (i < la && i < lb && a[i] == b[i])
-        i++;
-    size_t cut = i;
-    while (cut > 0 && a[cut - 1] != '\\')
-        cut--;
-    std::string parent(a, cut);
-    return parent.empty() || SalDirCaseSensitivity(parent.c_str()) != 1;
+    // reveal of d\foo under the root D focused D\foo, and F8 deleted it). Review 20: every folder in which
+    // they part counts, not only the first ("C:\cs\d" against "C:\CS\D" parts in C:\ and in C:\CS)
+    std::vector<std::string> parting;
+    SalTreePartingFolders(a, b, &parting);
+    for (const std::string& folder : parting)
+        if (SalDirCaseSensitivity(folder.c_str()) == 1)
+            return FALSE;
+    return TRUE;
 }
 
 // review 8/9: "d\foo" while the root is "D" - in a case-sensitive folder a path below another folder
@@ -2444,13 +2444,28 @@ BOOL CFilesWindow::TreeGoUp()
         // review 19: the old root's name is the path's spelling (typed); the record holds the listing's -
         // the same folder unless the parent says it tells names apart by case
         std::string oldKey(oldName);
-        BOOL anyCase = SalDirCaseSensitivity(parentPath) != 1;
+        // (review 20: a parent that cannot say - a share - decides by identity, the twin d is kept)
+        int parentCase = SalDirCaseSensitivity(parentPath);
+        std::string parentDir(parentPath);
+        if (!parentDir.empty() && parentDir.back() != '\\')
+            parentDir += '\\';
+        std::unordered_map<std::string, bool> sameAsOld;
         auto isOld = [&](const std::string& e)
         {
             size_t sep = e.find('\\');
             int firstLen = (int)(sep == std::string::npos ? e.size() : sep);
-            return anyCase ? SalNameEqualOrdinalCI(e.c_str(), firstLen, oldKey.c_str(), (int)oldKey.size())
-                           : (firstLen == (int)oldKey.size() && memcmp(e.c_str(), oldKey.c_str(), firstLen) == 0);
+            if (firstLen == (int)oldKey.size() && memcmp(e.c_str(), oldKey.c_str(), firstLen) == 0)
+                return true;
+            if (parentCase == 1 || !SalNameEqualOrdinalCI(e.c_str(), firstLen, oldKey.c_str(), (int)oldKey.size()))
+                return false;
+            if (parentCase == 0)
+                return true;
+            // review 21: asked once per spelling (a whole expansion shares it - thousands of network opens)
+            std::string first = e.substr(0, firstLen);
+            auto known = sameAsOld.find(first);
+            if (known == sameAsOld.end())
+                known = sameAsOld.emplace(first, SalPathsAreSameFile((parentDir + first).c_str(), (parentDir + oldKey).c_str()) != FALSE).first;
+            return known->second;
         };
         rs.Expanded.erase(std::remove_if(rs.Expanded.begin(), rs.Expanded.end(), isOld), rs.Expanded.end());
         std::unordered_set<std::string> have(rs.Expanded.begin(), rs.Expanded.end());
@@ -3074,6 +3089,11 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
     if (wParam == 9)
     {
         TreeProbeStopReads = (int)lParam;
+        return TRUE;
+    }
+    if (wParam == 12)
+    {
+        TreeProbeRefreshBoostMs = (DWORD)lParam;
         return TRUE;
     }
     if (wParam == 5)

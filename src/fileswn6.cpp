@@ -194,12 +194,12 @@ int SalDirCaseSensitivity(const char* dir)
 }
 
 // the folder's own answer: 1 case-sensitive, 0 not, -1 the query is not answered
-// feature 454 (review 19): the two paths open the same file by the file system's identity; an
-// identity that cannot be read or told apart is "no" (rule 103)
+// feature 454 (review 19): the two paths name the same entry by the file system's identity (a link
+// itself, not its target - review 20); an identity that cannot be read or told apart is "no" (rule 103)
 BOOL SalPathsAreSameFile(const char* a, const char* b)
 {
     CSalFileIdentity ia, ib;
-    return SalGetFileIdentity(a, FALSE, &ia) && SalGetFileIdentity(b, FALSE, &ib) && SalFileIdMatch(ia, ib) == simEqual;
+    return SalGetFileIdentity(a, TRUE, &ia) && SalGetFileIdentity(b, TRUE, &ib) && SalFileIdMatch(ia, ib) == simEqual;
 }
 
 static int SalDirCaseQuery(const char* dir)
