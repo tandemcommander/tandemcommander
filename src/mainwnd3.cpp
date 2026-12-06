@@ -1366,7 +1366,7 @@ void CMainWindow::FillViewModeMenu(CMenuPopup* popup, int firstIndex, int type)
         popup->InsertItem(firstIndex++, TRUE, &sep);
         mii.Type = MENU_TYPE_STRING;
         char setRoot[200];
-        lstrcpyn(setRoot, LoadStr(IDS_TREE_SETROOT), _countof(setRoot));
+        lstrcpyn(setRoot, LoadStrU8(IDS_TREE_SETROOT), _countof(setRoot)); // review 13: the menu draws UTF-8 (ro "ș")
         if (SalTabKeysBrowserLike(Configuration.PanelTabs, Configuration.PanelTabsBrowserKeys))
         {
             char* tab = strchr(setRoot, '\t'); // feature 312: Ctrl+PgDn is Next Tab then - no key shown
@@ -1386,7 +1386,7 @@ void CMainWindow::FillViewModeMenu(CMenuPopup* popup, int firstIndex, int type)
     if (Configuration.TreeExcludeMasks.GetMasksString()[0] != 0)
     {
         mii.Type = MENU_TYPE_STRING;
-        mii.String = LoadStr(IDS_TREE_SHOWEXCLUDED); // as the other menu texts (buff is for view names)
+        mii.String = LoadStrU8(IDS_TREE_SHOWEXCLUDED); // review 13: UTF-8, as the view names (ro "ș")
         mii.ID = CM_TREE_SHOWEXCLUDED;
         mii.State = (Configuration.TreeShowExcluded ? MENU_STATE_CHECKED : 0) |
                     (panel->IsTreeActive() ? 0 : MENU_STATE_GRAYED);

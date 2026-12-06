@@ -2012,6 +2012,12 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
             if (xPos >= width)
                 itemIndex = INT_MAX;
         }
+        else if (ViewMode == vmDetailed)
+        {
+            // feature 454 (review 15): with Full Row Select the label of a tree row starts after its
+            // indentation too (the in-place rename box covered the chevrons and the icon)
+            labelR.left += Parent->TreePrefixWidth(itemIndex);
+        }
 
         if ((ViewMode == vmIcons || ViewMode == vmThumbnails) && !nearest)
         {

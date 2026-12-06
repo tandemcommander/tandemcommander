@@ -79,6 +79,11 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
         EndQuickSearch();
     }
     TreeBeforeRead(); // feature 454: the old root's expansion and focus are remembered (old listing still here)
+    if (TreeRefreshTimerSet) // feature 454 (review 18): this read covers a change waiting for the tree's pause
+    {                        // (F5 too) - a change after it waits its own pause, not the old one's rest
+        KillTimer(HWindow, IDT_TREEREFRESH);
+        TreeRefreshTimerSet = FALSE;
+    }
     TreeInvalidateRows();
     UseSystemIcons = FALSE;
     UseThumbnails = FALSE;

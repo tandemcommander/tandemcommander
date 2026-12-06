@@ -162,13 +162,52 @@ static BOOL ParentIsCaseSensitive(const char* path)
     return SalDirIsCaseSensitive(dir.Get());
 }
 
+static int SalDirCaseQuery(const char* dir);
+
 // feature 230 (from 195's ParentIsCaseSensitive): does the folder 'dir' tell names apart by case?
 BOOL SalDirIsCaseSensitive(const char* dir)
+{
+    return SalDirCaseQuery(dir) == 1; // (review 17: without the volume check - the answer is the same)
+}
+
+// feature 454 (review 15): 1 = the folder 'dir' tells names apart by case, 0 = the file system says
+// it does not, -1 = it cannot be told (another file system, a share, no access) - a caller that
+// matches names without case only where that is safe takes -1 as case-sensitive
+int SalDirCaseSensitivity(const char* dir)
+{
+    int r = SalDirCaseQuery(dir);
+    if (r >= 0)
+        return r;
+    // review 16: FAT and exFAT (USB sticks) do not answer the query, and they never tell names apart
+    // by case - the volume of a drive-letter path says so; anything else (a share, a folder mounted
+    // into another volume) stays "cannot be told"
+    if (dir[0] != 0 && dir[1] == ':' && (dir[2] == '\\' || dir[2] == 0) &&
+        ((dir[0] >= 'A' && dir[0] <= 'Z') || (dir[0] >= 'a' && dir[0] <= 'z')))
+    {
+        WCHAR root[4] = {(WCHAR)dir[0], L':', L'\\', 0};
+        WCHAR fs[MAX_PATH + 1];
+        if (GetVolumeInformationW(root, NULL, 0, NULL, NULL, NULL, fs, _countof(fs)) &&
+            (_wcsicmp(fs, L"FAT") == 0 || _wcsicmp(fs, L"FAT32") == 0 || _wcsicmp(fs, L"exFAT") == 0))
+            return 0;
+    }
+    return -1;
+}
+
+// the folder's own answer: 1 case-sensitive, 0 not, -1 the query is not answered
+// feature 454 (review 19): the two paths open the same file by the file system's identity; an
+// identity that cannot be read or told apart is "no" (rule 103)
+BOOL SalPathsAreSameFile(const char* a, const char* b)
+{
+    CSalFileIdentity ia, ib;
+    return SalGetFileIdentity(a, FALSE, &ia) && SalGetFileIdentity(b, FALSE, &ib) && SalFileIdMatch(ia, ib) == simEqual;
+}
+
+static int SalDirCaseQuery(const char* dir)
 {
     HANDLE h = SalCreateFile(dir, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                              NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
     if (h == INVALID_HANDLE_VALUE)
-        return FALSE;
+        return -1;
     // FILE_CASE_SENSITIVE_INFO / FileCaseSensitiveInfo (23) / FILE_CS_FLAG_CASE_SENSITIVE_DIR (1):
     // the SDK declares them only for Windows 10 1903 and later (_WIN32_WINNT is 0x0601 here)
     struct
@@ -177,7 +216,9 @@ BOOL SalDirIsCaseSensitive(const char* dir)
     } info = {0};
     BOOL ok = GetFileInformationByHandleEx(h, (FILE_INFO_BY_HANDLE_CLASS)23, &info, sizeof(info));
     HANDLES(CloseHandle(h));
-    return ok && (info.Flags & 0x00000001) != 0;
+    if (!ok)
+        return -1;
+    return (info.Flags & 0x00000001) != 0 ? 1 : 0;
 }
 
 // feature 195: a copy whose target is the source's name in another case ("a.txt" -> "A.txt",

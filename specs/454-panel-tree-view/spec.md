@@ -347,7 +347,13 @@ the exclusion masks; the open tree follows each change.
   appear in the classic views today (while folders are expanded, at most one refresh per pause of at
   least a second - see Assumptions); focus, scroll position, expansion and selection MUST be kept by
   path (a removed focused row passes focus to its next sibling, else the one before it, else its
-  parent).
+  parent). An expanded folder a refresh cannot read is shown collapsed with the FR-016 marker and is
+  read again by the next refresh with what was expanded below it (review 13); the user's Esc during
+  that read, a collapse of a folder above it, or the user's own attempt to expand it (also a
+  recursive expansion; a success shows the folders inside it collapsed) gives that expansion up; a
+  reveal through it (a change of directory, Find's Focus, the return from an archive) is no such
+  attempt - the folders below it come back with the next refresh; a folder too deep below the root
+  is never kept so (review 14/15/16/17).
 
 **Configuration, compatibility, privacy**
 
@@ -402,8 +408,8 @@ the exclusion masks; the open tree follows each change.
   items it stops at its limit, and Esc stops it within 1 second (the cycle and the limit by the
   probe, R10 and R59; the 100,000 items and the second by a person).
 - **SC-007**: A file created, renamed or deleted from outside in an expanded folder shows up in the
-  tree within about a second (at most the refresh pause, 1-10 s, longer only when reading the tree
-  takes long), with the focus kept.
+  tree within about a second (at most the refresh pause: 1 s, or twice as long as reading the tree
+  takes, up to 2 minutes - review 17), with the focus kept.
 - **SC-008**: Every existing view, plug-in and saved configuration behaves as before the feature
   (existing tests and probes pass; a 0.4.0 configuration opens unchanged; 0.4.0 opens the new one).
 

@@ -87,9 +87,10 @@ inline BOOL SalPortableIsPathByte(unsigned char c)
 // or a character that ends a path in a command line or a list
 inline BOOL SalPortableIsEndOfFolder(unsigned char c)
 {
-    // not a space: "E:\TC tools" is another folder than "E:\TC"
+    // not a space: "E:\TC tools" is another folder than "E:\TC"; 0x1F separates the fields of a tree's
+    // "Tree State" (feature 454: a root that is the program folder) - never in a file name
     return c == 0 || c == '\\' || c == '/' || c == '"' || c == ';' || c == '|' || c == ',' || c == '>' ||
-           c == '<' || c == ')';
+           c == '<' || c == ')' || c == 0x1F;
 }
 
 // 'programDir' = the program folder in its long-name form without a trailing backslash ("E:\TC",

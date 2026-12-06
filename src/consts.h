@@ -1043,6 +1043,8 @@ BOOL SalPercentPathExistsLiterally(const char* path, const char* baseDir = NULL)
 // a WSL folder)? FALSE when it does not or when it cannot be told (a network share, another file
 // system)
 BOOL SalDirIsCaseSensitive(const char* dir);
+int SalDirCaseSensitivity(const char* dir);             // feature 454: 1 yes, 0 no, -1 cannot be told
+BOOL SalPathsAreSameFile(const char* a, const char* b); // feature 454: the same file by identity (unknown = no)
 
 // nahradi substy v ceste 'resPath' jejich cilovymi cestami (prevod na cestu bez SUBST drive-letters);
 // vraci FALSE pri chybe
@@ -1516,7 +1518,7 @@ extern COLORREF CustomColors[NUMBER_OF_CUSTOMCOLORS]; // pro standardni color di
 
 #define REFRESH_PAUSE 200 // pauza mezi dvema nejblizsimi refreshi
 #define REFRESH_PAUSE_TREE 1000      // feature 454: a tree watching its subtree refreshes for a change at most this often...
-#define REFRESH_PAUSE_TREE_MAX 10000 // ... or twice its last refresh's duration, at most this (SalTreeRefreshPause)
+#define REFRESH_PAUSE_TREE_MAX 120000 // ... or twice its last refresh's duration, at most this (SalTreeRefreshPause; review 17: 10 s let a slow tree read 2/3 of the time)
 
 extern int SPACE_WIDTH; // mezera mezi sloupcema v detailed view
 

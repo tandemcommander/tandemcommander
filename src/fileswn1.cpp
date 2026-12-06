@@ -10,6 +10,7 @@
 #include "usermenu.h"
 #include "plugins.h"
 #include "fileswnd.h"
+#include "saltreeview.h" // feature 454
 #include "stswnd.h"
 #include "snooper.h"
 #include "zip.h"
@@ -1578,6 +1579,7 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     TreeExpanderClicked = FALSE;
     TreeRefreshLParam = 0;
     TreeLastRefreshEnd = TreeLastRefreshMs = 0;
+    TreePrevRefreshMs = SAL_TREE_NO_REFRESH;
     BkgndCheckRunning = FALSE; // feature 372
     BkgndCheckWanted = 0;
     BkgndCheckGen = 0;
@@ -2272,7 +2274,22 @@ void CFilesWindow::RestoreGlobalSelection()
             }
             // feature 231: names compared as this panel's folder compares them - in a case-sensitive
             // folder "a.txt" does not select "A.txt"
-            selection->SetCaseSensitive(IsCaseSensitive());
+            BOOL caseSensitive = IsCaseSensitive();
+            if (IsTreeActive())
+            {
+                // feature 454 (review 16): in a tree the names are those of the focused row's folder,
+                // compared as that folder compares them (a case-sensitive folder below a root that is
+                // not) - by the rule the panel uses for its own folder (review 17: one rule for the
+                // root's rows and the nested ones)
+                CFileData* ff = TreeItemAt(FocusedIndex);
+                if (ff != NULL && TreeNameSkip(ff) > 0) // a nested row (never "..")
+                {
+                    char folder[SAL_MAX_PATH_UTF8];
+                    if (TreeItemFolder(ff, folder, _countof(folder)))
+                        caseSensitive = SalDirIsCaseSensitive(folder);
+                }
+            }
+            selection->SetCaseSensitive(caseSensitive);
             selection->Sort();
 
             int count = Files->Count + Dirs->Count;
@@ -2365,14 +2382,19 @@ void CFilesWindow::Reselect()
     CALL_STACK_MESSAGE1("CFilesWindow::Reselect()");
     int count = Files->Count + Dirs->Count;
     int i;
-    for (i = 0; i < count; i++)
+    if (IsTreeActive())
+        TreeSelectStored(OldSelection, TRUE); // feature 454: twins and case renames (review 13)
+    else
     {
-        BOOL isDir = i < Dirs->Count;
-        CFileData* file = isDir ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
-        if (OldSelection.Contains(isDir, file->Name))
-            SetSel(TRUE, file);
-        else
-            SetSel(FALSE, file);
+        for (i = 0; i < count; i++)
+        {
+            BOOL isDir = i < Dirs->Count;
+            CFileData* file = isDir ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
+            if (OldSelection.Contains(isDir, file->Name))
+                SetSel(TRUE, file);
+            else
+                SetSel(FALSE, file);
+        }
     }
     TreeConfineToFirstSelected(); // feature 454 (FR-032, review 12): SetSel(BOOL, CFileData*) does not
     RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);

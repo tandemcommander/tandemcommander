@@ -44,7 +44,7 @@ $StartDir = $Base + '\right'
 $CfgKey = "$RegKey\Settings\Configuration"
 $LeftKey = "$RegKey\Settings\Left Panel"
 $ProbeMsg = [Tp454]::RegisterWindowMessageW('TandemCommander.TreeProbe454')
-$CM_TREE = 2970; $CM_DETAILED = 2972; $CM_REFRESH = 740
+$CM_STORESEL = 866; $CM_RESTORESEL = 867; $CM_QUICKRENAMEINPLACE = 2954; $CM_TREE = 2970; $CM_DETAILED = 2972; $CM_REFRESH = 740
 $CM_COPYFILES = 727; $CM_MOVEFILES = 728; $CM_DELETEFILES = 729; $CM_CREATEDIR = 730; $CM_RENAMEFILE = 754; $CM_ACTIVE_TREESETROOT = 2955; $CM_PACK = 850
 $CM_LEFT_NEWTAB = 2861; $CM_LEFT_CLOSETAB = 2864; $CM_LEFT_NEXTTAB = 2867; $CM_LEFT_PREVTAB = 2870; $CM_LEFT_DUPTAB = 2873; $CM_LBACK = 834; $CM_LFORWARD = 835
 $VK_RIGHT = 0x27; $VK_LEFT = 0x25; $VK_UP = 0x26; $VK_DOWN = 0x28; $VK_RETURN = 0x0D; $VK_BACK = 0x08; $VK_INSERT = 0x2D; $VK_HOME = 0x24; $VK_END = 0x23
@@ -74,6 +74,9 @@ function Make-Fixture {
 }
 function Remove-Fixture {
     if ([IO.Directory]::Exists($LP + (P 'locked'))) { & icacls.exe (P 'locked') /remove:d '*S-1-1-0' | Out-Null }
+    if ([IO.Directory]::Exists($LP + (P 'r61'))) { & icacls.exe (P 'r61') /remove:d '*S-1-1-0' | Out-Null } # R61 broken off
+    if ([IO.Directory]::Exists($LP + (P 'r62'))) { & icacls.exe (P 'r62') /remove:d '*S-1-1-0' | Out-Null } # R62 broken off
+    if ([IO.Directory]::Exists($LP + (P 'r69'))) { & icacls.exe (P 'r69') /remove:d '*S-1-1-0' | Out-Null } # R69 broken off
     if ([IO.Directory]::Exists($LP + (P 'src\loop'))) { & cmd.exe /c "rmdir `"$(P 'src\loop')`"" }
     try { [IO.Directory]::Delete($LP + $Base, $true) } catch { Out ('fixture: cannot remove ' + $Base + ': ' + $_.Exception.Message) }
 }
@@ -119,6 +122,19 @@ function Focus-Name([int]$Id, [string]$name) {
 }
 function SeamKey([int]$Id, [int]$Vk, [int]$Mods) { [void][Drv098f]::Send((Panel-Win $Id), $ProbeMsg, 1, ($Vk -bor ($Mods -shl 16)), 60000) }
 function Cmd([int]$Id, [int]$C) { [void][Drv098f]::Send((Get-Main $Id), 0x0111, $C, 0, 30000) }
+# tabs by index: the user's configuration decides where a new tab goes (the active one need not be
+# the last), so "the previous tab" is not always the tab a new one was opened from
+function Tab-Index([int]$Id) { return [int](Get-Tree $Id).H['tab'] }
+function Go-Tab([int]$Id, [int]$Want) {
+    for ($k = 0; $k -lt 10; $k++) {
+        $cur = Tab-Index $Id
+        if ($cur -eq $Want) { return }
+        Cmd $Id $(if ($cur -gt $Want) { $CM_LEFT_PREVTAB } else { $CM_LEFT_NEXTTAB }); $null = Settle $Id
+    }
+}
+function Tab-New([int]$Id) { $script:TabFrom = Tab-Index $Id; Cmd $Id $CM_LEFT_NEWTAB; $null = Settle $Id; $script:TabOpened = Tab-Index $Id }
+function Tab-From([int]$Id) { Go-Tab $Id $script:TabFrom }
+function Tab-Opened([int]$Id) { Go-Tab $Id $script:TabOpened }
 function Type-Text([int]$Id, [string]$s) { $l = Get-LeftList $Id; foreach ($c in $s.ToCharArray()) { [void][Drv098f]::Send($l, 0x0102, [int]$c, 1, 30000) } }
 function Settle([int]$Id) { $s = Serve $Id 3; Start-Sleep -Milliseconds 300; return $s }
 function Has-File([string]$rel) { return [IO.File]::Exists($LP + (P $rel)) }
@@ -513,19 +529,150 @@ try {
     if (& $want 'R32') {
         $null = Do-ChangeDir $id $Root; $null = Settle $id
         Ensure-Expanded $id 'src'
-        Cmd $id $CM_LEFT_NEWTAB; $null = Settle $id
+        Tab-New $id
         Focus-Name $id 'src'; Cmd $id $CM_ACTIVE_TREESETROOT; $null = Settle $id
         Focus-Name $id 'app'; $null = Settle $id # a real row: the switch back would reveal it
         $tB = Get-Tree $id
-        Cmd $id $CM_LEFT_PREVTAB; $null = Settle $id
+        Tab-From $id
         $tA = Get-Tree $id
-        Cmd $id $CM_LEFT_NEXTTAB; $null = Settle $id
+        Tab-Opened $id
         $tB2 = Get-Tree $id
         $dupB = @($tB2.Rows | Group-Object Name | Where-Object { $_.Count -gt 1 }).Count
         $ok = $tB.H['path'] -ceq (P 'src') -and $tA.H['path'] -ceq $Root -and (RowOf $tA 'src\app') -ge 0 -and
               $tB2.H['path'] -ceq (P 'src') -and (RowOf $tB2 'app') -ge 0 -and $dupB -eq 0
         Check 'R32' 'tab switch: each tab shows its own root, no row twice' (V $ok) ("B {0} | A {1} src\app={2} | B again {3} app={4} dup={5} tabs={6}" -f $tB.H['path'], $tA.H['path'], (RowOf $tA 'src\app'), $tB2.H['path'], (RowOf $tB2 'app'), $dupB, $tB2.H['tabs'])
-        Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id
+        Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id; Tab-From $id
+    }
+    # R60 a selection renamed in case only while its tab is inactive comes back on the renamed row
+    # (review 13: matching exactly - for twins, R58 - lost it; a case-insensitive name has no twin)
+    if (& $want 'R60') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        WriteFile (P 'src\app\Case60.txt') 'c'
+        Ensure-Expanded $id 'src'
+        Ensure-Expanded $id 'src\app'
+        for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'src\app\Case60.txt') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+        Focus-Name $id 'src\app\Case60.txt'; Key $id $VK_INSERT; $null = Settle $id
+        $before = Selected (Get-Tree $id)
+        Tab-New $id
+        [IO.File]::Move($LP + (P 'src\app\Case60.txt'), $LP + (P 'src\app\case60.txt')) # case only
+        Tab-From $id
+        $after = Selected (Get-Tree $id)
+        Tab-Opened $id; Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id; Tab-From $id
+        Remove-Item -LiteralPath (P 'src\app\case60.txt') -Force
+        $null = Settle $id
+        $ok = $before -ceq 'src\app\Case60.txt' -and $after -ceq 'src\app\case60.txt'
+        Check 'R60' 'a selected file renamed in case only while its tab is inactive is selected again' (V $ok) ("before {0}; after {1}" -f $before, $after)
+    }
+    # R61 an expanded folder a refresh cannot read for a while keeps its expansion and the folders
+    # expanded below it: they come back when it can be read again (review 13: they were forgotten)
+    if (& $want 'R61') {
+        # the refreshes are posted: a refresh command sent from this process while the refresh the
+        # snooper started for the new folders runs is handled inside it (a sent message is delivered at
+        # any wait of the panel's thread) and doubles the listing - in Detailed too, never by a key
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        NewDir (P 'r61'); NewDir (P 'r61\sub'); WriteFile (P 'r61\sub\f.txt') 'f'
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'r61') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+        Ensure-Expanded $id 'r61'
+        for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'r61\sub') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+        Ensure-Expanded $id 'r61\sub'
+        $t0 = Get-Tree $id
+        & icacls.exe (P 'r61') /deny '*S-1-1-0:(RD)' | Out-Null
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        $t1 = Get-Tree $id
+        $r1 = $t1.Rows | Where-Object { $_.Name -ceq 'r61' } | Select-Object -First 1
+        & icacls.exe (P 'r61') /remove:d '*S-1-1-0' | Out-Null
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        $t2 = Get-Tree $id
+        $ok = (RowOf $t0 'r61\sub\f.txt') -ge 0 -and $r1 -and $r1.Unr -and (RowOf $t1 'r61\sub') -lt 0 -and
+              (RowOf $t2 'r61\sub\f.txt') -ge 0
+        Check 'R61' 'a folder unreadable for one refresh: marked, then back with the expansion below it' (V $ok) ("before f.txt {0}; locked: unr {1}, sub {2}; unlocked: f.txt {3}" -f (RowOf $t0 'r61\sub\f.txt'), $(if ($r1) { $r1.Unr } else { 'no row' }), (RowOf $t1 'r61\sub'), (RowOf $t2 'r61\sub\f.txt'))
+        Remove-Fixture-Dir (P 'r61')
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+    }
+    # R69 (review 17) a folder kept for a retry that a reveal passes through (cd r69\other) is not the
+    # user's own expansion: the folder expanded below it (r69\sub) comes back with the next refresh
+    # (round 16 gave it up)
+    if (& $want 'R69') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        NewDir (P 'r69'); NewDir (P 'r69\sub'); NewDir (P 'r69\other'); WriteFile (P 'r69\sub\f.txt') 'f'
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'r69') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+        Ensure-Expanded $id 'r69'
+        for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'r69\sub') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+        Ensure-Expanded $id 'r69\sub'
+        $t0 = Get-Tree $id
+        & icacls.exe (P 'r69') /deny '*S-1-1-0:(RD)' | Out-Null
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        $t1 = Get-Tree $id
+        & icacls.exe (P 'r69') /remove:d '*S-1-1-0' | Out-Null
+        $null = Do-ChangeDir $id (P 'r69\other'); $null = Settle $id
+        $t2 = Get-Tree $id
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        $t3 = Get-Tree $id
+        $ok = (RowOf $t0 'r69\sub\f.txt') -ge 0 -and (RowOf $t1 'r69\sub') -lt 0 -and $t2.H['path'] -ceq $Root -and
+              (Focused $t2) -ceq 'r69\other' -and (RowOf $t3 'r69\sub\f.txt') -ge 0
+        Check 'R69' 'a reveal through a folder kept for a retry: the folders below it come back' (V $ok) ("before f.txt {0}; locked sub {1}; cd: root {2} focus {3}; refresh: f.txt {4}" -f (RowOf $t0 'r69\sub\f.txt'), (RowOf $t1 'r69\sub'), $t2.H['path'], (Focused $t2), (RowOf $t3 'r69\sub\f.txt'))
+        Remove-Fixture-Dir (P 'r69')
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+    }
+    # R71 (review 18) a folder collapsed under a root set below the old one stays collapsed after
+    # Backspace up: the root R, src and src\app expanded; src made the root; app collapsed there; up
+    # again - src\app is collapsed (the parent's old record brought it back expanded)
+    if (& $want 'R71') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'src'; Ensure-Expanded $id 'src\app'
+        $t0 = Get-Tree $id
+        Focus-Name $id 'src'; Cmd $id $CM_ACTIVE_TREESETROOT; $null = Settle $id; Start-Sleep -Milliseconds 500
+        $t1 = Get-Tree $id
+        $a = $t1.Rows | Where-Object { $_.Name -ceq 'app' } | Select-Object -First 1
+        if ($a -and $a.Exp) { Focus-Name $id 'app'; Key $id $VK_LEFT; $null = Settle $id }
+        $t2 = Get-Tree $id
+        Focus-Name $id 'app'; Key $id $VK_BACK; $null = Settle $id; Start-Sleep -Milliseconds 800; $null = Settle $id
+        $t3 = Get-Tree $id
+        $r3 = $t3.Rows | Where-Object { $_.Name -ceq 'src\app' } | Select-Object -First 1
+        $ok = (RowOf $t0 'src\app\main.cpp') -ge 0 -and $t1.H['path'] -ceq (P 'src') -and (RowOf $t2 'app\main.cpp') -lt 0 -and
+              $t3.H['path'] -ceq $Root -and $r3 -and -not $r3.Exp -and (RowOf $t3 'src\app\main.cpp') -lt 0
+        Check 'R71' 'collapsed under a lower root: Backspace up keeps it collapsed' (V $ok) ("root src {0}; app collapsed {1}; up: root {2}, src\app expanded {3}, main.cpp row {4}" -f $t1.H['path'], ((RowOf $t2 'app\main.cpp') -lt 0), $t3.H['path'], $(if ($r3) { $r3.Exp } else { 'no row' }), (RowOf $t3 'src\app\main.cpp'))
+    }
+    # R62 (review 14) a folder kept for a retry: (a) an Esc during its failed read gives it up (seam 9
+    # stops the read as Esc does - before, every later refresh read it again); (b) expanded again by
+    # the user and collapsed before a refresh, it stays collapsed (before, the refresh re-opened it)
+    if (& $want 'R62') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        NewDir (P 'r62'); NewDir (P 'r62\sub'); WriteFile (P 'r62\sub\f.txt') 'f'
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'r62') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+        Focus-Name $id 'a.txt'; SeamKey $id $VK_LEFT ($M_ALT -bor $M_SHIFT); $null = Settle $id # only r62 expanded below
+        Ensure-Expanded $id 'r62'
+        for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'r62\sub') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+        Ensure-Expanded $id 'r62\sub'
+        $t0 = Get-Tree $id
+        & icacls.exe (P 'r62') /deny '*S-1-1-0:(RD)' | Out-Null
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 9, 1, 30000)
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 9, 0, 30000)
+        & icacls.exe (P 'r62') /remove:d '*S-1-1-0' | Out-Null
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        $t1 = Get-Tree $id
+        $okA = (RowOf $t0 'r62\sub\f.txt') -ge 0 -and (RowOf $t1 'r62') -ge 0 -and (RowOf $t1 'r62\sub') -lt 0
+        # (b)
+        Ensure-Expanded $id 'r62'
+        Ensure-Expanded $id 'r62\sub'
+        & icacls.exe (P 'r62') /deny '*S-1-1-0:(RD)' | Out-Null
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        $t2 = Get-Tree $id
+        & icacls.exe (P 'r62') /remove:d '*S-1-1-0' | Out-Null
+        Focus-Name $id 'r62'; Key $id $VK_RIGHT; $null = Settle $id
+        $t3 = Get-Tree $id
+        Focus-Name $id 'r62'; Key $id $VK_LEFT; $null = Settle $id
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        $t4 = Get-Tree $id
+        $r4 = $t4.Rows | Where-Object { $_.Name -ceq 'r62' } | Select-Object -First 1
+        $okB = (RowOf $t2 'r62\sub') -lt 0 -and (RowOf $t3 'r62\sub') -ge 0 -and $r4 -and -not $r4.Exp -and (RowOf $t4 'r62\sub') -lt 0
+        Check 'R62' 'a folder kept for a retry: Esc gives it up; collapsed after a re-expand it stays collapsed' (V ($okA -and $okB)) ("(a) before sub\f {0}, after Esc+unlock sub {1}; (b) locked sub {2}, re-expanded sub {3}, collapsed+refresh exp {4} sub {5}" -f (RowOf $t0 'r62\sub\f.txt'), (RowOf $t1 'r62\sub'), (RowOf $t2 'r62\sub'), (RowOf $t3 'r62\sub'), $(if ($r4) { $r4.Exp } else { 'no row' }), (RowOf $t4 'r62\sub'))
+        Remove-Fixture-Dir (P 'r62')
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
     }
     # R33 Duplicate Tab keeps the tab's tree roots (FR-022; review 2: the copy opened collapsed)
     if (& $want 'R33') {
@@ -536,7 +683,7 @@ try {
         $t = Get-Tree $id
         $ok = [int]$t.H['tabs'] -eq [int]$t0.H['tabs'] + 1 -and [int]$t.H['tab'] -eq [int]$t0.H['tab'] + 1 -and $t.H['path'] -ceq $Root -and (RowOf $t 'src\app') -ge 0
         Check 'R33' 'Duplicate Tab: the copy shows the expansion of the original' (V $ok) ("tabs={0} tab={1} path {2} src\app={3}" -f $t.H['tabs'], $t.H['tab'], $t.H['path'], (RowOf $t 'src\app'))
-        Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id
+        Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id; Go-Tab $id ([int]$t0.H['tab'])
     }
     # R34 Back / Forward walk the history of roots: Forward re-roots at the deeper root again
     # (review 2: it only revealed the folder while the history moved on)
@@ -799,11 +946,11 @@ try {
         Focus-Name $id 'big51'; SeamKey $id $VK_RIGHT ($M_ALT -bor $M_SHIFT); $null = Settle $id
         $t0 = Get-Tree $id
         $before = @($t0.Rows | Where-Object { $_.Name -like 'big51\*\f.txt' }).Count
-        Cmd $id $CM_LEFT_NEWTAB; $null = Settle $id
-        Cmd $id $CM_LEFT_PREVTAB; $null = Settle $id
+        Tab-New $id
+        Tab-From $id
         $t = Get-Tree $id
         $after = @($t.Rows | Where-Object { $_.Name -like 'big51\*\f.txt' }).Count
-        Cmd $id $CM_LEFT_NEXTTAB; $null = Settle $id; Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id
+        Tab-Opened $id; Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id; Tab-From $id
         $t = Get-Tree $id
         $sw = [Diagnostics.Stopwatch]::StartNew()
         Focus-Name $id 'a.txt'; SeamKey $id $VK_LEFT ($M_ALT -bor $M_SHIFT); $null = Settle $id
@@ -915,12 +1062,69 @@ try {
             $pick = if ((RowOf $t0 'cs54\D\t58.txt') -gt (RowOf $t0 'cs54\d\t58.txt')) { 'cs54\D\t58.txt' } else { 'cs54\d\t58.txt' }
             Focus-Name $id $pick; Key $id $VK_INSERT; $null = Settle $id
             $before = Selected (Get-Tree $id)
-            Cmd $id $CM_LEFT_NEWTAB; $null = Settle $id
-            Cmd $id $CM_LEFT_PREVTAB; $null = Settle $id
+            Tab-New $id
+            Tab-From $id
             $after = Selected (Get-Tree $id)
-            Cmd $id $CM_LEFT_NEXTTAB; $null = Settle $id; Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id
+            Tab-Opened $id; Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id; Tab-From $id
             $ok = $before -ceq $pick -and $after -ceq $pick
             Check 'R58' 'a selection in one of twins D and d returns on that twin after a tab switch' (V $ok) ("picked {0}; before {1}; after {2}" -f $pick, $before, $after)
+        }
+        # R63 (review 14) a selected file gone while its tab is inactive: in a case-sensitive folder its
+        # twin is not selected instead (round 13 took a name no row spells as renamed by case)
+        if (& $want 'R63') {
+            WriteFile (P 'cs54\M63.txt') 'M'; WriteFile (P 'cs54\m63.txt') 'm'
+            $null = Do-ChangeDir $id $Root; $null = Settle $id
+            Ensure-Expanded $id 'cs54'
+            for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'cs54\m63.txt') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+            Focus-Name $id 'cs54\M63.txt'; Key $id $VK_INSERT; $null = Settle $id
+            $before = Selected (Get-Tree $id)
+            Tab-New $id
+            [IO.File]::Delete($LP + (P 'cs54\M63.txt'))
+            Tab-From $id
+            $t63 = Get-Tree $id
+            $after = Selected $t63
+            Tab-Opened $id; Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id; Tab-From $id
+            $ok = $before -ceq 'cs54\M63.txt' -and $after -eq '' -and (RowOf $t63 'cs54\m63.txt') -ge 0
+            Check 'R63' 'a selected file gone in a case-sensitive folder: its twin is not selected' (V $ok) ("before {0}; after '{1}'; twin row {2}" -f $before, $after, (RowOf $t63 'cs54\m63.txt'))
+        }
+        # R64 (review 15) the same name in the twin FOLDER: D\a64.txt selected and gone, d (made not
+        # case-sensitive) holds a64.txt - it is not selected (round 14 folded the whole relative name)
+        if (& $want 'R64') {
+            & fsutil.exe file setCaseSensitiveInfo (P 'cs54\d') disable | Out-Null
+            WriteFile (P 'cs54\D\a64.txt') 'D'; WriteFile (P 'cs54\d\a64.txt') 'd'
+            $null = Do-ChangeDir $id $Root; $null = Settle $id
+            Ensure-Expanded $id 'cs54'; Ensure-Expanded $id 'cs54\D'; Ensure-Expanded $id 'cs54\d'
+            for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'cs54\d\a64.txt') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+            Focus-Name $id 'cs54\D\a64.txt'; Key $id $VK_INSERT; $null = Settle $id
+            $before = Selected (Get-Tree $id)
+            Tab-New $id
+            [IO.File]::Delete($LP + (P 'cs54\D\a64.txt'))
+            Tab-From $id
+            $t64 = Get-Tree $id
+            $after = Selected $t64
+            Tab-Opened $id; Cmd $id $CM_LEFT_CLOSETAB; $null = Settle $id; Tab-From $id
+            $csInfo = (& fsutil.exe file queryCaseSensitiveInfo (P 'cs54\d')) -join ' '
+            $ok = $before -ceq 'cs54\D\a64.txt' -and $after -eq '' -and (RowOf $t64 'cs54\d\a64.txt') -ge 0
+            Check 'R64' 'a selected file gone: the same name in the twin folder is not selected' (V $ok) ("before {0}; after '{1}'; twin row {2}; d: {3}" -f $before, $after, (RowOf $t64 'cs54\d\a64.txt'), $csInfo)
+        }
+        # R68 (review 16) Save Selection + Load Selection in the case-sensitive folder cs54 below a root
+        # that is not: s68.txt selects only itself, not its twin S68.txt (the root's rule was used)
+        if (& $want 'R68') {
+            WriteFile (P 'cs54\s68.txt') 's'; WriteFile (P 'cs54\S68.txt') 'S'
+            $null = Do-ChangeDir $id $Root; $null = Settle $id
+            Ensure-Expanded $id 'cs54'
+            for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'cs54\S68.txt') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+            Focus-Name $id 'cs54\s68.txt'; Key $id $VK_INSERT; $null = Settle $id
+            $saved = Selected (Get-Tree $id)
+            Cmd $id $CM_STORESEL; $null = Settle $id
+            Focus-Name $id 'cs54\s68.txt'; Key $id $VK_INSERT; $null = Settle $id
+            $cleared = Selected (Get-Tree $id)
+            Focus-Name $id 'cs54\s68.txt'
+            $d68 = Run-Dlg $id $CM_RESTORESEL $null
+            $after = Selected (Get-Tree $id)
+            Key $id $VK_INSERT; $null = Settle $id
+            $ok = $saved -ceq 'cs54\s68.txt' -and $cleared -eq '' -and $after -ceq 'cs54\s68.txt'
+            Check 'R68' 'Load Selection in a case-sensitive folder below the root: the twin is not selected' (V $ok) ("saved '{0}'; cleared '{1}'; dialog {2}; after '{3}'" -f $saved, $cleared, $(if ($d68.Shown -eq '<no dialog>') { 'none' } else { 'shown' }), $after)
         }
         $null = Do-ChangeDir $id $Root; $null = Settle $id
         Remove-Fixture-Dir (P 'cs54')
@@ -1000,6 +1204,162 @@ try {
                 Stop-Tc $id
             }
         }
+    }
+    # R65/R66 (review 15) the in-place rename (Shift+F6) of a nested row: R66 Full Row Select off, the
+    # indentation 12 characters, a row 14 levels deep (its name right of the panel's edge) - the panel
+    # scrolls sideways and the editor is visible and wide; R65 Full Row Select on - the editor opens
+    # over the row's own name, after its indentation (it opened where top-level names start)
+    if ((& $want 'R65') -or (& $want 'R66')) {
+        $deep = (1..14 | ForEach-Object { 'n' + $_ }) -join '\'
+        NewDir (P 'deep65'); $acc = 'deep65'
+        foreach ($c in $deep.Split('\')) { $acc = $acc + '\' + $c; NewDir (P $acc) }
+        WriteFile (P ($acc + '\leaf66.txt')) 'x'; WriteFile (P 'deep65\n1\mid65.txt') 'x'
+        $leaf = $acc + '\leaf66.txt'
+        $cfgProps = Get-ItemProperty -Path ('Registry::' + $CfgKey) -ErrorAction SilentlyContinue
+        $oldFrs = $cfgProps.'Full Row Select'; $oldInd = $cfgProps.'Tree Indent Chars'
+        function Ren-Rect([int]$Id) {
+            $l = Get-LeftList $Id
+            $e = @([Drv098f]::Kids($l) | Where-Object { [Drv098f]::Cls($_) -eq 'Edit' -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1
+            if (-not $e) { return $null }
+            $er = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($e, [ref]$er)
+            $lr = New-Object Drv098f+RECT; [void][Drv098f]::GetClientRect($l, [ref]$lr)
+            $pt = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($l, [ref]$pt)
+            return [pscustomobject]@{ E = $e; L = $er.Left - $pt.Left; R = $er.Right - $pt.Left; W = $lr.Right; Text = [Drv098f]::GetText($e, 5000) }
+        }
+        foreach ($frs in 0, 1) {
+            $case = if ($frs) { 'R65' } else { 'R66' }
+            if (-not (& $want $case)) { continue }
+            Stop-Tc $id
+            & reg.exe add "$CfgKey" /v 'Full Row Select' /t REG_DWORD /d $frs /f | Out-Null
+            & reg.exe add "$CfgKey" /v 'Tree Indent Chars' /t REG_DWORD /d 12 /f | Out-Null
+            $id = Start-Tc $Root; $null = Settle $id
+            $t0 = Get-Tree $id
+            if ($t0.H['tree'] -ne '1') { Cmd $id $CM_TREE; $null = Settle $id }
+            Focus-Name $id 'deep65'; SeamKey $id $VK_RIGHT ($M_ALT -bor $M_SHIFT); $null = Settle $id
+            $t = Get-Tree $id
+            $ind = [int]$t.H['indent']
+            $target = if ($frs) { 'deep65\n1\mid65.txt' } else { $leaf }
+            $depth = $target.Split('\').Count - 1
+            Focus-Name $id $target
+            Post-Cmd (Get-Main $id) $CM_QUICKRENAMEINPLACE
+            [void](Serve $id 5)
+            $r = Ren-Rect $id
+            $ts = Get-Tree $id
+            if ($r) { [void][Drv098f]::Send($r.E, 0x0102, 27, 1, 30000); Start-Sleep -Milliseconds 400 }
+            $own = [IO.Path]::GetFileName($target)
+            if (-not $r) { $facts = 'no editor' } else { $facts = ("editor {0}..{1} of {2}, text '{3}'; indent {4} depth {5}; boxW {6} nameW {7} itemW {8} xoff {9}" -f $r.L, $r.R, $r.W, $r.Text, $ind, $depth, $ts.H['boxW'], $ts.H['nameW'], $ts.H['itemW'], $ts.H['xoff']) }
+            if ($frs) {
+                $ok = $r -and $r.Text -ceq $own -and $r.L -ge ($depth * $ind)
+                Check 'R65' 'Full Row Select: the rename editor of a nested row opens after its indentation' (V $ok) $facts
+            }
+            else {
+                $ok = $r -and $r.Text -ceq $own -and ($depth * $ind) -gt [int]$ts.H['boxW'] -and $r.L -ge 0 -and $r.R -le $r.W + 4 -and ($r.R - $r.L) -ge 40 -and [int]$ts.H['xoff'] -gt 0
+                Check 'R66' 'a deep row whose name is right of the panel: the rename editor is in view and wide' (V $ok) $facts
+            }
+        }
+        Stop-Tc $id
+        foreach ($v in @(@('Full Row Select', $oldFrs), @('Tree Indent Chars', $oldInd))) {
+            if ($null -ne $v[1]) { & reg.exe add "$CfgKey" /v $v[0] /t REG_DWORD /d ([int]$v[1]) /f | Out-Null }
+            else { & reg.exe delete "$CfgKey" /v $v[0] /f 2>$null | Out-Null }
+        }
+        $id = Start-Tc $Root; $null = Settle $id
+        Remove-Fixture-Dir (P 'deep65')
+    }
+    # R73 (review 19) a share that cannot say whether it tells names apart by case (\\localhost\C$, the
+    # loopback admin share): "cd" to a folder of the tree spelled in another case reveals it - both
+    # spellings open the same folder - and does not re-root there
+    if (& $want 'R73') {
+        $unc = '\\localhost\C$' + $Root.Substring(2)
+        if (-not (Test-Path -LiteralPath ($unc + '\src'))) { Check 'R73' 'share: cd in another case reveals the folder' 'NOT DRIVEN' 'the loopback admin share cannot be opened' }
+        else {
+            NewDir (P 'Share73'); NewDir (P 'Share73\Inner'); WriteFile (P 'Share73\Inner\s73.txt') 's'
+            $null = Do-ChangeDir $id $unc; $null = Settle $id
+            $t0 = Get-Tree $id
+            $null = Do-ChangeDir $id ($unc + '\share73\inner'); $null = Settle $id; Start-Sleep -Milliseconds 500
+            $t1 = Get-Tree $id
+            $ok = $t0.H['path'] -ieq $unc -and $t1.H['path'] -ieq $unc -and (Focused $t1) -ceq 'Share73\Inner' -and (RowOf $t1 'Share73\Inner') -ge 0
+            Check 'R73' 'share: cd in another case reveals the folder, the root stays' (V $ok) ("root {0}; after cd: root {1} focus {2}" -f $t0.H['path'], $t1.H['path'], (Focused $t1))
+            $null = Do-ChangeDir $id $Root; $null = Settle $id
+            Remove-Fixture-Dir (P 'Share73')
+        }
+    }
+    # R72 (review 18) "cd D\foo" in a case-sensitive folder whose D is hidden (hidden files hidden) and
+    # whose twin d is shown: the tree does not reveal d\foo by a match without case - the classic change
+    # shows the real D\foo (as the help says for a folder the tree does not show)
+    if (& $want 'R72') {
+        NewDir (P 'cs72')
+        & fsutil.exe file setCaseSensitiveInfo (P 'cs72') enable | Out-Null
+        NewDir (P 'cs72\D'); NewDir (P 'cs72\D\foo'); WriteFile (P 'cs72\D\foo\big.txt') 'D'
+        NewDir (P 'cs72\d'); NewDir (P 'cs72\d\foo'); WriteFile (P 'cs72\d\foo\small.txt') 'd'
+        [IO.File]::SetAttributes($LP + (P 'cs72\D'), [IO.FileAttributes]::Directory -bor [IO.FileAttributes]::Hidden)
+        $oldHide = (Get-ItemProperty -Path ('Registry::' + $CfgKey) -ErrorAction SilentlyContinue).'Hide Hidden and System Files and Directories'
+        Stop-Tc $id
+        & reg.exe add "$CfgKey" /v 'Hide Hidden and System Files and Directories' /t REG_DWORD /d 1 /f | Out-Null
+        $id = Start-Tc $Root; $null = Settle $id
+        $t0 = Get-Tree $id
+        if ($t0.H['tree'] -ne '1') { Cmd $id $CM_TREE; $null = Settle $id }
+        Ensure-Expanded $id 'cs72'
+        $t1 = Get-Tree $id
+        $s = Do-ChangeDir $id (P 'cs72\D\foo'); $null = Settle $id
+        $t2 = Get-Tree $id
+        $ok = (RowOf $t1 'cs72\d') -ge 0 -and (RowOf $t1 'cs72\D') -lt 0 -and $t2.H['path'] -ceq (P 'cs72\D\foo') -and (RowOf $t2 'big.txt') -ge 0
+        Check 'R72' 'cd to a hidden folder whose case twin is shown: the real folder, not the twin' (V $ok) ("shown d {0} D {1}; after cd: root {2}; rows {3}" -f (RowOf $t1 'cs72\d'), (RowOf $t1 'cs72\D'), $t2.H['path'], (Tail (Names $t2) 80))
+        Stop-Tc $id
+        if ($null -ne $oldHide) { & reg.exe add "$CfgKey" /v 'Hide Hidden and System Files and Directories' /t REG_DWORD /d ([int]$oldHide) /f | Out-Null }
+        else { & reg.exe delete "$CfgKey" /v 'Hide Hidden and System Files and Directories' /f 2>$null | Out-Null }
+        $id = Start-Tc $Root; $null = Settle $id
+        $t3 = Get-Tree $id
+        if ($t3.H['tree'] -ne '1') { Cmd $id $CM_TREE; $null = Settle $id }
+        Remove-Fixture-Dir (P 'cs72')
+    }
+    # R67 (review 16) the classic Detailed view: Shift+F6 on a short name opens the editor on its label,
+    # not at the panel's right edge (round 15's minimum width pinned every short name's editor there)
+    if (& $want 'R67') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Cmd $id $CM_DETAILED; $null = Settle $id
+        $l67 = Get-LeftList $id
+        Focus-Name $id 'a.txt'
+        Post-Cmd (Get-Main $id) $CM_QUICKRENAMEINPLACE
+        [void](Serve $id 5)
+        $e = @([Drv098f]::Kids($l67) | Where-Object { [Drv098f]::Cls($_) -eq 'Edit' -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1
+        $facts = 'no editor'; $ok = $false
+        if ($e) {
+            $er = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($e, [ref]$er)
+            $lw = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($l67, [ref]$lw)
+            $lc = New-Object Drv098f+RECT; [void][Drv098f]::GetClientRect($l67, [ref]$lc)
+            $txt = [Drv098f]::GetText($e, 5000)
+            $facts = "editor {0}..{1} of {2}, text '{3}'" -f ($er.Left - $lw.Left), ($er.Right - $lw.Left), $lc.Right, $txt
+            $ok = $txt -ceq 'a.txt' -and ($er.Left - $lw.Left) -lt 60 -and ($er.Right - $er.Left) -lt ($lc.Right / 2)
+            [void][Drv098f]::Send($e, 0x0102, 27, 1, 30000); Start-Sleep -Milliseconds 400
+        }
+        $t67 = Get-Tree $id
+        Check 'R67' 'Detailed: the rename editor of a short name stays on its label' (V $ok) ("{0}; tree={1}" -f $facts, $t67.H['tree'])
+        Cmd $id $CM_TREE; $null = Settle $id
+    }
+    # R70 (review 17, measured) the cost of one expand and one collapse in a large tree: 40 folders of
+    # 1,000 files expanded (about 40,000 rows), then a folder of 20 items expanded and collapsed by the
+    # keys - each must take under 2 s on the Debug build (SC-001's 2 s for a whole 10,000-item read)
+    if (& $want 'R70') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        NewDir (P 'big70')
+        foreach ($k in 1..40) { $d = P ("big70\d{0:D2}" -f $k); NewDir $d; foreach ($j in 1..1000) { [IO.File]::WriteAllBytes($LP + $d + ("\f{0:D4}.txt" -f $j), [byte[]]@()) } }
+        NewDir (P 'big70\last'); foreach ($j in 1..20) { WriteFile (P ("big70\last\s{0:D2}.txt" -f $j)) 'x' }
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
+        for ($k = 0; $k -lt 20 -and (RowOf (Get-Tree $id) 'big70') -lt 0; $k++) { Start-Sleep -Milliseconds 500; $null = Settle $id }
+        Ensure-Expanded $id 'big70'
+        foreach ($k in 1..40) { Ensure-Expanded $id ("big70\d{0:D2}" -f $k) }
+        $t0 = Get-Tree $id
+        Focus-Name $id 'big70\last'
+        $sw = [Diagnostics.Stopwatch]::StartNew(); Key $id $VK_RIGHT; $expMs = $sw.ElapsedMilliseconds
+        $t1 = Get-Tree $id
+        Focus-Name $id 'big70\last'
+        $sw = [Diagnostics.Stopwatch]::StartNew(); Key $id $VK_LEFT; $colMs = $sw.ElapsedMilliseconds
+        $t2 = Get-Tree $id
+        $ok = $t0.Rows.Count -ge 40000 -and (RowOf $t1 'big70\last\s01.txt') -ge 0 -and (RowOf $t2 'big70\last\s01.txt') -lt 0 -and $expMs -lt 2000 -and $colMs -lt 2000
+        Check 'R70' 'a large tree (40,000 rows): one expand and one collapse take under 2 s' (V $ok) ("rows {0}; expand {1} ms; collapse {2} ms" -f $t0.Rows.Count, $expMs, $colMs)
+        Focus-Name $id 'big70'; Key $id $VK_LEFT; $null = Settle $id
+        Remove-Fixture-Dir (P 'big70')
+        Post-Cmd (Get-Main $id) $CM_REFRESH; $null = Settle $id
     }
     # R59 Alt+Shift+Right stops at the expansion limit (SC-006; review 12: no row reached it): the
     # limit 100, three folders of 60 files - the folder in which the limit is reached is read whole,

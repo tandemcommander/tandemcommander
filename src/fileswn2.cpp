@@ -10,6 +10,7 @@
 #include "execute.h"
 #include "plugins.h"
 #include "fileswnd.h"
+#include "saltreeview.h" // feature 454
 #include "filesbox.h"
 #include "dialogs.h"
 #include "stswnd.h"
@@ -1663,6 +1664,10 @@ void CFilesWindow::CloseCurrentPath(HWND parent, BOOL cancel, BOOL detachFS, BOO
             if (!isRefresh && canChangeSourceUID)
                 EnumFileNamesChangeSourceUID(HWindow, &EnumFileNamesSourceUID);
 
+            // feature 454 (FR-022, review 13): the tree's focus is taken while the listing exists - a
+            // change to an archive or a plug-in's file system reads it only after it is released
+            if (!isRefresh && IsTreeActive())
+                TreeCaptureBeforeRelease();
             ReleaseListing();
             SetValidFileData(VALID_DATA_ALL);
         }
@@ -1903,6 +1908,7 @@ void CFilesWindow::InvalidateChangesInPanelWeHaveNewListing()
     // feature 454: the pause of a tree is measured anew for the new listing (another root, an
     // archive...); a refresh sets both after its listing (fileswnb.cpp) - review 5
     TreeLastRefreshEnd = TreeLastRefreshMs = 0;
+    TreePrevRefreshMs = SAL_TREE_NO_REFRESH;
 }
 
 BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggestedTopIndex,

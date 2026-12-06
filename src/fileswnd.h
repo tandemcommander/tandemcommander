@@ -938,6 +938,7 @@ public:
     LPARAM TreeRefreshLParam;       // ... and its time (lParam of WM_USER_REFRESH_DIR)
     DWORD TreeLastRefreshEnd;       // feature 454: GetTickCount at the end of the tree's last refresh (0 = none)
     DWORD TreeLastRefreshMs;        // ... and how long it took
+    DWORD TreePrevRefreshMs;        // ... and the one before (review 18: one slow refresh alone does not set the pause)
     DWORD LastInactiveRefreshStart; // info about the last snooper-initiated refresh in an inactive window: when did it start + matching the line below...
     DWORD LastInactiveRefreshEnd;   // info about the last snooper-initiated refresh in an inactive window: when did it finish + equality with LastInactiveRefreshStart means that no such refresh has occurred since the last deactivation
 
@@ -1750,7 +1751,7 @@ public:
     int TreeParentItem(int item);           // the item's folder row (-1 = the root)
     int TreeDepthOf(int item);
     void TreeReadExpanded(BOOL* stopped);   // ReadDirectory: lists every expanded folder
-    BOOL TreeExpand(int item, BOOL explicitUser, BOOL focusIt);
+    BOOL TreeExpand(int item, BOOL explicitUser, BOOL focusIt, BOOL byReveal = FALSE);
     void TreeCollapse(int item, BOOL focusIt);
     void TreeToggle(int item);
     void TreeExpandRecursive(int item);
@@ -1801,6 +1802,8 @@ public:
     BOOL TreeConfineToFolder(const char* folder, int folderLen); // clears the selection outside 'folder'
     // a tree's selection restored by name: kept in its first item's folder
     void TreeConfineToFirstSelected();
+    // selects the rows a selection stored by name (exactly, in a tree) names; 'clearOthers' unselects the rest
+    void TreeSelectStored(CNames& names, BOOL clearOthers);
     void TreeShiftPressed();                // Shift pressed: the range anchor's folder (FR-032)
     void TreeForgetShiftFolder();           // a right-button drag selection ended: no anchor folder
     // a right-button drag selection: the rows from 'fromItem' to 'toItem' in the folder the drag
@@ -1823,6 +1826,10 @@ public:
     // the panel's choice and 'path' lies below the tree's last root, that root goes to 'root' (the
     // tree comes back there and reveals 'path'); FALSE = an ordinary change
     BOOL TreeReturnRoot(const char* path, char* root, int rootSize);
+    // the tree state captured before a path change frees the listing (review 13/14)
+    void TreeCaptureBeforeRelease();
+    // the quick search ended before the tree changes its arrays (rule 244, review 15)
+    void TreeEndQuickSearch();
     // the tree state of the active tab: captured into / restored from a serialised string
     void TreeCaptureState();                // the current root into the panel's root memory
     void TreeRestoreState();                // the root's expansion from the root memory (before reading)
@@ -1854,7 +1861,7 @@ public:
     void TreeEnter(BOOL canRefresh);        // Tree chosen on a disk listing
 
     // QuickRenameWindow
-    void AdjustQuickRenameRect(const char* text, RECT* r); // adjusts 'r' so it doesn't exceed the panel and is large enough at the same time
+    void AdjustQuickRenameRect(const char* text, RECT* r, BOOL creating = TRUE); // adjusts 'r' so it doesn't exceed the panel and is large enough at the same time
     void AdjustQuickRenameWindow();
     void QuickRenameOnIndex(int index); // calls QuickRenameBegin for the given index (keyboard start, feature 346)
     void QuickRenameBegin(int index, const RECT* labelRect); // opens QuickRenameWindow

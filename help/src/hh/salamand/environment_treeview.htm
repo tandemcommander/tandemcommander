@@ -52,6 +52,11 @@ folder); on an item directly under the root it collapses the whole tree.</dd>
 <p>A folder that cannot be read (for example access is denied), a link that leads back to a
 folder above it, and a folder so deep below the root that its names would be too long are marked
 and not expanded; focus the folder and the information line says why. Nothing is ever cut.
+An expanded folder that cannot be read when the panel is refreshed (a network share gone for a
+moment) is shown so too, but it is remembered as expanded: the next refresh opens it again, with the
+folders expanded inside it. Esc while it is read, collapsing a folder above it, or expanding it
+yourself forgets that (when you expand it, the folders inside it are shown collapsed); a folder too
+deep below the root is never kept so.
 Reading a large or slow folder (expanding it, or the expanded folders when the panel is refreshed)
 shows a wait window after a second; Esc stops it and the folders not read yet stay collapsed.</p>
 
@@ -89,7 +94,10 @@ file's folder; the dialog names that folder, and a collapsed folder opens to sho
 Pasted items and items dropped onto empty space go there too; items dropped onto a folder go into
 that folder, items dropped onto a file into that file's folder. When the other panel shows a tree, F5 and F6 offer the folder focused there.</p>
 <p>Quick search looks for the names of the items the tree shows and keeps the folders above a
-match visible. The command line works in the root; Ctrl+Enter inserts the focused item's path
+match visible. Right and Left end the search and act as they do in the tree: Right expands the found
+folder (or moves to its first item when it is expanded), Left collapses it (or moves to the parent
+folder); in the other views Right adds the next letter of the found name. Enter on a found folder
+expands or collapses it. The command line works in the root; Ctrl+Enter inserts the focused item's path
 relative to the root. Compare Directories is not available while a panel shows a tree. Plugins see
 only the items directly under the root.</p>
 <p>Changes on the disk appear by themselves in the root and in every expanded folder. While
