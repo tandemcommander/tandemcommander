@@ -30270,6 +30270,20 @@ static void TestTreeView454()
     CHECK(SalTreeRefreshBasis(16000, 500) == 500);
     CHECK(SalTreeRefreshBasis(500, 16000) == 500);
     CHECK(SalTreeRefreshBasis(0, SAL_TREE_NO_REFRESH) == 0);
+    {
+        // review 20: every folder in which two spellings part, not only the first
+        std::vector<std::string> pf;
+        SalTreePartingFolders("C:\\cs\\d", "C:\\CS\\D", &pf);
+        CHECK(pf.size() == 2 && pf[0] == "C:\\" && pf[1] == "C:\\cs");
+        SalTreePartingFolders("c:\\CS\\d", "C:\\CS\\D", &pf);
+        CHECK(pf.size() == 1 && pf[0] == "c:\\CS"); // the drive letter alone is no parting
+        SalTreePartingFolders("C:\\x\\y", "c:\\x\\y", &pf);
+        CHECK(pf.empty());
+        SalTreePartingFolders("\\\\srv\\share\\A\\b", "\\\\SRV\\Share\\a\\b", &pf);
+        CHECK(pf.size() == 1 && pf[0] == "\\\\srv\\share\\");
+        SalTreePartingFolders("C:\\a\\B\\c", "C:\\a\\b\\C", &pf);
+        CHECK(pf.size() == 2 && pf[0] == "C:\\a" && pf[1] == "C:\\a\\B");
+    }
     CHECK(SalTreeRefreshPause(TRUE, SalTreeRefreshBasis(16000, 15000), 200, 1000, 120000) == 30000);
     CHECK(SalTreeRefreshPause(TRUE, SalTreeRefreshBasis(45000, SAL_TREE_NO_REFRESH), 200, 1000, 120000) == 90000);
     // the stored roots: only with Save history and Remember expanded folders (review 2: tabs kept them)
@@ -30497,6 +30511,1440 @@ static void TestTreeView454()
     CHECK(SalCfgPageIndexFrom453(13) == 13); // Views
     CHECK(SalCfgPageIndexFrom453(14) == 15); // User Menu
     CHECK(SalCfgPageIndexFrom453(28) == 29);
+}
+
+//*****************************************************************************
+// feature 454: property checks of the Tree view's pure rules (saltreeview.h) and of the portable
+// edition's folder token over "Tree State" values (salportable.h). Inputs come from a fixed-seed
+// xorshift generator (seeds 454, 1, 2); a failing property prints its seed, the case number and the
+// input shrunk (parts dropped one at a time while it still fails) - one counterexample per property.
+
+struct CRng454
+{
+    unsigned __int64 S;
+    explicit CRng454(unsigned __int64 seed) : S((seed * 0x9E3779B97F4A7C15ull) ^ 0x2545F4914F6CDD1Dull)
+    {
+        if (S == 0)
+            S = 1;
+    }
+    unsigned __int64 Next()
+    {
+        S ^= S << 13;
+        S ^= S >> 7;
+        S ^= S << 17;
+        return S;
+    }
+    int Below(int n) { return n <= 0 ? 0 : (int)(Next() % (unsigned __int64)n); }
+    BOOL Chance(int percent) { return Below(100) < percent; }
+};
+
+static const int Seeds454[] = {454, 1, 2};
+
+// name atoms: case pairs, e-acute composed and decomposed, sharp s and its capital, dotless and
+// dotted i, the three sigmas, a title-case digraph, a lone surrogate (WTF-8), an emoji, odd names
+// and ASCII bytes below and above '\' (0x5C)
+static const char* const Atoms454[] = {
+    "a", "A", "\xC3\xA9", "\xC3\x89", "e\xCC\x81", "\xC3\x9F", "\xE1\xBA\x9E", "\xC4\xB1", "\xC4\xB0",
+    "\xCE\xA3", "\xCF\x83", "\xCF\x82", "\xC7\x85", "\xED\xA0\x80", "\xF0\x9F\x98\x80", "...", "a.", "con",
+    "-", "!", "_", "~", "D", "d", "a b"};
+// a small alphabet for roots (collisions are likely)
+static const char* const RootAtoms454[] = {"a", "A", "\xC3\xA9", "\xC3\x89", "D", "d", "\xC3\x9F", "\xE1\xBA\x9E",
+                                           "\xC4\xB1", "I", "i", "\xC4\xB0", "\xCF\x82", "\xCE\xA3", "\xCF\x83"};
+static const char* const Drives454[] = {"C:", "c:", "D:"};
+static const char* const Servers454[] = {"srv", "SRV", "Srv", "sr\xC3\xA9", "SR\xC3\x89"};
+static const char* const Shares454[] = {"share", "Share", "SHARE"};
+
+static std::string Comp454(CRng454& r)
+{
+    std::string c = Atoms454[r.Below(_countof(Atoms454))];
+    if (r.Chance(30))
+        c += Atoms454[r.Below(_countof(Atoms454))];
+    return c;
+}
+
+static std::string Join454(const std::vector<std::string>& c, size_t from, size_t to)
+{
+    std::string s;
+    for (size_t i = from; i < to && i < c.size(); i++)
+    {
+        if (i > from)
+            s += '\\';
+        s += c[i];
+    }
+    return s;
+}
+
+static std::vector<std::string> Fields454(const std::string& s, char sep) // empty fields kept
+{
+    std::vector<std::string> f;
+    size_t a = 0;
+    while (TRUE)
+    {
+        size_t b = s.find(sep, a);
+        f.push_back(s.substr(a, b == std::string::npos ? std::string::npos : b - a));
+        if (b == std::string::npos)
+            return f;
+        a = b + 1;
+    }
+}
+
+static std::string Show454(const std::string& s)
+{
+    std::string o = "\"";
+    for (size_t i = 0; i < s.size(); i++)
+    {
+        unsigned char c = (unsigned char)s[i];
+        if (c >= 0x20 && c < 0x7F && c != '"')
+            o += (char)c;
+        else
+        {
+            char b[8];
+            sprintf_s(b, "\\x%02X", c);
+            o += b;
+        }
+    }
+    return o + "\"";
+}
+
+static std::string ShowList454(const std::vector<std::string>& v)
+{
+    std::string o = "[";
+    for (size_t i = 0; i < v.size(); i++)
+        o += (i > 0 ? ", " : "") + Show454(v[i]);
+    return o + "]";
+}
+
+static std::string ShowRoots454(const std::vector<CSalTreeRootState>& v)
+{
+    std::string o = "[";
+    for (size_t i = 0; i < v.size(); i++)
+        o += std::string(i > 0 ? ", " : "") + "{root " + Show454(v[i].Root) + " focus " + Show454(v[i].Focus) +
+             " expanded " + ShowList454(v[i].Expanded) + "}";
+    return o + "]";
+}
+
+static BOOL SameRoots454(const std::vector<CSalTreeRootState>& a, const std::vector<CSalTreeRootState>& b)
+{
+    if (a.size() != b.size())
+        return FALSE;
+    for (size_t i = 0; i < a.size(); i++)
+        if (a[i].Root != b[i].Root || a[i].Focus != b[i].Focus || a[i].Expanded != b[i].Expanded)
+            return FALSE;
+    return TRUE;
+}
+
+// runs 'casesPerSeed' cases per seed; 'holds' returns FALSE and the reason when the property fails,
+// 'shrink' lists smaller inputs (one part dropped) for the shrinking
+template <class INPUT, class GEN, class HOLDS, class SHRINK, class SHOW>
+static void RunProp454(const char* name, int casesPerSeed, GEN gen, HOLDS holds, SHRINK shrink, SHOW show)
+{
+    for (int s = 0; s < _countof(Seeds454); s++)
+    {
+        CRng454 rng((unsigned __int64)Seeds454[s]);
+        for (int c = 0; c < casesPerSeed; c++)
+        {
+            INPUT in = gen(rng);
+            std::string why;
+            g_checks++;
+            if (holds(in, &why))
+                continue;
+            for (int round = 0; round < 100000; round++)
+            {
+                std::vector<INPUT> smaller;
+                shrink(in, &smaller);
+                BOOL found = FALSE;
+                for (size_t k = 0; k < smaller.size() && !found; k++)
+                {
+                    std::string w;
+                    if (!holds(smaller[k], &w))
+                    {
+                        in = smaller[k];
+                        why = w;
+                        found = TRUE;
+                    }
+                }
+                if (!found)
+                    break;
+            }
+            g_failures++;
+            printf("FAIL %s(%d): TestTreeView454Props %s: seed %d, case %d, shrunk input %s: %s\n", __FILE__, __LINE__,
+                   name, Seeds454[s], c, show(in).c_str(), why.c_str());
+            return; // one counterexample per property
+        }
+    }
+}
+
+// a relative name, sometimes one that is not usable
+static std::string Rel454(CRng454& r)
+{
+    if (r.Chance(8))
+    {
+        static const char* const bad[] = {"", "\\a", "a\\", "a\\\\b", "..", ".", "a\\.\\b", "a\\..", "C:\\a",
+                                          "a:b", "a|b", "a\037b", "a/b"};
+        return bad[r.Below(_countof(bad))];
+    }
+    std::vector<std::string> c;
+    int n = 1 + r.Below(4);
+    for (int i = 0; i < n; i++)
+        c.push_back(Comp454(r));
+    return Join454(c, 0, c.size());
+}
+
+// an absolute root ("smallSet": from the small alphabet), sometimes one that is not usable
+static std::string Root454(CRng454& r, BOOL smallSet, BOOL allowBad = TRUE)
+{
+    if (allowBad && r.Chance(smallSet ? 4 : 8))
+    {
+        static const char* const bad[] = {"", "relative", "\\x", "\\\\", "C:\\a|b", "C:\\a\037b", "1"};
+        return bad[r.Below(_countof(bad))];
+    }
+    std::string s;
+    if (r.Chance(60))
+        s = Drives454[r.Below(_countof(Drives454))];
+    else
+        s = std::string("\\\\") + Servers454[r.Below(_countof(Servers454))] + "\\" + Shares454[r.Below(_countof(Shares454))];
+    int n = r.Below(smallSet ? 3 : 4);
+    for (int i = 0; i < n; i++)
+    {
+        s += '\\';
+        s += smallSet ? std::string(RootAtoms454[r.Below(_countof(RootAtoms454))]) : Comp454(r);
+    }
+    if (r.Chance(15))
+        s += '\\';
+    return s;
+}
+
+static CSalTreeRootState Record454(CRng454& r, const std::vector<CSalTreeRootState>& earlier, BOOL smallSet)
+{
+    CSalTreeRootState st;
+    if (!earlier.empty() && r.Chance(25))
+    {
+        st.Root = earlier[r.Below((int)earlier.size())].Root; // an earlier root, maybe spelled otherwise
+        size_t k = st.Root.size() > 2 && st.Root[0] == '\\' && st.Root[1] == '\\' ? 2 : 0;
+        int how = r.Below(3);
+        if (how == 0)
+            st.Root += '\\';
+        else if (how == 1 && k < st.Root.size() && isalpha((unsigned char)st.Root[k]))
+            st.Root[k] ^= 0x20; // the volume's case
+    }
+    else
+        st.Root = Root454(r, smallSet);
+    if (r.Chance(70))
+        st.Focus = Rel454(r);
+    int e = r.Below(smallSet ? 3 : 6);
+    for (int i = 0; i < e; i++)
+        st.Expanded.push_back(Rel454(r));
+    return st;
+}
+
+// the model of "the same spelling": the volume by the file system's name rule, the rest byte for byte
+static std::vector<std::string> PathComps454(const std::string& s)
+{
+    std::vector<std::string> c;
+    size_t a = 0;
+    while (a < s.size())
+    {
+        size_t b = s.find_first_of("\\/", a);
+        if (b == std::string::npos)
+            b = s.size();
+        if (b > a)
+            c.push_back(s.substr(a, b - a));
+        a = b + 1;
+    }
+    return c;
+}
+
+static BOOL IsUnc454(const std::string& s) { return s.size() >= 2 && s[0] == '\\' && s[1] == '\\'; }
+
+static BOOL EqCI454(const std::string& a, const std::string& b)
+{
+    return SalNameOrderEqualCI(a.c_str(), (int)a.size(), b.c_str(), (int)b.size());
+}
+
+static BOOL SameSpellingModel454(const std::string& a, const std::string& b)
+{
+    std::vector<std::string> x = PathComps454(a), y = PathComps454(b);
+    if (IsUnc454(a) != IsUnc454(b) || x.size() != y.size() || x.empty())
+        return FALSE;
+    size_t volume = IsUnc454(a) ? 2 : 1;
+    for (size_t i = 0; i < x.size(); i++)
+        if (i < volume ? !EqCI454(x[i], y[i]) : x[i] != y[i])
+            return FALSE;
+    return TRUE;
+}
+
+// 'a' and 'b' name the same folder by the file system's rule (every component, case ignored)
+static BOOL SameFolderModel454(const std::string& a, const std::string& b)
+{
+    std::vector<std::string> x = PathComps454(a), y = PathComps454(b);
+    if (IsUnc454(a) != IsUnc454(b) || x.size() != y.size() || x.empty())
+        return FALSE;
+    for (size_t i = 0; i < x.size(); i++)
+        if (!EqCI454(x[i], y[i]))
+            return FALSE;
+    return TRUE;
+}
+
+// what Parse(Serialize()) gives, by the documented rules: records with an unusable root (empty,
+// holding a separator, not "C:..." or "\\server...") dropped, an unusable focus emptied, unusable
+// entries dropped and the rest ordered shallow first (stable), the first record of each spelling
+// kept, at most SAL_TREE_ROOTS_MAX records
+static std::vector<CSalTreeRootState> Normalized454(const std::vector<CSalTreeRootState>& in)
+{
+    std::vector<CSalTreeRootState> out;
+    for (size_t i = 0; i < in.size() && out.size() < SAL_TREE_ROOTS_MAX; i++)
+    {
+        const std::string& root = in[i].Root;
+        if (root.find('|') != std::string::npos || root.find('\x1F') != std::string::npos)
+            continue;
+        BOOL abs = (root.size() >= 2 && root[1] == ':') || (root.size() >= 3 && IsUnc454(root));
+        if (!abs)
+            continue;
+        BOOL dup = FALSE;
+        for (size_t k = 0; k < out.size() && !dup; k++)
+            dup = SameSpellingModel454(out[k].Root, root);
+        if (dup)
+            continue;
+        CSalTreeRootState st;
+        st.Root = root;
+        if (SalTreeRelValid(in[i].Focus.c_str()))
+            st.Focus = in[i].Focus;
+        for (int depth = 0; depth < 64; depth++)
+            for (size_t k = 0; k < in[i].Expanded.size(); k++)
+            {
+                const std::string& e = in[i].Expanded[k];
+                if (SalTreeRelValid(e.c_str()) && std::count(e.begin(), e.end(), '\\') == depth)
+                    st.Expanded.push_back(e);
+            }
+        out.push_back(st);
+    }
+    return out;
+}
+
+// the records of a serialized value, each split into its fields; FALSE = not "1" or "1|..."
+static BOOL Records454(const std::string& s, std::vector<std::vector<std::string>>* recs)
+{
+    recs->clear();
+    if (s == "1")
+        return TRUE;
+    if (s.size() < 2 || s[0] != '1' || s[1] != '|')
+        return FALSE;
+    std::vector<std::string> r = Fields454(s.substr(2), '|');
+    for (size_t i = 0; i < r.size(); i++)
+        recs->push_back(Fields454(r[i], '\x1F'));
+    return TRUE;
+}
+
+struct CList454
+{
+    std::vector<CSalTreeRootState> Roots;
+    size_t Cap;
+};
+
+static CList454 GenList454(CRng454& r)
+{
+    CList454 in;
+    int n = r.Below(13);
+    for (int i = 0; i < n; i++)
+        in.Roots.push_back(Record454(r, in.Roots, FALSE));
+    CSalTreeStateList l;
+    l.Roots = in.Roots;
+    in.Cap = (size_t)r.Below((int)l.Serialize((size_t)-1).size() + 4);
+    return in;
+}
+
+static void ShrinkList454(const CList454& in, std::vector<CList454>* out)
+{
+    for (size_t i = 0; i < in.Roots.size(); i++)
+    {
+        CList454 c = in;
+        c.Roots.erase(c.Roots.begin() + i);
+        out->push_back(c);
+    }
+    for (size_t i = 0; i < in.Roots.size(); i++)
+    {
+        for (size_t k = 0; k < in.Roots[i].Expanded.size(); k++)
+        {
+            CList454 c = in;
+            c.Roots[i].Expanded.erase(c.Roots[i].Expanded.begin() + k);
+            out->push_back(c);
+        }
+        if (!in.Roots[i].Focus.empty())
+        {
+            CList454 c = in;
+            c.Roots[i].Focus.clear();
+            out->push_back(c);
+        }
+    }
+}
+
+static std::string ShowCase454(const CList454& in)
+{
+    char cap[32];
+    sprintf_s(cap, " cap %zu", in.Cap);
+    return ShowRoots454(in.Roots) + cap;
+}
+
+// P1: Parse(Serialize()) is the normalized list; serializing is deterministic and idempotent
+static BOOL PropRoundTrip454(const CList454& in, std::string* why)
+{
+    CSalTreeStateList l;
+    l.Roots = in.Roots;
+    std::string t = l.Serialize((size_t)-1);
+    if (t != l.Serialize((size_t)-1))
+        return *why = "serializing twice gives two texts", FALSE;
+    CSalTreeStateList p;
+    p.Parse(t.c_str());
+    std::vector<CSalTreeRootState> expected = Normalized454(in.Roots);
+    if (!SameRoots454(p.Roots, expected))
+        return *why = "Parse(Serialize) = " + ShowRoots454(p.Roots) + ", expected " + ShowRoots454(expected) +
+                      " (text " + Show454(t) + ")",
+               FALSE;
+    CSalTreeStateList q;
+    q.Parse(p.Serialize((size_t)-1).c_str());
+    if (!SameRoots454(q.Roots, p.Roots))
+        return *why = "a second round trip changes the list: " + ShowRoots454(q.Roots), FALSE;
+    return TRUE;
+}
+
+// P2: the capped text keeps the cap, a prefix of the records, a subsequence of each record's
+// entries with their ancestors, and drops only what did not fit
+static BOOL PropCap454(const CList454& in, std::string* why)
+{
+    CSalTreeStateList l;
+    l.Roots = in.Roots;
+    std::string u = l.Serialize((size_t)-1);
+    std::string c = l.Serialize(in.Cap);
+    char buf[160];
+    if (c.size() > (in.Cap > 1 ? in.Cap : 1))
+    {
+        sprintf_s(buf, "%zu bytes over the cap %zu", c.size(), in.Cap);
+        return *why = buf, FALSE;
+    }
+    std::vector<std::vector<std::string>> ur, cr;
+    if (!Records454(u, &ur) || !Records454(c, &cr))
+        return *why = "malformed text " + Show454(c), FALSE;
+    if (cr.size() > ur.size())
+        return *why = "more records than without the cap: " + Show454(c), FALSE;
+    for (size_t i = 0; i < cr.size(); i++)
+    {
+        if (cr[i].size() < 2 || ur[i].size() < 2 || cr[i][0] != ur[i][0] || cr[i][1] != ur[i][1])
+            return *why = "record differs in its root or focus: " + Show454(c) + " vs " + Show454(u), FALSE;
+        std::vector<char> kept(ur[i].size(), 0);
+        size_t j = 2;
+        for (size_t k = 2; k < cr[i].size(); k++)
+        {
+            while (j < ur[i].size() && ur[i][j] != cr[i][k])
+                j++;
+            if (j == ur[i].size())
+                return *why = "entry " + Show454(cr[i][k]) + " is not in the uncapped record (or out of order)", FALSE;
+            kept[j++] = 1;
+        }
+        for (size_t k = 2; k < ur[i].size(); k++)
+        {
+            if (!kept[k] && c.size() + 1 + ur[i][k].size() <= in.Cap)
+                return *why = "entry " + Show454(ur[i][k]) + " fits but was dropped: " + Show454(c), FALSE;
+            if (!kept[k])
+                continue;
+            for (size_t a = 2; a < ur[i].size(); a++) // its ancestors in the uncapped record are kept
+            {
+                const std::string& anc = ur[i][a];
+                if (!kept[a] && ur[i][k].size() > anc.size() && ur[i][k].compare(0, anc.size(), anc) == 0 &&
+                    ur[i][k][anc.size()] == '\\')
+                    return *why = "entry " + Show454(ur[i][k]) + " kept without its ancestor " + Show454(anc), FALSE;
+            }
+        }
+    }
+    if (cr.size() < ur.size())
+    {
+        size_t rec = 1 + ur[cr.size()][0].size() + 1 + ur[cr.size()][1].size();
+        if (c.size() + rec <= in.Cap)
+            return *why = "a record whose root and focus fit was dropped: " + Show454(c), FALSE;
+    }
+    return TRUE;
+}
+
+// P3: the registry value is never over SAL_TREE_STATE_MAX and is a fixed point
+static std::string GenStateText454(CRng454& r)
+{
+    static const char alphabet[] = "1|\x1F\\:/.Ca";
+    int kind = r.Below(200);
+    if (kind == 0) // large: more than the cap
+    {
+        CSalTreeStateList l;
+        int recs = 1 + r.Below(3);
+        for (int i = 0; i < recs; i++)
+        {
+            CSalTreeRootState st;
+            st.Root = Root454(r, FALSE, FALSE);
+            st.Focus = Rel454(r);
+            int n = 1000 + r.Below(1500);
+            for (int k = 0; k < n; k++)
+            {
+                char name[64];
+                sprintf_s(name, k % 3 == 0 ? "f%04d" : k % 3 == 1 ? "f%04d\\s%d"
+                                                                  : "f%04d\\s%d\\t",
+                          k, r.Below(100));
+                st.Expanded.push_back(name);
+            }
+            l.Roots.push_back(st);
+        }
+        return l.Serialize((size_t)-1);
+    }
+    std::string s;
+    if (kind < 70) // random bytes
+    {
+        int n = r.Below(80);
+        if (r.Chance(70))
+            s += '1';
+        for (int i = 0; i < n; i++)
+            s += r.Chance(20) ? (char)(1 + r.Below(255)) : alphabet[r.Below((int)sizeof(alphabet) - 1)];
+        return s;
+    }
+    // a valid value with one to three changes
+    CSalTreeStateList l;
+    int n = r.Below(12);
+    for (int i = 0; i < n; i++)
+        l.Roots.push_back(Record454(r, l.Roots, FALSE));
+    s = l.Serialize((size_t)-1);
+    int changes = 1 + r.Below(3);
+    for (int i = 0; i < changes; i++)
+    {
+        size_t at = (size_t)r.Below((int)s.size() + 1);
+        char b = r.Chance(30) ? (char)(1 + r.Below(255)) : alphabet[r.Below((int)sizeof(alphabet) - 1)];
+        switch (r.Below(4))
+        {
+        case 0:
+            s.resize(at);
+            break;
+        case 1:
+            if (at < s.size())
+                s[at] = b;
+            break;
+        case 2:
+            s.insert(s.begin() + at, b);
+            break;
+        default:
+            if (at < s.size())
+                s.erase(at, 1);
+            break;
+        }
+    }
+    return s;
+}
+
+static void ShrinkText454(const std::string& in, std::vector<std::string>* out)
+{
+    if (in.size() > 64)
+    {
+        out->push_back(in.substr(0, in.size() / 2));
+        out->push_back(in.substr(in.size() / 2));
+    }
+    if (in.size() <= 400)
+        for (size_t i = 0; i < in.size(); i++)
+            out->push_back(in.substr(0, i) + in.substr(i + 1));
+}
+
+static BOOL PropRegistry454(const std::string& in, std::string* why)
+{
+    std::string a = SalTreeStateForRegistry(in.c_str());
+    if (a.size() > SAL_TREE_STATE_MAX || a.empty() || a[0] != '1')
+        return *why = "value of " + std::to_string(a.size()) + " bytes, not a stored value", FALSE;
+    std::string b = SalTreeStateForRegistry(a.c_str());
+    if (b != a)
+        return *why = "not a fixed point: " + Show454(a) + " -> " + Show454(b), FALSE;
+    CSalTreeStateList p;
+    p.Parse(a.c_str());
+    if (p.Roots.size() > SAL_TREE_ROOTS_MAX)
+        return *why = "more than SAL_TREE_ROOTS_MAX records", FALSE;
+    return TRUE;
+}
+
+// P4: the laws of relative names
+struct CRelCase454
+{
+    std::vector<std::string> A, B; // the item's components; another name's (a folder, a sibling)
+};
+
+static std::string RelComp454(CRng454& r)
+{
+    if (r.Chance(5))
+    {
+        static const char* const odd[] = {".", "..", "C:", "a/b", "a|b", "a\037b"}; // \037 = the field separator
+        return odd[r.Below(_countof(odd))];
+    }
+    return Comp454(r);
+}
+
+static CRelCase454 GenRel454(CRng454& r)
+{
+    CRelCase454 in;
+    int n = 1 + r.Below(5);
+    for (int i = 0; i < n; i++)
+        in.A.push_back(RelComp454(r));
+    int k;
+    switch (r.Below(5))
+    {
+    case 0: // an ancestor, the root or the name itself
+        in.B.assign(in.A.begin(), in.A.begin() + r.Below(n + 1));
+        break;
+    case 1: // a name-prefix or a longer name of a component
+    {
+        k = r.Below(n);
+        in.B.assign(in.A.begin(), in.A.begin() + k);
+        const std::string& c = in.A[k];
+        in.B.push_back(c.size() > 1 && r.Chance(50) ? c.substr(0, c.size() - 1) : c + (r.Chance(50) ? "-" : "~"));
+        break;
+    }
+    case 2: // anything
+        for (int i = r.Below(4); i > 0; i--)
+            in.B.push_back(RelComp454(r));
+        break;
+    case 3: // a sibling
+        in.B.assign(in.A.begin(), in.A.end() - 1);
+        in.B.push_back(RelComp454(r));
+        break;
+    default: // an ancestor spelled otherwise (a twin of a case-sensitive folder)
+        k = 1 + r.Below(n);
+        in.B.assign(in.A.begin(), in.A.begin() + k);
+        {
+            std::string& c = in.B[r.Below(k)];
+            if (isalpha((unsigned char)c[0]))
+                c[0] ^= 0x20;
+            else
+                c += "A";
+        }
+        break;
+    }
+    return in;
+}
+
+static void ShrinkRel454(const CRelCase454& in, std::vector<CRelCase454>* out)
+{
+    for (size_t i = 0; i < in.A.size() && in.A.size() > 1; i++)
+    {
+        CRelCase454 c = in;
+        c.A.erase(c.A.begin() + i);
+        out->push_back(c);
+    }
+    for (size_t i = 0; i < in.B.size(); i++)
+    {
+        CRelCase454 c = in;
+        c.B.erase(c.B.begin() + i);
+        out->push_back(c);
+    }
+}
+
+static BOOL PrefixComps454(const std::vector<std::string>& v, const std::vector<std::string>& w, size_t k)
+{
+    if (v.size() < k || w.size() < k)
+        return FALSE;
+    for (size_t i = 0; i < k; i++)
+        if (v[i] != w[i])
+            return FALSE;
+    return TRUE;
+}
+
+static BOOL PropRel454(const CRelCase454& in, std::string* why)
+{
+    size_t n = in.A.size(), m = in.B.size();
+    std::string rel = Join454(in.A, 0, n), parent = Join454(in.A, 0, n - 1), folder = Join454(in.B, 0, m);
+    int len = (int)rel.size(), fLen = (int)folder.size();
+    if (SalTreeDepth(rel.c_str(), len) != (int)n - 1)
+        return *why = "depth", FALSE;
+    if (SalTreeParentLen(rel.c_str(), len) != (int)parent.size())
+        return *why = "parent length", FALSE;
+    int lastLen = -1;
+    const char* last = SalTreeLastComponent(rel.c_str(), len, &lastLen);
+    if (std::string(last, lastLen) != in.A[n - 1])
+        return *why = "last component", FALSE;
+    if ((n > 1 ? parent + "\\" + in.A[n - 1] : in.A[0]) != rel)
+        return *why = "rel != parent + '\\' + last", FALSE;
+    BOOL under = m == 0 ? TRUE : m < n && PrefixComps454(in.A, in.B, m);
+    if (!SalTreeIsUnder(rel.c_str(), len, folder.c_str(), fLen) != !under)
+        return *why = std::string("IsUnder(") + Show454(rel) + ", " + Show454(folder) + ") should be " + (under ? "TRUE" : "FALSE"), FALSE;
+    BOOL isParent = m > 0 && m + 1 == n && PrefixComps454(in.A, in.B, m);
+    if (!SalTreeIsParentOf(folder.c_str(), fLen, rel.c_str(), len) != !isParent)
+        return *why = std::string("IsParentOf(") + Show454(folder) + ", " + Show454(rel) + ") should be " + (isParent ? "TRUE" : "FALSE"), FALSE;
+    if (m > 0)
+    {
+        BOOL same = n == m && PrefixComps454(in.A, in.B, n - 1);
+        BOOL ab = SalTreeSameFolder(rel.c_str(), len, folder.c_str(), fLen);
+        BOOL ba = SalTreeSameFolder(folder.c_str(), fLen, rel.c_str(), len);
+        if (!ab != !same || !ba != !same)
+            return *why = std::string("SameFolder should be ") + (same ? "TRUE" : "FALSE") + " both ways", FALSE;
+    }
+    BOOL valid = TRUE;
+    for (size_t i = 0; i < n; i++)
+    {
+        const std::string& c = in.A[i];
+        if (c.empty() || c == "." || c == ".." || c.find_first_of(":/|\x1F") != std::string::npos)
+            valid = FALSE;
+    }
+    if (!SalTreeRelValid(rel.c_str()) != !valid)
+        return *why = std::string("RelValid should be ") + (valid ? "TRUE" : "FALSE"), FALSE;
+    if (valid)
+    {
+        std::vector<std::string> split;
+        SalTreeSplit(rel.c_str(), &split);
+        if (split != in.A || Join454(split, 0, split.size()) != rel)
+            return *why = "split/join round trip", FALSE;
+    }
+    if (SalTreeTargetFolder(rel.c_str(), len, TRUE, FALSE) != rel ||
+        SalTreeTargetFolder(rel.c_str(), len, FALSE, FALSE) != parent ||
+        !SalTreeTargetFolder(rel.c_str(), len, TRUE, TRUE).empty())
+        return *why = "target folder", FALSE;
+    return TRUE;
+}
+
+static std::string ShowRel454(const CRelCase454& in) { return "A " + ShowList454(in.A) + " B " + ShowList454(in.B); }
+
+// P5: roots - reveal by the file system's name rule, "the same spelling" an equivalence
+struct CRoot454
+{
+    BOOL Unc;
+    std::vector<std::string> C; // components, the volume ("C:" or server + share) included
+    int Style;                  // 1 = '/' below the volume, 2 = a trailing separator, 4 = doubled separators
+};
+
+struct CRootCase454
+{
+    CRoot454 R, T, U;
+};
+
+static std::string BuildRoot454(const CRoot454& x)
+{
+    std::string s = x.Unc ? "\\\\" : "";
+    for (size_t i = 0; i < x.C.size(); i++)
+    {
+        if (i > 0)
+        {
+            char sep = (x.Style & 1) && i >= (x.Unc ? 2u : 1u) ? '/' : '\\';
+            s += sep;
+            if (x.Style & 4)
+                s += sep;
+        }
+        s += x.C[i];
+    }
+    if (x.Style & 2)
+        s += '\\';
+    return s;
+}
+
+static CRoot454 RandomRoot454(CRng454& r)
+{
+    CRoot454 x;
+    x.Unc = r.Chance(50);
+    if (x.Unc)
+    {
+        x.C.push_back(Servers454[r.Below(_countof(Servers454))]);
+        x.C.push_back(Shares454[r.Below(_countof(Shares454))]);
+    }
+    else
+        x.C.push_back(Drives454[r.Below(_countof(Drives454))]);
+    for (int i = r.Below(3); i > 0; i--)
+        x.C.push_back(RootAtoms454[r.Below(_countof(RootAtoms454))]);
+    x.Style = r.Below(8);
+    return x;
+}
+
+// another spelling of 'c' by the file system's name rule (maybe 'c' itself)
+static std::string Variant454(CRng454& r, const std::string& c)
+{
+    std::vector<std::string> v(1, c);
+    const char* const* lists[] = {RootAtoms454, Drives454, Servers454, Shares454};
+    const size_t sizes[] = {_countof(RootAtoms454), _countof(Drives454), _countof(Servers454), _countof(Shares454)};
+    for (int l = 0; l < 4; l++)
+        for (size_t i = 0; i < sizes[l]; i++)
+            if (EqCI454(c, lists[l][i]))
+                v.push_back(lists[l][i]);
+    return v[r.Below((int)v.size())];
+}
+
+static CRoot454 VariantRoot454(CRng454& r, const CRoot454& x, BOOL volumeOnly)
+{
+    CRoot454 y = x;
+    size_t volume = x.Unc ? 2 : 1;
+    for (size_t i = 0; i < y.C.size() && (!volumeOnly || i < volume); i++)
+        y.C[i] = Variant454(r, y.C[i]);
+    y.Style = r.Below(8);
+    return y;
+}
+
+static CRootCase454 GenRoot454(CRng454& r)
+{
+    CRootCase454 in;
+    in.R = RandomRoot454(r);
+    int mode = r.Below(10);
+    if (mode < 6)
+    {
+        in.T = mode < 4 ? VariantRoot454(r, in.R, FALSE) : in.R;
+        for (int i = r.Below(4); i > 0; i--)
+            in.T.C.push_back(r.Chance(10) ? (r.Chance(50) ? "." : "..") : Comp454(r));
+        in.T.Style = r.Below(8);
+    }
+    else
+        in.T = RandomRoot454(r);
+    switch (r.Below(4))
+    {
+    case 0:
+        in.U = VariantRoot454(r, in.T, TRUE);
+        break;
+    case 1:
+        in.U = VariantRoot454(r, in.R, FALSE);
+        break;
+    case 2:
+        in.U = RandomRoot454(r);
+        break;
+    default:
+        in.U = in.R;
+        in.U.Style = r.Below(8);
+        break;
+    }
+    return in;
+}
+
+static void ShrinkRoot454(const CRootCase454& in, std::vector<CRootCase454>* out)
+{
+    CRoot454 CRootCase454::*parts[] = {&CRootCase454::R, &CRootCase454::T, &CRootCase454::U};
+    for (int p = 0; p < 3; p++)
+    {
+        const CRoot454& x = in.*parts[p];
+        for (size_t i = x.Unc ? 2 : 1; i < x.C.size(); i++)
+        {
+            CRootCase454 c = in;
+            (c.*parts[p]).C.erase((c.*parts[p]).C.begin() + i);
+            out->push_back(c);
+        }
+        if (x.Style != 0)
+        {
+            CRootCase454 c = in;
+            (c.*parts[p]).Style = 0;
+            out->push_back(c);
+        }
+    }
+}
+
+static std::string ShowRoot454(const CRootCase454& in)
+{
+    return "R " + Show454(BuildRoot454(in.R)) + " T " + Show454(BuildRoot454(in.T)) + " U " + Show454(BuildRoot454(in.U));
+}
+
+static BOOL SpellingModel454(const CRoot454& a, const CRoot454& b)
+{
+    if (a.Unc != b.Unc || a.C.size() != b.C.size() || a.C.empty())
+        return FALSE;
+    size_t volume = a.Unc ? 2 : 1;
+    for (size_t i = 0; i < a.C.size(); i++)
+        if (i < volume ? !EqCI454(a.C[i], b.C[i]) : a.C[i] != b.C[i])
+            return FALSE;
+    return TRUE;
+}
+
+static BOOL PropRoot454(const CRootCase454& in, std::string* why)
+{
+    const CRoot454& R = in.R;
+    const CRoot454& T = in.T;
+    std::string sR = BuildRoot454(R), sT = BuildRoot454(T);
+    // reveal: the root itself, and every name below it by the file system's rule
+    std::string rel = "x";
+    if (!SalTreeRelOfPath(sR.c_str(), sR.c_str(), &rel) || !rel.empty())
+        return *why = "RelOfPath(r, r) is not the root itself", FALSE;
+    BOOL ok = R.Unc == T.Unc && T.C.size() >= R.C.size();
+    for (size_t i = 0; ok && i < T.C.size(); i++)
+        ok = i < R.C.size() ? EqCI454(R.C[i], T.C[i]) : T.C[i] != "." && T.C[i] != "..";
+    std::string expectedRel = ok ? Join454(T.C, R.C.size(), T.C.size()) : std::string();
+    BOOL got = SalTreeRelOfPath(sR.c_str(), sT.c_str(), &rel);
+    if (!got != !ok || rel != expectedRel)
+        return *why = std::string("RelOfPath(R, T) = ") + (got ? "TRUE " : "FALSE ") + Show454(rel) + ", expected " +
+                      (ok ? "TRUE " : "FALSE ") + Show454(expectedRel),
+               FALSE;
+    // the root spelled otherwise below the volume (a possible twin)
+    if (got)
+    {
+        BOOL differs = FALSE;
+        for (size_t i = R.Unc ? 2 : 1; i < R.C.size(); i++)
+            differs |= R.C[i] != T.C[i];
+        std::string spelled = "x";
+        BOOL other = SalTreeRootSpelledOtherwise(sR.c_str(), sT.c_str(), &spelled);
+        std::string expectedSpelled = differs ? (R.Unc ? "\\\\" : "") + Join454(T.C, 0, R.C.size()) : std::string();
+        if (!other != !differs || spelled != expectedSpelled)
+            return *why = "RootSpelledOtherwise gives " + Show454(spelled) + ", expected " + Show454(expectedSpelled), FALSE;
+        std::string rel2;
+        if (other && (!SalTreeRelOfPath(spelled.c_str(), sT.c_str(), &rel2) || rel2 != rel ||
+                      SalTreeRootsSameSpelling(spelled.c_str(), sR.c_str())))
+            return *why = "the other spelling " + Show454(spelled) + " does not hold the target as the root does", FALSE;
+    }
+    // "the same spelling": the model, reflexive, symmetric, transitive
+    const CRoot454* x[] = {&in.R, &in.T, &in.U};
+    std::string s[3] = {sR, sT, BuildRoot454(in.U)};
+    BOOL same[3][3];
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+        {
+            same[i][j] = SalTreeRootsSameSpelling(s[i].c_str(), s[j].c_str());
+            if (!same[i][j] != !SpellingModel454(*x[i], *x[j]))
+                return *why = "RootsSameSpelling(" + Show454(s[i]) + ", " + Show454(s[j]) + ") differs from the model", FALSE;
+        }
+    for (int i = 0; i < 3; i++)
+    {
+        if (!same[i][i])
+            return *why = "not reflexive", FALSE;
+        for (int j = 0; j < 3; j++)
+        {
+            if (!same[i][j] != !same[j][i])
+                return *why = "not symmetric", FALSE;
+            for (int k = 0; k < 3; k++)
+                if (same[i][j] && same[j][k] && !same[i][k])
+                    return *why = "not transitive", FALSE;
+        }
+    }
+    return TRUE;
+}
+
+// P6: the display order over random consistent trees (twins D and d of a case-sensitive folder,
+// orphans, a "..")
+struct CItem454
+{
+    std::string Name;
+    BOOL Dir;
+    BOOL Up;
+};
+
+static void GenFolder454(CRng454& r, const std::string& parent, int depth, std::vector<CItem454>* items)
+{
+    std::set<std::string> used;
+    for (int i = r.Below(depth == 0 ? 7 : 5); i > 0; i--)
+    {
+        std::string c = Comp454(r);
+        if (!used.insert(c).second)
+            continue;
+        CItem454 it;
+        it.Name = parent.empty() ? c : parent + "\\" + c;
+        it.Dir = r.Chance(50);
+        it.Up = FALSE;
+        items->push_back(it);
+        if (it.Dir && depth < 3 && r.Chance(60))
+            GenFolder454(r, it.Name, depth + 1, items);
+    }
+}
+
+static std::vector<CItem454> GenTree454(CRng454& r)
+{
+    std::vector<CItem454> items;
+    GenFolder454(r, "", 0, &items);
+    std::set<std::string> names;
+    for (size_t i = 0; i < items.size(); i++)
+        names.insert(items[i].Name);
+    for (int i = r.Below(3); i > 0; i--) // orphans: under a folder not shown, or under a file
+    {
+        CItem454 it;
+        it.Dir = r.Chance(50);
+        it.Up = FALSE;
+        if (!items.empty() && r.Chance(50))
+            it.Name = items[r.Below((int)items.size())].Name + "\\" + Comp454(r);
+        else
+            it.Name = Comp454(r) + "\\" + Comp454(r);
+        if (names.insert(it.Name).second)
+            items.push_back(it);
+    }
+    if (r.Chance(70))
+    {
+        CItem454 up = {"..", TRUE, TRUE};
+        items.insert(items.begin() + r.Below((int)items.size() + 1), up);
+    }
+    for (size_t i = items.size(); i > 1; i--)
+        std::swap(items[i - 1], items[r.Below((int)i)]);
+    return items;
+}
+
+static void ShrinkTree454(const std::vector<CItem454>& in, std::vector<std::vector<CItem454>>* out)
+{
+    for (size_t i = 0; i < in.size(); i++)
+    {
+        std::vector<CItem454> c = in;
+        c.erase(c.begin() + i);
+        out->push_back(c);
+    }
+}
+
+static std::string ShowTree454(const std::vector<CItem454>& in)
+{
+    std::string o = "[";
+    for (size_t i = 0; i < in.size(); i++)
+        o += (i > 0 ? ", " : "") + std::string(in[i].Up ? "up " : in[i].Dir ? "dir "
+                                                                            : "") +
+             Show454(in[i].Name);
+    return o + "]";
+}
+
+static BOOL PropOrder454(const std::vector<CItem454>& in, std::string* why)
+{
+    int n = (int)in.size();
+    std::vector<CSalTreeOrderItem> items(n);
+    for (int i = 0; i < n; i++)
+    {
+        items[i].Name = in[i].Name.c_str();
+        items[i].Len = (int)in[i].Name.size();
+        items[i].IsDir = in[i].Dir;
+        items[i].IsUpDir = in[i].Up;
+    }
+    auto less = [&](int a, int b)
+    {
+        int la, lb;
+        const char* x = SalTreeLastComponent(items[a].Name, items[a].Len, &la);
+        const char* y = SalTreeLastComponent(items[b].Name, items[b].Len, &lb);
+        return SalNameOrderCompareCI(x, la, y, lb) < 0;
+    };
+    std::vector<int> order;
+    SalTreeBuildOrder(items, less, &order);
+    if ((int)order.size() != n)
+        return *why = "not a permutation (size)", FALSE;
+    std::vector<int> pos(n, -1);
+    for (int j = 0; j < n; j++)
+    {
+        if (order[j] < 0 || order[j] >= n || pos[order[j]] >= 0)
+            return *why = "not a permutation", FALSE;
+        pos[order[j]] = j;
+    }
+    int ups = 0;
+    for (int i = 0; i < n; i++)
+        ups += in[i].Up ? 1 : 0;
+    for (int j = 0; j < ups; j++)
+        if (!in[order[j]].Up || (j > 0 && order[j] < order[j - 1]))
+            return *why = "\"..\" is not first", FALSE;
+    // shown: a child of the root, or of a folder that is shown
+    std::map<std::string, int> byName;
+    for (int i = 0; i < n; i++)
+        if (!in[i].Up)
+            byName[in[i].Name] = i;
+    std::vector<int> byDepth;
+    for (int i = 0; i < n; i++)
+        if (!in[i].Up)
+            byDepth.push_back(i);
+    std::stable_sort(byDepth.begin(), byDepth.end(), [&](int a, int b)
+                     { return std::count(in[a].Name.begin(), in[a].Name.end(), '\\') <
+                              std::count(in[b].Name.begin(), in[b].Name.end(), '\\'); });
+    std::vector<char> shown(n, 0);
+    std::vector<int> parentOf(n, -1);
+    for (size_t k = 0; k < byDepth.size(); k++)
+    {
+        int i = byDepth[k];
+        size_t sep = in[i].Name.rfind('\\');
+        if (sep == std::string::npos)
+        {
+            shown[i] = 1;
+            continue;
+        }
+        auto p = byName.find(in[i].Name.substr(0, sep));
+        if (p != byName.end() && in[p->second].Dir && shown[p->second])
+        {
+            shown[i] = 1;
+            parentOf[i] = p->second;
+        }
+    }
+    int lastShown = -1, firstOrphan = n;
+    for (int i = 0; i < n; i++)
+    {
+        if (in[i].Up)
+            continue;
+        if (shown[i])
+            lastShown = max(lastShown, pos[i]);
+        else
+            firstOrphan = min(firstOrphan, pos[i]);
+    }
+    if (lastShown > firstOrphan)
+        return *why = "an orphan before a shown item", FALSE;
+    for (int i = 0; i < n; i++)
+    {
+        if (!shown[i])
+            continue;
+        if (parentOf[i] >= 0 && pos[parentOf[i]] > pos[i])
+            return *why = "a child before its parent " + Show454(in[i].Name), FALSE;
+        if (!in[i].Dir)
+            continue;
+        // the subtree follows its folder without a gap
+        std::string prefix = in[i].Name + "\\";
+        int size = 0;
+        for (int k = 0; k < n; k++)
+            size += shown[k] && in[k].Name.compare(0, prefix.size(), prefix) == 0 ? 1 : 0;
+        for (int j = pos[i] + 1; j <= pos[i] + size; j++)
+            if (j >= n || !shown[order[j]] || in[order[j]].Name.compare(0, prefix.size(), prefix) != 0)
+                return *why = "the subtree of " + Show454(in[i].Name) + " is not contiguous", FALSE;
+    }
+    // siblings: folders first, then the panel's order
+    for (int j = 0; j < n; j++)
+    {
+        int a = order[j];
+        if (!shown[a] || in[a].Up)
+            continue;
+        for (int k = j + 1; k < n; k++)
+        {
+            int b = order[k];
+            if (!shown[b] || parentOf[b] != parentOf[a])
+                continue;
+            if (!in[a].Dir && in[b].Dir)
+                return *why = "a file " + Show454(in[a].Name) + " before a folder " + Show454(in[b].Name), FALSE;
+            if (!in[a].Dir == !in[b].Dir && less(b, a))
+                return *why = "siblings out of order: " + Show454(in[a].Name) + " before " + Show454(in[b].Name), FALSE;
+            break; // the next sibling only
+        }
+    }
+    return TRUE;
+}
+
+// P7: the remembered roots as a state machine against a plain model
+struct COp454
+{
+    int Kind; // 0 Put, 1 RemoveAt, 2 Find, 3 FindFolded, 4 Serialize + Parse
+    CSalTreeRootState St;
+    int Index;
+};
+
+static std::vector<COp454> GenOps454(CRng454& r)
+{
+    std::vector<COp454> ops;
+    std::vector<CSalTreeRootState> seen;
+    for (int i = 1 + r.Below(30); i > 0; i--)
+    {
+        COp454 op;
+        int k = r.Below(100);
+        op.Kind = k < 50 ? 0 : k < 60 ? 1
+                           : k < 75   ? 2
+                           : k < 90   ? 3
+                                      : 4;
+        op.St = Record454(r, seen, TRUE);
+        seen.push_back(op.St);
+        op.Index = r.Below(14) - 2;
+        ops.push_back(op);
+    }
+    return ops;
+}
+
+static void ShrinkOps454(const std::vector<COp454>& in, std::vector<std::vector<COp454>>* out)
+{
+    for (size_t i = 0; i < in.size(); i++)
+    {
+        std::vector<COp454> c = in;
+        c.erase(c.begin() + i);
+        out->push_back(c);
+    }
+}
+
+static std::string ShowOps454(const std::vector<COp454>& in)
+{
+    static const char* const names[] = {"Put", "RemoveAt", "Find", "FindFolded", "Reload"};
+    std::string o;
+    for (size_t i = 0; i < in.size(); i++)
+    {
+        o += std::string(i > 0 ? "; " : "") + names[in[i].Kind];
+        if (in[i].Kind == 0)
+        {
+            std::vector<CSalTreeRootState> one(1, in[i].St);
+            o += ShowRoots454(one);
+        }
+        else if (in[i].Kind == 2 || in[i].Kind == 3)
+            o += "(" + Show454(in[i].St.Root) + (in[i].Kind == 3 ? ", " + std::to_string(in[i].Index) : "") + ")";
+        else if (in[i].Kind == 1)
+            o += "(" + std::to_string(in[i].Index) + ")";
+    }
+    return o;
+}
+
+static BOOL PropStateful454(const std::vector<COp454>& in, std::string* why)
+{
+    CSalTreeStateList l;
+    std::vector<CSalTreeRootState> m;
+    for (size_t step = 0; step < in.size(); step++)
+    {
+        const COp454& op = in[step];
+        const char* root = op.St.Root.c_str();
+        switch (op.Kind)
+        {
+        case 0:
+        {
+            l.Put(op.St);
+            for (size_t i = 0; i < m.size(); i++)
+                if (SameSpellingModel454(m[i].Root, op.St.Root))
+                {
+                    m.erase(m.begin() + i);
+                    break;
+                }
+            m.insert(m.begin(), op.St);
+            if (m.size() > SAL_TREE_ROOTS_MAX)
+                m.resize(SAL_TREE_ROOTS_MAX);
+            break;
+        }
+        case 1:
+            l.RemoveAt(op.Index);
+            if (op.Index >= 0 && op.Index < (int)m.size())
+                m.erase(m.begin() + op.Index);
+            break;
+        case 2:
+        {
+            int expected = -1;
+            for (size_t i = 0; i < m.size() && expected < 0; i++)
+                if (SameSpellingModel454(m[i].Root, op.St.Root))
+                    expected = (int)i;
+            const CSalTreeRootState* f = l.Find(root);
+            if (f != (expected < 0 || expected >= (int)l.Roots.size() ? NULL : &l.Roots[expected]))
+                return *why = "Find at step " + std::to_string(step) + " differs from the model (expected index " +
+                              std::to_string(expected) + ")",
+                       FALSE;
+            break;
+        }
+        case 3:
+        {
+            int expected = -1;
+            for (size_t i = op.Index < 0 ? 0 : (size_t)op.Index; i < m.size() && expected < 0; i++)
+                if (!SameSpellingModel454(m[i].Root, op.St.Root) && SameFolderModel454(m[i].Root, op.St.Root))
+                    expected = (int)i;
+            int got = l.FindFolded(root, op.Index);
+            if (got != expected)
+                return *why = "FindFolded at step " + std::to_string(step) + " = " + std::to_string(got) +
+                              ", expected " + std::to_string(expected),
+                       FALSE;
+            break;
+        }
+        default:
+            l.Parse(l.Serialize().c_str());
+            m = Normalized454(m);
+            break;
+        }
+        if (!SameRoots454(l.Roots, m))
+            return *why = "after step " + std::to_string(step) + " the list " + ShowRoots454(l.Roots) +
+                          " differs from the model " + ShowRoots454(m),
+                   FALSE;
+        if (l.Roots.size() > SAL_TREE_ROOTS_MAX)
+            return *why = "more than SAL_TREE_ROOTS_MAX records", FALSE;
+        if (op.Kind != 0 && op.Kind != 4)
+            continue; // only Put and a reload add records
+        for (size_t i = 0; i < l.Roots.size(); i++)
+            for (size_t j = i + 1; j < l.Roots.size(); j++)
+                if (CSalTreeStateList::SameRoot(l.Roots[i].Root, l.Roots[j].Root))
+                    return *why = "two records of one spelling after step " + std::to_string(step), FALSE;
+    }
+    return TRUE;
+}
+
+// P8: the refresh pause and its basis
+struct CPause454
+{
+    DWORD R1, R2, Base, Tree, Max;
+    BOOL Watch;
+};
+
+static DWORD Dword454(CRng454& r)
+{
+    static const DWORD edges[] = {0, 1, 2, 199, 200, 1000, 60000, 60001, 120000, 0x7FFFFFFF,
+                                  0x80000000, 0x80000001, 0xFFFFFFFE, 0xFFFFFFFF};
+    switch (r.Below(3))
+    {
+    case 0:
+        return edges[r.Below(_countof(edges))];
+    case 1:
+        return (DWORD)r.Below(300000);
+    default:
+        return (DWORD)r.Next();
+    }
+}
+
+static BOOL PropPause454(const CPause454& in, std::string* why)
+{
+    DWORD p1 = SalTreeRefreshPause(in.Watch, in.R1, in.Base, in.Tree, in.Max);
+    DWORD p2 = SalTreeRefreshPause(in.Watch, in.R2, in.Base, in.Tree, in.Max);
+    if (!in.Watch)
+    {
+        if (p1 != in.Base || p2 != in.Base)
+            return *why = "without a subtree watch the pause is not the base pause", FALSE;
+    }
+    else
+    {
+        DWORD lo = min(in.Tree, in.Max);
+        unsigned __int64 twice = 2ull * in.R1;
+        unsigned __int64 ref = twice < in.Max ? twice : in.Max;
+        ref = ref < in.Tree ? in.Tree : ref;
+        ref = ref > in.Max ? in.Max : ref;
+        if (p1 != (DWORD)ref)
+            return *why = "pause " + std::to_string(p1) + ", expected " + std::to_string(ref), FALSE;
+        if (p1 < lo || p1 > in.Max || p2 < lo || p2 > in.Max)
+            return *why = "pause outside [min(treePause, maxPause), maxPause]", FALSE;
+        if ((in.R1 <= in.R2 && p1 > p2) || (in.R2 <= in.R1 && p2 > p1))
+            return *why = "pause decreases as the refresh grows", FALSE;
+        if (SalTreeRefreshPause(TRUE, SalTreeRefreshBasis(in.R1, in.R2), in.Base, in.Tree, in.Max) != min(p1, p2))
+            return *why = "pause of the basis is not the shorter pause", FALSE;
+    }
+    DWORD b = SalTreeRefreshBasis(in.R1, in.R2);
+    if (b != min(in.R1, in.R2) || b != SalTreeRefreshBasis(in.R2, in.R1) ||
+        SalTreeRefreshBasis(in.R1, SAL_TREE_NO_REFRESH) != in.R1 || SalTreeRefreshBasis(SAL_TREE_NO_REFRESH, in.R1) != in.R1)
+        return *why = "basis is not the minimum with SAL_TREE_NO_REFRESH as its identity", FALSE;
+    return TRUE;
+}
+
+// P9: the portable store's folder token over "Tree State" values
+struct CPiece454
+{
+    std::string Text;     // as written by the program (the folder maybe spelled otherwise)
+    std::string Expected; // after Relativize + Expand: a folder at a path boundary in the program's spelling
+    int Folders;          // folders at a path boundary in this piece (0 or 1)
+};
+
+struct CPortCase454
+{
+    int Dir;
+    std::vector<CPiece454> Pieces; // each starts with a record or field separator
+};
+
+static const char* const PortDirs454[] = {"E:\\TC", "\\\\srv\\share\\TC", "E:\\\xC5\xBDlu\xC5\xA5", "E:"};
+static const char* const PortVariants454[][4] = {
+    {"e:\\tc", "E:\\tc", "e:\\TC", "E:\\Tc"},
+    {"\\\\SRV\\SHARE\\tc", "\\\\Srv\\share\\TC", "\\\\srv\\Share\\Tc", "\\\\SRV\\share\\tC"},
+    {"e:\\\xC5\xBElu\xC5\xA5", "E:\\\xC5\xBDLU\xC5\xA4", "e:\\\xC5\xBDlu\xC5\xA5", "E:\\\xC5\xBElU\xC5\xA4"},
+    {"e:", "e:", "e:", "e:"}};
+
+static CPortCase454 GenPort454(CRng454& r)
+{
+    CPortCase454 in;
+    in.Dir = r.Below(_countof(PortDirs454));
+    const std::string dir = PortDirs454[in.Dir];
+    for (int i = 1 + r.Below(8); i > 0; i--)
+    {
+        CPiece454 p;
+        std::string sep(1, r.Chance(50) ? '|' : '\x1F');
+        std::string spelling = r.Chance(50) ? dir : PortVariants454[in.Dir][r.Below(4)];
+        static const char* const ends[] = {"", "\\", ";x", ",x", ")", "\"", ">"};
+        std::string tail = r.Chance(40) ? "\\" + Rel454(r) : ends[r.Below(_countof(ends))];
+        if (tail.find_first_of("|\x1F") != std::string::npos)
+            tail = "\\x";
+        int kind = r.Below(10);
+        if (kind < 4) // the folder at a path boundary
+        {
+            p.Text = sep + spelling + tail;
+            p.Expected = sep + dir + tail;
+            p.Folders = 1;
+        }
+        else if (kind < 6) // the folder inside a longer path or name: kept as it is
+        {
+            static const char* const before[] = {"a", "x\\", "\xC3\xA9", ".", "$"};
+            static const char* const after[] = {"2", " tools", "x", "\xC3\xA9", ".", "_"};
+            p.Text = r.Chance(50) ? sep + before[r.Below(_countof(before))] + spelling + tail
+                                  : sep + spelling + after[r.Below(_countof(after))] + tail;
+            p.Expected = p.Text;
+            p.Folders = 0;
+        }
+        else // a path without the folder
+        {
+            p.Text = sep + (r.Chance(50) ? Rel454(r) : Root454(r, FALSE, FALSE));
+            if (p.Text.find_first_of("|\x1F", 1) != std::string::npos)
+                p.Text = sep + "x";
+            p.Expected = p.Text;
+            p.Folders = 0;
+        }
+        in.Pieces.push_back(p);
+    }
+    return in;
+}
+
+static void ShrinkPort454(const CPortCase454& in, std::vector<CPortCase454>* out)
+{
+    for (size_t i = 0; i < in.Pieces.size(); i++)
+    {
+        CPortCase454 c = in;
+        c.Pieces.erase(c.Pieces.begin() + i);
+        out->push_back(c);
+    }
+}
+
+static std::string PortText454(const CPortCase454& in, BOOL expected)
+{
+    std::string s = "1";
+    for (size_t i = 0; i < in.Pieces.size(); i++)
+        s += expected ? in.Pieces[i].Expected : in.Pieces[i].Text;
+    return s;
+}
+
+static std::string ShowPort454(const CPortCase454& in)
+{
+    return "folder " + Show454(PortDirs454[in.Dir]) + " value " + Show454(PortText454(in, FALSE));
+}
+
+static BOOL PropPortable454(const CPortCase454& in, std::string* why)
+{
+    const char* dir = PortDirs454[in.Dir];
+    std::string s = PortText454(in, FALSE), expected = PortText454(in, TRUE);
+    int folders = 0;
+    for (size_t i = 0; i < in.Pieces.size(); i++)
+        folders += in.Pieces[i].Folders;
+    std::string rel = SalPortableRelativize(s.c_str(), dir);
+    int tokens = 0;
+    for (size_t at = rel.find(SALPORTABLE_DIRTOKEN); at != std::string::npos; at = rel.find(SALPORTABLE_DIRTOKEN, at + 1))
+        tokens++;
+    if (tokens != folders)
+        return *why = "relativized " + Show454(rel) + " holds " + std::to_string(tokens) + " tokens, expected " +
+                      std::to_string(folders),
+               FALSE;
+    std::string back = SalPortableExpand(rel.c_str(), dir);
+    if (back != expected)
+        return *why = "Expand(Relativize) = " + Show454(back) + ", expected " + Show454(expected), FALSE;
+    if (SalPortableRelativize(expected.c_str(), dir) != rel)
+        return *why = "the program's spelling relativizes otherwise", FALSE;
+    return TRUE;
+}
+
+static void TestTreeView454Props()
+{
+    RunProp454<CList454>("P1 root memory round trip", 200, GenList454, PropRoundTrip454, ShrinkList454, ShowCase454);
+    RunProp454<CList454>("P2 serialize cap", 300, GenList454, PropCap454, ShrinkList454, ShowCase454);
+    RunProp454<std::string>("P3 SalTreeStateForRegistry", 400, GenStateText454, PropRegistry454, ShrinkText454,
+                            [](const std::string& s)
+                            { return s.size() > 300 ? Show454(s.substr(0, 300)) + "... (" + std::to_string(s.size()) + " bytes)" : Show454(s); });
+    RunProp454<CRelCase454>("P4 relative names", 3000, GenRel454, PropRel454, ShrinkRel454, ShowRel454);
+    RunProp454<CRootCase454>("P5 roots", 1200, GenRoot454, PropRoot454, ShrinkRoot454, ShowRoot454);
+    RunProp454<std::vector<CItem454>>("P6 display order", 600, GenTree454, PropOrder454, ShrinkTree454, ShowTree454);
+    RunProp454<std::vector<COp454>>("P7 remembered roots, stateful", 100, GenOps454, PropStateful454, ShrinkOps454, ShowOps454);
+    RunProp454<CPause454>(
+        "P8 refresh pause", 6000, [](CRng454& r)
+        {
+            CPause454 p;
+            p.R1 = Dword454(r);
+            p.R2 = r.Chance(30) ? p.R1 + (DWORD)r.Below(3) : Dword454(r);
+            p.Base = Dword454(r);
+            p.Tree = Dword454(r);
+            p.Max = Dword454(r);
+            p.Watch = r.Chance(85);
+            return p; },
+        PropPause454, [](const CPause454&, std::vector<CPause454>*) {},
+        [](const CPause454& p)
+        {
+            char b[160];
+            sprintf_s(b, "watch %d refresh %lu/%lu base %lu tree %lu max %lu", p.Watch, p.R1, p.R2, p.Base, p.Tree, p.Max);
+            return std::string(b);
+        });
+    RunProp454<CPortCase454>("P9 portable token", 1500, GenPort454, PropPortable454, ShrinkPort454, ShowPort454);
+
+    // the clamps at the int edges
+    const int edges[] = {INT_MIN, INT_MIN + 1, -1, 0, 1, 2, 11, 12, 13, 99, 100, 101, 4999, 5000, 99999, 100000, 100001, INT_MAX - 1, INT_MAX};
+    for (int i = 0; i < _countof(edges); i++)
+    {
+        int v = edges[i];
+        int indent = SalTreeClampIndent(v), limit = SalTreeClampLimit(v);
+        CHECK(indent == (v < SAL_TREE_INDENT_MIN ? SAL_TREE_INDENT_DEFAULT : v > SAL_TREE_INDENT_MAX ? SAL_TREE_INDENT_MAX
+                                                                                                     : v));
+        CHECK(limit == (v < SAL_TREE_LIMIT_MIN ? SAL_TREE_LIMIT_MIN : v > SAL_TREE_LIMIT_MAX ? SAL_TREE_LIMIT_MAX
+                                                                                             : v));
+        CHECK(SalTreeClampIndent(indent) == indent && SalTreeClampLimit(limit) == limit);
+        BOOL pxOk = TRUE;
+        for (int avg = -3; avg <= 40; avg++)
+            for (int icon = 0; icon <= 48; icon += 8)
+            {
+                int chars = v < 1 ? 1 : v > 12 ? 12
+                                               : v;
+                int px = chars * (avg > 0 ? avg : 1);
+                if (SalTreeIndentPx(v, avg, icon) != (px < icon + 2 ? icon + 2 : px))
+                    pxOk = FALSE;
+            }
+        CHECK(pxOk);
+    }
 }
 
 static void TestFolderPick453()
@@ -31003,6 +32451,7 @@ int main(int argc, char** argv)
     TestFolderShortcut286();
     TestFolderPick453();
     TestTreeView454();
+    TestTreeView454Props();
     TestFolderPickCom453();
     TestFolderPickShortcut453();
     TestFolderShortcutCut304();

@@ -1195,3 +1195,80 @@ One independent refute-first reviewer of round 18.
   this feature).
 - `saltests`: 289,223 checks, 0 failed (round 19: `SalTreeRefreshBasis`, the portable U+001F rule).
 - Build `BUILD SUCCEEDED`; clang-format clean on the changed lines.
+
+## Review round 20
+
+One independent refute-first reviewer of round 19.
+
+1. The tree's refresh pause did not apply in an inactive window: a change reported there took only
+   the program's inactive delay (20 times the last inactive refresh, at most 10 s), and the first
+   change after a deactivation was read at once - a tree on a share re-read most of the time while
+   the user worked in another program (severity 6, round 17's defect in the background; fixed in the
+   feature): a tree watching its subtree waits at least its own pause there too (the shorter of its
+   last two refreshes, doubled, up to 2 min), counted from the later of its last refresh and the last
+   inactive one. Probe R74 (the hidden desktop is always inactive; seam 12 adds 15 s to a refresh's
+   measured duration): the next change is not read within 15 s, and it still appears.
+2. Round 19's fail-closed rule for twins looked only at the first byte where two spellings differ: a
+   difference in case higher up ("C:\cs\d" against "C:\CS\D", or the drive letter) hid the parting in
+   the case-sensitive folder (severity 5): every folder in which the spellings part is asked
+   (`SalTreePartingFolders`, saltests checks: two partings, the drive letter alone, UNC).
+3. A refresh that moved the panel elsewhere (the root deleted) kept the old root's duration as the one
+   before (severity 1): only a refresh of the same path keeps it.
+4. Backspace up on a share that cannot say whether it tells names apart by case erased the parent's
+   record of a twin (severity 1): there the old root's entries are matched by identity.
+5. The reveal's identity check followed links: a listed link `d` to `D` counted as the asked `D`
+   (severity 1): the entries themselves are compared.
+6. (full probe r93 after round 19) R43 and R42 failed: since round 19 a long "Tree State" is read, and
+   with *Remember expanded folders* off a stored value was still taken into the memory at the start
+   (it had been hidden by the old "over-long = ignored" rule) - inert while the setting stays off, but
+   turned on during the session it brought back roots of a session that kept none (severity 2): the
+   value of the panel and of each tab is read only by the same rule that writes it
+   (`SalTreeStoresState`, FR-042). R75 covers the long values with the memory on: 40,000 characters
+   are read (the root kept, the invalid entry dropped), over 1 MiB ignored, no box either way.
+7. (probe) The block of R42/R43/R56 turned the memory off and never back on, so every row after it in a
+   full run ran with the memory off, and a run of selected rows found the program stopped: the block
+   restores the user's value and starts the program again.
+
+## Review round 21
+
+One independent refute-first reviewer of round 20; nothing of severity 6 or more.
+
+1. The viewer's next/previous file forces a delayed inactive refresh before it enumerates the panel's
+   names (`WM_USER_ENUMFILENAMES`); round 20's tree pause armed the timer again on that forced pass, and
+   the viewer took the old listing - it could open a deleted file or skip a new one for up to the pause
+   (severity 4, regression of round 20): the forced pass skips the tree's pause
+   (`InactiveRefreshForced`). Probe row: see the extra test phase (the viewer is driven there).
+2. Backspace up on a share asked the identity of the old root once per remembered entry - thousands of
+   network opens on the UI thread for a large expansion (severity 3): asked once per spelling.
+3. In an inactive window a tree whose root was deleted moves on after its pause, not at once - the
+   active window has done so since round 3 (severity 2, kept: one rule for both).
+4. A share that gives no file ids keeps the parent's old entries spelled otherwise after Backspace up,
+   and never reveals by another spelling (re-roots instead) - fails toward keeping and toward the
+   classic change (severity 1, kept).
+5. A hand-written root with forward slashes (`//srv/share`) is not taken for UNC by the parting rule;
+   it fails open as before, and the program never writes such a root (severity 1, kept).
+
+## Extra test phase (before the merge): property-based checks of the pure rules
+
+Two independent test designers proposed new angles (techniques not used so far; user journeys and
+environments). First of them: `TestTreeView454Props()` in saltests - an xorshift generator (seeds 454,
+1, 2), 39,976 checks in about 4 s, with a shrunk counterexample on failure. Properties: P1 the root
+memory's round trip against an independent model of the parser's normalization; P2 the byte cap
+(never exceeded, kept records a prefix with their entries' ancestors); P3 `SalTreeStateForRegistry`
+idempotent and capped on random and damaged input; P4 the relative-name laws (depth, parent, last
+component, IsUnder, IsParentOf, SameFolder, RelValid, split/join); P5 roots (RelOfPath under case
+changes by the name rule, UNC against drive, RootsSameSpelling reflexive, symmetric, transitive); P6
+`SalTreeBuildOrder` (a permutation, ".." first, parents before children, contiguous subtrees, folders
+before files, orphans last, twins D/d); P7 the stateful list (Put, RemoveAt, Find, FindFolded,
+Serialize+Parse against a model); P8 the refresh pause (exact 64-bit model, monotone, bounds, DWORD
+edges); P9 the portable token round trip on "Tree State"-like values. No property failed; each was shown
+to fail with a deliberately wrong model (a cap of 9, files before folders, 3x instead of 2x, ...). The
+designers' readings found the twin-identity, portable U+001F and long-value defects of rounds 19-20.
+
+## Verification of rounds 20-21
+
+- Full probe r97 (round 20's code): 76 PASS, 0 not PASS, registry restored and identical. Round 21's
+  code: R1, R14, R45, R46, R54, R55, R71-R74 PASS (r98).
+- Negative control R74: with the inactive-window rule switched off in a scratch build the second change
+  appeared after 2.0 s (FAIL); with it on after 30.0 s (PASS).
+- `saltests`: 329,204 checks, 0 failed. Build `BUILD SUCCEEDED`; clang-format clean on changed lines.

@@ -807,6 +807,27 @@ try {
         $ok = (Focused $t0) -ceq 'zz_last\inner.txt' -and (RowOf $t 'zz_last') -lt 0 -and $f -cne '<none>' -and -not $f.Contains('\')
         Check 'R44' 'the focused file vanishes with its folder: the focus goes to a root item' (V $ok) ("before {0} | after {1} | rows {2}" -f (Focused $t0), $f, (Names $t))
     }
+    # R74 (review 20) an inactive window (the hidden desktop never has the foreground) waits the tree's
+    # own pause too: a refresh measured as 15 s (seam 12, a slow share) - the next change is not read
+    # within 15 s (the inactive delay alone capped it at 10 s), and it still appears (pause 30 s)
+    if (& $want 'R74') {
+        $null = Do-ChangeDir $id $Root; $null = Settle $id
+        Ensure-Expanded $id 'src'; Ensure-Expanded $id 'src\app'
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 12, 15000, 30000)
+        WriteFile (P 'src\app\r74_a.txt') 'a'
+        $sw = [Diagnostics.Stopwatch]::StartNew(); $seenA = $false
+        while ($sw.Elapsed.TotalSeconds -lt 25 -and -not $seenA) { Start-Sleep -Milliseconds 200; $seenA = (RowOf (Get-Tree $id) 'src\app\r74_a.txt') -ge 0 }
+        $ta = $sw.Elapsed.TotalSeconds
+        WriteFile (P 'src\app\r74_b.txt') 'b'
+        $sw = [Diagnostics.Stopwatch]::StartNew(); $seenB = $false
+        while ($sw.Elapsed.TotalSeconds -lt 45 -and -not $seenB) { Start-Sleep -Milliseconds 200; $seenB = (RowOf (Get-Tree $id) 'src\app\r74_b.txt') -ge 0 }
+        $tb = $sw.Elapsed.TotalSeconds
+        [void][Drv098f]::Send((Panel-Win $id), $ProbeMsg, 12, 0, 30000)
+        $ok = $seenA -and $seenB -and $tb -ge 15
+        Check 'R74' 'inactive window, a slow tree refresh: the next change waits the tree pause and appears' (V $ok) ("first after {0:N1} s; second after {1:N1} s (seen {2})" -f $ta, $tb, $seenB)
+        foreach ($n in @('r74_a.txt', 'r74_b.txt')) { try { [IO.File]::Delete($LP + (P ('src\app\' + $n))) } catch { } }
+        Cmd $id $CM_REFRESH; $null = Settle $id
+    }
     # R45 two changes in an expanded folder right after each other: the second waits for the tree's own
     # pause (its timer) and still appears - nothing is lost (review 4: the panel waits, not the snooper)
     if (& $want 'R45') {
@@ -1160,11 +1181,36 @@ try {
             Check 'R39' 'window resized: the Name column of the tree is never narrowed' (V $ok) ("small nameW={0} boxW={1} narrowed={2} | large nameW={3} boxW={4} narrowed={5}" -f $s.H['nameW'], $s.H['boxW'], $s.H['narrowed'], $l.H['nameW'], $l.H['boxW'], $l.H['narrowed'])
         }
     }
-    # R43 an over-long "Tree State" (40,000 characters, a hand edit) is ignored at the start without the
-    # "Error Loading Configuration" box; R42 with *Remember expanded folders* off nothing is remembered:
-    # browsing roots leaves the memory empty and the exit writes no "Tree State" (review 3)
+    # R75 (round 19/20) with *Remember expanded folders* on: a "Tree State" longer than the program writes
+    # (40,000 characters - the portable edition expands $(PortableDir)) is read without a box (its root
+    # kept, the invalid entry dropped); one over 1 MiB (a hand edit) is ignored without a box
+    if (& $want 'R75') {
+        Stop-Tc $id
+        $oldRem = (Get-ItemProperty -Path ('Registry::' + $CfgKey) -ErrorAction SilentlyContinue).'Tree Remember Expansion'
+        & reg.exe add "$CfgKey" /v 'Tree Remember Expansion' /t REG_DWORD /d 1 /f | Out-Null
+        $res = @()
+        foreach ($len in @(40000, 1100000)) {
+            Set-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'Tree State' -Value ('1|' + $Root + [char]0x1F + [char]0x1F + ('x' * $len))
+            $id = Start-Tc $Root; $r = Serve $id 8; $t0 = Get-Tree $id
+            $mem = if ($t0.RootLine -match 'memory=(\d+)') { [int]$matches[1] } else { -1 }
+            $res += [pscustomobject]@{ Len = $len; Msgs = (Msgs $r); Mem = $mem }
+            Stop-Tc $id
+        }
+        Remove-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'Tree State' -ErrorAction SilentlyContinue
+        if ($null -ne $oldRem) { & reg.exe add "$CfgKey" /v 'Tree Remember Expansion' /t REG_DWORD /d ([int]$oldRem) /f | Out-Null }
+        else { & reg.exe delete "$CfgKey" /v 'Tree Remember Expansion' /f 2>$null | Out-Null }
+        $id = Start-Tc $Root; $null = Settle $id
+        $tt = Get-Tree $id; if ($tt.H['tree'] -ne '1') { Cmd $id $CM_TREE; $null = Settle $id }
+        $ok = $res[0].Msgs -eq 'no window' -and $res[0].Mem -eq 1 -and $res[1].Msgs -eq 'no window' -and $res[1].Mem -eq 0
+        Check 'R75' 'Remember on: a long Tree State is read, one over 1 MiB ignored - no box either way' (V $ok) (($res | ForEach-Object { "{0} chars: {1}, memory={2}" -f $_.Len, $_.Msgs, $_.Mem }) -join ' | ')
+    }
+    # R43 an over-long "Tree State" (40,000 characters, a hand edit) with *Remember expanded folders* off
+    # is not taken at the start, without the "Error Loading Configuration" box; R42 with it off nothing
+    # is remembered: browsing roots leaves the memory empty and the exit writes no "Tree State" (review 3;
+    # round 20: a stored value is not read with the memory off at all)
     if ((& $want 'R42') -or (& $want 'R43')) {
         Stop-Tc $id
+        $oldRem42 = (Get-ItemProperty -Path ('Registry::' + $CfgKey) -ErrorAction SilentlyContinue).'Tree Remember Expansion'
         & reg.exe add "$CfgKey" /v 'Tree Remember Expansion' /t REG_DWORD /d 0 /f | Out-Null
         $big = '1|' + $Root + [char]0x1F + ('x' * 40000)
         Set-ItemProperty -Path ('Registry::' + $LeftKey) -Name 'Tree State' -Value $big
@@ -1204,6 +1250,13 @@ try {
                 Stop-Tc $id
             }
         }
+        # round 20: the rows after this one run with the user's setting again, in a running program (they
+        # ran with the memory off, and a run of selected rows found the program stopped)
+        if (Get-Process -Id $id -ErrorAction SilentlyContinue) { Stop-Tc $id }
+        if ($null -ne $oldRem42) { & reg.exe add "$CfgKey" /v 'Tree Remember Expansion' /t REG_DWORD /d ([int]$oldRem42) /f | Out-Null }
+        else { & reg.exe delete "$CfgKey" /v 'Tree Remember Expansion' /f 2>$null | Out-Null }
+        $id = Start-Tc $Root; $null = Settle $id
+        $tt = Get-Tree $id; if ($tt.H['tree'] -ne '1') { Cmd $id $CM_TREE; $null = Settle $id }
     }
     # R65/R66 (review 15) the in-place rename (Shift+F6) of a nested row: R66 Full Row Select off, the
     # indentation 12 characters, a row 14 levels deep (its name right of the panel's edge) - the panel

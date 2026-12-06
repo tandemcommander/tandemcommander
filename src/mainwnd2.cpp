@@ -2860,8 +2860,11 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                 // than the program writes (the portable edition's $(PortableDir) expanded to a longer
                 // folder - test design B) is read up to SAL_TREE_STATE_LOAD_MAX, a longer one (a hand
                 // edit) is ignored without the "Error Loading Configuration" box (review 3)
+                // (probe R42 after round 19: with the memory off nothing stored is taken - as nothing is
+                // written, FR-042)
                 DWORD treeStateSize = 0;
-                if (GetSize(actKey, PANEL_TREESTATE_REG, REG_SZ, treeStateSize) && treeStateSize <= SAL_TREE_STATE_LOAD_MAX)
+                if (SalTreeStoresState(Configuration.SaveHistory, Configuration.TreeRememberExpansion) &&
+                    GetSize(actKey, PANEL_TREESTATE_REG, REG_SZ, treeStateSize) && treeStateSize <= SAL_TREE_STATE_LOAD_MAX)
                 {
                     char* treeState = (char*)malloc(treeStateSize + 1);
                     if (treeState != NULL)
@@ -2951,7 +2954,8 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                     }
                     DWORD tabTreeStateSize = 0; // too long: ignored without a box (review 3; the limit as above)
                     char* tabTreeState = NULL;
-                    if (GetSize(tabKey, PANEL_TREESTATE_REG, REG_SZ, tabTreeStateSize) &&
+                    if (SalTreeStoresState(Configuration.SaveHistory, Configuration.TreeRememberExpansion) &&
+                        GetSize(tabKey, PANEL_TREESTATE_REG, REG_SZ, tabTreeStateSize) &&
                         tabTreeStateSize <= SAL_TREE_STATE_LOAD_MAX)
                         tabTreeState = (char*)malloc(tabTreeStateSize + 1);
                     if (tabTreeState != NULL &&

@@ -25,6 +25,10 @@ extern "C"
 #include "saluncserver.h" // feature 125
 #include "salbkgndcheck.h" // feature 372
 
+// feature 454 (review 21): a delayed inactive refresh done at once before the viewer enumerates the
+// panel's names - the tree's pause must not delay it again (the viewer took the old listing)
+static BOOL InactiveRefreshForced = FALSE;
+
 //****************************************************************************
 
 // definujeme GUID udalosti "Lock Volume" (napr. "chkdsk /f E:", kde E: je USB stick): {50708874-C9AF-11D1-8FEF-00A0C9A06D32}
@@ -632,25 +636,44 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         //              TRACE_I("Refresh from snooper in inactive window");
                         isInactiveRefresh = TRUE;
-                        if (LastInactiveRefreshStart != LastInactiveRefreshEnd) // nejaky refresh uz probehl od posledni deaktivace
+                        // feature 454 (review 20): a tree watching its subtree waits at least its own
+                        // pause (up to 2 min) after its last refresh, active or not - the inactive delay
+                        // alone (at most 10 s) re-read a slow tree most of the time in the background
+                        BOOL haveLast = LastInactiveRefreshStart != LastInactiveRefreshEnd; // nejaky refresh uz probehl od posledni deaktivace
+                        DWORD delay = 0;
+                        DWORD lastEnd = LastInactiveRefreshEnd;
+                        if (haveLast)
                         {
-                            DWORD delay = 20 * (LastInactiveRefreshEnd - LastInactiveRefreshStart);
+                            delay = 20 * (LastInactiveRefreshEnd - LastInactiveRefreshStart);
                             //                TRACE_I("Calculated delay between refreshes is " << delay);
                             if (delay < MIN_DELAY_BETWEENINACTIVEREFRESHES)
                                 delay = MIN_DELAY_BETWEENINACTIVEREFRESHES;
                             if (delay > MAX_DELAY_BETWEENINACTIVEREFRESHES)
                                 delay = MAX_DELAY_BETWEENINACTIVEREFRESHES;
+                        }
+                        if (SnoopRecursive && TreeLastRefreshEnd != 0 && !InactiveRefreshForced)
+                        {
+                            DWORD treePause = SalTreeRefreshPause(TRUE, SalTreeRefreshBasis(TreeLastRefreshMs, TreePrevRefreshMs),
+                                                                  REFRESH_PAUSE, REFRESH_PAUSE_TREE, REFRESH_PAUSE_TREE_MAX);
+                            if (treePause > delay)
+                                delay = treePause;
+                            if (!haveLast || (int)(TreeLastRefreshEnd - lastEnd) > 0)
+                                lastEnd = TreeLastRefreshEnd; // the later of the two refreshes
+                            haveLast = TRUE;
+                        }
+                        if (haveLast)
+                        {
                             //                TRACE_I("Delay between refreshes is " << delay);
                             DWORD ti = GetTickCount();
-                            //                TRACE_I("Last refresh was before " << ti - LastInactiveRefreshEnd);
-                            if (InactiveRefreshTimerSet ||                 // timer uz bezi, jen na nej pockame
-                                ti - LastInactiveRefreshEnd + 100 < delay) // +100 aby se timer nenahazoval "zbytecne" (at je odklad refreshe aspon o 100ms)
+                            //                TRACE_I("Last refresh was before " << ti - lastEnd);
+                            if (InactiveRefreshTimerSet ||  // timer uz bezi, jen na nej pockame
+                                ti - lastEnd + 100 < delay) // +100 aby se timer nenahazoval "zbytecne" (at je odklad refreshe aspon o 100ms)
                             {
                                 //                  TRACE_I("Delaying refresh");
                                 if (!InactiveRefreshTimerSet) // timer jeste nebezi, zalozime ho
                                 {
                                     //                    TRACE_I("Setting timer");
-                                    if (SetTimer(HWindow, IDT_INACTIVEREFRESH, max(200, delay - (ti - LastInactiveRefreshEnd)), NULL))
+                                    if (SetTimer(HWindow, IDT_INACTIVEREFRESH, max(200, delay - (ti - lastEnd)), NULL))
                                     {
                                         InactiveRefreshTimerSet = TRUE;
                                         InactRefreshLParam = lParam;
@@ -720,12 +743,21 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         // the listing below resets both durations (InvalidateChanges...): the one before is
                         // taken now (review 19: it was always 0, so the pause was always 1 s)
                         DWORD treePrevMs = TreeLastRefreshEnd != 0 ? TreeLastRefreshMs : SAL_TREE_NO_REFRESH;
+                        std::string treePathBefore;
+                        if (treeTimed)
+                            treePathBefore = GetPath();
                         RefreshDirectory(probablyUselessRefresh, FALSE, isInactiveRefresh);
                         if (treeTimed)
                         {
                             TreeLastRefreshEnd = GetTickCount();
-                            TreePrevRefreshMs = treePrevMs;
+                            // review 20: a refresh that moved the panel elsewhere (the root deleted) has no
+                            // earlier refresh of the new path
+                            TreePrevRefreshMs = Is(ptDisk) && strcmp(treePathBefore.c_str(), GetPath()) == 0 ? treePrevMs : SAL_TREE_NO_REFRESH;
                             TreeLastRefreshMs = TreeLastRefreshEnd - treeStart;
+#ifdef _DEBUG
+                            extern DWORD TreeProbeRefreshBoostMs;
+                            TreeLastRefreshMs += TreeProbeRefreshBoostMs; // probe seam 12: a slow share
+#endif
                             if (TreeLastRefreshEnd == 0)
                                 TreeLastRefreshEnd = 1; // 0 = no refresh yet
                         }
@@ -1266,7 +1298,9 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             KillTimer(HWindow, IDT_INACTIVEREFRESH);
             InactiveRefreshTimerSet = FALSE;
             LastInactiveRefreshEnd = LastInactiveRefreshStart;
+            InactiveRefreshForced = TRUE; // feature 454 (review 21): not delayed again by a tree's pause
             SendMessage(HWindow, WM_USER_INACTREFRESH_DIR, FALSE, InactRefreshLParam);
+            InactiveRefreshForced = FALSE;
         }
         if (TreeRefreshTimerSet) // feature 454: the same for a tree's delayed refresh (review 5)
         {
