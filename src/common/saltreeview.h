@@ -561,8 +561,11 @@ public:
             }
             CSalTreeRootState st;
             st.Root = f[0];
-            // an absolute root only: "C:\..." or "\\server\share..."
-            BOOL abs = (st.Root.size() >= 2 && st.Root[1] == ':') ||
+            // an absolute root only: "C:\..." or "\\server\share..." (test phase G4: "C:" and "C:x" are
+            // relative to a drive's current folder - never a root the panel had)
+            char drive = st.Root.empty() ? 0 : st.Root[0];
+            BOOL abs = (st.Root.size() >= 3 && (drive >= 'A' && drive <= 'Z' || drive >= 'a' && drive <= 'z') &&
+                        st.Root[1] == ':' && st.Root[2] == '\\') ||
                        (st.Root.size() >= 3 && st.Root[0] == '\\' && st.Root[1] == '\\');
             if (!abs)
                 continue;
