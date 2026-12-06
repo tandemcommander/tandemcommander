@@ -671,12 +671,14 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         // feature 454: a tree watching its subtree is told about every write below its
                         // root and re-reads every expanded folder: a change waits until the pause after
-                        // its last refresh is over (twice that refresh's duration, 1-10 s) - only this
+                        // its last refresh is over (twice that refresh's duration, 1 s - 2 min) - only this
                         // panel waits, the snooper keeps watching the others (review 3, 4); an inactive
                         // window keeps the inactive delay (20x the duration, at least 2 s) - review 5
                         DWORD ti = GetTickCount();
-                        DWORD pause = SalTreeRefreshPause(TRUE, TreeLastRefreshMs, REFRESH_PAUSE, REFRESH_PAUSE_TREE,
-                                                          REFRESH_PAUSE_TREE_MAX);
+                        // review 18: the shorter of the last two refreshes - one that hung on a share for
+                        // a moment does not hold the next change back for minutes
+                        DWORD pause = SalTreeRefreshPause(TRUE, SalTreeRefreshBasis(TreeLastRefreshMs, TreePrevRefreshMs),
+                                                          REFRESH_PAUSE, REFRESH_PAUSE_TREE, REFRESH_PAUSE_TREE_MAX);
                         if (TreeRefreshTimerSet)
                         {
                             if (lParam > TreeRefreshLParam)
@@ -715,10 +717,14 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                         BOOL treeTimed = SnoopRecursive; // feature 454: the duration sets the next pause
                         DWORD treeStart = GetTickCount();
+                        // the listing below resets both durations (InvalidateChanges...): the one before is
+                        // taken now (review 19: it was always 0, so the pause was always 1 s)
+                        DWORD treePrevMs = TreeLastRefreshEnd != 0 ? TreeLastRefreshMs : SAL_TREE_NO_REFRESH;
                         RefreshDirectory(probablyUselessRefresh, FALSE, isInactiveRefresh);
                         if (treeTimed)
                         {
                             TreeLastRefreshEnd = GetTickCount();
+                            TreePrevRefreshMs = treePrevMs;
                             TreeLastRefreshMs = TreeLastRefreshEnd - treeStart;
                             if (TreeLastRefreshEnd == 0)
                                 TreeLastRefreshEnd = 1; // 0 = no refresh yet

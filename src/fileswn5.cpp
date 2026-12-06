@@ -2851,7 +2851,7 @@ BOOL CFilesWindow::IsQuickRenameActive()
     return QuickRenameWindow.HWindow != NULL;
 }
 
-void CFilesWindow::AdjustQuickRenameRect(const char* text, RECT* r)
+void CFilesWindow::AdjustQuickRenameRect(const char* text, RECT* r, BOOL creating)
 {
     // measure the length of the text
     HDC hDC = HANDLES(GetDC(ListBox->HWindow));
@@ -2879,8 +2879,19 @@ void CFilesWindow::AdjustQuickRenameRect(const char* text, RECT* r)
     RECT maxR = ListBox->FilesRect;
     if (r->left < maxR.left)
         r->left = maxR.left;
+    BOOL cut = r->right > maxR.right;
     if (r->right > maxR.right)
         r->right = maxR.right;
+    // feature 454 (review 15/16): a tree row's label starting at or right of the panel's edge never
+    // gives an editor without width (a deep row: the text typed was invisible) - only in a tree and
+    // only when the panel's edge cut the editor (review 16: the classic views keep a short name's
+    // editor on its label; Full Row Select: minWidth is the whole row, the editor reaches the edge)
+    int floorWidth = 3 * ListBox->GetItemHeight();
+    if (creating && IsTreeActive() && cut && r->right - r->left < floorWidth) // (review 17: not while typing - the editor keeps its place)
+    {
+        r->right = maxR.right;
+        r->left = max((int)maxR.left, (int)maxR.right - max(minWidth, floorWidth));
+    }
 }
 
 void CFilesWindow::AdjustQuickRenameWindow()
@@ -2901,7 +2912,7 @@ void CFilesWindow::AdjustQuickRenameWindow()
     GetWindowTextW(QuickRenameWindow.HWindow, buffW, _countof(buffW));
     if (SalWToU8(buffW, -1, buff, _countof(buff)) == 0) // UTF-8 does not fit: keep the legacy A call
         GetWindowText(QuickRenameWindow.HWindow, buff, 3 * MAX_PATH);
-    AdjustQuickRenameRect(buff, &r);
+    AdjustQuickRenameRect(buff, &r, FALSE);
     SetWindowPos(QuickRenameWindow.HWindow, NULL, 0, 0,
                  r.right - r.left, r.bottom - r.top,
                  SWP_NOMOVE | SWP_NOZORDER);
@@ -2921,6 +2932,16 @@ void CFilesWindow::QuickRenameOnIndex(int index)
     KillQuickRenameTimer(); // a pending click start must not open a second editor
     SetCaretIndex(index, FALSE);
     EnsureItemVisible(index);
+    if (IsTreeActive())
+    {
+        // feature 454 (review 15): a deep row's name can start right of the panel's edge - scrolled
+        // sideways so that it starts in view (else the editor had no width: typing was invisible)
+        int nameX = TreePrefixWidth(index);
+        int shown = ListBox->FilesRect.right - ListBox->FilesRect.left;
+        int need = IconSizes[ICONSIZE_16] + 2 + 4 * ListBox->GetItemHeight(); // the icon and some of the name
+        if (nameX < ListBox->GetXOffset() || nameX + need > ListBox->GetXOffset() + shown)
+            ListBox->ScrollToX(nameX);
+    }
 
     RECT r;
     if (!ListBox->GetItemRect(index, &r))

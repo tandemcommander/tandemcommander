@@ -121,6 +121,9 @@ public:
     int GetDirsCount() { return Dirs.Count; }
     // returns the number of stored files
     int GetFilesCount() { return Files.Count; }
+    // the stored name 'index' of the directories / files (feature 454)
+    const char* GetDirName(int index) { return Dirs.At(index); }
+    const char* GetFileName(int index) { return Files.At(index); }
 
     // loads the list of names from the text on the clipboard; Dirs will stay empty, everything goes into Files
     // hWindow is for OpenClipboard (not sure whether it is necessary)

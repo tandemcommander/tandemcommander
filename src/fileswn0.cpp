@@ -298,8 +298,6 @@ BOOL CFilesWindow::QFApply(const char* typedMask, BOOL keepFocus, int xOffset, i
         // repaint of a large listing); only the focus may move to a name that starts with the text
         delete dirMap;
         delete fileMap;
-        if (wakeReader)
-            WakeupIconCacheThread();
         int focus = FocusedIndex < 0 ? 0 : (FocusedIndex >= count ? count - 1 : FocusedIndex);
         if (!keepFocus)
         {
@@ -318,6 +316,8 @@ BOOL CFilesWindow::QFApply(const char* typedMask, BOOL keepFocus, int xOffset, i
             SetQuickSearchCaretPos();
             ShowCaret(ListBox->HWindow);
         }
+        if (wakeReader)
+            WakeupIconCacheThread(); // last (review 15): its PeekMessage can deliver a sent message
         return TRUE;
     }
     if (ok && count > 0)
@@ -401,8 +401,6 @@ BOOL CFilesWindow::QFApply(const char* typedMask, BOOL keepFocus, int xOffset, i
     SingleClickIndex = -1;
     SingleClickAnchorIndex = -1;
     EnumFileNamesChangeSourceUID(HWindow, &EnumFileNamesSourceUID); // viewers enumerate the panel again
-    if (wakeReader)
-        WakeupIconCacheThread();
     TreeInvalidateRows(); // feature 454: new arrays (a freed array's address can come back)
     if (chooseFocus)
     {
@@ -422,6 +420,10 @@ BOOL CFilesWindow::QFApply(const char* typedMask, BOOL keepFocus, int xOffset, i
         SetQuickSearchCaretPos();
         ShowCaret(ListBox->HWindow);
     }
+    // feature 454 (review 15): the icon reader wakes last - its PeekMessage can deliver a message sent
+    // by another thread (a Find "Focus"), which must not meet this function's view half set up
+    if (wakeReader)
+        WakeupIconCacheThread();
     return TRUE;
 }
 
@@ -1806,6 +1808,14 @@ BOOL CFilesWindow::OnChar(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
                     QFMode = FALSE; // nothing matches: the character is ignored, as in 0.1.10
                 return FALSE;
             }
+            if (starting && !QFActive)
+            {
+                // feature 454 (review 16): a message sent by another thread inside QFApply (Find's
+                // "Focus" revealing in the tree) ended the search being set up - it does not start
+                QuickSearchMask[0] = 0;
+                QFMode = FALSE;
+                return FALSE;
+            }
             if (starting)
             {
                 QuickSearchMode = TRUE;
@@ -2295,7 +2305,8 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
         (!altPressed || shiftPressed)) // Alt alone stays with the history (Alt+Left / Alt+Right)
     {
         EndQuickSearch();
-        TreeOnKeyDown(wParam, shiftPressed, controlPressed, altPressed);
+        if (!TreeOnKeyDown(wParam, shiftPressed, controlPressed, altPressed) && shiftPressed && !altPressed)
+            SendMessage(ListBox->HWindow, WM_HSCROLL, wParam == VK_RIGHT ? SB_LINEDOWN : SB_LINEUP, 0); // review 13: Shift scrolls sideways
         *lResult = 0;
         return TRUE;
     }

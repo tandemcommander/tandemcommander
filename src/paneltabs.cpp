@@ -409,16 +409,23 @@ BOOL CFilesWindow::SwitchToTab(int target)
         PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
     }
     TopIndexMem = tab->TopIndexMem; // ChangeDir cleared the panel's ("long jump")
-    if (tab->Selection.GetCount() > 0 && Files != NULL && Dirs != NULL)
+    // feature 454 (review 18): a tree that fell back to another path does not take the tab's stored
+    // names - they are relative to the old root and could name rows of another folder
+    if (tab->Selection.GetCount() > 0 && Files != NULL && Dirs != NULL && (ok || !IsTreeActive()))
     {
         int total = Files->Count + Dirs->Count;
         int i;
-        for (i = 0; i < total; i++)
+        if (IsTreeActive())
+            TreeSelectStored(tab->Selection, FALSE); // feature 454: twins and case renames (review 13)
+        else
         {
-            BOOL isDir = i < Dirs->Count;
-            CFileData* f = isDir ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
-            if (tab->Selection.Contains(isDir, f->Name))
-                SetSel(TRUE, f);
+            for (i = 0; i < total; i++)
+            {
+                BOOL isDir = i < Dirs->Count;
+                CFileData* f = isDir ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
+                if (tab->Selection.Contains(isDir, f->Name))
+                    SetSel(TRUE, f);
+            }
         }
         TreeConfineToFirstSelected(); // feature 454 (FR-032, review 11): SetSel(BOOL, CFileData*) does not
         RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);

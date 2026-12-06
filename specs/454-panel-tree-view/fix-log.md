@@ -849,3 +849,349 @@ B:
     the stored focus was empty, the restart focused `..`).
 
 Probe run 51: 60 PASS, 0 not PASS, registry identical. Negative controls R58, R12, R59 and R15 failed as expected. `build.cmd full` OK, translations merged (`slt --verify` byte-exact), saltests 289205 / 0, encoding 0, clang-format on the changed lines.
+
+## Review round 13 (two fresh refute-first reviewers: A refuting round 12, B the lifecycle of the remembered tree state; plus other features' probes)
+
+A (exit capture on a cancelled close, the released-listing branch, the NextFocusName handoff, a
+pressed Esc before an expansion, Shift+arrows in Detailed, the masks' size check and every key of
+the feature's strings found correct):
+1. Restore Selection after Change Case (or F6 by case) in a tree missed the renamed items: round 12
+   stored the selection exactly (severity 3, A-1, a regression of round 12): `TreeSelectStored` - a
+   stored name is its row exactly; one whose spelling no row has any more is the row it matches
+   without case, never a twin whose own spelling is a row. Used by Restore Selection and the tab
+   restore. Probe R60 (a selected file renamed by case while its tab is inactive comes back
+   selected; negative control: it did not) next to R58 (twins).
+2. A reveal through several folders read each with its own wait: an Esc between two folders was
+   dropped and no wait window showed for the whole reveal (severity 2, A-2, older than round 12):
+   one wait around all of them, the reads inside nested; an Esc between two folders stops it, the
+   folder reached keeps the focus. Not driven (no real keyboard): the person check of Esc covers it.
+3. The menu texts of *Set as Tree Root* and *Show Excluded Items* were loaded through the system code
+   page (`LoadStr`): the Romanian "ș" was drawn as "?" in any Windows (severity 1-2, A-3): loaded as
+   UTF-8 (`LoadStrU8`), as the view names; their keys stay ASCII and the note says "ASCII".
+4. A comment of `TreeConfineToFirstSelected` said "row order" (A-4): corrected.
+5. Shift+Left/Right during a quick search in a tree ended the search and did nothing (severity 1,
+   A-5): they scroll sideways after ending it, as without a search.
+
+B (the lifecycle of the remembered tree state: tabs, configuration, start, upgrade, Clear History,
+Remember off/on, Ctrl+U, every path change and the scroll position found correct; round 12's exit
+capture confirmed):
+6. Leaving a tree for an archive or a plug-in's file system (Enter on a ZIP, Alt+F1 to an FS) lost
+   the focused row of the root: only `ChangePathToDisk` captured the tree, the other routes read the
+   focus after the listing was released (severity 3, B-1, FR-022): `CloseCurrentPath` captures the
+   tree's state before it releases a disk listing (every route; a refresh keeps its own capture).
+   Not driven by the probe (an archive needs the ZIP plug-in's dialogs): a person check.
+7. An expanded folder a refresh could not read for a moment (a share gone for a second, access
+   denied and allowed again) lost its own expansion and every folder expanded below it, for good
+   (severity 2, B-2, FR-038): such folders are kept aside (`Retry`), shown collapsed with the
+   unreadable mark, kept in the memory, and read again by the next refresh; a collapse, another root
+   or leaving the tree drops them; a folder stopped with Esc is dropped as before. Probe R61 (a folder
+   denied for one refresh comes back with its subfolder expanded; negative control: the old code
+   showed it collapsed).
+8. A folder the tree failed to open (Shift+F7 to a folder that cannot be listed, the panel falls back
+   to the parent) was stored as a remembered root with nothing in it and pushed a real one out of the
+   ten (severity 2, B-3, PRIVACY "the last 10 folders the tree was rooted at"): a root with no focus,
+   no expansion and no earlier record is not stored (`TreeCaptureState`, `TreeBeforeRead`).
+9. A downgrade to 0.4.0 and an upgrade again can bring back an expansion cleared meanwhile (B-4,
+   severity 1, note only): 0.4.0 keeps a value it does not know - outside this feature's reach.
+
+Measured on the way (probe method, not a defect of the program): R61's first version saw every row
+twice. An experiment with the same steps (new folders, then a refresh command) showed it in Detailed
+as much as in Tree, and only when the refresh command was sent with `SendMessage` from the probe's
+process while the refresh the snooper had started for the new folders was running - a sent message is
+delivered at any wait of the panel's thread, and `CM_ACTIVEREFRESH` ends `StopRefresh` and refreshes
+inside the running refresh; posted (as a key or the menu does it) the listing stayed single. The code
+of that path is upstream's; a key never reaches it this way. R61 posts its refreshes (`Post-Cmd`).
+
+Other features' probes (SC-008): 244's probe ran with the user's own configuration, whose left panel
+is in Tree: C16 (Enter on a found folder) and C18 (Right) behaved as the tree's keys do by design
+(FR-037: Right/Left end the search and expand/collapse; Enter expands) - the help now says so; the
+probes are re-run with both panels in Detailed (`regwrap.ps1`) below.
+
+## Review round 14 (two fresh refute-first reviewers: A refuting round 13, B file operations and commands on nested rows)
+
+B found no defect of severity 6 or more and no route that acts on another file than the row shows
+(F5/F6, Delete, rename, F7, Shift+F4, attributes, case, occupied space, pack/unpack, e-mail,
+clipboard, Properties, the shell menu, drag and drop, F3/F4, plug-in commands and the refresh
+afterwards found correct).
+
+A:
+1. Restore Selection and a tab's selection matched a stored name no row spells any more without case
+   (round 13 for a rename by case) - a name only gone (moved away, collapsed) looked the same, so in a
+   case-sensitive folder its twin was selected and the next Delete offered it (severity 4, A-1):
+   the case-insensitive match is taken only in a folder that does not tell names apart by case
+   (`SalDirIsCaseSensitive`, read once per folder); there no twin can exist. R58 (twins) and R60
+   (a rename by case) keep passing.
+2. The capture of round 13 in `CloseCurrentPath` stored the folders a reveal that stopped half way had
+   expanded (`cd a\b\.git` with `.git` excluded: `a` and `a\b` came back expanded) - it ignored the
+   capture `ChangePathToDisk` makes before the reveal (severity 2, A-2): `TreeCaptureBeforeRelease`
+   skips a root already captured for this change.
+3. An Esc pressed while the read of an expanded folder hung (a dead share) was polled only after the
+   folder had gone into `Retry`, so every later refresh hung on it again (severity 3, A-3): Esc is
+   polled before the choice, and the user's stop gives the folder up as before round 13. Probe R62 (a).
+4. Collapsing a folder the user had expanded again while it waited for a retry kept the retry: the next
+   refresh opened it again (severity 2, A-4): a collapse ends the retry of the folder itself too, and
+   an expansion of it ends it at once. Probe R62 (b).
+5. A folder that stays unreadable stayed in `Retry` for good, read again at every refresh and after a
+   restart, with no way out but Collapse All (severity 2, A-5): the user's own attempt to expand it
+   that fails gives it up with what was expanded below it (the way out), and a folder too deep below
+   the root (`ERROR_FILENAME_EXCED_RANGE`) is never kept for a retry.
+6. Set as Tree Root and Backspace from a top-level row built the new root's record from `Expanded`
+   only - folders waiting for a retry were lost (severity 1, A-6): one helper,
+   `TreeStoredExpansion`, gives the expansion every record keeps.
+7. An Esc that stopped a reveal between two folders (round 13) stayed in the queue and reached the
+   panel or the command line (severity 1, A-7): dropped as after a stopped refresh.
+8. Help: Enter on a found folder expands or collapses it, Right on an expanded one moves to its
+   first item, Left on a collapsed one or a file to the parent (A-8): the sentence says so.
+
+B:
+9. Dropping items onto the row of the folder they are in (same tree) moved them into the folder they
+   were in (severity 1-2, B-1): such a drop is treated as a drop onto themselves - the stop cursor
+   without a modifier, a copy (never a move) with one (`SalTreeIsParentOf`, saltests). Drag and drop is
+   not driven by the probe: a person check.
+10. Copy Full Path copies the panel's path (the root), not the focused row's folder (B-2): as for
+    every view, the command names the panel path; kept.
+11. A folder renamed while expanded keeps its old key until the next refresh drops it (B-3,
+    informational); older code that passes UTF-8 to `A` APIs outside this feature (B-4): not touched.
+
+Probe method (found on the way): the probe's `Post-Cmd` of round 13 shadowed the library's
+function of the same name, so `Open-ByCmd` (F3, Change Directory) sent nothing - the probe's own
+function is gone, the library's is used. Two rows assumed the tab a new one was opened from is "the
+previous tab"; the user's configuration had another active tab, so R32 compared the wrong tab and the
+rows after it ran on that tab: tabs are switched by index (`Tab-New`, `Tab-From`, `Tab-Opened`,
+`Go-Tab`), and every row that closes a tab returns to the tab it came from.
+
+
+## Review round 15
+
+Three independent refute-first reviewers: A refuted round 14, B looked at painting, DPI, themes and
+accessibility, C at concurrency and memory safety. None found a defect of severity 6 or more.
+
+A:
+1. The fallback of round 14 for a name renamed by case folded the whole relative name, so a stored
+   `Lib\a.txt` gone from the rows selected `lib\a.txt` - a file of the twin *folder* (only the row's
+   own folder was asked whether it is case-sensitive); and a folder whose case sensitivity cannot be
+   told (a share, another file system: `\\wsl.localhost\...`) counted as not case-sensitive
+   (severity 3, A-1): only the row's own name is matched without case, its folder part must be
+   byte-equal, and only a folder the file system says is not case-sensitive allows it
+   (`SalDirCaseSensitivity`, tri-state; "cannot be told" = no). Probe R64 (twin folder `d` made not
+   case-sensitive, the same file name in it).
+2. Expand Subtree (Alt+Shift+Right) did not follow the retry rules of round 14: a folder that still
+   failed stayed in `Retry`, one read kept its entry (severity 1-2, A-2): as `TreeExpand` - a success
+   ends the retry, a failure gives it up with what was below it (`TreeRetryGiveUp`, one helper for
+   the collapse, the expansion and the recursive expansion).
+3. Help and FR-038 said "collapsing it" ends a retry - a folder waiting for one is shown collapsed;
+   a collapse *above* it does it; a folder too deep is never kept; the comment on `Retry` said another
+   root drops it - it stays in that root's record (A-3, wording): corrected.
+4. Two saltests checks passed the length 10 for the 9-character `"src\\app\\x"` (A-4): 9.
+5. A reveal (`cd`) that fails through a folder waiting for a retry gives it up (A-5): kept - the
+   user's own attempt.
+
+B:
+6. With Full Row Select on, the in-place rename (Shift+F6, a click on the focused name) of a nested
+   row opened its editor where top-level names start, over the row's chevrons, guides and icon
+   (severity 3, B-1): `CFilesBox::GetIndex` adds the indentation to the label in that path too.
+   Probe R65.
+7. Shift+F6 on a row so deep that its name starts right of the panel's edge created the editor with no
+   width - typing was invisible and Enter renamed blind (severity 3, B-2): the panel scrolls sideways
+   to the name first (`CFilesBox::ScrollToX`), and `AdjustQuickRenameRect` never makes an editor
+   narrower than its minimum (pinned to the panel's right edge). Probe R66 (indentation 12
+   characters, 14 levels).
+8. The faint guides nearly disappear under High Contrast (B-3, severity 1): as every scheme colour of
+   the panel; kept.
+
+C:
+9. A message sent by another thread (Find's *Focus*) could be handled inside `QFApply` while a quick
+   search was being set up - `WakeupIconCacheThread` peeks messages, `QFActive` was already TRUE but
+   `QuickSearchMode` not yet: the tree's guard `if (QuickSearchMode) EndQuickSearch()` let a reveal
+   append rows to and sort the filtered view, and the write-back of the view then duplicated and
+   leaked names (a double free at the next listing; severity 3, C-1): the icon reader wakes last in
+   `QFApply` (after the view, the row map and the focus are complete), and the tree ends a search by
+   `TreeEndQuickSearch` whenever `QuickSearchMode || QFActive` (as `ReadDirectory` does). Not
+   drivable by the probe (a cross-thread message inside a few milliseconds of one key): reviewed by
+   the next round.
+10. A nested reveal during the key drain of an outer one can reset the shared stop flag (C-2,
+    severity 1, stop state only): kept, noted.
+
+## Review round 16
+
+Two independent refute-first reviewers: A refuted rounds 13 to 15, B took an angle no round had -
+how nested rows' names and paths reach the program's other commands (history, hot paths, the other
+panel, Change Attributes, Pack, User Menu variables, viewers' next/previous file, Find's Focus, drag
+and drop to another program, the clipboard, F2, plug-ins' panel items).
+
+A:
+1. Round 15's minimum width of the rename editor (3 item heights, pinned to the panel's right edge)
+   applied to every view: in Detailed a short name's editor, in Icons, Thumbnails and Tiles almost
+   every editor opened at the panel's right edge, away from its item (severity 6, A-1 - a regression
+   of round 15 itself, so fixed here): only in a tree and only when the panel's edge cut the editor.
+   Probe R67 (Detailed, Shift+F6 on `a.txt`; failed with round 15's build).
+2. A message sent by another thread could still end a quick search inside its own start: the caller
+   of `QFApply` then set `QuickSearchMode` with the filter gone - the old prefix search ran until Esc
+   (severity 3, A-2): a start whose view is gone does not start.
+3. FAT, exFAT and SMB do not answer the per-folder case query, so Restore Selection after a rename by
+   case did not work there (severity 2, A-3): FAT and exFAT volumes (a drive-letter path) never tell
+   names apart by case and say so; shares stay "cannot be told" (a known limit: such a rename is not
+   restored there, nothing wrong is selected).
+4. A folder waiting for a retry that the user expanded kept its subfolders in `Retry` - the next
+   refresh opened folders the user saw collapsed (severity 1-2, A-4): the user's expansion ends the
+   retry below it too; help and FR-038 say the folders inside it are shown collapsed.
+5. A comment stood above the wrong function (A-5): moved.
+
+B:
+6. Load Selection (and a selection pasted from the clipboard) compared names by the root's case rule,
+   also in a nested folder with another rule: in a case-sensitive folder below a root that is not,
+   `a.txt` selected its twin `A.txt` too (severity 3, B-1): the focused row's folder's rule
+   (`SalDirCaseSensitivity`; "cannot be told" compares exactly). Probe R68.
+7. Checked and kept (severity 1-2, B-2 to B-5): Make File List applies the name format to the folder
+   part of a relative name (cosmetic; `$(Path)$(FileName)` stays right); the refresh's transfer of
+   the selection uses the root's rule, but feature 232's `OldGroupHasExactName` keeps twins apart
+   there; a viewer's next/previous file starts anywhere in the folder when the viewed name is gone;
+   the other panel greys cut items only directly under the root.
+
+## Review round 17
+
+Two independent refute-first reviewers: A refuted round 16, B took scale and complexity as a whole
+(the costs of the tree's algorithms at 100,000 rows and 5,000 expanded folders, memory over a long
+session, slow network folders).
+
+A:
+1. A reveal passing through a folder kept for a retry (a change of directory, Find's Focus, the return
+   from an archive - FR-023) gave its retry up like the user's own expansion: the folders expanded
+   below it were lost although the user never touched it; on the return from an archive a second
+   failed read lost the whole expansion at once (severity 3, A-1): `TreeExpand(..., byReveal)` - a
+   reveal that reads the folder ends only its own retry (the folders below come back with the next
+   refresh), one that fails keeps it, unless the user's Esc stopped it or the folder is too deep;
+   FR-038 says so. Probe R69 (`cd r69\other` after `r69` was unreadable for one refresh; failed with
+   round 16's build).
+2. While typing in a tree's rename editor started by the mouse near the panel's right edge, the
+   minimum width (round 15) grew the editor past the edge - `AdjustQuickRenameWindow` keeps its
+   place (severity 2, A-2): the minimum applies only when the editor is created.
+3. Load Selection used "cannot be told = exact" for a nested folder but the panel's own rule
+   (`SalDirIsCaseSensitive`, "cannot be told = without case") at the root level (severity 2, A-3):
+   one rule, the panel's, for both.
+4. The volume check of round 16 ran for `SalDirIsCaseSensitive`'s old callers too - on a mapped
+   network drive a round trip at every listing, for the same answer (severity 1, A-4): only
+   `SalDirCaseSensitivity` asks the volume.
+
+B:
+5. Any write anywhere below the root (also in collapsed or excluded folders: `.git`, `node_modules`,
+   build output) makes the tree re-read every expanded folder; with the pause capped at 10 s a tree
+   whose refresh takes 16 s (a share) read 62 % of the time, 45 s (a VPN) 82 % (severity 6, B-1).
+   Within the feature: the pause stays twice the last refresh's duration up to 2 minutes
+   (`REFRESH_PAUSE_TREE_MAX`, saltests), so the panel reads at most a third of the time; SC-007
+   amended. The real cure - the watch telling which folder changed and the tree re-reading only an
+   expanded one - is a change of the snooper: Inbox (`review:454`).
+6. One expand or collapse re-sorts and re-lays out the whole tree, O(N log N) (B-2, severity 3,
+   estimated 0.5-1 s at 100,000 rows): measured by probe R70 (see the verification below).
+7. Following a link to a dead share ran the cycle check (it opens the target) before the wait window:
+   the program froze for the network's time-out without Esc (severity 3, B-3): the check runs inside
+   the wait window in `TreeExpand` and `TreeExpandRecursive`. Not drivable (no dead share on the
+   machine): reviewed by the next round.
+8. Alt+Shift+Right asked every listed folder whether it is a link, also root-level reparse folders
+   that can never be below the start - a file-system call each (severity 2, B-4): only folders below
+   the start are considered.
+9. "Calculate occupied space of all folders" in a tree scans a nested folder once per shown ancestor
+   (B-5, severity 2): kept - each row shows its own total, the command has a progress dialog and
+   Cancel; a single pass that adds the nested totals is an optimization for later.
+10. Quadratic loops over `Retry` (B-6, severity 1-2): a failed folder moves only its own entries
+    (no pass over the whole retry list), and `TreeRetryGiveUp` returns at once when nothing waits.
+11. An identity key per listed folder at every refresh (B-7, severity 1, 10-30 ms at 20,000 folders):
+    kept.
+12. Backspace up appended the old root's expansion to the parent's record without removing doubles;
+    a failed change to the parent tried again doubled it (B-8, severity 1): names already there are
+    not added again.
+
+## Review round 18
+
+Two independent refute-first reviewers: A refuted round 17, B hunted only for defects of severity 6
+or more across the feature (destructive commands on nested rows right after an expand, collapse,
+refresh, tab switch or re-root; the configuration read by 0.4.0). Neither found one of severity 6+.
+
+A:
+1. An Esc during the cycle check of a link (a dead share) did nothing: the read's own wait window
+   started afresh and lost it - the user waited through the network's time-out twice, then the Esc
+   acted in the panel (severity 3, A-1): one wait window spans the check and the read
+   (`TreeExpand`, `TreeExpandRecursive`); an Esc during the check stops the expansion, gives the
+   retry up and is dropped. Not drivable (no dead share): reviewed by the next round.
+2. One refresh that hung for a moment set a pause of up to 2 minutes for the next change, and a
+   pending tree timer survived F5 - a change after F5 joined the old timer (severity 3, A-2): the pause
+   follows the shorter of the last two refreshes (`TreePrevRefreshMs`), and every listing read
+   (`ReadDirectory`, F5 too) ends a waiting tree timer - the read covers that change. Timing-only:
+   reviewed by the next round.
+3. A reveal stopped by the Esc polled in round 17's failure branch left that Esc in the queue
+   (severity 2, A-3): dropped, as the other stops of a reveal.
+4. After a reveal reads a folder kept for a retry, its subfolders open at the next refresh (A-4,
+   design): FR-038 says so; kept.
+5. Backspace up brought back a folder the user collapsed under the lower root: the parent's old
+   record still held it (severity 2, A-5, older than round 17): the parent's entries for the old root
+   and below are replaced by its state now. Probe R71 (failed with round 17's build).
+
+B:
+6. A reveal found a folder or the target by a match without case in any folder: in a case-sensitive
+   folder whose `D` is hidden, `cd D\x` revealed its shown twin `d\x` (severity 3-4, B-1): only in a
+   folder that says it ignores case (`TreeFolderIgnoresCase`, "cannot be told" = no); elsewhere the
+   classic change shows the real folder. Probe R72 (failed with round 17's build).
+7. A tab switch that fell back to another path still applied the tab's stored names, relative to the
+   old root (severity 3, B-2): not in a tree (the classic views keep feature 078's behaviour).
+
+## Review round 19
+
+One independent refute-first reviewer of round 18.
+
+1. Round 18's "shorter of the last two refreshes" never worked: the listing of every refresh
+   (`InvalidateChangesInPanelWeHaveNewListing`) resets both durations, so the one before was always 0
+   and the pause always 1 s - a tree on a share read nearly all the time again, round 17's defect
+   (severity 6, regression of the feature itself; fixed in the feature): the duration before is taken
+   before the refresh starts; the first refresh after a path change has none (`SAL_TREE_NO_REFRESH`)
+   and is followed alone - a pure rule `SalTreeRefreshBasis` with saltests checks.
+2. Round 18's gate on the reveal's case fallback refused it on a share, which cannot say whether it
+   tells names apart by case: `cd \srv\data\Projects\alpha` re-rooted instead of revealing `Alpha`
+   (severity 3, regression of round 18): the listed spelling stands for the asked one when the folder
+   ignores case or - a folder that cannot say - when both spellings open the same file by identity
+   (`SalPathsAreSameFile`, rule 103); a case-sensitive folder still refuses. Probe R73 on the loopback
+   admin share `\localhost\C$` (the case query fails over SMB, measured with fsutil).
+3. Backspace up kept the parent's stale record of the old root when the root was typed in another case
+   (severity 1): the old root's entries are matched without case unless the parent says it is
+   case-sensitive.
+4. An Esc during the cycle check of a recursive expansion kept the folder's retry (severity 1): given
+   up, as in `TreeExpand`.
+5. (test designer A, read while designing) Two spellings of a root whose identity cannot be read
+   counted as the same folder - also when it was access denied, not only gone: in a case-sensitive
+   folder, `d\foo` under the root `D` with `d`'s identity unreadable revealed and focused `D\foo`,
+   and a command acted on it (severity 5): where the two spellings part in a folder that tells names
+   apart by case, an unknown identity is two folders (fail closed, rule 098); elsewhere it stays the
+   same folder (a folder gone).
+6. (test designer A) A `Tree State` value of a wrong registry type shows "Error Loading
+   Configuration" once: the program's rule for every value of its configuration (`GetSizeAux`), and
+   the value is written back as text at exit - kept.
+7. (test designer B, read while designing) The portable edition kept a tree root that is the program
+   folder itself as an absolute path: in "Tree State" a root is followed by the field separator U+001F,
+   which feature 428's rule did not take for the end of a folder - after the stick moved to another
+   letter that root's expansion was lost (severity 2): U+001F ends a folder (never in a file name),
+   saltests checks. And `$(PortableDir)` expanded into a longer folder can make a nearly full value
+   longer than the program writes; the load dropped the whole memory without a word (severity 2): a
+   value is read up to 1 MiB (`SAL_TREE_STATE_LOAD_MAX`) and capped again at the next save.
+   Measured: over SMB (`\localhost\C$`) the case query fails with error 50, so a share answers
+   "cannot be told". R73 passed with round 18's build too - a negative control that did not fail: the
+   refused reveal fell back to the classic change, which returned to the remembered root (FR-023) and
+   revealed the folder by the spelling read from the disk - the user saw the same result after one more
+   read. The fix stands (one read less, and the reveal no longer depends on the root being remembered);
+   R73 guards the result.
+
+## Verification of rounds 15-19
+
+- Full probe (`tree454_probe.ps1`): 67 PASS with round 15's code (r81), 71 PASS with round 17's
+  (r86), 73 PASS with round 18's (r90), registry restored and identical each time. With round 19's
+  code R1, R32, R33, R46, R53-R56, R60-R64, R69, R71-R73 PASS (r92); the full run follows with the
+  extra test phase.
+- Negative controls, run on the build before each fix: R64, R65, R66 (r80neg), R67, R68 (r82neg),
+  R69 (r85neg), R71 and R72 (r87neg) failed as they should. R73 did not fail (see round 19, item 2:
+  the classic change returned to the remembered root and revealed the folder) - kept as a guard.
+- Measurement R70: a tree of 40,053 rows, one expand 521-547 ms and one collapse 133-166 ms (Debug).
+- R60 failed once (r75) and passed in every later run (four targeted runs and the full runs r81, r86,
+  r90): recorded as not reproduced.
+- Other features' probes with round 16's build: 244 (45 rows, 0 FAIL), 346 (13 PASS), 280 (30 PASS),
+  312 (31 PASS and 2 known PAGE failures: feature 449 moved Ctrl+Shift+G to L, commit e0b1557d - not
+  this feature).
+- `saltests`: 289,223 checks, 0 failed (round 19: `SalTreeRefreshBasis`, the portable U+001F rule).
+- Build `BUILD SUCCEEDED`; clang-format clean on the changed lines.

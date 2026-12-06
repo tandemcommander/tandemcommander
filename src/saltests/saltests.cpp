@@ -29014,6 +29014,15 @@ static void TestPortable428()
     CHECK(Rel428("x;E:\\TC\\y;E:\\TC", dir) == "x;$(PortableDir)\\y;$(PortableDir)");
     CHECK(Rel428("a|E:\\TC|b", dir) == "a|$(PortableDir)|b");
     CHECK(Rel428("E:\\TC,E:\\TC>x", dir) == "$(PortableDir),$(PortableDir)>x");
+    // feature 454 (test design B): a tree root that is the program folder ends at a field separator of
+    // "Tree State" (U+001F, never in a file name)
+    CHECK(Rel428("1|E:\\TC\x1F"
+                 "a\x1F"
+                 "b|E:\\TC\\p\x1F",
+                 dir) == "1|$(PortableDir)\x1F"
+                         "a\x1F"
+                         "b|$(PortableDir)\\p\x1F");
+    CHECK(Rel428("E:\\TC\x1F", dir) == "$(PortableDir)\x1F");
     CHECK(Rel428("$(SalDir)\\x.exe", dir) == "$(SalDir)\\x.exe"); // the user's variable stays as typed
     CHECK(Rel428("$(SalDir)tools\\x.exe", dir) == "$(SalDir)tools\\x.exe");
     CHECK(Rel428("", dir) == "");
@@ -30251,6 +30260,18 @@ static void TestTreeView454()
     CHECK(SalTreeRefreshPause(TRUE, 4999, 200, 1000, 10000) == 9998);
     CHECK(SalTreeRefreshPause(TRUE, 7000, 200, 1000, 10000) == 10000);
     CHECK(SalTreeRefreshPause(TRUE, 0xFFFFFFF0, 200, 1000, 10000) == 10000); // no overflow
+    // review 17: the program's cap (REFRESH_PAUSE_TREE_MAX, 120 s) keeps the pause at twice a slow refresh -
+    // the panel reads at most a third of the time
+    CHECK(SalTreeRefreshPause(TRUE, 16000, 200, 1000, 120000) == 32000);
+    CHECK(SalTreeRefreshPause(TRUE, 45000, 200, 1000, 120000) == 90000);
+    CHECK(SalTreeRefreshPause(TRUE, 100000, 200, 1000, 120000) == 120000);
+    // review 19: the basis is the shorter of the last two refreshes; none before = the last alone
+    CHECK(SalTreeRefreshBasis(16000, SAL_TREE_NO_REFRESH) == 16000);
+    CHECK(SalTreeRefreshBasis(16000, 500) == 500);
+    CHECK(SalTreeRefreshBasis(500, 16000) == 500);
+    CHECK(SalTreeRefreshBasis(0, SAL_TREE_NO_REFRESH) == 0);
+    CHECK(SalTreeRefreshPause(TRUE, SalTreeRefreshBasis(16000, 15000), 200, 1000, 120000) == 30000);
+    CHECK(SalTreeRefreshPause(TRUE, SalTreeRefreshBasis(45000, SAL_TREE_NO_REFRESH), 200, 1000, 120000) == 90000);
     // the stored roots: only with Save history and Remember expanded folders (review 2: tabs kept them)
     CHECK(SalTreeStoresState(TRUE, TRUE));
     CHECK(!SalTreeStoresState(TRUE, FALSE));
@@ -30266,6 +30287,14 @@ static void TestTreeView454()
     CHECK(!SalTreeSameFolder("x\\a", 3, "y\\b", 3));
     CHECK(SalTreeSameFolder("a", 1, "b", 1));
     CHECK(!SalTreeSameFolder("a", 1, "x\\b", 3));
+    // review 14: the folder row that holds an item itself (a drop there moves nothing anywhere)
+    CHECK(SalTreeIsParentOf("src\\app", 7, "src\\app\\main.cpp", 16));
+    CHECK(!SalTreeIsParentOf("src", 3, "src\\app\\main.cpp", 16)); // an ancestor, not the parent
+    CHECK(!SalTreeIsParentOf("src\\app", 7, "src\\app", 7));       // the folder itself
+    CHECK(!SalTreeIsParentOf("src\\ap", 6, "src\\app\\x", 9));     // a name prefix only
+    CHECK(!SalTreeIsParentOf("src\\App", 7, "src\\app\\x", 9));    // twins of a case-sensitive folder
+    CHECK(!SalTreeIsParentOf("", 0, "a.txt", 5));                  // no root row (".." is never this)
+    CHECK(!SalTreeIsParentOf("a", 1, "b.txt", 5));
     // reveal or re-root (whole components, the file system's name rule)
     std::string rel;
     CHECK(SalTreeRelOfPath("C:\\Proj", "C:\\Proj", &rel) && rel.empty());

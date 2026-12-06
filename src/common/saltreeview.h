@@ -34,6 +34,7 @@
 #define SAL_TREE_LIMIT_DEFAULT 5000
 #define SAL_TREE_ROOTS_MAX 10        // roots remembered per tab (FR-022)
 #define SAL_TREE_STATE_MAX 32768     // bytes of one stored "Tree State" value
+#define SAL_TREE_STATE_LOAD_MAX 1048576 // longest value read (the portable edition expands $(PortableDir))
 #define SAL_TREE_STATE_RECORD '|'    // separates root records (never in a file name)
 #define SAL_TREE_STATE_FIELD '\x1F'  // separates fields of a record (never in a file name)
 #define SAL_TREE_CFG_PAGE_INSERTED 14 // index of the Tree View configuration page
@@ -123,6 +124,15 @@ inline DWORD SalTreeRefreshPause(BOOL treeWatch, DWORD refreshMs, DWORD basePaus
     return pause > maxPause ? maxPause : pause;
 }
 
+// Review 18/19: the pause follows the shorter of the tree's last two refreshes - one that hung on a
+// share for a moment does not hold the next change back for minutes; the first refresh after a path
+// change has no earlier one (SAL_TREE_NO_REFRESH) and is followed alone.
+#define SAL_TREE_NO_REFRESH 0xFFFFFFFFu
+inline DWORD SalTreeRefreshBasis(DWORD lastMs, DWORD prevMs)
+{
+    return prevMs < lastMs ? prevMs : lastMs;
+}
+
 // The remembered roots of a panel or tab ("Tree State") are written to the configuration only with
 // both *Save history* and *Remember expanded folders* on (FR-042, PRIVACY.md); otherwise none is.
 inline BOOL SalTreeStoresState(BOOL saveHistory, BOOL rememberExpansion)
@@ -149,6 +159,13 @@ inline BOOL SalTreeSameFolder(const char* a, int aLen, const char* b, int bLen)
     int pa = SalTreeParentLen(a, aLen);
     int pb = SalTreeParentLen(b, bLen);
     return pa == pb && memcmp(a, b, pa) == 0;
+}
+
+// TRUE when 'folder' is the folder row that holds 'rel' itself (one level up, not any ancestor); a
+// drop of 'rel' onto it would move it into the folder it is in (review 14)
+inline BOOL SalTreeIsParentOf(const char* folder, int folderLen, const char* rel, int relLen)
+{
+    return folderLen > 0 && SalTreeParentLen(rel, relLen) == folderLen && SalTreeIsUnder(rel, relLen, folder, folderLen);
 }
 
 // splits an absolute or relative path into its components (empty ones skipped)

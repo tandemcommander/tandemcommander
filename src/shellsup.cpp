@@ -22,6 +22,7 @@ extern "C"
 #include "salshelllink.h" // feature 194
 #include "salnamerun.h"   // feature 261
 #include "saluncserver.h" // feature 284
+#include "saltreeview.h"  // feature 454
 //#include "drivelst.h"
 
 //
@@ -288,6 +289,37 @@ static const char* TreeDropFolder(CFilesWindow* panel, int index)
     return ok ? panel->DropPath : NULL;
 }
 
+// feature 454 (review 14): the folder row 'index' of a tree holds every item dragged from this panel
+// (the selection, else the focused item) - a drop there would move them into the folder they are in
+static BOOL TreeDropOnOwnFolder(CFilesWindow* panel, int index)
+{
+    if (!panel->IsTreeActive() || index < 0 || index >= panel->Dirs->Count)
+        return FALSE;
+    const CFileData* folder = &panel->Dirs->At(index);
+    int total = panel->Dirs->Count + panel->Files->Count;
+    auto itemAt = [panel](int i) -> const CFileData*
+    { return i < panel->Dirs->Count ? &panel->Dirs->At(i) : &panel->Files->At(i - panel->Dirs->Count); };
+    if (panel->GetSelCount() == 0)
+    {
+        int c = panel->GetCaretIndex();
+        if (c < 0 || c >= total)
+            return FALSE;
+        const CFileData* f = itemAt(c);
+        return SalTreeIsParentOf(folder->Name, folder->NameLen, f->Name, f->NameLen);
+    }
+    BOOL any = FALSE;
+    for (int i = 0; i < total; i++)
+    {
+        if (panel->GetSel(i) == 0)
+            continue;
+        const CFileData* f = itemAt(i);
+        if (!SalTreeIsParentOf(folder->Name, folder->NameLen, f->Name, f->NameLen))
+            return FALSE;
+        any = TRUE;
+    }
+    return any;
+}
+
 const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, BOOL& isTgtFile,
                           DWORD keyState, int& tgtType, int srcType)
 {
@@ -492,6 +524,16 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
                 if (effect != NULL)
                     *effect &= ~DROPEFFECT_MOVE;
                 return TreeDropFolder(panel, index); // feature 454: in a tree the directory's own folder
+            }
+            if (TreeDropOnOwnFolder(panel, index))
+            { // feature 454 (review 14): the folder the dragged items are in - as a drop onto themselves
+                if (!rButton && (keyState & (MK_CONTROL | MK_SHIFT | MK_ALT)) == 0)
+                {
+                    panel->SetDropTarget(-1); // hide the marker
+                    return NULL;              // the stop cursor (no move into the folder they are in)
+                }
+                if (effect != NULL)
+                    *effect &= ~DROPEFFECT_MOVE; // a copy beside them, as onto themselves
             }
         }
 

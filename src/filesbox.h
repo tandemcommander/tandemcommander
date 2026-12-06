@@ -170,6 +170,8 @@ public:
 
     int GetTopIndex() { return TopIndex; }
     int GetXOffset() { return XOffset; }
+    // feature 454 (review 15): Detailed scrolled sideways so that x (from the row's left edge) is the first shown
+    void ScrollToX(int x) { OnHScroll(SB_THUMBPOSITION, x); }
 
     // returns the index of the item at coordinates 'x' and 'y'; obeys 'nearest'
     // if 'labelRect' != NULL, returns the position of rectangle around the text

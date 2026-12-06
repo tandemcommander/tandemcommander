@@ -2856,19 +2856,21 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                 panel->SelectViewTemplate(value, FALSE, FALSE, VALID_DATA_ALL, FALSE, TRUE);
             }
             {
-                // feature 454: the remembered tree roots of the panel (the active tab)
-                char* treeState = (char*)malloc(SAL_TREE_STATE_MAX + 1);
-                if (treeState != NULL)
+                // feature 454: the remembered tree roots of the panel (the active tab); a value longer
+                // than the program writes (the portable edition's $(PortableDir) expanded to a longer
+                // folder - test design B) is read up to SAL_TREE_STATE_LOAD_MAX, a longer one (a hand
+                // edit) is ignored without the "Error Loading Configuration" box (review 3)
+                DWORD treeStateSize = 0;
+                if (GetSize(actKey, PANEL_TREESTATE_REG, REG_SZ, treeStateSize) && treeStateSize <= SAL_TREE_STATE_LOAD_MAX)
                 {
-                    treeState[0] = 0;
-                    // a value too long for the buffer (a hand edit, a later version) is ignored without
-                    // the "Error Loading Configuration" box (review 3)
-                    DWORD treeStateSize = 0;
-                    if (GetSize(actKey, PANEL_TREESTATE_REG, REG_SZ, treeStateSize) &&
-                        treeStateSize <= SAL_TREE_STATE_MAX + 1 &&
-                        GetValue(actKey, PANEL_TREESTATE_REG, REG_SZ, treeState, SAL_TREE_STATE_MAX + 1))
-                        panel->TreeLoadMemory(treeState);
-                    free(treeState);
+                    char* treeState = (char*)malloc(treeStateSize + 1);
+                    if (treeState != NULL)
+                    {
+                        treeState[0] = 0;
+                        if (GetValue(actKey, PANEL_TREESTATE_REG, REG_SZ, treeState, treeStateSize + 1))
+                            panel->TreeLoadMemory(treeState);
+                        free(treeState);
+                    }
                 }
             }
             if (GetValue(actKey, PANEL_REVERSE_REG, REG_DWORD, &value, sizeof(DWORD)))
@@ -2947,12 +2949,13 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                         BOOL tabTreeFound = GetValue(tabKey, PANEL_TREE_REG, REG_DWORD, &tabTree, sizeof(DWORD));
                         rec.ViewTemplateIndex = (int)SalTreeStoredView((DWORD)rec.ViewTemplateIndex, tabTreeFound, tabTree);
                     }
-                    char* tabTreeState = (char*)malloc(SAL_TREE_STATE_MAX + 1);
-                    DWORD tabTreeStateSize = 0; // too long: ignored without a box (review 3)
+                    DWORD tabTreeStateSize = 0; // too long: ignored without a box (review 3; the limit as above)
+                    char* tabTreeState = NULL;
+                    if (GetSize(tabKey, PANEL_TREESTATE_REG, REG_SZ, tabTreeStateSize) &&
+                        tabTreeStateSize <= SAL_TREE_STATE_LOAD_MAX)
+                        tabTreeState = (char*)malloc(tabTreeStateSize + 1);
                     if (tabTreeState != NULL &&
-                        (!GetSize(tabKey, PANEL_TREESTATE_REG, REG_SZ, tabTreeStateSize) ||
-                         tabTreeStateSize > SAL_TREE_STATE_MAX + 1 ||
-                         !GetValue(tabKey, PANEL_TREESTATE_REG, REG_SZ, tabTreeState, SAL_TREE_STATE_MAX + 1)))
+                        !GetValue(tabKey, PANEL_TREESTATE_REG, REG_SZ, tabTreeState, tabTreeStateSize + 1))
                     {
                         free(tabTreeState);
                         tabTreeState = NULL;
