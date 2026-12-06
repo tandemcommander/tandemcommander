@@ -22,6 +22,8 @@ a Release build has no handler and the message does nothing.
 | 7 | - | A direct disk path change (`ChangePathToDisk`, as the directory history Alt+F12 or a plug-in's `ChangePanelPathToDisk`) to the folder of the same file's `folder|name` (the name, if any, focused) (review 6). |
 | 8 | - | The program's own change notice (`PostChangeOnPathNotification`) for the folder of the same file; `folder|1` = with its subfolders (review 7). |
 | 9 | count | The next `count` tree reads are stopped as by Esc in their wait window (no wait for the window; 0 disarms) (review 8). |
+| 10 | - | A machine-readable dump to the same file (test phase after review 21, `tree454_lib.ps1`): TAB-separated lines `H` (path, focus row, selected count, quick filter, tab, tree active, view, tree wanted, tabs, quick search mode, row count, disk, current root), one `R` per row (row, depth, `D`/`F`, flags `F S E U -`, name), `E T U C X` (the tree's sets: expanded, retry, unreadable, cycles, user-expanded links), `M` (the root memory serialized, its count), `Q` (`_CrtCheckMemory`, CRT normal blocks and bytes), `G` (GDI, USER, handles), `END`; names and paths as uppercase hex of their UTF-8 bytes. |
+| 11 | n | A barrier: appends `barrier n` to the same file (the test posts it and waits for the line: every message posted before it was handled). |
 
 The message returns `TRUE` when handled.
 

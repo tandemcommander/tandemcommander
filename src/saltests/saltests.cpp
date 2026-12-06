@@ -89,6 +89,7 @@
 #include "salregroot.h"       // feature 263
 #include "salfolderpick.h"    // feature 453
 #include "saltreeview.h"      // feature 454
+#include "salsyncrootcache.h" // feature 454 test phase
 #include "salcfgmigrate.h"    // feature 343
 #include "salexiforient.h"    // feature 267
 #include "salumbalance.h"     // feature 268
@@ -31891,6 +31892,48 @@ static BOOL PropPortable454(const CPortCase454& in, std::string* why)
     return TRUE;
 }
 
+// feature 454 test phase (G1 D5): the sync-root answers each icon reader remembers
+static void TestSyncRootCache454()
+{
+    CSalSyncRootCache c;
+    BOOL r = 7;
+    CHECK(!c.Lookup(L"C:\\a\\", 1000, &r) && r == 7); // nothing remembered
+    c.Store(L"C:\\a\\", 1000, TRUE);
+    CHECK(c.Lookup(L"C:\\a\\", 1000, &r) && r == TRUE);
+    CHECK(c.Lookup(L"C:\\a\\", 1000 + SAL_SYNCROOT_CACHE_TTL - 1, &r) && r == TRUE); // still fresh
+    CHECK(!c.Lookup(L"C:\\a\\", 1000 + SAL_SYNCROOT_CACHE_TTL, &r));               // a minute old: asked again
+    CHECK(!c.Lookup(L"c:\\A\\", 1000, &r));                                        // another spelling: asked
+    CHECK(!c.Lookup(L"C:\\a", 1000, &r));                                          // exactly as asked
+    c.Store(L"C:\\a\\", 5000, FALSE);                                              // renewed in place
+    CHECK(c.Lookup(L"C:\\a\\", 5000 + SAL_SYNCROOT_CACHE_TTL - 1, &r) && r == FALSE);
+    CHECK(c.Lookup(L"C:\\a\\", 5000 + SAL_SYNCROOT_CACHE_TTL, &r) && r == FALSE); // "no" is kept longer
+    CHECK(c.Lookup(L"C:\\a\\", 5000 + SAL_SYNCROOT_CACHE_TTL_NO - 1, &r) && r == FALSE);
+    CHECK(!c.Lookup(L"C:\\a\\", 5000 + SAL_SYNCROOT_CACHE_TTL_NO, &r));
+    int used = 0;
+    for (int i = 0; i < SAL_SYNCROOT_CACHE_SIZE; i++)
+        used += c.Items[i].Used ? 1 : 0;
+    CHECK(used == 1); // one folder, one entry
+    // GetTickCount wrap-around: stored just before it, still fresh just after, stale a minute later
+    CSalSyncRootCache w;
+    w.Store(L"D:\\", 0xFFFFFF00u, TRUE);
+    CHECK(w.Lookup(L"D:\\", 0x00000100u, &r) && r == TRUE);
+    CHECK(!w.Lookup(L"D:\\", 0xFFFFFF00u + SAL_SYNCROOT_CACHE_TTL, &r));
+    // more folders than entries: the oldest goes, the newest stay
+    CSalSyncRootCache f;
+    wchar_t name[32];
+    for (int i = 0; i <= SAL_SYNCROOT_CACHE_SIZE; i++)
+    {
+        swprintf_s(name, L"E:\\f%d\\", i);
+        f.Store(name, 100, i % 2 == 0);
+    }
+    CHECK(!f.Lookup(L"E:\\f0\\", 100, &r));
+    for (int i = 1; i <= SAL_SYNCROOT_CACHE_SIZE; i++)
+    {
+        swprintf_s(name, L"E:\\f%d\\", i);
+        CHECK(f.Lookup(name, 100, &r) && r == (i % 2 == 0));
+    }
+}
+
 static void TestTreeView454Props()
 {
     RunProp454<CList454>("P1 root memory round trip", 200, GenList454, PropRoundTrip454, ShrinkList454, ShowCase454);
@@ -32452,6 +32495,7 @@ int main(int argc, char** argv)
     TestFolderPick453();
     TestTreeView454();
     TestTreeView454Props();
+    TestSyncRootCache454();
     TestFolderPickCom453();
     TestFolderPickShortcut453();
     TestFolderShortcutCut304();

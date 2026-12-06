@@ -2175,6 +2175,7 @@ BOOL CFilesWindow::TreeItemsFolder(HWND parent, int selCount, const int* selecti
 // review 9: two spellings of a root are the same folder unless the file system's identity says
 // they are two (twins D and d of a case-sensitive folder); a spelling only the volume differs in
 // (c: and C:) is the same root without asking; an unknown identity (a folder gone) counts as the same
+// only where every folder the spellings part in is known to ignore case
 static BOOL TreeSameRootFolder(const char* a, const char* b)
 {
     if (SalTreeRootsSameSpelling(a, b))
@@ -2191,10 +2192,13 @@ static BOOL TreeSameRootFolder(const char* a, const char* b)
     // spellings part in a folder that tells names apart by case: two folders - fail closed (the
     // reveal of d\foo under the root D focused D\foo, and F8 deleted it). Review 20: every folder in which
     // they part counts, not only the first ("C:\cs\d" against "C:\CS\D" parts in C:\ and in C:\CS)
+    // Feature 454 test phase (G1 D4): a folder whose rule cannot be read either (-1: listing denied, a
+    // share that does not answer the query) is not known to ignore case - two folders as well (Change
+    // Directory to d\foo.txt under the root D kept D and focused D\foo.txt)
     std::vector<std::string> parting;
     SalTreePartingFolders(a, b, &parting);
     for (const std::string& folder : parting)
-        if (SalDirCaseSensitivity(folder.c_str()) == 1)
+        if (SalDirCaseSensitivity(folder.c_str()) != 0)
             return FALSE;
     return TRUE;
 }
@@ -3043,7 +3047,10 @@ void CFilesWindow::TreeClearHistory()
 //   wParam 6  Find's Focus (WM_USER_FOCUSFILE) on the "folder|name" the file TC_PROBE_FOCUS_FILE names;
 //   wParam 7  ChangePathToDisk to that folder (the directory history, a plug-in's path change);
 //   wParam 8  the program's change notice for that folder, "|1" = with its subfolders;
-//   wParam 9  the next lParam tree reads are stopped as by Esc in their wait window (review 8).
+//   wParam 9  the next lParam tree reads are stopped as by Esc in their wait window (review 8);
+//   wParam 10 appends a machine-readable dump (TAB-separated lines, names as hex of their UTF-8
+//             bytes): H header, R rows, E/T/U/C/X state keys, M memory, Q CRT heap, G resources;
+//   wParam 11 appends "barrier <lParam>" (posted: everything posted before it has been handled).
 
 static void TreeProbeAppend(const std::string& text)
 {
@@ -3058,6 +3065,41 @@ static void TreeProbeAppend(const std::string& text)
     DWORD written;
     WriteFile(h, text.c_str(), (DWORD)text.size(), &written, NULL);
     CloseHandle(h);
+}
+
+// the hex of the bytes of 's' (the machine-readable dump: names of any encoding stay exact)
+static void TreeProbeHex(std::string& out, const char* s, size_t len)
+{
+    static const char digits[] = "0123456789ABCDEF";
+    for (size_t i = 0; i < len; i++)
+    {
+        out += digits[((unsigned char)s[i]) >> 4];
+        out += digits[((unsigned char)s[i]) & 15];
+    }
+}
+
+static const std::string& TreeProbeKeyOf(const std::string& k)
+{
+    return k;
+}
+
+template <class V>
+static const std::string& TreeProbeKeyOf(const std::pair<const std::string, V>& kv)
+{
+    return kv.first;
+}
+
+template <class SET>
+static void TreeProbeKeys(std::string& out, char tag, const SET& set)
+{
+    for (auto it = set.begin(); it != set.end(); ++it)
+    {
+        out += tag;
+        out += '\t';
+        const std::string& k = TreeProbeKeyOf(*it);
+        TreeProbeHex(out, k.c_str(), k.size());
+        out += "\r\n";
+    }
 }
 
 BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -3094,6 +3136,77 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
     if (wParam == 12)
     {
         TreeProbeRefreshBoostMs = (DWORD)lParam;
+        return TRUE;
+    }
+    if (wParam == 11)
+    {
+        char b[64];
+        _snprintf_s(b, _TRUNCATE, "barrier %d\r\n", (int)lParam);
+        TreeProbeAppend(b);
+        return TRUE;
+    }
+    if (wParam == 10)
+    {
+        std::string out;
+        char num[300];
+        out += "H\t";
+        TreeProbeHex(out, GetPath(), strlen(GetPath()));
+        _snprintf_s(num, _TRUNCATE, "\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t",
+                    TreeRowOfItem(FocusedIndex), SelectedCount, QFActive, Tabs.ActiveIndex, IsTreeActive(),
+                    GetViewTemplateIndex(), TreeWanted, Tabs.Count(), QuickSearchMode, Dirs->Count + Files->Count,
+                    Is(ptDisk));
+        out += num;
+        if (Tree != NULL)
+            TreeProbeHex(out, Tree->CurrentRoot.c_str(), Tree->CurrentRoot.size());
+        out += "\r\n";
+        int total = Dirs->Count + Files->Count;
+        for (int r = 0; r < total; r++)
+        {
+            int i = TreeItemOfRow(r);
+            CFileData* f = TreeItemAt(i);
+            if (f == NULL)
+                continue;
+            std::string flags;
+            if (i == FocusedIndex)
+                flags += 'F';
+            if (f->Selected)
+                flags += 'S';
+            if (TreeIsExpanded(f))
+                flags += 'E';
+            if (TreeIsUnreadable(f))
+                flags += 'U';
+            if (i < Dirs->Count && !TreeMayExpand(i) && !TreeIsUpDir(f))
+                flags += '-';
+            if (flags.empty())
+                flags = ".";
+            _snprintf_s(num, _TRUNCATE, "R\t%d\t%d\t%s\t%s\t", r, TreeDepthOf(i), i < Dirs->Count ? "D" : "F", flags.c_str());
+            out += num;
+            TreeProbeHex(out, f->Name, f->NameLen);
+            out += "\r\n";
+        }
+        if (Tree != NULL)
+        {
+            TreeProbeKeys(out, 'E', Tree->Expanded);
+            TreeProbeKeys(out, 'T', Tree->Retry);
+            TreeProbeKeys(out, 'U', Tree->Unreadable);
+            TreeProbeKeys(out, 'C', Tree->Cycles);
+            TreeProbeKeys(out, 'X', Tree->ExplicitLinks);
+            std::string mem = Tree->Memory.Serialize((size_t)-1);
+            out += "M\t";
+            TreeProbeHex(out, mem.c_str(), mem.size());
+            _snprintf_s(num, _TRUNCATE, "\t%d\r\n", (int)Tree->Memory.Roots.size());
+            out += num;
+        }
+        int crtOk = _CrtCheckMemory() ? 1 : 0;
+        _CrtMemState ms;
+        _CrtMemCheckpoint(&ms);
+        DWORD handles = 0;
+        GetProcessHandleCount(GetCurrentProcess(), &handles);
+        _snprintf_s(num, _TRUNCATE, "Q\t%d\t%Iu\t%Iu\r\nG\t%u\t%u\t%u\r\nEND\r\n", crtOk, ms.lCounts[_NORMAL_BLOCK],
+                    ms.lSizes[_NORMAL_BLOCK], GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS),
+                    GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS), handles);
+        out += num;
+        TreeProbeAppend(out);
         return TRUE;
     }
     if (wParam == 5)

@@ -7,6 +7,7 @@
 #include "cfgdlg.h"
 #include "geticon.h"
 #include "shiconov.h"
+#include "salsyncrootcache.h" // feature 454 test phase
 #include "plugins\shared\sqlite\sqlite3.h"
 
 // feature 059: cloud "sync pending" badge - PKEY_StorageProviderState fallback
@@ -897,9 +898,18 @@ BOOL CShellIconOverlays::IsCloudSyncRootPath(const WCHAR* wPath)
 {
     CALL_STACK_MESSAGE_NONE // called once per icon-reader work cycle
         if (CfGetSyncRootInfoByPathDyn == NULL || wPath == NULL || *wPath == 0) return FALSE;
+    // feature 454 test phase (G1 D5): every call leaves a kernel handle open (salsyncrootcache.h);
+    // each icon reader thread remembers its answers for a minute
+    static thread_local CSalSyncRootCache cache;
+    DWORD now = GetTickCount();
+    BOOL known;
+    if (cache.Lookup(wPath, now, &known))
+        return known;
     SAL_CF_SYNC_ROOT_BASIC_INFO info;
     DWORD returned = 0;
-    return CfGetSyncRootInfoByPathDyn(wPath, SAL_CF_SYNC_ROOT_INFO_BASIC, &info, sizeof(info), &returned) == S_OK;
+    BOOL isRoot = CfGetSyncRootInfoByPathDyn(wPath, SAL_CF_SYNC_ROOT_INFO_BASIC, &info, sizeof(info), &returned) == S_OK;
+    cache.Store(wPath, now, isRoot);
+    return isRoot;
 }
 
 DWORD_PTR SHGetFileInfoAux(LPCTSTR pszPath, DWORD dwFileAttributes, SHFILEINFO* psfi,

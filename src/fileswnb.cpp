@@ -26,8 +26,10 @@ extern "C"
 #include "salbkgndcheck.h" // feature 372
 
 // feature 454 (review 21): a delayed inactive refresh done at once before the viewer enumerates the
-// panel's names - the tree's pause must not delay it again (the viewer took the old listing)
-static BOOL InactiveRefreshForced = FALSE;
+// panel's names - the tree's pause must not delay it again (the viewer took the old listing); the
+// panel's window, taken once by its own refresh (review 22: not by the other panel's refresh in a nested
+// message loop)
+static HWND InactiveRefreshForcedWnd = NULL;
 
 //****************************************************************************
 
@@ -651,7 +653,10 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             if (delay > MAX_DELAY_BETWEENINACTIVEREFRESHES)
                                 delay = MAX_DELAY_BETWEENINACTIVEREFRESHES;
                         }
-                        if (SnoopRecursive && TreeLastRefreshEnd != 0 && !InactiveRefreshForced)
+                        BOOL forced = InactiveRefreshForcedWnd == HWindow;
+                        if (forced)
+                            InactiveRefreshForcedWnd = NULL; // taken once
+                        if (SnoopRecursive && TreeLastRefreshEnd != 0 && !forced)
                         {
                             DWORD treePause = SalTreeRefreshPause(TRUE, SalTreeRefreshBasis(TreeLastRefreshMs, TreePrevRefreshMs),
                                                                   REFRESH_PAUSE, REFRESH_PAUSE_TREE, REFRESH_PAUSE_TREE_MAX);
@@ -998,7 +1003,13 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // feature 454: in a tree a folder below the root is revealed with the file in it (its folder
         // expands, the file gets the focus) - the folder alone would leave the focus on the folder row
         BOOL treeFocus = IsTreeActive() && ((char*)wParam)[0] != 0; // "" = only the folder (cache.cpp)
-        if (Is(ptDisk) && SalPathEqualOrdinalCI(GetPath(), (char*)lParam) ||
+        // feature 454 test phase (G1 D3): the panel's folder in another spelling is this folder only by
+        // identity - in a folder that tells names apart by case "cs\d" is the twin of "cs\D" (its file
+        // was focused in the wrong folder); an unknown identity goes through ChangeDir. The same spelling
+        // is compared without a trailing backslash (Find passes "C:\foo\", review 23)
+        if (Is(ptDisk) && (SalTreeRootsSameSpelling(GetPath(), (char*)lParam) ||
+                           SalPathEqualOrdinalCI(GetPath(), (char*)lParam) &&
+                               SalPathsAreSameFile(GetPath(), (char*)lParam)) ||
             ChangeDir((char*)lParam, -1, treeFocus ? (char*)wParam : NULL))
         {
             // feature 454: a tree's rows are named relative to its root - the file's own name alone
@@ -1298,9 +1309,10 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             KillTimer(HWindow, IDT_INACTIVEREFRESH);
             InactiveRefreshTimerSet = FALSE;
             LastInactiveRefreshEnd = LastInactiveRefreshStart;
-            InactiveRefreshForced = TRUE; // feature 454 (review 21): not delayed again by a tree's pause
+            HWND forcedBefore = InactiveRefreshForcedWnd;
+            InactiveRefreshForcedWnd = HWindow; // feature 454 (review 21): not delayed again by a tree's pause
             SendMessage(HWindow, WM_USER_INACTREFRESH_DIR, FALSE, InactRefreshLParam);
-            InactiveRefreshForced = FALSE;
+            InactiveRefreshForcedWnd = forcedBefore;
         }
         if (TreeRefreshTimerSet) // feature 454: the same for a tree's delayed refresh (review 5)
         {
