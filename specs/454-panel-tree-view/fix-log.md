@@ -1272,3 +1272,112 @@ designers' readings found the twin-identity, portable U+001F and long-value defe
 - Negative control R74: with the inactive-window rule switched off in a scratch build the second change
   appeared after 2.0 s (FAIL); with it on after 30.0 s (PASS).
 - `saltests`: 329,204 checks, 0 failed. Build `BUILD SUCCEEDED`; clang-format clean on changed lines.
+
+## Review round 22
+
+One independent refute-first reviewer of round 21, plus every caller that expects an immediate refresh
+(all send wParam 0 and never wait for the tree's pause - only the snooper's reports, the icon reader's
+replay of one, and the two delay timers do). Nothing of severity 6 or more.
+
+1. The viewer's forced refresh marked "forced" for both panels: the other panel's snooper report handled
+   in a nested message loop of that refresh (an error box on a share) skipped its tree pause (severity
+   1): the mark names the panel's window and is taken once by its own refresh.
+2. The viewer waits while a slow tree is re-read for its next/previous file (the refresh is forced
+   synchronously; before round 20 it had usually run in the background) - the listing it gets is
+   correct; the program's old rule ("the viewer will wait") - kept (severity 2).
+
+## Extra test phase: model-based walk, soak, twin identities (test agent G1)
+
+A test agent built four new kinds of tests (all in `probe/`, sharing `tree454_lib.ps1`; two Debug-only
+seams: op 10, a machine-readable dump of the rows, and op 11, a barrier that waits until the panel is
+idle; `contracts/probe-seam.md`):
+
+- `tree454_model.ps1` - a model-based random walk: a reference model of the tree (expansion, focus,
+  root, twins, links, deletions and creations from outside) against the program's dump after every
+  step; deterministic mode (the walk changes the disk only between steps) and live mode (changes while
+  the panel reads); a failing walk is shrunk to a minimal replay log.
+- `tree454_twinid.ps1` - twins D/d in a case-sensitive folder under a root that ignores case, with
+  readable and unreadable identities (icacls denies listing and reading attributes, measured first).
+- `tree454_soak.ps1` - 25 minutes of expand / collapse / re-root / refresh / quick search cycles,
+  sampling handles, GDI and USER objects, threads, private bytes, CRT blocks and bytes, and the median
+  expansion time.
+- `tree454_iconrace.ps1` - refreshes while the icon reader is outside its sleep section (Debug seam
+  `TC_PROBE_SLOW_SYNCROOT_QUERY` slows the sync-root query by 250 ms).
+
+Results on round 21's build: walks det seeds 2, 3 and live seeds 11, 12 PASS; det seed 1 crashed at
+step 272 (D1); twin-id 10 PASS, 7 FAIL (D2-D4); soak FAIL on handles (D5) and CRT bytes (D6). Negative
+controls failed as they should (a walk with a wrong mask model fails at step 0; the soak with `-Neg`
+fails; the twin rows V0/V1 differ from V2).
+
+1. **D1 - a crash in the icon reader (severity 7, seen once).** "Index is out of range (index = 0,
+   Count = 0)" at `Dirs->At(i)` in the overlay loop of `IconThreadThreadFBody`, during a refresh after
+   the focused folder was deleted from outside. Cause (by reading; the seam did not reproduce it in 700
+   refreshes): feature 059 leaves `ICSleepSection` around the sync-root query and re-enters it without
+   looking at `ICSleep` - a `SleepIconCacheThread()` of the panel in that window goes through at once,
+   the panel replaces `Files`/`Dirs`, and the reader goes on with them (the `IconOverlayDone` loops and
+   the first item). The defect is feature 059's; the tree's subtree watch makes the refreshes, and so
+   the window, far more frequent - fixed here: after the query the reader touches nothing of the
+   listing and goes to sleep when the panel asked for it.
+2. **D2 - a refresh moved the focus to a twin (severity 5, tree only).** Root `b` ignores case, `b\cs`
+   does not and holds `D` and `d`; the focus on `cs\D`, any refresh: the focus went to `cs\d` - the old
+   focus was looked up by the root's case rule, the first name equal by case won. Shrunk by the walk
+   from 374 to 11 steps. Fixed in `RefreshDirectory`: the exact spelling first, another spelling only
+   where the listing ignores case.
+3. **D3 - Find's Focus focused the twin's file (severity 5, also in Detailed).** The panel shows
+   `cs\D`, Find's Focus on `cs\d\foo.txt`: `D\foo.txt` got the focus - the "panel already shows that
+   folder" shortcut compared the paths by case. Fixed: the exact spelling, or another spelling with the
+   same identity; otherwise `ChangeDir`.
+4. **D4 - two spellings counted as one root when neither identity nor case rule could be read
+   (severity 5, tree only).** Listing denied on `b` and `cs`, reading attributes on `cs` and `cs\d`:
+   the case rule of `cs` reads -1, the identity of `d` cannot be read; Change Directory to `cs\d` with
+   `foo.txt` from the root `cs\D` kept `cs\D` and focused `D\foo.txt` (Detailed went to `cs\d`).
+   Review 19's rule failed closed only for a folder known to tell case (1). Fixed: a parting folder
+   whose rule is not known to ignore case (1 or -1) makes them two folders. Variant V1 (the rule reads
+   1) had passed since round 19.
+5. **D5 - one handle leaked per icon-reader cycle (severity 3, all views).** `CfGetSyncRootInfoByPath`
+   (and `...ByHandle`) leaves a kernel handle open per call - measured outside the program: +200
+   handles over 200 calls, for a folder outside a sync root (0x80070186) and on a volume without the
+   filter (0x80070001). The soak grew by 25,350 handles in 25 minutes. Fixed: each reader thread
+   remembers the answer per folder for a minute (`salsyncrootcache.h`, saltests
+   `TestSyncRootCache454`).
+6. **D6 - CRT bytes grew by about 480 B per soak cycle at a constant block count (severity 2,
+   suspected).** Not localized here; handed to the next test agent (localize, decide tree or not).
+7. **L1 - FR-015 against FR-020 (severity 1).** Backspace from a root that is a link focuses the link
+   row collapsed - FR-020 asked for the previous root expanded, FR-015 for links expanded only by an
+   action on them. The spec now says the link stays collapsed (going up is no action on it).
+
+Harness defects fixed by the agent on the way: culture-dependent number comparison in PowerShell, a
+`reg add` of an empty value that blocked the first twin run (registry restored by hand, identical),
+link pairs in the pair checks, a live-mode listing failure the watch never reports (ACL changes).
+NOT DRIVEN: twins over `\\localhost\C$` (SMB does not open either twin of a case-sensitive folder:
+`Exists` is False for both); keyboard and clipboard (the hidden desktop).
+
+## Review round 23
+
+One independent refute-first reviewer of round 22's change and the fixes of D1-D5 (the sleep protocol of
+the icon reader read through every exit and re-entry; every caller of the root rule). Nothing of
+severity 6 or more; no regression of the classic views on local disks.
+
+1. The sync-root leak was slowed, not removed: one handle per minute per busy panel (severity 2). The
+   common answer, "no sync root", is now kept for ten minutes (a sync root found, for one).
+2. A focused row below the root, deleted from outside, still went by the case-folded fallback to its
+   twin in a case-sensitive folder (as before D2; severity 3): a row below the root folds only where its
+   own folder is known to ignore case; otherwise the FR-038 sibling search decides.
+3. Find passes the folder with a trailing backslash: with D3's exact comparison the shortcut needed the
+   identity every time, and a server without file ids (WebDAV) re-read the panel and lost the selection
+   (severity 2): the same spelling is compared by `SalTreeRootsSameSpelling` (a trailing separator and
+   the volume's case do not count).
+4. On a share whose identities cannot be read, two spellings of one root now count as two roots (the
+   expansion is not carried over when the root is typed in another case; re-root instead of reveal) -
+   the accepted fail-closed direction of round 21 (severity 1-2, kept).
+
+## Verification of round 22, the test phase fixes D1-D5 and round 23
+
+- G1's tests again on the fixed build: twin-id 17 PASS, 0 FAIL, 1 NOT DRIVEN (7 FAIL before the
+  fixes - the negative control); the shrunk K1 replay PASS; walks det seeds 1, 2, 3 x 400 PASS (seed 1
+  had crashed at step 272); live seeds 11, 12 x 200 PASS; icon race (seam, 6,000 files, 150 refreshes)
+  PASS; soak 10 min, 1,113 cycles: handles +5 over cycles 100-1,100 (before: about +9,600 for the same
+  number), GDI 0, USER -3, threads -8, expansion median x0.99 - CRT bytes +483,200 (D6, open).
+- Full probe: 76 PASS, 0 not PASS. After round 23: R1, R14, R45, R46, R50, R53, R71-R74 PASS; twin-id
+  again 17 PASS. Every run: registry restored and identical.
+- `saltests`: 329,226 checks, 0 failed. Build `BUILD SUCCEEDED`.

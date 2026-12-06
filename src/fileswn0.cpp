@@ -4109,37 +4109,46 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
     }
 
     // first, we search for the old focus in the new listing (according to the case-sensitivity of the current listing)
+    // feature 454 test phase (G1 D2): the exact spelling first - a tree under a root that ignores case
+    // may show a folder that does not (twins cs\D and cs\d): the first name equal by case went to the
+    // twin; another spelling only where the listing ignores case (a rename that changed the case)
     if (!foundFocus && focusData.Name != NULL)
     {
-        if (focusIsDir)
+        CFilesArray* arr = focusIsDir ? Dirs : Files;
+        int foldedMatch = -1;
+        count = arr->Count;
+        for (i = 0; i < count; i++)
         {
-            count = Dirs->Count;
-            for (i = 0; i < count; i++)
+            CFileData* d2 = &arr->At(i);
+            if (StrCmpEx(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen) == 0)
+                break;
+            if (foldedMatch == -1 && !caseSensitive &&
+                SalNameEqualOrdinalCI(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen))
+                foldedMatch = i;
+        }
+        if (i == count && foldedMatch != -1 && IsTreeActive())
+        {
+            // review 23: a row below the root folds only where its own folder ignores case (the
+            // root's rule does not say): its twin is another item, the FR-038 sibling search decides
+            const char* sep = NULL;
+            for (int k = focusData.NameLen - 1; k >= 0 && sep == NULL; k--)
+                if (focusData.Name[k] == '\\')
+                    sep = focusData.Name + k;
+            if (sep != NULL)
             {
-                CFileData* d2 = &Dirs->At(i);
-                if (SalNameEqualOrdinalCI(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen) &&
-                    (!caseSensitive || StrCmpEx(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen) == 0))
-                {
-                    focusIndex = i;
-                    foundFocus = TRUE;
-                    break;
-                }
+                std::string dir = GetPath();
+                if (!dir.empty() && dir.back() != '\\')
+                    dir += '\\';
+                dir.append(focusData.Name, sep - focusData.Name);
+                if (SalDirCaseSensitivity(dir.c_str()) != 0)
+                    foldedMatch = -1;
             }
         }
-        else
+        int match = i < count ? i : foldedMatch;
+        if (match != -1)
         {
-            count = Files->Count;
-            for (i = 0; i < count; i++)
-            {
-                CFileData* d2 = &Files->At(i);
-                if (SalNameEqualOrdinalCI(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen) &&
-                    (!caseSensitive || StrCmpEx(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen) == 0))
-                {
-                    focusIndex = Dirs->Count + i;
-                    foundFocus = TRUE;
-                    break;
-                }
-            }
+            focusIndex = (focusIsDir ? 0 : Dirs->Count) + match;
+            foundFocus = TRUE;
         }
     }
 

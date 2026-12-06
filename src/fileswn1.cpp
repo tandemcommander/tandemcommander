@@ -636,6 +636,13 @@ unsigned IconThreadThreadFBody(void* parameter)
                         // below in this same block, which C++ forbids)
                         HANDLES(LeaveCriticalSection(&window->ICSleepSection));
                         isCloudSyncRootPath = CShellIconOverlays::IsCloudSyncRootPath(wPath);
+#ifdef _DEBUG
+                        // test seam (feature 454 test phase): a slow sync-root query, as on a share
+                        // that answers late - widens the window in which the panel may ask the
+                        // reader to sleep while it is outside ICSleepSection
+                        if (GetEnvironmentVariableW(L"TC_PROBE_SLOW_SYNCROOT_QUERY", NULL, 0) > 0)
+                            Sleep(250);
+#endif // _DEBUG
                         HANDLES(EnterCriticalSection(&window->ICSleepSection));
                     }
                 }
@@ -679,12 +686,17 @@ unsigned IconThreadThreadFBody(void* parameter)
                     else
                         TRACE_E("Unexpected situation.");
                 }
+                // feature 454 test phase (G1 D1): the panel may have asked for sleep while the reader was
+                // outside ICSleepSection (the sync-root query above): SleepIconCacheThread() then went
+                // through at once and the panel may be replacing Files/Dirs right now - touch none of
+                // them and go to sleep (the crash "Index is out of range" in the overlay loop below)
+                BOOL sleepRequested = window->ICSleep;
                 // before starting set "ReadingDone" of all icon-cache items and "IconOverlayDone" of all panel items to FALSE
                 int x;
-                if (!repeatedRound)
+                if (!repeatedRound && !sleepRequested)
                     for (x = 0; x < window->IconCache->Count; x++)
                         window->IconCache->At(x).SetReadingDone(0);
-                if (firstRound && !repeatedRound)
+                if (firstRound && !repeatedRound && !sleepRequested)
                 {
                     for (x = 0; x < window->Files->Count; x++)
                         window->Files->At(x).IconOverlayDone = 0;
@@ -710,6 +722,8 @@ unsigned IconThreadThreadFBody(void* parameter)
                 BOOL someNameSkipped = FALSE;
                 int thumbnailFlag = 0;
                 int i = 0;
+                if (sleepRequested)
+                    goto GO_SLEEP_MODE;
                 while (1)
                 {
                     BOOL callWaitForObjects = TRUE;                                                                        // optimization only - while searching for an item (takes almost no time) WaitForMultipleObjects is not called

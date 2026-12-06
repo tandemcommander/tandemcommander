@@ -297,7 +297,8 @@ the exclusion masks; the open tree follows each change.
   (with *Browser-like tab shortcuts* on, Ctrl+PgDn and Ctrl+PgUp switch tabs as everywhere; the command
   is in the view lists of the Left and Right menus and the Views button).
 - **FR-020**: Backspace and Ctrl+PgUp MUST move the focus to the parent row; on a top-level row they
-  MUST re-root one level up, with the previous root expanded and focused.
+  MUST re-root one level up, with the previous root expanded and focused (a previous root that is a
+  link or junction folder is focused and stays collapsed: FR-015 - going up is no action on it).
 - **FR-021**: Going to a path inside the root (Change Directory, hot paths, history, Find's focus,
   the directory line, drive menu) MUST expand the folders down to it and focus it without re-rooting;
   a path outside the root MUST re-root there, keep the Tree view and add a history entry; Alt+Left
