@@ -468,7 +468,7 @@ void DrawFocusRect(HDC hDC, const RECT* r, BOOL selected, BOOL editMode)
     }
 
     SelectObject(hDC, hPen);
-    SelectObject(hDC, HANDLES(GetStockObject(NULL_BRUSH)));
+    SelectObject(hDC, GetStockObject(NULL_BRUSH));
     Rectangle(hDC, r->left, r->top, r->right, r->bottom);
 }
 
@@ -1460,7 +1460,7 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                     hPen = HThumbnailFocSelPen;
             }
             SelectObject(hDC, hPen);
-            SelectObject(hDC, HANDLES(GetStockObject(NULL_BRUSH)));
+            SelectObject(hDC, GetStockObject(NULL_BRUSH));
             outerRect.bottom = innerRect.bottom;
         }
         else
@@ -1680,7 +1680,7 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
     }
     /*
   SelectObject(hDC, HInactiveNormalPen);
-  SelectObject(hDC, HANDLES(GetStockObject(NULL_BRUSH)));
+  SelectObject(hDC, GetStockObject(NULL_BRUSH));
   Rectangle(hDC, rect.left, rect.top, rect.right, rect.bottom);
 */
 }

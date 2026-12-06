@@ -561,8 +561,11 @@ static int TreeReadWaitDepth = 0;      // a CTreeReadWait is active (Esc is chec
 static BOOL TreeReadCancelled = FALSE; // Esc or Close stopped the current read (kept until the next read)
 static DWORD TreeReadLastEscCheck = 0;
 #ifdef _DEBUG
-static int TreeProbeStopReads = 0; // probe seam 9: the next reads are stopped as by Esc
-DWORD TreeProbeRefreshBoostMs = 0; // probe seam 12: added to a tree refresh's measured duration (a slow share)
+static int TreeProbeStopReads = 0;       // probe seam 9: the next reads are stopped as by Esc
+DWORD TreeProbeRefreshBoostMs = 0;       // probe seam 12: added to a tree refresh's measured duration (a slow share)
+BOOL TreeProbeForeground = FALSE;        // probe seam 14: the refresh rules take the main window for the foreground one
+DWORD TreeProbeRefreshCount[2] = {0, 0}; // probe seam (P line of op 10): refreshes done by the refresh handler, per panel
+DWORD TreeProbeRefreshMsSum[2] = {0, 0}; // ... and the milliseconds they took
 #endif
 static DWORD TreeReadStart = 0;        // when the outermost read began
 static BOOL TreeReadOwnWindow = FALSE; // the wait window is the read's own (shown after a second)
@@ -3078,6 +3081,54 @@ static void TreeProbeHex(std::string& out, const char* s, size_t len)
     }
 }
 
+// op 13: the report hook writes the CRT's heap report to this file without allocating
+static HANDLE TreeProbeHeapFile = INVALID_HANDLE_VALUE;
+static int __cdecl TreeProbeHeapHook(int reportType, char* message, int* returnValue)
+{
+    if (TreeProbeHeapFile == INVALID_HANDLE_VALUE || reportType != _CRT_WARN || message == NULL)
+        return FALSE;
+    DWORD written;
+    WriteFile(TreeProbeHeapFile, message, (DWORD)strlen(message), &written, NULL);
+    if (returnValue != NULL)
+        *returnValue = 0;
+    return TRUE;
+}
+
+#ifdef HANDLES_ENABLE
+// op 13 also writes the Debug handle monitor's table (HANDLES macros): one "HND" line per monitored
+// handle - the site that created it, its type, origin and value (the table's members are protected:
+// reached through member pointers of a class derived from it, never instantiated)
+struct TreeProbeHandlesPeek : public C__Handles
+{
+    static C_HandlesDataArray C__Handles::*Table() { return &TreeProbeHandlesPeek::Handles; }
+#ifdef MULTITHREADED_HANDLES_ENABLE
+    static CRITICAL_SECTION C__Handles::*Lock() { return &TreeProbeHandlesPeek::CriticalSection; }
+#endif
+};
+static void TreeProbeDumpHandles(HANDLE file)
+{
+#ifdef MULTITHREADED_HANDLES_ENABLE
+    CRITICAL_SECTION* lock = &(__Handles.*TreeProbeHandlesPeek::Lock());
+    EnterCriticalSection(lock);
+#endif
+    C_HandlesDataArray& table = __Handles.*TreeProbeHandlesPeek::Table();
+    char line[MAX_PATH + 200];
+    DWORD written;
+    _snprintf_s(line, _TRUNCATE, "== HANDLES %d\r\n", table.Count);
+    WriteFile(file, line, (DWORD)strlen(line), &written, NULL);
+    for (int i = 0; i < table.Count; i++)
+    {
+        C__HandlesData& d = table[i];
+        _snprintf_s(line, _TRUNCATE, "HND\t%s\t%d\t%d\t%d\t%p\r\n", d.File != NULL ? d.File : "<null>", d.Line,
+                    (int)d.Handle.Type, (int)d.Handle.Origin, d.Handle.Handle);
+        WriteFile(file, line, (DWORD)strlen(line), &written, NULL);
+    }
+#ifdef MULTITHREADED_HANDLES_ENABLE
+    LeaveCriticalSection(lock);
+#endif
+}
+#endif // HANDLES_ENABLE
+
 static const std::string& TreeProbeKeyOf(const std::string& k)
 {
     return k;
@@ -3136,6 +3187,36 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
     if (wParam == 12)
     {
         TreeProbeRefreshBoostMs = (DWORD)lParam;
+        return TRUE;
+    }
+    if (wParam == 13)
+    {
+        // the CRT debug heap's live normal and client blocks (request number, file(line), size, first
+        // bytes) written to the file TC_PROBE_HEAP_DUMP names (_CrtMemDumpAllObjectsSince(NULL) through a
+        // report hook that writes without allocating); then "heapdump <lParam>" appended to the dump file
+        WCHAR file[MAX_PATH];
+        DWORD len = GetEnvironmentVariableW(L"TC_PROBE_HEAP_DUMP", file, _countof(file));
+        if (len == 0 || len >= _countof(file))
+            return TRUE;
+        TreeProbeHeapFile = CreateFileW(file, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (TreeProbeHeapFile == INVALID_HANDLE_VALUE)
+            return TRUE;
+        _CrtSetReportHook2(_CRT_RPTHOOK_INSTALL, TreeProbeHeapHook);
+        _CrtMemDumpAllObjectsSince(NULL);
+        _CrtSetReportHook2(_CRT_RPTHOOK_REMOVE, TreeProbeHeapHook);
+#ifdef HANDLES_ENABLE
+        TreeProbeDumpHandles(TreeProbeHeapFile);
+#endif
+        CloseHandle(TreeProbeHeapFile);
+        TreeProbeHeapFile = INVALID_HANDLE_VALUE;
+        char b[64];
+        _snprintf_s(b, _TRUNCATE, "heapdump %d\r\n", (int)lParam);
+        TreeProbeAppend(b);
+        return TRUE;
+    }
+    if (wParam == 14)
+    {
+        TreeProbeForeground = lParam != 0;
         return TRUE;
     }
     if (wParam == 11)
@@ -3202,9 +3283,12 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         _CrtMemCheckpoint(&ms);
         DWORD handles = 0;
         GetProcessHandleCount(GetCurrentProcess(), &handles);
-        _snprintf_s(num, _TRUNCATE, "Q\t%d\t%Iu\t%Iu\r\nG\t%u\t%u\t%u\r\nEND\r\n", crtOk, ms.lCounts[_NORMAL_BLOCK],
+        int side = this == MainWindow->LeftPanel ? 0 : 1;
+        _snprintf_s(num, _TRUNCATE, "Q\t%d\t%Iu\t%Iu\r\nG\t%u\t%u\t%u\r\nP\t%u\t%u\t%d\t%d\t%d\r\nEND\r\n", crtOk, ms.lCounts[_NORMAL_BLOCK],
                     ms.lSizes[_NORMAL_BLOCK], GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS),
-                    GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS), handles);
+                    GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS), handles, TreeProbeRefreshCount[side],
+                    TreeProbeRefreshMsSum[side], side, this == MainWindow->GetActivePanel() ? 1 : 0,
+                    TreeRefreshTimerSet || InactiveRefreshTimerSet ? 1 : 0);
         out += num;
         TreeProbeAppend(out);
         return TRUE;

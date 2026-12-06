@@ -2047,7 +2047,7 @@ CEditWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // we will draw our own (the outer gray and the inner sunken)
         HDC hDC = HANDLES(GetDC(HWindow));
         HPEN hOldPen = (HPEN)SelectObject(hDC, BtnFacePen);
-        SelectObject(hDC, HANDLES(GetStockObject(NULL_BRUSH)));
+        SelectObject(hDC, GetStockObject(NULL_BRUSH));
         Rectangle(hDC, cr.left, cr.top, cr.right, cr.bottom);
         SelectObject(hDC, BtnShadowPen);
         MoveToEx(hDC, cr.left + 1, cr.bottom - 2, NULL);
@@ -2122,7 +2122,7 @@ CEditWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             bottomRightPen = BtnShadowPen;
         }
         SelectObject(hDC, BtnFacePen);
-        SelectObject(hDC, HANDLES(GetStockObject(NULL_BRUSH)));
+        SelectObject(hDC, GetStockObject(NULL_BRUSH));
         Rectangle(hDC, cr.right - 2 - sbWidth + 1, 3, cr.right - 3, cr.bottom - 3);
         SelectObject(hDC, leftTopPen);
         MoveToEx(hDC, cr.right - 2 - sbWidth, cr.bottom - 4, NULL);

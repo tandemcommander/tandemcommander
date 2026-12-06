@@ -508,7 +508,7 @@ CTBCustomizeDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         r.left -= imageWidth;
         if (selected && !focused)
         {
-            SelectObject(hDC, HANDLES(GetStockObject(NULL_BRUSH)));
+            SelectObject(hDC, GetStockObject(NULL_BRUSH));
             HPEN hPen = HANDLES(CreatePen(PS_SOLID, 0, ThemeSysColor(COLOR_HIGHLIGHT)));
             HPEN hOldPen = (HPEN)SelectObject(hDC, hPen);
             Rectangle(hDC, r.left, r.top, r.right, r.bottom);
