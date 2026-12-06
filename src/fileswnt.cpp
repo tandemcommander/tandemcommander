@@ -566,6 +566,107 @@ DWORD TreeProbeRefreshBoostMs = 0;       // probe seam 12: added to a tree refre
 BOOL TreeProbeForeground = FALSE;        // probe seam 14: the refresh rules take the main window for the foreground one
 DWORD TreeProbeRefreshCount[2] = {0, 0}; // probe seam (P line of op 10): refreshes done by the refresh handler, per panel
 DWORD TreeProbeRefreshMsSum[2] = {0, 0}; // ... and the milliseconds they took
+
+// probe seam 15 (test phase G3): faults injected into the tree's folder reads - the one place that lists
+// a folder for the tree (TreeReadFolderItems: an expansion, a recursive one, a reveal and the re-read of
+// the expanded folders by a refresh). The root's own listing (ReadDirectory) is never faulted
+struct CTreeProbeFault
+{
+    std::string Path;   // the folder's full path; "\*" at its end = the folder and every folder below it
+    DWORD Error;        // the read fails with it (0 = no failure, only the delays)
+    int After;          // -1 = the read fails at once; N >= 0 = the listing breaks off after N entries
+    DWORD DelayMs;      // a pause before each entry (a slow share)
+    int EscAt;          // >= 0: after this many entries the user's Esc (the next poll stops the read)
+    int Times;          // -1 = every read; N = the next N reads of a matching folder, then spent
+    DWORD FirstDelayMs; // a pause before the listing starts (a share that hangs)
+    DWORD Hits;         // reads it applied to
+};
+static std::vector<CTreeProbeFault> TreeProbeFaults;
+static DWORD TreeProbeFolderReads = 0; // every TreeReadFolderItems call (both panels)
+
+static CTreeProbeFault* TreeProbeFaultFor(const char* folder)
+{
+    for (CTreeProbeFault& f : TreeProbeFaults)
+    {
+        if (f.Times == 0)
+            continue;
+        size_t n = f.Path.size();
+        BOOL match;
+        if (n >= 2 && f.Path.compare(n - 2, 2, "\\*") == 0)
+        {
+            int bytes = 0;
+            match = SalPathHasPrefixOrdinalCI(folder, f.Path.c_str(), (int)n - 2, &bytes) &&
+                    (folder[bytes] == 0 || folder[bytes] == '\\');
+        }
+        else
+            match = SalPathEqualOrdinalCI(folder, f.Path.c_str());
+        if (match)
+        {
+            if (f.Times > 0)
+                f.Times--;
+            f.Hits++;
+            return &f;
+        }
+    }
+    return NULL;
+}
+
+// op 15: lParam 0 clears the table; 1 loads it from the file TC_PROBE_TREE_FAULTS names (UTF-8 lines
+// "path<TAB>error<TAB>after<TAB>delayMs<TAB>escAt<TAB>times<TAB>firstDelayMs"; missing fields: 0, -1,
+// 0, -1, -1, 0)
+static void TreeProbeLoadFaults(LPARAM lParam)
+{
+    TreeProbeFaults.clear();
+    if (lParam == 0)
+        return;
+    WCHAR file[MAX_PATH];
+    DWORD len = GetEnvironmentVariableW(L"TC_PROBE_TREE_FAULTS", file, _countof(file));
+    if (len == 0 || len >= _countof(file))
+        return;
+    HANDLE h = CreateFileW(file, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
+                           FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return;
+    std::string text;
+    char buf[4096];
+    DWORD read = 0;
+    while (ReadFile(h, buf, sizeof(buf), &read, NULL) && read > 0)
+        text.append(buf, read);
+    CloseHandle(h);
+    size_t pos = 0;
+    while (pos < text.size())
+    {
+        size_t eol = text.find('\n', pos);
+        if (eol == std::string::npos)
+            eol = text.size();
+        std::string line = text.substr(pos, eol - pos);
+        pos = eol + 1;
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (line.empty() || line[0] == '#')
+            continue;
+        std::vector<std::string> f;
+        size_t s = 0;
+        while (TRUE)
+        {
+            size_t t = line.find('\t', s);
+            f.push_back(line.substr(s, t == std::string::npos ? std::string::npos : t - s));
+            if (t == std::string::npos)
+                break;
+            s = t + 1;
+        }
+        CTreeProbeFault fault;
+        fault.Path = f[0];
+        fault.Error = f.size() > 1 ? (DWORD)strtoul(f[1].c_str(), NULL, 10) : 0;
+        fault.After = f.size() > 2 ? atoi(f[2].c_str()) : -1;
+        fault.DelayMs = f.size() > 3 ? (DWORD)strtoul(f[3].c_str(), NULL, 10) : 0;
+        fault.EscAt = f.size() > 4 ? atoi(f[4].c_str()) : -1;
+        fault.Times = f.size() > 5 ? atoi(f[5].c_str()) : -1;
+        fault.FirstDelayMs = f.size() > 6 ? (DWORD)strtoul(f[6].c_str(), NULL, 10) : 0;
+        fault.Hits = 0;
+        TreeProbeFaults.push_back(fault);
+    }
+}
 #endif
 static DWORD TreeReadStart = 0;        // when the outermost read began
 static BOOL TreeReadOwnWindow = FALSE; // the wait window is the read's own (shown after a second)
@@ -653,6 +754,9 @@ static BOOL TreeReadFolderItems(CFilesWindow* w, const char* rel, int relLen, CI
         *err = ERROR_FILENAME_EXCED_RANGE; // too long: never cut
         return FALSE;
     }
+#ifdef _DEBUG
+    std::string probeFolder = path; // probe seam 15: the folder's path, before "\*" is appended
+#endif
     int dirs0 = w->Dirs->Count;
     int files0 = w->Files->Count;
     size_t icons0 = iconNames != NULL ? iconNames->size() : 0;
@@ -666,6 +770,22 @@ static BOOL TreeReadFolderItems(CFilesWindow* w, const char* rel, int relLen, CI
     WIN32_FIND_DATA fd;
     char nameU8[3 * MAX_PATH + 4];
     char dosNameU8[3 * 14 + 2];
+#ifdef _DEBUG
+    // probe seam 15: the folder's path without "\*"
+    TreeProbeFolderReads++;
+    CTreeProbeFault* probeFault = TreeProbeFaults.empty() ? NULL : TreeProbeFaultFor(probeFolder.c_str());
+    DWORD probeBreakErr = NO_ERROR;
+    if (probeFault != NULL)
+    {
+        if (probeFault->FirstDelayMs > 0)
+            Sleep(probeFault->FirstDelayMs);
+        if (probeFault->After < 0 && probeFault->Error != NO_ERROR)
+        {
+            *err = probeFault->Error;
+            return FALSE;
+        }
+    }
+#endif
     HANDLE search = SalFindFirstFile(path, &fdw);
     if (search == INVALID_HANDLE_VALUE)
     {
@@ -679,6 +799,21 @@ static BOOL TreeReadFolderItems(CFilesWindow* w, const char* rel, int relLen, CI
     int seen = 0;
     do
     {
+#ifdef _DEBUG
+        if (probeFault != NULL)
+        {
+            // probe seam 15: entry 'seen' (0-based) is about to be handled
+            if (probeFault->EscAt >= 0 && seen == probeFault->EscAt)
+                TreeProbeStopReads = 1; // the user's Esc: the next poll stops the read
+            if (probeFault->After >= 0 && probeFault->Error != NO_ERROR && seen >= probeFault->After)
+            {
+                probeBreakErr = probeFault->Error; // the listing breaks off here (FindNextFile fails)
+                break;
+            }
+            if (probeFault->DelayMs > 0)
+                Sleep(probeFault->DelayMs);
+        }
+#endif
         if ((++seen & 127) == 0 && CTreeReadWait::Cancelled())
         {
             *err = ERROR_CANCELLED; // stopped by the user: nothing of the folder is shown
@@ -813,6 +948,10 @@ static BOOL TreeReadFolderItems(CFilesWindow* w, const char* rel, int relLen, CI
             iconNames->push_back(std::string(file.Name, file.NameLen));
     } while (SalFindNextFile(search, &fdw));
     DWORD endErr = ok ? GetLastError() : NO_ERROR;
+#ifdef _DEBUG
+    if (ok && probeBreakErr != NO_ERROR)
+        endErr = probeBreakErr; // probe seam 15: as a FindNextFile that failed
+#endif
     HANDLES(FindClose(search));
     if (ok && endErr != NO_ERROR && endErr != ERROR_NO_MORE_FILES)
     {
@@ -3219,6 +3358,11 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         TreeProbeForeground = lParam != 0;
         return TRUE;
     }
+    if (wParam == 15)
+    {
+        TreeProbeLoadFaults(lParam); // (test phase G3) faults in the tree's folder reads
+        return TRUE;
+    }
     if (wParam == 11)
     {
         char b[64];
@@ -3289,7 +3433,18 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS), handles, TreeProbeRefreshCount[side],
                     TreeProbeRefreshMsSum[side], side, this == MainWindow->GetActivePanel() ? 1 : 0,
                     TreeRefreshTimerSet || InactiveRefreshTimerSet ? 1 : 0);
+        // (test phase G3) "A": the tree's folder reads so far (both panels) and each fault's hits; it
+        // goes before "END" (the reader waits for that line)
         out += num;
+        out.resize(out.size() - 5);
+        _snprintf_s(num, _TRUNCATE, "A\t%u", TreeProbeFolderReads);
+        out += num;
+        for (const CTreeProbeFault& f : TreeProbeFaults)
+        {
+            _snprintf_s(num, _TRUNCATE, "\t%u", f.Hits);
+            out += num;
+        }
+        out += "\r\nEND\r\n";
         TreeProbeAppend(out);
         return TRUE;
     }
