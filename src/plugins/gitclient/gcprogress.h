@@ -111,6 +111,7 @@ public:
     std::wstring Message;      // failure: the whole message (Details, Copy)
     bool SignInButton = false; // 457: a sign-in failure of http(s): the window offers Sign In...
     std::string SignInUrl;     // ... for this server
+    std::wstring SignInText;   // 457: a sign-in failure's sentences - the headline (before Git's "fatal:" line)
     int OutcomeId = 0;         // after a cancel: IDS_PW_OUT_* (0 = none)
     bool OutcomeRestored = false; // ... and IDS_PW_OUT_RESTORED on a second line
     std::wstring OutcomeArg;
