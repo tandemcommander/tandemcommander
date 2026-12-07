@@ -572,6 +572,7 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
     args.push_back(target);
     HWND hwnd = f->HWindow;
     auto res = std::make_shared<CGcResult>();
+    auto signIn = std::make_shared<CGcSignInFailure>(); // 457
     // a cancelled clone removes the folder only when the clone created it (it did not exist)
     bool created = GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES;
     // 451: the clone's run - no tab yet (TabId 0); its window and the strip show it
@@ -599,7 +600,7 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
     f->TickRuns();
     GcAsync(
         hwnd,
-        [args, parentDir, res, crun, hwnd, leaf]()
+        [args, parentDir, res, crun, hwnd, leaf, signIn]()
         {
             CGcRun run;
             run.Args = args;
@@ -610,9 +611,11 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
             crun->Attach(run, 0);
             crun->BeginStep(0, GcCommandText(run));
             *res = GcRun(run);
+            if (!res->Ok() && !res->Cancelled)
+                *signIn = GcSignInFailure(nullptr, *res);
             crun->EndStep(0, res->Ok() ? gssDone : res->Cancelled ? gssStopped : gssFailed);
         },
-        [f, res, target, created, crun, pageSerial]()
+        [f, res, target, created, crun, pageSerial, signIn]()
         {
             if (f->CloneCancel == crun->Cancel)
                 f->CloneCancel.reset();
@@ -636,7 +639,10 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
                     crun->OutcomeArg = target;
                 }
             }
-            f->FinishRun(crun, *res, false, res->Cancelled || res->Ok() ? std::wstring() : res->Message());
+            std::wstring message = res->Cancelled || res->Ok() ? std::wstring() : res->Message();
+            if (!res->Cancelled && !res->Ok() && signIn->Is) // 457 (no Sign In: no repository yet)
+                message = signIn->Text + (message.empty() ? L"" : L"\n\n" + message);
+            f->FinishRun(crun, *res, false, message);
             if (res->Ok())
                 f->OpenPath(target, true, pageSerial); // 452: the page it was started on, if it still exists
         });

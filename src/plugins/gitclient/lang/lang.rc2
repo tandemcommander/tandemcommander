@@ -766,6 +766,7 @@ STRINGTABLE
  IDS_SI_F_BG2,                "Fetch once from the toolbar to enter it."
  IDS_SI_F_REFUSED,            "%s refused the user name and password Git sent (from %s)."
  IDS_SI_F_REFUSED2,           "The password may have changed or expired, or a token is needed instead of the password. Choose Sign In... to replace it."
+ IDS_SI_F_REFUSEDTYPED,       "%s refused the user name and password that were entered."
  IDS_SI_F_CANCELLED,          "The sign-in was cancelled."
  IDS_SI_F_UNTRUSTED,          "Git needs a password for %s, but the repository was opened safely: the Git Client does not ask for passwords or use stored ones for it."
  IDS_SI_F_UNTRUSTED2,         "Trust the repository in Repository Settings to sign in."

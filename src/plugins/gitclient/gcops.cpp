@@ -4,6 +4,7 @@
 // gcops.cpp - safety snapshots, the operation journal, Undo, drafts and the command log (gcops.h).
 
 #include "precomp.h"
+#include "gcsignin.h"
 #include "gcframe.h"
 #include "gccmds.h"
 #include "gcops.h"
@@ -457,14 +458,6 @@ CGcJobStep GcPathStep(std::vector<std::wstring> args, const std::vector<std::str
     return s;
 }
 
-static bool GcIsAuthError(const std::string& err)
-{
-    std::string e = SalGitLower(err);
-    return e.find("authentication failed") != std::string::npos || e.find("could not read username") != std::string::npos ||
-           e.find("could not read password") != std::string::npos || e.find("permission denied (publickey") != std::string::npos ||
-           e.find("terminal prompts disabled") != std::string::npos;
-}
-
 // every ref but the plug-in's own (refs/tandem/*) and the stash: what a cancelled run may have
 // changed (451, the outcome after a cancel)
 static std::map<std::string, std::string> GcReadAllRefs(const CGcRepoCtx& ctx, bool* ok)
@@ -550,7 +543,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
         CGcResult Res;
         CSalGitJournalEntry Entry;
         std::wstring SnapshotError;
-        std::string Helper;
+        CGcSignInFailure SignIn; // 457: why it could not sign in (contracts/ui.md)
         bool StashMoved = false;
         bool StashKept = false;     // the job failed with its stash (StashToken) still in the list
         std::string StashMessage;   // its message, from "Tandem Commander:" on
@@ -755,8 +748,8 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                         break;
                     }
             }
-            if (!out->Res.Ok() && !out->Res.Cancelled && GcIsAuthError(out->Res.Err))
-                out->Helper = GcReadConfigValue(ctx, L"credential.helper");
+            if (!out->Res.Ok() && !out->Res.Cancelled)
+                out->SignIn = GcSignInFailure(&ctx, out->Res);
             if (journal && !snapPaths.empty() && !out->Entry.Snapshot.empty())
             {
                 // Undo's "nothing changed since" check; with the parent folders of the paths: a file the
@@ -818,8 +811,14 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
             std::wstring message;
             if (!handled && !r.Cancelled)
             {
-                if (!out->Helper.empty() || (!r.Ok() && GcIsAuthError(r.Err)))
-                    message = GcFormatStr(IDS_E_AUTH, GcW(out->Helper.empty() ? "?" : out->Helper).c_str()) + L"\n\n" + r.Message();
+                if (!r.Ok() && out->SignIn.Is)
+                {
+                    // 457 (FR-001 - FR-004): what happened, in words, then Git's own message
+                    std::wstring git = r.Message();
+                    message = out->SignIn.Text + (git.empty() ? L"" : L"\n\n" + git);
+                    run->SignInUrl = out->SignIn.Button ? out->SignIn.Url : std::string();
+                    run->SignInButton = out->SignIn.Button;
+                }
                 else if (!r.Ok())
                     message = !out->SnapshotError.empty() ? out->SnapshotError : r.Message();
             }

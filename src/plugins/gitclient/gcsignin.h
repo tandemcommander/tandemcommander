@@ -10,6 +10,7 @@
 
 class CGcFrame;
 class CGcForm;
+struct CGcRepoCtx;
 
 // the name of where a helper keeps passwords (contracts/ui.md, storage names)
 std::wstring GcStorageName(const CSalGitCredHelper& h);
@@ -26,6 +27,19 @@ void GcSignInWindowDestroyed(HWND frame);
 void GcSignInFreeMessage(LPARAM lParam);
 
 #define GC_TIMER_SIGNIN 13
+
+// --- why a run failed to sign in (contracts/ui.md, failure texts) ---
+
+struct CGcSignInFailure
+{
+    bool Is = false;    // a sign-in failure (the text comes before Git's own message)
+    std::wstring Text;  // its sentences
+    std::string Url;    // the server's URL Git named ("" = none)
+    bool Button = false; // the failure view offers Sign In... (http(s), a repository that is trusted)
+};
+
+// a worker's thread (it may run "git config"): 'ctx' NULL = no repository yet (a clone)
+CGcSignInFailure GcSignInFailure(const CGcRepoCtx* ctx, const CGcResult& r);
 
 // --- the Sign-In dialog of a repository (Repository Settings, the menu, a failure's button) ---
 
