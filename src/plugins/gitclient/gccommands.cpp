@@ -2009,9 +2009,25 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         }
         if (ref.empty())
             return;
-        // 455 G8: text typed in the Checkout dialog that is no listed ref (a commit id, "HEAD~2"):
-        // the commit it names, detached; else Git's own message (449 did nothing at all)
+        // 455 G8: text typed in the Checkout dialog that is no listed ref: a branch, remote-tracking
+        // branch or tag of that name first (the list may predate a refresh - "main" is never a
+        // detached checkout), else the commit it names (a commit id, "HEAD~2"), detached; else
+        // Git's own message (449 did nothing at all)
         {
+            int tabId = repo->Id;
+            for (const std::string& full : SalGitTypedRefCandidates(ref))
+            {
+                CGcResult sr = GcRunPumped(repo->Ctx().Make({L"show-ref", L"--verify", L"--quiet", GcW(full)})); // 455 P7
+                repo = TabById(tabId);
+                if (repo == nullptr)
+                    return; // (closed during the read)
+                if (sr.Ok())
+                {
+                    CtxRef = full;
+                    OnCommand(CM_CHECKOUTREF, NULL, 0);
+                    return;
+                }
+            }
             CGcResult rv = GcRunPumped(repo->Ctx().Make({L"rev-parse", L"--verify", L"--end-of-options", GcW(ref + "^{commit}")})); // 455 P7
             std::string oid = SalGitTrimEol(rv.Out);
             if (!rv.Ok() || !SalGitIsHexOid(oid))

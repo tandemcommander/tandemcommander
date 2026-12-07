@@ -1340,6 +1340,23 @@ inline bool SalGitRemoteBranchFromTracking(const std::string& tracking, const st
     return true;
 }
 
+// G8 (review of the 449 regression probe I4): text typed in the Checkout dialog that is no row
+// of its list (the list was read before a refresh) may still name a ref: the full names to look
+// for, in the order `git switch` / `git checkout` take a name - a local branch, a remote-tracking
+// branch, a tag. Only after none exists is the text a commit (detached). Empty for text that
+// cannot be a ref name's tail (a revision expression such as "HEAD~2" or "a^", a leading '-').
+inline std::vector<std::string> SalGitTypedRefCandidates(const std::string& typed)
+{
+    std::vector<std::string> out;
+    if (typed.empty() || typed[0] == '-' || typed.find_first_of("~^:?*[\\ ") != std::string::npos ||
+        typed.find("..") != std::string::npos || typed.find("@{") != std::string::npos || typed.compare(0, 5, "refs/") == 0)
+        return out;
+    out.push_back("refs/heads/" + typed);
+    out.push_back("refs/remotes/" + typed);
+    out.push_back("refs/tags/" + typed);
+    return out;
+}
+
 // H1: the top level of the work tree in the spelling a folder was opened from (a mapped drive,
 // SUBST, a junction): the folder minus Git's `rev-parse --show-prefix` ("sub/dir/"); "" when the
 // folder does not end with the prefix
