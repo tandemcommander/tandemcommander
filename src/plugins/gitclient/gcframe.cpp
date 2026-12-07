@@ -387,13 +387,28 @@ CGcTabRepo* CGcFrame::TabById(int id)
 }
 
 // 455 T1: a follow-up of an operation (a question, its next job) shows its own tab first
-CGcTabRepo* CGcFrame::ActivateTabById(int id)
+void CGcFrame::WhenNoModal(std::function<void()> fn)
+{
+    if (GcModalDepth == 0)
+    {
+        fn();
+        return;
+    }
+    HeldCalls.push_back(std::move(fn));
+    SetTimer(HWindow, 10, 200, NULL);
+}
+
+CGcTabRepo* CGcFrame::ActivateTabById(int id, bool mustBeActive)
 {
     for (int i = 0; i < (int)Tabs.size(); i++)
         if (Tabs[i]->Id == id)
         {
             if (i != Active)
+            {
+                if (GcModalDepth > 0)
+                    return mustBeActive ? nullptr : Tabs[i].get(); // (the tab under the question stays)
                 ActivateTab(i);
+            }
             return Tabs[i].get();
         }
     return nullptr;
@@ -2505,11 +2520,15 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
                 held.swap(HeldPaths);
                 std::vector<std::pair<unsigned, std::wstring>> notRepo;
                 notRepo.swap(HeldNotRepo);
+                std::vector<std::function<void()>> calls;
+                calls.swap(HeldCalls);
                 for (auto& n : notRepo) // 452: "not a repository" results held under a box
                     if (SalGitNotRepoAction(false, n.first, Page.Exists, Page.Serial) != sgnrSilent)
                         ShowPage(&n.second);
                 for (auto& h : held)
                     OpenPath(h.second, h.first);
+                for (auto& c : calls) // (a call may open a box: what it holds waits for the next tick)
+                    c();
             }
         }
         else if (wParam == 11) // a close waits for a menu or a box to end (WM_CLOSE)

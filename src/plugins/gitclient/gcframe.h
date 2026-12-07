@@ -492,8 +492,14 @@ public:
                  const std::wstring& name = std::wstring());
     void EndOp(CGcTabRepo* repo);
     CGcTabRepo* TabById(int id);
-    // 455 T1: activates the tab with this id (when it is not the shown one); the tab or nullptr
-    CGcTabRepo* ActivateTabById(int id);
+    // 455 T1: activates the tab with this id (the tab of a follow-up question): the tab or nullptr;
+    // never switched under an open question or box of this thread (review of 455, M1: a command
+    // waiting in its question would then run in the other tab) - the tab is returned without the
+    // switch, or nullptr with mustBeActive
+    CGcTabRepo* ActivateTabById(int id, bool mustBeActive = false);
+    // 455 (review M1): runs 'fn' now, or once no question or box of this thread is open (work that
+    // makes another tab the active one, like WM_GC_OPENPATH)
+    void WhenNoModal(std::function<void()> fn);
     int Box(const std::wstring& text, UINT type);
     void ShowDiff(const CGcFileItem& file, int kind, const std::string& a, const std::string& b);
     std::wstring AbsPath(const std::string& relU8) const;
@@ -547,6 +553,7 @@ public:
     bool ClosePending = false;
     std::vector<std::pair<bool, std::wstring>> HeldPaths;       // WM_GC_OPENPATH while a box was open (interactive, path)
     std::vector<std::pair<unsigned, std::wstring>> HeldNotRepo; // 452: "not a repository" results while a box was open (serial, folder)
+    std::vector<std::function<void()>> HeldCalls;               // 455 (review M1): work that switches the tab, while a box was open
     bool Unattended = false;
     int NextTabId = 1;
     std::shared_ptr<CGcCancel> CloneCancel; // a clone running (it has no tab yet; CloneRun->Cancel)

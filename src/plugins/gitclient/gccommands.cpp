@@ -1096,9 +1096,10 @@ static std::function<bool(const CGcResult&)> GcPushAfter(CGcFrame* f, int id, CG
         }
         if (b == IDOK)
             GcPostLater(f, [f, id]()
-                        {
-                if (f->ActivateTabById(id) != nullptr)
-                    f->OnCommand(CM_PULL, NULL, 0); });
+                        { f->WhenNoModal([f, id]()
+                                         {
+                    if (f->ActivateTabById(id, true) != nullptr) // (CM_PULL takes the active tab)
+                        f->OnCommand(CM_PULL, NULL, 0); }); });
         else if (b == 100)
             GcPostLater(f, [f, id, r]()
                         {
@@ -2019,8 +2020,8 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             {
                 CGcResult sr = GcRunPumped(repo->Ctx().Make({L"show-ref", L"--verify", L"--quiet", GcW(full)})); // 455 P7
                 repo = TabById(tabId);
-                if (repo == nullptr)
-                    return; // (closed during the read)
+                if (repo == nullptr || repo != Repo())
+                    return; // (closed or no longer shown after the read: CM_CHECKOUTREF takes the active tab)
                 if (sr.Ok())
                 {
                     CtxRef = full;
@@ -2506,7 +2507,9 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                     job.SnapshotPathsFn = [oid](const CGcRepoCtx& c)
                     { return GcPathsLostByReset(c, oid); };
                 CGcJobStep s;
-                s.Args = {L"reset", modes[mode], GcW(oid)};
+                // 455 D1/D2 (review): a submodule's own changes are never thrown away by the
+                // parent's reset, also with submodule.recurse=true (the snapshot leaves them out)
+                s.Args = {L"reset", L"--no-recurse-submodules", modes[mode], GcW(oid)};
                 job.Steps.push_back(s);
                 GcRunJob(this, job);
             });
@@ -3118,7 +3121,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         job.OpId = IDS_OP_RESOLVE;
         job.Op = "resolve";
         job.SnapshotPaths = GcPathsOf(files);
-        job.Steps.push_back(GcPathStep({L"checkout", ours ? L"--ours" : L"--theirs"}, GcPathsOf(files)));
+        job.Steps.push_back(GcPathStep({L"checkout", L"--no-recurse-submodules", ours ? L"--ours" : L"--theirs"}, GcPathsOf(files)));
         job.Steps.push_back(GcPathStep({L"add"}, GcPathsOf(files)));
         GcRunJob(this, job);
         return;
@@ -3132,7 +3135,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         job.OpId = IDS_OP_RESOLVE;
         job.SnapshotPaths = GcPathsOf(files);
         job.Op = "resolve";
-        job.Steps.push_back(GcPathStep({L"checkout", L"-m"}, GcPathsOf(files)));
+        job.Steps.push_back(GcPathStep({L"checkout", L"--no-recurse-submodules", L"-m"}, GcPathsOf(files)));
         GcRunJob(this, job);
         return;
     }

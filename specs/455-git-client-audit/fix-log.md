@@ -239,3 +239,41 @@ Run 1:
 Run 2 (after the fixes): no CRITICAL or HIGH. Coverage: every FR-S1..H6 maps to a task and a
 test; FR-X1 to T047-T049. Constitution: no conflict (plug-in only, ABI unchanged, no new
 network use).
+
+## Review
+
+### Round 1 (independent refute-first agent, 2026-12-07)
+
+Reviewed `git diff main...455-git-client-audit` at `b87ee95b`, replays with Git 2.51.1 in its own
+fixtures (`%TEMP%\rv455`), saltests 647,423 / 0 failed, no edits in the tree (`git status` clean
+afterwards). Confirmed as holding: S1/S2 (gitlinks by `ls-files -s`, nested submodules, reparse
+points and caps as findings, `protocol.ext.allow=never`), S3, O5 (`-z` records replayed), G1, P2,
+T1 for the listed follow-ups, D5, D10, D1/D2 for Discard and Remove.
+
+| Id | Sev | Finding | Done |
+|---|---|---|---|
+| MUST M1 | 7 | 455 made the follow-ups of a checkout, pull, push, forced branch delete and reset switch to their own tab (`ActivateTabById`) - also when they run inside another question of the window (its dialog loop, the P7 wait `GcPumped`). A Discard (Merge, Rebase, ...) waiting in its question in tab B then ran in tab A, the tab the follow-up switched to. | `ActivateTabById` never switches while `GcModalDepth > 0` (the follow-up's question is asked over the shown tab; its job carries its own `TabId` already); the Pull button of the rejected-push question (it starts `CM_PULL`, which takes the active tab) waits with the new `WhenNoModal` (held like `WM_GC_OPENPATH`, timer 10) and needs the tab active (`mustBeActive`); the typed-name Checkout path re-runs `CM_CHECKOUTREF` only when its tab is still the shown one. Probe `M1-MODALTAB` |
+| MUST M2 | 6 | D9's gate refused the whole Undo when an index tree was missing - but `write-tree` always fails on an unmerged index, so Undo of every Resolve (Use Mine / Theirs, merge `-m`) and of Discard / Remove / Reset during a conflict was refused, against the texts that promise Undo. | The gate (`SalGitUndoIndexGate(op, before, after, hasSnapshot)`) refuses only an undo that is nothing but its index part (stage, unstage, stop tracking); discard / remove / resolve with a file snapshot and reset are offered; the index part itself (`indexBack`) runs only with both trees (`SalGitUndoIndexPart`) - never `read-tree` over an index nobody checked. saltests rewritten (the old check at `git455_tests.inc:177` asserted the defect); probe `M2-RESOLVEUNDO` |
+| MUST M3 | 6 | Reset Hard ran `reset --hard <oid>` without `--no-recurse-submodules`: with `submodule.recurse=true` the submodule's uncommitted work was thrown away (the snapshot leaves submodules out on purpose) - against D1/D2 of the spec. Use Mine / Theirs (`checkout --ours/--theirs`) and the merge `checkout -m` lacked the flag too. | `--no-recurse-submodules` on the reset, both checkouts and the undo's `reset --soft/--keep`. Probe `M3-RESETSUB` |
+| SHOULD S-1 | 2 | P7: the ownership dialog's `config --add` and `config --global --get-all safe.directory` still run on the window's thread (only the discovery moved to a worker). | Inbox: `git-client-ownership-question-and-unload-still-wait-on-git` (severity 2; not data or security - the maintainer's rule sends severity 1-3 to the Inbox) |
+| NOTE P6 | 2 | A normal unload waits up to 10 s for a background fetch (`GcWorkersStop(10000, FALSE)`) where it cancelled before. | Inbox, in the same item as S-1 |
+| NOTE S1 edge | 2 | For an untrusted repository whose submodule the scan could not resolve, only the status read passes `--ignore-submodules=dirty`; `diff --name-only HEAD` (Reset's lost paths) and the diff window still enter it (its programs were never read, so not neutralized). | Fixed (security-relevant, cheap): every scan marker adds `diff.ignoreSubmodules=dirty` to the neutralizing values (`SalGitNeutralizeArgs`); replayed with `GIT_TRACE`: `git diff --name-only HEAD` with a dirty submodule starts 1 process in it by default, 0 with the value; saltests |
+
+Not done from M1's proposal: giving every command a `TabId` at its start. With the switch held
+under a question no command's question can change the shown tab any more, and `GcPumped`
+dispatches no input (`QS_POSTMESSAGE | QS_PAINT | QS_TIMER` only), so the person cannot switch
+either; recorded, not built.
+
+Checks after the fixes: `build.cmd` BUILD SUCCEEDED; saltests 647,427 checks, 0 failed.
+
+Proof of round 1's fixes - probe `probe/probe455_f.ps1` (rows M1-MODALTAB, M2-RESOLVEUNDO,
+M3-RESETSUB; hidden desktop, registry restored identical):
+
+| Build | Result | File |
+|---|---|---|
+| the 455 tree before these fixes (`b87ee95b` plug-in in a copy of the Debug tree) | 3 FAIL: Discard ran in A (A's `a.txt` lost, B's kept), Undo answered "There is no operation to undo.", `sub\a.txt` lost its line | `probe/result_negative_f.txt` |
+| after (final build, with the S1-edge change) | 0 FAIL | `probe/result_after_f.txt` |
+
+Regression on the final build: parts A and B of the 455 probe again - 0 FAIL each
+(`probe/result_after_review1_a.txt`, `_b.txt`; T1-FORCEPUSH and T1-DIVERGED still show the
+question in its own tab when no other question is open). saltests 647,430 checks, 0 failed.
