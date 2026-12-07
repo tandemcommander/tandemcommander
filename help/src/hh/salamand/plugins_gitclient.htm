@@ -69,9 +69,28 @@ fast-forward runs without a question and, when the branches have diverged, the w
 whether to merge or rebase and remembers the answer for the repository. A push the remote
 refused because it has new commits is explained and offers <i>Pull</i>. A force push always
 uses a lease bound to the remote commit the window last saw, after a question that lists the
-commits the remote branch loses; it is never offered for a protected branch. Credentials are
-asked for by Git's credential helper (for example Git Credential Manager), never by the
-plugin, which stores no passwords.</p>
+commits the remote branch loses; it is never offered for a protected branch.</p>
+
+<h4>Signing In</h4>
+<p>When Git needs a user name, a password or token, an SSH key's passphrase, or your decision
+to trust an SSH server's key, the Git window asks in its own dialog that names the server and
+the tab. A credential helper of your Git configuration (for example Git Credential Manager or
+Windows Credential Manager) still answers first when it keeps the password; Git Credential
+Manager may show its own window. <i>Remember it in the Git Client's store</i> keeps the password
+for the next time (see <a href="configuration_gitclient.htm">Git Client Configuration</a>,
+<i>Passwords</i>). <i>Cancel</i> stops the operation with <i>The sign-in was cancelled.</i> A
+background fetch never asks.</p>
+<p>When a sign-in fails, the failure says why in words: no password was known, the server
+refused the one Git sent (and where it came from), the sign-in was cancelled, the SSH key or
+the server's key was not accepted. For a remote reached over http or https the failure offers
+<i>Sign In...</i>.</p>
+<p><i>Repository/Sign-In...</i> (also in <i>Repository Settings</i>) shows, for each remote,
+which credential helpers Git uses and from which configuration file, whether a password is
+stored for it, and offers <i>Enter Password</i> / <i>Replace Password</i>, <i>Remove
+Password</i> (through Git's own helper, or the Git Client's store when Git keeps no passwords)
+and <i>Use Git Credential Manager</i>, which sets <code>credential.helper</code> after a
+confirmation naming the file and the lines it replaces. For a repository opened safely the
+buttons are disabled: its commands use no password.</p>
 
 <h4>Branches, Merging and Conflicts</h4>
 <p>The commit context menu of History offers <i>Checkout</i>, <i>Branch</i>, <i>Tag</i>,
@@ -127,7 +146,8 @@ refused.</p>
 
 <h4>Remarks</h4>
 <p>The window's <i>Help</i> menu opens the command log (every Git command the window ran, with
-its output; passwords in addresses are hidden) and the Git and Git LFS documentation on
+its output; passwords in addresses are hidden, and the output of the commands that pass a
+password to Git is not kept) and the Git and Git LFS documentation on
 git-scm.com and git-lfs.com. The plugin sends nothing over the network itself: Git connects to
 the remotes when you fetch, pull, push or clone, or, when you turn it on, in the background
 fetch.</p>

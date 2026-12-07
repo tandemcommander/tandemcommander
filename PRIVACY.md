@@ -170,6 +170,36 @@ only with *Save history* on, deleted by *Clear History*) and a journal of the la
 operations it ran there (`journal.log`: the operation, when, the commits, branches and file
 counts it changed and, for a commit, the first line of its message), which *Undo* uses.
 
+The Git Client keeps a password only when you ask for it: *Remember it in the Git Client's
+store* in its sign-in question, an entry you add or edit on its **Options → Passwords** page, or
+*Enter Password* in its **Sign-In** dialog when Git keeps no passwords for that server; with
+*Use the Git Client's own store* chosen on the Passwords page, also the passwords Git confirms
+after a successful sign-in. It keeps them in
+`%LOCALAPPDATA%\Tandem Commander\Git Client\credentials.dat`: for each, the server's protocol
+and host (and the path, when Git sends one), the user name, the password or token, when it was
+stored and last used, and whether the server refused it. The file is encrypted with Windows data
+protection (DPAPI) for your Windows account: other Windows users, other computers and copies of
+the file cannot read it, but programs that run under your own account can, as with Windows
+Credential Manager. A password the server refused is marked, not deleted. A store file the plugin
+cannot read is kept as it is; *Start a New Store* renames it (its name then ends
+`.unreadable-` and the date and time) and never deletes it. The plugin keeps no password for a
+server reached over unencrypted `http` (other than this computer). Entries are removed with
+*Delete* or *Delete All* on the Passwords page or *Remove Password* in the Sign-In dialog.
+
+To ask you for a user name, a password, an SSH key's passphrase or whether to trust an SSH
+server's key, the plugin gives the Git processes it starts its own small program
+(`tcgitaskpass.exe`, next to the plugin) as their askpass program and as one more credential
+helper - through those processes' environment (`GIT_ASKPASS`, `SSH_ASKPASS`,
+`TC_GITCLIENT_ASKPASS`) and command-line options; your Git configuration is not changed, and an
+askpass program of your own keeps priority. That program reaches the plugin over a local named
+pipe that only your Windows account can open and that refuses connections from other computers,
+with a new random key for each Git command; nothing of it goes over the network. A password you
+type there is held in memory only while Git needs it. With *Use Git's own setup* (the default),
+Git also offers a password that worked to the credential helpers of your Git configuration
+(for example Git Credential Manager or Windows Credential Manager), which may keep it, as when
+you run Git yourself. If you trust an SSH server's key, SSH adds it to its own `known_hosts` file
+in your profile, as when you answer it in a terminal.
+
 Inside each repository, before an operation that throws away uncommitted changes (Discard,
 Reset Hard, Skip, Abort and similar), it keeps a safety snapshot of those files as Git
 references under `refs/tandem/safety/` (in the repository's own `.git` folder; Git never pushes
@@ -179,7 +209,12 @@ deleted, except the last ones the options keep.
 Some commands write where you ask them to: *Identity* writes `user.name` and `user.email` into
 the repository's Git configuration or, when you choose *for all repositories*, into your global
 Git configuration (`.gitconfig` in your profile); *Trust this folder* adds a `safe.directory`
-line to your global Git configuration; *Ignore* adds a line to `.gitignore` or
+line to your global Git configuration; in the **Sign-In** dialog, *Enter Password* and *Remove
+Password* pass the password to Git (`git credential approve` / `reject`), which stores or
+removes it with the credential helper of your Git configuration (for example Windows Credential
+Manager, or a plain-text file for the `store` helper), and *Use Git Credential Manager* writes
+`credential.helper = manager` into your global Git configuration or the repository's, as you
+choose, after a confirmation that names the file and the lines it replaces; *Ignore* adds a line to `.gitignore` or
 `.git\info\exclude`; *Git LFS: Install* runs `git lfs install`, which writes Git LFS's filter
 settings into the configuration you choose. To view or compare a version of a file, the plugin
 writes a temporary copy into `%TEMP%\TandemGitClient`.
@@ -301,6 +336,9 @@ password* is turned off); the connection still uses it.
 
 Passwords for network drives are entered in a Windows dialog and are saved
 only if you choose so there, by Windows.
+
+The Git Client's passwords are not protected by the Master Password: they are encrypted with
+Windows data protection for your Windows account (see *Git Client*).
 
 ## When the program uses the network
 
@@ -444,11 +482,12 @@ you do:
   applying a stash - can also download from the remote: in a repository that uses Git LFS, the
   large files it needs, and in a partial clone, the file contents not yet downloaded, as the same
   Git command does when you run it yourself. Names and passwords for those servers are
-  handled by Git and its credential helper (for example Git Credential Manager); the plugin
-  stores none and refuses a remote address with a password written in it. With *Fetch the
+  sent to them by Git; where they are kept is described in *Git Client* above. The plugin
+  refuses a remote address with a password written in it. With *Fetch the
   remotes in the background* turned on (off by default, **Options → Remotes** of the plugin), it
   runs `git fetch` every few minutes, as you set, for each open repository that has remotes and
-  that you did not open safely; such a fetch never asks for a name or password and changes
+  that you did not open safely; such a fetch never asks for a name or password (it uses one only if the Git Client's store
+  or a credential helper of your Git configuration already keeps it) and changes
   only the remote branches (and adds the tags they bring), never your own branches or files. The plugin's help links open the
   documentation of Git (git-scm.com) and of Git LFS (git-lfs.com) in your web browser when you
   click them; both belong to third parties.
@@ -519,8 +558,10 @@ same program, with these differences in what it stores:
   (`settings\Backups`), the default place for exported configurations, the
   PictView wallpaper picture (`settings\PictView_Wallpaper.bmp`) and the
   background PictView remembers (`settings\PictView wallpaper.ini`, instead
-  of the three `Prev...` values), and the Git Client's commit drafts, recent messages and
-  journals (`settings\Git Client`). *Set as Wallpaper* still changes the
+  of the three `Prev...` values), and the Git Client's commit drafts, recent messages,
+  journals and password store (`settings\Git Client`; the store, `credentials.dat`, can be
+  read only by the Windows account on the computer where it was saved: elsewhere it cannot be
+  read, and the passwords must be entered again). *Set as Wallpaper* still changes the
   Windows desktop background, as you asked; while the picture is on a drive
   that is removed, Windows cannot show it. *Options → Import Configuration*
   keeps a copy of the file you choose as `settings\import.reg` until the next
@@ -543,8 +584,9 @@ same program, with these differences in what it stores:
 - **No Explorer integration and no jump list**: the program registers no
   shell extension and creates no taskbar jump list.
 - **Git's own files are Git's**: the Git Client's safety snapshots stay inside each
-  repository, and what Git writes (your global Git configuration, its credential helper) is
-  where Git keeps it, outside the portable folder.
+  repository, and what Git writes (your global Git configuration, its credential helper and the
+  passwords that helper keeps, SSH's `known_hosts`) is where Git keeps it, outside the portable
+  folder.
 
 Windows itself, as for any program you run, can record that the program ran
 (for example its list of recently used programs and its prefetch files). When
@@ -573,8 +615,9 @@ entry. It leaves in place:
 
 - your settings, history and saved passwords
   (`HKEY_CURRENT_USER\Software\Tandem Commander`);
-- crash reports, viewer engine data, a PictView wallpaper picture and a
-  downloaded update (`%LOCALAPPDATA%\Tandem Commander`);
+- crash reports, viewer engine data, a PictView wallpaper picture, a
+  downloaded update and the Git Client's files, its password store included
+  (`%LOCALAPPDATA%\Tandem Commander`);
 - the three `Prev...` values PictView writes in
   `HKEY_CURRENT_USER\Control Panel\Desktop` (see *Desktop wallpaper*);
 - the folder `%APPDATA%\Tandem Commander`, which the program uses as the
