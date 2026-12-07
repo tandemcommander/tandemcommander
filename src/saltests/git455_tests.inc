@@ -381,6 +381,20 @@ static void TestGitOps455()
     CHECK(!SalGitRemoteBranchFromTracking("refs/remotes/o/x", {}, &ref));
     CHECK(SalGitRemoteBranchFromTracking("refs/remotes/o/x", {"^refs/heads/x", "+refs/heads/*:refs/remotes/o/*"}, &ref) &&
           ref == "refs/heads/x");
+
+    // G8: a typed name is looked up as a branch first - "main" is never a detached checkout
+    std::vector<std::string> c = SalGitTypedRefCandidates("main");
+    CHECK(c.size() == 3 && c[0] == "refs/heads/main" && c[1] == "refs/remotes/main" && c[2] == "refs/tags/main");
+    c = SalGitTypedRefCandidates("origin/feat/x");
+    CHECK(c.size() == 3 && c[0] == "refs/heads/origin/feat/x" && c[1] == "refs/remotes/origin/feat/x");
+    CHECK(SalGitTypedRefCandidates("HEAD~2").empty());
+    CHECK(SalGitTypedRefCandidates("main^").empty());
+    CHECK(SalGitTypedRefCandidates("a..b").empty());
+    CHECK(SalGitTypedRefCandidates("main@{1}").empty());
+    CHECK(SalGitTypedRefCandidates("-f").empty());
+    CHECK(SalGitTypedRefCandidates("").empty());
+    CHECK(SalGitTypedRefCandidates("refs/heads/x").empty());
+    CHECK(SalGitTypedRefCandidates("v1:path").empty());
 }
 
 // ---------------------------------------------------------------------------- US7 integration
