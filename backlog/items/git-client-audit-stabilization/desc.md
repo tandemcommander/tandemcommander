@@ -1,16 +1,16 @@
 ---
 title: Git Client audit: security holes, data loss, hangs and wrong-tab actions
 type: bug
-status: open
+status: in-progress
 severity: 9
 area: git-client
 source: review:449
 who: agent
 created: 2026-12-07
 updated: 2026-12-07
-verified: -
+verified: 2026-12-07 e71249a0
 effort: L
-feature: -
+feature: 455
 related: []
 depends-on: []
 reason: -
@@ -218,3 +218,5 @@ failures show Git's own error text. The probes of 449 (I1-I4), 451 and 452 and t
 
 - 2026-12-07 — created (source review:449)
 - 2026-12-07 — moved to Next position 1: maintainer asked to fix the audit findings now; maintainer 2026-12-07
+- 2026-12-07 — verified at e71249a0: still present at e71249a0: S1 S2 D1 D5 G2 replayed with git 2.51.1 (markers ran, MERGE_HEAD dropped, submodule work lost, tag pulled), O1 T1 by code
+- 2026-12-07 — run started, feature 455
