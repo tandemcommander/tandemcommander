@@ -24,9 +24,11 @@ Measured at 2fb59501 (audit of everything the default build ships, see `fix-log.
 - the Code Viewer's regular-expression engine is the WebAssembly build of vscode-oniguruma 1.7.0
   (byte-identical), MIT (Microsoft) with Oniguruma (BSD-2-Clause, K.Kosako, whose licence requires
   the notice with binaries) - neither is named;
-- compiled into shipped binaries but not named: WIL (MIT), Michael B. Allen's diff (MIT), Info-ZIP
+- compiled into shipped binaries but not named: Michael B. Allen's diff (MIT), Info-ZIP
   code in the ZIP plug-in (its licence requires its text with binaries), the Anti-Grain Geometry
-  portion of nanosvg, WTL 10 (MS-PL) in the Portables plug-in;
+  portion of nanosvg, WTL 10 (MS-PL) in the Portables plug-in (WIL, first listed here, was measured
+  during the implementation as not shipped: only the trace server `src/tserver`, which no package
+  carries, includes it - fix-log M5);
 - the libssh2 entry lists fewer copyright holders than libssh2's own notice;
 - entries for parts that are not in the packages: cmark-gfm and github-markdown-css (their plug-in
   was removed by feature 007), the Multimedia Viewer, CHMLIB and UnRAR plug-ins (built off), and
@@ -112,7 +114,7 @@ parts that are not.
 
 **Acceptance Scenarios**:
 
-1. **Given** the notice, **When** it is read, **Then** it has entries for WIL, Michael B. Allen's
+1. **Given** the notice, **When** it is read, **Then** it has entries for Michael B. Allen's
    diff, the Info-ZIP code, the Anti-Grain Geometry portion of nanosvg and WTL; the libssh2 entry
    refers to libssh2's full notice; it is titled for Tandem Commander.
 2. **Given** cmark-gfm and github-markdown-css, **When** the notice is read, **Then** they are not
@@ -165,7 +167,7 @@ block, a dangling reference, a changed engine): each fails with a message naming
   to a source-tree path as the place of a licence text.
 - **FR-004**: `doc\third_party.txt` MUST have an entry for every third-party part compiled into or
   shipped with a binary of the default build, with its licence and the copyright lines its
-  licence requires (WIL, Michael B. Allen's diff, Info-ZIP code, the AGG portion of nanosvg, WTL,
+  licence requires (Michael B. Allen's diff, Info-ZIP code, the AGG portion of nanosvg, WTL,
   Oniguruma and vscode-oniguruma added).
 - **FR-005**: Entries for code that is no longer in the tree MUST be removed; entries for code in
   the tree but not built MUST be in a section that says so; the OpenSSL entry MUST say no OpenSSL
