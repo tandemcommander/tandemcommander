@@ -391,7 +391,7 @@ STRINGTABLE
  IDS_E_PUSHREFUSED,      "The remote refused it: %s."
  IDS_I_SUBMODULESKIPPED, "Submodules were left out; discard changes inside a submodule from its own repository:\n%s"
  IDS_E_REMOVESUBMODULE,  "A submodule cannot be removed here; open it as a repository or remove it with Git:\n%s"
- IDS_DF_REFUSE_CONTEXT,  "Lines and hunks can be staged, unstaged or discarded only with at least one line of context (Options > Diff > Context lines)."
+ IDS_DF_REFUSE_CONTEXT,  "Lines and hunks can be staged, unstaged or discarded only with at least one line of context (the diff window's Options > Lines of Context)."
  IDS_DF_REFUSE_RENAME,   "Lines and hunks of a renamed or copied file cannot be staged, unstaged or discarded one by one. Stage or unstage the whole file."
  IDS_DF_REFUSE_COMBINED, "This file has a conflict. Resolve the conflict to stage its lines."
  IDS_E_UNDO_UNSAFE,      "The index before or after this operation could not be recorded, so it cannot be undone safely."
