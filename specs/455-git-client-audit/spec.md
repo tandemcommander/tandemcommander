@@ -313,14 +313,20 @@ recent list holds one entry per path.
 - **FR-D8**: Partial operations on a renamed or copied file's diff MUST be refused with a
   message.
 - **FR-D9**: Undo of an index operation MUST refuse when the index before or after the
-  operation was not recorded.
+  operation was not recorded and the undo is nothing but its index part (stage, unstage, stop
+  tracking); an undo that also brings files back from its snapshot (discard, remove, resolve,
+  reset) runs without its index part - never a `read-tree` over an index nobody checked
+  (amended after review round 1, M2: `write-tree` always fails on an unmerged index, so the first
+  form removed Undo of every resolve).
 - **FR-D10**: Undo of a checkout MUST name the old branch as a branch only (never a path).
 
 **Wrong target**
 
 - **FR-T1**: Every job MUST run in the tab it was made for; a follow-up MUST target its tab by
   id, activate that tab before it asks or runs anything, and MUST do nothing when that tab is
-  gone.
+  gone. While another question, box or wait of the window is open, a follow-up and a newly
+  opened repository wait until it ends (`WhenNoModal`), so the tab never changes under a command
+  that waits in its question (amended after review rounds 1 and 2).
 - **FR-T2**: Diff windows MUST refuse stage / unstage / discard actions while any Git Client
   modal question, menu or dialog of the same thread is open; a command that asked a question
   MUST act on the repository it asked about.

@@ -7,14 +7,25 @@
     - M1-MODALTAB: tabs B and A (A active). In A, Reset Hard to the parent commit; its "what is
       lost" read is slowed (wrapper, 6 s). Meanwhile the probe switches to B and opens B's Discard
       question for a.txt. The reset's read ends under that question: after - the window stays on
-      B (A's question is asked over B's), Cancel there, Yes to Discard: B's a.txt is restored and
-      A's change is kept; before - the window switched to A and Discard ran in A (A's change lost).
+      B and A's question waits; Yes to Discard: B's a.txt is restored; then A's question shows in
+      A's tab (Cancel) and A's change is kept; before - the window switched to A and Discard ran
+      in A (A's change lost); in review round 1's build A's question came over B's (FAIL too).
+    - T1-OPENUNDERQ (review round 2): B shown; C opened from the panel with a slow discovery;
+      B's Discard question opens meanwhile: the window stays on B, Discard acts on B, C's tab opens
+      after the question; before - C became the active tab under the question, Discard ran in C.
+    - P7-OWNERCONFIG (review round 2, second program run): Trust in the ownership question while
+      the safe.directory read is slow: the Git window answers WM_NULL; before - the read ran on
+      the window's thread.
     - M2-RESOLVEUNDO: a merge stopped on a conflict in c.txt; Use Mine, then Undo: the conflict is
       back (c.txt unmerged, its markers in the file); before - Undo was refused (the index tree of
       an unmerged index cannot be written, D9's gate refused the whole undo).
     - M3-RESETSUB: a submodule "sub" with an uncommitted line, submodule.recurse=true; Reset Hard
       to the parent commit: the submodule's line is kept; before - `reset --hard` recursed into the
       submodule and the line was gone.
+    - H4-SUBSTFOCUS (review round 2): the panel shows the root of a SUBST drive for the fixtures'
+      folder and the repository folder f_h4 is focused there; Ctrl+Shift+G: Git names the top level
+      by its real path (C:\...\f_h4), the focused folder is Q:\f_h4 - after: the same folder by
+      identity, the repository opens; before: compared as text (_wcsicmp), the New Tab page.
 
     MUST run through tools\run_on_hidden_desktop.ps1. Exit code = number of FAIL rows. Pure ASCII.
 #>
@@ -35,7 +46,8 @@ if (-not $ShotDir) { $ShotDir = Join-Path $PSScriptRoot 'shots_f' }
 $script:ReportsAtStart = @(Reports)
 Out ("Exe: {0}; gitclient.spl {1}" -f $Exe, (Get-FileHash -LiteralPath (Join-Path (Split-Path $Exe) 'plugins\gitclient\gitclient.spl')).Hash.Substring(0, 16))
 
-$Names = @('f_m1a', 'f_m1b', 'f_m2', 'f_m3', 'f_m3sub')
+$Names = @('f_m1a', 'f_m1b', 'f_m2', 'f_m3', 'f_m3sub', 'f_h4', 'f_t4b', 'f_t4c', 'f_own')
+$subst = $null
 function FX([string]$n) { return (Join-Path $FxBase $n) }
 function Slow-Sleeps { return @(SlowLog-Lines | Where-Object { $_ -match '^\S+ sleep (\d+) ' }) }
 function Wait-Sleep([int]$Before, [double]$Seconds = 10) { return (Wait-Until { (Slow-Sleeps).Count -gt $Before } $Seconds) }
@@ -58,6 +70,13 @@ function Make-Fixtures {
     WriteF "$d\b.txt" "b`n"; Commit $d 'Second'
     G $d @('config', 'submodule.recurse', 'true') | Out-Null
     WriteF "$d\sub\a.txt" "a`nuncommitted line`n"
+    # H4: a plain repository
+    New-Repo (FX 'f_h4')
+    # T1-OPENUNDERQ: B shown, C opened from the panel; both with a changed a.txt
+    $d = FX 'f_t4b'; New-Repo $d; WriteF "$d\a.txt" "B change`n"
+    $d = FX 'f_t4c'; New-Repo $d; WriteF "$d\a.txt" "C change`n"
+    # P7-OWNERCONFIG: a plain repository (Git is told it has another owner)
+    New-Repo (FX 'f_own')
 }
 # opens the Reset dialog on the history row of $Target, chooses Hard and OK; the dialog text or ''
 function Start-ResetHard([int]$Id, [IntPtr]$Frame, [string]$Target) {
@@ -116,14 +135,45 @@ try {
     Post-Cmd $frame (Cid 'CM_DISCARD')
     $qDiscard = Wait-NewWin $id $known 5; $dDiscard = ''
     if ($qDiscard -ne [IntPtr]::Zero) { $known += $qDiscard; $dDiscard = WinDescL $qDiscard }
-    $qReset = Wait-NewWin $id $known 15; $titleQ = Frame-Title $frame; $dReset = ''
+    # the reset's read ends while Discard's question is open (before: A's question over B's; since
+    # review round 2: none - it waits)
+    $qReset = Wait-NewWin $id $known 12; $titleQ = Frame-Title $frame; $dReset = ''
     Set-Ctl @()
     if ($qReset -ne [IntPtr]::Zero) { $known += $qReset; $dReset = WinDescL $qReset; Press $qReset 2 } # Cancel the reset
     if ($qDiscard -ne [IntPtr]::Zero -and [Drv098f]::IsWindow($qDiscard)) { Press $qDiscard 1 }       # Discard
-    $more = Collect $id $known 4 1
+    # a reset question held until now shows in A's tab: Cancel
+    $qLater = Wait-NewWin $id $known 8; $titleLater = ''; $dLater = ''
+    if ($qLater -ne [IntPtr]::Zero) { $known += $qLater; $titleLater = Frame-Title $frame; $dLater = WinDescL $qLater; Press $qLater 2 }
+    $more = Collect $id $known 4 2
     Idle $frame
     $aText = Read-F "$a\a.txt"; $bText = Read-F "$b\a.txt"
-    Row 'M1-MODALTAB' "A's reset read ends under B's Discard question: the window stays on B; Discard acts on B, A's change kept" (V ($slept -and $titleSwitched -like 'f_m1b *' -and $titleQ -like 'f_m1b *' -and $dDiscard -ne '' -and $aText -eq "A change`n" -and $bText -eq "a`n" -and (Rev $a 'HEAD') -eq $aHead)) ("slow read {0}; reset dialog '{1}'; after the switch '{2}'; at A's question '{3}'; A a.txt '{4}'; B a.txt '{5}'; A HEAD unchanged {6}; discard question {7}; reset question {8}; then {9}" -f $slept, (Tail $dlg 80), (Esc $titleSwitched), (Esc $titleQ), (Esc $aText), (Esc $bText), ((Rev $a 'HEAD') -eq $aHead), (Tail $dDiscard 160), (Tail $dReset 200), (J $more))
+    $resetAsked = $dReset -like '*Reset Hard*' -or $dLater -like '*Reset Hard*'
+    Row 'M1-MODALTAB' "A's reset read ends under B's Discard question: the window stays on B; Discard acts on B; A's question comes after it, in A; A's change kept" (V ($slept -and $titleSwitched -like 'f_m1b *' -and $titleQ -like 'f_m1b *' -and $qReset -eq [IntPtr]::Zero -and $titleLater -like 'f_m1a *' -and $dLater -like '*Reset Hard*' -and $dDiscard -ne '' -and $aText -eq "A change`n" -and $bText -eq "a`n" -and (Rev $a 'HEAD') -eq $aHead)) ("slow read {0}; reset dialog '{1}'; after the switch '{2}'; while Discard's question was open: title '{3}', reset question '{4}'; after it: title '{5}', reset question '{6}'; A a.txt '{7}'; B a.txt '{8}'; A HEAD unchanged {9}; discard question {10}; then {11}" -f $slept, (Tail $dlg 80), (Esc $titleSwitched), (Esc $titleQ), (Tail $dReset 120), (Esc $titleLater), (Tail $dLater 120), (Esc $aText), (Esc $bText), ((Rev $a 'HEAD') -eq $aHead), (Tail $dDiscard 120), (J $more))
+
+    # ---- T1-OPENUNDERQ: a repository opened from the panel; its discovery (slow) ends under B's
+    # Discard question
+    $b2 = FX 'f_t4b'; $c2 = FX 'f_t4c'
+    $r = Open-Repo $id $b2
+    Set-Ctl @('slow 6000 rev-parse.--show-prefix')
+    $n0 = (Slow-Sleeps).Count
+    [void](Do-ChangeDir $id $c2)
+    [void](Open-GitFromPanel $id (Get-LeftList $id))
+    $slept = Wait-Sleep $n0 8
+    Post-Cmd $frame (Cid 'CM_FILESTATUS'); Start-Sleep -Milliseconds 400
+    [void](Select-Row $frame 'IDW_UNSTAGED' 0)
+    $known = @(Get-Tops $id)
+    Post-Cmd $frame (Cid 'CM_DISCARD')
+    $q = Wait-NewWin $id $known 5; $dq = ''
+    if ($q -ne [IntPtr]::Zero) { $known += $q; $dq = WinDescL $q }
+    Set-Ctl @()
+    [void](Wait-Until { @(SlowLog-Lines | Where-Object { $_ -match 'show-prefix' }).Count -gt 0 -and (Slow-Sleeps).Count -gt $n0 } 2)
+    Start-Sleep -Seconds 8 # the discovery ends (and its tab would open) under the question
+    $titleQ = Frame-Title $frame
+    if ($q -ne [IntPtr]::Zero -and [Drv098f]::IsWindow($q)) { Press $q 1 } # Discard
+    $more = @(Collect $id $known 5 2)
+    Idle $frame; Start-Sleep -Milliseconds 800
+    $bText = Read-F "$b2\a.txt"; $cText2 = Read-F "$c2\a.txt"; $titleAfter = Frame-Title $frame
+    Row 'T1-OPENUNDERQ' 'a repository opened while B''s Discard question is open: the tab waits; Discard acts on B; C opens afterwards' (V ($slept -and $titleQ -like 'f_t4b *' -and $bText -eq "a`n" -and $cText2 -eq "C change`n" -and $titleAfter -like 'f_t4c *')) ("slow discovery {0}; at the question '{1}'; afterwards '{2}'; B a.txt '{3}'; C a.txt '{4}'; question {5}; then {6}" -f $slept, (Esc $titleQ), (Esc $titleAfter), (Esc $bText), (Esc $cText2), (Tail $dq 120), (J $more))
 
     # ---- M2-RESOLVEUNDO
     $d = FX 'f_m2'
@@ -149,7 +199,69 @@ try {
     Idle $frame
     $subText = Read-F "$d\sub\a.txt"
     Row 'M3-RESETSUB' 'Reset Hard with submodule.recurse=true: the submodule''s uncommitted line is kept' (V ($dlg -ne '' -and (Rev $d 'HEAD') -eq $tgt -and $subText -like '*uncommitted line*')) ("reset done {0}; sub\a.txt '{1}'; windows: {2}" -f ((Rev $d 'HEAD') -eq $tgt), (Esc $subText), (J $s))
+
+    # ---- H4-SUBSTFOCUS
+    $letter = Free-DriveLetter
+    if ($letter) { cmd.exe /c "subst ${letter}: $FxBase" | Out-Null; $subst = $letter }
+    if (-not $letter -or -not (Test-Path -LiteralPath "${letter}:\f_h4")) { Row-ND 'H4-SUBSTFOCUS' 'the focused folder is the root by identity' 'no free drive letter for SUBST' }
+    else {
+        $gitTop = GQ "${letter}:\f_h4" @('rev-parse', '--show-toplevel')
+        [void](Do-ChangeDir $id "${letter}:\f_h4")
+        $list = Get-LeftList $id
+        SendKey $list 0x08; Start-Sleep -Milliseconds 800 # Backspace: up to the drive's root, f_h4 focused
+        $loc = Get-Loc $id
+        $known = @(Get-Tops $id)
+        $tabs0 = P $frame 'Tabs'
+        [void](Open-GitFromPanel $id (Get-LeftList $id))
+        $seen = @(); $title = ''
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 8) {
+            $w = Wait-NewWin $id $known 0.5
+            if ($w -ne [IntPtr]::Zero -and $w -ne $frame) { $known += $w; $seen += (WinDescL $w); Press $w 2 }
+            $title = Frame-Title $frame
+            if ($title -like 'f_h4 *') { break }
+        }
+        Start-Sleep -Milliseconds 500; $title = Frame-Title $frame
+        Row 'H4-SUBSTFOCUS' 'panel at the root of a SUBST drive, the repository folder focused: Ctrl+Shift+G opens it' (V ($loc.TrimEnd('\') -ieq "${letter}:" -and $title -like 'f_h4 *')) ("panel at '{0}'; Git's top level '{1}'; tabs before {2}; window title '{3}'; windows: {4}" -f $loc, $gitTop, $tabs0, (Esc $title), (J $seen))
+    }
     End-Program $id 'F1'
+    if ($subst) { cmd.exe /c "subst ${subst}: /d" | Out-Null; $subst = $null }
+
+    # ==== run 2: P7-OWNERCONFIG - Git reports another owner; Trust in the ownership question with
+    # a slow `config --global --get-all safe.directory`: the Git window answers meanwhile
+    $StartDir = FX 'f_own'
+    $ErrorActionPreference = 'Continue'; & $RealGit config --global --unset-all safe.directory 2>$null | Out-Null; $ErrorActionPreference = 'Stop'
+    $env:GIT_TEST_ASSUME_DIFFERENT_OWNER = '1'
+    try { $id = Start-Tc (FX 'f_own') } finally { $env:GIT_TEST_ASSUME_DIFFERENT_OWNER = $null }
+    Start-Sleep -Milliseconds 1000
+    $known = @(Get-Tops $id)
+    [void](Open-GitFromPanel $id (Get-LeftList $id))
+    $frame = [IntPtr]::Zero
+    [void](Wait-Until { $script:frame = Get-GitFrame $id; $script:frame -ne [IntPtr]::Zero } 10)
+    if ($frame -ne [IntPtr]::Zero) { $known += $frame }
+    $q = [IntPtr]::Zero; $dq = ''
+    [void](Wait-Until { $w = Wait-NewWin $id $known 0.5; if ($w -ne [IntPtr]::Zero) { $script:known += $w; if ((WinDescL $w) -match 'safe|owner') { $script:q = $w; return $true } }; return $false } 12)
+    $slept = $false; $alive = $false
+    if ($q -ne [IntPtr]::Zero) {
+        $dq = WinDescL $q
+        Set-Ctl @('slow 5000 config.--global.--get-all.safe\.directory')
+        $n0 = (Slow-Sleeps).Count
+        Post-Cmd $q 1 # Trust (Validate reads and adds the safe.directory entry)
+        $slept = Wait-Sleep $n0 8
+        Start-Sleep -Milliseconds 400
+        $alive = Ping $frame 1000
+        Set-Ctl @()
+    }
+    $seen = @(); $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt 15) {
+        $w = Wait-NewWin $id $known 0.5
+        if ($w -ne [IntPtr]::Zero -and $w -ne $frame) { $known += $w; $seen += (WinDescL $w); Press $w 1 }
+        if ($frame -ne [IntPtr]::Zero -and (Frame-Title $frame) -like 'f_own *' -and $sw.Elapsed.TotalSeconds -gt 4) { break }
+    }
+    $entries = @((GQ $FxBase @('config', '--global', '--get-all', 'safe.directory')) -split "`n" | Where-Object { $_ })
+    Row 'P7-OWNERCONFIG' 'Trust in the ownership question with a slow safe.directory read: the Git window answers, the repository opens' (V ($slept -and $alive -and $entries.Count -eq 1 -and $frame -ne [IntPtr]::Zero -and (Frame-Title $frame) -like 'f_own *')) ("question '{0}'; slow call seen {1}; WM_NULL answered {2}; safe.directory entries {3}; title '{4}'; then {5}" -f (Tail $dq 120), $slept, $alive, $entries.Count, (Esc (Frame-Title $frame)), (J $seen))
+    End-Program $id 'F2'
+    $ErrorActionPreference = 'Continue'; & $RealGit config --global --unset-all safe.directory 2>$null | Out-Null; $ErrorActionPreference = 'Stop'
 }
 catch {
     Out ("PROBE ERROR: " + $_.Exception.Message + ' @ ' + $_.InvocationInfo.PositionMessage)
@@ -157,6 +269,7 @@ catch {
 }
 finally {
     Set-Ctl @()
+    if ($subst) { cmd.exe /c "subst ${subst}: /d" | Out-Null }
     $env:GIT_CONFIG_GLOBAL = $oldGlobal; $env:GIT_CONFIG_NOSYSTEM = $null
     foreach ($p in $Started) { if (Test-Alive $p) { Kill-Children $p; Kill-Mine $p } }
     [void](Restore-Reg $regFile $existed)

@@ -353,6 +353,17 @@ struct CGcSplit // a splitter between two panes
     RECT Bar = {0, 0, 0, 0};
 };
 
+// what OpenPath's discovery found (read on a worker, acted on in OpenPathDone)
+struct CGcOpenPathResult
+{
+    CGcGitInfo Git;
+    CGcDiscoverResult Res = gdrError;
+    CGcRepoPaths Paths;
+    std::wstring Message;
+    std::vector<CSalGitTrustFinding> Findings;
+    std::wstring Folder;
+};
+
 class CGcFrame : public CGcWnd
 {
 public:
@@ -500,6 +511,8 @@ public:
     // 455 (review M1): runs 'fn' now, or once no question or box of this thread is open (work that
     // makes another tab the active one, like WM_GC_OPENPATH)
     void WhenNoModal(std::function<void()> fn);
+    // the end of OpenPath's discovery (455, review round 2: held under an open question)
+    void OpenPathDone(std::shared_ptr<CGcOpenPathResult> res, bool interactive, bool restore, unsigned pageSerial);
     int Box(const std::wstring& text, UINT type);
     void ShowDiff(const CGcFileItem& file, int kind, const std::string& a, const std::string& b);
     std::wstring AbsPath(const std::string& relU8) const;

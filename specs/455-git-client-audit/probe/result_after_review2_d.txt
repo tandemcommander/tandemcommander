@@ -1,0 +1,8 @@
+Exe: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; gitclient.spl FF0774DD044A0E91
+Fixtures under C:\tc455_probe
+G4-PUSHDIALOG Push dialog (QuickSync off), branch.main.pushRemote=backup: defaults to backup, Push goes there PASS        dialog True; combos 'backup', 'main'; backup has HEAD True; origin unchanged True; windows: [#32770 'Push'] [Static id=-1] &Remote: | [Static id=-1] &Local branch: | [Static id=-1] Remote branch &name: | [Edit id=1002] main | [Static id=-1] Options | [Button id=1004] &Track the remote branch (set upstream) | [Button id=1005] Push the branch's annotated &tags | [Button id=1006] &Force push (with lease) | [Button id=1] &Push | [Button id=2] Cancel || <no window>
+LEAKS-D    debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-D     program exit PASS        exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before E33692C038E339B2CFDCDFDEE34102875918419AD29ECA26AF47991085F3E8B7 / after E33692C038E339B2CFDCDFDEE34102875918419AD29ECA26AF47991085F3E8B7
+BUGREPORTS-D bug reports written during the run PASS        0 new: 
+FAIL rows: 0

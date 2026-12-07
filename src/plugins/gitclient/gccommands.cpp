@@ -585,15 +585,18 @@ static void GcCheckoutJob(CGcFrame* f, std::vector<std::wstring> args, bool retr
     {
         if (r.Ok() || retried)
             return false;
-        if (r.Err.find("would be overwritten") == std::string::npos)
+        if (r.Err.find("would be overwritten") == std::string::npos || f->TabById(id) == nullptr)
             return false;
-        CGcTabRepo* repo = f->ActivateTabById(id); // 455 T1: the question shows its own tab
-        if (repo == nullptr)
-            return false;
+        // 455 T1 (review round 2): the question waits until no other question is open, then shows
+        // its own tab
+        f->WhenNoModal([f, id, args]()
+                       {
+        if (f->ActivateTabById(id, true) == nullptr)
+            return;
         if (!GcAsk(f, GcFormatStr(IDS_Q_STASHFIRST, GcStr(IDS_OP_CHECKOUT).c_str()), IDS_BTN_STASHRUN))
-            return true;
+            return;
         if (f->TabById(id) == nullptr)
-            return true;
+            return;
         CGcJob j2;
         j2.TabId = id;
         j2.OpId = IDS_OP_CHECKOUT;
@@ -608,7 +611,7 @@ static void GcCheckoutJob(CGcFrame* f, std::vector<std::wstring> args, bool retr
         j2.Steps.push_back(co);
         j2.Steps.push_back(GcStashPopStep(j2.StashToken));
         GcPostAsync(f->HWindow, [f, j2]()
-                    { GcRunJob(f, j2); });
+                    { GcRunJob(f, j2); }); });
         return true;
     };
     GcRunJob(f, job);
@@ -676,7 +679,59 @@ static int GcEffectivePullMode(CGcTabRepo* repo)
 static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const std::string& stashed);
 
 // a pull whose branches diverged with nothing configured: Merge / Rebase / Cancel, the answer
-// remembered for the repository (nothing written to the Git configuration); then the pull again
+// remembered for the repository (nothing written to the Git configuration); then the pull again;
+// asked for its own tab (455 T1)
+static void GcPullDivergedAsk(CGcFrame* f, int id, CGcPullReq r, std::string stashed)
+{
+    CGcTabRepo* repo = f->ActivateTabById(id, true); // 455 T1: the question shows its own tab
+    if (repo == nullptr)
+        return;
+    CGcForm form;
+    form.Title = GcStr(IDS_G_PULL_TITLE);
+    form.IconKind = 2;
+    form.WidthDip = 460;
+    form.AddText(GcStr(IDS_Q_PULLMODE));
+    form.AddButton(IDOK, GcStr(IDS_BTN_MERGE));
+    form.AddButton(100, GcStr(IDS_BTN_REBASE));
+    form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
+    int b;
+    {
+        CGcModalScope modal;
+        b = form.Show(f->HWindow);
+    }
+    if (b != IDOK && b != 100)
+    {
+        if (!stashed.empty()) // the changes put aside before the pull come back
+            GcPostLater(f, [f, id, stashed]()
+                        {
+                CGcTabRepo* rp = f->TabById(id);
+                if (rp != nullptr)
+                {
+                    CGcJob job;
+                    job.TabId = id; // 455 T1
+                    job.OpId = IDS_OP_PULL;
+                    job.StashToken = stashed;
+                    job.Steps.push_back(GcStashPopStep(stashed));
+                    GcRunJob(f, job);
+                } });
+        return;
+    }
+    repo = f->TabById(id);
+    if (repo == nullptr)
+        return;
+    repo->Settings.PullMode = b == 100 ? 1 : 3;
+    GcSaveRepoSettings(repo);
+    CGcPullReq again = r;
+    again.Mode = b == 100 ? sgpmRebase : sgpmMerge;
+    again.Stash = false; // already put aside: the pull's job pops it
+    GcPostLater(f, [f, id, again, stashed]()
+                {
+        CGcTabRepo* rp = f->TabById(id);
+        if (rp != nullptr)
+            GcRunPull(f, rp, again, stashed); });
+}
+
+// the end of a pull: diverged branches with nothing configured ask (GcPullDivergedAsk)
 static std::function<bool(const CGcResult&)> GcPullAfter(CGcFrame* f, int id, CGcPullReq r, std::string stashed)
 {
     auto conflicts = GcConflictsAreState(f);
@@ -684,52 +739,11 @@ static std::function<bool(const CGcResult&)> GcPullAfter(CGcFrame* f, int id, CG
     {
         if (r.Mode != sgpmUnset || res.Ok() || res.Cancelled || !SalGitPullDiverged(res.Out + res.Err))
             return conflicts(res);
-        CGcTabRepo* repo = f->ActivateTabById(id); // 455 T1: the question shows its own tab
-        if (repo == nullptr)
+        if (f->TabById(id) == nullptr)
             return false;
-        CGcForm form;
-        form.Title = GcStr(IDS_G_PULL_TITLE);
-        form.IconKind = 2;
-        form.WidthDip = 460;
-        form.AddText(GcStr(IDS_Q_PULLMODE));
-        form.AddButton(IDOK, GcStr(IDS_BTN_MERGE));
-        form.AddButton(100, GcStr(IDS_BTN_REBASE));
-        form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
-        int b;
-        {
-            CGcModalScope modal;
-            b = form.Show(f->HWindow);
-        }
-        if (b != IDOK && b != 100)
-        {
-            if (!stashed.empty()) // the changes put aside before the pull come back
-                GcPostLater(f, [f, id, stashed]()
-                            {
-                    CGcTabRepo* rp = f->TabById(id);
-                    if (rp != nullptr)
-                    {
-                        CGcJob job;
-                        job.TabId = id; // 455 T1
-                        job.OpId = IDS_OP_PULL;
-                        job.StashToken = stashed;
-                        job.Steps.push_back(GcStashPopStep(stashed));
-                        GcRunJob(f, job);
-                    } });
-            return true;
-        }
-        repo = f->TabById(id);
-        if (repo == nullptr)
-            return true;
-        repo->Settings.PullMode = b == 100 ? 1 : 3;
-        GcSaveRepoSettings(repo);
-        CGcPullReq again = r;
-        again.Mode = b == 100 ? sgpmRebase : sgpmMerge;
-        again.Stash = false; // already put aside: the pull's job pops it
-        GcPostLater(f, [f, id, again, stashed]()
-                    {
-            CGcTabRepo* rp = f->TabById(id);
-            if (rp != nullptr)
-                GcRunPull(f, rp, again, stashed); });
+        // 455 T1 (review round 2): the question waits until no other question is open
+        f->WhenNoModal([f, id, r, stashed]()
+                       { GcPullDivergedAsk(f, id, r, stashed); });
         return true;
     };
 }
@@ -1051,6 +1065,47 @@ static void GcForcePush(CGcFrame* f, CGcTabRepo* repo, const CGcPushReq& r)
     GcRunJob(f, job);
 }
 
+// the question of a push the remote refused (Pull, a force push where allowed, Cancel), asked for
+// its own tab (T1)
+static void GcPushRejectedAsk(CGcFrame* f, int id, CGcPushReq r)
+{
+    CGcTabRepo* repo = f->ActivateTabById(id, true); // 455 T1: the question shows its own tab
+    if (repo == nullptr)
+        return;
+    std::string rb = r.RemoteBranch.empty() ? r.Branch : r.RemoteBranch;
+    CGcForm form;
+    form.Title = GcStr(IDS_G_PUSH_TITLE);
+    form.IconKind = 2;
+    form.WidthDip = 460;
+    form.AddText(GcFormatStr(IDS_Q_PUSHREJECTED, GcW(r.Remote + "/" + rb).c_str(), GcW(r.Branch).c_str()));
+    form.AddButton(IDOK, GcStr(IDS_BTN_PULL));
+    bool force = GcConfigGet().Options.AllowForcePush && !r.Branch.empty() &&
+                 !SalGitBranchProtected(repo->Settings.Protected, r.Branch) && !SalGitBranchProtected(repo->Settings.Protected, rb) &&
+                 repo->FindRef("refs/remotes/" + r.Remote + "/" + rb) != nullptr; // the lease's ref (round 8)
+    if (force)
+        form.AddButton(100, GcStr(IDS_BTN_FORCEPUSH));
+    form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
+    if (force)
+        form.LeftButtons = {100};
+    int b;
+    {
+        CGcModalScope modal;
+        b = form.Show(f->HWindow);
+    }
+    if (b == IDOK)
+        GcPostLater(f, [f, id]()
+                    { f->WhenNoModal([f, id]()
+                                     {
+                if (f->ActivateTabById(id, true) != nullptr) // (CM_PULL takes the active tab)
+                    f->OnCommand(CM_PULL, NULL, 0); }); });
+    else if (b == 100)
+        GcPostLater(f, [f, id, r]()
+                    {
+            CGcTabRepo* rp = f->TabById(id);
+            if (rp != nullptr)
+                GcForcePush(f, rp, r); });
+}
+
 // a push the remote refused because it has commits we do not (FR-078): explained, with Pull and -
 // where allowed - a force push; never retried with force on its own
 static std::function<bool(const CGcResult&)> GcPushAfter(CGcFrame* f, int id, CGcPushReq r)
@@ -1071,41 +1126,11 @@ static std::function<bool(const CGcResult&)> GcPushAfter(CGcFrame* f, int id, CG
         std::string derived = r.RemoteBranch.empty() ? r.Branch : r.RemoteBranch;
         if (!dst.empty() && dst != derived)
             return false;
-        CGcTabRepo* repo = f->ActivateTabById(id); // 455 T1: the question shows its own tab
-        if (repo == nullptr)
+        if (f->TabById(id) == nullptr)
             return false;
-        std::string rb = r.RemoteBranch.empty() ? r.Branch : r.RemoteBranch;
-        CGcForm form;
-        form.Title = GcStr(IDS_G_PUSH_TITLE);
-        form.IconKind = 2;
-        form.WidthDip = 460;
-        form.AddText(GcFormatStr(IDS_Q_PUSHREJECTED, GcW(r.Remote + "/" + rb).c_str(), GcW(r.Branch).c_str()));
-        form.AddButton(IDOK, GcStr(IDS_BTN_PULL));
-        bool force = GcConfigGet().Options.AllowForcePush && !r.Branch.empty() &&
-                     !SalGitBranchProtected(repo->Settings.Protected, r.Branch) && !SalGitBranchProtected(repo->Settings.Protected, rb) &&
-                     repo->FindRef("refs/remotes/" + r.Remote + "/" + rb) != nullptr; // the lease's ref (round 8)
-        if (force)
-            form.AddButton(100, GcStr(IDS_BTN_FORCEPUSH));
-        form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
-        if (force)
-            form.LeftButtons = {100};
-        int b;
-        {
-            CGcModalScope modal;
-            b = form.Show(f->HWindow);
-        }
-        if (b == IDOK)
-            GcPostLater(f, [f, id]()
-                        { f->WhenNoModal([f, id]()
-                                         {
-                    if (f->ActivateTabById(id, true) != nullptr) // (CM_PULL takes the active tab)
-                        f->OnCommand(CM_PULL, NULL, 0); }); });
-        else if (b == 100)
-            GcPostLater(f, [f, id, r]()
-                        {
-                CGcTabRepo* rp = f->TabById(id);
-                if (rp != nullptr)
-                    GcForcePush(f, rp, r); });
+        // 455 T1 (review round 2): the question waits until no other question is open
+        f->WhenNoModal([f, id, r]()
+                       { GcPushRejectedAsk(f, id, r); });
         return true;
     };
 }
@@ -2337,7 +2362,10 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                 },
                 [this, name, tid, only]()
                 {
-                    if (ActivateTabById(tid) == nullptr)
+                    // 455 T1 (review round 2): asked once no other question is open
+                    WhenNoModal([this, name, tid, only]()
+                                {
+                    if (ActivateTabById(tid, true) == nullptr)
                         return;
                     if (!GcAsk(this, GcFormatStr(IDS_Q_DELETEUNMERGED, *only, GcW(name).c_str()), IDS_BTN_FORCEDELETE, 2, true))
                         return;
@@ -2349,7 +2377,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                     CGcJobStep s2;
                     s2.Args = {L"branch", L"-D", L"--end-of-options", GcW(name)};
                     j2.Steps.push_back(s2);
-                    GcRunJob(this, j2);
+                    GcRunJob(this, j2); });
                 });
             return true;
         };
@@ -2479,9 +2507,12 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             },
             [this, oid, mode, info, tid]()
             {
+                // 455 T1 (review round 2): asked once no other question is open
+                WhenNoModal([this, oid, mode, info, tid]()
+                            {
                 static const WCHAR* modes[] = {L"--soft", L"--mixed", L"--keep", L"--hard"};
                 static const char* modeNames[] = {"soft", "mixed", "keep", "hard"};
-                if (ActivateTabById(tid) == nullptr)
+                if (ActivateTabById(tid, true) == nullptr)
                     return;
                 std::wstring text;
                 if (!info->Lost.empty())
@@ -2511,7 +2542,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                 // parent's reset, also with submodule.recurse=true (the snapshot leaves them out)
                 s.Args = {L"reset", L"--no-recurse-submodules", modes[mode], GcW(oid)};
                 job.Steps.push_back(s);
-                GcRunJob(this, job);
+                GcRunJob(this, job); });
             });
         return;
     }
@@ -3096,7 +3127,9 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         job.SnapshotPathsFn = [](const CGcRepoCtx& c)
         { return GcPathsLostByReset(c, std::string()); };
         CGcJobStep s;
-        s.Args = {what, id == CM_ABORT ? L"--abort" : L"--skip"};
+        // 455 D1/D2 (review round 2): an abort or skip resets the work tree - never a submodule's
+        // own changes, also with submodule.recurse=true (the snapshot leaves submodules out)
+        s.Args = {L"-c", L"submodule.recurse=false", what, id == CM_ABORT ? L"--abort" : L"--skip"};
         s.Env.push_back({L"GIT_EDITOR", L"true"});
         job.Steps.push_back(s);
         job.After = GcConflictsAreState(this);

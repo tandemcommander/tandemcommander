@@ -187,6 +187,13 @@ static void TestGitData455()
     CHECK(SalGitUndoIndexGate("reset", "", "t", false) && SalGitUndoIndexGate("reset", "", "", true));
     CHECK(SalGitUndoIndexGate("commit", "", "", false) && SalGitUndoIndexGate("checkout", "", "", false)); // no index part
     CHECK(SalGitUndoIndexPart("t1", "t2") && !SalGitUndoIndexPart("", "t2") && !SalGitUndoIndexPart("t1", ""));
+
+    // review round 2 (SHOULD-1): Abort / Skip pass "-c submodule.recurse=false" before the
+    // subcommand - the step is still the merge / rebase it was
+    CHECK(SalGitStepKindOf({"-c", "submodule.recurse=false", "merge", "--abort"}) == sgstMerge);
+    CHECK(SalGitStepKindOf({"-c", "submodule.recurse=false", "rebase", "--skip"}) == sgstRebase);
+    CHECK(SalGitStepKindOf({"-C", "sub", "-c", "a=b", "stash", "pop"}) == sgstStashPop);
+    CHECK(SalGitStepKindOf({"-c"}) == sgstOther);
 }
 
 // ---------------------------------------------------------------------------- US3 targets
