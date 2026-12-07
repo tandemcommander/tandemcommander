@@ -267,7 +267,7 @@ try {
     Row 'P9-HISTCANCEL' 'a new history load ends the superseded one (its log run gone within 1.5 s)' (V ($pid1 -ne 0 -and $gone)) ("first log run pid {0}; ended within 1.5 s {1}" -f $pid1, $gone)
 
     Row-ND 'P9-GITDIR' 'a gitdir file naming a path > 4,095 characters' 'needs a linked worktree whose work tree path is longer than 4,095 characters (Git for Windows cannot create or use one there within this probe); covered by code review of GcDiscover only'
-    Row-ND 'P9-SHELLSCOPE' 'WM_CLOSE during a shell call' 'the Debug-only seam TC455_SHELL_DELAY_MS that research.md names does not exist in src (grep: none); without it ShellExecuteW opens a real Explorer / browser and returns at once - no honest way to hold the call open'
+    Row-ND 'P9-SHELLSCOPE' 'WM_CLOSE during a shell call' 'driven in probe455_e.ps1 with the Debug-only seam TC455_SHELL_DELAY_MS (gcwidgets.cpp), added after this part was written'
     End-Program $id 'B1'
 
     # ==== run 2: background fetch

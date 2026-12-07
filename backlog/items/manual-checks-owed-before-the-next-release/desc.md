@@ -181,6 +181,8 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Tree view, drop onto the items' own folder (feature 454): in a tree drag src\app\main.cpp onto the src\app row - the stop cursor, nothing moves; with Ctrl held the drop offers a copy (never a move)
 - [ ] Tree view on a WebDAV share (WebClient running): a root on \\server@port\DavWWWRoot\..., expand, refresh, Backspace up, reveal by Change Directory, the server stopped while folders are expanded and started again - no hang beyond the wait window, no crash, a marker on unreadable folders (feature 454, fix-log G3)
 - [ ] Tree view, empty folders (feature 454): Alt+1 on a project with empty folders on a local disk - an empty folder has no chevron from the first paint (also one holding only hidden files with hidden files off, or only names the exclusion masks hide); create a file in it from Explorer - its chevron appears within about a second; on a network share an empty folder loses its chevron once opened
+- [ ] Git Client, delete a remote branch mapped by a refspec (feature 455, G7): a remote with `fetch = +refs/heads/*:refs/remotes/origin/team/*`; in the sidebar's Remote branches, Delete on `origin/team/x` - the question names `x` on the remote and the push deletes `refs/heads/x` there (not `team/x`)
+- [ ] Git Client, Git detection in Options with Git LFS (feature 455, S6 / P9): Options, Git path, Detect while a status refresh runs in an open repository - the window stays responsive, the version is shown, and no `git-lfs` or other program from the current repository's folder starts (Process Monitor or Task Manager)
 
 ## Log
 

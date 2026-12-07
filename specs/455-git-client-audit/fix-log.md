@@ -189,8 +189,8 @@ fails before by construction).
   create or use a linked worktree there in a probe.
 - G7-REFSPEC - the command takes its target from a remote-tracking row of the sidebar; the probe
   cannot focus such a row (no published row kind). The mapping is covered by saltests.
-- H4-SUBSTFOCUS - needs a spelling of the focused folder that differs from Git's other than by
-  case and that Git does not resolve itself.
+- H4-SUBSTFOCUS - first recorded here as not built; driven since review round 2 in
+  `probe455_f.ps1` (a SUBST drive: Git resolves it), failing on the plug-in before 455.
 - S6-LFSCWD (part E) - the version runs start in the folder of `git.exe`: on both builds the
   wrapper logged no `version` run - the plug-in detected Git once at its start, before the probe
   made the wrapper the Git path; driving it needs the Options dialog's detection (as P9-DETECT).
@@ -316,3 +316,24 @@ before 455 - its negative control.
 Regression on the final build: parts A-E of the 455 probe again - all 0 FAIL (A 18 PASS; B 20 PASS,
 2 NOT DRIVEN; C 19 PASS, 2 NOT DRIVEN; D 4 PASS; E 10 PASS, 1 NOT DRIVEN), files
 `probe/result_after_review2_a.txt` .. `_e.txt`.
+
+### Round 3 (independent refute-first agent, at `f3e29b76`)
+
+No MUST finding. The reviewer re-ran saltests (647,434 / 0 failed) and probe F on the hidden
+desktop (0 FAIL; registry identical by SHA-256 before and after), replayed Abort with
+`submodule.recurse=true` (`cherry-pick --abort` loses a dirty submodule's line without the
+`-c`, keeps it with it), checked that only Abort / Skip put `-c` first (no other step changes its
+kind), and attacked the held-call queue: it is swapped out before it runs, a call queued meanwhile
+waits for the next tick, a call that opens a box holds the rest through its own scope,
+`DestroyWindow` runs only at `GcModalDepth == 0`, every `ActivateTabById` caller passes
+`mustBeActive` inside `WhenNoModal`. The three maintainer decisions are followed.
+
+| Id | Sev | Finding | Done |
+|---|---|---|---|
+| SHOULD-1 | 3 | A held diverged-pull question with a stash: its run is acknowledged (the job's `After` returned "handled"), so when the question never runs (its tab or the window closed meanwhile) nothing pops the stash and `IDS_E_STASHKEPT` is not shown - the changes are only in the stash. New in round 2; nothing is lost. | Inbox `git-client-a-held-question-dropped-at-a-tab-close-leaves-a` |
+| NOTE-1 | 2 | Timer 10 can run held calls between `WM_GC_CLOSEALL` and timer 9's close. | Same Inbox item |
+| NOTE-2 | 2 | The force-push answer (and the Merge / Rebase answer) are posted, not held like Pull. | Same Inbox item |
+| NOTE-3 | 1 | A close request during the ownership question's `Validate` does not stick (the user had chosen Trust). | Same Inbox item |
+
+A round with only severity 1-3 findings: by the maintainer's rule its findings go to the Inbox and
+the run closes (no more fixing). `git status` clean after the review.

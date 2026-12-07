@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page) | 449, 451, 452 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page) | 449, 451, 452, 455 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -7973,3 +7973,37 @@ a few early ones are out of sequence).
   portable move, Release), all on `tree454_lib.ps1` and the Debug seams of `contracts/probe-seam.md`;
   saltests 329,229 checks, 0 failed; reviews: 48 refute-first rounds and four independent test
   agents (fix-log), no MUST left.
+- 455-git-client-audit: **the Git Client after an in-depth audit** - seven independent reviewers
+  (security, user data, threads, parsers, UI and text rules, host integration, every operation end
+  to end; reports in the item's evidence, copied to the spec folder) found 55 defects, consolidated
+  into 48 ids (S1-S6 security, D1-D10 data, T1-T3 wrong tab, P1-P9 hangs, O1-O6 output, G1-G8
+  operations, H1-H6 host); all fixed, each with a test failing before and passing after (the
+  maintainer's decision). Main points: *Open Safely* covers submodules (gitlinks by `ls-files -s`,
+  nested, a submodule it cannot resolve, a reparse point or a cap is a finding), every program key
+  Git has, `protocol.<x>.allow` forced to `never` by name; Discard / Remove / Reset / the conflict
+  checkouts pass `--no-recurse-submodules` (also with `submodule.recurse=true`); Reset Hard lists
+  and snapshots untracked paths in the way; `reset -q -- .` keeps a merge; Undo by
+  `SalGitUndoIndexGate` (only an undo that is nothing but its index part needs both index trees -
+  `write-tree` fails on an unmerged index), a checkout undone with `switch`; follow-up questions
+  carry their tab id, wait while another question is open and then show their own tab
+  (`WhenNoModal`, `ActivateTabById(id, true)`); a repository opened meanwhile waits too
+  (`OpenPathDone`); window-thread Git calls moved to workers (`GcRunPumped` / `GcPumped`: no input
+  dispatched while waiting, inside a `CGcModalScope`); console merge tools refused; diff reads capped
+  at 32 MiB; a process-wide registry ends every Git process at a forced unload and an unattended
+  close. Traps: the review's first round found that the new tab switch of T1 itself re-opened the
+  wrong-tab defect under another question, that the D9 gate removed Undo of every resolve, and that
+  Reset Hard still recursed into submodules; the second, that a repository opened under a question
+  took over the tab, that the ownership question's `safe.directory` calls ran on the window thread
+  and that Abort / Skip recursed into submodules (`-c submodule.recurse=false`; `SalGitStepKindOf`
+  skips a global option's value) - all fixed and probed (`probe455_f.ps1`); the regression
+  probes of 449 / 451 / 452 fail rows on the plug-in before 455 too (stale or timing rows: Inbox item),
+  one real regression (a typed branch name in Checkout became a detached checkout, G8) was found by
+  comparing them row by row with the plug-in before and fixed. Left: the 10 s wait for a
+  background fetch at unload, a partial Undo (discard of a conflicted file, Reset Hard during a
+  merge: `MERGE_HEAD`) and the held-question queue's edges (a held diverged-pull question dropped
+  at a tab close leaves its stash unannounced) (Inbox); the PRIVACY.md wording of which actions reach the network (decision item
+  `git-client-privacy-network-actions`). From backlog item `git-client-audit-stabilization`. Probes
+  `probe455_a.ps1` .. `_f.ps1` (slow-git wrapper, marker programs, Debug-only shell-delay seam):
+  negative control (the plug-in before) 48 FAIL, after 0 FAIL, 5 rows NOT DRIVEN with reasons;
+  saltests 329,229 -> 647,434 checks, 0 failed; reviews: three refute-first rounds, the third without a MUST
+  (its four findings of severity 1-3: Inbox) (fix-log *Review*).
