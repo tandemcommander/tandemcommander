@@ -32,6 +32,12 @@ struct CGcModalScope
     ~CGcModalScope() { GcModalLeave(); }
 };
 
+// test seam (Debug only, feature 455 P9): with TC455_SHELL_DELAY_MS set, stands for a shell call
+// that pumps messages: dispatches every message of the thread for that many milliseconds,
+// appends "alive=<0|1>" (is `hwnd` still a window after the pump) to the file TC455_SHELL_LOG,
+// and returns true - the caller then skips the real call. Release builds: always false.
+bool GcProbeShellCall(HWND hwnd);
+
 // registered once per process (gcwidgets.cpp)
 void GcRegisterWidgetClasses();
 

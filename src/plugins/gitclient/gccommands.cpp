@@ -1499,7 +1499,8 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     case CM_LFSDOCS:
     {
         CGcModalScope modal; // 455 P9: the shell may pump messages - a close waits for its end (rule 143)
-        ShellExecuteW(HWindow, L"open", GcStr(id == CM_GITDOCS ? IDS_L_GITLINK : IDS_L_LFSLINK).c_str(), NULL, NULL, SW_SHOWNORMAL);
+        if (!GcProbeShellCall(HWindow))
+            ShellExecuteW(HWindow, L"open", GcStr(id == CM_GITDOCS ? IDS_L_GITLINK : IDS_L_LFSLINK).c_str(), NULL, NULL, SW_SHOWNORMAL);
         return;
     }
     case CM_ABOUT:
@@ -1831,7 +1832,8 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     {
         std::wstring top = repo->Paths.TopLevel; // (the call may pump messages: no pointer into the tab)
         CGcModalScope modal;                     // 455 P9 (rule 143)
-        ShellExecuteW(HWindow, L"open", top.c_str(), NULL, NULL, SW_SHOWNORMAL);
+        if (!GcProbeShellCall(HWindow))
+            ShellExecuteW(HWindow, L"open", top.c_str(), NULL, NULL, SW_SHOWNORMAL);
         return;
     }
     case CM_TERMINAL:
