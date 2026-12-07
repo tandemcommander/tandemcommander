@@ -11,7 +11,7 @@ updated: 2026-12-07
 verified: -
 effort: S
 feature: -
-related: [git-client-audit-stabilization]
+related: []
 depends-on: []
 reason: -
 ---
@@ -47,3 +47,4 @@ window thread) was fixed in feature 455 itself after review round 2.
 
 - 2026-12-07 — created (source review:455)
 - 2026-12-07 — narrowed: the ownership question part was fixed in 455 (review round 2)
+- 2026-12-07 — related item git-client-audit-stabilization done in feature 455

@@ -11,7 +11,7 @@ updated: 2026-12-07
 verified: -
 effort: M
 feature: -
-related: [git-client-audit-stabilization]
+related: []
 depends-on: []
 reason: -
 ---
@@ -70,3 +70,4 @@ references of G2/G3).
 ## Log
 
 - 2026-12-07 — created (source leftover:455)
+- 2026-12-07 — related item git-client-audit-stabilization done in feature 455
