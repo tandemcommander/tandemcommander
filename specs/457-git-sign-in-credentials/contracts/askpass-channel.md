@@ -41,6 +41,13 @@ else of the environment is used.
   - Git's own lines for the helper operations (`protocol=`, `host=`, `path=`, `username=`,
     `password=`), forwarded unchanged. Unknown keys are ignored.
 - Response: `ok=1` plus `answer=<text>` for askpass, or Git's lines for `get`; or `ok=0`.
+- `store` is two-phase (security round 1, F2): the first request carries no `password=` line; the
+  server answers `want=1` only when it would keep the credential (an entry of that host and user,
+  or a pending remember, or the store mode, inside the run's hosts); only then does the askpass
+  send the second request with the password. `erase` is sent with the password (it must match).
+- The askpass checks the server before the first byte: `GetNamedPipeServerProcessId` equals the
+  process id in the pipe name, and that process's user SID equals its own; the pipe name must
+  match `\\.\pipe\TandemGitClient-<digits>-<32 hex>[_P<16 hex>]` exactly.
 - The connection ends after one response.
 
 ## Admission (all must hold; otherwise `ok=0` and the connection is closed)
@@ -49,8 +56,12 @@ else of the environment is used.
 2. The client process (`GetNamedPipeClientProcessId`) is inside that run's job object
    (`IsProcessInJob`).
 3. The client's user SID is ours.
-4. For a background run: only `get`, and only answered from entries that are not refused.
+4. For a background run: `get` from entries that are not refused (never a plain-http entry),
+   `store` only as a last-use touch, `erase` (mark refused); never `askpass`.
 5. For `askpass`: a foreground run that has a Git window to show the dialog in.
+6. A helper operation names a host of the run's allowed set (its remotes after URL rewriting, or
+   the clone URL); `get` for another host gets an empty answer.
+7. An untrusted run: no helper operation and no askpass is ever answered.
 
 ## Lifetime and cancel
 

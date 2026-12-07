@@ -35,6 +35,14 @@ Probe `probe/flicker.ps1` (+ `auth401.py`, `wev.ps1`), run on the hidden desktop
   `InvalidateRect(Hwnd, NULL, FALSE); // the heading's icon` on every call; `CGcFrame::TickRuns`
   calls `Update` from the 1 s / 100 ms timer as long as an unacknowledged failure is shown.
 
+## Maintainer instruction during the run (2026-12-07)
+
+"Every defect met during the implementation is fixed in this run, whatever its severity - 6, 7 and
+higher too; nothing is left to the backlog for later." This replaces stop-rules rule 11's split for
+this run: findings of any severity (measure, review, security rounds) are fixed here, with a test,
+and recorded under *Findings fixed on the way*; no Inbox item is added for a finding. (Person checks
+the hidden desktop cannot drive stay lines of the release checklist - they are not defects.)
+
 ## Decisions of the run
 
 (see spec.md *Clarifications*: five clarify questions were answered by an independent analysis
@@ -65,6 +73,19 @@ Recorder scripts in the session scratchpad (`m457/measure.sh`, `measure2.sh`) ag
 - Pass 2: 0 CRITICAL, 0 HIGH.
 - Accepted: I2. FR-001 names "a bug report", but the Git Client has none of its own and the core's
   bug report carries no Git output, so no task covers it.
+
+## Security review
+
+- Round 1 (design, before code; a dedicated security agent attacked the spec, plan, research and
+  contracts as another local process, another user, a malicious repository, a malicious server,
+  a stolen file, the portable edition, and dumps / logs):
+  - 14 findings: F1 (7), F2 (6), F3 (6), F4-F6 (5), F7-F8 (4), F9 (4), F10-F12 (3), F13-F14 (2).
+  - All are taken into the design (research R15, spec FR-015 / FR-015a, contracts updated) and
+    implemented in this feature, per the maintainer's instruction.
+  - Correctly designed per the reviewer: the token and its registration before resume, the
+    window-owned background flag, the pipe flags and DACL, an identification-only client, stdin-only
+    secrets, `'\''` escaping, the store-mode reset, remember only on the same run's store, refused
+    instead of deleted, DPAPI user scope, never overwriting an unreadable file, GCM never probed.
 
 ## Findings fixed on the way
 

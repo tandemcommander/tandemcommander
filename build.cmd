@@ -392,6 +392,14 @@ set "BUILD_EXIT=%errorlevel%"
 
 popd
 
+:: Feature 457: the Git Client asks for passwords through its own program next to the plug-in
+:: (built by tcgitaskpass.vcxproj into the plug-in's folder); a plug-in shipped without it would
+:: fall back to Git's "terminal prompts disabled"
+if %BUILD_EXIT% equ 0 if exist "%OUT_DIR%\plugins\gitclient\gitclient.spl" if not exist "%OUT_DIR%\plugins\gitclient\tcgitaskpass.exe" (
+    echo ERROR: plugins\gitclient\tcgitaskpass.exe is missing - the Git Client cannot ask for passwords without it.
+    set "BUILD_EXIT=1"
+)
+
 :: Full build: copy runtime data files and generate plugins.ver
 if %BUILD_EXIT% equ 0 if "%BUILD_FULL%"=="1" (
     call :populate_runtime

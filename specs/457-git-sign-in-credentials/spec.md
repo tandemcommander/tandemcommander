@@ -271,8 +271,15 @@ profile (simulated by a corrupted blob) is reported as unreadable, never silentl
   only when Git reports the credential worked (Git's "store" for that run); the Git Client's helper,
   given last on every command, then answers "get" for that host and user only from its own entries.
 - **FR-015**: The question MUST reach the Git window only through the plug-in's askpass program and a
-  private local channel that only the Git runs started by this Git window can use (an unguessable
-  per-run secret, the current user only, no remote clients); any other caller MUST get no answer.
+  private local channel that admits only processes of a running Git run's own job, of the current
+  user, carrying that run's unguessable secret (no remote clients, no other users); any other caller
+  MUST get no answer; the askpass MUST verify that the channel belongs to the plug-in's process
+  before it sends anything. (A program of the same user that deliberately enters the job is not kept
+  out - the same limit as Windows Credential Manager; security round 1, F7.)
+- **FR-015a**: The Git Client's store MUST answer, store and mark refused only for the hosts of the
+  run's own remotes (after URL rewriting); an untrusted repository MUST get neither the Git
+  Client's store nor its dialog, and its transport settings (`http.*`, a remote's proxy, URL
+  rewriting) MUST keep every credential helper from answering (security round 1, F1, F4).
 - **FR-016**: A background operation MUST never ask; it fails without a dialog and without the
   internal-program noise of FR-001. It may use the Git Client's store (entries not refused); the
   Git window, not the helper, decides that a run is a background run.

@@ -271,3 +271,80 @@ and recorder scripts in the session scratchpad (`m457/measure.sh`, `measure2.sh`
 - `SalGitIsInternalLine` drops lines that name `tcgitaskpass` or the former
   `TandemGitClient-no-ssh-prompts` from every text the user can read: the note, the output pane,
   Copy, and the command log.
+
+## R15 - Security round 1 (design review by a dedicated agent) and the changes
+
+All findings are fixed in this feature, per the maintainer's instruction of 2026-12-07 (fix-log):
+
+- **F1 (7)**: an untrusted repository could redirect HTTPS (proxy, TLS off, its own CA, a
+  resolve override, a URL rewrite) and collect stored credentials.
+  - Every `http.*` key, `remote.<name>.proxy` / `.proxyAuthMethod` and
+    `url.<x>.insteadOf` / `.pushInsteadOf` of a repository's own configuration becomes a trust
+    finding ("changes how Git connects").
+  - Its neutralization is `credential.helper=` (no helper of any level answers); the key itself
+    stays, so a public fetch still works.
+  - An untrusted run never gets the Git Client's helper, and its askpass never shows a dialog: the
+    failure says to trust the repository to sign in.
+- **F2 (6)**: the askpass checks the server: `GetNamedPipeServerProcessId` equals the process id
+  in the pipe name, and the server process's user SID equals its own. The pipe name must have the
+  exact syntax `\\.\pipe\TandemGitClient-<digits>-<32 hex>[_P<16 hex>]`.
+  - The server keeps a listening instance at all times (the next instance is created before a
+    connection is served), with the same explicit protected security descriptor.
+  - `store` is two-phase: the first message has no password. The password is sent only when the
+    server answers `want=1`.
+- **F3 (6)**: a strict credential parser.
+  - Lines are split on LF only.
+  - A value with CR, NUL or another C0 character refuses the request, as does a second
+    `protocol` / `host` / `path` / `username`, an empty host, a protocol other than http / https,
+    and a `url=` line.
+  - The same check applies to every field the plug-in sends to `git credential approve/reject`.
+- **F4 (5)**: the store answers only for the run's hosts.
+  - The run's allowed set is computed from the remote URLs Git uses (`git ls-remote --get-url
+    <remote>`, which applies `insteadOf`), or from the clone URL.
+  - `get` for any other host gets no answer. `store` / `erase` act only inside the set. `erase`
+    needs the matching password in both modes.
+- **F5 (5)**: when the user chose no ssh command, ssh runs with
+  `-o KbdInteractiveAuthentication=no`, so only ssh's own local prompts reach the dialog. The dialog
+  takes the host from the run, never from the prompt. Any other prompt is shown as "The server
+  <run host> asks:" with the sanitized text.
+  - **Limit**: a server that needs keyboard-interactive 2FA works only through the user's own
+    `core.sshCommand`.
+- **F6 (5)**: the dialog's facts come from the structured request, not from the prompt text.
+  - Foreground runs always get the Git Client's helper (it answers only its own entries), so its
+    `get` (protocol / host / user) arrives before the askpass. The dialog uses those fields.
+  - The host is shown on its own line in ASCII (punycode).
+  - C0, C1 and bidi controls are removed and the length is capped.
+  - A warning line appears when the host is not one of the repository's remotes' hosts.
+  - The `wwwauth[]` realm is never shown.
+- **F7 (4)**: the claims match what the design delivers.
+  - The store is "protected from other Windows users, other computers and copies of the file;
+    not from programs that run under your own account (as with Windows Credential Manager)".
+  - The channel admits only processes of the run's own Git job and of the same user. A program of
+    the same user that deliberately enters the job is not kept out.
+  - The parent-PID fallback is dropped.
+- **F8 (4)**: a `Secret` run never builds a message from stdout. `SalGitRedact` also hides the
+  values of `password=`, `oauth_refresh_token=` and `credential=` lines.
+- **F9 (4)**: plain `http://` (not loopback):
+  - the dialog warns;
+  - "remember" is refused;
+  - the store mode stores nothing for it;
+  - the background never answers it.
+- **F10 (3)**:
+  - The Sign-in dialog's Git commands run with the repository's untrusted context (Untrusted,
+    Neutralize, SafeDirectory).
+  - A local helper of an untrusted repository is never run by the "is stored" check.
+  - `git credential-manager --version` runs without `-C` in the system folder.
+- **F11 (3)**: `credentials.dat` and its temporary file get a protected DACL: the current user
+  only (SYSTEM and Administrators are not listed). The portable notes in `PRIVACY.md` name the
+  folder-permission risk.
+- **F12 (3)**: the store keeps only the encrypted blob in memory and decrypts per request.
+  - A pending "remember" keeps an HMAC-SHA256 of the secret under a per-run random key.
+  - A secret field gets `ES_PASSWORD` at creation and is cleared after reading.
+- **F13 (2)**:
+  - `TC_GITCLIENT_ASKPASS` goes only into the child's environment block.
+  - The askpass calls `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)` and is linked with
+    `/DEPENDENTLOADFLAG:0x800`.
+  - Background runs replace a user's `GIT_ASKPASS` with the Git Client's.
+- **F14 (2)**: the "Use Git Credential Manager" confirmation names the real file
+  (`--show-origin`). It says so when a replaced `store` helper leaves `~/.git-credentials` on disk,
+  and in the portable edition that it writes into the system's Git configuration.

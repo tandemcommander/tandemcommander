@@ -1,0 +1,22 @@
+// tcgitaskpass resource script (feature 457): the version of the Git Client's askpass program.
+//
+#pragma code_page(65001)
+
+#include "winresrc.h"
+
+#define INSIDE_SALAMANDER // (FILETYPE VFT_APP in versinfo.rc2)
+
+#define VERSINFO_MAJOR       1
+#define VERSINFO_MINORA      0
+#define VERSINFO_MINORB      0
+
+#include "spl_vers.h"
+
+#define VERSINFO_COPYRIGHT   "Copyright © 2026 " VERSINFO_HOLDER_TANDEM
+#define VERSINFO_COMPANY     "Tandem Commander Project"
+#define VERSINFO_DESCRIPTION "Git Client sign-in helper for Tandem Commander"
+#define VERSINFO_INTERNAL    "TCGITASKPASS"
+#define VERSINFO_ORIGINAL    "TCGITASKPASS.EXE"
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+#include "versinfo.rc2"

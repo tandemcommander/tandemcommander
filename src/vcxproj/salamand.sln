@@ -109,6 +109,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "gitclient", "..\plugins\git
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "lang_gitclient", "..\plugins\gitclient\vcxproj\lang_gitclient.vcxproj", "{4C1E9A2B-7D3F-4E85-9B6A-449000000002}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "tcgitaskpass", "..\plugins\gitclient\vcxproj\tcgitaskpass.vcxproj", "{4C1E9A2B-7D3F-4E85-9B6A-457000000001}"
+EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "mmviewer", "..\plugins\mmviewer\vcxproj\mmviewer.vcxproj", "{67386A47-6522-4F4B-8C7D-58D3DCD23813}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "nethood", "..\plugins\nethood\vcxproj\nethood.vcxproj", "{DAD533CA-ED6E-4F22-AEFB-AA4E57661A39}"
@@ -260,6 +262,16 @@ Global
 		{4C1E9A2B-7D3F-4E85-9B6A-449000000002}.Release|x64.Build.0 = Release|x64
 		{4C1E9A2B-7D3F-4E85-9B6A-449000000002}.Utils (Release)|Win32.ActiveCfg = Release|Win32
 		{4C1E9A2B-7D3F-4E85-9B6A-449000000002}.Utils (Release)|x64.ActiveCfg = Release|x64
+		{4C1E9A2B-7D3F-4E85-9B6A-457000000001}.Debug|Win32.ActiveCfg = Debug|Win32
+		{4C1E9A2B-7D3F-4E85-9B6A-457000000001}.Debug|Win32.Build.0 = Debug|Win32
+		{4C1E9A2B-7D3F-4E85-9B6A-457000000001}.Debug|x64.ActiveCfg = Debug|x64
+		{4C1E9A2B-7D3F-4E85-9B6A-457000000001}.Debug|x64.Build.0 = Debug|x64
+		{4C1E9A2B-7D3F-4E85-9B6A-457000000001}.Release|Win32.ActiveCfg = Release|Win32
+		{4C1E9A2B-7D3F-4E85-9B6A-457000000001}.Release|Win32.Build.0 = Release|Win32
+		{4C1E9A2B-7D3F-4E85-9B6A-457000000001}.Release|x64.ActiveCfg = Release|x64
+		{4C1E9A2B-7D3F-4E85-9B6A-457000000001}.Release|x64.Build.0 = Release|x64
+		{4C1E9A2B-7D3F-4E85-9B6A-457000000001}.Utils (Release)|Win32.ActiveCfg = Release|Win32
+		{4C1E9A2B-7D3F-4E85-9B6A-457000000001}.Utils (Release)|x64.ActiveCfg = Release|x64
 		{FA82995C-2137-4A0B-96ED-404B08EFC0DD}.Debug|Win32.ActiveCfg = Debug|Win32
 		{FA82995C-2137-4A0B-96ED-404B08EFC0DD}.Debug|Win32.Build.0 = Debug|Win32
 		{FA82995C-2137-4A0B-96ED-404B08EFC0DD}.Debug|x64.ActiveCfg = Debug|x64
