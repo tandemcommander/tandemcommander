@@ -72,6 +72,16 @@ static void TestGitAuthFailure457()
     CHECK(SalGitAuthFailure("Load key \"C:/u/.ssh/id\": incorrect passphrase supplied to decrypt private key").Kind == gafSshPassphrase);
     CHECK(SalGitAuthFailure("fatal: not a git repository").Kind == gafNone);
     CHECK(SalGitAuthFailure("fatal: unable to access 'https://h/': Could not resolve host: h").Kind == gafNone);
+    // the SSH host, where ssh names it
+    CHECK(SalGitAuthFailure("git@github.com: Permission denied (publickey).\nfatal: Could not read from remote repository.").Host ==
+          "github.com");
+    CHECK(SalGitAuthFailure("Permission denied (publickey).").Host.empty());
+    CHECK(SalGitAuthFailure("Host key for gitlab.example has changed and you have requested strict checking.\nHost key verification failed.")
+              .Host == "gitlab.example");
+    CHECK(SalGitAuthFailure("No ED25519 host key is known for [h.example]:2222 and you have requested strict checking.\nHost key "
+                            "verification failed.")
+              .Host == "[h.example]:2222");
+    CHECK(SalGitAuthFailure("Host key verification failed.").Host.empty());
 }
 
 // askpass prompts

@@ -360,6 +360,104 @@ void GcSignInTimer(CGcFrame* f)
 }
 
 // ---------------------------------------------------------------------------
+// why a run failed to sign in
+
+// the helper records of the user's and the system's configuration (not a repository's)
+static std::vector<CSalGitScopedConfig> GcSiUserConfig()
+{
+    std::vector<CSalGitScopedConfig> all;
+    for (const WCHAR* level : {L"--system", L"--global"})
+    {
+        CGcRun run;
+        run.Args = {L"config", level, L"--show-scope", L"--show-origin", L"-z", L"--get-regexp", L"^credential\\."};
+        CGcResult r = GcRun(run);
+        for (const CSalGitScopedConfig& e : SalGitParseScopedConfigZ(r.Out))
+            all.push_back(e);
+    }
+    return all;
+}
+
+static std::vector<CSalGitScopedConfig> GcSiReadConfig(const CGcRepoCtx& ctx, bool untrusted);
+
+CGcSignInFailure GcSignInFailure(const CGcRepoCtx* ctx, const CGcResult& r)
+{
+    CGcSignInFailure f;
+    if (r.Ok() || r.Cancelled || !r.Started)
+        return f;
+    if (r.SignIn.Cancelled)
+    {
+        f.Is = true;
+        f.Text = GcStr(IDS_SI_F_CANCELLED);
+        return f;
+    }
+    CSalGitAuthFailure a = SalGitAuthFailure(SalGitDropInternalLines(r.Err));
+    if (a.Kind == gafNone)
+        return f;
+    f.Is = true;
+    f.Url = a.Url;
+    std::wstring host = a.Host.empty() ? GcStr(IDS_SI_F_THESERVER) : GcW(SalGitDisplayText(a.Host, 300, false));
+    switch (a.Kind)
+    {
+    case gafSshHostKey:
+        f.Text = GcFormatStr(IDS_SI_F_SSHHOST, host.c_str()) + L" " + GcStr(IDS_SI_F_SSHHOST2);
+        return f;
+    case gafSshHostChanged:
+        f.Text = GcFormatStr(IDS_SI_F_SSHCHANGED, host.c_str()) + L" " + GcStr(IDS_SI_F_SSHCHANGED2);
+        return f;
+    case gafSshKeyRefused:
+        f.Text = GcFormatStr(IDS_SI_F_SSHKEY, host.c_str()) + L" " + GcStr(IDS_SI_F_SSHKEY2);
+        return f;
+    case gafSshPassphrase:
+        f.Text = GcStr(IDS_SI_F_SSHPASS) + L" " + GcStr(IDS_SI_F_SSHPASS2);
+        return f;
+    default:
+        break;
+    }
+    bool untrusted = r.SignIn.Untrusted || (ctx != nullptr && ctx->Untrusted);
+    if (untrusted)
+    {
+        f.Text = GcFormatStr(IDS_SI_F_UNTRUSTED, host.c_str()) + L" " + GcStr(IDS_SI_F_UNTRUSTED2);
+        return f;
+    }
+    if (r.SignIn.Background && a.Kind == gafMissing)
+    {
+        f.Text = GcFormatStr(IDS_SI_F_BG, host.c_str()) + L" " + GcStr(IDS_SI_F_BG2);
+        return f;
+    }
+    // the helpers Git used for this server (the Git Client's own is not one of them)
+    std::vector<CSalGitCredHelper> helpers;
+    bool storeMode = GcCredStoreMode();
+    if (!a.Url.empty() && !storeMode)
+    {
+        std::vector<CSalGitScopedConfig> recs = ctx != nullptr ? GcSiReadConfig(*ctx, false) : GcSiUserConfig();
+        for (const CSalGitCredHelper& h : SalGitCredHelpersFor(recs, a.Url))
+            if (h.Kind != gchTandem)
+                helpers.push_back(h);
+    }
+    f.Button = !a.Url.empty();
+    CSalGitCredHelper ours;
+    ours.Kind = gchTandem;
+    if (a.Kind == gafMissing)
+    {
+        if (helpers.empty())
+            f.Text = GcFormatStr(IDS_SI_F_NOHELPER, host.c_str()) + L" " + GcStr(IDS_SI_F_NOHELPER2);
+        else
+            f.Text = GcFormatStr(IDS_SI_F_INSTORAGE, host.c_str(), GcStorageName(helpers[0]).c_str()) + L" " + GcStr(IDS_SI_F_SIGNINHINT);
+    }
+    else // refused
+    {
+        if (r.SignIn.Refused)
+            f.Text = GcFormatStr(IDS_SI_F_REFUSED, host.c_str(), GcStorageName(ours).c_str());
+        else if (r.SignIn.Asked || helpers.empty())
+            f.Text = GcFormatStr(IDS_SI_F_REFUSEDTYPED, host.c_str());
+        else
+            f.Text = GcFormatStr(IDS_SI_F_REFUSED, host.c_str(), GcStorageName(helpers[0]).c_str());
+        f.Text += L" " + GcStr(IDS_SI_F_REFUSED2);
+    }
+    return f;
+}
+
+// ---------------------------------------------------------------------------
 // the Sign-In dialog of a repository
 
 struct CGcSiRemote
@@ -481,10 +579,29 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
         return list;
     };
     std::vector<CGcSiRemote> remotes = readRemotes();
-    int sel = 0;
-    for (size_t i = 0; i < remotes.size(); i++)
-        if (!remoteUrl.empty() && SalGitUrlWithoutPassword(remoteUrl) == remotes[i].Url)
+    // the remote of a failure's server: the same host, the same path if one has it
+    int sel = 0, best = 0;
+    CSalGitCredUrl want = SalGitParseCredUrl(remoteUrl);
+    auto trimPath = [](std::string p)
+    {
+        while (!p.empty() && p.back() == '/')
+            p.pop_back();
+        if (SalGitEndsWith(p, ".git"))
+            p.resize(p.size() - 4);
+        return p;
+    };
+    for (size_t i = 0; want.Ok && i < remotes.size(); i++)
+    {
+        CSalGitCredUrl u = SalGitParseCredUrl(remotes[i].Url);
+        if (!u.Ok || u.Scheme != want.Scheme || u.Host != want.Host || u.Port != want.Port)
+            continue;
+        int score = trimPath(u.Path) == trimPath(want.Path) ? 2 : 1;
+        if (score > best)
+        {
+            best = score;
             sel = (int)i;
+        }
+    }
 
     CGcForm form;
     form.Title = GcFormatStr(IDS_SI_TITLE, repo->Title().c_str());

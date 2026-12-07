@@ -6,6 +6,7 @@
 // contracts/git-steps.md).
 
 #include "precomp.h"
+#include "gcsignin.h"
 #include "gcframe.h"
 #include "gccmds.h"
 #include "gcops.h"
@@ -69,6 +70,9 @@ void CGcOpRun::SetHooksExist(bool e)
 
 void CGcOpRun::Output(const std::string& piece, bool cr, bool err)
 {
+    // 457 (FR-001): a line about the plug-in's internal programs never reaches the output or Copy
+    if (SalGitIsInternalLine(piece))
+        return;
     std::lock_guard<std::mutex> g(Lock);
     bool errIsMessage = Snap.Current >= 0 && Snap.Current < (int)ErrIsMessage.size() && ErrIsMessage[Snap.Current];
     Out.Add(piece, cr, err, errIsMessage);
@@ -688,7 +692,9 @@ CGcProgressWnd* CGcProgressWnd::Create(CGcFrame* frame, std::shared_ptr<CGcOpRun
     std::vector<WORD> t;
     t.resize(sizeof(DLGTEMPLATE) / sizeof(WORD), 0);
     DLGTEMPLATE* d = (DLGTEMPLATE*)t.data();
-    d->style = DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME;
+    // 457 (US2): WS_CLIPCHILDREN - the window's own painting (the heading icon, the output's
+    // frame) never paints over its controls, which then painted again: the failure window flickered
+    d->style = DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_CLIPCHILDREN;
     d->dwExtendedStyle = WS_EX_DLGMODALFRAME | WS_EX_CONTROLPARENT;
     d->cx = 300;
     d->cy = 100;
@@ -808,6 +814,8 @@ void CGcProgressWnd::CreateControls()
     make(L"BUTTON", BS_DEFPUSHBUTTON | WS_TABSTOP, GC_PW_BTN_BG);
     make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_CANCEL);
     make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_CLOSE);
+    make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_SIGNIN);
+    SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_SIGNIN), GcStr(IDS_PW_BTN_SIGNIN).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_OUTPUT), GcStr(IDS_PW_BTN_SHOWOUT).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_COPY), GcStr(IDS_PW_BTN_COPYOUT).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_GOTO), GcStr(IDS_PW_BTN_GOTO).c_str());
@@ -834,7 +842,8 @@ void CGcProgressWnd::CreateControls()
     }
     // the bar is not a tab stop; the tab order: output -> left buttons -> right buttons (N11)
     HWND after = HWND_TOP;
-    for (int id : {GC_PW_OUTPUT, GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE})
+    for (int id : {GC_PW_OUTPUT, GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE,
+                   GC_PW_BTN_SIGNIN})
     {
         HWND c = GetDlgItem(Hwnd, id);
         if (c != NULL)
@@ -880,13 +889,22 @@ void CGcProgressWnd::Layout()
         if (c != NULL)
             SendMessageW(c, WM_SETFONT, (WPARAM)font, FALSE);
     };
+    bool moved = false; // 457 (US2): something moved, appeared or went - the window paints again
     auto place = [&](int id, int x, int yy, int w, int h, bool show)
     {
         HWND c = GetDlgItem(Hwnd, id);
         if (c == NULL)
             return;
-        MoveWindow(c, x, yy, w, h, FALSE);
-        ShowWindow(c, show ? SW_SHOWNA : SW_HIDE);
+        RECT nr = {x, yy, x + w, yy + h};
+        auto it = Placed.find(id);
+        bool vis = (GetWindowLongPtrW(c, GWL_STYLE) & WS_VISIBLE) != 0; // (its own state: the window may be hidden)
+        if (it == Placed.end() || !EqualRect(&it->second, &nr) || vis != show)
+        {
+            moved = true;
+            Placed[id] = nr;
+            MoveWindow(c, x, yy, w, h, FALSE);
+            ShowWindow(c, show ? SW_SHOWNA : SW_HIDE);
+        }
     };
     int lineH = f.NormalH + DlgDip(4);
     // heading: the icon (painted) and the bold text
@@ -991,8 +1009,9 @@ void CGcProgressWnd::Layout()
     int wBg = bw({IDS_PW_BTN_BG});
     int wCancel = bw({IDS_PW_BTN_CANCEL, IDS_PW_CANCELLING}); // sized for both texts (M3)
     int wClose = bw({IDS_PW_BTN_CLOSE});
+    int wSignIn = bw({IDS_PW_BTN_SIGNIN});
     SelectObject(dc, of);
-    for (int id : {GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE})
+    for (int id : {GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE, GC_PW_BTN_SIGNIN})
         setFont(id, f.Normal);
     int lx = m;
     place(GC_PW_BTN_OUTPUT, lx, y, wOut, bh, true);
@@ -1001,6 +1020,9 @@ void CGcProgressWnd::Layout()
     if (ended)
         lx += wCopy + DlgDip(8);
     place(GC_PW_BTN_GOTO, lx, y, wGoto, bh, !ended && WaitWindow != NULL);
+    // 457: a sign-in failure of a repository's run offers its Sign-In dialog
+    bool signIn = ended && Run->State == sgrsFailed && Run->SignInButton && Run->TabId != 0;
+    place(GC_PW_BTN_SIGNIN, lx, y, wSignIn, bh, signIn);
     int rx = m + cw;
     if (ended)
     {
@@ -1043,7 +1065,8 @@ void CGcProgressWnd::Layout()
         }
         Laid = true;
     }
-    InvalidateRect(Hwnd, NULL, TRUE);
+    if (moved)
+        InvalidateRect(Hwnd, NULL, TRUE);
 }
 
 void CGcProgressWnd::SetOutputText()
@@ -1303,7 +1326,22 @@ void CGcProgressWnd::Update()
     }
     if (!announce.empty() && IsVisible())
         Announce(announce);
-    InvalidateRect(Hwnd, NULL, FALSE); // the heading's icon
+    // the heading's icon: painted again only when it changes (457, US2: the whole window was
+    // invalidated ten times a second, and its controls painted over again - the flicker)
+    int iconKey = GcPwHeadingIcon(r) * 2 + (r.State == sgrsCancelled ? 1 : 0);
+    if (iconKey != IconKey)
+    {
+        IconKey = iconKey;
+        HWND h = GetDlgItem(Hwnd, GC_PW_HEADING);
+        if (h != NULL)
+        {
+            RECT hr;
+            GetWindowRect(h, &hr);
+            MapWindowPoints(NULL, Hwnd, (POINT*)&hr, 2);
+            RECT ir = {hr.left - DlgDip(24), hr.top, hr.left, hr.bottom};
+            InvalidateRect(Hwnd, &ir, TRUE);
+        }
+    }
 }
 
 void CGcProgressWnd::ShowNoActivate()
@@ -1430,6 +1468,11 @@ void CGcProgressWnd::OnCommand(int id)
         GcCopyText(Hwnd, t);
         return;
     }
+    case GC_PW_BTN_SIGNIN:
+        // the window stays: the person returns to it (or runs the operation again)
+        r.Interacted = true;
+        GcSignInDialog(Frame, r.TabId, r.SignInUrl);
+        return;
     case GC_PW_BTN_GOTO:
         if (WaitWindow != NULL && IsWindow(WaitWindow))
         {

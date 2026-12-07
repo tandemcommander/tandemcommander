@@ -109,6 +109,8 @@ public:
     bool HasMessage = false;   // at the end: a message worth reading was seen
     std::wstring Headline;     // failure: why, in words (the strip, the sub-line)
     std::wstring Message;      // failure: the whole message (Details, Copy)
+    bool SignInButton = false; // 457: a sign-in failure of http(s): the window offers Sign In...
+    std::string SignInUrl;     // ... for this server
     int OutcomeId = 0;         // after a cancel: IDS_PW_OUT_* (0 = none)
     bool OutcomeRestored = false; // ... and IDS_PW_OUT_RESTORED on a second line
     std::wstring OutcomeArg;
@@ -149,6 +151,7 @@ std::wstring GcOpHeading(int opId);
 #define GC_PW_BTN_BG 4543
 #define GC_PW_BTN_CANCEL 4544
 #define GC_PW_BTN_CLOSE 4545
+#define GC_PW_BTN_SIGNIN 4546 // 457: a sign-in failure: the repository's Sign-In dialog
 #define GC_PW_MAXROWS 8 // step rows shown (leading done rows folded, review N5)
 
 class CGcProgressWnd
@@ -191,6 +194,8 @@ private:
     bool Expanded = false;
     std::wstring Title;    // the title set
     int Loops = 0;         // its modal loops running (GcModalEnter, rule 143)
+    int IconKey = -1;      // 457 (US2): the heading icon painted last - repainted only when it changes
+    std::map<int, RECT> Placed; // 457 (US2): where Layout put each control (a layout that moved nothing paints nothing)
     HWND Tip = NULL;       // the window's tooltip (owned by the window)
     std::wstring LaidNote; // the note Layout measured (Update lays out again when it changes)
     int FixedH = 0; // WantH without the output

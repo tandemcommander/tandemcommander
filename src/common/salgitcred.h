@@ -233,6 +233,46 @@ inline CSalGitAuthFailure SalGitAuthFailure(const std::string& err)
             r.Url = u.Scheme + "://" + r.Host + (u.Path.empty() ? "" : "/" + u.Path);
         }
     }
+    else if (r.Kind != gafNone)
+    {
+        // ssh names the host in some of its messages: "user@host: Permission denied (...)",
+        // "Host key for host has changed", "No ... host key is known for host and ..."
+        auto between = [&](const char* a, const char* b) -> std::string
+        {
+            size_t s = l.find(a);
+            if (s == std::string::npos)
+                return std::string();
+            s += strlen(a);
+            size_t e = l.find(b, s);
+            size_t eol = l.find('\n', s);
+            if (e == std::string::npos || (eol != std::string::npos && eol < e))
+                return std::string();
+            return err.substr(s, e - s);
+        };
+        std::string h;
+        if (r.Kind == gafSshKeyRefused)
+        {
+            size_t p = l.find(": permission denied (");
+            if (p != std::string::npos)
+            {
+                size_t ls = l.rfind('\n', p);
+                ls = ls == std::string::npos ? 0 : ls + 1;
+                h = err.substr(ls, p - ls);
+                size_t at = h.rfind('@');
+                if (at != std::string::npos)
+                    h = h.substr(at + 1);
+            }
+        }
+        else if (r.Kind == gafSshHostChanged)
+            h = between("host key for ", " has changed");
+        if (h.empty())
+            h = between("host key is known for ", " and ");
+        while (!h.empty() && (h.back() == ' ' || h.back() == '\r' || h.back() == '.'))
+            h.pop_back();
+        // (a host is one word: anything else is not taken)
+        if (h.find(' ') == std::string::npos && h.find('\t') == std::string::npos && h.size() <= 255)
+            r.Host = h;
+    }
     return r;
 }
 
