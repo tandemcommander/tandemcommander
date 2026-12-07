@@ -58,6 +58,9 @@ struct CGcOptions
     int BackgroundFetchMinutes = 10;
     BOOL QuickSync = FALSE; // Pull / Push / Fetch run without their dialog
     BOOL FetchPrune = TRUE;
+    // Passwords (457): 0 = Git's own setup (the Git Client's store only for what the user asks it
+    // to remember), 1 = the Git Client's own store only
+    int CredentialMode = 0;
     // Advanced
     unsigned long long LargeFileMB = 50;
     int SnapshotDays = 30;

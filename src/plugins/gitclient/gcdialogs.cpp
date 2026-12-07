@@ -10,6 +10,7 @@
 #include "gcdialogs.h"
 #include "gcform.h"
 #include "gcwatch.h"
+#include "gcsignin.h"
 
 // ---------------------------------------------------------------------------
 // helpers
@@ -246,6 +247,8 @@ static std::wstring GcFindingTextAt(const CSalGitTrustFinding& fd)
         return GcFormatStr(IDS_TR_INCLUDE, v.c_str());
     if (k.compare(0, 11, "credential.") == 0)
         return GcFormatStr(IDS_TR_CREDENTIAL, v.c_str());
+    if (SalGitIsTransportKey(k)) // 457 (security round 1, F1)
+        return GcFormatStr(IDS_TR_TRANSPORT, (GcW(fd.Key) + L" = " + v).c_str());
     return GcFormatStr(IDS_TR_OTHER, (GcW(fd.Key) + L" = " + v).c_str());
 }
 
@@ -369,6 +372,7 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
         t->Live->Paths = paths;
     }
     t->SafeDir = safeDir;
+    t->OwnerWnd = f->HWindow;
     t->View = paths.Bare ? 1 : s.View;
     t->DraftMessage = GcLoadDraft(t.get());
     int id = t->Id;
@@ -595,12 +599,14 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
     f->TickRuns();
     GcAsync(
         hwnd,
-        [args, parentDir, res, crun]()
+        [args, parentDir, res, crun, hwnd, leaf]()
         {
             CGcRun run;
             run.Args = args;
             run.Dir = parentDir;
             run.Class = gccNetwork;
+            run.SignInOwner = hwnd; // 457: a sign-in question goes to the Git window (no tab yet)
+            run.TabTitle = leaf;
             crun->Attach(run, 0);
             crun->BeginStep(0, GcCommandText(run));
             *res = GcRun(run);
@@ -1415,12 +1421,18 @@ void GcRepoSettingsDialog(CGcFrame* f)
     form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
     form.AddButton(101, GcStr(IDS_G_REMOTES_BTN));
     form.AddButton(102, GcStr(IDS_G_IDENTITY_BTN));
-    form.LeftButtons = {101, 102};
+    form.AddButton(103, GcStr(IDS_RS_SIGNIN)); // 457
+    form.LeftButtons = {101, 102, 103};
     form.Validate = [&](CGcForm& fm, int b)
     {
         if (b == 101)
         {
             GcRemotesDialog(f);
+            return false;
+        }
+        if (b == 103)
+        {
+            GcSignInDialog(f, repo->Id, std::string());
             return false;
         }
         if (b == 102)
@@ -1501,6 +1513,10 @@ void GcOptionsDialog(HWND parent)
     int bg = form.AddCheck(GcStr(IDS_G_O_BGFETCH), o.BackgroundFetch != FALSE);
     int bgMin = form.AddNumber(GcStr(IDS_G_O_BGMINUTES), o.BackgroundFetchMinutes);
     form.AddText(GcStr(IDS_G_O_BGFETCHHINT), GcPal().Text2);
+    // Passwords (457)
+    form.AddPage(GcStr(IDS_G_O_PASSWORDS));
+    CGcPasswordsPage passwords;
+    passwords.Add(form, (int)form.Pages.size() - 1, 110);
     // Advanced
     form.AddPage(GcStr(IDS_L_TAB_ADVANCED));
     int snapDays = form.AddNumber(GcStr(IDS_G_O_SNAPDAYS), o.SnapshotDays);
@@ -1511,6 +1527,8 @@ void GcOptionsDialog(HWND parent)
     form.LeftButtons = {101};
     form.Validate = [&](CGcForm& fm, int b)
     {
+        if (passwords.Button(fm, b))
+            return false;
         if (b == 101)
         {
             CGcGitInfo ng = GcDetectGit(true);
@@ -1522,6 +1540,10 @@ void GcOptionsDialog(HWND parent)
     };
     if (form.Show(parent) != IDOK)
         return;
+    // 457: the held changes of the Passwords page go into the store first (a failure is shown;
+    // the other options are saved anyway)
+    passwords.Apply(parent);
+    o.CredentialMode = passwords.Mode(form);
     auto clamp = [](int v, int lo, int hi)
     { return v < lo ? lo : v > hi ? hi
                                   : v; };

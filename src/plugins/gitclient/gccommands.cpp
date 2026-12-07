@@ -7,6 +7,7 @@
 // they throw away, never two at a time in one repository.
 
 #include "precomp.h"
+#include "gcsignin.h"
 #include "gcframe.h"
 #include "gccmds.h"
 #include "gcops.h"
@@ -1892,6 +1893,9 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         return;
     case CM_REPOSETTINGS:
         GcRepoSettingsDialog(this);
+        return;
+    case CM_SIGNIN:
+        GcSignInDialog(this, repo->Id, std::string());
         return;
     case CM_OPTIMIZE:
         if (GcAsk(this, GcStr(IDS_Q_OPTIMIZE), IDS_BTN_RUN))

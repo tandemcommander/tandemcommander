@@ -9,6 +9,7 @@
 #include "gcdialogs.h"
 #include "gcwatch.h"
 #include "gcops.h"
+#include "gccred.h"
 
 const char* PluginNameEN = "Git Client";
 
@@ -477,6 +478,7 @@ BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
             return FALSE;
     }
     GcFreePendingAsync(); // completions no window ran (posted while it closed)
+    GcCredServerStop();   // 457: the askpass channel (no Git run is left)
     GcGdiplusStop();
     GcUnregisterClasses();
     return TRUE;

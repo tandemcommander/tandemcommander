@@ -12,6 +12,7 @@
 #include "gcops.h"
 #include "gcwatch.h"
 #include "gcdiffwnd.h"
+#include "gcsignin.h"
 
 #include <uxtheme.h>
 #include <dwmapi.h>
@@ -280,6 +281,11 @@ static bool GcFreeDeadWindowMessage(const MSG& msg)
     if (msg.message == WM_GC_OPENPATH)
     {
         delete (std::wstring*)msg.lParam;
+        return true;
+    }
+    if (msg.message == WM_GC_SIGNIN) // 457: the question is answered "no"
+    {
+        GcSignInFreeMessage(msg.lParam);
         return true;
     }
     return false;
@@ -2549,6 +2555,9 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         }
         return 0;
     }
+    case WM_GC_SIGNIN: // 457: Git asks for a password (contracts/ui.md)
+        GcSignInPosted(this, (CGcSignInRequest*)lParam);
+        return 0;
     case WM_GC_THEMECHANGED:
         OnThemeChanged();
         return 0;
@@ -2603,6 +2612,8 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         }
         else if (wParam == 4)
             BackgroundFetchTick();
+        else if (wParam == GC_TIMER_SIGNIN)
+            GcSignInTimer(this);
         else if (wParam == GC_TIMER_PROGRESS)
             TickRuns();
         else if (wParam == 10) // paths held while a box was open (WM_GC_OPENPATH)
@@ -2866,6 +2877,7 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
     {
         GcDropQueuedAsync(HWindow);
+        GcSignInWindowDestroyed(HWindow); // 457: questions still waiting are answered "no"
         for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind", L"TcGit.ProgressHwnd", L"TcGit.TaskbarState", L"TcGit.StripKind", L"TcGit.Page", L"TcGit.PagePos",
                                     L"TcGit.StripActive", L"TcGit.WelcomeItems", L"TcGit.RecentCount", L"TcGit.WelcomeFocus"})
             RemovePropW(HWindow, prop);

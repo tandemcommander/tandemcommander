@@ -117,6 +117,9 @@ struct CGcRepoCtx
     std::shared_ptr<CGcCommandLog> KeepLog;
     std::shared_ptr<CGcCancel> KeepCancel;
     std::shared_ptr<CGcTrustLive> Live; // untrusted with includes: the set found later (D-F1)
+    HWND SignInOwner = NULL;            // 457: the Git window a sign-in question goes to
+    int TabId = 0;
+    std::wstring TabTitle;
 
     CGcRun Make(std::initializer_list<std::wstring> args, CGcClass cls = gccRead) const
     {
@@ -135,6 +138,9 @@ struct CGcRepoCtx
                     r.Neutralize.push_back(v);
         if (!Ceiling.empty())
             r.Env.push_back({L"GIT_CEILING_DIRECTORIES", Ceiling});
+        r.SignInOwner = SignInOwner;
+        r.TabId = TabId;
+        r.TabTitle = TabTitle;
         return r;
     }
     CGcRun Make(const std::vector<std::wstring>& args, CGcClass cls = gccRead) const

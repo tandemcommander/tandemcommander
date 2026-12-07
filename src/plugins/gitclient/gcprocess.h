@@ -91,6 +91,7 @@ struct CGcRun
     std::vector<std::wstring> Args; // after the global options
     std::wstring Exe;               // 455 P9: this executable instead of the detected one (detection's candidates)
     std::wstring Dir;               // "-C <Dir>" (Windows form); empty = none
+    std::wstring WorkDir;           // 457: the process's current folder (empty = the program's)
     CGcClass Class = gccRead;
     bool HasStdin = false;
     std::string Stdin;
@@ -108,9 +109,28 @@ struct CGcRun
     // still gets Out and Err
     std::function<void(const std::string& piece, bool cr, bool err)> OnOutput;
     std::shared_ptr<CGcRunWatch> Watch; // the job object while the process runs (451 D8)
+    // 457: a run that may reach a remote asks for a password through this Git window (NULL = it
+    // cannot ask; a background run never asks); the tab it belongs to
+    HWND SignInOwner = NULL;
+    int TabId = 0;
+    std::wstring TabTitle;
+    // 457: stdin, stdout and stderr carry credentials (git credential ...): the log shows neither,
+    // the message never comes from stdout; the caller wipes Stdin and the result's Out
+    bool Secret = false;
+    bool UserAskPassConfig = false; // (GcRun: the repository or the user configured core.askPass)
     CGcCancel* Cancel = nullptr;
     CGcCommandLog* Log = nullptr;
     size_t OutLimit = 256u * 1024 * 1024;
+};
+
+// 457: what a run's sign-in ended with (gccred.cpp)
+struct CGcSignInOutcome
+{
+    bool Asked = false;      // a dialog was shown
+    bool Cancelled = false;  // the user cancelled it
+    bool Refused = false;    // a credential of the Git Client's store was refused (marked)
+    bool Untrusted = false;  // Git asked in an untrusted repository (no dialog, no store)
+    bool Background = false; // Git asked in a background run (no dialog)
 };
 
 struct CGcResult
@@ -123,6 +143,8 @@ struct CGcResult
     std::string Out;
     std::string Err;
     bool OutCut = false; // stdout went past the run's OutLimit (Out holds its start only)
+    bool Secret = false; // (the run's flag: Message never reads Out)
+    CGcSignInOutcome SignIn;
     bool Ok() const { return Started && !Cancelled && Exit == 0; }
     // Git's message for the error panel: stderr (redacted), else stdout, else the start error
     std::wstring Message() const;
