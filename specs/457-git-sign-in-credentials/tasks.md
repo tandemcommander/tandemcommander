@@ -6,24 +6,24 @@ saltests and probe rows are included.
 
 ## Phase 1: Setup
 
-- [ ] T001 Create the askpass project `src/plugins/gitclient/vcxproj/tcgitaskpass.vcxproj` (+ `.filters`): Application, `wWinMain`, `/MT`, x64 + Win32, Debug + Release, OutDir = `$(OPENSAL_BUILD_DIR)tandemcommander\$(Configuration)_$(ShortPlatform)$(TcOutSuffix)\plugins\gitclient\`, IntDir `...\Intermediate\tcgitaskpass\`, Release post-build signing as `plugin_release.props`; source `src/plugins/gitclient/askpass/tcgitaskpass.cpp` (stub) with a version resource
-- [ ] T002 Add the project to `src/vcxproj/salamand.sln` (all four configurations) and make `gitclient.vcxproj` depend on it; check `tools/check_outdir_suffix.py` and `gen_plugins_filter.ps1` keep it under `gitclient=on`
-- [ ] T003 `build.cmd`: after MSBuild, when `gitclient=on`, fail if `plugins\gitclient\tcgitaskpass.exe` is missing
-- [ ] T004 [P] Create `src/common/salgitcred.h` (header-only, UTF-8 BOM, SPDX) and `src/saltests/git457_tests.inc`, included from `src/saltests/saltests.cpp` after `git455_tests.inc`
+- [X] T001 Create the askpass project `src/plugins/gitclient/vcxproj/tcgitaskpass.vcxproj` (+ `.filters`): Application, `wWinMain`, `/MT`, x64 + Win32, Debug + Release, OutDir = `$(OPENSAL_BUILD_DIR)tandemcommander\$(Configuration)_$(ShortPlatform)$(TcOutSuffix)\plugins\gitclient\`, IntDir `...\Intermediate\tcgitaskpass\`, Release post-build signing as `plugin_release.props`; source `src/plugins/gitclient/askpass/tcgitaskpass.cpp` (stub) with a version resource
+- [X] T002 Add the project to `src/vcxproj/salamand.sln` (all four configurations) and make `gitclient.vcxproj` depend on it; check `tools/check_outdir_suffix.py` and `gen_plugins_filter.ps1` keep it under `gitclient=on`
+- [X] T003 `build.cmd`: after MSBuild, when `gitclient=on`, fail if `plugins\gitclient\tcgitaskpass.exe` is missing
+- [X] T004 [P] Create `src/common/salgitcred.h` (header-only, UTF-8 BOM, SPDX) and `src/saltests/git457_tests.inc`, included from `src/saltests/saltests.cpp` after `git455_tests.inc`
 
 ## Phase 2: Foundational (pure rules, run flags, the channel, the store)
 
-- [ ] T005 [P] `salgitcred.h`: `SalGitIsInternalLine` / `SalGitDropInternalLines` (lines naming `tcgitaskpass` or `TandemGitClient-no-ssh-prompts`), saltests
-- [ ] T006 [P] `salgitcred.h`: `SalGitAuthFailure` classifier with URL / host extraction (research R14), saltests over Git 2.41-2.51, GCM and OpenSSH message forms
-- [ ] T007 [P] `salgitcred.h`: `SalGitParsePrompt` (username, password, SSH passphrase, SSH password, host key, other), saltests
-- [ ] T008 [P] `salgitcred.h`: helper records parser (`--show-scope --show-origin -z`), `SalGitCredUrlMatch` (Git's urlmatch), `SalGitCredHelpersFor` (order, reset), `SalGitCredHelperKind`, saltests
-- [ ] T009 [P] `salgitcred.h`: `SalGitCredHelperValue` (the `!'path' credential` value, `'` escaping, forward slashes), saltests
-- [ ] T010 [P] `salgitcred.h`: store plaintext format (serialize / parse, %-escaping, validation), credential key=value request parse / build, channel framing helpers, saltests
+- [X] T005 [P] `salgitcred.h`: `SalGitIsInternalLine` / `SalGitDropInternalLines` (lines naming `tcgitaskpass` or `TandemGitClient-no-ssh-prompts`), saltests
+- [X] T006 [P] `salgitcred.h`: `SalGitAuthFailure` classifier with URL / host extraction (research R14), saltests over Git 2.41-2.51, GCM and OpenSSH message forms
+- [X] T007 [P] `salgitcred.h`: `SalGitParsePrompt` (username, password, SSH passphrase, SSH password, host key, other), saltests
+- [X] T008 [P] `salgitcred.h`: helper records parser (`--show-scope --show-origin -z`), `SalGitCredUrlMatch` (Git's urlmatch), `SalGitCredHelpersFor` (order, reset), `SalGitCredHelperKind`, saltests
+- [X] T009 [P] `salgitcred.h`: `SalGitCredHelperValue` (the `!'path' credential` value, `'` escaping, forward slashes), saltests
+- [X] T010 [P] `salgitcred.h`: store plaintext format (serialize / parse, %-escaping, validation), credential key=value request parse / build, channel framing helpers, saltests
 - [ ] T011 `gcprocess.h/.cpp`: `CGcRun::Secret` (no log of stdin/out/err, no `OnOutput`, wipe), `CGcRun::SignIn` (a session owner), the log line `(output hidden: credentials)`; `SalGitDropInternalLines` in `CGcResult::Message`, `CGcLogEntry` and every log write
 - [ ] T012 `gccred.h/.cpp`: `CGcSecret` (wiped string); the pipe server (name, DACL current user only, FIRST_PIPE_INSTANCE, REJECT_REMOTE_CLIENTS, framing, 64 KiB cap, read timeout), sessions (token via `SalGenRandom`, job duplicate, background flag, owner), admission (constant-time token, `IsProcessInJob`, client SID), start / stop on plug-in load / unload
 - [ ] T013 `gccred.cpp`: `CGcCredStore` (file path from `SALUSERDATA_LOCAL`, DPAPI with entropy, header, read states, safe replace through `SalCreateTempNextToW` + `SalReplaceWithTempW`, SRW lock + named mutex with the instance scope suffix, re-read before write, last-use coalescing, Start a new store), get / store / erase rules of research R8 (pending remember, refused mark)
 - [ ] T014 `gcprocess.cpp` `GcEnvironment` / `GcFullArgs` / `GcRun`: askpass reachable → `GIT_ASKPASS` / `SSH_ASKPASS` / `SSH_ASKPASS_REQUIRE` / `TC_GITCLIENT_ASKPASS` (user's own askpass keeps priority, `core.askPass` query); helper `-c` options per mode; BatchMode only in the background or when unreachable; remove `TandemGitClient-no-ssh-prompts.exe`; register / unregister the session around the process
-- [ ] T015 `askpass/tcgitaskpass.cpp`: askpass mode and credential-helper mode per `contracts/askpass-channel.md` (env parse, `SECURITY_IDENTIFICATION`, framing, 64 KiB, exit codes, wipe buffers); no file access
+- [X] T015 `askpass/tcgitaskpass.cpp`: askpass mode and credential-helper mode per `contracts/askpass-channel.md` (env parse, `SECURITY_IDENTIFICATION`, framing, 64 KiB, exit codes, wipe buffers); no file access
 
 ## Phase 3: US1 - a sign-in failure says what happened (P1)
 

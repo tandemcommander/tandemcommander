@@ -165,6 +165,7 @@ enum CGcCmd
     CM_B_SHOWMSG,      // 451: the success band's Show Message
     CM_PROGRESS_SHOW,  // 451: View > Operation Progress
     CM_W_REMOVERECENT, // 452: the start panel's recent item - Remove from List
+    CM_SIGNIN,         // 457: Repository > Sign-In...
 };
 
 // child window ids

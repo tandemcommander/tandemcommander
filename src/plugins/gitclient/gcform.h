@@ -40,6 +40,10 @@ struct CGcField
     int Page = 0;      // the tab of a dialog with Pages
     COLORREF Color = CLR_INVALID;
     bool Inline = false; // label beside the field (forms with several short fields)
+    // 457: a password field (gfkEdit): masked, its text never kept in Value - read into SecretU8
+    // (UTF-8) and wiped with the form
+    bool Secret = false;
+    std::string SecretU8;
     // runtime
     HWND Ctl = NULL, LabelCtl = NULL, Button = NULL;
     int CtlId = 0;
@@ -57,6 +61,7 @@ public:
     std::vector<std::pair<int, std::wstring>> Buttons; // id, text; the first is the default
     int DefaultIndex = 0;                              // ...unless this names another (a risky action: Cancel)
     std::vector<int> LeftButtons;                      // ids laid out from the left margin (Detect, Remotes...)
+    std::map<int, int> ButtonPage;                     // 457: a button shown on one page only (id -> page)
     std::vector<int> Required;                         // fields that must not be empty: the default button waits for them
     // called for a button other than Cancel; FALSE keeps the dialog open (show the reason first)
     std::function<bool(CGcForm& f, int button)> Validate;
@@ -85,6 +90,10 @@ public:
     int AddFile(const std::wstring& label, const std::wstring& value);
     int AddList(const std::wstring& label, const std::vector<std::wstring>& items, int lines);
     int AddNumber(const std::wstring& label, int value);
+    int AddSecret(const std::wstring& label); // 457: a masked password field
+    // 457: a secret field's text (UTF-8); wiped when the form ends
+    const std::string& Secret(int field);
+    ~CGcForm();
     void AddButton(int id, const std::wstring& text) { Buttons.push_back({id, text}); }
     void OkCancel(const std::wstring& ok = std::wstring());
 

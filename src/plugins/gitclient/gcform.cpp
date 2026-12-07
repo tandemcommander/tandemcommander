@@ -8,6 +8,7 @@
 #include <vssym32.h>
 #include "gcwidgets.h"
 #include "gcform.h"
+#include "gccred.h"
 
 #include <shobjidl.h>
 
@@ -312,8 +313,8 @@ void CGcForm::Create()
         {
             if (!f.Label.empty())
                 f.LabelCtl = make(L"STATIC", f.Label, SS_LEFT, 0, -1);
-            DWORD st = WS_TABSTOP | ES_AUTOHSCROLL | (f.Kind == gfkNumber ? ES_NUMBER : 0);
-            f.Ctl = make(L"EDIT", f.Value, st, WS_EX_CLIENTEDGE, f.CtlId);
+            DWORD st = WS_TABSTOP | ES_AUTOHSCROLL | (f.Kind == gfkNumber ? ES_NUMBER : 0) | (f.Secret ? ES_PASSWORD : 0);
+            f.Ctl = make(L"EDIT", f.Secret ? std::wstring() : f.Value, st, WS_EX_CLIENTEDGE, f.CtlId);
             SendMessageW(f.Ctl, EM_SETLIMITTEXT, 0x7FFFFFFE, 0);
             GcStyleField(f.Ctl, true, f.Cue);
             if (f.Kind == gfkFolder || f.Kind == gfkFile)
@@ -575,14 +576,26 @@ void CGcForm::Layout(UINT dpi)
         MoveWindow(ButtonCtls[i], bx, y, widths[i], bh, FALSE);
         bx -= dip(8);
     }
+    // the buttons of every page first, then each page's own after them (457: they share the place)
     int lx = margin;
     for (size_t i = 0; i < ButtonCtls.size(); i++)
     {
-        if (!isLeft(i))
+        if (!isLeft(i) || ButtonPage.count(Buttons[i].first) > 0)
             continue;
         SendMessageW(ButtonCtls[i], WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
         MoveWindow(ButtonCtls[i], lx, y, widths[i], bh, FALSE);
         lx += widths[i] + dip(8);
+    }
+    std::map<int, int> pageX;
+    for (size_t i = 0; i < ButtonCtls.size(); i++)
+    {
+        auto pg = ButtonPage.find(Buttons[i].first);
+        if (!isLeft(i) || pg == ButtonPage.end())
+            continue;
+        int& px = pageX.count(pg->second) > 0 ? pageX[pg->second] : (pageX[pg->second] = lx);
+        SendMessageW(ButtonCtls[i], WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
+        MoveWindow(ButtonCtls[i], px, y, widths[i], bh, FALSE);
+        px += widths[i] + dip(8);
     }
     y += bh + margin;
     SelectObject(dc, oldFont);
@@ -608,6 +621,12 @@ void CGcForm::ShowPage(int page)
             if (h != NULL)
                 ShowWindow(h, cmd);
     }
+    for (size_t i = 0; i < ButtonCtls.size() && i < Buttons.size(); i++)
+    {
+        auto pg = ButtonPage.find(Buttons[i].first);
+        if (pg != ButtonPage.end() && TabCtl != NULL)
+            ShowWindow(ButtonCtls[i], pg->second == page ? SW_SHOW : SW_HIDE);
+    }
 }
 
 void CGcForm::Store()
@@ -629,6 +648,14 @@ void CGcForm::Store()
             std::wstring v(len, L'\0');
             if (len > 0)
                 GetWindowTextW(f.Ctl, &v[0], len + 1);
+            if (f.Secret)
+            {
+                // 457: the text goes into a buffer that is wiped, never into Value
+                GcWipe(f.SecretU8);
+                f.SecretU8 = GcU8(v);
+                GcWipe(v);
+                break;
+            }
             f.Value = v;
             if (f.Kind == gfkComboEdit)
                 f.Sel = (int)SendMessageW(f.Ctl, CB_GETCURSEL, 0, 0);
@@ -657,6 +684,11 @@ void CGcForm::UpdateRequired()
     bool ok = true;
     for (int i : Required)
     {
+        if (i >= 0 && i < (int)Fields.size() && Fields[i].Secret)
+        {
+            ok = ok && Fields[i].Ctl != NULL && GetWindowTextLengthW(Fields[i].Ctl) > 0;
+            continue;
+        }
         std::wstring v = Get(i);
         bool any = false;
         for (wchar_t c : v)
@@ -665,6 +697,31 @@ void CGcForm::UpdateRequired()
         ok = ok && any;
     }
     EnableWindow(ButtonCtls[0], ok);
+}
+
+int CGcForm::AddSecret(const std::wstring& label)
+{
+    CGcField f;
+    f.Kind = gfkEdit;
+    f.Label = label;
+    f.Secret = true;
+    return Add(f);
+}
+
+const std::string& CGcForm::Secret(int field)
+{
+    static const std::string none;
+    if (field < 0 || field >= (int)Fields.size() || !Fields[field].Secret)
+        return none;
+    if (Hwnd != NULL)
+        Store();
+    return Fields[field].SecretU8;
+}
+
+CGcForm::~CGcForm()
+{
+    for (CGcField& f : Fields)
+        GcWipe(f.SecretU8);
 }
 
 std::wstring CGcForm::Get(int field)

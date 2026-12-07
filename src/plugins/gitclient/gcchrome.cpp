@@ -490,6 +490,7 @@ bool CGcFrame::CmdEnabled(int id)
     case CM_SHOWINPANEL:
     case CM_EXPLORER:
     case CM_REPOSETTINGS:
+    case CM_SIGNIN:
         return true;
     case CM_TERMINAL:
         return !bare;
@@ -708,6 +709,7 @@ void CGcFrame::BuildMenu()
     GcMenuAddSub(repo, lfs, GcStr(IDS_M_LFS));
     GcMenuAddSep(repo);
     item(repo, CM_OPTIMIZE, IDS_M_OPTIMIZE);
+    item(repo, CM_SIGNIN, IDS_M_SIGNIN);
     item(repo, CM_REPOSETTINGS, IDS_M_REPOSETTINGS);
     GcMenuAddSep(repo);
     item(repo, CM_SHOWINPANEL, IDS_M_SHOWINPANEL);

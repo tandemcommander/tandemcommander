@@ -79,6 +79,7 @@ struct CGcTabRepo
     std::vector<CSalGitTrustFinding> Findings; // Untrusted: what the trust scan found (the band's Trust)
     std::shared_ptr<CGcTrustLive> Live;        // Untrusted with includes: scanned again (review round 4, D-F1)
     std::wstring SafeDir;
+    HWND OwnerWnd = NULL; // 457: the Git window (a sign-in question of the tab's runs goes there)
     CGcRepoState State;
     bool Refreshing = false, RefreshAgain = false, RefreshAgainHistory = false; // one refresh at a time
     std::vector<CSalGitRef> Refs;
@@ -148,6 +149,9 @@ struct CGcTabRepo
         c.Cancel = Cancel.get();
         c.KeepLog = Log;
         c.KeepCancel = Cancel;
+        c.SignInOwner = OwnerWnd;
+        c.TabId = Id;
+        c.TabTitle = Title();
         return c;
     }
     bool IsBare() const { return Paths.Bare; }

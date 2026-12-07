@@ -244,6 +244,7 @@ void GcConfigLoad(HKEY regKey, CSalamanderRegistryAbstract* r)
             GcGetInt(r, k, "BackgroundFetchMinutes", &o.BackgroundFetchMinutes, 1, 24 * 60);
             GcGetBool(r, k, "QuickSync", &o.QuickSync);
             GcGetBool(r, k, "FetchPrune", &o.FetchPrune);
+            GcGetInt(r, k, "CredentialMode", &o.CredentialMode, 0, 1);
             int mb = (int)o.LargeFileMB;
             GcGetInt(r, k, "LargeFileMB", &mb, 0, 1024 * 1024);
             o.LargeFileMB = (unsigned long long)mb;
@@ -345,6 +346,7 @@ void GcConfigSave(HKEY regKey, CSalamanderRegistryAbstract* r)
         GcSetDword(r, k, "BackgroundFetchMinutes", o.BackgroundFetchMinutes);
         GcSetDword(r, k, "QuickSync", o.QuickSync);
         GcSetDword(r, k, "FetchPrune", o.FetchPrune);
+        GcSetDword(r, k, "CredentialMode", o.CredentialMode);
         GcSetDword(r, k, "LargeFileMB", (DWORD)o.LargeFileMB);
         GcSetDword(r, k, "SnapshotDays", o.SnapshotDays);
         GcSetDword(r, k, "SnapshotKeep", o.SnapshotKeep);
