@@ -467,8 +467,9 @@ BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
     if (!ok && !force)
         return FALSE;
     GcWatchStopAll();
-    // 455 P6: a background fetch the close left running gets its 10 s to finish, then it ends
-    if (!GcWorkersStop(10000, FALSE))
+    // 455 P6: a background fetch the close left running gets a short time to finish, then it ends
+    // (review round 4: 3 s - the program's exit waited up to 10 s for a slow or hanging remote)
+    if (!GcWorkersStop(3000, FALSE))
     {
         GcTerminateAllRuns();
         if (!GcWorkersStop(2000, force) && !force)
