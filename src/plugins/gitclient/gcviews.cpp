@@ -180,8 +180,43 @@ static bool GcFilterMatch(const std::wstring& text, const std::wstring& filter)
     return false;
 }
 
+// review round 4 (E-F1): a row's identity across a rebuild - the kind and the reference (a stash
+// by its commit: "stash@{1}" names another stash after `git stash`)
+static std::string GcSideRowKey(const CGcSidebar::Row& r)
+{
+    return std::to_string((int)r.Kind) + ":" + (r.Kind == CGcSidebar::srStash &&!r.Oid.empty() ? r.Oid : r.Ref);
+}
+
 void CGcSidebar::Rebuild()
 {
+    // review round 4 (E-F1): the focus and the selection stay on the same references - kept as row
+    // numbers, a branch created above the focused one moved the focus to its neighbour, and Enter
+    // switched to it (a stash added: Enter applied another stash)
+    std::vector<std::string> selKeys;
+    for (int i : List.Selection())
+        if (i >= 0 && i < (int)Rows.size())
+            selKeys.push_back(GcSideRowKey(Rows[i]));
+    int oldFocus = List.FocusRow();
+    std::string focusKey = oldFocus >= 0 && oldFocus < (int)Rows.size() ? GcSideRowKey(Rows[oldFocus]) : std::string();
+    struct CRestore
+    {
+        CGcSidebar* S;
+        std::vector<std::string>& SelKeys;
+        std::string& FocusKey;
+        int OldFocus;
+        ~CRestore()
+        {
+            std::vector<std::string> keys;
+            for (const Row& r : S->Rows)
+                keys.push_back(GcSideRowKey(r));
+            S->List.SetSelection(SalGitRestoreSelection(SelKeys, keys));
+            if (OldFocus >= 0)
+            {
+                std::vector<int> f = FocusKey.empty() ? std::vector<int>() : SalGitRestoreSelection({FocusKey}, keys);
+                S->List.SetFocusRow(f.empty() ? -1 : f[0], false, false);
+            }
+        }
+    } restore{this, selKeys, focusKey, oldFocus};
     Rows.clear();
     CGcTabRepo* repo = Frame->Repo();
     if (repo == nullptr)
@@ -383,6 +418,7 @@ void CGcSidebar::Rebuild()
             r.Kind = srStash;
             r.Text = msg.empty() ? GcW(s.Ref) : msg;
             r.Ref = s.Ref;
+            r.Oid = s.Oid;
             r.Indent = 1;
             Rows.push_back(r);
         }
@@ -777,7 +813,8 @@ void CGcSidebar::ListContext(CGcList* l, int row, POINT screen)
 {
     if (row < 0 || row >= (int)Rows.size())
         return;
-    const Row& w = Rows[row];
+    // review round 4 (E-F3): a copy - the menu's loop dispatches a refresh, which rebuilds Rows
+    const Row w = Rows[row];
     CGcTabRepo* repo = Frame->Repo();
     if (repo == nullptr)
         return;
@@ -1579,7 +1616,11 @@ void CGcFilesView::ListContext(CGcList* l, int row, POINT screen)
     int cmd = GcTrackMenu(m, Frame->HWindow, screen.x, screen.y);
     DestroyMenu(m);
     if (cmd == CM_SHOWINPANEL)
-        GcPostMainRequest(gmrShowInPanel, Frame->AbsPath(sel.front().Path));
+    {
+        std::wstring p = Frame->AbsPath(sel.front().Path);
+        if (!p.empty()) // (D-F6)
+            GcPostMainRequest(gmrShowInPanel, p);
+    }
     else if (cmd != 0)
         Frame->OnCommand(cmd, NULL, 0);
 }

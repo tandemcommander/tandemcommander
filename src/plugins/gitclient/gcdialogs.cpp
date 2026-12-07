@@ -361,6 +361,13 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
         t->Findings = findings;
     for (const std::string& v : SalGitNeutralizeArgs(findings))
         t->Neutralize.push_back(GcW(v));
+    if (untrusted && SalGitFindingsInclude(findings))
+    {
+        // review round 4 (D-F1): an include may come into force later - scanned again before
+        // every job step and refresh (GcTrustRecheck)
+        t->Live = std::make_shared<CGcTrustLive>();
+        t->Live->Paths = paths;
+    }
     t->SafeDir = safeDir;
     t->View = paths.Bare ? 1 : s.View;
     t->DraftMessage = GcLoadDraft(t.get());

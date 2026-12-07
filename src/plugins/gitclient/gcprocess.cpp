@@ -234,7 +234,9 @@ static bool GcEnvDropped(const std::wstring& nameIn)
                                    L"GIT_DIFF_OPTS", L"GIT_FLUSH", L"GIT_LITERAL_PATHSPECS", L"GIT_GLOB_PATHSPECS",
                                    L"GIT_NOGLOB_PATHSPECS", L"GIT_ICASE_PATHSPECS", L"GIT_OPTIONAL_LOCKS",
                                    L"GIT_TERMINAL_PROMPT", L"LC_ALL", L"LANGUAGE", L"GCM_INTERACTIVE",
-                                   L"GIT_REDIRECT_STDOUT", L"GIT_REDIRECT_STDERR", L"GIT_REDIRECT_STDIN"};
+                                   L"GIT_REDIRECT_STDOUT", L"GIT_REDIRECT_STDERR", L"GIT_REDIRECT_STDIN",
+                                   // review round 4 (D-F7): they win over every "-c protocol.*.allow=never"
+                                   L"GIT_ALLOW_PROTOCOL", L"GIT_PROTOCOL_FROM_USER"};
     for (const WCHAR* e : exact)
         if (n == e)
             return true;
@@ -248,6 +250,7 @@ static bool GcEnvDropped(const std::wstring& nameIn)
 static std::vector<WCHAR> GcEnvironment(const CGcRun& run)
 {
     std::vector<std::wstring> vars;
+    bool userAskPass = false; // the user's own SSH_ASKPASS program
     WCHAR* env = GetEnvironmentStringsW();
     if (env != NULL)
     {
@@ -257,10 +260,34 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run)
             if (eq == NULL)
                 continue;
             std::wstring name(p, eq - p);
-            if (!GcEnvDropped(name))
-                vars.push_back(p);
+            if (GcEnvDropped(name))
+                continue;
+            if (_wcsicmp(name.c_str(), L"SSH_ASKPASS") == 0 || _wcsicmp(name.c_str(), L"SSH_ASKPASS_REQUIRE") == 0)
+            {
+                if (_wcsicmp(name.c_str(), L"SSH_ASKPASS") == 0 && eq[1] != 0 && !run.Background)
+                {
+                    userAskPass = true;
+                    vars.push_back(p);
+                }
+                continue; // (SSH_ASKPASS_REQUIRE is set below)
+            }
+            vars.push_back(p);
         }
         FreeEnvironmentStringsW(env);
+    }
+    // review round 4 (F-F2): ssh asks (an unknown host key, a key's passphrase without an agent) on
+    // the console - Git's is hidden (CREATE_NO_WINDOW), so the run waited for ever: a pull of one
+    // command could not be cancelled, a background fetch kept the tab busy. ssh now asks through
+    // SSH_ASKPASS only: the user's own program (not for background runs), else one that does not
+    // exist - ssh then fails at once ("Host key verification failed.", "Permission denied").
+    vars.push_back(L"SSH_ASKPASS_REQUIRE=force");
+    if (!userAskPass)
+    {
+        WCHAR sys[MAX_PATH];
+        UINT n = GetSystemDirectoryW(sys, MAX_PATH);
+        std::wstring none = (n > 0 && n < MAX_PATH ? std::wstring(sys, n) : std::wstring(L"C:\\Windows\\System32")) +
+                            L"\\TandemGitClient-no-ssh-prompts.exe";
+        vars.push_back(L"SSH_ASKPASS=" + none);
     }
     // a variable of the run (GIT_EDITOR=true for "continue") replaces the default
     auto def = [&](const WCHAR* name, const WCHAR* value)

@@ -687,6 +687,17 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
     return findings;
 }
 
+void GcTrustRecheck(const CGcRepoCtx& ctx)
+{
+    if (!ctx.Untrusted || !ctx.Live)
+        return;
+    // (a scan only reads the configuration: `config --list` runs none of the repository's programs)
+    std::vector<std::wstring> now;
+    for (const std::string& v : SalGitNeutralizeArgs(GcTrustScan(ctx, ctx.Live->Paths)))
+        now.push_back(GcW(v));
+    ctx.Live->Add(now);
+}
+
 // ---------------------------------------------------------------------------
 // readers
 
