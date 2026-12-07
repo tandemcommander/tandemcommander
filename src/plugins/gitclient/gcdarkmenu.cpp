@@ -89,20 +89,34 @@ static void SplitLabelAccel(const std::wstring& text, std::wstring& label, std::
     }
 }
 
+// 455 P9: an item's text read whole (a fixed buffer cut a long text, perhaps inside a character)
+static std::wstring GcMenuItemText(HMENU menu, int i)
+{
+    MENUITEMINFOW q;
+    memset(&q, 0, sizeof(q));
+    q.cbSize = sizeof(q);
+    q.fMask = MIIM_STRING;
+    if (!GetMenuItemInfoW(menu, i, TRUE, &q) || q.cch == 0)
+        return std::wstring();
+    std::wstring t(q.cch + 1, L'\0');
+    q.dwTypeData = &t[0];
+    q.cch = (UINT)t.size();
+    if (!GetMenuItemInfoW(menu, i, TRUE, &q))
+        return std::wstring();
+    t.resize(wcsnlen(t.c_str(), t.size()));
+    return t;
+}
+
 static void ApplyToMenu(HMENU menu, bool barLevel)
 {
     int count = GetMenuItemCount(menu);
     int i;
     for (i = 0; i < count; i++)
     {
-        WCHAR buf[400];
-        buf[0] = 0;
         MENUITEMINFOW mii;
         memset(&mii, 0, sizeof(mii));
         mii.cbSize = sizeof(mii);
-        mii.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_STRING | MIIM_DATA;
-        mii.dwTypeData = buf;
-        mii.cch = _countof(buf) - 1;
+        mii.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_DATA;
         if (!GetMenuItemInfoW(menu, i, TRUE, &mii))
             continue;
         if ((mii.fType & MFT_OWNERDRAW) != 0 && mii.dwItemData != 0)
@@ -114,7 +128,7 @@ static void ApplyToMenu(HMENU menu, bool barLevel)
         }
 
         GcDarkMenuItemData* d = new GcDarkMenuItemData;
-        d->text = buf;
+        d->text = GcMenuItemText(menu, i);
         d->isSeparator = (mii.fType & MFT_SEPARATOR) != 0;
         d->isBarItem = barLevel;
 
@@ -163,18 +177,14 @@ void GcLightMenuBarApply(HMENU bar, HBRUSH bg, COLORREF bgColor, COLORREF hot, C
     int count = GetMenuItemCount(bar);
     for (int i = 0; i < count; i++)
     {
-        WCHAR buf[400];
-        buf[0] = 0;
         MENUITEMINFOW mii;
         memset(&mii, 0, sizeof(mii));
         mii.cbSize = sizeof(mii);
-        mii.fMask = MIIM_FTYPE | MIIM_STRING | MIIM_DATA;
-        mii.dwTypeData = buf;
-        mii.cch = _countof(buf) - 1;
+        mii.fMask = MIIM_FTYPE | MIIM_DATA;
         if (!GetMenuItemInfoW(bar, i, TRUE, &mii) || ((mii.fType & MFT_OWNERDRAW) != 0 && mii.dwItemData != 0))
             continue;
         GcDarkMenuItemData* d = new GcDarkMenuItemData;
-        d->text = buf;
+        d->text = GcMenuItemText(bar, i);
         d->isSeparator = (mii.fType & MFT_SEPARATOR) != 0;
         d->isBarItem = true;
         d->lightBar = true;

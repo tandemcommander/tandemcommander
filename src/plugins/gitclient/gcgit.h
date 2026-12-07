@@ -43,6 +43,9 @@ struct CGcRepoPaths
     std::wstring SuperProject; // submodule: the containing work tree
     bool Bare = false, Shallow = false, LinkedWorktree = false;
     std::string Identity; // hex identity of TopLevel
+    // 455 H1: the top level in the spelling of the folder it was opened from (a SUBST drive, a
+    // mapped share) when that differs from Git's; "" = Git's spelling is the one
+    std::wstring PanelTop;
 };
 
 enum CGcDiscoverResult

@@ -373,11 +373,12 @@ std::vector<std::string> GcPathsLostByReset(const CGcRepoCtx& ctx, const std::st
     return paths;
 }
 
-std::string GcRemoteContaining(const CGcRepoCtx& ctx, const std::string& oid)
+std::string GcRemoteContaining(const CGcRepoCtx& ctx, const std::string& oid, bool pumped)
 {
     if (oid.empty())
         return std::string();
-    CGcResult r = GcRun(ctx.Make({L"for-each-ref", L"--count=1", L"--format=%(refname:short)", L"--contains", GcW(oid), L"refs/remotes"}));
+    CGcRun run = ctx.Make({L"for-each-ref", L"--count=1", L"--format=%(refname:short)", L"--contains", GcW(oid), L"refs/remotes"});
+    CGcResult r = pumped ? GcRunPumped(run) : GcRun(run);
     return r.Ok() ? SalGitTrimEol(r.Out) : std::string();
 }
 
@@ -470,6 +471,8 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
             rs.Title = st.Title;
         rs.NoCancelId = st.NoCancelId;
         rs.NoCancelArg = st.NoCancelArg;
+        if (st.Cancellable && rs.Class == gccWrite)
+            rs.Class = gccNetwork; // 455 P1: the user's cancel ends it (a write step never is)
         steps.push_back(rs);
     }
     if (steps.size() == 1)
@@ -743,6 +746,8 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
             }
             f->FinishRun(run, r, handled, message);
             GcPostMainRequest(gmrPanelRefresh, repo->Paths.TopLevel);
+            if (!repo->Paths.PanelTop.empty()) // 455 H1: the panel lists it under that name
+                GcPostMainRequest(gmrPanelRefresh, repo->Paths.PanelTop);
             f->Refresh(repo, j.RefreshHistory);
         });
     return true;
@@ -1189,7 +1194,7 @@ void GcUndoLast(CGcFrame* f)
         {
             std::string n, o, nw;
             if (SalGitSplitRefMove(m, &n, &o, &nw) && !nw.empty() && !SalGitIsZeroOid(nw) &&
-                !GcRemoteContaining(qctx, nw).empty())
+                !GcRemoteContaining(qctx, nw, true).empty())
             {
                 question += L"\n\n" + GcStr(IDS_Q_UNDOPUSHED);
                 icon = 2;
@@ -1240,6 +1245,8 @@ void GcUndoLast(CGcFrame* f)
                 repo->LastOpValid = false; // one level: an undo is not undone
             }
             GcPostMainRequest(gmrPanelRefresh, repo->Paths.TopLevel);
+            if (!repo->Paths.PanelTop.empty()) // 455 H1: the panel lists it under that name
+                GcPostMainRequest(gmrPanelRefresh, repo->Paths.PanelTop);
             f->Refresh(repo, true);
         });
 }

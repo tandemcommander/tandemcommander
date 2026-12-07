@@ -40,8 +40,15 @@ void GcFreePendingAsync();
 // runs 'work' on a worker thread of the plug-in (tracked: Release waits for them), then
 // 'done' on the thread of 'target' (dropped when the window is gone)
 void GcAsync(HWND target, std::function<void()> work, std::function<void()> done);
+// 455 P7: runs 'run' on a worker while this (a window's) thread keeps answering its messages -
+// sent messages, paint, timers and posted messages, never user input - inside a CGcModalScope
+// (the window is not closed meanwhile, rule 143). For the short reads a question or a command
+// needs before it opens: a slow Git (a network drive, an antivirus) never stops the window.
+// The caller holds no pointer into a tab's lists across the call (a refresh may end meanwhile).
+CGcResult GcRunPumped(const CGcRun& run);
+void GcPumped(std::function<void()> work); // the same for any work (several Git runs)
 // cancels and waits for all workers (Release)
-BOOL GcWorkersStop(int waitMs);
+BOOL GcWorkersStop(int waitMs, BOOL force = FALSE); // 455 P3: force = kill what did not end in time
 int GcWorkersRunning();
 extern std::atomic<int> GcFrameOpsRunning; // FR-016: operations of the Git window (any thread may read)
 void GcUnregisterClasses();                // plug-in unload, after every window is gone
@@ -76,6 +83,9 @@ struct CGcTabRepo
     std::vector<CSalGitRef> Refs;
     std::vector<std::string> Remotes; // "origin", ...
     bool BgFetching = false;          // a background fetch runs (Q045): operations wait for it
+    // 455 P6: the background fetch's own cancel - closing the window lets it finish (the plug-in's
+    // Release waits for it, then ends it); closing the tab ends it
+    std::shared_ptr<CGcCancel> BgCancel = std::make_shared<CGcCancel>();
     DWORD BgFetchTick = 0;            // when the last background fetch started (0 = never)
     std::vector<CSalGitStash> Stashes;
     CSalGitStatus Status;
@@ -98,6 +108,11 @@ struct CGcTabRepo
     std::unique_ptr<CSalGitGraph> Graph = std::make_unique<CSalGitGraph>(10);
     bool HistoryLoading = false, HistoryComplete = false, HistoryCapped = false;
     unsigned HistoryGen = 0;
+    // 455 O2: how the loaded history's parents are drawn (first parent only, or none when a
+    // filter leaves out the commits between); 455 P9: the history load's own cancel - a new load
+    // ends the one it replaces
+    CSalGitGraphMode GraphMode = sggmFull;
+    std::shared_ptr<CGcCancel> HistoryCancel;
     std::string HistoryError;
     // operation
     int BusyOp = 0; // IDS_OP_* of the running write / network operation, 0 = none
@@ -535,6 +550,7 @@ public:
     bool Unattended = false;
     int NextTabId = 1;
     std::shared_ptr<CGcCancel> CloneCancel; // a clone running (it has no tab yet; CloneRun->Cancel)
+    int DeclaredUnattended = -1;            // 455 P4: the last SetWindowClosesUnattended (-1 none yet)
     UINT_PTR RefreshTimer = 0;
 
 private:

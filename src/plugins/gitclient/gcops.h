@@ -48,6 +48,8 @@ struct CGcJobStep
     // two-step pull's merge / rebase is decided after its fetch); false = the step fails with
     // '*error' (Git's or the plug-in's text) and the rest is skipped as after a write failure
     std::function<bool(const CGcRepoCtx& ctx, std::vector<std::wstring>* args, std::string* error)> Prepare;
+    // 455 P1: a step that changes files but may be cancelled (a merge tool waiting for a window)
+    bool Cancellable = false;
 };
 
 // one write / network operation of a tab: runs its steps on a worker, journals it (refs, index
@@ -82,7 +84,8 @@ CGcJobStep GcStashPopStep(const std::string& token);
 // the paths that differ from HEAD (index or work tree) plus untracked files 'target' has (worker)
 std::vector<std::string> GcPathsLostByReset(const CGcRepoCtx& ctx, const std::string& target);
 // a remote-tracking ref that contains 'oid' ("" = none; UI thread, a short Git run)
-std::string GcRemoteContaining(const CGcRepoCtx& ctx, const std::string& oid);
+// 'pumped': the window's thread asks (455 P7, GcRunPumped)
+std::string GcRemoteContaining(const CGcRepoCtx& ctx, const std::string& oid, bool pumped = false);
 // writes 'bytes' as the file exactly (temporary file + SalReplaceWithTempW); "" or the error
 std::wstring GcWriteFileExact(const std::wstring& target, const std::string& bytes);
 // a step with the paths of 'files' on stdin (NUL-separated, --pathspec-from-file)

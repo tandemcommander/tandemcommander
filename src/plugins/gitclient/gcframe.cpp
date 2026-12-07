@@ -100,6 +100,72 @@ void GcAsync(HWND target, std::function<void()> work, std::function<void()> done
     }
 }
 
+CGcResult GcRunPumped(const CGcRun& run)
+{
+    auto res = std::make_shared<CGcResult>();
+    GcPumped([res, run]()
+             { *res = GcRun(run); });
+    return *res;
+}
+
+void GcPumped(std::function<void()> work)
+{
+    struct CShared
+    {
+        HANDLE Done = CreateEventW(NULL, TRUE, FALSE, NULL);
+        ~CShared()
+        {
+            if (Done != NULL)
+                CloseHandle(Done);
+        }
+    };
+    auto sh = std::make_shared<CShared>();
+    if (sh->Done == NULL)
+    {
+        work();
+        return;
+    }
+    GcWorkerCount++;
+    CGcWorker* w = new CGcWorker(
+        NULL, [sh, work]()
+        {
+            work();
+            SetEvent(sh->Done); },
+        nullptr);
+    if (w->Create(GcWorkerQueue) == NULL)
+    {
+        GcWorkerCount--;
+        delete w;
+        work();
+        return;
+    }
+    CGcModalScope modal;
+    bool quit = false;
+    int quitCode = 0;
+    for (;;)
+    {
+        DWORD mask = quit ? QS_SENDMESSAGE : (QS_SENDMESSAGE | QS_PAINT | QS_POSTMESSAGE | QS_TIMER);
+        DWORD r = MsgWaitForMultipleObjectsEx(1, &sh->Done, INFINITE, mask, 0);
+        if (r != WAIT_OBJECT_0 + 1)
+            break; // done (or the wait failed: the worker still ends, its result is waited for below)
+        MSG m;
+        UINT filter = quit ? PM_QS_SENDMESSAGE : (PM_QS_SENDMESSAGE | PM_QS_PAINT | PM_QS_POSTMESSAGE);
+        while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE | filter))
+        {
+            if (m.message == WM_QUIT)
+            {
+                quit = true; // given back to the loop that owns it, after the wait
+                quitCode = (int)m.wParam;
+                break;
+            }
+            DispatchMessageW(&m);
+        }
+    }
+    WaitForSingleObject(sh->Done, INFINITE);
+    if (quit)
+        PostQuitMessage(quitCode);
+}
+
 int GcWorkersRunning()
 {
     return GcWorkerCount.load();
@@ -128,9 +194,9 @@ void GcUnregisterClasses()
     }
 }
 
-BOOL GcWorkersStop(int waitMs)
+BOOL GcWorkersStop(int waitMs, BOOL force)
 {
-    return GcWorkerQueue.KillAll(FALSE, waitMs);
+    return GcWorkerQueue.KillAll(force, waitMs);
 }
 
 // ---------------------------------------------------------------------------
@@ -520,7 +586,17 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive, unsigned 
             {
                 CGcRepoPaths p2;
                 std::wstring m2;
-                if (GcDiscover(focused, std::wstring(), &p2, &m2, &log) == gdrOk && _wcsicmp(p2.TopLevel.c_str(), focused.c_str()) == 0)
+                // 455 H4: "the root" by the folder's identity (a SUBST drive, another spelling),
+                // else by the file system's rule for names
+                bool root = false;
+                if (GcDiscover(focused, std::wstring(), &p2, &m2, &log) == gdrOk)
+                {
+                    std::string idF = GcIdentityOf(focused);
+                    root = !idF.empty() && !p2.Identity.empty()
+                               ? idF == p2.Identity
+                               : CompareStringOrdinal(p2.TopLevel.c_str(), (int)p2.TopLevel.size(), focused.c_str(), (int)focused.size(), TRUE) == CSTR_EQUAL;
+                }
+                if (root)
                 {
                     res->Res = gdrOk;
                     res->Paths = p2;
@@ -548,12 +624,14 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive, unsigned 
             {
                 if (restore)
                     return;
-                std::wstring safeDir;
-                int r = GcOwnershipDialog(this, res->Folder, &safeDir);
+                std::wstring safeDir, top;
+                int r = GcOwnershipDialog(this, res->Folder, &safeDir, &top);
+                // 455 H2: the top level the answer was about is opened (one question, not one
+                // more for the folder below it)
                 if (r == 1) // trusted permanently
-                    OpenPath(res->Folder, interactive, pageSerial);
+                    OpenPath(top, interactive, pageSerial);
                 else if (r == 2) // this time only
-                    GcOpenWithSafeDir(this, res->Folder, safeDir, pageSerial);
+                    GcOpenWithSafeDir(this, top, safeDir, pageSerial);
                 return;
             }
             if (res->Res == gdrNotRepo)
@@ -786,6 +864,11 @@ void CGcFrame::LoadHistory(CGcTabRepo* repo)
     q.IncludeHead = !repo->HeadOid.empty();
     int cap = GcConfigGet().Options.HistoryCap;
     q.Max = cap > 0 ? cap : 0;
+    repo->GraphMode = !q.Author.empty() || !q.Message.empty() ? sggmFiltered : q.FirstParent ? sggmFirstParent : sggmFull;
+    // 455 P9: the load this one replaces ends now (it would read the whole history for nothing)
+    if (repo->HistoryCancel)
+        repo->HistoryCancel->Cancel();
+    repo->HistoryCancel = std::make_shared<CGcCancel>();
     LoadHistoryMore(repo, q, gen);
 }
 
@@ -793,6 +876,10 @@ void CGcFrame::LoadHistoryMore(CGcTabRepo* repo, CGcLogQuery q, unsigned gen)
 {
     int id = repo->Id;
     CGcRepoCtx ctx = repo->Ctx();
+    if (!repo->HistoryCancel)
+        repo->HistoryCancel = std::make_shared<CGcCancel>();
+    ctx.Cancel = repo->HistoryCancel.get(); // (closing the tab cancels it too)
+    ctx.KeepCancel = repo->HistoryCancel;
     HWND hwnd = HWindow;
     auto err = std::make_shared<std::wstring>();
     auto total = std::make_shared<int>(0);
@@ -870,7 +957,7 @@ void CGcFrame::AppendHistory(int id, unsigned gen, std::vector<CSalGitLogRecord>
         return;
     for (CSalGitLogRecord& r : batch)
     {
-        repo->Graph->Add(r.Oid, r.Parents);
+        repo->Graph->Add(r.Oid, r.Parents, repo->GraphMode); // 455 O2
         repo->Commits.push_back(std::move(r));
     }
     if (repo == Repo())
@@ -1411,6 +1498,9 @@ void CGcFrame::CloseTab(int index)
         return;
     }
     t->Cancel->Cancel();
+    t->BgCancel->Cancel();
+    if (t->HistoryCancel)
+        t->HistoryCancel->Cancel();
     GcWatchStop(t->Id);
     if (t->Run)
     {
@@ -2153,9 +2243,12 @@ void CGcFrame::BackgroundFetchTick()
         CGcRun run = ctx.Make(a, gccNetwork);
         run.Background = true;
         run.Env.push_back({L"GIT_TERMINAL_PROMPT", L"0"});
+        std::shared_ptr<CGcCancel> bg = t->BgCancel; // 455 P6: not the tab's (closing the window cancels that)
+        run.Cancel = bg.get();
         int id = t->Id;
+        NoteOps();
         GcAsync(
-            HWindow, [ctx, run]()
+            HWindow, [ctx, run, bg]()
             { GcRun(run); },
             [this, id]()
             {
@@ -2163,6 +2256,7 @@ void CGcFrame::BackgroundFetchTick()
                 if (r == nullptr)
                     return;
                 r->BgFetching = false;
+                NoteOps();
                 if (r == Repo())
                     RefreshLater(r, 100);
                 else
@@ -2174,10 +2268,23 @@ void CGcFrame::BackgroundFetchTick()
 void CGcFrame::NoteOps()
 {
     int ops = CloneCancel ? 1 : 0;
+    bool fetching = false;
     for (auto& t : Tabs)
+    {
         if (t->BusyOp != 0)
             ops++;
+        fetching = fetching || t->BgFetching;
+    }
     GcFrameOpsRunning = ops;
+    // 455 P4: an installer's unattended close may close the window while nothing that changes
+    // or transfers runs (a draft commit message is kept with the tab); the state is declared
+    // only when it changes
+    int closes = ops == 0 && !fetching ? 1 : 0;
+    if (closes != DeclaredUnattended)
+    {
+        DeclaredUnattended = closes;
+        SalamanderGeneral->SetWindowClosesUnattended(HWindow, closes != 0);
+    }
 }
 
 void CGcFrame::EndOp(CGcTabRepo* repo)
@@ -2356,6 +2463,8 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         for (auto& t : Tabs)
         {
             t->Cancel->Cancel();
+            if (t->HistoryCancel)
+                t->HistoryCancel->Cancel();
             if (t->OpCancel)
                 t->OpCancel->Cancel();
         }
@@ -2665,6 +2774,8 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
             }
             GcSaveDraft(t.get());
             t->Cancel->Cancel();
+            if (t->HistoryCancel)
+                t->HistoryCancel->Cancel();
             GcWatchStop(t->Id);
         }
         SaveOpenTabs();

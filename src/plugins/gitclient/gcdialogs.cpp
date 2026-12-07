@@ -108,29 +108,41 @@ bool GcNoGitDialog(CGcFrame* f, const CGcGitInfo& gIn)
     }
 }
 
-int GcOwnershipDialog(CGcFrame* f, const std::wstring& folder, std::wstring* safeDir)
+int GcOwnershipDialog(CGcFrame* f, const std::wstring& folder, std::wstring* safeDir, std::wstring* topOut)
 {
-    // the top level Git would accept: discovered once with this folder allowed (a read)
-    CGcRepoPaths p;
-    std::wstring msg;
-    CGcCommandLog log;
-    std::wstring top = folder;
-    if (GcDiscover(folder, GcForwardSlashes(folder), &p, &msg, &log) == gdrOk)
-        top = p.TopLevel;
-    else if (GcDiscover(folder, L"*", &p, &msg, &log) == gdrOk)
-        top = p.TopLevel;
-    std::wstring value = GcForwardSlashes(top);
+    // the top level Git would accept: discovered once with this folder allowed (a read) - on a
+    // worker while the window answers (455 P7)
+    auto top = std::make_shared<std::wstring>(folder);
+    GcPumped([folder, top]()
+             {
+        CGcRepoPaths p;
+        std::wstring msg;
+        CGcCommandLog log;
+        if (GcDiscover(folder, GcForwardSlashes(folder), &p, &msg, &log) == gdrOk)
+            *top = p.TopLevel;
+        else if (GcDiscover(folder, L"*", &p, &msg, &log) == gdrOk)
+            *top = p.TopLevel; });
+    *topOut = *top;
+    std::wstring value = GcForwardSlashes(*top);
     CGcForm form;
     form.Title = GcStr(IDS_PLUGINNAME);
     form.IconKind = 2;
     form.WidthDip = 500;
-    form.AddText(GcFormatStr(IDS_E_OWNERSHIP, top.c_str(), GcGlobalConfigFile().c_str()));
+    form.AddText(GcFormatStr(IDS_E_OWNERSHIP, top->c_str(), GcGlobalConfigFile().c_str()));
     form.AddButton(1, GcStr(IDS_BTN_TRUST));
     form.AddButton(100, GcStr(IDS_BTN_THISTIME)); // (never 2: that is IDCANCEL)
     form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
     form.Validate = [&](CGcForm& fm, int b)
     {
         if (b != 1)
+            return true;
+        // 455 H2: an entry the global configuration holds already is not added again
+        CGcResult have = GcRunPlain({L"config", L"--global", L"--get-all", L"safe.directory"}, std::wstring(), gccRead);
+        std::vector<std::string> values;
+        for (const std::string& l : SalGitLines(have.Out))
+            if (!l.empty())
+                values.push_back(l);
+        if (SalGitHasPathValue(values, GcU8(value)))
             return true;
         CGcResult r = GcRunPlain({L"config", L"--global", L"--add", L"safe.directory", value}, std::wstring());
         if (!r.Ok())
@@ -592,7 +604,10 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
                 op.wFunc = FO_DELETE;
                 op.pFrom = from.c_str();
                 op.fFlags = FOF_NO_UI;
-                SHFileOperationW(&op);
+                {
+                    CGcModalScope modal; // 455 P9 (rule 143)
+                    SHFileOperationW(&op);
+                }
                 if (GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES)
                 {
                     crun->OutcomeId = IDS_PW_OUT_CLONEGONE;

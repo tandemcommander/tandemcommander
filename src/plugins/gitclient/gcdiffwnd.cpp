@@ -266,7 +266,7 @@ void CGcDiffWnd::UpdateTitle()
     size_t sl = name.rfind('/');
     if (sl != std::string::npos)
         name = name.substr(sl + 1);
-    SetWindowTextW(HWindow, GcFormatStr(IDS_DF_TITLE, GcW(name).c_str(), ctx.c_str()).c_str());
+    SplSetWindowTitleW(HWindow, GcFormatStr(IDS_DF_TITLE, GcW(name).c_str(), ctx.c_str()).c_str()); // 455 H6
 }
 
 void CGcDiffWnd::SavePlacement()
@@ -339,7 +339,14 @@ void CGcDiffWnd::Load()
         HWindow,
         [ctx, a, out, parsed, untracked]()
         {
-            *out = GcRun(ctx.Make(a));
+            CGcRun run = ctx.Make(a);
+            run.OutLimit = 32u * 1024 * 1024; // 455 P8: (256 MiB read whole froze and filled memory)
+            *out = GcRun(run);
+            if (out->OutCut)
+            {
+                std::string().swap(out->Out);
+                return;
+            }
             // parsed here, not on the window's thread: a large diff does not freeze the window
             if (out->Ok() || (untracked && out->Exit == 1 && !out->Out.empty()))
             {
@@ -353,8 +360,8 @@ void CGcDiffWnd::Load()
                 return;
             Loading = false;
             Loaded = true;
-            bool ok = out->Ok() || (untracked && out->Exit == 1);
-            LoadError = ok ? std::wstring() : out->Message();
+            bool ok = !out->OutCut && (out->Ok() || (untracked && out->Exit == 1));
+            LoadError = out->OutCut ? GcStr(IDS_DF_TOOLARGE) : ok ? std::wstring() : out->Message();
             Diff = ok ? std::move(*parsed) : CSalGitDiff();
             // one code page for the whole diff (Q043): UTF-8 when every line is valid UTF-8
             DecodedCp = CodePage == 1 ? CP_UTF8 : CodePage == 2 ? CP_ACP
@@ -488,7 +495,7 @@ const char* CGcDiffWnd::Refusal() const
         return "whitespace";
     if (!ShowLarge && SalGitDiffTooLarge(Diff.BytesTotal, Diff.ChangedLines))
         return "large";
-    return SalGitPartialRefusal(Diff);
+    return SalGitPartialRefusal(Diff, Context);
 }
 
 // ---------------------------------------------------------------------------
@@ -709,8 +716,27 @@ void CGcDiffWnd::SelectRange(int a, int b, bool add)
 
 void CGcDiffWnd::ApplySel(CSalGitPatchMode mode, const CSalGitLineSel& sel, int hunkForText)
 {
+    // 455 T2: while a question of this thread is open (the frame's or this window's), the
+    // line / hunk actions wait - the question may be about to change the tab or the index
+    if (GcModalDepth > 0)
+    {
+        MessageBeep(MB_OK);
+        return;
+    }
     if (const char* why = Refusal())
     {
+        // 455 D4, D8, O4: reasons with a sentence of their own
+        static const struct
+        {
+            const char* Key;
+            int Id;
+        } own[] = {{"context", IDS_DF_REFUSE_CONTEXT}, {"rename", IDS_DF_REFUSE_RENAME}, {"combined", IDS_DF_REFUSE_COMBINED}};
+        for (auto& r : own)
+            if (strcmp(r.Key, why) == 0)
+            {
+                Frame->ShowInfo(GcStr(r.Id));
+                return;
+            }
         static const struct
         {
             const char* Key;
@@ -1135,6 +1161,9 @@ LRESULT CGcDiffWnd::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         Body.Owner = this;
         Body.Create(GC_WIDGET_CLASS, WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP, 0, HWindow, 2);
         UpdateHeader();
+        // 455 P4: nothing to lose (its actions are instant jobs of the Git window): an installer's
+        // unattended close may close it
+        SalamanderGeneral->SetWindowClosesUnattended(HWindow, TRUE);
         return 0;
     case WM_GC_ASYNC:
     {

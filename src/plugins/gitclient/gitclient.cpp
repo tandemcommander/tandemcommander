@@ -418,8 +418,9 @@ BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
         return FALSE;
     if (frame != NULL)
     {
-        // a running operation is never cancelled for an unattended close (088): refuse instead
-        if (unattended && (GcFrameOpsRunning > 0 || GcWorkersRunning() > 0))
+        // a running operation is never cancelled for an unattended close (088): refuse instead;
+        // 455 P4: reads (refreshes, history) are cancelled - they lose nothing
+        if (unattended && GcFrameOpsRunning > 0)
             return FALSE;
         if (!force && !unattended && GcFrameOpsRunning > 0)
         {
@@ -455,12 +456,24 @@ BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
         }
         GcBroadcast(WM_GC_CLOSEALL, unattended || force ? 1 : 0, 0);
     }
-    BOOL ok = unattended ? GcThreadQueue.KillAll(FALSE, 5000) : GcThreadQueue.KillAll(force);
+    if (force)
+    {
+        // 455 P3: a forced unload ends every Git process of the plug-in first, so that its threads
+        // return on their own before the DLL goes - a thread killed inside GcRun, or one still
+        // running when the code is unmapped, crashed the program
+        GcTerminateAllRuns();
+    }
+    BOOL ok = unattended ? GcThreadQueue.KillAll(FALSE, 5000) : GcThreadQueue.KillAll(force, force ? 5000 : 1000);
     if (!ok && !force)
         return FALSE;
     GcWatchStopAll();
-    if (!GcWorkersStop(force ? 2000 : 10000) && !force)
-        return FALSE;
+    // 455 P6: a background fetch the close left running gets its 10 s to finish, then it ends
+    if (!GcWorkersStop(10000, FALSE))
+    {
+        GcTerminateAllRuns();
+        if (!GcWorkersStop(2000, force) && !force)
+            return FALSE;
+    }
     GcFreePendingAsync(); // completions no window ran (posted while it closed)
     GcGdiplusStop();
     GcUnregisterClasses();
