@@ -389,6 +389,8 @@ CGcTabRepo* CGcFrame::TabById(int id)
 // 455 T1: a follow-up of an operation (a question, its next job) shows its own tab first
 void CGcFrame::WhenNoModal(std::function<void()> fn)
 {
+    if (ClosingAll) // an unattended close acts only on what was decided at the question (080 / 088)
+        return;
     if (GcModalDepth == 0)
     {
         fn();
@@ -2479,6 +2481,13 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
     case WM_GC_CLOSEALL:
         Unattended = wParam != 0;
+        // a held question, path or job never runs once the close is requested: timer 10 could fire
+        // before timer 9 ends the close (review round 4 of the Git Client, Inbox item of 455)
+        ClosingAll = true;
+        KillTimer(HWindow, 10);
+        HeldCalls.clear();
+        HeldPaths.clear();
+        HeldNotRepo.clear();
         if (CloneCancel)
             CloneCancel->Cancel();
         for (auto& t : Tabs)
@@ -2519,7 +2528,9 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
             TickRuns();
         else if (wParam == 10) // paths held while a box was open (WM_GC_OPENPATH)
         {
-            if (GcModalDepth == 0)
+            if (ClosingAll)
+                KillTimer(HWindow, 10);
+            else if (GcModalDepth == 0)
             {
                 KillTimer(HWindow, 10);
                 std::vector<std::pair<bool, std::wstring>> held;

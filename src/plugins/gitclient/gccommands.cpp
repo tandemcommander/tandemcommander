@@ -681,11 +681,17 @@ static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
 // a pull whose branches diverged with nothing configured: Merge / Rebase / Cancel, the answer
 // remembered for the repository (nothing written to the Git configuration); then the pull again;
 // asked for its own tab (455 T1)
-static void GcPullDivergedAsk(CGcFrame* f, int id, CGcPullReq r, std::string stashed)
+static void GcPullDivergedAsk(CGcFrame* f, int id, CGcPullReq r, std::string stashed, std::wstring top)
 {
     CGcTabRepo* repo = f->ActivateTabById(id, true); // 455 T1: the question shows its own tab
     if (repo == nullptr)
+    {
+        // the tab was closed while the question waited: the changes put aside before the pull stay
+        // in the stash - said, never silent (review round 4, Inbox item of 455)
+        if (!stashed.empty() && !f->ClosingAll)
+            f->Box(top + L"\n\n" + GcStr(IDS_E_STASHKEPT), MB_OK | MB_ICONEXCLAMATION);
         return;
+    }
     CGcForm form;
     form.Title = GcStr(IDS_G_PULL_TITLE);
     form.IconKind = 2;
@@ -725,10 +731,11 @@ static void GcPullDivergedAsk(CGcFrame* f, int id, CGcPullReq r, std::string sta
     again.Mode = b == 100 ? sgpmRebase : sgpmMerge;
     again.Stash = false; // already put aside: the pull's job pops it
     GcPostLater(f, [f, id, again, stashed]()
-                {
-        CGcTabRepo* rp = f->TabById(id);
+                { f->WhenNoModal([f, id, again, stashed]()
+                                 {
+        CGcTabRepo* rp = f->ActivateTabById(id, true); // (review round 4: waits like the Pull answer)
         if (rp != nullptr)
-            GcRunPull(f, rp, again, stashed); });
+            GcRunPull(f, rp, again, stashed); }); });
 }
 
 // the end of a pull: diverged branches with nothing configured ask (GcPullDivergedAsk)
@@ -739,11 +746,13 @@ static std::function<bool(const CGcResult&)> GcPullAfter(CGcFrame* f, int id, CG
     {
         if (r.Mode != sgpmUnset || res.Ok() || res.Cancelled || !SalGitPullDiverged(res.Out + res.Err))
             return conflicts(res);
-        if (f->TabById(id) == nullptr)
+        CGcTabRepo* repo = f->TabById(id);
+        if (repo == nullptr)
             return false;
+        std::wstring top = repo->Paths.TopLevel;
         // 455 T1 (review round 2): the question waits until no other question is open
-        f->WhenNoModal([f, id, r, stashed]()
-                       { GcPullDivergedAsk(f, id, r, stashed); });
+        f->WhenNoModal([f, id, r, stashed, top]()
+                       { GcPullDivergedAsk(f, id, r, stashed, top); });
         return true;
     };
 }
@@ -1100,10 +1109,13 @@ static void GcPushRejectedAsk(CGcFrame* f, int id, CGcPushReq r)
                     f->OnCommand(CM_PULL, NULL, 0); }); });
     else if (b == 100)
         GcPostLater(f, [f, id, r]()
-                    {
-            CGcTabRepo* rp = f->TabById(id);
-            if (rp != nullptr)
-                GcForcePush(f, rp, r); });
+                    { f->WhenNoModal([f, id, r]()
+                                     {
+                // review round 4: its question (the commits that would be lost) waits like the
+                // Pull answer and shows its own tab
+                CGcTabRepo* rp = f->ActivateTabById(id, true);
+                if (rp != nullptr)
+                    GcForcePush(f, rp, r); }); });
 }
 
 // a push the remote refused because it has commits we do not (FR-078): explained, with Pull and -

@@ -568,6 +568,7 @@ public:
     std::vector<std::pair<unsigned, std::wstring>> HeldNotRepo; // 452: "not a repository" results while a box was open (serial, folder)
     std::vector<std::function<void()>> HeldCalls;               // 455 (review M1): work that switches the tab, while a box was open
     bool Unattended = false;
+    bool ClosingAll = false; // WM_GC_CLOSEALL came: no held call runs any more (review round 4)
     int NextTabId = 1;
     std::shared_ptr<CGcCancel> CloneCancel; // a clone running (it has no tab yet; CloneRun->Cancel)
     int DeclaredUnattended = -1;            // 455 P4: the last SetWindowClosesUnattended (-1 none yet)
