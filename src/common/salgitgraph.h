@@ -52,10 +52,24 @@ struct CSalGitGraphRow
 #define SALGIT_ROW_MERGE 0x04     // two or more parents
 #define SALGIT_ROW_CONTINUES 0x08 // set by Finish(): a parent lane continues below the last row
 
+// 455 (O2): what the history list shows decides which parents the graph follows
+enum CSalGitGraphMode
+{
+    sggmFull,        // every parent
+    sggmFirstParent, // `--first-parent`: the other parents are not listed - not followed
+    sggmFiltered,    // an author / message filter: rows are not neighbours in the history - no lines
+};
+
+// the lanes a graph uses at most (455 O2): a parent past them gets no lane of its own
+#define SALGIT_GRAPH_MAX_LANES 1024
+
 class CSalGitGraph
 {
 public:
-    explicit CSalGitGraph(int paletteSize = 8) : Palette(paletteSize < 2 ? 2 : paletteSize) {}
+    explicit CSalGitGraph(int paletteSize = 8, int maxLanes = SALGIT_GRAPH_MAX_LANES)
+        : Palette(paletteSize < 2 ? 2 : paletteSize), MaxLanes(maxLanes < 2 ? 2 : maxLanes > 60000 ? 60000 : maxLanes)
+    {
+    }
 
     void Clear()
     {
@@ -67,8 +81,13 @@ public:
 
     // adds the next commit in display order (children before parents: --date-order or
     // --topo-order); 'parents' in Git's order (first parent first)
-    void Add(const std::string& oid, const std::vector<std::string>& parents)
+    void Add(const std::string& oid, const std::vector<std::string>& parentsIn, CSalGitGraphMode mode = sggmFull)
     {
+        static const std::vector<std::string> none;
+        std::vector<std::string> firstOnly;
+        if (mode == sggmFirstParent && parentsIn.size() > 1)
+            firstOnly.push_back(parentsIn[0]);
+        const std::vector<std::string>& parents = mode == sggmFiltered ? none : mode == sggmFirstParent && parentsIn.size() > 1 ? firstOnly : parentsIn;
         CSalGitGraphRow row;
         row.SegStart = (uint32_t)Segs.size();
         // 1) lanes that expect this commit
@@ -81,6 +100,12 @@ public:
         if (expecting.empty())
         {
             node = FirstFree();
+            if (node >= MaxLanes)
+            {
+                // every lane is taken: the last one's line ends here and the node takes it
+                node = MaxLanes - 1;
+                Lanes[node].Active = false;
+            }
             nodeColor = PickColor(node);
             Ensure(node);
             Lanes[node].Active = true;
@@ -104,9 +129,9 @@ public:
             Lanes[i].Active = false;
         Lanes[node].Active = false;
         // 3) parents
-        if (parents.empty())
+        if (parentsIn.empty())
             row.Flags |= SALGIT_ROW_ROOT;
-        if (parents.size() > 1)
+        if (parentsIn.size() > 1)
             row.Flags |= SALGIT_ROW_MERGE;
         for (size_t p = 0; p < parents.size(); p++)
         {
@@ -127,6 +152,8 @@ public:
             else
             {
                 lane = FirstFree();
+                if (lane >= MaxLanes)
+                    continue; // no lane left (455 O2): this parent's line is not drawn
                 color = PickColor(lane);
             }
             Ensure(lane);
@@ -191,6 +218,7 @@ private:
         uint8_t Color = 0;
     };
     int Palette;
+    int MaxLanes;
     std::vector<Lane> Lanes;
     std::vector<CSalGitGraphRow> Rows;
     std::vector<CSalGitSeg> Segs;

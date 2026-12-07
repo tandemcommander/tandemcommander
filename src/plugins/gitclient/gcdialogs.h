@@ -73,6 +73,8 @@ struct CGcPushReq
     bool SetUpstream = false, Tags = false, Force = false;
 };
 bool GcPushDialog(CGcFrame* f, const std::string& branch, CGcPushReq* r);
+// 455 G4: the push's default remote and remote branch for 'branch'; FALSE = none known
+bool GcPushDefaults(CGcTabRepo* repo, const std::string& branch, std::string* remote, std::string* remoteBranch);
 
 struct CGcPullReq
 {

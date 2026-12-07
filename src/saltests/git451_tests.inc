@@ -76,7 +76,7 @@ static void TestGitOutputBuffer451()
     b.Add("y", false, false);
     b.Add("z", false, false);
     CHECK(b.FirstMessageIndex() == -1 && b.HasMessage); // its line scrolled out of the buffer
-    CHECK(b.Text() == "From https://user:***@example.invalid/r\r\nx\r\ny\r\nz");
+    CHECK(b.Text() == "From https://***@example.invalid/r\r\nx\r\ny\r\nz"); // (455 S5: the whole user-info)
     // hints and warnings are messages; a commit's stderr (hooks) too, when the step says so
     CSalGitOutputBuffer c;
     c.Add("hint: Updates were rejected", false, true);

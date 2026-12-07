@@ -89,6 +89,7 @@ private:
 struct CGcRun
 {
     std::vector<std::wstring> Args; // after the global options
+    std::wstring Exe;               // 455 P9: this executable instead of the detected one (detection's candidates)
     std::wstring Dir;               // "-C <Dir>" (Windows form); empty = none
     CGcClass Class = gccRead;
     bool HasStdin = false;
@@ -129,6 +130,10 @@ struct CGcResult
 
 // runs git with the detected executable; any thread (not the UI thread for long commands)
 CGcResult GcRun(const CGcRun& run);
+// 455 P3: ends every Git process tree that runs now (a forced unload of the plug-in); the count
+int GcTerminateAllRuns();
+// the runs that have a process now
+int GcRunningRuns();
 // reads that printed nothing for 30 s and still run: the window reports "Git does not answer" with
 // Cancel (contracts/git-invocation.md); the reads are never stopped by the watchdog itself
 extern std::atomic<int> GcStalledReads;

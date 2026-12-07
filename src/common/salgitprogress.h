@@ -227,6 +227,97 @@ inline CSalGitProgressLine SalGitProgressClassify(const std::string& pieceIn)
     return p;
 }
 
+// 455 (O1): the message of a failed command - every line of Git's output that is not progress
+// (449 dropped any line with ": " in it, "fatal: ..." and "error: ..." among them); empty lines
+// are dropped, CR-ended progress pieces too; capped at 'maxBytes' at a whole UTF-8 character
+inline std::string SalGitErrorMessage(const std::string& text, size_t maxBytes = 64 * 1024)
+{
+    std::string clean;
+    size_t p = 0;
+    while (p < text.size())
+    {
+        size_t e = text.find_first_of("\r\n", p);
+        std::string line = text.substr(p, e == std::string::npos ? std::string::npos : e - p);
+        p = e == std::string::npos ? text.size() : e + 1;
+        std::string t = line;
+        while (!t.empty() && (t.back() == ' ' || t.back() == '\t'))
+            t.pop_back();
+        if (t.empty())
+            continue;
+        if (SalGitProgressClassify(t).IsProgress)
+            continue;
+        clean += t + "\n";
+    }
+    while (!clean.empty() && clean.back() == '\n')
+        clean.pop_back();
+    if (clean.size() > maxBytes)
+    {
+        size_t n = maxBytes;
+        while (n > 0 && ((unsigned char)clean[n] & 0xC0) == 0x80)
+            n--; // never inside a character
+        clean.resize(n);
+    }
+    return clean;
+}
+
+// 455 (P9): the pending part of a stream split at line ends - a line without an end (a program
+// printing without newlines) never grows past 'max': the rest of such a line is dropped
+class CSalGitLineBuffer
+{
+public:
+    explicit CSalGitLineBuffer(size_t max = 64 * 1024) : Max(max) {}
+    // appends a piece; complete lines go to 'onLine(line, endedWithCr)'
+    template <class F> void Feed(const char* data, size_t len, F onLine)
+    {
+        for (size_t i = 0; i < len; i++)
+        {
+            char c = data[i];
+            if (c == '\r' || c == '\n')
+            {
+                onLine(Pending, c == '\r');
+                Pending.clear();
+                Dropping = false;
+                continue;
+            }
+            if (Pending.size() < Max)
+                Pending.push_back(c);
+            else
+                Dropping = true;
+        }
+    }
+    const std::string& Rest() const { return Pending; }
+    bool Dropped() const { return Dropping; }
+    void Clear()
+    {
+        Pending.clear();
+        Dropping = false;
+    }
+
+private:
+    size_t Max;
+    std::string Pending;
+    bool Dropping = false;
+};
+
+// 455 (G2, G3): the arguments after `pull <mode>` for a pull from the Pull dialog: none (Git's
+// own pull of the upstream) when the chosen remote and branch are the upstream's or the upstream
+// is a local branch (remote "."), else the remote and the full branch name - never a short name
+// a tag of the same name would win
+inline std::vector<std::string> SalGitDialogPullTarget(const std::string& upstreamRemote, const std::string& upstreamBranch,
+                                                       const std::string& remote, const std::string& branch)
+{
+    if (upstreamRemote == "." && remote.empty())
+        return {};
+    if (!upstreamRemote.empty() && remote == upstreamRemote && (branch.empty() || branch == upstreamBranch))
+        return {};
+    if (remote.empty())
+        return {};
+    if (branch.empty())
+        return {remote};
+    std::string full = branch.compare(0, 5, "refs/") == 0 ? branch : "refs/heads/" + branch;
+    return {remote, full};
+}
+
 //*****************************************************************************
 //
 // the output of a run

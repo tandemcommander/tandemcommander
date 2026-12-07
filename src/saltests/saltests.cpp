@@ -32349,6 +32349,7 @@ static void TestFolderPickShortcut453()
 #include "git449_tests.inc" // feature 449: the Git Client's pure rules
 #include "git451_tests.inc" // feature 451: the Git Client's progress window
 #include "git452_tests.inc" // feature 452: the Git Client's New Tab page
+#include "git455_tests.inc" // feature 455: the Git Client audit
 
 int main(int argc, char** argv)
 {
@@ -32607,6 +32608,7 @@ int main(int argc, char** argv)
     TestGitClient449();
     TestGitProgress451();
     TestGitPage452();
+    TestGit455();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

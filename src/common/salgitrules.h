@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <set>
 #include <algorithm>
 #include <cstring>
 #include <cstdint>
@@ -85,9 +86,15 @@ inline CSalGitStartResult SalGitStartFolder(CSalGitPanelKind kind, const std::ws
 
 struct CSalGitTrustFinding
 {
-    std::string Key; // config key, or "hook:<name>"
-    std::string Value;
+    std::string Key;   // config key, "hook:<name>", or a scan marker "scan:<what>" (455)
+    std::string Value; // config value; a hook: "<size>:<last-write time hex>" (455); a marker: the path
+    std::string Where; // 455: "" = the repository itself, else the submodule's path (Git form)
 };
+
+// 455 (S1): scan markers - the scan could not see everything Git would read (fail closed)
+#define SALGIT_SCAN_REPARSE "scan:reparse"       // a link (reparse point) on the way to a configuration
+#define SALGIT_SCAN_INCOMPLETE "scan:incomplete" // a cap of configurations or depth was reached
+#define SALGIT_SCAN_UNRESOLVED "scan:unresolved" // a submodule's Git folder could not be found
 
 inline std::string SalGitLower(const std::string& s)
 {
@@ -104,10 +111,50 @@ inline bool SalGitEndsWith(const std::string& s, const char* suf)
     return s.size() >= n && s.compare(s.size() - n, n, suf) == 0;
 }
 
+// 455 (S2): a URL that names Git's "ext::" transport (it runs a command line)
+inline bool SalGitIsExtUrl(const std::string& value)
+{
+    size_t i = 0;
+    while (i < value.size() && (value[i] == ' ' || value[i] == '\t'))
+        i++;
+    return SalGitLower(value.substr(i, 5)) == "ext::";
+}
+
 // TRUE when a local configuration key makes Git run a program
 inline bool SalGitIsProgramKey(const std::string& keyIn, const std::string& value)
 {
     std::string k = SalGitLower(keyIn);
+    // 455 (S2): keys the first scan did not know - each makes Git start a program or allows a
+    // transport that does
+    if (k.compare(0, 9, "protocol.") == 0)
+        return true; // protocol.allow / protocol.<name>.allow: may allow ext:: or a lazy fetch
+    if (k.compare(0, 11, "credential.") == 0 && SalGitEndsWith(k, ".helper"))
+        return true; // credential.<url>.helper
+    if (k == "core.alternaterefscommand")
+        return true;
+    if (k.compare(0, 4, "gpg.") == 0 && SalGitEndsWith(k, ".defaultkeycommand"))
+        return true;
+    if (k.compare(0, 19, "lfs.customtransfer.") == 0 && SalGitEndsWith(k, ".path"))
+        return true;
+    if (k.compare(0, 14, "lfs.extension.") == 0 && (SalGitEndsWith(k, ".clean") || SalGitEndsWith(k, ".smudge")))
+        return true;
+    if (k.compare(0, 10, "submodule.") == 0 && SalGitEndsWith(k, ".update"))
+    {
+        size_t i = 0;
+        while (i < value.size() && (value[i] == ' ' || value[i] == '\t'))
+            i++;
+        return i < value.size() && value[i] == '!';
+    }
+    if (k.compare(0, 8, "trailer.") == 0 && (SalGitEndsWith(k, ".command") || SalGitEndsWith(k, ".cmd")))
+        return true;
+    if (k.compare(0, 7, "remote.") == 0 && (SalGitEndsWith(k, ".url") || SalGitEndsWith(k, ".pushurl")))
+        return SalGitIsExtUrl(value);
+    if (k.compare(0, 4, "url.") == 0 && (SalGitEndsWith(k, ".insteadof") || SalGitEndsWith(k, ".pushinsteadof")))
+    {
+        // url.<base>.insteadOf: <base> is the URL Git uses - the key's middle part
+        size_t last = keyIn.rfind('.');
+        return SalGitIsExtUrl(keyIn.substr(4, last == std::string::npos || last < 4 ? std::string::npos : last - 4));
+    }
     static const char* exact[] = {"core.fsmonitor", "core.sshcommand", "core.editor", "core.pager", "core.askpass",
                                   "credential.helper", "diff.external", "gpg.program", "sequence.editor",
                                   "uploadpack.packobjectshook", "core.hookspath", "core.gitproxy", "merge.tool",
@@ -154,6 +201,42 @@ inline bool SalGitIsProgramKey(const std::string& keyIn, const std::string& valu
     return false;
 }
 
+// TRUE when 'fileName' in a hooks folder is a hook Git runs (sample files are not)
+inline bool SalGitIsHookFile(const std::string& h)
+{
+    if (SalGitEndsWith(h, ".sample"))
+        return false;
+    size_t dot = h.find('.');
+    std::string stem = dot == std::string::npos ? h : h.substr(0, dot);
+    static const char* known[] = {"applypatch-msg", "pre-applypatch", "post-applypatch", "pre-commit", "pre-merge-commit",
+                                  "prepare-commit-msg", "commit-msg", "post-commit", "pre-rebase", "post-checkout",
+                                  "post-merge", "pre-push", "pre-receive", "update", "proc-receive", "post-receive",
+                                  "post-update", "reference-transaction", "push-to-checkout", "pre-auto-gc",
+                                  "post-rewrite", "sendemail-validate", "fsmonitor-watchman", "p4-changelist",
+                                  "p4-prepare-changelist", "p4-post-changelist", "p4-pre-submit", "post-index-change"};
+    for (const char* k : known)
+        if (stem == k)
+            return true;
+    return false;
+}
+
+// 455 (S1, S4): the findings of one configuration ('where' = "" for the repository itself, else
+// the submodule's path); 'hooks' = (file name, "<size>:<time>") of the files in the hooks folder
+// Git uses - a replaced hook changes its value, so the trust question comes again
+inline std::vector<CSalGitTrustFinding> SalGitTrustFindingsAt(const std::vector<std::pair<std::string, std::string>>& config,
+                                                              const std::vector<std::pair<std::string, std::string>>& hooks,
+                                                              const std::string& where)
+{
+    std::vector<CSalGitTrustFinding> r;
+    for (auto& kv : config)
+        if (SalGitIsProgramKey(kv.first, kv.second))
+            r.push_back({kv.first, kv.second, where});
+    for (auto& h : hooks)
+        if (SalGitIsHookFile(h.first))
+            r.push_back({"hook:" + h.first, h.second, where});
+    return r;
+}
+
 // 'hooks' = names of files in the hooks folder; sample files and folders are not hooks
 inline std::vector<CSalGitTrustFinding> SalGitTrustFindings(const std::vector<std::pair<std::string, std::string>>& config,
                                                             const std::vector<std::string>& hooks)
@@ -161,27 +244,10 @@ inline std::vector<CSalGitTrustFinding> SalGitTrustFindings(const std::vector<st
     std::vector<CSalGitTrustFinding> r;
     for (auto& kv : config)
         if (SalGitIsProgramKey(kv.first, kv.second))
-            r.push_back({kv.first, kv.second});
-    static const char* known[] = {"applypatch-msg", "pre-applypatch", "post-applypatch", "pre-commit", "pre-merge-commit",
-                                  "prepare-commit-msg", "commit-msg", "post-commit", "pre-rebase", "post-checkout",
-                                  "post-merge", "pre-push", "pre-receive", "update", "proc-receive", "post-receive",
-                                  "post-update", "reference-transaction", "push-to-checkout", "pre-auto-gc",
-                                  "post-rewrite", "sendemail-validate", "fsmonitor-watchman", "p4-changelist",
-                                  "p4-prepare-changelist", "p4-post-changelist", "p4-pre-submit", "post-index-change"};
+            r.push_back({kv.first, kv.second, std::string()});
     for (auto& h : hooks)
-    {
-        if (SalGitEndsWith(h, ".sample"))
-            continue;
-        std::string base = h;
-        size_t dot = base.find('.');
-        std::string stem = dot == std::string::npos ? base : base.substr(0, dot);
-        for (const char* k : known)
-            if (stem == k)
-            {
-                r.push_back({"hook:" + h, ""});
-                break;
-            }
-    }
+        if (SalGitIsHookFile(h))
+            r.push_back({"hook:" + h, "", std::string()});
     return r;
 }
 
@@ -203,8 +269,37 @@ inline uint32_t SalGitTrustHash(const std::vector<CSalGitTrustFinding>& f)
     {
         mix(x.Key);
         mix(x.Value);
+        if (!x.Where.empty()) // (a finding of the repository itself hashes as before 455)
+        {
+            mix("@where");
+            mix(x.Where);
+        }
     }
     return f.empty() ? 0 : (h == 0 ? 1 : h);
+}
+
+// 455 (S3): the "-c" values of every read: no transport is allowed, also not one a repository's
+// own protocol.<name>.allow names (a specific key wins over protocol.allow in Git)
+inline std::vector<std::string> SalGitReadGuardArgs(const std::vector<CSalGitTrustFinding>& f)
+{
+    std::vector<std::string> r = {"protocol.allow=never"};
+    auto add = [&r](const std::string& v)
+    {
+        for (const std::string& e : r)
+            if (SalGitLower(e) == SalGitLower(v))
+                return;
+        r.push_back(v);
+    };
+    static const char* known[] = {"file", "ext", "git", "ssh", "http", "https"};
+    for (const char* k : known)
+        add(std::string("protocol.") + k + ".allow=never");
+    for (const CSalGitTrustFinding& x : f)
+    {
+        std::string k = SalGitLower(x.Key);
+        if (k.compare(0, 9, "protocol.") == 0 && SalGitEndsWith(k, ".allow") && k != "protocol.allow")
+            add(x.Key + "=never");
+    }
+    return r;
 }
 
 //*****************************************************************************
@@ -1069,9 +1164,24 @@ inline std::vector<std::string> SalGitNeutralizeArgs(const std::vector<CSalGitTr
     for (const CSalGitTrustFinding& x : f)
     {
         std::string k = SalGitLower(x.Key);
-        if (k.compare(0, 5, "hook:") == 0 || k == "core.hookspath" || k == "include.path" ||
+        if (k.compare(0, 5, "hook:") == 0 || k.compare(0, 5, "scan:") == 0 || k == "core.hookspath" || k == "include.path" ||
             (k.compare(0, 10, "includeif.") == 0 && SalGitEndsWith(k, ".path")))
             continue;
+        // 455 (S2): a transport permission is withdrawn, never emptied (an empty value is not
+        // "never"); a URL rewrite is left alone - protocol.ext.allow=never stops its transport
+        if (k.compare(0, 9, "protocol.") == 0)
+        {
+            if (SalGitEndsWith(k, ".allow"))
+                add(x.Key + "=never");
+            continue;
+        }
+        if (k.compare(0, 4, "url.") == 0 || (k.compare(0, 7, "remote.") == 0 && (SalGitEndsWith(k, ".url") || SalGitEndsWith(k, ".pushurl"))))
+            continue;
+        if (k.compare(0, 10, "submodule.") == 0 && SalGitEndsWith(k, ".update"))
+        {
+            add(x.Key + "=none"); // (Git refuses an empty update mode)
+            continue;
+        }
         add(x.Key + "=");
         if (k.compare(0, 7, "filter.") == 0)
         {
@@ -1080,4 +1190,258 @@ inline std::vector<std::string> SalGitNeutralizeArgs(const std::vector<CSalGitTr
         }
     }
     return r;
+}
+//*****************************************************************************
+//
+// feature 455 (the Git Client audit): pure decisions of the fixes
+//
+
+// D3: the untracked paths a reset to a commit with 'targetPaths' (ls-tree -r --name-only)
+// throws away: the same path, a path inside one the target has as a file (Git deletes the
+// folder), and a path the target has as a folder (Git deletes the file). Git compares names
+// case-insensitively on Windows (core.ignoreCase): ASCII case is folded here too.
+inline std::vector<std::string> SalGitResetLostUntracked(const std::vector<std::string>& untracked,
+                                                         const std::vector<std::string>& targetPaths)
+{
+    std::set<std::string> files, dirs;
+    for (const std::string& t : targetPaths)
+    {
+        if (t.empty())
+            continue;
+        std::string l = SalGitLower(t);
+        files.insert(l);
+        for (size_t s = l.find('/'); s != std::string::npos; s = l.find('/', s + 1))
+            dirs.insert(l.substr(0, s));
+    }
+    std::vector<std::string> r;
+    for (const std::string& u : untracked)
+    {
+        if (u.empty())
+            continue;
+        std::string l = SalGitLower(u);
+        bool lost = files.count(l) != 0 || dirs.count(l) != 0;
+        for (size_t s = l.find('/'); !lost && s != std::string::npos; s = l.find('/', s + 1))
+            lost = files.count(l.substr(0, s)) != 0;
+        if (lost)
+            r.push_back(u);
+    }
+    return r;
+}
+
+// D9: a journaled operation that changes the index can be undone only when the index trees
+// before and after it were recorded (write-tree fails on an unmerged or locked index)
+inline bool SalGitOpTouchesIndex(const std::string& op)
+{
+    return op == "stage" || op == "unstage" || op == "stop-tracking" || op == "discard" || op == "remove" || op == "resolve" ||
+           op == "reset";
+}
+
+inline bool SalGitUndoIndexGate(const std::string& op, const std::string& indexBefore, const std::string& indexAfter)
+{
+    return !SalGitOpTouchesIndex(op) || (!indexBefore.empty() && !indexAfter.empty());
+}
+
+// T3: the rows to select again after a list was rebuilt: the new indices of the old rows' keys
+// (a key no longer listed is dropped), in the new order
+inline std::vector<int> SalGitRestoreSelection(const std::vector<std::string>& oldSelectedKeys, const std::vector<std::string>& newKeys)
+{
+    std::set<std::string> want(oldSelectedKeys.begin(), oldSelectedKeys.end());
+    std::vector<int> r;
+    for (int i = 0; i < (int)newKeys.size(); i++)
+        if (want.count(newKeys[i]) != 0)
+            r.push_back(i);
+    return r;
+}
+
+// P1: merge tools Git starts in a console (the Git Client has none to show): their names as
+// `git mergetool --tool-help` lists them; a custom tool (mergetool.<name>.cmd) is never refused
+inline bool SalGitTerminalMergeTool(const std::string& nameIn)
+{
+    std::string n = SalGitLower(nameIn);
+    while (!n.empty() && (n.back() == ' ' || n.back() == '\t'))
+        n.pop_back();
+    size_t i = 0;
+    while (i < n.size() && (n[i] == ' ' || n[i] == '\t'))
+        i++;
+    n = n.substr(i);
+    static const char* terminal[] = {"vimdiff", "vimdiff1", "vimdiff2", "vimdiff3", "nvimdiff", "nvimdiff1",
+                                     "nvimdiff2", "nvimdiff3", "emerge", "vim", "nvim", "vi"};
+    for (const char* t : terminal)
+        if (n == t)
+            return true;
+    return false;
+}
+
+// G1: the operation a sequencer queue (.git/sequencer/todo) continues: 'p' cherry-pick, 'r'
+// revert, 0 = no queue (empty, or only comments); the first command decides
+inline char SalGitSequencerKind(const std::string& todo)
+{
+    size_t p = 0;
+    while (p < todo.size())
+    {
+        size_t e = todo.find('\n', p);
+        std::string line = todo.substr(p, e == std::string::npos ? std::string::npos : e - p);
+        p = e == std::string::npos ? todo.size() : e + 1;
+        size_t i = 0;
+        while (i < line.size() && (line[i] == ' ' || line[i] == '\t'))
+            i++;
+        if (i >= line.size() || line[i] == '#' || line[i] == '\r')
+            continue;
+        size_t w = line.find_first_of(" \t\r", i);
+        std::string cmd = line.substr(i, w == std::string::npos ? std::string::npos : w - i);
+        if (cmd == "pick" || cmd == "p")
+            return 'p';
+        if (cmd == "revert")
+            return 'r';
+        return 0;
+    }
+    return 0;
+}
+
+// G7: the branch on the remote that the remote-tracking ref 'tracking' ("refs/remotes/o/x")
+// mirrors, through the remote's fetch refspecs ("+refs/heads/*:refs/remotes/o/*", an exact
+// "refs/heads/a:refs/remotes/o/b"); FALSE when no refspec or more than one source matches
+inline bool SalGitRemoteBranchFromTracking(const std::string& tracking, const std::vector<std::string>& fetchRefspecs,
+                                           std::string* remoteRef)
+{
+    std::set<std::string> found;
+    for (std::string spec : fetchRefspecs)
+    {
+        if (!spec.empty() && spec[0] == '+')
+            spec.erase(0, 1);
+        if (!spec.empty() && spec[0] == '^')
+            continue; // a negative refspec maps nothing
+        size_t colon = spec.find(':');
+        if (colon == std::string::npos)
+            continue;
+        std::string src = spec.substr(0, colon), dst = spec.substr(colon + 1);
+        size_t ss = src.find('*'), ds = dst.find('*');
+        if (ss == std::string::npos && ds == std::string::npos)
+        {
+            if (dst == tracking)
+                found.insert(src);
+            continue;
+        }
+        if (ss == std::string::npos || ds == std::string::npos || src.find('*', ss + 1) != std::string::npos ||
+            dst.find('*', ds + 1) != std::string::npos)
+            continue;
+        std::string dPre = dst.substr(0, ds), dSuf = dst.substr(ds + 1);
+        if (tracking.size() < dPre.size() + dSuf.size() || tracking.compare(0, dPre.size(), dPre) != 0 ||
+            tracking.compare(tracking.size() - dSuf.size(), dSuf.size(), dSuf) != 0)
+            continue;
+        std::string mid = tracking.substr(dPre.size(), tracking.size() - dPre.size() - dSuf.size());
+        if (mid.empty())
+            continue;
+        found.insert(src.substr(0, ss) + mid + src.substr(ss + 1));
+    }
+    if (found.size() != 1)
+        return false;
+    *remoteRef = *found.begin();
+    return true;
+}
+
+// H1: the top level of the work tree in the spelling a folder was opened from (a mapped drive,
+// SUBST, a junction): the folder minus Git's `rev-parse --show-prefix` ("sub/dir/"); "" when the
+// folder does not end with the prefix
+inline std::wstring SalGitPanelTop(const std::wstring& openedFrom, const std::wstring& prefixW)
+{
+    std::wstring f = openedFrom;
+    while (f.size() > 3 && (f.back() == L'\\' || f.back() == L'/'))
+        f.pop_back();
+    std::wstring p = prefixW;
+    for (wchar_t& c : p)
+        if (c == L'/')
+            c = L'\\';
+    while (!p.empty() && p.back() == L'\\')
+        p.pop_back();
+    if (p.empty())
+        return f;
+    // whole components from the end, compared ordinally ignoring case (the file system's rule)
+    if (f.size() < p.size() + 1 || f[f.size() - p.size() - 1] != L'\\')
+        return std::wstring();
+    if (CompareStringOrdinal(f.c_str() + f.size() - p.size(), (int)p.size(), p.c_str(), (int)p.size(), TRUE) != CSTR_EQUAL)
+        return std::wstring();
+    std::wstring top = f.substr(0, f.size() - p.size() - 1);
+    if (top.size() == 2 && top[1] == L':')
+        top += L'\\';
+    return top;
+}
+
+// H2: 'value' is among the values of a multi-valued setting (safe.directory) already; Git
+// compares safe.directory values as text - slashes and ASCII case are folded here, so the same
+// folder is never added twice
+inline bool SalGitHasPathValue(const std::vector<std::string>& values, const std::string& value)
+{
+    auto norm = [](std::string s)
+    {
+        for (char& c : s)
+            if (c == '\\')
+                c = '/';
+        while (s.size() > 1 && s.back() == '/')
+            s.pop_back();
+        return SalGitLower(s);
+    };
+    std::string v = norm(value);
+    for (const std::string& x : values)
+        if (norm(x) == v)
+            return true;
+    return false;
+}
+
+// H3: the folder name of one temporary copy request: unique per process and request
+inline std::wstring SalGitTempFolderName(const std::wstring& tag, unsigned long pid, unsigned long counter)
+{
+    wchar_t buf[64];
+    swprintf(buf, 64, L"-%lu-%lu", pid, counter);
+    return tag + buf;
+}
+
+// H5: two recent entries are the same repository when their identities match or their paths are
+// the same name (the file system's rule) - one entry per path, also with another identity
+inline bool SalGitRecentSame(const std::string& idA, const std::wstring& pathA, const std::string& idB, const std::wstring& pathB)
+{
+    if (!idA.empty() && idA == idB)
+        return true;
+    return !pathA.empty() && pathA.size() == pathB.size() &&
+           CompareStringOrdinal(pathA.c_str(), (int)pathA.size(), pathB.c_str(), (int)pathB.size(), TRUE) == CSTR_EQUAL;
+}
+
+// H5: indices of the entries to keep - the first (most recent) of each repository
+inline std::vector<int> SalGitDedupeRecent(const std::vector<std::pair<std::string, std::wstring>>& list)
+{
+    std::vector<int> keep;
+    for (int i = 0; i < (int)list.size(); i++)
+    {
+        bool dup = false;
+        for (int k : keep)
+            if (SalGitRecentSame(list[k].first, list[k].second, list[i].first, list[i].second))
+            {
+                dup = true;
+                break;
+            }
+        if (!dup)
+            keep.push_back(i);
+    }
+    return keep;
+}
+
+// S6: Git LFS has no end-of-options marker: a file name that starts with '-' is refused
+inline bool SalGitLfsNameOk(const std::string& name) { return !name.empty() && name[0] != '-'; }
+
+// O3, O6 (and 449's fixed set): the "-c" values every command gets, whatever the user's
+// configuration says - output Git writes and the plug-in reads back has one shape
+inline std::vector<std::string> SalGitGlobalConfigArgs()
+{
+    return {"color.ui=false",
+            "core.quotePath=false",
+            "log.showSignature=false",
+            "diff.noprefix=false",
+            "diff.mnemonicPrefix=false",
+            "diff.srcPrefix=a/",           // 455 O6: a user's prefix would misplace a partial patch
+            "diff.dstPrefix=b/",
+            "core.pager=cat",
+            "advice.detachedHead=false",
+            "gc.autoDetach=false",
+            "i18n.commitEncoding=UTF-8",   // 455 O3: commit messages written as UTF-8 ...
+            "i18n.logOutputEncoding=UTF-8"}; // ... and read back as UTF-8
 }

@@ -725,6 +725,15 @@ void CGcForm::SetValue(int field, const std::wstring& v)
         SetWindowTextW(Fields[field].Ctl, v.c_str());
 }
 
+void CGcForm::SetSel(int field, int sel)
+{
+    if (field < 0 || field >= (int)Fields.size())
+        return;
+    Fields[field].Sel = sel;
+    if (Fields[field].Ctl)
+        SendMessageW(Fields[field].Ctl, CB_SETCURSEL, (WPARAM)sel, 0);
+}
+
 void CGcForm::SetChecked(int field, bool c)
 {
     if (field < 0 || field >= (int)Fields.size())

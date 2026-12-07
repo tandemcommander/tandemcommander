@@ -67,6 +67,7 @@ struct CGcRepoState
     int RebaseStep = 0, RebaseTotal = 0;
     std::string RebaseHeadName;
     std::string OpMessage; // the summary Git prepared for a merge / cherry-pick / revert (MERGE_MSG)
+    char Sequencer = 0;    // 455 G1: a queue in .git/sequencer/todo - 'p' picks, 'r' reverts, 0 none
     bool Any() const { return Merge || Rebase || CherryPick || Revert; }
 };
 

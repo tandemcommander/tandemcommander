@@ -69,9 +69,10 @@ struct CGcJob
     // UI thread, after the job (also on failure); TRUE = the error was handled (no error panel)
     std::function<bool(const CGcResult& r)> After;
     bool RefreshHistory = false;
+    int TabId = 0; // 455 T1: the tab the job belongs to (0 = the active one)
 };
 
-// starts 'job' in the active tab; FALSE when the tab is busy (the user was told)
+// starts 'job' in its tab (job.TabId, else the active one); FALSE when the tab is busy (the user was told)
 bool GcRunJob(CGcFrame* f, CGcJob job);
 // a unique token for the message of a stash the plug-in makes ("... #<token>")
 std::string GcNewStashToken();

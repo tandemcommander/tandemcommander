@@ -113,9 +113,10 @@ static void TestGitConfigAndRefs449()
     SalGitParseTrack("behind 7", &a, &b, &g);
     CHECK(a == 0 && b == 7 && !g);
 
+    // (455 O5: `stash list -z`, each field NUL-terminated)
     std::string st = o1 + std::string(1, '\0') + "stash@{0}" + std::string(1, '\0') + "1700000000" + std::string(1, '\0') +
-                     "WIP on main: abc" + "\x1e\n" + o2 + std::string(1, '\0') + "stash@{1}" + std::string(1, '\0') + "1690000000" +
-                     std::string(1, '\0') + "On x: msg" + "\x1e\n";
+                     "WIP on main: abc" + std::string(1, '\0') + o2 + std::string(1, '\0') + "stash@{1}" + std::string(1, '\0') +
+                     "1690000000" + std::string(1, '\0') + "On x: msg" + std::string(1, '\0');
     std::vector<CSalGitStash> s = SalGitParseStashList(st);
     CHECK(s.size() == 2 && s[0].Index == 0 && s[1].Index == 1 && s[1].Message == "On x: msg" && s[0].Time == 1700000000);
 }
@@ -170,10 +171,12 @@ static void TestGitLog449()
     std::string a(40, 'a'), b(40, 'b'), c(40, 'c');
     std::string rec1 = a + '\0' + b + " " + c + '\0' + "Pavel S" + '\0' + "p@x" + '\0' + "1700000000" + '\0' + "Comm" + '\0' +
                        "c@x" + '\0' + "1700000100" + '\0' + "HEAD -> refs/heads/main, refs/remotes/origin/main, tag: refs/tags/v1" +
-                       '\0' + "Merge \xC4\x8D subject" + "\x1e\n";
+                       '\0' + "Merge \xC4\x8D subject" + '\0';
     std::string rec2 = b + '\0' + "" + '\0' + "A" + '\0' + "a@x" + '\0' + "1" + '\0' + "C" + '\0' + "c@x" + '\0' + "2" + '\0' + "" +
-                       '\0' + "root" + "\x1e\n";
-    std::string bad = std::string("garbage") + "\x1e\n";
+                       '\0' + "root" + '\0';
+    // (455 O5: `git log -z` - ten NUL-terminated fields per record; a record whose first field is
+    // not an object id is counted as bad)
+    std::string bad = std::string("garbage") + std::string(10, '\0');
     std::string all = rec1 + bad + rec2;
     // feed in every possible split position: the splitter must give the same two records
     for (size_t cut = 0; cut <= all.size(); cut += 7)
@@ -249,9 +252,11 @@ static void TestGitProgressAndUrls449()
     CHECK(!SalGitUrlHasPassword("https://host/path:with@colon"));
     CHECK(SalGitUrlWithoutPassword("https://user:secret@host/r.git") == "https://user@host/r.git");
     CHECK(SalGitUrlWithoutPassword("https://host/r.git") == "https://host/r.git");
+    // (455 S5: the whole user-info of an http(s) address is hidden - a token is often the user name)
     CHECK(SalGitRedact("fatal: unable to access 'https://u:p4ss@github.com/x/y.git/': 403") ==
-          "fatal: unable to access 'https://u:***@github.com/x/y.git/': 403");
-    CHECK(SalGitRedact("git clone https://tok@h/r http://a:b@c d") == "git clone https://tok@h/r http://a:***@c d");
+          "fatal: unable to access 'https://***@github.com/x/y.git/': 403");
+    CHECK(SalGitRedact("git clone https://tok@h/r http://a:b@c d") == "git clone https://***@h/r http://***@c d");
+    CHECK(SalGitRedact("ssh://u:pw@h/r") == "ssh://u:***@h/r");
     CHECK(SalGitRedact("no urls here") == "no urls here");
 }
 

@@ -80,17 +80,27 @@ static std::wstring GcRegPath(HKEY root, const WCHAR* key)
     return v;
 }
 
+static std::wstring GcParentDir(const std::wstring& p);
+
+// 455 S6 / P9: a candidate runs as itself (the path every other command uses is not touched), in
+// its own folder with discovery stopped above it - never in the program's current folder, which
+// may be a repository whose configuration `git lfs version` would read
 static CSalGitVersion GcRunVersion(const std::wstring& exe, bool lfs)
 {
-    std::wstring old = GcGetGitExe();
-    GcSetGitExe(exe);
     CGcRun run;
+    run.Exe = exe;
     if (lfs)
         run.Args = {L"lfs", L"version"};
     else
         run.Args = {L"--version"};
+    std::wstring dir = GcParentDir(exe);
+    if (!dir.empty())
+    {
+        run.Dir = dir;
+        std::wstring up = GcParentDir(dir);
+        run.Env.push_back({L"GIT_CEILING_DIRECTORIES", up.empty() ? dir : up});
+    }
     CGcResult r = GcRun(run);
-    GcSetGitExe(old);
     if (!r.Ok())
         return CSalGitVersion();
     return lfs ? SalGitParseLfsVersion(r.Out) : SalGitParseVersion(r.Out);
@@ -279,15 +289,17 @@ CGcDiscoverResult GcDiscover(const std::wstring& folder, const std::wstring& saf
         std::wstring gitdirFile = gitDir + L"\\gitdir"; // a linked worktree's administrative folder
         if (GcFileExists(gitdirFile))
         {
+            // 455 P9: read whole (a long path does not fit 4 KiB; a cut one named another folder)
             HANDLE h = CreateFileW(gitdirFile.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
             if (h != INVALID_HANDLE_VALUE)
             {
-                char buf[4096];
-                DWORD n = 0;
-                if (ReadFile(h, buf, sizeof(buf) - 1, &n, NULL))
+                LARGE_INTEGER size;
+                if (GetFileSizeEx(h, &size) && size.QuadPart > 0 && size.QuadPart <= 64 * 1024)
                 {
-                    buf[n] = 0;
-                    work = GcParentDir(GcWinPath(SalGitTrimEol(buf)));
+                    std::string text((size_t)size.QuadPart, '\0');
+                    DWORD n = 0;
+                    if (ReadFile(h, text.data(), (DWORD)text.size(), &n, NULL) && n == text.size())
+                        work = GcParentDir(GcWinPath(SalGitTrimEol(text)));
                 }
                 CloseHandle(h);
             }
@@ -384,6 +396,25 @@ CGcRepoState GcReadRepoState(const CGcRepoPaths& p)
             pos = e + 1;
         }
     }
+    // 455 G1: a queue of picks or reverts (`git cherry-pick A..B` stopped and the stopped one
+    // committed) is an operation in progress too - Continue / Abort stay offered
+    if (!s.Rebase)
+    {
+        std::wstring todo = p.GitDir + L"\\sequencer\\todo";
+        HANDLE h = CreateFileW(todo.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+        if (h != INVALID_HANDLE_VALUE)
+        {
+            char buf[4096];
+            DWORD n = 0;
+            if (ReadFile(h, buf, sizeof(buf), &n, NULL))
+                s.Sequencer = SalGitSequencerKind(std::string(buf, n));
+            CloseHandle(h);
+        }
+        if (s.Sequencer == 'p')
+            s.CherryPick = true;
+        else if (s.Sequencer == 'r')
+            s.Revert = true;
+    }
     s.Sparse = GcFileExists(p.GitDir + L"\\info\\sparse-checkout");
     s.CommitGraph = GcFileExists(p.CommonDir + L"\\objects\\info\\commit-graph") ||
                     GcDirExists(p.CommonDir + L"\\objects\\info\\commit-graphs");
@@ -393,30 +424,193 @@ CGcRepoState GcReadRepoState(const CGcRepoPaths& p)
 // ---------------------------------------------------------------------------
 // trust scan (research D17)
 
+// the hooks Git runs in a repository: `core.hooksPath` when it names a folder (relative = from
+// the work tree's top), else <common dir>\hooks; each hook with "<size>:<last write>" (455 S4: a
+// replaced hook is another finding)
+static std::vector<std::pair<std::string, std::string>> GcListHooks(const std::vector<std::pair<std::string, std::string>>& cfg,
+                                                                    const std::wstring& top, const std::wstring& commonDir)
+{
+    std::wstring dir = commonDir + L"\\hooks";
+    for (auto& kv : cfg)
+        if (SalGitLower(kv.first) == "core.hookspath" && !kv.second.empty())
+        {
+            std::wstring v = GcW(SalGitToWindowsPath(kv.second));
+            if (_wcsicmp(v.c_str(), L"NUL") == 0 || kv.second == "/dev/null")
+                dir.clear();
+            else if (v.size() >= 2 && (v[1] == L':' || (v[0] == L'\\' && v[1] == L'\\')))
+                dir = v;
+            else if (!v.empty() && v[0] == L'~')
+                dir = v; // (the user's folder: not the repository's; listed when it exists)
+            else
+                dir = top + L"\\" + v;
+        }
+    std::vector<std::pair<std::string, std::string>> hooks;
+    if (dir.empty())
+        return hooks;
+    std::wstring pat = dir + L"\\*";
+    if (pat.size() >= 240 && pat.compare(0, 4, L"\\\\?\\") != 0)
+        pat = L"\\\\?\\" + pat;
+    WIN32_FIND_DATAW fd;
+    HANDLE f = FindFirstFileW(pat.c_str(), &fd);
+    if (f != INVALID_HANDLE_VALUE)
+    {
+        do
+        {
+            if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+            {
+                char v[64];
+                sprintf_s(v, "%llu:%08lx%08lx", ((unsigned long long)fd.nFileSizeHigh << 32) | fd.nFileSizeLow,
+                          fd.ftLastWriteTime.dwHighDateTime, fd.ftLastWriteTime.dwLowDateTime);
+                hooks.push_back({GcU8(fd.cFileName), v});
+            }
+        } while (FindNextFileW(f, &fd));
+        FindClose(f);
+    }
+    return hooks;
+}
+
+// TRUE when a component of 'path' below 'base' is a reparse point (a junction or a link may lead
+// the scan somewhere Git does not go, or Git somewhere the scan did not look)
+static bool GcReparseBelow(const std::wstring& base, const std::wstring& rel)
+{
+    std::wstring cur = base;
+    size_t pos = 0;
+    while (pos < rel.size())
+    {
+        size_t e = rel.find_first_of(L"\\/", pos);
+        cur += L"\\" + rel.substr(pos, e == std::wstring::npos ? std::wstring::npos : e - pos);
+        std::wstring q = cur.size() >= 240 && cur.compare(0, 4, L"\\\\?\\") != 0 ? L"\\\\?\\" + cur : cur;
+        DWORD a = GetFileAttributesW(q.c_str());
+        if (a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+            return true;
+        if (e == std::wstring::npos)
+            break;
+        pos = e + 1;
+    }
+    return false;
+}
+
 std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcRepoPaths& p)
 {
     CGcRepoCtx ctx = ctxIn;
     ctx.Untrusted = true;
-    std::vector<std::pair<std::string, std::string>> cfg;
-    auto take = [&cfg](const CGcResult& res)
+    std::vector<CSalGitTrustFinding> findings;
+    std::vector<std::wstring> scanned; // common folders whose configuration was read
+    int configs = 0;
+    bool incomplete = false;
+    auto readConfig = [&](const CGcRepoCtx& c, std::vector<std::vector<std::wstring>> calls)
     {
-        if (!res.Ok())
-            return;
-        for (auto& e : SalGitParseConfigZ(res.Out))
+        std::vector<std::pair<std::string, std::string>> cfg;
+        for (auto& args : calls)
         {
-            std::pair<std::string, std::string> kv = {e.Key, e.Value};
-            if (std::find(cfg.begin(), cfg.end(), kv) == cfg.end())
-                cfg.push_back(kv);
+            CGcResult res = GcRun(c.Make(args));
+            if (!res.Ok())
+                continue;
+            for (auto& e : SalGitParseConfigZ(res.Out))
+            {
+                std::pair<std::string, std::string> kv = {e.Key, e.Value};
+                if (std::find(cfg.begin(), cfg.end(), kv) == cfg.end())
+                    cfg.push_back(kv);
+            }
         }
+        return cfg;
     };
-    // the repository's own files: .git/config and (extensions.worktreeConfig) config.worktree
-    take(GcRun(ctx.Make({L"config", L"--local", L"--list", L"-z", L"--includes"})));
-    take(GcRun(ctx.Make({L"config", L"--worktree", L"--list", L"-z", L"--includes"})));
-    // the submodules' configurations (.git/modules/<name>/config, nested): `git status` runs in
-    // each submodule with its own configuration (review:449)
+    auto add = [&](const std::vector<CSalGitTrustFinding>& f)
+    {
+        for (auto& x : f)
+            findings.push_back(x);
+    };
+    auto marker = [&](const char* key, const std::wstring& what, const std::string& where)
+    {
+        CSalGitTrustFinding f;
+        f.Key = key;
+        f.Value = GcU8(what);
+        f.Where = where;
+        for (auto& x : findings)
+            if (x.Key == f.Key && x.Value == f.Value && x.Where == f.Where)
+                return;
+        findings.push_back(f);
+    };
+    // the repository itself: .git/config and (extensions.worktreeConfig) config.worktree
+    {
+        auto cfg = readConfig(ctx, {{L"config", L"--local", L"--list", L"-z", L"--includes"},
+                                    {L"config", L"--worktree", L"--list", L"-z", L"--includes"}});
+        add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, p.TopLevel, p.CommonDir), ""));
+        scanned.push_back(p.CommonDir);
+        configs++;
+    }
+    // 455 S1: the submodules Git enters (the gitlinks of the index, initialized ones), with their
+    // own configuration and hooks, nested; Git runs in each of them for `status` and `diff`
+    struct CSub
+    {
+        std::wstring Top;
+        std::string Where;
+        int Depth;
+    };
+    std::vector<CSub> todo;
+    if (!p.Bare)
+        todo.push_back({p.TopLevel, "", 0});
+    while (!todo.empty())
+    {
+        CSub cur = todo.back();
+        todo.pop_back();
+        CGcRepoCtx c = ctx;
+        c.Top = cur.Top;
+        CGcResult ls = GcRun(c.Make({L"ls-files", L"-s", L"-z"}));
+        if (!ls.Ok())
+        {
+            if (cur.Depth > 0)
+                marker(SALGIT_SCAN_UNRESOLVED, cur.Top, cur.Where);
+            continue;
+        }
+        for (const std::string& path : SalGitParseGitlinks(ls.Out))
+        {
+            std::wstring rel = GcW(SalGitToWindowsPath(path));
+            std::wstring dir = cur.Top + L"\\" + rel;
+            std::string where = cur.Where.empty() ? path : cur.Where + "/" + path;
+            std::wstring dotGit = dir + L"\\.git";
+            std::wstring q = dotGit.size() >= 240 && dotGit.compare(0, 4, L"\\\\?\\") != 0 ? L"\\\\?\\" + dotGit : dotGit;
+            if (GetFileAttributesW(q.c_str()) == INVALID_FILE_ATTRIBUTES)
+                continue; // not initialized: Git does not enter it
+            if (GcReparseBelow(cur.Top, rel + L"\\.git"))
+            {
+                marker(SALGIT_SCAN_REPARSE, dir, where);
+                continue;
+            }
+            if (cur.Depth + 1 > 8 || configs >= 200)
+            {
+                incomplete = true;
+                continue;
+            }
+            CGcRepoCtx sc = ctx;
+            sc.Top = dir;
+            CGcResult rp = GcRun(sc.Make({L"rev-parse", L"--path-format=absolute", L"--git-dir", L"--git-common-dir"}));
+            std::vector<std::string> lines = SalGitLines(rp.Out);
+            if (!rp.Ok() || lines.size() < 2)
+            {
+                marker(SALGIT_SCAN_UNRESOLVED, dir, where);
+                continue;
+            }
+            std::wstring common = GcWinPath(lines[1]);
+            bool seen = false;
+            for (auto& x : scanned)
+                if (_wcsicmp(x.c_str(), common.c_str()) == 0)
+                    seen = true;
+            if (!seen)
+            {
+                auto cfg = readConfig(sc, {{L"config", L"--local", L"--list", L"-z", L"--includes"},
+                                           {L"config", L"--worktree", L"--list", L"-z", L"--includes"}});
+                add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, dir, common), where));
+                scanned.push_back(common);
+                configs++;
+            }
+            todo.push_back({dir, where, cur.Depth + 1});
+        }
+    }
+    // the configurations under .git/modules (submodules not checked out now, nested): a later
+    // `submodule update` enters them (review:449)
     std::vector<std::pair<std::wstring, int>> dirs = {{p.CommonDir + L"\\modules", 0}};
-    int files = 0;
-    while (!dirs.empty() && files < 200)
+    while (!dirs.empty())
     {
         std::pair<std::wstring, int> d = dirs.back();
         dirs.pop_back();
@@ -429,33 +623,51 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
             continue;
         do
         {
-            if ((md.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || (md.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 ||
-                wcscmp(md.cFileName, L".") == 0 || wcscmp(md.cFileName, L"..") == 0)
+            if ((md.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || wcscmp(md.cFileName, L".") == 0 || wcscmp(md.cFileName, L"..") == 0)
                 continue;
             std::wstring sub = d.first + L"\\" + md.cFileName;
+            std::string where = "modules/" + GcU8(sub.substr(p.CommonDir.size() + 9));
+            for (auto& ch : where)
+                if (ch == '\\')
+                    ch = '/';
+            if ((md.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+            {
+                marker(SALGIT_SCAN_REPARSE, sub, where); // 455 S1: fail closed, never skipped silently
+                continue;
+            }
             if (GcFileExists(sub + L"\\config") && GcFileExists(sub + L"\\HEAD"))
             {
-                files++;
-                take(GcRun(ctx.Make({L"config", L"--file", sub + L"\\config", L"--list", L"-z", L"--includes"})));
+                bool seen = false;
+                for (auto& x : scanned)
+                    if (_wcsicmp(x.c_str(), sub.c_str()) == 0)
+                        seen = true;
+                if (!seen)
+                {
+                    if (configs >= 200)
+                    {
+                        incomplete = true;
+                        break;
+                    }
+                    std::vector<std::pair<std::string, std::string>> cfg;
+                    CGcResult res = GcRun(ctx.Make({L"config", L"--file", sub + L"\\config", L"--list", L"-z", L"--includes"}));
+                    if (res.Ok())
+                        for (auto& e : SalGitParseConfigZ(res.Out))
+                            cfg.push_back({e.Key, e.Value});
+                    add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, sub, sub), where));
+                    scanned.push_back(sub);
+                    configs++;
+                }
             }
             if (d.second < 8)
                 dirs.push_back({sub, d.second + 1});
+            else
+                incomplete = true;
         } while (FindNextFileW(mf, &md));
         FindClose(mf);
     }
-    std::vector<std::string> hooks;
-    WIN32_FIND_DATAW fd;
-    HANDLE f = FindFirstFileW((p.CommonDir + L"\\hooks\\*").c_str(), &fd);
-    if (f != INVALID_HANDLE_VALUE)
-    {
-        do
-        {
-            if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
-                hooks.push_back(GcU8(fd.cFileName));
-        } while (FindNextFileW(f, &fd));
-        FindClose(f);
-    }
-    return SalGitTrustFindings(cfg, hooks);
+    if (incomplete)
+        marker(SALGIT_SCAN_INCOMPLETE, std::wstring(), "");
+    return findings;
 }
 
 // ---------------------------------------------------------------------------
@@ -477,7 +689,7 @@ bool GcReadRefs(const CGcRepoCtx& ctx, std::vector<CSalGitRef>* refs, std::wstri
 
 bool GcReadStashes(const CGcRepoCtx& ctx, std::vector<CSalGitStash>* stashes)
 {
-    CGcResult r = GcRun(ctx.Make({L"stash", L"list", L"--format=%H%x00%gd%x00%ct%x00%gs%x1e"}));
+    CGcResult r = GcRun(ctx.Make({L"stash", L"list", L"-z", L"--format=" + GcW(SALGIT_STASH_FORMAT)})); // 455 O5
     if (!r.Ok())
         return false;
     *stashes = SalGitParseStashList(r.Out);
@@ -486,8 +698,10 @@ bool GcReadStashes(const CGcRepoCtx& ctx, std::vector<CSalGitStash>* stashes)
 
 bool GcReadStatus(const CGcRepoCtx& ctx, CSalGitStatus* st, std::wstring* err)
 {
+    // 455 S1: Git enters a submodule to see whether it is dirty - with the submodule's own
+    // configuration; for a repository not trusted only its recorded commit is compared
     CGcResult r = GcRun(ctx.Make({L"status", L"--porcelain=v2", L"-z", L"--branch", L"--untracked-files=all", L"--renames",
-                                  L"--ignore-submodules=none"}));
+                                  ctx.Untrusted ? L"--ignore-submodules=dirty" : L"--ignore-submodules=none"}));
     if (!r.Ok())
     {
         if (err != nullptr)
@@ -551,7 +765,7 @@ bool GcUsesLfs(const CGcRepoCtx& ctx, const CGcRepoPaths& p)
 bool GcStreamLog(const CGcRepoCtx& ctx, const CGcLogQuery& q,
                  const std::function<void(std::vector<CSalGitLogRecord>& batch)>& onRecords, std::wstring* err)
 {
-    std::vector<std::wstring> args = {L"log", q.TopoOrder ? L"--topo-order" : L"--date-order",
+    std::vector<std::wstring> args = {L"log", L"-z", q.TopoOrder ? L"--topo-order" : L"--date-order", // 455 O5
                                       L"--format=" + GcW(SALGIT_LOG_FORMAT), L"--decorate=full", L"--no-color"};
     if (q.FirstParent)
         args.push_back(L"--first-parent");
@@ -604,6 +818,15 @@ bool GcStreamLog(const CGcRepoCtx& ctx, const CGcLogQuery& q,
     CGcResult r = GcRun(run);
     if (r.Cancelled)
         return false;
+    {
+        CSalGitLogRecord rec;
+        if (splitter.Finish(&rec))
+        {
+            batch.push_back(std::move(rec));
+            onRecords(batch);
+            batch.clear();
+        }
+    }
     if (r.Exit != 0)
     {
         // an unborn branch has no history: not an error
