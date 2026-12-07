@@ -11,7 +11,7 @@ updated: 2026-12-07
 verified: -
 effort: ?
 feature: -
-related: [the-third-party-notice-points-at-licence-texts-that-neither]
+related: []
 depends-on: []
 reason: -
 ---
@@ -24,8 +24,8 @@ The ZIP plugin (`zip=on`, shipped in both packages) compiles code derived from I
 Zip whose original licence headers were removed before the code reached Open Salamander:
 `unreduce.cpp` (the decoder of "reduced" members, after Samuel H. Smith's algorithm), `inflate.cpp`
 (Mark Adler's inflate.c, version c16b of 1998), and `deflate.cpp`, `trees.cpp`, `bits.cpp` (Zip's
-deflate compressor). Only `explode.cpp` and `unshrink.cpp` still name their licence (the Info-ZIP
-license, version 2000-Apr-09 or later). Two historical licences would not allow shipping the code in
+deflate compressor). Only `explode.cpp` names the Info-ZIP license; `unshrink.cpp` (1.21, 1995) refers to UnZip 5.20's copying terms - its licence is not established
+either. Two historical licences would not allow shipping the code in
 a GPL program: UnZip's `unreduce.c` carried Samuel H. Smith's terms until Info-ZIP relicensed it
 ("Do not use any of this in a commercial product", "you must distribute source code", "do not
 distribute modified versions without my permission"), and Zip 2.x before 2.3 carried "not sold for
@@ -80,3 +80,4 @@ the Reduce decoder if its origin stays unclear, as almost no archive uses it.
 ## Log
 
 - 2026-12-07 — created (source review:456)
+- 2026-12-07 — related item the-third-party-notice-points-at-licence-texts-that-neither done in feature 456

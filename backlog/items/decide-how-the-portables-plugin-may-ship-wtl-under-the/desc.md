@@ -11,7 +11,7 @@ updated: 2026-12-07
 verified: -
 effort: ?
 feature: -
-related: [the-third-party-notice-points-at-licence-texts-that-neither]
+related: []
 depends-on: []
 reason: -
 ---
@@ -71,3 +71,4 @@ the code has shipped this way for years and the notice now meets MS-PL's own ter
 ## Log
 
 - 2026-12-07 — created (source measure:456)
+- 2026-12-07 — related item the-third-party-notice-points-at-licence-texts-that-neither done in feature 456

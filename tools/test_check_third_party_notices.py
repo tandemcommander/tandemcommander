@@ -10,6 +10,7 @@ Negative controls: every test except test_tree_passes and test_copy_passes break
 check and must see the check fail with the rule's message.
 """
 
+import json
 import os
 import re
 import shutil
@@ -54,6 +55,12 @@ class CheckTest(unittest.TestCase):
             shutil.copyfile(os.path.join(ROOT, *rel.split("/")), dst)
         for rel in TREES:
             shutil.copytree(os.path.join(ROOT, *rel.split("/")), os.path.join(self.root, *rel.split("/")))
+        # the language modules the plugin carries: only their names matter to the check
+        langs = os.path.join(ROOT, "src", "plugins", "codeview", "web", "shiki", "langs")
+        self.langs = os.path.join(self.root, "src", "plugins", "codeview", "web", "shiki", "langs")
+        os.makedirs(self.langs)
+        for f in os.listdir(langs):
+            open(os.path.join(self.langs, f), "w").close()
 
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
@@ -77,7 +84,7 @@ class CheckTest(unittest.TestCase):
     def test_tree_passes(self):
         code, out = run()
         self.assertEqual(code, 0, out)
-        self.assertIn("third-party notices: OK (236 Code Viewer assets", out)
+        self.assertIn("third-party notices: OK (249 Code Viewer assets", out)
 
     def test_copy_passes(self):
         code, out = run(self.root)
@@ -147,6 +154,28 @@ class CheckTest(unittest.TestCase):
         self.edit("doc/third_party.txt", "(doc\\license\\md4c_license.txt)",
                   "(see\nsrc\\common\\dep\\md4c\\LICENSE.md)")
         self.assertFails("src\\common\\dep\\md4c\\LICENSE.md - a licence text must be a file the packages carry")
+
+    def test_embedded_module_without_notice(self):
+        # review 2 of 456: a module only imported by a shipped grammar (Angular, Vue, ...) still ships
+        open(os.path.join(self.langs, "newly-embedded.mjs"), "w").close()
+        self.assertFails("shipped asset newly-embedded.json has no notice block")
+
+    def test_embedded_modules_counted(self):
+        code, out = run(self.root)
+        self.assertEqual(code, 0, out)
+        self.assertIn("(249 Code Viewer assets", out)
+
+    def test_licence_stub_is_not_an_asset(self):
+        # glsl is a licence stub (an excluded grammar replaced by an empty module): no notice wanted;
+        # dropped from "stubs", it would be a shipped module without one
+        p = self.path("src/plugins/codeview/web/licence-manifest.json")
+        with open(p, encoding="utf-8") as f:
+            man = json.load(f)
+        self.assertEqual(man["stubs"], ["glsl"])
+        man["stubs"] = []
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(man, f)
+        self.assertFails("shipped asset glsl.json has no notice block")
 
     def test_reference_wrapped_after_folder_separator(self):
         # review of 456: "doc\license\" at the end of a line, the file name on the next

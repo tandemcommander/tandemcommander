@@ -2,19 +2,21 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Generate doc/license/codeview_third_party.txt - the licence notices of the Code Viewer (feature 456).
 
-The Code Viewer ships 224 TextMate grammars, 12 colour themes and a WebAssembly regular-expression
-engine. Their licences (MIT, BSD, ISC, Apache-2.0, MPL-2.0, ...) ask a binary distribution to carry
+The Code Viewer ships 224 TextMate grammars and the 13 language modules they embed, 12 colour themes
+and a WebAssembly regular-expression engine. Their licences (MIT, BSD, ISC, Apache-2.0, MPL-2.0, ...) ask a binary distribution to carry
 each asset's copyright notice and licence text. This script writes them into the file both packages
 carry (doc/license/*.txt, feature 441):
 
 1. installs the pinned npm packages of tools/codeview/pins.json ("npm" + "notice_npm") into a work
    folder, or reuses one given with --work (the only step that needs the network);
-2. reads the shipped assets from src/plugins/codeview/web/licence-manifest.json;
+2. reads the shipped assets from src/plugins/codeview/web/licence-manifest.json and the language
+   modules in web/shiki/langs/ (the grammars and the modules they embed, less the licence stubs);
+   refuses an embedded module whose licence build_web.py would not ship;
 3. copies, for every shipped asset, the verbatim licence block of tm-grammars/NOTICE or
    tm-themes/NOTICE; the assets the upstream NOTICE lacks take their text from
    tools/codeview/manual-licence-texts.json;
 4. rebuilds web/shiki/engine.js as build_web.py does, with esbuild's metafile, refuses unless the
-   result is byte-identical to the shipped file, and adds the licence file of every npm package the
+   result has about the size of the shipped file (within 2 %: only the top-level packages are pinned), and adds the licence file of every npm package the
    bundle contains (Shiki, @shikijs/vscode-textmate, hast-util-to-html, ...); adds the notices of the
    engine (vscode-oniguruma MIT, Oniguruma BSD-2-Clause) after checking that the installed
    vscode-oniguruma onig.wasm is byte-identical to the module inlined in engine.js; records the
@@ -47,6 +49,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import check_third_party_notices as chk  # noqa: E402  (shared parsing rules)
+sys.path.insert(0, HERE)
+import build_web as bw  # noqa: E402  (the licences an asset may ship under)
 
 MANIFEST = os.path.join(ROOT, 'src', 'plugins', 'codeview', 'web', 'licence-manifest.json')
 ENGINE = os.path.join(ROOT, 'src', 'plugins', 'codeview', 'web', 'shiki', 'engine.js')
@@ -81,7 +85,7 @@ LICENCE_FILES = ('LICENSE', 'LICENSE.md', 'LICENSE.txt', 'license', 'license.md'
 def bundled_packages(work):
     """Rebuild engine.js exactly as build_web.py does, with esbuild's metafile, and return the npm
     packages whose code the bundle contains: [(name, version, licence id, licence text)]. Refuses
-    when the rebuilt bundle is not byte-identical to the shipped web/shiki/engine.js."""
+    when the rebuilt bundle differs in size from the shipped web/shiki/engine.js by more than 2 %."""
     with open(os.path.join(work, 'engine-entry.mjs'), 'w', encoding='utf-8') as f:
         f.write(ENGINE_ENTRY)
     npx = 'npx.cmd' if os.name == 'nt' else 'npx'
@@ -114,6 +118,20 @@ def bundled_packages(work):
             raise SystemExit(f'FATAL: bundled package {name} has no licence file - add its text by hand')
         pkgs.append((name, pj['version'], pj.get('license', '?'), texts[0]))
     return pkgs
+
+
+def grammar_metadata(work):
+    """name -> (licence, source, embeddedIn) of every grammar and injection tm-grammars describes."""
+    p = os.path.join(work, '_meta456.mjs')
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write("import * as tg from 'tm-grammars';\n"
+                "const out = [];\n"
+                "for (const k of ['grammars', 'injections']) for (const g of (tg[k] || []))\n"
+                "  out.push({name: g.name, license: g.license || null, source: g.source || '',\n"
+                "            embeddedIn: g.embeddedIn || []});\n"
+                "process.stdout.write(JSON.stringify(out));\n")
+    out = subprocess.run(['node', p], cwd=work, check=True, capture_output=True).stdout
+    return {g['name']: g for g in json.loads(out)}
 
 
 def read(path):
@@ -188,6 +206,30 @@ def build(work, pins):
             manual_used.append((fname, key, v))
         else:
             missing.append(key)
+    # the language modules a shipped grammar embeds (build_web.py collect_langs copies its imports:
+    # Angular, Vue, ... templates); build_web.py's audit never saw them, so their licence is checked here
+    meta = grammar_metadata(work)
+    resolved = json.load(open(os.path.join(HERE, 'resolved-licences.json'), encoding='utf-8'))['resolved']
+    embedded = sorted(chk.shipped_grammar_modules(ROOT) - {k for k, v in man['shipped'].items()
+                                                           if v['kind'] == 'grammar'})
+    for name in embedded:
+        g = meta.get(name)
+        if g is None:
+            raise SystemExit(f'FATAL: embedded language module {name} is not described by tm-grammars')
+        lic, src = g['license'], g['source']
+        if lic in (None, 'NOASSERTION') and resolved.get(name, {}).get('spdx'):
+            lic, src = resolved[name]['spdx'], resolved[name].get('url', src)
+        if lic not in bw.COMPATIBLE:
+            raise SystemExit(f'FATAL: embedded language module {name} has licence {lic!r}, which may not '
+                             'ship (build_web.py COMPATIBLE) - exclude it or the grammar that embeds it')
+        src = f'{src} (embedded by {", ".join(g["embeddedIn"]) or "?"})'
+        fname = name + '.json'
+        if fname in gby:
+            used.setdefault(('g', gby[fname]), []).append((fname, lic, src))
+        elif name in manual:
+            manual_used.append((fname, name, {'licence': lic, 'source': src}))
+        else:
+            missing.append(name)
     if missing:
         raise SystemExit('FATAL: no licence text for shipped asset(s): ' + ', '.join(missing))
 
@@ -197,7 +239,8 @@ def build(work, pins):
     w('\n')
     w('The Code Viewer (codeview) plugin of Tandem Commander highlights source code with Shiki and the\n'
       'npm packages bundled with it, its WebAssembly regular-expression engine (vscode-oniguruma,\n'
-      'embedding Oniguruma), and the TextMate grammars and colour themes listed below. Each is distributed under its own licence; the\n'
+      'embedding Oniguruma), and the TextMate grammars (with the language modules they embed) and\n'
+      'colour themes listed below. Each is distributed under its own licence; the\n'
       'copyright notice and the licence text of each are reproduced below, as received from the\n'
       'upstream projects (the NOTICE files of the tm-grammars and tm-themes packages, and the\n'
       'packages\' own licence files). The grammars and themes are shipped in source form inside\n'
@@ -213,7 +256,7 @@ def build(work, pins):
     w('Bundled packages: ' + ', '.join(f'{n} {v}' for n, v, _, _ in bundles) + '\n')
     n_g = sum(1 for v in man['shipped'].values() if v['kind'] == 'grammar')
     n_t = sum(1 for v in man['shipped'].values() if v['kind'] == 'theme')
-    w(f'Assets: {n_g} grammars, {n_t} themes\n')
+    w(f'Assets: {n_g} grammars, {len(embedded)} language modules they embed, {n_t} themes\n')
 
     def section(title, parts):
         w('\n' + EQ + '\n')

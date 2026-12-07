@@ -165,3 +165,25 @@ locations as before), the ZIP's `codeview_third_party.txt` (601,768 bytes) and
 `libssh2_file_notices.txt` equal the repository's; installer probe `-Label 456b`
 `evidence/installer-licence-probe-review1.txt` - `L2 ZIP set 19, installed 19`, `SUMMARY 456b: 0 FAIL`
 (registry exported before; R1 unchanged).
+
+### Round 2 (refute-first agent, at d397aee4) - 1 MUST, 1 SHOULD, 5 NOTE
+
+Round 1's fixes confirmed (generator reproducible from a fresh npm install, negative control on
+main's notice fails with the item's three defects, the 24 Apache grammars' NOTICE probe repeated,
+the libssh2 set complete, a scan of the core and every `on` plug-in found nothing else that needs a
+licence text).
+
+| # | Finding | What was done |
+|---|---|---|
+| MUST 1 | 13 language modules that shipped grammars only embed (six Angular templates - MIT, Google; `cpp-macro`, `jinja-html`, `markdown-nix`, `markdown-vue`, three Vue modules) ship in `codeview.spl` (`web/shiki/langs/`, 237 modules) without a block of their own; the generator and the check counted only the 224 grammars of the manifest; build_web.py's licence audit never saw them (gap since 070) | the shipped set is every `langs/*.mjs` less the manifest's licence stubs (`check_third_party_notices.shipped_grammar_modules`, used by both); the generator gives each embedded module its upstream block (licence and source from tm-grammars' `injections` metadata, "embedded by ...") and **refuses one whose licence build_web.py's `COMPATIBLE` would not ship** (closes the 070 gap for the notices' path). Negative control: the check on the previous notice prints the 13 modules, `FAILED - 13 finding(s)`; now `OK (249 Code Viewer assets, 22 file references)`; tests `test_embedded_module_without_notice`, `test_embedded_modules_counted`, `test_licence_stub_is_not_an_asset` (25 tests OK); `build_notices.py --check` `equal`. The notice's and CHANGELOG's counts corrected |
+| SHOULD 1 | `unshrink.c` (1.21, 1995) refers to UnZip 5.20's copying terms, not the Info-ZIP license | `doc/third_party.txt` says so; the decision item lists unshrink among the files whose licence is not established |
+| NOTE 1 | docstring said "byte-identical" for the rebuilt bundle | corrected (2 % size tolerance) |
+| NOTE 2-5 | the "source of every part" sentence vs the VC++ runtime / WebView2 loader lib; the Git Client's embedded Fluent icons; a stale Dement quantization string in PictView's `lang.rc2`; two MSDN snippets and musl in `onig.wasm` | not done - the maintainer ended the run here (below); all low risk, recorded for a later pass |
+
+**The maintainer ended the review loop after round 2** (2026-12-07, in the session: finish the run
+in the state reached, no further rounds). So no third review ran, and the packages were not
+rebuilt after the round-2 change. The change is text only: both packages copy `doc/license/*.txt`
+and `doc/third_party.txt` at build time, and `build.cmd` runs the check, which passes. The last
+built ZIP and installer (round-1 state, `evidence/zip-after-review1.txt`,
+`evidence/installer-licence-probe-review1.txt`) carry the earlier `codeview_third_party.txt`; the
+next `build.cmd dist` carries the new one.
