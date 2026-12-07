@@ -94,11 +94,74 @@ std::string GcMakeSnapshot(const CGcRepoCtx& ctx, const std::vector<std::string>
         else if (GetFileAttributesW((full + L"\\.git").c_str()) == INVALID_FILE_ATTRIBUTES)
         {
             // a folder of the person's where Git restores a file (it would delete the folder's
-            // files); a submodule (a folder with .git) is left alone by the restore and skipped
-            if (err != nullptr)
-                *err = full + L": " + GcWinErrorText(ERROR_DIRECTORY_NOT_SUPPORTED);
-            return std::string();
+            // files); a submodule (a folder with .git) is left alone by the restore and skipped.
+            // review round 4 (B-F3): its files are kept in the snapshot - refused, a merge with a
+            // directory/file conflict (Git leaves x/ beside x~HEAD) could not be aborted or reset;
+            // a link inside, or more files than a snapshot takes, still refuses
+            std::vector<std::pair<std::wstring, std::string>> dirs = {{full, p}};
+            int count = 0;
+            DWORD fail = 0;
+            std::wstring failAt;
+            while (!dirs.empty() && fail == 0)
+            {
+                std::pair<std::wstring, std::string> d = dirs.back();
+                dirs.pop_back();
+                if ((GetFileAttributesW(d.first.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) != 0 ||
+                    (d.first != full && GetFileAttributesW((d.first + L"\\.git").c_str()) != INVALID_FILE_ATTRIBUTES))
+                {
+                    fail = ERROR_DIRECTORY_NOT_SUPPORTED; // (a link, a nested repository)
+                    failAt = d.first;
+                    break;
+                }
+                WIN32_FIND_DATAW fd;
+                HANDLE fh = FindFirstFileW((d.first + L"\\*").c_str(), &fd);
+                if (fh == INVALID_HANDLE_VALUE)
+                {
+                    fail = GetLastError();
+                    failAt = d.first;
+                    break;
+                }
+                do
+                {
+                    if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0)
+                        continue;
+                    std::wstring sub = d.first + L"\\" + fd.cFileName;
+                    std::string rel = d.second + "/" + GcU8(fd.cFileName);
+                    if ((fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+                    {
+                        fail = ERROR_DIRECTORY_NOT_SUPPORTED;
+                        failAt = sub;
+                        break;
+                    }
+                    if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+                        dirs.push_back({sub, rel});
+                    else if (++count > 10000)
+                    {
+                        fail = ERROR_DIRECTORY_NOT_SUPPORTED;
+                        failAt = full;
+                        break;
+                    }
+                    else
+                        paths.push_back(rel);
+                } while (FindNextFileW(fh, &fd));
+                FindClose(fh);
+            }
+            if (fail != 0)
+            {
+                if (err != nullptr)
+                    *err = failAt + L": " + GcWinErrorText(fail);
+                return std::string();
+            }
         }
+    }
+    // (a folder's file may also be listed by itself)
+    {
+        std::vector<std::string> unique;
+        std::set<std::string> seen;
+        for (const std::string& p : paths)
+            if (seen.insert(p).second)
+                unique.push_back(p);
+        paths.swap(unique);
     }
     if (paths.empty())
         return std::string();
@@ -931,8 +994,18 @@ std::wstring GcWriteFileExact(const std::wstring& target, const std::string& byt
     return target + L": " + GcWinErrorText(err);
 }
 
-static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry& e, const std::string& headBranch)
+static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry& e, const std::string& headBranchSeen)
 {
+    // review round 4 (B-F4): the branch checked out now, read here - the window's value is from its
+    // last refresh (a switch in a terminal since): with a stale one Undo moved the checked-out
+    // branch by update-ref (index and work tree left behind) or reset another one
+    std::string headBranch = headBranchSeen;
+    {
+        CGcResult sr = GcRun(ctx.Make({L"symbolic-ref", L"-q", L"HEAD"}));
+        std::string full = sr.Ok() ? SalGitTrimEol(sr.Out) : std::string();
+        if (sr.Started && (sr.Exit == 0 || sr.Exit == 1))
+            headBranch = full.compare(0, 11, "refs/heads/") == 0 ? full.substr(11) : std::string(); // (1 = detached)
+    }
     auto changed = [&]()
     {
         int id = GcOpNameId(e.Op);
@@ -1224,6 +1297,7 @@ void GcUndoLast(CGcFrame* f)
         f->HWindow, [ctx, e, headBranch, err, run]()
         {
             run->BeginStep(0, "git (undo " + e.Op + ")");
+            GcTrustRecheck(ctx); // (review round 4, verification F1: Undo restores files - filters)
             *err = GcUndoEntry(ctx, e, headBranch);
             run->EndStep(0, err->empty() ? gssDone : gssFailed);
         },
@@ -1269,18 +1343,9 @@ void GcSaveDraft(CGcTabRepo* repo)
         DeleteFileW(file.c_str());
         return;
     }
-    std::string u8 = GcU8(repo->DraftMessage);
-    std::wstring tmp = file + L".tmp";
-    HANDLE h = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h == INVALID_HANDLE_VALUE)
-        return;
-    DWORD w;
-    BOOL ok = WriteFile(h, u8.data(), (DWORD)u8.size(), &w, NULL) && w == u8.size();
-    CloseHandle(h);
-    if (ok)
-        MoveFileExW(tmp.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING);
-    else
-        DeleteFileW(tmp.c_str());
+    // review round 4 (F-F3): written as the journal is - a temporary file, flushed, then put in
+    // place (a crash after a plain rename could keep the name and lose the text)
+    GcWriteFileExact(file, GcU8(repo->DraftMessage));
 }
 
 // messages.txt: UTF-8, the messages separated by the character 0x1E (never in a message: Git keeps
@@ -1347,15 +1412,7 @@ void GcRememberMessage(CGcTabRepo* repo, const std::wstring& message)
             out += '\x1e';
         out += GcU8(x);
     }
-    std::wstring file = dir + L"\\messages.txt", tmp = file + L".tmp";
-    HANDLE h = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h == INVALID_HANDLE_VALUE)
-        return;
-    DWORD w;
-    BOOL ok = WriteFile(h, out.data(), (DWORD)out.size(), &w, NULL) && w == out.size();
-    CloseHandle(h);
-    if (!ok || !MoveFileExW(tmp.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING))
-        DeleteFileW(tmp.c_str());
+    GcWriteFileExact(dir + L"\\messages.txt", out); // (review round 4, F-F3)
 }
 
 void GcForgetAllMessages()
@@ -1387,7 +1444,8 @@ std::wstring GcLoadDraft(CGcTabRepo* repo)
         return std::wstring();
     LARGE_INTEGER sz;
     std::string data;
-    if (GetFileSizeEx(h, &sz) && sz.QuadPart > 0 && sz.QuadPart < 4 * 1024 * 1024)
+    // (review round 4, F-F3: a draft of 4 MiB was dropped here and deleted by the next save)
+    if (GetFileSizeEx(h, &sz) && sz.QuadPart > 0 && sz.QuadPart < 256 * 1024 * 1024)
     {
         data.resize((size_t)sz.QuadPart);
         DWORD r = 0;

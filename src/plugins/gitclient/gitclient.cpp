@@ -466,7 +466,8 @@ BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
     BOOL ok = unattended ? GcThreadQueue.KillAll(FALSE, 5000) : GcThreadQueue.KillAll(force, force ? 5000 : 1000);
     if (!ok && !force)
         return FALSE;
-    GcWatchStopAll();
+    if (!GcWatchStopAll(force) && !force)
+        return FALSE; // (review round 4, A-F2: the DLL stays while a watcher thread runs)
     // 455 P6: a background fetch the close left running gets a short time to finish, then it ends
     // (review round 4: 3 s - the program's exit waited up to 10 s for a slow or hanging remote)
     if (!GcWorkersStop(3000, FALSE))

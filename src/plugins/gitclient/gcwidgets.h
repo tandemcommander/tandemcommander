@@ -137,6 +137,7 @@ public:
 
 private:
     int Top = 0;
+    int WheelRest = 0; // review round 4 (E-F7): what a fine wheel step left (in WHEEL_DELTA units)
     int Focus = -1;
     int Anchor = -1;
     int Hot = -1;

@@ -67,6 +67,20 @@ inline bool SalGitStartsWith(const std::string& s, const char* prefix)
     return s.size() >= n && memcmp(s.data(), prefix, n) == 0;
 }
 
+// review round 4 of the Git Client (C-F2): a diff of more lines than this is shown as too large
+// (the byte cap alone let millions of short lines through - about 850 MB of parsed and painted rows)
+#define SALGIT_DIFF_MAX_LINES 500000
+
+// whether 'text' has more than 'maxLines' lines (counted by '\n', stops early)
+inline bool SalGitTooManyLines(const std::string& text, size_t maxLines)
+{
+    size_t n = 0;
+    for (size_t p = text.find('\n'); p != std::string::npos; p = text.find('\n', p + 1))
+        if (++n > maxLines)
+            return true;
+    return false;
+}
+
 inline std::string SalGitTrimEol(const std::string& s)
 {
     size_t e = s.size();

@@ -63,6 +63,7 @@ public:
     std::map<long long, std::vector<CSalGitRange>> Words;
     CSalGitLineSel Sel;
     int AnchorRow = -1;
+    int WheelRest = 0; // review round 4 (E-F7): what a fine wheel step left
     bool Dragging = false;
     int Top = 0, ScrollX = 0, MaxTextW = 0;
     int ScrollDepth = 0; // UpdateScroll nested by the size change a shown bar makes
@@ -339,9 +340,16 @@ void CGcDiffWnd::Load()
         HWindow,
         [ctx, a, out, parsed, untracked]()
         {
+            // review round 4 (verification F1): a diff window reloads at once after a job - before the
+            // refresh's recheck; a work-tree diff runs clean filters
+            GcTrustRecheck(ctx);
             CGcRun run = ctx.Make(a);
             run.OutLimit = 32u * 1024 * 1024; // 455 P8: (256 MiB read whole froze and filled memory)
             *out = GcRun(run);
+            // review round 4 (C-F2): under 32 MiB, millions of short lines became millions of parsed
+            // lines and painted rows (about 850 MB) - too many lines is "too large" as well
+            if (!out->OutCut && SalGitTooManyLines(out->Out, SALGIT_DIFF_MAX_LINES))
+                out->OutCut = true;
             if (out->OutCut)
             {
                 std::string().swap(out->Out);
@@ -798,7 +806,10 @@ static std::wstring GcDiffExtract(const CGcRepoCtx& ctx, const std::string& rev,
         return std::wstring();
     std::wstring dir = std::wstring(tmp) + L"TandemGitClient";
     CreateDirectoryW(dir.c_str(), NULL);
-    dir += L"\\" + GcW(SalGitTempLeafName(GcU8(tag)));
+    // review round 4 (D-F4): a folder of its own per request, as GcExtractTemp (455 H3) - two files of
+    // one name (docs\README.md, src\README.md) against HEAD took each other's place in the comparator
+    static std::atomic<unsigned long> counter{0};
+    dir += L"\\" + SalGitTempFolderName(GcW(SalGitTempLeafName(GcU8(tag))), GetCurrentProcessId(), ++counter);
     CreateDirectoryW(dir.c_str(), NULL);
     std::string data;
     // an empty 'path' = the side does not exist (compared with an empty file); a side that cannot be
@@ -812,7 +823,7 @@ static std::wstring GcDiffExtract(const CGcRepoCtx& ctx, const std::string& rev,
     if (h == INVALID_HANDLE_VALUE)
         return std::wstring();
     DWORD w = 0;
-    BOOL ok = WriteFile(h, data.data(), (DWORD)data.size(), &w, NULL);
+    BOOL ok = WriteFile(h, data.data(), (DWORD)data.size(), &w, NULL) && w == data.size();
     CloseHandle(h);
     if (!ok)
         return std::wstring();
@@ -1452,7 +1463,15 @@ LRESULT CGcDiffWnd::BodyProc(UINT msg, WPARAM wParam, LPARAM lParam)
         }
         UINT lines = 3;
         SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, &lines, 0);
-        ScrollTo(Top - delta * (int)lines / WHEEL_DELTA);
+        // review round 4 (E-F7): "one screen at a time" (WHEEL_PAGESCROLL = -1 scrolled one line
+        // the wrong way) and a touchpad's small steps adding up
+        if (lines == WHEEL_PAGESCROLL)
+            lines = (UINT)(std::max)(1, VisibleRows());
+        if ((WheelRest > 0 && delta < 0) || (WheelRest < 0 && delta > 0))
+            WheelRest = 0;
+        int acc = WheelRest + delta * (int)lines;
+        WheelRest = acc % WHEEL_DELTA;
+        ScrollTo(Top - acc / WHEEL_DELTA);
         return 0;
     }
     case WM_MOUSEHWHEEL:

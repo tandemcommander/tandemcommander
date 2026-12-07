@@ -676,7 +676,7 @@ static int GcEffectivePullMode(CGcTabRepo* repo)
     return sgpmUnset;
 }
 
-static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const std::string& stashed);
+static bool GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const std::string& stashed);
 
 // a pull whose branches diverged with nothing configured: Merge / Rebase / Cancel, the answer
 // remembered for the repository (nothing written to the Git configuration); then the pull again;
@@ -708,9 +708,11 @@ static void GcPullDivergedAsk(CGcFrame* f, int id, CGcPullReq r, std::string sta
     if (b != IDOK && b != 100)
     {
         if (!stashed.empty()) // the changes put aside before the pull come back
-            GcPostLater(f, [f, id, stashed]()
-                        {
+            GcPostLater(f, [f, id, stashed, top]()
+                        { f->WhenNoModal([f, id, stashed, top]()
+                                         {
                 CGcTabRepo* rp = f->TabById(id);
+                bool started = false;
                 if (rp != nullptr)
                 {
                     CGcJob job;
@@ -718,8 +720,11 @@ static void GcPullDivergedAsk(CGcFrame* f, int id, CGcPullReq r, std::string sta
                     job.OpId = IDS_OP_PULL;
                     job.StashToken = stashed;
                     job.Steps.push_back(GcStashPopStep(stashed));
-                    GcRunJob(f, job);
-                } });
+                    started = GcRunJob(f, job);
+                }
+                // review round 4 (A-F1): refused (the tab busy meanwhile) or gone - said, never silent
+                if (!started && !f->ClosingAll)
+                    f->Box(top + L"\n\n" + GcStr(IDS_E_STASHKEPT), MB_OK | MB_ICONEXCLAMATION); }); });
         return;
     }
     repo = f->TabById(id);
@@ -730,12 +735,14 @@ static void GcPullDivergedAsk(CGcFrame* f, int id, CGcPullReq r, std::string sta
     CGcPullReq again = r;
     again.Mode = b == 100 ? sgpmRebase : sgpmMerge;
     again.Stash = false; // already put aside: the pull's job pops it
-    GcPostLater(f, [f, id, again, stashed]()
-                { f->WhenNoModal([f, id, again, stashed]()
+    GcPostLater(f, [f, id, again, stashed, top]()
+                { f->WhenNoModal([f, id, again, stashed, top]()
                                  {
         CGcTabRepo* rp = f->ActivateTabById(id, true); // (review round 4: waits like the Pull answer)
-        if (rp != nullptr)
-            GcRunPull(f, rp, again, stashed); }); });
+        bool started = rp != nullptr && GcRunPull(f, rp, again, stashed);
+        // review round 4 (A-F1): a pull refused here (the tab busy meanwhile) leaves the stash
+        if (!started && !stashed.empty() && !f->ClosingAll)
+            f->Box(top + L"\n\n" + GcStr(IDS_E_STASHKEPT), MB_OK | MB_ICONEXCLAMATION); }); });
 }
 
 // the end of a pull: diverged branches with nothing configured ask (GcPullDivergedAsk)
@@ -797,7 +804,8 @@ static std::string GcReadFetchHead(const std::wstring& path)
     return s;
 }
 
-static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const std::string& stashed)
+// false: the pull did not start (its tab went, the tab is busy) - nothing of it ran
+static bool GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const std::string& stashed)
 {
     CGcJob job;
     job.TabId = repo->Id; // 455 T1
@@ -823,7 +831,7 @@ static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
     int tabId = repo->Id;
     CGcResult list = GcRunPumped(ctx.Make({L"config", L"-z", L"--list"})); // 455 P7
     if (f->TabById(tabId) != repo)
-        return;
+        return false;
     CSalGitPullConfig cfg = SalGitPullConfigFromList(list.Ok() ? list.Out : std::string(), repo->HeadBranch);
     cfg.Unborn = repo->HeadOid.empty();
     cfg.Upstream = repo->Upstream;
@@ -1012,7 +1020,7 @@ static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
         job.StashToken = token;
     }
     job.After = GcPullAfter(f, repo->Id, r, token);
-    GcRunJob(f, job);
+    return GcRunJob(f, job);
 }
 
 // a confirmed force push bound to the remote commit the window shows (FR-079): the confirmation
@@ -3067,7 +3075,11 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         int kind;
         std::wstring t;
         for (const CGcFileItem& f : CurrentFiles(&kind))
-            t += (id == CM_COPYPATH ? AbsPath(f.Path) : GcW(f.Path)) + L"\r\n";
+        {
+            std::wstring one = id == CM_COPYPATH ? AbsPath(f.Path) : GcW(f.Path);
+            if (!one.empty()) // ("" = not a name inside the work tree, D-F6)
+                t += one + L"\r\n";
+        }
         if (t.size() >= 2)
             t.resize(t.size() - 2);
         if (!t.empty())
