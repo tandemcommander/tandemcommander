@@ -45,7 +45,7 @@ saltests and probe rows are included.
 
 **Independent test**: quickstart Q7.
 
-- [ ] T022 [US3] `gcsignin.cpp`: read the helper records for a repository and for the global level (one `git config` run), the "is stored" check for local helpers (R6, `Secret` run), the details text
+- [ ] T022 [US3] `gcsignin.cpp`: read the helper records for a repository and for the global level (one `git config` run), the "is stored" check for local helpers (R6, `Secret` run), the details text; an untrusted repository's local helper is shown as not used
 - [ ] T023 [US3] `gcsignin.cpp`: the Sign-in dialog (remotes list, details, buttons); `gcdialogs.cpp` Repository Settings **Sign-in...** button; `gccommands.cpp` / `gccmds.h` the repository menu item
 - [ ] T024 [US3] Probe row Q7 (manager, wincred, store, none, store mode)
 
@@ -78,7 +78,7 @@ saltests and probe rows are included.
 - [ ] T034 `PRIVACY.md` *Git Client*: the store (where, DPAPI, portable), the local channel (no network), the dialog, the Use Git Credential Manager write - citing reachable code (FR-027)
 - [ ] T035 [P] `help/src/hh/salamand/plugins_gitclient.htm` and `configuration_gitclient.htm`: the Sign-in dialog, the Passwords page, the failure texts
 - [ ] T036 Translations: the two-stage `.slt` refresh of the `gitclient` module (stop-rules 2.13), pins for register and terms, `slt --verify`
-- [ ] T037 Checks: `python tools/check_encoding.py --strict`, `build.cmd full` (Debug), `saltests`, `build.cmd full release` (the askpass in the Release tree, signed by the post-build step where a certificate is configured)
+- [ ] T037 Checks: `python tools/check_encoding.py --strict`, `build.cmd full` (Debug), `saltests`, `build.cmd full release` (the askpass in the Release tree, signed by the post-build step where a certificate is configured), `build.cmd full release portable` (the portable folder and its ZIP listing contain `plugins/gitclient/tcgitaskpass.exe`)
 - [ ] T038 Security review rounds (dedicated agents: design, implementation, a final round) and independent reviews with distinct briefs (correctness / data safety, UX / texts, build / packaging / portable), the run's refute-first review; findings into `fix-log.md`
 - [ ] T039 `fix-log.md` complete; NOT DRIVEN rows (SSH, a real keyboard, the pointer over the window, signed installer and portable ZIP contents) recorded as person checks
 

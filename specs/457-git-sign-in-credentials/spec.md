@@ -191,7 +191,7 @@ profile (simulated by a corrupted blob) is reported as unreadable, never silentl
 
 - A password typed in the dialog contains non-ASCII characters, quotes, `=` or line breaks: passed
   to Git exactly; a line break is refused (Git's credential protocol cannot carry it).
-- Two operations of two tabs ask at the same time: one dialog at a time, each naming its tab.
+- Two operations of two tabs ask at the same time: one dialog at a time per Git window, each naming its tab.
 - The Git window closes or the plug-in unloads while Git waits in the dialog: the dialog closes,
   Git gets no answer, the operation fails; nothing hangs.
 - The askpass program is started without the Git window (a stale environment, another program): it
