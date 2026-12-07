@@ -35,7 +35,7 @@
 // Since feature 343 the numbers follow Semantic Versioning MAJOR.MINOR.PATCH (the rule:
 // backlog/RELEASE.md, "Version numbering"); the configuration root does not depend on them.
 #define VERSINFO_SALAMANDER_MAJOR 0
-#define VERSINFO_SALAMANDER_MINORA 4
+#define VERSINFO_SALAMANDER_MINORA 5
 #define VERSINFO_SALAMANDER_MINORB 0
 
 #define VERSINFO_SALAMANDER_VERSION VERSINFO_xstr(VERSINFO_SALAMANDER_MAJOR) "." VERSINFO_xstr(VERSINFO_SALAMANDER_MINORA) "." VERSINFO_xstr(VERSINFO_SALAMANDER_MINORB) VERSINFO_BETAVERSION_TXT
@@ -246,10 +246,28 @@
 //       disk paths (GitHub) - feature 425; Code Viewer and Markdown Viewer
 //       per-monitor DPI aware (GitHub) - feature 424; square panel tabs by
 //       default, Rounded kept - feature 423; see CHANGELOG.md)
+// 198 - Tandem Commander 0.5.0 (the Git Client: a window for Git
+//       repositories, a progress window with a safe Cancel, a New Tab
+//       page, a safety audit, plugin interface 111 - features 449, 451,
+//       452, 455; the panel's Tree view (Alt+1) - feature 454; the modern
+//       Windows folder picker - feature 453; Code Viewer and Markdown Viewer
+//       at once on a slow network, SmartScreen off (GitHub) - feature 450;
+//       every licence text and notice in both packages - features 441, 456;
+//       an installer with nothing to accept, unattended installation -
+//       feature 447; no jump at start with panel tabs - feature 448; viewer
+//       Find in a code page - feature 446; environment variables keep their
+//       letters - feature 445; plug-in F-key hot keys - feature 444;
+//       Registry Editor long keys, the portable check reads the plug-ins -
+//       feature 443; update levels of an unpacked copy - feature 442;
+//       PictView View Bitmap from Clipboard (GitHub) - feature 440; phones:
+//       copy, move, delete, no hang (GitHub) - features 433, 434; Code Viewer
+//       remembers its search term (GitHub), plugin interface 110 - feature
+//       432; Rename in Place on the bottom bar (GitHub) - feature 431;
+//       Markdown Viewer refresh (GitHub) - feature 430; see CHANGELOG.md)
 
 // ! DULEZITE: nova cisla buildu je nutne zapsat do vetve "default", a pak
 //             teprve do vedlejsi vetve (kompletni seznam je jen v "default" vetvi)
-#define VERSINFO_BUILDNUMBER 197
+#define VERSINFO_BUILDNUMBER 198
 
 // VERSINFO_BETAVERSION_TXT:
 //
@@ -396,6 +414,6 @@
 //         specs/449-git-client-plugin/contracts/plugin-api-111.md
 
 #define LAST_VERSION_OF_SALAMANDER 111
-#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 111, first shipped after version 0.4.0."
+#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 111, first shipped in version 0.5.0."
 
 #endif // __SPL_VERS_H

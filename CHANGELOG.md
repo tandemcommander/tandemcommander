@@ -10,7 +10,18 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
-## [Unreleased]
+## [0.5.0] — 2026-12-07
+
+**Build 198.** Feature release. The new Git Client opens a window for your Git
+repositories (Ctrl+Shift+G): stage, commit, branch, merge, pull and push, with
+a progress window that cancels only what is safe to stop, an undo for commands
+that throw work away, and a repository from an untrusted place opened without
+running its own programs; it needs Git for Windows. A panel can show its
+folder as an expandable tree (Alt+1), and Browse for a folder opens the modern
+Windows picker. The reports made on GitHub are fixed: files can be copied to
+and from a phone, the viewers appear at once on a slow network, the Markdown
+Viewer refreshes, the Code Viewer keeps its search term and PictView shows the
+clipboard picture again. The installer asks you to accept nothing.
 
 - **The installer and the portable edition carry every licence text and copyright notice their third-party parts require** (feature 456).
   - **Before:** the notice of third-party software (`doc\third_party.txt`) pointed at licence texts that neither package carried (the WebView2 and md4c licences, the per-file list of the Code Viewer's grammars and themes, which lived only in the source code); the Apache 2.0 and Mozilla Public License texts that 27 shipped grammars and themes require were missing, and so were the copyright notices of all 249 of them, also the 13 language modules the grammars embed; the Code Viewer's regular-expression engine (vscode-oniguruma with Oniguruma), the Info-ZIP code of the ZIP plugin, M. B. Allen's diff in the File Comparator and WTL in the Portables plugin were not named; the notice still listed parts that are no longer shipped and was titled for Open Salamander.
@@ -89,6 +100,11 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   - **Before:** a hot key such as Ctrl+Alt+F6 assigned in Plugins Manager was looked up as Ctrl+Alt+U, Numpad 1 as A, and on some code pages '.' as ','.
   - **Now:** the key is looked up as itself: F-key and keypad bindings run, and no key runs another key's command.
   - **Changed:** a Shift+F6 plug-in binding kept from before 0.3.0 now runs instead of Rename in Place (your own binding wins); remove it in Plugins Manager to get Rename in Place back.
+
+- **Registry Editor: a very long key path could overrun a buffer, and *Open Folder > Active Folder* could hand regedit a garbage key** (feature 443).
+  - **Before:** opening a key whose full path is 512 characters or longer (reachable only by a relative path typed below an already very deep key) copied it past the end of the plug-in's buffer; *Open Folder > Active Folder* could send regedit a key read from an uninitialised buffer, and wrote its setting through a key handle it had not checked.
+  - **Now:** such a key is refused with "name too long", never cut; *Active Folder* sends regedit the current key only when it was read whole, also for keys longer than 260 characters, and writes nothing when regedit's settings key cannot be opened.
+  - **For maintainers:** the build's portable registry-site check (feature 428, `tools/check_portable_regsites.py`) now also reads every plug-in, the shared headers and the core's C files, so a plug-in that writes the user's registry directly fails the build.
 
 - **Configuration offered update levels that a copy not installed by the installer cannot use** (feature 442).
   - **Before:** in a copy of Tandem Commander that was not installed by the installer (an unpacked or copied folder), Configuration > General let you choose *Download it and offer installation* or *Install it automatically*, although such a copy can only tell you about a new version.

@@ -9,18 +9,23 @@ publishing and the winget submission are the maintainer's steps; an agent
 session only prepares the tree. Steps that need a person and are not
 repeated per release are items in `BACKLOG.md` (*Person steps*).
 
-## Current release: 0.4.0 (build 197) — prepared, not published
+## Current release: 0.5.0 (build 198) — prepared, not published
 
-- The state to release is `main` at the commit "Version 0.4.0: the tree
-  prepared for the release (2026-11-26)" (prepared by `/tandem-release`). It
-  carries features 423–428 (everything since `v0.3.0`; 426 is backlog
-  tooling without a changelog entry). Its main change is the portable
-  edition (feature 428): the first release with two assets, the installer
-  and `tandemcommander-0.4.0-x64-portable.zip`, both made by `build.cmd
-  dist`. It is also the first release that 0.3.0's in-app update can
-  download and install.
-- The previous release, 0.3.0 (build 196), is published: tag `v0.3.0`, the
-  GitHub release with its installer, `microsoft/winget-pkgs#475085` merged.
+- The state to release is `main` at the commit "Version 0.5.0: the tree
+  prepared for the release (2026-12-07)" (prepared by `/tandem-release`). It
+  carries features 430–456 (everything since `v0.4.0`; 344, 429, 435, 437,
+  438 and 439 are backlog-app tooling without a changelog entry). Its main
+  change is the Git Client plug-in (features 449, 451, 452, 455, plug-in
+  interface 111), with the panel's Tree view (feature 454) and the fixes of
+  GitHub #24, #27, #35, #36, #37 and #38. The maintainer builds it for
+  internal testing first: fixes found then go under `## [Unreleased]`, and
+  `/tandem-release 0.5.0` runs again on the release day (it keeps build 198
+  and moves every date). A release day in 2027 is refused (`copyright-year`)
+  until the copyright years of the year change are set. Do not tag `v0.5.0`
+  before then.
+- The previous release, 0.4.0 (build 197), is published: tag `v0.4.0`, the
+  GitHub release with its installer and portable ZIP,
+  `microsoft/winget-pkgs#490422` merged.
 - Branches that must not be tagged: `release-0.1.10` (on `origin`) —
   feature 132 without 135, whose *Update Thumbnail* damages the maker notes
   of real camera files; `release-0.1.10-final` (on `origin`) — features
