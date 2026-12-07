@@ -34,7 +34,9 @@ FILES = [
     "src/plugins/7zip/7za/DOC/copying.txt",
     "src/plugins/7zip/7za/DOC/License.txt",
     "src/res/iconsets/fluent/LICENSE-fluent.txt",
+    "src/plugins/sftp/vcxproj/sftp.vcxproj",
 ]
+TREES = ["doc/license", "src/common/dep/libssh2"]
 
 
 def run(root=None, *args):
@@ -50,7 +52,8 @@ class CheckTest(unittest.TestCase):
             dst = os.path.join(self.root, *rel.split("/"))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(os.path.join(ROOT, *rel.split("/")), dst)
-        shutil.copytree(os.path.join(ROOT, "doc", "license"), os.path.join(self.root, "doc", "license"))
+        for rel in TREES:
+            shutil.copytree(os.path.join(ROOT, *rel.split("/")), os.path.join(self.root, *rel.split("/")))
 
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
@@ -125,6 +128,12 @@ class CheckTest(unittest.TestCase):
             f.write(text)
         self.assertFails('no "Engine-SHA256:" line')
 
+    def test_engine_bundle_changed(self):
+        # a package added to the bundle changes engine.js: the notices must be regenerated
+        with open(self.path("src/plugins/codeview/web/shiki/engine.js"), "a", encoding="utf-8") as f:
+            f.write("\n/* another bundled package */\n")
+        self.assertFails("Engine-JS-SHA256: differs from engine.js")
+
     def test_codeview_notices_missing(self):
         os.remove(self.path("doc/license/codeview_third_party.txt"))
         self.assertFails("codeview_third_party.txt is missing")
@@ -138,6 +147,31 @@ class CheckTest(unittest.TestCase):
         self.edit("doc/third_party.txt", "(doc\\license\\md4c_license.txt)",
                   "(see\nsrc\\common\\dep\\md4c\\LICENSE.md)")
         self.assertFails("src\\common\\dep\\md4c\\LICENSE.md - a licence text must be a file the packages carry")
+
+    def test_reference_wrapped_after_folder_separator(self):
+        # review of 456: "doc\license\" at the end of a line, the file name on the next
+        self.edit("doc/third_party.txt", "(doc\\license\\md4c_license.txt)",
+                  "(doc\\license\\\nmd4c_licence_missing.txt)")
+        self.assertFails("doc\\license\\md4c_licence_missing.txt is not a file the packages carry")
+
+    def test_libssh2_notices_stale(self):
+        # a libssh2 file compiled into the SFTP plugin gets another notice: the shipped list is stale
+        self.edit("src/common/dep/libssh2/src/bcrypt_pbkdf.c", "Copyright (C) Ted Unangst",
+                  "Copyright (C) Ted Unangst and a new holder")
+        self.assertFails("libssh2_file_notices.txt differs")
+
+    def test_libssh2_notices_missing(self):
+        os.remove(self.path("doc/license/libssh2_file_notices.txt"))
+        code, out = run(self.root)
+        self.assertEqual(code, 1, out)
+        self.assertIn("libssh2_file_notices.txt is missing", out)
+
+    def test_libssh2_inactive_backend_not_listed(self):
+        with open(self.path("doc/license/libssh2_file_notices.txt"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("src/wincng.c", text)
+        self.assertIn("src/blowfish.c", text)
+        self.assertNotIn("src/openssl.c", text)
 
     def test_manifest_reference(self):
         self.edit("doc/third_party.txt", "are in\ndoc\\license\\codeview_third_party.txt.",

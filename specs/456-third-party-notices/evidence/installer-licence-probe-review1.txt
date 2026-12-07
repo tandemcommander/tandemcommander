@@ -1,0 +1,10 @@
+installer licence probe (456b) - script D:\Projects\tandemcommander\setup\tandemcommander.iss
+C0 PASS tandemcommander.iss: ISCC exit 0 in 5,0 s 
+L4 PASS install exit code 0
+L1 PASS 19 expected; missing: ; differ: 
+L2 PASS ZIP set 19, installed 19; differences: 
+L3 PASS 7za.dll installed: True
+U1 PASS uninstall exit 0 after 1,1 s; licence files left: ; doc folder left: False
+U2 PASS uninstall entry left: False
+R1 PASS product key CC1E63119805 -> CC1E63119805
+SUMMARY 456b: 0 FAIL

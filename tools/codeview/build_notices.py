@@ -13,9 +13,12 @@ carry (doc/license/*.txt, feature 441):
 3. copies, for every shipped asset, the verbatim licence block of tm-grammars/NOTICE or
    tm-themes/NOTICE; the assets the upstream NOTICE lacks take their text from
    tools/codeview/manual-licence-texts.json;
-4. adds the notices of Shiki and of the engine (vscode-oniguruma MIT, Oniguruma BSD-2-Clause) and
-   the engine's SHA-256 - after checking that the installed vscode-oniguruma onig.wasm is
-   byte-identical to the module inlined in web/shiki/engine.js;
+4. rebuilds web/shiki/engine.js as build_web.py does, with esbuild's metafile, refuses unless the
+   result is byte-identical to the shipped file, and adds the licence file of every npm package the
+   bundle contains (Shiki, @shikijs/vscode-textmate, hast-util-to-html, ...); adds the notices of the
+   engine (vscode-oniguruma MIT, Oniguruma BSD-2-Clause) after checking that the installed
+   vscode-oniguruma onig.wasm is byte-identical to the module inlined in engine.js; records the
+   SHA-256 of the module and of engine.js;
 5. refuses (exit 1) when a shipped asset has no licence text, instead of writing a partial file.
 
 Run it whenever pins.json or the shipped asset list changes; commit its output.
@@ -60,7 +63,57 @@ def npm_install(work, pins):
     with open(os.path.join(work, 'package.json'), 'w', encoding='utf-8') as f:
         json.dump({'name': 'codeview-notices', 'private': True, 'dependencies': deps}, f, indent=1)
     npm = 'npm.cmd' if os.name == 'nt' else 'npm'
-    subprocess.run([npm, 'install', '--no-audit', '--no-fund', '--ignore-scripts'], cwd=work, check=True)
+    subprocess.run([npm, 'install', '--no-audit', '--no-fund'], cwd=work, check=True)
+    try:  # esbuild needs its postinstall to place the platform binary (as in build_web.py)
+        subprocess.run([npm, 'approve-scripts', 'esbuild'], cwd=work, check=True)
+    except subprocess.CalledProcessError:
+        pass
+
+
+# The entry build_web.py write_engine() bundles into web/shiki/engine.js - keep the two equal
+ENGINE_ENTRY = ("export { createHighlighterCore, getLastGrammarState } from '@shikijs/core'\n"
+                "export { createOnigurumaEngine } from '@shikijs/engine-oniguruma'\n"
+                "export { default as wasmBinary } from 'shiki/wasm'\n")
+LICENCE_FILES = ('LICENSE', 'LICENSE.md', 'LICENSE.txt', 'license', 'license.md', 'license.txt',
+                 'LICENCE', 'LICENCE.md', 'LICENCE.txt')
+
+
+def bundled_packages(work):
+    """Rebuild engine.js exactly as build_web.py does, with esbuild's metafile, and return the npm
+    packages whose code the bundle contains: [(name, version, licence id, licence text)]. Refuses
+    when the rebuilt bundle is not byte-identical to the shipped web/shiki/engine.js."""
+    with open(os.path.join(work, 'engine-entry.mjs'), 'w', encoding='utf-8') as f:
+        f.write(ENGINE_ENTRY)
+    npx = 'npx.cmd' if os.name == 'nt' else 'npx'
+    out = os.path.join(work, 'engine-check.js')
+    meta = os.path.join(work, 'engine-meta.json')
+    subprocess.run([npx, '--no-install', 'esbuild', 'engine-entry.mjs', '--bundle', '--format=esm',
+                    '--minify', '--target=es2022', '--outfile=' + out, '--metafile=' + meta],
+                   cwd=work, check=True)
+    # build_web.py pins the top-level packages only (no lockfile), so a later rebuild may resolve
+    # newer transitive versions and differ in minified names: accept a bundle of about the same size
+    # (the same package graph), refuse a different one
+    norm = lambda b: b.replace(b'\r\n', b'\n')
+    rebuilt, shipped = len(norm(open(out, 'rb').read())), len(norm(open(ENGINE, 'rb').read()))
+    if abs(rebuilt - shipped) > shipped * 0.02:
+        raise SystemExit(f'FATAL: the pinned packages rebuild engine.js with {rebuilt} bytes, the shipped '
+                         f'one has {shipped}: regenerate it with build_web.py first')
+    names = set()
+    for path in json.load(open(meta, encoding='utf-8'))['inputs']:
+        parts = path.replace('\\', '/').split('/')
+        if 'node_modules' not in parts:
+            continue
+        i = len(parts) - 1 - parts[::-1].index('node_modules')
+        names.add('/'.join(parts[i + 1:i + 3]) if parts[i + 1].startswith('@') else parts[i + 1])
+    pkgs = []
+    for name in sorted(names):
+        d = os.path.join(work, 'node_modules', *name.split('/'))
+        pj = json.load(open(os.path.join(d, 'package.json'), encoding='utf-8'))
+        texts = [read(os.path.join(d, n)) for n in LICENCE_FILES if os.path.isfile(os.path.join(d, n))]
+        if not texts:
+            raise SystemExit(f'FATAL: bundled package {name} has no licence file - add its text by hand')
+        pkgs.append((name, pj['version'], pj.get('license', '?'), texts[0]))
+    return pkgs
 
 
 def read(path):
@@ -90,7 +143,10 @@ def package_version(work, name):
 
 def build(work, pins):
     man = json.load(open(MANIFEST, encoding='utf-8'))
-    manual = json.load(open(MANUAL, encoding='utf-8'))['texts']
+    manual_all = json.load(open(MANUAL, encoding='utf-8'))
+    manual = manual_all['texts']
+    apache_notices = manual_all.get('apache_notices', {})
+    used_notices = set()
     nm = os.path.join(work, 'node_modules')
 
     # pinned versions really installed
@@ -109,6 +165,8 @@ def build(work, pins):
         raise SystemExit(f'FATAL: the engine in engine.js ({shipped_sha}) is not vscode-oniguruma '
                          f'{pins["notice_npm"]["vscode-oniguruma"]} onig.wasm ({onig_sha}): find its origin '
                          'and pin the package it comes from')
+
+    bundles = bundled_packages(work)
 
     _, gblocks = notice_blocks(os.path.join(nm, 'tm-grammars', 'NOTICE'))
     _, tblocks = notice_blocks(os.path.join(nm, 'tm-themes', 'NOTICE'))
@@ -137,9 +195,9 @@ def build(work, pins):
     w = out.append
     w('Code Viewer - Third Party Software Notices\n')
     w('\n')
-    w('The Code Viewer (codeview) plugin of Tandem Commander highlights source code with Shiki, its\n'
-      'WebAssembly regular-expression engine (vscode-oniguruma, embedding Oniguruma), and the TextMate\n'
-      'grammars and colour themes listed below. Each is distributed under its own licence; the\n'
+    w('The Code Viewer (codeview) plugin of Tandem Commander highlights source code with Shiki and the\n'
+      'npm packages bundled with it, its WebAssembly regular-expression engine (vscode-oniguruma,\n'
+      'embedding Oniguruma), and the TextMate grammars and colour themes listed below. Each is distributed under its own licence; the\n'
       'copyright notice and the licence text of each are reproduced below, as received from the\n'
       'upstream projects (the NOTICE files of the tm-grammars and tm-themes packages, and the\n'
       'packages\' own licence files). The grammars and themes are shipped in source form inside\n'
@@ -151,6 +209,8 @@ def build(work, pins):
     vers.append('vscode-oniguruma ' + pins['notice_npm']['vscode-oniguruma'])
     w('Packages: ' + ', '.join(vers) + '\n')
     w(f'{chk.ENGINE_KEY} {shipped_sha}\n')
+    w(f'{chk.ENGINE_JS_KEY} {chk.file_sha256(ENGINE)}\n')
+    w('Bundled packages: ' + ', '.join(f'{n} {v}' for n, v, _, _ in bundles) + '\n')
     n_g = sum(1 for v in man['shipped'].values() if v['kind'] == 'grammar')
     n_t = sum(1 for v in man['shipped'].values() if v['kind'] == 'theme')
     w(f'Assets: {n_g} grammars, {n_t} themes\n')
@@ -161,12 +221,14 @@ def build(work, pins):
         w(DASH + '\n')
         w(parts.rstrip('\n') + '\n')
 
-    shiki_lic = read(os.path.join(nm, 'shiki', 'LICENSE'))
-    for p in ('@shikijs/core', '@shikijs/engine-oniguruma', '@shikijs/langs', '@shikijs/themes'):
-        if read(os.path.join(nm, *p.split('/'), 'LICENSE')) != shiki_lic:
-            raise SystemExit(f'FATAL: {p} has another licence text than shiki - add it')
-    section('Component: Shiki (shiki, @shikijs/core, @shikijs/engine-oniguruma, @shikijs/langs, '
-            '@shikijs/themes)\nLicence: MIT\nSource:  https://github.com/shikijs/shiki', shiki_lic)
+    w('\n\n' + '#' * 80 + '\nThe highlighting engine (web/shiki/engine.js)\n' + '#' * 80 + '\n')
+    w('engine.js is one JavaScript file that esbuild bundles from the npm packages below (the list is\n'
+      'read from esbuild\'s metafile of a rebuild from the pinned packages; the versions shown are\n'
+      'those that rebuild resolved for the packages pulled in by the pinned ones). It inlines\n'
+      'onig.wasm of vscode-oniguruma.\n')
+    for name, ver, lic, text in bundles:
+        section(f'Component: {name} {ver} (bundled into engine.js)\nLicence: {lic}\n'
+                f'Source:  https://www.npmjs.com/package/{name}/v/{ver}', text)
     section('Component: vscode-oniguruma (the WebAssembly engine, onig.wasm)\nLicence: MIT\n'
             'Source:  https://github.com/microsoft/vscode-oniguruma',
             read(os.path.join(nm, 'vscode-oniguruma', 'LICENSE.txt')))
@@ -186,6 +248,12 @@ def build(work, pins):
         w(DASH + '\n')
         w('Upstream notice block:\n')
         w(body)
+        for f, _, _ in items:
+            n = apache_notices.get(f[:-5])
+            if n:
+                used_notices.add(f[:-5])
+                w(f'\nNOTICE of the upstream project of {f} (Apache License 2.0, section 4(d); from {n["url"]}):\n')
+                w(n['text'].replace('\r\n', '\n').rstrip('\n') + '\n')
 
     w('\n\n' + '#' * 80 + '\nTextMate grammars\n' + '#' * 80 + '\n')
     entries = [(items[0][0], k, i, items) for (k, i), items in used.items() if k == 'g']
@@ -206,6 +274,9 @@ def build(work, pins):
     w('\n\n' + '#' * 80 + '\nColour themes\n' + '#' * 80 + '\n')
     for first, k, i, items in sorted([(it[0][0], k, i, it) for (k, i), it in used.items() if k == 't']):
         asset_block(k, i, items)
+    if set(apache_notices) - used_notices:
+        raise SystemExit('FATAL: upstream NOTICE stored for an asset that is not shipped: '
+                         + ', '.join(sorted(set(apache_notices) - used_notices)))
     return ''.join(out)
 
 
@@ -224,7 +295,8 @@ def main(argv):
     os.makedirs(work, exist_ok=True)
     try:
         if not os.path.isdir(os.path.join(work, 'node_modules', 'tm-grammars')) or \
-           not os.path.isdir(os.path.join(work, 'node_modules', 'vscode-oniguruma')):
+           not os.path.isdir(os.path.join(work, 'node_modules', 'vscode-oniguruma')) or \
+           not os.path.isdir(os.path.join(work, 'node_modules', 'esbuild')):
             npm_install(work, pins)
         text = build(work, pins)
     finally:

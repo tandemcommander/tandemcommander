@@ -38,12 +38,15 @@ The program (tandemcommander.exe) uses the zlib compression library, version
 Copyright (C) 1995-2017 Jean-loup Gailly and Mark Adler
 
 === bzip2 (Julian Seward) ===
-The program and the TAR plugin use the bzip2 compression library. Licensed
-under the bzip2 license (doc\license\bzip2_license.txt).
-Copyright (C) 1996-2010 Julian Seward
+The program (version 1.0.6) and the TAR plugin (its own copy, version 1.0.5)
+use the bzip2 compression library. Licensed under the bzip2 license
+(doc\license\bzip2_license.txt).
+Copyright (C) 1996-2010 Julian Seward (the TAR plugin's copy: 1996-2007)
 
 === Jan Patera ===
-Portions of the PictView plugin licensed from Jan Patera.
+Portions of the PictView plugin, among them the interface of its image engine
+(PVW32DLL.h), are written by Jan Patera. His image engine (PVW32Cnv) is not
+included: the plugin decodes images with the Windows Imaging Component.
 Copyright (C) 1994-2023 Jan Patera
 
 === libexif (Lutz Mueller and others) ===
@@ -94,14 +97,39 @@ The SHA-1 code used with it is public domain (written by Steve Reid; taken from
 md5deep by Jesse Kornblum).
 
 === Info-ZIP (ZIP plugin) ===
-The ZIP plugin extracts "imploded" and "shrunk" members with code derived from
-Info-ZIP UnZip (explode.c, unshrink.c). This code was modified for the plugin
-(by Lukas Cerman in 2000, and later for Open Salamander and Tandem Commander); it
-is not an Info-ZIP release and is not supported by Info-ZIP. It is distributed
-under the Info-ZIP license (version 2000-Apr-09 or later; the text is
-doc\license\license_infozip.txt).
+The ZIP plugin's compression and decompression code is derived from Info-ZIP
+software: from UnZip, the decoders of "imploded" (explode.c), "shrunk"
+(unshrink.c, by Greg Roelofs), "reduced" (unreduce.c, after the algorithm of
+Samuel H. Smith) and "deflated" members (inflate.c, by Mark Adler, version
+c16b); from Zip, the deflate compressor (deflate.c, trees.c, bits.c, after the
+work of Jean-loup Gailly). The TAR plugin's gzip decoder is derived from the
+same inflate.c. This code was modified for the plugins (by Lukas
+Cerman in 1999-2000, and later for Open Salamander and Tandem Commander); it is
+not an Info-ZIP release and is not supported by Info-ZIP. explode.c and
+unshrink.c state that they are covered by the Info-ZIP license (version
+2000-Apr-09 or later); the original headers of the other files were removed
+before Tandem Commander took the code, and Info-ZIP distributes their current
+versions under the same license. The text is doc\license\license_infozip.txt.
 Copyright (c) 1990-2002 Info-ZIP. All rights reserved.
 unshrink.c: Copyright 1994, 1995 Greg Roelofs.
+
+=== MD5 (RSA Data Security) ===
+The program computes MD5 checksums (for example to find duplicate files) with a
+C++ translation of the reference implementation, by Mordechai T. Abzug,
+modified for the program: it is derived from the RSA Data Security, Inc. MD5
+Message-Digest Algorithm.
+Copyright (C) 1991-2, RSA Data Security, Inc. Created 1991. All rights
+reserved. License to copy and use this software is granted provided that it is
+identified as the "RSA Data Security, Inc. MD5 Message-Digest Algorithm" in
+all material mentioning or referencing this software or this function. License
+is also granted to make and use derivative works provided that such works are
+identified as "derived from the RSA Data Security, Inc. MD5 Message-Digest
+Algorithm" in all material mentioning or referencing the derived work. RSA
+Data Security, Inc. makes no representations concerning either the
+merchantability of this software or the suitability of this software for any
+particular purpose. It is provided "as is" without express or implied warranty
+of any kind. These notices must be retained in any copies of any part of this
+documentation and/or software. (RFC 1321)
 
 === M. B. Allen (diff) ===
 The File Comparator plugin finds differences with an implementation of the
@@ -127,7 +155,13 @@ Copyright (C) 2002-2004 Maxim Shemanarev (McSeem) (http://www.antigrain.com/)
 The SFTP plugin uses the libssh2 client-side SSH2/SFTP library
 (https://libssh2.org), version 1.11.1, built against the Windows CNG
 cryptography backend. libssh2 is distributed under the BSD-3-Clause license;
-its copyright notices and licence text are doc\license\libssh2_license.txt.
+its general copyright notice and licence text are
+doc\license\libssh2_license.txt. Several of its files carry their own
+copyright notices and licence terms (among them the Blowfish cipher by Niels
+Provos, bcrypt_pbkdf by Ted Unangst, ChaCha20-Poly1305 by Damien Miller and
+the Windows CNG backend by Marc Hoersken); the opening notice of every libssh2
+file compiled into the plugin is reproduced in
+doc\license\libssh2_file_notices.txt.
 
 === md4c ===
 The Markdown Viewer (mdview) plugin uses the MD4C Markdown parser
@@ -161,7 +195,10 @@ Copyright (C) Microsoft Corporation. All rights reserved.
 
 === Code Viewer: Shiki, its regular-expression engine, grammars and themes ===
 The Code Viewer (codeview) plugin highlights source code with Shiki
-(https://shiki.style, MIT license), its WebAssembly regular-expression engine
+(https://shiki.style, MIT license) and the npm packages bundled with it into
+one script (among them @shikijs/vscode-textmate by Microsoft and
+hast-util-to-html, property-information and others by Titus Wormer, all MIT
+license), its WebAssembly regular-expression engine
 (vscode-oniguruma 1.7.0, MIT license, which embeds the Oniguruma library,
 BSD-2-Clause license, Copyright (c) 2002-2020 K.Kosako), 224 TextMate grammars
 from the tm-grammars collection and 12 colour themes from the tm-themes
@@ -170,8 +207,9 @@ and theme keeps the license of the project it comes from: most are MIT; others
 are under the Apache License 2.0 (doc\license\license_apache2.txt), the
 Mozilla Public License 2.0 (doc\license\license_mpl2.txt), BSD, ISC and
 TextMate-style permissive licenses. They ship inside codeview.spl.
-The copyright notice and the licence text of every one of them - Shiki, the
-engine, Oniguruma, each grammar and each theme - are in
+The copyright notice and the licence text of every one of them - each bundled
+package, the engine, Oniguruma, each grammar and each theme, with the NOTICE
+files of the Apache-licensed grammars' projects - are in
 doc\license\codeview_third_party.txt.
 The three grammars under the Mozilla Public License 2.0 (bird2, hcl,
 terraform) are shipped unmodified, in source form, inside codeview.spl; their

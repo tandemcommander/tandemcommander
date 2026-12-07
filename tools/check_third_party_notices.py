@@ -11,7 +11,11 @@ check, run by build.cmd, fails when:
    src\plugins\codeview\web\shiki\engine.js (the engine whose notices the file holds);
 3. doc\third_party.txt names a doc\ or iconsets\ file the packages do not carry;
 4. doc\third_party.txt names a source-tree file (src\...) that is a licence text (LICENSE, COPYING,
-   NOTICE, licence-manifest): the licence text must be a file the packages carry.
+   NOTICE, licence-manifest): the licence text must be a file the packages carry;
+5. the "Engine-JS-SHA256:" of doc\license\codeview_third_party.txt differs from engine.js (the bundle
+   changed: its package list may have changed);
+6. doc\license\libssh2_file_notices.txt differs from what tools\build_vendored_notices.py computes
+   from the libssh2 files the SFTP plugin compiles.
 
 A reference may be wrapped over two lines ("see" at the end of one, the path on the next).
 
@@ -30,7 +34,14 @@ import re
 import sys
 
 ENGINE_KEY = 'Engine-SHA256:'
+ENGINE_JS_KEY = 'Engine-JS-SHA256:'
 EQ80 = '=' * 80
+
+
+def file_sha256(path):
+    """SHA-256 of a text file with CRLF read as LF (a checkout may convert line ends)."""
+    with open(path, 'rb') as f:
+        return hashlib.sha256(f.read().replace(b'\r\n', b'\n')).hexdigest()
 
 
 def engine_sha256(path):
@@ -123,13 +134,37 @@ def check(root):
     elif m and sha and m.group(1) != sha:
         problems.append(f'codeview_third_party.txt: {ENGINE_KEY} {m.group(1)} but engine.js holds {sha} - '
                         'the engine changed; check its licences and run tools\\codeview\\build_notices.py')
+    # the bundle itself: a package added to engine.js needs its notice (build_notices.py lists them)
+    mj = re.search(r'^' + re.escape(ENGINE_JS_KEY) + r'\s*([0-9a-f]{64})\s*$', cv, re.M)
+    engine_js = os.path.join(root, 'src', 'plugins', 'codeview', 'web', 'shiki', 'engine.js')
+    if cv and not mj:
+        problems.append(f'codeview_third_party.txt: no "{ENGINE_JS_KEY}" line')
+    elif mj and os.path.isfile(engine_js) and mj.group(1) != file_sha256(engine_js):
+        problems.append(f'codeview_third_party.txt: {ENGINE_JS_KEY} differs from engine.js - the bundle '
+                        'changed; run tools\\codeview\\build_notices.py (it lists the bundled packages)')
+
+    # libssh2's per-file notices: recomputed from the sources the SFTP plugin compiles
+    spec = importlib.util.spec_from_file_location(
+        'build_vendored_notices_456', os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                   'build_vendored_notices.py'))
+    bvn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bvn)
+    vn_path = os.path.join(root, *bvn.OUT_REL)
+    want_vn = bvn.render(root).encode('utf-8')
+    have_vn = open(vn_path, 'rb').read().replace(b'\r\n', b'\n') if os.path.isfile(vn_path) else None
+    if have_vn is None:
+        problems.append('doc\\license\\libssh2_file_notices.txt is missing - run tools\\build_vendored_notices.py')
+    elif have_vn != want_vn:
+        problems.append('libssh2_file_notices.txt differs from the notices of the libssh2 files the SFTP '
+                        'plugin compiles - run tools\\build_vendored_notices.py')
 
     tp_path = os.path.join(root, 'doc', 'third_party.txt')
     tp = read_text(tp_path)
     names = package_names(root)
     refs = 0
     # a reference may be wrapped over two lines: scan the text with line breaks as spaces
-    flat = tp.replace('\n', ' ')
+    # ... and a line may end inside a path, right after a folder's backslash: join those first
+    flat = re.sub(r'\\\n[ \t]*', lambda m: '\\', tp).replace('\n', ' ')
     for mm in REF.finditer(flat):
         lineno = tp.count('\n', 0, mm.start()) + 1
         ref = mm.group(1).rstrip('.').replace('/', '\\')

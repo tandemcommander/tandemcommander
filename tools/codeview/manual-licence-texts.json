@@ -1,6 +1,21 @@
 {
+ "_apache_notices_comment": "Apache-2.0 section 4(d): the NOTICE files of the upstream repositories of shipped Apache-2.0 grammars, at the pinned revisions (feature 456). Probed 2026-12-07 for NOTICE, NOTICE.txt and NOTICE.md at each of the 24 Apache-2.0 grammars' repositories; only these three have one.",
  "_comment": "Licence texts of shipped Code Viewer grammars that the pinned tm-grammars NOTICE does not hold (feature 456). Each text is the file at 'url' (the pinned revision of resolved-licences.json), fetched on 2026-12-07 and stored verbatim so that tools/codeview/build_notices.py works without fetching it again.",
  "_fetched": "2026-12-07",
+ "apache_notices": {
+  "actionscript-3": {
+   "text": "ActionScript & MXML extension for Visual Studio Code\nCopyright 2016-2026 Bowler Hat LLC",
+   "url": "https://raw.githubusercontent.com/BowlerHatLLC/vscode-as3mxml/11ccf88dc1ec08a55c262a96676d507b354f19b5/NOTICE"
+  },
+  "kdl": {
+   "text": "vscode-kdl\nCopyright 2020 Kat Marchán\n",
+   "url": "https://raw.githubusercontent.com/kdl-org/vscode-kdl/b986286d526d3dba7f5121956a52ce300c3418f0/NOTICE"
+  },
+  "smithy": {
+   "text": "Smithy for VS Code\nCopyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved. \n",
+   "url": "https://raw.githubusercontent.com/smithy-lang/smithy-vscode/207935eefd01821565e86f115b928fa44992830f/NOTICE"
+  }
+ },
  "texts": {
   "abap": {
    "repo": "pvl/abap.tmbundle",

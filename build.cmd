@@ -336,7 +336,8 @@ if errorlevel 1 (
 
 :: Feature 456: doc\third_party.txt names only files the packages carry (no source-tree licence
 :: paths), and doc\license\codeview_third_party.txt holds a notice for every grammar and theme the
-:: Code Viewer ships and matches its WebAssembly engine (regenerate: tools\codeview\build_notices.py).
+:: Code Viewer ships and matches its engine bundle (regenerate: tools\codeview\build_notices.py), and
+:: doc\license\libssh2_file_notices.txt matches the libssh2 sources (tools\build_vendored_notices.py).
 python "%~dp0tools\check_third_party_notices.py"
 if errorlevel 1 (
     echo.

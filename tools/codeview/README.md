@@ -56,10 +56,13 @@ python tools/codeview/build_notices.py --work /path/to/workdir
 python tools/check_third_party_notices.py
 ```
 
-`build_notices.py` refuses when a shipped asset has no licence text (add it to
-`manual-licence-texts.json`) or when the engine inlined in `web/shiki/engine.js`
-is not the pinned `vscode-oniguruma` `onig.wasm` (find its origin, pin it in
-`notice_npm`). `build.cmd` runs `check_third_party_notices.py`: a change of the
+`build_notices.py` rebuilds `engine.js` with esbuild's metafile to list every
+npm package the bundle contains (with its licence file), and refuses when a
+shipped asset has no licence text (add it to `manual-licence-texts.json`; the
+NOTICE files of Apache-2.0 grammars' upstream projects are kept there too), when
+the rebuilt bundle differs in size from the shipped one by more than 2 %, or when
+the engine inlined in `web/shiki/engine.js` is not the pinned
+`vscode-oniguruma` `onig.wasm` (find its origin, pin it in `notice_npm`). `build.cmd` runs `check_third_party_notices.py`: a change of the
 shipped assets or of the engine without a new notice file fails the build.
 
 `build_web.py` **fails** rather than shipping anything it cannot licence:
