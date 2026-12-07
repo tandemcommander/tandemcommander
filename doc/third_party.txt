@@ -105,11 +105,12 @@ c16b); from Zip, the deflate compressor (deflate.c, trees.c, bits.c, after the
 work of Jean-loup Gailly). The TAR plugin's gzip decoder is derived from the
 same inflate.c. This code was modified for the plugins (by Lukas
 Cerman in 1999-2000, and later for Open Salamander and Tandem Commander); it is
-not an Info-ZIP release and is not supported by Info-ZIP. explode.c and
-unshrink.c state that they are covered by the Info-ZIP license (version
-2000-Apr-09 or later); the original headers of the other files were removed
-before Tandem Commander took the code, and Info-ZIP distributes their current
-versions under the same license. The text is doc\license\license_infozip.txt.
+not an Info-ZIP release and is not supported by Info-ZIP. explode.c states
+that it is covered by the Info-ZIP license (version 2000-Apr-09 or later);
+unshrink.c (version 1.21, 1995) refers to the copying terms of UnZip 5.20 or
+later; the original headers of the other files were removed before Tandem
+Commander took the code. Info-ZIP distributes the current versions of all of
+them under the Info-ZIP license. The text is doc\license\license_infozip.txt.
 Copyright (c) 1990-2002 Info-ZIP. All rights reserved.
 unshrink.c: Copyright 1994, 1995 Greg Roelofs.
 
@@ -201,7 +202,7 @@ hast-util-to-html, property-information and others by Titus Wormer, all MIT
 license), its WebAssembly regular-expression engine
 (vscode-oniguruma 1.7.0, MIT license, which embeds the Oniguruma library,
 BSD-2-Clause license, Copyright (c) 2002-2020 K.Kosako), 224 TextMate grammars
-from the tm-grammars collection and 12 colour themes from the tm-themes
+(with the 13 language modules they embed) from the tm-grammars collection and 12 colour themes from the tm-themes
 collection (https://github.com/shikijs/textmate-grammars-themes). Each grammar
 and theme keeps the license of the project it comes from: most are MIT; others
 are under the Apache License 2.0 (doc\license\license_apache2.txt), the

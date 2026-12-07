@@ -5,8 +5,9 @@ doc\license\*.txt (one list: tools\portable\make_portable_zip.py licence_files()
 check, run by build.cmd, fails when:
 
 1. a grammar or colour theme the Code Viewer ships (src\plugins\codeview\web\licence-manifest.json,
-   "shipped") has no "Files:" entry in doc\license\codeview_third_party.txt, or an excluded grammar
-   has one;
+   "shipped", and every language module in web\shiki\langs\ - also those a shipped grammar only
+   embeds - less the licence stubs) has no "Files:" entry in doc\license\codeview_third_party.txt,
+   or an excluded grammar has one;
 2. the "Engine-SHA256:" of that file differs from the WebAssembly module inlined in
    src\plugins\codeview\web\shiki\engine.js (the engine whose notices the file holds);
 3. doc\third_party.txt names a doc\ or iconsets\ file the packages do not carry;
@@ -91,6 +92,17 @@ def package_names(root):
     return names
 
 
+def shipped_grammar_modules(root):
+    """The language modules codeview.spl carries: every web/shiki/langs/*.mjs (the shipped grammars
+    and the modules they embed - Angular, Vue, ... templates that build_web.py collect_langs pulls in
+    as imports), less the licence stubs that stand in for excluded grammars (manifest "stubs")."""
+    web = os.path.join(root, 'src', 'plugins', 'codeview', 'web')
+    man = json.load(open(os.path.join(web, 'licence-manifest.json'), encoding='utf-8'))
+    langs = os.path.join(web, 'shiki', 'langs')
+    names = {f[:-4] for f in os.listdir(langs) if f.endswith('.mjs')} if os.path.isdir(langs) else set()
+    return names - set(man.get('stubs', []))
+
+
 REF = re.compile(r'\b((?:doc|iconsets|src)[\\/][^\s,;()]+)', re.I)
 LICENCE_NAME = re.compile(r'licen[cs]e|copying|notice', re.I)
 
@@ -112,6 +124,8 @@ def check(root):
     want = set()
     for key, v in man['shipped'].items():
         want.add((key.split(':', 1)[1] if v['kind'] == 'theme' else key) + '.json')
+    # ... and every module the plugin embeds, also those only imported by a shipped grammar
+    want |= {n + '.json' for n in shipped_grammar_modules(root)}
     for f in sorted(want - set(seen)):
         problems.append(f'codeview_third_party.txt: shipped asset {f} has no notice block')
     for f in sorted(f for f, c in seen.items() if c > 1):
