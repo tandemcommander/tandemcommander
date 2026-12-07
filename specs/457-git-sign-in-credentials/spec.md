@@ -29,6 +29,11 @@ Carried word for word from the item's `## Decisions` (2026-12-07):
 
 - Q: Which of the item's two storage options for the plug-in's own store applies ("DPAPI or the Windows Credential Manager under the plug-in's own target names", *Expected* 6)? → A: a DPAPI-encrypted file in the plug-in's data folder (the maintainer's decision, item Decisions)
 - Q: Does the plug-in ever probe whether Git Credential Manager holds a credential? → A: no - asking Git Credential Manager may refresh a sign-in over the network or open its own window; the view says "Git Credential Manager signs in when needed" and only helpers known to be local (the plug-in's store, `wincred`, `store`, `cache`) are asked whether they hold one (autonomous run: conservative - no new network communication)
+- Q: In "Git's own setup" mode, how is a credential the user ticked "Remember in the Git Client's store" for used later? → A: the Git Client's helper is given as the last helper of every command the Git Client starts (after the user's helpers and after 449's neutralizing entries); it answers "get" only from its own entries; a tick is a pending entry of that run, host and user that becomes an entry only when Git sends "store" for the same run (the server accepted it); every other "store" is ignored (only a same-secret store of an existing entry updates its last use), so the store never copies another helper's secrets (autonomous run: recommended - independent analysis agent, the maintainer's instruction of 2026-12-07)
+- Q: When the server refuses a credential that came from the Git Client's store (Git sends "erase"), what does the store do? → A: it keeps the entry and marks it refused (only when protocol, host and user match, and the password too when Git sends it); a refused entry is not served again until the user replaces it or confirms it on the options page; the dialog then says the stored password was refused and prefills the user name (autonomous run: recommended - independent analysis agent; FR-025)
+- Q: Where does the per-repository sign-in view live? → A: a separate "Sign-in" dialog (a list of the remotes, a details text for the selected one, buttons Enter / Replace, Remove, Use Git Credential Manager), opened from a "Sign-in..." button in Repository Settings next to Remotes... and Identity..., from the repository menu, and from a sign-in failure; the Git Client's Options get a "Passwords" page (the mode, the global helpers, the store file and its protection, the store's entries with Add / Edit / Delete held until OK) (autonomous run: recommended - independent analysis agent)
+- Q: Which file does "Use Git Credential Manager" write, and what happens to an existing helper there? → A: the user chooses the user's Git configuration (preselected) or this repository (disabled for an untrusted repository) in the confirmation; the write goes through `git config` and replaces every `credential.helper` line of that file (`--replace-all`), URL-specific `credential.<url>.helper` lines stay; the confirmation names the file, each line removed and the line added; when a helper of an earlier level would still answer first, the confirmation says so; Git Credential Manager not installed (a local `git credential-manager --version` fails) is refused (autonomous run: recommended - independent analysis agent)
+- Q: May background fetches use the Git Client's store? → A: yes - the Git window binds "background" to the run's channel secret (the helper cannot claim otherwise); in the background the store answers only "get" from entries that are not refused, and the password dialog never opens; the store's last-use times are written at most once a day per entry or with the next real change (autonomous run: recommended - independent analysis agent)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -246,10 +251,14 @@ profile (simulated by a corrupted blob) is reported as unreadable, never silentl
   it stored in the storage Git uses (all helpers in effect, as Git itself stores a working
   credential), to replace it, and to remove it; secrets MUST pass to Git only through its standard
   input, never through a command line or an environment variable.
-- **FR-011**: The user MUST be able to switch the user's Git configuration (or the repository's) to
-  Git Credential Manager after a confirmation naming the file and the line that changes; nothing is
-  written without that confirmation.
+- **FR-011**: The user MUST be able to switch the user's Git configuration (preselected) or the
+  repository's (not for an untrusted repository) to Git Credential Manager after a confirmation naming
+  the file, every `credential.helper` line it replaces and the line it adds; URL-specific helper lines
+  stay; nothing is written without that confirmation; Git Credential Manager not installed is refused.
 - **FR-012**: A failure of FR-002 / FR-003 MUST offer these actions directly.
+- **FR-012a**: The per-repository view and its actions MUST be one "Sign-in" dialog (the remotes, the
+  selected remote's details, Enter / Replace, Remove, Use Git Credential Manager), opened from
+  Repository Settings, the repository menu and a sign-in failure.
 
 **Asking on the fly (US5)**
 
@@ -258,12 +267,15 @@ profile (simulated by a corrupted blob) is reported as unreadable, never silentl
   user (prefilled) and the tab, with a masked field; OK continues the operation with the answer,
   Cancel ends it with "The sign-in was cancelled.".
 - **FR-014**: The dialog MUST say where the credential will be kept (the helpers in use) or, with no
-  helper, offer to remember it in the Git Client's store (off by default).
+  helper, offer to remember it in the Git Client's store (off by default). A ticked box is remembered
+  only when Git reports the credential worked (Git's "store" for that run); the Git Client's helper,
+  given last on every command, then answers "get" for that host and user only from its own entries.
 - **FR-015**: The question MUST reach the Git window only through the plug-in's askpass program and a
   private local channel that only the Git runs started by this Git window can use (an unguessable
   per-run secret, the current user only, no remote clients); any other caller MUST get no answer.
 - **FR-016**: A background operation MUST never ask; it fails without a dialog and without the
-  internal-program noise of FR-001.
+  internal-program noise of FR-001. It may use the Git Client's store (entries not refused); the
+  Git window, not the helper, decides that a run is a background run.
 - **FR-017**: SSH questions (key passphrase, unknown host key yes / no) MUST be asked the same way in
   the foreground; in the background they fail at once (455: never wait on a hidden console).
 - **FR-018**: The user's own askpass (`GIT_ASKPASS`, `core.askPass`, `SSH_ASKPASS` in the foreground)
@@ -282,12 +294,16 @@ profile (simulated by a corrupted blob) is reported as unreadable, never silentl
 - **FR-022**: The store MUST be written through a temporary file and a safe replace; a damaged or
   unreadable file MUST never be overwritten silently (kept aside and reported).
 - **FR-023**: Git MUST use the store only for commands the Git Client starts (given per command, never
-  written into a Git configuration file).
+  written into a Git configuration file): with "the Git Client's store" chosen it is the only helper
+  (the list is reset for the command), with "Git's own setup" it is the last helper and answers only
+  from its own entries. Only the Git window reads and writes the store file.
 - **FR-024**: An options page MUST list the entries (host, user, last used, refused) and let the user
-  add, edit, replace and delete them, and MUST say where the file is, how it is protected and what
-  moving it to another computer or user means.
-- **FR-025**: A credential the server refused MUST be marked refused in the store and not offered
-  again until the user replaces it.
+  add, edit, replace and delete them (changes held until OK, written at once with a safe replace,
+  Cancel discards them), and MUST say where the file is, how it is protected and what moving it to
+  another computer or user means.
+- **FR-025**: A credential the server refused MUST be marked refused in the store (protocol, host and
+  user match; the password too when Git sends it) and not offered again until the user replaces or
+  confirms it; it is never deleted by a refusal.
 
 **Safety (all)**
 
