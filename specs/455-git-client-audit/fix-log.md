@@ -422,4 +422,19 @@ restore is guarded by the active tab. Found:
 | X-F2 | 3 | At the end of a reload the selection rebuilt from commits dropped a selected worktree row while the focus stayed on it. | Rebuilt only when the focus is on the focused commit; a selected worktree row stays. |
 | X-F3 | 3 | A focused commit outside the first streamed batch: the restore fell back to HEAD (selecting it) and lost the selection. | While streaming, nothing is focused until the commit comes; HEAD only when the load ends. |
 
-Commits: `8d697196`, `92f45934`, `7b05b1f0`, `c307314c`, `c846fd88` and the round's last commit.
+### Final verification (independent refute-first agent, at `ff6e44bd`)
+
+The clone query measured with real git 2.51.1: a missing global or system file, no includes and no
+`sshCommand` = batch mode (exit 1 everywhere); `--includes` follows a relative `include.path` and
+`~/.config/git/config`; the regex matches canonical `includeif.*` names and not `include.path`; a
+cancelled query skips batch mode. Every History load ends with the final restore (errors and a new
+load included); a stale focused commit falls back to HEAD. Found only severity 2-3 History
+selection edges around the worktree row (`SelOids` never records it) and a Ctrl-moved focus during
+the load: by the rule for a round with only severity 1-3 findings, part 7 of the Inbox item
+`git-client-review-round-4-leftovers-cut-output-temp-copies`; the round ends here.
+
+The 455 probes a-f on `7b05b1f0`, `c846fd88` and `ff6e44bd`: 0 FAIL each time (one run of probe B on
+the second batch failed only because its screenshot folder was removed while it ran), registry
+identical before and after every run.
+
+Commits: `8d697196`, `92f45934`, `7b05b1f0`, `c307314c`, `c846fd88`, `ff6e44bd` and the docs commit.
