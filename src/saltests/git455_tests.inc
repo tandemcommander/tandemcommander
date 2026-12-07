@@ -497,9 +497,86 @@ static void TestGitDisabledIcon455()
     CHECK(Git455Covered(halo, true, 12, 11) == 255 && Git455Covered(halo, true, 12, 12) == 255);
 }
 
+// review round 4 (C-F1): a partial patch of a file without a final newline never puts the "no
+// newline" marker after a line that is not the last of its side - `git apply` joined it with the
+// next line ("a\nb" -> "a\nB\nc": staging only "+B" wrote "a\nbB\n" into the index)
+static std::string Git455PatchBody(const std::string& p)
+{
+    size_t at = p.find("@@ ");
+    return at == std::string::npos ? std::string() : p.substr(at);
+}
+
+static void TestGitPartialNoEol455()
+{
+    const std::string nl = "\\ No newline at end of file\n";
+    const std::string head = "diff --git a/f.txt b/f.txt\nindex 0a207c0..36ef1ba 100644\n--- a/f.txt\n+++ b/f.txt\n";
+    // "a\nb" (no newline) -> "a\nB\nc" (no newline)
+    CSalGitDiff d = SalGitParseUnifiedDiff(head + "@@ -1,2 +1,3 @@\n a\n-b\n" + nl + "+B\n+c\n" + nl);
+    CHECK(d.Valid && d.Hunks.size() == 1 && d.Hunks[0].Lines.size() == 4);
+    if (d.Hunks.size() != 1 || d.Hunks[0].Lines.size() != 4)
+        return;
+    auto one = [&](int line)
+    {
+        CSalGitLineSel s = SalGitSelectNone(d);
+        s[0][line] = true;
+        return s;
+    };
+    // stage "+B" only: "b" keeps its place, gets its newline (as a removal and an addition), "B" follows
+    CHECK(Git455PatchBody(SalGitBuildPartialPatch(d, one(2), sgpmStage)) == "@@ -1,2 +1,3 @@\n a\n-b\n" + nl + "+b\n+B\n");
+    // stage "+c" only: the result ends with "c" without a newline, "b" has one
+    CHECK(Git455PatchBody(SalGitBuildPartialPatch(d, one(3), sgpmStage)) == "@@ -1,2 +1,3 @@\n a\n-b\n" + nl + "+b\n+c\n" + nl);
+    // discard "-b" only (reverse, onto the work tree "a\nB\nc"): "b" comes back on its own line
+    CHECK(Git455PatchBody(SalGitBuildPartialPatch(d, one(1), sgpmDiscard)) == "@@ -1,4 +1,3 @@\n a\n-b\n B\n c\n" + nl);
+    // the whole hunk is Git's own diff, unchanged
+    CHECK(Git455PatchBody(SalGitBuildPartialPatch(d, SalGitSelectHunk(d, 0), sgpmStage)) == "@@ -1,2 +1,3 @@\n a\n-b\n" + nl + "+B\n+c\n" + nl);
+    // no marker ever follows a line that has another line of its side after it
+    for (int line = 0; line < 4; line++)
+        for (CSalGitPatchMode m : {sgpmStage, sgpmUnstage, sgpmDiscard})
+        {
+            std::string body = Git455PatchBody(SalGitBuildPartialPatch(d, one(line), m));
+            std::vector<std::string> ls = SalGitSplit(body, '\n');
+            for (size_t k = 1; k + 1 < ls.size(); k++)
+                if (ls[k].compare(0, 2, "\\ ") == 0)
+                {
+                    char side = ls[k - 1].empty() ? '?' : ls[k - 1][0];
+                    for (size_t r = k + 1; r < ls.size(); r++)
+                        if (!ls[r].empty() && ls[r][0] != '\\')
+                            CHECK(!(ls[r][0] == ' ' || ls[r][0] == side || side == ' '));
+                }
+        }
+    // "x" (no newline) -> "x\ny\n": discard "-x" only keeps "x" a line of its own
+    CSalGitDiff d2 = SalGitParseUnifiedDiff(head + "@@ -1 +1,2 @@\n-x\n" + nl + "+x\n+y\n");
+    CHECK(d2.Valid && d2.Hunks.size() == 1);
+    if (d2.Hunks.size() == 1 && d2.Hunks[0].Lines.size() == 3)
+    {
+        CSalGitLineSel s = SalGitSelectNone(d2);
+        s[0][0] = true;
+        CHECK(Git455PatchBody(SalGitBuildPartialPatch(d2, s, sgpmDiscard)) == "@@ -1,3 +1,2 @@\n-x\n x\n y\n");
+        CSalGitLineSel s2 = SalGitSelectNone(d2);
+        s2[0][2] = true; // stage "+y" only: "x" gets its newline, then "y"
+        CHECK(Git455PatchBody(SalGitBuildPartialPatch(d2, s2, sgpmStage)) == "@@ -1,1 +1,2 @@\n-x\n" + nl + "+x\n+y\n");
+    }
+}
+
+// review round 4 (F-F1): a tab's commands never discover a repository above its top level
+static void TestGitCeiling455()
+{
+    CHECK(SalGitCeilingOf(L"C:\\Users\\me\\repo") == L"C:\\Users\\me");
+    CHECK(SalGitCeilingOf(L"C:\\Users\\me\\repo\\") == L"C:\\Users\\me");
+    CHECK(SalGitCeilingOf(L"C:\\repo") == L"C:\\");
+    CHECK(SalGitCeilingOf(L"C:\\") == L"");            // a drive root: nothing above
+    CHECK(SalGitCeilingOf(L"\\\\srv\\share\\r") == L"\\\\srv\\share");
+    CHECK(SalGitCeilingOf(L"\\\\srv\\share") == L""); // a share root
+    CHECK(SalGitCeilingOf(L"repo") == L"");           // not absolute
+    CHECK(SalGitCeilingOf(L"") == L"");
+    CHECK(SalGitCeilingOf(L"D:\\W\\\x10C\\r") == L"D:\\W\\\x10C"); // (UTF-16 names unchanged)
+}
+
 static void TestGit455()
 {
     TestGitDisabledIcon455();
+    TestGitCeiling455();
+    TestGitPartialNoEol455();
     TestGitTrust455();
     TestGitData455();
     TestGitTarget455();

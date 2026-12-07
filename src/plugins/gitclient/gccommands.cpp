@@ -2881,6 +2881,12 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         job.Op = "discard";
         job.Summary = std::to_string(files.size()) + " files";
         job.SnapshotPaths = GcPathsOf(tracked);
+        // review round 4 (B-F2): the files new in the index leave it first - `rm --cached` refuses a
+        // staged new file edited since ("staged content different from both the file and the HEAD");
+        // after the restore of the tracked files that refusal failed the job with their changes
+        // already thrown away and no Undo (a failed job is not journaled as undoable)
+        if (!addedInIndex.empty())
+            job.Steps.push_back(GcPathStep({L"rm", L"--cached", L"-r", L"--quiet"}, addedInIndex));
         if (fromStaged)
         {
             // restoring a staged rename from HEAD writes its source too: a file the user made
@@ -2905,8 +2911,6 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             else
                 job.Steps.push_back(GcPathStep({L"restore", L"--no-recurse-submodules", L"--worktree"}, GcPathsOf(tracked)));
         }
-        if (!addedInIndex.empty())
-            job.Steps.push_back(GcPathStep({L"rm", L"--cached", L"-r", L"--quiet"}, addedInIndex));
         if (job.Steps.empty())
             job.Op.clear(); // only untracked files: the Recycle Bin is their undo
         job.After = [this, recycle](const CGcResult& r)

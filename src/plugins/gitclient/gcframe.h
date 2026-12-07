@@ -135,6 +135,7 @@ struct CGcTabRepo
     {
         CGcRepoCtx c;
         c.Top = Paths.TopLevel;
+        c.Ceiling = SalGitCeilingOf(Paths.TopLevel); // review round 4 (F-F1)
         c.Untrusted = Untrusted;
         if (Untrusted)
             c.Neutralize = Neutralize;

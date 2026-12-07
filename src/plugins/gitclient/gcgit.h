@@ -80,6 +80,7 @@ CGcRepoState GcReadRepoState(const CGcRepoPaths& p);
 struct CGcRepoCtx
 {
     std::wstring Top;
+    std::wstring Ceiling; // tab contexts: discovery never goes above Top (SalGitCeilingOf, review round 4)
     bool Untrusted = false;
     std::wstring SafeDir;
     CGcCommandLog* Log = nullptr;
@@ -101,6 +102,8 @@ struct CGcRepoCtx
         r.Cancel = Cancel;
         r.Log = Log;
         r.Neutralize = Neutralize;
+        if (!Ceiling.empty())
+            r.Env.push_back({L"GIT_CEILING_DIRECTORIES", Ceiling});
         return r;
     }
     CGcRun Make(const std::vector<std::wstring>& args, CGcClass cls = gccRead) const
