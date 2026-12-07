@@ -902,16 +902,26 @@ static void GcRestoreHistoryFocus(CGcFrame* f, CGcTabRepo* repo, bool final)
     };
     if (h.List.FocusRow() >= 0)
     {
-        if (final && repo->SelOids.size() > 1 && !repo->FocusOid.empty() && repo->Graph->RowOf(repo->FocusOid) >= 0)
+        // (only when the focus is still on the focused commit; the worktree row, which SelOids
+        // never holds, stays in the selection - verification 3 F2)
+        int fr = repo->FocusOid.empty() ? -1 : repo->Graph->RowOf(repo->FocusOid);
+        if (final && repo->SelOids.size() > 1 && fr >= 0 && h.List.FocusRow() == h.ListRowOf(fr))
         {
             std::vector<int> sel = selRows();
+            std::vector<int> cur = h.List.Selection();
+            if (h.ShowWorktreeRow && !cur.empty() && cur.front() == 0)
+                sel.insert(sel.begin(), 0);
             h.List.SetSelection(sel);
-            if (sel.size() != repo->SelOids.size())
+            if (sel.size() != repo->SelOids.size() + ((h.ShowWorktreeRow && !sel.empty() && sel.front() == 0) ? 1 : 0))
                 f->SelectCommits(); // (a commit of the selection is gone: the details follow - verification F6)
         }
         return;
     }
     int keep = repo->FocusOid.empty() ? -1 : repo->Graph->RowOf(repo->FocusOid);
+    // while the history streams in, the focused commit may come in a later batch: nothing is
+    // focused yet (a fallback to HEAD would select HEAD and lose the selection - verification 3 F3)
+    if (keep < 0 && !final && !repo->FocusOid.empty())
+        return;
     if (keep >= 0)
     {
         std::vector<int> sel = selRows();
