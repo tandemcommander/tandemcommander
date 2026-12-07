@@ -90,7 +90,10 @@ static std::wstring GcExtractTemp(const CGcRepoCtx& ctx, const std::string& rev,
     std::wstring dir = GcTempFolder();
     if (dir.empty())
         return std::wstring();
-    dir += L"\\" + GcW(SalGitTempLeafName(GcU8(tag)));
+    // 455 H3: a folder of its own per request - two copies of one file (two revisions, two
+    // windows) never take each other's place while a viewer has the first open
+    static std::atomic<unsigned long> counter{0};
+    dir += L"\\" + SalGitTempFolderName(GcW(SalGitTempLeafName(GcU8(tag))), GetCurrentProcessId(), ++counter);
     CreateDirectoryW(dir.c_str(), NULL);
     // the last component only, made a safe Windows name: a name from a commit ("..\\x") never
     // leaves the folder (review:449)
@@ -346,7 +349,10 @@ void CGcFrame::CommitNow(bool stageAll)
     }
     if (CommitAmend && !repo->HeadOid.empty())
     {
-        std::string on = GcRemoteContaining(repo->Ctx(), repo->HeadOid);
+        int tid = repo->Id;
+        std::string on = GcRemoteContaining(repo->Ctx(), repo->HeadOid, true); // 455 P7
+        if (TabById(tid) != repo)
+            return;
         if (!on.empty() && Box(GcFormatStr(IDS_Q_AMENDPUSHED, GcW(on).c_str()), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
             return;
     }
@@ -465,7 +471,7 @@ static bool GcPushedRewriteOk(CGcFrame* f, CGcTabRepo* repo, const std::string& 
         if (notRemotes)
             a.insert(a.end(), {L"--not", L"--remotes", L"--not"});
         a.insert(a.end(), {L"--end-of-options", L"HEAD", L"^" + GcW(base)});
-        CGcResult res = GcRun(ctx.Make(a));
+        CGcResult res = GcRunPumped(ctx.Make(a)); // 455 P7
         std::set<std::string> oids;
         std::vector<std::string> order;
         for (const std::string& l : SalGitLines(res.Out))
@@ -544,7 +550,7 @@ static void GcCheckoutJob(CGcFrame* f, std::vector<std::wstring> args, bool retr
     {
         // leaving a detached HEAD: its commits on no branch, tag or remote are lost from sight
         CGcRepoCtx ctx = repo->Ctx();
-        CGcResult r = GcRun(ctx.Make({L"rev-list", L"--count", L"HEAD", L"--not", L"--branches", L"--tags", L"--remotes"}));
+        CGcResult r = GcRunPumped(ctx.Make({L"rev-list", L"--count", L"HEAD", L"--not", L"--branches", L"--tags", L"--remotes"})); // 455 P7
         int n = r.Ok() ? atoi(SalGitTrimEol(r.Out).c_str()) : 0;
         if (n > 0)
         {
@@ -613,7 +619,7 @@ static void GcCheckoutJob(CGcFrame* f, std::vector<std::wstring> args, bool retr
 static bool GcAutostashAsked(CGcFrame* f, CGcTabRepo* repo, int opId, bool* autostash)
 {
     *autostash = false;
-    CGcResult st = GcRun(repo->Ctx().Make({L"status", L"--porcelain", L"--untracked-files=no", L"--ignore-submodules"}));
+    CGcResult st = GcRunPumped(repo->Ctx().Make({L"status", L"--porcelain", L"--untracked-files=no", L"--ignore-submodules"})); // 455 P7
     if (!st.Ok() || SalGitTrimEol(st.Out).empty())
         return true;
     if (!GcAsk(f, GcFormatStr(IDS_Q_STASHFIRST, GcStr(opId).c_str()), IDS_BTN_STASHRUN))
@@ -791,7 +797,10 @@ static void GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
     // the fetch brought - where that is exactly the pull (SalGitPullPlan, research/pull-two-step.md,
     // contracts/git-steps.md §5); else one pull
     CGcRepoCtx ctx = repo->Ctx();
-    CGcResult list = GcRun(ctx.Make({L"config", L"-z", L"--list"}));
+    int tabId = repo->Id;
+    CGcResult list = GcRunPumped(ctx.Make({L"config", L"-z", L"--list"})); // 455 P7
+    if (f->TabById(tabId) != repo)
+        return;
     CSalGitPullConfig cfg = SalGitPullConfigFromList(list.Ok() ? list.Out : std::string(), repo->HeadBranch);
     cfg.Unborn = repo->HeadOid.empty();
     cfg.Upstream = repo->Upstream;
@@ -1000,7 +1009,8 @@ static void GcForcePush(CGcFrame* f, CGcTabRepo* repo, const CGcPushReq& r)
     {
         CGcRepoCtx ctx = repo->Ctx();
         CGcRun run = ctx.Make({L"log", L"--format=%h  %s", L"-n", L"21", GcW(seenOid), L"^" + GcW(local->Oid), L"--"});
-        CGcResult res = GcRun(run);
+        local = nullptr; // (a refresh may end during the read: no pointer into the tab's refs after it)
+        CGcResult res = GcRunPumped(run); // 455 P7
         int n = 0;
         for (const std::string& l : SalGitLines(res.Out))
         {
@@ -1487,8 +1497,11 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     }
     case CM_GITDOCS:
     case CM_LFSDOCS:
+    {
+        CGcModalScope modal; // 455 P9: the shell may pump messages - a close waits for its end (rule 143)
         ShellExecuteW(HWindow, L"open", GcStr(id == CM_GITDOCS ? IDS_L_GITLINK : IDS_L_LFSLINK).c_str(), NULL, NULL, SW_SHOWNORMAL);
         return;
+    }
     case CM_ABOUT:
         GcAboutDialog(HWindow);
         return;
@@ -1812,11 +1825,15 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
 
     // --- Repository ---
     case CM_SHOWINPANEL:
-        GcPostMainRequest(gmrShowInPanel, repo->Paths.TopLevel);
+        GcPostMainRequest(gmrShowInPanel, repo->Paths.PanelTop.empty() ? repo->Paths.TopLevel : repo->Paths.PanelTop); // 455 H1
         return;
     case CM_EXPLORER:
-        ShellExecuteW(HWindow, L"open", repo->Paths.TopLevel.c_str(), NULL, NULL, SW_SHOWNORMAL);
+    {
+        std::wstring top = repo->Paths.TopLevel; // (the call may pump messages: no pointer into the tab)
+        CGcModalScope modal;                     // 455 P9 (rule 143)
+        ShellExecuteW(HWindow, L"open", top.c_str(), NULL, NULL, SW_SHOWNORMAL);
         return;
+    }
     case CM_TERMINAL:
         OpenTerminal();
         return;
@@ -1993,7 +2010,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         // 455 G8: text typed in the Checkout dialog that is no listed ref (a commit id, "HEAD~2"):
         // the commit it names, detached; else Git's own message (449 did nothing at all)
         {
-            CGcResult rv = GcRun(repo->Ctx().Make({L"rev-parse", L"--verify", L"--end-of-options", GcW(ref + "^{commit}")}));
+            CGcResult rv = GcRunPumped(repo->Ctx().Make({L"rev-parse", L"--verify", L"--end-of-options", GcW(ref + "^{commit}")})); // 455 P7
             std::string oid = SalGitTrimEol(rv.Out);
             if (!rv.Ok() || !SalGitIsHexOid(oid))
             {
@@ -2384,7 +2401,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         // none, or more than one: nothing is deleted
         std::string remoteRef;
         {
-            CGcResult fr = GcRun(repo->Ctx().Make({L"config", L"--get-all", L"--end-of-options", GcW("remote." + remote + ".fetch")}));
+            CGcResult fr = GcRunPumped(repo->Ctx().Make({L"config", L"--get-all", L"--end-of-options", GcW("remote." + remote + ".fetch")})); // 455 P7
             std::vector<std::string> specs;
             for (const std::string& l : SalGitLines(fr.Out))
                 if (!l.empty())
@@ -3120,10 +3137,40 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         s.Args = {L"mergetool", L"--no-prompt", L"--"};
         for (const CGcFileItem& f : files)
             s.Args.push_back(GcW(f.Path));
-        job.Steps.push_back(s);
-        job.After = [this](const CGcResult& r)
+        // 455 P1: a merge tool that runs in a console (vimdiff - also Git's own guess when none is
+        // configured) waits for keys nobody can type: refused before it starts (read on the
+        // worker); any other tool's step can be cancelled
+        s.Cancellable = true;
+        std::string noTool = GcU8(GcStr(IDS_E_NOMERGETOOL));
+        auto refused = std::make_shared<std::string>(); // set on the worker, read by After
+        s.Prepare = [noTool, refused](const CGcRepoCtx& ctx, std::vector<std::wstring>*, std::string* error)
         {
-            if (!r.Ok() && (r.Err.find("merge.tool") != std::string::npos || r.Out.find("merge.tool") != std::string::npos))
+            CGcResult t = GcRun(ctx.Make({L"config", L"--get", L"merge.tool"}));
+            std::string tool = SalGitTrimEol(t.Out);
+            if (tool.empty())
+            {
+                *error = noTool;
+                return false;
+            }
+            if (SalGitTerminalMergeTool(tool))
+            {
+                *error = GcU8(GcFormatStr(IDS_E_MERGETOOLTERMINAL, GcW(tool).c_str()));
+                *refused = *error;
+                return false;
+            }
+            return true;
+        };
+        job.Steps.push_back(s);
+        job.After = [this, noTool, refused](const CGcResult& r)
+        {
+            if (r.Ok())
+                return false;
+            if (!refused->empty())
+            {
+                ShowInfo(GcW(*refused)); // the refusal of the step's Prepare (IDS_E_MERGETOOLTERMINAL)
+                return true;
+            }
+            if (r.Err == noTool || r.Err.find("merge.tool") != std::string::npos || r.Out.find("merge.tool") != std::string::npos)
             {
                 ShowInfo(GcStr(IDS_E_NOMERGETOOL));
                 return true;

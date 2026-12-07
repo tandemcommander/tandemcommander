@@ -21,7 +21,7 @@ struct CGcTabRepo;
 bool GcNoGitDialog(CGcFrame* f, const CGcGitInfo& g);
 // Git refuses the folder (another owner): 0 cancel, 1 trusted (safe.directory written), 2 open
 // this time only ('safeDir' = the value for -c safe.directory)
-int GcOwnershipDialog(CGcFrame* f, const std::wstring& folder, std::wstring* safeDir);
+int GcOwnershipDialog(CGcFrame* f, const std::wstring& folder, std::wstring* safeDir, std::wstring* topOut);
 // opens 'folder' with -c safe.directory=<safeDir> (this time only); 'pageSerial' as in OpenPath
 void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstring& safeDir, unsigned pageSerial);
 // (452: "not inside a repository" shows the "New Tab" page for the folder - no box)

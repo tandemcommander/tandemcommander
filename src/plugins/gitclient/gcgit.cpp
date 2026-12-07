@@ -281,6 +281,19 @@ CGcDiscoverResult GcDiscover(const std::wstring& folder, const std::wstring& saf
     CGcDiscoverResult res = GcDiscoverOnce(folder, safeDir, &rp, message, log);
     if (res != gdrOk)
         return res;
+    std::wstring panelTop; // 455 H1: the folder's own spelling of the top level
+    if (rp.InsideWorkTree && !rp.Bare)
+    {
+        CGcRun run;
+        run.Dir = folder;
+        run.SafeDirectory = safeDir;
+        run.Untrusted = true;
+        run.Log = log;
+        run.Args = {L"rev-parse", L"--show-prefix"};
+        CGcResult pr = GcRun(run);
+        if (pr.Ok())
+            panelTop = SalGitPanelTop(folder, GcW(SalGitTrimEol(pr.Out)));
+    }
     if (!rp.InsideWorkTree && !rp.Bare && rp.InsideGitDir)
     {
         // started inside a .git folder: the work tree that owns it
@@ -327,6 +340,10 @@ CGcDiscoverResult GcDiscover(const std::wstring& folder, const std::wstring& saf
     out->SuperProject = rp.SuperProject.empty() ? std::wstring() : GcWinPath(rp.SuperProject);
     out->LinkedWorktree = _wcsicmp(out->GitDir.c_str(), out->CommonDir.c_str()) != 0;
     out->Identity = GcIdentityOf(out->TopLevel);
+    out->PanelTop.clear();
+    if (!panelTop.empty() && !out->Bare &&
+        CompareStringOrdinal(panelTop.c_str(), (int)panelTop.size(), out->TopLevel.c_str(), (int)out->TopLevel.size(), TRUE) != CSTR_EQUAL)
+        out->PanelTop = panelTop;
     if (out->TopLevel.empty())
     {
         *message = GcW(rp.GitDir);

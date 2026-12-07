@@ -60,12 +60,13 @@ void GcRepoTouch(const CGcRepoSettings& sIn)
     s.LastUse = ((unsigned long long)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
     AcquireSRWLockExclusive(&GcConfigLock);
     auto& list = GcConfig.Recent;
-    for (size_t i = 0; i < list.size(); i++)
-        if (GcSameRepo(list[i], s.Identity, s.Path))
-        {
+    // 455 H5: every entry of the repository goes - the same identity, or the same path with
+    // another identity (a folder re-cloned in place) - one entry per path
+    for (size_t i = 0; i < list.size();)
+        if (GcSameRepo(list[i], s.Identity, s.Path) || SalGitRecentSame(list[i].Identity, list[i].Path, s.Identity, s.Path))
             list.erase(list.begin() + i);
-            break;
-        }
+        else
+            i++;
     list.insert(list.begin(), s);
     int max = GcConfig.Options.RecentSize;
     if (max < 1 || max > GC_RECENT_MAX)
@@ -283,6 +284,14 @@ void GcConfigLoad(HKEY regKey, CSalamanderRegistryAbstract* r)
                     c.Recent.push_back(s);
             }
             r->CloseKey(k);
+            // 455 H5: a list stored with duplicates (before 455) keeps the most recent of each
+            std::vector<std::pair<std::string, std::wstring>> keys;
+            for (const CGcRepoSettings& s : c.Recent)
+                keys.push_back({s.Identity, s.Path});
+            std::vector<CGcRepoSettings> kept;
+            for (int i : SalGitDedupeRecent(keys))
+                kept.push_back(c.Recent[i]);
+            c.Recent.swap(kept);
         }
         std::string tabs;
         if (GcGetU8(r, regKey, "OpenTabs", &tabs))
