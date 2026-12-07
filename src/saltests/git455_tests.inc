@@ -572,9 +572,45 @@ static void TestGitCeiling455()
     CHECK(SalGitCeilingOf(L"D:\\W\\\x10C\\r") == L"D:\\W\\\x10C"); // (UTF-16 names unchanged)
 }
 
+// review round 4 (D-F1): a configuration with includes is scanned again (Open Safely)
+static void TestGitFindingsInclude455()
+{
+    std::vector<CSalGitTrustFinding> f(1);
+    f[0].Key = "core.fsmonitor";
+    CHECK(!SalGitFindingsInclude(f));
+    f[0].Key = "includeIf.onbranch:evil.path";
+    CHECK(SalGitFindingsInclude(f));
+    f[0].Key = "include.path";
+    CHECK(SalGitFindingsInclude(f));
+    f[0].Key = "includeif.gitdir:x.condition"; // (no such key - not a path)
+    CHECK(!SalGitFindingsInclude(f));
+    CHECK(!SalGitFindingsInclude(std::vector<CSalGitTrustFinding>()));
+}
+
+// review round 4 (D-F6): a listed path never leaves the work tree
+static void TestGitContainedPath455()
+{
+    CHECK(SalGitIsContainedRelPath("a.txt"));
+    CHECK(SalGitIsContainedRelPath("dir/sub/a.txt"));
+    CHECK(SalGitIsContainedRelPath("..a/b..c/.x")); // (dots inside a name are fine)
+    CHECK(SalGitIsContainedRelPath("d/")); // (a folder Git lists with its slash)
+    CHECK(!SalGitIsContainedRelPath(""));
+    CHECK(!SalGitIsContainedRelPath("../evil.bat"));
+    CHECK(!SalGitIsContainedRelPath("a/../../x"));
+    CHECK(!SalGitIsContainedRelPath("a\\..\\..\\x"));
+    CHECK(!SalGitIsContainedRelPath("./a"));
+    CHECK(!SalGitIsContainedRelPath(".."));
+    CHECK(!SalGitIsContainedRelPath("/etc/x"));
+    CHECK(!SalGitIsContainedRelPath("\\\\srv\\s\\x"));
+    CHECK(!SalGitIsContainedRelPath("C:x"));
+    CHECK(!SalGitIsContainedRelPath("a.txt:stream"));
+}
+
 static void TestGit455()
 {
     TestGitDisabledIcon455();
+    TestGitContainedPath455();
+    TestGitFindingsInclude455();
     TestGitCeiling455();
     TestGitPartialNoEol455();
     TestGitTrust455();

@@ -1584,6 +1584,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         repo->Settings.Trust = SalGitTrustHash(repo->Findings);
         repo->Untrusted = false;
         repo->Neutralize.clear();
+        repo->Live.reset();
         repo->Findings.clear();
         GcSaveRepoSettings(repo);
         UpdateBanner();
@@ -2871,7 +2872,11 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             return;
         std::vector<std::wstring> recycle;
         for (const CGcFileItem& f : untracked)
-            recycle.push_back(AbsPath(f.Path));
+        {
+            std::wstring a = AbsPath(f.Path);
+            if (!a.empty()) // ("" = not a name inside the work tree, D-F6)
+                recycle.push_back(a);
+        }
         std::vector<std::string> addedInIndex;
         for (const CGcFileItem& f : untracked)
             if (f.Status == 'A')
@@ -3033,9 +3038,9 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         if (!atCommit || id == CM_EDITFILE)
         {
             std::wstring p = AbsPath(f.Path);
-            BOOL ok = id == CM_VIEWFILE ? SalamanderGeneral->ViewFileW(p.c_str()) : SalamanderGeneral->EditFileW(p.c_str());
+            BOOL ok = !p.empty() && (id == CM_VIEWFILE ? SalamanderGeneral->ViewFileW(p.c_str()) : SalamanderGeneral->EditFileW(p.c_str()));
             if (!ok)
-                ShowInfo(GcFormatStr(IDS_E_NOFILE, p.c_str()));
+                ShowInfo(GcFormatStr(IDS_E_NOFILE, p.empty() ? GcW(f.Path).c_str() : p.c_str()));
             return;
         }
         // the file as it is in the commit (a deleted file: as it was in the parent)

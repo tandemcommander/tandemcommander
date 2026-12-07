@@ -749,6 +749,7 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
         HWindow,
         [d, paths, ctx, bare]()
         {
+            GcTrustRecheck(ctx); // review round 4 (D-F1): before the reads that run filters / textconv
             d->State = GcReadRepoState(paths);
             GcReadRefs(ctx, &d->Refs, &d->RefsErr);
             GcReadStashes(ctx, &d->Stashes);
@@ -850,12 +851,60 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
                 LoadHistory(repo);
             else if (History.ShowWorktreeRow != (repo->StatusValid && !repo->Status.Entries.empty()))
             {
-                History.ShowWorktreeRow = repo->StatusValid && !repo->Status.Entries.empty();
+                // review round 4 (E-F2): the commit rows move by one - the focus and the selection
+                // move with them (kept as row numbers, Shift+F10 then acted on the neighbour)
+                bool show = repo->StatusValid && !repo->Status.Entries.empty();
+                std::vector<int> sel = History.List.Selection();
+                int focus = History.List.FocusRow();
+                History.ShowWorktreeRow = show;
                 History.List.Reset();
+                std::vector<int> moved;
+                bool lost = false; // the selected worktree row went away
+                for (int r : sel)
+                    if (show)
+                        moved.push_back(r + 1);
+                    else if (r > 0)
+                        moved.push_back(r - 1);
+                    else
+                        lost = true;
+                History.List.SetSelection(moved);
+                if (focus >= 0)
+                    History.List.SetFocusRow(show ? focus + 1 : focus - 1, false, false);
+                if (lost)
+                    SelectCommits();
             }
             else
                 InvalidateRect(History.List.HWindow, NULL, FALSE);
         });
+}
+
+// review round 4 (E-F2): the list has no focus (a first load or a reload): the focused commit of the
+// last selection comes back with its selection, quietly (the details still show it); a first load
+// selects HEAD's commit (or the worktree row)
+static void GcRestoreHistoryFocus(CGcFrame* f, CGcTabRepo* repo)
+{
+    CGcHistoryView& h = f->History;
+    if (h.List.FocusRow() >= 0 || h.List.HWindow == NULL)
+        return;
+    int keep = repo->FocusOid.empty() ? -1 : repo->Graph->RowOf(repo->FocusOid);
+    if (keep >= 0)
+    {
+        std::vector<int> sel;
+        for (const std::string& oid : repo->SelOids)
+        {
+            int r = repo->Graph->RowOf(oid);
+            if (r >= 0)
+                sel.push_back(h.ListRowOf(r));
+        }
+        h.List.SetSelection(sel);
+        h.List.SetFocusRow(h.ListRowOf(keep), false, false);
+        return;
+    }
+    int row = repo->HeadOid.empty() ? -1 : repo->Graph->RowOf(repo->HeadOid);
+    if (row >= 0)
+        h.List.SetFocusRow(h.ListRowOf(row));
+    else if (h.ShowWorktreeRow && repo->Commits.empty())
+        h.List.SetFocusRow(0);
 }
 
 void CGcFrame::LoadHistory(CGcTabRepo* repo)
@@ -870,10 +919,19 @@ void CGcFrame::LoadHistory(CGcTabRepo* repo)
     repo->HistoryComplete = false;
     repo->HistoryCapped = false;
     repo->HistoryError.clear();
+    // review round 4 (E-F2): with the commits gone the focus would clamp onto the worktree row and the
+    // focused commit (FocusOid) was never found again - unless that row itself had the focus, the
+    // list starts without one and the load restores it by the commit
+    bool worktreeFocused = repo == Repo() && History.ShowWorktreeRow && History.List.FocusRow() == 0;
     History.ShowWorktreeRow = repo->StatusValid && !repo->Status.Entries.empty() && !repo->IsBare();
     if (repo == Repo())
     {
         History.List.Reset();
+        if (!(worktreeFocused && History.ShowWorktreeRow))
+        {
+            History.List.ClearSelection();
+            History.List.SetFocusRow(-1, false, false);
+        }
         UpdateStatusBar();
     }
     CGcLogQuery q;
@@ -956,17 +1014,9 @@ void CGcFrame::LoadHistoryMore(CGcTabRepo* repo, CGcLogQuery q, unsigned gen)
                 History.List.Reset();
                 UpdateStatusBar();
                 UpdateBanner();
-                if (History.List.FocusRow() < 0 && History.List.HWindow != NULL)
-                {
-                    // the first selection: HEAD's commit (or the worktree row)
-                    int row = repo->HeadOid.empty() ? -1 : repo->Graph->RowOf(repo->HeadOid);
-                    if (!repo->FocusOid.empty() && repo->Graph->RowOf(repo->FocusOid) >= 0)
-                        row = repo->Graph->RowOf(repo->FocusOid);
-                    if (row >= 0)
-                        History.List.SetFocusRow(History.ListRowOf(row));
-                    else if (History.ShowWorktreeRow)
-                        History.List.SetFocusRow(0);
-                }
+                GcRestoreHistoryFocus(this, repo);
+                if (History.List.FocusRow() < 0 && History.List.HWindow != NULL && History.ShowWorktreeRow)
+                    History.List.SetFocusRow(0); // (no commit to focus: the worktree row)
                 if (!err->empty())
                     ShowError(IDS_OP_LOADHISTORY, *err);
             }
@@ -985,16 +1035,8 @@ void CGcFrame::AppendHistory(int id, unsigned gen, std::vector<CSalGitLogRecord>
     }
     if (repo == Repo())
     {
-        int before = History.List.FocusRow();
         History.List.Reset();
-        if (before < 0)
-        {
-            int row = repo->HeadOid.empty() ? -1 : repo->Graph->RowOf(repo->HeadOid);
-            if (!repo->FocusOid.empty() && repo->Graph->RowOf(repo->FocusOid) >= 0)
-                row = repo->Graph->RowOf(repo->FocusOid);
-            if (row >= 0)
-                History.List.SetFocusRow(History.ListRowOf(row));
-        }
+        GcRestoreHistoryFocus(this, repo);
         UpdateStatusBar();
     }
 }
@@ -2344,6 +2386,10 @@ std::wstring CGcFrame::AbsPath(const std::string& relU8) const
 std::wstring CGcFrame::AbsPathIn(const CGcTabRepo* repo, const std::string& relU8) const
 {
     if (repo == nullptr)
+        return std::wstring();
+    // review round 4 (D-F6): a name Git listed is a path inside the work tree - a hostile commit can
+    // list "../x"; Edit at that commit would open a file outside the repository
+    if (!SalGitIsContainedRelPath(relU8))
         return std::wstring();
     std::wstring rel = GcW(SalGitToWindowsPath(relU8));
     std::wstring top = repo->Paths.TopLevel;

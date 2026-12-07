@@ -1623,7 +1623,7 @@ LRESULT CGcDiffWnd::BodyProc(UINT msg, WPARAM wParam, LPARAM lParam)
                 SelectRange(0, (int)Rows.size() - 1, false);
             return 0;
         case VK_SPACE:
-            if (SelectedCount() > 0)
+            if (Kind != 0 && SelectedCount() > 0) // (a commit's diff stages nothing - review round 4, E-F8)
                 ApplySel(Kind == 1 ? sgpmUnstage : sgpmStage, Sel, -1);
             return 0;
         case VK_UP:

@@ -611,10 +611,14 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                     run->EndStep(si, gssSkipped);
                     continue;
                 }
+                // review round 4 (D-F1): an include that came into force since the last step (a
+                // Switch changed HEAD, a checkout brought the included file) is switched off first
+                GcTrustRecheck(ctx);
                 CGcRun gr = ctx.Make(st.Args, j.Class);
                 gr.HasStdin = st.HasStdin;
                 gr.Stdin = st.Stdin;
-                gr.Env = st.Env;
+                // (appended: the context's own variables - the discovery ceiling - stay, F-F1)
+                gr.Env.insert(gr.Env.end(), st.Env.begin(), st.Env.end());
                 if (j.Class != gccRead)
                     gr.Env.push_back({L"GIT_LFS_FORCE_PROGRESS", L"1"}); // Git LFS's progress also without a terminal
                 // (read before the step begins: a cancel during this read would end the step's own

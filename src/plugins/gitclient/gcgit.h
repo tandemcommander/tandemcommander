@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <mutex>
 #include "gcprocess.h"
 #include "../../common/salgitparse.h"
 #include "../../common/salgitrules.h"
@@ -76,6 +77,31 @@ struct CGcRepoState
 
 CGcRepoState GcReadRepoState(const CGcRepoPaths& p);
 
+// review round 4 (D-F1): Open Safely of a repository whose configuration includes other files. An
+// include can come into force after the scan - `includeIf "onbranch:..."` / `hasconfig:` follow HEAD
+// and the remotes, and a target in the work tree arrives with a checkout - and the keys it brings
+// were never switched off: the repository's filters ran after a Switch. The scan is therefore
+// repeated before every step of a job and before every refresh (GcTrustRecheck), and what it finds
+// is switched off for every later command of the tab (all copies of its context share this set).
+struct CGcTrustLive
+{
+    CGcRepoPaths Paths;
+    std::mutex Lock;
+    std::vector<std::wstring> Extra; // "-c" values found after the tab was opened
+    void Add(const std::vector<std::wstring>& v)
+    {
+        std::lock_guard<std::mutex> g(Lock);
+        for (const std::wstring& x : v)
+            if (std::find(Extra.begin(), Extra.end(), x) == Extra.end())
+                Extra.push_back(x);
+    }
+    std::vector<std::wstring> Get()
+    {
+        std::lock_guard<std::mutex> g(Lock);
+        return Extra;
+    }
+};
+
 // a repository's context for running commands
 struct CGcRepoCtx
 {
@@ -90,6 +116,7 @@ struct CGcRepoCtx
     // the window) may close while the job still runs Git (the job then writes into a log no one reads)
     std::shared_ptr<CGcCommandLog> KeepLog;
     std::shared_ptr<CGcCancel> KeepCancel;
+    std::shared_ptr<CGcTrustLive> Live; // untrusted with includes: the set found later (D-F1)
 
     CGcRun Make(std::initializer_list<std::wstring> args, CGcClass cls = gccRead) const
     {
@@ -102,6 +129,10 @@ struct CGcRepoCtx
         r.Cancel = Cancel;
         r.Log = Log;
         r.Neutralize = Neutralize;
+        if (Untrusted && Live)
+            for (const std::wstring& v : Live->Get())
+                if (std::find(r.Neutralize.begin(), r.Neutralize.end(), v) == r.Neutralize.end())
+                    r.Neutralize.push_back(v);
         if (!Ceiling.empty())
             r.Env.push_back({L"GIT_CEILING_DIRECTORIES", Ceiling});
         return r;
@@ -115,6 +146,8 @@ struct CGcRepoCtx
 };
 
 std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctx, const CGcRepoPaths& p);
+// D-F1: an untrusted context with includes scans again and switches off what it finds now (worker)
+void GcTrustRecheck(const CGcRepoCtx& ctx);
 
 // readers
 bool GcReadRefs(const CGcRepoCtx& ctx, std::vector<CSalGitRef>* refs, std::wstring* err);

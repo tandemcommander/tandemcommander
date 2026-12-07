@@ -1173,6 +1173,41 @@ inline std::string SalGitTempLeafName(const std::string& gitPath)
     return n;
 }
 
+// review round 4 of the Git Client (D-F6): a path Git listed (UTF-8, '/' or '\') names something
+// inside the work tree - not empty, not rooted, no drive or stream (':'), no "." or ".." component.
+// A hostile commit can hold a tree entry ".." (git mktree); its file list then shows "../x".
+inline bool SalGitIsContainedRelPath(const std::string& rel)
+{
+    if (rel.empty() || rel[0] == '/' || rel[0] == '\\' || rel.find(':') != std::string::npos)
+        return false;
+    size_t s = 0;
+    while (s <= rel.size())
+    {
+        size_t e = rel.find_first_of("/\\", s);
+        if (e == std::string::npos)
+            e = rel.size();
+        std::string c = rel.substr(s, e - s);
+        if (c == "." || c == "..")
+            return false;
+        s = e + 1;
+    }
+    return true;
+}
+
+// review round 4 of the Git Client (D-F1): whether the configuration includes other files - an
+// include may come into force after the scan (includeIf onbranch / hasconfig, a target a checkout
+// brings), so such a repository opened safely is scanned again before each command batch
+inline bool SalGitFindingsInclude(const std::vector<CSalGitTrustFinding>& f)
+{
+    for (const CSalGitTrustFinding& x : f)
+    {
+        std::string k = SalGitLower(x.Key);
+        if (k == "include.path" || (k.compare(0, 10, "includeif.") == 0 && SalGitEndsWith(k, ".path")))
+            return true;
+    }
+    return false;
+}
+
 // the "-c" values that keep an untrusted repository's programs from running (Open Safely): each
 // finding's key set empty (an empty filter, textconv or helper runs nothing), a filter also made
 // not required; hooks stay off by core.hooksPath=NUL, includes are already expanded into findings

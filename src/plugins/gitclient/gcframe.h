@@ -77,6 +77,7 @@ struct CGcTabRepo
     bool Untrusted = false;
     std::vector<std::wstring> Neutralize;      // Untrusted: "-c" values that switch the repository's programs off
     std::vector<CSalGitTrustFinding> Findings; // Untrusted: what the trust scan found (the band's Trust)
+    std::shared_ptr<CGcTrustLive> Live;        // Untrusted with includes: scanned again (review round 4, D-F1)
     std::wstring SafeDir;
     CGcRepoState State;
     bool Refreshing = false, RefreshAgain = false, RefreshAgainHistory = false; // one refresh at a time
@@ -138,7 +139,10 @@ struct CGcTabRepo
         c.Ceiling = SalGitCeilingOf(Paths.TopLevel); // review round 4 (F-F1)
         c.Untrusted = Untrusted;
         if (Untrusted)
+        {
             c.Neutralize = Neutralize;
+            c.Live = Live;
+        }
         c.SafeDir = SafeDir;
         c.Log = Log.get();
         c.Cancel = Cancel.get();
@@ -183,6 +187,7 @@ public:
         int Indent = 0;
         std::wstring Text;
         std::string Ref; // full ref name / stash ref / folder path
+        std::string Oid; // a stash's commit: its identity (its ref moves when a stash is added)
         int Ahead = 0, Behind = 0;
         bool Current = false;
         bool Collapsed = false;
