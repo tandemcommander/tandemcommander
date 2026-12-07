@@ -59,6 +59,7 @@ static void GcBuildPalette(CGcPalette& p)
         p.FocusRing = txt;
         p.TbHot = p.TbPressed = hl;
         p.TbDisabledText = gray;
+        p.TbDisabledIcon = gray;
         p.InputBorder = txt;
         p.Accent = hl;
         p.Placeholder = p.Text2;
@@ -109,6 +110,7 @@ static void GcBuildPalette(CGcPalette& p)
         p.TbHot = RGB(0x3D, 0x3D, 0x3D);
         p.TbPressed = RGB(0x4A, 0x4A, 0x4A);
         p.TbDisabledText = RGB(0x8C, 0x8C, 0x8C);
+        p.TbDisabledIcon = RGB(0x8C, 0x8C, 0x8C);
         p.InputBorder = RGB(0x9B, 0x9B, 0x9B);
         p.Accent = RGB(0x4C, 0xC2, 0xFF);
         p.Placeholder = RGB(0xA0, 0xA0, 0xA0); // 4.6:1 on the input fill 383838
@@ -177,6 +179,7 @@ static void GcBuildPalette(CGcPalette& p)
     p.TbHot = RGB(0xE1, 0xE1, 0xE1);
     p.TbPressed = RGB(0xD2, 0xD2, 0xD2);
     p.TbDisabledText = RGB(0x6D, 0x6D, 0x6D);
+    p.TbDisabledIcon = RGB(0xA0, 0xA0, 0xA0); // the outline alone, clearly lighter than an enabled icon (455)
     p.InputBorder = RGB(0xD1, 0xD1, 0xD1);
     p.Accent = RGB(0x00, 0x67, 0xC0);
     p.Placeholder = RGB(0x6D, 0x6D, 0x6D);
@@ -351,7 +354,8 @@ struct CGcIconKey
 {
     int Id, Size;
     bool Dark;
-    COLORREF Tint; // CLR_INVALID = the icon's own colours
+    COLORREF Tint;    // CLR_INVALID = the icon's own colours
+    bool OutlineOnly; // a disabled icon: the underlay layer is not drawn (455)
     bool operator<(const CGcIconKey& o) const
     {
         if (Id != o.Id)
@@ -360,6 +364,8 @@ struct CGcIconKey
             return Size < o.Size;
         if (Dark != o.Dark)
             return Dark < o.Dark;
+        if (OutlineOnly != o.OutlineOnly)
+            return OutlineOnly < o.OutlineOnly;
         return Tint < o.Tint;
     }
 };
@@ -383,7 +389,7 @@ struct CGcIconLife
     }
 } GcIconLife;
 
-static HBITMAP GcRasterizeIcon(int resId, int size, COLORREF tint, bool premultiply = true)
+static HBITMAP GcRasterizeIcon(int resId, int size, COLORREF tint, bool premultiply = true, bool outlineOnly = false)
 {
     HRSRC r = FindResourceW(DLLInstance, MAKEINTRESOURCEW(resId), MAKEINTRESOURCEW(10) /* RT_RCDATA */);
     if (r == NULL)
@@ -397,6 +403,8 @@ static HBITMAP GcRasterizeIcon(int resId, int size, COLORREF tint, bool premulti
     NSVGimage* img = nsvgParse(&svg[0], "px", 96.0f);
     if (img == NULL)
         return NULL;
+    if (outlineOnly) // a disabled icon: its outline alone, thin - no blob of the underlay (salsvgpixels.h)
+        SalSvgKeepOutlineOnly(img->shapes, NSVG_FLAGS_VISIBLE);
     NSVGrasterizer* rast = nsvgCreateRasterizer();
     std::vector<unsigned char> px((size_t)size * size * 4, 0);
     if (rast != NULL && img->width > 0)
@@ -418,8 +426,8 @@ static HBITMAP GcRasterizeIcon(int resId, int size, COLORREF tint, bool premulti
         return NULL;
     // nanosvgrast (Open Salamander's patched copy) writes premultiplied B, G, R, A: read as straight
     // R, G, B, A it swapped red and blue in every icon (salsvgpixels.h, probe 451); a one-colour icon
-    // (a disabled one: every shape in the theme's disabled colour, Rec5 - not a faded colour icon; a
-    // chip's glyph in the chip's text colour) keeps only the coverage
+    // (a disabled one: its outline alone in the theme's disabled icon colour, Rec5 - not a faded
+    // colour icon, 455; a chip's glyph in the chip's text colour) keeps only the coverage
     SalSvgPixelsToDib(px.data(), (unsigned char*)bits, size * size, premultiply, tint != CLR_INVALID, GcRv(tint), GcGv(tint), GcBv(tint));
     return bmp;
 }
@@ -437,17 +445,29 @@ HICON GcCreateSvgIcon(int resId, int size)
     return icon;
 }
 
+static void GcDrawIconEx(HDC dc, int id, int x, int y, int size, COLORREF tint, bool outlineOnly);
+
 void GcDrawIcon(HDC dc, int id, int x, int y, int size, bool disabled)
 {
-    GcDrawIconTinted(dc, id, x, y, size, disabled ? GcPal().TbDisabledText : CLR_INVALID);
+    // a disabled icon: only its outline, in the theme's disabled icon colour (455: tinting the
+    // underlay too drew a bold blob that lost the icon's shape)
+    if (disabled)
+        GcDrawIconEx(dc, id, x, y, size, GcPal().TbDisabledIcon, true);
+    else
+        GcDrawIconEx(dc, id, x, y, size, CLR_INVALID, false);
 }
 
 void GcDrawIconTinted(HDC dc, int id, int x, int y, int size, COLORREF tint)
 {
+    GcDrawIconEx(dc, id, x, y, size, tint, false);
+}
+
+static void GcDrawIconEx(HDC dc, int id, int x, int y, int size, COLORREF tint, bool outlineOnly)
+{
     if (size <= 0)
         return;
     bool dark = GcPal().Theme == gctDark;
-    CGcIconKey key = {id, size, dark, tint};
+    CGcIconKey key = {id, size, dark, tint, outlineOnly};
     EnterCriticalSection(&GcIconCS);
     if (GcIconCache == nullptr)
         GcIconCache = new std::map<CGcIconKey, HBITMAP>;
@@ -457,7 +477,7 @@ void GcDrawIconTinted(HDC dc, int id, int x, int y, int size, COLORREF tint)
         bmp = it->second;
     else
     {
-        bmp = GcRasterizeIcon(dark ? id + GCI_DARK_OFFSET : id, size, tint);
+        bmp = GcRasterizeIcon(dark ? id + GCI_DARK_OFFSET : id, size, tint, true, outlineOnly);
         (*GcIconCache)[key] = bmp;
     }
     if (bmp != NULL)

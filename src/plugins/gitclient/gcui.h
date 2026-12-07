@@ -62,6 +62,7 @@ struct CGcPalette
     COLORREF BgContent, BgCode, BgSidebar, BgChrome, BgInput, Line;
     COLORREF Text, Text2, Section, SelFocusBg, SelFocusFg, SelNoFocusBg, SelNoFocusFg, Hover;
     COLORREF Link, FocusRing, TbHot, TbPressed, TbDisabledText;
+    COLORREF TbDisabledIcon; // a disabled icon's outline (lighter than the disabled text, 455)
     // text fields (Win11): the frame, the focus line at the bottom, the placeholder text
     COLORREF InputBorder, Accent, Placeholder;
     COLORREF Lanes[10];

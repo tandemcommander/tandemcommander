@@ -444,8 +444,62 @@ static void TestGitIntegration455()
     CHECK(keep.size() == 2 && keep[0] == 0 && keep[1] == 2);
 }
 
+// a disabled toolbar icon (maintainer's request 2026-12-07): only the outline layer is drawn
+struct CGit455Shape
+{
+    unsigned char flags;
+    CGit455Shape* next;
+};
+
+static int Git455Covered(const char* svgText, bool outlineOnly, int x, int y)
+{
+    std::string svg(svgText); // nsvgParse changes the text
+    NSVGimage* img = nsvgParse(&svg[0], "px", 96.0f);
+    if (img == NULL)
+        return -1;
+    if (outlineOnly)
+        SalSvgKeepOutlineOnly(img->shapes, NSVG_FLAGS_VISIBLE);
+    unsigned char px[24 * 24 * 4] = {};
+    NSVGrasterizer* rast = nsvgCreateRasterizer();
+    nsvgRasterize(rast, img, 0, 0, 1.0f, px, 24, 24, 24 * 4);
+    nsvgDeleteRasterizer(rast);
+    nsvgDelete(img);
+    return px[4 * (y * 24 + x) + 3]; // alpha
+}
+
+static void TestGitDisabledIcon455()
+{
+    // the list rule: every shape but the last is hidden; the last one keeps its flags
+    CGit455Shape c = {0x01 | 0x02, nullptr}, b = {0x01, &c}, a = {0x01 | 0x04, &b};
+    CHECK(SalSvgKeepOutlineOnly(&a, 0x01) == 2);
+    CHECK(a.flags == 0x04 && b.flags == 0 && c.flags == (0x01 | 0x02));
+    CHECK(SalSvgKeepOutlineOnly(&a, 0x01) == 0); // (again: nothing more to hide)
+    CGit455Shape one = {0x01, nullptr};
+    CHECK(SalSvgKeepOutlineOnly(&one, 0x01) == 0 && one.flags == 0x01); // a one-layer icon stays whole
+    CHECK(SalSvgKeepOutlineOnly((CGit455Shape*)nullptr, 0x01) == 0);
+
+    // the generator's two layers (gen_fluent_git.py): a duotone icon = the filled glyph as a tint,
+    // then the outline (a ring here); disabled, the inside of the ring is no longer covered
+    const char* duo = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\">"
+                      "<g fill=\"#D3F1D0\"><path d=\"M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20\"/></g>"
+                      "<g fill=\"#107C10\"><path d=\"M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20m0 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17\"/></g></svg>";
+    CHECK(Git455Covered(duo, false, 12, 12) == 255); // enabled: the tint fills the inside
+    CHECK(Git455Covered(duo, true, 12, 12) == 0);    // disabled: no blob
+    CHECK(Git455Covered(duo, true, 12, 2) > 128);    // the ring itself stays (y 2..3.5)
+    CHECK(Git455Covered(duo, true, 2, 12) > 128);
+    // an outline-only role gets a halo: the outline stroked 1.5 px wider in the background colour;
+    // disabled, the line is as thin as the outline (a pixel just outside the ring is not covered)
+    const char* halo = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\">"
+                       "<g fill=\"#FFFFFF\" stroke=\"#FFFFFF\" stroke-width=\"1.5\" stroke-linejoin=\"round\"><path d=\"M4 11h16v2H4z\"/></g>"
+                       "<g fill=\"#0F6CBD\"><path d=\"M4 11h16v2H4z\"/></g></svg>";
+    CHECK(Git455Covered(halo, false, 12, 10) > 128); // enabled: the halo widens the bar (y 10.25..13.75)
+    CHECK(Git455Covered(halo, true, 12, 10) == 0);   // disabled: the bar alone (y 11..13)
+    CHECK(Git455Covered(halo, true, 12, 11) == 255 && Git455Covered(halo, true, 12, 12) == 255);
+}
+
 static void TestGit455()
 {
+    TestGitDisabledIcon455();
     TestGitTrust455();
     TestGitData455();
     TestGitTarget455();
