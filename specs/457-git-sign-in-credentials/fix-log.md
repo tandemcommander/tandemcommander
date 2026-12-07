@@ -87,8 +87,114 @@ Recorder scripts in the session scratchpad (`m457/measure.sh`, `measure2.sh`) ag
     secrets, `'\''` escaping, the store-mode reset, remember only on the same run's store, refused
     instead of deleted, DPAPI user scope, never overwriting an unreadable file, GCM never probed.
 
+## Implementation (commits fd704f78 .. 2481e11f)
+
+- `fd704f78`: the channel in every foreground Git run (`GcEnvironment`, `GcFullArgs`, `GcRunRaw`
+  with a session per run, `Secret` runs for `git credential`), the sign-in questions in the Git
+  window (`WM_GC_SIGNIN`, a thread-local queue, deferred while a modal loop runs - rule 143 -
+  with the timer `GC_TIMER_SIGNIN` = 13; 12 was already `GC_TIMER_PROGRESS`), the Sign-In dialog,
+  the Options *Passwords* page, `CredentialMode`.
+- `5475f895`: the failure texts (`GcSignInFailure`: `SalGitAuthFailure` + the helpers Git used),
+  internal lines dropped from `CGcOpRun::Output`, the progress window's *Sign In...* button, the
+  flicker fix (`WS_CLIPCHILDREN`; `Update` repaints the heading icon only when it changes;
+  `Layout` repaints only when a control moved, appeared or went).
+- `2204fe43`: the sign-in sentence is the failure view's headline (before, the headline came from
+  Git's first `fatal:` line and the sentence was only in the details).
+
+## Measurements after (Debug x64, the branch at dac68624 / 531bb718)
+
+- `probe/flicker.ps1` (Q1), result `probe/result_after_flicker.txt`: progress window style
+  `0x96CC0044` (`WS_CLIPCHILDREN` set; before `0x94CC0044`). Markers painted into the output edit,
+  the note, the heading and the Close button were **not** repainted in 3.5 s (before: 789 - 1002 ms);
+  the output edit repainted **0** times in 10 s (before: 10). A running pull still shows its time
+  (`0:01 elapsed` then `0:02 elapsed`; a marker in that text repainted within 1.2 s). The failure
+  note is now `The sign-in was cancelled.` (the probe cancels the new question), the output has no
+  internal-program line. The hover case (100 ms timer) stays NOT DRIVEN (no pointer on the hidden
+  desktop).
+- `probe/signin.ps1` (Q2 - Q10), result `probe/result_after_signin.txt`: **16 of 16 rows PASS**.
+  `gitsrv.py` with a random password per run (never printed); the user's `credentials.dat` moved
+  aside and restored (it did not exist); registry restored byte-identical.
+  - Q2 background fetch (no helper): the server denied 2 requests, no dialog, the command log
+    (26 entries, every entry's output read) has 0 internal-program lines.
+  - Q4 cancel: the note `The sign-in was cancelled.` 364 ms after Cancel.
+  - Q3 the question names `probeuser` and `127.0.0.1:18457`; the answered pull succeeds
+    (server: denied +2, ok +3).
+  - Q5 remember: the store holds one record (`refused=0`, the typed password), the test password is
+    not readable in the file (UTF-8 / UTF-16 scan); the next pull does not ask.
+  - Q9 a foreign client (`tcgitaskpass.exe` started by the probe, outside the run's job, a wrong
+    token): askpass mode exit 1 with no output, helper `get` returns nothing (no password), no
+    window opens.
+  - Q6 the server's password changed: the stored password is tried first (no question), the
+    failure says the server refused the password from the Git Client's store and offers
+    *Sign In...*, the record is marked `refused=1` (kept), the next question shows the warning
+    line, the new password replaces it (`refused=0`).
+  - Q7 the Sign-In dialog describes 5 of 5 configurations (none, global wincred, local
+    `store --file`, global manager, the store mode); a pull in the store mode ignores the global
+    wincred and uses the store.
+  - Q8 *Enter Password* through Git's `store --file` helper writes the entry; *Remove Password*
+    asks and empties the file.
+  - LOG: 300 entries (the log's cap) with their outputs: no internal-program line, no test secret.
+  - Q10 a damaged store: the page reports it, the file is unchanged while the page is open,
+    *Start a New Store* asks and renames it (`.unreadable-<time>`, same bytes).
+- `saltests`: 647,691 checks, 0 failed.
+
 ## Findings fixed on the way
+
+- M1 (measure, severity 4): the failure view's headline was Git's first `fatal:` line
+  (`could not read Password ... terminal prompts disabled`) even after the plug-in had worked out
+  the reason; the sentence of `GcSignInFailure` is now the headline (`gcprogress.cpp`,
+  `CGcOpRun::SignInText`). Probe Q4 / Q6 read it.
+- M2 (measure, severity 5): the Sign-In dialog treated every `http` remote as unencrypted while the
+  sign-in question uses `SalGitCredPlainHttp` (loopback http is not "unencrypted"); *Enter Password*
+  was enabled for a loopback http remote and then dropped the typed password without a word. Both
+  now use `SalGitCredPlainHttp`; the button is disabled where the Git Client keeps nothing.
+- M3 (measure, severity 3): SSH failures named no host; `SalGitAuthFailure` now takes the host from
+  `user@host: Permission denied (`, `Host key for X has changed` and `host key is known for X and`
+  (saltests `git457_tests.inc`).
+- Probe fixes (no product change): the Remember box's control id moves with the warning lines
+  (the probe finds it by its text); `Read-CommandLog` returned the list as one element (the probe
+  reads every entry and its output).
 
 ## Review
 
 ## Translations
+
+Module `gitclient`, 8 enabled languages (stop-rules 2.13).
+
+- Step 0: `git diff $(git merge-base main HEAD) -- src/plugins/gitclient/lang src/plugins/gitclient/*.rc* src/plugins/gitclient/*.rh*`:
+  132 new strings (`IDS_SI_*`, `IDS_PW_BTN_SIGNIN`, `IDS_G_O_PASSWORDS`, `IDS_M_SIGNIN`,
+  `IDS_RS_SIGNIN`, ...), no changed one at that point (`IDS_E_AUTH` is unused now but kept: removing
+  it would renumber nothing, rule 084). `english_fallback` rows before: 0 in every language.
+- Export `src\vcxproj\build_langs.cmd --export-templates --module gitclient`; dry run: 132 unique gaps,
+  ~5,648 characters per language. Real merge `--formality prefer_more --budget 92368`: 49,896
+  DeepL characters; validation failure in all 8 languages: `IDS_SI_G_CONFIRM` (DeepL dropped its
+  `\n` escapes and one `%s`) - kept English, then pinned.
+- Read-back of all 132 texts x 8 languages by an independent agent (brief: formal register in every
+  language, wrong meanings, the same term for the same English word, placeholders / escapes /
+  access keys, no Hungarian case suffix after `%s`): **241 pins** in `translations/ui-overrides.json`
+  (`gitclient`, note `_feature_457`): hu 53, de 35, ro 31, cs 29, sk 29, fr 25, nl 24, es 15. Kinds:
+  - informal register (hu *Valaszd*, *kulcsodat*, *Futtasd*; ro *ta / tau*, *Sterge*; sk
+    infinitives for orders; de *Sollen Sie ...?*);
+  - "store" (of passwords) read as a shop or memory (sk *obchod*, es *tienda*, ro *magazin*,
+    nl *geheugen*, fr *etat*): one word per language; hu *jelszotar* (the corpus uses *tarolo* for
+    a repository);
+  - wrong meanings: ro "remote devices" for Remotes, fr "to access it" for "to enter it", es
+    "opened correctly" for "opened safely", a window tab as the Tab key (cs, de, sk), de and hu
+    "such as Windows Credential Manager" for "as with";
+  - consistency: nl *Inloggen* vs the button *Aanmelden*, quoted button names = their translations;
+  - hu: 14 rows with a case suffix glued to `%s`; cs / sk / de / hu: the storage names nominative
+    and the five sentences that insert them rewritten with a label or colon;
+  - `IDS_SI_G_CONFIRM` translated by hand in all 8 languages, same `%s` / `\n` structure.
+  - Limit: `IDS_SI_STORED` joins "yes / no - <storage name>" in code; not fully idiomatic in
+    languages with cases.
+- Access keys of the new forms (script `acc457.py` in the session scratchpad: the sign-in question,
+  the Sign-In dialog, the Passwords page with the Options' *Detect Again*, the entry form, the
+  progress window): 11 collisions, 2 of them in English (`&Remotes` / `&Replace Password`,
+  `&Delete` / `&Detect Again`). English is now `Re&place Password...` and `Dele&te` (changed
+  English; cs / hu / ro keep their translations, matched by id, no collision there); pins for de, fr,
+  nl, sk, es. After: 0 collisions.
+- Second and third merges (pins applied as `human`): 2,053 characters (the `IDS_SI_G_CONFIRM` resend,
+  then pinned), then 0. `python -m translate.slt --verify`: round-trip byte-exact for every file
+  (306 files). Layout drift: 0 controls widened, 0 accelerators reassigned; `discarded legacy: 64`
+  (rows of strings no longer in the module, as before).
+
