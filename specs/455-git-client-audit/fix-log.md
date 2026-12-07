@@ -51,3 +51,20 @@ None contradicts a standing rule.
 ## Work
 
 (continued below as the work goes on)
+
+## Analyze (speckit-analyze, 2026-12-07)
+
+Run 1:
+- CRITICAL C1: research.md planned "code review" instead of a test for P3, P6, P7, part of P9,
+  the S6 pipe window and H6 - contradicts the binding maintainer decision 3 (every fixed finding
+  has a test failing before / passing after). Fixed: each now has a probe row (slow-git wrapper,
+  slow transport of 451, a Debug-only shell-delay seam for rule 143) - research.md P3-P9, S6, H6;
+  tasks T002, T012, T033, T044.
+- HIGH H1: FR-P4 listed "unsaved draft" as blocking an unattended close, against the
+  clarification that drafts are saved at close. Fixed in spec.md FR-P4.
+- MEDIUM M1: G8's rebase-on-detached and pull-with-gone-upstream had no probe row. Added to T041.
+- LOW: none worth a change.
+
+Run 2 (after the fixes): no CRITICAL or HIGH. Coverage: every FR-S1..H6 maps to a task and a
+test; FR-X1 to T047-T049. Constitution: no conflict (plug-in only, ABI unchanged, no new
+network use).

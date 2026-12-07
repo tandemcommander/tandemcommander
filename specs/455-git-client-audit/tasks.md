@@ -16,8 +16,11 @@ Paths: `GC` = `src/plugins/gitclient/`, `CM` = `src/common/`, `ST` =
   with the call next to `TestGitPage452()`'s call
 - [ ] T002 Create `PR` skeleton from `specs/449-git-client-plugin/probe/probe_i4.ps1`: fixtures
   under `C:\tc455_probe`, `GIT_CONFIG_GLOBAL` fixture file, registry backup / restore, saved
-  tabs neutralised, a marker-program helper (a `.cmd` writing a marker file), `Row` per finding
-  id, exit code = FAIL rows
+  tabs neutralised, a marker-program helper (a `.cmd` writing a marker file), the slow-git
+  wrapper (a `git.exe` compiled by the probe with `Add-Type -OutputType ConsoleApplication`:
+  runs the real Git with the same arguments and inherited standard handles, sleeps first when
+  the arguments match `TC455_SLOW_MATCH`, logs each call with its folder to `TC455_SLOW_LOG`),
+  `Row` per finding id, exit code = FAIL rows
 - [ ] T003 Build the negative-control plug-in from `e71249a0` in a worktree under the
   scratchpad (gitclient project only) and record its path in `specs/455-git-client-audit/fix-log.md`
 
@@ -53,7 +56,8 @@ Independent test: `PR` rows S1-FSMONITOR, S1-FILTER, S2-EXT, S2-CRED, S3-LAZY, S
 - [ ] T011 [US1] S6: `lfs track/untrack` refusal of a leading `-`, `branch
   --set-upstream-to=<full ref> --end-of-options` in `GC/gccommands.cpp`; `GcRunVersion` folder
   and ceiling, non-inheritable pipes in `GC/gcprocess.cpp`
-- [ ] T012 [US1] `PR` rows S1-FSMONITOR, S1-FILTER, S2-EXT, S2-CRED, S3-LAZY, S6-UPSTREAM
+- [ ] T012 [US1] `PR` rows S1-FSMONITOR, S1-FILTER, S2-EXT, S2-CRED, S3-LAZY, S6-UPSTREAM,
+  S6-LFSCWD, S6-PIPES; S4 / S5 / the LFS refusal by the saltests of T006
 
 ## Phase 4: User Story 2 - nothing the user made is thrown away silently (P1)
 
@@ -111,8 +115,10 @@ Independent test: `PR` rows P1-VIMDIFF, P2-HOOK, P4-UNATTENDED, P5-DETACHED, P8-
 - [ ] T032 [US4] diff `OutLimit` 32 MiB + too-large notice; `CGcModalScope` around shell
   calls; history load cancel; menu text cut; gitdir file read whole in `GC/gcviews.cpp`,
   `GC/gcdiffwnd.cpp`, `GC/gccommands.cpp`, `GC/gcdarkmenu.cpp`, `GC/gcgit.cpp` (P8, P9)
-- [ ] T033 [US4] `PR` rows P1-VIMDIFF, P2-HOOK, P4-UNATTENDED, P5-DETACHED, P8-BIGDIFF; P3 / P6
-  recorded as code review in `fix-log.md` when not drivable
+- [ ] T033 [US4] `PR` rows P1-VIMDIFF, P2-HOOK, P3-FORCED, P4-UNATTENDED, P5-DETACHED,
+  P6-BGFETCH, P7-RESETCOUNT, P7-AMEND, P7-PULLCFG, P7-AUTOSTASH, P7-OWNERSHIP, P8-BIGDIFF,
+  P9-DETECT, P9-HISTCANCEL, P9-GITDIR, P9-SHELLSCOPE (research.md P3-P9) using the slow-git
+  wrapper of T002 and the slow transport of `specs/451-git-operation-progress/probe/slow_transport.py`
 
 ## Phase 7: User Story 5 - Git's messages and data are read correctly (P2)
 
@@ -138,7 +144,8 @@ Independent test: saltests `TestGitOps455`; `PR` rows G1..G8.
   (G7); checkout of a typed commit, rebase on detached HEAD, stash with nothing, pull with a
   gone upstream (G8) in `GC/gccommands.cpp`, `GC/gcgit.cpp`, `GC/gcdialogs.cpp`, `GC/gcops.cpp`
 - [ ] T041 [US6] `PR` rows G1-SEQUENCER, G2-TAGNAME, G3-LOCALUPSTREAM, G4-PUSHDEST,
-  G5-MERGEMSG, G6-TAGHASH, G7-REFSPEC, G8-CHECKOUTSHA, G8-STASHNOTHING
+  G5-MERGEMSG, G6-TAGHASH, G7-REFSPEC, G8-CHECKOUTSHA, G8-STASHNOTHING, G8-REBASEDETACHED,
+  G8-PULLGONE
 
 ## Phase 9: User Story 7 - the main window and the system see what the Git Client did (P3)
 
@@ -152,7 +159,8 @@ H4-SUBSTFOCUS.
   (H4); recent de-duplication (H5); diff title `SplSetWindowTitleW` (H6) in `GC/gcops.cpp`,
   `GC/gcdialogs.cpp`, `GC/gccommands.cpp`, `GC/gitclient.cpp`, `GC/gcconfig.cpp`,
   `GC/gcdiffwnd.cpp`
-- [ ] T044 [US7] `PR` rows H1-SUBST, H2-OWNERSHIP, H4-SUBSTFOCUS
+- [ ] T044 [US7] `PR` rows H1-SUBST, H2-OWNERSHIP, H4-SUBSTFOCUS, H6-TITLE (+ the source
+  check); H3 / H5 by the saltests of T042
 
 ## Phase 10: Polish and cross-cutting
 

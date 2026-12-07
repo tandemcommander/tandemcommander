@@ -71,9 +71,14 @@ the item's `evidence/`.
   --end-of-options <branch>`; `GcRunVersion` runs in the folder of git.exe with
   `GIT_CEILING_DIRECTORIES` = that folder's parent and passes the executable in the run (P9);
   pipes are created non-inheritable and the child's ends are made inheritable just before
-  `CreateProcessW` and closed right after (the window shrinks to the start call).
+  `CreateProcessW` and closed right after; the start passes only its own three handles
+  (`PROC_THREAD_ATTRIBUTE_HANDLE_LIST`), so a concurrent start never inherits another run's
+  pipe.
 - Test: saltests `SalGitLfsTrackArgs` refusal; probe `S6-UPSTREAM` (local branch named
-  `origin/x` exists: Track works); code review for the pipe window (not drivable).
+  `origin/x` exists: Track works); probe `S6-LFSCWD` (the slow-git wrapper logs the folder of
+  `lfs version`: not the program's current folder); probe `S6-PIPES` (a status read started
+  while a hook of a commit sleeps 20 s with no handle of its own: the read's result arrives in
+  < 1 s - before, it waited for the hook through the inherited pipe).
 
 ## User data
 
@@ -184,9 +189,10 @@ blocked reader thread and closes the read ends; joins. Test: probe `P2-HOOK` (tr
 
 **P3 - forced unload with running workers** (R3 F5) - Decision: a process-wide registry of the
 running Git job objects (`GcJobRegistry`); `Release(force)` terminates them, then waits for the
-worker queue with `KillAll(TRUE, ...)` before returning TRUE. Test: code review + probe
-`P3-FORCED` NOT DRIVEN if the core's forced-unload box cannot be answered on the hidden desktop
-(recorded).
+worker queue with `KillAll(TRUE, ...)` before returning TRUE. Test: probe `P3-FORCED` (a
+slow-transport fetch runs; the main window is closed; the core's `IDS_PLUGINFORCEUNLOAD`
+question is answered Yes: before, a crash / bug report; after, the program ends with exit code
+0 and no Git process of the run is left).
 
 **P4 - unattended close** (R6 F1, R3 F10) - Decision: the frame calls
 `SalamanderGeneral->SetWindowClosesUnattended(frame, closes)` whenever its operation count, a
@@ -203,16 +209,21 @@ marker written).
 
 **P6 - close kills the background fetch** (R6 F4) - Decision: `WM_GC_CLOSEALL` does not cancel
 a tab whose only run is the background fetch; the worker stop waits up to its 10 s; after that
-the fetch is cancelled as before. Test: code review (timing on the hidden desktop is not
-reliable); recorded.
+the fetch is cancelled as before. Test: probe `P6-BGFETCH` (the background fetch of a remote
+behind the slow transport of 451, 4 s; the Git window is closed 1 s after the fetch starts:
+after, the remote-tracking ref has the remote's new commit; before, it does not).
 
 **P7 - Git on the window's thread** (R3 F7, R6 F8) - Decision: the listed runs move into the
 worker (`GcAsync`) of the operation that needs them, or into the job's `Prepare` /
 `SnapshotPathsFn`: the autostash check runs in the job (a dirty tree found by `diff-index` in
 `Prepare` triggers the stash step), `--contains` for the amend warning, `rev-list --count` for
 the reset / delete questions and `config --list` for the pull run in a `GcAsync` worker before
-the question opens; the ownership dialog's discoveries run in `OpenPath`'s worker. Test: code
-review + regression probes (449 I4, 451, 452 green).
+the question opens; the ownership dialog's discoveries run in `OpenPath`'s worker. Test: probe
+rows `P7-RESETCOUNT`, `P7-AMEND`, `P7-PULLCFG`, `P7-AUTOSTASH`: the slow-git wrapper (a
+`git.exe` built by the probe that runs the real Git and sleeps 4 s first when its arguments
+match a pattern) is the Git path override; while the run sleeps, `SendMessageTimeout(WM_NULL,
+1000 ms)` to the Git window must answer (before: it times out). The ownership discovery:
+`P7-OWNERSHIP` likewise with `GIT_TEST_ASSUME_DIFFERENT_OWNER=1`.
 
 **P8 - diff read whole** (R3 F8) - Decision: diff reads use `OutLimit` 32 MiB; `OutCut` →
 the "too large" notice. Test: probe `P8-BIGDIFF` (a 40 MB text change → the notice, the window
@@ -222,8 +233,17 @@ answers).
 without touching the global path); `CGcModalScope` around `ShellExecuteW` / `SHFileOperationW`;
 a new history load cancels the superseded one through its cancel flag; the stderr line buffer
 is capped at 64 KiB (the rest of a line dropped); menu texts cut by `SalGitCutAtChar`; the
-`gitdir` file read whole (up to 64 KiB). Test: saltests `SalGitCutAtChar`; code review for the
-rest.
+`gitdir` file read whole (up to 64 KiB). Tests: saltests `SalGitCutAtChar` (menu text) and
+`SalGitLineBuffer` (the bounded stderr line, made pure); probe `P9-DETECT` (Options detection of
+the slow-git wrapper as a candidate, 4 s on `--version`, while a refresh runs: the wrapper's log
+holds only `--version` - before, the refresh ran through the candidate); `P9-HISTCANCEL` (the
+wrapper delays `log` 6 s; a second history load is started: the first `log` process is ended
+within 1 s - wrapper log of its exit); `P9-GITDIR` (a work tree whose `.git` file names its Git
+folder by a path longer than 4,095 characters (`\\?\` form, long-path fixture): opens -
+before, refused as not a repository); `P9-SHELLSCOPE` (a Debug-only probe seam
+`TC455_SHELL_DELAY_MS` makes the shell call pump messages for 2 s; a `WM_CLOSE` posted to the Git
+window during it is deferred to after the call: no crash, the window closes after - before, the
+window was destroyed inside the call).
 
 ## Git output
 
@@ -310,8 +330,11 @@ probe `H4-SUBSTFOCUS`.
 **H5** - Decision: `GcRepoTouch` drops entries with the same path (`SalPathEqualOrdinalCI`)
 whatever their identity; loading de-duplicates (pure `SalGitDedupeRecent`). Test: saltests.
 
-**H6** - Decision: `SplSetWindowTitleW`. Test: `inventory.py`-style grep (no `SetWindowTextW`
-on a top-level window of the plug-in) recorded in the fix-log.
+**H6** - Decision: `SplSetWindowTitleW`. Test: probe `H6-TITLE` (a diff window of a file named
+with a character outside the system code page; the probe reads the stored title with
+`InternalGetWindowText`: intact) plus a source check in `PR` (no `SetWindowTextW` on a top-level
+window of the plug-in: fails before at `gcdiffwnd.cpp`). The diff window's class is Unicode, so
+the title row may pass before too; the source check is then the failing-before half, recorded.
 
 ## Traceability
 
