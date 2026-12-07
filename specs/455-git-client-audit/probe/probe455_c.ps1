@@ -10,7 +10,7 @@
     G4-PUSHDEST, G5-MERGEMSG, G6-TAGHASH, G8-CHECKOUTSHA, G8-STASHNOTHING, H1-SUBST, H6-TITLE (+
     the source check of -SrcRoot, the plug-in's sources of the build under test). Run 2 (the
     program started with GIT_TEST_ASSUME_DIFFERENT_OWNER=1): P7-OWNERSHIP, H2-OWNERSHIP.
-    G7-REFSPEC and H4-SUBSTFOCUS are NOT DRIVEN (see their rows).
+    G7-REFSPEC is NOT DRIVEN (see its row); H4-SUBSTFOCUS is driven in probe455_f.ps1.
 
     MUST run through tools\run_on_hidden_desktop.ps1. Exit code = number of FAIL rows. Pure ASCII.
 #>
@@ -211,7 +211,7 @@ try {
     Row 'G8-STASHNOTHING' 'Stash with nothing to put aside: said so' (V (-not $list -and (J $s) -like '*no local changes to put aside*')) ("stash list '{0}'; windows: {1}" -f $list, (J $s))
 
     Row-ND 'G7-REFSPEC' 'delete a remote branch mapped by a team/* refspec' 'the command takes its target from the sidebar row of a remote-tracking branch (CtxRef); the probe helpers focus local branch rows only (TcGit.SideKind of a remote row is not published) - not built within the time box; SalGitRemoteBranchFromTracking is covered by saltests'
-    Row-ND 'H4-SUBSTFOCUS' 'the focused folder is the root by identity' 'needs a spelling of the focused folder that differs from Git''s top level other than by case (an 8.3 name or a SUBST Git does not resolve); not built within the time box'
+    Row-ND 'H4-SUBSTFOCUS' 'the focused folder is the root by identity' 'driven in probe455_f.ps1 (review round 2: Git resolves a SUBST drive, so the panel at its root with the repository folder focused is the case)'
 
     # ---- H6-TITLE: the diff window of a file named with a character outside the code page
     $r = Open-Repo $id (FX 'c_h6')

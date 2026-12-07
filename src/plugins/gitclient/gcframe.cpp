@@ -575,16 +575,7 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive, unsigned 
         folder = folder.substr(0, nl);
     }
     HWND hwnd = HWindow;
-    struct CResult
-    {
-        CGcGitInfo Git;
-        CGcDiscoverResult Res = gdrError;
-        CGcRepoPaths Paths;
-        std::wstring Message;
-        std::vector<CSalGitTrustFinding> Findings;
-        std::wstring Folder;
-    };
-    auto res = std::make_shared<CResult>();
+    auto res = std::make_shared<CGcOpenPathResult>();
     res->Folder = folder;
     Progress(IDS_OP_REFRESH, std::wstring(), -1);
     GcAsync(
@@ -629,50 +620,65 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive, unsigned 
         [this, res, interactive, restore, pageSerial]()
         {
             EndProgress();
-            if (res->Git.State != ggsOk)
+            // 455 (review round 2, MUST-1): what the discovery found (a new tab that becomes the
+            // active one, a trust or ownership question, the "New Tab" page, an error) waits until
+            // no question or box of the window is open - a command waiting in its question acts on
+            // the tab it was asked for; a tab of the last session is added without being activated
+            if (!restore && GcModalDepth > 0)
             {
-                if (!restore && GcNoGitDialog(this, res->Git))
-                    OpenPath(res->Folder, interactive, pageSerial); // detected again
+                WhenNoModal([this, res, interactive, pageSerial]()
+                            { OpenPathDone(res, interactive, false, pageSerial); });
                 return;
             }
-            if (res->Res == gdrOwnership)
-            {
-                if (restore)
-                    return;
-                std::wstring safeDir, top;
-                int r = GcOwnershipDialog(this, res->Folder, &safeDir, &top);
-                // 455 H2: the top level the answer was about is opened (one question, not one
-                // more for the folder below it)
-                if (r == 1) // trusted permanently
-                    OpenPath(top, interactive, pageSerial);
-                else if (r == 2) // this time only
-                    GcOpenWithSafeDir(this, top, safeDir, pageSerial);
-                return;
-            }
-            if (res->Res == gdrNotRepo)
-            {
-                // 452 (FR-024): no message box - the "New Tab" page for the folder: the page the
-                // request was made on gets it, any other route shows the page (the one that exists,
-                // else a new one); a tab of the last session is skipped silently
-                // (under a box or a menu the page would take the place of the tab the question
-                // is about: held until it ends, like WM_GC_OPENPATH - review 452)
-                if (!restore && GcModalDepth > 0)
-                {
-                    HeldNotRepo.push_back({pageSerial, res->Folder});
-                    SetTimer(HWindow, 10, 200, NULL);
-                }
-                else if (SalGitNotRepoAction(restore, pageSerial, Page.Exists, Page.Serial) != sgnrSilent)
-                    ShowPage(&res->Folder);
-                return;
-            }
-            if (res->Res != gdrOk)
-            {
-                if (!restore)
-                    ShowError(IDS_OP_REFRESH, GcFormatStr(IDS_E_DISCOVER, res->Folder.c_str(), res->Message.c_str()));
-                return;
-            }
-            GcAddRepoTab(this, res->Paths, std::wstring(), res->Findings, !restore, pageSerial);
+            OpenPathDone(res, interactive, restore, pageSerial);
         });
+}
+
+void CGcFrame::OpenPathDone(std::shared_ptr<CGcOpenPathResult> res, bool interactive, bool restore, unsigned pageSerial)
+{
+    if (res->Git.State != ggsOk)
+    {
+        if (!restore && GcNoGitDialog(this, res->Git))
+            OpenPath(res->Folder, interactive, pageSerial); // detected again
+        return;
+    }
+    if (res->Res == gdrOwnership)
+    {
+        if (restore)
+            return;
+        std::wstring safeDir, top;
+        int r = GcOwnershipDialog(this, res->Folder, &safeDir, &top);
+        // 455 H2: the top level the answer was about is opened (one question, not one
+        // more for the folder below it)
+        if (r == 1) // trusted permanently
+            OpenPath(top, interactive, pageSerial);
+        else if (r == 2) // this time only
+            GcOpenWithSafeDir(this, top, safeDir, pageSerial);
+        return;
+    }
+    if (res->Res == gdrNotRepo)
+    {
+        // 452 (FR-024): no message box - the "New Tab" page for the folder: the page the
+        // request was made on gets it, any other route shows the page (the one that exists,
+        // else a new one); a tab of the last session is skipped silently
+        // (under a box or a menu the page would take the place of the tab the question
+        // is about: held until it ends, like WM_GC_OPENPATH - review 452)
+        if (!restore && GcModalDepth > 0)
+        {
+            HeldNotRepo.push_back({pageSerial, res->Folder});
+            SetTimer(HWindow, 10, 200, NULL);
+        }
+        else if (SalGitNotRepoAction(restore, pageSerial, Page.Exists, Page.Serial) != sgnrSilent)
+            ShowPage(&res->Folder);
+        return;
+    }
+    if (res->Res != gdrOk)
+    {
+        if (!restore)
+            ShowError(IDS_OP_REFRESH, GcFormatStr(IDS_E_DISCOVER, res->Folder.c_str(), res->Message.c_str()));
+        return;
+    }
+    GcAddRepoTab(this, res->Paths, std::wstring(), res->Findings, !restore, pageSerial);
 }
 
 // ---------------------------------------------------------------------------

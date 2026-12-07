@@ -277,3 +277,42 @@ M3-RESETSUB; hidden desktop, registry restored identical):
 Regression on the final build: parts A and B of the 455 probe again - 0 FAIL each
 (`probe/result_after_review1_a.txt`, `_b.txt`; T1-FORCEPUSH and T1-DIVERGED still show the
 question in its own tab when no other question is open). saltests 647,430 checks, 0 failed.
+
+### Round 2 (independent refute-first agent, at `89848640`)
+
+Confirmed as holding: M1 (every follow-up job carries its `TabId`), M2 (the gate no longer fails
+open; files are written only after the `FilesAfter` check; Resolve's undo touches only its own
+paths), M3 (the flags are there, Git accepts them). saltests 647,430 / 0 failed; replays with
+Git 2.51.1; no edits in the tree.
+
+| Id | Sev | Finding | Done |
+|---|---|---|---|
+| MUST-1 | 6 | A repository opened while a question is open: its discovery's end (`OpenPath` -> `GcAddRepoTab` -> `ActivateTab`; also `GcOpenWithSafeDir`) made the new tab the active one inside the question's loop or a `GcPumped` wait, so a command waiting in its question (Discard: `GcRunJob` with `TabId` 0 takes `f->Repo()`) ran in the new tab. Existed before 455 (452 held only `WM_GC_OPENPATH` and the not-a-repository page); 455's P7 waits add more points. | The whole end of the discovery (tab, trust / ownership question, page, error) is held with `WhenNoModal` while a box is open (`CGcFrame::OpenPathDone`; `GcOpenWithSafeDir` likewise); a tab of the last session is added without activation as before. Probe row `T1-OPENUNDERQ` |
+| MUST-2 | 4 | Maintainer decision 1 (every listed finding fixed here): P7 names the ownership dialog's `config --add`, which round 1 sent to the Inbox (S-1). | Both Git runs of the ownership question's *Trust* (`--get-all safe.directory`, `--add`) run with `GcPumped`. Probe row `P7-OWNERCONFIG`. The Inbox item keeps only P6 (renamed) |
+| MUST-3 | 4 | Maintainer decision 3 (a test failing before / passing after): H4 had none (probe C row NOT DRIVEN "time box"); Git resolves a SUBST drive, so the case is buildable. | Probe row `H4-SUBSTFOCUS` in `probe455_f.ps1` (panel at the root of a SUBST drive, the repository folder focused, Ctrl+Shift+G); probe C's row points there |
+| SHOULD-1 | 6 | Abort (and Skip) with `submodule.recurse=true` reset a submodule's uncommitted work (replayed: `merge --abort` loses the line); existed before 455, same class as M3. | In scope of D1/D2 (nothing inside a submodule is thrown away by the parent's commands): `-c submodule.recurse=false` before `merge|rebase|cherry-pick|revert --abort|--skip` (replayed: the line is kept); `SalGitStepKindOf` skips a global option's value (`-c k=v`, `-C dir`) so the step is still a merge / rebase (saltests) |
+| SHOULD-2 | 3 | Since M1 a follow-up asked over another tab without naming its repository (FR-T1 said: activate first). | Every follow-up question (checkout's stash, diverged pull, rejected push, forced branch delete, Reset's lost paths) is held whole with `WhenNoModal` and then activates its own tab (`ActivateTabById(id, true)`); pull and push questions moved into `GcPullDivergedAsk` / `GcPushRejectedAsk`. FR-T1 amended. Probe row `M1-MODALTAB` now also checks that the question comes after, in its tab |
+| SHOULD-3 | 2 | FR-D9 still described the round-1 behaviour. | Amended |
+| NOTE-1 | 2 | Partial undo reports success (Discard / Remove without the after tree: staged version not back; Discard of a conflicted file: not unmerged again). | Inbox `git-client-undo-of-a-discard-or-a-reset-during-a-conflict` (severity 2, no data lost) |
+| NOTE-2 | 2 | Undo of Reset Hard during a merge restores files, not `MERGE_HEAD`. | Same Inbox item |
+| NOTE-3 | 2 | Sub-parts of S6 and P9 (S6-LFSCWD, S6-PIPES, P9-GITDIR, P9-DETECT) have no row failing before. | Accepted, recorded under *Proof* > NOT DRIVEN with the technical reason of each; each finding has other rows that fail before |
+
+Checks after the fixes: `build.cmd` BUILD SUCCEEDED; saltests 647,434 checks, 0 failed; changed
+lines formatted with clang-format (`--lines`).
+
+Proof of round 2's fixes - `probe/probe455_f.ps1`, now 8 rows (M1-MODALTAB, T1-OPENUNDERQ,
+M2-RESOLVEUNDO, M3-RESETSUB, H4-SUBSTFOCUS in run 1, P7-OWNERCONFIG in run 2):
+
+| Build | FAIL rows | File |
+|---|---|---|
+| after (final build) | 0 | `probe/result_after_f.txt` |
+| round 1's build (`89848640` plug-in) | 3: M1-MODALTAB (A's question over B's), T1-OPENUNDERQ (C took the tab under the question, Discard ran in C), P7-OWNERCONFIG (WM_NULL unanswered during the slow read) | `probe/result_negative_review1_f.txt` |
+| before the review (`b87ee95b` plug-in) | 5: the three above + M2-RESOLVEUNDO, M3-RESETSUB | `probe/result_negative_f.txt` |
+| before 455 (`e71249a0` plug-in) | 5: M1, T1-OPENUNDERQ, M3, H4-SUBSTFOCUS ("New Tab" page instead of the repository), P7-OWNERCONFIG; M2 passes there (no gate before 455) | `probe/result_negative_pre455_f.txt` |
+
+H4-SUBSTFOCUS passes on both review builds (its fix predates them) and fails on the plug-in
+before 455 - its negative control.
+
+Regression on the final build: parts A-E of the 455 probe again - all 0 FAIL (A 18 PASS; B 20 PASS,
+2 NOT DRIVEN; C 19 PASS, 2 NOT DRIVEN; D 4 PASS; E 10 PASS, 1 NOT DRIVEN), files
+`probe/result_after_review2_a.txt` .. `_e.txt`.

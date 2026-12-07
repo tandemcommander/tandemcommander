@@ -137,17 +137,22 @@ int GcOwnershipDialog(CGcFrame* f, const std::wstring& folder, std::wstring* saf
         if (b != 1)
             return true;
         // 455 H2: an entry the global configuration holds already is not added again
-        CGcResult have = GcRunPlain({L"config", L"--global", L"--get-all", L"safe.directory"}, std::wstring(), gccRead);
+        // (455 P7, review round 2: both Git runs on a worker while the window answers)
+        auto have = std::make_shared<CGcResult>();
+        GcPumped([have]()
+                 { *have = GcRunPlain({L"config", L"--global", L"--get-all", L"safe.directory"}, std::wstring(), gccRead); });
         std::vector<std::string> values;
-        for (const std::string& l : SalGitLines(have.Out))
+        for (const std::string& l : SalGitLines(have->Out))
             if (!l.empty())
                 values.push_back(l);
         if (SalGitHasPathValue(values, GcU8(value)))
             return true;
-        CGcResult r = GcRunPlain({L"config", L"--global", L"--add", L"safe.directory", value}, std::wstring());
-        if (!r.Ok())
+        auto r = std::make_shared<CGcResult>();
+        GcPumped([r, value]()
+                 { *r = GcRunPlain({L"config", L"--global", L"--add", L"safe.directory", value}, std::wstring()); });
+        if (!r->Ok())
         {
-            fm.Error(GcFormatStr(IDS_E_OPFAILED, GcStr(IDS_OP_CONFIG).c_str(), r.Message().c_str()));
+            fm.Error(GcFormatStr(IDS_E_OPFAILED, GcStr(IDS_OP_CONFIG).c_str(), r->Message().c_str()));
             return false;
         }
         return true;
@@ -187,12 +192,16 @@ void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstri
         [f, res, folder, safeDir, pageSerial]()
         {
             f->EndProgress();
-            if (res->Res != gdrOk)
-            {
-                f->ShowError(IDS_OP_REFRESH, GcFormatStr(IDS_E_DISCOVER, folder.c_str(), res->Message.c_str()));
-                return;
-            }
-            GcAddRepoTab(f, res->Paths, safeDir, res->Findings, true, pageSerial);
+            // 455 (review round 2, MUST-1): the new tab becomes the active one only when no question
+            // or box of the window is open - a command waiting in its question acts on its own tab
+            f->WhenNoModal([f, res, folder, safeDir, pageSerial]()
+                           {
+                if (res->Res != gdrOk)
+                {
+                    f->ShowError(IDS_OP_REFRESH, GcFormatStr(IDS_E_DISCOVER, folder.c_str(), res->Message.c_str()));
+                    return;
+                }
+                GcAddRepoTab(f, res->Paths, safeDir, res->Findings, true, pageSerial); });
         });
 }
 

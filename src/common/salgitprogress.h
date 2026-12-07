@@ -633,7 +633,7 @@ inline CSalGitStepKind SalGitStepKindOf(const std::vector<std::string>& args)
 {
     size_t i = 0;
     while (i < args.size() && !args[i].empty() && args[i][0] == '-')
-        i++;
+        i += args[i] == "-c" || args[i] == "-C" ? 2 : 1; // 455: a global option with its value ("-c k=v")
     if (i >= args.size())
         return sgstOther;
     const std::string& c = args[i];
