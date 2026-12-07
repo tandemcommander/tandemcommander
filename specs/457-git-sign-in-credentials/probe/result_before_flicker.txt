@@ -1,0 +1,20 @@
+plain git fetch says: fatal: could not read Password for 'http://probeuser@127.0.0.1:18451': terminal prompts disabled
+pull form: [#32770 'Pull'] [Static id=-1] &Remote: | [Static id=-1] Remote &branch: | [Static id=-1] Combine the remote changes | [Button id=1003] &Merge (create a merge commit when needed) | [Button id=1004] &Rebase my commits on top of the remote ones | [Button id=1005] &Fast-forward only (refuse when the histories diverged) | [Static id=-1] Options | [Button id=1007] &Stash local changes first and apply them again afterwards | [Button id=1] &Pull | [Button id=2] Cancel
+heading: Pull failed.
+note: could not read Password for 'http://***@127.0.0.1:18451': terminal prompts disabled
+output: > [C:\Users\pavel\AppData\Local\Temp\tcflk\work] git fetch --update-head-ok --progress --end-of-options origin | fatal: could not read Password for 'http://***@127.0.0.1:18451': terminal prompts disabled
+shot: shot pw_failed.png
+progress window style 0x94CC0044
+pw output edit: marker read back 0xFF00FF (magenta=True); repainted after 789 ms
+pw note static: marker read back 0xFF00FF (magenta=True); repainted after 996 ms
+pw heading static: marker read back 0xFF00FF (magenta=True); repainted after 1002 ms
+pw Close button: marker read back 0xFF00FF (magenta=True); repainted after 980 ms
+CONTROL: a Git window child TandemGitClientWidget: marker read back 0xFF00FF (magenta=True); repainted after NO repaint in 3.5 s
+output edit repaints in 10 s: 10 (at 484, 1478, 2478, 3484, 4483, 5488, 6489, 7484, 8487, 9475)
+--- events over 3 s, pointer away ---
+total events: 0
+first events:
+--- events over 3 s, pointer over the window (cursor set: 0,0) ---
+total events: 0
+first events:
+Registry: restored; identical=True; SHA-256 before 868EE4FB10700729B52B573F8B189506E105E2FE1676D0C4D25216985E4E180C / after 868EE4FB10700729B52B573F8B189506E105E2FE1676D0C4D25216985E4E180C

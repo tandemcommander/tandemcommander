@@ -1,16 +1,16 @@
 ---
 title: Git Client: clear sign-in errors, credential storage and a password prompt
 type: feature
-status: open
+status: in-progress
 severity: 6
 area: git-client
 source: manual
 who: both
 created: 2026-12-07
 updated: 2026-12-07
-verified: -
+verified: 2026-12-07 a914b791
 effort: L
-feature: -
+feature: 457
 related: [git-client-own-themed-dialog-for-passwords-and-ssh, git-client-review-round-4-leftovers-cut-output-temp-copies]
 depends-on: []
 reason: -
@@ -199,3 +199,5 @@ machine (Git 2.51.1.windows.1).
 - 2026-12-07 — body written: four findings of 2026-12-07, the maintainer's decisions
 - 2026-12-07 — moved to Next position 1
 - 2026-12-07 — added to Decisions
+- 2026-12-07 — verified at a914b791: still present at a914b791: probe on the hidden desktop (401 remote, no helper) - raw output with fatal line in the failure view; output edit repainted 10x in 10 s; no helper view in code
+- 2026-12-07 — run started, feature 457
