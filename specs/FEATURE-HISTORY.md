@@ -8007,3 +8007,22 @@ a few early ones are out of sequence).
   negative control (the plug-in before) 48 FAIL, after 0 FAIL, 5 rows NOT DRIVEN with reasons;
   saltests 329,229 -> 647,434 checks, 0 failed; reviews: three refute-first rounds, the third without a MUST
   (its four findings of severity 1-3: Inbox) (fix-log *Review*).
+  **Review round 4** (the maintainer's request, same day, after the close; fix-log *Review round 4*):
+  six more reviewers over the whole plug-in, 30 findings, 22 fixed with tests. Traps worth knowing:
+  a partial patch must put "\ No newline at end of file" only after the last line of *its* side
+  (`SalGitBuildPartialPatch`, else two lines join); Discard runs `rm --cached` before `restore` (a
+  refusal after the restore lost the changes); tab contexts carry `GIT_CEILING_DIRECTORIES` = the
+  parent of the top level (`SalGitCeilingOf`) and a job step *appends* its environment; an untrusted
+  tab with includes re-scans (whole scan, submodules too) before every job step, refresh, diff load
+  and Undo (`CGcTrustLive`, `GcTrustRecheck`: an `includeIf onbranch:` comes into force after a Switch); ssh
+  never asks (`SSH_ASKPASS_REQUIRE=force` + a missing askpass, and `GIT_SSH_COMMAND=ssh -o
+  BatchMode=yes` for network commands unless the user chose the ssh command or, in the foreground,
+  has an `SSH_ASKPASS` - a missing askpass
+  alone makes ssh send empty passwords); lists keep focus and selection by identity across a
+  rebuild (sidebar by kind + ref, a stash by oid; History by commit); `GcMakeSnapshot` keeps a
+  folder by its files (directory/file conflict) and its Undo first removes the file the operation
+  wrote in the folder's place (only when untouched; else refused before any change); the unload waits 3 s (not 10 s) for a background
+  fetch and held questions stop at a close (`ClosingAll`). Left (Inbox): the trust value's strength (32-bit
+  hash, hooks by size and time) and seven severity 1-3 leftovers. Two refute-first verifications of
+  the fixes (the second found a 127 MB MSBuild tree in a commit: amended before any push). The 455
+  probes a-f: 0 FAIL after.

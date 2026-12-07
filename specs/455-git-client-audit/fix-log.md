@@ -337,3 +337,74 @@ waits for the next tick, a call that opens a box holds the rest through its own 
 
 A round with only severity 1-3 findings: by the maintainer's rule its findings go to the Inbox and
 the run closes (no more fixing). `git status` clean after the review.
+
+## Review round 4 (2026-12-07, after the close; the maintainer's request "review the whole Git Client again and fix what is found")
+
+Six independent reviewers (A threads and lifetime, B data safety, C parsers and output, D security
+and processes, E UI and resources, F errors and configuration; brief: refute-first, no edits, git
+fixtures under `C:\gcrev2_*`) read the whole plug-in again at `ba2cd4c7`. What survived, and what
+was done:
+
+| Id | Sev | Finding | Done |
+|---|---|---|---|
+| D-F1 | 8 | *Open Safely* bypassed by an include that comes into force after the scan (`includeIf "onbranch:..."`, a target the work tree brings with a checkout): a Switch ran the repository's filters (measured: marker `clean`, `clean`, `smudge`). | An untrusted tab whose findings include an include (`SalGitFindingsInclude`) gets a shared `CGcTrustLive` set; `GcTrustRecheck` scans again before every job step and at the start of every refresh, and `CGcRepoCtx::Make` adds what it found to every later command. Replay of fixture A with the recheck: no marker. saltests `TestGitFindingsInclude455`. |
+| C-F1 = B-F1 | 7 | Partial stage / unstage / discard next to "\ No newline at end of file" joined two lines (`b B`, `x y` ...). | `SalGitBuildPartialPatch` emits the marker only after the last line of its side (old / new). Replayed with real `git apply --recount` on 4 fixtures: before 8 joined selections, after none, other results byte-identical. saltests `TestGitPartialNoEol455`. |
+| B-F2 | 6 | Discard from the Staged list: `restore` ran before `rm --cached`; `rm --cached` refuses an edited staged new file - the tracked files' changes were already gone, no Undo (a failed job is not journaled). | `rm --cached` runs first; replay: it refuses, nothing changed. |
+| F-F1 | 6 | A tab whose `.git` was removed ran every command in the repository above it (often the user profile). | `GIT_CEILING_DIRECTORIES` = the parent of the top level for tab contexts (`SalGitCeilingOf`, saltests `TestGitCeiling455`); job steps append their own environment instead of replacing the context's. Replay: without it `status` listed the outer repository, with it "not a git repository"; intact repository and linked worktree unchanged. |
+| F-F2 | 6 | An SSH prompt (unknown host, passphrase without an agent) waited for ever on Git's hidden console. | `SSH_ASKPASS_REQUIRE=force` always; `SSH_ASKPASS` = the user's own (not for background runs) or a program that does not exist: ssh fails at once (measured 0.46 s, "Host key verification failed."). |
+| C-F2 | 5 | A diff under 32 MiB with millions of short lines took about 850 MB. | `SALGIT_DIFF_MAX_LINES` (500,000) shown as too large (`SalGitTooManyLines`, saltests `TestGitTooManyLines455`). |
+| B-F4 | 5 | Undo decided "the checked-out branch" from the window's last refresh. | `GcUndoEntry` reads `symbolic-ref -q HEAD` itself. |
+| A-F2 | 5 | Watcher threads that did not stop in 3 s: `Release` still returned TRUE (DLL unmapped under a thread). | `GcWatchStopAll(force)` returns the result; not forced: the unload is refused. |
+| E-F1 | 5 | Sidebar kept focus / selection as row numbers across a refresh: Enter switched to the neighbouring branch (or applied another stash). | `Rebuild` restores them by kind + reference (a stash by its commit). |
+| E-F2 | 5 | History rows moved by one when the worktree row appeared / went; a reload clamped the focus onto the worktree row and never found the focused commit. | The shift moves focus and selection; `LoadHistory` starts without a focus and `GcRestoreHistoryFocus` restores focus and selection by commit, quietly. |
+| A-F1 | 4 | A held diverged-pull answer refused (tab busy meanwhile) left the stash unannounced. | `GcRunPull` returns whether it started; refused or tab gone: `IDS_E_STASHKEPT` box; the Cancel answer waits in `WhenNoModal` too. |
+| B-F3 | 4 | A directory/file conflict (`x/` beside `x~HEAD`): the snapshot refused the folder, so Abort / Skip / Reset Hard were refused. | The folder's files go into the snapshot (a link, a nested repository or more than 10,000 files still refuse). |
+| E-F3 | 4 | Sidebar menu kept a reference to its row across the menu loop (a refresh rebuilds `Rows`): Copy name copied another row or read freed memory. | The row is copied. |
+| D-F2 | 4 | Trust value FNV-32; a hook compared by size and time only. | Inbox `git-client-trust-value-is-a-32-bit-hash-and-a-hook-is` (changes the stored format). |
+| D-F6 | 3 | A hostile commit listing `../x`: Edit at that commit opened a file outside the work tree. | `AbsPathIn` refuses a path that fails `SalGitIsContainedRelPath` (saltests `TestGitContainedPath455`); callers handle "". |
+| D-F4 | 3 | The comparator's copies shared one folder per tag (two `README.md` overwrote each other). | A folder per request (`SalGitTempFolderName`, as 455 H3). |
+| E-F4 | 3 | Discard on History's "Uncommitted changes" row discarded only the earlier File Status selection. | The row's Discard clears that selection and focus first (all unstaged changes). |
+| F-F3 | 3 | Draft / messages written without flush; a draft of 4 MiB or more dropped. | `GcWriteFileExact`; the draft is read up to 256 MiB. |
+| D-F7 | 2 | `GIT_ALLOW_PROTOCOL` / `GIT_PROTOCOL_FROM_USER` from the environment won over `protocol.*.allow=never`. | Dropped from the inherited environment. |
+| E-F7 | 2 | Touchpad wheel steps lost; the diff window scrolled one line the wrong way with "one screen at a time". | Remainder accumulated; `WHEEL_PAGESCROLL` handled. |
+| E-F8 | 1 | Space in a commit's diff showed the untranslated reason "commit". | Space does nothing there. |
+| I-1 | 3 | Inbox item `git-client-a-held-question-dropped-at-a-tab-close-leaves-a` (round 3 SHOULD-1, NOTE-1, NOTE-2) and the unload wait. | `ClosingAll` stops held calls at the close; the pull stash of a closed tab is announced; force push and Merge / Rebase answers wait in `WhenNoModal`; the unload waits 3 s, not 10 s. |
+| C-F3, D-F3, D-F5, F-F4, E-F5, E-F6, B note | 2-3 | Cut output read as complete; temp copies never removed; lock files after a cancel; ownership dialog result; stale tooltips; commit box cleared. | Inbox `git-client-review-round-4-leftovers-cut-output-temp-copies`. |
+
+### Verification of round 4 (independent refute-first agent, at `7b05b1f0`)
+
+The reviewer re-ran the partial-patch builder against real `git apply --recount [--cached]
+[--reverse]` on 16 fixtures (every subset of up to 7 changed lines - 564 selections; final newline
+missing on either side, both, EOL-only changes, CRLF, several hunks): all applied and matched an
+independent model; the same harness on the builder of `ba2cd4c7` joins lines (negative control).
+Ceiling: normal, linked worktree, bare, submodule and `.git` tops discover as before. Discard order,
+dropped variables, `SalGitIsContainedRelPath`, the sidebar restore and the close flow sound. Found:
+
+| Id | Sev | Finding | Done |
+|---|---|---|---|
+| V-F1 | 5 | A diff window reloads at once after a job, before the refresh's recheck (and Undo had none): an include that came into force after a Switch still ran its clean filter there. | `GcTrustRecheck` also at diff load and in the Undo worker. |
+| V-F2 | 4 | With the forced, missing askpass ssh sends an *empty password* (up to three per run, every background fetch). | Network commands (`fetch`, `pull`, `push`, `clone`, `ls-remote`, `lfs`, `submodule`, `remote`) run `GIT_SSH_COMMAND=ssh -o BatchMode=yes` unless `GIT_SSH`, `GIT_SSH_COMMAND` or `core.sshCommand` is set (`GcRun` asks `config --get core.sshCommand` first); measured: fails at once, no authentication attempt. |
+| V-F3 | 3 | HTTPS failures printed "cannot spawn ...no-ssh-prompts.exe" (Git falls back to `SSH_ASKPASS`). | `CGcResult::Message` drops the lines naming that program. |
+| V-F4 | 3 | The recheck repeated the whole trust scan before every step. | First narrowed to `config --local` / `--worktree`; verification 2 F2 showed that misses a submodule's include (a fetch recurses into submodules), so the whole scan stays - only tabs whose scan found an include pay for it. |
+| V-F6 | 2 | History details could keep a commit the restored selection no longer has. | `SelectCommits` when the restored selection differs or nothing could be focused. |
+| V-F7 | 1-2 | Copy Path copied an empty line for a refused name. | Skipped. |
+| V-F5 | 2 | Unload kills a fetch after 3 s: lock files more likely. | With F-F4 in the leftovers item. |
+
+### Verification 2 (independent refute-first agent, at the second batch)
+
+Sound: ssh resolution of `ssh -o BatchMode=yes` (Git for Windows' own OpenSSH, variant ssh, traced
+with `GIT_TRACE`), the query's cancel and logging, Undo's own `symbolic-ref`, the snapshot walk
+(separators, WTF-8 names, links, nested repositories, deduplication; a long sub-path fails closed),
+the pull boxes, the unload refusal, the diff and list changes, the draft writes. Found:
+
+| Id | Sev | Finding | Done |
+|---|---|---|---|
+| W-F1 | 6 | The second batch's commit carried a standalone MSBuild tree of saltests (127 MB of `.obj` / `.pdb` / `.ilk`). | Not pushed: the commit was amended without them (`c307314c`); `.gitignore` covers `/src/vcxproj/*/tandemcommander/`. |
+| W-F2 | 5 | The narrowed recheck (V-F4) no longer read a submodule's configuration, whose include a recursing fetch reads. | The whole scan again (see V-F4). |
+| W-F3 | 5 | Undo of a reset / abort that wrote a file `x` where the snapshot's `x/a` was: the index went back, then the files failed (`x` is a file) - half undone, a second Undo refused. | Before anything changes, a file in place of a snapshot file's folder is checked: written by the operation and untouched since (in `FilesAfter`, which now also records the paths' parents - folders are skipped, a file in a folder's place is kept) = removed before the files come back; otherwise the Undo is refused. Not driven by a probe (code review in the final verification). |
+| W-F4 | 4 | Batch mode shut out the user's own `SSH_ASKPASS` program in the foreground. | No batch mode for a foreground run when the user has `SSH_ASKPASS`. |
+| W-F5 | 3 | A History reload cut a multi-selection to the first streamed batch (a two-commit compare became one commit). | The selection is completed and checked only when the load ends. |
+| W-F6 | 2 | The ssh query of a clone read a repository around the target folder; a failed query skipped batch mode. | A clone asks `--global` and `--system`; any query that does not return a value counts as not chosen. |
+| W-F7 | 2 | Comparator copies pile up in `%TEMP%`. | Part 2 of the leftovers item. |
+
+Commits: `8d697196`, `92f45934`, `7b05b1f0`, `c307314c` and the round's last commit.

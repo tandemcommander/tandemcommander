@@ -758,7 +758,19 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
             if (!out->Res.Ok() && !out->Res.Cancelled && GcIsAuthError(out->Res.Err))
                 out->Helper = GcReadConfigValue(ctx, L"credential.helper");
             if (journal && !snapPaths.empty() && !out->Entry.Snapshot.empty())
-                out->Entry.FilesAfter = GcContentTree(ctx, snapPaths); // Undo's "nothing changed since" check
+            {
+                // Undo's "nothing changed since" check; with the parent folders of the paths: a file the
+                // operation wrote in a folder's place (reset / abort of a directory/file conflict) is
+                // recorded too, so Undo can tell it untouched and remove it (verification 2 F3;
+                // GcContentTree skips the parents that are folders)
+                std::vector<std::string> withParents = snapPaths;
+                std::set<std::string> have(snapPaths.begin(), snapPaths.end());
+                for (const std::string& p : snapPaths)
+                    for (size_t slash = p.find('/'); slash != std::string::npos; slash = p.find('/', slash + 1))
+                        if (have.insert(p.substr(0, slash)).second)
+                            withParents.push_back(p.substr(0, slash));
+                out->Entry.FilesAfter = GcContentTree(ctx, withParents);
+            }
             if (journal)
             {
                 out->Entry.IndexAfter = GcWriteIndexTree(ctx);
@@ -1085,6 +1097,34 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
         }
     }
 
+    // verification 2 F3: a file the operation wrote where a snapshot file's folder was (a reset or an
+    // abort of a directory/file conflict: x/a kept, x written) - removed before the files come back
+    // when it is exactly as the operation left it (it is in FilesAfter, checked above); any other
+    // file in the way refuses here, before anything changed (never an index put back without its files)
+    std::vector<std::wstring> blockers;
+    if (!snapFiles.empty())
+    {
+        std::wstring top = ctx.Top;
+        if (!top.empty() && top.back() != L'\\')
+            top += L'\\';
+        std::map<std::string, std::string> after;
+        bool haveAfter = !e.FilesAfter.empty() && GcTreeIds(ctx, e.FilesAfter, &after);
+        std::set<std::wstring> seen;
+        for (auto& f : snapFiles)
+        {
+            std::wstring b = GcFileInPlaceOfFolder(top + GcW(SalGitToWindowsPath(f.second)), top);
+            if (b.empty() || !seen.insert(b).second)
+                continue;
+            std::wstring relW = b.substr(top.size());
+            for (WCHAR& c : relW)
+                if (c == L'\\')
+                    c = L'/';
+            if (!haveAfter || after.count(GcU8(relW)) == 0)
+                return changed();
+            blockers.push_back(b);
+        }
+    }
+
     auto writeFiles = [&]() -> std::wstring
     {
         // exactly the snapshot's bytes: `git restore` would pass them through the checkout
@@ -1092,6 +1132,9 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
         std::wstring top = ctx.Top;
         if (!top.empty() && top.back() != L'\\')
             top += L'\\';
+        for (const std::wstring& b : blockers)
+            if (!DeleteFileW(GcLongPathW(b).c_str()) && GetLastError() != ERROR_FILE_NOT_FOUND)
+                return b + L": " + GcWinErrorText(GetLastError());
         for (auto& f : snapFiles)
         {
             CGcResult sz = GcRun(ctx.Make({L"cat-file", L"-s", GcW(f.first)}));

@@ -385,6 +385,11 @@ static bool GcMayRunSsh(const CGcRun& run)
     for (const auto& kv : run.Env)
         if (_wcsicmp(kv.first.c_str(), L"GIT_SSH") == 0 || _wcsicmp(kv.first.c_str(), L"GIT_SSH_COMMAND") == 0)
             return false;
+    // (the user's own askpass program asks in a run in the foreground - GcEnvironment keeps it; batch
+    // mode would shut it out: verification 2 F4)
+    WCHAR probe[2];
+    if (!run.Background && GetEnvironmentVariableW(L"SSH_ASKPASS", probe, 2) > 0)
+        return false;
     return GetEnvironmentVariableW(L"GIT_SSH", NULL, 0) == 0 && GetEnvironmentVariableW(L"GIT_SSH_COMMAND", NULL, 0) == 0;
 }
 
@@ -392,15 +397,32 @@ CGcResult GcRun(const CGcRun& run)
 {
     if (GcMayRunSsh(run))
     {
-        CGcRun q;
-        q.Args = {L"config", L"--get", L"core.sshCommand"};
-        q.Dir = run.Dir;
-        q.Untrusted = run.Untrusted;
-        q.Neutralize = run.Neutralize; // (untrusted: the repository's own value is emptied - unset)
-        q.SafeDirectory = run.SafeDirectory;
-        q.Cancel = run.Cancel;
-        CGcResult c = GcRunRaw(q);
-        if (c.Started && !c.Cancelled && (c.Exit == 1 || (c.Exit == 0 && SalGitTrimEol(c.Out).empty())))
+        // a clone reads no repository's configuration: only the user's and the system's count
+        // (verification 2 F6: -C <parent> read a repository around the target folder)
+        bool clone = run.Args[0] == L"clone";
+        std::vector<std::vector<std::wstring>> queries;
+        if (clone)
+            queries = {{L"config", L"--global", L"--get", L"core.sshCommand"}, {L"config", L"--system", L"--get", L"core.sshCommand"}};
+        else
+            queries = {{L"config", L"--get", L"core.sshCommand"}};
+        bool chosen = false, cancelled = false;
+        for (const auto& args : queries)
+        {
+            CGcRun q;
+            q.Args = args;
+            q.Dir = clone ? std::wstring() : run.Dir;
+            q.Untrusted = run.Untrusted;
+            q.Neutralize = run.Neutralize; // (untrusted: the repository's own value is emptied - unset)
+            q.SafeDirectory = run.SafeDirectory;
+            q.Env = run.Env; // (GIT_CEILING_DIRECTORIES of the tab)
+            q.Cancel = run.Cancel;
+            CGcResult c = GcRunRaw(q);
+            cancelled = cancelled || c.Cancelled;
+            if (c.Started && c.Exit == 0 && !SalGitTrimEol(c.Out).empty())
+                chosen = true;
+        }
+        // (a query that failed otherwise - not a repository, ownership - counts as not chosen)
+        if (!chosen && !cancelled)
         {
             CGcRun batch = run;
             batch.Env.push_back({L"GIT_SSH_COMMAND", L"ssh -o BatchMode=yes"});
