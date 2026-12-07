@@ -439,7 +439,11 @@ you do:
 - **Git Client** — the plugin runs Git (Git for Windows, installed separately) on your
   computer. Git connects to a repository's remote servers when you fetch, pull, push or clone,
   and Git LFS when you fetch, pull or push large files; they receive what Git and Git LFS send
-  them, as when you run those commands yourself. Names and passwords for those servers are
+  them, as when you run those commands yourself. A command that writes files into your working
+  folder - for example switching branches, checking out, resetting, discarding changes, merging or
+  applying a stash - can also download from the remote: in a repository that uses Git LFS, the
+  large files it needs, and in a partial clone, the file contents not yet downloaded, as the same
+  Git command does when you run it yourself. Names and passwords for those servers are
   handled by Git and its credential helper (for example Git Credential Manager); the plugin
   stores none and refuses a remote address with a password written in it. With *Fetch the
   remotes in the background* turned on (off by default, **Options → Remotes** of the plugin), it
