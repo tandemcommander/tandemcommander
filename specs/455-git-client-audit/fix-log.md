@@ -107,6 +107,122 @@ baseline); `check_encoding.py --strict` TOTAL 0.
 - Merge again with the pins: 0 gaps; `translate.slt --verify` → 306 files, round-trip
   byte-exact; `build.cmd full` → BUILD SUCCEEDED, 198 language modules. Commit `ba2c7fcb`.
 
+## Proof (T047, T049)
+
+The probe: `probe/probe455_lib.ps1` (fixtures under `C:\tc455_probe`, a `GIT_CONFIG_GLOBAL`
+fixture, marker programs, the slow-git wrapper as the plug-in's Git path), parts
+`probe455_a.ps1` .. `probe455_e.ps1`, each on the hidden desktop with the registry backed up and
+restored (identical SHA-256 after every run), and `s3_replay.ps1` (Git only, no window).
+Builds: **after** = `build\tandemcommander\Debug_x64` (HEAD); **before** = a copy of that tree
+with `gitclient.spl` built from `e71249a0` (the plug-in before 455); **before-P9** = the same copy
+with the 455 plug-in whose `CGcModalScope` around the Explorer call is removed (the seam of
+P9-SHELLSCOPE does not exist before 455). Results: `probe/result_after.txt`,
+`result_negative.txt` (parts A-D), `result_after_e.txt`, `result_negative_e.txt`,
+`result_negp9_e.txt` (part E), `result_s3_replay.txt`. Every part: LEAKS, EXIT, BUGREPORTS PASS
+on every build.
+
+The first form of five rows passed on the **before** build too - each a finding of the probe
+(CLAUDE.md: a negative control that does not fail): D10-UNDOCHECKOUT (a plain checkout back works
+with both argument lists - the defect needs a deleted branch and a path of its name), H2-OWNERSHIP
+(opened from a subfolder - the defect needs `.git`), P3-FORCED (a fetch is cancelled by the old
+code too - the defect needs a write), P8-BIGDIFF (43 MB is read whole by both; only the memory
+differs), S3-LAZY (`GIT_NO_LAZY_FETCH=1`, which Git 2.51 honours, stops the lazy fetch with the
+old guard too). Part E and the replay rebuild each with the defect's condition; the first forms
+stay as regression rows. G4-PUSHDEST passes on both by design (QuickSync's plain `git push` -
+Git applies `pushRemote` itself); G4-PUSHDIALOG is the row of the fix.
+
+| Id | Test | Before | After |
+|---|---|---|---|
+| S1 | saltests `TestGitTrust455` (gitlinks, scan findings); probe S1-FSMONITOR, S1-FILTER | marker written by the submodule's fsmonitor (6 runs) / clean filter (3) | no marker; the trust question lists the submodule keys |
+| S2 | saltests (program keys); probe S2-EXT, S2-CRED | ext:: marker on Fetch, no question; credential helper not listed | no marker; both listed by the trust question |
+| S3 | saltests `SalGitReadGuardArgs`; `s3_replay.ps1` S3-OLDGUARD / S3-NEWGUARD; GUI S3-LAZY | without `GIT_NO_LAZY_FETCH` the old guard runs the ext:: promisor (marker) | the new guard: "transport 'ext' not allowed", no marker |
+| S4 | saltests (hook value = size:time) | - (rule new) | finding sets differing in a hook's content hash differently |
+| S5 | saltests `SalGitRedact` (token as user name) | - | redacted |
+| S6 | saltests `SalGitLfsTrackArgs`; probe S6-UPSTREAM (S6-LFSCWD not driven, below) | Track with a local branch `origin/x`: upstream not set | `origin` / `refs/heads/x` |
+| D1 | probe D1-SUBMODULE | the submodule's uncommitted line lost | kept; "Submodules were left out" |
+| D2 | probe D2-SUBMODULE | the submodule's untracked file deleted | kept; refused with `IDS_E_REMOVESUBMODULE` |
+| D3 | saltests `SalGitResetLostUntracked`; probe D3-RESETHARD | snapshot without the untracked paths in the way | snapshot holds `dir`, `foo/bar` |
+| D4 | saltests `SalGitPartialRefusal`; probe D4-CONTEXT0 | no refusal shown (nothing staged, silently) | the context refusal shown, index unchanged |
+| D5 | probe D5-UNSTAGEALL | `MERGE_HEAD` gone (the merge ended) | merge kept, `new.txt` unstaged |
+| D6 | probe D6-SPARSE | Undo of Stage turned the out-of-cone `S` entries into `H` | `S` kept |
+| D7 | probe D7-ITA | an empty `ita.txt` left in the index and on disk | treated as untracked: to the Recycle Bin |
+| D8 | saltests on a parsed rename diff | - | refused (`IDS_DF_REFUSE_RENAME`) |
+| D9 | probe D9-LOCKED (index.lock held by the wrapper) | Undo offered and run with an empty IndexAfter | "There is no operation to undo." |
+| D10 | probe D10-DELETED (part E) | Undo ran `checkout -- old` as a path: the file's change lost | `switch --detach ... old` refused by Git, the change kept |
+| T1 | probe T1-FORCEPUSH, T1-DIVERGED | the follow-up question and run on the active tab B (B's branch merged) | asked on tab A, A merged, B unchanged |
+| T2 | probe T2-MODAL | the diff window staged a line under an open question | refused (beep), nothing staged |
+| T3 | saltests `SalGitRestoreSelection`; probe T3-REFRESH | after a refresh the diff showed another file (`a2.txt`) | the selected `b.txt` |
+| P1 | saltests `SalGitTerminalMergeTool`; probe P1-VIMDIFF | the Resolve step busy after 5 s (vim waiting unseen) | refused with `IDS_E_MERGETOOLTERMINAL` |
+| P2 | probe P2-HOOK (a hook that backgrounds a sleeper holding the pipes) | busy 31.0 s | 3.0 s |
+| P3 | probe P3-FORCEDWRITE (part E) | after the force-unload Yes the program did not end (still running after 35 s), the stash went on | ends with code 0, no Git process left |
+| P4 | probe P4-UNATTENDED | the property never set on an idle window (0) | 1 when idle, 0 during a fetch |
+| P5 | probe P5-DETACHED | the hook's background child killed with the job (marker missing) | marker written |
+| P6 | probe P6-BGFETCH | closing the window killed the background fetch (origin/main old) | the fetch ends |
+| P7 | probe P7-RESETCOUNT, -AMEND, -PULLCFG, -AUTOSTASH, -OWNERSHIP (slow-git 4 s, `SendMessageTimeout` 1 s) | WM_NULL not answered (1004-1013 ms timeouts) | answered in 0-10 ms |
+| P8 | probe P8-BIGDIFFMEM (part E, a 170 MB diff) | peak working set +677 MB | +63 MB, the too-large notice |
+| P9 | saltests; probe P9-HISTCANCEL, P9-SHELLSCOPE (part E, seam) | the superseded `log` never ended; WM_CLOSE inside the shell call destroyed the window (`alive=0`, before-P9 build) | ended within 1.5 s; `alive=1`, closed after the call |
+| O1 | saltests `SalGitErrorMessage` | - | `fatal:` / `error:` lines kept |
+| O2 | saltests graph modes, 10,000 first-parent rows | - | lanes bounded |
+| O3 | probe O3-ENCODING | an `encoding` header in the commit object | none, UTF-8 bytes |
+| O4 | saltests on a captured combined diff | - | refused (`IDS_DF_REFUSE_COMBINED`) |
+| O5 | saltests 0x1e in name and subject | - | parsed whole |
+| O6 | probe O6-PREFIX (`diff.noprefix` / mnemonic prefixes) | the line staged into `sub/a.txt` (wrong path) | `a.txt` |
+| G1 | saltests `SalGitSequencerKind`; probe G1-SEQUENCER | the second pick left in the sequencer | both picks applied |
+| G2 | probe G2-TAGNAME | the tag's commit pulled | the branch |
+| G3 | probe G3-LOCALUPSTREAM | nothing pulled | `work` = `main` |
+| G4 | saltests `SalGitPushDest`; probe G4-PUSHDIALOG | dialog defaulted to origin, pushed there | `backup`, pushed there |
+| G5 | probe G5-MERGEMSG | `# Conflicts:` lines in the message | stripped |
+| G6 | probe G6-TAGHASH | the `#123 fix` line dropped from the tag | kept |
+| G7 | saltests `SalGitRemoteBranchFromTracking` | - | mapped / refused |
+| G8 | probe G8-CHECKOUTSHA, G8-STASHNOTHING | a typed SHA not checked out; Stash with nothing said nothing | detached at it; "no local changes to put aside" |
+| H1 | saltests `SalGitPanelTop`; probe H1-SUBST | Show in Panel went to `C:\tc455_probe\c_h1` | `Q:\c_h1` |
+| H2 | saltests `SalGitHasPathValue`; probe H2-INSIDEGIT (part E) | opened from `.git`: 4 questions, 4 `safe.directory` entries, no tab | 1 question, 1 entry, the repository opens |
+| H3 | saltests `SalGitTempFolderName` | - | two requests, two folders |
+| H5 | saltests `SalGitDedupeRecent` | - | one entry per path |
+| H6 | probe H6-TITLE (+ source check) | `SetWindowTextW(HWindow)` in `gcdiffwnd.cpp` | `SplSetWindowTitleW` only |
+
+"-" in *Before*: the rule is new in 455, so its saltests do not compile at `e71249a0` (the test
+fails before by construction).
+
+**NOT DRIVEN** (no claim of a probe result; the fix stands on the code and its pure rules):
+- P9-GITDIR - a `gitdir` file naming a path longer than 4,095 characters: Git for Windows cannot
+  create or use a linked worktree there in a probe.
+- G7-REFSPEC - the command takes its target from a remote-tracking row of the sidebar; the probe
+  cannot focus such a row (no published row kind). The mapping is covered by saltests.
+- H4-SUBSTFOCUS - needs a spelling of the focused folder that differs from Git's other than by
+  case and that Git does not resolve itself.
+- S6-LFSCWD (part E) - the version runs start in the folder of `git.exe`: on both builds the
+  wrapper logged no `version` run - the plug-in detected Git once at its start, before the probe
+  made the wrapper the Git path; driving it needs the Options dialog's detection (as P9-DETECT).
+  The fix stands on the code (`GcRunVersion`, `gcgit.cpp`: the folder of the candidate, discovery stopped above it).
+- S6-PIPES, P9-DETECT (named by research.md) - not built: S6-PIPES needs a concurrent start of two
+  runs at one moment (research.md already noted it may not fail before), P9-DETECT drives the
+  Options dialog's detection while a refresh runs.
+
+### Regression probes of 449, 451, 452 (T048)
+
+The GUI probes of the features the plug-in was built in, run on the **after** build and - for
+every row that failed - on the **before** build (`e71249a0` plug-in) to tell a 455 regression
+from an older failure.
+
+| Probe | After (first run) | Before | Verdict |
+|---|---|---|---|
+| 449 I1 | 2 FAIL (HISTORY-TIME light/dark, 1.6-1.9 s of a 1 s limit) | the same 2 | older: the Debug build's timing |
+| 449 I2 | 1 FAIL (SIGNOFF) | 0 / 1 / 0 in three runs | **probe race**, older: Stage All is disabled (a beep) until the window's status shows the appended change; a refresh still running from before the append misses it. Measured with a diagnostic copy: `staged=0`, the file still ` M`, the toolbar's Stage All disabled. The probe now refreshes until the window shows the change: after 0 FAIL |
+| 449 I3 | 6 FAIL | 3 (PULL-FF, PULL-REMEMBERED, PULL-CFG: the 451 run window left open "done") | PULL-ASK / PULL-THEN-PUSH / EXIT once: the question raced the run window's creation (the probe took the new run window for the question); a second run: the same 3 as before |
+| 449 I4 | 10 FAIL | 9 | **CHECKOUT: a 455 regression, fixed** (`c794c3e2`): the Checkout dialog's list predated the refresh after BRANCH-CREATE, the typed `main` fell through to the G8 path and asked to detach HEAD at `main` (left open: EXIT failed). Now a typed name is a local branch, a remote-tracking branch, a tag, only then a commit (`SalGitTypedRefCandidates`, saltests `TestGitOps455`). Second run: CHECKOUT, DELETE, EXIT pass; the rest (CHERRY-PICK .. CONTINUE) fail on both builds - the probe answers one dialog where these commands ask two, its later rows follow from the state |
+| 451 | 1 FAIL, then a SAFETY stop | 2 (RESTORE, QUICK) | **by design of S2**: the fixture's remote is an `ext::` URL, so opening the repository asks "Run the Repository's Programs?" - the probe never answered it and no tab opened. The probe now presses Trust and Open (at the start and for the clone of the same URL); its pull references are plain `git pull` (G2/G3: the window pulls the upstream as Git's own `git pull`, so the fetch is `fetch ... origin` and the reflog text has no `origin main`). Then (with the merge reference fixed too) after 4 FAIL, before 6 (its two pull references now spell the plain pull the old window did not run): RESTORE, QUICK, PULL-ONE-STEP (a background fetch holds the tab when the pull is asked), EXIT (its "Another operation is running" box) fail on both builds |
+| 452 | 1 FAIL (RESTART) | the same | older |
+
+Results: `probe/regression/` (`after_*`, `before_*` the first pair; `after2_*`, `after3_*`,
+`before2_451_probefix`, `i2_repeat_*` the reruns). `inventory.py` of 452 on the tree's
+`src/plugins/gitclient`: 141 commands, 54 shortcuts, 4 hints, 2 help checks, 3 plugin items,
+0 failures (`probe/result_inventory.md`). The *after* / *before* files of T047 are named
+`result_after*.txt` / `result_negative*.txt`.
+
+The older failures are not 455's (the item is the Git Client's stabilization, not its probes'):
+they go to the *Inbox* as one leftover item (`git-client-gui-probes-of-449-451-and-452-fail-rows-on-the`, severity 3, `leftover:455`): fixing six probes of three features is outside this item, whose subject is the plug-in.
+
 ## Analyze (speckit-analyze, 2026-12-07)
 
 Run 1:

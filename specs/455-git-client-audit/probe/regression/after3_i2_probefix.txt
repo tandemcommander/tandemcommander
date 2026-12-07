@@ -1,0 +1,24 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tc449\stage; status lines 6
+Unstaged rows: 0=cp1250.txt, 1=crlf.txt, 2=nofinal.txt, 3=trash me.txt, 4=[x] name.txt, 5=\u010De\u0161tina \u017E.txt
+HUNK-crlf.txt stage hunk 1 PASS        selected 2 lines; index 8e54e25f33 / git add -p 8e54e25f33
+HUNK-cp1250.txt stage hunk 1 PASS        selected 2 lines; index 05c8d8c878 / git add -p 05c8d8c878
+HUNK-nofinal.txt stage hunk 1 PASS        selected 2 lines; index c268652c65 / git add -p c268652c65
+HUNK-\u010De\u0161tina \u017E.txt stage hunk 1 PASS        selected 2 lines; index ef1dccd9d1 / git add -p ef1dccd9d1
+HUNK-[x] name.txt stage hunk 1 PASS        selected 2 lines; index dc48225390 / git add -p dc48225390
+LINE-PLUS  stage row 14 only PASS        selected 1; index 120a4103b9 / expected 120a4103b9
+LINE-MINUS stage row 13 only PASS        selected 1; index 70c79d287d / expected 70c79d287d
+UNSTAGE-HUNK stage file, unstage hunk 1 of [x] name.txt PASS        file staged=True; staged diff '[x] name.txt \u2014 Staged changes \u2014 Git Client'; selected 2; index a58a235786 / expected a58a235786
+DISCARD-HUNK discard hunk 2 of nofinal.txt PASS        hunk 2 header row 7; question: [#32770 'Git Client'] [Static id=-1] Discard 2 lines? A snapshot is kept, so Edit > Undo can bring them back. | [Button id=1] &Discard | [Button id=2] Cancel; file now '... 5\u000D\u000An 6\u000D\u000An 7\u000D\u000An 8\u000D\u000An 9\u000D\u000An 10\u000D\u000An 11\u000D\u000An 12' / git checkout -p '... 5\u000D\u000An 6\u000D\u000An 7\u000D\u000An 8\u000D\u000An 9\u000D\u000An 10\u000D\u000An 11\u000D\u000An 12'
+UNDO       Undo last operation PASS        question: ... id=-1] Undo Discard? The branches, the staged changes and the files it changed go back to how they were before it. | [Button id=1] &Undo | [Button id=2] Cancel; bytes restored=True
+RECYCLE    discard the untracked file PASS        question: ...] [Static id=-1] Move 1 untracked file to the Recycle Bin? trash me.txt  | [Button id=1] &Discard | [Button id=2] Cancel; gone=True; in the Recycle Bin=True; permanent question: 
+COMMIT     stage all + commit PASS        HEAD fcf2158; message 'Probe commit\u000A\u000AThe body of the probe commit.'; clean=True; window: 
+AMEND      amend the last commit PASS        loaded '... commit\u000D\u000A\u000D\u000AThe body of the probe commit.'; HEAD cc56fb5; parent kept=True; summary 'Probe commit amended'; question: 
+SIGNOFF    commit with Signed-off-by PASS        checkbox clicked=True; message 'Signed probe commit\u000A\u000ASigned-off-by: Fixture User <fixture@example.invalid>'
+DISCARD-RENAME discard a staged rename, then Undo PASS        question: ...changes in 1 file? ren-src.txt \u2192 ren-dst.txt A snapshot is kept, so Edit > Undo can bring the changes back. | [Button id=1] &Discard | [Button id=2] Cancel; after Discard 'original text'; after Undo 'the person's own text that must survive'; undo question: ...he files it changed go back to how they were before it. | [Button id=1] &Undo | [Button id=2] Cancel
+DISCARD-BLOCKED discard dd/x.txt with a file dd in the way PASS        question: ... is kept, so Edit > Undo can bring the changes back. | [Button id=1] &Discard | [Button id=2] Cancel; file kept=True; box: 
+DRAFT      message after close + reopen PASS        commit box 'A draft that must survive'
+LEAKS      debug heap at the exit PASS        leak box=False; 0 debug lines 
+EXIT       program exit PASS        exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before E33692C038E339B2CFDCDFDEE34102875918419AD29ECA26AF47991085F3E8B7 / after E33692C038E339B2CFDCDFDEE34102875918419AD29ECA26AF47991085F3E8B7
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 0

@@ -14,14 +14,14 @@ Paths: `GC` = `src/plugins/gitclient/`, `CM` = `src/common/`, `ST` =
 - [X] T001 Create `ST` (header, includes of the salgit headers, `TestGit455()` calling the
   per-story functions) and include it in `src/saltests/saltests.cpp` after `git452_tests.inc`,
   with the call next to `TestGitPage452()`'s call
-- [ ] T002 Create `PR` skeleton from `specs/449-git-client-plugin/probe/probe_i4.ps1`: fixtures
+- [X] T002 Create `PR` skeleton from `specs/449-git-client-plugin/probe/probe_i4.ps1`: fixtures
   under `C:\tc455_probe`, `GIT_CONFIG_GLOBAL` fixture file, registry backup / restore, saved
   tabs neutralised, a marker-program helper (a `.cmd` writing a marker file), the slow-git
   wrapper (a `git.exe` compiled by the probe with `Add-Type -OutputType ConsoleApplication`:
   runs the real Git with the same arguments and inherited standard handles, sleeps first when
   the arguments match `TC455_SLOW_MATCH`, logs each call with its folder to `TC455_SLOW_LOG`),
   `Row` per finding id, exit code = FAIL rows
-- [ ] T003 Build the negative-control plug-in from `e71249a0` in a worktree under the
+- [X] T003 Build the negative-control plug-in from `e71249a0` in a worktree under the
   scratchpad (gitclient project only) and record its path in `specs/455-git-client-audit/fix-log.md`
 
 ## Phase 2: Foundational (shared by several stories)
@@ -56,7 +56,7 @@ Independent test: `PR` rows S1-FSMONITOR, S1-FILTER, S2-EXT, S2-CRED, S3-LAZY, S
 - [X] T011 [US1] S6: `lfs track/untrack` refusal of a leading `-`, `branch
   --set-upstream-to=<full ref> --end-of-options` in `GC/gccommands.cpp`; `GcRunVersion` folder
   and ceiling, non-inheritable pipes in `GC/gcprocess.cpp`
-- [ ] T012 [US1] `PR` rows S1-FSMONITOR, S1-FILTER, S2-EXT, S2-CRED, S3-LAZY, S6-UPSTREAM,
+- [X] T012 [US1] `PR` rows S1-FSMONITOR, S1-FILTER, S2-EXT, S2-CRED, S3-LAZY, S6-UPSTREAM,
   S6-LFSCWD, S6-PIPES; S4 / S5 / the LFS refusal by the saltests of T006
 
 ## Phase 4: User Story 2 - nothing the user made is thrown away silently (P1)
@@ -76,7 +76,7 @@ Independent test: `PR` rows D1..D10; saltests `TestGitData455`.
   `index.lock` retry of `GcWriteIndexTree`; checkout undo with `switch` in `GC/gcops.cpp`
   (D6, D9, D10)
 - [X] T020 [US2] intent-to-add discard as a new file in `GC/gccommands.cpp` (D7)
-- [ ] T021 [US2] `PR` rows D1-SUBMODULE, D2-SUBMODULE, D3-RESETHARD, D4-CONTEXT0,
+- [X] T021 [US2] `PR` rows D1-SUBMODULE, D2-SUBMODULE, D3-RESETHARD, D4-CONTEXT0,
   D5-UNSTAGEALL, D6-SPARSE, D7-ITA, D9-LOCKED, D10-UNDOCHECKOUT
 
 ## Phase 5: User Story 3 - every action acts on the chosen repository and files (P1)
@@ -92,7 +92,7 @@ Independent test: `PR` rows T1-FORCEPUSH, T1-DIVERGED, T2-MODAL, T3-REFRESH; sal
   tab after their question in `GC/gcdiffwnd.cpp`, `GC/gccommands.cpp` (T2)
 - [X] T025 [US3] selection kept by key in `RebuildStatusLists`, cleared on `ActivateTab` in
   `GC/gcframe.cpp` / `GC/gcviews.cpp` (T3)
-- [ ] T026 [US3] `PR` rows T1-FORCEPUSH, T1-DIVERGED, T2-MODAL, T3-REFRESH
+- [X] T026 [US3] `PR` rows T1-FORCEPUSH, T1-DIVERGED, T2-MODAL, T3-REFRESH
 
 ## Phase 6: User Story 4 - no operation hangs or crashes the program (P2)
 
@@ -115,7 +115,7 @@ Independent test: `PR` rows P1-VIMDIFF, P2-HOOK, P4-UNATTENDED, P5-DETACHED, P8-
 - [X] T032 [US4] diff `OutLimit` 32 MiB + too-large notice; `CGcModalScope` around shell
   calls; history load cancel; menu text cut; gitdir file read whole in `GC/gcviews.cpp`,
   `GC/gcdiffwnd.cpp`, `GC/gccommands.cpp`, `GC/gcdarkmenu.cpp`, `GC/gcgit.cpp` (P8, P9)
-- [ ] T033 [US4] `PR` rows P1-VIMDIFF, P2-HOOK, P3-FORCED, P4-UNATTENDED, P5-DETACHED,
+- [X] T033 [US4] `PR` rows P1-VIMDIFF, P2-HOOK, P3-FORCED, P4-UNATTENDED, P5-DETACHED,
   P6-BGFETCH, P7-RESETCOUNT, P7-AMEND, P7-PULLCFG, P7-AUTOSTASH, P7-OWNERSHIP, P8-BIGDIFF,
   P9-DETECT, P9-HISTCANCEL, P9-GITDIR, P9-SHELLSCOPE (research.md P3-P9) using the slow-git
   wrapper of T002 and the slow transport of `specs/451-git-operation-progress/probe/slow_transport.py`
@@ -130,7 +130,7 @@ Independent test: saltests `TestGitOutput455`; `PR` rows O3-ENCODING, O6-PREFIX.
   modes and cap; `CM/salgitpatch.h` combined diff
 - [X] T036 [US5] `GC/gcprocess.cpp` `CGcResult::Message` uses the rule; `GC/gcviews.cpp` /
   `GC/gcgit.cpp` history and stash with `-z`, graph mode from the view (O1, O2, O5)
-- [ ] T037 [US5] `PR` rows O3-ENCODING, O6-PREFIX
+- [X] T037 [US5] `PR` rows O3-ENCODING, O6-PREFIX
 
 ## Phase 8: User Story 6 - Git operations do what Git would do (P2)
 
@@ -143,7 +143,7 @@ Independent test: saltests `TestGitOps455`; `PR` rows G1..G8.
   defaults (G4); `--cleanup=strip` (G5); tag `--cleanup=whitespace` (G6); remote delete map
   (G7); checkout of a typed commit, rebase on detached HEAD, stash with nothing, pull with a
   gone upstream (G8) in `GC/gccommands.cpp`, `GC/gcgit.cpp`, `GC/gcdialogs.cpp`, `GC/gcops.cpp`
-- [ ] T041 [US6] `PR` rows G1-SEQUENCER, G2-TAGNAME, G3-LOCALUPSTREAM, G4-PUSHDEST,
+- [X] T041 [US6] `PR` rows G1-SEQUENCER, G2-TAGNAME, G3-LOCALUPSTREAM, G4-PUSHDEST,
   G5-MERGEMSG, G6-TAGHASH, G7-REFSPEC, G8-CHECKOUTSHA, G8-STASHNOTHING, G8-REBASEDETACHED,
   G8-PULLGONE
 
@@ -159,7 +159,7 @@ H4-SUBSTFOCUS.
   (H4); recent de-duplication (H5); diff title `SplSetWindowTitleW` (H6) in `GC/gcops.cpp`,
   `GC/gcdialogs.cpp`, `GC/gccommands.cpp`, `GC/gitclient.cpp`, `GC/gcconfig.cpp`,
   `GC/gcdiffwnd.cpp`
-- [ ] T044 [US7] `PR` rows H1-SUBST, H2-OWNERSHIP, H4-SUBSTFOCUS, H6-TITLE (+ the source
+- [X] T044 [US7] `PR` rows H1-SUBST, H2-OWNERSHIP, H4-SUBSTFOCUS, H6-TITLE (+ the source
   check); H3 / H5 by the saltests of T042
 
 ## Phase 10: Polish and cross-cutting
@@ -168,10 +168,10 @@ H4-SUBSTFOCUS.
   two-stage `.slt` refresh of stop-rules §2.13 for module gitclient
 - [X] T046 `python tools/check_encoding.py --strict` TOTAL 0; `build.cmd full` BUILD SUCCEEDED;
   saltests 0 failed
-- [ ] T047 `PR` on the after build (all rows) and on the negative-control plug-in (fixed rows
+- [X] T047 `PR` on the after build (all rows) and on the negative-control plug-in (fixed rows
   FAIL); results in `specs/455-git-client-audit/probe/result_after.txt` / `result_before.txt`
-- [ ] T048 Regression: 449 I1-I4, 451, 452 probes and `inventory.py`; results in the probe folder
-- [ ] T049 `fix-log.md` *Proof* table: every finding id, its test, before / after
+- [X] T048 Regression: 449 I1-I4, 451, 452 probes and `inventory.py`; results in the probe folder
+- [X] T049 `fix-log.md` *Proof* table: every finding id, its test, before / after
 
 ## Dependencies
 

@@ -1,0 +1,8 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tc451; theme light; remote main 69c38be; slow URL ext::C:/Program% Files/Python314/python.exe D:/Projects/tandemcommander/specs/451-git-operation-progress/probe/slow_transport.py %S C:/Users/pavel/AppData/Local/Temp/tc451/remote.git
+RESTORE    a restored tab of the last session never replaces the panel repository FAIL        active 'Git Client'; tabs 0
+PROBE ERROR: SAFETY: the active tab is not a fixture repository ('Git Client') - the probe stops @ At D:\Projects\tandemcommander\specs\451-git-operation-progress\probe\probe451.ps1:129 char:5
++     throw ("SAFETY: the active tab is not a fixture repository ('" +  ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Registry: restored; identical=True; SHA-256 before E33692C038E339B2CFDCDFDEE34102875918419AD29ECA26AF47991085F3E8B7 / after E33692C038E339B2CFDCDFDEE34102875918419AD29ECA26AF47991085F3E8B7
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 1
