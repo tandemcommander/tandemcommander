@@ -1,0 +1,5 @@
+Fixture C:\tc455_probe\r_s3lazy; blob 5626abf0f72e58d7a153368ba57db4c673c0e171 missing locally True; git git version 2.51.1.windows.1
+S3-ENV     the plug-in environment (GIT_NO_LAZY_FETCH=1), the guard before 455: no marker PASS        marker ''; exit 128; fatal: git cat-file 5626abf0f72e58d7a153368ba57db4c673c0e171: bad file
+S3-OLDGUARD without GIT_NO_LAZY_FETCH, the guard before 455: the promisor runs (the defect shown) PASS        marker '09:33:04.294 git-upload-pack x'; exit 128; ...ase make sure you have the correct access rights and the repository exists. fatal: could not fetch 5626abf0f72e58d7a153368ba57db4c673c0e171 from promisor remote
+S3-NEWGUARD without GIT_NO_LAZY_FETCH, the 455 guard: no marker PASS        marker ''; exit 128; fatal: transport 'ext' not allowed fatal: could not fetch 5626abf0f72e58d7a153368ba57db4c673c0e171 from promisor remote
+FAIL rows: 0

@@ -294,6 +294,7 @@ Last triaged: 2026-12-07
 |---|---|---|---|---|---|
 | [Tree view: refresh only the expanded folder that changed](items/tree-view-refresh-only-the-expanded-folder-that-changed/desc.md) | improvement | 6 | panels-ui | review:454 | 2026-12-05 |
 | [Tree view: leftovers of the empty-folder look after review round 48](items/tree-view-leftovers-of-the-empty-folder-look-after-review/desc.md) | improvement | 2 | panels-ui | review:454 | 2026-12-06 |
+| [Git Client GUI probes of 449, 451 and 452 fail rows on the unchanged plug-in](items/git-client-gui-probes-of-449-451-and-452-fail-rows-on-the/desc.md) | tech-debt | 3 | tooling | leftover:455 | 2026-12-07 |
 | [PRIVACY.md: Git Client switch / checkout in an LFS repo or partial clone downloads](items/git-client-privacy-network-actions/desc.md) | decision | 3 | privacy-security | review:449 | 2026-12-07 |
 
 ## Parked

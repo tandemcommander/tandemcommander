@@ -226,6 +226,21 @@ try {
     $id = Start-Tc $Work
     Start-Sleep -Milliseconds 1200
     $ke = Open-GitFromPanel $id (Get-LeftList $id)
+    # feature 455 (S2): the window's remote is an ext:: URL - a program the repository runs, so
+    # opening it asks "Run the Repository's Programs?" once; Trust and Open (button 100), as the
+    # fetches below need the ext:: transport. Answered for 12 s or until both tabs are open
+    $trusted = @()
+    $tsw = [Diagnostics.Stopwatch]::StartNew()
+    while ($tsw.Elapsed.TotalSeconds -lt 12) {
+        foreach ($h in @(Get-Tops $id)) {
+            if ($trusted -contains $h) { continue }
+            if ((Find-Button $h 'Trust and Open') -ne [IntPtr]::Zero) { $trusted += $h; Press $h 100 }
+        }
+        $gf = Get-GitFrame $id
+        if ($gf -ne [IntPtr]::Zero -and [int][Tc449]::Prop($gf, 'TcGit.Tabs') -ge 2) { break }
+        Start-Sleep -Milliseconds 200
+    }
+    Out ("Trust questions answered: {0}" -f $trusted.Count)
     $frame = [IntPtr]::Zero
     [void](Wait-Until { $script:frame = Get-GitFrame $id; $script:frame -ne [IntPtr]::Zero } 15)
     if ($frame -eq [IntPtr]::Zero) { throw "no Git window (key '$ke')" }
@@ -328,7 +343,7 @@ try {
     Idle $frame
     $pulled = (Rev $Work 'HEAD') -eq (Rev $Remote 'main')
     $runs = Log-Runs $id $frame 'git (fetch|merge|pull)'
-    $twoStep = @($runs | Where-Object { $_ -match 'git fetch --update-head-ok --progress --end-of-options origin main' }).Count -ge 1 -and @($runs | Where-Object { $_ -match 'git merge --progress --no-edit --ff-only FETCH_HEAD' }).Count -ge 1 -and @($runs | Where-Object { $_ -match 'git pull' }).Count -eq 0
+    $twoStep = @($runs | Where-Object { $_ -match 'git fetch --update-head-ok --progress --end-of-options origin( main)?$' }).Count -ge 1 -and @($runs | Where-Object { $_ -match 'git merge --progress --no-edit --ff-only FETCH_HEAD' }).Count -ge 1 -and @($runs | Where-Object { $_ -match 'git pull' }).Count -eq 0
     $stepsOk = $steps1.Count -eq 2 -and $steps1[0] -like 'Step 1 of 2, running: Download changes from origin' -and $steps1[1] -like 'Step 2 of 2, waiting: Fast-forward main to origin/main'
     Row 'PULL-STEPS' 'pull: a fetch that may be cancelled, then the fast-forward' (V ($stepsOk -and $cancel1 -and $pulled -and $twoStep)) ("steps [{0}]; Cancel enabled {1}; HEAD = remote {2}; runs: {3}; {4}" -f ($steps1 -join ' / '), $cancel1, $pulled, (Tail (($runs | Select-Object -First 3) -join ' | ') 300), $shot)
 
@@ -385,7 +400,8 @@ try {
     function Pull-Ref([string]$Dir, [string]$Flag) {
         $ErrorActionPreference = 'Continue'
         $env:GIT_EDITOR = 'true'
-        $o = & git.exe -C $Dir pull --progress --no-edit $Flag --end-of-options origin main 2>&1
+        # (since 455 G2/G3 the window pulls the upstream as Git's own plain `git pull`)
+        $o = & git.exe -C $Dir pull --progress --no-edit $Flag 2>&1
         $env:GIT_EDITOR = $null
         return $LASTEXITCODE
     }
@@ -420,7 +436,7 @@ try {
     $codeM = Pull-Ref $refM '--no-rebase'
     $gm = State-Of $Work; $rm = State-Of $refM
     $runsM = @(Log-Runs $id $frame 'git (fetch|merge|rebase|pull)' | Select-Object -First 4)
-    $stepsM = ($runsM -join ' | ') -match 'git merge --progress --no-edit FETCH_HEAD' -and ($runsM -join ' | ') -match 'git fetch --update-head-ok --progress --end-of-options origin main'
+    $stepsM = ($runsM -join ' | ') -match 'git merge --progress --no-edit FETCH_HEAD' -and ($runsM -join ' | ') -match 'git fetch --update-head-ok --progress --end-of-options origin( main)?( [|]|$)'
     Row 'PULL-MERGE-EXACT' 'diverged, Merge after the question: the same as git pull --no-rebase' (V ($q -ne [IntPtr]::Zero -and $codeM -eq 0 -and $stepsM -and (Same-State $gm $rm $true) -and @($gm.Parents -split ' ').Count -eq 2)) ("question '{0}'; ref exit {1}; window: {2} | {3} | {4} | {5}; ref: {6} | {7} | {8}; runs: {9}" -f (Tail $qd 120), $codeM, $gm.Tree.Substring(0, [Math]::Min(7, $gm.Tree.Length)), $gm.Parents, $gm.Subject, $gm.Reflog, $rm.Tree.Substring(0, [Math]::Min(7, $rm.Tree.Length)), $rm.Subject, $rm.Reflog, (Tail ($runsM -join ' | ') 400))
     [void](Wait-Until { (PwHwnd $frame) -eq [IntPtr]::Zero } 5)
     Close-Pw (PwHwnd $frame)
@@ -584,6 +600,8 @@ try {
             $dd = PwText $pw $PwId.Detail; $pc = PwText $pw ($PwId.Phase + 6)
             if (-not $cdet -and $dd -match '\d+ of \d+' -and $pc -match '^\d+%$') { $cdet = $dd; $cpct = $pc; $shotC = Snap $pw 'pw_clone_counts' }
         }
+        # (feature 455 S2: the clone's remote is an ext:: URL - its tab opens after Trust and Open)
+        foreach ($h in @(Get-Tops $id)) { if ((Find-Button $h 'Trust and Open') -ne [IntPtr]::Zero) { Press $h 100 } }
         Start-Sleep -Milliseconds 100
     }
     $ok = Wait-Until { [int][Tc449]::Prop($frame, 'TcGit.Tabs') -eq $tabs + 1 } 5

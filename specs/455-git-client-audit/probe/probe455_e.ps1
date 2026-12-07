@@ -110,6 +110,15 @@ try {
     Row 'D10-DELETED' 'checkout feat, branch old deleted, a changed file named old: Undo keeps the change' (V ($h1 -eq 'feat' -and $text -eq "my uncommitted change`n")) ("after checkout '{0}'; file old '{1}'; last run '{2}'; windows: {3}" -f $h1, (Esc $text), (Tail ($undoRun -join '') 200), (J ($s1 + $s2)))
     Close-Top $frame
 
+    # ---- S6-LFSCWD: the detection's "version" / "lfs version" runs (at the first window) start in
+    # the folder of git.exe, not in the program's current folder (a repository whose configuration
+    # "git lfs version" would read)
+    $ver = @(SlowLog-Lines | Where-Object { $_ -match ' start \d+ \[[^\]]*\] (lfs )?version' })
+    $dirs = @($ver | ForEach-Object { if ($_ -match ' start \d+ \[([^\]]*)\]') { $matches[1] } })
+    $bad = @($dirs | Where-Object { $_.TrimEnd('\') -ine $BinDir })
+    if ($ver.Count -eq 0) { Row-ND 'S6-LFSCWD' 'the version runs start in the folder of git.exe' 'no version run of the wrapper was logged (the detection ran before the wrapper was the Git path?)' }
+    else { Row 'S6-LFSCWD' 'the version runs start in the folder of git.exe, not the program''s current folder' (V ($bad.Count -eq 0)) ("{0} version runs; folders: {1} (want {2})" -f $ver.Count, (($dirs | Select-Object -Unique) -join ', '), $BinDir) }
+
     # ---- P8-BIGDIFFMEM
     $r = Open-Repo $id (FX 'e_p8') @() 40; $frame = $r[0]
     $proc = Get-Process -Id $id; $proc.Refresh(); $ws0 = $proc.WorkingSet64; $peak0 = $proc.PeakWorkingSet64

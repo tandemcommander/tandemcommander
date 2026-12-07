@@ -360,6 +360,9 @@ try {
     }
     Add-Content -LiteralPath "$Stage\crlf.txt" -Value 'appended for the sign-off commit'
     Refresh-Wait $frame
+    # (feature 455: Stage All is disabled - a beep - until the window's status shows the change; a
+    # refresh still running from before the append can miss it: refreshed again until it does)
+    [void](Wait-Until { if ([Tc449]::Prop($frame, 'TcGit.Unstaged') -ge 1) { return $true }; Refresh-Wait $frame; return $false } 15)
     Post-Cmd $frame (Cid 'CM_STAGEALL')
     [void](Wait-Until { [Tc449]::Prop($frame, 'TcGit.Staged') -ge 1 } 10)
     [void][Drv098f]::SetText($ce, 'Signed probe commit', 5000)
