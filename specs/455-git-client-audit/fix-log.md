@@ -407,4 +407,19 @@ the pull boxes, the unload refusal, the diff and list changes, the draft writes.
 | W-F6 | 2 | The ssh query of a clone read a repository around the target folder; a failed query skipped batch mode. | A clone asks `--global` and `--system`; any query that does not return a value counts as not chosen. |
 | W-F7 | 2 | Comparator copies pile up in `%TEMP%`. | Part 2 of the leftovers item. |
 
-Commits: `8d697196`, `92f45934`, `7b05b1f0`, `c307314c` and the round's last commit.
+### Verification 3 (independent refute-first agent, at `c846fd88`)
+
+Sound, measured with real git 2.51.1: `reset --hard` to a commit with a file `x` over an untracked
+`x/a` records `x` in `FilesAfter` and the Undo goes back without a half state; abort / skip are not
+journaled (no Undo path); the discard / remove "created file goes away" loop can only meet a parent
+the operation created; a normal Undo is never newly refused; the journal is in memory only (no old
+entries). The askpass test matches `GcEnvironment`; the recheck has no re-entrancy; every History
+restore is guarded by the active tab. Found:
+
+| Id | Sev | Finding | Done |
+|---|---|---|---|
+| X-F1 | 4 | A clone's `--global` / `--system` query reads no includes: a `core.sshCommand` from an included file read as unset and batch mode replaced the user's command (measured: `plink-from-include` replaced by `ssh -o BatchMode=yes`). | `--includes`; any `includeIf` of the global or system configuration counts as a choice (measured: the query lists `includeif.gitdir:...path`). |
+| X-F2 | 3 | At the end of a reload the selection rebuilt from commits dropped a selected worktree row while the focus stayed on it. | Rebuilt only when the focus is on the focused commit; a selected worktree row stays. |
+| X-F3 | 3 | A focused commit outside the first streamed batch: the restore fell back to HEAD (selecting it) and lost the selection. | While streaming, nothing is focused until the commit comes; HEAD only when the load ends. |
+
+Commits: `8d697196`, `92f45934`, `7b05b1f0`, `c307314c`, `c846fd88` and the round's last commit.

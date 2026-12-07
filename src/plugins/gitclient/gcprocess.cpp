@@ -401,8 +401,13 @@ CGcResult GcRun(const CGcRun& run)
         // (verification 2 F6: -C <parent> read a repository around the target folder)
         bool clone = run.Args[0] == L"clone";
         std::vector<std::vector<std::wstring>> queries;
-        if (clone)
-            queries = {{L"config", L"--global", L"--get", L"core.sshCommand"}, {L"config", L"--system", L"--get", L"core.sshCommand"}};
+        if (clone) // (a named file reads no includes by default: --includes; a conditional include
+                   // cannot be judged before the clone exists - any includeIf counts as a choice,
+                   // verification 3 F1)
+            queries = {{L"config", L"--global", L"--includes", L"--get", L"core.sshCommand"},
+                       {L"config", L"--system", L"--includes", L"--get", L"core.sshCommand"},
+                       {L"config", L"--global", L"--includes", L"--name-only", L"--get-regexp", L"^includeif\\."},
+                       {L"config", L"--system", L"--includes", L"--name-only", L"--get-regexp", L"^includeif\\."}};
         else
             queries = {{L"config", L"--get", L"core.sshCommand"}};
         bool chosen = false, cancelled = false;
