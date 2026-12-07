@@ -80,6 +80,15 @@ try {
     Post-Cmd $frame (Cid 'CM_PULL')
     $w = Wait-NewWin $id $known 6
     if ($w -ne [IntPtr]::Zero) { Out ("pull form: " + (WinDesc $w)); Press $w 1 }
+    # 457 (US2): a running operation still shows its time (the window paints what changes)
+    $live = @()
+    if (Wait-Until { (PwHwnd $frame) -ne [IntPtr]::Zero } 6) {
+        $pw0 = PwHwnd $frame
+        $live += (PwText $pw0 $PwId.Elapsed); Start-Sleep -Milliseconds 1100; $live += (PwText $pw0 $PwId.Elapsed)
+        $mk = Kid $pw0 $PwId.Elapsed; $kept = $false
+        if ($mk -ne [IntPtr]::Zero) { [void][PxMark]::Mark($mk, 2, 2); Start-Sleep -Milliseconds 1200; $kept = [PxMark]::Read($mk, 2, 2) -eq [PxMark]::Magenta }
+        Out ("running: elapsed '{0}' then '{1}' (changed={2}); a marker in the elapsed text repainted within 1.2 s={3}" -f $live[0], $live[1], ($live[0] -ne $live[1]), (-not $kept))
+    } else { Out 'running: the progress window did not show within 6 s' }
     # 457: Git asks through the Git window now - the question is cancelled to reach the failure view
     $asked = $null
     [void](Wait-Until {
