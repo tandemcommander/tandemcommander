@@ -1,0 +1,46 @@
+# Fix log - 457-git-sign-in-credentials
+
+Backlog item `git-client-sign-in-errors-and-credentials` (Git Client: clear sign-in errors,
+credential storage and a password prompt). Run of `/tandem-backlog-implement`, started
+2026-12-07 at `a914b791` (main). The maintainer is away from the keyboard from the start of the
+run; open questions are analysed by an independent agent and its recommended answer is used (the
+maintainer's instruction of 2026-12-07).
+
+## Measurements before (at a914b791, Release x64 0.5.0)
+
+Probe `probe/flicker.ps1` (+ `auth401.py`, `wev.ps1`), run on the hidden desktop through
+`tools/run_on_hidden_desktop.ps1`; result `probe/result_before_flicker.txt`.
+
+- Fixture: a repository with `origin = http://probeuser@127.0.0.1:18451/x.git`; `auth401.py`
+  answers every request with 401 after 3 s; no credential helper; `GIT_CONFIG_NOSYSTEM=1`.
+- Plain `git fetch` (no askpass): `fatal: could not read Password for
+  'http://probeuser@127.0.0.1:18451': terminal prompts disabled`.
+- Pull in the Git Client: the progress window's failure view - heading `Pull failed.`, note
+  `could not read Password for 'http://***@127.0.0.1:18451': terminal prompts disabled`, the output
+  pane open with the command line and the `fatal:` line.
+- The `cannot spawn ...TandemGitClient-no-ssh-prompts.exe` line of the maintainer's screen did not
+  appear: this session's environment carries `SSH_ASKPASS=C:/Program Files/Git/mingw64/bin/git-askpass.exe`
+  (set by Git for Windows' shell; measured with `$env:SSH_ASKPASS`), the probe inherits it and
+  `GcEnvironment` passes a user's `SSH_ASKPASS` through for foreground runs, so Git ran
+  `git-askpass.exe` instead of the plug-in's missing program. A Tandem Commander started from the
+  Start menu has no `SSH_ASKPASS`: Git reaches the missing program and prints the line. The probes
+  of this feature clear `SSH_ASKPASS` / `GIT_ASKPASS` to reproduce the maintainer's case.
+- Flicker: style of the progress window `0x94CC0044` (no `WS_CLIPCHILDREN`). Pixel markers painted
+  from outside into its controls were repainted after 789 ms (output edit), 996 ms (note),
+  1002 ms (heading), 980 ms (Close button); a child of the Git window kept its marker for 3.5 s
+  (negative control). The output edit repainted 10 times in 10 s (at 484, 1478, ... 9475 ms).
+  WinEvents (`SetWinEventHook`, the whole process) over 3 s: 0 - nothing changed, only repaints.
+  The hover case (100 ms timer) is not drivable: the hidden desktop has no pointer.
+- Cause of the flicker by reading: `CGcProgressWnd::Update` (`gcprogress.cpp`) ends with
+  `InvalidateRect(Hwnd, NULL, FALSE); // the heading's icon` on every call; `CGcFrame::TickRuns`
+  calls `Update` from the 1 s / 100 ms timer as long as an unacknowledged failure is shown.
+
+## Decisions of the run
+
+(see spec.md *Clarifications*)
+
+## Findings fixed on the way
+
+## Review
+
+## Translations
