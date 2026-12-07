@@ -37,7 +37,34 @@ Probe `probe/flicker.ps1` (+ `auth401.py`, `wev.ps1`), run on the hidden desktop
 
 ## Decisions of the run
 
-(see spec.md *Clarifications*)
+(see spec.md *Clarifications*: five clarify questions were answered by an independent analysis
+agent, as the maintainer instructed on 2026-12-07; each answer is marked there)
+
+## Measurements for the design (at 887d93eb, Git 2.51.1.windows.1, OpenSSH 10.2p1)
+
+Recorder scripts in the session scratchpad (`m457/measure.sh`, `measure2.sh`) against
+`probe/gitsrv.py` (Basic authentication in front of `git http-backend`):
+
+- `GIT_ASKPASS` is run without a shell with one argument, the prompt (`Username for '<url>': `,
+  `Password for '<scheme>://<user>@<host>': `). An exit code other than 0 with no output gives
+  `could not read Username ... terminal prompts disabled`. A missing program gives
+  `error: cannot spawn <path>: No such file or directory`.
+- `credential.helper='C:/.../h.sh' x` (quoted) is not taken as a path (`git: 'credential-'C:/...'
+  is not a git command`). `credential.helper=!'C:/.../with space/h.sh' credential` works: the
+  arguments are `credential get|store|erase`.
+- `erase` after a refusal carries the refused password and `wwwauth[]`.
+- `git credential approve` from stdin sends `store` to the helper.
+- `git config --show-scope --show-origin -z --get-regexp ^credential\.` gives
+  `scope NUL origin NUL key LF value NUL`.
+
+## Analyze (speckit-analyze)
+
+- Pass 1: 0 CRITICAL, 1 HIGH, 1 MEDIUM, 4 LOW.
+  - The HIGH (U1) was an undecided admission fallback; it is now fail closed (plan *Risks*).
+  - C1, U2, A1 and I1 are fixed in tasks, plan and spec.
+- Pass 2: 0 CRITICAL, 0 HIGH.
+- Accepted: I2. FR-001 names "a bug report", but the Git Client has none of its own and the core's
+  bug report carries no Git output, so no task covers it.
 
 ## Findings fixed on the way
 

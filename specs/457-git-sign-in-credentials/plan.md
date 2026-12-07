@@ -51,7 +51,7 @@ Technical approach (research R1-R14):
 - `crypt32` (`CryptProtectData`);
 - `advapi32` (security descriptors, `ConvertStringSecurityDescriptorToSecurityDescriptorW`);
 - named pipes and job objects (`kernel32`);
-- the vendored nothing else.
+- nothing vendored.
 
 **Storage**: one file `credentials.dat` in `SALUSERDATA_LOCAL\Git Client\`, and one DWORD option
 `CredentialMode` in the Git Client's registry key.
@@ -199,10 +199,10 @@ rules go under `src/common/` (rule 2.5). The askpass is a sibling project in the
   Windows' installer writes `helper = manager`): the classification handles both.
 - **The `!` helper runs through `sh`**: `sh` exists in every Git for Windows. A path with `'` is
   escaped (saltests).
-- **Job membership**: Git for Windows starts children without breaking away. If a helper or
-  askpass is not in the job (measured in the probe), admission falls back to the client process
-  being a descendant of the run's Git process (a parent-PID walk with creation times). That is
-  weaker, recorded in research, and needs a review decision.
+- **Job membership**: admission requires the client process to be inside the run's job object
+  (fail closed: a client outside the job is refused). The probe measures that the askpass and the
+  helper (through `sh`) are inside it; if that does not hold, the implementation stops at that
+  point and records it - it never falls back to a weaker check.
 - **Two copies of the program writing the store**: the named mutex plus re-read before write.
 
 ## Complexity Tracking
