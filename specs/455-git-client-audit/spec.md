@@ -336,8 +336,9 @@ recent list holds one entry per path.
 - **FR-P3**: A forced release MUST end the plug-in's Git processes and wait for its workers
   before it allows the unload.
 - **FR-P4**: The Git window and its diff windows MUST declare themselves closable unattended
-  while nothing would be lost (no write, clone, background fetch or unsaved draft) and withdraw
-  that otherwise; a running read MUST NOT refuse an unattended close.
+  while nothing would be lost (no write, clone or background fetch runs; drafts are saved when
+  the window closes) and withdraw that otherwise; a running read MUST NOT refuse an unattended
+  close.
 - **FR-P5**: A command that ended normally MUST NOT kill the processes it left running.
 - **FR-P6**: Closing or unloading MUST NOT kill a running background fetch at once; it waits
   for it as long as for the other workers (up to 10 s).
