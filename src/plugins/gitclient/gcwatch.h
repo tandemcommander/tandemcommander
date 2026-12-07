@@ -13,7 +13,7 @@ void GcWatchStop(int tabId);
 // while the window's own operation runs its changes are not reported
 void GcWatchSuppress(int tabId, bool on);
 // Release: stops every watcher and waits for them
-void GcWatchStopAll();
+BOOL GcWatchStopAll(BOOL force); // FALSE: a watcher thread still runs (not forced)
 // pure: does a change of 'rel' (relative to the watched folder, '\\') matter? 'inGitDir' when the
 // watched folder is the Git directory
 bool GcWatchRelevant(const std::wstring& rel, bool inGitDir);

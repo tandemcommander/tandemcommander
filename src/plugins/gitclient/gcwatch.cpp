@@ -260,7 +260,7 @@ void GcWatchSuppress(int tabId, bool on)
     ReleaseSRWLockShared(&GcWatchLock);
 }
 
-void GcWatchStopAll()
+BOOL GcWatchStopAll(BOOL force)
 {
     std::vector<int> ids;
     AcquireSRWLockShared(&GcWatchLock);
@@ -270,5 +270,7 @@ void GcWatchStopAll()
     ReleaseSRWLockShared(&GcWatchLock);
     for (int id : ids)
         GcWatchStop(id);
-    GcWatchQueue.KillAll(FALSE, 3000);
+    // review round 4 (A-F2): the result counts - a watcher still running when the DLL goes runs
+    // unmapped code; forced, a thread that does not end is terminated (KillAll's force)
+    return GcWatchQueue.KillAll(force, 3000);
 }

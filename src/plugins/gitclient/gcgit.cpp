@@ -691,9 +691,21 @@ void GcTrustRecheck(const CGcRepoCtx& ctx)
 {
     if (!ctx.Untrusted || !ctx.Live)
         return;
-    // (a scan only reads the configuration: `config --list` runs none of the repository's programs)
+    // (only reads the configuration: `config --list` runs none of the repository's programs). Only
+    // the repository's own configuration, with its includes as they are now: submodules are never
+    // entered by an untrusted tab (--ignore-submodules=dirty) and the rest of the scan does not
+    // change with HEAD - two short runs instead of the whole scan before every step (verification F4)
+    std::vector<std::pair<std::string, std::string>> cfg;
+    for (const std::wstring& scope : {std::wstring(L"--local"), std::wstring(L"--worktree")})
+    {
+        CGcResult r = GcRun(ctx.Make({L"config", scope, L"--list", L"-z", L"--includes"}));
+        if (!r.Ok())
+            continue;
+        for (auto& e : SalGitParseConfigZ(r.Out))
+            cfg.push_back({e.Key, e.Value});
+    }
     std::vector<std::wstring> now;
-    for (const std::string& v : SalGitNeutralizeArgs(GcTrustScan(ctx, ctx.Live->Paths)))
+    for (const std::string& v : SalGitNeutralizeArgs(SalGitTrustFindingsAt(cfg, {}, "")))
         now.push_back(GcW(v));
     ctx.Live->Add(now);
 }

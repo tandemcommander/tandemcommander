@@ -898,6 +898,8 @@ static void GcRestoreHistoryFocus(CGcFrame* f, CGcTabRepo* repo)
         }
         h.List.SetSelection(sel);
         h.List.SetFocusRow(h.ListRowOf(keep), false, false);
+        if (sel.size() != repo->SelOids.size())
+            f->SelectCommits(); // (a commit of the selection is gone: the details follow - verification F6)
         return;
     }
     int row = repo->HeadOid.empty() ? -1 : repo->Graph->RowOf(repo->HeadOid);
@@ -1017,6 +1019,8 @@ void CGcFrame::LoadHistoryMore(CGcTabRepo* repo, CGcLogQuery q, unsigned gen)
                 GcRestoreHistoryFocus(this, repo);
                 if (History.List.FocusRow() < 0 && History.List.HWindow != NULL && History.ShowWorktreeRow)
                     History.List.SetFocusRow(0); // (no commit to focus: the worktree row)
+                else if (History.List.FocusRow() < 0)
+                    SelectCommits(); // (nothing to select: the details keep no old commit - verification F6)
                 if (!err->empty())
                     ShowError(IDS_OP_LOADHISTORY, *err);
             }

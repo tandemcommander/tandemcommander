@@ -1289,7 +1289,14 @@ void CGcHistoryView::ListContext(CGcList* l, int row, POINT screen)
         int cmd = GcTrackMenu(m, Frame->HWindow, screen.x, screen.y);
         DestroyMenu(m);
         if (cmd == CM_DISCARD)
+        {
+            // review round 4 (E-F4): the row stands for all uncommitted changes - Discard takes all
+            // unstaged ones (CM_DISCARD without a selection), never a file selected there earlier
             Frame->SetView(0);
+            Frame->UnstagedList.List.ClearSelection();
+            Frame->UnstagedList.List.SetFocusRow(-1, false, false);
+            Frame->FilesFocus = &Frame->UnstagedList;
+        }
         if (cmd != 0)
             Frame->OnCommand(cmd, NULL, 0);
         return;

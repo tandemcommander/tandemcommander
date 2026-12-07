@@ -866,7 +866,12 @@ LRESULT CGcList::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, &lines, 0);
         if (lines == WHEEL_PAGESCROLL)
             lines = (UINT)VisibleRows();
-        ScrollTo(Top - delta * (int)lines / WHEEL_DELTA);
+        // review round 4 (E-F7): a touchpad's small steps add up (each alone scrolled nothing)
+        if ((WheelRest > 0 && delta < 0) || (WheelRest < 0 && delta > 0))
+            WheelRest = 0;
+        int acc = WheelRest + delta * (int)lines;
+        WheelRest = acc % WHEEL_DELTA;
+        ScrollTo(Top - acc / WHEEL_DELTA);
         return 0;
     }
     case WM_SETFOCUS:

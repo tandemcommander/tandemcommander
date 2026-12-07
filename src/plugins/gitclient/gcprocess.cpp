@@ -341,6 +341,16 @@ std::wstring CGcResult::Message() const
     std::string clean = SalGitErrorMessage(!Err.empty() ? Err : Out);
     if (clean.empty() && !Err.empty())
         clean = SalGitErrorMessage(Out);
+    // review round 4 (verification F3): the lines about the askpass program that does not exist on
+    // purpose (GcEnvironment) - "cannot spawn ...", "ssh_askpass: exec(...)" - say nothing to the user
+    if (clean.find("TandemGitClient-no-ssh-prompts") != std::string::npos)
+    {
+        std::string kept;
+        for (const std::string& l : SalGitLines(clean))
+            if (l.find("TandemGitClient-no-ssh-prompts") == std::string::npos)
+                kept += (kept.empty() ? "" : "\n") + l;
+        clean = kept;
+    }
     return GcW(SalGitRedact(clean));
 }
 
@@ -354,7 +364,53 @@ static void GcCloseH(HANDLE& h)
     h = NULL;
 }
 
+static CGcResult GcRunRaw(const CGcRun& run);
+
+// review round 4 (verification F2): ssh never asks - with no askpass program it would send an empty
+// password (up to three times per run, every background fetch: an account lock-out, a ban of the
+// address). A command that may reach a remote runs ssh in batch mode (no password, passphrase or
+// host-key question at all) unless the user chose the ssh command (GIT_SSH, GIT_SSH_COMMAND,
+// core.sshCommand) - then the forced, missing askpass of GcEnvironment still ends a host-key question
+static bool GcMayRunSsh(const CGcRun& run)
+{
+    if (run.Class == gccRead || !run.Exe.empty() || run.Args.empty())
+        return false;
+    static const WCHAR* cmds[] = {L"fetch", L"pull", L"push", L"clone", L"ls-remote", L"lfs", L"submodule", L"remote"};
+    bool net = false;
+    for (const WCHAR* c : cmds)
+        if (run.Args[0] == c)
+            net = true;
+    if (!net)
+        return false;
+    for (const auto& kv : run.Env)
+        if (_wcsicmp(kv.first.c_str(), L"GIT_SSH") == 0 || _wcsicmp(kv.first.c_str(), L"GIT_SSH_COMMAND") == 0)
+            return false;
+    return GetEnvironmentVariableW(L"GIT_SSH", NULL, 0) == 0 && GetEnvironmentVariableW(L"GIT_SSH_COMMAND", NULL, 0) == 0;
+}
+
 CGcResult GcRun(const CGcRun& run)
+{
+    if (GcMayRunSsh(run))
+    {
+        CGcRun q;
+        q.Args = {L"config", L"--get", L"core.sshCommand"};
+        q.Dir = run.Dir;
+        q.Untrusted = run.Untrusted;
+        q.Neutralize = run.Neutralize; // (untrusted: the repository's own value is emptied - unset)
+        q.SafeDirectory = run.SafeDirectory;
+        q.Cancel = run.Cancel;
+        CGcResult c = GcRunRaw(q);
+        if (c.Started && !c.Cancelled && (c.Exit == 1 || (c.Exit == 0 && SalGitTrimEol(c.Out).empty())))
+        {
+            CGcRun batch = run;
+            batch.Env.push_back({L"GIT_SSH_COMMAND", L"ssh -o BatchMode=yes"});
+            return GcRunRaw(batch);
+        }
+    }
+    return GcRunRaw(run);
+}
+
+static CGcResult GcRunRaw(const CGcRun& run)
 {
     CGcResult r;
     std::wstring exe = !run.Exe.empty() ? run.Exe : GcGetGitExe(); // 455 P9: a candidate runs as itself

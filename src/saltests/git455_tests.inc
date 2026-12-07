@@ -606,9 +606,23 @@ static void TestGitContainedPath455()
     CHECK(!SalGitIsContainedRelPath("a.txt:stream"));
 }
 
+// review round 4 (C-F2): a diff is limited by its lines too
+static void TestGitTooManyLines455()
+{
+    CHECK(!SalGitTooManyLines("", 0));
+    CHECK(!SalGitTooManyLines("a\nb\n", 2));
+    CHECK(SalGitTooManyLines("a\nb\nc\n", 2));
+    CHECK(!SalGitTooManyLines("a\nb\nc", 2)); // (two line ends)
+    std::string big(SALGIT_DIFF_MAX_LINES + 1, '\n');
+    CHECK(SalGitTooManyLines(big, SALGIT_DIFF_MAX_LINES));
+    big.pop_back();
+    CHECK(!SalGitTooManyLines(big, SALGIT_DIFF_MAX_LINES));
+}
+
 static void TestGit455()
 {
     TestGitDisabledIcon455();
+    TestGitTooManyLines455();
     TestGitContainedPath455();
     TestGitFindingsInclude455();
     TestGitCeiling455();
