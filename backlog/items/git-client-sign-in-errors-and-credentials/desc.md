@@ -161,6 +161,9 @@ machine (Git 2.51.1.windows.1).
   checks; several independent reviews by independent agents, each with its own brief and point of
   view, verify everything in detail (2026-12-07)
 - The goal is stability, function and security (2026-12-07)
+- The plug-in's own credential store is a file in the plug-in's data folder, encrypted with DPAPI for the current Windows user (CryptProtectData); the portable edition keeps it in its own data folder and writes nothing into the system; entries moved to another computer or user cannot be read and must be entered again, and the user is told so - the maintainer chose it over the Windows Credential Manager and over a master password (2026-12-07)
+- The run updates PRIVACY.md in the same change: what the plug-in stores, where, and how it is protected, citing reachable code; the maintainer reviews it before the release (2026-12-07)
+- Git reaches the plug-in's password dialog through a small new askpass program of the Git Client plug-in (in the plug-in's folder, e.g. tcgitaskpass.exe), built, signed and packaged with the plug-in's other files (installer and portable ZIP), which only passes the question to the running Git window over a private local channel (2026-12-07)
 
 ## Approach
 
@@ -195,3 +198,4 @@ machine (Git 2.51.1.windows.1).
 - 2026-12-07 — created (source manual)
 - 2026-12-07 — body written: four findings of 2026-12-07, the maintainer's decisions
 - 2026-12-07 — moved to Next position 1
+- 2026-12-07 — added to Decisions
