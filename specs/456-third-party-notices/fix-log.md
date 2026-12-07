@@ -26,7 +26,7 @@ Findings (each is a licence obligation of the packages, or a wrong statement of 
 
 | # | Part | Shipped in | Licence | What is missing |
 |---|---|---|---|---|
-| M1 | WebView2 SDK loader | mdview, codeview, core | Microsoft BSD-3 style | its own text (the notice points to `src\...`) |
+| M1 | WebView2 SDK loader | mdview, codeview (review: not the core) | Microsoft BSD-3 style | its own text (the notice points to `src\...`) |
 | M2 | md4c | mdview | MIT | its file (notice points to `src\...`) |
 | M3 | 236 Code Viewer grammars / themes | codeview | MIT 196, Apache-2.0 24, TextMate 9, MPL-2.0 3, BSD-3 2, BSD-2 1, ISC 1 | every copyright notice and text; the Apache-2.0 and MPL-2.0 texts; MPL source location (the notice points to the manifest, "part of the source distribution") |
 | M4 | Oniguruma 6.9.5 + vscode-oniguruma 1.7.0 | codeview (engine.js) | BSD-2-Clause + MIT | not named at all; BSD-2 clause 2 requires the notice with binaries |
@@ -137,3 +137,31 @@ obligation of a binary distribution, not only the three texts the item names).
 Before / after (the published 0.4.0 ZIP against this build): licence files 10 -> 19; Code Viewer assets
 with their copyright notice in the package 0 -> 236; third-party parts in shipped binaries not named:
 Oniguruma, vscode-oniguruma, Info-ZIP, Allen diff, AGG, WTL, the VC++ runtime -> none.
+
+## Review
+
+### Round 1 (refute-first agent, at 77c22baa) - 5 MUST, 3 SHOULD, 3 NOTE
+
+| # | Finding | What was done |
+|---|---|---|
+| MUST 1 | the 17 npm packages esbuild bundles into `engine.js` (`@shikijs/vscode-textmate` - Microsoft; `hast-util-to-html`, `property-information` and 11 more - Titus Wormer; ...) have no notice in the packages | `build_notices.py` rebuilds the bundle from the same entry as `build_web.py` with esbuild's metafile, maps its inputs to packages and writes each package's licence file verbatim (17 sections); it refuses when the rebuilt bundle differs in size by more than 2 % (a rebuild is not byte-identical: `build_web.py` pins only the top-level packages; measured 686 bytes of minified names). `Engine-JS-SHA256:` records `engine.js`; the check fails when it changes (test `test_engine_bundle_changed`) |
+| MUST 2 | libssh2 files with their own notices and terms (Blowfish - Niels Provos, BSD; bcrypt_pbkdf - Ted Unangst; ChaCha20-Poly1305 - Damien Miller; the CNG backend - Marc Hoersken; holders COPYING lacks) | `tools/build_vendored_notices.py` writes `doc/license/libssh2_file_notices.txt`: the opening comment of every libssh2 file the SFTP project compiles plus their `#include "..."` closure (50 files, 30 distinct notices; the inactive crypto backends `openssl` / `libgcrypt` / `mbedtls` / `os400qc3` left out - the plugin defines `LIBSSH2_WINCNG`); the check recomputes it (tests: stale, missing, inactive backend not listed); the libssh2 entry names the file |
+| MUST 3 | `src/md5.cpp` (Find's duplicate search, `logo.cpp`) is Abzug's C++ translation of RSA's MD5 with the notices removed; RFC 1321 asks derived works to be identified | new entry *MD5 (RSA Data Security)*: "derived from the RSA Data Security, Inc. MD5 Message-Digest Algorithm" with the RFC 1321 licence statement |
+| MUST 4 | the Info-ZIP entry names only explode / unshrink; `unreduce.cpp`, `inflate.cpp` (Mark Adler, c16b), `deflate.cpp` / `trees.cpp` / `bits.cpp` (Zip) and TAR's gunzip are Info-ZIP derived too | the entry names them all, marks them modified and not an Info-ZIP release, and says honestly which files still state their licence. The licence those headerless files came under is not established (UnZip's old `unreduce.c` had Samuel H. Smith's restrictive terms): severity 6 -> decision item `establish-the-licence-of-the-info-zip-derived-reduce-decoder` (review:456) |
+| MUST 5 | "Portions of the PictView plugin licensed from Jan Patera" is untrue at HEAD: his PVW32Cnv engine was removed in 006 (`pictview.cpp` `LoadPictViewDll`), the plugin uses WIC | entry rewritten: portions (the engine interface `PVW32DLL.h`) written by Jan Patera, his engine not included; copyright line kept (`lang.rc` About box) |
+| SHOULD 1 | CHANGELOG "names every third-party part the packages contain" overclaims | reworded to "names the third-party parts the audit of this release found", the new files and both decision items named |
+| SHOULD 2 | a reference wrapped right after a folder's backslash escapes the check | the check joins a line ending in `\` with the next before scanning (test `test_reference_wrapped_after_folder_separator`) |
+| SHOULD 3 | Apache-2.0 section 4(d): NOTICE files of the 24 Apache grammars' upstream projects | probed NOTICE / NOTICE.txt / NOTICE.md at each pinned revision (2026-12-07): three have one (actionscript-3 - Bowler Hat LLC, kdl - Kat Marchán, smithy - Amazon); stored verbatim in `manual-licence-texts.json` (`apache_notices`), appended to their blocks; the generator refuses a stored NOTICE for an asset not shipped |
+| NOTE 1 | M1 said the core links the WebView2 loader | corrected: mdview and codeview only |
+| NOTE 2 | TAR carries its own bzip2 1.0.5 (1996-2007) | the bzip2 entry names both versions and years (`bzlib_private.h` of each) |
+| NOTE 3 | TAR's `gzip/gunzip.cpp` and `src/color.cpp` unnamed | gunzip is Adler's inflate: named in the Info-ZIP entry; `color.cpp` is an algorithm sample from a Microsoft KB article (Q29240) cited by URL, no licence or notice in it - nothing to reproduce, recorded here |
+
+Checks after the fixes: `check_third_party_notices.py` `OK (236 Code Viewer assets, 22 file references)`;
+tests `Ran 22 tests ... OK`; `build_notices.py --check` `equal`; `build_vendored_notices.py --check`
+`equal`; `check_licence_files.py` `OK - 19 licence files`; encoding guard `TOTAL: 0`; `test_bin_help.py`
+OK; `.\build.cmd` and `.\build.cmd full release portable` `BUILD SUCCEEDED` (ZIP 648 files); ZIP audit
+`evidence/zip-after-review1.txt` - 20 licence files, every reference resolves (the three `src/` source
+locations as before), the ZIP's `codeview_third_party.txt` (601,768 bytes) and
+`libssh2_file_notices.txt` equal the repository's; installer probe `-Label 456b`
+`evidence/installer-licence-probe-review1.txt` - `L2 ZIP set 19, installed 19`, `SUMMARY 456b: 0 FAIL`
+(registry exported before; R1 unchanged).
