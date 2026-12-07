@@ -50,7 +50,62 @@ None contradicts a standing rule.
 
 ## Work
 
-(continued below as the work goes on)
+Every id of `research.md` is implemented as its *Decision* says, in three commits:
+
+- `c8ec9ae5` - saltests first (`src/saltests/git455_tests.inc`, a test per pure rule: gitlinks,
+  scan findings and program keys (S1, S2), global options (S3, O3, O6), lost untracked paths (D3),
+  partial refusals (D4, D8, O4), restore selection (T3), terminal merge tools (P1), error message
+  (O1), graph modes (O2), the `-z` history splitter (O5), sequencer kind (G1), pull / push targets
+  (G2-G4), remote branch from tracking (G7), panel top (H1), safe.directory values (H2), temp
+  folder names (H3), recent-list dedupe (H5)).
+- `6edbf0e2` - trust scan (S1-S5), process (P2, P5, S6 pipes), parsers (O1-O6), follow-up tabs
+  (T1-T3), Discard / Remove / Undo (D1-D10), Checkout / Stash / Pull / Push targets (G1-G8).
+- `0cbd1ba3` - merge tool (P1), forced unload (P3), unattended close (P4), background fetch (P6),
+  window-thread reads (P7), diff limits and leftovers (P8, P9), graph modes, panel spelling and
+  the recent list (H1-H6).
+
+Build after each: BUILD SUCCEEDED; saltests 647,413 checks, 0 failed (from 329,229 at the
+baseline); `check_encoding.py --strict` TOTAL 0.
+
+### Deviations from research.md (recorded, same observable result)
+
+- **P7**: most sites wait with `GcRunPumped` / `GcPumped` (`gcframe.cpp`) instead of being
+  restructured into `GcAsync`: the run goes to the worker queue and the window thread waits in
+  `MsgWaitForMultipleObjectsEx`, dispatching sent, posted, paint and timer messages but **no
+  input** (`PM_QS_*` filters), inside a `CGcModalScope` (the commands that check the modal depth
+  refuse meanwhile) - a `SendMessageTimeout` to the window answers while Git runs. Reset (lost
+  paths and the count) and the forced branch delete use `GcAsync` with a re-check of the tab
+  (`ActivateTabById`) before the question.
+- **P1**: an unset `merge.tool` is refused too (`IDS_E_NOMERGETOOL`): Git would otherwise guess
+  vimdiff, a console tool, and the step would hang the same way.
+- **P9**: the dark menu reads an item's text whole (`GcMenuItemText`, two calls of
+  `GetMenuItemInfoW`) rather than cutting it at a character - nothing is cut at all.
+- **G2**: a chosen branch that is a `refs/heads/` name of the remote while the local upstream is
+  gone falls back to the one plain `pull` command (no plan).
+- **D9**: when the index gate fails, `GcCanUndo` is false, so Edit > Undo shows the existing
+  `IDS_E_UNDO_NONE`; `GcUndoEntry` itself returns `IDS_E_UNDO_UNSAFE` for a caller that skips the
+  check.
+- **D10**: the undo of a checkout switches back to the branch by name when `refs/heads/<old>`
+  still resolves, else detaches at the old commit.
+
+### Translations (stop-rules §2.13, module gitclient)
+
+- Step 0: 15 new string ids (2022, 2025, 2026, 2029, 2030, 2037-2046); no changed English text
+  of an existing id, so no `english_fallback` keys.
+- `build.cmd` → BUILD SUCCEEDED; `build_langs.cmd --export-templates --module gitclient` → 1/1.
+- Dry run: 15 unique gaps, ~1,257 chars per language (8 languages); 0 validation failures; the
+  "discarded legacy: 64" and "duplicate accelerators: 24" counts are the module's earlier state.
+- Real merge (`--formality prefer_more --budget 22200`): DeepL characters 10,880; 0 validation
+  failures; 0 controls re-laid out (`controls widened to fit: 0`), so no layout drift.
+- Read-back of all 15 x 8 texts; pinned (`ui-overrides.json`, `_feature_455`): de 2026 / 2029 /
+  2030 (`Arbeitsbereich` = work tree instead of the module's `Staging-Bereich`; the menu item
+  `Kontextzeilen`), fr 2029 / 2030 (`pile` / `zone de transfert` instead of the module's
+  `mise en attente`), nl 2026 (the menu item left in English) and 2022 (read as removing from the
+  repository), cs / sk 2044 (`podmodul` instead of the module's `submodul`), hu 2025 and ro 2022
+  (informal imperative). The English 2026 was reworded before the merge to name the diff window's
+  real menu items (`Options > Lines of Context`).
+- Merge again with the pins: 0 gaps; `translate.slt --verify` → 306 files, round-trip
+  byte-exact; `build.cmd full` → BUILD SUCCEEDED, 198 language modules. Commit `ba2c7fcb`.
 
 ## Analyze (speckit-analyze, 2026-12-07)
 
