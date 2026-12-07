@@ -76,6 +76,21 @@
   branch is found through the remote's own fetch refspecs; when no refspec maps it back
   unambiguously the deletion is refused with a message. (autonomous run: conservative —
   refuses rather than deletes another branch)
+- Q: T1 — when the follow-up of a job of tab A comes while tab B is active, where does the
+  user see it? → A: The Git window activates tab A first (as the diff window's line actions do
+  since 449), then shows the follow-up's question or runs its job there; a follow-up whose tab
+  is gone does nothing. (autonomous run: conservative — the user sees which repository the
+  question is about; no new texts)
+- Q: P4 — does a commit message typed but not committed keep the window from closing
+  unattended? → A: No: the window writes every tab's draft to disk when it closes (feature 449,
+  `GcSaveDraft` on `WM_DESTROY` / tab close), so nothing is lost; only a write, a clone, a
+  network operation or a background fetch in progress withdraws the declaration.
+  (autonomous run: rule — the API contract: "a window with unsaved input ... MUST NOT be
+  declared"; the input is saved)
+- Q: P6 — how long does closing wait for a background fetch? → A: As long as the plug-in
+  already waits for its workers when closing (up to 10 s); a fetch still running after that is
+  ended as before (the rare case of a server that does not answer). (autonomous run:
+  conservative — a close never hangs)
 - Q: The PRIVACY.md sentence about which actions use the network (R1 F7) → A: Not part of this
   feature (a public claim, maintainer-owned): decision item `git-client-privacy-network-actions`.
   Nothing in this feature adds network communication. (autonomous run: rule — stop-rules §1)
@@ -241,8 +256,9 @@ recent list holds one entry per path.
 - A submodule whose `.git` file points outside the parent: its real Git folder is scanned.
 - A repository with 300 submodules: the scan reports the cap as a finding (Open Safely).
 - Undo after an operation that ran while another Git process held `index.lock`: refused.
-- A follow-up whose tab was closed meanwhile: nothing runs; the stash it would have popped is
-  named in a message.
+- A follow-up whose tab was closed meanwhile: nothing runs (a tab with a running job cannot be
+  closed, so only the question's own modal loop could let it go; the stash stays in the list,
+  as for any stash).
 - A diff larger than the in-memory limit: the "too large" notice, without reading it whole.
 - Git older than the security releases of 2024-05 (no `GIT_NO_LAZY_FETCH`): reads still never
   fetch, because every transport is forbidden for reads explicitly.
@@ -303,7 +319,7 @@ recent list holds one entry per path.
 **Wrong target**
 
 - **FR-T1**: Every job MUST run in the tab it was made for; a follow-up MUST target its tab by
-  id and MUST do nothing (with a message when it would have restored a stash) when that tab is
+  id, activate that tab before it asks or runs anything, and MUST do nothing when that tab is
   gone.
 - **FR-T2**: Diff windows MUST refuse stage / unstage / discard actions while any Git Client
   modal question, menu or dialog of the same thread is open; a command that asked a question
@@ -323,7 +339,8 @@ recent list holds one entry per path.
   while nothing would be lost (no write, clone, background fetch or unsaved draft) and withdraw
   that otherwise; a running read MUST NOT refuse an unattended close.
 - **FR-P5**: A command that ended normally MUST NOT kill the processes it left running.
-- **FR-P6**: Closing or unloading MUST NOT kill a running background fetch; it waits for it.
+- **FR-P6**: Closing or unloading MUST NOT kill a running background fetch at once; it waits
+  for it as long as for the other workers (up to 10 s).
 - **FR-P7**: Git runs that can take long MUST NOT run on the Git window's thread (the autostash
   check, `--contains`, `rev-list --count`, `config --list`, the ownership dialog's discovery and
   its `safe.directory` write).
