@@ -7,7 +7,7 @@ area: build-release
 source: review:441
 who: agent
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-07
 verified: -
 effort: S
 feature: -
@@ -46,6 +46,11 @@ ZIP), or the notice names the shipped text instead; the Apache License 2.0 text 
 under it are shipped. The installer and the ZIP stay equal (`check_licence_files.py`), `PRIVACY.md`
 *Installing and uninstalling* stays true (it names `LICENSE.txt` and the `doc` folder).
 
+## Decisions
+
+- Scope: the whole third-party notice (`doc/third_party.txt`) and the licence texts of both packages (installer and portable ZIP) must satisfy the licence of every third-party part the default build ships - not only the three texts named in *Problem*. Whatever a licence requires of a binary distribution (its licence text, the copyright lines, NOTICE files, a source offer such as MPL-2.0's) is shipped in both packages; entries for parts that are no longer shipped are corrected or removed - the maintainer wants the packages licence- and legally correct before 0.5.0 (2026-12-07)
+- The item is closed only after a complete re-check of the finished change (both packages built and inspected) and an independent review - maintainer (2026-12-07)
+
 ## Notes
 
 - Not verified: whether the Code Viewer's `licence-manifest.json` must itself ship or whether the Apache
@@ -58,3 +63,6 @@ under it are shipped. The installer and the ZIP stay equal (`check_licence_files
 
 - 2026-12-01 — created (source review:441)
 - 2026-12-01 — moved to Next position 1
+- 2026-12-07 — added to Decisions
+- 2026-12-07 — maintainer decision 2026-12-07: whole notice licence-correct for everything shipped; close after full re-check and review
+- 2026-12-07 — moved to Next position 1
