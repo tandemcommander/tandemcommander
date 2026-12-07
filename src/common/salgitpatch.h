@@ -574,8 +574,15 @@ inline std::string SalGitBuildPartialPatch(const CSalGitDiff& d, const CSalGitLi
                 anySel = true;
         if (!anySel)
             continue;
-        std::string lines;
-        int oldCount = 0, newCount = 0;
+        // the hunk's lines as emitted, with "no newline at the end" per side: an original line's
+        // marker belongs to the side(s) it was the last line of
+        struct CEmit
+        {
+            char Op;
+            const std::string* Bytes;
+            bool OldNoEol, NewNoEol;
+        };
+        std::vector<CEmit> em;
         for (size_t i = 0; i < hk.Lines.size(); i++)
         {
             const CSalGitDiffLine& l = hk.Lines[i];
@@ -590,20 +597,60 @@ inline std::string SalGitBuildPartialPatch(const CSalGitDiff& d, const CSalGitLi
                 }
                 op = ' ';
             }
+            // a line made context keeps its own side's newline state on both sides
+            bool noEol = l.NoNewlineAtEnd;
+            em.push_back({op, &l.Bytes, noEol && op != '+', noEol && op != '-'});
+        }
+        // review round 4 (C-F1): a side's line without a newline must be that side's last line in
+        // the emitted hunk - a line made context (or a selected line) followed by more lines of the
+        // same side got the marker and `git apply` joined it with the next line ("b" + "B" = "bB",
+        // in the index or, for Discard, in the user's file); such a line gets its newline
+        int lastOld = -1, lastNew = -1;
+        for (int k = 0; k < (int)em.size(); k++)
+        {
+            if (em[k].Op != '+')
+                lastOld = k;
+            if (em[k].Op != '-')
+                lastNew = k;
+        }
+        std::string lines;
+        int oldCount = 0, newCount = 0;
+        auto put = [&](char op, const std::string& bytes, bool marker)
+        {
             lines.push_back(op);
-            lines.append(l.Bytes);
+            lines.append(bytes);
             lines.push_back('\n');
-            if (l.NoNewlineAtEnd)
+            if (marker)
                 lines.append("\\ No newline at end of file\n");
-            if (op == ' ')
+        };
+        for (int k = 0; k < (int)em.size(); k++)
+        {
+            const CEmit& e = em[k];
+            bool oldNo = e.OldNoEol && k == lastOld && e.Op != '+';
+            bool newNo = e.NewNoEol && k == lastNew && e.Op != '-';
+            if (e.Op == ' ')
             {
                 oldCount++;
                 newCount++;
+                if (oldNo == newNo)
+                    put(' ', *e.Bytes, oldNo);
+                else
+                {
+                    // the newline differs between the sides: the line as a removal and an addition
+                    put('-', *e.Bytes, oldNo);
+                    put('+', *e.Bytes, newNo);
+                }
             }
-            else if (op == '-')
+            else if (e.Op == '-')
+            {
                 oldCount++;
+                put('-', *e.Bytes, oldNo);
+            }
             else
+            {
                 newCount++;
+                put('+', *e.Bytes, newNo);
+            }
         }
         int oldStart, newStart;
         if (!reverse)

@@ -60,6 +60,31 @@ inline bool SalGitIsAbsoluteWindowsPath(const std::wstring& p)
     return false;
 }
 
+// review round 4 of the Git Client (F-F1): the folder above a tab's top level, where Git's
+// discovery stops (GIT_CEILING_DIRECTORIES) - without it a tab whose `.git` was removed (or moved)
+// while it was open ran every command in the repository above it (the user profile is often one):
+// Commit with stage-all committed that repository's files, its programs ran without a trust
+// question. "" for a drive or share root (nothing above it) and for a name that is not absolute.
+inline std::wstring SalGitCeilingOf(const std::wstring& top)
+{
+    if (!SalGitIsAbsoluteWindowsPath(top))
+        return std::wstring();
+    std::wstring t = top;
+    while (t.size() > 3 && t.back() == L'\\')
+        t.pop_back();
+    std::wstring up = SalGitParentFolder(t);
+    if (up.empty() || up == t)
+        return std::wstring();
+    if (up.size() >= 2 && up[0] == L'\\' && up[1] == L'\\')
+    {
+        // a UNC name: "\\server\share" is the root, "\\server" (or "\\?\") no folder
+        size_t a = up.find(L'\\', 2);
+        if (a == std::wstring::npos || (up.compare(0, 4, L"\\\\?\\") == 0 && up.find(L'\\', a + 1) == std::wstring::npos))
+            return std::wstring();
+    }
+    return up;
+}
+
 // 'focusedDir' (optional): the focused item when it is a folder (not ".."); FR-008: used only when
 // 'panelFolderInRepo' is false and the focused folder itself is a repository (decided by Git later:
 // the caller passes the candidate; this rule returns the order to try).
