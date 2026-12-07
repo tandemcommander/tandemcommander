@@ -44,6 +44,15 @@ severity 1-3 findings unfixed (by the rule, low findings go to the Inbox):
    `TipRow` / `TipText`.
 6. **Commit box cleared (sev 2).** A commit clears the message box even when the user edited it
    while the commit ran.
+7. **History selection with the worktree row after a reload (sev 3, final verification of round 4).**
+   `SelOids` never records that the "Uncommitted changes" row was selected, so a reload cannot
+   rebuild such a selection: (a) focus on the worktree row with commits selected - `LoadHistory`
+   keeps the focus but `CGcList::Reset` (one row while the commits are cleared) drops the commit
+   rows, nothing calls `SelectCommits`, the details still compare the worktree with the commit;
+   (b) focus on a commit with the worktree row selected - the restore brings back only the commits,
+   the details still show "worktree vs commit"; (c) Ctrl+Up / Down during the load moves the focus
+   without changing `FocusOid`, so the final restore (guarded by "focus still on the focused
+   commit", `ff6e44bd`) never completes a selection cut by streaming.
 
 ## Evidence
 
@@ -61,6 +70,9 @@ At `7b05b1f0` (and the round 4 commit after it):
   `gcdialogs.cpp` ownership dialog `Validate` (`GcPumped`), `gcframe.cpp` close posts `IDCANCEL`.
 - 5: `src/plugins/gitclient/gcwidgets.cpp` `CGcTabs::Relayout`, `CGcBand::Relayout`, `CGcList::Reset`.
 - 6: reviewer B's note; `gccommands.cpp` commit completion.
+- 7: `src/plugins/gitclient/gcframe.cpp` `GcRestoreHistoryFocus`, `CGcFrame::LoadHistory`,
+  `CGcFrame::SelectCommits`; `gcwidgets.cpp` `CGcList::Reset`, `CGcList::MoveFocus` (Ctrl moves the
+  focus only). By code reading at `ff6e44bd` (fix-log *Review round 4*, final verification).
 
 All by code reading except 1 (config case measured with git 2.51.1).
 
@@ -75,6 +87,10 @@ All by code reading except 1 (config case measured with git 2.51.1).
 4. The dialog ignores a button result after it was ended by `IDCANCEL`.
 5. Excess tools are deleted (`TTM_DELTOOL`); `Reset` clears the list's tip.
 6. The box is cleared only when its text is still the committed message.
+7. `SelectCommits` records whether the worktree row is in the selection (`SelWorktree`); the
+   restore rebuilds `{0} + commits` from it and calls `SelectCommits` when anything is missing; a
+   per-tab "restore pending" flag (set while streaming, cleared by a real selection change)
+   replaces the focus-position guard.
 
 ## Notes
 
@@ -85,3 +101,4 @@ they can be fixed one by one. The round 4 fixes themselves are in
 ## Log
 
 - 2026-12-07 — created (source review:455)
+- 2026-12-07 — extended: part 7, History selection with the worktree row after a reload (final verification of round 4)
