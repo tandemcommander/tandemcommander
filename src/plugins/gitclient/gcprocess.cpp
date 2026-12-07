@@ -6,6 +6,8 @@
 #include "precomp.h"
 #include "gcprocess.h"
 #include "../../common/salgitparse.h"
+#include "../../common/salgitrules.h"
+#include "../../common/salgitprogress.h"
 
 #include <thread>
 
@@ -25,6 +27,57 @@ std::wstring GcGetGitExe()
     std::wstring p = GcGitExePath;
     ReleaseSRWLockShared(&GcGitExeLock);
     return p;
+}
+
+// ---------------------------------------------------------------------------
+// every running Git job of the process (455 P3): a forced unload of the plug-in ends them
+
+static SRWLOCK GcJobsLock = SRWLOCK_INIT;
+static std::vector<HANDLE> GcJobs; // duplicates, owned here
+
+static HANDLE GcJobRegister(HANDLE job)
+{
+    HANDLE dup = NULL;
+    if (job == NULL || !DuplicateHandle(GetCurrentProcess(), job, GetCurrentProcess(), &dup, 0, FALSE, DUPLICATE_SAME_ACCESS))
+        return NULL;
+    AcquireSRWLockExclusive(&GcJobsLock);
+    GcJobs.push_back(dup);
+    ReleaseSRWLockExclusive(&GcJobsLock);
+    return dup;
+}
+
+static void GcJobUnregister(HANDLE dup)
+{
+    if (dup == NULL)
+        return;
+    AcquireSRWLockExclusive(&GcJobsLock);
+    for (size_t i = 0; i < GcJobs.size(); i++)
+        if (GcJobs[i] == dup)
+        {
+            GcJobs.erase(GcJobs.begin() + i);
+            break;
+        }
+    ReleaseSRWLockExclusive(&GcJobsLock);
+    CloseHandle(dup);
+}
+
+int GcTerminateAllRuns()
+{
+    AcquireSRWLockShared(&GcJobsLock);
+    int n = 0;
+    for (HANDLE j : GcJobs)
+        if (TerminateJobObject(j, 1))
+            n++;
+    ReleaseSRWLockShared(&GcJobsLock);
+    return n;
+}
+
+int GcRunningRuns()
+{
+    AcquireSRWLockShared(&GcJobsLock);
+    int n = (int)GcJobs.size();
+    ReleaseSRWLockShared(&GcJobsLock);
+    return n;
 }
 
 // ---------------------------------------------------------------------------
@@ -99,26 +152,12 @@ void CGcCommandLog::Clear()
 // command line and environment
 
 // global options of every command (contracts/git-invocation.md; "-c diff.external=" is left out:
-// an empty value would make Git run an empty external diff - diffs pass --no-ext-diff instead)
+// an empty value would make Git run an empty external diff - diffs pass --no-ext-diff instead);
+// the "-c" values come from SalGitGlobalConfigArgs (455 O3, O6: UTF-8 commit / log encoding,
+// the a/ b/ prefixes the patch rules expect)
 static const WCHAR* GcGlobalOptions[] = {
     L"--no-pager",
     L"--literal-pathspecs",
-    L"-c",
-    L"color.ui=false",
-    L"-c",
-    L"core.quotePath=false",
-    L"-c",
-    L"log.showSignature=false",
-    L"-c",
-    L"diff.noprefix=false",
-    L"-c",
-    L"diff.mnemonicPrefix=false",
-    L"-c",
-    L"core.pager=cat",
-    L"-c",
-    L"advice.detachedHead=false",
-    L"-c",
-    L"gc.autoDetach=false",
 };
 
 static std::vector<std::wstring> GcFullArgs(const CGcRun& run)
@@ -126,12 +165,19 @@ static std::vector<std::wstring> GcFullArgs(const CGcRun& run)
     std::vector<std::wstring> a;
     for (const WCHAR* o : GcGlobalOptions)
         a.push_back(o);
+    for (const std::string& v : SalGitGlobalConfigArgs())
+    {
+        a.push_back(L"-c");
+        a.push_back(GcW(v));
+    }
     if (run.Untrusted)
     {
         a.push_back(L"-c");
         a.push_back(L"core.fsmonitor=false");
         a.push_back(L"-c");
         a.push_back(L"core.hooksPath=NUL"); // no hook of an untrusted repository runs
+        a.push_back(L"-c");
+        a.push_back(L"protocol.ext.allow=never"); // 455 S2: no "ext::" transport of its addresses
         for (const std::wstring& v : run.Neutralize)
         {
             a.push_back(L"-c");
@@ -141,9 +187,13 @@ static std::vector<std::wstring> GcFullArgs(const CGcRun& run)
     if (run.Class == gccRead)
     {
         // a read never goes to the network: no lazy fetch of a partial clone through a transport
-        // the repository names (review:449)
-        a.push_back(L"-c");
-        a.push_back(L"protocol.allow=never");
+        // the repository names (review:449); 455 S3: every transport by name too - a specific
+        // "protocol.<x>.allow" of the repository wins over the generic key
+        for (const std::string& v : SalGitReadGuardArgs({}))
+        {
+            a.push_back(L"-c");
+            a.push_back(GcW(v));
+        }
     }
     if (!run.SafeDirectory.empty())
     {
@@ -260,25 +310,10 @@ std::wstring CGcResult::Message() const
             LocalFree(buf);
         return m;
     }
-    std::string m = !Err.empty() ? Err : Out;
-    // the progress noise of network commands is not part of the message
-    std::string clean;
-    size_t p = 0;
-    while (p < m.size())
-    {
-        size_t e = m.find_first_of("\r\n", p);
-        std::string line = m.substr(p, e == std::string::npos ? std::string::npos : e - p);
-        CSalGitProgress pr = SalGitParseProgress(line);
-        if (!pr.Valid && !line.empty())
-            clean += line + "\n";
-        if (e == std::string::npos)
-            break;
-        p = e + 1;
-    }
-    while (!clean.empty() && clean.back() == '\n')
-        clean.pop_back();
-    if (clean.size() > 64 * 1024)
-        clean.resize(64 * 1024);
+    // 455 O1: every line Git printed but progress (449 dropped any line with ": " - "fatal: ...")
+    std::string clean = SalGitErrorMessage(!Err.empty() ? Err : Out);
+    if (clean.empty() && !Err.empty())
+        clean = SalGitErrorMessage(Out);
     return GcW(SalGitRedact(clean));
 }
 
@@ -295,7 +330,7 @@ static void GcCloseH(HANDLE& h)
 CGcResult GcRun(const CGcRun& run)
 {
     CGcResult r;
-    std::wstring exe = GcGetGitExe();
+    std::wstring exe = !run.Exe.empty() ? run.Exe : GcGetGitExe(); // 455 P9: a candidate runs as itself
     DWORD start = GetTickCount();
     if (exe.empty())
     {
@@ -314,7 +349,11 @@ CGcResult GcRun(const CGcRun& run)
     cmdBuf.push_back(0);
     std::vector<WCHAR> env = GcEnvironment(run);
 
-    SECURITY_ATTRIBUTES sa = {sizeof(sa), NULL, TRUE};
+    // 455 S6: the pipes are created non-inheritable; the child's three ends become inheritable
+    // only around CreateProcessW, which passes exactly them (PROC_THREAD_ATTRIBUTE_HANDLE_LIST) -
+    // a process another thread starts meanwhile never gets a run's pipe, and without the list
+    // nothing is started (it would inherit every inheritable handle of the program)
+    SECURITY_ATTRIBUTES sa = {sizeof(sa), NULL, FALSE};
     HANDLE outRead = NULL, outWrite = NULL, errRead = NULL, errWrite = NULL, inRead = NULL, inWrite = NULL;
     if (!CreatePipe(&outRead, &outWrite, &sa, 64 * 1024) || !CreatePipe(&errRead, &errWrite, &sa, 16 * 1024) ||
         !CreatePipe(&inRead, &inWrite, &sa, 64 * 1024))
@@ -323,18 +362,23 @@ CGcResult GcRun(const CGcRun& run)
         GcCloseH(outRead), GcCloseH(outWrite), GcCloseH(errRead), GcCloseH(errWrite), GcCloseH(inRead), GcCloseH(inWrite);
         return r;
     }
-    SetHandleInformation(outRead, HANDLE_FLAG_INHERIT, 0);
-    SetHandleInformation(errRead, HANDLE_FLAG_INHERIT, 0);
-    SetHandleInformation(inWrite, HANDLE_FLAG_INHERIT, 0);
 
-    // only the three pipe ends are inherited (another thread may be starting a process too)
     HANDLE inherit[3] = {inRead, outWrite, errWrite};
     SIZE_T attrSize = 0;
     InitializeProcThreadAttributeList(NULL, 1, 0, &attrSize);
     std::vector<BYTE> attrBuf(attrSize);
     LPPROC_THREAD_ATTRIBUTE_LIST attrs = (LPPROC_THREAD_ATTRIBUTE_LIST)attrBuf.data();
-    BOOL attrsOk = InitializeProcThreadAttributeList(attrs, 1, 0, &attrSize) &&
+    BOOL attrsInit = attrSize > 0 && InitializeProcThreadAttributeList(attrs, 1, 0, &attrSize);
+    BOOL attrsOk = attrsInit &&
                    UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherit, sizeof(inherit), NULL, NULL);
+    if (!attrsOk)
+    {
+        r.StartError = GetLastError() != 0 ? GetLastError() : ERROR_NOT_SUPPORTED;
+        if (attrsInit)
+            DeleteProcThreadAttributeList(attrs);
+        GcCloseH(outRead), GcCloseH(outWrite), GcCloseH(errRead), GcCloseH(errWrite), GcCloseH(inRead), GcCloseH(inWrite);
+        return r;
+    }
 
     STARTUPINFOEXW si;
     memset(&si, 0, sizeof(si));
@@ -344,7 +388,7 @@ CGcResult GcRun(const CGcRun& run)
     si.StartupInfo.hStdInput = inRead;
     si.StartupInfo.hStdOutput = outWrite;
     si.StartupInfo.hStdError = errWrite;
-    si.lpAttributeList = attrsOk ? attrs : NULL;
+    si.lpAttributeList = attrs;
 
     HANDLE job = CreateJobObjectW(NULL, NULL);
     if (job != NULL)
@@ -357,13 +401,14 @@ CGcResult GcRun(const CGcRun& run)
 
     PROCESS_INFORMATION pi;
     memset(&pi, 0, sizeof(pi));
-    DWORD flags = CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | (attrsOk ? EXTENDED_STARTUPINFO_PRESENT : 0);
+    DWORD flags = CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT;
+    for (HANDLE h : inherit)
+        SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
     BOOL started = CreateProcessW(exe.c_str(), cmdBuf.data(), NULL, NULL, TRUE, flags, env.data(), NULL,
                                   (STARTUPINFOW*)&si, &pi);
     if (!started)
         r.StartError = GetLastError();
-    if (attrsOk)
-        DeleteProcThreadAttributeList(attrs);
+    DeleteProcThreadAttributeList(attrs);
     GcCloseH(inRead);
     GcCloseH(outWrite);
     GcCloseH(errWrite);
@@ -374,9 +419,11 @@ CGcResult GcRun(const CGcRun& run)
             CloseHandle(job);
         return r;
     }
+    HANDLE jobReg = NULL;
     if (job != NULL)
     {
         AssignProcessToJobObject(job, pi.hProcess);
+        jobReg = GcJobRegister(job);
         if (run.Watch)
             run.Watch->Set(job);
     }
@@ -384,6 +431,9 @@ CGcResult GcRun(const CGcRun& run)
     CloseHandle(pi.hThread);
     r.Started = true;
 
+    // the readers and the writer end when their pipe closes; a process the run started and left
+    // behind (a hook's background program) may hold the pipe open: 455 P2 - see the end
+    std::atomic<bool> inDone{false}, errDone{false}, outDone{false};
     // stdin
     std::thread inThread([&]()
                          {
@@ -400,7 +450,8 @@ CGcResult GcRun(const CGcRun& run)
                 left -= w;
             }
         }
-        GcCloseH(inWrite); });
+        GcCloseH(inWrite);
+        inDone = true; });
     // the time of the last output (the read watchdog)
     std::atomic<DWORD> lastOut{GetTickCount()};
     // stderr
@@ -408,7 +459,14 @@ CGcResult GcRun(const CGcRun& run)
     std::thread errThread([&]()
                           {
         char buf[4096];
-        std::string pending;
+        CSalGitLineBuffer lines(64 * 1024); // 455 P9: a line without an end never grows past 64 KiB
+        auto onLine = [&](const std::string& line, bool cr)
+        {
+            if (run.OnOutput)
+                run.OnOutput(line, cr, true);
+            if (run.OnProgress && !line.empty())
+                run.OnProgress(line);
+        };
         for (;;)
         {
             DWORD n = 0;
@@ -418,28 +476,16 @@ CGcResult GcRun(const CGcRun& run)
             if (errAll.size() < 1024 * 1024)
                 errAll.append(buf, (std::min)((size_t)n, 1024 * 1024 - errAll.size()));
             if (run.OnProgress || run.OnOutput)
-            {
-                pending.append(buf, n);
-                size_t p;
-                while ((p = pending.find_first_of("\r\n")) != std::string::npos)
-                {
-                    std::string line = pending.substr(0, p);
-                    bool cr = pending[p] == '\r';
-                    pending.erase(0, p + 1);
-                    if (run.OnOutput)
-                        run.OnOutput(line, cr, true);
-                    if (run.OnProgress && !line.empty())
-                        run.OnProgress(line);
-                }
-            }
+                lines.Feed(buf, n, onLine);
         }
-        if (!pending.empty())
+        if (!lines.Rest().empty())
         {
             if (run.OnOutput)
-                run.OnOutput(pending, false, true);
+                run.OnOutput(lines.Rest(), false, true);
             if (run.OnProgress)
-                run.OnProgress(pending);
-        } });
+                run.OnProgress(lines.Rest());
+        }
+        errDone = true; });
     // cancel watcher
     HANDLE doneEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
     std::atomic<bool> cancelled{false};
@@ -475,8 +521,9 @@ CGcResult GcRun(const CGcRun& run)
             else
                 TerminateProcess(pi.hProcess, 1);
         } });
-    // stdout on this thread
-    {
+    // stdout (455 P2: on its own thread - the end of the process decides, not the end of the pipe)
+    std::thread outThread([&]()
+                          {
         char* buf = (char*)malloc(65536);
         std::string pending; // OnOutput: the part after the last line end
         for (; buf != NULL;)
@@ -515,10 +562,27 @@ CGcResult GcRun(const CGcRun& run)
         free(buf);
         if (run.OnOutput && !pending.empty())
             run.OnOutput(pending, false, false);
-    }
+        outDone = true; });
     WaitForSingleObject(pi.hProcess, INFINITE);
+    // 455 P2: Git has ended; what it wrote is in the pipes and read within moments. A reader still
+    // blocked after 2 s waits for a program Git left behind (a hook's background process holding
+    // the handles) - its read is cancelled, the run ends
+    {
+        DWORD t0 = GetTickCount();
+        while (!(outDone && errDone && inDone) && GetTickCount() - t0 < 2000)
+            Sleep(10);
+        std::thread* ts[3] = {&outThread, &errThread, &inThread};
+        std::atomic<bool>* ds[3] = {&outDone, &errDone, &inDone};
+        for (int i = 0; i < 3; i++)
+            while (!*ds[i])
+            {
+                CancelSynchronousIo((HANDLE)ts[i]->native_handle());
+                Sleep(10); // (the thread may not be inside ReadFile / WriteFile yet)
+            }
+    }
     SetEvent(doneEvent);
     cancelThread.join();
+    outThread.join();
     errThread.join();
     inThread.join();
     DWORD code = 1;
@@ -530,10 +594,23 @@ CGcResult GcRun(const CGcRun& run)
     CloseHandle(doneEvent);
     GcCloseH(outRead);
     GcCloseH(errRead);
+    GcCloseH(inWrite);
     if (run.Watch)
         run.Watch->Set(NULL);
+    GcJobUnregister(jobReg);
     if (job != NULL)
+    {
+        if (!cancelled)
+        {
+            // 455 P5: Git ended by itself - a program it started on purpose to outlive it (a
+            // hook's detached process, Git's own maintenance) is not killed with the job handle;
+            // a cancelled run took its processes along above
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION li;
+            memset(&li, 0, sizeof(li));
+            SetInformationJobObject(job, JobObjectExtendedLimitInformation, &li, sizeof(li));
+        }
         CloseHandle(job);
+    }
     r.Ms = GetTickCount() - start;
 
     if (run.Log != nullptr)

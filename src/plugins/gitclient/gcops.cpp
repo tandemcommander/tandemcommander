@@ -22,6 +22,11 @@ static void GcSnapshotEnv(CGcRun* run)
 std::string GcWriteIndexTree(const CGcRepoCtx& ctx)
 {
     CGcResult r = GcRun(ctx.Make({L"write-tree"}));
+    if (!r.Ok() && r.Err.find("index.lock") != std::string::npos)
+    {
+        Sleep(200); // 455 D9: another Git process holds the index for a moment - once more
+        r = GcRun(ctx.Make({L"write-tree"}));
+    }
     return r.Ok() ? SalGitTrimEol(r.Out) : std::string();
 }
 
@@ -346,16 +351,22 @@ std::vector<std::string> GcPathsLostByReset(const CGcRepoCtx& ctx, const std::st
     if (!target.empty())
     {
         // an untracked file the target has is overwritten by the reset
+        // 455 D3: so is one where the target has a folder, and the files of a folder where the
+        // target has a file
         CGcResult o = GcRun(ctx.Make({L"ls-files", L"--others", L"-z"}));
-        std::set<std::string> others;
+        std::vector<std::string> others;
         for (const std::string& p : SalGitSplit(o.Out, '\0'))
             if (!p.empty())
-                others.insert(p);
+                others.push_back(p);
         if (!others.empty())
         {
             CGcResult t = GcRun(ctx.Make({L"ls-tree", L"-r", L"-z", L"--name-only", L"--full-tree", GcW(target)}));
+            std::vector<std::string> targetPaths;
             for (const std::string& p : SalGitSplit(t.Out, '\0'))
-                if (others.count(p) != 0 && seen.insert(p).second)
+                if (!p.empty())
+                    targetPaths.push_back(p);
+            for (const std::string& p : SalGitResetLostUntracked(others, targetPaths))
+                if (seen.insert(p).second)
                     paths.push_back(p);
         }
     }
@@ -441,7 +452,8 @@ static bool GcStepHasHook(const CGcRepoCtx& ctx, CSalGitStepKind kind)
 
 bool GcRunJob(CGcFrame* f, CGcJob job)
 {
-    CGcTabRepo* repo = f->Repo();
+    // 455 T1: a follow-up runs in the tab it was asked for, never in whichever tab is active now
+    CGcTabRepo* repo = job.TabId != 0 ? f->TabById(job.TabId) : f->Repo();
     if (repo == nullptr)
         return false;
     // the run's steps (451, contracts/git-steps.md): one row per step of the job
@@ -832,6 +844,10 @@ bool GcCanUndo(CGcTabRepo* repo, std::wstring* name)
     int id = GcOpNameId(repo->LastOp.Op);
     if (id == 0)
         return false;
+    // 455 D9: an operation on the index whose trees could not be recorded (index.lock held) is
+    // not undone - an undo without the "before" tree would fail open
+    if (!SalGitUndoIndexGate(repo->LastOp.Op, repo->LastOp.IndexBefore, repo->LastOp.IndexAfter))
+        return false;
     if (name != nullptr)
         *name = GcStr(id);
     return true;
@@ -921,6 +937,8 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
     auto run = [&](std::initializer_list<std::wstring> args)
     { return runV(std::vector<std::wstring>(args)); };
     const std::string& op = e.Op;
+    if (!SalGitUndoIndexGate(op, e.IndexBefore, e.IndexAfter))
+        return GcStr(IDS_E_UNDO_UNSAFE); // 455 D9: never fail open
     // the reset's mode is the first word of its summary (an older entry has none: --keep)
     std::string mode = op == "reset" ? e.Summary.substr(0, e.Summary.find(' ')) : std::string();
     bool fileSnapshot = !e.Snapshot.empty() && op != "stash-drop";
@@ -1011,7 +1029,33 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
         return std::wstring();
     };
     auto indexBack = [&]() -> std::wstring
-    { return e.IndexBefore.empty() ? std::wstring() : run({L"read-tree", GcW(e.IndexBefore)}); };
+    {
+        if (e.IndexBefore.empty())
+            return std::wstring();
+        if (e.IndexAfter.empty() || e.IndexAfter == e.IndexBefore)
+            return e.IndexAfter.empty() ? run({L"read-tree", GcW(e.IndexBefore)}) : std::wstring();
+        // 455 D6: only the paths the operation changed go back - `read-tree` rewrote every entry
+        // and lost the flags of the others (sparse checkout's skip-worktree, assume-unchanged)
+        CGcResult d = GcRun(ctx.Make({L"diff-tree", L"-r", L"-z", L"--name-only", L"--no-renames", GcW(e.IndexBefore), GcW(e.IndexAfter)}));
+        if (!d.Ok())
+            return d.Message();
+        std::string list;
+        for (const std::string& path : SalGitSplit(d.Out, '\0'))
+            if (!path.empty())
+            {
+                list += path;
+                list.push_back('\0');
+            }
+        if (list.empty())
+            return std::wstring();
+        CGcRun r = ctx.Make({L"restore", L"--no-recurse-submodules", L"--staged", L"--source=" + GcW(e.IndexBefore),
+                             L"--pathspec-from-file=-", L"--pathspec-file-nul"},
+                            gccWrite);
+        r.HasStdin = true;
+        r.Stdin = list;
+        CGcResult rr = GcRun(r);
+        return rr.Ok() ? std::wstring() : rr.Message();
+    };
 
     std::wstring err;
     if (op == "stage" || op == "unstage" || op == "stop-tracking")
@@ -1069,7 +1113,15 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
             if (!want.empty() && cur != want)
                 return changed();
             if (op == "checkout" || op == "branch-create")
-                err = run({L"checkout", L"--end-of-options", GcW(oldOid)}); // back to the previous branch / commit
+            {
+                // 455 D10: `checkout <x>` reads a name that is no commit as a path (restoring files);
+                // `switch` never does: a branch by name, a commit detached
+                // (the recorded old value is the branch's short name when HEAD was on a branch)
+                if (!GcRevParse(ctx, "refs/heads/" + oldOid).empty())
+                    err = run({L"switch", L"--no-guess", L"--end-of-options", GcW(oldOid)});
+                else
+                    err = run({L"switch", L"--detach", L"--end-of-options", GcW(oldOid)});
+            }
             else
                 err = moveBack(oldOid); // a commit, merge, reset ... made on a detached HEAD
             if (!err.empty())

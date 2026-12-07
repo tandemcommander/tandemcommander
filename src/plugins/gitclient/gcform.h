@@ -101,6 +101,7 @@ public:
     void Enable(int field, bool e);
     void SetValue(int field, const std::wstring& v);
     void SetChecked(int field, bool c);
+    void SetSel(int field, int sel); // 455 G4: a combo's chosen item
     void Focus(int field);
     // a message box above the dialog
     void Error(const std::wstring& text);

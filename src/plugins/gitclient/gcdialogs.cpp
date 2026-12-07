@@ -184,7 +184,25 @@ void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstri
         });
 }
 
+static std::wstring GcFindingTextAt(const CSalGitTrustFinding& fd);
+
+// 455 S1: a finding of a submodule names the submodule; the scan's own markers say what it could
+// not look at (fail closed: they are findings too)
 std::wstring GcFindingText(const CSalGitTrustFinding& fd)
+{
+    if (fd.Key == SALGIT_SCAN_REPARSE)
+        return GcFormatStr(IDS_TR_REPARSE, GcW(fd.Value).c_str());
+    if (fd.Key == SALGIT_SCAN_INCOMPLETE)
+        return GcStr(IDS_TR_INCOMPLETE);
+    if (fd.Key == SALGIT_SCAN_UNRESOLVED)
+        return GcFormatStr(IDS_TR_UNRESOLVED, GcW(fd.Where.empty() ? fd.Value : fd.Where).c_str());
+    std::wstring t = GcFindingTextAt(fd);
+    if (!fd.Where.empty())
+        t = GcFormatStr(IDS_TR_INSUBMODULE, GcW(fd.Where).c_str(), t.c_str());
+    return t;
+}
+
+static std::wstring GcFindingTextAt(const CSalGitTrustFinding& fd)
 {
     std::string k = SalGitLower(fd.Key);
     std::wstring v = GcW(fd.Value);
@@ -767,6 +785,37 @@ int GcResetDialog(CGcFrame* f, const std::wstring& branch, const std::wstring& t
     return 1;
 }
 
+// 455 G4: where a push of 'branch' goes by default - where Git pushes it (pushRemote /
+// pushDefault / push.default), else its upstream; FALSE = neither known (the caller's default stays)
+bool GcPushDefaults(CGcTabRepo* repo, const std::string& branch, std::string* remote, std::string* remoteBranch)
+{
+    const CSalGitRef* lr = repo->FindRef("refs/heads/" + branch);
+    if (lr == nullptr)
+        return false;
+    std::string rm, rb;
+    if (SalGitPushDest(branch, lr->Push, lr->PushRemote, &rm, &rb) && !rm.empty())
+    {
+        *remote = rm;
+        *remoteBranch = rb.empty() ? branch : rb;
+        return true;
+    }
+    if (lr->Upstream.compare(0, 13, "refs/remotes/") == 0)
+    {
+        std::string rest = lr->Upstream.substr(13);
+        std::string best;
+        for (const std::string& x : repo->Remotes)
+            if (rest.compare(0, x.size() + 1, x + "/") == 0 && x.size() > best.size())
+                best = x;
+        if (!best.empty())
+        {
+            *remote = best;
+            *remoteBranch = rest.substr(best.size() + 1);
+            return true;
+        }
+    }
+    return false;
+}
+
 bool GcPushDialog(CGcFrame* f, const std::string& branch, CGcPushReq* r)
 {
     CGcTabRepo* repo = f->Repo();
@@ -810,7 +859,16 @@ bool GcPushDialog(CGcFrame* f, const std::string& branch, CGcPushReq* r)
             int s = fm.Sel(loc);
             if (s >= 0 && s < (int)locals.size())
             {
-                fm.SetValue(rb, locals[s]);
+                std::string dr, db;
+                if (GcPushDefaults(repo, GcU8(locals[s]), &dr, &db))
+                {
+                    fm.SetValue(rb, GcW(db));
+                    for (size_t i = 0; i < repo->Remotes.size(); i++)
+                        if (repo->Remotes[i] == dr)
+                            fm.SetSel(rem, (int)i);
+                }
+                else
+                    fm.SetValue(rb, locals[s]);
                 const CSalGitRef* lr = repo->FindRef("refs/heads/" + GcU8(locals[s]));
                 fm.SetChecked(up, lr == nullptr || lr->Upstream.empty());
             }
@@ -886,12 +944,17 @@ bool GcPullDialog(CGcFrame* f, CGcPullReq* r)
     if (form.Show(f->HWindow) != IDOK)
         return false;
     int rs = form.Sel(rem);
-    r->Remote = rs >= 0 && rs < (int)repo->Remotes.size() ? repo->Remotes[rs] : repo->Remotes.front();
-    r->Branch = form.GetU8(br);
-    if (!r->Branch.empty() && r->Branch == upBranch && rs == remSel)
-        r->Branch.clear(); // the upstream: plain "git pull <remote>" would take another branch's config; keep the name
-    if (r->Branch.empty() && !upBranch.empty())
-        r->Branch = upBranch;
+    std::string remote = rs >= 0 && rs < (int)repo->Remotes.size() ? repo->Remotes[rs] : repo->Remotes.front();
+    std::string branch = form.GetU8(br);
+    // 455 G2, G3: the upstream (also a local one, remote ".") is pulled by Git's own `git pull`;
+    // another branch by its full name - a short one loses to a tag of the same name
+    std::string upRemote = repo->Upstream.compare(0, 11, "refs/heads/") == 0 ? std::string(".")
+                           : !upBranch.empty()                                ? r->Remote
+                                                                              : std::string();
+    std::string remoteArg = upRemote == "." && rs == remSel && branch.empty() ? std::string() : remote;
+    std::vector<std::string> target = SalGitDialogPullTarget(upRemote, upBranch, remoteArg, branch);
+    r->Remote = target.size() >= 1 ? target[0] : std::string();
+    r->Branch = target.size() >= 2 ? target[1] : std::string();
     // the radios changed only for this pull (Q049); untouched, the effective mode stays (an unset one
     // keeps "fast-forward, else ask")
     int chosen = form.Checked(mRebase) ? sgpmRebase : form.Checked(mFf) ? sgpmFastForwardOnly

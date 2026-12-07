@@ -1,0 +1,425 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// git455_tests.inc - feature 455 (the Git Client audit): saltests of the pure rules the fixes
+// added or changed (salgitrules.h, salgitparse.h, salgitprogress.h, salgitpatch.h,
+// salgitgraph.h). Each check names the audit finding it proves (spec FR-S1..FR-H6). Included by
+// saltests.cpp after the CHECK macro and git449/451/452_tests.inc.
+
+#include "salgitparse.h"
+#include "salgitgraph.h"
+#include "salgitpatch.h"
+#include "salgitrules.h"
+#include "salgitprogress.h"
+
+static bool Git455Has(const std::vector<std::string>& v, const std::string& x)
+{
+    return std::find(v.begin(), v.end(), x) != v.end();
+}
+
+// ---------------------------------------------------------------------------- US1 security
+
+static void TestGitTrust455()
+{
+    // S2: keys that make Git start a program, unknown to the 449 scan
+    CHECK(SalGitIsProgramKey("protocol.ext.allow", "always"));
+    CHECK(SalGitIsProgramKey("protocol.allow", "always"));
+    CHECK(SalGitIsProgramKey("protocol.file.allow", "user"));
+    CHECK(SalGitIsProgramKey("credential.https://example.com.helper", "!evil"));
+    CHECK(SalGitIsProgramKey("credential.helper", "store")); // (449 already)
+    CHECK(SalGitIsProgramKey("core.alternateRefsCommand", "evil"));
+    CHECK(SalGitIsProgramKey("gpg.ssh.defaultKeyCommand", "evil"));
+    CHECK(SalGitIsProgramKey("lfs.customtransfer.x.path", "evil.exe"));
+    CHECK(SalGitIsProgramKey("lfs.extension.x.clean", "evil %f"));
+    CHECK(SalGitIsProgramKey("lfs.extension.x.smudge", "evil %f"));
+    CHECK(SalGitIsProgramKey("submodule.s.update", "!evil"));
+    CHECK(SalGitIsProgramKey("submodule.s.update", "  !evil"));
+    CHECK(!SalGitIsProgramKey("submodule.s.update", "checkout"));
+    CHECK(!SalGitIsProgramKey("submodule.s.url", "https://example.com/s.git"));
+    CHECK(SalGitIsProgramKey("trailer.sign.command", "evil"));
+    CHECK(SalGitIsProgramKey("trailer.sign.cmd", "evil"));
+    CHECK(!SalGitIsProgramKey("trailer.sign.key", "Signed-off-by"));
+    CHECK(SalGitIsProgramKey("remote.origin.url", "ext::sh -c evil"));
+    CHECK(SalGitIsProgramKey("remote.origin.pushurl", "EXT::sh -c evil"));
+    CHECK(!SalGitIsProgramKey("remote.origin.url", "https://example.com/r.git"));
+    CHECK(SalGitIsProgramKey("url.ext::sh -c evil.insteadOf", "https://example.com/"));
+    CHECK(SalGitIsProgramKey("url.ext::sh -c evil.pushInsteadOf", "https://example.com/"));
+    CHECK(!SalGitIsProgramKey("url.https://mirror.example/.insteadOf", "https://example.com/"));
+    CHECK(!SalGitIsProgramKey("user.name", "x"));
+
+    // S2: neutralizing values - a transport permission becomes "never", an update command "none",
+    // a URL is left alone (protocol.ext.allow=never stops it), the rest is emptied
+    std::vector<CSalGitTrustFinding> f = {{"protocol.ext.allow", "always", ""},
+                                          {"protocol.allow", "always", ""},
+                                          {"credential.https://h.helper", "!x", ""},
+                                          {"submodule.s.update", "!x", ""},
+                                          {"remote.origin.url", "ext::x", ""},
+                                          {"url.ext::x.insteadOf", "https://h/", ""},
+                                          {SALGIT_SCAN_REPARSE, "C:\\r\\.git\\modules\\x", ""},
+                                          {"core.fsmonitor", "x", "sub"}};
+    std::vector<std::string> n = SalGitNeutralizeArgs(f);
+    CHECK(Git455Has(n, "protocol.ext.allow=never") && Git455Has(n, "protocol.allow=never"));
+    CHECK(!Git455Has(n, "protocol.ext.allow=") && !Git455Has(n, "protocol.allow="));
+    CHECK(Git455Has(n, "credential.https://h.helper="));
+    CHECK(Git455Has(n, "submodule.s.update=none"));
+    CHECK(Git455Has(n, "core.fsmonitor=")); // a submodule's finding is neutralized by its key (S1)
+    for (const std::string& v : n)
+        CHECK(v.compare(0, 7, "remote.") != 0 && v.compare(0, 4, "url.") != 0 && v.compare(0, 5, "scan:") != 0);
+
+    // S3: every read forbids every transport, also one the repository allows by name
+    std::vector<std::string> g = SalGitReadGuardArgs({{"protocol.ext.allow", "always", ""}, {"protocol.foo.allow", "always", ""}});
+    CHECK(g.size() >= 7 && g[0] == "protocol.allow=never");
+    CHECK(Git455Has(g, "protocol.file.allow=never") && Git455Has(g, "protocol.ext.allow=never") &&
+          Git455Has(g, "protocol.git.allow=never") && Git455Has(g, "protocol.ssh.allow=never") &&
+          Git455Has(g, "protocol.http.allow=never") && Git455Has(g, "protocol.https.allow=never"));
+    CHECK(Git455Has(g, "protocol.foo.allow=never"));
+    int ext = 0;
+    for (const std::string& v : g)
+        ext += SalGitLower(v) == "protocol.ext.allow=never" ? 1 : 0;
+    CHECK(ext == 1); // not twice
+
+    // S4: a hook's size and time are part of the findings - a replaced hook asks again; hooks of
+    // the repository itself hash as before (no needless question after the update)
+    std::vector<CSalGitTrustFinding> h1 = SalGitTrustFindingsAt({}, {{"post-commit", "12:01d9"}}, "");
+    std::vector<CSalGitTrustFinding> h2 = SalGitTrustFindingsAt({}, {{"post-commit", "13:01d9"}}, "");
+    std::vector<CSalGitTrustFinding> h3 = SalGitTrustFindingsAt({}, {{"post-commit", "12:01da"}}, "");
+    CHECK(h1.size() == 1 && h1[0].Key == "hook:post-commit" && h1[0].Value == "12:01d9");
+    CHECK(SalGitTrustHash(h1) != SalGitTrustHash(h2) && SalGitTrustHash(h1) != SalGitTrustHash(h3));
+    CHECK(SalGitTrustFindingsAt({}, {{"post-commit.sample", "1:1"}, {"readme", "1:1"}}, "").empty());
+    // the same finding in a submodule is another finding (S1)
+    std::vector<CSalGitTrustFinding> s1 = {{"core.fsmonitor", "x", ""}}, s2 = {{"core.fsmonitor", "x", "sub"}};
+    CHECK(SalGitTrustHash(s1) != SalGitTrustHash(s2));
+    // a finding set of 449 (no Where) keeps its hash
+    std::vector<CSalGitTrustFinding> old449 = SalGitTrustFindings({{"core.fsmonitor", "x"}}, {"pre-commit"});
+    CHECK(old449.size() == 2 && old449[1].Key == "hook:pre-commit" && old449[1].Value.empty());
+    CHECK(SalGitTrustHash(old449) == SalGitTrustHash({{"core.fsmonitor", "x", ""}, {"hook:pre-commit", "", ""}}));
+
+    // S1: the gitlinks of the index (ls-files -s -z): mode 160000 only, each path once
+    std::string o(40, 'a');
+    std::string ls = "100644 " + o + " 0\ta.txt" + std::string(1, '\0') + "160000 " + o + " 0\tsub" + std::string(1, '\0') +
+                     "160000 " + o + " 1\tconf" + std::string(1, '\0') + "160000 " + o + " 2\tconf" + std::string(1, '\0') +
+                     "160000 " + o + " 0\tdir with space/s2" + std::string(1, '\0');
+    std::vector<std::string> gl = SalGitParseGitlinks(ls);
+    CHECK(gl.size() == 3 && gl[0] == "sub" && gl[1] == "conf" && gl[2] == "dir with space/s2");
+    CHECK(SalGitParseGitlinks("").empty());
+
+    // S5: a token as the user name of an http(s) address is hidden; other schemes keep the user
+    CHECK(SalGitRedact("https://ghp_abc123@github.com/x/y.git") == "https://***@github.com/x/y.git");
+    CHECK(SalGitRedact("fatal: 'HTTPS://tok@h/r' x") == "fatal: 'HTTPS://***@h/r' x");
+    CHECK(SalGitRedact("git+https://tok@h/r") == "git+https://***@h/r");
+    CHECK(SalGitRedact("https://h/path@x") == "https://h/path@x"); // '@' after the host: not user-info
+    CHECK(SalGitRedact("ssh://git@h/r") == "ssh://git@h/r");
+    CHECK(SalGitRedact("https://h/r") == "https://h/r");
+
+    // S6: Git LFS has no end-of-options marker
+    CHECK(SalGitLfsNameOk("big.bin") && SalGitLfsNameOk("dir/-x.bin"));
+    CHECK(!SalGitLfsNameOk("--help") && !SalGitLfsNameOk("-x.bin") && !SalGitLfsNameOk(""));
+}
+
+// ---------------------------------------------------------------------------- US2 user data
+
+static CSalGitDiff Git455Diff(const char* text) { return SalGitParseUnifiedDiff(text); }
+
+static void TestGitData455()
+{
+    // D3: untracked paths a reset throws away
+    std::vector<std::string> lost = SalGitResetLostUntracked({"foo/bar", "dir", "same.txt", "keep.txt", "Case.TXT", "foo2/x"},
+                                                             {"foo", "dir/x", "same.txt", "case.txt", "foo2"});
+    CHECK(lost.size() == 5);
+    CHECK(Git455Has(lost, "foo/bar"));  // the target has a file where the folder is
+    CHECK(Git455Has(lost, "dir"));      // the target has a folder where the file is
+    CHECK(Git455Has(lost, "same.txt")); // the same path (449 knew only this one)
+    CHECK(Git455Has(lost, "Case.TXT")); // ASCII case folded (core.ignoreCase)
+    CHECK(Git455Has(lost, "foo2/x"));
+    CHECK(!Git455Has(lost, "keep.txt"));
+    CHECK(SalGitResetLostUntracked({"fo", "foo.txt", "food/x"}, {"foo/a"}).empty()); // whole components only
+
+    // D4, D8, O4: partial operations refused
+    const char* plain = "diff --git a/f.txt b/f.txt\nindex 1..2 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1 +1 @@\n-a\n+b\n";
+    CHECK(SalGitPartialRefusal(Git455Diff(plain)) == NULL);
+    CHECK(SalGitPartialRefusal(Git455Diff(plain), 3) == NULL);
+    CHECK(SalGitPartialRefusal(Git455Diff(plain), 0) != NULL && strcmp(SalGitPartialRefusal(Git455Diff(plain), 0), "context") == 0);
+    const char* ren = "diff --git a/old.txt b/new.txt\nsimilarity index 90%\nrename from old.txt\nrename to new.txt\n"
+                      "index 1..2 100644\n--- a/old.txt\n+++ b/new.txt\n@@ -1,2 +1,2 @@\n x\n-a\n+b\n";
+    CSalGitDiff rd = Git455Diff(ren);
+    CHECK(rd.Kind == sgdkRenamed && rd.Hunks.size() == 1);
+    CHECK(SalGitPartialRefusal(rd) != NULL && strcmp(SalGitPartialRefusal(rd), "rename") == 0);
+    const char* cpy = "diff --git a/a.txt b/c.txt\nsimilarity index 90%\ncopy from a.txt\ncopy to c.txt\n"
+                      "--- a/a.txt\n+++ b/c.txt\n@@ -1 +1 @@\n-a\n+b\n";
+    CHECK(strcmp(SalGitPartialRefusal(Git455Diff(cpy)), "rename") == 0);
+
+    // O4: a combined diff (a conflicted file) is parsed and shown, never applied in parts
+    const char* cc = "diff --cc f.txt\nindex 1,2..0000000\n--- a/f.txt\n+++ b/f.txt\n@@@ -1,1 -1,1 +1,5 @@@\n"
+                     "++<<<<<<< HEAD\n +mine\n++=======\n+ theirs\n++>>>>>>> topic\n";
+    CSalGitDiff c = Git455Diff(cc);
+    CHECK(c.Valid && c.Combined && c.Hunks.size() == 1);
+    if (c.Hunks.size() == 1)
+    {
+        CHECK(c.Hunks[0].NewStart == 1 && c.Hunks[0].NewCount == 5 && c.Hunks[0].Lines.size() == 5);
+        if (c.Hunks[0].Lines.size() == 5)
+        {
+            CHECK(c.Hunks[0].Lines[0].Op == '+' && c.Hunks[0].Lines[0].Bytes == "<<<<<<< HEAD");
+            CHECK(c.Hunks[0].Lines[1].Op == '+' && c.Hunks[0].Lines[1].Bytes == "mine" && c.Hunks[0].Lines[4].NewNo == 5);
+        }
+    }
+    CHECK(c.ChangedLines == 5);
+    CHECK(strcmp(SalGitPartialRefusal(c), "combined") == 0);
+    // a second combined hunk and a removed line
+    const char* cc2 = "diff --cc g.txt\n--- a/g.txt\n+++ b/g.txt\n@@@ -1,2 -1,2 +1,1 @@@\n- a\n  b\n@@@ -9 -9 +8,2 @@@ ctx\n  y\n +z\n";
+    CSalGitDiff c2 = Git455Diff(cc2);
+    CHECK(c2.Combined && c2.Hunks.size() == 2 && c2.Hunks[1].NewStart == 8 && c2.Hunks[1].Lines.size() == 2);
+    if (c2.Hunks.size() == 2 && c2.Hunks[0].Lines.size() == 2)
+        CHECK(c2.Hunks[0].Lines[0].Op == '-' && c2.Hunks[0].Lines[0].NewNo == 0 && c2.Hunks[0].Lines[1].NewNo == 1);
+
+    // D9: an index operation without both index trees is not undone
+    CHECK(SalGitUndoIndexGate("stage", "t1", "t2"));
+    CHECK(!SalGitUndoIndexGate("stage", "", "t2") && !SalGitUndoIndexGate("unstage", "t1", ""));
+    CHECK(!SalGitUndoIndexGate("discard", "", "") && !SalGitUndoIndexGate("reset", "", "t") && !SalGitUndoIndexGate("resolve", "t", ""));
+    CHECK(!SalGitUndoIndexGate("stop-tracking", "", "t") && !SalGitUndoIndexGate("remove", "t", ""));
+    CHECK(SalGitUndoIndexGate("commit", "", "") && SalGitUndoIndexGate("checkout", "", "")); // no index part
+}
+
+// ---------------------------------------------------------------------------- US3 targets
+
+static void TestGitTarget455()
+{
+    // T3: the selection follows the files, not the row numbers
+    std::vector<int> r = SalGitRestoreSelection({"0|b.txt"}, {"0|a.txt", "0|a2.txt", "0|b.txt", "1|b.txt"});
+    CHECK(r.size() == 1 && r[0] == 2);
+    r = SalGitRestoreSelection({"0|b.txt", "1|c.txt"}, {"1|c.txt", "0|b.txt"});
+    CHECK(r.size() == 2 && r[0] == 0 && r[1] == 1);
+    CHECK(SalGitRestoreSelection({"0|gone.txt"}, {"0|a.txt"}).empty());
+    CHECK(SalGitRestoreSelection({}, {"0|a.txt"}).empty());
+}
+
+// ---------------------------------------------------------------------------- US4 lifetime
+
+static void TestGitLifetime455()
+{
+    // P1: console merge tools
+    CHECK(SalGitTerminalMergeTool("vimdiff") && SalGitTerminalMergeTool("VimDiff3") && SalGitTerminalMergeTool(" nvimdiff "));
+    CHECK(SalGitTerminalMergeTool("emerge") && SalGitTerminalMergeTool("vim"));
+    CHECK(!SalGitTerminalMergeTool("gvimdiff") && !SalGitTerminalMergeTool("tortoisemerge") && !SalGitTerminalMergeTool("kdiff3"));
+    CHECK(!SalGitTerminalMergeTool("") && !SalGitTerminalMergeTool("mytool"));
+
+    // P9: a line without an end never grows past the cap; lines split at CR / LF
+    CSalGitLineBuffer b(8);
+    std::vector<std::string> got;
+    std::vector<bool> crs;
+    auto on = [&](const std::string& l, bool cr)
+    {
+        got.push_back(l);
+        crs.push_back(cr);
+    };
+    std::string big(100000, 'x');
+    b.Feed(big.data(), big.size(), on);
+    CHECK(got.empty() && b.Rest().size() == 8 && b.Dropped());
+    b.Feed("\rab\ncd", 6, on);
+    CHECK(got.size() == 2 && got[0] == "xxxxxxxx" && crs[0] && got[1] == "ab" && !crs[1] && b.Rest() == "cd" && !b.Dropped());
+}
+
+// ---------------------------------------------------------------------------- US5 output
+
+static void TestGitOutput455()
+{
+    // O1: Git's error lines stay in the message; progress goes
+    std::string err = "remote: Enumerating objects: 5, done.\r\nremote: Counting objects:  50% (1/2)\rremote: Counting objects: 100% (2/2), done.\n"
+                      "Receiving objects:  45% (1/2)\rReceiving objects: 100% (2/2), done.\n"
+                      "fatal: unable to access 'https://h/r/': Could not resolve host: h\n";
+    CHECK(SalGitErrorMessage(err) == "fatal: unable to access 'https://h/r/': Could not resolve host: h");
+    std::string m = SalGitErrorMessage("error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\n"
+                                       "Please commit your changes or stash them before you switch branches.\nAborting\n");
+    CHECK(m.find("error: Your local changes") == 0 && m.find("\ta.txt") != std::string::npos && m.find("Aborting") != std::string::npos);
+    CHECK(SalGitErrorMessage("hint: Updates were rejected\nTo https://h/r\n ! [rejected] main -> main (fetch first)\nerror: failed to push some refs to 'https://h/r'\n") ==
+          "hint: Updates were rejected\nTo https://h/r\n ! [rejected] main -> main (fetch first)\nerror: failed to push some refs to 'https://h/r'");
+    CHECK(SalGitErrorMessage("CONFLICT (content): Merge conflict in a.txt\nAutomatic merge failed; fix conflicts and then commit the result.\n").find("CONFLICT (content): Merge conflict in a.txt") == 0);
+    CHECK(SalGitErrorMessage("\n\n") == "");
+    std::string longText(70000, 'y');
+    longText += "\xC4\x8D";
+    CHECK(SalGitErrorMessage(longText, 70001).size() == 70000); // never inside a character
+
+    // O2: the graph follows only what the view lists
+    {
+        CSalGitGraph g(8);
+        // 10,000 first-parent commits, each a merge of a commit the first-parent view never lists
+        std::vector<std::string> oids;
+        for (int i = 0; i <= 10000; i++)
+        {
+            char buf[48];
+            sprintf_s(buf, "%040d", i);
+            oids.push_back(buf);
+        }
+        for (int i = 0; i < 10000; i++)
+        {
+            char side[48];
+            sprintf_s(side, "s%039d", i);
+            g.Add(oids[i], {oids[i + 1], side}, sggmFirstParent);
+        }
+        int maxW = 0;
+        for (size_t i = 0; i < g.RowCount(); i++)
+            maxW = (std::max)(maxW, (int)g.Row(i).Width);
+        CHECK(maxW < 10);
+        CHECK((g.Row(0).Flags & SALGIT_ROW_MERGE) != 0); // still marked a merge
+        CHECK(SalGitGraphCheck(g) == -1);
+    }
+    {
+        // the same history with every parent: the graph of 449 (one lane per open side parent)
+        CSalGitGraph g(8);
+        for (int i = 0; i < 300; i++)
+        {
+            char a[48], b[48], s[48];
+            sprintf_s(a, "%040d", i);
+            sprintf_s(b, "%040d", i + 1);
+            sprintf_s(s, "s%039d", i);
+            g.Add(a, {b, s});
+        }
+        CHECK(g.Row(299).Width > 250); // what the first-parent view drew before 455
+    }
+    {
+        // a filtered view: rows are not neighbours - no lines at all
+        CSalGitGraph g(8);
+        for (int i = 0; i < 50; i++)
+        {
+            char a[48], b[48];
+            sprintf_s(a, "%040d", i * 2);
+            sprintf_s(b, "%040d", i * 2 + 1);
+            g.Add(a, {b}, sggmFiltered);
+        }
+        for (size_t i = 0; i < g.RowCount(); i++)
+            CHECK(g.Row(i).Width == 1 && g.Row(i).Lane == 0);
+        CHECK(g.OpenLanes().empty());
+    }
+    {
+        // the lane cap: 5,000 hidden parents never wrap the 16-bit lane numbers
+        CSalGitGraph g(8, 64);
+        for (int i = 0; i < 5000; i++)
+        {
+            char a[48], s[48];
+            sprintf_s(a, "%040d", i);
+            sprintf_s(s, "h%039d", i);
+            g.Add(a, {s});
+        }
+        int maxW = 0;
+        for (size_t i = 0; i < g.RowCount(); i++)
+        {
+            maxW = (std::max)(maxW, (int)g.Row(i).Width);
+            const CSalGitSeg* sg = g.RowSegs(i);
+            for (int k = 0; k < g.Row(i).SegCount; k++)
+                CHECK(sg[k].From < 64 && sg[k].To < 64);
+        }
+        CHECK(maxW <= 64 && g.RowCount() == 5000);
+    }
+
+    // O5: a name or subject with the RS byte (0x1e) is one field, not the end of a record
+    std::string a(40, 'a'), b(40, 'b');
+    std::string rec = a + '\0' + b + '\0' + "Na\x1eme" + '\0' + "e@x" + '\0' + "1" + '\0' + "C" + '\0' + "c@x" + '\0' + "2" + '\0' + "" +
+                      '\0' + "sub\x1e\nject" + '\0';
+    std::string rec2 = b + '\0' + "" + '\0' + "A" + '\0' + "a@x" + '\0' + "1" + '\0' + "C" + '\0' + "c@x" + '\0' + "2" + '\0' + "" +
+                       '\0' + "root" + '\0';
+    CSalGitLogSplitter sp;
+    std::string all = rec + rec2;
+    sp.Feed(all.data(), all.size());
+    CSalGitLogRecord x, y, z;
+    CHECK(sp.Next(&x) && sp.Next(&y) && !sp.Next(&z) && sp.Bad == 0);
+    CHECK(x.Oid == a && x.AuthorName == "Na\x1eme" && x.Subject == "sub\x1e\nject" && y.Oid == b && y.Subject == "root");
+    // a record Git left unterminated at the end
+    CSalGitLogSplitter sp2;
+    std::string unterminated = rec2.substr(0, rec2.size() - 1);
+    sp2.Feed(unterminated.data(), unterminated.size());
+    CHECK(!sp2.Next(&z) && sp2.Finish(&z) && z.Oid == b);
+    // the stash list the same way
+    std::string st = a + '\0' + "stash@{0}" + '\0' + "1700000000" + '\0' + "On main: x\x1ey" + '\0' + b + '\0' + "stash@{1}" + '\0' +
+                     "1" + '\0' + "WIP" + '\0';
+    std::vector<CSalGitStash> s = SalGitParseStashList(st);
+    CHECK(s.size() == 2 && s[0].Message == "On main: x\x1ey" && s[1].Index == 1 && s[1].Oid == b);
+
+    // O3, O6: the fixed configuration every command gets
+    std::vector<std::string> gc = SalGitGlobalConfigArgs();
+    CHECK(Git455Has(gc, "i18n.commitEncoding=UTF-8") && Git455Has(gc, "i18n.logOutputEncoding=UTF-8"));
+    CHECK(Git455Has(gc, "diff.srcPrefix=a/") && Git455Has(gc, "diff.dstPrefix=b/"));
+    CHECK(Git455Has(gc, "diff.noprefix=false") && Git455Has(gc, "core.quotePath=false") && Git455Has(gc, "color.ui=false"));
+}
+
+// ---------------------------------------------------------------------------- US6 operations
+
+static void TestGitOps455()
+{
+    // G1: a queue of picks or reverts is an operation in progress
+    CHECK(SalGitSequencerKind("pick 1234567 one\npick 89abcde two\n") == 'p');
+    CHECK(SalGitSequencerKind("# comment\n\nrevert 1234567 one\n") == 'r');
+    CHECK(SalGitSequencerKind("p 1234567 one\n") == 'p');
+    CHECK(SalGitSequencerKind("") == 0 && SalGitSequencerKind("# only\n") == 0 && SalGitSequencerKind("exec x\n") == 0);
+
+    // G2, G3: the dialog's pull never names a branch Git could read as a tag
+    std::vector<std::string> t = SalGitDialogPullTarget("origin", "main", "origin", "main");
+    CHECK(t.empty()); // the upstream: Git's own pull
+    t = SalGitDialogPullTarget("origin", "main", "origin", "dev");
+    CHECK(t.size() == 2 && t[0] == "origin" && t[1] == "refs/heads/dev");
+    t = SalGitDialogPullTarget("origin", "main", "fork", "main");
+    CHECK(t.size() == 2 && t[0] == "fork" && t[1] == "refs/heads/main");
+    t = SalGitDialogPullTarget(".", "base", "", "");
+    CHECK(t.empty()); // a local upstream: Git's own pull
+    t = SalGitDialogPullTarget("", "", "origin", "");
+    CHECK(t.size() == 1 && t[0] == "origin");
+    t = SalGitDialogPullTarget("", "", "origin", "refs/heads/x");
+    CHECK(t.size() == 2 && t[1] == "refs/heads/x");
+
+    // G4: where Git pushes (449's rule; the Push dialog takes its defaults from it since 455)
+    std::string rr, rb;
+    CHECK(SalGitPushDest("main", "refs/remotes/fork/feature", "fork", &rr, &rb) && rr == "fork" && rb == "feature");
+    CHECK(!SalGitPushDest("main", "", "", &rr, &rb));
+
+    // G7: the remote's branch of a remote-tracking ref - through the fetch refspecs
+    std::string ref;
+    CHECK(SalGitRemoteBranchFromTracking("refs/remotes/origin/feat/x", {"+refs/heads/*:refs/remotes/origin/*"}, &ref) &&
+          ref == "refs/heads/feat/x");
+    CHECK(SalGitRemoteBranchFromTracking("refs/remotes/origin/x", {"+refs/heads/team/*:refs/remotes/origin/*"}, &ref) &&
+          ref == "refs/heads/team/x"); // not refs/heads/x (449 deleted the wrong branch)
+    CHECK(SalGitRemoteBranchFromTracking("refs/remotes/o/b", {"refs/heads/a:refs/remotes/o/b"}, &ref) && ref == "refs/heads/a");
+    CHECK(!SalGitRemoteBranchFromTracking("refs/remotes/o/x", {"+refs/heads/*:refs/remotes/o/*", "+refs/heads/t/*:refs/remotes/o/*"}, &ref));
+    CHECK(!SalGitRemoteBranchFromTracking("refs/remotes/o/x", {"+refs/heads/*:refs/remotes/other/*"}, &ref));
+    CHECK(!SalGitRemoteBranchFromTracking("refs/remotes/o/x", {}, &ref));
+    CHECK(SalGitRemoteBranchFromTracking("refs/remotes/o/x", {"^refs/heads/x", "+refs/heads/*:refs/remotes/o/*"}, &ref) &&
+          ref == "refs/heads/x");
+}
+
+// ---------------------------------------------------------------------------- US7 integration
+
+static void TestGitIntegration455()
+{
+    // H1: the top level in the spelling the folder was opened from
+    CHECK(SalGitPanelTop(L"S:\\sub\\dir", L"sub/dir/") == L"S:\\");
+    CHECK(SalGitPanelTop(L"S:\\Repo\\Sub", L"sub/") == L"S:\\Repo");
+    CHECK(SalGitPanelTop(L"S:\\Repo\\", L"") == L"S:\\Repo");
+    CHECK(SalGitPanelTop(L"\\\\srv\\share\\r\\a", L"a/") == L"\\\\srv\\share\\r");
+    CHECK(SalGitPanelTop(L"S:\\Repo\\xsub", L"sub/") == L""); // whole components only
+    CHECK(SalGitPanelTop(L"S:\\Repo", L"sub/") == L"");
+
+    // H2: safe.directory is not added twice
+    CHECK(SalGitHasPathValue({"C:/Work/Repo", "*"}, "c:\\work\\repo\\"));
+    CHECK(!SalGitHasPathValue({"C:/Work/Repo2"}, "C:/Work/Repo"));
+    CHECK(!SalGitHasPathValue({}, "C:/x"));
+
+    // H3: one folder per request
+    CHECK(SalGitTempFolderName(L"tcgit", 12, 1) == L"tcgit-12-1");
+    CHECK(SalGitTempFolderName(L"tcgit", 12, 1) != SalGitTempFolderName(L"tcgit", 12, 2));
+
+    // H5: one recent entry per path, also with another identity
+    CHECK(SalGitRecentSame("id1", L"C:\\R", "id2", L"c:\\r"));
+    CHECK(SalGitRecentSame("id1", L"C:\\R", "id1", L"D:\\other"));
+    CHECK(!SalGitRecentSame("id1", L"C:\\R", "id2", L"C:\\R2"));
+    CHECK(SalGitRecentSame("", L"C:\\\x10C\\x", "", L"C:\\\x10D\\x")); // (the file system's case rule: Č / č)
+    std::vector<int> keep = SalGitDedupeRecent({{"id1", L"C:\\R"}, {"id2", L"c:\\r"}, {"id3", L"C:\\Q"}, {"id3", L"C:\\Q2"}});
+    CHECK(keep.size() == 2 && keep[0] == 0 && keep[1] == 2);
+}
+
+static void TestGit455()
+{
+    TestGitTrust455();
+    TestGitData455();
+    TestGitTarget455();
+    TestGitLifetime455();
+    TestGitOutput455();
+    TestGitOps455();
+    TestGitIntegration455();
+}

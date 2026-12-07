@@ -504,9 +504,12 @@ bool CGcFrame::CmdEnabled(int id)
         return !busy && hasRemote && !bare && !inOp;
     case CM_PUSH:
         return !busy && hasRemote && !unborn && !inOp;
+    case CM_REBASE: // 455 G8: a detached HEAD has no branch to rebase
+        if (repo->HeadBranch.empty())
+            return false;
+        return !busy && !bare && !unborn && loaded && !inOp;
     case CM_CHECKOUT:
     case CM_MERGE:
-    case CM_REBASE:
     case CM_RESET:
         return !busy && !bare && !unborn && loaded && !inOp;
     case CM_BRANCH:

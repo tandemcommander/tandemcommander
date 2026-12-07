@@ -320,6 +320,19 @@ CGcTabRepo* CGcFrame::TabById(int id)
     return nullptr;
 }
 
+// 455 T1: a follow-up of an operation (a question, its next job) shows its own tab first
+CGcTabRepo* CGcFrame::ActivateTabById(int id)
+{
+    for (int i = 0; i < (int)Tabs.size(); i++)
+        if (Tabs[i]->Id == id)
+        {
+            if (i != Active)
+                ActivateTab(i);
+            return Tabs[i].get();
+        }
+    return nullptr;
+}
+
 static ACCEL GcAccels[] = {
     {FVIRTKEY, VK_F5, CM_REFRESH},
     {FVIRTKEY | FCONTROL, '1', CM_FILESTATUS},
@@ -1034,9 +1047,32 @@ void CGcFrame::ShowWorktreeChanges()
     Details.SetCommit(nullptr, GcStr(IDS_D_WORKTREE));
 }
 
+// 455 T3: the key a status row keeps across a refresh ("<staged>|<path>")
+static std::string GcStatusKey(const CGcFileItem& f)
+{
+    return std::string(f.Staged ? "1|" : "0|") + f.Path;
+}
+
 void CGcFrame::RebuildStatusLists()
 {
     CGcTabRepo* repo = Repo();
+    // 455 T3: the selection and the focus follow the files, not the row numbers (a file added
+    // above the selected one moved the selection onto another file)
+    struct CKeep
+    {
+        std::vector<std::string> Sel;
+        std::string Focus;
+    } keep[2];
+    CGcFilesView* views[2] = {&StagedList, &UnstagedList};
+    for (int v = 0; v < 2; v++)
+    {
+        for (int row : views[v]->List.Selection())
+            if (row >= 0 && row < (int)views[v]->Files.size())
+                keep[v].Sel.push_back(GcStatusKey(views[v]->Files[row]));
+        int fr = views[v]->List.FocusRow();
+        if (fr >= 0 && fr < (int)views[v]->Files.size())
+            keep[v].Focus = GcStatusKey(views[v]->Files[fr]);
+    }
     StagedList.Files.clear();
     UnstagedList.Files.clear();
     if (repo != nullptr && repo->StatusValid)
@@ -1100,6 +1136,19 @@ void CGcFrame::RebuildStatusLists()
     std::stable_sort(UnstagedList.Files.begin(), UnstagedList.Files.end(), byPath);
     StagedList.List.Reset();
     UnstagedList.List.Reset();
+    for (int v = 0; v < 2; v++)
+    {
+        std::vector<std::string> keys;
+        for (const CGcFileItem& f : views[v]->Files)
+            keys.push_back(GcStatusKey(f));
+        std::vector<int> rows = SalGitRestoreSelection(keep[v].Sel, keys);
+        if (!keep[v].Focus.empty())
+        {
+            std::vector<int> fr = SalGitRestoreSelection({keep[v].Focus}, keys);
+            views[v]->List.SetFocusRow(fr.empty() ? -1 : fr[0], false, false);
+        }
+        views[v]->List.SetSelection(rows);
+    }
     StagedList.Header.SetText(1, GcFormatStr(IDS_S_STAGED, (int)StagedList.Files.size()));
     UnstagedList.Header.SetText(1, GcFormatStr(IDS_S_UNSTAGED, (int)UnstagedList.Files.size()));
     StagedList.Header.SetEnabled(CM_B_UNSTAGEALL_S, !StagedList.Files.empty());
@@ -1316,6 +1365,13 @@ void CGcFrame::ActivateTab(int index)
     CommitNoVerify = false;
     Changed.Files.clear();
     Changed.List.Reset();
+    // 455 T3: another tab's files - the rows selected in the previous tab mean nothing here
+    StagedList.Files.clear();
+    UnstagedList.Files.clear();
+    StagedList.List.ClearSelection();
+    UnstagedList.List.ClearSelection();
+    StagedList.List.SetFocusRow(-1, false, false);
+    UnstagedList.List.SetFocusRow(-1, false, false);
     Details.SetCommit(nullptr, GcStr(IDS_D_NOSELECTION));
     History.UpdateFilterBar();
     ApplyView();

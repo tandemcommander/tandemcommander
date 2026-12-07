@@ -59,6 +59,9 @@ struct CSalGitDiff
     std::vector<CSalGitHunk> Hunks;
     long long BytesTotal = 0;
     int ChangedLines = 0;
+    // 455 (O4): a combined diff ("diff --cc", a conflicted file): shown, never partially applied;
+    // each line's Op is '+' / '-' when any parent column says so, its NewNo counts the result
+    bool Combined = false;
 };
 
 inline bool SalGitPatchStartsWith(const std::string& s, const char* p)
@@ -134,6 +137,40 @@ inline CSalGitDiff SalGitParseUnifiedDiff(const std::string& out)
             }
             if (SalGitPatchStartsWith(t, "diff --git ") && !d.HeaderLines.empty())
                 break; // a second file: not expected, stop
+            if (SalGitPatchStartsWith(t, "diff --cc ") || SalGitPatchStartsWith(t, "diff --combined "))
+            {
+                if (!d.HeaderLines.empty())
+                    break;
+                d.Combined = true;
+            }
+            if (d.Combined && SalGitPatchStartsWith(t, "@@@"))
+            {
+                // "@@@ -a,b -c,d +e,f @@@": the result side is the last range
+                CSalGitHunk h;
+                size_t plus = t.rfind(" +");
+                size_t close = t.find(" @@@", 3);
+                if (plus != std::string::npos && close != std::string::npos && plus < close)
+                {
+                    char* e2;
+                    h.NewStart = (int)strtol(t.c_str() + plus + 2, &e2, 10);
+                    h.NewCount = *e2 == ',' ? (int)strtol(e2 + 1, &e2, 10) : 1;
+                    const char* m = t.c_str() + 4;
+                    if (*m == '-')
+                    {
+                        h.OldStart = (int)strtol(m + 1, &e2, 10);
+                        h.OldCount = *e2 == ',' ? (int)strtol(e2 + 1, &e2, 10) : 1;
+                    }
+                    h.Header = t.substr(close + 4);
+                    if (!h.Header.empty() && h.Header[0] == ' ')
+                        h.Header.erase(0, 1);
+                    d.Hunks.push_back(h);
+                    cur = &d.Hunks.back();
+                    oldNo = h.OldStart;
+                    newNo = h.NewStart;
+                    any = true;
+                    continue;
+                }
+            }
             d.HeaderLines.push_back(line);
             any = true;
             if (SalGitPatchStartsWith(t, "new file mode "))
@@ -189,6 +226,44 @@ inline CSalGitDiff SalGitParseUnifiedDiff(const std::string& out)
         // inside a hunk
         if (line.empty() && e == std::string::npos)
             break;
+        if (d.Combined)
+        {
+            // two parent columns ("++", " -", "- ", "  "); a new "@@@" starts the next hunk
+            std::string t = line;
+            if (!t.empty() && t.back() == '\r')
+                t.pop_back();
+            if (SalGitPatchStartsWith(t, "@@@"))
+            {
+                size_t plus = t.rfind(" +");
+                size_t close = t.find(" @@@", 3);
+                CSalGitHunk h;
+                if (plus != std::string::npos && close != std::string::npos && plus < close)
+                {
+                    char* e2;
+                    h.NewStart = (int)strtol(t.c_str() + plus + 2, &e2, 10);
+                    h.NewCount = *e2 == ',' ? (int)strtol(e2 + 1, &e2, 10) : 1;
+                    h.Header = t.substr(close + 4);
+                    d.Hunks.push_back(h);
+                    cur = &d.Hunks.back();
+                    newNo = h.NewStart;
+                }
+                continue;
+            }
+            if (line.size() < 2 || line[0] == '\\')
+                continue;
+            char a = line[0], b = line[1];
+            if ((a != ' ' && a != '+' && a != '-') || (b != ' ' && b != '+' && b != '-'))
+                continue;
+            CSalGitDiffLine dl;
+            dl.Op = (a == '-' || b == '-') ? '-' : (a == '+' || b == '+') ? '+' : ' ';
+            dl.Bytes = line.substr(2);
+            if (dl.Op != '-')
+                dl.NewNo = newNo++;
+            if (dl.Op != ' ')
+                d.ChangedLines++;
+            cur->Lines.push_back(dl);
+            continue;
+        }
         char op = line.empty() ? ' ' : line[0];
         if (op == '\\')
         {
@@ -457,17 +532,25 @@ inline int SalGitSelectedChanges(const CSalGitDiff& d, const CSalGitLineSel& sel
     return n;
 }
 
-// reason why partial staging is refused for this diff, or NULL (FR-062)
-inline const char* SalGitPartialRefusal(const CSalGitDiff& d)
+// reason why partial staging is refused for this diff, or NULL (FR-062); 455: 'contextLines' =
+// the -U the diff was made with - with 0, `git apply --recount` cannot place a hunk (D4); a
+// renamed or copied file's hunks belong to two paths (D8); a combined diff is not a patch (O4)
+inline const char* SalGitPartialRefusal(const CSalGitDiff& d, int contextLines = 3)
 {
     if (!d.Valid)
         return "nodiff";
+    if (d.Combined)
+        return "combined";
     if (d.Binary)
         return "binary";
     if (d.LfsPointer)
         return "lfs";
     if (d.Hunks.empty())
         return "nohunks";
+    if (d.Kind == sgdkRenamed || d.Kind == sgdkCopied)
+        return "rename";
+    if (contextLines <= 0)
+        return "context";
     return NULL;
 }
 

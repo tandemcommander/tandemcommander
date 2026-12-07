@@ -12,6 +12,7 @@
 #pragma once
 
 #include <string>
+#include <algorithm>
 #include <vector>
 #include <cstring>
 #include <cstdlib>
@@ -434,23 +435,28 @@ struct CSalGitStash
     int Index = -1;
 };
 
+// 455 (O5): `stash list -z --format=SALGIT_STASH_FORMAT` - four NUL-terminated fields per entry
+// (a message may hold any byte but NUL, the RS byte too)
+#define SALGIT_STASH_FORMAT "%H%x00%gd%x00%ct%x00%gs"
+
 inline std::vector<CSalGitStash> SalGitParseStashList(const std::string& out)
 {
     std::vector<CSalGitStash> r;
-    for (std::string rec : SalGitSplit(out, '\x1e'))
+    std::vector<std::string> f = SalGitSplit(out, '\0');
+    if (!f.empty() && f.back().empty())
+        f.pop_back(); // after the last terminator
+    for (size_t i = 0; i + 4 <= f.size(); i += 4)
     {
-        while (!rec.empty() && (rec[0] == '\n' || rec[0] == '\r'))
-            rec.erase(0, 1);
-        if (rec.empty())
-            continue;
-        std::vector<std::string> f = SalGitSplit(rec + '\0', '\0');
-        if (f.size() < 4 || !SalGitIsHexOid(f[0]))
+        std::string oid = f[i];
+        while (!oid.empty() && (oid[0] == '\n' || oid[0] == '\r'))
+            oid.erase(0, 1);
+        if (!SalGitIsHexOid(oid))
             continue;
         CSalGitStash s;
-        s.Oid = f[0];
-        s.Ref = f[1];
-        s.Time = atoll(f[2].c_str());
-        s.Message = f[3];
+        s.Oid = oid;
+        s.Ref = f[i + 1];
+        s.Time = atoll(f[i + 2].c_str());
+        s.Message = f[i + 3];
         size_t b = s.Ref.find("@{");
         if (b != std::string::npos)
             s.Index = atoi(s.Ref.c_str() + b + 2);
@@ -630,8 +636,11 @@ inline bool SalGitParseLeftRight(const std::string& out, int* left, int* right)
 // log records
 //
 
-// fields: %H %P %aN %aE %at %cN %cE %ct %D %s, NUL separated, record ends with RS (0x1e)
-#define SALGIT_LOG_FORMAT "%H%x00%P%x00%aN%x00%aE%x00%at%x00%cN%x00%cE%x00%ct%x00%D%x00%s%x1e"
+// fields: %H %P %aN %aE %at %cN %cE %ct %D %s, NUL separated; `git log -z` ends each record with
+// NUL too (455 O5: a record is exactly SALGIT_LOG_FIELDS NUL-terminated fields - no byte of a name
+// or a subject can end or drop a record; the RS byte of 449 could)
+#define SALGIT_LOG_FORMAT "%H%x00%P%x00%aN%x00%aE%x00%at%x00%cN%x00%cE%x00%ct%x00%D%x00%s"
+#define SALGIT_LOG_FIELDS 10
 
 struct CSalGitLogRecord
 {
@@ -693,7 +702,8 @@ inline bool SalGitParseLogRecord(const char* p, size_t len, CSalGitLogRecord* re
     return true;
 }
 
-// Incremental splitter of streamed log output: feed chunks, take complete records.
+// Incremental splitter of streamed `git log -z` output: feed chunks, take complete records (455
+// O5: SALGIT_LOG_FIELDS NUL-terminated fields each).
 class CSalGitLogSplitter
 {
 public:
@@ -705,28 +715,53 @@ public:
     {
         for (;;)
         {
-            size_t e = Buf.find('\x1e', Pos);
-            if (e == std::string::npos)
+            while (Scan < Buf.size() && Nuls < SALGIT_LOG_FIELDS)
+            {
+                const void* z = memchr(Buf.data() + Scan, '\0', Buf.size() - Scan);
+                if (z == NULL)
+                {
+                    Scan = Buf.size();
+                    break;
+                }
+                Scan = (size_t)((const char*)z - Buf.data()) + 1;
+                Nuls++;
+            }
+            if (Nuls < SALGIT_LOG_FIELDS)
             {
                 if (Pos > 0 && Pos > Buf.size() / 2)
                 {
                     Buf.erase(0, Pos);
+                    Scan -= Pos;
                     Pos = 0;
                 }
                 return false;
             }
-            bool ok = SalGitParseLogRecord(Buf.data() + Pos, e - Pos, rec);
-            Pos = e + 1;
+            // the record is Buf[Pos, Scan - 1): its last terminator left out
+            bool ok = SalGitParseLogRecord(Buf.data() + Pos, Scan - 1 - Pos, rec);
+            Pos = Scan;
+            Nuls = 0;
             if (ok)
                 return true;
             Bad++;
         }
     }
+    // the end of the output: a last record Git did not terminate (never expected) is taken too
+    bool Finish(CSalGitLogRecord* rec)
+    {
+        if (Nuls == SALGIT_LOG_FIELDS - 1 && Scan == Buf.size() && Pos < Buf.size())
+        {
+            Buf.push_back('\0');
+            return Next(rec);
+        }
+        return false;
+    }
     int Bad = 0;
 
 private:
     std::string Buf;
-    size_t Pos = 0;
+    size_t Pos = 0;  // start of the record being collected
+    size_t Scan = 0; // where the NUL count continues
+    int Nuls = 0;    // NULs of the record being collected
 };
 
 //*****************************************************************************
@@ -1007,6 +1042,27 @@ inline CSalGitProgress SalGitParseProgress(const std::string& lineIn)
 
 //*****************************************************************************
 //
+// 455 (S1): gitlinks (submodules) of the index - `git ls-files -s -z`
+// ("<mode> <oid> <stage>\t<path>\0"); each path once
+//
+
+inline std::vector<std::string> SalGitParseGitlinks(const std::string& out)
+{
+    std::vector<std::string> r;
+    for (const std::string& rec : SalGitSplit(out, '\0'))
+    {
+        size_t tab = rec.find('\t');
+        if (tab == std::string::npos || rec.compare(0, 7, "160000 ") != 0)
+            continue;
+        std::string path = rec.substr(tab + 1);
+        if (!path.empty() && std::find(r.begin(), r.end(), path) == r.end())
+            r.push_back(path);
+    }
+    return r;
+}
+
+//*****************************************************************************
+//
 // credentials in URLs (Q087): never stored, never shown
 //
 
@@ -1040,7 +1096,8 @@ inline std::string SalGitUrlWithoutPassword(const std::string& url)
 }
 
 // replaces every "scheme://user:password@" in a text (a command line, Git's message) by
-// "scheme://user:***@"
+// "scheme://user:***@"; 455 (S5): the whole user-info of an http(s) address ("https://token@")
+// is a secret too - "https://***@"
 inline std::string SalGitRedact(const std::string& text)
 {
     std::string r;
@@ -1062,7 +1119,26 @@ inline std::string SalGitRedact(const std::string& text)
         size_t at = auth.rfind('@');
         size_t colon = auth.find(':');
         r.append(text, pos, hostStart - pos);
-        if (at != std::string::npos && colon < at)
+        std::string scheme; // the letters before "://" (case folded)
+        for (size_t b = s; b > pos; b--)
+        {
+            char c = text[b - 1];
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.'))
+                break;
+            scheme.insert(scheme.begin(), (char)(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c));
+        }
+        auto endsWith = [&scheme](const char* x)
+        {
+            size_t n = strlen(x);
+            return scheme.size() >= n && scheme.compare(scheme.size() - n, n, x) == 0;
+        };
+        bool http = scheme == "http" || scheme == "https" || endsWith("+http") || endsWith("+https");
+        if (http && at != std::string::npos)
+        {
+            r.append("***");
+            r.append(auth, at, std::string::npos);
+        }
+        else if (at != std::string::npos && colon < at)
         {
             r.append(auth, 0, colon);
             r.append(":***");

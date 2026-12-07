@@ -477,6 +477,8 @@ public:
                  const std::wstring& name = std::wstring());
     void EndOp(CGcTabRepo* repo);
     CGcTabRepo* TabById(int id);
+    // 455 T1: activates the tab with this id (when it is not the shown one); the tab or nullptr
+    CGcTabRepo* ActivateTabById(int id);
     int Box(const std::wstring& text, UINT type);
     void ShowDiff(const CGcFileItem& file, int kind, const std::string& a, const std::string& b);
     std::wstring AbsPath(const std::string& relU8) const;
