@@ -2027,6 +2027,8 @@ void CGcFrame::FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult& 
         {
             run->Message = message.empty() ? r.Message() : message;
             CSalGitFailure why = SalGitFailureHeadline(GcU8(run->Message));
+            if (!run->SignInText.empty()) // 457: what happened, in words (FR-001)
+                why.Kind = sgfLine, why.Text = GcU8(run->SignInText);
             switch (why.Kind)
             {
             case sgfPushStale:

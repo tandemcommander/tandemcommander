@@ -8,7 +8,7 @@ param([Parameter(Mandatory = $true)][string]$Exe, [string]$ShotDir, [int]$Second
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
 if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
-$Repo = 'D:\Projects\tandemcommander'
+$Repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\..')).Path # (the repository of this probe)
 . (Join-Path $Repo 'specs\098-long-path-overruns\probe\fix_probe_lib.ps1')
 if (-not $ShotDir) { $ShotDir = Join-Path $PSScriptRoot 'shots' }
 [void][IO.Directory]::CreateDirectory($ShotDir)
@@ -37,6 +37,9 @@ $server = $null
 $regFile = Join-Path $env:TEMP ('tcflk_reg_' + [Guid]::NewGuid().ToString('N') + '.reg')
 $existed = Backup-Reg $regFile
 $oldGlobal = $env:GIT_CONFIG_GLOBAL
+# the maintainer's case: Tandem Commander started from the Start menu has no askpass of Git for Windows' shell
+$oldAsk = @{ GIT_ASKPASS = $env:GIT_ASKPASS; SSH_ASKPASS = $env:SSH_ASKPASS; TC_GITCLIENT_ASKPASS = $env:TC_GITCLIENT_ASKPASS }
+foreach ($k in @($oldAsk.Keys)) { [Environment]::SetEnvironmentVariable($k, $null, 'Process') }
 try {
     if (Test-Path -LiteralPath $FxRoot) { Remove-Item -LiteralPath $FxRoot -Recurse -Force }
     [void][IO.Directory]::CreateDirectory($FxRoot)
@@ -77,7 +80,12 @@ try {
     Post-Cmd $frame (Cid 'CM_PULL')
     $w = Wait-NewWin $id $known 6
     if ($w -ne [IntPtr]::Zero) { Out ("pull form: " + (WinDesc $w)); Press $w 1 }
-    [void](Wait-Until { $h = PwHwnd $frame; $h -ne [IntPtr]::Zero -and (PwText $h $PwId.Heading) -like '*fail*' } 20)
+    # 457: Git asks through the Git window now - the question is cancelled to reach the failure view
+    $asked = $null
+    [void](Wait-Until {
+        foreach ($t in @(Get-Tops $id)) { if ([Drv098f]::Txt($t) -like 'Sign in to*') { $script:asked = WinDesc $t; Post-Cmd $t 2; Start-Sleep -Milliseconds 300 } }
+        $h = PwHwnd $frame; $h -ne [IntPtr]::Zero -and (PwText $h $PwId.Heading) -like '*fail*' } 30)
+    Out ("sign-in question: " + $(if ($asked) { $asked } else { 'none' }))
     $pw = PwHwnd $frame
     if ($pw -eq [IntPtr]::Zero) { throw ('no failure view; windows: ' + ((@(Get-Tops $id | ForEach-Object { WinDesc $_ })) -join ' || ')) }
     Start-Sleep -Milliseconds 1500
@@ -123,6 +131,7 @@ try {
 catch { Out ("PROBE ERROR: " + $_.Exception.Message + ' @ ' + $_.InvocationInfo.PositionMessage) }
 finally {
     $env:GIT_CONFIG_GLOBAL = $oldGlobal
+    foreach ($k in @($oldAsk.Keys)) { [Environment]::SetEnvironmentVariable($k, $oldAsk[$k], 'Process') }
     $env:GIT_CONFIG_NOSYSTEM = $null
     foreach ($p in $Started) { if (Test-Alive $p) { Kill-Mine $p } }
     if ($server) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }

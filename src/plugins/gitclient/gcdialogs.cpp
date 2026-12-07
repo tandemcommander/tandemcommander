@@ -641,7 +641,10 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
             }
             std::wstring message = res->Cancelled || res->Ok() ? std::wstring() : res->Message();
             if (!res->Cancelled && !res->Ok() && signIn->Is) // 457 (no Sign In: no repository yet)
+            {
                 message = signIn->Text + (message.empty() ? L"" : L"\n\n" + message);
+                crun->SignInText = signIn->Text;
+            }
             f->FinishRun(crun, *res, false, message);
             if (res->Ok())
                 f->OpenPath(target, true, pageSerial); // 452: the page it was started on, if it still exists

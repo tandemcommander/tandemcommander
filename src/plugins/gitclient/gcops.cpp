@@ -818,6 +818,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                     message = out->SignIn.Text + (git.empty() ? L"" : L"\n\n" + git);
                     run->SignInUrl = out->SignIn.Button ? out->SignIn.Url : std::string();
                     run->SignInButton = out->SignIn.Button;
+                    run->SignInText = out->SignIn.Text;
                 }
                 else if (!r.Ok())
                     message = !out->SnapshotError.empty() ? out->SnapshotError : r.Message();
