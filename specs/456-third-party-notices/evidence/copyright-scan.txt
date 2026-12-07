@@ -1,0 +1,126 @@
+== src
+    define IS_INVALID_CODE(c) ((c) == INVALID_CODE)
+== src/common
+    Copyright (c) 1986 by University of Toronto.
+    comps.push_back(c)
+    its bytes: a code-page head whose bytes happen to be valid UTF-8 (cp1250 "A-breve copyright" =
+    return IsAsciiLetter(c) || c >= '0' && c <= '9' || c == '+' || c == '-' || c == '.'
+== src/common/dep/bzip2
+    Copyright (C) 1996-2010 Julian Seward <jseward@bzip.org>
+== src/common/dep/crypt
+    Copyright (c) 2002, Dr Brian Gladman <brg@gladman.me.uk>, Worcester, UK.
+== src/common/dep/fmt
+    Copyright (c) 2012 - 2016, Victor Zverovich
+    Copyright (c) 2012 - present, Victor Zverovich
+    Copyright (c) 2012 - present, Victor Zverovich and fmt contributors
+    Copyright (c) 2018 - present, Remotion (Igor Schulz)
+    Copyright (c) 2018 - present, Victor Zverovich and fmt contributors
+    Copyright Paul Dreik 2019
+== src/common/dep/libssh2
+    Copyright (C) 1995 Tatu Ylonen <ylo@cs.hut.fi>, Espoo, Finland
+    Copyright (C) 2000 Markus Friedl. All rights reserved.
+    Copyright (C) 2015 Microsoft Corp.
+    Copyright (C) Art <https://github.com/wildart>
+    Copyright (C) Daiki Ueno
+    Copyright (C) Daniel Stenberg
+    Copyright (C) Daniel Stenberg <daniel@haxx.se>
+    Copyright (C) Eli Fant <elifantu@mail.ru>
+== src/common/dep/md4c
+    Copyright (c) 2016-2026 Martin Mitáš
+== src/common/dep/nanosvg
+    Copyright (C) 2002-2004 Maxim Shemanarev (McSeem) (http://www.antigrain.com/)
+    Copyright (c) 2013-14 Mikko Mononen memon@inside.org
+== src/common/dep/pnglite
+     Copyright (c) 2007 Daniel Karling
+== src/common/dep/webview2
+    Copyright (C) Microsoft Corporation. All rights reserved.
+== src/common/dep/wil
+    Copyright (c) Microsoft. All rights reserved.
+== src/common/dep/zlib
+    " deflate 1.2.11 Copyright 1995-2017 Jean-loup Gailly and Mark Adler "
+    " inflate 1.2.11 Copyright 1995-2017 Mark Adler "
+    Copyright (C) 1995-2003, 2010 Mark Adler
+    Copyright (C) 1995-2005, 2010 Mark Adler
+    Copyright (C) 1995-2005, 2014, 2016 Jean-loup Gailly, Mark Adler
+    Copyright (C) 1995-2006, 2010, 2011, 2012, 2016 Mark Adler
+    Copyright (C) 1995-2011, 2016 Mark Adler
+    Copyright (C) 1995-2016 Jean-loup Gailly
+== src/plugins/7zip/7za
+    Copyright (c) 2015-2016, Apple Inc. All rights reserved.
+    define IMP_CreateArcIn_2(c) \
+    define IS_LETTER_CHAR(c) ((((unsigned)(int)(c) | 0x20) - (unsigned)'a' <= (unsigned)('z' - 'a')))
+    define IS_PATH_SEPAR(c) ((c) == '\\' || (c) == '/')
+    define IS_PATH_SEPAR(c) ((c) == CHAR_PATH_SEPARATOR)
+    define IS_SEPAR(c) IS_PATH_SEPAR(c)
+    define UINT_TO_STR_2(c, val) { s[0] = (c); s[1] = (char)('0' + (val) / 10); s[2] = (char)('0' + (val) % 10); s
+    for X86 : we can recalculate (c) to reduce register pressure
+== src/plugins/filecomp
+    : Char(c), Position(position), CharLine(line) {}
+    CChar MapChar(CChar c) { return ViewerFontMapping[TCharSpecific<CChar>::Unsigned(c)]; }
+    CChar operator()(const CChar& c) const { return ToLowerX(c); }
+    define IS_COMBINING_DIACRITIC(c) (((c) >= 0x300) && ((c) <= 0x36f))
+    return (TCharSpecific<CChar>::CType[TCharSpecific<CChar>::Unsigned(c)] & (C1_ALPHA | C1_DIGIT)) || c == '_'
+    return TCharSpecific<CChar>::CType[TCharSpecific<CChar>::Unsigned(c)] & C1_SPACE
+    return TCharSpecific<CChar>::LowerCase[TCharSpecific<CChar>::Unsigned(c)]
+== src/plugins/ftp/openssl
+    Copyright (C) 1995-1997 Eric Young (eay@cryptsoft.com)
+    Copyright (C) 1995-1998 Eric Young (eay@cryptsoft.com)
+    Copyright (c) 1998-2000 The OpenSSL Project. All rights reserved.
+    Copyright (c) 1998-2001 The OpenSSL Project. All rights reserved.
+    Copyright (c) 1998-2005 The OpenSSL Project. All rights reserved.
+    Copyright (c) 1998-2006 The OpenSSL Project. All rights reserved.
+    Copyright (c) 1999 The OpenSSL Project. All rights reserved.
+    Copyright (c) 2000-2002 The OpenSSL Project. All rights reserved.
+== src/plugins/gitclient
+    c = (wchar_t)towlower(c)
+== src/plugins/mdview
+    for (wchar_t& c : low) c = (wchar_t)towlower(c)
+    switch (c)
+== src/plugins/peviewer
+     Copyright (c) 2015-2016 Milan Kase <manison@manison.cz>
+     Copyright (c) 2015-2023 Milan Kase <manison@manison.cz>
+    Copyright (c) 2015-2016 Milan Kase <manison@manison.cz>
+== src/plugins/pictview/exif
+    Copyright (C) 2003 Lutz Mueller <lutz@users.sourceforge.net>
+    Copyright (c) 2001 Lutz Mueller <lutz@users.sourceforge.net>
+    Copyright (c) 2002 Lutz Mueller <lutz@users.sourceforge.net>
+    Copyright (c) 2002, 2003 Lutz Mueller <lutz@users.sourceforge.net>
+    Copyright (c) 2002-2009 Lutz Mueller <lutz@users.sourceforge.net> et. al.
+    Copyright (c) 2003 Lutz Mueller <lutz@users.sourceforge.net>
+    Copyright (c) 2003 Matthieu Castet <mat-c@users.sourceforge.net>
+    Copyright (c) 2004 Lutz Mueller <lutz@users.sourceforge.net>
+== src/plugins/pictview/lang
+    LTEXT "Copyright © 1994-2023 Jan Patera",IDC_STATIC_3,46,62,198,8
+== src/plugins/pictview/lib
+    Copyright (c) 1999-2008, Jan Patera
+== src/plugins/pictview/twain
+    Copyright (C) 1991, 1992 TWAIN Working Group: Aldus, Caere, Eastman-Kodak,
+    Copyright (C) 1997 TWAIN Working Group: Bell+Howell, Canon, DocuMagix,
+    Copyright � 1998 TWAIN Working Group: Adobe Systems Incorporated,
+    Copyright � 2000 TWAIN Working Group: Adobe Systems Incorporated,
+== src/plugins/portables
+     Copyright (c) 2015 Milan Kase <manison@manison.cz>
+== src/plugins/portables/wtl
+    Copyright (C) Microsoft Corporation, WTL Team. All rights reserved.
+== src/plugins/renamer
+    Copyright (c) 1986 by University of Toronto.
+    define REG_INVERT(c) (((unsigned char)(c)) < 0x80 ? (char)InvertCase((unsigned char)(c)) : (char)(c))
+    define REG_LOWER(c) (((unsigned char)(c)) < 0x80 ? LowerCase[(unsigned char)(c)] : (char)(c))
+== src/plugins/shared
+    Copyright (c) 1996-1997, Microsoft Corp. All rights reserved.
+== src/plugins/shared/lukas
+    Copyright (c) 2004 Michael B. Allen <mba2000 ioplex.com>
+    inline int InvertCase(unsigned char c) { return IsUpper(c) ? LowerCase[c] : UpperCase[c]; }
+== src/plugins/tar/bzip
+    Copyright (C) 1996-2007 Julian Seward <jseward@bzip.org>
+== src/plugins/zip
+    Copyright (c) 1990-2002 Info-ZIP. All rights reserved.
+    Copyright 1994, 1995 Greg Roelofs. See the accompanying file "COPYING"
+    define TRACE_C(c,x) {if (c) TRACE_I(x);}
+    define zencode(c, t) (t = decrypt_byte(__G), update_keys(c), t ^ (c))
+== src/plugins/zip/sfxmake
+    switch (c)
+== src/sfx7zip
+    VALUE "LegalCopyright", "Copyright © 1997-2013 PROTECH"
+== src/sfx7zip/lzma
+    LZMA SDK 4.40 Copyright (c) 1999-2006 Igor Pavlov (2006-05-01)

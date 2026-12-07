@@ -16,6 +16,7 @@ reviewed like source (spec FR-008).
 | `src/plugins/codeview/web/shipped-languages.json` | `build_web.py` | the grammars that survived the audit (input to the next step) |
 | `src/plugins/codeview/langmap.{h,cpp}` | `gen_langmap.py` | name→language tables and the Viewers mask rows |
 | `src/plugins/codeview/test/langmap-manifest.json` | `gen_langmap.py` | the same data for the harness |
+| `doc/license/codeview_third_party.txt` | `build_notices.py` (feature 456) | the copyright notice and licence text of every shipped grammar and theme, of Shiki and of the WebAssembly engine (vscode-oniguruma, Oniguruma), carried by both packages |
 
 Hand-written and **not** generated: `web/viewer.html`, `web/viewer.css`,
 `web/viewer.js`, `web/worker.js`.
@@ -30,6 +31,9 @@ Hand-written and **not** generated: `web/viewer.html`, `web/viewer.css`,
 - `overlay-editor.json`, `overlay-windows.json` — corrections and additions on
   top of Linguist: editor conventions, and the Windows/dev formats Linguist
   does not know (`.rc`, `.iss`, `.sln`, `.reg`, …).
+- `manual-licence-texts.json` — the licence texts of the shipped grammars that
+  the pinned `tm-grammars` NOTICE does not hold (the TextMate-permissive ones
+  of `resolved-licences.json`), fetched once from their pinned URLs (feature 456).
 - `ambiguity.json` — the FR-006 disambiguation table (`.h`, `.m`, `.ts`, …).
   Each rule's probe is implemented in `src/plugins/codeview/intake.cpp`.
 
@@ -46,7 +50,17 @@ python tools/codeview/gen_langmap.py --work /path/to/workdir
 
 # 3. verify the result
 python src/plugins/codeview/test/check_data.py
+
+# 4. the packages' Code Viewer notices (reuses the work dir, adds vscode-oniguruma)
+python tools/codeview/build_notices.py --work /path/to/workdir
+python tools/check_third_party_notices.py
 ```
+
+`build_notices.py` refuses when a shipped asset has no licence text (add it to
+`manual-licence-texts.json`) or when the engine inlined in `web/shiki/engine.js`
+is not the pinned `vscode-oniguruma` `onig.wasm` (find its origin, pin it in
+`notice_npm`). `build.cmd` runs `check_third_party_notices.py`: a change of the
+shipped assets or of the engine without a new notice file fails the build.
 
 `build_web.py` **fails** rather than shipping anything it cannot licence:
 an asset whose licence is GPL-3.0-only, unknown, or absent from

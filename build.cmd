@@ -334,6 +334,16 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 456: doc\third_party.txt names only files the packages carry (no source-tree licence
+:: paths), and doc\license\codeview_third_party.txt holds a notice for every grammar and theme the
+:: Code Viewer ships and matches its WebAssembly engine (regenerate: tools\codeview\build_notices.py).
+python "%~dp0tools\check_third_party_notices.py"
+if errorlevel 1 (
+    echo.
+    echo Third-party notice check FAILED - see the lines above.
+    exit /b 1
+)
+
 :: Feature 450 (GitHub #38): some WebView2 settings act on the whole engine data folder - a web
 :: view that leaves reputation checking on makes every view wait on a name lookup and report its
 :: address to SmartScreen. One function sets them and every creator of a web view must call it;

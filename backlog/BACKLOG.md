@@ -292,6 +292,7 @@ Last triaged: 2026-12-07
 |---|---|---|---|---|---|
 | [Tree view: refresh only the expanded folder that changed](items/tree-view-refresh-only-the-expanded-folder-that-changed/desc.md) | improvement | 6 | panels-ui | review:454 | 2026-12-05 |
 | [Tree view: leftovers of the empty-folder look after review round 48](items/tree-view-leftovers-of-the-empty-folder-look-after-review/desc.md) | improvement | 2 | panels-ui | review:454 | 2026-12-06 |
+| [Decide how the Portables plugin may ship WTL under the Microsoft Public License](items/decide-how-the-portables-plugin-may-ship-wtl-under-the/desc.md) | decision | 5 | build-release | measure:456 | 2026-12-07 |
 | [Git Client: a held question dropped at a tab close leaves a pull stash unannounced](items/git-client-a-held-question-dropped-at-a-tab-close-leaves-a/desc.md) | bug | 3 | git-client | review:455 | 2026-12-07 |
 | [Git Client GUI probes of 449, 451 and 452 fail rows on the unchanged plug-in](items/git-client-gui-probes-of-449-451-and-452-fail-rows-on-the/desc.md) | tech-debt | 3 | tooling | leftover:455 | 2026-12-07 |
 | [Git Client: closing the program waits up to 10 s for a background fetch](items/git-client-ownership-question-and-unload-still-wait-on-git/desc.md) | tech-debt | 2 | git-client | review:455 | 2026-12-07 |

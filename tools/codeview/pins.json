@@ -12,6 +12,10 @@
   "linguist-languages": "9.4.0",
   "esbuild": "0.25.10"
  },
+ "notice_npm": {
+  "_comment": "Packages read only by build_notices.py (feature 456) for their licence notices: the Code Viewer's WebAssembly engine is vscode-oniguruma's onig.wasm (MIT, embedding Oniguruma, BSD-2-Clause). build_notices.py refuses when its onig.wasm differs from the engine inlined in web/shiki/engine.js.",
+  "vscode-oniguruma": "1.7.0"
+ },
  "linguist": {
   "_comment": "GitHub Linguist data used by gen_langmap.py. linguist-languages repackages languages.yml as JSON; heuristics.yml is fetched from the tagged revision below.",
   "repo": "github-linguist/linguist",
