@@ -44,7 +44,8 @@ static void TestGitTrust455()
     CHECK(!SalGitIsProgramKey("remote.origin.url", "https://example.com/r.git"));
     CHECK(SalGitIsProgramKey("url.ext::sh -c evil.insteadOf", "https://example.com/"));
     CHECK(SalGitIsProgramKey("url.ext::sh -c evil.pushInsteadOf", "https://example.com/"));
-    CHECK(!SalGitIsProgramKey("url.https://mirror.example/.insteadOf", "https://example.com/"));
+    // (457, security round 1 F1: every URL rewrite is a finding now - it can send credentials elsewhere)
+    CHECK(SalGitIsProgramKey("url.https://mirror.example/.insteadOf", "https://example.com/"));
     CHECK(!SalGitIsProgramKey("user.name", "x"));
 
     // S2: neutralizing values - a transport permission becomes "never", an update command "none",

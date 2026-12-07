@@ -145,9 +145,40 @@ inline bool SalGitIsExtUrl(const std::string& value)
     return SalGitLower(value.substr(i, 5)) == "ext::";
 }
 
-// TRUE when a local configuration key makes Git run a program
+// 457 (security round 1, F1): TRUE when a local configuration key changes where or how securely
+// Git connects - TLS checks, certificates, a proxy, a resolve override, cookies or headers, a URL
+// rewrite. With it a repository could send the credentials Git's helpers answer to another server:
+// it is a trust finding, and an untrusted run keeps every credential helper from answering
+// (SalGitNeutralizeArgs adds "credential.helper="); the key itself stays.
+inline bool SalGitIsTransportKey(const std::string& keyIn)
+{
+    std::string k = SalGitLower(keyIn);
+    if (k.compare(0, 4, "url.") == 0)
+        return SalGitEndsWith(k, ".insteadof") || SalGitEndsWith(k, ".pushinsteadof");
+    if (k.compare(0, 7, "remote.") == 0)
+        return SalGitEndsWith(k, ".proxy") || SalGitEndsWith(k, ".proxyauthmethod");
+    if (k.compare(0, 5, "http.") != 0)
+        return false;
+    // http.<name> or http.<url>.<name>: the last part decides
+    std::string name = k.substr(k.rfind('.') + 1);
+    static const char* names[] = {"sslverify", "sslcainfo", "sslcapath", "sslbackend", "sslcert", "sslkey", "sslcerttype",
+                                  "sslkeytype", "sslcertpasswordprotected", "sslnorevoke", "schannelcheckrevoke",
+                                  "schannelusesslcainfo", "pinnedpubkey", "sslversion", "sslcipherlist", "proxy",
+                                  "proxyauthmethod", "proxysslcert", "proxysslkey", "proxysslcainfo",
+                                  "proxysslcertpasswordprotected", "curloptresolve", "cookiefile", "savecookies",
+                                  "extraheader", "emptyauth", "followredirects", "proactiveauth"};
+    for (const char* n : names)
+        if (name == n)
+            return true;
+    return false;
+}
+
+// TRUE when a local configuration key makes Git run a program (457: or is a transport key,
+// SalGitIsTransportKey - both are findings of the trust question)
 inline bool SalGitIsProgramKey(const std::string& keyIn, const std::string& value)
 {
+    if (SalGitIsTransportKey(keyIn))
+        return true;
     std::string k = SalGitLower(keyIn);
     // 455 (S2): keys the first scan did not know - each makes Git start a program or allows a
     // transport that does
@@ -1232,6 +1263,15 @@ inline std::vector<std::string> SalGitNeutralizeArgs(const std::vector<CSalGitTr
         if (k.compare(0, 5, "hook:") == 0 || k.compare(0, 5, "scan:") == 0 || k == "core.hookspath" || k == "include.path" ||
             (k.compare(0, 10, "includeif.") == 0 && SalGitEndsWith(k, ".path")))
             continue;
+        // 457 (F1): a transport key stays (a public fetch still works), but no credential helper of
+        // any level answers - an empty credential.helper on the command line, read last, empties
+        // Git's list of helpers
+        if (SalGitIsTransportKey(x.Key))
+        {
+            add("credential.helper=");
+            if (k.compare(0, 4, "url.") != 0)
+                continue;
+        }
         // 455 (S2): a transport permission is withdrawn, never emptied (an empty value is not
         // "never"); a URL rewrite is left alone - protocol.ext.allow=never stops its transport
         if (k.compare(0, 9, "protocol.") == 0)

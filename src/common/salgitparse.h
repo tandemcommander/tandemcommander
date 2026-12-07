@@ -1109,10 +1109,52 @@ inline std::string SalGitUrlWithoutPassword(const std::string& url)
     return url.substr(0, s) + user + auth.substr(at) + (slash == std::string::npos ? "" : url.substr(slash));
 }
 
+// 457 (security round 1, F8): the value of a credential-protocol secret line ("password=...",
+// "oauth_refresh_token=...", "credential=...", at the start of a line) becomes "***"
+inline std::string SalGitRedactSecretLines(const std::string& text)
+{
+    static const char* keys[] = {"password=", "oauth_refresh_token=", "credential="};
+    std::string r;
+    size_t p = 0;
+    while (p < text.size())
+    {
+        size_t e = text.find_first_of("\r\n", p);
+        size_t lineEnd = e == std::string::npos ? text.size() : e;
+        size_t k = p;
+        while (k < lineEnd && (text[k] == ' ' || text[k] == '\t'))
+            k++;
+        bool secret = false;
+        for (const char* key : keys)
+        {
+            size_t n = strlen(key);
+            if (text.compare(k, n, key) == 0)
+            {
+                r.append(text, p, k + n - p);
+                r.append("***");
+                secret = true;
+                break;
+            }
+        }
+        if (!secret)
+            r.append(text, p, lineEnd - p);
+        if (e == std::string::npos)
+            break;
+        r += text[e];
+        p = e + 1;
+        // (a secret value cannot hold CR or LF: Git's protocol refuses it)
+    }
+    return r;
+}
+
 // replaces every "scheme://user:password@" in a text (a command line, Git's message) by
 // "scheme://user:***@"; 455 (S5): the whole user-info of an http(s) address ("https://token@")
-// is a secret too - "https://***@"
+// is a secret too - "https://***@"; 457: and the value of a secret line (SalGitRedactSecretLines)
+inline std::string SalGitRedactUrls(const std::string& text);
 inline std::string SalGitRedact(const std::string& text)
+{
+    return SalGitRedactSecretLines(SalGitRedactUrls(text));
+}
+inline std::string SalGitRedactUrls(const std::string& text)
 {
     std::string r;
     size_t pos = 0;

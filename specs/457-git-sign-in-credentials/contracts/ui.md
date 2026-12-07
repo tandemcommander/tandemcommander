@@ -77,8 +77,10 @@ is one of the storage names listed at the end. A secret is never part of a text.
   the details text.
 - **Section *The Git Client's store***:
   - the file path;
-  - `Encrypted for your Windows user (DPAPI). Only you, on this computer, can open it. Copied to
-    another computer or user it cannot be read: the passwords must be entered again.`;
+  - `Encrypted with Windows data protection (DPAPI) for your Windows account: other Windows users,
+    other computers and copies of the file cannot read it - programs that run under your own account
+    can, as with Windows Credential Manager. Copied to another computer or account it cannot be
+    read: the passwords must be entered again.`;
   - the entries list (`<host>    <user>    last used <date>    [refused]`);
   - buttons `&Add...`, `&Edit...`, `&Delete`, `Delete &all`.
 - Changes are held until OK. Cancel discards them, and their secrets are wiped.
