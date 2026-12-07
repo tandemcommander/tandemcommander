@@ -12,6 +12,50 @@
 thread_local int GcModalDepth = 0;
 std::atomic<int> GcModalThreads{0};
 
+bool GcProbeShellCall(HWND hwnd)
+{
+#ifdef _DEBUG
+    WCHAR ms[32];
+    DWORD n = GetEnvironmentVariableW(L"TC455_SHELL_DELAY_MS", ms, _countof(ms));
+    if (n == 0 || n >= _countof(ms))
+        return false;
+    DWORD end = GetTickCount() + (DWORD)_wtoi(ms);
+    while ((int)(end - GetTickCount()) > 0)
+    {
+        MSG msg;
+        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
+        {
+            if (msg.message == WM_QUIT)
+            {
+                PostQuitMessage((int)msg.wParam);
+                end = GetTickCount();
+                break;
+            }
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        MsgWaitForMultipleObjects(0, NULL, FALSE, 20, QS_ALLINPUT);
+    }
+    WCHAR log[MAX_PATH];
+    n = GetEnvironmentVariableW(L"TC455_SHELL_LOG", log, _countof(log));
+    if (n > 0 && n < _countof(log))
+    {
+        HANDLE f = CreateFileW(log, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, 0, NULL);
+        if (f != INVALID_HANDLE_VALUE)
+        {
+            const char* t = IsWindow(hwnd) ? "alive=1\r\n" : "alive=0\r\n";
+            DWORD w;
+            WriteFile(f, t, (DWORD)strlen(t), &w, NULL);
+            CloseHandle(f);
+        }
+    }
+    return true;
+#else
+    (void)hwnd;
+    return false;
+#endif
+}
+
 // ---------------------------------------------------------------------------
 // base
 
