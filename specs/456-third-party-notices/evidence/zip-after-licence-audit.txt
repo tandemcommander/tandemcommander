@@ -1,0 +1,45 @@
+licence files in the ZIP: 19
+   doc\license\7zip_license.txt 6341
+   doc\license\bzip2_license.txt 1943
+   doc\license\codeview_third_party.txt 577401
+   doc\license\libssh2_license.txt 2002
+   doc\license\license_apache2.txt 10280
+   doc\license\license_bsd3.txt 1493
+   doc\license\license_gpl.txt 18332
+   doc\license\license_gpl3.txt 35821
+   doc\license\license_infozip.txt 3171
+   doc\license\license_lgpl21.txt 27032
+   doc\license\license_mit.txt 1086
+   doc\license\license_mpl2.txt 16727
+   doc\license\license_ms-pl.txt 2663
+   doc\license\license_zlib.txt 850
+   doc\license\md4c_license.txt 1118
+   doc\license\webview2_license.txt 1513
+   doc\third_party.txt 11086
+   iconsets\fluent\license-fluent.txt 1099
+   license.txt 18431
+  ref OK  doc\license\
+  ref OK  doc\license\7zip_license.txt
+  ref OK  doc\license\bzip2_license.txt
+  ref OK  doc\license\codeview_third_party.txt.
+  ref OK  doc\license\libssh2_license.txt.
+  ref OK  doc\license\license_apache2.txt
+  ref OK  doc\license\license_gpl.txt
+  ref OK  doc\license\license_gpl3.txt
+  ref OK  doc\license\license_infozip.txt
+  ref OK  doc\license\license_lgpl21.txt
+  ref OK  doc\license\license_mit.txt
+  ref OK  doc\license\license_mpl2.txt
+  ref OK  doc\license\license_ms-pl.txt.
+  ref OK  doc\license\license_zlib.txt
+  ref OK  doc\license\md4c_license.txt
+  ref OK  doc\license\webview2_license.txt
+  ref OK  iconsets\fluent\LICENSE-fluent.txt
+  ref MISSING plugins/7zip/7za/TC-PATCHES.md
+  ref MISSING plugins/codeview/web/shiki/langs
+  ref MISSING plugins/pictview/exif
+  ref OK  plugins\pictview\exif.dll
+  ref OK  utils\sqlite.dll
+source-tree mentions: ['src/plugins/7zip/7za/TC-PATCHES.md', 'src/plugins/codeview/web/shiki/langs', 'src/plugins/pictview/exif']
+codeview notices equal to the repository file: True 577401
+references missing: 3

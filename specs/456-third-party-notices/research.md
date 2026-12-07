@@ -49,7 +49,7 @@
 
 | Part | Where | Licence | Obligation | Done |
 |---|---|---|---|---|
-| WIL | peviewer | MIT (Microsoft) | notice | entry + MIT text |
+| WIL | only `src/tserver` (trace server, not shipped); peviewer does not include it | MIT (Microsoft) | - | not named (corrected during the implementation) |
 | M. B. Allen diff | filecomp (shared/lukas/diff.h) | MIT | notice | entry with copyright + MIT text |
 | Info-ZIP code | zip.spl (explode.cpp, unshrink.cpp) | Info-ZIP | text with binaries; altered versions marked | entry + text |
 | AGG 2.4 portion | nanosvg (core) | AGG (notice in all copies) | copyright line | line in nanosvg entry |
