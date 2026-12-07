@@ -691,21 +691,12 @@ void GcTrustRecheck(const CGcRepoCtx& ctx)
 {
     if (!ctx.Untrusted || !ctx.Live)
         return;
-    // (only reads the configuration: `config --list` runs none of the repository's programs). Only
-    // the repository's own configuration, with its includes as they are now: submodules are never
-    // entered by an untrusted tab (--ignore-submodules=dirty) and the rest of the scan does not
-    // change with HEAD - two short runs instead of the whole scan before every step (verification F4)
-    std::vector<std::pair<std::string, std::string>> cfg;
-    for (const std::wstring& scope : {std::wstring(L"--local"), std::wstring(L"--worktree")})
-    {
-        CGcResult r = GcRun(ctx.Make({L"config", scope, L"--list", L"-z", L"--includes"}));
-        if (!r.Ok())
-            continue;
-        for (auto& e : SalGitParseConfigZ(r.Out))
-            cfg.push_back({e.Key, e.Value});
-    }
+    // (only reads the configuration: `config --list` runs none of the repository's programs). The
+    // whole scan, submodules included: an include of a submodule's configuration is read by a fetch
+    // that recurses into it (fetch.recurseSubmodules=on-demand) - the top level's alone is not enough
+    // (verification 2 F2). Only tabs whose scan found an include pay for it.
     std::vector<std::wstring> now;
-    for (const std::string& v : SalGitNeutralizeArgs(SalGitTrustFindingsAt(cfg, {}, "")))
+    for (const std::string& v : SalGitNeutralizeArgs(GcTrustScan(ctx, ctx.Live->Paths)))
         now.push_back(GcW(v));
     ctx.Live->Add(now);
 }

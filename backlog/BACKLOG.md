@@ -297,6 +297,8 @@ Last triaged: 2026-12-07
 | [Git Client GUI probes of 449, 451 and 452 fail rows on the unchanged plug-in](items/git-client-gui-probes-of-449-451-and-452-fail-rows-on-the/desc.md) | tech-debt | 3 | tooling | leftover:455 | 2026-12-07 |
 | [Git Client: closing the program waits up to 10 s for a background fetch](items/git-client-ownership-question-and-unload-still-wait-on-git/desc.md) | tech-debt | 2 | git-client | review:455 | 2026-12-07 |
 | [PRIVACY.md: Git Client switch / checkout in an LFS repo or partial clone downloads](items/git-client-privacy-network-actions/desc.md) | decision | 3 | privacy-security | review:449 | 2026-12-07 |
+| [Git Client review round 4 leftovers: cut output, temp copies, locks, tooltips](items/git-client-review-round-4-leftovers-cut-output-temp-copies/desc.md) | bug | 3 | git-client | review:455 | 2026-12-07 |
+| [Git Client trust value is a 32-bit hash and a hook is compared by size and time only](items/git-client-trust-value-is-a-32-bit-hash-and-a-hook-is/desc.md) | bug | 4 | git-client | review:455 | 2026-12-07 |
 | [Git Client: Undo of a discard or a reset during a conflict restores only part](items/git-client-undo-of-a-discard-or-a-reset-during-a-conflict/desc.md) | bug | 2 | git-client | review:455 | 2026-12-07 |
 
 ## Parked

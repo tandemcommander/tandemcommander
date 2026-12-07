@@ -48,3 +48,4 @@ window thread) was fixed in feature 455 itself after review round 2.
 - 2026-12-07 — created (source review:455)
 - 2026-12-07 — narrowed: the ownership question part was fixed in 455 (review round 2)
 - 2026-12-07 — related item git-client-audit-stabilization done in feature 455
+- 2026-12-07 — review round 4 (2026-12-07): the unload wait for a background fetch is 3 s instead of 10 s (commit 8d697196); the rest of this item stays

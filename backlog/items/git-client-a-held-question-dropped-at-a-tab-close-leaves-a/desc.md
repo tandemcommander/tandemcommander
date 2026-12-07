@@ -79,3 +79,4 @@ round sends its findings to the Inbox and the run closes.
 
 - 2026-12-07 — created (source review:455)
 - 2026-12-07 — related item git-client-audit-stabilization done in feature 455
+- 2026-12-07 — review round 4 (2026-12-07): points 1-3 fixed by commit 8d697196 (ClosingAll stops held calls, a pull stash of a closed or busy tab is announced, force push and Merge/Rebase answers wait in WhenNoModal); point NOTE-3 stays in git-client-review-round-4-leftovers-cut-output-temp-copies; close is the maintainer step

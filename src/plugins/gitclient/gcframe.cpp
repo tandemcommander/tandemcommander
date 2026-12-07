@@ -881,13 +881,15 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
 // review round 4 (E-F2): the list has no focus (a first load or a reload): the focused commit of the
 // last selection comes back with its selection, quietly (the details still show it); a first load
 // selects HEAD's commit (or the worktree row)
-static void GcRestoreHistoryFocus(CGcFrame* f, CGcTabRepo* repo)
+// 'final': the whole history is loaded. While it streams in, a selected commit further down is not
+// there yet: the selection is completed and checked only at the end (verification 2 F5 - the first
+// batch cut a two-commit compare down to one commit)
+static void GcRestoreHistoryFocus(CGcFrame* f, CGcTabRepo* repo, bool final)
 {
     CGcHistoryView& h = f->History;
-    if (h.List.FocusRow() >= 0 || h.List.HWindow == NULL)
+    if (h.List.HWindow == NULL)
         return;
-    int keep = repo->FocusOid.empty() ? -1 : repo->Graph->RowOf(repo->FocusOid);
-    if (keep >= 0)
+    auto selRows = [&]()
     {
         std::vector<int> sel;
         for (const std::string& oid : repo->SelOids)
@@ -896,9 +898,26 @@ static void GcRestoreHistoryFocus(CGcFrame* f, CGcTabRepo* repo)
             if (r >= 0)
                 sel.push_back(h.ListRowOf(r));
         }
+        return sel;
+    };
+    if (h.List.FocusRow() >= 0)
+    {
+        if (final && repo->SelOids.size() > 1 && !repo->FocusOid.empty() && repo->Graph->RowOf(repo->FocusOid) >= 0)
+        {
+            std::vector<int> sel = selRows();
+            h.List.SetSelection(sel);
+            if (sel.size() != repo->SelOids.size())
+                f->SelectCommits(); // (a commit of the selection is gone: the details follow - verification F6)
+        }
+        return;
+    }
+    int keep = repo->FocusOid.empty() ? -1 : repo->Graph->RowOf(repo->FocusOid);
+    if (keep >= 0)
+    {
+        std::vector<int> sel = selRows();
         h.List.SetSelection(sel);
         h.List.SetFocusRow(h.ListRowOf(keep), false, false);
-        if (sel.size() != repo->SelOids.size())
+        if (final && sel.size() != repo->SelOids.size())
             f->SelectCommits(); // (a commit of the selection is gone: the details follow - verification F6)
         return;
     }
@@ -1016,7 +1035,7 @@ void CGcFrame::LoadHistoryMore(CGcTabRepo* repo, CGcLogQuery q, unsigned gen)
                 History.List.Reset();
                 UpdateStatusBar();
                 UpdateBanner();
-                GcRestoreHistoryFocus(this, repo);
+                GcRestoreHistoryFocus(this, repo, true);
                 if (History.List.FocusRow() < 0 && History.List.HWindow != NULL && History.ShowWorktreeRow)
                     History.List.SetFocusRow(0); // (no commit to focus: the worktree row)
                 else if (History.List.FocusRow() < 0)
@@ -1040,7 +1059,7 @@ void CGcFrame::AppendHistory(int id, unsigned gen, std::vector<CSalGitLogRecord>
     if (repo == Repo())
     {
         History.List.Reset();
-        GcRestoreHistoryFocus(this, repo);
+        GcRestoreHistoryFocus(this, repo, false);
         UpdateStatusBar();
     }
 }
