@@ -707,7 +707,10 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
         }
         fm.SetValue(details, text);
         // the buttons: http(s) only, never for an untrusted repository (its runs use no password)
-        bool can = st.Http && !untrusted;
+        // (the Git Client keeps no password of an unencrypted connection: nothing to enter into its store;
+        // the same rule as the sign-in question - loopback http is not "unencrypted" there either)
+        bool plain = st.Http && SalGitCredPlainHttp(st.Url.Scheme, SalGitCredHostOf(st.Url));
+        bool can = st.Http && !untrusted && !(st.Ours && plain);
         HWND b1 = GetDlgItem(fm.Hwnd, 101), b2 = GetDlgItem(fm.Hwnd, 102), b3 = GetDlgItem(fm.Hwnd, 103);
         SetWindowTextW(b1, GcStr(st.Stored ? IDS_SI_BTN_REPLACE : IDS_SI_BTN_ENTER).c_str());
         EnableWindow(b1, can);
@@ -737,7 +740,8 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
             e.AddText(GcFormatStr(IDS_SI_ENTER_OURS, hostW.c_str()));
         else
             e.AddText(GcFormatStr(IDS_SI_ENTER_TEXT, hostW.c_str(), st.StorageName.c_str()));
-        if (st.Url.Scheme == "http")
+        bool plain = SalGitCredPlainHttp(st.Url.Scheme, host);
+        if (plain)
             e.AddText(GcFormatStr(IDS_SI_D_PLAINHTTP, hostW.c_str()), GcPal().Warning);
         std::string user0 = !st.Url.User.empty() ? st.Url.User : st.StoredUser;
         int u = e.AddEdit(GcStr(IDS_SI_D_USERFIELD), GcW(user0));
@@ -765,9 +769,8 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
         std::string user = e.GetU8(u), secret = e.Secret(p);
         if (st.Ours)
         {
-            if (st.Url.Scheme == "http")
+            if (plain) // (never reached: the button is disabled - a plain-http password is never kept, F9)
             {
-                // (a plain-http password is never kept by the Git Client, F9)
                 GcWipe(secret);
                 return;
             }
