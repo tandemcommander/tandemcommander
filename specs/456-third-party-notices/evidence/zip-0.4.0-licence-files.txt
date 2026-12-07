@@ -1,0 +1,10 @@
+TandemCommander-0.4.0-portable/LICENSE.txt
+TandemCommander-0.4.0-portable/doc/license/7zip_license.txt
+TandemCommander-0.4.0-portable/doc/license/license_bsd3.txt
+TandemCommander-0.4.0-portable/doc/license/license_gpl.txt
+TandemCommander-0.4.0-portable/doc/license/license_gpl3.txt
+TandemCommander-0.4.0-portable/doc/license/license_lgpl21.txt
+TandemCommander-0.4.0-portable/doc/license/license_mit.txt
+TandemCommander-0.4.0-portable/doc/license/license_zlib.txt
+TandemCommander-0.4.0-portable/doc/third_party.txt
+TandemCommander-0.4.0-portable/iconsets/fluent/LICENSE-fluent.txt

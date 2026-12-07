@@ -1,171 +1,208 @@
-﻿Open Salamander Third Party Software Notices
+﻿Tandem Commander - Third Party Software Notices
 
-=== Igor Pavlov and Brian Gladman === 
-The 7-ZIP plugin utilizes 7-Zip file archiver library (version 26.03, reduced
-to the 7z and RAR formats and modified for Tandem Commander; the changes are
-listed in src/plugins/7zip/7za/TC-PATCHES.md of the source code).
+Tandem Commander is free software, distributed under the GNU General Public
+License, version 2 or (at your option) any later version (LICENSE.txt; the
+texts are doc\license\license_gpl.txt and doc\license\license_gpl3.txt). It
+is derived from Open Salamander (Copyright (C) the Open Salamander Authors)
+and contains the third-party software listed below. Each entry names what uses
+it, its licence and its copyright notices; the licence texts are in the
+doc\license\ folder of this installation. The source code of every part listed,
+as used in this version, is part of the source code of Tandem Commander:
+https://github.com/tandemcommander/tandemcommander (the release tag of this
+version).
+
+=== 7-Zip (Igor Pavlov) ===
+The 7-Zip plugin uses the 7-Zip file archiver library (7za.dll, version 26.03,
+reduced to the 7z and RAR formats and modified for Tandem Commander; the
+changes are listed in src/plugins/7zip/7za/TC-PATCHES.md of the source code).
 7-Zip Copyright (C) 1999-2026 Igor Pavlov
 Licensed under the GNU LGPL, version 2.1 or later; its RAR decoder files under
-the GNU LGPL with the unRAR license restriction (see below).
+the GNU LGPL with the unRAR license restriction (below), other files as listed
+in its licence (doc\license\7zip_license.txt; the LGPL text is
+doc\license\license_lgpl21.txt).
+The 7-Zip library contains a decompression engine for RAR archives that was
+developed using source code of the unRAR program. All copyrights to the
+original unRAR code are owned by Alexander Roshal. The license for the original
+unRAR code has the following restriction: the unRAR sources cannot be used to
+re-create the RAR compression algorithm, which is proprietary. Distribution of
+modified unRAR sources in separate form or as a part of other software is
+permitted, provided that it is clearly stated in the documentation and source
+comments that the code may not be used to develop a RAR (WinRAR) compatible
+archiver. Accordingly: the RAR decompression code in the 7-Zip library may not
+be used to develop a RAR (WinRAR) compatible archiver.
 
-=== Jean-loup Gailly and Mark Adler ===
-Portions of ZIP plugin utilizes zlib library.
-ZLIB Library Copyright (C) 1995-2002 Jean-loup Gailly and Mark Adler
+=== zlib (Jean-loup Gailly and Mark Adler) ===
+The program (tandemcommander.exe) uses the zlib compression library, version
+1.2.11, and offers it to plugins. Licensed under the zlib license
+(doc\license\license_zlib.txt).
+Copyright (C) 1995-2017 Jean-loup Gailly and Mark Adler
 
-=== Tomas Jelinek ===
-The Multimedia Viewer plugin includes software written by Tomas Jelinek.
-Copyright (C) 2003-2023 Tomas Jelinek
+=== bzip2 (Julian Seward) ===
+The program and the TAR plugin use the bzip2 compression library. Licensed
+under the bzip2 license (doc\license\bzip2_license.txt).
+Copyright (C) 1996-2010 Julian Seward
 
 === Jan Patera ===
-Portions of PictView plugin licensed from Jan Patera.
+Portions of the PictView plugin licensed from Jan Patera.
 Copyright (C) 1994-2023 Jan Patera
 
-=== Curtis Galloway and Lutz Muller ===
-Portions of PictView plugin utilizes libexif library.
-Libexif Library Copyright (C) 2001-2019 Curtis Galloway and Lutz Muller
+=== libexif (Lutz Mueller and others) ===
+The PictView plugin uses the libexif library (plugins\pictview\exif.dll),
+licensed under the GNU LGPL, version 2.1 or later
+(doc\license\license_lgpl21.txt). Its source code is in
+src/plugins/pictview/exif of the source code of Tandem Commander.
+Copyright (C) 2001-2009 Lutz Mueller and others; Copyright (C) 2003 Matthieu
+Castet; originally by Curtis Galloway
 
-=== Julian R Seward ===
-The TAR plugin utilizes bzip2 library.
-Bzip2 Library Copyright (C) 1996-2000 Julian R Seward
-
-=== Microsoft Corporation ===
-Portions of UnCAB plugin utilizes decompression library written by Microsoft Corporation.
+=== Microsoft Corporation (UnCAB) ===
+The UnCAB plugin extracts cabinets with the Cabinet (FDI) decompression library
+of Microsoft Corporation, a part of Windows (cabinet.dll; not distributed with
+Tandem Commander).
 Copyright (C) Microsoft Corporation 1993-1997
 
-=== Alexander Roshal ===
-Portions of UnRAR plugin utilizes decompression library written by Alexander Roshal.
-Copyright (C) 1993-2019 Alexander Roshal
-The 7-Zip library used by the 7-ZIP plugin contains a decompression engine for
-RAR archives that was developed using source code of the unRAR program. All
-copyrights to the original unRAR code are owned by Alexander Roshal. The license
-for the original unRAR code has the following restriction: the unRAR sources
-cannot be used to re-create the RAR compression algorithm, which is proprietary.
-Distribution of modified unRAR sources in separate form or as a part of other
-software is permitted, provided that it is clearly stated in the documentation
-and source comments that the code may not be used to develop a RAR (WinRAR)
-compatible archiver. Accordingly: the RAR decompression code in the 7-Zip
-library may not be used to develop a RAR (WinRAR) compatible archiver.
+=== Henry Spencer (regular expressions) ===
+The program and the Renamer plugin use a modified version of Henry Spencer's
+regular-expression library (not the original software).
+Copyright (c) 1986 by University of Toronto. Written by Henry Spencer. Not
+derived from licensed software.
+Permission is granted to anyone to use this software for any purpose on any
+computer system, and to redistribute it freely, subject to the following
+restrictions:
+1. The author is not responsible for the consequences of use of this software,
+   no matter how awful, even if they arise from defects in it.
+2. The origin of this software must not be misrepresented, either by explicit
+   claim or by omission.
+3. Altered versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
 
-=== Jed Wing ===
-The UnCHM plugin utilizes CHMLIB library.
-CHMLIB Library Copyright (C) 2001-2010 Jed Wing
-
-=== LGPL Libraries ===
-LGPL Libraries are licensed under the GNU Library General Public License,
-a copy of which is included with this software.
-
-=== Dr Brian Gladman === 
-Crypto library utilizes AES code written by Dr Brian Gladman.
-Copyright (C) 2001, Dr Brian Gladman
-
-=== Henry Spencer === 
-Regular expression matching uses REGEXP library.
-REGEXP Library Copyright (C) 1986 Henry Spencer, University of Toronto
-
-=== Daniel Karling ===
-PNG library is based on PNGLite library.
-PNGLite Library Copyright (C) 2007 Daniel Karling
+=== PNGLite (Daniel Karling) ===
+The program reads PNG images with a library based on PNGLite. Licensed under
+the zlib license (doc\license\license_zlib.txt).
+Copyright (c) 2007 Daniel Karling
 
 === EZB Systems, Inc. ===
-Portion of UnISO plugin utilizes ISZ SDK.
+Portion of the UnISO plugin utilizes the ISZ SDK.
 ISZ SDK Copyright (C) 2002-2006 EZB Systems, Inc., All Rights Reserved.
 
-=== OpenSSL Project === 
-The FTP Client plugin can utilize OpenSSL library.
-Copyright (c) 1998-2019 The OpenSSL Project.  All rights reserved.
+=== Dr Brian Gladman (AES) ===
+The program's AES encryption code (AES, HMAC, password-based key derivation;
+the ZIP plugin uses it for AES-encrypted archives) is written by Dr Brian
+Gladman. Its licence allows distribution under the GNU General Public License
+instead of its own terms; Tandem Commander distributes it under the GPL.
+Copyright (c) 2002, Dr Brian Gladman, Worcester, UK. All rights reserved.
+The SHA-1 code used with it is public domain (written by Steve Reid; taken from
+md5deep by Jesse Kornblum).
 
-=== SQLite === 
-Open Salamander uses SQLite. SQLite is in the Public Domain.
+=== Info-ZIP (ZIP plugin) ===
+The ZIP plugin extracts "imploded" and "shrunk" members with code derived from
+Info-ZIP UnZip (explode.c, unshrink.c). This code was modified for the plugin
+(by Lukas Cerman in 2000, and later for Open Salamander and Tandem Commander); it
+is not an Info-ZIP release and is not supported by Info-ZIP. It is distributed
+under the Info-ZIP license (version 2000-Apr-09 or later; the text is
+doc\license\license_infozip.txt).
+Copyright (c) 1990-2002 Info-ZIP. All rights reserved.
+unshrink.c: Copyright 1994, 1995 Greg Roelofs.
+
+=== M. B. Allen (diff) ===
+The File Comparator plugin finds differences with an implementation of the
+diff algorithm by Michael B. Allen, modified for the plugin. Licensed under the
+MIT license (doc\license\license_mit.txt).
+Copyright (c) 2004 Michael B. Allen
+
+=== SQLite ===
+The program uses SQLite (utils\sqlite.dll). SQLite is in the Public Domain.
 
 === LibTomCrypt ===
-The Checksum plugin utilizes LibTomCrypt library.
-LibTomCrypt is public domain.  As should all quality software be. Tom St Denis
+The Checksum plugin utilizes the LibTomCrypt library.
+LibTomCrypt is public domain. As should all quality software be. Tom St Denis
 
-=== Nano SVG ===
-Copyright (c) 2013-14 Mikko Mononen 
-
-=== github/cmark-gfm ===
-GitHub's fork of commonmark/cmark, a CommonMark parsing and rendering library and program in C.
-Copyright (C) 2009 Public Software Group e. V., Berlin, Germany.
-Copyright (C) 2012 Vicent Marti
-Copyright (C) 2012 Github, Inc.
-Copyright (C) 2014-15 John MacFarlane
-Copyright (c) 2013 Karl Dubost
-
-=== sindresorhus/github-markdown-css ===
-Copyright (c) 2014 Dave Liepmann
-Copyright (c) Sindre Sorhus
-Copyright (c) 2016 Osmo Salomaa
+=== Nano SVG (Mikko Mononen) ===
+The program and the Git Client plugin draw SVG images with NanoSVG. Licensed
+under the zlib license (doc\license\license_zlib.txt).
+Copyright (c) 2013-14 Mikko Mononen
+Its SVG parser is based on the Anti-Grain Geometry 2.4 SVG example:
+Copyright (C) 2002-2004 Maxim Shemanarev (McSeem) (http://www.antigrain.com/)
 
 === libssh2 ===
 The SFTP plugin uses the libssh2 client-side SSH2/SFTP library
 (https://libssh2.org), version 1.11.1, built against the Windows CNG
-cryptography backend. libssh2 is distributed under the BSD-3-Clause license
-(see doc\license\license_bsd3.txt).
-Copyright (c) 2004-2007 Sara Golemon
-Copyright (c) 2005,2006 Mikhail Gusarov
-Copyright (c) 2006-2007 The Written Word, Inc.
-Copyright (c) 2007 Eli Fant
-Copyright (c) 2009-2019 Daniel Stenberg
-Copyright (c) 2010 Simon Josefsson
-Copyright (c) The libssh2 project and its contributors.
+cryptography backend. libssh2 is distributed under the BSD-3-Clause license;
+its copyright notices and licence text are doc\license\libssh2_license.txt.
 
 === md4c ===
 The Markdown Viewer (mdview) plugin uses the MD4C Markdown parser
 (https://github.com/mity/md4c), a single-file CommonMark 0.31 + GFM parser.
-MD4C is distributed under the MIT license (see doc\license\license_mit.txt and
-src\common\dep\md4c\LICENSE.md).
+MD4C is distributed under the MIT license (doc\license\md4c_license.txt).
 Copyright (c) 2016-2026 Martin Mitas
 
 === Microsoft Fluent UI System Icons ===
 The default toolbar, menu, drive and file-list icons ("Fluent 2" icon set) are
 built from Microsoft Fluent UI System Icons
 (https://github.com/microsoft/fluentui-system-icons, npm @fluentui/svg-icons
-1.1.344), recoloured and combined for Tandem Commander (generator in
-tools\brand\fluent-icons\). They are distributed under the MIT license (see
-doc\license\license_mit.txt; the licence text is installed with the icons as
+1.1.344), recoloured and combined for Tandem Commander. They are distributed
+under the MIT license (the licence text is installed with the icons as
 iconsets\fluent\LICENSE-fluent.txt).
 Copyright (c) 2020 Microsoft Corporation
 
+=== Windows Template Library (WTL) ===
+The Portables plugin uses the Windows Template Library (WTL), version 10.0.
+WTL is distributed under the Microsoft Public License (MS-PL); the text is
+doc\license\license_ms-pl.txt.
+Copyright (C) Microsoft Corporation, WTL Team. All rights reserved.
+
 === Microsoft Edge WebView2 ===
 The Markdown Viewer (mdview) and Code Viewer (codeview) plugins render through
-the Microsoft Edge WebView2 control. The WebView2 SDK (version 1.0.4078.44; headers +
-WebView2LoaderStatic.lib) is vendored under src\common\dep\webview2\ and is
-distributed under a BSD-3-Clause style license (see
-src\common\dep\webview2\LICENSE.txt). The WebView2 Evergreen Runtime is a
-Windows 11 operating-system component and is not distributed with Open
-Salamander.
+the Microsoft Edge WebView2 control. They contain the WebView2 SDK loader
+(version 1.0.4078.44, WebView2LoaderStatic.lib), distributed under a
+BSD-3-Clause style license (doc\license\webview2_license.txt). The WebView2
+Evergreen Runtime is a Windows 11 operating-system component and is not
+distributed with Tandem Commander.
 Copyright (C) Microsoft Corporation. All rights reserved.
 
-=== Shiki (Code Viewer syntax highlighting) ===
+=== Code Viewer: Shiki, its regular-expression engine, grammars and themes ===
 The Code Viewer (codeview) plugin highlights source code with Shiki
-(https://shiki.style), used as @shikijs/core plus the Oniguruma regular
-expression engine (@shikijs/engine-oniguruma, which embeds the Oniguruma
-library compiled to WebAssembly). Shiki is distributed under the MIT license
-(see doc\license\license_mit.txt). The bundled engine is generated by
-tools\codeview\build_web.py from the versions pinned in
-tools\codeview\pins.json and ships inside codeview.spl.
-Copyright (c) 2021 Pine Wu, Anthony Fu
+(https://shiki.style, MIT license), its WebAssembly regular-expression engine
+(vscode-oniguruma 1.7.0, MIT license, which embeds the Oniguruma library,
+BSD-2-Clause license, Copyright (c) 2002-2020 K.Kosako), 224 TextMate grammars
+from the tm-grammars collection and 12 colour themes from the tm-themes
+collection (https://github.com/shikijs/textmate-grammars-themes). Each grammar
+and theme keeps the license of the project it comes from: most are MIT; others
+are under the Apache License 2.0 (doc\license\license_apache2.txt), the
+Mozilla Public License 2.0 (doc\license\license_mpl2.txt), BSD, ISC and
+TextMate-style permissive licenses. They ship inside codeview.spl.
+The copyright notice and the licence text of every one of them - Shiki, the
+engine, Oniguruma, each grammar and each theme - are in
+doc\license\codeview_third_party.txt.
+The three grammars under the Mozilla Public License 2.0 (bird2, hcl,
+terraform) are shipped unmodified, in source form, inside codeview.spl; their
+source code is also in src/plugins/codeview/web/shiki/langs of the source code
+of Tandem Commander, and at the upstream addresses given in
+doc\license\codeview_third_party.txt.
+18 grammars and one theme of those collections are deliberately NOT shipped
+because their license is GPL-3.0-only or could not be established: ada, ahk2,
+apl, dax, dream-maker, glsl, gnuplot, hurl, kusto, matlab, nginx, org, racket,
+rel, sparql, tcl, ts-tags, turtle, theme aurora-x. Where a shipped grammar
+imports an excluded one, an empty placeholder module is shipped in its place so
+the importing grammar keeps working.
 
-=== TextMate grammars and VS Code themes (Code Viewer) ===
-The Code Viewer ships 224 TextMate grammars from the tm-grammars collection
-(https://github.com/shikijs/textmate-grammars-themes) and 12 colour schemes
-(5 light, 7 dark) from the matching tm-themes collection. Each grammar and
-theme keeps the license of the project it comes from; the complete, per-asset
-list with the license and the upstream source of every shipped file is
-generated into src\plugins\codeview\web\licence-manifest.json and is part of
-the source distribution.
+=== Microsoft Visual C++ runtime ===
+The installer and the portable edition include the Microsoft Visual C++
+runtime libraries (concrt140.dll, msvcp140.dll, vcruntime140.dll,
+vcruntime140_1.dll), unmodified, as Distributable Code of Microsoft Visual
+Studio.
+Copyright (C) Microsoft Corporation. All rights reserved.
 
-Most of these files are MIT-licensed. The following are under the Apache
-License 2.0, which is compatible with this product's "GPL version 2 or later"
-license only through the "or later" clause:
-  actionscript-3, ara, ballerina, cadence, cairo, chapel, elixir, erlang,
-  gleam, gn, jsonnet, kdl, lean, llvm, mojo, moonbit, ocaml, pkl, polar,
-  prisma, puppet, smithy, surrealql, typst
-
-18 grammars and one theme are deliberately NOT shipped because their license
-is GPL-3.0-only or could not be established:
-  ada, ahk2, apl, dax, dream-maker, glsl, gnuplot, hurl, kusto, matlab,
-  nginx, org, racket, rel, sparql, tcl, ts-tags, turtle, theme aurora-x.
-Where a shipped grammar imports an excluded one, an empty placeholder module
-is shipped in its place so the importing grammar keeps working.
+=== Not part of these packages ===
+The source code of Tandem Commander also contains the following, which the
+installer and the portable edition do not include (their plugins are not
+built by default):
+- the Multimedia Viewer plugin, by Tomas Jelinek (Copyright (C) 2003-2023
+  Tomas Jelinek);
+- the UnCHM plugin, with the CHMLIB library (Copyright (C) 2001-2010 Jed Wing);
+- the UnRAR plugin, with the unRAR decompression library of Alexander Roshal
+  (Copyright (C) 1993-2019 Alexander Roshal).
+The FTP Client plugin can use the OpenSSL library (Copyright (c) 1998-2019 The
+OpenSSL Project; Copyright (C) 1995-1998 Eric Young) for encrypted connections
+when its DLLs (libeay32.dll, ssleay32.dll) are placed by the user in the
+utils folder of the installation; no OpenSSL library is distributed with
+Tandem Commander.
