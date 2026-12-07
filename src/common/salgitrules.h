@@ -1164,6 +1164,11 @@ inline std::vector<std::string> SalGitNeutralizeArgs(const std::vector<CSalGitTr
     for (const CSalGitTrustFinding& x : f)
     {
         std::string k = SalGitLower(x.Key);
+        // 455 (review, S1 edge): a configuration the scan could not read (an unresolved submodule,
+        // a link, a cap) cannot be neutralized by its keys: a diff never enters a submodule's work
+        // tree (Git would run its programs there); the status read passes --ignore-submodules=dirty
+        if (k.compare(0, 5, "scan:") == 0)
+            add("diff.ignoreSubmodules=dirty");
         if (k.compare(0, 5, "hook:") == 0 || k.compare(0, 5, "scan:") == 0 || k == "core.hookspath" || k == "include.path" ||
             (k.compare(0, 10, "includeif.") == 0 && SalGitEndsWith(k, ".path")))
             continue;
@@ -1228,17 +1233,29 @@ inline std::vector<std::string> SalGitResetLostUntracked(const std::vector<std::
     return r;
 }
 
-// D9: a journaled operation that changes the index can be undone only when the index trees
-// before and after it were recorded (write-tree fails on an unmerged or locked index)
+// D9: the index part of an undo (the trees before and after the operation) runs only when both
+// were recorded - write-tree fails on a locked index (D9) and on an unmerged one (any operation
+// during a conflict). An undo that is only its index part (stage, unstage, stop tracking) is not
+// offered without them; one that also brings files back from its snapshot (discard, remove,
+// resolve) is, when it has a snapshot; a reset always is (its ref part; the index part skipped)
 inline bool SalGitOpTouchesIndex(const std::string& op)
 {
     return op == "stage" || op == "unstage" || op == "stop-tracking" || op == "discard" || op == "remove" || op == "resolve" ||
            op == "reset";
 }
 
-inline bool SalGitUndoIndexGate(const std::string& op, const std::string& indexBefore, const std::string& indexAfter)
+inline bool SalGitUndoIndexPart(const std::string& indexBefore, const std::string& indexAfter)
 {
-    return !SalGitOpTouchesIndex(op) || (!indexBefore.empty() && !indexAfter.empty());
+    return !indexBefore.empty() && !indexAfter.empty();
+}
+
+inline bool SalGitUndoIndexGate(const std::string& op, const std::string& indexBefore, const std::string& indexAfter, bool hasSnapshot)
+{
+    if (!SalGitOpTouchesIndex(op) || op == "reset")
+        return true;
+    if (op == "discard" || op == "remove" || op == "resolve")
+        return hasSnapshot || SalGitUndoIndexPart(indexBefore, indexAfter);
+    return SalGitUndoIndexPart(indexBefore, indexAfter); // stage, unstage, stop-tracking
 }
 
 // T3: the rows to select again after a list was rebuilt: the new indices of the old rows' keys

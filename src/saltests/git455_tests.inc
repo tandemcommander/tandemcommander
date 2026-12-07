@@ -63,6 +63,8 @@ static void TestGitTrust455()
     CHECK(Git455Has(n, "credential.https://h.helper="));
     CHECK(Git455Has(n, "submodule.s.update=none"));
     CHECK(Git455Has(n, "core.fsmonitor=")); // a submodule's finding is neutralized by its key (S1)
+    CHECK(Git455Has(n, "diff.ignoreSubmodules=dirty")); // a scan marker: diffs stay out of submodules (review of 455)
+    CHECK(!Git455Has(SalGitNeutralizeArgs({{"core.fsmonitor", "x", ""}}), "diff.ignoreSubmodules=dirty"));
     for (const std::string& v : n)
         CHECK(v.compare(0, 7, "remote.") != 0 && v.compare(0, 4, "url.") != 0 && v.compare(0, 5, "scan:") != 0);
 
@@ -171,12 +173,20 @@ static void TestGitData455()
     if (c2.Hunks.size() == 2 && c2.Hunks[0].Lines.size() == 2)
         CHECK(c2.Hunks[0].Lines[0].Op == '-' && c2.Hunks[0].Lines[0].NewNo == 0 && c2.Hunks[0].Lines[1].NewNo == 1);
 
-    // D9: an index operation without both index trees is not undone
-    CHECK(SalGitUndoIndexGate("stage", "t1", "t2"));
-    CHECK(!SalGitUndoIndexGate("stage", "", "t2") && !SalGitUndoIndexGate("unstage", "t1", ""));
-    CHECK(!SalGitUndoIndexGate("discard", "", "") && !SalGitUndoIndexGate("reset", "", "t") && !SalGitUndoIndexGate("resolve", "t", ""));
-    CHECK(!SalGitUndoIndexGate("stop-tracking", "", "t") && !SalGitUndoIndexGate("remove", "t", ""));
-    CHECK(SalGitUndoIndexGate("commit", "", "") && SalGitUndoIndexGate("checkout", "", "")); // no index part
+    // D9: an undo that is only its index part needs both index trees
+    CHECK(SalGitUndoIndexGate("stage", "t1", "t2", false));
+    CHECK(!SalGitUndoIndexGate("stage", "", "t2", false) && !SalGitUndoIndexGate("unstage", "t1", "", true));
+    CHECK(!SalGitUndoIndexGate("stop-tracking", "", "t", true));
+    // ... one that brings files back from its snapshot does not (an unmerged index has no tree:
+    // Resolve, and Discard / Remove during a conflict - review of 455, M2)
+    CHECK(SalGitUndoIndexGate("resolve", "", "", true) && SalGitUndoIndexGate("discard", "", "", true) &&
+          SalGitUndoIndexGate("remove", "t", "", true));
+    CHECK(!SalGitUndoIndexGate("discard", "", "", false) && !SalGitUndoIndexGate("resolve", "t", "", false));
+    CHECK(SalGitUndoIndexGate("discard", "t1", "t2", false));
+    // ... a reset always (its refs; Reset Hard that ended a conflicted merge keeps its Undo)
+    CHECK(SalGitUndoIndexGate("reset", "", "t", false) && SalGitUndoIndexGate("reset", "", "", true));
+    CHECK(SalGitUndoIndexGate("commit", "", "", false) && SalGitUndoIndexGate("checkout", "", "", false)); // no index part
+    CHECK(SalGitUndoIndexPart("t1", "t2") && !SalGitUndoIndexPart("", "t2") && !SalGitUndoIndexPart("t1", ""));
 }
 
 // ---------------------------------------------------------------------------- US3 targets

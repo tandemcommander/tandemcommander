@@ -849,9 +849,9 @@ bool GcCanUndo(CGcTabRepo* repo, std::wstring* name)
     int id = GcOpNameId(repo->LastOp.Op);
     if (id == 0)
         return false;
-    // 455 D9: an operation on the index whose trees could not be recorded (index.lock held) is
-    // not undone - an undo without the "before" tree would fail open
-    if (!SalGitUndoIndexGate(repo->LastOp.Op, repo->LastOp.IndexBefore, repo->LastOp.IndexAfter))
+    // 455 D9: an operation on the index whose trees could not be recorded (index.lock held, an
+    // unmerged index) is not undone when its undo is only that - never fail open
+    if (!SalGitUndoIndexGate(repo->LastOp.Op, repo->LastOp.IndexBefore, repo->LastOp.IndexAfter, !repo->LastOp.Snapshot.empty()))
         return false;
     if (name != nullptr)
         *name = GcStr(id);
@@ -942,7 +942,7 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
     auto run = [&](std::initializer_list<std::wstring> args)
     { return runV(std::vector<std::wstring>(args)); };
     const std::string& op = e.Op;
-    if (!SalGitUndoIndexGate(op, e.IndexBefore, e.IndexAfter))
+    if (!SalGitUndoIndexGate(op, e.IndexBefore, e.IndexAfter, !e.Snapshot.empty()))
         return GcStr(IDS_E_UNDO_UNSAFE); // 455 D9: never fail open
     // the reset's mode is the first word of its summary (an older entry has none: --keep)
     std::string mode = op == "reset" ? e.Summary.substr(0, e.Summary.find(' ')) : std::string();
@@ -1035,10 +1035,10 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
     };
     auto indexBack = [&]() -> std::wstring
     {
-        if (e.IndexBefore.empty())
+        // 455 D9 (review): without both trees the index part is skipped - a `read-tree` of the
+        // "before" tree over an index nobody checked (no "after" tree) would fail open
+        if (!SalGitUndoIndexPart(e.IndexBefore, e.IndexAfter) || e.IndexAfter == e.IndexBefore)
             return std::wstring();
-        if (e.IndexAfter.empty() || e.IndexAfter == e.IndexBefore)
-            return e.IndexAfter.empty() ? run({L"read-tree", GcW(e.IndexBefore)}) : std::wstring();
         // 455 D6: only the paths the operation changed go back - `read-tree` rewrote every entry
         // and lost the flags of the others (sparse checkout's skip-worktree, assume-unchanged)
         CGcResult d = GcRun(ctx.Make({L"diff-tree", L"-r", L"-z", L"--name-only", L"--no-renames", GcW(e.IndexBefore), GcW(e.IndexAfter)}));
@@ -1104,7 +1104,7 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
         // a commit (and a soft or mixed reset) is undone softly: the changes stay in the index;
         // the rest with --keep, which keeps local changes and refuses to overwrite them
         bool soft = op == "commit" || op == "amend" || mode == "soft" || mode == "mixed";
-        return run({L"reset", soft ? L"--soft" : L"--keep", GcW(oldOid)});
+        return run({L"reset", L"--no-recurse-submodules", soft ? L"--soft" : L"--keep", GcW(oldOid)}); // 455 D1/D2 (review)
     };
     for (const std::string& m : e.RefMoves)
     {
