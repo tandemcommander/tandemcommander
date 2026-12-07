@@ -1,7 +1,7 @@
 ---
 title: The third-party notice points at licence texts that neither package ships
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: build-release
 source: review:441
@@ -10,7 +10,7 @@ created: 2026-12-01
 updated: 2026-12-07
 verified: 2026-12-07 2fb59501
 effort: S
-feature: -
+feature: 456
 related: []
 depends-on: []
 reason: -
@@ -67,3 +67,4 @@ under it are shipped. The installer and the ZIP stay equal (`check_licence_files
 - 2026-12-07 — maintainer decision 2026-12-07: whole notice licence-correct for everything shipped; close after full re-check and review
 - 2026-12-07 — moved to Next position 1
 - 2026-12-07 — verified at 2fb59501: still present at 2fb59501: notice points at source-only texts (WebView2, md4c, codeview manifest), no Apache/MPL/Info-ZIP/MS-PL text, no Oniguruma, WIL, Allen diff entries; grammar copyright lines not shipped
+- 2026-12-07 — run started, feature 456
