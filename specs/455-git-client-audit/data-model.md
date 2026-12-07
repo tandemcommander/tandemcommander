@@ -35,8 +35,13 @@ Unchanged fields. Undo gate (pure `SalGitUndoIndexGate`): an operation that touc
 
 ## Tab (`CGcTabRepo`)
 
-- `OpenedFrom` (new): the folder spelling the tab was opened from (panel, recent entry, dialog);
-  used for panel refreshes and *Show in Panel* (H1). Not stored.
+- `Paths.PanelTop` (new, in `CGcRepoPaths`; planned as `OpenedFrom`): the top level in the
+  spelling of the folder the repository was discovered from (a SUBST drive, a mapped share) -
+  the opened folder minus Git's `rev-parse --show-prefix` (`SalGitPanelTop`); empty when it equals
+  Git's spelling. Used for panel refreshes and *Show in Panel* (H1). Not stored.
+- `GraphMode` (new): the graph mode of the loaded history (full, first-parent, filtered; O2);
+  `HistoryCancel` (new): cancels a history read that a newer one or the tab's close replaces
+  (P9); `BgCancel` (new): cancels the background fetch only when the tab closes (P6).
 
 ## Recent list (`gcconfig.cpp`)
 
