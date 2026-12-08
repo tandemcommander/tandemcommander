@@ -35,5 +35,4 @@
   Git and ssh behaviours (ports, helpers, batch mode) because those are the user-visible
   contract; they name no implementation structure. Accepted for the project's defect features
   (same as 455 / 457).
-- Three requirements (FR-011, FR-022, R3-5) wait for the decisions recorded by `/speckit-clarify`
-  (the decision agent's answers of the run); they are not open markers.
+- FR-011, FR-022 and R3-5 were settled by the decision agent of the run (Clarifications, decisions.md).
