@@ -1,0 +1,7 @@
+export TOK=SEKRET77
+C:\nosuch\helper.exe: line 2: C:nosuchhelper.exe: command not found
+error: external filter 'export TOK=SEKRET77
+C:\nosuch\helper.exe' failed 127
+error: external filter 'export TOK=SEKRET77
+C:\nosuch\helper.exe' failed
+fatal: fT6.txt: clean filter 'x' failed

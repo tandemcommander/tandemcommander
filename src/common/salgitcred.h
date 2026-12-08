@@ -84,13 +84,17 @@ inline std::string SalGitDropInternalLines(const std::string& text)
 // without the internal lines (SalGitDropInternalLines), redacted (SalGitRedact). Redacted first, then cut
 // (at a whole UTF-8 character): a cut through "https://token@host" left the token's start - the '@' was
 // beyond the cut, so nothing was redacted. The text is taken to the end of the line the limit falls in
-// (an address and a secret line never span lines)
+// (an address and a secret line never span lines). 458 review round 13 (5): and SALGIT_EXCERPT_AHEAD bytes
+// further - an echo of a configured command hides the earlier lines of the command (SalGitRedactCommandEchoes):
+// a command's first line before the cut, bash's marker line after it. The plug-in keeps at most 1 MiB of
+// stderr, so its whole text is redacted; the redaction is linear
+#define SALGIT_EXCERPT_AHEAD (1024 * 1024)
 inline std::string SalGitLogExcerpt(const std::string& text, size_t limit)
 {
     size_t end = text.size();
-    if (limit < text.size())
+    if (limit < text.size() && text.size() - limit > SALGIT_EXCERPT_AHEAD)
     {
-        end = text.find_first_of("\r\n", limit);
+        end = text.find_first_of("\r\n", limit + SALGIT_EXCERPT_AHEAD);
         if (end == std::string::npos)
             end = text.size();
     }

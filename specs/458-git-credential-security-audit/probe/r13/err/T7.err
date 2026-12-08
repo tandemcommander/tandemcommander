@@ -1,0 +1,7 @@
+export TOK=SEKRET77
+/usr/bin: line 2: /usr/bin: Is a directory
+error: external filter 'export TOK=SEKRET77
+/usr/bin' failed 126
+error: external filter 'export TOK=SEKRET77
+/usr/bin' failed
+fatal: fT7.txt: clean filter 'x' failed
