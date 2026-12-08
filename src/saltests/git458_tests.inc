@@ -1605,6 +1605,277 @@ static void TestGit458R11()
     CHECK(args({"commit", "-qam", "x"}) == "commit -qam x");
 }
 
+// 458 review round 12: round 11's echo rules hid errors the user needs to understand a failure (a script under a
+// folder with a space, ssh's message about its configuration file, a server's hook, a hook that could not start,
+// Git's own submodule command, a message without its end hid all later output), let the secret of a quoted command
+// of several lines through and were quadratic (probe/r12: the reviewer's o.cpp, w.cpp, p.cpp, l.cpp)
+static void TestGit458R12()
+{
+    auto none = [](const std::string& s, const char* secret)
+    { return s.find(secret) == std::string::npos; };
+    auto window = [](const std::string& err)
+    {
+        CSalGitOutputBuffer b;
+        for (size_t p = 0; p < err.size();)
+        {
+            size_t e = err.find_first_of("\r\n", p);
+            size_t stop = e == std::string::npos ? err.size() : e;
+            b.Add(err.substr(p, stop - p), e != std::string::npos && err[e] == '\r', true);
+            p = e == std::string::npos ? err.size() : e + 1;
+        }
+        return b.Text();
+    };
+    // the window's text of 't' when every line stays: its lines joined with "\r\n"
+    auto joined = [](const std::string& t)
+    {
+        std::string r;
+        for (size_t p = 0; p < t.size();)
+        {
+            size_t e = t.find('\n', p);
+            if (e == std::string::npos)
+                e = t.size();
+            if (p > 0)
+                r += "\r\n";
+            r += t.substr(p, e - p);
+            p = e + 1;
+        }
+        return r;
+    };
+    auto readable = [&](const std::string& t)
+    {
+        CHECK(SalGitRedact(t) == t);
+        CHECK(SalGitLogExcerpt(t, 64 * 1024) == t);
+        CHECK(window(t) == joined(t));
+    };
+    auto hidden = [&](const std::string& err, const char* secret)
+    {
+        CHECK(none(SalGitLogExcerpt(err, 64 * 1024), secret));
+        CHECK(none(SalGitRunMessage(err, "", false), secret));
+        CHECK(none(window(err), secret));
+    };
+    const std::string fatalUser = "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n";
+
+    // SHOULD 1: a script file's own error - its path with a space or a backslash - stays readable, and so do the
+    // lines before it (the reviewer's rows: lint output, then the script's error)
+    readable("Running lint-staged...\nsrc/app.js: 3 problems (3 errors, 0 warnings)\n  12:5  error  'x' is not defined  no-undef\n"
+             "/c/Users/John Doe/repo/scripts/check.sh: line 5: eslint: command not found\n");
+    readable("src/a.js: 3 problems\nC:/Users/John Doe/my repo/scripts/check.sh: line 1: nosuchtool_y: command not found\n");
+    readable("lint ok\nC:/Users/x/OneDrive - Contoso/repo/.git/hooks/pre-commit: line 3: npx: command not found\n");
+    readable("lint ok\nC:\\hooks/pre-commit: line 3: npx: command not found\n");
+    readable("lint ok\nC:\\Users\\John Doe\\my repo\\check.sh: line 2: tool: command not found\n");
+    readable("lint ok\n~/bin/my hooks/check.sh: line 2: tool: command not found\n");
+    readable("lint ok\n./scripts/check.sh: 12: tool: not found\n");
+    // ... and in the progress window: an echo never hides Git's lines, the window's command lines, the other
+    // stream or an earlier step (the reviewer's w.cpp)
+    {
+        CSalGitOutputBuffer b;
+        b.AddCommand("> git fetch origin");
+        b.Add("From https://h/x", false, true);
+        b.Add("   1111111..2222222  main       -> origin/main", false, true);
+        b.AddCommand("> git merge --ff-only origin/main");
+        b.Add("Updating 1111111..2222222", false, false);
+        b.Add("Fast-forward", false, false);
+        b.Add(" src/a.c | 2 +-", false, false);
+        b.Add("lint: 3 problems", false, true);
+        b.Add("C:/Users/John Doe/my repo/scripts/post-merge.sh: line 1: nosuchtool_y: command not found", false, true);
+        CHECK(b.Text() == "> git fetch origin\r\nFrom https://h/x\r\n   1111111..2222222  main       -> origin/main\r\n"
+                          "> git merge --ff-only origin/main\r\nUpdating 1111111..2222222\r\nFast-forward\r\n src/a.c | 2 +-\r\n"
+                          "lint: 3 problems\r\nC:/Users/John Doe/my repo/scripts/post-merge.sh: line 1: nosuchtool_y: command not found");
+        CSalGitOutputBuffer c;
+        c.AddCommand("> git fetch origin");
+        c.Add("From https://h/x", false, true);
+        c.Add("f() { echo SEKW0", false, true); // (an earlier step: never hidden by a later step's echo)
+        c.AddCommand("> git merge --ff-only origin/main");
+        c.Add("Updating 1111111..2222222", false, false);
+        c.Add("Fast-forward", false, false);
+        c.Add(" src/a.c | 2 +-", false, false);
+        c.Add("the hook's stdout", false, false);
+        c.Add("f() { echo SEKW1", false, true);
+        c.Add("; }; f: -c: line 2: syntax error near unexpected token `;'", false, true);
+        CHECK(c.Text() == "> git fetch origin\r\nFrom https://h/x\r\nf() { echo SEKW0\r\n> git merge --ff-only origin/main\r\n"
+                          "Updating 1111111..2222222\r\nFast-forward\r\n src/a.c | 2 +-\r\nthe hook's stdout\r\n***\r\n"
+                          "***: -c: line 2: syntax error near unexpected token ***");
+    }
+    // still hidden: a program with arguments whose first word the shell failed to run (a path with a space, a
+    // Windows path bash read without its backslashes, an option), the earlier lines of a command of several lines
+    CHECK(SalGitRedact("/opt/helper store SEKR1: line 1: /opt/helper: No such file or directory\n") ==
+          "***: line 1: ***: No such file or directory\n");
+    hidden("/c/Users/John Doe/bin/helper SEKR2: line 1: /c/Users/John: No such file or directory\n" + fatalUser, "SEKR2");
+    hidden("C:\\tools\\helper.exe SEKR3: line 1: C:toolshelper.exe: command not found\n", "SEKR3");
+    hidden("/usr/bin/sshpass -p SEKR4 ssh: line 1: /usr/bin/sshpass: No such file or directory\n", "SEKR4");
+    std::string r5 = "Cloning into 'x'...\nnosuchtool --pw SEKR5\necho done: line 1: nosuchtool: command not found\n";
+    CHECK(SalGitRedact(r5) == "Cloning into 'x'...\n***\n***: line 1: ***: command not found\n"); // (the word that failed is above)
+    hidden(r5, "SEKR5");
+    std::string r6 = "progress\nprintf SEKR6 |\nnosuch: line 1: nosuch: command not found\n";
+    CHECK(SalGitRedact(r6) == "progress\n***\n***: line 1: ***: command not found\n"); // (a line that goes on)
+    hidden(r6, "SEKR6");
+    hidden("export T=SEKR7\n/usr/local/bin/helper: line 2: /usr/local/bin/helper: No such file or directory\n", "SEKR7");
+    // the hiding of earlier lines stops at an empty line, a line of Git's own and after SALGIT_ECHO_MAX_LINES lines;
+    // a single-line command's echo hides nothing before it
+    CHECK(SalGitRedact("kept\n\nf() { echo SEKR8\n; }; f: -c: line 2: syntax error near unexpected token `;'\n") ==
+          "kept\n\n***\n***: -c: line 2: syntax error near unexpected token ***\n");
+    CHECK(SalGitRedact("Total 3 (delta 0)\nf() { echo SEKR9\n; }; f: -c: line 2: syntax error near unexpected token `;'\n") ==
+          "Total 3 (delta 0)\n***\n***: -c: line 2: syntax error near unexpected token ***\n");
+    CHECK(SalGitRedact("kept\nsshpass -p SEKRA ssh: line 1: sshpass: command not found\n") == "kept\n***: line 1: ***: command not found\n");
+    {
+        std::string t;
+        for (int i = 0; i < 100; i++)
+            t += "text " + std::to_string(i) + "\n";
+        t += "; }; f: -c: line 2: syntax error near unexpected token `;'\n";
+        std::string r = SalGitRedact(t);
+        CHECK(r.find("text 35\n") != std::string::npos && r.find("text 36\n") == std::string::npos);
+        std::string w = window(t);
+        CHECK(w.find("text 35\r\n") != std::string::npos && w.find("text 36\r\n") == std::string::npos);
+    }
+
+    // SHOULD 2: ssh's own message about its configuration file (a home folder with a space, Windows OpenSSH's
+    // doubled backslashes, parentheses in a folder)
+    readable("/c/Users/John Doe/.ssh/config: line 2: Bad configuration option: usekeychain\n"
+             "/c/Users/John Doe/.ssh/config: terminating, 1 bad configuration options\nfatal: Could not read from remote repository.\n");
+    readable("C:\\\\Users\\\\pavel/.ssh/config: line 2: Bad configuration option: usekeychain\n"
+             "C:\\\\Users\\\\pavel/.ssh/config: terminating, 1 bad configuration options\n");
+    readable("C:\\Users\\John Doe\\.ssh\\config: line 4: Bad configuration option: x\n");
+    readable("/c/Users/x (old)/.ssh/config: line 2: Bad configuration option: usekeychain\n");
+    readable("/etc/ssh/ssh_config: line 7: Missing argument.\n");
+    CHECK(SalGitRedact("f() { tool -p SEKS; }; f ~/.ssh/config: line 1: tool: command not found\n") ==
+          "***: line 1: ***: command not found\n"); // (a command that names the file: its shell syntax stays hidden)
+
+    // SHOULD 4: a quoted command of several lines - Git's own text after it ends it, not an inner quote (the
+    // reviewer's l.cpp: filter.x.clean = "sh -c 'cat >/dev/null'<LF>curl -s -u bob:SEKRET77 ...")
+    std::string q1 = "error: external filter 'sh -c 'cat >/dev/null'\ncurl -s -u bob:SEKQ1 http://127.0.0.1:1/ ; exit 1' failed 1\n"
+                     "error: external filter 'sh -c 'cat >/dev/null'\ncurl -s -u bob:SEKQ1 http://127.0.0.1:1/ ; exit 1' failed\n"
+                     "fatal: a.t: clean filter 'x' failed\n";
+    CHECK(SalGitRedact(q1) == "error: external filter '***\n***' failed 1\nerror: external filter '***\n***' failed\n"
+                              "fatal: a.t: clean filter 'x' failed\n");
+    hidden(q1, "SEKQ1");
+    std::string q2 = "error: cannot fork to run external filter 'sh -c 'x'\ncurl -u bob:SEKQ2 h'\nfatal: a.t: clean filter 'x' failed\n";
+    CHECK(SalGitRedact(q2) == "error: cannot fork to run external filter '***\n***'\nfatal: a.t: clean filter 'x' failed\n");
+    hidden(q2, "SEKQ2");
+    hidden("error: there was a problem with the editor 'vi -c 'set x'\n:!curl -u bob:SEKQ3 h'\nPlease supply the message\n", "SEKQ3");
+    hidden("fatal: credential helper '!f() { echo 'quit=1'\necho SEKQ4; }; f' told us to quit\n", "SEKQ4");
+    hidden("error: running trailer command 'sh -c 'a'\nb SEKQ5' failed\n", "SEKQ5");
+    hidden("error: failed to run command 'sh -c 'a'\nb SEKQ6': No such file or directory\n", "SEKQ6");
+    CHECK(SalGitRedact("error: external filter 'a 'b' failed c' failed 1\n") == "error: external filter '***' failed 1\n");
+    {
+        CSalGitOutputBuffer b; // (over two pieces of the window)
+        b.Add("error: external filter 'sh -c 'cat >/dev/null'", false, true);
+        b.Add("curl -s -u bob:SEKQ7 http://127.0.0.1:1/ ; exit 1' failed 1", false, true);
+        CHECK(b.Text() == "error: external filter '***\r\n***' failed 1");
+    }
+
+    // SHOULD 5: a message's start without its end hides only up to a line of Git's own or SALGIT_ECHO_MAX_LINES
+    // lines; "unable to start '%s' filter" needs its end on the line ("unable to start 'show' for object" is
+    // another message); a step of the window begins without the earlier step's state
+    readable("error: unable to start 'show' for object 'abc123'\nfatal: could not write rewritten commit\nhint: Resolve all conflicts manually\n"
+             "plain output\n");
+    CHECK(SalGitRedact("error: unable to start 'nonexistent --pw SEKP1' filter\n") == "error: unable to start '***' filter\n");
+    CHECK(SalGitRedact("error: running trailer command 'a\nb\nfatal: could not run trailer\nplain output\n") ==
+          "error: running trailer command '***\n***\nfatal: could not run trailer\nplain output\n");
+    {
+        std::string t = "error: running trailer command 'a\n";
+        for (int i = 0; i < 100; i++)
+            t += "text " + std::to_string(i) + "\n";
+        std::string r = SalGitRedact(t);
+        CHECK(r.find("text 63\n") == std::string::npos && r.find("text 64\n") != std::string::npos);
+        std::string w = window(t);
+        CHECK(w.find("text 63\r\n") == std::string::npos && w.find("text 64\r\n") != std::string::npos);
+        CSalGitOutputBuffer b;
+        b.AddCommand("> git commit");
+        b.Add("error: running trailer command 'a", false, true);
+        b.AddCommand("> git status");
+        b.Add("plain output", false, true);
+        CHECK(b.Text() == "> git commit\r\nerror: running trailer command '***\r\n> git status\r\nplain output");
+    }
+
+    // 6 (note): a server's hook, a hook that could not start, Git's own submodule command, the path of "signaled
+    // that" stay readable
+    readable("remote: Checking commit policy\nremote: /srv/git/hooks/pre-receive: line 3: jq: command not found\nTo ssh://h/x.git\n"
+             " ! [remote rejected] main -> main (pre-receive hook declined)\nerror: failed to push some refs to 'ssh://h/x.git'\n");
+    readable("error: cannot spawn .git/hooks/pre-commit: No such file or directory\n");
+    readable("error: cannot spawn C:/Users/John Doe/my repo/.git/hooks/commit-msg: No such file or directory\n");
+    readable("error: cannot spawn C:\\hooks\\pre-push: Permission denied\n");
+    readable("fatal: Execution of 'git checkout -q 1234abcd' failed in submodule path 'sub'\n");
+    readable("fatal: Execution of 'git rebase --quiet 97594b233f9b9fbae855000e8c6abfe524a3b8bd' failed in submodule path 'my sub'\n");
+    CHECK(SalGitRedact("error: external filter 'lfs' signaled that 'big/file.bin' is now available although it has not been delayed "
+                       "earlier\n") ==
+          "error: external filter '***' signaled that 'big/file.bin' is now available although it has not been delayed earlier\n");
+    CHECK(SalGitRedact("error: cannot spawn gpg --passphrase SEKN1: No such file or directory\n") ==
+          "error: cannot spawn ***: No such file or directory\n");
+    CHECK(SalGitRedact("error: cannot spawn .git/hooks/pre-commit --pw SEKN2: No such file or directory\n") ==
+          "error: cannot spawn ***: No such file or directory\n");
+    CHECK(SalGitRedact("fatal: Execution of 'git -c http.extraheader=SEKN3 fetch 1234abcd' failed in submodule path 'sub'\n") ==
+          "fatal: Execution of '***' failed in submodule path 'sub'\n");
+    CHECK(SalGitRedact("fatal: Execution of 'git fetch SEKN4 1234abcd' failed in submodule path 'sub'\n") ==
+          "fatal: Execution of '***' failed in submodule path 'sub'\n");
+
+    // idempotent (SalGitRunMessage redacts twice)
+    for (const std::string& t : {q1, q2, r5, r6, std::string("error: running trailer command 'a\nb\nfatal: x\n")})
+        CHECK(SalGitRedact(SalGitRedact(t)) == SalGitRedact(t));
+
+    // SHOULD 3: linear in the text - a line of 1 MiB or 100,000 lines each under 10 s per sink (the log's redaction,
+    // the message, the progress window). Measured in a Debug build: 100,000 lines through the message 0.8 - 1.9 s
+    // (it redacts twice; the higher beside a build), a 1 MiB line at most 0.15 s; the quadratic rule of round 11 took
+    // 26 s for one line of 64 KiB, hours for 1 MiB - the bound catches any quadratic rule and leaves room for a loaded
+    // machine
+    {
+        auto line = [](const char* unit, size_t n)
+        {
+            std::string s;
+            while (s.size() < n)
+                s += unit;
+            return s;
+        };
+        auto lines = [](const std::string& unit, int n)
+        {
+            std::string s;
+            for (int i = 0; i < n; i++)
+                s += unit + std::to_string(i) + "\n";
+            return s;
+        };
+        const size_t MiB = 1024 * 1024;
+        std::vector<std::string> inputs = {
+            line("x: 1: ", MiB),
+            line("a: 1: b ", MiB),
+            line("a: line 1: ", MiB),
+            "commit abc\n    " + line("x: 1: ", MiB) + "\n",
+            line("a", MiB) + "://u:p@h/",
+            "remote: " + line(" ", MiB) + "x",
+            "Receiving objects: 1" + line(", a", MiB),
+            "error: external filter '" + line("' failed", MiB),
+            "error: external filter '" + line("'' x", MiB),
+            "error: cannot spawn " + line(": ", MiB),
+            lines("f() { echo S", 100000) + "; }; f: -c: line 2: syntax error near unexpected token `;'\n",
+            "error: running trailer command 'a\n" + lines("x", 100000),
+            lines("/c/Users/John Doe/repo/s.sh: line 1: tool: command not found ", 100000),
+            lines("printf x |\nnosuch: line 1: nosuch: command not found ", 50000),
+            lines("a b c: line 2: x: command not found ", 100000),
+        };
+        for (const std::string& t : inputs)
+        {
+            DWORD t0 = GetTickCount();
+            std::string a = SalGitRedact(t);
+            DWORD t1 = GetTickCount();
+            std::string m = SalGitRunMessage(t, "", false);
+            DWORD t2 = GetTickCount();
+            CSalGitOutputBuffer b;
+            for (size_t p = 0; p < t.size();)
+            {
+                size_t e = t.find('\n', p);
+                if (e == std::string::npos)
+                    e = t.size();
+                b.Add(t.substr(p, e - p), false, true);
+                p = e + 1;
+            }
+            DWORD t3 = GetTickCount();
+            CHECK(t1 - t0 < 10000);
+            CHECK(t2 - t1 < 10000);
+            CHECK(t3 - t2 < 10000);
+            if (t1 - t0 >= 10000 || t2 - t1 >= 10000 || t3 - t2 >= 10000)
+                printf("  458 R12 cost: %zu B: redact %lu ms, message %lu ms, window %lu ms\n", t.size(), t1 - t0, t2 - t1, t3 - t2);
+        }
+    }
+}
+
 static void TestGit458()
 {
     TestGit458R4();
@@ -1614,6 +1885,7 @@ static void TestGit458()
     TestGit458R9();
     TestGit458R10();
     TestGit458R11();
+    TestGit458R12();
     TestGit458R2();
     TestGitConfigLog458R1();
     TestGitPartialCase458R1();

@@ -134,9 +134,8 @@ inline CSalGitProgressLine SalGitProgressClassify(const std::string& pieceIn)
     if (SalGitStartsWith(s, "remote: "))
     {
         p.Server = true;
-        s = s.substr(8);
-        while (!s.empty() && s[0] == ' ')
-            s.erase(0, 1);
+        size_t t = s.find_first_not_of(' ', 8); // (458 review round 12: not one erase per space - quadratic)
+        s = t == std::string::npos ? std::string() : s.substr(t);
     }
     // "Rebasing (3/12)"
     if (SalGitStartsWith(s, "Rebasing ("))
@@ -196,15 +195,16 @@ inline CSalGitProgressLine SalGitProgressClassify(const std::string& pieceIn)
     std::string tail = rest.substr(i);
     if (!tail.empty() && !(tail[0] == ','))
         return CSalGitProgressLine(); // "Name: 12 files were ..." is a sentence, not a counter
-    while (!tail.empty())
+    // (458 review round 12: walked by position - the rest of the tail copied for each item was quadratic)
+    for (size_t at = 0; at < tail.size();)
     {
         // one ", item"
-        size_t k = 0;
+        size_t k = at;
         while (k < tail.size() && (tail[k] == ',' || tail[k] == ' '))
             k++;
         size_t e = tail.find(", ", k);
         std::string item = tail.substr(k, e == std::string::npos ? std::string::npos : e - k);
-        tail = e == std::string::npos ? std::string() : tail.substr(e);
+        at = e == std::string::npos ? tail.size() : e;
         if (item.empty())
             continue;
         if (item == "done." || item == "done" || SalGitStartsWith(item, "completed with"))
@@ -335,7 +335,9 @@ public:
     // line of this step is worth reading (a commit: only hooks and warnings print there)
     void Add(const std::string& piece, bool cr, bool err, bool errIsMessage = false)
     {
-        std::string line = SalGitRedact(piece);
+        // (458 review round 12: the address and secret-line rules of SalGitRedact here, its echo rules below with
+        // this stream's state - a piece is one line)
+        std::string line = SalGitRedactSecretLines(SalGitRedactUrls(piece));
         while (!line.empty() && (line.back() == '\r' || line.back() == '\n'))
             line.pop_back();
         // a line is left open by one stream only: the other stream's line never replaces it, and
@@ -343,16 +345,23 @@ public:
         // line ended by '\r')
         int k = err ? 1 : 0;
         // 458 review round 11 (S1): a command Git quoted over several pieces stays hidden to its end; the
-        // earlier lines of a command the shell echoed whole are hidden when its last line comes
-        bool echoedCommand = SalGitRedactEchoLine(line, Echo[k]) == 2;
-        if (echoedCommand)
+        // earlier lines of a command the shell echoed whole are hidden when its last line comes. 458 review
+        // round 12 (SHOULD 1): only lines of this stream since the step began, never past a line of Git's own,
+        // an empty line, another shell echo or SALGIT_ECHO_MAX_LINES lines (SalGitRedactCommandEchoes' rules)
+        int echo = line.find_first_of("\r\n") != std::string::npos ? (line = SalGitRedact(line), 0) : SalGitRedactEchoLine(line, Echo[k]);
+        if (echo >= 2)
         {
             size_t n = Lines.size();
             if (LastOpen && LastErr == err && n > 0)
                 n--; // (the line this one replaces)
-            while (n-- > 0 && !SalGitLineIsGitOwn(Lines[n]))
-                if (!Lines[n].empty())
-                    Lines[n] = "***";
+            for (size_t c = 0; n-- > 0 && c < SALGIT_ECHO_MAX_LINES; c++)
+            {
+                size_t ms = 0;
+                if (Kinds[n] != k || Lines[n].empty() || SalGitLineIsGitOwn(Lines[n]) || (echo == 3 && !SalGitEchoContinues(Lines[n])) ||
+                    SalGitShellEchoMarker(Lines[n], ms) != std::string::npos)
+                    break;
+                Lines[n] = "***";
+            }
         }
         if (LastOpen && LastErr != err)
             LastOpen = false;
@@ -370,13 +379,13 @@ public:
                 LastOpen = false;
                 return;
             }
-            Push(line);
+            Push(line, k);
             return;
         }
         if (LastOpen && !Lines.empty())
             Lines.back() = line;
         else
-            Push(line);
+            Push(line, k);
         LastOpen = cr;
         CrPending[k] = cr;
         if (err && IsMessage(line, errIsMessage))
@@ -387,14 +396,17 @@ public:
         }
     }
     // a line of the window's own ("> git push ..."), always on a new line
+    // (458 review round 12, SHOULD 5: a step begins - a quoted command of the step before never goes on into it)
     void AddCommand(const std::string& text)
     {
         LastOpen = false;
-        Push(SalGitRedact(text));
+        Echo[0] = Echo[1] = CSalGitEchoState();
+        Push(SalGitRedact(text), 2);
     }
     void Clear()
     {
         Lines.clear();
+        Kinds.clear();
         LastOpen = false;
         CrPending[0] = CrPending[1] = false;
         Echo[0] = Echo[1] = CSalGitEchoState();
@@ -434,9 +446,8 @@ public:
             return false;
         if (SalGitStartsWith(line, "remote: "))
         {
-            std::string r = line.substr(8);
-            while (!r.empty() && (r[0] == ' ' || r[0] == '\t'))
-                r.erase(0, 1);
+            size_t t = line.find_first_not_of(" \t", 8); // (458 review round 12: linear)
+            std::string r = t == std::string::npos ? std::string() : line.substr(t);
             if (r.empty() || SalGitProgressClassify(line).IsProgress || SalGitStartsWith(r, "Total ") ||
                 SalGitStartsWith(r, "Enumerating objects") || SalGitStartsWith(r, "Counting objects") ||
                 SalGitStartsWith(r, "Compressing objects"))
@@ -458,14 +469,19 @@ public:
     }
 
 private:
-    void Push(const std::string& line)
+    void Push(const std::string& line, int kind)
     {
         Lines.push_back(line);
+        Kinds.push_back((signed char)kind);
         Total++;
         while (Lines.size() > Max)
+        {
             Lines.pop_front();
+            Kinds.pop_front();
+        }
     }
     std::deque<std::string> Lines;
+    std::deque<signed char> Kinds; // per line: 0 stdout, 1 stderr, 2 the window's command line (458 review round 12)
     size_t Max;
     bool LastOpen = false;
     bool LastErr = false;                     // the stream of the last piece

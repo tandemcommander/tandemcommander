@@ -1,0 +1,648 @@
+# 458 review round 12 - results (before = HEAD 3faf0a9e: its headers for the harnesses, the round 11 plug-in
+# for the fixture; after = the fixed tree, build_r1). Work folder written <work>.
+
+## o.cpp (the reviewer's rows A-M and costs), before
+=== A ssh bad config, home with a space (measured, Git 2.51.1 ssh)
+--- log:
+***: line 2: ***: ***
+/c/Users/John Doe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+--- message:
+***: line 2: ***: ***
+/c/Users/John Doe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+Please make sure you have the correct access rights
+and the repository exists.
+--- window:
+***: line 2: ***: ***
+/c/Users/John Doe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+=== B ssh bad config, home without a space (control)
+--- log:
+/c/Users/JohnDoe/.ssh/config: line 2: Bad configuration option: usekeychain
+/c/Users/JohnDoe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+
+--- message:
+/c/Users/JohnDoe/.ssh/config: line 2: Bad configuration option: usekeychain
+/c/Users/JohnDoe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+--- window:
+/c/Users/JohnDoe/.ssh/config: line 2: Bad configuration option: usekeychain
+/c/Users/JohnDoe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+=== C Windows OpenSSH (core.sshCommand=C:/Windows/System32/OpenSSH/ssh.exe), backslash path
+--- log:
+***: line 2: ***: ***
+C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+
+--- message:
+***: line 2: ***: ***
+C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+--- window:
+***: line 2: ***: ***
+C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+=== D hook calling a script in a folder with a space
+--- log:
+***
+***
+***
+***: line 5: ***: command not found
+
+--- message:
+***
+***
+***
+***: line 5: ***: command not found
+--- window:
+***
+***
+***
+***: line 5: ***: command not found
+=== E server hook error
+--- log:
+remote: Checking commit policy
+***: line 3: ***: command not found
+To ssh://h/x.git
+ ! [remote rejected] main -> main (pre-receive hook declined)
+error: failed to push some refs to 'ssh://h/x.git'
+
+--- message:
+remote: Checking commit policy
+***: line 3: ***: command not found
+To ssh://h/x.git
+ ! [remote rejected] main -> main (pre-receive hook declined)
+error: failed to push some refs to 'ssh://h/x.git'
+--- window:
+remote: Checking commit policy
+***: line 3: ***: command not found
+To ssh://h/x.git
+ ! [remote rejected] main -> main (pre-receive hook declined)
+error: failed to push some refs to 'ssh://h/x.git'
+=== F hook not runnable
+--- log:
+error: cannot spawn ***: No such file or directory
+
+--- message:
+error: cannot spawn ***: No such file or directory
+--- window:
+error: cannot spawn ***: No such file or directory
+=== G submodule update failed
+--- log:
+fatal: Execution of '***' failed in submodule path 'sub'
+
+--- message:
+fatal: Execution of '***' failed in submodule path 'sub'
+--- window:
+fatal: Execution of '***' failed in submodule path 'sub'
+=== H unable to start 'show' (no ' filter end)
+--- log:
+error: unable to start '***
+***
+***
+
+--- message:
+error: unable to start '***
+***
+***
+--- window:
+error: unable to start '***
+***
+***
+=== I external filter signaled
+--- log:
+error: external filter '***' is now available although it has not been delayed earlier
+fatal: more text
+
+--- message:
+error: external filter '***' is now available although it has not been delayed earlier
+fatal: more text
+--- window:
+error: external filter '***' is now available although it has not been delayed earlier
+fatal: more text
+=== J controls
+--- log:
+git@github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+ssh: connect to host 127.0.0.1 port 1: Connection refused
+fatal: Authentication failed for 'https://github.com/x/y.git/'
+CONFLICT (content): Merge conflict in src/a.c
+Automatic merge failed; fix conflicts and then commit the result.
+
+--- message:
+git@github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+ssh: connect to host 127.0.0.1 port 1: Connection refused
+fatal: Authentication failed for 'https://github.com/x/y.git/'
+CONFLICT (content): Merge conflict in src/a.c
+Automatic merge failed; fix conflicts and then commit the result.
+--- window:
+git@github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+ssh: connect to host 127.0.0.1 port 1: Connection refused
+fatal: Authentication failed for 'https://github.com/x/y.git/'
+CONFLICT (content): Merge conflict in src/a.c
+Automatic merge failed; fix conflicts and then commit the result.
+=== K pre-commit hook, Windows path with backslashes (core.hooksPath=C:\hooks)
+--- log:
+***
+***: line 3: ***: command not found
+
+--- message:
+***
+***: line 3: ***: command not found
+--- window:
+***
+***: line 3: ***: command not found
+=== L hook runs a python script that prints 'Executing: '
+--- log:
+Executing: ***
+1 failed, 3 passed
+
+--- message:
+Executing: ***
+1 failed, 3 passed
+--- window:
+Executing: ***
+1 failed, 3 passed
+=== M dash-like line of a tool in a hook
+--- log:
+checking...
+src/gen.sh: 12: Permission denied
+
+--- message:
+checking...
+src/gen.sh: 12: Permission denied
+--- window:
+checking...
+src/gen.sh: 12: Permission denied
+cost: 100k echo lines (6488890 B): message 121 ms, log 1 ms
+cost: 100k plain lines (7388890 B): message 131 ms
+cost: one 64 KiB line 'a: 1: b ': message 30670 ms
+cost: one 64 KiB line 'x: 1: ': message 54088 ms
+cost: 100k empty lines + echo: message 42 ms
+cost: progress window 100k echo lines: 156 ms
+
+## o.cpp, after
+=== A ssh bad config, home with a space (measured, Git 2.51.1 ssh)
+--- log:
+/c/Users/John Doe/.ssh/config: line 2: Bad configuration option: usekeychain
+/c/Users/John Doe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+--- message:
+/c/Users/John Doe/.ssh/config: line 2: Bad configuration option: usekeychain
+/c/Users/John Doe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+Please make sure you have the correct access rights
+and the repository exists.
+--- window:
+/c/Users/John Doe/.ssh/config: line 2: Bad configuration option: usekeychain
+/c/Users/John Doe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+=== B ssh bad config, home without a space (control)
+--- log:
+/c/Users/JohnDoe/.ssh/config: line 2: Bad configuration option: usekeychain
+/c/Users/JohnDoe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+
+--- message:
+/c/Users/JohnDoe/.ssh/config: line 2: Bad configuration option: usekeychain
+/c/Users/JohnDoe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+--- window:
+/c/Users/JohnDoe/.ssh/config: line 2: Bad configuration option: usekeychain
+/c/Users/JohnDoe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+=== C Windows OpenSSH (core.sshCommand=C:/Windows/System32/OpenSSH/ssh.exe), backslash path
+--- log:
+C:\\Users\\pavel/.ssh/config: line 2: Bad configuration option: usekeychain
+C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+
+--- message:
+C:\\Users\\pavel/.ssh/config: line 2: Bad configuration option: usekeychain
+C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+--- window:
+C:\\Users\\pavel/.ssh/config: line 2: Bad configuration option: usekeychain
+C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+=== D hook calling a script in a folder with a space
+--- log:
+Running lint-staged...
+src/app.js: 3 problems (3 errors, 0 warnings)
+  12:5  error  'x' is not defined  no-undef
+/c/Users/John Doe/repo/scripts/check.sh: line 5: eslint: command not found
+
+--- message:
+Running lint-staged...
+src/app.js: 3 problems (3 errors, 0 warnings)
+  12:5  error  'x' is not defined  no-undef
+/c/Users/John Doe/repo/scripts/check.sh: line 5: eslint: command not found
+--- window:
+Running lint-staged...
+src/app.js: 3 problems (3 errors, 0 warnings)
+  12:5  error  'x' is not defined  no-undef
+/c/Users/John Doe/repo/scripts/check.sh: line 5: eslint: command not found
+=== E server hook error
+--- log:
+remote: Checking commit policy
+remote: /srv/git/hooks/pre-receive: line 3: jq: command not found
+To ssh://h/x.git
+ ! [remote rejected] main -> main (pre-receive hook declined)
+error: failed to push some refs to 'ssh://h/x.git'
+
+--- message:
+remote: Checking commit policy
+remote: /srv/git/hooks/pre-receive: line 3: jq: command not found
+To ssh://h/x.git
+ ! [remote rejected] main -> main (pre-receive hook declined)
+error: failed to push some refs to 'ssh://h/x.git'
+--- window:
+remote: Checking commit policy
+remote: /srv/git/hooks/pre-receive: line 3: jq: command not found
+To ssh://h/x.git
+ ! [remote rejected] main -> main (pre-receive hook declined)
+error: failed to push some refs to 'ssh://h/x.git'
+=== F hook not runnable
+--- log:
+error: cannot spawn .git/hooks/pre-commit: No such file or directory
+
+--- message:
+error: cannot spawn .git/hooks/pre-commit: No such file or directory
+--- window:
+error: cannot spawn .git/hooks/pre-commit: No such file or directory
+=== G submodule update failed
+--- log:
+fatal: Execution of 'git checkout -q 1234abcd' failed in submodule path 'sub'
+
+--- message:
+fatal: Execution of 'git checkout -q 1234abcd' failed in submodule path 'sub'
+--- window:
+fatal: Execution of 'git checkout -q 1234abcd' failed in submodule path 'sub'
+=== H unable to start 'show' (no ' filter end)
+--- log:
+error: unable to start 'show' for object 'abc123'
+fatal: could not write rewritten commit
+hint: Resolve all conflicts manually
+
+--- message:
+error: unable to start 'show' for object 'abc123'
+fatal: could not write rewritten commit
+hint: Resolve all conflicts manually
+--- window:
+error: unable to start 'show' for object 'abc123'
+fatal: could not write rewritten commit
+hint: Resolve all conflicts manually
+=== I external filter signaled
+--- log:
+error: external filter '***' signaled that 'big/file.bin' is now available although it has not been delayed earlier
+fatal: more text
+
+--- message:
+error: external filter '***' signaled that 'big/file.bin' is now available although it has not been delayed earlier
+fatal: more text
+--- window:
+error: external filter '***' signaled that 'big/file.bin' is now available although it has not been delayed earlier
+fatal: more text
+=== J controls
+--- log:
+git@github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+ssh: connect to host 127.0.0.1 port 1: Connection refused
+fatal: Authentication failed for 'https://github.com/x/y.git/'
+CONFLICT (content): Merge conflict in src/a.c
+Automatic merge failed; fix conflicts and then commit the result.
+
+--- message:
+git@github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+ssh: connect to host 127.0.0.1 port 1: Connection refused
+fatal: Authentication failed for 'https://github.com/x/y.git/'
+CONFLICT (content): Merge conflict in src/a.c
+Automatic merge failed; fix conflicts and then commit the result.
+--- window:
+git@github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+ssh: connect to host 127.0.0.1 port 1: Connection refused
+fatal: Authentication failed for 'https://github.com/x/y.git/'
+CONFLICT (content): Merge conflict in src/a.c
+Automatic merge failed; fix conflicts and then commit the result.
+=== K pre-commit hook, Windows path with backslashes (core.hooksPath=C:\hooks)
+--- log:
+lint ok
+C:\hooks/pre-commit: line 3: npx: command not found
+
+--- message:
+lint ok
+C:\hooks/pre-commit: line 3: npx: command not found
+--- window:
+lint ok
+C:\hooks/pre-commit: line 3: npx: command not found
+=== L hook runs a python script that prints 'Executing: '
+--- log:
+Executing: ***
+1 failed, 3 passed
+
+--- message:
+Executing: ***
+1 failed, 3 passed
+--- window:
+Executing: ***
+1 failed, 3 passed
+=== M dash-like line of a tool in a hook
+--- log:
+checking...
+src/gen.sh: 12: Permission denied
+
+--- message:
+checking...
+src/gen.sh: 12: Permission denied
+--- window:
+checking...
+src/gen.sh: 12: Permission denied
+cost: 100k echo lines (6488890 B): message 101 ms, log 1 ms
+cost: 100k plain lines (7388890 B): message 138 ms
+cost: one 64 KiB line 'a: 1: b ': message 1 ms
+cost: one 64 KiB line 'x: 1: ': message 1 ms
+cost: 100k empty lines + echo: message 18 ms
+cost: progress window 100k echo lines: 56 ms
+
+## w.cpp (the progress window), before
+***
+***
+***
+***
+***
+***
+***
+***
+***: line 1: ***: command not found
+----
+> git rebase main
+error: unable to start '***
+***
+***
+
+## w.cpp, after
+> git fetch origin
+From https://h/x
+   1111111..2222222  main       -> origin/main
+> git merge --ff-only origin/main
+Updating 1111111..2222222
+Fast-forward
+ src/a.c | 2 +-
+lint: 3 problems
+C:/Users/John Doe/my repo/scripts/post-merge.sh: line 1: nosuchtool_y: command not found
+----
+> git rebase main
+error: unable to start 'show' for object 'abc123'
+hint: Resolve all conflicts manually, mark them as resolved with
+fatal: could not apply 1234567... msg
+
+## l.cpp f.err (a quoted command of two lines), before
+--log:
+error: external filter '***'
+curl -s -u bob:SEKRET77 http://127.0.0.1:1/ ; exit 1' failed 1
+error: external filter '***'
+curl -s -u bob:SEKRET77 http://127.0.0.1:1/ ; exit 1' failed
+fatal: a.t: clean filter 'x' failed
+
+--message:
+error: external filter '***'
+curl -s -u bob:SEKRET77 http://127.0.0.1:1/ ; exit 1' failed 1
+error: external filter '***'
+curl -s -u bob:SEKRET77 http://127.0.0.1:1/ ; exit 1' failed
+fatal: a.t: clean filter 'x' failed
+--window:
+error: external filter '***'
+curl -s -u bob:SEKRET77 http://127.0.0.1:1/ ; exit 1' failed 1
+error: external filter '***'
+curl -s -u bob:SEKRET77 http://127.0.0.1:1/ ; exit 1' failed
+fatal: a.t: clean filter 'x' failed
+leaks: log=1 message=1 window=1
+
+## l.cpp f.err, after
+--log:
+error: external filter '***
+***' failed 1
+error: external filter '***
+***' failed
+fatal: a.t: clean filter 'x' failed
+
+--message:
+error: external filter '***
+***' failed 1
+error: external filter '***
+***' failed
+fatal: a.t: clean filter 'x' failed
+--window:
+error: external filter '***
+***' failed 1
+error: external filter '***
+***' failed
+fatal: a.t: clean filter 'x' failed
+leaks: log=0 message=0 window=0
+
+## p.cpp (cost of one long line through the log excerpt), before
+4096 B line -> log excerpt 102 ms (kept 4102)
+16384 B line -> log excerpt 1568 ms (kept 16384)
+65536 B line -> log excerpt 25528 ms (kept 16384)
+
+## p.cpp, after
+4096 B line -> log excerpt 0 ms (kept 4102)
+16384 B line -> log excerpt 0 ms (kept 16384)
+65536 B line -> log excerpt 0 ms (kept 16384)
+
+## saltests TestGit458R12 alone (scratch q.cpp; Release), before - the cost rows with 64 KiB instead of 1 MiB
+# (HEAD would need hours for 1 MiB): 91 FAIL lines
+  458 R12 cost: 65538 B: redact 32469 ms, message 52313 ms, window 64609 ms
+  458 R12 cost: 65536 B: redact 17609 ms, message 29079 ms, window 29109 ms
+  458 R12 cost: 65554 B: redact 27109 ms, message 50797 ms, window 59844 ms
+checks=168 failed=91
+
+## saltests TestGit458R12 alone, after
+checks=168 failed=0
+
+## saltests TestGit458R12 cost rows in Debug (scratch dbg/q.cpp, /Od /MDd /D_DEBUG; times printed always), after
+  458 R12 cost: 1048578 B: redact 16 ms, message 15 ms, window 16 ms
+  458 R12 cost: 1048576 B: redact 16 ms, message 15 ms, window 16 ms
+  458 R12 cost: 1048586 B: redact 47 ms, message 62 ms, window 47 ms
+  458 R12 cost: 1048594 B: redact 16 ms, message 15 ms, window 16 ms
+  458 R12 cost: 1048585 B: redact 16 ms, message 31 ms, window 15 ms
+  458 R12 cost: 1048585 B: redact 16 ms, message 16 ms, window 0 ms
+  458 R12 cost: 1048598 B: redact 15 ms, message 141 ms, window 0 ms
+  458 R12 cost: 1048600 B: redact 16 ms, message 15 ms, window 16 ms
+  458 R12 cost: 1048600 B: redact 31 ms, message 31 ms, window 16 ms
+  458 R12 cost: 1048596 B: redact 31 ms, message 31 ms, window 32 ms
+  458 R12 cost: 1788949 B: redact 406 ms, message 797 ms, window 281 ms
+  458 R12 cost: 688924 B: redact 438 ms, message 1031 ms, window 265 ms
+  458 R12 cost: 6688890 B: redact 797 ms, message 1344 ms, window 516 ms
+  458 R12 cost: 2938890 B: redact 1000 ms, message 1172 ms, window 906 ms
+  458 R12 cost: 4188890 B: redact 969 ms, message 1906 ms, window 781 ms
+checks=168 failed=0
+
+## fixture.sh, before (the round 11 plug-in)
+log: [<work>\my repo\r12repo] git add a.t
+  out: 
+  err: error: external filter '***'
+curl -s -u bob:r12SEK01 http://127.0.0.1:1/ ; exit 1' failed 1
+error: external filter '***'
+curl -s -u bob:r12SEK01 http://127.0.0.1:1/ ; exit 1' failed
+fatal: a.t: clean filter 'sek' failed
+
+message: error: external filter '***'
+curl -s -u bob:r12SEK01 http://127.0.0.1:1/ ; exit 1' failed 1
+error: external filter '***'
+curl -s -u bob:r12SEK01 http://127.0.0.1:1/ ; exit 1' failed
+fatal: a.t: clean filter 'sek' failed
+RESULT r12 filter-two-lines (add): exit=128 secrets-in-log=4 echoed-by-git=2
+log: [<work>\my repo\r12repo] git commit -m r12
+  out: 
+  err: ***
+***: line 3: ***: command not found
+
+message: ***
+***: line 3: ***: command not found
+RESULT r12 hook-script-in-my-repo (commit): exit=1 lint-readable=0 script-error-readable=0 hidden-lines=4
+log: [<work>\my repo\r12repo] git ls-remote ssh://127.0.0.1:1/x
+  out: 
+  err: ***: line 2: ***: ***
+<work>/John Doe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+message: ***: line 2: ***: ***
+RESULT r12 ssh-config-in-John-Doe (ls-remote): exit=128 ssh-message-raw=1 ssh-message-readable=0 hidden-lines=2
+
+## fixture.sh, after
+log: [<work>\my repo\r12repo] git add a.t
+  out: 
+  err: error: external filter '***
+***' failed 1
+error: external filter '***
+***' failed
+fatal: a.t: clean filter 'sek' failed
+
+message: error: external filter '***
+***' failed 1
+error: external filter '***
+***' failed
+fatal: a.t: clean filter 'sek' failed
+RESULT r12 filter-two-lines (add): exit=128 secrets-in-log=0 echoed-by-git=2
+log: [<work>\my repo\r12repo] git commit -m r12
+  out: 
+  err: src/a.js: 3 problems (3 errors, 0 warnings)
+<work>/my repo/r12repo/scripts/check.sh: line 3: nosuchtool_y: command not found
+
+message: src/a.js: 3 problems (3 errors, 0 warnings)
+<work>/my repo/r12repo/scripts/check.sh: line 3: nosuchtool_y: command not found
+RESULT r12 hook-script-in-my-repo (commit): exit=1 lint-readable=2 script-error-readable=2 hidden-lines=0
+log: [<work>\my repo\r12repo] git ls-remote ssh://127.0.0.1:1/x
+  out: 
+  err: <work>/John Doe/.ssh/config: line 2: Bad configuration option: usekeychain
+<work>/John Doe/.ssh/config: terminating, 1 bad configuration options
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+message: <work>/John Doe/.ssh/config: line 2: Bad configuration option: usekeychain
+RESULT r12 ssh-config-in-John-Doe (ls-remote): exit=128 ssh-message-raw=1 ssh-message-readable=2 hidden-lines=0
+
+## regression (after): the pure harnesses
+o: False (any marker hidden in o.txt)
+
+cost: 100k echo lines (6488890 B): message 101 ms, log 1 ms
+cost: 100k plain lines (7388890 B): message 138 ms
+cost: one 64 KiB line 'a: 1: b ': message 1 ms
+cost: one 64 KiB line 'x: 1: ': message 1 ms
+cost: 100k empty lines + echo: message 18 ms
+cost: progress window 100k echo lines: 56 ms
+leaks: log=0 message=0 window=0
+4096 B line -> log excerpt 0 ms (kept 4102)
+16384 B line -> log excerpt 0 ms (kept 16384)
+65536 B line -> log excerpt 0 ms (kept 16384)
+credential.helper=!f() { cat /nonexistent/SE log=LEAK message=LEAK window=LEAK  (limit: the program's own output)
+fails=0
+r11t leaks=0
+r10m LEAK: 0
+r10h fails=0
+r9h fails=0
+r8h fails=0
+r5h fails=0
+
+## regression (after): the fixtures of rounds 11 / 10 / 9, probe/r5 v45, probe/r4 v33 / v33b
+## probe/r11/fixture.sh
+RESULT r11 filter-syntax (add): exit=0 secrets-in-log=0 echoed-by-git=5
+RESULT r11 filter-missing (add): exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 sshcommand-syntax (ls-remote): exit=128 secrets-in-log=0 echoed-by-git=3
+RESULT r11 sshcommand-missing (ls-remote): exit=128 secrets-in-log=0 echoed-by-git=1
+RESULT r11 helper-quit (ls-remote http): exit=128 secrets-in-log=0 echoed-by-git=1
+RESULT r11 helper-syntax (ls-remote http): exit=1 secrets-in-log=0 echoed-by-git=3
+RESULT r11 -c config --get openai.key: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 -c config --list: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 -C config get alias.x: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 controls: user-name-readable=1
+RESULT r11 controls: not-a-repository-readable=2
+## probe/r10/fixture.sh
+RESULT r10 config -z --list: exit=0 secrets-in-log=0
+RESULT r10 config --list: exit=0 secrets-in-log=0
+RESULT r10 config list: exit=0 secrets-in-log=0
+RESULT r10 config list -z: exit=0 secrets-in-log=0
+RESULT r10 config list --show-origin: exit=0 secrets-in-log=0
+RESULT r10 config get --regexp ^alias\.: exit=0 secrets-in-log=0
+RESULT r10 config get --all --regexp --show-names ^alias\.: exit=0 secrets-in-log=0
+RESULT r10 config get --all openai.key: exit=0 secrets-in-log=0
+RESULT r10 config get --url=https://h.example/x http: exit=0 secrets-in-log=0
+RESULT r10 config --get-urlmatch http https://h.example/x: exit=0 secrets-in-log=0
+RESULT r10 clone -c core.sshCommand=plink -pw r10SEK21 . ../r10clone1: exit=128 secrets-in-log=0
+RESULT r10 clone --config alias.zz=!docker login -p r10SEK22 . ../r10clone2: exit=128 secrets-in-log=0
+RESULT r10 clone --config=imap.pass=r10SEK23 . ../r10clone3: exit=128 secrets-in-log=0
+RESULT r10 submodule foreach echo r10SEK24: exit=0 secrets-in-log=0
+RESULT r10 controls config -z --list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+RESULT r10 controls config list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+## probe/r9/fixture.sh
+RESULT r9 config -z --list: exit=0 secrets-in-log=0
+RESULT r9 config --list: exit=0 secrets-in-log=0
+RESULT r9 config --get-regexp ^alias\.: exit=0 secrets-in-log=0
+RESULT r9 config -z --get-regexp ^core\.sshcommand$: exit=0 secrets-in-log=0
+RESULT r9 config --get alias.f5: exit=0 secrets-in-log=0
+RESULT r9 config --get core.sshCommand: exit=0 secrets-in-log=0
+RESULT r9 -c core.sshCommand=plink -pw r9SEKRET17 status --short: exit=0 secrets-in-log=0
+RESULT r9 -c alias.zz=!docker login -p r9SEKRET18 status --short: exit=0 secrets-in-log=0
+RESULT r9 config alias.f16 !tool --pat r9SEKRET19: exit=0 secrets-in-log=0
+RESULT r9 config set alias.f17 !tool --pat r9SEKRET20: exit=0 secrets-in-log=0
+RESULT r9 controls: user-name-readable=1 remote-url-readable=1 branch-merge-readable=1
+## probe/r5/fixture.sh v45
+RESULT v45: toollistings=4 temp-files-left=0 toolstopped=1
+## probe/r4/fixture.sh v33 v33b
+RESULT v33: cancelled=1 temp-files-left=0 control-kept=yes still-conflicted=1 toolstopped=1
+RESULT v33b: backup-kept=1 others-left=0 file=half-done toolstopped=1
+# (r11 filter-missing: exit=0 / echoed 0 in this run - Git did not run the filter again for an unchanged file
+# whose index entry was not racy; the round 11 plug-in shows the same in one run of two; the rerun:)
+RESULT r11 filter-syntax (add): exit=0 secrets-in-log=0 echoed-by-git=5
+RESULT r11 filter-missing (add): exit=128 secrets-in-log=0 echoed-by-git=3
+
+## saltests (build_r1, Debug)
+saltests: 650045 checks, 0 failed
+BUILD SUCCEEDED (build_r1, Debug x64)

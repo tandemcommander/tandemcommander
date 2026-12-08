@@ -1661,3 +1661,133 @@ measuring scripts and results: `probe/r11/` (`t.cpp` = the reviewer's harness un
   to a run's output when stderr is empty - for a config read that output is not passed through the config rules, but
   a failed config read prints nothing on stdout (exit 1 / Git's message on stderr), so it is not reached. No new or
   changed string ids.
+
+### Round 12 (review round 11 findings)
+
+Fix agent of round 12 (the maintainer's rule for this run: every Git Client finding is fixed, whatever its severity).
+Builds into `build_r1`; no hidden-desktop probe, no `tandemcommander.exe` started; `probe/probe458/` untouched.
+"Before" = HEAD `3faf0a9e` (its headers for the harnesses and the saltests rows compiled alone; the round 11
+plug-in for the fixture), "after" = the fixed tree. Harnesses and results: `probe/r12/` (`o.cpp`, `w.cpp`, `p.cpp`,
+`l.cpp`, `f.err` = the reviewer's, unchanged; `fixture.sh`; `results.log`). Round 11's goal stays: a configured
+command's secret does not reach the command log, the message of a failed run or the progress window; now an error
+the user needs to understand a failure stays readable, the work is linear, and hiding never runs on past the echoed
+command.
+
+- **SHOULD 1** (sev 5, an echo hid everything before it; a script's path with a space or a backslash was taken for
+  a command). Measured (the reviewer's `o.cpp` D, K, `w.cpp`): a hook's script under `.../my repo/scripts/check.sh`
+  printed lint output and then `<path>: line 1: nosuchtool_y: command not found` - every line became `***`, in the
+  progress window across both streams and both steps (`From https://h/x`, the ref update, `Updating ...`,
+  `Fast-forward`, ` src/a.c | 2 +-`). Fix (`salgitparse.h`):
+  (a) `SalGitEchoPathLike` / `SalGitEchoIsScript`: `$0` is a script file's path when it has a folder and only path
+  characters - a space allowed, but only from a root (`/`, `X:/`, `X:\`, `./`, `../`, `.\`, `~/`, `.git/`), no option
+  word after a space (`" -x"`; `OneDrive - Contoso` is a folder), a `:` only after a drive letter, no shell syntax
+  (`; | & < > ( ) $ `` ` `` ' " = * ? [ ] { } # ! %`), no control character - and it is no shell's own name and not
+  the command the shell failed to run: a program with arguments whose first word failed (`/opt/helper store S: line
+  1: /opt/helper: No such file or directory`, also bash's reading of an unquoted Windows path without its
+  backslashes: `C:\tools\helper.exe S` fails as `C:toolshelper.exe`) or the whole `$0` as the failed word (the last
+  line of a command of several lines: `export T=S<LF>/usr/local/bin/helper: line 2: /usr/local/bin/helper: ...` - a
+  script's own error never names the script). Decided: a folder-less one-word `$0` (`lint.sh: line 4: ...` of a hook's
+  `sh lint.sh`) stays hidden as in round 11 - it cannot be told from the last line of a command of several lines whose
+  earlier lines hold the secret (`printf S |<LF>nosuch: line 1: ...`); a path with parentheses (`Program Files (x86)`)
+  is hidden (the reviewer's list counts parentheses as shell syntax).
+  (b) `SalGitRedactEchoLine` returns 2 (the lines before may be the command's: hide back) only when `$0`'s last line
+  shows the shell syntax of a command's end (`; | & ( ) { }` `` ` `` or a quote), when the error is on a line after
+  the first (bash counts the lines of the `-c` command, so the command has earlier lines; my addition) or when the
+  word that failed is not on that line (`nosuchtool --pw S<LF>echo done: line 1: nosuchtool: ...`: the failed word
+  is on an earlier line; my addition, a word of at most 256 bytes); 3 when only earlier lines that go on into the next
+  (`SalGitEchoContinues`: a trailing `\`, `|`, `&`, `{`, `(`) can be the command's; 1 for a shell's own name or a
+  hidden `$0` (nothing printed before). The scan (`SalGitRedactCommandEchoes`, `CSalGitOutputBuffer::Add`) stops at
+  a line of Git's own (`SalGitLineIsGitOwn`, extended: `> ` window command lines, `From `, `To `, ref updates
+  `   1111111..2222222  main -> origin/main` / ` * [new branch]` / ` ! [rejected]` / ` + ...`, `Updating `,
+  `Fast-forward`, `Already up to date`, `Auto-merging `, `CONFLICT (`, `Automatic merge failed`, `Merge made by`, a
+  diffstat line ` <path> | 2 +-` / `| Bin `, ` N files changed`, ` create mode `, `Switched to `, `Your branch `,
+  `HEAD is now at `, `Successfully rebased`, `Rebasing (`, `Total `, besides round 11's `fatal: ` / `error: ` /
+  `warning: ` / `hint: ` / `remote: ` / `Cloning into ` / progress / `***`), an empty line, a line rewritten here,
+  any other shell echo (a readable script line too), in the window the other stream (each line keeps its stream:
+  `Kinds`) and the window's command line, i.e. the step's start - and after `SALGIT_ECHO_MAX_LINES` = 64 lines
+  (chosen: a configuration value of more lines is not written by hand; the cap bounds a false match and the work).
+  Documented limit (as round 11): a command of several lines whose last line is a plain path and whose earlier line
+  failed (`nosuch --t S<LF>/usr/bin/helper: line 1: nosuch: ...`) reads as that script's own error; an empty line
+  inside a command ends the scan (the reviewer's stop list).
+  Tests: `TestGit458R12` - 7 readable rows (spaces, backslashes, `OneDrive - Contoso`, `~/`, dash's form) through
+  the redaction, the log and the window; the window over two steps and two streams (exact text; an echo hides only
+  its own stream's lines of the step); 7 leak rows still hidden (first word, path with a space, backslash path,
+  option, the failed word above, a continuation, the whole `$0` failed); the stops (empty line, `Total `, a single-line
+  command, the 64-line cap in the text and the window). Before: o.cpp D `***` x3, K `***`, w.cpp 8 lines `***`; after:
+  all readable; `fixture.sh` (a commit-msg hook in `my repo`, Git 2.51.1): before `lint-readable=0
+  script-error-readable=0 hidden-lines=4`, after `2 2 0`.
+- **SHOULD 2** (sev 4, ssh's `<file>: line <n>: Bad configuration option: <x>` has bash's marker). Fix:
+  `SalGitEchoIsSshConfig` - readable when the text after the marker is one of ssh's configuration messages (`Bad
+  configuration option`, `Missing argument`, `keyword `, `garbage at end of line`, `Unsupported option`, `Deprecated
+  option`, `Bad key types`, `Bad yes/no`, `Bad number`, `Bad SSH2 `, `Bad protocol`, `Bad escape character`, `Bad
+  forwarding`, `Bad Match `) or the file ends in `/.ssh/config`, `\.ssh\config`, `\.ssh/config`, `/ssh_config`,
+  `\ssh_config` (case folded), and the file is path-like (parentheses allowed when both hold); a home folder with a
+  space and Windows OpenSSH's `C:\\Users\\x/.ssh/config` already pass (a). Tests: `TestGit458R12` 5 readable rows, a
+  command naming `~/.ssh/config` with shell syntax still hidden. Before: o.cpp A and C `***: line 2: ***: ***`; after:
+  readable; `fixture.sh` (`HOME=<work>/John Doe`): before `ssh-message-readable=0 hidden-lines=2`, after `2 0`.
+- **SHOULD 3** (sev 4, quadratic). The dash form's search rescanned the rest of the line for every `: <n>: `
+  candidate (64 KiB: 26 s). Fix: bash's first marker is taken; of dash's form at most 8 candidates, the kind tested
+  only right after the marker (its first part, or the second for `<word>: not found`); the backward scan capped at 64
+  lines; the phrase search sorted in a fixed array, preceded by a cheap test (a phrase holds `'` or `:` or is `cannot
+  start proxy `), `SalGitShellErrorKind` / `SalGitLineIsGitOwn` tables of `std::string_view` (the length compared
+  first). Found on the way, fixed (same class, reachable from a server's or the repository's text):
+  `SalGitRedactUrls` built a scheme by inserting each letter at the front (a long run of letters before `://` was
+  quadratic), `SalGitProgressClassify` erased the spaces after `remote: ` one by one and copied the rest of a
+  progress line's tail per item, `CSalGitOutputBuffer::IsMessage` erased spaces one by one - all now linear.
+  Timings (Release, `p.cpp`: one commit-body line through the log excerpt): before 4 KiB 102 ms, 16 KiB 1,568 ms,
+  64 KiB 25,528 ms; after 0 / 0 / 1 ms. `o.cpp` costs: before 64 KiB `a: 1: b ` 30,276 ms, `x: 1: ` 53,394 ms;
+  after 1 / 1 ms; 100k echo lines through the message 126 -> 101 ms, the window 154 -> 56 ms. saltests guard
+  (`TestGit458R12`): 15 inputs - a 1 MiB line (`x: 1: `, `a: 1: b `, `a: line 1: `, a commit body, letters before
+  `://`, `remote: ` + spaces, a progress tail of items, a phrase's end repeated, quotes, `cannot spawn ` + `: `) or
+  100,000 lines (a command of several lines, a pending phrase, script errors, continuations, command echoes) - each
+  under 10 s per sink (the log's redaction, the message, the window). Measured in Debug: a 1 MiB line at most 0.15 s,
+  100,000 lines through the message 0.8 - 1.9 s (it redacts twice; the higher beside a build) - so the reviewer's
+  example of 2 s would flake; 10 s still catches any quadratic rule (HEAD: 64 KiB took 17 - 65 s per sink, 1 MiB would
+  take hours). Before (the rows compiled alone against HEAD, the cost rows at 64 KiB): 3 inputs x 3 sinks over the
+  bound (17,609 - 64,609 ms); after: all far under it.
+- **SHOULD 4** (sev 3, a secret of a quoted command of several lines leaked). `{"external filter '", "'"}` took the
+  line's last quote as the end - an inner quote on the first line (`sh -c 'cat >/dev/null'`), the next line stayed.
+  Fix: `CSalGitEchoPhrase` with Git's own texts after the command, from Git 2.51's message catalogue (scratch
+  `impl/R11/fmt.txt`, the format strings of `git.exe`): `credential helper '%s' told us to quit`, `external filter
+  '%s' failed [%d]` / `' is not available anymore` / `' signaled that '`, `cannot fork to run external filter '%s'`,
+  `cannot feed the input to external filter '%s'`, `cannot fork to run subprocess '%s'`, `initialization for
+  subprocess '%s' failed`, `subprocess '%s' requested unsupported capability '`, `error reading from textconv command
+  '%s'`, `there was a problem with the editor '%s'`, `unable to start editor '%s'`, `unable to execute pager '%s'`,
+  `unable to read askpass response from '%s'`, `fsmonitor process '%s'` / `' returned `, `running trailer command '%s'
+  failed`, `Execution of '%s %s' failed in submodule path '`, `failed to run command '%s': `, `failed to exec '%s'`,
+  `unable to start '%s' filter`, `cannot spawn %s: %s` (its last `: `), and the rest-of-line forms of round 11. An end
+  (a text, or a quote that ends the line for the forms that end with `'%s'`) is taken only after an even number of
+  `'` of the command - counted across its lines (`CSalGitEchoState::OddQuotes`) - so a quote of the command's own is
+  never Git's closing quote; the first such end wins. Tests: `TestGit458R12` - the reviewer's text (exact), the same
+  over two pieces of the window, `cannot fork to run external filter`, the editor, a credential helper, a trailer
+  command, `failed to run command` over two lines with a quote on the first, `'a 'b' failed c' failed 1`. Before:
+  `l.cpp` `leaks: log=1 message=1 window=1`; after `0 0 0`; `fixture.sh` (`filter.sek.clean` of two lines, Git
+  2.51.1 echoed the secret twice): before `secrets-in-log=4`, after `0`.
+- **SHOULD 5** (sev 3, a phrase's start without its end hid all later output). Fix: a pending command ends at a line
+  of Git's own (`SalGitLineIsGitOwn`) - the line is then read normally - or after 64 lines; `unable to start '%s'
+  filter` needs its end on the same line, else it is another message (`unable to start 'show' for object '<id>'`) and
+  stays; `cannot spawn ` never goes on over lines; the window resets both streams' state when a step begins
+  (`AddCommand`). Tests: `TestGit458R12` - the reviewer's `unable to start 'show'` with later lines readable, `unable
+  to start '<cmd>' filter` still hidden, a pending command ended by `fatal: `, the 64-line cap (text and window), a new
+  step. Before: o.cpp H and w.cpp's second window `***` to the end; after readable.
+- **6** (note, sev 2). `remote: <server hook>: line 3: jq: command not found` - a server's line is skipped by
+  `SalGitShellEchoMarker` in both forms (a server's hook holds no configured command of the user's); `cannot spawn
+  <hook>` - a path (as in (a), spaces from a root) whose file name is one of Git's hook names (`pre-commit`,
+  `commit-msg`, `pre-push`, ... - covers `core.hooksPath`) stays; `Execution of 'git <command> [-<option>]... <id>'`
+  (lower-case command, options of letters and `-`, a hex id) stays - any other word (`git -c k=S fetch`, `git fetch S
+  <id>`) is hidden; `external filter '%s' signaled that '%s'` keeps the path after `signaled that` (its own end
+  text). Tests: `TestGit458R12` 7 readable rows (with a space and backslashes), 4 still hidden. Before: o.cpp E, F, G,
+  I changed; after readable. Left as it is: o.cpp L - a program printing `Executing: <x>` at a line's start reads as
+  `rebase -x`'s `Executing: %s` (only its text after `Executing: ` is hidden).
+
+  Before / after of the round's rows: `TestGit458R12` compiled alone against HEAD's headers (scratch `q.cpp`): 91 of
+  168 checks fail; after 0. Regression (after): `probe/r11` `h.cpp` `fails=0` (its one documented `LEAK`, the
+  program's own output, unchanged), `t.cpp` `leaks=0`, `fixture.sh` `secrets-in-log=0` in every row, controls
+  readable (its `filter-missing` row's exit depends on whether Git runs the filter again for an unchanged file - the
+  round 11 plug-in shows the same; recorded in `results.log`); `probe/r10` `m.cpp` 0 LEAK, `h.cpp` `fails=0`,
+  `fixture.sh` and `probe/r9/fixture.sh` `secrets-in-log=0` in every row, controls readable; `probe/r9/h.cpp`
+  `fails=0`; round 8's `h.cpp` `fails=0`; round 5's (`review4/h.cpp`) `fails=0`; `probe/r5` v45 `toollistings=4
+  temp-files-left=0`; `probe/r4` v33 `temp-files-left=0 control-kept=yes`, v33b `backup-kept=1 others-left=0
+  file=half-done` - as in round 11. Build (`build_r1`): BUILD SUCCEEDED; saltests 650,045 checks, 0 failed (round
+  11: 649,877); encoding guard TOTAL 0; clang-format clean on `salgitparse.h`, `git458_tests.inc`; `salgitprogress.h`
+  50 findings as at HEAD (none on the new lines). No new or changed string ids.

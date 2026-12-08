@@ -1,0 +1,5 @@
+error: external filter 'sh -c 'cat >/dev/null'
+curl -s -u bob:SEKRET77 http://127.0.0.1:1/ ; exit 1' failed 1
+error: external filter 'sh -c 'cat >/dev/null'
+curl -s -u bob:SEKRET77 http://127.0.0.1:1/ ; exit 1' failed
+fatal: a.t: clean filter 'x' failed
