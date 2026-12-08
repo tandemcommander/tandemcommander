@@ -346,55 +346,20 @@ public:
         int k = err ? 1 : 0;
         // 458 review round 11 (S1): a command Git quoted over several pieces stays hidden to its end; the
         // earlier lines of a command the shell echoed whole are hidden when its last line comes. 458 review
-        // round 12 (SHOULD 1): only lines of this stream since the step began, never past a line of Git's own,
-        // an empty line, another shell echo or SALGIT_ECHO_MAX_LINES lines (SalGitRedactCommandEchoes' rules).
+        // round 12 (SHOULD 1): only lines of this stream since the step began (SalGitRedactCommandEchoes' rules).
         // 458 review round 13 (4): the other stream's lines between are stepped over, not hidden (its reader
-        // thread puts its lines in when they come: "export T=S" / stdout "Updating ..." / "x: line 2: ..."); (6)
-        // the lines bash's line number makes the command's are hidden whatever they look like, a sure echo has no
-        // cap; an earlier echo of the same $0 is hidden too, with its lines (SalGitRedactCommandEchoes' rules)
+        // thread puts its lines in when they come: "export T=S" / stdout "Updating ..." / "x: line 2: ..."). 458
+        // review round 14: the rules of a text, shared (SalGitEchoScanBack) - the pair of echoes undoes the earlier
+        // one's hiding past the command's lines, the line that failed bounds it exactly
         CSalGitEchoBack back;
+        CSalGitEchoMeta meta;
+        meta.Raw = line;
+        meta.Kind = (signed char)k;
         int echo = line.find_first_of("\r\n") != std::string::npos ? (line = SalGitRedact(line), 0) : SalGitRedactEchoLine(line, Echo[k], &back);
-        if (echo >= 2)
-        {
-            size_t n = Lines.size();
-            if (LastOpen && LastErr == err && n > 0)
-                n--;                // (the line this one replaces)
-            size_t c = 0, free = 0; // (lines of this command hidden; of them after back.Must)
-            while (n-- > 0)
-            {
-                if (Kinds[n] == 2)
-                    break; // (the step's start)
-                if (Kinds[n] != k)
-                    continue;
-                std::string& l = Lines[n];
-                size_t ms = 0;
-                if (!Zeros[n].empty() || SalGitShellEchoMarker(l, ms) != std::string::npos)
-                {
-                    if (back.Zero.empty() || Zeros[n] != back.Zero)
-                        break;
-                    // an earlier echo of the same $0 (SalGitRedactCommandEchoes): hidden when it was kept, then its lines
-                    size_t me = SalGitShellEchoMarker(l, ms);
-                    if (me != std::string::npos && l.compare(0, 3, "***") != 0)
-                        SalGitHideEchoMarker(l, ms, me);
-                    Zeros[n].clear(); // (crossed once: a later scan stops at it)
-                    c = free = 0;
-                    continue;
-                }
-                if (c < back.Must)
-                {
-                    if (l.compare(0, 3, "***") == 0)
-                        break; // (hidden already: an earlier echo's lines)
-                }
-                else if (l.empty() || SalGitLineIsGitOwn(l) || (echo == 3 && !SalGitEchoContinues(l)) ||
-                         (!back.Unbounded && free >= SALGIT_ECHO_MAX_LINES))
-                    break;
-                else
-                    free++;
-                if (!l.empty())
-                    l = "***";
-                c++;
-            }
-        }
+        meta.Marker = back.Marker;
+        if (back.Marker)
+            meta.Zero = back.Zero;
+        meta.Kept = back.Marker && echo == 0;
         if (LastOpen && LastErr != err)
             LastOpen = false;
         LastErr = err;
@@ -411,16 +376,19 @@ public:
                 LastOpen = false;
                 return;
             }
-            Push(line, k);
+            Push(line, meta);
             return;
         }
         if (LastOpen && !Lines.empty())
         {
             Lines.back() = line;
-            Zeros.back() = back.Marker ? back.Zero : std::string();
+            meta.Seq = Meta.back().Seq;
+            Meta.back() = std::move(meta);
         }
         else
-            Push(line, k, back.Marker ? back.Zero : std::string());
+            Push(line, meta);
+        if (echo >= 2)
+            SalGitEchoScanBack(Lines, Meta, Lines.size() - 1, echo, back);
         LastOpen = cr;
         CrPending[k] = cr;
         if (err && IsMessage(line, errIsMessage))
@@ -436,13 +404,14 @@ public:
     {
         LastOpen = false;
         Echo[0] = Echo[1] = CSalGitEchoState();
-        Push(SalGitRedact(text), 2);
+        CSalGitEchoMeta meta;
+        meta.Kind = 2;
+        Push(SalGitRedact(text), meta);
     }
     void Clear()
     {
         Lines.clear();
-        Kinds.clear();
-        Zeros.clear();
+        Meta.clear();
         LastOpen = false;
         CrPending[0] = CrPending[1] = false;
         Echo[0] = Echo[1] = CSalGitEchoState();
@@ -505,22 +474,22 @@ public:
     }
 
 private:
-    void Push(const std::string& line, int kind, const std::string& zero = std::string())
+    void Push(const std::string& line, CSalGitEchoMeta& meta)
     {
+        meta.Seq = Total;
         Lines.push_back(line);
-        Kinds.push_back((signed char)kind);
-        Zeros.push_back(zero);
+        Meta.push_back(std::move(meta));
         Total++;
         while (Lines.size() > Max)
         {
             Lines.pop_front();
-            Kinds.pop_front();
-            Zeros.pop_front();
+            Meta.pop_front();
         }
     }
     std::deque<std::string> Lines;
-    std::deque<signed char> Kinds; // per line: 0 stdout, 1 stderr, 2 the window's command line (458 review round 12)
-    std::deque<std::string> Zeros; // per line: $0's last line of a shell's echo, else empty (458 review round 13)
+    // per line (458 review round 12 / 13 / 14): its stream (0 stdout, 1 stderr, 2 the window's command line), a
+    // shell's echo's $0, what the hiding of a command's lines needs (SalGitEchoScanBack)
+    std::deque<CSalGitEchoMeta> Meta;
     size_t Max;
     bool LastOpen = false;
     bool LastErr = false;                     // the stream of the last piece

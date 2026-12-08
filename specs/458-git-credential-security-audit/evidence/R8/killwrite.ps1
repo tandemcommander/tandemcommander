@@ -1,7 +1,7 @@
 # R8-2: a write (checkout / merge) killed while a filter waits - as Git LFS's smudge waits for a
 # sign-in question that the user cancels (TerminateJobObject) - leaves index.lock and a half-updated tree
 $ErrorActionPreference = 'Continue'
-$D = 'C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R8'
+$D = '<scratch>\audit\R8'
 $R = "$D\kw"
 if (Test-Path $R) { Remove-Item -Recurse -Force $R }
 New-Item -ItemType Directory -Force "$R\home" | Out-Null

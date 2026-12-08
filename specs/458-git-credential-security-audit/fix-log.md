@@ -1898,3 +1898,101 @@ saltests as data.
   several lines whose last line is only the failed word of line 1 as a plain command that then runs without an
   error (no shell syntax on that line, so nothing shows the earlier lines) reads as a command of one line - when the
   last line's command fails too, its echo hides the first (6 d). No new or changed string ids.
+
+### Round 14 (review round 13 findings)
+
+Fix agent of round 14 (every Git Client finding is fixed, whatever its severity). Builds into `build_r1`; no
+hidden-desktop probe, no `tandemcommander.exe` started; `probe/probe458/` untouched. "Before" = HEAD `8a2ca451` (its
+`salgitparse.h` / `salgitprogress.h`, unchanged since `378e2900`), "after" = the fixed tree. Harnesses and results:
+`probe/r14/` (`h.cpp`, `m.sh`, `m2.sh`, `cmp.py` and `err/` = the reviewer's, unchanged but for `L4.err`'s scratch
+folder written `/tmp/scratch`; `README.md`; `results.log`); the matrix of round 13 (`probe/r13/matrix.sh`,
+`mkmatrix.py`, `matrix.cpp`) extended and measured again.
+
+- **The engine.** The text sink (`SalGitRedactCommandEchoes`) and the progress window (`CSalGitOutputBuffer`) now
+  share one scan back, `SalGitEchoScanBack` (a template over the text's lines and a `CSalGitEchoMeta` per line: the
+  raw line, its stream, `$0`'s last line, whether a scan back hid it and which echo did, the text before it for an
+  undo). The window's `Kinds` / `Zeros` deques became one `std::deque<CSalGitEchoMeta>`. An echo `<$0>: line N: ...`
+  that hides lines back goes through three rules in order:
+  1. *pair* - the previous echo of the same stream has the same `$0` and the C lines between the two equal (raw text)
+     the C lines before the earlier one: the earlier scan is undone past C and both echoes hide exactly C lines (bash
+     printed the program's output once per failure; the command is what repeats);
+  2. *the line that failed* - a runtime error (not a syntax error, not `-c:`, not a placeholder): the lines that
+     hold the failed word as a command word or a redirect's file (`SalGitEchoLineHoldsWord`; `CSalGitBashWord` got
+     `File`) are counted among `$0`'s last line and up to N - 1 + 64 lines back (stopping at a marker or a hidden
+     line; a line that goes on into the found one with `\`, `|` or `&` belongs to it); exactly one such line: hide
+     exactly N - 1 lines before it (+ the lines it continues);
+  3. otherwise round 13's scan, but its Must phase stops only at a marker or a hidden line.
+- **1 (MUST) a line only a phrase rewrote broke the hiding** (L1 `Executing: <cmd>` on line 2, L1b): the Must phase
+  no longer stops at a line some phrase rewrote (`scan 1`) - only at a shell's echo or a line hidden already. Before:
+  L1 / L1b leak in redaction, log and message; after: nothing leaks (`results.log`).
+- **2 (MUST) a pending phrase started on any line and swallowed bash's marker** (L2 `textconv command '` on line 2):
+  a phrase without its end may go on over later lines only when its line is Git's own message (`error: `, `fatal: `,
+  `warning: ` at the line's start, or `failed to run command '` at position 0 - git.c's `fprintf` without a prefix);
+  checked in the Git 2.51.1 source: every multi-line quoting of a command comes from `error()` / `die()` /
+  `die_message()` / `warning()` but that one. Elsewhere a phrase without its end hides only the rest of its line. A
+  pending phrase ends at its end text or at a shell's echo marker - never later than the marker, the marker is then
+  read as one. The pending cap and `Certain` are gone (`CSalGitEchoState` = {Pending, OddQuotes}). The matrix then
+  showed that a line *like* one of Git's own inside the command Git quotes (a here-document's `Executing: deploy`,
+  `fatal: no way`, `From ...` in `error: external filter '<cmd>' failed 127`) ended the pending phrase and the next
+  quoted lines leaked (21 measured cases, all `clean phrase-*-heredoc-before`): Git's own line no longer ends a
+  pending phrase (round 12's row "a pending phrase ends at a Git line such as `fatal: could not run trailer`" changed
+  accordingly: the marker or the end text ends it; new rows with `SEKP0` / `SEKL2C`, failing before).
+  `Executing: ` and `failed to run command '` were added to `SalGitLineIsGitOwn`.
+- **3 (SHOULD) a program's own diagnostic before the echo was hidden** (O1 / O3 lint lines, P2 / P3 `vault is
+  locked`): (a) the pair rule uses the count bash's duplicated echo proves (P2: the syntax error and its quoted line);
+  (b) the line-that-failed rule stops exactly where the command begins (P3, P4 if/fi, P9 a pipeline). Kept lines in
+  the log / window, before -> after: O1 0 -> 2, O3 0 -> 2, P2 0 -> 1, P3 0 -> 1 (O2, P1 unchanged 2 / 1).
+- **4 (SHOULD) a placeholder `$0`** (`bash -c '<cmd>' --` of pre-commit, `sh -c '<cmd>' _`, `xargs sh -c ... _`,
+  `-`): an echo whose `$0` is `--`, `-` or `_` is rewritten (its `$0` kept) and hides nothing back, unless the failed
+  word stands on the shape's last line of a several-line command or it is a `-c:` syntax error (there `$0` is proven
+  to be no program's name). `sh` / `bash` were already a shell's own name. Measured: the matrix's readable idioms
+  (`bashdash`, `shunder`, `xargs`, `findexec`, `shsh`, `bashbash` x command not found / a missing file) keep every
+  line of the hook's own output; the echo line itself is rewritten by design (the matrix's `Exempt` prefix).
+- **5 (NOTE) `while expanding alias '<name>': '<command>'`**: phrase flag `SALGIT_PH_ALIAS` - the command after
+  `': ` is hidden up to the last `': ` (L9 `nosuch13SEKL9` leaked in every sink before, nothing after; a quoted
+  variant `'a 'b': c'` too).
+- **6 (NOTE)** the generated `src/saltests/git458_matrix.inc` is wrapped in `// clang-format off` / `on`
+  (`mkmatrix.py`).
+- **7 (NOTE)** absolute scratch paths and the user name in committed files are written as placeholders, the meaning
+  kept: `evidence/R2`, `R4`, `R5`, `R8`, `probe/g5/results.log`, `probe/r12/o.cpp` + `results.log`,
+  `probe/r13/err/O1`, `O2`, `O4`, `T1`, `T5` (a rooted path stays rooted: `C:/scratch`, `/tmp/scratch`),
+  `probe/regress457/result_*.txt`, `probe/store458/results.log`, an ssh-config row of `git458_tests.inc` (`user`).
+  Left alone: `probe/probe458/` (the coordinator's running probe) and `git449_tests.inc`'s `SalGitInitials` row
+  (feature 449's test data, the initials of a name).
+- **The matrix, extended** (`probe/r13/matrix.sh`): a program `vault13` that prints its own diagnostic (1 / 3 lines,
+  with and without `error:` / `warning:`; on a line of its own before the shape or on the shape's first line) x 14
+  shapes x 3 failures; phrase-like lines of the command (`Executing: `, `error: ... '`, `external filter '`,
+  `textconv command '`, `fatal: `, `hint: `, `remote: `, `From `, `To `, a progress line) by `echo ... >&2` or a
+  here-document's line, before / after the secret's line x 3 failures; the readable idioms of item 4. **A bug of the
+  matrix itself fixed**: `PATH="$W/home/bin:$PATH"` with `$W` written `C:/...` split PATH at its `:` - round 13's bare
+  `fails13` (the program's own output, `owncode`) was never found and measured "command not found"; now
+  `$(cygpath -u "$W")`. 22 texts of round 13 changed by that (the program now runs and prints `fails13: cannot reach
+  the server`). Size: 7,078 measured cases, 5,372 distinct texts (5,230 hidden, 142 readable; round 13: 4,330 /
+  3,180). Before: hidden 4,400 / 5,230, readable 138 / 142, measured cases 6,082 / 7,078 (kept lines 721, the
+  redaction 113, log 113, message 110, window 83; all failures in the new dimensions); after: 5,230 / 5,230, 142 /
+  142, 7,078 / 7,078 (750 ms). Round 13's 3,180 old texts: 3,108 regenerated identically, 22 changed (the PATH bug),
+  50 merged into another case's text (`owncode` with another program word: now the same output). saltests' size check raised to >= 7,000 / >= 5,300.
+- **Tests first**: `TestGit458R14` (205 checks: L1 - L1d, L2 and the pending rules, P2 - P9, the pair, a redirect,
+  `|| exit`, output between, placeholders, the alias, `SalGitEchoLineHoldsWord` / `SalGitLineIsGitOwn`, idempotence,
+  cost inputs) - compiled alone against HEAD's headers: 68 of 193 failed (the late rows `SEKP0` / `SEKL2C` leak at
+  HEAD too, `results.log`); after: 0 failed. Changed expectations of earlier rounds: R12's capped pending phrase (all
+  later lines now readable), R13's c3 (`x running trailer command '***`).
+- **Cost**: the reviewer's `h.cpp cost` inputs before / after within a factor of 2.7 (largest: 100k same `$0` with
+  plain lines, message 190 -> 221 ms; `-c: line 2` repeated, redaction 24 -> 64 ms); round 12's / 13's guards: 100k
+  echo lines message 132 ms, window 81 ms, 100k markers message 130 ms - linear.
+
+  Regression (after): `probe/r13` `h.cpp` `total-leaks=0`, `h2.cpp` no `leak=1` row, `h3.cpp` / `p2.cpp` as in
+  round 13; `probe/r12` o (no marker hidden) / w / l (`leaks: log=0 message=0 window=0`) / p; `probe/r11` `h.cpp`
+  `fails=0` (its documented `LEAK`, the program's own output, unchanged), `t.cpp` `leaks=0`; `probe/r10` `m.cpp` 0
+  LEAK, `h.cpp` `fails=0`; `probe/r9/h.cpp`, round 8's and round 5's `h.cpp` `fails=0`; fixtures `probe/r12`
+  (`secrets-in-log=0`, lint / script error / ssh message readable, `hidden-lines=0`), `probe/r11`, `probe/r10`,
+  `probe/r9` `secrets-in-log=0` in every row, controls readable; `probe/r5` v45 `toollistings=4 temp-files-left=0`;
+  `probe/r4` v33 `temp-files-left=0 control-kept=yes`, v33b `backup-kept=1 others-left=0 file=half-done` - as in
+  round 13. Build (`build_r1`): BUILD SUCCEEDED; saltests 655,758 checks, 0 failed (round 13: 653,360); encoding
+  guard TOTAL 0; clang-format clean on `salgitparse.h`, `git458_tests.inc`, `git458_matrix_check.inc`,
+  `probe/r13/matrix.cpp` (the matrix `.inc` is off); `salgitprogress.h` 50 findings as at HEAD. Documented limits:
+  what a configured program prints itself (round 11); the line-that-failed rule needs the failed word on a line of
+  the command - a word run indirectly (`eval`, a variable, a function defined elsewhere) or a last line bash never
+  reached falls back to rule 3, which may hide a program's own diagnostic before the echo (the safe side); the
+  progress window shows a line that a later echo hides for the moment between the two; a shell's echo of a
+  placeholder (`--: line 1: ...`) is rewritten by design. No new or changed string ids.

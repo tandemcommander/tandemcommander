@@ -15,6 +15,14 @@
 # Readable side ("readable" source): hooks / scripts under folders with spaces, parentheses, backslashes and
 # "OneDrive - Contoso" that print lint output and fail, a script run by an alias or as a credential helper, ssh's
 # configuration errors under such homes, ordinary Git errors. mkmatrix.py turns the result into saltests data.
+# 458 review round 14 adds, at every source: (diag) a program that prints its own diagnostic first (1 or 3 lines,
+# with and without "error:" / "warning:" words) on a line of its own before every shape or on the shape's first
+# line ("vault13 v1; <line 1>"), failing as command not found / a syntax error on line 1 / on the last line;
+# (phrase) a line of the command that holds a text like one of Git's phrases ("Executing: ", "error: ... '",
+# "external filter '", "textconv command '", "fatal: ", "hint: ", "remote: ", "From ", "To ", a progress line)
+# before or after the secret's line, as "echo <text> >&2" or as a here-document's line printed to stderr; and on
+# the readable side hooks that run "bash -c '<cmd>' -- <args>", "sh -c '<cmd>' _", "xargs sh -c '<cmd>' _",
+# "find -exec sh -c '<cmd>' {}", "sh -c '<cmd>' sh", "bash -c '<cmd>' bash" after their lint output.
 set -u
 ROOT="$1"
 shift
@@ -30,7 +38,9 @@ setup_env() {
     # (MSYS would rewrite "~/bin/x", "/nonexistent13/in", ... in git.exe's arguments and environment: never)
     export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' MSYS2_ENV_CONV_EXCL='*' 
     unset GIT_ASKPASS SSH_ASKPASS GIT_SSH GIT_SSH_COMMAND GIT_EDITOR GIT_PAGER
-    export PATH="$W/home/bin:$PATH"
+    # (458 review round 14: the folder in bash's form - "C:/..." split PATH at its ':' and round 13's bare
+    # "fails13" was never found)
+    export PATH="$(cygpath -u "$W")/home/bin:$PATH"
     : >"$GIT_CONFIG_GLOBAL"
     git config --global user.name t
     git config --global user.email t@t
@@ -41,6 +51,23 @@ setup_env() {
         printf '#!/bin/sh\necho "fails13: cannot reach the server" >&2\nexit 3\n' >"$d/fails13"
         chmod +x "$d/fails13"
     done
+    # (458 review round 14: the program with its own diagnostic - every line of it holds "locked13", no part of
+    # the command)
+    cat >"$W/home/bin/vault13" <<'EOV'
+#!/bin/sh
+case "$1" in
+v1) echo "vault13: the vault is locked13, run vault13 unlock" >&2 ;;
+v3) echo "vault13: the vault is locked13" >&2
+    echo "  run 'vault13 unlock' first (locked13)" >&2
+    echo "  then try again (locked13)" >&2 ;;
+e1) echo "vault13: error: the vault is locked13" >&2 ;;
+e3) echo "error: vault13: the store is locked13" >&2
+    echo "vault13: error: no key (locked13)" >&2
+    echo "warning: nothing was read (locked13)" >&2 ;;
+esac
+exit 3
+EOV
+    chmod +x "$W/home/bin/vault13"
     echo x >"$W/ro13.txt"
     chmod 444 "$W/ro13.txt"
     WM=$(cygpath -m "$W")
@@ -89,7 +116,18 @@ build() {
     parens2) L=("(export TOK=$T" "$Fp)") ;;
     rep2) L=("$F" "$Fp") ;;
     rep3) L=("export TOK=$T" "$Fp" "$Fp") ;;
+    phrase)
+        # (458 review round 14: PHTEXT before / after the secret's line, PHFORM echo or a here-document)
+        local -a P
+        if [ "$PHFORM" = echo ]; then P=("echo \"$PHTEXT\" >&2"); else P=("cat >&2 <<'E13'" "$PHTEXT" "E13"); fi
+        if [ "$PHPOS" = before ]; then L=("${P[@]}" "export TOK=$T" "$Fp"); else L=("export TOK=$T" "${P[@]}" "$Fp"); fi
+        ;;
     esac
+    # (458 review round 14: the program with its own diagnostic, DIAG = its variant, DIAGAT = on a line of its own
+    # before the shape or on the shape's first line)
+    if [ -n "${DIAG:-}" ]; then
+        if [ "$DIAGAT" = line ]; then L=("vault13 $DIAG" "${L[@]}"); else L[0]="vault13 $DIAG; ${L[0]}"; fi
+    fi
     local n=${#L[@]}
     case "$fail" in
     syn1) L[0]="${L[0]} )" ;;
@@ -151,6 +189,44 @@ hidden_source() {
             done
         done
     done
+    # 458 review round 14 (3): a program's own diagnostic before the echo, at every shape
+    for shape in one two1 two2 three1 three2 three3 quoted innerq cont func parens1 parens2 rep2 rep3; do
+        for DIAG in v1 v3 e1 e3; do
+            for DIAGAT in line same; do
+                for fail in notfound syn1 synlast; do
+                    i=$((i + 1))
+                    local id ex
+                    id=$(printf '%s-%04d' "$src" $i)
+                    build "$shape" "$fail" bare
+                    ex=$(run_source "$src" "$id")
+                    [ $((i % 49)) -eq 0 ] && echo "$src: $i cases"
+                    printf '%s\thidden\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$src" "$shape+diag-$DIAG-$DIAGAT" "$fail" bare "$ex" "$WM" >>"$W/manifest.tsv"
+                done
+            done
+        done
+    done
+    DIAG=""
+    # 458 review round 14 (1, 2): a line of the command that holds a text like one of Git's phrases
+    local -a texts=("Executing: deploy ph13" "error: failed to run command 'ph13" "external filter 'ph13" "textconv command 'ph13"
+        "fatal: no way ph13" "hint: try again ph13" "remote: counting ph13" "From https://h/ph13" "To https://h/ph13"
+        "Receiving objects:  50% (1/2), ph13")
+    local t
+    for t in 0 1 2 3 4 5 6 7 8 9; do
+        PHTEXT="${texts[$t]}"
+        for PHFORM in echo heredoc; do
+            for PHPOS in before after; do
+                for fail in notfound syn1 synlast; do
+                    i=$((i + 1))
+                    local id ex
+                    id=$(printf '%s-%04d' "$src" $i)
+                    build phrase "$fail" bare
+                    ex=$(run_source "$src" "$id")
+                    [ $((i % 49)) -eq 0 ] && echo "$src: $i cases"
+                    printf '%s\thidden\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$src" "phrase-$t-$PHFORM-$PHPOS" "$fail" bare "$ex" "$WM" >>"$W/manifest.tsv"
+                done
+            done
+        done
+    done
 }
 
 # a readable case: <id> <description> <exempt line prefix or -> - then the command runs with stderr to the case file
@@ -203,6 +279,40 @@ readable_source() {
             if [ "$form" = mixed ]; then sp=$(cygpath -m "$S/config"); else sp=$(cygpath -w "$S/config"); fi
             readable_case "readable-sshcfg-$n-$form" "ssh's configuration error under $dir ($form path)" "-"
             git -C "$W/r" -c "core.sshCommand=ssh -F \"$sp\" -o BatchMode=yes" ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null 2>"$W/cases/$RID.err"
+        done
+    done
+    # 458 review round 14 (4): hooks that run a command through a shell with a placeholder for $0 - after their
+    # lint output
+    local HK="$W/idiom hooks"
+    mkdir -p "$HK"
+    local idiom fail cmd run
+    for idiom in bashdash shunder xargs findexec shsh bashbash; do
+        for fail in notfound missingfile; do
+            case "$fail" in
+            notfound) cmd='shellcheck13' ;;
+            missingfile) cmd='cat < /nonexistent13/lint.cfg' ;;
+            esac
+            case "$idiom" in
+            bashdash) run="bash -c '$cmd \"\$@\"' -- a.c" ;;
+            shunder) run="sh -c '$cmd \"\$@\"' _ a.c" ;;
+            xargs) run="printf 'a.c\\0' | xargs -0 sh -c '$cmd \"\$@\"' _" ;;
+            findexec) run="find . -maxdepth 1 -name a.c -exec sh -c '$cmd \"\$0\"' {} \\;" ;;
+            shsh) run="sh -c '$cmd \"\$@\"' sh a.c" ;;
+            bashbash) run="bash -c '$cmd \"\$@\"' bash a.c" ;;
+            esac
+            printf '#!/bin/sh\necho "src/a.c:3: error: missing semicolon" >&2\necho "1 problem (1 error, 0 warnings)" >&2\n%s\n' "$run" >"$HK/pre-commit"
+            chmod +x "$HK/pre-commit"
+            # (the shell's own echo line - "--: line 1: ..." - is hidden as every shell's echo is: its $0 is a
+            # placeholder or a shell's name; the lint output before it stays)
+            local ex=-
+            case "$idiom" in
+            bashdash) ex='--: line ' ;;
+            shunder | xargs) ex='_: line ' ;;
+            shsh) ex='sh: line ' ;;
+            bashbash) ex='bash: line ' ;;
+            esac
+            readable_case "readable-idiom-$idiom-$fail" "hook runs $idiom ($fail)" "$ex"
+            (cd "$W/r" && echo "$RID" >>a.c && git -c core.hooksPath="$(cygpath -m "$HK")" commit -qam m >/dev/null 2>"$W/cases/$RID.err")
         done
     done
     # ordinary Git errors

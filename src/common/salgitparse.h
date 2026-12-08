@@ -1293,7 +1293,8 @@ inline size_t SalGitShellEchoMarker(std::string_view line, size_t& start, size_t
 // "From <url>" / "To <url>", a ref's update
 // ("   1111111..2222222  main -> origin/main", " * [new branch] ...", " ! [rejected] ..."), a merge's lines
 // ("Updating 1111111..2222222", "Fast-forward", " src/a.c | 2 +-", " 1 file changed, ...", "Auto-merging ",
-// "CONFLICT (") - the hiding of an echoed command's earlier lines stops there. 458 review round 13 (7): not
+// "CONFLICT (") - the hiding of an echoed command's earlier lines stops there; 458 review round 14 (1): and
+// "Executing: " (the sequencer's line before an exec command runs). 458 review round 13 (7): not
 // "> " - Git never prints it, a command's line may start so ("> /dev/null; curl -u b:S x"); the progress
 // window's own command line is a line of its own kind there (CSalGitOutputBuffer)
 inline bool SalGitLineIsGitOwn(std::string_view s)
@@ -1320,7 +1321,9 @@ inline bool SalGitLineIsGitOwn(std::string_view s)
                                            "HEAD is now at ",
                                            "Successfully rebased",
                                            "Rebasing (",
-                                           "Total "};
+                                           "Total ",
+                                           "Executing: ",
+                                           "failed to run command '"};
     for (const std::string_view& o : own)
         if (s.size() >= o.size() && s.compare(0, o.size(), o) == 0)
             return true;
@@ -1436,6 +1439,7 @@ struct CSalGitBashWord
 {
     std::string Text;
     bool Command = false;
+    bool File = false; // (458 review round 14: the file of a redirection - "< /nonexistent/in")
 };
 
 // 458 review round 13 (2): the words of one line of a shell command as bash runs them - quotes removed, a
@@ -1508,6 +1512,7 @@ inline std::vector<CSalGitBashWord> SalGitEchoBashWords(std::string_view s, size
         if (redirect)
         {
             redirect = false; // (a file: the position stays)
+            w.File = true;
             words.push_back(std::move(w));
             continue;
         }
@@ -1552,6 +1557,19 @@ inline bool SalGitEchoIsCommandWord(std::string_view zero, std::string_view subj
 {
     for (const CSalGitBashWord& w : SalGitEchoBashWords(zero))
         if (w.Command && SalGitEchoWordIs(w.Text, subject))
+            return true;
+    return false;
+}
+
+// 458 review round 14 (3): the word bash names in a runtime error ('subject': the command it failed to run, or
+// the file of a redirection it failed to open) is a command's name or a redirection's file on 'line' as bash
+// reads it - the line of the command bash reports the error for
+inline bool SalGitEchoLineHoldsWord(std::string_view line, std::string_view subject)
+{
+    if (subject.empty())
+        return false;
+    for (const CSalGitBashWord& w : SalGitEchoBashWords(line))
+        if ((w.Command || w.File) && SalGitEchoWordIs(w.Text, subject))
             return true;
     return false;
 }
@@ -1700,6 +1718,13 @@ inline bool SalGitEchoIsBuiltinGit(std::string_view c)
 #define SALGIT_PH_LAST 16 // its last end on the line (": " of "cannot spawn %s: %s")
 #define SALGIT_PH_GIT 32  // Git's own "git <command> ... <id>" stays (SalGitEchoIsBuiltinGit)
 #define SALGIT_PH_HOOK 64 // a hook's file stays (SalGitEchoIsHook)
+// 458 review round 14 (2): a phrase goes on over lines only from a line of Git's message - "error: ", "fatal: ",
+// "warning: " first (every such phrase of Git 2.51 comes from error() / die() / die_message() / warning(): the
+// sources, scratch impl/R14/gitsrc) or the phrase itself first for one Git prints bare (git.c's fprintf of
+// "failed to run command '%s': %s")
+#define SALGIT_PH_BARE 128
+// 458 review round 14 (5): the command comes after "<alias>': '" ("while expanding alias '%s': '%s': <error>")
+#define SALGIT_PH_ALIAS 256
 struct CSalGitEchoPhrase
 {
     const char* Start;   // the text before the command
@@ -1724,10 +1749,11 @@ inline const CSalGitEchoPhrase* SalGitEchoPhrases(size_t& count)
         {"fsmonitor process '", {"' returned "}, SALGIT_PH_EOL},
         {"running trailer command '", {"' failed"}, 0},
         {"Execution of '", {"' failed in submodule path '"}, SALGIT_PH_GIT},
-        {"failed to run command '", {"': "}, 0},
+        {"failed to run command '", {"': "}, SALGIT_PH_BARE},
         {"failed to exec '", {}, SALGIT_PH_EOL},
         {"unable to start '", {"' filter"}, SALGIT_PH_LINE},
         {"cannot spawn ", {": "}, SALGIT_PH_ONE | SALGIT_PH_LAST | SALGIT_PH_HOOK},
+        {"while expanding alias '", {"': "}, SALGIT_PH_LAST | SALGIT_PH_ALIAS},
         {"cannot start proxy ", {}, SALGIT_PH_REST},
         {"Executing: ", {}, SALGIT_PH_REST},
         {"execution failed: ", {}, SALGIT_PH_REST},
@@ -1790,13 +1816,13 @@ inline size_t SalGitEchoPhraseEnd(const std::string& s, size_t from, const CSalG
 
 // the state of SalGitRedactEchoLine between the lines of one stream: a command Git quoted that goes on over
 // the next lines (its message, the parity of its quotes so far, the lines of it hidden)
+// (458 review round 13, 6 / 14, 2: a message that goes on began a line of Git's own - "error: ", "fatal: ",
+// "warning: " or a bare phrase, SALGIT_PH_BARE -: its command goes on to Git's text after it, a line of Git's own
+// or a shell's echo marker, without a cap of lines)
 struct CSalGitEchoState
 {
     const CSalGitEchoPhrase* Pending = nullptr;
     bool OddQuotes = false;
-    int Lines = 0;
-    bool Certain = false; // (458 review round 13, 6: the message began a line of Git's own - "error: ", "fatal: ",
-                          // "warning: " -: its command goes on to Git's text after it, without a cap of lines)
 };
 
 // 458 review round 13: what SalGitRedactEchoLine tells its caller about the lines before an echo of the shell
@@ -1809,6 +1835,29 @@ struct CSalGitEchoBack
     bool Unbounded = false; // the line is surely a command's echo: the hiding after 'Must' has no cap of lines
     std::string Zero;       // $0's last line (the text before the marker) - an earlier echo of the same $0 (kept
                             // as a script's error, or with fewer lines known) is hidden with its lines too
+    // 458 review round 14 (3): a runtime error of the command (not a syntax error, not a shell's or a placeholder's
+    // own name): the word bash names, its line number and whether $0's last line holds the word - the line of $0
+    // that failed is then found among the lines before, and how many there are is known (SalGitEchoScanBack)
+    bool Runtime = false;
+    bool OnLast = false;
+    size_t LineNo = 0;
+    std::string Subject;
+};
+
+// 458 review round 14: what the hiding of a command's earlier lines (SalGitEchoScanBack) knows of one line of a
+// text (SalGitRedactCommandEchoes) or of the progress window (CSalGitOutputBuffer)
+struct CSalGitEchoMeta
+{
+    std::string Raw;        // the line as it came (before the echo rules)
+    std::string Zero;       // a shell's echo: $0's last line (empty: none, or a shell's own name)
+    std::string Snap;       // the text before a scan back hid it (for an undo)
+    size_t Seq = 0;         // the line's number in the text / the window
+    size_t By = (size_t)-1; // the echo (its Seq) whose scan hid it
+    signed char Kind = 1;   // 0 stdout, 1 stderr, 2 the window's command line (a step's start)
+    bool Marker = false;    // a shell's echo (rewritten or kept)
+    bool Kept = false;      // a shell's echo kept as a script's error
+    bool SnapKept = false;  // (Kept before the scan back hid it)
+    bool Hidden = false;    // hidden by a scan back
 };
 
 // 458 review round 13: the hidden form of a shell's echo line - $0 (the text before the marker at 'mStart')
@@ -1865,9 +1914,15 @@ inline int SalGitRedactEchoLine(std::string& s, CSalGitEchoState& st, CSalGitEch
     CSalGitEchoBack local;
     CSalGitEchoBack& bk = back != nullptr ? *back : local;
     bk = CSalGitEchoBack();
+    size_t mStart = 0, lineNo = 0;
+    size_t mEnd = SalGitShellEchoMarker(s, mStart, &lineNo);
     if (st.Pending != nullptr)
     {
-        if ((!st.Certain && st.Lines >= SALGIT_ECHO_MAX_LINES) || SalGitLineIsGitOwn(s))
+        // (458 review round 14, 2: a shell's echo marker always ends it - the line is then read as a marker; a line
+        // like one of Git's own no longer does - the message began on a line of Git's own, so its text after the
+        // command comes, and a command's line may look like Git's: "fatal: ...", "From ...", "Executing: ..." of a
+        // here-document, measured)
+        if (mEnd != std::string::npos)
             st = CSalGitEchoState(); // (it ended without Git's text after it: this line is another one)
         else
         {
@@ -1877,7 +1932,6 @@ inline int SalGitRedactEchoLine(std::string& s, CSalGitEchoState& st, CSalGitEch
                 for (char c : s)
                     if (c == '\'')
                         st.OddQuotes = !st.OddQuotes;
-                st.Lines++;
                 if (!s.empty())
                     s = "***";
                 return 1;
@@ -1887,8 +1941,6 @@ inline int SalGitRedactEchoLine(std::string& s, CSalGitEchoState& st, CSalGitEch
             return 1;
         }
     }
-    size_t mStart = 0, lineNo = 0;
-    size_t mEnd = SalGitShellEchoMarker(s, mStart, &lineNo);
     if (mEnd != std::string::npos)
     {
         bk.Marker = true;
@@ -1908,11 +1960,18 @@ inline int SalGitRedactEchoLine(std::string& s, CSalGitEchoState& st, CSalGitEch
                 shell = true;
         bool kind = subject.empty() || SalGitShellErrorKind(subject) || subject.compare(0, 12, "syntax error") == 0 ||
                     subject.compare(0, 12, "Syntax error") == 0;
+        // (458 review round 14, 4: a placeholder for $0 - "bash -c '<cmd>' -- <args>" of pre-commit, "xargs sh -c
+        // '<cmd>' _" - is no command text either; a command of several lines whose last line is such a word and
+        // fails there still hides back below: "nosuch S<LF>_" fails as "_: line 2: _: command not found")
+        bool placeholder = zero == "--" || zero == "-" || zero == "_";
+        bool onLast = !kind && SalGitEchoIsCommandWord(zero, subject);
         if (shell)
         {
             scan = 1; // (no command text before: the shell's own name, or a line hidden already)
             bk.Zero.clear();
         }
+        else if (placeholder && !dashC && !(lineNo > 1 && onLast))
+            scan = 1; // (its $0 kept: a later echo of the same placeholder may prove it a command's last line)
         else if (dashC)
         {
             // (458 review round 13, 1: bash's syntax error in its -c command - a script file's never has "-c:";
@@ -1922,7 +1981,7 @@ inline int SalGitRedactEchoLine(std::string& s, CSalGitEchoState& st, CSalGitEch
             bool eof = after.find("unexpected end of file") != std::string_view::npos;
             bk.Must = lineNo > (eof ? 2u : 1u) ? lineNo - (eof ? 2 : 1) : 0;
         }
-        else if (!kind && lineNo > 1 && SalGitEchoIsCommandWord(zero, subject))
+        else if (lineNo > 1 && onLast)
         {
             // (458 review round 13, 6: the command that failed on line <n> is on $0's last line - the n - 1 lines
             // before are the command's; more may be when the last line repeats it)
@@ -1931,9 +1990,14 @@ inline int SalGitRedactEchoLine(std::string& s, CSalGitEchoState& st, CSalGitEch
         }
         else if (zero.find_first_of(";|&(){}'\"`") != std::string_view::npos || lineNo > 1)
             scan = 2;
-        else if (!kind && !SalGitEchoIsCommandWord(zero, subject))
+        else if (!kind && !onLast)
             scan = 2; // (the word that failed is on an earlier line of the command - 458 review round 13, 1: whatever
                       // characters it holds, as bash read it)
+        // (458 review round 14, 3: a runtime error - the line of $0 that failed holds the word, SalGitEchoScanBack)
+        bk.Runtime = scan >= 2 && !kind && !dashC && !placeholder;
+        bk.OnLast = SalGitEchoLineHoldsWord(zero, subject);
+        bk.LineNo = lineNo;
+        bk.Subject = std::string(subject);
         SalGitHideEchoMarker(s, mStart, mEnd);
         return scan;
     }
@@ -1955,14 +2019,24 @@ inline int SalGitRedactEchoLine(std::string& s, CSalGitEchoState& st, CSalGitEch
             found[k] = found[k - 1];
         found[k] = {q, &phrases[i]};
     }
+    // (458 review round 14, 2: a message goes on over lines only from a line of Git's message - any other line's
+    // phrase is a command's text or a program's output: its rest of the line is hidden, never the lines after)
+    bool gitLine = s.compare(0, 7, "error: ") == 0 || s.compare(0, 7, "fatal: ") == 0 || s.compare(0, 9, "warning: ") == 0;
     for (size_t fi = 0; fi < nFound; fi++)
     {
         const CSalGitEchoPhrase& ph = *found[fi].second;
         size_t from = found[fi].first + strlen(ph.Start);
+        if (ph.How & SALGIT_PH_ALIAS)
+        {
+            size_t a = s.find("': '", from); // (the alias' name, then its value)
+            if (a == std::string::npos)
+                continue;
+            from = a + 4;
+        }
         size_t q = (ph.How & SALGIT_PH_REST) ? s.size() : SalGitEchoPhraseEnd(s, from, ph, false);
         if (q == std::string::npos && (ph.How & SALGIT_PH_LINE))
             continue; // (another message: "unable to start 'show' for object '<id>'")
-        if (q == std::string::npos && (ph.How & SALGIT_PH_ONE))
+        if (q == std::string::npos && ((ph.How & SALGIT_PH_ONE) || !(gitLine || ((ph.How & SALGIT_PH_BARE) && found[fi].first == 0))))
             q = s.size();
         if (q != std::string::npos)
         {
@@ -1981,104 +2055,223 @@ inline int SalGitRedactEchoLine(std::string& s, CSalGitEchoState& st, CSalGitEch
         s = s.substr(0, from) + (from < s.size() ? "***" : "");
         st.Pending = &ph;
         st.OddQuotes = odd;
-        st.Lines = 0;
-        st.Certain = s.compare(0, 7, "error: ") == 0 || s.compare(0, 7, "fatal: ") == 0 || s.compare(0, 9, "warning: ") == 0;
         return 1;
     }
     return 0;
 }
 
+// 458 review round 14: the hiding of the earlier lines of a command the shell echoed whole, when line 'i' of
+// 'text' ('meta' beside it: a std::vector or std::deque of each) is a shell's echo that SalGitRedactEchoLine
+// answered with 'scan' >= 2 and 'back'. Shared by a text (SalGitRedactCommandEchoes) and the progress window
+// (CSalGitOutputBuffer): only lines of the echo's stream count, a step's start (Kind 2) ends every scan. In order:
+// - the pair (458 review round 14, 3 a): bash printed $0 whole twice - the same $0's last line on the stream's
+//   previous echo, and the lines between it and this one are, text for text, the lines before it (bash's syntax
+//   error and then its quoted line; the same command failing twice): $0 has exactly that many earlier lines - the
+//   earlier echo's scan is undone past them (a program's own diagnostic before it is readable again), both hide
+//   exactly them;
+// - the line that failed (458 review round 14, 3 b): a runtime error names the word bash failed on; when exactly
+//   one line - $0's last or one before it, up to bash's line number + SALGIT_ECHO_MAX_LINES lines back - holds it
+//   as a command's name or a redirection's file (SalGitEchoLineHoldsWord), that line is line <n> of $0 and the
+//   lines before the echo that are the command's are known: exactly they are hidden;
+// - else as review round 13: CSalGitEchoBack::Must lines whatever they look like - up to another shell's echo or
+//   a line hidden already (458 review round 14, 1: a line a phrase of Git's rewrote is no end there), then up to a
+//   line of Git's own, an empty line, SALGIT_ECHO_MAX_LINES lines (no cap when Unbounded); an earlier echo of the
+//   same $0 is crossed (hidden when kept as a script's error) and its own lines hidden too.
+// Linear: a line is hidden once; another echo or a hidden line ends every scan; an undo restores only the lines
+// the previous echo hid, once
+template <class T, class M>
+void SalGitEchoScanBack(T& text, M& meta, size_t i, int scan, const CSalGitEchoBack& back)
+{
+    const size_t none = (size_t)-1;
+    const signed char kind = meta[i].Kind;
+    const size_t seq = meta[i].Seq;
+    auto prev = [&](size_t j) -> size_t
+    {
+        while (j-- > 0)
+        {
+            if (meta[j].Kind == 2)
+                return none; // (the step's start)
+            if (meta[j].Kind == kind)
+                return j;
+        }
+        return none;
+    };
+    auto hide = [&](size_t j, size_t by)
+    {
+        CSalGitEchoMeta& m = meta[j];
+        if (m.Hidden)
+            return;
+        m.Snap = text[j];
+        m.SnapKept = m.Kept;
+        m.By = by;
+        m.Hidden = true;
+        if (m.Marker)
+        {
+            size_t ms = 0, me = m.Kept ? SalGitShellEchoMarker(text[j], ms) : std::string::npos;
+            if (me != std::string::npos)
+                SalGitHideEchoMarker(text[j], ms, me);
+            m.Kept = false;
+        }
+        else if (!text[j].empty())
+            text[j] = "***";
+    };
+    // the pair
+    if (!back.Zero.empty())
+    {
+        std::vector<size_t> mid; // (the lines between, the nearest first)
+        size_t p = none;
+        for (size_t j = prev(i); j != none; j = prev(j))
+        {
+            if (meta[j].Marker)
+            {
+                if (meta[j].Zero == back.Zero)
+                    p = j;
+                break;
+            }
+            mid.push_back(j);
+        }
+        if (p != none)
+        {
+            const size_t ps = meta[p].Seq;
+            std::vector<size_t> before;
+            size_t j = p;
+            bool same = true;
+            for (size_t t = 0; t < mid.size() && same; t++)
+            {
+                j = prev(j);
+                same = j != none && !meta[j].Marker && (!meta[j].Hidden || meta[j].By == ps) && meta[j].Raw == meta[mid[t]].Raw;
+                before.push_back(j);
+            }
+            if (same)
+            {
+                for (size_t r = prev(j); r != none && meta[r].By == ps; r = prev(r))
+                {
+                    CSalGitEchoMeta& m = meta[r]; // (the earlier echo's scan undone past its lines)
+                    text[r] = m.Snap;
+                    m.Kept = m.SnapKept;
+                    m.Hidden = false;
+                    m.By = none;
+                    m.Snap.clear();
+                }
+                for (size_t b : before)
+                    hide(b, ps);
+                if (meta[p].Kept)
+                {
+                    size_t ms = 0, me = SalGitShellEchoMarker(text[p], ms);
+                    if (me != std::string::npos)
+                        SalGitHideEchoMarker(text[p], ms, me);
+                    meta[p].Kept = false;
+                }
+                for (size_t b : mid)
+                    hide(b, seq);
+                return;
+            }
+        }
+    }
+    // the line that failed
+    if (back.Runtime && back.LineNo >= 1)
+    {
+        size_t cands = back.OnLast ? 1 : 0, anchor = 0, dist = 0;
+        const size_t limit = back.LineNo - 1 + SALGIT_ECHO_MAX_LINES;
+        bool cont = back.OnLast; // (the lines that go on into the line that failed are its command's: bash counts
+                                 // the command from its first line - "printf S |<LF>nosuch" fails on line 1)
+        for (size_t j = prev(i); j != none && cands < 2 && dist < limit; j = prev(j))
+        {
+            if (meta[j].Marker || meta[j].Hidden)
+                break;
+            dist++;
+            if (SalGitEchoLineHoldsWord(meta[j].Raw, back.Subject))
+            {
+                cands++;
+                anchor = dist;
+                cont = true;
+            }
+            else if (cont && SalGitEchoContinues(meta[j].Raw) && strchr("\\|&", meta[j].Raw[meta[j].Raw.find_last_not_of(" \t")]) != nullptr)
+                anchor = dist; // (not "{" / "(": a group's lines have numbers of their own)
+            else
+                cont = false;
+        }
+        if (cands == 1)
+        {
+            size_t x = back.LineNo - 1 + anchor, n = 0;
+            for (size_t j = prev(i); j != none && n < x; j = prev(j))
+            {
+                if (meta[j].Marker || meta[j].Hidden)
+                    break;
+                hide(j, seq);
+                n++;
+            }
+            return;
+        }
+    }
+    // as review round 13
+    size_t n = 0, free = 0; // (lines of this command hidden; of them after 'Must')
+    for (size_t j = prev(i); j != none; j = prev(j))
+    {
+        CSalGitEchoMeta& m = meta[j];
+        if (m.Hidden)
+            break;
+        if (m.Marker)
+        {
+            if (back.Zero.empty() || m.Zero != back.Zero)
+                break;
+            hide(j, seq); // (an earlier echo of the same $0, crossed once: a later scan stops at it)
+            n = free = 0;
+            continue;
+        }
+        if (n < back.Must)
+            ; // (the command's for sure)
+        else if (text[j].empty() || SalGitLineIsGitOwn(text[j]) || (scan == 3 && !SalGitEchoContinues(text[j])) ||
+                 (!back.Unbounded && free >= SALGIT_ECHO_MAX_LINES))
+            break;
+        else
+            free++;
+        hide(j, seq);
+        n++;
+    }
+}
+
 // 458 review round 11 (S1): a text of Git's output with every echo of a configured command hidden
 // (SalGitRedactEchoLine for each line; the earlier lines of a command of several lines that the shell
-// printed whole are hidden too). 458 review round 12 (SHOULD 1, 3): only when the echo shows a command of
-// several lines (SalGitRedactEchoLine's 2 / 3), at most SALGIT_ECHO_MAX_LINES lines back, never past a line
-// of Git's own (SalGitLineIsGitOwn), an empty line, a line rewritten here or another shell echo; linear.
-// 458 review round 13 (6): the lines bash's line number makes the command's are hidden whatever they look like
-// (CSalGitEchoBack::Must - up to an earlier echo or a line hidden already), a sure echo has no cap of lines;
-// an earlier echo of the same $0 is hidden too, with its own lines before it - the later echo proves it a
-// command (one that read as a script's error) or shows more of its lines ("nosuch S<LF>nosuch" fails on line 1
-// and on line 2). Linear: a line is hidden once, a hidden line or another echo ends every later scan
+// printed whole are hidden too: SalGitEchoScanBack - review rounds 12, 13, 14)
 inline std::string SalGitRedactCommandEchoes(const std::string& text)
 {
-    struct Line
-    {
-        std::string Text, Eol;
-        bool Rewritten = false;
-        bool Hidden = false; // (hidden by a scan back)
-        bool Kept = false;   // (a shell's echo kept as a script's error)
-        std::string Zero;    // (a shell's echo: its $0's last line)
-    };
-    std::vector<Line> lines;
     if (text.find_first_of("':") == std::string::npos && text.find("cannot start proxy ") == std::string::npos)
         return text; // (no marker and no phrase can be in it)
+    std::vector<std::string> lines, eols;
+    std::vector<CSalGitEchoMeta> meta;
     for (size_t p = 0; p < text.size();)
     {
         size_t e = text.find_first_of("\r\n", p);
-        Line l;
-        l.Text = text.substr(p, (e == std::string::npos ? text.size() : e) - p);
+        lines.push_back(text.substr(p, (e == std::string::npos ? text.size() : e) - p));
+        std::string eol;
         if (e != std::string::npos)
-            l.Eol = text[e] == '\r' && e + 1 < text.size() && text[e + 1] == '\n' ? "\r\n" : std::string(1, text[e]);
-        p = e == std::string::npos ? text.size() : e + l.Eol.size();
-        lines.push_back(std::move(l));
+            eol = text[e] == '\r' && e + 1 < text.size() && text[e + 1] == '\n' ? "\r\n" : std::string(1, text[e]);
+        p = e == std::string::npos ? text.size() : e + eol.size();
+        eols.push_back(std::move(eol));
     }
+    meta.resize(lines.size());
     CSalGitEchoState st;
     for (size_t i = 0; i < lines.size(); i++)
     {
+        CSalGitEchoMeta& m = meta[i];
+        m.Raw = lines[i];
+        m.Seq = i;
         CSalGitEchoBack back;
-        int k = SalGitRedactEchoLine(lines[i].Text, st, &back);
-        lines[i].Rewritten = k != 0 || back.Marker;
+        int k = SalGitRedactEchoLine(lines[i], st, &back);
+        m.Marker = back.Marker;
         if (back.Marker)
-            lines[i].Zero = back.Zero;
-        if (k == 0 && back.Marker)
-        {
-            lines[i].Kept = true;
-            continue;
-        }
-        if (k < 2)
-            continue;
-        size_t n = 0, free = 0; // (lines of this command hidden; of them after 'Must')
-        for (size_t j = i; j-- > 0;)
-        {
-            Line& l = lines[j];
-            if (l.Hidden)
-                break;
-            if (!back.Zero.empty() && l.Zero == back.Zero)
-            {
-                // an earlier echo of the same $0: hidden (when it read as a script's error), and its own lines before it
-                if (l.Kept)
-                {
-                    size_t ms = 0;
-                    size_t me = SalGitShellEchoMarker(l.Text, ms);
-                    if (me != std::string::npos)
-                        SalGitHideEchoMarker(l.Text, ms, me);
-                }
-                l.Kept = false;
-                l.Hidden = true;
-                n = free = 0;
-                continue;
-            }
-            if (n < back.Must)
-            {
-                if (l.Rewritten)
-                    break;
-            }
-            else if (l.Rewritten || l.Text.empty() || SalGitLineIsGitOwn(l.Text) || (k == 3 && !SalGitEchoContinues(l.Text)) ||
-                     (!back.Unbounded && free >= SALGIT_ECHO_MAX_LINES))
-                break;
-            else
-                free++;
-            if (!l.Text.empty())
-                l.Text = "***";
-            l.Rewritten = l.Hidden = true;
-            n++;
-        }
+            m.Zero = back.Zero;
+        m.Kept = back.Marker && k == 0;
+        if (k >= 2)
+            SalGitEchoScanBack(lines, meta, i, k, back);
     }
     std::string r;
     r.reserve(text.size());
-    for (const Line& l : lines)
+    for (size_t i = 0; i < lines.size(); i++)
     {
-        r += l.Text;
-        r += l.Eol;
+        r += lines[i];
+        r += eols[i];
     }
     return r;
 }

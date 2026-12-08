@@ -24,7 +24,7 @@ int main()
     DWORD t0 = GetTickCount();
     for (const CGit458MatrixCase& c : Git458Matrix)
     {
-        int f = Git458MatrixCheck(c.Err, c.Readable, "SEKRET13");
+        int f = Git458MatrixCheck(c.Err, c.Readable, "SEKRET13", c.Exempt);
         (c.Readable ? readable : hidden)++;
         if (f == 0)
         {

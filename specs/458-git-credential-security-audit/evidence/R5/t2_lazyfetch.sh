@@ -1,7 +1,7 @@
 # R5 T2/T3: a write run OUTSIDE GcCredWants / GcMayRunSsh (checkout, reset) reaches ssh through
 # (a) a partial clone's lazy fetch and (b) a Git LFS smudge; with the no-session environment of
 # GcEnvironment ssh sends empty passwords. The Git arguments mirror GcFullArgs for a gccWrite run.
-R5=/c/Users/pavel/AppData/Local/Temp/claude/s/475274651813/scratchpad/audit/R5
+R5=<scratch>/audit/R5
 . "$R5/env.sh"
 W="$R5/t2"
 rm -rf "$W"; mkdir -p "$W"; cd "$W" || exit 1

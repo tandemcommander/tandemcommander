@@ -1,7 +1,7 @@
 # R8: a clone killed while its credential question is open (= a cancelled sign-in, TerminateJobObject)
 # leaves its target folder; a clone whose question fails normally removes it (Git's own cleanup)
 $ErrorActionPreference = 'Stop'
-$D = 'C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R8'
+$D = '<scratch>\audit\R8'
 $env:GIT_CONFIG_NOSYSTEM = '1'
 $env:GIT_CONFIG_GLOBAL = "$D\gitconfig"
 $env:HOME = "$D\home"

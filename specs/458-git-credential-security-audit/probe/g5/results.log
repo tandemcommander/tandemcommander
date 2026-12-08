@@ -61,6 +61,6 @@ before:
 failure: is=1 url=https://example.com/a/b.git text=example.com refused the user name and password Git sent. The password may have changed or expired, or a token is needed instead of the password. Choose Sign In... to replace it.
 RESULT failcase: names-the-helper=0
 after:
-failure: is=1 url=https://Example.com/a/b.git text=example.com refused the user name and password Git sent (from a plain-text file (C:/Users/pavel/AppData/Local/Temp/claude/s/475274651813/scratchpad/impl/R2/w5/failcase/case-store.txt)). The password may have changed or expired, or a token is needed instead of the password. Choose Sign In... to replace it.
+failure: is=1 url=https://Example.com/a/b.git text=example.com refused the user name and password Git sent (from a plain-text file (<scratch>/impl/R2/w5/failcase/case-store.txt)). The password may have changed or expired, or a token is needed instead of the password. Choose Sign In... to replace it.
 RESULT failcase: names-the-helper=1
 RESULT case: stored-line=https://u:p@Example.com git-fetch-finds=yes

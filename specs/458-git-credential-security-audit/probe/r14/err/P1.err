@@ -1,0 +1,3 @@
+vault13: the vault is locked, run vault13 unlock
+environment: line 1: nosuch13: command not found
+fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled

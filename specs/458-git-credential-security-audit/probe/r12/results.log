@@ -41,16 +41,16 @@ fatal: Could not read from remote repository.
 === C Windows OpenSSH (core.sshCommand=C:/Windows/System32/OpenSSH/ssh.exe), backslash path
 --- log:
 ***: line 2: ***: ***
-C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+C:\\Users\\user/.ssh/config: terminating, 1 bad configuration options
 fatal: Could not read from remote repository.
 
 --- message:
 ***: line 2: ***: ***
-C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+C:\\Users\\user/.ssh/config: terminating, 1 bad configuration options
 fatal: Could not read from remote repository.
 --- window:
 ***: line 2: ***: ***
-C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+C:\\Users\\user/.ssh/config: terminating, 1 bad configuration options
 fatal: Could not read from remote repository.
 === D hook calling a script in a folder with a space
 --- log:
@@ -232,17 +232,17 @@ fatal: Could not read from remote repository.
 fatal: Could not read from remote repository.
 === C Windows OpenSSH (core.sshCommand=C:/Windows/System32/OpenSSH/ssh.exe), backslash path
 --- log:
-C:\\Users\\pavel/.ssh/config: line 2: Bad configuration option: usekeychain
-C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+C:\\Users\\user/.ssh/config: line 2: Bad configuration option: usekeychain
+C:\\Users\\user/.ssh/config: terminating, 1 bad configuration options
 fatal: Could not read from remote repository.
 
 --- message:
-C:\\Users\\pavel/.ssh/config: line 2: Bad configuration option: usekeychain
-C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+C:\\Users\\user/.ssh/config: line 2: Bad configuration option: usekeychain
+C:\\Users\\user/.ssh/config: terminating, 1 bad configuration options
 fatal: Could not read from remote repository.
 --- window:
-C:\\Users\\pavel/.ssh/config: line 2: Bad configuration option: usekeychain
-C:\\Users\\pavel/.ssh/config: terminating, 1 bad configuration options
+C:\\Users\\user/.ssh/config: line 2: Bad configuration option: usekeychain
+C:\\Users\\user/.ssh/config: terminating, 1 bad configuration options
 fatal: Could not read from remote repository.
 === D hook calling a script in a folder with a space
 --- log:

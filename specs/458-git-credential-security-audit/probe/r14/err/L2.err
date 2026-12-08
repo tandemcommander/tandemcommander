@@ -1,0 +1,4 @@
+export TOK=S3CRET
+echo 'textconv command ' >/dev/null
+nosuch13 --x: line 3: nosuch13: command not found
+fatal: unable to read files to diff

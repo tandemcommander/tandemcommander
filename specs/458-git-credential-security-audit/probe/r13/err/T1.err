@@ -1,4 +1,4 @@
-~/bin/myhelper SEKRET77: line 1: /tmp/claude/s/475274651813/scratchpad/m/w/home/bin/myhelper: No such file or directory
+~/bin/myhelper SEKRET77: line 1: /tmp/scratch/m/w/home/bin/myhelper: No such file or directory
 error: external filter '~/bin/myhelper SEKRET77' failed 127
 error: external filter '~/bin/myhelper SEKRET77' failed
 fatal: fT1.txt: clean filter 'x' failed

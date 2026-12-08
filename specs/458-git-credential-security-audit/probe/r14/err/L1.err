@@ -1,0 +1,4 @@
+Executing: deploy
+export TOK=S3CRET
+echo Executing: deploy >&2
+nosuch13 --x: line 3: nosuch13: command not found

@@ -1,0 +1,4 @@
+vault13: the vault is locked, run vault13 unlock
+vault13 get --token=S3CRET
+nosuch13 --x get: line 2: nosuch13: command not found
+fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled

@@ -42,8 +42,8 @@ S6 NTFS: a store above the 16 MiB read limit
       write 1 (), read state 2, files 1
   [FAIL] the write is refused before anything is written
 S7 NTFS (R2-8 a): a replace that left the new content at its temporary file
-      update failed: Proces nem? p??stup k souboru, nebo? jej pr?v? vyu??v? jin? proces (C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\impl\G3\before\st\Git Client\credentials.dat.new-6a06d39e50cbf8aa)
-      update: 0 (Proces nem? p??stup k souboru, nebo? jej pr?v? vyu??v? jin? proces (C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\impl\G3\before\st\Git Client\credentials.dat.new-6a06d39e50cbf8aa))
+      update failed: Proces nem? p??stup k souboru, nebo? jej pr?v? vyu??v? jin? proces (<scratch>\impl\G3\before\st\Git Client\credentials.dat.new-6a06d39e50cbf8aa)
+      update: 0 (Proces nem? p??stup k souboru, nebo? jej pr?v? vyu??v? jin? proces (<scratch>\impl\G3\before\st\Git Client\credentials.dat.new-6a06d39e50cbf8aa))
       next read: ok:a,b,
   [ok  ] the next read takes the left copy (the content landed)
   [FAIL] the update is reported as done (no false failure)
@@ -111,8 +111,8 @@ S4 NTFS: a newer copy this account cannot decrypt (another DPAPI key) and two wr
   [ok  ] a readable superseded copy is removed (control)
 S5 NTFS: a lock file nobody but SYSTEM may open (another account's, in a shared portable folder)
       read: ok:a, after 15 ms
-      update failed: P??stup byl odep?en (C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\impl\G3\after\st\Git Client\credentials.dat.lock)
-      update: 0 after 0 ms (P??stup byl odep?en (C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\impl\G3\after\st\Git Client\credentials.dat.lock))
+      update failed: P??stup byl odep?en (<scratch>\impl\G3\after\st\Git Client\credentials.dat.lock)
+      update: 0 after 0 ms (P??stup byl odep?en (<scratch>\impl\G3\after\st\Git Client\credentials.dat.lock))
   [ok  ] a read does not wait for a lock file that is not held by anybody
   [ok  ] an update fails at once with the system's reason
 S5b NTFS: a lock held by another copy for 300 ms is waited for (control)

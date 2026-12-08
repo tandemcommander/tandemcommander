@@ -28,7 +28,7 @@ Permission denied, please try again.
 Permission denied, please try again.
 alice@127.0.0.1: Permission denied (password,keyboard-interactive,publickey).: exit status 255
 
-Errors logged to 'C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R5\t2\lc\.git\lfs\logs\20261208T073413.7937651.log'.
+Errors logged to '<scratch>\audit\R5\t2\lc\.git\lfs\logs\20261208T073413.7937651.log'.
 Use `git lfs logs last` to view the log.
 error: external filter 'git-lfs filter-process' failed
 fatal: big.bin: smudge filter lfs failed
