@@ -1,0 +1,10 @@
+--- control: credential get (no window) ---
+question received: 112 bytes, askpass request=True; the program waits=True
+RmGetList: result 0, 1 process(es), this program listed=True, application type 0 (0 unknown, 1 main window, 2 other window, 5 console)
+RmShutdown (no force): result 351; the program ended=False, exit code running
+--- askpass waiting on a question ---
+question received: 110 bytes, askpass request=True; the program waits=True
+RmGetList: result 0, 1 process(es), this program listed=True, application type 2 (0 unknown, 1 main window, 2 other window, 5 console)
+RmShutdown (no force): result 0; the program ended=True, exit code 1
+control not closed=True; askpass closed=True
+RM-ASKPASS PASS
