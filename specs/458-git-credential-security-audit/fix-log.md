@@ -1339,3 +1339,12 @@ as before), v31retry `ok=0, ok=0, ok=1 alive=1`, v33 `temp-files-left=0 control-
 file=half-done` - all as in round 5. Build (`build_r1`): BUILD SUCCEEDED; saltests 648,541 checks, 0 failed;
 encoding guard TOTAL 0; clang-format clean on `salgitrules.h`, `salgitparse.h`, `salgitcred.h`, `gcprocess.cpp`,
 `tcgitaskpass.cpp`, `git458_tests.inc`. No new or changed string ids (N1 is a pin of an existing one).
+
+### Round 9 (review round 8 findings)
+
+- **R8-S2** (severity 3): `translations/ui-overrides.json` was committed in 672d4046 with CRLF line ends and one lone CR
+  (inside the `_feature_458` note list), so Git took it for binary (`git ls-files --eol`: `i/-text`) and `git diff main`
+  showed the whole file rewritten (+2845 / -2805). Fix: the file rewritten with LF only; its JSON content compared equal
+  before and after (Python `json.loads` of both); `git diff main --stat` now +42 / -2 (the feature's pins and notes);
+  `git ls-files --eol` `w/lf`. Cause: a pin script wrote the file in text mode on Windows; the pin scripts of this run
+  write bytes (`open(P, "wb")`) - a script that edits the file must too.
