@@ -1,0 +1,4 @@
+cat <<EOF >/dev/null
+S3CRET
+EOF
+nosuch13 --x: line 4: nosuch13: command not found

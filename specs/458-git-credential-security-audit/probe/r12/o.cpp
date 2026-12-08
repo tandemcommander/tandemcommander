@@ -44,8 +44,8 @@ int main()
          "/c/Users/JohnDoe/.ssh/config: terminating, 1 bad configuration options\r\n"
          "fatal: Could not read from remote repository.\n");
     Show("C Windows OpenSSH (core.sshCommand=C:/Windows/System32/OpenSSH/ssh.exe), backslash path",
-         "C:\\\\Users\\\\pavel/.ssh/config: line 2: Bad configuration option: usekeychain\r\n"
-         "C:\\\\Users\\\\pavel/.ssh/config: terminating, 1 bad configuration options\r\n"
+         "C:\\\\Users\\\\user/.ssh/config: line 2: Bad configuration option: usekeychain\r\n"
+         "C:\\\\Users\\\\user/.ssh/config: terminating, 1 bad configuration options\r\n"
          "fatal: Could not read from remote repository.\n");
     Show("D hook calling a script in a folder with a space",
          "Running lint-staged...\n"

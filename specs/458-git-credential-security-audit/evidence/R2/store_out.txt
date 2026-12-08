@@ -1,5 +1,5 @@
 S0 GcOwnedHere (verbatim) on a real file system without security and on NTFS
-      NTFS C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R2\st\credentials.dat -> 1 ; H:\credentials.dat.new-0011223344556677 -> 0
+      NTFS <scratch>\audit\R2\st\credentials.dat -> 1 ; H:\credentials.dat.new-0011223344556677 -> 0
   [ok  ] an own file on NTFS is owned here
   [FAIL] a file on a security-less file system (CDFS here; FAT/exFAT use the same I/O-manager world descriptor) is accepted, as the code's comment and PRIVACY.md intend
 S1 NTFS: store missing, a left copy {a,b} (srrLeftAtTemp) - recovered

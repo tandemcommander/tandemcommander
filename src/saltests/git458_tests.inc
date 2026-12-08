@@ -1732,8 +1732,8 @@ static void TestGit458R12()
     // doubled backslashes, parentheses in a folder)
     readable("/c/Users/John Doe/.ssh/config: line 2: Bad configuration option: usekeychain\n"
              "/c/Users/John Doe/.ssh/config: terminating, 1 bad configuration options\nfatal: Could not read from remote repository.\n");
-    readable("C:\\\\Users\\\\pavel/.ssh/config: line 2: Bad configuration option: usekeychain\n"
-             "C:\\\\Users\\\\pavel/.ssh/config: terminating, 1 bad configuration options\n");
+    readable("C:\\\\Users\\\\user/.ssh/config: line 2: Bad configuration option: usekeychain\n"
+             "C:\\\\Users\\\\user/.ssh/config: terminating, 1 bad configuration options\n");
     readable("C:\\Users\\John Doe\\.ssh\\config: line 4: Bad configuration option: x\n");
     readable("/c/Users/x (old)/.ssh/config: line 2: Bad configuration option: usekeychain\n");
     readable("/etc/ssh/ssh_config: line 7: Missing argument.\n");
@@ -1769,16 +1769,22 @@ static void TestGit458R12()
     readable("error: unable to start 'show' for object 'abc123'\nfatal: could not write rewritten commit\nhint: Resolve all conflicts manually\n"
              "plain output\n");
     CHECK(SalGitRedact("error: unable to start 'nonexistent --pw SEKP1' filter\n") == "error: unable to start '***' filter\n");
-    CHECK(SalGitRedact("error: running trailer command 'a\nb\nfatal: could not run trailer\nplain output\n") ==
-          "error: running trailer command '***\n***\nfatal: could not run trailer\nplain output\n");
+    // (458 review round 14, 2: a line like Git's own no longer ends the command Git quoted - a here-document's line
+    // may look so; its end text, a shell's echo or the step's start does)
+    CHECK(SalGitRedact("error: running trailer command 'a\nfatal: b SEKP0' failed\nplain output\n") ==
+          "error: running trailer command '***\n***' failed\nplain output\n");
+    CHECK(SalGitRedact("error: running trailer command 'a\nb\nx: line 2: x: command not found\nplain output\n") ==
+          "error: running trailer command '***\n***\n***: line 2: ***: command not found\nplain output\n");
     {
-        std::string t = "x running trailer command 'a\n"; // (458 review round 13: "error: " has no cap - TestGit458R13)
+        // (458 review round 13: "error: " has no cap - TestGit458R13; 458 review round 14, 2: a phrase on a line that
+        // is not Git's message never goes on over lines - all later lines stay)
+        std::string t = "x running trailer command 'a\n";
         for (int i = 0; i < 100; i++)
             t += "text " + std::to_string(i) + "\n";
         std::string r = SalGitRedact(t);
-        CHECK(r.find("text 63\n") == std::string::npos && r.find("text 64\n") != std::string::npos);
+        CHECK(r == "x running trailer command '***\n" + t.substr(t.find('\n') + 1));
         std::string w = window(t);
-        CHECK(w.find("text 63\r\n") == std::string::npos && w.find("text 64\r\n") != std::string::npos);
+        CHECK(w.find("text 0\r\n") != std::string::npos && w.find("text 63\r\n") != std::string::npos);
         CSalGitOutputBuffer b;
         b.AddCommand("> git commit");
         b.Add("error: running trailer command 'a", false, true);
@@ -1891,13 +1897,13 @@ static void TestGit458R13()
         int failed = 0;
         for (const CGit458MatrixCase& c : Git458Matrix)
         {
-            int f = Git458MatrixCheck(c.Err, c.Readable, "SEKRET13");
+            int f = Git458MatrixCheck(c.Err, c.Readable, "SEKRET13", c.Exempt);
             CHECK(f == 0);
             if (f != 0 && failed++ < 10)
                 printf("  458 R13 matrix: %s (%s) fails %d\n", c.Id, c.Dims, f);
         }
-        CHECK(Git458MatrixMeasured >= 3700);
-        CHECK(sizeof(Git458Matrix) / sizeof(Git458Matrix[0]) >= 2700);
+        CHECK(Git458MatrixMeasured >= 7000);                           // (458 review round 14: 7078)
+        CHECK(sizeof(Git458Matrix) / sizeof(Git458Matrix[0]) >= 5300); // (5372)
     }
     auto none = [](const std::string& s, const char* secret)
     { return s.find(secret) == std::string::npos; };
@@ -2086,8 +2092,8 @@ static void TestGit458R13()
         CHECK(r2.find("text 35\n") != std::string::npos && r2.find("text 36\n") == std::string::npos);
         CHECK(w2.find("text 35\r\n") != std::string::npos && w2.find("text 36\r\n") == std::string::npos);
         std::string c3 = "x running trailer command 'a\n" + t;
-        std::string r3 = SalGitRedact(c3);
-        CHECK(r3.find("text 63\n") == std::string::npos && r3.find("text 64\n") != std::string::npos);
+        std::string r3 = SalGitRedact(c3); // (458 review round 14, 2: no line of Git's message - the phrase never goes on)
+        CHECK(r3 == "x running trailer command '***\n" + t);
     }
 
     // 7: "> " is no line of Git's own in a text - a quoted command's line may start so (h2 row 5)
@@ -2148,6 +2154,217 @@ static void TestGit458R13()
     }
 }
 
+// 458 review round 14: the reviewer's findings of round 13, measured with Git 2.51.1 (probe/r14/err): a phrase of
+// Git's on a line of the command, a phrase's start on a line of the command, a program's own diagnostic before
+// the echo, a placeholder for $0, the alias in "while expanding alias"
+static void TestGit458R14()
+{
+    auto none = [](const std::string& s, const char* secret)
+    { return s.find(secret) == std::string::npos; };
+    auto window = [](const std::string& err, const char* between = nullptr)
+    {
+        CSalGitOutputBuffer b;
+        b.AddCommand("> git fetch origin");
+        for (size_t p = 0; p < err.size();)
+        {
+            size_t e = err.find_first_of("\r\n", p);
+            size_t stop = e == std::string::npos ? err.size() : e;
+            if (between != nullptr)
+                b.Add(between, false, false);
+            b.Add(err.substr(p, stop - p), e != std::string::npos && err[e] == '\r', true);
+            p = e == std::string::npos ? err.size() : e + 1;
+        }
+        return b.Text();
+    };
+    // 'err' through every sink: 'secret' reaches none, the text is 'want' (the redaction; the window's lines the
+    // same, after its command line - also with a stdout line between every two)
+    auto exact = [&](const std::string& err, const char* secret, const std::string& want)
+    {
+        std::string r = SalGitRedact(err);
+        CHECK(r == want);
+        if (r != want)
+            printf("  458 R14: got\n%s  want\n%s", r.c_str(), want.c_str());
+        CHECK(none(SalGitLogExcerpt(err, 64 * 1024), secret));
+        CHECK(none(SalGitRunMessage(err, "", false), secret));
+        std::string w = want;
+        while (!w.empty() && w.back() == '\n')
+            w.pop_back();
+        std::string crlf;
+        for (char c : w)
+            crlf += c == '\n' ? std::string("\r\n") : std::string(1, c);
+        std::string got = window(err);
+        CHECK(got == "> git fetch origin\r\n" + crlf);
+        if (got != "> git fetch origin\r\n" + crlf)
+            printf("  458 R14 window: got\n%s\n", got.c_str());
+        std::string mixed = window(err, "Updating 1111111..2222222");
+        CHECK(none(mixed, secret));
+        size_t k = 0;
+        for (size_t p = 0; p <= crlf.size(); k++) // (each stderr line in its place)
+        {
+            size_t e = crlf.find("\r\n", p);
+            std::string line = crlf.substr(p, e == std::string::npos ? std::string::npos : e - p);
+            CHECK(mixed.find("Updating 1111111..2222222\r\n" + line) != std::string::npos);
+            p = e == std::string::npos ? crlf.size() + 1 : e + 2;
+        }
+    };
+
+    // 1 (MUST): a line of the command that a phrase of Git's rewrote ("Executing: ") ends no hiding of the lines
+    // bash's line number makes the command's (L1, L1b - Git 2.51.1's stderr)
+    exact("Executing: deploy\nexport TOK=SEKL1\necho Executing: deploy >&2\nnosuch13 --x: line 3: nosuch13: command not found\n", "SEKL1",
+          "Executing: ***\n***\n***\n***: line 3: ***: command not found\n");
+    exact("export TOK=SEKL1B\necho Executing: deploy >/dev/null\nnosuch13 --x get: line 3: nosuch13: command not found\n"
+          "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+          "SEKL1B",
+          "***\n***\n***: line 3: ***: command not found\nfatal: could not read Username for 'https://127.0.0.1': terminal prompts "
+          "disabled\n");
+    // ... also when the failed word is on two lines (the rules of round 13: 'Must' lines, then the usual scan)
+    exact("export TOK=SEKL1C\necho Executing: deploy >&2\nnosuch --x\nnosuch --y: line 4: nosuch: command not found\n", "SEKL1C",
+          "***\n***\n***\n***: line 4: ***: command not found\n");
+    exact("export TOK=SEKL1D\necho 'cannot spawn it'\nnosuch13 --x: line 3: nosuch13: command not found\n", "SEKL1D",
+          "***\n***\n***: line 3: ***: command not found\n");
+
+    // 2 (MUST): a phrase's start goes on over lines only from a line of Git's message ("error: ", "fatal: ",
+    // "warning: ", the bare "failed to run command '"); bash's marker ends a pending phrase and is read as a
+    // marker (L2)
+    exact("export TOK=SEKL2\necho 'textconv command ' >/dev/null\nnosuch13 --x: line 3: nosuch13: command not found\n"
+          "fatal: unable to read files to diff\n",
+          "SEKL2", "***\n***\n***: line 3: ***: command not found\nfatal: unable to read files to diff\n");
+    CHECK(SalGitRedact("echo 'textconv command ' >/dev/null\nlater line\n") == "echo 'textconv command '***\nlater line\n");
+    CHECK(SalGitRedact("x external filter 'a\nb\n") == "x external filter '***\nb\n");
+    CHECK(SalGitRedact("error: external filter 'a\nb' failed 1\n") == "error: external filter '***\n***' failed 1\n");
+    CHECK(SalGitRedact("failed to run command 'a\nb': No such file or directory\n") == "failed to run command '***\n***': No such file or "
+                                                                                       "directory\n");
+    // ... and a line like Git's own inside the command Git quoted (a here-document's line, measured: clean filter)
+    // does not end it
+    exact("error: external filter 'cat >&2 <<'E13'\nExecuting: deploy\nfatal: no way\nE13\nexport TOK=SEKL2C\nnosuch13 --x' failed 127\n"
+          "fatal: f.txt: clean filter 'x' failed\n",
+          "SEKL2C", "error: external filter '***\n***\n***\n***\n***\n***' failed 127\nfatal: f.txt: clean filter 'x' failed\n");
+    exact("error: external filter 'cat\nexport T=SEKL2B\nnosuch: line 2: nosuch: command not found\ndone\n", "SEKL2B",
+          "error: external filter '***\n***\n***: line 2: ***: command not found\ndone\n");
+
+    // 3 (SHOULD): a program's own diagnostic before the echo stays - (a) bash's syntax error and its quoted line
+    // give the exact count of $0's earlier lines (the earlier echo's hiding is undone past them), (b) the line that
+    // failed is found among the lines before (P2, P3, Git 2.51.1's stderr); the window as the text, a stdout
+    // line between or not
+    const char* p2 = "vault13: the vault is locked, run vault13 unlock\nvault13 get\n"
+                     "export T=SEKP2; f ) get: -c: line 2: syntax error near unexpected token `)'\nvault13 get\n"
+                     "export T=SEKP2; f ) get: -c: line 2: `export T=SEKP2; f ) get'\n"
+                     "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n";
+    exact(p2, "SEKP2",
+          "vault13: the vault is locked, run vault13 unlock\n***\n***: -c: line 2: syntax error near unexpected token ***\n***\n"
+          "***: -c: line 2: ***\nfatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n");
+    const char* p3 = "vault13: the vault is locked, run vault13 unlock\nvault13 get --token=SEKP3\n"
+                     "nosuch13 --x get: line 2: nosuch13: command not found\n"
+                     "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n";
+    exact(p3, "SEKP3",
+          "vault13: the vault is locked, run vault13 unlock\n***\n***: line 2: ***: command not found\n"
+          "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n");
+    // ... three lines of it; a compound command's body (the line that failed is not $0's last); the same command
+    // failing twice (the pair); a redirection's file; a pipeline over two lines (bash counts it from its first)
+    exact("vault13: locked\n  run vault13 unlock\n  then retry\nif true; then\n  nosuch --token=SEKP4\nfi: line 2: nosuch: command not "
+          "found\n",
+          "SEKP4", "vault13: locked\n  run vault13 unlock\n  then retry\n***\n***\n***: line 2: ***: command not found\n");
+    exact("vault13: locked\nprintf SEKP9 |\nnosuch: line 1: nosuch: command not found\n", "SEKP9",
+          "vault13: locked\n***\n***: line 1: ***: command not found\n");
+    exact("vault13: locked\nnosuch --token=SEKP5\nnosuch --x: line 1: nosuch: command not found\nnosuch --token=SEKP5\n"
+          "nosuch --x: line 2: nosuch: command not found\n",
+          "SEKP5", "vault13: locked\n***\n***: line 1: ***: command not found\n***\n***: line 2: ***: command not found\n");
+    exact("vault13: locked\nexport T=SEKP6\ncat < /nonexistent13/in --x: line 2: /nonexistent13/in: No such file or directory\n", "SEKP6",
+          "vault13: locked\n***\n***: line 2: ***: No such file or directory\n");
+    // ... and on the safe side when the line that failed is not known for sure: the failed word on an earlier line
+    // and on the last one ("|| exit": the last line never ran) - everything back to the usual stops is hidden
+    {
+        std::string e = "vault13: locked\nexport T=SEKP7\nnosuch get || exit 1\nnosuch store: line 2: nosuch: command not found\n";
+        CHECK(SalGitRedact(e) == "***\n***\n***\n***: line 2: ***: command not found\n");
+        CHECK(none(SalGitLogExcerpt(e, 64 * 1024), "SEKP7") && none(window(e), "SEKP7") && none(window(e, "x"), "SEKP7"));
+    }
+    // ... the pair needs the same lines: a program's output between two echoes of the same $0 is no proof
+    {
+        std::string e = "nosuch --token=SEKP8\nfails13\nnosuch --x: line 1: nosuch: command not found\nfails13: cannot reach the server\n"
+                        "nosuch --token=SEKP8\nfails13\nnosuch --x: line 3: nosuch: command not found\n";
+        CHECK(SalGitRedact(e) == "***\n***\n***: line 1: ***: command not found\n***\n***\n***\n***: line 3: ***: command not found\n");
+        CHECK(none(SalGitLogExcerpt(e, 64 * 1024), "SEKP8") && none(window(e), "SEKP8") && none(window(e, "x"), "SEKP8"));
+    }
+
+    // 4 (SHOULD): a placeholder for $0 ("bash -c '<cmd>' -- <args>", "xargs sh -c '<cmd>' _") is no command text:
+    // the hook's lint output before stays (O1, O3); a command of several lines whose last line is such a word
+    // still hides its lines
+    exact("src/a.c:3: lint warning\n1 problem\n--: line 1: shellcheck13: command not found\n", "shellcheck13",
+          "src/a.c:3: lint warning\n1 problem\n***: line 1: ***: command not found\n");
+    exact("src/a.c:3: lint warning\n1 problem\n_: line 1: shellcheck13: command not found\n", "shellcheck13",
+          "src/a.c:3: lint warning\n1 problem\n***: line 1: ***: command not found\n");
+    exact("src/a.c:3: lint warning\n-: line 1: /nonexistent13/x: No such file or directory\n", "nonexistent13",
+          "src/a.c:3: lint warning\n***: line 1: ***: No such file or directory\n");
+    exact("lint\nnosuch --tok=SEKO4\n_: line 1: nosuch: command not found\nnosuch --tok=SEKO4\n_: line 2: _: command not found\n", "SEKO4",
+          "lint\n***\n***: line 1: ***: command not found\n***\n***: line 2: ***: command not found\n");
+    exact("export T=SEKO5\n--: line 2: --: command not found\n", "SEKO5", "***\n***: line 2: ***: command not found\n");
+
+    // 5 (NOTE): the alias' value of "while expanding alias" hidden as "cannot spawn" hides it (L9)
+    exact("error: cannot spawn nosuch13SEKL9: No such file or directory\n"
+          "fatal: while expanding alias 'zz': 'nosuch13SEKL9': No such file or directory\n",
+          "SEKL9",
+          "error: cannot spawn ***: No such file or directory\nfatal: while expanding alias 'zz': '***': No such file or "
+          "directory\n");
+    CHECK(SalGitRedact("fatal: while expanding alias 'zz': 'a 'b': c': No such file or directory\n") ==
+          "fatal: while expanding alias 'zz': '***': No such file or directory\n");
+    CHECK(SalGitRedact("fatal: while expanding alias 'zz'\n") == "fatal: while expanding alias 'zz'\n");
+
+    // the words bash names: a redirection's file, a command (SalGitEchoLineHoldsWord)
+    CHECK(SalGitEchoLineHoldsWord("cat < /nonexistent13/in --x", "/nonexistent13/in"));
+    CHECK(SalGitEchoLineHoldsWord("x >\"C:/W/ro 13.txt\"", "C:/W/ro 13.txt"));
+    CHECK(SalGitEchoLineHoldsWord("a; ~/bin/x --y", "/home/u/bin/x"));
+    CHECK(!SalGitEchoLineHoldsWord("echo nosuch", "nosuch"));
+    CHECK(!SalGitEchoLineHoldsWord("vault13: the vault is locked, run nosuch unlock", "nosuch"));
+    CHECK(SalGitLineIsGitOwn("Executing: make test") && SalGitLineIsGitOwn("failed to run command 'x': y"));
+
+    // idempotent (SalGitRunMessage redacts twice)
+    for (const char* s : {p2, p3})
+        CHECK(SalGitRedact(SalGitRedact(s)) == SalGitRedact(s));
+
+    // linear (TestGit458R12's bound): pairs that undo an unbounded hiding, the line that failed searched far back
+    {
+        auto rep = [](const std::string& unit, size_t n)
+        {
+            std::string s;
+            while (s.size() < n)
+                s += unit;
+            return s;
+        };
+        const size_t MiB = 1024 * 1024;
+        std::vector<std::string> inputs = {
+            rep("a\n", 200000) + "x; }: -c: line 1: syntax error near unexpected token `}'\nx; }: -c: line 1: `x; }'\n",
+            rep("p\nx; }: -c: line 2: syntax error near unexpected token `}'\np\nx; }: -c: line 2: `x; }'\n", MiB),
+            rep("w\n", 200000) + "x y: line 999999999: x: command not found\n",
+            rep("nosuch\n", 200000) + "nosuch: line 999999999: nosuch: command not found\n",
+            rep("vault13: locked\nnosuch --t=S\nnosuch --x: line 2: nosuch: command not found\n", MiB),
+            rep("q\n_: line 1: q: command not found\n", MiB),
+        };
+        for (const std::string& t : inputs)
+        {
+            DWORD t0 = GetTickCount();
+            std::string a = SalGitRedact(t);
+            DWORD t1 = GetTickCount();
+            std::string m = SalGitLogExcerpt(t, 64 * 1024);
+            DWORD t2 = GetTickCount();
+            CSalGitOutputBuffer b;
+            for (size_t p = 0; p < t.size();)
+            {
+                size_t e = t.find('\n', p);
+                if (e == std::string::npos)
+                    e = t.size();
+                b.Add(t.substr(p, e - p), false, (p / 7) % 3 != 0); // (the streams mixed)
+                p = e + 1;
+            }
+            DWORD t3 = GetTickCount();
+            CHECK(t1 - t0 < 10000);
+            CHECK(t2 - t1 < 10000);
+            CHECK(t3 - t2 < 10000);
+            if (t1 - t0 >= 10000 || t2 - t1 >= 10000 || t3 - t2 >= 10000)
+                printf("  458 R14 cost: %zu B: redact %lu ms, log %lu ms, window %lu ms\n", t.size(), t1 - t0, t2 - t1, t3 - t2);
+        }
+    }
+}
+
 static void TestGit458()
 {
     TestGit458R4();
@@ -2159,6 +2376,7 @@ static void TestGit458()
     TestGit458R11();
     TestGit458R12();
     TestGit458R13();
+    TestGit458R14();
     TestGit458R2();
     TestGitConfigLog458R1();
     TestGitPartialCase458R1();

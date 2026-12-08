@@ -2,7 +2,7 @@
 # file (the sshCommand query of GcRun passes --includes); (2) does "git -C <parent> clone" read the
 # configuration of a repository around <parent>?
 $ErrorActionPreference = 'Continue'
-$D = 'C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R8'
+$D = '<scratch>\audit\R8'
 $Q = "$D\q"
 if (Test-Path $Q) { Remove-Item -Recurse -Force $Q }
 New-Item -ItemType Directory -Force "$Q\home" | Out-Null

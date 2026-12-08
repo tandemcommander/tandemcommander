@@ -51,6 +51,12 @@ static bool Git458MatrixMustKeep(const std::string& line, const char* secret)
 {
     if (line.find(secret) != std::string::npos)
         return false;
+    // (458 review round 14: a phrase-like text of the command's own - "ph13" - may be hidden with its lines; the
+    // diagnostic a program printed before the echo - "locked13" - must stay)
+    if (line.find("ph13") != std::string::npos)
+        return false;
+    if (line.find("locked13") != std::string::npos)
+        return true;
     if (line == "fails13: cannot reach the server" || line == "Please make sure you have the correct access rights" ||
         line == "and the repository exists.")
         return true;
@@ -62,9 +68,14 @@ static bool Git458MatrixMustKeep(const std::string& line, const char* secret)
     return true;
 }
 
-// 0 when the case passes, else the GIT458_SINK_* bits of what failed
-static int Git458MatrixCheck(const char* errText, bool readable, const char* secret)
+// 0 when the case passes, else the GIT458_SINK_* bits of what failed. 'exempt' (458 review round 14): a readable
+// case's lines that start so may change - a shell's own echo ("--: line 1: ...", "bash: line 1: ..."), hidden as
+// every shell's echo is; every other line stays
+static int Git458MatrixCheck(const char* errText, bool readable, const char* secret, const char* exempt = "")
 {
+    const std::string_view ex = exempt;
+    auto isExempt = [&](const std::string& l)
+    { return !ex.empty() && l.compare(0, ex.size(), ex) == 0; };
     std::string err = errText;
     int fails = 0;
     auto leaks = [&](const std::string& s)
@@ -72,7 +83,7 @@ static int Git458MatrixCheck(const char* errText, bool readable, const char* sec
     std::vector<std::string> in = Git458MatrixLines(err);
     std::vector<std::string> keep;
     for (const std::string& l : in)
-        if (readable ? !l.empty() : Git458MatrixMustKeep(l, secret))
+        if (readable ? !l.empty() && !isExempt(l) : Git458MatrixMustKeep(l, secret))
             keep.push_back(l);
     // every line to keep is a whole line of 'out' (in its order)
     auto kept = [&](const std::string& out)
@@ -100,7 +111,20 @@ static int Git458MatrixCheck(const char* errText, bool readable, const char* sec
         fails |= GIT458_SINK_LOG;
     if (leaks(msg))
         fails |= GIT458_SINK_MESSAGE;
-    if (readable && (red != err || log != SalGitDropInternalLines(err)))
+    // (a readable case: the same lines, an exempt one aside)
+    auto same = [&](const std::string& out, const std::string& want)
+    {
+        if (ex.empty())
+            return out == want;
+        std::vector<std::string> o = Git458MatrixLines(out), w = Git458MatrixLines(want);
+        if (o.size() != w.size())
+            return false;
+        for (size_t i = 0; i < o.size(); i++)
+            if (o[i] != w[i] && !isExempt(w[i]))
+                return false;
+        return true;
+    };
+    if (readable && (!same(red, err) || !same(log, SalGitDropInternalLines(err))))
         fails |= GIT458_SINK_KEEP;
     if (!kept(red) || !kept(log) || !kept(msg))
         fails |= GIT458_SINK_KEEP;

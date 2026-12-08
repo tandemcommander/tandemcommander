@@ -1,0 +1,4 @@
+export TOK=S3CRET
+echo Executing: deploy >/dev/null
+nosuch13 --x get: line 3: nosuch13: command not found
+fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled

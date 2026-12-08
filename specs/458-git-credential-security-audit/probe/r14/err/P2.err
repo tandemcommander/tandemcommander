@@ -1,0 +1,6 @@
+vault13: the vault is locked, run vault13 unlock
+vault13 get
+export T=S3CRET; f ) get: -c: line 2: syntax error near unexpected token `)'
+vault13 get
+export T=S3CRET; f ) get: -c: line 2: `export T=S3CRET; f ) get'
+fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled

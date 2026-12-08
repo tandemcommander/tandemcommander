@@ -1,2 +1,2 @@
 src/a.c:3: error: missing semicolon
-C:/Users/pavel/AppData/Local/Temp/claude/s/475274651813/scratchpad/m/o/my tools/hooks/pre-commit: line 3: nosuchlint_q: command not found
+C:/scratch/m/o/my tools/hooks/pre-commit: line 3: nosuchlint_q: command not found

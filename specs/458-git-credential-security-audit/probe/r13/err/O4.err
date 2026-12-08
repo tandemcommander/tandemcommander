@@ -1,4 +1,4 @@
-Remote "C:/Users/pavel/AppData/Local/Temp/claude/s/475274651813/scratchpad/m/o/srv.git" does not support the Git LFS locking API. Consider disabling it with:
+Remote "C:/scratch/m/o/srv.git" does not support the Git LFS locking API. Consider disabling it with:
   $ git config lfs..locksverify false
 batch request: missing protocol: ""
-error: failed to push some refs to 'C:/Users/pavel/AppData/Local/Temp/claude/s/475274651813/scratchpad/m/o/srv.git'
+error: failed to push some refs to 'C:/scratch/m/o/srv.git'
