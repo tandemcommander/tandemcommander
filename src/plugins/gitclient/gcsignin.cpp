@@ -511,13 +511,16 @@ CGcSignInFailure GcSignInFailure(const CGcRepoCtx* ctx, const CGcResult& r)
     f.Is = true;
     f.Url = a.Url;
     std::wstring host = a.Host.empty() ? GcStr(IDS_SI_F_THESERVER) : GcW(SalGitDisplayText(a.Host, 300, false));
+    // 458 round 7: a message without an address names "the server" inside a sentence in lower case
+    // (the capital "The server" only where the host starts the sentence)
+    std::wstring hostMid = a.Host.empty() ? GcStr(IDS_SI_F_THESERVERMID) : host;
     switch (a.Kind)
     {
     case gafSshHostKey:
         f.Text = GcFormatStr(IDS_SI_F_SSHHOST, host.c_str()) + L" " + GcStr(IDS_SI_F_SSHHOST2);
         return f;
     case gafSshHostChanged:
-        f.Text = GcFormatStr(IDS_SI_F_SSHCHANGED, host.c_str()) + L" " + GcStr(IDS_SI_F_SSHCHANGED2);
+        f.Text = GcFormatStr(IDS_SI_F_SSHCHANGED, hostMid.c_str()) + L" " + GcStr(IDS_SI_F_SSHCHANGED2);
         return f;
     case gafSshKeyRefused:
         f.Text = GcFormatStr(IDS_SI_F_SSHKEY, host.c_str()) + L" " + GcStr(IDS_SI_F_SSHKEY2);
@@ -534,12 +537,12 @@ CGcSignInFailure GcSignInFailure(const CGcRepoCtx* ctx, const CGcResult& r)
     bool untrusted = r.SignIn.Untrusted || (ctx != nullptr && ctx->Untrusted);
     if (untrusted)
     {
-        f.Text = GcFormatStr(IDS_SI_F_UNTRUSTED, host.c_str()) + L" " + GcStr(IDS_SI_F_UNTRUSTED2);
+        f.Text = GcFormatStr(IDS_SI_F_UNTRUSTED, hostMid.c_str()) + L" " + GcStr(IDS_SI_F_UNTRUSTED2);
         return f;
     }
     if (r.SignIn.Background && a.Kind == gafMissing)
     {
-        f.Text = GcFormatStr(IDS_SI_F_BG, host.c_str()) + L" " + GcStr(IDS_SI_F_BG2);
+        f.Text = GcFormatStr(IDS_SI_F_BG, hostMid.c_str()) + L" " + GcStr(IDS_SI_F_BG2);
         f.NamesBackground = true;
         f.Button = !a.Url.empty();
         return f;
@@ -562,9 +565,9 @@ CGcSignInFailure GcSignInFailure(const CGcRepoCtx* ctx, const CGcResult& r)
     if (a.Kind == gafMissing)
     {
         if (helpers.empty())
-            f.Text = GcFormatStr(IDS_SI_F_NOHELPER, host.c_str()) + L" " + GcStr(clone ? IDS_SI_F_CLONEAGAIN : IDS_SI_F_NOHELPER2);
+            f.Text = GcFormatStr(IDS_SI_F_NOHELPER, hostMid.c_str()) + L" " + GcStr(clone ? IDS_SI_F_CLONEAGAIN : IDS_SI_F_NOHELPER2);
         else
-            f.Text = GcFormatStr(IDS_SI_F_INSTORAGE, host.c_str(), GcStorageName(helpers[0]).c_str()) + L" " +
+            f.Text = GcFormatStr(IDS_SI_F_INSTORAGE, hostMid.c_str(), GcStorageName(helpers[0]).c_str()) + L" " +
                      GcStr(clone ? IDS_SI_F_CLONEAGAIN : IDS_SI_F_SIGNINHINT);
     }
     else // refused

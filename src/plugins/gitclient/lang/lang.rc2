@@ -780,6 +780,7 @@ STRINGTABLE
  IDS_SI_F_SSHPASS,            "Your SSH key needs its passphrase, and Git could not ask for it."
  IDS_SI_F_SSHPASS2,           "Fetch, pull or push from the toolbar to enter it, or add the key to ssh-agent."
  IDS_SI_F_THESERVER,          "The server"
+ IDS_SI_F_THESERVERMID,       "the server"
  IDS_PW_BTN_SIGNIN,           "&Sign In..."
  IDS_SI_ST_MANAGER,           "Git Credential Manager"
  IDS_SI_ST_WINCRED,           "Windows Credential Manager (wincred)"
