@@ -1,0 +1,3 @@
+warning: invalid credential line: error: token S3CRET
+environment: line 4: nosuch17: command not found
+fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled

@@ -869,12 +869,17 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
             const CGcJob& j = *shared;
             f->EndOp(repo);
             CGcResult& r = out->Res;
+            // (458 review round 17, MUST 1: the plug-in's own text is no cut text of Git's - CGcResult::ErrCut)
             if (!out->SnapshotError.empty())
-                r.Err = GcU8(out->SnapshotError), r.Exit = 1;
+                r.Err = GcU8(out->SnapshotError), r.Exit = 1, r.ErrCut = false;
             if (out->StashMoved)
-                r.Err = GcU8(GcStr(IDS_E_STASHMOVED)), r.Out.clear();
+                r.Err = GcU8(GcStr(IDS_E_STASHMOVED)), r.Out.clear(), r.ErrCut = r.OutCut = false;
             if (!r.Ok() && !r.Cancelled && out->StashKept)
+            {
+                if (r.ErrCut) // (Git's cut text redacted as such first: the line added after it stays readable)
+                    r.Err = SalGitRedact(r.Err, true), r.ErrCut = false;
                 r.Err += "\n\n" + GcU8(GcStr(IDS_E_STASHKEPT)); // the changes put aside are still in the stash
+            }
             // an operation outside the journal changed the repository: the last journaled one can
             // no longer be undone safely (FR-098)
             if (j.Op.empty() && r.Started)

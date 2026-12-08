@@ -166,6 +166,9 @@ struct CGcResult
     std::string Out;
     std::string Err;
     bool OutCut = false; // stdout went past the run's OutLimit (Out holds its start only)
+    // 458 review round 17 (MUST 1): stderr went past the 1 MiB GcRun keeps (Err holds its start only) - the message
+    // and the log redact it as a cut text (SalGitRunMessage, SalGitLogExcerpt)
+    bool ErrCut = false;
     bool Secret = false; // (the run's flag: Message never reads Out)
     bool Remote = false; // 457: the run may have reached a remote (fetch, pull, push, clone, ...)
     // 458 review round 4 (V3-3): a merge tool's run ended by the user's Cancel - the tool was stopped, the

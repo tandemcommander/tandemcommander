@@ -1,0 +1,10 @@
+error: external filter 'cat <<E >/dev/null
+x' failed
+E
+export T=S3CRET
+exit 3' failed 3
+error: external filter 'cat <<E >/dev/null
+x' failed
+E
+export T=S3CRET
+exit 3' failed
