@@ -892,10 +892,78 @@ static void TestGit458R5()
     CHECK(g.size() == 1 && g[0].Value == f[0].Value && g[0].Key == "credential.helper");
 }
 
+// review round 6: the sign-in question's wording names the server only when the question names one
+static void TestGit458R6()
+{
+    auto wordOf = [](const char* prompt, const std::string& host, const std::string& user, bool remote = true, bool refused = false,
+                     bool plain = false)
+    {
+        CSalGitPrompt p = SalGitParsePrompt(prompt);
+        return SalGitQuestionWording(p.Kind, host, user, p.KeyFile, remote, refused, plain);
+    };
+    // the probe's rows G2-R5-4 / R4-V3-1: a FIDO notice and a keyboard-interactive question name no server -
+    // "Sign In" / "The server asks:" (was "Sign In to The server" / "The server The server asks:")
+    CSalGitQuestionWording w = wordOf("Confirm user presence for key ED25519-SK SHA256:probe", "", "");
+    CHECK(w.Title == sgqtSignIn && w.Lead == sgqlAsks && !w.NotRemote);
+    w = wordOf("(alice@127.0.0.1) Password: ", "", "");
+    CHECK(w.Title == sgqtSignIn && w.Lead == sgqlAsks);
+    // ... and with a host (a caller that knows it): "Sign In to <host>" / "The server <host> asks:"
+    w = SalGitQuestionWording(gapOther, "git.example", "", "", true, false, false);
+    CHECK(w.Title == sgqtSignInTo && w.Lead == sgqlAsksHost && !w.NotRemote);
+    w = SalGitQuestionWording(gapOther, "evil.example", "", "", false, false, false);
+    CHECK(w.NotRemote);
+    // SSH password: user and host named - the sentence; one of them missing - ssh's own text
+    w = wordOf("alice@127.0.0.1's password: ", "127.0.0.1", "alice");
+    CHECK(w.Title == sgqtSignInTo && w.Lead == sgqlSshPassword);
+    w = wordOf("@127.0.0.1's password: ", "127.0.0.1", "");
+    CHECK(w.Title == sgqtSignInTo && w.Lead == sgqlAsksHost);
+    w = wordOf("alice@'s password: ", "", "alice");
+    CHECK(w.Title == sgqtSignIn && w.Lead == sgqlAsks && !w.NotRemote);
+    w = wordOf("alice@h's password: ", "h", "alice", false);
+    CHECK(w.NotRemote);
+    // passphrase: its own title; the key file named - the sentence, none - ssh's own text (never "The server")
+    w = wordOf("Enter passphrase for key '/c/k/id_ed25519': ", "", "");
+    CHECK(w.Title == sgqtPassphrase && w.Lead == sgqlPassphrase && !w.NotRemote);
+    w = SalGitQuestionWording(gapSshPassphrase, "h", "", "", false, false, false);
+    CHECK(w.Title == sgqtPassphrase && w.Lead == sgqlTextOnly && !w.NotRemote);
+    // host key: its own title and ssh's text (it names the host); the warning only with a host
+    const char* hk = "The authenticity of host 'h (1.2.3.4)' can't be established.\nAre you sure you want to continue connecting (yes/no/[fingerprint])? ";
+    w = wordOf(hk, "h", "", false);
+    CHECK(w.Title == sgqtHostKey && w.Lead == sgqlTextOnly && w.NotRemote);
+    w = wordOf(hk, "", "", false);
+    CHECK(w.Title == sgqtHostKey && w.Lead == sgqlTextOnly && !w.NotRemote);
+    // https user name / password with a host: the sentences, the warnings
+    w = wordOf("Username for 'https://h.example': ", "h.example", "", false, true, true);
+    CHECK(w.Title == sgqtSignInTo && w.Lead == sgqlUserName && w.NotRemote && !w.RefusedUser && w.RefusedHost && w.PlainHttp);
+    w = wordOf("Password for 'https://alice@h.example': ", "h.example", "alice", true, true);
+    CHECK(w.Title == sgqtSignInTo && w.Lead == sgqlPassword && w.RefusedUser && !w.RefusedHost && !w.PlainHttp);
+    w = wordOf("Password for 'https://h.example': ", "h.example", "");
+    CHECK(w.Lead == sgqlPasswordNoUser && !w.RefusedUser && !w.RefusedHost);
+    // ... and without one (not reached: Git's text is matched to a request with a host) - no sentence of a host
+    w = SalGitQuestionWording(gapUsername, "", "", "", false, true, true);
+    CHECK(w.Title == sgqtSignIn && w.Lead == sgqlAsks && !w.NotRemote && !w.RefusedHost && !w.PlainHttp);
+    w = SalGitQuestionWording(gapPassword, "", "alice", "", false, true, false);
+    CHECK(w.Title == sgqtSignIn && w.Lead == sgqlAsks && w.RefusedUser && !w.NotRemote);
+    CHECK(SalGitParsePrompt("Username for 'https://': ").Kind == gapOther);
+    CHECK(SalGitParsePrompt("Password for 'cert:///c/certs/me.p12': ").Kind == gapOther);
+    // the invariant: no kind puts an empty host into a sentence that names it
+    for (CSalGitPromptKind k : {gapOther, gapUsername, gapPassword, gapSshPassphrase, gapSshPassword, gapSshHostKey})
+        for (int u = 0; u < 2; u++)
+            for (int f = 0; f < 2; f++)
+            {
+                w = SalGitQuestionWording(k, "", u ? "alice" : "", f ? "/c/k/id" : "", false, true, true);
+                CHECK(w.Title != sgqtSignInTo);
+                CHECK(w.Lead != sgqlAsksHost && w.Lead != sgqlUserName && w.Lead != sgqlPassword && w.Lead != sgqlPasswordNoUser &&
+                      w.Lead != sgqlSshPassword);
+                CHECK(!w.NotRemote && !w.RefusedHost && !w.PlainHttp);
+            }
+}
+
 static void TestGit458()
 {
     TestGit458R4();
     TestGit458R5();
+    TestGit458R6();
     TestGit458R2();
     TestGitConfigLog458R1();
     TestGitPartialCase458R1();

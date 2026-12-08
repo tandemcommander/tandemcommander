@@ -666,6 +666,12 @@ Command: `bash probe/g6/fixture.sh <gitclient.spl> <work>` (`sec.exe` in `<work>
   the 8 languages' `gitclient.origin` / `.slt` still hold the old text - its key needs `english_fallback` (stop-rules
   §2.13 step 2) and a new merge; the pins of the old text in `translations/ui-overrides.json` (`gitclient`, cs and
   hu `IDS_PW_OUT_TOOLSTOPPED`, round 4) must be replaced or removed, or they put the old meaning back. No new ids.
+- Review round 6 (new; the `.slt` refresh is the run's, not run here): `IDS_SI_D_TITLE_NOHOST` (1098) "Sign In" (the
+  title of a sign-in question that names no server - a noun in a title, not the button `IDS_SI_D_BTN_SIGNIN`'s verb:
+  Czech has "Přihlášení k %s" for the title, "Přihlásit se" for the button) and `IDS_SI_D_OTHER_NOHOST` (1099) "The
+  server asks:" (above the asker's own text when no server is named), free slots of the 1088 bundle. No changed
+  text; `IDS_SI_F_THESERVER` is no longer used by the question (the failure texts still use it). No dialog resource
+  changed (the Passwords page is built at run time).
 
 ## Translations
 
@@ -1164,3 +1170,72 @@ started`, v31userask `started` (the user's own askpass, 6 as before), v31retry `
 (refused by the Git window: the askpass gets `ok=0` and ends nothing itself). Build (`build_r1`): BUILD SUCCEEDED;
 saltests 648,387 checks, 0 failed (round 4 in `build_r1`: 648,345); encoding guard TOTAL 0; clang-format clean on
 every touched source. GUI row `R4-V3-3` amended (the outcome's new text) in `probe/ROWS.md`.
+
+### Round 6 (GUI probe observations)
+
+Fix agent of round 6 (the coordinator's GUI probe observations 1 - 3). Builds into the default build folder (no
+probe was running): `build.cmd` and `build.cmd portable`. "Before" = the default Debug build of `fd587f45` (+ the
+`c32d50e8` language modules) and the portable build of 12:58 - `gcform.cpp` and `GcSiShow` are unchanged between
+them and HEAD `61fee0cb` -, run with the round's new probe checks; "after" = the fixed tree. The rows ran on the
+hidden desktop (`tools\run_on_hidden_desktop.ps1`, `probe458.ps1 -Rows ...`, `-MaxMinutes 8` under `-WaitSeconds
+560`); every run: `# the user's Git Client folder: restored, identical=yes`, `# Registry: restored;
+identical=True` (SHA-256 `A8F74D88...4988071` before and after). Lines: `probe/probe458/result_r6.txt`.
+
+- **1** (the Passwords page cut the store file's path): `CGcForm` lays a text out with `DrawText(DT_WORDBREAK |
+  DT_EDITCONTROL)` - a word wider than the line (a path without spaces) is broken onto the next line and the
+  control made that high -, but the static (`SS_LEFT`) paints without `DT_EDITCONTROL`: the word was cut at the
+  control's right edge and the measured third line stayed empty (the portable store's
+  `...-1001-5b66807939868e9` without `2.dat`; the Options' Git line and every other form text have the same
+  control). Fix: `gfkText` and `gfkSection` statics get `SS_EDITCONTROL` (the progress window's note already
+  has it, 451 R6) - the static breaks the word as the layout measured it; the whole path is shown, nothing of
+  the dialog moves (no dialog resource: the form is built at run time; no layout change). Both themes: the
+  static paints itself with the `WM_CTLCOLORSTATIC` colours; the core's Dark subclass
+  (`ThemeFlatDisabledTextSubclassProc`) repaints only a *disabled* static - the page's texts are never
+  disabled. Test: probe row G3-R2-2 extended - `Fit458::Measure` measures the static's text with its own
+  DrawText flags (`DT_EDITCONTROL` only with `SS_EDITCONTROL`) and the form's font (the message font at the
+  window's DPI) in its client rectangle. Before: FAIL, `fits=0 w=464 h=45 needW=489 needH=30 editcontrol=0`
+  (both parts); after: PASS, `fits=1 w=464 h=45 needW=463 needH=45 editcontrol=1`; the screenshot
+  `shots/g3_r2_2_foreign_page.png` shows `...5b66807939868e9` / `2.dat` on the next line (the adopt part's shot
+  was taken while the page was still painting its buttons - as the coordinator's shot of the same row).
+- **2** (the SSH question "Sign In to The server" / "The server The server asks:"): `GcSiShow` replaced an empty
+  host by "The server" (`IDS_SI_F_THESERVER`) and put it into "Sign In to %s" and "The server %s asks:"; a
+  notice of ssh (a FIDO key's "Confirm user presence") and every keyboard-interactive question (`gapOther`)
+  never carry a host (`gccred.cpp` sets none for them). Fix: the new pure rule `SalGitQuestionWording`
+  (`salgitcred.h`) chooses the title, the lead line and the lines that name the host; `GcSiShow` maps it to the
+  strings without the fallback: no host -> title "Sign In" (new `IDS_SI_D_TITLE_NOHOST`) and "The server asks:"
+  (new `IDS_SI_D_OTHER_NOHOST`) above the asker's own text; with a host "Sign In to <host>" / "The server <host>
+  asks:" (unchanged strings). Tests: saltests `TestGit458R6` (new function: does not compile against HEAD; the
+  probe is the before); probe rows G2-R5-4 and R4-V3-1 now check the wording (`QWordingBad`: no "to The
+  server" title, no doubled "The server", no "The server" inside a sentence; G2-R5-4 also wants the title `Sign
+  In` and `The server asks:`; `SignInWins` also finds a question titled `Sign In`). Before: G2-R5-4 FAIL
+  `[Sign In to The server] | The server The server asks: | Confirm user presence for key ED25519-SK
+  SHA256:probe`; R4-V3-1 FAIL `[Sign In to The server] | The server The server asks: | (alice@127.0.0.1)
+  Password:`; after: both PASS, `[Sign In] | The server asks: | ...`.
+- **3** (the other kinds with an unknown or empty host), saltests rows of `TestGit458R6` for each kind: https
+  user name / password with a host keep their sentences and warnings (not a remote, refused for the user or
+  for the host, plain http); without a host (not reached - Git's text is matched to a request with a host,
+  and `SalGitParsePrompt` gives no user name / password kind for `https://` or `cert:///...` with no host:
+  rows) they get "Sign In" and "The server asks:" with Git's own text, and no line names a host; SSH password:
+  `user@host` -> "Enter the password for user@host.", a missing user (`@h's password:`) or host (`alice@'s
+  password:`) -> ssh's own text under "The server [<host>] asks:" (was "Enter the password for @h." /
+  "alice@The server"); passphrase: its own title, the key file named -> the sentence, none -> ssh's own text
+  alone (was "Enter the passphrase for the key ."), never a not-a-remote line (as before); host key: its own
+  title and ssh's text (it names the host), the not-a-remote line only with a host; the invariant row: no kind,
+  with or without user / key file, puts an empty host into a sentence that names it. Regression on the hidden
+  desktop (after): G1-R3-1, G1-R5-5, G4-R5-1, G3-R3-7, G5-R3-8 PASS - the https user name question, the host
+  key question, the SSH password question ("[Sign In to 127.0.0.1] | Enter the password for
+  alice@127.0.0.1."), the refused line and the not-a-remote warning read as before.
+
+Met on the way (not changed): the failure texts of `GcSignInFailure` keep the "The server" fallback; it reads
+naturally where it starts the sentence ("%s refused ...", "%s is not a known SSH host"), not inside one -
+`IDS_SI_F_SSHCHANGED` "The SSH host key of %s has changed", `IDS_SI_F_UNTRUSTED` "Git needs a password for %s,
+...", `IDS_SI_F_BG` "... could not sign in to %s: ...", `IDS_SI_F_NOHELPER` / `IDS_SI_F_INSTORAGE` "Git has no
+password for %s ...". By reading `SalGitAuthFailure`, an https failure carries the address in every message the
+rule takes (`could not read Username for '...'`, `Authentication failed for '...'`, `unable to access '...'`)
+except a bare `terminal prompts disabled`, and ssh names the host in its "has changed" message - no run of the
+probe showed one of them without a host. Left for the coordinator (each would need a sentence of its own).
+
+Build (default folder, `build.cmd` and `build.cmd portable`): BUILD SUCCEEDED; saltests 648,504 checks, 0 failed
+(round 5: 648,387); encoding guard TOTAL 0; clang-format clean on `gcform.cpp`, `gcsignin.cpp`, `salgitcred.h`,
+`git458_tests.inc`. New strings: see *Strings*. Probe: `probe458.ps1` (`Fit458`, `QWordingBad`, `SignInWins`,
+rows G3-R2-2 / G2-R5-4 / R4-V3-1), `README.md` and `probe/ROWS.md` amended.

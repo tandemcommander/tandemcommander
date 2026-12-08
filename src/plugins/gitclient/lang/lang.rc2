@@ -818,6 +818,8 @@ STRINGTABLE
  IDS_SI_D_HOSTKEY_TITLE,      "Unknown SSH Host"
  IDS_SI_D_BTN_TRUST,          "&Trust and Connect"
  IDS_SI_D_OTHER,              "The server %s asks:"
+ IDS_SI_D_TITLE_NOHOST,       "Sign In"
+ IDS_SI_D_OTHER_NOHOST,       "The server asks:"
  IDS_SI_D_PASSPHRASEFIELD,    "&Passphrase:"
  IDS_SI_D_SSHPWFIELD,         "&Password:"
  IDS_SI_D_ANSWERFIELD,        "&Answer:"

@@ -149,19 +149,71 @@ static void GcSiShow(CGcFrame* f, CGcSignInRequest* req)
     std::wstring server = req->Protocol.empty() ? host : GcW(SalGitDisplayText(req->Protocol + "://" + req->Host, 320, false));
     std::wstring user = GcW(SalGitDisplayText(req->User, 300, false));
     std::wstring tab = GcW(SalGitDisplayText(GcU8(req->TabTitle), 300, false));
-    if (host.empty())
-        host = GcStr(IDS_SI_F_THESERVER);
+    // 458 review round 6: a sentence names the server only when the question names one (a notice or a
+    // keyboard-interactive question of ssh names none: "Sign In to The server" / "The server The server
+    // asks:" were shown) - the wording is SalGitQuestionWording's
+    CSalGitQuestionWording words = SalGitQuestionWording(req->Kind, GcU8(host), GcU8(user), SalGitDisplayText(req->KeyFile, 600, false),
+                                                         req->HostIsRemote, req->StoredRefused, req->PlainHttp);
     CGcForm form;
     form.WidthDip = 480;
     int field = -1, field2 = -1, remember = -1;
     bool secret = true;
+    auto title = [&]()
+    {
+        switch (words.Title)
+        {
+        case sgqtSignInTo:
+            return GcFormatStr(IDS_SI_D_TITLE, host.c_str());
+        case sgqtPassphrase:
+            return GcStr(IDS_SI_D_SSHPASS_TITLE);
+        case sgqtHostKey:
+            return GcStr(IDS_SI_D_HOSTKEY_TITLE);
+        default:
+            return GcStr(IDS_SI_D_TITLE_NOHOST);
+        }
+    };
+    auto notRemote = [&]()
+    {
+        if (words.NotRemote)
+            form.AddText(GcFormatStr(IDS_SI_D_NOTREMOTE, host.c_str()), GcPal().Warning);
+    };
+    // the lead line of the question; for a question that misses what its sentence needs, the asker's own
+    // text under "The server [<host>] asks:"
+    auto lead = [&]()
+    {
+        switch (words.Lead)
+        {
+        case sgqlUserName:
+            form.AddText(GcFormatStr(IDS_SI_D_USERNAME, server.c_str(), tab.c_str()));
+            break;
+        case sgqlPassword:
+            form.AddText(GcFormatStr(IDS_SI_D_PASSWORD, user.c_str(), server.c_str(), tab.c_str()));
+            break;
+        case sgqlPasswordNoUser:
+            form.AddText(GcFormatStr(IDS_SI_D_PASSWORDNOUSER, server.c_str(), tab.c_str()));
+            break;
+        case sgqlSshPassword:
+            form.AddText(GcFormatStr(IDS_SI_D_SSHPW, user.c_str(), host.c_str()));
+            break;
+        case sgqlPassphrase:
+            form.AddText(GcFormatStr(IDS_SI_D_SSHPASS, GcW(SalGitDisplayText(req->KeyFile, 600, false)).c_str()));
+            break;
+        case sgqlTextOnly:
+            // ssh's own text: the host, the key type and the fingerprint (cleaned, line breaks kept)
+            form.AddText(GcW(SalGitDisplayText(req->PromptText, 2000, true)));
+            break;
+        default:
+            form.AddText(words.Lead == sgqlAsksHost ? GcFormatStr(IDS_SI_D_OTHER, host.c_str()) : GcStr(IDS_SI_D_OTHER_NOHOST));
+            form.AddText(GcW(SalGitDisplayText(req->PromptText, 2000, true)), GcPal().Text2);
+            break;
+        }
+    };
     auto warnings = [&]()
     {
-        if (req->StoredRefused)
-            form.AddText(GcFormatStr(IDS_SI_D_REFUSED, (user.empty() ? host : user).c_str()), GcPal().Warning);
-        if (!req->HostIsRemote)
-            form.AddText(GcFormatStr(IDS_SI_D_NOTREMOTE, host.c_str()), GcPal().Warning);
-        if (req->PlainHttp)
+        if (words.RefusedUser || words.RefusedHost)
+            form.AddText(GcFormatStr(IDS_SI_D_REFUSED, (words.RefusedUser ? user : host).c_str()), GcPal().Warning);
+        notRemote();
+        if (words.PlainHttp)
             form.AddText(GcFormatStr(IDS_SI_D_PLAINHTTP, host.c_str()), GcPal().Warning);
         if (req->ManagerGaveNone)
             form.AddText(GcStr(IDS_SI_D_GCMNONE), GcPal().Text2);
@@ -181,13 +233,13 @@ static void GcSiShow(CGcFrame* f, CGcSignInRequest* req)
         else
             remember = form.AddCheck(GcStr(IDS_SI_D_REMEMBER), false);
     };
+    form.Title = title();
+    form.IconKind = req->Kind == gapSshHostKey ? 2 : 3;
     switch (req->Kind)
     {
     case gapUsername:
-        form.Title = GcFormatStr(IDS_SI_D_TITLE, host.c_str());
-        form.IconKind = 3;
         warnings();
-        form.AddText(GcFormatStr(IDS_SI_D_USERNAME, server.c_str(), tab.c_str()));
+        lead();
         field = form.AddEdit(GcStr(IDS_SI_D_USERFIELD), std::wstring());
         field2 = form.AddSecret(GcStr(IDS_SI_D_PASSFIELD)); // (Git asks for it next: one dialog)
         storage();
@@ -197,13 +249,8 @@ static void GcSiShow(CGcFrame* f, CGcSignInRequest* req)
         form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
         break;
     case gapPassword:
-        form.Title = GcFormatStr(IDS_SI_D_TITLE, host.c_str());
-        form.IconKind = 3;
         warnings();
-        if (!user.empty())
-            form.AddText(GcFormatStr(IDS_SI_D_PASSWORD, user.c_str(), server.c_str(), tab.c_str()));
-        else
-            form.AddText(GcFormatStr(IDS_SI_D_PASSWORDNOUSER, server.c_str(), tab.c_str()));
+        lead();
         field = form.AddSecret(GcStr(IDS_SI_D_PASSFIELD));
         storage();
         form.Required = {field};
@@ -211,42 +258,29 @@ static void GcSiShow(CGcFrame* f, CGcSignInRequest* req)
         form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
         break;
     case gapSshPassphrase:
-        form.Title = GcStr(IDS_SI_D_SSHPASS_TITLE);
-        form.IconKind = 3;
-        form.AddText(GcFormatStr(IDS_SI_D_SSHPASS, GcW(SalGitDisplayText(req->KeyFile, 600, false)).c_str()));
+        lead();
         field = form.AddSecret(GcStr(IDS_SI_D_PASSPHRASEFIELD));
         form.Required = {field};
         form.OkCancel();
         break;
     case gapSshPassword:
-        form.Title = GcFormatStr(IDS_SI_D_TITLE, host.c_str());
-        form.IconKind = 3;
-        if (!req->HostIsRemote)
-            form.AddText(GcFormatStr(IDS_SI_D_NOTREMOTE, host.c_str()), GcPal().Warning);
-        form.AddText(GcFormatStr(IDS_SI_D_SSHPW, user.c_str(), host.c_str()));
+        notRemote();
+        lead();
         field = form.AddSecret(GcStr(IDS_SI_D_SSHPWFIELD));
         form.Required = {field};
         form.OkCancel();
         break;
     case gapSshHostKey:
-        // ssh's own text: the host, the key type and the fingerprint (cleaned, line breaks kept)
-        form.Title = GcStr(IDS_SI_D_HOSTKEY_TITLE);
-        form.IconKind = 2;
-        if (!req->HostIsRemote)
-            form.AddText(GcFormatStr(IDS_SI_D_NOTREMOTE, host.c_str()), GcPal().Warning);
-        form.AddText(GcW(SalGitDisplayText(req->PromptText, 2000, true)));
+        notRemote();
+        lead();
         form.AddButton(IDOK, GcStr(IDS_SI_D_BTN_TRUST));
         form.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
         form.DefaultIndex = 1; // (trusting a key is never the default)
         secret = false;
         break;
     default:
-        form.Title = GcFormatStr(IDS_SI_D_TITLE, host.c_str());
-        form.IconKind = 3;
-        if (!req->HostIsRemote)
-            form.AddText(GcFormatStr(IDS_SI_D_NOTREMOTE, host.c_str()), GcPal().Warning);
-        form.AddText(GcFormatStr(IDS_SI_D_OTHER, host.c_str()));
-        form.AddText(GcW(SalGitDisplayText(req->PromptText, 2000, true)), GcPal().Text2);
+        notRemote();
+        lead();
         field = form.AddSecret(GcStr(IDS_SI_D_ANSWERFIELD));
         form.OkCancel();
         break;

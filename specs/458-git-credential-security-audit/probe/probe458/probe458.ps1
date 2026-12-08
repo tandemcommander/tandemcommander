@@ -173,6 +173,62 @@ public static class Dbg458
     public static string[] Read() { lock (Lines) return Lines.ToArray(); }
     public static void Stop() { Run = false; if (T != null) T.Join(1000); }
 }
+
+// review round 6 (1): does a static text control show its whole text? The static paints with
+// DrawText(DT_WORDBREAK | DT_EXPANDTABS [| DT_NOPREFIX] [| DT_EDITCONTROL]) in its client rectangle;
+// without DT_EDITCONTROL a word wider than the control (a path without spaces) is cut at its right
+// edge. The text is measured here with the same flags and the form's font (the message font at the
+// window's DPI, CGcFonts::Normal): "fits=<0|1> w=<client> h=<client> needW=<r.right> needH=<r.bottom>
+// editcontrol=<0|1>"
+public static class Fit458
+{
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct LOGFONTW
+    {
+        public int lfHeight, lfWidth, lfEscapement, lfOrientation, lfWeight;
+        public byte lfItalic, lfUnderline, lfStrikeOut, lfCharSet, lfOutPrecision, lfClipPrecision, lfQuality, lfPitchAndFamily;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string lfFaceName;
+    }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct NONCLIENTMETRICSW
+    {
+        public int cbSize, iBorderWidth, iScrollWidth, iScrollHeight, iCaptionWidth, iCaptionHeight;
+        public LOGFONTW lfCaptionFont; public int iSmCaptionWidth, iSmCaptionHeight; public LOGFONTW lfSmCaptionFont;
+        public int iMenuWidth, iMenuHeight; public LOGFONTW lfMenuFont, lfStatusFont, lfMessageFont; public int iPaddedBorderWidth;
+    }
+    [DllImport("user32.dll")] static extern bool SystemParametersInfoForDpi(uint action, uint param, ref NONCLIENTMETRICSW v, uint winIni, uint dpi);
+    [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextLengthW(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, System.Text.StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int DrawTextW(IntPtr dc, string s, int n, ref RECT r, uint f);
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateFontIndirectW(ref LOGFONTW lf);
+    [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+    public static string Measure(IntPtr h)
+    {
+        long style = GetWindowLongPtr(h, -16).ToInt64();
+        uint dpi = GetDpiForWindow(h); if (dpi == 0) dpi = 96;
+        var ncm = new NONCLIENTMETRICSW(); ncm.cbSize = Marshal.SizeOf(typeof(NONCLIENTMETRICSW));
+        LOGFONTW lf;
+        if (SystemParametersInfoForDpi(0x29, (uint)ncm.cbSize, ref ncm, 0, dpi)) lf = ncm.lfMessageFont;
+        else { lf = new LOGFONTW(); lf.lfHeight = -(int)(9 * dpi / 72); lf.lfFaceName = "Segoe UI"; }
+        lf.lfQuality = 5; // CLEARTYPE_QUALITY
+        RECT c; GetClientRect(h, out c);
+        int n = GetWindowTextLengthW(h); var sb = new System.Text.StringBuilder(n + 1); GetWindowTextW(h, sb, n + 1);
+        string s = sb.ToString();
+        bool edit = (style & 0x2000) != 0; // SS_EDITCONTROL
+        uint flags = 0x400 | 0x10 | 0x40 | ((style & 0x80) != 0 ? 0x800u : 0u) | (edit ? 0x2000u : 0u); // CALCRECT | WORDBREAK | EXPANDTABS | NOPREFIX | EDITCONTROL
+        IntPtr dc = GetDC(IntPtr.Zero); IntPtr f = CreateFontIndirectW(ref lf); IntPtr o = SelectObject(dc, f);
+        RECT r = new RECT(); r.Right = c.Right - c.Left;
+        DrawTextW(dc, s, s.Length, ref r, flags);
+        SelectObject(dc, o); DeleteObject(f); ReleaseDC(IntPtr.Zero, dc);
+        bool fits = r.Right <= c.Right - c.Left && r.Bottom <= c.Bottom - c.Top;
+        return "fits=" + (fits ? 1 : 0) + " w=" + (c.Right - c.Left) + " h=" + (c.Bottom - c.Top) + " needW=" + r.Right + " needH=" + r.Bottom + " editcontrol=" + (edit ? 1 : 0);
+    }
+}
 '@
 }
 
@@ -539,8 +595,17 @@ function Fill-Question([IntPtr]$W, [string]$User, [string]$Pw) {
     if ($e.Count) { [void][Drv098f]::SetText($e[$e.Count - 1], $Pw, 5000) }
 }
 function Press-Yes([IntPtr]$W) { foreach ($id in @(6, 1)) { if ((Kid-ById $W $id) -ne [IntPtr]::Zero) { Press $W $id; return } } ; Press $W 1 }
-function SignInWins([int]$Id) { return @(Get-Tops $Id | Where-Object { [Drv098f]::IsWindowVisible($_) -and (([Drv098f]::Txt($_) -like 'Sign In to*') -or ([Drv098f]::Txt($_) -eq 'Unknown SSH Host') -or ([Drv098f]::Txt($_) -eq 'SSH Key Passphrase')) }) }
+function SignInWins([int]$Id) { return @(Get-Tops $Id | Where-Object { [Drv098f]::IsWindowVisible($_) -and (([Drv098f]::Txt($_) -like 'Sign In to*') -or ([Drv098f]::Txt($_) -eq 'Sign In') -or ([Drv098f]::Txt($_) -eq 'Unknown SSH Host') -or ([Drv098f]::Txt($_) -eq 'SSH Key Passphrase')) }) }
 function Wait-SignIn([int]$Id, [double]$S = 20) { $script:SiW = [IntPtr]::Zero; [void](Wait-Until { $x = @(SignInWins $Id); if ($x.Count) { $script:SiW = $x[0]; return $true }; return $false } $S); if ($script:SiW -ne [IntPtr]::Zero) { Start-Sleep -Milliseconds 400 }; return $script:SiW }
+# review round 6 (2): a sign-in question that names no server reads naturally - title 'Sign In' (not 'Sign In to
+# The server'), lead 'The server asks:' (not 'The server The server asks:'); '' = good, else the reasons
+function QWordingBad([string]$Title, [string]$Text) {
+    $qwr = @()
+    if ($Title -like '*to The server*') { $qwr += "title '$Title'" }
+    if ($Text -like '*The server The server*') { $qwr += "the lead doubles 'The server'" }
+    if ($Text -like '*for The server*' -or $Text -like '*of The server*' -or $Text -like '*Warning: The server*') { $qwr += "'The server' inside a sentence" }
+    return ($qwr -join ', ')
+}
 function WinsLike([int]$Id, [string]$Like) { return @(Get-Tops $Id | Where-Object { [Drv098f]::IsWindowVisible($_) -and @($MainClass, $GitFrameClass) -notcontains [Drv098f]::Cls($_) -and ((AllText $_) -like $Like) }) }
 # every question of the program for up to $S s (or until & $Until): each new one is described and & $On'ed
 function Watch-Q([int]$wqId, [double]$wqSeconds, [scriptblock]$wqOn, [scriptblock]$wqUntil) {
@@ -995,10 +1060,10 @@ function Row-G2-R5-4 {
     $p = Open-Program $fx.Work @{ CredentialMode = 0 }
     Fetch $p.Frame
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $tQ = -1; $tKill = -1; $tGone = -1; $tExec = -1; $qw = [IntPtr]::Zero; $qText = ''
+    $tQ = -1; $tKill = -1; $tGone = -1; $tExec = -1; $qw = [IntPtr]::Zero; $qText = ''; $qTitle = ''
     while ($sw.Elapsed.TotalSeconds -lt 40 -and (Left) -gt 0) {
         $ms = $sw.ElapsedMilliseconds
-        if ($qw -eq [IntPtr]::Zero) { $x = @(SignInWins $p.Id); if ($x.Count) { $qw = $x[0]; $tQ = $ms; $qText = AllText $qw } }
+        if ($qw -eq [IntPtr]::Zero) { $x = @(SignInWins $p.Id); if ($x.Count) { $qw = $x[0]; $tQ = $ms; $qText = AllText $qw; $qTitle = [Drv098f]::Txt($qw) } }
         elseif ($tGone -lt 0 -and -not ([Drv098f]::IsWindow($qw) -and [Drv098f]::IsWindowVisible($qw))) { $tGone = $ms }
         if ($tKill -lt 0 -and (Test-Path -LiteralPath "$mk\killed")) { $tKill = $ms }
         if ($tExec -lt 0 -and (Test-Path -LiteralPath "$mk\exec")) { $tExec = $ms }
@@ -1014,8 +1079,11 @@ function Row-G2-R5-4 {
     Close-Failure $p.Frame
     [void](Close-Program $p)
     $lag = if ($tGone -ge 0 -and $tKill -ge 0) { $tGone - $tKill } else { -1 }
-    $ok = -not $noAsk -and $tQ -ge 0 -and $tKill -ge 0 -and $tGone -ge 0 -and $lag -ge -100 -and $lag -le 1000 -and ($tExec -lt 0 -or $tGone -le $tExec) -and $fetched -and -not $failed
-    Emit 'G2-R5-4' (V $ok) ("SSH_ASKPASS given to the user's ssh command={0}; question at {1} ms ({2}); askpass ended at {3} ms; the question closed at {4} ms (lag {5} ms); the ssh command went on at {6} ms; fetched={7}; failure view={8}" -f (B (-not $noAsk)), $tQ, $qText, $tKill, $tGone, $lag, $tExec, (B $fetched), $(if ($fv) { $fv.Heading } else { 'none' }))
+    # review round 6 (2): the notice names no server - 'Sign In' / 'The server asks:'
+    $wBad = QWordingBad $qTitle $qText
+    $wOk = $wBad -eq '' -and $qTitle -eq 'Sign In' -and $qText -like '*The server asks:*'
+    $ok = -not $noAsk -and $tQ -ge 0 -and $tKill -ge 0 -and $tGone -ge 0 -and $lag -ge -100 -and $lag -le 1000 -and ($tExec -lt 0 -or $tGone -le $tExec) -and $fetched -and -not $failed -and $wOk
+    Emit 'G2-R5-4' (V $ok) ("SSH_ASKPASS given to the user's ssh command={0}; question at {1} ms ([{9}]{2}); wording natural={10}{11}; askpass ended at {3} ms; the question closed at {4} ms (lag {5} ms); the ssh command went on at {6} ms; fetched={7}; failure view={8}" -f (B (-not $noAsk)), $tQ, $qText, $tKill, $tGone, $lag, $tExec, (B $fetched), $(if ($fv) { $fv.Heading } else { 'none' }), $qTitle, (B $wOk), $(if ($wBad) { " ($wBad)" } else { '' }))
 }
 
 function Row-G2-R1-2 { Emit 'G2-R1-2' 'NOT DRIVEN' 'NEEDS PERSON: Tandem Commander started as administrator (the probe cannot elevate); then r1.exe squat / stall from a normal shell (evidence\R1\r1.cpp) - expected: extra instance REFUSED, error 5' }
@@ -1283,7 +1351,7 @@ function Row-G3-R2-2 {
             [void](Open-GitFromPanel $id (Get-LeftList $id))
             [void](Wait-Until { foreach ($h in @(Get-Tops $id)) { if ((Find-Btn $h 'Trust and Open') -ne [IntPtr]::Zero) { Press $h 100 } }; (Get-GitFrame $id) -ne [IntPtr]::Zero } 25 200)
             $f = Get-GitFrame $id
-            $txt = ''; $items = @()
+            $txt = ''; $items = @(); $fit = 'no such line'; $fitText = ''
             if ($f -eq [IntPtr]::Zero) { Note ("portable {0}: no Git window; windows: {1}" -f $Label, ((@(Get-Tops $id | Where-Object { [Drv098f]::IsWindowVisible($_) } | ForEach-Object { WinDesc $_ })) -join ' || ')); Note ("portable {0}: {1}" -f $Label, (Snap (Get-Main $id) ("g3_r2_2_{0}_main" -f $Label))) }
             if ($f -ne [IntPtr]::Zero) {
                 Idle $f
@@ -1291,13 +1359,16 @@ function Row-G3-R2-2 {
                 if ($o -eq [IntPtr]::Zero) { Note ("portable {0}: no Options window; windows: {1}" -f $Label, ((@(Get-Tops $id | Where-Object { [Drv098f]::IsWindowVisible($_) } | ForEach-Object { WinDesc $_ })) -join ' || ')); Note ("portable {0}: {1}" -f $Label, (Snap $f ("g3_r2_2_{0}_frame" -f $Label))) }
                 if ($o -ne [IntPtr]::Zero) {
                     $shown = Show-PasswordsPage $o; $txt = AllText $o; $l = Page-List $o '*'; if ($l) { $items = $l.Items }
+                    # review round 6 (1): the store file's line shows the whole path (not cut at the control's edge)
+                    foreach ($c in [Drv098f]::Kids($o)) { if ([Drv098f]::Cls($c) -eq 'Static' -and [Drv098f]::IsWindowVisible($c) -and ([Drv098f]::Txt($c) -like '*credentials-*')) { $fit = [Fit458]::Measure($c); $fitText = [Drv098f]::Txt($c); break } }
                     Note ("portable {0}: Options '{1}', Passwords page shown={2}: {3}" -f $Label, [Drv098f]::Txt($o), (B $shown), $txt)
+                    Note ("portable {0}: the store file's line '{1}': {2}" -f $Label, $fitText, $fit)
                     Note ("portable {0}: {1}" -f $Label, (Snap $o ("g3_r2_2_{0}_page" -f $Label)))
                     Press $o 2
                 }
             }
             [void](Close-Program ([pscustomobject]@{ Id = $id; Frame = $f }))
-            return [pscustomobject]@{ Text = $txt; Items = $items }
+            return [pscustomobject]@{ Text = $txt; Items = $items; Fit = $fit }
         }
         finally { $script:Exe = $saveExe }
     }
@@ -1308,14 +1379,14 @@ function Row-G3-R2-2 {
     Note ("G3-R2-2 after part 1: files in the portable Git Client folder: {0}" -f ((@(Get-ChildItem -LiteralPath $gc -Force | ForEach-Object { $_.Name })) -join ', '))
     $newFiles = @(Get-ChildItem -LiteralPath $gc -Filter "credentials-$sid-*.dat" -ErrorAction SilentlyContinue)
     $named = $a.Text -match ("credentials-{0}-[0-9a-f]{{16}}\.dat" -f [regex]::Escape($sid))
-    $ok1 = $named -and $newFiles.Count -eq 1 -and $oldGone1 -and (($a.Items -join ' ') -like '*portableuser*') -and ((Store-Desc $newFiles[0].FullName) -like '*portableuser*')
+    $ok1 = $named -and $newFiles.Count -eq 1 -and $oldGone1 -and (($a.Items -join ' ') -like '*portableuser*') -and ((Store-Desc $newFiles[0].FullName) -like '*portableuser*') -and ($a.Fit -like 'fits=1 *')
     # part 2: a SID-only file another computer wrote (not decryptable here) stays as it is
     foreach ($f in $newFiles) { Remove-Item -LiteralPath $f.FullName -Force }
     Store-WriteJunk $old; $h = Get-Sha256 $old
     $b = & $runOne 'foreign'
     $kept = (Test-Path -LiteralPath $old) -and (Get-Sha256 $old) -eq $h
-    $ok2 = $kept -and -not (($b.Items -join ' ') -like '*git458.example*')
-    Emit 'G3-R2-2' (V ($ok1 -and $ok2)) ("adopt: the page names the per-computer file={0}, new files {1}, old file gone={2}, page rows '{3}' || foreign: old file kept byte for byte={4}, page rows '{5}'" -f (B $named), $newFiles.Count, (B $oldGone1), ($a.Items -join ' / '), (B $kept), ($b.Items -join ' / '))
+    $ok2 = $kept -and -not (($b.Items -join ' ') -like '*git458.example*') -and ($b.Fit -like 'fits=1 *')
+    Emit 'G3-R2-2' (V ($ok1 -and $ok2)) ("adopt: the page names the per-computer file={0}, new files {1}, old file gone={2}, page rows '{3}', the file's line shown whole: {6} || foreign: old file kept byte for byte={4}, page rows '{5}', the file's line: {7}" -f (B $named), $newFiles.Count, (B $oldGone1), ($a.Items -join ' / '), (B $kept), ($b.Items -join ' / '), $a.Fit, $b.Fit)
 }
 
 # ---- G5 ---------------------------------------------------------------------------------------------
@@ -1797,7 +1868,7 @@ function Row-R4-V3-1 {
     $v1d = New-PlainRepo 'rv31' @{ origin = (SshUrl) }
     [void](G $v1d @('config', 'core.sshCommand', 'ssh'))
     $v1hash = Get-Sha256 $AskpassFile
-    $v1back = 'not moved'; $v1fin = ''
+    $v1back = 'not moved'; $v1fin = ''; $v1wBad = 'not reached'
     try {
         Rename-Item -LiteralPath $AskpassFile -NewName (Split-Path $AskpassAside -Leaf) -ErrorAction Stop
         $v1p = Open-Program $v1d @{ CredentialMode = 0 }
@@ -1832,6 +1903,8 @@ function Row-R4-V3-1 {
         Fetch $v1p.Frame
         $v1w = Wait-SignIn $v1p.Id 25
         $v1qt = if ($v1w -ne [IntPtr]::Zero) { "[{0}] {1}" -f [Drv098f]::Txt($v1w), (AllText $v1w) } else { '<no question>' }
+        # review round 6 (2): the server's keyboard-interactive question names no server - natural wording
+        $v1wBad = if ($v1w -ne [IntPtr]::Zero) { QWordingBad ([Drv098f]::Txt($v1w)) (AllText $v1w) } else { 'no question' }
         if ($v1w -ne [IntPtr]::Zero) { Post-Cmd $v1w 2 }
         [void](Wait-Until { foreach ($v1h in @(SignInWins $v1p.Id)) { Post-Cmd $v1h 2 }; -not (Busy $v1p.Frame) } 30 200)
         Idle $v1p.Frame 20
@@ -1840,8 +1913,8 @@ function Row-R4-V3-1 {
         [void](Close-Program $v1p)
     }
     finally { $v1fin = Askpass-Back }
-    $v1ok = $v1q1.Count -eq 0 -and $v1c1 -eq 0 -and $v1e1 -eq 0 -and $v1said -like '*tcgitaskpass.exe is missing*' -and $v1back -eq 'renamed back' -and $v1same -and $v1w -ne [IntPtr]::Zero
-    Emit 'R4-V3-1' (V $v1ok) ("without tcgitaskpass.exe: questions {0}; server connections {1}, empty passwords {2}; 'tcgitaskpass.exe is missing' said={3} ({4}; band kind {5}): {6}; {7} || tcgitaskpass.exe {8} (SHA-256 the same={9}; at the row's end: {10}); the next fetch's question: {11}; server connections {12}, empty passwords {13}" -f $v1q1.Count, $v1c1, $v1e1, (B ($v1said -like '*tcgitaskpass.exe is missing*')), $v1src, $v1kind, (Tail $v1said 900), $v1shot1, $v1back, (B $v1same), $v1fin, $v1qt, $v1c3, $v1e3)
+    $v1ok = $v1q1.Count -eq 0 -and $v1c1 -eq 0 -and $v1e1 -eq 0 -and $v1said -like '*tcgitaskpass.exe is missing*' -and $v1back -eq 'renamed back' -and $v1same -and $v1w -ne [IntPtr]::Zero -and $v1wBad -eq ''
+    Emit 'R4-V3-1' (V $v1ok) ("without tcgitaskpass.exe: questions {0}; server connections {1}, empty passwords {2}; 'tcgitaskpass.exe is missing' said={3} ({4}; band kind {5}): {6}; {7} || tcgitaskpass.exe {8} (SHA-256 the same={9}; at the row's end: {10}); the next fetch's question: {11} (wording natural={14}); server connections {12}, empty passwords {13}" -f $v1q1.Count, $v1c1, $v1e1, (B ($v1said -like '*tcgitaskpass.exe is missing*')), $v1src, $v1kind, (Tail $v1said 900), $v1shot1, $v1back, (B $v1same), $v1fin, $v1qt, $v1c3, $v1e3, $(if ($v1wBad) { "no: $v1wBad" } else { 'yes' }))
 }
 
 # the sleep.exe processes started since $Since (the merge tool of R4-V3-3) with their parent chains
