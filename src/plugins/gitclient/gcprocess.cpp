@@ -938,52 +938,16 @@ int GcTestCountLive(const unsigned char* masked, size_t n, unsigned char key)
 }
 #endif
 
-// 458 review round 1 (N6): what the command log keeps of a "git config" read - a listing (--list,
-// --get-regexp, --get-urlmatch) with the value of every key that may hold a secret replaced
-// (SalGitRedactConfigOutput: an inline helper's password, an Authorization header), and nothing of a
-// --get / --get-all of such a key. The pull's "config -z --list" logged an inline helper's password
+// 458 review round 1 (N6): what the command log keeps of a "git config" read - review round 10 (N4): the
+// pure SalGitConfigLogOutput (the classic options and Git 2.46's "config list" / "config get")
 static std::string GcConfigLogOut(const CGcRun& run, const std::string& out)
 {
     if (run.Args.empty() || run.Args[0] != L"config" || out.empty())
         return out;
-    bool z = false, list = false, secretKey = false;
-    std::string key;
-    for (size_t i = 1; i < run.Args.size(); i++)
-    {
-        const std::wstring& a = run.Args[i];
-        if (a == L"-z" || a == L"--null")
-            z = true;
-        else if (a == L"--list" || a == L"-l" || a == L"--get-regexp" || a == L"--get-urlmatch")
-            list = true;
-        else if (a == L"--file" || a == L"-f" || a == L"--blob" || a == L"--type" || a == L"--default" || a == L"--comment")
-            i++; // (the option's value is no key)
-        else if (!a.empty() && a[0] != L'-')
-        {
-            if (key.empty())
-                key = GcU8(a); // (a key named on the command line: its value is the output)
-            if (SalGitConfigKeyMayHoldSecret(GcU8(a)))
-                secretKey = true;
-        }
-    }
-    if (list)
-        return SalGitRedactConfigOutput(out, z);
-    if (secretKey)
-        return "***";
-    // review round 4 (V3-2): each value of a --get / --get-all as a listing's (a secret value under any key,
-    // a proxy's user-info)
-    std::string r;
-    size_t p = 0;
-    while (p < out.size())
-    {
-        size_t e = out.find_first_of(std::string("\n\0", 2), p);
-        size_t stop = e == std::string::npos ? out.size() : e;
-        r += SalGitRedactConfigValue(key, std::string_view(out).substr(p, stop - p));
-        if (e == std::string::npos)
-            break;
-        r += out[e];
-        p = e + 1;
-    }
-    return r;
+    std::vector<std::string> args;
+    for (auto& x : run.Args)
+        args.push_back(GcU8(x));
+    return SalGitConfigLogOutput(args, out);
 }
 
 static CGcResult GcRunRaw(const CGcRun& run)

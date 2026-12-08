@@ -659,8 +659,11 @@ static void TestGitConfigLog458R1()
     // --list and --get-regexp without -z
     CHECK(SalGitRedactConfigOutput("core.bare=false\ncredential.helper=!f() { echo password=S3CRET; }; f\npull.rebase=true\n", false) ==
           "core.bare=false\ncredential.helper=***\npull.rebase=true\n");
-    CHECK(SalGitRedactConfigOutput("credential.helper !f() { echo password=S3CRET; }; f\r\nremote.origin.url https://h/x\r\n", false) ==
+    // (review round 10: the "key value" form named - after a hidden value an entry with an unknown separator needs '=')
+    CHECK(SalGitRedactConfigOutput("credential.helper !f() { echo password=S3CRET; }; f\r\nremote.origin.url https://h/x\r\n", false, ' ') ==
           "credential.helper ***\r\nremote.origin.url https://h/x\r\n");
+    CHECK(SalGitRedactConfigOutput("credential.helper !f() { echo password=S3CRET; }; f\r\nremote.origin.url https://h/x\r\n", false) ==
+          "credential.helper ***\r\n***\r\n");
     CHECK(SalGitRedactConfigOutput("", true).empty() && SalGitRedactConfigOutput("x", false) == "x");
     CHECK(SalGitRedact(SalGitRedactConfigOutput(z, true)).find("S3CRET") == std::string::npos);
     CHECK(SalGitRedact(z).find("S3CRET") != std::string::npos); // (SalGitRedact alone keeps it: the 455 log)
@@ -704,7 +707,8 @@ static void TestGit458R2()
     CHECK(!SalGitConfigKeyMayHoldSecret("foo.path"));
     CHECK(!SalGitConfigKeyMayHoldSecret("core.compat"));
     CHECK(!SalGitConfigKeyMayHoldSecret("pat.name"));
-    CHECK(!SalGitConfigKeyMayHoldSecret("user.signingkey"));
+    // (review round 10, N1: a last part ending in "key" is hidden - a signing key's id too, harmless)
+    CHECK(SalGitConfigKeyMayHoldSecret("user.signingkey"));
     std::string k = std::string("foo.apikey\nSECRET10") + '\0' + "azure.pat\nSECRET12" + '\0' + "core.bare\nfalse" + '\0';
     CHECK(SalGitRedactConfigOutput(k, true) == std::string("foo.apikey\n***") + '\0' + "azure.pat\n***" + '\0' + "core.bare\nfalse" + '\0');
 
@@ -1103,7 +1107,7 @@ static void TestGit458R9()
     // controls: ordinary keys stay readable (a name, a bool, an address without user-info, a path, a tool's name)
     const char* plainKeys[] = {"user.name", "core.autocrlf", "remote.origin.url", "branch.main.merge", "init.defaultBranch",
                                "include.path", "includeIf.gitdir:~/w/.path", "url.https://h/.insteadOf", "merge.tool",
-                               "mergetool.bc.path", "color.pager", "filter.lfs.required", "core.hooksPath", "diff.tool",
+                               "mergetool.bc.trustExitCode", "color.pager", "filter.lfs.required", "core.hooksPath", "diff.tool",
                                "remote.origin.fetch", "pull.rebase", "core.fsmonitorHookVersion", "gpg.format"};
     for (const char* k : plainKeys)
     {
@@ -1120,8 +1124,11 @@ static void TestGit458R9()
                         "init.defaultbranch=main\nalias.x=***\n");
     // the line form: a hidden value that goes on over more lines is hidden on each of them, up to the next key
     CHECK(log("alias.x=!f() {\ndocker login -u bob -p SEKRET; }; f\nuser.name=a\n", false) == "alias.x=***\n***\nuser.name=a\n");
-    CHECK(log("alias.x !f() {\r\ntool --pat SEKRET\r\n}; f\r\ncore.bare false\r\n", false) == "alias.x ***\r\n***\r\n***\r\ncore.bare false\r\n");
-    CHECK(log("alias.x=!f() {\n\nx SEKRET\nremote.origin.url=https://h/x\n", false) == "alias.x=***\n\n***\nremote.origin.url=https://h/x\n");
+    // (review round 10: the "key value" form named - after a hidden value an entry with an unknown separator needs '=')
+    CHECK(SalGitLogExcerpt(SalGitRedactConfigOutput("alias.x !f() {\r\ntool --pat SEKRET\r\n}; f\r\ncore.bare false\r\n", false, ' '),
+                           16 * 1024) == "alias.x ***\r\n***\r\n***\r\ncore.bare false\r\n");
+    // (review round 10: the value's '{' closed - an unclosed one hides the rest of the listing)
+    CHECK(log("alias.x=!f() {\n\nx SEKRET; }\nremote.origin.url=https://h/x\n", false) == "alias.x=***\n\n***\nremote.origin.url=https://h/x\n");
     CHECK(log("global\tfile:C:/u/.gitconfig\talias.x=S1\nglobal\tfile:C:/u/.gitconfig\tuser.name=a\n", false) ==
           "global\tfile:C:/u/.gitconfig\talias.x=***\nglobal\tfile:C:/u/.gitconfig\tuser.name=a\n");
     // (a line after a readable value stays as it is)
@@ -1163,6 +1170,207 @@ static void TestGit458R9()
         CHECK(SalGitRedactConfigArgs(v) == v);
 }
 
+// 458 review round 10: the keys whose value Git runs (the whole list of Git 2.51.1's key list and
+// documentation, fix-log Round 10), the secret names' variants (N1), the line form's continuation of a hidden
+// value (N2), the command line forms (N3), the config read forms of Git 2.46 (N4)
+static void TestGit458R10()
+{
+    auto none = [](const std::string& s, const char* secret)
+    { return s.find(secret) == std::string::npos; };
+    std::string z(1, '\0');
+    auto bothHidden = [&](const char* key, const char* value)
+    {
+        CHECK(SalGitRedactConfigOutput(std::string(key) + "\n" + value + z, true) == std::string(key) + "\n***" + z);
+        CHECK(SalGitRedactConfigOutput(std::string(key) + "=" + value + "\n", false) == std::string(key) + "=***\n");
+        CHECK(SalGitRedactConfigOutput(std::string(key) + "=" + value + "\n", false, '=') == std::string(key) + "=***\n");
+        CHECK(SalGitRedactConfigOutput(std::string(key) + " " + value + "\n", false, ' ') == std::string(key) + " ***\n");
+        CHECK(SalGitRedactConfigValue(key, value) == "***");
+    };
+    // 1: every key whose value Git runs - one row each (fix-log Round 10 maps each to its rule)
+    const char* commandKeys[] = {
+        "alias.x", "browser.ff.cmd", "browser.ff.path", "core.alternateRefsCommand", "core.askPass", "core.editor",
+        "core.fsmonitor", "core.gitProxy", "core.pager", "core.sshCommand", "credential.helper", "credential.https://h.helper",
+        "diff.external", "diff.pdf.command", "diff.pdf.textconv", "difftool.bc.cmd", "difftool.bc.path", "filter.lfs.clean",
+        "filter.lfs.smudge", "filter.lfs.process", "gc.recentObjectsHook", "gpg.program", "gpg.ssh.program", "gpg.x509.program",
+        "gpg.openpgp.program", "gpg.ssh.defaultKeyCommand", "guitool.x.cmd", "hook.lint.command", "imap.tunnel", "instaweb.httpd",
+        "interactive.diffFilter", "man.w3m.cmd", "man.w3m.path", "merge.ours.driver", "mergetool.bc.cmd", "mergetool.bc.path",
+        "pager.log", "remote.origin.receivepack", "remote.origin.uploadpack", "remote.origin.vcs", "sendemail.sendmailCmd",
+        "sendemail.toCmd", "sendemail.ccCmd", "sendemail.headerCmd", "sendemail.smtpServer", "sendemail.smtpServerOption",
+        "sendemail.work.smtpServer", "sendemail.work.toCmd", "sequence.editor", "submodule.lib.update", "tar.tgz.command",
+        "trailer.sign.command", "trailer.sign.cmd", "uploadpack.packObjectsHook", "svn.authorsProg",
+        "svn-remote.svn.authorsProg", "lfs.customtransfer.x.path", "lfs.customtransfer.x.args", "lfs.extension.x.clean",
+        "lfs.extension.x.smudge"};
+    for (const char* k : commandKeys)
+    {
+        CHECK(SalGitConfigKeyMayHoldSecret(k));
+        bothHidden(k, "tool -x SEKC");
+    }
+    for (const char* k : {"submodule.lib.update", "imap.tunnel", "instaweb.httpd", "sendemail.smtpServer", "sendemail.smtpServerOption",
+                          "browser.ff.path", "difftool.bc.path", "mergetool.bc.path", "man.w3m.path", "lfs.customtransfer.x.path",
+                          "svn.authorsProg", "IMAP.Tunnel", "Submodule.Lib.Update"})
+        CHECK(SalGitConfigKeyHoldsCommand(k)); // (the keys this round adds)
+    // 2: secret names - "key", "auth", "credential(s)", "cookie(s)", "session", the '-' / '_' forms, any case
+    const char* secretKeys[] = {"openai.key", "foo.KEY", "foo.accessKey", "foo.access-key", "foo.access_key", "foo.secretKey",
+                                "foo.apiKey", "foo.api-key", "foo.api_key", "foo.privateKey", "foo.private-key", "foo.clientSecret",
+                                "foo.client-secret", "foo.client_secret", "foo.auth", "foo.basicAuth", "foo.oauth",
+                                "foo.credentials", "foo.credential", "foo.password", "foo.pass", "foo.pwd", "foo.passphrase",
+                                "foo.cookie", "foo.cookies", "foo.session", "foo.sessionId", "foo.session-id", "foo.token",
+                                "foo.accessToken", "foo.authorization", "foo.bearer", "user.signingKey", "sendemail.smtpPass",
+                                "sendemail.smtpAuth", "x.https://h/.key"};
+    for (const char* k : secretKeys)
+    {
+        CHECK(SalGitConfigKeyMayHoldSecret(k));
+        bothHidden(k, "SEKS");
+    }
+    // controls: readable keys (a name, an address, a bool, a path Git reads, a tool's name, a cookie file)
+    const char* plain[][2] = {{"user.name", "Alice Example"}, {"user.email", "alice@example.com"}, {"core.autocrlf", "true"}, {"remote.origin.url", "https://h/x.git"}, {"branch.main.merge", "refs/heads/main"}, {"init.defaultBranch", "main"}, {"http.sslVerify", "true"}, {"include.path", "a.inc"}, {"includeIf.gitdir:~/w/.path", "w.inc"}, {"core.hooksPath", ".githooks"}, {"merge.tool", "bc"}, {"diff.tool", "bc"}, {"man.viewer", "w3m"}, {"web.browser", "firefox"}, {"instaweb.browser", "firefox"}, {"color.pager", "true"}, {"http.cookieFile", "c.txt"}, {"http.minSessions", "1"}, {"gpg.format", "ssh"}, {"ssh.variant", "plink"}, {"core.fsmonitorHookVersion", "2"}, {"sendemail.smtpServerPort", "587"}, {"sendemail.smtpUser", "alice"}, {"submodule.lib.url", "https://h/lib.git"}, {"diff.patience", "true"}, {"merge.ours.name", "keep ours"}, {"core.keyword", "x"}};
+    for (auto& p : plain)
+    {
+        CHECK(!SalGitConfigKeyMayHoldSecret(p[0]));
+        CHECK(SalGitRedactConfigValue(p[0], p[1]) == p[1]);
+        std::string l = std::string(p[0]) + "=" + p[1] + "\n";
+        CHECK(SalGitRedactConfigOutput(l, false, '=') == l);
+    }
+    CHECK(SalGitRedactConfigValue("remote.origin.url", "https://bob:SEKU@h/x") == "https://bob:SEKU@h/x"); // (SalGitRedact's)
+    CHECK(none(SalGitRedact(SalGitRedactConfigOutput("remote.origin.url=https://bob:SEKU@h/x\n", false, '=')), "SEKU"));
+
+    // 3: the line form - a hidden value goes on while its shell text is open, the next entry needs the separator
+    auto line = [](const std::string& out, char sep)
+    { return SalGitRedactConfigOutput(out, false, sep); };
+    CHECK(line("alias.x=!f() {\nfoo.bar -u bob -p S\n}; f\nuser.name=Alice\n", 0) == "alias.x=***\n***\n***\nuser.name=Alice\n");
+    CHECK(line("alias.x=!f() {\nfoo.bar=-p S\n}; f\nuser.name=Alice\n", '=') == "alias.x=***\n***\n***\nuser.name=Alice\n");
+    CHECK(line("alias.x=!sh -c 'echo\nfoo.bar=-p S'\nuser.name=Alice\n", '=') == "alias.x=***\n***\nuser.name=Alice\n");
+    CHECK(line("alias.x=!sh -c \"echo \\\" \nfoo.bar=-p S\"\nuser.name=Alice\n", '=') == "alias.x=***\n***\nuser.name=Alice\n");
+    CHECK(line("alias.x=!tool \\\nfoo.bar=-p S\nuser.name=Alice\n", '=') == "alias.x=***\n***\nuser.name=Alice\n");
+    CHECK(line("alias.x=!echo a # it's\nuser.name=Alice\n", '=') == "alias.x=***\nuser.name=Alice\n"); // (a comment)
+    CHECK(line("alias.x=!echo a\nfoo.bar -u bob -p S\nuser.name=Alice\n", '=') == "alias.x=***\n***\nuser.name=Alice\n");
+    CHECK(line("alias.x=!echo a\nfoo.bar -u bob -p S\nuser.name=Alice\n", 0) == "alias.x=***\n***\nuser.name=Alice\n");
+    CHECK(line("alias.x !f() {\nfoo.bar -p S\n}; f\nuser.name Alice\n", ' ') == "alias.x ***\n***\n***\nuser.name Alice\n");
+    CHECK(line("alias.x !echo a\nuser.name Alice\n", ' ') == "alias.x ***\nuser.name Alice\n");
+    CHECK(line("alias.x=!f() {\r\nfoo.bar=S\r\n}; f\r\nuser.name=Alice\r\n", '=') == "alias.x=***\r\n***\r\n***\r\nuser.name=Alice\r\n");
+    // (the safe side: an odd quote in a hidden value hides the rest of the listing; the limit: a closed value's next
+    // line that looks like an entry is read as one)
+    CHECK(line("foo.password=pa'ss\nuser.name=Alice\n", '=') == "foo.password=***\n***\n");
+    CHECK(line("alias.x=!echo a\nfoo.bar=b\n", '=') == "alias.x=***\nfoo.bar=b\n");
+    // (a subsection that holds the separator: the key that holds a command or a secret ends at a later one)
+    CHECK(line("diff.my drv.textconv=cmd -p S\nuser.name=Alice\n", '=') == "diff.my drv.textconv=***\nuser.name=Alice\n");
+    CHECK(line("diff.my drv.textconv cmd -p S\nuser.name Alice\n", ' ') == "diff.my drv.textconv ***\nuser.name Alice\n");
+    CHECK(line("filter.a=b.process=cmd -p S\n", '=') == "filter.a=b.process=***\n");
+    CHECK(line("diff.my drv.binary=true\n", '=') == "diff.my drv.binary=true\n");
+    CHECK(line("user.name=John Doe.token x\n", '=') == "user.name=John Doe.token x\n");
+    CHECK(line("local\tfile:.git/config\tdiff.my drv.textconv=cmd S\n", '=') == "local\tfile:.git/config\tdiff.my drv.textconv=***\n");
+
+    // 4: command lines
+    using V = std::vector<std::string>;
+    CHECK(SalGitRedactConfigArgs(V{"clone", "-c", "alias.x=!docker login -p S", "u"}) == V({"clone", "-c", "alias.x=***", "u"}));
+    CHECK(SalGitRedactConfigArgs(V{"clone", "--config", "core.sshCommand=plink -i S", "u"}) ==
+          V({"clone", "--config", "core.sshCommand=***", "u"}));
+    CHECK(SalGitRedactConfigArgs(V{"clone", "--config=alias.x=!t S", "u"}) == V({"clone", "--config=alias.x=***", "u"}));
+    CHECK(SalGitRedactConfigArgs(V{"clone", "-calias.x=!t S", "u"}) == V({"clone", "-calias.x=***", "u"}));
+    CHECK(SalGitRedactConfigArgs(V{"clone", "--progress", "-c", "foo.key=S", "--", "u", "d"}) ==
+          V({"clone", "--progress", "-c", "foo.key=***", "--", "u", "d"}));
+    CHECK(SalGitRedactConfigArgs(V{"-cimap.pass=S", "fetch"}) == V({"-cimap.pass=***", "fetch"}));
+    CHECK(SalGitRedactConfigArgs(V{"-c", "alias.x=S", "clone", "-c", "core.editor=S", "u"}) ==
+          V({"-c", "alias.x=***", "clone", "-c", "core.editor=***", "u"}));
+    CHECK(SalGitRedactConfigArgs(V{"clone", "--upload-pack", "t S", "u"}) == V({"clone", "--upload-pack", "***", "u"}));
+    CHECK(SalGitRedactConfigArgs(V{"clone", "--upload-pack=t S", "u"}) == V({"clone", "--upload-pack=***", "u"}));
+    CHECK(SalGitRedactConfigArgs(V{"clone", "-u", "t S", "u"}) == V({"clone", "-u", "***", "u"}));
+    CHECK(SalGitRedactConfigArgs(V{"fetch", "--upload-pack=t S", "o"}) == V({"fetch", "--upload-pack=***", "o"}));
+    CHECK(SalGitRedactConfigArgs(V{"ls-remote", "--upload-pack", "t S", "o"}) == V({"ls-remote", "--upload-pack", "***", "o"}));
+    CHECK(SalGitRedactConfigArgs(V{"push", "--receive-pack=t S", "o"}) == V({"push", "--receive-pack=***", "o"}));
+    CHECK(SalGitRedactConfigArgs(V{"push", "--exec", "t S", "o"}) == V({"push", "--exec", "***", "o"}));
+    CHECK(SalGitRedactConfigArgs(V{"archive", "--exec=t S", "HEAD"}) == V({"archive", "--exec=***", "HEAD"}));
+    CHECK(SalGitRedactConfigArgs(V{"rebase", "-x", "make S", "main"}) == V({"rebase", "-x", "***", "main"}));
+    CHECK(SalGitRedactConfigArgs(V{"rebase", "--exec=make S"}) == V({"rebase", "--exec=***"}));
+    CHECK(SalGitRedactConfigArgs(V{"rebase", "-xmake S"}) == V({"rebase", "-x***"}));
+    CHECK(SalGitRedactConfigArgs(V{"difftool", "-x", "t S"}) == V({"difftool", "-x", "***"}));
+    CHECK(SalGitRedactConfigArgs(V{"difftool", "--extcmd=t S"}) == V({"difftool", "--extcmd=***"}));
+    CHECK(SalGitRedactConfigArgs(V{"filter-branch", "--tree-filter", "rm S", "HEAD"}) ==
+          V({"filter-branch", "--tree-filter", "***", "HEAD"}));
+    CHECK(SalGitRedactConfigArgs(V{"submodule", "foreach", "docker login -p S"}) == V({"submodule", "foreach", "***"}));
+    CHECK(SalGitRedactConfigArgs(V{"submodule", "--quiet", "foreach", "--recursive", "echo", "S"}) ==
+          V({"submodule", "--quiet", "foreach", "--recursive", "***", "***"}));
+    CHECK(SalGitRedactConfigArgs(V{"bisect", "run", "sh", "-c", "S"}) == V({"bisect", "run", "***", "***", "***"}));
+    V keep[] = {{"clone", "--progress", "--", "https://h/x.git", "C:/w/x"},
+                {"clone", "-c", "core.autocrlf=true", "u"},
+                {"--config-env", "core.sshCommand=GIT_SSH_X", "fetch"},
+                {"--config-env=core.sshCommand=GIT_SSH_X", "fetch"},
+                {"fetch", "-u", "origin"},
+                {"fetch", "--all", "--quiet"},
+                {"rebase", "--continue"},
+                {"rebase", "-i", "main"},
+                {"submodule", "update", "--init", "--recursive"},
+                {"bisect", "start"},
+                {"switch", "-c", "alias.x=y"},
+                {"log", "-x", "--format=%H"},
+                {"push", "--", "--exec"},
+                {}};
+    for (const V& v : keep)
+        CHECK(SalGitRedactConfigArgs(v) == v);
+    CHECK(SalGitOptionTakesCommand("filter-branch", "--index-filter") && SalGitOptionTakesCommand("filter-branch", "--msg-filter"));
+    CHECK(!SalGitOptionTakesCommand("filter-branch", "--prune-empty") && !SalGitOptionTakesCommand("log", "-x") &&
+          !SalGitOptionTakesCommand("fetch", "-u") && !SalGitOptionTakesCommand("rev-list", "--filter"));
+    CHECK(SalGitCommandIndex(V{"-c", "a=b", "-C", "d", "--no-pager", "config"}) == 5);
+    CHECK(SalGitCommandIndex(V{"--config-env", "a=B", "--git-dir=x", "fetch"}) == 3 && SalGitCommandIndex(V{}) == 0);
+
+    // 5: the config read forms - the classic options and Git 2.46's subcommands
+    auto cls = [](V a)
+    { return SalGitClassifyConfigArgs(a); };
+    SalGitConfigRead c = cls({"config", "list"});
+    CHECK(c.Config && c.Listing == '=' && !c.Z && !c.NamesOnly && !c.UnknownKeys && c.Key.empty());
+    c = cls({"config", "--list"});
+    CHECK(c.Listing == '=' && cls({"config", "-l", "-z"}).Listing == '=' && cls({"config", "-l", "-z"}).Z);
+    c = cls({"config", "list", "--show-origin", "--show-scope", "-z", "--includes"});
+    CHECK(c.Listing == '=' && c.Z);
+    CHECK(cls({"config", "list", "--name-only"}).NamesOnly && cls({"config", "--get-regexp", "--name-only", "^a"}).NamesOnly);
+    c = cls({"config", "--get-regexp", "^alias\\."});
+    CHECK(c.Listing == ' ' && c.Key == "^alias\\.");
+    c = cls({"config", "get", "--regexp", "^alias\\."});
+    CHECK(c.Listing == 0 && c.UnknownKeys);
+    c = cls({"config", "get", "--all", "--regexp", "--show-names", "^alias\\."});
+    CHECK(c.Listing == ' ' && !c.UnknownKeys);
+    c = cls({"config", "get", "--show-names", "user.name"});
+    CHECK(c.Listing == ' ' && c.Key == "user.name");
+    c = cls({"config", "get", "--all", "user.name"});
+    CHECK(c.Listing == 0 && !c.UnknownKeys && c.Key == "user.name" && !c.SecretKey);
+    c = cls({"config", "get", "alias.x"});
+    CHECK(c.Listing == 0 && c.Key == "alias.x" && c.SecretKey);
+    CHECK(cls({"config", "get", "--url=https://h/x", "http"}).Listing == ' ');
+    CHECK(cls({"config", "get", "--url", "https://h/x", "http"}).Listing == ' ');
+    c = cls({"config", "get", "--url=https://h/x", "http.extraheader"});
+    CHECK(c.Listing == 0 && c.SecretKey);
+    CHECK(cls({"config", "--get-urlmatch", "http", "https://h/x"}).Listing == ' ');
+    CHECK(cls({"config", "--get-urlmatch", "http.sslverify", "https://h/x"}).Listing == 0);
+    c = cls({"config", "--type=bool", "--get", "mergetool.keepTemporaries"});
+    CHECK(c.Listing == 0 && c.Key == "mergetool.keepTemporaries" && !c.SecretKey);
+    c = cls({"config", "--file", "list", "--get", "user.name"});
+    CHECK(c.Listing == 0 && c.Key == "user.name"); // (an option's value is no subcommand)
+    c = cls({"config", "--get-all", "--end-of-options", "remote.origin.fetch"});
+    CHECK(c.Key == "remote.origin.fetch" && c.Listing == 0);
+    CHECK(cls({"-c", "a=b", "config", "list"}).Listing == '=' && !cls({"fetch", "--all"}).Config && !cls({}).Config);
+    // ... and what the log keeps of each
+    auto log = [](V a, const std::string& out)
+    { return SalGitConfigLogOutput(a, out); };
+    std::string list = "user.name=Alice\nalias.x=!docker login -p S\n";
+    CHECK(log({"config", "list"}, list) == "user.name=Alice\nalias.x=***\n");
+    CHECK(log({"config", "--list"}, list) == "user.name=Alice\nalias.x=***\n");
+    CHECK(log({"config", "list", "-z"}, "user.name\nAlice" + z + "alias.x\n!t S" + z) == "user.name\nAlice" + z + "alias.x\n***" + z);
+    CHECK(log({"config", "list", "--show-origin"}, "file:c\tuser.name=Alice\nfile:c\talias.x=!t S\n") ==
+          "file:c\tuser.name=Alice\nfile:c\talias.x=***\n");
+    CHECK(log({"config", "get", "--regexp", "^alias\\."}, "!t S\n\nlog\n") == "***\n\n***\n");
+    CHECK(log({"config", "get", "--regexp", "--show-names", "^alias\\."}, "alias.x !t S\n") == "alias.x ***\n");
+    CHECK(log({"config", "get", "--all", "openai.key"}, "S\n") == "***");
+    CHECK(log({"config", "get", "user.name"}, "Alice\n") == "Alice\n");
+    CHECK(log({"config", "--get", "user.name"}, "Alice\n") == "Alice\n");
+    CHECK(log({"config", "get", "--url=https://h/x", "http"}, "http.extraheader Authorization: Basic S\nhttp.sslverify true\n") ==
+          "http.extraheader ***\nhttp.sslverify true\n");
+    CHECK(log({"config", "--get-urlmatch", "foo", "https://h/x"}, "foo.key S\nfoo.name bob\n") == "foo.key ***\nfoo.name bob\n");
+    CHECK(log({"config", "--get-urlmatch", "foo.key", "https://h/x"}, "S\n") == "***");
+    CHECK(log({"config", "list", "--name-only"}, "user.name\nalias.x\n") == "user.name\nalias.x\n");
+    CHECK(log({"config", "--get", "http.proxy"}, "bob:S@proxy:8080\n") == "***@proxy:8080\n");
+    CHECK(log({"fetch"}, "x S") == "x S" && log({"config", "list"}, "") == "");
+}
+
 static void TestGit458()
 {
     TestGit458R4();
@@ -1170,6 +1378,7 @@ static void TestGit458()
     TestGit458R6();
     TestGit458R8();
     TestGit458R9();
+    TestGit458R10();
     TestGit458R2();
     TestGitConfigLog458R1();
     TestGitPartialCase458R1();

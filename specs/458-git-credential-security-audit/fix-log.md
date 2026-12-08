@@ -1405,3 +1405,146 @@ encoding guard TOTAL 0; clang-format clean on `salgitrules.h`, `salgitparse.h`, 
   (`build_r1`): BUILD SUCCEEDED; saltests 648,929 checks, 0 failed (round 8: 648,541); encoding guard TOTAL 0;
   clang-format clean on `salgitparse.h`, `gcprocess.cpp`, `git458_tests.inc`, `probe/r9/h.cpp`. No new or changed
   string ids.
+
+### Round 10 (review round 9 findings)
+
+Fix agent of round 10 (the maintainer's rule for this run: every Git Client finding is fixed, whatever its severity).
+Builds into `build_r1`; no hidden-desktop probe, no `tandemcommander.exe` started; `probe/probe458/` untouched.
+"Before" = HEAD `2bfdbdf5` (its headers for the harnesses; the plug-in of the round 9 tree, scratch `impl/R9/after`,
+for the fixture - `src/` is unchanged between them), "after" = the fixed tree (`build_r1` 15:08). Harnesses and
+results: `probe/r10/` (`m.cpp` = the reviewer's harness unchanged, `h.cpp`, `fixture.sh`, `results.log`).
+
+- **SHOULD 1** (sev 2, command keys the list missed): `SalGitConfigKeyHoldsCommand` now also hides `imap.tunnel`,
+  `instaweb.httpd` (last part `tunnel` / `httpd`), `submodule.<name>.update` (its `!command` form; `checkout` /
+  `rebase` / `merge` / `none` hidden too), `sendemail[.<identity>].smtpServer` and `.smtpServerOption` (decided
+  hidden: a path there is a sendmail program, the options are its arguments), a tool's program path
+  (`browser` / `difftool` / `mergetool` / `man .<tool>.path`, `lfs.customtransfer.<name>.path`) and git-svn's
+  `svn.authorsProg` / `svn-remote.<name>.authorsProg` (a last part ending in `prog`). Round 9's control
+  `mergetool.bc.path` is hidden now (changed to `mergetool.bc.trustExitCode` in `TestGit458R9`, commented).
+  The completeness check, systematic: Git 2.51.1's key list (`git help --config` with `GIT_CONFIG_NOSYSTEM=1`,
+  969 keys - scratch `impl/R10/keys.txt`) filtered for names of commands / programs / paths / tools, and every
+  configuration variable of the installed documentation (`share/doc/git-doc/*.html`, scratch `scanall.py`: 180
+  variables whose description says command / program / shell / executed / run / invoke / script / daemon /
+  tunnel - `scanall.txt`), each read. The keys whose value Git runs, each with the rule part that hides it:
+
+  | Key (as Git documents it) | What Git runs | Rule part |
+  |---|---|---|
+  | `alias.*` | a Git command or, with `!`, a shell command | section `alias` |
+  | `pager.<cmd>`, `core.pager` | the pager | section `pager`; exact `core.pager` |
+  | `core.editor`, `sequence.editor` | the editor | last `editor` |
+  | `core.askPass` | the askpass program | last `askpass` |
+  | `core.sshCommand`, `core.alternateRefsCommand`, `gpg.ssh.defaultKeyCommand`, `diff.<driver>.command`, `trailer.<keyAlias>.command`, `tar.<format>.command`, `hook.<name>.command` | a shell command | last ends `command` |
+  | `browser.<tool>.cmd`, `difftool.<tool>.cmd`, `mergetool.<tool>.cmd`, `man.<tool>.cmd`, `guitool.<name>.cmd`, `trailer.<keyAlias>.cmd`, `sendemail[.<identity>].sendmailCmd` / `toCmd` / `ccCmd` / `headerCmd` | a shell command | last ends `cmd` |
+  | `gpg.program`, `gpg.<format>.program` | the signing program | last ends `program` |
+  | `gc.recentObjectsHook`, `uploadpack.packObjectsHook` | a hook command | last ends `hook` |
+  | `svn.authorsProg`, `svn-remote.<name>.authorsProg` | git-svn's authors program | last ends `prog` (new) |
+  | `core.gitProxy`, `core.fsmonitor`, `diff.external` | a proxy command, the fsmonitor hook, the diff program | exact key |
+  | `credential.helper`, `credential.<url>.helper` | a helper / a shell command | `credential.*` (and last `helper`) |
+  | `diff.<driver>.textconv` | a filter command | last `textconv` |
+  | `merge.<driver>.driver` | the merge driver | last `driver` |
+  | `filter.<driver>.clean` / `smudge` / `process`, `lfs.extension.<name>.clean` / `smudge` | a filter command | section `filter` / `lfs` + last |
+  | `interactive.diffFilter` | a filter command | last `difffilter` |
+  | `remote.<name>.receivepack` / `uploadpack` / `vcs` | a program on the remote side / `git-remote-<vcs>` | last part |
+  | `lfs.customtransfer.<name>.args` | the transfer agent's arguments | last `args` |
+  | `imap.tunnel` | the tunnel command | last `tunnel` (new) |
+  | `instaweb.httpd` | the HTTP daemon command line | last `httpd` (new) |
+  | `submodule.<name>.update` | `!command` | section `submodule` + last `update` (new) |
+  | `sendemail[.<identity>].smtpServer`, `.smtpServerOption` | a sendmail program when a path, its options | section `sendemail` + last (new) |
+  | `browser.<tool>.path`, `difftool.<tool>.path`, `mergetool.<tool>.path`, `man.<tool>.path`, `lfs.customtransfer.<name>.path` | the tool's program | section + last `path`, 3 parts (new) |
+
+  Read, decided readable (their value names a file Git reads, a folder, or a known tool whose program the keys
+  above hold): `include.path`, `includeIf.<condition>.path`, `core.hooksPath` (a folder; the hooks in it are files,
+  the value runs nothing itself), `merge.tool` / `merge.guitool` / `diff.tool` / `diff.guitool`, `web.browser` /
+  `instaweb.browser` / `help.browser`, `man.viewer`, `ssh.variant`, `merge.<driver>.recursive` (another driver's
+  name), `gitcvs.dbDriver` (a DBI driver's name), `gc.repackFilterTo` (a path), `core.fsmonitorHookVersion`,
+  `guitool.<name>.argPrompt` / `prompt` / `title` (texts). Git LFS's own keys are not in Git's documentation:
+  `lfs.customtransfer.*` and `lfs.extension.*` taken from Git LFS's (`git-lfs-config(5)`).
+  Tests: saltests `TestGit458R10` - one row for every key of the table (60 keys: `SalGitConfigKeyMayHoldSecret`, the
+  `-z`, `key=value` (separator unknown and `'='`) and `key value` listings, `SalGitRedactConfigValue`), the round's 11
+  new keys by `SalGitConfigKeyHoldsCommand` (any case); `h.cpp` part 2a the same 60 keys. Before: `h.cpp`
+  `browser.ff.path`, `difftool.bc.path`, `imap.tunnel`, `instaweb.httpd`, `man.w3m.path`, `mergetool.bc.path`,
+  `sendemail.smtpServer`, `sendemail.smtpServerOption`, `sendemail.work.smtpServer`, `submodule.lib.update`,
+  `svn.authorsProg`, `svn-remote.svn.authorsProg`, `lfs.customtransfer.x.path` LEAK in both listings; `m.cpp`
+  `submodule.lib.update`, `instaweb.httpd`, `sendemail.smtpServer` LEAK (its `imap.tunnel` / `smtpServerOption`
+  values were caught by the value rule); after: none.
+- **N1** (sev 1, secret names): `SalGitConfigKeyMayHoldSecret` reads the last part without `-` and `_` and also
+  hides a last part that is or ends in `key` (`openai.key`, `foo.accessKey`, `foo.secretKey`), ends in `auth`
+  (`foo.auth`, `foo.basicAuth`, `foo.oauth`, `sendemail.smtpAuth`), `cookie` / `cookies`, `session`, or holds
+  `credential` (`foo.credentials`), `authorization`, `bearer`, `sessionid` (besides round 1-4's `pass`, `token`,
+  `secret`, `apikey`, `privatekey`, `pwd`, `authkey`, `pat`). Hidden too and harmless (only `***` in the log):
+  `user.signingKey` (a key's id - round 2's control row in `TestGit458R2` changed, commented), `http.sslKey` (a key file's path), `http.pinnedPubkey`, `trailer.<keyAlias>.key` (a trailer's name).
+  Readable controls checked: `user.name`, `user.email`, `core.autocrlf`, `remote.origin.url` (its user-info still
+  redacted by `SalGitRedact`), `branch.*.merge`, `init.defaultBranch`, `http.sslVerify`, `http.cookieFile`,
+  `http.minSessions`, `core.keyword`, `diff.patience`, `sendemail.smtpServerPort`, `sendemail.smtpUser`
+  (`core.sshCommand` is the command rule's). Tests: `TestGit458R10` 36 secret names in all listings + 27 readable
+  controls; `h.cpp` part 2b / 2c. Before: `h.cpp` 18 names LEAK (`openai.key`, `foo.KEY`, `foo.accessKey`,
+  `foo.access-key`, `foo.auth`, `foo.basicAuth`, `foo.oauth`, `foo.credentials`, `foo.credential`, `foo.cookie(s)`,
+  `foo.session`, `foo.sessionId`, `foo.session-id`, `foo.authorization`, `foo.bearer`, `user.signingKey`,
+  `sendemail.smtpAuth`), `m.cpp` `openai.key`, `foo.auth`, `foo.credentials`; after: none; controls readable before
+  and after.
+- **N2** (sev 1, not reached - the Git Client lists only with `-z`): in the line form a hidden value's next line
+  that looked like an entry (`foo.bar -u bob -p S` inside `!f() {...}`) started a readable entry. Fix in
+  `SalGitRedactConfigOutput`: (a) a hidden value goes on while its text is open as a shell reads it - an unclosed
+  `{` or `(`, an unclosed `'` / `"` (with `\` escapes in `"`), a `\` at the end of a line; a `#` comment is skipped;
+  (b) after it closes, the next entry must start with a key followed by the listing's separator - the new third
+  parameter `sep` (`'='` for `--list` / `config list`, `' '` for `--get-regexp` and the other "key value" forms, `0`
+  not known: then `'='`). The safe side: a hidden value that is not shell text and holds an odd quote (a password
+  `pa'ss`) hides the rest of the listing. Documented limit: the line form cannot tell a closed value's next line
+  from an entry when it looks exactly like one (`alias.x=!echo a\nfoo.bar=b`) - Git's documentation recommends
+  `-z`. Found on the way and fixed with it (same function): a subsection holding the separator - `diff.my
+  drv.textconv=cmd -p S` (`--list`, the key was cut at the space: `diff.my`) and `diff.my drv.textconv cmd -p S`
+  (`--get-regexp`) - left a command value readable; with `sep` known the key ends at that separator, and a later
+  separator ends the key when the text before it is a key that holds a command or a secret (only a separator
+  after a `.<name>` is tried, within the first 4096 bytes of a line - no quadratic scan of a long value).
+  Changed rows: round 1's `credential.helper !f() ...\r\nremote.origin.url https://h/x` (the "key value" form) now
+  passes `' '` (with the unknown separator the next line is hidden - a new row), round 9's two continuation rows
+  (`' '` passed; an unclosed `{` closed in the fixture text) - commented. Tests: `TestGit458R10` 19 rows; `h.cpp`
+  part 2d 9 rows. Before: all 9 LEAK (`keylike-after-brace`, `-quote`, `-backslash`, `-no-equals`, `-unknown-sep`,
+  `getregexp-brace`, `subsection-space-list`, `subsection-space-getregexp`, `subsection-eq-list`) and m.cpp's
+  `multiline-keylike`; after: none, `user.name=Alice` readable after each.
+- **N3** (sev 1, not reached - the Git Client's clone passes no `-c`): `SalGitRedactConfigArgs` also redacts
+  clone's `-c <k>=<v>`, `--config <k>=<v>`, `--config=<k>=<v>`, a glued `-c<k>=<v>` (before the command - Git
+  refuses it, the log still shows what was run - and after clone). Checked which subcommands take `-c`: only `git`
+  itself, `clone` and `scalar` (a program of its own) - the installed documentation's pages searched for `--config` / `-c <key>`;
+  `submodule update` and `init` take none. `--config-env <k>=<variable>` / `--config-env=...` stay readable (a
+  variable's name). The same leak by the command line, closed with it: the value of an option that takes a command
+  (new pure `SalGitOptionTakesCommand`: clone / fetch / pull / ls-remote / fetch-pack `--upload-pack`, clone's `-u`,
+  push / send-pack `--receive-pack` / `--exec`, archive `--exec`, rebase `-x` / `--exec`, difftool `-x` /
+  `--extcmd`, filter-branch `--<name>-filter`; separate, `=`-attached or a glued `-x<cmd>`) and the command of
+  `submodule foreach` / `bisect run` (`***` for each word; m.cpp's `submodule foreach` row). New
+  `SalGitCommandIndex` (the command after Git's own options). Limit: a short option inside a cluster
+  (`clone -qc <k>=<v>`) is not found. Tests: `TestGit458R10` 24 redacted + 14 unchanged argument lists +
+  `SalGitOptionTakesCommand` / `SalGitCommandIndex` rows; `h.cpp` part 2e. Before: 17 LEAK (part 2e) + m.cpp's 4
+  (`clone --config`, `clone -c`, `-cimap.pass=`, `submodule foreach`); after: none; controls unchanged.
+- **N4** (sev 1, not reached - the Git Client reads with the classic options): `GcConfigLogOut` took Git 2.46's
+  `config list` for a `--get` of a key named `list` (each line by the value rule only) and `config get --regexp`
+  for a `--get` of `get`. Fix: the classification is pure now - `SalGitClassifyConfigArgs` (`salgitparse.h`):
+  `--list` / `-l` / `config list` a `key=value` listing; `--get-regexp`, `config get --show-names`, `config get
+  --regexp --show-names`, `--get-urlmatch` / `config get --url=<url>` of a section a `key value` listing (Git's
+  `get_urlmatch` prints the keys for a section, only values for a key - checked with Git 2.51.1, scratch
+  `forms.sh`); `config get --regexp` without `--show-names` prints values of unknown keys - each hidden;
+  `--name-only` prints keys only - kept; `-z`, `--show-origin` / `--show-scope` as before; options with a value
+  (`--file`, `--blob`, `--type`, `--default`, `--comment`, `--value`, `--url`) skipped. `SalGitConfigLogOutput`
+  is the old body of `GcConfigLogOut` on that classification; `GcConfigLogOut` converts the arguments and calls it.
+  Tests: `TestGit458R10` 19 classification checks (classic and new forms) and 15 log rows; `h.cpp` part 2f.
+  Before: `config list`, `config list --show-origin`, `config list -z`, `config get --regexp` (2 rows),
+  `config get --regexp --show-names`, `config get --all openai.key`, `--get-urlmatch foo` / `foo.key` LEAK; after:
+  none, `user.name=Alice`, `http.sslverify true`, `foo.name bob`, `--get user.name`, `--name-only` readable.
+  End to end (`probe/r10/fixture.sh`, the plug-in's own log through the Debug seam): before `config -z --list` 7,
+  `--list` / `config list` / `config list -z` / `config list --show-origin` 9 each, `config get --regexp` 1,
+  `config get --all --regexp --show-names` 1, `config get --all openai.key` 1, clone `-c` / `--config` /
+  `--config=` 1 each, `submodule foreach` 1 secrets in the log; after: 0 each; controls (user.name, user.email,
+  remote.origin.url, branch.main.merge) readable before and after in `config -z --list` and `config list`.
+
+  Callers enumerated: `SalGitConfigKeyHoldsCommand` - `SalGitConfigKeyMayHoldSecret`; `SalGitConfigKeyMayHoldSecret`
+  - `SalGitRedactConfigValue`, `SalGitRedactConfigOutput` (new: a later separator), `SalGitClassifyConfigArgs`;
+  `SalGitRedactConfigOutput` - `SalGitConfigLogOutput` only (the plug-in) and the tests; `SalGitRedactConfigArgs` -
+  `GcCommandText` (the log and two `BeginStep` texts). Nothing reads these values back from the log (round 9's
+  check); no probe row reads a `*.path` of a tool, a `*key` / `*auth` value or a line-form listing from the log
+  (searched `probe/`, 457's and 455's probes).
+  Regression (after): `probe/r9/fixture.sh` `secrets-in-log=0` in all 10 rows, controls 1 / 1 / 1; `probe/r9/h.cpp`
+  `fails=0`; round 8's `h.cpp` `fails=0`; round 5's (`review4/h.cpp`) `fails=0`; `probe/r5` v45 `toollistings=4
+  temp-files-left=0`; `probe/r4` v33 `temp-files-left=0 control-kept=yes`, v33b `backup-kept=1 others-left=0
+  file=half-done` - as in round 9. Build (`build_r1`): BUILD SUCCEEDED; saltests 649,697 checks, 0 failed (round 9:
+  648,929); encoding guard TOTAL 0; clang-format clean on `salgitparse.h`, `gcprocess.cpp`, `git458_tests.inc`,
+  `probe/r10/h.cpp`. No new or changed string ids.
