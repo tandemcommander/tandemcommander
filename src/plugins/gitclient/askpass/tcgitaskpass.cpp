@@ -352,8 +352,10 @@ namespace
         bool asked = Ask(pipe, req, &resp);
         Wipe(req);
         int code = 1;
-        bool refused = asked && SalGitMsgValue(resp, "ok") != "1"; // (the Git Client's refusal: it ended what it had to)
-        if (asked && !refused)
+        // (the Git Client's refusal: it ended what it had to; review round 8: only the refusal as the Git Client
+        // writes it - a malformed reply is no usable answer, SalGitAskpassReplyRefused)
+        bool refused = asked && SalGitAskpassReplyRefused(resp);
+        if (asked && SalGitMsgValue(resp, "ok") == "1")
         {
             bool found = false;
             std::string esc = SalGitMsgValue(resp, "answer", &found), answer;
@@ -367,8 +369,9 @@ namespace
             Wipe(answer);
         }
         Wipe(resp);
-        // 458 review round 5 (V4-4): the channel could not be reached (or its answer not used) - ssh would
-        // read the exit as an empty answer and send an empty password: the asking ssh is ended first
+        // 458 review round 5 (V4-4): the channel could not be reached (or its answer not used: a malformed
+        // reply too, round 8) - ssh would read the exit as an empty answer and send an empty password: the
+        // asking ssh is ended first. (SSH_ASKPASS_PROMPT is ssh's own: a run never inherits one, round 8)
         if (code != 0 && !refused)
         {
             WCHAR hint[2];

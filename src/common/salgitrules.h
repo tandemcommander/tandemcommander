@@ -1658,3 +1658,18 @@ inline std::vector<std::string> SalGitGlobalConfigArgs()
             "i18n.commitEncoding=UTF-8",     // 455 O3: commit messages written as UTF-8 ...
             "i18n.logOutputEncoding=UTF-8"}; // ... and read back as UTF-8
 }
+
+// 458 review round 8: an inherited variable of ssh's askpass protocol a run of the Git Client never passes on
+// ('name' as the environment block holds it, any case). ssh itself sets SSH_ASKPASS_PROMPT for its askpass
+// ("none" for a notice - a FIDO key's "Confirm user presence" -, "confirm" for a confirmation) and leaves an
+// inherited one as it is for every other question: one set in the user's environment reached the askpass on
+// a password question too, and the askpass took it for a notice - it ended no ssh when its channel could
+// not be reached (SalGitAskpassEndsSshUnreached), ssh sent empty passwords. The other variables of the
+// protocol are decided by GcEnvironment itself (SSH_ASKPASS and SSH_ASKPASS_REQUIRE - set to "force" by the
+// run -, GIT_ASKPASS); DISPLAY stays (with SSH_ASKPASS_REQUIRE=force ssh does not look at it, the askpass
+// never reads it, and X11 forwarding is the user's). The merge tool's run ('toolRun') keeps the user's
+// environment as it is: it gets no askpass of the Git Client (only the user's own)
+inline bool SalGitEnvSshHintDropped(const std::string& name, bool toolRun)
+{
+    return !toolRun && SalGitLower(name) == "ssh_askpass_prompt";
+}

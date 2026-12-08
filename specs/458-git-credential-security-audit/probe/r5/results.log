@@ -58,3 +58,24 @@ RESULT t4: empty-attempts=0 connections=13 index.lock=no
 RESULT t5: empty-attempts=0 connections=1 index.lock=no
 RESULT t8: empty-attempts=0 connections=1 index.lock=no
 RESULT t11: empty-attempts=0 connections=0 index.lock=no
+## review round 8, before (the plug-in of 61fee0cb, build_r1 13:28): probe/r5/fixture.sh v44fg v44fgenv v44bgenv
+RESULT v44fg: empty-attempts=0 attempts=0 connections=1 started=1 starterror=0
+RESULT v44fgenv: empty-attempts=6 attempts=6 connections=1 started=1 starterror=0
+RESULT v44bgenv: empty-attempts=6 attempts=6 connections=1 started=1 starterror=0
+## review round 8, after: probe/r5/fixture.sh v44fg v44bg v44fgenv v44bgenv v43 v43c v45
+RESULT v44fg: empty-attempts=0 attempts=0 connections=1 started=1 starterror=0
+RESULT v44bg: empty-attempts=0 attempts=0 connections=1 started=1 starterror=0
+RESULT v44fgenv: empty-attempts=0 attempts=0 connections=1 started=1 starterror=0
+RESULT v44bgenv: empty-attempts=0 attempts=0 connections=1 started=1 starterror=0
+RESULT v43: backup-kept=1 others-left=0 still-conflicted=1 file=saved-late| toolstopped=1
+RESULT v43c: backup-kept=0 others-left=0 still-conflicted=1 file=<<<<<<< HEAD|c|=======|b|>>>>>>> other| toolstopped=1
+RESULT v45: toollistings=4 temp-files-left=0 toolstopped=1
+## review round 8, after: regression - probe/r4/fixture.sh v31chan v31own v31userask v31retry v33 v33b
+RESULT v31chan: empty-attempts=0 connections=0 started=0 starterror=233 starttext=1698
+RESULT v31own: empty-attempts=0 connections=1 started=1 starterror=0 starttext=0
+RESULT v31userask: empty-attempts=6 connections=1 started=1 starterror=0 starttext=0
+start: ok=0 pipe=<name> alive=0 (call-ms=0)
+start: ok=0 pipe=<name> alive=0 (call-ms=0)
+start: ok=1 pipe=<name> alive=1 (call-ms=0)
+RESULT v33: cancelled=1 temp-files-left=0 control-kept=yes still-conflicted=1 toolstopped=1
+RESULT v33b: backup-kept=1 others-left=0 file=half-done toolstopped=1

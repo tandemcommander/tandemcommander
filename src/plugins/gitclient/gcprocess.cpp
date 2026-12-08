@@ -326,6 +326,10 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr
                 continue;
             if (runSsh && _wcsicmp(name.c_str(), L"GIT_SSH_COMMAND") == 0)
                 continue;
+            // 458 review round 8: ssh sets SSH_ASKPASS_PROMPT for its askpass itself - an inherited one made
+            // every question look like ssh's notice to the askpass (SalGitEnvSshHintDropped)
+            if (SalGitEnvSshHintDropped(GcU8(name), tool))
+                continue;
             if (_wcsicmp(name.c_str(), L"SSH_ASKPASS") == 0 || _wcsicmp(name.c_str(), L"SSH_ASKPASS_REQUIRE") == 0)
             {
                 if (tool) // (the user's own, as they are)

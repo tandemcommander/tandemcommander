@@ -860,7 +860,8 @@ static void TestGit458R5()
     CHECK(!SalGitConfigValueMayHoldSecret("log --pretty=format:%h"));
     CHECK(!SalGitConfigValueMayHoldSecret("ssh -o ProxyJump=user@host:22"));
     CHECK(!SalGitConfigValueMayHoldSecret("x-pw y"));
-    CHECK(!SalGitConfigValueMayHoldSecret("-pwd"));
+    // (review round 8: "-pwd" is hidden now - a "-p" with a value glued to it, mysql's "-p<password>")
+    CHECK(SalGitConfigValueMayHoldSecret("-pwd"));
     CHECK(!SalGitConfigValueMayHoldSecret("diff --word-diff"));
     CHECK(SalGitRedactConfigValue("http.proxy", "proxy.corp/path@x") == "proxy.corp/path@x");
     CHECK(SalGitRedactConfigValue("http.proxy", "proxy.corp:8080") == "proxy.corp:8080");
@@ -959,11 +960,101 @@ static void TestGit458R6()
             }
 }
 
+// review round 8 (review round 7's findings)
+static void TestGit458R8()
+{
+    // SHOULD 1: an inherited SSH_ASKPASS_PROMPT is never passed to a run (ssh sets its own) - except the merge
+    // tool's, which gets no askpass of the Git Client; the other variables are decided by GcEnvironment itself
+    CHECK(SalGitEnvSshHintDropped("SSH_ASKPASS_PROMPT", false));
+    CHECK(SalGitEnvSshHintDropped("ssh_askpass_prompt", false));
+    CHECK(!SalGitEnvSshHintDropped("SSH_ASKPASS_PROMPT", true));
+    CHECK(!SalGitEnvSshHintDropped("SSH_ASKPASS", false));
+    CHECK(!SalGitEnvSshHintDropped("SSH_ASKPASS_REQUIRE", false));
+    CHECK(!SalGitEnvSshHintDropped("DISPLAY", false));
+    CHECK(!SalGitEnvSshHintDropped("SSH_ASKPASS_PROMPTX", false));
+    CHECK(!SalGitEnvSshHintDropped("", false));
+
+    // SHOULD 2: the reviewer's rows (review7 h.cpp) through the log's path, both listing forms
+    auto none = [](const std::string& s, const char* secret)
+    { return s.find(secret) == std::string::npos; };
+    auto log = [](const std::string& listing, bool z)
+    { return SalGitLogExcerpt(SalGitRedactConfigOutput(listing, z), 16 * 1024); };
+    std::string z(1, '\0');
+    struct
+    {
+        const char* Key;
+        const char* Value;
+        const char* Secret;
+    } rows[] = {
+        {"alias.a", "!curl -H 'X-Api-Key: SEKRET1' https://h", "SEKRET1"},
+        {"alias.b", "!curl --oauth2-bearer SEKRET2 https://h", "SEKRET2"},
+        {"alias.c", "!curl -H 'Cookie: session=SEKRET3' https://h", "SEKRET3"},
+        {"alias.d", "!mysql -pSEKRET4 db", "SEKRET4"},
+        {"alias.n", "!curl --proxy-user alice:SEKRET21 https://h", "SEKRET21"},
+        {"alias.p", "!glab auth login --token SEKRET23", "SEKRET23"},
+        {"alias.q", "!npm config set //registry/:_authToken SEKRET24", "SEKRET24"},
+    };
+    for (auto& r : rows)
+    {
+        CHECK(none(log(std::string(r.Key) + "\n" + r.Value + z, true), r.Secret));
+        CHECK(none(log(std::string(r.Key) + "=" + r.Value + "\n", false), r.Secret));
+    }
+    // the other forms of the new marks
+    CHECK(SalGitConfigValueMayHoldSecret("!curl --access-token X https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!tool --api-key=X"));
+    CHECK(SalGitConfigValueMayHoldSecret("!tool --api-key 'X'"));
+    CHECK(SalGitConfigValueMayHoldSecret("!tool --auth-token X"));
+    CHECK(SalGitConfigValueMayHoldSecret("!tool --client-secret X"));
+    CHECK(SalGitConfigValueMayHoldSecret("!tool --pass X"));
+    CHECK(SalGitConfigValueMayHoldSecret("!curl -H \"Api-Key: X\" https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!curl -H 'ApiKey: X' https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!curl -H 'Private-Token: X' https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!curl -H 'X-Auth-Token: X' https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!curl -H 'Authorization:Bearer X' https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!tool Bearer X"));
+    CHECK(SalGitConfigValueMayHoldSecret("!npm config set //r/:_auth X"));
+    CHECK(SalGitConfigValueMayHoldSecret("!npm config set _auth=X"));
+    CHECK(SalGitConfigValueMayHoldSecret("!curl -Ualice:X https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!curl --proxy-user=alice:X https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!mysql -u root '-pX' db"));
+    // ... and what is hidden on the safe side: a port glued to ssh's -p, a word glued to -p, an option that
+    // names a token followed by another option
+    CHECK(SalGitConfigValueMayHoldSecret("ssh -p2222"));
+    CHECK(SalGitConfigValueMayHoldSecret("-pwd"));
+    CHECK(SalGitConfigValueMayHoldSecret("!gh auth status --show-token --hostname h"));
+    // controls: ordinary values stay readable
+    CHECK(SalGitRedactConfigValue("core.editor", "code --wait") == "code --wait");
+    CHECK(SalGitRedactConfigValue("alias.lg", "log --graph -p") == "log --graph -p");
+    CHECK(!SalGitConfigValueMayHoldSecret("log -p --stat"));
+    CHECK(!SalGitConfigValueMayHoldSecret("ssh -p 22 -i ~/.ssh/id"));
+    CHECK(!SalGitConfigValueMayHoldSecret("!mysql -P3306 db"));
+    CHECK(!SalGitConfigValueMayHoldSecret("log --pretty=format:%h --patch"));
+    CHECK(!SalGitConfigValueMayHoldSecret("!git commit --amend --author=\"$GIT_AUTHOR_NAME <x@y>\""));
+    CHECK(!SalGitConfigValueMayHoldSecret("!gh auth status --show-token"));
+    CHECK(!SalGitConfigValueMayHoldSecret("!curl --proxy-users alice:x"));
+    CHECK(!SalGitConfigValueMayHoldSecret("!curl --proxy-user alice https://h"));
+    CHECK(!SalGitConfigValueMayHoldSecret("diff --word-diff"));
+    CHECK(!SalGitConfigValueMayHoldSecret("less -R"));
+    CHECK(!SalGitConfigValueMayHoldSecret("!echo cookies tokens bearer"));
+
+    // N2: only the Git Client's refusal as it writes it is a refusal; any other reply that is not an answer
+    // is no usable answer (the askpass ends the asking ssh for SalGitAskpassEndsSshUnreached's kinds)
+    CHECK(SalGitAskpassReplyRefused("ok=0\n"));
+    CHECK(!SalGitAskpassReplyRefused(""));
+    CHECK(!SalGitAskpassReplyRefused("ok=2\n"));
+    CHECK(!SalGitAskpassReplyRefused("ok=\n"));
+    CHECK(!SalGitAskpassReplyRefused("ok=0"));
+    CHECK(!SalGitAskpassReplyRefused("garbage\n"));
+    CHECK(!SalGitAskpassReplyRefused("ok=0\nx=1\n"));
+    CHECK(!SalGitAskpassReplyRefused("ok=1\nanswer=x\n"));
+}
+
 static void TestGit458()
 {
     TestGit458R4();
     TestGit458R5();
     TestGit458R6();
+    TestGit458R8();
     TestGit458R2();
     TestGitConfigLog458R1();
     TestGitPartialCase458R1();

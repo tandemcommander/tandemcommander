@@ -29,6 +29,12 @@ Amends `specs/457-git-sign-in-credentials/contracts/askpass-channel.md` and
    (`SalGitAskpassEndsSshUnreached`): its own verified ssh parents by `SalGitSshAncestorsToEnd`, the
    outermost first. Never for a notice or confirmation (`SSH_ASKPASS_PROMPT` set), a host-key question or
    Git's own user name / password (Git stops when its askpass fails).
+   (Review round 8.) The Git Client's refusal is exactly the reply `ok=0\n` (`SalGitAskpassReplyRefused`);
+   any other reply that is not an answer (`ok=1`) - empty, no `ok` line, another value, a refusal with more
+   after it - is no usable answer and ends the asking ssh as above. `SSH_ASKPASS_PROMPT` is only ssh's own:
+   no run of the Git Client but the merge tool's (which gets no askpass of the Git Client) inherits it from
+   the user's environment (`SalGitEnvSshHintDropped`); an inherited one had made every question look like a
+   notice and switched this rule off.
 
 ## C2 Channel
 
