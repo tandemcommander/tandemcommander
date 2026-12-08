@@ -1996,3 +1996,10 @@ folder written `/tmp/scratch`; `README.md`; `results.log`); the matrix of round 
   reached falls back to rule 3, which may hide a program's own diagnostic before the echo (the safe side); the
   progress window shows a line that a later echo hides for the moment between the two; a shell's echo of a
   placeholder (`--: line 1: ...`) is rewritten by design. No new or changed string ids.
+
+- **Probe correction (coordinator, after review round 13)**: the full GUI probe on the build of 378e2900 ended
+  31 pass / 1 fail / 1 owed to a person - commit 553582bd's subject says 32 pass, which is wrong (8a2ca451 corrects
+  it). G5-R7-1c failed because the main window answered 1 of 34 pings before Options showed; the row on its own
+  passed three times (0 of 33 / 34). A timing of the probe, not of the product (round 13 touched only the
+  redaction headers): the probe now excuses only a ping answered in the first 1.5 s and before any Git connected
+  to the hanging pipe - a later one still fails the row (no pumping, 143 / 421).
