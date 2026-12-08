@@ -88,6 +88,12 @@ for t in $TESTS; do
         seam "$W/lc" 2 4 pull --ff-only
         echo; report t4 "$(test -e "$W/lc/.git/index.lock" && echo yes || echo no)"
         echo "   HEAD: $(git -C "$W/lc" log -1 --format=%s) ; next write: $(git -C "$W/lc" switch -q -c next 2>&1 | head -1)" ;;
+    t13)
+        rm -rf "$W/clonedir"
+        echo "== t13 (G5, R8-1): clone over ssh, its password question cancelled (flag 4); then the Git window's"
+        echo "   cleanup of a clone that did not finish (flag 64, GcCloneRemoveLeft)"
+        seam "$W" 1 68 clone --progress "$URL" "$(cygpath -w "$W/clonedir")" | grep -v "^  env:\|^run:"
+        echo; echo "RESULT t13: folder-left=$(test -e "$W/clonedir" && echo yes || echo no)" ;;
     t5)
         mkpartial
         echo "== t5: checkout other in a partial clone (write step, a Git window that cancels the question)"

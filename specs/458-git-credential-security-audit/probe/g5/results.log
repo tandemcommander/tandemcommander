@@ -1,0 +1,36 @@
+# 458 G5 results (RESULT lines). 'before' = the plug-in at 0e88d2f5 with the seam and the refactor
+# only (no behaviour change; built, copied to scratch); 'after' = the working tree. GC458_LIMITMS=3000.
+
+## before
+RESULT d-fill: helper-ran=0
+RESULT d-approve: helper-ran=0
+RESULT d-reject: helper-ran=0
+RESULT wt: names-common-config=no
+RESULT remotes: rewritten=0 push=0 token-shown=1
+RESULT inline: secret-shown=2
+RESULT limit: ms=75188 timedout=0
+RESULT a2: helper-kept=0
+RESULT a: asked-before-gcm=2 named-in-confirmation=0
+RESULT c: git-reads=manager names-the-file-git-wrote=no
+g4/fixture.sh t13:
+exit=1 started=1 starterror=0 cancelled=0 ms=219 gitprocesses=3 signin.asked=1 signin.cancelled=1 signin.background=0 signin.untrusted=0 clone.created=1 clone.folder-after-run=1 clone.removed=0 clone.folder-left=1
+RESULT t13: folder-left=yes
+
+## after
+RESULT d-fill: helper-ran=0
+RESULT d-approve: helper-ran=1
+RESULT d-reject: helper-ran=1
+RESULT a2: helper-kept=1
+RESULT wt: names-common-config=yes
+RESULT remotes: rewritten=1 push=2 token-shown=0
+RESULT inline: secret-shown=0
+RESULT limit: ms=3047 timedout=1
+RESULT a: asked-before-gcm=1 named-in-confirmation=2
+RESULT c: git-reads=manager names-the-file-git-wrote=yes
+g4/fixture.sh t13:
+exit=1 started=1 starterror=0 cancelled=0 ms=266 gitprocesses=3 signin.asked=1 signin.cancelled=1 signin.background=0 signin.untrusted=0 clone.created=1 clone.folder-after-run=1 clone.removed=1 clone.folder-left=0
+RESULT t13: folder-left=no
+g4 regression (t1 t3 t5):
+RESULT t1: empty-attempts=0 connections=1 index.lock=no
+RESULT t3: empty-attempts=0 connections=1 index.lock=no
+RESULT t5: empty-attempts=0 connections=1 index.lock=no

@@ -477,6 +477,27 @@ static std::wstring GcDefaultParentFolder(CGcFrame* f)
     return buf;
 }
 
+// a clone that did not finish: the folder it created (only Git's files) is removed for good, never the
+// user's data; TRUE = removed
+bool GcCloneRemoveLeft(const CGcResult& res, bool created, const std::wstring& target)
+{
+    // 458 (R8-1): a clone ended by a cancelled sign-in question too - the refusal ended its job, so Git
+    // never removed the folder itself (25 items left, .git among them)
+    if (!((res.Cancelled || res.SignIn.Cancelled) && created) || GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES)
+        return false;
+    std::wstring from = target;
+    from.push_back(L'\0'); // double-null-terminated list
+    SHFILEOPSTRUCTW op = {};
+    op.wFunc = FO_DELETE;
+    op.pFrom = from.c_str();
+    op.fFlags = FOF_NO_UI;
+    {
+        CGcModalScope modal; // 455 P9 (rule 143)
+        SHFileOperationW(&op);
+    }
+    return GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES;
+}
+
 void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
 {
     if (f->CloneRun && !SalGitRunEnded(f->CloneRun->State))
@@ -618,27 +639,14 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
         },
         [f, res, target, created, crun, pageSerial, signIn]()
         {
+            // (458 R7-4: a running clone counts in AnyBusy - the window's close waits for this cleanup)
             if (f->CloneCancel == crun->Cancel)
                 f->CloneCancel.reset();
             f->NoteOps();
-            if (res->Cancelled && created && GetFileAttributesW(target.c_str()) != INVALID_FILE_ATTRIBUTES)
+            if (GcCloneRemoveLeft(*res, created, target))
             {
-                // the half-made clone (only Git's files): removed for good, never the user's data
-                std::wstring from = target;
-                from.push_back(L'\0'); // double-null-terminated list
-                SHFILEOPSTRUCTW op = {};
-                op.wFunc = FO_DELETE;
-                op.pFrom = from.c_str();
-                op.fFlags = FOF_NO_UI;
-                {
-                    CGcModalScope modal; // 455 P9 (rule 143)
-                    SHFileOperationW(&op);
-                }
-                if (GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES)
-                {
-                    crun->OutcomeId = IDS_PW_OUT_CLONEGONE;
-                    crun->OutcomeArg = target;
-                }
+                crun->OutcomeId = IDS_PW_OUT_CLONEGONE;
+                crun->OutcomeArg = target;
             }
             std::wstring message = res->Cancelled || res->Ok() ? std::wstring() : res->Message();
             if (!res->Cancelled && !res->Ok() && signIn->Is) // 457 (no Sign In: no repository yet)
@@ -649,6 +657,8 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
             f->FinishRun(crun, *res, false, message);
             if (res->Ok())
                 f->OpenPath(target, true, pageSerial); // 452: the page it was started on, if it still exists
+            if (f->ClosePending && !f->AnyBusy())      // 458 (R7-4): a close that waited for the clone
+                PostMessageW(f->HWindow, WM_CLOSE, 0, 0);
         });
 }
 
@@ -1278,8 +1288,9 @@ static void GcRemotesDialog(CGcFrame* f)
     auto itemsOf = [](const std::vector<CRemote>& l)
     {
         std::vector<std::wstring> items;
+        // (458 R6-7: an address's whole user-info is redacted - a token written as the user name)
         for (const CRemote& r : l)
-            items.push_back(GcW(r.Name) + L"    " + GcW(r.Url));
+            items.push_back(GcW(r.Name) + L"    " + GcW(SalGitDisplayText(SalGitRedact(r.Url), 600, false)));
         return items;
     };
     CGcForm form;

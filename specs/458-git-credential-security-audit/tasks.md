@@ -67,21 +67,21 @@ the order G1, G4, G2, G3, G5, G6 (files overlap - no parallel source work).
 
 ## Phase 6: User Story 4 - Sign In acts on what Git uses (P2) (G5)
 
-- [ ] T036 [US4] R4-1: `fill / approve / reject` always carry the decoded path; `GcSiHttpPath` only for the plug-in's own record, in `src/plugins/gitclient/gcsignin.cpp`; test `evidence/R4/test3.ps1` case D
-- [ ] T037 [US4] R4-3 / R4-8: GCM setup reads helpers with `--includes` plus URL-scoped keys, names every helper Git still asks first; `--replace-all` on the target first, unset the others after it succeeded, in `gcsignin.cpp`; test `test3.ps1` case A
-- [ ] T038 [US4] R4-7: the confirmation names `git var GIT_CONFIG_GLOBAL` (else HOME / HOMEDRIVE+HOMEPATH / USERPROFILE) and the common dir's config, in `gcsignin.cpp`; test `test3.ps1` case C
-- [ ] T039 [US4] R4-9: remotes read with `git remote get-url` (+ push URL), in `gcsignin.cpp`
-- [ ] T040 [US4] R3-8: no Remember box / store line when `!HostIsRemote`, in `gcsignin.cpp`
-- [ ] T041 [US4] R6-6: a fixed text for `!` helpers (new string); the `--get-regexp ^credential` run is Secret, in `gcsignin.cpp`, `gitclient.rh2`, `lang/lang.rc2`
-- [ ] T042 [US4] R6-7: remote lists shown through `SalGitRedact`, in `gcsignin.cpp`, `gcdialogs.cpp`
+- [X] T036 [US4] R4-1: `fill / approve / reject` always carry the decoded path; `GcSiHttpPath` only for the plug-in's own record, in `src/plugins/gitclient/gcsignin.cpp`; test `evidence/R4/test3.ps1` case D
+- [X] T037 [US4] R4-3 / R4-8: GCM setup reads helpers with `--includes` plus URL-scoped keys, names every helper Git still asks first; `--replace-all` on the target first, unset the others after it succeeded, in `gcsignin.cpp`; test `test3.ps1` case A
+- [X] T038 [US4] R4-7: the confirmation names `git var GIT_CONFIG_GLOBAL` (else HOME / HOMEDRIVE+HOMEPATH / USERPROFILE) and the common dir's config, in `gcsignin.cpp`; test `test3.ps1` case C
+- [X] T039 [US4] R4-9: remotes read with `git remote get-url` (+ push URL), in `gcsignin.cpp`
+- [X] T040 [US4] R3-8: no Remember box / store line when `!HostIsRemote`, in `gcsignin.cpp`
+- [X] T041 [US4] R6-6: a fixed text for `!` helpers (new string); the `--get-regexp ^credential` run is Secret, in `gcsignin.cpp`, `gitclient.rh2`, `lang/lang.rc2`
+- [X] T042 [US4] R6-7: remote lists shown through `SalGitRedact`, in `gcsignin.cpp`, `gcdialogs.cpp`
 
 ## Phase 7: User Story 5 - no frozen window, no lost question (P2) (G5)
 
-- [ ] T043 [US5] R7-1: pumped waits for every Git call of the Sign-In dialog; 30 s limit for non-interactive calls; approve / reject end on the dialog's Cancel; Passwords page reads on a worker with a 10 s limit (no pumping of TC's main thread), in `gcsignin.cpp`, `gcprocess.cpp`; probe row: window answers `WM_NULL` within 1 s with a 60 s helper
-- [ ] T044 [US5] R7-2: thread-modal question (EnumThreadWindows disable / re-enable), in `gcsignin.cpp`; probe row: `IsWindowEnabled(Git window)` FALSE during a question
-- [ ] T045 [US5] R7-4 / R8-1: a running clone counted in `AnyBusy()` (close waits, `ClosePending` re-checked at the clone's finish); a clone ended by a cancelled question removes the folder it created, in `gcframe.cpp`, `gcdialogs.cpp`; test `evidence/R8/clonekill.ps1` + probe rows
-- [ ] T046 [P] [US5] R8-6: `GC_PW_BTN_SIGNIN` moved in the expanded window's `WM_SIZE`, in `gcprogress.cpp`; probe row
-- [ ] T047 [US5] R3-4: in-memory per-tab pause of the background fetch after a background `gafRefused`, lifted per decisions Q4, in `gcframe.cpp`; commit `[458] G5 ...`
+- [X] T043 [US5] R7-1: pumped waits for every Git call of the Sign-In dialog; 30 s limit for non-interactive calls; approve / reject end on the dialog's Cancel; Passwords page reads on a worker with a 10 s limit (no pumping of TC's main thread), in `gcsignin.cpp`, `gcprocess.cpp`; probe row: window answers `WM_NULL` within 1 s with a 60 s helper
+- [X] T044 [US5] R7-2: thread-modal question (EnumThreadWindows disable / re-enable), in `gcsignin.cpp`; probe row: `IsWindowEnabled(Git window)` FALSE during a question
+- [X] T045 [US5] R7-4 / R8-1: a running clone counted in `AnyBusy()` (close waits, `ClosePending` re-checked at the clone's finish); a clone ended by a cancelled question removes the folder it created, in `gcframe.cpp`, `gcdialogs.cpp`; test `evidence/R8/clonekill.ps1` + probe rows
+- [X] T046 [P] [US5] R8-6: `GC_PW_BTN_SIGNIN` moved in the expanded window's `WM_SIZE`, in `gcprogress.cpp`; probe row
+- [X] T047 [US5] R3-4: in-memory per-tab pause of the background fetch after a background `gafRefused`, lifted per decisions Q4, in `gcframe.cpp`; commit `[458] G5 ...`
 
 ## Phase 8: User Story 6 - secrets do not linger or show (P3) (G6)
 

@@ -262,6 +262,7 @@ int CGcForm::Show(HWND parent)
     if (t.size() % 2)
         t.push_back(0);
     CGcModalScope modal;
+    EndCalled = false;
     INT_PTR r = DialogBoxIndirectParamW(DLLInstance, (DLGTEMPLATE*)t.data(), parent, DlgProc, (LPARAM)this);
     return r == -1 ? IDCANCEL : Result;
 }
@@ -987,12 +988,14 @@ INT_PTR CALLBACK CGcForm::DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
                     return TRUE;
                 f->Store();
                 f->Result = id;
+                f->CallEnd();
                 EndDialog(hwnd, id);
                 return TRUE;
             }
         if (id == IDCANCEL)
         {
             f->Result = IDCANCEL;
+            f->CallEnd();
             EndDialog(hwnd, IDCANCEL);
             return TRUE;
         }
@@ -1009,6 +1012,7 @@ INT_PTR CALLBACK CGcForm::DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
         RemovePropW(hwnd, L"TcGit.Form");
         if (f != NULL)
         {
+            f->CallEnd(); // (destroyed without EndDialog: its owner went away)
             if (f->Icon != NULL)
                 DestroyIcon(f->Icon);
             f->Icon = NULL;

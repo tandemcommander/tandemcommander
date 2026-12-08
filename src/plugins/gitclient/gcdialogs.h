@@ -36,6 +36,8 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
 // replaces that page when it ends)
 
 void GcCloneDialog(CGcFrame* f, unsigned pageSerial);
+// a clone that did not finish: the folder it created is removed (TRUE = removed; 458 R8-1)
+bool GcCloneRemoveLeft(const CGcResult& res, bool created, const std::wstring& target);
 void GcInitDialog(CGcFrame* f, const std::wstring& folder, unsigned pageSerial);
 
 // --- operations (UI thread; the dialogs only ask, gccommands.cpp runs Git) ---
