@@ -859,6 +859,87 @@ inline bool SalGitAskpassEndsSshUnreached(CSalGitPromptKind kind, bool sshHint)
     return kind == gapSshPassword || kind == gapSshPassphrase || kind == gapOther;
 }
 
+// 458 review round 6: the wording of the sign-in question (gcsignin.cpp, GcSiShow). A sentence names the
+// server only when the question names one: ssh's notices (a FIDO key's "Confirm user presence ...") and
+// keyboard-interactive questions name none, and the words "The server" were put into "Sign In to %s" and
+// "The server %s asks:" - the question read "Sign In to The server" / "The server The server asks:". Now
+// such a question is "Sign In" / "The server asks:" and the asker's own text. A question that misses what
+// its own sentence needs - the user or the host of an SSH password, the key file of a passphrase, the
+// server of Git's user name / password question (never the case: Git's text is matched to a request with a
+// host, SalGitPromptMatch) - shows the asker's own text under that line too. The lines that name the host
+// (not a remote's server, plain http) are shown only with a host - a question without one is the run's own
+// (ssh's questions without a host are taken as the run's, gccred.cpp); the refused line names the user,
+// else the host, else is left out (the store keeps no entry without a host)
+enum CSalGitQuestionTitle
+{
+    sgqtSignInTo,   // "Sign In to <host>"
+    sgqtSignIn,     // "Sign In"
+    sgqtPassphrase, // "SSH Key Passphrase"
+    sgqtHostKey,    // "Unknown SSH Host"
+};
+
+enum CSalGitQuestionLead
+{
+    sgqlUserName,       // "Git needs a user name for <server> (tab <tab>)."
+    sgqlPassword,       // "Git needs the password for <user> at <server> (tab <tab>)."
+    sgqlPasswordNoUser, // "Git needs the password for <server> (tab <tab>)."
+    sgqlSshPassword,    // "Enter the password for <user>@<host>."
+    sgqlPassphrase,     // "Enter the passphrase for the key <file>."
+    sgqlAsksHost,       // "The server <host> asks:" and the asker's own text
+    sgqlAsks,           // "The server asks:" and the asker's own text
+    sgqlTextOnly,       // the asker's own text alone (a host key question names the host itself)
+};
+
+struct CSalGitQuestionWording
+{
+    CSalGitQuestionTitle Title = sgqtSignIn;
+    CSalGitQuestionLead Lead = sgqlAsks;
+    bool NotRemote = false;   // "Warning: <host> is not a server of this repository's remotes. ..."
+    bool RefusedUser = false; // "The password stored for <user> was refused by the server."
+    bool RefusedHost = false; // the same line with the host (Git knows no user name yet)
+    bool PlainHttp = false;   // "Warning: the connection to <host> is not encrypted (http). ..."
+};
+
+inline CSalGitQuestionWording SalGitQuestionWording(CSalGitPromptKind kind, const std::string& host, const std::string& user,
+                                                    const std::string& keyFile, bool hostIsRemote, bool storedRefused,
+                                                    bool plainHttp)
+{
+    CSalGitQuestionWording w;
+    bool h = !host.empty();
+    w.Title = kind == gapSshPassphrase ? sgqtPassphrase : kind == gapSshHostKey ? sgqtHostKey
+                                                      : h                       ? sgqtSignInTo
+                                                                                : sgqtSignIn;
+    CSalGitQuestionLead asks = h ? sgqlAsksHost : sgqlAsks;
+    switch (kind)
+    {
+    case gapUsername:
+        w.Lead = h ? sgqlUserName : asks;
+        break;
+    case gapPassword:
+        w.Lead = !h ? asks : user.empty() ? sgqlPasswordNoUser
+                                          : sgqlPassword;
+        break;
+    case gapSshPassword:
+        w.Lead = h && !user.empty() ? sgqlSshPassword : asks;
+        break;
+    case gapSshPassphrase:
+        w.Lead = !keyFile.empty() ? sgqlPassphrase : sgqlTextOnly; // (ssh asks for a key of this computer)
+        break;
+    case gapSshHostKey:
+        w.Lead = sgqlTextOnly;
+        break;
+    default:
+        w.Lead = asks;
+        break;
+    }
+    w.NotRemote = h && !hostIsRemote && kind != gapSshPassphrase;
+    bool http = kind == gapUsername || kind == gapPassword;
+    w.RefusedUser = http && storedRefused && !user.empty();
+    w.RefusedHost = http && storedRefused && user.empty() && h;
+    w.PlainHttp = http && plainHttp && h;
+    return w;
+}
+
 // the length of the UTF-8 sequence at s[i] that is a C1 control (U+0080-U+009F), a bidi control
 // (U+061C, U+200E/F, U+202A-U+202E, U+2066-U+2069) or a zero-width character (U+200B-U+200D,
 // U+2060, U+FEFF); 0 for anything else

@@ -301,11 +301,15 @@ void CGcForm::Create()
         bool radio = f.Kind == gfkRadio;
         switch (f.Kind)
         {
+        // 458 review round 6: SS_EDITCONTROL - the static breaks a word wider than the control (a path
+        // without spaces: the Passwords page's store file, the Git program) as Layout measures it
+        // (DT_EDITCONTROL); without it the static cut the word at its right edge and left the measured
+        // line empty
         case gfkSection:
-            f.Ctl = make(L"STATIC", f.Label, SS_LEFT, 0, -1);
+            f.Ctl = make(L"STATIC", f.Label, SS_LEFT | SS_EDITCONTROL, 0, -1);
             break;
         case gfkText:
-            f.Ctl = make(L"STATIC", f.Label, SS_LEFT | SS_NOPREFIX, 0, -1);
+            f.Ctl = make(L"STATIC", f.Label, SS_LEFT | SS_NOPREFIX | SS_EDITCONTROL, 0, -1);
             break;
         case gfkEdit:
         case gfkNumber:

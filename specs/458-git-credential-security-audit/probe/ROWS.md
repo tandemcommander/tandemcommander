@@ -66,7 +66,8 @@ rows check what only the running program shows.
   and exits 0. action: Fetch from the Git window. before: the question dialog (with an answer field)
   stays open after the askpass ended, until the fetch ends or the user closes it - and its Cancel
   then ended the fetch; after: the dialog closes by itself within about 0.5 s of the askpass's end,
-  the fetch is not ended (exit 0), no failure band.
+  the fetch is not ended (exit 0), no failure band. Review round 6: the notice names no server - before:
+  title "Sign In to The server", lead "The server The server asks:"; after: "Sign In" / "The server asks:".
 - **G2-R1-2 NEEDS PERSON** (an elevated program; the probe cannot elevate) setup: Tandem Commander
   started *as administrator*, a Git window open, a fetch with a question pending (an https remote on
   the R4 401 server). action: from a normal (not elevated) shell, list `\\.\pipe\` for
@@ -127,7 +128,11 @@ http), the Git Client's store chosen in Options unless the row says otherwise.
   action: start the 458 build, open Options, Passwords. before: the page names
   `credentials-<SID>.dat`; after: it names `credentials-<SID>-<16 hex>.dat`, lists the same entries,
   and the old file is gone (moved). Copy a `credentials-<SID>.dat` from another computer (or the
-  `WriteForeign` shape) instead: after - it stays as it is, the page starts empty.
+  `WriteForeign` shape) instead: after - it stays as it is, the page starts empty. Review round 6: the
+  page's "File: <path>" line shows the whole path - before: the static cut the file name at its right edge
+  ("...-1001-5b66807939868e9" without "2.dat", the third measured line empty); after: the name breaks onto
+  the next line and ends with ".dat" (both themes: the static paints itself, the core's Dark subclass
+  repaints only a disabled one).
 
 ## G5 (the Sign In dialog, the sign-in question, the Git window)
 
@@ -267,7 +272,9 @@ The Sign In dialog's Git calls were measured through the Debug seam `GcTest458Si
   started, the error band / progress window says "Git was not started: the ssh command chosen in your Git
   setup ... tcgitaskpass.exe is missing next to the plugin ...", the server logs no connection; with
   `tcgitaskpass.exe` back the next fetch asks in the sign-in question. (Seam: `probe/r4/fixture.sh v31fg
-  v31bg v31chan`.)
+  v31bg v31chan`.) Review round 6: that question (the server's keyboard-interactive "(alice@127.0.0.1)
+  Password:") reads "Sign In" / "The server asks:" - before "Sign In to The server" / "The server The
+  server asks:".
 - **R4-V3-3** (Cancel of a merge tool): setup: a repository with one conflicted file `f.txt`,
   `merge.tool=slow`, `mergetool.slow.cmd=sleep 30`, an untracked `f_BASE_99999.txt` made before; action:
   select the conflicted file, Resolve with the merge tool, Cancel in the progress window after a few
