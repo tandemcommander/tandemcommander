@@ -75,10 +75,10 @@ saltests and probe rows are included.
 
 ## Phase 9: Polish and cross-cutting
 
-- [ ] T034 `PRIVACY.md` *Git Client*: the store (where, DPAPI, portable), the local channel (no network), the dialog, the Use Git Credential Manager write - citing reachable code (FR-027)
-- [ ] T035 [P] `help/src/hh/salamand/plugins_gitclient.htm` and `configuration_gitclient.htm`: the Sign-in dialog, the Passwords page, the failure texts
-- [ ] T036 Translations: the two-stage `.slt` refresh of the `gitclient` module (stop-rules 2.13), pins for register and terms, `slt --verify`
-- [ ] T037 Checks: `python tools/check_encoding.py --strict`, `build.cmd full` (Debug), `saltests`, `build.cmd full release` (the askpass in the Release tree, signed by the post-build step where a certificate is configured), `build.cmd full release portable` (the portable folder and its ZIP listing contain `plugins/gitclient/tcgitaskpass.exe`)
+- [X] T034 `PRIVACY.md` *Git Client*: the store (where, DPAPI, portable), the local channel (no network), the dialog, the Use Git Credential Manager write - citing reachable code (FR-027)
+- [X] T035 [P] `help/src/hh/salamand/plugins_gitclient.htm` and `configuration_gitclient.htm`: the Sign-in dialog, the Passwords page, the failure texts
+- [X] T036 Translations: the two-stage `.slt` refresh of the `gitclient` module (stop-rules 2.13), pins for register and terms, `slt --verify`
+- [X] T037 Checks: `python tools/check_encoding.py --strict`, `build.cmd full` (Debug), `saltests`, `build.cmd full release` (the askpass in the Release tree, signed by the post-build step where a certificate is configured), `build.cmd full release portable` (the portable folder and its ZIP listing contain `plugins/gitclient/tcgitaskpass.exe`)
 - [ ] T038 Security review rounds (dedicated agents: design, implementation, a final round) and independent reviews with distinct briefs (correctness / data safety, UX / texts, build / packaging / portable), the run's refute-first review; findings into `fix-log.md`
 - [ ] T039 `fix-log.md` complete; NOT DRIVEN rows (SSH, a real keyboard, the pointer over the window, signed installer and portable ZIP contents) recorded as person checks
 

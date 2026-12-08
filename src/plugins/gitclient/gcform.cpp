@@ -452,6 +452,13 @@ void CGcForm::Layout(UINT dpi)
         SelectObject(dc, o);
         return (int)(r.bottom - r.top);
     };
+    int bh = dip(26);
+    auto buttonWidth = [&](size_t i)
+    {
+        SIZE s;
+        GetTextExtentPoint32W(dc, Buttons[i].second.c_str(), (int)Buttons[i].second.size(), &s);
+        return (std::max)(dip(88), (int)s.cx + dip(24));
+    };
     CGcFieldKind prev = gfkSection;
     int curPage = 0;
     bool firstOfPage = true;
@@ -543,6 +550,32 @@ void CGcForm::Layout(UINT dpi)
         }
         prev = f.Kind;
         firstOfPage = false;
+        // the buttons that follow this field (a row; wrapped when it is wider than the content)
+        int rx = fx;
+        bool any = false;
+        for (size_t b = 0; b < ButtonCtls.size() && b < Buttons.size(); b++)
+        {
+            auto row = ButtonRow.find(Buttons[b].first);
+            if (row == ButtonRow.end() || row->second != (int)i)
+                continue;
+            int bw = buttonWidth(b);
+            if (!any)
+                y += dip(8);
+            else if (rx + bw > fx + fw)
+            {
+                rx = fx;
+                y += bh + dip(6);
+            }
+            SendMessageW(ButtonCtls[b], WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
+            MoveWindow(ButtonCtls[b], rx, y, bw, bh, FALSE);
+            rx += bw + dip(8);
+            any = true;
+        }
+        if (any)
+        {
+            y += bh;
+            prev = gfkCheck; // (the next field keeps the usual gap)
+        }
     }
     if (TabCtl != NULL)
     {
@@ -556,20 +589,15 @@ void CGcForm::Layout(UINT dpi)
         y = (std::max)(y, margin + dip(32));
     // buttons: right aligned, the default first (Windows order: OK, Cancel)
     y += dip(20);
-    int bh = dip(26);
     int bx = width - margin;
     std::vector<int> widths;
     for (size_t i = 0; i < ButtonCtls.size(); i++)
-    {
-        SIZE s;
-        GetTextExtentPoint32W(dc, Buttons[i].second.c_str(), (int)Buttons[i].second.size(), &s);
-        widths.push_back((std::max)(dip(88), (int)s.cx + dip(24)));
-    }
+        widths.push_back(buttonWidth(i));
     auto isLeft = [&](size_t i)
     { return std::find(LeftButtons.begin(), LeftButtons.end(), Buttons[i].first) != LeftButtons.end(); };
     for (int i = (int)ButtonCtls.size() - 1; i >= 0; i--)
     {
-        if (isLeft(i))
+        if (isLeft(i) || ButtonRow.count(Buttons[i].first) > 0)
             continue;
         bx -= widths[i];
         SendMessageW(ButtonCtls[i], WM_SETFONT, (WPARAM)fonts.Normal, FALSE);

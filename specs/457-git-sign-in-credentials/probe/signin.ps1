@@ -204,6 +204,39 @@ function Read-LogAll([int]$Id, [IntPtr]$Frame) {
     return [pscustomobject]@{ Count = $items.Count; Text = $text }
 }
 # the Sign-In dialog of the active tab: its details text; the window stays open when $Keep
+# the Passwords page of the Options window shown (TCM_SETCURFOCUS selects a tab and notifies the
+# form, as a click does), then its buttons measured (UX review of 457 M1: a line of the Repository
+# Settings form overwrote the page buttons, and the page's buttons once sat in the bottom row): every
+# page button inside the window, none overlapping another visible control (a frame around it aside)
+function Kid-ById([IntPtr]$W, [int]$CtlId) { foreach ($c in [Drv098f]::Kids($W)) { if ([Drv098f]::GetDlgCtrlID($c) -eq $CtlId -and [Drv098f]::Cls($c) -eq 'Button') { return $c } }; return [IntPtr]::Zero }
+function Show-PasswordsPage([IntPtr]$W) {
+    $b = Kid-ById $W 110
+    if ($b -eq [IntPtr]::Zero) { return $false }
+    $tab = @([Drv098f]::Kids($W) | Where-Object { [Drv098f]::Cls($_) -eq 'SysTabControl32' })
+    if (-not $tab.Count) { return [Drv098f]::IsWindowVisible($b) }
+    for ($i = 0; $i -lt 8 -and -not [Drv098f]::IsWindowVisible($b); $i++) { [void][Drv098f]::Send($tab[0], 0x1330, $i, 0, 3000); Start-Sleep -Milliseconds 200 } # TCM_SETCURFOCUS
+    return [Drv098f]::IsWindowVisible($b)
+}
+function Page-ButtonLayout([IntPtr]$W) {
+    $wr = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($W, [ref]$wr)
+    $bad = @(); $seen = @()
+    foreach ($id in 110..114) {
+        $b = Kid-ById $W $id
+        if ($b -eq [IntPtr]::Zero) { continue }
+        $seen += $id
+        if (-not [Drv098f]::IsWindowVisible($b)) { $bad += "$id hidden"; continue }
+        $r = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($b, [ref]$r)
+        if ($r.Left -lt $wr.Left -or $r.Top -lt $wr.Top -or $r.Right -gt $wr.Right -or $r.Bottom -gt $wr.Bottom) { $bad += "$id outside" }
+        foreach ($c in [Drv098f]::Kids($W)) {
+            if ($c -eq $b -or -not [Drv098f]::IsWindowVisible($c) -or [Drv098f]::Cls($c) -eq 'SysTabControl32') { continue }
+            $o = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($c, [ref]$o)
+            $inside = $o.Left -le $r.Left -and $o.Top -le $r.Top -and $o.Right -ge $r.Right -and $o.Bottom -ge $r.Bottom
+            if (-not $inside -and $o.Left -lt $r.Right -and $r.Left -lt $o.Right -and $o.Top -lt $r.Bottom -and $r.Top -lt $o.Bottom) { $bad += ("{0} overlaps id {1} '{2}'" -f $id, [Drv098f]::GetDlgCtrlID($c), ([Drv098f]::Txt($c) -replace '&', '')) }
+        }
+    }
+    return [pscustomobject]@{ Ids = $seen; Bad = $bad }
+}
+
 function Open-SignInDialog([int]$Id, [IntPtr]$Frame) {
     $known = Get-Tops $Id
     Post-Cmd $Frame (Cid 'CM_SIGNIN')
@@ -423,7 +456,7 @@ try {
     if ($null -eq $d) { Row 'Q7' 'store mode' 'FAIL' 'no Sign-In dialog' }
     else {
         $t = $d.Details -replace "`r?`n", ' / '
-        $pass = $t -like "*the Git Client's store - from the Git Client*" -and $t -notlike '*Windows Credential Manager*'
+        $pass = $t -like "*the Git Client's store - added by the Git Client*" -and $t -like '*Stored for*yes - the Git Client*' -and $t -notlike '*Windows Credential Manager*'
         Row 'Q7' 'store mode' (V $pass) (Tail (Secretless $t) 400)
         if ($pass) { $q7++ }; $q7n++
         Press $d.Hwnd 1
@@ -461,6 +494,9 @@ try {
             $it = @([Tc449]::ListItems($c) | ForEach-Object { $_ })
             if (($it -join "`n") -like "*$hostQ11*") { $lb = $c; $items = $it; break }
         }
+        $shown = Show-PasswordsPage $o1
+        $lay = Page-ButtonLayout $o1
+        Row 'LAYOUT' 'Passwords page buttons' (V ($shown -and ($lay.Ids -join ',') -eq '110,111,112,113' -and $lay.Bad.Count -eq 0)) ("page shown={0}; buttons {1} (Start a New Store only for an unreadable store); problems: {2}" -f $shown, ($lay.Ids -join ','), ($(if ($lay.Bad.Count) { $lay.Bad -join '; ' } else { 'none' })))
         $pathRow = -1
         for ($i = 0; $i -lt $items.Count; $i++) { if ($items[$i] -like '*/x.git*') { $pathRow = $i } }
         if ($pathRow -ge 0) {
@@ -500,6 +536,9 @@ try {
         Start-Sleep -Milliseconds 600
         $all = AllText $o
         $reports = $all -like $unreadableText
+        $shown = Show-PasswordsPage $o
+        $lay = Page-ButtonLayout $o
+        Row 'LAYOUT' 'unreadable store buttons' (V ($shown -and ($lay.Ids -join ',') -eq '110,111,112,113,114' -and $lay.Bad.Count -eq 0)) ("page shown={0}; buttons {1}; problems: {2}" -f $shown, ($lay.Ids -join ','), ($(if ($lay.Bad.Count) { $lay.Bad -join '; ' } else { 'none' })))
         $h1 = (Get-Sha256 $StoreFile)
         $known2 = Get-Tops $id
         Post-Cmd $o 114

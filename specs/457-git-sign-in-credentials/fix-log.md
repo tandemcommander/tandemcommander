@@ -184,6 +184,21 @@ its control, Q2 with the band shot; registry restored byte-identical, no program
 ends); `probe/rm_askpass.ps1` PASS; `saltests` 647,730 checks, 0 failed; `check_encoding.py
 --strict` TOTAL 0.
 
+After the round-2 review fixes (Debug x64, 2026-12-08): `probe/signin.ps1` **19 of 19 rows PASS**
+(new rows `LAYOUT`: the Passwords page shown through its tab, buttons 110 - 113 inside the window
+and overlapping nothing, *Start a New Store* (114) present only for an unreadable store; Q7 reads
+the new helper line and the storage name in "Stored for"; Q8's entry form shows the *Store* button;
+the band shot `q2_band.png` shows "... no password is stored. Choose Sign In... to enter it, or
+fetch once from the toolbar." with *Sign In...*); registry restored byte-identical, no store
+left. `probe/flicker.ps1` unchanged (0 repaints at rest, the elapsed time repaints, the program
+ends). `probe/rm_askpass.ps1` PASS. `saltests` 647,751 checks, 0 failed. `check_encoding.py
+--strict` TOTAL 0. Access keys (`acc457.py`, the sign-in question, the Sign In dialog, the
+Passwords page, the GCM choice, the entry form, the progress window, the Pull dialog, Repository
+Settings): 0 duplicates in all 9 languages (before: 22, 3 of them in English).
+- Probe incident: the first rerun hung because `-Exe` was not passed (PowerShell waited for the
+  mandatory parameter on the hidden desktop); the guard killed it after 900 s without output. It
+  had not started: no registry backup, no change, nothing to restore.
+
 ## Findings fixed on the way
 
 - M1 (measure, severity 4): the failure view's headline was Git's first `fatal:` line
@@ -296,6 +311,107 @@ Found while re-measuring the fixes (fixed here):
   that names the fetch gets no prefix (`CGcSignInFailure::NamesBackground`).
 - Probe fix: `Get-FileHash` is missing when Windows PowerShell starts from PowerShell 7: the probes
   hash through .NET (`Get-Sha256`) and give the registry restore a stand-in.
+
+## Review round 2 (after 82579f6b): refute-first, security round 3, UX
+
+Three more independent reviews of the branch at 82579f6b. As before, every finding is fixed in
+this run, whatever its severity (the maintainer's instruction of 2026-12-07).
+
+Refute-first review (correctness and data safety):
+
+- M1 MUST (6) a successful write removed every `.new-*` copy beside the store - also a copy that
+  held passwords newer than the store (a write interrupted after the copy, then another process's
+  write). Now `GcStoreLeftCopies` lists the copies newest first (no directories, no reparse points,
+  owned by the user or BUILTIN\Administrators; an owner that cannot be read - FAT - is accepted),
+  `GcStoreRecoverLocked` takes the newest readable copy when the store is missing (a damaged copy is
+  skipped; a copy in use or a failed move leaves the store unreadable, never empty), and after a
+  write a copy is deleted only when the store existed and the copy is older than the store's
+  previous last-write time.
+- S1 SHOULD (4) *Use Git Credential Manager* did not say that a helper of an earlier configuration
+  level (system, or global while the repository level is chosen) is still asked first and keeps
+  answering: the confirmation names them (`IDS_SI_G_EARLIER`; an empty `credential.helper` value
+  resets the list, as Git does).
+- S2 SHOULD (4) the Sign-In dialog ignored `credential.useHttpPath` (Azure DevOps): *Enter
+  Password* stored and *Remove Password* removed the host's entry, which Git never asks for. Now
+  `GcSiHttpPath` asks Git (`config --type=bool --get-urlmatch credential.useHttpPath <url>`) and the
+  path (trimmed, percent-decoded) goes into the store record, the `approve` / `reject` fields, the
+  "Stored for" check and the user question.
+- N1 NOTE `PRIVACY.md` described the interrupted-write recovery loosely: rewritten (the newest
+  readable copy becomes the store only when the store is missing; older copies are removed at the
+  next change; no other copy is deleted).
+- N2 NOTE (2) the entry form refused `http://localhost` entries that the question accepts: it uses
+  `SalGitCredPlainHttp`.
+- N3 NOTE (3) on read-only media (a portable stick write-protected) every read waited 10 s for the
+  lock: the lock file is opened with `FILE_FLAG_OPEN_REPARSE_POINT`, a reparse point or directory is
+  refused, access denied counts as busy only when the lock file exists, and a read that could not
+  take the lock for any other reason reads without it (`CGcStoreLock::Busy` / `Error` / `Why()`).
+- N4 NOTE the help did not say that a repository's own `credential.*`, `http.*` and
+  `url.*.insteadOf` count as programs to trust: added.
+- N5 NOTE person checks: lines of the release checklist at closing.
+
+Security round 3:
+
+- R3-1 (5) the question matched its server by a loose substring of Git's prompt: a remote whose
+  URL contained another server's name could be answered with that server's password. Now
+  `SalGitPromptNames` compares the quoted part of the prompt with the run's requests exactly, in
+  the raw and in Git's percent-encoded form (`SalGitPromptEncode`, Git's `URL_UNSAFE_CHARS`,
+  upper-case hex), newest request first, and with the user names typed in this run. saltests.
+- R3-2 (4) the SSH question took its host from the run's first request: the host of the prompt
+  (`user@host's password:`) first, the run's single host only when the prompt names none.
+- R3-3 (4) *Remove Password* with a path removed every entry of the host: the path filters it.
+- R3-4 (3) a vector of records that grew moved secrets without wiping the old buffer:
+  `SalGitPushWiped` / `SalGitCredPush` (the parser, the session, the page). saltests.
+- R3-5 (4) `.new-*` copies could be links or another user's files: see M1; documented.
+- R3-6 (3) the dialog's `credential fill` neutralized `core.askPass` through the environment only:
+  a `-c core.askPass=` of the run (`CGcRun::Config`, appended by `GcFullArgs`).
+- R3-7 (4) an inherited `GIT_SSH_COMMAND` replaced the run's own (the run's options were lost) or
+  was kept beside it: the run's command wins; a user's OpenSSH command gets the run's options
+  appended (`GcIsOpenSsh`); another program (plink) is kept as it is.
+- Notes fixed: `ParseCredUrl` (the host ends at `/?#`, the user at the first `@`), `[::1]` and
+  `[::1]:port` are this computer, `SalGitCredEscape` reserves its exact size, the GCM file follows
+  `GIT_CONFIG_GLOBAL`, FAT volumes (no owner). Left as it is: `created=` saturates at the 64-bit
+  limit (harmless).
+
+UX review:
+
+- M1 (5) a line of the Repository Settings form (`form.LeftButtons = {101}`) overwrote the page
+  buttons of the form; the Passwords page buttons sat in the bottom row beside OK. Now
+  `CGcForm::ButtonRow` lays a field's buttons out in a row under it on its page; the Passwords page
+  has Add / Edit / Delete / Delete All under the list, *Start a New Store* only when the store is
+  unreadable. Probe rows `LAYOUT` (button rectangles inside the window, no overlap).
+- M2 (4) `IDS_SI_F_UNTRUSTED2` sent the user to Repository Settings, where there is no Trust: it
+  names the *Trust...* button of the Git window's bar.
+- M3 (4) a failed clone offered *Sign In...* for a repository that does not exist yet: a clone's
+  failure says to clone again (`IDS_SI_F_CLONEAGAIN`, `IDS_SI_F_REFUSEDCLONE`), no button.
+- M4 (3) access keys of the progress window and Repository Settings collided in several languages:
+  pins (below).
+- S1 the band offered *Sign In...* for SSH failures, where it cannot help: only for a password
+  (`CGcSignInFailure::Button`, `BgSignInButton`); texts say to fetch from the toolbar.
+- S2 "Stored for" said only yes / no: it names the storage, says "not checked here" for Git
+  Credential Manager, and *Remove* is enabled when a helper may hold one (`MayHave`).
+- S3 `IDS_SI_CANASK` was unclear: "A helper asks for passwords in its own window: %s".
+- S4 - S9, S12 translations (below); S10 English wording (16 strings changed); S11 help.
+- Notes fixed: "Sign In" spelled the same everywhere (menu, dialog title, buttons, help,
+  `PRIVACY.md`); the reason why *Use Git Credential Manager* is off in the store mode
+  (`IDS_SI_G_OFFSTORE`); *Replace* labels for GCM; a refused password Git sent from a helper
+  (`IDS_SI_F_REFUSEDSENT`); `IDS_SI_HELPER_OURS`; the entry form's OK is *Store*.
+- Found while checking the access keys (fixed): Repository Settings had duplicate keys in English
+  (`&Ask` / `Push &after`, `&Rebase` / `&Remotes`, `&Stash` / `Add &Signed-off-by`) and the Pull
+  dialog `&Remote:` / `&Rebase`. English is now `R&ebase`, `S&tash`, `Push after each &commit`;
+  every language pinned to unique keys in both dialogs.
+
+Translations of round 2: the 16 changed English strings had their `.slt` rows, `.origin` keys and
+pins removed (29 pins, 128 rows) so the merge translated them again with the 6 new strings: 22
+gaps per language, merge `--budget 12500` sent 12,240 DeepL characters, 0 validation failures.
+Read back in all 8 languages; 179 pins: fetch / pull / push named as the toolbar commands (DeepL
+made "fetch once" a command name and "to enter it" "to access it"), the passphrase term, the
+product name *Git Credential Manager* left untranslated (S4), "plain-text" = unencrypted (S5), the
+module's background-fetch term (S6), the count in *Delete All* (S7), cs / sk wording (S8), the
+portable folder (S9), radio labels (S12), *Store* as save (fr / ro had "shop"), hu / ro formal
+register, hu "a(z)" and user-name order, es " - " separators, *Trust...* translated where it was
+left English (cs / hu / ro), *Remotes...* as repositories (it was "remote devices" / "remote
+controls" in de / nl / hu / ro / sk). Then 75 pins of the Repository Settings / Pull access keys.
+Merge again: 0 gaps, 0 validation failures; `slt --verify` byte-exact (306 files).
 
 ## Translations
 

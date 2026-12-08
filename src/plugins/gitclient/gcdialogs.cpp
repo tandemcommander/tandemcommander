@@ -613,7 +613,8 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
             *res = GcRun(run);
             if (!res->Ok() && !res->Cancelled)
                 *signIn = GcSignInFailure(nullptr, *res);
-            crun->EndStep(0, res->Ok() ? gssDone : res->Cancelled ? gssStopped : gssFailed);
+            crun->EndStep(0, res->Ok() ? gssDone : res->Cancelled ? gssStopped
+                                                                  : gssFailed);
         },
         [f, res, target, created, crun, pageSerial, signIn]()
         {
@@ -995,8 +996,8 @@ bool GcPullDialog(CGcFrame* f, CGcPullReq* r)
     // 455 G2, G3: the upstream (also a local one, remote ".") is pulled by Git's own `git pull`;
     // another branch by its full name - a short one loses to a tag of the same name
     std::string upRemote = repo->Upstream.compare(0, 11, "refs/heads/") == 0 ? std::string(".")
-                           : !upBranch.empty()                                ? r->Remote
-                                                                              : std::string();
+                           : !upBranch.empty()                               ? r->Remote
+                                                                             : std::string();
     std::string remoteArg = upRemote == "." && rs == remSel && branch.empty() ? std::string() : remote;
     std::vector<std::string> target = SalGitDialogPullTarget(upRemote, upBranch, remoteArg, branch);
     r->Remote = target.size() >= 1 ? target[0] : std::string();
@@ -1533,7 +1534,7 @@ void GcOptionsDialog(HWND parent)
     form.AddText(GcStr(IDS_G_O_SNAPHINT), GcPal().Text2);
     form.OkCancel();
     form.AddButton(101, GcStr(IDS_BTN_DETECT));
-    form.LeftButtons = {101};
+    form.LeftButtons.push_back(101); // (after the Passwords page's: it must not replace them)
     form.Validate = [&](CGcForm& fm, int b)
     {
         if (passwords.Button(fm, b))

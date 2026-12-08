@@ -62,7 +62,10 @@ public:
     int DefaultIndex = 0;                              // ...unless this names another (a risky action: Cancel)
     std::vector<int> LeftButtons;                      // ids laid out from the left margin (Detect, Remotes...)
     std::map<int, int> ButtonPage;                     // 457: a button shown on one page only (id -> page)
-    std::vector<int> Required;                         // fields that must not be empty: the default button waits for them
+    // 457 (UX review M1): id -> field index - the button is laid out in a row under that field, on
+    // its page, not in the bottom row (a page's own buttons: they never collide with OK / Cancel)
+    std::map<int, int> ButtonRow;
+    std::vector<int> Required; // fields that must not be empty: the default button waits for them
     // called for a button other than Cancel; FALSE keeps the dialog open (show the reason first)
     std::function<bool(CGcForm& f, int button)> Validate;
     // called when a field changes (check box, radio, combo selection, edit text)
