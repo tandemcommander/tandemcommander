@@ -1,0 +1,6 @@
+export TOK=S3CRET
+nosuch16 x
+environment: line 2: nosuch16: command not found
+export TOK=S3CRET
+nosuch16 x
+environment: line 3: environment: command not found

@@ -2113,3 +2113,107 @@ the matrix of round 13 (`probe/r13/matrix.sh`, `mkmatrix.py`, `matrix.cpp`) exte
   excuses only the first ping (in the first 1.5 s, before any Git connected to the hanging pipe). Review 14 N4: the
   probe writes the user's profile folder as `<profile>` in every spelling, and the committed result files were
   cleaned the same way (4110fff7). The two rows again: 2 pass, the registry and the Git Client folder identical.
+
+### Round 16 (review round 15 findings)
+
+Fix agent of round 16 (every Git Client finding is fixed, whatever its severity). Builds into `build_r1`; no
+hidden-desktop probe, no `tandemcommander.exe` started; `probe/probe458/` untouched. "Before" = HEAD `ea2cec8e` (its
+`salgitparse.h` / `salgitprogress.h` / `salgitcred.h`), "after" = the fixed tree. Harnesses and results: `probe/r16/`
+(`m.sh`, `h.cpp`, `err/` = the reviewer's, with E1 - E4 added and `GIT_SSH_VARIANT=ssh` set; `p16.cpp` the round's
+costs; `README.md`; `results.log`); the matrix of round 13 (`probe/r13/`) extended and measured again.
+
+- **The maintainer's final rule (binding, 2026-12-08)**: every stderr line with a shell's echo marker hides EVERY
+  earlier line of the same stream back to the step's start, except lines of Git's own unambiguous form and empty
+  lines. No proof skips the backward hiding: a shell's name, an empty `$0`, a placeholder, `environment`, a script's
+  path or ssh's configuration file decide only whether the marker line keeps its `$0`. `SalGitEchoScanBack` runs for
+  every echo (`SalGitRedactEchoLine` returns 2 for each); the skips of round 15 are deleted - the shell-name,
+  placeholder and subject branches of `SalGitRedactEchoLine`, `CSalGitBashWord`, `SalGitEchoBashWords`,
+  `SalGitEchoWordIs`, `SalGitEchoLineHoldsWord`, `CSalGitEchoBack::Script`, `CSalGitEchoMeta::Raw` / `Seq`.
+  `SalGitLineIsGitOwn` is now exactly `fatal: ` / `error: ` / `warning: ` / `hint: ` / `remote: `, `From ` / `To `, a
+  ref update in Git's exact form (` <flag> [new branch]` and Git's other fixed brackets, ` <flag> <hex>..<hex>` /
+  `...`) and a progress line in Git's exact form (new `SalGitLineIsGitProgress`: `<Name>: <n>% (<a>/<b>)` / `<Name>:
+  <n>`, then only `, done.`, `, completed with N local object(s).`, `, <amount>[ | <rate>]` with Git's / Git LFS's
+  units; `Rebasing (a/b)`; at most 256 characters). Removed from the list (E2, SHOULD): diffstat, `rename `,
+  `Total `, `Updating `, `Fast-forward`, `Your branch `, `Switched to `, `Cloning into `, `Entering '`, `Executing: `,
+  `failed to run command '`, a line starting `***`. Quoted phrases keep round 15's behaviour.
+  What keeps `$0` on the marker line: a script's path (`SalGitEchoIsScript`: path-like, not a shell's name or
+  `environment`; with a space, the file's name must hold none and end `.sh` / `.bash` or be a hook - review round 13's
+  `x (old)/check (1).sh` is no longer a proof) or ssh's configuration file **with ssh's own message after it**
+  (`SalGitEchoIsSshConfig` now requires it); never for a `-c:` syntax error. When the scan hid a line before such a
+  kept echo, the echo's failed word is hidden too (met on the way, sev 5: bash names the expanded word -
+  `export T=S; $T<LF>/usr/bin/true` prints `/usr/bin/true: line 1: S: command not found`); ssh's configuration
+  message stays whole.
+- **MUST 1 - D1, D2, D3, D4, D10, D12, D13, E1, E3, E4** (`$0` empty / CRLF-empty / `bash` / `/usr/bin/bash` /
+  `/bin/sh` / `exec /bin/bash` / `environment` / a placeholder `--`; `core.sshCommand` / `GIT_SSH_COMMAND` ending in
+  or beginning with an empty line): before - every case leaks the secret in all four sinks (redaction, log excerpt,
+  message, window); after - none (`probe/r16/results.log`: `leak redact=0 log=0 msg=0 win=0` for all 17 files; D8,
+  D9, D11 did not leak before either). Rows `TestGit458R16` MUST 1, the placeholders `-` / `_`, `bash: -c:`.
+- **MUST 2 - D5, D6, D7 and the case left in round 15 (`$P x<LF>./check.sh`)**: a script's path as `$0`'s last line
+  hid nothing before it (`set -u` unbound, read-only `UID`, `/usr/bin/false get`). Before: D5, D6, D7 leak in all
+  four sinks; after: none - `/usr/bin/true: line 2: ***: unbound variable`, `/usr/bin/ssh: line 1: ***: readonly
+  variable`, `./check.sh: line 2: ***: command not found` (rows D5, D6, D7, `SEK16X`, `SEK16F`, `SEK16L` /
+  `SEK16M`, `SEK16B`, `SEK16H`, `SEK16S`, `SEK16T`).
+- **SHOULD - E2** (`  printf %s S | 2>/dev/null tee /dev/null` looked like a diffstat line): before leaks in all four
+  sinks; after none; the rows list the removed look-alike forms (hidden before an echo) and Git's own forms (kept).
+- **NOTE - a held CR delayed progress**: `CSalGitLineBuffer::Put` passes a line that a CR ends at once when it is a
+  progress line of Git's exact form (`SalGitLineIsGitProgress`); any other CR is still held until the next two
+  characters show it (round 15, 3). Safe: such a line can hold no part of a command, and a marker that follows (`\r:
+  line 2:`) still hides it as an earlier line (rows `SEK16N`, `SEK16O`, the reader fed piece by piece). **Copy
+  Output** (`GC_PW_BTN_COPY` -> `OutputText()`) copies the window's lines as they are at the click: a line a later
+  marker will hide can be copied before that marker arrives - the same as what the window showed at that moment;
+  accepted and documented (the window cannot know the future; the log excerpt and the message are made after the run
+  and hold the hidden form).
+- **Met on the way (sev 3, fixed): the window's status line read the wider classifier** - `CGcOpRun::Output` set
+  `Snap.Line = SalGitProgressClassify(piece)`, which puts any text after a comma into `Amount` (shown in the status
+  line): an echoed command's line `Token: 5, <secret>` reached it unredacted while the output hid it. New
+  `SalGitProgressForStatus` (`salgitprogress.h`) takes Git's exact form only; rows `SEK16W` and 11 real progress lines
+  read the same as before. **Met on the way (sev 5, fixed): `warning: invalid credential line: <text>`** (Git echoes
+  a credential helper's bad line) leaked the matrix's helper-1277 / 1278 cases once the shell skips were gone - a
+  phrase (`SALGIT_PH_REST`) now hides its rest.
+- **The matrix, extended** (`probe/r13/matrix.sh`, `hidden_r16`): `lastline` (12 last lines - empty, CRLF-empty,
+  `bash`, `/usr/bin/bash`, `/bin/sh`, `exec /bin/bash`, `environment`, `--`, `-`, `_`, `/usr/bin/true`,
+  `/usr/bin/false get` - x 4 failures: not found, `|| exit 1`, `set -u`, read-only), `gitlike` (12 look-alike lines
+  x 2 layouts), `leadempty` (2 x 2); readable: ssh's configuration with two bad options, a nested `bash -c`, Git's own
+  lines before a hook's error. `mkmatrix.py` writes Git's textconv temporary files as `git-blob-XXXXXX` and the temp
+  folder's Windows / mixed spellings as `C:\T` / `C:/T` (they held a user path). Size: 8,107 measured cases, 6,211
+  distinct texts (6,062 hidden, 149 readable; round 15: 7,648 / 5,830); of round 15's 5,830 texts 5,827 are
+  identical. The check (`git458_matrix_check.inc`): a line before the last marker that is not of Git's own form may
+  be hidden (the cost), and the last marker line's tail may change when such a line precedes it.
+  Before: hidden 5,790 / 6,062, readable 149 / 149, measured 7,774 / 8,107 (272 failing in each sink); after: 6,062 /
+  6,062, 149 / 149, 8,107 / 8,107 (766 ms Release).
+- **The accepted cost (the maintainer's)**, counted by `matrix.cpp`: lines before the last echo marker that are not of
+  Git's own form - kept 0 of 20,198 in the hidden cases (before 324 of 19,728) and 0 of 245 in the readable cases
+  (before 242 of 245); readable cases with such a line hidden: 124 of 149 (before 2); a program's own lines before an
+  echo (`locked13`) kept 498 of 1,992 (round 15: 558). **Ordinary Git
+  failures without a marker** (not a repository, pathspec, revision, missing remote, refused ssh, prompts disabled,
+  conflict, rejected push, a server's hook, a bad config line, publickey, an unknown host, LFS): asserted whole - 12 /
+  12 matrix cases pass unchanged, and the `readable` rows of `TestGit458R16`. Changed expectations of earlier rounds
+  (the rule, each with a comment): R11 `e60` / the Cloning window row, R12 SHOULD 1 (7 rows: the lint lines and the
+  failed word hidden, the script's path kept; its error alone stays whole) / the post-merge window / `r5` / the
+  `Total ` row, R13 `t5` / `t6` (a path without an argument keeps `$0`) / the scripts with spaces and parentheses
+  (`check (1).sh` no longer a proof) / `x` / `rr2` / the log excerpt's noise (now `remote: ` lines), R14 `L1` and
+  the placeholder rows, R15 `SEKLS` and the hook row; R13's matrix size checks raised to 8,000 / 6,100. The plug-in
+  fixture `probe/r12` hook row now expects `lint-readable=0 script-error-readable=0`, new `script-path-readable=2`.
+- **Tests first**: `TestGit458R16` (769 checks) compiled alone against HEAD's headers: 319 failed; after 0. The whole
+  `git458_tests.inc` alone: 9,753 checks, 0 failed.
+- **Cost** (Release, linear): `p16.cpp` before / after - a 1 MiB line and a 1 MiB `$0`: 0 - 16 ms each sink; 100k
+  plain lines before one echo: 16 - 46 ms; 1 MiB of empty-`$0` / `bash:` / script echoes: <= 47 ms; 1 MiB of CR
+  progress + an echo: <= 47 ms; 100k markers in a row: redaction 47 - 63 ms, message 78 - 94 ms, window 63 - 78 ms over two runs (before 62 / 78 /
+  79; `GetTickCount`, 16 ms steps).
+  `h.cpp cost` (the reviewer's) within before's range (100k same `$0` with plain lines: message 116 ms, window
+  138 ms); round 12's guards (100k echo lines message 151 ms); `TestGit458R16`'s six cost rows each < 10 s in Debug.
+
+  Regression (after): `probe/r16` `h.cpp` 17 files no leak; `probe/r15` `h.cpp` files and hand rows no leak, `rv.cpp`
+  (ordinary output: `hook bash check.sh`, `make lint`, `npm`, `pre-commit`, LFS, ssh with spaces - as in round 15;
+  costs as before); `probe/r14` `h.cpp` no leak; `probe/r13` `h.cpp` `total-leaks=0`, `h2.cpp` no `leak=1` row,
+  `h3.cpp` / `p2.cpp` as before; `probe/r12` o / w / l (`leaks: log=0 message=0 window=0`) / p; `probe/r11` `h.cpp`
+  `fails=0`, `t.cpp` `leaks=0`; `probe/r10` `m.cpp` 0 LEAK, `h.cpp` `fails=0`; `probe/r9`, round 8's and round 5's
+  `h.cpp` `fails=0`; fixtures `probe/r12` (`secrets-in-log=0`; the hook row's cost above; ssh's message readable),
+  `probe/r11`, `probe/r10`, `probe/r9` `secrets-in-log=0` in every row, controls readable (r11 `filter-missing`
+  `exit=0 / 128` as in earlier rounds - Git's racy index); `probe/r5` v45 `toollistings=4 temp-files-left=0`;
+  `probe/r4` v33 `temp-files-left=0 control-kept=yes`, v33b `backup-kept=1 others-left=0 file=half-done`.
+  Build (`build_r1`): BUILD SUCCEEDED; saltests 657,487 checks, 0 failed (round 15: 656,348); encoding guard
+  TOTAL 0; clang-format clean on `salgitparse.h`, `git458_tests.inc`, `git458_matrix_check.inc`, `gcprogress.cpp`,
+  `probe/r13/matrix.cpp`, `probe/r16/p16.cpp`; `salgitprogress.h` 51 findings (HEAD 51). Documented limits: what a
+  configured program prints itself (round 11); Copy Output before a later marker (above); a configured command's
+  line that has Git's own form keeps its text (the maintainer's exception). No new or changed string ids.

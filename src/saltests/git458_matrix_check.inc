@@ -67,24 +67,67 @@ static bool Git458MatrixMustKeep(const std::string& line, const char* secret)
     return true;
 }
 
+// 458 review round 16 (the maintainer's final rule): the index of the last line of 'in' that holds a shell's echo
+// marker (SalGitShellEchoMarker), -1 when none - every earlier line but Git's own (SalGitLineIsGitOwn) and an empty
+// one may be hidden: the accepted cost of security before readability
+static long long Git458MatrixLastMarker(const std::vector<std::string>& in)
+{
+    long long last = -1;
+    for (size_t k = 0; k < in.size(); k++)
+    {
+        size_t ms = 0;
+        if (SalGitShellEchoMarker(in[k], ms) != std::string::npos)
+            last = (long long)k;
+    }
+    return last;
+}
+
+// 458 review round 16: line 'k' of 'in' may be hidden as the accepted cost - before the last echo marker
+// (Git458MatrixLastMarker), not empty and not of Git's own form
+static bool Git458MatrixCost(const std::vector<std::string>& in, size_t k, long long lastMarker)
+{
+    return (long long)k < lastMarker && !in[k].empty() && !SalGitLineIsGitOwn(in[k]);
+}
+
 // 0 when the case passes, else the GIT458_SINK_* bits of what failed. 'exempt' (458 review round 14): a readable
 // case's lines that start so may change - a shell's own echo ("--: line 1: ...", "bash: line 1: ..."), hidden as
 // every shell's echo is; every other line stays. 458 review round 15: "*" - every line may change (a script run by
-// a name without a folder, "bash lint13.sh": over-hidden, a documented limit)
+// a name without a folder, "bash lint13.sh": over-hidden, a documented limit). 458 review round 16: a line before
+// the last echo marker that is not Git's own may change in every case (Git458MatrixCost); a case without a marker
+// stays whole
 static int Git458MatrixCheck(const char* errText, bool readable, const char* secret, const char* exempt = "")
 {
     const std::string_view ex = exempt;
-    auto isExempt = [&](const std::string& l)
-    { return !ex.empty() && (ex == "*" || l.compare(0, ex.size(), ex) == 0); };
     std::string err = errText;
     int fails = 0;
     auto leaks = [&](const std::string& s)
     { return s.find(secret) != std::string::npos; };
     std::vector<std::string> in = Git458MatrixLines(err);
+    const long long lastMarker = Git458MatrixLastMarker(in);
+    std::vector<bool> cost(in.size());
+    for (size_t k = 0; k < in.size(); k++)
+        cost[k] = Git458MatrixCost(in, k, lastMarker);
+    // (458 review round 16: the last echo, when a line before it was hidden, keeps its $0 and marker - a script's
+    // path - but its failed word may be hidden: SalGitEchoScanBack)
+    size_t tailFrom = std::string::npos;
+    for (size_t k = 0; lastMarker >= 0 && k < (size_t)lastMarker; k++)
+        if (!in[k].empty() && !SalGitLineIsGitOwn(in[k]))
+        {
+            size_t ms = 0;
+            tailFrom = SalGitShellEchoMarker(in[(size_t)lastMarker], ms);
+            break;
+        }
+    auto isExempt = [&](const std::string& l)
+    { return !ex.empty() && (ex == "*" || l.compare(0, ex.size(), ex) == 0); };
     std::vector<std::string> keep;
-    for (const std::string& l : in)
+    for (size_t k = 0; k < in.size(); k++)
+    {
+        const std::string& l = in[k];
+        if (cost[k] || ((long long)k == lastMarker && tailFrom != std::string::npos))
+            continue;
         if (readable ? !l.empty() && !isExempt(l) : Git458MatrixMustKeep(l, secret))
             keep.push_back(l);
+    }
     // every line to keep is a whole line of 'out' (in its order)
     auto kept = [&](const std::string& out)
     {
@@ -114,13 +157,14 @@ static int Git458MatrixCheck(const char* errText, bool readable, const char* sec
     // (a readable case: the same lines, an exempt one aside)
     auto same = [&](const std::string& out, const std::string& want)
     {
-        if (ex.empty())
+        if (ex.empty() && lastMarker < 0)
             return out == want;
         std::vector<std::string> o = Git458MatrixLines(out), w = Git458MatrixLines(want);
         if (o.size() != w.size())
             return false;
         for (size_t i = 0; i < o.size(); i++)
-            if (o[i] != w[i] && !isExempt(w[i]))
+            if (o[i] != w[i] && !isExempt(w[i]) && !(w.size() == in.size() && cost[i]) &&
+                !((long long)i == lastMarker && tailFrom != std::string::npos && o[i].compare(0, tailFrom, w[i], 0, tailFrom) == 0))
                 return false;
         return true;
     };

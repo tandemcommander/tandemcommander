@@ -1,0 +1,3 @@
+set -u; T=S3CRET; : "$UNDEF16"
+/usr/bin/false get: line 1: UNDEF16: unbound variable
+fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled

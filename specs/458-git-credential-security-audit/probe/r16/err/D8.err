@@ -1,0 +1,2 @@
+T=S3CRET; echo x > $NOPE16
+/usr/bin/true: line 1: $NOPE16: ambiguous redirect

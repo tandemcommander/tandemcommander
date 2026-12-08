@@ -1,0 +1,10 @@
+export SSHPASS=S3CRET
+nosuch16 -e
+: line 2: nosuch16: command not found
+export SSHPASS=S3CRET
+nosuch16 -e
+: line 3: -o: command not found
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
