@@ -72,7 +72,7 @@ PRIVACY.md, help/src/hh/salamand/*gitclient*.htm    # G6 documents
 specs/457-git-sign-in-credentials/contracts/*.md, research.md  # G6 corrections in place
 ```
 
-**Structure Decision**: implementation in six sequential groups, each by one implementation agent
+**Structure Decision**: implementation in six sequential groups (order G1, G4, G2, G3, G5, G6), each by one implementation agent
 on this branch, each committing its own work with its tests, the next starting from the previous
 commit (files overlap between groups, so no parallel work on the sources):
 
