@@ -68,7 +68,7 @@ inline std::string SalGitDropInternalLines(const std::string& text)
     size_t p = 0;
     while (p < text.size())
     {
-        size_t e = text.find_first_of("\r\n", p);
+        size_t e = SalGitLineEnd(text, p); // (458 review round 15, 3: a CR before ": " is no line end)
         size_t next = e == std::string::npos ? text.size() : e + 1;
         if (e != std::string::npos && text[e] == '\r' && e + 1 < text.size() && text[e + 1] == '\n')
             next = e + 2;

@@ -266,37 +266,74 @@ class CSalGitLineBuffer
 {
 public:
     explicit CSalGitLineBuffer(size_t max = 64 * 1024) : Max(max) {}
-    // appends a piece; complete lines go to 'onLine(line, endedWithCr)'
+    // appends a piece; complete lines go to 'onLine(line, endedWithCr)'. 458 review round 15 (3): a CR directly
+    // before ": " is no line end (SalGitCrInLine - bash's echo of a command whose lines end in CR: "nosuch x\r:
+    // line 2: ..."); a CR is held until the next two characters show it, across pieces
     template <class F> void Feed(const char* data, size_t len, F onLine)
     {
         for (size_t i = 0; i < len; i++)
-        {
-            char c = data[i];
-            if (c == '\r' || c == '\n')
-            {
-                onLine(Pending, c == '\r');
-                Pending.clear();
-                Dropping = false;
-                continue;
-            }
-            if (Pending.size() < Max)
-                Pending.push_back(c);
-            else
-                Dropping = true;
-        }
+            Put(data[i], onLine);
     }
-    const std::string& Rest() const { return Pending; }
+    // the line without an end so far (a CR held at the end of the stream stays in it: "<line>\r")
+    std::string Rest() const { return Held == 0 ? Pending : Pending + (Held == 1 ? "\r" : "\r:"); }
     bool Dropped() const { return Dropping; }
     void Clear()
     {
         Pending.clear();
         Dropping = false;
+        Held = 0;
     }
 
 private:
+    void Append(char c)
+    {
+        if (Pending.size() < Max)
+            Pending.push_back(c);
+        else
+            Dropping = true;
+    }
+    template <class F> void Put(char c, F onLine)
+    {
+        if (Held > 0)
+        {
+            if (c == (Held == 1 ? ':' : ' '))
+            {
+                if (Held++ == 1)
+                    return;
+                Append('\r'); // (CR + ": ": the line goes on)
+                Append(':');
+                Append(' ');
+                Held = 0;
+                return;
+            }
+            bool colon = Held == 2;
+            Held = 0;
+            onLine(Pending, true); // (the CR ended the line)
+            Pending.clear();
+            Dropping = false;
+            if (colon)
+                Append(':');
+            Put(c, onLine);
+            return;
+        }
+        if (c == '\r')
+        {
+            Held = 1;
+            return;
+        }
+        if (c == '\n')
+        {
+            onLine(Pending, false);
+            Pending.clear();
+            Dropping = false;
+            return;
+        }
+        Append(c);
+    }
     size_t Max;
     std::string Pending;
     bool Dropping = false;
+    int Held = 0; // 1: a CR read, 2: a CR and ':' read (458 review round 15, 3)
 };
 
 // 455 (G2, G3): the arguments after `pull <mode>` for a pull from the Pull dialog: none (Git's
@@ -349,16 +386,16 @@ public:
         // round 12 (SHOULD 1): only lines of this stream since the step began (SalGitRedactCommandEchoes' rules).
         // 458 review round 13 (4): the other stream's lines between are stepped over, not hidden (its reader
         // thread puts its lines in when they come: "export T=S" / stdout "Updating ..." / "x: line 2: ..."). 458
-        // review round 14: the rules of a text, shared (SalGitEchoScanBack) - the pair of echoes undoes the earlier
-        // one's hiding past the command's lines, the line that failed bounds it exactly
+        // review round 14: the rules of a text, shared (SalGitEchoScanBack). 458 review round 15: security before
+        // readability - an echo hides every earlier line of its stream since the step began but Git's own
         CSalGitEchoBack back;
         CSalGitEchoMeta meta;
         meta.Raw = line;
         meta.Kind = (signed char)k;
-        int echo = line.find_first_of("\r\n") != std::string::npos ? (line = SalGitRedact(line), 0) : SalGitRedactEchoLine(line, Echo[k], &back);
+        // (458 review round 15, 3: a CR before ": " is the line's own - SalGitCrInLine; a piece of several lines is
+        // redacted as a text)
+        int echo = SalGitLineEnd(line, 0) != std::string::npos ? (line = SalGitRedact(line), 0) : SalGitRedactEchoLine(line, Echo[k], &back);
         meta.Marker = back.Marker;
-        if (back.Marker)
-            meta.Zero = back.Zero;
         meta.Kept = back.Marker && echo == 0;
         if (LastOpen && LastErr != err)
             LastOpen = false;
@@ -387,8 +424,8 @@ public:
         }
         else
             Push(line, meta);
-        if (echo >= 2)
-            SalGitEchoScanBack(Lines, Meta, Lines.size() - 1, echo, back);
+        if (echo >= 2 || back.Script) // (458 review round 15: a kept script echo too)
+            SalGitEchoScanBack(Lines, Meta, Lines.size() - 1, back);
         LastOpen = cr;
         CrPending[k] = cr;
         if (err && IsMessage(line, errIsMessage))
@@ -488,7 +525,7 @@ private:
     }
     std::deque<std::string> Lines;
     // per line (458 review round 12 / 13 / 14): its stream (0 stdout, 1 stderr, 2 the window's command line), a
-    // shell's echo's $0, what the hiding of a command's lines needs (SalGitEchoScanBack)
+    // shell's echo, what the hiding of a command's lines needs (SalGitEchoScanBack)
     std::deque<CSalGitEchoMeta> Meta;
     size_t Max;
     bool LastOpen = false;

@@ -1,0 +1,4 @@
+export T=S3CRET
+f15 get: line 2: f15: command not found
+f15 get: line 1: f15: command not found
+fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled

@@ -1707,25 +1707,28 @@ static void TestGit458R12()
     CHECK(SalGitRedact(r5) == "Cloning into 'x'...\n***\n***: line 1: ***: command not found\n"); // (the word that failed is above)
     hidden(r5, "SEKR5");
     std::string r6 = "progress\nprintf SEKR6 |\nnosuch: line 1: nosuch: command not found\n";
-    CHECK(SalGitRedact(r6) == "progress\n***\n***: line 1: ***: command not found\n"); // (a line that goes on)
+    // (458 review round 15, 5: line 1 proves no command of one line - the usual scan, "progress" hidden too)
+    CHECK(SalGitRedact(r6) == "***\n***\n***: line 1: ***: command not found\n");
     hidden(r6, "SEKR6");
     hidden("export T=SEKR7\n/usr/local/bin/helper: line 2: /usr/local/bin/helper: No such file or directory\n", "SEKR7");
-    // the hiding of earlier lines stops at an empty line, a line of Git's own and after SALGIT_ECHO_MAX_LINES lines;
-    // a single-line command's echo hides nothing before it
+    // the hiding of earlier lines stops at an empty line, a line of Git's own and after 64 lines; a single-line
+    // command's echo hides nothing before it (458 review round 15, security before readability: no longer - every
+    // earlier line of the stream but Git's own and empty ones is hidden, no cap)
     CHECK(SalGitRedact("kept\n\nf() { echo SEKR8\n; }; f: -c: line 2: syntax error near unexpected token `;'\n") ==
-          "kept\n\n***\n***: -c: line 2: syntax error near unexpected token ***\n");
+          "***\n\n***\n***: -c: line 2: syntax error near unexpected token ***\n");
     CHECK(SalGitRedact("Total 3 (delta 0)\nf() { echo SEKR9\n; }; f: -c: line 2: syntax error near unexpected token `;'\n") ==
           "Total 3 (delta 0)\n***\n***: -c: line 2: syntax error near unexpected token ***\n");
-    CHECK(SalGitRedact("kept\nsshpass -p SEKRA ssh: line 1: sshpass: command not found\n") == "kept\n***: line 1: ***: command not found\n");
+    CHECK(SalGitRedact("kept\nsshpass -p SEKRA ssh: line 1: sshpass: command not found\n") == "***\n***: line 1: ***: command not found\n");
     {
         std::string t;
         for (int i = 0; i < 100; i++)
             t += "text " + std::to_string(i) + "\n";
         t += "a b c: line 2: x: command not found\n"; // (458 review round 13: a "-c:" marker has no cap - TestGit458R13)
         std::string r = SalGitRedact(t);
-        CHECK(r.find("text 35\n") != std::string::npos && r.find("text 36\n") == std::string::npos);
+        // (458 review round 15: no cap - every earlier line)
+        CHECK(r.find("text ") == std::string::npos);
         std::string w = window(t);
-        CHECK(w.find("text 35\r\n") != std::string::npos && w.find("text 36\r\n") == std::string::npos);
+        CHECK(w.find("text ") == std::string::npos);
     }
 
     // SHOULD 2: ssh's own message about its configuration file (a home folder with a space, Windows OpenSSH's
@@ -1973,10 +1976,10 @@ static void TestGit458R13()
         CHECK(w[7].Text == "d" && w[7].Command && w[8].Text == "f" && !w[8].Command && !w[9].Command && w[10].Text == "g" && w[10].Command);
         w = SalGitEchoBashWords("\"a\\\"b\" 'c\\d'");
         CHECK(w.size() == 2 && w[0].Text == "a\"b" && w[1].Text == "c\\d");
-        CHECK(SalGitEchoIsCommandWord("echo x; ~/bin/tool get", "/c/Users/John Doe/bin/tool"));
-        CHECK(!SalGitEchoIsCommandWord("echo nosuch", "nosuch"));
-        CHECK(!SalGitEchoIsCommandWord("~/bin/tool", "/c/Users/x/bin/tool2"));
-        CHECK(!SalGitEchoIsCommandWord("~/", "/x/"));
+        CHECK(SalGitEchoLineHoldsWord("echo x; ~/bin/tool get", "/c/Users/John Doe/bin/tool"));
+        CHECK(!SalGitEchoLineHoldsWord("echo nosuch", "nosuch"));
+        CHECK(!SalGitEchoLineHoldsWord("~/bin/tool", "/c/Users/x/bin/tool2"));
+        CHECK(!SalGitEchoLineHoldsWord("~/", "/x/"));
     }
     // ... a script's own error stays (its path as bash read it is not the word that failed)
     readable("lint ok\n~/bin/my hooks/check.sh: line 2: tool: command not found\n");
@@ -2051,7 +2054,7 @@ static void TestGit458R13()
             cmd += i == 30 ? std::string("\n") : "echo " + std::to_string(i) + "\n"; // (an empty line inside)
         std::string e = cmd + "nosuchprog: line 66: nosuchprog: command not found\n";
         std::string r = SalGitRedact(e);
-        CHECK(r.compare(0, 13, "kept before\n\n") == 0 && none(r, "SEKC1") && none(r, "echo "));
+        CHECK(r.compare(0, 5, "***\n\n") == 0 && none(r, "SEKC1") && none(r, "echo ")); // (458 review round 15: no cap)
         hidden(e, "SEKC1");
         std::string x = "Entering 'sub'\nexport TOK=1\nnosuchprog: line 2: nosuchprog: command not found\n";
         CHECK(SalGitRedact(x) == "Entering 'sub'\n***\n***: line 2: ***: command not found\n"); // (Git's own line before)
@@ -2089,8 +2092,8 @@ static void TestGit458R13()
         CHECK(none(SalGitRedact(c1), "text ") && none(window(c1), "text "));
         std::string c2 = t + "a b c: line 2: x: command not found\n";
         std::string r2 = SalGitRedact(c2), w2 = window(c2);
-        CHECK(r2.find("text 35\n") != std::string::npos && r2.find("text 36\n") == std::string::npos);
-        CHECK(w2.find("text 35\r\n") != std::string::npos && w2.find("text 36\r\n") == std::string::npos);
+        // (458 review round 15: no cap - every earlier line)
+        CHECK(none(r2, "text ") && none(w2, "text "));
         std::string c3 = "x running trailer command 'a\n" + t;
         std::string r3 = SalGitRedact(c3); // (458 review round 14, 2: no line of Git's message - the phrase never goes on)
         CHECK(r3 == "x running trailer command '***\n" + t);
@@ -2245,32 +2248,34 @@ static void TestGit458R14()
     // 3 (SHOULD): a program's own diagnostic before the echo stays - (a) bash's syntax error and its quoted line
     // give the exact count of $0's earlier lines (the earlier echo's hiding is undone past them), (b) the line that
     // failed is found among the lines before (P2, P3, Git 2.51.1's stderr); the window as the text, a stdout
-    // line between or not
+    // line between or not. 458 review round 15 (the design rule at SalGitEchoScanBack): no longer - both were
+    // inferences that leaked (TestGit458R15); the diagnostic is hidden with the command's lines up to the usual
+    // stops, the rows below now show it
     const char* p2 = "vault13: the vault is locked, run vault13 unlock\nvault13 get\n"
                      "export T=SEKP2; f ) get: -c: line 2: syntax error near unexpected token `)'\nvault13 get\n"
                      "export T=SEKP2; f ) get: -c: line 2: `export T=SEKP2; f ) get'\n"
                      "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n";
     exact(p2, "SEKP2",
-          "vault13: the vault is locked, run vault13 unlock\n***\n***: -c: line 2: syntax error near unexpected token ***\n***\n"
+          "***\n***\n***: -c: line 2: syntax error near unexpected token ***\n***\n"
           "***: -c: line 2: ***\nfatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n");
     const char* p3 = "vault13: the vault is locked, run vault13 unlock\nvault13 get --token=SEKP3\n"
                      "nosuch13 --x get: line 2: nosuch13: command not found\n"
                      "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n";
     exact(p3, "SEKP3",
-          "vault13: the vault is locked, run vault13 unlock\n***\n***: line 2: ***: command not found\n"
+          "***\n***\n***: line 2: ***: command not found\n"
           "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n");
     // ... three lines of it; a compound command's body (the line that failed is not $0's last); the same command
     // failing twice (the pair); a redirection's file; a pipeline over two lines (bash counts it from its first)
     exact("vault13: locked\n  run vault13 unlock\n  then retry\nif true; then\n  nosuch --token=SEKP4\nfi: line 2: nosuch: command not "
           "found\n",
-          "SEKP4", "vault13: locked\n  run vault13 unlock\n  then retry\n***\n***\n***: line 2: ***: command not found\n");
+          "SEKP4", "***\n***\n***\n***\n***\n***: line 2: ***: command not found\n");
     exact("vault13: locked\nprintf SEKP9 |\nnosuch: line 1: nosuch: command not found\n", "SEKP9",
-          "vault13: locked\n***\n***: line 1: ***: command not found\n");
+          "***\n***\n***: line 1: ***: command not found\n");
     exact("vault13: locked\nnosuch --token=SEKP5\nnosuch --x: line 1: nosuch: command not found\nnosuch --token=SEKP5\n"
           "nosuch --x: line 2: nosuch: command not found\n",
-          "SEKP5", "vault13: locked\n***\n***: line 1: ***: command not found\n***\n***: line 2: ***: command not found\n");
+          "SEKP5", "***\n***\n***: line 1: ***: command not found\n***\n***: line 2: ***: command not found\n");
     exact("vault13: locked\nexport T=SEKP6\ncat < /nonexistent13/in --x: line 2: /nonexistent13/in: No such file or directory\n", "SEKP6",
-          "vault13: locked\n***\n***: line 2: ***: No such file or directory\n");
+          "***\n***\n***: line 2: ***: No such file or directory\n");
     // ... and on the safe side when the line that failed is not known for sure: the failed word on an earlier line
     // and on the last one ("|| exit": the last line never ran) - everything back to the usual stops is hidden
     {
@@ -2295,8 +2300,9 @@ static void TestGit458R14()
           "src/a.c:3: lint warning\n1 problem\n***: line 1: ***: command not found\n");
     exact("src/a.c:3: lint warning\n-: line 1: /nonexistent13/x: No such file or directory\n", "nonexistent13",
           "src/a.c:3: lint warning\n***: line 1: ***: No such file or directory\n");
+    // (458 review round 15: the whole stream before the second echo is hidden, "lint" too)
     exact("lint\nnosuch --tok=SEKO4\n_: line 1: nosuch: command not found\nnosuch --tok=SEKO4\n_: line 2: _: command not found\n", "SEKO4",
-          "lint\n***\n***: line 1: ***: command not found\n***\n***: line 2: ***: command not found\n");
+          "***\n***\n***: line 1: ***: command not found\n***\n***: line 2: ***: command not found\n");
     exact("export T=SEKO5\n--: line 2: --: command not found\n", "SEKO5", "***\n***: line 2: ***: command not found\n");
 
     // 5 (NOTE): the alias' value of "while expanding alias" hidden as "cannot spawn" hides it (L9)
@@ -2365,6 +2371,181 @@ static void TestGit458R14()
     }
 }
 
+// 458 review round 15 - security before readability (the maintainer's decision of 2026-12-08, SalGitEchoScanBack):
+// a shell's echo hides every earlier line of its stream back to the step's start but Git's own and empty ones; less
+// only on positive proof. The texts are Git 2.51.1's stderr (probe/r15)
+static void TestGit458R15()
+{
+    auto none = [](const std::string& s, const char* secret)
+    { return s.find(secret) == std::string::npos; };
+    // the progress window as the plug-in feeds it: the reader's pieces (CSalGitLineBuffer, here in pieces of
+    // 'chunk' bytes), a stdout line between every two when 'between'
+    auto window = [](const std::string& err, size_t chunk = 4096, const char* between = nullptr)
+    {
+        CSalGitOutputBuffer b;
+        b.AddCommand("> git fetch origin");
+        CSalGitLineBuffer lb(64 * 1024);
+        auto on = [&](const std::string& l, bool cr)
+        {
+            if (between != nullptr)
+                b.Add(between, false, false);
+            b.Add(l, cr, true, true);
+        };
+        for (size_t p = 0; p < err.size(); p += chunk)
+            lb.Feed(err.data() + p, (std::min)(chunk, err.size() - p), on);
+        if (!lb.Rest().empty())
+            b.Add(lb.Rest(), false, true, true);
+        return b.Text();
+    };
+    // 'secret' reaches no sink: the redaction, the log, the message, the window (whole, in pieces of 1 / 3 bytes,
+    // with a stdout line between); the redaction is 'want' when given
+    auto hidden = [&](const std::string& err, const char* secret, const char* want = nullptr)
+    {
+        std::string r = SalGitRedact(err);
+        CHECK(none(r, secret));
+        if (want != nullptr)
+        {
+            CHECK(r == want);
+            if (r != want)
+                printf("  458 R15: got\n%s  want\n%s", r.c_str(), want);
+        }
+        CHECK(none(SalGitLogExcerpt(err, 64 * 1024), secret));
+        CHECK(none(SalGitRunMessage(err, "", false), secret));
+        for (size_t chunk : {(size_t)4096, (size_t)1, (size_t)3})
+        {
+            std::string w = window(err, chunk), m = window(err, chunk, "Updating 1111111..2222222");
+            CHECK(none(w, secret) && none(m, secret));
+            if (!none(w, secret))
+                printf("  458 R15 window: %s\n", w.c_str());
+        }
+        CHECK(SalGitRedact(r) == r); // (idempotent: the message redacts twice)
+    };
+
+    // 1 (MUST): bash failed on an earlier line with an indirect program name, the last line names it literally (A1,
+    // A2, A4) - no line number bounds the hiding any more
+    hidden("export VAULT_TOKEN=SEKA1\n\"${VAULT:-vault15}\" login || exit 1\nvault15 read -field=password secret/git get: line 2: vault15: "
+           "command not found\nfatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+           "SEKA1",
+           "***\n***\n***: line 2: ***: command not found\nfatal: could not read Username for 'https://127.0.0.1': terminal prompts "
+           "disabled\n");
+    hidden("export VAULT_TOKEN=SEKA2\ncommand vault15 login || exit 1\nvault15 read x get: line 2: vault15: command not found\n", "SEKA2",
+           "***\n***\n***: line 2: ***: command not found\n");
+    hidden("export TOK=SEKA4\nP=vault15; $P login || exit 1\nvault15 read: line 2: vault15: command not found\n", "SEKA4",
+           "***\n***\n***: line 2: ***: command not found\n");
+    // ... A3: the last line is reached and fails too - the window never shows the secret between the two echoes
+    {
+        std::string first = "export VAULT_TOKEN=SEKA3\n\"${VAULT:-vault15}\" login\nvault15 read x get: line 2: vault15: command not found\n";
+        CHECK(none(window(first), "SEKA3") && none(window(first, 1), "SEKA3"));
+        hidden(first + "export VAULT_TOKEN=SEKA3\n\"${VAULT:-vault15}\" login\nvault15 read x get: line 3: vault15: command not found\n",
+               "SEKA3");
+    }
+    // ... a word bash names that no line holds, an empty line in the command
+    hidden("export T=SEKA5\n\n$P x: line 3: vault: command not found\n", "SEKA5", "***\n\n***: line 3: ***: command not found\n");
+
+    // 2 (MUST): two commands that end in the same line (two credential helpers) - nothing a scan hid is shown
+    // again (B4, B1, B5)
+    hidden("export T=SEKB4\nf15 get: line 2: f15: command not found\nf15 get: line 1: f15: command not found\nfatal: could not read "
+           "Username for 'https://127.0.0.1': terminal prompts disabled\n",
+           "SEKB4",
+           "***\n***: line 2: ***: command not found\n***: line 1: ***: command not found\nfatal: could not read Username for "
+           "'https://127.0.0.1': terminal prompts disabled\n");
+    hidden("export T=SEKB1\nexport U=x\nf15 get: line 3: f15: command not found\nexport U=x\nf15 get: line 2: f15: command not found\n",
+           "SEKB1", "***\n***\n***: line 3: ***: command not found\n***\n***: line 2: ***: command not found\n");
+    hidden("export T=SEKB5\nf15 get: line 2: f15: command not found\nf15 --verbose get: line 1: f15: command not found\n", "SEKB5");
+    // ... bash's syntax error pair: the lines before the earlier echo are hidden whatever they look
+    // like (a here-document's "Executing: " line - the matrix's phrase cases, measured)
+    hidden("export TOK=SEKPA )\ncat >&2 <<'E13'\nExecuting: deploy ph13\nE13\nnosuch13 --x: -c: line 1: syntax error near unexpected "
+           "token `)'\nexport TOK=SEKPA )\ncat >&2 <<'E13'\nExecuting: deploy ph13\nE13\nnosuch13 --x: -c: line 1: `export TOK=SEKPA )'\n",
+           "SEKPA");
+
+    // 3 (SHOULD): a CR at the end of $0's lines (a helper read from a file with Windows line ends) - the CR before
+    // ": " is the line's, in every sink and in the window's reader (C9)
+    hidden("export T=SEKC9\r\nnosuch15 x\r: line 2: nosuch15: command not found\n", "SEKC9",
+           "***\r\n***: line 2: ***: command not found\n");
+    hidden("export TOK=SEKC9B\r\nnosuch13\r: line 2: nosuch13\r: command not found\n", "SEKC9B",
+           "***\r\n***: line 2: ***: command not found\n");
+    hidden("nosuch13 --token=SEKC9C\r\nnosuch13 )\r: -c: line 2: syntax error near unexpected token `)'\nnosuch13 --token=SEKC9C\r\n"
+           "nosuch13 )\r: -c: line 2: `nosuch13 )\r'\n",
+           "SEKC9C");
+    CHECK(SalGitLineEnd("a\r: line 2: b\rc\nd", 0) == 13 && SalGitLineEnd("a\r\n", 0) == 1 && SalGitLineEnd("a\r:x", 0) == 1 &&
+          SalGitLineEnd("abc", 0) == std::string::npos && SalGitCrInLine("x\r: ", 1) && !SalGitCrInLine("x\r:", 1));
+    {
+        // the reader: a CR held across pieces, a progress line still ends at its CR, "\r\n" as before
+        CSalGitLineBuffer b(64);
+        std::vector<std::string> got;
+        std::vector<bool> crs;
+        auto on = [&](const std::string& l, bool cr)
+        {
+            got.push_back(l);
+            crs.push_back(cr);
+        };
+        const char* t = "50%\r60%\rx y\r: line 2: z\r\nlast\r:";
+        for (const char* p = t; *p != 0; p++)
+            b.Feed(p, 1, on);
+        CHECK(got.size() == 4 && got[0] == "50%" && crs[0] && got[1] == "60%" && crs[1] && got[2] == "x y\r: line 2: z" && crs[2] &&
+              got[3].empty() && !crs[3]);
+        CHECK(b.Rest() == "last\r:");
+        b.Clear();
+        CHECK(b.Rest().empty());
+    }
+
+    // 4 (NOTE): a script named without a folder ("bash check.sh" in a hook) is no proof - a configured command's last
+    // line may run a script found on PATH: over-hidden, a documented limit (the file system is not asked: the sinks
+    // are pure and the log and the message are written after the run)
+    CHECK(SalGitRedact("src/a.c:3: warning: unused\ncheck.sh: line 3: clang-tidy: command not found\n") ==
+          "***\n***: line 3: ***: command not found\n");
+
+    // 5 (NOTE): bash's line 1 with the failed word alone on the last line - $0's earlier lines are hidden (C17)
+    hidden("\"${P:-nosuch15}\" SEKC17 || exit 2\necho ok\nnosuch15: line 1: nosuch15: command not found\n", "SEKC17",
+           "***\n***\n***: line 1: ***: command not found\n");
+
+    // met on the way: a script's path with a folder is no proof when a line before holds the failed word - a
+    // configured command whose last line runs a script (the matrix's lastscript cases, measured); a hook's own
+    // error after its lint output stays readable
+    hidden("export TOK=SEKLS\nnosuch13 --x\n./check13.sh: line 2: nosuch13: command not found\n", "SEKLS",
+           "***\n***\n***: line 2: ***: command not found\n");
+    hidden("nosuch13 --token=SEKLS2\nC:/W/home/bin/check13.sh: line 1: nosuch13: command not found\n", "SEKLS2");
+    {
+        const char* hook = "src/a.c:3: error: missing semicolon\n1 problem (1 error, 0 warnings)\nC:/W/hooks/pre-commit: line 4: "
+                           "nosuchlint13: command not found\n";
+        CHECK(SalGitRedact(hook) == hook);
+        std::string w = window(hook);
+        CHECK(w.find("src/a.c:3: error: missing semicolon\r\n1 problem (1 error, 0 warnings)\r\nC:/W/hooks/pre-commit: line 4:") !=
+              std::string::npos);
+    }
+
+    // linear (TestGit458R12's bound): kept script echoes with huge line numbers, pairs, CRs held in the reader
+    {
+        auto rep = [](const std::string& unit, size_t n)
+        {
+            std::string s;
+            while (s.size() < n)
+                s += unit;
+            return s;
+        };
+        const size_t MiB = 1024 * 1024;
+        std::vector<std::string> inputs = {
+            rep("lint\n./s.sh: line 999999999: x: command not found\n", MiB),
+            rep("x --y\n./s.sh: line 999999999: x: command not found\n", MiB),
+            rep("a\nb\nf: line 3: f: command not found\n", MiB),
+            rep("a\r: line 2: b\r", MiB),
+            rep("w\n", 200000) + "q: line 1: q: command not found\n",
+        };
+        for (const std::string& t : inputs)
+        {
+            DWORD t0 = GetTickCount();
+            std::string a = SalGitRedact(t);
+            DWORD t1 = GetTickCount();
+            std::string w = window(t);
+            DWORD t2 = GetTickCount();
+            CHECK(t1 - t0 < 10000);
+            CHECK(t2 - t1 < 10000);
+            if (t1 - t0 >= 10000 || t2 - t1 >= 10000)
+                printf("  458 R15 cost: %zu B: redact %lu ms, window %lu ms\n", t.size(), t1 - t0, t2 - t1);
+        }
+    }
+}
+
 static void TestGit458()
 {
     TestGit458R4();
@@ -2377,6 +2558,7 @@ static void TestGit458()
     TestGit458R12();
     TestGit458R13();
     TestGit458R14();
+    TestGit458R15();
     TestGit458R2();
     TestGitConfigLog458R1();
     TestGitPartialCase458R1();

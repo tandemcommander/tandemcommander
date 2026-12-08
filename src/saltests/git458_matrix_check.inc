@@ -51,12 +51,11 @@ static bool Git458MatrixMustKeep(const std::string& line, const char* secret)
 {
     if (line.find(secret) != std::string::npos)
         return false;
-    // (458 review round 14: a phrase-like text of the command's own - "ph13" - may be hidden with its lines; the
-    // diagnostic a program printed before the echo - "locked13" - must stay)
-    if (line.find("ph13") != std::string::npos)
+    // (458 review round 14: a phrase-like text of the command's own - "ph13" - may be hidden with its lines. 458
+    // review round 15: so may the diagnostic a program printed before the echo - "locked13": security before
+    // readability, nothing proves it no line of the command - matrix.cpp counts how many stay)
+    if (line.find("ph13") != std::string::npos || line.find("locked13") != std::string::npos)
         return false;
-    if (line.find("locked13") != std::string::npos)
-        return true;
     if (line == "fails13: cannot reach the server" || line == "Please make sure you have the correct access rights" ||
         line == "and the repository exists.")
         return true;
@@ -70,12 +69,13 @@ static bool Git458MatrixMustKeep(const std::string& line, const char* secret)
 
 // 0 when the case passes, else the GIT458_SINK_* bits of what failed. 'exempt' (458 review round 14): a readable
 // case's lines that start so may change - a shell's own echo ("--: line 1: ...", "bash: line 1: ..."), hidden as
-// every shell's echo is; every other line stays
+// every shell's echo is; every other line stays. 458 review round 15: "*" - every line may change (a script run by
+// a name without a folder, "bash lint13.sh": over-hidden, a documented limit)
 static int Git458MatrixCheck(const char* errText, bool readable, const char* secret, const char* exempt = "")
 {
     const std::string_view ex = exempt;
     auto isExempt = [&](const std::string& l)
-    { return !ex.empty() && l.compare(0, ex.size(), ex) == 0; };
+    { return !ex.empty() && (ex == "*" || l.compare(0, ex.size(), ex) == 0); };
     std::string err = errText;
     int fails = 0;
     auto leaks = [&](const std::string& s)
@@ -128,7 +128,7 @@ static int Git458MatrixCheck(const char* errText, bool readable, const char* sec
         fails |= GIT458_SINK_KEEP;
     if (!kept(red) || !kept(log) || !kept(msg))
         fails |= GIT458_SINK_KEEP;
-    // after a line of Git's own (the hiding of a command's earlier lines never reaches it)
+    // after a line of Git's own (the hiding of a command's earlier lines never hides it)
     std::string after = SalGitRedact("hint: a line before\n" + err);
     if (leaks(after))
         fails |= GIT458_SINK_REDACT;

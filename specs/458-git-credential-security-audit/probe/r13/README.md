@@ -32,6 +32,9 @@
   `TestGit458R13` runs) with counts by sink and dimension; `SHOW=<id prefix>` prints the sinks' text. Build with `/I
   <headers>\src\common /I <repo>\src\saltests` (`<headers>` = HEAD's copy for "before").
 - `results.log`: before (HEAD `61e1b309`'s headers) and after, the regression runs.
+- Extended in review rounds 14 and 15 (`probe/r14/README.md`, `probe/r15/README.md`): a program's own diagnostic,
+  phrase-like lines, placeholders; indirect programs, CRLF command text, a script as the last line, several
+  commands in one run (source `multi`), scripts named without a folder (Exempt `*`). 7,648 measured cases in round 15.
 
 Regenerate: `bash matrix.sh <work>` (about a minute per source; the sources run in parallel), then `TEMP_MIXED=<temp>
 python mkmatrix.py <work> src/saltests/git458_matrix.inc`, rebuild saltests.

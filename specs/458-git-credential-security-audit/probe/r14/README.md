@@ -8,7 +8,7 @@
   message of a failed run (`SalGitRunMessage`) and the progress window (`CSalGitOutputBuffer`), `leak redact= log=
   msg= win=` and the sinks' text; `h.cpp` alone - the reviewer's hand rows; `h.cpp cost` - adversarial inputs.
   `cmp.py <committed .inc> <new .inc>` - compares two generated matrices (its regex is slow on the 2.5 MB matrix of
-  this round: scratch `impl/R14/cmp2.py` did the same linearly). Build: `cl /nologo /EHsc /O2 /std:c++latest /utf-8
+  this round: `cmp2.py <old .inc> <new .inc>` does the same linearly - review round 15, 6). Build: `cl /nologo /EHsc /O2 /std:c++latest /utf-8
   /I <repo>\src\common h.cpp`.
 - The matrix of round 13 (`probe/r13/matrix.sh`, `mkmatrix.py`, `matrix.cpp`) is extended here - see its header and
   `results.log`: a program's own diagnostic before the echo (1 / 3 lines, with and without `error:` / `warning:`, on
