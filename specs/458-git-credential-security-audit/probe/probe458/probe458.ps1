@@ -1993,7 +1993,7 @@ function Row-R4-V3-3 {
     $v3ended = Wait-Until { -not (Busy $v3p.Frame) } 20 100
     $v3endMs = $v3cs.ElapsedMilliseconds
     $script:V3Note = ''
-    [void](Wait-Until { $script:V3Note = R4Note $v3p.Frame; $script:V3Note -like '*merge tool was stopped*' } 6 200)
+    [void](Wait-Until { $script:V3Note = R4Note $v3p.Frame; $script:V3Note -like "*merge tool's run was stopped*" } 6 200)
     $v3note = $script:V3Note
     $v3head = if ((PwHwnd $v3p.Frame) -ne [IntPtr]::Zero) { PwText (PwHwnd $v3p.Frame) $PwId.Heading } else { '<no window>' }
     $v3all = R4Texts (PwHwnd $v3p.Frame)
@@ -2007,7 +2007,7 @@ function Row-R4-V3-3 {
     $v3uu = $v3st -match '(?m)^UU f\.txt$'
     $v3unmerged = (GQ $v3d @('diff', '--name-only', '--diff-filter=U')) -eq 'f.txt'
     $v3kept = (Test-Path -LiteralPath $v3ctl) -and ((Get-Sha256 $v3ctl) -eq $v3ctlHash)
-    $v3ok = $v3busy -and $v3sleepers -gt 0 -and $v3during.Count -ge 3 -and $v3ended -and $v3sleepLeft -eq 0 -and $v3endMs -le 15000 -and $v3note -like '*The merge tool was stopped. The files are still in conflict.*' -and $v3left.Count -eq 0 -and $v3kept -and $v3uu -and $v3unmerged
+    $v3ok = $v3busy -and $v3sleepers -gt 0 -and $v3during.Count -ge 3 -and $v3ended -and $v3sleepLeft -eq 0 -and $v3endMs -le 15000 -and $v3note -like "*The merge tool's run was stopped (a tool window may still be open). The files are still in conflict.*" -and $v3left.Count -eq 0 -and $v3kept -and $v3uu -and $v3unmerged
     Emit 'R4-V3-3' (V $v3ok) ("selected unstaged row {0} of {1} ({2}); temporary files at Cancel: {3}; Cancel in the {4} at {5} ms (busy={6}, the tool's sleep.exe running {7}: {19}; of them under the program's process tree {20}); the run ended={8} {9} ms after Cancel (the tool sleeps 30 s; the tool's sleep.exe still running {10}); heading '{11}', note '{12}'; temporary files left: {13}; f_BASE_99999.txt kept byte for byte={14}; git status: {15}; f.txt unmerged={16}; {17}; window: {18}" -f $v3row, $v3rows, ($v3tried -join '; '), ($v3during -join ', '), $v3how, $v3at, (B $v3busy), $v3sleepers, (B $v3ended), $v3endMs, $v3sleepLeft, $v3head, $v3note, $(if ($v3left.Count) { $v3left -join ', ' } else { 'none' }), (B $v3kept), ($v3st -replace "`n", '; '), (B $v3unmerged), $v3shot, (Tail $v3all 600), ($v3sl -join ' / '), $v3under)
 }
 
