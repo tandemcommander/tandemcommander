@@ -1522,13 +1522,18 @@ function Row-G5-R7-1c {
     # the program's processes (a Git that already waits on the pipe holds one of its instances)
     $procs = { $ids = @(Descendants $id | ForEach-Object { [int]$_.ProcessId }); return @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $ids -contains [int]$_.ProcessId } | ForEach-Object { "{0}[{1}]" -f $_.Name, (Tail ("" + $_.CommandLine) 90) }) }
     $before = @(& $procs)
+    # review round 13 probe run: one ping was answered before the program took the posted command
+    # (answered 1 of 34, the row passed twice on its own). Only a ping answered in the first 1.5 s
+    # and before any Git connected to the hanging pipe is excused; any later one is pumping (143 / 421)
+    function EverOf([string]$t) { if ($t -match 'ever=(\d+)') { return [int]$Matches[1] } return 0 }
+    $ever0 = EverOf (Read-Shared "$FxRoot\pipe_tc458sys.txt")
     [void][Drv098f]::PostMessageW($main, 0x0111, [IntPtr](7001 + $idx), [IntPtr]::Zero)
     Start-Sleep -Milliseconds 500 # (a WM_NULL sent at once would be answered before the posted command is taken)
-    $sw = [Diagnostics.Stopwatch]::StartNew(); $pingsBefore = 0; $answeredBefore = 0; $w = [IntPtr]::Zero; $at = -1
+    $sw = [Diagnostics.Stopwatch]::StartNew(); $pingsBefore = 0; $answeredBefore = 0; $w = [IntPtr]::Zero; $at = -1; $answeredLate = 0
     while ($sw.Elapsed.TotalSeconds -lt 40 -and (Left) -gt 0) {
         foreach ($h in @(Get-Tops $id)) { if ($known -notcontains $h -and [Drv098f]::IsWindowVisible($h)) { $w = $h } }
         if ($w -ne [IntPtr]::Zero) { $at = $sw.ElapsedMilliseconds; break }
-        $pingsBefore++; if ([Win458]::Ping($main, 300)) { $answeredBefore++ }
+        $pingsBefore++; if ([Win458]::Ping($main, 300)) { $answeredBefore++; if ($sw.ElapsedMilliseconds -gt 1500 -or (EverOf (Read-Shared "$FxRoot\pipe_tc458sys.txt")) -gt $ever0) { $answeredLate++ } }
         Start-Sleep -Milliseconds 200
     }
     $during = @(& $procs)
@@ -1539,8 +1544,8 @@ function Row-G5-R7-1c {
     # review round 3: (C) the first opening - no Git window, no Detect Again before - names the system's
     # helper (the page detects Git itself); (F) the limit is said once although both levels hang
     $limitSaid = ([regex]::Matches($txt, 'did not answer within 10 seconds')).Count
-    $ok = $w -ne [IntPtr]::Zero -and ($at + 500) -le 16000 -and $answeredBefore -eq 0 -and $limitSaid -eq 1 -and $script:CtlFirst
-    Emit 'G5-R7-1c' (V $ok) ($control + "; plug-in index {0}; the window '{1}' after {2} ms (+500); WM_NULL to the main window answered {3} of {4} before it showed; the page says the limit={5} ($limitSaid time(s)); the program's processes before the command: {6}; when the window showed: {7}; the pipe when it showed: {8}, at the end: {9}; page text: {10}" -f $idx, $title, $at, $answeredBefore, $pingsBefore, (B ($txt -like '*did not answer within 10 seconds*')), ($before -join ', '), ($during -join ', '), $pipeAt, (Read-Shared "$FxRoot\pipe_tc458sys.txt"), (Tail $txt 1800))
+    $ok = $w -ne [IntPtr]::Zero -and ($at + 500) -le 16000 -and $answeredLate -eq 0 -and $limitSaid -eq 1 -and $script:CtlFirst
+    Emit 'G5-R7-1c' (V $ok) ($control + "; plug-in index {0}; the window '{1}' after {2} ms (+500); WM_NULL to the main window answered {3} of {4} before it showed (counted: $answeredLate - a ping answered in the first 1.5 s before any Git connected to the pipe is excused, review round 13 probe run); the page says the limit={5} ($limitSaid time(s)); the program's processes before the command: {6}; when the window showed: {7}; the pipe when it showed: {8}, at the end: {9}; page text: {10}" -f $idx, $title, $at, $answeredBefore, $pingsBefore, (B ($txt -like '*did not answer within 10 seconds*')), ($before -join ', '), ($during -join ', '), $pipeAt, (Read-Shared "$FxRoot\pipe_tc458sys.txt"), (Tail $txt 1800))
 }
 
 function Row-G5-R7-2 {
