@@ -1348,3 +1348,60 @@ encoding guard TOTAL 0; clang-format clean on `salgitrules.h`, `salgitparse.h`, 
   before and after (Python `json.loads` of both); `git diff main --stat` now +42 / -2 (the feature's pins and notes);
   `git ls-files --eol` `w/lf`. Cause: a pin script wrote the file in text mode on Windows; the pin scripts of this run
   write bytes (`open(P, "wb")`) - a script that edits the file must too.
+- **R8-S1** (severity 2, secrets in alias / command values still reached the command log; fix agent of round 9 -
+  builds into `build_r1`, no hidden-desktop probe, no `tandemcommander.exe` started, `probe/probe458/` untouched).
+  The value-form rule grew round after round (4 forms in round 5, 14 in round 8, 15 more now), so the fix is
+  structural: the new pure rule `SalGitConfigKeyHoldsCommand` (`salgitparse.h`) names the keys whose value is a
+  command or a program line, and `SalGitConfigKeyMayHoldSecret` includes it - the WHOLE value of such a key is
+  hidden in the log by the key's name, whatever the value: `alias.*`, `pager.*`, `core.pager`, `diff.external`,
+  `core.gitProxy`, `core.fsmonitor`; a last part `editor` (core / sequence), `askpass`, `textconv`, `driver`
+  (merge.*.driver), `helper`, `args` (lfs.customtransfer.*.args), `receivepack` / `uploadpack` / `vcs`
+  (remote.*), `difffilter`; a last part ending in `cmd` / `command` / `program` / `hook` (core.sshCommand,
+  difftool / mergetool / browser / guitool / trailer .*.cmd, diff.*.command, hook.*.command, sendemail.*Cmd,
+  gpg.program, gpg.*.program, gpg.ssh.defaultKeyCommand, core.alternateRefsCommand,
+  uploadpack.packObjectsHook); filter.* / lfs.* `clean` / `smudge` / `process`. Decided: core.editor hidden
+  (the safe side - a false positive only shows `***` in the log, it never changes what runs). Kept readable: an
+  address (url.*.insteadOf, remote.*.url - the URL user-info redaction stays), a path (include.path,
+  includeIf.*.path, *.path, core.hooksPath), a tool's name (merge.tool, diff.tool), color.pager, gpg.format.
+  The value-form rule `SalGitConfigValueMayHoldSecret` stays as the second line of defence for other keys.
+  Two more paths of the same leak, closed: (1) the logged command line - `GcCommandText` (the log's command and
+  the progress step's text, `gcdialogs.cpp` / `gcops.cpp` `BeginStep`) passes the arguments through the new pure
+  `SalGitRedactConfigArgs`: the value of each `-c <key>=<value>` before the command and the values after the key
+  of `config [<options>] [set|get|...] <key> <value>` by `SalGitRedactConfigValue` (`-c core.sshCommand=***`,
+  `config alias.x ***`; also `config --file f --replace-all credential.helper ***` of the GCM step - a
+  credential.* key); `switch -c <name>` and other subcommands' `-c` untouched; (2) the line form of a listing:
+  a value with a line break goes on over the next lines, which were read as entries of their own - a line that
+  does not start with a key as Git prints it, after a hidden value, is hidden whole; and the line form of
+  `--show-scope` / `--show-origin` (`<scope>\t<origin>\t<key>=<value>`) now finds the key after the last TAB
+  (it took the origin as part of the key, so no key rule matched; the Git Client lists only with `-z`, so this
+  was not reached). Callers enumerated: `SalGitConfigKeyMayHoldSecret` - `SalGitRedactConfigValue`,
+  `GcConfigLogOut` (`--get` of a command key: the whole output `***`); `SalGitRedactConfigOutput` /
+  `SalGitRedactConfigValue` - `GcConfigLogOut` only; `GcCommandText` - the log and two `BeginStep` texts. Nothing
+  reads these values back from the log: the log window (`GcShowCommandLog`) only shows it; the Debug seams
+  (`GcTest458Run`, the sign-in seam) print it for the probes, and no probe row reads an alias / ssh command / editor
+  value from the log (g4 t14 reads its written value with git itself; t16 / t17 count secrets; probe458's
+  `Read-LogAll` rows look for `fetch --all --quiet`, `git merge`, Git's "could not read Username" and internal-
+  program lines; 457's `signin.ps1` for test passwords). Environment echoes: the run's environment is never
+  logged (only the Debug seam's `env:` lines). Changed controls (now hidden by the key, commented in the tests):
+  `TestGit458R4` core.sshCommand `ssh -i ...`, alias.lg, core.gitproxy (`foo.gitproxy` added as the readable
+  control); `TestGit458R8` core.editor `code --wait`, alias.lg `log --graph -p` (the value rule alone still
+  reads them as harmless - checked).
+  Test: the reviewer's harness (`probe/r9/h.cpp` = scratch `h8/h.cpp` + a command line part) - before (HEAD
+  `53dc69b2` headers, `/DBEFORE`): `fails=21` (the 15 forms in both listings + 6 command lines), after:
+  `fails=0`; `probe/r9/fixture.sh` end to end through the Debug seam (before: the plug-in of the round 8 tree -
+  `src/` unchanged since `672d4046`): `config -z --list` / `--list` / `--get-regexp ^alias\.` `secrets-in-log=15`
+  each, `--get alias.f5` 1, `-c core.sshCommand=plink -pw ...` 1, `-c alias.zz=...` 1, `config alias.f16 ...` 1,
+  `config set alias.f17 ...` 1; after: 0 each; controls (user.name, remote.origin.url, branch.main.merge readable)
+  1 / 1 / 1 before and after. saltests `TestGit458R9`: the 15 forms under alias.x / core.sshCommand /
+  core.sshcommand in the `-z`, `key=value` and `key value` listings and by `SalGitRedactConfigValue`; 40 command
+  keys (any value hidden); 18 readable control keys (user.name, core.autocrlf, remote.origin.url,
+  branch.main.merge, init.defaultBranch, include.path, url.*.insteadOf, merge.tool, ...); the line form's
+  multi-line values and `--show-origin`; `SalGitRedactConfigArgs` 10 hidden + 11 unchanged argument lists - a
+  new function: the rows do not compile against HEAD; the harness and the fixture are the before. Results:
+  `probe/r9/results.log`.
+  Regression (after): round 8's `h.cpp` `fails=0`, round 5's (`review4/h.cpp`) `fails=0` (their printed values
+  under alias.* now read `***`); `probe/r5` v45 `toollistings=4 temp-files-left=0`; `probe/r4` v33
+  `temp-files-left=0 control-kept=yes`, v33b `backup-kept=1 others-left=0 file=half-done` - as in round 8. Build
+  (`build_r1`): BUILD SUCCEEDED; saltests 648,929 checks, 0 failed (round 8: 648,541); encoding guard TOTAL 0;
+  clang-format clean on `salgitparse.h`, `gcprocess.cpp`, `git458_tests.inc`, `probe/r9/h.cpp`. No new or changed
+  string ids.

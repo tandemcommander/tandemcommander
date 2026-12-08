@@ -1,0 +1,57 @@
+## h.cpp (the reviewer's h8 rows + the command line part)
+before (HEAD 53dc69b2 headers, /DBEFORE):
+LEAK alias.a z=1 line=1 : !curl -H 'X-Password: SEKRET01' https://h
+LEAK alias.b z=1 line=1 : !curl -H 'X-Secret: SEKRET02' https://h
+LEAK alias.c z=1 line=1 : !export AWS_SECRET_ACCESS_KEY=SEKRET03; aws s3 ls
+LEAK alias.d z=1 line=1 : !OPENAI_API_KEY=SEKRET04 tool
+LEAK alias.e z=1 line=1 : !docker login -u bob -p SEKRET05 reg.example
+LEAK alias.f z=1 line=1 : !curl 'https://api.example/x?api_key=SEKRET06'
+LEAK alias.g z=1 line=1 : !curl 'https://api.example/x?key=SEKRET07'
+LEAK alias.i z=1 line=1 : !export GH_PAT=SEKRET09
+LEAK alias.j z=1 line=1 : !smbclient //h/s -U bob%SEKRET10
+LEAK alias.k z=1 line=1 : !curl -u :SEKRET11 https://h
+LEAK alias.l z=1 line=1 : !openssl enc -d -k SEKRET12
+LEAK alias.s z=1 line=1 : !az login -u bob -p SEKRET19
+LEAK alias.w z=1 line=1 : !tool --key SEKRET23
+LEAK alias.x z=1 line=1 : !tool --credentials bob:SEKRET24
+LEAK alias.y z=1 line=1 : !tool --pat SEKRET25
+LEAK command line: git -c "alias.x=!docker login -u bob -p SEKRET30" x
+LEAK command line: git -c "core.sshCommand=ssh -o ProxyCommand='nc -X 5 -x bob:SEKRET31@p %h %p'" fetch
+LEAK command line: git -c "core.sshCommand=plink -pw SEKRET32" fetch
+LEAK command line: git config alias.y "!tool --pat SEKRET33"
+LEAK command line: git config set core.sshCommand "ssh -i SEKRET34"
+LEAK command line: git config --file f --replace-all credential.helper "!f() { echo password=SEKRET35; }; f"
+fails=21
+after (the fixed tree's headers):
+fails=0
+
+## fixture.sh - before (the plug-in of the round 8 tree = HEAD's src)
+RESULT r9 config -z --list: exit=0 secrets-in-log=15
+RESULT r9 config --list: exit=0 secrets-in-log=15
+RESULT r9 config --get-regexp ^alias\.: exit=0 secrets-in-log=15
+RESULT r9 config -z --get-regexp ^core\.sshcommand$: exit=0 secrets-in-log=0
+RESULT r9 config --get alias.f5: exit=0 secrets-in-log=1
+RESULT r9 config --get core.sshCommand: exit=0 secrets-in-log=0
+RESULT r9 -c core.sshCommand=plink -pw r9SEKRET17 status --short: exit=0 secrets-in-log=1
+RESULT r9 -c alias.zz=!docker login -p r9SEKRET18 status --short: exit=0 secrets-in-log=1
+RESULT r9 config alias.f16 !tool --pat r9SEKRET19: exit=0 secrets-in-log=1
+RESULT r9 config set alias.f17 !tool --pat r9SEKRET20: exit=0 secrets-in-log=1
+RESULT r9 controls: user-name-readable=1 remote-url-readable=1 branch-merge-readable=1
+## fixture.sh - after (the fixed tree, build_r1)
+RESULT r9 config -z --list: exit=0 secrets-in-log=0
+RESULT r9 config --list: exit=0 secrets-in-log=0
+RESULT r9 config --get-regexp ^alias\.: exit=0 secrets-in-log=0
+RESULT r9 config -z --get-regexp ^core\.sshcommand$: exit=0 secrets-in-log=0
+RESULT r9 config --get alias.f5: exit=0 secrets-in-log=0
+RESULT r9 config --get core.sshCommand: exit=0 secrets-in-log=0
+RESULT r9 -c core.sshCommand=plink -pw r9SEKRET17 status --short: exit=0 secrets-in-log=0
+RESULT r9 -c alias.zz=!docker login -p r9SEKRET18 status --short: exit=0 secrets-in-log=0
+RESULT r9 config alias.f16 !tool --pat r9SEKRET19: exit=0 secrets-in-log=0
+RESULT r9 config set alias.f17 !tool --pat r9SEKRET20: exit=0 secrets-in-log=0
+RESULT r9 controls: user-name-readable=1 remote-url-readable=1 branch-merge-readable=1
+
+## regression (after)
+earlier harnesses against the fixed headers: review round 8 h.cpp fails=0, review round 5 (review4) h.cpp fails=0
+RESULT v45 (probe/r5): toollistings=4 temp-files-left=0 toolstopped=1
+RESULT v33 (probe/r4): cancelled=1 temp-files-left=0 control-kept=yes still-conflicted=1 toolstopped=1
+RESULT v33b (probe/r4): backup-kept=1 others-left=0 file=half-done toolstopped=1
