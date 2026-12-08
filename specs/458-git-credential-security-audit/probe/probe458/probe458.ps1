@@ -280,6 +280,14 @@ $script:Frames = @{}
 # output
 # ======================================================================================================
 function Say([string]$s) {
+    # (review round 14 N4: the results are committed - the user's profile folder is written as
+    # <profile> in every spelling the probe meets: C:\Users\x, C:/Users/x, /c/Users/x, C:\\Users\\x)
+    $prof = [string]$env:USERPROFILE
+    if ($prof) {
+        $fw = $prof -replace '\\', '/'
+        $forms = @($prof, $fw, ($prof -replace '\\', '\\'), ('/' + $fw.Substring(0, 1).ToLowerInvariant() + $fw.Substring(2)))
+        foreach ($f in $forms) { $s = [regex]::Replace($s, [regex]::Escape($f), '<profile>', 'IgnoreCase') }
+    }
     [Console]::Out.WriteLine($s); [Console]::Out.Flush()
     if ($ProbeLog) { [IO.File]::AppendAllText($ProbeLog, $s + "`r`n", $Enc) }
 }
@@ -1523,7 +1531,7 @@ function Row-G5-R7-1c {
     $procs = { $ids = @(Descendants $id | ForEach-Object { [int]$_.ProcessId }); return @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $ids -contains [int]$_.ProcessId } | ForEach-Object { "{0}[{1}]" -f $_.Name, (Tail ("" + $_.CommandLine) 90) }) }
     $before = @(& $procs)
     # review round 13 probe run: one ping was answered before the program took the posted command
-    # (answered 1 of 34, the row passed twice on its own). Only a ping answered in the first 1.5 s
+    # (answered 1 of 34, the row passed twice on its own). Only the first ping, answered in the first 1.5 s
     # and before any Git connected to the hanging pipe is excused; any later one is pumping (143 / 421)
     function EverOf([string]$t) { if ($t -match 'ever=(\d+)') { return [int]$Matches[1] } return 0 }
     $ever0 = EverOf (Read-Shared "$FxRoot\pipe_tc458sys.txt")
@@ -1533,7 +1541,7 @@ function Row-G5-R7-1c {
     while ($sw.Elapsed.TotalSeconds -lt 40 -and (Left) -gt 0) {
         foreach ($h in @(Get-Tops $id)) { if ($known -notcontains $h -and [Drv098f]::IsWindowVisible($h)) { $w = $h } }
         if ($w -ne [IntPtr]::Zero) { $at = $sw.ElapsedMilliseconds; break }
-        $pingsBefore++; if ([Win458]::Ping($main, 300)) { $answeredBefore++; if ($sw.ElapsedMilliseconds -gt 1500 -or (EverOf (Read-Shared "$FxRoot\pipe_tc458sys.txt")) -gt $ever0) { $answeredLate++ } }
+        $pingsBefore++; if ([Win458]::Ping($main, 300)) { $answeredBefore++; if ($answeredBefore -gt 1 -or $sw.ElapsedMilliseconds -gt 1500 -or (EverOf (Read-Shared "$FxRoot\pipe_tc458sys.txt")) -gt $ever0) { $answeredLate++ } }
         Start-Sleep -Milliseconds 200
     }
     $during = @(& $procs)
@@ -1545,7 +1553,7 @@ function Row-G5-R7-1c {
     # helper (the page detects Git itself); (F) the limit is said once although both levels hang
     $limitSaid = ([regex]::Matches($txt, 'did not answer within 10 seconds')).Count
     $ok = $w -ne [IntPtr]::Zero -and ($at + 500) -le 16000 -and $answeredLate -eq 0 -and $limitSaid -eq 1 -and $script:CtlFirst
-    Emit 'G5-R7-1c' (V $ok) ($control + "; plug-in index {0}; the window '{1}' after {2} ms (+500); WM_NULL to the main window answered {3} of {4} before it showed (counted: $answeredLate - a ping answered in the first 1.5 s before any Git connected to the pipe is excused, review round 13 probe run); the page says the limit={5} ($limitSaid time(s)); the program's processes before the command: {6}; when the window showed: {7}; the pipe when it showed: {8}, at the end: {9}; page text: {10}" -f $idx, $title, $at, $answeredBefore, $pingsBefore, (B ($txt -like '*did not answer within 10 seconds*')), ($before -join ', '), ($during -join ', '), $pipeAt, (Read-Shared "$FxRoot\pipe_tc458sys.txt"), (Tail $txt 1800))
+    Emit 'G5-R7-1c' (V $ok) ($control + "; plug-in index {0}; the window '{1}' after {2} ms (+500); WM_NULL to the main window answered {3} of {4} before it showed (counted: $answeredLate - only the first ping, answered in the first 1.5 s before any Git connected to the pipe, is excused - review rounds 13 and 14); the page says the limit={5} ($limitSaid time(s)); the program's processes before the command: {6}; when the window showed: {7}; the pipe when it showed: {8}, at the end: {9}; page text: {10}" -f $idx, $title, $at, $answeredBefore, $pingsBefore, (B ($txt -like '*did not answer within 10 seconds*')), ($before -join ', '), ($during -join ', '), $pipeAt, (Read-Shared "$FxRoot\pipe_tc458sys.txt"), (Tail $txt 1800))
 }
 
 function Row-G5-R7-2 {
@@ -1766,6 +1774,9 @@ function Row-R1-V1-4 {
     # Refresh and History work again (no fault armed)
     Post-Cmd $p.Frame (Cid 'CM_REFRESH'); $refreshed = Wait-Until { -not (Busy $p.Frame) } 10
     Post-Cmd $p.Frame (Cid 'CM_HISTORY'); Start-Sleep -Milliseconds 800
+    # (after review round 14's full run: rows -1 once at 800 ms - the history's first page was not read
+    # yet; the row now waits up to 5 s for it, the product's behaviour is unchanged)
+    [void](Wait-Until { [Tc449]::Prop($p.Frame, 'TcGit.HistoryRows') -gt 0 } 5)
     $rows = [Tc449]::Prop($p.Frame, 'TcGit.HistoryRows')
     # the window closes at once (no "operation is running" wait)
     $known = Get-Tops $p.Id
