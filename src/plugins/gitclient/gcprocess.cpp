@@ -238,9 +238,14 @@ static std::vector<std::wstring> GcFullArgs(const CGcRun& run, const std::shared
 
 std::string GcCommandText(const CGcRun& run)
 {
-    std::wstring s = L"git";
+    // (458 review round 9, R8-S1: a "-c <key>=<value>" and a "config <key> <value>" by the configuration's
+    // rules - the value of a key that holds a command or a secret is hidden)
+    std::vector<std::string> args;
     for (auto& x : run.Args)
-        s += L" " + SalGitQuoteArg(x);
+        args.push_back(GcU8(x));
+    std::wstring s = L"git";
+    for (auto& x : SalGitRedactConfigArgs(args))
+        s += L" " + SalGitQuoteArg(GcW(x));
     std::string u8 = GcU8(s);
     if (!run.Dir.empty())
         u8 = "[" + GcU8(run.Dir) + "] " + u8;

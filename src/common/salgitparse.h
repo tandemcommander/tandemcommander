@@ -1224,6 +1224,53 @@ inline std::string SalGitRedactUrls(const std::string& text)
     return r;
 }
 
+// 458 review round 9 (R8-S1): a configuration key whose value is a command or a program line - an alias
+// ("!docker login -u bob -p ..."), an ssh / askpass / editor / pager / gpg program, a tool's or a driver's
+// command (*.cmd, *.command, *.program, *.textconv, merge.*.driver, filter.*.clean / smudge / process, a
+// hook's command), a remote's receive-pack / upload-pack program. Its WHOLE value is hidden in the command
+// log by the key's name: the forms of a secret on a command line cannot be listed (each review round found
+// new ones). A false positive only shows "***" in the log, it never changes what runs. 'key' as Git prints
+// it (the section and the name in any case); an address (url.*.insteadOf, remote.*.url), a path
+// (include.path, *.path) and a tool's name (merge.tool) are not commands
+inline bool SalGitConfigKeyHoldsCommand(const std::string& key)
+{
+    std::string k = key;
+    for (char& c : k)
+        if (c >= 'A' && c <= 'Z')
+            c = (char)(c - 'A' + 'a');
+    size_t first = k.find('.');
+    size_t dot = k.rfind('.');
+    if (first == std::string::npos)
+        return false;
+    std::string section = k.substr(0, first);
+    std::string last = k.substr(dot + 1);
+    auto ends = [&last](const char* s)
+    {
+        size_t n = strlen(s);
+        return last.size() >= n && last.compare(last.size() - n, n, s) == 0;
+    };
+    // alias.*, pager.<command> (core.pager below)
+    if (section == "alias" || section == "pager")
+        return true;
+    if (k == "core.pager" || k == "diff.external" || k == "core.gitproxy" || k == "core.fsmonitor")
+        return true;
+    // core.editor, sequence.editor, core.askPass, diff.<driver>.textconv, merge.<driver>.driver,
+    // credential.helper, lfs.customtransfer.<name>.args, remote.<name>.receivepack / uploadpack / vcs,
+    // interactive.diffFilter
+    if (last == "editor" || last == "askpass" || last == "textconv" || last == "driver" || last == "helper" || last == "args" ||
+        last == "receivepack" || last == "uploadpack" || last == "vcs" || last == "difffilter")
+        return true;
+    // core.sshCommand, difftool / mergetool / browser / guitool / trailer .<name>.cmd, diff.<driver>.command,
+    // hook.<name>.command, sendemail.toCmd / ccCmd / headerCmd / sendmailCmd, gpg.ssh.defaultKeyCommand,
+    // core.alternateRefsCommand, gpg.program, gpg.<format>.program, uploadpack.packObjectsHook
+    if (ends("cmd") || ends("command") || ends("program") || ends("hook"))
+        return true;
+    // filter.<driver>.clean / smudge / process, lfs.extension.<name>.clean / smudge
+    if ((section == "filter" || section == "lfs") && (last == "clean" || last == "smudge" || last == "process"))
+        return true;
+    return false;
+}
+
 // 458 review round 1 (N6): a configuration key whose value may hold a secret - any credential.* key (an
 // inline helper "!f() { echo password=...; }; f", a user name), an http[.<url>].extraHeader (an
 // "Authorization: Bearer ..." header), and a key whose last part names a password, a token or a secret
@@ -1241,6 +1288,9 @@ inline bool SalGitConfigKeyMayHoldSecret(const std::string& key)
     size_t dot = k.rfind('.');
     std::string last = dot == std::string::npos ? k : k.substr(dot + 1);
     if (k.compare(0, 5, "http.") == 0 && last == "extraheader")
+        return true;
+    // (review round 9, R8-S1: the whole value of a key that holds a command)
+    if (SalGitConfigKeyHoldsCommand(key))
         return true;
     // (review round 4, V3-2: and "pwd" - foo.pwd -, an auth key - deepl.authKey)
     return last.find("pass") != std::string::npos || last.find("token") != std::string::npos ||
@@ -1383,6 +1433,32 @@ inline std::string SalGitRedactConfigOutput(const std::string& out, bool z)
     std::string r;
     r.reserve(out.size());
     char end = z ? '\0' : '\n';
+    // (review round 9, R8-S1: in the line form a value with a line break goes on over the next lines - a
+    // line that does not start with a key as Git prints it ("section[.subsection].name", the name a letter
+    // then letters, digits and '-') after a hidden value is part of it and hidden whole)
+    auto looksLikeKey = [](std::string_view key)
+    {
+        size_t tab = key.rfind('\t'); // (--show-scope / --show-origin: "<scope>\t<origin>\t<key>=<value>")
+        if (tab != std::string_view::npos)
+            key = key.substr(tab + 1);
+        size_t first = key.find('.'), last = key.rfind('.');
+        if (first == std::string_view::npos || first == 0 || last + 1 >= key.size())
+            return false;
+        auto letter = [](char c)
+        { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
+        auto digitOrDash = [](char c)
+        { return (c >= '0' && c <= '9') || c == '-'; };
+        for (size_t i = 0; i < first; i++)
+            if (!letter(key[i]) && !digitOrDash(key[i]))
+                return false;
+        if (!letter(key[last + 1]))
+            return false;
+        for (size_t i = last + 2; i < key.size(); i++)
+            if (!letter(key[i]) && !digitOrDash(key[i]))
+                return false;
+        return true;
+    };
+    bool hidden = false; // (the line form: the last entry's value was hidden)
     size_t p = 0;
     while (p < out.size())
     {
@@ -1390,7 +1466,16 @@ inline std::string SalGitRedactConfigOutput(const std::string& out, bool z)
         size_t stop = e == std::string::npos ? out.size() : e;
         // the key ends at the line break (-z), else at the first '=' or ' '
         size_t k = z ? out.find('\n', p) : out.find_first_of("= ", p);
-        if (k != std::string::npos && k < stop)
+        bool entry = k != std::string::npos && k < stop;
+        if (!z && hidden && !(entry && looksLikeKey(std::string_view(out).substr(p, k - p))))
+        {
+            // (a line of the hidden value)
+            size_t lineEnd = stop > p && out[stop - 1] == '\r' ? stop - 1 : stop;
+            if (lineEnd > p)
+                r.append("***");
+            r.append(out, lineEnd, stop - lineEnd);
+        }
+        else if (entry)
         {
             // (review round 4, V3-2: the value by SalGitRedactConfigValue - a secret value under any key, a
             // proxy's user-info)
@@ -1398,15 +1483,95 @@ inline std::string SalGitRedactConfigOutput(const std::string& out, bool z)
             size_t valueEnd = stop;
             if (!z && valueEnd > k + 1 && out[valueEnd - 1] == '\r')
                 valueEnd--; // (the CR of a CRLF line stays)
-            r.append(SalGitRedactConfigValue(out.substr(p, k - p), std::string_view(out).substr(k + 1, valueEnd - k - 1)));
+            std::string_view value = std::string_view(out).substr(k + 1, valueEnd - k - 1);
+            // (review round 9: the line form of --show-scope / --show-origin puts "<scope>\t<origin>\t" before
+            // the key)
+            size_t keyStart = p;
+            if (!z)
+            {
+                size_t tab = out.rfind('\t', k);
+                if (tab != std::string::npos && tab >= p)
+                    keyStart = tab + 1;
+            }
+            std::string kept = SalGitRedactConfigValue(out.substr(keyStart, k - keyStart), value);
+            hidden = kept != value;
+            r.append(kept);
             r.append(out, valueEnd, stop - valueEnd);
         }
         else
+        {
             r.append(out, p, stop - p);
+            hidden = false;
+        }
         if (e == std::string::npos)
             break;
         r += end;
         p = e + 1;
     }
     return r;
+}
+
+// 458 review round 9 (R8-S1): the arguments of a Git command line as the command log (and a progress step)
+// shows them - the value of each "-c <key>=<value>" before the command and the values after the key of a
+// "git config [<options>] [<subcommand>] <key> <value>..." by SalGitRedactConfigValue (a key that holds a
+// command or a secret, a secret value: "-c core.sshCommand=***", "config alias.x ***"); every other argument
+// as it is. 'args' without "git" itself, UTF-8
+inline std::vector<std::string> SalGitRedactConfigArgs(std::vector<std::string> args)
+{
+    auto redactPair = [](std::string& kv)
+    {
+        size_t eq = kv.find('=');
+        if (eq != std::string::npos && eq > 0)
+            kv = kv.substr(0, eq + 1) + SalGitRedactConfigValue(kv.substr(0, eq), std::string_view(kv).substr(eq + 1));
+    };
+    size_t i = 0;
+    // Git's options before the command (git.c handle_options): those that take the next argument
+    while (i < args.size() && !args[i].empty() && args[i][0] == '-')
+    {
+        const std::string& a = args[i];
+        if (a == "-c")
+        {
+            if (i + 1 < args.size())
+                redactPair(args[i + 1]);
+            i += 2;
+        }
+        else if (a == "-C" || a == "--git-dir" || a == "--work-tree" || a == "--namespace" || a == "--config-env" ||
+                 a == "--super-prefix")
+            i += 2;
+        else
+            i++;
+    }
+    if (i >= args.size() || args[i] != "config")
+        return args;
+    std::string key;
+    bool options = true, first = true;
+    for (size_t j = i + 1; j < args.size(); j++)
+    {
+        const std::string& a = args[j];
+        if (options && (a == "--end-of-options" || a == "--"))
+        {
+            options = false;
+            continue;
+        }
+        if (options && !a.empty() && a[0] == '-')
+        {
+            if (a == "--file" || a == "-f" || a == "--blob" || a == "--type" || a == "-t" || a == "--default" || a == "--comment" ||
+                a == "--value" || a == "--url")
+                j++; // (the option's value is no key)
+            continue;
+        }
+        // (Git 2.46's subcommands: "config set <key> <value>", "config get <key>")
+        if (first && (a == "set" || a == "get" || a == "unset" || a == "list" || a == "edit" || a == "rename-section" ||
+                      a == "remove-section"))
+        {
+            first = false;
+            continue;
+        }
+        first = false;
+        if (key.empty())
+            key = a;
+        else
+            args[j] = SalGitRedactConfigValue(key, args[j]);
+    }
+    return args;
 }
