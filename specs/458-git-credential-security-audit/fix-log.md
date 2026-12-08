@@ -16,8 +16,11 @@ its severity.
 - [x] Specify: branch `458-git-credential-security-audit`, spec.md (commit `f124a502`).
 - [x] Decision agent (Q1-Q9; decisions.md) -> clarify (2 more autonomous answers: time limits, ssh cost).
 - [x] Plan (groups G1, G4, G2, G3, G5, G6), tasks (56), analyze: 0 CRITICAL / 0 HIGH; 1 MEDIUM (T019 test seam - left to G4), 2 LOW accepted.
-- [ ] Implement: sequential group agents (rules `scratchpad/IMPL_RULES.md`) - G1 running (started ~09:50) -> G4 -> G2 -> G3 -> G5 -> G6; each finding with a test failing before / passing after.
-- [ ] Translations (gitclient module) if texts change; build full; saltests; encoding guard.
+- [x] Implement: six sequential group agents (rules `scratchpad/IMPL_RULES.md`): G1 `08247846`, G4
+  `1ceb73d2`, G2 `a8916bd1`, G3 `0e88d2f5`, G5 `e304b66c`, G6 `6425ca98`; every finding with a test that
+  failed before and passes after (sections below).
+- [x] Translations (gitclient: 4 new texts x 8 languages, 7 pins); `build.cmd full` BUILD SUCCEEDED
+  (198 language modules); saltests 648,228 checks, 0 failed; encoding guard TOTAL 0.
 - [ ] Probes (serial, hidden desktop): 457 `signin.ps1` / `rm_askpass.ps1` regression + new rows.
 - [ ] Refute-first review rounds until nothing is left to fix.
 - [ ] Close: FEATURE-HISTORY, CHANGELOG, closing report, PRIVACY.md, fast-forward `main`.
@@ -638,6 +641,22 @@ Command: `bash probe/g6/fixture.sh <gitclient.spl> <work>` (`sec.exe` in `<work>
 - `IDS_SI_E_NOANSWER` (1699, new, G5): "Git or its credential helper did not answer within %d seconds and was stopped." (R7-1).
 - G5 reuses `IDS_GC_WAITOP` ("Waiting for the Git operation to finish...") for the waiting box.
 - G6: none.
+
+## Translations
+
+- Entries: 4 new (`IDS_SI_E_NOANSWER` 1699, `IDS_SI_BADURL` 1709, `IDS_SI_NOTREMEMBERED` 1710,
+  `IDS_SI_ST_INLINE` 1711), none changed; no `english_fallback` rows in the module before.
+- `build.cmd` -> `build_langs.cmd --export-templates --module gitclient` -> dry run: 4 unique gaps,
+  ~254 chars per language (8 languages) - as expected -> real merge `--formality prefer_more
+  --budget 6100`: DeepL characters sent 2,184, validation failures 0, controls widened 0, accelerators
+  reassigned 0, no layout drift (64 insertions in 16 files: 4 rows per `.slt` / `.origin`).
+- Read back in all 8 languages against the module's own words; pinned in `translations/ui-overrides.json`
+  (`gitclient`, note `_feature_458`): 'credential helper' as IDS 97 says it (sk, de, fr, ro, hu - 5 pins of
+  `IDS_SI_E_NOANSWER`; sk also had an ungrammatical 'sa'), 'this remote' as a remote repository (de, fr,
+  ro, hu, nl - `IDS_SI_BADURL`; nl also said 'cannot' for 'does not'), hu `IDS_SI_NOTREMEMBERED`
+  'Nem emlekszik' (does not recall) -> 'Nincs megjegyezve' as 1767. Merge again: the pins applied as
+  human, 0 validation failures. `translate.slt --verify`: round-trip byte-exact (306 files).
+- `build.cmd full`: BUILD SUCCEEDED, 198 language modules; saltests 648,228 / 0 failed; encoding TOTAL 0.
 
 ## Review
 

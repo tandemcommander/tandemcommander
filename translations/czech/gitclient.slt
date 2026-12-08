@@ -360,6 +360,7 @@ COMMENT,"Česká verze"
 1647,1,"Git se nepřipojil. Než odstraníte starý klíč ze souboru known_hosts, ověřte nový klíč u správce serveru."
 
 [STRINGTABLE 22]
+1699,1,"Git ani jeho pomocný program pro přihlašovací údaje neodpověděly do %d sekund a byly zastaveny."
 1700,1,"Nečinný"
 1701,1,"{!}%d commit{1:ů|0||1|y|4|ů}"
 1702,1,"%d a více commitů"
@@ -369,6 +370,9 @@ COMMENT,"Česká verze"
 1706,0,"%s..."
 1707,1,"odpojen v %s"
 1708,1,"%s (žádné commity)"
+1709,1,"Adresa tohoto vzdáleného repozitáře obsahuje konec řádku nebo jiný řídicí znak. Git se na takovou adresu nepřipojuje."
+1710,1,"Nezapamatováno: %s"
+1711,1,"příkaz zapsaný do konfigurace Git"
 
 [STRINGTABLE 23]
 1712,1,"Použít vla&stní úložiště klienta Git"

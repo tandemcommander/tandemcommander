@@ -360,6 +360,7 @@ COMMENT,"Deutsche Version"
 1647,1,"Git konnte keine Verbindung herstellen. Bitte überprüfen Sie den neuen Schlüssel mit dem Serveradministrator, bevor Sie den alten aus der Datei „known_hosts“ entfernen."
 
 [STRINGTABLE 22]
+1699,1,"Git oder sein Anmeldehelfer hat innerhalb von %d Sekunden nicht geantwortet und wurde beendet."
 1700,1,"Inaktiv"
 1701,1,"{!}%d Commit{1:s|0||1|s}"
 1702,1,"%d+ Commits"
@@ -369,6 +370,9 @@ COMMENT,"Deutsche Version"
 1706,0,"%s..."
 1707,1,"losgelöst bei %s"
 1708,1,"%s (keine Commits)"
+1709,1,"Die Adresse dieses Remote-Repositorys enthält einen Zeilenumbruch oder ein anderes Steuerzeichen. Git meldet sich bei einer solchen Adresse nicht an."
+1710,1,"Nicht gespeichert: %s"
+1711,1,"ein in die Git-Konfiguration geschriebener Befehl"
 
 [STRINGTABLE 23]
 1712,1,"Eigenen &Speicher des Git-Clients verwenden"

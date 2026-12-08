@@ -360,6 +360,7 @@ COMMENT,"Versiunea romana"
 1647,1,"Git nu s-a conectat. Verificați noua cheie cu administratorul serverului înainte de a o elimina pe cea veche din known_hosts."
 
 [STRINGTABLE 22]
+1699,1,"Git sau ajutorul său pentru acreditări nu a răspuns în %d secunde și a fost oprit."
 1700,1,"Inactiv"
 1701,1,"{!}%d {1:commituri|0|commit|1|commituri|19|de commituri}"
 1702,1,"%d+ commituri"
@@ -369,6 +370,9 @@ COMMENT,"Versiunea romana"
 1706,0,"%s..."
 1707,1,"detașat la %s"
 1708,1,"%s (fără commituri)"
+1709,1,"Adresa acestui depozit la distanță conține un caracter de sfârșit de linie sau un alt caracter de control. Git nu se autentifică la o astfel de adresă."
+1710,1,"Nu a fost reținut: %s"
+1711,1,"o comandă scrisă în configurația Git"
 
 [STRINGTABLE 23]
 1712,1,"&Utilizați spațiul de stocare propriu al clientului Git"

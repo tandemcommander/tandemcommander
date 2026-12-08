@@ -1418,6 +1418,8 @@
       "IDS_G_IDENTITY_BTN": "I&dentita..."
     },
     "german": {
+      "IDS_SI_E_NOANSWER": "Git oder sein Anmeldehelfer hat innerhalb von %d Sekunden nicht geantwortet und wurde beendet.",
+      "IDS_SI_BADURL": "Die Adresse dieses Remote-Repositorys enthält einen Zeilenumbruch oder ein anderes Steuerzeichen. Git meldet sich bei einer solchen Adresse nicht an.",
       "IDS_M_UNDO_NAMED": "&Rückgängig: %s\\tCtrl+Z",
       "IDS_D_FILES": "{!}%d Datei{1:en|0||1|en}",
       "IDS_L_FILESCOUNT": "{!}%d Datei{1:en|0||1|en}",
@@ -1619,6 +1621,8 @@
       "IDS_G_IDENTITY_BTN": "I&dentität..."
     },
     "french": {
+      "IDS_SI_E_NOANSWER": "Git ou son assistant d’authentification n’a pas répondu dans les %d secondes et a été interrompu.",
+      "IDS_SI_BADURL": "L’adresse de ce dépôt distant contient un saut de ligne ou un autre caractère de contrôle. Git ne se connecte pas à une telle adresse.",
       "IDS_M_UNDO_NAMED": "&Annuler : %s\\tCtrl+Z",
       "IDS_D_FILES": "{!}%d fichier{1:|1|s}",
       "IDS_L_FILESCOUNT": "{!}%d fichier{1:|1|s}",
@@ -1805,6 +1809,7 @@
       "IDS_G_IDENTITY_BTN": "&Identité…"
     },
     "dutch": {
+      "IDS_SI_BADURL": "Het adres van deze externe repository bevat een regeleinde of een ander besturingsteken. Git meldt zich niet aan bij een dergelijk adres.",
       "IDS_M_UNDO_NAMED": "&Ongedaan maken: %s\\tCtrl+Z",
       "IDS_D_FILES": "{!}%d bestand{1:en|0||1|en}",
       "IDS_L_FILESCOUNT": "{!}%d bestand{1:en|0||1|en}",
@@ -1984,6 +1989,9 @@
       "IDS_SI_O_STARTNEW_ASK": "Het onleesbare bestand opzij zetten (het wordt hernoemd, niet verwijderd) en een nieuwe opslag starten?"
     },
     "hungarian": {
+      "IDS_SI_E_NOANSWER": "A Git vagy a hitelesítési segédprogramja %d másodpercen belül nem válaszolt, ezért le lett állítva.",
+      "IDS_SI_BADURL": "Ennek a távoli tárolónak a címe sortörést vagy más vezérlőkaraktert tartalmaz. A Git nem jelentkezik be ilyen címre.",
+      "IDS_SI_NOTREMEMBERED": "Nincs megjegyezve: %s",
       "IDS_PLUGINNAME": "Git Client",
       "IDS_M_UNDO_NAMED": "&Visszavonás: %s\\tCtrl+Z",
       "IDS_D_FILES": "{!}%d fájl{}",
@@ -2213,6 +2221,8 @@
       "IDS_G_IDENTITY_BTN": "&Identitás..."
     },
     "romanian": {
+      "IDS_SI_E_NOANSWER": "Git sau ajutorul său pentru acreditări nu a răspuns în %d secunde și a fost oprit.",
+      "IDS_SI_BADURL": "Adresa acestui depozit la distanță conține un caracter de sfârșit de linie sau un alt caracter de control. Git nu se autentifică la o astfel de adresă.",
       "IDS_PLUGINNAME": "Git Client",
       "IDS_M_UNDO_NAMED": "&Anulare: %s\\tCtrl+Z",
       "IDS_D_FILES": "{!}%d {1:fișiere|0|fișier|1|fișiere|19|de fișiere}",
@@ -2407,6 +2417,7 @@
       "IDS_G_IDENTITY_BTN": "&Identitate..."
     },
     "slovak": {
+      "IDS_SI_E_NOANSWER": "Git alebo jeho pomocný program pre prihlasovacie údaje neodpovedal do %d sekúnd a bol zastavený.",
       "IDS_M_UNDO_NAMED": "&Späť: %s\\tCtrl+Z",
       "IDS_D_FILES": "{!}%d súbor{1:ov|0||1|y|4|ov}",
       "IDS_L_FILESCOUNT": "{!}%d súbor{1:ov|0||1|y|4|ov}",
@@ -2808,6 +2819,9 @@
       "Review fixes round 3: 16 changed English strings translated again (their old pins removed); pins after the read-back: fetch / pull / push wording, \"Store\" as save, formal hu / ro, the product name Git Credential Manager untranslated (S4), \"plain-text\" kept (S5), the module's background-fetch term (S6), access keys of the progress window and Repository Settings (M4), radio labels (S12), Trust... translated where it was left English, Remotes... as repositories, not devices.",
       "Access keys of Repository Settings and the Pull dialog (they share the pull-mode and stash labels): English Re&base -> R&ebase, &Stash -> S&tash, Push &after -> Push after each &commit; every language pinned to unique keys in both dialogs, with fixes of meaning on the way (cs \"Find out when\", de \"remote devices\", nl \"save\" for stash, hu formal register, ro \"s-au divergent\").",
       "Review round 5: IDS_SI_O_STARTNEW_ASK says \"a new store\" (not \"an empty store\": a newer copy an interrupted write left becomes the store) - the 8 translations pinned with the same change."
+    ],
+    "_feature_458": [
+      "458: the new sign-in texts use the module's words: 'credential helper' as in IDS 97 (sk prihlasovacie udaje, de Anmeldehelfer, fr assistant d'authentification, ro ajutor pentru acreditari, hu hitelesitesi segedprogram), 'this remote' as a remote repository (de Remote-Repository, fr depot distant, ro depozit la distanta, hu tavoli tarolo, nl externe repository); sk 'sa neodpovedal' was ungrammatical; hu 'Nem emlekszik' (does not recall) is 'Nincs megjegyezve' (not remembered), as 1767 'nem jegyzi meg'; nl 'kan zich niet aanmelden' (cannot) is 'meldt zich niet aan' (does not)."
     ]
   }
 }
