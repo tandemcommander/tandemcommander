@@ -64,3 +64,35 @@ RESULT background fetch: git-message=1
 RESULT untrusted fetch: git-message=1
 stage: median 78 ms (runs: 78 78 78 78 78 79 78 78 78 78 125 78 79 79 79); commit: median 110 ms (runs: 93 109 157 110 110 110 110 156 156 109 94 110 156 109 109); Git processes per run: 2
 commits made: 15
+
+==== review round 1 (V1-4 async.cpp, N2 t14, V1-3 t15, N6 t16)
+before: HEAD 8cc989ca + the round's Debug seams only (no behaviour change; impl/R1/beforeA)
+RESULT async: fail=0 work-ran=1 done-ran=1 caller-told=0 error=0 busy-after=0
+RESULT async: fail=1 work-ran=0 done-ran=0 caller-told=0 error=0 busy-after=1
+RESULT t14: gitprocesses=2 session-vars=1 written=manager
+RESULT t15: finished-clone-left=no
+RESULT t16: secrets-in-log=2
+RESULT t16 config --get-regexp -z ^remote\..*\.url$: secrets-in-log=0
+RESULT t16 config --local --list -z --includes: secrets-in-log=2
+after: the round's fixes (build_r1)
+RESULT async: fail=0 work-ran=1 done-ran=1 caller-told=0 error=0 busy-after=0
+RESULT async: fail=1 work-ran=0 done-ran=0 caller-told=1 error=8 busy-after=0
+RESULT t14: gitprocesses=1 session-vars=0 written=manager
+RESULT t15: finished-clone-left=yes
+RESULT t16: secrets-in-log=0
+RESULT t16 config --get-regexp -z ^remote\..*\.url$: secrets-in-log=0
+RESULT t16 config --local --list -z --includes: secrets-in-log=0
+(t14 counts TC_GITCLIENT_ASKPASS, the session's channel; every run gets the askpass as SSH_ASKPASS)
+regression after (t1 t2 t3 t4 t13 t5 t7 t8 t10 t11 t12 t9):
+RESULT t1: empty-attempts=0 connections=1 index.lock=no
+RESULT t2: empty-attempts=0 connections=13 index.lock=no
+RESULT t3: empty-attempts=0 connections=1 index.lock=no
+RESULT t4: empty-attempts=0 connections=13 index.lock=no
+RESULT t13: folder-left=no
+RESULT t5: empty-attempts=0 connections=1 index.lock=no
+RESULT t7: markers=0
+RESULT t8: empty-attempts=0 connections=1 index.lock=no
+RESULT t10: empty-attempts=0 connections=0 index.lock=no
+RESULT t11: empty-attempts=0 connections=0 index.lock=no
+RESULT t12: empty-attempts=0 connections=0 index.lock=no
+RESULT t9: credential.helper options on its command line: 0

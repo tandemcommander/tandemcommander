@@ -39,8 +39,13 @@ void GcFreePendingAsync();
 // --- workers ---
 
 // runs 'work' on a worker thread of the plug-in (tracked: Release waits for them), then
-// 'done' on the thread of 'target' (dropped when the window is gone)
-void GcAsync(HWND target, std::function<void()> work, std::function<void()> done);
+// 'done' on the thread of 'target' (dropped when the window is gone). 458 review round 1 (V1-4): 0, or
+// the error when the worker thread could not be made - then neither runs, and a caller that marked
+// itself busy before (a clone's CloneCancel, BeginOp, Progress, a Loading flag) undoes that and says
+// so (GcAsyncFailText)
+DWORD GcAsync(HWND target, std::function<void()> work, std::function<void()> done);
+// the text of a GcAsync failure (the system's words for its error)
+std::wstring GcAsyncFailText(DWORD error);
 // 455 P7: runs 'run' on a worker while this (a window's) thread keeps answering its messages -
 // sent messages, paint, timers and posted messages, never user input - inside a CGcModalScope
 // (the window is not closed meanwhile, rule 143). For the short reads a question or a command
@@ -50,8 +55,9 @@ CGcResult GcRunPumped(const CGcRun& run);
 void GcPumped(std::function<void()> work); // the same for any work (several Git runs)
 // 458 (R7-1): GcRunPumped for a dialog's Git call that may wait for a helper: when it takes longer than
 // a moment a box above 'owner' says so with Cancel, which ends the run's job (a write too); the run's
-// own Cancel (the tab's: the window closing) ends it as well
-CGcResult GcRunWaitBox(HWND owner, CGcRun run, const std::wstring& title);
+// own Cancel (the tab's: the window closing) ends it as well. Review round 1 (V1-1): 'run' is copied
+// once and that copy's Stdin wiped (and a Secret run's output not handed over); the result is moved out
+CGcResult GcRunWaitBox(HWND owner, const CGcRun& run, const std::wstring& title);
 // 458 (R3-4): a password of a server changed (Sign In Enter / Replace, the Passwords page); a background
 // fetch paused for that server since 'seq' may try again. Any thread
 void GcBgLiftNote(const std::string& protocol, const std::string& host);

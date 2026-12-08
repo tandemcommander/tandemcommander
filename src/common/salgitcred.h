@@ -135,8 +135,10 @@ inline std::string SalGitPercentDecode(const std::string& s)
 // user, the host and the path are percent-decoded exactly once (the path's leading slashes are
 // trimmed before, its trailing ones after the decoding), a decoded control character makes it no
 // URL either, and a written port stays - "https://h:443/x" is Git's "host=h:443"; the scheme's
-// default port equals no port only where addresses are compared (SalGitCredHostEqual, UrlMatch)
-inline CSalGitCredUrl SalGitParseCredUrl(const std::string& url)
+// default port equals no port only where addresses are compared (SalGitCredHostEqual, UrlMatch).
+// The host is lowercased unless 'keepHostCase' (458 review round 1, N4: Git keeps the host as the remote
+// writes it - its helpers and partial credential patterns compare it byte for byte)
+inline CSalGitCredUrl SalGitParseCredUrl(const std::string& url, bool keepHostCase = false)
 {
     CSalGitCredUrl u;
     if (SalGitHasControl(url))
@@ -169,17 +171,19 @@ inline CSalGitCredUrl SalGitParseCredUrl(const std::string& url)
         size_t close = auth.find(']');
         if (close == std::string::npos)
             return u;
-        u.Host = SalGitLower(SalGitPercentDecode(auth.substr(0, close + 1)));
+        u.Host = SalGitPercentDecode(auth.substr(0, close + 1));
         if (close + 1 < auth.size() && auth[close + 1] == ':')
             u.Port = auth.substr(close + 2);
     }
     else
     {
         size_t colon = auth.rfind(':');
-        u.Host = SalGitLower(SalGitPercentDecode(colon == std::string::npos ? auth : auth.substr(0, colon)));
+        u.Host = SalGitPercentDecode(colon == std::string::npos ? auth : auth.substr(0, colon));
         if (colon != std::string::npos)
             u.Port = auth.substr(colon + 1);
     }
+    if (!keepHostCase)
+        u.Host = SalGitLower(u.Host);
     if (SalGitHasControl(u.User) || SalGitHasControl(u.Host) || SalGitHasControl(u.Path))
         return CSalGitCredUrl();
     u.Ok = !u.Host.empty();
@@ -321,7 +325,9 @@ inline std::string SalGitUrlRawPath(const std::string& url)
 // the pattern's path as a prefix at a '/' boundary.
 // A pattern without "://" is no URL for urlmatch: Git then compares it as a partial credential
 // (match_partial_url, 458 R4-5) - host (with its port), user and path each only when the pattern
-// names it, and each as it is (no "*" labels, the whole path)
+// names it, and each as it is (no "*" labels, the whole path; the host in its case - review round 1,
+// N4: credential_match compares it with strcmp, measured with Git 2.51.1 - so 'url' carries the host as
+// Git has it: as the remote writes it, or as the Sign In dialog sends it)
 inline bool SalGitCredUrlMatch(const std::string& pattern, const std::string& url)
 {
     CSalGitCredUrl u = SalGitParseCredUrl(url);
@@ -329,8 +335,8 @@ inline bool SalGitCredUrlMatch(const std::string& pattern, const std::string& ur
         return false;
     if (pattern.find("://") == std::string::npos)
     {
-        CSalGitCredUrl p = SalGitParseCredUrl("partial://" + pattern);
-        if (!p.Ok || SalGitCredHostOf(p) != SalGitCredHostOf(u))
+        CSalGitCredUrl p = SalGitParseCredUrl("partial://" + pattern, true), uc = SalGitParseCredUrl(url, true);
+        if (!p.Ok || SalGitCredHostOf(p) != SalGitCredHostOf(uc))
             return false;
         return (p.User.empty() || p.User == u.User) && (p.Path.empty() || p.Path == u.Path);
     }
@@ -738,17 +744,20 @@ inline CSalGitRefuseAction SalGitRefuseAction(CSalGitRunClass cls, bool backgrou
 // server (457's failure texts are read from it - ending the job hid it, measured) and Git never sends
 // an empty password. The user's Cancel ends a network run, as in 457; an SSH question always follows
 // SalGitRefuseAction (ssh would send an empty password).
-// 'clientGone' (458 G2, R5-4): the askpass client disconnected while its question was shown - nothing is
-// ended: no answer can reach it any more and its asker has already read its end (an askpass that ends
-// with no answer). The one program that ends its askpass on purpose is ssh: a FIDO key's notice
-// (SSH_ASKPASS_PROMPT=none) is ended once the key is touched and the sign-in goes on - ending the job
-// or that ssh would end the sign-in the user just confirmed. A question the asker repeats comes as a
-// new question and is shown
+// 'clientGone' (458 G2, R5-4; decisions Q5 amended by review round 1): the askpass client disconnected
+// while its question was shown. A question is refused by the rule above (a user name or password of
+// Git's: "no"; an SSH question of a network or background run: the job ends; of a write run: the
+// asking ssh ends): OpenSSH's read_passphrase reads an askpass that died as an empty answer, sends an
+// empty password and asks again (R5's lock-outs). A notice (gapOther - a FIDO key's "confirm user
+// presence", SSH_ASKPASS_PROMPT=none) ends nothing: ssh ends that askpass itself once the key is
+// touched and the sign-in goes on
 inline CSalGitRefuseAction SalGitRefuseActionFor(CSalGitRunClass cls, bool background, CSalGitPromptKind kind, bool byUser,
                                                  bool clientGone = false)
 {
-    if (clientGone)
+    if (clientGone && kind == gapOther)
         return grfAnswerNo;
+    if (clientGone)
+        byUser = false; // (nobody cancelled it)
     if (!byUser && (kind == gapUsername || kind == gapPassword))
         return grfAnswerNo;
     return SalGitRefuseAction(cls, background, kind);

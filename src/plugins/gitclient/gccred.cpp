@@ -167,7 +167,12 @@ static bool GcSha256(const std::string& data, unsigned char out[32])
     return st == 0;
 }
 
-static void GcPortableAdopt(const std::wstring& path, const std::wstring& oldPath);
+// 458 review round 1 (V1-2): the portable store's adoption of 457's file is tried at every read and
+// update of the store while it is not settled (GcPortableAdoptPending) - it was tried once, at the first
+// GcCredStorePath: an old file held for a moment by another program (a scanner) was never adopted, and the
+// first write then created the new file over it, hiding the old passwords for good
+static std::wstring GcAdoptOldPath;            // (set once under GcCredStorePath's lock)
+static std::atomic<bool> GcAdoptSettled{true}; // (false while an adoption may still be owed)
 
 std::wstring GcCredStorePath()
 {
@@ -209,7 +214,10 @@ std::wstring GcCredStorePath()
             {
                 path = dir + L"\\" + name;
                 if (!oldName.empty() && oldName != name)
-                    GcPortableAdopt(path, dir + L"\\" + oldName);
+                {
+                    GcAdoptOldPath = dir + L"\\" + oldName; // (adopted by the first read or update)
+                    GcAdoptSettled = false;
+                }
             }
         }
     }
@@ -761,25 +769,100 @@ static bool GcStoreWriteLocked(const std::wstring& path, const std::vector<CSalG
 // of it was left in a copy), and only when the old file, after its own recovery and under its own
 // lock, decrypts here. It is moved, never replacing anything; an old file that does not decrypt here
 // (another computer's) is never moved, renamed or deleted - that computer still reads it. Locks: the
-// new store's, then the old one's (the one order every copy takes)
-static void GcPortableAdopt(const std::wstring& path, const std::wstring& oldPath)
+// new store's, then the old one's (the one order every copy takes).
+// Review round 1 (V1-2): gcaSettled - nothing more to do (adopted; the new file exists; no old file;
+// the old one cannot be decrypted here); gcaRetry with '*why' - not now (a lock, the old file held by
+// another program): the caller neither reads nor writes the new store, which would hide the old one;
+// gcaGoOn - a folder that refuses the lock (read-only media: nothing can be written there either).
+// N5: after the move the old store's copies an interrupted write left that read here and are older than
+// the adopted store are removed (an older Tandem Commander reading the old name would bring an earlier
+// state back from one); a copy that cannot be read here is kept
+enum CGcAdopt
+{
+    gcaSettled,
+    gcaRetry,
+    gcaGoOn,
+};
+
+static CGcAdopt GcPortableAdopt(const std::wstring& path, const std::wstring& oldPath, std::wstring* why)
 {
     auto missing = [](const std::wstring& p)
     { return GetFileAttributesW(p.c_str()) == INVALID_FILE_ATTRIBUTES && GetLastError() == ERROR_FILE_NOT_FOUND; };
-    if (!missing(path) || (GetFileAttributesW(oldPath.c_str()) == INVALID_FILE_ATTRIBUTES && GcStoreLeftCopies(oldPath).empty()))
-        return; // (the common case costs two attribute reads)
+    if (!missing(path) || (missing(oldPath) && GcStoreLeftCopies(oldPath).empty()))
+        return gcaSettled; // (the common case costs two attribute reads)
     CGcStoreLock lock(path);
-    if (!lock.Held || !missing(path) || !GcStoreLeftCopies(path).empty())
-        return;
+    if (!lock.Held)
+    {
+        if (!lock.Busy)
+            return gcaGoOn;
+        *why = lock.Why();
+        return gcaRetry;
+    }
+    if (!missing(path) || !GcStoreLeftCopies(path).empty())
+        return gcaSettled; // (another copy wrote the new store meanwhile)
     CGcStoreLock oldLock(oldPath);
     if (!oldLock.Held)
-        return;
+    {
+        if (!oldLock.Busy)
+            return gcaGoOn;
+        *why = oldLock.Why();
+        return gcaRetry;
+    }
     std::vector<CSalGitCredRecord> recs;
-    std::wstring why;
-    CGcStoreState st = GcStoreReadLocked(oldPath, &recs, &why);
+    bool damaged = false;
+    CGcStoreState st = GcStoreReadLocked(oldPath, &recs, why, &damaged);
     GcWipeRecords(recs);
-    if (st == gcsOk)
-        MoveFileExW(oldPath.c_str(), path.c_str(), 0); // (never replaces: a store that appeared stays)
+    if (st == gcsMissing)
+        return gcaSettled;
+    if (st == gcsUnreadable)
+        return damaged ? gcaSettled : gcaRetry; // (does not decrypt here: never moved; else not now)
+    WIN32_FILE_ATTRIBUTE_DATA a;
+    bool timed = GetFileAttributesExW(oldPath.c_str(), GetFileExInfoStandard, &a) != FALSE;
+    if (!MoveFileExW(oldPath.c_str(), path.c_str(), 0)) // (never replaces: a store that appeared stays)
+    {
+        DWORD e = GetLastError();
+        if (!missing(path))
+            return gcaSettled;
+        *why = GcSysError(e);
+        return gcaRetry;
+    }
+    if (timed)
+    {
+        for (const auto& c : GcStoreLeftCopies(oldPath))
+            if (CompareFileTime(&c.first, &a.ftLastWriteTime) < 0)
+            {
+                std::vector<CSalGitCredRecord> probe;
+                std::wstring w;
+                bool d = false;
+                DWORD openError = 0;
+                CGcStoreState cs = GcStoreReadFile(c.second, &probe, &w, &d, &openError);
+                GcWipeRecords(probe);
+                if (cs == gcsOk)
+                    DeleteFileW(c.second.c_str());
+            }
+        GcStoreRemoveReplaceLeftovers(oldPath, a.ftLastWriteTime);
+    }
+    return gcaSettled;
+}
+
+// false with '*error': the store must not be read or written now - the old portable store is still
+// owed to it (V1-2). One attempt at a time in this program (the store lock is not re-entrant)
+static bool GcPortableAdoptPending(const std::wstring& path, std::wstring* error)
+{
+    if (GcAdoptSettled)
+        return true;
+    static std::mutex m;
+    std::lock_guard<std::mutex> g(m);
+    if (GcAdoptSettled)
+        return true;
+    std::wstring why;
+    CGcAdopt a = GcPortableAdopt(path, GcAdoptOldPath, &why);
+    if (a == gcaSettled)
+        GcAdoptSettled = true;
+    if (a != gcaRetry)
+        return true;
+    *error = why.empty() ? GcSysError(ERROR_SHARING_VIOLATION) : why;
+    return false;
 }
 
 CGcStoreState GcCredStoreRead(std::vector<CSalGitCredRecord>* recs, std::wstring* error)
@@ -790,6 +873,8 @@ CGcStoreState GcCredStoreRead(std::vector<CSalGitCredRecord>* recs, std::wstring
         *error = GcStr(IDS_CS_ERR_NOFOLDER);
         return gcsUnreadable;
     }
+    if (!GcPortableAdoptPending(path, error))
+        return gcsUnreadable; // (never "empty" while the old passwords wait to be adopted - V1-2)
     CGcStoreLock lock(path);
     if (!lock.Held)
     {
@@ -811,6 +896,8 @@ bool GcCredStoreUpdate(const std::function<bool(std::vector<CSalGitCredRecord>& 
         *error = GcStr(IDS_CS_ERR_NOFOLDER);
         return false;
     }
+    if (!GcPortableAdoptPending(path, error))
+        return false; // (a write would create the new file over the old passwords - V1-2)
     CGcStoreLock lock(path);
     if (!lock.Held)
     {
@@ -835,6 +922,8 @@ bool GcCredStoreStartNew(std::wstring* error)
         *error = GcStr(IDS_CS_ERR_NOFOLDER);
         return false;
     }
+    if (!GcPortableAdoptPending(path, error))
+        return false; // (a write would create the new file over the old passwords - V1-2)
     CGcStoreLock lock(path);
     if (!lock.Held)
     {
@@ -1232,7 +1321,10 @@ static void GcSessionAllowed(CGcCredSession& s)
         // that one) - a question of its LFS server was shown as another server's (no Remember). Never
         // for an untrusted run (no question of it is shown, F1). No stored password can go elsewhere
         // through this: an entry is only ever sent to the host it was stored for (SalGitCredFind), and a
-        // Remember keeps what the user typed for the host the question names
+        // Remember keeps what the user typed for the host the question names. (Review round 1, N3: a
+        // submodule's address comes from the repository's .gitmodules - "git submodule init" copies it -
+        // and SalGitLfsSshAllowed below derives from it too: the set may name a host the repository's
+        // content chose; it decides only the warning and the Remember box)
         std::vector<std::string> lfs;
         CGcResult sm = GcSessionGit(s,
                                     {L"config", L"-z", L"--get-regexp",
@@ -2321,8 +2413,10 @@ bool GcCredWants(const CGcRun& run)
     // LFS smudge, a partial clone's lazy fetch: checkout, reset, merge, switch, stash ...); the merge
     // tool's run is the user's program (R5-6); "git credential approve / reject" of the Sign In dialog
     // talks to Git's helpers itself and reaches no remote - the Git Client's helper of a session would
-    // become one of them
-    if (run.Args.empty() || GcIsMergeTool(run) || run.Args[0] == L"credential")
+    // become one of them. Review round 1 (N2): nor "git config" - a write of the configuration
+    // (gccWrite: the Sign In dialog's Git Credential Manager setup) reads and writes files only; its
+    // session started the user's ssh/askpass query and a channel for nothing
+    if (run.Args.empty() || GcIsMergeTool(run) || run.Args[0] == L"credential" || run.Args[0] == L"config")
         return false;
     return SalGitRunMayReachRemote((CSalGitRunClass)run.Class, !run.Exe.empty());
 }

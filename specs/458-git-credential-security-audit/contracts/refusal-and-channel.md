@@ -23,9 +23,12 @@ Amends `specs/457-git-sign-in-credentials/contracts/askpass-channel.md` and
 3. A failed next instance is retried 5 x 200 ms (watching stop); a dead accept thread means "no
    server" and `GcCredServerEnsure` starts a new one with a new name.
 4. While a question is shown the server watches the client's pipe; a disconnect withdraws the
-   question (the dialog closes) and refuses through C1.2, whose rule ends nothing for a client that
-   went away (G2: no answer can reach it; ssh ends a FIDO key's notice itself once the key is touched
-   and its sign-in goes on).
+   question (the dialog closes) and refuses through C1.2 as a refusal nobody chose (review round 1,
+   V1-5 - decisions Q5 amended): an https kind answers no, an SSH kind of a network-class or
+   background run ends the job, of a write-class run the asking ssh (OpenSSH reads an askpass that
+   died as an empty answer: ssh is ended before it can send one). Only a notice (`gapOther`) ends
+   nothing - ssh ends a FIDO key's notice itself once the key is touched and its sign-in goes on.
+   (G2 had ended nothing for every kind.)
 5. The askpass protocol is unchanged. `GetNamedPipeServerProcessId` identifies the pipe name's
    creator; the label keeps lower integrity levels out; same-level processes are outside the
    threat model.
@@ -38,5 +41,10 @@ Amends `specs/457-git-sign-in-credentials/contracts/askpass-channel.md` and
    `STATUS_DELETE_PENDING` fails at once with the reason.
 4. A *Remember* that cannot be stored is reported ("not remembered: <reason>"); no *Remember* box
    when the store is unreadable or the host is not a remote.
-5. The portable store is per account and computer (Q3).
+5. The portable store is per account and computer (Q3). Its adoption of 457's file is tried at
+   every read and update while it is owed (review round 1, V1-2): settled only by the move, by a
+   new file that exists, by no old file, or by an old file that does not decrypt here; while the old
+   file cannot be read now (held by another program, its lock taken) the store reports "unreadable"
+   with the reason and no write creates the new file. After the move, the old store's left copies
+   that read here and are older than it are deleted (N5); others are kept.
 6. A write above the read limit is refused.

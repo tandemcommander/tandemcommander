@@ -544,7 +544,10 @@ static void TestGitSshAlias458()
     CHECK(!SalGitSshAliasOk("[h]:2222") && !SalGitSshAliasOk("h;x") && !SalGitSshAliasOk(std::string(256, 'a')));
 }
 
-// G2 T032 (R5-4): a question whose askpass client went away ends nothing - every class, kind, background
+// G2 T032 (R5-4), amended by review round 1 (V1-5, decisions Q5 amended): a question whose askpass client
+// went away is refused by Q5's rule as nobody's Cancel (OpenSSH reads an askpass that died as an empty
+// answer and sends an empty password); a notice (gapOther: a FIDO key's "confirm user presence") ends
+// nothing - every class, kind, background
 static void TestGitClientGone458()
 {
     CSalGitPromptKind all[] = {gapOther, gapUsername, gapPassword, gapSshPassphrase, gapSshPassword, gapSshHostKey};
@@ -554,13 +557,59 @@ static void TestGitClientGone458()
             for (int bg = 0; bg < 2; bg++)
                 for (int byUser = 0; byUser < 2; byUser++)
                 {
-                    CHECK(SalGitRefuseActionFor(c, bg != 0, k, byUser != 0, true) == grfAnswerNo);
+                    CSalGitRefuseAction a = SalGitRefuseActionFor(c, bg != 0, k, byUser != 0, true);
+                    if (k == gapOther)
+                        CHECK(a == grfAnswerNo);
+                    else
+                        CHECK(a == SalGitRefuseActionFor(c, bg != 0, k, false));
                     // (the default stays G4's rule)
                     CHECK(SalGitRefuseActionFor(c, bg != 0, k, byUser != 0) == SalGitRefuseActionFor(c, bg != 0, k, byUser != 0, false));
                 }
-    // a FIDO notice of a network run whose ssh ended it (the key touched): the job is not ended
+    // an SSH question whose askpass died: the network / background run's job ends, a write run's asking ssh
+    CHECK(SalGitRefuseActionFor(grcNetwork, false, gapSshPassword, false, true) == grfEndJob);
+    CHECK(SalGitRefuseActionFor(grcNetwork, true, gapSshPassphrase, false, true) == grfEndJob);
+    CHECK(SalGitRefuseActionFor(grcNetwork, false, gapSshHostKey, true, true) == grfEndJob);
+    CHECK(SalGitRefuseActionFor(grcWrite, false, gapSshPassword, true, true) == grfEndSsh);
+    CHECK(SalGitRefuseActionFor(grcWrite, false, gapSshPassphrase, false, true) == grfEndSsh);
+    // Git's own user name / password question: "no" only (Git never sends an empty password; nobody's Cancel)
+    CHECK(SalGitRefuseActionFor(grcNetwork, false, gapPassword, true, true) == grfAnswerNo);
+    CHECK(SalGitRefuseActionFor(grcWrite, false, gapUsername, false, true) == grfAnswerNo);
+    CHECK(SalGitRefuseActionFor(grcRead, false, gapSshPassword, false, true) == grfAnswerNo);
+    // a FIDO notice of a run whose ssh ended it (the key touched): nothing is ended
     CHECK(SalGitRefuseActionFor(grcNetwork, false, gapOther, false, true) == grfAnswerNo);
+    CHECK(SalGitRefuseActionFor(grcWrite, false, gapOther, false, true) == grfAnswerNo);
+    CHECK(SalGitRefuseActionFor(grcNetwork, true, gapOther, true, true) == grfAnswerNo);
     CHECK(SalGitRefuseActionFor(grcNetwork, false, gapOther, false, false) == grfEndJob);
+}
+
+// review round 1 (N4): a pattern without a scheme is Git's partial credential (match_partial_url ->
+// credential_match): its host is compared byte for byte with the request's host as written - measured
+// with Git 2.51.1 (credential.Example.com.helper does not serve host=example.com, nor the reverse); a
+// pattern that is a URL is normalized (url_normalize lowercases the host) and matches either case
+static void TestGitPartialCase458R1()
+{
+    CHECK(SalGitCredUrlMatch("example.com", "https://example.com/x"));
+    CHECK(!SalGitCredUrlMatch("Example.com", "https://example.com/x"));
+    CHECK(!SalGitCredUrlMatch("example.com", "https://Example.com/x"));
+    CHECK(SalGitCredUrlMatch("Example.com", "https://Example.com/x"));
+    CHECK(SalGitCredUrlMatch("EXAMPLE.COM", "https://EXAMPLE.COM/x"));
+    CHECK(!SalGitCredUrlMatch("alice@example.com", "https://alice@Example.com/x"));
+    CHECK(SalGitCredUrlMatch("alice@Example.com:8443", "https://alice@Example.com:8443/x"));
+    CHECK(!SalGitCredUrlMatch("Example.com:8443", "https://example.com:8443/x"));
+    // (a URL pattern: either case)
+    CHECK(SalGitCredUrlMatch("https://Example.com", "https://example.com/x"));
+    CHECK(SalGitCredUrlMatch("https://example.com", "https://Example.com/x"));
+    // the helpers Git asks for a remote written https://Example.com: a partial pattern of the same spelling
+    std::vector<CSalGitScopedConfig> recs = {Git458Cfg("global", "credential.Example.com.helper", "store"),
+                                             Git458Cfg("global", "credential.example.com.helper", "cache")};
+    std::vector<CSalGitCredHelper> h = SalGitCredHelpersFor(recs, "https://Example.com/x");
+    CHECK(h.size() == 1 && h[0].Value == "store");
+    h = SalGitCredHelpersFor(recs, "https://example.com/x");
+    CHECK(h.size() == 1 && h[0].Value == "cache");
+    // the address's host as written is kept when asked for (the Sign In dialog's request to Git)
+    CHECK(SalGitParseCredUrl("https://Example.COM:8443/x", true).Host == "Example.COM");
+    CHECK(SalGitParseCredUrl("https://[FE80::1]/x", true).Host == "[FE80::1]");
+    CHECK(SalGitParseCredUrl("https://Example.COM/x").Host == "example.com");
 }
 
 // G2 leftover L1: the https server Git LFS uses for an SSH address (git-lfs EndpointFromSshUrl)
@@ -584,8 +633,43 @@ static void TestGitLfsSsh458()
     CHECK(!SalGitCredHostAllowed({SalGitLfsSshAllowed("git@github.com:org/repo.git")}, "https", "evil.example"));
 }
 
+// review round 1 (N6): what the command log keeps of "git config --list / --get-regexp"
+static void TestGitConfigLog458R1()
+{
+    CHECK(SalGitConfigKeyMayHoldSecret("credential.helper"));
+    CHECK(SalGitConfigKeyMayHoldSecret("Credential.https://example.com.Helper"));
+    CHECK(SalGitConfigKeyMayHoldSecret("credential.username"));
+    CHECK(SalGitConfigKeyMayHoldSecret("http.extraheader"));
+    CHECK(SalGitConfigKeyMayHoldSecret("http.https://example.com/.extraHeader"));
+    CHECK(SalGitConfigKeyMayHoldSecret("sendemail.smtppass"));
+    CHECK(SalGitConfigKeyMayHoldSecret("lfs.accesstoken"));
+    CHECK(!SalGitConfigKeyMayHoldSecret("pull.rebase"));
+    CHECK(!SalGitConfigKeyMayHoldSecret("remote.origin.url"));
+    CHECK(!SalGitConfigKeyMayHoldSecret("http.proxy"));
+    CHECK(!SalGitConfigKeyMayHoldSecret("branch.main.merge"));
+    std::string z = std::string("core.bare\nfalse") + '\0' + "credential.helper\n!f() { echo password=S3CRET; }; f" + '\0' +
+                    "http.extraheader\nAuthorization: Bearer T0KEN" + '\0' + "remote.origin.url\nhttps://h/x.git" + '\0' +
+                    "credential.usehttppath" + '\0';
+    std::string want = std::string("core.bare\nfalse") + '\0' + "credential.helper\n***" + '\0' + "http.extraheader\n***" + '\0' +
+                       "remote.origin.url\nhttps://h/x.git" + '\0' + "credential.usehttppath" + '\0';
+    CHECK(SalGitRedactConfigOutput(z, true) == want);
+    // --show-origin -z: the origin entry stays
+    std::string o = std::string("file:.git/config") + '\0' + "credential.helper\nstore --file=x" + '\0';
+    CHECK(SalGitRedactConfigOutput(o, true) == std::string("file:.git/config") + '\0' + "credential.helper\n***" + '\0');
+    // --list and --get-regexp without -z
+    CHECK(SalGitRedactConfigOutput("core.bare=false\ncredential.helper=!f() { echo password=S3CRET; }; f\npull.rebase=true\n", false) ==
+          "core.bare=false\ncredential.helper=***\npull.rebase=true\n");
+    CHECK(SalGitRedactConfigOutput("credential.helper !f() { echo password=S3CRET; }; f\r\nremote.origin.url https://h/x\r\n", false) ==
+          "credential.helper ***\r\nremote.origin.url https://h/x\r\n");
+    CHECK(SalGitRedactConfigOutput("", true).empty() && SalGitRedactConfigOutput("x", false) == "x");
+    CHECK(SalGitRedact(SalGitRedactConfigOutput(z, true)).find("S3CRET") == std::string::npos);
+    CHECK(SalGitRedact(z).find("S3CRET") != std::string::npos); // (SalGitRedact alone keeps it: the 455 log)
+}
+
 static void TestGit458()
 {
+    TestGitConfigLog458R1();
+    TestGitPartialCase458R1();
     TestGitApplyEdits458();
     TestGitClientGone458();
     TestGitLfsSsh458();

@@ -10,7 +10,10 @@ outputs stay in scratch, never in the repository.
   "Git window" saw and the command line / environment of every Git process the plug-in started.
   Flags: 1 background, 2 untrusted, 4 a Git window that cancels every question, 8 / 16 the R8-4
   fault seams (the process cannot be put in its job / no job), 32 (G2, R1-4) the session token's
-  UTF-16 copies left in memory when the run ends. Build:
+  UTF-16 copies left in memory when the run ends, 256 (review round 1, V1-3) the run's question
+  marked cancelled before the clone cleanup, 512 (N6) a command log whose kept output is printed.
+  `async.cpp` (review round 1, V1-4): `GcTest458Async` - a busy-flag caller of `GcAsync` whose worker
+  cannot be made (Debug fault seam `GC458_FAILASYNC`). Build:
   `cl /nologo /EHsc /std:c++latest seam.cpp`.
 - `chain.cpp`: an `SSH_ASKPASS` that logs its ancestor chain (pid, image, creation time) to
   `CHAINLOG` and answers nothing - the MSYS fork-stub measurement of T014.
@@ -21,7 +24,10 @@ outputs stay in scratch, never in the repository.
   checkout with a cancelled question, t6 mergetool environment, t7 R4-4 (`r4_7.sh`), t8 ssh_config
   alias in a private `~/.ssh/config`, t9 `git credential reject`, t10 / t11 R8-4 fault seams,
   t10head the environment HEAD gave a run without a job, t12 (G2, leftover L2) a fetch with
-  `core.sshCommand` whose job cannot be made. Needs `seam.exe` and `chain.exe` /
+  `core.sshCommand` whose job cannot be made; review round 1: t14 (N2) Use Git Credential Manager's
+  config write - no session, t15 (V1-3) a finished clone whose question was cancelled is kept, t16 (N6)
+  the command log of `config --list` / `--get-regexp` with an inline helper's password and an
+  `http.extraHeader` token. Needs `seam.exe` and `chain.exe` /
   `mark.exe` (from `evidence/R4/mark.cpp`) in `<work folder>/../bin`.
 - `r4_7.sh`: `evidence/R4/test7.ps1` through the seam - an untrusted switch whose `.lfsconfig` names
   a local 401 server; the user's credential helper and `GIT_ASKPASS` are marker programs.
@@ -30,5 +36,7 @@ outputs stay in scratch, never in the repository.
 - `timing.sh <plug-in folder> <work folder> [N]`: stage and commit wall time through the seam.
 - `pure/drv.cpp` + `mk.cmd <before|after>`: `git457_tests.inc` + `git458_tests.inc` with a
   stand-alone `CHECK` against `src/common`; `before_rows.log` (header at `08247846`): 446 checks,
-  3 failed (leftover B rows); `after_rows.log`: 554 checks, 0 failed.
+  3 failed (leftover B rows); `after_rows.log`: 554 checks, 0 failed. Review round 1 ran the same rows
+  with HEAD's headers (V1-5 / N4 rows: 35 failed of 757; N6's rows need the new functions, left out)
+  and the tree's (778 checks, 0 failed): `pure/r1_before_rows.log`, `pure/r1_after_rows.log`.
 - `results.log`: the RESULT lines before (the plug-in at `08247846` + the seam) and after.

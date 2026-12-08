@@ -116,15 +116,50 @@ private:
     std::function<void()> Work, Done;
 };
 
-void GcAsync(HWND target, std::function<void()> work, std::function<void()> done)
+#ifdef _DEBUG
+// 458 review round 1 (V1-4): the Debug fault seam - the next GcAsync's thread cannot be made (the test
+// export GcTest458Async; GC458_FAILASYNC=<n>: the next n of the running program, a GUI probe row)
+static std::atomic<int> GcTestFailAsync{0};
+static bool GcTestAsyncFault()
+{
+    if (GcTestFailAsync > 0)
+    {
+        GcTestFailAsync--;
+        return true;
+    }
+    WCHAR v[16];
+    if (GetEnvironmentVariableW(L"GC458_FAILASYNC", v, 16) > 0 && _wtoi(v) > 0)
+    {
+        SetEnvironmentVariableW(L"GC458_FAILASYNC", std::to_wstring(_wtoi(v) - 1).c_str());
+        return true;
+    }
+    return false;
+}
+#endif
+
+DWORD GcAsync(HWND target, std::function<void()> work, std::function<void()> done)
 {
     GcWorkerCount++;
     CGcWorker* w = new CGcWorker(target, std::move(work), std::move(done));
-    if (w->Create(GcWorkerQueue) == NULL)
+    bool fault = false;
+#ifdef _DEBUG
+    fault = GcTestAsyncFault();
+#endif
+    if (fault || w->Create(GcWorkerQueue) == NULL)
     {
+        DWORD e = fault ? ERROR_NOT_ENOUGH_MEMORY : GetLastError();
         GcWorkerCount--;
         delete w;
+        return e != 0 ? e : ERROR_NOT_ENOUGH_MEMORY;
     }
+    return 0;
+}
+
+std::wstring GcAsyncFailText(DWORD error)
+{
+    CGcResult r; // (not started: Message() is the system's text of StartError)
+    r.StartError = error;
+    return r.Message();
 }
 
 CGcResult GcRunPumped(const CGcRun& run)
@@ -132,7 +167,7 @@ CGcResult GcRunPumped(const CGcRun& run)
     auto res = std::make_shared<CGcResult>();
     GcPumped([res, run]()
              { *res = GcRun(run); });
-    return *res;
+    return std::move(*res);
 }
 
 void GcPumped(std::function<void()> work)
@@ -246,37 +281,45 @@ static void CALLBACK GcWaitBoxTimer(HWND hwnd, UINT, UINT_PTR, DWORD)
     }
 }
 
-CGcResult GcRunWaitBox(HWND owner, CGcRun run, const std::wstring& title)
+CGcResult GcRunWaitBox(HWND owner, const CGcRun& runIn, const std::wstring& title)
 {
+    // 458 review round 1 (V1-1): the one copy of the run (its Stdin may hold a password: approve) and the
+    // result live here; whichever thread lets go of them last wipes the copy's Stdin and a credential
+    // run's output that was not handed over (the result is moved to the caller, who wipes it)
     struct CShared
     {
         HANDLE Done = CreateEventW(NULL, TRUE, FALSE, NULL);
         CGcCancel Cancel;
+        CGcRun Run;
         CGcResult Res;
         ~CShared()
         {
+            GcWipe(Run.Stdin);
+            if (Run.Secret)
+                GcWipe(Res.Out);
             if (Done != NULL)
                 CloseHandle(Done);
         }
     };
     auto sh = std::make_shared<CShared>();
     if (sh->Done == NULL)
-        return GcRun(run);
-    CGcCancel* outer = run.Cancel; // (the tab's: it outlives the call - the context keeps it)
-    run.Cancel = &sh->Cancel;
-    run.CancelWrite = true;
+        return GcRun(runIn);
+    sh->Run = runIn;
+    CGcCancel* outer = runIn.Cancel; // (the tab's: it outlives the call - the context keeps it)
+    sh->Run.Cancel = &sh->Cancel;
+    sh->Run.CancelWrite = true;
     GcWorkerCount++;
     CGcWorker* w = new CGcWorker(
-        NULL, [sh, run]()
+        NULL, [sh]()
         {
-            sh->Res = GcRun(run);
+            sh->Res = GcRun(sh->Run);
             SetEvent(sh->Done); },
         nullptr);
     if (w->Create(GcWorkerQueue) == NULL)
     {
         GcWorkerCount--;
         delete w;
-        return GcRun(run);
+        return GcRun(runIn);
     }
     auto outerCancelled = [outer]()
     { return outer != nullptr && outer->IsCancelled(); };
@@ -315,7 +358,7 @@ CGcResult GcRunWaitBox(HWND owner, CGcRun run, const std::wstring& title)
         sh->Cancel.Cancel();
         WaitForSingleObject(sh->Done, INFINITE);
     }
-    return sh->Res;
+    return std::move(sh->Res); // (the worker wrote it before Done; its output is the caller's to wipe)
 }
 
 // 458 (R3-4): the servers whose password changed, with the sequence number of the change
@@ -514,6 +557,112 @@ extern "C" __declspec(dllexport) int GcTest458Purge(char* report, int reportSize
     if (alive > 0 && p1)
         req->Release(); // (the leak shown, then freed: the test program goes on)
     UnregisterClassW(L"GcTest458Purge", DLLInstance);
+    if (report != nullptr && reportSize > 0)
+    {
+        size_t n = (std::min)(rep.size(), (size_t)reportSize - 1);
+        memcpy(report, rep.data(), n);
+        report[n] = 0;
+    }
+    return 0;
+}
+
+// 458 review round 1 (V1-4): a Debug-only test seam (probe/g4 'async'): a caller that marks itself busy
+// before GcAsync - as the clone (CloneCancel), a job (BeginOp), a refresh (Refreshing) do - and is
+// cleared by its 'done', or at once when GcAsync says the worker could not be started; the worker's
+// thread creation fails (the fault seam GcTestFailAsync). The report: is the caller still busy after
+// its window's messages were answered for a while, did it learn of the failure
+static LRESULT CALLBACK GcTestAsyncProc(HWND h, UINT m, WPARAM w, LPARAM l)
+{
+    if (m == WM_GC_ASYNC)
+    {
+        std::function<void()>* fn = GcTakeAsync(l);
+        if (fn != nullptr)
+        {
+            (*fn)();
+            delete fn;
+        }
+        return 0;
+    }
+    return DefWindowProcW(h, m, w, l);
+}
+
+// the test programs load the plug-in without Tandem Commander: the plug-in's worker threads (CThread)
+// trace through SalamanderDebug - a stand-in that does nothing is set when there is none
+class CGcTestDebug : public CSalamanderDebugAbstract
+{
+public:
+    void WINAPI TraceI(const char*, int, const char*) override {}
+    void WINAPI TraceIW(const WCHAR*, int, const WCHAR*) override {}
+    void WINAPI TraceE(const char*, int, const char*) override {}
+    void WINAPI TraceEW(const WCHAR*, int, const WCHAR*) override {}
+    void WINAPI TraceAttachThread(HANDLE, unsigned) override {}
+    void WINAPI TraceSetThreadName(const char*) override {}
+    void WINAPI TraceSetThreadNameW(const WCHAR*) override {}
+    unsigned WINAPI CallWithCallStack(unsigned(WINAPI* body)(void*), void* param) override { return body(param); }
+    void WINAPI Push(const char*, va_list, CCallStackMsgContext*, BOOL) override {}
+    void WINAPI Pop(CCallStackMsgContext*) override {}
+    void WINAPI SetThreadNameInVC(const char*) override {}
+    void WINAPI SetThreadNameInVCAndTrace(const char*) override {}
+    void WINAPI TraceConnectToServer() override {}
+    void WINAPI AddModuleWithPossibleMemoryLeaks(const char*) override {}
+};
+
+void GcTestEnsureDebug()
+{
+    static CGcTestDebug stub;
+    if (SalamanderDebug == NULL)
+        SalamanderDebug = &stub;
+}
+
+template <class F>
+static DWORD GcTestAsyncCall(F f)
+{
+    if constexpr (std::is_void_v<decltype(f())>)
+    {
+        f();
+        return 0; // (a GcAsync that tells nothing)
+    }
+    else
+        return (DWORD)f();
+}
+
+extern "C" __declspec(dllexport) int GcTest458Async(int fail, char* report, int reportSize)
+{
+    GcTestEnsureDebug();
+    WNDCLASSW wc;
+    memset(&wc, 0, sizeof(wc));
+    wc.lpfnWndProc = GcTestAsyncProc;
+    wc.hInstance = DLLInstance;
+    wc.lpszClassName = L"GcTest458Async";
+    RegisterClassW(&wc);
+    HWND h = CreateWindowW(L"GcTest458Async", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, DLLInstance, NULL);
+    bool busy = true, workRan = false, doneRan = false, told = false;
+    GcTestFailAsync = fail != 0 ? 1 : 0;
+    DWORD e = GcTestAsyncCall([&]()
+                              { return GcAsync(
+                                    h, [&]()
+                                    { workRan = true; },
+                                    [&]()
+                                    { doneRan = true; busy = false; }); });
+    if (e != 0)
+    {
+        busy = false; // (the caller's reset of its state)
+        told = true;
+    }
+    DWORD t0 = GetTickCount();
+    MSG msg;
+    while (GetTickCount() - t0 < 500)
+    {
+        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
+            DispatchMessageW(&msg);
+        Sleep(10);
+    }
+    GcTestFailAsync = 0;
+    DestroyWindow(h);
+    UnregisterClassW(L"GcTest458Async", DLLInstance);
+    std::string rep = "async: fail=" + std::to_string(fail) + " work-ran=" + std::to_string((int)workRan) + " done-ran=" +
+                      std::to_string((int)doneRan) + " caller-told=" + std::to_string((int)told) + " error=" + std::to_string(e) +
+                      " busy-after=" + std::to_string((int)busy);
     if (report != nullptr && reportSize > 0)
     {
         size_t n = (std::min)(rep.size(), (size_t)reportSize - 1);
@@ -819,7 +968,7 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive, unsigned 
     auto res = std::make_shared<CGcOpenPathResult>();
     res->Folder = folder;
     Progress(IDS_OP_REFRESH, std::wstring(), -1);
-    GcAsync(
+    DWORD ae = GcAsync(
         hwnd,
         [res, folder, focused]()
         {
@@ -873,6 +1022,8 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive, unsigned 
             }
             OpenPathDone(res, interactive, restore, pageSerial);
         });
+    if (ae != 0) // (458 review round 1, V1-4: no worker - the progress ends with the reason)
+        ShowError(IDS_OP_REFRESH, GcFormatStr(IDS_E_DISCOVER, folder.c_str(), GcAsyncFailText(ae).c_str()));
 }
 
 void CGcFrame::OpenPathDone(std::shared_ptr<CGcOpenPathResult> res, bool interactive, bool restore, unsigned pageSerial)
@@ -984,7 +1135,7 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
     CGcRepoPaths paths = repo->Paths;
     CGcRepoCtx ctx = repo->Ctx();
     bool bare = repo->IsBare();
-    GcAsync(
+    DWORD ae = GcAsync(
         HWindow,
         [d, paths, ctx, bare]()
         {
@@ -1115,6 +1266,12 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
             else
                 InvalidateRect(History.List.HWindow, NULL, FALSE);
         });
+    if (ae != 0) // (458 review round 1, V1-4: no worker - Refreshing would hold every later refresh back)
+    {
+        repo->Refreshing = false;
+        if (repo == Repo())
+            ShowError(IDS_OP_REFRESH, GcAsyncFailText(ae));
+    }
 }
 
 // review round 4 (E-F2): the list has no focus (a first load or a reload): the focused commit of the
@@ -1236,7 +1393,7 @@ void CGcFrame::LoadHistoryMore(CGcTabRepo* repo, CGcLogQuery q, unsigned gen)
     auto err = std::make_shared<std::wstring>();
     auto total = std::make_shared<int>(0);
     repo->HistoryLoading = true;
-    GcAsync(
+    DWORD ae = GcAsync(
         hwnd,
         [ctx, q, hwnd, id, gen, err, total, this]()
         {
@@ -1294,6 +1451,16 @@ void CGcFrame::LoadHistoryMore(CGcTabRepo* repo, CGcLogQuery q, unsigned gen)
                     ShowError(IDS_OP_LOADHISTORY, *err);
             }
         });
+    if (ae != 0) // (458 review round 1, V1-4: no worker - the history is not left loading)
+    {
+        repo->HistoryLoading = false;
+        repo->HistoryError = GcU8(GcAsyncFailText(ae));
+        if (repo == Repo())
+        {
+            UpdateStatusBar();
+            ShowError(IDS_OP_LOADHISTORY, GcAsyncFailText(ae));
+        }
+    }
 }
 
 void CGcFrame::AppendHistory(int id, unsigned gen, std::vector<CSalGitLogRecord>& batch)
@@ -1404,7 +1571,7 @@ void CGcFrame::SelectCommits()
     auto ok = std::make_shared<bool>(false);
     bool between = oids.size() >= 2 || worktree;
     std::string showOid = between ? std::string() : b;
-    GcAsync(
+    DWORD ae = GcAsync(
         HWindow,
         [ctx, rec, files, ok, a, b, showOid]()
         {
@@ -1441,6 +1608,12 @@ void CGcFrame::SelectCommits()
             else
                 Details.SetCommit(*ok ? rec.get() : nullptr, GcStr(IDS_D_NOSELECTION));
         });
+    if (ae != 0) // (458 review round 1, V1-4: no worker - the list is not left loading)
+    {
+        Changed.Loading = false;
+        Changed.List.Reset();
+        ShowError(IDS_OP_REFRESH, GcAsyncFailText(ae));
+    }
 }
 
 void CGcFrame::ShowWorktreeChanges()
@@ -2608,7 +2781,7 @@ void CGcFrame::BackgroundFetchTick()
         auto refusedUrl = std::make_shared<std::string>(); // 458 (R3-4)
         auto refused = std::make_shared<bool>(false);
         unsigned liftSeq = GcBgLiftSeq(); // (a password changed while the run goes on lifts the pause)
-        GcAsync(
+        DWORD ae = GcAsync(
             HWindow, [ctx, run, bg, signIn, signInButton, refused, refusedUrl]()
             {
                 CGcResult res = GcRun(run);
@@ -2664,6 +2837,11 @@ void CGcFrame::BackgroundFetchTick()
                 else
                     r->Stale = true;
             });
+        if (ae != 0) // (458 review round 1, V1-4: no worker - the tab is not left fetching; quiet, as a background fetch is)
+        {
+            t->BgFetching = false;
+            NoteOps();
+        }
     }
 }
 

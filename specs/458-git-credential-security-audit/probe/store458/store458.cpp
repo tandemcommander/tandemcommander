@@ -21,6 +21,7 @@
 #include <cstdarg>
 #include <thread>
 #include <atomic>
+#include <mutex> // (review round 1: the store code serializes the portable adoption)
 #include "salgitcred.h"
 #include "salrandom.h"
 #include "salsafereplace.h"
@@ -393,6 +394,24 @@ int wmain(int argc, wchar_t** argv)
     if (argc >= 4 && wcscmp(argv[1], L"adopt") == 0)
     {
         SetEnvironmentVariableW(L"H_DIR", argv[2]);
+        // review round 1 (V1-2), "transient": the old SID-only file is held by another program (a
+        // scanner, no sharing) during this program's first use of the store; then it is let go and a
+        // password is added - the old passwords must come with it
+        if (wcscmp(argv[3], L"transient") == 0)
+        {
+            std::wstring old = std::wstring(argv[2]) + L"\\Git Client\\credentials-" + OwnSidText() + L".dat";
+            HANDLE hold = CreateFileW(old.c_str(), GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
+            gPath = GcCredStorePath();
+            gDir = gPath.substr(0, gPath.find_last_of(L'\\'));
+            std::string first = Users(nullptr, true);
+            if (hold != INVALID_HANDLE_VALUE)
+                CloseHandle(hold);
+            gQuiet = true;
+            bool added = AddUser("new");
+            printf("held=%d\nfirst=%s\nadded=%d\nusers=%s\nold-left=%d\n", hold != INVALID_HANDLE_VALUE, first.c_str(), added,
+                   Users(nullptr, true).c_str(), Exists(old));
+            return 0;
+        }
         gPath = GcCredStorePath();
         gDir = gPath.substr(0, gPath.find_last_of(L'\\'));
         if (wcscmp(argv[3], L"mkold") == 0)
@@ -918,6 +937,38 @@ int wmain(int argc, wchar_t** argv)
             std::string out = Child(L"adopt \"" + d + L"\" show", {{L"H_PORTABLE", L"1"}, {L"H_GUID", L"00000000-1111-2222-3333-444444444444"}});
             printf("      A6 this computer %s, another %s (users there %s)\n", mine.c_str(), field(out, "path").c_str(), field(out, "users").c_str());
             Check(field(out, "path") != mine, "A6 another computer of the same account uses another file");
+        }
+        // A7 (review round 1, V1-2) the old file is held by another program at the first use of the
+        // store; a later write: the old passwords are adopted first, never hidden by a new file
+        {
+            std::wstring d = row(L"a7");
+            Child(L"adopt \"" + d + L"\" mkold", {{L"H_PORTABLE", L"1"}, {L"H_NOGUID", L"1"}});
+            std::string out = Child(L"adopt \"" + d + L"\" transient", {{L"H_PORTABLE", L"1"}});
+            printf("      A7 held=%s first=%s added=%s users=%s old-left=%s\n", field(out, "held").c_str(), field(out, "first").c_str(),
+                   field(out, "added").c_str(), field(out, "users").c_str(), field(out, "old-left").c_str());
+            Check(field(out, "held") == "1" && field(out, "first").compare(0, 7, "missing") != 0,
+                  "A7 while the old file cannot be read the store is not reported empty");
+            Check(field(out, "users") == "ok:old,new," && field(out, "old-left") == "0",
+                  "A7 the later write adopts the old passwords first (none hidden by a new file)");
+        }
+        // A8 (review round 1, N5) the old store's left copies: after the adoption a readable copy older
+        // than the adopted store is removed (an older Tandem Commander would bring its state back); a
+        // copy that cannot be read here (another computer's) stays
+        {
+            std::wstring d = row(L"a8");
+            Child(L"adopt \"" + d + L"\" mkold", {{L"H_PORTABLE", L"1"}, {L"H_NOGUID", L"1"}});
+            std::wstring oldP = d + L"\\Git Client\\" + oldName;
+            std::wstring stale = oldP + L".new-00000000000000a8", foreign = oldP + L".new-00000000000000f8";
+            CopyFileW(oldP.c_str(), stale.c_str(), TRUE);
+            SetTime(stale, 3600);
+            WriteForeign(foreign);
+            SetTime(foreign, 3600);
+            std::string out = Child(L"adopt \"" + d + L"\" show", {{L"H_PORTABLE", L"1"}});
+            printf("      A8 users=%s; old there %d, its readable older copy there %d, the foreign copy there %d\n",
+                   field(out, "users").c_str(), Exists(oldP), Exists(stale), Exists(foreign));
+            Check(field(out, "users") == "ok:old," && !Exists(oldP), "A8 adopted");
+            Check(!Exists(stale), "A8 the old store's superseded readable copy is removed after the adoption");
+            Check(Exists(foreign), "A8 a copy that cannot be read here is kept");
         }
     }
 

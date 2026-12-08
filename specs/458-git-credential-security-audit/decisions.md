@@ -31,6 +31,15 @@ the plan and the tasks of this run:
   child; end every `ssh.exe` in the chain, stop at the first non-ssh; never the run's top-level
   Git (its pid passed at attach). No verified ssh ancestor in a write run: answer no and record,
   never kill the job. `Out.Cancelled` still set. Measure against the R5 paramiko sshd.
+  - **Q5 amended by review round 1 (V1-5, decision of the run)**: a question whose askpass client
+    went away (R5-4's watch) is refused by the same rule as any refusal nobody chose (not "by the
+    user": an https kind answers no; a network-class or background SSH kind ends the job; a
+    write-class SSH kind ends the asking ssh) - except a notice (`gapOther`, a FIDO key's "Confirm
+    user presence"), which ends nothing: ssh ends the notice itself once the key is touched and its
+    sign-in goes on. Before, a client gone ended nothing for every kind: OpenSSH's
+    `read_passphrase` reads an askpass that died as an empty answer, so the empty SSH password this
+    feature removes could still be sent. Rule: `SalGitRefuseActionFor(..., clientGone)`; saltests
+    `TestGitClientGone458`; chan458 `askwatch` / `askwatch_notice`.
 - **Q6 / R7-2** - thread-modal question: disable the visible enabled top-level windows of the
   thread (EnumThreadWindows), re-enable those that still exist before the dialog is destroyed;
   sign-in question only.

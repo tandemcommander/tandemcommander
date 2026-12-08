@@ -349,9 +349,9 @@ struct CSalGitRef
     std::string Upstream;      // refs/remotes/origin/main (local branches)
     int Ahead = 0, Behind = 0; // relative to the upstream
     bool UpstreamGone = false;
-    std::string SymRef; // refs/remotes/origin/HEAD -> refs/remotes/origin/main
-    std::string Push;   // where a push that names nothing goes: refs/remotes/fork/main (local branches;
-                        // branch.<b>.pushRemote, remote.pushDefault, push.default - feature 451)
+    std::string SymRef;     // refs/remotes/origin/HEAD -> refs/remotes/origin/main
+    std::string Push;       // where a push that names nothing goes: refs/remotes/fork/main (local branches;
+                            // branch.<b>.pushRemote, remote.pushDefault, push.default - feature 451)
     std::string PushRemote; // the remote such a push goes to (%(push:remotename); "" = none)
 };
 
@@ -1203,6 +1203,64 @@ inline std::string SalGitRedactUrls(const std::string& text)
         else
             r.append(auth);
         pos = end;
+    }
+    return r;
+}
+
+// 458 review round 1 (N6): a configuration key whose value may hold a secret - any credential.* key (an
+// inline helper "!f() { echo password=...; }; f", a user name), an http[.<url>].extraHeader (an
+// "Authorization: Bearer ..." header), and a key whose last part names a password, a token or a secret
+// (sendemail.smtpPass, ...). 'key' as Git prints it (the section and the name in any case)
+inline bool SalGitConfigKeyMayHoldSecret(const std::string& key)
+{
+    std::string k = key;
+    for (char& c : k)
+        if (c >= 'A' && c <= 'Z')
+            c = (char)(c - 'A' + 'a');
+    if (k.compare(0, 11, "credential.") == 0)
+        return true;
+    size_t dot = k.rfind('.');
+    std::string last = dot == std::string::npos ? k : k.substr(dot + 1);
+    if (k.compare(0, 5, "http.") == 0 && last == "extraheader")
+        return true;
+    return last.find("pass") != std::string::npos || last.find("token") != std::string::npos ||
+           last.find("secret") != std::string::npos;
+}
+
+// 458 review round 1 (N6): the output of "git config --list / --get-regexp" as the command log keeps it -
+// the value of every key SalGitConfigKeyMayHoldSecret names becomes "***". 'z': the output of -z
+// ("key\nvalue" entries ended by NUL; a --show-scope / --show-origin entry before them has no line
+// break and stays); else one entry per line, "key=value" (--list) or "key value" (--get-regexp). The
+// 455 pull read "config -z --list" and logged an inline helper's password (only URLs and the
+// credential protocol's own lines were redacted)
+inline std::string SalGitRedactConfigOutput(const std::string& out, bool z)
+{
+    std::string r;
+    r.reserve(out.size());
+    char end = z ? '\0' : '\n';
+    size_t p = 0;
+    while (p < out.size())
+    {
+        size_t e = out.find(end, p);
+        size_t stop = e == std::string::npos ? out.size() : e;
+        // the key ends at the line break (-z), else at the first '=' or ' '
+        size_t k = z ? out.find('\n', p) : out.find_first_of("= ", p);
+        if (k != std::string::npos && k < stop && SalGitConfigKeyMayHoldSecret(out.substr(p, k - p)))
+        {
+            r.append(out, p, k + 1 - p);
+            size_t valueEnd = stop;
+            if (!z && valueEnd > k + 1 && out[valueEnd - 1] == '\r')
+                valueEnd--; // (the CR of a CRLF line stays)
+            if (valueEnd > k + 1)
+                r.append("***");
+            r.append(out, valueEnd, stop - valueEnd);
+        }
+        else
+            r.append(out, p, stop - p);
+        if (e == std::string::npos)
+            break;
+        r += end;
+        p = e + 1;
     }
     return r;
 }

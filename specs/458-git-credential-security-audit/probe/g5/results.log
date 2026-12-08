@@ -34,3 +34,24 @@ g4 regression (t1 t3 t5):
 RESULT t1: empty-attempts=0 connections=1 index.lock=no
 RESULT t3: empty-attempts=0 connections=1 index.lock=no
 RESULT t5: empty-attempts=0 connections=1 index.lock=no
+
+==== review round 1 (V1-1 wb, N4 case)
+before: HEAD 8cc989ca + the round's Debug seams only (no behaviour change; impl/R1/beforeA)
+RESULT wb-approve: freed-with-secret=3 stored=1
+RESULT wb-fill: freed-with-secret=1 yes=1
+RESULT case: stored-line=https://u:p@example.com git-fetch-finds=no
+after: the round's fixes (build_r1)
+RESULT wb-approve: freed-with-secret=0 stored=1
+RESULT wb-fill: freed-with-secret=0 yes=1
+RESULT case: stored-line=https://u:p@Example.com git-fetch-finds=yes
+regression after (d a a2 c wt remotes inline limit; limit without GC458_LIMITMS: the 30 s limit):
+RESULT d-fill: helper-ran=0
+RESULT d-approve: helper-ran=1
+RESULT d-reject: helper-ran=1
+RESULT a: asked-before-gcm=1 named-in-confirmation=2
+RESULT a2: helper-kept=1
+RESULT c: git-reads=manager names-the-file-git-wrote=yes
+RESULT wt: names-common-config=yes
+RESULT remotes: rewritten=1 push=2 token-shown=0
+RESULT inline: secret-shown=0
+RESULT limit: ms=30047 timedout=1
