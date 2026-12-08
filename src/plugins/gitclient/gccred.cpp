@@ -178,6 +178,16 @@ std::wstring GcCredStorePath()
 // closed. A file, not a named kernel object: every session of the account and every copy using
 // this store file share it, and no other account can take it first (security round 2, S2-7 and
 // review 457 #14 - the former "Local\" mutex was per session and could be created by anybody)
+// the NTSTATUS behind the thread's last Win32 error (ntdll's RtlGetLastNtStatus; 0 when it is
+// missing): STATUS_DELETE_PENDING tells a file being deleted by its last holder from a folder that
+// refuses the create - both are ERROR_ACCESS_DENIED (refute-first round 5, S1 / N1)
+static LONG GcLastNtStatus()
+{
+    typedef LONG(NTAPI * FRtlGetLastNtStatus)();
+    static FRtlGetLastNtStatus f = (FRtlGetLastNtStatus)(void*)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetLastNtStatus");
+    return f != NULL ? f() : 0;
+}
+
 class CGcStoreLock
 {
 public:
@@ -185,7 +195,8 @@ public:
     {
         std::wstring lp = storePath + L".lock";
         DWORD t0 = GetTickCount();
-        DWORD tGone = 0; // (when "access denied" with no lock file was first seen; 0 - not yet)
+        DWORD tGone = 0; // (fallback without the status: when an unbroken run of "access denied" with no
+                         // lock file began; 0 - not in one)
         for (;;)
         {
             // (a link is opened as itself: a link someone placed there is never followed - its
@@ -207,31 +218,40 @@ public:
                 break;
             }
             DWORD e = GetLastError();
+            LONG ns = e == ERROR_ACCESS_DENIED ? GcLastNtStatus() : 0;
             Error = e;
             // in use, or being deleted by its last holder: wait; anything else fails at once - also
             // "access denied" while no lock file exists: the folder refuses (read-only media), and
             // waiting 10 s at every helper call would only delay the answer (refute-first N3); a
             // directory or link of that name is never a holder (CreateFileW refuses a directory
             // before the check above: refute-first round 3, N1). The last holder's file being
-            // deleted refuses the open and is gone (or has no attributes) a moment later: tried
-            // again for up to 300 ms from the first such answer - a folder that refuses every
-            // create (read-only media) answers the same way and then fails (refute-first round 4,
-            // S1: the attribute call usually found the file already gone, and the 1 s ran from
-            // the start of the whole wait)
+            // deleted refuses the open with STATUS_DELETE_PENDING: waited for like a holder; any
+            // other refusal with no lock file there is the folder's (read-only media): it fails at
+            // once (refute-first rounds 4 and 5, S1 / N1 - the attribute call usually found the
+            // file already gone, and a time window from the first such answer failed a waiter that
+            // met a second deleting holder later). Without the status (no ntdll export): an
+            // unbroken 300 ms of such answers fails
+            const LONG statusDeletePending = (LONG)0xC0000056L;
             bool busy = e == ERROR_SHARING_VIOLATION || e == ERROR_LOCK_VIOLATION;
+            bool gone = false;
             if (e == ERROR_ACCESS_DENIED)
             {
                 DWORD at = GetFileAttributesW(lp.c_str());
-                if (at != INVALID_FILE_ATTRIBUTES)
+                if (ns == statusDeletePending)
+                    busy = true;
+                else if (at != INVALID_FILE_ATTRIBUTES)
                     busy = (at & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == 0;
-                else
+                else if (ns == 0)
                 {
+                    gone = true;
                     DWORD now = GetTickCount();
                     if (tGone == 0)
                         tGone = now != 0 ? now : 1;
                     busy = now - tGone < 300;
                 }
             }
+            if (!gone)
+                tGone = 0;
             if (!busy)
                 break;
             if (GetTickCount() - t0 >= 10000)

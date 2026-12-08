@@ -877,7 +877,7 @@ STRINGTABLE
  IDS_SI_O_DELALL_ASK,         "Delete every password of the Git Client's store (%d)?"
  IDS_SI_O_UNREADABLE,         "The store file cannot be opened: %s. It is kept as it is."
  IDS_SI_O_STARTNEW,           "Start a &New Store"
- IDS_SI_O_STARTNEW_ASK,       "Set the unreadable file aside (it is renamed, not deleted) and start an empty store?"
+ IDS_SI_O_STARTNEW_ASK,       "Set the unreadable file aside (it is renamed, not deleted) and start a new store?"
  IDS_SI_O_EMPTY,              "(no stored passwords)"
  IDS_SI_O_ENTRY_TITLE,        "Stored Password"
  IDS_SI_O_SERVERFIELD,        "&Server (https://host):"
