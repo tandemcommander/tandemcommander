@@ -28,6 +28,9 @@
     - %LOCALAPPDATA%\Tandem Commander\Git Client (credentials.dat and every file beside it, a left
       copy included) is renamed aside for the run and renamed back at the end (file list and SHA-256
       compared); the rows use an empty folder of that name.
+    - R4-V3-1 renames <Exe dir>\plugins\gitclient\tcgitaskpass.exe to tcgitaskpass.exe.tc458-aside for
+      its first fetch and back in its own finally; the probe's finally renames a left aside file back
+      (never over an existing tcgitaskpass.exe). The row refuses to start when the aside name exists.
     - Servers listen on 127.0.0.1 (one on 127.0.0.2) only; fixtures live under %TEMP%\tc458.
     - Only processes this probe started are ended, by pid (and their descendants).
     - No real keyboard, clipboard or wallpaper is used; test secrets are random per run and never
@@ -206,6 +209,9 @@ $EnvKeys = @('HOME', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_SYS
     'GIT_TRACE', 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_LFS_SKIP_SMUDGE', 'GC458_LIMITMS', 'DISPLAY', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_PARAMETERS')
 $SavedEnv = @{}
 foreach ($k in $EnvKeys) { $SavedEnv[$k] = [Environment]::GetEnvironmentVariable($k, 'Process') }
+# R4-V3-1: the plug-in's sign-in program (GcAskpassExe: the folder of gitclient.spl) and its aside name
+$AskpassFile = Join-Path (Split-Path $Exe) 'plugins\gitclient\tcgitaskpass.exe'
+$AskpassAside = $AskpassFile + '.tc458-aside'
 
 $script:Clock = [Diagnostics.Stopwatch]::StartNew()
 $script:Results = New-Object System.Collections.ArrayList
@@ -1272,15 +1278,23 @@ function Row-G3-R2-2 {
         try {
             $id = Start-Tc $d
             Start-Sleep -Milliseconds 1500
+            Note ("portable {0}: windows after the start: {1}" -f $Label, ((@(Get-Tops $id | Where-Object { [Drv098f]::IsWindowVisible($_) } | ForEach-Object { WinDesc $_ })) -join ' || '))
             foreach ($b in @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' })) { Note ("portable {0}: start box {1}" -f $Label, (WinDesc $b)); Press $b 1 }
             [void](Open-GitFromPanel $id (Get-LeftList $id))
             [void](Wait-Until { foreach ($h in @(Get-Tops $id)) { if ((Find-Btn $h 'Trust and Open') -ne [IntPtr]::Zero) { Press $h 100 } }; (Get-GitFrame $id) -ne [IntPtr]::Zero } 25 200)
             $f = Get-GitFrame $id
             $txt = ''; $items = @()
+            if ($f -eq [IntPtr]::Zero) { Note ("portable {0}: no Git window; windows: {1}" -f $Label, ((@(Get-Tops $id | Where-Object { [Drv098f]::IsWindowVisible($_) } | ForEach-Object { WinDesc $_ })) -join ' || ')); Note ("portable {0}: {1}" -f $Label, (Snap (Get-Main $id) ("g3_r2_2_{0}_main" -f $Label))) }
             if ($f -ne [IntPtr]::Zero) {
                 Idle $f
                 $o = Open-Options $id $f
-                if ($o -ne [IntPtr]::Zero) { [void](Show-PasswordsPage $o); $txt = AllText $o; $l = Page-List $o '*'; if ($l) { $items = $l.Items }; Press $o 2 }
+                if ($o -eq [IntPtr]::Zero) { Note ("portable {0}: no Options window; windows: {1}" -f $Label, ((@(Get-Tops $id | Where-Object { [Drv098f]::IsWindowVisible($_) } | ForEach-Object { WinDesc $_ })) -join ' || ')); Note ("portable {0}: {1}" -f $Label, (Snap $f ("g3_r2_2_{0}_frame" -f $Label))) }
+                if ($o -ne [IntPtr]::Zero) {
+                    $shown = Show-PasswordsPage $o; $txt = AllText $o; $l = Page-List $o '*'; if ($l) { $items = $l.Items }
+                    Note ("portable {0}: Options '{1}', Passwords page shown={2}: {3}" -f $Label, [Drv098f]::Txt($o), (B $shown), $txt)
+                    Note ("portable {0}: {1}" -f $Label, (Snap $o ("g3_r2_2_{0}_page" -f $Label)))
+                    Press $o 2
+                }
             }
             [void](Close-Program ([pscustomobject]@{ Id = $id; Frame = $f }))
             return [pscustomobject]@{ Text = $txt; Items = $items }
@@ -1290,16 +1304,18 @@ function Row-G3-R2-2 {
     # part 1: the 457 build's SID-only file of this computer is adopted
     Store-Write $old ("version=1`n" + (Rec 'https' 'git458.example' 'portableuser' $PwOk))
     $a = & $runOne 'adopt'
+    $oldGone1 = -not (Test-Path -LiteralPath $old)
+    Note ("G3-R2-2 after part 1: files in the portable Git Client folder: {0}" -f ((@(Get-ChildItem -LiteralPath $gc -Force | ForEach-Object { $_.Name })) -join ', '))
     $newFiles = @(Get-ChildItem -LiteralPath $gc -Filter "credentials-$sid-*.dat" -ErrorAction SilentlyContinue)
     $named = $a.Text -match ("credentials-{0}-[0-9a-f]{{16}}\.dat" -f [regex]::Escape($sid))
-    $ok1 = $named -and $newFiles.Count -eq 1 -and -not (Test-Path -LiteralPath $old) -and (($a.Items -join ' ') -like '*portableuser*') -and ((Store-Desc $newFiles[0].FullName) -like '*portableuser*')
+    $ok1 = $named -and $newFiles.Count -eq 1 -and $oldGone1 -and (($a.Items -join ' ') -like '*portableuser*') -and ((Store-Desc $newFiles[0].FullName) -like '*portableuser*')
     # part 2: a SID-only file another computer wrote (not decryptable here) stays as it is
     foreach ($f in $newFiles) { Remove-Item -LiteralPath $f.FullName -Force }
     Store-WriteJunk $old; $h = Get-Sha256 $old
     $b = & $runOne 'foreign'
     $kept = (Test-Path -LiteralPath $old) -and (Get-Sha256 $old) -eq $h
     $ok2 = $kept -and -not (($b.Items -join ' ') -like '*git458.example*')
-    Emit 'G3-R2-2' (V ($ok1 -and $ok2)) ("adopt: the page names the per-computer file={0}, new files {1}, old file gone={2}, page rows '{3}' || foreign: old file kept byte for byte={4}, page rows '{5}'" -f (B $named), $newFiles.Count, (B (-not (Test-Path -LiteralPath $old) -or $kept)), ($a.Items -join ' / '), (B $kept), ($b.Items -join ' / '))
+    Emit 'G3-R2-2' (V ($ok1 -and $ok2)) ("adopt: the page names the per-computer file={0}, new files {1}, old file gone={2}, page rows '{3}' || foreign: old file kept byte for byte={4}, page rows '{5}'" -f (B $named), $newFiles.Count, (B $oldGone1), ($a.Items -join ' / '), (B $kept), ($b.Items -join ' / '))
 }
 
 # ---- G5 ---------------------------------------------------------------------------------------------
@@ -1749,12 +1765,185 @@ function Row-R1-N1 {
     Emit 'R1-N1' (V $ok) ("tabs {0} -> {1}; a Sign In dialog opened={2}; the window answered {3} of {4} pings meanwhile and after={5}; other windows: {6}; the pipe: {7}" -f $tabs0, $tabs1, (B ($si -ne [IntPtr]::Zero)), $answered, $pings, (B $alive), $(if ($others.Count) { $others -join ' || ' } else { 'none' }), (Read-Shared "$FxRoot\pipe_tc458n1.txt"))
 }
 
+# review round 4: the GUI rows of V3-1 and V3-3 (ROWS.md R4-V3-1, R4-V3-3; seams probe\r4\fixture.sh
+# v31fg / v31bg and v33)
+# every child's text through WM_GETTEXT (GetWindowText does not read an edit of another process) and the
+# rows of its list boxes; '' for no window
+function R4Texts([IntPtr]$W) {
+    if ($W -eq [IntPtr]::Zero -or -not [Drv098f]::IsWindow($W)) { return '' }
+    $r4t = @([Drv098f]::Txt($W))
+    foreach ($r4c in [Drv098f]::Kids($W)) { $r4t += [Drv098f]::GetText($r4c, 3000); if ([Drv098f]::Cls($r4c) -eq 'ListBox') { $r4t += @([Tc449]::ListItems($r4c)) } }
+    return (OneLine ($r4t -join ' | '))
+}
+# the progress window's note line ('' without the window)
+function R4Note([IntPtr]$Frame) { $r4h = PwHwnd $Frame; if ($r4h -eq [IntPtr]::Zero) { return '' }; return (PwText $r4h $PwId.Note) }
+# tcgitaskpass.exe back from its aside name - never over an existing file; retried briefly (a scanner may
+# hold it); runs past the global deadline too (the probe's finally)
+function Askpass-Back {
+    if (-not (Test-Path -LiteralPath $AskpassAside)) { if (Test-Path -LiteralPath $AskpassFile) { return 'in place' }; return ('MISSING: neither {0} nor its aside copy exists' -f $AskpassFile) }
+    if (Test-Path -LiteralPath $AskpassFile) { return ('NOT renamed back: both {0} and {1} exist - left as they are' -f $AskpassFile, $AskpassAside) }
+    $abErr = ''
+    for ($abI = 0; $abI -lt 10; $abI++) {
+        try { Rename-Item -LiteralPath $AskpassAside -NewName (Split-Path $AskpassFile -Leaf) -ErrorAction Stop; return 'renamed back' }
+        catch { $abErr = $_.Exception.Message; Start-Sleep -Milliseconds 300 }
+    }
+    return ('NOT renamed back ({0}): it is KEPT at {1}' -f $abErr, $AskpassAside)
+}
+
+function Row-R4-V3-1 {
+    if (-not (Test-Path -LiteralPath $AskpassFile)) { Emit 'R4-V3-1' 'NOT DRIVEN' ("no {0}: the plug-in has no sign-in program to set aside" -f $AskpassFile); return }
+    if (Test-Path -LiteralPath $AskpassAside) { Emit 'R4-V3-1' 'NOT DRIVEN' ("REFUSED: {0} exists (a run that did not restore? rename it back by hand) - nothing touched" -f $AskpassAside); return }
+    [void](Start-Ssh)
+    $v1d = New-PlainRepo 'rv31' @{ origin = (SshUrl) }
+    [void](G $v1d @('config', 'core.sshCommand', 'ssh'))
+    $v1hash = Get-Sha256 $AskpassFile
+    $v1back = 'not moved'; $v1fin = ''
+    try {
+        Rename-Item -LiteralPath $AskpassFile -NewName (Split-Path $AskpassAside -Leaf) -ErrorAction Stop
+        $v1p = Open-Program $v1d @{ CredentialMode = 0 }
+        # part 1: no tcgitaskpass.exe - the run with the user's ssh command is not started
+        $v1c0 = SshConnects; $v1e0 = SshEmpty
+        Fetch $v1p.Frame
+        $v1q1 = Watch-Q $v1p.Id 15 { param($q) Post-Cmd $q.Hwnd 2 } { param($l, $sw) $sw.ElapsedMilliseconds -gt 2500 -and -not (Busy $v1p.Frame) }
+        Idle $v1p.Frame 20
+        Pause-For 1
+        $v1c1 = (SshConnects) - $v1c0; $v1e1 = (SshEmpty) - $v1e0
+        $v1kind = [Tc449]::Prop($v1p.Frame, 'TcGit.StripKind')
+        $v1said = R4Texts (PwHwnd $v1p.Frame)
+        $v1src = if ($v1said) { 'progress window' } else { 'no progress window' }
+        if ($v1said -notlike '*tcgitaskpass.exe is missing*') {
+            # (a quick failure may show only the band: its Details opens the run's window or the error's form)
+            $v1known = Get-Tops $v1p.Id
+            Post-Cmd $v1p.Frame (Cid 'CM_B_DETAILS')
+            [void](Wait-Until { (PwHwnd $v1p.Frame) -ne [IntPtr]::Zero -or @(Box-Texts $v1p.Id $v1known).Count -gt 0 } 5)
+            Pause-For 0.6
+            $v1src += ', then the band''s Details'
+            $v1said += ' || Details: ' + (R4Texts (PwHwnd $v1p.Frame))
+            foreach ($v1h in @(Box-Texts $v1p.Id $v1known)) { if ($v1h -ne (PwHwnd $v1p.Frame)) { $v1said += ' || ' + (R4Texts $v1h) } }
+            Close-Failure $v1p.Frame
+            foreach ($v1h in @(Box-Texts $v1p.Id $v1known)) { Press $v1h 2 }
+        }
+        else { Close-Failure $v1p.Frame }
+        $v1shot1 = Snap $v1p.Frame 'r4_v3_1_noaskpass'
+        # part 2: tcgitaskpass.exe back - the next fetch asks in the sign-in question
+        $v1back = Askpass-Back
+        $v1same = (Test-Path -LiteralPath $AskpassFile) -and ((Get-Sha256 $AskpassFile) -eq $v1hash)
+        $v1c2 = SshConnects; $v1e2 = SshEmpty
+        Fetch $v1p.Frame
+        $v1w = Wait-SignIn $v1p.Id 25
+        $v1qt = if ($v1w -ne [IntPtr]::Zero) { "[{0}] {1}" -f [Drv098f]::Txt($v1w), (AllText $v1w) } else { '<no question>' }
+        if ($v1w -ne [IntPtr]::Zero) { Post-Cmd $v1w 2 }
+        [void](Wait-Until { foreach ($v1h in @(SignInWins $v1p.Id)) { Post-Cmd $v1h 2 }; -not (Busy $v1p.Frame) } 30 200)
+        Idle $v1p.Frame 20
+        $v1c3 = (SshConnects) - $v1c2; $v1e3 = (SshEmpty) - $v1e2
+        Close-Failure $v1p.Frame
+        [void](Close-Program $v1p)
+    }
+    finally { $v1fin = Askpass-Back }
+    $v1ok = $v1q1.Count -eq 0 -and $v1c1 -eq 0 -and $v1e1 -eq 0 -and $v1said -like '*tcgitaskpass.exe is missing*' -and $v1back -eq 'renamed back' -and $v1same -and $v1w -ne [IntPtr]::Zero
+    Emit 'R4-V3-1' (V $v1ok) ("without tcgitaskpass.exe: questions {0}; server connections {1}, empty passwords {2}; 'tcgitaskpass.exe is missing' said={3} ({4}; band kind {5}): {6}; {7} || tcgitaskpass.exe {8} (SHA-256 the same={9}; at the row's end: {10}); the next fetch's question: {11}; server connections {12}, empty passwords {13}" -f $v1q1.Count, $v1c1, $v1e1, (B ($v1said -like '*tcgitaskpass.exe is missing*')), $v1src, $v1kind, (Tail $v1said 900), $v1shot1, $v1back, (B $v1same), $v1fin, $v1qt, $v1c3, $v1e3)
+}
+
+# the sleep.exe processes started since $Since (the merge tool of R4-V3-3) with their parent chains
+# ('sleep.exe<-sh.exe<-...'): Git for Windows' sh may start it outside the program's process tree
+function V3Sleeps([datetime]$Since) {
+    $v3all = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Select-Object ProcessId, ParentProcessId, Name, CreationDate)
+    $v3by = @{}; foreach ($v3c in $v3all) { $v3by[[int]$v3c.ProcessId] = $v3c }
+    $v3out = @()
+    foreach ($v3c in @($v3all | Where-Object { $_.Name -eq 'sleep.exe' -and $_.CreationDate -gt $Since })) {
+        $v3chain = @($v3c.Name); $v3cur = $v3c
+        for ($v3i = 0; $v3i -lt 8 -and $v3by.ContainsKey([int]$v3cur.ParentProcessId); $v3i++) {
+            $v3par = $v3by[[int]$v3cur.ParentProcessId]
+            if ($v3par.CreationDate -gt $v3cur.CreationDate) { break } # (a reused pid)
+            $v3chain += ("{0}:{1}" -f $v3par.Name, $v3par.ProcessId); $v3cur = $v3par
+        }
+        $v3out += ($v3chain -join '<-')
+    }
+    return $v3out
+}
+
+function Row-R4-V3-3 {
+    $v3d = "$FxRoot\rv33"; Remove-Tree $v3d
+    [void](G $FxRoot @('init', '-q', $v3d))
+    WriteF "$v3d\f.txt" "a`n"; [void](G $v3d @('add', 'f.txt')); [void](G $v3d @('commit', '-qm', 'base'))
+    [void](G $v3d @('switch', '-q', '-c', 'other')); WriteF "$v3d\f.txt" "b`n"; [void](G $v3d @('commit', '-qam', 'other'))
+    [void](G $v3d @('switch', '-q', 'main')); WriteF "$v3d\f.txt" "c`n"; [void](G $v3d @('commit', '-qam', 'main'))
+    $ErrorActionPreference = 'Continue'; $null = & $GitExe -C $v3d merge -q other 2>&1; $ErrorActionPreference = 'Stop'
+    # (as fixture.sh v33: a tool that sleeps - Git's sh runs it, sleep.exe of Git's usr\bin)
+    [void](G $v3d @('config', 'merge.tool', 'slow'))
+    [void](G $v3d @('config', 'mergetool.slow.cmd', 'sleep 30'))
+    [void](G $v3d @('config', 'mergetool.slow.trustExitCode', 'true'))
+    [void](G $v3d @('config', 'mergetool.prompt', 'false'))
+    $v3st0 = GQ $v3d @('status', '--porcelain')
+    if ($v3st0 -notmatch '(?m)^UU f\.txt$') { Emit 'R4-V3-3' 'FAIL' ("the fixture made no conflict: git status '{0}'" -f $v3st0); return }
+    # the negative control: an untracked file of Git's temporary pattern that was there before
+    $v3ctl = "$v3d\f_BASE_99999.txt"; WriteF $v3ctl "mine`n"; $v3ctlHash = Get-Sha256 $v3ctl
+    $v3temps = { @(Get-ChildItem -LiteralPath $v3d -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^f_(BASE|LOCAL|REMOTE|BACKUP)_\d+\.txt$' -and $_.Name -ne 'f_BASE_99999.txt' } | ForEach-Object { $_.Name }) }
+    $v3p = Open-Program $v3d @{ CredentialMode = 0 }
+    Post-Cmd $v3p.Frame (Cid 'CM_FILESTATUS'); Pause-For 0.8
+    $v3rows = [Tc449]::Prop($v3p.Frame, 'TcGit.Unstaged')
+    # the conflicted f.txt is selected: row 0 by name order; row 1 tried when row 0 started nothing (the
+    # command takes only the selected conflicts)
+    $v3row = -1; $v3sw = $null; $v3tried = @()
+    for ($v3k = 0; $v3k -lt [Math]::Max(1, [Math]::Min(2, [int]$v3rows)) -and $v3row -lt 0; $v3k++) {
+        [void](Select-Row $v3p.Frame 'IDW_UNSTAGED' $v3k)
+        $v3sw = [Diagnostics.Stopwatch]::StartNew(); $v3since = (Get-Date).AddSeconds(-1)
+        Post-Cmd $v3p.Frame (Cid 'CM_MERGETOOL')
+        [void](Wait-Until { (& $v3temps).Count -gt 0 -or ($v3sw.Elapsed.TotalSeconds -gt 3 -and -not (Busy $v3p.Frame)) } 12 100)
+        $v3n = @(& $v3temps).Count
+        $v3tried += ("row {0}: temporary files {1}, busy={2}" -f $v3k, $v3n, (B (Busy $v3p.Frame)))
+        if ($v3n -gt 0) { $v3row = $v3k }
+        elseif (Busy $v3p.Frame) { break }
+    }
+    if ($v3row -lt 0) {
+        $v3f = R4Texts (PwHwnd $v3p.Frame)
+        Idle $v3p.Frame 40; Close-Failure $v3p.Frame; [void](Close-Program $v3p)
+        Emit 'R4-V3-3' 'FAIL' ("the merge tool did not start ({0}; unstaged rows {1}); progress window: {2}" -f ($v3tried -join '; '), $v3rows, (Tail $v3f 600))
+        return
+    }
+    # Cancel once the tool itself runs (its sleep.exe under the program: Git has made all its temporary
+    # files then) and not before about 4 s after the command - a Cancel while git mergetool still
+    # prepares would not test the stopped tool
+    [void](Wait-Until { @(V3Sleeps $v3since).Count -gt 0 } 20 300)
+    Pause-For (4.0 - $v3sw.Elapsed.TotalSeconds)
+    $v3during = @(& $v3temps)
+    [void](Wait-Until { (PwHwnd $v3p.Frame) -ne [IntPtr]::Zero } 5)
+    $v3how = 'progress window'
+    if ((PwHwnd $v3p.Frame) -eq [IntPtr]::Zero) { Post-Cmd $v3p.Frame (Cid 'CM_B_DETAILS'); [void](Wait-Until { (PwHwnd $v3p.Frame) -ne [IntPtr]::Zero } 5); $v3how = 'progress window opened by the band''s Details' }
+    $v3pw = PwHwnd $v3p.Frame
+    if ($v3pw -eq [IntPtr]::Zero) { Idle $v3p.Frame 40; [void](Close-Program $v3p); Emit 'R4-V3-3' 'FAIL' ("no progress window to cancel in (temporary files {0})" -f ($v3during -join ', ')); return }
+    $v3at = $v3sw.ElapsedMilliseconds
+    $v3busy = Busy $v3p.Frame
+    $v3sl = @(V3Sleeps $v3since); $v3sleepers = $v3sl.Count; $v3under = @(Descendants $v3p.Id | Where-Object { $_.Name -eq 'sleep.exe' }).Count
+    $v3cs = [Diagnostics.Stopwatch]::StartNew()
+    Post-Cmd $v3pw $PwId.BtnCancel
+    $v3ended = Wait-Until { -not (Busy $v3p.Frame) } 20 100
+    $v3endMs = $v3cs.ElapsedMilliseconds
+    $script:V3Note = ''
+    [void](Wait-Until { $script:V3Note = R4Note $v3p.Frame; $script:V3Note -like '*merge tool was stopped*' } 6 200)
+    $v3note = $script:V3Note
+    $v3head = if ((PwHwnd $v3p.Frame) -ne [IntPtr]::Zero) { PwText (PwHwnd $v3p.Frame) $PwId.Heading } else { '<no window>' }
+    $v3all = R4Texts (PwHwnd $v3p.Frame)
+    $v3shot = if ((PwHwnd $v3p.Frame) -ne [IntPtr]::Zero) { Snap (PwHwnd $v3p.Frame) 'r4_v3_3_cancelled' } else { 'no shot' }
+    $v3sleepLeft = @(V3Sleeps $v3since).Count
+    Pause-For 1
+    $v3left = @(& $v3temps)
+    Close-Failure $v3p.Frame
+    [void](Close-Program $v3p)
+    $v3st = GQ $v3d @('status', '--porcelain')
+    $v3uu = $v3st -match '(?m)^UU f\.txt$'
+    $v3unmerged = (GQ $v3d @('diff', '--name-only', '--diff-filter=U')) -eq 'f.txt'
+    $v3kept = (Test-Path -LiteralPath $v3ctl) -and ((Get-Sha256 $v3ctl) -eq $v3ctlHash)
+    $v3ok = $v3busy -and $v3sleepers -gt 0 -and $v3during.Count -ge 3 -and $v3ended -and $v3sleepLeft -eq 0 -and $v3endMs -le 15000 -and $v3note -like '*The merge tool was stopped. The files are still in conflict.*' -and $v3left.Count -eq 0 -and $v3kept -and $v3uu -and $v3unmerged
+    Emit 'R4-V3-3' (V $v3ok) ("selected unstaged row {0} of {1} ({2}); temporary files at Cancel: {3}; Cancel in the {4} at {5} ms (busy={6}, the tool's sleep.exe running {7}: {19}; of them under the program's process tree {20}); the run ended={8} {9} ms after Cancel (the tool sleeps 30 s; the tool's sleep.exe still running {10}); heading '{11}', note '{12}'; temporary files left: {13}; f_BASE_99999.txt kept byte for byte={14}; git status: {15}; f.txt unmerged={16}; {17}; window: {18}" -f $v3row, $v3rows, ($v3tried -join '; '), ($v3during -join ', '), $v3how, $v3at, (B $v3busy), $v3sleepers, (B $v3ended), $v3endMs, $v3sleepLeft, $v3head, $v3note, $(if ($v3left.Count) { $v3left -join ', ' } else { 'none' }), (B $v3kept), ($v3st -replace "`n", '; '), (B $v3unmerged), $v3shot, (Tail $v3all 600), ($v3sl -join ' / '), $v3under)
+}
+
 # ======================================================================================================
 # main
 # ======================================================================================================
 $Order = @('G1-R3-1', 'G1-R3-2', 'G1-R4-10', 'G1-R5-5', 'G4-R8-2', 'G4-R5-1', 'G4-R5-2', 'G4-R5-5', 'G4-R5-6', 'G4-https-bg', 'G2-R5-4', 'G2-R1-2', 'G2-R7-3',
     'G3-R2-5a', 'G3-R2-5b', 'G3-R2-6a', 'G3-R2-6b', 'G3-R3-7', 'G3-R2-2', 'G5-R7-1a', 'G5-R7-1b', 'G5-R7-1c', 'G5-R7-2', 'G5-R7-4', 'G5-R8-1', 'G5-R8-6', 'G5-R3-8', 'G5-R3-4',
-    'R1-V1-4', 'R1-N1', 'R2-ASYNC')
+    'R1-V1-4', 'R1-N1', 'R2-ASYNC', 'R4-V3-1', 'R4-V3-3')
 foreach ($r in $WantRows) { if ($Order -notcontains $r) { Write-Output "REFUSED: unknown row id '$r' (known: $($Order -join ', '))"; exit 98 } }
 $Run = if ($WantRows.Count) { @($Order | Where-Object { $WantRows -contains $_ }) } else { $Order }
 if ($ProbeLog) { [IO.File]::WriteAllText($ProbeLog, '', $Enc) }
@@ -1823,6 +2012,8 @@ finally {
     foreach ($tc in @($Started)) { if (Alive $tc) { Kill-Tree $tc } }
     foreach ($a in @($script:Aux)) { if (-not $a.HasExited) { Kill-Tree $a.Id } }
     Free-Locks
+    # (R4-V3-1) the plug-in's tcgitaskpass.exe back when its aside name is left (never over an existing one)
+    if (Test-Path -LiteralPath $AskpassAside) { Note ("tcgitaskpass.exe at the end: {0}" -f (Askpass-Back)) }
     Restore-Env
     # the user's Git Client folder back, file for file
     # (the folder of the run is the probe's own: the user's was renamed aside, or there was none)
