@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-06
+updated: 2026-12-08
 verified: -
 effort: M
 feature: -
@@ -190,6 +190,23 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Git Client with Azure DevOps or another `credential.useHttpPath` host (feature 457): the Sign In dialog's *Stored for* names the repository path; Enter / Remove Password affect only that path's entry; the Passwords page shows `/path` and deletes only that entry
 - [ ] Git Client store in the installed program (feature 457): install the signed setup over 0.4.0 while a sign-in question is open - the installer closes `tcgitaskpass.exe` (Restart Manager) and the question ends as cancelled; after the update the Passwords page still lists the stored entries; uninstall leaves `%LOCALAPPDATA%\Tandem Commander\Git Client\credentials.dat` as `PRIVACY.md` says
 - [ ] Git Client store in the portable edition on a USB stick (feature 457): unpack the portable ZIP onto a stick, remember a password, eject and use the stick on another Windows account or machine - the store there is a separate file per account (`credentials-<SID>.dat`), the other account's passwords are not readable, and a write-protected stick shows the store without a 10 s wait
+- [ ] Git Client portable store on a real FAT32 / exFAT stick (feature 458, R2-1)
+  - **Remember a password:** with the portable edition on the stick, remember a password, then remember a second one.
+  - **Recovery:** pull the stick out during a write (or copy a `credentials-*.dat.new` next to the store by hand). At the next start, the newer copy becomes the store and nothing is lost.
+  - **Another account:** a copy that another account wrote is never taken.
+  - The CDFS stand-in in the run passed. A real FAT volume was not driven.
+- [ ] Git Client portable store on two computers (feature 458, R2-2)
+  - **Separate files:** use one account's portable stick on two computers. Each computer has its own `credentials-<SID>-<16 hex>.dat`. Passwords remembered on one computer do not show as a broken store on the other.
+  - **Older file:** an older `credentials-<SID>.dat` from 0.5.0's build is taken over once, on the first computer that can read it.
+- [ ] Git Client with a FIDO security key over SSH (feature 458)
+  - **Touch notice:** with an `ed25519-sk` / `ecdsa-sk` key, a fetch shows ssh's "Confirm user presence" notice without an answer dialog that waits. Touching the key lets the fetch go on.
+  - **Notice closes:** when ssh ends the notice, the notice closes. A key that is not touched ends with ssh's own failure, and no second question appears.
+- [ ] Git Client with Tandem Commander running as administrator (feature 458, R1-2, probe row G2-R1-2 NOT DRIVEN)
+  - **Setup:** start the program elevated and open the Git window of a repository. Build `specs/458-git-credential-security-audit/evidence/R1/r1.cpp` (`cl /EHsc r1.cpp`). While a fetch waits at its password question, run `r1 squat <pipe>` and `r1 stall <pipe> 20 rw` from a normal, non-elevated shell, with the pipe name taken from Process Explorer.
+  - **Expected:** the extra pipe instance is refused with error 5, the askpass never talks to it, and the sign-in question still opens in the Git window.
+- [ ] Git Client sign-in failure texts in the translations (feature 458)
+  - **Check the texts:** in Czech, German and one other enabled language, check the Sign In failure texts for an address without a host (*the server*): SSH host key changed, untrusted, background fetch, no helper, in storage. The sentence must read correctly with the translated "the server".
+  - **Merge tool:** check the merge tool's "run was stopped" text.
 
 ## Log
 
@@ -241,3 +258,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-05 — added to Steps
 - 2026-12-05 — added to Steps
 - 2026-12-06 — added to Steps
+- 2026-12-08 — feature 458: 5 checks of the Git Client sign-in security audit appended (FAT stick, two computers, FIDO key, elevated program, translated failure texts)
