@@ -17,7 +17,6 @@ Last triaged: 2026-12-08
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Git Client security and stability audit of sign-in and password storage](items/git-client-sign-in-security-audit/desc.md) | bug | 7 | git-client | 458 |
 
 ## Next
 

@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page) | 449, 451, 452, 455, 457 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page) | 449, 451, 452, 455, 457, 458 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -8074,3 +8074,48 @@ a few early ones are out of sequence).
   in 10 s -> 0), `signin.ps1` (21 of 21 rows), `rm_askpass.ps1` PASS; saltests 647,760; security
   rounds 1 - 3 and six review rounds (refute-first, data safety, packaging, UX, translations) - all
   findings fixed in the run (the maintainer's instruction).
+- 458-git-credential-security-audit: **the Git Client's sign-in and password store audited and
+  fixed**.
+  - **Audit:**
+    - The audit, the maintainer's request, had eight reviewers of separate areas:
+      - askpass channel;
+      - DPAPI store;
+      - routing;
+      - configuration and trust;
+      - askpass and SSH;
+      - secrets;
+      - UI and threads;
+      - plumbing.
+    - They found 58 findings in feature 457 (one, R3-5, not a defect). Each defect was fixed with a test that failed before.
+  - **Worst before:**
+    - checkout / reset in a partial or LFS clone, and a background fetch with `core.sshCommand`, sent empty SSH passwords (lock-outs);
+    - a squatter pipe instance passed the askpass's server check;
+    - on FAT / exFAT the store's left copies were never recovered and were deleted two writes later;
+    - the Sign In dialog's Git calls blocked the window.
+  - **Now:**
+    - one refusal function ends the asking ssh on every refused path;
+    - the pipe carries a mandatory label at the token's own integrity level;
+    - the portable store is one file per account and computer (`credentials-<SID>-<16 hex>.dat`), and the older file is adopted;
+    - left copies on volumes without ACLs are decided by DPAPI;
+    - the dialog's Git calls are time-limited and the question is thread-modal;
+    - the typed password is wiped in every copy;
+    - an inherited `SSH_ASKPASS_PROMPT` is dropped;
+    - every secret of a configured command is hidden in the log, the failure message and the progress window:
+      - `-c` / `config set` / `--value` arguments;
+      - `config list` / `get` output;
+      - the shell's echo of a failing helper, filter, hook or ssh command, including cut texts.
+  - **Traps:**
+    - the echo redaction became whack-a-mole over review rounds 11-16, so the maintainer decided *security before readability*;
+    - the final rule: an echo hides every earlier line of its stream except Git's unambiguous own lines;
+    - over-hiding a hook's own output is the accepted cost;
+    - a generated matrix of 8,107 real Git 2.51.1 runs (`src/saltests/git458_matrix.inc`) holds it;
+    - a probe shares the product's registry key: it refuses to start while the installed program runs.
+  - **Limits:**
+    - FAT sticks, FIDO keys, an elevated program, two computers and the translated failure texts are person checks (release checklist);
+    - findings of severity 1-3 from review rounds 16-17 are Inbox items (the maintainer, 2026-12-08).
+  - From backlog item `git-client-sign-in-security-audit`.
+  - **Probe and reviews:**
+    - probe `probe458.ps1`: 32 pass, 1 owed to a person;
+    - the 457 probes `signin.ps1`, `rm_askpass.ps1` and `flicker.ps1` pass;
+    - saltests 647,760 -> 657,532;
+    - 17 refute-first review rounds, the last with nothing of severity 4 or more.

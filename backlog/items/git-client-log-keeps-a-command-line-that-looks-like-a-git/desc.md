@@ -11,7 +11,7 @@ updated: 2026-12-08
 verified: -
 effort: S
 feature: -
-related: [git-client-sign-in-security-audit]
+related: []
 depends-on: []
 reason: -
 ---
@@ -45,3 +45,4 @@ In a scan region only the leading run of Git-own lines stays; the status line ta
 ## Log
 
 - 2026-12-08 — created (source review:458)
+- 2026-12-08 — related item git-client-sign-in-security-audit done in feature 458

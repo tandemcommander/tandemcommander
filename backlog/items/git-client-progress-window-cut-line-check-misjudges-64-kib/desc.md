@@ -11,7 +11,7 @@ updated: 2026-12-08
 verified: -
 effort: S
 feature: -
-related: [git-client-sign-in-security-audit]
+related: []
 depends-on: []
 reason: -
 ---
@@ -41,3 +41,4 @@ The reader passes an exact cut flag; a cut line with :// is hidden as in the tex
 ## Log
 
 - 2026-12-08 — created (source review:458)
+- 2026-12-08 — related item git-client-sign-in-security-audit done in feature 458
