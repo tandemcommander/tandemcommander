@@ -513,6 +513,32 @@ Checks: `check_encoding.py --strict` TOTAL 0; `build.cmd full` succeeded twice (
 `.slt` refresh: 0 gaps, 0 validation failures, byte-exact `slt --verify`, access-key duplicates 0);
 `saltests` 647,760 checks, 0 failed; `probe/signin.ps1` **21 of 21 rows PASS** (registry restored byte-identical).
 
+## Review round 6 (step 7, refute-first, of bac3c507)
+
+No MUST, no SHOULD. Confirmed: `RtlGetLastNtStatus` right after `CreateFileW` - the one-time
+`GetProcAddress` setup does not change the thread's status, and only `GetLastError` runs between;
+statuses measured: a lock file being deleted `c0000056` (error 5), a folder refusing creates
+`c0000022` (5), a directory named like the lock `c00000ba` (5), a real holder `c0000043` (32) - a
+real holder never reaches the fail-at-once branch. Three processes x 4 threads x 3,000 with two
+"scanner" threads opening the lock for attributes (as antivirus does): 36,000 locks, 0 failures;
+the code of 6bba2276 in the same setup: 15 failures. A folder denying `WD`: error 5 after 0 ms.
+**Q13 is a real negative control**: `gitclient.spl` of cb546302 in a copy of the Debug tree - Q13
+FAILS (the damaged store was overwritten by the copy and never set aside: the round-4 N1 data
+loss), 21 rows / 1 FAIL; HEAD's `gccred.cpp` in the same copy 21 of 21 PASS. saltests 647,760 / 0;
+check_encoding TOTAL 0; the texts, the 8 pins and `PRIVACY.md` agree with the code.
+
+- N1 (1) the lock's comment sat above `GcLastNtStatus`, not above `CGcStoreLock`: moved (Debug
+  build succeeded).
+- N2 (record) an open asking only for attributes succeeds while the holder keeps the lock; if such a
+  handle stayed open when the holder closed, the file would stay "delete pending" and waiters would
+  wait the full 10 s and then say the store is busy (round 4 failed after 300 ms). Brief handles
+  cost nothing (0 busy in the stress run); the outcome is a message, never lost data.
+- N3 (record) `RtlGetLastNtStatus` is an undocumented ntdll export (present since XP); if it ever
+  changed, the result is the round-3 behaviour (one "Access is denied" at once), never lost data.
+
+Six review rounds after the security rounds; the last two found nothing above NOTE. The review loop
+ends here.
+
 ## Translations
 
 Second refresh (review fixes): 7 new strings (`IDS_CS_ERR_BADENTRY`, `IDS_SI_F_SSHPWD`,

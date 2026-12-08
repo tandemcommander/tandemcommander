@@ -174,10 +174,6 @@ std::wstring GcCredStorePath()
     return r;
 }
 
-// the lock around a read - change - write: "<store>.lock" opened without sharing and deleted when
-// closed. A file, not a named kernel object: every session of the account and every copy using
-// this store file share it, and no other account can take it first (security round 2, S2-7 and
-// review 457 #14 - the former "Local\" mutex was per session and could be created by anybody)
 // the NTSTATUS behind the thread's last Win32 error (ntdll's RtlGetLastNtStatus; 0 when it is
 // missing): STATUS_DELETE_PENDING tells a file being deleted by its last holder from a folder that
 // refuses the create - both are ERROR_ACCESS_DENIED (refute-first round 5, S1 / N1)
@@ -188,6 +184,10 @@ static LONG GcLastNtStatus()
     return f != NULL ? f() : 0;
 }
 
+// the lock around a read - change - write: "<store>.lock" opened without sharing and deleted when
+// closed. A file, not a named kernel object: every session of the account and every copy using
+// this store file share it, and no other account can take it first (security round 2, S2-7 and
+// review 457 #14 - the former "Local\" mutex was per session and could be created by anybody)
 class CGcStoreLock
 {
 public:
