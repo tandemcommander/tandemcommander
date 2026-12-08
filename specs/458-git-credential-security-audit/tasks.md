@@ -58,12 +58,12 @@ the order G1, G4, G2, G3, G5, G6 (files overlap - no parallel source work).
 
 **Independent test**: `probe/chan458.cpp` from `evidence/R1/r1.cpp` using the real descriptor builder.
 
-- [ ] T030 [US3] R1-1 / R1-2: `S:(ML;;NWNR;;;<own integrity SID>)` on every instance (`GcOwnerOnlySd` / `GcPipeInstance`); bounded wait for the client to close instead of `FlushFileBuffers` in `GcServeClient`, in `src/plugins/gitclient/gccred.cpp`; tests: Low-IL open refused, 1000 stalled clients -> 0 workers after stop
-- [ ] T031 [US3] R1-3: retry a failed next instance 5 x 200 ms watching stop; `GcCredServerEnsure` restarts when the accept thread has exited (new name), in `gccred.cpp`; test: a Debug fault seam failing `GcPipeInstance(false)` once
-- [ ] T032 [US3] R5-4: the server watches the client's pipe while its question is shown (overlapped 1-byte read); a disconnect withdraws the question (dialog closes) and refuses through T014's function, in `gccred.cpp`, `gcsignin.cpp`
-- [ ] T033 [P] [US3] R1-4: wipe the environment block and token strings after `CreateProcessW`, in `src/plugins/gitclient/gcprocess.cpp`
-- [ ] T034 [P] [US3] R7-3: `WM_DESTROY` drains queued `WM_GC_SIGNIN` / `WM_GC_OPENPATH` with `PeekMessageW(PM_REMOVE)` and frees them; correct the comment, in `src/plugins/gitclient/gcframe.cpp`; test: `evidence/R7/purge.cpp` pattern + a Debug live-request counter checked at unload
-- [ ] T035 [US3] R8-8 a: the allowed-host set computed once per session behind a lock / computing flag, in `gccred.cpp`; commit `[458] G2 ...`
+- [X] T030 [US3] R1-1 / R1-2: `S:(ML;;NWNR;;;<own integrity SID>)` on every instance (`GcOwnerOnlySd` / `GcPipeInstance`); bounded wait for the client to close instead of `FlushFileBuffers` in `GcServeClient`, in `src/plugins/gitclient/gccred.cpp`; tests: Low-IL open refused, 1000 stalled clients -> 0 workers after stop
+- [X] T031 [US3] R1-3: retry a failed next instance 5 x 200 ms watching stop; `GcCredServerEnsure` restarts when the accept thread has exited (new name), in `gccred.cpp`; test: a Debug fault seam failing `GcPipeInstance(false)` once
+- [X] T032 [US3] R5-4: the server watches the client's pipe while its question is shown (overlapped 1-byte read); a disconnect withdraws the question (dialog closes) and refuses through T014's function, in `gccred.cpp`, `gcsignin.cpp`
+- [X] T033 [P] [US3] R1-4: wipe the environment block and token strings after `CreateProcessW`, in `src/plugins/gitclient/gcprocess.cpp`
+- [X] T034 [P] [US3] R7-3: `WM_DESTROY` drains queued `WM_GC_SIGNIN` / `WM_GC_OPENPATH` with `PeekMessageW(PM_REMOVE)` and frees them; correct the comment, in `src/plugins/gitclient/gcframe.cpp`; test: `evidence/R7/purge.cpp` pattern + a Debug live-request counter checked at unload
+- [X] T035 [US3] R8-8 a: the allowed-host set computed once per session behind a lock / computing flag, in `gccred.cpp`; commit `[458] G2 ...`
 
 ## Phase 6: User Story 4 - Sign In acts on what Git uses (P2) (G5)
 

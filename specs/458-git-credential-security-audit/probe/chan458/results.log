@@ -1,0 +1,163 @@
+# chan458 results (458 G2). before = the plug-in at 1ceb73d2 + the Debug seams (no behaviour change); after = with the G2 fixes
+# command: bash run.sh <plug-in folder> label served restart allowed purge askwatch flood_low flood_med (scratch); chan458.exe <gitclient.spl> <test>
+
+## before
+===== label
+ok=1 pipe=\\.\pipe\TandemGitClient-48760-4ebdd8c29d790d992817fa3974a100b9 alive=1
+sddl=D:P(A;;GWGR;;;S-1-5-21-2934764448-1324481543-3308592849-1001)
+Low IL client:
+  open (r) \\.\pipe\TandemGitClient-48760-4ebdd8c29d790d992817fa3974a100b9: OPENED, error 0
+Medium IL client:
+  open (r) \\.\pipe\TandemGitClient-48760-4ebdd8c29d790d992817fa3974a100b9: OPENED, error 0
+workers=0 stopms=0
+===== served
+ok=1 pipe=\\.\pipe\TandemGitClient-47636-573a9c4249f7084362ab6061aed49624 alive=1
+  probe: SERVED, answer "ok=0|"
+RESULT served: workers=0 (0 = the worker ended with the client)
+workers=0 stopms=0
+===== restart
+ok=1 pipe=\\.\pipe\TandemGitClient-32384-dbf80f0de567a7aa81d8da48f0b60790 alive=1
+-- one later instance fails (failnext=1)
+  probe: SERVED, answer "ok=0|"
+next client on the same name:
+  probe: open FAILED, error 2
+RESULT restart-1: GcCredServerEnsure: ok=1 pipe=\\.\pipe\TandemGitClient-32384-dbf80f0de567a7aa81d8da48f0b60790 alive=0 (same name: 1)
+-- six later instances fail (failnext=6)
+  probe: open FAILED, error 2
+next client on the same name:
+  probe: open FAILED, error 2
+RESULT restart-6: GcCredServerEnsure: ok=1 pipe=\\.\pipe\TandemGitClient-32384-dbf80f0de567a7aa81d8da48f0b60790 alive=0 (new name: 0)
+a client of a run started now:
+  probe: open FAILED, error 2
+workers=0 stopms=0
+===== allowed
+-- trusted, 1 thread
+git=C:\Program Files\Git\cmd\git.exe
+RESULT allowed: gitprocesses=6 http=https://up.example.test ssh=[git.example.test]:2222
+-- untrusted, 1 thread
+git=C:\Program Files\Git\cmd\git.exe
+RESULT allowed: gitprocesses=6 http=https://up.example.test ssh=[git.example.test]:2222
+-- trusted, 2 threads at once
+git=C:\Program Files\Git\cmd\git.exe
+RESULT allowed: gitprocesses=12 http=https://up.example.test ssh=[git.example.test]:2222
+-- trusted, 4 threads at once
+git=C:\Program Files\Git\cmd\git.exe
+RESULT allowed: gitprocesses=24 http=https://up.example.test ssh=[git.example.test]:2222
+===== purge
+RESULT purge: posted=2 requests-alive=1 queued-after-destroy=0
+===== askwatch
+RESULT askwatch: question=1 withdrawn=0 ms=>3000 job-running=1
+===== flood_low
+ok=1 pipe=\\.\pipe\TandemGitClient-10712-cb13f67459130b74f222f3d7e77f0d5d alive=1
+  flood: 1000 of 1000 read-only connections open (last error 0); holding 40 s
+RESULT flood (Low IL, 1000 clients): server threads held=1000
+RESULT flood after the stop: workers=1000 stopms=3047
+===== flood_med
+ok=1 pipe=\\.\pipe\TandemGitClient-4628-61ab127f77927400b36de54e7938818d alive=1
+  flood: 1000 of 1000 read-only connections open (last error 0); holding 40 s
+RESULT flood (Medium IL, 1000 clients): server threads held=1000
+RESULT flood after the stop: workers=1000 stopms=3062
+
+## after
+===== label
+ok=1 pipe=\\.\pipe\TandemGitClient-46416-c772fefc875e9ef1381823389a01b377 alive=1
+sddl=D:P(A;;GWGR;;;S-1-5-21-2934764448-1324481543-3308592849-1001)S:(ML;;NWNR;;;ME)
+Low IL client:
+  open (r) \\.\pipe\TandemGitClient-46416-c772fefc875e9ef1381823389a01b377: refused, error 5
+Medium IL client:
+  open (r) \\.\pipe\TandemGitClient-46416-c772fefc875e9ef1381823389a01b377: OPENED, error 0
+workers=0 stopms=0
+===== served
+ok=1 pipe=\\.\pipe\TandemGitClient-41668-2293d2705e59e3779f548b3d6d801a19 alive=1
+  probe: SERVED, answer "ok=0|"
+RESULT served: workers=0 (0 = the worker ended with the client)
+workers=0 stopms=0
+===== restart
+ok=1 pipe=\\.\pipe\TandemGitClient-41612-b09512b35806c54c0e2b6e6a3e52686b alive=1
+-- one later instance fails (failnext=1)
+  probe: SERVED, answer "ok=0|"
+next client on the same name:
+  probe: SERVED, answer "ok=0|"
+RESULT restart-1: GcCredServerEnsure: ok=1 pipe=\\.\pipe\TandemGitClient-41612-b09512b35806c54c0e2b6e6a3e52686b alive=1 (same name: 1)
+-- six later instances fail (failnext=6)
+  probe: SERVED, answer "ok=0|"
+next client on the same name:
+  probe: open FAILED, error 2
+RESULT restart-6: GcCredServerEnsure: ok=1 pipe=\\.\pipe\TandemGitClient-41612-b4264c9c4eeeb9b4b78f748ef4082020 alive=1 (new name: 1)
+a client of a run started now:
+  probe: SERVED, answer "ok=0|"
+workers=0 stopms=0
+===== allowed
+-- trusted, 1 thread
+git=C:\Program Files\Git\cmd\git.exe
+RESULT allowed: gitprocesses=9 http=https://up.example.test,https://lfs-push.example.test,https://lfs.example.test,https://git.example.test,https://lfs-ssh.example.test ssh=[git.example.test]:2222,lfs-ssh.example.test
+-- untrusted, 1 thread
+git=C:\Program Files\Git\cmd\git.exe
+RESULT allowed: gitprocesses=6 http=https://up.example.test ssh=[git.example.test]:2222
+-- trusted, 2 threads at once
+git=C:\Program Files\Git\cmd\git.exe
+RESULT allowed: gitprocesses=9 http=https://up.example.test,https://lfs-push.example.test,https://lfs.example.test,https://git.example.test,https://lfs-ssh.example.test ssh=[git.example.test]:2222,lfs-ssh.example.test
+-- trusted, 4 threads at once
+git=C:\Program Files\Git\cmd\git.exe
+RESULT allowed: gitprocesses=9 http=https://up.example.test,https://lfs-push.example.test,https://lfs.example.test,https://git.example.test,https://lfs-ssh.example.test ssh=[git.example.test]:2222,lfs-ssh.example.test
+===== purge
+RESULT purge: posted=2 requests-alive=0 queued-after-destroy=0
+===== askwatch
+RESULT askwatch: question=1 withdrawn=1 ms=47 job-running=1
+===== flood_low
+ok=1 pipe=\\.\pipe\TandemGitClient-32296-716e208ff4a28d77a06d104f1ad6c485 alive=1
+  flood: 0 of 1000 read-only connections open (last error 5); holding 40 s
+RESULT flood (Low IL, 1000 clients): server threads held=0
+RESULT flood after the stop: workers=0 stopms=0
+===== flood_med
+ok=1 pipe=\\.\pipe\TandemGitClient-29064-fa251b47df86fcdf0b74168f03117451 alive=1
+  flood: 1000 of 1000 read-only connections open (last error 0); holding 40 s
+RESULT flood (Medium IL, 1000 clients): server threads held=1000
+RESULT flood after the stop: workers=0 stopms=141
+
+## R1-4 token copies (seam.exe of probe/g4, flag 32: checkout -q -b g2tok, write class with a session; 20 runs each)
+== before
+     17 token-utf16-copies=1
+      2 token-utf16-copies=2
+      1 token-utf16-copies=3
+== after
+     15 token-utf16-copies=0
+      5 token-utf16-copies=1
+
+## L2 / L1 through probe/g4/fixture.sh (t12, t4)
+### before
+== t12: fetch with core.sshCommand whose job cannot be made (Debug fault flag 16), a Git window present
+exit=128 started=1 starterror=0 cancelled=0 ms=281 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
+RESULT t12: empty-attempts=6 connections=1 index.lock=no
+== t10: fetch whose job cannot be made (Debug fault flag 16), a Git window present
+exit=128 started=1 starterror=0 cancelled=0 ms=109 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
+RESULT t10: empty-attempts=0 connections=1 index.lock=no
+== t4: pull (a write step with a session) - the LFS smudge's ssh question is cancelled
+exit=128 started=1 starterror=0 cancelled=0 ms=2141 gitprocesses=6 signin.asked=1 signin.cancelled=1 signin.background=0 signin.untrusted=0
+question: kind=4 host=127.0.0.1 remote=0 text=alice@127.0.0.1's password: 
+RESULT t4: empty-attempts=0 connections=13 index.lock=no
+### after
+== t12: fetch with core.sshCommand whose job cannot be made (Debug fault flag 16), a Git window present
+exit=-1 started=0 starterror=1816 cancelled=0 ms=31 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
+RESULT t12: empty-attempts=0 connections=0 index.lock=no
+== t10: fetch whose job cannot be made (Debug fault flag 16), a Git window present
+exit=-1 started=0 starterror=1816 cancelled=0 ms=94 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
+RESULT t10: empty-attempts=0 connections=0 index.lock=no
+== t11: fetch whose process cannot be put in its job (Debug fault flag 8), a Git window present
+exit=-1 started=0 starterror=5 cancelled=0 ms=94 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
+RESULT t11: empty-attempts=0 connections=0 index.lock=no
+== t4: pull (a write step with a session) - the LFS smudge's ssh question is cancelled
+exit=128 started=1 starterror=0 cancelled=0 ms=2328 gitprocesses=7 signin.asked=1 signin.cancelled=1 signin.background=0 signin.untrusted=0
+question: kind=4 host=127.0.0.1 remote=1 text=alice@127.0.0.1's password: 
+RESULT t4: empty-attempts=0 connections=13 index.lock=no
+   HEAD: attrs ; next write: 
+== t5: checkout other in a partial clone (write step, a Git window that cancels the question)
+exit=128 started=1 starterror=0 cancelled=0 ms=547 gitprocesses=6 signin.asked=1 signin.cancelled=1 signin.background=0 signin.untrusted=0
+question: kind=4 host=127.0.0.1 remote=1 text=alice@127.0.0.1's password: 
+RESULT t5: empty-attempts=0 connections=1 index.lock=no
+== t3: background fetch with core.sshCommand (the user's ssh command)
+exit=1 started=1 starterror=0 cancelled=0 ms=172 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=1 signin.untrusted=0
+RESULT t3: empty-attempts=0 connections=1 index.lock=no
+== t1: checkout other in a partial clone (write step, no Git window)
+exit=128 started=1 starterror=0 cancelled=0 ms=235 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
+RESULT t1: empty-attempts=0 connections=1 index.lock=no

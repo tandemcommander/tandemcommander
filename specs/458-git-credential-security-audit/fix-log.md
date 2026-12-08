@@ -225,7 +225,7 @@ Found and fixed on the way:
 - `probe/g4/r4_7.sh` runs a copy of `srv401.py` (it logs next to itself - the evidence folder
   stays untouched).
 
-Open (not fixed, for the review):
+Open (not fixed, for the review; the first two fixed in G2 as L1 / L2):
 - t4: the LFS endpoint's question shows remote=0 - `lfs.url` is not among the run's remotes, so
   an LFS-over-ssh question carries the "not one of this repository's servers" warning.
 - A user-chosen ssh command in a run whose session could not be made (no job) still gets the
@@ -233,11 +233,107 @@ Open (not fixed, for the review):
   (as before 458).
 - The merge tool's run has no session (decision of R5-6: the tool is the user's program).
 
+### G2 the askpass channel (T030-T035, G4 leftovers L1 and L2)
+
+Tests: the Debug-only seams `GcTest458Chan` (`gccred.cpp`) and `GcTest458Purge` (`gcframe.cpp`)
+driven by `probe/chan458/chan458.exe` - the plug-in's own server, descriptor builder, accept thread,
+`GcServeClient`, `GcHandleAskpass`, `GcSessionAllowed` and WM_DESTROY drain, with the clients of
+`evidence/R1/r1.cpp` (Low-IL and Medium opens, 1000 stalled read-only clients, a normal client, an
+askpass killed during its question); R1-4 and L2 through G4's `probe/g4/seam.exe` (new flag 32) and
+`fixture.sh t12` / `t4` (logging SSH server, private `HOME` / `GIT_CONFIG_GLOBAL`). "Before" = the
+plug-in at `1ceb73d2` with the seams added first (no behaviour change; built, copied to scratch, run).
+Results: `probe/chan458/results.log`. Pure rows: `git458_tests.inc` `TestGitClientGone458`,
+`TestGitLfsSsh458` (a new parameter / function: the rows do not compile against the header before;
+the plug-in's behaviour before is the seam's). `build.cmd` BUILD SUCCEEDED; saltests **648,207
+checks, 0 failed** (G4: 648,047); `check_encoding.py --strict` TOTAL 0.
+Command: `CH=chan458.exe W=<work> bash probe/chan458/run.sh <plug-in folder> label served restart
+allowed purge askwatch flood_low flood_med`.
+
+- **R1-1 / R1-2** (no label; FlushFileBuffers): `GcPipeSd` (every instance, first and later) = the
+  owner-only DACL + `S:(ML;;NWNR;;;<SID of the process token's TokenIntegrityLevel>)`; no label SID ->
+  no descriptor -> no server (fail closed). `GcServeClient` waits for the client's close with a
+  1-byte `GcPipeIo` read (10 s, the server's stop ends it) instead of `FlushFileBuffers`. Before:
+  `sddl=D:P(A;;GWGR;;;<user>)`, a Low-IL read-only open OPENED; 1000 Low-IL stalled clients held 1000
+  server threads, **1000 still running after the stop** (the module stays mapped); 1000 Medium
+  stalled clients the same. After: `sddl=D:P(A;;GWGR;;;<user>)S:(ML;;NWNR;;;ME)`, the Low-IL open
+  **refused, error 5** (0 of 1000 flood connections, 0 threads); the Medium flood (same level - outside
+  the threat model, Q2) holds 1000 threads until the stop and **0 after it** (stop 141 ms); a normal
+  client still served (`ok=0` answer to an unknown token) and its worker ended with it (workers=0).
+  The elevated-program squat (High vs Medium) needs elevation: probe row `G2-R1-2 NEEDS PERSON`.
+- **R1-3** (dead accept thread): the next instance is retried 5 x 200 ms (the stop ends the wait);
+  `GcCredServerEnsure` treats an ended accept thread as no server and starts a new one under a new
+  name. Sessions keep the name they began with (`CGcCredSession::PipeName`, read under `GcSrvLock`;
+  `GcCredEnvironment` no longer reads the global name unlocked). Debug fault seam `failnext <n>` (the
+  next n later instances fail). Before: one failure -> the next client `open FAILED, error 2`,
+  `GcCredServerEnsure` ok=1 on the same name with `alive=0` (every run got a dead channel until the
+  program restarted). After: one failure -> retried, the next client SERVED, alive=1; six failures
+  (beyond the retries) -> a client on the old name fails, `GcCredServerEnsure` starts a new name
+  (alive=1) and a run's client on it is SERVED.
+- **R5-4** (question outlives its client): while a question is shown `GcHandleAskpass` keeps an
+  overlapped 1-byte read on the client's pipe in its wait; its end (the client went away, or sent
+  data the protocol does not allow) abandons the question - the dialog's `GcSiWatch` timer closes it -
+  and refuses through `GcRefuse` with `clientGone`. The refusal rule (`SalGitRefuseActionFor`, new
+  parameter) ends nothing for a client that went away: no answer can reach it, ssh already read its
+  end, and the one program that ends its askpass on purpose is ssh with a FIDO key's notice
+  (`SSH_ASKPASS_PROMPT=none`, ended once the key is touched - the sign-in goes on; ending the job
+  would end the sign-in the user just confirmed). Decision of the implementer (decisions Q9 R5-4 asks
+  for "abandoned and dialog closed"; Q5's list has no "client gone"); contract C2.4 says so. No askpass
+  change (`SSH_ASKPASS_PROMPT` handling would need new UI - Q9). Before (`askwatch`: a network run's
+  `alice@127.0.0.1's password:` client killed after the window got the question): `withdrawn=0`
+  after 3 s (until the run ended). After: `withdrawn=1 ms=47 job-running=1`. GUI row `G2-R5-4`.
+- **R1-4** (token copies): `GcCredEnvironment` builds the variable in one reserved buffer and wipes
+  the token's conversion; `GcEnvironment` reserves the block once and wipes each variable after
+  copying; `GcRunRaw` wipes the block right after `CreateProcessW` and on every way out (a guard).
+  Before (seam flag 32, 20 runs of a write step with a session): the token's UTF-16 text found in the
+  process's memory at the run's end in 20 / 20 runs (17 x 1, 2 x 2, 1 x 3 - our block). After: 0 in
+  15 / 20, 1 in 5 / 20 - the found copy is a whole environment block in the process heap (context
+  printed by the seam): the system's own copy (`CreateProcessW`'s process parameters, freed by ntdll
+  without wiping) - out of the plug-in's reach; the token is per run and admits nothing once the run
+  ended. (The Debug CRT fills freed blocks, so the count shows live and system copies only.)
+- **R7-3** (purged questions): `GcFrameDestroyDrain` (the Git window's WM_DESTROY) frees queued
+  `WM_GC_SIGNIN` (`GcSignInFreeMessage`: answered "no") and `WM_GC_OPENPATH` (the string) with
+  `PeekMessageW(PM_REMOVE)` after `GcSignInWindowDestroyed` cleared the owner; `GcHandleAskpass` posts
+  under the session's lock, so nothing is posted to the window after that. The comment at
+  `GcFreeDeadWindowMessage` corrected (DestroyWindow removes posted messages). Debug counter
+  `CGcSignInRequest::Live`, checked at the plug-in's unload (debug output line). Before (`purge`: a
+  question and a path posted, the window destroyed): `requests-alive=1 queued-after-destroy=0`;
+  after: `requests-alive=0`.
+- **R8-8 a** (allowed set computed per request): `GcSessionClaim` / `GcSessionComputed` - the first
+  request computes the session's servers (and its ssh_config aliases), a request at the same time
+  waits on a condition variable (the run's end or the server's stop ends the wait). Before
+  (`allowed`, 3 remotes / LFS keys): 6 Git processes per computation, 12 / 24 for 2 / 4 requests at
+  once; after: 9 for 1, 2 and 4 at once (the 3 more are L1's).
+- **L1** (LFS endpoint warned "not a remote"): for a trusted run `GcSessionAllowed` also reads
+  `lfs.url`, `lfs.pushurl`, `remote.<name>.lfsurl` / `lfspushurl` from Git's configuration (the same
+  `git config -z --get-regexp` call as the submodules; never the repository's `.lfsconfig`, which the
+  repository's content names), each rewritten by `ls-remote --get-url` (insteadOf), and the https
+  server Git LFS derives from an SSH address (`SalGitLfsSshAllowed`: git-lfs's EndpointFromSshUrl,
+  host without user and port). Never for an untrusted run (its questions are refused unseen, F1).
+  Why this sends no stored password to a host the repository chooses: the set only decides the "not
+  one of this repository's servers" warning and the Remember box of a question the user answers; a
+  stored entry is only ever given to Git for the host it was stored for (`SalGitCredFind`), and the
+  configuration read is the user's own (not the repository's files). Before (`allowed`, trusted):
+  `http=https://up.example.test ssh=[git.example.test]:2222`; `fixture.sh t4` (LFS over ssh,
+  `lfs.url`): `question ... remote=0`. After: trusted adds `https://lfs-push.example.test`,
+  `https://lfs.example.test`, `https://git.example.test` (derived), `https://lfs-ssh.example.test`,
+  ssh `lfs-ssh.example.test`; untrusted unchanged; t4 `remote=1` (0 empty passwords, no index.lock).
+- **L2** (user's ssh command, no job): a run that may reach a remote (`GcCredWants`) whose job cannot
+  be created is not started (`StartError` = the job's error, else `ERROR_NOT_ENOUGH_QUOTA`), as a run
+  that cannot be put in its job (G4 t11). Before (`fixture.sh t12`: `core.sshCommand ssh`, Debug fault
+  flag 16, a Git window): started=1, `SSH_ASKPASS` = the askpass with no channel, **6 empty passwords**;
+  after: started=0 starterror=1816, 0 connections. G4's t10 (no job, Git's own ssh) changes the same
+  way: was batch mode (0 empty), now not started. The merge tool's run (no session) still runs without
+  a job.
+
+Regression (after): `fixture.sh` t1, t3, t4, t5, t11: 0 empty passwords, no `index.lock`, t4 / t5
+one question each.
+
 ### Strings
 
 - `IDS_SI_BADURL` (1709, new): "This remote's address contains a line break or another control
   character. Git does not sign in to such an address." (R4-10).
 - G4: none.
+- G2: none.
 
 ## Review
 

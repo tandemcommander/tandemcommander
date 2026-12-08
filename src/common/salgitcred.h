@@ -718,7 +718,7 @@ enum CSalGitRefuseAction
 };
 
 // data-model.md: a refused question (cancel, abandoned, background, untrusted, no owner, a window
-// closing, unload, a client gone) of a network or background run ends the job; of a write run an
+// closing, unload) of a network or background run ends the job; of a write run an
 // https question (user name / password) is answered "no" only and an SSH or other question ends the
 // asking ssh - never the write step itself; a read never reaches a remote (answer "no"). The class
 // decides before 'background' (no background run is a write today: a write step is never ended)
@@ -737,9 +737,18 @@ inline CSalGitRefuseAction SalGitRefuseAction(CSalGitRunClass cls, bool backgrou
 // an abandoned question - is answered "no" only: Git then ends by itself with its message naming the
 // server (457's failure texts are read from it - ending the job hid it, measured) and Git never sends
 // an empty password. The user's Cancel ends a network run, as in 457; an SSH question always follows
-// SalGitRefuseAction (ssh would send an empty password)
-inline CSalGitRefuseAction SalGitRefuseActionFor(CSalGitRunClass cls, bool background, CSalGitPromptKind kind, bool byUser)
+// SalGitRefuseAction (ssh would send an empty password).
+// 'clientGone' (458 G2, R5-4): the askpass client disconnected while its question was shown - nothing is
+// ended: no answer can reach it any more and its asker has already read its end (an askpass that ends
+// with no answer). The one program that ends its askpass on purpose is ssh: a FIDO key's notice
+// (SSH_ASKPASS_PROMPT=none) is ended once the key is touched and the sign-in goes on - ending the job
+// or that ssh would end the sign-in the user just confirmed. A question the asker repeats comes as a
+// new question and is shown
+inline CSalGitRefuseAction SalGitRefuseActionFor(CSalGitRunClass cls, bool background, CSalGitPromptKind kind, bool byUser,
+                                                 bool clientGone = false)
 {
+    if (clientGone)
+        return grfAnswerNo;
     if (!byUser && (kind == gapUsername || kind == gapPassword))
         return grfAnswerNo;
     return SalGitRefuseAction(cls, background, kind);
@@ -1896,6 +1905,26 @@ inline std::string SalGitCredAllowedOf(const std::string& url)
     if (!u.Ok || (u.Scheme != "http" && u.Scheme != "https"))
         return std::string();
     return u.Scheme + "://" + SalGitCredHostOf(u);
+}
+
+// 458 G2 (leftover L1): the https server Git LFS uses for an SSH address of the repository (git-lfs's
+// EndpointFromSshUrl: "git@host:path" / "ssh://[user@]host[:port]/path" -> "https://host/path" - no
+// user, no port) in SalGitCredAllowedOf's form ("https://host"); "" when 'url' is no SSH address
+inline std::string SalGitLfsSshAllowed(const std::string& url)
+{
+    std::string h = SalGitSshHostOf(url); // "host" or "[host]:port"
+    if (h.empty())
+        return std::string();
+    if (h[0] == '[')
+    {
+        size_t close = h.find(']');
+        if (close == std::string::npos || close < 2)
+            return std::string();
+        h = h.substr(1, close - 1);
+    }
+    if (h.find_first_of("/?#@[] ") != std::string::npos)
+        return std::string();
+    return SalGitCredAllowedOf("https://" + (h.find(':') != std::string::npos ? "[" + h + "]" : h) + "/");
 }
 
 // the last use is written at most once a day per entry (clarification Q5)

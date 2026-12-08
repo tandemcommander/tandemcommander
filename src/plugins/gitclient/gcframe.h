@@ -19,6 +19,7 @@
 
 // frees the WM_GC_ASYNC completions still queued for a window that is being destroyed
 void GcDropQueuedAsync(HWND hwnd);
+int GcFrameDestroyDrain(HWND hwnd);
 // WM_GC_ASYNC: takes the completion of lParam (nullptr when it was already freed); the caller runs
 // and deletes it. Every completion posted is registered, so the ones a closing window's queue
 // threw away are freed at the plug-in's release (GcFreePendingAsync).

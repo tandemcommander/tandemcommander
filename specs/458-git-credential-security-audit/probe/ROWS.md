@@ -50,3 +50,29 @@ user `alice`) with its host key in the probe's private `known_hosts`.
   fetch. expected (regression of the one refusal): the band's note names the server (Git's "could
   not read Username for '...'" message is still there - an https refusal without the user is a
   "no" only).
+
+## G2 (the askpass channel)
+
+The channel itself was measured on the plug-in's own server code (`chan458/`, `results.log`); the
+rows check what only the running program shows.
+
+- **G2-R5-4** setup: a repository whose `core.sshCommand` is a script that starts
+  `"$SSH_ASKPASS" "Confirm user presence for key ED25519-SK SHA256:probe"` in the background, sleeps 3 s,
+  ends that askpass process (as ssh ends a FIDO key's notice once the key is touched), sleeps 2 s
+  and exits 0. action: Fetch from the Git window. before: the question dialog (with an answer field)
+  stays open after the askpass ended, until the fetch ends or the user closes it - and its Cancel
+  then ended the fetch; after: the dialog closes by itself within about 0.5 s of the askpass's end,
+  the fetch is not ended (exit 0), no failure band.
+- **G2-R1-2 NEEDS PERSON** (an elevated program; the probe cannot elevate) setup: Tandem Commander
+  started *as administrator*, a Git window open, a fetch with a question pending (an https remote on
+  the R4 401 server). action: from a normal (not elevated) shell, list `\\.\pipe\` for
+  `TandemGitClient-*` and run `r1.exe squat <that name>` (built from `evidence/R1/r1.cpp`) (an extra instance of the pipe).
+  before: `squat: extra instance CREATED` (the askpass could then talk to the squatter: its F2 check
+  names the pipe's creator, not the instance); after: `squat: extra instance REFUSED, error 5` (the
+  pipe carries the elevated program's High label, NW). Also `r1.exe stall <name> 45 r` from that shell:
+  refused, error 5.
+- **G2-R7-3** (Debug build, DebugView or a debugger attached) setup: a fetch that asks (the 401
+  server), the question queued while a menu of the Git window is open. action: close the Git
+  window from the taskbar while the menu is open, then unload the plug-in (exit Tandem Commander).
+  before / after: no "Git Client: sign-in requests still alive at unload" line in the debug output
+  after (the seam `chan458 purge` measured the leak before: requests-alive=1).

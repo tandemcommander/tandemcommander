@@ -59,9 +59,22 @@ struct CGcSignInRequest
     // set once the answer is in (the window's thread)
     HANDLE Done = NULL;
     std::atomic<long> Refs{1};
-    CGcSignInRequest() { Done = CreateEventW(NULL, TRUE, FALSE, NULL); }
+#ifdef _DEBUG
+    // 458 (R7-3): the requests alive (checked at the plug-in's unload: a leaked reference stays counted)
+    static inline std::atomic<long> Live{0};
+#endif
+    CGcSignInRequest()
+    {
+        Done = CreateEventW(NULL, TRUE, FALSE, NULL);
+#ifdef _DEBUG
+        Live++;
+#endif
+    }
     ~CGcSignInRequest()
     {
+#ifdef _DEBUG
+        Live--;
+#endif
         GcWipe(Answer);
         GcWipe(Password2);
         if (Done != NULL)
