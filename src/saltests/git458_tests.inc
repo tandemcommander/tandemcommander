@@ -1371,6 +1371,240 @@ static void TestGit458R10()
     CHECK(log({"fetch"}, "x S") == "x S" && log({"config", "list"}, "") == "");
 }
 
+// 458 review round 11: (S1) Git's and the shell's echoes of a configured command in Git's error output - the
+// lines measured with Git 2.51.1 (probe/r11/measured.log); (N1) config's --default / --value / --comment;
+// (N2) the config log with Git's options before "config"; (4) short option clusters
+static void TestGit458R11()
+{
+    auto none = [](const std::string& s, const char* secret)
+    { return s.find(secret) == std::string::npos; };
+    // S1: each measured stderr text - the log, the message and the progress window keep no secret
+    auto window = [](const std::string& err)
+    {
+        CSalGitOutputBuffer b;
+        for (size_t p = 0; p < err.size();)
+        {
+            size_t e = err.find_first_of("\r\n", p);
+            size_t stop = e == std::string::npos ? err.size() : e;
+            b.Add(err.substr(p, stop - p), e != std::string::npos && err[e] == '\r', true);
+            p = e == std::string::npos ? err.size() : e + 1;
+        }
+        return b.Text();
+    };
+    auto hidden = [&](const std::string& err, const char* secret)
+    {
+        CHECK(none(SalGitLogExcerpt(err, 64 * 1024), secret));
+        CHECK(none(SalGitRunMessage(err, "", false), secret));
+        CHECK(none(window(err), secret));
+    };
+    const std::string fatalUser = "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n";
+    const std::string fatalSsh = "fatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\n"
+                                 "and the repository exists.\n";
+    // credential.helper with a syntax error (the reviewer's rows: bash echoes $0 = the command and quotes it)
+    std::string e1 = "f() { echo username=bob; echo password=SEK01; ; f get: -c: line 1: syntax error near unexpected token `;'\n"
+                     "f() { echo username=bob; echo password=SEK01; ; f get: -c: line 1: `f() { echo username=bob; echo password=SEK01; ; f get'\n" +
+                     fatalUser;
+    CHECK(SalGitRedact(e1) == "***: -c: line 1: syntax error near unexpected token ***\n***: -c: line 1: ***\n" + fatalUser);
+    hidden(e1, "SEK01");
+    hidden("f() { curl -u bob:SEK02 https://x; }; f; ) get: -c: line 1: syntax error near unexpected token `)'\n"
+           "f() { curl -u bob:SEK02 https://x; }; f; ) get: -c: line 1: `f() { curl -u bob:SEK02 https://x; }; f; ) get'\n" +
+               fatalUser,
+           "SEK02");
+    std::string e3 = "nonexistent-tool --password SEK03 get: line 1: nonexistent-tool: command not found\n" + fatalUser;
+    CHECK(SalGitRedact(e3) == "***: line 1: ***: command not found\n" + fatalUser);
+    hidden(e3, "SEK03");
+    std::string e5 = "fatal: credential helper '!f() { echo quit=1; }; f --token SEK05' told us to quit\n";
+    CHECK(SalGitRedact(e5) == "fatal: credential helper '***' told us to quit\n");
+    hidden(e5, "SEK05");
+    // a command of several lines: bash prints it whole as $0 - its earlier lines come before the marker's line
+    std::string e6 = "f() { echo username=bob\necho password=SEK06; ; }; f get: -c: line 2: syntax error near unexpected token `;'\n"
+                     "f() { echo username=bob\necho password=SEK06; ; }; f get: -c: line 2: `echo password=SEK06; ; }; f get'\n" +
+                     fatalUser;
+    CHECK(SalGitRedact(e6) == "***\n***: -c: line 2: syntax error near unexpected token ***\n***\n***: -c: line 2: ***\n" + fatalUser);
+    hidden(e6, "SEK06");
+    hidden("f() { echo SEK26\n; }; f: -c: line 2: syntax error near unexpected token `;'\nf() { echo SEK26\n; }; f: -c: line 2: `; }; f \"$@\"'\n" +
+               fatalSsh,
+           "SEK26");
+    std::string e7 = "echo \"unterminated SEK07 get: -c: line 1: unexpected EOF while looking for matching `\"'\n" + fatalUser;
+    CHECK(SalGitRedact(e7) == "***: -c: line 1: unexpected EOF while looking for matching ***\n" + fatalUser);
+    hidden(e7, "SEK07");
+    hidden("C:/Program Files/Git/nonexistent/dir/tool --pw SEK10 get: line 1: C:/Program: No such file or directory\n" + fatalUser, "SEK10");
+    hidden("f() { echo username=bob; echo password=SEK11; }; f > /nonexistent/x get: line 1: /nonexistent/x: No such file or directory\n" +
+               fatalUser,
+           "SEK11");
+    std::string e12 = "f() { ${SEK12; }; f get: -c: line 2: syntax error: unexpected end of file\n" + fatalUser;
+    CHECK(SalGitRedact(e12) == "***: -c: line 2: syntax error: unexpected end of file\n" + fatalUser);
+    // core.sshCommand / GIT_SSH_COMMAND / a ProxyCommand inside it
+    std::string e21 = "sshpass -p SEK21 ssh (: -c: line 1: syntax error near unexpected token `('\n"
+                      "sshpass -p SEK21 ssh (: -c: line 1: `sshpass -p SEK21 ssh ( \"$@\"'\n" +
+                      fatalSsh;
+    CHECK(SalGitRedact(e21) == "***: -c: line 1: syntax error near unexpected token ***\n***: -c: line 1: ***\n" + fatalSsh);
+    hidden(e21, "SEK21");
+    hidden("sshpass -p SECRETZ ssh ( -o x: -c: line 1: syntax error near unexpected token `('\n", "SECRETZ"); // (the reviewer's)
+    hidden("nonexistent-ssh -pw SEK22: line 1: nonexistent-ssh: command not found\n" + fatalSsh, "SEK22");
+    hidden("C:/Program Files/Git/nonexistent/plink -pw SEK23: line 1: C:/Program: No such file or directory\n" + fatalSsh, "SEK23");
+    hidden("/usr/bin/bash: -c: line 1: syntax error near unexpected token `('\n/usr/bin/bash: -c: line 1: `exec echo SEK24 ('\n"
+           "Connection closed by UNKNOWN port 65535\n" +
+               fatalSsh,
+           "SEK24");
+    hidden("plink -pw SEK25 -batch: line 1: plink: command not found\n" + fatalSsh, "SEK25");
+    // Git's own messages that name the command
+    std::string e28 = "error: cannot spawn nonexistent-proxy --pw SEK28: No such file or directory\nfatal: cannot start proxy nonexistent-proxy --pw SEK28\n";
+    CHECK(SalGitRedact(e28) == "error: cannot spawn ***: No such file or directory\nfatal: cannot start proxy ***\n");
+    hidden(e28, "SEK28");
+    std::string e31 = "nonexistent-clean --pw SEK31: line 1: nonexistent-clean: command not found\n"
+                      "error: external filter 'nonexistent-clean --pw SEK31' failed 127\nerror: external filter 'nonexistent-clean --pw SEK31' failed\n";
+    CHECK(SalGitRedact(e31) ==
+          "***: line 1: ***: command not found\nerror: external filter '***' failed 127\nerror: external filter '***' failed\n");
+    hidden(e31, "SEK31");
+    hidden("sed -e s/SEK32/x/ (: -c: line 1: syntax error near unexpected token `('\nsed -e s/SEK32/x/ (: -c: line 1: `sed -e s/SEK32/x/ ('\n"
+           "error: external filter 'sed -e s/SEK32/x/ (' failed 2\nerror: external filter 'sed -e s/SEK32/x/ (' failed\n",
+           "SEK32");
+    std::string e33 = "fatal: a.t: clean filter 'sek' failed\n"; // (the driver's name: readable)
+    CHECK(SalGitRedact(e33) == e33);
+    hidden("nonexistent-proc --pw SEK34: line 1: nonexistent-proc: command not found\nfatal: the remote end hung up unexpectedly\n", "SEK34");
+    hidden("cat SEK38 (: -c: line 1: syntax error near unexpected token `('\ncat SEK38 (: -c: line 1: `cat SEK38 ( \"$@\"'\n"
+           "fatal: unable to read files to diff\n",
+           "SEK38");
+    std::string e41 = "error: cannot spawn nonexistent-gpg --passphrase SEK41: No such file or directory\nerror: gpg failed to sign the data:\n"
+                      "(no gpg output)\nfatal: failed to write commit object\n";
+    CHECK(SalGitRedact(e41) == "error: cannot spawn ***: No such file or directory\nerror: gpg failed to sign the data:\n(no gpg output)\n"
+                               "fatal: failed to write commit object\n");
+    hidden(e41, "SEK41");
+    std::string e44 = "nonexistent-ed --pw SEK44: line 1: nonexistent-ed: command not found\n"
+                      "error: there was a problem with the editor 'nonexistent-ed --pw SEK44'\nPlease supply the message using either -m or -F option.\n";
+    CHECK(SalGitRedact(e44) == "***: line 1: ***: command not found\nerror: there was a problem with the editor '***'\n"
+                               "Please supply the message using either -m or -F option.\n");
+    hidden(e44, "SEK44");
+    std::string e49 = "nonexistent-tr --pw SEK49: line 1: nonexistent-tr: command not found\nerror: running trailer command 'nonexistent-tr --pw SEK49' failed\n";
+    CHECK(SalGitRedact(e49) == "***: line 1: ***: command not found\nerror: running trailer command '***' failed\n");
+    hidden("nonexistent-md --pw SEK52 .merge_file_Yw21vR .merge_file_7XDeCO .merge_file_LgJfBu: line 1: nonexistent-md: command not found\n",
+           "SEK52");
+    std::string e53 = "nonexistent-su --pw SEK53: line 1: nonexistent-su: command not found\n"
+                      "fatal: Execution of 'nonexistent-su --pw SEK53 97594b233f9b9fbae855000e8c6abfe524a3b8bd' failed in submodule path 'lib'\n";
+    CHECK(SalGitRedact(e53) == "***: line 1: ***: command not found\nfatal: Execution of '***' failed in submodule path 'lib'\n");
+    hidden(e53, "SEK53");
+    hidden("path='lib'; nonexistent-fe --pw SEK55: line 1: nonexistent-fe: command not found\nfatal: run_command returned non-zero status for lib\n.\n",
+           "SEK55");
+    hidden("nonexistent-up --pw SEK57 'C:/work/sub': line 1: nonexistent-up: command not found\n" + fatalSsh, "SEK57");
+    std::string e60 = "Rebasing (2/2)\rExecuting: nonexistent-rx --pw SEK60\nnonexistent-rx --pw SEK60: line 1: nonexistent-rx: command not found\n"
+                      "warning: execution failed: nonexistent-rx --pw SEK60\nYou can fix the problem, and then run\n";
+    CHECK(SalGitRedact(e60) == "Rebasing (2/2)\rExecuting: ***\n***: line 1: ***: command not found\nwarning: execution failed: ***\n"
+                               "You can fix the problem, and then run\n");
+    hidden(e60, "SEK60");
+    // a quoted command that goes on over lines: hidden to the text that ends it
+    std::string e62 = "fatal: credential helper '!f() {\necho quit=1; }; f --token SEK62' told us to quit\n";
+    CHECK(SalGitRedact(e62) == "fatal: credential helper '***\n***' told us to quit\n");
+    hidden(e62, "SEK62");
+    std::string e64 = "environment: line 2: nonexistent-cl: command not found\nerror: external filter 'f() { echo SEK64\nnonexistent-cl; }; f' failed 127\n"
+                      "error: external filter 'f() { echo SEK64\nnonexistent-cl; }; f' failed\n";
+    CHECK(SalGitRedact(e64) == "***: line 2: ***: command not found\nerror: external filter '***\n***' failed 127\nerror: external filter '***\n***' failed\n");
+    hidden(e64, "SEK64");
+    // idempotent (SalGitRunMessage redacts twice)
+    for (const std::string& t : {e1, e6, e28, e44, e53, e60, e62, e64})
+        CHECK(SalGitRedact(SalGitRedact(t)) == SalGitRedact(t));
+    // the progress window: a quoted command over two pieces, the earlier line of a command of several lines
+    {
+        CSalGitOutputBuffer b;
+        b.Add("fatal: credential helper '!f() {", false, true);
+        b.Add("echo quit=1; }; f --token SEK62' told us to quit", false, true);
+        CHECK(b.Text() == "fatal: credential helper '***\r\n***' told us to quit");
+        CSalGitOutputBuffer c;
+        c.Add("Cloning into 'x'...", false, true);
+        c.Add("f() { echo SEK26", false, true);
+        c.Add("; }; f: -c: line 2: syntax error near unexpected token `;'", false, true);
+        CHECK(c.Text() == "Cloning into 'x'...\r\n***\r\n***: -c: line 2: syntax error near unexpected token ***");
+    }
+    // controls: ordinary Git errors and a script file's own error stay as Git wrote them
+    for (const char* t : {"fatal: repository 'https://h/x/' not found\n", "error: failed to push some refs to 'https://h/x'\n",
+                          "Permission denied (publickey).\nfatal: Could not read from remote repository.\n",
+                          "fatal: unable to access 'https://nonexistent.invalid/x/': Could not resolve host: nonexistent.invalid\n",
+                          "fatal: unable to access 'http://127.0.0.1:1/x/': Failed to connect to 127.0.0.1 port 1 after 2069 ms: Could not "
+                          "connect to server\n",
+                          ".git/hooks/pre-commit: line 2: nonexistent-lint: command not found\n",
+                          "C:/work/cred-script.sh: line 2: nonexistent-cred-tool: command not found\n",
+                          " ! [rejected]        main -> main (fetch first)\nhint: Updates were rejected because the remote contains work that you do not\n",
+                          "Auto-merging a.txt\nCONFLICT (content): Merge conflict in a.txt\nAutomatic merge failed; fix conflicts and then commit the result.\n",
+                          "error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nAborting\n",
+                          "fatal: pathspec 'nonexistent-file' did not match any files\n",
+                          "fatal: not a git repository (or any of the parent directories): .git\n",
+                          "fatal: refusing to merge unrelated histories\n", "fatal: a.t: clean filter 'sek' failed\n",
+                          "Receiving objects: 100% (3/3), done.\nResolving deltas:  50% (1/2)\r", "fatal: bad config line 1 in file .git/config\n"})
+        CHECK(SalGitRedact(t) == t);
+    CHECK(SalGitRedact("error: cannot spawn nonexistentssh: No such file or directory\n") ==
+          "error: cannot spawn ***: No such file or directory\n"); // (a one-word program: hidden too, the safe side)
+    // a shell's own name as $0 is no script file: what follows is the command's ("bash -c <command>")
+    CHECK(SalGitRedact("/usr/bin/bash: line 1: SEKB: command not found\n") == "***: line 1: ***: command not found\n");
+    CHECK(SalGitRedact("bash: line 1: SEKB: command not found\n") == "***: line 1: ***: command not found\n");
+    // dash / ash's form "<$0>: <n>: <message>" (not Git for Windows' bash - before a known kind only)
+    CHECK(SalGitRedact("sshpass -p SEKD ssh: 1: sshpass: not found\n") == "***: 1: ***: not found\n");
+    CHECK(SalGitRedact("f() { echo SEKD; ; }: 1: Syntax error: \";\" unexpected\n") == "***: 1: Syntax error: ***\n");
+    CHECK(SalGitRedact("Total 3 (delta 0), reused 0 (delta 0), pack-reused 0 (from 0)\n") ==
+          "Total 3 (delta 0), reused 0 (delta 0), pack-reused 0 (from 0)\n");
+
+    // N1: config's --default / --value / --comment, separate or after '='
+    auto args = [](std::vector<std::string> a)
+    {
+        std::string t;
+        for (auto& x : SalGitRedactConfigArgs(a))
+            t += (t.empty() ? "" : " ") + x;
+        return t;
+    };
+    CHECK(args({"config", "--default", "!f() { echo password=SECRETD; }; f", "--get", "credential.helper"}) ==
+          "config --default *** --get credential.helper");
+    CHECK(args({"config", "--get", "--default=sshpass -p S ssh", "core.sshCommand"}) == "config --get --default=*** core.sshCommand");
+    CHECK(args({"config", "--get", "--default", "ghp_S", "github.token"}) == "config --get --default *** github.token");
+    CHECK(args({"config", "--get", "--default", "x --password S", "user.name"}) == "config --get --default *** user.name");
+    CHECK(args({"config", "unset", "--value=sshpass -p S ssh", "core.sshCommand"}) == "config unset --value=*** core.sshCommand");
+    CHECK(args({"config", "set", "--value", "sshpass -p S ssh", "core.sshCommand", "ssh"}) == "config set --value *** core.sshCommand ***");
+    CHECK(args({"config", "--unset", "--value", "!f S", "alias.x"}) == "config --unset --value *** alias.x");
+    CHECK(args({"config", "--replace-all", "--fixed-value", "alias.x", "!new", "!old S"}) == "config --replace-all --fixed-value alias.x *** ***");
+    CHECK(args({"config", "set", "--comment", "token S", "user.name", "x"}) == "config set --comment *** user.name x");
+    CHECK(args({"config", "set", "--comment=token S", "user.name", "x"}) == "config set --comment=*** user.name x");
+    CHECK(args({"config", "--default", "x --password S"}) == "config --default ***"); // (no key: hidden)
+    CHECK(args({"config", "--get", "--default", "main", "init.defaultBranch"}) == "config --get --default main init.defaultBranch");
+    CHECK(args({"config", "set", "--value=^bob$", "user.name", "Alice"}) == "config set --value=^bob$ user.name Alice");
+    CHECK(args({"config", "--type", "bool", "--get", "core.bare"}) == "config --type bool --get core.bare");
+    CHECK(args({"config", "set", "--comment", "", "user.name", "x"}) == "config set --comment  user.name x");
+    // the classification still skips their values (not taken for the key)
+    CHECK(SalGitClassifyConfigArgs({"config", "--default", "alias.x", "--get", "user.name"}).Key == "user.name");
+    CHECK(SalGitClassifyConfigArgs({"config", "--get", "--default=alias.x", "user.name"}).Key == "user.name");
+
+    // N2: what the log keeps of a "git config" read with Git's options before "config" - GcConfigLogOut passes
+    // every command to SalGitConfigLogOutput (the plug-in's guard read only args[0]; probe/r11/fixture.sh)
+    CHECK(SalGitConfigLogOutput({"-c", "x.y=z", "config", "--get", "openai.key"}, "S\n") == "***");
+    CHECK(SalGitConfigLogOutput({"-C", "d", "config", "--list"}, "alias.x=!f S\nuser.name=Alice\n") == "alias.x=***\nuser.name=Alice\n");
+    CHECK(SalGitConfigLogOutput({"--git-dir", "d", "config", "get", "alias.x"}, "!docker login -p S\n") == "***");
+    CHECK(SalGitConfigLogOutput({"-c", "x.y=z", "log", "--oneline"}, "abc S\n") == "abc S\n"); // (another command: unchanged)
+    CHECK(SalGitConfigLogOutput({"-c", "x.y=z"}, "S\n") == "S\n");
+
+    // 4: short option clusters of clone / rebase / difftool
+    CHECK(args({"clone", "-qc", "http.extraHeader=Authorization: Bearer S", "https://h/x"}) == "clone -qc http.extraHeader=*** https://h/x");
+    CHECK(args({"clone", "-qchttp.extraHeader=Authorization: Bearer S", "https://h/x"}) == "clone -qchttp.extraHeader=*** https://h/x");
+    CHECK(args({"clone", "-nlqc", "core.sshCommand=plink -pw S", "u", "d"}) == "clone -nlqc core.sshCommand=*** u d");
+    CHECK(args({"clone", "-c", "alias.x=!S", "u"}) == "clone -c alias.x=*** u");
+    CHECK(args({"clone", "-calias.x=!S", "u"}) == "clone -calias.x=*** u");
+    CHECK(args({"clone", "-qu", "docker login -p S", "u"}) == "clone -qu *** u");
+    CHECK(args({"clone", "-qudocker login -p S", "u"}) == "clone -qu*** u");
+    CHECK(args({"clone", "-u", "docker login -p S", "u"}) == "clone -u *** u");
+    CHECK(args({"rebase", "-ix", "docker login -p S", "main"}) == "rebase -ix *** main");
+    CHECK(args({"rebase", "-ixdocker login -p S", "main"}) == "rebase -ix*** main");
+    CHECK(args({"rebase", "-x", "make test S", "main"}) == "rebase -x *** main");
+    CHECK(args({"difftool", "-yx", "docker login -p S"}) == "difftool -yx ***");
+    CHECK(args({"difftool", "-t", "bc", "-x", "d S"}) == "difftool -t bc -x ***");
+    // controls: a letter that takes a value before 'c' takes the rest (clone -bc: the branch "c"), rebase -S /
+    // -r take the rest of the word, other commands' clusters untouched
+    CHECK(args({"clone", "-bc", "https://h/x", "d"}) == "clone -bc https://h/x d");
+    CHECK(args({"clone", "-qb", "main", "https://h/x"}) == "clone -qb main https://h/x");
+    CHECK(args({"clone", "-qo", "up", "-j", "4", "https://h/x"}) == "clone -qo up -j 4 https://h/x");
+    CHECK(args({"clone", "-c", "user.name=Alice", "https://h/x"}) == "clone -c user.name=Alice https://h/x");
+    CHECK(args({"rebase", "-Sx", "main"}) == "rebase -Sx main");
+    CHECK(args({"rebase", "-rx", "main"}) == "rebase -rx main");
+    CHECK(args({"rebase", "-Xours", "-C3", "main"}) == "rebase -Xours -C3 main");
+    CHECK(args({"switch", "-qc", "topic"}) == "switch -qc topic");
+    CHECK(args({"commit", "-qam", "x"}) == "commit -qam x");
+}
+
 static void TestGit458()
 {
     TestGit458R4();
@@ -1379,6 +1613,7 @@ static void TestGit458()
     TestGit458R8();
     TestGit458R9();
     TestGit458R10();
+    TestGit458R11();
     TestGit458R2();
     TestGitConfigLog458R1();
     TestGitPartialCase458R1();

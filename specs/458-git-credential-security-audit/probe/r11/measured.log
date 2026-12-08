@@ -1,0 +1,278 @@
+=== credential.helper=!f() { echo username=bob; echo password=SEK01; ; f
+E| f() { echo username=bob; echo password=SEK01; ; f get: -c: line 1: syntax error near unexpected token `;'
+E| f() { echo username=bob; echo password=SEK01; ; f get: -c: line 1: `f() { echo username=bob; echo password=SEK01; ; f get'
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== credential.helper=!f() { curl -u bob:SEK02 https://x; }; f; )
+E| f() { curl -u bob:SEK02 https://x; }; f; ) get: -c: line 1: syntax error near unexpected token `)'
+E| f() { curl -u bob:SEK02 https://x; }; f; ) get: -c: line 1: `f() { curl -u bob:SEK02 https://x; }; f; ) get'
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== credential.helper=!nonexistent-tool --password SEK03
+E| nonexistent-tool --password SEK03 get: line 1: nonexistent-tool: command not found
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== credential.helper=nonexistent-helper --password SEK04
+E| git: 'credential-nonexistent-helper' is not a git command. See 'git --help'.
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== credential.helper=!f() { echo quit=1; }; f --token SEK05
+E| fatal: credential helper '!f() { echo quit=1; }; f --token SEK05' told us to quit
+=== credential.helper=!f() { echo username=bob
+echo password=SEK06; ; }; f
+E| f() { echo username=bob
+E| echo password=SEK06; ; }; f get: -c: line 2: syntax error near unexpected token `;'
+E| f() { echo username=bob
+E| echo password=SEK06; ; }; f get: -c: line 2: `echo password=SEK06; ; }; f get'
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== credential.helper=!echo "unterminated SEK07
+E| echo "unterminated SEK07 get: -c: line 1: unexpected EOF while looking for matching `"'
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== credential.helper=!f() { cat /nonexistent/SEK08; }; f
+E| cat: /nonexistent/SEK08: No such file or directory
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== credential.helper=!f() { exit 3; }; f SEK09
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== credential.helper=!/nonexistent/dir/tool --pw SEK10
+E| C:/Program Files/Git/nonexistent/dir/tool --pw SEK10 get: line 1: C:/Program: No such file or directory
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== credential.helper=!f() { echo username=bob; echo password=SEK11; }; f > /nonexistent/x
+E| f() { echo username=bob; echo password=SEK11; }; f > /nonexistent/x get: line 1: /nonexistent/x: No such file or directory
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== credential.helper=!f() { ${SEK12; }; f
+E| f() { ${SEK12; }; f get: -c: line 2: syntax error: unexpected end of file
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== core.sshCommand=sshpass -p SEK21 ssh (
+E| sshpass -p SEK21 ssh (: -c: line 1: syntax error near unexpected token `('
+E| sshpass -p SEK21 ssh (: -c: line 1: `sshpass -p SEK21 ssh ( "$@"'
+E| fatal: Could not read from remote repository.
+E| 
+E| Please make sure you have the correct access rights
+E| and the repository exists.
+=== core.sshCommand=nonexistent-ssh -pw SEK22
+E| nonexistent-ssh -pw SEK22: line 1: nonexistent-ssh: command not found
+E| fatal: Could not read from remote repository.
+E| 
+E| Please make sure you have the correct access rights
+E| and the repository exists.
+=== core.sshCommand=/nonexistent/plink -pw SEK23
+E| C:/Program Files/Git/nonexistent/plink -pw SEK23: line 1: C:/Program: No such file or directory
+E| fatal: Could not read from remote repository.
+E| 
+E| Please make sure you have the correct access rights
+E| and the repository exists.
+=== core.sshCommand=nonexistentssh
+E| error: cannot spawn nonexistentssh: No such file or directory
+E| fatal: unable to fork
+=== core.sshCommand=ssh -o ProxyCommand="echo SEK24 (" 
+E| /usr/bin/bash: -c: line 1: syntax error near unexpected token `('
+E| /usr/bin/bash: -c: line 1: `exec echo SEK24 ('
+E| Connection closed by UNKNOWN port 65535
+E| fatal: Could not read from remote repository.
+E| 
+E| Please make sure you have the correct access rights
+E| and the repository exists.
+=== core.sshCommand=plink -pw SEK25 -batch
+E| plink -pw SEK25 -batch: line 1: plink: command not found
+E| fatal: Could not read from remote repository.
+E| 
+E| Please make sure you have the correct access rights
+E| and the repository exists.
+=== core.sshCommand=f() { echo SEK26
+; }; f
+E| f() { echo SEK26
+E| ; }; f: -c: line 2: syntax error near unexpected token `;'
+E| f() { echo SEK26
+E| ; }; f: -c: line 2: `; }; f "$@"'
+E| fatal: Could not read from remote repository.
+E| 
+E| Please make sure you have the correct access rights
+E| and the repository exists.
+=== GIT_SSH_COMMAND
+E| sshpass -p SEK27 ssh (: -c: line 1: syntax error near unexpected token `('
+E| sshpass -p SEK27 ssh (: -c: line 1: `sshpass -p SEK27 ssh ( "$@"'
+E| fatal: Could not read from remote repository.
+E| 
+E| Please make sure you have the correct access rights
+E| and the repository exists.
+=== core.gitProxy
+E| error: cannot spawn nonexistent-proxy --pw SEK28: No such file or directory
+E| fatal: cannot start proxy nonexistent-proxy --pw SEK28
+=== filter.clean
+E| nonexistent-clean --pw SEK31: line 1: nonexistent-clean: command not found
+E| error: external filter 'nonexistent-clean --pw SEK31' failed 127
+E| error: external filter 'nonexistent-clean --pw SEK31' failed
+=== filter.clean-syntax
+E| sed -e s/SEK32/x/ (: -c: line 1: syntax error near unexpected token `('
+E| sed -e s/SEK32/x/ (: -c: line 1: `sed -e s/SEK32/x/ ('
+E| error: external filter 'sed -e s/SEK32/x/ (' failed 2
+E| error: external filter 'sed -e s/SEK32/x/ (' failed
+=== filter.clean-required
+E| nonexistent-clean --pw SEK33: line 1: nonexistent-clean: command not found
+E| error: external filter 'nonexistent-clean --pw SEK33' failed 127
+E| error: external filter 'nonexistent-clean --pw SEK33' failed
+E| fatal: a.t: clean filter 'sek' failed
+=== filter.process
+E| nonexistent-proc --pw SEK34: line 1: nonexistent-proc: command not found
+E| fatal: the remote end hung up unexpectedly
+=== filter.process-required
+E| nonexistent-proc --pw SEK35: line 1: nonexistent-proc: command not found
+E| fatal: the remote end hung up unexpectedly
+=== filter.smudge
+E| nonexistent-smudge --pw SEK36: line 1: nonexistent-smudge: command not found
+E| error: external filter 'nonexistent-smudge --pw SEK36' failed 127
+E| error: external filter 'nonexistent-smudge --pw SEK36' failed
+=== textconv
+E| nonexistent-tc --pw SEK37: line 1: nonexistent-tc: command not found
+E| fatal: unable to read files to diff
+=== textconv-syntax
+E| cat SEK38 (: -c: line 1: syntax error near unexpected token `('
+E| cat SEK38 (: -c: line 1: `cat SEK38 ( "$@"'
+E| fatal: unable to read files to diff
+=== diff.command
+E| nonexistent-dc --pw SEK39: line 1: nonexistent-dc: command not found
+E| fatal: external diff died, stopping at a.t
+=== diff.external
+E| nonexistent-de --pw SEK40: line 1: nonexistent-de: command not found
+E| fatal: external diff died, stopping at a.t
+=== gpg.program
+E| error: cannot spawn nonexistent-gpg --passphrase SEK41: No such file or directory
+E| error: gpg failed to sign the data:
+E| (no gpg output)
+E| fatal: failed to write commit object
+=== gpg.program-noargs
+E| error: cannot spawn nonexistentgpg: No such file or directory
+E| error: gpg failed to sign the data:
+E| (no gpg output)
+E| fatal: failed to write commit object
+=== gpg.ssh.program
+E| error: cannot spawn nonexistent-sk --pw SEK42: No such file or directory
+E| error: 
+E| fatal: failed to write commit object
+=== gpg.ssh.defaultKeyCommand
+E| error: cannot spawn nonexistent-kc: No such file or directory
+E| warning: gpg.ssh.defaultKeyCommand failed:  
+E| error: user.signingKey needs to be set for ssh signing
+E| fatal: failed to write commit object
+=== core.editor
+E| nonexistent-ed --pw SEK44: line 1: nonexistent-ed: command not found
+E| error: there was a problem with the editor 'nonexistent-ed --pw SEK44'
+E| Please supply the message using either -m or -F option.
+=== core.editor-syntax
+E| ed SEK45 (: -c: line 1: syntax error near unexpected token `('
+E| ed SEK45 (: -c: line 1: `ed SEK45 ( "$@"'
+E| error: there was a problem with the editor 'ed SEK45 ('
+E| Please supply the message using either -m or -F option.
+=== core.pager
+=== core.askPass
+E| fatal: unable to access 'http://127.0.0.1:1/x/': Failed to connect to 127.0.0.1 port 1 after 2069 ms: Could not connect to server
+=== core.fsmonitor
+E| nonexistent-fsm --pw SEK48: line 1: nonexistent-fsm: command not found
+E| nonexistent-fsm --pw SEK48: line 1: nonexistent-fsm: command not found
+=== trailer.cmd
+E| nonexistent-tr --pw SEK49: line 1: nonexistent-tr: command not found
+E| error: running trailer command 'nonexistent-tr --pw SEK49' failed
+=== hook.command
+=== hook.command-run
+E| error: cannot find a hook named pre-commit
+=== merge.driver
+E| nonexistent-md --pw SEK52 .merge_file_Yw21vR .merge_file_7XDeCO .merge_file_LgJfBu: line 1: nonexistent-md: command not found
+=== submodule.update
+=== submodule.update-syntax
+=== submodule.foreach
+E| path='lib'; nonexistent-fe --pw SEK55: line 1: nonexistent-fe: command not found
+E| fatal: run_command returned non-zero status for lib
+E| .
+=== remote.uploadpack
+=== ls-remote --upload-pack
+E| nonexistent-up --pw SEK57 'C:/work/sub': line 1: nonexistent-up: command not found
+E| fatal: Could not read from remote repository.
+E| 
+E| Please make sure you have the correct access rights
+E| and the repository exists.
+=== alias
+E| nonexistent-al --pw SEK58: line 1: nonexistent-al: command not found
+=== alias-syntax
+E| echo SEK59 (: -c: line 1: syntax error near unexpected token `('
+E| echo SEK59 (: -c: line 1: `echo SEK59 ('
+=== rebase-exec
+E| Rebasing (2/2)<CR>Executing: nonexistent-rx --pw SEK60
+E| nonexistent-rx --pw SEK60: line 1: nonexistent-rx: command not found
+E| warning: execution failed: nonexistent-rx --pw SEK60
+E| You can fix the problem, and then run
+E| 
+E|   git rebase --continue
+E| 
+E| 
+=== control-repo-not-found
+E| fatal: 'C:/work/nonexistent-repo' does not appear to be a git repository
+E| fatal: Could not read from remote repository.
+E| 
+E| Please make sure you have the correct access rights
+E| and the repository exists.
+=== control-resolve
+E| fatal: unable to access 'https://nonexistent.invalid/x/': Could not resolve host: nonexistent.invalid
+=== control-connect
+E| fatal: unable to access 'http://127.0.0.1:1/x/': Failed to connect to 127.0.0.1 port 1 after 2069 ms: Could not connect to server
+=== control-ssh-publickey
+E| Permission denied (publickey).
+E| fatal: Could not read from remote repository.
+E| 
+E| Please make sure you have the correct access rights
+E| and the repository exists.
+=== submodule.update
+E| nonexistent-su --pw SEK53: line 1: nonexistent-su: command not found
+E| fatal: Execution of 'nonexistent-su --pw SEK53 97594b233f9b9fbae855000e8c6abfe524a3b8bd' failed in submodule path 'lib'
+=== submodule.update-exit
+E| fatal: Execution of 'f() { exit 3; }; f SEK54 97594b233f9b9fbae855000e8c6abfe524a3b8bd' failed in submodule path 'lib'
+=== remote.uploadpack
+E| nonexistent-up --pw SEK56 'C:/work/sub2': line 1: nonexistent-up: command not found
+E| fatal: Could not read from remote repository.
+E| 
+E| Please make sure you have the correct access rights
+E| and the repository exists.
+=== bisect-run
+=== credential-quit-multiline
+E| fatal: credential helper '!f() {
+E| echo quit=1; }; f --token SEK62' told us to quit
+=== alias-3lines-error-line2
+E| environment: line 2: nonexistent-al: command not found
+O| SEK63
+=== filter-multiline
+E| environment: line 2: nonexistent-cl: command not found
+E| error: external filter 'f() { echo SEK64
+E| nonexistent-cl; }; f' failed 127
+E| error: external filter 'f() { echo SEK64
+E| nonexistent-cl; }; f' failed
+=== control-script-hook-pre-commit
+E| .git/hooks/pre-commit: line 2: nonexistent-lint: command not found
+=== control-script-credential-helper
+E| C:/work/cred-script.sh: line 2: nonexistent-cred-tool: command not found
+E| fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== control-clone-progress
+E| Cloning into 'C:/work/clone3'...
+E| done.
+=== control-push-rejected
+E| To C:/work/bare3.git
+E|  ! [rejected]        main -> main (fetch first)
+E| error: failed to push some refs to 'C:/work/bare3.git'
+E| hint: Updates were rejected because the remote contains work that you do not
+E| hint: have locally. This is usually caused by another repository pushing to
+E| hint: the same ref. If you want to integrate the remote changes, use
+E| hint: 'git pull' before pushing again.
+E| hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+=== control-merge-conflict
+E| Auto-merging a.txt
+E| CONFLICT (content): Merge conflict in a.txt
+E| Automatic merge failed; fix conflicts and then commit the result.
+=== control-local-changes
+E| error: Your local changes to the following files would be overwritten by checkout:
+E| 	a.txt
+E| Please commit your changes or stash them before you switch branches.
+E| Aborting
+=== control-pathspec
+E| fatal: pathspec 'nonexistent-file' did not match any files
+=== control-not-a-repo
+E| fatal: not a git repository (or any of the parent directories): .git
+=== control-unrelated
+E| From C:/work/sub2
+E|  * branch            HEAD       -> FETCH_HEAD
+E| fatal: refusing to merge unrelated histories
+=== control-lf-crlf
+E| warning: in the working copy of 'l.txt', LF will be replaced by CRLF the next time Git touches it

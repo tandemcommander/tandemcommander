@@ -939,10 +939,12 @@ int GcTestCountLive(const unsigned char* masked, size_t n, unsigned char key)
 #endif
 
 // 458 review round 1 (N6): what the command log keeps of a "git config" read - review round 10 (N4): the
-// pure SalGitConfigLogOutput (the classic options and Git 2.46's "config list" / "config get")
+// pure SalGitConfigLogOutput (the classic options and Git 2.46's "config list" / "config get"); review round 11
+// (N2): it finds the command after Git's own options itself ("-c <k>=<v> config --get ...") and returns the
+// output of any other command unchanged
 static std::string GcConfigLogOut(const CGcRun& run, const std::string& out)
 {
-    if (run.Args.empty() || run.Args[0] != L"config" || out.empty())
+    if (run.Args.empty() || out.empty())
         return out;
     std::vector<std::string> args;
     for (auto& x : run.Args)
@@ -1636,8 +1638,11 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     {
         std::string out = e.Out;
         std::replace(out.begin(), out.end(), '\0', '|');
-        rep += "\nlog: " + e.Command + "\n  out: " + out;
+        // review round 11 (S1): and what it keeps of Git's error output; the message the run shows
+        rep += "\nlog: " + e.Command + "\n  out: " + out + "\n  err: " + e.Err;
     }
+    if ((flags & 512) != 0 && r.Exit != 0) // (the message of a failed run)
+        rep += "\nmessage: " + GcU8(r.Message());
     ReleaseSRWLockExclusive(&GcTestLock);
     if (report != nullptr && reportSize > 0)
     {

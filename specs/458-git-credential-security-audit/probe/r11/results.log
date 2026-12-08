@@ -1,0 +1,293 @@
+## t.cpp (the reviewer's harness of review round 10, unchanged)
+before (HEAD dceddab8 headers):
+helper-syntax-password=            LEAK
+helper-syntax-curl-u               LEAK
+sshcommand-syntax-sshpass          LEAK
+config-default                     LEAK  config --default !f() { echo password=SECRETD; }; f --get credential.helper 
+config-value-eq                    LEAK  config unset --value=sshpass -p SECRETV ssh core.sshCommand 
+config-value-sep                   LEAK  config set --value sshpass -p SECRETV ssh core.sshCommand *** 
+config-comment                     LEAK  config set --comment token SECRETC user.name x 
+clone-cluster                      LEAK  clone -qc http.extraHeader=Authorization: Bearer SECRETQ https://h/x 
+leaks=8
+after (the fixed tree's headers):
+helper-syntax-password=            ok
+helper-syntax-curl-u               ok
+sshcommand-syntax-sshpass          ok
+config-default                     ok  config --default *** --get credential.helper 
+config-value-eq                    ok  config unset --value=*** core.sshCommand 
+config-value-sep                   ok  config set --value *** core.sshCommand *** 
+config-comment                     ok  config set --comment *** user.name x 
+clone-cluster                      ok  clone -qc http.extraHeader=*** https://h/x 
+leaks=0
+
+## h.cpp <measured.log> (part 1: Git 2.51.1's measured stderr through the log, the message and the progress window; part 2: command lines; part 3: GcConfigLogOut)
+before (/DBEFORE: HEAD dceddab8 headers and HEAD's GcConfigLogOut guard) - the result lines, without the leaked texts:
+-- part 1: Git 2.51.1's stderr when a configured command fails (measured.log)
+credential.helper=!f() { echo username=bob;  log=LEAK message=LEAK window=LEAK
+credential.helper=!f() { curl -u bob:SEK02 h log=LEAK message=LEAK window=LEAK
+credential.helper=!nonexistent-tool --passwo log=LEAK message=LEAK window=LEAK
+credential.helper=nonexistent-helper --passw (no echo in Git's output)
+credential.helper=!f() { echo quit=1; }; f - log=LEAK message=LEAK window=LEAK
+credential.helper=!f() { echo username=bob e log=LEAK message=LEAK window=LEAK
+credential.helper=!echo "unterminated SEK07  log=LEAK message=LEAK window=LEAK
+credential.helper=!f() { cat /nonexistent/SE log=LEAK message=LEAK window=LEAK  (limit: the program's own output)
+credential.helper=!f() { exit 3; }; f SEK09  (no echo in Git's output)
+credential.helper=!/nonexistent/dir/tool --p log=LEAK message=LEAK window=LEAK
+credential.helper=!f() { echo username=bob;  log=LEAK message=LEAK window=LEAK
+credential.helper=!f() { ${SEK12; }; f       log=LEAK message=LEAK window=LEAK
+core.sshCommand=sshpass -p SEK21 ssh (       log=LEAK message=LEAK window=LEAK
+core.sshCommand=nonexistent-ssh -pw SEK22    log=LEAK message=LEAK window=LEAK
+core.sshCommand=/nonexistent/plink -pw SEK23 log=LEAK message=LEAK window=LEAK
+core.sshCommand=ssh -o ProxyCommand="echo SE log=LEAK message=LEAK window=LEAK
+core.sshCommand=plink -pw SEK25 -batch       log=LEAK message=LEAK window=LEAK
+core.sshCommand=f() { echo SEK26 ; }; f      log=LEAK message=LEAK window=LEAK
+GIT_SSH_COMMAND                              log=LEAK message=LEAK window=LEAK
+core.gitProxy                                log=LEAK message=LEAK window=LEAK
+filter.clean                                 log=LEAK message=LEAK window=LEAK
+filter.clean-syntax                          log=LEAK message=LEAK window=LEAK
+filter.clean-required                        log=LEAK message=LEAK window=LEAK
+filter.process                               log=LEAK message=LEAK window=LEAK
+filter.process-required                      log=LEAK message=LEAK window=LEAK
+filter.smudge                                log=LEAK message=LEAK window=LEAK
+textconv                                     log=LEAK message=LEAK window=LEAK
+textconv-syntax                              log=LEAK message=LEAK window=LEAK
+diff.command                                 log=LEAK message=LEAK window=LEAK
+diff.external                                log=LEAK message=LEAK window=LEAK
+gpg.program                                  log=LEAK message=LEAK window=LEAK
+gpg.ssh.program                              log=LEAK message=LEAK window=LEAK
+core.editor                                  log=LEAK message=LEAK window=LEAK
+core.editor-syntax                           log=LEAK message=LEAK window=LEAK
+core.fsmonitor                               log=LEAK message=LEAK window=LEAK
+trailer.cmd                                  log=LEAK message=LEAK window=LEAK
+merge.driver                                 log=LEAK message=LEAK window=LEAK
+submodule.foreach                            log=LEAK message=LEAK window=LEAK
+ls-remote --upload-pack                      log=LEAK message=LEAK window=LEAK
+alias                                        log=LEAK message=LEAK window=LEAK
+alias-syntax                                 log=LEAK message=LEAK window=LEAK
+rebase-exec                                  log=LEAK message=LEAK window=LEAK
+control-repo-not-found                       readable
+control-resolve                              readable
+control-connect                              readable
+control-ssh-publickey                        readable
+submodule.update                             log=LEAK message=LEAK window=LEAK
+submodule.update-exit                        log=LEAK message=LEAK window=LEAK
+remote.uploadpack                            log=LEAK message=LEAK window=LEAK
+credential-quit-multiline                    log=LEAK message=LEAK window=LEAK
+filter-multiline                             log=LEAK message=LEAK window=LEAK
+control-script-hook-pre-commit               readable
+control-script-credential-helper             readable
+control-clone-progress                       readable
+control-push-rejected                        readable
+control-merge-conflict                       readable
+control-local-changes                        readable
+control-pathspec                             readable
+control-not-a-repo                           readable
+control-unrelated                            readable
+control-lf-crlf                              readable
+blocks=73
+-- part 2: command lines (N1 config --default / --value / --comment, 4 short option clusters)
+args config --default                         LEAK  config --default !f() { echo password=SECRETD; }; f --get credential.helper
+args config --default=                        LEAK  config --get --default=sshpass -p SECRETD2 ssh core.sshCommand
+args config --default under a secret key      LEAK  config --get --default ghp_SECRETD3abcdefghijklmnopqrstuvwxyz0123 github.token
+args config --default secret form             LEAK  config --get --default x --password SECRETD4 user.name
+args config unset --value=                    LEAK  config unset --value=sshpass -p SECRETV ssh core.sshCommand
+args config set --value                       LEAK  config set --value sshpass -p SECRETV2 ssh core.sshCommand ***
+args config --replace-all --fixed-value       ok  config --replace-all --fixed-value alias.x *** ***
+args config --unset --value                   LEAK  config --unset --value !f SECRETV4 alias.x
+args config set --comment                     LEAK  config set --comment token SECRETC user.name x
+args config set --comment=                    LEAK  config set --comment=token SECRETC2 user.name x
+args config --default control                 ok  config --get --default main init.defaultBranch
+args config --value control                   ok  config set --value=^bob$ user.name Alice
+args config --type control                    ok  config --type bool --get core.bare
+args clone -qc                                LEAK  clone -qc http.extraHeader=Authorization: Bearer SECRETQ https://h/x
+args clone -qcK=V                             LEAK  clone -qchttp.extraHeader=Authorization: Bearer SECRETQ2 https://h/x
+args clone -nlqc                              LEAK  clone -nlqc core.sshCommand=plink -pw SECRETQ3 u d
+args clone -qu                                LEAK  clone -qu docker login -p SECRETQ4 u
+args clone -qu<cmd>                           LEAK  clone -qudocker login -p SECRETQ5 u
+args rebase -ix                               LEAK  rebase -ix docker login -p SECRETQ6 main
+args rebase -ix<cmd>                          LEAK  rebase -ixdocker login -p SECRETQ7 main
+args difftool -yx                             LEAK  difftool -yx docker login -p SECRETQ8
+args clone -bc control (c = the branch)       ok  clone -bc https://h/x d
+args clone -qb control                        ok  clone -qb main https://h/x
+args clone -qo control                        ok  clone -qo up https://h/x
+args clone -c control                         ok  clone -c user.name=Alice https://h/x
+args rebase -Sx control (S takes the rest)    ok  rebase -Sx main
+args rebase -Xours control                    ok  rebase -Xours main
+args switch -qc control                       ok  switch -qc topic
+-- part 3: GcConfigLogOut with Git's options before config (N2)
+configlog -c x=y config --get openai.key      LEAK  SECRETG1
+configlog -C d config --list                  LEAK  alias.x=!f SECRETG2
+configlog -c x=y config get alias.x           LEAK  !docker login -p SECRETG3
+configlog --git-dir d config -z --list        LEAK  core.sshcommand
+fails=153
+after:
+-- part 1: Git 2.51.1's stderr when a configured command fails (measured.log)
+credential.helper=!f() { echo username=bob;  log=ok message=ok window=ok
+credential.helper=!f() { curl -u bob:SEK02 h log=ok message=ok window=ok
+credential.helper=!nonexistent-tool --passwo log=ok message=ok window=ok
+credential.helper=nonexistent-helper --passw (no echo in Git's output)
+credential.helper=!f() { echo quit=1; }; f - log=ok message=ok window=ok
+credential.helper=!f() { echo username=bob e log=ok message=ok window=ok
+credential.helper=!echo "unterminated SEK07  log=ok message=ok window=ok
+credential.helper=!f() { cat /nonexistent/SE log=LEAK message=LEAK window=LEAK  (limit: the program's own output)
+credential.helper=!f() { exit 3; }; f SEK09  (no echo in Git's output)
+credential.helper=!/nonexistent/dir/tool --p log=ok message=ok window=ok
+credential.helper=!f() { echo username=bob;  log=ok message=ok window=ok
+credential.helper=!f() { ${SEK12; }; f       log=ok message=ok window=ok
+core.sshCommand=sshpass -p SEK21 ssh (       log=ok message=ok window=ok
+core.sshCommand=nonexistent-ssh -pw SEK22    log=ok message=ok window=ok
+core.sshCommand=/nonexistent/plink -pw SEK23 log=ok message=ok window=ok
+core.sshCommand=ssh -o ProxyCommand="echo SE log=ok message=ok window=ok
+core.sshCommand=plink -pw SEK25 -batch       log=ok message=ok window=ok
+core.sshCommand=f() { echo SEK26 ; }; f      log=ok message=ok window=ok
+GIT_SSH_COMMAND                              log=ok message=ok window=ok
+core.gitProxy                                log=ok message=ok window=ok
+filter.clean                                 log=ok message=ok window=ok
+filter.clean-syntax                          log=ok message=ok window=ok
+filter.clean-required                        log=ok message=ok window=ok
+filter.process                               log=ok message=ok window=ok
+filter.process-required                      log=ok message=ok window=ok
+filter.smudge                                log=ok message=ok window=ok
+textconv                                     log=ok message=ok window=ok
+textconv-syntax                              log=ok message=ok window=ok
+diff.command                                 log=ok message=ok window=ok
+diff.external                                log=ok message=ok window=ok
+gpg.program                                  log=ok message=ok window=ok
+gpg.ssh.program                              log=ok message=ok window=ok
+core.editor                                  log=ok message=ok window=ok
+core.editor-syntax                           log=ok message=ok window=ok
+core.fsmonitor                               log=ok message=ok window=ok
+trailer.cmd                                  log=ok message=ok window=ok
+merge.driver                                 log=ok message=ok window=ok
+submodule.foreach                            log=ok message=ok window=ok
+ls-remote --upload-pack                      log=ok message=ok window=ok
+alias                                        log=ok message=ok window=ok
+alias-syntax                                 log=ok message=ok window=ok
+rebase-exec                                  log=ok message=ok window=ok
+control-repo-not-found                       readable
+control-resolve                              readable
+control-connect                              readable
+control-ssh-publickey                        readable
+submodule.update                             log=ok message=ok window=ok
+submodule.update-exit                        log=ok message=ok window=ok
+remote.uploadpack                            log=ok message=ok window=ok
+credential-quit-multiline                    log=ok message=ok window=ok
+filter-multiline                             log=ok message=ok window=ok
+control-script-hook-pre-commit               readable
+control-script-credential-helper             readable
+control-clone-progress                       readable
+control-push-rejected                        readable
+control-merge-conflict                       readable
+control-local-changes                        readable
+control-pathspec                             readable
+control-not-a-repo                           readable
+control-unrelated                            readable
+control-lf-crlf                              readable
+blocks=73
+-- part 2: command lines (N1 config --default / --value / --comment, 4 short option clusters)
+args config --default                         ok  config --default *** --get credential.helper
+args config --default=                        ok  config --get --default=*** core.sshCommand
+args config --default under a secret key      ok  config --get --default *** github.token
+args config --default secret form             ok  config --get --default *** user.name
+args config unset --value=                    ok  config unset --value=*** core.sshCommand
+args config set --value                       ok  config set --value *** core.sshCommand ***
+args config --replace-all --fixed-value       ok  config --replace-all --fixed-value alias.x *** ***
+args config --unset --value                   ok  config --unset --value *** alias.x
+args config set --comment                     ok  config set --comment *** user.name x
+args config set --comment=                    ok  config set --comment=*** user.name x
+args config --default control                 ok  config --get --default main init.defaultBranch
+args config --value control                   ok  config set --value=^bob$ user.name Alice
+args config --type control                    ok  config --type bool --get core.bare
+args clone -qc                                ok  clone -qc http.extraHeader=*** https://h/x
+args clone -qcK=V                             ok  clone -qchttp.extraHeader=*** https://h/x
+args clone -nlqc                              ok  clone -nlqc core.sshCommand=*** u d
+args clone -qu                                ok  clone -qu *** u
+args clone -qu<cmd>                           ok  clone -qu*** u
+args rebase -ix                               ok  rebase -ix *** main
+args rebase -ix<cmd>                          ok  rebase -ix*** main
+args difftool -yx                             ok  difftool -yx ***
+args clone -bc control (c = the branch)       ok  clone -bc https://h/x d
+args clone -qb control                        ok  clone -qb main https://h/x
+args clone -qo control                        ok  clone -qo up https://h/x
+args clone -c control                         ok  clone -c user.name=Alice https://h/x
+args rebase -Sx control (S takes the rest)    ok  rebase -Sx main
+args rebase -Xours control                    ok  rebase -Xours main
+args switch -qc control                       ok  switch -qc topic
+-- part 3: GcConfigLogOut with Git's options before config (N2)
+configlog -c x=y config --get openai.key      ok  ***
+configlog -C d config --list                  ok  alias.x=***
+configlog -c x=y config get alias.x           ok  ***
+configlog --git-dir d config -z --list        ok  core.sshcommand
+fails=0
+(the one LEAK after is the limit row: 'cat: /nonexistent/SEK08: ...' is the helper program's own output, not an echo of the command - not counted)
+
+## saltests TestGit458R11 compiled alone (scratch q.cpp) against HEAD dceddab8 headers / the fixed headers
+before: checks=180 failed=128
+after: checks=180 failed=0
+
+## fixture.sh - before (the plug-in of the round 10 tree = HEAD's src; its seam printed neither '  err:' nor 'message:', so the S1 rows show only that Git echoed the secret)
+RESULT r11 filter-syntax (add): exit=0 secrets-in-log=0 echoed-by-git=5
+RESULT r11 filter-missing (add): exit=128 secrets-in-log=0 echoed-by-git=3
+RESULT r11 sshcommand-syntax (ls-remote): exit=128 secrets-in-log=0 echoed-by-git=3
+RESULT r11 sshcommand-missing (ls-remote): exit=128 secrets-in-log=0 echoed-by-git=1
+RESULT r11 helper-quit (ls-remote http): exit=128 secrets-in-log=0 echoed-by-git=1
+RESULT r11 helper-syntax (ls-remote http): exit=1 secrets-in-log=0 echoed-by-git=3
+RESULT r11 -c config --get openai.key: exit=0 secrets-in-log=1 echoed-by-git=0
+RESULT r11 -c config --list: exit=0 secrets-in-log=2 echoed-by-git=0
+RESULT r11 -C config get alias.x: exit=0 secrets-in-log=1 echoed-by-git=0
+RESULT r11 controls: user-name-readable=1
+RESULT r11 controls: not-a-repository-readable=0
+## fixture.sh - after (build_r1, 15:41)
+RESULT r11 filter-syntax (add): exit=0 secrets-in-log=0 echoed-by-git=5
+RESULT r11 filter-missing (add): exit=128 secrets-in-log=0 echoed-by-git=3
+RESULT r11 sshcommand-syntax (ls-remote): exit=128 secrets-in-log=0 echoed-by-git=3
+RESULT r11 sshcommand-missing (ls-remote): exit=128 secrets-in-log=0 echoed-by-git=1
+RESULT r11 helper-quit (ls-remote http): exit=128 secrets-in-log=0 echoed-by-git=1
+RESULT r11 helper-syntax (ls-remote http): exit=1 secrets-in-log=0 echoed-by-git=3
+RESULT r11 -c config --get openai.key: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 -c config --list: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 -C config get alias.x: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 controls: user-name-readable=1
+RESULT r11 controls: not-a-repository-readable=2
+
+## regression (after)
+## probe/r10/fixture.sh
+RESULT r10 config -z --list: exit=0 secrets-in-log=0
+RESULT r10 config --list: exit=0 secrets-in-log=0
+RESULT r10 config list: exit=0 secrets-in-log=0
+RESULT r10 config list -z: exit=0 secrets-in-log=0
+RESULT r10 config list --show-origin: exit=0 secrets-in-log=0
+RESULT r10 config get --regexp ^alias\.: exit=0 secrets-in-log=0
+RESULT r10 config get --all --regexp --show-names ^alias\.: exit=0 secrets-in-log=0
+RESULT r10 config get --all openai.key: exit=0 secrets-in-log=0
+RESULT r10 config get --url=https://h.example/x http: exit=0 secrets-in-log=0
+RESULT r10 config --get-urlmatch http https://h.example/x: exit=0 secrets-in-log=0
+RESULT r10 clone -c core.sshCommand=plink -pw r10SEK21 . ../r10clone1: exit=128 secrets-in-log=0
+RESULT r10 clone --config alias.zz=!docker login -p r10SEK22 . ../r10clone2: exit=128 secrets-in-log=0
+RESULT r10 clone --config=imap.pass=r10SEK23 . ../r10clone3: exit=128 secrets-in-log=0
+RESULT r10 submodule foreach echo r10SEK24: exit=0 secrets-in-log=0
+RESULT r10 controls config -z --list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+RESULT r10 controls config list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+## probe/r9/fixture.sh
+RESULT r9 config -z --list: exit=0 secrets-in-log=0
+RESULT r9 config --list: exit=0 secrets-in-log=0
+RESULT r9 config --get-regexp ^alias\.: exit=0 secrets-in-log=0
+RESULT r9 config -z --get-regexp ^core\.sshcommand$: exit=0 secrets-in-log=0
+RESULT r9 config --get alias.f5: exit=0 secrets-in-log=0
+RESULT r9 config --get core.sshCommand: exit=0 secrets-in-log=0
+RESULT r9 -c core.sshCommand=plink -pw r9SEKRET17 status --short: exit=0 secrets-in-log=0
+RESULT r9 -c alias.zz=!docker login -p r9SEKRET18 status --short: exit=0 secrets-in-log=0
+RESULT r9 config alias.f16 !tool --pat r9SEKRET19: exit=0 secrets-in-log=0
+RESULT r9 config set alias.f17 !tool --pat r9SEKRET20: exit=0 secrets-in-log=0
+RESULT r9 controls: user-name-readable=1 remote-url-readable=1 branch-merge-readable=1
+## probe/r5/fixture.sh v45
+RESULT v45: toollistings=4 temp-files-left=0 toolstopped=1
+## probe/r4/fixture.sh v33 v33b
+RESULT v33: cancelled=1 temp-files-left=0 control-kept=yes still-conflicted=1 toolstopped=1
+RESULT v33b: backup-kept=1 others-left=0 file=half-done toolstopped=1
+probe/r10/m.cpp: 0 LEAK
+probe/r10/h.cpp: fails=0
+probe/r9/h.cpp: fails=0
+round 8's h.cpp (scratch h8/h.cpp): fails=0
+round 5's h.cpp (scratch review4/h.cpp): fails=0
+saltests: saltests: 649877 checks, 0 failed

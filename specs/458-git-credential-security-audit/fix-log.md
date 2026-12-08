@@ -1548,3 +1548,116 @@ results: `probe/r10/` (`m.cpp` = the reviewer's harness unchanged, `h.cpp`, `fix
   file=half-done` - as in round 9. Build (`build_r1`): BUILD SUCCEEDED; saltests 649,697 checks, 0 failed (round 9:
   648,929); encoding guard TOTAL 0; clang-format clean on `salgitparse.h`, `gcprocess.cpp`, `git458_tests.inc`,
   `probe/r10/h.cpp`. No new or changed string ids.
+
+### Round 11 (review round 10 findings)
+
+Fix agent of round 11 (the maintainer's rule for this run: every Git Client finding is fixed, whatever its severity).
+Builds into `build_r1`; no hidden-desktop probe, no `tandemcommander.exe` started; `probe/probe458/` untouched.
+"Before" = HEAD `dceddab8` (its headers for the harnesses and the saltests rows compiled alone; the plug-in of the
+round 10 tree - `src/` unchanged since - for the fixture), "after" = the fixed tree (`build_r1`). Harnesses, the
+measuring scripts and results: `probe/r11/` (`t.cpp` = the reviewer's harness unchanged, `measure*.sh`,
+`measured.log`, `h.cpp`, `fixture.sh`, `results.log`).
+
+- **SHOULD 1** (sev 2, secrets in Git's stderr: the shell's and Git's echoes of a configured command reached the
+  command log - `e.Err = SalGitLogExcerpt(r.Err)` - the message of a failed run - `SalGitRunMessage` - and the
+  progress window - `CSalGitOutputBuffer::Add`). Measured with Git 2.51.1 first (`probe/r11/measure.sh`,
+  `measure2.sh`, `measure3.sh`; private configuration, 127.0.0.1 only, never `manager`): Git runs a configured
+  command as `sh -c '<command> "$@"' '<command>' ...`, so bash's `$0` IS the command text, and bash prints it before
+  every error - `<command>: -c: line <n>: syntax error near unexpected token ...` plus the quoted command line,
+  `<command>: line <n>: <word>: command not found`, `...: No such file or directory`, `unexpected EOF while looking
+  for matching ...`; a command of several lines is printed whole, its earlier lines before the marker's line. Forms
+  measured: credential helpers (syntax error, missing program, a redirect, a missing path), `core.sshCommand`,
+  `GIT_SSH_COMMAND`, a `ProxyCommand` (`/usr/bin/bash: -c: ...` with the command quoted), clean / smudge / process
+  filters, textconv, `diff.<driver>.command`, `diff.external`, `core.editor`, `core.fsmonitor`, a trailer command, a
+  merge driver, `submodule foreach`, `submodule.<name>.update`, `remote.<name>.uploadpack` / `--upload-pack`, an
+  alias, `rebase -x`. Git's own messages that print the command (measured): `fatal: credential helper '<cmd>' told us
+  to quit` (also over two lines), `error: external filter '<cmd>' failed [<n>]` (also over two lines), `error:
+  there was a problem with the editor '<cmd>'`, `error: running trailer command '<cmd>' failed`, `fatal: Execution
+  of '<cmd> <commit>' failed in submodule path '<path>'`, `error: cannot spawn <cmd>: <error>` (gpg.program,
+  gpg.ssh.program, core.gitProxy - no shell: the whole value is the program's name), `fatal: cannot start proxy
+  <cmd>`, `Executing: <cmd>` / `warning: execution failed: <cmd>`. Not printed (measured): `error: cannot run` (Git
+  for Windows says `cannot spawn`), `git: 'credential-<name>' is not a git command` (the helper's first word only),
+  the pager / askpass / hook.<name>.command (Git 2.51 has no configured hooks) - their forms in Git's message
+  catalogue (strings of `git.exe`, scratch `fmt.txt`: 190 format strings that name a filter / helper / command /
+  program / editor / pager / askpass / proxy / fsmonitor / gpg / ssh) taken as well: `error reading from textconv
+  command '<cmd>'`, `unable to execute pager '<cmd>'`, `unable to start editor '<cmd>'`, `unable to read askpass
+  response from '<cmd>'`, `fsmonitor process '<cmd>'`, `cannot fork to run subprocess '<cmd>'` / `initialization
+  for subprocess '<cmd>' failed`, `failed to run command '<cmd>'`, `failed to exec '<cmd>'`, `unable to start '<x>'
+  filter`, `gpg.ssh.defaultKeyCommand failed: <out> <err>`, `bisect run failed: exit code <n> from <cmd>`.
+  Fix (pure, `salgitparse.h`): `SalGitRedact` = `SalGitRedactCommandEchoes(SalGitRedactSecretLines(SalGitRedactUrls(
+  text)))`, so the log excerpt, the run's message and every other `SalGitRedact` sink get it. New
+  `SalGitShellEchoMarker` (bash `: line <n>: ` / `: -c: line <n>: `; dash / ash `: <n>: ` only before a known kind
+  of error and not on a line of Git's own), `SalGitShellErrorKind` (the kinds of error that stay readable:
+  "command not found", "No such file or directory", "syntax error", "unexpected end of file", ... - a fixed list),
+  `SalGitRedactEchoLine` (one line with its stream's state: a marker line becomes `***: -c: line 1: syntax error
+  near unexpected token ***` / `***: line 1: ***: command not found` - every part after the marker that is not a
+  known kind, the token and the quoted command line included, is `***`; a Git phrase's command becomes `***`, and a
+  quoted command that goes on over lines is hidden up to the text that ends it - `' told us to quit`, the line's
+  last `'`, `' failed in submodule path`, ...), `SalGitLineIsGitOwn` and `SalGitRedactCommandEchoes` (the whole
+  text: the lines before a marker line - the earlier lines of a command of several lines - are hidden back to a
+  line of Git's own: `fatal: ` / `error: ` / `warning: ` / `hint: ` / `remote: ` / `Cloning into ` / a progress
+  line / a line already hidden or rewritten). `CSalGitOutputBuffer` (`salgitprogress.h`) keeps a `CSalGitEchoState`
+  per stream (a quoted command over two pieces) and hides the earlier lines of an echoed command already in the
+  window. Decided readable: a script file's own error - `$0` one word with a folder and no shell special character
+  (`.git/hooks/pre-commit: line 2: npx: command not found`, a helper that is a script file): it holds no argument,
+  and what follows comes from the file, not from a configured value; a shell's own name (`bash`, `/usr/bin/bash`,
+  `environment` - bash's name for a function's line) is no script. Hidden on the safe side (no information is
+  lost but a name): a one-word program in `cannot spawn <name>`. Documented limit: what a configured program prints
+  itself (`cat: /nonexistent/<path>: No such file or directory` from inside a helper) is its own output, not an echo
+  of the command - not recognisable, not changed (h.cpp's one `LEAK` after, marked as the limit and not counted).
+  Callers enumerated: `SalGitRedact` - `SalGitLogExcerpt` (the log's out / err), `SalGitRunMessage` (twice: idempotent -
+  saltests rows), `CSalGitOutputBuffer::Add` / `AddCommand`, `GcCommandText` (the log's command and two `BeginStep`
+  texts), `gcdialogs.cpp` / `gcsignin.cpp` remote URL lists, the clone dialog's subject - none of them reads text back
+  that a rewrite could break (a false match in a command line only shows `***`).
+  Tests: saltests `TestGit458R11` - 29 measured stderr texts (the reviewer's three among them) through the log,
+  the message and the progress window, exact results of 17, idempotence, two progress-window rows, 16
+  controls unchanged (`fatal: repository ... not found`, `error: failed to push some refs`, `Permission denied
+  (publickey).`, `Could not resolve host`, a refused connection, a hook's and a helper script's own error, a
+  rejected push, a conflict, local changes, a pathspec, not a repository, unrelated histories, a filter driver's
+  name, progress lines, a bad config line), `bash:` / `/usr/bin/bash:` as `$0` and the dash forms. Before: the
+  reviewer's `t.cpp` `leaks=8` (3 of them S1), `h.cpp` part 1: 44 blocks LEAK in all three sinks (132 fails);
+  after: `t.cpp` `leaks=0`, `h.cpp` part 1 0 fails (44 blocks whose secret Git echoed; the 45th is the limit above), the 14 `control-*` blocks of `measured.log` `readable`. End to
+  end (`fixture.sh`, the plug-in's own log and message through the Debug seam, which now prints the log's
+  `  err:` and, for a failed run, `message:`): clean filter with a syntax error / a missing program, a repository's
+  `core.sshCommand` with a syntax error / a missing program, a helper that says `quit` and one with a syntax error
+  against a local 401 server - Git echoed the secret 5 / 3 / 3 / 1 / 1 / 3 times (`echoed-by-git`), the log and the
+  message keep 0; Git's "does not appear to be a git repository" readable. (The round 10 plug-in's seam printed
+  neither the log's err nor the message: its S1 rows show only Git's echo; the pure rows are the before.)
+- **N1** (sev 1, not reached): `SalGitRedactConfigArgs` skipped the values of config's `--default`, `--value`,
+  `--comment` (and did not see their `=` forms). Now each value is kept aside and, once the key is known, redacted
+  by `SalGitRedactConfigValue` under that key (`--default` / `--value`: a default or a value pattern of the key);
+  `--comment` (free text the user chose) is always `***`; no key: `***`. `--fixed-value` takes no value (a flag);
+  `--type` / `--file` / `--blob` / `--url` values stay readable (no secret). `SalGitClassifyConfigArgs` already
+  skipped those values (rows added). Tests: `TestGit458R11` 15 rows; `h.cpp` part 2; the reviewer's 4 rows. Before:
+  `config-default`, `config-value-eq`, `config-value-sep`, `config-comment` LEAK (t.cpp), h.cpp's 9 N1 rows LEAK;
+  after: none; controls (`--default main init.defaultBranch`, `--value=^bob$ user.name`, `--type bool`) unchanged.
+- **N2** (sev 1, not reached): `GcConfigLogOut` (`gcprocess.cpp`) returned the output unredacted unless `run.Args[0]`
+  was `config` - a `-c <k>=<v> config --get openai.key` or `-C <dir> config --list` kept its values. The guard is
+  gone: `SalGitConfigLogOutput` finds the command after Git's own options itself (`SalGitClassifyConfigArgs` /
+  `SalGitCommandIndex`) and returns any other command's output unchanged (rows). Tests: `TestGit458R11` 5 rows,
+  `h.cpp` part 3 (before: HEAD's guard copied - 4 LEAK; after 0), `fixture.sh` end to end: before `-c config
+  --get openai.key` 1, `-c config --list` 2, `-C config get alias.x` 1 secrets in the log; after 0 each;
+  `user.name` readable before and after.
+- **4** (documented limit of round 10, fixed): a short option in a cluster. `SalGitRedactConfigArgs` reads a single-
+  dash option of clone / rebase / difftool as Git's parse-options does: letter by letter; the first letter that takes
+  a value takes the rest of the word or, when nothing follows it, the next argument (`git clone -h`: `-j -o -b -u
+  -c`; `git rebase -h`: `-C -s -X -x`, `-S` / `-r` an optional value in the same word; `git difftool -h`: `-t -x`).
+  Clone's `c` value is redacted as a `<key>=<value>`, a command option's (`-u`, `-x`) hidden. Replaces round 10's
+  separate rules for clone's glued `-c<k>=<v>` and a glued `-x<cmd>` (now the same path). Tests: `TestGit458R11` 22
+  rows (`clone -qc`, `-qc<k>=<v>`, `-nlqc`, `-qu`, `-qu<cmd>`, `rebase -ix`, `-ix<cmd>`, `difftool -yx`, ...; controls
+  `clone -bc` - `c` is the branch -, `-qb`, `-qo`, `-j 4`, `rebase -Sx`, `-rx`, `-Xours -C3`, `switch -qc`, `commit
+  -qam`); `h.cpp` part 2; the reviewer's `clone-cluster`. Before: 8 LEAK; after: none, controls unchanged.
+
+  Before / after of the round's rows: `TestGit458R11` compiled alone against HEAD's headers (scratch `q.cpp`): 128 of
+  180 checks fail; after 0. `h.cpp` `fails=153` -> `fails=0`; `t.cpp` `leaks=8` -> `leaks=0`.
+  Regression (after): `probe/r10/fixture.sh` and `probe/r9/fixture.sh` `secrets-in-log=0` in every row (their log
+  now has the `  err:` lines and a failed run's `message:` too), controls readable; `probe/r10` `m.cpp` 0 LEAK,
+  `h.cpp` `fails=0`; `probe/r9/h.cpp` `fails=0`; round 8's `h.cpp` `fails=0`; round 5's (`review4/h.cpp`) `fails=0`;
+  `probe/r5` v45 `toollistings=4 temp-files-left=0`; `probe/r4` v33 `temp-files-left=0 control-kept=yes`, v33b
+  `backup-kept=1 others-left=0 file=half-done` - as in round 10. Build (`build_r1`): BUILD SUCCEEDED; saltests
+  649,877 checks, 0 failed (round 10: 649,697); encoding guard TOTAL 0; clang-format clean on `salgitparse.h`,
+  `gcprocess.cpp`, `git458_tests.inc`, `probe/r11/h.cpp`; `salgitprogress.h` - the file was not clang-formatted
+  before (52 findings at HEAD), its new lines add none (50 now). Checked, not changed: `SalGitRunMessage` falls back
+  to a run's output when stderr is empty - for a config read that output is not passed through the config rules, but
+  a failed config read prints nothing on stdout (exit 1 / Git's message on stderr), so it is not reached. No new or
+  changed string ids.
