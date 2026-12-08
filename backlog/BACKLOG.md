@@ -17,7 +17,6 @@ Last triaged: 2026-12-07
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Git Client: clear sign-in errors, credential storage and a password prompt](items/git-client-sign-in-errors-and-credentials/desc.md) | feature | 6 | git-client | 457 |
 
 ## Next
 

@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page) | 449, 451, 452, 455 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page) | 449, 451, 452, 455, 457 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -8048,3 +8048,29 @@ a few early ones are out of sequence).
   `the-third-party-notice-points-at-licence-texts-that-neither`. Negative control on the old notice:
   3 findings; installer probe 0 FAIL (19 licence files, equal to the ZIP); two refute-first reviews
   (5 MUST, then 1 MUST - both fixed); the maintainer ended the loop after round 2.
+- 457-git-sign-in-credentials: **the Git Client signs in** - a pull, push or fetch that needed a
+  password failed with Git's "terminal prompts disabled", the progress window flickered, and the
+  user could neither see which credential helper Git used nor enter, replace or remove a password.
+  Now every Git run of the plug-in carries a private channel (named pipe with a random token, job
+  bound) to its own askpass / credential helper `tcgitaskpass.exe`: Git's user name, password, SSH
+  passphrase and host-key questions open the plug-in's own dialog in the Git window (deferred while
+  a modal loop runs, rule 143); passwords go to Git's helpers when they exist, else to the plug-in's
+  DPAPI store `%LOCALAPPDATA%\Tandem Commander\Git Client\credentials.dat` (portable: the edition's
+  folder, one file per account) with an Options *Passwords* page (add, edit, delete, delete all,
+  Start a New Store for an unreadable file, never deleting it); *Repository/Sign In...* shows Git's
+  helpers per remote, enters, replaces and removes a password through Git (`credential approve` /
+  `reject`, with the path under `credential.useHttpPath`) and sets Git Credential Manager after a
+  confirmation naming the file, the replaced lines and the earlier-level helpers; failures say what
+  was refused and by whom (`SalGitAuthFailure`, the background fetch in the window's band). Traps:
+  a cancelled SSH question must end the run (ssh otherwise sends empty passwords - lock-outs); a
+  prompt is matched to its request exactly, raw or percent-encoded, and an ambiguous unencoded one
+  names no server (old Git); a write's left-over copy newer than the store becomes the store, one
+  older is deleted only after a write; the lock file opens no link or directory and is retried
+  while its last holder deletes it (`STATUS_DELETE_PENDING`, a time window from the first such answer failed a later waiter); `WS_CLIPCHILDREN` plus repaint-only-on-change stopped the
+  flicker; `PowerShell` variable names ignore case (a probe's `$rows` replaced `$script:Rows`).
+  Limits: SSH, real keyboards, pointer hover, installer Restart Manager and portable sticks are
+  person checks (release checklist); `IDS_SI_STORED` joins storage names in code. From backlog item
+  `git-client-sign-in-errors-and-credentials`. Probes `flicker.ps1` (output edit repainted 10 times
+  in 10 s -> 0), `signin.ps1` (21 of 21 rows), `rm_askpass.ps1` PASS; saltests 647,760; security
+  rounds 1 - 3 and six review rounds (refute-first, data safety, packaging, UX, translations) - all
+  findings fixed in the run (the maintainer's instruction).
