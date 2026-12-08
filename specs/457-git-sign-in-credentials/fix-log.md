@@ -474,6 +474,45 @@ correct); saltests 647,760 / 0, `signin.ps1` 20 of 20 PASS in the reviewer's own
 Checks: Debug build succeeded, `saltests` 647,760 checks, 0 failed, `check_encoding.py --strict`
 TOTAL 0, `probe/signin.ps1` **20 of 20 rows PASS** (registry restored byte-identical).
 
+## Review round 5 (step 7, refute-first, of 6bba2276)
+
+No MUST. Round-4 N1 (an unreadable store is never replaced; *Start a New Store* sets it aside and the
+copy comes back through the "store missing" path, merged with the page's changes at OK) and N2 (a
+copy as new as the store - no path brings back an entry *Delete* removed; two processes serialised
+by the lock) confirmed; saltests 647,760 / 0; the packaging, signing and the maintainer's decisions
+spot-checked. Fixed:
+
+- S1 (3) the round-4 lock fix was ineffective: its 300 ms ran from the first "access denied, no lock
+  file" answer of the whole wait, so a waiter that met a second deleting holder later failed at
+  once. Reviewer's harness (`r5\lkh.cpp`, HEAD code, hold 0): 7 spurious "Access is denied" in
+  224,000 lock attempts (every failure saw 2-3 such answers 312-406 ms apart). Now the thread's
+  NTSTATUS (`RtlGetLastNtStatus`, ntdll) tells the two apart: `STATUS_DELETE_PENDING` (the last
+  holder's file being deleted) is waited for like a holder; any other refusal with no lock file
+  (the folder refuses creates) fails at once; only without that export does an unbroken 300 ms of
+  such answers fail (the window restarts on any other answer). Measured with the exact new
+  constructor (`r5\lk6.cpp`): 10 runs of 8 threads x 4,000 = **320,000 locks, 0 failures**; the
+  control with the code of 6bba2276 (`lkh`) in the same session: 5 runs, **7 failures in 160,000**.
+- N1 (2) the round-4 retry made every read in a folder that refuses creates (a read-only portable
+  copy, a CD) wait 300 ms: with the status a refusal fails at once - measured on a folder denying
+  `WD,AD` to the user: `one lock: held=0 busy=0 error=5 after 0 ms` (the 6bba2276 code: 1 failure
+  after its 300 ms).
+- N2 (2) no test covered round 4's N1 / N2: new probe row **Q13** - a damaged store (10 min old) and
+  a readable `.new-` copy (5 min old) holding `copyuser`: the page reports the store unreadable, the
+  store and the copy stay byte for byte while it is open, *Start a New Store* changes nothing
+  before OK (it is done at OK: Cancel leaves the file), and at OK the damaged file is set aside with
+  the same bytes and the copy's entry is the store. The first run expected the page to list the
+  copy's entry at once - FAIL, the probe's expectation (the store was right: `copyuser`, the copy
+  gone); the row now checks what the page does.
+- N3 (1) `IDS_SI_O_STARTNEW_ASK` promised "an empty store" and the contract "writes an empty
+  store": now "start a new store" (8 translations pinned in `ui-overrides.json`) and the contract
+  names the copy that may become it.
+- N4 (1) `PRIVACY.md` said a copy "newer than the store" becomes it; the code takes one "not older":
+  the sentence now says so.
+
+Checks: `check_encoding.py --strict` TOTAL 0; `build.cmd full` succeeded twice (before and after the
+`.slt` refresh: 0 gaps, 0 validation failures, byte-exact `slt --verify`, access-key duplicates 0);
+`saltests` 647,760 checks, 0 failed; `probe/signin.ps1` **21 of 21 rows PASS** (registry restored byte-identical).
+
 ## Translations
 
 Second refresh (review fixes): 7 new strings (`IDS_CS_ERR_BADENTRY`, `IDS_SI_F_SSHPWD`,

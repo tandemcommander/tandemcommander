@@ -1361,7 +1361,7 @@
       "IDS_SI_SCOPE_GLOBAL": "vaší konfigurace",
       "IDS_SI_SCOPE_COMMAND": "příkazového řádku",
       "IDS_SI_O_STARTNEW": "&Založit nové úložiště",
-      "IDS_SI_O_STARTNEW_ASK": "Odložit nečitelný soubor stranou (bude přejmenován, nikoli smazán) a založit prázdné úložiště?",
+      "IDS_SI_O_STARTNEW_ASK": "Odložit nečitelný soubor stranou (bude přejmenován, nikoli smazán) a založit nové úložiště?",
       "IDS_SI_O_SAVEFAILED": "Klient Git nemohl uložit své úložiště:\\n\\n%s",
       "IDS_SI_SSH": "Tento vzdálený repozitář se přihlašuje pomocí klíčů SSH; hesla se nepoužívají.",
       "IDS_SI_BTN_ENTER": "Zadat h&eslo...",
@@ -1565,7 +1565,7 @@
       "IDS_SI_SCOPE_LOCAL": "der Konfiguration dieses Repositorys",
       "IDS_SI_SCOPE_WORKTREE": "der Konfiguration des Arbeitsverzeichnisses",
       "IDS_SI_SCOPE_COMMAND": "der Befehlszeile",
-      "IDS_SI_O_STARTNEW_ASK": "Soll die unlesbare Datei beiseitegelegt (umbenannt, nicht gelöscht) und ein leerer Speicher angelegt werden?",
+      "IDS_SI_O_STARTNEW_ASK": "Soll die unlesbare Datei beiseitegelegt (umbenannt, nicht gelöscht) und ein neuer Speicher angelegt werden?",
       "IDS_CS_ERR_FORMAT": "Sein Inhalt ist kein Speicher, den diese Version lesen kann",
       "IDS_SI_NOHELPER": "Git speichert keine Passwörter für dieses Remote-Repository. Der Git-Client fragt nach, wenn ein Passwort benötigt wird.",
       "IDS_SI_SSH": "Die Anmeldung bei diesem Remote-Repository erfolgt mit SSH-Schlüsseln; Passwörter werden nicht verwendet.",
@@ -1759,7 +1759,7 @@
       "IDS_SI_REMOTES": "&Dépôts distants :",
       "IDS_SI_HELPERS": "Assistants d’authentification pour ce dépôt distant :",
       "IDS_SI_O_UNREADABLE": "Le fichier du magasin ne peut pas être ouvert : %s. Il est conservé tel quel.",
-      "IDS_SI_O_STARTNEW_ASK": "Mettre de côté le fichier illisible (il est renommé, pas supprimé) et créer un magasin vide ?",
+      "IDS_SI_O_STARTNEW_ASK": "Mettre de côté le fichier illisible (il est renommé, pas supprimé) et créer un nouveau magasin ?",
       "IDS_SI_O_SAVEFAILED": "Le client Git n’a pas pu enregistrer son magasin :\\n\\n%s",
       "IDS_SI_D_PASSPHRASEFIELD": "&Phrase de passe :",
       "IDS_SI_NOHELPER": "Git ne conserve aucun mot de passe pour ce dépôt distant. Le client Git vous le demande lorsqu’un mot de passe est nécessaire.",
@@ -1980,7 +1980,8 @@
       "IDS_G_PUSHAFTER": "Pushen na elke &commit",
       "IDS_G_PROTECTED": "Be&veiligde takken (geen force push, geen verwijdering op de externe server):",
       "IDS_G_NOLARGEWARN": "Geef &nooit een waarschuwing over grote bestanden met deze extensies:",
-      "IDS_G_IDENTITY_BTN": "&Identiteit..."
+      "IDS_G_IDENTITY_BTN": "&Identiteit...",
+      "IDS_SI_O_STARTNEW_ASK": "Het onleesbare bestand opzij zetten (het wordt hernoemd, niet verwijderd) en een nieuwe opslag starten?"
     },
     "hungarian": {
       "IDS_PLUGINNAME": "Git Client",
@@ -2138,7 +2139,7 @@
       "IDS_SI_SCOPE_LOCAL": "ennek a lerakatnak a konfigurációja",
       "IDS_SI_O_UNREADABLE": "A jelszótár fájlja nem nyitható meg: %s. A fájl változatlanul marad.",
       "IDS_SI_O_STARTNEW": "Új jelszótár i&ndítása",
-      "IDS_SI_O_STARTNEW_ASK": "Félreteszi az olvashatatlan fájlt (átnevezésre kerül, nem törlődik), és új, üres jelszótárat indít?",
+      "IDS_SI_O_STARTNEW_ASK": "Félreteszi az olvashatatlan fájlt (átnevezésre kerül, nem törlődik), és új jelszótárat indít?",
       "IDS_SI_O_SAVEFAILED": "A Git-kliens nem tudta menteni a jelszótárát:\\n\\n%s",
       "IDS_CS_ERR_FORMAT": "tartalma nem olyan jelszótár, amelyet ez a verzió olvasni tud",
       "IDS_CS_ERR_LOCK": "egy másik Tandem Commander használja a jelszótárat",
@@ -2357,7 +2358,7 @@
       "IDS_SI_SCOPE_GLOBAL": "configurația dumneavoastră",
       "IDS_SI_O_DELALL": "Ștergere &totală",
       "IDS_SI_O_STARTNEW": "Începeți un spațiu de stocare &nou",
-      "IDS_SI_O_STARTNEW_ASK": "Puneți deoparte fișierul ilizibil (acesta este redenumit, nu șters) și începeți un spațiu de stocare gol?",
+      "IDS_SI_O_STARTNEW_ASK": "Puneți deoparte fișierul ilizibil (acesta este redenumit, nu șters) și începeți un nou spațiu de stocare?",
       "IDS_SI_O_SAVEFAILED": "Clientul Git nu a putut salva spațiul de stocare:\\n\\n%s",
       "IDS_CS_ERR_FORMAT": "conținutul său nu este un spațiu de stocare pe care această versiune îl poate citi",
       "IDS_CS_ERR_LOCK": "un alt Tandem Commander utilizează spațiul de stocare",
@@ -2605,7 +2606,8 @@
       "IDS_G_PUSHAFTER": "Odoslať po &každom commite",
       "IDS_G_PROTECTED": "&Chránené vetvy (bez vynúteného odoslania, bez vymazania na vzdialenom serveri):",
       "IDS_G_NOLARGEWARN": "&Nikdy nevarovať pred veľkými súbormi s týmito príponami:",
-      "IDS_G_IDENTITY_BTN": "I&dentita..."
+      "IDS_G_IDENTITY_BTN": "I&dentita...",
+      "IDS_SI_O_STARTNEW_ASK": "Odložiť nečitateľný súbor (je premenovaný, nie vymazaný) a začať s novým úložiskom?"
     },
     "spanish": {
       "IDS_M_UNDO_NAMED": "&Deshacer %s\\tCtrl+Z",
@@ -2784,7 +2786,8 @@
       "IDS_G_PUSHAFTER": "Enviar después de &cada confirmación",
       "IDS_G_PROTECTED": "Ramas &protegidas (sin «force push», sin eliminación en el remoto):",
       "IDS_G_NOLARGEWARN": "&No advertir nunca de archivos grandes con estas extensiones:",
-      "IDS_G_IDENTITY_BTN": "I&dentidad..."
+      "IDS_G_IDENTITY_BTN": "I&dentidad...",
+      "IDS_SI_O_STARTNEW_ASK": "¿Dejar de lado el archivo ilegible (se le cambia el nombre, no se elimina) e iniciar un almacén nuevo?"
     },
     "_feature_452": [
       "452: 'open in a tab' is a state (the repository is open), not a command - every engine rendered the imperative.",
@@ -2803,7 +2806,8 @@
       "457: access keys of the new forms checked per language (sign-in question, Sign-In dialog, Passwords page with Detect Again, entry form): de Remotes / Replace and Use own store / Delete, fr own store / Delete All and Start New / Detect Again, nl Remotes / Enter, sk Start New / Detect Again and Server / Password, es Remotes / Enter and Start New / Detect Again; es Utilice -> Utilizar as the module's other options. English: Re&place Password, Dele&te (they collided with &Remotes and &Detect Again).",
       "457 (review fixes): IDS_SI_O_PROTECT rewritten in English (a roaming domain profile reads the store on the account's other computers: the text no longer says other computers cannot) - all 8 by hand; the new SSH-password, background-band and remove texts follow the module's terms (cs/sk 'SSH klíč/kľúč', de 'Hintergrund-Fetch' and 'Anmeldehelfer', fr 'assistants d'authentification', nl 'helpers voor inloggegevens', ro 'ajutoare pentru acreditări', es 'descarga en segundo plano'), the formal register (hu Ellenőrizze, de no 'Bitte'), the band button = IDS_PW_BTN_SIGNIN without its access key; hu no case suffix after %s; error fragments joined after a colon start in lower case (de, fr, es).",
       "Review fixes round 3: 16 changed English strings translated again (their old pins removed); pins after the read-back: fetch / pull / push wording, \"Store\" as save, formal hu / ro, the product name Git Credential Manager untranslated (S4), \"plain-text\" kept (S5), the module's background-fetch term (S6), access keys of the progress window and Repository Settings (M4), radio labels (S12), Trust... translated where it was left English, Remotes... as repositories, not devices.",
-      "Access keys of Repository Settings and the Pull dialog (they share the pull-mode and stash labels): English Re&base -> R&ebase, &Stash -> S&tash, Push &after -> Push after each &commit; every language pinned to unique keys in both dialogs, with fixes of meaning on the way (cs \"Find out when\", de \"remote devices\", nl \"save\" for stash, hu formal register, ro \"s-au divergent\")."
+      "Access keys of Repository Settings and the Pull dialog (they share the pull-mode and stash labels): English Re&base -> R&ebase, &Stash -> S&tash, Push &after -> Push after each &commit; every language pinned to unique keys in both dialogs, with fixes of meaning on the way (cs \"Find out when\", de \"remote devices\", nl \"save\" for stash, hu formal register, ro \"s-au divergent\").",
+      "Review round 5: IDS_SI_O_STARTNEW_ASK says \"a new store\" (not \"an empty store\": a newer copy an interrupted write left becomes the store) - the 8 translations pinned with the same change."
     ]
   }
 }

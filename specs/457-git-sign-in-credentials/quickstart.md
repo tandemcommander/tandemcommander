@@ -34,6 +34,7 @@ authentication. The password comes from a file, never from a command line.
 | Q10 | `-Row unreadable` (a damaged `credentials.dat`) | the page reports it; the file is unchanged; *Start a new store* renames it aside |
 | Q11 | path entry (`credential.useHttpPath`) | the Passwords page shows the path and deletes that entry only (`signin.ps1`) |
 | Q12 | a newer copy beside the store | the copy an interrupted write left becomes the store; the page shows its entry (`signin.ps1`) |
-| Q13 | `saltests` | the 457 checks pass (classifier, prompts, helpers, URL match, store format, helper value) |
-| Q14 | SSH passphrase / host key | NOT DRIVEN (no SSH server); owed to a person |
-| Q13 | a real keyboard in the dialog, the pointer over the failure view | NOT DRIVEN; owed to a person |
+| Q13 | an unreadable store with a newer copy | the store is kept byte for byte while the page is open; *Start a New Store* changes nothing until OK; at OK the store is set aside and the copy's entries become the store (`signin.ps1`) |
+| Q14 | `saltests` | the 457 checks pass (classifier, prompts, helpers, URL match, store format, helper value) |
+| Q15 | SSH passphrase / host key | NOT DRIVEN (no SSH server); owed to a person |
+| Q16 | a real keyboard in the dialog, the pointer over the failure view | NOT DRIVEN; owed to a person |

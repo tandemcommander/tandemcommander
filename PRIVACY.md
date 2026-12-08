@@ -186,7 +186,7 @@ computers too). While it changes the file, the plugin keeps a lock file next to 
 (`credentials.dat.lock`, removed when it is done) and writes the new content to a file named
 `credentials.dat.new-` and a random number, readable only by your account, which then replaces
 the store. When a write was interrupted before that, the newest such copy your account can read
-that is newer than the store (or any, when the store file is missing) becomes the store at the
+that is not older than the store (or any, when the store file is missing) becomes the store at the
 next use, so a later *Delete* also removes what it held; a copy older than the store is removed at
 the next change, and no other copy is ever deleted. A password the server
 refused is marked, not deleted. A store file the plugin

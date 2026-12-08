@@ -16,7 +16,7 @@
     Rows (quickstart.md): Q2 background, Q3 prompt, Q4 cancel, Q5 remember, Q6 refused,
     Q7 helpers (5 configurations), Q8 enter / remove through Git's helper, Q9 a foreign client
     on the channel, Q10 an unreadable store (with a readable-store control), Q11 an entry with a
-    path deleted on the Passwords page, Q12 a newer copy left beside the store; END fails when the program does not end. Q2 also saves
+    path deleted on the Passwords page, Q12 a newer copy left beside the store, Q13 an unreadable store with a newer copy; END fails when the program does not end. Q2 also saves
     a shot of the Git window's band (q2_band.png).
 #>
 param([Parameter(Mandatory = $true)][string]$Exe, [string]$ShotDir, [switch]$SkipBackground)
@@ -585,6 +585,45 @@ try {
         Row 'Q10' 'unreadable' (V ($controlClean -and $reports -and $h1 -eq $h0 -and $asideSame)) ("readable store: no report={5}; the page reports it={0}; file unchanged while open={1}; Start a new store asked: {2}; set aside with the same bytes={3}; store now: {4}" -f $reports, ($h1 -eq $h0), (Tail $cdesc 160), $asideSame, (Store-Desc), $controlClean)
         foreach ($a in $aside) { Remove-Item -LiteralPath $a.FullName -Force }
     }
+
+    # ---- Q13: an unreadable store with a newer readable copy beside it (refute-first round 5, N2) ----
+    # the store is never replaced while it does not read (it is kept as it is, PRIVACY.md); Start a
+    # New Store sets it aside and the copy's entries become the store
+    $junk = [byte[]](1..200 | ForEach-Object { Get-Random -Maximum 256 })
+    [IO.File]::WriteAllBytes($StoreFile, [byte[]]([Text.Encoding]::ASCII.GetBytes("TCGITCRED 1`r`n") + $junk))
+    [IO.File]::SetLastWriteTimeUtc($StoreFile, [DateTime]::UtcNow.AddMinutes(-10))
+    $h13 = (Get-Sha256 $StoreFile)
+    $copy13 = $StoreFile + '.new-0011223344556677'
+    Write-StoreFile $copy13 ("version=1`n`nprotocol=http`nhost=127.0.0.1:$Port`nusername=copyuser`nsecret=$Pw2`ncreated=133800000000000000`nlastused=133800000000000000`nrefused=0`n")
+    [IO.File]::SetLastWriteTimeUtc($copy13, [DateTime]::UtcNow.AddMinutes(-5))
+    $known = Get-Tops $id
+    Post-Cmd $frame (Cid 'CM_OPTIONS')
+    $o3 = Wait-NewWin $id $known 8
+    if ($o3 -eq [IntPtr]::Zero) { Row 'Q13' 'unreadable + copy' 'FAIL' 'no Options window' }
+    else {
+        Start-Sleep -Milliseconds 600
+        $rep13 = (AllText $o3) -like $unreadableText
+        $kept13 = (Test-Path -LiteralPath $StoreFile) -and (Get-Sha256 $StoreFile) -eq $h13 -and (Test-Path -LiteralPath $copy13)
+        [void](Show-PasswordsPage $o3)
+        $known2 = Get-Tops $id
+        Post-Cmd $o3 114
+        $c13 = Wait-NewWin $id $known2 6
+        if ($c13 -ne [IntPtr]::Zero) { Press $c13 1 }
+        Start-Sleep -Milliseconds 600
+        # (Start a New Store is done at OK - Cancel leaves the file as it is - so the page lists
+        # nothing until then; the copy's entries become the store at OK)
+        $q13Listed = $false
+        foreach ($c in [Drv098f]::Kids($o3)) { if ([Drv098f]::Cls($c) -eq 'ListBox') { $it = @([Tc449]::ListItems($c) | ForEach-Object { $_ }); if (($it -join "`n") -like "*copyuser*") { $q13Listed = $true } } }
+        $kept13b = (Get-Sha256 $StoreFile) -eq $h13
+        Press $o3 1
+        Start-Sleep -Milliseconds 1000
+        $aside13 = @(Get-ChildItem -LiteralPath $StoreDir -Filter 'credentials.dat.unreadable-*' -ErrorAction SilentlyContinue)
+        $asideOk = $aside13.Count -eq 1 -and (Get-Sha256 $aside13[0].FullName) -eq $h13
+        $store13 = Store-Desc
+        Row 'Q13' 'unreadable + copy' (V ($rep13 -and $kept13 -and $c13 -ne [IntPtr]::Zero -and -not $q13Listed -and $kept13b -and $asideOk -and $store13 -like '1 record*copyuser*secret=PW2*' -and -not (Test-Path -LiteralPath $copy13))) ("the page reports the unreadable store={0}; store and copy kept while open={1}; after Start a New Store, before OK: nothing listed and the file unchanged={2}; set aside with the same bytes={3}; store now: {4}; copy gone={5}" -f $rep13, $kept13, ((-not $q13Listed) -and $kept13b), $asideOk, $store13, (-not (Test-Path -LiteralPath $copy13)))
+        foreach ($a in $aside13) { Remove-Item -LiteralPath $a.FullName -Force }
+    }
+    Get-ChildItem -LiteralPath $StoreDir -Filter 'credentials.dat.new-*' -ErrorAction SilentlyContinue | Remove-Item -Force
     Close-Program $id
 }
 catch { Out ("PROBE ERROR: " + (Secretless $_.Exception.Message) + ' @ ' + $_.InvocationInfo.PositionMessage) }

@@ -28,7 +28,8 @@
   - The options page says why (a different user or computer: "can only be opened by the Windows
     user who stored them, on the same computer").
   - It offers *Start a new store*, which first renames the file to
-    `credentials.dat.unreadable-<yyyymmdd-hhmmss>` and then writes an empty store.
+    `credentials.dat.unreadable-<yyyymmdd-hhmmss>` and then starts a new store: empty, or the
+    newest readable copy an interrupted write left (`credentials.dat.new-*`) - refute-first round 5, N3.
   - Git operations use no entries meanwhile and fall back to asking.
 - **Secrets in memory** live in buffers wiped with `SecureZeroMemory` when they are dropped. Every
   plaintext buffer of DPAPI is wiped before `LocalFree`.
