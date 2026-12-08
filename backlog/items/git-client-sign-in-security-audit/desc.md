@@ -1,16 +1,16 @@
 ---
 title: Git Client security and stability audit of sign-in and password storage
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: git-client
 source: manual
 who: agent
 created: 2026-12-08
 updated: 2026-12-08
-verified: -
+verified: 2026-12-08 25a60858
 effort: L
-feature: -
+feature: 458
 related: []
 depends-on: []
 reason: -
@@ -61,3 +61,5 @@ rule.
 - 2026-12-08 — created (source manual)
 - 2026-12-08 — moved to Next position 1
 - 2026-12-08 — moved to Next #1 on the maintainer request in the session of 2026-12-08 (autonomous audit run)
+- 2026-12-08 — verified at 25a60858: audit by 8 reviewers at 25a60858: about 60 findings, several reproduced (empty SSH passwords, FAT recovery, pipe squat)
+- 2026-12-08 — run started, feature 458

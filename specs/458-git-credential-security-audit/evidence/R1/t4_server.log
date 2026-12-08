@@ -1,0 +1,16 @@
+PIPE=\\.\pipe\TandemGitClient-43316-0123456789abcdef0123456789abcdef
+[   1.2s] worker 1: client pid 8056, reading (10 s timeout)
+[   1.2s] worker 1: read a frame; sending ok=0
+[   1.2s] worker 1: write ok; FlushFileBuffers ...
+[   1.2s] worker 1: FlushFileBuffers returned
+[   3.7s] worker 2: client pid 9840, reading (10 s timeout)
+[   3.7s] worker 2: read a frame; sending ok=0
+[   3.7s] worker 2: write ok; FlushFileBuffers ...
+[   3.7s] worker 2: FlushFileBuffers returned
+[   3.9s] worker 3: client pid 46564, reading (10 s timeout)
+[   3.9s] worker 3: read a frame; sending ok=0
+[   3.9s] worker 3: write ok; FlushFileBuffers ...
+[   3.9s] worker 3: FlushFileBuffers returned
+[  12.0s] stop (like GcCredServerStop): SetEvent, wait accept 3 s, wait workers 3 s
+[  12.0s] accept: thread ends
+[  12.0s] RESULT: served 3 connections, 0 workers still running after stop

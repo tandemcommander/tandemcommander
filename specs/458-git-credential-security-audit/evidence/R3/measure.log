@@ -1,0 +1,129 @@
+######## credential fill url=https://example.com:443/x.git
+== helper get
+protocol=https
+host=example.com:443
+== askpass [Username for 'https://example.com:443': ]
+== askpass [Password for 'https://testuser@example.com:443': ]
+######## credential fill url=http://example.com:80/x.git
+== helper get
+protocol=http
+host=example.com:80
+== askpass [Username for 'http://example.com:80': ]
+== askpass [Password for 'http://testuser@example.com:80': ]
+######## credential fill url=https://User%40Corp.com@Example.COM/Org/x.git
+== helper get
+protocol=https
+host=Example.COM
+username=User@Corp.com
+== askpass [Password for 'https://User%40Corp.com@Example.COM': ]
+######## credential fill url=https://git%68ub.com/a%20b/
+== helper get
+protocol=https
+host=github.com
+== askpass [Username for 'https://github.com': ]
+== askpass [Password for 'https://testuser@github.com': ]
+######## credential fill url=https://[fe80::1%25eth0]:8443/x
+== helper get
+protocol=https
+host=[fe80::1%eth0]:8443
+== askpass [Username for 'https://[fe80::1%25eth0]:8443': ]
+== askpass [Password for 'https://testuser@[fe80::1%25eth0]:8443': ]
+######## credential fill url=https://example.com./x
+== helper get
+protocol=https
+host=example.com.
+== askpass [Username for 'https://example.com.': ]
+== askpass [Password for 'https://testuser@example.com.': ]
+######## credential fill url=https://a@b@example.com/x
+== helper get
+protocol=https
+host=b@example.com
+username=a
+== askpass [Password for 'https://a@b%40example.com': ]
+######## ls-remote http://127.0.0.1:18632/x.git
+== helper get
+capability[]=authtype
+capability[]=state
+protocol=http
+host=localhost:18631
+== askpass [Username for 'http://localhost:18631': ]
+== askpass [Password for 'http://testuser@localhost:18631': ]
+== helper erase
+protocol=http
+host=localhost:18631
+username=testuser
+password=testpw
+wwwauth[]=Basic realm="r3"
+fatal: Authentication failed for 'http://localhost:18631/x.git/'
+######## ls-remote http://127.0.0.1:18633/x.git
+== helper get
+capability[]=authtype
+capability[]=state
+protocol=http
+host=127.0.0.1:18633
+wwwauth[]=Basic realm="r3"
+== askpass [Username for 'http://127.0.0.1:18633': ]
+== askpass [Password for 'http://testuser@127.0.0.1:18633': ]
+== helper erase
+protocol=http
+host=127.0.0.1:18633
+username=testuser
+password=testpw
+wwwauth[]=Basic realm="r3"
+fatal: Authentication failed for 'http://127.0.0.1:18633/x.git/'
+######## ls-remote http://User%40Corp.com@127.0.0.1:18631/x.git
+== helper get
+capability[]=authtype
+capability[]=state
+protocol=http
+host=127.0.0.1:18631
+username=User@Corp.com
+wwwauth[]=Basic realm="r3"
+== askpass [Password for 'http://User%40Corp.com@127.0.0.1:18631': ]
+== helper erase
+protocol=http
+host=127.0.0.1:18631
+username=User@Corp.com
+password=testpw
+wwwauth[]=Basic realm="r3"
+fatal: Authentication failed for 'http://127.0.0.1:18631/x.git/'
+######## ls-remote http://LOCALHOST:18631/x.git
+== helper get
+capability[]=authtype
+capability[]=state
+protocol=http
+host=LOCALHOST:18631
+wwwauth[]=Basic realm="r3"
+== askpass [Username for 'http://LOCALHOST:18631': ]
+== askpass [Password for 'http://testuser@LOCALHOST:18631': ]
+== helper erase
+protocol=http
+host=LOCALHOST:18631
+username=testuser
+password=testpw
+wwwauth[]=Basic realm="r3"
+fatal: Authentication failed for 'http://LOCALHOST:18631/x.git/'
+######## ls-remote http://127.0.0.1:18634/x.git
+== helper get
+capability[]=authtype
+capability[]=state
+protocol=http
+host=127.0.0.1:18634
+wwwauth[]=Basic realm="r3"
+== askpass [Username for 'http://127.0.0.1:18634': ]
+== askpass [Password for 'http://testuser@127.0.0.1:18634': ]
+fatal: unable to access 'http://127.0.0.1:18634/x.git/': The requested URL returned error: 403
+------ server log
+18632 GET host=127.0.0.1:18632 /x.git/info/refs?service=git-upload-pack auth=-
+18631 GET host=localhost:18631 /x.git/info/refs?service=git-upload-pack auth=-
+18631 GET host=localhost:18631 /x.git/info/refs?service=git-upload-pack auth=testuser(pwlen=6,pw=testpw)
+18633 GET host=127.0.0.1:18633 /x.git/info/refs?service=git-upload-pack auth=-
+18633 GET host=127.0.0.1:18633 /x.git/info/refs?service=git-upload-pack auth=testuser(pwlen=6,pw=testpw)
+18631 GET host=localhost:18631 /x.git/info/refs?service=git-upload-pack auth=-
+18631 GET host=127.0.0.1:18631 /x.git/info/refs?service=git-upload-pack auth=-
+18631 GET host=127.0.0.1:18631 /x.git/info/refs?service=git-upload-pack auth=User@Corp.com(pwlen=0,pw=)
+18631 GET host=127.0.0.1:18631 /x.git/info/refs?service=git-upload-pack auth=User@Corp.com(pwlen=6,pw=testpw)
+18631 GET host=LOCALHOST:18631 /x.git/info/refs?service=git-upload-pack auth=-
+18631 GET host=LOCALHOST:18631 /x.git/info/refs?service=git-upload-pack auth=testuser(pwlen=6,pw=testpw)
+18634 GET host=127.0.0.1:18634 /x.git/info/refs?service=git-upload-pack auth=-
+18634 GET host=127.0.0.1:18634 /x.git/info/refs?service=git-upload-pack auth=testuser(pwlen=6,pw=testpw)

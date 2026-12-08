@@ -1,0 +1,9 @@
+scanner: 2526 opens
+stress A: 104 failed updates (11 of them naming a left copy)
+stress B: 113 failed updates (19 of them naming a left copy)
+stress C: 78 failed updates (13 of them naming a left copy)
+verify: state 1, 433 records (expected at least 720)
+      file: credentials.dat
+      file: credentials.dat~RF31063025.TMP
+verify: 425 adds reported successful, 0 of them missing from the store
+failed updates 0 ; verify exit  (0 = every successful add is in the store)

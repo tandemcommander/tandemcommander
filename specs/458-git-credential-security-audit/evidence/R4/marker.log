@@ -1,0 +1,11 @@
+=== untrusted-fetch
+RAN C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\ours\ours-askpass.exe "Username for 'http://127.0.0.1:18741': " | cwd=C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\t1\repo |
+=== untrusted-lsremote
+RAN C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\ours\ours-askpass.exe "Username for 'http://127.0.0.1:18741': " | cwd=C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\t1\repo |
+=== untrusted-fill-noinput
+=== trusted-fetch-control
+RAN C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\mark.exe USER-GLOBAL-HELPER get | cwd=C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\t1\repo |
+RAN C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\mark.exe REPO-HELPER get | cwd=C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\t1\repo |
+RAN C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\mark.exe REPO-URL-HELPER get | cwd=C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\t1\repo |
+RAN C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\mark.exe REPO-INCLUDED-HELPER get | cwd=C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\t1\repo |
+RAN C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\ours\ours-askpass.exe "Username for 'http://127.0.0.1:18741': " | cwd=C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R4\t1\repo |

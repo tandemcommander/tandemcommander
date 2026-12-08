@@ -1,0 +1,1 @@
+stress A: 86 failed updates (8 of them naming a left copy)

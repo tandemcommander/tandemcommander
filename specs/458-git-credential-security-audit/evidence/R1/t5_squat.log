@@ -1,0 +1,3 @@
+[   0.0s] squatlisten: pid 41000 listening
+[   0.7s] squatlisten: client connected=1; reading what it sends
+[   0.7s] squatlisten: read ok, 20 bytes: "token=00|op=get|" (its own GetNamedPipeServerProcessId = 4620, client pid 17088)

@@ -1,0 +1,11 @@
+AUTH None /x.git/info/refs?service=git-upload-pack
+AUTH 'Basic YWxpY2U6U2VrcjN0UHc=' /x.git/info/refs?service=git-upload-pack
+AUTH None /x.git/info/refs?service=git-upload-pack
+AUTH 'Basic YWxpY2U6U2VrcjN0UHc=' /x.git/info/refs?service=git-upload-pack
+AUTH 'Bearer TOKXYZ123' /x.git/info/refs?service=git-upload-pack
+AUTH None /x.git/info/refs?service=git-upload-pack
+AUTH 'Basic Z2hwX1RPS0VOQUFBQTo=' /x.git/info/refs?service=git-upload-pack
+AUTH None /x.git/info/refs?service=git-upload-pack
+AUTH 'Basic YWxpY2U6U2VrcjN0UHc=' /x.git/info/refs?service=git-upload-pack
+AUTH None /x.git/info/refs?service=git-upload-pack
+AUTH 'Basic YWxpY2U6U2VrcjN0UHc=' /x.git/info/refs?service=git-upload-pack

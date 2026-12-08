@@ -1,0 +1,3 @@
+[   0.0s] lowil: started pid 43984 at Low IL
+[   0.0s] stall: connected (r); sending nothing, reading nothing for 50 s
+[  50.0s] stall: closed

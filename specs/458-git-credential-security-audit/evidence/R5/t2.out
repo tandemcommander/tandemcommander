@@ -1,0 +1,205 @@
+== (a) checkout other in the partial clone (as the plug-in: gccWrite, no session)
+Permission denied, please try again.
+Permission denied, please try again.
+alice@127.0.0.1: Permission denied (password,keyboard-interactive,publickey).
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+fatal: could not fetch 96e3e83c65f230a4c18c0d59ac0c4e0005cebf42 from promisor remote
+exit=128
+-- server log:
+1796711647.365 c3 connect ('127.0.0.1', 60878)
+1796711647.377 c3 none user='alice'
+1796711647.378 c3 kbd-int start user='alice'
+1796711647.410 c3 KBD-INT responses=['']
+1796711647.410 c3 kbd-int start user='alice'
+1796711647.442 c3 KBD-INT responses=['']
+1796711647.442 c3 kbd-int start user='alice'
+1796711647.474 c3 KBD-INT responses=['']
+1796711647.505 c3 PASSWORD user='alice' password=''
+1796711647.536 c3 PASSWORD user='alice' password=''
+1796711647.568 c3 PASSWORD user='alice' password=''
+1796711647.568 c3 channel=None
+1796711647.569 c3 closed
+== (b) reset --hard in the LFS clone (smudge of big.bin, objects not local)
+Filtering content: 100% (1/1)Downloading big.bin (2.0 KB)
+Permission denied, please try again.
+Permission denied, please try again.
+alice@127.0.0.1: Permission denied (password,keyboard-interactive,publickey).: exit status 255
+
+Errors logged to 'C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R5\t2\lc\.git\lfs\logs\20261208T073413.7937651.log'.
+Use `git lfs logs last` to view the log.
+error: external filter 'git-lfs filter-process' failed
+fatal: big.bin: smudge filter lfs failed
+exit=128
+-- server log:
+1796711650.716 c4 connect ('127.0.0.1', 60879)
+1796711650.728 c4 none user='alice'
+1796711650.729 c4 kbd-int start user='alice'
+1796711650.756 c4 KBD-INT responses=['']
+1796711650.757 c4 kbd-int start user='alice'
+1796711650.787 c4 KBD-INT responses=['']
+1796711650.787 c4 kbd-int start user='alice'
+1796711650.818 c4 KBD-INT responses=['']
+1796711650.850 c4 PASSWORD user='alice' password=''
+1796711650.881 c4 PASSWORD user='alice' password=''
+1796711650.912 c4 PASSWORD user='alice' password=''
+1796711650.913 c4 channel=None
+1796711650.913 c4 closed
+1796711650.941 c5 connect ('127.0.0.1', 60880)
+1796711650.952 c5 none user='alice'
+1796711650.953 c5 kbd-int start user='alice'
+1796711650.975 c5 KBD-INT responses=['']
+1796711650.975 c5 kbd-int start user='alice'
+1796711651.006 c5 KBD-INT responses=['']
+1796711651.007 c5 kbd-int start user='alice'
+1796711651.038 c5 KBD-INT responses=['']
+1796711651.069 c5 PASSWORD user='alice' password=''
+1796711651.147 c5 PASSWORD user='alice' password=''
+1796711651.178 c5 PASSWORD user='alice' password=''
+1796711651.179 c5 channel=None
+1796711651.179 c5 closed
+1796711651.204 c6 connect ('127.0.0.1', 60881)
+1796711651.216 c6 none user='alice'
+1796711651.217 c6 kbd-int start user='alice'
+1796711651.239 c6 KBD-INT responses=['']
+1796711651.240 c6 kbd-int start user='alice'
+1796711651.271 c6 KBD-INT responses=['']
+1796711651.272 c6 kbd-int start user='alice'
+1796711651.302 c6 KBD-INT responses=['']
+1796711651.333 c6 PASSWORD user='alice' password=''
+1796711651.365 c6 PASSWORD user='alice' password=''
+1796711651.396 c6 PASSWORD user='alice' password=''
+1796711651.397 c6 channel=None
+1796711651.397 c6 closed
+1796711651.423 c7 connect ('127.0.0.1', 60882)
+1796711651.435 c7 none user='alice'
+1796711651.436 c7 kbd-int start user='alice'
+1796711651.459 c7 KBD-INT responses=['']
+1796711651.459 c7 kbd-int start user='alice'
+1796711651.490 c7 KBD-INT responses=['']
+1796711651.491 c7 kbd-int start user='alice'
+1796711651.522 c7 KBD-INT responses=['']
+1796711651.553 c7 PASSWORD user='alice' password=''
+1796711651.585 c7 PASSWORD user='alice' password=''
+1796711651.616 c7 PASSWORD user='alice' password=''
+1796711651.617 c7 channel=None
+1796711651.617 c7 closed
+1796711651.640 c8 connect ('127.0.0.1', 60883)
+1796711651.652 c8 none user='alice'
+1796711651.653 c8 kbd-int start user='alice'
+1796711651.678 c8 KBD-INT responses=['']
+1796711651.679 c8 kbd-int start user='alice'
+1796711651.709 c8 KBD-INT responses=['']
+1796711651.710 c8 kbd-int start user='alice'
+1796711651.740 c8 KBD-INT responses=['']
+1796711651.771 c8 PASSWORD user='alice' password=''
+1796711651.803 c8 PASSWORD user='alice' password=''
+1796711651.835 c8 PASSWORD user='alice' password=''
+1796711651.835 c8 channel=None
+1796711651.836 c8 closed
+1796711651.859 c9 connect ('127.0.0.1', 60885)
+1796711651.871 c9 none user='alice'
+1796711651.872 c9 kbd-int start user='alice'
+1796711651.959 c9 KBD-INT responses=['']
+1796711651.959 c9 kbd-int start user='alice'
+1796711651.990 c9 KBD-INT responses=['']
+1796711651.990 c9 kbd-int start user='alice'
+1796711652.021 c9 KBD-INT responses=['']
+1796711652.053 c9 PASSWORD user='alice' password=''
+1796711652.084 c9 PASSWORD user='alice' password=''
+1796711652.114 c9 PASSWORD user='alice' password=''
+1796711652.115 c9 channel=None
+1796711652.115 c9 closed
+1796711652.138 c10 connect ('127.0.0.1', 60886)
+1796711652.150 c10 none user='alice'
+1796711652.151 c10 kbd-int start user='alice'
+1796711652.176 c10 KBD-INT responses=['']
+1796711652.177 c10 kbd-int start user='alice'
+1796711652.207 c10 KBD-INT responses=['']
+1796711652.207 c10 kbd-int start user='alice'
+1796711652.238 c10 KBD-INT responses=['']
+1796711652.270 c10 PASSWORD user='alice' password=''
+1796711652.301 c10 PASSWORD user='alice' password=''
+1796711652.333 c10 PASSWORD user='alice' password=''
+1796711652.334 c10 channel=None
+1796711652.334 c10 closed
+1796711652.359 c11 connect ('127.0.0.1', 60887)
+1796711652.370 c11 none user='alice'
+1796711652.372 c11 kbd-int start user='alice'
+1796711652.396 c11 KBD-INT responses=['']
+1796711652.396 c11 kbd-int start user='alice'
+1796711652.429 c11 KBD-INT responses=['']
+1796711652.429 c11 kbd-int start user='alice'
+1796711652.460 c11 KBD-INT responses=['']
+1796711652.492 c11 PASSWORD user='alice' password=''
+1796711652.523 c11 PASSWORD user='alice' password=''
+1796711652.554 c11 PASSWORD user='alice' password=''
+1796711652.554 c11 channel=None
+1796711652.555 c11 closed
+1796711652.578 c12 connect ('127.0.0.1', 60888)
+1796711652.589 c12 none user='alice'
+1796711652.591 c12 kbd-int start user='alice'
+1796711652.616 c12 KBD-INT responses=['']
+1796711652.616 c12 kbd-int start user='alice'
+1796711652.694 c12 KBD-INT responses=['']
+1796711652.695 c12 kbd-int start user='alice'
+1796711652.725 c12 KBD-INT responses=['']
+1796711652.757 c12 PASSWORD user='alice' password=''
+1796711652.788 c12 PASSWORD user='alice' password=''
+1796711652.819 c12 PASSWORD user='alice' password=''
+1796711652.820 c12 channel=None
+1796711652.821 c12 closed
+1796711652.844 c13 connect ('127.0.0.1', 60889)
+1796711652.855 c13 none user='alice'
+1796711652.856 c13 kbd-int start user='alice'
+1796711652.881 c13 KBD-INT responses=['']
+1796711652.881 c13 kbd-int start user='alice'
+1796711652.913 c13 KBD-INT responses=['']
+1796711652.913 c13 kbd-int start user='alice'
+1796711652.944 c13 KBD-INT responses=['']
+1796711652.975 c13 PASSWORD user='alice' password=''
+1796711653.006 c13 PASSWORD user='alice' password=''
+1796711653.037 c13 PASSWORD user='alice' password=''
+1796711653.038 c13 channel=None
+1796711653.038 c13 closed
+1796711653.061 c14 connect ('127.0.0.1', 60891)
+1796711653.072 c14 none user='alice'
+1796711653.074 c14 kbd-int start user='alice'
+1796711653.099 c14 KBD-INT responses=['']
+1796711653.100 c14 kbd-int start user='alice'
+1796711653.131 c14 KBD-INT responses=['']
+1796711653.131 c14 kbd-int start user='alice'
+1796711653.164 c14 KBD-INT responses=['']
+1796711653.195 c14 PASSWORD user='alice' password=''
+1796711653.274 c14 PASSWORD user='alice' password=''
+1796711653.305 c14 PASSWORD user='alice' password=''
+1796711653.305 c14 channel=None
+1796711653.306 c14 closed
+1796711653.329 c15 connect ('127.0.0.1', 60892)
+1796711653.341 c15 none user='alice'
+1796711653.342 c15 kbd-int start user='alice'
+1796711653.368 c15 KBD-INT responses=['']
+1796711653.368 c15 kbd-int start user='alice'
+1796711653.400 c15 KBD-INT responses=['']
+1796711653.400 c15 kbd-int start user='alice'
+1796711653.431 c15 KBD-INT responses=['']
+1796711653.462 c15 PASSWORD user='alice' password=''
+1796711653.493 c15 PASSWORD user='alice' password=''
+1796711653.525 c15 PASSWORD user='alice' password=''
+1796711653.525 c15 channel=None
+1796711653.526 c15 closed
+1796711653.549 c16 connect ('127.0.0.1', 60893)
+1796711653.561 c16 none user='alice'
+1796711653.562 c16 kbd-int start user='alice'
+1796711653.587 c16 KBD-INT responses=['']
+1796711653.587 c16 kbd-int start user='alice'
+1796711653.619 c16 KBD-INT responses=['']
+1796711653.619 c16 kbd-int start user='alice'
+1796711653.650 c16 KBD-INT responses=['']
+1796711653.682 c16 PASSWORD user='alice' password=''
+1796711653.760 c16 PASSWORD user='alice' password=''
+1796711653.791 c16 PASSWORD user='alice' password=''
+1796711653.792 c16 channel=None
+1796711653.792 c16 closed
