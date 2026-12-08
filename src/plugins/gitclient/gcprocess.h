@@ -138,6 +138,9 @@ struct CGcSignInOutcome
     // 458 (decisions Q5): a refused SSH question of a write step whose asking ssh could not be found
     // and ended (no verified ssh above the askpass): it was answered "no" only
     bool SshLeft = false;
+    // 458 (R2-5): a password to remember or a refused mark could not be stored in the Git Client's
+    // store - the reason ("" = nothing lost); the run's outcome says "not remembered"
+    std::wstring NotRemembered;
 };
 
 struct CGcResult

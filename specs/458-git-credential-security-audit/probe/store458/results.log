@@ -1,0 +1,223 @@
+# probe/store458 results (G3). Before = a8916bd1, after = the working tree of the G3 commit.
+# (system messages are the Czech Windows texts; non-ASCII letters shown as '?': a sharing violation / access denied)
+
+## store458.exe before
+S0 GcOwnedHere on a real file system without security (CDFS image) and on NTFS
+      H:\: file system CDFS, flags 0x01080005, FILE_PERSISTENT_ACLS 0
+      NTFS store -> 1 ; H:\credentials.dat.new-0011223344556677 -> 0
+  [ok  ] an own file on NTFS is owned here
+  [FAIL] a file on a volume without persistent ACLs (CDFS) is accepted - DPAPI decides
+      (control skipped: setting the owner Everyone needs a privilege, error 1307)
+S1 NTFS: store missing, a left copy {a,b} (srrLeftAtTemp) - recovered
+      read: ok:a,b,
+  [ok  ] the copy became the store
+S2 FAT stand-in: store missing, a left copy {a,b} - recovered like S1
+      read: missing:
+  [FAIL] the copy became the store
+      after two remembered passwords: ok:c,d, ; copy on disk: 0
+      file: credentials.dat
+  [FAIL] a and b still stored
+S3 FAT stand-in: store {a} older than a left copy {a,b} (a crash between the copy and the replace)
+      read: ok:a,
+  [FAIL] the newer copy is the store (as on NTFS)
+      after two writes: ok:a,c,d, ; copy on disk: 0
+  [FAIL] b survives
+S4 NTFS: a newer copy this account cannot decrypt (another DPAPI key) and two writes
+      read: ok:a, (the copy is skipped as not this account's)
+      after two writes: copy on disk: 0
+  [FAIL] an unreadable copy is kept, unchanged
+      a readable copy older than the store after a write: on disk 0
+  [ok  ] a readable superseded copy is removed (control)
+S5 NTFS: a lock file nobody but SYSTEM may open (another account's, in a shared portable folder)
+      (<LOCK busy>)
+      read: UNREADABLE: after 10015 ms
+      update failed: <LOCK busy>
+      update: 0 after 10000 ms (<LOCK busy>)
+  [FAIL] a read does not wait for a lock file that is not held by anybody
+  [FAIL] an update fails at once with the system's reason
+S5b NTFS: a lock held by another copy for 300 ms is waited for (control)
+      update: 1 after 328 ms
+  [ok  ] a held lock is waited for and the update then succeeds
+S6 NTFS: a store above the 16 MiB read limit
+      write 1 (), read state 2, files 1
+  [FAIL] the write is refused before anything is written
+S7 NTFS (R2-8 a): a replace that left the new content at its temporary file
+      update failed: Proces nem? p??stup k souboru, nebo? jej pr?v? vyu??v? jin? proces (C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\impl\G3\before\st\Git Client\credentials.dat.new-6a06d39e50cbf8aa)
+      update: 0 (Proces nem? p??stup k souboru, nebo? jej pr?v? vyu??v? jin? proces (C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\impl\G3\before\st\Git Client\credentials.dat.new-6a06d39e50cbf8aa))
+      next read: ok:a,b,
+  [ok  ] the next read takes the left copy (the content landed)
+  [FAIL] the update is reported as done (no false failure)
+S8 NTFS (R2-8 b): ~RF*.TMP files ReplaceFileW left beside the store
+      after the writes: rf1 older 1, rf2 newer 1, directory 1
+  [FAIL] an ~RF file older than the store read before the write is removed
+  [ok  ] an ~RF file newer than that store is kept
+  [ok  ] a directory of that name is never removed
+S9 (R3-7): the refused warning for an entry with a path (credential.useHttpPath)
+      HEAD's lookup: refused 0
+  [FAIL] the question shows the refused warning
+S10 (met on the way): the store lookup of a request without a user (host case, default port)
+      GitHub.com -> -1 ; example.com:443 -> -1
+  [FAIL] a request for GitHub.com finds the GitHub.com entry (Git keeps the host's case)
+  [FAIL] a request for example.com:443 finds the example.com entry (R3-1's default port)
+S11 (R2-5): the store's state at question time
+      HEAD: the question reads the store only for the refused mark; an unreadable store is not told apart
+  [FAIL] the question knows the store is unreadable (no Remember box)
+A  (R2-2) portable edition: the store's name and the one-time adoption of the SID-only file
+      A1 old made 1; then: path=credentials-S-1-5-21-2934764448-1324481543-3308592849-1001.dat users=ok:old,; old still there 1
+  [FAIL] A1 the store's name carries the computer part
+  [FAIL] A1 the SID-only file that decrypts here is adopted (moved)
+  [ok  ] A1 the next start reads the adopted store
+      A2 path=credentials-S-1-5-21-2934764448-1324481543-3308592849-1001.dat users=UNREADABLE:; old unchanged 1
+  [ok  ] A2 the old file is untouched
+  [FAIL] A2 this computer starts its own store (the old one is not read as its)
+      A3 users=ok:old,old,old,; old unchanged 0
+  [FAIL] A3 the old file is untouched when the new one exists
+  [FAIL] A3 this computer's store is the one used
+      A4 path=credentials-S-1-5-21-2934764448-1324481543-3308592849-1001.dat
+  [ok  ] A4 no MachineGuid: the SID-only name
+      A5 users=ok:old,; old there 1, its copy there 0
+  [ok  ] A5 the old store's left copy is recovered and adopted
+      A6 this computer credentials-S-1-5-21-2934764448-1324481543-3308592849-1001.dat, another credentials-S-1-5-21-2934764448-1324481543-3308592849-1001.dat (users there ok:old,)
+  [FAIL] A6 another computer of the same account uses another file
+
+21 FAIL
+
+## store458.exe after
+S0 GcOwnedHere on a real file system without security (CDFS image) and on NTFS
+      H:\: file system CDFS, flags 0x01080005, FILE_PERSISTENT_ACLS 0
+      NTFS store -> 1 ; H:\credentials.dat.new-0011223344556677 -> 1
+  [ok  ] an own file on NTFS is owned here
+  [ok  ] a file on a volume without persistent ACLs (CDFS) is accepted - DPAPI decides
+      (control skipped: setting the owner Everyone needs a privilege, error 1307)
+S1 NTFS: store missing, a left copy {a,b} (srrLeftAtTemp) - recovered
+      read: ok:a,b,
+  [ok  ] the copy became the store
+S2 FAT stand-in: store missing, a left copy {a,b} - recovered like S1
+      read: ok:a,b,
+  [ok  ] the copy became the store
+      after two remembered passwords: ok:a,b,c,d, ; copy on disk: 0
+      file: credentials.dat
+  [ok  ] a and b still stored
+S3 FAT stand-in: store {a} older than a left copy {a,b} (a crash between the copy and the replace)
+      read: ok:a,b,
+  [ok  ] the newer copy is the store (as on NTFS)
+      after two writes: ok:a,b,c,d, ; copy on disk: 0
+  [ok  ] b survives
+S4 NTFS: a newer copy this account cannot decrypt (another DPAPI key) and two writes
+      read: ok:a, (the copy is skipped as not this account's)
+      after two writes: copy on disk: 1
+  [ok  ] an unreadable copy is kept, unchanged
+      a readable copy older than the store after a write: on disk 0
+  [ok  ] a readable superseded copy is removed (control)
+S5 NTFS: a lock file nobody but SYSTEM may open (another account's, in a shared portable folder)
+      read: ok:a, after 15 ms
+      update failed: P??stup byl odep?en (C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\impl\G3\after\st\Git Client\credentials.dat.lock)
+      update: 0 after 0 ms (P??stup byl odep?en (C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\impl\G3\after\st\Git Client\credentials.dat.lock))
+  [ok  ] a read does not wait for a lock file that is not held by anybody
+  [ok  ] an update fails at once with the system's reason
+S5b NTFS: a lock held by another copy for 300 ms is waited for (control)
+      update: 1 after 329 ms
+  [ok  ] a held lock is waited for and the update then succeeds
+S6 NTFS: a store above the 16 MiB read limit
+      write 0 (<TOOBIG>), read state 0, files 0
+  [ok  ] the write is refused before anything is written
+S7 NTFS (R2-8 a): a replace that left the new content at its temporary file
+      update: 1 ()
+      next read: ok:a,b,
+  [ok  ] the next read takes the left copy (the content landed)
+  [ok  ] the update is reported as done (no false failure)
+S8 NTFS (R2-8 b): ~RF*.TMP files ReplaceFileW left beside the store
+      after the writes: rf1 older 0, rf2 newer 1, directory 1
+  [ok  ] an ~RF file older than the store read before the write is removed
+  [ok  ] an ~RF file newer than that store is kept
+  [ok  ] a directory of that name is never removed
+S9 (R3-7): the refused warning for an entry with a path (credential.useHttpPath)
+      GcStoreQuestion: state 1 refused 1
+  [ok  ] the question shows the refused warning
+S10 (met on the way): the store lookup of a request without a user (host case, default port)
+      GitHub.com -> 0 ; example.com:443 -> 1
+  [ok  ] a request for GitHub.com finds the GitHub.com entry (Git keeps the host's case)
+  [ok  ] a request for example.com:443 finds the example.com entry (R3-1's default port)
+S11 (R2-5): the store's state at question time
+      GcStoreQuestion: unreadable 1 (<DECRYPT>)
+  [ok  ] the question knows the store is unreadable (no Remember box)
+A  (R2-2) portable edition: the store's name and the one-time adoption of the SID-only file
+      A1 old made 1; then: path=credentials-S-1-5-21-2934764448-1324481543-3308592849-1001-5b66807939868e92.dat users=ok:old,; old still there 0
+  [ok  ] A1 the store's name carries the computer part
+  [ok  ] A1 the SID-only file that decrypts here is adopted (moved)
+  [ok  ] A1 the next start reads the adopted store
+      A2 path=credentials-S-1-5-21-2934764448-1324481543-3308592849-1001-5b66807939868e92.dat users=missing:; old unchanged 1
+  [ok  ] A2 the old file is untouched
+  [ok  ] A2 this computer starts its own store (the old one is not read as its)
+      A3 users=ok:old,old,; old unchanged 1
+  [ok  ] A3 the old file is untouched when the new one exists
+  [ok  ] A3 this computer's store is the one used
+      A4 path=credentials-S-1-5-21-2934764448-1324481543-3308592849-1001.dat
+  [ok  ] A4 no MachineGuid: the SID-only name
+      A5 users=ok:old,; old there 0, its copy there 0
+  [ok  ] A5 the old store's left copy is recovered and adopted
+      A6 this computer credentials-S-1-5-21-2934764448-1324481543-3308592849-1001-5b66807939868e92.dat, another credentials-S-1-5-21-2934764448-1324481543-3308592849-1001-a16faf6cae3e5400.dat (users there missing:)
+  [ok  ] A6 another computer of the same account uses another file
+
+0 FAIL
+
+## stress458.ps1 -Scanner before
+scanner: 2515 opens
+stress A: 74 failed updates (2 of them naming a left copy)
+stress B: 61 failed updates (8 of them naming a left copy)
+stress C: 102 failed updates (3 of them naming a left copy)
+verify: final write 1, state 1, 490 records
+      file: credentials.dat~RF31622383.TMP
+verify: 483 adds reported successful, 0 of them missing; 237 reported failed, 6 of them in the store (false failures); litter: 1 ~RF*.TMP, 0 .new-*
+verify exit  (0 = nothing lost, no false failure, no litter)
+
+## stress458.ps1 -Scanner after R2-8 (a)+(b) only (reasons recorded)
+scanner: 2443 opens
+stress A: 111 failed updates (4 of them naming a left copy)
+stress B: 142 failed updates (25 of them naming a left copy)
+stress C: 123 failed updates (6 of them naming a left copy)
+verify: final write 1, state 1, 359 records
+      false failure At0n51: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure At3n51: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Bt0n31: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Bt1n7: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Bt3n33: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Bt2n31: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Bt2n40: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Bt3n53: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Ct0n10: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Ct3n58: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Ct1n2: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Ct1n27: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Ct0n36: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+      false failure Ct1n57: Proces nem? p?t?stup k souboru, nebo? jej pr?v?> vyu?v? jin? proces
+verify: 344 adds reported successful, 0 of them missing; 376 reported failed, 14 of them in the store (false failures); litter: 0 ~RF*.TMP, 0 .new-*
+verify exit  (0 = nothing lost, no false failure, no litter)
+
+## stress458.ps1 -Scanner after (final)
+scanner: 2390 opens
+stress A: 4 failed updates (0 of them naming a left copy)
+stress B: 5 failed updates (0 of them naming a left copy)
+stress C: 3 failed updates (0 of them naming a left copy)
+verify: final write 1, state 1, 709 records
+verify: 708 adds reported successful, 0 of them missing; 12 reported failed, 0 of them in the store (false failures); litter: 0 ~RF*.TMP, 0 .new-*
+verify exit  (0 = nothing lost, no false failure, no litter)
+
+## edits.cmd (TestGitApplyEdits458 rows, R6 heap shapes T2 / T8)
+--- before
+  FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc:363  recs[0].Created == 100 && recs[0].LastUsed == 101 && recs[0].Refused
+  FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc:364  recs[0].Extra.size() == 1 && recs[0].Extra[0] == "token2=later-bob"
+  FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc:380  !SalGitCredApplyEdits(recs, ed, 999)
+  FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc:381  recs[0].Host == "h.example" && recs[0].Refused
+  FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc:391  recs[(size_t)a].Created == 2 && recs[(size_t)b].Created == 1
+  FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc:406  b >= 0 && recs[(size_t)b].Secret == "sa" && recs[(size_t)b].Created == 1
+  FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc:425  k.Secret.empty() && k.Extra.empty() && k.Created == 0 && !k.Refused
+rows: 21 checks, 7 failed
+T2 delete one of two entries: freed blocks holding the other secret: 1
+T8 lookup key of a record: freed blocks holding the Extra line's secret: 1
+heap rows failed: 2
+--- after
+rows: 21 checks, 0 failed
+T2 delete one of two entries: freed blocks holding the other secret: 0
+T8 lookup key of a record: freed blocks holding the Extra line's secret: 0
+heap rows failed: 0

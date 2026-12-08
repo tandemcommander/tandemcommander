@@ -1715,6 +1715,131 @@ inline int SalGitCredFind(const std::vector<CSalGitCredRecord>& recs, const std:
     return -1;
 }
 
+// a record that names an entry and holds nothing else - no secret, no Extra line (which may hold
+// one): a key for finding the entry again under the store's lock (458, R6-4)
+inline CSalGitCredRecord SalGitCredKeyOf(const CSalGitCredRecord& e)
+{
+    CSalGitCredRecord k;
+    k.Protocol = e.Protocol;
+    k.Host = e.Host;
+    k.Path = e.Path;
+    k.User = e.User;
+    return k;
+}
+
+// one entry of the Options Passwords page (458, R2-6): its key when the page read it ('Original'),
+// its key as edited, and a secret typed for it ('NewSecret'). The page's own entry type has these
+// members by the same names (SalGitCredApplyEdits is a template)
+struct CSalGitCredEdit
+{
+    bool Original = false, Deleted = false, NewSecret = false;
+    std::string OProtocol, OHost, OPath, OUser;
+    std::string Protocol, Host, Path, User;
+    std::string Secret;
+};
+
+// applies the page's edits onto the store as it is now (another copy may have changed it since the
+// page read it; 458, R2-6). An edited entry is changed in place: its Created, LastUsed and Extra
+// lines stay, and its refused mark is cleared only by a new secret. A deleted entry goes; a new one
+// is added (or gives its secret to the entry of its key). One entry per key: another entry at an
+// edited entry's new key is replaced by it. Every erase wipes (SalGitCredEraseWiped, R6-3); an
+// entry no longer in the store keeps nothing unless a new secret was typed for it. 'now' = Created
+// of an added entry. Returns TRUE when the store changed
+template <class E>
+inline bool SalGitCredApplyEdits(std::vector<CSalGitCredRecord>& recs, const std::vector<E>& edits, unsigned long long now)
+{
+    bool changed = false;
+    auto sameKey = [](const E& e)
+    {
+        return SalGitLower(e.Protocol) == SalGitLower(e.OProtocol) && SalGitCredHostEqual(e.Protocol, e.Host, e.OHost) &&
+               e.Path == e.OPath && e.User == e.OUser;
+    };
+    // deleted entries
+    for (const E& e : edits)
+        if (e.Original && e.Deleted)
+        {
+            int i = SalGitCredFind(recs, e.OProtocol, e.OHost, e.OPath, e.OUser);
+            if (i >= 0)
+            {
+                SalGitCredEraseWiped(recs, (size_t)i);
+                changed = true;
+            }
+        }
+    // edited entries: a new secret in place; a new key - the record is taken out (a swap of two keys
+    // must not let one replace the other) and put back under its new key below
+    std::vector<CSalGitCredRecord> taken;
+    std::vector<const E*> added;
+    for (const E& e : edits)
+    {
+        if (e.Deleted)
+            continue;
+        if (!e.Original)
+        {
+            added.push_back(&e);
+            continue;
+        }
+        bool moved = !sameKey(e);
+        if (!moved && !e.NewSecret)
+            continue;
+        int i = SalGitCredFind(recs, e.OProtocol, e.OHost, e.OPath, e.OUser);
+        if (i < 0)
+        {
+            if (e.NewSecret)
+                added.push_back(&e); // (gone meanwhile: the typed secret is not lost)
+            continue;
+        }
+        CSalGitCredRecord& r = recs[(size_t)i];
+        if (e.NewSecret)
+        {
+            SalGitWipe(r.Secret);
+            r.Secret = e.Secret;
+            r.Refused = false;
+        }
+        changed = true;
+        if (!moved)
+            continue;
+        r.Protocol = e.Protocol;
+        r.Host = e.Host;
+        r.Path = e.Path;
+        r.User = e.User;
+        SalGitPushWiped(taken, r, [](CSalGitCredRecord& x)
+                        { SalGitCredWipeRecord(x); });
+        SalGitCredEraseWiped(recs, (size_t)i);
+    }
+    for (CSalGitCredRecord& r : taken)
+    {
+        int j = SalGitCredFind(recs, r.Protocol, r.Host, r.Path, r.User);
+        if (j >= 0)
+            SalGitCredEraseWiped(recs, (size_t)j);
+        SalGitCredPush(recs, r);
+        SalGitCredWipeRecord(r);
+    }
+    taken.clear();
+    // new entries
+    for (const E* e : added)
+    {
+        if (e->Secret.empty())
+            continue;
+        int i = SalGitCredFind(recs, e->Protocol, e->Host, e->Path, e->User);
+        if (i < 0)
+        {
+            CSalGitCredRecord n;
+            n.Protocol = e->Protocol;
+            n.Host = e->Host;
+            n.Path = e->Path;
+            n.User = e->User;
+            n.Created = now;
+            SalGitCredPush(recs, n);
+            i = (int)recs.size() - 1;
+        }
+        SalGitWipe(recs[(size_t)i].Secret);
+        recs[(size_t)i].Secret = e->Secret;
+        recs[(size_t)i].Refused = false;
+        changed = true;
+    }
+    return changed;
+}
+
 enum CSalGitCredOp
 {
     gcoGet,

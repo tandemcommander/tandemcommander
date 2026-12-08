@@ -44,6 +44,7 @@ struct CGcSignInRequest
     bool OtherStorage = false;    // a helper of Git's setup keeps passwords (no remember box)
     bool ManagerGaveNone = false; // Git Credential Manager is among them and gave nothing (a note)
     std::wstring StorageName;     // its name (contracts/ui.md, storage names)
+    std::wstring StoreError;      // 458 (R2-5): the Git Client's store cannot be read now (no Remember box)
     std::wstring TabTitle;
     int TabId = 0;
     // the answer (the window's thread)

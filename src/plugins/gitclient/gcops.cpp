@@ -549,6 +549,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
         std::string StashMessage;   // its message, from "Tandem Commander:" on
         int OutcomeId = 0;          // after a cancel (IDS_PW_OUT_*)
         bool OutcomeRestored = false; // ... and the local changes came back too
+        std::wstring NotRemembered;   // 458 (R2-5): of any step (the result is the last step's)
     };
     auto out = std::make_shared<COut>();
     auto shared = std::make_shared<CGcJob>(std::move(job));
@@ -685,6 +686,8 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 if (hook)
                     run->SetHooksExist(true);
                 CGcResult r = GcRun(gr);
+                if (!r.SignIn.NotRemembered.empty())
+                    out->NotRemembered = r.SignIn.NotRemembered;
                 // only a push whose process started may have reached the remote (review 451 N4: a
                 // cancel before the start said "The push may have reached the remote")
                 if (rs.Kind == sgstPush && r.Started)
@@ -803,6 +806,8 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 run->StashKept = GcW(out->StashMessage);
             run->OutcomeId = out->OutcomeId;
             run->OutcomeRestored = out->OutcomeRestored;
+            if (r.SignIn.NotRemembered.empty())
+                r.SignIn.NotRemembered = out->NotRemembered; // 458 (R2-5)
             // the operation's own follow-up (a question, a box) never opens under its window (S20)
             f->HoldRun(run);
             bool handled = false;

@@ -569,6 +569,9 @@ static std::wstring GcPwNote(const CGcOpRun& run, const CGcRunSnap& s, int* icon
     // UX review 451 R1); the context stays on the sub-line; a kept stash follows on its own line,
     // which WM_DRAWITEM marks with the Warning icon
     std::wstring kept = run.StashKept.empty() ? std::wstring() : GcFormatStr(IDS_PW_STASHKEPT, run.StashKept.c_str());
+    // 458 (R2-5): a password the user asked to remember (or a refused mark) the store did not take
+    if (!run.NotRemembered.empty())
+        kept = run.NotRemembered + (kept.empty() ? std::wstring() : L"\r\n" + kept);
     if (run.State == sgrsFailed && !run.Headline.empty())
     {
         *icon = 0;
@@ -2019,6 +2022,8 @@ void CGcFrame::FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult& 
         return;
     run->Held = false;
     run->EndTick = GetTickCount64();
+    if (run->NotRemembered.empty())
+        run->NotRemembered = GcSignInNotRemembered(r.SignIn); // 458 (R2-5)
     bool has = false;
     run->OutputLines(nullptr, &has);
     run->HasMessage = has;

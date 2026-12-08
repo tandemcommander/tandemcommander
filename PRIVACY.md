@@ -187,8 +187,11 @@ computers too). While it changes the file, the plugin keeps a lock file next to 
 `credentials.dat.new-` and a random number, readable only by your account, which then replaces
 the store. When a write was interrupted before that, the newest such copy your account can read
 that is not older than the store (or any, when the store file is missing) becomes the store at the
-next use, so a later *Delete* also removes what it held; a copy older than the store is removed at
-the next change, and no other copy is ever deleted. A password the server
+next use, so a later *Delete* also removes what it held; a copy older than the store that your
+account can read is removed at the next change, and no other copy is ever deleted. When another
+program holds the old store at that moment, Windows may leave it beside the new one as
+`credentials.dat~RF` and a number `.TMP`; the next change removes such a file when it is not newer
+than the store it replaced. A password the server
 refused is marked, not deleted. A store file the plugin
 cannot read is kept as it is; *Start a New Store* renames it (its name then ends
 `.unreadable-` and the date and time) and never deletes it. The plugin keeps no password for a
@@ -583,8 +586,12 @@ same program, with these differences in what it stores:
   background PictView remembers (`settings\PictView wallpaper.ini`, instead
   of the three `Prev...` values), and the Git Client's commit drafts, recent messages,
   journals and password store (`settings\Git Client`; the store is one file for each Windows
-  account, `credentials-` and the account's security identifier `.dat`, and can be read only by
-  that account - under another account the passwords must be entered again). *Set as Wallpaper* still changes the
+  account and computer, `credentials-`, the account's security identifier, `-` and 16 hexadecimal
+  digits of a SHA-256 hash of the computer's identifier (`MachineGuid`, only read) and the account,
+  `.dat`, and can be read only by that account on that computer - under another account or on
+  another computer the passwords must be entered again; a file of the older name without the
+  computer part is renamed to the new name once when this computer can read it, and left as it is
+  when it cannot). *Set as Wallpaper* still changes the
   Windows desktop background, as you asked; while the picture is on a drive
   that is removed, Windows cannot show it. *Options → Import Configuration*
   keeps a copy of the file you choose as `settings\import.reg` until the next

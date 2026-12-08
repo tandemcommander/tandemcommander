@@ -116,6 +116,7 @@ public:
     bool OutcomeRestored = false; // ... and IDS_PW_OUT_RESTORED on a second line
     std::wstring OutcomeArg;
     std::wstring StashKept;      // the message of a stash the run left in the list
+    std::wstring NotRemembered;  // 458 (R2-5): "Not remembered: <reason>" - the store did not take a password / mark
     CGcProgressWnd* Wnd = nullptr; // the window (owned by the Git window; it deletes itself)
     unsigned long long LastAnnounce = 0, PhaseSince = 0;
     std::wstring PhaseKey, AnnouncedKey; // the phase shown / announced last (M1)

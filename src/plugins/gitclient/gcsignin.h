@@ -41,6 +41,9 @@ struct CGcSignInFailure
 
 // a worker's thread (it may run "git config"): 'ctx' NULL = no repository yet (a clone)
 CGcSignInFailure GcSignInFailure(const CGcRepoCtx* ctx, const CGcResult& r);
+// 458 (R2-5): "Not remembered: <reason>" when a password to remember or a refused mark could not be
+// stored in the Git Client's store during the run ("" = nothing was lost)
+std::wstring GcSignInNotRemembered(const CGcSignInOutcome& o);
 
 // --- the Sign-In dialog of a repository (Repository Settings, the menu, a failure's button) ---
 
@@ -63,16 +66,12 @@ public:
     bool Apply(HWND parent);
 
 private:
-    struct CEntry
+    // Original: in the store when the page opened, O*: its key then; Path: Git's path=
+    // (credential.useHttpPath), kept; Secret: a new secret (NewSecret, wiped) - SalGitCredApplyEdits
+    struct CEntry : CSalGitCredEdit
     {
-        std::string Protocol, Host, Path, User; // Path: Git's path= (credential.useHttpPath), kept
         unsigned long long LastUsed = 0;
         bool Refused = false;
-        bool Original = false;                      // in the store when the page opened
-        std::string OProtocol, OHost, OPath, OUser; // its key then
-        bool NewSecret = false;
-        std::string Secret; // a new secret (wiped)
-        bool Deleted = false;
     };
     std::vector<CEntry> Entries;
     CGcStoreState State = gcsMissing;
