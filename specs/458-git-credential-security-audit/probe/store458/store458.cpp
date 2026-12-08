@@ -412,6 +412,58 @@ int wmain(int argc, wchar_t** argv)
                    Users(nullptr, true).c_str(), Exists(old));
             return 0;
         }
+        // review round 2 (V2-2), "stalelock": the old SID-only file's lock file is a read-only file left
+        // behind (it refuses the lock without anybody holding it); a read, a write, then the lock file is
+        // removed and the store read again
+        if (wcscmp(argv[3], L"stalelock") == 0)
+        {
+            std::wstring old = std::wstring(argv[2]) + L"\\Git Client\\credentials-" + OwnSidText() + L".dat";
+            HANDLE lk = CreateFileW((old + L".lock").c_str(), GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_READONLY, NULL);
+            if (lk != INVALID_HANDLE_VALUE)
+                CloseHandle(lk);
+            gPath = GcCredStorePath();
+            gDir = gPath.substr(0, gPath.find_last_of(L'\\'));
+            std::vector<CSalGitCredRecord> recs;
+            std::wstring err;
+            CGcStoreState st = GcCredStoreRead(&recs, &err);
+            GcWipeRecords(recs);
+            gQuiet = true;
+            bool added = AddUser("new");
+            bool newMade = Exists(gPath);
+            SetFileAttributesW((old + L".lock").c_str(), FILE_ATTRIBUTE_NORMAL);
+            DeleteFileW((old + L".lock").c_str());
+            std::string after = Users(nullptr, true);
+            printf("lockmade=%d\nfirst=%s\nwhy-names-lock=%d\nadded=%d\nnew-made=%d\nusers-after=%s\nold-left=%d\n", lk != INVALID_HANDLE_VALUE,
+                   st == gcsOk ? "ok" : st == gcsMissing ? "missing" : "UNREADABLE", err.find(L".lock") != std::wstring::npos, added,
+                   newMade, after.c_str(), Exists(old));
+            wprintf(L"why=%s\n", err.c_str());
+            return 0;
+        }
+        // review round 2 (V2-3), "rofolder": the folder refuses new files (write-protected media; a deny of
+        // "create files" for this account): a read must still see the old SID-only store; nothing is written
+        if (wcscmp(argv[3], L"rofolder") == 0)
+        {
+            std::wstring dir = std::wstring(argv[2]) + L"\\Git Client";
+            std::wstring old = dir + L"\\credentials-" + OwnSidText() + L".dat";
+            std::string oldBytes = ReadAll(old);
+            std::wstring deny = L"icacls \"" + dir + L"\" /deny *" + OwnSidText() + L":(WD,AD) >nul";
+            std::wstring undo = L"icacls \"" + dir + L"\" /remove:d *" + OwnSidText() + L" >nul";
+            _wsystem(deny.c_str());
+            gPath = GcCredStorePath();
+            gDir = dir;
+            HANDLE probe = CreateFileW((dir + L"\\probe.tmp").c_str(), GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_FLAG_DELETE_ON_CLOSE, NULL);
+            bool refuses = probe == INVALID_HANDLE_VALUE;
+            if (probe != INVALID_HANDLE_VALUE)
+                CloseHandle(probe);
+            std::string first = Users(nullptr, true);
+            gQuiet = true;
+            bool added = AddUser("new");
+            bool newMade = Exists(gPath);
+            _wsystem(undo.c_str());
+            printf("refuses=%d\nfirst=%s\nadded=%d\nnew-made=%d\nold-unchanged=%d\n", refuses, first.c_str(), added, newMade,
+                   !oldBytes.empty() && ReadAll(old) == oldBytes);
+            return 0;
+        }
         gPath = GcCredStorePath();
         gDir = gPath.substr(0, gPath.find_last_of(L'\\'));
         if (wcscmp(argv[3], L"mkold") == 0)
@@ -969,6 +1021,33 @@ int wmain(int argc, wchar_t** argv)
             Check(field(out, "users") == "ok:old," && !Exists(oldP), "A8 adopted");
             Check(!Exists(stale), "A8 the old store's superseded readable copy is removed after the adoption");
             Check(Exists(foreign), "A8 a copy that cannot be read here is kept");
+        }
+        // A9 (review round 2, V2-2) the old store's lock file refuses without being held (a read-only file
+        // left behind): the store is not reported empty, nothing is written over the old passwords; once
+        // the lock file is gone the old store is adopted
+        {
+            std::wstring d = row(L"a9");
+            Child(L"adopt \"" + d + L"\" mkold", {{L"H_PORTABLE", L"1"}, {L"H_NOGUID", L"1"}});
+            std::string out = Child(L"adopt \"" + d + L"\" stalelock", {{L"H_PORTABLE", L"1"}});
+            printf("      A9 lock made %s; first=%s (names the lock file %s) added=%s new made=%s; lock removed: users=%s old-left=%s\n",
+                   field(out, "lockmade").c_str(), field(out, "first").c_str(), field(out, "why-names-lock").c_str(), field(out, "added").c_str(),
+                   field(out, "new-made").c_str(), field(out, "users-after").c_str(), field(out, "old-left").c_str());
+            Check(field(out, "lockmade") == "1" && field(out, "first") == "UNREADABLE" && field(out, "why-names-lock") == "1",
+                  "A9 the old store's refused lock: the store is unreadable, the reason names the lock file");
+            Check(field(out, "added") == "0" && field(out, "new-made") == "0", "A9 nothing is written while the old store waits");
+            Check(field(out, "users-after") == "ok:old," && field(out, "old-left") == "0", "A9 the lock file removed: the old store is adopted");
+        }
+        // A10 (review round 2, V2-3) the folder refuses new files (write-protected media): the new store is
+        // missing, the old SID-only store is read in its place; nothing is written
+        {
+            std::wstring d = row(L"a10");
+            Child(L"adopt \"" + d + L"\" mkold", {{L"H_PORTABLE", L"1"}, {L"H_NOGUID", L"1"}});
+            std::string out = Child(L"adopt \"" + d + L"\" rofolder", {{L"H_PORTABLE", L"1"}});
+            printf("      A10 refuses=%s first=%s added=%s new made=%s old unchanged=%s\n", field(out, "refuses").c_str(), field(out, "first").c_str(),
+                   field(out, "added").c_str(), field(out, "new-made").c_str(), field(out, "old-unchanged").c_str());
+            Check(field(out, "refuses") == "1" && field(out, "first") == "ok:old,", "A10 a read-only folder: the old store's passwords are read");
+            Check(field(out, "added") == "0" && field(out, "new-made") == "0" && field(out, "old-unchanged") == "1",
+                  "A10 nothing is written on read-only media");
         }
     }
 

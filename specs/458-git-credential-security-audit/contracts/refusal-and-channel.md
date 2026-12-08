@@ -46,5 +46,9 @@ Amends `specs/457-git-sign-in-credentials/contracts/askpass-channel.md` and
    new file that exists, by no old file, or by an old file that does not decrypt here; while the old
    file cannot be read now (held by another program, its lock taken) the store reports "unreadable"
    with the reason and no write creates the new file. After the move, the old store's left copies
-   that read here and are older than it are deleted (N5); others are kept.
+   that read here and are older than it are deleted (N5); others are kept. Review round 2: an old
+   store's lock refused without a holder (a read-only or another account's lock file left behind)
+   is "not now" too - the reason names that lock file (V2-2); a folder that refuses the new store's
+   lock (read-only media) reads the old store in place of the missing new one, as 457 did, and
+   writes nothing (V2-3).
 6. A write above the read limit is refused.

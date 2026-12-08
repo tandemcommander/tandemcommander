@@ -890,6 +890,18 @@ inline std::vector<std::string> SalGitFetchHeadMergeOids(const std::string& cont
 // the values of 'git config -z --list' a pull depends on, for the current branch 'branch'
 // (sections and keys come lowercased from Git, a subsection keeps its case; the last value wins,
 // branch.<name>.merge and remote.<name>.fetch keep every value)
+// the key z[pos, pos + n) is one SalGitPullConfigFromList uses ('bp': "branch.<name>.", "branch.." for none)
+inline bool SalGitPullConfigKeyUsed(const std::string& z, size_t pos, size_t n, const std::string& bp)
+{
+    auto is = [&](const char* k)
+    { return strlen(k) == n && z.compare(pos, n, k) == 0; };
+    if (is("pull.rebase") || is("pull.ff") || is("pull.autostash") || is("rebase.autostash") || is("submodule.recurse"))
+        return true;
+    if (n > 13 && z.compare(pos, 7, "remote.") == 0 && z.compare(pos + n - 6, 6, ".fetch") == 0)
+        return true;
+    return bp != "branch.." && n > bp.size() && z.compare(pos, bp.size(), bp) == 0;
+}
+
 inline CSalGitPullConfig SalGitPullConfigFromList(const std::string& z, const std::string& branch)
 {
     CSalGitPullConfig c;
@@ -901,10 +913,19 @@ inline CSalGitPullConfig SalGitPullConfigFromList(const std::string& z, const st
         size_t e = z.find('\0', i);
         if (e == std::string::npos)
             e = z.size();
-        std::string entry = z.substr(i, e - i);
+        // (458 review round 2, V2-6: only the keys and values the pull uses are copied - the listing holds
+        // every value of the configuration, an inline helper's password and a token in an address too, and
+        // copies would be freed unwiped)
+        size_t nl = z.find('\n', i);
+        if (nl > e)
+            nl = std::string::npos;
+        size_t keyEnd = nl == std::string::npos ? e : nl;
+        size_t entryStart = i;
         i = e + 1;
-        size_t nl = entry.find('\n');
-        std::string key = entry.substr(0, nl), value = nl == std::string::npos ? std::string("true") : entry.substr(nl + 1);
+        if (!SalGitPullConfigKeyUsed(z, entryStart, keyEnd - entryStart, bp))
+            continue;
+        std::string key = z.substr(entryStart, keyEnd - entryStart);
+        std::string value = nl == std::string::npos ? std::string("true") : z.substr(nl + 1, e - nl - 1);
         // a boolean key set to nothing ("pull.ff =") is false for Git, never "unset" (review 451)
         bool boolish = key == "pull.rebase" || key == "pull.ff" || key == "pull.autostash" || key == "rebase.autostash" ||
                        key == "submodule.recurse" || (!branch.empty() && key == "branch." + branch + ".rebase");

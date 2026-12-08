@@ -9,7 +9,9 @@ real Git Credential Manager is never run. Work folders and build outputs stay in
   `GcW` of a password), `form` (a real `CGcForm` with a user field and a password field in a hidden
   window: the password typed key by key, each key followed by what EN_CHANGE runs - an OnChange reading
   the user field and `UpdateRequired` - then `Secret()`, the closing button's `Store()` and the form's
-  end: the password field's text reads and the freed copies of each step). `GcTest458Run` flag 128
+  end: the password field's text reads and the freed copies of each step), review round 2: `pull` (V2-6,
+  `GcPullConfigOf` of `gccommands.cpp` reading a listing with the password in an inline helper and in an
+  insteadOf address). `GcTest458Run` flag 128
   (`gcprocess.cpp`): a credential (`Secret`) run whose stdout holds the secret named by `GC458_SECRET`.
   The measure is the debug heap's allocation hook (`_CrtSetAllocHook`, `GcTestFreedScanBegin`): every
   block freed or moved while it runs is searched for the password (UTF-8 and UTF-16) before the debug

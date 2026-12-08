@@ -16,7 +16,10 @@ touches `%LOCALAPPDATA%\Tandem Commander` or a portable installation. Build outp
   state at question time (R2-5); A1-A6 the portable per-computer name and the one-time adoption
   (child runs of the harness with `H_PORTABLE` / `H_GUID` / `H_NOGUID`); review round 1: A7 (V1-2) the
   old file held by another program at the first use, then a write - the old passwords adopted first;
-  A8 (N5) the old store's readable older copy removed after the adoption, a foreign one kept.
+  A8 (N5) the old store's readable older copy removed after the adoption, a foreign one kept; review round 2:
+  A9 (V2-2) the old store's lock file a read-only file left behind (child mode `stalelock`), A10 (V2-3) a
+  folder that refuses new files - a deny of "create files" for this account set and removed by `icacls`
+  (child mode `rofolder`).
 - `build.sh <before|head|after> <out folder>`: extracts the code (before: commit `a8916bd1`, head:
   HEAD (review round 1's before), after: the
   working tree, `-DG3_AFTER` for the rows that call functions the fix added) and builds with

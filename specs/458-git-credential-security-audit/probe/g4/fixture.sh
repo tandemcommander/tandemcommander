@@ -183,6 +183,19 @@ for t in $TESTS; do
             out=$(seam "$W/pc" 0 512 "${qa[@]}")
             echo "RESULT t16 ${qa[*]}: secrets-in-log=$(echo "$out" | sed -n '/^log:/,$p' | grep -ao 'g4LOGSECRETg4\|g4LOGTOKENg4' | wc -l)"
         done ;;
+    t17)
+        mkpartial
+        # review round 2 (V2-1): a token in a url.<base>.insteadOf / pushInsteadOf key and an API key's value
+        git -C "$W/pc" config 'url.https://g4URLTOKENg4@h.example/.insteadOf' 'https://h.example/'
+        git -C "$W/pc" config 'url.https://g4PUSHTOKENg4@h.example/.pushInsteadOf' 'https://h.example/'
+        git -C "$W/pc" config foo.apiKey g4APIKEYg4
+        echo "== t17: config -z --list and config --list (reads) with the command log"
+        for q in "config|-z|--list" "config|--list" "config|--get-regexp|^url\\."; do
+            IFS='|' read -ra qa <<< "$q"
+            out=$(seam "$W/pc" 0 512 "${qa[@]}")
+            echo "$out" | sed -n '/^log:/,$p' | sed 's/|/\n      /g' | grep -a "insteadof\|apikey" | head -4
+            echo "RESULT t17 ${qa[*]}: secrets-in-log=$(echo "$out" | sed -n '/^log:/,$p' | grep -ao 'g4URLTOKENg4\|g4PUSHTOKENg4\|g4APIKEYg4' | wc -l)"
+        done ;;
     esac
 done
 [ -n "$SRVPID" ] && kill $SRVPID 2>/dev/null

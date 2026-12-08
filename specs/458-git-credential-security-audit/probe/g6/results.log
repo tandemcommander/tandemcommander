@@ -21,3 +21,14 @@ form secret-read=1 typing.reads=0 typing.freed-with-secret=0 secret.reads=1 secr
 exit=0 started=1 starterror=0 cancelled=0 ms=63 gitprocesses=1 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0 out-bytes=31 freed-with-secret=0 sizes=
 == R6-2 large: the secret first, then 4000 more entries (many reads; the output grows past 64 KiB)
 exit=0 started=1 starterror=0 cancelled=0 ms=78 gitprocesses=1 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0 out-bytes=320051 freed-with-secret=0 sizes=
+
+==== review round 2: secrets pull (V2-6, the pull's config listing)
+before (impl/R2/beforeA):
+pull parsed=1 freed-with-secret=5 sizes=64,80,80,96,224
+after:
+pull parsed=1 freed-with-secret=0 sizes=
+control freed-with-secret=1 sizes=48
+conv roundtrip=1 freed-with-secret=0 sizes=
+form secret-read=1 typing.reads=0 typing.freed-with-secret=0 secret.reads=1 secret.freed-with-secret=0 close.reads=1 close.freed-with-secret=0 sizes= utf8-copies-after-form=0
+exit=0 started=1 starterror=0 cancelled=0 ms=79 gitprocesses=1 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0 out-bytes=31 freed-with-secret=0 sizes=
+exit=0 started=1 starterror=0 cancelled=0 ms=109 gitprocesses=1 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0 out-bytes=320051 freed-with-secret=0 sizes=

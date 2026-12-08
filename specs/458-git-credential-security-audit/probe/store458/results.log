@@ -241,3 +241,23 @@ after: the working tree (build.sh after; every row)
   [ok  ] A8 the old store's superseded readable copy is removed after the adoption
   [ok  ] A8 a copy that cannot be read here is kept
 0 FAIL
+
+==== review round 2 (V2-2 A9, V2-3 A10)
+before: HEAD's store code (build.sh head)
+      A9 lock made 1; first=missing (names the lock file 0) added=1 new made=1; lock removed: users=ok:new, old-left=1
+  [FAIL] A9 the old store's refused lock: the store is unreadable, the reason names the lock file
+  [FAIL] A9 nothing is written while the old store waits
+  [FAIL] A9 the lock file removed: the old store is adopted
+      A10 refuses=1 first=missing: added=0 new made=0 old unchanged=1
+  [FAIL] A10 a read-only folder: the old store's passwords are read
+  [ok  ] A10 nothing is written on read-only media
+4 FAIL
+after: the working tree (build.sh after; every row)
+      A9 lock made 1; first=UNREADABLE (names the lock file 1) added=0 new made=0; lock removed: users=ok:old, old-left=0
+  [ok  ] A9 the old store's refused lock: the store is unreadable, the reason names the lock file
+  [ok  ] A9 nothing is written while the old store waits
+  [ok  ] A9 the lock file removed: the old store is adopted
+      A10 refuses=1 first=ok:old, added=0 new made=0 old unchanged=1
+  [ok  ] A10 a read-only folder: the old store's passwords are read
+  [ok  ] A10 nothing is written on read-only media
+0 FAIL

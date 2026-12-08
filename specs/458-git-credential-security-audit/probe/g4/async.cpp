@@ -1,6 +1,6 @@
 // 458 review round 1 (V1-4): a caller's busy state when the worker thread of GcAsync cannot be made.
 // Loads a Debug gitclient.spl and calls its test export GcTest458Async (gcframe.cpp, Debug only) with the
-// fault off (control) and on.
+// fault off (control) and on; review round 2: the same for a caller without a busy state (GcAsyncSay, 2 = fault).
 // usage: async.exe <gitclient.spl>
 // build: cl /nologo /EHsc /std:c++latest async.cpp
 #include <windows.h>
@@ -26,7 +26,7 @@ int wmain(int argc, wchar_t** argv)
         return 2;
     }
     std::vector<char> rep(4096);
-    for (int fail = 0; fail < 2; fail++)
+    for (int fail = 0; fail < 4; fail++) // (2 / 3: review round 2, a caller without a busy state)
     {
         f(fail, rep.data(), (int)rep.size());
         printf("RESULT %s\n", rep.data());

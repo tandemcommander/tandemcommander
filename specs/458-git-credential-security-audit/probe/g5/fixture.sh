@@ -132,5 +132,14 @@ for c in $CASES; do
         si "$W/case/repo" approve "https://Example.com/x.git" | grep "request:\|exit="
         found=$(printf 'url=https://Example.com/x.git\n\n' | timeout 20 git -C "$W/case/repo" -c 'credential.helper=!f() { echo username=nobody; echo password=none; }; f' credential fill 2>/dev/null | sed -n 's/^username=//p')
         echo "RESULT case: stored-line=$(cat "$W/case/store.txt") git-fetch-finds=$( [ "$found" = u ] && echo yes || echo no)" ;;
+    failcase)
+        # review round 2 (V2-5): a refused run for a remote written https://Example.com/...: the outcome
+        # names the helper Git asked for that address (a partial pattern, compared as written)
+        fresh failcase
+        git -C "$W/failcase/repo" config credential.Example.com.helper "store --file=$(cygpath -m "$W/failcase/case-store.txt")"
+        out=$(si "$W/failcase/repo" failure "remote: Invalid username or password.
+fatal: Authentication failed for 'https://Example.com/a/b.git/'")
+        echo "$out" | grep "^failure:"
+        echo "RESULT failcase: names-the-helper=$(echo "$out" | grep "^failure:" | grep -c "case-store.txt")" ;;
     esac
 done
