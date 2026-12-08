@@ -1,0 +1,3 @@
+set -u
+export TOK=S3CRET; echo "$UNDEF16"
+/usr/bin/true: line 2: UNDEF16: unbound variable

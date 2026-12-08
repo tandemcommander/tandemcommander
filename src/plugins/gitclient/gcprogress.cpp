@@ -79,7 +79,7 @@ void CGcOpRun::Output(const std::string& piece, bool cr, bool err)
     Snap.LastOutput = GetTickCount64();
     if (err)
     {
-        CSalGitProgressLine p = SalGitProgressClassify(piece);
+        CSalGitProgressLine p = SalGitProgressForStatus(piece); // (458 review round 16: Git's exact form only)
         if (p.IsProgress)
             Snap.Line = p;
     }

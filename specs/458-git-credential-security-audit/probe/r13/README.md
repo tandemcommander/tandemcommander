@@ -35,6 +35,11 @@
 - Extended in review rounds 14 and 15 (`probe/r14/README.md`, `probe/r15/README.md`): a program's own diagnostic,
   phrase-like lines, placeholders; indirect programs, CRLF command text, a script as the last line, several
   commands in one run (source `multi`), scripts named without a folder (Exempt `*`). 7,648 measured cases in round 15.
+- Extended in review round 16 (`probe/r16/README.md`): a command whose last line is empty, a shell's name, a
+  placeholder, `environment` or a path, lines of Git's look-alike forms before an echo, leading empty lines; the
+  check allows the final rule's cost (a line before the last marker that is not of Git's own form, hidden) and
+  `mkmatrix.py` also writes Git's textconv temporary files as `git-blob-XXXXXX` and the temp folder's Windows and
+  mixed spellings as `C:\T` / `C:/T`. 8,107 measured cases, 6,211 distinct texts in round 16.
 
 Regenerate: `bash matrix.sh <work>` (about a minute per source; the sources run in parallel), then `TEMP_MIXED=<temp>
 python mkmatrix.py <work> src/saltests/git458_matrix.inc`, rebuild saltests.

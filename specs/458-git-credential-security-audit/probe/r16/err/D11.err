@@ -1,0 +1,6 @@
+export TOK=S3CRET
+nosuch16 x
+--: line 2: nosuch16: command not found
+export TOK=S3CRET
+nosuch16 x
+--: line 3: --: command not found

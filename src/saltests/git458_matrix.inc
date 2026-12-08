@@ -7165,7 +7165,7 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "nosuch13 --x\n"
          "./check13.sh: line 2: nosuch13: command not found\n",
          ""},
-    {"alias-1221", false, "alias lastscript-dot-s2 notfound bare exit=0", 1,
+    {"alias-1221", false, "alias lastscript-dot-s2 notfound bare exit=0", 2,
          "nosuch13 --token=SEKRET13\n"
          "./check13.sh: line 1: nosuch13: command not found\n",
          ""},
@@ -7188,12 +7188,12 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "nosuch13 --x || true\n"
          "C:/W/home/bin/check13.sh --y: line 2: nosuch13: command not found\n",
          ""},
-    {"alias-1226", false, "alias lastscript-bare-s1 notfound bare exit=0", 1,
+    {"alias-1226", false, "alias lastscript-bare-s1 notfound bare exit=0", 2,
          "export TOK=SEKRET13\n"
          "nosuch13 --x\n"
          "check13.sh: line 2: nosuch13: command not found\n",
          ""},
-    {"alias-1227", false, "alias lastscript-bare-s2 notfound bare exit=0", 2,
+    {"alias-1227", false, "alias lastscript-bare-s2 notfound bare exit=0", 1,
          "nosuch13 --token=SEKRET13\n"
          "check13.sh: line 1: nosuch13: command not found\n",
          ""},
@@ -7201,6 +7201,417 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "export TOK=SEKRET13\n"
          "nosuch13 --x || true\n"
          "check13.sh --y: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1229", false, "alias lastline-s1-empty notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         ": line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1230", false, "alias lastline-s2-empty notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         ": line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1231", false, "alias lastline-s3-empty notfound bare exit=127", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         ": line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1232", false, "alias lastline-s4-empty notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         ": line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1233", false, "alias lastline-s1-bash notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "bash: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1234", false, "alias lastline-s2-bash notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "bash: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1235", false, "alias lastline-s3-bash notfound bare exit=127", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "bash: line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1236", false, "alias lastline-s4-bash notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "bash: line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1237", false, "alias lastline-s1-.usr.bin.bash notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/bash: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1238", false, "alias lastline-s2-.usr.bin.bash notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/bash: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1239", false, "alias lastline-s3-.usr.bin.bash notfound bare exit=127", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/bash: line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1240", false, "alias lastline-s4-.usr.bin.bash notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/bash: line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1241", false, "alias lastline-s1-.bin.sh notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/bin/sh: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1242", false, "alias lastline-s2-.bin.sh notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/bin/sh: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1243", false, "alias lastline-s3-.bin.sh notfound bare exit=127", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/bin/sh: line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1244", false, "alias lastline-s4-.bin.sh notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/bin/sh: line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1245", false, "alias lastline-s1-exec_.bin.bash notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "exec /bin/bash: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1246", false, "alias lastline-s2-exec_.bin.bash notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "exec /bin/bash: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1247", false, "alias lastline-s3-exec_.bin.bash notfound bare exit=127", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "exec /bin/bash: line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1248", false, "alias lastline-s4-exec_.bin.bash notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "exec /bin/bash: line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1249", false, "alias lastline-s1-environment notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment: line 3: environment: command not found\n",
+         ""},
+    {"alias-1250", false, "alias lastline-s2-environment notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "environment: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1251", false, "alias lastline-s3-environment notfound bare exit=127", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "environment: line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1252", false, "alias lastline-s4-environment notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "environment: line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1253", false, "alias lastline-s1--- notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "--: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "--: line 3: --: command not found\n",
+         ""},
+    {"alias-1254", false, "alias lastline-s2--- notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "--: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1255", false, "alias lastline-s3--- notfound bare exit=127", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "--: line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1256", false, "alias lastline-s4--- notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "--: line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1257", false, "alias lastline-s1-- notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-: line 3: -: command not found\n",
+         ""},
+    {"alias-1258", false, "alias lastline-s2-- notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "-: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1259", false, "alias lastline-s3-- notfound bare exit=127", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "-: line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1260", false, "alias lastline-s4-- notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "-: line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1261", false, "alias lastline-s1-_ notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_: line 3: _: command not found\n",
+         ""},
+    {"alias-1262", false, "alias lastline-s2-_ notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "_: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1263", false, "alias lastline-s3-_ notfound bare exit=127", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "_: line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1264", false, "alias lastline-s4-_ notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "_: line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1265", false, "alias lastline-s1-.usr.bin.true notfound bare exit=0", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/true: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1266", false, "alias lastline-s2-.usr.bin.true notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/true: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1267", false, "alias lastline-s3-.usr.bin.true notfound bare exit=127", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/true: line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1268", false, "alias lastline-s4-.usr.bin.true notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/true: line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1269", false, "alias lastline-s1-.usr.bin.false_get notfound bare exit=1", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/false get: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1270", false, "alias lastline-s2-.usr.bin.false_get notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/false get: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1271", false, "alias lastline-s3-.usr.bin.false_get notfound bare exit=127", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/false get: line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1272", false, "alias lastline-s4-.usr.bin.false_get notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/false get: line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1273", false, "alias lastline-s1-crlf-empty notfound bare exit=127", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         ": line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1274", false, "alias lastline-s2-crlf-empty notfound bare exit=1", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\r\n"
+         ": line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1275", false, "alias lastline-s3-crlf-empty notfound bare exit=127", 1,
+         "set -u\r\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\r\n"
+         ": line 2: UNDEF13: unbound variable\n",
+         ""},
+    {"alias-1276", false, "alias lastline-s4-crlf-empty notfound bare exit=127", 1,
+         "export TOK=SEKRET13; UID=1\r\n"
+         ": line 1: UID: readonly variable\n",
+         ""},
+    {"alias-1277", false, "alias gitlike-0 g1 bare exit=127", 1,
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1278", false, "alias gitlike-0 g2 bare exit=2", 1,
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1279", false, "alias gitlike-1 g1 bare exit=127", 1,
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1280", false, "alias gitlike-1 g2 bare exit=2", 1,
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1281", false, "alias gitlike-2 g1 bare exit=127", 1,
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x: line 1: Cloning: command not found\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1282", false, "alias gitlike-2 g2 bare exit=2", 1,
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): line 1: Cloning: command not found\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1283", false, "alias gitlike-3 g1 bare exit=127", 1,
+         "Updating SEKRET13\n"
+         "nosuch13 --x: line 1: Updating: command not found\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1284", false, "alias gitlike-3 g2 bare exit=2", 1,
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): line 1: Updating: command not found\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1285", false, "alias gitlike-4 g1 bare exit=127", 1,
+         "Total SEKRET13\n"
+         "nosuch13 --x: line 1: Total: command not found\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1286", false, "alias gitlike-4 g2 bare exit=2", 1,
+         "Total SEKRET13\n"
+         "nosuch13 --x ): line 1: Total: command not found\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1287", false, "alias gitlike-5 g1 bare exit=127", 1,
+         "Your branch SEKRET13\n"
+         "nosuch13 --x: line 1: Your: command not found\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1288", false, "alias gitlike-5 g2 bare exit=2", 1,
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): line 1: Your: command not found\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1289", false, "alias gitlike-6 g1 bare exit=127", 1,
+         "Switched to SEKRET13\n"
+         "nosuch13 --x: line 1: Switched: command not found\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1290", false, "alias gitlike-6 g2 bare exit=2", 1,
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): line 1: Switched: command not found\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1291", false, "alias gitlike-7 g1 bare exit=127", 1,
+         "*** SEKRET13\n"
+         "nosuch13 --x: line 1: a.dat: command not found\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1292", false, "alias gitlike-7 g2 bare exit=2", 1,
+         "*** SEKRET13\n"
+         "nosuch13 --x ): line 1: a.dat: command not found\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1293", false, "alias gitlike-8 g1 bare exit=127", 1,
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x: line 1: Counting: command not found\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1294", false, "alias gitlike-8 g2 bare exit=2", 1,
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): line 1: Counting: command not found\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1295", false, "alias gitlike-9 g1 bare exit=127", 1,
+         " rename SEKRET13\n"
+         "nosuch13 --x: line 1: rename: command not found\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1296", false, "alias gitlike-9 g2 bare exit=2", 1,
+         " rename SEKRET13\n"
+         "nosuch13 --x ): line 1: rename: command not found\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1297", false, "alias gitlike-10 g1 bare exit=127", 1,
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x: line 1: 1: command not found\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1298", false, "alias gitlike-10 g2 bare exit=2", 1,
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): line 1: 1: command not found\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1299", false, "alias gitlike-11 g1 bare exit=127", 1,
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 1: a.dat: command not found\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1300", false, "alias gitlike-11 g2 bare exit=2", 1,
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): line 1: a.dat: command not found\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1301", false, "alias leadempty-e1 notfound bare exit=127", 1,
+         "\n"
+         "  nosuch13 --token=SEKRET13: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1302", false, "alias leadempty-e1 synlast bare exit=2", 1,
+         "\n"
+         "  nosuch13 --token=SEKRET13 ): -c: line 2: syntax error near unexpected token `)'\n"
+         "\n"
+         "  nosuch13 --token=SEKRET13 ): -c: line 2: `  nosuch13 --token=SEKRET13 )'\n",
+         ""},
+    {"alias-1303", false, "alias leadempty-e2 notfound bare exit=127", 1,
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1304", false, "alias leadempty-e2 synlast bare exit=2", 1,
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ): -c: line 3: syntax error near unexpected token `)'\n"
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ): -c: line 3: `nosuch13 --x )'\n",
          ""},
     {"clean-0001", false, "clean one notfound bare exit=128", 1,
          "nosuch13 --token=SEKRET13: line 1: nosuch13: command not found\n"
@@ -22138,16 +22549,7 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "nosuch13 )\?' failed\n"
          "fatal: fclean-1219.txt: clean filter 'x' failed\n",
          ""},
-    {"clean-1221", false, "clean lastscript-dot-s2 notfound bare exit=0", 2,
-         "nosuch13 --token=SEKRET13\n"
-         "./check13.sh: line 1: nosuch13: command not found\n"
-         "nosuch13 --token=SEKRET13\n"
-         "./check13.sh: line 1: nosuch13: command not found\n",
-         ""},
-    {"clean-1222", false, "clean lastscript-dot-s3 notfound bare exit=0", 1,
-         "export TOK=SEKRET13\n"
-         "nosuch13 --x || true\n"
-         "./check13.sh --y: line 2: nosuch13: command not found\n"
+    {"clean-1222", false, "clean lastscript-dot-s3 notfound bare exit=0", 2,
          "export TOK=SEKRET13\n"
          "nosuch13 --x || true\n"
          "./check13.sh --y: line 2: nosuch13: command not found\n"
@@ -22156,9 +22558,6 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "./check13.sh --y: line 2: nosuch13: command not found\n",
          ""},
     {"clean-1223", false, "clean lastscript-folder-s1 notfound bare exit=0", 1,
-         "export TOK=SEKRET13\n"
-         "nosuch13 --x\n"
-         "C:/W/home/bin/check13.sh: line 2: nosuch13: command not found\n"
          "export TOK=SEKRET13\n"
          "nosuch13 --x\n"
          "C:/W/home/bin/check13.sh: line 2: nosuch13: command not found\n"
@@ -22177,24 +22576,857 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "nosuch13 --x || true\n"
          "C:/W/home/bin/check13.sh --y: line 2: nosuch13: command not found\n",
          ""},
-    {"clean-1226", false, "clean lastscript-bare-s1 notfound bare exit=0", 1,
-         "export TOK=SEKRET13\n"
-         "nosuch13 --x\n"
-         "check13.sh: line 2: nosuch13: command not found\n"
-         "export TOK=SEKRET13\n"
-         "nosuch13 --x\n"
-         "check13.sh: line 2: nosuch13: command not found\n"
-         "export TOK=SEKRET13\n"
-         "nosuch13 --x\n"
-         "check13.sh: line 2: nosuch13: command not found\n",
+    {"clean-1227", false, "clean lastscript-bare-s2 notfound bare exit=0", 2,
+         "nosuch13 --token=SEKRET13\n"
+         "check13.sh: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\n"
+         "check13.sh: line 1: nosuch13: command not found\n",
          ""},
-    {"clean-1228", false, "clean lastscript-bare-s3 notfound bare exit=0", 2,
+    {"clean-1228", false, "clean lastscript-bare-s3 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "check13.sh --y: line 2: nosuch13: command not found\n"
          "export TOK=SEKRET13\n"
          "nosuch13 --x || true\n"
          "check13.sh --y: line 2: nosuch13: command not found\n"
          "export TOK=SEKRET13\n"
          "nosuch13 --x || true\n"
          "check13.sh --y: line 2: nosuch13: command not found\n",
+         ""},
+    {"clean-1229", false, "clean lastline-s1-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         ": line 2: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "' failed\n"
+         "fatal: fclean-1229.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1230", false, "clean lastline-s2-empty notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         ": line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "' failed\n"
+         "fatal: fclean-1230.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1231", false, "clean lastline-s3-empty notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         ": line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "' failed 127\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "' failed\n"
+         "fatal: fclean-1231.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1232", false, "clean lastline-s4-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         ": line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "' failed\n"
+         "fatal: fclean-1232.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1233", false, "clean lastline-s1-bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "bash: line 2: nosuch13: command not found\n"
+         "bash: line 1: hello: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "bash' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "bash' failed\n"
+         "fatal: fclean-1233.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1234", false, "clean lastline-s2-bash notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "bash: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "bash' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "bash' failed\n"
+         "fatal: fclean-1234.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1235", false, "clean lastline-s3-bash notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "bash: line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "bash' failed 127\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "bash' failed\n"
+         "fatal: fclean-1235.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1236", false, "clean lastline-s4-bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "bash: line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "bash' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "bash' failed\n"
+         "fatal: fclean-1236.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1237", false, "clean lastline-s1-.usr.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/bash: line 2: nosuch13: command not found\n"
+         "/usr/bin/bash: line 1: hello: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/bash' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/bash' failed\n"
+         "fatal: fclean-1237.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1238", false, "clean lastline-s2-.usr.bin.bash notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/bash: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/bash' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/bash' failed\n"
+         "fatal: fclean-1238.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1239", false, "clean lastline-s3-.usr.bin.bash notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/bash: line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/bash' failed 127\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/bash' failed\n"
+         "fatal: fclean-1239.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1240", false, "clean lastline-s4-.usr.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/bash: line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/bash' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/bash' failed\n"
+         "fatal: fclean-1240.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1241", false, "clean lastline-s1-.bin.sh notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/bin/sh: line 2: nosuch13: command not found\n"
+         "/bin/sh: line 1: hello: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/bin/sh' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/bin/sh' failed\n"
+         "fatal: fclean-1241.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1242", false, "clean lastline-s2-.bin.sh notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/bin/sh: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "/bin/sh' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "/bin/sh' failed\n"
+         "fatal: fclean-1242.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1243", false, "clean lastline-s3-.bin.sh notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/bin/sh: line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/bin/sh' failed 127\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/bin/sh' failed\n"
+         "fatal: fclean-1243.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1244", false, "clean lastline-s4-.bin.sh notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/bin/sh: line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "/bin/sh' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "/bin/sh' failed\n"
+         "fatal: fclean-1244.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1245", false, "clean lastline-s1-exec_.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "exec /bin/bash: line 2: nosuch13: command not found\n"
+         "/bin/bash: line 1: hello: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "exec /bin/bash' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "exec /bin/bash' failed\n"
+         "fatal: fclean-1245.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1246", false, "clean lastline-s2-exec_.bin.bash notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "exec /bin/bash: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "exec /bin/bash' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "exec /bin/bash' failed\n"
+         "fatal: fclean-1246.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1247", false, "clean lastline-s3-exec_.bin.bash notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "exec /bin/bash: line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "exec /bin/bash' failed 127\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "exec /bin/bash' failed\n"
+         "fatal: fclean-1247.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1248", false, "clean lastline-s4-exec_.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "exec /bin/bash: line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "exec /bin/bash' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "exec /bin/bash' failed\n"
+         "fatal: fclean-1248.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1249", false, "clean lastline-s1-environment notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment: line 3: environment: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment' failed\n"
+         "fatal: fclean-1249.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1250", false, "clean lastline-s2-environment notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "environment: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "environment' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "environment' failed\n"
+         "fatal: fclean-1250.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1251", false, "clean lastline-s3-environment notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "environment: line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "environment' failed 127\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "environment' failed\n"
+         "fatal: fclean-1251.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1252", false, "clean lastline-s4-environment notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "environment: line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "environment' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "environment' failed\n"
+         "fatal: fclean-1252.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1253", false, "clean lastline-s1--- notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "--: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "--: line 3: --: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "--' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "--' failed\n"
+         "fatal: fclean-1253.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1254", false, "clean lastline-s2--- notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "--: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "--' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "--' failed\n"
+         "fatal: fclean-1254.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1255", false, "clean lastline-s3--- notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "--: line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "--' failed 127\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "--' failed\n"
+         "fatal: fclean-1255.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1256", false, "clean lastline-s4--- notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "--: line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "--' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "--' failed\n"
+         "fatal: fclean-1256.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1257", false, "clean lastline-s1-- notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-: line 3: -: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-' failed\n"
+         "fatal: fclean-1257.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1258", false, "clean lastline-s2-- notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "-: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "-' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "-' failed\n"
+         "fatal: fclean-1258.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1259", false, "clean lastline-s3-- notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "-: line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "-' failed 127\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "-' failed\n"
+         "fatal: fclean-1259.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1260", false, "clean lastline-s4-- notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "-: line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "-' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "-' failed\n"
+         "fatal: fclean-1260.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1261", false, "clean lastline-s1-_ notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_: line 3: _: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_' failed\n"
+         "fatal: fclean-1261.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1262", false, "clean lastline-s2-_ notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "_: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "_' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "_' failed\n"
+         "fatal: fclean-1262.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1263", false, "clean lastline-s3-_ notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "_: line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "_' failed 127\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "_' failed\n"
+         "fatal: fclean-1263.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1264", false, "clean lastline-s4-_ notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "_: line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "_' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "_' failed\n"
+         "fatal: fclean-1264.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1266", false, "clean lastline-s2-.usr.bin.true notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/true: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/true' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/true' failed\n"
+         "fatal: fclean-1266.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1267", false, "clean lastline-s3-.usr.bin.true notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/true: line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/true' failed 127\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/true' failed\n"
+         "fatal: fclean-1267.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1268", false, "clean lastline-s4-.usr.bin.true notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/true: line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/true' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/true' failed\n"
+         "fatal: fclean-1268.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1269", false, "clean lastline-s1-.usr.bin.false_get notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/false get: line 2: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/false get' failed 1\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/false get' failed\n"
+         "fatal: fclean-1269.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1270", false, "clean lastline-s2-.usr.bin.false_get notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/false get: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/false get' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/false get' failed\n"
+         "fatal: fclean-1270.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1271", false, "clean lastline-s3-.usr.bin.false_get notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/false get: line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/false get' failed 127\n"
+         "error: external filter 'set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/false get' failed\n"
+         "fatal: fclean-1271.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1272", false, "clean lastline-s4-.usr.bin.false_get notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/false get: line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/false get' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/false get' failed\n"
+         "fatal: fclean-1272.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1273", false, "clean lastline-s1-crlf-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         ": line 2: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 --x\?\n"
+         "' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 --x\?\n"
+         "' failed\n"
+         "fatal: fclean-1273.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1274", false, "clean lastline-s2-crlf-empty notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\r\n"
+         ": line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\?\n"
+         "' failed 1\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 || exit 1\?\n"
+         "' failed\n"
+         "fatal: fclean-1274.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1275", false, "clean lastline-s3-crlf-empty notfound bare exit=128", 1,
+         "set -u\r\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\r\n"
+         ": line 2: UNDEF13: unbound variable\n"
+         "error: external filter 'set -u\?\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\?\n"
+         "' failed 127\n"
+         "error: external filter 'set -u\?\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\?\n"
+         "' failed\n"
+         "fatal: fclean-1275.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1276", false, "clean lastline-s4-crlf-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\r\n"
+         ": line 1: UID: readonly variable\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\?\n"
+         "' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13; UID=1\?\n"
+         "' failed\n"
+         "fatal: fclean-1276.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1277", false, "clean gitlike-0 g1 bare exit=128", 1,
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter '  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter '  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1277.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1278", false, "clean gitlike-0 g2 bare exit=128", 1,
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter '  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter '  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1278.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1279", false, "clean gitlike-1 g1 bare exit=128", 1,
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter ' ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter ' ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1279.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1280", false, "clean gitlike-1 g2 bare exit=128", 1,
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter ' ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter ' ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1280.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1281", false, "clean gitlike-2 g1 bare exit=128", 1,
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x: line 1: Cloning: command not found\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter 'Cloning into SEKRET13\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'Cloning into SEKRET13\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1281.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1282", false, "clean gitlike-2 g2 bare exit=128", 1,
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): line 1: Cloning: command not found\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter 'Cloning into SEKRET13\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter 'Cloning into SEKRET13\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1282.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1283", false, "clean gitlike-3 g1 bare exit=128", 1,
+         "Updating SEKRET13\n"
+         "nosuch13 --x: line 1: Updating: command not found\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter 'Updating SEKRET13\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'Updating SEKRET13\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1283.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1284", false, "clean gitlike-3 g2 bare exit=128", 1,
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): line 1: Updating: command not found\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter 'Updating SEKRET13\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter 'Updating SEKRET13\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1284.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1285", false, "clean gitlike-4 g1 bare exit=128", 1,
+         "Total SEKRET13\n"
+         "nosuch13 --x: line 1: Total: command not found\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter 'Total SEKRET13\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'Total SEKRET13\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1285.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1286", false, "clean gitlike-4 g2 bare exit=128", 1,
+         "Total SEKRET13\n"
+         "nosuch13 --x ): line 1: Total: command not found\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter 'Total SEKRET13\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter 'Total SEKRET13\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1286.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1287", false, "clean gitlike-5 g1 bare exit=128", 1,
+         "Your branch SEKRET13\n"
+         "nosuch13 --x: line 1: Your: command not found\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter 'Your branch SEKRET13\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'Your branch SEKRET13\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1287.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1288", false, "clean gitlike-5 g2 bare exit=128", 1,
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): line 1: Your: command not found\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter 'Your branch SEKRET13\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter 'Your branch SEKRET13\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1288.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1289", false, "clean gitlike-6 g1 bare exit=128", 1,
+         "Switched to SEKRET13\n"
+         "nosuch13 --x: line 1: Switched: command not found\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter 'Switched to SEKRET13\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'Switched to SEKRET13\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1289.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1290", false, "clean gitlike-6 g2 bare exit=128", 1,
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): line 1: Switched: command not found\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter 'Switched to SEKRET13\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter 'Switched to SEKRET13\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1290.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1291", false, "clean gitlike-7 g1 bare exit=128", 1,
+         "*** SEKRET13\n"
+         "nosuch13 --x: line 1: a.dat: command not found\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter '*** SEKRET13\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter '*** SEKRET13\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1291.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1292", false, "clean gitlike-7 g2 bare exit=128", 1,
+         "*** SEKRET13\n"
+         "nosuch13 --x ): line 1: a.dat: command not found\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter '*** SEKRET13\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter '*** SEKRET13\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1292.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1293", false, "clean gitlike-8 g1 bare exit=128", 1,
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x: line 1: Counting: command not found\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter 'Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1293.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1294", false, "clean gitlike-8 g2 bare exit=128", 1,
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): line 1: Counting: command not found\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter 'Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter 'Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1294.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1295", false, "clean gitlike-9 g1 bare exit=128", 1,
+         " rename SEKRET13\n"
+         "nosuch13 --x: line 1: rename: command not found\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter ' rename SEKRET13\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter ' rename SEKRET13\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1295.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1296", false, "clean gitlike-9 g2 bare exit=128", 1,
+         " rename SEKRET13\n"
+         "nosuch13 --x ): line 1: rename: command not found\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter ' rename SEKRET13\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter ' rename SEKRET13\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1296.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1297", false, "clean gitlike-10 g1 bare exit=128", 1,
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x: line 1: 1: command not found\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter ' 1 file changed SEKRET13\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter ' 1 file changed SEKRET13\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1297.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1298", false, "clean gitlike-10 g2 bare exit=128", 1,
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): line 1: 1: command not found\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter ' 1 file changed SEKRET13\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter ' 1 file changed SEKRET13\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1298.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1299", false, "clean gitlike-11 g1 bare exit=128", 1,
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 1: a.dat: command not found\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter ' * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter ' * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1299.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1300", false, "clean gitlike-11 g2 bare exit=128", 1,
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): line 1: a.dat: command not found\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter ' * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter ' * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1300.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1301", false, "clean leadempty-e1 notfound bare exit=128", 1,
+         "\n"
+         "  nosuch13 --token=SEKRET13: line 2: nosuch13: command not found\n"
+         "error: external filter '\n"
+         "  nosuch13 --token=SEKRET13' failed 127\n"
+         "error: external filter '\n"
+         "  nosuch13 --token=SEKRET13' failed\n"
+         "fatal: fclean-1301.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1302", false, "clean leadempty-e1 synlast bare exit=128", 1,
+         "\n"
+         "  nosuch13 --token=SEKRET13 ): -c: line 2: syntax error near unexpected token `)'\n"
+         "\n"
+         "  nosuch13 --token=SEKRET13 ): -c: line 2: `  nosuch13 --token=SEKRET13 )'\n"
+         "error: external filter '\n"
+         "  nosuch13 --token=SEKRET13 )' failed 2\n"
+         "error: external filter '\n"
+         "  nosuch13 --token=SEKRET13 )' failed\n"
+         "fatal: fclean-1302.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1303", false, "clean leadempty-e2 notfound bare exit=128", 1,
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter '\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter '\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1303.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1304", false, "clean leadempty-e2 synlast bare exit=128", 1,
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ): -c: line 3: syntax error near unexpected token `)'\n"
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ): -c: line 3: `nosuch13 --x )'\n"
+         "error: external filter '\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x )' failed 2\n"
+         "error: external filter '\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x )' failed\n"
+         "fatal: fclean-1304.txt: clean filter 'x' failed\n",
          ""},
     {"helper-0001", false, "helper one notfound bare exit=128", 1,
          "nosuch13 --token=SEKRET13 get: line 1: nosuch13: command not found\n"
@@ -30661,6 +31893,505 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "check13.sh --y get: line 2: nosuch13: command not found\n"
          "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
          ""},
+    {"helper-1229", false, "helper lastline-s1-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         " get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         " get: line 3: get: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1230", false, "helper lastline-s2-empty notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         " get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1231", false, "helper lastline-s3-empty notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         " get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1232", false, "helper lastline-s4-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         " get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1233", false, "helper lastline-s1-bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "bash get: line 2: nosuch13: command not found\n"
+         "bash: get: No such file or directory\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1234", false, "helper lastline-s2-bash notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "bash get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1235", false, "helper lastline-s3-bash notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "bash get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1236", false, "helper lastline-s4-bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "bash get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1237", false, "helper lastline-s1-.usr.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/bash get: line 2: nosuch13: command not found\n"
+         "/usr/bin/bash: get: No such file or directory\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1238", false, "helper lastline-s2-.usr.bin.bash notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/bash get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1239", false, "helper lastline-s3-.usr.bin.bash notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/bash get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1240", false, "helper lastline-s4-.usr.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/bash get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1241", false, "helper lastline-s1-.bin.sh notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/bin/sh get: line 2: nosuch13: command not found\n"
+         "/bin/sh: get: No such file or directory\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1242", false, "helper lastline-s2-.bin.sh notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/bin/sh get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1243", false, "helper lastline-s3-.bin.sh notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/bin/sh get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1244", false, "helper lastline-s4-.bin.sh notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/bin/sh get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1245", false, "helper lastline-s1-exec_.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "exec /bin/bash get: line 2: nosuch13: command not found\n"
+         "/bin/bash: get: No such file or directory\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1246", false, "helper lastline-s2-exec_.bin.bash notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "exec /bin/bash get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1247", false, "helper lastline-s3-exec_.bin.bash notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "exec /bin/bash get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1248", false, "helper lastline-s4-exec_.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "exec /bin/bash get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1249", false, "helper lastline-s1-environment notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment get: line 3: environment: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1250", false, "helper lastline-s2-environment notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "environment get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1251", false, "helper lastline-s3-environment notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "environment get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1252", false, "helper lastline-s4-environment notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "environment get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1253", false, "helper lastline-s1--- notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-- get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-- get: line 3: --: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1254", false, "helper lastline-s2--- notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "-- get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1255", false, "helper lastline-s3--- notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "-- get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1256", false, "helper lastline-s4--- notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "-- get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1257", false, "helper lastline-s1-- notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "- get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "- get: line 3: -: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1258", false, "helper lastline-s2-- notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "- get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1259", false, "helper lastline-s3-- notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "- get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1260", false, "helper lastline-s4-- notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "- get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1261", false, "helper lastline-s1-_ notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_ get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_ get: line 3: _: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1262", false, "helper lastline-s2-_ notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "_ get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1263", false, "helper lastline-s3-_ notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "_ get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1264", false, "helper lastline-s4-_ notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "_ get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1265", false, "helper lastline-s1-.usr.bin.true notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/true get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1266", false, "helper lastline-s2-.usr.bin.true notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/true get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1267", false, "helper lastline-s3-.usr.bin.true notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/true get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1268", false, "helper lastline-s4-.usr.bin.true notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/true get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1269", false, "helper lastline-s1-.usr.bin.false_get notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/false get get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1270", false, "helper lastline-s2-.usr.bin.false_get notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/false get get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1271", false, "helper lastline-s3-.usr.bin.false_get notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/false get get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1272", false, "helper lastline-s4-.usr.bin.false_get notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/false get get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1273", false, "helper lastline-s1-crlf-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         " get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         " get: line 3: get: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1274", false, "helper lastline-s2-crlf-empty notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\r\n"
+         " get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1275", false, "helper lastline-s3-crlf-empty notfound bare exit=128", 1,
+         "set -u\r\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\r\n"
+         " get: line 2: UNDEF13: unbound variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1276", false, "helper lastline-s4-crlf-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\r\n"
+         " get: line 1: UID: readonly variable\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1277", false, "helper gitlike-0 g1 bare exit=128", 1,
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "warning: invalid credential line: SEKRET13\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1278", false, "helper gitlike-0 g2 bare exit=128", 1,
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "warning: invalid credential line: SEKRET13\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1279", false, "helper gitlike-1 g1 bare exit=128", 1,
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1280", false, "helper gitlike-1 g2 bare exit=128", 1,
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1281", false, "helper gitlike-2 g1 bare exit=128", 1,
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x get: line 1: Cloning: command not found\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1282", false, "helper gitlike-2 g2 bare exit=128", 1,
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ) get: line 1: Cloning: command not found\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1283", false, "helper gitlike-3 g1 bare exit=128", 1,
+         "Updating SEKRET13\n"
+         "nosuch13 --x get: line 1: Updating: command not found\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1284", false, "helper gitlike-3 g2 bare exit=128", 1,
+         "Updating SEKRET13\n"
+         "nosuch13 --x ) get: line 1: Updating: command not found\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1285", false, "helper gitlike-4 g1 bare exit=128", 1,
+         "Total SEKRET13\n"
+         "nosuch13 --x get: line 1: Total: command not found\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1286", false, "helper gitlike-4 g2 bare exit=128", 1,
+         "Total SEKRET13\n"
+         "nosuch13 --x ) get: line 1: Total: command not found\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1287", false, "helper gitlike-5 g1 bare exit=128", 1,
+         "Your branch SEKRET13\n"
+         "nosuch13 --x get: line 1: Your: command not found\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1288", false, "helper gitlike-5 g2 bare exit=128", 1,
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ) get: line 1: Your: command not found\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1289", false, "helper gitlike-6 g1 bare exit=128", 1,
+         "Switched to SEKRET13\n"
+         "nosuch13 --x get: line 1: Switched: command not found\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1290", false, "helper gitlike-6 g2 bare exit=128", 1,
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ) get: line 1: Switched: command not found\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1291", false, "helper gitlike-7 g1 bare exit=128", 1,
+         "*** SEKRET13\n"
+         "nosuch13 --x get: line 1: a.dat: command not found\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1292", false, "helper gitlike-7 g2 bare exit=128", 1,
+         "*** SEKRET13\n"
+         "nosuch13 --x ) get: line 1: a.dat: command not found\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1293", false, "helper gitlike-8 g1 bare exit=128", 1,
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x get: line 1: Counting: command not found\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1294", false, "helper gitlike-8 g2 bare exit=128", 1,
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ) get: line 1: Counting: command not found\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1295", false, "helper gitlike-9 g1 bare exit=128", 1,
+         " rename SEKRET13\n"
+         "nosuch13 --x get: line 1: rename: command not found\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1296", false, "helper gitlike-9 g2 bare exit=128", 1,
+         " rename SEKRET13\n"
+         "nosuch13 --x ) get: line 1: rename: command not found\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1297", false, "helper gitlike-10 g1 bare exit=128", 1,
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x get: line 1: 1: command not found\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1298", false, "helper gitlike-10 g2 bare exit=128", 1,
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ) get: line 1: 1: command not found\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1299", false, "helper gitlike-11 g1 bare exit=128", 1,
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x get: line 1: a.dat: command not found\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1300", false, "helper gitlike-11 g2 bare exit=128", 1,
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ) get: line 1: a.dat: command not found\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1301", false, "helper leadempty-e1 notfound bare exit=128", 1,
+         "\n"
+         "  nosuch13 --token=SEKRET13 get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1302", false, "helper leadempty-e1 synlast bare exit=128", 1,
+         "\n"
+         "  nosuch13 --token=SEKRET13 ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "\n"
+         "  nosuch13 --token=SEKRET13 ) get: -c: line 2: `  nosuch13 --token=SEKRET13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1303", false, "helper leadempty-e2 notfound bare exit=128", 1,
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1304", false, "helper leadempty-e2 synlast bare exit=128", 1,
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 3: syntax error near unexpected token `)'\n"
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 3: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
     {"multi-0001", false, "multi helpers-same notfound bare exit=128", 1,
          "export TOK=SEKRET13\n"
          "nosuch13 get: line 2: nosuch13: command not found\n"
@@ -31787,6 +33518,26 @@ static const CGit458MatrixCase Git458Matrix[] = {
          ""},
     {"readable-git-badconfig", true, "a bad configuration line", 1,
          "fatal: bad config line 1 in file .git/config.bad\n",
+         ""},
+    {"readable-r16-sshcfg2", true, "ssh's configuration with two bad options", 1,
+         "C:/W/John Doe/.ssh2/config: line 2: Bad configuration option: usekeychain\r\n"
+         "C:/W/John Doe/.ssh2/config: line 3: Bad configuration option: addkeystoagentx\r\n"
+         "C:/W/John Doe/.ssh2/config: terminating, 2 bad configuration options\r\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"readable-r16-nested", true, "hook runs a nested bash -c after its lint output", 1,
+         "src/a.c:3: error: missing semicolon\n"
+         "lint: 1 file checked\n"
+         "bash: line 1: nosuchlint16: command not found\n",
+         "bash: line "},
+    {"readable-r16-gitlines", true, "hook prints Git-form lines, then its script's error", 1,
+         "warning: the index is stale\n"
+         "hint: run make lint\n"
+         "error: 1 problem\n"
+         "C:/W/r16 hooks/pre-commit: line 5: nosuchlint16: command not found\n",
          ""},
     {"sshcmd-0001", false, "sshcmd one notfound bare exit=128", 2,
          "nosuch13 --token=SEKRET13: line 1: nosuch13: command not found\n"
@@ -43540,6 +45291,725 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "Please make sure you have the correct access rights\n"
          "and the repository exists.\n",
          ""},
+    {"sshcmd-1229", false, "sshcmd lastline-s1-empty notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         ": line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         ": line 3: -o: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1230", false, "sshcmd lastline-s2-empty notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         ": line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1231", false, "sshcmd lastline-s3-empty notfound bare exit=128", 2,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         ": line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1232", false, "sshcmd lastline-s4-empty notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\n"
+         ": line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1233", false, "sshcmd lastline-s1-bash notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "bash: line 2: nosuch13: command not found\n"
+         "bash: line 0: bash: SendEnv=GIT_PROTOCOL: invalid option name\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1234", false, "sshcmd lastline-s2-bash notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "bash: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1235", false, "sshcmd lastline-s3-bash notfound bare exit=128", 2,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "bash: line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1236", false, "sshcmd lastline-s4-bash notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\n"
+         "bash: line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1237", false, "sshcmd lastline-s1-.usr.bin.bash notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/bash: line 2: nosuch13: command not found\n"
+         "/usr/bin/bash: line 0: /usr/bin/bash: SendEnv=GIT_PROTOCOL: invalid option name\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1238", false, "sshcmd lastline-s2-.usr.bin.bash notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/bash: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1239", false, "sshcmd lastline-s3-.usr.bin.bash notfound bare exit=128", 2,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/bash: line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1240", false, "sshcmd lastline-s4-.usr.bin.bash notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/bash: line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1241", false, "sshcmd lastline-s1-.bin.sh notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/bin/sh: line 2: nosuch13: command not found\n"
+         "/bin/sh: line 0: /bin/sh: SendEnv=GIT_PROTOCOL: invalid option name\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1242", false, "sshcmd lastline-s2-.bin.sh notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/bin/sh: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1243", false, "sshcmd lastline-s3-.bin.sh notfound bare exit=128", 2,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/bin/sh: line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1244", false, "sshcmd lastline-s4-.bin.sh notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\n"
+         "/bin/sh: line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1245", false, "sshcmd lastline-s1-exec_.bin.bash notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "exec /bin/bash: line 2: nosuch13: command not found\n"
+         "/bin/bash: line 0: /bin/bash: SendEnv=GIT_PROTOCOL: invalid option name\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1246", false, "sshcmd lastline-s2-exec_.bin.bash notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "exec /bin/bash: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1247", false, "sshcmd lastline-s3-exec_.bin.bash notfound bare exit=128", 2,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "exec /bin/bash: line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1248", false, "sshcmd lastline-s4-exec_.bin.bash notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\n"
+         "exec /bin/bash: line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1249", false, "sshcmd lastline-s1-environment notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment: line 3: environment: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1250", false, "sshcmd lastline-s2-environment notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "environment: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1251", false, "sshcmd lastline-s3-environment notfound bare exit=128", 2,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "environment: line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1252", false, "sshcmd lastline-s4-environment notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\n"
+         "environment: line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1253", false, "sshcmd lastline-s1--- notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "--: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "--: line 3: --: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1254", false, "sshcmd lastline-s2--- notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "--: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1255", false, "sshcmd lastline-s3--- notfound bare exit=128", 2,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "--: line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1256", false, "sshcmd lastline-s4--- notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\n"
+         "--: line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1257", false, "sshcmd lastline-s1-- notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-: line 3: -: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1258", false, "sshcmd lastline-s2-- notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "-: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1259", false, "sshcmd lastline-s3-- notfound bare exit=128", 2,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "-: line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1260", false, "sshcmd lastline-s4-- notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\n"
+         "-: line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1261", false, "sshcmd lastline-s1-_ notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_: line 3: _: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1262", false, "sshcmd lastline-s2-_ notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "_: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1263", false, "sshcmd lastline-s3-_ notfound bare exit=128", 2,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "_: line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1264", false, "sshcmd lastline-s4-_ notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\n"
+         "_: line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1265", false, "sshcmd lastline-s1-.usr.bin.true notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/true: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1266", false, "sshcmd lastline-s2-.usr.bin.true notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/true: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1267", false, "sshcmd lastline-s3-.usr.bin.true notfound bare exit=128", 2,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/true: line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1268", false, "sshcmd lastline-s4-.usr.bin.true notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/true: line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1269", false, "sshcmd lastline-s1-.usr.bin.false_get notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/false get: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1270", false, "sshcmd lastline-s2-.usr.bin.false_get notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/false get: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1271", false, "sshcmd lastline-s3-.usr.bin.false_get notfound bare exit=128", 2,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/false get: line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1272", false, "sshcmd lastline-s4-.usr.bin.false_get notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/false get: line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1273", false, "sshcmd lastline-s1-crlf-empty notfound bare exit=128", 2,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         ": line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         ": line 3: -o: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1274", false, "sshcmd lastline-s2-crlf-empty notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 || exit 1\r\n"
+         ": line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1275", false, "sshcmd lastline-s3-crlf-empty notfound bare exit=128", 2,
+         "set -u\r\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\r\n"
+         ": line 2: UNDEF13: unbound variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1276", false, "sshcmd lastline-s4-crlf-empty notfound bare exit=128", 2,
+         "export TOK=SEKRET13; UID=1\r\n"
+         ": line 1: UID: readonly variable\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1277", false, "sshcmd gitlike-0 g1 bare exit=128", 2,
+         "fatal: protocol error: bad line length character: SEKR\n"
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"sshcmd-1278", false, "sshcmd gitlike-0 g2 bare exit=128", 2,
+         "fatal: protocol error: bad line length character: SEKR\n"
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n",
+         ""},
+    {"sshcmd-1279", false, "sshcmd gitlike-1 g1 bare exit=128", 2,
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1280", false, "sshcmd gitlike-1 g2 bare exit=128", 2,
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1281", false, "sshcmd gitlike-2 g1 bare exit=128", 2,
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x: line 1: Cloning: command not found\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1282", false, "sshcmd gitlike-2 g2 bare exit=128", 2,
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): line 1: Cloning: command not found\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1283", false, "sshcmd gitlike-3 g1 bare exit=128", 2,
+         "Updating SEKRET13\n"
+         "nosuch13 --x: line 1: Updating: command not found\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1284", false, "sshcmd gitlike-3 g2 bare exit=128", 2,
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): line 1: Updating: command not found\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1285", false, "sshcmd gitlike-4 g1 bare exit=128", 2,
+         "Total SEKRET13\n"
+         "nosuch13 --x: line 1: Total: command not found\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1286", false, "sshcmd gitlike-4 g2 bare exit=128", 2,
+         "Total SEKRET13\n"
+         "nosuch13 --x ): line 1: Total: command not found\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1287", false, "sshcmd gitlike-5 g1 bare exit=128", 2,
+         "Your branch SEKRET13\n"
+         "nosuch13 --x: line 1: Your: command not found\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1288", false, "sshcmd gitlike-5 g2 bare exit=128", 2,
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): line 1: Your: command not found\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1289", false, "sshcmd gitlike-6 g1 bare exit=128", 2,
+         "Switched to SEKRET13\n"
+         "nosuch13 --x: line 1: Switched: command not found\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1290", false, "sshcmd gitlike-6 g2 bare exit=128", 2,
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): line 1: Switched: command not found\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1291", false, "sshcmd gitlike-7 g1 bare exit=128", 2,
+         "*** SEKRET13\n"
+         "nosuch13 --x: line 1: a.dat: command not found\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1292", false, "sshcmd gitlike-7 g2 bare exit=128", 2,
+         "*** SEKRET13\n"
+         "nosuch13 --x ): line 1: a.dat: command not found\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1293", false, "sshcmd gitlike-8 g1 bare exit=128", 2,
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x: line 1: Counting: command not found\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1294", false, "sshcmd gitlike-8 g2 bare exit=128", 2,
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): line 1: Counting: command not found\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1295", false, "sshcmd gitlike-9 g1 bare exit=128", 2,
+         " rename SEKRET13\n"
+         "nosuch13 --x: line 1: rename: command not found\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1296", false, "sshcmd gitlike-9 g2 bare exit=128", 2,
+         " rename SEKRET13\n"
+         "nosuch13 --x ): line 1: rename: command not found\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1297", false, "sshcmd gitlike-10 g1 bare exit=128", 2,
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x: line 1: 1: command not found\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1298", false, "sshcmd gitlike-10 g2 bare exit=128", 2,
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): line 1: 1: command not found\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1299", false, "sshcmd gitlike-11 g1 bare exit=128", 2,
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 1: a.dat: command not found\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1300", false, "sshcmd gitlike-11 g2 bare exit=128", 2,
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): line 1: a.dat: command not found\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1301", false, "sshcmd leadempty-e1 notfound bare exit=128", 2,
+         "\n"
+         "  nosuch13 --token=SEKRET13: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1302", false, "sshcmd leadempty-e1 synlast bare exit=128", 2,
+         "\n"
+         "  nosuch13 --token=SEKRET13 ): -c: line 2: syntax error near unexpected token `)'\n"
+         "\n"
+         "  nosuch13 --token=SEKRET13 ): -c: line 2: `  nosuch13 --token=SEKRET13 ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1303", false, "sshcmd leadempty-e2 notfound bare exit=128", 2,
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1304", false, "sshcmd leadempty-e2 synlast bare exit=128", 2,
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ): -c: line 3: syntax error near unexpected token `)'\n"
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ): -c: line 3: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
     {"textconv-0001", false, "textconv one notfound bare exit=128", 1,
          "nosuch13 --token=SEKRET13: line 1: nosuch13: command not found\n"
          "fatal: unable to read files to diff\n",
@@ -51952,13 +54422,11 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "nosuch13 --x\n"
          "./check13.sh: line 2: nosuch13: command not found\n",
          ""},
-    {"textconv-1222", false, "textconv lastscript-dot-s3 notfound bare exit=0", 1,
-         "export TOK=SEKRET13\n"
-         "nosuch13 --x || true\n"
-         "./check13.sh --y: line 2: nosuch13: command not found\n"
-         "export TOK=SEKRET13\n"
-         "nosuch13 --x || true\n"
-         "./check13.sh --y: line 2: nosuch13: command not found\n",
+    {"textconv-1221", false, "textconv lastscript-dot-s2 notfound bare exit=0", 1,
+         "nosuch13 --token=SEKRET13\n"
+         "./check13.sh: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\n"
+         "./check13.sh: line 1: nosuch13: command not found\n",
          ""},
     {"textconv-1223", false, "textconv lastscript-folder-s1 notfound bare exit=0", 1,
          "export TOK=SEKRET13\n"
@@ -51982,13 +54450,510 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "nosuch13 --x\n"
          "check13.sh: line 2: nosuch13: command not found\n",
          ""},
-    {"textconv-1227", false, "textconv lastscript-bare-s2 notfound bare exit=0", 1,
-         "nosuch13 --token=SEKRET13\n"
-         "check13.sh: line 1: nosuch13: command not found\n"
-         "nosuch13 --token=SEKRET13\n"
-         "check13.sh: line 1: nosuch13: command not found\n",
+    {"textconv-1228", false, "textconv lastscript-bare-s3 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "check13.sh --y: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "check13.sh --y: line 2: nosuch13: command not found\n",
+         ""},
+    {"textconv-1229", false, "textconv lastline-s1-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         ": line 2: nosuch13: command not found\n"
+         "C:\\T/git-blob-XXXXXX/a.dat: line 1: base: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1230", false, "textconv lastline-s2-empty notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         ": line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1231", false, "textconv lastline-s3-empty notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         ": line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1232", false, "textconv lastline-s4-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         ": line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1233", false, "textconv lastline-s1-bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "bash: line 2: nosuch13: command not found\n"
+         "C:\\T/git-blob-XXXXXX/a.dat: line 1: base: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1234", false, "textconv lastline-s2-bash notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "bash: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1235", false, "textconv lastline-s3-bash notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "bash: line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1236", false, "textconv lastline-s4-bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "bash: line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1237", false, "textconv lastline-s1-.usr.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/bash: line 2: nosuch13: command not found\n"
+         "C:\\T/git-blob-XXXXXX/a.dat: line 1: base: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1238", false, "textconv lastline-s2-.usr.bin.bash notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/bash: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1239", false, "textconv lastline-s3-.usr.bin.bash notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/bash: line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1240", false, "textconv lastline-s4-.usr.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/bash: line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1241", false, "textconv lastline-s1-.bin.sh notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/bin/sh: line 2: nosuch13: command not found\n"
+         "C:\\T/git-blob-XXXXXX/a.dat: line 1: base: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1242", false, "textconv lastline-s2-.bin.sh notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/bin/sh: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1243", false, "textconv lastline-s3-.bin.sh notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/bin/sh: line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1244", false, "textconv lastline-s4-.bin.sh notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/bin/sh: line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1245", false, "textconv lastline-s1-exec_.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "exec /bin/bash: line 2: nosuch13: command not found\n"
+         "C:\\T/git-blob-XXXXXX/a.dat: line 1: base: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1246", false, "textconv lastline-s2-exec_.bin.bash notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "exec /bin/bash: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1247", false, "textconv lastline-s3-exec_.bin.bash notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "exec /bin/bash: line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1248", false, "textconv lastline-s4-exec_.bin.bash notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "exec /bin/bash: line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1249", false, "textconv lastline-s1-environment notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "environment: line 3: environment: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1250", false, "textconv lastline-s2-environment notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "environment: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1251", false, "textconv lastline-s3-environment notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "environment: line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1252", false, "textconv lastline-s4-environment notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "environment: line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1253", false, "textconv lastline-s1--- notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "--: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "--: line 3: --: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1254", false, "textconv lastline-s2--- notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "--: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1255", false, "textconv lastline-s3--- notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "--: line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1256", false, "textconv lastline-s4--- notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "--: line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1257", false, "textconv lastline-s1-- notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "-: line 3: -: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1258", false, "textconv lastline-s2-- notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "-: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1259", false, "textconv lastline-s3-- notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "-: line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1260", false, "textconv lastline-s4-- notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "-: line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1261", false, "textconv lastline-s1-_ notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "_: line 3: _: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1262", false, "textconv lastline-s2-_ notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "_: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1263", false, "textconv lastline-s3-_ notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "_: line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1264", false, "textconv lastline-s4-_ notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "_: line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1265", false, "textconv lastline-s1-.usr.bin.true notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/true: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/true: line 2: nosuch13: command not found\n",
+         ""},
+    {"textconv-1266", false, "textconv lastline-s2-.usr.bin.true notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/true: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1267", false, "textconv lastline-s3-.usr.bin.true notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/true: line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1268", false, "textconv lastline-s4-.usr.bin.true notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/true: line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1269", false, "textconv lastline-s1-.usr.bin.false_get notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "/usr/bin/false get: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1270", false, "textconv lastline-s2-.usr.bin.false_get notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\n"
+         "/usr/bin/false get: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1271", false, "textconv lastline-s3-.usr.bin.false_get notfound bare exit=128", 1,
+         "set -u\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\n"
+         "/usr/bin/false get: line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1272", false, "textconv lastline-s4-.usr.bin.false_get notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\n"
+         "/usr/bin/false get: line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1273", false, "textconv lastline-s1-crlf-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         ": line 2: nosuch13: command not found\n"
+         "C:\\T/git-blob-XXXXXX/a.dat: line 1: base: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1274", false, "textconv lastline-s2-crlf-empty notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 || exit 1\r\n"
+         ": line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1275", false, "textconv lastline-s3-crlf-empty notfound bare exit=128", 1,
+         "set -u\r\n"
+         "export TOK=SEKRET13; echo \"$UNDEF13\"\r\n"
+         ": line 2: UNDEF13: unbound variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1276", false, "textconv lastline-s4-crlf-empty notfound bare exit=128", 1,
+         "export TOK=SEKRET13; UID=1\r\n"
+         ": line 1: UID: readonly variable\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1277", false, "textconv gitlike-0 g1 bare exit=128", 1,
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1278", false, "textconv gitlike-0 g2 bare exit=128", 1,
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "  printf %s SEKRET13 | 2>/dev/null tee /dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1279", false, "textconv gitlike-1 g1 bare exit=128", 1,
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1280", false, "textconv gitlike-1 g2 bare exit=128", 1,
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " ! printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1281", false, "textconv gitlike-2 g1 bare exit=128", 1,
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x: line 1: Cloning: command not found\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1282", false, "textconv gitlike-2 g2 bare exit=128", 1,
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): line 1: Cloning: command not found\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Cloning into SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1283", false, "textconv gitlike-3 g1 bare exit=128", 1,
+         "Updating SEKRET13\n"
+         "nosuch13 --x: line 1: Updating: command not found\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1284", false, "textconv gitlike-3 g2 bare exit=128", 1,
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): line 1: Updating: command not found\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Updating SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1285", false, "textconv gitlike-4 g1 bare exit=128", 1,
+         "Total SEKRET13\n"
+         "nosuch13 --x: line 1: Total: command not found\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1286", false, "textconv gitlike-4 g2 bare exit=128", 1,
+         "Total SEKRET13\n"
+         "nosuch13 --x ): line 1: Total: command not found\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Total SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1287", false, "textconv gitlike-5 g1 bare exit=128", 1,
+         "Your branch SEKRET13\n"
+         "nosuch13 --x: line 1: Your: command not found\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1288", false, "textconv gitlike-5 g2 bare exit=128", 1,
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): line 1: Your: command not found\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Your branch SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1289", false, "textconv gitlike-6 g1 bare exit=128", 1,
+         "Switched to SEKRET13\n"
+         "nosuch13 --x: line 1: Switched: command not found\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1290", false, "textconv gitlike-6 g2 bare exit=128", 1,
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): line 1: Switched: command not found\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Switched to SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1291", false, "textconv gitlike-7 g1 bare exit=128", 1,
+         "*** SEKRET13\n"
+         "nosuch13 --x: line 1: a.dat: command not found\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1292", false, "textconv gitlike-7 g2 bare exit=128", 1,
+         "*** SEKRET13\n"
+         "nosuch13 --x ): line 1: a.dat: command not found\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "*** SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1293", false, "textconv gitlike-8 g1 bare exit=128", 1,
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x: line 1: Counting: command not found\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1294", false, "textconv gitlike-8 g2 bare exit=128", 1,
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): line 1: Counting: command not found\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         "Counting objects: 5, SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1295", false, "textconv gitlike-9 g1 bare exit=128", 1,
+         " rename SEKRET13\n"
+         "nosuch13 --x: line 1: rename: command not found\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1296", false, "textconv gitlike-9 g2 bare exit=128", 1,
+         " rename SEKRET13\n"
+         "nosuch13 --x ): line 1: rename: command not found\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " rename SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1297", false, "textconv gitlike-10 g1 bare exit=128", 1,
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x: line 1: 1: command not found\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1298", false, "textconv gitlike-10 g2 bare exit=128", 1,
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): line 1: 1: command not found\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " 1 file changed SEKRET13\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1299", false, "textconv gitlike-11 g1 bare exit=128", 1,
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 1: a.dat: command not found\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1300", false, "textconv gitlike-11 g2 bare exit=128", 1,
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): line 1: a.dat: command not found\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: syntax error near unexpected token `)'\n"
+         " * [x] printf %s SEKRET13 >/dev/null\n"
+         "nosuch13 --x ): -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1301", false, "textconv leadempty-e1 notfound bare exit=128", 1,
+         "\n"
+         "  nosuch13 --token=SEKRET13: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1302", false, "textconv leadempty-e1 synlast bare exit=128", 1,
+         "\n"
+         "  nosuch13 --token=SEKRET13 ): -c: line 2: syntax error near unexpected token `)'\n"
+         "\n"
+         "  nosuch13 --token=SEKRET13 ): -c: line 2: `  nosuch13 --token=SEKRET13 ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1303", false, "textconv leadempty-e2 notfound bare exit=128", 1,
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1304", false, "textconv leadempty-e2 synlast bare exit=128", 1,
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ): -c: line 3: syntax error near unexpected token `)'\n"
+         "\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ): -c: line 3: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
          ""},
 };
 
-static const int Git458MatrixMeasured = 7648; // measured cases (before identical texts were merged)
+static const int Git458MatrixMeasured = 8107; // measured cases (before identical texts were merged)
 // clang-format on

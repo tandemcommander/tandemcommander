@@ -31,6 +31,15 @@
 # helpers, an alias with a credential helper, an alias with core.sshCommand - whose commands are the same, share
 # their last lines, one a suffix of the other, or differ; and on the readable side hooks / an alias that run a
 # script named without a folder ("bash check13.sh": over-hidden, a documented limit - Exempt "*") or with "./".
+# 458 review round 16 adds, at every source: (lastline) a command of several lines whose last line is no command's
+# text for the old proofs - empty (a trailing LF, with CR too), a shell's name ("bash", "/usr/bin/bash", "/bin/sh",
+# "exec /bin/bash"), "environment", a placeholder ("--", "-", "_"), a path ("/usr/bin/true", "/usr/bin/false get")
+# - after a line that fails (command not found, with "|| exit 1", an unbound variable, a readonly variable);
+# (gitlike) a line of the command like one of Git's own but not in its exact form (a diffstat line, a ref's flag
+# before a command, "Cloning into ", "Updating ", "Total ", "Your branch ", "Switched to ", "*** ", a progress line
+# with free text, " rename ", " 1 file changed") before the line that fails; (leadempty) a command that begins with
+# an empty line; and on the readable side ssh's configuration with two bad options, a hook that runs a nested
+# "bash -c" after its lint output, and Git's own lines before a script's error.
 set -u
 ROOT="$1"
 shift
@@ -236,6 +245,74 @@ hidden_source() {
         done
     done
     hidden_r15 "$src"
+    hidden_r16 "$src"
+}
+
+# 458 review round 16: the forms that defeated round 15 (matrix.sh's header), at source $1; ids go on from $i
+hidden_r16() {
+    local src="$1" id ex last lay t k
+    # (lastline) the command's last line: empty, a shell's name, "environment", a placeholder, a path
+    local -a lasts=("" "bash" "/usr/bin/bash" "/bin/sh" "exec /bin/bash" "environment" "--" "-" "_" "/usr/bin/true" "/usr/bin/false get")
+    for k in 0 1 2 3 4 5 6 7 8 9 10 11; do
+        for lay in s1 s2 s3 s4; do
+            local -a L
+            case "$lay" in
+            s1) L=("export TOK=$T" "nosuch13 --x") ;;
+            s2) L=("nosuch13 --token=$T || exit 1") ;;
+            s3) L=("set -u" "export TOK=$T; echo \"\$UNDEF13\"") ;;
+            s4) L=("export TOK=$T; UID=1") ;;
+            esac
+            if [ "$k" -eq 11 ]; then
+                # (an empty last line after CR line ends: "<line>\r\n...\r\n")
+                CMD=$(printf '%s\r\n' "${L[@]}")
+                CMD="${CMD%$'\r'}"$'\r'$'\n'
+                last=crlf-empty
+            else
+                CMD=$(printf '%s\n' "${L[@]}")$'\n'"${lasts[$k]}"
+                last="${lasts[$k]:-empty}"
+            fi
+            i=$((i + 1))
+            id=$(printf '%s-%04d' "$src" $i)
+            ex=$(run_source "$src" "$id" </dev/null)
+            printf '%s\thidden\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$src" "lastline-$lay-$(printf '%s' "$last" | tr ' /' '_.')" notfound bare "$ex" "$WM" >>"$W/manifest.tsv"
+        done
+    done
+    # (gitlike) a line like one of Git's own, not in its exact form, before the line that fails
+    # (the text is the command's line itself - bash may fail on it too: one more echo)
+    local -a texts=("  printf %s $T | 2>/dev/null tee /dev/null" " ! printf %s $T >/dev/null" "Cloning into $T" "Updating $T"
+        "Total $T" "Your branch $T" "Switched to $T" "*** $T" "Counting objects: 5, $T" " rename $T" " 1 file changed $T"
+        " * [x] printf %s $T >/dev/null")
+    for t in 0 1 2 3 4 5 6 7 8 9 10 11; do
+        for lay in g1 g2; do
+            local -a L
+            case "$lay" in
+            g1) L=("${texts[$t]}" "nosuch13 --x") ;;
+            g2) L=("${texts[$t]}" "nosuch13 --x )") ;;
+            esac
+            CMD=$(printf '%s\n' "${L[@]}")
+            i=$((i + 1))
+            id=$(printf '%s-%04d' "$src" $i)
+            ex=$(run_source "$src" "$id" </dev/null)
+            printf '%s\thidden\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$src" "gitlike-$t" "$lay" bare "$ex" "$WM" >>"$W/manifest.tsv"
+        done
+    done
+    # (leadempty) the command begins with an empty line
+    for lay in e1 e2; do
+        for fail in notfound synlast; do
+            local -a L
+            case "$lay" in
+            e1) L=("" "  nosuch13 --token=$T") ;;
+            e2) L=("" "export TOK=$T" "nosuch13 --x") ;;
+            esac
+            [ "$fail" = synlast ] && L[$((${#L[@]} - 1))]="${L[$((${#L[@]} - 1))]} )"
+            CMD=$(printf '%s\n' "${L[@]}")
+            CMD=$'\n'"${CMD#$'\n'}"
+            i=$((i + 1))
+            id=$(printf '%s-%04d' "$src" $i)
+            ex=$(run_source "$src" "$id" </dev/null)
+            printf '%s\thidden\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$src" "leadempty-$lay" "$fail" bare "$ex" "$WM" >>"$W/manifest.tsv"
+        done
+    done
 }
 
 # 458 review round 15: the dimensions that defeated round 14 (matrix.sh's header), at source $1; ids go on from $i
@@ -505,6 +582,23 @@ readable_source() {
     readable_case readable-git-badconfig "a bad configuration line" "-"
     printf '[core\n' >"$W/r/.git/config.bad"
     git -C "$W/r" config -f .git/config.bad --list >/dev/null 2>"$W/cases/$RID.err"
+    # 458 review round 16: ssh's configuration with two bad options (the first one's echo is hidden by the second:
+    # the final rule's cost), a hook that runs a nested "bash -c" after its lint output (its output hidden: the
+    # cost), Git's own lines before a script's error (they stay)
+    local S2="$W/John Doe/.ssh2"
+    mkdir -p "$S2"
+    printf 'Host *\n  UseKeychain yes\n  AddKeysToAgentX yes\n' >"$S2/config"
+    readable_case readable-r16-sshcfg2 "ssh's configuration with two bad options" "-"
+    git -C "$W/r" -c "core.sshCommand=ssh -F \"$(cygpath -m "$S2/config")\" -o BatchMode=yes" ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null 2>"$W/cases/$RID.err"
+    local HK3="$W/r16 hooks"
+    mkdir -p "$HK3"
+    printf '#!/bin/sh\necho "src/a.c:3: error: missing semicolon" >&2\nbash -c '"'"'echo "lint: 1 file checked" >&2; nosuchlint16 --all'"'"'\n' >"$HK3/pre-commit"
+    chmod +x "$HK3/pre-commit"
+    readable_case readable-r16-nested "hook runs a nested bash -c after its lint output" "bash: line "
+    (cd "$W/r" && echo "$RID" >>a.c && git -c core.hooksPath="$(cygpath -m "$HK3")" commit -qam m >/dev/null 2>"$W/cases/$RID.err")
+    printf '#!/bin/sh\necho "warning: the index is stale" >&2\necho "hint: run make lint" >&2\necho "error: 1 problem" >&2\nnosuchlint16 --all\n' >"$HK3/pre-commit"
+    readable_case readable-r16-gitlines "hook prints Git-form lines, then its script's error" "-"
+    (cd "$W/r" && echo "$RID" >>a.c && git -c core.hooksPath="$(cygpath -m "$HK3")" commit -qam m >/dev/null 2>"$W/cases/$RID.err")
 }
 
 for s in $SOURCES; do

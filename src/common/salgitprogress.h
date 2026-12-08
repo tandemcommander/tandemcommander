@@ -227,6 +227,17 @@ inline CSalGitProgressLine SalGitProgressClassify(const std::string& pieceIn)
     return p;
 }
 
+// 458 review round 16 (met on the way): the progress window's status line (phase, amount, rate) takes a stderr
+// piece only in Git's exact progress form (SalGitLineIsGitProgress) - SalGitProgressClassify's wider reading put
+// any text after a comma into Amount, so an echoed command's line "Token: 5, <secret>" reached the status line
+// unredacted while the output hid it
+inline CSalGitProgressLine SalGitProgressForStatus(const std::string& piece)
+{
+    if (!SalGitLineIsGitProgress(piece))
+        return CSalGitProgressLine();
+    return SalGitProgressClassify(piece);
+}
+
 // 455 (O1): the message of a failed command - every line of Git's output that is not progress
 // (449 dropped any line with ": " in it, "fatal: ..." and "error: ..." among them); empty lines
 // are dropped, CR-ended progress pieces too; capped at 'maxBytes' at a whole UTF-8 character
@@ -268,7 +279,8 @@ public:
     explicit CSalGitLineBuffer(size_t max = 64 * 1024) : Max(max) {}
     // appends a piece; complete lines go to 'onLine(line, endedWithCr)'. 458 review round 15 (3): a CR directly
     // before ": " is no line end (SalGitCrInLine - bash's echo of a command whose lines end in CR: "nosuch x\r:
-    // line 2: ..."); a CR is held until the next two characters show it, across pieces
+    // line 2: ..."); a CR is held until the next two characters show it, across pieces - 458 review round 16: but
+    // one after a progress line of Git's exact form ends it at once (SalGitLineIsGitProgress)
     template <class F> void Feed(const char* data, size_t len, F onLine)
     {
         for (size_t i = 0; i < len; i++)
@@ -318,6 +330,15 @@ private:
         }
         if (c == '\r')
         {
+            // (458 review round 16, NOTE: a progress line of Git's exact form goes on at once - held, it showed only
+            // with the next byte, late during a stall; it holds no part of a command, SalGitLineIsGitProgress, and an
+            // echo whose marker follows hides the lines before it all the same)
+            if (!Dropping && SalGitLineIsGitProgress(Pending))
+            {
+                onLine(Pending, true);
+                Pending.clear();
+                return;
+            }
             Held = 1;
             return;
         }
@@ -387,16 +408,17 @@ public:
         // 458 review round 13 (4): the other stream's lines between are stepped over, not hidden (its reader
         // thread puts its lines in when they come: "export T=S" / stdout "Updating ..." / "x: line 2: ..."). 458
         // review round 14: the rules of a text, shared (SalGitEchoScanBack). 458 review round 15: security before
-        // readability - an echo hides every earlier line of its stream since the step began but Git's own
+        // readability - an echo hides every earlier line of its stream since the step began but Git's own; 458 review
+        // round 16: every echo, whatever its $0 (the final rule, SalGitEchoScanBack)
         CSalGitEchoBack back;
         CSalGitEchoMeta meta;
-        meta.Raw = line;
         meta.Kind = (signed char)k;
         // (458 review round 15, 3: a CR before ": " is the line's own - SalGitCrInLine; a piece of several lines is
         // redacted as a text)
         int echo = SalGitLineEnd(line, 0) != std::string::npos ? (line = SalGitRedact(line), 0) : SalGitRedactEchoLine(line, Echo[k], &back);
         meta.Marker = back.Marker;
-        meta.Kept = back.Marker && echo == 0;
+        meta.Kept = back.Kept;
+        meta.Ssh = back.Ssh;
         if (LastOpen && LastErr != err)
             LastOpen = false;
         LastErr = err;
@@ -419,13 +441,12 @@ public:
         if (LastOpen && !Lines.empty())
         {
             Lines.back() = line;
-            meta.Seq = Meta.back().Seq;
-            Meta.back() = std::move(meta);
+            Meta.back() = meta;
         }
         else
             Push(line, meta);
-        if (echo >= 2 || back.Script) // (458 review round 15: a kept script echo too)
-            SalGitEchoScanBack(Lines, Meta, Lines.size() - 1, back);
+        if (echo == 2)
+            SalGitEchoScanBack(Lines, Meta, Lines.size() - 1);
         LastOpen = cr;
         CrPending[k] = cr;
         if (err && IsMessage(line, errIsMessage))
@@ -511,11 +532,10 @@ public:
     }
 
 private:
-    void Push(const std::string& line, CSalGitEchoMeta& meta)
+    void Push(const std::string& line, const CSalGitEchoMeta& meta)
     {
-        meta.Seq = Total;
         Lines.push_back(line);
-        Meta.push_back(std::move(meta));
+        Meta.push_back(meta);
         Total++;
         while (Lines.size() > Max)
         {

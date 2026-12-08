@@ -1,0 +1,6 @@
+export SSHPASS=S3CRET; UID=1
+/usr/bin/ssh: line 1: UID: readonly variable
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.

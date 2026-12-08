@@ -5,6 +5,7 @@
 # ("C:/W", "C:\W", "C:\\W", "/c/W", "/tmp/W", bash's "C:W" of an unquoted backslash path), so the data does not
 # depend on the machine. Identical texts of the same kind are kept once (the count of measured cases stays).
 import os
+import re
 import sys
 
 
@@ -73,6 +74,12 @@ def main():
             data = open(os.path.join(root, src, "cases", cid + ".err"), "rb").read()
             for a, b in spellings(wm):
                 data = data.replace(a.encode(), b.encode())
+            # (458 review round 16: textconv's temporary file - the Windows temp folder and a random name - when a
+            # command's last line is empty and bash runs the file Git passes as "$@")
+            temp = os.environ.get("TEMP_MIXED", "")
+            if temp:
+                data = data.replace(temp.replace("/", "\\").encode(), b"C:\\T").replace(temp.encode(), b"C:/T")
+            data = re.sub(rb"git-blob-[A-Za-z0-9]{6}", b"git-blob-XXXXXX", data)
             measured += 1
             key = (kind, data)
             if key in seen:

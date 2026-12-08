@@ -1,0 +1,2 @@
+  printf %s S3CRET | 2>/dev/null tee /dev/null
+nosuch16: line 2: nosuch16: command not found

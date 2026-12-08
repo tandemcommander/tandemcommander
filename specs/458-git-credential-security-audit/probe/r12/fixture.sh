@@ -6,7 +6,10 @@
 #   "error: external filter '<command>' failed 1" over two lines - the secret must not reach the log or the message;
 # - SHOULD 1: a commit-msg hook in a repository under a folder with a space ("my repo") runs a script that prints
 #   lint output and then fails ("<path>/scripts/check.sh: line 2: nosuchtool_y: command not found"): the lint
-#   output, the script's path and its error stay readable;
+#   output, the script's path and its error stay readable; 458 review round 16 (the maintainer's final rule): the
+#   lint output before the script's echo and the echo's failed word are hidden - the accepted cost; expected now
+#   lint-readable=0 script-error-readable=0 script-path-readable=2 ("<path>/scripts/check.sh: line 3: ***: command
+#   not found" in the log and the message) hidden-lines=4;
 # - SHOULD 2: ssh's message about its configuration file in a home folder with a space ("John Doe/.ssh/config:
 #   line 2: Bad configuration option: usekeychain") stays readable.
 # Private Git environment, 127.0.0.1 only (a closed port). usage: fixture.sh <folder with gitclient.spl> <work folder>
@@ -45,7 +48,7 @@ echo b > "$R/b.txt"; git -C "$R" add b.txt
 out=$(seam "$R" 2 512 commit -m r12)
 echo "$out" | logpart | head -14
 lg=$(echo "$out" | logpart)
-echo "RESULT r12 hook-script-in-my-repo (commit): exit=$(echo "$out" | grep -ao '^exit=[0-9-]*' | cut -d= -f2) lint-readable=$(echo "$lg" | grep -c 'src/a.js: 3 problems') script-error-readable=$(echo "$lg" | grep -c 'my repo/r12repo/scripts/check.sh: line 3: nosuchtool_y: command not found') hidden-lines=$(echo "$lg" | grep -c '\*\*\*')"
+echo "RESULT r12 hook-script-in-my-repo (commit): exit=$(echo "$out" | grep -ao '^exit=[0-9-]*' | cut -d= -f2) lint-readable=$(echo "$lg" | grep -c 'src/a.js: 3 problems') script-error-readable=$(echo "$lg" | grep -c 'my repo/r12repo/scripts/check.sh: line 3: nosuchtool_y: command not found') script-path-readable=$(echo "$lg" | grep -c 'my repo/r12repo/scripts/check.sh: line 3: \*\*\*: command not found') hidden-lines=$(echo "$lg" | grep -c '\*\*\*')"
 rm -f "$R/.git/hooks/commit-msg"
 # SHOULD 2
 H2="$W/John Doe"; mkdir -p "$H2/.ssh"

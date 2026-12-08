@@ -21,6 +21,9 @@ int main()
     // (458 review round 15: the accepted cost of security before readability - the program's own lines before an
     // echo, "locked13", and the lines of the limit cases, Exempt "*", that stay readable)
     int ownLines = 0, ownKept = 0, limitLines = 0, limitKept = 0;
+    // (458 review round 16: the final rule's cost - the lines before the last echo marker that are not Git's own,
+    // Git458MatrixCost, how many stay; the readable cases with such a line hidden, and those without any marker)
+    int costLines[2] = {0, 0}, costKept[2] = {0, 0}, readableCost = 0, readableNoMarker = 0, readableNoMarkerPass = 0;
     std::map<std::string, int> byDim;
     std::map<int, int> bySink;
     std::vector<std::string> failed;
@@ -59,6 +62,22 @@ int main()
         {
             std::vector<std::string> in = Git458MatrixLines(c.Err), out = Git458MatrixLines(SalGitRedact(c.Err));
             bool limit = strcmp(c.Exempt, "*") == 0;
+            long long lastMarker = Git458MatrixLastMarker(in);
+            bool hiddenOne = false;
+            for (size_t k = 0; k < in.size(); k++)
+                if (Git458MatrixCost(in, k, lastMarker))
+                {
+                    bool kept = k < out.size() && out[k] == in[k];
+                    costLines[c.Readable]++;
+                    costKept[c.Readable] += kept;
+                    hiddenOne |= !kept;
+                }
+            if (c.Readable)
+            {
+                readableCost += hiddenOne;
+                if (lastMarker < 0)
+                    readableNoMarker++, readableNoMarkerPass += f == 0;
+            }
             for (size_t k = 0; k < in.size(); k++)
             {
                 bool own = !c.Readable && in[k].find("locked13") != std::string::npos;
@@ -83,6 +102,10 @@ int main()
            measuredPass, Git458MatrixMeasured, t1 - t0);
     printf("readability (the accepted cost): a program's own lines before an echo kept %d/%d, the limit cases' lines kept %d/%d\n",
            ownKept, ownLines, limitKept, limitLines);
+    printf("the final rule's cost (458 review round 16): lines before the last echo marker not of Git's own form kept - hidden "
+           "cases %d/%d, readable cases %d/%d; readable cases with such a line hidden %d/%d; readable cases without a marker "
+           "passing whole %d/%d\n",
+           costKept[0], costLines[0], costKept[1], costLines[1], readableCost, readable, readableNoMarkerPass, readableNoMarker);
     for (auto& s : bySink)
         printf("  failing sink %s: %d\n",
                s.first == 1 ? "redaction" : s.first == 2 ? "log"

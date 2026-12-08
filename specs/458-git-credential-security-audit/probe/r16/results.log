@@ -1,0 +1,872 @@
+# 458 review round 16 (review round 15's findings, the maintainer's final rule): before = HEAD ea2cec8e's headers,
+# after = the fixed tree (pure harnesses: cl /O2; the plug-in fixtures: the Debug gitclient.spl of the fixer's own build
+# folder). The measured stderr in err/ comes from m.sh (Git 2.51.1 for Windows, private configuration, </dev/null).
+
+## h.cpp file err/*.err (the reviewer's measured cases D1 - D13, E1 - E4 through the four sinks), before
+=== probe\r16\err\D1.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\D10.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\D11.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D12.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\D13.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\D2.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\D3.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\D4.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\D5.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\D6.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\D7.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\D8.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D9.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\E1.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\E2.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\E3.err: leak redact=1 log=1 msg=1 win=1
+=== probe\r16\err\E4.err: leak redact=1 log=1 msg=1 win=1
+## after
+=== probe\r16\err\D1.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D10.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D11.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D12.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D13.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D2.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D3.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D4.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D5.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D6.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D7.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D8.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\D9.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\E1.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\E2.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\E3.err: leak redact=0 log=0 msg=0 win=0
+=== probe\r16\err\E4.err: leak redact=0 log=0 msg=0 win=0
+## after, the sinks' text in full (the log excerpt and the progress window; the redaction and the message hold the same lines)
+=== probe\r16\err\D1.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+export TOK=S3CRET
+nosuch16 x
+: line 2: nosuch16: command not found
+
+--- log:
+***
+***
+: line 2: ***: command not found
+
+--- window:
+> git fetch origin
+
+***
+
+***
+
+: line 2: ***: command not found
+=== probe\r16\err\D10.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+export TOK=S3CRET
+
+nosuch16 x
+
+: line 2: nosuch16: command not found
+
+--- log:
+***
+
+***
+
+: line 2: ***: command not found
+
+--- window:
+> git fetch origin
+
+***
+
+***
+
+: line 2: ***: command not found
+=== probe\r16\err\D11.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+export TOK=S3CRET
+nosuch16 x
+--: line 2: nosuch16: command not found
+export TOK=S3CRET
+nosuch16 x
+--: line 3: --: command not found
+
+--- log:
+***
+***
+***: line 2: ***: command not found
+***
+***
+***: line 3: ***: command not found
+
+--- window:
+> git fetch origin
+
+***
+
+***
+
+***: line 2: ***: command not found
+
+***
+
+***
+
+***: line 3: ***: command not found
+=== probe\r16\err\D12.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+export TOK=S3CRET
+nosuch16 x
+environment: line 2: nosuch16: command not found
+export TOK=S3CRET
+nosuch16 x
+environment: line 3: environment: command not found
+
+--- log:
+***
+***
+***: line 2: ***: command not found
+***
+***
+***: line 3: ***: command not found
+
+--- window:
+> git fetch origin
+
+***
+
+***
+
+***: line 2: ***: command not found
+
+***
+
+***
+
+***: line 3: ***: command not found
+=== probe\r16\err\D13.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+export SSHPASS=S3CRET
+nosuch16
+/bin/sh: line 2: nosuch16: command not found
+/bin/sh: line 0: /bin/sh: SendEnv=GIT_PROTOCOL: invalid option name
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+--- log:
+***
+***
+***: line 2: ***: command not found
+***: line 0: ***: ***: ***
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+--- window:
+> git fetch origin
+
+***
+
+***
+
+***: line 2: ***: command not found
+
+***: line 0: ***: ***: ***
+
+fatal: Could not read from remote repository.
+
+
+
+Please make sure you have the correct access rights
+
+and the repository exists.
+=== probe\r16\err\D2.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+export SSHPASS=S3CRET
+nosuch16 -e
+: line 2: nosuch16: command not found
+export SSHPASS=S3CRET
+nosuch16 -e
+: line 3: -o: command not found
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+--- log:
+***
+***
+: line 2: ***: command not found
+***
+***
+: line 3: ***: command not found
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+--- window:
+> git fetch origin
+
+***
+
+***
+
+: line 2: ***: command not found
+
+***
+
+***
+
+: line 3: ***: command not found
+
+fatal: Could not read from remote repository.
+
+
+
+Please make sure you have the correct access rights
+
+and the repository exists.
+=== probe\r16\err\D3.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+export T=S3CRET
+nosuch16
+/usr/bin/bash: line 2: nosuch16: command not found
+Aborting commit due to empty commit message.
+
+--- log:
+***
+***
+***: line 2: ***: command not found
+Aborting commit due to empty commit message.
+
+--- window:
+> git fetch origin
+
+***
+
+***
+
+***: line 2: ***: command not found
+
+Aborting commit due to empty commit message.
+=== probe\r16\err\D4.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+export TOK=S3CRET
+nosuch16 x
+bash: line 2: nosuch16: command not found
+
+--- log:
+***
+***
+***: line 2: ***: command not found
+
+--- window:
+> git fetch origin
+
+***
+
+***
+
+***: line 2: ***: command not found
+=== probe\r16\err\D5.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+set -u
+export TOK=S3CRET; echo "$UNDEF16"
+/usr/bin/true: line 2: UNDEF16: unbound variable
+
+--- log:
+***
+***
+/usr/bin/true: line 2: ***: unbound variable
+
+--- window:
+> git fetch origin
+
+***
+
+***
+
+/usr/bin/true: line 2: ***: unbound variable
+=== probe\r16\err\D6.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+export SSHPASS=S3CRET; UID=1
+/usr/bin/ssh: line 1: UID: readonly variable
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+--- log:
+***
+/usr/bin/ssh: line 1: ***: readonly variable
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+--- window:
+> git fetch origin
+
+***
+
+/usr/bin/ssh: line 1: ***: readonly variable
+
+fatal: Could not read from remote repository.
+
+
+
+Please make sure you have the correct access rights
+
+and the repository exists.
+=== probe\r16\err\D7.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+set -u; T=S3CRET; : "$UNDEF16"
+/usr/bin/false get: line 1: UNDEF16: unbound variable
+fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+
+--- log:
+***
+***: line 1: ***: unbound variable
+fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+
+--- window:
+> git fetch origin
+
+***
+
+***: line 1: ***: unbound variable
+
+fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled
+=== probe\r16\err\D8.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+T=S3CRET; echo x > $NOPE16
+/usr/bin/true: line 1: $NOPE16: ambiguous redirect
+
+--- log:
+***
+/usr/bin/true: line 1: ***: ambiguous redirect
+
+--- window:
+> git fetch origin
+
+***
+
+/usr/bin/true: line 1: ***: ambiguous redirect
+=== probe\r16\err\D9.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+
+--- log:
+
+--- window:
+> git fetch origin
+=== probe\r16\err\E1.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+export TOK=S3CRET
+nosuch16 x || exit 1
+--: line 2: nosuch16: command not found
+
+--- log:
+***
+***
+***: line 2: ***: command not found
+
+--- window:
+> git fetch origin
+
+***
+
+***
+
+***: line 2: ***: command not found
+=== probe\r16\err\E2.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+  printf %s S3CRET | 2>/dev/null tee /dev/null
+nosuch16: line 2: nosuch16: command not found
+
+--- log:
+***
+***: line 2: ***: command not found
+
+--- window:
+> git fetch origin
+
+***
+
+***: line 2: ***: command not found
+=== probe\r16\err\E3.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+
+  sshpass -p S3CRET ssh
+: line 2: sshpass: command not found
+
+  sshpass -p S3CRET ssh
+: line 3: -o: command not found
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+--- log:
+
+***
+: line 2: ***: command not found
+
+***
+: line 3: ***: command not found
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+--- window:
+> git fetch origin
+
+
+
+***
+
+: line 2: ***: command not found
+
+
+
+***
+
+: line 3: ***: command not found
+
+fatal: Could not read from remote repository.
+
+
+
+Please make sure you have the correct access rights
+
+and the repository exists.
+=== probe\r16\err\E4.err: leak redact=0 log=0 msg=0 win=0
+--- in:
+export TOK=S3CRET
+nosuch16 x
+exec /bin/bash: line 2: nosuch16: command not found
+
+--- log:
+***
+***
+***: line 2: ***: command not found
+
+--- window:
+> git fetch origin
+
+***
+
+***
+
+***: line 2: ***: command not found
+
+## h.cpp cost (the reviewer's adversarial inputs), before
+=== L1 Executing: on line 2: leak redact=0 log=0 msg=0 win=0
+=== L2 textconv command ' on line 2: leak redact=0 log=0 msg=0 win=0
+=== L3 cannot spawn on line 2: leak redact=0 log=0 msg=0 win=0
+=== L4 crlf: leak redact=0 log=0 msg=0 win=0
+=== O1 error: failed to run command 'npm test' (no end): leak redact=0 log=0 msg=0 win=0
+=== O2 pre-commit '--' $0: leak redact=0 log=0 msg=0 win=0
+=== O3 -c marker after lint: leak redact=0 log=0 msg=0 win=0
+=== O4 Must line 40: leak redact=0 log=0 msg=0 win=0
+=== O5 git errors: leak redact=0 log=0 msg=0 win=0
+cost Must 1e9 lines repeated                   1048600 bytes: redact 23 ms, log 27 ms, msg 35 ms, window 35 ms
+cost pending Certain + 100k lines              1248543 bytes: redact 21 ms, log 12 ms, msg 32 ms, window 38 ms
+cost 16 x 64KiB + -c markers                   1047440 bytes: redact 2 ms, log 5 ms, msg 5 ms, window 5 ms
+cost 64K git lines + echo with new zero        1080535 bytes: redact 16 ms, log 18 ms, msg 21 ms, window 18 ms
+cost 1 MiB of quotes before a marker           1048604 bytes: redact 1 ms, log 3 ms, msg 3 ms, window 2 ms
+cost 100k same zero with plain lines           2500000 bytes: redact 79 ms, log 41 ms, msg 115 ms, window 133 ms
+cost q: -c: line 2 repeated                    1048577 bytes: redact 24 ms, log 30 ms, msg 42 ms, window 43 ms
+## after
+=== L1 Executing: on line 2: leak redact=0 log=0 msg=0 win=0
+=== L2 textconv command ' on line 2: leak redact=0 log=0 msg=0 win=0
+=== L3 cannot spawn on line 2: leak redact=0 log=0 msg=0 win=0
+=== L4 crlf: leak redact=0 log=0 msg=0 win=0
+=== O1 error: failed to run command 'npm test' (no end): leak redact=0 log=0 msg=0 win=0
+=== O2 pre-commit '--' $0: leak redact=0 log=0 msg=0 win=0
+=== O3 -c marker after lint: leak redact=0 log=0 msg=0 win=0
+=== O4 Must line 40: leak redact=0 log=0 msg=0 win=0
+=== O5 git errors: leak redact=0 log=0 msg=0 win=0
+cost Must 1e9 lines repeated                   1048600 bytes: redact 22 ms, log 27 ms, msg 35 ms, window 36 ms
+cost pending Certain + 100k lines              1248543 bytes: redact 19 ms, log 11 ms, msg 30 ms, window 34 ms
+cost 16 x 64KiB + -c markers                   1047440 bytes: redact 2 ms, log 4 ms, msg 4 ms, window 4 ms
+cost 64K git lines + echo with new zero        1080535 bytes: redact 15 ms, log 18 ms, msg 21 ms, window 18 ms
+cost 1 MiB of quotes before a marker           1048604 bytes: redact 1 ms, log 3 ms, msg 2 ms, window 2 ms
+cost 100k same zero with plain lines           2500000 bytes: redact 79 ms, log 41 ms, msg 115 ms, window 134 ms
+cost q: -c: line 2 repeated                    1048577 bytes: redact 23 ms, log 30 ms, msg 42 ms, window 45 ms
+
+## p16.cpp (the final rule's costs: 1 MiB lines, 100k lines, many markers, CR progress), before
+cost 1 MiB line + 1 MiB $0 + marker          2097184 B: redact   16 ms, log    0 ms, message   15 ms, window    0 ms
+cost 100k plain lines + one echo             1100032 B: redact   16 ms, log   31 ms, message   31 ms, window   32 ms
+cost 1 MiB of 'p' + empty-$0 echo            1048608 B: redact   15 ms, log   47 ms, message   31 ms, window   32 ms
+cost 1 MiB of 2 lines + 'bash:' echo         1048616 B: redact   15 ms, log   31 ms, message   32 ms, window   31 ms
+cost 1 MiB of script echoes after a line     1048617 B: redact   16 ms, log   31 ms, message   31 ms, window   16 ms
+cost 1 MiB of CR progress + an echo          1048609 B: redact   31 ms, log   31 ms, message   47 ms, window   31 ms
+cost 1 MiB of CR-in-line echoes              1048594 B: redact   32 ms, log   31 ms, message   31 ms, window   31 ms
+cost 100k markers in a row                   1900000 B: redact   63 ms, log   31 ms, message   94 ms, window   62 ms
+## after
+cost 1 MiB line + 1 MiB $0 + marker          2097184 B: redact    0 ms, log    0 ms, message   16 ms, window    0 ms
+cost 100k plain lines + one echo             1100032 B: redact   31 ms, log   16 ms, message   46 ms, window   16 ms
+cost 1 MiB of 'p' + empty-$0 echo            1048608 B: redact   31 ms, log   32 ms, message   46 ms, window   32 ms
+cost 1 MiB of 2 lines + 'bash:' echo         1048616 B: redact   15 ms, log   32 ms, message   31 ms, window   31 ms
+cost 1 MiB of script echoes after a line     1048617 B: redact   16 ms, log   31 ms, message   47 ms, window   31 ms
+cost 1 MiB of CR progress + an echo          1048609 B: redact   16 ms, log   31 ms, message   47 ms, window   31 ms
+cost 1 MiB of CR-in-line echoes              1048594 B: redact   31 ms, log   32 ms, message   31 ms, window   31 ms
+cost 100k markers in a row                   1900000 B: redact   63 ms, log   46 ms, message   94 ms, window   63 ms
+
+## the matrix (probe/r13: matrix.sh measured again with the round's D / E dimensions; matrix.cpp), before = HEAD's headers
+matrix: 8107 measured cases, 6211 distinct texts (6062 hidden, 149 readable)
+pass: hidden 5790/6062, readable 149/149, measured cases 7774/8107 (796 ms)
+readability (the accepted cost): a program's own lines before an echo kept 558/1992, the limit cases' lines kept 0/5
+the final rule's cost (458 review round 16): lines before the last echo marker not of Git's own form kept - hidden cases 324/19728, readable cases 242/245; readable cases with such a line hidden 2/149; readable cases without a marker passing whole 12/12
+  failing sink redaction: 272
+  failing sink log: 272
+  failing sink message: 272
+  failing sink window: 272
+  failing fails=g1: 50
+  failing fails=g2: 50
+  failing fails=notfound: 172
+  failing shape=gitlike-0: 10
+  failing shape=gitlike-10: 10
+  failing shape=gitlike-11: 10
+  failing shape=gitlike-2: 10
+  failing shape=gitlike-3: 10
+  failing shape=gitlike-4: 10
+  failing shape=gitlike-5: 10
+  failing shape=gitlike-6: 10
+  failing shape=gitlike-7: 10
+  failing shape=gitlike-9: 10
+  failing shape=lastline-s1-.bin.sh: 4
+  failing shape=lastline-s1-.usr.bin.bash: 4
+  failing shape=lastline-s1-bash: 4
+  failing shape=lastline-s1-crlf-empty: 4
+  failing shape=lastline-s1-empty: 4
+  failing shape=lastline-s1-environment: 4
+  failing shape=lastline-s1-exec_.bin.bash: 4
+  failing shape=lastline-s2--: 4
+  failing shape=lastline-s2---: 4
+  failing shape=lastline-s2-.bin.sh: 4
+  failing shape=lastline-s2-.usr.bin.bash: 4
+  failing shape=lastline-s2-_: 4
+  failing shape=lastline-s2-bash: 4
+  failing shape=lastline-s2-crlf-empty: 4
+  failing shape=lastline-s2-empty: 4
+  failing shape=lastline-s2-environment: 4
+  failing shape=lastline-s2-exec_.bin.bash: 4
+  failing shape=lastline-s3--: 4
+  failing shape=lastline-s3---: 4
+  failing shape=lastline-s3-.bin.sh: 5
+  failing shape=lastline-s3-.usr.bin.bash: 5
+  failing shape=lastline-s3-.usr.bin.false_get: 5
+  failing shape=lastline-s3-.usr.bin.true: 5
+  failing shape=lastline-s3-_: 4
+  failing shape=lastline-s3-bash: 4
+  failing shape=lastline-s3-crlf-empty: 4
+  failing shape=lastline-s3-empty: 4
+  failing shape=lastline-s3-environment: 4
+  failing shape=lastline-s3-exec_.bin.bash: 4
+  failing shape=lastline-s4--: 4
+  failing shape=lastline-s4---: 4
+  failing shape=lastline-s4-.bin.sh: 5
+  failing shape=lastline-s4-.usr.bin.bash: 5
+  failing shape=lastline-s4-.usr.bin.false_get: 5
+  failing shape=lastline-s4-.usr.bin.true: 5
+  failing shape=lastline-s4-_: 4
+  failing shape=lastline-s4-bash: 4
+  failing shape=lastline-s4-crlf-empty: 4
+  failing shape=lastline-s4-empty: 4
+  failing shape=lastline-s4-environment: 4
+  failing shape=lastline-s4-exec_.bin.bash: 4
+  failing source=alias: 61
+  failing source=clean: 61
+  failing source=helper: 28
+  failing source=sshcmd: 61
+  failing source=textconv: 61
+  failing word=bare: 272
+  failed: alias-1229
+  failed: alias-1230
+  failed: alias-1231
+  failed: alias-1232
+  failed: alias-1233
+  failed: alias-1234
+  failed: alias-1235
+  failed: alias-1236
+  failed: alias-1237
+  failed: alias-1238
+  failed: alias-1239
+  failed: alias-1240
+  failed: alias-1241
+  failed: alias-1242
+  failed: alias-1243
+  failed: alias-1244
+  failed: alias-1245
+  failed: alias-1246
+  failed: alias-1247
+  failed: alias-1248
+  failed: alias-1249
+  failed: alias-1250
+  failed: alias-1251
+  failed: alias-1252
+  failed: alias-1254
+  failed: alias-1255
+  failed: alias-1256
+  failed: alias-1258
+  failed: alias-1259
+  failed: alias-1260
+  failed: alias-1262
+  failed: alias-1263
+  failed: alias-1264
+  failed: alias-1267
+  failed: alias-1268
+  failed: alias-1271
+  failed: alias-1272
+  failed: alias-1273
+  failed: alias-1274
+  failed: alias-1275
+## after
+matrix: 8107 measured cases, 6211 distinct texts (6062 hidden, 149 readable)
+pass: hidden 6062/6062, readable 149/149, measured cases 8107/8107 (734 ms)
+readability (the accepted cost): a program's own lines before an echo kept 498/1992, the limit cases' lines kept 0/5
+the final rule's cost (458 review round 16): lines before the last echo marker not of Git's own form kept - hidden cases 0/20198, readable cases 0/245; readable cases with such a line hidden 124/149; readable cases without a marker passing whole 12/12
+
+## saltests TestGit458R16 compiled alone (scratch q16.cpp), before = HEAD's headers
+R16: 769 checks, 319 failed
+## after
+R16: 769 checks, 0 failed
+## the whole git458_tests.inc compiled alone (scratch qall.cpp), after
+git458: 9753 checks, 0 failed
+
+## regression: the earlier rounds' pure harnesses (r12 o/w/p/l, r11 h/t, r10 m/h, r9 h, round 8 / 5 h, r13 h/h2/h3/p2,
+## r14 h, r15 h/rv, r16 h), after
+r12 o: False (any marker hidden in o.txt)
+
+cost: 100k echo lines (6488890 B): message 154 ms, log 23 ms
+cost: 100k plain lines (7388890 B): message 170 ms
+cost: one 64 KiB line 'a: 1: b ': message 1 ms
+cost: one 64 KiB line 'x: 1: ': message 1 ms
+cost: 100k empty lines + echo: message 20 ms
+cost: progress window 100k echo lines: 116 ms
+leaks: log=0 message=0 window=0
+4096 B line -> log excerpt 0 ms (kept 4102)
+16384 B line -> log excerpt 0 ms (kept 16384)
+65536 B line -> log excerpt 1 ms (kept 16384)
+credential.helper=!f() { cat /nonexistent/SE log=LEAK message=LEAK window=LEAK  (limit: the program's own output)
+fails=0
+r11t leaks=0
+r10m LEAK: 0
+r10h fails=0
+r9h fails=0
+r8h fails=0
+r5h fails=0
+r13h total-leaks=0
+r13h2 leak=1 rows: 0
+r13h3: Updating 1111111..2222222 |  | hook says: please run make
+find(subject) a..a: line 1: a..ab   1048846 B  log        4 ms  message        3 ms  window        2 ms
+phrase starts x many                1048609 B  log       11 ms  message       11 ms  window        9 ms
+ends many odd quotes                1048605 B  log       11 ms  message       12 ms  window       10 ms
+cannot spawn + ': '                 1048599 B  log       11 ms  message       11 ms  window       10 ms
+cannot spawn + quotes               1048599 B  log       10 ms  message       10 ms  window        8 ms
+unable to start ' x many            1048578 B  log       11 ms  message       12 ms  window        8 ms
+failed to run command ' many        1048585 B  log        9 ms  message        9 ms  window        7 ms
+: line : line                       1048580 B  log       10 ms  message       12 ms  window        9 ms
+: 1: (dash) many                    1048582 B  log        6 ms  message        8 ms  window        5 ms
+: 1: not found many                 1048578 B  log        7 ms  message        8 ms  window        5 ms
+marker + many ': ' parts            1048590 B  log        9 ms  message       11 ms  window        7 ms
+marker + syntax parts               1048592 B  log        6 ms  message        7 ms  window        3 ms
+url :// many                        1048577 B  log       11 ms  message       14 ms  window       10 ms
+url letters ://@                    1049586 B  log       19 ms  message       20 ms  window       17 ms
+url :// @ many                      1048581 B  log       13 ms  message       15 ms  window       10 ms
+password= line                      1048586 B  log        2 ms  message        2 ms  window        1 ms
+remote: progress tail               1048606 B  log        4 ms  message        9 ms  window        7 ms
+progress % (                        1048580 B  log        7 ms  message        8 ms  window        6 ms
+diffstat |                          1048580 B  log        3 ms  message        4 ms  window        2 ms
+100k: cmd lines + marker each 2     2000034 B  log       26 ms  message       65 ms  window       49 ms
+100k: continuation lines + marker    200032 B  log       12 ms  message       14 ms  window        8 ms
+100k: pending phrase lines           200026 B  log       20 ms  message       27 ms  window       18 ms
+100k: phrase starts each line       2600000 B  log       16 ms  message       48 ms  window       34 ms
+100k: markers                       3300000 B  log       27 ms  message      102 ms  window       84 ms
+100k: script errors                 3700000 B  log       27 ms  message      115 ms  window       99 ms
+100k: ssh config                    6000042 B  log       29 ms  message      180 ms  window      162 ms
+r14h files leak=1 rows: 0
+r14h === L1 Executing: on line 2: leak redact=0 log=0 msg=0 win=0
+r14h === L2 textconv command ' on line 2: leak redact=0 log=0 msg=0 win=0
+r14h === L3 cannot spawn on line 2: leak redact=0 log=0 msg=0 win=0
+r14h === L4 crlf: leak redact=0 log=0 msg=0 win=0
+r14h === O1 error: failed to run command 'npm test' (no end): leak redact=0 log=0 msg=0 win=0
+r14h === O2 pre-commit '--' $0: leak redact=0 log=0 msg=0 win=0
+r14h === O3 -c marker after lint: leak redact=0 log=0 msg=0 win=0
+r14h === O4 Must line 40: leak redact=0 log=0 msg=0 win=0
+r14h === O5 git errors: leak redact=0 log=0 msg=0 win=0
+r14h cost Must 1e9 lines repeated                   1048600 bytes: redact 24 ms, log 31 ms, msg 36 ms, window 37 ms
+r14h cost pending Certain + 100k lines              1248543 bytes: redact 19 ms, log 11 ms, msg 31 ms, window 35 ms
+r14h cost 16 x 64KiB + -c markers                   1047440 bytes: redact 2 ms, log 4 ms, msg 4 ms, window 4 ms
+r14h cost 64K git lines + echo with new zero        1080535 bytes: redact 15 ms, log 18 ms, msg 21 ms, window 18 ms
+r14h cost 1 MiB of quotes before a marker           1048604 bytes: redact 1 ms, log 3 ms, msg 2 ms, window 2 ms
+r14h cost 100k same zero with plain lines           2500000 bytes: redact 80 ms, log 42 ms, msg 118 ms, window 138 ms
+r14h cost q: -c: line 2 repeated                    1048577 bytes: redact 23 ms, log 30 ms, msg 45 ms, window 46 ms
+r15h files leak=1 rows: 0
+r15h === L1 Executing: on line 2: leak redact=0 log=0 msg=0 win=0
+r15h === L2 textconv command ' on line 2: leak redact=0 log=0 msg=0 win=0
+r15h === L3 cannot spawn on line 2: leak redact=0 log=0 msg=0 win=0
+r15h === L4 crlf: leak redact=0 log=0 msg=0 win=0
+r15h === O1 error: failed to run command 'npm test' (no end): leak redact=0 log=0 msg=0 win=0
+r15h === O2 pre-commit '--' $0: leak redact=0 log=0 msg=0 win=0
+r15h === O3 -c marker after lint: leak redact=0 log=0 msg=0 win=0
+r15h === O4 Must line 40: leak redact=0 log=0 msg=0 win=0
+r15h === O5 git errors: leak redact=0 log=0 msg=0 win=0
+r15h cost Must 1e9 lines repeated                   1048600 bytes: redact 23 ms, log 27 ms, msg 36 ms, window 36 ms
+r15h cost pending Certain + 100k lines              1248543 bytes: redact 18 ms, log 11 ms, msg 30 ms, window 34 ms
+r15h cost 16 x 64KiB + -c markers                   1047440 bytes: redact 2 ms, log 4 ms, msg 4 ms, window 5 ms
+r15h cost 64K git lines + echo with new zero        1080535 bytes: redact 17 ms, log 20 ms, msg 22 ms, window 18 ms
+r15h cost 1 MiB of quotes before a marker           1048604 bytes: redact 1 ms, log 3 ms, msg 3 ms, window 2 ms
+r15h cost 100k same zero with plain lines           2500000 bytes: redact 80 ms, log 41 ms, msg 117 ms, window 137 ms
+r15h cost q: -c: line 2 repeated                    1048577 bytes: redact 23 ms, log 30 ms, msg 46 ms, window 45 ms
+r15rv === hook bash check.sh (no folder): stars redact=4 win=4
+r15rv ***
+r15rv ***
+r15rv ***: line 3: ***: command not found
+r15rv ---
+r15rv === hook make lint: stars redact=1 win=1
+r15rv eslint src
+r15rv src/a.js
+r15rv   3:10  error  'x' is not defined  no-undef
+r15rv make: *** [Makefile:3: lint] Error 1
+r15rv ---
+r15rv === npm error: stars redact=0 win=0
+r15rv npm ERR! code ELIFECYCLE
+r15rv npm ERR! errno 1
+r15rv npm ERR! x@1.0.0 lint: `eslint .`
+r15rv npm ERR! Exit status 1
+r15rv husky - pre-commit hook exited with code 1 (error)
+r15rv ---
+r15rv === pre-commit fw: stars redact=0 win=0
+r15rv Trim Trailing Whitespace.................................................Failed
+r15rv - hook id: trailing-whitespace
+r15rv - exit code: 1
+r15rv - files were modified by this hook
+r15rv 
+r15rv Fixing src/a.c
+r15rv 
+r15rv ---
+r15rv === lfs: stars redact=1 win=1
+r15rv Downloading big.bin (12 MB)
+r15rv Error downloading object: big.bin (abc123): Smudge error: Error downloading big.bin: batch response: Authentication required
+r15rv 
+r15rv Errors logged to 'C:/Users/John Doe/repo (1)/.git/lfs/logs/20261208T1.log'.
+r15rv Use `git lfs logs last` to view the log.
+r15rv error: external filter '***' failed
+r15rv fatal: big.bin: smudge filter lfs failed
+r15rv ---
+r15rv === ssh path spaces: stars redact=0 win=0
+r15rv Warning: Identity file C:/Users/John Doe/.ssh/id (old) not accessible: No such file or directory.
+r15rv ssh: connect to host 127.0.0.1 port 9: Connection refused
+r15rv fatal: Could not read from remote repository.
+r15rv ---
+r15rv === hook repeats a line pair: stars redact=8 win=8
+r15rv ***
+r15rv ***
+r15rv ***: line 4: ***: command not found
+r15rv ***
+r15rv ***
+r15rv ***: line 4: ***: command not found
+r15rv ---
+r15rv === tests with own bash errors: stars redact=5 win=5
+r15rv ***
+r15rv ***
+r15rv ***
+r15rv ***: line 12: ***: too many arguments
+r15rv ---
+r15rv === rebase exec: stars redact=2 win=2
+r15rv Executing: ***
+r15rv src/x.c:3: error: boom
+r15rv warning: execution failed: ***
+r15rv You can fix the problem, and then run
+r15rv 
+r15rv   git rebase --continue
+r15rv ---
+r15rv cost rule2 2000 echoes x 50 lines                  1492890 bytes: redact 26 ms, msg 38 ms, window 46 ms
+r15rv cost pair 2000 x 50                                1350000 bytes: redact 25 ms, msg 37 ms, window 45 ms
+r15rv cost pair growing mids (80k lines)                  173200 bytes: redact 16 ms, msg 25 ms, window 29 ms
+r15rv cost 200 x 44KiB word lines                        8809290 bytes: redact 23 ms, msg 42 ms, window 39 ms
+r15rv cost 100k lines + 20k adjacent same echoes         2368890 bytes: redact 39 ms, msg 55 ms, window 67 ms
+r16h files leak=1 rows: 0
+r16h === L1 Executing: on line 2: leak redact=0 log=0 msg=0 win=0
+r16h === L2 textconv command ' on line 2: leak redact=0 log=0 msg=0 win=0
+r16h === L3 cannot spawn on line 2: leak redact=0 log=0 msg=0 win=0
+r16h === L4 crlf: leak redact=0 log=0 msg=0 win=0
+r16h === O1 error: failed to run command 'npm test' (no end): leak redact=0 log=0 msg=0 win=0
+r16h === O2 pre-commit '--' $0: leak redact=0 log=0 msg=0 win=0
+r16h === O3 -c marker after lint: leak redact=0 log=0 msg=0 win=0
+r16h === O4 Must line 40: leak redact=0 log=0 msg=0 win=0
+r16h === O5 git errors: leak redact=0 log=0 msg=0 win=0
+r16h cost Must 1e9 lines repeated                   1048600 bytes: redact 22 ms, log 27 ms, msg 35 ms, window 36 ms
+r16h cost pending Certain + 100k lines              1248543 bytes: redact 19 ms, log 11 ms, msg 30 ms, window 35 ms
+r16h cost 16 x 64KiB + -c markers                   1047440 bytes: redact 2 ms, log 4 ms, msg 4 ms, window 4 ms
+r16h cost 64K git lines + echo with new zero        1080535 bytes: redact 16 ms, log 18 ms, msg 21 ms, window 19 ms
+r16h cost 1 MiB of quotes before a marker           1048604 bytes: redact 1 ms, log 3 ms, msg 3 ms, window 3 ms
+r16h cost 100k same zero with plain lines           2500000 bytes: redact 82 ms, log 42 ms, msg 115 ms, window 136 ms
+r16h cost q: -c: line 2 repeated                    1048577 bytes: redact 24 ms, log 31 ms, msg 42 ms, window 45 ms
+
+
+## regression: the plug-in fixtures through the Debug gitclient.spl's seam (r12, r11, r10, r9, r5 v45, r4 v33 v33b), after
+# (r12 hook-script-in-my-repo: lint-readable=0 script-error-readable=0 is the final rule's accepted cost - the lint line
+# before the script's echo and the echo's failed word are hidden; the script's path stays: script-path-readable=2)
+# (r11 filter-missing: exit=0 / echoed 0 in the first of three runs of this round, exit=128 / echoed 3 in the others - Git runs
+# the filter again only for a racy index entry; secrets-in-log=0 in all three; below: the third run, on the final build)
+## probe/r12/fixture.sh
+RESULT r12 filter-two-lines (add): exit=128 secrets-in-log=0 echoed-by-git=2
+RESULT r12 hook-script-in-my-repo (commit): exit=1 lint-readable=0 script-error-readable=0 hidden-lines=4  (first run, before the fixture's new column)
+RESULT r12 ssh-config-in-John-Doe (ls-remote): exit=128 ssh-message-raw=1 ssh-message-readable=2 hidden-lines=0
+## probe/r12/fixture.sh
+RESULT r12 filter-two-lines (add): exit=128 secrets-in-log=0 echoed-by-git=2
+RESULT r12 hook-script-in-my-repo (commit): exit=1 lint-readable=0 script-error-readable=0 script-path-readable=2 hidden-lines=4
+RESULT r12 ssh-config-in-John-Doe (ls-remote): exit=128 ssh-message-raw=1 ssh-message-readable=2 hidden-lines=0
+## probe/r11/fixture.sh
+RESULT r11 filter-syntax (add): exit=0 secrets-in-log=0 echoed-by-git=5
+RESULT r11 filter-missing (add): exit=128 secrets-in-log=0 echoed-by-git=3
+RESULT r11 sshcommand-syntax (ls-remote): exit=128 secrets-in-log=0 echoed-by-git=3
+RESULT r11 sshcommand-missing (ls-remote): exit=128 secrets-in-log=0 echoed-by-git=1
+RESULT r11 helper-quit (ls-remote http): exit=128 secrets-in-log=0 echoed-by-git=1
+RESULT r11 helper-syntax (ls-remote http): exit=1 secrets-in-log=0 echoed-by-git=3
+RESULT r11 -c config --get openai.key: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 -c config --list: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 -C config get alias.x: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 controls: user-name-readable=1
+RESULT r11 controls: not-a-repository-readable=2
+## probe/r10/fixture.sh
+RESULT r10 config -z --list: exit=0 secrets-in-log=0
+RESULT r10 config --list: exit=0 secrets-in-log=0
+RESULT r10 config list: exit=0 secrets-in-log=0
+RESULT r10 config list -z: exit=0 secrets-in-log=0
+RESULT r10 config list --show-origin: exit=0 secrets-in-log=0
+RESULT r10 config get --regexp ^alias\.: exit=0 secrets-in-log=0
+RESULT r10 config get --all --regexp --show-names ^alias\.: exit=0 secrets-in-log=0
+RESULT r10 config get --all openai.key: exit=0 secrets-in-log=0
+RESULT r10 config get --url=https://h.example/x http: exit=0 secrets-in-log=0
+RESULT r10 config --get-urlmatch http https://h.example/x: exit=0 secrets-in-log=0
+RESULT r10 clone -c core.sshCommand=plink -pw r10SEK21 . ../r10clone1: exit=128 secrets-in-log=0
+RESULT r10 clone --config alias.zz=!docker login -p r10SEK22 . ../r10clone2: exit=128 secrets-in-log=0
+RESULT r10 clone --config=imap.pass=r10SEK23 . ../r10clone3: exit=128 secrets-in-log=0
+RESULT r10 submodule foreach echo r10SEK24: exit=0 secrets-in-log=0
+RESULT r10 controls config -z --list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+RESULT r10 controls config list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+## probe/r9/fixture.sh
+RESULT r9 config -z --list: exit=0 secrets-in-log=0
+RESULT r9 config --list: exit=0 secrets-in-log=0
+RESULT r9 config --get-regexp ^alias\.: exit=0 secrets-in-log=0
+RESULT r9 config -z --get-regexp ^core\.sshcommand$: exit=0 secrets-in-log=0
+RESULT r9 config --get alias.f5: exit=0 secrets-in-log=0
+RESULT r9 config --get core.sshCommand: exit=0 secrets-in-log=0
+RESULT r9 -c core.sshCommand=plink -pw r9SEKRET17 status --short: exit=0 secrets-in-log=0
+RESULT r9 -c alias.zz=!docker login -p r9SEKRET18 status --short: exit=0 secrets-in-log=0
+RESULT r9 config alias.f16 !tool --pat r9SEKRET19: exit=0 secrets-in-log=0
+RESULT r9 config set alias.f17 !tool --pat r9SEKRET20: exit=0 secrets-in-log=0
+RESULT r9 controls: user-name-readable=1 remote-url-readable=1 branch-merge-readable=1
+## probe/r5/fixture.sh v45
+RESULT v45: toollistings=4 temp-files-left=0 toolstopped=1
+## probe/r4/fixture.sh v33 v33b
+RESULT v33: cancelled=1 temp-files-left=0 control-kept=yes still-conflicted=1 toolstopped=1
+RESULT v33b: backup-kept=1 others-left=0 file=half-done toolstopped=1

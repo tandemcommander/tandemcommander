@@ -1,0 +1,10 @@
+
+  sshpass -p S3CRET ssh
+: line 2: sshpass: command not found
+
+  sshpass -p S3CRET ssh
+: line 3: -o: command not found
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
