@@ -17,13 +17,15 @@ Output: exactly one line per row, `ROW <id> PASS|FAIL|NOT DRIVEN <detail>`, then
 | `srv458.py` | one local HTTP server, started per row: `git` (smart HTTP through `git http-backend`, Basic auth, password read from a file), `gitopen`, `401`, `401then403`, `redir`. It logs one line per request with the password's length only, never the password |
 | `hangpipe.ps1` | a named pipe that accepts clients and never answers (a credential helper's file or a system Git configuration that hangs) |
 | `../../evidence/R5/sshsrv.py` | the audit's SSH server (paramiko): refuses every sign-in, logs every attempt (used unchanged) |
-| `shots/` | screenshots written by G4-R5-2 and G4-https-bg (created at run time) |
+| `shots/` | screenshots written by G4-R5-2, G4-https-bg, G3-R2-5b, G3-R2-2, G5-R8-1, R4-V3-1 and R4-V3-3 (created at run time) |
 
 ## Prerequisites
 
 - a build of the program; a **Debug** build for G2-R7-3 (the unload line is `_DEBUG` only);
 - Python on `PATH` (not the WindowsApps stub); `paramiko` for the SSH rows (G1-R5-5, G4-*, G5-R7-4,
-  G5-R8-1 - else NOT DRIVEN);
+  G5-R8-1, R4-V3-1 - else NOT DRIVEN);
+- for R4-V3-1 `tcgitaskpass.exe` next to the plug-in (`<Exe dir>\plugins\gitclient`) and no
+  `tcgitaskpass.exe.tc458-aside` there (else NOT DRIVEN);
 - Git for Windows with `ssh-keyscan.exe` in `usr\bin` and `git lfs` (G4-R8-2, else NOT DRIVEN);
 - free ports 127.0.0.1:18458-18464 and 22458, and 127.0.0.2:18462; 127.0.0.1:80 for G1-R3-1 (else
   NOT DRIVEN);
@@ -81,6 +83,11 @@ runs about 8 minutes (first background fetch, 160 s of the pause, a restart, the
   (`credentials.dat`, its lock and any left copy) is renamed to `Git Client.tc458-aside` for the run
   and renamed back at the end (file list and SHA-256 compared, printed as a `#` line); every row
   starts with an empty probe folder. A left aside folder refuses the next run (exit 95).
+- **The plug-in's sign-in program** (R4-V3-1): `<Exe dir>\plugins\gitclient\tcgitaskpass.exe` is renamed
+  to `tcgitaskpass.exe.tc458-aside` for the row's first fetch and renamed back in the row's `finally`
+  (SHA-256 compared); the probe's `finally` renames a left aside file back too, never over an existing
+  `tcgitaskpass.exe` (both present: left as they are and said). The row refuses (NOT DRIVEN, nothing
+  touched) when the aside name already exists. Do not build while a run with this row is going.
 - Servers listen on 127.0.0.1 (one on 127.0.0.2) only; fixtures live in `%TEMP%\tc458` and are
   removed at the end. Test passwords are random per run and never printed (`<PW>` if one would be).
 - Only processes this probe started are closed or ended, by their process objects (a reused pid is
@@ -109,7 +116,7 @@ runs about 8 minutes (first background fetch, 160 s of the pause, a restart, the
 | G3-R2-6a | a stored entry (refused, 3 days old, an unknown `futurekey458=` line); Options > Passwords > Edit, user changed, password empty; then Edit with a new password | the record keeps created / last used / refused / the unknown line and changes the user; a new password clears refused |
 | G3-R2-6b | a path entry `org/repo.git`; Edit | the Server field reads `https://git458.example/org/repo.git` and is read-only; saving keeps the path |
 | G3-R3-7 | store mode, `credential.useHttpPath`; a refused path entry; two fetches | the store marks the path entry refused; a question says "was refused by the server" |
-| G3-R2-2 | `-PortableExe` copy in `%TEMP%\tc458\portable`; a 457-named `credentials-<SID>.dat` | (1) adopted: the page names `credentials-<SID>-<16 hex>.dat`, the entry is listed, the old file is gone; (2) an undecryptable old file stays byte for byte and the page is empty. NOT DRIVEN without `-PortableExe` |
+| G3-R2-2 | `-PortableExe` copy in `%TEMP%\tc458\portable`; a 457-named `credentials-<SID>.dat` | (1) adopted: the page names `credentials-<SID>-<16 hex>.dat`, the entry is listed, the old file is gone (checked right after part 1); (2) an undecryptable old file stays byte for byte and the page is empty. NOT DRIVEN without `-PortableExe` |
 | G5-R7-1a | Git's setup mode; `credential.helper` = `store --file=//./pipe/tc458hang` (never answers); Sign In | the Git window answers `WM_NULL` every second; the waiting box shows within 3 s and closes at 25-40 s; the details say "did not answer within 30 seconds" |
 | G5-R7-1b | `credential.helper` = `!sh -c 'sleep 60'`; Sign In > Enter Password > OK | the window answers throughout; the waiting box is still there after 10 s; its Cancel closes it within 3 s; no error window; no `sleep.exe` of the helper left |
 | G5-R7-1c | control: `GIT_CONFIG_SYSTEM` = a file naming helper `probe458sys`, Options before and after *Detect Again*; then the program started with `GIT_CONFIG_SYSTEM` = a pipe that answers an empty configuration until the Git Client detected its Git (Options, *Detect Again*) and never answers after; Options of the Git Client from the main window's plug-in menu (`7001 + index`) | the main window answers no `WM_NULL` until the page shows; it shows within about 16 s with "did not answer within 10 seconds"; (review round 3) the control's first opening names `probe458sys` and the hang run's page says the limit exactly once |
@@ -122,6 +129,8 @@ runs about 8 minutes (first background fetch, 160 s of the pause, a restart, the
 | R1-N1 | Debug; `GIT_CONFIG_SYSTEM` = the hang pipe (answers until the Sign In is asked for), `GC458_LIMITMS=8000`; Sign In, then `CM_CLOSETAB` posted while its remote reads wait | the tab closed, no Sign In dialog, the window answers throughout |
 | R2-ASYNC | Debug; `GC458_FAILASYNCFILE`; the older commit selected, Reset to a commit, its form answered OK; the error band's Details | no question after the form; the Details say the system's text of error 8; the window answers, not busy (View a file / Jump To: the seam `g4/async.cpp`) |
 | G5-R3-4 | store mode; a stored password the server answers 403; background fetch every minute | exactly one request with the password over about 4.5 minutes; after a restart a new one comes |
+| R4-V3-1 | (review round 4, V3-1) `tcgitaskpass.exe` renamed aside; remote = the SSH server, `core.sshCommand ssh`; Fetch; the progress window's texts (or, for a band-only failure, the band's *Details*); then the file renamed back and Fetch again, its question cancelled | first fetch: no question, no connection and no empty password at the server, the window says `tcgitaskpass.exe is missing`; the file back byte for byte; the second fetch shows a sign-in question (the background fetch: seam `../r4/fixture.sh v31bg`) |
+| R4-V3-3 | (review round 4, V3-3) one conflicted `f.txt`, `merge.tool=slow` with `mergetool.slow.cmd=sleep 30`, `mergetool.prompt=false`, an untracked `f_BASE_99999.txt` made before; `f.txt` selected, Merge Tool (`CM_MERGETOOL`), Cancel in the progress window once the tool's `sleep.exe` runs and at least 4 s after the command (Git for Windows' `sleep.exe` is not in the program's process tree: found by its start time) | at Cancel the tool runs and Git's temporary files exist (>= 3); the run ends within 15 s of Cancel; no `sleep.exe` of the tool left; the note says `The merge tool was stopped. The files are still in conflict.`; no `f_(BASE\|LOCAL\|REMOTE\|BACKUP)_<n>.txt` left; `f_BASE_99999.txt` kept byte for byte; `git status` shows `UU f.txt` |
 
 ## Not driven by this probe (person steps)
 
