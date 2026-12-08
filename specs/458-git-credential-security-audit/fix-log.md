@@ -140,10 +140,104 @@ checks, 0 failed; `build.cmd` BUILD SUCCEEDED; saltests **647,929 checks, 0 fail
 `github.com:443`); `TestGitAuthFailure457` - the failure URL `https://github.com/a/b.git` without
 the trailing slash (R4-10: Git trims trailing slashes after decoding).
 
+### G4 process, SSH, the one refusal (T013-T019, G1 leftovers A and B)
+
+Tests: the Debug-only seam `GcTest458Run` (`gcprocess.cpp`, `#ifdef _DEBUG`: the plug-in's own
+`GcRun` with its arguments and environment, a stand-in Git window that cancels every question,
+the R8-4 fault flags; no product behaviour) driven by `probe/g4/seam.exe` and the fixtures of
+`probe/g4/` against the audit's logging SSH server (`evidence/R5/sshsrv.py`, 127.0.0.1:22958) and the
+R4 401 server, private `HOME` / `GIT_CONFIG_GLOBAL`. "Before" = the plug-in at `08247846` with the
+seam added (built into scratch). Results: `probe/g4/results.log`. Pure rows: `git458_tests.inc`
+(`TestGitUrlMatchEscapes458`, `TestGitSshAncestors458`, `TestGitRefuseFor458`,
+`TestGitUserPrograms458`, `TestGitSshAlias458`); scratch driver `probe/g4/pure`: before 446 checks,
+3 failed (leftover B), after 554 checks, 0 failed. `build.cmd` BUILD SUCCEEDED; saltests **648,047
+checks, 0 failed** (G1: 647,929); `check_encoding.py --strict` TOTAL 0.
+Command: `bash probe/g4/fixture.sh <plug-in folder> <work folder> t1 ... t11`, `https_bg.sh`,
+`timing.sh`.
+
+- **R5-1 / R8-3** (write steps reach a remote with no session and no batch mode): `GcCredWants` =
+  `SalGitRunMayReachRemote` for every Git run but the merge tool's and `git credential` (the Sign In
+  dialog's approve / reject); `GcRun` gives every such run the ssh handling (SshAsk in the
+  foreground with a Git window, `ssh -o BatchMode=yes` otherwise) unless the user chose the ssh
+  command (`GIT_SSH`, `GIT_SSH_COMMAND`, `core.sshCommand`). Before: t1 checkout in a blobless
+  clone 6 empty passwords, t2 `reset --hard` in an LFS clone 78 (13 connections); t5 (a Git
+  window) asked nothing and sent 6. After: t1 0, t2 0 (13 batch-mode connections), t5 one question,
+  0 empty, no `index.lock`.
+  One `git config --show-scope --show-origin -z --get-regexp ^core\.(sshcommand|askpass)$` per run
+  replaces the separate `core.sshCommand` and `core.askPass` queries (`SalGitUserPrograms`).
+  Cost (`timing.sh`, 15 runs, median): stage 46 ms / 1 Git process -> 78 ms / 2; commit 63 ms ->
+  110 ms (a write step now pays the one query); a network step: 3 Git processes -> 2.
+- **R5-2 / R5-3 / R8-4 (unanswered question)** (one refusal function): `GcRefuse` in `gccred.cpp`
+  serves every refusal - Cancel, abandoned (run ended, window closed, post failed, unload),
+  background, untrusted, no owner, a client that disconnected - before its "no" is written, on
+  `SalGitRefuseActionFor` (G1's `SalGitRefuseAction` + below): a network / background run's job
+  ends; a write step is never ended - an SSH question ends only the asking ssh. A question of a
+  run whose earlier question was cancelled is refused without a dialog. Before: t3 background
+  fetch with `core.sshCommand` 6 empty passwords; after: 0, the job ended (exit 1).
+- **R8-2** (Cancel killed a write step): before t4 (pull, the LFS smudge's ssh question cancelled):
+  the pull's job ended, `index.lock` left; after: `index.lock` no, one question, 0 empty passwords.
+  The asking ssh is found by walking up from the askpass client (`GetNamedPipeClientProcessId` ->
+  the handle kept from admission, `NtQueryInformationProcess` parent ids, each ancestor opened with
+  `PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION`, `IsProcessInJob`, created no later than
+  its child, never the run's top-level Git recorded at `GcCredAttach`): `SalGitSshAncestorsToEnd`
+  ends every `ssh.exe` up to the first other process, the outermost first. Measured (`chain.cpp`):
+  MSYS ssh (`usr\bin\ssh.exe`) runs the askpass from a **fork stub** - askpass <- ssh.exe (stub) <-
+  ssh.exe (real) <- git; Windows OpenSSH runs it directly (askpass <- ssh.exe). No verified
+  ancestor: the answer is "no" and `Out.SshLeft` records it; `Out.Cancelled` is still set.
+- **R8-4** (no job, failed assignment): no job -> no session, ssh in batch mode (t10, Debug fault
+  flag 16: `GIT_SSH_COMMAND=ssh -o BatchMode=yes`, 0 empty passwords; HEAD's environment for the
+  same run, t10head: 3); a session run whose process cannot be put in its job is ended while
+  suspended and reported as a start failure (t11, flag 8: started=0, starterror=5, 0 connections).
+- **R5-6** (merge tool): before t6: the tool's Git ran with the plug-in's `SSH_ASKPASS`,
+  `SSH_ASKPASS_REQUIRE=force`, `LC_ALL=C`, `LANGUAGE=C`; after: none of them (inherited values
+  kept as they are), `GIT_TERMINAL_PROMPT=0` and batch-mode ssh kept, no session.
+- **R8-5** (clone's `core.askPass` without includes): before `git config --global --get
+  core.askPass` (a named file reads no includes); after the merged query reads all scopes (includes
+  on by default - checked: a value from an `[include]` file is listed) and for a clone counts only
+  global / system values, any `includeif.*` there as the user's choice of both programs
+  (`TestGitUserPrograms458`).
+- **R4-4** (untrusted write steps asked the user's helpers): every untrusted non-read run has a
+  session (`-c credential.helper=` + the answer-nothing askpass) also in the foreground; the
+  inherited `GIT_ASKPASS` / `SSH_ASKPASS` are dropped for untrusted and background runs. Before t7
+  (`r4_7.sh` = `evidence/R4/test7.ps1` through the seam): 4 markers (user helper + user
+  `GIT_ASKPASS`); after: 0.
+- **R5-5 alias** (G1 leftover A): with Git's own ssh only, the session resolves its remotes'
+  ssh_config aliases once with `ssh -G [-p port] -- <alias>` (2 s limit, own job;
+  `SalGitSshAliasOk`, `SalGitSshConfigHost`); a question for the resolved host is a remote's. Before
+  t8 (`Host g4alias` in a private `~/.ssh/config`): remote=0 (the warning); after: remote=1.
+- **Leftover B** (`%2F`): `SalGitCredUrlMatch` compared the decoded pattern path, so `a%2Fb` matched
+  `a/b`; now both paths are compared in Git's urlmatch form (`SalGitUrlPathKey`: an escape of a
+  reserved character stays escaped). Before: 3 rows FAIL (`a%2Fb` vs `a/b`, `a%2fb` vs `a/b/c`,
+  `a%3Ab` vs `a:b`); after: pass.
+
+Found and fixed on the way:
+- One cancelled LFS question produced 13 dialogs (git-lfs retries every object): a run whose
+  question was cancelled gets "no" without a dialog (t4: 13 -> 1 question).
+- `git credential approve / reject` (a write step) would have received a session and the Git
+  Client's helper among Git's own; excluded in `GcCredWants` (t9: 0 `credential.helper=` options).
+- The first cut of the one refusal ended the job for an https question of a background /
+  untrusted fetch: Git's "could not read Username for '...'" disappeared, and 457's band note
+  names the server from it (`https_bg.sh`: git-message 1 -> 0). `SalGitRefuseActionFor`: an https
+  question refused without the user is answered "no" only (Git never sends an empty https
+  password); the user's Cancel still ends a network run; SSH as G1's table. After: 1 / 1.
+- The Debug seam loads the plug-in without the program: `GcCredStorePath` / `GcCredServerEnsure`
+  guard `SalamanderGeneral` (NULL only there).
+- `probe/g4/r4_7.sh` runs a copy of `srv401.py` (it logs next to itself - the evidence folder
+  stays untouched).
+
+Open (not fixed, for the review):
+- t4: the LFS endpoint's question shows remote=0 - `lfs.url` is not among the run's remotes, so
+  an LFS-over-ssh question carries the "not one of this repository's servers" warning.
+- A user-chosen ssh command in a run whose session could not be made (no job) still gets the
+  forced askpass with no channel; it answers nothing, so that ssh may still send empty passwords
+  (as before 458).
+- The merge tool's run has no session (decision of R5-6: the tool is the user's program).
+
 ### Strings
 
 - `IDS_SI_BADURL` (1709, new): "This remote's address contains a line break or another control
   character. Git does not sign in to such an address." (R4-10).
+- G4: none.
 
 ## Review
 

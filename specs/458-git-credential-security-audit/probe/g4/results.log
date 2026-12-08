@@ -1,0 +1,66 @@
+# before (the plug-in at 08247846 with the Debug seam added; fixture.sh / https_bg.sh / timing.sh)
+== t1: checkout other in a partial clone (write step, no Git window)
+RESULT t1: empty-attempts=6 connections=1 index.lock=no
+== t2: reset --hard in an LFS clone (write step, no Git window)
+RESULT t2: empty-attempts=78 connections=13 index.lock=no
+== t3: background fetch with core.sshCommand (the user's ssh command)
+RESULT t3: empty-attempts=6 connections=1 index.lock=no
+== t4: pull (a write step with a session) - the LFS smudge's ssh question is cancelled
+question: kind=4 host=127.0.0.1 remote=0 text=alice@127.0.0.1's password: 
+RESULT t4: empty-attempts=0 connections=1 index.lock=yes
+== t5: checkout other in a partial clone (write step, a Git window that cancels the question)
+RESULT t5: empty-attempts=6 connections=1 index.lock=no
+== t6: mergetool's environment (network class: the step can be cancelled)
+== t7: untrusted switch in an LFS repository whose .lfsconfig names a 401 server (R4-4)
+RESULT t7: markers=4
+== t8: fetch from an ssh_config alias (network step, a Git window that cancels the question)
+question: kind=4 host=127.0.0.1 remote=0 text=alice@127.0.0.1's password: 
+RESULT t8: empty-attempts=0 connections=1 index.lock=no
+== t10head: the same fetch with HEAD's environment (session never admitted)
+RESULT t10head: empty-attempts=3 connections=1 index.lock=no
+== https refusals without the user (https_bg.sh)
+RESULT background fetch: git-message=1
+RESULT untrusted fetch: git-message=1
+stage: median 46 ms (runs: 31 31 93 47 47 47 47 32 31 32 46 47 46 94 46); commit: median 63 ms (runs: 109 63 63 109 62 63 62 63 63 63 63 62 63 63 109); Git processes per run: 1
+commits made: 15
+
+# after (this tree)
+== t1: checkout other in a partial clone (write step, no Git window)
+exit=128 started=1 starterror=0 cancelled=0 ms=141 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
+RESULT t1: empty-attempts=0 connections=1 index.lock=no
+== t2: reset --hard in an LFS clone (write step, no Git window)
+exit=128 started=1 starterror=0 cancelled=0 ms=1062 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
+RESULT t2: empty-attempts=0 connections=13 index.lock=no
+== t3: background fetch with core.sshCommand (the user's ssh command)
+exit=1 started=1 starterror=0 cancelled=0 ms=188 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=1 signin.untrusted=0
+RESULT t3: empty-attempts=0 connections=1 index.lock=no
+== t4: pull (a write step with a session) - the LFS smudge's ssh question is cancelled
+exit=128 started=1 starterror=0 cancelled=0 ms=1890 gitprocesses=6 signin.asked=1 signin.cancelled=1 signin.background=0 signin.untrusted=0
+question: kind=4 host=127.0.0.1 remote=0 text=alice@127.0.0.1's password: 
+RESULT t4: empty-attempts=0 connections=13 index.lock=no
+== t5: checkout other in a partial clone (write step, a Git window that cancels the question)
+exit=128 started=1 starterror=0 cancelled=0 ms=313 gitprocesses=6 signin.asked=1 signin.cancelled=1 signin.background=0 signin.untrusted=0
+question: kind=4 host=127.0.0.1 remote=1 text=alice@127.0.0.1's password: 
+RESULT t5: empty-attempts=0 connections=1 index.lock=no
+== t6: mergetool's environment (network class: the step can be cancelled)
+== t7: untrusted switch in an LFS repository whose .lfsconfig names a 401 server (R4-4)
+exit=128 started=1 starterror=0 cancelled=0 ms=515 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=1
+RESULT t7: markers=0
+== t8: fetch from an ssh_config alias (network step, a Git window that cancels the question)
+exit=1 started=1 starterror=0 cancelled=0 ms=391 gitprocesses=6 signin.asked=1 signin.cancelled=1 signin.background=0 signin.untrusted=0
+question: kind=4 host=127.0.0.1 remote=1 text=alice@127.0.0.1's password: 
+RESULT t8: empty-attempts=0 connections=1 index.lock=no
+== t9: credential reject (write step): no session, no helper of the Git Client
+exit=128 started=1 starterror=0 cancelled=0 ms=32 gitprocesses=1 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
+RESULT t9: credential.helper options on its command line: 0
+== t10: fetch whose job cannot be made (Debug fault flag 16), a Git window present
+exit=128 started=1 starterror=0 cancelled=0 ms=172 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
+RESULT t10: empty-attempts=0 connections=1 index.lock=no
+== t11: fetch whose process cannot be put in its job (Debug fault flag 8), a Git window present
+exit=-1 started=0 starterror=5 cancelled=0 ms=47 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
+RESULT t11: empty-attempts=0 connections=0 index.lock=no
+== https refusals without the user (https_bg.sh)
+RESULT background fetch: git-message=1
+RESULT untrusted fetch: git-message=1
+stage: median 78 ms (runs: 78 78 78 78 78 79 78 78 78 78 125 78 79 79 79); commit: median 110 ms (runs: 93 109 157 110 110 110 110 156 156 109 94 110 156 109 109); Git processes per run: 2
+commits made: 15

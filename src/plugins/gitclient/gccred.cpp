@@ -145,7 +145,8 @@ std::wstring GcCredStorePath()
     if (path.empty())
     {
         WCHAR base[4096];
-        if (SalamanderGeneral->GetUserDataFolderW(SALUSERDATA_LOCAL, base, _countof(base)))
+        // (no SalamanderGeneral: only the Debug test seam of 458 loads the plug-in without the program)
+        if (SalamanderGeneral != NULL && SalamanderGeneral->GetUserDataFolderW(SALUSERDATA_LOCAL, base, _countof(base)))
         {
             std::wstring dir = std::wstring(base) + L"\\Git Client";
             CreateDirectoryW(dir.c_str(), NULL);
@@ -717,8 +718,11 @@ struct CGcPrefill
 class CGcCredSession
 {
 public:
-    std::string Token; // 64 hex digits
-    HANDLE Job = NULL; // query and terminate rights; NULL until the process is in it (not admitted before)
+    std::string Token;        // 64 hex digits
+    HANDLE Job = NULL;        // query and terminate rights; NULL until the process is in it (not admitted before)
+    DWORD GitPid = 0;         // 458 (Q5): the run's top-level Git (GcCredAttach) - a refusal never ends it
+    CGcClass Class = gccRead; // 458 (Q5): what a refused question does (SalGitRefuseAction)
+    bool OwnSsh = false;      // 458 (R5-5): the run uses Git's own ssh (SshAsk: no ssh command of the user)
     bool Background = false, Untrusted = false, StoreMode = false;
     HWND Owner = NULL;
     int TabId = 0;
@@ -733,6 +737,8 @@ public:
     bool AllowedReady = false;
     std::vector<std::string> Allowed; // "scheme://host[:port]" of the run (F4)
     std::vector<std::string> SshHosts;
+    bool AliasesReady = false;
+    std::vector<std::string> AliasHosts; // 458 (R5-5): the hosts ssh_config aliases of SshHosts name
     // the "get" requests of this run, newest last (never a password): a user name / password
     // question is about a server only when one of them names it (F6, security round 2 S2-3)
     std::vector<CSalGitCredFields> Gets;
@@ -839,9 +845,12 @@ static bool GcSendFrame(HANDLE h, const std::string& payload)
 }
 
 // the session of a token whose client is admitted (security: contracts/askpass-channel.md,
-// Admission 1-3): the token is registered, the client process is in the run's job, its user is ours
-static std::shared_ptr<CGcCredSession> GcAdmit(HANDLE pipe, const std::string& token)
+// Admission 1-3): the token is registered, the client process is in the run's job, its user is ours.
+// '*client': the admitted client's process (query rights; the caller closes it) - held while its
+// request is served, its id cannot be reused meanwhile (458, Q5: the refusal walks up from it)
+static std::shared_ptr<CGcCredSession> GcAdmit(HANDLE pipe, const std::string& token, HANDLE* client)
 {
+    *client = NULL;
     std::shared_ptr<CGcCredSession> s;
     AcquireSRWLockShared(&GcSrvLock);
     for (const auto& x : GcSessions)
@@ -863,8 +872,13 @@ static std::shared_ptr<CGcCredSession> GcAdmit(HANDLE pipe, const std::string& t
         std::vector<BYTE> sid = GcTokenUser(proc);
         ok = !sid.empty() && sid == GcOwnSid();
     }
-    CloseHandle(proc);
-    return ok ? s : NULL;
+    if (!ok)
+    {
+        CloseHandle(proc);
+        return NULL;
+    }
+    *client = proc;
+    return s;
 }
 
 // the system folder: the current folder of a Git run that must read no repository
@@ -982,35 +996,284 @@ static std::vector<CSalGitCredHelper> GcSessionHelpers(const CGcCredSession& s, 
 
 std::wstring GcStorageName(const CSalGitCredHelper& h); // gcsignin.cpp
 
-// askpass: one question through the Git window (FR-012, FR-013, contracts/ui.md)
-static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, const std::string& msg)
-{
-    {
-        AcquireSRWLockExclusive(&s->Lock);
-        if (s->Untrusted)
-            s->Out.Untrusted = true;
-        else if (s->Background || s->Owner == NULL)
-            s->Out.Background = s->Background;
-        bool no = s->Untrusted || s->Background || s->Owner == NULL;
-        ReleaseSRWLockExclusive(&s->Lock);
-        if (no)
-            return "ok=0\n";
-    }
-    std::string prompt;
-    if (!SalGitCredUnescape(SalGitMsgValue(msg, "prompt"), &prompt))
-        return "ok=0\n";
-    CSalGitPrompt p = SalGitParsePrompt(prompt);
-    GcSessionAllowed(*s);
+// ---------------------------------------------------------------------------
+// the one refusal of a question (458, decisions Q5, contracts/refusal-and-channel.md C1.2)
 
-    CGcSignInRequest* req = new CGcSignInRequest();
-    req->Kind = p.Kind;
-    req->PromptText = SalGitPromptDisplayText(prompt);
-    req->TabTitle = s->TabTitle;
-    req->TabId = s->TabId;
-    req->StoreMode = s->StoreMode;
+// the id of the process that started 'h' (ntdll's NtQueryInformationProcess, ProcessBasicInformation:
+// InheritedFromUniqueProcessId); 0 when unknown
+static DWORD GcParentPid(HANDLE h)
+{
+    typedef LONG(NTAPI * FQuery)(HANDLE, int, PVOID, ULONG, PULONG);
+    static FQuery q = (FQuery)(void*)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationProcess");
+    struct
+    {
+        LONG_PTR ExitStatus;
+        PVOID PebBaseAddress;
+        ULONG_PTR AffinityMask;
+        LONG_PTR BasePriority;
+        ULONG_PTR UniqueProcessId;
+        ULONG_PTR InheritedFromUniqueProcessId;
+    } pbi;
+    ULONG len = 0;
+    if (q == NULL || q(h, 0 /* ProcessBasicInformation */, &pbi, sizeof(pbi), &len) != 0)
+        return 0;
+    return (DWORD)pbi.InheritedFromUniqueProcessId;
+}
+
+static unsigned long long GcProcessCreated(HANDLE h)
+{
+    FILETIME c, e, k, u;
+    if (!GetProcessTimes(h, &c, &e, &k, &u))
+        return 0;
+    return ((unsigned long long)c.dwHighDateTime << 32) | c.dwLowDateTime;
+}
+
+// the file name of a process's executable ("ssh.exe"); "" when unknown
+static std::string GcProcessImageName(HANDLE h)
+{
+    std::vector<WCHAR> b(32768);
+    DWORD n = (DWORD)b.size();
+    if (!QueryFullProcessImageNameW(h, 0, b.data(), &n))
+        return std::string();
+    std::wstring p(b.data(), n);
+    size_t slash = p.find_last_of(L"\\/");
+    return GcU8(slash == std::wstring::npos ? p : p.substr(slash + 1));
+}
+
+// ends the ssh that asks a write step's question: the askpass client's verified ancestors
+// (SalGitSshAncestorsToEnd - MSYS ssh runs the askpass from a fork of itself, measured: askpass <-
+// ssh.exe <- ssh.exe <- git); the count ended (0 = none verified)
+static size_t GcEndAskingSsh(const CGcCredSession& s, HANDLE client)
+{
+    if (client == NULL)
+        return 0;
+    AcquireSRWLockShared(&GcSrvLock);
+    HANDLE job = s.Job; // (closed only when the session is destroyed: the caller holds it)
+    DWORD gitPid = s.GitPid;
+    ReleaseSRWLockShared(&GcSrvLock);
+    std::vector<CSalGitAncestor> chain;
+    std::vector<HANDLE> handles; // (held: an id is never reused while its process is open)
+    DWORD pid = GcParentPid(client);
+    for (int depth = 0; depth < 4 && pid != 0; depth++)
+    {
+        CSalGitAncestor a;
+        a.Pid = pid;
+        HANDLE h = OpenProcess(PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, pid);
+        if (h != NULL)
+        {
+            BOOL in = FALSE;
+            a.Opened = true;
+            a.InJob = job != NULL && IsProcessInJob(h, job, &in) && in;
+            a.Created = GcProcessCreated(h);
+            a.Image = GcProcessImageName(h);
+        }
+        chain.push_back(a);
+        handles.push_back(h);
+        if (h == NULL || SalGitLower(a.Image) != "ssh.exe")
+            break;
+        pid = GcParentPid(h);
+    }
+    size_t n = SalGitSshAncestorsToEnd(chain, GcProcessCreated(client), gitPid);
+    // the outermost ssh first: a fork ended first would let its parent read an empty answer and send it
+    for (size_t i = n; i-- > 0;)
+        if (TerminateProcess(handles[i], 1))
+            WaitForSingleObject(handles[i], 2000);
+    for (HANDLE h : handles)
+        if (h != NULL)
+            CloseHandle(h);
+    return n;
+}
+
+// every refused question of a run - Cancel, abandoned (the run ended, its Git window closed, the
+// question could not be posted, the plug-in unloads), a background, untrusted or owner-less run, a
+// client that disconnected - is refused here, before its "no" is written: ssh would otherwise send an
+// empty password and ask again, up to NumberOfPasswordPrompts times (review 457 #1; 458 R5-2: 6 empty
+// attempts per background fetch with the user's ssh command). SalGitRefuseActionFor decides: a
+// network or background run's job ends; a write step is never ended (index.lock, a half checkout -
+// R8-2) - an SSH question ends only the asking ssh, an https question is answered "no"; an https
+// question refused without the user ('byUser': the user's Cancel) is answered "no" only - Git ends with
+// its own message, which names the server. 'client': the askpass client's process (NULL = unknown).
+// 'runEnded': Git itself has ended - what is left in its job was started to outlive it (455 P5: a
+// hook's detached program) and is not ended with the job; only the asking ssh is
+static void GcRefuse(const std::shared_ptr<CGcCredSession>& s, CSalGitPromptKind kind, HANDLE client, bool byUser,
+                     bool runEnded = false)
+{
+    CSalGitRefuseAction a = SalGitRefuseActionFor((CSalGitRunClass)s->Class, s->Background, kind, byUser);
+    if (a == grfEndJob && runEnded)
+        a = grfEndSsh;
+    switch (a)
+    {
+    case grfEndJob:
+        AcquireSRWLockShared(&GcSrvLock);
+        if (s->Job != NULL)
+            TerminateJobObject(s->Job, 1);
+        ReleaseSRWLockShared(&GcSrvLock);
+        break;
+    case grfEndSsh:
+        if (GcEndAskingSsh(*s, client) == 0)
+        {
+            // (no ssh verified above the askpass - ssh-keygen signing, a shell: "no" only, recorded)
+            AcquireSRWLockExclusive(&s->Lock);
+            s->Out.SshLeft = true;
+            ReleaseSRWLockExclusive(&s->Lock);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+// the folder of Git's own ssh ("<Git>\usr\bin\ssh.exe" of Git for Windows); "" when there is none
+static std::wstring GcGitOwnSsh()
+{
+    std::wstring p = GcGetGitExe();
+    for (int up = 0; up < 3; up++)
+    {
+        size_t slash = p.find_last_of(L"\\/");
+        if (slash == std::wstring::npos)
+            break;
+        p = p.substr(0, slash);
+        std::wstring ssh = p + L"\\usr\\bin\\ssh.exe";
+        DWORD a = GetFileAttributesW(ssh.c_str());
+        if (a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY))
+            return ssh;
+    }
+    return std::wstring();
+}
+
+// "<ssh> -G [-p <port>] -- <name>" with a time limit; FALSE when it did not end in time or failed
+static bool GcSshConfigOf(const std::wstring& ssh, const std::string& name, const std::string& port, DWORD limitMs, std::string* out)
+{
+    std::wstring cmd = SalGitQuoteArg(ssh) + L" -G";
+    if (!port.empty())
+        cmd += L" -p " + GcW(port);
+    cmd += L" -- " + GcW(name);
+    std::vector<WCHAR> cmdBuf(cmd.begin(), cmd.end());
+    cmdBuf.push_back(0);
+    SECURITY_ATTRIBUTES sa = {sizeof(sa), NULL, FALSE};
+    HANDLE rd = NULL, wr = NULL;
+    if (!CreatePipe(&rd, &wr, &sa, 64 * 1024))
+        return false;
+    // (455 S6: exactly the pipe's end is inherited)
+    SIZE_T attrSize = 0;
+    InitializeProcThreadAttributeList(NULL, 1, 0, &attrSize);
+    std::vector<BYTE> attrBuf(attrSize);
+    LPPROC_THREAD_ATTRIBUTE_LIST attrs = (LPPROC_THREAD_ATTRIBUTE_LIST)attrBuf.data();
+    bool ok = attrSize > 0 && InitializeProcThreadAttributeList(attrs, 1, 0, &attrSize);
+    bool attrsInit = ok;
+    ok = ok && UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, &wr, sizeof(wr), NULL, NULL);
+    HANDLE job = ok ? CreateJobObjectW(NULL, NULL) : NULL;
+    if (job != NULL)
+    {
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION li;
+        memset(&li, 0, sizeof(li));
+        li.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        SetInformationJobObject(job, JobObjectExtendedLimitInformation, &li, sizeof(li));
+    }
+    PROCESS_INFORMATION pi;
+    memset(&pi, 0, sizeof(pi));
+    if (ok && job != NULL)
+    {
+        STARTUPINFOEXW si;
+        memset(&si, 0, sizeof(si));
+        si.StartupInfo.cb = sizeof(si);
+        si.StartupInfo.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+        si.StartupInfo.wShowWindow = SW_HIDE;
+        si.StartupInfo.hStdOutput = wr;
+        si.StartupInfo.hStdError = wr;
+        si.lpAttributeList = attrs;
+        SetHandleInformation(wr, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+        ok = CreateProcessW(ssh.c_str(), cmdBuf.data(), NULL, NULL, TRUE,
+                            CREATE_NO_WINDOW | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT, NULL, GcSystemDir().c_str(),
+                            (STARTUPINFOW*)&si, &pi) != FALSE;
+        SetHandleInformation(wr, HANDLE_FLAG_INHERIT, 0);
+        if (ok && !AssignProcessToJobObject(job, pi.hProcess))
+        {
+            TerminateProcess(pi.hProcess, 1);
+            ok = false;
+        }
+        if (pi.hThread != NULL)
+        {
+            if (ok)
+                ResumeThread(pi.hThread);
+            CloseHandle(pi.hThread);
+        }
+    }
+    else
+        ok = false;
+    if (attrsInit)
+        DeleteProcThreadAttributeList(attrs);
+    CloseHandle(wr);
+    DWORD code = 1;
+    if (ok)
+        ok = WaitForSingleObject(pi.hProcess, limitMs) == WAIT_OBJECT_0 && GetExitCodeProcess(pi.hProcess, &code) && code == 0;
+    if (job != NULL)
+    {
+        TerminateJobObject(job, 1); // (what is left of it, and the pipe's writers with it)
+        CloseHandle(job);
+    }
+    if (pi.hProcess != NULL)
+        CloseHandle(pi.hProcess);
+    if (ok)
+    {
+        char buf[4096];
+        DWORD n = 0;
+        DWORD avail = 0;
+        while (out->size() < 256 * 1024 && PeekNamedPipe(rd, NULL, 0, NULL, &avail, NULL) && avail > 0 &&
+               ReadFile(rd, buf, sizeof(buf), &n, NULL) && n > 0)
+            out->append(buf, n);
+    }
+    CloseHandle(rd);
+    return ok;
+}
+
+// 458 (R5-5): the hosts the run's SSH remotes reach through an ssh_config alias ("ssh -G" of Git's
+// own ssh, local, 2 s per name) - only when the run uses Git's own ssh (no ssh command of the user:
+// another program's configuration is not known); computed once per session
+static std::vector<std::string> GcSessionSshAliases(CGcCredSession& s)
+{
+    AcquireSRWLockShared(&s.Lock);
+    bool ready = s.AliasesReady;
+    std::vector<std::string> hosts = s.SshHosts, r = s.AliasHosts;
+    ReleaseSRWLockShared(&s.Lock);
+    if (ready || !s.OwnSsh)
+        return r;
+    std::wstring ssh = GcGitOwnSsh();
+    r.clear();
+    for (const std::string& h : hosts)
+    {
+        std::string name = h, port;
+        if (!h.empty() && h[0] == '[') // "[host]:port" (SalGitSshHostName)
+        {
+            size_t close = h.find(']');
+            if (close == std::string::npos || close + 2 >= h.size())
+                continue;
+            name = h.substr(1, close - 1);
+            port = h.substr(close + 2);
+        }
+        std::string out;
+        if (ssh.empty() || !SalGitSshAliasOk(name) || !GcSshConfigOf(ssh, name, port, 2000, &out))
+            continue;
+        std::string real = SalGitSshConfigHost(out);
+        if (!real.empty() && real != h && std::find(r.begin(), r.end(), real) == r.end())
+            r.push_back(real);
+    }
+    AcquireSRWLockExclusive(&s.Lock);
+    s.AliasHosts = r;
+    s.AliasesReady = true;
+    ReleaseSRWLockExclusive(&s.Lock);
+    return r;
+}
+
+// askpass: one question through the Git window (FR-012, FR-013, contracts/ui.md); 'client': the
+// askpass process (for the refusal)
+static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, const std::string& msg, HANDLE client)
+{
+    std::string prompt;
+    bool parsed = SalGitCredUnescape(SalGitMsgValue(msg, "prompt"), &prompt);
+    CSalGitPrompt p = parsed ? SalGitParsePrompt(prompt) : CSalGitPrompt();
     AcquireSRWLockShared(&s->Lock);
     std::vector<CSalGitCredFields> gets = s->Gets, typed = s->Typed;
-    std::vector<std::string> allowed = s->Allowed, sshHosts = s->SshHosts;
     ReleaseSRWLockShared(&s->Lock);
     // F6, security round 2 S2-3: a user name / password question is about a server only when Git
     // asked the Git Client's helper for that very server in this run (the newest such request);
@@ -1018,7 +1281,12 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
     // shown as the server's own text - no server named, nothing remembered
     // The question's text must be exactly what Git writes for that request - its server, user and
     // path are then the request's, never read out of the text (security round 3, R3-1: a user name
-    // holding "github.com/" made another server's question look like github.com's)
+    // holding "github.com/" made another server's question look like github.com's). 458: decided
+    // first - the kind decides what a refusal does
+    // (458: what a refusal does goes by the text's own kind - Git's https question of an untrusted run
+    // names no request of the Git Client's helper, yet Git's message after a "no" is what names its
+    // server; a server's text made to look like it gets a "no" from its own server)
+    CSalGitPromptKind refuseKind = p.Kind;
     CSalGitCredFields last;
     if (p.Kind == gapUsername || p.Kind == gapPassword)
     {
@@ -1047,15 +1315,41 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
             }
         }
         int m = SalGitPromptMatch(p.Quoted, cands);
-        bool found = m >= 0;
-        if (found)
+        if (m >= 0)
             last = cands[m];
-        if (!found)
-        {
+        else
             p.Kind = gapOther;
-            req->Kind = gapOther;
+    }
+    {
+        AcquireSRWLockExclusive(&s->Lock);
+        if (s->Untrusted)
+            s->Out.Untrusted = true;
+        else if (s->Background || s->Owner == NULL)
+            s->Out.Background = s->Background;
+        // (458: a run whose question the user cancelled asks nothing more - a write step goes on after
+        // the refusal, and Git LFS asks again for every object: 13 dialogs measured)
+        bool no = s->Untrusted || s->Background || s->Owner == NULL || s->Out.Cancelled;
+        ReleaseSRWLockExclusive(&s->Lock);
+        if (no || !parsed)
+        {
+            // (a question no window can show is refused at once; an https text that names none of the
+            // run's requests counts as another program's question - in a write step its ssh, when it
+            // is one, is ended)
+            GcRefuse(s, refuseKind, client, false);
+            return "ok=0\n";
         }
     }
+    GcSessionAllowed(*s);
+
+    CGcSignInRequest* req = new CGcSignInRequest();
+    req->Kind = p.Kind;
+    req->PromptText = SalGitPromptDisplayText(prompt);
+    req->TabTitle = s->TabTitle;
+    req->TabId = s->TabId;
+    req->StoreMode = s->StoreMode;
+    AcquireSRWLockShared(&s->Lock);
+    std::vector<std::string> allowed = s->Allowed, sshHosts = s->SshHosts;
+    ReleaseSRWLockShared(&s->Lock);
     if (p.Kind == gapUsername || p.Kind == gapPassword)
     {
         req->Protocol = last.Protocol;
@@ -1099,6 +1393,9 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
         req->KeyFile = p.KeyFile;
         // (the host key question writes a port other than 22, a password question none - 458 R5-5)
         req->HostIsRemote = p.Host.empty() || SalGitSshHostIn(sshHosts, p.Host, p.Kind == gapSshHostKey);
+        // (458 R5-5: a remote named by an ssh_config alias - the host ssh -G names for it)
+        if (!req->HostIsRemote)
+            req->HostIsRemote = SalGitSshHostIn(GcSessionSshAliases(*s), p.Host, p.Kind == gapSshHostKey);
     }
 
     // the password typed with the user name answers the next password question of this server
@@ -1190,16 +1487,11 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
         }
     }
     bool cancelled = !answered && wr == WAIT_OBJECT_0 && !req->Abandoned;
-    if (cancelled)
-    {
-        // the user cancelled: the run ends now. Before answering - ssh would otherwise send an empty
-        // password and ask again, up to NumberOfPasswordPrompts times (review 457 #1: the lock-out
-        // 455 guarded against); Git and ssh are in the run's job
-        AcquireSRWLockShared(&GcSrvLock);
-        if (s->Job != NULL)
-            TerminateJobObject(s->Job, 1);
-        ReleaseSRWLockShared(&GcSrvLock);
-    }
+    // the user cancelled, or the question was abandoned (the run ended, its window closed, it could not
+    // be posted, the plug-in unloads): refused before the "no" is written (458, Q5 - 457 ended the
+    // job only on Cancel, and a write step's too)
+    if (!answered)
+        GcRefuse(s, refuseKind, client, cancelled, wr == WAIT_OBJECT_0 + 1);
     AcquireSRWLockExclusive(&s->Lock);
     if (cancelled)
         s->Out.Cancelled = true;
@@ -1402,14 +1694,17 @@ static void GcServeClient(HANDLE pipe)
         if (GcPipeIo(pipe, false, &msg[0], n, 10000))
         {
             std::string token = SalGitMsgValue(msg, "token"), op = SalGitMsgValue(msg, "op");
-            std::shared_ptr<CGcCredSession> s = GcAdmit(pipe, token);
+            HANDLE client = NULL;
+            std::shared_ptr<CGcCredSession> s = GcAdmit(pipe, token, &client);
             if (s)
             {
                 if (op == "askpass")
-                    resp = GcHandleAskpass(s, msg);
+                    resp = GcHandleAskpass(s, msg, client);
                 else if (op == "get" || op == "store" || op == "erase")
                     resp = GcHandleHelper(s, op, msg);
             }
+            if (client != NULL)
+                CloseHandle(client);
             GcWipe(token);
         }
         GcWipe(msg);
@@ -1520,7 +1815,7 @@ static bool GcCredServerEnsure()
     {
         unsigned char rnd[16];
         char suffix[32] = "";
-        if (!SalamanderGeneral->GetInstanceScopeSuffix(suffix, (int)sizeof(suffix)))
+        if (SalamanderGeneral == NULL || !SalamanderGeneral->GetInstanceScopeSuffix(suffix, (int)sizeof(suffix)))
             suffix[0] = 0;
         if (SalGenRandom(rnd, sizeof(rnd)))
         {
@@ -1633,13 +1928,14 @@ std::wstring GcAskpassExe()
 
 bool GcCredWants(const CGcRun& run)
 {
-    if (run.Class == gccRead || !run.Exe.empty() || run.Args.empty())
+    // 458 (R5-1 / R8-3): not only the commands that name a remote - a local write reaches one too (an
+    // LFS smudge, a partial clone's lazy fetch: checkout, reset, merge, switch, stash ...); the merge
+    // tool's run is the user's program (R5-6); "git credential approve / reject" of the Sign In dialog
+    // talks to Git's helpers itself and reaches no remote - the Git Client's helper of a session would
+    // become one of them
+    if (run.Args.empty() || GcIsMergeTool(run) || run.Args[0] == L"credential")
         return false;
-    static const WCHAR* cmds[] = {L"fetch", L"pull", L"push", L"clone", L"ls-remote", L"lfs", L"submodule", L"remote"};
-    for (const WCHAR* c : cmds)
-        if (run.Args[0] == c)
-            return true;
-    return false;
+    return SalGitRunMayReachRemote((CSalGitRunClass)run.Class, !run.Exe.empty());
 }
 
 std::shared_ptr<CGcCredSession> GcCredBegin(const CGcRun& run)
@@ -1654,6 +1950,8 @@ std::shared_ptr<CGcCredSession> GcCredBegin(const CGcRun& run)
     SecureZeroMemory(rnd, sizeof(rnd));
     s->Background = run.Background;
     s->Untrusted = run.Untrusted;
+    s->Class = run.Class;
+    s->OwnSsh = run.SshAsk;
     s->StoreMode = GcCredStoreMode();
     s->Owner = run.Background ? NULL : run.SignInOwner;
     s->TabId = run.TabId;
@@ -1707,17 +2005,19 @@ void GcCredArgs(const std::shared_ptr<CGcCredSession>& s, std::vector<std::wstri
     args->push_back(L"credential.helper=" + value);
 }
 
-void GcCredAttach(const std::shared_ptr<CGcCredSession>& s, HANDLE job)
+bool GcCredAttach(const std::shared_ptr<CGcCredSession>& s, HANDLE job, DWORD gitPid)
 {
     if (!s || job == NULL)
-        return;
+        return false;
     HANDLE dup = NULL;
-    // (query: admission; terminate: a cancelled question ends the run at once)
+    // (query: admission; terminate: a refused question of a network run ends the run at once)
     if (!DuplicateHandle(GetCurrentProcess(), job, GetCurrentProcess(), &dup, JOB_OBJECT_QUERY | JOB_OBJECT_TERMINATE, FALSE, 0))
-        return; // (never admitted: fail closed)
+        return false; // (never admitted: fail closed)
     AcquireSRWLockExclusive(&GcSrvLock);
     s->Job = dup;
+    s->GitPid = gitPid;
     ReleaseSRWLockExclusive(&GcSrvLock);
+    return true;
 }
 
 CGcSignInOutcome GcCredEnd(const std::shared_ptr<CGcCredSession>& s)
