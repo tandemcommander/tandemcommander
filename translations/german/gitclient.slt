@@ -360,6 +360,7 @@ COMMENT,"Deutsche Version"
 1647,1,"Git konnte keine Verbindung herstellen. Bitte überprüfen Sie den neuen Schlüssel mit dem Serveradministrator, bevor Sie den alten aus der Datei „known_hosts“ entfernen."
 
 [STRINGTABLE 22]
+1696,1,"Die Einrichtung von Git wurde nicht gelesen: %s"
 1699,1,"Git oder sein Anmeldehelfer hat innerhalb von %d Sekunden nicht geantwortet und wurde beendet."
 1700,1,"Inaktiv"
 1701,1,"{!}%d Commit{1:s|0||1|s}"

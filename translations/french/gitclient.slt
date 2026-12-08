@@ -360,6 +360,7 @@ COMMENT,"Version française"
 1647,1,"Git n’a pas pu se connecter. Vérifiez la nouvelle clé auprès de l’administrateur du serveur avant de supprimer l’ancienne du fichier known_hosts."
 
 [STRINGTABLE 22]
+1696,1,"La configuration de Git n’a pas été lue : %s"
 1699,1,"Git ou son assistant d’authentification n’a pas répondu dans les %d secondes et a été interrompu."
 1700,1,"Inactif"
 1701,1,"{!}%d commit{1:|1|s}"

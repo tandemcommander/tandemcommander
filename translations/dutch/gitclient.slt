@@ -360,6 +360,7 @@ COMMENT,"Nederlandse versie"
 1647,1,"Git heeft geen verbinding kunnen maken. Controleer de nieuwe sleutel bij de beheerder van de server voordat u de oude uit known_hosts verwijdert."
 
 [STRINGTABLE 22]
+1696,1,"De configuratie van Git is niet gelezen: %s"
 1699,1,"Git of de bijbehorende helper voor inloggegevens reageerde niet binnen %d seconden en werd gestopt."
 1700,1,"Inactief"
 1701,1,"{!}%d commit{1:s|0||1|s}"

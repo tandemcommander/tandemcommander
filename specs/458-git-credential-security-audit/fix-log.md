@@ -671,6 +671,10 @@ Command: `bash probe/g6/fixture.sh <gitclient.spl> <work>` (`sec.exe` in `<work>
   human, 0 validation failures. `translate.slt --verify`: round-trip byte-exact (306 files).
 - `build.cmd full`: BUILD SUCCEEDED, 198 language modules; saltests 648,228 / 0 failed; encoding TOTAL 0.
 
+- Review round 3: `IDS_SI_O_NOTREAD` (1696, new) merged the same way: dry run 1 gap / ~28 chars per
+  language, DeepL 320 characters, 0 validation failures; 4 pins (de, nl, sk, ro) name Git's setup as 1713
+  'Git's setup:' does; `slt --verify` byte-exact; `build.cmd full` BUILD SUCCEEDED; saltests 648,309 / 0.
+
 ## Review
 
 ### Round 1

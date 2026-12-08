@@ -360,6 +360,7 @@ COMMENT,"Versiunea romana"
 1647,1,"Git nu s-a conectat. Verificați noua cheie cu administratorul serverului înainte de a o elimina pe cea veche din known_hosts."
 
 [STRINGTABLE 22]
+1696,1,"Configurarea Git nu a fost citită: %s"
 1699,1,"Git sau ajutorul său pentru acreditări nu a răspuns în %d secunde și a fost oprit."
 1700,1,"Inactiv"
 1701,1,"{!}%d {1:commituri|0|commit|1|commituri|19|de commituri}"
