@@ -185,6 +185,7 @@ public:
     {
         std::wstring lp = storePath + L".lock";
         DWORD t0 = GetTickCount();
+        DWORD tGone = 0; // (when "access denied" with no lock file was first seen; 0 - not yet)
         for (;;)
         {
             // (a link is opened as itself: a link someone placed there is never followed - its
@@ -211,8 +212,12 @@ public:
             // "access denied" while no lock file exists: the folder refuses (read-only media), and
             // waiting 10 s at every helper call would only delay the answer (refute-first N3); a
             // directory or link of that name is never a holder (CreateFileW refuses a directory
-            // before the check above: refute-first round 3, N1); a file being deleted has no
-            // attributes for a moment - waited for up to 1 s
+            // before the check above: refute-first round 3, N1). The last holder's file being
+            // deleted refuses the open and is gone (or has no attributes) a moment later: tried
+            // again for up to 300 ms from the first such answer - a folder that refuses every
+            // create (read-only media) answers the same way and then fails (refute-first round 4,
+            // S1: the attribute call usually found the file already gone, and the 1 s ran from
+            // the start of the whole wait)
             bool busy = e == ERROR_SHARING_VIOLATION || e == ERROR_LOCK_VIOLATION;
             if (e == ERROR_ACCESS_DENIED)
             {
@@ -220,7 +225,12 @@ public:
                 if (at != INVALID_FILE_ATTRIBUTES)
                     busy = (at & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == 0;
                 else
-                    busy = GetLastError() == ERROR_ACCESS_DENIED && GetTickCount() - t0 < 1000;
+                {
+                    DWORD now = GetTickCount();
+                    if (tGone == 0)
+                        tGone = now != 0 ? now : 1;
+                    busy = now - tGone < 300;
+                }
             }
             if (!busy)
                 break;
@@ -318,7 +328,9 @@ static CGcStoreState GcStoreRecoverLocked(const std::wstring& path, std::wstring
 {
     for (const auto& c : GcStoreLeftCopies(path))
     {
-        if (storeTime != nullptr && CompareFileTime(&c.first, storeTime) <= 0)
+        // (a copy as new as the store counts: FAT keeps times in 2 s steps - refute-first round 4,
+        // N2; every read takes such a copy before any write, so none is ever superseded by one)
+        if (storeTime != nullptr && CompareFileTime(&c.first, storeTime) < 0)
             break; // (newest first: the rest are older than the store)
         if (!GcOwnedHere(c.second))
             continue;
@@ -344,8 +356,19 @@ static CGcStoreState GcStoreRecoverLocked(const std::wstring& path, std::wstring
             }
             return gcsOk;
         }
-        // (the older store is replaced as a write replaces it; left at the copy - a scanner holding
-        // it - the store is unreadable for now and the next read tries again)
+        // (the older store is replaced as a write replaces it - only a store that reads: one the
+        // plug-in cannot read is kept as it is, and the copy is taken once Start a New Store set it
+        // aside (refute-first round 4, N1); left at the copy - a scanner holding it - the store is
+        // unreadable for now and the next read tries again)
+        {
+            std::vector<CSalGitCredRecord> cur;
+            std::wstring curWhy;
+            DWORD curOpen = 0;
+            CGcStoreState cs = GcStoreReadFile(path, &cur, &curWhy, nullptr, &curOpen);
+            GcWipeRecords(cur);
+            if (cs != gcsOk)
+                return gcsMissing; // (the read that follows reports the store's own state)
+        }
         DWORD err = 0;
         CSalReplaceResult rr = SalReplaceWithTempW(path.c_str(), c.second.c_str(), TRUE, FALSE, &err);
         if (rr != srrDone)
