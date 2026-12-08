@@ -1321,6 +1321,33 @@ inline bool SalGitPromptNames(const std::string& quoted, const std::string& prot
     return quoted == raw || quoted == enc;
 }
 
+// which request of 'cands' (newest first, each with the user name the question would carry) does the
+// quoted text of a user name / password question belong to? The newest that it names - and -1 when
+// none does, or when it also names a different request: Git before 2.45.3 / 2.46.3 / 2.47.2 writes
+// the text unencoded, and "https://x@github.com/@evil.example" is then github.com (path
+// "@evil.example") as well as evil.example (user "x@github.com/") - such a question names no server
+// (refute-first round 3, N3)
+inline int SalGitPromptMatch(const std::string& quoted, const std::vector<CSalGitCredFields>& cands)
+{
+    int found = -1;
+    for (size_t i = 0; i < cands.size(); i++)
+    {
+        const CSalGitCredFields& c = cands[i];
+        if (!SalGitPromptNames(quoted, c.Protocol, c.Host, c.Path, c.User))
+            continue;
+        if (found < 0)
+        {
+            found = (int)i;
+            continue;
+        }
+        const CSalGitCredFields& f = cands[found];
+        if (SalGitLower(f.Protocol) != SalGitLower(c.Protocol) || SalGitLower(f.Host) != SalGitLower(c.Host) ||
+            f.Path != c.Path || f.User != c.User)
+            return -1;
+    }
+    return found;
+}
+
 // the run's own hosts (F4): 'host' (with a port that is not the default) is one of them
 inline bool SalGitCredHostAllowed(const std::vector<std::string>& allowed, const std::string& protocol, const std::string& host)
 {

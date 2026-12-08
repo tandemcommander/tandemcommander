@@ -436,6 +436,28 @@ static void TestGitRound3457()
     CHECK(SalGitPromptNames("https://probeuser@127.0.0.1:18457", "https", "127.0.0.1:18457", "", "probeuser"));
     CHECK(SalGitPromptNames("https://github.com", "https", "github.com", "", ""));
     CHECK(SalGitPromptNames("https://a%40b.com@github.com/org/x.git", "https", "github.com", "org/x.git", "a@b.com"));
+    {
+        // refute-first round 3, N3: the unencoded text two different requests produce names none
+        auto mk = [](const char* pr, const char* h, const char* pa, const char* u)
+        {
+            CSalGitCredFields f;
+            f.Protocol = pr, f.Host = h, f.Path = pa, f.User = u;
+            return f;
+        };
+        std::vector<CSalGitCredFields> c = {mk("https", "evil.example", "", "x@github.com/"), mk("https", "github.com", "@evil.example", "x")};
+        CHECK(SalGitPromptNames("https://x@github.com/@evil.example", "https", "evil.example", "", "x@github.com/"));
+        CHECK(SalGitPromptNames("https://x@github.com/@evil.example", "https", "github.com", "@evil.example", "x"));
+        CHECK(SalGitPromptMatch("https://x@github.com/@evil.example", c) == -1);
+        // the encoded forms differ: each names its own request
+        CHECK(SalGitPromptMatch("https://x%40github.com%2F@evil.example", c) == 0);
+        CHECK(SalGitPromptMatch("https://x@github.com/%40evil.example", c) == 1);
+        // the same request twice (two gets of one server) is not ambiguous: the newest
+        std::vector<CSalGitCredFields> d = {mk("https", "GitHub.com", "", "u"), mk("https", "github.com", "", "u"), mk("https", "other.example", "", "u")};
+        CHECK(SalGitPromptMatch("https://u@GitHub.com", d) == 0);
+        CHECK(SalGitPromptMatch("https://u@other.example", d) == 2);
+        CHECK(SalGitPromptMatch("https://u@third.example", d) == -1);
+        CHECK(SalGitPromptMatch("https://u@github.com", {}) == -1);
+    }
     CHECK(SalGitPromptNames("https://a@b.com@github.com", "https", "github.com", "", "a@b.com")); // (old Git: as it is)
     // the attack: a user name holding "github.com/" - the request is evil.example's
     CHECK(SalGitPromptNames("https://x@github.com/@evil.example", "https", "evil.example", "", "x@github.com/"));
