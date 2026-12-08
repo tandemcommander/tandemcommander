@@ -1,0 +1,7 @@
+PIPE=\\.\pipe\R1Audit-29268-0123456789abcdef0123456789abcdef
+[   0.7s] worker 1: client pid 16124, reading (10 s timeout)
+[  10.8s] worker 1: read FAILED/timed out; sending ok=0
+[  10.8s] worker 1: write ok; FlushFileBuffers ...
+[  25.0s] stop (like GcCredServerStop): SetEvent, wait accept 3 s, wait workers 3 s
+[  25.0s] accept: thread ends
+[  28.0s] RESULT: served 1 connections, 1 workers still running after stop

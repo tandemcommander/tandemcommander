@@ -1,0 +1,14 @@
+named cases:
+  duplicate secret (last wins)                  parse=1 records=1 secret=1 bytes created=0
+  created=20 nines (saturates)                  parse=1 records=1 secret=1 bytes created=18446744073709551615
+  trailing record without empty line or LF      parse=1 records=1 secret=1 bytes created=0
+  % at the end                                  parse=0 records=0
+  NUL in an unknown key's value                 parse=1 records=1 secret=1 bytes created=0
+  CR in the secret (raw)                        parse=0 records=0
+  escaped LF in the secret                      parse=0 records=0
+  invalid UTF-8 host                            parse=1 records=1 secret=1 bytes created=0
+  lower-case escape                             parse=0 records=0
+  CRLF lines                                    parse=0 records=0
+  version=2                                     parse=0 records=0
+  16 MiB of empty lines                         parse=1 records=0
+585781 checks, 0 failed

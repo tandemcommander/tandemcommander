@@ -1,0 +1,10 @@
+1796711933.710 c22 connect ('127.0.0.1', 56292)
+1796711933.755 c22 end ConnectionResetError(10054, 'Stávající připojení bylo vynuceně ukončeno vzdáleným hostitelem', None, 10054, None)
+1796711933.756 c22 closed
+1796711933.807 c23 connect ('127.0.0.1', 56293)
+1796711933.818 c23 none user='bob'
+1796711933.819 c23 kbd-int start user='bob'
+1796711933.847 c23 KBD-INT responses=['']
+1796711933.873 c23 PASSWORD user='bob' password=''
+1796711933.873 c23 channel=None
+1796711933.874 c23 closed

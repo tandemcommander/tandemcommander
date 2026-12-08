@@ -1,0 +1,35 @@
+S0 GcOwnedHere (verbatim) on a real file system without security and on NTFS
+      NTFS C:\Users\pavel\AppData\Local\Temp\claude\s\475274651813\scratchpad\audit\R2\st\credentials.dat -> 1 ; H:\credentials.dat.new-0011223344556677 -> 0
+  [ok  ] an own file on NTFS is owned here
+  [FAIL] a file on a security-less file system (CDFS here; FAT/exFAT use the same I/O-manager world descriptor) is accepted, as the code's comment and PRIVACY.md intend
+S1 NTFS: store missing, a left copy {a,b} (srrLeftAtTemp) - recovered
+      read: ok:a,b,
+  [ok  ] the copy became the store
+S2 FAT emulation: store missing, a left copy {a,b} - should be recovered like S1
+      read: missing:
+  [FAIL] the copy became the store
+      after two remembered passwords: ok:c,d, ; copy on disk: 0
+      file: credentials.dat
+  [FAIL] a and b still stored
+  [FAIL] a and b exist somewhere (store or the copy)
+S3 FAT emulation: store {a} older than a left copy {a,b} (crash between the copy and the replace)
+      read: ok:a,
+  [FAIL] the newer copy is the store (as on NTFS)
+      after two writes: ok:a,c,d, ; copy on disk: 0
+  [FAIL] b survives somewhere
+S4 NTFS: a newer copy this account cannot decrypt (another DPAPI key) is deleted two writes later
+      read: ok:a, (copy skipped as damaged)
+      after two writes: copy on disk: 0
+  [FAIL] an unreadable copy newer than the store is kept (as an unreadable store is)
+S5 NTFS: a lock file nobody but SYSTEM may open (another account's, in a shared portable folder)
+      (<LOCK busy>)
+      read: UNREADABLE: after 10016 ms
+      update failed: <LOCK busy>
+      update: 0 after 10000 ms
+  [FAIL] a read does not wait 10 s for a lock file that is not held by anybody
+S6 NTFS: a store whose plaintext exceeds 16 MiB is written but never read again
+      (<TOOBIG>)
+      write 1, read state 2
+  [FAIL] a write the reader would refuse is refused by the writer
+
+9 FAIL

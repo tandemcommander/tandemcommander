@@ -1,0 +1,7 @@
+stress A: 0 failed updates (0 of them naming a left copy)
+stress B: 0 failed updates (0 of them naming a left copy)
+stress C: 0 failed updates (0 of them naming a left copy)
+verify: state 1, 720 records (expected at least 720)
+      file: credentials.dat
+verify: 720 adds reported successful, 0 of them missing from the store
+failed updates 0 ; verify exit  (0 = every successful add is in the store)

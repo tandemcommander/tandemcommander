@@ -1,0 +1,13 @@
+18632 GET host=127.0.0.1:18632 /x.git/info/refs?service=git-upload-pack auth=-
+18631 GET host=localhost:18631 /x.git/info/refs?service=git-upload-pack auth=-
+18631 GET host=localhost:18631 /x.git/info/refs?service=git-upload-pack auth=testuser(pwlen=6,pw=testpw)
+18633 GET host=127.0.0.1:18633 /x.git/info/refs?service=git-upload-pack auth=-
+18633 GET host=127.0.0.1:18633 /x.git/info/refs?service=git-upload-pack auth=testuser(pwlen=6,pw=testpw)
+18631 GET host=localhost:18631 /x.git/info/refs?service=git-upload-pack auth=-
+18631 GET host=127.0.0.1:18631 /x.git/info/refs?service=git-upload-pack auth=-
+18631 GET host=127.0.0.1:18631 /x.git/info/refs?service=git-upload-pack auth=User@Corp.com(pwlen=0,pw=)
+18631 GET host=127.0.0.1:18631 /x.git/info/refs?service=git-upload-pack auth=User@Corp.com(pwlen=6,pw=testpw)
+18631 GET host=LOCALHOST:18631 /x.git/info/refs?service=git-upload-pack auth=-
+18631 GET host=LOCALHOST:18631 /x.git/info/refs?service=git-upload-pack auth=testuser(pwlen=6,pw=testpw)
+18634 GET host=127.0.0.1:18634 /x.git/info/refs?service=git-upload-pack auth=-
+18634 GET host=127.0.0.1:18634 /x.git/info/refs?service=git-upload-pack auth=testuser(pwlen=6,pw=testpw)

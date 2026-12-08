@@ -1,0 +1,4 @@
+verify: state 1, 468 records (expected at least 720)
+      file: credentials.dat
+      file: credentials.dat~RF3107890d.TMP
+verify: 466 adds reported successful, 0 of them missing from the store

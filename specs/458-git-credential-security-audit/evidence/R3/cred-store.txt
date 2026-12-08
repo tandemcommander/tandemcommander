@@ -1,0 +1,2 @@
+https://User%40Corp.com:good@example.com
+https://alice:p443@example.com

@@ -1,0 +1,1 @@
+stress C: 77 failed updates (0 of them naming a left copy)

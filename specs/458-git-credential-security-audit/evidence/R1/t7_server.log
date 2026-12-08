@@ -1,0 +1,12 @@
+PIPE=\\.\pipe\TandemGitClient-40212-0123456789abcdef0123456789abcdef
+[   0.8s] worker 1: client pid 11380, reading (10 s timeout)
+[   0.8s] worker 1: read a frame; sending ok=0
+[   0.8s] worker 1: write ok; bounded wait for the client's close ...
+[   0.8s] worker 1: bounded wait ended (closed or timed out, error 109)
+[   0.8s] worker 2: client pid 48084, reading (10 s timeout)
+[  10.8s] worker 2: read FAILED/timed out; sending ok=0
+[  10.8s] worker 2: write ok; bounded wait for the client's close ...
+[  20.8s] worker 2: bounded wait ended (closed or timed out, error 995)
+[  25.0s] stop (like GcCredServerStop): SetEvent, wait accept 3 s, wait workers 3 s
+[  25.0s] accept: thread ends
+[  25.0s] RESULT: served 2 connections, 0 workers still running after stop

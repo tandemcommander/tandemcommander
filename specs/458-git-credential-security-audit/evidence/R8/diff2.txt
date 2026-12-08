@@ -1,0 +1,596 @@
+diff --git a/src/plugins/gitclient/gcchrome.cpp b/src/plugins/gitclient/gcchrome.cpp
+index 28bf7eb8..f31946a2 100644
+--- a/src/plugins/gitclient/gcchrome.cpp
++++ b/src/plugins/gitclient/gcchrome.cpp
+@@ -490,6 +490,7 @@ bool CGcFrame::CmdEnabled(int id)
+     case CM_SHOWINPANEL:
+     case CM_EXPLORER:
+     case CM_REPOSETTINGS:
++    case CM_SIGNIN:
+         return true;
+     case CM_TERMINAL:
+         return !bare;
+@@ -708,6 +709,7 @@ void CGcFrame::BuildMenu()
+     GcMenuAddSub(repo, lfs, GcStr(IDS_M_LFS));
+     GcMenuAddSep(repo);
+     item(repo, CM_OPTIMIZE, IDS_M_OPTIMIZE);
++    item(repo, CM_SIGNIN, IDS_M_SIGNIN);
+     item(repo, CM_REPOSETTINGS, IDS_M_REPOSETTINGS);
+     GcMenuAddSep(repo);
+     item(repo, CM_SHOWINPANEL, IDS_M_SHOWINPANEL);
+diff --git a/src/plugins/gitclient/gcform.cpp b/src/plugins/gitclient/gcform.cpp
+index d0e66692..b04638ac 100644
+--- a/src/plugins/gitclient/gcform.cpp
++++ b/src/plugins/gitclient/gcform.cpp
+@@ -8,6 +8,7 @@
+ #include <vssym32.h>
+ #include "gcwidgets.h"
+ #include "gcform.h"
++#include "gccred.h"
+ 
+ #include <shobjidl.h>
+ 
+@@ -312,8 +313,8 @@ void CGcForm::Create()
+         {
+             if (!f.Label.empty())
+                 f.LabelCtl = make(L"STATIC", f.Label, SS_LEFT, 0, -1);
+-            DWORD st = WS_TABSTOP | ES_AUTOHSCROLL | (f.Kind == gfkNumber ? ES_NUMBER : 0);
+-            f.Ctl = make(L"EDIT", f.Value, st, WS_EX_CLIENTEDGE, f.CtlId);
++            DWORD st = WS_TABSTOP | ES_AUTOHSCROLL | (f.Kind == gfkNumber ? ES_NUMBER : 0) | (f.Secret ? ES_PASSWORD : 0);
++            f.Ctl = make(L"EDIT", f.Secret ? std::wstring() : f.Value, st, WS_EX_CLIENTEDGE, f.CtlId);
+             SendMessageW(f.Ctl, EM_SETLIMITTEXT, 0x7FFFFFFE, 0);
+             GcStyleField(f.Ctl, true, f.Cue);
+             if (f.Kind == gfkFolder || f.Kind == gfkFile)
+@@ -451,6 +452,13 @@ void CGcForm::Layout(UINT dpi)
+         SelectObject(dc, o);
+         return (int)(r.bottom - r.top);
+     };
++    int bh = dip(26);
++    auto buttonWidth = [&](size_t i)
++    {
++        SIZE s;
++        GetTextExtentPoint32W(dc, Buttons[i].second.c_str(), (int)Buttons[i].second.size(), &s);
++        return (std::max)(dip(88), (int)s.cx + dip(24));
++    };
+     CGcFieldKind prev = gfkSection;
+     int curPage = 0;
+     bool firstOfPage = true;
+@@ -542,6 +550,32 @@ void CGcForm::Layout(UINT dpi)
+         }
+         prev = f.Kind;
+         firstOfPage = false;
++        // the buttons that follow this field (a row; wrapped when it is wider than the content)
++        int rx = fx;
++        bool any = false;
++        for (size_t b = 0; b < ButtonCtls.size() && b < Buttons.size(); b++)
++        {
++            auto row = ButtonRow.find(Buttons[b].first);
++            if (row == ButtonRow.end() || row->second != (int)i)
++                continue;
++            int bw = buttonWidth(b);
++            if (!any)
++                y += dip(8);
++            else if (rx + bw > fx + fw)
++            {
++                rx = fx;
++                y += bh + dip(6);
++            }
++            SendMessageW(ButtonCtls[b], WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
++            MoveWindow(ButtonCtls[b], rx, y, bw, bh, FALSE);
++            rx += bw + dip(8);
++            any = true;
++        }
++        if (any)
++        {
++            y += bh;
++            prev = gfkCheck; // (the next field keeps the usual gap)
++        }
+     }
+     if (TabCtl != NULL)
+     {
+@@ -555,35 +589,42 @@ void CGcForm::Layout(UINT dpi)
+         y = (std::max)(y, margin + dip(32));
+     // buttons: right aligned, the default first (Windows order: OK, Cancel)
+     y += dip(20);
+-    int bh = dip(26);
+     int bx = width - margin;
+     std::vector<int> widths;
+     for (size_t i = 0; i < ButtonCtls.size(); i++)
+-    {
+-        SIZE s;
+-        GetTextExtentPoint32W(dc, Buttons[i].second.c_str(), (int)Buttons[i].second.size(), &s);
+-        widths.push_back((std::max)(dip(88), (int)s.cx + dip(24)));
+-    }
++        widths.push_back(buttonWidth(i));
+     auto isLeft = [&](size_t i)
+     { return std::find(LeftButtons.begin(), LeftButtons.end(), Buttons[i].first) != LeftButtons.end(); };
+     for (int i = (int)ButtonCtls.size() - 1; i >= 0; i--)
+     {
+-        if (isLeft(i))
++        if (isLeft(i) || ButtonRow.count(Buttons[i].first) > 0)
+             continue;
+         bx -= widths[i];
+         SendMessageW(ButtonCtls[i], WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
+         MoveWindow(ButtonCtls[i], bx, y, widths[i], bh, FALSE);
+         bx -= dip(8);
+     }
++    // the buttons of every page first, then each page's own after them (457: they share the place)
+     int lx = margin;
+     for (size_t i = 0; i < ButtonCtls.size(); i++)
+     {
+-        if (!isLeft(i))
++        if (!isLeft(i) || ButtonPage.count(Buttons[i].first) > 0)
+             continue;
+         SendMessageW(ButtonCtls[i], WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
+         MoveWindow(ButtonCtls[i], lx, y, widths[i], bh, FALSE);
+         lx += widths[i] + dip(8);
+     }
++    std::map<int, int> pageX;
++    for (size_t i = 0; i < ButtonCtls.size(); i++)
++    {
++        auto pg = ButtonPage.find(Buttons[i].first);
++        if (!isLeft(i) || pg == ButtonPage.end())
++            continue;
++        int& px = pageX.count(pg->second) > 0 ? pageX[pg->second] : (pageX[pg->second] = lx);
++        SendMessageW(ButtonCtls[i], WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
++        MoveWindow(ButtonCtls[i], px, y, widths[i], bh, FALSE);
++        px += widths[i] + dip(8);
++    }
+     y += bh + margin;
+     SelectObject(dc, oldFont);
+     ReleaseDC(Hwnd, dc);
+@@ -608,6 +649,12 @@ void CGcForm::ShowPage(int page)
+             if (h != NULL)
+                 ShowWindow(h, cmd);
+     }
++    for (size_t i = 0; i < ButtonCtls.size() && i < Buttons.size(); i++)
++    {
++        auto pg = ButtonPage.find(Buttons[i].first);
++        if (pg != ButtonPage.end() && TabCtl != NULL)
++            ShowWindow(ButtonCtls[i], pg->second == page ? SW_SHOW : SW_HIDE);
++    }
+ }
+ 
+ void CGcForm::Store()
+@@ -629,6 +676,14 @@ void CGcForm::Store()
+             std::wstring v(len, L'\0');
+             if (len > 0)
+                 GetWindowTextW(f.Ctl, &v[0], len + 1);
++            if (f.Secret)
++            {
++                // 457: the text goes into a buffer that is wiped, never into Value
++                GcWipe(f.SecretU8);
++                f.SecretU8 = GcU8(v);
++                GcWipe(v);
++                break;
++            }
+             f.Value = v;
+             if (f.Kind == gfkComboEdit)
+                 f.Sel = (int)SendMessageW(f.Ctl, CB_GETCURSEL, 0, 0);
+@@ -657,6 +712,11 @@ void CGcForm::UpdateRequired()
+     bool ok = true;
+     for (int i : Required)
+     {
++        if (i >= 0 && i < (int)Fields.size() && Fields[i].Secret)
++        {
++            ok = ok && Fields[i].Ctl != NULL && GetWindowTextLengthW(Fields[i].Ctl) > 0;
++            continue;
++        }
+         std::wstring v = Get(i);
+         bool any = false;
+         for (wchar_t c : v)
+@@ -667,6 +727,31 @@ void CGcForm::UpdateRequired()
+     EnableWindow(ButtonCtls[0], ok);
+ }
+ 
++int CGcForm::AddSecret(const std::wstring& label)
++{
++    CGcField f;
++    f.Kind = gfkEdit;
++    f.Label = label;
++    f.Secret = true;
++    return Add(f);
++}
++
++const std::string& CGcForm::Secret(int field)
++{
++    static const std::string none;
++    if (field < 0 || field >= (int)Fields.size() || !Fields[field].Secret)
++        return none;
++    if (Hwnd != NULL)
++        Store();
++    return Fields[field].SecretU8;
++}
++
++CGcForm::~CGcForm()
++{
++    for (CGcField& f : Fields)
++        GcWipe(f.SecretU8);
++}
++
+ std::wstring CGcForm::Get(int field)
+ {
+     if (field < 0 || field >= (int)Fields.size())
+diff --git a/src/plugins/gitclient/gcframe.cpp b/src/plugins/gitclient/gcframe.cpp
+index b498bab7..9f590998 100644
+--- a/src/plugins/gitclient/gcframe.cpp
++++ b/src/plugins/gitclient/gcframe.cpp
+@@ -12,6 +12,7 @@
+ #include "gcops.h"
+ #include "gcwatch.h"
+ #include "gcdiffwnd.h"
++#include "gcsignin.h"
+ 
+ #include <uxtheme.h>
+ #include <dwmapi.h>
+@@ -282,6 +283,11 @@ static bool GcFreeDeadWindowMessage(const MSG& msg)
+         delete (std::wstring*)msg.lParam;
+         return true;
+     }
++    if (msg.message == WM_GC_SIGNIN) // 457: the question is answered "no"
++    {
++        GcSignInFreeMessage(msg.lParam);
++        return true;
++    }
+     return false;
+ }
+ 
+@@ -976,7 +982,8 @@ void CGcFrame::LoadHistory(CGcTabRepo* repo)
+     q.IncludeHead = !repo->HeadOid.empty();
+     int cap = GcConfigGet().Options.HistoryCap;
+     q.Max = cap > 0 ? cap : 0;
+-    repo->GraphMode = !q.Author.empty() || !q.Message.empty() ? sggmFiltered : q.FirstParent ? sggmFirstParent : sggmFull;
++    repo->GraphMode = !q.Author.empty() || !q.Message.empty() ? sggmFiltered : q.FirstParent ? sggmFirstParent
++                                                                                             : sggmFull;
+     // 455 P9: the load this one replaces ends now (it would read the whole history for nothing)
+     if (repo->HistoryCancel)
+         repo->HistoryCancel->Cancel();
+@@ -2110,6 +2117,14 @@ void CGcFrame::UpdateBanner()
+                                                               : IDS_B_REVERT);
+             buttons = {{CM_CONTINUE, IDS_B_CONTINUE}, {CM_ABORT, IDS_B_ABORT}};
+         }
++        else if (!repo->BgSignIn.empty())
++        {
++            key = L"bgsignin";
++            kind = gbkWarning;
++            text = repo->BgSignIn;
++            if (repo->BgSignInButton)
++                buttons = {{CM_SIGNIN, IDS_B_SIGNIN}};
++        }
+         else if (repo->Stale)
+         {
+             kind = gbkInfo;
+@@ -2345,14 +2360,37 @@ void CGcFrame::BackgroundFetchTick()
+         run.Cancel = bg.get();
+         int id = t->Id;
+         NoteOps();
++        // 457: a sign-in failure is kept for the band (worked out on the worker: it reads the
++        // configuration); any other failure stays quiet as before
++        auto signIn = std::make_shared<std::wstring>();
++        auto signInButton = std::make_shared<bool>(false);
+         GcAsync(
+-            HWindow, [ctx, run, bg]()
+-            { GcRun(run); },
+-            [this, id]()
++            HWindow, [ctx, run, bg, signIn, signInButton]()
++            {
++                CGcResult res = GcRun(run);
++                if (!res.Ok() && !res.Cancelled)
++                {
++                    CGcSignInFailure f = GcSignInFailure(&ctx, res);
++                    if (f.Is) // (the band's whole text; a text that names the fetch needs no prefix)
++                    {
++                        *signIn = f.NamesBackground ? f.Text : GcFormatStr(IDS_B_BGSIGNIN, f.Text.c_str());
++                        *signInButton = f.Button;
++                    }
++                } },
++            [this, id, signIn, signInButton]()
+             {
+                 CGcTabRepo* r = TabById(id);
+                 if (r == nullptr)
+                     return;
++                r->BgSignInButton = *signInButton;
++                if (*signIn != r->BgSignIn)
++                {
++                    // (a new reason shows again after a Dismiss of the old one)
++                    r->Banners.erase(std::remove(r->Banners.begin(), r->Banners.end(), std::wstring(L"bgsignin")), r->Banners.end());
++                    r->BgSignIn = *signIn;
++                    if (r == Repo())
++                        UpdateBanner();
++                }
+                 r->BgFetching = false;
+                 NoteOps();
+                 if (r == Repo())
+@@ -2549,6 +2587,9 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
+         }
+         return 0;
+     }
++    case WM_GC_SIGNIN: // 457: Git asks for a password (contracts/ui.md)
++        GcSignInPosted(this, (CGcSignInRequest*)lParam);
++        return 0;
+     case WM_GC_THEMECHANGED:
+         OnThemeChanged();
+         return 0;
+@@ -2603,6 +2644,8 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
+         }
+         else if (wParam == 4)
+             BackgroundFetchTick();
++        else if (wParam == GC_TIMER_SIGNIN)
++            GcSignInTimer(this);
+         else if (wParam == GC_TIMER_PROGRESS)
+             TickRuns();
+         else if (wParam == 10) // paths held while a box was open (WM_GC_OPENPATH)
+@@ -2866,6 +2909,7 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
+     case WM_DESTROY:
+     {
+         GcDropQueuedAsync(HWindow);
++        GcSignInWindowDestroyed(HWindow); // 457: questions still waiting are answered "no"
+         for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind", L"TcGit.ProgressHwnd", L"TcGit.TaskbarState", L"TcGit.StripKind", L"TcGit.Page", L"TcGit.PagePos",
+                                     L"TcGit.StripActive", L"TcGit.WelcomeItems", L"TcGit.RecentCount", L"TcGit.WelcomeFocus"})
+             RemovePropW(HWindow, prop);
+diff --git a/src/plugins/gitclient/gcframe.h b/src/plugins/gitclient/gcframe.h
+index dcaa86c1..b7e225dc 100644
+--- a/src/plugins/gitclient/gcframe.h
++++ b/src/plugins/gitclient/gcframe.h
+@@ -79,6 +79,7 @@ struct CGcTabRepo
+     std::vector<CSalGitTrustFinding> Findings; // Untrusted: what the trust scan found (the band's Trust)
+     std::shared_ptr<CGcTrustLive> Live;        // Untrusted with includes: scanned again (review round 4, D-F1)
+     std::wstring SafeDir;
++    HWND OwnerWnd = NULL; // 457: the Git window (a sign-in question of the tab's runs goes there)
+     CGcRepoState State;
+     bool Refreshing = false, RefreshAgain = false, RefreshAgainHistory = false; // one refresh at a time
+     std::vector<CSalGitRef> Refs;
+@@ -87,7 +88,11 @@ struct CGcTabRepo
+     // 455 P6: the background fetch's own cancel - closing the window lets it finish (the plug-in's
+     // Release waits for it, then ends it); closing the tab ends it
+     std::shared_ptr<CGcCancel> BgCancel = std::make_shared<CGcCancel>();
+-    DWORD BgFetchTick = 0;            // when the last background fetch started (0 = never)
++    DWORD BgFetchTick = 0; // when the last background fetch started (0 = never)
++    // 457: why the last background fetch could not sign in, in words ("" = it could, or none ran);
++    // the Git window shows it in its band (review 457 #10: the result was thrown away)
++    std::wstring BgSignIn;
++    bool BgSignInButton = false; // the band offers Sign In... (a password; never for SSH)
+     std::vector<CSalGitStash> Stashes;
+     CSalGitStatus Status;
+     bool StatusValid = false;
+@@ -148,6 +153,9 @@ struct CGcTabRepo
+         c.Cancel = Cancel.get();
+         c.KeepLog = Log;
+         c.KeepCancel = Cancel;
++        c.SignInOwner = OwnerWnd;
++        c.TabId = Id;
++        c.TabTitle = Title();
+         return c;
+     }
+     bool IsBare() const { return Paths.Bare; }
+diff --git a/src/plugins/gitclient/gcprogress.cpp b/src/plugins/gitclient/gcprogress.cpp
+index 1d06c819..172627cc 100644
+--- a/src/plugins/gitclient/gcprogress.cpp
++++ b/src/plugins/gitclient/gcprogress.cpp
+@@ -6,6 +6,7 @@
+ // contracts/git-steps.md).
+ 
+ #include "precomp.h"
++#include "gcsignin.h"
+ #include "gcframe.h"
+ #include "gccmds.h"
+ #include "gcops.h"
+@@ -69,6 +70,9 @@ void CGcOpRun::SetHooksExist(bool e)
+ 
+ void CGcOpRun::Output(const std::string& piece, bool cr, bool err)
+ {
++    // 457 (FR-001): a line about the plug-in's internal programs never reaches the output or Copy
++    if (SalGitIsInternalLine(piece))
++        return;
+     std::lock_guard<std::mutex> g(Lock);
+     bool errIsMessage = Snap.Current >= 0 && Snap.Current < (int)ErrIsMessage.size() && ErrIsMessage[Snap.Current];
+     Out.Add(piece, cr, err, errIsMessage);
+@@ -211,7 +215,8 @@ CGcRunStep GcMakeRunStep(const std::vector<std::wstring>& args, CGcClass jobClas
+         std::wstring from = upstream.empty() ? std::wstring(L"origin") : upstream;
+         if (!remote.empty())
+         {
+-            from = !branch.empty() ? remote + L"/" + branch : upstream.compare(0, remote.size() + 1, remote + L"/") == 0 ? upstream : remote;
++            from = !branch.empty() ? remote + L"/" + branch : upstream.compare(0, remote.size() + 1, remote + L"/") == 0 ? upstream
++                                                                                                                         : remote;
+             s.Remote = remote;
+             s.Target = branch;
+         }
+@@ -637,7 +642,10 @@ static void GcPwDrawStatusIcon(HDC dc, int icon, int x, int y, int sz)
+         GcDrawIconTinted(dc, icon, x, y, sz, GetSysColor(COLOR_BTNTEXT));
+         return;
+     }
+-    int kind = icon == IDR_GCI_ERROR ? gbkError : icon == IDR_GCI_WARNING ? gbkWarning : icon == IDR_GCI_SUCCESS ? gbkSuccess : icon == IDR_GCI_INFO ? gbkInfo : -1;
++    int kind = icon == IDR_GCI_ERROR ? gbkError : icon == IDR_GCI_WARNING ? gbkWarning
++                                              : icon == IDR_GCI_SUCCESS   ? gbkSuccess
++                                              : icon == IDR_GCI_INFO      ? gbkInfo
++                                                                          : -1;
+     if (kind < 0)
+         GcDrawIcon(dc, icon, x, y, sz);
+     else
+@@ -688,7 +696,9 @@ CGcProgressWnd* CGcProgressWnd::Create(CGcFrame* frame, std::shared_ptr<CGcOpRun
+     std::vector<WORD> t;
+     t.resize(sizeof(DLGTEMPLATE) / sizeof(WORD), 0);
+     DLGTEMPLATE* d = (DLGTEMPLATE*)t.data();
+-    d->style = DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME;
++    // 457 (US2): WS_CLIPCHILDREN - the window's own painting (the heading icon, the output's
++    // frame) never paints over its controls, which then painted again: the failure window flickered
++    d->style = DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_CLIPCHILDREN;
+     d->dwExtendedStyle = WS_EX_DLGMODALFRAME | WS_EX_CONTROLPARENT;
+     d->cx = 300;
+     d->cy = 100;
+@@ -808,6 +818,8 @@ void CGcProgressWnd::CreateControls()
+     make(L"BUTTON", BS_DEFPUSHBUTTON | WS_TABSTOP, GC_PW_BTN_BG);
+     make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_CANCEL);
+     make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_CLOSE);
++    make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_SIGNIN);
++    SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_SIGNIN), GcStr(IDS_PW_BTN_SIGNIN).c_str());
+     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_OUTPUT), GcStr(IDS_PW_BTN_SHOWOUT).c_str());
+     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_COPY), GcStr(IDS_PW_BTN_COPYOUT).c_str());
+     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_GOTO), GcStr(IDS_PW_BTN_GOTO).c_str());
+@@ -834,7 +846,8 @@ void CGcProgressWnd::CreateControls()
+     }
+     // the bar is not a tab stop; the tab order: output -> left buttons -> right buttons (N11)
+     HWND after = HWND_TOP;
+-    for (int id : {GC_PW_OUTPUT, GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE})
++    for (int id : {GC_PW_OUTPUT, GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE,
++                   GC_PW_BTN_SIGNIN})
+     {
+         HWND c = GetDlgItem(Hwnd, id);
+         if (c != NULL)
+@@ -880,13 +893,22 @@ void CGcProgressWnd::Layout()
+         if (c != NULL)
+             SendMessageW(c, WM_SETFONT, (WPARAM)font, FALSE);
+     };
++    bool moved = false; // 457 (US2): something moved, appeared or went - the window paints again
+     auto place = [&](int id, int x, int yy, int w, int h, bool show)
+     {
+         HWND c = GetDlgItem(Hwnd, id);
+         if (c == NULL)
+             return;
+-        MoveWindow(c, x, yy, w, h, FALSE);
+-        ShowWindow(c, show ? SW_SHOWNA : SW_HIDE);
++        RECT nr = {x, yy, x + w, yy + h};
++        auto it = Placed.find(id);
++        bool vis = (GetWindowLongPtrW(c, GWL_STYLE) & WS_VISIBLE) != 0; // (its own state: the window may be hidden)
++        if (it == Placed.end() || !EqualRect(&it->second, &nr) || vis != show)
++        {
++            moved = true;
++            Placed[id] = nr;
++            MoveWindow(c, x, yy, w, h, FALSE);
++            ShowWindow(c, show ? SW_SHOWNA : SW_HIDE);
++        }
+     };
+     int lineH = f.NormalH + DlgDip(4);
+     // heading: the icon (painted) and the bold text
+@@ -991,8 +1013,9 @@ void CGcProgressWnd::Layout()
+     int wBg = bw({IDS_PW_BTN_BG});
+     int wCancel = bw({IDS_PW_BTN_CANCEL, IDS_PW_CANCELLING}); // sized for both texts (M3)
+     int wClose = bw({IDS_PW_BTN_CLOSE});
++    int wSignIn = bw({IDS_PW_BTN_SIGNIN});
+     SelectObject(dc, of);
+-    for (int id : {GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE})
++    for (int id : {GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE, GC_PW_BTN_SIGNIN})
+         setFont(id, f.Normal);
+     int lx = m;
+     place(GC_PW_BTN_OUTPUT, lx, y, wOut, bh, true);
+@@ -1001,6 +1024,9 @@ void CGcProgressWnd::Layout()
+     if (ended)
+         lx += wCopy + DlgDip(8);
+     place(GC_PW_BTN_GOTO, lx, y, wGoto, bh, !ended && WaitWindow != NULL);
++    // 457: a sign-in failure of a repository's run offers its Sign-In dialog
++    bool signIn = ended && Run->State == sgrsFailed && Run->SignInButton && Run->TabId != 0;
++    place(GC_PW_BTN_SIGNIN, lx, y, wSignIn, bh, signIn);
+     int rx = m + cw;
+     if (ended)
+     {
+@@ -1043,7 +1069,10 @@ void CGcProgressWnd::Layout()
+         }
+         Laid = true;
+     }
+-    InvalidateRect(Hwnd, NULL, TRUE);
++    // (WS_CLIPCHILDREN: the window's own invalidation no longer reaches its controls - a control
++    // moved inside it is painted again too, review 457 #7)
++    if (moved)
++        RedrawWindow(Hwnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+ }
+ 
+ void CGcProgressWnd::SetOutputText()
+@@ -1303,7 +1332,22 @@ void CGcProgressWnd::Update()
+     }
+     if (!announce.empty() && IsVisible())
+         Announce(announce);
+-    InvalidateRect(Hwnd, NULL, FALSE); // the heading's icon
++    // the heading's icon: painted again only when it changes (457, US2: the whole window was
++    // invalidated ten times a second, and its controls painted over again - the flicker)
++    int iconKey = GcPwHeadingIcon(r) * 2 + (r.State == sgrsCancelled ? 1 : 0);
++    if (iconKey != IconKey)
++    {
++        IconKey = iconKey;
++        HWND h = GetDlgItem(Hwnd, GC_PW_HEADING);
++        if (h != NULL)
++        {
++            RECT hr;
++            GetWindowRect(h, &hr);
++            MapWindowPoints(NULL, Hwnd, (POINT*)&hr, 2);
++            RECT ir = {hr.left - DlgDip(24), hr.top, hr.left, hr.bottom};
++            InvalidateRect(Hwnd, &ir, TRUE);
++        }
++    }
+ }
+ 
+ void CGcProgressWnd::ShowNoActivate()
+@@ -1430,6 +1474,11 @@ void CGcProgressWnd::OnCommand(int id)
+         GcCopyText(Hwnd, t);
+         return;
+     }
++    case GC_PW_BTN_SIGNIN:
++        // the window stays: the person returns to it (or runs the operation again)
++        r.Interacted = true;
++        GcSignInDialog(Frame, r.TabId, r.SignInUrl);
++        return;
+     case GC_PW_BTN_GOTO:
+         if (WaitWindow != NULL && IsWindow(WaitWindow))
+         {
+@@ -1984,6 +2033,10 @@ void CGcFrame::FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult&
+         {
+             run->Message = message.empty() ? r.Message() : message;
+             CSalGitFailure why = SalGitFailureHeadline(GcU8(run->Message));
++            // 457: what happened, in words (FR-001) - unless Git named something more precise that
++            // proves the sign-in worked: a rejected push, a hook's refusal (review 457 #4)
++            if (!run->SignInText.empty() && why.Kind != sgfPushStale && why.Kind != sgfPushBehind && why.Kind != sgfRemoteRefused)
++                why.Kind = sgfLine, why.Text = GcU8(run->SignInText);
+             switch (why.Kind)
+             {
+             case sgfPushStale:
+@@ -2248,7 +2301,9 @@ void CGcFrame::UpdateProgressStrip()
+     StripRun = kind != sgskNone ? run : nullptr;
+     // the probe seam: what the strip shows (1 running, 2 done, 3 cancelled, 4 failed, 5 the window's
+     // own error, 6 a progress that is no run, 0 nothing)
+-    SetPropW(HWindow, L"TcGit.StripKind", (HANDLE)(INT_PTR)(ErrorShown ? 5 : StripRun ? (int)kind : FreeProgress ? 6 : 0));
++    SetPropW(HWindow, L"TcGit.StripKind", (HANDLE)(INT_PTR)(ErrorShown ? 5 : StripRun   ? (int)kind
++                                                                         : FreeProgress ? 6
++                                                                                        : 0));
+     int barPct = -2; // -2 = no bar
+     if (ErrorShown)
+     {
+@@ -2279,7 +2334,8 @@ void CGcFrame::UpdateProgressStrip()
+         // "Fetch · Contacting origin...": one ellipsis (the operation's only without a phase, UX review 451)
+         // a clone names its folder: "Clone c1 · Downloading objects" (UX review 451 R4: "Clone: Clone")
+         std::wstring name = r.TabId == 0 && !r.Repo.empty() ? r.Name + L" " + r.Repo : r.Name;
+-        std::wstring label = r.State == sgrsStopping ? GcStr(IDS_PW_CANCELLING) : phase.empty() ? GcFormatStr(IDS_ST_RUNNING, name.c_str()) : name;
++        std::wstring label = r.State == sgrsStopping ? GcStr(IDS_PW_CANCELLING) : phase.empty() ? GcFormatStr(IDS_ST_RUNNING, name.c_str())
++                                                                                                : name;
+         if (s.Steps.size() >= 2 && s.Current >= 0)
+             label += L" \x00B7 " + GcFormatStr(IDS_PW_STEPOF, s.Current + 1, (int)s.Steps.size());
+         if (!phase.empty())
+diff --git a/src/plugins/gitclient/gcprogress.h b/src/plugins/gitclient/gcprogress.h
+index 6eef033d..f5c6ff07 100644
+--- a/src/plugins/gitclient/gcprogress.h
++++ b/src/plugins/gitclient/gcprogress.h
+@@ -109,6 +109,9 @@ public:
+     bool HasMessage = false;   // at the end: a message worth reading was seen
+     std::wstring Headline;     // failure: why, in words (the strip, the sub-line)
+     std::wstring Message;      // failure: the whole message (Details, Copy)
++    bool SignInButton = false; // 457: a sign-in failure of http(s): the window offers Sign In...
++    std::string SignInUrl;     // ... for this server
++    std::wstring SignInText;   // 457: a sign-in failure's sentences - the headline (before Git's "fatal:" line)
+     int OutcomeId = 0;         // after a cancel: IDS_PW_OUT_* (0 = none)
+     bool OutcomeRestored = false; // ... and IDS_PW_OUT_RESTORED on a second line
+     std::wstring OutcomeArg;
+@@ -149,6 +152,7 @@ std::wstring GcOpHeading(int opId);
+ #define GC_PW_BTN_BG 4543
+ #define GC_PW_BTN_CANCEL 4544
+ #define GC_PW_BTN_CLOSE 4545
++#define GC_PW_BTN_SIGNIN 4546 // 457: a sign-in failure: the repository's Sign-In dialog
+ #define GC_PW_MAXROWS 8 // step rows shown (leading done rows folded, review N5)
+ 
+ class CGcProgressWnd
+@@ -191,6 +195,8 @@ private:
+     bool Expanded = false;
+     std::wstring Title;    // the title set
+     int Loops = 0;         // its modal loops running (GcModalEnter, rule 143)
++    int IconKey = -1;      // 457 (US2): the heading icon painted last - repainted only when it changes
++    std::map<int, RECT> Placed; // 457 (US2): where Layout put each control (a layout that moved nothing paints nothing)
+     HWND Tip = NULL;       // the window's tooltip (owned by the window)
+     std::wstring LaidNote; // the note Layout measured (Update lays out again when it changes)
+     int FixedH = 0; // WantH without the output

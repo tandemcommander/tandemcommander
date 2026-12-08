@@ -1,0 +1,13 @@
+askpass, no env -> exit=1 bytes=0
+askpass, empty prompt -> exit=1 bytes=0
+askpass 'credential' (argc 2) -> exit=1 bytes=0
+no args -> exit=2 bytes=0
+three args not helper -> exit=2 bytes=0
+credential list -> exit=2 bytes=0
+credential get extra -> exit=2 bytes=0
+credential GET (case) -> exit=2 bytes=0
+malformed env -> exit=1 bytes=0
+well-formed env, pipe missing (pid 4) -> exit=1 bytes=0
+   took 261 ms
+helper get, pipe missing -> exit=0 bytes=0
+remote pipe name refused -> exit=1 bytes=0

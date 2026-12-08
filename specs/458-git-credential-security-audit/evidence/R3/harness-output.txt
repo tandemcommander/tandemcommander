@@ -1,0 +1,22 @@
+  allowed entry = 'http://127.0.0.1', Git's host = '127.0.0.1:80'
+FAIL A1     remote http://127.0.0.1:80 allows Git's request host=127.0.0.1:80
+FAIL A2     remote https://example.com:443 allows Git's request host=example.com:443
+FAIL A3     a password entered in Sign-In for https://example.com:443/x is found by Git's get host=example.com:443
+  SalGitParseCredUrl User = 'User%40Corp.com' (Git: 'User@Corp.com')
+FAIL C1     SalGitParseCredUrl decodes the user name as Git's credential_from_url does
+FAIL C2     the entry Sign-In stores for that remote (user from the URL) is found by Git's get
+PASS C3     (control) prompt with %40 matches the get
+FAIL E1     the user name question of an upper-case host names its request
+FAIL E2     the password question of an upper-case host names its request
+PASS E3     (control) lower-case host matches
+PASS F1     (control) https://a@b@example.com: user a, host b@example.com
+PASS F2     (control) IPv6 zone prompt matches its get
+PASS F3     (control) a trailing-dot host matches its get
+PASS F4     (control) https entry never found for http
+PASS F5     (control) a redirect's host is not allowed
+FAIL G1     remote https://git%68ub.com allows Git's host=github.com
+FAIL G2     remote with an IPv6 zone allows Git's decoded host
+FAIL R1     a store of the refused entry's own password (it just worked) clears the refused mark
+PASS R2     (control) background: nothing
+PASS R3     (control) another password: nothing
+19 checks, 10 failed

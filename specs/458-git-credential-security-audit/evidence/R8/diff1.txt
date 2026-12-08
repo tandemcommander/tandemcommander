@@ -1,0 +1,615 @@
+diff --git a/src/common/salgitparse.h b/src/common/salgitparse.h
+index 685a6c27..d46e710f 100644
+--- a/src/common/salgitparse.h
++++ b/src/common/salgitparse.h
+@@ -1109,10 +1109,52 @@ inline std::string SalGitUrlWithoutPassword(const std::string& url)
+     return url.substr(0, s) + user + auth.substr(at) + (slash == std::string::npos ? "" : url.substr(slash));
+ }
+ 
++// 457 (security round 1, F8): the value of a credential-protocol secret line ("password=...",
++// "oauth_refresh_token=...", "credential=...", at the start of a line) becomes "***"
++inline std::string SalGitRedactSecretLines(const std::string& text)
++{
++    static const char* keys[] = {"password=", "oauth_refresh_token=", "credential="};
++    std::string r;
++    size_t p = 0;
++    while (p < text.size())
++    {
++        size_t e = text.find_first_of("\r\n", p);
++        size_t lineEnd = e == std::string::npos ? text.size() : e;
++        size_t k = p;
++        while (k < lineEnd && (text[k] == ' ' || text[k] == '\t'))
++            k++;
++        bool secret = false;
++        for (const char* key : keys)
++        {
++            size_t n = strlen(key);
++            if (text.compare(k, n, key) == 0)
++            {
++                r.append(text, p, k + n - p);
++                r.append("***");
++                secret = true;
++                break;
++            }
++        }
++        if (!secret)
++            r.append(text, p, lineEnd - p);
++        if (e == std::string::npos)
++            break;
++        r += text[e];
++        p = e + 1;
++        // (a secret value cannot hold CR or LF: Git's protocol refuses it)
++    }
++    return r;
++}
++
+ // replaces every "scheme://user:password@" in a text (a command line, Git's message) by
+ // "scheme://user:***@"; 455 (S5): the whole user-info of an http(s) address ("https://token@")
+-// is a secret too - "https://***@"
++// is a secret too - "https://***@"; 457: and the value of a secret line (SalGitRedactSecretLines)
++inline std::string SalGitRedactUrls(const std::string& text);
+ inline std::string SalGitRedact(const std::string& text)
++{
++    return SalGitRedactSecretLines(SalGitRedactUrls(text));
++}
++inline std::string SalGitRedactUrls(const std::string& text)
+ {
+     std::string r;
+     size_t pos = 0;
+diff --git a/src/common/salgitrules.h b/src/common/salgitrules.h
+index de0a42a2..0ec6ac85 100644
+--- a/src/common/salgitrules.h
++++ b/src/common/salgitrules.h
+@@ -145,9 +145,50 @@ inline bool SalGitIsExtUrl(const std::string& value)
+     return SalGitLower(value.substr(i, 5)) == "ext::";
+ }
+ 
+-// TRUE when a local configuration key makes Git run a program
++// 457 (security round 1, F1): TRUE when a local configuration key changes where or how securely
++// Git connects - TLS checks, certificates, a proxy, a resolve override, cookies or headers, a URL
++// rewrite. With it a repository could send the credentials Git's helpers answer to another server:
++// it is a trust finding, and an untrusted run keeps every credential helper from answering
++// (SalGitNeutralizeArgs adds "credential.helper="); the key itself stays.
++inline bool SalGitIsTransportKey(const std::string& keyIn)
++{
++    std::string k = SalGitLower(keyIn);
++    // 457 (security round 2, S2-2): a repository's own credential.* setting decides what Git and the
++    // helpers do with passwords (credential.protectProtocol=false re-opens CVE-2024-52006; Git
++    // Credential Manager's credentialStore / plaintextStorePath / trace keys write them elsewhere):
++    // a finding, and an untrusted run's helpers answer nothing. Kept out: the user name and
++    // useHttpPath (Git for Windows' own setting for Azure DevOps), and *.helper - a program key
++    if (k.compare(0, 11, "credential.") == 0)
++    {
++        std::string name = k.substr(k.rfind('.') + 1);
++        return name != "helper" && name != "username" && name != "usehttppath";
++    }
++    if (k.compare(0, 4, "url.") == 0)
++        return SalGitEndsWith(k, ".insteadof") || SalGitEndsWith(k, ".pushinsteadof");
++    if (k.compare(0, 7, "remote.") == 0)
++        return SalGitEndsWith(k, ".proxy") || SalGitEndsWith(k, ".proxyauthmethod");
++    if (k.compare(0, 5, "http.") != 0)
++        return false;
++    // http.<name> or http.<url>.<name>: the last part decides
++    std::string name = k.substr(k.rfind('.') + 1);
++    static const char* names[] = {"sslverify", "sslcainfo", "sslcapath", "sslbackend", "sslcert", "sslkey", "sslcerttype",
++                                  "sslkeytype", "sslcertpasswordprotected", "sslnorevoke", "schannelcheckrevoke",
++                                  "schannelusesslcainfo", "pinnedpubkey", "sslversion", "sslcipherlist", "proxy",
++                                  "proxyauthmethod", "proxysslcert", "proxysslkey", "proxysslcainfo",
++                                  "proxysslcertpasswordprotected", "curloptresolve", "cookiefile", "savecookies",
++                                  "extraheader", "emptyauth", "followredirects", "proactiveauth"};
++    for (const char* n : names)
++        if (name == n)
++            return true;
++    return false;
++}
++
++// TRUE when a local configuration key makes Git run a program (457: or is a transport key,
++// SalGitIsTransportKey - both are findings of the trust question)
+ inline bool SalGitIsProgramKey(const std::string& keyIn, const std::string& value)
+ {
++    if (SalGitIsTransportKey(keyIn))
++        return true;
+     std::string k = SalGitLower(keyIn);
+     // 455 (S2): keys the first scan did not know - each makes Git start a program or allows a
+     // transport that does
+@@ -1232,6 +1273,15 @@ inline std::vector<std::string> SalGitNeutralizeArgs(const std::vector<CSalGitTr
+         if (k.compare(0, 5, "hook:") == 0 || k.compare(0, 5, "scan:") == 0 || k == "core.hookspath" || k == "include.path" ||
+             (k.compare(0, 10, "includeif.") == 0 && SalGitEndsWith(k, ".path")))
+             continue;
++        // 457 (F1): a transport key stays (a public fetch still works), but no credential helper of
++        // any level answers - an empty credential.helper on the command line, read last, empties
++        // Git's list of helpers
++        if (SalGitIsTransportKey(x.Key))
++        {
++            add("credential.helper=");
++            if (k.compare(0, 4, "url.") != 0)
++                continue;
++        }
+         // 455 (S2): a transport permission is withdrawn, never emptied (an empty value is not
+         // "never"); a URL rewrite is left alone - protocol.ext.allow=never stops its transport
+         if (k.compare(0, 9, "protocol.") == 0)
+@@ -1531,11 +1581,11 @@ inline std::vector<std::string> SalGitGlobalConfigArgs()
+             "log.showSignature=false",
+             "diff.noprefix=false",
+             "diff.mnemonicPrefix=false",
+-            "diff.srcPrefix=a/",           // 455 O6: a user's prefix would misplace a partial patch
++            "diff.srcPrefix=a/", // 455 O6: a user's prefix would misplace a partial patch
+             "diff.dstPrefix=b/",
+             "core.pager=cat",
+             "advice.detachedHead=false",
+             "gc.autoDetach=false",
+-            "i18n.commitEncoding=UTF-8",   // 455 O3: commit messages written as UTF-8 ...
++            "i18n.commitEncoding=UTF-8",     // 455 O3: commit messages written as UTF-8 ...
+             "i18n.logOutputEncoding=UTF-8"}; // ... and read back as UTF-8
+ }
+diff --git a/src/plugins/gitclient/gccommands.cpp b/src/plugins/gitclient/gccommands.cpp
+index 2cb73f49..cf3640a1 100644
+--- a/src/plugins/gitclient/gccommands.cpp
++++ b/src/plugins/gitclient/gccommands.cpp
+@@ -7,6 +7,7 @@
+ // they throw away, never two at a time in one repository.
+ 
+ #include "precomp.h"
++#include "gcsignin.h"
+ #include "gcframe.h"
+ #include "gccmds.h"
+ #include "gcops.h"
+@@ -823,7 +824,9 @@ static bool GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const
+     // Q049); otherwise unset: a fast-forward runs without a question, diverged branches ask
+     // afterwards (FR-077)
+     bool byConfig = repo->PullConfig != sgpmUnset && r.Mode == repo->PullConfig;
+-    CSalGitPullAsk ask = byConfig ? sgpaConfig : r.Mode == sgpmRebase ? sgpaRebase : r.Mode == sgpmMerge ? sgpaMerge : sgpaFfOnly;
++    CSalGitPullAsk ask = byConfig ? sgpaConfig : r.Mode == sgpmRebase ? sgpaRebase
++                                             : r.Mode == sgpmMerge    ? sgpaMerge
++                                                                      : sgpaFfOnly;
+     // 451 (Q2): pull's own children - its fetch (may be cancelled), then its merge / rebase of what
+     // the fetch brought - where that is exactly the pull (SalGitPullPlan, research/pull-two-step.md,
+     // contracts/git-steps.md §5); else one pull
+@@ -1040,7 +1043,7 @@ static void GcForcePush(CGcFrame* f, CGcTabRepo* repo, const CGcPushReq& r)
+     {
+         CGcRepoCtx ctx = repo->Ctx();
+         CGcRun run = ctx.Make({L"log", L"--format=%h  %s", L"-n", L"21", GcW(seenOid), L"^" + GcW(local->Oid), L"--"});
+-        local = nullptr; // (a refresh may end during the read: no pointer into the tab's refs after it)
++        local = nullptr;                  // (a refresh may end during the read: no pointer into the tab's refs after it)
+         CGcResult res = GcRunPumped(run); // 455 P7
+         int n = 0;
+         for (const std::string& l : SalGitLines(res.Out))
+@@ -1893,6 +1896,18 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
+     case CM_REPOSETTINGS:
+         GcRepoSettingsDialog(this);
+         return;
++    case CM_SIGNIN:
++    {
++        int tabId = repo->Id;
++        GcSignInDialog(this, tabId, std::string());
++        // (the band's background sign-in failure is the user's to try again: it goes)
++        if (CGcTabRepo* r = TabById(tabId))
++        {
++            r->BgSignIn.clear();
++            UpdateBanner();
++        }
++        return;
++    }
+     case CM_OPTIMIZE:
+         if (GcAsk(this, GcStr(IDS_Q_OPTIMIZE), IDS_BTN_RUN))
+             GcSimpleJob(this, IDS_OP_OPTIMIZE, {L"commit-graph", L"write", L"--reachable", L"--changed-paths"});
+diff --git a/src/plugins/gitclient/gcgit.h b/src/plugins/gitclient/gcgit.h
+index 955a9837..fe404ea6 100644
+--- a/src/plugins/gitclient/gcgit.h
++++ b/src/plugins/gitclient/gcgit.h
+@@ -117,6 +117,9 @@ struct CGcRepoCtx
+     std::shared_ptr<CGcCommandLog> KeepLog;
+     std::shared_ptr<CGcCancel> KeepCancel;
+     std::shared_ptr<CGcTrustLive> Live; // untrusted with includes: the set found later (D-F1)
++    HWND SignInOwner = NULL;            // 457: the Git window a sign-in question goes to
++    int TabId = 0;
++    std::wstring TabTitle;
+ 
+     CGcRun Make(std::initializer_list<std::wstring> args, CGcClass cls = gccRead) const
+     {
+@@ -135,6 +138,9 @@ struct CGcRepoCtx
+                     r.Neutralize.push_back(v);
+         if (!Ceiling.empty())
+             r.Env.push_back({L"GIT_CEILING_DIRECTORIES", Ceiling});
++        r.SignInOwner = SignInOwner;
++        r.TabId = TabId;
++        r.TabTitle = TabTitle;
+         return r;
+     }
+     CGcRun Make(const std::vector<std::wstring>& args, CGcClass cls = gccRead) const
+diff --git a/src/plugins/gitclient/gcops.cpp b/src/plugins/gitclient/gcops.cpp
+index f8380d31..32d0bd61 100644
+--- a/src/plugins/gitclient/gcops.cpp
++++ b/src/plugins/gitclient/gcops.cpp
+@@ -4,6 +4,7 @@
+ // gcops.cpp - safety snapshots, the operation journal, Undo, drafts and the command log (gcops.h).
+ 
+ #include "precomp.h"
++#include "gcsignin.h"
+ #include "gcframe.h"
+ #include "gccmds.h"
+ #include "gcops.h"
+@@ -457,14 +458,6 @@ CGcJobStep GcPathStep(std::vector<std::wstring> args, const std::vector<std::str
+     return s;
+ }
+ 
+-static bool GcIsAuthError(const std::string& err)
+-{
+-    std::string e = SalGitLower(err);
+-    return e.find("authentication failed") != std::string::npos || e.find("could not read username") != std::string::npos ||
+-           e.find("could not read password") != std::string::npos || e.find("permission denied (publickey") != std::string::npos ||
+-           e.find("terminal prompts disabled") != std::string::npos;
+-}
+-
+ // every ref but the plug-in's own (refs/tandem/*) and the stash: what a cancelled run may have
+ // changed (451, the outcome after a cancel)
+ static std::map<std::string, std::string> GcReadAllRefs(const CGcRepoCtx& ctx, bool* ok)
+@@ -550,7 +543,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
+         CGcResult Res;
+         CSalGitJournalEntry Entry;
+         std::wstring SnapshotError;
+-        std::string Helper;
++        CGcSignInFailure SignIn; // 457: why it could not sign in (contracts/ui.md)
+         bool StashMoved = false;
+         bool StashKept = false;     // the job failed with its stash (StashToken) still in the list
+         std::string StashMessage;   // its message, from "Tandem Commander:" on
+@@ -755,8 +748,8 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
+                         break;
+                     }
+             }
+-            if (!out->Res.Ok() && !out->Res.Cancelled && GcIsAuthError(out->Res.Err))
+-                out->Helper = GcReadConfigValue(ctx, L"credential.helper");
++            if (!out->Res.Ok() && !out->Res.Cancelled)
++                out->SignIn = GcSignInFailure(&ctx, out->Res);
+             if (journal && !snapPaths.empty() && !out->Entry.Snapshot.empty())
+             {
+                 // Undo's "nothing changed since" check; with the parent folders of the paths: a file the
+@@ -818,8 +811,15 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
+             std::wstring message;
+             if (!handled && !r.Cancelled)
+             {
+-                if (!out->Helper.empty() || (!r.Ok() && GcIsAuthError(r.Err)))
+-                    message = GcFormatStr(IDS_E_AUTH, GcW(out->Helper.empty() ? "?" : out->Helper).c_str()) + L"\n\n" + r.Message();
++                if (!r.Ok() && out->SignIn.Is)
++                {
++                    // 457 (FR-001 - FR-004): what happened, in words, then Git's own message
++                    std::wstring git = r.Message();
++                    message = out->SignIn.Text + (git.empty() ? L"" : L"\n\n" + git);
++                    run->SignInUrl = out->SignIn.Button ? out->SignIn.Url : std::string();
++                    run->SignInButton = out->SignIn.Button;
++                    run->SignInText = out->SignIn.Text;
++                }
+                 else if (!r.Ok())
+                     message = !out->SnapshotError.empty() ? out->SnapshotError : r.Message();
+             }
+diff --git a/src/plugins/gitclient/gcprocess.cpp b/src/plugins/gitclient/gcprocess.cpp
+index 20b10544..cad808b0 100644
+--- a/src/plugins/gitclient/gcprocess.cpp
++++ b/src/plugins/gitclient/gcprocess.cpp
+@@ -5,6 +5,7 @@
+ 
+ #include "precomp.h"
+ #include "gcprocess.h"
++#include "gccred.h"
+ #include "../../common/salgitparse.h"
+ #include "../../common/salgitrules.h"
+ #include "../../common/salgitprogress.h"
+@@ -160,7 +161,7 @@ static const WCHAR* GcGlobalOptions[] = {
+     L"--literal-pathspecs",
+ };
+ 
+-static std::vector<std::wstring> GcFullArgs(const CGcRun& run)
++static std::vector<std::wstring> GcFullArgs(const CGcRun& run, const std::shared_ptr<CGcCredSession>& cred)
+ {
+     std::vector<std::wstring> a;
+     for (const WCHAR* o : GcGlobalOptions)
+@@ -184,6 +185,13 @@ static std::vector<std::wstring> GcFullArgs(const CGcRun& run)
+             a.push_back(v); // its filters, textconv, helpers ... set to nothing (review:449)
+         }
+     }
++    // (security round 3, R3-6: a value the run needs whatever the trust - Neutralize applies only to
++    // an untrusted repository)
++    for (const std::wstring& v : run.Config)
++    {
++        a.push_back(L"-c");
++        a.push_back(v);
++    }
+     if (run.Class == gccRead)
+     {
+         // a read never goes to the network: no lazy fetch of a partial clone through a transport
+@@ -200,6 +208,24 @@ static std::vector<std::wstring> GcFullArgs(const CGcRun& run)
+         a.push_back(L"-c");
+         a.push_back(L"safe.directory=" + run.SafeDirectory);
+     }
++    if (GcCredWants(run))
++    {
++        // 457 (security round 2, S2-2): the protections Git >= 2.45.3 / 2.47.2 have by default stay on
++        // whatever the repository sets (a CR in a URL, control characters in a prompt); an untrusted
++        // repository's runs get no credential helper at all (trust it to sign in)
++        for (const WCHAR* v : {L"credential.protectProtocol=true", L"credential.sanitizePrompt=true"})
++        {
++            a.push_back(L"-c");
++            a.push_back(v);
++        }
++        if (run.Untrusted)
++        {
++            a.push_back(L"-c");
++            a.push_back(L"credential.helper=");
++        }
++    }
++    if (cred)
++        GcCredArgs(cred, &a); // 457: the Git Client's credential helper (read last: after Git's own)
+     if (!run.Dir.empty())
+     {
+         a.push_back(L"-C");
+@@ -247,10 +273,18 @@ static bool GcEnvDropped(const std::wstring& nameIn)
+     return false;
+ }
+ 
+-static std::vector<WCHAR> GcEnvironment(const CGcRun& run)
++static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr<CGcCredSession>& cred)
+ {
+     std::vector<std::wstring> vars;
+-    bool userAskPass = false; // the user's own SSH_ASKPASS program
++    // the run sets its own GIT_SSH_COMMAND (SshAsk, or a variable of the run): an inherited one is
++    // never passed as well - with two in the block, which one Git reads depended on their order
++    // (security round 3, R3-7). (GcMayRunSsh sets one only when the user chose no ssh command -
++    // GIT_SSH, GIT_SSH_COMMAND, core.sshCommand -, whose command is then used as it is)
++    bool runSsh = run.SshAsk;
++    for (auto& kv : run.Env)
++        runSsh = runSsh || _wcsicmp(kv.first.c_str(), L"GIT_SSH_COMMAND") == 0;
++    bool userAskPass = false;    // the user's own SSH_ASKPASS program (kept in the foreground)
++    bool userGitAskPass = false; // the user's own GIT_ASKPASS program (kept in the foreground)
+     WCHAR* env = GetEnvironmentStringsW();
+     if (env != NULL)
+     {
+@@ -262,6 +296,8 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run)
+             std::wstring name(p, eq - p);
+             if (GcEnvDropped(name))
+                 continue;
++            if (runSsh && _wcsicmp(name.c_str(), L"GIT_SSH_COMMAND") == 0)
++                continue;
+             if (_wcsicmp(name.c_str(), L"SSH_ASKPASS") == 0 || _wcsicmp(name.c_str(), L"SSH_ASKPASS_REQUIRE") == 0)
+             {
+                 if (_wcsicmp(name.c_str(), L"SSH_ASKPASS") == 0 && eq[1] != 0 && !run.Background)
+@@ -271,23 +307,46 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run)
+                 }
+                 continue; // (SSH_ASKPASS_REQUIRE is set below)
+             }
++            // 457: a user's GIT_ASKPASS asks in the foreground; a background run never shows one
++            // (security round 1, F13: it gets the Git Client's, which answers nothing there)
++            if (_wcsicmp(name.c_str(), L"GIT_ASKPASS") == 0)
++            {
++                if (eq[1] != 0 && !run.Background)
++                {
++                    userGitAskPass = true;
++                    vars.push_back(p);
++                }
++                continue;
++            }
++            // (never inherited: a run gets its own or none)
++            if (_wcsicmp(name.c_str(), L"TC_GITCLIENT_ASKPASS") == 0)
++                continue;
+             vars.push_back(p);
+         }
+         FreeEnvironmentStringsW(env);
+     }
+     // review round 4 (F-F2): ssh asks (an unknown host key, a key's passphrase without an agent) on
+-    // the console - Git's is hidden (CREATE_NO_WINDOW), so the run waited for ever: a pull of one
+-    // command could not be cancelled, a background fetch kept the tab busy. ssh now asks through
+-    // SSH_ASKPASS only: the user's own program (not for background runs), else one that does not
+-    // exist - ssh then fails at once ("Host key verification failed.", "Permission denied").
++    // the console - Git's is hidden (CREATE_NO_WINDOW), so the run waited for ever. ssh asks through
++    // SSH_ASKPASS only. 457: that is the Git Client's askpass program - in a run with a sign-in
++    // session it asks through the Git window (a background run: it answers nothing, ssh fails at
++    // once); without a session it has no channel and answers nothing either. The user's own
++    // programs keep priority in the foreground.
+     vars.push_back(L"SSH_ASKPASS_REQUIRE=force");
+-    if (!userAskPass)
++    if (cred)
++        GcCredEnvironment(cred, &vars, userGitAskPass || run.UserAskPassConfig, userAskPass);
++    else if (!userAskPass)
+     {
+-        WCHAR sys[MAX_PATH];
+-        UINT n = GetSystemDirectoryW(sys, MAX_PATH);
+-        std::wstring none = (n > 0 && n < MAX_PATH ? std::wstring(sys, n) : std::wstring(L"C:\\Windows\\System32")) +
+-                            L"\\TandemGitClient-no-ssh-prompts.exe";
+-        vars.push_back(L"SSH_ASKPASS=" + none);
++        std::wstring exe = GcAskpassExe();
++        if (exe.empty())
++        {
++            // (the program is missing - a damaged installation: an askpass that does not exist
++            // fails as before; its line never reaches the user, SalGitDropInternalLines)
++            WCHAR sys[MAX_PATH];
++            UINT n = GetSystemDirectoryW(sys, MAX_PATH);
++            exe = (n > 0 && n < MAX_PATH ? std::wstring(sys, n) : std::wstring(L"C:\\Windows\\System32")) +
++                  L"\\TandemGitClient-no-ssh-prompts.exe";
++        }
++        vars.push_back(L"SSH_ASKPASS=" + exe);
+     }
+     // a variable of the run (GIT_EDITOR=true for "continue") replaces the default
+     auto def = [&](const WCHAR* name, const WCHAR* value)
+@@ -313,6 +372,10 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run)
+         vars.push_back(L"GCM_INTERACTIVE=never");
+     for (auto& kv : run.Env)
+         vars.push_back(kv.first + L"=" + kv.second);
++    // 457: ssh asks through the Git window only when the run has its session; otherwise it never asks
++    // (an askpass with no channel answers nothing: ssh would send empty passwords, review 457 #1)
++    if (run.SshAsk)
++        vars.push_back(std::wstring(L"GIT_SSH_COMMAND=") + (cred ? L"ssh -o KbdInteractiveAuthentication=no" : L"ssh -o BatchMode=yes"));
+     std::sort(vars.begin(), vars.end(), [](const std::wstring& a, const std::wstring& b)
+               { return _wcsicmp(a.c_str(), b.c_str()) < 0; });
+     std::vector<WCHAR> block;
+@@ -337,20 +400,16 @@ std::wstring CGcResult::Message() const
+             LocalFree(buf);
+         return m;
+     }
+-    // 455 O1: every line Git printed but progress (449 dropped any line with ": " - "fatal: ...")
+-    std::string clean = SalGitErrorMessage(!Err.empty() ? Err : Out);
+-    if (clean.empty() && !Err.empty())
+-        clean = SalGitErrorMessage(Out);
+-    // review round 4 (verification F3): the lines about the askpass program that does not exist on
+-    // purpose (GcEnvironment) - "cannot spawn ...", "ssh_askpass: exec(...)" - say nothing to the user
+-    if (clean.find("TandemGitClient-no-ssh-prompts") != std::string::npos)
+-    {
+-        std::string kept;
+-        for (const std::string& l : SalGitLines(clean))
+-            if (l.find("TandemGitClient-no-ssh-prompts") == std::string::npos)
+-                kept += (kept.empty() ? "" : "\n") + l;
+-        clean = kept;
+-    }
++    // 455 O1: every line Git printed but progress (449 dropped any line with ": " - "fatal: ...");
++    // 457 (security round 1, F8): a run that carries credentials never shows its stdout
++    std::string err = SalGitDropInternalLines(Err), out = Secret ? std::string() : SalGitDropInternalLines(Out);
++    std::string clean = SalGitErrorMessage(!err.empty() ? err : out);
++    if (clean.empty() && !err.empty())
++        clean = SalGitErrorMessage(out);
++    // 457 (FR-001): the lines naming the plug-in's internal programs say nothing to the user
++    clean = SalGitDropInternalLines(clean);
++    while (!clean.empty() && (clean.back() == '\n' || clean.back() == '\r'))
++        clean.pop_back();
+     return GcW(SalGitRedact(clean));
+ }
+ 
+@@ -365,6 +424,7 @@ static void GcCloseH(HANDLE& h)
+ }
+ 
+ static CGcResult GcRunRaw(const CGcRun& run);
++static CGcResult GcRunAsk(const CGcRun& run);
+ 
+ // review round 4 (verification F2): ssh never asks - with no askpass program it would send an empty
+ // password (up to three times per run, every background fetch: an account lock-out, a ban of the
+@@ -430,10 +490,44 @@ CGcResult GcRun(const CGcRun& run)
+         if (!chosen && !cancelled)
+         {
+             CGcRun batch = run;
+-            batch.Env.push_back({L"GIT_SSH_COMMAND", L"ssh -o BatchMode=yes"});
+-            return GcRunRaw(batch);
++            // 457: a run in the foreground asks through the Git window (the Git Client's askpass):
++            // ssh's own prompts only - a server's keyboard-interactive text never reaches the
++            // dialog (security round 1, F5); a background run, or one that cannot ask, never asks
++            bool canAsk = !run.Background && !run.Untrusted && run.SignInOwner != NULL && GcCredCanAsk();
++            if (canAsk)
++                batch.SshAsk = true; // (GcEnvironment: the command once the session exists)
++            else
++                batch.Env.push_back({L"GIT_SSH_COMMAND", L"ssh -o BatchMode=yes"});
++            return GcRunAsk(batch);
+         }
+     }
++    return GcRunAsk(run);
++}
++
++// 457: the user's core.askPass keeps priority in the foreground (GIT_ASKPASS would win over it)
++static CGcResult GcRunAsk(const CGcRun& runIn)
++{
++    if (!GcCredWants(runIn) || runIn.Background || runIn.Untrusted || runIn.SignInOwner == NULL)
++        return GcRunRaw(runIn);
++    CGcRun run = runIn;
++    bool clone = run.Args[0] == L"clone";
++    std::vector<std::vector<std::wstring>> queries;
++    if (clone)
++        queries = {{L"config", L"--global", L"--get", L"core.askPass"}, {L"config", L"--system", L"--get", L"core.askPass"}};
++    else
++        queries = {{L"config", L"--get", L"core.askPass"}};
++    for (const auto& args : queries)
++    {
++        CGcRun q;
++        q.Args = args;
++        q.Dir = clone ? std::wstring() : run.Dir;
++        q.SafeDirectory = run.SafeDirectory;
++        q.Env = run.Env;
++        q.Cancel = run.Cancel;
++        CGcResult c = GcRunRaw(q);
++        if (c.Started && c.Exit == 0 && !SalGitTrimEol(c.Out).empty())
++            run.UserAskPassConfig = true;
++    }
+     return GcRunRaw(run);
+ }
+ 
+@@ -452,12 +546,27 @@ static CGcResult GcRunRaw(const CGcRun& run)
+         r.Cancelled = true;
+         return r;
+     }
++    // 457: a run that may reach a remote gets a sign-in session (askpass, the Git Client's helper);
++    // it is admitted only once the process is in its job (GcCredAttach), and always ended
++    std::shared_ptr<CGcCredSession> cred = GcCredBegin(run);
++    struct CEndCred
++    {
++        std::shared_ptr<CGcCredSession>& S;
++        CGcResult& R;
++        ~CEndCred()
++        {
++            if (S)
++                R.SignIn = GcCredEnd(S);
++        }
++    } endCred{cred, r};
++    r.Secret = run.Secret;
++    r.Remote = GcCredWants(run);
+     std::wstring cmd = SalGitQuoteArg(exe);
+-    for (auto& a : GcFullArgs(run))
++    for (auto& a : GcFullArgs(run, cred))
+         cmd += L" " + SalGitQuoteArg(a);
+     std::vector<WCHAR> cmdBuf(cmd.begin(), cmd.end());
+     cmdBuf.push_back(0);
+-    std::vector<WCHAR> env = GcEnvironment(run);
++    std::vector<WCHAR> env = GcEnvironment(run, cred);
+ 
+     // 455 S6: the pipes are created non-inheritable; the child's three ends become inheritable
+     // only around CreateProcessW, which passes exactly them (PROC_THREAD_ATTRIBUTE_HANDLE_LIST) -
+@@ -514,8 +623,8 @@ static CGcResult GcRunRaw(const CGcRun& run)
+     DWORD flags = CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT;
+     for (HANDLE h : inherit)
+         SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+-    BOOL started = CreateProcessW(exe.c_str(), cmdBuf.data(), NULL, NULL, TRUE, flags, env.data(), NULL,
+-                                  (STARTUPINFOW*)&si, &pi);
++    BOOL started = CreateProcessW(exe.c_str(), cmdBuf.data(), NULL, NULL, TRUE, flags, env.data(),
++                                  run.WorkDir.empty() ? NULL : run.WorkDir.c_str(), (STARTUPINFOW*)&si, &pi);
+     if (!started)
+         r.StartError = GetLastError();
+     DeleteProcThreadAttributeList(attrs);
+@@ -532,7 +641,10 @@ static CGcResult GcRunRaw(const CGcRun& run)
+     HANDLE jobReg = NULL;
+     if (job != NULL)
+     {
+-        AssignProcessToJobObject(job, pi.hProcess);
++        // 457: the session is admitted only for processes of this job (fail closed: no job, no
++        // assignment - no admission)
++        if (AssignProcessToJobObject(job, pi.hProcess))
++            GcCredAttach(cred, job);
+         jobReg = GcJobRegister(job);
+         if (run.Watch)
+             run.Watch->Set(job);
+@@ -674,6 +786,11 @@ static CGcResult GcRunRaw(const CGcRun& run)
+             run.OnOutput(pending, false, false);
+         outDone = true; });
+     WaitForSingleObject(pi.hProcess, INFINITE);
++    if (cred) // 457: Git ended - its dialogs close, the session is no longer admitted
++    {
++        r.SignIn = GcCredEnd(cred);
++        cred.reset();
++    }
+     // 455 P2: Git has ended; what it wrote is in the pipes and read within moments. A reader still
+     // blocked after 2 s waits for a program Git left behind (a hook's background process holding
+     // the handles) - its read is cancelled, the run ends
+@@ -731,9 +848,18 @@ static CGcResult GcRunRaw(const CGcRun& run)
+         e.Exit = r.Exit;
+         e.Ms = r.Ms;
+         e.Cancelled = r.Cancelled;
+-        // the log keeps the start of what Git printed (500 entries per tab stay small)
+-        e.Out = SalGitRedact(r.Out.substr(0, 16 * 1024));
+-        e.Err = SalGitRedact(r.Err.substr(0, 64 * 1024));
++        // the log keeps the start of what Git printed (500 entries per tab stay small); 457: never
++        // a credential run's output, never the lines of the plug-in's internal programs
++        if (run.Secret)
++        {
++            e.Out = GcU8(GcStr(IDS_LOG_SECRET));
++            e.Err = SalGitRedact(SalGitDropInternalLines(r.Err.substr(0, 64 * 1024)));
++        }
++        else
++        {
++            e.Out = SalGitRedact(SalGitDropInternalLines(r.Out.substr(0, 16 * 1024)));
++            e.Err = SalGitRedact(SalGitDropInternalLines(r.Err.substr(0, 64 * 1024)));
++        }
+         run.Log->Add(e);
+     }
+     return r;
