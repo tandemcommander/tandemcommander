@@ -88,7 +88,10 @@ struct CGcTabRepo
     // 455 P6: the background fetch's own cancel - closing the window lets it finish (the plug-in's
     // Release waits for it, then ends it); closing the tab ends it
     std::shared_ptr<CGcCancel> BgCancel = std::make_shared<CGcCancel>();
-    DWORD BgFetchTick = 0;            // when the last background fetch started (0 = never)
+    DWORD BgFetchTick = 0; // when the last background fetch started (0 = never)
+    // 457: why the last background fetch could not sign in, in words ("" = it could, or none ran);
+    // the Git window shows it in its band (review 457 #10: the result was thrown away)
+    std::wstring BgSignIn;
     std::vector<CSalGitStash> Stashes;
     CSalGitStatus Status;
     bool StatusValid = false;

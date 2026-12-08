@@ -4,7 +4,7 @@ running: elapsed '0:01 elapsed' then '0:02 elapsed' (changed=True); a marker in 
 sign-in question: [#32770 'Sign in to 127.0.0.1:18451'] [Static id=-1] Git needs the password for probeuser at http://127.0.0.1:18451 (tab work). | [Static id=-1] &Password or token: | [Button id=1002] &Remember it in the Git Client's store | [Button id=1] Sign In | [Button id=2] Cancel
 heading: Pull failed.
 note: The sign-in was cancelled.
-output: > [C:\Users\pavel\AppData\Local\Temp\tcflk\work] git fetch --update-head-ok --progress --end-of-options origin | fatal: could not read Password for 'http://***@127.0.0.1:18451': terminal prompts disabled
+output: > [C:\Users\pavel\AppData\Local\Temp\tcflk\work] git fetch --update-head-ok --progress --end-of-options origin
 shot: shot pw_failed.png
 progress window style 0x96CC0044
 pw output edit: marker read back 0xFF00FF (magenta=True); repainted after NO repaint in 3.5 s
@@ -19,4 +19,5 @@ first events:
 --- events over 8 s, pointer over the window (cursor set: 0,0) ---
 total events: 0
 first events:
-Registry: restored; identical=True; SHA-256 before 926610375DD9B688EA29507A7CA54E6D52F8B39BDD99BFBDA7F9292D06160C16 / after 926610375DD9B688EA29507A7CA54E6D52F8B39BDD99BFBDA7F9292D06160C16
+exit: the program ended
+Registry: restored; identical=True; SHA-256 before 92-66-10-37-5D-D9-B6-88-EA-29-50-7A-7C-A5-4E-6D-52-F8-B3-9B-DD-99-BF-BD-A7-F9-29-2D-06-16-0C-16 / after 92-66-10-37-5D-D9-B6-88-EA-29-50-7A-7C-A5-4E-6D-52-F8-B3-9B-DD-99-BF-BD-A7-F9-29-2D-06-16-0C-16

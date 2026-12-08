@@ -172,15 +172,21 @@ counts it changed and, for a commit, the first line of its message), which *Undo
 
 The Git Client keeps a password only when you ask for it: *Remember it in the Git Client's
 store* in its sign-in question, an entry you add or edit on its **Options → Passwords** page, or
-*Enter Password* in its **Sign-In** dialog when Git keeps no passwords for that server; with
+*Enter Password* in its **Sign-In** dialog when Git uses no credential helper for that server or
+*Use the Git Client's own store* is chosen; with
 *Use the Git Client's own store* chosen on the Passwords page, also the passwords Git confirms
 after a successful sign-in. It keeps them in
 `%LOCALAPPDATA%\Tandem Commander\Git Client\credentials.dat`: for each, the server's protocol
 and host (and the path, when Git sends one), the user name, the password or token, when it was
 stored and last used, and whether the server refused it. The file is encrypted with Windows data
-protection (DPAPI) for your Windows account: other Windows users, other computers and copies of
-the file cannot read it, but programs that run under your own account can, as with Windows
-Credential Manager. A password the server refused is marked, not deleted. A store file the plugin
+protection (DPAPI) for your Windows account: other Windows users and other accounts cannot read
+it, not even a copy of the file, but programs that run under your own account can, as with
+Windows Credential Manager (an account with a roaming domain profile can read a copy on its other
+computers too). While it changes the file, the plugin keeps a lock file next to it
+(`credentials.dat.lock`, removed when it is done) and writes the new content to a file named
+`credentials.dat.new-` and a random number, readable only by your account, which then replaces
+the store; one left by an interruption replaces the store at its next use. A password the server
+refused is marked, not deleted. A store file the plugin
 cannot read is kept as it is; *Start a New Store* renames it (its name then ends
 `.unreadable-` and the date and time) and never deletes it. The plugin keeps no password for a
 server reached over unencrypted `http` (other than this computer). Entries are removed with
@@ -191,7 +197,12 @@ server's key, the plugin gives the Git processes it starts its own small program
 (`tcgitaskpass.exe`, next to the plugin) as their askpass program and as one more credential
 helper - through those processes' environment (`GIT_ASKPASS`, `SSH_ASKPASS`,
 `TC_GITCLIENT_ASKPASS`) and command-line options; your Git configuration is not changed, and an
-askpass program of your own keeps priority. That program reaches the plugin over a local named
+askpass program of your own keeps priority. Git's own protections against a server address or a
+prompt that would mislead a credential helper (`credential.protectProtocol`,
+`credential.sanitizePrompt`) are kept on for those commands. In a repository you opened safely,
+the credential helpers are switched off and the plugin neither asks for nor gives a password; a
+repository's own `credential.*` settings (other than the helper, the user name and
+`useHttpPath`) are among the settings that make the plugin open it safely. That program reaches the plugin over a local named
 pipe that only your Windows account can open and that refuses connections from other computers,
 with a new random key for each Git command; nothing of it goes over the network. A password you
 type there is held in memory only while Git needs it. With *Use Git's own setup* (the default),
@@ -211,10 +222,13 @@ the repository's Git configuration or, when you choose *for all repositories*, i
 Git configuration (`.gitconfig` in your profile); *Trust this folder* adds a `safe.directory`
 line to your global Git configuration; in the **Sign-In** dialog, *Enter Password* and *Remove
 Password* pass the password to Git (`git credential approve` / `reject`), which stores or
-removes it with the credential helper of your Git configuration (for example Windows Credential
-Manager, or a plain-text file for the `store` helper), and *Use Git Credential Manager* writes
+removes it with the credential helpers of your Git configuration (for example Windows Credential
+Manager, or a plain-text file for the `store` helper) - or, when Git uses no credential helper
+for that server or *Use the Git Client's own store* is chosen, store or remove it in the Git
+Client's store (see above) - and *Use Git Credential Manager* writes
 `credential.helper = manager` into your global Git configuration or the repository's, as you
-choose, after a confirmation that names the file and the lines it replaces; *Ignore* adds a line to `.gitignore` or
+choose, after a confirmation that names the file it writes and the lines it removes (from every
+file of that level); *Ignore* adds a line to `.gitignore` or
 `.git\info\exclude`; *Git LFS: Install* runs `git lfs install`, which writes Git LFS's filter
 settings into the configuration you choose. To view or compare a version of a file, the plugin
 writes a temporary copy into `%TEMP%\TandemGitClient`.
@@ -487,7 +501,8 @@ you do:
   remotes in the background* turned on (off by default, **Options → Remotes** of the plugin), it
   runs `git fetch` every few minutes, as you set, for each open repository that has remotes and
   that you did not open safely; such a fetch never asks for a name or password (it uses one only if the Git Client's store
-  or a credential helper of your Git configuration already keeps it) and changes
+  or a credential helper of your Git configuration already keeps it; when it cannot sign in, the
+  Git window says so) and changes
   only the remote branches (and adds the tags they bring), never your own branches or files. The plugin's help links open the
   documentation of Git (git-scm.com) and of Git LFS (git-lfs.com) in your web browser when you
   click them; both belong to third parties.
@@ -559,9 +574,9 @@ same program, with these differences in what it stores:
   PictView wallpaper picture (`settings\PictView_Wallpaper.bmp`) and the
   background PictView remembers (`settings\PictView wallpaper.ini`, instead
   of the three `Prev...` values), and the Git Client's commit drafts, recent messages,
-  journals and password store (`settings\Git Client`; the store, `credentials.dat`, can be
-  read only by the Windows account on the computer where it was saved: elsewhere it cannot be
-  read, and the passwords must be entered again). *Set as Wallpaper* still changes the
+  journals and password store (`settings\Git Client`; the store is one file for each Windows
+  account, `credentials-` and the account's security identifier `.dat`, and can be read only by
+  that account - under another account the passwords must be entered again). *Set as Wallpaper* still changes the
   Windows desktop background, as you asked; while the picture is on a drive
   that is removed, Windows cannot show it. *Options → Import Configuration*
   keeps a copy of the file you choose as `settings\import.reg` until the next

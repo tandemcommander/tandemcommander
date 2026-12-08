@@ -87,6 +87,46 @@ Recorder scripts in the session scratchpad (`m457/measure.sh`, `measure2.sh`) ag
     secrets, `'\''` escaping, the store-mode reset, remember only on the same run's store, refused
     instead of deleted, DPAPI user scope, never overwriting an unreadable file, GCM never probed.
 
+- Round 2 (the implementation at e2027140, a dedicated agent attacking the code; several findings
+  verified by running header functions in a scratch harness and Git 2.51.1 in throwaway
+  repositories). 9 findings and one note; all fixed in this run (the maintainer's instruction of
+  2026-12-07 - nothing to the backlog):
+  - S2-1 (6) a remote URL with a line break (`https://github.com\nhost=evil.example/x.git`) made the
+    Sign-In dialog send two `host=` lines: the typed password landed under the other host, and a
+    record with a line break made the store unreadable. Now `SalGitParseCredUrl` refuses any C0 /
+    DEL character, `SalGitCredFieldsOk` is checked before every `credential fill / approve /
+    reject` the dialog sends, and the store write refuses a record that fails `SalGitCredRecordOk`
+    (`IDS_CS_ERR_BADENTRY`). saltests.
+  - S2-2 (4) a repository's own `credential.protectProtocol=false` re-opened CVE-2024-52006 for the
+    user's helpers. Now every network run gets `-c credential.protectProtocol=true -c
+    credential.sanitizePrompt=true` (read last), an untrusted run gets `-c credential.helper=`, and
+    a repository's `credential.*` key other than `helper` / `username` / `useHttpPath` is a trust
+    finding (`SalGitIsTransportKey`). saltests.
+  - S2-3 (4) the askpass question took the server from the prompt when no `get` matched, or from a
+    stale `LastGet`. Now a user name / password prompt is structured only when a `get` of the same
+    run with the same protocol and host exists (a list of the last 32, newest first); otherwise it
+    is shown as the server's own question with no Remember.
+  - S2-4 (2) `127.attacker.example` counted as this computer: only a numeric `127.d.d.d`,
+    `localhost` and `[::1]` do now. saltests.
+  - S2-5 (2) the own helper was recognised by the substring `tcgitaskpass`: now only its exact
+    value (`GcOwnHelperValue()`). saltests.
+  - S2-6 (2) secrets in freed heap: `SalGitCredParse` / `SalGitCredParseFields` scan in place and
+    wipe their copies; the store text, the channel messages, the helper's answer and
+    `tcgitaskpass`' buffers are built in one reserved buffer each; `ReadStdin` reserves 64 KiB.
+  - S2-7 (2) store hygiene: the temporary file is created with the owner-only descriptor (no
+    window before its access list; a descriptor that cannot be built fails the write); the
+    `Local\` mutex became a lock file next to the store (`<store>.lock`, no sharing, delete on
+    close, 10 s of retries) - two sessions of the same user exclude each other too. A portable
+    folder another account can modify still lets that account delete or replace the file (the
+    folder's permissions are the user's; recorded, not changed).
+  - S2-8 (1) `credential-manager --version` ran with `-C <repository>` (an alias could answer): now
+    a plain run in the system folder.
+  - S2-9 (1) server lifecycle: the first pipe instance is made synchronously in
+    `GcCredServerEnsure`; the accept and worker threads hold a module reference and end with
+    `FreeLibraryAndExitThread` (no code runs in an unloaded DLL).
+  - Note: a server's `wwwauth[]` value with a tab refused the whole request: an unknown key's value
+    is skipped whatever it holds (its key must still be clean). saltests.
+
 ## Implementation (commits fd704f78 .. 2481e11f)
 
 - `fd704f78`: the channel in every foreground Git run (`GcEnvironment`, `GcFullArgs`, `GcRunRaw`
@@ -138,6 +178,12 @@ Recorder scripts in the session scratchpad (`m457/measure.sh`, `measure2.sh`) ag
     *Start a New Store* asks and renames it (`.unreadable-<time>`, same bytes).
 - `saltests`: 647,691 checks, 0 failed.
 
+After the review fixes (Debug x64): `probe/signin.ps1` **17 of 17 rows PASS** (Q11 new, Q10 with
+its control, Q2 with the band shot; registry restored byte-identical, no program left open);
+`probe/flicker.ps1` unchanged (0 repaints at rest, the elapsed time still repaints, the program
+ends); `probe/rm_askpass.ps1` PASS; `saltests` 647,730 checks, 0 failed; `check_encoding.py
+--strict` TOTAL 0.
+
 ## Findings fixed on the way
 
 - M1 (measure, severity 4): the failure view's headline was Git's first `fatal:` line
@@ -157,7 +203,111 @@ Recorder scripts in the session scratchpad (`m457/measure.sh`, `measure2.sh`) ag
 
 ## Review
 
+Three independent reviews of the branch at 2481e11f / e2027140 (correctness and data safety;
+build, packaging and portable; security round 2 - above). Every finding is fixed in this run,
+whatever its severity (the maintainer's instruction of 2026-12-07).
+
+Correctness and data safety (3 MUST, 5 SHOULD, 9 NOTE; its negative control: one weakened rule in
+a copy of `salgitcred.h` failed exactly one check):
+
+- #1 MUST (5) cancelling an SSH password question sent an empty password and asked again up to 3
+  times (lock-out risk; 455's protection undone); without a session ssh sent 3 empty passwords
+  silently. Now `GIT_SSH_COMMAND` is chosen once the run's session exists (`CGcRun::SshAsk`,
+  `GcEnvironment`: with a session `KbdInteractiveAuthentication=no`, without one `BatchMode=yes`,
+  `GcCredCanAsk()` also needs the server), and a user's Cancel terminates the run's job before the
+  answer goes back. NOT DRIVEN (no SSH server here): a person check.
+- #2 MUST (6) *Remove Password* through Git's helpers sent `reject` without a user name: `store` and
+  `wincred` erase every user of the host, in helpers the confirmation never named. Now the dialog
+  asks for the user name when none is known (`IDS_SI_REMOVE_WHO`, required) and names every helper
+  in the confirmation; a reject without a user is never sent.
+- #3 MUST (5) the Passwords page dropped an entry's path (`credential.useHttpPath`, e.g. Azure
+  DevOps): Delete reported OK and the entry stayed, Edit added a duplicate. The page keeps
+  `Path` / `OPath`, shows `/path`, looks entries up with it. Probe row Q11.
+- #4 SHOULD (4) sign-in failure detection matched file names, hook text and a 403 "Permission ...
+  denied to"; the sign-in sentence replaced the more precise push headlines. Now only runs that may
+  reach a remote are classified (`CGcResult::Remote`), indented lines (file lists) are skipped,
+  "bad / invalid credentials" no longer count, a 403 counts only without "permission to ... denied
+  to", and `sgfPushStale` / `sgfPushBehind` / `sgfRemoteRefused` keep their headlines. saltests.
+- #5 SHOULD (3) every line naming `tcgitaskpass` was dropped (a conflict list missed the file in
+  this repository): only Git's and ssh's messages about the program are dropped now. saltests.
+- #6 SHOULD (4) *Start a New Store* could set aside a healthy store (a lock timeout or sharing
+  violation also read as unreadable): under the lock it reads again, does nothing when the file is
+  readable and refuses when the failure is not damage (`GcStoreReadLocked` reports damage).
+- #7 SHOULD (3) with `WS_CLIPCHILDREN` a control moved by `Layout` kept stale pixels:
+  `RedrawWindow(RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN)` when something moved. Flicker probe
+  unchanged (0 repaints at rest).
+- #8 SHOULD (3) a clone's session read the repository around the target folder: a clone's session
+  has no folder, its `git` runs in the system folder.
+- #9 NOTE (2) unknown keys of `credentials.dat` were lost at the next write: kept (`Extra`) and
+  written back. saltests.
+- #10 NOTE (2) the background fetch threw its result away, so `IDS_SI_F_BG` never showed: the Git
+  window's band now says why the background fetch could not sign in, with *Sign In...* (key
+  `bgsignin`, a new reason shows again after Dismiss; cleared after the Sign-In dialog). Probe Q2
+  saves a shot of the band (`q2_band.png`: "The background fetch could not sign in to
+  127.0.0.1:18457: no password is stored. Fetch once from the toolbar to enter it.").
+- #11 NOTE *Use Git Credential Manager* listed lines of both global files but replaced only
+  `~/.gitconfig`'s: every line is removed in its own file (`config --file <f> --unset-all`), then
+  one line is added where Git writes that level (`~/.gitconfig`, else the XDG file when it exists);
+  the confirmation names that file and each line's file; the fallback home is `HOME`, else the
+  profile.
+- #12 NOTE (2) the dialog's `credential fill` could start the user's own `core.askPass`: neutralized.
+- #13 NOTE (3) submodules on another host could never be remembered: their URLs join the allowed
+  hosts (`submodule.*.url`).
+- #14 NOTE (2) the `Local\` mutex: the lock file (S2-7).
+- #15 NOTE (2) cancelling Git Credential Manager's window falls through to the Git Client's
+  question: the question now says so (`IDS_SI_D_GCMNONE`); the user may cancel it too.
+- #16 NOTE (1) `Permission denied (password).` / `(keyboard-interactive)` is told apart
+  (`gafSshPassword`, `IDS_SI_F_SSHPWD`). saltests.
+- #17 NOTE (2) after `srrLeftAtTemp` the records stayed in the temporary file: the write retries the
+  move, the next read takes the newest `.new-*` when the store is missing, and a successful write
+  removes older `.new-*` files.
+
+Build, packaging and portable (no blocker; release and portable trees, signing, installer,
+runtime closure and the repository checks verified):
+
+- P1 MUST (5) = #3.
+- P2 SHOULD (4) in the portable edition a second Windows account could neither read nor set aside
+  the first one's `credentials.dat`: the portable store is one file per account,
+  `credentials-<SID>.dat` (no store when the SID cannot be read).
+- P3 SHOULD/NOTE (3) an installer started from outside failed while a sign-in question was open
+  (`tcgitaskpass.exe` had no window: Restart Manager cannot close such a process). The askpass
+  mode now keeps a hidden top-level window on a thread of its own (`WM_QUERYENDSESSION` -> TRUE,
+  `WM_ENDSESSION` / `WM_CLOSE` -> exit 1, the question ends as cancelled). Probe
+  `probe/rm_askpass.ps1`: control (`credential get`, no window) application type 0, RmShutdown
+  351, not closed; askpass type 2, RmShutdown 0, ended with exit 1 - PASS.
+- P4 NOTE (2) "other computers cannot read it" was too strong (a roaming domain profile can):
+  `IDS_SI_O_PROTECT`, `PRIVACY.md` and the help no longer claim it.
+- NOTE `PRIVACY.md` said *Enter Password* always passes the password to Git: corrected (the Git
+  Client's store when Git uses no helper for the server or the store mode is on).
+- NOTE clang-format: run on every changed source (`tcgitaskpass.cpp` gets the project's namespace
+  indentation).
+
+Found while re-measuring the fixes (fixed here):
+
+- R1 (5) the Passwords page with an entry crashed the Debug build: `GcPwDate` cast a 64-bit
+  FILETIME to `DWORD` unmasked (`/RTCc`: "Run-Time Check Failure #1"); the constant-time compares
+  cast a negative `char` XOR (a password above 0x7f). Both masked; saltests (bytes above 0x7f).
+  Found by the new Q10 control - the program stayed open behind the run-time check dialog.
+- R2 (probe) Q10 passed for the wrong reason: it matched "cannot be read" in the page's DPAPI text,
+  whatever the store held. It now looks for the report itself (`The store file cannot be opened`)
+  and first checks it is absent with a readable store. A program that does not end is now a FAIL
+  row (`END`), not only a line.
+- R3 (3) the band showed "Background fetch: The background fetch could not sign in ...": a text
+  that names the fetch gets no prefix (`CGcSignInFailure::NamesBackground`).
+- Probe fix: `Get-FileHash` is missing when Windows PowerShell starts from PowerShell 7: the probes
+  hash through .NET (`Get-Sha256`) and give the registry restore a stand-in.
+
 ## Translations
+
+Second refresh (review fixes): 7 new strings (`IDS_CS_ERR_BADENTRY`, `IDS_SI_F_SSHPWD`,
+`IDS_SI_F_SSHPWD2`, `IDS_SI_D_GCMNONE`, `IDS_B_BGSIGNIN`, `IDS_B_SIGNIN`, `IDS_SI_REMOVE_WHO`) and one
+changed (`IDS_SI_O_PROTECT`). Dry run 7 unique gaps / ~329 characters per language; merge
+`--budget 7264`: 2,840 DeepL characters, 0 validation failures. Read back in all 8 languages:
+29 pins (`IDS_SI_O_PROTECT` by hand in all 8; the module's terms for helpers, the background fetch
+and the SSH key; hu formal register and no case suffix after `%s`; the band button = the existing
+*Sign In...* without its access key; lower-case error fragments in de / fr / es, also
+`IDS_CS_ERR_NOFOLDER`). Merge again: 0 gaps; `slt --verify` byte-exact (306 files); 0 controls
+widened; `build.cmd full` BUILD SUCCEEDED.
 
 Module `gitclient`, 8 enabled languages (stop-rules 2.13).
 

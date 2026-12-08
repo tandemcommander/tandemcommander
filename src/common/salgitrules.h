@@ -153,6 +153,16 @@ inline bool SalGitIsExtUrl(const std::string& value)
 inline bool SalGitIsTransportKey(const std::string& keyIn)
 {
     std::string k = SalGitLower(keyIn);
+    // 457 (security round 2, S2-2): a repository's own credential.* setting decides what Git and the
+    // helpers do with passwords (credential.protectProtocol=false re-opens CVE-2024-52006; Git
+    // Credential Manager's credentialStore / plaintextStorePath / trace keys write them elsewhere):
+    // a finding, and an untrusted run's helpers answer nothing. Kept out: the user name and
+    // useHttpPath (Git for Windows' own setting for Azure DevOps), and *.helper - a program key
+    if (k.compare(0, 11, "credential.") == 0)
+    {
+        std::string name = k.substr(k.rfind('.') + 1);
+        return name != "helper" && name != "username" && name != "usehttppath";
+    }
     if (k.compare(0, 4, "url.") == 0)
         return SalGitEndsWith(k, ".insteadof") || SalGitEndsWith(k, ".pushinsteadof");
     if (k.compare(0, 7, "remote.") == 0)
@@ -1571,11 +1581,11 @@ inline std::vector<std::string> SalGitGlobalConfigArgs()
             "log.showSignature=false",
             "diff.noprefix=false",
             "diff.mnemonicPrefix=false",
-            "diff.srcPrefix=a/",           // 455 O6: a user's prefix would misplace a partial patch
+            "diff.srcPrefix=a/", // 455 O6: a user's prefix would misplace a partial patch
             "diff.dstPrefix=b/",
             "core.pager=cat",
             "advice.detachedHead=false",
             "gc.autoDetach=false",
-            "i18n.commitEncoding=UTF-8",   // 455 O3: commit messages written as UTF-8 ...
+            "i18n.commitEncoding=UTF-8",     // 455 O3: commit messages written as UTF-8 ...
             "i18n.logOutputEncoding=UTF-8"}; // ... and read back as UTF-8
 }

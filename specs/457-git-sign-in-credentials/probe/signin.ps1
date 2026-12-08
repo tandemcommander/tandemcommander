@@ -15,9 +15,22 @@
 
     Rows (quickstart.md): Q2 background, Q3 prompt, Q4 cancel, Q5 remember, Q6 refused,
     Q7 helpers (5 configurations), Q8 enter / remove through Git's helper, Q9 a foreign client
-    on the channel, Q10 an unreadable store.
+    on the channel, Q10 an unreadable store (with a readable-store control), Q11 an entry with a
+    path deleted on the Passwords page; END fails when the program does not end. Q2 also saves
+    a shot of the Git window's band (q2_band.png).
 #>
 param([Parameter(Mandatory = $true)][string]$Exe, [string]$ShotDir, [switch]$SkipBackground)
+
+# SHA-256 of a file (no Get-FileHash: Windows PowerShell started from PowerShell 7 may not load
+# its utility module - the 457 re-run after the review fixes)
+function Get-Sha256([string]$Path) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { $b = [System.IO.File]::ReadAllBytes($Path); return [System.BitConverter]::ToString($sha.ComputeHash($b)) } finally { $sha.Dispose() }
+}
+# (the registry restore of fix_probe_lib.ps1 calls Get-FileHash: a stand-in when it is missing)
+if (-not (Get-Command Get-FileHash -ErrorAction SilentlyContinue)) {
+    function global:Get-FileHash([string]$LiteralPath) { [pscustomobject]@{ Hash = (Get-Sha256 $LiteralPath) } }
+}
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
 if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
@@ -145,7 +158,9 @@ function Close-Program([int]$Id) {
     if ($f -ne [IntPtr]::Zero) { [void][Drv098f]::PostMessageW($f, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); [void](Wait-Until { -not [Drv098f]::IsWindow($f) } 10) }
     [void][Drv098f]::PostMessageW((Get-Main $Id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
     [void](Wait-Until { -not (Test-Alive $Id) } 20)
-    if (Test-Alive $Id) { Out ('STILL RUNNING: ' + ((@(Get-Tops $Id | ForEach-Object { WinDesc $_ })) -join ' || ')); Kill-Mine $Id }
+    # (a program that does not end - a debug assertion, a run-time check, a question left open - is a
+    # failure of the run, not only a line: the review fixes of 457 met a /RTCc dialog here)
+    if (Test-Alive $Id) { Row 'END' 'exit' 'FAIL' ('STILL RUNNING: ' + ((@(Get-Tops $Id | ForEach-Object { WinDesc $_ })) -join ' || ')); Kill-Mine $Id }
 }
 # a pull: the form answered; returns once the sign-in question is up or the run ended
 function Start-Pull([int]$Id, [IntPtr]$Frame) {
@@ -209,7 +224,7 @@ $storeHash = $null
 try {
     if (Test-Path -LiteralPath $FxRoot) { cmd.exe /c "rmdir /s /q `"$FxRoot`"" | Out-Null }
     [void][IO.Directory]::CreateDirectory($FxRoot + '\srv')
-    if ($storeExisted) { $storeHash = (Get-FileHash -LiteralPath $StoreFile).Hash; Move-Item -LiteralPath $StoreFile -Destination $StoreAside }
+    if ($storeExisted) { $storeHash = (Get-Sha256 $StoreFile); Move-Item -LiteralPath $StoreFile -Destination $StoreAside }
     Out ("user store: existed={0} (moved aside for the run)" -f $storeExisted)
     foreach ($k in @('GIT_ASKPASS', 'SSH_ASKPASS', 'TC_GITCLIENT_ASKPASS', 'GCM_INTERACTIVE')) { [Environment]::SetEnvironmentVariable($k, $null, 'Process') }
     [IO.File]::WriteAllText($GlobalCfg, "[user]`n`tname = Fixture User`n`temail = fixture@example.invalid`n[init]`n`tdefaultBranch = main`n[pull]`n`trebase = false`n[protocol `"file`"]`n`tallow = always`n", $Enc)
@@ -240,6 +255,8 @@ try {
         [void](Wait-Until { if (@(SignInWins $id).Count) { $script:sawDialog = $true }; (SrvCount 'denied') -gt $d0 } 90)
         $denied = (SrvCount 'denied') - $d0
         $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt 8) { if (@(SignInWins $id).Count) { $sawDialog = $true }; Start-Sleep -Milliseconds 200 }
+        # (review 457 #10: the band names the background fetch's sign-in failure - read on the shot)
+        Out ("Q2 band: " + (Snap $frame 'q2_band'))
         $log = Read-LogAll $id $frame
         $hits = Internal-Hits $log.Text
         $bgSeen = $log.Text -match 'fetch --all --quiet'
@@ -422,10 +439,59 @@ try {
     Close-Failure $frame
     & cmd.exe /c "git config --global --unset-all credential.helper >nul 2>&1"
 
+    # ---- Q11: an entry with a path (credential.useHttpPath) is deleted on the Passwords page -------------
+    # (review 457 #3: the page dropped the path - Delete said OK and the entry stayed). Two entries of
+    # the same server and user, one with path=x.git; a last use far above 2^32 (the page's date of it
+    # once failed a run-time check of the debug build)
+    $hostQ11 = "127.0.0.1:$Port"
+    $plain = "version=1`n`nprotocol=http`nhost=$hostQ11`npath=x.git`nusername=probeuser`nsecret=$Pw1`ncreated=133800000000000000`nlastused=133800000000000000`nrefused=0`n" +
+             "`nprotocol=http`nhost=$hostQ11`nusername=probeuser`nsecret=$Pw2`ncreated=133800000000000000`nlastused=133800000000000000`nrefused=0`n"
+    $ent = [Text.Encoding]::Unicode.GetBytes('Tandem Commander Git Client credentials 1')
+    $blob = [Security.Cryptography.ProtectedData]::Protect($Enc.GetBytes($plain), $ent, 'CurrentUser')
+    [IO.File]::WriteAllBytes($StoreFile, [byte[]]([Text.Encoding]::ASCII.GetBytes("TCGITCRED 1`r`n") + $blob))
+    $known = Get-Tops $id
+    Post-Cmd $frame (Cid 'CM_OPTIONS')
+    $o1 = Wait-NewWin $id $known 8
+    if ($o1 -eq [IntPtr]::Zero) { Row 'Q11' 'path entry' 'FAIL' 'no Options window' }
+    else {
+        Start-Sleep -Milliseconds 600
+        $lb = [IntPtr]::Zero; $items = @()
+        foreach ($c in [Drv098f]::Kids($o1)) {
+            if ([Drv098f]::Cls($c) -ne 'ListBox') { continue }
+            $it = @([Tc449]::ListItems($c) | ForEach-Object { $_ })
+            if (($it -join "`n") -like "*$hostQ11*") { $lb = $c; $items = $it; break }
+        }
+        $pathRow = -1
+        for ($i = 0; $i -lt $items.Count; $i++) { if ($items[$i] -like '*/x.git*') { $pathRow = $i } }
+        if ($pathRow -ge 0) {
+            [void][Drv098f]::Send($lb, 0x0186, $pathRow, 0, 5000) # LB_SETCURSEL
+            Post-Cmd $o1 112                                    # Delete
+            Start-Sleep -Milliseconds 400
+        }
+        Press $o1 1
+        Start-Sleep -Milliseconds 800
+        $after = Store-Read
+        $gone = ($after -is [string]) -and $after -ne 'BAD' -and -not ($after -like '*path=x.git*') -and ($after -like "*secret=$Pw2*") -and -not ($after -like "*secret=$Pw1*")
+        Row 'Q11' 'path entry' (V ($pathRow -ge 0 -and $items.Count -eq 2 -and $gone)) ("page rows {0} (the path shown: {1}); after Delete + OK: the path entry gone and the other kept={2}; store now: {3}" -f $items.Count, ($pathRow -ge 0), $gone, (Store-Desc))
+    }
+
     # ---- Q10: an unreadable store -------------------------------------------------------------------------
+    # negative control first (review fixes of 457: the old check matched the page's DPAPI text, which
+    # said "cannot be read" whatever the store held): with a readable store the report is absent
+    $unreadableText = '*The store file cannot be opened*'
+    $known = Get-Tops $id
+    Post-Cmd $frame (Cid 'CM_OPTIONS')
+    $o0 = Wait-NewWin $id $known 8
+    $controlClean = $false
+    if ($o0 -ne [IntPtr]::Zero) {
+        Start-Sleep -Milliseconds 600
+        $controlClean = -not ((AllText $o0) -like $unreadableText)
+        Press $o0 2
+        Start-Sleep -Milliseconds 400
+    }
     $junk = [byte[]](1..200 | ForEach-Object { Get-Random -Maximum 256 })
     [IO.File]::WriteAllBytes($StoreFile, [byte[]]([Text.Encoding]::ASCII.GetBytes("TCGITCRED 1`r`n") + $junk))
-    $h0 = (Get-FileHash -LiteralPath $StoreFile).Hash
+    $h0 = (Get-Sha256 $StoreFile)
     $known = Get-Tops $id
     Post-Cmd $frame (Cid 'CM_OPTIONS')
     $o = Wait-NewWin $id $known 8
@@ -433,8 +499,8 @@ try {
     else {
         Start-Sleep -Milliseconds 600
         $all = AllText $o
-        $reports = $all -like '*cannot be read*' -or $all -like '*unreadable*' -or $all -like '*could not be read*'
-        $h1 = (Get-FileHash -LiteralPath $StoreFile).Hash
+        $reports = $all -like $unreadableText
+        $h1 = (Get-Sha256 $StoreFile)
         $known2 = Get-Tops $id
         Post-Cmd $o 114
         $c = Wait-NewWin $id $known2 6
@@ -444,8 +510,8 @@ try {
         Press $o 1
         Start-Sleep -Milliseconds 1000
         $aside = @(Get-ChildItem -LiteralPath $StoreDir -Filter 'credentials.dat.unreadable-*' -ErrorAction SilentlyContinue)
-        $asideSame = $aside.Count -eq 1 -and (Get-FileHash -LiteralPath $aside[0].FullName).Hash -eq $h0
-        Row 'Q10' 'unreadable' (V ($reports -and $h1 -eq $h0 -and $asideSame)) ("the page reports it={0}; file unchanged while open={1}; Start a new store asked: {2}; set aside with the same bytes={3}; store now: {4}" -f $reports, ($h1 -eq $h0), (Tail $cdesc 160), $asideSame, (Store-Desc))
+        $asideSame = $aside.Count -eq 1 -and (Get-Sha256 $aside[0].FullName) -eq $h0
+        Row 'Q10' 'unreadable' (V ($controlClean -and $reports -and $h1 -eq $h0 -and $asideSame)) ("readable store: no report={5}; the page reports it={0}; file unchanged while open={1}; Start a new store asked: {2}; set aside with the same bytes={3}; store now: {4}" -f $reports, ($h1 -eq $h0), (Tail $cdesc 160), $asideSame, (Store-Desc), $controlClean)
         foreach ($a in $aside) { Remove-Item -LiteralPath $a.FullName -Force }
     }
     Close-Program $id
@@ -458,7 +524,7 @@ finally {
     # the user's store back, byte for byte
     if (Test-Path -LiteralPath $StoreFile) { Remove-Item -LiteralPath $StoreFile -Force }
     Get-ChildItem -LiteralPath $StoreDir -Filter 'credentials.dat.unreadable-*' -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt (Get-Date).AddHours(-2) } | Remove-Item -Force
-    if ($storeExisted) { Move-Item -LiteralPath $StoreAside -Destination $StoreFile; Out ("user store: restored, identical={0}" -f ((Get-FileHash -LiteralPath $StoreFile).Hash -eq $storeHash)) }
+    if ($storeExisted) { Move-Item -LiteralPath $StoreAside -Destination $StoreFile; Out ("user store: restored, identical={0}" -f ((Get-Sha256 $StoreFile) -eq $storeHash)) }
     else { Out ("user store: none before, none after={0}" -f (-not (Test-Path -LiteralPath $StoreFile))) }
     [void](Restore-Reg $regFile $existed)
     Remove-Item -LiteralPath $regFile -Force -ErrorAction SilentlyContinue

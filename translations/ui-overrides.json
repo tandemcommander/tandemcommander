@@ -1371,7 +1371,7 @@
       "IDS_SI_F_REFUSED": "%s odmítl uživatelské jméno a heslo odeslané Gitem (zdroj: %s).",
       "IDS_SI_F_UNTRUSTED2": "Pro přihlášení důvěřujte repozitáři v Nastavení repozitáře.",
       "IDS_SI_O_OWNSTORE": "Použít vla&stní úložiště klienta Git",
-      "IDS_SI_O_PROTECT": "Zašifrováno pomocí ochrany dat systému Windows (DPAPI) pro váš účet Windows: ostatní uživatelé systému Windows, jiné počítače a kopie souboru jej nemohou přečíst – programy spuštěné pod vaším vlastním účtem to však mohou, stejně jako u Správce přihlašovacích údajů systému Windows. Po zkopírování do jiného počítače nebo účtu nelze soubor přečíst: hesla je nutné zadat znovu.",
+      "IDS_SI_O_PROTECT": "Zašifrováno pomocí ochrany dat systému Windows (DPAPI) pro váš účet Windows: ostatní uživatelé systému Windows a jiné účty jej nemohou přečíst, ani kopii souboru – programy spuštěné pod vaším vlastním účtem to však mohou, stejně jako u Správce přihlašovacích údajů systému Windows. Pod jiným účtem je nutné hesla zadat znovu.",
       "IDS_SI_O_ENTRY": "%s    %s    naposledy použito %s",
       "IDS_SI_ENTER_TEXT": "Git ukládá uživatelské jméno a heslo pro %s sem: %s.",
       "IDS_SI_REMOVE_ASK": "Chcete odstranit heslo uložené pro %s (úložiště: %s)?",
@@ -1380,7 +1380,11 @@
       "IDS_SI_D_PASSWORD": "Git potřebuje heslo pro %s na %s (karta %s).",
       "IDS_SI_D_PASSWORDNOUSER": "Git potřebuje heslo pro %s (karta %s).",
       "IDS_SI_D_USERNAME": "Git potřebuje uživatelské jméno pro %s (karta %s).",
-      "IDS_SI_D_KEEPS": "Jakmile se přihlášení podaří, Git ho uloží sem: %s."
+      "IDS_SI_D_KEEPS": "Jakmile se přihlášení podaří, Git ho uloží sem: %s.",
+      "IDS_SI_F_SSHPWD": "%s odmítl heslo.",
+      "IDS_SI_F_SSHPWD2": "Zkontrolujte uživatelské jméno a heslo, nebo se přihlaste pomocí SSH klíče.",
+      "IDS_B_BGSIGNIN": "Stahování na pozadí: %s",
+      "IDS_B_SIGNIN": "Přihlásit se..."
     },
     "german": {
       "IDS_M_UNDO_NAMED": "&Rückgängig: %s\\tCtrl+Z",
@@ -1543,7 +1547,7 @@
       "IDS_SI_F_REFUSED": "%s hat den Benutzernamen und das Passwort abgelehnt, die Git gesendet hat (Quelle: %s).",
       "IDS_SI_F_SSHHOST2": "Führen Sie den Vorgang erneut im Vordergrund aus, um die Frage zu beantworten, oder fügen Sie den Host zu known_hosts hinzu.",
       "IDS_SI_O_OWNSTORE": "Eigenen &Speicher des Git-Clients verwenden",
-      "IDS_SI_O_PROTECT": "Verschlüsselt mit dem Windows-Datenschutz (DPAPI) für Ihr Windows-Konto: Andere Windows-Benutzer, andere Computer und Kopien der Datei können sie nicht lesen – Programme, die unter Ihrem eigenen Konto ausgeführt werden, können es, wie bei der Windows-Anmeldeinformationsverwaltung. Wird die Datei auf einen anderen Computer oder in ein anderes Konto kopiert, kann sie nicht gelesen werden: Die Passwörter müssen erneut eingegeben werden.",
+      "IDS_SI_O_PROTECT": "Verschlüsselt mit dem Windows-Datenschutz (DPAPI) für Ihr Windows-Konto: Andere Windows-Benutzer und andere Konten können sie nicht lesen, auch keine Kopie der Datei – Programme, die unter Ihrem eigenen Konto ausgeführt werden, können es, wie bei der Windows-Anmeldeinformationsverwaltung. Unter einem anderen Konto müssen die Passwörter erneut eingegeben werden.",
       "IDS_SI_O_ENTRY": "%s    %s    zuletzt verwendet %s",
       "IDS_SI_ENTER_TEXT": "Git speichert den Benutzernamen und das Passwort für %s hier: %s.",
       "IDS_SI_REMOVE_ASK": "Soll das für %s gespeicherte Passwort entfernt werden (Speicherort: %s)?",
@@ -1553,7 +1557,12 @@
       "IDS_SI_D_NOTREMOTE": "Warnung: %s ist kein Server der Remote-Repositorys dieses Repositorys. Geben Sie das Passwort nur ein, wenn Sie beabsichtigen, sich dort anzumelden.",
       "IDS_SI_D_KEEPS": "Git speichert es nach erfolgreicher Anmeldung hier: %s.",
       "IDS_SI_BTN_REPLACE": "Passwort erset&zen…",
-      "IDS_SI_O_DELETE": "L&öschen"
+      "IDS_SI_O_DELETE": "L&öschen",
+      "IDS_SI_F_SSHPWD2": "Überprüfen Sie den Benutzernamen und das Passwort, oder melden Sie sich mit einem SSH-Schlüssel an.",
+      "IDS_B_BGSIGNIN": "Hintergrund-Fetch: %s",
+      "IDS_SI_REMOVE_WHO": "Die Anmeldehelfer von Git entfernen das Passwort eines einzelnen Benutzers. Benutzername für %s:",
+      "IDS_CS_ERR_BADENTRY": "ein Eintrag enthält ein Zeichen, das Git nicht weitergeben kann",
+      "IDS_CS_ERR_NOFOLDER": "der Ordner „user-data“ ist nicht verfügbar"
     },
     "french": {
       "IDS_M_UNDO_NAMED": "&Annuler : %s\\tCtrl+Z",
@@ -1715,7 +1724,11 @@
       "IDS_SI_D_NOTREMOTE": "Avertissement : %s n’est pas un serveur des dépôts distants de ce dépôt. Ne saisissez le mot de passe que si vous comptez vous connecter à ce serveur.",
       "IDS_SI_D_STOREMODE": "Le client Git le conservera dans son magasin une fois la connexion établie.",
       "IDS_SI_O_DELALL": "&Tout supprimer",
-      "IDS_SI_O_STARTNEW": "&Créer un nouveau magasin"
+      "IDS_SI_O_STARTNEW": "&Créer un nouveau magasin",
+      "IDS_SI_O_PROTECT": "Chiffré à l’aide de la protection des données Windows (DPAPI) pour votre compte Windows : les autres utilisateurs Windows et les autres comptes ne peuvent pas le lire, pas même une copie du fichier ; les programmes s’exécutant sous votre propre compte le peuvent, comme c’est le cas avec le Gestionnaire d’identifiants Windows. Sous un autre compte, les mots de passe doivent être saisis à nouveau.",
+      "IDS_B_SIGNIN": "Se connecter…",
+      "IDS_SI_REMOVE_WHO": "Les assistants d’authentification de Git suppriment le mot de passe d’un seul utilisateur. Nom d’utilisateur pour %s :",
+      "IDS_CS_ERR_NOFOLDER": "le dossier « user-data » n’est pas disponible"
     },
     "dutch": {
       "IDS_M_UNDO_NAMED": "&Ongedaan maken: %s\\tCtrl+Z",
@@ -1869,7 +1882,9 @@
       "IDS_SI_D_REMEMBER": "Bewaa&r het in de opslag van de Git-client",
       "IDS_SI_D_STOREMODE": "De Git-client zal het in zijn opslag bewaren zodra het aanmelden is gelukt.",
       "IDS_SI_D_BTN_SIGNIN": "Aanmelden",
-      "IDS_SI_BTN_ENTER": "Wachtwoord &invoeren..."
+      "IDS_SI_BTN_ENTER": "Wachtwoord &invoeren...",
+      "IDS_SI_O_PROTECT": "Versleuteld met Windows-gegevensbescherming (DPAPI) voor uw Windows-account: andere Windows-gebruikers en andere accounts kunnen het niet lezen, ook geen kopie van het bestand – programma’s die onder uw eigen account draaien, kunnen dit wel, zoals bij Windows Credential Manager. Onder een ander account moeten de wachtwoorden opnieuw worden ingevoerd.",
+      "IDS_SI_REMOVE_WHO": "De helpers voor inloggegevens van Git verwijderen het wachtwoord van één gebruiker. Gebruikersnaam voor %s:"
     },
     "hungarian": {
       "IDS_PLUGINNAME": "Git Client",
@@ -2053,7 +2068,7 @@
       "IDS_SI_F_SSHCHANGED2": "A Git nem csatlakozott. Mielőtt eltávolítja a régit a known_hosts fájlból, ellenőrizze az új kulcsot a szerver rendszergazdájával.",
       "IDS_SI_O_OWNSTORE": "Ha&sználja a Git-kliens saját jelszótárát",
       "IDS_SI_O_STORE": "A Git-kliens jelszótára",
-      "IDS_SI_O_PROTECT": "A Windows-fiókjához Windows adatvédelemmel (DPAPI) titkosítva: más Windows-felhasználók, más számítógépek és a fájl másolatai nem tudják elolvasni – a saját fiókja alatt futó programok viszont igen, ahogy a Windows hitelesítőadat-kezelő esetében is. Más számítógépre vagy fiókba másolva nem olvasható: a jelszavakat újra be kell írni.",
+      "IDS_SI_O_PROTECT": "A Windows-fiókjához Windows adatvédelemmel (DPAPI) titkosítva: más Windows-felhasználók és más fiókok nem tudják elolvasni, még a fájl másolatát sem – a saját fiókja alatt futó programok viszont igen, ahogy a Windows hitelesítőadat-kezelő esetében is. Más fiókban a jelszavakat újra be kell írni.",
       "IDS_SI_O_ENTRY": "%s    %s    utoljára használva: %s",
       "IDS_SI_ENTER_TEXT": "A Git a(z) %s felhasználónevét és jelszavát itt tárolja: %s.",
       "IDS_SI_ENTER_OURS": "A Git-kliens a(z) %s felhasználónevét és jelszavát a saját jelszótárában tárolja.",
@@ -2067,7 +2082,9 @@
       "IDS_SI_D_PLAINHTTP": "Figyelem: a(z) %s felé irányuló kapcsolat nem titkosított (http). A jelszó olvasható formában kerül továbbításra, és a Git-kliens nem jegyzi meg.",
       "IDS_SI_D_KEEPS": "A Git a sikeres bejelentkezés után itt tárolja: %s.",
       "IDS_SI_D_REMEMBER": "Mentés a Git-kliens jelszótá&rában",
-      "IDS_SI_D_STOREMODE": "A Git-kliens a sikeres bejelentkezés után a saját jelszótárában tárolja."
+      "IDS_SI_D_STOREMODE": "A Git-kliens a sikeres bejelentkezés után a saját jelszótárában tárolja.",
+      "IDS_SI_F_SSHPWD2": "Ellenőrizze a felhasználónevet és a jelszót, vagy jelentkezzen be SSH-kulccsal.",
+      "IDS_SI_REMOVE_WHO": "A Git hitelesítési segédprogramjai egyetlen felhasználó jelszavát távolítják el. Felhasználónév (%s):"
     },
     "romanian": {
       "IDS_PLUGINNAME": "Git Client",
@@ -2238,7 +2255,9 @@
       "IDS_SI_D_USERNAME": "Git are nevoie de un nume de utilizator pentru %s (fila %s).",
       "IDS_SI_D_NOTREMOTE": "Atenție: %s nu este un server al depozitelor la distanță ale acestui depozit. Introduceți parola numai dacă intenționați să vă autentificați acolo.",
       "IDS_SI_D_REMEMBER": "Memo&rare în spațiul de stocare al clientului Git",
-      "IDS_SI_D_STOREMODE": "Clientul Git o va păstra în spațiul său de stocare odată ce autentificarea va funcționa."
+      "IDS_SI_D_STOREMODE": "Clientul Git o va păstra în spațiul său de stocare odată ce autentificarea va funcționa.",
+      "IDS_SI_O_PROTECT": "Criptat cu protecția datelor Windows (DPAPI) pentru contul dvs. de Windows: alți utilizatori Windows și alte conturi nu îl pot citi, nici măcar o copie a fișierului – programele care rulează sub propriul dvs. cont pot, la fel ca în cazul Managerului de acreditări Windows. Sub un alt cont, parolele trebuie introduse din nou.",
+      "IDS_SI_REMOVE_WHO": "Ajutoarele pentru acreditări ale Git elimină parola unui singur utilizator. Numele de utilizator pentru %s:"
     },
     "slovak": {
       "IDS_M_UNDO_NAMED": "&Späť: %s\\tCtrl+Z",
@@ -2399,14 +2418,16 @@
       "IDS_SI_F_REFUSED": "%s odmietol používateľské meno a heslo, ktoré poslal Git (zdroj: %s).",
       "IDS_SI_F_UNTRUSTED2": "Pre prihlásenie dôverujte repozitáru v Nastaveniach repozitára.",
       "IDS_SI_O_OWNSTORE": "Použiť vla&stné úložisko klienta Git",
-      "IDS_SI_O_PROTECT": "Zašifrované pomocou ochrany údajov systému Windows (DPAPI) pre váš účet v systéme Windows: ostatní používatelia systému Windows, iné počítače a kópie súboru ho nemôžu prečítať – programy bežiace pod vaším vlastným účtom to však môžu, rovnako ako pri Správcovi poverení systému Windows. Ak je súbor skopírovaný do iného počítača alebo na iný účet, nie je možné ho prečítať: heslá je potrebné zadať znovu.",
+      "IDS_SI_O_PROTECT": "Zašifrované pomocou ochrany údajov systému Windows (DPAPI) pre váš účet v systéme Windows: ostatní používatelia systému Windows a iné účty ho nemôžu prečítať, ani kópiu súboru – programy bežiace pod vaším vlastným účtom to však môžu, rovnako ako pri Správcovi poverení systému Windows. Pod iným účtom je potrebné heslá zadať znovu.",
       "IDS_SI_ENTER_TEXT": "Git ukladá používateľské meno a heslo pre %s sem: %s.",
       "IDS_SI_REMOVE_ASK": "Odstrániť heslo uložené pre %s (úložisko: %s)?",
       "IDS_SI_G_CONFIRM": "Klient Git nastaví credential.helper = manager v súbore %s.\\n\\nTieto riadky budú nahradené:\\n%s\\n\\nSprávca prihlasovacích údajov Git sa potom bude pýtať na heslá vo vlastnom okne a bude ich uchovávať v Správcovi poverení systému Windows.",
       "IDS_SI_D_PASSWORDNOUSER": "Git potrebuje heslo pre %s (karta %s).",
       "IDS_SI_D_USERNAME": "Git potrebuje používateľské meno pre %s (karta %s).",
       "IDS_SI_D_KEEPS": "Keď sa prihlásenie podarí, Git ho uloží sem: %s.",
-      "IDS_SI_O_SERVERFIELD": "&Server (https://host):"
+      "IDS_SI_O_SERVERFIELD": "&Server (https://host):",
+      "IDS_SI_F_SSHPWD2": "Skontrolujte používateľské meno a heslo, alebo sa prihláste pomocou SSH kľúča.",
+      "IDS_B_SIGNIN": "Prihlásiť sa..."
     },
     "spanish": {
       "IDS_M_UNDO_NAMED": "&Deshacer %s\\tCtrl+Z",
@@ -2550,13 +2571,16 @@
       "IDS_SI_D_SSHPASS_TITLE": "Frase de contraseña de la clave SSH",
       "IDS_SI_BTN_ENTER": "&Introducir contraseña...",
       "IDS_SI_F_BG2": "Haga clic una vez en «Fetch» en la barra de herramientas para introducirla.",
-      "IDS_SI_O_PROTECT": "Cifrado con la protección de datos de Windows (DPAPI) para su cuenta de Windows: otros usuarios de Windows, otros ordenadores y las copias del archivo no pueden leerlo; los programas que se ejecutan bajo su propia cuenta sí pueden hacerlo, como ocurre con el Administrador de credenciales de Windows. Si se copia a otro ordenador o cuenta, no se puede leer: es necesario introducir las contraseñas de nuevo.",
+      "IDS_SI_O_PROTECT": "Cifrado con la protección de datos de Windows (DPAPI) para su cuenta de Windows: otros usuarios de Windows y otras cuentas no pueden leerlo, ni siquiera una copia del archivo; los programas que se ejecutan bajo su propia cuenta sí pueden hacerlo, como ocurre con el Administrador de credenciales de Windows. En otra cuenta es necesario introducir las contraseñas de nuevo.",
       "IDS_SI_O_ENTRY": "%s    %s    último uso: %s",
       "IDS_SI_ENTER_OURS": "El cliente de Git almacena el nombre de usuario y la contraseña de %s en su almacén.",
       "IDS_SI_REMOVE_ASK": "¿Desea eliminar la contraseña almacenada para %s en %s?",
       "IDS_SI_G_CONFIRM": "El cliente de Git establecerá credential.helper = manager en %s.\\n\\nSe reemplazan estas líneas:\\n%s\\n\\nEl gestor de credenciales de Git pedirá entonces las contraseñas en su propia ventana y las guardará en el Administrador de credenciales de Windows.",
       "IDS_SI_O_GITSETUP": "Utilizar la confi&guración propia de Git (recomendado)",
-      "IDS_SI_O_OWNSTORE": "&Utilizar el almacén propio del cliente de Git"
+      "IDS_SI_O_OWNSTORE": "&Utilizar el almacén propio del cliente de Git",
+      "IDS_B_BGSIGNIN": "Descarga en segundo plano: %s",
+      "IDS_SI_REMOVE_WHO": "Los asistentes de credenciales de Git eliminan la contraseña de un usuario. Nombre de usuario para %s:",
+      "IDS_CS_ERR_NOFOLDER": "la carpeta de datos de usuario no está disponible"
     },
     "_feature_452": [
       "452: 'open in a tab' is a state (the repository is open), not a command - every engine rendered the imperative.",
@@ -2572,7 +2596,8 @@
       "457: the sign-in texts (IDS_SI_*, IDS_PW_BTN_SIGNIN, IDS_G_O_PASSWORDS) read back in all 8 languages by an independent review: formal register (hu Valassza / On-forms, ro -ti imperatives and dumneavoastra, sk imperatives, de no 'Sollen Sie'), 'store' (of passwords) read 'shop' / 'memory' / 'database' (sk obchod, es tienda, ro magazin, nl geheugen, fr etat) - one word per language (cz uloziste, sk ulozisko, de Speicher, fr magasin, nl opslag, ro spatiu de stocare, es almacen, hu jelszotar: 'tarolo' is the corpus word for a repository).",
       "457: IDS_SI_G_CONFIRM failed validation in every language (DeepL dropped its \n escapes) - translated by hand with the same %s / \n structure.",
       "457: the quoted button 'Sign In...' named as IDS_PW_BTN_SIGNIN is translated (nl Aanmelden, not Inloggen); Remotes as repositories (ro was 'remote devices'); 'to enter it' read 'to access it' (fr); 'opened safely' read 'opened correctly' (es); a window tab read the Tab key (cz, de, sk); storage names in the nominative with a label or colon in the sentences that insert them (cz, sk, de, hu); no case suffix after %s in hu.",
-      "457: access keys of the new forms checked per language (sign-in question, Sign-In dialog, Passwords page with Detect Again, entry form): de Remotes / Replace and Use own store / Delete, fr own store / Delete All and Start New / Detect Again, nl Remotes / Enter, sk Start New / Detect Again and Server / Password, es Remotes / Enter and Start New / Detect Again; es Utilice -> Utilizar as the module's other options. English: Re&place Password, Dele&te (they collided with &Remotes and &Detect Again)."
+      "457: access keys of the new forms checked per language (sign-in question, Sign-In dialog, Passwords page with Detect Again, entry form): de Remotes / Replace and Use own store / Delete, fr own store / Delete All and Start New / Detect Again, nl Remotes / Enter, sk Start New / Detect Again and Server / Password, es Remotes / Enter and Start New / Detect Again; es Utilice -> Utilizar as the module's other options. English: Re&place Password, Dele&te (they collided with &Remotes and &Detect Again).",
+      "457 (review fixes): IDS_SI_O_PROTECT rewritten in English (a roaming domain profile reads the store on the account's other computers: the text no longer says other computers cannot) - all 8 by hand; the new SSH-password, background-band and remove texts follow the module's terms (cs/sk 'SSH klíč/kľúč', de 'Hintergrund-Fetch' and 'Anmeldehelfer', fr 'assistants d'authentification', nl 'helpers voor inloggegevens', ro 'ajutoare pentru acreditări', es 'descarga en segundo plano'), the formal register (hu Ellenőrizze, de no 'Bitte'), the band button = IDS_PW_BTN_SIGNIN without its access key; hu no case suffix after %s; error fragments joined after a colon start in lower case (de, fr, es)."
     ]
   }
 }

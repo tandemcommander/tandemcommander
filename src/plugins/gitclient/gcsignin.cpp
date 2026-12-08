@@ -159,6 +159,8 @@ static void GcSiShow(CGcFrame* f, CGcSignInRequest* req)
             form.AddText(GcFormatStr(IDS_SI_D_NOTREMOTE, host.c_str()), GcPal().Warning);
         if (req->PlainHttp)
             form.AddText(GcFormatStr(IDS_SI_D_PLAINHTTP, host.c_str()), GcPal().Warning);
+        if (req->ManagerGaveNone)
+            form.AddText(GcStr(IDS_SI_D_GCMNONE), GcPal().Text2);
     };
     auto storage = [&]()
     {
@@ -382,7 +384,8 @@ static std::vector<CSalGitScopedConfig> GcSiReadConfig(const CGcRepoCtx& ctx, bo
 CGcSignInFailure GcSignInFailure(const CGcRepoCtx* ctx, const CGcResult& r)
 {
     CGcSignInFailure f;
-    if (r.Ok() || r.Cancelled || !r.Started)
+    // (only a run that reached a remote: a local command's text never names a sign-in, review 457 #4)
+    if (r.Ok() || r.Cancelled || !r.Started || !r.Remote)
         return f;
     if (r.SignIn.Cancelled)
     {
@@ -410,6 +413,9 @@ CGcSignInFailure GcSignInFailure(const CGcRepoCtx* ctx, const CGcResult& r)
     case gafSshPassphrase:
         f.Text = GcStr(IDS_SI_F_SSHPASS) + L" " + GcStr(IDS_SI_F_SSHPASS2);
         return f;
+    case gafSshPassword:
+        f.Text = GcFormatStr(IDS_SI_F_SSHPWD, host.c_str()) + L" " + GcStr(IDS_SI_F_SSHPWD2);
+        return f;
     default:
         break;
     }
@@ -422,6 +428,7 @@ CGcSignInFailure GcSignInFailure(const CGcRepoCtx* ctx, const CGcResult& r)
     if (r.SignIn.Background && a.Kind == gafMissing)
     {
         f.Text = GcFormatStr(IDS_SI_F_BG, host.c_str()) + L" " + GcStr(IDS_SI_F_BG2);
+        f.NamesBackground = true;
         return f;
     }
     // the helpers Git used for this server (the Git Client's own is not one of them)
@@ -430,7 +437,7 @@ CGcSignInFailure GcSignInFailure(const CGcRepoCtx* ctx, const CGcResult& r)
     if (!a.Url.empty() && !storeMode)
     {
         std::vector<CSalGitScopedConfig> recs = ctx != nullptr ? GcSiReadConfig(*ctx, false) : GcSiUserConfig();
-        for (const CSalGitCredHelper& h : SalGitCredHelpersFor(recs, a.Url))
+        for (const CSalGitCredHelper& h : SalGitCredHelpersFor(recs, a.Url, GcOwnHelperValue()))
             if (h.Kind != gchTandem)
                 helpers.push_back(h);
     }
@@ -503,9 +510,13 @@ static CGcSiStored GcSiStoredInGit(const CGcRepoCtx& ctx, const std::vector<CSal
     q.Protocol = u.Scheme;
     q.Host = SalGitCredHostOf(u);
     q.User = u.User;
+    if (!SalGitCredFieldsOk(q, false)) // (security round 2, S2-1: never a request that reads two ways)
+        return st;
     CGcRun run = ctx.Make({L"credential", L"fill"});
     run.Background = true;
     run.Secret = true;
+    // (review 457 #12: the user's own core.askPass never pops up while the dialog describes a remote)
+    run.Neutralize.push_back(L"core.askPass=");
     run.HasStdin = true;
     run.Stdin = SalGitCredBuildFields(q, false) + "\n";
     CGcResult r = GcRun(run);
@@ -637,7 +648,8 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
         if (list >= 0 && i < 0)
             i = 0;
         std::wstring text;
-        auto line = [&](const std::wstring& l) { text += (text.empty() ? L"" : L"\r\n") + l; };
+        auto line = [&](const std::wstring& l)
+        { text += (text.empty() ? L"" : L"\r\n") + l; };
         bool storeMode = GcCredStoreMode();
         if (i < 0 || i >= (int)remotes.size())
             line(GcStr(IDS_SI_NOREMOTE));
@@ -647,7 +659,7 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
         {
             st.Http = true;
             std::vector<CSalGitScopedConfig> recs = GcSiReadConfig(ctx, untrusted);
-            st.Helpers = SalGitCredHelpersFor(recs, st.Url.Scheme + "://" + SalGitCredHostOf(st.Url) + "/" + st.Url.Path);
+            st.Helpers = SalGitCredHelpersFor(recs, st.Url.Scheme + "://" + SalGitCredHostOf(st.Url) + "/" + st.Url.Path, GcOwnHelperValue());
             std::string host = SalGitCredHostOf(st.Url);
             std::wstring who = GcW(SalGitDisplayText((st.Url.User.empty() ? std::string() : st.Url.User + "@") + host, 300, false));
             bool anyStores = false;
@@ -686,7 +698,7 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
                 if (!st.Ours)
                 {
                     CGcSiStored s = GcSiStoredInGit(ctx, st.Helpers, st.Url);
-                    std::wstring v = s.Manager ? GcStr(IDS_SI_STORED_GCM)
+                    std::wstring v = s.Manager  ? GcStr(IDS_SI_STORED_GCM)
                                      : !s.Known ? GcFormatStr(IDS_SI_STORED_UNKNOWN, GcW(s.Program).c_str())
                                                 : GcStr(s.Yes ? IDS_SI_YES : IDS_SI_NO);
                     line(GcFormatStr(IDS_SI_STORED, who.c_str(), v.c_str()));
@@ -809,10 +821,16 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
             c.Password = secret;
             c.HasPassword = true;
             GcWipe(secret);
+            if (!SalGitCredFieldsOk(c, true)) // (S2-1; the form checked the user and the password)
+            {
+                GcWipe(c.Password);
+                fm.Error(GcStr(IDS_SI_E_USERCHARS));
+                return;
+            }
             CGcRun run = ctx.Make({L"credential", L"approve"}, gccWrite);
             run.Secret = true;
             run.HasStdin = true;
-            run.Stdin = SalGitCredBuildFields(c, true) + "\n";
+            run.Stdin = SalGitCredBuildFields(c, true);
             GcWipe(c.Password);
             CGcResult r = GcRun(run);
             GcWipe(run.Stdin);
@@ -826,8 +844,49 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
     {
         std::string host = SalGitCredHostOf(st.Url);
         std::string user = !st.Url.User.empty() ? st.Url.User : st.StoredUser;
+        std::wstring storages = st.StorageName;
+        if (!st.Ours)
+        {
+            // Git sends the erase to every helper it uses, and one without a user name removes the
+            // passwords of every user of the server (Git's store and wincred match that way): the
+            // user name is asked when not known, and every helper is named (review 457 #2)
+            if (user.empty())
+            {
+                std::wstring hostW = GcW(SalGitDisplayText(host, 300, false));
+                CGcForm w;
+                w.Title = GcNoMnemonic(GcStr(IDS_SI_BTN_REMOVE));
+                w.WidthDip = 420;
+                int uf = w.AddEdit(GcFormatStr(IDS_SI_REMOVE_WHO, hostW.c_str()), std::wstring());
+                w.Required = {uf};
+                w.OkCancel();
+                w.Validate = [&](CGcForm& fm2, int b)
+                {
+                    if (b != IDOK)
+                        return true;
+                    std::string v = fm2.GetU8(uf);
+                    if (v.empty() || !SalGitCredValueOk(v))
+                    {
+                        fm2.Error(GcStr(v.empty() ? IDS_SI_E_EMPTYUSER : IDS_SI_E_USERCHARS));
+                        return false;
+                    }
+                    return true;
+                };
+                if (w.Show(fm.Hwnd) != IDOK)
+                    return;
+                user = w.GetU8(uf);
+            }
+            storages.clear();
+            for (const CSalGitCredHelper& h : st.Helpers)
+            {
+                std::wstring n = GcStorageName(h);
+                if (storages.find(n) == std::wstring::npos)
+                    storages += (storages.empty() ? L"" : L", ") + n;
+            }
+            if (storages.empty())
+                storages = st.StorageName;
+        }
         std::wstring who = GcW(SalGitDisplayText((user.empty() ? std::string() : user + "@") + host, 300, false));
-        if (!GcAskAction(fm.Hwnd, GcFormatStr(IDS_SI_REMOVE_ASK, who.c_str(), st.StorageName.c_str()),
+        if (!GcAskAction(fm.Hwnd, GcFormatStr(IDS_SI_REMOVE_ASK, who.c_str(), storages.c_str()),
                          GcNoMnemonic(GcStr(IDS_SI_BTN_REMOVE)), 2, true))
             return;
         if (st.Ours)
@@ -860,10 +919,12 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
             c.Protocol = st.Url.Scheme;
             c.Host = host;
             c.User = user;
+            if (user.empty() || !SalGitCredFieldsOk(c, false))
+                return; // (never an erase of every user, never a request that reads two ways)
             CGcRun run = ctx.Make({L"credential", L"reject"}, gccWrite);
             run.Secret = true;
             run.HasStdin = true;
-            run.Stdin = SalGitCredBuildFields(c, false) + "\n";
+            run.Stdin = SalGitCredBuildFields(c, false);
             CGcResult r = GcRun(run);
             GcWipe(r.Out);
             if (!r.Ok())
@@ -873,8 +934,17 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
     };
     auto useGcm = [&](CGcForm& fm)
     {
-        CGcRun v = ctx.Make({L"credential-manager", L"--version"});
+        // (no repository: an alias of the repository could answer for a missing program - security
+        // round 2, S2-8; the system folder as the current one)
+        CGcRun v;
+        v.Args = {L"credential-manager", L"--version"};
         v.Background = true;
+        {
+            WCHAR sys[MAX_PATH + 1];
+            UINT n = GetSystemDirectoryW(sys, _countof(sys));
+            if (n > 0 && n < _countof(sys))
+                v.WorkDir.assign(sys, n);
+        }
         CGcResult vr = GcRun(v);
         if (!vr.Ok())
         {
@@ -896,22 +966,49 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
             return;
         bool global = g.Checked(all) || untrusted;
         (void)one;
-        // the file and the lines it replaces (credential.helper of that level)
+        // the files and the lines it replaces (credential.helper of that level: for --global both
+        // ~/.gitconfig and the XDG file - review 457 #11, every one of them is changed)
         CGcResult lr = GcRun(ctx.Make({L"config", global ? L"--global" : L"--local", L"--show-origin", L"-z", L"--get-all", L"credential.helper"}));
         std::vector<std::string> parts = SalGitSplit(lr.Out, '\0');
         std::wstring file, lines, storeFiles;
+        std::vector<std::string> origins;
         for (size_t i = 0; i + 1 < parts.size(); i += 2)
         {
             std::string origin = parts[i].compare(0, 5, "file:") == 0 ? parts[i].substr(5) : parts[i];
-            if (file.empty())
-                file = GcW(SalGitDisplayText(origin, 600, false));
-            lines += L"  credential.helper = " + GcW(SalGitDisplayText(parts[i + 1], 300, false)) + L"\n";
+            if (std::find(origins.begin(), origins.end(), origin) == origins.end())
+                origins.push_back(origin);
+        }
+        for (size_t i = 0; i + 1 < parts.size(); i += 2)
+        {
+            // (the lines of more than one file name theirs: each line is removed where it is)
+            std::string origin = parts[i].compare(0, 5, "file:") == 0 ? parts[i].substr(5) : parts[i];
+            lines += L"  credential.helper = " + GcW(SalGitDisplayText(parts[i + 1], 300, false)) +
+                     (origins.size() > 1 ? L"   (" + GcW(SalGitDisplayText(origin, 600, false)) + L")" : std::wstring()) + L"\n";
             std::string sf;
             if (SalGitCredHelperKind(parts[i + 1], &sf) == gchStore)
                 storeFiles += (storeFiles.empty() ? L"" : L", ") + (sf.empty() ? std::wstring(L"~/.git-credentials") : GcW(sf));
         }
-        if (file.empty())
-            file = global ? GcExpandEnv(L"%USERPROFILE%\\.gitconfig") : repo->Paths.GitDir + L"\\config";
+        // the file Git writes the new line to: --local the repository's config; --global ~/.gitconfig
+        // when it exists, else the XDG file when that exists, else ~/.gitconfig (HOME when set, else
+        // the user profile - Git's own rule)
+        if (!global)
+            file = repo->Paths.GitDir + L"\\config";
+        else
+        {
+            std::wstring home = GcExpandEnv(L"%HOME%");
+            if (home.empty() || home == L"%HOME%")
+                home = GcExpandEnv(L"%USERPROFILE%");
+            file = home + L"\\.gitconfig";
+            if (GetFileAttributesW(file.c_str()) == INVALID_FILE_ATTRIBUTES)
+            {
+                std::wstring xdg = GcExpandEnv(L"%XDG_CONFIG_HOME%");
+                if (xdg.empty() || xdg == L"%XDG_CONFIG_HOME%")
+                    xdg = home + L"\\.config";
+                xdg += L"\\git\\config";
+                if (GetFileAttributesW(xdg.c_str()) != INVALID_FILE_ATTRIBUTES)
+                    file = xdg;
+            }
+        }
         if (lines.empty())
             lines = L"  " + GcStr(IDS_SI_G_NONE) + L"\n";
         while (!lines.empty() && lines.back() == L'\n')
@@ -923,7 +1020,22 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
             text += L"\n\n" + GcStr(IDS_SI_G_PORTABLE);
         if (!GcAskAction(fm.Hwnd, text, GcNoMnemonic(GcStr(IDS_SI_G_TITLE)), 3, false))
             return;
-        CGcResult r = GcRun(ctx.Make({L"config", global ? L"--global" : L"--local", L"--replace-all", L"credential.helper", L"manager"}, gccWrite));
+        // the lines of every file named are removed, then the one line is added where Git writes
+        // that level (the same files the confirmation listed)
+        CGcResult r;
+        r.Started = true;
+        r.Exit = 0;
+        for (const std::string& o : origins)
+        {
+            CGcResult u = GcRun(ctx.Make({L"config", L"--file", GcW(o), L"--unset-all", L"credential.helper"}, gccWrite));
+            if (!u.Ok() && u.Exit != 5) // (5: nothing to unset)
+            {
+                r = u;
+                break;
+            }
+        }
+        if (r.Ok())
+            r = GcRun(ctx.Make({L"config", global ? L"--global" : L"--local", L"--add", L"credential.helper", L"manager"}, gccWrite));
         if (!r.Ok())
             fm.Error(GcFormatStr(IDS_SI_G_FAILED, r.Message().c_str()));
         describe(fm);
@@ -965,6 +1077,7 @@ void CGcPasswordsPage::Read()
         CEntry e;
         e.Protocol = e.OProtocol = r.Protocol;
         e.Host = e.OHost = r.Host;
+        e.Path = e.OPath = r.Path; // (credential.useHttpPath: Git names the path - review 457 #3)
         e.User = e.OUser = r.User;
         e.LastUsed = r.LastUsed;
         e.Refused = r.Refused;
@@ -988,7 +1101,7 @@ static std::wstring GcPwDate(unsigned long long ft)
     if (ft == 0)
         return L"-";
     FILETIME f, lf;
-    f.dwLowDateTime = (DWORD)ft;
+    f.dwLowDateTime = (DWORD)(ft & 0xFFFFFFFFULL); // masked: /RTCc of the debug build
     f.dwHighDateTime = (DWORD)(ft >> 32);
     SYSTEMTIME st;
     if (!FileTimeToLocalFileTime(&f, &lf) || !FileTimeToSystemTime(&lf, &st))
@@ -1014,7 +1127,7 @@ void CGcPasswordsPage::Fill(CGcForm& form)
     for (int i : v)
     {
         const CEntry& e = Entries[i];
-        std::wstring server = GcW(SalGitDisplayText(e.Protocol + "://" + e.Host, 300, false));
+        std::wstring server = GcW(SalGitDisplayText(e.Protocol + "://" + e.Host + (e.Path.empty() ? "" : "/" + e.Path), 300, false));
         std::wstring user = e.User.empty() ? GcStr(IDS_SI_O_NOUSER) : GcW(SalGitDisplayText(e.User, 300, false));
         std::wstring line = GcFormatStr(IDS_SI_O_ENTRY, server.c_str(), user.c_str(), GcPwDate(e.LastUsed).c_str());
         if (e.Refused)
@@ -1056,7 +1169,7 @@ void CGcPasswordsPage::Add(CGcForm& form, int page, int firstButton)
                 continue;
             CSalGitCredHelper h;
             h.Value = e.Value;
-            h.Kind = SalGitCredHelperKind(e.Value, &h.File);
+            h.Kind = SalGitCredHelperKind(e.Value, &h.File, GcOwnHelperValue());
             h.Scope = e.Scope;
             h.Origin = e.Origin;
             std::wstring l = GcHelperLine(h);
@@ -1147,9 +1260,12 @@ bool CGcPasswordsPage::EditEntry(CGcForm& form, CEntry* e)
         return false;
     std::string user = d.GetU8(u);
     const std::string& sec = d.Secret(p);
-    // one entry per server and user: an existing one (not this) is replaced
+    // one entry per server, path and user: an existing one (not this) is replaced (an edited entry
+    // keeps its path; a new one has none)
+    std::string path = e != nullptr ? e->Path : std::string();
     for (CEntry& o : Entries)
-        if (&o != e && !o.Deleted && SalGitLower(o.Protocol) == protocol && SalGitLower(o.Host) == SalGitLower(host) && o.User == user)
+        if (&o != e && !o.Deleted && SalGitLower(o.Protocol) == protocol && SalGitLower(o.Host) == SalGitLower(host) &&
+            o.Path == path && o.User == user)
             o.Deleted = true;
     CEntry n;
     CEntry* t = e;
@@ -1254,7 +1370,7 @@ bool CGcPasswordsPage::Apply(HWND parent)
                 bool moved = e.Protocol != e.OProtocol || SalGitLower(e.Host) != SalGitLower(e.OHost) || e.User != e.OUser;
                 if (!e.Deleted && !moved)
                     continue;
-                int i = SalGitCredFind(recs, e.OProtocol, e.OHost, std::string(), e.OUser);
+                int i = SalGitCredFind(recs, e.OProtocol, e.OHost, e.OPath, e.OUser);
                 if (i >= 0)
                 {
                     if (!e.Deleted)
@@ -1275,12 +1391,13 @@ bool CGcPasswordsPage::Apply(HWND parent)
                 std::string secret = e.NewSecret ? e.Secret : kept[k];
                 if (secret.empty())
                     continue; // (an entry moved meanwhile by another copy: nothing to keep)
-                int i = SalGitCredFind(recs, e.Protocol, e.Host, std::string(), e.User);
+                int i = SalGitCredFind(recs, e.Protocol, e.Host, e.Path, e.User);
                 if (i < 0)
                 {
                     CSalGitCredRecord n;
                     n.Protocol = e.Protocol;
                     n.Host = e.Host;
+                    n.Path = e.Path;
                     n.User = e.User;
                     n.Created = GcCredNow();
                     recs.push_back(n);

@@ -40,7 +40,11 @@ void GcWipe(std::wstring& s)
 void GcWipeRecords(std::vector<CSalGitCredRecord>& recs)
 {
     for (CSalGitCredRecord& r : recs)
+    {
         GcWipe(r.Secret);
+        for (std::string& x : r.Extra)
+            GcWipe(x);
+    }
     recs.clear();
 }
 
@@ -123,7 +127,7 @@ static bool GcEqualConst(const std::string& a, const std::string& b)
         return false;
     unsigned char d = 0;
     for (size_t i = 0; i < a.size(); i++)
-        d |= (unsigned char)(a[i] ^ b[i]);
+        d |= (unsigned char)((unsigned char)a[i] ^ (unsigned char)b[i]); // (a char above 0x7f is negative: /RTCc)
     return d == 0;
 }
 
@@ -145,7 +149,24 @@ std::wstring GcCredStorePath()
         {
             std::wstring dir = std::wstring(base) + L"\\Git Client";
             CreateDirectoryW(dir.c_str(), NULL);
-            path = dir + L"\\credentials.dat";
+            // the portable edition's folder may be used by several Windows accounts (a USB drive, a
+            // shared folder): each account gets a file of its own - another account's file is
+            // readable by nobody else and could not even be set aside (review 457, packaging P2)
+            std::wstring name = L"credentials.dat";
+            if (SalamanderGeneral->IsPortableEdition())
+            {
+                const std::vector<BYTE>& sid = GcOwnSid();
+                LPWSTR sidText = NULL;
+                if (!sid.empty() && ConvertSidToStringSidW((PSID)sid.data(), &sidText))
+                {
+                    name = L"credentials-" + std::wstring(sidText) + L".dat";
+                    LocalFree(sidText);
+                }
+                else
+                    name.clear(); // (no account to name: no store rather than a shared one)
+            }
+            if (!name.empty())
+                path = dir + L"\\" + name;
         }
     }
     std::wstring r = path;
@@ -153,34 +174,43 @@ std::wstring GcCredStorePath()
     return r;
 }
 
-// the named mutex every process of this copy takes around a read - change - write
+// the lock around a read - change - write: "<store>.lock" opened without sharing and deleted when
+// closed. A file, not a named kernel object: every session of the account and every copy using
+// this store file share it, and no other account can take it first (security round 2, S2-7 and
+// review 457 #14 - the former "Local\" mutex was per session and could be created by anybody)
 class CGcStoreLock
 {
 public:
-    CGcStoreLock()
+    explicit CGcStoreLock(const std::wstring& storePath)
     {
-        char suffix[32] = "";
-        if (!SalamanderGeneral->GetInstanceScopeSuffix(suffix, (int)sizeof(suffix)))
-            suffix[0] = 0;
-        std::wstring name = L"Local\\TandemGitClientCredStore" + GcW(suffix);
-        Mutex = CreateMutexW(NULL, FALSE, name.c_str());
-        if (Mutex != NULL)
+        std::wstring lp = storePath + L".lock";
+        DWORD t0 = GetTickCount();
+        for (;;)
         {
-            DWORD w = WaitForSingleObject(Mutex, 10000);
-            Held = w == WAIT_OBJECT_0 || w == WAIT_ABANDONED;
+            File = CreateFileW(lp.c_str(), GENERIC_READ | GENERIC_WRITE | DELETE, 0, NULL, OPEN_ALWAYS,
+                               FILE_ATTRIBUTE_HIDDEN | FILE_FLAG_DELETE_ON_CLOSE, NULL);
+            if (File != INVALID_HANDLE_VALUE)
+            {
+                Held = true;
+                break;
+            }
+            DWORD e = GetLastError();
+            // (in use, or being deleted by its last holder: wait; anything else fails at once)
+            if ((e != ERROR_SHARING_VIOLATION && e != ERROR_ACCESS_DENIED && e != ERROR_LOCK_VIOLATION) ||
+                GetTickCount() - t0 >= 10000)
+                break;
+            Sleep(15);
         }
     }
     ~CGcStoreLock()
     {
-        if (Held)
-            ReleaseMutex(Mutex);
-        if (Mutex != NULL)
-            CloseHandle(Mutex);
+        if (File != INVALID_HANDLE_VALUE)
+            CloseHandle(File);
     }
     bool Held = false;
 
 private:
-    HANDLE Mutex = NULL;
+    HANDLE File = INVALID_HANDLE_VALUE;
 };
 
 static std::wstring GcSysError(DWORD e)
@@ -196,15 +226,49 @@ static std::wstring GcSysError(DWORD e)
     return m.empty() ? GcFormat(L"error %u", e) : m;
 }
 
-static CGcStoreState GcStoreReadLocked(const std::wstring& path, std::vector<CSalGitCredRecord>* recs, std::wstring* error)
+// a write that replaced the file and then could not move the new content into place left it in
+// "<store>.new-<hex>" (srrLeftAtTemp): with no store file, the newest such file becomes the store
+// (review 457 #17: its records were orphaned - the next read started an empty store)
+static bool GcStoreRecoverLocked(const std::wstring& path)
+{
+    WIN32_FIND_DATAW fd;
+    std::wstring dir = path.substr(0, path.find_last_of(L'\\') + 1);
+    HANDLE f = FindFirstFileW((path + L".new-*").c_str(), &fd);
+    if (f == INVALID_HANDLE_VALUE)
+        return false;
+    std::wstring best;
+    FILETIME bestTime = {0, 0};
+    do
+    {
+        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && CompareFileTime(&fd.ftLastWriteTime, &bestTime) > 0)
+        {
+            best = dir + fd.cFileName;
+            bestTime = fd.ftLastWriteTime;
+        }
+    } while (FindNextFileW(f, &fd));
+    FindClose(f);
+    return !best.empty() && MoveFileExW(best.c_str(), path.c_str(), 0); // (never replaces)
+}
+
+// '*damaged' (optional): TRUE when the file was read but is not a store this version can use (too
+// large, another format, not decryptable) - FALSE for a failure to open or read it (in use, no
+// access), which may pass
+static CGcStoreState GcStoreReadLocked(const std::wstring& path, std::vector<CSalGitCredRecord>* recs, std::wstring* error,
+                                       bool* damaged = nullptr, bool recover = true)
 {
     recs->clear();
+    if (damaged != nullptr)
+        *damaged = false;
     HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE)
     {
         DWORD e = GetLastError();
         if (e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND)
+        {
+            if (recover && e == ERROR_FILE_NOT_FOUND && GcStoreRecoverLocked(path))
+                return GcStoreReadLocked(path, recs, error, damaged, false);
             return gcsMissing;
+        }
         *error = GcSysError(e);
         return gcsUnreadable;
     }
@@ -213,6 +277,8 @@ static CGcStoreState GcStoreReadLocked(const std::wstring& path, std::vector<CSa
     {
         CloseHandle(h);
         *error = GcStr(IDS_CS_ERR_TOOBIG);
+        if (damaged != nullptr)
+            *damaged = true;
         return gcsUnreadable;
     }
     std::string data((size_t)size.QuadPart, '\0');
@@ -229,6 +295,8 @@ static CGcStoreState GcStoreReadLocked(const std::wstring& path, std::vector<CSa
     if (data.compare(0, hl, GcStoreHeader) != 0)
     {
         *error = GcStr(IDS_CS_ERR_FORMAT);
+        if (damaged != nullptr)
+            *damaged = true;
         return gcsUnreadable;
     }
     DATA_BLOB in = {(DWORD)(data.size() - hl), (BYTE*)&data[hl]}, out = {0, NULL};
@@ -236,6 +304,8 @@ static CGcStoreState GcStoreReadLocked(const std::wstring& path, std::vector<CSa
     if (!CryptUnprotectData(&in, NULL, &ent, NULL, NULL, CRYPTPROTECT_UI_FORBIDDEN, &out))
     {
         *error = GcStr(IDS_CS_ERR_DECRYPT);
+        if (damaged != nullptr)
+            *damaged = true;
         return gcsUnreadable;
     }
     std::string plain((const char*)out.pbData, out.cbData);
@@ -247,6 +317,8 @@ static CGcStoreState GcStoreReadLocked(const std::wstring& path, std::vector<CSa
     {
         GcWipeRecords(*recs);
         *error = GcStr(IDS_CS_ERR_FORMAT);
+        if (damaged != nullptr)
+            *damaged = true;
         return gcsUnreadable;
     }
     return gcsOk;
@@ -254,6 +326,14 @@ static CGcStoreState GcStoreReadLocked(const std::wstring& path, std::vector<CSa
 
 static bool GcStoreWriteLocked(const std::wstring& path, const std::vector<CSalGitCredRecord>& recs, std::wstring* error)
 {
+    // a record the format cannot carry is never written: the whole file would stop being readable
+    // (security round 2, S2-1 - a line break in a host)
+    for (const CSalGitCredRecord& r : recs)
+        if (!SalGitCredRecordOk(r))
+        {
+            *error = GcStr(IDS_CS_ERR_BADENTRY);
+            return false;
+        }
     std::string plain = SalGitCredSerialize(recs);
     DATA_BLOB in = {(DWORD)plain.size(), (BYTE*)&plain[0]}, out = {0, NULL};
     DATA_BLOB ent = {(DWORD)(sizeof(GcStoreEntropyText) - sizeof(WCHAR)), (BYTE*)GcStoreEntropyText};
@@ -269,10 +349,26 @@ static bool GcStoreWriteLocked(const std::wstring& path, const std::vector<CSalG
     data.append((const char*)out.pbData, out.cbData);
     LocalFree(out.pbData);
 
-    WCHAR* temp = NULL;
-    HANDLE h = INVALID_HANDLE_VALUE;
+    // F11: the current user only (where the file system keeps permissions; FAT keeps none) - from
+    // its creation: nobody else can open it in the moment before its content is in (security
+    // round 2, S2-7); a descriptor that cannot be built fails the write
     DWORD err = 0;
-    if (!SalCreateTempNextToW(path.c_str(), L"tcg", &temp, &h, &err))
+    unsigned char rnd[8];
+    PSECURITY_DESCRIPTOR sd = GcOwnerOnlySd(L"FA");
+    if (sd == NULL || !SalGenRandom(rnd, sizeof(rnd)))
+    {
+        err = GetLastError();
+        if (sd != NULL)
+            LocalFree(sd);
+        *error = GcSysError(err != 0 ? err : ERROR_ACCESS_DENIED);
+        return false;
+    }
+    std::wstring temp = path + L".new-" + GcW(SalGitHex(rnd, sizeof(rnd)));
+    SECURITY_ATTRIBUTES sa = {sizeof(sa), sd, FALSE};
+    HANDLE h = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, &sa, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    err = GetLastError();
+    LocalFree(sd);
+    if (h == INVALID_HANDLE_VALUE)
     {
         *error = GcSysError(err);
         return false;
@@ -283,34 +379,45 @@ static bool GcStoreWriteLocked(const std::wstring& path, const std::vector<CSalG
     CloseHandle(h);
     if (!ok)
     {
-        DeleteFileW(temp);
-        free(temp);
+        DeleteFileW(temp.c_str());
         *error = GcSysError(err);
         return false;
     }
-    // F11: the current user only (where the file system keeps permissions; FAT keeps none)
-    PSECURITY_DESCRIPTOR sd = GcOwnerOnlySd(L"FA");
-    if (sd != NULL)
-    {
-        BOOL present = FALSE, defaulted = FALSE;
-        PACL dacl = NULL;
-        if (GetSecurityDescriptorDacl(sd, &present, &dacl, &defaulted) && present)
-            SetNamedSecurityInfoW(temp, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, NULL, NULL,
-                                  dacl, NULL);
-        LocalFree(sd);
-    }
     BOOL existed = GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
-    CSalReplaceResult rr = SalReplaceWithTempW(path.c_str(), temp, existed, FALSE, &err);
+    CSalReplaceResult rr = SalReplaceWithTempW(path.c_str(), temp.c_str(), existed, FALSE, &err);
+    // the old file is gone and the new content waits in the temporary file: moved into place again
+    // (a scanner may hold it for a moment); still there, the next read takes it (GcStoreRecoverLocked)
+    for (int i = 0; i < 10 && rr == srrLeftAtTemp; i++)
+    {
+        Sleep(50);
+        if (MoveFileExW(temp.c_str(), path.c_str(), 0))
+            rr = srrDone;
+    }
     bool done = rr == srrDone;
     if (rr == srrFailedKept)
-        DeleteFileW(temp);
+        DeleteFileW(temp.c_str());
+    if (done)
+    {
+        // a new copy an interrupted write left while the store stayed in place is older than the
+        // store now: removed (under the lock, no other write runs)
+        WIN32_FIND_DATAW fd;
+        std::wstring dir = path.substr(0, path.find_last_of(L'\\') + 1);
+        HANDLE f = FindFirstFileW((path + L".new-*").c_str(), &fd);
+        if (f != INVALID_HANDLE_VALUE)
+        {
+            do
+                if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+                    DeleteFileW((dir + fd.cFileName).c_str());
+            while (FindNextFileW(f, &fd));
+            FindClose(f);
+        }
+    }
     if (!done)
     {
         *error = GcSysError(err);
         if (rr == srrLeftAtTemp)
-            *error += L" (" + std::wstring(temp) + L")";
+            *error += L" (" + temp + L")";
     }
-    free(temp);
     return done;
 }
 
@@ -322,7 +429,7 @@ CGcStoreState GcCredStoreRead(std::vector<CSalGitCredRecord>* recs, std::wstring
         *error = GcStr(IDS_CS_ERR_NOFOLDER);
         return gcsUnreadable;
     }
-    CGcStoreLock lock;
+    CGcStoreLock lock(path);
     if (!lock.Held)
     {
         *error = GcStr(IDS_CS_ERR_LOCK);
@@ -339,7 +446,7 @@ bool GcCredStoreUpdate(const std::function<bool(std::vector<CSalGitCredRecord>& 
         *error = GcStr(IDS_CS_ERR_NOFOLDER);
         return false;
     }
-    CGcStoreLock lock;
+    CGcStoreLock lock(path);
     if (!lock.Held)
     {
         *error = GcStr(IDS_CS_ERR_LOCK);
@@ -363,14 +470,29 @@ bool GcCredStoreStartNew(std::wstring* error)
         *error = GcStr(IDS_CS_ERR_NOFOLDER);
         return false;
     }
-    CGcStoreLock lock;
+    CGcStoreLock lock(path);
     if (!lock.Held)
     {
         *error = GcStr(IDS_CS_ERR_LOCK);
         return false;
     }
-    if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
-        return true;
+    // only a file that is still damaged is set aside: one readable again (or written meanwhile by
+    // another copy) stays, and one that cannot be opened now (in use, no access) is refused - the
+    // page's "unreadable" may have been a moment's state (review 457 #6)
+    {
+        std::vector<CSalGitCredRecord> recs;
+        std::wstring why;
+        bool damaged = false;
+        CGcStoreState st = GcStoreReadLocked(path, &recs, &why, &damaged);
+        GcWipeRecords(recs);
+        if (st != gcsUnreadable)
+            return true;
+        if (!damaged)
+        {
+            *error = why;
+            return false;
+        }
+    }
     SYSTEMTIME t;
     GetLocalTime(&t);
     std::wstring aside = path + GcFormat(L".unreadable-%04u%02u%02u-%02u%02u%02u", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
@@ -423,7 +545,7 @@ class CGcCredSession
 {
 public:
     std::string Token; // 64 hex digits
-    HANDLE Job = NULL; // query rights; NULL until the process is in it (not admitted before)
+    HANDLE Job = NULL; // query and terminate rights; NULL until the process is in it (not admitted before)
     bool Background = false, Untrusted = false, StoreMode = false;
     HWND Owner = NULL;
     int TabId = 0;
@@ -438,8 +560,9 @@ public:
     bool AllowedReady = false;
     std::vector<std::string> Allowed; // "scheme://host[:port]" of the run (F4)
     std::vector<std::string> SshHosts;
-    CSalGitCredFields LastGet; // (never a password)
-    bool HaveLastGet = false;
+    // the "get" requests of this run, newest last (never a password): a user name / password
+    // question is about a server only when one of them names it (F6, security round 2 S2-3)
+    std::vector<CSalGitCredFields> Gets;
     std::vector<CGcPending> Pending;
     CGcPrefill Prefill;
     unsigned char MacKey[32] = {0};
@@ -569,12 +692,23 @@ static std::shared_ptr<CGcCredSession> GcAdmit(HANDLE pipe, const std::string& t
     return ok ? s : NULL;
 }
 
-// a Git run of the session's repository (a read: its configuration, its remotes)
+// the system folder: the current folder of a Git run that must read no repository
+static std::wstring GcSystemDir()
+{
+    WCHAR b[MAX_PATH + 1];
+    UINT n = GetSystemDirectoryW(b, _countof(b));
+    return n > 0 && n < _countof(b) ? std::wstring(b, n) : std::wstring();
+}
+
+// a Git run of the session's repository (a read: its configuration, its remotes); outside it, a
+// run in the system folder (never a repository around the program's current folder)
 static CGcResult GcSessionGit(const CGcCredSession& s, const std::vector<std::wstring>& args, bool inRepo)
 {
     CGcRun r;
     r.Args = args;
     r.Dir = inRepo ? s.Dir : std::wstring();
+    if (r.Dir.empty())
+        r.WorkDir = GcSystemDir();
     r.Class = gccRead;
     r.Untrusted = s.Untrusted;
     r.Neutralize = s.Neutralize;
@@ -611,6 +745,15 @@ static void GcSessionAllowed(CGcCredSession& s)
                     if (!l.empty())
                         urls.push_back(l);
             }
+        }
+        // the submodules the repository's own configuration names (review 457 #13: a submodule on
+        // another host could never use the store); the same trust as its remotes
+        CGcResult sm = GcSessionGit(s, {L"config", L"-z", L"--get-regexp", L"^submodule\\..*\\.url$"}, true);
+        for (const std::string& rec : SalGitSplit(sm.Out, '\0'))
+        {
+            size_t nl = rec.find('\n');
+            if (nl != std::string::npos && nl + 1 < rec.size())
+                urls.push_back(rec.substr(nl + 1));
         }
     }
     for (const std::string& a : s.ArgUrls)
@@ -656,12 +799,18 @@ static void GcSessionAllowed(CGcCredSession& s)
     ReleaseSRWLockExclusive(&s.Lock);
 }
 
+std::string GcOwnHelperValue()
+{
+    std::wstring exe = GcAskpassExe();
+    return exe.empty() ? std::string() : SalGitCredHelperValue(GcU8(exe));
+}
+
 // the helpers of Git's setup for 'url' (the Git Client's own left out)
 static std::vector<CSalGitCredHelper> GcSessionHelpers(const CGcCredSession& s, const std::string& url)
 {
     CGcResult c = GcSessionGit(s, {L"config", L"--show-scope", L"--show-origin", L"-z", L"--get-regexp", L"^credential\\."},
                                !s.Dir.empty());
-    std::vector<CSalGitCredHelper> h = SalGitCredHelpersFor(SalGitParseScopedConfigZ(c.Out), url), r;
+    std::vector<CSalGitCredHelper> h = SalGitCredHelpersFor(SalGitParseScopedConfigZ(c.Out), url, GcOwnHelperValue()), r;
     for (const CSalGitCredHelper& x : h)
         if (x.Kind != gchTandem)
             r.push_back(x);
@@ -697,15 +846,34 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
     req->TabId = s->TabId;
     req->StoreMode = s->StoreMode;
     AcquireSRWLockShared(&s->Lock);
-    bool haveGet = s->HaveLastGet;
-    CSalGitCredFields last = s->LastGet;
+    std::vector<CSalGitCredFields> gets = s->Gets;
     std::vector<std::string> allowed = s->Allowed, sshHosts = s->SshHosts;
     ReleaseSRWLockShared(&s->Lock);
+    // F6, security round 2 S2-3: a user name / password question is about a server only when Git
+    // asked the Git Client's helper for that very server in this run (the newest such request);
+    // otherwise its text came from somewhere else (an SSH server's prompt, another helper) and it is
+    // shown as the server's own text - no server named, nothing remembered
+    CSalGitCredFields last;
     if (p.Kind == gapUsername || p.Kind == gapPassword)
     {
-        // F6: the server comes from the request Git sent the Git Client's helper just before
-        req->Protocol = haveGet ? last.Protocol : SalGitParseCredUrl(p.Url).Scheme;
-        req->Host = haveGet ? last.Host : p.Host;
+        CSalGitCredUrl pu = SalGitParseCredUrl(p.Url);
+        bool found = false;
+        for (size_t i = gets.size(); i-- > 0 && !found;)
+            if (pu.Ok && gets[i].Protocol == pu.Scheme && SalGitLower(gets[i].Host) == SalGitLower(p.Host))
+            {
+                last = gets[i];
+                found = true;
+            }
+        if (!found)
+        {
+            p.Kind = gapOther;
+            req->Kind = gapOther;
+        }
+    }
+    if (p.Kind == gapUsername || p.Kind == gapPassword)
+    {
+        req->Protocol = last.Protocol;
+        req->Host = last.Host;
         req->User = p.Kind == gapPassword ? (!p.User.empty() ? p.User : last.User) : std::string();
         req->HostIsRemote = SalGitCredHostAllowed(allowed, req->Protocol, req->Host);
         req->PlainHttp = SalGitCredPlainHttp(req->Protocol, req->Host);
@@ -715,6 +883,10 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
         {
             req->OtherStorage = true;
             req->StorageName = GcStorageName(helpers[0]);
+            // (Git Credential Manager asks in its own window first: this question means it gave
+            // nothing - closed, or none kept; review 457 #15)
+            for (const CSalGitCredHelper& h : helpers)
+                req->ManagerGaveNone = req->ManagerGaveNone || h.Kind == gchManager;
         }
         std::vector<CSalGitCredRecord> recs;
         std::wstring err;
@@ -727,7 +899,7 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
         }
         GcWipeRecords(recs);
     }
-    else
+    else if (p.Kind != gapOther)
     {
         // F5: an SSH question names the run's host, never the prompt's
         std::string host = sshHosts.size() == 1 ? sshHosts[0] : p.Host;
@@ -762,7 +934,7 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
         AcquireSRWLockExclusive(&s->Lock);
         s->Out.Asked = true;
         s->Open.push_back(req);
-        req->AddRef(); // (the session's)
+        req->AddRef();         // (the session's)
         HWND owner = s->Owner; // (GcCredWindowClosing clears it under the lock)
         ReleaseSRWLockExclusive(&s->Lock);
 
@@ -794,7 +966,12 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
     }
     if (answered)
     {
-        resp = "ok=1\nanswer=" + SalGitCredEscape(req->Answer) + "\n";
+        // (one buffer reserved for the whole answer: no copy of the secret is left behind, S2-6)
+        std::string esc = SalGitCredEscape(req->Answer), r2;
+        r2.reserve(esc.size() + 32);
+        r2.append("ok=1\nanswer=").append(esc).append("\n");
+        GcWipe(esc);
+        resp.swap(r2);
         // remember (FR-014): kept as a pending HMAC until Git's store of this run
         if (req->Remember && p.Kind == gapPassword && !req->PlainHttp && !req->OtherStorage)
         {
@@ -808,8 +985,19 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
             }
         }
     }
+    bool cancelled = !answered && wr == WAIT_OBJECT_0 && !req->Abandoned;
+    if (cancelled)
+    {
+        // the user cancelled: the run ends now. Before answering - ssh would otherwise send an empty
+        // password and ask again, up to NumberOfPasswordPrompts times (review 457 #1: the lock-out
+        // 455 guarded against); Git and ssh are in the run's job
+        AcquireSRWLockShared(&GcSrvLock);
+        if (s->Job != NULL)
+            TerminateJobObject(s->Job, 1);
+        ReleaseSRWLockShared(&GcSrvLock);
+    }
     AcquireSRWLockExclusive(&s->Lock);
-    if (!answered && wr == WAIT_OBJECT_0 && !req->Abandoned)
+    if (cancelled)
         s->Out.Cancelled = true;
     for (size_t i = 0; i < s->Open.size(); i++)
         if (s->Open[i] == req)
@@ -841,8 +1029,9 @@ static std::string GcHandleHelper(const std::shared_ptr<CGcCredSession>& s, cons
         GcWipe(last.Password);
         last.HasPassword = false;
         AcquireSRWLockExclusive(&s->Lock);
-        s->LastGet = last;
-        s->HaveLastGet = true;
+        s->Gets.push_back(last);
+        if (s->Gets.size() > 32)
+            s->Gets.erase(s->Gets.begin());
         ReleaseSRWLockExclusive(&s->Lock);
     }
     GcSessionAllowed(*s);
@@ -890,7 +1079,12 @@ static std::string GcHandleHelper(const std::shared_ptr<CGcCredSession>& s, cons
         {
             const CSalGitCredRecord& e = recs[i];
             if (SalGitCredValueOk(e.User) && SalGitCredValueOk(e.Secret))
-                resp += (e.User.empty() ? std::string() : "username=" + e.User + "\n") + "password=" + e.Secret + "\n";
+            {
+                resp.reserve(resp.size() + e.User.size() + e.Secret.size() + 32); // (S2-6: no copy left behind)
+                if (!e.User.empty())
+                    resp.append("username=").append(e.User).append("\n");
+                resp.append("password=").append(e.Secret).append("\n");
+            }
             if (SalGitCredTouchDue(e.LastUsed, GcCredNow()))
             {
                 CSalGitCredRecord key = e;
@@ -901,7 +1095,8 @@ static std::string GcHandleHelper(const std::shared_ptr<CGcCredSession>& s, cons
                     if (j < 0)
                         return false;
                     rs[j].LastUsed = GcCredNow();
-                    return true; }, &err);
+                    return true; },
+                                  &err);
             }
         }
     }
@@ -954,7 +1149,8 @@ static std::string GcHandleHelper(const std::shared_ptr<CGcCredSession>& s, cons
                         rs[j].LastUsed = now;
                         rs[j].Refused = false;
                     }
-                    return true; }, &err);
+                    return true; },
+                                  &err);
             GcWipe(rec.Secret);
             if (pend >= 0 && a != gcaTouch)
             {
@@ -979,7 +1175,8 @@ static std::string GcHandleHelper(const std::shared_ptr<CGcCredSession>& s, cons
                 if (j < 0 || rs[j].Refused)
                     return false;
                 rs[j].Refused = true; // never deleted by a refusal (FR-025)
-                return true; }, &err);
+                return true; },
+                              &err);
             AcquireSRWLockExclusive(&s->Lock);
             s->Out.Refused = true;
             ReleaseSRWLockExclusive(&s->Lock);
@@ -1020,16 +1217,47 @@ static void GcServeClient(HANDLE pipe)
     CloseHandle(pipe);
 }
 
+// a thread of the server holds a reference to the plug-in's module and ends through
+// FreeLibraryAndExitThread: unloading the plug-in never unmaps code a worker still runs (a Git run,
+// the store's lock - security round 2, S2-9)
+static HMODULE GcSrvModuleRef()
+{
+    HMODULE m = NULL;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)&GcSrvModuleRef, &m);
+    return m;
+}
+
+static HANDLE GcSrvStartThread(LPTHREAD_START_ROUTINE fn, void* param)
+{
+    HMODULE m = GcSrvModuleRef();
+    if (m == NULL)
+        return NULL;
+    HANDLE t = CreateThread(NULL, 0, fn, param, 0, NULL);
+    if (t == NULL)
+        FreeLibrary(m);
+    return t;
+}
+
+static void GcSrvEndThread()
+{
+    HMODULE m = NULL;
+    if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCWSTR)&GcSrvModuleRef, &m))
+        FreeLibraryAndExitThread(m, 0);
+}
+
 static DWORD WINAPI GcSrvWorker(void* param)
 {
     GcServeClient((HANDLE)param);
     GcSrvWorkers--;
+    GcSrvEndThread();
     return 0;
 }
 
-static DWORD WINAPI GcSrvAccept(void*)
+// 'param': the first instance of the pipe, made by GcCredServerEnsure
+static DWORD WINAPI GcSrvAccept(void* param)
 {
-    HANDLE cur = GcPipeInstance(true);
+    HANDLE cur = (HANDLE)param;
     HANDLE ev = CreateEventW(NULL, TRUE, FALSE, NULL);
     while (cur != INVALID_HANDLE_VALUE && ev != NULL)
     {
@@ -1056,7 +1284,7 @@ static DWORD WINAPI GcSrvAccept(void*)
         if (connected)
         {
             GcSrvWorkers++;
-            HANDLE t = CreateThread(NULL, 0, GcSrvWorker, cur, 0, NULL);
+            HANDLE t = GcSrvStartThread(GcSrvWorker, cur);
             if (t != NULL)
                 CloseHandle(t);
             else
@@ -1075,6 +1303,7 @@ static DWORD WINAPI GcSrvAccept(void*)
         CloseHandle(cur);
     if (ev != NULL)
         CloseHandle(ev);
+    GcSrvEndThread();
     return 0;
 }
 
@@ -1094,10 +1323,19 @@ static bool GcCredServerEnsure()
             GcPipeNameU8 = "\\\\.\\pipe\\TandemGitClient-" + std::to_string(GetCurrentProcessId()) + "-" + SalGitHex(rnd, 16) + suffix;
             if (SalGitPipeProcessId(GcPipeNameU8) == GetCurrentProcessId())
             {
-                GcSrvStopEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
-                // the first instance is made here: a name another process holds fails now, not later
-                if (GcSrvStopEvent != NULL)
-                    GcSrvThread = CreateThread(NULL, 0, GcSrvAccept, NULL, 0, NULL);
+                if (GcSrvStopEvent == NULL)
+                    GcSrvStopEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+                else
+                    ResetEvent(GcSrvStopEvent);
+                // the first instance is made here: a name another process holds, or no pipe at all,
+                // fails now - never a run with a channel and no server (security round 2, S2-9)
+                HANDLE first = GcSrvStopEvent != NULL ? GcPipeInstance(true) : INVALID_HANDLE_VALUE;
+                if (first != INVALID_HANDLE_VALUE)
+                {
+                    GcSrvThread = GcSrvStartThread(GcSrvAccept, first);
+                    if (GcSrvThread == NULL)
+                        CloseHandle(first);
+                }
             }
         }
         ok = GcSrvThread != NULL;
@@ -1105,6 +1343,11 @@ static bool GcCredServerEnsure()
     }
     ReleaseSRWLockExclusive(&GcSrvLock);
     return ok;
+}
+
+bool GcCredCanAsk()
+{
+    return !GcAskpassExe().empty() && GcCredServerEnsure();
 }
 
 void GcCredServerStop()
@@ -1211,7 +1454,9 @@ std::shared_ptr<CGcCredSession> GcCredBegin(const CGcRun& run)
     s->Owner = run.Background ? NULL : run.SignInOwner;
     s->TabId = run.TabId;
     s->TabTitle = run.TabTitle;
-    s->Dir = run.Dir;
+    // a clone runs in the target's parent folder, which is no repository of the run: its remotes
+    // and helpers are not read there (review 457 #8, the case 455 removed from GcRun)
+    s->Dir = run.Args[0] == L"clone" ? std::wstring() : run.Dir;
     s->SafeDir = run.SafeDirectory;
     s->Neutralize = run.Neutralize;
     for (const auto& kv : run.Env)
@@ -1263,7 +1508,8 @@ void GcCredAttach(const std::shared_ptr<CGcCredSession>& s, HANDLE job)
     if (!s || job == NULL)
         return;
     HANDLE dup = NULL;
-    if (!DuplicateHandle(GetCurrentProcess(), job, GetCurrentProcess(), &dup, JOB_OBJECT_QUERY, FALSE, 0))
+    // (query: admission; terminate: a cancelled question ends the run at once)
+    if (!DuplicateHandle(GetCurrentProcess(), job, GetCurrentProcess(), &dup, JOB_OBJECT_QUERY | JOB_OBJECT_TERMINATE, FALSE, 0))
         return; // (never admitted: fail closed)
     AcquireSRWLockExclusive(&GcSrvLock);
     s->Job = dup;

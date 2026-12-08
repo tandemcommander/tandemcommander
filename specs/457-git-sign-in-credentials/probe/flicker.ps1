@@ -5,6 +5,17 @@
   and the window's controls are sampled. Runs only through tools\run_on_hidden_desktop.ps1.
 #>
 param([Parameter(Mandatory = $true)][string]$Exe, [string]$ShotDir, [int]$Seconds = 8)
+
+# SHA-256 of a file (no Get-FileHash: Windows PowerShell started from PowerShell 7 may not load
+# its utility module - the 457 re-run after the review fixes)
+function Get-Sha256([string]$Path) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { $b = [System.IO.File]::ReadAllBytes($Path); return [System.BitConverter]::ToString($sha.ComputeHash($b)) } finally { $sha.Dispose() }
+}
+# (the registry restore of fix_probe_lib.ps1 calls Get-FileHash: a stand-in when it is missing)
+if (-not (Get-Command Get-FileHash -ErrorAction SilentlyContinue)) {
+    function global:Get-FileHash([string]$LiteralPath) { [pscustomobject]@{ Hash = (Get-Sha256 $LiteralPath) } }
+}
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
 if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
@@ -136,6 +147,9 @@ try {
     Start-Sleep -Milliseconds 800
     [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
     [void](Wait-Until { -not (Test-Alive $id) } 15)
+    # (a program that does not end - a debug assertion, a run-time check - is a failure, not only a line)
+    if (Test-Alive $id) { Out ('EXIT FAIL - STILL RUNNING: ' + ((@(Get-Tops $id | ForEach-Object { WinDesc $_ })) -join ' || ')) }
+    else { Out 'exit: the program ended' }
 }
 catch { Out ("PROBE ERROR: " + $_.Exception.Message + ' @ ' + $_.InvocationInfo.PositionMessage) }
 finally {

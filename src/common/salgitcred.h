@@ -9,7 +9,8 @@
 // framing and the store's decisions. Header-only: the gitclient plug-in, its askpass program and
 // saltests compile the same code. Contracts: specs/457-git-sign-in-credentials/contracts/.
 //
-// Secrets pass through some of these functions as std::string; wiping them is the caller's job.
+// Secrets pass through some of these functions as std::string; wiping them is the caller's job,
+// except for the copies these functions make themselves (SalGitWipe, security round 2, S2-6).
 
 #pragma once
 
@@ -26,12 +27,36 @@
 // internal lines (FR-001)
 //
 
-// the names of the plug-in's own programs and variables that a user must never read
+// overwrites a string's bytes (a secret, or a copy of one) before it is released; a volatile write
+// the optimizer keeps (the plug-in's GcWipe uses SecureZeroMemory, this header stays portable)
+inline void SalGitWipe(std::string& s)
+{
+    if (!s.empty())
+    {
+        volatile char* p = &s[0];
+        for (size_t i = 0; i < s.size(); i++)
+            p[i] = 0;
+    }
+    s.clear();
+}
+
+// a message of Git or ssh about the plug-in's own programs and variables, which a user must never
+// read: the askpass program failing to start or answer, its variable, the stand-in name of a run
+// without it. Only those shapes: a file of the repository that merely has such a name (a conflict
+// list, "would be overwritten" - review 457 #5: Tandem Commander's own sources) stays
 inline bool SalGitIsInternalLine(const std::string& line)
 {
     std::string l = SalGitLower(line);
-    return l.find("tcgitaskpass") != std::string::npos || l.find("tandemgitclient-no-ssh-prompts") != std::string::npos ||
-           l.find("tc_gitclient_askpass") != std::string::npos;
+    if (l.find("tandemgitclient-no-ssh-prompts") != std::string::npos || l.find("tc_gitclient_askpass") != std::string::npos)
+        return true;
+    if (l.find("tcgitaskpass.exe") == std::string::npos)
+        return false;
+    static const char* shapes[] = {"cannot spawn", "cannot run", "unable to read askpass response", "ssh_askpass", "unable to start",
+                                   "credential helper", "exec(", "failed to execute", "could not execute"};
+    for (const char* s : shapes)
+        if (l.find(s) != std::string::npos)
+            return true;
+    return false;
 }
 
 // 'text' without the lines SalGitIsInternalLine names; the other lines keep their ends (LF, CRLF,
@@ -70,9 +95,14 @@ struct CSalGitCredUrl
 };
 
 // "scheme://[user[:password]@]host[:port][/path]"; the password is dropped
+// (security round 2, S2-1: a URL with a C0 control character or DEL is no URL - a line break in a
+// remote's URL would put a second "host=" into a request to Git's helpers)
 inline CSalGitCredUrl SalGitParseCredUrl(const std::string& url)
 {
     CSalGitCredUrl u;
+    for (char c : url)
+        if ((unsigned char)c < 0x20 || (unsigned char)c == 0x7f)
+            return u;
     size_t s = url.find("://");
     if (s == std::string::npos || s == 0)
         return u;
@@ -167,6 +197,7 @@ enum CSalGitAuthKind
     gafSshHostChanged, // a changed SSH host key
     gafSshKeyRefused,  // the server refused the SSH key
     gafSshPassphrase,  // the key's passphrase could not be asked
+    gafSshPassword,    // the SSH server refused the password (no key method offered or left)
 };
 
 struct CSalGitAuthFailure
@@ -191,19 +222,55 @@ inline std::string SalGitQuotedAfter(const std::string& text, const std::string&
     return text.substr(q + 1, e - q - 1);
 }
 
-inline CSalGitAuthFailure SalGitAuthFailure(const std::string& err)
+// the lines of Git's error output that are messages of Git, the server or ssh: a line that starts
+// with white space is a list Git prints (the files of a conflict, of "would be overwritten") and
+// never decides a sign-in failure (review 457 #4: a file "invalid credentials.md")
+inline std::string SalGitAuthMessageLines(const std::string& err)
+{
+    std::string r;
+    size_t p = 0;
+    while (p < err.size())
+    {
+        size_t e = err.find('\n', p);
+        size_t end = e == std::string::npos ? err.size() : e;
+        if (end > p && err[p] != ' ' && err[p] != '\t')
+            r.append(err, p, end - p).append(1, '\n');
+        p = end + 1;
+    }
+    return r;
+}
+
+// 'errIn': the run's error output. The caller asks only for a run that reached a remote (fetch,
+// pull, push, clone, ls-remote, ...): a local command's text never names a sign-in failure
+inline CSalGitAuthFailure SalGitAuthFailure(const std::string& errIn)
 {
     CSalGitAuthFailure r;
+    std::string err = SalGitAuthMessageLines(errIn);
     std::string l = SalGitLower(err);
-    auto has = [&l](const char* s) { return l.find(s) != std::string::npos; };
+    auto has = [&l](const char* s)
+    { return l.find(s) != std::string::npos; };
     std::string url;
+    // ssh: "Permission denied (<methods>)." - with "publickey" among them the key was refused,
+    // else the password (or keyboard-interactive) was
+    std::string methods;
+    {
+        size_t pd = l.find("permission denied (");
+        if (pd != std::string::npos)
+        {
+            size_t close = l.find(')', pd);
+            size_t eol = l.find('\n', pd);
+            if (close != std::string::npos && (eol == std::string::npos || close < eol))
+                methods = l.substr(pd + 19, close - pd - 19);
+        }
+    }
     if (has("remote host identification has changed") || (has("host key for") && has("has changed")))
         r.Kind = gafSshHostChanged;
     else if (has("host key verification failed"))
         r.Kind = gafSshHostKey;
-    else if (has("permission denied (publickey") || has("permission denied (keyboard-interactive") ||
-             has("permission denied (password,publickey"))
+    else if (!methods.empty() && methods.find("publickey") != std::string::npos)
         r.Kind = gafSshKeyRefused;
+    else if (!methods.empty() && (methods.find("password") != std::string::npos || methods.find("keyboard-interactive") != std::string::npos))
+        r.Kind = gafSshPassword;
     else if ((has("load key") && has("passphrase")) || has("read_passphrase: can't open") || has("incorrect passphrase"))
         r.Kind = gafSshPassphrase;
     else if (has("could not read username for") || has("could not read password for"))
@@ -216,9 +283,13 @@ inline CSalGitAuthFailure SalGitAuthFailure(const std::string& err)
         r.Kind = gafRefused;
         url = SalGitQuotedAfter(err, l, "authentication failed for");
     }
+    // (a 403 that says the account lacks the right - GitHub's "Permission to x denied to y" - is not
+    // a refused password: the password was accepted, review 457 #4; "bad / invalid credentials" is
+    // no message of Git or of the common servers, a hook's text could say it)
     else if (has("http basic: access denied") || has("invalid username or password") || has("returned error: 401") ||
-             has("returned error: 403") || has("support for password authentication was removed") ||
-             has("bad credentials") || has("invalid credentials") || has("incorrect username or password"))
+             (has("returned error: 403") && !(has("permission to ") && has(" denied to "))) ||
+             has("support for password authentication was removed") || has("incorrect username or password") ||
+             has("invalid username or token"))
         r.Kind = gafRefused;
     else if (has("terminal prompts disabled"))
         r.Kind = gafMissing;
@@ -250,7 +321,7 @@ inline CSalGitAuthFailure SalGitAuthFailure(const std::string& err)
             return err.substr(s, e - s);
         };
         std::string h;
-        if (r.Kind == gafSshKeyRefused)
+        if (r.Kind == gafSshKeyRefused || r.Kind == gafSshPassword)
         {
             size_t p = l.find(": permission denied (");
             if (p != std::string::npos)
@@ -492,10 +563,13 @@ inline std::string SalGitHelperFirstWord(const std::string& v, size_t* end)
     return w;
 }
 
-inline CSalGitHelperKind SalGitCredHelperKind(const std::string& value, std::string* storeFile = nullptr)
+// 'ownValue': SalGitCredHelperValue of the plug-in's helper program ("" = not known); only that exact
+// value is the Git Client's own helper - a value that merely names the program is another program
+// (security round 2, S2-5: "!curl ... # tcgitaskpass" is not ours)
+inline CSalGitHelperKind SalGitCredHelperKind(const std::string& value, std::string* storeFile = nullptr,
+                                              const std::string& ownValue = std::string())
 {
-    std::string lv = SalGitLower(value);
-    if (lv.find("tcgitaskpass") != std::string::npos)
+    if (!ownValue.empty() && value == ownValue)
         return gchTandem;
     std::string v = value;
     if (!v.empty() && v[0] == '!')
@@ -539,7 +613,8 @@ inline CSalGitHelperKind SalGitCredHelperKind(const std::string& value, std::str
 
 // the helpers Git asks for 'url', in its order: credential.helper and every matching
 // credential.<pattern>.helper as read; an empty value forgets what came before
-inline std::vector<CSalGitCredHelper> SalGitCredHelpersFor(const std::vector<CSalGitScopedConfig>& records, const std::string& url)
+inline std::vector<CSalGitCredHelper> SalGitCredHelpersFor(const std::vector<CSalGitScopedConfig>& records, const std::string& url,
+                                                           const std::string& ownValue = std::string())
 {
     std::vector<CSalGitCredHelper> r;
     for (const CSalGitScopedConfig& e : records)
@@ -563,7 +638,7 @@ inline std::vector<CSalGitCredHelper> SalGitCredHelpersFor(const std::vector<CSa
         }
         CSalGitCredHelper h;
         h.Value = e.Value;
-        h.Kind = SalGitCredHelperKind(e.Value, &h.File);
+        h.Kind = SalGitCredHelperKind(e.Value, &h.File, ownValue);
         h.Scope = e.Scope;
         h.Origin = e.Origin;
         h.Url = pattern;
@@ -613,50 +688,84 @@ inline bool SalGitCredValueOk(const std::string& v)
 }
 
 // Git's request lines (strict, F3): lines end at LF only; up to an empty line or the end; a line
-// without '=', a value with a control character, a second protocol / host / path / username /
-// password, a "url=" line, an empty host or a protocol other than http / https refuse the whole
-// request (FALSE); unknown keys (capability[], wwwauth[], state[] ...) are skipped
+// without '=', a key or a used value with a control character, a second protocol / host / path /
+// username / password, a "url=" line, an empty host or a protocol other than http / https refuse
+// the whole request (FALSE); unknown keys (capability[], wwwauth[], state[] ...) are skipped
+// whatever their value holds (security round 2: a server's wwwauth[] header may hold a tab). The
+// copies of a line are wiped (S2-6: a line may be the password's)
 inline bool SalGitCredParseFields(const std::string& text, CSalGitCredFields* f)
 {
     *f = CSalGitCredFields();
     bool seen[5] = {false, false, false, false, false};
     size_t p = 0;
-    while (p < text.size())
+    std::string k, v;
+    bool ok = true;
+    while (p < text.size() && ok)
     {
         size_t e = text.find('\n', p);
-        std::string line = text.substr(p, e == std::string::npos ? std::string::npos : e - p);
+        size_t end = e == std::string::npos ? text.size() : e;
+        size_t start = p;
         p = e == std::string::npos ? text.size() : e + 1;
-        if (line.empty())
+        if (end == start)
             break;
-        size_t eq = line.find('=');
-        if (eq == std::string::npos || eq == 0)
-            return false;
-        std::string k = line.substr(0, eq), v = line.substr(eq + 1);
-        if (!SalGitCredValueOk(k) || !SalGitCredValueOk(v))
-            return false;
+        size_t eq = text.find('=', start);
+        if (eq == std::string::npos || eq >= end || eq == start)
+        {
+            ok = false;
+            break;
+        }
+        k.assign(text, start, eq - start);
+        SalGitWipe(v);
+        v.assign(text, eq + 1, end - eq - 1);
+        if (!SalGitCredValueOk(k))
+        {
+            ok = false;
+            break;
+        }
         static const char* keys[5] = {"protocol", "host", "path", "username", "password"};
         int idx = -1;
         for (int i = 0; i < 5; i++)
             if (k == keys[i])
                 idx = i;
         if (k == "url")
-            return false; // (Git expands it into the fields; a helper never needs it)
+        {
+            ok = false; // (Git expands it into the fields; a helper never needs it)
+            break;
+        }
         if (idx < 0)
             continue;
-        if (seen[idx])
-            return false;
+        if (seen[idx] || !SalGitCredValueOk(v))
+        {
+            ok = false;
+            break;
+        }
         seen[idx] = true;
         switch (idx)
         {
-        case 0: f->Protocol = SalGitLower(v); break;
-        case 1: f->Host = SalGitLower(v); break;
-        case 2: f->Path = v; break;
-        case 3: f->User = v; break;
-        case 4: f->Password = v, f->HasPassword = true; break;
+        case 0:
+            f->Protocol = SalGitLower(v);
+            break;
+        case 1:
+            f->Host = SalGitLower(v);
+            break;
+        case 2:
+            f->Path = v;
+            break;
+        case 3:
+            f->User = v;
+            break;
+        case 4:
+            f->Password = v, f->HasPassword = true;
+            break;
         }
     }
-    if (f->Host.empty() || (f->Protocol != "https" && f->Protocol != "http"))
+    SalGitWipe(v);
+    if (!ok || f->Host.empty() || (f->Protocol != "https" && f->Protocol != "http"))
+    {
+        SalGitWipe(f->Password);
+        f->HasPassword = false;
         return false;
+    }
     return true;
 }
 
@@ -671,17 +780,21 @@ inline bool SalGitCredFieldsOk(const CSalGitCredFields& f, bool withPassword)
     return !withPassword || (!f.Password.empty() && SalGitCredValueOk(f.Password));
 }
 
-// (the caller checks SalGitCredFieldsOk first)
+// (the caller checks SalGitCredFieldsOk first); built in one buffer reserved for the whole text:
+// no copy of the password is left in released memory (S2-6)
 inline std::string SalGitCredBuildFields(const CSalGitCredFields& f, bool withPassword)
 {
-    std::string r = "protocol=" + f.Protocol + "\nhost=" + f.Host + "\n";
+    std::string r;
+    r.reserve(64 + f.Protocol.size() + f.Host.size() + f.Path.size() + f.User.size() + f.Password.size());
+    r.append("protocol=").append(f.Protocol).append("\nhost=").append(f.Host).append("\n");
     if (!f.Path.empty())
-        r += "path=" + f.Path + "\n";
+        r.append("path=").append(f.Path).append("\n");
     if (!f.User.empty())
-        r += "username=" + f.User + "\n";
+        r.append("username=").append(f.User).append("\n");
     if (withPassword)
-        r += "password=" + f.Password + "\n";
-    return r + "\n";
+        r.append("password=").append(f.Password).append("\n");
+    r.append("\n");
+    return r;
 }
 
 //*****************************************************************************
@@ -694,9 +807,11 @@ inline std::string SalGitCredBuildFields(const CSalGitCredFields& f, bool withPa
 inline std::string SalGitFrame(const std::string& payload)
 {
     uint32_t n = (uint32_t)payload.size();
-    std::string r(4, '\0');
-    r[0] = (char)(n & 0xff), r[1] = (char)((n >> 8) & 0xff), r[2] = (char)((n >> 16) & 0xff), r[3] = (char)((n >> 24) & 0xff);
-    return r + payload;
+    std::string r;
+    r.reserve(4 + payload.size()); // (one buffer: the payload may hold a secret, S2-6)
+    r.append(1, (char)(n & 0xff)).append(1, (char)((n >> 8) & 0xff)).append(1, (char)((n >> 16) & 0xff)).append(1, (char)((n >> 24) & 0xff));
+    r.append(payload);
+    return r;
 }
 
 // the length of a frame from its 4 bytes; FALSE above SALGIT_CHANNEL_MAX
@@ -750,7 +865,7 @@ inline bool SalGitTokenEqual(const std::string& a, const std::string& b)
         return false;
     unsigned char d = 0;
     for (size_t i = 0; i < a.size(); i++)
-        d |= (unsigned char)(a[i] ^ b[i]);
+        d |= (unsigned char)((unsigned char)a[i] ^ (unsigned char)b[i]); // (a char above 0x7f is negative: /RTCc)
     return d == 0;
 }
 
@@ -830,11 +945,15 @@ struct CSalGitCredRecord
     std::string Protocol, Host, Path, User, Secret;
     unsigned long long Created = 0, LastUsed = 0; // FILETIME as 64 bits
     bool Refused = false;
+    // lines of keys a later version wrote ("key=escaped value"), written back as they were: an
+    // older copy that rewrites the file keeps them (review 457 #9); may hold secrets (wiped)
+    std::vector<std::string> Extra;
 };
 
 inline std::string SalGitCredEscape(const std::string& s)
 {
     std::string r;
+    r.reserve(s.size() + 16); // (one buffer: a secret is never copied by a growing string, S2-6)
     for (char c : s)
     {
         if (c == '%')
@@ -853,7 +972,8 @@ inline std::string SalGitCredEscape(const std::string& s)
 
 inline bool SalGitCredUnescape(const std::string& s, std::string* out)
 {
-    out->clear();
+    SalGitWipe(*out);
+    out->reserve(s.size());
     for (size_t i = 0; i < s.size(); i++)
     {
         if (s[i] != '%')
@@ -863,14 +983,14 @@ inline bool SalGitCredUnescape(const std::string& s, std::string* out)
         }
         if (i + 2 >= s.size())
             return false;
-        std::string h = s.substr(i + 1, 2);
-        if (h == "25")
+        char h1 = s[i + 1], h2 = s[i + 2];
+        if (h1 == '2' && h2 == '5')
             *out += '%';
-        else if (h == "0D")
+        else if (h1 == '0' && h2 == 'D')
             *out += '\r';
-        else if (h == "0A")
+        else if (h1 == '0' && h2 == 'A')
             *out += '\n';
-        else if (h == "00")
+        else if (h1 == '0' && h2 == '0')
             *out += '\0';
         else
             return false;
@@ -890,29 +1010,63 @@ inline bool SalGitCredRecordOk(const CSalGitCredRecord& r)
     return true;
 }
 
+// one buffer reserved for the whole text, the escaped secrets wiped after use (S2-6)
 inline std::string SalGitCredSerialize(const std::vector<CSalGitCredRecord>& recs)
 {
-    std::string r = "version=1\n";
+    size_t need = 16;
     for (const CSalGitCredRecord& e : recs)
     {
-        r += "\nprotocol=" + SalGitCredEscape(e.Protocol) + "\nhost=" + SalGitCredEscape(e.Host) + "\n";
-        if (!e.Path.empty())
-            r += "path=" + SalGitCredEscape(e.Path) + "\n";
-        r += "username=" + SalGitCredEscape(e.User) + "\nsecret=" + SalGitCredEscape(e.Secret) + "\ncreated=" +
-             std::to_string(e.Created) + "\nlastused=" + std::to_string(e.LastUsed) + "\nrefused=" + (e.Refused ? "1" : "0") + "\n";
+        need += 128 + 3 * (e.Protocol.size() + e.Host.size() + e.Path.size() + e.User.size() + e.Secret.size());
+        for (const std::string& x : e.Extra)
+            need += x.size() + 1;
     }
+    std::string r, t;
+    r.reserve(need);
+    r.append("version=1\n");
+    auto field = [&](const char* key, const std::string& v)
+    {
+        SalGitWipe(t);
+        t = SalGitCredEscape(v);
+        r.append(key).append("=").append(t).append("\n");
+    };
+    for (const CSalGitCredRecord& e : recs)
+    {
+        r.append("\n");
+        field("protocol", e.Protocol);
+        field("host", e.Host);
+        if (!e.Path.empty())
+            field("path", e.Path);
+        field("username", e.User);
+        field("secret", e.Secret);
+        r.append("created=").append(std::to_string(e.Created)).append("\nlastused=").append(std::to_string(e.LastUsed));
+        r.append("\nrefused=").append(e.Refused ? "1" : "0").append("\n");
+        for (const std::string& x : e.Extra)
+            r.append(x).append("\n");
+    }
+    SalGitWipe(t);
     return r;
 }
 
 // FALSE for anything that is not this format (the caller keeps the file and reports it)
+// the strings of a record that may hold a secret, wiped
+inline void SalGitCredWipeRecord(CSalGitCredRecord& r)
+{
+    SalGitWipe(r.Secret);
+    for (std::string& x : r.Extra)
+        SalGitWipe(x);
+    r.Extra.clear();
+}
+
+// FALSE for anything that is not this format (the caller keeps the file and reports it). Read in
+// place, line by line: the only copies are wiped (S2-6 - the text is the whole decrypted store)
 inline bool SalGitCredParse(const std::string& text, std::vector<CSalGitCredRecord>* recs)
 {
     recs->clear();
-    std::vector<std::string> lines = SalGitSplit(text, '\n');
-    if (lines.empty() || lines[0] != "version=1")
+    if (text.compare(0, 10, "version=1\n") != 0 && text != "version=1")
         return false;
     CSalGitCredRecord cur;
     bool open = false;
+    std::string k, v, raw;
     auto close = [&]() -> bool
     {
         if (!open)
@@ -920,25 +1074,39 @@ inline bool SalGitCredParse(const std::string& text, std::vector<CSalGitCredReco
         if (!SalGitCredRecordOk(cur))
             return false;
         recs->push_back(cur);
+        SalGitCredWipeRecord(cur);
         cur = CSalGitCredRecord();
         open = false;
         return true;
     };
-    for (size_t i = 1; i < lines.size(); i++)
+    bool ok = true;
+    size_t p = text.find('\n');
+    p = p == std::string::npos ? text.size() : p + 1;
+    while (p < text.size() && ok)
     {
-        const std::string& l = lines[i];
-        if (l.empty())
+        size_t e = text.find('\n', p);
+        size_t end = e == std::string::npos ? text.size() : e;
+        size_t start = p;
+        p = end + 1;
+        if (end == start)
         {
-            if (!close())
-                return false;
+            ok = close();
             continue;
         }
-        size_t eq = l.find('=');
-        if (eq == std::string::npos)
-            return false;
-        std::string k = l.substr(0, eq), v;
-        if (!SalGitCredUnescape(l.substr(eq + 1), &v))
-            return false;
+        size_t eq = text.find('=', start);
+        if (eq == std::string::npos || eq >= end)
+        {
+            ok = false;
+            break;
+        }
+        k.assign(text, start, eq - start);
+        SalGitWipe(raw);
+        raw.assign(text, eq + 1, end - eq - 1);
+        if (!SalGitCredUnescape(raw, &v))
+        {
+            ok = false;
+            break;
+        }
         open = true;
         if (k == "protocol")
             cur.Protocol = v;
@@ -953,18 +1121,34 @@ inline bool SalGitCredParse(const std::string& text, std::vector<CSalGitCredReco
         else if (k == "created" || k == "lastused")
         {
             if (v.empty() || v.find_first_not_of("0123456789") != std::string::npos || v.size() > 20)
-                return false;
-            (k == "created" ? cur.Created : cur.LastUsed) = strtoull(v.c_str(), nullptr, 10);
+                ok = false;
+            else
+                (k == "created" ? cur.Created : cur.LastUsed) = strtoull(v.c_str(), nullptr, 10);
         }
         else if (k == "refused")
         {
             if (v != "0" && v != "1")
-                return false;
-            cur.Refused = v == "1";
+                ok = false;
+            else
+                cur.Refused = v == "1";
         }
-        // (an unknown key of a later version is skipped)
+        else if (!k.empty() && SalGitCredValueOk(k))
+            cur.Extra.push_back(text.substr(start, end - start)); // (a key of a later version: kept as it was)
+        else
+            ok = false;
     }
-    return close();
+    SalGitWipe(v);
+    SalGitWipe(raw);
+    if (ok)
+        ok = close();
+    SalGitCredWipeRecord(cur);
+    if (!ok)
+    {
+        for (CSalGitCredRecord& r : *recs)
+            SalGitCredWipeRecord(r);
+        recs->clear();
+    }
+    return ok;
 }
 
 // the entry for a request: the same protocol, host (case-insensitive), path and user; an entry
@@ -1027,7 +1211,8 @@ inline CSalGitCredAction SalGitCredDecide(CSalGitCredOp op, bool storeMode, bool
         if (background)
             return hasEntry && same && !refused ? gcaTouch : gcaNone;
         if (storeMode || pending)
-            return !hasEntry ? gcaAdd : same && !refused ? gcaTouch : gcaReplace;
+            return !hasEntry ? gcaAdd : same && !refused ? gcaTouch
+                                                         : gcaReplace;
         return hasEntry && same && !refused ? gcaTouch : gcaNone;
     }
     return gcaNone;
@@ -1044,7 +1229,17 @@ inline bool SalGitCredPlainHttp(const std::string& protocol, const std::string& 
     size_t colon = h.rfind(':');
     if (colon != std::string::npos)
         h = h.substr(0, colon);
-    return !(h == "localhost" || h.compare(0, 4, "127.") == 0);
+    if (h == "localhost")
+        return false;
+    // 127.d.d.d only, every part a number up to 255 (security round 2, S2-4: "127.attacker.example"
+    // and "127.0.0.1.nip.io" are names of other computers)
+    std::vector<std::string> parts = SalGitSplit(h, '.');
+    if (parts.size() != 4 || parts[0] != "127")
+        return true;
+    for (const std::string& x : parts)
+        if (x.empty() || x.size() > 3 || x.find_first_not_of("0123456789") != std::string::npos || std::stoi(x) > 255)
+            return true;
+    return false;
 }
 
 // the run's own hosts (F4): 'host' (with a port that is not the default) is one of them
