@@ -261,6 +261,86 @@ namespace
         return 0;
     }
 
+    // the id of the process that started 'h' (ntdll's NtQueryInformationProcess, ProcessBasicInformation:
+    // InheritedFromUniqueProcessId); 0 when unknown (as gccred.cpp's GcParentPid)
+    DWORD ParentPid(HANDLE h)
+    {
+        typedef LONG(NTAPI * FQuery)(HANDLE, int, PVOID, ULONG, PULONG);
+        FQuery q = (FQuery)(void*)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationProcess");
+        struct
+        {
+            LONG_PTR ExitStatus;
+            PVOID PebBaseAddress;
+            ULONG_PTR AffinityMask;
+            LONG_PTR BasePriority;
+            ULONG_PTR UniqueProcessId;
+            ULONG_PTR InheritedFromUniqueProcessId;
+        } pbi;
+        ULONG len = 0;
+        if (q == nullptr || q(h, 0 /* ProcessBasicInformation */, &pbi, sizeof(pbi), &len) != 0)
+            return 0;
+        return (DWORD)pbi.InheritedFromUniqueProcessId;
+    }
+
+    unsigned long long CreatedAt(HANDLE h)
+    {
+        FILETIME c, e, k, u;
+        if (!GetProcessTimes(h, &c, &e, &k, &u))
+            return 0;
+        return ((unsigned long long)c.dwHighDateTime << 32) | c.dwLowDateTime;
+    }
+
+    // the file name of a process's executable ("ssh.exe"); "" when unknown
+    std::string ImageName(HANDLE h)
+    {
+        std::vector<WCHAR> b(32768);
+        DWORD n = (DWORD)b.size();
+        if (!QueryFullProcessImageNameW(h, 0, b.data(), &n))
+            return std::string();
+        std::wstring p(b.data(), n);
+        size_t slash = p.find_last_of(L"\\/");
+        return ToU8((slash == std::wstring::npos ? p : p.substr(slash + 1)).c_str());
+    }
+
+    // 458 review round 5 (V4-4): ends the ssh that asked this question - this process's verified parents
+    // (SalGitSshAncestorsToEnd, the rules of gccred.cpp's GcEndAskingSsh: each opened with terminate and
+    // query rights, in a job, not created after its child, named ssh.exe; the walk stops at the first other
+    // process - Git is never ended); the outermost ssh first (a fork ended first would let its parent read
+    // the empty answer and send it). The count ended
+    size_t EndAskingSsh()
+    {
+        std::vector<CSalGitAncestor> chain;
+        std::vector<HANDLE> handles; // (held: an id is never reused while its process is open)
+        DWORD pid = ParentPid(GetCurrentProcess());
+        for (int depth = 0; depth < 4 && pid != 0; depth++)
+        {
+            CSalGitAncestor a;
+            a.Pid = pid;
+            HANDLE h = OpenProcess(PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, pid);
+            if (h != nullptr)
+            {
+                BOOL in = FALSE;
+                a.Opened = true;
+                a.InJob = IsProcessInJob(h, nullptr, &in) && in;
+                a.Created = CreatedAt(h);
+                a.Image = ImageName(h);
+            }
+            chain.push_back(a);
+            handles.push_back(h);
+            if (h == nullptr || SalGitLower(a.Image) != "ssh.exe")
+                break;
+            pid = ParentPid(h);
+        }
+        size_t n = SalGitSshAncestorsToEnd(chain, CreatedAt(GetCurrentProcess()), 0);
+        for (size_t i = n; i-- > 0;)
+            if (TerminateProcess(handles[i], 1))
+                WaitForSingleObject(handles[i], 2000);
+        for (HANDLE h : handles)
+            if (h != nullptr)
+                CloseHandle(h);
+        return n;
+    }
+
     int RunAskpass(const std::string& pipe, const std::string& token, const std::string& prompt)
     {
         HANDLE t = CreateThread(nullptr, 0, HiddenThread, nullptr, 0, nullptr);
@@ -272,7 +352,8 @@ namespace
         bool asked = Ask(pipe, req, &resp);
         Wipe(req);
         int code = 1;
-        if (asked && SalGitMsgValue(resp, "ok") == "1")
+        bool refused = asked && SalGitMsgValue(resp, "ok") != "1"; // (the Git Client's refusal: it ended what it had to)
+        if (asked && !refused)
         {
             bool found = false;
             std::string esc = SalGitMsgValue(resp, "answer", &found), answer;
@@ -286,6 +367,15 @@ namespace
             Wipe(answer);
         }
         Wipe(resp);
+        // 458 review round 5 (V4-4): the channel could not be reached (or its answer not used) - ssh would
+        // read the exit as an empty answer and send an empty password: the asking ssh is ended first
+        if (code != 0 && !refused)
+        {
+            WCHAR hint[2];
+            bool sshHint = GetEnvironmentVariableW(L"SSH_ASKPASS_PROMPT", hint, _countof(hint)) > 0;
+            if (SalGitAskpassEndsSshUnreached(SalGitParsePrompt(prompt).Kind, sshHint))
+                EndAskingSsh();
+        }
         return code;
     }
 

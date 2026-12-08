@@ -114,6 +114,18 @@ struct CSalGitTrustFinding
     std::string Key;   // config key, "hook:<name>", or a scan marker "scan:<what>" (455)
     std::string Value; // config value; a hook: "<size>:<last-write time hex>" (455); a marker: the path
     std::string Where; // 455: "" = the repository itself, else the submodule's path (Git form)
+    // 458 review round 5 (round 4's leftover): a finding's value - shown in the trust question - may be an
+    // inline helper that holds a password, its key a token in an address: wiped when the finding goes (every
+    // copy - with this destructor a finding is copied, never moved; a volatile write the optimizer keeps)
+    ~CSalGitTrustFinding()
+    {
+        for (std::string* s : {&Value, &Key})
+        {
+            volatile char* p = s->empty() ? nullptr : &(*s)[0];
+            for (size_t i = 0; i < s->size(); i++)
+                p[i] = 0;
+        }
+    }
 };
 
 // 455 (S1): scan markers - the scan could not see everything Git would read (fail closed)

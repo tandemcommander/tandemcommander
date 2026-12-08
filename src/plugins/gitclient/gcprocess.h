@@ -171,6 +171,9 @@ struct CGcResult
     // 458 review round 4 (V3-3): a merge tool's run ended by the user's Cancel - the tool was stopped, the
     // temporary files Git's mergetool left for it removed, the files still in conflict
     bool ToolStopped = false;
+    // review round 5 (V4-3): a cancelled merge tool's run - no process of its job was left when it returned
+    // (GcRunRaw waits up to 5 s for the job's processes to end; false without a job)
+    bool JobEmptied = false;
     CGcSignInOutcome SignIn;
     bool Ok() const { return Started && !Cancelled && Exit == 0; }
     // Git's message for the error panel: stderr (redacted), else stdout, else the start error

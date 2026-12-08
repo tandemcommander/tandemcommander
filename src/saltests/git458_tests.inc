@@ -825,9 +825,77 @@ static void TestGit458R4()
     CHECK(SalGitParseConfigZ("").empty() && SalGitParseConfigZ(z + z).empty());
 }
 
+// review round 5 (review round 4's findings)
+static void TestGit458R5()
+{
+    auto none = [](const std::string& s, const char* secret)
+    { return s.find(secret) == std::string::npos; };
+    auto log = [](const std::string& listing, bool z)
+    { return SalGitLogExcerpt(SalGitRedactConfigOutput(listing, z), 16 * 1024); };
+    std::string z(1, '\0');
+    // V4-1: the reviewer's rows (review4/h.cpp)
+    CHECK(none(log("alias.p\n!git -c credential.helper='!f() { echo password=HUNTER2; }; f' push" + z, true), "HUNTER2"));
+    CHECK(none(log("core.sshcommand\nplink -pw HUNTER3" + z, true), "HUNTER3"));
+    CHECK(none(log("alias.x=!curl -u alice:PASS6 https://h\n", false), "PASS6"));
+    CHECK(none(log("http.proxy\nalice:pa/ss@proxy:8080" + z, true), "pa/ss"));
+    CHECK(log("http.proxy\nalice:pa/ss@proxy:8080" + z, true).find("http.proxy\n***@proxy:8080") != std::string::npos);
+    // the other forms of the marks
+    CHECK(SalGitConfigValueMayHoldSecret("-pw X"));
+    CHECK(SalGitConfigValueMayHoldSecret("plink.exe -batch -pw 'X' git@h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!curl --user alice:X https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!curl --user=alice:X https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!curl -ualice:X https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!curl -u 'alice:X' https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!wget --password X https://h"));
+    CHECK(SalGitConfigValueMayHoldSecret("!f() { echo PASSWORD=X; }; f"));
+    CHECK(SalGitConfigValueMayHoldSecret("!tool --pass=X"));
+    CHECK(SalGitConfigValueMayHoldSecret("!tool passwd=X"));
+    CHECK(SalGitConfigValueMayHoldSecret("!tool --token=X"));
+    // controls: options that only look like them
+    CHECK(!SalGitConfigValueMayHoldSecret("status -uno"));
+    CHECK(!SalGitConfigValueMayHoldSecret("push -u origin main"));
+    CHECK(!SalGitConfigValueMayHoldSecret("!curl --username alice https://h"));
+    CHECK(!SalGitConfigValueMayHoldSecret("!curl -u alice https://h"));
+    CHECK(!SalGitConfigValueMayHoldSecret("!curl -u alice: https://h"));
+    CHECK(!SalGitConfigValueMayHoldSecret("log --pretty=format:%h"));
+    CHECK(!SalGitConfigValueMayHoldSecret("ssh -o ProxyJump=user@host:22"));
+    CHECK(!SalGitConfigValueMayHoldSecret("x-pw y"));
+    CHECK(!SalGitConfigValueMayHoldSecret("-pwd"));
+    CHECK(!SalGitConfigValueMayHoldSecret("diff --word-diff"));
+    CHECK(SalGitRedactConfigValue("http.proxy", "proxy.corp/path@x") == "proxy.corp/path@x");
+    CHECK(SalGitRedactConfigValue("http.proxy", "proxy.corp:8080") == "proxy.corp:8080");
+
+    // V4-4: the askpass that could not reach its channel ends the asking ssh for ssh's password, passphrase
+    // and keyboard-interactive questions - never for a notice / confirmation, a host key, Git's own prompts
+    CHECK(SalGitAskpassEndsSshUnreached(SalGitParsePrompt("alice@127.0.0.1's password: ").Kind, false));
+    CHECK(SalGitAskpassEndsSshUnreached(SalGitParsePrompt("Enter passphrase for key '/c/k/id_ed25519': ").Kind, false));
+    CHECK(SalGitAskpassEndsSshUnreached(SalGitParsePrompt("(alice@127.0.0.1) Password: ").Kind, false));
+    CHECK(SalGitAskpassEndsSshUnreached(SalGitParsePrompt("Verification code: ").Kind, false));
+    CHECK(!SalGitAskpassEndsSshUnreached(SalGitParsePrompt("Confirm user presence for key ED25519-SK SHA256:x").Kind, true));
+    CHECK(!SalGitAskpassEndsSshUnreached(SalGitParsePrompt("Allow use of key /c/k/id?").Kind, true));
+    CHECK(!SalGitAskpassEndsSshUnreached(SalGitParsePrompt("alice@h's password: ").Kind, true));
+    CHECK(!SalGitAskpassEndsSshUnreached(
+        SalGitParsePrompt("The authenticity of host 'h (1.2.3.4)' can't be established.\nAre you sure you want to continue connecting (yes/no/[fingerprint])? ")
+            .Kind,
+        false));
+    CHECK(!SalGitAskpassEndsSshUnreached(SalGitParsePrompt("Username for 'https://h.example': ").Kind, false));
+    CHECK(!SalGitAskpassEndsSshUnreached(SalGitParsePrompt("Password for 'https://alice@h.example': ").Kind, false));
+    // the chain rule of the askpass: no run's Git known (0), each in a job, ssh only, outermost first
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(30, "ssh.exe", 900), Git458Anc(20, "ssh.exe", 800), Git458Anc(10, "git.exe", 500)}, 1000, 0) == 2);
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(10, "git.exe", 500)}, 1000, 0) == 0);
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(30, "ssh.exe", 900, true, false)}, 1000, 0) == 0);
+
+    // round 4's leftover: a trust finding wipes its value when it goes (copies included); the struct stays an
+    // aggregate (brace lists build it)
+    std::vector<CSalGitTrustFinding> f = {{"credential.helper", "!f() { echo password=X; }; f", ""}};
+    std::vector<CSalGitTrustFinding> g = f;
+    CHECK(g.size() == 1 && g[0].Value == f[0].Value && g[0].Key == "credential.helper");
+}
+
 static void TestGit458()
 {
     TestGit458R4();
+    TestGit458R5();
     TestGit458R2();
     TestGitConfigLog458R1();
     TestGitPartialCase458R1();

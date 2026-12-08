@@ -1252,26 +1252,52 @@ inline bool SalGitConfigKeyMayHoldSecret(const std::string& key)
 
 // 458 review round 4 (V3-2): a value that holds a secret whatever its key - an HTTP header with a token
 // ("Authorization: ...", "PRIVATE-TOKEN: ..." - an alias that runs curl, a header of another tool) and an
-// sshpass command ("sshpass -p <password> ssh" in core.sshCommand or an alias); any case. Read in place
+// sshpass command ("sshpass -p <password> ssh" in core.sshCommand or an alias); any case. Read in place.
+// Review round 5 (V4-1): also a "password=" / "pass=" / "passwd=" / "token=" anywhere (an alias's inline
+// credential helper: "... echo password=...; ..."), "--password", plink's "-pw <password>" and curl's /
+// wget's "-u <user>:<password>" / "--user <user>:<password>" (attached, after a space or '='); hiding a value
+// that only looks like one costs a "***" in the log
 inline bool SalGitConfigValueMayHoldSecret(std::string_view value)
 {
-    static const char* marks[] = {"authorization:", "private-token:", "sshpass"};
-    for (const char* m : marks)
+    auto lower = [](char c)
+    { return c >= 'A' && c <= 'Z' ? (char)(c - 'A' + 'a') : c; };
+    auto at = [&](size_t i, const char* m) -> bool
     {
         size_t n = strlen(m);
-        for (size_t i = 0; i + n <= value.size(); i++)
-        {
-            size_t j = 0;
-            while (j < n)
-            {
-                char c = value[i + j];
-                if ((c >= 'A' && c <= 'Z' ? (char)(c - 'A' + 'a') : c) != m[j])
-                    break;
-                j++;
-            }
-            if (j == n)
+        if (i + n > value.size())
+            return false;
+        for (size_t j = 0; j < n; j++)
+            if (lower(value[i + j]) != m[j])
+                return false;
+        return true;
+    };
+    auto space = [](char c)
+    { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\'' || c == '"'; };
+    static const char* marks[] = {"authorization:", "private-token:", "sshpass", "password=", "pass=", "passwd=", "token=", "--password"};
+    for (size_t i = 0; i < value.size(); i++)
+    {
+        for (const char* m : marks)
+            if (at(i, m))
                 return true;
-        }
+        if (i > 0 && !space(value[i - 1]))
+            continue; // (the options below are whole words)
+        if (at(i, "-pw") && (i + 3 == value.size() || space(value[i + 3])))
+            return true;
+        size_t o = at(i, "--user") ? i + 6 : at(i, "-u") ? i + 2
+                                                         : std::string_view::npos;
+        if (o == std::string_view::npos)
+            continue;
+        if (o < value.size() && (value[o] == '=' || space(value[o])))
+            while (o < value.size() && (value[o] == '=' || space(value[o])))
+                o++;
+        else if (o - i == 6)
+            continue; // ("--username", "--users": another option)
+        size_t e = o;
+        while (e < value.size() && !space(value[e]))
+            e++;
+        size_t colon = value.find(':', o);
+        if (colon != std::string_view::npos && colon > o && colon + 1 < e)
+            return true; // (a "user:password" argument)
     }
     return false;
 }
@@ -1294,9 +1320,11 @@ inline std::string SalGitRedactConfigValue(const std::string& key, std::string_v
             c = (char)(c - 'A' + 'a');
     if (last == "proxy" && value.find("://") == std::string_view::npos)
     {
+        // (review round 5, V4-1: a password may hold a '/' - "alice:pa/ss@proxy": a ':' before the first '/')
         size_t at = value.rfind('@');
         size_t slash = value.find('/');
-        if (at != std::string_view::npos && (slash == std::string_view::npos || slash > at))
+        size_t colon = value.find(':');
+        if (at != std::string_view::npos && (slash == std::string_view::npos || slash > at || colon < slash))
             return "***" + std::string(value.substr(at));
     }
     return std::string(value);

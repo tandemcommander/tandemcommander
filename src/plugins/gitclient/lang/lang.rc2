@@ -735,7 +735,7 @@ STRINGTABLE
  IDS_PW_OUT_PARTIAL,       "Some remote branches were updated before the download was stopped."
  IDS_PW_OUT_PUSHMAYBE,     "The push may have reached the remote before it was stopped. Fetch to see what the remote has now."
  IDS_PW_OUT_CLONEGONE,     "The folder %s was removed."
- IDS_PW_OUT_TOOLSTOPPED,   "The merge tool was stopped. The files are still in conflict."
+ IDS_PW_OUT_TOOLSTOPPED,   "The merge tool's run was stopped (a tool window may still be open). The files are still in conflict."
  IDS_PW_BTN_BG,            "Run in &Background"
  IDS_PW_BTN_CANCEL,        "C&ancel"
  IDS_PW_BTN_GOTO,          "&Go to That Window"
