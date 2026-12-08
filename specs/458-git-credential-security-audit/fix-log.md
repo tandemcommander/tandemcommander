@@ -14,8 +14,8 @@ its severity.
   in parallel (harnesses, Git 2.51.1 runs, local 401 HTTP and logging SSH servers, code traces;
   no GUI). Findings: `evidence/FINDINGS.md`; harnesses `evidence/R1` .. `R8`.
 - [x] Specify: branch `458-git-credential-security-audit`, spec.md (commit `f124a502`).
-- [ ] Decision agent (Q1-Q9 of the run, the maintainer AFK) -> clarify.
-- [ ] Plan, tasks, analyze.
+- [x] Decision agent (Q1-Q9; decisions.md) -> clarify (2 more autonomous answers: time limits, ssh cost).
+- [x] Plan (groups G1, G4, G2, G3, G5, G6), tasks (56), analyze: 0 CRITICAL / 0 HIGH; 1 MEDIUM (T019 test seam - left to G4), 2 LOW accepted.
 - [ ] Implement (groups by area), each finding with a test failing before / passing after.
 - [ ] Translations (gitclient module) if texts change; build full; saltests; encoding guard.
 - [ ] Probes (serial, hidden desktop): 457 `signin.ps1` / `rm_askpass.ps1` regression + new rows.
