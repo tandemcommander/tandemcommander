@@ -11,7 +11,7 @@ updated: 2026-12-08
 verified: -
 effort: S
 feature: -
-related: [git-client-sign-in-security-audit]
+related: []
 depends-on: []
 reason: -
 ---
@@ -34,8 +34,7 @@ The plug-in own lines appended to Git text stay readable; the redaction is appli
 
 - **Measured (feature 458 review round 17, at d5cc9426):**
   - In round 17's 400-file fixture, the stash line is hidden in 1,157 of 1,171 cut positions.
-  - The same happens with real Git 2.51.1 stderr of `filter.x.clean=$'export T=S3CRET
-exit 3'` with `required=true`, flagged as cut. Git's `fatal: b.dat: clean filter 'x' failed` turns into `***' failed`.
+  - The same happens with real Git 2.51.1 stderr of `filter.x.clean=$'export T=S3CRET\nexit 3'` with `required=true`, flagged as cut. Git's `fatal: b.dat: clean filter 'x' failed` turns into `***' failed`.
   - Nothing leaks and the stash stays.
 - **Why severity 3:** the user loses the hint that the changes are in the stash. It needs more than 1 MiB of stderr from a failing multi-line filter that the user configured.
 - **Possible fix:** keep the plug-in's own text in a separate field and append it in `Message()` after `SalGitRunMessage`, or make the re-redaction idempotent.
@@ -45,3 +44,4 @@ exit 3'` with `required=true`, flagged as cut. Git's `fatal: b.dat: clean filter
 ## Log
 
 - 2026-12-08 — created (source review:458)
+- 2026-12-08 — related item git-client-sign-in-security-audit done in feature 458

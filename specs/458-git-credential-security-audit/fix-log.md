@@ -21,9 +21,9 @@ its severity.
   failed before and passes after (sections below).
 - [x] Translations (gitclient: 4 new texts x 8 languages, 11 pins); `build.cmd full` BUILD SUCCEEDED
   (198 language modules); saltests 648,228 checks, 0 failed; encoding guard TOTAL 0.
-- [ ] Probes (serial, hidden desktop): 457 `signin.ps1` / `rm_askpass.ps1` regression + new rows.
-- [ ] Refute-first review rounds until nothing is left to fix.
-- [ ] Close: FEATURE-HISTORY, CHANGELOG, closing report, PRIVACY.md, fast-forward `main`.
+- [x] Probes (serial, hidden desktop): 457 `signin.ps1` / `rm_askpass.ps1` / `flicker.ps1` regression PASS; `probe458.ps1` after round 17: 32 pass / 0 fail / 1 owed to a person (G2-R1-2).
+- [x] Refute-first review rounds: 17; round 17 found nothing of severity 4 or more (severity 1-3 to the Inbox, the maintainer 2026-12-08).
+- [x] Close: FEATURE-HISTORY entry, closing report (the CHANGELOG entry in it - no `[Unreleased]` section), PRIVACY.md (G6), 5 release-checklist lines, 6 Inbox items; fast-forward `main`.
 
 ## Tooling of the run
 

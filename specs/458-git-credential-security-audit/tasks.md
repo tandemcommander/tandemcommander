@@ -95,8 +95,8 @@ the order G1, G4, G2, G3, G5, G6 (files overlap - no parallel source work).
 - [X] T052 `build.cmd full` BUILD SUCCEEDED; saltests 0 failed; `python tools/check_encoding.py --strict` TOTAL 0
 - [X] T053 GUI probe `specs/458-git-credential-security-audit/probe/probe458.ps1` on the hidden desktop (registry and store backed up / restored): rows for T013/T014 (ssh with the GUI), T026, T032, T043, T044, T045, T046, T047, T048 memory scan; negative control on the build at `25a60858`
 - [X] T054 Regression: 457 probes `signin.ps1`, `rm_askpass.ps1`, `flicker.ps1` PASS on the new build
-- [ ] T055 Refute-first review rounds (SKILL.md step 7) until a round has nothing left to fix; every Git Client finding of a review fixed in the run (the maintainer's instruction)
-- [ ] T056 Close: FEATURE-HISTORY entry, CHANGELOG `[Unreleased]`, closing report (names the five older Git Client items, Q7), release-checklist lines for person checks (FAT stick, FIDO key, elevated program, two computers), `BL remove`, run-log, fast-forward `main`
+- [X] T055 Refute-first review rounds (SKILL.md step 7) until a round has nothing left to fix; every Git Client finding of a review fixed in the run (the maintainer's instruction)
+- [X] T056 Close: FEATURE-HISTORY entry, CHANGELOG `[Unreleased]`, closing report (names the five older Git Client items, Q7), release-checklist lines for person checks (FAT stick, FIDO key, elevated program, two computers), `BL remove`, run-log, fast-forward `main`
 
 ## Dependencies & Execution Order
 
