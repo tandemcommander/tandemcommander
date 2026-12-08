@@ -135,6 +135,9 @@ struct CGcSignInOutcome
     bool Refused = false;    // a credential of the Git Client's store was refused (marked)
     bool Untrusted = false;  // Git asked in an untrusted repository (no dialog, no store)
     bool Background = false; // Git asked in a background run (no dialog)
+    // 458 (decisions Q5): a refused SSH question of a write step whose asking ssh could not be found
+    // and ended (no verified ssh above the askpass): it was answered "no" only
+    bool SshLeft = false;
 };
 
 struct CGcResult
@@ -157,6 +160,8 @@ struct CGcResult
 
 // runs git with the detected executable; any thread (not the UI thread for long commands)
 CGcResult GcRun(const CGcRun& run);
+// 458 (R5-6): the run of "git mergetool" (the user's merge tool runs in it: no session, no forced askpass)
+bool GcIsMergeTool(const CGcRun& run);
 // 455 P3: ends every Git process tree that runs now (a forced unload of the plug-in); the count
 int GcTerminateAllRuns();
 // the runs that have a process now

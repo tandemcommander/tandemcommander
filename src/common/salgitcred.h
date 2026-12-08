@@ -269,6 +269,53 @@ inline bool SalGitCredHostMatch(const std::string& pattern, const std::string& h
     return true;
 }
 
+// a URL path as Git's urlmatch compares it (458, leftover of R4-5): url_normalize keeps an escape of
+// a reserved character (":/?#[]@!$&'()*+,;=") as an escape - a pattern's "a%2Fb" is not the path
+// "a/b" - and any other escape is its character; a '%' character is written "%25" so that it never
+// reads as an escape. 'raw': 'p' is the text as written (a pattern's path); else it is decoded (the
+// path of Git's credential request - Git writes it back with the reserved characters as they are)
+inline std::string SalGitUrlPathKey(const std::string& p, bool raw)
+{
+    static const char* hexd = "0123456789ABCDEF";
+    std::string r;
+    r.reserve(p.size() + 8);
+    for (size_t i = 0; i < p.size(); i++)
+    {
+        unsigned char c = (unsigned char)p[i];
+        if (raw && c == '%' && i + 2 < p.size() && SalGitHexDigit(p[i + 1]) >= 0 && SalGitHexDigit(p[i + 2]) >= 0)
+        {
+            c = (unsigned char)(SalGitHexDigit(p[i + 1]) * 16 + SalGitHexDigit(p[i + 2]));
+            i += 2;
+            if (c != 0 && strchr(":/?#[]@!$&'()*+,;=", c) != nullptr)
+            {
+                r += '%';
+                r += hexd[c >> 4];
+                r += hexd[c & 15];
+                continue;
+            }
+        }
+        if (c == '%')
+            r += "%25";
+        else
+            r += (char)c;
+    }
+    return r;
+}
+
+// the path of a "scheme://..." text as written: after the authority's '/' (leading slashes trimmed);
+// "" when there is none
+inline std::string SalGitUrlRawPath(const std::string& url)
+{
+    size_t s = url.find("://");
+    if (s == std::string::npos)
+        return std::string();
+    size_t slash = url.find_first_of("/?#", s + 3);
+    if (slash == std::string::npos || url[slash] != '/')
+        return std::string();
+    size_t b = url.find_first_not_of('/', slash);
+    return b == std::string::npos ? std::string() : url.substr(b);
+}
+
 // Git's urlmatch for credential.<pattern>.*: the same scheme, the host (with "*." labels), the
 // port (the scheme's default port equals none - 458, R3-1), the user when the pattern names one,
 // the pattern's path as a prefix at a '/' boundary.
@@ -296,12 +343,13 @@ inline bool SalGitCredUrlMatch(const std::string& pattern, const std::string& ur
         return false;
     if (!p.User.empty() && p.User != u.User)
         return false;
-    std::string pp = p.Path;
+    // (the pattern's path as written: an escaped reserved character stays one - 458, leftover B)
+    std::string pp = SalGitUrlPathKey(SalGitUrlRawPath(pattern), true);
     while (!pp.empty() && pp.back() == '/')
         pp.pop_back();
     if (pp.empty())
         return true;
-    std::string up = u.Path;
+    std::string up = SalGitUrlPathKey(u.Path, false);
     if (up.compare(0, pp.size(), pp) != 0)
         return false;
     return up.size() == pp.size() || up[pp.size()] == '/';
@@ -684,6 +732,52 @@ inline CSalGitRefuseAction SalGitRefuseAction(CSalGitRunClass cls, bool backgrou
     return grfEndJob;
 }
 
+// the action for one refusal (458 G4): 'byUser' - the user's Cancel. An https question (a user name or
+// password of Git's own request) refused without the user - a background, untrusted or owner-less run,
+// an abandoned question - is answered "no" only: Git then ends by itself with its message naming the
+// server (457's failure texts are read from it - ending the job hid it, measured) and Git never sends
+// an empty password. The user's Cancel ends a network run, as in 457; an SSH question always follows
+// SalGitRefuseAction (ssh would send an empty password)
+inline CSalGitRefuseAction SalGitRefuseActionFor(CSalGitRunClass cls, bool background, CSalGitPromptKind kind, bool byUser)
+{
+    if (!byUser && (kind == gapUsername || kind == gapPassword))
+        return grfAnswerNo;
+    return SalGitRefuseAction(cls, background, kind);
+}
+
+// one process above an askpass client (458, decisions Q5): the client's parent first, then each
+// one's parent
+struct CSalGitAncestor
+{
+    unsigned long Pid = 0;
+    std::string Image;              // the executable's file name ("ssh.exe")
+    bool Opened = false;            // opened with terminate and query rights
+    bool InJob = false;             // in the run's job
+    unsigned long long Created = 0; // its creation time (FILETIME; 0 = unknown)
+};
+
+// the leading entries of 'chain' a refused SSH question of a write run ends (grfEndSsh): each must be
+// opened, in the run's job, not created after its child (a parent's id reused by a newer process is
+// no parent), never the run's top-level Git ('topGitPid') and an "ssh.exe" - MSYS ssh starts the
+// askpass from a fork of itself, so ssh can be two processes; the walk stops at the first other
+// process (Git, git-lfs, a shell). 0 = no verified ssh: the question is answered "no" only
+inline size_t SalGitSshAncestorsToEnd(const std::vector<CSalGitAncestor>& chain, unsigned long long clientCreated,
+                                      unsigned long topGitPid)
+{
+    unsigned long long child = clientCreated;
+    size_t n = 0;
+    for (const CSalGitAncestor& a : chain)
+    {
+        if (!a.Opened || !a.InJob || a.Pid == 0 || a.Pid == topGitPid || a.Created == 0 || child == 0 || a.Created > child)
+            break;
+        if (SalGitLower(a.Image) != "ssh.exe")
+            break;
+        n++;
+        child = a.Created;
+    }
+    return n;
+}
+
 // the length of the UTF-8 sequence at s[i] that is a C1 control (U+0080-U+009F), a bidi control
 // (U+061C, U+200E/F, U+202A-U+202E, U+2066-U+2069) or a zero-width character (U+200B-U+200D,
 // U+2060, U+FEFF); 0 for anything else
@@ -775,6 +869,74 @@ inline std::vector<CSalGitScopedConfig> SalGitParseScopedConfigZ(const std::stri
         r.push_back(e);
     }
     return r;
+}
+
+// the programs the user chose in Git's configuration for a run (458, R8-3 / R8-5): one
+// "git config --show-scope -z --get-regexp" call reads core.sshCommand and core.askPass (and for a
+// clone includeIf). A key's last value counts, as "git config --get" (an emptied value - an untrusted
+// repository's "-c core.sshCommand=" - is no choice). A clone reads no repository: only the user's and
+// the system's scopes count, and any "includeif.*" there counts as a choice of both (its condition
+// cannot be judged before the clone exists)
+struct CSalGitUserPrograms
+{
+    bool SshCommand = false;
+    bool AskPass = false;
+};
+
+inline CSalGitUserPrograms SalGitUserPrograms(const std::vector<CSalGitScopedConfig>& recs, bool clone)
+{
+    CSalGitUserPrograms r;
+    bool includeIf = false;
+    for (const CSalGitScopedConfig& e : recs)
+    {
+        if (clone && e.Scope != "global" && e.Scope != "system")
+            continue;
+        std::string k = SalGitLower(e.Key);
+        std::string v = e.NoValue ? std::string() : SalGitTrimEol(e.Value);
+        if (k == "core.sshcommand")
+            r.SshCommand = !v.empty();
+        else if (k == "core.askpass")
+            r.AskPass = !v.empty();
+        else if (clone && k.compare(0, 10, "includeif.") == 0)
+            includeIf = true;
+    }
+    if (includeIf)
+        r.SshCommand = r.AskPass = true;
+    return r;
+}
+
+// the host ssh connects to for a name, from "ssh -G <name>" ("hostname h", "port n" lines; 458, R5-5:
+// an ssh_config alias), in SalGitSshHostName's form; "" when it names none
+inline std::string SalGitSshConfigHost(const std::string& out)
+{
+    std::string host, port;
+    for (const std::string& l : SalGitLines(out))
+    {
+        size_t sp = l.find(' ');
+        if (sp == std::string::npos)
+            continue;
+        std::string k = SalGitLower(l.substr(0, sp)), v = SalGitTrimEol(l.substr(sp + 1));
+        if (SalGitHasControl(v) || v.find(' ') != std::string::npos)
+            continue;
+        if (k == "hostname")
+            host = v;
+        else if (k == "port")
+            port = v;
+    }
+    if (!port.empty() && port.find_first_not_of("0123456789") != std::string::npos)
+        port.clear();
+    return SalGitSshHostName(host, port);
+}
+
+// may a remote's SSH host be given to "ssh -G" (a name, never an option or a second argument)?
+inline bool SalGitSshAliasOk(const std::string& host)
+{
+    if (host.empty() || host.size() > 255 || host[0] == '-')
+        return false;
+    for (char c : host)
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_'))
+            return false;
+    return true;
 }
 
 enum CSalGitHelperKind

@@ -83,7 +83,8 @@ struct CGcResult;
 
 class CGcCredSession;
 
-// TRUE when 'run' may reach a remote and so gets a session (askpass, the Git Client's helper)
+// TRUE when 'run' may reach a remote and so gets a session (askpass, the Git Client's helper): every
+// run of Git that is not a read (458, R5-1 / R8-3) but the merge tool's (R5-6) and "git credential"
 bool GcCredWants(const CGcRun& run);
 // starts a session (before the process is created): the token, the environment, the helper
 // options; NULL when the channel cannot be used (no askpass program, the server did not start) -
@@ -93,8 +94,10 @@ std::shared_ptr<CGcCredSession> GcCredBegin(const CGcRun& run);
 void GcCredEnvironment(const std::shared_ptr<CGcCredSession>& s, std::vector<std::wstring>* vars, bool userGitAskPass,
                        bool userSshAskPass);
 void GcCredArgs(const std::shared_ptr<CGcCredSession>& s, std::vector<std::wstring>* args);
-// the job the process runs in is known: the session is admitted from now on (before the thread resumes)
-void GcCredAttach(const std::shared_ptr<CGcCredSession>& s, HANDLE job);
+// the job the process runs in is known: the session is admitted from now on (before the thread resumes);
+// 'gitPid': the run's top-level Git (never ended by a refused question of a write step, 458 Q5); FALSE
+// when it cannot be admitted (the run must not start)
+bool GcCredAttach(const std::shared_ptr<CGcCredSession>& s, HANDLE job, DWORD gitPid);
 // the process ended: the session is removed, its open dialogs close; the outcome
 CGcSignInOutcome GcCredEnd(const std::shared_ptr<CGcCredSession>& s);
 

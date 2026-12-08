@@ -331,8 +331,131 @@ static void TestGitEraseWiped458()
     CHECK(recs.size() == 1);
 }
 
+// G4 leftover B (R4-5): Git's urlmatch keeps an escape of a reserved character ("%2F") as it is - a
+// pattern path "a%2Fb" is not the credential path "a/b"; other escapes are their character
+static void TestGitUrlMatchEscapes458()
+{
+    CHECK(!SalGitCredUrlMatch("https://h/a%2Fb", "https://h/a/b"));
+    CHECK(!SalGitCredUrlMatch("https://h/a%2fb", "https://h/a/b/c"));
+    CHECK(SalGitCredUrlMatch("https://h/a/b", "https://h/a/b"));
+    CHECK(SalGitCredUrlMatch("https://h/a", "https://h/a/b"));
+    CHECK(!SalGitCredUrlMatch("https://h/a%3Ab", "https://h/a:b"));
+    CHECK(SalGitCredUrlMatch("https://h/%61%62", "https://h/ab")); // (unreserved: decoded)
+    CHECK(SalGitCredUrlMatch("https://h/a%20b", "https://h/a%20b"));
+    // a decoded '%' never reads as an escape: Git's path "a%2Fb" (address "a%252Fb")
+    CHECK(SalGitCredUrlMatch("https://h/a%252Fb", "https://h/a%252Fb"));
+    CHECK(!SalGitCredUrlMatch("https://h/a%2Fb", "https://h/a%252Fb"));
+    // a partial pattern compares the decoded path (Git's match_partial_url decodes it)
+    CHECK(SalGitCredUrlMatch("h/a%2Fb", "https://h/a/b"));
+}
+
+// G4 T014: an https question refused without the user keeps Git's own message (answer "no" only)
+static void TestGitRefuseFor458()
+{
+    CSalGitPromptKind all[] = {gapOther, gapUsername, gapPassword, gapSshPassphrase, gapSshPassword, gapSshHostKey};
+    CSalGitRunClass classes[] = {grcRead, grcNetwork, grcWrite};
+    for (CSalGitRunClass c : classes)
+        for (CSalGitPromptKind k : all)
+            for (int bg = 0; bg < 2; bg++)
+            {
+                bool https = k == gapUsername || k == gapPassword;
+                CHECK(SalGitRefuseActionFor(c, bg != 0, k, true) == SalGitRefuseAction(c, bg != 0, k));
+                CHECK(SalGitRefuseActionFor(c, bg != 0, k, false) == (https ? grfAnswerNo : SalGitRefuseAction(c, bg != 0, k)));
+            }
+    CHECK(SalGitRefuseActionFor(grcNetwork, true, gapUsername, false) == grfAnswerNo);  // (the background band's note)
+    CHECK(SalGitRefuseActionFor(grcNetwork, false, gapPassword, true) == grfEndJob);    // (Cancel stops the fetch)
+    CHECK(SalGitRefuseActionFor(grcNetwork, true, gapSshPassword, false) == grfEndJob); // (R5-2)
+    CHECK(SalGitRefuseActionFor(grcWrite, false, gapSshPassword, false) == grfEndSsh);  // (R8-2)
+}
+
+// G4 T014 (R8-2, decisions Q5): the ssh processes a refused SSH question of a write run ends
+static CSalGitAncestor Git458Anc(unsigned long pid, const char* image, unsigned long long created, bool opened = true, bool inJob = true)
+{
+    CSalGitAncestor a;
+    a.Pid = pid, a.Image = image, a.Created = created, a.Opened = opened, a.InJob = inJob;
+    return a;
+}
+
+static void TestGitSshAncestors458()
+{
+    // MSYS ssh: askpass <- ssh (the fork) <- ssh <- git (the run's top-level Git: 100)
+    std::vector<CSalGitAncestor> c = {Git458Anc(30, "ssh.exe", 900), Git458Anc(20, "SSH.EXE", 800), Git458Anc(100, "git.exe", 500)};
+    CHECK(SalGitSshAncestorsToEnd(c, 1000, 100) == 2);
+    // Windows OpenSSH: askpass <- ssh <- git-lfs <- git
+    std::vector<CSalGitAncestor> c2 = {Git458Anc(31, "ssh.exe", 900), Git458Anc(40, "git-lfs.exe", 800), Git458Anc(100, "git.exe", 500)};
+    CHECK(SalGitSshAncestorsToEnd(c2, 1000, 100) == 1);
+    // ssh-keygen (a signing key's passphrase) or a shell: no ssh - answer "no" only
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(32, "ssh-keygen.exe", 900), Git458Anc(100, "git.exe", 500)}, 1000, 100) == 0);
+    CHECK(SalGitSshAncestorsToEnd({}, 1000, 100) == 0);
+    // never the run's top-level Git (its pid), whatever its file name
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(100, "ssh.exe", 900)}, 1000, 100) == 0);
+    // a parent id reused by a newer process, a process outside the job, one not opened: stop there
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(30, "ssh.exe", 1001)}, 1000, 100) == 0);
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(30, "ssh.exe", 900), Git458Anc(20, "ssh.exe", 950)}, 1000, 100) == 1);
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(30, "ssh.exe", 900, true, false)}, 1000, 100) == 0);
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(30, "ssh.exe", 900, false, true)}, 1000, 100) == 0);
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(30, "ssh.exe", 0)}, 1000, 100) == 0);
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(30, "ssh.exe", 900)}, 0, 100) == 0);
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(0, "ssh.exe", 900)}, 1000, 100) == 0);
+    // an equal creation time is not newer (the clock's resolution)
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(30, "ssh.exe", 1000), Git458Anc(20, "ssh.exe", 1000)}, 1000, 100) == 2);
+    // "sshd.exe", "ssh.exe.bak" are not ssh
+    CHECK(SalGitSshAncestorsToEnd({Git458Anc(30, "sshd.exe", 900)}, 1000, 100) == 0);
+}
+
+// G4 T013 / T017 (R8-3, R8-5): the user's ssh command and askpass from one config call
+static CSalGitScopedConfig Git458Cfg(const char* scope, const char* key, const char* value, bool noValue = false)
+{
+    CSalGitScopedConfig e;
+    e.Scope = scope, e.Key = key, e.Value = value, e.NoValue = noValue;
+    return e;
+}
+
+static void TestGitUserPrograms458()
+{
+    CSalGitUserPrograms p = SalGitUserPrograms({}, false);
+    CHECK(!p.SshCommand && !p.AskPass);
+    p = SalGitUserPrograms({Git458Cfg("local", "core.sshcommand", "ssh -i k")}, false);
+    CHECK(p.SshCommand && !p.AskPass);
+    p = SalGitUserPrograms({Git458Cfg("global", "core.askpass", "x.exe")}, false);
+    CHECK(!p.SshCommand && p.AskPass);
+    // the last value counts: an untrusted repository's emptied value ("-c core.sshCommand=")
+    p = SalGitUserPrograms({Git458Cfg("global", "core.sshcommand", "plink"), Git458Cfg("command", "core.sshCommand", "")}, false);
+    CHECK(!p.SshCommand);
+    p = SalGitUserPrograms({Git458Cfg("global", "core.askpass", "", true)}, false);
+    CHECK(!p.AskPass);
+    // a clone: the user's and the system's only; includeIf there is a choice of both
+    p = SalGitUserPrograms({Git458Cfg("local", "core.sshcommand", "x"), Git458Cfg("local", "core.askpass", "y")}, true);
+    CHECK(!p.SshCommand && !p.AskPass);
+    p = SalGitUserPrograms({Git458Cfg("system", "core.askpass", "y")}, true);
+    CHECK(!p.SshCommand && p.AskPass);
+    p = SalGitUserPrograms({Git458Cfg("global", "includeif.gitdir:~/work/.path", "w.inc")}, true);
+    CHECK(p.SshCommand && p.AskPass);
+    p = SalGitUserPrograms({Git458Cfg("global", "includeif.gitdir:~/work/.path", "w.inc")}, false);
+    CHECK(!p.SshCommand && !p.AskPass); // (in a repository Git judged the condition itself)
+}
+
+// G4 leftover A (R5-5): an ssh_config alias resolved by "ssh -G"
+static void TestGitSshAlias458()
+{
+    CHECK(SalGitSshConfigHost("user alice\nhostname 127.0.0.1\nport 2222\n") == "[127.0.0.1]:2222");
+    CHECK(SalGitSshConfigHost("hostname Git.Example\r\nport 22\r\n") == "git.example");
+    CHECK(SalGitSshConfigHost("port 2222\n").empty());
+    CHECK(SalGitSshConfigHost("hostname h\nport 22x\n") == "h");
+    CHECK(SalGitSshConfigHost("hostname a b\n").empty());
+    CHECK(SalGitSshHostIn({SalGitSshConfigHost("hostname 127.0.0.1\nport 2222\n")}, "[127.0.0.1]:2222", true));
+    CHECK(SalGitSshAliasOk("myalias") && SalGitSshAliasOk("git.example.com") && SalGitSshAliasOk("a_b-c"));
+    CHECK(!SalGitSshAliasOk("-oProxyCommand=x") && !SalGitSshAliasOk("") && !SalGitSshAliasOk("a b"));
+    CHECK(!SalGitSshAliasOk("[h]:2222") && !SalGitSshAliasOk("h;x") && !SalGitSshAliasOk(std::string(256, 'a')));
+}
+
 static void TestGit458()
 {
+    TestGitUrlMatchEscapes458();
+    TestGitSshAncestors458();
+    TestGitRefuseFor458();
+    TestGitUserPrograms458();
+    TestGitSshAlias458();
     TestGitUrlOf458();
     TestGitUseHttpPath458();
     TestGitSshHost458();

@@ -273,12 +273,40 @@ static bool GcEnvDropped(const std::wstring& nameIn)
     return false;
 }
 
+// 458 (R5-6): the merge tool's run - the user's own program runs in it and inherits its environment
+bool GcIsMergeTool(const CGcRun& run)
+{
+    return run.Exe.empty() && !run.Args.empty() && run.Args[0] == L"mergetool";
+}
+
+// the askpass program, or a name that does not exist when it is missing (a damaged installation: an
+// askpass that does not exist fails as before; its line never reaches the user, SalGitDropInternalLines)
+static std::wstring GcAskpassOrMissing()
+{
+    std::wstring exe = GcAskpassExe();
+    if (exe.empty())
+    {
+        WCHAR sys[MAX_PATH];
+        UINT n = GetSystemDirectoryW(sys, MAX_PATH);
+        exe = (n > 0 && n < MAX_PATH ? std::wstring(sys, n) : std::wstring(L"C:\\Windows\\System32")) +
+              L"\\TandemGitClient-no-ssh-prompts.exe";
+    }
+    return exe;
+}
+
 static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr<CGcCredSession>& cred)
 {
     std::vector<std::wstring> vars;
+    // 458 (R5-6): the merge tool gets no askpass forced on it and the user's language (Git's output of
+    // this run is never read by its words)
+    bool tool = GcIsMergeTool(run);
+    // 458 (R4-4): an untrusted repository's run never runs the user's askpass programs either - Git LFS
+    // asks for the host its .lfsconfig names; like a background run it gets the Git Client's, which
+    // answers nothing there
+    bool keepUserAskPass = !run.Background && !run.Untrusted;
     // the run sets its own GIT_SSH_COMMAND (SshAsk, or a variable of the run): an inherited one is
     // never passed as well - with two in the block, which one Git reads depended on their order
-    // (security round 3, R3-7). (GcMayRunSsh sets one only when the user chose no ssh command -
+    // (security round 3, R3-7). (GcRun sets one only when the user chose no ssh command -
     // GIT_SSH, GIT_SSH_COMMAND, core.sshCommand -, whose command is then used as it is)
     bool runSsh = run.SshAsk;
     for (auto& kv : run.Env)
@@ -294,13 +322,15 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr
             if (eq == NULL)
                 continue;
             std::wstring name(p, eq - p);
-            if (GcEnvDropped(name))
+            if (GcEnvDropped(name) && !(tool && (_wcsicmp(name.c_str(), L"LC_ALL") == 0 || _wcsicmp(name.c_str(), L"LANGUAGE") == 0)))
                 continue;
             if (runSsh && _wcsicmp(name.c_str(), L"GIT_SSH_COMMAND") == 0)
                 continue;
             if (_wcsicmp(name.c_str(), L"SSH_ASKPASS") == 0 || _wcsicmp(name.c_str(), L"SSH_ASKPASS_REQUIRE") == 0)
             {
-                if (_wcsicmp(name.c_str(), L"SSH_ASKPASS") == 0 && eq[1] != 0 && !run.Background)
+                if (tool) // (the user's own, as they are)
+                    vars.push_back(p);
+                else if (_wcsicmp(name.c_str(), L"SSH_ASKPASS") == 0 && eq[1] != 0 && keepUserAskPass)
                 {
                     userAskPass = true;
                     vars.push_back(p);
@@ -308,10 +338,11 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr
                 continue; // (SSH_ASKPASS_REQUIRE is set below)
             }
             // 457: a user's GIT_ASKPASS asks in the foreground; a background run never shows one
-            // (security round 1, F13: it gets the Git Client's, which answers nothing there)
+            // (security round 1, F13: it gets the Git Client's, which answers nothing there); 458 R4-4:
+            // nor an untrusted repository's run
             if (_wcsicmp(name.c_str(), L"GIT_ASKPASS") == 0)
             {
-                if (eq[1] != 0 && !run.Background)
+                if (eq[1] != 0 && (keepUserAskPass || tool))
                 {
                     userGitAskPass = true;
                     vars.push_back(p);
@@ -330,23 +361,23 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr
     // SSH_ASKPASS only. 457: that is the Git Client's askpass program - in a run with a sign-in
     // session it asks through the Git window (a background run: it answers nothing, ssh fails at
     // once); without a session it has no channel and answers nothing either. The user's own
-    // programs keep priority in the foreground.
-    vars.push_back(L"SSH_ASKPASS_REQUIRE=force");
-    if (cred)
-        GcCredEnvironment(cred, &vars, userGitAskPass || run.UserAskPassConfig, userAskPass);
-    else if (!userAskPass)
+    // programs keep priority in the foreground. 458 (R5-6): never in the merge tool's run - its ssh
+    // runs in batch mode (GcRun) and the tool is the user's
+    if (!tool)
     {
-        std::wstring exe = GcAskpassExe();
-        if (exe.empty())
+        vars.push_back(L"SSH_ASKPASS_REQUIRE=force");
+        if (cred)
+            GcCredEnvironment(cred, &vars, userGitAskPass || run.UserAskPassConfig, userAskPass);
+        else
         {
-            // (the program is missing - a damaged installation: an askpass that does not exist
-            // fails as before; its line never reaches the user, SalGitDropInternalLines)
-            WCHAR sys[MAX_PATH];
-            UINT n = GetSystemDirectoryW(sys, MAX_PATH);
-            exe = (n > 0 && n < MAX_PATH ? std::wstring(sys, n) : std::wstring(L"C:\\Windows\\System32")) +
-                  L"\\TandemGitClient-no-ssh-prompts.exe";
+            if (!userAskPass)
+                vars.push_back(L"SSH_ASKPASS=" + GcAskpassOrMissing());
+            // 458 (R4-4): with no session either, Git never runs the user's core.askPass for an
+            // untrusted repository or in the background (GIT_ASKPASS wins over it; with no channel
+            // the Git Client's answers nothing)
+            if (!keepUserAskPass)
+                vars.push_back(L"GIT_ASKPASS=" + GcAskpassOrMissing());
         }
-        vars.push_back(L"SSH_ASKPASS=" + exe);
     }
     // a variable of the run (GIT_EDITOR=true for "continue") replaces the default
     auto def = [&](const WCHAR* name, const WCHAR* value)
@@ -356,8 +387,11 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr
                 return;
         vars.push_back(std::wstring(name) + L"=" + value);
     };
-    def(L"LC_ALL", L"C");
-    def(L"LANGUAGE", L"C");
+    if (!tool)
+    {
+        def(L"LC_ALL", L"C");
+        def(L"LANGUAGE", L"C");
+    }
     def(L"GIT_TERMINAL_PROMPT", L"0");
     def(L"GIT_EDITOR", L"false");
     def(L"GIT_SEQUENCE_EDITOR", L"false");
@@ -373,7 +407,8 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr
     for (auto& kv : run.Env)
         vars.push_back(kv.first + L"=" + kv.second);
     // 457: ssh asks through the Git window only when the run has its session; otherwise it never asks
-    // (an askpass with no channel answers nothing: ssh would send empty passwords, review 457 #1)
+    // (an askpass with no channel answers nothing: ssh would send empty passwords, review 457 #1;
+    // 458 R8-4: a run whose job could not be made has no session either)
     if (run.SshAsk)
         vars.push_back(std::wstring(L"GIT_SSH_COMMAND=") + (cred ? L"ssh -o KbdInteractiveAuthentication=no" : L"ssh -o BatchMode=yes"));
     std::sort(vars.begin(), vars.end(), [](const std::wstring& a, const std::wstring& b)
@@ -424,116 +459,103 @@ static void GcCloseH(HANDLE& h)
 }
 
 static CGcResult GcRunRaw(const CGcRun& run);
-static CGcResult GcRunAsk(const CGcRun& run);
 
-// review round 4 (verification F2): ssh never asks - with no askpass program it would send an empty
-// password (up to three times per run, every background fetch: an account lock-out, a ban of the
-// address). A command that may reach a remote runs ssh in batch mode (no password, passphrase or
-// host-key question at all) unless the user chose the ssh command (GIT_SSH, GIT_SSH_COMMAND,
-// core.sshCommand) - then the forced, missing askpass of GcEnvironment still ends a host-key question
-static bool GcMayRunSsh(const CGcRun& run)
+// the system folder: the current folder of a Git run that must read no repository
+static std::wstring GcSystemFolder()
 {
-    if (run.Class == gccRead || !run.Exe.empty() || run.Args.empty())
-        return false;
-    static const WCHAR* cmds[] = {L"fetch", L"pull", L"push", L"clone", L"ls-remote", L"lfs", L"submodule", L"remote"};
-    bool net = false;
-    for (const WCHAR* c : cmds)
-        if (run.Args[0] == c)
-            net = true;
-    if (!net)
-        return false;
+    WCHAR b[MAX_PATH + 1];
+    UINT n = GetSystemDirectoryW(b, _countof(b));
+    return n > 0 && n < _countof(b) ? std::wstring(b, n) : std::wstring();
+}
+
+// the user chose the ssh program in the environment: GIT_SSH, GIT_SSH_COMMAND (the run's or inherited);
+// the user's own SSH_ASKPASS asks in a trusted run in the foreground - GcEnvironment keeps it, batch
+// mode would shut it out (verification 2 F4)
+static bool GcUserSshByEnv(const CGcRun& run)
+{
     for (const auto& kv : run.Env)
         if (_wcsicmp(kv.first.c_str(), L"GIT_SSH") == 0 || _wcsicmp(kv.first.c_str(), L"GIT_SSH_COMMAND") == 0)
-            return false;
-    // (the user's own askpass program asks in a run in the foreground - GcEnvironment keeps it; batch
-    // mode would shut it out: verification 2 F4)
+            return true;
     WCHAR probe[2];
-    if (!run.Background && GetEnvironmentVariableW(L"SSH_ASKPASS", probe, 2) > 0)
-        return false;
-    return GetEnvironmentVariableW(L"GIT_SSH", NULL, 0) == 0 && GetEnvironmentVariableW(L"GIT_SSH_COMMAND", NULL, 0) == 0;
+    if (!run.Background && !run.Untrusted && GetEnvironmentVariableW(L"SSH_ASKPASS", probe, 2) > 0)
+        return true;
+    return GetEnvironmentVariableW(L"GIT_SSH", NULL, 0) != 0 || GetEnvironmentVariableW(L"GIT_SSH_COMMAND", NULL, 0) != 0;
 }
 
-CGcResult GcRun(const CGcRun& run)
+// review round 4 (verification F2): ssh never asks unless the Git window can answer - with no askpass
+// channel it would send an empty password (up to three times per run, every background fetch: an
+// account lock-out, a ban of the address). 458 (R5-1 / R8-3): every run of Git that is not a read may
+// reach a remote - a local write too (an LFS smudge, a partial clone's lazy fetch: 6 / 78 empty
+// passwords measured) - so each gets the handling: ssh asks through the Git window (SshAsk: the run's
+// session) or runs in batch mode (no password, passphrase or host-key question at all), unless the
+// user chose the ssh command (GIT_SSH, GIT_SSH_COMMAND, core.sshCommand) - then the session's askpass
+// asks, or refuses through the one refusal function (gccred.cpp). The user's core.sshCommand and
+// core.askPass (457: the user's core.askPass keeps priority in the foreground - GIT_ASKPASS would win
+// over it) come from one "git config" call (R8-5: a clone's with includes, any includeIf a choice)
+CGcResult GcRun(const CGcRun& runIn)
 {
-    if (GcMayRunSsh(run))
+    bool tool = GcIsMergeTool(runIn); // (R5-6: no session, ssh in batch mode)
+    if (!tool && !GcCredWants(runIn))
+        return GcRunRaw(runIn); // (a read, a program that is not Git)
+    CGcRun run = runIn;
+    bool sshByEnv = GcUserSshByEnv(run);
+    bool askPassMatters = !tool && !run.Background && !run.Untrusted && run.SignInOwner != NULL;
+    CSalGitUserPrograms chosen;
+    if (!sshByEnv || askPassMatters)
     {
         // a clone reads no repository's configuration: only the user's and the system's count
-        // (verification 2 F6: -C <parent> read a repository around the target folder)
+        // (verification 2 F6: -C <parent> read a repository around the target folder; it runs in
+        // the system folder and the scopes are checked)
         bool clone = run.Args[0] == L"clone";
-        std::vector<std::vector<std::wstring>> queries;
-        if (clone) // (a named file reads no includes by default: --includes; a conditional include
-                   // cannot be judged before the clone exists - any includeIf counts as a choice,
-                   // verification 3 F1)
-            queries = {{L"config", L"--global", L"--includes", L"--get", L"core.sshCommand"},
-                       {L"config", L"--system", L"--includes", L"--get", L"core.sshCommand"},
-                       {L"config", L"--global", L"--includes", L"--name-only", L"--get-regexp", L"^includeif\\."},
-                       {L"config", L"--system", L"--includes", L"--name-only", L"--get-regexp", L"^includeif\\."}};
-        else
-            queries = {{L"config", L"--get", L"core.sshCommand"}};
-        bool chosen = false, cancelled = false;
-        for (const auto& args : queries)
-        {
-            CGcRun q;
-            q.Args = args;
-            q.Dir = clone ? std::wstring() : run.Dir;
-            q.Untrusted = run.Untrusted;
-            q.Neutralize = run.Neutralize; // (untrusted: the repository's own value is emptied - unset)
-            q.SafeDirectory = run.SafeDirectory;
-            q.Env = run.Env; // (GIT_CEILING_DIRECTORIES of the tab)
-            q.Cancel = run.Cancel;
-            CGcResult c = GcRunRaw(q);
-            cancelled = cancelled || c.Cancelled;
-            if (c.Started && c.Exit == 0 && !SalGitTrimEol(c.Out).empty())
-                chosen = true;
-        }
-        // (a query that failed otherwise - not a repository, ownership - counts as not chosen)
-        if (!chosen && !cancelled)
-        {
-            CGcRun batch = run;
-            // 457: a run in the foreground asks through the Git window (the Git Client's askpass):
-            // ssh's own prompts only - a server's keyboard-interactive text never reaches the
-            // dialog (security round 1, F5); a background run, or one that cannot ask, never asks
-            bool canAsk = !run.Background && !run.Untrusted && run.SignInOwner != NULL && GcCredCanAsk();
-            if (canAsk)
-                batch.SshAsk = true; // (GcEnvironment: the command once the session exists)
-            else
-                batch.Env.push_back({L"GIT_SSH_COMMAND", L"ssh -o BatchMode=yes"});
-            return GcRunAsk(batch);
-        }
-    }
-    return GcRunAsk(run);
-}
-
-// 457: the user's core.askPass keeps priority in the foreground (GIT_ASKPASS would win over it)
-static CGcResult GcRunAsk(const CGcRun& runIn)
-{
-    if (!GcCredWants(runIn) || runIn.Background || runIn.Untrusted || runIn.SignInOwner == NULL)
-        return GcRunRaw(runIn);
-    CGcRun run = runIn;
-    bool clone = run.Args[0] == L"clone";
-    std::vector<std::vector<std::wstring>> queries;
-    if (clone)
-        queries = {{L"config", L"--global", L"--get", L"core.askPass"}, {L"config", L"--system", L"--get", L"core.askPass"}};
-    else
-        queries = {{L"config", L"--get", L"core.askPass"}};
-    for (const auto& args : queries)
-    {
         CGcRun q;
-        q.Args = args;
+        q.Args = {L"config", L"--show-scope", L"--show-origin", L"-z", L"--get-regexp",
+                  clone ? L"^core\\.(sshcommand|askpass)$|^includeif\\." : L"^core\\.(sshcommand|askpass)$"};
         q.Dir = clone ? std::wstring() : run.Dir;
+        if (clone)
+            q.WorkDir = GcSystemFolder();
+        q.Untrusted = run.Untrusted;
+        q.Neutralize = run.Neutralize; // (untrusted: the repository's own value is emptied - unset)
         q.SafeDirectory = run.SafeDirectory;
-        q.Env = run.Env;
+        q.Env = run.Env; // (GIT_CEILING_DIRECTORIES of the tab)
         q.Cancel = run.Cancel;
         CGcResult c = GcRunRaw(q);
-        if (c.Started && c.Exit == 0 && !SalGitTrimEol(c.Out).empty())
-            run.UserAskPassConfig = true;
+        if (c.Cancelled)
+            return GcRunRaw(run); // (cancelled before it started: GcRunRaw reports it)
+        // (a query that failed otherwise - not a repository, ownership - counts as not chosen)
+        if (c.Started && c.Exit == 0)
+            chosen = SalGitUserPrograms(SalGitParseScopedConfigZ(c.Out), clone);
     }
+    if (!sshByEnv && !chosen.SshCommand)
+    {
+        // 457: a run in the foreground asks through the Git window (the Git Client's askpass): ssh's
+        // own prompts only - a server's keyboard-interactive text never reaches the dialog (security
+        // round 1, F5); a background run, or one that cannot ask, never asks
+        if (askPassMatters && GcCredCanAsk())
+            run.SshAsk = true; // (GcEnvironment: the command once the session exists)
+        else
+            run.Env.push_back({L"GIT_SSH_COMMAND", L"ssh -o BatchMode=yes"});
+    }
+    if (askPassMatters && chosen.AskPass)
+        run.UserAskPassConfig = true;
     return GcRunRaw(run);
 }
+
+#ifdef _DEBUG
+// 458 (T019): the Debug-only test seam (the end of this file) - the runs started, the command lines and
+// environments built
+static std::atomic<int> GcTestRawRuns{0};
+static SRWLOCK GcTestLock = SRWLOCK_INIT;
+static std::string* GcTestDump = nullptr;         // (GcTestLock)
+static std::atomic<bool> GcTestFailJob{false};    // the job cannot be made (R8-4)
+static std::atomic<bool> GcTestFailAssign{false}; // the process cannot be put in its job (R8-4)
+#endif
 
 static CGcResult GcRunRaw(const CGcRun& run)
 {
     CGcResult r;
+#ifdef _DEBUG
+    GcTestRawRuns++;
+#endif
     std::wstring exe = !run.Exe.empty() ? run.Exe : GcGetGitExe(); // 455 P9: a candidate runs as itself
     DWORD start = GetTickCount();
     if (exe.empty())
@@ -546,9 +568,25 @@ static CGcResult GcRunRaw(const CGcRun& run)
         r.Cancelled = true;
         return r;
     }
+    HANDLE job = CreateJobObjectW(NULL, NULL);
+#ifdef _DEBUG
+    if (GcTestFailJob && job != NULL)
+    {
+        CloseHandle(job);
+        job = NULL;
+    }
+#endif
+    if (job != NULL)
+    {
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION li;
+        memset(&li, 0, sizeof(li));
+        li.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        SetInformationJobObject(job, JobObjectExtendedLimitInformation, &li, sizeof(li));
+    }
     // 457: a run that may reach a remote gets a sign-in session (askpass, the Git Client's helper);
-    // it is admitted only once the process is in its job (GcCredAttach), and always ended
-    std::shared_ptr<CGcCredSession> cred = GcCredBegin(run);
+    // it is admitted only once the process is in its job (GcCredAttach), and always ended. 458 (R8-4):
+    // with no job nothing could ever be admitted - no session (ssh then runs in batch mode, GcEnvironment)
+    std::shared_ptr<CGcCredSession> cred = job != NULL ? GcCredBegin(run) : NULL;
     struct CEndCred
     {
         std::shared_ptr<CGcCredSession>& S;
@@ -567,6 +605,18 @@ static CGcResult GcRunRaw(const CGcRun& run)
     std::vector<WCHAR> cmdBuf(cmd.begin(), cmd.end());
     cmdBuf.push_back(0);
     std::vector<WCHAR> env = GcEnvironment(run, cred);
+#ifdef _DEBUG
+    AcquireSRWLockExclusive(&GcTestLock);
+    if (GcTestDump != nullptr)
+    {
+        *GcTestDump += "run: " + GcU8(cmd) + "\n";
+        for (const WCHAR* p = env.data(); *p; p += wcslen(p) + 1)
+            if (_wcsnicmp(p, L"SSH_", 4) == 0 || _wcsnicmp(p, L"GIT_", 4) == 0 || _wcsnicmp(p, L"TC_GITCLIENT", 12) == 0 ||
+                _wcsnicmp(p, L"LC_ALL=", 7) == 0 || _wcsnicmp(p, L"LANGUAGE=", 9) == 0 || _wcsnicmp(p, L"GCM_", 4) == 0)
+                *GcTestDump += "  env: " + GcU8(p) + "\n";
+    }
+    ReleaseSRWLockExclusive(&GcTestLock);
+#endif
 
     // 455 S6: the pipes are created non-inheritable; the child's three ends become inheritable
     // only around CreateProcessW, which passes exactly them (PROC_THREAD_ATTRIBUTE_HANDLE_LIST) -
@@ -579,6 +629,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
     {
         r.StartError = GetLastError();
         GcCloseH(outRead), GcCloseH(outWrite), GcCloseH(errRead), GcCloseH(errWrite), GcCloseH(inRead), GcCloseH(inWrite);
+        GcCloseH(job);
         return r;
     }
 
@@ -596,6 +647,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
         if (attrsInit)
             DeleteProcThreadAttributeList(attrs);
         GcCloseH(outRead), GcCloseH(outWrite), GcCloseH(errRead), GcCloseH(errWrite), GcCloseH(inRead), GcCloseH(inWrite);
+        GcCloseH(job);
         return r;
     }
 
@@ -608,15 +660,6 @@ static CGcResult GcRunRaw(const CGcRun& run)
     si.StartupInfo.hStdOutput = outWrite;
     si.StartupInfo.hStdError = errWrite;
     si.lpAttributeList = attrs;
-
-    HANDLE job = CreateJobObjectW(NULL, NULL);
-    if (job != NULL)
-    {
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION li;
-        memset(&li, 0, sizeof(li));
-        li.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        SetInformationJobObject(job, JobObjectExtendedLimitInformation, &li, sizeof(li));
-    }
 
     PROCESS_INFORMATION pi;
     memset(&pi, 0, sizeof(pi));
@@ -642,9 +685,26 @@ static CGcResult GcRunRaw(const CGcRun& run)
     if (job != NULL)
     {
         // 457: the session is admitted only for processes of this job (fail closed: no job, no
-        // assignment - no admission)
-        if (AssignProcessToJobObject(job, pi.hProcess))
-            GcCredAttach(cred, job);
+        // assignment - no admission). 458 (R8-4): a run with a session is never resumed unadmitted -
+        // every question of it would be refused unseen; it ends while still suspended and is
+        // reported as not started
+        bool assigned = AssignProcessToJobObject(job, pi.hProcess) != FALSE;
+        DWORD assignError = assigned ? 0 : GetLastError();
+#ifdef _DEBUG
+        if (GcTestFailAssign)
+            assigned = false, assignError = ERROR_ACCESS_DENIED;
+#endif
+        if (cred && (!assigned || !GcCredAttach(cred, job, pi.dwProcessId)))
+        {
+            TerminateProcess(pi.hProcess, 1);
+            WaitForSingleObject(pi.hProcess, 5000);
+            CloseHandle(pi.hThread);
+            CloseHandle(pi.hProcess);
+            GcCloseH(outRead), GcCloseH(errRead), GcCloseH(inWrite);
+            CloseHandle(job);
+            r.StartError = assignError != 0 ? assignError : ERROR_ACCESS_DENIED;
+            return r;
+        }
         jobReg = GcJobRegister(job);
         if (run.Watch)
             run.Watch->Set(job);
@@ -864,3 +924,121 @@ static CGcResult GcRunRaw(const CGcRun& run)
     }
     return r;
 }
+
+#ifdef _DEBUG
+// ---------------------------------------------------------------------------
+// 458 (T019): a Debug-only test seam, never in a release build. A test program loads gitclient.spl
+// on its own (no Tandem Commander: no SalamanderGeneral) and runs one Git command exactly as the
+// plug-in does - GcRun with its sign-in session, the ssh handling, the arguments and the environment
+// (specs/458-git-credential-security-audit/probe/g4). 'flags': 1 a background run, 2 an untrusted
+// repository, 4 a Git window that cancels every question at once (as its dialog's Cancel), 8 no process
+// can be put in its job, 16 no job can be made; 'args',
+// 'neutralize': lists separated by '\n'. The report: the result, the questions, the command lines
+// and the Git / ssh variables of every Git process started, Git's error output.
+
+static std::string GcTestQuestions; // (GcTestLock)
+
+static LRESULT CALLBACK GcTestOwnerProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    if (msg == WM_GC_SIGNIN)
+    {
+        CGcSignInRequest* req = (CGcSignInRequest*)lParam;
+        AcquireSRWLockExclusive(&GcTestLock);
+        GcTestQuestions += "question: kind=" + std::to_string((int)req->Kind) + " host=" + req->Host +
+                           " remote=" + std::to_string((int)req->HostIsRemote) + " text=" + req->PromptText + "\n";
+        ReleaseSRWLockExclusive(&GcTestLock);
+        req->Ok = false; // (GcSiFinish of a cancelled dialog)
+        SetEvent(req->Done);
+        req->Release();
+        return 0;
+    }
+    if (msg == WM_DESTROY)
+        PostQuitMessage(0);
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const wchar_t* dir, int cls, int flags,
+                                                  const wchar_t* args, const wchar_t* neutralize, char* report, int reportSize)
+{
+    auto split = [](const wchar_t* s)
+    {
+        std::vector<std::wstring> v;
+        std::wstring t = s != nullptr ? s : L"";
+        size_t a = 0;
+        while (a < t.size())
+        {
+            size_t e = t.find(L'\n', a);
+            if (e == std::wstring::npos)
+                e = t.size();
+            if (e > a)
+                v.push_back(t.substr(a, e - a));
+            a = e + 1;
+        }
+        return v;
+    };
+    GcSetGitExe(gitExe);
+    CGcRun run;
+    run.Args = split(args);
+    run.Dir = dir != nullptr ? dir : L"";
+    run.Class = (CGcClass)cls;
+    run.Background = (flags & 1) != 0;
+    run.Untrusted = (flags & 2) != 0;
+    run.Neutralize = split(neutralize);
+    GcTestFailAssign = (flags & 8) != 0;
+    GcTestFailJob = (flags & 16) != 0;
+    HWND owner = NULL;
+    std::thread ownerThread;
+    if (flags & 4)
+    {
+        HANDLE ready = CreateEventW(NULL, TRUE, FALSE, NULL);
+        ownerThread = std::thread([&]()
+                                  {
+            WNDCLASSW wc;
+            memset(&wc, 0, sizeof(wc));
+            wc.lpfnWndProc = GcTestOwnerProc;
+            wc.hInstance = DLLInstance;
+            wc.lpszClassName = L"GcTest458Owner";
+            RegisterClassW(&wc);
+            owner = CreateWindowW(L"GcTest458Owner", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, DLLInstance, NULL);
+            SetEvent(ready);
+            MSG m;
+            while (owner != NULL && GetMessageW(&m, NULL, 0, 0) > 0)
+                DispatchMessageW(&m); });
+        WaitForSingleObject(ready, INFINITE);
+        CloseHandle(ready);
+    }
+    run.SignInOwner = owner;
+    std::string dump;
+    AcquireSRWLockExclusive(&GcTestLock);
+    GcTestQuestions.clear();
+    GcTestDump = &dump;
+    ReleaseSRWLockExclusive(&GcTestLock);
+    GcTestRawRuns = 0;
+    DWORD t0 = GetTickCount();
+    CGcResult r = GcRun(run);
+    DWORD ms = GetTickCount() - t0;
+    if (owner != NULL)
+        PostMessageW(owner, WM_CLOSE, 0, 0);
+    if (ownerThread.joinable())
+        ownerThread.join();
+    GcTestFailAssign = false;
+    GcTestFailJob = false;
+    AcquireSRWLockExclusive(&GcTestLock);
+    GcTestDump = nullptr;
+    std::string rep = "exit=" + std::to_string((int)r.Exit) + " started=" + std::to_string((int)r.Started) +
+                      " starterror=" + std::to_string(r.StartError) + " cancelled=" + std::to_string((int)r.Cancelled) +
+                      " ms=" + std::to_string(ms) + " gitprocesses=" + std::to_string(GcTestRawRuns.load()) +
+                      " signin.asked=" + std::to_string((int)r.SignIn.Asked) + " signin.cancelled=" +
+                      std::to_string((int)r.SignIn.Cancelled) + " signin.background=" + std::to_string((int)r.SignIn.Background) +
+                      " signin.untrusted=" + std::to_string((int)r.SignIn.Untrusted) + "\n" + GcTestQuestions + dump +
+                      "stderr:\n" + r.Err;
+    ReleaseSRWLockExclusive(&GcTestLock);
+    if (report != nullptr && reportSize > 0)
+    {
+        size_t n = (std::min)(rep.size(), (size_t)reportSize - 1);
+        memcpy(report, rep.data(), n);
+        report[n] = 0;
+    }
+    return (int)r.Exit;
+}
+#endif // _DEBUG

@@ -1,0 +1,4 @@
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(338): !SalGitCredUrlMatch("https://h/a%2Fb", "https://h/a/b")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(339): !SalGitCredUrlMatch("https://h/a%2fb", "https://h/a/b/c")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(342): !SalGitCredUrlMatch("https://h/a%3Ab", "https://h/a:b")
+checks: 446 checks, 3 failed
