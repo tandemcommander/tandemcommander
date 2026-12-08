@@ -31,7 +31,9 @@ user `alice`) with its host key in the probe's private `known_hosts`.
   and whose origin has a new LFS file (`g4/fixture.sh` t4). action: Pull, *Cancel* the password
   question. before: one question, the pull's job ended, `.git/index.lock` left behind; after: one
   question (not one per LFS object), no `index.lock`, the next switch works, the server logged no
-  empty password.
+  empty password. (Amended in the probe's triage: "the next switch" is `git reset -q` first - a
+  `switch -c` without a start point never takes the index lock, Git's fast path, and succeeded with the
+  lock left, measured.)
 - **G4-R5-1** setup: a blobless clone (`--filter=blob:none`) whose origin is the SSH server.
   action: Checkout of a branch whose blobs are missing, *Cancel* the question. before: no question
   shown (the step had no session), the server logged 6 empty passwords; after: one question with no
@@ -40,8 +42,10 @@ user `alice`) with its host key in the probe's private `known_hosts`.
   background fetch (or trigger it by focus). before: 6 empty passwords per background fetch; after:
   0, the band shows the background sign-in note.
 - **G4-R5-5** setup: `~/.ssh/config` of the probe's private HOME with `Host g4alias` /
-  `HostName 127.0.0.1` / `Port <port>`, origin `g4alias:repo.git`. action: Fetch, look at the
-  question. before: the "not one of this repository's servers" warning; after: no warning.
+  `HostName 127.0.0.1` / `Port <port>`, origin `g4alias:repo.git`, the Git Client using Git for
+  Windows' own git.exe (no *Git program* override outside its folder: GcGitOwnSsh looks for
+  `usr\bin\ssh.exe` up to three folders above it). action: Fetch, look at the question. before: the
+  "not one of this repository's servers" warning; after: no warning.
 - **G4-R5-6** setup: a merge conflict and a merge tool configured (`merge.tool`). action: start the
   merge tool from the Git window. before: the tool's Git ran with `SSH_ASKPASS_REQUIRE=force`,
   `LC_ALL=C`; after: the tool starts in the user's language environment (an editor tool shows its
@@ -75,7 +79,12 @@ rows check what only the running program shows.
   server), the question queued while a menu of the Git window is open. action: close the Git
   window from the taskbar while the menu is open, then unload the plug-in (exit Tandem Commander).
   before / after: no "Git Client: sign-in requests still alive at unload" line in the debug output
-  after (the seam `chan458 purge` measured the leak before: requests-alive=1).
+  after (the seam `chan458 purge` measured the leak before: requests-alive=1). (Amended in the
+  probe's triage, measured: a posted SC_CLOSE inside the menu's loop is dropped by the system, so
+  the close is WM_CLOSE; R7-4 makes it ask "An operation is running. Close the window when it
+  finishes?" - Yes, the question is cancelled once the menu ends, the window closes after the fetch.
+  A second part exits the program while the menu is open: the plug-in refuses the unload, Tandem
+  Commander offers to force it - Yes. Both parts: no "still alive" line.)
 
 ## G3 (the store and the Passwords page)
 
@@ -141,16 +150,22 @@ The Sign In dialog's Git calls were measured through the Debug seam `GcTest458Si
   no cancel - a write); after: the window answers, the waiting box shows, nothing ends the run by
   itself; Cancel ends its job at once and no error box follows.
 - **G5-R7-1c** (the Passwords page) setup: `GIT_CONFIG_SYSTEM` naming a pipe that never answers (or a
-  `--system` include of it). action: Options from Tandem Commander's menu, Git Client, Passwords.
+  `--system` include of it), the Git Client's Git detected first (a Git window opened, or Options'
+  *Detect Again* - while the pipe still answers: the probe's pipe answers an empty configuration until
+  then; without a detection the page runs no Git at all, see the triage's product findings). action:
+  Options from Tandem Commander's menu, Git Client, Passwords.
   after: the page opens within about 10 s with "Git or its credential helper did not answer within 10
   seconds..." in the helpers' list; Tandem Commander's main window never dispatches a message
   meanwhile (no pumping: rules 143 / 421); before: the open waited for ever.
 - **G5-R7-2** (thread-modal question) setup: a fetch that asks (the R4 401 server), its progress
   window shown (the question's owner). action: while the question shows, read
   `IsWindowEnabled(<Git window>)` and the enabled state of any other visible window of its thread
-  (Options opened before the fetch started). before: the Git window enabled (input reached it, a
+  (a diff window of the Git window open). before: the Git window enabled (input reached it, a
   nested Options held the answer); after: FALSE for every one of them while the question shows, TRUE
-  again after Cancel / Sign In (those still existing).
+  again after Cancel / Sign In (those still existing). Also: with Options opened before the fetch
+  started, the question never shows inside Options (rule 143: GcSiPump defers it while a box of the
+  thread is open) and comes once Options is closed. (Amended in the probe's triage: the first text
+  had Options open while the question shows, which the deferral makes unreachable - measured.)
 - **G5-R7-4** (closing during a clone) setup: a clone of a large repository from a local server, or
   over the R5 SSH server with its question open. action: close the Git window (X). before: the window
   closed at once, the clone's job ended, its folder left behind; after: "An operation is running. Close
