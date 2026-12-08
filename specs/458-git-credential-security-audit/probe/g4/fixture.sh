@@ -7,7 +7,8 @@
 #   tests: t1 (checkout, partial clone, no window), t2 (reset --hard, LFS clone, no window),
 #          t3 (background fetch, core.sshCommand), t4 (pull = write step, LFS over ssh, Cancel),
 #          t5 (checkout, partial clone, Cancel), t6 (mergetool environment), t7 (untrusted switch, R4-4),
-#          t8 (ssh_config alias), t9 (credential reject), t10 / t11 (R8-4 fault seams), t10head
+#          t8 (ssh_config alias), t9 (credential reject), t10 / t11 (R8-4 fault seams), t10head,
+#          t12 (G2 L2: the user's ssh command, no job)
 PLUG=$(cygpath -w "$1"); W="$2"; shift 2
 TESTS="${*:-t1 t2 t3 t4 t5}"
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -126,6 +127,14 @@ for t in $TESTS; do
         echo "== t11: fetch whose process cannot be put in its job (Debug fault flag 8), a Git window present"
         seam "$W/pc" 1 12 fetch origin | grep -a "^exit="
         echo; report t11 no ;;
+    t12)
+        mkpartial
+        # 458 G2 (leftover L2): the user chose the ssh command (core.sshCommand) and the job cannot be made -
+        # no session, so the askpass that answers nothing would ask: ssh sent empty passwords
+        git -C "$W/pc" config core.sshCommand ssh
+        echo "== t12: fetch with core.sshCommand whose job cannot be made (Debug fault flag 16), a Git window present"
+        seam "$W/pc" 1 20 fetch origin | grep -a "^exit=\|^question\|SSH_ASKPASS=\|TC_GITCLIENT"
+        echo; report t12 "$(test -e "$W/pc/.git/index.lock" && echo yes || echo no)" ;;
     t9)
         mkpartial
         # the Sign In dialog's "git credential reject" (a write step) keeps Git's own helpers only

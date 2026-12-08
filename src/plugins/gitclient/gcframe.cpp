@@ -55,6 +55,31 @@ void GcDropQueuedAsync(HWND hwnd)
         delete GcTakeAsync(msg.lParam);
 }
 
+// the Git window is destroyed (WM_DESTROY): what is still queued for it is freed - its callbacks,
+// and the questions still waiting are answered "no" (457). 458 (R7-3): DestroyWindow removes the
+// messages posted to the window from the thread's queue (evidence/R7/purge.cpp: they never reach the
+// loop's GcFreeDeadWindowMessage) - a question posted meanwhile kept its reference for ever, a path
+// its string: they are taken out here. Once GcSignInWindowDestroyed has cleared the sessions' owner no
+// question is posted to it any more (gccred.cpp posts under the session's lock). The count freed
+int GcFrameDestroyDrain(HWND hwnd)
+{
+    GcDropQueuedAsync(hwnd);
+    GcSignInWindowDestroyed(hwnd);
+    int n = 0;
+    MSG msg;
+    while (PeekMessageW(&msg, hwnd, WM_GC_SIGNIN, WM_GC_SIGNIN, PM_REMOVE))
+    {
+        GcSignInFreeMessage(msg.lParam); // (answered "no")
+        n++;
+    }
+    while (PeekMessageW(&msg, hwnd, WM_GC_OPENPATH, WM_GC_OPENPATH, PM_REMOVE))
+    {
+        delete (std::wstring*)msg.lParam;
+        n++;
+    }
+    return n;
+}
+
 void GcFreePendingAsync()
 {
     std::set<std::function<void()>*> left;
@@ -266,9 +291,10 @@ static bool GcEditHasFocus()
     return GetClassNameW(f, cls, 16) > 0 && _wcsicmp(cls, L"Edit") == 0;
 }
 
-// A callback (WM_GC_ASYNC) or a path (WM_GC_OPENPATH) posted to a window that no longer exists:
-// freed without running it (it would use the destroyed window's object). Messages posted to a
-// destroyed window stay in the thread's queue and would be lost with their heap data.
+// A callback (WM_GC_ASYNC), a path (WM_GC_OPENPATH) or a question (WM_GC_SIGNIN) posted to a window
+// that no longer exists: freed without running it (it would use the destroyed window's object). 458
+// (R7-3, corrected): DestroyWindow removes what was posted to the window before - GcFrameDestroyDrain
+// frees those at WM_DESTROY; this stays as the safety net for one that still reaches the loop.
 static bool GcFreeDeadWindowMessage(const MSG& msg)
 {
     if (msg.hwnd == NULL || IsWindow(msg.hwnd))
@@ -290,6 +316,54 @@ static bool GcFreeDeadWindowMessage(const MSG& msg)
     }
     return false;
 }
+
+#ifdef _DEBUG
+// 458 G2 (R7-3): a Debug-only test seam, never in a release build (probe/chan458): a window whose
+// WM_DESTROY drains as the Git window's does gets a question (WM_GC_SIGNIN) and a path
+// (WM_GC_OPENPATH) posted, then it is destroyed - the questions still alive after it and what the
+// thread's queue still holds for it
+static LRESULT CALLBACK GcTestPurgeProc(HWND h, UINT m, WPARAM w, LPARAM l)
+{
+    if (m == WM_DESTROY)
+        GcFrameDestroyDrain(h);
+    return DefWindowProcW(h, m, w, l);
+}
+
+extern "C" __declspec(dllexport) int GcTest458Purge(char* report, int reportSize)
+{
+    WNDCLASSW wc;
+    memset(&wc, 0, sizeof(wc));
+    wc.lpfnWndProc = GcTestPurgeProc;
+    wc.hInstance = DLLInstance;
+    wc.lpszClassName = L"GcTest458Purge";
+    RegisterClassW(&wc);
+    long before = CGcSignInRequest::Live;
+    HWND h = CreateWindowW(L"GcTest458Purge", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, DLLInstance, NULL);
+    CGcSignInRequest* req = new CGcSignInRequest(); // (the message's reference)
+    bool p1 = PostMessageW(h, WM_GC_SIGNIN, 0, (LPARAM)req) != FALSE;
+    std::wstring* path = new std::wstring(L"C:\\TcGit458");
+    bool p2 = PostMessageW(h, WM_GC_OPENPATH, 0, (LPARAM)path) != FALSE;
+    DestroyWindow(h);
+    MSG msg;
+    int queued = 0;
+    while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
+        if (msg.message == WM_GC_SIGNIN || msg.message == WM_GC_OPENPATH)
+            queued++, GcFreeDeadWindowMessage(msg);
+    long alive = CGcSignInRequest::Live - before;
+    std::string rep = "purge: posted=" + std::to_string((int)p1 + (int)p2) + " requests-alive=" + std::to_string(alive) +
+                      " queued-after-destroy=" + std::to_string(queued);
+    if (alive > 0 && p1)
+        req->Release(); // (the leak shown, then freed: the test program goes on)
+    UnregisterClassW(L"GcTest458Purge", DLLInstance);
+    if (report != nullptr && reportSize > 0)
+    {
+        size_t n = (std::min)(rep.size(), (size_t)reportSize - 1);
+        memcpy(report, rep.data(), n);
+        report[n] = 0;
+    }
+    return 0;
+}
+#endif
 
 unsigned CGcFrameThread::Body()
 {
@@ -2908,8 +2982,7 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
     case WM_DESTROY:
     {
-        GcDropQueuedAsync(HWindow);
-        GcSignInWindowDestroyed(HWindow); // 457: questions still waiting are answered "no"
+        GcFrameDestroyDrain(HWindow);
         for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind", L"TcGit.ProgressHwnd", L"TcGit.TaskbarState", L"TcGit.StripKind", L"TcGit.Page", L"TcGit.PagePos",
                                     L"TcGit.StripActive", L"TcGit.WelcomeItems", L"TcGit.RecentCount", L"TcGit.WelcomeFocus"})
             RemovePropW(HWindow, prop);

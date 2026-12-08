@@ -479,6 +479,10 @@ BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
     }
     GcFreePendingAsync(); // completions no window ran (posted while it closed)
     GcCredServerStop();   // 457: the askpass channel (no Git run is left)
+#ifdef _DEBUG
+    if (CGcSignInRequest::Live != 0) // 458 (R7-3): a question's reference was lost
+        OutputDebugStringW(L"Git Client: sign-in requests still alive at unload\n");
+#endif
     GcGdiplusStop();
     GcUnregisterClasses();
     return TRUE;

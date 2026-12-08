@@ -11,7 +11,8 @@ Amends `specs/457-git-sign-in-credentials/contracts/askpass-channel.md` and
 2. Every refusal of a question (Cancel, abandoned, background, untrusted, no owner, window
    closing, unload, a client that disconnected) goes through one function that applies the rule
    of `data-model.md` before the answer "no" is written.
-3. A run whose job could not be created runs without a session and in batch mode; a run whose
+3. A run that may reach a remote and whose job could not be created is not started (G2, leftover
+   L2: the ssh command the user chose would run with an askpass that answers nothing); a run whose
    process could not be assigned to its job is ended while suspended and reported as not started.
 
 ## C2 Channel
@@ -22,7 +23,9 @@ Amends `specs/457-git-sign-in-credentials/contracts/askpass-channel.md` and
 3. A failed next instance is retried 5 x 200 ms (watching stop); a dead accept thread means "no
    server" and `GcCredServerEnsure` starts a new one with a new name.
 4. While a question is shown the server watches the client's pipe; a disconnect withdraws the
-   question (the dialog closes) and refuses through C1.2.
+   question (the dialog closes) and refuses through C1.2, whose rule ends nothing for a client that
+   went away (G2: no answer can reach it; ssh ends a FIDO key's notice itself once the key is touched
+   and its sign-in goes on).
 5. The askpass protocol is unchanged. `GetNamedPipeServerProcessId` identifies the pipe name's
    creator; the label keeps lower integrity levels out; same-level processes are outside the
    threat model.

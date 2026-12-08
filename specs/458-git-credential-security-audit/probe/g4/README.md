@@ -9,7 +9,8 @@ outputs stay in scratch, never in the repository.
   ssh handling, arguments, environment - and prints the exit, the sign-in outcome, the questions a
   "Git window" saw and the command line / environment of every Git process the plug-in started.
   Flags: 1 background, 2 untrusted, 4 a Git window that cancels every question, 8 / 16 the R8-4
-  fault seams (the process cannot be put in its job / no job). Build:
+  fault seams (the process cannot be put in its job / no job), 32 (G2, R1-4) the session token's
+  UTF-16 copies left in memory when the run ends. Build:
   `cl /nologo /EHsc /std:c++latest seam.cpp`.
 - `chain.cpp`: an `SSH_ASKPASS` that logs its ancestor chain (pid, image, creation time) to
   `CHAINLOG` and answers nothing - the MSYS fork-stub measurement of T014.
@@ -19,7 +20,8 @@ outputs stay in scratch, never in the repository.
   clone, t3 background fetch with `core.sshCommand`, t4 pull with a cancelled LFS question, t5
   checkout with a cancelled question, t6 mergetool environment, t7 R4-4 (`r4_7.sh`), t8 ssh_config
   alias in a private `~/.ssh/config`, t9 `git credential reject`, t10 / t11 R8-4 fault seams,
-  t10head the environment HEAD gave a run without a job. Needs `seam.exe` and `chain.exe` /
+  t10head the environment HEAD gave a run without a job, t12 (G2, leftover L2) a fetch with
+  `core.sshCommand` whose job cannot be made. Needs `seam.exe` and `chain.exe` /
   `mark.exe` (from `evidence/R4/mark.cpp`) in `<work folder>/../bin`.
 - `r4_7.sh`: `evidence/R4/test7.ps1` through the seam - an untrusted switch whose `.lfsconfig` names
   a local 401 server; the user's credential helper and `GIT_ASKPASS` are marker programs.

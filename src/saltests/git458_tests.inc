@@ -449,8 +449,50 @@ static void TestGitSshAlias458()
     CHECK(!SalGitSshAliasOk("[h]:2222") && !SalGitSshAliasOk("h;x") && !SalGitSshAliasOk(std::string(256, 'a')));
 }
 
+// G2 T032 (R5-4): a question whose askpass client went away ends nothing - every class, kind, background
+static void TestGitClientGone458()
+{
+    CSalGitPromptKind all[] = {gapOther, gapUsername, gapPassword, gapSshPassphrase, gapSshPassword, gapSshHostKey};
+    CSalGitRunClass classes[] = {grcRead, grcNetwork, grcWrite};
+    for (CSalGitRunClass c : classes)
+        for (CSalGitPromptKind k : all)
+            for (int bg = 0; bg < 2; bg++)
+                for (int byUser = 0; byUser < 2; byUser++)
+                {
+                    CHECK(SalGitRefuseActionFor(c, bg != 0, k, byUser != 0, true) == grfAnswerNo);
+                    // (the default stays G4's rule)
+                    CHECK(SalGitRefuseActionFor(c, bg != 0, k, byUser != 0) == SalGitRefuseActionFor(c, bg != 0, k, byUser != 0, false));
+                }
+    // a FIDO notice of a network run whose ssh ended it (the key touched): the job is not ended
+    CHECK(SalGitRefuseActionFor(grcNetwork, false, gapOther, false, true) == grfAnswerNo);
+    CHECK(SalGitRefuseActionFor(grcNetwork, false, gapOther, false, false) == grfEndJob);
+}
+
+// G2 leftover L1: the https server Git LFS uses for an SSH address (git-lfs EndpointFromSshUrl)
+static void TestGitLfsSsh458()
+{
+    CHECK(SalGitLfsSshAllowed("git@github.com:org/repo.git") == "https://github.com");
+    CHECK(SalGitLfsSshAllowed("ssh://alice@Git.Example.test:2222/team/repo.git") == "https://git.example.test");
+    CHECK(SalGitLfsSshAllowed("ssh://git.example.test/x") == "https://git.example.test");
+    CHECK(SalGitLfsSshAllowed("git+ssh://h.example/x") == "https://h.example");
+    CHECK(SalGitLfsSshAllowed("alice@[h.example:2222]:x.git") == "https://h.example");
+    CHECK(SalGitLfsSshAllowed("ssh://[::1]:2222/x") == SalGitCredAllowedOf("https://[::1]/"));
+    CHECK(!SalGitLfsSshAllowed("ssh://[::1]:2222/x").empty());
+    // no SSH address: nothing
+    CHECK(SalGitLfsSshAllowed("https://github.com/org/repo.git").empty());
+    CHECK(SalGitLfsSshAllowed("C:/repos/x").empty());
+    CHECK(SalGitLfsSshAllowed("/srv/git/x").empty());
+    CHECK(SalGitLfsSshAllowed("ssh://h.example/a%0Ab").empty());
+    CHECK(SalGitLfsSshAllowed("").empty());
+    // the allowed set then names the SSH remote's host for an https question of Git LFS
+    CHECK(SalGitCredHostAllowed({SalGitLfsSshAllowed("git@github.com:org/repo.git")}, "https", "github.com"));
+    CHECK(!SalGitCredHostAllowed({SalGitLfsSshAllowed("git@github.com:org/repo.git")}, "https", "evil.example"));
+}
+
 static void TestGit458()
 {
+    TestGitClientGone458();
+    TestGitLfsSsh458();
     TestGitUrlMatchEscapes458();
     TestGitSshAncestors458();
     TestGitRefuseFor458();

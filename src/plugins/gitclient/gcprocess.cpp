@@ -408,16 +408,23 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr
         vars.push_back(kv.first + L"=" + kv.second);
     // 457: ssh asks through the Git window only when the run has its session; otherwise it never asks
     // (an askpass with no channel answers nothing: ssh would send empty passwords, review 457 #1;
-    // 458 R8-4: a run whose job could not be made has no session either)
+    // 458 R8-4 / L2: a run whose job could not be made is not started - GcRunRaw)
     if (run.SshAsk)
         vars.push_back(std::wstring(L"GIT_SSH_COMMAND=") + (cred ? L"ssh -o KbdInteractiveAuthentication=no" : L"ssh -o BatchMode=yes"));
     std::sort(vars.begin(), vars.end(), [](const std::wstring& a, const std::wstring& b)
               { return _wcsicmp(a.c_str(), b.c_str()) < 0; });
+    // 458 (R1-4): one buffer reserved for the block (a grown one would leave the session's token in a
+    // freed copy) and each variable wiped once copied; the caller wipes the block
+    size_t total = 1;
+    for (auto& v : vars)
+        total += v.size() + 1;
     std::vector<WCHAR> block;
+    block.reserve(total);
     for (auto& v : vars)
     {
         block.insert(block.end(), v.begin(), v.end());
         block.push_back(0);
+        GcWipe(v);
     }
     block.push_back(0);
     return block;
@@ -548,6 +555,71 @@ static SRWLOCK GcTestLock = SRWLOCK_INIT;
 static std::string* GcTestDump = nullptr;         // (GcTestLock)
 static std::atomic<bool> GcTestFailJob{false};    // the job cannot be made (R8-4)
 static std::atomic<bool> GcTestFailAssign{false}; // the process cannot be put in its job (R8-4)
+static std::atomic<bool> GcTestScanToken{false};  // 458 G2 (R1-4): count the token's UTF-16 copies at the run's end
+static std::atomic<int> GcTestTokenCopies{-1};
+static std::string* GcTestTokenWhere = new std::string(); // (the text before each copy found)
+int GcTestRawRunCount()
+{
+    return GcTestRawRuns.load();
+}
+
+// the UTF-16 copies of 't' (ASCII) in one memory region (a region freed meanwhile ends the count)
+static int GcTestScanRegion(const BYTE* b, size_t n, const char* t, size_t tn)
+{
+    int count = 0;
+    __try
+    {
+        for (size_t i = 0; i + 2 * tn <= n; i += 2)
+        {
+            size_t k = 0;
+            while (k < tn && b[i + 2 * k] == (BYTE)t[k] && b[i + 2 * k + 1] == 0)
+                k++;
+            if (k == tn)
+            {
+                count++;
+                // (what stands before it: the variable's name in an environment block, a path, ...)
+                std::string& w = *GcTestTokenWhere;
+                w += " [";
+                for (size_t j = i >= 400 ? i - 400 : 0; j < i; j += 2)
+                    w += b[j] >= 0x20 && b[j] < 0x7f && b[j + 1] == 0 ? (char)b[j] : '.';
+                w += "]";
+            }
+        }
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+    }
+    return count;
+}
+
+// the UTF-16 copies of 't' in the process's readable memory
+static int GcTestCountUtf16(const std::string& t)
+{
+    int count = 0;
+    SYSTEM_INFO si;
+    GetSystemInfo(&si);
+    BYTE* p = (BYTE*)si.lpMinimumApplicationAddress;
+    MEMORY_BASIC_INFORMATION mbi;
+    while (p < (BYTE*)si.lpMaximumApplicationAddress && VirtualQuery(p, &mbi, sizeof(mbi)) == sizeof(mbi))
+    {
+        DWORD prot = mbi.Protect & 0xff;
+        if (mbi.State == MEM_COMMIT && (mbi.Protect & PAGE_GUARD) == 0 &&
+            (prot == PAGE_READWRITE || prot == PAGE_READONLY || prot == PAGE_WRITECOPY || prot == PAGE_EXECUTE_READWRITE))
+        {
+            int c = GcTestScanRegion((const BYTE*)mbi.BaseAddress, mbi.RegionSize, t.data(), t.size());
+            if (c > 0)
+            {
+                char d[160];
+                sprintf_s(d, "{base=%p alloc=%p type=%lx size=%zx heap=%p}", mbi.BaseAddress, mbi.AllocationBase, mbi.Type,
+                          mbi.RegionSize, GetProcessHeap());
+                *GcTestTokenWhere += d;
+            }
+            count += c;
+        }
+        p = (BYTE*)mbi.BaseAddress + mbi.RegionSize;
+    }
+    return count;
+}
 #endif
 
 static CGcResult GcRunRaw(const CGcRun& run)
@@ -569,6 +641,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
         return r;
     }
     HANDLE job = CreateJobObjectW(NULL, NULL);
+    DWORD jobError = job == NULL ? GetLastError() : 0;
 #ifdef _DEBUG
     if (GcTestFailJob && job != NULL)
     {
@@ -576,6 +649,15 @@ static CGcResult GcRunRaw(const CGcRun& run)
         job = NULL;
     }
 #endif
+    // 458 (leftover L2): a run that may reach a remote is never started without its job - nothing could
+    // be admitted to its session, and an ssh command the user chose (GIT_SSH, GIT_SSH_COMMAND,
+    // core.sshCommand - not rewritten into batch mode) then ran with an askpass that answers nothing:
+    // 6 empty passwords measured. It is reported as not started (like a run that cannot be put in its job)
+    if (job == NULL && GcCredWants(run))
+    {
+        r.StartError = jobError != 0 ? jobError : ERROR_NOT_ENOUGH_QUOTA;
+        return r;
+    }
     if (job != NULL)
     {
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION li;
@@ -584,8 +666,8 @@ static CGcResult GcRunRaw(const CGcRun& run)
         SetInformationJobObject(job, JobObjectExtendedLimitInformation, &li, sizeof(li));
     }
     // 457: a run that may reach a remote gets a sign-in session (askpass, the Git Client's helper);
-    // it is admitted only once the process is in its job (GcCredAttach), and always ended. 458 (R8-4):
-    // with no job nothing could ever be admitted - no session (ssh then runs in batch mode, GcEnvironment)
+    // it is admitted only once the process is in its job (GcCredAttach), and always ended. (458 R8-4 /
+    // L2: such a run without a job ended above; a merge tool's run has no session)
     std::shared_ptr<CGcCredSession> cred = job != NULL ? GcCredBegin(run) : NULL;
     struct CEndCred
     {
@@ -605,7 +687,20 @@ static CGcResult GcRunRaw(const CGcRun& run)
     std::vector<WCHAR> cmdBuf(cmd.begin(), cmd.end());
     cmdBuf.push_back(0);
     std::vector<WCHAR> env = GcEnvironment(run, cred);
+    struct CWipeEnv // 458 (R1-4): the block holds the session's token - wiped on every way out
+    {
+        std::vector<WCHAR>& E;
+        ~CWipeEnv()
+        {
+            if (!E.empty())
+                SecureZeroMemory(E.data(), E.size() * sizeof(WCHAR));
+        }
+    } wipeEnv{env};
 #ifdef _DEBUG
+    std::string testToken; // (the session's token, for the R1-4 count at the end)
+    for (const WCHAR* p = env.data(); GcTestScanToken && *p; p += wcslen(p) + 1)
+        if (_wcsnicmp(p, L"TC_GITCLIENT_ASKPASS=", 21) == 0 && wcschr(p, L'|') != NULL)
+            testToken = GcU8(wcschr(p, L'|') + 1);
     AcquireSRWLockExclusive(&GcTestLock);
     if (GcTestDump != nullptr)
     {
@@ -670,6 +765,8 @@ static CGcResult GcRunRaw(const CGcRun& run)
                                   run.WorkDir.empty() ? NULL : run.WorkDir.c_str(), (STARTUPINFOW*)&si, &pi);
     if (!started)
         r.StartError = GetLastError();
+    // 458 (R1-4): the child has its own copy - the token is not kept in this one while the run goes on
+    SecureZeroMemory(env.data(), env.size() * sizeof(WCHAR));
     DeleteProcThreadAttributeList(attrs);
     GcCloseH(inRead);
     GcCloseH(outWrite);
@@ -922,6 +1019,10 @@ static CGcResult GcRunRaw(const CGcRun& run)
         }
         run.Log->Add(e);
     }
+#ifdef _DEBUG
+    if (!testToken.empty())
+        GcTestTokenCopies = GcTestCountUtf16(testToken);
+#endif
     return r;
 }
 
@@ -932,7 +1033,8 @@ static CGcResult GcRunRaw(const CGcRun& run)
 // plug-in does - GcRun with its sign-in session, the ssh handling, the arguments and the environment
 // (specs/458-git-credential-security-audit/probe/g4). 'flags': 1 a background run, 2 an untrusted
 // repository, 4 a Git window that cancels every question at once (as its dialog's Cancel), 8 no process
-// can be put in its job, 16 no job can be made; 'args',
+// can be put in its job, 16 no job can be made, 32 count the session token's UTF-16 copies in memory when
+// the run ends (R1-4); 'args',
 // 'neutralize': lists separated by '\n'. The report: the result, the questions, the command lines
 // and the Git / ssh variables of every Git process started, Git's error output.
 
@@ -986,6 +1088,9 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     run.Neutralize = split(neutralize);
     GcTestFailAssign = (flags & 8) != 0;
     GcTestFailJob = (flags & 16) != 0;
+    GcTestScanToken = (flags & 32) != 0;
+    GcTestTokenCopies = -1;
+    GcTestTokenWhere->clear();
     HWND owner = NULL;
     std::thread ownerThread;
     if (flags & 4)
@@ -1023,6 +1128,7 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
         ownerThread.join();
     GcTestFailAssign = false;
     GcTestFailJob = false;
+    GcTestScanToken = false;
     AcquireSRWLockExclusive(&GcTestLock);
     GcTestDump = nullptr;
     std::string rep = "exit=" + std::to_string((int)r.Exit) + " started=" + std::to_string((int)r.Started) +
@@ -1030,7 +1136,9 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
                       " ms=" + std::to_string(ms) + " gitprocesses=" + std::to_string(GcTestRawRuns.load()) +
                       " signin.asked=" + std::to_string((int)r.SignIn.Asked) + " signin.cancelled=" +
                       std::to_string((int)r.SignIn.Cancelled) + " signin.background=" + std::to_string((int)r.SignIn.Background) +
-                      " signin.untrusted=" + std::to_string((int)r.SignIn.Untrusted) + "\n" + GcTestQuestions + dump +
+                      " signin.untrusted=" + std::to_string((int)r.SignIn.Untrusted) +
+                      ((flags & 32) != 0 ? " token-utf16-copies=" + std::to_string(GcTestTokenCopies.load()) + *GcTestTokenWhere : std::string()) + "\n" +
+                      GcTestQuestions + dump +
                       "stderr:\n" + r.Err;
     ReleaseSRWLockExclusive(&GcTestLock);
     if (report != nullptr && reportSize > 0)
