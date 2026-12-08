@@ -68,6 +68,14 @@ The full decisions with their constraints are in `decisions.md` (binding for pla
   contracts in place with a "Corrected by feature 458" note. (decision agent, Q8)
 - Q: Which findings are not defects? → A: R3-5, R6-8, R8-7 (the comment is corrected), R8-8 (b),
   the "Stored for" user name part of R6-7. (decision agent, Q9)
+- Q: What time limit ends a non-interactive Git call of the Sign-In dialog or the Passwords page
+  (configuration reads, `--version`, `credential fill`)? → A: 30 s in the Git window (the
+  reviewer's proposal), 10 s for the Passwords page's reads on its worker; `approve` / `reject`
+  have no automatic limit but the dialog's Cancel ends them. (autonomous run: recommended)
+- Q: How much may the ssh handling of FR-001 add to a local write run (stage, commit)? → A: at
+  most one extra short Git process per run (the sshCommand and askPass queries merged into one
+  `git config` call); the time is measured before / after and recorded. (autonomous run:
+  conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -229,7 +237,8 @@ by exactly one requirement or recorded under *Not changed* with the reason.
 
 - **FR-001** (R5-1, R8-3): every run that is not a pure read and has no sign-in session gets
   ssh batch mode unless the user chose the ssh command; the decision is a pure rule with
-  saltests ("may reach a remote" is true for every non-read run).
+  saltests ("may reach a remote" is true for every non-read run); it adds at most one short
+  Git process to a run (measured on stage and commit).
 - **FR-002** (R5-2, R5-3, R8-4): a question from ssh (password, passphrase, host key, other) that
   is refused, cancelled, abandoned or cannot be shown ends the asking ssh before the answer
   "no" is returned; a run whose session could not be attached runs ssh in batch mode.
@@ -310,7 +319,9 @@ by exactly one requirement or recorded under *Not changed* with the reason.
 **Windows and threads (R7, R8)**
 
 - **FR-050** (R7-1): Git calls of the *Sign In...* dialog and the *Passwords* page keep the
-  window responsive and end after a time limit with a message that the helper did not answer.
+  window responsive (never block the window thread; never pump Tandem Commander's main thread);
+  non-interactive calls end after 30 s (Passwords page reads: 10 s) with a message that Git or
+  its helper did not answer; `approve` / `reject` end on the dialog's Cancel.
 - **FR-051** (R7-2): a sign-in question disables every other window of the Git window's thread
   while it is shown.
 - **FR-052** (R7-4, R8-1): closing the Git window during a clone asks first; a clone ended by a
