@@ -273,52 +273,16 @@ static bool GcEnvDropped(const std::wstring& nameIn)
     return false;
 }
 
-// is this GIT_SSH_COMMAND OpenSSH's ssh (its first word "ssh" / "ssh.exe", a path allowed)?
-static bool GcIsOpenSsh(const std::wstring& cmd)
-{
-    size_t b = cmd.find_first_not_of(L" \t");
-    if (b == std::wstring::npos)
-        return false;
-    std::wstring first;
-    if (cmd[b] == L'"' || cmd[b] == L'\'')
-    {
-        size_t e = cmd.find(cmd[b], b + 1);
-        if (e == std::wstring::npos)
-            return false;
-        first = cmd.substr(b + 1, e - b - 1);
-    }
-    else
-    {
-        size_t e = cmd.find_first_of(L" \t", b);
-        first = cmd.substr(b, e == std::wstring::npos ? std::wstring::npos : e - b);
-    }
-    size_t slash = first.find_last_of(L"\\/");
-    if (slash != std::wstring::npos)
-        first = first.substr(slash + 1);
-    return _wcsicmp(first.c_str(), L"ssh") == 0 || _wcsicmp(first.c_str(), L"ssh.exe") == 0;
-}
-
 static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr<CGcCredSession>& cred)
 {
     std::vector<std::wstring> vars;
-    // the run sets its own GIT_SSH_COMMAND (SshAsk, or a variable of the run): the user's inherited
-    // one is not passed as well - with two in the block, which one Git reads depended on their
-    // order (security round 3, R3-7); the user's OpenSSH command keeps its options and gets the
-    // run's added, another program (plink) is kept as it is
+    // the run sets its own GIT_SSH_COMMAND (SshAsk, or a variable of the run): an inherited one is
+    // never passed as well - with two in the block, which one Git reads depended on their order
+    // (security round 3, R3-7). (GcMayRunSsh sets one only when the user chose no ssh command -
+    // GIT_SSH, GIT_SSH_COMMAND, core.sshCommand -, whose command is then used as it is)
     bool runSsh = run.SshAsk;
     for (auto& kv : run.Env)
         runSsh = runSsh || _wcsicmp(kv.first.c_str(), L"GIT_SSH_COMMAND") == 0;
-    std::wstring userSsh;
-    bool hasUserSsh = false;
-    auto sshCommand = [&](const std::wstring& ours) -> std::wstring
-    {
-        // 'ours' is "ssh <options>"
-        if (!hasUserSsh)
-            return ours;
-        if (!GcIsOpenSsh(userSsh))
-            return userSsh;
-        return userSsh + ours.substr(3);
-    };
     bool userAskPass = false;    // the user's own SSH_ASKPASS program (kept in the foreground)
     bool userGitAskPass = false; // the user's own GIT_ASKPASS program (kept in the foreground)
     WCHAR* env = GetEnvironmentStringsW();
@@ -333,11 +297,7 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr
             if (GcEnvDropped(name))
                 continue;
             if (runSsh && _wcsicmp(name.c_str(), L"GIT_SSH_COMMAND") == 0)
-            {
-                userSsh = eq + 1;
-                hasUserSsh = !userSsh.empty();
                 continue;
-            }
             if (_wcsicmp(name.c_str(), L"SSH_ASKPASS") == 0 || _wcsicmp(name.c_str(), L"SSH_ASKPASS_REQUIRE") == 0)
             {
                 if (_wcsicmp(name.c_str(), L"SSH_ASKPASS") == 0 && eq[1] != 0 && !run.Background)
@@ -411,11 +371,11 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr
     if (run.Background)
         vars.push_back(L"GCM_INTERACTIVE=never");
     for (auto& kv : run.Env)
-        vars.push_back(kv.first + L"=" + (_wcsicmp(kv.first.c_str(), L"GIT_SSH_COMMAND") == 0 && kv.second.compare(0, 4, L"ssh ") == 0 ? sshCommand(kv.second) : kv.second));
+        vars.push_back(kv.first + L"=" + kv.second);
     // 457: ssh asks through the Git window only when the run has its session; otherwise it never asks
     // (an askpass with no channel answers nothing: ssh would send empty passwords, review 457 #1)
     if (run.SshAsk)
-        vars.push_back(L"GIT_SSH_COMMAND=" + sshCommand(cred ? L"ssh -o KbdInteractiveAuthentication=no" : L"ssh -o BatchMode=yes"));
+        vars.push_back(std::wstring(L"GIT_SSH_COMMAND=") + (cred ? L"ssh -o KbdInteractiveAuthentication=no" : L"ssh -o BatchMode=yes"));
     std::sort(vars.begin(), vars.end(), [](const std::wstring& a, const std::wstring& b)
               { return _wcsicmp(a.c_str(), b.c_str()) < 0; });
     std::vector<WCHAR> block;

@@ -16,7 +16,7 @@
     Rows (quickstart.md): Q2 background, Q3 prompt, Q4 cancel, Q5 remember, Q6 refused,
     Q7 helpers (5 configurations), Q8 enter / remove through Git's helper, Q9 a foreign client
     on the channel, Q10 an unreadable store (with a readable-store control), Q11 an entry with a
-    path deleted on the Passwords page; END fails when the program does not end. Q2 also saves
+    path deleted on the Passwords page, Q12 a newer copy left beside the store; END fails when the program does not end. Q2 also saves
     a shot of the Git window's band (q2_band.png).
 #>
 param([Parameter(Mandatory = $true)][string]$Exe, [string]$ShotDir, [switch]$SkipBackground)
@@ -510,6 +510,38 @@ try {
         $gone = ($after -is [string]) -and $after -ne 'BAD' -and -not ($after -like '*path=x.git*') -and ($after -like "*secret=$Pw2*") -and -not ($after -like "*secret=$Pw1*")
         Row 'Q11' 'path entry' (V ($pathRow -ge 0 -and $items.Count -eq 2 -and $gone)) ("page rows {0} (the path shown: {1}); after Delete + OK: the path entry gone and the other kept={2}; store now: {3}" -f $items.Count, ($pathRow -ge 0), $gone, (Store-Desc))
     }
+
+    # ---- Q12: a newer copy left beside the store (refute-first round 3, S1) ---------------------------------
+    # a write that ended between writing its copy and replacing the store: the copy (newer than the
+    # store) becomes the store at the next use - before, it was kept by the next write and deleted by
+    # the one after it, its records never in the store
+    function Write-StoreFile([string]$File, [string]$Plain) {
+        $ent = [Text.Encoding]::Unicode.GetBytes('Tandem Commander Git Client credentials 1')
+        $blob = [Security.Cryptography.ProtectedData]::Protect($Enc.GetBytes($Plain), $ent, 'CurrentUser')
+        [IO.File]::WriteAllBytes($File, [byte[]]([Text.Encoding]::ASCII.GetBytes("TCGITCRED 1`r`n") + $blob))
+    }
+    $hostQ12 = "127.0.0.1:$Port"
+    Write-StoreFile $StoreFile ("version=1`n`nprotocol=http`nhost=$hostQ12`nusername=olduser`nsecret=$Pw1`ncreated=133800000000000000`nlastused=133800000000000000`nrefused=0`n")
+    [IO.File]::SetLastWriteTimeUtc($StoreFile, [DateTime]::UtcNow.AddMinutes(-10))
+    $copy = $StoreFile + '.new-00112233aabbccdd'
+    Write-StoreFile $copy ("version=1`n`nprotocol=http`nhost=$hostQ12`nusername=newuser`nsecret=$Pw2`ncreated=133800000000000000`nlastused=133800000000000000`nrefused=0`n")
+    [IO.File]::SetLastWriteTimeUtc($copy, [DateTime]::UtcNow.AddMinutes(-5))
+    $known = Get-Tops $id
+    Post-Cmd $frame (Cid 'CM_OPTIONS')
+    $o2 = Wait-NewWin $id $known 8
+    if ($o2 -eq [IntPtr]::Zero) { Row 'Q12' 'newer copy' 'FAIL' 'no Options window' }
+    else {
+        Start-Sleep -Milliseconds 600
+        $q12Items = @()
+        foreach ($c in [Drv098f]::Kids($o2)) { if ([Drv098f]::Cls($c) -eq 'ListBox') { $it = @([Tc449]::ListItems($c) | ForEach-Object { $_ }); if (($it -join "`n") -like "*$hostQ12*") { $q12Items = $it } } }
+        $pageNew = ($q12Items -join "`n") -like '*newuser*' -and -not (($q12Items -join "`n") -like '*olduser*')
+        $storeNow = Store-Desc
+        $copyGone = -not (Test-Path -LiteralPath $copy)
+        Press $o2 2
+        Start-Sleep -Milliseconds 400
+        Row 'Q12' 'newer copy' (V ($pageNew -and $copyGone -and $storeNow -like '*newuser*secret=PW2*' -and $storeNow -like '1 record*')) ("page shows the copy's entry only={0} ({1}); the copy became the store={2}; store now: {3}" -f $pageNew, ($q12Items -join ' / '), $copyGone, $storeNow)
+    }
+    Get-ChildItem -LiteralPath $StoreDir -Filter 'credentials.dat.new-*' -ErrorAction SilentlyContinue | Remove-Item -Force
 
     # ---- Q10: an unreadable store -------------------------------------------------------------------------
     # negative control first (review fixes of 457: the old check matched the page's DPAPI text, which

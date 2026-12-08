@@ -185,9 +185,10 @@ Windows Credential Manager (an account with a roaming domain profile can read a 
 computers too). While it changes the file, the plugin keeps a lock file next to it
 (`credentials.dat.lock`, removed when it is done) and writes the new content to a file named
 `credentials.dat.new-` and a random number, readable only by your account, which then replaces
-the store. When a write was interrupted and the store file is missing, the newest such copy your
-account can read becomes the store at the next use; a copy older than the store is removed at the
-next change, and no other copy is ever deleted. A password the server
+the store. When a write was interrupted before that, the newest such copy your account can read
+that is newer than the store (or any, when the store file is missing) becomes the store at the
+next use, so a later *Delete* also removes what it held; a copy older than the store is removed at
+the next change, and no other copy is ever deleted. A password the server
 refused is marked, not deleted. A store file the plugin
 cannot read is kept as it is; *Start a New Store* renames it (its name then ends
 `.unreadable-` and the date and time) and never deletes it. The plugin keeps no password for a

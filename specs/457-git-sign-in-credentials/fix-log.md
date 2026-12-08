@@ -413,6 +413,39 @@ left English (cs / hu / ro), *Remotes...* as repositories (it was "remote device
 controls" in de / nl / hu / ro / sk). Then 75 pins of the Repository Settings / Pull access keys.
 Merge again: 0 gaps, 0 validation failures; `slt --verify` byte-exact (306 files).
 
+## Review round 3 (step 7, refute-first, of 879216f3)
+
+No MUST. Every earlier fix confirmed (saltests rerun 647,751 / 0; its own harness 260 checks; two
+negative controls - prompt matching weakened back to a substring, `SalGitPushWiped` never wiping -
+each failed one check; the encoding compared with Git's `strbuf_add_percentencode`). Fixed:
+
+- S1 (3) a copy left beside an existing store (a write ended between writing its copy and replacing
+  the store) was never recovered: the next write kept it, the one after deleted it, its records
+  never in the store, and *Delete All* left it on disk. Every write holds the lock and writes the
+  whole store, so a readable copy newer than the store is the newest content: `GcStoreReadLocked`
+  now lets `GcStoreRecoverLocked` take the newest readable copy newer than the store (or any, when
+  the store is missing; `SalReplaceWithTempW` replaces the older store; a failure reads as
+  unreadable, never set aside). `PRIVACY.md` says so. Probe row Q12 (a store with `olduser`, a
+  newer copy with `newuser`): the page shows only `newuser`, the copy became the store - PASS
+  (the old code read the store and left the copy: the row's control is the store's own record).
+- N1 (2) a directory named `credentials.dat.lock` made every helper call wait 10 s and the store
+  read as unreadable (`CreateFileW` refuses a directory before the attribute check): a directory or
+  link of that name is refused at once; a lock file being deleted (no attributes, access denied) is
+  waited for up to 1 s instead of failing at once.
+- N2 (1) the R3-7 merge of an inherited `GIT_SSH_COMMAND` could not run (`GcMayRunSsh` keeps a
+  user's ssh command as it is and sets none of its own): removed with `GcIsOpenSsh`; a run that sets
+  its own command still drops an inherited one. The R3-7 record above describes the removed merge.
+- N3 (2) with Git before 2.45.3 / 2.46.3 / 2.47.2 the unencoded prompt text can belong to two
+  requests (`https://x@github.com/@evil.example`: github.com with path `@evil.example`, or
+  evil.example with user `x@github.com/`); newest first then decided. `SalGitPromptMatch` names no
+  server when two different requests produce the text (the question then shows the text only and
+  remembers nothing). saltests (+9: the ambiguous text, each encoded form, the same request twice).
+
+Checks: `saltests` 647,760 checks, 0 failed; `check_encoding.py --strict` TOTAL 0; Debug build
+succeeded; `probe/signin.ps1` **20 of 20 rows PASS** (Q12 new; registry restored byte-identical).
+Probe fix: a variable `$rows` in Q12 replaced the probe's `$script:Rows` (PowerShell names ignore
+case) - renamed.
+
 ## Translations
 
 Second refresh (review fixes): 7 new strings (`IDS_CS_ERR_BADENTRY`, `IDS_SI_F_SSHPWD`,

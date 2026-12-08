@@ -209,9 +209,19 @@ public:
             Error = e;
             // in use, or being deleted by its last holder: wait; anything else fails at once - also
             // "access denied" while no lock file exists: the folder refuses (read-only media), and
-            // waiting 10 s at every helper call would only delay the answer (refute-first N3)
-            bool busy = e == ERROR_SHARING_VIOLATION || e == ERROR_LOCK_VIOLATION ||
-                        (e == ERROR_ACCESS_DENIED && GetFileAttributesW(lp.c_str()) != INVALID_FILE_ATTRIBUTES);
+            // waiting 10 s at every helper call would only delay the answer (refute-first N3); a
+            // directory or link of that name is never a holder (CreateFileW refuses a directory
+            // before the check above: refute-first round 3, N1); a file being deleted has no
+            // attributes for a moment - waited for up to 1 s
+            bool busy = e == ERROR_SHARING_VIOLATION || e == ERROR_LOCK_VIOLATION;
+            if (e == ERROR_ACCESS_DENIED)
+            {
+                DWORD at = GetFileAttributesW(lp.c_str());
+                if (at != INVALID_FILE_ATTRIBUTES)
+                    busy = (at & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == 0;
+                else
+                    busy = GetLastError() == ERROR_ACCESS_DENIED && GetTickCount() - t0 < 1000;
+            }
             if (!busy)
                 break;
             if (GetTickCount() - t0 >= 10000)
@@ -295,15 +305,21 @@ static bool GcOwnedHere(const std::wstring& file)
     return ok;
 }
 
-// the store file is missing and a write left its content in a copy (srrLeftAtTemp, review 457 #17):
-// the newest copy this account can decrypt and read becomes the store. Its move failing is an
+// a write left its content in a copy (srrLeftAtTemp, review 457 #17; or it ended between writing
+// the copy and replacing the store): every write holds the lock and writes the whole store, so a
+// copy newer than the store ('storeTime'; NULL - the store is missing) is the newest content. The
+// newest such copy this account can decrypt and read becomes the store. Its move failing is an
 // unreadable store, never a missing one - a new store would hide the copy and a later write could
-// remove it (refute-first M1). Copies none of which can be read leave the store missing (they are
-// kept: nothing deletes a copy newer than the store)
-static CGcStoreState GcStoreRecoverLocked(const std::wstring& path, std::wstring* error)
+// remove it (refute-first M1); a newer copy left beside the store was otherwise kept by the next
+// write and deleted by the one after it, its content never in the store (refute-first round 3 S1).
+// Copies none of which can be read leave the store as it is (they are kept: nothing deletes a copy
+// newer than the store). Returns gcsMissing when no copy became the store
+static CGcStoreState GcStoreRecoverLocked(const std::wstring& path, std::wstring* error, const FILETIME* storeTime)
 {
     for (const auto& c : GcStoreLeftCopies(path))
     {
+        if (storeTime != nullptr && CompareFileTime(&c.first, storeTime) <= 0)
+            break; // (newest first: the rest are older than the store)
         if (!GcOwnedHere(c.second))
             continue;
         std::vector<CSalGitCredRecord> probe;
@@ -319,9 +335,22 @@ static CGcStoreState GcStoreRecoverLocked(const std::wstring& path, std::wstring
             *error = why + L" (" + c.second + L")"; // (in use: it may be the newest content)
             return gcsUnreadable;
         }
-        if (!MoveFileExW(c.second.c_str(), path.c_str(), 0)) // (never replaces)
+        if (storeTime == nullptr)
         {
-            *error = GcSysError(GetLastError()) + L" (" + c.second + L")";
+            if (!MoveFileExW(c.second.c_str(), path.c_str(), 0)) // (never replaces)
+            {
+                *error = GcSysError(GetLastError()) + L" (" + c.second + L")";
+                return gcsUnreadable;
+            }
+            return gcsOk;
+        }
+        // (the older store is replaced as a write replaces it; left at the copy - a scanner holding
+        // it - the store is unreadable for now and the next read tries again)
+        DWORD err = 0;
+        CSalReplaceResult rr = SalReplaceWithTempW(path.c_str(), c.second.c_str(), TRUE, FALSE, &err);
+        if (rr != srrDone)
+        {
+            *error = GcSysError(err != 0 ? err : ERROR_ACCESS_DENIED) + L" (" + c.second + L")";
             return gcsUnreadable;
         }
         return gcsOk;
@@ -336,14 +365,25 @@ static CGcStoreState GcStoreReadLocked(const std::wstring& path, std::vector<CSa
                                        bool* damaged = nullptr, bool recover = true)
 {
     DWORD openError = 0;
-    CGcStoreState st = GcStoreReadFile(path, recs, error, damaged, &openError);
-    if (st == gcsMissing && recover && openError == ERROR_FILE_NOT_FOUND)
+    if (recover)
     {
-        st = GcStoreRecoverLocked(path, error);
-        if (st == gcsOk)
-            return GcStoreReadFile(path, recs, error, damaged, &openError);
+        // a copy newer than the store (or any, while the store is missing) is taken first
+        WIN32_FILE_ATTRIBUTE_DATA a;
+        bool exists = GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &a) != FALSE;
+        DWORD ae = exists ? 0 : GetLastError();
+        if (exists || ae == ERROR_FILE_NOT_FOUND)
+        {
+            CGcStoreState rs = GcStoreRecoverLocked(path, error, exists ? &a.ftLastWriteTime : nullptr);
+            if (rs == gcsUnreadable)
+            {
+                recs->clear();
+                if (damaged != nullptr)
+                    *damaged = false; // (not the store's own damage: it is never set aside for this)
+                return gcsUnreadable;
+            }
+        }
     }
-    return st;
+    return GcStoreReadFile(path, recs, error, damaged, &openError);
 }
 
 static CGcStoreState GcStoreReadFile(const std::wstring& path, std::vector<CSalGitCredRecord>* recs, std::wstring* error,
@@ -951,8 +991,10 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
     CSalGitCredFields last;
     if (p.Kind == gapUsername || p.Kind == gapPassword)
     {
-        bool found = false;
-        for (size_t i = gets.size(); i-- > 0 && !found;)
+        // every request of the run with the user names its question may carry, newest first; a text
+        // that two different ones would produce names none (SalGitPromptMatch, refute-first round 3 N3)
+        std::vector<CSalGitCredFields> cands;
+        for (size_t i = gets.size(); i-- > 0;)
         {
             const CSalGitCredFields& g = gets[i];
             std::vector<std::string> users;
@@ -967,13 +1009,16 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
                             users.push_back(t.User);
             }
             for (const std::string& u : users)
-                if (!found && SalGitPromptNames(p.Quoted, g.Protocol, g.Host, g.Path, u))
-                {
-                    last = g;
-                    last.User = u;
-                    found = true;
-                }
+            {
+                CSalGitCredFields c;
+                c.Protocol = g.Protocol, c.Host = g.Host, c.Path = g.Path, c.User = u;
+                cands.push_back(c);
+            }
         }
+        int m = SalGitPromptMatch(p.Quoted, cands);
+        bool found = m >= 0;
+        if (found)
+            last = cands[m];
         if (!found)
         {
             p.Kind = gapOther;
