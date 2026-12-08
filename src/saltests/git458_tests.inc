@@ -1,0 +1,347 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// git458_tests.inc - feature 458 (Git Client sign-in and password storage after an independent
+// security audit): saltests of the pure rules in salgitcred.h the audit's findings changed or
+// added. The rows quote Git 2.51.1's measured request and prompt shapes
+// (specs/458-git-credential-security-audit/evidence/R3/harness.cpp, R4/h4.cpp, R5/prompts.cpp).
+// Included by saltests.cpp after git457_tests.inc.
+
+#include "salgitcred.h"
+
+static CSalGitCredFields Git458Req(const char* text)
+{
+    CSalGitCredFields f;
+    SalGitCredParseFields(text, &f);
+    return f;
+}
+
+static CSalGitCredFields Git458Fields(const char* protocol, const char* host, const char* path, const char* user)
+{
+    CSalGitCredFields f;
+    f.Protocol = protocol, f.Host = host, f.Path = path, f.User = user;
+    return f;
+}
+
+// R3-1: an address's port is kept as written (Git sends "host=h:443"); the scheme's default port
+// equals no port only where addresses are compared
+static void TestGitPort458()
+{
+    CHECK(SalGitCredHostOf(SalGitParseCredUrl("https://h:443/x")) == "h:443");
+    CHECK(SalGitCredHostOf(SalGitParseCredUrl("http://127.0.0.1:80/x.git")) == "127.0.0.1:80");
+    CHECK(SalGitCredHostOf(SalGitParseCredUrl("https://h/x")) == "h");
+    // R3 A1 / A2: the remote's own host is allowed for Git's request
+    {
+        std::vector<std::string> allowed = {SalGitCredAllowedOf("http://127.0.0.1:80/x.git")};
+        CSalGitCredFields g = Git458Req("protocol=http\nhost=127.0.0.1:80\nwwwauth[]=Basic realm=\"r3\"\n\n");
+        CHECK(SalGitCredHostAllowed(allowed, g.Protocol, g.Host));
+        std::vector<std::string> allowed2 = {SalGitCredAllowedOf("https://example.com:443/x.git")};
+        CSalGitCredFields g2 = Git458Req("protocol=https\nhost=example.com:443\n\n");
+        CHECK(SalGitCredHostAllowed(allowed2, g2.Protocol, g2.Host));
+        // the default port equals no port both ways; another port never
+        CHECK(SalGitCredHostAllowed(allowed2, "https", "example.com"));
+        CHECK(SalGitCredHostAllowed({SalGitCredAllowedOf("https://example.com/x")}, "https", "example.com:443"));
+        CHECK(!SalGitCredHostAllowed(allowed2, "https", "example.com:8443"));
+        CHECK(!SalGitCredHostAllowed({SalGitCredAllowedOf("http://h:443/x")}, "http", "h"));
+        CHECK(!SalGitCredHostAllowed({SalGitCredAllowedOf("https://h/x")}, "http", "h:443"));
+    }
+    // R3 A3: a password entered in Sign-In for https://example.com:443/x is found by Git's get
+    {
+        CSalGitCredUrl u = SalGitParseCredUrl("https://example.com:443/x.git");
+        CSalGitCredRecord r;
+        r.Protocol = u.Scheme, r.Host = SalGitCredHostOf(u), r.User = "alice", r.Secret = "s";
+        std::vector<CSalGitCredRecord> recs = {r};
+        CHECK(SalGitCredFind(recs, "https", "example.com:443", "", "alice") == 0);
+        // an entry stored without the port (before 458) still answers the address with the default port
+        recs[0].Host = "example.com";
+        CHECK(SalGitCredFind(recs, "https", "example.com:443", "", "alice") == 0);
+        CHECK(SalGitCredFind(recs, "https", "Example.COM", "", "alice") == 0);
+        CHECK(SalGitCredFind(recs, "https", "example.com:8443", "", "alice") < 0);
+        CHECK(SalGitCredFind(recs, "http", "example.com:443", "", "alice") < 0);
+    }
+    // Git's urlmatch drops the scheme's default port on both sides
+    CHECK(SalGitCredUrlMatch("https://h/", "https://h:443/x"));
+    CHECK(SalGitCredUrlMatch("https://h:443/", "https://h/x"));
+    CHECK(!SalGitCredUrlMatch("https://h:8443/", "https://h/x"));
+    CHECK(!SalGitCredUrlMatch("http://h:443/", "http://h/x"));
+}
+
+// R3-2 / R3-6 / R4-2 / R4-10: user, host and path are percent-decoded once, as Git's
+// credential_from_url does; a decoded control character makes it no URL
+static void TestGitDecode458()
+{
+    CSalGitCredUrl u = SalGitParseCredUrl("https://User%40Corp.com@example.com/Org/x.git");
+    CHECK(u.Ok && u.User == "User@Corp.com" && u.Host == "example.com" && u.Path == "Org/x.git");
+    // R3 C2: the entry Sign-In stores for that remote (user from the URL) is found by Git's get
+    {
+        CSalGitCredRecord r;
+        r.Protocol = "https", r.Host = SalGitCredHostOf(u), r.User = u.User, r.Secret = "s";
+        std::vector<CSalGitCredRecord> recs = {r};
+        CSalGitCredFields g = Git458Req("protocol=https\nhost=example.com\nusername=User@Corp.com\n\n");
+        CHECK(SalGitCredFind(recs, g.Protocol, g.Host, g.Path, g.User) == 0);
+    }
+    // a decoded control character or DEL: no URL (a line break would split a request)
+    CHECK(!SalGitParseCredUrl("https://a%0Ab@h/x").Ok);
+    CHECK(!SalGitParseCredUrl("https://h/x%0Ay").Ok && !SalGitParseCredUrl("https://h%00/x").Ok);
+    CHECK(!SalGitParseCredUrl("https://h/x%7F").Ok && !SalGitParseCredUrl("https://h/x%0d").Ok);
+    CHECK(!SalGitParseCredUrl("https://a%09b@h/x").Ok);
+    // R3-6: the host (R3 G1, G2)
+    u = SalGitParseCredUrl("https://git%68ub.com/a%20b/");
+    CHECK(u.Ok && u.Host == "github.com" && u.Path == "a b");
+    CHECK(SalGitCredHostAllowed({SalGitCredAllowedOf("https://git%68ub.com/x")}, "https", "github.com"));
+    CHECK(SalGitCredHostAllowed({SalGitCredAllowedOf("https://[fe80::1%25eth0]:8443/x")}, "https", "[fe80::1%eth0]:8443"));
+    // R4-10: decoded before the slashes are trimmed (Git: leading ones before, trailing ones after)
+    CHECK(SalGitParseCredUrl("https://h/org/repo%2F").Path == "org/repo");
+    CHECK(SalGitParseCredUrl("https://h//a/b//").Path == "a/b");
+    CHECK(SalGitParseCredUrl("https://h/").Path.empty() && SalGitParseCredUrl("https://h").Path.empty());
+    // once: "%2541" is "%41", never "A"; a '%' without two hex digits stays as it is
+    CHECK(SalGitParseCredUrl("https://h/a%2541").Path == "a%41");
+    CHECK(SalGitParseCredUrl("https://h/a%zz%4").Path == "a%zz%4");
+    CHECK(SalGitParseCredUrl("https://h/%E2%82%AC").Path == "\xE2\x82\xAC");
+    // the failure's address keeps its meaning when it is read again (the path's '%' encoded)
+    CSalGitAuthFailure a = SalGitAuthFailure("fatal: Authentication failed for 'https://h/a%2541/'\n");
+    CHECK(a.Kind == gafRefused && a.Host == "h" && a.Url == "https://h/a%2541");
+    CHECK(SalGitParseCredUrl(a.Url).Path == "a%41");
+    // R4-2: the question's matching is untouched - Git's encoded and raw texts both still name the request
+    {
+        std::vector<CSalGitCredFields> c = {Git458Fields("https", "example.com", "", "User@Corp.com")};
+        CHECK(SalGitPromptMatch("https://User%40Corp.com@example.com", c) == 0);
+        CHECK(SalGitPromptMatch("https://User@Corp.com@example.com", c) == 0);
+        CSalGitPrompt p = SalGitParsePrompt("Password for 'https://User%40Corp.com@example.com': ");
+        CHECK(p.Kind == gapPassword && p.Quoted == "https://User%40Corp.com@example.com" && p.User == "User@Corp.com");
+        std::vector<CSalGitCredFields> z = {Git458Fields("https", "[fe80::1%eth0]:8443", "", "")};
+        CHECK(SalGitPromptMatch("https://[fe80::1%25eth0]:8443", z) == 0);
+    }
+}
+
+// R3-3: Git's question keeps the host's case; the request is lower-cased - scheme and host compare
+// without case, the user and the path exactly (R3 E1 / E2 / E3)
+static void TestGitPromptCase458()
+{
+    CSalGitCredFields g = Git458Req("capability[]=authtype\nprotocol=http\nhost=LOCALHOST:18631\nwwwauth[]=Basic realm=\"r3\"\n\n");
+    std::vector<CSalGitCredFields> c = {g};
+    CHECK(SalGitPromptMatch("http://LOCALHOST:18631", c) == 0);
+    CSalGitCredFields t = g;
+    t.User = "testuser";
+    std::vector<CSalGitCredFields> c2 = {t};
+    CHECK(SalGitPromptMatch("http://testuser@LOCALHOST:18631", c2) == 0);
+    std::vector<CSalGitCredFields> c3 = {Git458Req("protocol=http\nhost=localhost:18631\n\n")};
+    CHECK(SalGitPromptMatch("http://localhost:18631", c3) == 0);
+    CHECK(SalGitPromptNames("HTTPS://GitHub.COM/org/x.git", "https", "github.com", "org/x.git", ""));
+    CHECK(!SalGitPromptNames("https://Bob@github.com", "https", "github.com", "", "bob"));
+    CHECK(!SalGitPromptNames("https://github.com/Org/x.git", "https", "github.com", "org/x.git", ""));
+    CHECK(!SalGitPromptNames("https://github.com.evil", "https", "github.com", "", ""));
+    CHECK(SalGitPromptNames("https://a%40b.com@GITHUB.com/org", "https", "github.com", "org", "a@b.com"));
+}
+
+// R3-9: a store of the refused entry's own password in the foreground (it just worked) clears the
+// refused mark - in Git's-setup mode too; the background never does (R3 R1 / R2 / R3)
+static void TestGitRefusedHeal458()
+{
+    CHECK(SalGitCredDecide(gcoStore, false, false, true, true, true, false, true, false) == gcaReplace);
+    CHECK(SalGitCredDecide(gcoStore, true, false, true, true, true, false, true, false) == gcaReplace);
+    CHECK(SalGitCredDecide(gcoStore, false, true, true, true, true, false, true, false) == gcaNone);
+    CHECK(SalGitCredDecide(gcoStore, true, true, true, true, true, false, true, false) == gcaNone);
+    CHECK(SalGitCredDecide(gcoStore, false, false, true, true, false, false, true, false) == gcaNone);
+    CHECK(SalGitCredDecide(gcoStore, false, false, true, false, true, false, true, false) == gcaTouch);
+    CHECK(SalGitCredDecide(gcoStore, false, false, true, true, true, false, false, false) == gcaNone); // another host
+    CHECK(SalGitCredDecide(gcoStore, false, false, true, true, true, false, true, true) == gcaNone);   // plain http
+}
+
+// R4-5: Git matches a pattern without a scheme by its host (match_partial_url: protocol, host, path
+// and user compared as they are, when the pattern names them), and a user-scoped pattern by the user
+static void TestGitPartialMatch458()
+{
+    CHECK(SalGitCredUrlMatch("example.com", "https://example.com/x"));
+    CHECK(SalGitCredUrlMatch("example.com", "http://example.com/org/repo.git"));
+    CHECK(SalGitCredUrlMatch("example.com", "https://alice@example.com/x"));
+    CHECK(!SalGitCredUrlMatch("example.com", "https://other.example/x"));
+    CHECK(!SalGitCredUrlMatch("example.com", "https://example.com:8443/x"));
+    CHECK(SalGitCredUrlMatch("example.com:8443", "https://example.com:8443/x"));
+    CHECK(!SalGitCredUrlMatch("example.com", "https://git.example.com/x"));
+    CHECK(SalGitCredUrlMatch("alice@example.com", "https://alice@example.com/x"));
+    CHECK(!SalGitCredUrlMatch("alice@example.com", "https://bob@example.com/x"));
+    CHECK(!SalGitCredUrlMatch("alice@example.com", "https://example.com/x"));
+    CHECK(SalGitCredUrlMatch("example.com/org", "https://example.com/org"));
+    CHECK(!SalGitCredUrlMatch("example.com/org", "https://example.com/org/repo.git")); // (the whole path)
+    CHECK(!SalGitCredUrlMatch("", "https://example.com/x"));
+    // user-scoped full patterns; an encoded user in either
+    CHECK(SalGitCredUrlMatch("https://alice@example.com", "https://alice@example.com/org/repo.git"));
+    CHECK(!SalGitCredUrlMatch("https://alice@example.com", "https://example.com/org/repo.git"));
+    CHECK(SalGitCredUrlMatch("https://john%40corp@example.com", "https://john%40corp@example.com/x"));
+    // the helpers Git asks (R4 test2.ps1 cases partial-host and user-scoped)
+    std::vector<CSalGitScopedConfig> recs(2);
+    recs[0].Scope = "global", recs[0].Key = "credential.helper", recs[0].Value = "GENERIC";
+    recs[1].Scope = "global", recs[1].Key = "credential.example.com.helper", recs[1].Value = "PARTIAL-HOST";
+    std::vector<CSalGitCredHelper> h = SalGitCredHelpersFor(recs, "https://example.com/org/repo.git");
+    CHECK(h.size() == 2 && h[1].Value == "PARTIAL-HOST" && h[1].Url == "example.com");
+    recs[1].Key = "credential.https://alice@example.com.helper", recs[1].Value = "ALICE-ONLY";
+    CHECK(SalGitCredHelpersFor(recs, "https://alice@example.com/org/repo.git").size() == 2);
+    CHECK(SalGitCredHelpersFor(recs, "https://example.com/org/repo.git").size() == 1);
+}
+
+// R3-2: an address built from decoded parts reads back to the same parts
+static void TestGitUrlOf458()
+{
+    std::string s = SalGitCredUrlOf("https", "b@example.com:8443", "a%41 b/c?d#e", "john@corp:x/y");
+    CSalGitCredUrl u = SalGitParseCredUrl(s);
+    CHECK(u.Ok && u.Host == "b@example.com" && u.Port == "8443" && u.Path == "a%41 b/c?d#e" && u.User == "john@corp:x/y");
+    u = SalGitParseCredUrl(SalGitCredUrlOf("https", "[fe80::1%eth0]:8443", ""));
+    CHECK(u.Ok && u.Host == "[fe80::1%eth0]" && u.Port == "8443" && u.Path.empty() && u.User.empty());
+    CHECK(SalGitCredUrlOf("https", "github.com", "org/x.git") == "https://github.com/org/x.git");
+    CHECK(SalGitCredUrlOf("https", "github.com", "", "bob") == "https://bob@github.com");
+    CHECK(SalGitCredHostKey("https", "H:443") == "h" && SalGitCredHostKey("http", "h:443") == "h:443");
+    CHECK(SalGitCredHostKey("http", "[::1]:80") == "[::1]" && SalGitCredHostKey("https", "[::1]:443") == "[::1]");
+    CHECK(SalGitCredHostKey("https", ":443") == ":443" && SalGitCredHostKey("https", "a:b:443") == "a:b:443");
+    CHECK(SalGitCredHostEqual("https", "Example.com", "example.com:443") && !SalGitCredHostEqual("https", "h", "h:80"));
+}
+
+// R4-6: useHttpPath as Git applies it - every matching entry in Git's reading order, the last wins,
+// a scheme-less pattern by its host (R4 test2.ps1 cases usehttppath-order and usehttppath-partial)
+static void TestGitUseHttpPath458()
+{
+    auto rec = [](const char* key, const char* value, bool noValue = false)
+    {
+        CSalGitScopedConfig e;
+        e.Scope = "global", e.Key = key, e.Value = value, e.NoValue = noValue;
+        return e;
+    };
+    const char* url = "https://example.com/org/repo.git";
+    // [credential "https://example.com"] useHttpPath = true, then [credential] useHttpPath = false
+    std::vector<CSalGitScopedConfig> a = {rec("credential.https://example.com.usehttppath", "true"), rec("credential.usehttppath", "false")};
+    CHECK(!SalGitCredUseHttpPath(a, url));
+    std::vector<CSalGitScopedConfig> b = {rec("credential.usehttppath", "false"), rec("credential.https://example.com.usehttppath", "true")};
+    CHECK(SalGitCredUseHttpPath(b, url));
+    std::vector<CSalGitScopedConfig> c = {rec("credential.example.com.usehttppath", "true")};
+    CHECK(SalGitCredUseHttpPath(c, url) && !SalGitCredUseHttpPath(c, "https://other.example/x"));
+    CHECK(!SalGitCredUseHttpPath({rec("credential.https://other.example.usehttppath", "true")}, url));
+    CHECK(!SalGitCredUseHttpPath({}, url));
+    CHECK(SalGitCredUseHttpPath({rec("credential.useHttpPath", "", true)}, url));
+    CHECK(!SalGitCredUseHttpPath({rec("credential.useHttpPath", "")}, url));
+    CHECK(SalGitCredUseHttpPath({rec("Credential.https://Example.com/org.UseHttpPath", "yes")}, url));
+    CHECK(!SalGitCredUseHttpPath({rec("credential.https://example.com/other.usehttppath", "on")}, url));
+    CHECK(SalGitCredUseHttpPath({rec("credential.usehttppath", "true"), rec("credential.usehttppath", "maybe")}, url)); // (refused value: no change)
+    CHECK(SalGitConfigBool("ON", false) == 1 && SalGitConfigBool("1", false) == 1 && SalGitConfigBool("0", false) == 0);
+    CHECK(SalGitConfigBool("off", false) == 0 && SalGitConfigBool("-2", false) == 1 && SalGitConfigBool("1k", false) == 1);
+    CHECK(SalGitConfigBool("0k", false) == 0 && SalGitConfigBool("tru", false) == -1 && SalGitConfigBool("+", false) == -1);
+    // the -z reading tells a key without '=' from an empty value
+    static const char zt[] = "global\0file:x\0credential.usehttppath\0global\0file:x\0credential.helper\n\0";
+    std::vector<CSalGitScopedConfig> z = SalGitParseScopedConfigZ(std::string(zt, sizeof(zt) - 1));
+    CHECK(z.size() == 2 && z[0].NoValue && !z[1].NoValue && z[1].Value.empty());
+}
+
+// R5-5: SSH hosts as ssh names them ("[host]:port" for a port other than 22)
+static void TestGitSshHost458()
+{
+    CHECK(SalGitSshHostOf("ssh://git@Git.Example:2222/x.git") == "[git.example]:2222");
+    CHECK(SalGitSshHostOf("ssh://git@Git.Example/x.git") == "git.example");
+    CHECK(SalGitSshHostOf("ssh://git@h:22/x") == "h" && SalGitSshHostOf("git+ssh://h:2222/x") == "[h]:2222");
+    CHECK(SalGitSshHostOf("git@Git.Example:x.git") == "git.example");
+    CHECK(SalGitSshHostOf("[git.example:2222]:x.git") == "[git.example]:2222");
+    CHECK(SalGitSshHostOf("git@[git.example:2222]:x.git") == "[git.example]:2222");
+    CHECK(SalGitSshHostOf("ssh://[::1]:2222/x") == "[::1]:2222" && SalGitSshHostOf("ssh://[::1]/x") == "::1");
+    CHECK(SalGitSshHostOf("C:/x") == "" && SalGitSshHostOf("/srv/x") == "" && SalGitSshHostOf("./a:b") == "");
+    CHECK(SalGitSshHostOf("https://h/x") == "" && SalGitSshHostOf("h") == "" && SalGitSshHostOf("ssh://h\n/x") == "");
+    std::vector<std::string> hosts = {SalGitSshHostOf("ssh://git@Git.Example:2222/x.git")};
+    // the prompt's host (R5 prompts.cpp: "The authenticity of host '[git.example]:2222 ([10.0.0.1]:2222)'")
+    CSalGitPrompt p = SalGitParsePrompt("The authenticity of host '[git.example]:2222 ([10.0.0.1]:2222)' can't be established.\n"
+                                        "Are you sure you want to continue connecting (yes/no/[fingerprint])? ");
+    CHECK(p.Kind == gapSshHostKey && SalGitSshHostIn(hosts, p.Host, true));
+    CHECK(SalGitSshHostIn(hosts, "[GIT.example]:2222", true));
+    CHECK(!SalGitSshHostIn(hosts, "git.example", true)); // (port 22: another server)
+    CHECK(SalGitSshHostIn(hosts, "git.example", false)); // (a password question names no port)
+    CHECK(!SalGitSshHostIn(hosts, "[git.example]:2223", true));
+    CHECK(!SalGitSshHostIn(hosts, "other.example", false) && !SalGitSshHostIn(hosts, "", false));
+    CHECK(SalGitSshHostIn({"git.example"}, "[git.example]:22", true) && SalGitSshHostIn({"git.example"}, "Git.Example", true));
+    p = SalGitParsePrompt("git@git.example's password: ");
+    CHECK(p.Kind == gapSshPassword && SalGitSshHostIn(hosts, p.Host, false));
+    CHECK(SalGitSshHostNorm("[h]:22") == "h" && SalGitSshHostNorm("[h]:x") == "[h]:x" && SalGitSshHostNorm("H") == "h");
+}
+
+// R5-1 / R8-3 and decisions Q5: which runs may reach a remote, and what a refusal does
+static void TestGitRefuseRule458()
+{
+    CHECK(SalGitRunMayReachRemote(grcWrite, false)); // checkout / reset / merge: LFS smudge, lazy fetch
+    CHECK(SalGitRunMayReachRemote(grcNetwork, false));
+    CHECK(!SalGitRunMayReachRemote(grcRead, false));
+    CHECK(!SalGitRunMayReachRemote(grcWrite, true) && !SalGitRunMayReachRemote(grcNetwork, true));
+    CSalGitPromptKind all[] = {gapOther, gapUsername, gapPassword, gapSshPassphrase, gapSshPassword, gapSshHostKey};
+    for (CSalGitPromptKind k : all)
+    {
+        bool https = k == gapUsername || k == gapPassword;
+        CHECK(SalGitRefuseAction(grcNetwork, false, k) == grfEndJob);
+        CHECK(SalGitRefuseAction(grcNetwork, true, k) == grfEndJob);
+        CHECK(SalGitRefuseAction(grcRead, true, k) == grfAnswerNo); // (a read never reaches a remote)
+        CHECK(SalGitRefuseAction(grcWrite, false, k) == (https ? grfAnswerNo : grfEndSsh));
+        CHECK(SalGitRefuseAction(grcWrite, true, k) == (https ? grfAnswerNo : grfEndSsh)); // (never a write step's job)
+        CHECK(SalGitRefuseAction(grcRead, false, k) == grfAnswerNo);
+    }
+}
+
+// R2-2: the portable store's name per account and computer; R2-7: the shared size limit
+static void TestGitStoreName458()
+{
+    unsigned char d[32];
+    for (int i = 0; i < 32; i++)
+        d[i] = (unsigned char)(i + 1);
+    const char* sid = "S-1-5-21-1004336348-1177238915-682003330-1001";
+    CHECK(SalGitPortableStoreName(sid, d, 32) == std::string("credentials-") + sid + "-0102030405060708.dat");
+    CHECK(SalGitPortableStoreName(sid, nullptr, 0) == std::string("credentials-") + sid + ".dat");
+    CHECK(SalGitPortableStoreName(sid, d, 4) == std::string("credentials-") + sid + ".dat");
+    CHECK(SalGitPortableStoreName("", d, 32).empty() && SalGitPortableStoreName("S-1-5\\..\\x", d, 32).empty());
+    CHECK(SalGitPortableStoreName("S-1-S", d, 32).empty() && SalGitPortableStoreName("X-1-5", d, 32).empty());
+    CHECK(SalGitPortableStoreHashInput("4c4c4544-0031", sid) == std::string("4c4c4544-0031") + sid);
+    CHECK(SalGitPortableStoreHashInput("", sid).empty() && SalGitPortableStoreHashInput("g", "").empty());
+    CHECK(SalGitCredStoreSizeOk(16ULL * 1024 * 1024) && !SalGitCredStoreSizeOk(16ULL * 1024 * 1024 + 1));
+}
+
+// R6-3: an erased entry leaves no secret in the vector's storage (short secrets live inside the
+// string objects; erase() would leave the moved-from last slot's bytes)
+static size_t Git458Count(const std::vector<CSalGitCredRecord>& v, const char* what)
+{
+    const char* b = (const char*)v.data();
+    size_t n = v.capacity() * sizeof(CSalGitCredRecord), w = strlen(what), c = 0;
+    for (size_t i = 0; i + w <= n; i++)
+        if (memcmp(b + i, what, w) == 0)
+            c++;
+    return c;
+}
+
+static void TestGitEraseWiped458()
+{
+    std::vector<CSalGitCredRecord> recs;
+    recs.reserve(4);
+    const char* sec[] = {"Asecret-458a", "Bsecret-458b", "Csecret-458c"};
+    for (const char* s : sec)
+    {
+        CSalGitCredRecord r;
+        r.Protocol = "https", r.Host = "h", r.User = "u", r.Secret = s;
+        r.Extra.push_back("x=1");
+        recs.push_back(r);
+    }
+    CHECK(Git458Count(recs, "ecret-458a") >= 1 && Git458Count(recs, "ecret-458c") >= 1);
+    SalGitCredEraseWiped(recs, 0);
+    CHECK(recs.size() == 2 && recs[0].Secret == sec[1] && recs[1].Secret == sec[2] && recs[1].Extra.size() == 1);
+    CHECK(Git458Count(recs, "ecret-458a") == 0);
+    // each later secret is left once (its slot), never also in the vacated last slot
+    CHECK(Git458Count(recs, "ecret-458c") == 1 && Git458Count(recs, "ecret-458b") == 1);
+    SalGitCredEraseWiped(recs, 1);
+    CHECK(recs.size() == 1 && recs[0].Secret == sec[1]);
+    SalGitCredEraseWiped(recs, 5); // (out of range: nothing)
+    CHECK(recs.size() == 1);
+}
+
+static void TestGit458()
+{
+    TestGitUrlOf458();
+    TestGitUseHttpPath458();
+    TestGitSshHost458();
+    TestGitRefuseRule458();
+    TestGitStoreName458();
+    TestGitEraseWiped458();
+    TestGitPort458();
+    TestGitDecode458();
+    TestGitPromptCase458();
+    TestGitRefusedHeal458();
+    TestGitPartialMatch458();
+}

@@ -1,0 +1,2 @@
+R5-5 before: SshHosts=[git.example] prompt host=[[git.example]:2222] HostIsRemote=0 (expected 1)
+R6-3 before: copies of the last secret in the vector's storage after erase = 2 (expected 1)

@@ -40,7 +40,8 @@ static void TestGitInternalLines457()
 static void TestGitCredUrl457()
 {
     CSalGitCredUrl u = SalGitParseCredUrl("HTTPS://User:secret@GitHub.com:443/a/b.git");
-    CHECK(u.Ok && u.Scheme == "https" && u.User == "User" && u.Host == "github.com" && u.Port.empty() && u.Path == "a/b.git");
+    // (458 R3-1: the written default port stays, as in Git's "host=github.com:443")
+    CHECK(u.Ok && u.Scheme == "https" && u.User == "User" && u.Host == "github.com" && u.Port == "443" && u.Path == "a/b.git");
     CHECK(SalGitCredHostOf(SalGitParseCredUrl("http://127.0.0.1:18451/x.git")) == "127.0.0.1:18451");
     CHECK(SalGitCredHostOf(SalGitParseCredUrl("https://[::1]:8443/x")) == "[::1]:8443");
     CHECK(!SalGitParseCredUrl("github.com/a").Ok);
@@ -72,7 +73,8 @@ static void TestGitAuthFailure457()
     f = SalGitAuthFailure("fatal: could not read Username for 'https://github.com': No such device or address");
     CHECK(f.Kind == gafMissing && f.Host == "github.com");
     f = SalGitAuthFailure("remote: Invalid username or password.\nfatal: Authentication failed for 'https://github.com/a/b.git/'");
-    CHECK(f.Kind == gafRefused && f.Host == "github.com" && f.Url == "https://github.com/a/b.git/");
+    // (458 R4-10: the path without its trailing slash, as Git's credential_from_url reads it)
+    CHECK(f.Kind == gafRefused && f.Host == "github.com" && f.Url == "https://github.com/a/b.git");
     f = SalGitAuthFailure("remote: Support for password authentication was removed on August 13, 2021.\n");
     CHECK(f.Kind == gafRefused);
     CHECK(SalGitAuthFailure("fatal: unable to access 'https://h/x/': The requested URL returned error: 403").Kind == gafRefused);

@@ -11,21 +11,21 @@ the order G1, G4, G2, G3, G5, G6 (files overlap - no parallel source work).
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `src/saltests/git458_tests.inc` and register it in `src/saltests/saltests.cpp` next to `git457_tests.inc`; build `saltests` (G1)
+- [X] T001 Create `src/saltests/git458_tests.inc` and register it in `src/saltests/saltests.cpp` next to `git457_tests.inc`; build `saltests` (G1)
 
 ## Phase 2: Foundational - pure rules (G1, blocks US1-US4)
 
-- [ ] T002 R3-1: keep the address's port as Git does in `SalGitParseCredUrl`; default ports equal to no port only in `SalGitCredUrlMatch` / host comparisons, in `src/common/salgitcred.h`; saltests: `HostOf(Parse("https://h:443/x"))=="h:443"`, allowed-host match for `h:443`, `UrlMatch("https://h/","https://h:443/x")`
-- [ ] T003 R3-2 / R3-6 / R4-2 / R4-10: percent-decode user, host and path once in `SalGitParseCredUrl` (decoded C0 / DEL -> not Ok; decode before trimming the path; fix the comment); every caller that decoded on its own (`GcSiHttpPath`) stops decoding twice, in `src/common/salgitcred.h`, `src/plugins/gitclient/gcsignin.cpp`; saltests: `User%40Corp.com` -> `User@Corp.com`, `a%0Ab` refused, `git%68ub.com` host, `repo%2F` path, prompt matching still matches raw and encoded prompts
-- [ ] T004 R3-3: `SalGitPromptNames` / `SalGitPromptMatch` compare scheme and host ASCII case-insensitively (user and path exact), in `src/common/salgitcred.h`; saltests E1 / E2 / E3 of `evidence/R3/harness.cpp`
-- [ ] T005 R3-9: `SalGitCredDecide`: a foreground store of the same secret for a refused entry clears refused (Git's-setup mode too); background stays a last-use touch, in `src/common/salgitcred.h`; saltests row R1 of `evidence/R3/harness.cpp`
-- [ ] T006 R4-5: `SalGitCredUrlMatch` matches a scheme-less pattern by host (Git's `match_partial_url`) and user-scoped patterns, in `src/common/salgitcred.h`; saltests `UrlMatch("example.com","https://example.com/x")==1`, user-scoped rows
-- [ ] T007 R4-6: new pure rule: the `useHttpPath` value from an ordered list of `credential.<pattern>.usehttppath` entries (every matching entry in order, last wins, partial hosts), in `src/common/salgitcred.h`; saltests for both orders of `evidence/R4/test2.ps1`
-- [ ] T008 R5-5: pure host normalisation for SSH (`[host]:port`, the port kept, case-insensitive host), in `src/common/salgitcred.h`; saltests: prompt host `[git.example]:2222` equals `ssh://git@Git.Example:2222/x.git`
-- [ ] T009 R5-1 / R8-3: pure rule "may reach a remote" = every run class except read; and the refusal action rule of `data-model.md` (run class x question kind -> end job / end ssh / answer no), in `src/common/salgitcred.h` (or `salgitrules.h`); saltests: `checkout` as write -> TRUE, every table row
-- [ ] T010 R2-2: pure rule for the portable store file name `credentials-<SID>-<16 hex of SHA-256(MachineGuid + SID)>.dat` (missing MachineGuid -> SID-only name), in `src/common/salgitcred.h` (hash input given, hashing by the caller); saltests
-- [ ] T011 R6-3: `SalGitCredEraseWiped` (wipes the erased secret and the moved-from slots) and a shared store size limit constant (R2-7), in `src/common/salgitcred.h`; saltests (moved-from tail empty after erase)
-- [ ] T012 G1 gate: `build.cmd`, saltests 0 failed; the new rows were seen failing before the header change (output in `fix-log.md`); commit `[458] G1 pure rules`
+- [X] T002 R3-1: keep the address's port as Git does in `SalGitParseCredUrl`; default ports equal to no port only in `SalGitCredUrlMatch` / host comparisons, in `src/common/salgitcred.h`; saltests: `HostOf(Parse("https://h:443/x"))=="h:443"`, allowed-host match for `h:443`, `UrlMatch("https://h/","https://h:443/x")`
+- [X] T003 R3-2 / R3-6 / R4-2 / R4-10: percent-decode user, host and path once in `SalGitParseCredUrl` (decoded C0 / DEL -> not Ok; decode before trimming the path; fix the comment); every caller that decoded on its own (`GcSiHttpPath`) stops decoding twice, in `src/common/salgitcred.h`, `src/plugins/gitclient/gcsignin.cpp`; saltests: `User%40Corp.com` -> `User@Corp.com`, `a%0Ab` refused, `git%68ub.com` host, `repo%2F` path, prompt matching still matches raw and encoded prompts
+- [X] T004 R3-3: `SalGitPromptNames` / `SalGitPromptMatch` compare scheme and host ASCII case-insensitively (user and path exact), in `src/common/salgitcred.h`; saltests E1 / E2 / E3 of `evidence/R3/harness.cpp`
+- [X] T005 R3-9: `SalGitCredDecide`: a foreground store of the same secret for a refused entry clears refused (Git's-setup mode too); background stays a last-use touch, in `src/common/salgitcred.h`; saltests row R1 of `evidence/R3/harness.cpp`
+- [X] T006 R4-5: `SalGitCredUrlMatch` matches a scheme-less pattern by host (Git's `match_partial_url`) and user-scoped patterns, in `src/common/salgitcred.h`; saltests `UrlMatch("example.com","https://example.com/x")==1`, user-scoped rows
+- [X] T007 R4-6: new pure rule: the `useHttpPath` value from an ordered list of `credential.<pattern>.usehttppath` entries (every matching entry in order, last wins, partial hosts), in `src/common/salgitcred.h`; saltests for both orders of `evidence/R4/test2.ps1`
+- [X] T008 R5-5: pure host normalisation for SSH (`[host]:port`, the port kept, case-insensitive host), in `src/common/salgitcred.h`; saltests: prompt host `[git.example]:2222` equals `ssh://git@Git.Example:2222/x.git`
+- [X] T009 R5-1 / R8-3: pure rule "may reach a remote" = every run class except read; and the refusal action rule of `data-model.md` (run class x question kind -> end job / end ssh / answer no), in `src/common/salgitcred.h` (or `salgitrules.h`); saltests: `checkout` as write -> TRUE, every table row
+- [X] T010 R2-2: pure rule for the portable store file name `credentials-<SID>-<16 hex of SHA-256(MachineGuid + SID)>.dat` (missing MachineGuid -> SID-only name), in `src/common/salgitcred.h` (hash input given, hashing by the caller); saltests
+- [X] T011 R6-3: `SalGitCredEraseWiped` (wipes the erased secret and the moved-from slots) and a shared store size limit constant (R2-7), in `src/common/salgitcred.h`; saltests (moved-from tail empty after erase)
+- [X] T012 G1 gate: `build.cmd`, saltests 0 failed; the new rows were seen failing before the header change (output in `fix-log.md`); commit `[458] G1 pure rules`
 
 ## Phase 3: User Story 1 - SSH never sends empty passwords (P1) (G4)
 

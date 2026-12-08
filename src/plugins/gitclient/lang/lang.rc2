@@ -833,6 +833,7 @@ STRINGTABLE
  IDS_SI_STORED_UNKNOWN,       "unknown (%s)"
  IDS_SI_NOHELPER,             "Git keeps no passwords for this remote. The Git Client asks when a password is needed."
  IDS_SI_SSH,                  "This remote signs in with SSH keys; passwords are not used."
+ IDS_SI_BADURL,               "This remote's address contains a line break or another control character. Git does not sign in to such an address."
  IDS_SI_NOREMOTE,             "The repository has no remote."
  IDS_SI_BTN_ENTER,            "&Enter Password..."
  IDS_SI_BTN_REPLACE,          "Re&place Password..."
