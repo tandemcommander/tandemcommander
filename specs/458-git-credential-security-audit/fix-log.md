@@ -1267,3 +1267,75 @@ rows G3-R2-2 / G2-R5-4 / R4-V3-1), `README.md` and `probe/ROWS.md` amended.
     decision rule: the choice is `a.Host.empty()`, already covered by the `SalGitAuthFailure` rows.
   - Translations: see `## Translations`, rounds 5-7 (case per language, pins).
   - Build (default folder) BUILD SUCCEEDED; `build.cmd full` BUILD SUCCEEDED; saltests 648,504 / 0; encoding TOTAL 0.
+
+### Round 8 (review round 7 findings)
+
+Fix agent of round 8. Builds into the separate folder `build_r1` (the coordinator's full GUI probe ran against the
+default build); no hidden-desktop probe, no `tandemcommander.exe` started; `probe/probe458/` untouched. "Before" =
+the plug-in of `61fee0cb` in `build_r1` (13:28 - `tcgitaskpass.cpp`, `gcprocess.cpp`, `salgitparse.h` are
+unchanged between it and HEAD `d2f0c8c2`), "after" = the fixed tree (`build_r1` 14:12). Lines:
+`probe/r5/results.log` (section *review round 8*), `probe/r8/results.log`; harness `probe/r8/fakessh.cpp`.
+
+- **SHOULD 1** (sev 3, an inherited `SSH_ASKPASS_PROMPT` switched V4-4 off): ssh sets `SSH_ASKPASS_PROMPT` for its
+  askpass itself only for a notice (`none`) or a confirmation (`confirm`) and leaves an inherited one as it is
+  for every other question - one in the user's environment reached `tcgitaskpass.exe` on the password question
+  too, which took it for ssh's notice and ended nothing when its channel could not be reached. Fix: the new pure
+  rule `SalGitEnvSshHintDropped` (`salgitrules.h`): `GcEnvironment` never passes an inherited
+  `SSH_ASKPASS_PROMPT` to a run (the user's own SSH_ASKPASS kept in a trusted foreground run included: ssh sets
+  its own). The merge tool's run keeps the user's environment as it is - it gets no askpass of the Git Client
+  (no `SSH_ASKPASS` / `GIT_ASKPASS` / `TC_GITCLIENT_ASKPASS` of ours; only the user's own programs). The other
+  variables of the protocol, checked: `SSH_ASKPASS_REQUIRE` - an inherited one is dropped and the run sets
+  `force` (as before); `SSH_ASKPASS` / `GIT_ASKPASS` - decided by `GcEnvironment` (as before); `DISPLAY` - kept:
+  with `SSH_ASKPASS_REQUIRE=force` ssh does not look at it, the askpass never reads it (its only variables are
+  `TC_GITCLIENT_ASKPASS` and `SSH_ASKPASS_PROMPT`), and X11 forwarding is the user's. Test: new rows `v44fgenv` /
+  `v44bgenv` of `probe/r5/fixture.sh` (v44fg / v44bg with `SSH_ASKPASS_PROMPT=confirm` in the environment).
+  Before: `empty-attempts=6 attempts=6` each (v44fg without the variable: 0 / 0); after: `empty-attempts=0
+  attempts=0` each. saltests `TestGit458R8` (the variable in any case dropped, kept for the merge tool;
+  `SSH_ASKPASS`, `SSH_ASKPASS_REQUIRE`, `DISPLAY` not this rule's) - a new function: the rows do not compile
+  against HEAD; the fixture is the before.
+- **SHOULD 2** (sev 2, secrets the command log kept): `SalGitConfigValueMayHoldSecret` also marks the headers
+  `X-Api-Key:` / `Api-Key:` / `ApiKey:` / `Api_Key:`, `Cookie:`, any `...token:` (`X-Auth-Token:`, `Private-Token:`),
+  a `Bearer ` anywhere, npm's `_authToken` and `_auth` as a whole name (not `$GIT_AUTHOR_NAME`); an option word
+  (after a space or a quote) whose name holds `token`, `secret`, `passw`, `passphrase`, `apikey` / `api-key` /
+  `api_key`, `bearer`, `authkey` / `auth-key` - or is `--pass` - followed by a value, attached by `=` or after
+  spaces (`--token X`, `--access-token X`, `--api-key=X`, `--oauth2-bearer X`, `--client-secret X`); curl's
+  `--proxy-user` / `-U <user>:<password>` (as `--user` / `-u`); a lower-case `-p` with a value glued to it
+  (mysql's `-p<password>`). A false positive only hides a configuration value in the log ("***"), it never
+  changes what runs - so the safe side is taken: `ssh -p2222` (a port glued to ssh's `-p`) is hidden, as is an
+  option naming a token followed by another option (`--show-token --hostname h`), and round 5's control row
+  `-pwd` (meant as "not plink's `-pw`") now reads hidden (changed in `TestGit458R5`, commented). Readable as
+  before: `-p` alone (`log --graph -p`, `log -p --stat`), `-p 22`, `-P3306`, `code --wait`, `--pretty=format:%h
+  --patch`, `--author="$GIT_AUTHOR_NAME ..."`, `--show-token` with nothing after it, `--proxy-users`,
+  `--proxy-user alice` without a password, `less -R`, the words cookies / tokens / bearer without a colon or a
+  value. Before (the reviewer's `h.cpp` against HEAD's headers, `impl/R8/h`): `fails=14` (X-Api-Key,
+  `--oauth2-bearer`, Cookie, `mysql -p`, `--proxy-user`, `--token <value>`, `_authToken` - each in the `-z` and
+  the line listing); after: `fails=0`. saltests `TestGit458R8`: those 7 rows in both listings + 17 more forms + 3
+  safe-side rows + 13 controls.
+- **N1** (sev 1): nl `IDS_SI_D_TITLE_NOHOST` was 'Inloggen' while the module signs in with 'Aanmelden' (45
+  'Aanmelden bij %s', the button `IDS_PW_BTN_SIGNIN`): pinned "Aanmelden" in `translations/ui-overrides.json`
+  (gitclient, dutch; a note line in `_feature_458`; valid JSON, no duplicate keys - checked with a duplicate-key
+  hook). The translation merge is the coordinator's (not run here).
+- **N2** (sev 1, a malformed reply taken for a refusal): `RunAskpass` treated every readable reply whose `ok` was
+  not `1` as the Git Client's refusal - so a malformed one ended no ssh, against its own comment. Fix: the new pure
+  rule `SalGitAskpassReplyRefused` (`salgitcred.h`): a refusal is exactly `ok=0\n` (the one line every refusal of
+  `gccred.cpp` writes); any other reply that is not an answer is no usable answer and, for
+  `SalGitAskpassEndsSshUnreached`'s kinds, ends the asking ssh (contract C1.5 amended). The answer is used only
+  with `ok=1`, as before. Test: `probe/r8/fakessh.cpp` (a copy of itself named `ssh.exe`, in a job, serves a pipe
+  of the channel's name shape with one fixed reply and starts the askpass with an SSH password question). Before:
+  `bad` (`ok=2`), `empty` (a frame of 0 bytes), `junk` (no `ok` line), `refusemore` (`ok=0` and one more line):
+  `ssh-ended=0`; after: `ssh-ended=1` each; controls `refuse` (`ok=0\n`) and `answer` (`ok=1`) `ssh-ended=0`,
+  `nosrv` (V4-4) `ssh-ended=1` before and after. saltests rows of `TestGit458R8` (8 replies).
+
+Met on the way (not changed): `GcServeClient` also answers `ok=0\n` to a request whose token admits no session
+(`GcAdmit` fails) without ending anything; by the new rule the askpass takes that for a refusal. Not reached by a
+run: a session's token is removed only by `GcCredEnd` after the run's processes ended (every run with a session
+has a job, ended with it); a stale askpass of a run without a job (only the Debug fault) has no Git left to send
+its answer to.
+
+Regression (after): `probe/r5/fixture.sh` v44fg / v44bg `empty-attempts=0 attempts=0`, v43 `backup-kept=1
+file=saved-late`, v43c `backup-kept=0`, v45 `toollistings=4 temp-files-left=0`; `probe/r4/fixture.sh` v31chan
+`0 / 0 / started=0 starterror=233 starttext=1698`, v31own `0, started`, v31userask `6` (the user's own askpass,
+as before), v31retry `ok=0, ok=0, ok=1 alive=1`, v33 `temp-files-left=0 control-kept=yes`, v33b `backup-kept=1
+file=half-done` - all as in round 5. Build (`build_r1`): BUILD SUCCEEDED; saltests 648,541 checks, 0 failed;
+encoding guard TOTAL 0; clang-format clean on `salgitrules.h`, `salgitparse.h`, `salgitcred.h`, `gcprocess.cpp`,
+`tcgitaskpass.cpp`, `git458_tests.inc`. No new or changed string ids (N1 is a pin of an existing one).

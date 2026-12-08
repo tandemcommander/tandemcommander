@@ -7,6 +7,8 @@
 #   v44fg / v44bg  V4-4: a foreground / background fetch with core.sshCommand ssh and a sign-in session whose
 #                  channel's server is stopped once Git is admitted (seam flag 8192): the askpass cannot reach
 #                  it - the empty passwords (password and keyboard-interactive) the server got
+#   v44fgenv / v44bgenv  review round 8: the same with SSH_ASKPASS_PROMPT=confirm inherited from the user's
+#                  environment (it made the askpass take every question for ssh's notice and end nothing)
 #   v43            V4-3: a conflict, the run without a job (Debug fault 16: only Git is ended), a tool that saves
 #                  into the file 2 s after the cancel at 4 s (flag 2048): its BACKUP must stay
 #   v43held        V4-3 measure: a merge tool whose shell is held for 8 s after it was ended (holder.exe, a
@@ -82,6 +84,8 @@ for t in $TESTS; do
     case $t in
     v44fg) needsrv; echo "== v44fg: foreground fetch, core.sshCommand ssh, the channel's server stopped once Git is admitted"; v44 v44fg $((4 | 8192)) ;;
     v44bg) needsrv; echo "== v44bg: background fetch, core.sshCommand ssh, the channel's server stopped once Git is admitted"; v44 v44bg $((1 | 8192)) ;;
+    v44fgenv) needsrv; echo "== v44fgenv: v44fg with SSH_ASKPASS_PROMPT=confirm inherited from the user's environment"; SSH_ASKPASS_PROMPT=confirm v44 v44fgenv $((4 | 8192)) ;;
+    v44bgenv) needsrv; echo "== v44bgenv: v44bg with SSH_ASKPASS_PROMPT=confirm inherited from the user's environment"; SSH_ASKPASS_PROMPT=confirm v44 v44bgenv $((1 | 8192)) ;;
     v43)
         echo "== v43: mergetool cancelled after 4 s, no job for the run (Debug fault 16): the tool goes on and saves at 6 s"
         v43 v43 0 $((2048 | 16)) 'cat /proc/$$/winpid > "$PIDF"; sleep 6; echo saved-late > "$MERGED"; sleep 30' ;;

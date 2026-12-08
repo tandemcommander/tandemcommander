@@ -1,0 +1,19 @@
+## before (tcgitaskpass.exe of 61fee0cb, build_r1 13:28): fakessh.exe <askpass> refuse bad empty junk refusemore answer nosrv
+RESULT r8-refuse: ssh-ended=0 child-exit=42
+RESULT r8-bad: ssh-ended=0 child-exit=42
+RESULT r8-empty: ssh-ended=0 child-exit=42
+RESULT r8-junk: ssh-ended=0 child-exit=42
+RESULT r8-refusemore: ssh-ended=0 child-exit=42
+RESULT r8-answer: ssh-ended=0 child-exit=42
+RESULT r8-nosrv: ssh-ended=1 child-exit=1
+## after (the fixed tree, build_r1 14:12)
+RESULT r8-refuse: ssh-ended=0 child-exit=42
+RESULT r8-bad: ssh-ended=1 child-exit=1
+RESULT r8-empty: ssh-ended=1 child-exit=1
+RESULT r8-junk: ssh-ended=1 child-exit=1
+RESULT r8-refusemore: ssh-ended=1 child-exit=1
+RESULT r8-answer: ssh-ended=0 child-exit=42
+RESULT r8-nosrv: ssh-ended=1 child-exit=1
+## the reviewer's h.cpp (review round 7) against the tree's headers
+before (HEAD d2f0c8c2): fails=14 (X-Api-Key, --oauth2-bearer, Cookie, mysql -p, --proxy-user, --token <value>, _authToken - each in the -z and the line listing)
+after: fails=0

@@ -10,6 +10,8 @@ Private Git environment (`GIT_CONFIG_NOSYSTEM=1`, `HOME` / `GIT_CONFIG_GLOBAL` i
   only Git is ended by the Cancel and the tool saves into the file 2 s later: its BACKUP must stay), v43held
   (measure: a tool's shell whose exit a debugger holds for 8 s - what the job counts), v43c (control: the job
   empties at once, the BACKUP goes), v45 (V4-5: the folder listings of a run of five files in two folders).
+  Review round 8: v44fgenv / v44bgenv - v44fg / v44bg with `SSH_ASKPASS_PROMPT=confirm` inherited from the
+  user's environment (it switched V4-4 off: 6 empty attempts each before the fix, 0 after).
   Needs `seam.exe` (`probe/g4/seam.cpp`) with its `.manifest` and `holder.exe` in `<work folder>/../bin`.
 - `holder.cpp`: a debugger that attaches to the process whose id a file names and holds its exit for a while.
   Build: `cl /nologo /EHsc /std:c++latest holder.cpp`.

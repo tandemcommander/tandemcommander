@@ -843,13 +843,15 @@ inline size_t SalGitSshAncestorsToEnd(const std::vector<CSalGitAncestor>& chain,
 
 // 458 review round 5 (V4-4): the askpass (tcgitaskpass.exe) of a run with a sign-in session could not reach
 // the session's channel (its server gone, the accept thread ended, the pipe busy beyond the wait, a server
-// that failed the F2 check, an answer that could not be read). It exits 1, and OpenSSH's read_passphrase
+// that failed the F2 check, an answer that could not be read or used - review round 8: a reply that is
+// neither an answer nor the Git Client's refusal, SalGitAskpassReplyRefused). It exits 1, and OpenSSH's read_passphrase
 // reads that as an empty answer: a password or keyboard-interactive question SENDS an empty password and
 // asks again (an account lock-out). For such a question the askpass ends the ssh that asked it - its
 // verified parents by SalGitSshAncestorsToEnd (no run's Git known: 'topGitPid' 0; InJob = in a job, as
 // every run with a session is) - before it exits: ssh's password, passphrase and keyboard-interactive
 // questions (kbd-int's are the server's texts: gapOther). Never a notice or a confirmation - ssh tells
-// them apart by SSH_ASKPASS_PROMPT ("none", "confirm": 'sshHint'), and a failed one sends nothing - never
+// them apart by SSH_ASKPASS_PROMPT ("none", "confirm": 'sshHint' - review round 8: only ssh's own, an
+// inherited one is never passed to a run, SalGitEnvSshHintDropped), and a failed one sends nothing - never
 // a host-key question (an empty answer refuses the key) and never Git's own user name / password (Git
 // stops by itself when its askpass fails)
 inline bool SalGitAskpassEndsSshUnreached(CSalGitPromptKind kind, bool sshHint)
@@ -857,6 +859,17 @@ inline bool SalGitAskpassEndsSshUnreached(CSalGitPromptKind kind, bool sshHint)
     if (sshHint)
         return false;
     return kind == gapSshPassword || kind == gapSshPassphrase || kind == gapOther;
+}
+
+// 458 review round 8: the reply of the askpass channel that is the Git Client's own refusal - exactly
+// "ok=0\n", the one line every refusal of gccred.cpp writes (it ended or answered what it had to: the
+// askpass ends nothing more). Any other reply that is not an answer ("ok=1") - empty, without an "ok" line,
+// another value, a refusal with more after it - is no usable answer: for SalGitAskpassEndsSshUnreached's
+// kinds the askpass ends the asking ssh, as when the channel cannot be reached (an unusable answer would be
+// read by ssh as an empty one)
+inline bool SalGitAskpassReplyRefused(const std::string& reply)
+{
+    return reply == "ok=0\n";
 }
 
 // 458 review round 6: the wording of the sign-in question (gcsignin.cpp, GcSiShow). A sentence names the

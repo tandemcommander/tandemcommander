@@ -1256,7 +1256,14 @@ inline bool SalGitConfigKeyMayHoldSecret(const std::string& key)
 // Review round 5 (V4-1): also a "password=" / "pass=" / "passwd=" / "token=" anywhere (an alias's inline
 // credential helper: "... echo password=...; ..."), "--password", plink's "-pw <password>" and curl's /
 // wget's "-u <user>:<password>" / "--user <user>:<password>" (attached, after a space or '='); hiding a value
-// that only looks like one costs a "***" in the log
+// that only looks like one costs a "***" in the log.
+// Review round 8: also the headers "X-Api-Key:" / "Api-Key:" / "ApiKey:", "Cookie:", any "...-Token:"
+// ("X-Auth-Token:", "Private-Token:") and a "Bearer " anywhere; npm's "_authToken" / "_auth"; an option word
+// whose name holds a token, a secret, a password, a passphrase, an API key or a bearer ("--token X",
+// "--access-token X", "--api-key=X", "--oauth2-bearer X") followed by a value; curl's "--proxy-user" / "-U
+// <user>:<password>"; and a "-p" with a value glued to it (mysql's "-p<password>"): "-p" alone, "-p 22" and
+// "-P3306" stay readable, "ssh -p2222" is hidden too - a false positive only hides a value in the log, it
+// never changes what runs
 inline bool SalGitConfigValueMayHoldSecret(std::string_view value)
 {
     auto lower = [](char c)
@@ -1273,25 +1280,60 @@ inline bool SalGitConfigValueMayHoldSecret(std::string_view value)
     };
     auto space = [](char c)
     { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\'' || c == '"'; };
-    static const char* marks[] = {"authorization:", "private-token:", "sshpass", "password=", "pass=", "passwd=", "token=", "--password"};
+    static const char* marks[] = {"authorization:", "private-token:", "sshpass", "password=", "pass=", "passwd=", "token=", "--password",
+                                  // (review round 8)
+                                  "api-key:", "apikey:", "api_key:", "cookie:", "token:", "bearer ", "bearer\t", "_authtoken"};
+    // (review round 8: the parts of an option's name that make its value a secret)
+    static const char* secretWords[] = {"token", "secret", "passw", "passphrase", "apikey", "api-key", "api_key", "bearer", "authkey", "auth-key"};
+    auto word = [](char c)
+    { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; };
     for (size_t i = 0; i < value.size(); i++)
     {
         for (const char* m : marks)
             if (at(i, m))
                 return true;
+        // (review round 8: npm's "_auth" as a whole name - not "$GIT_AUTHOR_NAME")
+        if (at(i, "_auth") && (i + 5 == value.size() || !word(value[i + 5])))
+            return true;
         if (i > 0 && !space(value[i - 1]))
             continue; // (the options below are whole words)
         if (at(i, "-pw") && (i + 3 == value.size() || space(value[i + 3])))
             return true;
-        size_t o = at(i, "--user") ? i + 6 : at(i, "-u") ? i + 2
-                                                         : std::string_view::npos;
+        // (review round 8: "-p<password>" - a lower-case "-p" with a value glued to it; "-P" is a port's)
+        if (i + 2 < value.size() && value[i] == '-' && value[i + 1] == 'p' && !space(value[i + 2]) && value[i + 2] != '=')
+            return true;
+        // (review round 8: an option word whose name names a secret, followed by a value - attached by '=' or
+        // after spaces)
+        if (value[i] == '-')
+        {
+            size_t w = i;
+            while (w < value.size() && !space(value[w]) && value[w] != '=')
+                w++;
+            std::string name;
+            for (size_t j = i; j < w; j++)
+                name += lower(value[j]);
+            bool secretName = name == "--pass";
+            for (const char* s : secretWords)
+                secretName = secretName || name.find(s) != std::string::npos;
+            if (secretName && w < value.size())
+            {
+                size_t v = w + 1;
+                while (v < value.size() && space(value[v]))
+                    v++;
+                if (v < value.size() && !space(value[v]))
+                    return true;
+            }
+        }
+        size_t o = at(i, "--proxy-user") ? i + 12 : at(i, "--user") ? i + 6
+                                                : at(i, "-u")       ? i + 2
+                                                                    : std::string_view::npos;
         if (o == std::string_view::npos)
             continue;
         if (o < value.size() && (value[o] == '=' || space(value[o])))
             while (o < value.size() && (value[o] == '=' || space(value[o])))
                 o++;
-        else if (o - i == 6)
-            continue; // ("--username", "--users": another option)
+        else if (o - i > 2)
+            continue; // ("--username", "--users", "--proxy-users": another option)
         size_t e = o;
         while (e < value.size() && !space(value[e]))
             e++;
