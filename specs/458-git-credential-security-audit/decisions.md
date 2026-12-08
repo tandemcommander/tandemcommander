@@ -40,6 +40,18 @@ the plan and the tasks of this run:
     `read_passphrase` reads an askpass that died as an empty answer, so the empty SSH password this
     feature removes could still be sent. Rule: `SalGitRefuseActionFor(..., clientGone)`; saltests
     `TestGitClientGone458`; chan458 `askwatch` / `askwatch_notice`.
+  - **Merge tool cancel (review round 3)** (V3-3, decision of the run): Cancel of a merge tool's step
+    keeps ending the tool (455 P1's intent: a hung or unwanted tool can be stopped); afterwards the
+    plug-in removes the temporary files Git's mergetool left for the step - only files that are new
+    since a list taken right before the step, untracked, plain files (never a folder or a link), named
+    `<stem>_(BASE|LOCAL|REMOTE|BACKUP)_<digits><ext>` next to a conflicted path of the step
+    (`SalGitMergeToolTemp`); nothing when the user keeps them (`mergetool.keepTemporaries`) or a read
+    fails. Refinement of the implementer: the BACKUP (Git's copy of the conflicted file as it was before
+    the tool) is removed only while the conflicted file still holds exactly its content - when the tool
+    saved something, the backup is the only copy of the file as it was and stays (Git's own failure path
+    would move it back over the file; the plug-in never overwrites the user's file). The outcome says
+    the truth: "The merge tool was stopped. The files are still in conflict." (`IDS_PW_OUT_TOOLSTOPPED`,
+    `SalGitCancelOutcome`), not "Nothing was changed in this repository".
 - **Q6 / R7-2** - thread-modal question: disable the visible enabled top-level windows of the
   thread (EnumThreadWindows), re-enable those that still exist before the dialog is destroyed;
   sign-in question only.

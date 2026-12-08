@@ -654,6 +654,13 @@ Command: `bash probe/g6/fixture.sh <gitclient.spl> <work>` (`sec.exe` in `<work>
   when a level's read did not start or failed otherwise than "no such key"; the reason is the run's
   message). Round 3 reuses `IDS_SI_E_NOANSWER` for a detection whose `git --version` did not end in time
   (Options' Git line, the "Git was not found" box). The `.slt` refresh is the run's (not run here).
+- Review round 4 (new; the `.slt` refresh is the run's, not run here): `IDS_SI_E_NOASKPASS` (1697) "Git was
+  not started: the ssh command chosen in your Git setup (core.sshCommand, GIT_SSH or GIT_SSH_COMMAND) may
+  ask for a password, and the Git Client's sign-in program tcgitaskpass.exe is missing next to the plugin -
+  ssh would send empty passwords to the server. Reinstall Tandem Commander." and `IDS_SI_E_NOCHANNEL` (1698)
+  "... and the Git Client could not open its sign-in channel - ssh would send empty passwords to the server.
+  Try again." (V3-1, free slots of the 1696 bundle); `IDS_PW_OUT_TOOLSTOPPED` (1835, the IDS_OP / IDS_PW
+  bundle's free slot) "The merge tool was stopped. The files are still in conflict." (V3-3).
 
 ## Translations
 
@@ -992,3 +999,91 @@ Regression (after): `g4/fixture.sh t6 t8 t13 t15` as before (t8 0 empty attempts
 finished-clone-left=yes); `g6/fixture.sh` 0 freed copies (control 1). Build (default folder): BUILD
 SUCCEEDED; saltests 648,309 checks, 0 failed; encoding guard TOTAL 0; clang-format clean on every touched
 source. New UI string `IDS_SI_O_NOTREAD` (see *Strings*).
+
+### Round 4 (review round 3 findings)
+
+Fix agent of round 4 (V3-1 .. V3-3, notes a and b). Builds into the separate folder `build_r1` (a GUI probe
+ran against the default build); no hidden-desktop probe run; `probe/probe458/` untouched. "Before" = HEAD
+`498a7daf` plus the round's Debug seams only (no behaviour change; scratch `impl/R4/before`), "after" = the
+fixed tree. Harnesses `probe/r4/` (`fixture.sh`, `r4.cpp`, `hangshim.cpp`); RESULT lines in
+`probe/r4/results.log`. Seams added: `GcTest458Run` flags 1024 (the channel's server cannot start: Debug
+fault `GcTestFailServer`, the first pipe instance fails), 2048 (the run cancelled after `GC458_CANCELMS`),
+4096 (the freed-block scan for a run that is not Secret) and `starttext=` / `toolstopped=` in its report;
+`GcTest458Chan` ops `failstart`, `sleep`, `ownsshretry`; `GcTest458Trust` (`gcgit.cpp`: the trust scan under
+the freed-block scan). Command: `bash probe/r4/fixture.sh <plug-in folder> <work> v31fg v31bg v31own
+v31userask` with a folder without `tcgitaskpass.exe`, `... v31chan v31retry v33 v33b na nb` with it.
+
+- **V3-1** (sev 5, empty SSH passwords - the user's ssh command and no sign-in session): `GcRun` marks a run
+  that may reach a remote whose user chose the ssh command (`GIT_SSH` / `GIT_SSH_COMMAND` of the run or the
+  environment - read before the plug-in adds its own batch-mode command -, `core.sshCommand`) and keeps no
+  `SSH_ASKPASS` of the user's (`CGcRun::UserSshNoAsk`); `GcRunRaw` does not start such a run when
+  `GcCredBegin` gave no session, `StartTextId` = `IDS_SI_E_NOASKPASS` (the askpass program missing,
+  `StartError` 2) or `IDS_SI_E_NOCHANNEL` (the channel's server not started, 233); `CGcResult::Message()`
+  gives the text. `GcCredServerEnsure` no longer gives up for the rest of the process after one failed start
+  (`GcSrvFailed` was permanent): a later run tries again, at most once a second. Before (`fixture.sh`, the
+  plug-in without `tcgitaskpass.exe`): v31fg (a Git window) `empty-attempts=6 started=1`, v31bg (background)
+  `6, started=1`; v31chan (askpass present, the server failing) `6, started=1`; v31retry: after one failed
+  start `ok=0` at once and still `ok=0` 1.5 s later (never again). After: v31fg / v31bg `empty-attempts=0
+  connections=0 started=0 starterror=2 starttext=1697`, v31chan `0 / 0 / started=0 starterror=233
+  starttext=1698`, v31retry `ok=0` at once (inside the second), `ok=1 alive=1` 1.5 s later. Controls,
+  unchanged: v31own (Git's own ssh, no session) `GIT_SSH_COMMAND=ssh -o BatchMode=yes`, 0 empty passwords,
+  started (G4); v31userask (the user's own `SSH_ASKPASS` in the foreground - here `chain.exe`, which answers
+  nothing) started, as before (the user's program). The merge tool's run (no session by R5-6) is not affected.
+  Contract C1.4, spec FR-002.
+- **V3-2** (sev 3, secrets of scheme-less proxies and other values in the command log): new pure rules
+  `SalGitConfigValueMayHoldSecret` (a value holding `Authorization:`, `PRIVATE-TOKEN:` or `sshpass`, any case,
+  under any key) and `SalGitRedactConfigValue` (that, a secret key, or for a key whose last part is `proxy` -
+  `http.proxy`, `http.<url>.proxy`, `remote.<name>.proxy` - a value without `://` loses its user-info:
+  `***@proxy.corp:8080`, the host stays); `SalGitConfigKeyMayHoldSecret` also names `pwd` and `authkey` /
+  `auth-key`. `SalGitRedactConfigOutput` redacts each value through it; `GcConfigLogOut`'s `--get` /
+  `--get-all` output too (each value; the value of `--file` / `--type` / `--default` ... is no key). Before
+  (the reviewer's `review3/redact.cpp` against HEAD's headers): SECRET1/2/3 (scheme-less proxies), SECRET6
+  (`sshpass -p`), SECRET7 (an alias's `PRIVATE-TOKEN:`), SECRET8 (`deepl.authkey`), SECRET10 (`foo.pwd`) kept;
+  after: every one redacted (`http.proxy=***@proxy.corp:8080`, `core.sshcommand=***`, ...); a seam check of
+  `config --get http.proxy` / `--get core.sshCommand` with the command log: `***@proxy.corp:8080`, `***`.
+  saltests `TestGit458R4` (the listing with 14 secrets, controls: a proxy without user-info, a plain ssh
+  command, an alias without a header, `core.gitproxy`, a proxy with a path before '@', `http.proxy` is still
+  no secret key, the line form's CR and separator) - new functions: the rows do not compile against HEAD's
+  header; the reviewer's harness is the before.
+- **V3-3** (sev 3, DECISION of the run - decisions.md "Merge tool cancel (review round 3)"): Cancel of a merge
+  tool's step still ends the tool; `GcRun` runs the merge tool through `GcRunMergeTool`: a list of the files
+  named `<stem>_(BASE|LOCAL|REMOTE|BACKUP)_<digits><ext>` (pure `SalGitMergeToolTemp`, Git's naming in
+  git-mergetool) next to each conflicted path before the run; after a cancelled run the new ones are removed -
+  never one listed before, never a tracked one (`git ls-files -z --` of them), never a folder or a link,
+  nothing when `mergetool.keepTemporaries` is true or a read fails; the BACKUP only while the conflicted file
+  still holds exactly its content (implementer's refinement: when the tool saved into the file, the backup is
+  the only copy of the file as it was). `CGcResult::ToolStopped`; the cancel outcome comes from the pure
+  `SalGitCancelOutcome` (push started > tool stopped > refs moved > restored > nothing changed) and says
+  `IDS_PW_OUT_TOOLSTOPPED`. Before (`fixture.sh v33`: a conflict, `mergetool.slow.cmd = sleep 30`, cancelled
+  after 4 s through seam flag 2048): `temp-files-left=4` (`f_BACKUP/BASE/LOCAL/REMOTE_31722.txt` untracked),
+  the outcome GcRunJob chose for refs that did not move: `IDS_PW_OUT_NOCHANGE`; after: `temp-files-left=0
+  control-kept=yes still-conflicted=1 toolstopped=1` (the outcome rows: `SalGitCancelOutcome(false, true,
+  true, false, false) == sgcoToolStopped`, saltests). Negative control: a pre-existing untracked
+  `f_BASE_99999.txt` kept before and after. v33b (the tool writes `half-done` into `f.txt`, then sleeps):
+  before `backup-kept=1 others-left=3`, after `backup-kept=1 others-left=0` (`f.txt` = `half-done`, still in
+  conflict). saltests rows for the names (`.gitignore`, no extension, several dots, lower-case kind, the
+  `LCONFL` name, another extension, a path given as the name). GUI row `R4-V3-3` (ROWS.md).
+- **Note a** (sev 1, a configuration listing's freed copies): `GcRunRaw` treats every `git config` run's output
+  as a Secret run's (reserved once, an outgrown buffer wiped before it is freed); `SalGitParseConfigZ` makes
+  its entries in place in a vector reserved once (no split copies; the same entries - saltests rows); the trust
+  scan's `readConfig` (`gcgit.cpp`, `--local` / `--worktree` / a module's `--file ... --list -z --includes`)
+  wipes the listing, the parsed entries and its key / value pairs once used, and moves the findings into its
+  result instead of copying them. Before (`fixture.sh na`: an inline helper's password first, then 3000
+  branch entries - 258,733 bytes): `config -z --list` (not Secret, flag 4096) `freed-with-secret=10` (the
+  outgrown buffers 4,159 .. 210,366 bytes); the trust scan `freed-with-secret=33` (with its result freed inside
+  the scan window - the seam's first version). After: `0`; the trust scan `freed-with-secret=0` with its result
+  alive, `incl-result=1` (the finding itself - the value shown to the user in the trust question - when it is
+  freed; outside this note).
+- **Note b** (sev 1, a timed-out `git --exec-path` cached for good): `GcGitOwnSsh` keeps an answer for the rest
+  of the process only when Git gave one (`Started && !TimedOut && !Cancelled`); a timed-out ask is repeated
+  after 60 s (`GcOwnSshRetryMs`; Debug op `ownsshretry`). Before (`fixture.sh nb`: a shim that does not answer
+  once): 1st `ownssh=` 2,047 ms, 2nd `ownssh=` 0 ms, after the retry time 0 (op unknown) `ownssh=` (empty for
+  good); after: 1st empty 2,016 ms, 2nd empty 0 ms (inside the 60 s), with the retry time 0 the 3rd
+  `ownssh=C:\Program Files\Git\usr\bin\ssh.exe` 47 ms.
+
+Regression (after): `g4/fixture.sh` t1 t2 t3 t4 t5 t6 t8 t9 t10 t11 t12 t13 t14 t15 t16 t17 as G4 / G2 / G5 /
+rounds 1-2 recorded (0 empty passwords everywhere, no `index.lock`, t4 / t5 / t8 one question, t10 / t12
+`starterror=1816`, t11 `5`, t13 `folder-left=no`, t14 `session-vars=0`, t15 `finished-clone-left=yes`, t16 / t17
+`secrets-in-log=0`; t6's mergetool run without the plug-in's askpass). Build (`build_r1`): BUILD SUCCEEDED;
+saltests 648,345 checks, 0 failed (round 3: 648,309); encoding guard TOTAL 0; clang-format clean on every
+touched source. New UI strings: see *Strings*. GUI rows `R4-V3-1`, `R4-V3-3` in `probe/ROWS.md`.

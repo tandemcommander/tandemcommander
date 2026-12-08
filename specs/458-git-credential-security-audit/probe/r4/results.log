@@ -1,0 +1,92 @@
+# 458 review round 4 - probe/r4/fixture.sh (seam.exe / r4.exe against the Debug gitclient.spl)
+# before = HEAD 498a7daf + this round's Debug seams only (no behaviour change); after = the fixed tree
+# folders: noask = gitclient.spl without tcgitaskpass.exe (v31fg v31bg v31own v31userask), withask = with it (the rest)
+
+## before
+== v31fg: foreground fetch (a Git window), core.sshCommand ssh
+RESULT v31fg: empty-attempts=6 connections=1 started=1 starterror=0 
+== v31bg: background fetch, core.sshCommand ssh
+RESULT v31bg: empty-attempts=6 connections=1 started=1 starterror=0 
+== v31own: foreground fetch, Git's own ssh (no ssh command chosen)
+RESULT v31own: empty-attempts=0 connections=1 started=1 starterror=0 
+== v31userask: foreground fetch, core.sshCommand ssh, the user's own SSH_ASKPASS (chain.exe: answers nothing)
+RESULT v31userask: empty-attempts=6 connections=1 started=1 starterror=0 
+== v31chan: foreground fetch, core.sshCommand ssh, the sign-in channel cannot start
+RESULT v31chan: empty-attempts=6 connections=1 started=1 starterror=0 
+== v31retry: the sign-in channel's server fails to start once; is it started at a later run?
+failstart: failstart=1 (call-ms=0)
+start: ok=0 pipe=<name> alive=0 (call-ms=0)
+start: ok=0 pipe=<name> alive=0 (call-ms=0)
+sleep: slept=1500 (call-ms=1515)
+start: ok=0 pipe=<name> alive=0 (call-ms=0)
+== v33: mergetool with a tool that sleeps, cancelled after 4 s
+   status: UU f.txt;?? f_BACKUP_31722.txt;?? f_BASE_31722.txt;?? f_BASE_99999.txt;?? f_LOCAL_31722.txt;?? f_REMOTE_31722.txt;
+RESULT v33: cancelled=1 temp-files-left=4 control-kept=yes still-conflicted=1 
+== na: config -z --list (a read, not Secret) of a configuration past 64 KiB, the secret first
+RESULT na-list: out-bytes=258733 freed-with-secret=10 sizes=4159,8255,12358,18513,27745,41593,62365,93523,140260,210366
+== na: the trust scan of the same repository
+RESULT na-trust: trustscan: trustscan findings=1 freed-with-secret=33 sizes=4159,8255,12358,18513,27745,41593,62365,93523,140260,210366,64,80,64,64,315525,4159 (call-ms=1813)
+== nb: GcGitOwnSsh with a Git shim that does not answer once (the first call times out)
+   ownssh: git=<scratch>\wk\shim\git.exe ownssh= ms=2047 (call-ms=2047)
+   ownssh: git=<scratch>\wk\shim\git.exe ownssh= ms=0 (call-ms=0)
+   ownsshretry: unknown op (call-ms=0)
+   ownssh: git=<scratch>\wk\shim\git.exe ownssh= ms=0 (call-ms=0)
+(v33b before, the same build:)
+RESULT v33b: backup-kept=1 others-left=3 file=half-done
+
+## after
+== v31fg: foreground fetch (a Git window), core.sshCommand ssh
+RESULT v31fg: empty-attempts=0 connections=0 started=0 starterror=2 starttext=1697
+== v31bg: background fetch, core.sshCommand ssh
+RESULT v31bg: empty-attempts=0 connections=0 started=0 starterror=2 starttext=1697
+== v31own: foreground fetch, Git's own ssh (no ssh command chosen)
+RESULT v31own: empty-attempts=0 connections=1 started=1 starterror=0 starttext=0
+== v31userask: foreground fetch, core.sshCommand ssh, the user's own SSH_ASKPASS (chain.exe: answers nothing)
+RESULT v31userask: empty-attempts=6 connections=1 started=1 starterror=0 starttext=0
+== v31chan: foreground fetch, core.sshCommand ssh, the sign-in channel cannot start
+RESULT v31chan: empty-attempts=0 connections=0 started=0 starterror=233 starttext=1698
+== v31retry: the sign-in channel's server fails to start once; is it started at a later run?
+failstart: failstart=1 (call-ms=0)
+start: ok=0 pipe=<name> alive=0 (call-ms=0)
+start: ok=0 pipe=<name> alive=0 (call-ms=0)
+sleep: slept=1500 (call-ms=1500)
+start: ok=1 pipe=<name> alive=1 (call-ms=15)
+== v33: mergetool with a tool that sleeps, cancelled after 4 s
+   status: UU f.txt;?? f_BASE_99999.txt;
+RESULT v33: cancelled=1 temp-files-left=0 control-kept=yes still-conflicted=1 toolstopped=1
+== v33b: mergetool whose tool wrote into the file, then sleeps; cancelled after 4 s
+   status: UU f.txt;?? f_BACKUP_33399.txt;
+RESULT v33b: backup-kept=1 others-left=0 file=half-done toolstopped=1
+== na: config -z --list (a read, not Secret) of a configuration past 64 KiB, the secret first
+RESULT na-list: out-bytes=258733 freed-with-secret=0 sizes=
+== na: the trust scan of the same repository
+RESULT na-trust: trustscan: trustscan findings=1 freed-with-secret=0 sizes= freed-with-secret-incl-result=1 (call-ms=1531)
+== nb: GcGitOwnSsh with a Git shim that does not answer once (the first call times out)
+   ownssh: git=<scratch>\wk\shim\git.exe ownssh= ms=2016 (call-ms=2016)
+   ownssh: git=<scratch>\wk\shim\git.exe ownssh= ms=0 (call-ms=0)
+   ownsshretry: ownsshretry=0 (call-ms=0)
+   ownssh: git=<scratch>\wk\shim\git.exe ownssh=C:\Program Files\Git\usr\bin\ssh.exe ms=47 (call-ms=47)
+
+## reviewer's redact.cpp (review3), before = HEAD headers, after = the tree's
+--- before
+http.proxy no scheme: http.proxy=alice:SECRET1@proxy.corp:8080|
+https.proxy no scheme: https.proxy=alice:SECRET2@proxy.corp:8080|
+remote proxy: remote.origin.proxy=bob:SECRET3@proxy:3128|
+http.proxy scheme: http.proxy=http://***@proxy.corp:8080|
+socks proxy: http.proxy=socks5://alice:***@proxy.corp:1080|
+sshCommand sshpass: core.sshcommand=sshpass -p SECRET6 ssh|
+alias header: alias.ci=!curl -H 'PRIVATE-TOKEN: SECRET7' https://h/api|
+authkey: deepl.authkey=SECRET8|
+smtpPass: sendemail.smtppass=***|
+pwd: foo.pwd=SECRET10|
+--- after
+http.proxy no scheme: http.proxy=***@proxy.corp:8080|
+https.proxy no scheme: https.proxy=***@proxy.corp:8080|
+remote proxy: remote.origin.proxy=***@proxy:3128|
+http.proxy scheme: http.proxy=http://***@proxy.corp:8080|
+socks proxy: http.proxy=socks5://alice:***@proxy.corp:1080|
+sshCommand sshpass: core.sshcommand=***|
+alias header: alias.ci=***|
+authkey: deepl.authkey=***|
+smtpPass: sendemail.smtppass=***|
+pwd: foo.pwd=***|

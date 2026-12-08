@@ -296,26 +296,39 @@ struct CSalGitConfigEntry
 };
 
 // -z output: "key\nvalue\0" per entry; a key without a value is "key\0"
+// (458 review round 4, note a: the entries are made in place, in a vector reserved once - a listing's
+// values may hold a secret, and every split copy or moved block was freed unwiped; the caller wipes the
+// entries it no longer needs)
 inline std::vector<CSalGitConfigEntry> SalGitParseConfigZ(const std::string& out)
 {
     std::vector<CSalGitConfigEntry> r;
-    for (const std::string& rec : SalGitSplit(out, '\0'))
+    size_t count = 1;
+    for (char c : out)
+        count += c == '\0' ? 1 : 0;
+    r.reserve(count);
+    size_t p = 0;
+    while (p < out.size())
     {
-        if (rec.empty())
-            continue;
-        CSalGitConfigEntry e;
-        size_t nl = rec.find('\n');
-        if (nl == std::string::npos)
+        size_t e = out.find('\0', p);
+        if (e == std::string::npos)
+            e = out.size();
+        if (e > p)
         {
-            e.Key = rec;
-            e.HasValue = false;
+            r.emplace_back();
+            CSalGitConfigEntry& x = r.back();
+            size_t nl = out.find('\n', p);
+            if (nl == std::string::npos || nl >= e)
+            {
+                x.Key.assign(out, p, e - p);
+                x.HasValue = false;
+            }
+            else
+            {
+                x.Key.assign(out, p, nl - p);
+                x.Value.assign(out, nl + 1, e - nl - 1);
+            }
         }
-        else
-        {
-            e.Key = rec.substr(0, nl);
-            e.Value = rec.substr(nl + 1);
-        }
-        r.push_back(e);
+        p = e + 1;
     }
     return r;
 }
@@ -1229,10 +1242,64 @@ inline bool SalGitConfigKeyMayHoldSecret(const std::string& key)
     std::string last = dot == std::string::npos ? k : k.substr(dot + 1);
     if (k.compare(0, 5, "http.") == 0 && last == "extraheader")
         return true;
+    // (review round 4, V3-2: and "pwd" - foo.pwd -, an auth key - deepl.authKey)
     return last.find("pass") != std::string::npos || last.find("token") != std::string::npos ||
            last.find("secret") != std::string::npos || last.find("apikey") != std::string::npos ||
            last.find("api-key") != std::string::npos || last.find("privatekey") != std::string::npos ||
-           last.find("private-key") != std::string::npos || last == "pat";
+           last.find("private-key") != std::string::npos || last == "pat" || last.find("pwd") != std::string::npos ||
+           last.find("authkey") != std::string::npos || last.find("auth-key") != std::string::npos;
+}
+
+// 458 review round 4 (V3-2): a value that holds a secret whatever its key - an HTTP header with a token
+// ("Authorization: ...", "PRIVATE-TOKEN: ..." - an alias that runs curl, a header of another tool) and an
+// sshpass command ("sshpass -p <password> ssh" in core.sshCommand or an alias); any case. Read in place
+inline bool SalGitConfigValueMayHoldSecret(std::string_view value)
+{
+    static const char* marks[] = {"authorization:", "private-token:", "sshpass"};
+    for (const char* m : marks)
+    {
+        size_t n = strlen(m);
+        for (size_t i = 0; i + n <= value.size(); i++)
+        {
+            size_t j = 0;
+            while (j < n)
+            {
+                char c = value[i + j];
+                if ((c >= 'A' && c <= 'Z' ? (char)(c - 'A' + 'a') : c) != m[j])
+                    break;
+                j++;
+            }
+            if (j == n)
+                return true;
+        }
+    }
+    return false;
+}
+
+// 458 review round 4 (V3-2): the value of a configuration key as the command log keeps it - "***" for a key
+// that may hold a secret (SalGitConfigKeyMayHoldSecret) or a value that does (SalGitConfigValueMayHoldSecret);
+// a proxy's address (a key whose last part is "proxy": http.proxy, http.<url>.proxy, remote.<name>.proxy)
+// written without a scheme - "user:password@host:port", which SalGitRedactUrls never sees - loses its
+// user-info ("***@host:port": the proxy's host stays visible); any other value as it is
+inline std::string SalGitRedactConfigValue(const std::string& key, std::string_view value)
+{
+    if (value.empty())
+        return std::string();
+    if (SalGitConfigKeyMayHoldSecret(key) || SalGitConfigValueMayHoldSecret(value))
+        return "***";
+    size_t dot = key.rfind('.');
+    std::string last = dot == std::string::npos ? key : key.substr(dot + 1);
+    for (char& c : last)
+        if (c >= 'A' && c <= 'Z')
+            c = (char)(c - 'A' + 'a');
+    if (last == "proxy" && value.find("://") == std::string_view::npos)
+    {
+        size_t at = value.rfind('@');
+        size_t slash = value.find('/');
+        if (at != std::string_view::npos && (slash == std::string_view::npos || slash > at))
+            return "***" + std::string(value.substr(at));
+    }
+    return std::string(value);
 }
 
 // 458 review round 1 (N6): the output of "git config --list / --get-regexp" as the command log keeps it -
@@ -1253,14 +1320,15 @@ inline std::string SalGitRedactConfigOutput(const std::string& out, bool z)
         size_t stop = e == std::string::npos ? out.size() : e;
         // the key ends at the line break (-z), else at the first '=' or ' '
         size_t k = z ? out.find('\n', p) : out.find_first_of("= ", p);
-        if (k != std::string::npos && k < stop && SalGitConfigKeyMayHoldSecret(out.substr(p, k - p)))
+        if (k != std::string::npos && k < stop)
         {
+            // (review round 4, V3-2: the value by SalGitRedactConfigValue - a secret value under any key, a
+            // proxy's user-info)
             r.append(out, p, k + 1 - p);
             size_t valueEnd = stop;
             if (!z && valueEnd > k + 1 && out[valueEnd - 1] == '\r')
                 valueEnd--; // (the CR of a CRLF line stays)
-            if (valueEnd > k + 1)
-                r.append("***");
+            r.append(SalGitRedactConfigValue(out.substr(p, k - p), std::string_view(out).substr(k + 1, valueEnd - k - 1)));
             r.append(out, valueEnd, stop - valueEnd);
         }
         else

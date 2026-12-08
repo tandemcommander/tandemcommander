@@ -1399,6 +1399,63 @@ inline bool SalGitTerminalMergeTool(const std::string& nameIn)
     return false;
 }
 
+// 458 review round 4 (V3-3): a temporary file Git's mergetool writes next to the conflicted file 'merged'
+// (its name, the last part of the path): "<stem>_<KIND>_<pid><ext>" with KIND one of BASE, LOCAL, REMOTE,
+// BACKUP, <pid> decimal digits, and <ext> the conflicted name's last '.' and what follows ("" without a dot;
+// git-mergetool: ext=.${MERGED##*.}, BASE=${MERGED%"$ext"}). Compared exactly - Git writes the names from
+// the path it got. 'kind': the KIND found
+inline bool SalGitMergeToolTemp(const std::string& merged, const std::string& name, std::string* kind = nullptr)
+{
+    if (merged.empty() || merged.find_first_of("/\\") != std::string::npos)
+        return false;
+    size_t dot = merged.rfind('.');
+    std::string stem = dot == std::string::npos ? merged : merged.substr(0, dot);
+    std::string ext = dot == std::string::npos ? std::string() : merged.substr(dot);
+    if (name.size() <= stem.size() + ext.size() || name.compare(0, stem.size(), stem) != 0 ||
+        name.compare(name.size() - ext.size(), ext.size(), ext) != 0)
+        return false;
+    std::string mid = name.substr(stem.size(), name.size() - stem.size() - ext.size()); // "_<KIND>_<pid>"
+    static const char* kinds[] = {"BASE", "LOCAL", "REMOTE", "BACKUP"};
+    for (const char* k : kinds)
+    {
+        std::string head = std::string("_") + k + "_";
+        if (mid.size() > head.size() && mid.compare(0, head.size(), head) == 0 &&
+            mid.find_first_not_of("0123456789", head.size()) == std::string::npos)
+        {
+            if (kind != nullptr)
+                *kind = k;
+            return true;
+        }
+    }
+    return false;
+}
+
+// 458 review round 4 (V3-3): what a run the user cancelled left (the outcome line of the progress window):
+// a push that started may have landed; a merge tool that was stopped leaves its files in conflict; refs that
+// moved were partly updated; the local changes put aside came back; else - the refs read before and after -
+// nothing was changed. 'refsKnown': the refs were read before and after the run
+enum CSalGitCancelOutcome
+{
+    sgcoNone,
+    sgcoPushMaybe,
+    sgcoToolStopped,
+    sgcoPartial,
+    sgcoRestored,
+    sgcoNoChange,
+};
+inline CSalGitCancelOutcome SalGitCancelOutcome(bool pushStarted, bool toolStopped, bool refsKnown, bool refsChanged, bool restored)
+{
+    if (pushStarted)
+        return sgcoPushMaybe;
+    if (toolStopped)
+        return sgcoToolStopped;
+    if (refsKnown && refsChanged)
+        return sgcoPartial;
+    if (restored)
+        return sgcoRestored;
+    return refsKnown ? sgcoNoChange : sgcoNone;
+}
+
 // G1: the operation a sequencer queue (.git/sequencer/todo) continues: 'p' cherry-pick, 'r'
 // revert, 0 = no queue (empty, or only comments); the first command decides
 inline char SalGitSequencerKind(const std::string& todo)

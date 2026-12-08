@@ -434,6 +434,8 @@ std::wstring CGcResult::Message() const
 {
     if (!Started)
     {
+        if (StartTextId != 0)
+            return GcStr(StartTextId);
         WCHAR* buf = NULL;
         FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
                        StartError, 0, (LPWSTR)&buf, 0, NULL);
@@ -471,15 +473,176 @@ static std::wstring GcSystemFolder()
 // the user chose the ssh program in the environment: GIT_SSH, GIT_SSH_COMMAND (the run's or inherited);
 // the user's own SSH_ASKPASS asks in a trusted run in the foreground - GcEnvironment keeps it, batch
 // mode would shut it out (verification 2 F4)
-static bool GcUserSshByEnv(const CGcRun& run)
+static bool GcUserSshCommandByEnv(const CGcRun& run)
 {
     for (const auto& kv : run.Env)
         if (_wcsicmp(kv.first.c_str(), L"GIT_SSH") == 0 || _wcsicmp(kv.first.c_str(), L"GIT_SSH_COMMAND") == 0)
             return true;
-    WCHAR probe[2];
-    if (!run.Background && !run.Untrusted && GetEnvironmentVariableW(L"SSH_ASKPASS", probe, 2) > 0)
-        return true;
     return GetEnvironmentVariableW(L"GIT_SSH", NULL, 0) != 0 || GetEnvironmentVariableW(L"GIT_SSH_COMMAND", NULL, 0) != 0;
+}
+static bool GcUserSshAskPassKept(const CGcRun& run)
+{
+    WCHAR probe[2];
+    return !run.Background && !run.Untrusted && GetEnvironmentVariableW(L"SSH_ASKPASS", probe, 2) > 0;
+}
+static bool GcUserSshByEnv(const CGcRun& run)
+{
+    return GcUserSshCommandByEnv(run) || GcUserSshAskPassKept(run);
+}
+
+// 458 review round 4 (V3-3, decisions "Merge tool cancel (review round 3)"): the temporary files Git's
+// mergetool writes next to each conflicted path - "<stem>_(BASE|LOCAL|REMOTE|BACKUP)_<pid><ext>"
+// (SalGitMergeToolTemp) - in the folders of the run's paths (the arguments after "--"); files only, never
+// a folder or a link
+struct CGcToolTemp
+{
+    std::wstring Full;   // the file
+    std::wstring Rel;    // relative to the run's folder (Windows form)
+    std::wstring Merged; // the conflicted file it belongs to
+    std::string Kind;    // BASE, LOCAL, REMOTE, BACKUP
+};
+
+static std::wstring GcLongPath(const std::wstring& p)
+{
+    return p.size() >= 240 && p.compare(0, 4, L"\\\\?\\") != 0 ? L"\\\\?\\" + p : p;
+}
+
+static std::vector<CGcToolTemp> GcMergeToolTemps(const CGcRun& run)
+{
+    std::vector<CGcToolTemp> found;
+    if (run.Dir.empty())
+        return found;
+    size_t dd = std::find(run.Args.begin(), run.Args.end(), std::wstring(L"--")) - run.Args.begin();
+    for (size_t i = dd + 1; i < run.Args.size(); i++)
+    {
+        std::wstring rel = run.Args[i];
+        std::replace(rel.begin(), rel.end(), L'/', L'\\');
+        size_t slash = rel.rfind(L'\\');
+        std::wstring relDir = slash == std::wstring::npos ? std::wstring() : rel.substr(0, slash + 1);
+        std::string name = GcU8(slash == std::wstring::npos ? rel : rel.substr(slash + 1));
+        std::wstring folder = run.Dir + L"\\" + relDir;
+        WIN32_FIND_DATAW fd;
+        HANDLE h = FindFirstFileExW(GcLongPath(folder + L"*").c_str(), FindExInfoBasic, &fd, FindExSearchNameMatch, NULL, 0);
+        if (h == INVALID_HANDLE_VALUE)
+            continue;
+        do
+        {
+            std::string kind;
+            if ((fd.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != 0 ||
+                !SalGitMergeToolTemp(name, GcU8(fd.cFileName), &kind))
+                continue;
+            CGcToolTemp t;
+            t.Full = folder + fd.cFileName;
+            t.Rel = relDir + fd.cFileName;
+            t.Merged = run.Dir + L"\\" + rel;
+            t.Kind = kind;
+            bool have = false;
+            for (const CGcToolTemp& x : found)
+                have = have || CompareStringOrdinal(x.Full.c_str(), -1, t.Full.c_str(), -1, TRUE) == CSTR_EQUAL;
+            if (!have)
+                found.push_back(t);
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+    }
+    return found;
+}
+
+// the whole content of a file (FALSE: it could not be read, it is a link, or it is larger than 'limit')
+static bool GcReadWhole(const std::wstring& path, size_t limit, std::string* out)
+{
+    HANDLE h = CreateFileW(GcLongPath(path).c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return false;
+    BY_HANDLE_FILE_INFORMATION bi;
+    LARGE_INTEGER size;
+    bool ok = GetFileInformationByHandle(h, &bi) && (bi.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0 && GetFileSizeEx(h, &size) &&
+              (ULONGLONG)size.QuadPart <= limit;
+    if (ok)
+    {
+        out->resize((size_t)size.QuadPart);
+        DWORD n = 0;
+        ok = out->empty() || (ReadFile(h, &(*out)[0], (DWORD)out->size(), &n, NULL) && n == out->size());
+    }
+    CloseHandle(h);
+    return ok;
+}
+
+// after the user's Cancel ended a merge tool's run: the temporary files the run left (new since 'before',
+// not tracked) are removed - as Git's mergetool removes them when a tool fails - unless the user keeps them
+// (mergetool.keepTemporaries). The BACKUP (the conflicted file as it was before the tool) only while the
+// conflicted file still holds exactly that content: when the tool saved something into it, the backup is the
+// only copy of the file as it was, and it stays. A read that fails removes nothing
+static void GcMergeToolCleanup(const CGcRun& run, const std::vector<CGcToolTemp>& before)
+{
+    std::vector<CGcToolTemp> added;
+    for (const CGcToolTemp& t : GcMergeToolTemps(run))
+    {
+        bool old = false;
+        for (const CGcToolTemp& b : before)
+            old = old || CompareStringOrdinal(b.Full.c_str(), -1, t.Full.c_str(), -1, TRUE) == CSTR_EQUAL;
+        if (!old)
+            added.push_back(t);
+    }
+    if (added.empty())
+        return;
+    auto read = [&run](std::vector<std::wstring> args)
+    {
+        CGcRun q;
+        q.Args = std::move(args);
+        q.Dir = run.Dir;
+        q.Untrusted = run.Untrusted;
+        q.Neutralize = run.Neutralize;
+        q.SafeDirectory = run.SafeDirectory;
+        q.Env = run.Env;
+        q.LimitMs = 10000;
+        return GcRunRaw(q);
+    };
+    CGcResult keep = read({L"config", L"--type=bool", L"--get", L"mergetool.keepTemporaries"});
+    if (!keep.Started || keep.TimedOut || (keep.Exit != 0 && keep.Exit != 1) || SalGitTrimEol(keep.Out) == "true")
+        return;
+    std::vector<std::wstring> lsArgs = {L"ls-files", L"-z", L"--"};
+    for (const CGcToolTemp& t : added)
+    {
+        std::wstring rel = t.Rel;
+        std::replace(rel.begin(), rel.end(), L'\\', L'/');
+        lsArgs.push_back(rel);
+    }
+    CGcResult tracked = read(lsArgs);
+    if (!tracked.Ok())
+        return;
+    std::vector<std::string> trackedNames = SalGitSplit(tracked.Out, '\0');
+    for (const CGcToolTemp& t : added)
+    {
+        std::wstring rel = t.Rel;
+        std::replace(rel.begin(), rel.end(), L'\\', L'/');
+        if (std::find(trackedNames.begin(), trackedNames.end(), GcU8(rel)) != trackedNames.end())
+            continue;
+        if (t.Kind == "BACKUP")
+        {
+            std::string a, b;
+            bool same = GcReadWhole(t.Full, 256u * 1024 * 1024, &a) && GcReadWhole(t.Merged, 256u * 1024 * 1024, &b) && a == b;
+            if (!same)
+                continue;
+        }
+        std::wstring p = GcLongPath(t.Full);
+        DWORD attr = GetFileAttributesW(p.c_str());
+        if (attr != INVALID_FILE_ATTRIBUTES && (attr & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == 0)
+            DeleteFileW(p.c_str());
+    }
+}
+
+// the merge tool's run: a run the user's Cancel ended stopped the tool - its temporary files are removed
+// and the result says so (the outcome: the files are still in conflict)
+static CGcResult GcRunMergeTool(const CGcRun& run)
+{
+    std::vector<CGcToolTemp> before = GcMergeToolTemps(run);
+    CGcResult r = GcRunRaw(run);
+    if (r.Started && r.Cancelled)
+    {
+        GcMergeToolCleanup(run, before);
+        r.ToolStopped = true;
+    }
+    return r;
 }
 
 // review round 4 (verification F2): ssh never asks unless the Git window can answer - with no askpass
@@ -499,6 +662,7 @@ CGcResult GcRun(const CGcRun& runIn)
         return GcRunRaw(runIn); // (a read, a program that is not Git)
     CGcRun run = runIn;
     bool sshByEnv = GcUserSshByEnv(run);
+    bool userCommandByEnv = GcUserSshCommandByEnv(run); // (before the batch-mode command is added below)
     bool askPassMatters = !tool && !run.Background && !run.Untrusted && run.SignInOwner != NULL;
     CSalGitUserPrograms chosen;
     if (!sshByEnv || askPassMatters)
@@ -537,7 +701,13 @@ CGcResult GcRun(const CGcRun& runIn)
     }
     if (askPassMatters && chosen.AskPass)
         run.UserAskPassConfig = true;
-    return GcRunRaw(run);
+    // review round 4 (V3-1): the user's ssh command is never put in batch mode - without a session (the
+    // askpass program missing, the sign-in channel not started) the askpass it gets answers nothing and
+    // ssh sends empty passwords (6 measured, foreground and background): such a run is not started
+    // (GcRunRaw, once it knows whether the session exists), unless the user's own SSH_ASKPASS is kept
+    if (!tool && (userCommandByEnv || chosen.SshCommand) && !GcUserSshAskPassKept(run))
+        run.UserSshNoAsk = true;
+    return tool ? GcRunMergeTool(run) : GcRunRaw(run);
 }
 
 #ifdef _DEBUG
@@ -729,6 +899,7 @@ static std::string GcConfigLogOut(const CGcRun& run, const std::string& out)
     if (run.Args.empty() || run.Args[0] != L"config" || out.empty())
         return out;
     bool z = false, list = false, secretKey = false;
+    std::string key;
     for (size_t i = 1; i < run.Args.size(); i++)
     {
         const std::wstring& a = run.Args[i];
@@ -736,12 +907,35 @@ static std::string GcConfigLogOut(const CGcRun& run, const std::string& out)
             z = true;
         else if (a == L"--list" || a == L"-l" || a == L"--get-regexp" || a == L"--get-urlmatch")
             list = true;
-        else if (!a.empty() && a[0] != L'-' && SalGitConfigKeyMayHoldSecret(GcU8(a)))
-            secretKey = true; // (a key named on the command line: its value is the output)
+        else if (a == L"--file" || a == L"-f" || a == L"--blob" || a == L"--type" || a == L"--default" || a == L"--comment")
+            i++; // (the option's value is no key)
+        else if (!a.empty() && a[0] != L'-')
+        {
+            if (key.empty())
+                key = GcU8(a); // (a key named on the command line: its value is the output)
+            if (SalGitConfigKeyMayHoldSecret(GcU8(a)))
+                secretKey = true;
+        }
     }
     if (list)
         return SalGitRedactConfigOutput(out, z);
-    return secretKey ? std::string("***") : out;
+    if (secretKey)
+        return "***";
+    // review round 4 (V3-2): each value of a --get / --get-all as a listing's (a secret value under any key,
+    // a proxy's user-info)
+    std::string r;
+    size_t p = 0;
+    while (p < out.size())
+    {
+        size_t e = out.find_first_of(std::string("\n\0", 2), p);
+        size_t stop = e == std::string::npos ? out.size() : e;
+        r += SalGitRedactConfigValue(key, std::string_view(out).substr(p, stop - p));
+        if (e == std::string::npos)
+            break;
+        r += out[e];
+        p = e + 1;
+    }
+    return r;
 }
 
 static CGcResult GcRunRaw(const CGcRun& run)
@@ -791,6 +985,16 @@ static CGcResult GcRunRaw(const CGcRun& run)
     // it is admitted only once the process is in its job (GcCredAttach), and always ended. (458 R8-4 /
     // L2: such a run without a job ended above; a merge tool's run has no session)
     std::shared_ptr<CGcCredSession> cred = job != NULL ? GcCredBegin(run) : NULL;
+    // review round 4 (V3-1): the user's ssh command without a session would send empty passwords (GcRun)
+    if (!cred && run.UserSshNoAsk)
+    {
+        bool noAskpass = GcAskpassExe().empty();
+        r.StartError = noAskpass ? ERROR_FILE_NOT_FOUND : ERROR_PIPE_NOT_CONNECTED;
+        r.StartTextId = noAskpass ? IDS_SI_E_NOASKPASS : IDS_SI_E_NOCHANNEL;
+        if (job != NULL)
+            CloseHandle(job);
+        return r;
+    }
     struct CEndCred
     {
         std::shared_ptr<CGcCredSession>& S;
@@ -1048,8 +1252,10 @@ static CGcResult GcRunRaw(const CGcRun& run)
         std::string pending; // OnOutput: the part after the last line end
         // 458 (R6-2): a credential run's stdout (a password) goes into a buffer reserved once; should
         // it ever need more, the old one is wiped before it is freed (a growing string left a copy of
-        // the password in every buffer it outgrew)
-        if (run.Secret && !run.OnStdout)
+        // the password in every buffer it outgrew). Review round 4 (note a): a "git config" run's output too -
+        // a listing's values may hold a secret (an inline helper's password)
+        bool wipeGrowth = run.Secret || (!run.Args.empty() && run.Args[0] == L"config");
+        if (wipeGrowth && !run.OnStdout)
             r.Out.reserve(64 * 1024);
         for (; buf != NULL;)
         {
@@ -1082,7 +1288,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
                 if (n > room)
                     r.OutCut = true;
                 size_t take = (std::min)((size_t)n, room);
-                if (run.Secret && r.Out.size() + take > r.Out.capacity())
+                if (wipeGrowth && r.Out.size() + take > r.Out.capacity())
                 {
                     std::string bigger;
                     bigger.reserve((std::max)(r.Out.capacity() * 2, r.Out.size() + take));
@@ -1196,11 +1402,14 @@ static CGcResult GcRunRaw(const CGcRun& run)
 // clone that did not finish (GcCloneRemoveLeft) runs for its target, the last argument; 128 (458 G6,
 // R6-2) a credential run (Secret): the freed heap blocks that held the secret named by GC458_SECRET; 256
 // (review round 1, V1-3) the run's question counts as cancelled before the clone cleanup; 512 (N6) a
-// command log: what it keeps of the output is in the report; 'args',
+// command log: what it keeps of the output is in the report; review round 4: 1024 the sign-in channel's
+// server cannot start, 2048 the run is cancelled after GC458_CANCELMS ms, 4096 as 128 for a run that is not
+// Secret; 'args',
 // 'neutralize': lists separated by '\n'. The report: the result, the questions, the command lines
 // and the Git / ssh variables of every Git process started, Git's error output.
 
 bool GcCloneRemoveLeft(const CGcResult& res, bool created, const std::wstring& target); // gcdialogs.cpp
+void GcTestFailServer(int n);                                                           // gccred.cpp
 
 static std::string GcTestQuestions; // (GcTestLock)
 
@@ -1259,7 +1468,12 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     run.Secret = (flags & 128) != 0;
     unsigned char secretMasked[128];
     size_t secretLen = 0;
-    if (flags & 128)
+    // review round 4: 1024 the sign-in channel's server cannot start (V3-1); 2048 the run is cancelled
+    // after GC458_CANCELMS ms (default 3000; V3-3, the merge tool's Cancel); 4096 as 128, but the run is
+    // not Secret (note a: a configuration listing's freed copies)
+    if (flags & 1024)
+        GcTestFailServer(1000);
+    if (flags & (128 | 4096))
     {
         char hex[260];
         DWORD hn = GetEnvironmentVariableA("GC458_SECRET", hex, sizeof(hex));
@@ -1305,11 +1519,31 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     GcTestRawRuns = 0;
     std::wstring cloneTarget = (flags & 64) != 0 && !run.Args.empty() ? run.Args.back() : std::wstring();
     bool cloneCreated = !cloneTarget.empty() && GetFileAttributesW(cloneTarget.c_str()) == INVALID_FILE_ATTRIBUTES;
+    CGcCancel cancel;
+    std::thread cancelThread;
+    HANDLE runEnded = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (flags & 2048)
+    {
+        char v[32];
+        DWORD vn = GetEnvironmentVariableA("GC458_CANCELMS", v, sizeof(v));
+        DWORD after = vn > 0 && vn < sizeof(v) ? (DWORD)strtoul(v, NULL, 10) : 3000;
+        run.Cancel = &cancel;
+        cancelThread = std::thread([&cancel, runEnded, after]()
+                                   {
+            if (WaitForSingleObject(runEnded, after) == WAIT_TIMEOUT)
+                cancel.Cancel(); });
+    }
     DWORD t0 = GetTickCount();
     if (secretLen > 0)
         GcTestFreedScanBegin(secretMasked, secretLen, 0x5A);
     CGcResult r = GcRun(run);
     DWORD ms = GetTickCount() - t0;
+    SetEvent(runEnded);
+    if (cancelThread.joinable())
+        cancelThread.join();
+    CloseHandle(runEnded);
+    if (flags & 1024)
+        GcTestFailServer(0);
     std::string secretReport;
     if (secretLen > 0)
     {
@@ -1342,7 +1576,8 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     AcquireSRWLockExclusive(&GcTestLock);
     GcTestDump = nullptr;
     std::string rep = "exit=" + std::to_string((int)r.Exit) + " started=" + std::to_string((int)r.Started) +
-                      " starterror=" + std::to_string(r.StartError) + " cancelled=" + std::to_string((int)r.Cancelled) +
+                      " starterror=" + std::to_string(r.StartError) + " starttext=" + std::to_string(r.StartTextId) +
+                      " toolstopped=" + std::to_string((int)r.ToolStopped) + " cancelled=" + std::to_string((int)r.Cancelled) +
                       " ms=" + std::to_string(ms) + " gitprocesses=" + std::to_string(GcTestRawRuns.load()) +
                       " signin.asked=" + std::to_string((int)r.SignIn.Asked) + " signin.cancelled=" +
                       std::to_string((int)r.SignIn.Cancelled) + " signin.background=" + std::to_string((int)r.SignIn.Background) +

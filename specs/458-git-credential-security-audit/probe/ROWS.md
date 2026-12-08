@@ -257,3 +257,21 @@ The Sign In dialog's Git calls were measured through the Debug seam `GcTest458Si
   control, and they had been only the Debug heap's leak report; with E fixed the program writes none. The
   control is a second DBWIN test line written by the probe after both exits and read (the first is read
   before them).
+
+## Review round 4
+
+- **R4-V3-1** (the user's ssh command without a session): setup: Debug build, `tcgitaskpass.exe` renamed
+  away from the plug-in's folder (restored afterwards), a repository whose `core.sshCommand` is `ssh` and
+  whose remote is the R5 logging SSH server; action: Fetch from the Git window, and let the background
+  fetch run once. before: Git runs, the server logs 6 empty passwords per run; after: the run is not
+  started, the error band / progress window says "Git was not started: the ssh command chosen in your Git
+  setup ... tcgitaskpass.exe is missing next to the plugin ...", the server logs no connection; with
+  `tcgitaskpass.exe` back the next fetch asks in the sign-in question. (Seam: `probe/r4/fixture.sh v31fg
+  v31bg v31chan`.)
+- **R4-V3-3** (Cancel of a merge tool): setup: a repository with one conflicted file `f.txt`,
+  `merge.tool=slow`, `mergetool.slow.cmd=sleep 30`, an untracked `f_BASE_99999.txt` made before; action:
+  select the conflicted file, Resolve with the merge tool, Cancel in the progress window after a few
+  seconds. before: the outcome line says "Nothing was changed in this repository.", `f_BACKUP_<pid>.txt`,
+  `f_BASE_<pid>.txt`, `f_LOCAL_<pid>.txt`, `f_REMOTE_<pid>.txt` stay untracked in the panel; after: the
+  outcome line says "The merge tool was stopped. The files are still in conflict.", none of the four
+  files left, `f_BASE_99999.txt` kept, `f.txt` still listed as a conflict. (Seam: `probe/r4/fixture.sh v33`.)

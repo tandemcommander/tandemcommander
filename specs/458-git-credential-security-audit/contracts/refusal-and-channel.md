@@ -14,6 +14,14 @@ Amends `specs/457-git-sign-in-credentials/contracts/askpass-channel.md` and
 3. A run that may reach a remote and whose job could not be created is not started (G2, leftover
    L2: the ssh command the user chose would run with an askpass that answers nothing); a run whose
    process could not be assigned to its job is ended while suspended and reported as not started.
+4. (Review round 4, V3-1.) A run that may reach a remote, whose user chose the ssh command (rule 1:
+   never put in batch mode) and has no SSH_ASKPASS of their own kept (a trusted foreground run keeps
+   it), is not started when it has no sign-in session - the askpass program `tcgitaskpass.exe` is
+   missing next to the plug-in, or the sign-in channel's server could not start: its askpass would
+   answer nothing and ssh would send empty passwords. The result says why (`IDS_SI_E_NOASKPASS` /
+   `IDS_SI_E_NOCHANNEL`). A server start that failed is tried again by a later run (at most once a
+   second), never given up for the rest of the process. A run with Git's own ssh and no session keeps
+   batch mode (rule 1).
 
 ## C2 Channel
 

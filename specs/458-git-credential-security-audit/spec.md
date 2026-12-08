@@ -241,7 +241,9 @@ by exactly one requirement or recorded under *Not changed* with the reason.
   Git process to a run (measured on stage and commit).
 - **FR-002** (R5-2, R5-3, R8-4): a question from ssh (password, passphrase, host key, other) that
   is refused, cancelled, abandoned or cannot be shown ends the asking ssh before the answer
-  "no" is returned; a run whose session could not be attached runs ssh in batch mode.
+  "no" is returned; a run whose session could not be attached runs ssh in batch mode - or, when
+  the user chose the ssh command (never put in batch mode), is not started and says why (review
+  round 4, V3-1; contract C1.3 / C1.4).
 - **FR-003** (R8-2): a cancelled question never kills a write step's Git: for a write run only
   the asking ssh process ends (verified to be in the run's job); an https question in a write
   run answers "no" and Git fails cleanly; network runs keep ending their job.
