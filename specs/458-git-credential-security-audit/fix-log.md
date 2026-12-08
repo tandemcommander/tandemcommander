@@ -2217,3 +2217,66 @@ costs; `README.md`; `results.log`); the matrix of round 13 (`probe/r13/`) extend
   `probe/r13/matrix.cpp`, `probe/r16/p16.cpp`; `salgitprogress.h` 51 findings (HEAD 51). Documented limits: what a
   configured program prints itself (round 11); Copy Output before a later marker (above); a configured command's
   line that has Git's own form keeps its text (the maintainer's exception). No new or changed string ids.
+
+### Round 17 (review round 16 findings)
+
+Fix agent of round 17. Builds into `build_r1`; no hidden-desktop probe, no `tandemcommander.exe` started;
+`probe/probe458/` untouched. "Before" = HEAD `90cb99ea`, "after" = the fixed tree. Harnesses and results: `probe/r17/`
+(`m.sh`, `m2.sh`, `h.cpp` = the reviewer's, unchanged; `err/G1.err` - `G5.err`; `h17.cpp` the cut sweep with the
+plug-in's flag and the costs; `fe.sh` / `err/F1.err` met on the way; `README.md`; `results.log`).
+**The maintainer's decision of 2026-12-08 (midway through this round)**: findings of severity 1 - 3 are no longer fixed
+in this run - they go to the backlog's Inbox. So this round fixes MUST 1 (sev 5) only; MUST 2, MUST 3 and the NOTE
+are left undone (below). A first draft of MUST 2 / MUST 3, not tested, was discarded (the tree has none of it).
+
+- **MUST 1 (sev 5) a cut text ended inside a shell's echo before its marker.** GcRun keeps the first 1 MiB of stderr
+  (`errAll`), stdout to the run's limit (`OutCut`), `SalGitLogExcerpt` cuts at its limit + 1 MiB; a cut between a
+  command's first line and bash's marker line left the first line unhidden (m2.sh's G6b: 263 of 1,171 cuts leaked in
+  the message and the log; the whole stream leaked in the log through `SalGitLogExcerpt`'s own cut). Now a cut text
+  ends as if an echo marker followed it: `SalGitRedactCommandEchoes(text, cut)` / `SalGitRedact(text, cut)` run
+  `SalGitEchoScanBack` from a line after the last (not part of the result) - every line back to the previous echo or
+  the start but Git's own and empty ones is hidden, the cut last line too; a cut last line that holds `://` is hidden
+  even in Git's own form (an address cut before its `@` is none for `SalGitRedactUrls`). The flag:
+  `CGcResult::ErrCut` (new, set by GcRun when stderr went past 1 MiB) and `OutCut` -> `SalGitRunMessage(err, out,
+  secret, errCut, outCut)` (`CGcResult::Message`) and `SalGitLogExcerpt(text, limit, cut)` (the command log, stderr and
+  stdout); `SalGitLogExcerpt`'s own cut sets it too. `gcops.cpp`: a result whose `Err` the plug-in replaces by its own
+  text clears `ErrCut`; one it appends "the changes are still in the stash" to redacts Git's cut text as such first,
+  so the line added stays readable.
+  **Met on the way, the same finding in the window (sev 5, fixed)**: the window's reader (`CSalGitLineBuffer`) passes
+  at most 64 KiB of a line and drops the rest - an echo line longer than that lost its marker ("export T=S3CRET" /
+  "<70,000 x>: line 2: ..." showed the secret in the window: `trunc.cpp` before `window leak=1`, after 0).
+  `CSalGitOutputBuffer::Add` takes a piece of `SALGIT_WINDOW_CUT_LINE` (64 KiB) or more as a cut line: hidden unless of
+  Git's own form, then the scan back as for an echo (the plug-in's stdout reader passes a longer line in such parts).
+  Before: `probe/r17/h.cpp cap` 263 / 1,171 cuts leak, whole stream `log=1`; after: `h17 cut` / `h17 sweep` 0 / 1,171
+  in the message and the log, as stderr and as stdout, for G6b, G6 and the generated fixture; whole stream `log=0`.
+  Tests: `TestGit458R17` (19 checks) - a sweep of 320 cuts over a 40 files' fixture (message and log, stderr and
+  stdout: 0 leak; without the flag at least one cut leaks - the sweep sees the finding), `SalGitLogExcerpt` of the
+  400 files' stream, hand rows (a cut command line, a cut inside Git's quoted command, a cut address, Git's own lines
+  kept, an uncut text unchanged), the window's 70,000-byte echo line and a long `remote: ` line kept. The rows need
+  the new parameters, so they cannot compile against HEAD; "before" is the reviewer's harness and `trunc.cpp`.
+  Cost (`h17 cost`, Release, linear): a 64 MiB cut text - message 31 ms, log 16 ms, the whole text's redaction 1,265 ms;
+  100k plain lines / a 1 MiB line / 100k markers, cut: <= 78 ms each.
+- **Left undone (the maintainer's decision; the coordinator adds them to the Inbox)**:
+  - MUST 2 (sev 3, G3): `SalGitShellEchoMarker` returns no marker for a line that starts `remote: `, so a configured
+    command whose last line starts so hides nothing before its marker (`err/G3.err` leaks in all four sinks). Note
+    for the fix: once such a line triggers the scan back, a push with `--progress` (the plug-in's) prints
+    `Delta compression using up to N threads` and `Total N (delta N), ...` before the server's `remote: ` lines -
+    lines not of Git's own form today: the server hook's lines after them would be hidden by the NOTE's rule unless
+    those two numeric forms become Git's own.
+  - MUST 3 (sev 3, G5): `SalGitEchoPhraseEnd`'s parity counts only `'`; a `'` inside double quotes ends the phrase
+    early (`err/G5.err` leaks in all four sinks). Met on the way, same family, not fixed: an exact tail does not close
+    it - a command's own line may end in Git's text exactly (a here-document's `x' failed`, `fe.sh`, `err/F1.err`:
+    leaks in all four sinks); a fix needs the lines after such a phrase hidden too (not only up to its end text).
+  - NOTE (sev 2, G1): in a scan region a line of Git's own form after a hidden line keeps its text
+    (`err/G1.err` leaks); `SalGitProgressForStatus` may take a progress-form line that a later scan hides.
+- Regression (after): `probe/r16` `h.cpp` 17 files no leak; `probe/r15` files / hand rows no leak, `rv.cpp` as in
+  round 16; `probe/r14` no leak; `probe/r13` `h.cpp` `total-leaks=0`, `h2.cpp` no `leak=1` row, `h3.cpp` / `p2.cpp` as
+  before; `probe/r12` o / l (`leaks: log=0 message=0 window=0`) / p; `probe/r11` `h.cpp` `fails=0` (its documented
+  `LEAK` unchanged), `t.cpp` `leaks=0`; `probe/r10` `m.cpp` 0 LEAK, `h.cpp` `fails=0`; `probe/r9`, round 8's and round
+  5's `h.cpp` `fails=0`; fixtures `probe/r12` (`secrets-in-log=0`, the hook row as in round 16), `probe/r11`,
+  `probe/r10`, `probe/r9` `secrets-in-log=0` in every row, controls readable; `probe/r5` v45 `toollistings=4
+  temp-files-left=0`; `probe/r4` v33 `temp-files-left=0 control-kept=yes`, v33b `backup-kept=1 others-left=0
+  file=half-done`. The matrix (saltests' `git458_matrix.inc`) unchanged and passing - it was not extended (its G1 /
+  G3 / G5 dimensions belong to the findings left undone). Build (`build_r1`): BUILD SUCCEEDED; saltests 657,506
+  checks, 0 failed (round 16: 657,487); encoding guard TOTAL 0; clang-format clean on `salgitparse.h`,
+  `salgitcred.h`, `git458_tests.inc`, `gcprocess.cpp`, `gcprocess.h`, `gcops.cpp`, `probe/r17/h17.cpp`;
+  `salgitprogress.h` as at HEAD. No new or changed string ids.

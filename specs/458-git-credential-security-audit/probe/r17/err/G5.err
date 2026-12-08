@@ -1,0 +1,12 @@
+error: external filter 'echo "it won' failed" >/dev/null
+export T=S3CRET
+exit 3' failed 3
+error: external filter 'echo "it won' failed" >/dev/null
+export T=S3CRET
+exit 3' failed
+error: external filter 'echo "it won' failed" >/dev/null
+export T=S3CRET
+exit 3' failed 3
+error: external filter 'echo "it won' failed" >/dev/null
+export T=S3CRET
+exit 3' failed

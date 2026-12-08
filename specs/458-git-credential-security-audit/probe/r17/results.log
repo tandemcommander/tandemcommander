@@ -1,0 +1,52 @@
+# 458 review round 17 - results (Release harnesses, cl /O2; "before" = HEAD 90cb99ea's salgitparse.h / salgitcred.h /
+# salgitprogress.h, "after" = the fixed tree)
+
+## MUST 1 - a cut text: the reviewer's h.cpp cap (no cut flag) over G6b (m2.sh, 1,879,200 bytes)
+before: whole stream: leak redact=0 log=1 msg=0 win=0     (SalGitLogExcerpt's own cut, limit + 1 MiB)
+before: first 1 MiB:  leak redact=1 log=1 msg=1 win=1
+before: cuts tried 1171, leaking 263
+after:  whole stream: leak redact=0 log=0 msg=0 win=0     (SalGitLogExcerpt's own cut is a cut text now)
+after:  cuts tried 1171, leaking 263                      (h.cpp passes no cut flag - the plug-in does: below)
+
+## MUST 1 - h17.cpp: the cuts with the plug-in's flag (CGcResult::ErrCut / OutCut)
+after: G6b (1879200 bytes): cuts 1171, leaking message(stderr)=0 message(stdout)=0 log(stderr)=0 log(stdout)=0
+after: G6b whole: log=0 message(cut)=0
+after: G6  (2466000 bytes): cuts 1171, leaking message(stderr)=0 message(stdout)=0 log(stderr)=0 log(stdout)=0
+after: G6  whole: log=0 message(cut)=0
+after: fixture (1879200 bytes): cuts 1171, leaking message(stderr)=0 message(stdout)=0 log(stderr)=0 log(stdout)=0
+
+## MUST 1 - the window's cut line (met on the way: CSalGitLineBuffer passes 64 KiB of a line, the marker in the rest)
+## "export T=S3CRET" / "<70,000 x>: line 2: <70,000 x>: command not found"
+before: window leak=1   message leak=0 log leak=0
+after:  window leak=0   message leak=0 log leak=0
+
+## cost (h17 cost, after, GetTickCount 16 ms steps) - linear
+64 MiB of echoes, cut                     67108945 bytes: message 31 ms, log 16 ms, redact(all) 1265 ms
+100k plain lines, cut                      1688890 bytes: message 31 ms, log 32 ms, redact(all) 15 ms
+a 1 MiB line, cut                          1048576 bytes: message 16 ms, log 0 ms, redact(all) 0 ms
+100k markers, cut                          3200000 bytes: message 31 ms, log 31 ms, redact(all) 78 ms
+
+## the reviewer's other files (h.cpp file err/G1 - G5, after) - NOT fixed in this round (maintainer, 2026-12-08:
+## severity 1 - 3 to the backlog's Inbox)
+G1.err (NOTE, sev 2):   leak redact=1 log=1 msg=1 win=1
+G2.err:                 leak redact=0 log=0 msg=0 win=0
+G3.err (MUST 2, sev 3): leak redact=1 log=1 msg=1 win=1
+G4.err:                 leak redact=0 log=0 msg=0 win=0
+G5.err (MUST 3, sev 3): leak redact=1 log=1 msg=1 win=1
+
+## regression (after) - the same as round 16
+probe/r16 h.cpp: 17 files, leak=1 rows 0
+probe/r15 h.cpp files / hand rows: leak=1 rows 0; rv.cpp ordinary output as in round 16
+probe/r14 h.cpp: files leak=1 rows 0, hand rows no leak
+probe/r13 h.cpp total-leaks=0; h2.cpp leak=1 rows 0; h3.cpp / p2.cpp as before
+probe/r12 o (no marker hidden) / l (leaks: log=0 message=0 window=0) / p as before
+probe/r11 h.cpp fails=0 (its documented LEAK - the program's own output - unchanged), t.cpp leaks=0
+probe/r10 m.cpp 0 LEAK, h.cpp fails=0; probe/r9, round 8's and round 5's h.cpp fails=0
+fixtures (the plug-in of build_r1 through the seam): probe/r12 secrets-in-log=0, hook row lint-readable=0
+  script-error-readable=0 script-path-readable=2 (round 16's), ssh message readable; probe/r11, r10, r9
+  secrets-in-log=0 in every row, controls readable; probe/r5 v45 toollistings=4 temp-files-left=0; probe/r4 v33
+  temp-files-left=0 control-kept=yes, v33b backup-kept=1 others-left=0 file=half-done
+
+## saltests (build_r1, Debug)
+saltests: 657506 checks, 0 failed   (round 16: 657487; TestGit458R17 19 checks, the matrix unchanged)
+BUILD SUCCEEDED (build_r1, Debug x64); encoding guard TOTAL: 0 finding(s)

@@ -87,9 +87,11 @@ inline std::string SalGitDropInternalLines(const std::string& text)
 // (an address and a secret line never span lines). 458 review round 13 (5): and SALGIT_EXCERPT_AHEAD bytes
 // further - an echo of a configured command hides the earlier lines of the command (SalGitRedactCommandEchoes):
 // a command's first line before the cut, bash's marker line after it. The plug-in keeps at most 1 MiB of
-// stderr, so its whole text is redacted; the redaction is linear
+// stderr, so its whole text is redacted; the redaction is linear. 458 review round 17 (MUST 1): 'cut' - 'text' is
+// itself the start of a longer stream (CGcResult::ErrCut / OutCut); that text, and the text this cut further, ends
+// as if a shell's echo marker followed it (SalGitRedact's 'cut': a cut may fall inside an echo before its marker)
 #define SALGIT_EXCERPT_AHEAD (1024 * 1024)
-inline std::string SalGitLogExcerpt(const std::string& text, size_t limit)
+inline std::string SalGitLogExcerpt(const std::string& text, size_t limit, bool cut = false)
 {
     size_t end = text.size();
     if (limit < text.size() && text.size() - limit > SALGIT_EXCERPT_AHEAD)
@@ -98,7 +100,7 @@ inline std::string SalGitLogExcerpt(const std::string& text, size_t limit)
         if (end == std::string::npos)
             end = text.size();
     }
-    std::string r = SalGitRedact(SalGitDropInternalLines(text.substr(0, end)));
+    std::string r = SalGitRedact(SalGitDropInternalLines(text.substr(0, end)), cut || end < text.size());
     if (r.size() > limit)
     {
         size_t n = limit;
@@ -112,10 +114,13 @@ inline std::string SalGitLogExcerpt(const std::string& text, size_t limit)
 // the message of a failed run (CGcResult::Message of the Git Client): Git's error output ('err'), else
 // its output ('out', never for a run that carries credentials - 'secret'), without progress and internal
 // lines (455 O1, 457 FR-001), redacted, then capped (SalGitErrorMessage's 64 KiB: review round 2, V2-4 -
-// a cap through an address left its token's start)
-inline std::string SalGitRunMessage(const std::string& errIn, const std::string& outIn, bool secret)
+// a cap through an address left its token's start). 458 review round 17 (MUST 1): 'errCut' / 'outCut' - the text is
+// the start of a longer stream (CGcResult::ErrCut / OutCut): it ends as if a shell's echo marker followed it
+inline std::string SalGitRunMessage(const std::string& errIn, const std::string& outIn, bool secret, bool errCut = false,
+                                    bool outCut = false)
 {
-    std::string err = SalGitRedact(SalGitDropInternalLines(errIn)), out = secret ? std::string() : SalGitRedact(SalGitDropInternalLines(outIn));
+    std::string err = SalGitRedact(SalGitDropInternalLines(errIn), errCut),
+                out = secret ? std::string() : SalGitRedact(SalGitDropInternalLines(outIn), outCut);
     std::string clean = SalGitErrorMessage(!err.empty() ? err : out);
     if (clean.empty() && !err.empty())
         clean = SalGitErrorMessage(out);

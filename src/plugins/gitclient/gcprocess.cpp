@@ -456,7 +456,7 @@ std::wstring CGcResult::Message() const
     // 455 O1: every line Git printed but progress (449 dropped any line with ": " - "fatal: ...");
     // 457 (security round 1, F8): a run that carries credentials never shows its stdout; 457 (FR-001):
     // the lines naming the plug-in's internal programs say nothing to the user (SalGitRunMessage)
-    return GcW(SalGitRunMessage(Err, Out, Secret));
+    return GcW(SalGitRunMessage(Err, Out, Secret, ErrCut, OutCut));
 }
 
 // ---------------------------------------------------------------------------
@@ -1179,6 +1179,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
     std::atomic<DWORD> lastOut{GetTickCount()};
     // stderr
     std::string errAll;
+    bool errCut = false; // (458 review round 17, MUST 1: more than errAll keeps came)
     std::thread errThread([&]()
                           {
         char buf[4096];
@@ -1196,6 +1197,8 @@ static CGcResult GcRunRaw(const CGcRun& run)
             if (!ReadFile(errRead, buf, sizeof(buf), &n, NULL) || n == 0)
                 break;
             lastOut = GetTickCount();
+            if (errAll.size() + n > 1024 * 1024)
+                errCut = true;
             if (errAll.size() < 1024 * 1024)
                 errAll.append(buf, (std::min)((size_t)n, 1024 * 1024 - errAll.size()));
             if (run.OnProgress || run.OnOutput)
@@ -1352,6 +1355,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
     r.Cancelled = cancelled;
     r.TimedOut = timedOut;
     r.Err = errAll;
+    r.ErrCut = errCut;
     CloseHandle(pi.hProcess);
     CloseHandle(doneEvent);
     GcCloseH(outRead);
@@ -1413,12 +1417,12 @@ static CGcResult GcRunRaw(const CGcRun& run)
         if (run.Secret)
         {
             e.Out = GcU8(GcStr(IDS_LOG_SECRET));
-            e.Err = SalGitLogExcerpt(r.Err, 64 * 1024);
+            e.Err = SalGitLogExcerpt(r.Err, 64 * 1024, r.ErrCut);
         }
         else
         {
-            e.Out = SalGitLogExcerpt(GcConfigLogOut(run, r.Out), 16 * 1024);
-            e.Err = SalGitLogExcerpt(r.Err, 64 * 1024);
+            e.Out = SalGitLogExcerpt(GcConfigLogOut(run, r.Out), 16 * 1024, r.OutCut);
+            e.Err = SalGitLogExcerpt(r.Err, 64 * 1024, r.ErrCut);
         }
         run.Log->Add(e);
     }

@@ -1,0 +1,8 @@
+remote: SSHPASS=S3CRET
+nosuch17 -e: line 1: remote:: command not found
+remote: SSHPASS=S3CRET
+nosuch17 -e: line 2: nosuch17: command not found
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.

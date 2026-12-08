@@ -382,6 +382,9 @@ inline std::vector<std::string> SalGitDialogPullTarget(const std::string& upstre
 //
 
 #define SALGIT_OUTPUT_LINES 500
+// 458 review round 17 (MUST 1): a piece this long may be the start of a longer line (the plug-in's readers pass at
+// most 64 KiB of a line: CSalGitLineBuffer's limit, gcprocess.cpp's stdout parts) - CSalGitOutputBuffer::Add
+#define SALGIT_WINDOW_CUT_LINE (64 * 1024)
 
 class CSalGitOutputBuffer
 {
@@ -445,6 +448,17 @@ public:
         }
         else
             Push(line, meta);
+        // 458 review round 17 (MUST 1): a piece of the reader's whole line length (CSalGitLineBuffer passes at most
+        // 64 KiB of a line, the plug-in's stdout reader a longer line in such parts) may be a cut line - its marker in
+        // the dropped rest ("export T=S" / "<70,000 bytes>: line 2: ..." showed the secret): it ends as if a shell's
+        // echo marker followed it - hidden unless of Git's own form, the lines before it too (SalGitEchoScanBack)
+        if (echo != 2 && piece.size() >= SALGIT_WINDOW_CUT_LINE)
+        {
+            if (!SalGitLineIsGitOwn(Lines.back()))
+                Lines.back() = "***";
+            Meta.back().Marker = true;
+            echo = 2;
+        }
         if (echo == 2)
             SalGitEchoScanBack(Lines, Meta, Lines.size() - 1);
         LastOpen = cr;

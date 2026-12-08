@@ -1991,10 +1991,15 @@ inline size_t SalGitLineEnd(std::string_view s, size_t p)
 
 // 458 review round 11 (S1): a text of Git's output with every echo of a configured command hidden
 // (SalGitRedactEchoLine for each line; the earlier lines of a command of several lines that the shell
-// printed whole are hidden too: SalGitEchoScanBack - review rounds 12 - 16)
-inline std::string SalGitRedactCommandEchoes(const std::string& text)
+// printed whole are hidden too: SalGitEchoScanBack - review rounds 12 - 16). 458 review round 17 (MUST 1): 'cut' -
+// the text is the start of a longer stream (the plug-in keeps the first 1 MiB of stderr, SalGitLogExcerpt cuts
+// further, stdout past the run's limit): it may end inside a shell's echo before its marker ("export T=S<LF>" cut
+// before "nosuch x: line 2: ..."), so it ends as if an echo marker followed it - every line back to the previous
+// echo (or the start) but Git's own and empty ones is hidden, the cut last line too (SalGitEchoScanBack from a
+// line after the last, which is not part of the result)
+inline std::string SalGitRedactCommandEchoes(const std::string& text, bool cut = false)
 {
-    if (text.find_first_of("':") == std::string::npos && text.find("cannot start proxy ") == std::string::npos)
+    if (!cut && text.find_first_of("':") == std::string::npos && text.find("cannot start proxy ") == std::string::npos)
         return text; // (no marker and no phrase can be in it)
     std::vector<std::string> lines, eols;
     std::vector<CSalGitEchoMeta> meta;
@@ -2021,6 +2026,20 @@ inline std::string SalGitRedactCommandEchoes(const std::string& text)
         if (k == 2)
             SalGitEchoScanBack(lines, meta, i);
     }
+    if (cut && !lines.empty())
+    {
+        // (an address cut before its '@' is no address for SalGitRedactUrls: a cut last line that holds one is hidden
+        // even in Git's own form)
+        if (eols.back().empty() && lines.back().find("://") != std::string::npos)
+            lines.back() = "***";
+        lines.emplace_back();
+        eols.emplace_back();
+        meta.emplace_back();
+        meta.back().Marker = true; // (the echo marker that may follow the cut)
+        SalGitEchoScanBack(lines, meta, lines.size() - 1);
+        lines.pop_back();
+        eols.pop_back();
+    }
     std::string r;
     r.reserve(text.size());
     for (size_t i = 0; i < lines.size(); i++)
@@ -2035,11 +2054,11 @@ inline std::string SalGitRedactCommandEchoes(const std::string& text)
 // "scheme://user:***@"; 455 (S5): the whole user-info of an http(s) address ("https://token@")
 // is a secret too - "https://***@"; 457: and the value of a secret line (SalGitRedactSecretLines);
 // 458 review round 11 (S1): and every echo of a configured command in Git's output
-// (SalGitRedactCommandEchoes)
+// (SalGitRedactCommandEchoes; 458 review round 17: 'cut' - the text is the start of a longer stream)
 inline std::string SalGitRedactUrls(const std::string& text);
-inline std::string SalGitRedact(const std::string& text)
+inline std::string SalGitRedact(const std::string& text, bool cut = false)
 {
-    return SalGitRedactCommandEchoes(SalGitRedactSecretLines(SalGitRedactUrls(text)));
+    return SalGitRedactCommandEchoes(SalGitRedactSecretLines(SalGitRedactUrls(text)), cut);
 }
 inline std::string SalGitRedactUrls(const std::string& text)
 {

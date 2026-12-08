@@ -2857,6 +2857,87 @@ static void TestGit458R16()
     }
 }
 
+// 458 review round 17 (MUST 1): a cut text - the plug-in keeps the first 1 MiB of stderr (CGcResult::ErrCut), stdout
+// to the run's limit (OutCut), SalGitLogExcerpt cuts further, the window's reader passes at most 64 KiB of a line - may
+// end inside a shell's echo before its marker; it ends as if an echo marker followed it
+static void TestGit458R17()
+{
+    auto none = [](const std::string& s, const char* secret)
+    { return s.find(secret) == std::string::npos; };
+    // the reviewer's stream (m2.sh, measured: 400 files through the filter "export TOKEN=S3CRET<1500 J><LF>nosuch17 x",
+    // 1,879,200 bytes of Git 2.51.1's stderr), 'files' files of it
+    auto fixture = [](int files)
+    {
+        std::string cmd = "export TOKEN=S3CRET" + std::string(1500, 'J') + "\nnosuch17 x", all;
+        for (int i = 0; i < files; i++)
+            all += cmd + ": line 2: nosuch17: command not found\nerror: external filter '" + cmd + "' failed 127\nerror: external filter '" +
+                   cmd + "' failed\n";
+        return all;
+    };
+    // the cut sweep: 320 cuts 13 bytes apart around 64 KiB of a 40 files' stream, as stderr and as stdout (the
+    // message's source when stderr is empty), the message and the log; without the cut flag some cut leaks (the
+    // finding - the sweep sees it)
+    {
+        std::string all = fixture(40);
+        int leaks = 0, leaksWithoutFlag = 0, n = 0;
+        for (size_t c = 64 * 1024 - 2080; c < 64 * 1024 + 2080; c += 13, n++)
+        {
+            std::string t = all.substr(0, c);
+            if (!none(SalGitRunMessage(t, "", false, true), "S3CRET") || !none(SalGitRunMessage("", t, false, false, true), "S3CRET") ||
+                !none(SalGitLogExcerpt(t, 64 * 1024, true), "S3CRET") || !none(SalGitLogExcerpt(t, 16 * 1024, true), "S3CRET"))
+                leaks++;
+            if (!none(SalGitRunMessage(t, "", false), "S3CRET"))
+                leaksWithoutFlag++;
+        }
+        CHECK(n == 320);
+        CHECK(leaks == 0);
+        CHECK(leaksWithoutFlag > 0);
+        if (leaks != 0 || leaksWithoutFlag == 0)
+            printf("  458 R17 cut sweep: %d of %d cuts leak (without the flag %d)\n", leaks, n, leaksWithoutFlag);
+    }
+    // SalGitLogExcerpt's own cut (limit + 1 MiB) of the reviewer's whole stream: leaked before
+    CHECK(none(SalGitLogExcerpt(fixture(400), 64 * 1024), "S3CRET"));
+
+    // a cut text: the lines back to the previous echo but Git's own and empty ones are hidden, the cut last line too
+    CHECK(SalGitRedact("export T=S3CRET\n", true) == "***\n");
+    CHECK(SalGitRedact("export T=S3CRET", true) == "***");
+    CHECK(SalGitRunMessage("export T=S3CRET\nnosuch17 x", "", false, true) == "***\n***");
+    CHECK(SalGitRunMessage("", "export T=S3CRET\nnosuch17 x", false, false, true) == "***\n***");
+    CHECK(SalGitRedact("fatal: one\n\nexport T=S3CRET\nnosu", true) == "fatal: one\n\n***\n***");
+    CHECK(SalGitRedact("a: line 1: b: command not found\nexport T=S3CRET\n", true) == "***: line 1: ***: command not found\n***\n");
+    // ... a cut inside Git's quoted command, an address cut before its '@' (no address for the redaction)
+    CHECK(SalGitRedact("error: external filter 'export T=S3CRET", true) == "error: external filter '***");
+    CHECK(SalGitRedact("fatal: unable to access 'https://tok", true) == "***");
+    // ... Git's own lines stay; an uncut text as before
+    CHECK(SalGitRedact("Enumerating objects: 5, done.\nfatal: could not read from remote repository\n", true) ==
+          "Enumerating objects: 5, done.\nfatal: could not read from remote repository\n");
+    CHECK(SalGitRedact("export T=S3CRET\n") == "export T=S3CRET\n");
+    CHECK(SalGitRunMessage("plain line\n", "", false) == "plain line");
+    CHECK(SalGitLogExcerpt("plain line\n", 64 * 1024) == "plain line\n");
+
+    // the window: a line longer than its reader passes (64 KiB) - its marker in the dropped rest
+    {
+        auto window = [](const std::string& err)
+        {
+            CSalGitOutputBuffer b;
+            b.AddCommand("> git fetch origin");
+            CSalGitLineBuffer lb(64 * 1024);
+            lb.Feed(err.data(), err.size(), [&](const std::string& l, bool cr)
+                    { b.Add(l, cr, true, true); });
+            if (!lb.Rest().empty())
+                b.Add(lb.Rest(), false, true, true);
+            return b.Text();
+        };
+        std::string w(70000, 'x');
+        std::string t = window("hint: before\nexport T=S3CRET\n" + w + ": line 2: " + w + ": command not found\nfatal: after\n");
+        CHECK(t == "> git fetch origin\r\nhint: before\r\n***\r\n***\r\nfatal: after");
+        // ... a long line of Git's own form stays, a short one as before
+        std::string r = window("hint: before\nremote: " + w + "\n");
+        CHECK(r == "> git fetch origin\r\nhint: before\r\nremote: " + w.substr(0, 64 * 1024 - 8));
+        CHECK(window("plain line\n") == "> git fetch origin\r\nplain line");
+    }
+}
+
 static void TestGit458()
 {
     TestGit458R4();
@@ -2871,6 +2952,7 @@ static void TestGit458()
     TestGit458R14();
     TestGit458R15();
     TestGit458R16();
+    TestGit458R17();
     TestGit458R2();
     TestGitConfigLog458R1();
     TestGitPartialCase458R1();
