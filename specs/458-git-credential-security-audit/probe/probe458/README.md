@@ -39,7 +39,7 @@ repository root, with the PowerShell tool. The full run takes about 30 minutes -
 tool's 10-minute limit - so start it with `run_in_background: true`:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_on_hidden_desktop.ps1 -WaitSeconds 4800 -Log specs\458-git-credential-security-audit\probe\probe458\result_probe458.txt -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File D:\Projects\tandemcommander\specs\458-git-credential-security-audit\probe\probe458\probe458.ps1 -Exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe -MaxMinutes 75"
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_on_hidden_desktop.ps1 -WaitSeconds 4800 -Log specs\458-git-credential-security-audit\probe\probe458\result_probe458.txt -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File D:\Projects\tandemcommander\specs\458-git-credential-security-audit\probe\probe458\probe458.ps1 -Exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe -PortableExe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64_portable\tandemcommander.exe -MaxMinutes 75"
 ```
 
 A subset fits into one foreground call (PowerShell tool `timeout` 600000) when its rows are short:
