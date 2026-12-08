@@ -148,6 +148,7 @@
 "STRINGTABLE:19:1610": "machine",
 "STRINGTABLE:19:1611": "machine",
 "STRINGTABLE:19:1612": "machine",
+"STRINGTABLE:19:1613": "human",
 "STRINGTABLE:19:1614": "machine",
 "STRINGTABLE:19:1615": "machine",
 "STRINGTABLE:1:48": "machine",
@@ -870,5 +871,7 @@
 "STRINGTABLE:9:1095": "machine",
 "STRINGTABLE:9:1096": "machine",
 "STRINGTABLE:9:1097": "machine",
+"STRINGTABLE:9:1098": "machine",
+"STRINGTABLE:9:1099": "machine",
 "STRINGTABLE:9:1100": "machine"
 }

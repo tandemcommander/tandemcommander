@@ -1218,7 +1218,8 @@
       "451 (review round 5): the step 'Delete %s on %s' in the step titles' form (not an order); hu without a case ending on the placeholder, as 'Push %s to %s'."
     ],
     "czech": {
-      "IDS_PW_OUT_TOOLSTOPPED": "Nástroj pro slučování byl zastaven. Soubory jsou stále v konfliktu.",
+      "IDS_SI_D_TITLE_NOHOST": "Přihlášení",
+      "IDS_PW_OUT_TOOLSTOPPED": "Běh nástroje pro slučování byl zastaven (okno nástroje může zůstat otevřené). Soubory jsou stále v konfliktu.",
       "IDS_M_UNDO_NAMED": "&Zpět: %s\\tCtrl+Z",
       "IDS_D_FILES": "{!}%d soubor{1:ů|0||1|y|4|ů}",
       "IDS_L_FILESCOUNT": "{!}%d soubor{1:ů|0||1|y|4|ů}",
@@ -1386,7 +1387,7 @@
       "IDS_SI_F_SSHPASS2": "Spusťte fetch, pull nebo push z panelu nástrojů a heslo zadejte, nebo přidejte klíč do ssh-agent.",
       "IDS_SI_F_SSHHOST2": "Spusťte fetch, pull nebo push z panelu nástrojů a na otázku odpovězte, nebo přidejte hostitele do known_hosts.",
       "IDS_SI_F_BG2": "Zvolte Přihlásit se... a heslo zadejte, nebo jednou spusťte fetch z panelu nástrojů.",
-      "IDS_SI_F_BG": "Načítání na pozadí se nemohlo přihlásit k %s: není uloženo žádné heslo.",
+      "IDS_SI_F_BG": "Načítání na pozadí se nemohlo přihlásit na %s: není uloženo žádné heslo.",
       "IDS_SI_F_UNTRUSTED2": "Chcete-li se přihlásit, označte repozitář jako důvěryhodný: v liště nahoře v okně Git zvolte Důvěřovat...",
       "IDS_B_TRUST": "&Důvěřovat...",
       "IDS_SI_TITLE": "Přihlášení – %s",
@@ -1419,6 +1420,9 @@
       "IDS_G_IDENTITY_BTN": "I&dentita..."
     },
     "german": {
+      "IDS_SI_F_THESERVERMID": "den Server",
+      "IDS_SI_F_BG": "Die Anmeldung des Hintergrund-Fetch für %s ist fehlgeschlagen: Es ist kein Passwort gespeichert.",
+      "IDS_SI_F_SSHCHANGED": "Der SSH-Hostschlüssel für %s hat sich geändert. Dies kann bedeuten, dass jemand die Verbindung abfängt.",
       "IDS_SI_O_NOTREAD": "Die Einrichtung von Git wurde nicht gelesen: %s",
       "IDS_SI_E_NOANSWER": "Git oder sein Anmeldehelfer hat innerhalb von %d Sekunden nicht geantwortet und wurde beendet.",
       "IDS_SI_BADURL": "Die Adresse dieses Remote-Repositorys enthält einen Zeilenumbruch oder ein anderes Steuerzeichen. Git meldet sich bei einer solchen Adresse nicht an.",
@@ -1623,6 +1627,7 @@
       "IDS_G_IDENTITY_BTN": "I&dentität..."
     },
     "french": {
+      "IDS_SI_F_THESERVERMID": "ce serveur",
       "IDS_SI_E_NOANSWER": "Git ou son assistant d’authentification n’a pas répondu dans les %d secondes et a été interrompu.",
       "IDS_SI_BADURL": "L’adresse de ce dépôt distant contient un saut de ligne ou un autre caractère de contrôle. Git ne se connecte pas à une telle adresse.",
       "IDS_M_UNDO_NAMED": "&Annuler : %s\\tCtrl+Z",
@@ -1992,7 +1997,8 @@
       "IDS_SI_O_STARTNEW_ASK": "Het onleesbare bestand opzij zetten (het wordt hernoemd, niet verwijderd) en een nieuwe opslag starten?"
     },
     "hungarian": {
-      "IDS_PW_OUT_TOOLSTOPPED": "Az egyesítési eszköz le lett állítva. A fájlok továbbra is ütköznek.",
+      "IDS_SI_F_SSHCHANGED": "Megváltozott az SSH-gazdagép kulcsa ehhez: %s. Ez azt jelentheti, hogy valaki lehallgatja a kapcsolatot.",
+      "IDS_PW_OUT_TOOLSTOPPED": "Az egyesítési eszköz futása le lett állítva (az eszköz ablaka még nyitva lehet). A fájlok továbbra is ütköznek.",
       "IDS_SI_E_NOASKPASS": "A Git nem indult el: a Git beállításaiban kiválasztott ssh parancs (core.sshCommand, GIT_SSH vagy GIT_SSH_COMMAND) jelszót kérhet, de a Git-kliens bejelentkező programja, a tcgitaskpass.exe hiányzik a bővítmény mellől – az ssh üres jelszavakat küldene a szervernek. Telepítse újra a Tandem Commander programot.",
       "IDS_SI_E_NOCHANNEL": "A Git nem indult el: a Git beállításaiban kiválasztott ssh parancs (core.sshCommand, GIT_SSH vagy GIT_SSH_COMMAND) jelszót kérhet, és a Git-kliens nem tudta megnyitni a bejelentkezési csatornát – az ssh üres jelszavakat küldene a szervernek. Próbálja meg újra.",
       "IDS_SI_E_NOANSWER": "A Git vagy a hitelesítési segédprogramja %d másodpercen belül nem válaszolt, ezért le lett állítva.",
@@ -2227,6 +2233,9 @@
       "IDS_G_IDENTITY_BTN": "&Identitás..."
     },
     "romanian": {
+      "IDS_SI_D_TITLE_NOHOST": "Conectați-vă",
+      "IDS_SI_F_THESERVERMID": "server",
+      "IDS_SI_F_SSHCHANGED": "Cheia gazdei SSH pentru %s s-a schimbat. Acest lucru poate însemna că cineva interceptează conexiunea.",
       "IDS_SI_E_NOCHANNEL": "Git nu a fost pornit: comanda ssh aleasă în configurarea Git (core.sshCommand, GIT_SSH sau GIT_SSH_COMMAND) ar putea solicita o parolă, iar clientul Git nu a putut deschide canalul de conectare — ssh ar trimite parole goale către server. Încercați din nou.",
       "IDS_SI_O_NOTREAD": "Configurarea Git nu a fost citită: %s",
       "IDS_SI_E_NOANSWER": "Git sau ajutorul său pentru acreditări nu a răspuns în %d secunde și a fost oprit.",
@@ -2425,6 +2434,7 @@
       "IDS_G_IDENTITY_BTN": "&Identitate..."
     },
     "slovak": {
+      "IDS_SI_D_TITLE_NOHOST": "Prihlásenie",
       "IDS_SI_O_NOTREAD": "Nastavenie Git nebolo načítané: %s",
       "IDS_SI_E_NOANSWER": "Git alebo jeho pomocný program pre prihlasovacie údaje neodpovedal do %d sekúnd a bol zastavený.",
       "IDS_M_UNDO_NAMED": "&Späť: %s\\tCtrl+Z",
@@ -2580,7 +2590,7 @@
       "IDS_SI_SSH": "Tento vzdialený repozitár sa prihlasuje pomocou kľúčov SSH; heslá sa nepoužívajú.",
       "IDS_SI_BTN_ENTER": "Zadať h&eslo...",
       "IDS_SI_F_INSTORAGE": "Git nemá heslo pre %s (úložisko: %s).",
-      "IDS_SI_F_BG": "Načítavanie na pozadí sa nemohlo prihlásiť do %s: nie je uložené žiadne heslo.",
+      "IDS_SI_F_BG": "Načítavanie na pozadí sa nemohlo prihlásiť na %s: nie je uložené žiadne heslo.",
       "IDS_SI_F_REFUSED": "%s odmietol používateľské meno a heslo, ktoré poslal Git (zdroj: %s).",
       "IDS_SI_O_OWNSTORE": "Použiť vla&stné úložisko klienta Git",
       "IDS_SI_O_PROTECT": "Zašifrované pomocou ochrany údajov systému Windows (DPAPI) pre váš účet v systéme Windows: ostatní používatelia systému Windows a iné účty ho nemôžu prečítať, ani kópiu súboru – programy bežiace pod vaším vlastným účtom to však môžu, rovnako ako pri Správcovi poverení systému Windows. Pod iným účtom je potrebné heslá zadať znovu.",
@@ -2630,6 +2640,8 @@
       "IDS_SI_O_STARTNEW_ASK": "Odložiť nečitateľný súbor (je premenovaný, nie vymazaný) a začať s novým úložiskom?"
     },
     "spanish": {
+      "IDS_SI_D_TITLE_NOHOST": "Inicie sesión",
+      "IDS_SI_F_THESERVERMID": "este servidor",
       "IDS_M_UNDO_NAMED": "&Deshacer %s\\tCtrl+Z",
       "IDS_D_FILES": "{!}%d archivo{1:s|0||1|s}",
       "IDS_L_FILESCOUNT": "{!}%d archivo{1:s|0||1|s}",
@@ -2832,7 +2844,8 @@
     "_feature_458": [
       "458: the new sign-in texts use the module's words: 'credential helper' as in IDS 97 (sk prihlasovacie udaje, de Anmeldehelfer, fr assistant d'authentification, ro ajutor pentru acreditari, hu hitelesitesi segedprogram), 'this remote' as a remote repository (de Remote-Repository, fr depot distant, ro depozit la distanta, hu tavoli tarolo, nl externe repository); sk 'sa neodpovedal' was ungrammatical; hu 'Nem emlekszik' (does not recall) is 'Nincs megjegyezve' (not remembered), as 1767 'nem jegyzi meg'; nl 'kan zich niet aanmelden' (cannot) is 'meldt zich niet aan' (does not).",
       "458 (review round 3): IDS_SI_O_NOTREAD names Git's setup as 1713 'Git's setup:' does (de Einrichtung von Git, nl de configuratie van Git, sk Nastavenie Git, ro Configurarea Git).",
-      "458 (review round 4): the merge tool as 2020 names it (cs nastroj pro slucovani); hu Git-kliens as 1767 and a tool that was stopped, not one that stopped; ro formal imperative (Incercati, as 457 pinned)."
+      "458 (review round 4): the merge tool as 2020 names it (cs nastroj pro slucovani); hu Git-kliens as 1767 and a tool that was stopped, not one that stopped; ro formal imperative (Incercati, as 457 pinned).",
+      "458 (review rounds 6-7): IDS_SI_D_TITLE_NOHOST is the title form of IDS_SI_D_TITLE (cs Prihlaseni, sk Prihlasenie - a noun as the title, not the button verb; ro Conectati-va, es Inicie sesion - the same form as the title with a host); IDS_SI_F_THESERVERMID stands where a host name stands inside a sentence: de 'den Server' (after fur / bei), fr 'ce serveur' and es 'este servidor' (no de + le / de + el contraction after 'pour' / 'para' / 'de'), ro 'server' (no article ending after 'pentru' / 'la'); IDS_PW_OUT_TOOLSTOPPED cs / hu pins rewritten for the changed English (the merge tool's run was stopped, a tool window may still be open); the sentences around IDS_SI_F_THESERVERMID take a case-neutral preposition: cs / sk IDS_SI_F_BG prihlasit na (not k / do + dative / genitive), de IDS_SI_F_BG / IDS_SI_F_SSHCHANGED fur (not bei / von + dative), hu IDS_SI_F_SSHCHANGED 'ehhez: %s' (the host no longer starts the sentence), ro IDS_SI_F_SSHCHANGED pentru (not 'a lui')."
     ]
   }
 }

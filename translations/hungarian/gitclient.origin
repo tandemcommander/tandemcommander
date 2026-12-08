@@ -148,6 +148,7 @@
 "STRINGTABLE:19:1610": "machine",
 "STRINGTABLE:19:1611": "machine",
 "STRINGTABLE:19:1612": "machine",
+"STRINGTABLE:19:1613": "machine",
 "STRINGTABLE:19:1614": "machine",
 "STRINGTABLE:19:1615": "machine",
 "STRINGTABLE:1:48": "machine",
@@ -193,7 +194,7 @@
 "STRINGTABLE:21:1643": "human",
 "STRINGTABLE:21:1644": "human",
 "STRINGTABLE:21:1645": "human",
-"STRINGTABLE:21:1646": "machine",
+"STRINGTABLE:21:1646": "human",
 "STRINGTABLE:21:1647": "human",
 "STRINGTABLE:22:1696": "machine",
 "STRINGTABLE:22:1697": "human",
@@ -870,5 +871,7 @@
 "STRINGTABLE:9:1095": "machine",
 "STRINGTABLE:9:1096": "machine",
 "STRINGTABLE:9:1097": "machine",
+"STRINGTABLE:9:1098": "machine",
+"STRINGTABLE:9:1099": "machine",
 "STRINGTABLE:9:1100": "machine"
 }

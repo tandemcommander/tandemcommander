@@ -699,6 +699,18 @@ Command: `bash probe/g6/fixture.sh <gitclient.spl> <work>` (`sec.exe` in `<work>
   2020, hu Git-kliens as 1767, ro formal imperative); `slt --verify` byte-exact; `build.cmd full` BUILD
   SUCCEEDED; saltests 648,371 / 0; encoding TOTAL 0.
 
+- Review rounds 5-7: `IDS_PW_OUT_TOOLSTOPPED` (1835) CHANGED (round 5: the tool's run was stopped, a window may stay
+  open) - `english_fallback` set in all 8 `gitclient.origin`, the cs / hu pins of the old text rewritten; new
+  `IDS_SI_D_TITLE_NOHOST` (1098), `IDS_SI_D_OTHER_NOHOST` (1099, round 6) and `IDS_SI_F_THESERVERMID` (1613,
+  round 7): dry run 4 gaps / ~133 chars per language, DeepL 1,104 characters, 0 validation failures. Read back:
+  the title without a host is a noun in cs / sk like `IDS_SI_D_TITLE` (pins), ro / es keep the title's imperative
+  (pins); "the server" inside a sentence takes the case of each sentence it stands in - de 'den Server', fr 'ce
+  serveur', es 'este servidor' (no 'a le' / 'de le' / 'de el'), ro 'server'; the sentences whose preposition
+  would need another case were pinned with a case-neutral one (cs / sk `IDS_SI_F_BG` 'na', de `IDS_SI_F_BG` /
+  `IDS_SI_F_SSHCHANGED` 'fur', ro `IDS_SI_F_SSHCHANGED` 'pentru', hu `IDS_SI_F_SSHCHANGED` no longer starts with
+  the host). 13 pins in all (note `_feature_458`). Merge again: the pins applied, 0 validation failures;
+  `slt --verify` byte-exact (306 files); `build.cmd full` BUILD SUCCEEDED; saltests 648,504 / 0; encoding TOTAL 0.
+
 ## Review
 
 ### Round 1
@@ -1239,3 +1251,19 @@ Build (default folder, `build.cmd` and `build.cmd portable`): BUILD SUCCEEDED; s
 (round 5: 648,387); encoding guard TOTAL 0; clang-format clean on `gcform.cpp`, `gcsignin.cpp`, `salgitcred.h`,
 `git458_tests.inc`. New strings: see *Strings*. Probe: `probe458.ps1` (`Fit458`, `QWordingBad`, `SignInWins`,
 rows G3-R2-2 / G2-R5-4 / R4-V3-1), `README.md` and `probe/ROWS.md` amended.
+
+### Round 7 (round 6 leftover)
+
+- **R6-L1** (severity 1, cosmetic): five sign-in failure texts (`IDS_SI_F_SSHCHANGED`, `IDS_SI_F_UNTRUSTED`,
+  `IDS_SI_F_BG`, `IDS_SI_F_NOHELPER`, `IDS_SI_F_INSTORAGE`) put the fallback 'The server' (capital T) in the
+  middle of a sentence when Git's or ssh's message names no address (`SalGitAuthFailure` gives an empty host,
+  e.g. a bare 'terminal prompts disabled'). The sentences that start with the host (`IDS_SI_F_SSHHOST`,
+  `IDS_SI_F_SSHKEY`, `IDS_SI_F_SSHPWD`, `IDS_SI_F_REFUSED*`) keep 'The server'.
+  - Fix: `GcSignInFailure` (gcsignin.cpp) uses the new `IDS_SI_F_THESERVERMID` 'the server' (1613, a free slot of
+    the bundle 1600) for the five mid-sentence texts; a known host is unchanged.
+  - Before: 'Git has no password for The server, and no credential manager ...'; after: '... for the server, ...'
+    (the English template `gitclient.slt` exported by `build_langs.cmd --export-templates` holds 1613 "the server";
+    the five `GcFormatStr` calls take `hostMid`, the five sentence-start ones `host` - read in the diff). No
+    decision rule: the choice is `a.Host.empty()`, already covered by the `SalGitAuthFailure` rows.
+  - Translations: see `## Translations`, rounds 5-7 (case per language, pins).
+  - Build (default folder) BUILD SUCCEEDED; `build.cmd full` BUILD SUCCEEDED; saltests 648,504 / 0; encoding TOTAL 0.

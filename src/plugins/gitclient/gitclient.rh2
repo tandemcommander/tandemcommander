@@ -866,6 +866,7 @@
 #define IDS_SI_F_SSHPASS 34
 #define IDS_SI_F_SSHPASS2 35
 #define IDS_SI_F_THESERVER 36
+#define IDS_SI_F_THESERVERMID 1613 // 458 round 7: "the server" inside a sentence
 #define IDS_PW_BTN_SIGNIN 37
 #define IDS_SI_ST_MANAGER 38
 #define IDS_SI_ST_WINCRED 39
