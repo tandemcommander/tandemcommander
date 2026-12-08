@@ -32,6 +32,8 @@ authentication. The password comes from a file, never from a command line.
 | Q8 | `-Row enter` (helper `store --file <fixture>`) | *Enter password* writes the fixture file; *Remove* empties it |
 | Q9 | `-Row foreign` (a test client with a wrong token / outside the job connects to the pipe) | `ok=0`, 0 dialogs |
 | Q10 | `-Row unreadable` (a damaged `credentials.dat`) | the page reports it; the file is unchanged; *Start a new store* renames it aside |
-| Q11 | `saltests` | the 457 checks pass (classifier, prompts, helpers, URL match, store format, helper value) |
-| Q12 | SSH passphrase / host key | NOT DRIVEN (no SSH server); owed to a person |
+| Q11 | path entry (`credential.useHttpPath`) | the Passwords page shows the path and deletes that entry only (`signin.ps1`) |
+| Q12 | a newer copy beside the store | the copy an interrupted write left becomes the store; the page shows its entry (`signin.ps1`) |
+| Q13 | `saltests` | the 457 checks pass (classifier, prompts, helpers, URL match, store format, helper value) |
+| Q14 | SSH passphrase / host key | NOT DRIVEN (no SSH server); owed to a person |
 | Q13 | a real keyboard in the dialog, the pointer over the failure view | NOT DRIVEN; owed to a person |

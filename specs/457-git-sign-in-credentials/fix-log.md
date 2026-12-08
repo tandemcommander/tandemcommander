@@ -446,6 +446,34 @@ succeeded; `probe/signin.ps1` **20 of 20 rows PASS** (Q12 new; registry restored
 Probe fix: a variable `$rows` in Q12 replaced the probe's `$script:Rows` (PowerShell names ignore
 case) - renamed.
 
+## Review round 4 (step 7, refute-first, of cb546302)
+
+No MUST. The round-3 fixes confirmed (Q12 fails on the old code - a real control; taking a newer
+copy cannot lose newer data or bring entries back: every write reads under the lock and recovers
+first, so a copy newer than the store descends from it; `SalGitPromptMatch` and the removed merge
+correct); saltests 647,760 / 0, `signin.ps1` 20 of 20 PASS in the reviewer's own run. Fixed:
+
+- S1 (3) the lock could still fail at once while the last holder's lock file was being deleted:
+  `CreateFileW` answered "access denied" and the attribute call a moment later found the file gone
+  (FILE_NOT_FOUND), and the 1 s ran from the start of the whole wait. Measured by the reviewer: 2
+  spurious "Access is denied" in 51,600 lock attempts of 8 threads (`lk\lk.cpp` in the session
+  scratchpad); the helper drops a failed update silently, so a ticked *Remember* or a refused mark
+  could be lost. Now "access denied" with no lock file (gone or without attributes) is tried again
+  for 300 ms from the first such answer (a folder that refuses every create still fails after
+  that). The same harness built with the exact new constructor (`lk\lk457.cpp`): 8 threads x 1,000,
+  8,000 locks held, 0 failures (four runs; the output of the last one kept).
+- N1 (2) recovery replaced a store the plug-in cannot read with a newer copy (`PRIVACY.md`: an
+  unreadable store is kept as it is): only a store that reads is replaced; an unreadable one stays,
+  and the copy is taken once *Start a New Store* set it aside.
+- N2 (1) a copy as new as the store (FAT keeps 2 s times) was not recovered: a copy not older than
+  the store is taken (every read takes such a copy before any write, so none is ever superseded by
+  one). After a moved-back clock a crash's change can still be lost - recorded only.
+- N3 (1) `quickstart.md` numbered Q11 / Q12 differently from the probe: rows renumbered (Q11 path
+  entry, Q12 newer copy, Q13 saltests, Q14 SSH - NOT DRIVEN).
+
+Checks: Debug build succeeded, `saltests` 647,760 checks, 0 failed, `check_encoding.py --strict`
+TOTAL 0, `probe/signin.ps1` **20 of 20 rows PASS** (registry restored byte-identical).
+
 ## Translations
 
 Second refresh (review fixes): 7 new strings (`IDS_CS_ERR_BADENTRY`, `IDS_SI_F_SSHPWD`,

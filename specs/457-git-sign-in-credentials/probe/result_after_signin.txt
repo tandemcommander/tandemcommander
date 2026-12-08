@@ -2,7 +2,7 @@ user store: existed=False (moved aside for the run)
 server: port 18457, askpass program present=True
 Q2 band: shot q2_band.png
 Q2         background PASS        server denied 2 request(s) of the background fetch; dialog=False; command log 26 entries (the background fetch in it=True), internal-program lines in commands and outputs 0; still behind=True
-Q4         cancel PASS        dialog: ...Sign In to 127.0.0.1:18457'] [Static id=-1] Git needs the password for probeuser at http://127.0.0.1:18457 (tab work). | [Static id=-1] &Password or token: | [Button id=1002] &Remember it in the Git Client's store | [Button id=1] Sign In | [Button id=2] Cancel; note 'The sign-in was cancelled.' after 463 ms; internal lines 0
+Q4         cancel PASS        dialog: ...Sign In to 127.0.0.1:18457'] [Static id=-1] Git needs the password for probeuser at http://127.0.0.1:18457 (tab work). | [Static id=-1] &Password or token: | [Button id=1002] &Remember it in the Git Client's store | [Button id=1] Sign In | [Button id=2] Cancel; note 'The sign-in was cancelled.' after 371 ms; internal lines 0
 Q3         prompt PASS        dialog names host and user=True (...ssword for probeuser at http://127.0.0.1:18457 (tab work). | [Static id=-1] &Password or token: | [Button id=1002] &Remember it in the Git Client's store | [Button id=1] Sign In | [Button id=2] Cancel); pulled=True; server: denied +2, ok +3; failure view: Pull finished.
 store after Q3 (not remembered): no file
 Q5         remember PASS        store: 1 record(s): http://127.0.0.1:18457 probeuser refused=0 secret=PW1; test secret readable in the file (UTF-8/UTF-16)=False; next pull asked=False, pulled=True
