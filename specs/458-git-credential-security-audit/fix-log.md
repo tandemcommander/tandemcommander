@@ -2106,3 +2106,10 @@ the matrix of round 13 (`probe/r13/matrix.sh`, `mkmatrix.py`, `matrix.cpp`) exte
   configured program prints itself (round 11); a script named without a folder (4); a command whose last line runs a
   script by its path after an indirect failure (above); a configured command's line that has Git's own form keeps
   its text (the maintainer's exception). No new or changed string ids.
+
+- **Probe notes (coordinator, after review round 14)**: the full GUI probe on the build of fd2c08fe ended 31 pass /
+  1 fail / 1 owed to a person: R1-V1-4 read the history's rows 800 ms after the command (rows -1); on its own it
+  passed twice (rows 1) and now waits up to 5 s for the first page - the product is unchanged. Review 14 N3: G5-R7-1c
+  excuses only the first ping (in the first 1.5 s, before any Git connected to the hanging pipe). Review 14 N4: the
+  probe writes the user's profile folder as `<profile>` in every spelling, and the committed result files were
+  cleaned the same way (4110fff7). The two rows again: 2 pass, the registry and the Git Client folder identical.
