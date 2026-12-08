@@ -1159,52 +1159,61 @@ inline std::string SalGitRedactSecretLines(const std::string& text)
     return r;
 }
 
+// 458 review round 12: the most lines of a configured command the redaction of its echo hides around the line
+// that names it - the earlier lines of a command the shell printed whole (SalGitRedactCommandEchoes,
+// CSalGitOutputBuffer) and the lines of a command Git quoted over several lines (CSalGitEchoState). A
+// configuration value of more lines is not written by hand; the cap keeps a false match from hiding all later
+// output and keeps the work linear in the text
+#define SALGIT_ECHO_MAX_LINES 64
+
 // 458 review round 11 (S1): a part of a shell's error message after its echo marker that says only what
 // went wrong ("command not found", "No such file or directory", "syntax error", ...) - never a word of the
 // command. Anything else there (a program's name, a file, a token, the quoted command line) is hidden
 inline bool SalGitShellErrorKind(std::string_view s)
 {
-    static const char* kinds[] = {"command not found",
-                                  "not found",
-                                  "No such file or directory",
-                                  "Permission denied",
-                                  "Is a directory",
-                                  "Not a directory",
-                                  "syntax error",
-                                  "Syntax error",
-                                  "unexpected end of file",
-                                  "bad substitution",
-                                  "Bad substitution",
-                                  "ambiguous redirect",
-                                  "unbound variable",
-                                  "parameter not set",
-                                  "parameter null or not set",
-                                  "not a valid identifier",
-                                  "Bad file descriptor",
-                                  "cannot execute binary file",
-                                  "cannot execute",
-                                  "Exec format error",
-                                  "too many arguments",
-                                  "integer expression expected",
-                                  "unary operator expected",
-                                  "binary operator expected",
-                                  "numeric argument required",
-                                  "readonly variable",
-                                  "event not found",
-                                  "Operation not permitted",
-                                  "Text file busy",
-                                  "File exists",
-                                  "Argument list too long",
-                                  "invalid option",
-                                  "restricted",
-                                  "Read-only file system",
-                                  "Input/output error",
-                                  "Broken pipe",
-                                  "cannot open",
-                                  "cannot create",
-                                  "cannot overwrite existing file",
-                                  "required file not found"};
-    for (const char* k : kinds)
+    static const std::string_view kinds[] = {"command not found",
+                                             "not found",
+                                             "No such file or directory",
+                                             "Permission denied",
+                                             "Is a directory",
+                                             "Not a directory",
+                                             "syntax error",
+                                             "Syntax error",
+                                             "unexpected end of file",
+                                             "bad substitution",
+                                             "Bad substitution",
+                                             "ambiguous redirect",
+                                             "unbound variable",
+                                             "parameter not set",
+                                             "parameter null or not set",
+                                             "not a valid identifier",
+                                             "Bad file descriptor",
+                                             "cannot execute binary file",
+                                             "cannot execute",
+                                             "Exec format error",
+                                             "too many arguments",
+                                             "integer expression expected",
+                                             "unary operator expected",
+                                             "binary operator expected",
+                                             "numeric argument required",
+                                             "readonly variable",
+                                             "event not found",
+                                             "Operation not permitted",
+                                             "Text file busy",
+                                             "File exists",
+                                             "Argument list too long",
+                                             "invalid option",
+                                             "restricted",
+                                             "Read-only file system",
+                                             "Input/output error",
+                                             "Broken pipe",
+                                             "cannot open",
+                                             "cannot create",
+                                             "cannot overwrite existing file",
+                                             "required file not found"};
+    if (s.size() < 9 || s.size() > 30)
+        return false; // (458 review round 12: none is shorter or longer - the common case answered at once)
+    for (const std::string_view& k : kinds)
         if (s == k)
             return true;
     return false;
@@ -1215,14 +1224,27 @@ inline bool SalGitShellErrorKind(std::string_view s)
 // dash / ash print "<$0>: <n>: <message>" (taken only before a known kind of error, SalGitShellErrorKind).
 // Git runs a configured command (a credential helper, core.sshCommand, a filter, an editor, ...) as
 // "sh -c '<command> \"$@\"' '<command>' ...": $0 IS the command text. 'start' gets the position of the
-// marker's ": ", the result the position after the marker; npos when the line holds none
-inline size_t SalGitShellEchoMarker(std::string_view line, size_t& start)
+// marker's ": ", 'lineNo' (when given) the line number <n>, the result the position after the marker; npos
+// when the line holds none. 458 review round 12: a server's line ("remote: <hook>: line 3: jq: command not
+// found") holds no configured command of the user's: none (SHOULD 6); linear in the line - bash's first
+// marker is taken, of dash's form at most 8 candidates, each tested right after its marker (SHOULD 3: every
+// ": <n>: " rescanned the rest of the line, 64 KiB took 26 s)
+inline size_t SalGitShellEchoMarker(std::string_view line, size_t& start, size_t* lineNo = nullptr)
 {
+    if (line.compare(0, 8, "remote: ") == 0)
+        return std::string_view::npos;
     auto digitsAt = [&](size_t p) -> size_t
     {
         size_t q = p;
+        size_t n = 0;
         while (q < line.size() && line[q] >= '0' && line[q] <= '9')
+        {
+            if (n < 1000000000)
+                n = n * 10 + (line[q] - '0');
             q++;
+        }
+        if (q > p && lineNo != nullptr)
+            *lineNo = n;
         return q > p && line.compare(q, 2, ": ") == 0 ? q + 2 : std::string_view::npos;
     };
     for (size_t p = line.find(": line "); p != std::string_view::npos; p = line.find(": line ", p + 1))
@@ -1234,21 +1256,27 @@ inline size_t SalGitShellEchoMarker(std::string_view line, size_t& start)
         return end;
     }
     // dash / ash: "<$0>: <n>: <message>" - not a line of Git's own
-    for (const char* own : {"fatal: ", "error: ", "warning: ", "hint: ", "remote: "})
+    for (const char* own : {"fatal: ", "error: ", "warning: ", "hint: "})
         if (line.compare(0, strlen(own), own) == 0)
             return std::string_view::npos;
-    for (size_t p = line.find(": "); p != std::string_view::npos; p = line.find(": ", p + 1))
+    int candidates = 0;
+    for (size_t p = line.find(": "); p != std::string_view::npos && candidates < 8; p = line.find(": ", p + 1))
     {
         size_t end = digitsAt(p + 2);
         if (end == std::string_view::npos)
             continue;
+        candidates++;
+        // the kind of error is the first part after the marker ("Syntax error: ...", "cannot open <x>: ...") or
+        // the second ("<word>: not found")
         std::string_view rest = line.substr(end);
-        bool kind = rest.compare(0, 12, "Syntax error") == 0;
-        for (size_t a = 0; !kind && a <= rest.size();)
+        size_t b = rest.find(": ");
+        std::string_view first = rest.substr(0, b);
+        bool kind = SalGitShellErrorKind(first) || first.compare(0, 12, "Syntax error") == 0 ||
+                    first.compare(0, 12, "cannot open ") == 0 || first.compare(0, 14, "cannot create ") == 0;
+        if (!kind && b != std::string_view::npos)
         {
-            size_t b = rest.find(": ", a);
-            kind = SalGitShellErrorKind(rest.substr(a, b == std::string_view::npos ? std::string_view::npos : b - a));
-            a = b == std::string_view::npos ? rest.size() + 1 : b + 2;
+            size_t c = rest.find(": ", b + 2);
+            kind = SalGitShellErrorKind(rest.substr(b + 2, c == std::string_view::npos ? std::string_view::npos : c - b - 2));
         }
         if (kind)
         {
@@ -1261,21 +1289,355 @@ inline size_t SalGitShellEchoMarker(std::string_view line, size_t& start)
 
 // 458 review round 11 (S1): a line of Git's own output, never a line of a command's text - Git's message
 // prefixes ("fatal: ", "error: ", "warning: ", "hint: ", "remote: "), "Cloning into ", a progress line
-// ("Receiving objects:  50% (1/2)") or a line already hidden ("***...")
+// ("Receiving objects:  50% (1/2)") or a line already hidden ("***..."). 458 review round 12 (SHOULD 1): and
+// the progress window's command line ("> git fetch origin"), "From <url>" / "To <url>", a ref's update
+// ("   1111111..2222222  main -> origin/main", " * [new branch] ...", " ! [rejected] ..."), a merge's lines
+// ("Updating 1111111..2222222", "Fast-forward", " src/a.c | 2 +-", " 1 file changed, ...", "Auto-merging ",
+// "CONFLICT (") - the hiding of an echoed command's earlier lines stops there
 inline bool SalGitLineIsGitOwn(std::string_view s)
 {
-    for (const char* own : {"fatal: ", "error: ", "warning: ", "hint: ", "remote: ", "Cloning into ", "***"})
-        if (s.compare(0, strlen(own), own) == 0)
+    static const std::string_view own[] = {"fatal: ",
+                                           "error: ",
+                                           "warning: ",
+                                           "hint: ",
+                                           "remote: ",
+                                           "Cloning into ",
+                                           "***",
+                                           "> ",
+                                           "From ",
+                                           "To ",
+                                           "Updating ",
+                                           "Fast-forward",
+                                           "Already up to date",
+                                           "Auto-merging ",
+                                           "CONFLICT (",
+                                           "Automatic merge failed",
+                                           "Merge made by",
+                                           "Switched to ",
+                                           "Your branch ",
+                                           "HEAD is now at ",
+                                           "Successfully rebased",
+                                           "Rebasing (",
+                                           "Total "};
+    for (const std::string_view& o : own)
+        if (s.size() >= o.size() && s.compare(0, o.size(), o) == 0)
             return true;
+    if (!s.empty() && s[0] == ' ')
+    {
+        size_t t = s.find_first_not_of(' ');
+        if (t != std::string_view::npos && t <= 3)
+        {
+            std::string_view r = s.substr(t);
+            // " * [new branch]", " + 1a2b..3c4d", " ! [rejected]", " = [up to date]", " - [deleted]", " t [tag update]"
+            if (r.size() >= 3 && strchr("*+-!=t", r[0]) != nullptr && r[1] == ' ' &&
+                (r[2] == '[' || (r[2] >= '0' && r[2] <= '9') || (r[2] >= 'a' && r[2] <= 'f')))
+                return true;
+            // "1111111..2222222  main -> origin/main"
+            size_t h = 0;
+            while (h < r.size() && ((r[h] >= '0' && r[h] <= '9') || (r[h] >= 'a' && r[h] <= 'f')))
+                h++;
+            if (h >= 4 && r.compare(h, 2, "..") == 0)
+                return true;
+            // a diffstat line " src/a.c | 2 +-", " img.png | Bin 0 -> 12 bytes"
+            size_t bar = r.find(" | ");
+            if (bar != std::string_view::npos)
+            {
+                size_t d = r.find_first_not_of(' ', bar + 3);
+                if (d != std::string_view::npos && ((r[d] >= '0' && r[d] <= '9') || r.compare(d, 4, "Bin ") == 0))
+                    return true;
+            }
+            for (const char* m : {"create mode ", "delete mode ", "mode change ", "rename "})
+                if (r.compare(0, strlen(m), m) == 0)
+                    return true;
+            if (r.find(" file changed") != std::string_view::npos || r.find(" files changed") != std::string_view::npos)
+                return true;
+        }
+    }
     size_t pc = s.find("% (");
     return pc != std::string_view::npos && pc > 0 && s[pc - 1] >= '0' && s[pc - 1] <= '9' && s.find(": ") < pc;
 }
 
+// 458 review round 12 (SHOULD 1): 'path' looks like a file's path - a folder in it ('/' or '\'), only
+// characters of a path: a space is allowed but no option word after it (" -x"; "OneDrive - Contoso" is a
+// folder), a ':' only after a drive
+// letter, no character of shell syntax (; | & < > ( ) $ ` ' " = * ? [ ] { } # ! %), no control character and
+// no '-' first. 'rooted' = it starts at a root ("/", "X:/", "X:\", "./", "../", ".\", "~/", ".git/"),
+// 'spaces' = it holds a space; 'parens' = '(' and ')' are allowed ("C:/Users/x (old)/.ssh/config")
+inline bool SalGitEchoPathLike(std::string_view path, bool& rooted, bool& spaces, bool parens = false)
+{
+    rooted = spaces = false;
+    if (path.empty() || path[0] == '-' || path.find_first_of("/\\") == std::string_view::npos)
+        return false;
+    bool drive = path.size() >= 3 && ((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z')) && path[1] == ':' &&
+                 (path[2] == '/' || path[2] == '\\');
+    rooted = drive || path[0] == '/';
+    for (const char* r : {"./", "../", ".\\", "..\\", "~/", ".git/"})
+        if (path.compare(0, strlen(r), r) == 0)
+            rooted = true;
+    for (size_t i = 0; i < path.size(); i++)
+    {
+        unsigned char c = (unsigned char)path[i];
+        if (c == ' ')
+        {
+            spaces = true;
+            if (i + 2 < path.size() && path[i + 1] == '-' && path[i + 2] != ' ')
+                return false; // (an option: a program's command line)
+            continue;
+        }
+        if (parens && (c == '(' || c == ')'))
+            continue;
+        if (c < 0x20 || c == 0x7f || (c == ':' && !(drive && i == 1)) || (c < 0x80 && strchr(";|&<>()$`'\"=*?[]{}#!%", c) != nullptr))
+            return false;
+    }
+    return true;
+}
+
+// 458 review round 11 (S1) / 12 (SHOULD 1): $0 of a shell's echo is a script file's path, not a configured
+// command - what follows comes from the file, and a path holds no argument: a path (SalGitEchoPathLike; with
+// a space only from a root: "C:/Users/John Doe/my repo/scripts/check.sh", "/c/Users/John Doe/.ssh/config"),
+// not a shell's own name ("/usr/bin/bash: line 1: ..." of a "bash -c <command>": that command's words follow;
+// "environment" is bash's name for a function's line) and not a program with arguments whose first word the
+// shell failed to run ("/opt/helper store S: line 1: /opt/helper: No such file or directory" - 'subject' is
+// the part after the marker; bash drops the backslashes of an unquoted word: "C:\tools\helper.exe S" fails as
+// "C:toolshelper.exe"), nor the program the shell failed to run itself ("<lines>\n/opt/helper: line 2:
+// /opt/helper: No such file or directory": the last line of a command of several lines - a script's own error
+// never names the script)
+inline bool SalGitEchoIsScript(std::string_view path, std::string_view subject)
+{
+    bool rooted, spaces;
+    if (!SalGitEchoPathLike(path, rooted, spaces) || (spaces && !rooted))
+        return false;
+    size_t slash = path.find_last_of("/\\");
+    std::string_view name = slash == std::string_view::npos ? path : path.substr(slash + 1);
+    for (const char* shell : {"sh", "bash", "dash", "ash", "zsh", "ksh", "sh.exe", "bash.exe", "environment"})
+        if (name == shell)
+            return false;
+    if (subject == path)
+        return false;
+    if (spaces)
+    {
+        std::string_view first = path.substr(0, path.find(' '));
+        std::string bare;
+        for (char c : first)
+            if (c != '\\')
+                bare += c;
+        if (subject == first || subject == bare)
+            return false;
+    }
+    return true;
+}
+
+// 458 review round 12 (SHOULD 2): ssh's own message about its configuration file - "<file>: line <n>: Bad
+// configuration option: <word>" has the form of bash's echo marker (Windows OpenSSH writes the file as
+// "C:\\Users\\x/.ssh/config"); the file and the option are no configured command. 'rest' = the text after the
+// marker; the file must have no character of shell syntax and no option word (SalGitEchoPathLike's rules;
+// parentheses allowed when both the message and the file's name are ssh's)
+inline bool SalGitEchoIsSshConfig(std::string_view file, std::string_view rest)
+{
+    static const char* msgs[] = {"Bad configuration option", "Missing argument", "keyword ", "garbage at end of line",
+                                 "Unsupported option", "Deprecated option", "Bad key types", "Bad yes/no", "Bad number",
+                                 "Bad SSH2 ", "Bad protocol", "Bad escape character", "Bad forwarding", "Bad Match "};
+    bool msg = false;
+    for (const char* m : msgs)
+        if (rest.compare(0, strlen(m), m) == 0)
+            msg = true;
+    bool name = false;
+    for (const char* n : {"/.ssh/config", "\\.ssh\\config", "\\.ssh/config", "/ssh_config", "\\ssh_config"})
+    {
+        size_t k = strlen(n);
+        if (file.size() >= k)
+        {
+            name = true;
+            for (size_t i = 0; i < k && name; i++)
+            {
+                char c = file[file.size() - k + i];
+                name = (c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c) == n[i];
+            }
+            if (name)
+                break;
+        }
+    }
+    if (!msg && !name)
+        return false;
+    bool rooted, spaces;
+    return SalGitEchoPathLike(file, rooted, spaces, msg && name);
+}
+
+// 458 review round 12 (SHOULD 1): a line of a command that goes on in the next line - it ends with a line
+// continuation, a pipe, "&&" / "||" or an open brace / parenthesis
+inline bool SalGitEchoContinues(std::string_view s)
+{
+    size_t t = s.find_last_not_of(" \t");
+    return t != std::string_view::npos && strchr("\\|&{(", s[t]) != nullptr;
+}
+
+// 458 review round 12 (SHOULD 6): the program of "cannot spawn <program>: <error>" is a hook ("cannot spawn
+// .git/hooks/pre-commit: No such file or directory", a file of core.hooksPath) - Git runs a hook by its file's
+// name, no configured command line
+inline bool SalGitEchoIsHook(std::string_view path)
+{
+    static const char* hooks[] = {"applypatch-msg", "pre-applypatch", "post-applypatch", "pre-commit", "pre-merge-commit",
+                                  "prepare-commit-msg", "commit-msg", "post-commit", "pre-rebase", "post-checkout",
+                                  "post-merge", "pre-push", "pre-receive", "update", "proc-receive", "post-receive",
+                                  "post-update", "reference-transaction", "push-to-checkout", "pre-auto-gc", "post-rewrite",
+                                  "sendemail-validate", "fsmonitor-watchman", "p4-changelist", "p4-prepare-changelist",
+                                  "p4-post-changelist", "p4-pre-submit", "post-index-change"};
+    bool rooted, spaces;
+    if (!SalGitEchoPathLike(path, rooted, spaces) || (spaces && !rooted))
+        return false;
+    std::string_view name = path.substr(path.find_last_of("/\\") + 1);
+    for (const char* h : hooks)
+        if (name == h)
+            return true;
+    return false;
+}
+
+// 458 review round 12 (SHOULD 6): "git <command> [-<option>]... <object id>" - Git's own command for a
+// submodule's update ("Execution of 'git checkout -q 1234abcd' failed in submodule path 'sub'"), no
+// configured command: a lower-case command and options of letters and '-' only, then the object id
+inline bool SalGitEchoIsBuiltinGit(std::string_view c)
+{
+    if (c.compare(0, 4, "git ") != 0)
+        return false;
+    std::vector<std::string_view> words;
+    for (size_t p = 4; p < c.size();)
+    {
+        size_t e = c.find(' ', p);
+        if (e == std::string_view::npos)
+            e = c.size();
+        if (e == p)
+            return false;
+        words.push_back(c.substr(p, e - p));
+        p = e + 1;
+        if (words.size() > 8)
+            return false;
+    }
+    if (words.size() < 2)
+        return false;
+    for (size_t i = 0; i + 1 < words.size(); i++)
+    {
+        std::string_view w = words[i];
+        if ((i == 0) == (w[0] == '-') || (i > 0 && w.size() < 2))
+            return false;
+        for (char ch : w)
+            if (!((ch >= 'a' && ch <= 'z') || ch == '-'))
+                return false;
+    }
+    std::string_view id = words.back();
+    if (id.size() < 7 || id.size() > 64)
+        return false;
+    for (char ch : id)
+        if (!((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f')))
+            return false;
+    return true;
+}
+
+// 458 review round 11 (S1) / 12 (SHOULD 4, 5): a message of Git's own that names a configured command - the
+// text before it, Git's own texts after it (from Git 2.51's message catalogue: the format strings of git.exe
+// that print a filter / helper / subprocess / textconv / editor / pager / askpass / fsmonitor / trailer /
+// submodule / proxy / gpg / bisect command) and how it ends
+#define SALGIT_PH_EOL 1   // a quote that ends the line ends it too ("cannot fork to run external filter '%s'")
+#define SALGIT_PH_LINE 2  // its end is on the same line or it is not this message ("unable to start '%s' filter")
+#define SALGIT_PH_ONE 4   // never goes on over lines: without its end the rest of the line is the command
+#define SALGIT_PH_REST 8  // the rest of the line is the command ("Executing: %s")
+#define SALGIT_PH_LAST 16 // its last end on the line (": " of "cannot spawn %s: %s")
+#define SALGIT_PH_GIT 32  // Git's own "git <command> ... <id>" stays (SalGitEchoIsBuiltinGit)
+#define SALGIT_PH_HOOK 64 // a hook's file stays (SalGitEchoIsHook)
+struct CSalGitEchoPhrase
+{
+    const char* Start;   // the text before the command
+    const char* Ends[3]; // Git's texts after it (nullptr = no more)
+    int How;             // SALGIT_PH_*
+};
+inline const CSalGitEchoPhrase* SalGitEchoPhrases(size_t& count)
+{
+    static const CSalGitEchoPhrase phrases[] = {
+        {"credential helper '", {"' told us to quit"}, 0},
+        {"cannot fork to run external filter '", {}, SALGIT_PH_EOL},
+        {"cannot feed the input to external filter '", {}, SALGIT_PH_EOL},
+        {"external filter '", {"' failed", "' is not available anymore", "' signaled that '"}, 0},
+        {"cannot fork to run subprocess '", {}, SALGIT_PH_EOL},
+        {"initialization for subprocess '", {"' failed"}, 0},
+        {"subprocess '", {"' requested unsupported capability '"}, 0},
+        {"textconv command '", {}, SALGIT_PH_EOL},
+        {"problem with the editor '", {}, SALGIT_PH_EOL},
+        {"unable to start editor '", {}, SALGIT_PH_EOL},
+        {"unable to execute pager '", {}, SALGIT_PH_EOL},
+        {"askpass response from '", {}, SALGIT_PH_EOL},
+        {"fsmonitor process '", {"' returned "}, SALGIT_PH_EOL},
+        {"running trailer command '", {"' failed"}, 0},
+        {"Execution of '", {"' failed in submodule path '"}, SALGIT_PH_GIT},
+        {"failed to run command '", {"': "}, 0},
+        {"failed to exec '", {}, SALGIT_PH_EOL},
+        {"unable to start '", {"' filter"}, SALGIT_PH_LINE},
+        {"cannot spawn ", {": "}, SALGIT_PH_ONE | SALGIT_PH_LAST | SALGIT_PH_HOOK},
+        {"cannot start proxy ", {}, SALGIT_PH_REST},
+        {"Executing: ", {}, SALGIT_PH_REST},
+        {"execution failed: ", {}, SALGIT_PH_REST},
+        {"execution succeeded: ", {}, SALGIT_PH_REST},
+        {"gpg.ssh.defaultKeyCommand failed: ", {}, SALGIT_PH_REST},
+        {"gpg.ssh.defaultKeyCommand succeeded but returned no keys: ", {}, SALGIT_PH_REST},
+        {"bisect run failed: exit code ", {}, SALGIT_PH_REST},
+    };
+    count = sizeof(phrases) / sizeof(phrases[0]);
+    return phrases;
+}
+
+// 458 review round 12 (SHOULD 4): where the command of 'ph' ends in 's' from 'from' (npos: not on this line).
+// An end is taken only after an even number of "'" of the command ('odd' = its text on earlier lines held an
+// odd number): a quote of the command's own ("sh -c 'cat >/dev/null'") is not Git's closing quote. The first
+// such end wins (SALGIT_PH_LAST: the last). Linear in the line
+inline size_t SalGitEchoPhraseEnd(const std::string& s, size_t from, const CSalGitEchoPhrase& ph, bool odd)
+{
+    size_t best = std::string::npos;
+    for (const char* e : ph.Ends)
+    {
+        if (e == nullptr)
+            break;
+        bool o = odd;
+        size_t counted = from;
+        for (size_t q = s.find(e, from); q != std::string::npos; q = s.find(e, q + 1))
+        {
+            if (!(ph.How & SALGIT_PH_LAST) && q >= best)
+                break;
+            for (; counted < q; counted++)
+                if (s[counted] == '\'')
+                    o = !o;
+            if (!o)
+            {
+                if (!(ph.How & SALGIT_PH_LAST))
+                {
+                    best = q;
+                    break;
+                }
+                if (best == std::string::npos || q > best)
+                    best = q;
+            }
+        }
+    }
+    if ((ph.How & SALGIT_PH_EOL) != 0)
+    {
+        size_t t = s.find_last_not_of(" \t");
+        if (t != std::string::npos && t >= from && s[t] == '\'' && (best == std::string::npos || t < best))
+        {
+            bool o = odd;
+            for (size_t i = from; i < t; i++)
+                if (s[i] == '\'')
+                    o = !o;
+            if (!o)
+                best = t;
+        }
+    }
+    return best;
+}
+
 // the state of SalGitRedactEchoLine between the lines of one stream: a command Git quoted that goes on over
-// the next lines (the text that ends it)
+// the next lines (its message, the parity of its quotes so far, the lines of it hidden)
 struct CSalGitEchoState
 {
-    const char* Pending = nullptr;
+    const CSalGitEchoPhrase* Pending = nullptr;
+    bool OddQuotes = false;
+    int Lines = 0;
 };
 
 // 458 review round 11 (S1): one line of Git's output (without its line end) with an echo of a configured
@@ -1286,99 +1648,76 @@ struct CSalGitEchoState
 // - the shell's echo of $0 (SalGitShellEchoMarker): the text before the marker is the command ("***"); after
 //   it only the kinds of error stay (SalGitShellErrorKind: "***: -c: line 1: syntax error near unexpected
 //   token ***", "***: line 1: ***: command not found"), the quoted command line of a syntax error is hidden.
-//   Returns 2: a command of several lines is printed whole as $0, its earlier lines come before this one - the
-//   caller hides the lines before it back to a line of Git's own (SalGitLineIsGitOwn) or a line rewritten here;
-// - Git's own messages that name the command: "credential helper '<cmd>' told us to quit", "external filter
-//   '<cmd>' failed", "there was a problem with the editor '<cmd>'", "running trailer command '<cmd>' failed",
-//   "Execution of '<cmd> <commit>' failed in submodule path", "cannot spawn <cmd>: <error>", "cannot start
-//   proxy <cmd>", "Executing: <cmd>", "execution failed: <cmd>" (measured), and from Git's message catalogue
-//   the textconv / pager / askpass / fsmonitor / subprocess / gpg.ssh.defaultKeyCommand forms: the command
-//   becomes "***"; a quoted command that goes on over lines is hidden until the text that ends it ('st').
-// Returns 1 when the line was rewritten, 0 when it stays. Hidden on the safe side: a false match only shows
-// "***" in a message. Not recognised: what a configured program prints itself ("cat: /path/S: No such file
-// or directory" - its own output)
-inline int SalGitRedactEchoLine(std::string& s, CSalGitEchoState& st)
+//   Readable (review round 12, SHOULD 1, 2): a script file's own error ($0 its path, SalGitEchoIsScript - a
+//   space in it allowed) and ssh's message about its configuration file (SalGitEchoIsSshConfig);
+// - Git's own messages that name the command (CSalGitEchoPhrase): the command becomes "***" up to Git's text
+//   after it; one that goes on over lines is hidden until that text ('st'), a line of Git's own
+//   (SalGitLineIsGitOwn) or SALGIT_ECHO_MAX_LINES lines (review round 12, SHOULD 4, 5).
+// Returns 0 when the line stays, 1 when it was rewritten, 2 when it was rewritten and a command of several
+// lines may have its earlier lines before it (bash prints $0 whole): $0's last line shows the shell syntax of a
+// command's end (; | & ( ) { } ` or a quote), the error is on a line after the first (bash counts the lines of
+// the command), or the word that failed is not on this line - the caller hides the lines before it
+// (SalGitRedactCommandEchoes); 3 when it was rewritten and only earlier lines that go on into the next
+// (SalGitEchoContinues) can be the command's. Hidden on the safe side: a false match only shows "***" in a
+// message. Not recognised: what a configured program prints itself ("cat: /path/S: No such file or
+// directory" - its own output)
+inline int SalGitRedactEchoLine(std::string& s, CSalGitEchoState& st, bool* marker = nullptr)
 {
-    struct Phrase
-    {
-        const char* Start; // the text before the command
-        const char* End;   // the text after it ("" = the rest of the line, "'" = the line's last quote)
-    };
-    static const Phrase phrases[] = {
-        {"credential helper '", "' told us to quit"},
-        {"external filter '", "'"},
-        {"subprocess '", "'"},
-        {"textconv command '", "'"},
-        {"problem with the editor '", "'"},
-        {"unable to start editor '", "'"},
-        {"unable to execute pager '", "'"},
-        {"askpass response from '", "'"},
-        {"fsmonitor process '", "'"},
-        {"running trailer command '", "' failed"},
-        {"Execution of '", "' failed in submodule path"},
-        {"failed to run command '", "'"},
-        {"failed to exec '", "'"},
-        {"unable to start '", "' filter"},
-        {"cannot spawn ", ": "},
-        {"cannot start proxy ", ""},
-        {"Executing: ", ""},
-        {"execution failed: ", ""},
-        {"execution succeeded: ", ""},
-        {"gpg.ssh.defaultKeyCommand failed: ", ""},
-        {"gpg.ssh.defaultKeyCommand succeeded but returned no keys: ", ""},
-        {"bisect run failed: exit code ", ""},
-    };
-    // where the command's text ends on this line (npos: it goes on over the next line)
-    auto findEnd = [&s](size_t from, const char* end) -> size_t
-    {
-        if (*end == 0)
-            return s.size();
-        size_t q = s.rfind(end);
-        return q != std::string::npos && q >= from ? q : std::string::npos;
-    };
+    if (marker != nullptr)
+        *marker = false;
     if (st.Pending != nullptr)
     {
-        size_t q = findEnd(0, st.Pending);
-        if (q == std::string::npos)
+        if (st.Lines >= SALGIT_ECHO_MAX_LINES || SalGitLineIsGitOwn(s))
+            st = CSalGitEchoState(); // (it ended without Git's text after it: this line is another one)
+        else
         {
-            if (!s.empty())
-                s = "***";
+            size_t q = SalGitEchoPhraseEnd(s, 0, *st.Pending, st.OddQuotes);
+            if (q == std::string::npos)
+            {
+                for (char c : s)
+                    if (c == '\'')
+                        st.OddQuotes = !st.OddQuotes;
+                st.Lines++;
+                if (!s.empty())
+                    s = "***";
+                return 1;
+            }
+            s = "***" + s.substr(q);
+            st = CSalGitEchoState();
             return 1;
         }
-        s = "***" + s.substr(q);
-        st.Pending = nullptr;
-        return 1;
     }
-    size_t mStart = 0;
-    size_t mEnd = SalGitShellEchoMarker(s, mStart);
-    if (mEnd != std::string::npos && s.compare(mStart, 4, ": -c") != 0)
-    {
-        // a script file's own error ("C:/r/.git/hooks/pre-commit: line 3: npx: command not found"): $0 is its
-        // path - one word with a folder and without a shell's special characters holds no argument, and what
-        // follows comes from the file, not from a configured command line. Not a shell's own name ("/usr/bin/
-        // bash: line 1: ..." of a "bash -c <command>": that command's words follow)
-        std::string_view path = std::string_view(s).substr(0, mStart);
-        bool script = path.find('/') != std::string_view::npos &&
-                      path.find_first_of(" \t;|&<>()$`\\'\"=*?[]{}#~!%") == std::string_view::npos;
-        if (script)
-        {
-            size_t slash = path.find_last_of('/');
-            std::string_view name = slash == std::string_view::npos ? path : path.substr(slash + 1);
-            for (const char* shell : {"sh", "bash", "dash", "ash", "zsh", "ksh", "sh.exe", "bash.exe", "environment"})
-                if (name == shell)
-                    script = false;
-        }
-        if (script)
-            return 0;
-    }
+    size_t mStart = 0, lineNo = 0;
+    size_t mEnd = SalGitShellEchoMarker(s, mStart, &lineNo);
     if (mEnd != std::string::npos)
     {
+        if (marker != nullptr)
+            *marker = true;
+        std::string_view zero = std::string_view(s).substr(0, mStart), after = std::string_view(s).substr(mEnd);
+        std::string_view subject = after.substr(0, after.find(": "));
+        if (s.compare(mStart, 4, ": -c") != 0 && (SalGitEchoIsScript(zero, subject) || SalGitEchoIsSshConfig(zero, after)))
+            return 0;
+        // may the lines before be the earlier lines of the command?
+        int scan = 3;
+        size_t slash = zero.find_last_of("/\\");
+        std::string_view name = slash == std::string_view::npos ? zero : zero.substr(slash + 1);
+        bool shell = zero.empty() || zero == "***";
+        for (const char* sh : {"sh", "bash", "dash", "ash", "zsh", "ksh", "sh.exe", "bash.exe", "environment"})
+            if (name == sh)
+                shell = true;
+        if (shell)
+            scan = 1; // (no command text before: the shell's own name, or a line hidden already)
+        else if (zero.find_first_of(";|&(){}'\"`") != std::string_view::npos || lineNo > 1)
+            scan = 2;
+        else if (!SalGitShellErrorKind(subject) && !subject.empty() && subject.size() <= 256 &&
+                 subject.find_first_of(" '\"`") == std::string_view::npos && zero.find(subject) == std::string_view::npos)
+            scan = 2; // (the word that failed is on an earlier line of the command)
         // the kinds of error after the marker stay, every other part is hidden
-        std::string tail, rest = s.substr(mEnd);
-        for (size_t a = 0; a <= rest.size();)
+        std::string tail;
+        for (size_t a = 0; a <= after.size();)
         {
-            size_t b = rest.find(": ", a);
-            std::string part = rest.substr(a, b == std::string::npos ? std::string::npos : b - a);
+            size_t b = after.find(": ", a);
+            std::string_view part = after.substr(a, b == std::string_view::npos ? std::string_view::npos : b - a);
             if (a > 0)
                 tail += ": ";
             if (SalGitShellErrorKind(part))
@@ -1389,37 +1728,66 @@ inline int SalGitRedactEchoLine(std::string& s, CSalGitEchoState& st)
                 tail += "unexpected EOF while looking for matching ***";
             else if (!part.empty())
                 tail += "***";
-            a = b == std::string::npos ? rest.size() + 1 : b + 2;
+            a = b == std::string_view::npos ? after.size() + 1 : b + 2;
         }
         s = (mStart > 0 ? "***" : "") + s.substr(mStart, mEnd - mStart) + tail;
-        return 2;
+        return scan;
     }
-    size_t best = std::string::npos;
-    const Phrase* ph = nullptr;
-    for (const Phrase& f : phrases)
-    {
-        size_t q = s.find(f.Start);
-        if (q != std::string::npos && q < best)
-            best = q, ph = &f;
-    }
-    if (ph == nullptr)
+    // Git's own messages: the phrases found on the line, the earliest first (each phrase's text holds a "'" or a
+    // ':', or is "cannot start proxy ")
+    if (s.find_first_of("':") == std::string::npos && s.find("cannot start proxy ") == std::string::npos)
         return 0;
-    size_t from = best + strlen(ph->Start);
-    size_t q = findEnd(from, ph->End);
-    if (q == std::string::npos)
+    size_t count = 0;
+    const CSalGitEchoPhrase* phrases = SalGitEchoPhrases(count);
+    std::pair<size_t, const CSalGitEchoPhrase*> found[32];
+    size_t nFound = 0;
+    for (size_t i = 0; i < count && nFound < 32; i++)
     {
+        size_t q = s.find(phrases[i].Start);
+        if (q == std::string::npos)
+            continue;
+        size_t k = nFound++;
+        for (; k > 0 && found[k - 1].first > q; k--) // (sorted by position)
+            found[k] = found[k - 1];
+        found[k] = {q, &phrases[i]};
+    }
+    for (size_t fi = 0; fi < nFound; fi++)
+    {
+        const CSalGitEchoPhrase& ph = *found[fi].second;
+        size_t from = found[fi].first + strlen(ph.Start);
+        size_t q = (ph.How & SALGIT_PH_REST) ? s.size() : SalGitEchoPhraseEnd(s, from, ph, false);
+        if (q == std::string::npos && (ph.How & SALGIT_PH_LINE))
+            continue; // (another message: "unable to start 'show' for object '<id>'")
+        if (q == std::string::npos && (ph.How & SALGIT_PH_ONE))
+            q = s.size();
+        if (q != std::string::npos)
+        {
+            std::string_view cmd = std::string_view(s).substr(from, q - from);
+            if (((ph.How & SALGIT_PH_GIT) && SalGitEchoIsBuiltinGit(cmd)) || ((ph.How & SALGIT_PH_HOOK) && SalGitEchoIsHook(cmd)))
+                return 0;
+            if (q > from)
+                s = s.substr(0, from) + "***" + s.substr(q);
+            return 1;
+        }
+        // the command goes on over the next lines
+        bool odd = false;
+        for (size_t i = from; i < s.size(); i++)
+            if (s[i] == '\'')
+                odd = !odd;
         s = s.substr(0, from) + (from < s.size() ? "***" : "");
-        st.Pending = ph->End; // (the command goes on over the next lines)
+        st.Pending = &ph;
+        st.OddQuotes = odd;
+        st.Lines = 0;
         return 1;
     }
-    if (q > from)
-        s = s.substr(0, from) + "***" + s.substr(q);
-    return 1;
+    return 0;
 }
 
 // 458 review round 11 (S1): a text of Git's output with every echo of a configured command hidden
 // (SalGitRedactEchoLine for each line; the earlier lines of a command of several lines that the shell
-// printed whole are hidden too)
+// printed whole are hidden too). 458 review round 12 (SHOULD 1, 3): only when the echo shows a command of
+// several lines (SalGitRedactEchoLine's 2 / 3), at most SALGIT_ECHO_MAX_LINES lines back, never past a line
+// of Git's own (SalGitLineIsGitOwn), an empty line, a line rewritten here or another shell echo; linear
 inline std::string SalGitRedactCommandEchoes(const std::string& text)
 {
     struct Line
@@ -1428,6 +1796,8 @@ inline std::string SalGitRedactCommandEchoes(const std::string& text)
         bool Rewritten = false;
     };
     std::vector<Line> lines;
+    if (text.find_first_of("':") == std::string::npos && text.find("cannot start proxy ") == std::string::npos)
+        return text; // (no marker and no phrase can be in it)
     for (size_t p = 0; p < text.size();)
     {
         size_t e = text.find_first_of("\r\n", p);
@@ -1441,20 +1811,26 @@ inline std::string SalGitRedactCommandEchoes(const std::string& text)
     CSalGitEchoState st;
     for (size_t i = 0; i < lines.size(); i++)
     {
-        int k = SalGitRedactEchoLine(lines[i].Text, st);
-        lines[i].Rewritten = k != 0;
-        if (k == 2)
-            for (size_t j = i; j-- > 0;) // (the earlier lines of a command of several lines)
+        bool marker = false;
+        int k = SalGitRedactEchoLine(lines[i].Text, st, &marker);
+        lines[i].Rewritten = k != 0 || marker;
+        if (k >= 2)
+            for (size_t j = i, n = 0; j-- > 0 && n < SALGIT_ECHO_MAX_LINES; n++) // (the earlier lines of the command)
             {
-                if (lines[j].Rewritten || SalGitLineIsGitOwn(lines[j].Text))
+                Line& l = lines[j];
+                if (l.Rewritten || l.Text.empty() || SalGitLineIsGitOwn(l.Text) || (k == 3 && !SalGitEchoContinues(l.Text)))
                     break;
-                if (!lines[j].Text.empty())
-                    lines[j].Text = "***";
+                l.Text = "***";
+                l.Rewritten = true;
             }
     }
     std::string r;
+    r.reserve(text.size());
     for (const Line& l : lines)
-        r += l.Text + l.Eol;
+    {
+        r += l.Text;
+        r += l.Eol;
+    }
     return r;
 }
 
@@ -1489,14 +1865,20 @@ inline std::string SalGitRedactUrls(const std::string& text)
         size_t at = auth.rfind('@');
         size_t colon = auth.find(':');
         r.append(text, pos, hostStart - pos);
-        std::string scheme; // the letters before "://" (case folded)
-        for (size_t b = s; b > pos; b--)
+        // the letters before "://" (case folded; 458 review round 12, SHOULD 3: taken at once - a letter put
+        // in front one by one made a long run of letters quadratic)
+        size_t b = s;
+        while (b > pos)
         {
             char c = text[b - 1];
             if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.'))
                 break;
-            scheme.insert(scheme.begin(), (char)(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c));
+            b--;
         }
+        std::string scheme = text.substr(b, s - b);
+        for (char& c : scheme)
+            if (c >= 'A' && c <= 'Z')
+                c = (char)(c - 'A' + 'a');
         auto endsWith = [&scheme](const char* x)
         {
             size_t n = strlen(x);
