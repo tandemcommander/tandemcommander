@@ -443,16 +443,9 @@ std::wstring CGcResult::Message() const
         return m;
     }
     // 455 O1: every line Git printed but progress (449 dropped any line with ": " - "fatal: ...");
-    // 457 (security round 1, F8): a run that carries credentials never shows its stdout
-    std::string err = SalGitDropInternalLines(Err), out = Secret ? std::string() : SalGitDropInternalLines(Out);
-    std::string clean = SalGitErrorMessage(!err.empty() ? err : out);
-    if (clean.empty() && !err.empty())
-        clean = SalGitErrorMessage(out);
-    // 457 (FR-001): the lines naming the plug-in's internal programs say nothing to the user
-    clean = SalGitDropInternalLines(clean);
-    while (!clean.empty() && (clean.back() == '\n' || clean.back() == '\r'))
-        clean.pop_back();
-    return GcW(SalGitRedact(clean));
+    // 457 (security round 1, F8): a run that carries credentials never shows its stdout; 457 (FR-001):
+    // the lines naming the plug-in's internal programs say nothing to the user (SalGitRunMessage)
+    return GcW(SalGitRunMessage(Err, Out, Secret));
 }
 
 // ---------------------------------------------------------------------------
@@ -1170,12 +1163,12 @@ static CGcResult GcRunRaw(const CGcRun& run)
         if (run.Secret)
         {
             e.Out = GcU8(GcStr(IDS_LOG_SECRET));
-            e.Err = SalGitRedact(SalGitDropInternalLines(r.Err.substr(0, 64 * 1024)));
+            e.Err = SalGitLogExcerpt(r.Err, 64 * 1024);
         }
         else
         {
-            e.Out = SalGitRedact(SalGitDropInternalLines(GcConfigLogOut(run, r.Out).substr(0, 16 * 1024)));
-            e.Err = SalGitRedact(SalGitDropInternalLines(r.Err.substr(0, 64 * 1024)));
+            e.Out = SalGitLogExcerpt(GcConfigLogOut(run, r.Out), 16 * 1024);
+            e.Err = SalGitLogExcerpt(r.Err, 64 * 1024);
         }
         run.Log->Add(e);
     }

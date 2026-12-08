@@ -1188,7 +1188,11 @@ inline std::string SalGitRedactUrls(const std::string& text)
             size_t n = strlen(x);
             return scheme.size() >= n && scheme.compare(scheme.size() - n, n, x) == 0;
         };
-        bool http = scheme == "http" || scheme == "https" || endsWith("+http") || endsWith("+https");
+        // (458 review round 2, V2-1: a configuration key holds an address after a '.', which the scheme's
+        // letters may contain - "url.https://tok@h/.insteadof", "http.https://tok@h/.sslverify" - it is
+        // http(s) as well; its bare token was left in the command log)
+        bool http = scheme == "http" || scheme == "https" || endsWith("+http") || endsWith("+https") || endsWith(".http") ||
+                    endsWith(".https");
         if (http && at != std::string::npos)
         {
             r.append("***");
@@ -1210,7 +1214,9 @@ inline std::string SalGitRedactUrls(const std::string& text)
 // 458 review round 1 (N6): a configuration key whose value may hold a secret - any credential.* key (an
 // inline helper "!f() { echo password=...; }; f", a user name), an http[.<url>].extraHeader (an
 // "Authorization: Bearer ..." header), and a key whose last part names a password, a token or a secret
-// (sendemail.smtpPass, ...). 'key' as Git prints it (the section and the name in any case)
+// (sendemail.smtpPass, ...); review round 2 (V2-1): or an API key, a private key or a personal access token
+// ("pat" as the whole last part: foo.apiKey, azure.pat). 'key' as Git prints it (the section and the name in
+// any case)
 inline bool SalGitConfigKeyMayHoldSecret(const std::string& key)
 {
     std::string k = key;
@@ -1224,7 +1230,9 @@ inline bool SalGitConfigKeyMayHoldSecret(const std::string& key)
     if (k.compare(0, 5, "http.") == 0 && last == "extraheader")
         return true;
     return last.find("pass") != std::string::npos || last.find("token") != std::string::npos ||
-           last.find("secret") != std::string::npos;
+           last.find("secret") != std::string::npos || last.find("apikey") != std::string::npos ||
+           last.find("api-key") != std::string::npos || last.find("privatekey") != std::string::npos ||
+           last.find("private-key") != std::string::npos || last == "pat";
 }
 
 // 458 review round 1 (N6): the output of "git config --list / --get-regexp" as the command log keeps it -

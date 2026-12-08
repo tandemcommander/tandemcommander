@@ -162,6 +162,14 @@ std::wstring GcAsyncFailText(DWORD error)
     return r.Message();
 }
 
+DWORD GcAsyncSay(HWND target, std::function<void()> work, std::function<void()> done, const std::function<void(const std::wstring&)>& say)
+{
+    DWORD e = GcAsync(target, std::move(work), std::move(done));
+    if (e != 0 && say)
+        say(GcAsyncFailText(e)); // (458 review round 2: these callers dropped the request in silence)
+    return e;
+}
+
 CGcResult GcRunPumped(const CGcRun& run)
 {
     auto res = std::make_shared<CGcResult>();
@@ -637,14 +645,33 @@ extern "C" __declspec(dllexport) int GcTest458Async(int fail, char* report, int 
     RegisterClassW(&wc);
     HWND h = CreateWindowW(L"GcTest458Async", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, DLLInstance, NULL);
     bool busy = true, workRan = false, doneRan = false, told = false;
-    GcTestFailAsync = fail != 0 ? 1 : 0;
-    DWORD e = GcTestAsyncCall([&]()
-                              { return GcAsync(
-                                    h, [&]()
-                                    { workRan = true; },
-                                    [&]()
-                                    { doneRan = true; busy = false; }); });
-    if (e != 0)
+    // 'fail' 0 / 1: a busy-flag caller of GcAsync; review round 2: 2 / 3 a caller without a busy state
+    // (GcAsyncSay) - 1 and 2 with the fault
+    GcTestFailAsync = fail == 1 || fail == 2 ? 1 : 0;
+    int said = 0;
+    std::wstring saidText;
+    DWORD e = 0;
+    if (fail >= 2)
+    {
+        busy = false; // (no busy state: what counts is whether the caller is told)
+        e = GcAsyncSay(
+            h, [&]()
+            { workRan = true; },
+            [&]()
+            { doneRan = true; },
+            [&](const std::wstring& t)
+            { said++; saidText = t; });
+    }
+    else
+        e = GcTestAsyncCall([&]()
+                            { return GcAsync(
+                                  h, [&]()
+                                  { workRan = true; },
+                                  [&]()
+                                  { doneRan = true; busy = false; }); });
+    if (fail >= 2)
+        told = said > 0;
+    else if (e != 0)
     {
         busy = false; // (the caller's reset of its state)
         told = true;
@@ -663,6 +690,8 @@ extern "C" __declspec(dllexport) int GcTest458Async(int fail, char* report, int 
     std::string rep = "async: fail=" + std::to_string(fail) + " work-ran=" + std::to_string((int)workRan) + " done-ran=" +
                       std::to_string((int)doneRan) + " caller-told=" + std::to_string((int)told) + " error=" + std::to_string(e) +
                       " busy-after=" + std::to_string((int)busy);
+    if (fail >= 2)
+        rep += " said=" + std::to_string(said) + " said-text=" + GcU8(saidText);
     if (report != nullptr && reportSize > 0)
     {
         size_t n = (std::min)(rep.size(), (size_t)reportSize - 1);

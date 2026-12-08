@@ -96,3 +96,29 @@ RESULT t10: empty-attempts=0 connections=0 index.lock=no
 RESULT t11: empty-attempts=0 connections=0 index.lock=no
 RESULT t12: empty-attempts=0 connections=0 index.lock=no
 RESULT t9: credential.helper options on its command line: 0
+
+==== review round 2 (before: HEAD 665bd81c + the round's seams and the extracted functions in HEAD's shape, impl/R2/beforeA; after: the fixed tree)
+-- async.cpp (fail 2 / 3: a caller without a busy state, GcAsyncSay)
+before:
+RESULT async: fail=0 work-ran=1 done-ran=1 caller-told=0 error=0 busy-after=0
+RESULT async: fail=1 work-ran=0 done-ran=0 caller-told=1 error=8 busy-after=0
+RESULT async: fail=2 work-ran=0 done-ran=0 caller-told=0 error=8 busy-after=0 said=0 said-text=
+RESULT async: fail=3 work-ran=1 done-ran=1 caller-told=0 error=0 busy-after=0 said=0 said-text=
+after:
+RESULT async: fail=0 work-ran=1 done-ran=1 caller-told=0 error=0 busy-after=0
+RESULT async: fail=1 work-ran=0 done-ran=0 caller-told=1 error=8 busy-after=0
+RESULT async: fail=2 work-ran=0 done-ran=0 caller-told=1 error=8 busy-after=0 said=1 said-text=K provedení tohoto příkazu není dost paměťových prostředků.
+RESULT async: fail=3 work-ran=1 done-ran=1 caller-told=0 error=0 busy-after=0 said=0 said-text=
+-- fixture.sh t17 (V2-1)
+#### before (beforeA)
+RESULT t17 config -z --list: secrets-in-log=3
+RESULT t17 config --list: secrets-in-log=3
+RESULT t17 config --get-regexp ^url\.: secrets-in-log=2
+#### after
+RESULT t17 config -z --list: secrets-in-log=0
+RESULT t17 config --list: secrets-in-log=0
+RESULT t17 config --get-regexp ^url\.: secrets-in-log=0
+after, regression t16:
+RESULT t16: secrets-in-log=0
+RESULT t16 config --get-regexp -z ^remote\..*\.url$: secrets-in-log=0
+RESULT t16 config --local --list -z --includes: secrets-in-log=0

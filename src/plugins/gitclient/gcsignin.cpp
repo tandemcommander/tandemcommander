@@ -1972,6 +1972,18 @@ extern "C" __declspec(dllexport) int GcTest458SignIn(const wchar_t* op, const wc
     }
     else if (o == "readconfig")
         GcSiReadConfig(NULL, ctx, false);
+    else if (o == "failure")
+    {
+        // review round 2 (V2-5): the run's outcome text for Git's error output 'arg' (a remote run that
+        // failed, nothing typed): the helper it names is the one Git asked for that address
+        CGcResult r;
+        r.Started = true;
+        r.Remote = true;
+        r.Exit = 128;
+        r.Err = a;
+        CGcSignInFailure f = GcSignInFailure(&ctx, r);
+        rep += "failure: is=" + std::to_string((int)f.Is) + " url=" + f.Url + " text=" + GcU8(f.Text) + "\n";
+    }
     for (const CGcLogEntry& e : log.Get())
     {
         std::string out = e.Out;

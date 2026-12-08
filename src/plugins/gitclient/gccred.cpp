@@ -773,7 +773,9 @@ static bool GcStoreWriteLocked(const std::wstring& path, const std::vector<CSalG
 // Review round 1 (V1-2): gcaSettled - nothing more to do (adopted; the new file exists; no old file;
 // the old one cannot be decrypted here); gcaRetry with '*why' - not now (a lock, the old file held by
 // another program): the caller neither reads nor writes the new store, which would hide the old one;
-// gcaGoOn - a folder that refuses the lock (read-only media: nothing can be written there either).
+// gcaGoOn - a folder that refuses the new store's lock (read-only media: nothing can be written there
+// either; the lock-less read then reads the old store in place of the missing new one - review round 2,
+// V2-3). The old store's lock refused is always gcaRetry (V2-2).
 // N5: after the move the old store's copies an interrupted write left that read here and are older than
 // the adopted store are removed (an older Tandem Commander reading the old name would bring an earlier
 // state back from one); a copy that cannot be read here is kept
@@ -803,8 +805,10 @@ static CGcAdopt GcPortableAdopt(const std::wstring& path, const std::wstring& ol
     CGcStoreLock oldLock(oldPath);
     if (!oldLock.Held)
     {
-        if (!oldLock.Busy)
-            return gcaGoOn;
+        // review round 2 (V2-2): the folder took the new store's lock - it is not read-only media; an
+        // old store's lock refused without a holder is a lock file left behind (read-only, another
+        // account's): not now, with the system's reason naming that file - going on let the next
+        // write create the new store over the old passwords for good
         *why = oldLock.Why();
         return gcaRetry;
     }
@@ -881,7 +885,26 @@ CGcStoreState GcCredStoreRead(std::vector<CSalGitCredRecord>* recs, std::wstring
         // a folder that refuses the lock (read-only media) can still be read: nothing can write
         // there, so there is nothing to wait for (refute-first N3)
         if (!lock.Busy)
-            return GcStoreReadLocked(path, recs, error, nullptr, false);
+        {
+            CGcStoreState st = GcStoreReadLocked(path, recs, error, nullptr, false);
+            // review round 2 (V2-3): the portable store of 457 not adopted yet (it cannot be moved
+            // here): its passwords are read where they are - as 457 read them; nothing is written. An
+            // old file that does not decrypt here is another computer's: this one's store is missing
+            if (st == gcsMissing && !GcAdoptSettled && !GcAdoptOldPath.empty())
+            {
+                std::wstring why;
+                bool damaged = false;
+                CGcStoreState so = GcStoreReadLocked(GcAdoptOldPath, recs, &why, &damaged, false);
+                if (so == gcsOk || (so == gcsUnreadable && !damaged))
+                {
+                    if (so == gcsUnreadable)
+                        *error = why;
+                    return so;
+                }
+                recs->clear();
+            }
+            return st;
+        }
         *error = lock.Why();
         return gcsUnreadable;
     }

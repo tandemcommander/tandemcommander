@@ -20,6 +20,7 @@
 #include <cstdint>
 
 #include "salgitparse.h"
+#include "salgitprogress.h" // SalGitErrorMessage (SalGitRunMessage)
 #include "salgitrules.h"
 
 //*****************************************************************************
@@ -77,6 +78,47 @@ inline std::string SalGitDropInternalLines(const std::string& text)
         p = next;
     }
     return r;
+}
+
+// 458 review round 2 (V2-4): what the command log keeps of a run's output - at most 'limit' bytes,
+// without the internal lines (SalGitDropInternalLines), redacted (SalGitRedact). Redacted first, then cut
+// (at a whole UTF-8 character): a cut through "https://token@host" left the token's start - the '@' was
+// beyond the cut, so nothing was redacted. The text is taken to the end of the line the limit falls in
+// (an address and a secret line never span lines)
+inline std::string SalGitLogExcerpt(const std::string& text, size_t limit)
+{
+    size_t end = text.size();
+    if (limit < text.size())
+    {
+        end = text.find_first_of("\r\n", limit);
+        if (end == std::string::npos)
+            end = text.size();
+    }
+    std::string r = SalGitRedact(SalGitDropInternalLines(text.substr(0, end)));
+    if (r.size() > limit)
+    {
+        size_t n = limit;
+        while (n > 0 && ((unsigned char)r[n] & 0xC0) == 0x80)
+            n--; // never inside a character
+        r.resize(n);
+    }
+    return r;
+}
+
+// the message of a failed run (CGcResult::Message of the Git Client): Git's error output ('err'), else
+// its output ('out', never for a run that carries credentials - 'secret'), without progress and internal
+// lines (455 O1, 457 FR-001), redacted, then capped (SalGitErrorMessage's 64 KiB: review round 2, V2-4 -
+// a cap through an address left its token's start)
+inline std::string SalGitRunMessage(const std::string& errIn, const std::string& outIn, bool secret)
+{
+    std::string err = SalGitRedact(SalGitDropInternalLines(errIn)), out = secret ? std::string() : SalGitRedact(SalGitDropInternalLines(outIn));
+    std::string clean = SalGitErrorMessage(!err.empty() ? err : out);
+    if (clean.empty() && !err.empty())
+        clean = SalGitErrorMessage(out);
+    clean = SalGitDropInternalLines(clean);
+    while (!clean.empty() && (clean.back() == '\n' || clean.back() == '\r'))
+        clean.pop_back();
+    return SalGitRedact(clean);
 }
 
 //*****************************************************************************
@@ -479,7 +521,10 @@ inline CSalGitAuthFailure SalGitAuthFailure(const std::string& errIn)
         if (u.Ok)
         {
             r.Host = SalGitCredHostOf(u);
-            r.Url = SalGitCredUrlOf(u.Scheme, r.Host, u.Path);
+            // (458 review round 2, V2-5: the address keeps the host as Git wrote it - the helpers Git asks
+            // for it are chosen by partial patterns compared as written, review round 1 N4)
+            CSalGitCredUrl w = SalGitParseCredUrl(url, true);
+            r.Url = SalGitCredUrlOf(w.Scheme, SalGitCredHostOf(w), w.Path);
         }
     }
     else if (r.Kind != gafNone)

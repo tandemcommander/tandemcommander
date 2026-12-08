@@ -806,6 +806,53 @@ static std::string GcReadFetchHead(const std::wstring& path)
 }
 
 // false: the pull did not start (its tab went, the tab is busy) - nothing of it ran
+// the pull's reading of its "config -z --list": the configuration that decides the pull, the listing
+// wiped (458 review round 1, N6: the whole configuration - an inline helper's password too). Review round 2
+// (V2-6): the listing is read where it is - "list.Ok() ? list.Out : std::string()" made a temporary copy of
+// it, freed unwiped
+CSalGitPullConfig GcPullConfigOf(CGcResult& list, const std::string& branch)
+{
+    static const std::string none;
+    CSalGitPullConfig cfg = SalGitPullConfigFromList(list.Ok() ? list.Out : none, branch);
+    GcWipe(list.Out);
+    return cfg;
+}
+
+#ifdef _DEBUG
+// 458 review round 2 (V2-6): the test export GcTest458Secrets "pull" - the freed heap blocks that held
+// the secret ('masked' XOR 'key') while GcPullConfigOf reads a listing with an inline helper's password
+// and an insteadOf address that carries it
+void GcTestFreedScanBegin(const unsigned char* masked, size_t n, unsigned char key); // gcprocess.cpp
+int GcTestFreedScanEnd(std::string* sizes);
+
+int GcTestPullConfigScan(const unsigned char* masked, size_t n, unsigned char key, std::string* rep)
+{
+    std::string secret;
+    for (size_t i = 0; i < n; i++)
+        secret.push_back((char)(masked[i] ^ key));
+    CGcResult list;
+    list.Started = true;
+    list.Exit = 0;
+    list.Out.reserve(1024);
+    list.Out.append("core.bare\nfalse").append(1, '\0');
+    list.Out.append("credential.helper\n!f() { echo password=").append(secret).append("; }; f").append(1, '\0');
+    list.Out.append("url.https://").append(secret).append("@h.example/.insteadof\nhttps://h.example/").append(1, '\0');
+    list.Out.append("branch.main.merge\nrefs/heads/main").append(1, '\0');
+    GcWipe(secret);
+    std::string sizes;
+    GcTestFreedScanBegin(masked, n, key);
+    bool merge = false;
+    {
+        CSalGitPullConfig cfg = GcPullConfigOf(list, "main");
+        merge = cfg.MergeRefs.size() == 1 && cfg.MergeRefs[0] == "refs/heads/main";
+    }
+    list.Out.shrink_to_fit();
+    int hits = GcTestFreedScanEnd(&sizes);
+    *rep = "pull parsed=" + std::to_string((int)merge) + " freed-with-secret=" + std::to_string(hits) + " sizes=" + sizes + "\n";
+    return hits;
+}
+#endif
+
 static bool GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const std::string& stashed)
 {
     CGcJob job;
@@ -835,8 +882,7 @@ static bool GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
     CGcResult list = GcRunPumped(ctx.Make({L"config", L"-z", L"--list"})); // 455 P7
     if (f->TabById(tabId) != repo)
         return false;
-    CSalGitPullConfig cfg = SalGitPullConfigFromList(list.Ok() ? list.Out : std::string(), repo->HeadBranch);
-    GcWipe(list.Out); // (458 review round 1, N6: the whole configuration - an inline helper's password too)
+    CSalGitPullConfig cfg = GcPullConfigOf(list, repo->HeadBranch);
     cfg.Unborn = repo->HeadOid.empty();
     cfg.Upstream = repo->Upstream;
     cfg.InProgress = GcReadRepoState(repo->Paths).Any();
@@ -1677,7 +1723,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             int tid = repo->Id;
             CGcRepoCtx ctx = repo->Ctx();
             auto msg = std::make_shared<std::string>();
-            GcAsync(
+            GcAsyncSay(
                 HWindow,
                 [ctx, msg]()
                 {
@@ -1702,7 +1748,9 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                             w += c;
                     }
                     SetCommitText(w.c_str());
-                });
+                },
+                [this](const std::wstring& t)
+                { ShowInfo(t); });
         }
         UpdateCommitBar();
         return;
@@ -2392,7 +2440,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             // never stops the window); 455 T1: the question shows the branch's tab, its job runs there
             CGcRepoCtx ctx = rp->Ctx();
             auto only = std::make_shared<int>(0);
-            GcAsync(
+            GcAsyncSay(
                 HWindow,
                 [ctx, name, only]()
                 {
@@ -2417,7 +2465,9 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                     s2.Args = {L"branch", L"-D", L"--end-of-options", GcW(name)};
                     j2.Steps.push_back(s2);
                     GcRunJob(this, j2); });
-                });
+                },
+                [this](const std::wstring& t)
+                { ShowError(IDS_OP_DELETEBRANCH, t); });
             return true;
         };
         GcRunJob(this, job);
@@ -2535,7 +2585,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         auto info = std::make_shared<CResetInfo>();
         CGcRepoCtx ctx = repo->Ctx();
         int tid = repo->Id;
-        GcAsync(
+        GcAsyncSay(
             HWindow,
             [ctx, oid, mode, info]()
             {
@@ -2582,7 +2632,9 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                 s.Args = {L"reset", L"--no-recurse-submodules", modes[mode], GcW(oid)};
                 job.Steps.push_back(s);
                 GcRunJob(this, job); });
-            });
+            },
+            [this](const std::wstring& t)
+            { ShowError(IDS_OP_RESET, t); });
         return;
     }
     case CM_CHERRYPICK:
@@ -3077,14 +3129,16 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         std::string path = f.Path;
         std::wstring tag = GcW(Changed.ContextB.substr(0, 10));
         auto out = std::make_shared<std::wstring>();
-        GcAsync(
+        GcAsyncSay(
             HWindow, [ctx, rev, path, tag, out]()
             { *out = GcExtractTemp(ctx, rev, path, tag); },
             [this, out, path]()
             {
                 if (out->empty() || !SalamanderGeneral->ViewFileW(out->c_str()))
                     ShowInfo(GcFormatStr(IDS_E_NOFILE, GcW(path).c_str()));
-            });
+            },
+            [this](const std::wstring& t)
+            { ShowInfo(t); });
         return;
     }
     case CM_COPYPATH:
@@ -3296,7 +3350,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         CGcRepoCtx ctx = repo->Ctx();
         std::string path = files.front().Path;
         auto out = std::make_shared<std::pair<std::wstring, std::wstring>>();
-        GcAsync(
+        GcAsyncSay(
             HWindow,
             [ctx, path, out]()
             {
@@ -3310,7 +3364,9 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                 const std::wstring& other = !out->second.empty() ? out->second : out->first;
                 if (other.empty() || !SalamanderGeneral->CompareFilesW(work.c_str(), other.c_str()))
                     ShowInfo(GcFormatStr(IDS_E_NOFILE, GcW(path).c_str()));
-            });
+            },
+            [this](const std::wstring& t)
+            { ShowInfo(t); });
         return;
     }
 

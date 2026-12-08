@@ -666,8 +666,86 @@ static void TestGitConfigLog458R1()
     CHECK(SalGitRedact(z).find("S3CRET") != std::string::npos); // (SalGitRedact alone keeps it: the 455 log)
 }
 
+// review round 2: V2-1 a token in a url.<base>.insteadOf key (Git prints the key "url.https://tok@h/.insteadof":
+// the scheme read back over the '.' was "url.https", not http(s) - a bare user-info stayed) and the secret
+// key names; V2-4 the command log and a failed run's message redact before they cut; V2-5 the failure's
+// address keeps the host as Git wrote it (a partial credential pattern compares it as written)
+static void TestGit458R2()
+{
+    auto none = [](const std::string& s, const char* secret)
+    { return s.find(secret) == std::string::npos; };
+    // V2-1
+    std::string z = std::string("url.https://ghp_SECRET1@github.com/.insteadof\nhttps://github.com/") + '\0' +
+                    "url.https://SECRET14@h/.pushinsteadof\nhttps://h/" + '\0' + "url.https://x-token:SECRET3@h/.insteadof\nhttps://h/" + '\0' +
+                    "url.http://SECRET4@h:8080/.insteadOf\nhttp://h:8080/" + '\0' + "url.git+https://SECRET5@h/.insteadof\nx" + '\0' +
+                    "http.https://SECRET6@h/.sslverify\nfalse" + '\0';
+    std::string zr = SalGitRedact(SalGitRedactConfigOutput(z, true));
+    CHECK(none(zr, "SECRET1") && none(zr, "SECRET14") && none(zr, "SECRET3") && none(zr, "SECRET4") && none(zr, "SECRET5") && none(zr, "SECRET6"));
+    CHECK(zr.find("url.https://***@github.com/.insteadof\nhttps://github.com/") != std::string::npos);
+    CHECK(zr.find("url.http://***@h:8080/.insteadOf\nhttp://h:8080/") != std::string::npos);
+    CHECK(SalGitRedact("url.https://ghp_SECRET2@github.com/.insteadof=https://github.com/\n") ==
+          "url.https://***@github.com/.insteadof=https://github.com/\n");
+    CHECK(SalGitRedact("url.https://SECRET14@h/.pushinsteadof https://h/") == "url.https://***@h/.pushinsteadof https://h/");
+    // (the rules of other addresses unchanged: an SSH user stays, an SSH password goes, a plain https token goes)
+    CHECK(SalGitRedact("url.ssh://git@h/.insteadof\nx") == "url.ssh://git@h/.insteadof\nx");
+    CHECK(SalGitRedact("url.ssh://git:pw@h/.insteadof") == "url.ssh://git:***@h/.insteadof");
+    CHECK(SalGitRedact("fatal: https://tok@h/x") == "fatal: https://***@h/x");
+    CHECK(SalGitRedact("see https://h/x and a.b.https://h/y") == "see https://h/x and a.b.https://h/y");
+    // secret key names: the last part, any case
+    CHECK(SalGitConfigKeyMayHoldSecret("foo.apikey"));
+    CHECK(SalGitConfigKeyMayHoldSecret("foo.apiKey"));
+    CHECK(SalGitConfigKeyMayHoldSecret("foo.api-key"));
+    CHECK(SalGitConfigKeyMayHoldSecret("azure.pat"));
+    CHECK(SalGitConfigKeyMayHoldSecret("Azure.PAT"));
+    CHECK(SalGitConfigKeyMayHoldSecret("x.https://h.example/.pat"));
+    CHECK(SalGitConfigKeyMayHoldSecret("y.privatekey"));
+    CHECK(SalGitConfigKeyMayHoldSecret("y.private-key"));
+    CHECK(!SalGitConfigKeyMayHoldSecret("diff.patience"));
+    CHECK(!SalGitConfigKeyMayHoldSecret("foo.path"));
+    CHECK(!SalGitConfigKeyMayHoldSecret("core.compat"));
+    CHECK(!SalGitConfigKeyMayHoldSecret("pat.name"));
+    CHECK(!SalGitConfigKeyMayHoldSecret("user.signingkey"));
+    std::string k = std::string("foo.apikey\nSECRET10") + '\0' + "azure.pat\nSECRET12" + '\0' + "core.bare\nfalse" + '\0';
+    CHECK(SalGitRedactConfigOutput(k, true) == std::string("foo.apikey\n***") + '\0' + "azure.pat\n***" + '\0' + "core.bare\nfalse" + '\0');
+
+    // V2-4: a token address that a cut splits
+    std::string pre(100, 'x');
+    std::string t = pre + "\nfatal: unable to access 'https://ghp_SECRETTOKEN@github.com/a/b.git/'\n";
+    size_t cut = pre.size() + 1 + strlen("fatal: unable to access 'https://ghp_SEC");
+    std::string ex = SalGitLogExcerpt(t, cut);
+    CHECK(none(ex, "ghp_") && none(ex, "SEC") && ex.size() <= cut);
+    CHECK(ex.compare(0, pre.size() + 1, pre + "\n") == 0);
+    CHECK(SalGitLogExcerpt(t, cut - 3).find("ghp") == std::string::npos);
+    std::string s = "ssh: ssh://u:SSHSECRETPW@h/x\n";
+    CHECK(none(SalGitLogExcerpt(s, strlen("ssh: ssh://u:SSHSEC")), "SSHSEC"));
+    std::string pw = "a\npassword=PWSECRET\nb\n";
+    CHECK(none(SalGitLogExcerpt(pw, strlen("a\npassword=PWS")), "PWS"));
+    // (no cut: the whole text, redacted; a cut never splits a character)
+    CHECK(SalGitLogExcerpt(t, 1 << 20) == SalGitRedact(t));
+    CHECK(SalGitLogExcerpt("ab\xC3\xA9z", 3) == "ab");
+    CHECK(SalGitLogExcerpt("ab\xC3\xA9z", 4) == "ab\xC3\xA9");
+    CHECK(SalGitLogExcerpt("", 10).empty() && SalGitLogExcerpt("abc", 0).empty());
+    // the message of a failed run: capped at 64 KiB (SalGitErrorMessage) after the redaction
+    std::string big = std::string(65536 - 20, 'e') + "\nfatal: https://ghp_SECRETTOKEN@github.com/x\n";
+    std::string m = SalGitRunMessage(big, std::string(), false);
+    CHECK(none(m, "ghp_") && m.size() <= 65536);
+    CHECK(none(SalGitRunMessage(std::string(), big, false), "ghp_"));
+    CHECK(SalGitRunMessage("fatal: https://tok@h/x\n", std::string(), false) == "fatal: https://***@h/x");
+
+    // V2-5: the address of a failure keeps the host as Git wrote it; the host to show is case-blind
+    CSalGitAuthFailure f = SalGitAuthFailure("remote: Invalid username or password.\nfatal: Authentication failed for 'https://Example.com/a/b.git/'\n");
+    CHECK(f.Kind == gafRefused && f.Url == "https://Example.com/a/b.git" && f.Host == "example.com");
+    f = SalGitAuthFailure("fatal: could not read Username for 'https://Git.Example.COM:8443': terminal prompts disabled\n");
+    CHECK(f.Kind == gafMissing && f.Url == "https://Git.Example.COM:8443" && f.Host == "git.example.com:8443");
+    std::vector<CSalGitScopedConfig> recs = {Git458Cfg("global", "credential.Example.com.helper", "store")};
+    std::vector<CSalGitCredHelper> h =
+        SalGitCredHelpersFor(recs, SalGitAuthFailure("fatal: Authentication failed for 'https://Example.com/a/b.git/'").Url);
+    CHECK(h.size() == 1 && h[0].Value == "store");
+}
+
 static void TestGit458()
 {
+    TestGit458R2();
     TestGitConfigLog458R1();
     TestGitPartialCase458R1();
     TestGitApplyEdits458();

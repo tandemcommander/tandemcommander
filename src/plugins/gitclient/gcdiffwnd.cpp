@@ -865,7 +865,7 @@ void CGcDiffWnd::OpenComparator()
     std::wstring tagL = GcW((leftRev.empty() ? std::string("index") : leftRev).substr(0, 10)) + L"-a";
     std::wstring tagR = GcW((rightRev.empty() ? std::string("index") : rightRev).substr(0, 10)) + L"-b";
     auto out = std::make_shared<std::pair<std::wstring, std::wstring>>();
-    GcAsync(
+    GcAsyncSay(
         HWindow,
         [ctx, leftRev, rightRev, oldPath, path, added, deleted, work, tagL, tagR, out]()
         {
@@ -879,7 +879,9 @@ void CGcDiffWnd::OpenComparator()
         {
             if (out->first.empty() || out->second.empty() || !SalamanderGeneral->CompareFilesW(out->first.c_str(), out->second.c_str()))
                 Frame->ShowInfo(GcFormatStr(IDS_E_NOFILE, GcW(File.Path).c_str()));
-        });
+        },
+        [this](const std::wstring& t)
+        { Frame->ShowInfo(t); });
 }
 
 void CGcDiffWnd::CopyText()

@@ -46,6 +46,10 @@ void GcFreePendingAsync();
 DWORD GcAsync(HWND target, std::function<void()> work, std::function<void()> done);
 // the text of a GcAsync failure (the system's words for its error)
 std::wstring GcAsyncFailText(DWORD error);
+// 458 review round 2: GcAsync for a caller with no busy state to undo (a question's data, a file to
+// view or compare) - when no worker can be made, 'say' gets GcAsyncFailText (the request is said to
+// have failed, never dropped in silence)
+DWORD GcAsyncSay(HWND target, std::function<void()> work, std::function<void()> done, const std::function<void(const std::wstring&)>& say);
 // 455 P7: runs 'run' on a worker while this (a window's) thread keeps answering its messages -
 // sent messages, paint, timers and posted messages, never user input - inside a CGcModalScope
 // (the window is not closed meanwhile, rule 143). For the short reads a question or a command

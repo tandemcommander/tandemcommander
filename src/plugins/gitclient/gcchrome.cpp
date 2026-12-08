@@ -1040,7 +1040,7 @@ void CGcFrame::JumpTo(const std::wstring& what)
     CGcRepoCtx ctx = repo->Ctx();
     auto oid = std::make_shared<std::string>();
     int id = repo->Id;
-    GcAsync(
+    GcAsyncSay(
         HWindow,
         [ctx, w, oid]()
         {
@@ -1062,7 +1062,9 @@ void CGcFrame::JumpTo(const std::wstring& what)
             }
             NavigateTo(*oid);
             SetFocus(History.List.HWindow);
-        });
+        },
+        [this](const std::wstring& t)
+        { ShowInfo(t); });
 }
 
 // ---------------------------------------------------------------------------

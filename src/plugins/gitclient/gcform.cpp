@@ -1139,9 +1139,12 @@ bool GcAskAction(HWND owner, const std::wstring& text, const std::wstring& butto
 //            the user field, UpdateRequired); then Secret(), the closing button's Store and the end of
 //            the form - the password field's text reads (WM_GETTEXT) and the freed copies of each step,
 //            and the UTF-8 copies left in memory once the form ended
+//   pull     (review round 2, V2-6) the pull's reading of its "config -z --list" (GcPullConfigOf) with the
+//            password in an inline helper and in an insteadOf address: the freed copies
 void GcTestFreedScanBegin(const unsigned char* masked, size_t n, unsigned char key); // gcprocess.cpp
 int GcTestFreedScanEnd(std::string* sizes);
 int GcTestCountLive(const unsigned char* masked, size_t n, unsigned char key);
+int GcTestPullConfigScan(const unsigned char* masked, size_t n, unsigned char key, std::string* rep); // gccommands.cpp
 
 static std::atomic<int> GcTestSecretReads{0};
 static LRESULT CALLBACK GcTestCountReads(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR)
@@ -1238,6 +1241,8 @@ extern "C" __declspec(dllexport) int GcTest458Secrets(const wchar_t* op, char* r
               " close.freed-with-secret=" + std::to_string(hitsClose) + " sizes=" + sizes + " utf8-copies-after-form=" + std::to_string(live) +
               "\n";
     }
+    else if (o == L"pull") // (458 review round 2, V2-6: gccommands.cpp)
+        ret = GcTestPullConfigScan(masked, 32, key, &rep);
     else
         rep = "unknown op\n";
     if (report != nullptr && reportSize > 0)

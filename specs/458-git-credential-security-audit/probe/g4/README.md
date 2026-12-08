@@ -13,7 +13,9 @@ outputs stay in scratch, never in the repository.
   UTF-16 copies left in memory when the run ends, 256 (review round 1, V1-3) the run's question
   marked cancelled before the clone cleanup, 512 (N6) a command log whose kept output is printed.
   `async.cpp` (review round 1, V1-4): `GcTest458Async` - a busy-flag caller of `GcAsync` whose worker
-  cannot be made (Debug fault seam `GC458_FAILASYNC`). Build:
+  cannot be made (Debug fault seam `GC458_FAILASYNC`); review round 2: modes 2 / 3, a caller without a busy
+  state (`GcAsyncSay`: the amend's message, a branch's unmerged count, the reset's question, a file viewed
+  or compared, Jump To) - told the system's text or not. Build:
   `cl /nologo /EHsc /std:c++latest seam.cpp`.
 - `chain.cpp`: an `SSH_ASKPASS` that logs its ancestor chain (pid, image, creation time) to
   `CHAINLOG` and answers nothing - the MSYS fork-stub measurement of T014.
@@ -27,7 +29,8 @@ outputs stay in scratch, never in the repository.
   `core.sshCommand` whose job cannot be made; review round 1: t14 (N2) Use Git Credential Manager's
   config write - no session, t15 (V1-3) a finished clone whose question was cancelled is kept, t16 (N6)
   the command log of `config --list` / `--get-regexp` with an inline helper's password and an
-  `http.extraHeader` token. Needs `seam.exe` and `chain.exe` /
+  `http.extraHeader` token; review round 2: t17 (V2-1) a token in a `url.<base>.insteadOf` /
+  `pushInsteadOf` key and an API key's value in the command log of `config -z --list`, `--list`, `--get-regexp`. Needs `seam.exe` and `chain.exe` /
   `mark.exe` (from `evidence/R4/mark.cpp`) in `<work folder>/../bin`.
 - `r4_7.sh`: `evidence/R4/test7.ps1` through the seam - an untrusted switch whose `.lfsconfig` names
   a local 401 server; the user's credential helper and `GIT_ASKPASS` are marker programs.

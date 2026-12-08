@@ -776,3 +776,89 @@ flood / served / restart / purge as G2); `g6/fixture.sh` as G6 (0 freed copies);
 0 FAIL. Build (`build_r1`): BUILD SUCCEEDED; saltests 648,245 checks, 0 failed; encoding guard
 TOTAL 0. clang-format on the touched sources (it also re-wrapped a few neighbouring lines in
 `gcops.cpp`, `gcdiffwnd.cpp`, `gcframe.cpp`, `gccred.cpp`, `salgitparse.h`). No new UI strings.
+
+### Round 2
+
+Fix agent of round 2 (findings V2-1 .. V2-6 and round 1's open GcAsync callers). Builds into the separate
+folder `build_r1` (a GUI probe ran against the default build); no hidden-desktop probe run. "Before" =
+HEAD `665bd81c` plus the round's Debug seams and the new functions extracted in HEAD's shape (no
+behaviour change; scratch `impl/R2/beforeA`, for V2-5 `beforeB`), "after" = the fixed tree; the RESULT
+lines are appended to each harness's `results.log`. Seams added: `GcTest458Secrets` op `pull`
+(`GcTestPullConfigScan`, `gccommands.cpp`); `GcTest458Async` modes 2 / 3 (`GcAsyncSay`); `GcTest458SignIn`
+op `failure` (`GcSignInFailure` for a given error output); store458 child modes `stalelock` / `rofolder`
+and rows A9 / A10; g4 `t17`; g5 `failcase`. saltests `TestGit458R2`: before 23 of 648,283 failed (V2-1 14,
+V2-4 6, V2-5 3), after 0.
+
+- **V2-1** (sev 3, a token in a `url.<base>.insteadOf` key in the command log): `SalGitRedactUrls` read the
+  scheme back over '.', which a scheme may contain - Git prints the key `url.https://tok@h/.insteadof`, the
+  scheme came out `url.https`, not http(s), and a bare token (no ':') was never redacted. Fix: a scheme
+  ending in `.http` / `.https` is http(s) like `+http(s)` - the whole user-info goes, as 455 S5 decided for
+  every http(s) address (the same rule as the plain command output; decisions R6-7 concerns the Passwords
+  page's "Stored for" user name, untouched). `http.https://tok@h/.sslverify` is covered by the same rule.
+  `SalGitConfigKeyMayHoldSecret` also names a last part holding `apikey`, `api-key`, `privatekey`,
+  `private-key`, or equal to `pat` (any case; `diff.patience`, `foo.path`, `core.compat`,
+  `user.signingkey` stay). Tests: saltests rows (`url.https://ghp_SECRET1@github.com/.insteadof`,
+  `url.https://SECRET14@h/.pushinsteadof`, `foo.apikey`, `azure.pat`, controls); `g4/fixture.sh t17`
+  (`config -z --list`, `--list`, `--get-regexp ^url\.`): before `secrets-in-log=3 / 3 / 2`, after `0 / 0 / 0`.
+  The reviewer's `redact.cpp` against the tree: every listed secret redacted except SECRET7 / SECRET8 - a
+  multi-line value and a `--show-scope` entry of a listing *without* `-z`, a form the plug-in never runs
+  (every `config` listing it starts has `-z`; checked by grep), so not reachable.
+- **V2-2** (sev 3, the old portable store's lock refusing without a holder): `GcPortableAdopt` went on
+  (`gcaGoOn`) when the old store's `.lock` was refused without being busy - the read reported the new
+  store empty, the next update created the new file and the old passwords were never adopted. The new
+  store's lock was already held there, so the folder is not read-only media: such a lock file is one left
+  behind. Fix: `gcaRetry` with `oldLock.Why()` (the system's reason naming the lock file); `gcaGoOn` stays
+  only for the new store's own lock. Test store458 A9 (the old `.lock` a read-only file; a read, a write,
+  the lock file removed, a read): before `first=missing ... added=1 new made=1; users=ok:new, old-left=1`
+  (3 FAIL); after `first=UNREADABLE (names the lock file 1) added=0 new made=0; users=ok:old, old-left=0`.
+- **V2-3** (sev 2, write-protected portable media): the new store's lock refused without a holder makes
+  the read lock-less, which opened only the new, missing name - 457 read the old file. Fix:
+  `GcCredStoreRead`, lock-less and the new store missing while the adoption is owed: the old store is read
+  in place (read-only; an old file that does not decrypt here is another computer's - the result stays
+  "missing"). Test store458 A10 (a deny of "create files" on the folder, `icacls`): before `first=missing:`
+  (1 FAIL), after `first=ok:old,`; both `added=0 new made=0 old unchanged=1`. Contract C3 rule 5 amended (V2-2 too).
+- **V2-4** (sev 2, the command log cut before it redacted): `GcRunRaw` kept `SalGitRedact(...substr(0, 16 /
+  64 KiB))` - a URL straddling the cut lost its '@' and the token's start stayed. Fix: pure
+  `SalGitLogExcerpt(text, limit)` (`salgitcred.h`): the text to the end of the line the limit falls in,
+  without internal lines, redacted, then cut at a whole UTF-8 character (the old cut could split one).
+  Found on the way, same defect: `CGcResult::Message` capped at 64 KiB in `SalGitErrorMessage` before
+  `SalGitRedact` - now pure `SalGitRunMessage` redacts first. saltests rows: a token straddling the cut (two
+  positions), an `ssh://u:pw@` straddle, a secret line, the whole-character cut, a 64 KiB message - before
+  6 FAIL, after 0.
+- **V2-5** (sev 2, the failure's helper for a host with capitals): `SalGitAuthFailure` built `Url` from the
+  lowercased host; after N4 (partial patterns compared as written) the outcome named no / the wrong helper
+  for `credential.Example.com.helper` and a remote `https://Example.com/...`. Fix: `Url` from the address
+  parsed with `keepHostCase` (`Host`, shown and compared, stays case-blind; `BgPausedUrl` compares hosts
+  case-blind). saltests rows (refused / missing, the helper chosen for the URL) - before 3 FAIL;
+  `g5/fixture.sh failcase`: before `url=https://example.com/a/b.git ... names-the-helper=0`, after
+  `url=https://Example.com/a/b.git ... (from a plain-text file (.../case-store.txt)) names-the-helper=1`.
+- **V2-6** (sev 1, the pull's listing copied): `list.Ok() ? list.Out : std::string()` made an unwiped
+  temporary copy of the whole configuration; and `SalGitPullConfigFromList` copied every entry, key and
+  value (an inline helper's password, a token in an insteadOf key). Fix: `GcPullConfigOf` (`gccommands.cpp`)
+  binds to the listing (`static const std::string none`), the parser compares the keys in place
+  (`SalGitPullConfigKeyUsed`) and copies only the entries the pull uses. Test `g6` `sec.exe secrets pull`:
+  before `freed-with-secret=5 sizes=64,80,80,96,224`, after `0` (`parsed=1`). Other `? x.Out :` copies:
+  none in the plug-in (grep); the Sign In dialog's Secret readers wipe their outputs (round 1).
+- **GcAsync callers without a busy state** (left open by round 1): the amend's message, a branch's
+  unmerged count before the force-delete question, the reset's question data, a file viewed at a commit,
+  the conflict comparison, the diff window's external compare and Jump To dropped the request in silence
+  when no worker could be made. Fix: `GcAsyncSay(target, work, done, say)` (`gcframe.cpp`) - `say` gets
+  `GcAsyncFailText`; the reset and the branch delete say it in the window's error band (`ShowError` with
+  their operation), the others in a box (`ShowInfo`). Test `g4/async.cpp` modes 2 / 3 (fault seam): before
+  `fail=2 ... said=0`, after `said=1 said-text=<the system's "not enough memory" text>` (control mode 3
+  unchanged). GUI row (written here, not in `probe/ROWS.md`, which another agent was editing): **R2-ASYNC**
+  setup: Debug build, `GC458_FAILASYNC=1` set in the program's environment once the Git window shows a
+  repository; action: Jump To a commit, View a file of a selected commit, Reset to a commit; expected before:
+  nothing happens; after: a box / the error band with the system's text, the window goes on.
+
+Met on the way, not fixed (outside this round's findings): the Sign In dialog parses its Secret config
+reads into `CSalGitScopedConfig` records (`GcSiReadConfig`, `GcSiGcmPlan`'s `all`, the helpers derived
+from them); an inline helper's text (`!f() { echo password=...; }; f`) lives on in those records and is
+freed unwiped when they go. Only an inline helper that embeds a password is affected (G6's measure is the
+password typed into the dialog, which never enters these records).
+
+Regression (after, final build): `g4/fixture.sh t16` (0 / 0 / 0); `g5/fixture.sh case` (`git-fetch-finds=yes`);
+`g6/fixture.sh` (0 freed copies, control 1); store458 every row 0 FAIL. Build (`build_r1`): BUILD
+SUCCEEDED; saltests 648,283 checks, 0 failed; encoding guard TOTAL 0. clang-format on the touched sources
+(`salgitprogress.h` is not clang-format clean at HEAD: its hunk is written in the file's style, the file
+not re-formatted). No new UI strings.
