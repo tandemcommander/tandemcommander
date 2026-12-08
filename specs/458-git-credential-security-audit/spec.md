@@ -39,6 +39,36 @@
   *Notes*: every Git Client finding is fixed in this run whatever its severity, nothing goes to
   *Inbox*; no new functionality - only defects and design errors and their fixes.)
 
+### Session 2026-12-08 (autonomous run; the maintainer AFK - a decision agent decided for them)
+
+The full decisions with their constraints are in `decisions.md` (binding for plan and tasks).
+
+- Q: R3-5, a redirect target's 401 marks the redirecting remote's entry refused - fix? → A: Not a
+  defect: Git sends `erase` for that credential; refused is gentler than Git's own helpers
+  (delete) and heals through FR-036. (decision agent, Q1)
+- Q: R1-2, close pipe-instance squatting by a label only or also by a challenge in the askpass
+  protocol? → A: The label only, at the server's own integrity level; a same-level process can
+  read the token from Git's environment, so a challenge adds nothing; the F2 claim is corrected.
+  (decision agent, Q2)
+- Q: R2-2, a portable store used by one account on two computers? → A: a per-computer file name
+  with a one-time adoption of the old account-only file when it decrypts here; an old file that
+  does not decrypt is never touched. (decision agent, Q3)
+- Q: R3-4, a 403 to the stored password in the background? → A: pause that tab's background
+  fetch in memory until a foreground success; never mark the entry refused on a 403.
+  (decision agent, Q4)
+- Q: R8-2 vs R5-2, how to end ssh without killing a write step? → A: one refusal function; network
+  and background runs end the job; write runs answer "no" for https and end only the verified
+  asking ssh processes for SSH; never the job. (decision agent, Q5)
+- Q: R7-2, how modal is a sign-in question? → A: thread-modal (every enabled top-level window of
+  the Git window's thread disabled while it is shown). (decision agent, Q6)
+- Q: Do the five older Git Client backlog items join this run? → A: No - only this audit's
+  findings; the closing report names them. (decision agent, Q7)
+- Q: R6-1, wipe every conversion or secret-only variants; correct the 457 documents in place? →
+  A: wipe every conversion; forms read a secret field's text only when asked; correct the 457
+  contracts in place with a "Corrected by feature 458" note. (decision agent, Q8)
+- Q: Which findings are not defects? → A: R3-5, R6-8, R8-7 (the comment is corrected), R8-8 (b),
+  the "Stored for" user name part of R6-7. (decision agent, Q9)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - SSH never sends empty passwords (Priority: P1)
@@ -222,9 +252,10 @@ by exactly one requirement or recorded under *Not changed* with the reason.
 - **FR-010** (R1-1, R1-2): the pipe carries a mandatory integrity label at the server's own
   level that forbids lower levels to write, read or create instances; a client is dropped when
   it stalls (bounded wait instead of an unbounded flush).
-- **FR-011** (R1-2): before sending its token or request the askpass proves the server knows the
-  token (a fresh random challenge answered with a keyed digest); the 457 F2 claim is corrected.
-  (Subject to the decision in *Clarifications*.)
+- **FR-011** (R1-2): the label of FR-010 is on every instance, so a process at a lower
+  integrity level (also a normal process against an elevated program) cannot add an instance;
+  the 457 F2 claim (the server check identifies the instance) is corrected - it identifies the
+  pipe name's creator; same-level squatting is outside the threat model.
 - **FR-012** (R1-3): a failed next instance is retried; a dead accept thread is detected and the
   server restarted, or the channel reported unavailable.
 - **FR-013** (R1-4, R7-3): the environment block with the token is wiped after the process
@@ -236,9 +267,9 @@ by exactly one requirement or recorded under *Not changed* with the reason.
 - **FR-020** (R2-1): on a volume without persistent ACLs every left copy counts as this
   account's (DPAPI decides); recovery works there.
 - **FR-021** (R2-3): only a copy that was read successfully is ever deleted.
-- **FR-022** (R2-2): a portable store that fails to decrypt because it was made on another
-  computer is never set aside or replaced without the user's explicit choice; (exact form:
-  *Clarifications*).
+- **FR-022** (R2-2): the portable edition keeps one store per account and computer; the older
+  account-only store is adopted once when it decrypts on this computer, and never moved, renamed
+  or deleted when it does not.
 - **FR-023** (R2-4): an access-denied lock file that no process holds fails at once with a
   reason.
 - **FR-024** (R2-5): a *Remember* or a refused mark that cannot be stored is reported to the
@@ -285,8 +316,8 @@ by exactly one requirement or recorded under *Not changed* with the reason.
 - **FR-052** (R7-4, R8-1): closing the Git window during a clone asks first; a clone ended by a
   cancelled question removes the folder it created.
 - **FR-053** (R8-6): the *Sign In* button of the progress window follows a resize.
-- **FR-054** (R8-8): the allowed-host set is computed with one Git call per session and only
-  once; local remote and LFS configuration commands get no sign-in session.
+- **FR-054** (R8-8 a): the allowed-host set of a session is computed once, also when two
+  requests arrive together.
 
 **Secrets (R6)**
 
@@ -294,18 +325,25 @@ by exactly one requirement or recorded under *Not changed* with the reason.
   wiped before they are freed; reading a form never copies the secret field unless asked.
 - **FR-061** (R6-6): a credential helper written inline (`!...`) is shown by a fixed text; the
   command log of the helper query shows a placeholder.
-- **FR-062** (R6-7): remote addresses are shown with their whole user-info redacted.
+- **FR-062** (R6-7): remote addresses in lists are shown with their whole user-info redacted.
 
 **Documents**
 
-- **FR-070** (R2-9, R1-2, R8-7, R2-1, R2-2): the 457 contracts / research claims and `PRIVACY.md`
-  are corrected where they are untrue (entropy encoding, lock design, F2, pipe inheritance,
-  FAT recovery, the other-computer case).
+- **FR-070** (R2-9, R1-2, R8-7, R2-2): the 457 contracts / research claims and `PRIVACY.md`
+  are corrected where they are untrue (entropy encoding, description, lock design, F2, pipe
+  inheritance comment, the per-computer portable store), in place with a "Corrected by feature
+  458" note.
 
 ### Not changed (recorded, not a defect)
 
-- **R3-5**: subject to the decision in *Clarifications*.
+- **R3-5**: Git's own behaviour (it erases the credential it filled); the plug-in's refused mark
+  is gentler than Git's helpers' delete and heals through FR-036.
 - **R6-8**: a literal `/` in an address's password is not a password for Git either; no change.
+- **R8-7**: the handle list already isolates the plug-in's runs; the microseconds in which a
+  child pipe end is inheritable matter only against a process the core starts at that instant
+  with every handle inherited; the overstated 455 comment is corrected.
+- **R8-8 (b)**: a session costs nothing until a request comes.
+- **R6-7, the "Stored for" user name**: the account the user must see to recognise the entry.
 
 ### Key Entities
 
