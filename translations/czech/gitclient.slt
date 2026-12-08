@@ -360,6 +360,7 @@ COMMENT,"Česká verze"
 1647,1,"Git se nepřipojil. Než odstraníte starý klíč ze souboru known_hosts, ověřte nový klíč u správce serveru."
 
 [STRINGTABLE 22]
+1696,1,"Nastavení Gitu nebylo načteno: %s"
 1699,1,"Git ani jeho pomocný program pro přihlašovací údaje neodpověděly do %d sekund a byly zastaveny."
 1700,1,"Nečinný"
 1701,1,"{!}%d commit{1:ů|0||1|y|4|ů}"

@@ -1418,6 +1418,7 @@
       "IDS_G_IDENTITY_BTN": "I&dentita..."
     },
     "german": {
+      "IDS_SI_O_NOTREAD": "Die Einrichtung von Git wurde nicht gelesen: %s",
       "IDS_SI_E_NOANSWER": "Git oder sein Anmeldehelfer hat innerhalb von %d Sekunden nicht geantwortet und wurde beendet.",
       "IDS_SI_BADURL": "Die Adresse dieses Remote-Repositorys enthält einen Zeilenumbruch oder ein anderes Steuerzeichen. Git meldet sich bei einer solchen Adresse nicht an.",
       "IDS_M_UNDO_NAMED": "&Rückgängig: %s\\tCtrl+Z",
@@ -1809,6 +1810,7 @@
       "IDS_G_IDENTITY_BTN": "&Identité…"
     },
     "dutch": {
+      "IDS_SI_O_NOTREAD": "De configuratie van Git is niet gelezen: %s",
       "IDS_SI_BADURL": "Het adres van deze externe repository bevat een regeleinde of een ander besturingsteken. Git meldt zich niet aan bij een dergelijk adres.",
       "IDS_M_UNDO_NAMED": "&Ongedaan maken: %s\\tCtrl+Z",
       "IDS_D_FILES": "{!}%d bestand{1:en|0||1|en}",
@@ -2221,6 +2223,7 @@
       "IDS_G_IDENTITY_BTN": "&Identitás..."
     },
     "romanian": {
+      "IDS_SI_O_NOTREAD": "Configurarea Git nu a fost citită: %s",
       "IDS_SI_E_NOANSWER": "Git sau ajutorul său pentru acreditări nu a răspuns în %d secunde și a fost oprit.",
       "IDS_SI_BADURL": "Adresa acestui depozit la distanță conține un caracter de sfârșit de linie sau un alt caracter de control. Git nu se autentifică la o astfel de adresă.",
       "IDS_PLUGINNAME": "Git Client",
@@ -2417,6 +2420,7 @@
       "IDS_G_IDENTITY_BTN": "&Identitate..."
     },
     "slovak": {
+      "IDS_SI_O_NOTREAD": "Nastavenie Git nebolo načítané: %s",
       "IDS_SI_E_NOANSWER": "Git alebo jeho pomocný program pre prihlasovacie údaje neodpovedal do %d sekúnd a bol zastavený.",
       "IDS_M_UNDO_NAMED": "&Späť: %s\\tCtrl+Z",
       "IDS_D_FILES": "{!}%d súbor{1:ov|0||1|y|4|ov}",
@@ -2821,7 +2825,8 @@
       "Review round 5: IDS_SI_O_STARTNEW_ASK says \"a new store\" (not \"an empty store\": a newer copy an interrupted write left becomes the store) - the 8 translations pinned with the same change."
     ],
     "_feature_458": [
-      "458: the new sign-in texts use the module's words: 'credential helper' as in IDS 97 (sk prihlasovacie udaje, de Anmeldehelfer, fr assistant d'authentification, ro ajutor pentru acreditari, hu hitelesitesi segedprogram), 'this remote' as a remote repository (de Remote-Repository, fr depot distant, ro depozit la distanta, hu tavoli tarolo, nl externe repository); sk 'sa neodpovedal' was ungrammatical; hu 'Nem emlekszik' (does not recall) is 'Nincs megjegyezve' (not remembered), as 1767 'nem jegyzi meg'; nl 'kan zich niet aanmelden' (cannot) is 'meldt zich niet aan' (does not)."
+      "458: the new sign-in texts use the module's words: 'credential helper' as in IDS 97 (sk prihlasovacie udaje, de Anmeldehelfer, fr assistant d'authentification, ro ajutor pentru acreditari, hu hitelesitesi segedprogram), 'this remote' as a remote repository (de Remote-Repository, fr depot distant, ro depozit la distanta, hu tavoli tarolo, nl externe repository); sk 'sa neodpovedal' was ungrammatical; hu 'Nem emlekszik' (does not recall) is 'Nincs megjegyezve' (not remembered), as 1767 'nem jegyzi meg'; nl 'kan zich niet aanmelden' (cannot) is 'meldt zich niet aan' (does not).",
+      "458 (review round 3): IDS_SI_O_NOTREAD names Git's setup as 1713 'Git's setup:' does (de Einrichtung von Git, nl de configuratie van Git, sk Nastavenie Git, ro Configurarea Git)."
     ]
   }
 }

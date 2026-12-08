@@ -360,6 +360,7 @@ COMMENT,"Slovenská verzia"
 1647,1,"Git sa nepripojil. Skontrolujte nový kľúč u správcu servera, než odstránite starý zo súboru known_hosts."
 
 [STRINGTABLE 22]
+1696,1,"Nastavenie Git nebolo načítané: %s"
 1699,1,"Git alebo jeho pomocný program pre prihlasovacie údaje neodpovedal do %d sekúnd a bol zastavený."
 1700,1,"Nečinný"
 1701,1,"{!}%d commit{1:ov|0||1|y|4|ov}"

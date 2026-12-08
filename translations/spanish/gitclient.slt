@@ -360,6 +360,7 @@ COMMENT,"Versión en español"
 1647,1,"Git no se ha conectado. Compruebe la nueva clave con el administrador del servidor antes de eliminar la antigua de known_hosts."
 
 [STRINGTABLE 22]
+1696,1,"No se ha leído la configuración de Git: %s"
 1699,1,"Git o su asistente de credenciales no respondió en un plazo de %d segundos y se detuvo."
 1700,1,"Inactivo"
 1701,1,"{!}%d commit{1:s|0||1|s}"
