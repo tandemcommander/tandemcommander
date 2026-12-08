@@ -743,8 +743,91 @@ static void TestGit458R2()
     CHECK(h.size() == 1 && h[0].Value == "store");
 }
 
+// review round 4: V3-2 what the command log keeps of a proxy written without a scheme, an sshpass command,
+// a token header under any key, "pwd" and auth-key names; V3-3 the temporary files of Git's mergetool and
+// the outcome of a cancelled run (a stopped merge tool is not "nothing was changed"); note a: the -z parse
+static void TestGit458R4()
+{
+    auto none = [](const std::string& s, const char* secret)
+    { return s.find(secret) == std::string::npos; };
+    std::string z(1, '\0');
+    // V3-2: the reviewer's listing (redact.cpp), as the command log keeps it
+    std::string listing = "http.proxy\nalice:SECRET1@proxy.corp:8080" + z + "https.proxy\nalice:SECRET2@proxy.corp:8080" + z +
+                          "remote.origin.proxy\nbob:SECRET3@proxy:3128" + z + "http.proxy\nhttp://alice:SECRET4@proxy.corp:8080" + z +
+                          "http.proxy\nsocks5://alice:SECRET5@proxy.corp:1080" + z + "core.sshcommand\nsshpass -p SECRET6 ssh" + z +
+                          "alias.ci\n!curl -H 'PRIVATE-TOKEN: SECRET7' https://h/api" + z + "deepl.authkey\nSECRET8" + z +
+                          "sendemail.smtppass\nSECRET9" + z + "foo.pwd\nSECRET10" + z +
+                          "http.https://h.example/.proxy\ncarol:SECRET11@proxy.h:3128" + z +
+                          "alias.api\n!curl -H 'authorization: token SECRET12' https://h/api" + z + "core.sshCommand\nSSHPASS -pSECRET13 ssh" + z +
+                          "x.auth-key\nSECRET15" + z;
+    std::string kept = SalGitLogExcerpt(SalGitRedactConfigOutput(listing, true), 16 * 1024);
+    const char* secrets[] = {"SECRET1@", "SECRET2", "SECRET3", "SECRET4", "SECRET5", "SECRET6", "SECRET7", "SECRET8",
+                             "SECRET9", "SECRET10", "SECRET11", "SECRET12", "SECRET13", "SECRET15"};
+    for (const char* s : secrets)
+        CHECK(none(kept, s));
+    // (the proxy's host stays visible; the user-info goes)
+    CHECK(kept.find("http.proxy\n***@proxy.corp:8080") != std::string::npos);
+    CHECK(kept.find("remote.origin.proxy\n***@proxy:3128") != std::string::npos);
+    CHECK(kept.find("http.https://h.example/.proxy\n***@proxy.h:3128") != std::string::npos);
+    CHECK(kept.find("core.sshcommand\n***") != std::string::npos);
+    // controls: a proxy without user-info, a plain ssh command, an alias without a header, a key named "cwd"
+    CHECK(SalGitRedactConfigValue("http.proxy", "proxy.corp:8080") == "proxy.corp:8080");
+    CHECK(SalGitRedactConfigValue("http.proxy", "") == "");
+    CHECK(SalGitRedactConfigValue("core.sshCommand", "ssh -i ~/.ssh/id_work") == "ssh -i ~/.ssh/id_work");
+    CHECK(SalGitRedactConfigValue("alias.lg", "log --oneline --graph") == "log --oneline --graph");
+    CHECK(SalGitRedactConfigValue("remote.origin.url", "git@h:org/repo.git") == "git@h:org/repo.git");
+    CHECK(SalGitRedactConfigValue("core.gitproxy", "user@proxy-command") == "user@proxy-command");
+    CHECK(SalGitRedactConfigValue("http.proxy", "proxy.corp/path@x") == "proxy.corp/path@x");
+    CHECK(!SalGitConfigKeyMayHoldSecret("http.proxy"));
+    CHECK(SalGitConfigKeyMayHoldSecret("foo.pwd") && SalGitConfigKeyMayHoldSecret("db.adminPwd"));
+    CHECK(SalGitConfigKeyMayHoldSecret("deepl.authKey") && SalGitConfigKeyMayHoldSecret("x.auth-key"));
+    CHECK(SalGitConfigValueMayHoldSecret("Authorization: Bearer x") && SalGitConfigValueMayHoldSecret("x PRIVATE-TOKEN: y"));
+    CHECK(!SalGitConfigValueMayHoldSecret("authorization") && !SalGitConfigValueMayHoldSecret(""));
+    // the line form keeps its CR and the separator
+    CHECK(SalGitRedactConfigOutput("http.proxy=alice:S@p:1\r\ncore.bare=false\r\n", false) == "http.proxy=***@p:1\r\ncore.bare=false\r\n");
+    CHECK(SalGitRedactConfigOutput("alias.x !sshpass -p S ssh h\n", false) == "alias.x ***\n");
+
+    // V3-3: Git's mergetool names (git-mergetool: <stem>_<KIND>_$$<ext>)
+    std::string kind;
+    CHECK(SalGitMergeToolTemp("f.txt", "f_BASE_30645.txt", &kind) && kind == "BASE");
+    CHECK(SalGitMergeToolTemp("f.txt", "f_LOCAL_1.txt", &kind) && kind == "LOCAL");
+    CHECK(SalGitMergeToolTemp("f.txt", "f_REMOTE_30645.txt", &kind) && kind == "REMOTE");
+    CHECK(SalGitMergeToolTemp("f.txt", "f_BACKUP_30645.txt", &kind) && kind == "BACKUP");
+    CHECK(SalGitMergeToolTemp("Makefile", "Makefile_BASE_77"));
+    CHECK(SalGitMergeToolTemp("a.b.c", "a.b_LOCAL_9.c"));
+    CHECK(SalGitMergeToolTemp(".gitignore", "_BASE_12.gitignore"));
+    CHECK(!SalGitMergeToolTemp("f.txt", "f.txt"));
+    CHECK(!SalGitMergeToolTemp("f.txt", "f_BASE_.txt"));
+    CHECK(!SalGitMergeToolTemp("f.txt", "f_BASE_12a.txt"));
+    CHECK(!SalGitMergeToolTemp("f.txt", "f_base_12.txt"));
+    CHECK(!SalGitMergeToolTemp("f.txt", "f_LOCAL_LCONFL_12.txt"));
+    CHECK(!SalGitMergeToolTemp("f.txt", "g_BASE_12.txt"));
+    CHECK(!SalGitMergeToolTemp("f.txt", "f_BASE_12.md"));
+    CHECK(!SalGitMergeToolTemp("f.txt", "f_BASE_12.txt.orig"));
+    CHECK(!SalGitMergeToolTemp("Makefile", "Makefile_BASE_77.txt"));
+    CHECK(!SalGitMergeToolTemp("d/f.txt", "f_BASE_1.txt"));
+    // the outcome: a stopped merge tool (refs unchanged, known) is no longer "nothing was changed"
+    CHECK(SalGitCancelOutcome(false, true, true, false, false) == sgcoToolStopped);
+    CHECK(SalGitCancelOutcome(false, false, true, false, false) == sgcoNoChange);
+    CHECK(SalGitCancelOutcome(true, false, true, true, true) == sgcoPushMaybe);
+    CHECK(SalGitCancelOutcome(false, false, true, true, true) == sgcoPartial);
+    CHECK(SalGitCancelOutcome(false, false, true, false, true) == sgcoRestored);
+    CHECK(SalGitCancelOutcome(false, false, false, true, true) == sgcoRestored);
+    CHECK(SalGitCancelOutcome(false, false, false, false, false) == sgcoNone);
+
+    // note a: the -z parse made in place - the same entries as before
+    std::vector<CSalGitConfigEntry> e = SalGitParseConfigZ("a.b\nc" + z + "d.e" + z + z + "f.g\n" + z + "h.i\nj\nk");
+    CHECK(e.size() == 4);
+    CHECK(e.size() == 4 && e[0].Key == "a.b" && e[0].Value == "c" && e[0].HasValue);
+    CHECK(e.size() == 4 && e[1].Key == "d.e" && e[1].Value.empty() && !e[1].HasValue);
+    CHECK(e.size() == 4 && e[2].Key == "f.g" && e[2].Value.empty() && e[2].HasValue);
+    CHECK(e.size() == 4 && e[3].Key == "h.i" && e[3].Value == "j\nk" && e[3].HasValue);
+    CHECK(SalGitParseConfigZ("").empty() && SalGitParseConfigZ(z + z).empty());
+}
+
 static void TestGit458()
 {
+    TestGit458R4();
     TestGit458R2();
     TestGitConfigLog458R1();
     TestGitPartialCase458R1();

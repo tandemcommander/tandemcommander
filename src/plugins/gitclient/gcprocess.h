@@ -122,6 +122,10 @@ struct CGcRun
     // (GcRun: ssh may ask through the Git window - GIT_SSH_COMMAND is chosen once the run's session
     // exists: without one ssh never asks, review 457 #1)
     bool SshAsk = false;
+    // 458 review round 4 (V3-1; GcRun): the user chose the ssh command (GIT_SSH, GIT_SSH_COMMAND,
+    // core.sshCommand - never put in batch mode) and no askpass program of the user's is kept: without a
+    // sign-in session the run is not started (ssh would send empty passwords)
+    bool UserSshNoAsk = false;
     CGcCancel* Cancel = nullptr;
     CGcCommandLog* Log = nullptr;
     size_t OutLimit = 256u * 1024 * 1024;
@@ -154,6 +158,7 @@ struct CGcResult
 {
     bool Started = false;
     DWORD StartError = 0;
+    int StartTextId = 0; // 458 review round 4 (V3-1): why it was not started, in the plug-in's words (0 = StartError's text)
     DWORD Exit = (DWORD)-1;
     bool Cancelled = false;
     bool TimedOut = false; // 458 (R7-1): ended at the run's LimitMs
@@ -163,6 +168,9 @@ struct CGcResult
     bool OutCut = false; // stdout went past the run's OutLimit (Out holds its start only)
     bool Secret = false; // (the run's flag: Message never reads Out)
     bool Remote = false; // 457: the run may have reached a remote (fetch, pull, push, clone, ...)
+    // 458 review round 4 (V3-3): a merge tool's run ended by the user's Cancel - the tool was stopped, the
+    // temporary files Git's mergetool left for it removed, the files still in conflict
+    bool ToolStopped = false;
     CGcSignInOutcome SignIn;
     bool Ok() const { return Started && !Cancelled && Exit == 0; }
     // Git's message for the error panel: stderr (redacted), else stdout, else the start error

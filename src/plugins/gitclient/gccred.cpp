@@ -1098,10 +1098,16 @@ static std::vector<std::shared_ptr<CGcCredSession>> GcSessions;
 static std::string GcPipeNameU8;
 static HANDLE GcSrvStopEvent = NULL;
 static HANDLE GcSrvThread = NULL;
-static bool GcSrvFailed = false;
+static bool GcSrvFailed = false; // (the last start failed, at GcSrvFailedAt)
+static DWORD GcSrvFailedAt = 0;
 static std::atomic<int> GcSrvWorkers{0};
 #ifdef _DEBUG
 static std::atomic<int> GcTestFailInstances{0}; // 458 (T031): the next N later instances fail (Debug fault seam)
+static std::atomic<int> GcTestFailFirst{0};     // review round 4 (V3-1): the next N first instances fail
+void GcTestFailServer(int n)
+{
+    GcTestFailFirst = n;
+}
 #endif
 
 // the SID of this process's integrity level ("S-1-16-8192" at the normal level); "" when unknown
@@ -1149,6 +1155,12 @@ static HANDLE GcPipeInstance(bool first)
     if (!first && GcTestFailInstances > 0)
     {
         GcTestFailInstances--;
+        SetLastError(ERROR_NO_SYSTEM_RESOURCES);
+        return INVALID_HANDLE_VALUE;
+    }
+    if (first && GcTestFailFirst > 0) // (review round 4, V3-1: the server cannot start)
+    {
+        GcTestFailFirst--;
         SetLastError(ERROR_NO_SYSTEM_RESOURCES);
         return INVALID_HANDLE_VALUE;
     }
@@ -1579,6 +1591,9 @@ static std::wstring GcSshAbove(std::wstring p, int levels)
 
 static SRWLOCK GcOwnSshLock = SRWLOCK_INIT;
 static std::wstring GcOwnSshExe, GcOwnSshFound; // (GcOwnSshLock) the last Git program asked, its ssh
+static bool GcOwnSshFinal = false;              // (GcOwnSshLock) Git answered (not a timeout)
+static DWORD GcOwnSshAt = 0;                    // (GcOwnSshLock) when it was asked
+static DWORD GcOwnSshRetryMs = 60000;           // a timed-out ask is repeated after this (Debug seam: ownsshretry)
 
 // the folder of Git's own ssh ("<Git>\usr\bin\ssh.exe" of Git for Windows); "" when there is none.
 // 458 review round 3 (G): a Git program outside its installation (a package manager's shim, Scoop's
@@ -1591,8 +1606,10 @@ static std::wstring GcGitOwnSsh()
     std::wstring ssh = GcSshAbove(exe, 3);
     if (!ssh.empty() || exe.empty())
         return ssh;
+    // (review round 4, note b: an answer is kept for the rest of the process only when Git gave one - a
+    // run that timed out or did not start is asked again, at most once per GcOwnSshRetryMs)
     AcquireSRWLockShared(&GcOwnSshLock);
-    bool known = GcOwnSshExe == exe;
+    bool known = GcOwnSshExe == exe && (GcOwnSshFinal || GetTickCount() - GcOwnSshAt < GcOwnSshRetryMs);
     std::wstring found = GcOwnSshFound;
     ReleaseSRWLockShared(&GcOwnSshLock);
     if (known)
@@ -1614,6 +1631,8 @@ static std::wstring GcGitOwnSsh()
     AcquireSRWLockExclusive(&GcOwnSshLock);
     GcOwnSshExe = exe;
     GcOwnSshFound = found;
+    GcOwnSshFinal = r.Started && !r.TimedOut && !r.Cancelled;
+    GcOwnSshAt = GetTickCount();
     ReleaseSRWLockExclusive(&GcOwnSshLock);
     return found;
 }
@@ -2355,7 +2374,10 @@ static bool GcCredServerEnsure()
         GcSrvThread = NULL;
     }
     bool ok = GcSrvThread != NULL;
-    if (!ok && !GcSrvFailed)
+    // review round 4 (V3-1): a start that failed is tried again - at most once a second (each run that
+    // wants a session asks); it was a failure for the rest of the process, and a run whose user chose the
+    // ssh command is not started without a session
+    if (!ok && (!GcSrvFailed || GetTickCount() - GcSrvFailedAt >= 1000))
     {
         unsigned char rnd[16];
         char suffix[32] = "";
@@ -2383,6 +2405,7 @@ static bool GcCredServerEnsure()
         }
         ok = GcSrvThread != NULL;
         GcSrvFailed = !ok;
+        GcSrvFailedAt = GetTickCount();
     }
     ReleaseSRWLockExclusive(&GcSrvLock);
     return ok;
@@ -2789,6 +2812,23 @@ extern "C" __declspec(dllexport) int GcTest458Chan(const wchar_t* op, const wcha
     {
         GcTestFailInstances = _wtoi(a.c_str());
         rep = "failnext=" + std::to_string(GcTestFailInstances.load());
+    }
+    else if (o == L"failstart") // review round 4 (V3-1): the next n server starts fail
+    {
+        GcTestFailFirst = _wtoi(a.c_str());
+        rep = "failstart=" + std::to_string(GcTestFailFirst.load());
+    }
+    else if (o == L"ownsshretry") // review round 4 (note b): the time after which a timed-out ask is repeated
+    {
+        AcquireSRWLockExclusive(&GcOwnSshLock);
+        GcOwnSshRetryMs = (DWORD)_wtoi(a.c_str());
+        ReleaseSRWLockExclusive(&GcOwnSshLock);
+        rep = "ownsshretry=" + GcU8(a);
+    }
+    else if (o == L"sleep") // (a pause between two ops of one process)
+    {
+        Sleep((DWORD)_wtoi(a.c_str()));
+        rep = "slept=" + GcU8(a);
     }
     else if (o == L"workers")
         rep = "workers=" + std::to_string(GcSrvWorkers.load());

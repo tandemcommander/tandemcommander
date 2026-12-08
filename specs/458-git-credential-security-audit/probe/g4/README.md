@@ -11,7 +11,9 @@ outputs stay in scratch, never in the repository.
   Flags: 1 background, 2 untrusted, 4 a Git window that cancels every question, 8 / 16 the R8-4
   fault seams (the process cannot be put in its job / no job), 32 (G2, R1-4) the session token's
   UTF-16 copies left in memory when the run ends, 256 (review round 1, V1-3) the run's question
-  marked cancelled before the clone cleanup, 512 (N6) a command log whose kept output is printed.
+  marked cancelled before the clone cleanup, 512 (N6) a command log whose kept output is printed; review
+  round 4 (`probe/r4`): 1024 the sign-in channel's server cannot start, 2048 the run is cancelled after
+  `GC458_CANCELMS` ms, 4096 the freed-block scan of 128 for a run that is not Secret.
   `async.cpp` (review round 1, V1-4): `GcTest458Async` - a busy-flag caller of `GcAsync` whose worker
   cannot be made (Debug fault seam `GC458_FAILASYNC`); review round 2: modes 2 / 3, a caller without a busy
   state (`GcAsyncSay`: the amend's message, a branch's unmerged count, the reset's question, a file viewed

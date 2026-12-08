@@ -6,6 +6,7 @@
 #include "precomp.h"
 #include "gcgit.h"
 #include "gcconfig.h"
+#include "gccred.h"
 #include "../../common/salsamefile.h"
 
 // ---------------------------------------------------------------------------
@@ -578,27 +579,48 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
     std::vector<std::wstring> scanned; // common folders whose configuration was read
     int configs = 0;
     bool incomplete = false;
+    // 458 review round 4 (note a): a configuration's values may hold a secret (an inline helper's password):
+    // the listing, its parse and the pairs are wiped once read - no unwiped copy is freed
     auto readConfig = [&](const CGcRepoCtx& c, std::vector<std::vector<std::wstring>> calls)
     {
         std::vector<std::pair<std::string, std::string>> cfg;
         for (auto& args : calls)
         {
             CGcResult res = GcRun(c.Make(args));
-            if (!res.Ok())
-                continue;
-            for (auto& e : SalGitParseConfigZ(res.Out))
+            if (res.Ok())
             {
-                std::pair<std::string, std::string> kv = {e.Key, e.Value};
-                if (std::find(cfg.begin(), cfg.end(), kv) == cfg.end())
-                    cfg.push_back(kv);
+                std::vector<CSalGitConfigEntry> entries = SalGitParseConfigZ(res.Out);
+                for (CSalGitConfigEntry& e : entries)
+                {
+                    bool have = false;
+                    for (const auto& kv : cfg)
+                        if (kv.first == e.Key && kv.second == e.Value)
+                        {
+                            have = true;
+                            break;
+                        }
+                    if (!have)
+                        cfg.emplace_back(e.Key, e.Value);
+                    GcWipe(e.Key);
+                    GcWipe(e.Value);
+                }
             }
+            GcWipe(res.Out);
         }
         return cfg;
     };
-    auto add = [&](const std::vector<CSalGitTrustFinding>& f)
+    auto wipeConfig = [](std::vector<std::pair<std::string, std::string>>& cfg)
+    {
+        for (auto& kv : cfg)
+        {
+            GcWipe(kv.first);
+            GcWipe(kv.second);
+        }
+    };
+    auto add = [&](std::vector<CSalGitTrustFinding>&& f)
     {
         for (auto& x : f)
-            findings.push_back(x);
+            findings.push_back(std::move(x)); // (moved: a finding's value may hold a secret - no copy freed unwiped)
     };
     auto marker = [&](const char* key, const std::wstring& what, const std::string& where)
     {
@@ -616,6 +638,7 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
         auto cfg = readConfig(ctx, {{L"config", L"--local", L"--list", L"-z", L"--includes"},
                                     {L"config", L"--worktree", L"--list", L"-z", L"--includes"}});
         add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, p.TopLevel, p.CommonDir), ""));
+        wipeConfig(cfg);
         scanned.push_back(p.CommonDir);
         configs++;
     }
@@ -681,6 +704,7 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
                 auto cfg = readConfig(sc, {{L"config", L"--local", L"--list", L"-z", L"--includes"},
                                            {L"config", L"--worktree", L"--list", L"-z", L"--includes"}});
                 add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, dir, common), where));
+                wipeConfig(cfg);
                 scanned.push_back(common);
                 configs++;
             }
@@ -731,9 +755,19 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
                     std::vector<std::pair<std::string, std::string>> cfg;
                     CGcResult res = GcRun(ctx.Make({L"config", L"--file", sub + L"\\config", L"--list", L"-z", L"--includes"}));
                     if (res.Ok())
-                        for (auto& e : SalGitParseConfigZ(res.Out))
-                            cfg.push_back({e.Key, e.Value});
+                    {
+                        std::vector<CSalGitConfigEntry> entries = SalGitParseConfigZ(res.Out);
+                        cfg.reserve(entries.size());
+                        for (CSalGitConfigEntry& e : entries)
+                        {
+                            cfg.emplace_back(e.Key, e.Value);
+                            GcWipe(e.Key);
+                            GcWipe(e.Value);
+                        }
+                    }
+                    GcWipe(res.Out);
                     add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, sub, sub), where));
+                    wipeConfig(cfg);
                     scanned.push_back(sub);
                     configs++;
                 }
@@ -943,3 +977,60 @@ bool GcCatFile(const CGcRepoCtx& ctx, const std::string& rev, const std::string&
     *out = std::move(r.Out);
     return true;
 }
+
+#ifdef _DEBUG
+void GcTestFreedScanBegin(const unsigned char* masked, size_t n, unsigned char key); // gcprocess.cpp
+int GcTestFreedScanEnd(std::string* sizes);
+
+// 458 review round 4 (note a): the test export GcTest458Trust - the trust scan (GcTrustScan) of the
+// repository 'dir' with the Git program 'git' ('arg' = "<dir>|<git.exe>"); the heap blocks freed while it
+// runs that still hold the secret named by GC458_SECRET (hex of its bytes XOR 0x5A, as GcTest458Run)
+extern "C" __declspec(dllexport) int GcTest458Trust(const wchar_t* op, const wchar_t* arg, char* report, int reportSize)
+{
+    std::wstring a = arg != nullptr ? arg : L"";
+    size_t bar = a.find(L'|');
+    std::string rep;
+    if (op == nullptr || wcscmp(op, L"trustscan") != 0 || bar == std::wstring::npos)
+        rep = "usage: trustscan <dir>|<git.exe>";
+    else
+    {
+        GcSetGitExe(a.substr(bar + 1));
+        unsigned char masked[128];
+        size_t len = 0;
+        char hex[260];
+        DWORD hn = GetEnvironmentVariableA("GC458_SECRET", hex, sizeof(hex));
+        for (DWORD i = 0; hn < sizeof(hex) && i + 1 < hn && len < sizeof(masked); i += 2)
+        {
+            char two[3] = {hex[i], hex[i + 1], 0};
+            masked[len++] = (unsigned char)strtoul(two, NULL, 16);
+        }
+        CGcRepoCtx ctx;
+        ctx.Top = a.substr(0, bar);
+        CGcRepoPaths p;
+        p.TopLevel = ctx.Top;
+        p.GitDir = p.CommonDir = ctx.Top + L"\\.git";
+        if (len > 0)
+            GcTestFreedScanBegin(masked, len, 0x5A);
+        // the scan's own copies (its result, the findings shown to the user, is still alive), then with the
+        // result freed too (the first version of this seam measured only the latter)
+        std::vector<CSalGitTrustFinding> f = GcTrustScan(ctx, p);
+        size_t findings = f.size();
+        std::string sizes, sizes2;
+        int hits = len > 0 ? GcTestFreedScanEnd(&sizes) : -1;
+        if (len > 0)
+            GcTestFreedScanBegin(masked, len, 0x5A);
+        f.clear();
+        f.shrink_to_fit();
+        int hitsResult = len > 0 ? GcTestFreedScanEnd(&sizes2) : -1;
+        rep = "trustscan findings=" + std::to_string(findings) + " freed-with-secret=" + std::to_string(hits) + " sizes=" + sizes +
+              " freed-with-secret-incl-result=" + std::to_string(hits < 0 ? -1 : hits + hitsResult);
+    }
+    if (report != nullptr && reportSize > 0)
+    {
+        size_t n = (std::min)(rep.size(), (size_t)reportSize - 1);
+        memcpy(report, rep.data(), n);
+        report[n] = 0;
+    }
+    return 0;
+}
+#endif

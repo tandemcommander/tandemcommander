@@ -799,14 +799,28 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 // what the cancel left (M6): a push may have landed; refs moved; changes restored
                 bool okAfter = false;
                 std::map<std::string, std::string> refsAfter = refsOk ? GcReadAllRefs(ctx, &okAfter) : refsBefore;
-                if (pushStarted)
+                // (458 review round 4, V3-3: a stopped merge tool said "Nothing was changed" - its files are
+                // still in conflict, its temporary files removed by GcRun)
+                switch (SalGitCancelOutcome(pushStarted, out->Res.ToolStopped, refsOk && okAfter, refsAfter != refsBefore, restored))
+                {
+                case sgcoPushMaybe:
                     out->OutcomeId = IDS_PW_OUT_PUSHMAYBE;
-                else if (refsOk && okAfter && refsAfter != refsBefore)
+                    break;
+                case sgcoToolStopped:
+                    out->OutcomeId = IDS_PW_OUT_TOOLSTOPPED;
+                    break;
+                case sgcoPartial:
                     out->OutcomeId = IDS_PW_OUT_PARTIAL;
-                else if (restored)
+                    break;
+                case sgcoRestored:
                     out->OutcomeId = IDS_PW_OUT_RESTORED;
-                else if (refsOk && okAfter)
+                    break;
+                case sgcoNoChange:
                     out->OutcomeId = IDS_PW_OUT_NOCHANGE;
+                    break;
+                default:
+                    break;
+                }
                 // a stash user keeps the reassurance under a push / partial-download note (UX review
                 // 451 round 3)
                 out->OutcomeRestored = restored && out->OutcomeId != IDS_PW_OUT_RESTORED;
