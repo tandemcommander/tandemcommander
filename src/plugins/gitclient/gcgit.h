@@ -26,6 +26,7 @@ struct CGcGitInfo
     CSalGitVersion Version;
     CSalGitVersion Lfs;          // Valid = Git LFS installed
     std::wstring OffPathInstall; // ggsOffPath: where Git for Windows was found
+    bool NoAnswer = false;       // 458 review round 3 (D): ggsMissing because "git --version" did not end in time
     bool BelowSecurityFloor() const
     {
         return Version.Valid && !SalGitVersionAtLeast(Version, SALGIT_SAFE_MAJOR, SALGIT_SAFE_MINOR, SALGIT_SAFE_PATCH);

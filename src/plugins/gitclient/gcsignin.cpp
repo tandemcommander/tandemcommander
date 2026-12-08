@@ -775,6 +775,11 @@ struct CGcSiGcmPlan
     std::wstring Earlier;                   // the helpers Git still asks before Git Credential Manager ("" = none)
     std::vector<std::string> EarlierValues; // (their configured values: the Debug seam)
     std::vector<std::string> Origins;       // the files whose credential.helper lines are removed (not File)
+    ~CGcSiGcmPlan()
+    {
+        for (std::string& v : EarlierValues)
+            GcWipe(v); // (458 review round 3, H: an inline helper's text may hold a password)
+    }
 };
 
 // the same file? (Windows' rule for a name; '/' and '\' alike)
@@ -946,6 +951,9 @@ static CGcSiGcmPlan GcSiGcmPlan(HWND dlg, const CGcRepoCtx& ctx, const std::wstr
         std::string pattern = generic(e) ? std::string() : e.Key.substr(11, e.Key.size() - 18);
         if (e.Value.empty())
         {
+            for (CAsked& a : asked)
+                if (pattern.empty() || a.Pattern == pattern)
+                    GcWipe(a.Value); // (458 review round 3, H: the entries the reset forgets)
             asked.erase(std::remove_if(asked.begin(), asked.end(), [&](const CAsked& a)
                                        { return pattern.empty() || a.Pattern == pattern; }),
                         asked.end());
@@ -965,10 +973,11 @@ static CGcSiGcmPlan GcSiGcmPlan(HWND dlg, const CGcRepoCtx& ctx, const std::wstr
         if (!dup)
             asked.push_back({pattern, n, e.Value});
     }
-    for (const CAsked& a : asked)
+    for (CAsked& a : asked)
     {
         p.Earlier += (p.Earlier.empty() ? L"" : L", ") + a.Name;
         p.EarlierValues.push_back(a.Value);
+        GcWipe(a.Value); // (458 review round 3, H)
     }
     return p;
 }
@@ -1543,6 +1552,7 @@ void CGcPasswordsPage::Add(CGcForm& form, int page, int firstButton)
     // and 421: no message of the program runs inside the page's construction)
     std::vector<CSalGitScopedConfig> levelRecs[2];
     bool levelNoAnswer[2] = {false, false};
+    std::wstring levelNotRead[2]; // 458 review round 3 (C): why a level was not read ("" = it was)
     auto readLevel = [&](int i)
     {
         CGcRun run;
@@ -1551,7 +1561,12 @@ void CGcPasswordsPage::Add(CGcForm& form, int page, int firstButton)
         run.LimitMs = 10000;
         CGcResult r = GcRun(run);
         levelRecs[i] = SalGitParseScopedConfigZ(r.Out);
+        GcWipe(r.Out); // (an inline helper's text)
         levelNoAnswer[i] = r.TimedOut;
+        // Git did not start (no Git known) or failed otherwise than "no such key" (exit 1): the page
+        // never says "Git keeps no passwords" for a setup it did not read
+        if (!r.TimedOut && (!r.Started || (r.Exit != 0 && r.Exit != 1)))
+            levelNotRead[i] = r.Message();
     };
     {
         std::thread workers[2];
@@ -1572,8 +1587,11 @@ void CGcPasswordsPage::Add(CGcForm& form, int page, int firstButton)
     }
     for (int level = 0; level < 2; level++)
     {
-        if (levelNoAnswer[level])
+        // 458 review round 3 (F): said once when both levels did not answer (each read has its own 10 s)
+        if (levelNoAnswer[level] && !(level == 1 && levelNoAnswer[0]))
             helpers += (helpers.empty() ? L"" : L"\n") + GcFormatStr(IDS_SI_E_NOANSWER, 10);
+        if (!levelNotRead[level].empty() && !(level == 1 && !levelNotRead[0].empty() && levelNotRead[0] == levelNotRead[1]))
+            helpers += (helpers.empty() ? L"" : L"\n") + GcFormatStr(IDS_SI_O_NOTREAD, levelNotRead[level].c_str());
         for (const CSalGitScopedConfig& e : levelRecs[level])
         {
             if (e.Value.empty())
@@ -1908,6 +1926,43 @@ extern "C" __declspec(dllexport) int GcTest458SignIn(const wchar_t* op, const wc
         rep += "secret-bytes=" + std::to_string(n) + " freed-with-secret=" + std::to_string(hits) + " sizes=" + sizes + "\n";
         if (dlg != NULL)
             DestroyWindow(dlg);
+    }
+    else if (o == "cfgscan")
+    {
+        // 458 review round 3 (H): the dialog's reads of the configuration (GcSiReadConfig, the user's
+        // levels, the helpers for the remote 'arg', the Git Credential Manager plan's 'all') with an
+        // inline helper that holds the secret named by GC458_SECRET: the freed heap blocks that held it
+        unsigned char masked[128];
+        size_t n = 0;
+        char hex[260];
+        DWORD hn = GetEnvironmentVariableA("GC458_SECRET", hex, sizeof(hex));
+        for (DWORD i = 0; hn < sizeof(hex) && i + 1 < hn && n < sizeof(masked); i += 2)
+        {
+            char two[3] = {hex[i], hex[i + 1], 0};
+            masked[n++] = (unsigned char)strtoul(two, NULL, 16);
+        }
+        CGcResult gd = GcRun(ctx.Make({L"rev-parse", L"--path-format=absolute", L"--git-dir", L"--git-common-dir"}));
+        std::vector<std::string> dirs = SalGitSplit(gd.Out, '\n');
+        std::wstring gitDir = dirs.size() > 0 ? GcW(SalGitToWindowsPath(dirs[0])) : std::wstring();
+        std::wstring commonDir = dirs.size() > 1 ? GcW(SalGitToWindowsPath(dirs[1])) : gitDir;
+        CSalGitCredUrl u;
+        GcSiIsHttp(a, &u);
+        size_t nRecs = 0, nHelpers = 0, nUser = 0;
+        GcTestFreedScanBegin(masked, n, 0x5A);
+        {
+            std::vector<CSalGitScopedConfig> recs = GcSiReadConfig(NULL, ctx, false);
+            std::vector<CSalGitCredHelper> helpers =
+                SalGitCredHelpersFor(recs, SalGitCredUrlOf(u.Scheme, SalGitCredHostOf(u), u.Path, u.User), GcOwnHelperValue());
+            std::vector<CSalGitScopedConfig> user = GcSiUserConfig();
+            CGcSiGcmPlan p = GcSiGcmPlan(NULL, ctx, gitDir, commonDir, false, false);
+            nRecs = recs.size(), nHelpers = helpers.size(), nUser = user.size();
+        }
+        std::string sizes;
+        int hits = GcTestFreedScanEnd(&sizes);
+        rep += "cfgscan: records=" + std::to_string(nRecs) + " helpers=" + std::to_string(nHelpers) + " user-records=" +
+               std::to_string(nUser) + " secret-bytes=" + std::to_string(n) + " freed-with-secret=" + std::to_string(hits) +
+               " sizes=" + sizes + "\n";
+        ret = hits;
     }
     else if (o == "fill" || o == "approve" || o == "reject")
     {

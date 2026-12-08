@@ -85,7 +85,7 @@ static std::wstring GcParentDir(const std::wstring& p);
 // 455 S6 / P9: a candidate runs as itself (the path every other command uses is not touched), in
 // its own folder with discovery stopped above it - never in the program's current folder, which
 // may be a repository whose configuration `git lfs version` would read
-static CSalGitVersion GcRunVersion(const std::wstring& exe, bool lfs)
+static CSalGitVersion GcRunVersion(const std::wstring& exe, bool lfs, bool* timedOut = nullptr)
 {
     CGcRun run;
     run.Exe = exe;
@@ -100,7 +100,13 @@ static CSalGitVersion GcRunVersion(const std::wstring& exe, bool lfs)
         std::wstring up = GcParentDir(dir);
         run.Env.push_back({L"GIT_CEILING_DIRECTORIES", up.empty() ? dir : up});
     }
+    // 458 review round 3 (D): never waits for the user - ended after 10 s (Git for Windows reads the
+    // system configuration even for --version: a file that never answers hung Options' Detect Again on
+    // Tandem Commander's main thread)
+    run.LimitMs = 10000;
     CGcResult r = GcRun(run);
+    if (timedOut != nullptr)
+        *timedOut = r.TimedOut;
     if (!r.Ok())
         return CSalGitVersion();
     return lfs ? SalGitParseLfsVersion(r.Out) : SalGitParseVersion(r.Out);
@@ -166,7 +172,23 @@ CGcGitInfo GcDetectGit(bool force)
     else
     {
         info.Path = exe;
-        info.Version = GcRunVersion(exe, false);
+        // (458 review round 3, D: "git lfs version" beside "git --version" - the two limits run at the
+        // same time, a detection that hangs ends after one; its result counts only for a usable Git)
+        CSalGitVersion lfs;
+        std::thread lfsThread;
+        bool lfsStarted = false;
+        try
+        {
+            lfsThread = std::thread([&lfs, exe]()
+                                    { lfs = GcRunVersion(exe, true); });
+            lfsStarted = true;
+        }
+        catch (...)
+        {
+        }
+        info.Version = GcRunVersion(exe, false, &info.NoAnswer);
+        if (lfsThread.joinable())
+            lfsThread.join();
         if (!info.Version.Valid)
             info.State = ggsMissing;
         else if (!SalGitVersionAtLeast(info.Version, SALGIT_MIN_MAJOR, SALGIT_MIN_MINOR, 0))
@@ -174,7 +196,7 @@ CGcGitInfo GcDetectGit(bool force)
         else
         {
             info.State = ggsOk;
-            info.Lfs = GcRunVersion(exe, true);
+            info.Lfs = lfsStarted ? lfs : GcRunVersion(exe, true); // (no thread: here)
         }
     }
     if (info.State == ggsOk)
@@ -185,6 +207,47 @@ CGcGitInfo GcDetectGit(bool force)
     ReleaseSRWLockExclusive(&GcGitInfoLock);
     return info;
 }
+
+#ifdef _DEBUG
+// 458 review round 3 (D): the test export GcTest458Detect - one detection (GcDetectGit(true)) on this
+// thread as Options' Detect Again runs it, timed; the harness waits for it at most 'waitMs' and reports
+// a detection still running then as hung (a system configuration that never answers: hangpipe.ps1)
+extern "C" __declspec(dllexport) int GcTest458Detect(int waitMs, char* report, int reportSize)
+{
+    struct CShared
+    {
+        CGcGitInfo Info;
+        DWORD Ms = 0;
+    };
+    auto sh = std::make_shared<CShared>();
+    DWORD t0 = GetTickCount();
+    std::thread t([sh, t0]()
+                  {
+        sh->Info = GcDetectGit(true);
+        sh->Ms = GetTickCount() - t0; });
+    HANDLE th = (HANDLE)t.native_handle();
+    bool done = WaitForSingleObject(th, (DWORD)waitMs) == WAIT_OBJECT_0;
+    std::string rep;
+    if (!done)
+    {
+        t.detach(); // (the harness ends the process)
+        rep = "detect: hung=1 waited-ms=" + std::to_string(GetTickCount() - t0) + "\n";
+    }
+    else
+    {
+        t.join();
+        rep = "detect: hung=0 ms=" + std::to_string(sh->Ms) + " state=" + std::to_string((int)sh->Info.State) + " path=" +
+              GcU8(sh->Info.Path) + " version=" + sh->Info.Version.Text + " lfs=" + sh->Info.Lfs.Text + "\n";
+    }
+    if (report != nullptr && reportSize > 0)
+    {
+        size_t n = (std::min)(rep.size(), (size_t)reportSize - 1);
+        memcpy(report, rep.data(), n);
+        report[n] = 0;
+    }
+    return done ? 0 : 1;
+}
+#endif
 
 // ---------------------------------------------------------------------------
 // discovery (research D5)

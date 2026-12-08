@@ -68,8 +68,8 @@ runs about 8 minutes (first background fetch, 160 s of the pause, a restart, the
   name only files under `%TEMP%\tc458` and no `credential.helper`, or the probe refuses (exit 97). So
   the program never reads the user's `~/.gitconfig`, `~/.ssh` or the system configuration and never
   reaches Git Credential Manager. (457's `signin.ps1` set only `GIT_CONFIG_GLOBAL` /
-  `GIT_CONFIG_NOSYSTEM`; `HOME` and `~/.ssh` stayed the user's.) G5-R7-1c alone starts the program
-  with `GIT_CONFIG_SYSTEM` naming the never-answering pipe instead of `GIT_CONFIG_NOSYSTEM` - nothing
+  `GIT_CONFIG_NOSYSTEM`; `HOME` and `~/.ssh` stayed the user's.) G5-R7-1c and R1-N1 (review round 3) start the
+  program with `GIT_CONFIG_SYSTEM` naming the never-answering pipe instead of `GIT_CONFIG_NOSYSTEM` - nothing
   of the real system configuration is read there either. A *Git program* override in the saved
   configuration (`GitPath`) is deleted for the run (`Set-GcOpt`; restored with the registry): the
   probe tests the Git found on `PATH`.
@@ -112,12 +112,15 @@ runs about 8 minutes (first background fetch, 160 s of the pause, a restart, the
 | G3-R2-2 | `-PortableExe` copy in `%TEMP%\tc458\portable`; a 457-named `credentials-<SID>.dat` | (1) adopted: the page names `credentials-<SID>-<16 hex>.dat`, the entry is listed, the old file is gone; (2) an undecryptable old file stays byte for byte and the page is empty. NOT DRIVEN without `-PortableExe` |
 | G5-R7-1a | Git's setup mode; `credential.helper` = `store --file=//./pipe/tc458hang` (never answers); Sign In | the Git window answers `WM_NULL` every second; the waiting box shows within 3 s and closes at 25-40 s; the details say "did not answer within 30 seconds" |
 | G5-R7-1b | `credential.helper` = `!sh -c 'sleep 60'`; Sign In > Enter Password > OK | the window answers throughout; the waiting box is still there after 10 s; its Cancel closes it within 3 s; no error window; no `sleep.exe` of the helper left |
-| G5-R7-1c | control: `GIT_CONFIG_SYSTEM` = a file naming helper `probe458sys`, Options before and after *Detect Again*; then the program started with `GIT_CONFIG_SYSTEM` = a pipe that answers an empty configuration until the Git Client detected its Git (Options, *Detect Again*) and never answers after; Options of the Git Client from the main window's plug-in menu (`7001 + index`) | the main window answers no `WM_NULL` until the page shows; it shows within about 16 s with "did not answer within 10 seconds" |
+| G5-R7-1c | control: `GIT_CONFIG_SYSTEM` = a file naming helper `probe458sys`, Options before and after *Detect Again*; then the program started with `GIT_CONFIG_SYSTEM` = a pipe that answers an empty configuration until the Git Client detected its Git (Options, *Detect Again*) and never answers after; Options of the Git Client from the main window's plug-in menu (`7001 + index`) | the main window answers no `WM_NULL` until the page shows; it shows within about 16 s with "did not answer within 10 seconds"; (review round 3) the control's first opening names `probe458sys` and the hang run's page says the limit exactly once |
 | G5-R7-2 | a diff window open; Options open, then a fetch that asks; Options closed | no question inside Options (deferred, rule 143); once it shows, every other visible window of the Git window's thread (diff window included) is disabled; all enabled again after Cancel |
 | G5-R7-4 | a clone over SSH, its question open; close the Git window | the "An operation is running" box comes; after Yes the window stays until the cancelled clone ends, then closes; the clone's folder is removed |
-| G5-R8-1 | a clone over SSH; Cancel its question | the folder is removed and the note says so |
+| G5-R8-1 | a clone over SSH; Cancel its question; the run's window opened by the band's *Details* when the quick run made none (review round 3) | the folder is removed and the note says so |
 | G5-R8-6 | store mode, a refused stored password -> failure view with Sign In...; output shown; window 200 px taller | Close moves >= 150 px and Sign In... moves with it (within 3 px) |
 | G5-R3-8 | remote on 127.0.0.1:18461 redirecting to a 401 server on 127.0.0.2; once in Git's setup mode, once in store mode | the question warns that 127.0.0.2 is not a server of the remotes, offers no Remember box and no "The Git Client will keep it" line |
+| R1-V1-4 | Debug; `GC458_FAILASYNCFILE` (the count of failing `GcAsync` calls, written once the window shows the repository); Stage All, the band's Details, Refresh, History, close | the fault consumed; not busy; the run's view says the system's text of error 8; Refresh ends; History has rows; the window closes at once |
+| R1-N1 | Debug; `GIT_CONFIG_SYSTEM` = the hang pipe (answers until the Sign In is asked for), `GC458_LIMITMS=8000`; Sign In, then `CM_CLOSETAB` posted while its remote reads wait | the tab closed, no Sign In dialog, the window answers throughout |
+| R2-ASYNC | Debug; `GC458_FAILASYNCFILE`; the older commit selected, Reset to a commit, its form answered OK; the error band's Details | no question after the form; the Details say the system's text of error 8; the window answers, not busy (View a file / Jump To: the seam `g4/async.cpp`) |
 | G5-R3-4 | store mode; a stored password the server answers 403; background fetch every minute | exactly one request with the password over about 4.5 minutes; after a restart a new one comes |
 
 ## Not driven by this probe (person steps)

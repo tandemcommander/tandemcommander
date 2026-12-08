@@ -650,6 +650,10 @@ Command: `bash probe/g6/fixture.sh <gitclient.spl> <work>` (`sec.exe` in `<work>
 - G5 reuses `IDS_GC_WAITOP` ("Waiting for the Git operation to finish...") for the waiting box.
 - G6: none.
 - Review round 1: none (the V1-4 failures show the system's own text of the error).
+- `IDS_SI_O_NOTREAD` (1696, new, review round 3 C): "Git's setup was not read: %s" (the Passwords page
+  when a level's read did not start or failed otherwise than "no such key"; the reason is the run's
+  message). Round 3 reuses `IDS_SI_E_NOANSWER` for a detection whose `git --version` did not end in time
+  (Options' Git line, the "Git was not found" box). The `.slt` refresh is the run's (not run here).
 
 ## Translations
 
@@ -849,7 +853,8 @@ V2-4 6, V2-5 3), after 0.
   unchanged). GUI row (written here, not in `probe/ROWS.md`, which another agent was editing): **R2-ASYNC**
   setup: Debug build, `GC458_FAILASYNC=1` set in the program's environment once the Git window shows a
   repository; action: Jump To a commit, View a file of a selected commit, Reset to a commit; expected before:
-  nothing happens; after: a box / the error band with the system's text, the window goes on.
+  nothing happens; after: a box / the error band with the system's text, the window goes on. (Moved to `probe/ROWS.md`
+  and driven by `probe458.ps1` in round 3.)
 
 Met on the way, not fixed (outside this round's findings): the Sign In dialog parses its Secret config
 reads into `CSalGitScopedConfig` records (`GcSiReadConfig`, `GcSiGcmPlan`'s `all`, the helpers derived
@@ -862,3 +867,124 @@ Regression (after, final build): `g4/fixture.sh t16` (0 / 0 / 0); `g5/fixture.sh
 SUCCEEDED; saltests 648,283 checks, 0 failed; encoding guard TOTAL 0. clang-format on the touched sources
 (`salgitprogress.h` is not clang-format clean at HEAD: its hunk is written in the file's style, the file
 not re-formatted). No new UI strings.
+
+### Round 3 (GUI probe defects and leftovers)
+
+Fix agent of round 3 (the probe run's product defects A - D, the leftovers E - I). Builds into the default
+build folder (no probe was running). "Before" = HEAD `c1e425fe` plus the round's Debug seams only (no
+behaviour change; `GcJobStepRun` first extracted in HEAD's shape), "after" = the fixed tree. The RESULT lines
+are in `probe/r3/results.log` (A, D, E, G, H); the probe rows ran on the hidden desktop through
+`tools/run_on_hidden_desktop.ps1` (`probe458.ps1 -Rows ...`); every run restored the registry and the Git
+Client folder (`# the user's Git Client folder: restored, identical=yes`, `# Registry: restored;
+identical=True`, SHA-256 equal). Seams added: `GcTest458JobClass` (`gcops.cpp`), `GcTest458Detect`
+(`gcgit.cpp`), `GcTest458Chan` op `ownssh` (`gccred.cpp`), `GcTest458SignIn` op `cfgscan` (`gcsignin.cpp`),
+the fault file `GC458_FAILASYNCFILE` (`gcframe.cpp`); harnesses `probe/r3/r3.cpp`, `probe/r3/shim.cpp`,
+`g5/fixture.sh cfgscan`.
+
+- **A** (a pull's merge step ran as a network run): `GcRunJob` made every step's run with the job's class
+  (`ctx.Make(st.Args, j.Class)`), so the merge / rebase / stash pop of a pull (write steps by
+  `GcMakeRunStep`) got a network session: the cancelled sign-in question of the merge's LFS smudge ended
+  the whole job (`grfEndJob` -> `TerminateJobObject`, exit 1) mid-checkout and `index.lock` stayed. Fix:
+  the step loop's run is built by `GcJobStepRun(ctx, j.Class, st, rs)` with **the step's class**
+  (`rs.Class`, which already carries 455 P1's exception for cancellable steps); `GIT_LFS_FORCE_PROGRESS`
+  still goes by the job's class. Every other place checked (grep `Make(` / `.Class`): `GcRunJob` is the only
+  multi-step runner; the clone is one network step; the undo, the snapshot and the readers use their own
+  classes. Found with it (same defect): a merge tool's step (455 P1, a network *step*) ran as a write *run*,
+  so `GcRun` never waited for the user's Cancel (its cancel thread waits only for a non-write run) - the
+  P1 cancel did not work; now `run=network`. A one-command pull (a write step: no Cancel, D3) now refuses
+  as a write run too (an SSH question's cancel ends the asking ssh, the fetch fails, nothing local is
+  touched). Tests: `r3.exe jobclass` - before `pull-two-step ... merge:step=write,run=network`, `rebase`,
+  `stash-pop`, `lfs-checkout`, `tag` the same, `mergetool:step=network,run=write`; after every `run=` equals
+  its `step=`. Probe row G4-R8-2: before FAIL (`index.lock left=yes`, `reset -q exit 128 ... index.lock: File
+  exists`); after PASS (one question, the merge ends with Git's own exit 128 after 2.5 s, `index.lock
+  left=no`, the next `reset` / `switch` exit 0, 0 empty passwords).
+- **B** (a failed clone's outcome shown nowhere): the clone's completion sets `IDS_PW_OUT_CLONEGONE`, but a
+  clone whose *question* was cancelled fails (the run was not cancelled) with the headline "The sign-in was
+  cancelled." - `GcPwNote` returned the headline before the outcome, which it showed for cancelled runs
+  only, and the band's tooltip of a failed run was Git's message. Fix: `GcPwOutcome` (a cancelled or a
+  failed run's `OutcomeId`) is shown under a failure's headline, also before a kept stash / a "not
+  remembered" line (which keep their Warning icon: `GcPwNote` now says where the warned part starts, the
+  drawing measures the lines before it), and leads the failed band's tooltip before Git's message; the
+  cancelled band's tooltip comes from the same function (with "local changes restored" when so). The other
+  producer (`GcRunJob`'s cancel outcomes) is set only for a cancelled run; there a kept stash hid the
+  outcome - now both lines show. Probe row G5-R8-1 (amended: a quick clone makes no progress window - the
+  band's *Details* opens it): before FAIL (`outcome ''`, the window's note "The sign-in was cancelled."
+  only); after PASS ("The sign-in was cancelled. The folder ...\c81 was removed.", folder left=no).
+- **C** (Options before any Git window): `GcGitExePath` was set only by a detection, so Options opened from
+  Tandem Commander's menu first said "Git was not found" and the Passwords page's reads failed to start -
+  "Git keeps no passwords for this remote" for a system configuration with a helper. Fix: Options detects
+  Git when it opens (`GcDetectGitFromWindow(false)`: once - the cached result afterwards; on Tandem
+  Commander's main thread a worker joined without dispatching anything, rules 143 / 421; on a Git window's
+  thread `GcPumped`, 455 P7); the Passwords page says "Git's setup was not read: <reason>" (new
+  `IDS_SI_O_NOTREAD`) for a level whose read did not start or failed otherwise than "no such key", never
+  "no passwords". Probe row G5-R7-1c (amended: the control's first opening must name the helper): before
+  FAIL (`Options' Git line: Git was not found`, `the page named it at the first opening=no`); after PASS
+  (`C:\Program Files\Git\cmd\git.exe (Git 2.51.1, LFS 3.7.1)`, `first opening=yes`; the hang run's page
+  showed after 9.7 s, WM_NULL 0 of 34 meanwhile).
+- **D** (Git calls without a limit on window threads): `GcRunVersion` had no limit - Git for Windows reads the
+  system configuration even for `git --version` (measured: both `--version` and `lfs version` hang on a
+  never-answering `GIT_CONFIG_SYSTEM`), so Detect Again / the "Git was not found" box hung the window for
+  ever. Fix: `GcRunVersion` ends after 10 s (`LimitMs`), `git lfs version` runs beside `git --version`
+  (one limit's wait, not two); a detection whose `--version` timed out says "Git or its credential helper
+  did not answer within 10 seconds" (`CGcGitInfo::NoAnswer`, `IDS_SI_E_NOANSWER`) instead of "Git was not
+  found"; Detect Again and the box run it through `GcDetectGitFromWindow`. Every other Git call on a window
+  thread (grep `GcRun(` / `GcRunRaw(` callers): the identity dialog's two `config` writes and the remotes
+  dialog's read and its `remote add / rename / set-url / remove` ran directly on the Git window's thread -
+  now `GcRunPumped` (writes get no limit: a write is never ended, D3); every other call runs in a worker
+  (`GcAsync` / `GcAsyncSay`, a job step's `Prepare`, `GcPumped` / `GcRunPumped`, `GcRunWaitBox`, the
+  Passwords page's workers with their 10 s limit). Test `r3.exe detect 45000` with `GIT_CONFIG_SYSTEM` =
+  `hangpipe.ps1`'s pipe: before `hung=1 waited-ms=45000`; after `hung=0 ms=10031 state=1` (missing, said as
+  no answer); control without the pipe `ms=94..172 state=0` before and after.
+- **E** (Debug: "Detected memory leaks!" at every exit): `GcTestTokenWhere = new std::string()` at load,
+  never freed. Fix: `nullptr`, pointed at a local of `GcTest458Run` for its run only (as `GcTestDump`); the
+  scanner appends only when set. Other seams: no other static allocated at load (grep `= new`). Test
+  `r3.exe leak` (the debug heap's blocks left by `LoadLibrary` + `FreeLibrary`): before `normal=2 bytes=56`;
+  after `0`. The probe's rows ended without the leak box (G4-https-bg / G2-R7-3 / G5-R3-4 had failed on it).
+- **F** (the limit said twice): both levels of the Passwords page hang on the same system configuration and
+  each said "did not answer within 10 seconds". Fix: said once (and a "not read" reason once when both
+  levels give the same). Probe row G5-R7-1c: before `the page says the limit=yes (2 time(s))`; after `(1
+  time(s))`.
+- **G** (Git's own ssh of a shim): `GcGitOwnSsh` looked for `usr\bin\ssh.exe` only above `git.exe`; a Git
+  program outside the installation (Scoop's `shims\git.exe`; also the stale `GitPath` override
+  `C:\tc455_probe\bin\git.exe` of the maintainer's configuration) found none, and the session's ssh_config
+  aliases were silently not resolved. Fix: then the installation Git names itself (`git --exec-path`, 2 s
+  limit, no repository, once per Git program, cached) and its ssh is looked for above that folder. Test
+  `r3.exe ownssh <shim>` (`probe/r3/shim.cpp`: a `git.exe` in a scratch folder that runs the real one):
+  before `ownssh=` (empty); after `ownssh=C:\Program Files\Git\usr\bin\ssh.exe ms=47`; the real `cmd\git.exe`
+  unchanged (`ms=0`, no Git run).
+- **H** (left open by round 2: the Sign In dialog's parsed records freed unwiped): `CSalGitScopedConfig`
+  and `CSalGitCredHelper` (`salgitcred.h`) wipe their value (and the record's key) when they go - a record
+  is copied, never moved, so every copy is wiped; `SalGitParseScopedConfigZ` wipes its split copies;
+  `SalGitCredHelperKind` reads the value in place (it copied it); the Git Credential Manager plan wipes its
+  `EarlierValues` and the values a reset forgets; the Passwords page wipes its reads' output. Test
+  `g5/fixture.sh cfgscan` (an inline helper with the password in the repository's and the user's
+  configuration; the dialog's records, the helpers for the remote, the user's levels, the GCM plan): before
+  `freed-with-secret=34`; after a first cut (records and parser) 8 (`SalGitCredHelperKind`'s copy, the
+  plan's values); after `0`.
+- **I** (the rows of rounds 1 and 2): R2-ASYNC moved into `probe/ROWS.md`; R1-V1-4, R1-N1 and R2-ASYNC
+  implemented in `probe458.ps1`. The fault seam reads its count from a file (`GC458_FAILASYNCFILE`) the
+  probe writes once the window shows the repository (the running program's environment cannot be
+  changed from outside). Results (after): R1-V1-4 PASS (the fault consumed, not busy, the run's view says
+  the system's text of error 8 - Czech on this machine -, Refresh ends, History 1 row, the window closed at
+  once); R1-N1 PASS (the system configuration pipe hangs once the Sign In is asked for, `GC458_LIMITMS=8000`,
+  `CM_CLOSETAB` posted during the remote reads: tabs 1 -> 0, no Sign In dialog, WM_NULL 50 of 50);
+  R2-ASYNC PASS (Reset to a commit after the form's OK: no question, the error band's Details say the
+  system's text of error 8, the window answers and is not busy; View a file / Jump To NOT DRIVEN by the probe -
+  the same `GcAsyncSay` with a box, the seam `g4/async.cpp` mode 2 covers it). (Before: these rows are new; the round 1 / 2 fixes they show have their seams'
+  before results in rounds 1 and 2.)
+
+Probe runs of this round (all on the hidden desktop; `-MaxMinutes` below `-WaitSeconds`): before (seams
+only) G4-R8-2, G5-R8-1, G5-R7-1c - 0 PASS / 3 FAIL; after G4-R8-2, G5-R8-1, G5-R7-1c - 3 PASS; after
+R1-V1-4, R1-N1, R2-ASYNC - 3 PASS; after G2-R7-3, G4-https-bg (E: the rows the leak box had failed) - G4-https-bg PASS, G2-R7-3
+FAIL on the row's own control (it wanted debug lines of the program > 0, and with E fixed the program writes
+none: its only lines had been the leak report) - the control is now a second DBWIN test line written after
+both exits and read (the capture ran through both unloads); run again: G2-R7-3 PASS (no leak box, no "still
+alive at unload" line in A or B, the end test line read). Every run: Git Client folder restored, identical=yes; registry
+restored, identical=True (SHA-256 `A8F74D88...8071` before and after). The maintainer's real `GitPath` value
+(`C:\tc455_probe\bin\git.exe`, a 455 probe's leftover) was left as it is: the probe removes it for its runs
+and restores it with the registry - it is the maintainer's to delete.
+
+Regression (after): `g4/fixture.sh t6 t8 t13 t15` as before (t8 0 empty attempts, t13 folder-left=no, t15
+finished-clone-left=yes); `g6/fixture.sh` 0 freed copies (control 1). Build (default folder): BUILD
+SUCCEEDED; saltests 648,309 checks, 0 failed; encoding guard TOTAL 0; clang-format clean on every touched
+source. New UI string `IDS_SI_O_NOTREAD` (see *Strings*).

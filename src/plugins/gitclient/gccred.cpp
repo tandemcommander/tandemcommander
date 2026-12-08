@@ -1560,11 +1560,10 @@ static void GcRefuse(const std::shared_ptr<CGcCredSession>& s, CSalGitPromptKind
     }
 }
 
-// the folder of Git's own ssh ("<Git>\usr\bin\ssh.exe" of Git for Windows); "" when there is none
-static std::wstring GcGitOwnSsh()
+// "<folder>\usr\bin\ssh.exe" in one of the 'levels' folders above 'p' (a file's path); "" when none
+static std::wstring GcSshAbove(std::wstring p, int levels)
 {
-    std::wstring p = GcGetGitExe();
-    for (int up = 0; up < 3; up++)
+    for (int up = 0; up < levels; up++)
     {
         size_t slash = p.find_last_of(L"\\/");
         if (slash == std::wstring::npos)
@@ -1576,6 +1575,47 @@ static std::wstring GcGitOwnSsh()
             return ssh;
     }
     return std::wstring();
+}
+
+static SRWLOCK GcOwnSshLock = SRWLOCK_INIT;
+static std::wstring GcOwnSshExe, GcOwnSshFound; // (GcOwnSshLock) the last Git program asked, its ssh
+
+// the folder of Git's own ssh ("<Git>\usr\bin\ssh.exe" of Git for Windows); "" when there is none.
+// 458 review round 3 (G): a Git program outside its installation (a package manager's shim, Scoop's
+// shims\git.exe) found nothing, and the session's ssh_config aliases were never resolved: then the
+// installation Git names itself ("git --exec-path": <Git>\mingw64\libexec\git-core), asked once per
+// Git program (2 s limit)
+static std::wstring GcGitOwnSsh()
+{
+    std::wstring exe = GcGetGitExe();
+    std::wstring ssh = GcSshAbove(exe, 3);
+    if (!ssh.empty() || exe.empty())
+        return ssh;
+    AcquireSRWLockShared(&GcOwnSshLock);
+    bool known = GcOwnSshExe == exe;
+    std::wstring found = GcOwnSshFound;
+    ReleaseSRWLockShared(&GcOwnSshLock);
+    if (known)
+        return found;
+    found.clear();
+    CGcRun run;
+    run.Args = {L"--exec-path"};
+    run.WorkDir = GcSystemDir(); // (no repository)
+    run.Class = gccRead;
+    run.LimitMs = 2000;
+    CGcResult r = GcRun(run);
+    if (r.Ok())
+    {
+        std::wstring core = GcW(SalGitTrimEol(r.Out));
+        std::replace(core.begin(), core.end(), L'/', L'\\');
+        if (core.size() >= 3 && core[1] == L':' && core[2] == L'\\')
+            found = GcSshAbove(core + L"\\-", 4); // (git-core, libexec, mingw64, the installation)
+    }
+    AcquireSRWLockExclusive(&GcOwnSshLock);
+    GcOwnSshExe = exe;
+    GcOwnSshFound = found;
+    ReleaseSRWLockExclusive(&GcOwnSshLock);
+    return found;
 }
 
 // "<ssh> -G [-p <port>] -- <name>" with a time limit; FALSE when it did not end in time or failed
@@ -2778,6 +2818,13 @@ extern "C" __declspec(dllexport) int GcTest458Chan(const wchar_t* op, const wcha
     {
         GcSetGitExe(a);
         rep = "git=" + GcU8(a);
+    }
+    else if (o == L"ownssh") // 458 review round 3 (G): Git's own ssh for the Git program 'a' (a shim too)
+    {
+        GcSetGitExe(a);
+        DWORD t0 = GetTickCount();
+        std::wstring ssh = GcGitOwnSsh();
+        rep = "git=" + GcU8(a) + " ownssh=" + GcU8(ssh) + " ms=" + std::to_string(GetTickCount() - t0);
     }
     else if (o == L"allowed")
     {

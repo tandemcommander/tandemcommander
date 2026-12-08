@@ -1,0 +1,42 @@
+# review round 3 - before: HEAD c1e425fe + the round's Debug seams (GcTest458JobClass, GcTest458Detect,
+# GcTest458Chan "ownssh", GcTest458SignIn "cfgscan"; GcJobStepRun extracted in HEAD's shape: the job's class)
+# A
+RESULT jobclass pull-two-step fetch:step=network,run=network,lfsprogress=1 merge:step=write,run=network,lfsprogress=1
+RESULT jobclass pull-rebase fetch:step=network,run=network,lfsprogress=1 rebase:step=write,run=network,lfsprogress=1
+RESULT jobclass pull-stash stash-push:step=write,run=network,lfsprogress=1 fetch:step=network,run=network,lfsprogress=1 merge:step=write,run=network,lfsprogress=1 stash-pop:step=write,run=network,lfsprogress=1
+RESULT jobclass pull-one pull---progress:step=write,run=network,lfsprogress=1
+RESULT jobclass lfs-pull lfs-fetch:step=network,run=network,lfsprogress=1 lfs-checkout:step=write,run=network,lfsprogress=1
+RESULT jobclass tag-push tag---end-of-options:step=write,run=network,lfsprogress=1 push-origin:step=network,run=network,lfsprogress=1
+RESULT jobclass mergetool mergetool---no-prompt:step=network,run=write,lfsprogress=1
+RESULT jobclass commit commit--F:step=write,run=write,lfsprogress=1
+# E
+RESULT leak: blocks-left normal=2 client=0 bytes=56 (the Debug program's exit reports 'Detected memory leaks!')
+# G
+RESULT git=C:\Program Files\Git\cmd\git.exe ownssh=C:\Program Files\Git\usr\bin\ssh.exe ms=0
+RESULT git=...\impl\R3\shim\git.exe ownssh= ms=0
+# D (GIT_CONFIG_SYSTEM = //./pipe/r3det, hangpipe.ps1; then without it)
+RESULT detect: hung=1 waited-ms=45000
+RESULT detect: hung=0 ms=172 state=0 path=C:\Program Files\Git\mingw64\bin\git.exe version=2.51.1.windows.1 lfs=3.7.1
+# H (g5/fixture.sh cfgscan)
+RESULT cfgscan: records=2 helpers=2 user-records=1 freed-with-secret=34
+
+# after (the fixed tree)
+# A
+RESULT jobclass pull-two-step fetch:step=network,run=network,lfsprogress=1 merge:step=write,run=write,lfsprogress=1
+RESULT jobclass pull-rebase fetch:step=network,run=network,lfsprogress=1 rebase:step=write,run=write,lfsprogress=1
+RESULT jobclass pull-stash stash-push:step=write,run=write,lfsprogress=1 fetch:step=network,run=network,lfsprogress=1 merge:step=write,run=write,lfsprogress=1 stash-pop:step=write,run=write,lfsprogress=1
+RESULT jobclass pull-one pull---progress:step=write,run=write,lfsprogress=1
+RESULT jobclass lfs-pull lfs-fetch:step=network,run=network,lfsprogress=1 lfs-checkout:step=write,run=write,lfsprogress=1
+RESULT jobclass tag-push tag---end-of-options:step=write,run=write,lfsprogress=1 push-origin:step=network,run=network,lfsprogress=1
+RESULT jobclass mergetool mergetool---no-prompt:step=network,run=network,lfsprogress=1
+RESULT jobclass commit commit--F:step=write,run=write,lfsprogress=1
+# E
+RESULT leak: blocks-left normal=0 client=0 bytes=0 (none)
+# G
+RESULT git=C:\Program Files\Git\cmd\git.exe ownssh=C:\Program Files\Git\usr\bin\ssh.exe ms=0
+RESULT git=...\impl\R3\shim\git.exe ownssh=C:\Program Files\Git\usr\bin\ssh.exe ms=47
+# D
+RESULT detect: hung=0 ms=10031 state=1 path=C:\Program Files\Git\mingw64\bin\git.exe version= lfs=
+RESULT detect: hung=0 ms=94 state=0 path=C:\Program Files\Git\mingw64\bin\git.exe version=2.51.1.windows.1 lfs=3.7.1
+# H
+RESULT cfgscan: records=2 helpers=2 user-records=1 freed-with-secret=0

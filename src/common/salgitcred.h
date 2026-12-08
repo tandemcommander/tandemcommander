@@ -909,6 +909,14 @@ struct CSalGitScopedConfig
 {
     std::string Scope, Origin, Key, Value;
     bool NoValue = false; // a key written without '=' (a boolean's true - 458, R4-6)
+    // 458 review round 3 (H): a credential key's value may be an inline helper that holds a password
+    // ("!f() { echo password=...; }; f"), a key may hold a token in an address: wiped when the record
+    // goes (every copy - a record is copied, never moved)
+    ~CSalGitScopedConfig()
+    {
+        SalGitWipe(Value);
+        SalGitWipe(Key);
+    }
 };
 
 inline std::vector<CSalGitScopedConfig> SalGitParseScopedConfigZ(const std::string& out)
@@ -931,6 +939,8 @@ inline std::vector<CSalGitScopedConfig> SalGitParseScopedConfigZ(const std::stri
         e.NoValue = nl == std::string::npos;
         r.push_back(e);
     }
+    for (std::string& x : f)
+        SalGitWipe(x); // (458 review round 3, H: the split copies of the output)
     return r;
 }
 
@@ -1022,6 +1032,8 @@ struct CSalGitCredHelper
     std::string File;   // store: the file ("" = ~/.git-credentials)
     bool CanAsk() const { return Kind == gchManager; }
     bool IsLocal() const { return Kind == gchWincred || Kind == gchStore || Kind == gchCache || Kind == gchTandem; }
+    // 458 review round 3 (H): an inline helper's text may hold a password (CSalGitScopedConfig)
+    ~CSalGitCredHelper() { SalGitWipe(Value); }
 };
 
 // the first word of a helper value, unquoted ('...' or "...")
@@ -1055,7 +1067,7 @@ inline CSalGitHelperKind SalGitCredHelperKind(const std::string& value, std::str
 {
     if (!ownValue.empty() && value == ownValue)
         return gchTandem;
-    std::string v = value;
+    const std::string& v = value; // (458 review round 3, H: no copy - an inline helper may hold a password)
     if (!v.empty() && v[0] == '!')
         return gchOther;
     size_t end = 0;

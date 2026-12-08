@@ -1088,13 +1088,19 @@ function Row-G2-R7-3 {
         if (-not $endedB) { Kill-Tree $pidB }
         Start-Sleep -Milliseconds 500
         $uB = & $unload $pidB
+        # (the capture's control at the end: the program writes no debug line of its own once nothing leaks -
+        # review round 3, E -, so "lines of the program > 0" is no control; a second test line written after
+        # both exits must be read, as the first was before them: the capture ran through both unloads)
+        $tag2 = 'tc458 dbwin end-test ' + [Guid]::NewGuid().ToString('N')
+        [Win458]::OutputDebugStringW($tag2)
+        $capEnd = Wait-Until { @([Dbg458]::Read() | Where-Object { $_ -like "*$tag2*" }).Count -gt 0 } 3
 
         $made = $a.InMenu -and $a.Asked -and $a.Shown -eq 0 -and $b_.InMenu -and $b_.Asked -and $b_.Shown -eq 0
-        $ok = $made -and $closedA -and $endedA -and $endedB -and $uA.Alive -eq 0 -and $uB.Alive -eq 0 -and $uA.All -gt 0 -and $uB.All -gt 0
+        $ok = $made -and $closedA -and $endedA -and $endedB -and $uA.Alive -eq 0 -and $uB.Alive -eq 0 -and $capEnd
         $verdict = V $ok
         if (-not ($a.InMenu -and $b_.InMenu) -and $uA.Alive -eq 0 -and $uB.Alive -eq 0) { $verdict = 'NOT DRIVEN' } # (the menu's loop never ran: the row's condition was not made)
         Emit 'G2-R7-3' $verdict (("A (taskbar close in the menu): menu open={0}, the server asked={1}, questions shown inside the menu {2}; a posted SC_CLOSE brought boxes {3}; WM_CLOSE inside the menu (menu still open={4}): {5}; after the menu ended: boxes {6}, questions cancelled {7}; the Git window closed={8} ({9}); the program ended={10}; debug lines {11}, 'still alive at unload' {12}" -f (B $a.InMenu), (B $a.Asked), $a.Shown, $scBoxes, (B $menuA), $(if ($boxesA.Count) { $boxesA -join ' || ' } else { 'none' }), $(if ($script:R73Box.Count) { $script:R73Box -join ' || ' } else { 'none' }), $script:R73Q, (B $closedA), $stateA, (B $endedA), $uA.All, $uA.Alive) +
-            (" || B (exit in the menu, question queued): menu open={0}, the server asked={1}, questions shown {2}; boxes: {3}; the program ended={4} ({5}); debug lines {6}, 'still alive at unload' {7}" -f (B $b_.InMenu), (B $b_.Asked), $b_.Shown, $(if ($script:R73BoxB.Count) { $script:R73BoxB -join ' || ' } else { 'none' }), (B $endedB), $stateB, $uB.All, $uB.Alive) + (" || the Debug heap's leak box at the exit: A={0}, B={1}; leak report lines A: {2} || B: {3}" -f (B $script:HeapBox.ContainsKey($pidA)), (B $script:HeapBox.ContainsKey($pidB)), $uA.Leak, $uB.Leak))
+            (" || B (exit in the menu, question queued): menu open={0}, the server asked={1}, questions shown {2}; boxes: {3}; the program ended={4} ({5}); debug lines {6}, 'still alive at unload' {7}" -f (B $b_.InMenu), (B $b_.Asked), $b_.Shown, $(if ($script:R73BoxB.Count) { $script:R73BoxB -join ' || ' } else { 'none' }), (B $endedB), $stateB, $uB.All, $uB.Alive) + (" || the Debug heap's leak box at the exit: A={0}, B={1}; leak report lines A: {2} || B: {3}; the capture's test line after both exits read={4}" -f (B $script:HeapBox.ContainsKey($pidA)), (B $script:HeapBox.ContainsKey($pidB)), $uA.Leak, $uB.Leak, (B $capEnd)))
     }
     finally { [Dbg458]::Stop() }
 }
@@ -1443,8 +1449,11 @@ function Row-G5-R7-1c {
     $txt = ''; $title = ''
     if ($w -ne [IntPtr]::Zero) { Start-Sleep -Milliseconds 800; [void](Show-PasswordsPage $w); $title = [Drv098f]::Txt($w); $txt = AllTextL $w; Press $w 2 }
     [void](Close-Program ([pscustomobject]@{ Id = $id; Frame = [IntPtr]::Zero }))
-    $ok = $w -ne [IntPtr]::Zero -and ($at + 500) -le 16000 -and $answeredBefore -eq 0 -and $txt -like '*did not answer within 10 seconds*'
-    Emit 'G5-R7-1c' (V $ok) ($control + "; plug-in index {0}; the window '{1}' after {2} ms (+500); WM_NULL to the main window answered {3} of {4} before it showed; the page says the limit={5}; the program's processes before the command: {6}; when the window showed: {7}; the pipe when it showed: {8}, at the end: {9}; page text: {10}" -f $idx, $title, $at, $answeredBefore, $pingsBefore, (B ($txt -like '*did not answer within 10 seconds*')), ($before -join ', '), ($during -join ', '), $pipeAt, (Read-Shared "$FxRoot\pipe_tc458sys.txt"), (Tail $txt 1800))
+    # review round 3: (C) the first opening - no Git window, no Detect Again before - names the system's
+    # helper (the page detects Git itself); (F) the limit is said once although both levels hang
+    $limitSaid = ([regex]::Matches($txt, 'did not answer within 10 seconds')).Count
+    $ok = $w -ne [IntPtr]::Zero -and ($at + 500) -le 16000 -and $answeredBefore -eq 0 -and $limitSaid -eq 1 -and $script:CtlFirst
+    Emit 'G5-R7-1c' (V $ok) ($control + "; plug-in index {0}; the window '{1}' after {2} ms (+500); WM_NULL to the main window answered {3} of {4} before it showed; the page says the limit={5} ($limitSaid time(s)); the program's processes before the command: {6}; when the window showed: {7}; the pipe when it showed: {8}, at the end: {9}; page text: {10}" -f $idx, $title, $at, $answeredBefore, $pingsBefore, (B ($txt -like '*did not answer within 10 seconds*')), ($before -join ', '), ($during -join ', '), $pipeAt, (Read-Shared "$FxRoot\pipe_tc458sys.txt"), (Tail $txt 1800))
 }
 
 function Row-G5-R7-2 {
@@ -1543,6 +1552,8 @@ function Row-G5-R8-1 {
         if ($pw -ne [IntPtr]::Zero) { $n = PwText $pw $PwId.Note; if ($n -like '*was removed*') { $script:Out81 = $n } }
     }
     [void](Wait-Until { foreach ($h in @(SignInWins $p.Id)) { Post-Cmd $h 2 }; & $track; $script:Out81 -ne '' -or -not (Busy $p.Frame) } 25 50)
+    # (review round 3: a quick run never makes its window - the band's Details opens it, as a user does)
+    if ($script:Out81 -eq '' -and (PwHwnd $p.Frame) -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 500; Post-Cmd $p.Frame (Cid 'CM_B_DETAILS'); [void]$script:Seen81.Add('the band''s Details') }
     [void](Wait-Until { & $track; $script:Out81 -ne '' } 5 50)
     $shot = Snap $p.Frame 'g5_r8_1_end'
     Start-Sleep -Milliseconds 800
@@ -1633,11 +1644,117 @@ function Row-G5-R3-4 {
     Emit 'G5-R3-4' (V $ok) ("refused requests with the stored password: after the first background fetch {0}, about 2.7 minutes later {1} (background fetch every minute); after a restart {2} (the pause ended={3}); questions shown {4}; store: {5}" -f $c1, $c2, $c3, (B $again), $asked, (Store-Desc))
 }
 
+# review round 3: the rows of review rounds 1 and 2 (ROWS.md R1-V1-4, R1-N1, R2-ASYNC)
+# (the Debug seam GC458_FAILASYNCFILE: the count in that file of GcAsync calls whose worker cannot be made)
+function Set-FailAsync([string]$File, [int]$N) { [IO.File]::WriteAllText($File, "$N", [Text.Encoding]::ASCII) }
+function Get-FailAsync([string]$File) { if (Test-Path -LiteralPath $File) { return ([IO.File]::ReadAllText($File)).Trim() }; return '<none>' }
+# the texts of the windows of the program that are not its main or Git window (boxes, forms)
+function Box-Texts([int]$Id, $Known) { return @(Get-Tops $Id | Where-Object { $Known -notcontains $_ -and [Drv098f]::IsWindowVisible($_) -and @($MainClass, $GitFrameClass) -notcontains [Drv098f]::Cls($_) }) }
+
+function Row-R1-V1-4 {
+    $d = New-PlainRepo 'rv14' @{}
+    WriteF "$d\new1.txt" "new`n"
+    $ff = "$FxRoot\failasync_v14.txt"
+    $env:GC458_FAILASYNCFILE = $ff
+    try { $p = Open-Program $d @{} } finally { Set-PrivEnv; $env:GC458_FAILASYNCFILE = $null }
+    $sysText = (New-Object ComponentModel.Win32Exception 8).Message
+    Set-FailAsync $ff 1
+    Post-Cmd $p.Frame (Cid 'CM_STAGEALL')
+    $notBusy = Wait-Until { -not (Busy $p.Frame) } 5
+    Start-Sleep -Milliseconds 600
+    $left = Get-FailAsync $ff
+    # what the window says: the run's view (the band's Details)
+    $known = Get-Tops $p.Id
+    Post-Cmd $p.Frame (Cid 'CM_B_DETAILS'); Start-Sleep -Milliseconds 1200
+    $pw = PwHwnd $p.Frame
+    $said = if ($pw -ne [IntPtr]::Zero) { AllTextL $pw } else { '' }
+    foreach ($h in @(Box-Texts $p.Id $known)) { $said += ' || ' + (AllTextL $h) }
+    Close-Failure $p.Frame
+    foreach ($h in @(Box-Texts $p.Id $known)) { Press $h 2 }
+    # Refresh and History work again (no fault armed)
+    Post-Cmd $p.Frame (Cid 'CM_REFRESH'); $refreshed = Wait-Until { -not (Busy $p.Frame) } 10
+    Post-Cmd $p.Frame (Cid 'CM_HISTORY'); Start-Sleep -Milliseconds 800
+    $rows = [Tc449]::Prop($p.Frame, 'TcGit.HistoryRows')
+    # the window closes at once (no "operation is running" wait)
+    $known = Get-Tops $p.Id
+    [void][Drv098f]::PostMessageW($p.Frame, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+    $closed = Wait-Until { -not [Drv098f]::IsWindow($p.Frame) } 5
+    $boxes = @(Box-Texts $p.Id $known | ForEach-Object { AllText $_ })
+    [void](Close-Program $p)
+    $ok = $left -eq '0' -and $notBusy -and $said -like ('*' + $sysText + '*') -and $refreshed -and $rows -gt 0 -and $closed
+    Emit 'R1-V1-4' (V $ok) ("fault left={0}; not busy after the failed Stage All={1}; the system's text '{2}' said={3} (window: {4}); Refresh ended={5}; history rows {6}; the window closed at once={7}; boxes at the close: {8}" -f $left, (B $notBusy), $sysText, (B ($said -like ('*' + $sysText + '*'))), (Tail $said 700), (B $refreshed), $rows, (B $closed), ($boxes -join ' || '))
+}
+
+function Row-R2-ASYNC {
+    $d = New-PlainRepo 'rasync' @{}
+    WriteF "$d\b.txt" "b`n"; [void](G $d @('add', 'b.txt')); [void](G $d @('commit', '-q', '-m', 'second'))
+    $ff = "$FxRoot\failasync_r2.txt"
+    $env:GC458_FAILASYNCFILE = $ff
+    try { $p = Open-Program $d @{} } finally { Set-PrivEnv; $env:GC458_FAILASYNCFILE = $null }
+    $sysText = (New-Object ComponentModel.Win32Exception 8).Message
+    # Reset to a commit: the older commit selected (its changed files load first), the reset's form answered
+    [void](Select-Row $p.Frame 'IDW_HISTORY' 1); Idle $p.Frame 5
+    $known = Get-Tops $p.Id
+    Set-FailAsync $ff 1
+    Post-Cmd $p.Frame (Cid 'CM_RESETTO')
+    $form = Wait-NewWin $p.Id $known 5
+    $formText = if ($form -ne [IntPtr]::Zero) { AllText $form } else { '<no reset form>' }
+    if ($form -ne [IntPtr]::Zero) { Press $form 1 }
+    Start-Sleep -Milliseconds 1500
+    $left = Get-FailAsync $ff
+    $after = @(Box-Texts $p.Id $known | ForEach-Object { AllTextL $_ })
+    foreach ($h in @(Box-Texts $p.Id $known)) { Press $h 2 }
+    # the error band's Details (ErrorShown: a form with the error's text)
+    $known2 = Get-Tops $p.Id
+    Post-Cmd $p.Frame (Cid 'CM_B_DETAILS')
+    $det = Wait-NewWin $p.Id $known2 5
+    $detText = if ($det -ne [IntPtr]::Zero) { AllTextL $det } else { '<no Details window>' }
+    if ($det -ne [IntPtr]::Zero) { Press $det 2; Press $det 1 }
+    $alive = [Win458]::Ping($p.Frame, 2000) -and -not (Busy $p.Frame)
+    [void](Close-Program $p)
+    $ok = $left -eq '0' -and $after.Count -eq 0 -and $detText -like ('*' + $sysText + '*') -and $alive
+    Emit 'R2-ASYNC' (V $ok) ("Reset to a commit (form: {0}): fault left={1}; a question or box after the form: {2}; the error band's Details: {3}; the window answers and is not busy={4}. (View a file of a commit and Jump To are not driven: the same GcAsyncSay with ShowInfo - the seam g4/async.cpp mode 2 covers it)" -f (Tail $formText 200), $left, $(if ($after.Count) { $after -join ' || ' } else { 'none' }), (Tail $detText 500), (B $alive))
+}
+
+function Row-R1-N1 {
+    # every Git run of the program reads a system configuration that answers (an empty one) until the
+    # Sign In dialog is asked for, then never answers: the dialog's remote reads wait (pumped, Debug limit
+    # GC458_LIMITMS 8 s) while the tab is closed by a posted command
+    $answer = "$FxRoot\pipe_answer_n1.flag"; WriteF $answer 'x'
+    [void](Start-HangPipe 'tc458n1' $answer)
+    $d = New-PlainRepo 'rn1' @{ origin = "http://probeuser@127.0.0.1:$PortNone/x.git" }
+    $env:GIT_CONFIG_NOSYSTEM = $null; $env:GIT_CONFIG_SYSTEM = '//./pipe/tc458n1'; $env:GC458_LIMITMS = '8000'
+    try { $p = Open-Program $d @{ CredentialMode = 0 } } finally { Set-PrivEnv; $env:GC458_LIMITMS = $null }
+    $tabs0 = [Tc449]::Prop($p.Frame, 'TcGit.Tabs')
+    Remove-Item -LiteralPath $answer -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 300
+    $known = Get-Tops $p.Id
+    Post-Cmd $p.Frame (Cid 'CM_SIGNIN')
+    Start-Sleep -Milliseconds 1500
+    Post-Cmd $p.Frame (Cid 'CM_CLOSETAB')
+    $sw = [Diagnostics.Stopwatch]::StartNew(); $pings = 0; $answered = 0; $si = [IntPtr]::Zero
+    while ($sw.Elapsed.TotalSeconds -lt 25 -and (Left) -gt 0) {
+        $pings++; if ([Win458]::Ping($p.Frame, 1000)) { $answered++ }
+        foreach ($h in @(Get-Tops $p.Id)) { if ($known -notcontains $h -and [Drv098f]::Txt($h) -like 'Sign In - *') { $si = $h } }
+        if ($si -ne [IntPtr]::Zero) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    $tabs1 = [Tc449]::Prop($p.Frame, 'TcGit.Tabs')
+    $alive = [Drv098f]::IsWindow($p.Frame) -and [Win458]::Ping($p.Frame, 2000)
+    $others = @(Box-Texts $p.Id $known | ForEach-Object { AllText $_ })
+    if ($si -ne [IntPtr]::Zero) { Press $si 1 }
+    foreach ($h in @(Box-Texts $p.Id $known)) { Press $h 2 }
+    [void](Close-Program $p)
+    $ok = $si -eq [IntPtr]::Zero -and $tabs1 -lt $tabs0 -and $alive -and $answered -ge $pings - 1
+    Emit 'R1-N1' (V $ok) ("tabs {0} -> {1}; a Sign In dialog opened={2}; the window answered {3} of {4} pings meanwhile and after={5}; other windows: {6}; the pipe: {7}" -f $tabs0, $tabs1, (B ($si -ne [IntPtr]::Zero)), $answered, $pings, (B $alive), $(if ($others.Count) { $others -join ' || ' } else { 'none' }), (Read-Shared "$FxRoot\pipe_tc458n1.txt"))
+}
+
 # ======================================================================================================
 # main
 # ======================================================================================================
 $Order = @('G1-R3-1', 'G1-R3-2', 'G1-R4-10', 'G1-R5-5', 'G4-R8-2', 'G4-R5-1', 'G4-R5-2', 'G4-R5-5', 'G4-R5-6', 'G4-https-bg', 'G2-R5-4', 'G2-R1-2', 'G2-R7-3',
-    'G3-R2-5a', 'G3-R2-5b', 'G3-R2-6a', 'G3-R2-6b', 'G3-R3-7', 'G3-R2-2', 'G5-R7-1a', 'G5-R7-1b', 'G5-R7-1c', 'G5-R7-2', 'G5-R7-4', 'G5-R8-1', 'G5-R8-6', 'G5-R3-8', 'G5-R3-4')
+    'G3-R2-5a', 'G3-R2-5b', 'G3-R2-6a', 'G3-R2-6b', 'G3-R3-7', 'G3-R2-2', 'G5-R7-1a', 'G5-R7-1b', 'G5-R7-1c', 'G5-R7-2', 'G5-R7-4', 'G5-R8-1', 'G5-R8-6', 'G5-R3-8', 'G5-R3-4',
+    'R1-V1-4', 'R1-N1', 'R2-ASYNC')
 foreach ($r in $WantRows) { if ($Order -notcontains $r) { Write-Output "REFUSED: unknown row id '$r' (known: $($Order -join ', '))"; exit 98 } }
 $Run = if ($WantRows.Count) { @($Order | Where-Object { $WantRows -contains $_ }) } else { $Order }
 if ($ProbeLog) { [IO.File]::WriteAllText($ProbeLog, '', $Enc) }
