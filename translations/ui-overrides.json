@@ -1218,6 +1218,7 @@
       "451 (review round 5): the step 'Delete %s on %s' in the step titles' form (not an order); hu without a case ending on the placeholder, as 'Push %s to %s'."
     ],
     "czech": {
+      "IDS_PW_OUT_TOOLSTOPPED": "Nástroj pro slučování byl zastaven. Soubory jsou stále v konfliktu.",
       "IDS_M_UNDO_NAMED": "&Zpět: %s\\tCtrl+Z",
       "IDS_D_FILES": "{!}%d soubor{1:ů|0||1|y|4|ů}",
       "IDS_L_FILESCOUNT": "{!}%d soubor{1:ů|0||1|y|4|ů}",
@@ -1991,6 +1992,9 @@
       "IDS_SI_O_STARTNEW_ASK": "Het onleesbare bestand opzij zetten (het wordt hernoemd, niet verwijderd) en een nieuwe opslag starten?"
     },
     "hungarian": {
+      "IDS_PW_OUT_TOOLSTOPPED": "Az egyesítési eszköz le lett állítva. A fájlok továbbra is ütköznek.",
+      "IDS_SI_E_NOASKPASS": "A Git nem indult el: a Git beállításaiban kiválasztott ssh parancs (core.sshCommand, GIT_SSH vagy GIT_SSH_COMMAND) jelszót kérhet, de a Git-kliens bejelentkező programja, a tcgitaskpass.exe hiányzik a bővítmény mellől – az ssh üres jelszavakat küldene a szervernek. Telepítse újra a Tandem Commander programot.",
+      "IDS_SI_E_NOCHANNEL": "A Git nem indult el: a Git beállításaiban kiválasztott ssh parancs (core.sshCommand, GIT_SSH vagy GIT_SSH_COMMAND) jelszót kérhet, és a Git-kliens nem tudta megnyitni a bejelentkezési csatornát – az ssh üres jelszavakat küldene a szervernek. Próbálja meg újra.",
       "IDS_SI_E_NOANSWER": "A Git vagy a hitelesítési segédprogramja %d másodpercen belül nem válaszolt, ezért le lett állítva.",
       "IDS_SI_BADURL": "Ennek a távoli tárolónak a címe sortörést vagy más vezérlőkaraktert tartalmaz. A Git nem jelentkezik be ilyen címre.",
       "IDS_SI_NOTREMEMBERED": "Nincs megjegyezve: %s",
@@ -2223,6 +2227,7 @@
       "IDS_G_IDENTITY_BTN": "&Identitás..."
     },
     "romanian": {
+      "IDS_SI_E_NOCHANNEL": "Git nu a fost pornit: comanda ssh aleasă în configurarea Git (core.sshCommand, GIT_SSH sau GIT_SSH_COMMAND) ar putea solicita o parolă, iar clientul Git nu a putut deschide canalul de conectare — ssh ar trimite parole goale către server. Încercați din nou.",
       "IDS_SI_O_NOTREAD": "Configurarea Git nu a fost citită: %s",
       "IDS_SI_E_NOANSWER": "Git sau ajutorul său pentru acreditări nu a răspuns în %d secunde și a fost oprit.",
       "IDS_SI_BADURL": "Adresa acestui depozit la distanță conține un caracter de sfârșit de linie sau un alt caracter de control. Git nu se autentifică la o astfel de adresă.",
@@ -2826,7 +2831,8 @@
     ],
     "_feature_458": [
       "458: the new sign-in texts use the module's words: 'credential helper' as in IDS 97 (sk prihlasovacie udaje, de Anmeldehelfer, fr assistant d'authentification, ro ajutor pentru acreditari, hu hitelesitesi segedprogram), 'this remote' as a remote repository (de Remote-Repository, fr depot distant, ro depozit la distanta, hu tavoli tarolo, nl externe repository); sk 'sa neodpovedal' was ungrammatical; hu 'Nem emlekszik' (does not recall) is 'Nincs megjegyezve' (not remembered), as 1767 'nem jegyzi meg'; nl 'kan zich niet aanmelden' (cannot) is 'meldt zich niet aan' (does not).",
-      "458 (review round 3): IDS_SI_O_NOTREAD names Git's setup as 1713 'Git's setup:' does (de Einrichtung von Git, nl de configuratie van Git, sk Nastavenie Git, ro Configurarea Git)."
+      "458 (review round 3): IDS_SI_O_NOTREAD names Git's setup as 1713 'Git's setup:' does (de Einrichtung von Git, nl de configuratie van Git, sk Nastavenie Git, ro Configurarea Git).",
+      "458 (review round 4): the merge tool as 2020 names it (cs nastroj pro slucovani); hu Git-kliens as 1767 and a tool that was stopped, not one that stopped; ro formal imperative (Incercati, as 457 pinned)."
     ]
   }
 }

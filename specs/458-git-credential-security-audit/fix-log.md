@@ -682,6 +682,12 @@ Command: `bash probe/g6/fixture.sh <gitclient.spl> <work>` (`sec.exe` in `<work>
   language, DeepL 320 characters, 0 validation failures; 4 pins (de, nl, sk, ro) name Git's setup as 1713
   'Git's setup:' does; `slt --verify` byte-exact; `build.cmd full` BUILD SUCCEEDED; saltests 648,309 / 0.
 
+- Review round 4: `IDS_SI_E_NOASKPASS` (1697), `IDS_SI_E_NOCHANNEL` (1698), `IDS_PW_OUT_TOOLSTOPPED` (1835):
+  dry run 3 gaps / ~595 chars per language; the first merge stopped at the budget before sk / es (`budget cap`),
+  run again for them (DeepL 3,600 + 1,200 characters), 0 validation failures; 5 pins (cs and hu merge tool as
+  2020, hu Git-kliens as 1767, ro formal imperative); `slt --verify` byte-exact; `build.cmd full` BUILD
+  SUCCEEDED; saltests 648,371 / 0; encoding TOTAL 0.
+
 ## Review
 
 ### Round 1
