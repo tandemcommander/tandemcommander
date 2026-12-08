@@ -2280,3 +2280,12 @@ are left undone (below). A first draft of MUST 2 / MUST 3, not tested, was disca
   checks, 0 failed (round 16: 657,487); encoding guard TOTAL 0; clang-format clean on `salgitparse.h`,
   `salgitcred.h`, `git458_tests.inc`, `gcprocess.cpp`, `gcprocess.h`, `gcops.cpp`, `probe/r17/h17.cpp`;
   `salgitprogress.h` as at HEAD. No new or changed string ids.
+
+- **Probe notes (coordinator, after review rounds 15 and 16)**:
+  - **Round 15:** the full GUI probe after round 15 ended 32 pass / 0 fail / 1 owed to a person (ea2cec8e).
+  - **Round 16, first start:** the full probe was refused at its start (`REFUSED: tandemcommander.exe already runs`), because the installed program ran in the user's session. That program shares the registry key. The result file was restored, the probe waited until the program was closed, and then the run passed: 32 / 0 / 1 (863b8e0c).
+  - **Registry hash:** it differs from the earlier runs (A8F74D88... -> 2A7D267B...). The installed program wrote its settings when it closed. Before and after the run the hash is identical.
+- **The maintainer (2026-12-08, after review round 16)**: findings of severity 1, 2 or 3 are no longer fixed in this run; they go to the backlog's Inbox. Round 17 therefore fixed only review 16's MUST 1 (severity 5). Review 16's MUST 2 (3), MUST 3 (3) and NOTE (2) became Inbox items (7cf6ff4c):
+  - `git-client-log-shows-a-configured-command-when-its-last-line`
+  - `git-client-log-ends-a-quoted-command-early-at-a-quote-or-end`
+  - `git-client-log-keeps-a-command-line-that-looks-like-a-git`
