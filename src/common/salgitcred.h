@@ -97,6 +97,9 @@ struct CSalGitCredUrl
 // "scheme://[user[:password]@]host[:port][/path]"; the password is dropped
 // (security round 2, S2-1: a URL with a C0 control character or DEL is no URL - a line break in a
 // remote's URL would put a second "host=" into a request to Git's helpers)
+// Git's own reading (credential_from_url): the host ends at the first '/', '?' or '#', and the user
+// part at the first '@' before it - "https://evil.example?@github.com/x" is evil.example (security
+// round 3, note: the last '@' named github.com)
 inline CSalGitCredUrl SalGitParseCredUrl(const std::string& url)
 {
     CSalGitCredUrl u;
@@ -108,11 +111,11 @@ inline CSalGitCredUrl SalGitParseCredUrl(const std::string& url)
         return u;
     u.Scheme = SalGitLower(url.substr(0, s));
     size_t hs = s + 3;
-    size_t slash = url.find('/', hs);
+    size_t slash = url.find_first_of("/?#", hs);
     std::string auth = url.substr(hs, slash == std::string::npos ? std::string::npos : slash - hs);
-    if (slash != std::string::npos)
+    if (slash != std::string::npos && url[slash] == '/')
         u.Path = url.substr(slash + 1);
-    size_t at = auth.rfind('@');
+    size_t at = auth.find('@');
     if (at != std::string::npos)
     {
         std::string ui = auth.substr(0, at);
@@ -365,6 +368,7 @@ enum CSalGitPromptKind
 struct CSalGitPrompt
 {
     CSalGitPromptKind Kind = gapOther;
+    std::string Quoted;  // username / password: the text between the quotes, as Git wrote it
     std::string Url;     // username / password: the URL without user ("scheme://host[:port][/path]")
     std::string Host;    // with a port that is not the default; SSH: the host
     std::string User;    // password: the user in the URL; SSH password: the user
@@ -383,6 +387,7 @@ inline CSalGitPrompt SalGitParsePrompt(const std::string& prompt)
         if (u.Ok && e != std::string::npos)
         {
             r.Kind = user ? gapUsername : gapPassword;
+            r.Quoted = prompt.substr(14, e - 14);
             r.Host = SalGitCredHostOf(u);
             r.User = u.User;
             r.Url = u.Scheme + "://" + r.Host + (u.Path.empty() ? "" : "/" + u.Path);
@@ -953,7 +958,11 @@ struct CSalGitCredRecord
 inline std::string SalGitCredEscape(const std::string& s)
 {
     std::string r;
-    r.reserve(s.size() + 16); // (one buffer: a secret is never copied by a growing string, S2-6)
+    size_t n = s.size();
+    for (char c : s)
+        if (c == '%' || c == '\r' || c == '\n' || c == '\0')
+            n += 2;
+    r.reserve(n); // (one buffer of the exact size: a secret is never copied by a growing string, S2-6, R3 note)
     for (char c : s)
     {
         if (c == '%')
@@ -1057,6 +1066,31 @@ inline void SalGitCredWipeRecord(CSalGitCredRecord& r)
     r.Extra.clear();
 }
 
+// appends an element; when the vector must grow, the elements are copied into the new storage and
+// the old ones wiped before it is freed - a short secret lives inside the string object, and a move
+// would leave its bytes in the freed block (security round 3, R3-4)
+template <class T, class Wipe>
+inline void SalGitPushWiped(std::vector<T>& v, const T& x, Wipe wipe)
+{
+    if (v.size() == v.capacity())
+    {
+        std::vector<T> n;
+        n.reserve(v.capacity() * 2 + 8);
+        for (const T& e : v)
+            n.push_back(e);
+        for (T& e : v)
+            wipe(e);
+        v.swap(n);
+    }
+    v.push_back(x);
+}
+
+inline void SalGitCredPush(std::vector<CSalGitCredRecord>& v, const CSalGitCredRecord& r)
+{
+    SalGitPushWiped(v, r, [](CSalGitCredRecord& e)
+                    { SalGitCredWipeRecord(e); });
+}
+
 // FALSE for anything that is not this format (the caller keeps the file and reports it). Read in
 // place, line by line: the only copies are wiped (S2-6 - the text is the whole decrypted store)
 inline bool SalGitCredParse(const std::string& text, std::vector<CSalGitCredRecord>* recs)
@@ -1073,7 +1107,7 @@ inline bool SalGitCredParse(const std::string& text, std::vector<CSalGitCredReco
             return true;
         if (!SalGitCredRecordOk(cur))
             return false;
-        recs->push_back(cur);
+        SalGitCredPush(*recs, cur);
         SalGitCredWipeRecord(cur);
         cur = CSalGitCredRecord();
         open = false;
@@ -1224,8 +1258,12 @@ inline bool SalGitCredPlainHttp(const std::string& protocol, const std::string& 
     if (SalGitLower(protocol) != "http")
         return false;
     std::string h = SalGitLower(hostWithPort);
-    if (!h.empty() && h[0] == '[')
-        return h.compare(0, 5, "[::1]") != 0;
+    if (!h.empty() && h[0] == '[') // exactly [::1] or [::1]:port (security round 3, note)
+    {
+        if (h == "[::1]")
+            return false;
+        return !(h.compare(0, 6, "[::1]:") == 0 && h.size() > 6 && h.find_first_not_of("0123456789", 6) == std::string::npos);
+    }
     size_t colon = h.rfind(':');
     if (colon != std::string::npos)
         h = h.substr(0, colon);
@@ -1240,6 +1278,47 @@ inline bool SalGitCredPlainHttp(const std::string& protocol, const std::string& 
         if (x.empty() || x.size() > 3 || x.find_first_not_of("0123456789") != std::string::npos || std::stoi(x) > 255)
             return true;
     return false;
+}
+
+// Git's percent-encoding of a prompt's parts (strbuf_add_percentencode): controls and bytes above
+// 0x7e always; 'host' keeps letters, digits and "-.:[]"; otherwise the URL-unsafe characters, and
+// '/' with 'slash'
+inline std::string SalGitPromptEncode(const std::string& s, bool slash, bool host)
+{
+    static const char* unsafe = " <>\"%{}|\\^`:?#[]@!$&'()*+,;=";
+    static const char* hexd = "0123456789ABCDEF";
+    std::string r;
+    for (char c : s)
+    {
+        unsigned char ch = (unsigned char)c;
+        bool enc = ch <= 0x1F || ch >= 0x7F || (ch == '/' && slash) ||
+                   (host ? !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || strchr("-.:[]", ch) != nullptr) : strchr(unsafe, ch) != nullptr);
+        if (enc)
+        {
+            r += '%';
+            r += hexd[ch >> 4];
+            r += hexd[ch & 15];
+        }
+        else
+            r += c;
+    }
+    return r;
+}
+
+// does the text between the quotes of Git's "Username for '...'" / "Password for '...'" name this
+// request exactly? Git writes "protocol://[user@]host[/path]" - as it is (before 2.45.3 / 2.46.3 /
+// 2.47.2, or credential.sanitizePrompt off) or percent-encoded (the user with '/', the host, the
+// path). Parsing the text instead let a user name holding "github.com/" show another server than
+// the one the password goes to (security round 3, R3-1)
+inline bool SalGitPromptNames(const std::string& quoted, const std::string& protocol, const std::string& host,
+                              const std::string& path, const std::string& user)
+{
+    if (protocol.empty() || host.empty())
+        return false;
+    std::string raw = protocol + "://" + (user.empty() ? std::string() : user + "@") + host + (path.empty() ? std::string() : "/" + path);
+    std::string enc = protocol + "://" + (user.empty() ? std::string() : SalGitPromptEncode(user, true, false) + "@") +
+                      SalGitPromptEncode(host, false, true) + (path.empty() ? std::string() : "/" + SalGitPromptEncode(path, false, false));
+    return quoted == raw || quoted == enc;
 }
 
 // the run's own hosts (F4): 'host' (with a port that is not the default) is one of them

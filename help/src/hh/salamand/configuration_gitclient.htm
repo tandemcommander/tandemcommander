@@ -51,9 +51,11 @@ edition in its <code>settings</code> folder, one file for each Windows account),
 Windows data protection for your Windows account: under another account it cannot be read, and
 the passwords must be entered again. The list shows the stored servers and users with their last use and the
 ones a server refused; <i>Add</i>, <i>Edit</i>, <i>Delete</i> and <i>Delete All</i> take effect
-when you press OK. A store file that cannot be read is reported and kept; <i>Start a New
-Store</i> renames it aside, never deletes it. A password for unencrypted <code>http</code> to
-another computer is never kept.</dd>
+when you press OK. A store file that cannot be read is reported and kept; the button
+<i>Start a New Store</i>, shown then, renames it aside, never deletes it. A password for
+unencrypted <code>http</code> to another computer is never kept. In the portable edition the
+folder should be writable only by you: whoever can change it can replace the file and the
+program.</dd>
 <dt>Advanced</dt>
 <dd>How long the safety snapshots taken before Discard, Reset Hard and similar operations are
 kept, and how many are always kept.</dd>
@@ -72,8 +74,8 @@ changes first</i> puts uncommitted changes aside for the pull and brings them ba
 <code>main;release/*</code>) - they are never force-pushed and never deleted on the remote;
 file extensions for which large files never ask before staging.</li>
 <li><i>Remotes</i> adds, edits and removes remotes. A password typed as part of an address is
-refused; passwords are entered when Git asks or in <i>Sign-In...</i>.</li>
-<li><i>Sign-In...</i> opens the repository's Sign-In dialog (see
+refused; passwords are entered when Git asks or in <i>Sign In...</i>.</li>
+<li><i>Sign In...</i> opens the repository's Sign In dialog (see
 <a href="plugins_gitclient.htm">Git Client</a>, <i>Signing In</i>).</li>
 <li><i>Identity</i> sets <code>user.name</code> and <code>user.email</code> for this
 repository (the dialog names the file it writes).</li>

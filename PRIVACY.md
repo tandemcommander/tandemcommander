@@ -172,7 +172,7 @@ counts it changed and, for a commit, the first line of its message), which *Undo
 
 The Git Client keeps a password only when you ask for it: *Remember it in the Git Client's
 store* in its sign-in question, an entry you add or edit on its **Options → Passwords** page, or
-*Enter Password* in its **Sign-In** dialog when Git uses no credential helper for that server or
+*Enter Password* in its **Sign In** dialog when Git uses no credential helper for that server or
 *Use the Git Client's own store* is chosen; with
 *Use the Git Client's own store* chosen on the Passwords page, also the passwords Git confirms
 after a successful sign-in. It keeps them in
@@ -185,12 +185,17 @@ Windows Credential Manager (an account with a roaming domain profile can read a 
 computers too). While it changes the file, the plugin keeps a lock file next to it
 (`credentials.dat.lock`, removed when it is done) and writes the new content to a file named
 `credentials.dat.new-` and a random number, readable only by your account, which then replaces
-the store; one left by an interruption replaces the store at its next use. A password the server
+the store. When a write was interrupted and the store file is missing, the newest such copy your
+account can read becomes the store at the next use; a copy older than the store is removed at the
+next change, and no other copy is ever deleted. A password the server
 refused is marked, not deleted. A store file the plugin
 cannot read is kept as it is; *Start a New Store* renames it (its name then ends
 `.unreadable-` and the date and time) and never deletes it. The plugin keeps no password for a
 server reached over unencrypted `http` (other than this computer). Entries are removed with
-*Delete* or *Delete All* on the Passwords page or *Remove Password* in the Sign-In dialog.
+*Delete* or *Delete All* on the Passwords page or *Remove Password* in the Sign In dialog. On a
+drive without file permissions (FAT, exFAT) the file is not limited to your account, but it stays
+encrypted for it; in the portable edition the folder should be writable only by you, because
+whoever can change it can also replace the program itself.
 
 To ask you for a user name, a password, an SSH key's passphrase or whether to trust an SSH
 server's key, the plugin gives the Git processes it starts its own small program
@@ -220,15 +225,17 @@ deleted, except the last ones the options keep.
 Some commands write where you ask them to: *Identity* writes `user.name` and `user.email` into
 the repository's Git configuration or, when you choose *for all repositories*, into your global
 Git configuration (`.gitconfig` in your profile); *Trust this folder* adds a `safe.directory`
-line to your global Git configuration; in the **Sign-In** dialog, *Enter Password* and *Remove
-Password* pass the password to Git (`git credential approve` / `reject`), which stores or
+line to your global Git configuration; in the **Sign In** dialog, *Enter Password* and *Remove
+Password* pass the password to Git (`git credential approve` / `reject`, with the repository's
+path when `credential.useHttpPath` applies to it), which stores or
 removes it with the credential helpers of your Git configuration (for example Windows Credential
 Manager, or a plain-text file for the `store` helper) - or, when Git uses no credential helper
 for that server or *Use the Git Client's own store* is chosen, store or remove it in the Git
 Client's store (see above) - and *Use Git Credential Manager* writes
-`credential.helper = manager` into your global Git configuration or the repository's, as you
-choose, after a confirmation that names the file it writes and the lines it removes (from every
-file of that level); *Ignore* adds a line to `.gitignore` or
+`credential.helper = manager` into your global Git configuration (the file `GIT_CONFIG_GLOBAL`
+names, when set) or the repository's, as you choose, after a confirmation that names the file it
+writes, the lines it removes (from every file of that level) and the helpers of an earlier level
+that Git still asks first; *Ignore* adds a line to `.gitignore` or
 `.git\info\exclude`; *Git LFS: Install* runs `git lfs install`, which writes Git LFS's filter
 settings into the configuration you choose. To view or compare a version of a file, the plugin
 writes a temporary copy into `%TEMP%\TandemGitClient`.

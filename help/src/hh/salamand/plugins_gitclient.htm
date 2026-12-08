@@ -79,22 +79,26 @@ Windows Credential Manager) still answers first when it keeps the password; Git 
 Manager may show its own window. <i>Remember it in the Git Client's store</i> keeps the password
 for the next time (see <a href="configuration_gitclient.htm">Git Client Configuration</a>,
 <i>Passwords</i>). <i>Cancel</i> stops the operation with <i>The sign-in was cancelled.</i> A
-background fetch never asks; when it could not sign in, the Git window says why in its band and
-offers <i>Sign In...</i>.</p>
+background fetch never asks; when it could not sign in, the Git window says why in its band and,
+for a password, offers <i>Sign In...</i> (for an SSH key or host, fetch from the toolbar).</p>
 <p>When a sign-in fails, the failure says why in words: no password was known, the server
 refused the one Git sent (and where it came from), the sign-in was cancelled, the SSH key, the
 SSH password or the server's key was not accepted. A rejected push or a hook's refusal keeps
 Git's own words: the sign-in worked. For a remote reached over http or https the failure offers
-<i>Sign In...</i>.</p>
-<p><i>Repository/Sign-In...</i> (also in <i>Repository Settings</i>) shows, for each remote,
+<i>Sign In...</i>; a failed clone says to clone again and enter the password when Git asks.</p>
+<p><i>Repository/Sign In...</i> (also in <i>Repository Settings</i>) shows, for each remote,
 which credential helpers Git uses and from which configuration file, whether a password is
 stored for it, and offers <i>Enter Password</i> / <i>Replace Password</i>, <i>Remove
 Password</i> (through Git's own helpers - it names all of them, and asks for the user name when
 none is known, so that only that user's password goes - or the Git Client's store when Git keeps
 no passwords) and <i>Use Git Credential Manager</i>, which sets <code>credential.helper</code>
-after a confirmation naming the file it writes and the lines it replaces, in every file of that
-level. For a repository opened safely the
-buttons are disabled: its commands use no password.</p>
+after a confirmation naming the file it writes, the lines it replaces in every file of that
+level, and the helpers of an earlier level that Git still asks first. With
+<code>credential.useHttpPath</code> on for a remote (Azure DevOps, for example), a password is
+entered, shown and removed for that repository's path only. For a repository opened safely
+<i>Enter Password</i> and <i>Remove Password</i> are disabled (its commands use no password);
+<i>Use Git Credential Manager</i> can still set it for all repositories. While the Git Client's
+own store is chosen (Options, Passwords), <i>Use Git Credential Manager</i> is off.</p>
 
 <h4>Branches, Merging and Conflicts</h4>
 <p>The commit context menu of History offers <i>Checkout</i>, <i>Branch</i>, <i>Tag</i>,
@@ -114,7 +118,11 @@ Undo also moves a branch back after a reset, a commit or a branch operation.</li
 <li>Untracked files are moved to the Recycle Bin, never deleted.</li>
 <li>A repository opened for the first time whose configuration would run programs (filters,
 hooks, helpers) is shown with a band: until you trust it, the plugin runs Git with those
-programs switched off (<i>Open Safely</i>).</li>
+programs switched off (<i>Open Safely</i>). Settings that change how Git signs in or connects
+(a repository's own <code>credential.*</code> settings other than the helper, the user name and
+<code>useHttpPath</code>, its <code>http.*</code> certificate and proxy settings, or
+<code>url.*.insteadOf</code>) count too: such a repository asks once more, and until you trust it, it neither asks for
+nor uses passwords.</li>
 <li>Closing Tandem Commander while a Git operation runs asks whether to wait for it; a running
 Git command is never stopped.</li>
 </ul>

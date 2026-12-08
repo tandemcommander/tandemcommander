@@ -92,6 +92,7 @@ struct CGcTabRepo
     // 457: why the last background fetch could not sign in, in words ("" = it could, or none ran);
     // the Git window shows it in its band (review 457 #10: the result was thrown away)
     std::wstring BgSignIn;
+    bool BgSignInButton = false; // the band offers Sign In... (a password; never for SSH)
     std::vector<CSalGitStash> Stashes;
     CSalGitStatus Status;
     bool StatusValid = false;

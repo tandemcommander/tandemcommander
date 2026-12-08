@@ -2122,7 +2122,8 @@ void CGcFrame::UpdateBanner()
             key = L"bgsignin";
             kind = gbkWarning;
             text = repo->BgSignIn;
-            buttons = {{CM_SIGNIN, IDS_B_SIGNIN}};
+            if (repo->BgSignInButton)
+                buttons = {{CM_SIGNIN, IDS_B_SIGNIN}};
         }
         else if (repo->Stale)
         {
@@ -2362,21 +2363,26 @@ void CGcFrame::BackgroundFetchTick()
         // 457: a sign-in failure is kept for the band (worked out on the worker: it reads the
         // configuration); any other failure stays quiet as before
         auto signIn = std::make_shared<std::wstring>();
+        auto signInButton = std::make_shared<bool>(false);
         GcAsync(
-            HWindow, [ctx, run, bg, signIn]()
+            HWindow, [ctx, run, bg, signIn, signInButton]()
             {
                 CGcResult res = GcRun(run);
                 if (!res.Ok() && !res.Cancelled)
                 {
                     CGcSignInFailure f = GcSignInFailure(&ctx, res);
                     if (f.Is) // (the band's whole text; a text that names the fetch needs no prefix)
+                    {
                         *signIn = f.NamesBackground ? f.Text : GcFormatStr(IDS_B_BGSIGNIN, f.Text.c_str());
+                        *signInButton = f.Button;
+                    }
                 } },
-            [this, id, signIn]()
+            [this, id, signIn, signInButton]()
             {
                 CGcTabRepo* r = TabById(id);
                 if (r == nullptr)
                     return;
+                r->BgSignInButton = *signInButton;
                 if (*signIn != r->BgSignIn)
                 {
                     // (a new reason shows again after a Dismiss of the old one)

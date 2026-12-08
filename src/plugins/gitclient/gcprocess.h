@@ -97,6 +97,7 @@ struct CGcRun
     std::string Stdin;
     bool Untrusted = false;                                 // "-c core.fsmonitor=false" (until the user trusted the repo)
     std::vector<std::wstring> Neutralize;                   // untrusted: "-c" values that switch the repo's programs off
+    std::vector<std::wstring> Config;                       // 457: "-c" values of this run, trusted or not
     std::wstring SafeDirectory;                             // "-c safe.directory=<path>" (ownership: this time only)
     bool Background = false;                                // GCM_INTERACTIVE=never (background fetch)
     std::vector<std::pair<std::wstring, std::wstring>> Env; // extra variables
