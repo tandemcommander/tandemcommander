@@ -1268,6 +1268,24 @@ inline bool SalGitConfigKeyHoldsCommand(const std::string& key)
     // filter.<driver>.clean / smudge / process, lfs.extension.<name>.clean / smudge
     if ((section == "filter" || section == "lfs") && (last == "clean" || last == "smudge" || last == "process"))
         return true;
+    // (review round 10: the rest of the keys whose value Git runs, from Git 2.51's key list and documentation -
+    // the list is in the 458 fix-log, Round 10) imap.tunnel, instaweb.httpd, git-svn's svn.authorsProg /
+    // svn-remote.<name>.authorsProg
+    if (last == "tunnel" || last == "httpd" || ends("prog"))
+        return true;
+    // submodule.<name>.update ("!<command>" runs the command; checkout / rebase / merge / none hidden too)
+    if (section == "submodule" && last == "update")
+        return true;
+    // sendemail[.<identity>].smtpServer (a sendmail program when it is a path) and .smtpServerOption (its
+    // options) - decided hidden: a false positive only shows "***"
+    if (section == "sendemail" && (last == "smtpserver" || last == "smtpserveroption"))
+        return true;
+    // a tool's program: browser / difftool / mergetool / man .<tool>.path, lfs.customtransfer.<name>.path
+    // (include.path, includeIf.<condition>.path, core.hooksPath stay readable: Git reads a file / a folder)
+    if (last == "path" && first != dot &&
+        (section == "browser" || section == "difftool" || section == "mergetool" || section == "man" ||
+         k.compare(0, 19, "lfs.customtransfer.") == 0))
+        return true;
     return false;
 }
 
@@ -1293,11 +1311,25 @@ inline bool SalGitConfigKeyMayHoldSecret(const std::string& key)
     if (SalGitConfigKeyHoldsCommand(key))
         return true;
     // (review round 4, V3-2: and "pwd" - foo.pwd -, an auth key - deepl.authKey)
-    return last.find("pass") != std::string::npos || last.find("token") != std::string::npos ||
-           last.find("secret") != std::string::npos || last.find("apikey") != std::string::npos ||
-           last.find("api-key") != std::string::npos || last.find("privatekey") != std::string::npos ||
-           last.find("private-key") != std::string::npos || last == "pat" || last.find("pwd") != std::string::npos ||
-           last.find("authkey") != std::string::npos || last.find("auth-key") != std::string::npos;
+    // (review round 10, N1: the last part without '-' and '_' - "api-key", "client_secret" -, and a last part
+    // that is or ends in "key" (openai.key, foo.accessKey - user.signingKey and http.sslKey, a key's id and a
+    // key file's path, are hidden too: a false positive only shows "***"), "auth" (foo.auth, foo.basicAuth,
+    // sendemail.smtpAuth), "cookie" / "cookies", "session"; or holds "credential" (foo.credentials),
+    // "authorization", "bearer", "sessionid")
+    std::string n;
+    for (char c : last)
+        if (c != '-' && c != '_')
+            n += c;
+    auto has = [&n](const char* s)
+    { return n.find(s) != std::string::npos; };
+    auto ends = [&n](const char* s)
+    {
+        size_t len = strlen(s);
+        return n.size() >= len && n.compare(n.size() - len, len, s) == 0;
+    };
+    return has("pass") || has("token") || has("secret") || has("apikey") || has("privatekey") || n == "pat" || has("pwd") ||
+           has("authkey") || has("credential") || has("authorization") || has("bearer") || has("sessionid") || ends("key") ||
+           ends("auth") || ends("cookie") || ends("cookies") || ends("session");
 }
 
 // 458 review round 4 (V3-2): a value that holds a secret whatever its key - an HTTP header with a token
@@ -1427,8 +1459,10 @@ inline std::string SalGitRedactConfigValue(const std::string& key, std::string_v
 // ("key\nvalue" entries ended by NUL; a --show-scope / --show-origin entry before them has no line
 // break and stays); else one entry per line, "key=value" (--list) or "key value" (--get-regexp). The
 // 455 pull read "config -z --list" and logged an inline helper's password (only URLs and the
-// credential protocol's own lines were redacted)
-inline std::string SalGitRedactConfigOutput(const std::string& out, bool z)
+// credential protocol's own lines were redacted). Review round 10: 'sep' - the line form's separator when
+// the caller knows it: '=' (--list, config list), ' ' (--get-regexp, a --get-urlmatch / config get --url of a
+// section, config get --show-names); 0 - not known (the first '=' or ' ')
+inline std::string SalGitRedactConfigOutput(const std::string& out, bool z, char sep = 0)
 {
     std::string r;
     r.reserve(out.size());
@@ -1458,32 +1492,88 @@ inline std::string SalGitRedactConfigOutput(const std::string& out, bool z)
                 return false;
         return true;
     };
+    // (review round 10, N2: a hidden value goes on while its text is open as a shell reads it - an unclosed
+    // '{' or '(', an unclosed quote, a '\' at the end of a line: "!f() {\nfoo.bar -u bob -p S\n}; f" - and
+    // after it closes, the next entry must start with a key followed by the separator - '=' when the caller
+    // does not know it. The safe side: a hidden value that is not shell text and holds an odd quote ("pa'ss")
+    // hides the rest of the listing. Limit: the line form cannot tell the next line of a closed value from an
+    // entry when that line looks like one ("alias.x=!echo a\nfoo.bar=b") - Git's documentation recommends -z,
+    // and the Git Client lists only with -z)
+    int depth = 0;
+    bool single = false, dbl = false, backslash = false;
+    auto feed = [&](std::string_view text, bool newLine)
+    {
+        if (newLine)
+            backslash = false; // (a '\' before the line break went on to this line)
+        bool wordStart = true;
+        for (size_t i = 0; i < text.size(); i++)
+        {
+            char c = text[i];
+            if (c == '\r' && i + 1 == text.size())
+                break;
+            if (backslash)
+            {
+                backslash = false;
+                wordStart = false;
+                continue;
+            }
+            if (single)
+                single = c != '\'';
+            else if (dbl)
+            {
+                if (c == '\\')
+                    backslash = true;
+                else if (c == '"')
+                    dbl = false;
+            }
+            else if (c == '\\')
+                backslash = true;
+            else if (c == '\'')
+                single = true;
+            else if (c == '"')
+                dbl = true;
+            else if (c == '{' || c == '(')
+                depth++;
+            else if ((c == '}' || c == ')') && depth > 0)
+                depth--;
+            else if (c == '#' && wordStart)
+                break; // (a comment to the end of the line)
+            wordStart = c == ' ' || c == '\t' || c == ';' || c == '|' || c == '&';
+        }
+    };
+    auto open = [&]()
+    { return depth > 0 || single || dbl || backslash; };
+    auto isSep = [sep](char c)
+    { return sep == 0 ? c == '=' || c == ' ' : c == sep; };
     bool hidden = false; // (the line form: the last entry's value was hidden)
     size_t p = 0;
     while (p < out.size())
     {
         size_t e = out.find(end, p);
         size_t stop = e == std::string::npos ? out.size() : e;
-        // the key ends at the line break (-z), else at the first '=' or ' '
-        size_t k = z ? out.find('\n', p) : out.find_first_of("= ", p);
+        // the key ends at the line break (-z), else at the first separator ('=' or ' ' when not known)
+        size_t k = z ? out.find('\n', p) : sep == '=' ? out.find('=', p)
+                                       : sep == ' '   ? out.find(' ', p)
+                                                      : out.find_first_of("= ", p);
         bool entry = k != std::string::npos && k < stop;
-        if (!z && hidden && !(entry && looksLikeKey(std::string_view(out).substr(p, k - p))))
+        // (review round 10: after a hidden value the next entry's key is followed by the known separator, or by
+        // '=' when it is not known)
+        bool nextEntry = entry && !open() && (sep != 0 || out[k] == '=') &&
+                         looksLikeKey(std::string_view(out).substr(p, k - p));
+        if (!z && hidden && !nextEntry)
         {
             // (a line of the hidden value)
             size_t lineEnd = stop > p && out[stop - 1] == '\r' ? stop - 1 : stop;
             if (lineEnd > p)
                 r.append("***");
             r.append(out, lineEnd, stop - lineEnd);
+            feed(std::string_view(out).substr(p, stop - p), true);
         }
         else if (entry)
         {
-            // (review round 4, V3-2: the value by SalGitRedactConfigValue - a secret value under any key, a
-            // proxy's user-info)
-            r.append(out, p, k + 1 - p);
             size_t valueEnd = stop;
             if (!z && valueEnd > k + 1 && out[valueEnd - 1] == '\r')
                 valueEnd--; // (the CR of a CRLF line stays)
-            std::string_view value = std::string_view(out).substr(k + 1, valueEnd - k - 1);
             // (review round 9: the line form of --show-scope / --show-origin puts "<scope>\t<origin>\t" before
             // the key)
             size_t keyStart = p;
@@ -1493,8 +1583,42 @@ inline std::string SalGitRedactConfigOutput(const std::string& out, bool z)
                 if (tab != std::string::npos && tab >= p)
                     keyStart = tab + 1;
             }
+            // (review round 4, V3-2: the value by SalGitRedactConfigValue - a secret value under any key, a
+            // proxy's user-info)
+            std::string_view value = std::string_view(out).substr(k + 1, valueEnd - k - 1);
             std::string kept = SalGitRedactConfigValue(out.substr(keyStart, k - keyStart), value);
+            if (!z && kept == value)
+            {
+                // (review round 10: a subsection may hold the separator - "diff.my drv.textconv cmd" in the
+                // "key value" form, "filter.a=b.process=cmd" in "key=value", either when it is not known: a
+                // later separator ends the key when the text before it is a key that holds a command or a
+                // secret. The name before such a separator is letters, digits and '-' after a '.', so only
+                // those separators are tried, within the first 4096 bytes of the line)
+                auto nameBefore = [&](size_t q)
+                {
+                    size_t b = q;
+                    while (b > keyStart && ((out[b - 1] >= 'a' && out[b - 1] <= 'z') || (out[b - 1] >= 'A' && out[b - 1] <= 'Z') ||
+                                            (out[b - 1] >= '0' && out[b - 1] <= '9') || out[b - 1] == '-'))
+                        b--;
+                    return b < q && b > keyStart && out[b - 1] == '.';
+                };
+                for (size_t q = k + 1; q < valueEnd && q - keyStart <= 4096; q++)
+                    if (isSep(out[q]) && nameBefore(q) && looksLikeKey(std::string_view(out).substr(keyStart, q - keyStart)) &&
+                        SalGitConfigKeyMayHoldSecret(out.substr(keyStart, q - keyStart)))
+                    {
+                        k = q;
+                        value = std::string_view(out).substr(k + 1, valueEnd - k - 1);
+                        kept = value.empty() ? std::string() : "***";
+                        break;
+                    }
+            }
+            r.append(out, p, k + 1 - p);
             hidden = kept != value;
+            if (hidden)
+            {
+                depth = 0, single = dbl = backslash = false;
+                feed(value, false);
+            }
             r.append(kept);
             r.append(out, valueEnd, stop - valueEnd);
         }
@@ -1511,11 +1635,57 @@ inline std::string SalGitRedactConfigOutput(const std::string& out, bool z)
     return r;
 }
 
+// 458 review round 10: the index of the command in a Git command line - after Git's own options (git.c
+// handle_options; those that take the next argument skipped with it). 'args' without "git" itself
+inline size_t SalGitCommandIndex(const std::vector<std::string>& args)
+{
+    size_t i = 0;
+    while (i < args.size() && !args[i].empty() && args[i][0] == '-')
+    {
+        const std::string& a = args[i];
+        if (a == "-c" || a == "-C" || a == "--git-dir" || a == "--work-tree" || a == "--namespace" || a == "--config-env" ||
+            a == "--super-prefix")
+            i += 2;
+        else
+            i++;
+    }
+    return i;
+}
+
+// 458 review round 10 (N3): an option of a Git command whose value is a command or a program Git runs - the
+// values SalGitConfigKeyHoldsCommand hides under a key, given on the command line: clone / fetch / pull /
+// ls-remote --upload-pack (clone's -u), push / send-pack --receive-pack / --exec, archive --exec, rebase
+// -x / --exec, difftool -x / --extcmd, filter-branch --<name>-filter. 'cmd' the command, 'opt' the option as
+// written without a value ("-x", "--exec")
+inline bool SalGitOptionTakesCommand(const std::string& cmd, const std::string& opt)
+{
+    if (opt == "--upload-pack")
+        return cmd == "clone" || cmd == "fetch" || cmd == "pull" || cmd == "ls-remote" || cmd == "fetch-pack";
+    if (opt == "-u")
+        return cmd == "clone";
+    if (opt == "--receive-pack")
+        return cmd == "push" || cmd == "send-pack";
+    if (opt == "--exec")
+        return cmd == "push" || cmd == "send-pack" || cmd == "archive" || cmd == "rebase";
+    if (opt == "-x")
+        return cmd == "rebase" || cmd == "difftool";
+    if (opt == "--extcmd")
+        return cmd == "difftool";
+    return cmd == "filter-branch" && opt.size() > 9 && opt.compare(0, 2, "--") == 0 &&
+           opt.compare(opt.size() - 7, 7, "-filter") == 0;
+}
+
 // 458 review round 9 (R8-S1): the arguments of a Git command line as the command log (and a progress step)
 // shows them - the value of each "-c <key>=<value>" before the command and the values after the key of a
 // "git config [<options>] [<subcommand>] <key> <value>..." by SalGitRedactConfigValue (a key that holds a
 // command or a secret, a secret value: "-c core.sshCommand=***", "config alias.x ***"); every other argument
-// as it is. 'args' without "git" itself, UTF-8
+// as it is. 'args' without "git" itself, UTF-8. Review round 10 (N3): also a "-c<key>=<value>" glued (Git
+// refuses it; the log still shows what was run), clone's "-c" / "--config <key>=<value>" / "--config=<key>=
+// <value>" (the new repository's configuration), the value of an option that takes a command
+// (SalGitOptionTakesCommand: "rebase -x ***", "clone --upload-pack=***") and the command of "submodule
+// foreach" / "bisect run" ("***" for each of its words). "--config-env <key>=<variable>" names a variable,
+// not its value, and stays. Limit: a short option inside a cluster ("clone -qc <key>=<value>") is not
+// found
 inline std::vector<std::string> SalGitRedactConfigArgs(std::vector<std::string> args)
 {
     auto redactPair = [](std::string& kv)
@@ -1524,16 +1694,28 @@ inline std::vector<std::string> SalGitRedactConfigArgs(std::vector<std::string> 
         if (eq != std::string::npos && eq > 0)
             kv = kv.substr(0, eq + 1) + SalGitRedactConfigValue(kv.substr(0, eq), std::string_view(kv).substr(eq + 1));
     };
+    auto hide = [](std::string& a)
+    {
+        if (!a.empty())
+            a = "***";
+    };
     size_t i = 0;
     // Git's options before the command (git.c handle_options): those that take the next argument
     while (i < args.size() && !args[i].empty() && args[i][0] == '-')
     {
-        const std::string& a = args[i];
+        std::string& a = args[i];
         if (a == "-c")
         {
             if (i + 1 < args.size())
                 redactPair(args[i + 1]);
             i += 2;
+        }
+        else if (a.size() > 2 && a[1] == 'c')
+        {
+            std::string kv = a.substr(2); // ("-c<key>=<value>")
+            redactPair(kv);
+            a = "-c" + kv;
+            i++;
         }
         else if (a == "-C" || a == "--git-dir" || a == "--work-tree" || a == "--namespace" || a == "--config-env" ||
                  a == "--super-prefix")
@@ -1541,8 +1723,68 @@ inline std::vector<std::string> SalGitRedactConfigArgs(std::vector<std::string> 
         else
             i++;
     }
-    if (i >= args.size() || args[i] != "config")
+    if (i >= args.size())
         return args;
+    const std::string cmd = args[i];
+    if (cmd != "config")
+    {
+        bool runs = false; // (the rest is the command of "submodule foreach" / "bisect run")
+        for (size_t j = i + 1; j < args.size(); j++)
+        {
+            std::string& a = args[j];
+            if (runs)
+            {
+                hide(a);
+                continue;
+            }
+            if (a == "--")
+                break;
+            if ((cmd == "submodule" && a == "foreach") || (cmd == "bisect" && a == "run"))
+            {
+                // (submodule foreach's own options before its command: --recursive, -q / --quiet)
+                while (cmd == "submodule" && j + 1 < args.size() &&
+                       (args[j + 1] == "--recursive" || args[j + 1] == "-q" || args[j + 1] == "--quiet"))
+                    j++;
+                runs = true;
+                continue;
+            }
+            if (a.size() < 2 || a[0] != '-')
+                continue;
+            if (cmd == "clone" && (a == "-c" || a == "--config"))
+            {
+                if (j + 1 < args.size())
+                    redactPair(args[j + 1]);
+                j++;
+            }
+            else if (cmd == "clone" && a.compare(0, 9, "--config=") == 0)
+            {
+                std::string kv = a.substr(9);
+                redactPair(kv);
+                a = "--config=" + kv;
+            }
+            else if (cmd == "clone" && a.size() > 2 && a[1] == 'c')
+            {
+                std::string kv = a.substr(2); // ("-c<key>=<value>")
+                redactPair(kv);
+                a = "-c" + kv;
+            }
+            else if (SalGitOptionTakesCommand(cmd, a))
+            {
+                if (j + 1 < args.size())
+                    hide(args[j + 1]);
+                j++;
+            }
+            else if (a.compare(0, 2, "--") == 0 && a.find('=') != std::string::npos)
+            {
+                size_t eq = a.find('=');
+                if (SalGitOptionTakesCommand(cmd, a.substr(0, eq)) && eq + 1 < a.size())
+                    a = a.substr(0, eq + 1) + "***";
+            }
+            else if (a[1] != '-' && a.size() > 2 && SalGitOptionTakesCommand(cmd, a.substr(0, 2)))
+                a = a.substr(0, 2) + "***"; // ("-x<command>" glued)
+        }
+        return args;
+    }
     std::string key;
     bool options = true, first = true;
     for (size_t j = i + 1; j < args.size(); j++)
@@ -1574,4 +1816,131 @@ inline std::vector<std::string> SalGitRedactConfigArgs(std::vector<std::string> 
             args[j] = SalGitRedactConfigValue(key, args[j]);
     }
     return args;
+}
+
+// 458 review round 10 (N4): what a "git config" command prints - the classic options (--list, --get,
+// --get-all, --get-regexp, --get-urlmatch) and Git 2.46's subcommands (config list, config get [--all]
+// [--regexp] [--url=<url>] [--show-names]); --name-only, -z, --show-origin / --show-scope (a prefix the
+// listing's redaction finds)
+struct SalGitConfigRead
+{
+    bool Config = false;      // a "git config" command
+    bool Z = false;           // -z / --null
+    char Listing = 0;         // the output names its keys: '=' "key=value" (--list, config list), ' ' "key value"
+                              // (--get-regexp, --get-urlmatch / config get --url=<url> of a section, config get
+                              // --show-names); 0: values only
+    bool NamesOnly = false;   // --name-only: keys without values
+    bool UnknownKeys = false; // values of the keys a pattern matched (config get --regexp without --show-names)
+    std::string Key;          // the first key (or pattern) named on the command line
+    bool SecretKey = false;   // a name on the command line may hold a command or a secret
+};
+
+// 'args' without "git" itself, UTF-8
+inline SalGitConfigRead SalGitClassifyConfigArgs(const std::vector<std::string>& args)
+{
+    SalGitConfigRead c;
+    size_t i = SalGitCommandIndex(args);
+    if (i >= args.size() || args[i] != "config")
+        return c;
+    c.Config = true;
+    bool options = true, first = true, get = false, regexp = false, showNames = false, url = false, urlmatch = false;
+    for (size_t j = i + 1; j < args.size(); j++)
+    {
+        const std::string& a = args[j];
+        if (options && (a == "--end-of-options" || a == "--"))
+        {
+            options = false;
+            continue;
+        }
+        if (options && a.size() > 1 && a[0] == '-')
+        {
+            if (a == "-z" || a == "--null")
+                c.Z = true;
+            else if (a == "--list" || a == "-l")
+                c.Listing = '=';
+            else if (a == "--get-regexp")
+                c.Listing = ' ';
+            else if (a == "--get-urlmatch")
+                urlmatch = true;
+            else if (a == "--name-only")
+                c.NamesOnly = true;
+            else if (a == "--show-names")
+                showNames = true;
+            else if (a == "--regexp")
+                regexp = true;
+            else if (a.compare(0, 6, "--url=") == 0)
+                url = true;
+            else if (a == "--url")
+                url = true, j++;
+            else if (a == "--file" || a == "-f" || a == "--blob" || a == "--type" || a == "-t" || a == "--default" ||
+                     a == "--comment" || a == "--value")
+                j++; // (the option's value is no key)
+            continue;
+        }
+        if (first && (a == "list" || a == "get" || a == "set" || a == "unset" || a == "edit" || a == "rename-section" ||
+                      a == "remove-section"))
+        {
+            first = false;
+            if (a == "list")
+                c.Listing = '=';
+            get = a == "get";
+            continue;
+        }
+        first = false;
+        if (c.Key.empty())
+            c.Key = a;
+        if (SalGitConfigKeyMayHoldSecret(a))
+            c.SecretKey = true;
+    }
+    // a URL match prints "key value" for a section, the values of a key (builtin/config.c get_urlmatch)
+    bool section = c.Key.find('.') == std::string::npos;
+    if (urlmatch || (get && url))
+    {
+        if (section)
+            c.Listing = ' ';
+    }
+    else if (get && regexp)
+    {
+        if (showNames)
+            c.Listing = ' ';
+        else
+            c.UnknownKeys = true;
+    }
+    else if (get && showNames)
+        c.Listing = ' ';
+    return c;
+}
+
+// 458 review round 1 (N6): what the command log keeps of a "git config" read - a listing (--list,
+// --get-regexp, --get-urlmatch of a section, config list, config get --show-names) with the value of every
+// key that may hold a secret replaced (SalGitRedactConfigOutput: an inline helper's password, an
+// Authorization header), nothing of a --get / --get-all of such a key, each value of another key by
+// SalGitRedactConfigValue (a secret value, a proxy's user-info). Review round 10 (N4): the classification
+// by SalGitClassifyConfigArgs - Git 2.46's "config list" was read as a --get of a key named "list"; the
+// values of "config get --regexp" (no key to judge them by) are hidden each. 'args' without "git" itself
+inline std::string SalGitConfigLogOutput(const std::vector<std::string>& args, const std::string& out)
+{
+    SalGitConfigRead c = SalGitClassifyConfigArgs(args);
+    if (!c.Config || out.empty() || c.NamesOnly)
+        return out;
+    if (c.Listing != 0)
+        return SalGitRedactConfigOutput(out, c.Z, c.Listing);
+    if (c.SecretKey)
+        return "***";
+    // review round 4 (V3-2): each value of a --get / --get-all as a listing's (a secret value under any key,
+    // a proxy's user-info)
+    std::string r;
+    size_t p = 0;
+    while (p < out.size())
+    {
+        size_t e = out.find_first_of(std::string("\n\0", 2), p);
+        size_t stop = e == std::string::npos ? out.size() : e;
+        std::string_view v = std::string_view(out).substr(p, stop - p);
+        r += c.UnknownKeys ? (v.empty() ? std::string() : std::string("***")) : SalGitRedactConfigValue(c.Key, v);
+        if (e == std::string::npos)
+            break;
+        r += out[e];
+        p = e + 1;
+    }
+    return r;
 }

@@ -1,0 +1,161 @@
+## m.cpp (the reviewer's harness of review round 9, unchanged)
+before (HEAD 2bfdbdf5 headers): 11 LEAK lines
+submodule.lib.update z=LEAK line=LEAK
+instaweb.httpd z=LEAK line=LEAK
+sendemail.smtpServer z=LEAK line=LEAK
+openai.key z=LEAK line=LEAK
+foo.auth z=LEAK line=LEAK
+foo.credentials z=LEAK line=LEAK
+multiline-keylike: LEAK | alias.x=***
+args clone --config core.sshCommand=plink -l bob -i SEK24 u LEAK
+args clone -c alias.x=!docker login -p SEK25 u LEAK
+args -cimap.pass=SEK26 fetch LEAK
+args submodule foreach docker login -p SEK30 LEAK
+after (the fixed tree's headers): 0 LEAK lines
+
+## h.cpp (m.cpp's rows + every key whose value Git runs, secret names, line form, command lines, config read forms)
+before (/DBEFORE: HEAD 2bfdbdf5 headers and HEAD's GcConfigLogOut):
+-- part 1: the reviewer's rows (rv/m.cpp)
+submodule.lib.update z=LEAK line=LEAK
+instaweb.httpd z=LEAK line=LEAK
+sendemail.smtpServer z=LEAK line=LEAK
+openai.key z=LEAK line=LEAK
+foo.auth z=LEAK line=LEAK
+foo.credentials z=LEAK line=LEAK
+multiline-keylike LEAK
+args clone --config core.sshCommand=plink -l bob -i SEK24 u LEAK
+args clone -c alias.x=!docker login -p SEK25 u LEAK
+args -cimap.pass=SEK26 fetch LEAK
+args submodule foreach docker login -p SEK30 LEAK
+-- part 2a: every key whose value Git runs (fix-log Round 10), the value 'tool -x SEKC'
+browser.ff.path z=LEAK line=LEAK
+difftool.bc.path z=LEAK line=LEAK
+imap.tunnel z=LEAK line=LEAK
+instaweb.httpd z=LEAK line=LEAK
+man.w3m.path z=LEAK line=LEAK
+mergetool.bc.path z=LEAK line=LEAK
+sendemail.smtpServer z=LEAK line=LEAK
+sendemail.smtpServerOption z=LEAK line=LEAK
+sendemail.work.smtpServer z=LEAK line=LEAK
+submodule.lib.update z=LEAK line=LEAK
+svn.authorsProg z=LEAK line=LEAK
+svn-remote.svn.authorsProg z=LEAK line=LEAK
+lfs.customtransfer.x.path z=LEAK line=LEAK
+-- part 2b: secret names (any case, '-' / '_' forms)
+openai.key z=LEAK line=LEAK
+foo.KEY z=LEAK line=LEAK
+foo.accessKey z=LEAK line=LEAK
+foo.access-key z=LEAK line=LEAK
+foo.auth z=LEAK line=LEAK
+foo.basicAuth z=LEAK line=LEAK
+foo.oauth z=LEAK line=LEAK
+foo.credentials z=LEAK line=LEAK
+foo.credential z=LEAK line=LEAK
+foo.cookie z=LEAK line=LEAK
+foo.cookies z=LEAK line=LEAK
+foo.session z=LEAK line=LEAK
+foo.sessionId z=LEAK line=LEAK
+foo.session-id z=LEAK line=LEAK
+foo.authorization z=LEAK line=LEAK
+foo.bearer z=LEAK line=LEAK
+user.signingKey z=LEAK line=LEAK
+sendemail.smtpAuth z=LEAK line=LEAK
+-- part 2c: readable controls
+-- part 2d: the line form (N2)
+keylike-after-brace LEAK
+keylike-after-quote LEAK
+keylike-after-backslash LEAK
+keylike-no-equals LEAK
+keylike-unknown-sep LEAK
+getregexp-brace LEAK
+subsection-space-list LEAK
+subsection-space-getregexp LEAK
+subsection-eq-list LEAK
+-- part 2e: command lines (N3)
+args clone --config=alias.x=!docker login -p SEKA1 u LEAK
+args clone -calias.x=!docker login -p SEKA2 u LEAK
+args clone --progress -c core.sshCommand=ssh -i SEKA3 -- u d LEAK
+args clone --upload-pack sudo -p SEKA5 git-upload-pack u LEAK
+args clone --upload-pack=tool SEKA6 u LEAK
+args clone -u tool SEKA7 u LEAK
+args fetch --upload-pack=tool SEKA8 origin LEAK
+args push --receive-pack=tool SEKA9 origin LEAK
+args push --exec tool SEKB1 origin LEAK
+args rebase -x make SEKB2 main LEAK
+args rebase --exec=make SEKB3 main LEAK
+args rebase -xmake SEKB4 main LEAK
+args submodule --quiet foreach --recursive docker login -p SEKB5 LEAK
+args bisect run sh -c curl -u bob:SEKB6 h LEAK
+args difftool --extcmd=tool SEKB7 LEAK
+args filter-branch --tree-filter rm SEKB8 HEAD LEAK
+args archive --remote=r --exec=tool SEKB9 HEAD LEAK
+-- part 2f: config read forms (N4, what GcConfigLogOut keeps)
+log of git config list LEAK
+log of git config list --show-origin LEAK
+log of git config list -z LEAK
+log of git config get --regexp ^alias\. LEAK
+log of git config get --all --regexp ^foo\. LEAK
+log of git config get --regexp --show-names ^alias\. LEAK
+log of git config get --all openai.key LEAK
+log of git config --get-urlmatch foo https://h/x LEAK
+log of git config --get-urlmatch foo.key https://h/x LEAK
+fails=114
+after:
+fails=0
+
+## fixture.sh - before (the plug-in of the round 9 tree = HEAD's src, scratch impl/R9/after)
+RESULT r10 config -z --list: exit=0 secrets-in-log=7
+RESULT r10 config --list: exit=0 secrets-in-log=9
+RESULT r10 config list: exit=0 secrets-in-log=9
+RESULT r10 config list -z: exit=0 secrets-in-log=9
+RESULT r10 config list --show-origin: exit=0 secrets-in-log=9
+RESULT r10 config get --regexp ^alias\.: exit=0 secrets-in-log=1
+RESULT r10 config get --all --regexp --show-names ^alias\.: exit=0 secrets-in-log=1
+RESULT r10 config get --all openai.key: exit=0 secrets-in-log=1
+RESULT r10 config get --url=https://h.example/x http: exit=0 secrets-in-log=0
+RESULT r10 config --get-urlmatch http https://h.example/x: exit=0 secrets-in-log=0
+RESULT r10 clone -c core.sshCommand=plink -pw r10SEK21 . ../r10clone1: exit=128 secrets-in-log=1
+RESULT r10 clone --config alias.zz=!docker login -p r10SEK22 . ../r10clone2: exit=128 secrets-in-log=1
+RESULT r10 clone --config=imap.pass=r10SEK23 . ../r10clone3: exit=128 secrets-in-log=1
+RESULT r10 submodule foreach echo r10SEK24: exit=0 secrets-in-log=1
+RESULT r10 controls config -z --list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+RESULT r10 controls config list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+## fixture.sh - after (build_r1, 15:08)
+RESULT r10 config -z --list: exit=0 secrets-in-log=0
+RESULT r10 config --list: exit=0 secrets-in-log=0
+RESULT r10 config list: exit=0 secrets-in-log=0
+RESULT r10 config list -z: exit=0 secrets-in-log=0
+RESULT r10 config list --show-origin: exit=0 secrets-in-log=0
+RESULT r10 config get --regexp ^alias\.: exit=0 secrets-in-log=0
+RESULT r10 config get --all --regexp --show-names ^alias\.: exit=0 secrets-in-log=0
+RESULT r10 config get --all openai.key: exit=0 secrets-in-log=0
+RESULT r10 config get --url=https://h.example/x http: exit=0 secrets-in-log=0
+RESULT r10 config --get-urlmatch http https://h.example/x: exit=0 secrets-in-log=0
+RESULT r10 clone -c core.sshCommand=plink -pw r10SEK21 . ../r10clone1: exit=128 secrets-in-log=0
+RESULT r10 clone --config alias.zz=!docker login -p r10SEK22 . ../r10clone2: exit=128 secrets-in-log=0
+RESULT r10 clone --config=imap.pass=r10SEK23 . ../r10clone3: exit=128 secrets-in-log=0
+RESULT r10 submodule foreach echo r10SEK24: exit=0 secrets-in-log=0
+RESULT r10 controls config -z --list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+RESULT r10 controls config list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+(clone: exit=128 - the seam's class 0 allows no transport, 'fatal: transport 'file' not allowed'; the logged command is what is checked)
+
+## regression (after)
+probe/r9/fixture.sh:
+RESULT r9 config -z --list: exit=0 secrets-in-log=0
+RESULT r9 config --list: exit=0 secrets-in-log=0
+RESULT r9 config --get-regexp ^alias\.: exit=0 secrets-in-log=0
+RESULT r9 config -z --get-regexp ^core\.sshcommand$: exit=0 secrets-in-log=0
+RESULT r9 config --get alias.f5: exit=0 secrets-in-log=0
+RESULT r9 config --get core.sshCommand: exit=0 secrets-in-log=0
+RESULT r9 -c core.sshCommand=plink -pw r9SEKRET17 status --short: exit=0 secrets-in-log=0
+RESULT r9 -c alias.zz=!docker login -p r9SEKRET18 status --short: exit=0 secrets-in-log=0
+RESULT r9 config alias.f16 !tool --pat r9SEKRET19: exit=0 secrets-in-log=0
+RESULT r9 config set alias.f17 !tool --pat r9SEKRET20: exit=0 secrets-in-log=0
+RESULT r9 controls: user-name-readable=1 remote-url-readable=1 branch-merge-readable=1
+probe/r9/h.cpp: fails=0
+round 8's h.cpp (scratch h8/h.cpp): fails=0
+round 5's h.cpp (scratch review4/h.cpp): fails=0
+RESULT v45: toollistings=4 temp-files-left=0 toolstopped=1
+RESULT v33: cancelled=1 temp-files-left=0 control-kept=yes still-conflicted=1 toolstopped=1
+RESULT v33b: backup-kept=1 others-left=0 file=half-done toolstopped=1
+saltests: saltests: 649697 checks, 0 failed
