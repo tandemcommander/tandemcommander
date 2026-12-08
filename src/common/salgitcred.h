@@ -87,25 +87,60 @@ inline std::string SalGitDropInternalLines(const std::string& text)
 struct CSalGitCredUrl
 {
     std::string Scheme; // lower case
-    std::string User;   // percent-decoding is not done (Git compares the raw text too)
-    std::string Host;   // lower case, without the port
-    std::string Port;   // "" = the scheme's default
-    std::string Path;   // without the leading '/', "" = none
+    std::string User;   // percent-decoded once, as Git's credential_from_url does (feature 458, R3-2)
+    std::string Host;   // lower case, percent-decoded once, without the port
+    std::string Port;   // as written ("" = none written); a written default port is kept, as Git does (458, R3-1)
+    std::string Path;   // percent-decoded once, without the slashes at both ends; "" = none
     bool Ok = false;
 };
+
+// TRUE when 's' holds a C0 control character or DEL
+inline bool SalGitHasControl(const std::string& s)
+{
+    for (char c : s)
+        if ((unsigned char)c < 0x20 || (unsigned char)c == 0x7f)
+            return true;
+    return false;
+}
+
+inline int SalGitHexDigit(char c)
+{
+    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10
+                                        : c >= 'A' && c <= 'F'   ? c - 'A' + 10
+                                                                 : -1;
+}
+
+// Git's url_decode: "%XX" with two hex digits is that byte, any other '%' stays as it is
+inline std::string SalGitPercentDecode(const std::string& s)
+{
+    std::string r;
+    r.reserve(s.size());
+    for (size_t i = 0; i < s.size(); i++)
+        if (s[i] == '%' && i + 2 < s.size() && SalGitHexDigit(s[i + 1]) >= 0 && SalGitHexDigit(s[i + 2]) >= 0)
+        {
+            r += (char)(SalGitHexDigit(s[i + 1]) * 16 + SalGitHexDigit(s[i + 2]));
+            i += 2;
+        }
+        else
+            r += s[i];
+    return r;
+}
 
 // "scheme://[user[:password]@]host[:port][/path]"; the password is dropped
 // (security round 2, S2-1: a URL with a C0 control character or DEL is no URL - a line break in a
 // remote's URL would put a second "host=" into a request to Git's helpers)
 // Git's own reading (credential_from_url): the host ends at the first '/', '?' or '#', and the user
 // part at the first '@' before it - "https://evil.example?@github.com/x" is evil.example (security
-// round 3, note: the last '@' named github.com)
+// round 3, note: the last '@' named github.com). Feature 458 (R3-1, R3-2, R3-6, R4-10): as Git, the
+// user, the host and the path are percent-decoded exactly once (the path's leading slashes are
+// trimmed before, its trailing ones after the decoding), a decoded control character makes it no
+// URL either, and a written port stays - "https://h:443/x" is Git's "host=h:443"; the scheme's
+// default port equals no port only where addresses are compared (SalGitCredHostEqual, UrlMatch)
 inline CSalGitCredUrl SalGitParseCredUrl(const std::string& url)
 {
     CSalGitCredUrl u;
-    for (char c : url)
-        if ((unsigned char)c < 0x20 || (unsigned char)c == 0x7f)
-            return u;
+    if (SalGitHasControl(url))
+        return u;
     size_t s = url.find("://");
     if (s == std::string::npos || s == 0)
         return u;
@@ -114,13 +149,19 @@ inline CSalGitCredUrl SalGitParseCredUrl(const std::string& url)
     size_t slash = url.find_first_of("/?#", hs);
     std::string auth = url.substr(hs, slash == std::string::npos ? std::string::npos : slash - hs);
     if (slash != std::string::npos && url[slash] == '/')
-        u.Path = url.substr(slash + 1);
+    {
+        size_t b = url.find_first_not_of('/', slash);
+        if (b != std::string::npos)
+            u.Path = SalGitPercentDecode(url.substr(b));
+        while (!u.Path.empty() && u.Path.back() == '/')
+            u.Path.pop_back();
+    }
     size_t at = auth.find('@');
     if (at != std::string::npos)
     {
         std::string ui = auth.substr(0, at);
         size_t colon = ui.find(':');
-        u.User = colon == std::string::npos ? ui : ui.substr(0, colon);
+        u.User = SalGitPercentDecode(colon == std::string::npos ? ui : ui.substr(0, colon));
         auth = auth.substr(at + 1);
     }
     if (!auth.empty() && auth[0] == '[') // [IPv6]:port
@@ -128,27 +169,91 @@ inline CSalGitCredUrl SalGitParseCredUrl(const std::string& url)
         size_t close = auth.find(']');
         if (close == std::string::npos)
             return u;
-        u.Host = SalGitLower(auth.substr(0, close + 1));
+        u.Host = SalGitLower(SalGitPercentDecode(auth.substr(0, close + 1)));
         if (close + 1 < auth.size() && auth[close + 1] == ':')
             u.Port = auth.substr(close + 2);
     }
     else
     {
         size_t colon = auth.rfind(':');
-        u.Host = SalGitLower(colon == std::string::npos ? auth : auth.substr(0, colon));
+        u.Host = SalGitLower(SalGitPercentDecode(colon == std::string::npos ? auth : auth.substr(0, colon)));
         if (colon != std::string::npos)
             u.Port = auth.substr(colon + 1);
     }
-    if ((u.Scheme == "https" && u.Port == "443") || (u.Scheme == "http" && u.Port == "80"))
-        u.Port.clear();
+    if (SalGitHasControl(u.User) || SalGitHasControl(u.Host) || SalGitHasControl(u.Path))
+        return CSalGitCredUrl();
     u.Ok = !u.Host.empty();
     return u;
 }
 
-// the "host" value Git's credential protocol uses: the host with ":port" when not the default
+// the "host" value Git's credential protocol uses: the host with ":port" when one was written
 inline std::string SalGitCredHostOf(const CSalGitCredUrl& u)
 {
     return u.Port.empty() ? u.Host : u.Host + ":" + u.Port;
+}
+
+// the port Git's urlmatch takes for no port (url_normalize drops it): http 80, https 443
+inline const char* SalGitDefaultPort(const std::string& scheme)
+{
+    std::string s = SalGitLower(scheme);
+    return s == "https" ? "443" : s == "http" ? "80"
+                                              : "";
+}
+
+// a host (with a port) as compared: lower case, the protocol's default port dropped (458, R3-1: an
+// entry stored as "h" answers Git's "h:443", and the other way round)
+inline std::string SalGitCredHostKey(const std::string& protocol, const std::string& hostWithPort)
+{
+    std::string h = SalGitLower(hostWithPort);
+    std::string d = SalGitDefaultPort(protocol);
+    if (!d.empty() && h.size() > d.size() + 1 && SalGitEndsWith(h, (":" + d).c_str()))
+    {
+        std::string base = h.substr(0, h.size() - d.size() - 1);
+        if (base.back() == ']' || base.find(':') == std::string::npos)
+            return base;
+    }
+    return h;
+}
+
+inline bool SalGitCredHostEqual(const std::string& protocol, const std::string& a, const std::string& b)
+{
+    return SalGitCredHostKey(protocol, a) == SalGitCredHostKey(protocol, b);
+}
+
+// one part of a URL written so that SalGitParseCredUrl reads it back as it is: '%', the characters
+// in 'special', controls, spaces and DEL percent-encoded
+inline std::string SalGitUrlEncodePart(const std::string& s, const char* special)
+{
+    static const char* hexd = "0123456789ABCDEF";
+    std::string r;
+    r.reserve(s.size());
+    for (char c : s)
+    {
+        unsigned char ch = (unsigned char)c;
+        if (ch <= 0x20 || ch == 0x7f || ch == '%' || (ch != 0 && strchr(special, ch) != nullptr))
+        {
+            r += '%';
+            r += hexd[ch >> 4];
+            r += hexd[ch & 15];
+        }
+        else
+            r += c;
+    }
+    return r;
+}
+
+// "scheme://[user@]host[:port][/path]" from decoded parts (458, R3-2: an address built from a parsed
+// one is read back to the same parts - a decoded '%' or '@' is never decoded or split a second time)
+inline std::string SalGitCredUrlOf(const std::string& scheme, const std::string& hostWithPort, const std::string& path,
+                                   const std::string& user = std::string())
+{
+    std::string r = scheme + "://";
+    if (!user.empty())
+        r += SalGitUrlEncodePart(user, "@:/?#[]") + "@";
+    r += SalGitUrlEncodePart(hostWithPort, "@/?#");
+    if (!path.empty())
+        r += "/" + SalGitUrlEncodePart(path, "?#");
+    return r;
 }
 
 // one host label pattern: "*" matches one whole label
@@ -165,13 +270,29 @@ inline bool SalGitCredHostMatch(const std::string& pattern, const std::string& h
 }
 
 // Git's urlmatch for credential.<pattern>.*: the same scheme, the host (with "*." labels), the
-// port, the user when the pattern names one, the pattern's path as a prefix at a '/' boundary
+// port (the scheme's default port equals none - 458, R3-1), the user when the pattern names one,
+// the pattern's path as a prefix at a '/' boundary.
+// A pattern without "://" is no URL for urlmatch: Git then compares it as a partial credential
+// (match_partial_url, 458 R4-5) - host (with its port), user and path each only when the pattern
+// names it, and each as it is (no "*" labels, the whole path)
 inline bool SalGitCredUrlMatch(const std::string& pattern, const std::string& url)
 {
-    CSalGitCredUrl p = SalGitParseCredUrl(pattern), u = SalGitParseCredUrl(url);
-    if (!p.Ok || !u.Ok)
+    CSalGitCredUrl u = SalGitParseCredUrl(url);
+    if (!u.Ok)
         return false;
-    if (p.Scheme != u.Scheme || p.Port != u.Port || !SalGitCredHostMatch(p.Host, u.Host))
+    if (pattern.find("://") == std::string::npos)
+    {
+        CSalGitCredUrl p = SalGitParseCredUrl("partial://" + pattern);
+        if (!p.Ok || SalGitCredHostOf(p) != SalGitCredHostOf(u))
+            return false;
+        return (p.User.empty() || p.User == u.User) && (p.Path.empty() || p.Path == u.Path);
+    }
+    CSalGitCredUrl p = SalGitParseCredUrl(pattern);
+    if (!p.Ok)
+        return false;
+    std::string pPort = p.Port.empty() ? SalGitDefaultPort(p.Scheme) : p.Port;
+    std::string uPort = u.Port.empty() ? SalGitDefaultPort(u.Scheme) : u.Port;
+    if (p.Scheme != u.Scheme || pPort != uPort || !SalGitCredHostMatch(p.Host, u.Host))
         return false;
     if (!p.User.empty() && p.User != u.User)
         return false;
@@ -304,7 +425,7 @@ inline CSalGitAuthFailure SalGitAuthFailure(const std::string& errIn)
         if (u.Ok)
         {
             r.Host = SalGitCredHostOf(u);
-            r.Url = u.Scheme + "://" + r.Host + (u.Path.empty() ? "" : "/" + u.Path);
+            r.Url = SalGitCredUrlOf(u.Scheme, r.Host, u.Path);
         }
     }
     else if (r.Kind != gafNone)
@@ -390,7 +511,7 @@ inline CSalGitPrompt SalGitParsePrompt(const std::string& prompt)
             r.Quoted = prompt.substr(14, e - 14);
             r.Host = SalGitCredHostOf(u);
             r.User = u.User;
-            r.Url = u.Scheme + "://" + r.Host + (u.Path.empty() ? "" : "/" + u.Path);
+            r.Url = SalGitCredUrlOf(u.Scheme, r.Host, u.Path);
         }
         return r;
     }
@@ -430,6 +551,137 @@ inline CSalGitPrompt SalGitParsePrompt(const std::string& prompt)
         }
     }
     return r;
+}
+
+// one SSH host as ssh names it in its questions (458, R5-5): lower case, "host" for port 22 or none,
+// "[host]:port" for another port (ssh's known_hosts form: "The authenticity of host
+// '[git.example]:2222 (...)'"); an IPv6 address without its brackets unless a port follows
+inline std::string SalGitSshHostName(std::string host, const std::string& port)
+{
+    host = SalGitLower(host);
+    if (host.size() >= 2 && host[0] == '[' && host.back() == ']')
+        host = host.substr(1, host.size() - 2);
+    if (host.empty())
+        return std::string();
+    if (port.empty() || port == "22")
+        return host;
+    return "[" + host + "]:" + port;
+}
+
+// the host a question of ssh names, in SalGitSshHostName's form ("[h]:22" is "h")
+inline std::string SalGitSshHostNorm(const std::string& promptHost)
+{
+    std::string h = SalGitLower(promptHost);
+    if (!h.empty() && h[0] == '[')
+    {
+        size_t close = h.find(']');
+        if (close != std::string::npos && close + 1 < h.size() && h[close + 1] == ':' &&
+            h.find_first_not_of("0123456789", close + 2) == std::string::npos && close + 2 < h.size())
+            return SalGitSshHostName(h.substr(1, close - 1), h.substr(close + 2));
+    }
+    return h;
+}
+
+// the SSH host of a remote address in SalGitSshHostName's form: "ssh://[user@]host[:port]/path"
+// (also git+ssh, ssh+git) or Git's scp-like "[user@]host:path" / "[user@][host:port]:path";
+// "" for any other address (a local path: no ':' before the first '/', or a drive "C:")
+inline std::string SalGitSshHostOf(const std::string& url)
+{
+    if (SalGitHasControl(url))
+        return std::string();
+    if (url.find("://") != std::string::npos)
+    {
+        CSalGitCredUrl p = SalGitParseCredUrl(url);
+        if (!p.Ok || (p.Scheme != "ssh" && p.Scheme != "git+ssh" && p.Scheme != "ssh+git"))
+            return std::string();
+        return SalGitSshHostName(p.Host, p.Port);
+    }
+    // scp-like (Git's host_end: a '[' at the start or after "user@" runs to its ']')
+    size_t hs = 0, br = url.find("@[");
+    if (br != std::string::npos && br < url.find(':'))
+        hs = br + 1;
+    if (hs < url.size() && url[hs] == '[')
+    {
+        size_t close = url.find(']', hs);
+        if (close == std::string::npos || close + 1 >= url.size() || url[close + 1] != ':')
+            return std::string();
+        std::string in = url.substr(hs + 1, close - hs - 1);
+        size_t c = in.rfind(':');
+        // "[host:port]" (one ':' and digits after it), else an IPv6 address
+        if (c != std::string::npos && in.find(':') == c && c + 1 < in.size() &&
+            in.find_first_not_of("0123456789", c + 1) == std::string::npos)
+            return SalGitSshHostName(in.substr(0, c), in.substr(c + 1));
+        return SalGitSshHostName(in, std::string());
+    }
+    size_t colon = url.find(':');
+    if (colon == std::string::npos || colon <= 1 || url.find('/') < colon)
+        return std::string();
+    std::string h = url.substr(0, colon);
+    size_t at = h.rfind('@');
+    return SalGitSshHostName(at == std::string::npos ? h : h.substr(at + 1), std::string());
+}
+
+// is the host an SSH question names one of the run's SSH hosts (SalGitSshHostOf of its remotes)?
+// 'portShown': the question writes the port as ssh's host key question does ("[h]:2222"); a password
+// question names the host only ("user@h's password:") and then matches that host on any port
+inline bool SalGitSshHostIn(const std::vector<std::string>& hosts, const std::string& promptHost, bool portShown)
+{
+    std::string n = SalGitSshHostNorm(promptHost);
+    if (n.empty())
+        return false;
+    for (const std::string& h : hosts)
+    {
+        if (h == n)
+            return true;
+        if (!portShown && h.size() > n.size() + 3 && h[0] == '[' && h.compare(1, n.size(), n) == 0 && h[n.size() + 1] == ']' &&
+            h[n.size() + 2] == ':')
+            return true;
+    }
+    return false;
+}
+
+//*****************************************************************************
+//
+// what a refused question does to its run (458, R5-1 / R8-3, decisions Q5)
+//
+
+// the Git Client's run classes (the plug-in's CGcClass has the same values)
+enum CSalGitRunClass
+{
+    grcRead = 0,    // may be cancelled at any time; never reaches a remote
+    grcNetwork = 1, // may be cancelled (the job is ended)
+    grcWrite = 2,   // never cancelled (a write step ended half-way leaves index.lock, a half checkout)
+};
+
+// may a run reach a remote? Every run of Git itself that is not a read: a local write command reaches
+// one too - an LFS smudge (git-lfs-authenticate over ssh) or a partial clone's lazy fetch in
+// checkout, reset, merge, switch, stash (R5-1: 6 / 78 empty SSH passwords measured); a run of
+// another program ('ownProgram', CGcRun::Exe) is not Git's
+inline bool SalGitRunMayReachRemote(CSalGitRunClass cls, bool ownProgram)
+{
+    return cls != grcRead && !ownProgram;
+}
+
+enum CSalGitRefuseAction
+{
+    grfAnswerNo, // answer "no" only
+    grfEndJob,   // end the run's job, then answer "no"
+    grfEndSsh,   // end the asking ssh (its verified ancestors in the run's job), then answer "no"
+};
+
+// data-model.md: a refused question (cancel, abandoned, background, untrusted, no owner, a window
+// closing, unload, a client gone) of a network or background run ends the job; of a write run an
+// https question (user name / password) is answered "no" only and an SSH or other question ends the
+// asking ssh - never the write step itself; a read never reaches a remote (answer "no"). The class
+// decides before 'background' (no background run is a write today: a write step is never ended)
+inline CSalGitRefuseAction SalGitRefuseAction(CSalGitRunClass cls, bool background, CSalGitPromptKind kind)
+{
+    if (cls == grcWrite)
+        return kind == gapUsername || kind == gapPassword ? grfAnswerNo : grfEndSsh;
+    if (cls == grcRead)
+        return grfAnswerNo;
+    (void)background; // (a background run is a network one: its job is ended)
+    return grfEndJob;
 }
 
 // the length of the UTF-8 sequence at s[i] that is a C1 control (U+0080-U+009F), a bidi control
@@ -499,6 +751,7 @@ inline std::string SalGitPromptDisplayText(const std::string& prompt, size_t max
 struct CSalGitScopedConfig
 {
     std::string Scope, Origin, Key, Value;
+    bool NoValue = false; // a key written without '=' (a boolean's true - 458, R4-6)
 };
 
 inline std::vector<CSalGitScopedConfig> SalGitParseScopedConfigZ(const std::string& out)
@@ -518,6 +771,7 @@ inline std::vector<CSalGitScopedConfig> SalGitParseScopedConfigZ(const std::stri
         size_t nl = kv.find('\n');
         e.Key = nl == std::string::npos ? kv : kv.substr(0, nl);
         e.Value = nl == std::string::npos ? std::string() : kv.substr(nl + 1);
+        e.NoValue = nl == std::string::npos;
         r.push_back(e);
     }
     return r;
@@ -648,6 +902,50 @@ inline std::vector<CSalGitCredHelper> SalGitCredHelpersFor(const std::vector<CSa
         h.Origin = e.Origin;
         h.Url = pattern;
         r.push_back(h);
+    }
+    return r;
+}
+
+// Git's git_config_bool: 1 true ("true", "yes", "on", a non-zero number, a key without '='), 0 false
+// ("false", "no", "off", "", 0), -1 a value Git refuses
+inline int SalGitConfigBool(const std::string& value, bool noValue)
+{
+    if (noValue)
+        return 1;
+    std::string v = SalGitLower(value);
+    if (v == "true" || v == "yes" || v == "on")
+        return 1;
+    if (v == "false" || v == "no" || v == "off" || v.empty())
+        return 0;
+    if (v.size() > 1 && (v.back() == 'k' || v.back() == 'm' || v.back() == 'g') && v[v.size() - 2] >= '0' && v[v.size() - 2] <= '9')
+        v.pop_back(); // (Git takes a unit too: "1k")
+    size_t i = v[0] == '-' || v[0] == '+' ? 1 : 0;
+    if (i >= v.size() || v.find_first_not_of("0123456789", i) != std::string::npos)
+        return -1;
+    return v.find_first_not_of('0', i) == std::string::npos ? 0 : 1;
+}
+
+// does Git send the path of 'url' to its credential helpers? (458, R4-6) Git's own rule
+// (credential_apply_config): every credential.useHttpPath and every credential.<pattern>.useHttpPath
+// whose pattern matches the request (a pattern without a scheme by its host - match_partial_url)
+// applies in the order Git reads them, the last one wins - not the most specific one
+// ("git config --get-urlmatch"); 'records' as SalGitParseScopedConfigZ gives them
+inline bool SalGitCredUseHttpPath(const std::vector<CSalGitScopedConfig>& records, const std::string& url)
+{
+    bool r = false;
+    for (const CSalGitScopedConfig& e : records)
+    {
+        std::string k = SalGitLower(e.Key);
+        if (k != "credential.usehttppath")
+        {
+            if (k.compare(0, 11, "credential.") != 0 || !SalGitEndsWith(k, ".usehttppath") || k.size() <= 23)
+                continue;
+            if (!SalGitCredUrlMatch(e.Key.substr(11, e.Key.size() - 23), url))
+                continue;
+        }
+        int b = SalGitConfigBool(e.Value, e.NoValue);
+        if (b >= 0)
+            r = b == 1;
     }
     return r;
 }
@@ -1091,6 +1389,52 @@ inline void SalGitCredPush(std::vector<CSalGitCredRecord>& v, const CSalGitCredR
                     { SalGitCredWipeRecord(e); });
 }
 
+// erases recs[i] so that no copy of a secret is left in the vector's storage (458, R6-3): erase()
+// moves the later elements down and leaves the last slot's bytes behind; here each slot is wiped
+// before it is overwritten by a copy, and the vacated last one before it is destroyed
+inline void SalGitCredEraseWiped(std::vector<CSalGitCredRecord>& recs, size_t i)
+{
+    if (i >= recs.size())
+        return;
+    for (size_t j = i; j + 1 < recs.size(); j++)
+    {
+        SalGitCredWipeRecord(recs[j]);
+        recs[j] = recs[j + 1];
+    }
+    SalGitCredWipeRecord(recs.back());
+    recs.pop_back();
+}
+
+// the largest store file read or written (458, R2-7: a write the read would refuse is refused)
+#define SALGIT_CRED_STORE_MAX (16ULL * 1024 * 1024)
+
+inline bool SalGitCredStoreSizeOk(unsigned long long bytes)
+{
+    return bytes <= SALGIT_CRED_STORE_MAX;
+}
+
+// the portable edition's store is per Windows account and computer (458, R2-2, decisions Q3): DPAPI
+// keys are per computer, so an account of a domain (the same SID on two computers) would otherwise
+// share one file that only one computer can read. The name: "credentials-<SID>-<16 hex>.dat", the
+// hex the first 8 bytes of SHA-256 of SalGitPortableStoreHashInput (the caller hashes); no
+// MachineGuid (no digest) -> the SID-only name of 457; an unusable SID -> "" (no store)
+inline std::string SalGitPortableStoreHashInput(const std::string& machineGuid, const std::string& sid)
+{
+    if (machineGuid.empty() || sid.empty())
+        return std::string();
+    return machineGuid + sid;
+}
+
+inline std::string SalGitPortableStoreName(const std::string& sid, const unsigned char* digest, size_t digestLen)
+{
+    if (sid.size() < 3 || sid.compare(0, 2, "S-") != 0 || sid.find_first_not_of("S-0123456789", 2) != std::string::npos ||
+        sid.find('S', 1) != std::string::npos)
+        return std::string();
+    if (digest == nullptr || digestLen < 8)
+        return "credentials-" + sid + ".dat";
+    return "credentials-" + sid + "-" + SalGitHex(digest, 8) + ".dat";
+}
+
 // FALSE for anything that is not this format (the caller keeps the file and reports it). Read in
 // place, line by line: the only copies are wiped (S2-6 - the text is the whole decrypted store)
 inline bool SalGitCredParse(const std::string& text, std::vector<CSalGitCredRecord>* recs)
@@ -1185,15 +1529,15 @@ inline bool SalGitCredParse(const std::string& text, std::vector<CSalGitCredReco
     return ok;
 }
 
-// the entry for a request: the same protocol, host (case-insensitive), path and user; an entry
-// without a user also answers a request without one; -1 = none
+// the entry for a request: the same protocol, host (case-insensitive, the default port equal to none
+// - 458, R3-1), path and user; an entry without a user also answers a request without one; -1 = none
 inline int SalGitCredFind(const std::vector<CSalGitCredRecord>& recs, const std::string& protocol, const std::string& host,
                           const std::string& path, const std::string& user)
 {
     for (size_t i = 0; i < recs.size(); i++)
     {
         const CSalGitCredRecord& e = recs[i];
-        if (SalGitLower(e.Protocol) == SalGitLower(protocol) && SalGitLower(e.Host) == SalGitLower(host) && e.Path == path &&
+        if (SalGitLower(e.Protocol) == SalGitLower(protocol) && SalGitCredHostEqual(protocol, e.Host, host) && e.Path == path &&
             e.User == user)
             return (int)i;
     }
@@ -1247,7 +1591,11 @@ inline CSalGitCredAction SalGitCredDecide(CSalGitCredOp op, bool storeMode, bool
         if (storeMode || pending)
             return !hasEntry ? gcaAdd : same && !refused ? gcaTouch
                                                          : gcaReplace;
-        return hasEntry && same && !refused ? gcaTouch : gcaNone;
+        // 458 (R3-9): Git stores a password after it worked - the refused entry's own password
+        // working again clears the mark (in Git's-setup mode too; the background never does)
+        if (hasEntry && same)
+            return refused ? gcaReplace : gcaTouch;
+        return gcaNone;
     }
     return gcaNone;
 }
@@ -1310,15 +1658,35 @@ inline std::string SalGitPromptEncode(const std::string& s, bool slash, bool hos
 // 2.47.2, or credential.sanitizePrompt off) or percent-encoded (the user with '/', the host, the
 // path). Parsing the text instead let a user name holding "github.com/" show another server than
 // the one the password goes to (security round 3, R3-1)
+// Feature 458 (R3-3): Git writes the host as the address has it ("LOCALHOST") while the request's
+// host is read in lower case - the scheme and the host compare without case, the user and the path
+// exactly
 inline bool SalGitPromptNames(const std::string& quoted, const std::string& protocol, const std::string& host,
                               const std::string& path, const std::string& user)
 {
     if (protocol.empty() || host.empty())
         return false;
-    std::string raw = protocol + "://" + (user.empty() ? std::string() : user + "@") + host + (path.empty() ? std::string() : "/" + path);
-    std::string enc = protocol + "://" + (user.empty() ? std::string() : SalGitPromptEncode(user, true, false) + "@") +
-                      SalGitPromptEncode(host, false, true) + (path.empty() ? std::string() : "/" + SalGitPromptEncode(path, false, false));
-    return quoted == raw || quoted == enc;
+    auto names = [&](const std::string& userPart, const std::string& hostPart, const std::string& pathPart) -> bool
+    {
+        std::string pre = protocol + "://";
+        if (quoted.size() != pre.size() + userPart.size() + hostPart.size() + pathPart.size())
+            return false;
+        size_t o = 0;
+        if (SalGitLower(quoted.substr(o, pre.size())) != SalGitLower(pre))
+            return false;
+        o += pre.size();
+        if (quoted.compare(o, userPart.size(), userPart) != 0)
+            return false;
+        o += userPart.size();
+        if (SalGitLower(quoted.substr(o, hostPart.size())) != SalGitLower(hostPart))
+            return false;
+        o += hostPart.size();
+        return quoted.compare(o, pathPart.size(), pathPart) == 0;
+    };
+    if (names(user.empty() ? std::string() : user + "@", host, path.empty() ? std::string() : "/" + path))
+        return true;
+    return names(user.empty() ? std::string() : SalGitPromptEncode(user, true, false) + "@", SalGitPromptEncode(host, false, true),
+                 path.empty() ? std::string() : "/" + SalGitPromptEncode(path, false, false));
 }
 
 // which request of 'cands' (newest first, each with the user name the question would carry) does the
@@ -1348,12 +1716,13 @@ inline int SalGitPromptMatch(const std::string& quoted, const std::vector<CSalGi
     return found;
 }
 
-// the run's own hosts (F4): 'host' (with a port that is not the default) is one of them
+// the run's own hosts (F4): 'host' (with its port; the default port equals none - 458, R3-1) is one
+// of them
 inline bool SalGitCredHostAllowed(const std::vector<std::string>& allowed, const std::string& protocol, const std::string& host)
 {
-    std::string key = SalGitLower(protocol) + "://" + SalGitLower(host);
+    std::string scheme = SalGitLower(protocol) + "://";
     for (const std::string& a : allowed)
-        if (SalGitLower(a) == key)
+        if (SalGitLower(a.substr(0, scheme.size())) == scheme && SalGitCredHostEqual(protocol, a.substr(scheme.size()), host))
             return true;
     return false;
 }

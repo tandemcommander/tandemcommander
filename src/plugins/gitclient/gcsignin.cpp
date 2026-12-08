@@ -484,6 +484,13 @@ static bool GcSiIsHttp(const std::string& url, CSalGitCredUrl* u)
     return u->Ok && (u->Scheme == "https" || u->Scheme == "http");
 }
 
+// an http(s) address that is no URL Git signs in to (458, R4-10: a decoded control character)
+static bool GcSiIsBadHttp(const std::string& url)
+{
+    std::string l = SalGitLower(url.substr(0, 8));
+    return l.compare(0, 7, "http://") == 0 || l.compare(0, 8, "https://") == 0;
+}
+
 // is a password stored for 'protocol://host' (the helpers that keep them on this computer)?
 // "" = no, else the user name; *known = FALSE when it cannot be told without asking
 struct CGcSiStored
@@ -557,36 +564,15 @@ static std::vector<CSalGitScopedConfig> GcSiReadConfig(const CGcRepoCtx& ctx, bo
     return kept;
 }
 
-// the path Git names for a remote: with credential.useHttpPath (for that URL) the URL's path without
-// its slashes at both ends, percent-decoded - Git's own rule; else none
-static std::string GcSiHttpPath(const CGcRepoCtx& ctx, const CSalGitCredUrl& u)
+// the path Git names for a remote: with credential.useHttpPath (Git's rule for that URL: every
+// matching entry in reading order, the last wins - SalGitCredUseHttpPath, 458 R4-6) the URL's path,
+// which SalGitParseCredUrl decoded once and trimmed as Git does (458 R4-10: never decoded twice);
+// else none
+static std::string GcSiHttpPath(const std::vector<CSalGitScopedConfig>& recs, const CSalGitCredUrl& u)
 {
-    CGcResult r = GcRun(ctx.Make({L"config", L"--type=bool", L"--get-urlmatch", L"credential.useHttpPath",
-                                  GcW(u.Scheme + "://" + SalGitCredHostOf(u) + "/" + u.Path)}));
-    std::string v = r.Out;
-    while (!v.empty() && (v.back() == '\n' || v.back() == '\r' || v.back() == ' '))
-        v.pop_back();
-    if (!r.Ok() || v != "true")
+    if (!SalGitCredUseHttpPath(recs, SalGitCredUrlOf(u.Scheme, SalGitCredHostOf(u), u.Path, u.User)))
         return std::string();
-    std::string p = u.Path;
-    size_t b = p.find_first_not_of('/');
-    p = b == std::string::npos ? std::string() : p.substr(b);
-    while (!p.empty() && p.back() == '/')
-        p.pop_back();
-    std::string d;
-    auto hex = [](char c) -> int
-    { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10
-                                          : c >= 'A' && c <= 'F'   ? c - 'A' + 10
-                                                                   : -1; };
-    for (size_t i = 0; i < p.size(); i++)
-        if (p[i] == '%' && i + 2 < p.size() && hex(p[i + 1]) >= 0 && hex(p[i + 2]) >= 0)
-        {
-            d += (char)(hex(p[i + 1]) * 16 + hex(p[i + 2]));
-            i += 2;
-        }
-        else
-            d += p[i];
-    return d;
+    return u.Path;
 }
 
 static bool GcSiStoreHas(const std::string& protocol, const std::string& host, const std::string& path, std::string* user)
@@ -596,7 +582,7 @@ static bool GcSiStoreHas(const std::string& protocol, const std::string& host, c
     bool yes = false;
     if (GcCredStoreRead(&recs, &err) == gcsOk)
         for (const CSalGitCredRecord& e : recs)
-            if (SalGitLower(e.Protocol) == SalGitLower(protocol) && SalGitLower(e.Host) == SalGitLower(host) && e.Path == path)
+            if (SalGitLower(e.Protocol) == SalGitLower(protocol) && SalGitCredHostEqual(protocol, e.Host, host) && e.Path == path)
             {
                 yes = true;
                 *user = e.User;
@@ -645,7 +631,7 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
     for (size_t i = 0; want.Ok && i < remotes.size(); i++)
     {
         CSalGitCredUrl u = SalGitParseCredUrl(remotes[i].Url);
-        if (!u.Ok || u.Scheme != want.Scheme || u.Host != want.Host || u.Port != want.Port)
+        if (!u.Ok || u.Scheme != want.Scheme || !SalGitCredHostEqual(u.Scheme, SalGitCredHostOf(u), SalGitCredHostOf(want)))
             continue;
         int score = trimPath(u.Path) == trimPath(want.Path) ? 2 : 1;
         if (score > best)
@@ -697,13 +683,15 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
         if (i < 0 || i >= (int)remotes.size())
             line(GcStr(IDS_SI_NOREMOTE));
         else if (!GcSiIsHttp(remotes[i].Url, &st.Url))
-            line(GcStr(IDS_SI_SSH));
+            line(GcStr(GcSiIsBadHttp(remotes[i].Url) ? IDS_SI_BADURL : IDS_SI_SSH));
         else
         {
             st.Http = true;
-            st.Path = GcSiHttpPath(ctx, st.Url);
             std::vector<CSalGitScopedConfig> recs = GcSiReadConfig(ctx, untrusted);
-            st.Helpers = SalGitCredHelpersFor(recs, st.Url.Scheme + "://" + SalGitCredHostOf(st.Url) + "/" + st.Url.Path, GcOwnHelperValue());
+            st.Path = GcSiHttpPath(recs, st.Url);
+            // (with the address's user: Git matches user-scoped patterns by it - 458 R4-5)
+            st.Helpers = SalGitCredHelpersFor(recs, SalGitCredUrlOf(st.Url.Scheme, SalGitCredHostOf(st.Url), st.Url.Path, st.Url.User),
+                                              GcOwnHelperValue());
             std::string host = SalGitCredHostOf(st.Url);
             std::wstring who = GcW(SalGitDisplayText((st.Url.User.empty() ? std::string() : st.Url.User + "@") + host +
                                                          (st.Path.empty() ? std::string() : "/" + st.Path),
@@ -953,7 +941,7 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
                 {
                     bool any = false;
                     for (size_t i = 0; i < recs.size();)
-                        if (SalGitLower(recs[i].Protocol) == proto && SalGitLower(recs[i].Host) == SalGitLower(host) &&
+                        if (SalGitLower(recs[i].Protocol) == proto && SalGitCredHostEqual(proto, recs[i].Host, host) &&
                             recs[i].Path == st.Path && (user.empty() || recs[i].User == user))
                         {
                             GcWipe(recs[i].Secret);
@@ -1311,7 +1299,8 @@ bool CGcPasswordsPage::EditEntry(CGcForm& form, CEntry* e)
     CGcForm d;
     d.Title = GcStr(IDS_SI_O_ENTRY_TITLE);
     d.WidthDip = 460;
-    std::string server0 = e != nullptr ? e->Protocol + "://" + e->Host : std::string("https://");
+    // (the host written so that reading it back gives the same host - 458 R3-2: the field is decoded)
+    std::string server0 = e != nullptr ? SalGitCredUrlOf(e->Protocol, e->Host, std::string()) : std::string("https://");
     int s = d.AddEdit(GcStr(IDS_SI_O_SERVERFIELD), GcW(server0));
     int u = d.AddEdit(GcStr(IDS_SI_D_USERFIELD), e != nullptr ? GcW(e->User) : std::wstring());
     int p = d.AddSecret(GcStr(IDS_SI_D_PASSFIELD));
@@ -1365,7 +1354,7 @@ bool CGcPasswordsPage::EditEntry(CGcForm& form, CEntry* e)
     // keeps its path; a new one has none)
     std::string path = e != nullptr ? e->Path : std::string();
     for (CEntry& o : Entries)
-        if (&o != e && !o.Deleted && SalGitLower(o.Protocol) == protocol && SalGitLower(o.Host) == SalGitLower(host) &&
+        if (&o != e && !o.Deleted && SalGitLower(o.Protocol) == protocol && SalGitCredHostEqual(protocol, o.Host, host) &&
             o.Path == path && o.User == user)
             o.Deleted = true;
     CEntry n;

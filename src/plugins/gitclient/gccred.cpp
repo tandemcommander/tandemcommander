@@ -447,7 +447,7 @@ static CGcStoreState GcStoreReadFile(const std::wstring& path, std::vector<CSalG
         return gcsUnreadable;
     }
     LARGE_INTEGER size;
-    if (!GetFileSizeEx(h, &size) || size.QuadPart > 16 * 1024 * 1024)
+    if (!GetFileSizeEx(h, &size) || size.QuadPart < 0 || !SalGitCredStoreSizeOk((unsigned long long)size.QuadPart))
     {
         CloseHandle(h);
         *error = GcStr(IDS_CS_ERR_TOOBIG);
@@ -949,21 +949,9 @@ static void GcSessionAllowed(CGcCredSession& s)
                 allowed.push_back(a);
             continue;
         }
-        // ssh: ssh://[user@]host[:port]/path or [user@]host:path
-        std::string host;
-        CSalGitCredUrl p = SalGitParseCredUrl(u);
-        if (p.Ok && (p.Scheme == "ssh" || p.Scheme == "git+ssh" || p.Scheme == "ssh+git"))
-            host = p.Host;
-        else if (u.find("://") == std::string::npos)
-        {
-            size_t colon = u.find(':');
-            if (colon != std::string::npos && colon > 1 && u.find('/') > colon) // (C:/x is a path)
-            {
-                std::string h = u.substr(0, colon);
-                size_t at = h.rfind('@');
-                host = SalGitLower(at == std::string::npos ? h : h.substr(at + 1));
-            }
-        }
+        // ssh: ssh://[user@]host[:port]/path or [user@]host:path - as ssh names it, with a port other
+        // than 22 ("[host]:port", 458 R5-5)
+        std::string host = SalGitSshHostOf(u);
         if (!host.empty() && std::find(ssh.begin(), ssh.end(), host) == ssh.end())
             ssh.push_back(host);
     }
@@ -1075,7 +1063,8 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
         req->User = p.Kind == gapPassword ? last.User : std::string();
         req->HostIsRemote = SalGitCredHostAllowed(allowed, req->Protocol, req->Host);
         req->PlainHttp = SalGitCredPlainHttp(req->Protocol, req->Host);
-        std::string url = req->Protocol + "://" + req->Host + "/";
+        // (encoded: the host is decoded Git text; with the user - user-scoped patterns, 458 R4-5)
+        std::string url = SalGitCredUrlOf(req->Protocol, req->Host, last.Path, req->User);
         std::vector<CSalGitCredHelper> helpers = GcSessionHelpers(*s, url);
         if (!s->StoreMode && !helpers.empty())
         {
@@ -1108,7 +1097,8 @@ static std::string GcHandleAskpass(const std::shared_ptr<CGcCredSession>& s, con
         req->Host = host;
         req->User = p.User;
         req->KeyFile = p.KeyFile;
-        req->HostIsRemote = std::find(sshHosts.begin(), sshHosts.end(), SalGitLower(p.Host)) != sshHosts.end() || p.Host.empty();
+        // (the host key question writes a port other than 22, a password question none - 458 R5-5)
+        req->HostIsRemote = p.Host.empty() || SalGitSshHostIn(sshHosts, p.Host, p.Kind == gapSshHostKey);
     }
 
     // the password typed with the user name answers the next password question of this server

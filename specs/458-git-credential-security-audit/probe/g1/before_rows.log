@@ -1,0 +1,36 @@
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(30): SalGitCredHostOf(SalGitParseCredUrl("https://h:443/x")) == "h:443"
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(31): SalGitCredHostOf(SalGitParseCredUrl("http://127.0.0.1:80/x.git")) == "127.0.0.1:80"
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(37): SalGitCredHostAllowed(allowed, g.Protocol, g.Host)
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(40): SalGitCredHostAllowed(allowed2, g2.Protocol, g2.Host)
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(43): SalGitCredHostAllowed({SalGitCredAllowedOf("https://example.com/x")}, "https", "example.com:443")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(54): SalGitCredFind(recs, "https", "example.com:443", "", "alice") == 0
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(57): SalGitCredFind(recs, "https", "example.com:443", "", "alice") == 0
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(74): u.Ok && u.User == "User@Corp.com" && u.Host == "example.com" && u.Path == "Org/x.git"
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(81): SalGitCredFind(recs, g.Protocol, g.Host, g.Path, g.User) == 0
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(84): !SalGitParseCredUrl("https://a%0Ab@h/x").Ok
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(85): !SalGitParseCredUrl("https://h/x%0Ay").Ok && !SalGitParseCredUrl("https://h%00/x").Ok
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(86): !SalGitParseCredUrl("https://h/x%7F").Ok && !SalGitParseCredUrl("https://h/x%0d").Ok
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(87): !SalGitParseCredUrl("https://a%09b@h/x").Ok
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(90): u.Ok && u.Host == "github.com" && u.Path == "a b"
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(91): SalGitCredHostAllowed({SalGitCredAllowedOf("https://git%68ub.com/x")}, "https", "github.com")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(92): SalGitCredHostAllowed({SalGitCredAllowedOf("https://[fe80::1%25eth0]:8443/x")}, "https", "[fe80::1%eth0]:8443")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(94): SalGitParseCredUrl("https://h/org/repo%2F").Path == "org/repo"
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(95): SalGitParseCredUrl("https://h//a/b//").Path == "a/b"
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(98): SalGitParseCredUrl("https://h/a%2541").Path == "a%41"
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(100): SalGitParseCredUrl("https://h/%E2%82%AC").Path == "\xE2\x82\xAC"
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(103): a.Kind == gafRefused && a.Host == "h" && a.Url == "https://h/a%2541"
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(104): SalGitParseCredUrl(a.Url).Path == "a%41"
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(111): p.Kind == gapPassword && p.Quoted == "https://User%40Corp.com@example.com" && p.User == "User@Corp.com"
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(123): SalGitPromptMatch("http://LOCALHOST:18631", c) == 0
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(127): SalGitPromptMatch("http://testuser@LOCALHOST:18631", c2) == 0
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(130): SalGitPromptNames("HTTPS://GitHub.COM/org/x.git", "https", "github.com", "org/x.git", "")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(134): SalGitPromptNames("https://a%40b.com@GITHUB.com/org", "https", "github.com", "org", "a@b.com")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(141): SalGitCredDecide(gcoStore, false, false, true, true, true, false, true, false) == gcaReplace
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(155): SalGitCredUrlMatch("example.com", "https://example.com/x")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(156): SalGitCredUrlMatch("example.com", "http://example.com/org/repo.git")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(157): SalGitCredUrlMatch("example.com", "https://alice@example.com/x")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(160): SalGitCredUrlMatch("example.com:8443", "https://example.com:8443/x")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(162): SalGitCredUrlMatch("alice@example.com", "https://alice@example.com/x")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(165): SalGitCredUrlMatch("example.com/org", "https://example.com/org")
+FAIL D:\Projects\tandemcommander\src\saltests\git458_tests.inc(177): h.size() == 2 && h[1].Value == "PARTIAL-HOST" && h[1].Url == "example.com"
+checks: 342 checks, 35 failed
