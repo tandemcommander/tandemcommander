@@ -507,6 +507,84 @@ static bool GcStepHasHook(const CGcRepoCtx& ctx, CSalGitStepKind kind)
     return false;
 }
 
+// the Git run of one step of a job. 458 review round 3 (A): of the step's class, not the job's - a
+// pull's merge / rebase / stash pop is a write step: a cancelled sign-in question of its LFS smudge ends
+// the asking ssh, never the step (with the job's network class the job was ended mid-checkout and
+// index.lock stayed); a merge tool's step (455 P1, a network step) is cancelled by the user's Cancel
+// (as a write run its cancel was never waited for). Git LFS's progress goes by the job's class
+static CGcRun GcJobStepRun(const CGcRepoCtx& ctx, CGcClass jobClass, const CGcJobStep& st, const CGcRunStep& rs)
+{
+    CGcRun gr = ctx.Make(st.Args, rs.Class);
+    gr.HasStdin = st.HasStdin;
+    gr.Stdin = st.Stdin;
+    // (appended: the context's own variables - the discovery ceiling - stay, F-F1)
+    gr.Env.insert(gr.Env.end(), st.Env.begin(), st.Env.end());
+    if (jobClass != gccRead)
+        gr.Env.push_back({L"GIT_LFS_FORCE_PROGRESS", L"1"}); // Git LFS's progress also without a terminal
+    return gr;
+}
+
+#ifdef _DEBUG
+// 458 review round 3 (A): the test export GcTest458JobClass - the class each step of a job's run gets
+// (the credential session's refusal goes by it: a network run's job is ended, a write step never), for
+// the jobs with several steps: the two-step pull, a one-command pull, Pull LFS Content, a tag pushed,
+// a merge tool (455 P1: a write step the user's cancel ends)
+extern "C" __declspec(dllexport) int GcTest458JobClass(char* report, int reportSize)
+{
+    struct CCase
+    {
+        const char* Name;
+        CGcClass JobClass;
+        int OpId;
+        std::vector<std::vector<std::wstring>> Steps;
+        bool Cancellable;
+    };
+    std::vector<CCase> cases = {
+        {"pull-two-step", gccNetwork, IDS_OP_PULL, {{L"fetch", L"--progress", L"origin", L"main"}, {L"merge", L"--no-edit", L"FETCH_HEAD"}}, false},
+        {"pull-rebase", gccNetwork, IDS_OP_PULL, {{L"fetch", L"--progress", L"origin"}, {L"rebase", L"FETCH_HEAD"}}, false},
+        {"pull-stash", gccNetwork, IDS_OP_PULL, {{L"stash", L"push"}, {L"fetch", L"origin"}, {L"merge", L"FETCH_HEAD"}, {L"stash", L"pop"}}, false},
+        {"pull-one", gccNetwork, IDS_OP_PULL, {{L"pull", L"--progress", L"--no-edit"}}, false},
+        {"lfs-pull", gccNetwork, IDS_OP_LFS, {{L"lfs", L"fetch"}, {L"lfs", L"checkout"}}, false},
+        {"tag-push", gccNetwork, IDS_OP_TAG, {{L"tag", L"--end-of-options", L"v1", L"HEAD"}, {L"push", L"origin", L"v1"}}, false},
+        {"mergetool", gccWrite, IDS_OP_RESOLVE, {{L"mergetool", L"--no-prompt"}}, true},
+        {"commit", gccWrite, IDS_OP_COMMIT, {{L"commit", L"-F", L"-"}}, false},
+    };
+    static const char* names[] = {"read", "network", "write"}; // (CGcClass)
+    auto cn = [&](CGcClass c)
+    { return (int)c >= 0 && (int)c < 3 ? names[(int)c] : "?"; };
+    std::string rep;
+    CGcRepoCtx ctx;
+    ctx.Top = L"C:\\";
+    for (const CCase& c : cases)
+    {
+        rep += c.Name;
+        for (const std::vector<std::wstring>& a : c.Steps)
+        {
+            CGcJobStep st;
+            st.Args = a;
+            st.Cancellable = c.Cancellable;
+            CGcRunStep rs = GcMakeRunStep(a, c.JobClass, nullptr, c.OpId);
+            if (st.Cancellable && rs.Class == gccWrite)
+                rs.Class = gccNetwork; // (as GcRunJob: 455 P1)
+            CGcRun gr = GcJobStepRun(ctx, c.JobClass, st, rs);
+            bool lfs = false;
+            for (auto& kv : gr.Env)
+                lfs = lfs || kv.first == L"GIT_LFS_FORCE_PROGRESS";
+            rep += " " + GcU8(a[0]) + (a.size() > 1 && a[0] != L"merge" && a[0] != L"rebase" && a[0] != L"fetch" ? "-" + GcU8(a[1]) : "") +
+                   ":step=" + cn(rs.Class) + ",run=" + cn(gr.Class) + ",lfsprogress=" + std::to_string((int)lfs);
+        }
+        rep += "\n";
+    }
+    if (report != nullptr && reportSize > 0)
+    {
+        size_t n = (std::min)(rep.size(), (size_t)reportSize - 1);
+        memcpy(report, rep.data(), n);
+        report[n] = 0;
+    }
+    return 0;
+}
+#endif
+
 bool GcRunJob(CGcFrame* f, CGcJob job)
 {
     // 455 T1: a follow-up runs in the tab it was asked for, never in whichever tab is active now
@@ -671,13 +749,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 // review round 4 (D-F1): an include that came into force since the last step (a
                 // Switch changed HEAD, a checkout brought the included file) is switched off first
                 GcTrustRecheck(ctx);
-                CGcRun gr = ctx.Make(st.Args, j.Class);
-                gr.HasStdin = st.HasStdin;
-                gr.Stdin = st.Stdin;
-                // (appended: the context's own variables - the discovery ceiling - stay, F-F1)
-                gr.Env.insert(gr.Env.end(), st.Env.begin(), st.Env.end());
-                if (j.Class != gccRead)
-                    gr.Env.push_back({L"GIT_LFS_FORCE_PROGRESS", L"1"}); // Git LFS's progress also without a terminal
+                CGcRun gr = GcJobStepRun(ctx, j.Class, st, rs);
                 // (read before the step begins: a cancel during this read would end the step's own
                 // GcRun before it started - review 451)
                 bool hook = GcStepHasHook(ctx, rs.Kind);

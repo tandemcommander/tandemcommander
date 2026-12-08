@@ -550,7 +550,9 @@ static std::atomic<bool> GcTestFailJob{false};    // the job cannot be made (R8-
 static std::atomic<bool> GcTestFailAssign{false}; // the process cannot be put in its job (R8-4)
 static std::atomic<bool> GcTestScanToken{false};  // 458 G2 (R1-4): count the token's UTF-16 copies at the run's end
 static std::atomic<int> GcTestTokenCopies{-1};
-static std::string* GcTestTokenWhere = new std::string(); // (the text before each copy found)
+// (the text before each copy found; set by GcTest458Run for its run only - 458 review round 3, E: a
+// static allocated at load was never freed, and a Debug program's exit showed "Detected memory leaks!")
+static std::string* GcTestTokenWhere = nullptr;
 int GcTestRawRunCount()
 {
     return GcTestRawRuns.load();
@@ -571,11 +573,14 @@ static int GcTestScanRegion(const BYTE* b, size_t n, const char* t, size_t tn)
             {
                 count++;
                 // (what stands before it: the variable's name in an environment block, a path, ...)
-                std::string& w = *GcTestTokenWhere;
-                w += " [";
-                for (size_t j = i >= 400 ? i - 400 : 0; j < i; j += 2)
-                    w += b[j] >= 0x20 && b[j] < 0x7f && b[j + 1] == 0 ? (char)b[j] : '.';
-                w += "]";
+                if (GcTestTokenWhere != nullptr)
+                {
+                    std::string& w = *GcTestTokenWhere;
+                    w += " [";
+                    for (size_t j = i >= 400 ? i - 400 : 0; j < i; j += 2)
+                        w += b[j] >= 0x20 && b[j] < 0x7f && b[j + 1] == 0 ? (char)b[j] : '.';
+                    w += "]";
+                }
             }
         }
     }
@@ -600,7 +605,7 @@ static int GcTestCountUtf16(const std::string& t)
             (prot == PAGE_READWRITE || prot == PAGE_READONLY || prot == PAGE_WRITECOPY || prot == PAGE_EXECUTE_READWRITE))
         {
             int c = GcTestScanRegion((const BYTE*)mbi.BaseAddress, mbi.RegionSize, t.data(), t.size());
-            if (c > 0)
+            if (c > 0 && GcTestTokenWhere != nullptr)
             {
                 char d[160];
                 sprintf_s(d, "{base=%p alloc=%p type=%lx size=%zx heap=%p}", mbi.BaseAddress, mbi.AllocationBase, mbi.Type,
@@ -1264,7 +1269,8 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
             secretMasked[secretLen++] = (unsigned char)strtoul(two, NULL, 16);
         }
     }
-    GcTestTokenWhere->clear();
+    std::string tokenWhere;
+    GcTestTokenWhere = &tokenWhere; // (cleared below, before the function's end)
     HWND owner = NULL;
     std::thread ownerThread;
     if (flags & 4)
@@ -1332,6 +1338,7 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     GcTestFailAssign = false;
     GcTestFailJob = false;
     GcTestScanToken = false;
+    GcTestTokenWhere = nullptr; // (the copies were counted at the run's end, in GcRun)
     AcquireSRWLockExclusive(&GcTestLock);
     GcTestDump = nullptr;
     std::string rep = "exit=" + std::to_string((int)r.Exit) + " started=" + std::to_string((int)r.Started) +
@@ -1340,7 +1347,7 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
                       " signin.asked=" + std::to_string((int)r.SignIn.Asked) + " signin.cancelled=" +
                       std::to_string((int)r.SignIn.Cancelled) + " signin.background=" + std::to_string((int)r.SignIn.Background) +
                       " signin.untrusted=" + std::to_string((int)r.SignIn.Untrusted) + cloneReport + secretReport +
-                      ((flags & 32) != 0 ? " token-utf16-copies=" + std::to_string(GcTestTokenCopies.load()) + *GcTestTokenWhere : std::string()) + "\n" +
+                      ((flags & 32) != 0 ? " token-utf16-copies=" + std::to_string(GcTestTokenCopies.load()) + tokenWhere : std::string()) + "\n" +
                       GcTestQuestions + dump +
                       "stderr:\n" + r.Err;
     for (const CGcLogEntry& e : testLog.Get())

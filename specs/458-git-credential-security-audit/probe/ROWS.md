@@ -219,3 +219,41 @@ The Sign In dialog's Git calls were measured through the Debug seam `GcTest458Si
   window `WM_COMMAND` `CM_CLOSETAB` (the probe's `PostMessageW`, the tab's Ctrl+W command). before:
   the dialog then reads the closed tab's paths and title through the freed tab pointer (Debug heap:
   garbage or an access violation); after: no dialog opens, the window goes on.
+- (Review round 3: both rows are driven by `probe458/probe458.ps1`. R1-V1-4 with the Debug seam
+  `GC458_FAILASYNCFILE=<file>` - the count of `GcAsync` calls that fail is read from that file, which the
+  probe writes once the window shows its repository (an environment variable cannot be changed in the
+  running program); PASS: the fault consumed, the window not busy after the failed Stage All, the run's
+  view says the system's text of error 8 (in the system's language), Refresh ends, History has rows, the
+  window closes at once. R1-N1 with `GIT_CONFIG_SYSTEM` naming `probe458/hangpipe.ps1`'s pipe, which
+  answers an empty configuration until the Sign In dialog is asked for and never answers after, and
+  `GC458_LIMITMS=8000`; PASS: the tab is closed, no Sign In dialog opens, the window answers throughout.)
+
+## Review round 2
+
+- **R2-ASYNC** (moved here from fix-log *Round 2*) setup: Debug build; the `GcAsync` fault armed once the
+  Git window shows a repository (`GC458_FAILASYNC=1` in the program's environment, or round 3's
+  `GC458_FAILASYNCFILE`). action: Jump To a commit, View a file of a selected commit, Reset to a commit.
+  before: nothing happens (the request dropped in silence); after: a box / the error band with the
+  system's text, the window goes on. (Round 3's probe drives Reset to a commit - the older commit
+  selected, the reset's form answered OK, then the error band's Details; View a file and Jump To are
+  the same `GcAsyncSay` with a box, covered by the seam `g4/async.cpp` mode 2.)
+
+## Review round 3
+
+- **G4-R8-2** (defect A): the pull's merge step ran with the job's network class, so the cancelled LFS
+  smudge question of the merge ended the whole job (`TerminateJobObject`, exit 1 after about 1.4 s)
+  and `index.lock` stayed. after: the merge step's run is a write run - the cancel ends the asking ssh
+  only, Git's merge fails as plain Git's does and removes its lock; PASS as written above.
+- **G5-R8-1** (defect B): amended - a quick clone never makes its progress window; the probe opens it
+  with the band's *Details* (`CM_B_DETAILS`) after the run ended, as a user does. before: the note is
+  "The sign-in was cancelled." only (the outcome was shown for a cancelled run, this run failed);
+  after: "The sign-in was cancelled." and "The folder ... was removed." (also in the failed band's
+  tooltip, before Git's message).
+- **G5-R7-1c** (defects C and F): amended - PASS also needs the control's first opening (no Git window,
+  no Detect Again before) to name the system's helper `probe458sys` (before: "Git keeps no passwords",
+  the Git Client knew no git.exe yet) and the hang run's page to say "did not answer within 10 seconds"
+  exactly once (before: twice, once per level).
+- **G2-R7-3** (after defect E): amended - the row wanted debug lines of the program (> 0) as its capture's
+  control, and they had been only the Debug heap's leak report; with E fixed the program writes none. The
+  control is a second DBWIN test line written by the probe after both exits and read (the first is read
+  before them).

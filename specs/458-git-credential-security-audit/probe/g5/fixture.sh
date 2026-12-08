@@ -141,5 +141,17 @@ for c in $CASES; do
 fatal: Authentication failed for 'https://Example.com/a/b.git/'")
         echo "$out" | grep "^failure:"
         echo "RESULT failcase: names-the-helper=$(echo "$out" | grep "^failure:" | grep -c "case-store.txt")" ;;
+    cfgscan)
+        # review round 3 (H): the dialog's configuration reads (its records, the helpers for the remote,
+        # the user's levels, the Git Credential Manager plan) with an inline helper that embeds a password
+        # - in the repository's and in the user's configuration: the freed heap blocks that held it
+        fresh cfgscan
+        SECRET="CfgSecret_9b1d7e3a5c2f4086dd33"
+        export GC458_SECRET=$(printf '%s' "$SECRET" | od -An -tu1 -v | tr -s ' \n' '\n' | grep -v '^$' | while read b; do printf '%02x' $((b ^ 0x5A)); done)
+        git -C "$W/cfgscan/repo" config credential.https://example.com.helper "!f() { echo username=u; echo password=$SECRET; }; f"
+        git config --file "$HOME/.gitconfig" credential.helper "!f() { echo password=$SECRET; }; f"
+        out=$(si "$W/cfgscan/repo" cfgscan "https://example.com/x.git"); echo "$out" | grep "cfgscan:"
+        echo "RESULT cfgscan: $(echo "$out" | grep -o 'records=[0-9]* helpers=[0-9]* user-records=[0-9]*') $(echo "$out" | grep -o 'freed-with-secret=[0-9]*')"
+        unset GC458_SECRET ;;
     esac
 done

@@ -541,10 +541,23 @@ static std::wstring GcPwStateWord(CGcStepState s)
     }
 }
 
-// the note line: why Cancel is off while running; the kept stash or the outcome after the end
-static std::wstring GcPwNote(const CGcOpRun& run, const CGcRunSnap& s, int* icon)
+// what the end left (IDS_PW_OUT_*): a cancelled run's outcome, a failed clone's removed folder (458
+// review round 3, B: the clone's question was cancelled, the run failed - the outcome was shown only
+// for a cancelled run); "" = none
+static std::wstring GcPwOutcome(const CGcOpRun& run)
+{
+    if ((run.State != sgrsCancelled && run.State != sgrsFailed) || run.OutcomeId == 0)
+        return std::wstring();
+    return GcFormatStr(run.OutcomeId, run.OutcomeArg.c_str()) + (run.OutcomeRestored ? L"\r\n" + GcStr(IDS_PW_OUT_RESTORED) : std::wstring());
+}
+
+// the note line: why Cancel is off while running; the kept stash or the outcome after the end;
+// '*warnAt' (optional): where the part marked with the Warning icon starts (npos = none)
+static std::wstring GcPwNote(const CGcOpRun& run, const CGcRunSnap& s, int* icon, size_t* warnAt = nullptr)
 {
     *icon = IDR_GCI_INFO;
+    if (warnAt != nullptr)
+        *warnAt = std::wstring::npos;
     if (!SalGitRunEnded(run.State))
     {
         if (run.State != sgrsRunning)
@@ -572,18 +585,35 @@ static std::wstring GcPwNote(const CGcOpRun& run, const CGcRunSnap& s, int* icon
     // 458 (R2-5): a password the user asked to remember (or a refused mark) the store did not take
     if (!run.NotRemembered.empty())
         kept = run.NotRemembered + (kept.empty() ? std::wstring() : L"\r\n" + kept);
+    std::wstring outcome = GcPwOutcome(run);
     if (run.State == sgrsFailed && !run.Headline.empty())
     {
         *icon = 0;
-        return run.Headline + (kept.empty() ? std::wstring() : L"\r\n" + kept);
+        std::wstring note = run.Headline + (outcome.empty() ? std::wstring() : L"\r\n" + outcome);
+        if (!kept.empty())
+        {
+            note += L"\r\n";
+            if (warnAt != nullptr)
+                *warnAt = note.size();
+            note += kept;
+        }
+        return note;
     }
     if (!kept.empty())
     {
-        *icon = IDR_GCI_WARNING;
-        return kept;
+        if (outcome.empty())
+        {
+            *icon = IDR_GCI_WARNING;
+            return kept;
+        }
+        // (review round 3: the outcome under the Info icon, the kept stash under the Warning icon)
+        std::wstring note = outcome + L"\r\n";
+        if (warnAt != nullptr)
+            *warnAt = note.size();
+        return note + kept;
     }
-    if (run.State == sgrsCancelled && run.OutcomeId != 0)
-        return GcFormatStr(run.OutcomeId, run.OutcomeArg.c_str()) + (run.OutcomeRestored ? L"\r\n" + GcStr(IDS_PW_OUT_RESTORED) : std::wstring());
+    if (!outcome.empty())
+        return outcome;
     if (run.State == sgrsSucceeded && run.HasMessage)
     {
         // a local operation has no remote: only a hook can have sent it
@@ -1752,8 +1782,9 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
         if (id == GC_PW_NOTE)
         {
             int icon;
+            size_t warnAt;
             CGcRunSnap s = Run->Read();
-            std::wstring note = GcPwNote(*Run, s, &icon);
+            std::wstring note = GcPwNote(*Run, s, &icon, &warnAt);
             if (note.empty())
                 return TRUE;
             int sz = DlgDip(16);
@@ -1761,13 +1792,13 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
                 GcPwDrawStatusIcon(dc, icon, rc.left, rc.top + DlgDip(1), sz);
             RECT tr = {rc.left + DlgDip(24), rc.top, rc.right, rc.bottom};
             GcText(dc, note, tr, text, f.Normal, DT_LEFT | DT_WORDBREAK | DT_EDITCONTROL | DT_NOPREFIX);
-            // a failure's kept stash: its own line, with the Warning icon (R1)
-            size_t nl = note.find(L"\r\n");
-            if (icon == 0 && nl != std::wstring::npos)
+            // a kept stash (a password not remembered): its own line, with the Warning icon (R1); the
+            // lines before it measured (458 review round 3: a failure's outcome may stand between)
+            if (warnAt != std::wstring::npos && warnAt >= 2)
             {
                 RECT hr = {0, 0, tr.right - tr.left, 0};
                 HGDIOBJ of = SelectObject(dc, f.Normal);
-                DrawTextW(dc, note.c_str(), (int)nl, &hr, DT_CALCRECT | DT_WORDBREAK | DT_EDITCONTROL | DT_NOPREFIX);
+                DrawTextW(dc, note.c_str(), (int)(warnAt - 2), &hr, DT_CALCRECT | DT_WORDBREAK | DT_EDITCONTROL | DT_NOPREFIX);
                 SelectObject(dc, of);
                 GcPwDrawStatusIcon(dc, IDR_GCI_WARNING, rc.left, rc.top + (hr.bottom - hr.top) + DlgDip(1), sz);
             }
@@ -2379,7 +2410,9 @@ void CGcFrame::UpdateProgressStrip()
         CGcBandItem t;
         t.Kind = gbiLabel;
         t.Text = GcFormatStr(IDS_P_FAILED, r.Name.c_str()) + (r.Headline.empty() ? std::wstring() : L" " + r.Headline);
-        t.Tooltip = r.Message;
+        // 458 review round 3 (B): what the end left (a failed clone's removed folder) before Git's message
+        std::wstring outcome = GcPwOutcome(r);
+        t.Tooltip = outcome.empty() ? r.Message : outcome + (r.Message.empty() ? std::wstring() : L"\r\n\r\n" + r.Message);
         items.push_back(t);
         sig = L"F" + t.Text;
     }
@@ -2394,8 +2427,8 @@ void CGcFrame::UpdateProgressStrip()
         CGcBandItem t;
         t.Kind = gbiLabel;
         t.Text = kind == sgskSucceeded ? GcFormatStr(IDS_PW_DONE, r.Name.c_str()) : GcFormatStr(IDS_P_CANCELLED, r.Name.c_str());
-        if (kind == sgskCancelled && r.OutcomeId != 0)
-            t.Tooltip = GcFormatStr(r.OutcomeId, r.OutcomeArg.c_str());
+        if (kind == sgskCancelled)
+            t.Tooltip = GcPwOutcome(r);
         items.push_back(t);
         sig = L"S" + t.Text + (r.HasMessage ? L"m" : L"");
     }

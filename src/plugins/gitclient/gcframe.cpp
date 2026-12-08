@@ -133,7 +133,29 @@ static bool GcTestAsyncFault()
         SetEnvironmentVariableW(L"GC458_FAILASYNC", std::to_wstring(_wtoi(v) - 1).c_str());
         return true;
     }
-    return false;
+    // 458 review round 3 (the GUI rows R1-V1-4 / R2-ASYNC): GC458_FAILASYNCFILE=<file> - the count in
+    // that file (written by the probe once the window shows its repository), one less with every call
+    WCHAR f[MAX_PATH];
+    DWORD fn = GetEnvironmentVariableW(L"GC458_FAILASYNCFILE", f, MAX_PATH);
+    if (fn == 0 || fn >= MAX_PATH)
+        return false;
+    HANDLE h = CreateFileW(f, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return false;
+    char buf[16] = {0};
+    DWORD got = 0;
+    bool fault = false;
+    if (ReadFile(h, buf, sizeof(buf) - 1, &got, NULL) && atoi(buf) > 0)
+    {
+        std::string left = std::to_string(atoi(buf) - 1);
+        DWORD put = 0;
+        SetFilePointer(h, 0, NULL, FILE_BEGIN);
+        WriteFile(h, left.data(), (DWORD)left.size(), &put, NULL);
+        SetEndOfFile(h);
+        fault = true;
+    }
+    CloseHandle(h);
+    return fault;
 }
 #endif
 

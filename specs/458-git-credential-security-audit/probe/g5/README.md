@@ -17,7 +17,10 @@ build outputs stay in scratch.
   `GcRunWaitBox` with a hidden owner window, the freed blocks holding the secret counted) and case
   (N4: a remote whose host has capitals - what Git's store helper keeps and whether Git's own fetch
   finds it); review round 2: failcase (V2-5, op `failure`: the outcome text of a refused run for a remote
-  written `https://Example.com/...` with `credential.Example.com.helper` - does it name that helper). Needs `si.exe` and `mark.exe` (`evidence/R4/mark.cpp`) in `<work folder>/../bin`.
+  written `https://Example.com/...` with `credential.Example.com.helper` - does it name that helper); review
+  round 3: cfgscan (H, op `cfgscan`: the dialog's configuration reads - its records, the helpers for the
+  remote, the user's levels, the Git Credential Manager plan - with an inline helper that embeds a password,
+  the freed blocks holding it counted; `results.log` of `../r3`). Needs `si.exe` and `mark.exe` (`evidence/R4/mark.cpp`) in `<work folder>/../bin`.
 - R8-1: `../g4/fixture.sh ... t13` (G4's seam, new flag 64: the Git window's cleanup of a clone that did
   not finish, `GcCloneRemoveLeft`, after a clone whose ssh question was cancelled).
 - `results.log`: before (the plug-in at `0e88d2f5` with the seam and the refactor only) and after.

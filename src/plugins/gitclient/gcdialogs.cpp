@@ -61,6 +61,45 @@ static CGcResult GcRunPlain(std::vector<std::wstring> args, const std::wstring& 
     return GcRun(r);
 }
 
+// 458 review round 3 (C / D): the Git detection asked on a window's thread (Options, Detect Again, the
+// "Git was not found" box). A Git window's thread waits pumped (455 P7: the window answers);
+// Tandem Commander's main thread (Options from its menu) waits for a worker without dispatching
+// anything (rules 143 / 421) - either way within GcRunVersion's limit
+static CGcGitInfo GcDetectGitFromWindow(bool force)
+{
+    auto g = std::make_shared<CGcGitInfo>();
+    auto work = [g, force]()
+    { *g = GcDetectGit(force); };
+    HWND main = SalamanderGeneral != NULL ? SalamanderGeneral->GetMainWindowHWND() : NULL;
+    if (main == NULL || GetWindowThreadProcessId(main, NULL) != GetCurrentThreadId())
+    {
+        GcPumped(work);
+        return *g;
+    }
+    try
+    {
+        std::thread t(work);
+        t.join();
+    }
+    catch (...)
+    {
+        work(); // (no thread: here, the limit still holds)
+    }
+    return *g;
+}
+
+// a Git that cannot be used, in words: not found, too old, did not answer
+static std::wstring GcGitUnusableText(const CGcGitInfo& g)
+{
+    if (g.State == ggsOffPath)
+        return GcFormatStr(IDS_E_GITOFFPATH, g.OffPathInstall.c_str());
+    if (g.State == ggsTooOld)
+        return GcFormatStr(IDS_E_GITTOOOLD, GcW(g.Version.Text).c_str());
+    if (g.NoAnswer) // (review round 3, D: "Git was not found" was not true)
+        return GcFormatStr(IDS_SI_E_NOANSWER, 10);
+    return GcStr(IDS_E_NOGIT);
+}
+
 static std::vector<std::wstring> GcRefNames(CGcTabRepo* repo, int kinds, std::vector<std::string>* full)
 {
     std::vector<std::wstring> names;
@@ -84,13 +123,7 @@ bool GcNoGitDialog(CGcFrame* f, const CGcGitInfo& gIn)
 {
     CGcGitInfo g = gIn;
     auto textOf = [](const CGcGitInfo& g)
-    {
-        if (g.State == ggsOffPath)
-            return GcFormatStr(IDS_E_GITOFFPATH, g.OffPathInstall.c_str());
-        if (g.State == ggsTooOld)
-            return GcFormatStr(IDS_E_GITTOOOLD, GcW(g.Version.Text).c_str());
-        return GcStr(IDS_E_NOGIT);
-    };
+    { return GcGitUnusableText(g); };
     for (;;)
     {
         CGcForm form;
@@ -102,7 +135,7 @@ bool GcNoGitDialog(CGcFrame* f, const CGcGitInfo& gIn)
         form.AddButton(IDCANCEL, GcStr(IDS_P_CLOSE));
         if (form.Show(f->HWindow) != IDOK)
             return false;
-        g = GcDetectGit(true);
+        g = GcDetectGitFromWindow(true); // (458 review round 3, D: the window answers meanwhile)
         f->UpdateStatusBar();
         if (g.State == ggsOk)
             return true;
@@ -1238,7 +1271,7 @@ bool GcIdentityDialog(CGcFrame* f)
         for (int i = 0; i < 2; i++)
         {
             CGcRun run = ctx.Make({L"config", scope, i == 0 ? L"user.name" : L"user.email", i == 0 ? n : m}, gccWrite);
-            CGcResult r = GcRun(run);
+            CGcResult r = GcRunPumped(run); // (458 review round 3, D: the window answers while Git runs)
             if (!r.Ok())
             {
                 fm.Error(GcFormatStr(IDS_E_OPFAILED, GcStr(IDS_OP_CONFIG).c_str(), r.Message().c_str()));
@@ -1291,7 +1324,7 @@ static void GcRemotesDialog(CGcFrame* f)
     auto read = [&]()
     {
         std::vector<CRemote> list;
-        CGcResult r = GcRun(ctx.Make({L"config", L"--get-regexp", L"-z", L"^remote\\..*\\.url$"}));
+        CGcResult r = GcRunPumped(ctx.Make({L"config", L"--get-regexp", L"-z", L"^remote\\..*\\.url$"})); // (458 review round 3, D)
         for (const std::string& rec : SalGitSplit(r.Out, '\0'))
         {
             size_t nl = rec.find('\n');
@@ -1373,7 +1406,7 @@ static void GcRemotesDialog(CGcFrame* f)
             }
             for (auto& c : cmds)
             {
-                CGcResult r = GcRun(ctx.Make(c, gccWrite));
+                CGcResult r = GcRunPumped(ctx.Make(c, gccWrite)); // (458 review round 3, D)
                 if (!r.Ok())
                 {
                     fm.Error(GcFormatStr(IDS_E_OPFAILED, GcStr(IDS_OP_CONFIG).c_str(), r.Message().c_str()));
@@ -1415,7 +1448,7 @@ static void GcRemotesDialog(CGcFrame* f)
             if (SalamanderGeneral->SalMessageBox(fm.Hwnd, GcU8(q).c_str(), GcU8(GcStr(IDS_PLUGINNAME)).c_str(),
                                                  MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
             {
-                CGcResult r = GcRun(ctx.Make({L"remote", L"remove", L"--", GcW(cur->Name)}, gccWrite));
+                CGcResult r = GcRunPumped(ctx.Make({L"remote", L"remove", L"--", GcW(cur->Name)}, gccWrite)); // (458 review round 3, D)
                 if (!r.Ok())
                     fm.Error(GcFormatStr(IDS_E_OPFAILED, GcStr(IDS_OP_CONFIG).c_str(), r.Message().c_str()));
                 refill(fm);
@@ -1522,10 +1555,13 @@ void GcOptionsDialog(HWND parent)
     form.Fields[progressHint].Indent = 17; // the check box's glyph and its gap at 100 %
     int recent = form.AddNumber(GcStr(IDS_G_O_RECENT), o.RecentSize);
     form.AddSection(GcStr(IDS_G_O_GIT));
-    CGcGitInfo g = GcDetectGitCached();
+    // 458 review round 3 (C): Options opened from Tandem Commander's menu before any Git window - the
+    // Git Client did not know its git.exe yet ("Git was not found", the Passwords page read nothing and
+    // said Git keeps no passwords): detected now, once
+    CGcGitInfo g = GcDetectGitFromWindow(false);
     std::wstring gitText = g.State == ggsOk ? g.Path + L"  (" + GcFormatStr(IDS_ST_GIT, GcW(g.Version.Text).c_str()) + L", " +
                                                   (g.Lfs.Valid ? GcFormatStr(IDS_ST_LFS, GcW(g.Lfs.Text).c_str()) : GcStr(IDS_ST_NOLFS)) + L")"
-                                            : GcStr(IDS_E_NOGIT);
+                                            : GcGitUnusableText(g);
     int gitInfo = form.AddText(gitText, GcPal().Text2);
     form.AddText(GcStr(IDS_G_O_GITHINT), GcPal().Text2);
     // History
@@ -1572,9 +1608,9 @@ void GcOptionsDialog(HWND parent)
             return false;
         if (b == 101)
         {
-            CGcGitInfo ng = GcDetectGit(true);
+            CGcGitInfo ng = GcDetectGitFromWindow(true); // (458 review round 3, D: within a limit)
             fm.SetValue(gitInfo, ng.State == ggsOk ? ng.Path + L"  (" + GcFormatStr(IDS_ST_GIT, GcW(ng.Version.Text).c_str()) + L")"
-                                                   : GcStr(IDS_E_NOGIT));
+                                                   : GcGitUnusableText(ng));
             return false;
         }
         return true;
