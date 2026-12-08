@@ -1108,6 +1108,13 @@ void GcTestFailServer(int n)
 {
     GcTestFailFirst = n;
 }
+// review round 5 (V4-4): the channel's server is stopped once the next run with a session is admitted - its
+// askpass then finds no server (the server gone, a dead accept thread)
+static std::atomic<bool> GcTestStopOnAttach{false};
+void GcTestStopServerOnAttach(bool on)
+{
+    GcTestStopOnAttach = on;
+}
 #endif
 
 // the SID of this process's integrity level ("S-1-16-8192" at the normal level); "" when unknown
@@ -2593,6 +2600,10 @@ bool GcCredAttach(const std::shared_ptr<CGcCredSession>& s, HANDLE job, DWORD gi
     s->Job = dup;
     s->GitPid = gitPid;
     ReleaseSRWLockExclusive(&GcSrvLock);
+#ifdef _DEBUG
+    if (GcTestStopOnAttach.exchange(false))
+        GcCredServerStop();
+#endif
     return true;
 }
 

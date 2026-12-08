@@ -22,6 +22,13 @@ Amends `specs/457-git-sign-in-credentials/contracts/askpass-channel.md` and
    `IDS_SI_E_NOCHANNEL`). A server start that failed is tried again by a later run (at most once a
    second), never given up for the rest of the process. A run with Git's own ssh and no session keeps
    batch mode (rule 1).
+5. (Review round 5, V4-4.) An askpass that has a channel (`TC_GITCLIENT_ASKPASS`) but gets no usable
+   answer from it - no server, the pipe busy beyond its wait, a server failing the F2 check, an answer
+   it cannot read or use; not the Git Client's own refusal (`ok=0`) - ends the ssh that asked before it
+   exits 1, for ssh's password, passphrase and keyboard-interactive questions
+   (`SalGitAskpassEndsSshUnreached`): its own verified ssh parents by `SalGitSshAncestorsToEnd`, the
+   outermost first. Never for a notice or confirmation (`SSH_ASKPASS_PROMPT` set), a host-key question or
+   Git's own user name / password (Git stops when its askpass fails).
 
 ## C2 Channel
 

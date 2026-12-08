@@ -841,6 +841,24 @@ inline size_t SalGitSshAncestorsToEnd(const std::vector<CSalGitAncestor>& chain,
     return n;
 }
 
+// 458 review round 5 (V4-4): the askpass (tcgitaskpass.exe) of a run with a sign-in session could not reach
+// the session's channel (its server gone, the accept thread ended, the pipe busy beyond the wait, a server
+// that failed the F2 check, an answer that could not be read). It exits 1, and OpenSSH's read_passphrase
+// reads that as an empty answer: a password or keyboard-interactive question SENDS an empty password and
+// asks again (an account lock-out). For such a question the askpass ends the ssh that asked it - its
+// verified parents by SalGitSshAncestorsToEnd (no run's Git known: 'topGitPid' 0; InJob = in a job, as
+// every run with a session is) - before it exits: ssh's password, passphrase and keyboard-interactive
+// questions (kbd-int's are the server's texts: gapOther). Never a notice or a confirmation - ssh tells
+// them apart by SSH_ASKPASS_PROMPT ("none", "confirm": 'sshHint'), and a failed one sends nothing - never
+// a host-key question (an empty answer refuses the key) and never Git's own user name / password (Git
+// stops by itself when its askpass fails)
+inline bool SalGitAskpassEndsSshUnreached(CSalGitPromptKind kind, bool sshHint)
+{
+    if (sshHint)
+        return false;
+    return kind == gapSshPassword || kind == gapSshPassphrase || kind == gapOther;
+}
+
 // the length of the UTF-8 sequence at s[i] that is a C1 control (U+0080-U+009F), a bidi control
 // (U+061C, U+200E/F, U+202A-U+202E, U+2066-U+2069) or a zero-width character (U+200B-U+200D,
 // U+2060, U+FEFF); 0 for anything else

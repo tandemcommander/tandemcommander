@@ -661,6 +661,11 @@ Command: `bash probe/g6/fixture.sh <gitclient.spl> <work>` (`sec.exe` in `<work>
   "... and the Git Client could not open its sign-in channel - ssh would send empty passwords to the server.
   Try again." (V3-1, free slots of the 1696 bundle); `IDS_PW_OUT_TOOLSTOPPED` (1835, the IDS_OP / IDS_PW
   bundle's free slot) "The merge tool was stopped. The files are still in conflict." (V3-3).
+- Review round 5: **CHANGED** `IDS_PW_OUT_TOOLSTOPPED` (1835): English now "The merge tool's run was stopped (a
+  tool window may still be open). The files are still in conflict." (V4-2). Not translated here (left to the run):
+  the 8 languages' `gitclient.origin` / `.slt` still hold the old text - its key needs `english_fallback` (stop-rules
+  §2.13 step 2) and a new merge; the pins of the old text in `translations/ui-overrides.json` (`gitclient`, cs and
+  hu `IDS_PW_OUT_TOOLSTOPPED`, round 4) must be replaced or removed, or they put the old meaning back. No new ids.
 
 ## Translations
 
@@ -1093,3 +1098,69 @@ rounds 1-2 recorded (0 empty passwords everywhere, no `index.lock`, t4 / t5 / t8
 `secrets-in-log=0`; t6's mergetool run without the plug-in's askpass). Build (`build_r1`): BUILD SUCCEEDED;
 saltests 648,345 checks, 0 failed (round 3: 648,309); encoding guard TOTAL 0; clang-format clean on every
 touched source. New UI strings: see *Strings*. GUI rows `R4-V3-1`, `R4-V3-3` in `probe/ROWS.md`.
+
+### Round 5 (review round 4 findings)
+
+Fix agent of round 5 (V4-1 .. V4-5 and round 4's leftover). Builds into the separate folder `build_r1` (a GUI
+probe ran against the default build); no hidden-desktop probe run; `probe/probe458/` untouched. "Before" = HEAD
+`fd587f45` plus the round's Debug seams only (no behaviour change; scratch `impl/R5/beforeS`, with HEAD's
+`tcgitaskpass.exe`), "after" = the fixed tree. Harnesses `probe/r5/` (`fixture.sh`, `holder.cpp`); RESULT lines in
+`probe/r5/results.log`. Seams added: `GcTest458Run` flag 8192 (the channel's server is stopped once Git is
+admitted: `GcTestStopServerOnAttach`, `gccred.cpp` `GcCredAttach`) and `toollistings=` / `jobemptied=` /
+`jobactive-first=` / `jobwait-ms=` in its report. Command: `bash probe/r5/fixture.sh <plug-in folder> <work>`
+(`v44fg v44bg v43 v43held v43c v45`), `bash probe/r4/fixture.sh <plug-in folder> <work> na`.
+
+- **V4-4** (empty SSH passwords when the askpass cannot reach its channel): `tcgitaskpass.exe`'s `RunAskpass` - when
+  `TC_GITCLIENT_ASKPASS` is set but no usable answer came (no server, the pipe busy beyond its wait, a server that
+  failed the F2 check, an unreadable or unusable answer - not the Git Client's own refusal `ok=0`, which already
+  ended what it had to) - ends the ssh that asked before it exits 1, for the kinds the new pure rule
+  `SalGitAskpassEndsSshUnreached` (`salgitcred.h`) names: ssh's password, passphrase and keyboard-interactive
+  questions (kbd-int's texts are the server's: `gapOther`), never a notice / confirmation (`SSH_ASKPASS_PROMPT` set
+  - `none`, `confirm`), a host key (an empty answer refuses it) or Git's own user name / password (Git stops when
+  its askpass fails). The chain is the askpass's own parents (`NtQueryInformationProcess`
+  InheritedFromUniqueProcessId; each opened with terminate + limited-query rights; `SalGitSshAncestorsToEnd`: in a
+  job - every run with a session is one -, not created after its child, `ssh.exe`, the walk stops at the first other
+  process, no Git pid known = 0), the outermost ssh first, as `GcEndAskingSsh`. Before (`v44fg` / `v44bg`: a fetch
+  with `core.sshCommand ssh`, the server stopped after admission): `empty-attempts=6 attempts=6` each (empty
+  passwords and empty keyboard-interactive answers); after: `empty-attempts=0 attempts=0` (ssh ended at its first
+  question; Git's "Could not read from remote repository"). saltests `TestGit458R5` (the kinds, the hint, the
+  chain with Git pid 0) - a new function: the rows do not compile against HEAD's header.
+- **V4-1** (sev 2, secrets the command log kept): `SalGitConfigValueMayHoldSecret` also marks `password=`,
+  `pass=`, `passwd=`, `token=` anywhere (an alias's inline helper `... echo password=...`), `--password`, plink's
+  word `-pw`, curl's / wget's `-u <x>:<y>` / `--user <x>:<y>` (attached, after a space, a quote or `=`);
+  `SalGitRedactConfigValue` also takes a scheme-less proxy's user-info whose password holds a '/' (a ':' before the
+  first '/': `alice:pa/ss@proxy:8080` -> `***@proxy:8080`; `proxy.corp/path@x` stays). Before (the reviewer's
+  `review4/h.cpp` against HEAD's headers): `fails=4` (HUNTER2 in an alias's inline helper, `pa/ss`, `plink -pw
+  HUNTER3`, `curl -u alice:PASS6`); after: `fails=0`. saltests rows (those four + 11 more forms; controls: `status
+  -uno`, `push -u origin main`, `--username alice`, `-u alice`, `-u alice:`, `--pretty=format:%h`, `ProxyJump=user@
+  host:22`, `x-pw y`, `-pwd`, `--word-diff`, a proxy with a path before '@').
+- **V4-3** (sev 1, cleanup while the tool's processes end) and **V4-2** (sev 2, "the merge tool was stopped" when a
+  tool may stay open): `GcRunRaw` waits, for a cancelled or timed-out merge tool's run, up to 5 s until its job's
+  `ActiveProcesses` is 0 (`CGcResult::JobEmptied`); `GcMergeToolCleanup` removes the BACKUP only when the job
+  emptied AND the conflicted file still equals it (a run without a job - the merge tool runs without one when the
+  job cannot be made - keeps it: only Git was ended). BASE / LOCAL / REMOTE are removed as before (they are Git's
+  copies of the index stages). The outcome says a tool window may still be open (V4-2, string below); a tool that
+  handed the files to a window it already had open (`code --wait`, BComp -> BCompare) cannot be seen from here -
+  the kept BACKUP is visible as an untracked file in the panel (no new text, no log line: the outcome covers it).
+  Before (`v43`: the run without a job - Debug fault 16 -, cancelled at 4 s, the tool saves `saved-late` into the
+  file at 6 s): `backup-kept=0 file=saved-late` (the file as it was is gone); after: `backup-kept=1
+  file=saved-late`. Measure `v43held` (a debugger holds the exit of the tool's shell for 8 s): the job counts a
+  terminating process as ended at once (`jobactive-first=0 jobwait-ms=0`) - such a process runs no user code any
+  more, so the asynchronous-termination window of a jobbed run was not observable (the reviewer's reasoning; the
+  wait is kept as the bound); control `v43c` (the job empties at once): `backup-kept=0` before and after. Regression
+  `probe/r4` v33 `temp-files-left=0 control-kept=yes`, v33b `backup-kept=1 others-left=0 file=half-done`.
+- **V4-5** (sev 1, a folder listed per argument): `GcMergeToolTemps` groups the run's paths by folder (ordinal,
+  case-insensitive), lists each distinct folder once and matches each entry against every conflicted name in it
+  (an entry belongs to one name; a path given twice is listed once). Before (`v45`: five files in two folders,
+  cancelled): `toollistings=10`; after: `toollistings=4` (2 folders x before / after the run), `temp-files-left=0`.
+- **Leftover of round 4** (the trust scan's result freed unwiped): `CSalGitTrustFinding` (`salgitrules.h`) wipes
+  its value and key in its destructor (a volatile write; every copy - with the destructor a finding is copied, never
+  moved; still an aggregate, the brace lists that build it compile unchanged). Before (`probe/r4/fixture.sh na`):
+  `freed-with-secret=0 ... freed-with-secret-incl-result=1`; after: `0 ... 0`.
+
+Regression (after): `probe/r4/fixture.sh` v31chan `0 / 0 / started=0 starterror=233 starttext=1698`, v31own `0,
+started`, v31userask `started` (the user's own askpass, 6 as before), v31retry `ok=0, ok=0, ok=1 alive=1`;
+`probe/g4/fixture.sh` t1 t2 t3 t4 t5 t8 t11 `empty-attempts=0`, no `index.lock`, t4 / t5 / t8 one question each
+(refused by the Git window: the askpass gets `ok=0` and ends nothing itself). Build (`build_r1`): BUILD SUCCEEDED;
+saltests 648,387 checks, 0 failed (round 4 in `build_r1`: 648,345); encoding guard TOTAL 0; clang-format clean on
+every touched source. GUI row `R4-V3-3` amended (the outcome's new text) in `probe/ROWS.md`.

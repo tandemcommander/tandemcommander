@@ -275,3 +275,6 @@ The Sign In dialog's Git calls were measured through the Debug seam `GcTest458Si
   `f_BASE_<pid>.txt`, `f_LOCAL_<pid>.txt`, `f_REMOTE_<pid>.txt` stay untracked in the panel; after: the
   outcome line says "The merge tool was stopped. The files are still in conflict.", none of the four
   files left, `f_BASE_99999.txt` kept, `f.txt` still listed as a conflict. (Seam: `probe/r4/fixture.sh v33`.)
+  Amended by review round 5 (V4-2): the outcome line now says "The merge tool's run was stopped (a tool
+  window may still be open). The files are still in conflict." (English; the other languages once the
+  run's `.slt` refresh has run).

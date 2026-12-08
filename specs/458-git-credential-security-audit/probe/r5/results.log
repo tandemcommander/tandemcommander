@@ -1,0 +1,60 @@
+# 458 review round 5 - probe/r5/fixture.sh (and probe/r4/fixture.sh na) RESULT lines
+# before = HEAD fd587f45 + the round's Debug seams only (flag 8192, toollistings), with HEAD's tcgitaskpass.exe;
+# after = the fixed tree (+ the seam's jobemptied / jobactive-first / jobwait-ms fields)
+## before
+== v44fg: foreground fetch, core.sshCommand ssh, the channel's server stopped once Git is admitted
+RESULT v44fg: empty-attempts=6 attempts=6 connections=1 started=1 starterror=0
+== v44bg: background fetch, core.sshCommand ssh, the channel's server stopped once Git is admitted
+RESULT v44bg: empty-attempts=6 attempts=6 connections=1 started=1 starterror=0
+== v45: mergetool of five files in two folders, cancelled after 3 s
+RESULT v45: toollistings=10 temp-files-left=0 toolstopped=1
+== v43: mergetool cancelled after 4 s, no job for the run (Debug fault 16): the tool goes on and saves at 6 s
+    holder:
+RESULT v43: backup-kept=0 others-left=0 still-conflicted=1 file=saved-late| toolstopped=1
+== v43held: cancelled after 4 s, the tool's shell held 8 s after its end (a debugger holds its exit)
+    holder: holder: attached to 43200;holder: exit seen, held 8000 ms;
+RESULT v43held: backup-kept=0 others-left=0 still-conflicted=1 file=<<<<<<< HEAD|c|=======|b|>>>>>>> other| toolstopped=1
+== v43c: control - cancelled after 4 s, the job empties at once
+RESULT v43c: backup-kept=0 others-left=0 still-conflicted=1 file=<<<<<<< HEAD|c|=======|b|>>>>>>> other| toolstopped=1
+## before: the trust scan (probe/r4/fixture.sh na)
+== na: config -z --list (a read, not Secret) of a configuration past 64 KiB, the secret first
+RESULT na-list: out-bytes=258733 freed-with-secret=0 sizes=
+== na: the trust scan of the same repository
+RESULT na-trust: trustscan: trustscan findings=1 freed-with-secret=0 sizes= freed-with-secret-incl-result=1 (call-ms=1546)
+## after
+== v44fg: foreground fetch, core.sshCommand ssh, the channel's server stopped once Git is admitted
+RESULT v44fg: empty-attempts=0 attempts=0 connections=1 started=1 starterror=0
+== v44bg: background fetch, core.sshCommand ssh, the channel's server stopped once Git is admitted
+RESULT v44bg: empty-attempts=0 attempts=0 connections=1 started=1 starterror=0
+== v43: mergetool cancelled after 4 s, no job for the run (Debug fault 16): the tool goes on and saves at 6 s
+   jobemptied=0 jobactive-first=-1 jobwait-ms=-1 cancelled=1 ms=6110 holder:
+RESULT v43: backup-kept=1 others-left=0 still-conflicted=1 file=saved-late| toolstopped=1
+== v43held: cancelled after 4 s, the tool's shell held 8 s after its end (a debugger holds its exit)
+   jobemptied=1 jobactive-first=0 jobwait-ms=0 cancelled=1 ms=4094 holder: holder: attached to 836;holder: exit seen, held 8000 ms;
+RESULT v43held: backup-kept=0 others-left=0 still-conflicted=1 file=<<<<<<< HEAD|c|=======|b|>>>>>>> other| toolstopped=1
+== v43c: control - cancelled after 4 s, the job empties at once
+   jobemptied=1 jobactive-first=0 jobwait-ms=0 cancelled=1 ms=4094 holder:
+RESULT v43c: backup-kept=0 others-left=0 still-conflicted=1 file=<<<<<<< HEAD|c|=======|b|>>>>>>> other| toolstopped=1
+== v45: mergetool of five files in two folders, cancelled after 3 s
+RESULT v45: toollistings=4 temp-files-left=0 toolstopped=1
+## after: the trust scan (probe/r4/fixture.sh na)
+== na: config -z --list (a read, not Secret) of a configuration past 64 KiB, the secret first
+RESULT na-list: out-bytes=258733 freed-with-secret=0 sizes=
+== na: the trust scan of the same repository
+RESULT na-trust: trustscan: trustscan findings=1 freed-with-secret=0 sizes= freed-with-secret-incl-result=0 (call-ms=1610)
+## after: regression - probe/r4/fixture.sh v31chan v31own v31userask v31retry v33 v33b
+RESULT v31chan: empty-attempts=0 connections=0 started=0 starterror=233 starttext=1698
+RESULT v31own: empty-attempts=0 connections=1 started=1 starterror=0 starttext=0
+RESULT v31userask: empty-attempts=6 connections=1 started=1 starterror=0 starttext=0
+start: ok=0 pipe=<name> alive=0 (call-ms=0)
+start: ok=1 pipe=<name> alive=1 (call-ms=0)
+RESULT v33: cancelled=1 temp-files-left=0 control-kept=yes still-conflicted=1 toolstopped=1
+RESULT v33b: backup-kept=1 others-left=0 file=half-done toolstopped=1
+## after: regression - probe/g4/fixture.sh t1 t2 t3 t4 t5 t8 t11
+RESULT t1: empty-attempts=0 connections=1 index.lock=no
+RESULT t2: empty-attempts=0 connections=13 index.lock=no
+RESULT t3: empty-attempts=0 connections=1 index.lock=no
+RESULT t4: empty-attempts=0 connections=13 index.lock=no
+RESULT t5: empty-attempts=0 connections=1 index.lock=no
+RESULT t8: empty-attempts=0 connections=1 index.lock=no
+RESULT t11: empty-attempts=0 connections=0 index.lock=no

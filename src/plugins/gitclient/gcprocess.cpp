@@ -507,11 +507,26 @@ static std::wstring GcLongPath(const std::wstring& p)
     return p.size() >= 240 && p.compare(0, 4, L"\\\\?\\") != 0 ? L"\\\\?\\" + p : p;
 }
 
+#ifdef _DEBUG
+static std::atomic<int> GcTestToolListings{0}; // review round 5 (V4-5): the folder listings of GcMergeToolTemps
+static std::atomic<int> GcTestJobActive{-1};   // review round 5 (V4-3): a cancelled tool's job: its first count of processes
+static std::atomic<int> GcTestJobWaitMs{-1};   // (and how long the wait for none took)
+#endif
+
 static std::vector<CGcToolTemp> GcMergeToolTemps(const CGcRun& run)
 {
     std::vector<CGcToolTemp> found;
     if (run.Dir.empty())
         return found;
+    // review round 5 (V4-5): each distinct folder of the run's paths is listed once, its entries matched
+    // against every conflicted name in it (it was listed once per path)
+    struct CFolder
+    {
+        std::wstring RelDir;            // "" or "sub\"
+        std::vector<std::wstring> Rels; // the conflicted paths in it (Windows form)
+        std::vector<std::string> Names; // their file names (UTF-8)
+    };
+    std::vector<CFolder> folders;
     size_t dd = std::find(run.Args.begin(), run.Args.end(), std::wstring(L"--")) - run.Args.begin();
     for (size_t i = dd + 1; i < run.Args.size(); i++)
     {
@@ -519,28 +534,46 @@ static std::vector<CGcToolTemp> GcMergeToolTemps(const CGcRun& run)
         std::replace(rel.begin(), rel.end(), L'/', L'\\');
         size_t slash = rel.rfind(L'\\');
         std::wstring relDir = slash == std::wstring::npos ? std::wstring() : rel.substr(0, slash + 1);
-        std::string name = GcU8(slash == std::wstring::npos ? rel : rel.substr(slash + 1));
-        std::wstring folder = run.Dir + L"\\" + relDir;
+        CFolder* f = NULL;
+        for (CFolder& x : folders)
+            if (CompareStringOrdinal(x.RelDir.c_str(), -1, relDir.c_str(), -1, TRUE) == CSTR_EQUAL)
+                f = &x;
+        if (f == NULL)
+        {
+            folders.push_back(CFolder());
+            f = &folders.back();
+            f->RelDir = relDir;
+        }
+        f->Rels.push_back(rel);
+        f->Names.push_back(GcU8(slash == std::wstring::npos ? rel : rel.substr(slash + 1)));
+    }
+    for (const CFolder& f : folders)
+    {
+        std::wstring folder = run.Dir + L"\\" + f.RelDir;
         WIN32_FIND_DATAW fd;
         HANDLE h = FindFirstFileExW(GcLongPath(folder + L"*").c_str(), FindExInfoBasic, &fd, FindExSearchNameMatch, NULL, 0);
+#ifdef _DEBUG
+        GcTestToolListings++;
+#endif
         if (h == INVALID_HANDLE_VALUE)
             continue;
         do
         {
-            std::string kind;
-            if ((fd.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != 0 ||
-                !SalGitMergeToolTemp(name, GcU8(fd.cFileName), &kind))
+            if ((fd.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != 0)
                 continue;
-            CGcToolTemp t;
-            t.Full = folder + fd.cFileName;
-            t.Rel = relDir + fd.cFileName;
-            t.Merged = run.Dir + L"\\" + rel;
-            t.Kind = kind;
-            bool have = false;
-            for (const CGcToolTemp& x : found)
-                have = have || CompareStringOrdinal(x.Full.c_str(), -1, t.Full.c_str(), -1, TRUE) == CSTR_EQUAL;
-            if (!have)
+            std::string entry = GcU8(fd.cFileName), kind;
+            for (size_t n = 0; n < f.Names.size(); n++)
+            {
+                if (!SalGitMergeToolTemp(f.Names[n], entry, &kind))
+                    continue;
+                CGcToolTemp t;
+                t.Full = folder + fd.cFileName;
+                t.Rel = f.RelDir + fd.cFileName;
+                t.Merged = run.Dir + L"\\" + f.Rels[n];
+                t.Kind = kind;
                 found.push_back(t);
+                break; // (an entry belongs to one conflicted file; the same path given twice is listed once)
+            }
         } while (FindNextFileW(h, &fd));
         FindClose(h);
     }
@@ -571,8 +604,12 @@ static bool GcReadWhole(const std::wstring& path, size_t limit, std::string* out
 // not tracked) are removed - as Git's mergetool removes them when a tool fails - unless the user keeps them
 // (mergetool.keepTemporaries). The BACKUP (the conflicted file as it was before the tool) only while the
 // conflicted file still holds exactly that content: when the tool saved something into it, the backup is the
-// only copy of the file as it was, and it stays. A read that fails removes nothing
-static void GcMergeToolCleanup(const CGcRun& run, const std::vector<CGcToolTemp>& before)
+// only copy of the file as it was, and it stays. A read that fails removes nothing. Review round 5 (V4-2,
+// V4-3): the BACKUP also stays unless every process of the run's job had ended ('jobEmptied') - a process
+// still ending may yet save into the file; a tool that handed the files to a window it already had open
+// (code --wait, BComp -> BCompare) may save later still, which nothing here can see (the outcome says a
+// tool window may still be open)
+static void GcMergeToolCleanup(const CGcRun& run, const std::vector<CGcToolTemp>& before, bool jobEmptied)
 {
     std::vector<CGcToolTemp> added;
     for (const CGcToolTemp& t : GcMergeToolTemps(run))
@@ -619,6 +656,8 @@ static void GcMergeToolCleanup(const CGcRun& run, const std::vector<CGcToolTemp>
             continue;
         if (t.Kind == "BACKUP")
         {
+            if (!jobEmptied)
+                continue;
             std::string a, b;
             bool same = GcReadWhole(t.Full, 256u * 1024 * 1024, &a) && GcReadWhole(t.Merged, 256u * 1024 * 1024, &b) && a == b;
             if (!same)
@@ -639,7 +678,7 @@ static CGcResult GcRunMergeTool(const CGcRun& run)
     CGcResult r = GcRunRaw(run);
     if (r.Started && r.Cancelled)
     {
-        GcMergeToolCleanup(run, before);
+        GcMergeToolCleanup(run, before, r.JobEmptied);
         r.ToolStopped = true;
     }
     return r;
@@ -1357,6 +1396,31 @@ static CGcResult GcRunRaw(const CGcRun& run)
             memset(&li, 0, sizeof(li));
             SetInformationJobObject(job, JobObjectExtendedLimitInformation, &li, sizeof(li));
         }
+        else if (GcIsMergeTool(run))
+        {
+            // review round 5 (V4-3): Git has ended, the other processes of the job (the shell, the tool) end
+            // asynchronously - the cleanup of a stopped tool's files (GcRunMergeTool) waits for them, at most 5 s
+            DWORD t0 = GetTickCount();
+            for (;;)
+            {
+                JOBOBJECT_BASIC_ACCOUNTING_INFORMATION ai;
+                if (!QueryInformationJobObject(job, JobObjectBasicAccountingInformation, &ai, sizeof(ai), NULL))
+                    break;
+#ifdef _DEBUG
+                if (GcTestJobActive < 0)
+                    GcTestJobActive = (int)ai.ActiveProcesses;
+                GcTestJobWaitMs = (int)(GetTickCount() - t0);
+#endif
+                if (ai.ActiveProcesses == 0)
+                {
+                    r.JobEmptied = true;
+                    break;
+                }
+                if (GetTickCount() - t0 >= 5000)
+                    break;
+                Sleep(20);
+            }
+        }
         CloseHandle(job);
     }
     r.Ms = GetTickCount() - start;
@@ -1404,12 +1468,13 @@ static CGcResult GcRunRaw(const CGcRun& run)
 // (review round 1, V1-3) the run's question counts as cancelled before the clone cleanup; 512 (N6) a
 // command log: what it keeps of the output is in the report; review round 4: 1024 the sign-in channel's
 // server cannot start, 2048 the run is cancelled after GC458_CANCELMS ms, 4096 as 128 for a run that is not
-// Secret; 'args',
+// Secret; review round 5: 8192 the channel's server is stopped once Git is admitted; 'args',
 // 'neutralize': lists separated by '\n'. The report: the result, the questions, the command lines
 // and the Git / ssh variables of every Git process started, Git's error output.
 
 bool GcCloneRemoveLeft(const CGcResult& res, bool created, const std::wstring& target); // gcdialogs.cpp
 void GcTestFailServer(int n);                                                           // gccred.cpp
+void GcTestStopServerOnAttach(bool on);                                                 // gccred.cpp
 
 static std::string GcTestQuestions; // (GcTestLock)
 
@@ -1473,6 +1538,12 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     // not Secret (note a: a configuration listing's freed copies)
     if (flags & 1024)
         GcTestFailServer(1000);
+    // review round 5: 8192 the sign-in channel's server is stopped once Git is admitted (V4-4)
+    if (flags & 8192)
+        GcTestStopServerOnAttach(true);
+    GcTestToolListings = 0;
+    GcTestJobActive = -1;
+    GcTestJobWaitMs = -1;
     if (flags & (128 | 4096))
     {
         char hex[260];
@@ -1544,6 +1615,8 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     CloseHandle(runEnded);
     if (flags & 1024)
         GcTestFailServer(0);
+    if (flags & 8192)
+        GcTestStopServerOnAttach(false);
     std::string secretReport;
     if (secretLen > 0)
     {
@@ -1577,7 +1650,8 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     GcTestDump = nullptr;
     std::string rep = "exit=" + std::to_string((int)r.Exit) + " started=" + std::to_string((int)r.Started) +
                       " starterror=" + std::to_string(r.StartError) + " starttext=" + std::to_string(r.StartTextId) +
-                      " toolstopped=" + std::to_string((int)r.ToolStopped) + " cancelled=" + std::to_string((int)r.Cancelled) +
+                      " toolstopped=" + std::to_string((int)r.ToolStopped) + " toollistings=" + std::to_string(GcTestToolListings.load()) + " jobemptied=" + std::to_string((int)r.JobEmptied) +
+                      " jobactive-first=" + std::to_string(GcTestJobActive.load()) + " jobwait-ms=" + std::to_string(GcTestJobWaitMs.load()) + " cancelled=" + std::to_string((int)r.Cancelled) +
                       " ms=" + std::to_string(ms) + " gitprocesses=" + std::to_string(GcTestRawRuns.load()) +
                       " signin.asked=" + std::to_string((int)r.SignIn.Asked) + " signin.cancelled=" +
                       std::to_string((int)r.SignIn.Cancelled) + " signin.background=" + std::to_string((int)r.SignIn.Background) +
