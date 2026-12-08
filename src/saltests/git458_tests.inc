@@ -331,6 +331,101 @@ static void TestGitEraseWiped458()
     CHECK(recs.size() == 1);
 }
 
+// R2-6 (G3): the Passwords page's edits are applied in place - Created, LastUsed, Extra lines and
+// the refused mark stay unless a new secret is typed; R6-4: a lookup key holds no secret
+static CSalGitCredRecord Git458Rec(const char* host, const char* path, const char* user, const char* secret, unsigned long long created,
+                                   bool refused)
+{
+    CSalGitCredRecord r;
+    r.Protocol = "https", r.Host = host, r.Path = path, r.User = user, r.Secret = secret;
+    r.Created = created, r.LastUsed = created + 1, r.Refused = refused;
+    r.Extra.push_back("token2=later-" + std::string(user));
+    return r;
+}
+
+static CSalGitCredEdit Git458Edit(const CSalGitCredRecord& r)
+{
+    CSalGitCredEdit e;
+    e.Original = true;
+    e.Protocol = e.OProtocol = r.Protocol, e.Host = e.OHost = r.Host, e.Path = e.OPath = r.Path, e.User = e.OUser = r.User;
+    return e;
+}
+
+static void TestGitApplyEdits458()
+{
+    // a changed user name: the entry keeps its secret, Created, last use, Extra line and refused mark
+    {
+        std::vector<CSalGitCredRecord> recs = {Git458Rec("h.example", "", "bob", "s1", 100, true)};
+        std::vector<CSalGitCredEdit> ed = {Git458Edit(recs[0])};
+        ed[0].User = "robert";
+        CHECK(SalGitCredApplyEdits(recs, ed, 999));
+        CHECK(recs.size() == 1 && recs[0].User == "robert" && recs[0].Secret == "s1");
+        CHECK(recs[0].Created == 100 && recs[0].LastUsed == 101 && recs[0].Refused);
+        CHECK(recs[0].Extra.size() == 1 && recs[0].Extra[0] == "token2=later-bob");
+    }
+    // a new secret clears the refused mark and keeps Created / Extra; a path entry keeps its path
+    {
+        std::vector<CSalGitCredRecord> recs = {Git458Rec("h.example", "org/a.git", "bob", "old", 100, true)};
+        std::vector<CSalGitCredEdit> ed = {Git458Edit(recs[0])};
+        ed[0].NewSecret = true, ed[0].Secret = "new";
+        CHECK(SalGitCredApplyEdits(recs, ed, 999));
+        CHECK(recs.size() == 1 && recs[0].Secret == "new" && !recs[0].Refused && recs[0].Path == "org/a.git");
+        CHECK(recs[0].Created == 100 && recs[0].Extra.size() == 1);
+    }
+    // nothing edited: nothing changes
+    {
+        std::vector<CSalGitCredRecord> recs = {Git458Rec("h.example", "", "bob", "s1", 100, true)};
+        std::vector<CSalGitCredEdit> ed = {Git458Edit(recs[0])};
+        ed[0].Host = "h.example:443"; // (the default port: the same server, R3-1)
+        CHECK(!SalGitCredApplyEdits(recs, ed, 999));
+        CHECK(recs[0].Host == "h.example" && recs[0].Refused);
+    }
+    // two entries swap their user names: both secrets stay with their entries
+    {
+        std::vector<CSalGitCredRecord> recs = {Git458Rec("h.example", "", "a", "sa", 1, false), Git458Rec("h.example", "", "b", "sb", 2, false)};
+        std::vector<CSalGitCredEdit> ed = {Git458Edit(recs[0]), Git458Edit(recs[1])};
+        ed[0].User = "b", ed[1].User = "a";
+        CHECK(SalGitCredApplyEdits(recs, ed, 999));
+        int a = SalGitCredFind(recs, "https", "h.example", "", "a"), b = SalGitCredFind(recs, "https", "h.example", "", "b");
+        CHECK(recs.size() == 2 && a >= 0 && b >= 0 && recs[(size_t)a].Secret == "sb" && recs[(size_t)b].Secret == "sa");
+        CHECK(recs[(size_t)a].Created == 2 && recs[(size_t)b].Created == 1);
+    }
+    // an entry moved onto another one's key replaces it; a deleted one goes; a new one is added
+    {
+        std::vector<CSalGitCredRecord> recs = {Git458Rec("h.example", "", "a", "sa", 1, false), Git458Rec("h.example", "", "b", "sb", 2, false),
+                                               Git458Rec("x.example", "", "c", "sc", 3, false)};
+        std::vector<CSalGitCredEdit> ed = {Git458Edit(recs[0]), Git458Edit(recs[2])};
+        ed[0].User = "b";
+        ed[1].Deleted = true;
+        CSalGitCredEdit n;
+        n.Protocol = "https", n.Host = "n.example", n.User = "d", n.NewSecret = true, n.Secret = "sd";
+        ed.push_back(n);
+        CHECK(SalGitCredApplyEdits(recs, ed, 999));
+        CHECK(recs.size() == 2);
+        int b = SalGitCredFind(recs, "https", "h.example", "", "b"), d = SalGitCredFind(recs, "https", "n.example", "", "d");
+        CHECK(b >= 0 && recs[(size_t)b].Secret == "sa" && recs[(size_t)b].Created == 1);
+        CHECK(d >= 0 && recs[(size_t)d].Secret == "sd" && recs[(size_t)d].Created == 999);
+        CHECK(SalGitCredFind(recs, "https", "x.example", "", "c") < 0);
+    }
+    // an entry another copy removed meanwhile: a typed secret is not lost; without one nothing comes back
+    {
+        std::vector<CSalGitCredRecord> recs;
+        CSalGitCredRecord gone = Git458Rec("h.example", "", "a", "sa", 1, false);
+        std::vector<CSalGitCredEdit> ed = {Git458Edit(gone), Git458Edit(gone)};
+        ed[0].NewSecret = true, ed[0].Secret = "typed";
+        ed[1].User = "z";
+        CHECK(SalGitCredApplyEdits(recs, ed, 999));
+        CHECK(recs.size() == 1 && recs[0].User == "a" && recs[0].Secret == "typed");
+    }
+    // R6-4: a key names the entry and holds nothing else
+    {
+        CSalGitCredRecord r = Git458Rec("h.example", "p", "u", "secret", 5, true);
+        CSalGitCredRecord k = SalGitCredKeyOf(r);
+        CHECK(k.Protocol == "https" && k.Host == "h.example" && k.Path == "p" && k.User == "u");
+        CHECK(k.Secret.empty() && k.Extra.empty() && k.Created == 0 && !k.Refused);
+    }
+}
+
 // G4 leftover B (R4-5): Git's urlmatch keeps an escape of a reserved character ("%2F") as it is - a
 // pattern path "a%2Fb" is not the credential path "a/b"; other escapes are their character
 static void TestGitUrlMatchEscapes458()
@@ -491,6 +586,7 @@ static void TestGitLfsSsh458()
 
 static void TestGit458()
 {
+    TestGitApplyEdits458();
     TestGitClientGone458();
     TestGitLfsSsh458();
     TestGitUrlMatchEscapes458();

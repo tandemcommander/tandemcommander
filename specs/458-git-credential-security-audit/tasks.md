@@ -43,16 +43,16 @@ the order G1, G4, G2, G3, G5, G6 (files overlap - no parallel source work).
 
 **Independent test**: `probe/store458.cpp` (re-extracted from the fixed `gccred.cpp` like `evidence/R2/store.cpp`): S2-S6 and the adoption rows.
 
-- [ ] T020 [US2] R2-1: `GcOwnedHere` TRUE when the store's volume lacks `FILE_PERSISTENT_ACLS`, in `src/plugins/gitclient/gccred.cpp`; test S2 / S3 with the CDFS stand-in owner
-- [ ] T021 [US2] R2-3: a write deletes only left copies read successfully, in `gccred.cpp`; test S4
-- [ ] T022 [US2] R2-4: access-denied lock file: busy only on `STATUS_DELETE_PENDING` when the status is known, else fail at once with the reason, in `gccred.cpp`; test S5 (< 1 s, was 10 s)
-- [ ] T023 [US2] R2-2: portable store per computer with the one-time adoption (decisions Q3), in `gccred.cpp` (`GcCredStorePath`); tests: name rule (T010) + adoption rows (old file decrypts -> moved; does not -> untouched; new exists -> old untouched)
-- [ ] T024 [US2] R2-7: refuse a write above the read limit, in `gccred.cpp`; test S6
-- [ ] T025 [US2] R2-8: `srrLeftAtTemp` reported as done; remove `<store>~RF*.TMP` plain files older than the store read before the write, under the lock, after a finished write, in `gccred.cpp`; test: contention rows of `evidence/R2/stress.ps1` (no litter, no false failure)
-- [ ] T026 [US2] R2-5: a Remember / refused mark that cannot be stored reported ("not remembered: <reason>", new string) in the run's outcome; no Remember box when the store is unreadable at question time, in `gccred.cpp`, `gcsignin.cpp`, `gitclient.rh2`, `lang/lang.rc2`
-- [ ] T027 [US2] R2-6: Passwords page edits an entry in place (keeps Created / Extra; refused cleared only with a new secret), shows the path read-only, in `src/plugins/gitclient/gcsignin.cpp`
-- [ ] T028 [US2] R6-3 / R6-4 / R6-5: `SalGitCredEraseWiped` at `gcsignin.cpp` erase sites; lookup keys from Protocol / Host / Path / User only (`gccred.cpp`); wipe before `Entries.clear()` on Start a New Store; test: `evidence/R6/heap.cpp` T2 / T8 rows against the fixed code
-- [ ] T029 [US2] R3-7: the refused-warning lookup carries the path (`f.Path = last.Path`), in `gccred.cpp`; R3-9 call site uses T005; commit `[458] G3 ...`
+- [X] T020 [US2] R2-1: `GcOwnedHere` TRUE when the store's volume lacks `FILE_PERSISTENT_ACLS`, in `src/plugins/gitclient/gccred.cpp`; test S2 / S3 with the CDFS stand-in owner
+- [X] T021 [US2] R2-3: a write deletes only left copies read successfully, in `gccred.cpp`; test S4
+- [X] T022 [US2] R2-4: access-denied lock file: busy only on `STATUS_DELETE_PENDING` when the status is known, else fail at once with the reason, in `gccred.cpp`; test S5 (< 1 s, was 10 s)
+- [X] T023 [US2] R2-2: portable store per computer with the one-time adoption (decisions Q3), in `gccred.cpp` (`GcCredStorePath`); tests: name rule (T010) + adoption rows (old file decrypts -> moved; does not -> untouched; new exists -> old untouched)
+- [X] T024 [US2] R2-7: refuse a write above the read limit, in `gccred.cpp`; test S6
+- [X] T025 [US2] R2-8: `srrLeftAtTemp` reported as done; remove `<store>~RF*.TMP` plain files older than the store read before the write, under the lock, after a finished write, in `gccred.cpp`; test: contention rows of `evidence/R2/stress.ps1` (no litter, no false failure)
+- [X] T026 [US2] R2-5: a Remember / refused mark that cannot be stored reported ("not remembered: <reason>", new string) in the run's outcome; no Remember box when the store is unreadable at question time, in `gccred.cpp`, `gcsignin.cpp`, `gitclient.rh2`, `lang/lang.rc2`
+- [X] T027 [US2] R2-6: Passwords page edits an entry in place (keeps Created / Extra; refused cleared only with a new secret), shows the path read-only, in `src/plugins/gitclient/gcsignin.cpp`
+- [X] T028 [US2] R6-3 / R6-4 / R6-5: `SalGitCredEraseWiped` at `gcsignin.cpp` erase sites; lookup keys from Protocol / Host / Path / User only (`gccred.cpp`); wipe before `Entries.clear()` on Start a New Store; test: `evidence/R6/heap.cpp` T2 / T8 rows against the fixed code
+- [X] T029 [US2] R3-7: the refused-warning lookup carries the path (`f.Path = last.Path`), in `gccred.cpp`; R3-9 call site uses T005; commit `[458] G3 ...`
 
 ## Phase 5: User Story 3 - the channel admits only its own runs (P1) (G2)
 

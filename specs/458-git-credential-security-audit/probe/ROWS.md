@@ -76,3 +76,46 @@ rows check what only the running program shows.
   window from the taskbar while the menu is open, then unload the plug-in (exit Tandem Commander).
   before / after: no "Git Client: sign-in requests still alive at unload" line in the debug output
   after (the seam `chan458 purge` measured the leak before: requests-alive=1).
+
+## G3 (the store and the Passwords page)
+
+The store's file rules were measured on the extracted store code (`store458/`, `results.log`); the
+rows check what only the running program shows. Every row runs with the probe's own user-data
+folder (the real `%LOCALAPPDATA%\Tandem Commander\Git Client\credentials.dat` moved aside and
+restored), a repository on the R4 401 server (`evidence/R4/srv401.py`, https stand-in or loopback
+http), the Git Client's store chosen in Options unless the row says otherwise.
+
+- **G3-R2-5a** (no Remember box when the store is unreadable) setup: Git's setup mode (Options), the
+  store file replaced by one this account cannot decrypt (`store458.exe`'s `WriteForeign` shape, or
+  any file starting `TCGITCRED 1` followed by garbage). action: Fetch, look at the password
+  question. before: the question offers *Remember it in the Git Client's store*, and a ticked
+  Remember is dropped without a word; after: no Remember box - a warning line "Not remembered: The
+  Git Client's store cannot be decrypted..." (`IDS_SI_NOTREMEMBERED` + the reason) instead.
+- **G3-R2-5b** (the run's outcome says it) setup: store mode; the question shows with the store
+  readable; before answering, make the store unwritable (an ACL denying this account write on the
+  `Git Client` folder, or a `credentials.dat.lock` file this account cannot open - S5's
+  SYSTEM-only lock). action: answer the question (the fetch succeeds). before: the run ends "done",
+  nothing says the password was not kept; after: the progress window's note line reads "Not
+  remembered: <the system's reason> (<...>.lock)" with the Warning icon. Same for a refused mark:
+  a stored entry the server refuses (wrong password stored) while the store is unwritable - the
+  failure's text is followed by the "Not remembered" line.
+- **G3-R2-6a** (edit in place) setup: an entry `https://<host>` user `bob` marked refused, stored a
+  few days ago (its date shown on the page), with an `Extra` line (a later version's key, written
+  into the store with a DPAPI tool of the `store458.cpp` shape). action: Options, Passwords, Edit, change the
+  user name to `robert`, leave the password empty, OK, OK. before: the entry's *last used* date is
+  gone ("-"), the `[refused]` mark is gone, the Extra line is dropped (decrypt the file and look); after: the user name changed, the date, the `[refused]` mark and the
+  Extra line stay. Then Edit again with a new password: the `[refused]` mark goes.
+- **G3-R2-6b** (a path entry's server is read-only) setup: an entry stored with
+  `credential.useHttpPath` (host and path `org/repo.git`). action: Options, Passwords, Edit. before:
+  the Server field shows `https://<host>` without the path, and changing it to another server
+  carried the path to that server silently; after: the field shows `https://<host>/org/repo.git` and
+  cannot be edited (read-only, the text can be selected); user name and password can be changed.
+- **G3-R3-7** setup: `git config credential.useHttpPath true`, a path entry for the repository marked
+  refused (store a wrong password, let the server refuse it). action: Fetch, look at the question.
+  before: no "The password stored for ... was refused" line; after: the line is shown.
+- **G3-R2-2** (portable edition; NEEDS the portable build) setup: the portable edition's
+  `settings\Git Client` holding a `credentials-<SID>.dat` written by the 457 build on this computer.
+  action: start the 458 build, open Options, Passwords. before: the page names
+  `credentials-<SID>.dat`; after: it names `credentials-<SID>-<16 hex>.dat`, lists the same entries,
+  and the old file is gone (moved). Copy a `credentials-<SID>.dat` from another computer (or the
+  `WriteForeign` shape) instead: after - it stays as it is, the page starts empty.

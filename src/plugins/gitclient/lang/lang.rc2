@@ -800,6 +800,7 @@ STRINGTABLE
  IDS_SI_D_KEEPS,              "Git will keep it in %s once the sign-in works."
  IDS_SI_D_REMEMBER,           "&Remember it in the Git Client's store"
  IDS_SI_D_STOREMODE,          "The Git Client will keep it in its store once the sign-in works."
+ IDS_SI_NOTREMEMBERED,        "Not remembered: %s"
  IDS_SI_D_BTN_SIGNIN,         "Sign In"
  IDS_SI_E_LINEBREAK,          "A password cannot contain a line break."
  IDS_SI_E_USERCHARS,          "A user name cannot contain a line break or another control character."

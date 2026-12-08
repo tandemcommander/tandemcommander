@@ -328,8 +328,128 @@ allowed purge askwatch flood_low flood_med`.
 Regression (after): `fixture.sh` t1, t3, t4, t5, t11: 0 empty passwords, no `index.lock`, t4 / t5
 one question each.
 
+### G3 the store and the Passwords page (T020-T029)
+
+Tests: `probe/store458/` - `store458.cpp` runs the store code **extracted** from `gccred.cpp`
+(`// secrets` .. `// sessions`) with shims, every store in the harness's scratch folder (never
+`%LOCALAPPDATA%\Tandem Commander`); "before" = the code of `a8916bd1` (HEAD before G3), "after" =
+the working tree (`build.sh before|after <dir>`); the FAT rows use the CDFS image of
+`evidence/R2/mkiso.ps1` mounted at `H:` (`Mount-DiskImage`, no administrator needed): measured
+file system CDFS, flags `0x01080005`, no `FILE_PERSISTENT_ACLS`, and the stand-in descriptor (owner
+Everyone) the reviewer measured there. `stress458.ps1` = `evidence/R2/stress.ps1` (3 processes x 4
+threads x 60 adds, a scanner holding the files) with a verify that counts lost adds, false failures
+and litter. `edits458.cpp`: saltests rows `TestGitApplyEdits458` against HEAD's Apply (copied) and
+the new rule, plus the `evidence/R6/heap.cpp` T2 / T8 shapes with a scanning `operator delete`.
+Results: `probe/store458/results.log`. Before: **21 FAIL** of the harness rows; after: 0 FAIL.
+`build.cmd` BUILD SUCCEEDED; saltests **648,228 checks, 0 failed** (G2: 648,207);
+`check_encoding.py --strict` TOTAL 0.
+
+- **R2-1** (FAT / exFAT / CDFS copies never recovered, then deleted): `GcOwnedHere` is TRUE when the
+  file's volume has no `FILE_PERSISTENT_ACLS` (`GetVolumeInformationByHandleW`, by path when the file
+  cannot be opened) - DPAPI decides (only a copy this account decrypts is taken). Before: S0 the real
+  CDFS file -> 0; S2 (store missing, copy {a,b}) read `missing:`, after two writes `ok:c,d,` and the
+  copy gone (a, b lost); S3 (older store {a}, newer copy {a,b}) `ok:a,`, b lost. After: S0 -> 1; S2
+  `ok:a,b,` then `ok:a,b,c,d,`; S3 `ok:a,b,` then `ok:a,b,c,d,`.
+- **R2-3** (a newer copy this account cannot decrypt deleted two writes later): a write removes a
+  left copy older than the store it read only when that copy reads here (`GcStoreReadFile` ok).
+  Before: S4 the copy gone after two writes; after: kept, byte for byte; a readable superseded copy
+  is still removed (control).
+- **R2-4** (an access-denied lock file waited 10 s at every call): with the NT status known, busy
+  only on `STATUS_DELETE_PENDING`; any other access-denied fails at once; the reason names the lock
+  file (`CGcStoreLock::Why`). Before: S5 (a SYSTEM-only `credentials.dat.lock`) read UNREADABLE after
+  10,000 ms, update failed after 10,000 ms with "<LOCK busy>"; after: read `ok:a,` in 15 ms (a read
+  goes on without the lock, as for read-only media), the update fails in 0 ms with the system's
+  "access denied (...credentials.dat.lock)". S5b (control): a lock held 300 ms is waited for (313 ms,
+  then the update succeeds).
+- **R2-2** (portable store per account only): `GcCredStorePath` names the portable store
+  `credentials-<SID>-<16 hex>.dat` (G1's rule; MachineGuid read only from
+  `HKLM\SOFTWARE\Microsoft\Cryptography` with `KEY_WOW64_64KEY`, SHA-256 with BCrypt; missing ->
+  the 457 SID-only name) and `GcPortableAdopt` adopts the old SID-only file once: only while the new
+  file is missing and no copy of it was left (its lock held), and only when the old file - after its
+  own recovery, under its own lock - decrypts here; `MoveFileExW` without replace. Rows (child runs
+  with `H_PORTABLE` / `H_GUID` / `H_NOGUID`): before - A1 the name `credentials-<SID>.dat` (no
+  computer part), A2 a file of another computer is read as this one's store (UNREADABLE), A3 a write
+  changed the old file, A6 another computer's MachineGuid gives the same file; after - A1 adopted
+  (moved, read `ok:old,` now and at the next start), A2 the foreign file untouched (bytes equal) and
+  this computer starts its own store, A3 the old file untouched when this computer's store exists,
+  A4 no MachineGuid -> the SID-only name (passed before too: a non-regression row), A5 an old store
+  missing with a readable left copy: recovered, then adopted, A6 another computer -> another file.
+  Installed edition unchanged (`credentials.dat`). `PRIVACY.md` updated (the portable name, the
+  adoption; the copies a write removes; `~RF*.TMP`).
+- **R2-7** (a write above the read limit): refused before anything is written (the plain text, then
+  the file's content, against `SalGitCredStoreSizeOk`). Before: S6 write 1, read state 2
+  (unreadable), the 16 MiB file on disk; after: write 0 (`IDS_CS_ERR_TOOBIG`), no file.
+- **R2-8** (a write reported failed whose content landed; `~RF*.TMP` litter): (a) `srrLeftAtTemp` is
+  reported as done (the next read takes the copy); measuring the stress run showed two more ways a
+  "failed" write landed later, both fixed: ReplaceFileW put the content in place and still failed
+  (the replaced store it set aside could not be deleted - the temporary file gone and the store
+  holding exactly the bytes written = done), and a failed replace's temporary file the scanner held
+  could not be deleted (it is newer and readable: the next read took it). A refused replace is now
+  tried again 10 x 50 ms (as the left-at-copy move); a copy that still cannot be deleted counts as
+  left at the copy (done). (b) after a finished write, plain `<store>~RF*.TMP` files (the long name
+  checked, never a folder or link) no newer than the store the write read are removed under the
+  lock (the file ReplaceFileW set aside keeps that store's time - "older than" taken as "not newer
+  than", or the write's own leftover would stay until the next write). `salsafereplace.h`
+  unchanged. Before: S7 (a replace left at its copy, the copy held 1.5 s) update 0 with the copy's
+  name, the next read `ok:a,b,` (a false failure); S8 an older `~RF` file never removed. Stress with
+  the scanner: before 483 adds reported successful, 0 missing; 237 reported failed, **6 of them in
+  the store**; 1 `~RF*.TMP` left. After (a)+(b) only: still 5-14 false failures per run (the
+  reasons recorded: all a sharing violation of the replace); after the two further fixes: 708
+  reported successful, 0 missing; 12 reported failed (was 237: the retried replace), **0 of them in
+  the store**; 0 `~RF*.TMP`, 0 `.new-*`.
+- **R2-5** (Remember / refused mark dropped silently): `CGcSignInOutcome::NotRemembered` (the
+  reason) set by the Git Client's helper when the store cannot take what the run was to keep - a
+  store Git offers after a sign-in to be remembered (Remember ticked, or the store chosen in Options)
+  while the store is unreadable, a failed store update (not a last-use touch), a failed refused mark;
+  `GcSignInNotRemembered` makes "Not remembered: <reason>" (`IDS_SI_NOTREMEMBERED`); the progress
+  window's note line shows it with the Warning icon (after a failure's headline on its own line);
+  `gcops.cpp` keeps it from any step of a job. The question reads the store through
+  `GcStoreQuestion`: unreadable -> `CGcSignInRequest::StoreError`, and the question shows the "Not
+  remembered" line instead of the Remember box (or the store-mode note). Before: S11 HEAD's question
+  read the store only for the refused mark (an unreadable store not told apart); after:
+  `GcStoreQuestion` unreadable 1 (`<DECRYPT>`). GUI rows `G3-R2-5a` / `G3-R2-5b`.
+- **R2-6** (the Passwords page rebuilt an edited entry): `SalGitCredApplyEdits` (salgitcred.h, the
+  page's `CEntry` is a `CSalGitCredEdit`): an edited entry changes in place - Created, LastUsed,
+  Extra lines and the refused mark stay; refused is cleared only with a new secret; an entry moved
+  to another's key replaces it; a swap of two keys keeps both secrets; erases wipe. An entry with a
+  path (`credential.useHttpPath`) shows its whole address in the Server field, **read-only**: its
+  server is never changed - the path belongs to that server, and carried to another one it would
+  name a repository there nobody chose (decision of the implementer: add a new entry instead; the
+  user name and the password stay editable). Before (`edits458.cpp`, HEAD's Apply): 21 checks, 7
+  failed (Created / LastUsed / refused / Extra lost on a user-name change; a default-port spelling
+  counted as a move; a swap reset Created; R6-4 below); after: 21 checks, 0 failed; the same rows in
+  saltests (`TestGitApplyEdits458`). GUI rows `G3-R2-6a` / `G3-R2-6b`.
+- **R6-3 / R6-4 / R6-5** (secrets left in freed memory): Remove (Sign In dialog) erases with
+  `SalGitCredEraseWiped`, the page's Apply through `SalGitCredApplyEdits` (which does); the lookup
+  keys of the get touch and the refused mark are `SalGitCredKeyOf` (protocol, host, path, user - no
+  secret, no Extra line); Start a New Store wipes the entries' secrets before `Entries.clear()`.
+  Before (`edits458.cpp`, the R6 heap shapes): T2 deleting one of two entries - 1 freed block held the
+  other entry's secret; T8 a key of a record whose Extra line holds a secret - 1 block; after: 0 and
+  0. R6-5 is the same wipe as the page's destructor (by reading; the page cannot run outside the
+  program).
+- **R3-7** (refused warning missing for path entries): the question's store lookup carries the
+  request's path (`f.Path = last.Path`, `GcStoreQuestion`). Before: S9 HEAD's lookup for a refused
+  `org/repo.git` entry - refused 0; after: refused 1. GUI row `G3-R3-7`.
+- **R3-9 call site**: the helper's store passes `refused` and `same` (the stored secret compared in
+  constant time) to `SalGitCredDecide`, whose G1 rule returns `gcaReplace` for the refused entry's
+  own secret in the foreground; the update then sets `Refused = false` - checked by reading, no change
+  needed (the rule's rows are G1's `TestGitRefusedHeal458`).
+
+Found and fixed on the way:
+- **GcStoreLookup without a user** compared `SalGitLower(e.Host) == f.Host`: Git keeps the address's
+  case (`GitHub.com`), and R3-1's default port (`example.com:443` vs a 457 entry `example.com`) was
+  not equal - a request without a user found no entry (no answer, no refused mark). Now
+  `SalGitCredHostEqual` and a case-blind protocol, as `SalGitCredFind`. Before: S10 `GitHub.com ->
+  -1`, `example.com:443 -> -1`; after: 0 and 1.
+
+Left for G5 / the run: the background fetch's band does not show `NotRemembered` (a background run
+never asks, and its refused mark is G5's R3-4 / Q4 territory); `PRIVACY.md` updated here for the
+store (G6 may reword).
+
 ### Strings
 
+- `IDS_SI_NOTREMEMBERED` (1710, new, G3): "Not remembered: %s" (R2-5; the reason is the store's
+  error text).
 - `IDS_SI_BADURL` (1709, new): "This remote's address contains a line break or another control
   character. Git does not sign in to such an address." (R4-10).
 - G4: none.

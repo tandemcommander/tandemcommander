@@ -168,6 +168,8 @@ static void GcSiShow(CGcFrame* f, CGcSignInRequest* req)
             return;
         if (req->OtherStorage)
             form.AddText(GcFormatStr(IDS_SI_D_KEEPS, req->StorageName.c_str()), GcPal().Text2);
+        else if (!req->StoreError.empty()) // 458 (R2-5): the store cannot take it now - no Remember box
+            form.AddText(GcFormatStr(IDS_SI_NOTREMEMBERED, req->StoreError.c_str()), GcPal().Warning);
         else if (req->StoreMode)
             form.AddText(GcStr(IDS_SI_D_STOREMODE), GcPal().Text2);
         else
@@ -363,6 +365,11 @@ void GcSignInTimer(CGcFrame* f)
 
 // ---------------------------------------------------------------------------
 // why a run failed to sign in
+
+std::wstring GcSignInNotRemembered(const CGcSignInOutcome& o)
+{
+    return o.NotRemembered.empty() ? std::wstring() : GcFormatStr(IDS_SI_NOTREMEMBERED, o.NotRemembered.c_str());
+}
 
 // the helper records of the user's and the system's configuration (not a repository's)
 static std::vector<CSalGitScopedConfig> GcSiUserConfig()
@@ -944,8 +951,7 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
                         if (SalGitLower(recs[i].Protocol) == proto && SalGitCredHostEqual(proto, recs[i].Host, host) &&
                             recs[i].Path == st.Path && (user.empty() || recs[i].User == user))
                         {
-                            GcWipe(recs[i].Secret);
-                            recs.erase(recs.begin() + i);
+                            SalGitCredEraseWiped(recs, i); // (458 R6-3: no secret left in a vacated slot)
                             any = true;
                         }
                         else
@@ -1300,8 +1306,15 @@ bool CGcPasswordsPage::EditEntry(CGcForm& form, CEntry* e)
     d.Title = GcStr(IDS_SI_O_ENTRY_TITLE);
     d.WidthDip = 460;
     // (the host written so that reading it back gives the same host - 458 R3-2: the field is decoded)
-    std::string server0 = e != nullptr ? SalGitCredUrlOf(e->Protocol, e->Host, std::string()) : std::string("https://");
+    // 458 (R2-6): an entry of one repository's path (credential.useHttpPath) shows its whole address,
+    // read-only - its server is never changed: the path belongs to that server, and carried to
+    // another one silently it would name a repository there nobody chose (add a new entry instead)
+    bool pathEntry = e != nullptr && !e->Path.empty();
+    std::string server0 = e != nullptr ? SalGitCredUrlOf(e->Protocol, e->Host, pathEntry ? e->Path : std::string()) : std::string("https://");
     int s = d.AddEdit(GcStr(IDS_SI_O_SERVERFIELD), GcW(server0));
+    if (pathEntry)
+        d.OnInit = [s](CGcForm& fm)
+        { SendMessageW(fm.Fields[s].Ctl, EM_SETREADONLY, TRUE, 0); };
     int u = d.AddEdit(GcStr(IDS_SI_D_USERFIELD), e != nullptr ? GcW(e->User) : std::wstring());
     int p = d.AddSecret(GcStr(IDS_SI_D_PASSFIELD));
     if (e != nullptr)
@@ -1314,17 +1327,23 @@ bool CGcPasswordsPage::EditEntry(CGcForm& form, CEntry* e)
     {
         if (b != IDOK)
             return true;
-        std::string sv = fm.GetU8(s);
-        CSalGitCredUrl url = SalGitParseCredUrl(sv);
-        // https, or http to this computer: the Git Client never keeps a password that would travel
-        // readable (F9 - the rule of the sign-in question; refute-first N2: a stored loopback entry
-        // could not be edited)
-        bool schemeOk = url.Scheme == "https" || (url.Scheme == "http" && !SalGitCredPlainHttp(url.Scheme, SalGitCredHostOf(url)));
-        if (!url.Ok || !schemeOk || !url.User.empty() || !url.Path.empty() || !SalGitCredValueOk(sv) ||
-            sv.find('@') != std::string::npos)
+        CSalGitCredUrl url;
+        if (pathEntry)
+            url.Ok = true, url.Scheme = SalGitLower(e->Protocol); // (the server is the entry's own: read-only)
+        else
         {
-            fm.Error(GcStr(IDS_SI_O_BADSERVER));
-            return false;
+            std::string sv = fm.GetU8(s);
+            url = SalGitParseCredUrl(sv);
+            // https, or http to this computer: the Git Client never keeps a password that would travel
+            // readable (F9 - the rule of the sign-in question; refute-first N2: a stored loopback entry
+            // could not be edited)
+            bool schemeOk = url.Scheme == "https" || (url.Scheme == "http" && !SalGitCredPlainHttp(url.Scheme, SalGitCredHostOf(url)));
+            if (!url.Ok || !schemeOk || !url.User.empty() || !url.Path.empty() || !SalGitCredValueOk(sv) ||
+                sv.find('@') != std::string::npos)
+            {
+                fm.Error(GcStr(IDS_SI_O_BADSERVER));
+                return false;
+            }
         }
         if (!SalGitCredValueOk(fm.GetU8(u)))
         {
@@ -1343,7 +1362,7 @@ bool CGcPasswordsPage::EditEntry(CGcForm& form, CEntry* e)
             return false;
         }
         protocol = url.Scheme;
-        host = SalGitCredHostOf(url);
+        host = pathEntry ? e->Host : SalGitCredHostOf(url);
         return true;
     };
     if (d.Show(form.Hwnd) != IDOK)
@@ -1419,6 +1438,8 @@ bool CGcPasswordsPage::Button(CGcForm& form, int button)
         {
             // (done at OK: Cancel leaves the file as it is)
             StartNew = true;
+            for (CEntry& e : Entries)
+                GcWipe(e.Secret); // (458 R6-5: a secret typed before is not freed unwiped)
             Entries.clear();
             Changed = true;
         }
@@ -1448,62 +1469,12 @@ bool CGcPasswordsPage::Apply(HWND parent)
         b.Show(parent);
         return false;
     }
-    // applied as operations onto the store as it is now (another copy may have changed it)
-    bool ok = GcCredStoreUpdate(
-        [&](std::vector<CSalGitCredRecord>& recs)
-        {
-            std::vector<std::string> kept(Entries.size()); // the secret of a moved entry
-            for (size_t k = 0; k < Entries.size(); k++)
-            {
-                CEntry& e = Entries[k];
-                if (!e.Original)
-                    continue;
-                bool moved = e.Protocol != e.OProtocol || SalGitLower(e.Host) != SalGitLower(e.OHost) || e.User != e.OUser;
-                if (!e.Deleted && !moved)
-                    continue;
-                int i = SalGitCredFind(recs, e.OProtocol, e.OHost, e.OPath, e.OUser);
-                if (i >= 0)
-                {
-                    if (!e.Deleted)
-                        kept[k] = recs[i].Secret;
-                    GcWipe(recs[i].Secret);
-                    recs.erase(recs.begin() + i);
-                }
-            }
-            for (size_t k = 0; k < Entries.size(); k++)
-            {
-                CEntry& e = Entries[k];
-                if (e.Deleted)
-                    continue;
-                bool moved = e.Original &&
-                             (e.Protocol != e.OProtocol || SalGitLower(e.Host) != SalGitLower(e.OHost) || e.User != e.OUser);
-                if (e.Original && !moved && !e.NewSecret)
-                    continue;
-                std::string secret = e.NewSecret ? e.Secret : kept[k];
-                if (secret.empty())
-                    continue; // (an entry moved meanwhile by another copy: nothing to keep)
-                int i = SalGitCredFind(recs, e.Protocol, e.Host, e.Path, e.User);
-                if (i < 0)
-                {
-                    CSalGitCredRecord n;
-                    n.Protocol = e.Protocol;
-                    n.Host = e.Host;
-                    n.Path = e.Path;
-                    n.User = e.User;
-                    n.Created = GcCredNow();
-                    SalGitCredPush(recs, n);
-                    i = (int)recs.size() - 1;
-                }
-                GcWipe(recs[i].Secret);
-                recs[i].Secret = secret;
-                recs[i].Refused = false;
-                GcWipe(secret);
-            }
-            for (std::string& s : kept)
-                GcWipe(s);
-            return true;
-        },
-        &err);
+    // applied as operations onto the store as it is now (another copy may have changed it); an edited
+    // entry is changed in place - its Created, last use and later versions' lines stay, its refused
+    // mark goes only with a new password (458, R2-6; erases wipe, R6-3)
+    bool ok = GcCredStoreUpdate([&](std::vector<CSalGitCredRecord>& recs)
+                                { return SalGitCredApplyEdits(recs, Entries, GcCredNow()); },
+                                &err);
     for (CEntry& e : Entries)
         GcWipe(e.Secret);
     if (!ok)
