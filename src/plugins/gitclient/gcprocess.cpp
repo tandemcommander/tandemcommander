@@ -620,6 +620,106 @@ static int GcTestCountUtf16(const std::string& t)
     }
     return count;
 }
+
+// 458 G6 (R6-1, R6-2): every CRT heap block freed (or moved by realloc) while a scan runs is searched
+// for a secret - its UTF-8 bytes and its UTF-16 form - before the debug heap fills it: a block freed
+// with the secret in it is a copy the code left behind. The secret is kept XOR-masked (the scan never
+// finds its own pattern); the hook never allocates
+static unsigned char GcTestFreedPat[128];
+static size_t GcTestFreedPatLen = 0;
+static unsigned char GcTestFreedKey = 0;
+static std::atomic<int> GcTestFreedHits{0};
+static size_t GcTestFreedSizes[16]; // (the first blocks found: their sizes)
+static _CRT_ALLOC_HOOK GcTestFreedPrev = NULL;
+
+static bool GcTestFreedFind(const unsigned char* p, size_t n, size_t unit)
+{
+    size_t len = GcTestFreedPatLen * unit;
+    if (GcTestFreedPatLen == 0 || n < len)
+        return false;
+    for (size_t i = 0; i + len <= n; i++)
+    {
+        size_t k = 0;
+        while (k < GcTestFreedPatLen && p[i + k * unit] == (unsigned char)(GcTestFreedPat[k] ^ GcTestFreedKey) &&
+               (unit == 1 || p[i + k * unit + 1] == 0))
+            k++;
+        if (k == GcTestFreedPatLen)
+            return true;
+    }
+    return false;
+}
+
+static int __cdecl GcTestFreedHook(int type, void* data, size_t, int blockUse, long, const unsigned char*, int)
+{
+    if ((type == _HOOK_FREE || type == _HOOK_REALLOC) && data != NULL)
+    {
+        size_t n = _msize_dbg(data, blockUse);
+        if (n != (size_t)-1 && (GcTestFreedFind((const unsigned char*)data, n, 1) || GcTestFreedFind((const unsigned char*)data, n, 2)))
+        {
+            int i = GcTestFreedHits++;
+            if (i < 16)
+                GcTestFreedSizes[i] = n;
+        }
+    }
+    return TRUE;
+}
+
+// 'masked' (n bytes, ASCII) XOR 'key' is the secret
+void GcTestFreedScanBegin(const unsigned char* masked, size_t n, unsigned char key)
+{
+    GcTestFreedPatLen = (std::min)(n, sizeof(GcTestFreedPat));
+    memcpy(GcTestFreedPat, masked, GcTestFreedPatLen);
+    GcTestFreedKey = key;
+    GcTestFreedHits = 0;
+    GcTestFreedPrev = _CrtSetAllocHook(GcTestFreedHook);
+}
+
+// the blocks freed with the secret; 'sizes' gets their sizes
+int GcTestFreedScanEnd(std::string* sizes)
+{
+    _CrtSetAllocHook(GcTestFreedPrev);
+    GcTestFreedPatLen = 0;
+    int hits = GcTestFreedHits.load();
+    if (sizes != nullptr)
+        for (int i = 0; i < hits && i < 16; i++)
+            *sizes += (sizes->empty() ? "" : ",") + std::to_string(GcTestFreedSizes[i]);
+    return hits;
+}
+
+// the UTF-8 (ASCII) copies of the secret ('masked' XOR 'key') in the process's readable memory
+int GcTestCountLive(const unsigned char* masked, size_t n, unsigned char key)
+{
+    int count = 0;
+    SYSTEM_INFO si;
+    GetSystemInfo(&si);
+    BYTE* p = (BYTE*)si.lpMinimumApplicationAddress;
+    MEMORY_BASIC_INFORMATION mbi;
+    while (p < (BYTE*)si.lpMaximumApplicationAddress && VirtualQuery(p, &mbi, sizeof(mbi)) == sizeof(mbi))
+    {
+        DWORD prot = mbi.Protect & 0xff;
+        if (mbi.State == MEM_COMMIT && (mbi.Protect & PAGE_GUARD) == 0 &&
+            (prot == PAGE_READWRITE || prot == PAGE_READONLY || prot == PAGE_WRITECOPY || prot == PAGE_EXECUTE_READWRITE))
+        {
+            const BYTE* b = (const BYTE*)mbi.BaseAddress;
+            __try
+            {
+                for (size_t i = 0; i + n <= mbi.RegionSize; i++)
+                {
+                    size_t k = 0;
+                    while (k < n && b[i + k] == (BYTE)(masked[k] ^ key))
+                        k++;
+                    if (k == n)
+                        count++;
+                }
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+            }
+        }
+        p = (BYTE*)mbi.BaseAddress + mbi.RegionSize;
+    }
+    return count;
+}
 #endif
 
 static CGcResult GcRunRaw(const CGcRun& run)
@@ -715,8 +815,12 @@ static CGcResult GcRunRaw(const CGcRun& run)
 
     // 455 S6: the pipes are created non-inheritable; the child's three ends become inheritable
     // only around CreateProcessW, which passes exactly them (PROC_THREAD_ATTRIBUTE_HANDLE_LIST) -
-    // a process another thread starts meanwhile never gets a run's pipe, and without the list
-    // nothing is started (it would inherit every inheritable handle of the program)
+    // so the plug-in's own runs never get each other's pipes, and without the list nothing is
+    // started (it would inherit every inheritable handle of the program). 458 (R8-7, corrected): the
+    // list protects only processes started with it - for the moments between SetHandleInformation and
+    // their close right after CreateProcessW the child's ends are inheritable, and a process the core (or another plug-in)
+    // starts in those microseconds with all inheritable handles (bInheritHandles TRUE, no list)
+    // inherits them too
     SECURITY_ATTRIBUTES sa = {sizeof(sa), NULL, FALSE};
     HANDLE outRead = NULL, outWrite = NULL, errRead = NULL, errWrite = NULL, inRead = NULL, inWrite = NULL;
     if (!CreatePipe(&outRead, &outWrite, &sa, 64 * 1024) || !CreatePipe(&errRead, &errWrite, &sa, 16 * 1024) ||
@@ -920,6 +1024,11 @@ static CGcResult GcRunRaw(const CGcRun& run)
                           {
         char* buf = (char*)malloc(65536);
         std::string pending; // OnOutput: the part after the last line end
+        // 458 (R6-2): a credential run's stdout (a password) goes into a buffer reserved once; should
+        // it ever need more, the old one is wiped before it is freed (a growing string left a copy of
+        // the password in every buffer it outgrew)
+        if (run.Secret && !run.OnStdout)
+            r.Out.reserve(64 * 1024);
         for (; buf != NULL;)
         {
             DWORD n = 0;
@@ -950,9 +1059,20 @@ static CGcResult GcRunRaw(const CGcRun& run)
                 size_t room = r.Out.size() < run.OutLimit ? run.OutLimit - r.Out.size() : 0;
                 if (n > room)
                     r.OutCut = true;
-                r.Out.append(buf, (std::min)((size_t)n, room));
+                size_t take = (std::min)((size_t)n, room);
+                if (run.Secret && r.Out.size() + take > r.Out.capacity())
+                {
+                    std::string bigger;
+                    bigger.reserve((std::max)(r.Out.capacity() * 2, r.Out.size() + take));
+                    bigger.append(r.Out);
+                    GcWipe(r.Out);
+                    r.Out.swap(bigger); // ('bigger' frees the wiped buffer)
+                }
+                r.Out.append(buf, take);
             }
         }
+        if (buf != NULL)
+            SecureZeroMemory(buf, 65536); // 458 (R6-2): the last read may hold a password
         free(buf);
         if (run.OnOutput && !pending.empty())
             run.OnOutput(pending, false, false);
@@ -1051,7 +1171,8 @@ static CGcResult GcRunRaw(const CGcRun& run)
 // repository, 4 a Git window that cancels every question at once (as its dialog's Cancel), 8 no process
 // can be put in its job, 16 no job can be made, 32 count the session token's UTF-16 copies in memory when
 // the run ends (R1-4), 64 (458 G5, R8-1) the run is a clone: afterwards the Git window's cleanup of a
-// clone that did not finish (GcCloneRemoveLeft) runs for its target, the last argument; 'args',
+// clone that did not finish (GcCloneRemoveLeft) runs for its target, the last argument; 128 (458 G6,
+// R6-2) a credential run (Secret): the freed heap blocks that held the secret named by GC458_SECRET; 'args',
 // 'neutralize': lists separated by '\n'. The report: the result, the questions, the command lines
 // and the Git / ssh variables of every Git process started, Git's error output.
 
@@ -1109,6 +1230,21 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     GcTestFailJob = (flags & 16) != 0;
     GcTestScanToken = (flags & 32) != 0;
     GcTestTokenCopies = -1;
+    // 458 G6 (R6-2), flag 128: a credential run (Secret) whose stdout holds the secret named by the
+    // variable GC458_SECRET (hex of its bytes XOR 0x5A): the freed heap blocks that still hold it
+    run.Secret = (flags & 128) != 0;
+    unsigned char secretMasked[128];
+    size_t secretLen = 0;
+    if (flags & 128)
+    {
+        char hex[260];
+        DWORD hn = GetEnvironmentVariableA("GC458_SECRET", hex, sizeof(hex));
+        for (DWORD i = 0; hn < sizeof(hex) && i + 1 < hn && secretLen < sizeof(secretMasked); i += 2)
+        {
+            char two[3] = {hex[i], hex[i + 1], 0};
+            secretMasked[secretLen++] = (unsigned char)strtoul(two, NULL, 16);
+        }
+    }
     GcTestTokenWhere->clear();
     HWND owner = NULL;
     std::thread ownerThread;
@@ -1141,8 +1277,20 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     std::wstring cloneTarget = (flags & 64) != 0 && !run.Args.empty() ? run.Args.back() : std::wstring();
     bool cloneCreated = !cloneTarget.empty() && GetFileAttributesW(cloneTarget.c_str()) == INVALID_FILE_ATTRIBUTES;
     DWORD t0 = GetTickCount();
+    if (secretLen > 0)
+        GcTestFreedScanBegin(secretMasked, secretLen, 0x5A);
     CGcResult r = GcRun(run);
     DWORD ms = GetTickCount() - t0;
+    std::string secretReport;
+    if (secretLen > 0)
+    {
+        size_t outBytes = r.Out.size();
+        GcWipe(r.Out); // (as every caller of a credential run does)
+        r.Out.shrink_to_fit();
+        std::string sizes;
+        int hits = GcTestFreedScanEnd(&sizes);
+        secretReport = " out-bytes=" + std::to_string(outBytes) + " freed-with-secret=" + std::to_string(hits) + " sizes=" + sizes;
+    }
     std::string cloneReport;
     if (!cloneTarget.empty())
     {
@@ -1166,7 +1314,7 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
                       " ms=" + std::to_string(ms) + " gitprocesses=" + std::to_string(GcTestRawRuns.load()) +
                       " signin.asked=" + std::to_string((int)r.SignIn.Asked) + " signin.cancelled=" +
                       std::to_string((int)r.SignIn.Cancelled) + " signin.background=" + std::to_string((int)r.SignIn.Background) +
-                      " signin.untrusted=" + std::to_string((int)r.SignIn.Untrusted) + cloneReport +
+                      " signin.untrusted=" + std::to_string((int)r.SignIn.Untrusted) + cloneReport + secretReport +
                       ((flags & 32) != 0 ? " token-utf16-copies=" + std::to_string(GcTestTokenCopies.load()) + *GcTestTokenWhere : std::string()) + "\n" +
                       GcTestQuestions + dump +
                       "stderr:\n" + r.Err;

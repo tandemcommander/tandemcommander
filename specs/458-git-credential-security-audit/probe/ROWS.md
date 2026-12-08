@@ -173,3 +173,16 @@ The Sign In dialog's Git calls were measured through the Debug seam `GcTest458Si
   password resent every interval); after: one, then none - the band keeps the failure text; a Fetch
   from the toolbar that works, a Sign In Enter / Replace for that server, or a Passwords page change
   of its entry lets the next background fetch run; closing the tab / restarting ends the pause.
+
+## G6 (secrets do not linger)
+
+- **G6-R6-1** (memory scan, Release build) setup: an https remote on the R6 `srv401.py` server, a
+  fixed 25-character password. action: Fetch, type the password into the sign-in question (Remember
+  off; with the real keyboard - NOT DRIVEN on the hidden desktop unless typed by WM_CHAR as
+  `evidence/R6/edit.cpp` does), press OK, let the fetch end, close the question's owner tab; then scan
+  the Tandem Commander process's readable memory for the password's UTF-8 bytes (the R6 `edit.cpp`
+  scanner run against the process, `ReadProcessMemory`). before (`25a60858`): UTF-8 copies found (the
+  freed conversion buffers of every keystroke's form read); after: 0 UTF-8 copies (UTF-16 copies in the
+  Windows edit control's own freed buffer are the system's, reported, not counted). The Debug seam
+  measured the plug-in's part: `g6/fixture.sh` (`form`: 64 reads of the password field while typing and
+  4 freed copies before; 0 reads and 0 freed copies after).

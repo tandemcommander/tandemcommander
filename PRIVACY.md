@@ -209,16 +209,22 @@ helper - through those processes' environment (`GIT_ASKPASS`, `SSH_ASKPASS`,
 askpass program of your own keeps priority. Git's own protections against a server address or a
 prompt that would mislead a credential helper (`credential.protectProtocol`,
 `credential.sanitizePrompt`) are kept on for those commands. In a repository you opened safely,
-the credential helpers are switched off and the plugin neither asks for nor gives a password; a
+the credential helpers are switched off, no askpass program of your own is run, and the plugin
+neither asks for nor gives a password; a
 repository's own `credential.*` settings (other than the helper, the user name and
 `useHttpPath`) are among the settings that make the plugin open it safely. That program reaches the plugin over a local named
-pipe that only your Windows account can open and that refuses connections from other computers,
+pipe that only your Windows account can open - and none of its programs that run with lower rights
+(a lower integrity level, as in a sandbox) - and that refuses connections from other computers,
 with a new random key for each Git command; nothing of it goes over the network. A password you
-type there is held in memory only while Git needs it. With *Use Git's own setup* (the default),
+type there is held in memory only while Git needs it, and the plugin overwrites the copies it
+makes of a password before it frees them. With *Use Git's own setup* (the default),
 Git also offers a password that worked to the credential helpers of your Git configuration
 (for example Git Credential Manager or Windows Credential Manager), which may keep it, as when
 you run Git yourself. If you trust an SSH server's key, SSH adds it to its own `known_hosts` file
-in your profile, as when you answer it in a terminal.
+in your profile, as when you answer it in a terminal. To show whether a password is kept for a
+remote, the **Sign In** dialog asks Git (`git credential fill`, which never asks you there) - only
+when every credential helper Git uses for that server is one that answers from this computer
+(Windows Credential Manager, `store`, `cache`) - and keeps only the user name of the answer.
 
 Inside each repository, before an operation that throws away uncommitted changes (Discard,
 Reset Hard, Skip, Abort and similar), it keeps a safety snapshot of those files as Git
@@ -230,16 +236,17 @@ Some commands write where you ask them to: *Identity* writes `user.name` and `us
 the repository's Git configuration or, when you choose *for all repositories*, into your global
 Git configuration (`.gitconfig` in your profile); *Trust this folder* adds a `safe.directory`
 line to your global Git configuration; in the **Sign In** dialog, *Enter Password* and *Remove
-Password* pass the password to Git (`git credential approve` / `reject`, with the repository's
-path when `credential.useHttpPath` applies to it), which stores or
+Password* pass the password to Git (`git credential approve` / `reject`, with the remote's address;
+Git passes its path on to the helpers when `credential.useHttpPath` applies to it), which stores or
 removes it with the credential helpers of your Git configuration (for example Windows Credential
 Manager, or a plain-text file for the `store` helper) - or, when Git uses no credential helper
 for that server or *Use the Git Client's own store* is chosen, store or remove it in the Git
 Client's store (see above) - and *Use Git Credential Manager* writes
 `credential.helper = manager` into your global Git configuration (the file `GIT_CONFIG_GLOBAL`
 names, when set) or the repository's, as you choose, after a confirmation that names the file it
-writes, the lines it removes (from every file of that level) and the helpers of an earlier level
-that Git still asks first; *Ignore* adds a line to `.gitignore` or
+writes, the lines it removes (from that level's own files, never from an included file or a
+server's own section) and the helpers Git still asks before it (those of included files and of a
+server's own section too); *Ignore* adds a line to `.gitignore` or
 `.git\info\exclude`; *Git LFS: Install* runs `git lfs install`, which writes Git LFS's filter
 settings into the configuration you choose. To view or compare a version of a file, the plugin
 writes a temporary copy into `%TEMP%\TandemGitClient`.

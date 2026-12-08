@@ -150,7 +150,14 @@ std::wstring GcW(const std::string& u8)
 {
     if (u8.empty())
         return std::wstring();
+    // 458 (R6-1): the conversion buffer may hold a password (a secret field, a credential's text) - it
+    // is wiped before it is freed, on every way out (the result is the caller's to wipe)
     std::vector<WCHAR> buf(u8.size() + 2);
+    struct CWipeBuf
+    {
+        std::vector<WCHAR>& B;
+        ~CWipeBuf() { SecureZeroMemory(B.data(), B.size() * sizeof(WCHAR)); }
+    } wipeBuf{buf};
     int n = SplUnicodeDetail::Wtf8ToW(u8.c_str(), buf.data(), (int)buf.size());
     if (n <= 0)
     {
@@ -180,7 +187,13 @@ std::string GcU8(const std::wstring& w)
 {
     if (w.empty())
         return std::string();
+    // 458 (R6-1): wiped before it is freed, as GcW's
     std::vector<char> buf(w.size() * 3 + 4);
+    struct CWipeBuf
+    {
+        std::vector<char>& B;
+        ~CWipeBuf() { SecureZeroMemory(B.data(), B.size()); }
+    } wipeBuf{buf};
     int n = SplUnicodeDetail::WToWtf8(w.c_str(), buf.data(), (int)buf.size());
     if (n <= 0)
         return std::string();

@@ -557,6 +557,75 @@ Found and fixed on the way:
 - The Sign In dialog's error boxes after a run the user cancelled in the waiting box are not shown
   (approve / reject / Use Git Credential Manager: `!r.Cancelled`).
 
+### G6 secrets hygiene and documents (T048-T050)
+
+Tests: the Debug-only seams `GcTest458Secrets` (`gcform.cpp`: `control`, `conv`, `form`) and
+`GcTest458Run` flag 128 (`gcprocess.cpp`) driven by `probe/g6/sec.exe` and `probe/g6/fixture.sh`
+(private `HOME` / `GIT_CONFIG_GLOBAL`, `git config` reads only - no credential helper, no server, the
+real Credential Manager never run). The measure runs the plug-in's **real** `GcU8` / `GcW`, `CGcForm`
+and `GcRun`: the debug heap's allocation hook (`_CrtSetAllocHook`, `GcTestFreedScanBegin` / `End`)
+searches every block freed or moved while a step runs for the password (UTF-8 and UTF-16, kept
+XOR-masked) before the debug heap fills it - the reviewers' `evidence/R6/heap.cpp` T1 and `edit.cpp`
+shapes with the real code in place of their copies (a scan of live memory, as `edit.cpp` does, finds
+nothing in a Debug build either way: the debug heap fills freed blocks - reported as
+`utf8-copies-after-form`, not used as the verdict; the Release-build scan is GUI row `G6-R6-1`).
+"Before" = the plug-in at `e304b66c` with the seams only, built and copied to scratch. Results:
+`probe/g6/results.log`. `build.cmd` BUILD SUCCEEDED; saltests **648,228 checks, 0 failed** (no pure
+rule added); `check_encoding.py --strict` TOTAL 0; clang-format clean on the four changed sources.
+Command: `bash probe/g6/fixture.sh <gitclient.spl> <work>` (`sec.exe` in `<work>/../bin`).
+
+- Control: a copy freed without a wipe is found (`control freed-with-secret=1`) before and after.
+- **R6-1** (conversion buffers; a password read on every keystroke): `GcU8` / `GcW` wipe their
+  conversion buffer before it is freed, on every way out (a guard; decisions Q8 a - always, not only
+  for secrets: the cost is one memset of a buffer just written). `CGcForm::Store(bool secrets = true)`:
+  `Get`, `Checked`, `Sel` call `Store(false)` - a password field is never read for another field's
+  value; `Secret()` reads only its own field (`StoreSecret`); the closing button's `Store()` reads it
+  once (the dialog's answer, read by `Secret()` after `Show`). `UpdateRequired` already measured the
+  password field by `GetWindowTextLengthW`; its `Get(i)` of the other fields read the password through
+  `Store()`. Before: `conv freed-with-secret=2` (GcU8's 100-byte, GcW's 68-byte buffer); `form`
+  (32 keys, each followed by an OnChange's `Get` and `UpdateRequired`): `typing.reads=64
+  typing.freed-with-secret=2 secret.reads=1 secret.freed-with-secret=1 close.reads=1
+  close.freed-with-secret=1`. After: `conv freed-with-secret=0`; `form typing.reads=0
+  typing.freed-with-secret=0 secret.reads=1 secret.freed-with-secret=0 close.reads=1
+  close.freed-with-secret=0`, `secret-read=1` (the answer still arrives, also after the dialog ended).
+- **R6-2** (a credential run's stdout): a `Secret` run's `r.Out` is reserved once (64 KiB); should the
+  output outgrow it, the new buffer is made by hand and the old one wiped before it is freed; the
+  64 KiB read buffer is wiped before `free` (every run - one memset). Before: one read (`git config
+  --get`, 31 bytes) `freed-with-secret=1` (the 65,536-byte read buffer); 320 KB over many reads
+  (`--get-regexp ^credential`, the secret first) `freed-with-secret=8` (the outgrown string buffers
+  4,159 .. 294,993 bytes). After: 0 and 0.
+- **Documents (T050)**: `specs/457-git-sign-in-credentials/contracts/askpass-channel.md` and
+  `credential-store.md` corrected in place with "> Corrected by feature 458" blockquotes (the label on
+  every instance; F2 - `GetNamedPipeServerProcessId` names the pipe name's creator, not the instance;
+  the 10 s close wait; the restart under a new name; the one refusal function - a write step never
+  ended, the asking ssh ended; the portable name per account and computer with the one-time adoption;
+  entropy = the UTF-16LE bytes of the text and the description `Tandem Commander Git Client
+  credentials` - both checked in `gccred.cpp` and unchanged; the `<store>.lock` file instead of the SRW
+  lock + named mutex; the write's copies and recovery; the secrets that were not wiped);
+  `research.md` annotated at F2 and R11 (the reasoning kept). `gcprocess.cpp`'s 455 S6 comment
+  corrected (R8-7: the handle list keeps the plug-in's runs apart; for microseconds the child's ends
+  are inheritable by a process the core starts with every inheritable handle). `PRIVACY.md` checked
+  claim by claim against the code: added - the pipe keeps out the account's own lower-integrity
+  programs; the plugin overwrites the copies it makes of a password; a repository opened safely runs
+  no askpass program of the user's either (R4-4); the Sign In dialog's `git credential fill` (to show
+  whether a password is kept: only for helpers that answer from this computer - never Git Credential
+  Manager or an unknown helper -, never asking, only the user name kept); corrected - approve / reject
+  get the remote's address and Git passes the path on per `credential.useHttpPath` (R4-1); Use Git
+  Credential Manager's confirmation names the helpers Git still asks before it, those of included files
+  and URL sections too, and never removes their lines (R4-3). Already true and kept: the portable store
+  per account and computer with the adoption (G3), recovery of left copies on FAT (R2-1), untrusted
+  repositories neither ask for nor give a password. The validity line untouched. Help:
+  `configuration_gitclient.htm` (portable store per account and computer; a path entry's address
+  read-only), `plugins_gitclient.htm` (no Remember for a server that is no remote's, "Not remembered";
+  the background fetch's pause after a refused password; remotes as Git resolves them with the push
+  address; the Use Git Credential Manager confirmation; the waiting box with Cancel and the 30 s limit).
+- **Consistency read of `git diff 25a60858 -- src`**: no TODO / FIXME / debug print outside Debug
+  code (the two hits - `sprintf_s` in `GcTestCountUtf16`, `OutputDebugStringW` at the unload - are in
+  `#ifdef _DEBUG`). Every seam line (`GcTest*`, `dllexport`, `GC458_*` variables) of the plug-in and
+  its askpass lies in an `#ifdef _DEBUG` region (scratch `impl/G6/seamcheck.py`: 0 outside);
+  `plugin_release.props` and `tcgitaskpass.vcxproj` define `NDEBUG` and never `_DEBUG` for Release, so
+  no seam is compiled into a Release build. Nothing to fix.
+
 ### Strings
 
 - `IDS_SI_NOTREMEMBERED` (1710, new, G3): "Not remembered: %s" (R2-5; the reason is the store's
@@ -568,6 +637,7 @@ Found and fixed on the way:
 - `IDS_SI_ST_INLINE` (1711, new, G5): "a command written into the Git configuration" (R6-6).
 - `IDS_SI_E_NOANSWER` (1699, new, G5): "Git or its credential helper did not answer within %d seconds and was stopped." (R7-1).
 - G5 reuses `IDS_GC_WAITOP` ("Waiting for the Git operation to finish...") for the waiting box.
+- G6: none.
 
 ## Review
 
