@@ -186,3 +186,21 @@ The Sign In dialog's Git calls were measured through the Debug seam `GcTest458Si
   Windows edit control's own freed buffer are the system's, reported, not counted). The Debug seam
   measured the plug-in's part: `g6/fixture.sh` (`form`: 64 reads of the password field while typing and
   4 freed copies before; 0 reads and 0 freed copies after).
+
+## Review round 1
+
+- **R1-V1-4** setup: Debug build; Tandem Commander started with `GC458_FAILASYNC=1` in its
+  environment after the Git window is open on a repository (or `GC458_FAILASYNC` set so that the n-th
+  `GcAsync` call of the window fails - the counter goes down by one with every call). action: run a
+  local operation (Stage all), then Refresh, then open History, then close the window. before (the seam
+  `g4/async.cpp`, `GcTest458Async(1)`: `busy-after=1 caller-told=0`): the operation's band stays
+  "running", the window's Close waits for ever ("waiting for the operation"); after (`busy-after=0
+  caller-told=1 error=8`): the band shows the operation failed with "Not enough memory resources are
+  available to process this command." (the system's text of the error), Refresh / History work again,
+  the window closes at once.
+- **R1-N1** setup: Debug build; a repository whose `git remote` reads are slow (a network-drive
+  repository, or `GIT_TRACE` to a named pipe the probe reads slowly). action: open the Sign In dialog
+  and, while its remote reads wait (the wait dispatches posted messages, never user input), post the
+  window `WM_COMMAND` `CM_CLOSETAB` (the probe's `PostMessageW`, the tab's Ctrl+W command). before:
+  the dialog then reads the closed tab's paths and title through the freed tab pointer (Debug heap:
+  garbage or an access violation); after: no dialog opens, the window goes on.

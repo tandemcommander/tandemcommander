@@ -8,7 +8,8 @@
 #          t3 (background fetch, core.sshCommand), t4 (pull = write step, LFS over ssh, Cancel),
 #          t5 (checkout, partial clone, Cancel), t6 (mergetool environment), t7 (untrusted switch, R4-4),
 #          t8 (ssh_config alias), t9 (credential reject), t10 / t11 (R8-4 fault seams), t10head,
-#          t12 (G2 L2: the user's ssh command, no job)
+#          t12 (G2 L2: the user's ssh command, no job); review round 1: t14 (N2 config write: no
+#          session), t15 (V1-3 a finished clone is kept), t16 (N6 what the command log keeps of config)
 PLUG=$(cygpath -w "$1"); W="$2"; shift 2
 TESTS="${*:-t1 t2 t3 t4 t5}"
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -149,6 +150,39 @@ for t in $TESTS; do
         out=$(seam "$W/pc" 2 4 credential reject < "$W/rej.txt")
         echo "$out" | grep -a "^exit="
         echo "RESULT t9: credential.helper options on its command line: $(echo "$out" | grep -a "^run:" | grep -o "credential\.helper=" | wc -l)" ;;
+    t14)
+        mkpartial
+        # review round 1 (N2): Use Git Credential Manager's "git config --file ... --replace-all" (a write
+        # step, as GcSiGcmApply runs it): git config never reaches a remote - no session, no extra query
+        # (session-vars counts the session's channel variable: every run, a session or not, gets the
+        # plug-in's askpass as SSH_ASKPASS - without a session it refuses)
+        echo "== t14: a config write (write step, a Git window present)"
+        out=$(seam "$W/pc" 2 4 config --file "$(cygpath -w "$W/t14.cfg")" --replace-all credential.helper manager)
+        echo "$out" | grep -a "^exit=\|^run:"
+        echo "RESULT t14: gitprocesses=$(echo "$out" | grep -ao 'gitprocesses=[0-9]*' | cut -d= -f2) session-vars=$(echo "$out" | grep -a '^  env:' | grep -c 'TC_GITCLIENT_ASKPASS=') written=$(git config --file "$W/t14.cfg" --get credential.helper)" ;;
+    t15)
+        # review round 1 (V1-3): a clone that finished although one of its questions was cancelled (flag 256
+        # marks the run's question cancelled; flag 64 the Git window's cleanup): its folder must stay
+        rm -rf "$W/src15" "$W/clone15"
+        git init -q "$W/src15" && (cd "$W/src15" && echo one > a.txt && git add a.txt && git commit -qm one)
+        echo "== t15: a local clone that finished, a question of its run cancelled; the cleanup (GcCloneRemoveLeft)"
+        seam "$W" 1 320 clone --progress "$(cygpath -w "$W/src15")" "$(cygpath -w "$W/clone15")" | grep -a "^exit="
+        echo; echo "RESULT t15: finished-clone-left=$(test -e "$W/clone15/a.txt" && echo yes || echo no)" ;;
+    t16)
+        mkpartial
+        # review round 1 (N6): the pull's "git config -z --list" (455) - an inline helper that prints a
+        # password and an http.extraHeader token in the configuration: what the command log keeps
+        git -C "$W/pc" config credential.helper '!f() { echo password=g4LOGSECRETg4; }; f'
+        git -C "$W/pc" config http.extraHeader 'Authorization: Bearer g4LOGTOKENg4'
+        echo "== t16: config -z --list (a read) with the command log"
+        out=$(seam "$W/pc" 0 512 config -z --list)
+        echo "$out" | grep -a "^log:\|^  out:" | sed 's/|/\n      /g' | grep -a "log:\|credential\|extraheader"
+        echo "RESULT t16: secrets-in-log=$(echo "$out" | sed -n '/^log:/,$p' | grep -ao 'g4LOGSECRETg4\|g4LOGTOKENg4' | wc -l)"
+        for q in "config|--get-regexp|-z|^remote\\..*\\.url\$" "config|--local|--list|-z|--includes"; do
+            IFS='|' read -ra qa <<< "$q"
+            out=$(seam "$W/pc" 0 512 "${qa[@]}")
+            echo "RESULT t16 ${qa[*]}: secrets-in-log=$(echo "$out" | sed -n '/^log:/,$p' | grep -ao 'g4LOGSECRETg4\|g4LOGTOKENg4' | wc -l)"
+        done ;;
     esac
 done
 [ -n "$SRVPID" ] && kill $SRVPID 2>/dev/null

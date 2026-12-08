@@ -14,8 +14,11 @@ touches `%LOCALAPPDATA%\Tandem Commander` or a portable installation. Build outp
   replace left at its temporary file; S8 `~RF*.TMP` files; S9 the refused warning of a path entry
   (R3-7); S10 the lookup of a request without a user (host case, default port); S11 the store's
   state at question time (R2-5); A1-A6 the portable per-computer name and the one-time adoption
-  (child runs of the harness with `H_PORTABLE` / `H_GUID` / `H_NOGUID`).
-- `build.sh <before|after> <out folder>`: extracts the code (before: commit `a8916bd1`, after: the
+  (child runs of the harness with `H_PORTABLE` / `H_GUID` / `H_NOGUID`); review round 1: A7 (V1-2) the
+  old file held by another program at the first use, then a write - the old passwords adopted first;
+  A8 (N5) the old store's readable older copy removed after the adoption, a foreign one kept.
+- `build.sh <before|head|after> <out folder>`: extracts the code (before: commit `a8916bd1`, head:
+  HEAD (review round 1's before), after: the
   working tree, `-DG3_AFTER` for the rows that call functions the fix added) and builds with
   `cl.cmd` (vcvars64).
 - `stress458.ps1 -Exe <store458.exe> -Scanner`: `evidence/R2/stress.ps1` against the harness: 3

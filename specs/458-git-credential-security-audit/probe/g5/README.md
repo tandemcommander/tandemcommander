@@ -13,7 +13,10 @@ build outputs stay in scratch.
   Build: `cl /nologo /EHsc /std:c++latest si.cpp`.
 - `fixture.sh <plug-in folder> <work folder> [cases]`: d (R4-1), a (R4-3), a2 (R4-8), c / wt (R4-7),
   remotes (R4-9 / R6-7), inline (R6-6), limit (R7-1: a `store` helper whose file is a pipe that never
-  answers). Needs `si.exe` and `mark.exe` (`evidence/R4/mark.cpp`) in `<work folder>/../bin`.
+  answers); review round 1: wb (V1-1, ops `wbapprove` / `wbfill`: the dialog's approve and fill through
+  `GcRunWaitBox` with a hidden owner window, the freed blocks holding the secret counted) and case
+  (N4: a remote whose host has capitals - what Git's store helper keeps and whether Git's own fetch
+  finds it). Needs `si.exe` and `mark.exe` (`evidence/R4/mark.cpp`) in `<work folder>/../bin`.
 - R8-1: `../g4/fixture.sh ... t13` (G4's seam, new flag 64: the Git window's cleanup of a clone that did
   not finish, `GcCloneRemoveLeft`, after a clone whose ssh question was cancelled).
 - `results.log`: before (the plug-in at `0e88d2f5` with the seam and the refactor only) and after.

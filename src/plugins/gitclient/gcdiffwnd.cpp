@@ -336,7 +336,7 @@ void CGcDiffWnd::Load()
     UpdateHeader();
     auto out = std::make_shared<CGcResult>();
     auto parsed = std::make_shared<CSalGitDiff>();
-    GcAsync(
+    DWORD ae = GcAsync(
         HWindow,
         [ctx, a, out, parsed, untracked]()
         {
@@ -369,7 +369,8 @@ void CGcDiffWnd::Load()
             Loading = false;
             Loaded = true;
             bool ok = !out->OutCut && (out->Ok() || (untracked && out->Exit == 1));
-            LoadError = out->OutCut ? GcStr(IDS_DF_TOOLARGE) : ok ? std::wstring() : out->Message();
+            LoadError = out->OutCut ? GcStr(IDS_DF_TOOLARGE) : ok ? std::wstring()
+                                                                  : out->Message();
             Diff = ok ? std::move(*parsed) : CSalGitDiff();
             // one code page for the whole diff (Q043): UTF-8 when every line is valid UTF-8
             DecodedCp = CodePage == 1 ? CP_UTF8 : CodePage == 2 ? CP_ACP
@@ -384,6 +385,15 @@ void CGcDiffWnd::Load()
             Rebuild();
             ScrollTo(keepTop);
         });
+    if (ae != 0) // (458 review round 1, V1-4: no worker - the window is not left loading; it says why)
+    {
+        Loading = false;
+        Loaded = true;
+        LoadError = GcAsyncFailText(ae);
+        Diff = CSalGitDiff();
+        UpdateHeader();
+        Rebuild();
+    }
 }
 
 void CGcDiffWnd::Rebuild()

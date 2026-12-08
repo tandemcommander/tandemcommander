@@ -836,6 +836,7 @@ static bool GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
     if (f->TabById(tabId) != repo)
         return false;
     CSalGitPullConfig cfg = SalGitPullConfigFromList(list.Ok() ? list.Out : std::string(), repo->HeadBranch);
+    GcWipe(list.Out); // (458 review round 1, N6: the whole configuration - an inline helper's password too)
     cfg.Unborn = repo->HeadOid.empty();
     cfg.Upstream = repo->Upstream;
     cfg.InProgress = GcReadRepoState(repo->Paths).Any();
@@ -1442,7 +1443,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     {
         Progress(IDS_OP_REFRESH, std::wstring(), -1);
         auto g = std::make_shared<CGcGitInfo>();
-        GcAsync(
+        DWORD ae = GcAsync(
             HWindow, [g]()
             { *g = GcDetectGit(true); },
             [this, g]()
@@ -1455,6 +1456,8 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                 else
                     GcNoGitDialog(this, *g);
             });
+        if (ae != 0) // (458 review round 1, V1-4: no worker - the progress ends with the reason)
+            ShowError(IDS_OP_REFRESH, GcAsyncFailText(ae));
         return;
     }
     // the progress strip's commands act on what it shows - also in a window without a repository

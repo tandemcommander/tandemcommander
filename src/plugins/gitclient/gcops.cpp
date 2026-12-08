@@ -545,15 +545,15 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
         std::wstring SnapshotError;
         CGcSignInFailure SignIn; // 457: why it could not sign in (contracts/ui.md)
         bool StashMoved = false;
-        bool StashKept = false;     // the job failed with its stash (StashToken) still in the list
-        std::string StashMessage;   // its message, from "Tandem Commander:" on
-        int OutcomeId = 0;          // after a cancel (IDS_PW_OUT_*)
+        bool StashKept = false;       // the job failed with its stash (StashToken) still in the list
+        std::string StashMessage;     // its message, from "Tandem Commander:" on
+        int OutcomeId = 0;            // after a cancel (IDS_PW_OUT_*)
         bool OutcomeRestored = false; // ... and the local changes came back too
         std::wstring NotRemembered;   // 458 (R2-5): of any step (the result is the last step's)
     };
     auto out = std::make_shared<COut>();
     auto shared = std::make_shared<CGcJob>(std::move(job));
-    GcAsync(
+    DWORD ae = GcAsync(
         f->HWindow,
         [ctx, run, out, shared]()
         {
@@ -799,7 +799,8 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 e.Time = GcJournalTime();
                 e.Op = j.Op;
                 e.Summary = j.Summary;
-                e.Result = r.Ok() ? "ok" : r.Cancelled ? "cancelled" : "failed";
+                e.Result = r.Ok() ? "ok" : r.Cancelled ? "cancelled"
+                                                       : "failed";
                 GcJournalAdd(repo, e);
             }
             if (out->StashKept)
@@ -834,6 +835,16 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                 GcPostMainRequest(gmrPanelRefresh, repo->Paths.PanelTop);
             f->Refresh(repo, j.RefreshHistory);
         });
+    if (ae != 0)
+    {
+        // 458 review round 1 (V1-4): no worker - nothing of the job ran: the tab is not busy with it (its
+        // BusyOp kept the window busy and a close waiting for ever) and its run says why
+        f->EndOp(repo);
+        CGcResult nr;
+        nr.StartError = ae;
+        f->FinishRun(run, nr, false, GcAsyncFailText(ae));
+        return false;
+    }
     return true;
 }
 
@@ -1341,14 +1352,13 @@ void GcUndoLast(CGcFrame* f)
     CGcRepoCtx ctx = repo->Ctx();
     std::shared_ptr<CGcOpRun> run = repo->Run;
     auto err = std::make_shared<std::wstring>();
-    GcAsync(
+    DWORD ae = GcAsync(
         f->HWindow, [ctx, e, headBranch, err, run]()
         {
             run->BeginStep(0, "git (undo " + e.Op + ")");
             GcTrustRecheck(ctx); // (review round 4, verification F1: Undo restores files - filters)
             *err = GcUndoEntry(ctx, e, headBranch);
-            run->EndStep(0, err->empty() ? gssDone : gssFailed);
-        },
+            run->EndStep(0, err->empty() ? gssDone : gssFailed); },
         [f, id, err, e, run]()
         {
             CGcTabRepo* repo = f->TabById(id);
@@ -1375,6 +1385,13 @@ void GcUndoLast(CGcFrame* f)
                 GcPostMainRequest(gmrPanelRefresh, repo->Paths.PanelTop);
             f->Refresh(repo, true);
         });
+    if (ae != 0) // (458 review round 1, V1-4: no worker - the undo never ran: the tab is not left busy)
+    {
+        f->EndOp(repo);
+        CGcResult nr;
+        nr.StartError = ae;
+        f->FinishRun(run, nr, false, GcAsyncFailText(ae));
+    }
 }
 
 // ---------------------------------------------------------------------------

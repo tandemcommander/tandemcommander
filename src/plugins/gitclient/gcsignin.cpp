@@ -424,7 +424,9 @@ static thread_local bool GcSiNoAnswer = false;
 // (NULL: a worker or the Debug seam - no window waits). 458 (R7-1): the dialog's thread keeps answering
 // its messages while Git runs (GcRunWaitBox, as 455's GcRunPumped): after a moment a box says it waits,
 // with Cancel - the one way to end approve / reject, which have no limit (a helper may ask the user)
-static CGcResult GcSiRun(HWND dlg, CGcRun run, bool limited)
+// (458 review round 1, V1-1: the caller's run itself, never a copy - its Stdin may hold the password the
+// caller wipes; GcRunWaitBox keeps one copy and wipes it)
+static CGcResult GcSiRun(HWND dlg, CGcRun& run, bool limited)
 {
     if (limited)
         run.LimitMs = GcSiLimitMs();
@@ -432,6 +434,11 @@ static CGcResult GcSiRun(HWND dlg, CGcRun run, bool limited)
     if (r.TimedOut)
         GcSiNoAnswer = true;
     return r;
+}
+
+static CGcResult GcSiRun(HWND dlg, CGcRun&& run, bool limited)
+{
+    return GcSiRun(dlg, run, limited); // (a run made for the call: no secret in it)
 }
 
 // the helper records of the user's and the system's configuration (not a repository's)
@@ -445,6 +452,7 @@ static std::vector<CSalGitScopedConfig> GcSiUserConfig()
         CGcResult r = GcSiRun(NULL, run, true);
         for (const CSalGitScopedConfig& e : SalGitParseScopedConfigZ(r.Out))
             all.push_back(e);
+        GcWipe(r.Out); // (an inline helper's text: 458 review round 1, V1-1)
     }
     return all;
 }
@@ -548,9 +556,13 @@ struct CGcSiRemote
     std::string Name, Url; // Url without a password
 };
 
+// (458 review round 1, N4: the host as the remote writes it - Git's own fetch asks its helpers for that
+// host, and Git's store helper and partial credential patterns compare hosts byte for byte; the dialog's
+// request with the host lowercased stored a password Git's fetch never found. The Git Client's own store
+// compares hosts case-blind)
 static bool GcSiIsHttp(const std::string& url, CSalGitCredUrl* u)
 {
-    *u = SalGitParseCredUrl(url);
+    *u = SalGitParseCredUrl(url, true);
     return u->Ok && (u->Scheme == "https" || u->Scheme == "http");
 }
 
@@ -666,6 +678,7 @@ static std::vector<CSalGitScopedConfig> GcSiReadConfig(HWND dlg, const CGcRepoCt
     run.Secret = true; // (458 R6-6: an inline helper's text is no log's - the log shows a placeholder)
     CGcResult r = GcSiRun(dlg, run, true);
     std::vector<CSalGitScopedConfig> recs = SalGitParseScopedConfigZ(r.Out), kept;
+    GcWipe(r.Out); // (458 review round 1, V1-1: a Secret run's output is wiped by its reader)
     // an untrusted repository's runs reset the helpers on the command line (455): what the
     // configuration says is shown, the reset is not a helper of the user
     for (const CSalGitScopedConfig& e : recs)
@@ -836,6 +849,7 @@ static CGcSiGcmPlan GcSiGcmPlan(HWND dlg, const CGcRepoCtx& ctx, const std::wstr
     lrun.Secret = true; // (458 R6-6: an inline helper's text is no log's)
     CGcResult lr = GcSiRun(dlg, lrun, true);
     std::vector<std::string> parts = SalGitSplit(lr.Out, '\0');
+    GcWipe(lr.Out); // (458 review round 1, V1-1: a Secret run's output is wiped by its reader)
     std::vector<std::string> files;
     for (size_t i = 0; i + 1 < parts.size(); i += 2)
     {
@@ -860,6 +874,8 @@ static CGcSiGcmPlan GcSiGcmPlan(HWND dlg, const CGcRepoCtx& ctx, const std::wstr
         if (SalGitCredHelperKind(parts[i + 1], &sf) == gchStore)
             p.StoreFiles += (p.StoreFiles.empty() ? L"" : L", ") + (sf.empty() ? std::wstring(L"~/.git-credentials") : GcW(sf));
     }
+    for (std::string& x : parts)
+        GcWipe(x);
     if (p.Lines.empty())
         p.Lines = L"  " + GcStr(IDS_SI_G_NONE) + L"\n";
     while (!p.Lines.empty() && p.Lines.back() == L'\n')
@@ -873,9 +889,11 @@ static CGcSiGcmPlan GcSiGcmPlan(HWND dlg, const CGcRepoCtx& ctx, const std::wstr
     CGcRun arun = ctx.Make({L"config", L"--includes", L"--show-scope", L"--show-origin", L"-z", L"--get-regexp", L"^credential\\."});
     arun.Secret = true;
     std::vector<CSalGitScopedConfig> all;
-    for (const CSalGitScopedConfig& e : SalGitParseScopedConfigZ(GcSiRun(dlg, arun, true).Out))
+    CGcResult ar = GcSiRun(dlg, arun, true);
+    for (const CSalGitScopedConfig& e : SalGitParseScopedConfigZ(ar.Out))
         if (!(untrusted && e.Scope == "command")) // (an untrusted repository's reset is no helper of the user)
             all.push_back(e);
+    GcWipe(ar.Out);
     auto lower = [](const CSalGitScopedConfig& e)
     { return SalGitLower(e.Key); };
     auto generic = [&](const CSalGitScopedConfig& e) // credential.<name> (no URL)
@@ -986,9 +1004,14 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
     tabId = repo->Id;
     CGcRepoCtx ctx = repo->Ctx();
     bool untrusted = repo->Untrusted;
+    // (the tab may close while a Git call of the dialog waits: its paths and title are kept here -
+    // 458 review round 1, N1: before the first wait, which dispatches messages; the tab is looked up
+    // again after it)
+    std::wstring gitDir = repo->Paths.GitDir, commonDir = repo->Paths.CommonDir, title = repo->Title();
     std::vector<CGcSiRemote> remotes = GcSiReadRemotes(f->HWindow, ctx);
-    // (the tab may close while a Git call of the dialog waits: its paths are kept here)
-    std::wstring gitDir = repo->Paths.GitDir, commonDir = repo->Paths.CommonDir;
+    repo = nullptr;
+    if (f->TabById(tabId) == nullptr)
+        return; // (the tab closed during the read: no dialog for it)
     // the remote of a failure's server: the same host, the same path if one has it
     int sel = 0, best = 0;
     CSalGitCredUrl want = SalGitParseCredUrl(remoteUrl);
@@ -1014,7 +1037,7 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
     }
 
     CGcForm form;
-    form.Title = GcFormatStr(IDS_SI_TITLE, repo->Title().c_str());
+    form.Title = GcFormatStr(IDS_SI_TITLE, title.c_str());
     form.WidthDip = 600;
     std::vector<std::wstring> items;
     for (const CGcSiRemote& r : remotes)
@@ -1810,7 +1833,12 @@ bool CGcPasswordsPage::Apply(HWND parent)
 // exit; approve sends the password "p" for the address's user or "u"), gcm <global|local>[,apply] (the
 // confirmation's file, lines, helpers asked first; apply: the change), storage <helper value> (the
 // helper's name in the texts), readconfig (the command log's output of the helper read). 'lang': the
-// language module (.slg) for the texts ("" = none). GC458_LIMITMS overrides the 30 s limit
+// language module (.slg) for the texts ("" = none). GC458_LIMITMS overrides the 30 s limit.
+// Review round 1: wbapprove / wbfill <remote URL> (V1-1, the waiting path's freed copies of a secret)
+void GcTestFreedScanBegin(const unsigned char* masked, size_t n, unsigned char key); // gcprocess.cpp
+int GcTestFreedScanEnd(std::string* sizes);
+void GcTestEnsureDebug(); // gcframe.cpp
+
 extern "C" __declspec(dllexport) int GcTest458SignIn(const wchar_t* op, const wchar_t* gitExe, const wchar_t* lang, const wchar_t* repoDir,
                                                      const wchar_t* arg, char* report, int reportSize)
 {
@@ -1830,9 +1858,61 @@ extern "C" __declspec(dllexport) int GcTest458SignIn(const wchar_t* op, const wc
         for (const CGcSiRemote& r : GcSiReadRemotes(NULL, ctx))
             rep += "item: " + GcU8(GcSiRemoteItem(r)) + "\n";
     }
+    else if (o == "wbapprove" || o == "wbfill")
+    {
+        // 458 review 1 (V1-1): approve / fill through the dialog's waiting path (GcSiRun -> GcRunWaitBox:
+        // 'dlg' a window of this thread), the debug heap's freed blocks scanned for the secret named by
+        // GC458_SECRET (hex of its bytes XOR 0x5A): approve sends it as the password, fill reads it from a
+        // helper that keeps it (the fixture's store file). The worker thread is waited for before the scan
+        // ends (its objects are freed when it ends)
+        GcTestEnsureDebug(); // (the waiting path's worker is a CThread)
+        unsigned char masked[128];
+        size_t n = 0;
+        char hex[260];
+        DWORD hn = GetEnvironmentVariableA("GC458_SECRET", hex, sizeof(hex));
+        for (DWORD i = 0; hn < sizeof(hex) && i + 1 < hn && n < sizeof(masked); i += 2)
+        {
+            char two[3] = {hex[i], hex[i + 1], 0};
+            masked[n++] = (unsigned char)strtoul(two, NULL, 16);
+        }
+        HWND dlg = CreateWindowExW(0, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, NULL, NULL, DLLInstance, NULL);
+        CSalGitCredUrl u;
+        GcSiIsHttp(a, &u);
+        std::vector<CSalGitScopedConfig> recs = GcSiReadConfig(NULL, ctx, false);
+        std::vector<CSalGitCredHelper> helpers =
+            SalGitCredHelpersFor(recs, SalGitCredUrlOf(u.Scheme, SalGitCredHostOf(u), u.Path, u.User), GcOwnHelperValue());
+        CSalGitCredFields c = GcSiRequest(u, u.User.empty() ? std::string("u") : u.User);
+        std::string pw;
+        pw.reserve(n + 1);
+        for (size_t i = 0; i < n; i++)
+            pw += (char)(masked[i] ^ 0x5A);
+        GcTestFreedScanBegin(masked, n, 0x5A);
+        if (o == "wbapprove")
+        {
+            c.Password.swap(pw);
+            c.HasPassword = true;
+            CGcResult r = GcSiApprove(dlg, ctx, c);
+            rep += "wbapprove: exit=" + std::to_string((int)r.Exit) + "\n";
+        }
+        else
+        {
+            CGcSiStored s = GcSiStoredInGit(dlg, ctx, helpers, u);
+            rep += "wbfill: known=" + std::to_string((int)s.Known) + " yes=" + std::to_string((int)s.Yes) + "\n";
+        }
+        for (int i = 0; i < 500 && GcWorkersRunning() > 0; i++)
+            Sleep(10);
+        Sleep(100);
+        std::string sizes;
+        int hits = GcTestFreedScanEnd(&sizes);
+        GcWipe(pw);
+        rep += "secret-bytes=" + std::to_string(n) + " freed-with-secret=" + std::to_string(hits) + " sizes=" + sizes + "\n";
+        if (dlg != NULL)
+            DestroyWindow(dlg);
+    }
     else if (o == "fill" || o == "approve" || o == "reject")
     {
-        CSalGitCredUrl u = SalGitParseCredUrl(a);
+        CSalGitCredUrl u;
+        GcSiIsHttp(a, &u); // (the dialog's own reading of a remote's address)
         std::vector<CSalGitScopedConfig> recs = GcSiReadConfig(NULL, ctx, false);
         std::string path = GcSiHttpPath(recs, u);
         std::string user = u.User.empty() ? std::string("u") : u.User;

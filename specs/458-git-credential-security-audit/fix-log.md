@@ -19,7 +19,7 @@ its severity.
 - [x] Implement: six sequential group agents (rules `scratchpad/IMPL_RULES.md`): G1 `08247846`, G4
   `1ceb73d2`, G2 `a8916bd1`, G3 `0e88d2f5`, G5 `e304b66c`, G6 `6425ca98`; every finding with a test that
   failed before and passes after (sections below).
-- [x] Translations (gitclient: 4 new texts x 8 languages, 7 pins); `build.cmd full` BUILD SUCCEEDED
+- [x] Translations (gitclient: 4 new texts x 8 languages, 11 pins); `build.cmd full` BUILD SUCCEEDED
   (198 language modules); saltests 648,228 checks, 0 failed; encoding guard TOTAL 0.
 - [ ] Probes (serial, hidden desktop): 457 `signin.ps1` / `rm_askpass.ps1` regression + new rows.
 - [ ] Refute-first review rounds until nothing is left to fix.
@@ -284,6 +284,9 @@ allowed purge askwatch flood_low flood_med`.
   change (`SSH_ASKPASS_PROMPT` handling would need new UI - Q9). Before (`askwatch`: a network run's
   `alice@127.0.0.1's password:` client killed after the window got the question): `withdrawn=0`
   after 3 s (until the run ended). After: `withdrawn=1 ms=47 job-running=1`. GUI row `G2-R5-4`.
+  (Amended by review round 1, V1-5 - see *Review / Round 1*: a password or passphrase question whose
+  client went away is now refused as any refusal nobody chose - `askwatch` `job-running=0`; only a
+  notice ends nothing.)
 - **R1-4** (token copies): `GcCredEnvironment` builds the variable in one reserved buffer and wipes
   the token's conversion; `GcEnvironment` reserves the block once and wipes each variable after
   copying; `GcRunRaw` wipes the block right after `CreateProcessW` and on every way out (a guard).
@@ -314,8 +317,13 @@ allowed purge askwatch flood_low flood_med`.
   host without user and port). Never for an untrusted run (its questions are refused unseen, F1).
   Why this sends no stored password to a host the repository chooses: the set only decides the "not
   one of this repository's servers" warning and the Remember box of a question the user answers; a
-  stored entry is only ever given to Git for the host it was stored for (`SalGitCredFind`), and the
-  configuration read is the user's own (not the repository's files). Before (`allowed`, trusted):
+  stored entry is only ever given to Git for the host it was stored for (`SalGitCredFind`).
+  (Corrected by review round 1, N3: the earlier text also said "the configuration read is the user's
+  own (not the repository's files)" - not so: `submodule.<name>.url` in `.git/config` is copied from
+  the repository's `.gitmodules` by `git submodule init`, and `SalGitLfsSshAllowed` is applied to every
+  address of the set, the submodules' too; so the set may name a host the repository's content chose -
+  it still only decides the warning and the Remember box, and a stored password still goes only to
+  its own host.) Before (`allowed`, trusted):
   `http=https://up.example.test ssh=[git.example.test]:2222`; `fixture.sh t4` (LFS over ssh,
   `lfs.url`): `question ... remote=0`. After: trusted adds `https://lfs-push.example.test`,
   `https://lfs.example.test`, `https://git.example.test` (derived), `https://lfs-ssh.example.test`,
@@ -641,6 +649,7 @@ Command: `bash probe/g6/fixture.sh <gitclient.spl> <work>` (`sec.exe` in `<work>
 - `IDS_SI_E_NOANSWER` (1699, new, G5): "Git or its credential helper did not answer within %d seconds and was stopped." (R7-1).
 - G5 reuses `IDS_GC_WAITOP` ("Waiting for the Git operation to finish...") for the waiting box.
 - G6: none.
+- Review round 1: none (the V1-4 failures show the system's own text of the error).
 
 ## Translations
 
@@ -660,4 +669,110 @@ Command: `bash probe/g6/fixture.sh <gitclient.spl> <work>` (`sec.exe` in `<work>
 
 ## Review
 
-(rounds)
+### Round 1
+
+Fix agent of round 1 (findings V1-1 .. V1-5, notes N1 .. N6). Builds into a separate folder
+(`OPENSAL_BUILD_DIR` = scratch `build_r1`, a GUI probe was running against the default build); no
+hidden-desktop probe run. "Before" = HEAD `8cc989ca` plus the round's Debug seams only (no behaviour
+change; scratch `impl/R1/beforeA`), "after" = the fixed tree; the RESULT lines are appended to each
+harness's `results.log`. Seams added: `GcTest458SignIn` ops `wbapprove` / `wbfill` (the dialog's approve
+and fill through `GcRunWaitBox`, hidden owner window, freed-block scan); `GcTest458Async` + the Debug
+fault seam `GC458_FAILASYNC` (`gcframe.cpp`, `g4/async.cpp`); `GcTest458Run` flags 256 / 512
+(`gcprocess.cpp`); chan458 `askwatch_notice`; store458 rows A7 / A8 and `build.sh head`; a stub
+`SalamanderDebug` for the seam hosts (`GcTestEnsureDebug`: `CThread` needs one).
+
+- **V1-1** (sev 3, secrets of the Sign In dialog freed unwiped): `GcSiRun` took the run by value,
+  `GcRunWaitBox` took it by value and its worker lambda captured another copy, the result came back by
+  copy - the approve's Stdin (the password) and a fill's output were freed in up to three unwiped
+  copies. Fix: `GcSiRun(CGcRun&)` (plus an `&&` overload for temporaries), `GcRunWaitBox(const CGcRun&)`
+  keeps exactly one copy in its shared state whose destructor wipes `Run.Stdin` and, for a Secret run,
+  the result's output not handed over; the result leaves with `std::move`; the readers of Secret config
+  runs wipe the output (`GcSiReadConfig`, `GcSiUserConfig`, both reads of `GcSiGcmPlan` and the split
+  parts); `GcRunPumped` returns by move. Test `g5/fixture.sh wb` (secret in a `store` helper file):
+  before `wb-approve freed-with-secret=3` (sizes 96, 96, 96), `wb-fill freed-with-secret=1` (65599);
+  after 0 and 0 (stored=1, yes=1). PRIVACY.md's "the plugin overwrites the copies it makes of a password
+  before it frees them" now holds for this path too (text unchanged).
+- **V1-2** (sev 2, portable adoption tried once): `GcCredStorePath` adopted 457's file only at its first
+  call; an old file held for a moment then was never adopted and the first write created the new file
+  over it. Fix: `GcCredStorePath` only records the old path; `GcPortableAdoptPending` runs before every
+  `GcCredStoreRead` / `Update` / `StartNew` (before their lock; one attempt at a time in the process)
+  until settled - by the move, a new file that exists, no old file, or an old file that does not
+  decrypt here (`damaged`); while the old file cannot be read now (held, its lock busy) the read reports
+  unreadable with the reason and nothing is written. A lock refused while not busy (read-only media)
+  goes on as before. Contract C3.5. Test `store458` A7 (the old file held with no sharing at the first
+  use, then a password added): before `first=missing users=ok:new, old-left=1` (2 FAIL); after
+  `first=UNREADABLE users=ok:old,new, old-left=0`.
+- **V1-3** (sev 2, a finished clone deleted): `GcCloneRemoveLeft` removed a clone that finished when a
+  question of it had been cancelled (`SignIn.Cancelled`, Git went on). Fix: `&& !res.Ok()`. Test
+  `g4/fixture.sh t15` (seam flags 64 + 256, a local clone): before `finished-clone-left=no`; after
+  `yes`; t13 (a clone ended by the cancel) still `folder-left=no`.
+- **V1-4** (sev 2, busy for ever when no worker): `GcAsync` dropped the work silently when its thread
+  could not be made; callers that marked themselves busy first stayed busy (a close waited for ever).
+  Fix: `GcAsync` returns the error (`GetLastError`, else `ERROR_NOT_ENOUGH_MEMORY`), `GcAsyncFailText`
+  gives the system's text; every caller with a busy state undoes it and says why: `CM_DETECTGIT`,
+  discovery and init (`gcdialogs.cpp`: `ShowError` ends the progress), the clone (`CloneCancel` reset,
+  `NoteOps`, the run finished as not started, a waiting close posted), `OpenPath`, `Refresh`
+  (`Refreshing`), history (`HistoryLoading`, `HistoryError`), the changed files of a selection
+  (`Changed.Loading`), background fetch (`BgFetching`, quiet), `GcRunJob` and undo (`EndOp` + the run
+  finished as not started), the diff window (`Loading`, `LoadError`). Callers without a busy state
+  (`gcchrome.cpp` 1043, `gccommands.cpp` amend / branch delete / reset / external diff x2,
+  `gcdiffwnd.cpp` external diff) stay silent no-ops. Test `g4/async.cpp` (`GcTest458Async`, a busy-flag
+  caller of the plug-in's `GcAsync`): before `fail=1 caller-told=0 error=0 busy-after=1`; after
+  `caller-told=1 error=8 busy-after=0` (control `fail=0` unchanged). GUI row `R1-V1-4` (ROWS.md).
+- **V1-5** (sev 2, DECISION of the run - decisions.md "Q5 amended by review round 1", contract C2.4):
+  a question whose askpass client went away ended nothing for every kind; OpenSSH reads an askpass that
+  died as an empty answer, so the empty SSH password this feature removes could still be sent. Now the
+  normal Q5 rule applies as for a refusal nobody chose (https kinds answer no; network-class / background
+  SSH kinds end the job; write-class SSH kinds end the asking ssh) - except a notice (`gapOther`), which
+  ends nothing. `SalGitRefuseActionFor(..., clientGone)`; saltests `TestGitClientGone458` rewritten
+  (every class x background x kind). Pure rows with HEAD's header: 24 FAIL in the loop + 5 explicit rows
+  (with N4's 6: `g4/pure/r1_before_rows.log`, 35 of 757); after 0 of 778. chan458: before `askwatch
+  job-running=1`; after `askwatch job-running=0`, `askwatch_notice job-running=1` (both: `withdrawn=1`).
+- **N1** (`repo->` read after a pumped wait): `GcSignInDialog` read `repo->Paths` and `repo->Title()`
+  after `GcSiReadRemotes`, whose wait dispatches posted messages (a tab can close). Fix: paths and title
+  copied before, the tab looked up again after (gone: no dialog). Other pumped waits of G5 checked: the
+  form's own callbacks use the copied `ctx` / `gitDir` / `commonDir` only; the pull's `config --list`
+  re-checks `TabById` already. GUI row `R1-N1` (no harness: the dialog needs a window and a tab).
+- **N2** (a session for `git config` writes): `GcCredWants` gave the Use Git Credential Manager writes
+  (`gccWrite`) a sign-in session and the ssh/askpass query. Fix: `Args[0] == "config"` excluded. Test
+  `g4/fixture.sh t14` (counts the session's `TC_GITCLIENT_ASKPASS`; the first version of the row counted
+  `SSH_ASKPASS` too, which every run gets): before `gitprocesses=2 session-vars=1`; after `1` and `0`.
+- **N3** (fix-log wording): G2 L1 corrected in place (submodule addresses come from `.gitmodules`;
+  `SalGitLfsSshAllowed` applies to them too); the comment in `GcSessionAllowed` says the same. No code
+  change: the set decides only the warning and the Remember box.
+- **N4** (partial credential patterns case-blind): measured with Git 2.51.1 in scratch (`impl/R1/n4`):
+  a partial pattern (`credential.Example.com.helper`) compares the host case-sensitively, a URL pattern
+  case-insensitively, and Git's `store` helper compares hosts byte for byte. Fix: `SalGitParseCredUrl(url,
+  keepHostCase)`; `SalGitCredUrlMatch`'s partial branch compares the hosts as written. And (N4b, found on
+  the way) the Sign In dialog lowercased the remote's host before `git credential approve`, so Git's
+  store helper kept `example.com` and Git's own fetch of `https://Example.com/...` never found it:
+  `GcSiIsHttp` keeps the host's case (the Git Client's own store still compares case-blind). saltests
+  `TestGitPartialCase458R1` (6 rows FAIL with HEAD's header). `g5/fixture.sh case`: before
+  `stored-line=https://u:p@example.com git-fetch-finds=no`; after `...@Example.com`, `yes`.
+- **N5** (the old store's left copies after the adoption): after the move, `.new-*` copies of the old
+  store that read here and are older than the adopted store are deleted (an older Tandem Commander
+  reading the old name would bring an earlier state back), and `~RF*.TMP` leftovers as after a write;
+  a copy that does not read here is kept. Test `store458` A8: before the readable older copy stays
+  (1 FAIL); after removed, the foreign copy kept.
+- **N6** (an inline helper's password in the command log): the pull's `config -z --list` output was
+  logged after `SalGitRedact` only (URLs and the credential protocol's lines). Verified: `t16`, a
+  repository with `credential.helper = !f() { echo password=...; }; f` and `http.extraHeader
+  Authorization: Bearer ...`: before `secrets-in-log=2` for `config -z --list` and for gcgit's
+  `config --local --list -z --includes`, 0 for `--get-regexp ^remote...url$`. Fix: pure rules
+  `SalGitConfigKeyMayHoldSecret` (credential.*, http[.<url>].extraHeader, a last part naming
+  pass / token / secret) and `SalGitRedactConfigOutput` (-z and line forms; a `--show-origin` entry
+  stays) in `salgitparse.h`; `gcprocess.cpp` `GcConfigLogOut` applies them to every logged `git config`
+  listing (`--list`, `--get-regexp`, `--get-urlmatch`) and logs `***` for a `--get` of such a key; the
+  pull also wipes the listing after parsing it. Every other `config --list` / `--get-regexp` run
+  checked: `gcgit.cpp` (`--local` / `--worktree` / submodule `--list -z`) logged - now redacted; the
+  session's `--get-regexp` (`GcSessionGit`), `GcRun`'s sshCommand / askPass query, `GcSiUserConfig` and
+  Options' helper read have no log; the Sign In dialog's reads are Secret (placeholder). saltests
+  `TestGitConfigLog458R1`. After: `secrets-in-log=0` for all three.
+
+Regression (after): `g4/fixture.sh` t1 t2 t3 t4 t13 t5 t7 t8 t10 t11 t12 t9 as G4 / G2 / G5 recorded
+(0 empty passwords, no `index.lock`); `g5/fixture.sh` d a a2 c wt remotes inline limit as G5 recorded
+(limit without `GC458_LIMITMS`: the 30 s limit, `timedout=1`); chan458 all tests (`allowed` unchanged,
+flood / served / restart / purge as G2); `g6/fixture.sh` as G6 (0 freed copies); store458 all rows
+0 FAIL. Build (`build_r1`): BUILD SUCCEEDED; saltests 648,245 checks, 0 failed; encoding guard
+TOTAL 0. clang-format on the touched sources (it also re-wrapped a few neighbouring lines in
+`gcops.cpp`, `gcdiffwnd.cpp`, `gcframe.cpp`, `gccred.cpp`, `salgitparse.h`). No new UI strings.

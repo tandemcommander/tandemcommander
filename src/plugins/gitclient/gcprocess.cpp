@@ -722,6 +722,30 @@ int GcTestCountLive(const unsigned char* masked, size_t n, unsigned char key)
 }
 #endif
 
+// 458 review round 1 (N6): what the command log keeps of a "git config" read - a listing (--list,
+// --get-regexp, --get-urlmatch) with the value of every key that may hold a secret replaced
+// (SalGitRedactConfigOutput: an inline helper's password, an Authorization header), and nothing of a
+// --get / --get-all of such a key. The pull's "config -z --list" logged an inline helper's password
+static std::string GcConfigLogOut(const CGcRun& run, const std::string& out)
+{
+    if (run.Args.empty() || run.Args[0] != L"config" || out.empty())
+        return out;
+    bool z = false, list = false, secretKey = false;
+    for (size_t i = 1; i < run.Args.size(); i++)
+    {
+        const std::wstring& a = run.Args[i];
+        if (a == L"-z" || a == L"--null")
+            z = true;
+        else if (a == L"--list" || a == L"-l" || a == L"--get-regexp" || a == L"--get-urlmatch")
+            list = true;
+        else if (!a.empty() && a[0] != L'-' && SalGitConfigKeyMayHoldSecret(GcU8(a)))
+            secretKey = true; // (a key named on the command line: its value is the output)
+    }
+    if (list)
+        return SalGitRedactConfigOutput(out, z);
+    return secretKey ? std::string("***") : out;
+}
+
 static CGcResult GcRunRaw(const CGcRun& run)
 {
     CGcResult r;
@@ -1150,7 +1174,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
         }
         else
         {
-            e.Out = SalGitRedact(SalGitDropInternalLines(r.Out.substr(0, 16 * 1024)));
+            e.Out = SalGitRedact(SalGitDropInternalLines(GcConfigLogOut(run, r.Out).substr(0, 16 * 1024)));
             e.Err = SalGitRedact(SalGitDropInternalLines(r.Err.substr(0, 64 * 1024)));
         }
         run.Log->Add(e);
@@ -1172,7 +1196,9 @@ static CGcResult GcRunRaw(const CGcRun& run)
 // can be put in its job, 16 no job can be made, 32 count the session token's UTF-16 copies in memory when
 // the run ends (R1-4), 64 (458 G5, R8-1) the run is a clone: afterwards the Git window's cleanup of a
 // clone that did not finish (GcCloneRemoveLeft) runs for its target, the last argument; 128 (458 G6,
-// R6-2) a credential run (Secret): the freed heap blocks that held the secret named by GC458_SECRET; 'args',
+// R6-2) a credential run (Secret): the freed heap blocks that held the secret named by GC458_SECRET; 256
+// (review round 1, V1-3) the run's question counts as cancelled before the clone cleanup; 512 (N6) a
+// command log: what it keeps of the output is in the report; 'args',
 // 'neutralize': lists separated by '\n'. The report: the result, the questions, the command lines
 // and the Git / ssh variables of every Git process started, Git's error output.
 
@@ -1268,6 +1294,10 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
         CloseHandle(ready);
     }
     run.SignInOwner = owner;
+    // review round 1 (N6), flag 512: the run's command log - what the log keeps of its output
+    CGcCommandLog testLog;
+    if (flags & 512)
+        run.Log = &testLog;
     std::string dump;
     AcquireSRWLockExclusive(&GcTestLock);
     GcTestQuestions.clear();
@@ -1295,6 +1325,8 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     if (!cloneTarget.empty())
     {
         bool existed = GetFileAttributesW(cloneTarget.c_str()) != INVALID_FILE_ATTRIBUTES;
+        if (flags & 256) // review round 1 (V1-3): a question of the run was cancelled, the clone went on
+            r.SignIn.Cancelled = true;
         bool removed = GcCloneRemoveLeft(r, cloneCreated, cloneTarget);
         cloneReport = " clone.created=" + std::to_string((int)cloneCreated) + " clone.folder-after-run=" + std::to_string((int)existed) +
                       " clone.removed=" + std::to_string((int)removed) + " clone.folder-left=" +
@@ -1318,6 +1350,12 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
                       ((flags & 32) != 0 ? " token-utf16-copies=" + std::to_string(GcTestTokenCopies.load()) + *GcTestTokenWhere : std::string()) + "\n" +
                       GcTestQuestions + dump +
                       "stderr:\n" + r.Err;
+    for (const CGcLogEntry& e : testLog.Get())
+    {
+        std::string out = e.Out;
+        std::replace(out.begin(), out.end(), '\0', '|');
+        rep += "\nlog: " + e.Command + "\n  out: " + out;
+    }
     ReleaseSRWLockExclusive(&GcTestLock);
     if (report != nullptr && reportSize > 0)
     {

@@ -5,7 +5,8 @@
 # usage: fixture.sh <folder with gitclient.spl> <work folder> [cases...]
 #   cases: d (R4-1 path-scoped helper), a (R4-3 included / URL-scoped helpers), a2 (R4-8 a failed
 #          change keeps the helpers), c (R4-7 HOME unset), wt (R4-7 linked worktree), remotes (R4-9 /
-#          R6-7), inline (R6-6), limit (R7-1 a hung helper read)
+#          R6-7), inline (R6-6), limit (R7-1 a hung helper read); review round 1: wb (V1-1 approve /
+#          fill through the wait box: freed copies of the secret), case (N4 a host with capitals)
 # needs si.exe and mark.exe (evidence/R4/mark.cpp) in <work folder>/../bin
 PLUG=$(cygpath -w "$1"); W="$2"; shift 2
 CASES="${*:-d a a2 c wt remotes inline limit}"
@@ -107,5 +108,29 @@ for c in $CASES; do
         echo "$out" | grep "fill:\|ms="
         kill $PS 2>/dev/null
         echo "RESULT limit: ms=$(echo "$out" | sed -n 's/^ms=//p') timedout=$(echo "$out" | sed -n 's/.*timedout=\([01]\).*/\1/p')" ;;
+    wb)
+        # review round 1 (V1-1): approve and fill through the dialog's waiting path (GcRunWaitBox); the
+        # debug heap's freed blocks are searched for the secret (the password approve sends, the
+        # password fill reads back from Git's store helper)
+        fresh wb
+        SECRET="WbSecret_4c2e9a7f1b3d5e60cc22"
+        export GC458_SECRET=$(printf '%s' "$SECRET" | od -An -tu1 -v | tr -s ' \n' '\n' | grep -v '^$' | while read b; do printf '%02x' $((b ^ 0x5A)); done)
+        git -C "$W/wb/repo" config credential.helper "store --file=$(cygpath -m "$W/wb/store.txt")"
+        echo "== wb (review 1, V1-1): the waiting path's freed copies of a secret"
+        out=$(si "$W/wb/repo" wbapprove "https://example.com/x.git"); echo "$out" | grep "wbapprove:\|freed"
+        echo "RESULT wb-approve: $(echo "$out" | grep -o 'freed-with-secret=[0-9]*') stored=$(grep -c "$SECRET" "$W/wb/store.txt")"
+        out=$(si "$W/wb/repo" wbfill "https://example.com/x.git"); echo "$out" | grep "wbfill:\|freed"
+        echo "RESULT wb-fill: $(echo "$out" | grep -o 'freed-with-secret=[0-9]*') $(echo "$out" | grep -o 'yes=[01]')"
+        unset GC458_SECRET ;;
+    case)
+        # found on the way in review round 1 (N4): the dialog's request to Git keeps the host as the remote
+        # writes it - Git's own fetch asks its helpers for that host, and Git's store helper compares hosts
+        # byte for byte (measured with Git 2.51.1)
+        fresh case
+        git -C "$W/case/repo" config credential.helper "store --file=$(cygpath -m "$W/case/store.txt")"
+        echo "== case (review 1, N4): Enter for a remote written https://Example.com/x.git"
+        si "$W/case/repo" approve "https://Example.com/x.git" | grep "request:\|exit="
+        found=$(printf 'url=https://Example.com/x.git\n\n' | timeout 20 git -C "$W/case/repo" -c 'credential.helper=!f() { echo username=nobody; echo password=none; }; f' credential fill 2>/dev/null | sed -n 's/^username=//p')
+        echo "RESULT case: stored-line=$(cat "$W/case/store.txt") git-fetch-finds=$( [ "$found" = u ] && echo yes || echo no)" ;;
     esac
 done

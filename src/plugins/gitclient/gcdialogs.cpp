@@ -175,7 +175,7 @@ void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstri
     };
     auto res = std::make_shared<CRes>();
     f->Progress(IDS_OP_REFRESH, std::wstring(), -1);
-    GcAsync(
+    DWORD ae = GcAsync(
         f->HWindow,
         [res, folder, safeDir]()
         {
@@ -204,6 +204,8 @@ void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstri
                 }
                 GcAddRepoTab(f, res->Paths, safeDir, res->Findings, true, pageSerial); });
         });
+    if (ae != 0) // (458 review round 1, V1-4: no worker - the progress ends with the reason)
+        f->ShowError(IDS_OP_REFRESH, GcFormatStr(IDS_E_DISCOVER, folder.c_str(), GcAsyncFailText(ae).c_str()));
 }
 
 static std::wstring GcFindingTextAt(const CSalGitTrustFinding& fd);
@@ -482,8 +484,10 @@ static std::wstring GcDefaultParentFolder(CGcFrame* f)
 bool GcCloneRemoveLeft(const CGcResult& res, bool created, const std::wstring& target)
 {
     // 458 (R8-1): a clone ended by a cancelled sign-in question too - the refusal ended its job, so Git
-    // never removed the folder itself (25 items left, .git among them)
-    if (!((res.Cancelled || res.SignIn.Cancelled) && created) || GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES)
+    // never removed the folder itself (25 items left, .git among them). Review round 1 (V1-3): never a
+    // clone that finished - a question of it cancelled while Git carried on (an LFS smudge's) left a
+    // complete clone the user keeps
+    if (!((res.Cancelled || res.SignIn.Cancelled) && created && !res.Ok()) || GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES)
         return false;
     std::wstring from = target;
     from.push_back(L'\0'); // double-null-terminated list
@@ -619,7 +623,7 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
     f->CloneCancel = crun->Cancel;
     f->NoteOps();
     f->TickRuns();
-    GcAsync(
+    DWORD ae = GcAsync(
         hwnd,
         [args, parentDir, res, crun, hwnd, leaf, signIn]()
         {
@@ -660,6 +664,20 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
             if (f->ClosePending && !f->AnyBusy())      // 458 (R7-4): a close that waited for the clone
                 PostMessageW(f->HWindow, WM_CLOSE, 0, 0);
         });
+    if (ae != 0)
+    {
+        // 458 review round 1 (V1-4): no worker - the clone never started: the window is not busy with it
+        // (CloneCancel counts in AnyBusy: a close waited for ever) and its run says why
+        if (f->CloneCancel == crun->Cancel)
+            f->CloneCancel.reset();
+        f->NoteOps();
+        CGcResult nr;
+        nr.StartError = ae;
+        crun->EndStep(0, gssFailed);
+        f->FinishRun(crun, nr, false, GcAsyncFailText(ae));
+        if (f->ClosePending && !f->AnyBusy())
+            PostMessageW(f->HWindow, WM_CLOSE, 0, 0);
+    }
 }
 
 void GcInitDialog(CGcFrame* f, const std::wstring& folderIn, unsigned pageSerial)
@@ -687,7 +705,7 @@ void GcInitDialog(CGcFrame* f, const std::wstring& folderIn, unsigned pageSerial
     SHCreateDirectoryExW(NULL, dir.c_str(), NULL);
     auto res = std::make_shared<CGcResult>();
     f->Progress(IDS_OP_INIT, std::wstring(), -1);
-    GcAsync(
+    DWORD ae = GcAsync(
         f->HWindow, [dir, res]()
         { *res = GcRunPlain({L"init"}, dir); },
         [f, res, dir, pageSerial]()
@@ -709,6 +727,8 @@ void GcInitDialog(CGcFrame* f, const std::wstring& folderIn, unsigned pageSerial
             }
             f->OpenPath(dir, true, pageSerial);
         });
+    if (ae != 0) // (458 review round 1, V1-4: no worker - the progress ends with the reason)
+        f->ShowError(IDS_OP_INIT, GcAsyncFailText(ae));
 }
 
 // ---------------------------------------------------------------------------

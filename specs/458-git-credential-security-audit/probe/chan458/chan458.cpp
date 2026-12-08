@@ -11,6 +11,7 @@
 //   chan458 <spl> restart                R1-3: a later instance fails once, then six times
 //   chan458 <spl> allowed <git.exe> <dir> <untrusted 0|1> <threads>   the session's servers (L1, R8-8 a)
 //   chan458 <spl> askwatch               R5-4: the askpass client dies during its question
+//   chan458 <spl> askwatch_notice        review round 1 (V1-5): the same with a notice (a FIDO key's "touch")
 //   chan458 <spl> purge                  R7-3: the Git window is destroyed with a question queued
 // child modes: open <pipe> r|rw, flood-client <pipe> <n> <secs>, probe <pipe>, lowil <args...>
 // build: cl /nologo /EHsc /std:c++latest chan458.cpp advapi32.lib
@@ -319,6 +320,11 @@ int wmain(int argc, wchar_t** argv)
     else if (t == L"askwatch")
     {
         printf("RESULT %s\n", Op(L"askwatch", L"alice@127.0.0.1's password: ").c_str());
+        r = 0;
+    }
+    else if (t == L"askwatch_notice") // (review round 1, V1-5: a notice ssh withdraws itself - gapOther)
+    {
+        printf("RESULT notice %s\n", Op(L"askwatch", L"Confirm user presence for key ED25519-SK SHA256:r1notice").c_str());
         r = 0;
     }
     else if (t == L"purge")

@@ -1,0 +1,36 @@
+FAIL git458_tests.inc(592): !SalGitCredUrlMatch("Example.com", "https://example.com/x")
+FAIL git458_tests.inc(593): !SalGitCredUrlMatch("example.com", "https://Example.com/x")
+FAIL git458_tests.inc(596): !SalGitCredUrlMatch("alice@example.com", "https://alice@Example.com/x")
+FAIL git458_tests.inc(598): !SalGitCredUrlMatch("Example.com:8443", "https://example.com:8443/x")
+FAIL git458_tests.inc(606): h.size() == 1 && h[0].Value == "store"
+FAIL git458_tests.inc(608): h.size() == 1 && h[0].Value == "cache"
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(564): a == SalGitRefuseActionFor(c, bg != 0, k, false)
+FAIL git458_tests.inc(569): SalGitRefuseActionFor(grcNetwork, false, gapSshPassword, false, true) == grfEndJob
+FAIL git458_tests.inc(570): SalGitRefuseActionFor(grcNetwork, true, gapSshPassphrase, false, true) == grfEndJob
+FAIL git458_tests.inc(571): SalGitRefuseActionFor(grcNetwork, false, gapSshHostKey, true, true) == grfEndJob
+FAIL git458_tests.inc(572): SalGitRefuseActionFor(grcWrite, false, gapSshPassword, true, true) == grfEndSsh
+FAIL git458_tests.inc(573): SalGitRefuseActionFor(grcWrite, false, gapSshPassphrase, false, true) == grfEndSsh
+checks: 757 checks, 35 failed

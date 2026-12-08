@@ -161,3 +161,26 @@ RESULT t3: empty-attempts=0 connections=1 index.lock=no
 == t1: checkout other in a partial clone (write step, no Git window)
 exit=128 started=1 starterror=0 cancelled=0 ms=235 gitprocesses=2 signin.asked=0 signin.cancelled=0 signin.background=0 signin.untrusted=0
 RESULT t1: empty-attempts=0 connections=1 index.lock=no
+
+==== review round 1 (V1-5: askwatch, askwatch_notice)
+before: HEAD 8cc989ca + the round's Debug seams only (no behaviour change; impl/R1/beforeA)
+RESULT askwatch: question=1 withdrawn=1 ms=62 job-running=1
+RESULT notice askwatch: question=1 withdrawn=1 ms=63 job-running=1
+after: the round's fixes (build_r1)
+RESULT askwatch: question=1 withdrawn=1 ms=63 job-running=0
+RESULT notice askwatch: question=1 withdrawn=1 ms=47 job-running=1
+regression after (all tests):
+RESULT flood (Low IL, 1000 clients): server threads held=0
+RESULT flood after the stop: workers=0 stopms=0
+RESULT flood (Medium IL, 1000 clients): server threads held=1000
+RESULT flood after the stop: workers=0 stopms=125
+RESULT served: workers=0 (0 = the worker ended with the client)
+RESULT restart-1: GcCredServerEnsure: ok=1 pipe=\\.\pipe\TandemGitClient-16216-9794587b3b3ae58ef323ff52bc315f46 alive=1 (same name: 1)
+RESULT restart-6: GcCredServerEnsure: ok=1 pipe=\\.\pipe\TandemGitClient-16216-5a98766ae9d652d41f181a059513e9ba alive=1 (new name: 1)
+RESULT allowed: gitprocesses=9 http=https://up.example.test,https://lfs-push.example.test,https://lfs.example.test,https://git.example.test,https://lfs-ssh.example.test ssh=[git.example.test]:2222,lfs-ssh.example.test
+RESULT allowed: gitprocesses=6 http=https://up.example.test ssh=[git.example.test]:2222
+RESULT allowed: gitprocesses=9 http=https://up.example.test,https://lfs-push.example.test,https://lfs.example.test,https://git.example.test,https://lfs-ssh.example.test ssh=[git.example.test]:2222,lfs-ssh.example.test
+RESULT allowed: gitprocesses=9 http=https://up.example.test,https://lfs-push.example.test,https://lfs.example.test,https://git.example.test,https://lfs-ssh.example.test ssh=[git.example.test]:2222,lfs-ssh.example.test
+RESULT askwatch: question=1 withdrawn=1 ms=47 job-running=0
+RESULT notice askwatch: question=1 withdrawn=1 ms=47 job-running=1
+RESULT purge: posted=2 requests-alive=0 queued-after-destroy=0
