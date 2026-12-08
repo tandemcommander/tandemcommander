@@ -300,6 +300,9 @@ Last triaged: 2026-12-08
 | [Git Client review round 4 leftovers: cut output, temp copies, locks, tooltips](items/git-client-review-round-4-leftovers-cut-output-temp-copies/desc.md) | bug | 3 | git-client | review:455 | 2026-12-07 |
 | [Git Client trust value is a 32-bit hash and a hook is compared by size and time only](items/git-client-trust-value-is-a-32-bit-hash-and-a-hook-is/desc.md) | bug | 4 | git-client | review:455 | 2026-12-07 |
 | [Git Client: Undo of a discard or a reset during a conflict restores only part](items/git-client-undo-of-a-discard-or-a-reset-during-a-conflict/desc.md) | bug | 2 | git-client | review:455 | 2026-12-07 |
+| [Git Client log ends a quoted command early at a quote or end text inside it](items/git-client-log-ends-a-quoted-command-early-at-a-quote-or-end/desc.md) | bug | 3 | git-client | review:458 | 2026-12-08 |
+| [Git Client log keeps a command line that looks like a Git line before an echo](items/git-client-log-keeps-a-command-line-that-looks-like-a-git/desc.md) | bug | 2 | git-client | review:458 | 2026-12-08 |
+| [Git Client log shows a configured command when its last line starts with remote:](items/git-client-log-shows-a-configured-command-when-its-last-line/desc.md) | bug | 3 | git-client | review:458 | 2026-12-08 |
 
 ## Parked
 
