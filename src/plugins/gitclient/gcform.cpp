@@ -658,12 +658,34 @@ void CGcForm::ShowPage(int page)
     }
 }
 
-void CGcForm::Store()
+// 457: a secret field's text goes into a buffer that is wiped, never into Value
+void CGcForm::StoreSecret(CGcField& f)
+{
+    if (f.Ctl == NULL)
+        return;
+    int len = GetWindowTextLengthW(f.Ctl);
+    std::wstring v(len, L'\0');
+    if (len > 0)
+        GetWindowTextW(f.Ctl, &v[0], len + 1);
+    GcWipe(f.SecretU8);
+    f.SecretU8 = GcU8(v);
+    GcWipe(v);
+}
+
+void CGcForm::Store(bool secrets)
 {
     for (CGcField& f : Fields)
     {
         if (f.Ctl == NULL)
             continue;
+        if (f.Secret)
+        {
+            // 458 (R6-1): a password is read only when it is asked for - Secret() or the closing
+            // button - never on a key typed in another field (each read left a copy behind)
+            if (secrets)
+                StoreSecret(f);
+            continue;
+        }
         switch (f.Kind)
         {
         case gfkEdit:
@@ -677,14 +699,6 @@ void CGcForm::Store()
             std::wstring v(len, L'\0');
             if (len > 0)
                 GetWindowTextW(f.Ctl, &v[0], len + 1);
-            if (f.Secret)
-            {
-                // 457: the text goes into a buffer that is wiped, never into Value
-                GcWipe(f.SecretU8);
-                f.SecretU8 = GcU8(v);
-                GcWipe(v);
-                break;
-            }
             f.Value = v;
             if (f.Kind == gfkComboEdit)
                 f.Sel = (int)SendMessageW(f.Ctl, CB_GETCURSEL, 0, 0);
@@ -743,7 +757,7 @@ const std::string& CGcForm::Secret(int field)
     if (field < 0 || field >= (int)Fields.size() || !Fields[field].Secret)
         return none;
     if (Hwnd != NULL)
-        Store();
+        StoreSecret(Fields[field]);
     return Fields[field].SecretU8;
 }
 
@@ -758,7 +772,7 @@ std::wstring CGcForm::Get(int field)
     if (field < 0 || field >= (int)Fields.size())
         return std::wstring();
     if (Hwnd != NULL)
-        Store();
+        Store(false);
     return Fields[field].Value;
 }
 
@@ -775,7 +789,7 @@ bool CGcForm::Checked(int field)
     if (field < 0 || field >= (int)Fields.size())
         return false;
     if (Hwnd != NULL)
-        Store();
+        Store(false);
     return Fields[field].Checked;
 }
 
@@ -784,7 +798,7 @@ int CGcForm::Sel(int field)
     if (field < 0 || field >= (int)Fields.size())
         return -1;
     if (Hwnd != NULL)
-        Store();
+        Store(false);
     return Fields[field].Sel;
 }
 
@@ -1112,3 +1126,126 @@ bool GcAskAction(HWND owner, const std::wstring& text, const std::wstring& butto
     CGcModalScope modal;
     return form.Show(owner) == IDOK;
 }
+
+#ifdef _DEBUG
+// ---------------------------------------------------------------------------
+// 458 G6 (R6-1): a Debug-only test seam, never in a release build (specs/458-git-credential-security-
+// audit/probe/g6). A test program loads gitclient.spl on its own and measures what copies of a password
+// the plug-in's own code leaves in freed heap blocks (gcprocess.cpp's scan of every block freed): 'op' -
+//   control  a copy freed without a wipe (the scan must find it: 1)
+//   conv     GcU8 and GcW of the password, their results wiped
+//   form     a CGcForm with a user field and a password field (both required) in a hidden window: the
+//            password typed key by key, each key followed by what EN_CHANGE runs (an OnChange reading
+//            the user field, UpdateRequired); then Secret(), the closing button's Store and the end of
+//            the form - the password field's text reads (WM_GETTEXT) and the freed copies of each step,
+//            and the UTF-8 copies left in memory once the form ended
+void GcTestFreedScanBegin(const unsigned char* masked, size_t n, unsigned char key); // gcprocess.cpp
+int GcTestFreedScanEnd(std::string* sizes);
+int GcTestCountLive(const unsigned char* masked, size_t n, unsigned char key);
+
+static std::atomic<int> GcTestSecretReads{0};
+static LRESULT CALLBACK GcTestCountReads(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR)
+{
+    if (msg == WM_GETTEXT)
+        GcTestSecretReads++;
+    return DefSubclassProc(h, msg, wp, lp);
+}
+
+extern "C" __declspec(dllexport) int GcTest458Secrets(const wchar_t* op, char* report, int reportSize)
+{
+    // the password: 32 ASCII characters made at run time, kept XOR-masked (no literal in the image)
+    const unsigned char key = 0x5A;
+    unsigned char masked[32];
+    for (int i = 0; i < 32; i++)
+        masked[i] = (unsigned char)((i % 4 == 3 ? '0' + (i * 7) % 10 : (i % 2 ? 'a' : 'A') + (i * 11 + 5) % 26) ^ key);
+    std::wstring o = op != nullptr ? op : L"";
+    std::string rep, sizes;
+    int ret = 0;
+    if (o == L"control")
+    {
+        GcTestFreedScanBegin(masked, 32, key);
+        {
+            std::string c;
+            c.reserve(40);
+            for (unsigned char m : masked)
+                c.push_back((char)(m ^ key));
+        }
+        ret = GcTestFreedScanEnd(&sizes);
+        rep = "control freed-with-secret=" + std::to_string(ret) + " sizes=" + sizes + "\n";
+    }
+    else if (o == L"conv")
+    {
+        std::wstring w;
+        w.reserve(40);
+        for (unsigned char m : masked)
+            w.push_back((wchar_t)(m ^ key));
+        GcTestFreedScanBegin(masked, 32, key);
+        std::string u8 = GcU8(w);
+        std::wstring back = GcW(u8);
+        bool same = back == w;
+        GcWipe(back);
+        GcWipe(u8);
+        GcWipe(w);
+        back.shrink_to_fit();
+        u8.shrink_to_fit();
+        w.shrink_to_fit();
+        ret = GcTestFreedScanEnd(&sizes);
+        rep = "conv roundtrip=" + std::to_string((int)same) + " freed-with-secret=" + std::to_string(ret) + " sizes=" + sizes + "\n";
+    }
+    else if (o == L"form")
+    {
+        HWND top = CreateWindowExW(0, L"STATIC", L"", WS_OVERLAPPED, 0, 0, 300, 200, NULL, NULL, DLLInstance, NULL);
+        int readsTyping = 0, readsSecret = 0, readsClose = 0, hitsTyping = 0, hitsSecret = 0, hitsClose = 0;
+        bool got = false;
+        {
+            CGcForm f;
+            int u = f.AddEdit(L"User", L"someone");
+            int p = f.AddSecret(L"Password");
+            f.Required = {u, p};
+            f.AddButton(IDOK, L"OK");
+            f.Hwnd = top;
+            f.Create();
+            HWND pc = f.Fields[p].Ctl;
+            SetWindowSubclass(pc, GcTestCountReads, 0x458, 0);
+            GcTestSecretReads = 0;
+            GcTestFreedScanBegin(masked, 32, key);
+            for (unsigned char m : masked)
+            {
+                SendMessageW(pc, WM_CHAR, (WPARAM)(m ^ key), 1);
+                f.Get(u); // (an OnChange reading another field)
+                f.UpdateRequired();
+            }
+            readsTyping = GcTestSecretReads.exchange(0);
+            hitsTyping = GcTestFreedScanEnd(&sizes);
+            GcTestFreedScanBegin(masked, 32, key);
+            got = f.Secret(p).size() == 32;
+            readsSecret = GcTestSecretReads.exchange(0);
+            hitsSecret = GcTestFreedScanEnd(&sizes);
+            GcTestFreedScanBegin(masked, 32, key);
+            f.Store(); // (the closing button: the dialog's answer)
+            readsClose = GcTestSecretReads.exchange(0);
+            RemoveWindowSubclass(pc, GcTestCountReads, 0x458);
+            DestroyWindow(top);
+            f.Hwnd = NULL;
+            got = got && f.Secret(p).size() == 32; // (after the dialog: the stored answer)
+        }                                          // (~CGcForm: the answer wiped)
+        hitsClose = GcTestFreedScanEnd(&sizes);
+        int live = GcTestCountLive(masked, 32, key);
+        ret = hitsTyping + hitsSecret + hitsClose;
+        rep = "form secret-read=" + std::to_string((int)got) + " typing.reads=" + std::to_string(readsTyping) +
+              " typing.freed-with-secret=" + std::to_string(hitsTyping) + " secret.reads=" + std::to_string(readsSecret) +
+              " secret.freed-with-secret=" + std::to_string(hitsSecret) + " close.reads=" + std::to_string(readsClose) +
+              " close.freed-with-secret=" + std::to_string(hitsClose) + " sizes=" + sizes + " utf8-copies-after-form=" + std::to_string(live) +
+              "\n";
+    }
+    else
+        rep = "unknown op\n";
+    if (report != nullptr && reportSize > 0)
+    {
+        size_t n = (std::min)(rep.size(), (size_t)reportSize - 1);
+        memcpy(report, rep.data(), n);
+        report[n] = 0;
+    }
+    return ret;
+}
+#endif // _DEBUG

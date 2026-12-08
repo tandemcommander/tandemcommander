@@ -78,22 +78,30 @@ the tab. A credential helper of your Git configuration (for example Git Credenti
 Windows Credential Manager) still answers first when it keeps the password; Git Credential
 Manager may show its own window. <i>Remember it in the Git Client's store</i> keeps the password
 for the next time (see <a href="configuration_gitclient.htm">Git Client Configuration</a>,
-<i>Passwords</i>). <i>Cancel</i> stops the operation with <i>The sign-in was cancelled.</i> A
+<i>Passwords</i>); it is not offered for a server that is not one of the repository's remotes, and
+when the store cannot keep the password (it cannot be read or written), the dialog or the
+operation's result says <i>Not remembered</i> and why. <i>Cancel</i> stops the operation with <i>The sign-in was cancelled.</i> A
 background fetch never asks; when it could not sign in, the Git window says why in its band and,
-for a password, offers <i>Sign In...</i> (for an SSH key or host, fetch from the toolbar).</p>
+for a password, offers <i>Sign In...</i> (for an SSH key or host, fetch from the toolbar). After a
+server refused the password, the tab's background fetch pauses until an operation of the tab
+reaches the remotes successfully or the password is entered or changed (<i>Sign In...</i>,
+Options, Passwords).</p>
 <p>When a sign-in fails, the failure says why in words: no password was known, the server
 refused the one Git sent (and where it came from), the sign-in was cancelled, the SSH key, the
 SSH password or the server's key was not accepted. A rejected push or a hook's refusal keeps
 Git's own words: the sign-in worked. For a remote reached over http or https the failure offers
 <i>Sign In...</i>; a failed clone says to clone again and enter the password when Git asks.</p>
-<p><i>Repository/Sign In...</i> (also in <i>Repository Settings</i>) shows, for each remote,
-which credential helpers Git uses and from which configuration file, whether a password is
+<p><i>Repository/Sign In...</i> (also in <i>Repository Settings</i>) shows, for each remote
+(its address as Git resolves it, and its push address when that differs), which credential helpers Git uses and from which configuration file, whether a password is
 stored for it, and offers <i>Enter Password</i> / <i>Replace Password</i>, <i>Remove
 Password</i> (through Git's own helpers - it names all of them, and asks for the user name when
 none is known, so that only that user's password goes - or the Git Client's store when Git keeps
 no passwords) and <i>Use Git Credential Manager</i>, which sets <code>credential.helper</code>
-after a confirmation naming the file it writes, the lines it replaces in every file of that
-level, and the helpers of an earlier level that Git still asks first. With
+after a confirmation naming the file it writes (the one Git itself uses for that level), the
+lines it replaces (never in an included file or a server's own section), and every helper Git
+still asks before it, those of included files and of a server's own section too. While Git
+works, the dialog shows a box with <i>Cancel</i>, which stops it; a read of the configuration or
+of a stored password that gets no answer within 30 seconds is stopped, and the dialog says so. With
 <code>credential.useHttpPath</code> on for a remote (Azure DevOps, for example), a password is
 entered, shown and removed for that repository's path only. For a repository opened safely
 <i>Enter Password</i> and <i>Remove Password</i> are disabled (its commands use no password);

@@ -217,6 +217,13 @@ and recorder scripts in the session scratchpad (`m457/measure.sh`, `measure2.sh`
   another computer or user, or after a password reset by an administrator, is unreadable, and the
   page says so.
 
+  > Annotated by feature 458 (R2-2, R2-9, R2-1): the code differs from this record - the entropy
+  > is the UTF-16LE bytes of the text, the description `Tandem Commander Git Client credentials`,
+  > the lock the file `<store>.lock` (not an SRW lock and a named mutex), the portable file one per
+  > account and computer (`credentials-<SID>-<16 hex>.dat`), and left copies are recovered on FAT
+  > too - see the corrected `contracts/credential-store.md` and `specs/458-git-credential-security-audit/contracts/refusal-and-channel.md`
+  > C3.
+
 ## R12 - The flicker
 
 - **Measured** (fix-log): every control of the failure view repaints about once a second.
@@ -288,6 +295,11 @@ All findings are fixed in this feature, per the maintainer's instruction of 2026
 - **F2 (6)**: the askpass checks the server: `GetNamedPipeServerProcessId` equals the process id
   in the pipe name, and the server process's user SID equals its own. The pipe name must have the
   exact syntax `\\.\pipe\TandemGitClient-<digits>-<32 hex>[_P<16 hex>]`.
+
+  > Annotated by feature 458 (R1-2): `GetNamedPipeServerProcessId` identifies the pipe name's
+  > creator, not the instance a client reached; the protection against a squatting instance is the
+  > pipe's mandatory label (lower integrity levels cannot create one) - see
+  > `specs/458-git-credential-security-audit/contracts/refusal-and-channel.md` C2 and the corrected `contracts/askpass-channel.md`.
   - The server keeps a listening instance at all times (the next instance is created before a
     connection is served), with the same explicit protected security descriptor.
   - `store` is two-phase: the first message has no password. The password is sent only when the

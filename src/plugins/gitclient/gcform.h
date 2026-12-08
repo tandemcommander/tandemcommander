@@ -135,7 +135,10 @@ public:
     static INT_PTR CALLBACK DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     void Create();
     void Layout(UINT dpi);
-    void Store();
+    // the controls' values into the fields; secrets: the password fields too (the closing button -
+    // the dialog's answer; 458 R6-1: Get / Checked / Sel never read a password)
+    void Store(bool secrets = true);
+    void StoreSecret(CGcField& f);
     int Result = IDCANCEL;
     HFONT BoldFont = NULL;
     HICON Icon = NULL;

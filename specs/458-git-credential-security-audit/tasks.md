@@ -85,9 +85,9 @@ the order G1, G4, G2, G3, G5, G6 (files overlap - no parallel source work).
 
 ## Phase 8: User Story 6 - secrets do not linger or show (P3) (G6)
 
-- [ ] T048 [US6] R6-1: `GcU8` / `GcW` wipe their temporary buffers; `CGcForm::Store()` / `UpdateRequired` never read a secret field's text except in `Secret()`, in `src/plugins/gitclient/gitclient.cpp`, `gcform.cpp`; test `evidence/R6/heap.cpp` T1 and `edit.cpp` against the real code
-- [ ] T049 [US6] R6-2: Secret runs read stdout into a buffer reserved once; the 64 KiB read buffer wiped before `free`, in `gcprocess.cpp`
-- [ ] T050 [US6] R2-9 / R1-2 / R8-7 / R2-2 documents: correct `specs/457-git-sign-in-credentials/contracts/askpass-channel.md`, `credential-store.md` in place ("> Corrected by feature 458: ..."), annotate `research.md` F2 / R11; correct the 455 S6 comment in `gcprocess.cpp`; `PRIVACY.md` (portable store per account and computer; recovery true on FAT); help pages `help/src/hh/salamand/configuration_gitclient.htm`, `plugins_gitclient.htm` where they describe the changed behaviour; commit `[458] G6 ...`
+- [X] T048 [US6] R6-1: `GcU8` / `GcW` wipe their temporary buffers; `CGcForm::Store()` / `UpdateRequired` never read a secret field's text except in `Secret()`, in `src/plugins/gitclient/gitclient.cpp`, `gcform.cpp`; test `evidence/R6/heap.cpp` T1 and `edit.cpp` against the real code
+- [X] T049 [US6] R6-2: Secret runs read stdout into a buffer reserved once; the 64 KiB read buffer wiped before `free`, in `gcprocess.cpp`
+- [X] T050 [US6] R2-9 / R1-2 / R8-7 / R2-2 documents: correct `specs/457-git-sign-in-credentials/contracts/askpass-channel.md`, `credential-store.md` in place ("> Corrected by feature 458: ..."), annotate `research.md` F2 / R11; correct the 455 S6 comment in `gcprocess.cpp`; `PRIVACY.md` (portable store per account and computer; recovery true on FAT); help pages `help/src/hh/salamand/configuration_gitclient.htm`, `plugins_gitclient.htm` where they describe the changed behaviour; commit `[458] G6 ...`
 
 ## Phase 9: Polish and verification
 
