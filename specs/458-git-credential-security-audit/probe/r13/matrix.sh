@@ -23,10 +23,18 @@
 # before or after the secret's line, as "echo <text> >&2" or as a here-document's line printed to stderr; and on
 # the readable side hooks that run "bash -c '<cmd>' -- <args>", "sh -c '<cmd>' _", "xargs sh -c '<cmd>' _",
 # "find -exec sh -c '<cmd>' {}", "sh -c '<cmd>' sh", "bash -c '<cmd>' bash" after their lint output.
+# 458 review round 15 adds, at every source: (indirect) the program run indirectly on an earlier line ("command X",
+# "${V:-X}", "P=X; $P", eval, a function) with "|| exit 1", "|| true" or no fallback, the literal program word on a
+# later line, the secret on line 1 or on the indirect line; (crlf) the shapes with every line ending in CR, the last
+# too; (lastscript) a command whose last line is a script file ("./check13.sh", "<folder>/check13.sh",
+# "check13.sh") after a line that fails; a source "multi": several configured commands in one run - two credential
+# helpers, an alias with a credential helper, an alias with core.sshCommand - whose commands are the same, share
+# their last lines, one a suffix of the other, or differ; and on the readable side hooks / an alias that run a
+# script named without a folder ("bash check13.sh": over-hidden, a documented limit - Exempt "*") or with "./".
 set -u
 ROOT="$1"
 shift
-SOURCES="${*:-helper sshcmd sshenv clean textconv alias readable}"
+SOURCES="${*:-helper sshcmd sshenv clean textconv alias multi readable}"
 T=SEKRET13
 
 setup_env() {
@@ -227,6 +235,137 @@ hidden_source() {
             done
         done
     done
+    hidden_r15 "$src"
+}
+
+# 458 review round 15: the dimensions that defeated round 14 (matrix.sh's header), at source $1; ids go on from $i
+hidden_r15() {
+    local src="$1" id ex form fb lay shape fail k
+    printf '#!/bin/sh\nexit 0\n' >"$W/home/bin/check13.sh"
+    chmod +x "$W/home/bin/check13.sh"
+    cp "$W/home/bin/check13.sh" "$W/r/check13.sh"
+    # (indirect) the program run indirectly on an earlier line, the literal word on a later one
+    for form in command default var eval func; do
+        local ind
+        case "$form" in
+        command) ind='command nosuch13' ;;
+        default) ind='"${V13:-nosuch13}"' ;;
+        var) ind='P13=nosuch13; $P13' ;;
+        eval) ind='eval nosuch13' ;;
+        func) ind='g13() { nosuch13 "$@"; }; g13' ;;
+        esac
+        for fb in exit none true; do
+            local tail=""
+            case "$fb" in
+            exit) tail=" || exit 1" ;;
+            true) tail=" || true" ;;
+            esac
+            for lay in s1 s2 s3; do
+                local -a L
+                case "$lay" in
+                s1) L=("export TOK=$T" "$ind --y$tail" "nosuch13 --x") ;;
+                s2) L=("$ind --token=$T$tail" "echo ok13" "nosuch13") ;;
+                s3) L=("export TOK=$T" ": mid" "$ind --y$tail" ": after" "nosuch13 --x") ;;
+                esac
+                CMD=$(printf '%s\n' "${L[@]}")
+                i=$((i + 1))
+                id=$(printf '%s-%04d' "$src" $i)
+                ex=$(run_source "$src" "$id")
+                printf '%s\thidden\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$src" "indirect-$form-$fb-$lay" notfound bare "$ex" "$WM" >>"$W/manifest.tsv"
+            done
+        done
+    done
+    # (crlf) every line of the command ends in CR, the last too
+    for shape in one two1 two2 three1 three2 three3 quoted innerq cont func parens1 parens2 rep2 rep3 crword crword1; do
+        for fail in notfound synlast; do
+            case "$shape" in
+            crword)
+                local -a L=("export TOK=$T" "nosuch13")
+                [ "$fail" = synlast ] && L[1]="nosuch13 )"
+                CMD=$(printf '%s\r\n' "${L[@]}")
+                ;;
+            crword1)
+                local -a L=("nosuch13 --token=$T" "nosuch13")
+                [ "$fail" = synlast ] && L[1]="nosuch13 )"
+                CMD=$(printf '%s\r\n' "${L[@]}")
+                ;;
+            *)
+                build "$shape" "$fail" bare
+                CMD=$(printf '%s\n' "$CMD" | sed 's/$/\r/')
+                ;;
+            esac
+            CMD="${CMD%$'\r'}"$'\r' # (bash's $(...) dropped the last line's CR with the newline after it)
+            i=$((i + 1))
+            id=$(printf '%s-%04d' "$src" $i)
+            ex=$(run_source "$src" "$id")
+            printf '%s\thidden\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$src" "crlf-$shape" "$fail" bare "$ex" "$WM" >>"$W/manifest.tsv"
+        done
+    done
+    # (lastscript) the command's last line is a script file, an earlier line fails
+    for form in dot folder bare; do
+        local sc
+        case "$form" in
+        dot) sc='./check13.sh' ;;
+        folder) sc="$WM/home/bin/check13.sh" ;;
+        bare) sc='check13.sh' ;;
+        esac
+        for lay in s1 s2 s3; do
+            local -a L
+            case "$lay" in
+            s1) L=("export TOK=$T" "nosuch13 --x" "$sc") ;;
+            s2) L=("nosuch13 --token=$T" "$sc") ;;
+            s3) L=("export TOK=$T" "nosuch13 --x || true" "$sc --y") ;;
+            esac
+            CMD=$(printf '%s\n' "${L[@]}")
+            i=$((i + 1))
+            id=$(printf '%s-%04d' "$src" $i)
+            ex=$(run_source "$src" "$id")
+            printf '%s\thidden\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$src" "lastscript-$form-$lay" notfound bare "$ex" "$WM" >>"$W/manifest.tsv"
+        done
+    done
+}
+
+# 458 review round 15: several configured commands in one run (source "multi")
+multi_source() {
+    setup_env multi
+    git init -q "$W/r"
+    (cd "$W/r" && echo base >a.dat && git add a.dat && git commit -qm base)
+    local i=0 rel combo fail A B id ex
+    for rel in same sharelast suffixfirst lastonly lastarg different secondsecret; do
+        for fail in notfound synlast; do
+            case "$rel" in
+            same) A=$'export TOK='$T$'\nnosuch13' B="$A" ;;
+            sharelast) A=$'export TOK='$T$'\nexport U13=x\nnosuch13' B=$'export U13=x\nnosuch13' ;;
+            suffixfirst) A=$'export U13=x\nnosuch13' B=$'export TOK='$T$'\nexport U13=x\nnosuch13' ;;
+            lastonly) A=$'export TOK='$T$'\nnosuch13' B='nosuch13' ;;
+            lastarg) A=$'export TOK='$T$'\nnosuch13' B='nosuch13 --verbose' ;;
+            different) A=$'export TOK='$T$'\nnosuch13 --x' B='other13 --y' ;;
+            secondsecret) A='nosuch13' B=$'export TOK='$T$'\nnosuch13' ;;
+            esac
+            if [ "$fail" = synlast ]; then
+                A="$A )"
+                B="$B )"
+            fi
+            for combo in helpers aliashelper aliasssh; do
+                i=$((i + 1))
+                id=$(printf 'multi-%04d' $i)
+                local err="$W/cases/$id.err"
+                case "$combo" in
+                helpers)
+                    printf 'protocol=https\nhost=127.0.0.1\n\n' | git -C "$W/r" -c "credential.helper=!$A" -c "credential.helper=!$B" credential fill >/dev/null 2>"$err"
+                    ;;
+                aliashelper)
+                    git -C "$W/r" -c "credential.helper=!$B" -c "alias.zz=!$A"$'\n'"printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null" zz >/dev/null 2>"$err"
+                    ;;
+                aliasssh)
+                    git -C "$W/r" -c ssh.variant=ssh -c "core.sshCommand=$B" -c "alias.zz=!$A"$'\n'"git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null" zz >/dev/null 2>"$err"
+                    ;;
+                esac
+                ex=$?
+                printf '%s\thidden\tmulti\t%s\t%s\tbare\t%s\t%s\n' "$id" "$combo-$rel" "$fail" "$ex" "$WM" >>"$W/manifest.tsv"
+            done
+        done
+    done
 }
 
 # a readable case: <id> <description> <exempt line prefix or -> - then the command runs with stderr to the case file
@@ -315,6 +454,25 @@ readable_source() {
             (cd "$W/r" && echo "$RID" >>a.c && git -c core.hooksPath="$(cygpath -m "$HK")" commit -qam m >/dev/null 2>"$W/cases/$RID.err")
         done
     done
+    # 458 review round 15 (4): a hook / an alias that runs a script named without a folder ("bash lint13.sh":
+    # over-hidden, a documented limit - Exempt "*": every line may change) or with "./" (readable)
+    printf '#!/bin/sh\necho "src/a.c:3: error: missing semicolon" >&2\necho "1 problem (1 error, 0 warnings)" >&2\nnosuchlint13 --all\n' >"$W/r/lint13.sh"
+    printf '#!/bin/sh\necho "src/a.c:3: error: missing semicolon" >&2\ncat < /nonexistent13/lint.cfg\n' >"$W/r/lint13b.sh"
+    local HK2="$W/r15 hooks" k=0 how exm
+    mkdir -p "$HK2"
+    for how in "bash lint13.sh" "sh lint13.sh" "bash ./lint13.sh" "sh ./lint13.sh" "bash lint13b.sh" "bash ./lint13b.sh"; do
+        k=$((k + 1))
+        printf '#!/bin/sh\n%s\n' "$how" >"$HK2/pre-commit"
+        chmod +x "$HK2/pre-commit"
+        case "$how" in
+        *" ./"*) exm=- ;;
+        *) exm='*' ;;
+        esac
+        readable_case "readable-r15hook-$k" "hook runs $how" "$exm"
+        (cd "$W/r" && echo "$RID" >>a.c && git -c core.hooksPath="$(cygpath -m "$HK2")" commit -qam m >/dev/null 2>"$W/cases/$RID.err")
+        readable_case "readable-r15alias-$k" "alias runs $how" "$exm"
+        git -C "$W/r" -c "alias.zz=!$how" zz >/dev/null 2>"$W/cases/$RID.err"
+    done
     # ordinary Git errors
     readable_case readable-git-notrepo "not a repository" "-"
     mkdir -p "$W/norepo"
@@ -352,6 +510,8 @@ readable_source() {
 for s in $SOURCES; do
     if [ "$s" = readable ]; then
         readable_source &
+    elif [ "$s" = multi ]; then
+        multi_source &
     else
         hidden_source "$s" &
     fi

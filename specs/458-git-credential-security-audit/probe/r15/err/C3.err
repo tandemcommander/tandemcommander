@@ -1,0 +1,4 @@
+export TOK=S3CRET
+case x in
+ x) nosuch15 ;;
+esac: line 3: nosuch15: command not found

@@ -1,0 +1,3 @@
+export TOK=S3CRET
+P=vault15; $P login || exit 1
+vault15 read: line 2: vault15: command not found

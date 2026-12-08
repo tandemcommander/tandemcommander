@@ -124,3 +124,24 @@ the plan and the tasks of this run:
     `<store>~RF*.TMP` plain files older than the store read before the write, under the lock;
     `salsafereplace.h` unchanged.
   - R2-9 documentation only.
+- **Security before readability (maintainer, 2026-12-08)** - the stderr command-echo redaction
+  (review round 15): security before readability is the main approach; the fix converges to a
+  final solution and stops trying to keep echoed command text readable at the cost of
+  regressions. The simplest rule that never leaks: when a stderr line carries a shell's echo
+  marker (`: -c: line <n>:`, `: line <n>:` with a `$0` that is not a script's path with a
+  folder and not a placeholder) its `$0` part is hidden AND every earlier line of the same
+  stream back to the step's start, except only the lines of Git's own unambiguous form
+  (`fatal:` / `error:` / `warning:` / `hint:` / `remote:`, progress lines, ref updates,
+  `From ` / `To ` lines) - no line-number exactness, no echo-pair undo, no "the last line holds
+  the failed word" inference, no 64-line cap. A pending quoted phrase from Git's own
+  `error:` / `fatal:` / `warning:` line hides up to its end text or the next Git-own line, no cap
+  (implemented, round 15, in the stricter form of review round 14: up to its end text or a
+  shell's echo marker - a line of Git's own form inside the quoted command, a here-document's
+  `fatal: ...`, does not end it: ending there leaked 21 measured cases). A CR before a marker
+  belongs to `$0`. Over-hiding of a program's own output or of a hook's lint output before such
+  an echo is the accepted cost. Readability exceptions stay only where there is positive proof:
+  a script's path with a folder separator, a placeholder `$0` (`--`, `-`, `_`), Git's own lines,
+  the other stream, the step's start. Code that existed only to keep echoed text readable is
+  deleted. Ordinary Git errors without a shell echo marker (pathspec, a rejected push, a missing
+  repository, `Permission denied (publickey)`, `Could not resolve host`, merge conflicts, ssh's
+  configuration errors under a path with a folder) stay readable.

@@ -18,6 +18,9 @@ int main()
 {
     const char* show = getenv("SHOW");
     int hidden = 0, readable = 0, hiddenPass = 0, readablePass = 0, measuredPass = 0;
+    // (458 review round 15: the accepted cost of security before readability - the program's own lines before an
+    // echo, "locked13", and the lines of the limit cases, Exempt "*", that stay readable)
+    int ownLines = 0, ownKept = 0, limitLines = 0, limitKept = 0;
     std::map<std::string, int> byDim;
     std::map<int, int> bySink;
     std::vector<std::string> failed;
@@ -53,6 +56,19 @@ int main()
             if (c.Readable)
                 byDim["readable"]++;
         }
+        {
+            std::vector<std::string> in = Git458MatrixLines(c.Err), out = Git458MatrixLines(SalGitRedact(c.Err));
+            bool limit = strcmp(c.Exempt, "*") == 0;
+            for (size_t k = 0; k < in.size(); k++)
+            {
+                bool own = !c.Readable && in[k].find("locked13") != std::string::npos;
+                bool kept = k < out.size() && out[k] == in[k];
+                if (own)
+                    ownLines++, ownKept += kept;
+                if (limit && !in[k].empty())
+                    limitLines++, limitKept += kept;
+            }
+        }
         if (show != nullptr && std::string(c.Id).compare(0, strlen(show), show) == 0)
         {
             std::string err = c.Err;
@@ -65,6 +81,8 @@ int main()
            readable);
     printf("pass: hidden %d/%d, readable %d/%d, measured cases %d/%d (%lu ms)\n", hiddenPass, hidden, readablePass, readable,
            measuredPass, Git458MatrixMeasured, t1 - t0);
+    printf("readability (the accepted cost): a program's own lines before an echo kept %d/%d, the limit cases' lines kept %d/%d\n",
+           ownKept, ownLines, limitKept, limitLines);
     for (auto& s : bySink)
         printf("  failing sink %s: %d\n",
                s.first == 1 ? "redaction" : s.first == 2 ? "log"

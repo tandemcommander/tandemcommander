@@ -6,7 +6,9 @@
 // round 13); the work folder's path is written as C:/W. Do not edit by hand: rerun matrix.sh and mkmatrix.py
 // Hidden cases: SEKRET13 never reaches a sink. Readable cases: every line stays as Git printed it.
 // Review round 14 added a program's own diagnostic before the echo, phrase-like lines in the command and
-// hooks that run a shell with a placeholder for $0 (matrix.sh's header).
+// hooks that run a shell with a placeholder for $0; round 15 indirect programs, command text with CR line
+// ends, a script as the command's last line, several commands in one run and scripts named without a
+// folder - Exempt "*", over-hidden by design (matrix.sh's header).
 
 struct CGit458MatrixCase
 {
@@ -1824,7 +1826,7 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "\"C:/W/Tools (x86)/bin/nosuch13\" --user bob \\\n"
          "--token=SEKRET13 ): -c: line 2: `--token=SEKRET13 )'\n",
          ""},
-    {"alias-0442", false, "alias func notfound bare exit=127", 1,
+    {"alias-0442", false, "alias func notfound bare exit=127", 3,
          "environment: line 2: nosuch13: command not found\n",
          ""},
     {"alias-0443", false, "alias func notfound tilde exit=127", 1,
@@ -6644,6 +6646,561 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "Receiving objects:  50% (1/2), ph13\n"
          "E13\n"
          "nosuch13 --x ): -c: line 5: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1143", false, "alias indirect-command-exit-s1 notfound bare exit=1", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1144", false, "alias indirect-command-exit-s2 notfound bare exit=1", 1,
+         "command nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1145", false, "alias indirect-command-exit-s3 notfound bare exit=1", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1146", false, "alias indirect-command-none-s1 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1147", false, "alias indirect-command-none-s2 notfound bare exit=127", 1,
+         "command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1148", false, "alias indirect-command-none-s3 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n",
+         ""},
+    {"alias-1149", false, "alias indirect-command-true-s1 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1150", false, "alias indirect-command-true-s2 notfound bare exit=127", 1,
+         "command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1151", false, "alias indirect-command-true-s3 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n",
+         ""},
+    {"alias-1152", false, "alias indirect-default-exit-s1 notfound bare exit=1", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1153", false, "alias indirect-default-exit-s2 notfound bare exit=1", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1154", false, "alias indirect-default-exit-s3 notfound bare exit=1", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1155", false, "alias indirect-default-none-s1 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1156", false, "alias indirect-default-none-s2 notfound bare exit=127", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1157", false, "alias indirect-default-none-s3 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n",
+         ""},
+    {"alias-1158", false, "alias indirect-default-true-s1 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1159", false, "alias indirect-default-true-s2 notfound bare exit=127", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1160", false, "alias indirect-default-true-s3 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n",
+         ""},
+    {"alias-1161", false, "alias indirect-var-exit-s1 notfound bare exit=1", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1162", false, "alias indirect-var-exit-s2 notfound bare exit=1", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1163", false, "alias indirect-var-exit-s3 notfound bare exit=1", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1164", false, "alias indirect-var-none-s1 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1165", false, "alias indirect-var-none-s2 notfound bare exit=127", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1166", false, "alias indirect-var-none-s3 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n",
+         ""},
+    {"alias-1167", false, "alias indirect-var-true-s1 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1168", false, "alias indirect-var-true-s2 notfound bare exit=127", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1169", false, "alias indirect-var-true-s3 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n",
+         ""},
+    {"alias-1170", false, "alias indirect-eval-exit-s1 notfound bare exit=1", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1171", false, "alias indirect-eval-exit-s2 notfound bare exit=1", 1,
+         "eval nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1172", false, "alias indirect-eval-exit-s3 notfound bare exit=1", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1173", false, "alias indirect-eval-none-s1 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1174", false, "alias indirect-eval-none-s2 notfound bare exit=127", 1,
+         "eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1175", false, "alias indirect-eval-none-s3 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n",
+         ""},
+    {"alias-1176", false, "alias indirect-eval-true-s1 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1177", false, "alias indirect-eval-true-s2 notfound bare exit=127", 1,
+         "eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1178", false, "alias indirect-eval-true-s3 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n",
+         ""},
+    {"alias-1180", false, "alias indirect-func-exit-s2 notfound bare exit=1", 1,
+         "environment: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1181", false, "alias indirect-func-exit-s3 notfound bare exit=1", 1,
+         "environment: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1182", false, "alias indirect-func-none-s1 notfound bare exit=127", 1,
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1183", false, "alias indirect-func-none-s2 notfound bare exit=127", 1,
+         "environment: line 1: nosuch13: command not found\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1184", false, "alias indirect-func-none-s3 notfound bare exit=127", 1,
+         "environment: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n",
+         ""},
+    {"alias-1185", false, "alias indirect-func-true-s1 notfound bare exit=127", 1,
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1186", false, "alias indirect-func-true-s2 notfound bare exit=127", 1,
+         "environment: line 1: nosuch13: command not found\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1187", false, "alias indirect-func-true-s3 notfound bare exit=127", 1,
+         "environment: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n",
+         ""},
+    {"alias-1188", false, "alias crlf-one notfound bare exit=127", 1,
+         "nosuch13 --token=SEKRET13\r: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1189", false, "alias crlf-one synlast bare exit=2", 1,
+         "nosuch13 --token=SEKRET13 )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 1: `nosuch13 --token=SEKRET13 )'\n",
+         ""},
+    {"alias-1190", false, "alias crlf-two1 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1191", false, "alias crlf-two1 synlast bare exit=2", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1192", false, "alias crlf-two2 notfound bare exit=127", 1,
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13\r: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1193", false, "alias crlf-two2 synlast bare exit=2", 1,
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 2: `nosuch13 --token=SEKRET13 )'\n",
+         ""},
+    {"alias-1194", false, "alias crlf-three1 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1195", false, "alias crlf-three1 synlast bare exit=2", 1,
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1196", false, "alias crlf-three2 notfound bare exit=127", 1,
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1197", false, "alias crlf-three2 synlast bare exit=2", 1,
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1198", false, "alias crlf-three3 notfound bare exit=127", 1,
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13\r: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1199", false, "alias crlf-three3 synlast bare exit=2", 1,
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 3: `nosuch13 --token=SEKRET13 )'\n",
+         ""},
+    {"alias-1200", false, "alias crlf-quoted notfound bare exit=127", 1,
+         "nosuch13 --token='SEKRET13'\r: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1201", false, "alias crlf-quoted synlast bare exit=2", 1,
+         "nosuch13 --token='SEKRET13' )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 --token='SEKRET13' )\r: -c: line 1: `nosuch13 --token='SEKRET13' )'\n",
+         ""},
+    {"alias-1202", false, "alias crlf-innerq notfound bare exit=127", 1,
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1203", false, "alias crlf-innerq synlast bare exit=2", 1,
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1204", false, "alias crlf-cont notfound bare exit=127", 1,
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13\r: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1205", false, "alias crlf-cont synlast bare exit=2", 1,
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13 )\r: -c: line 2: `--token=SEKRET13 )'\n",
+         ""},
+    {"alias-1207", false, "alias crlf-func synlast bare exit=2", 1,
+         "f() {\r\n"
+         "  nosuch13 --token=SEKRET13\r\n"
+         "}; f )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "f() {\r\n"
+         "  nosuch13 --token=SEKRET13\r\n"
+         "}; f )\r: -c: line 3: `}; f )'\n",
+         ""},
+    {"alias-1208", false, "alias crlf-parens1 notfound bare exit=127", 1,
+         "(nosuch13 --token=SEKRET13)\r: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1209", false, "alias crlf-parens1 synlast bare exit=2", 1,
+         "(nosuch13 --token=SEKRET13) )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "(nosuch13 --token=SEKRET13) )\r: -c: line 1: `(nosuch13 --token=SEKRET13) )'\n",
+         ""},
+    {"alias-1210", false, "alias crlf-parens2 notfound bare exit=127", 1,
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x)\r: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1211", false, "alias crlf-parens2 synlast bare exit=2", 1,
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x) )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x) )\r: -c: line 2: `nosuch13 --x) )'\n",
+         ""},
+    {"alias-1212", false, "alias crlf-rep2 notfound bare exit=127", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1213", false, "alias crlf-rep2 synlast bare exit=2", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1214", false, "alias crlf-rep3 notfound bare exit=127", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n",
+         ""},
+    {"alias-1215", false, "alias crlf-rep3 synlast bare exit=2", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x )'\n",
+         ""},
+    {"alias-1216", false, "alias crlf-crword notfound bare exit=127", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13\r: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1217", false, "alias crlf-crword synlast bare exit=2", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: `nosuch13 )'\n",
+         ""},
+    {"alias-1218", false, "alias crlf-crword1 notfound bare exit=127", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13\r: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1219", false, "alias crlf-crword1 synlast bare exit=2", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: `nosuch13 )'\n",
+         ""},
+    {"alias-1220", false, "alias lastscript-dot-s1 notfound bare exit=0", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "./check13.sh: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1221", false, "alias lastscript-dot-s2 notfound bare exit=0", 1,
+         "nosuch13 --token=SEKRET13\n"
+         "./check13.sh: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1222", false, "alias lastscript-dot-s3 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "./check13.sh --y: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1223", false, "alias lastscript-folder-s1 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "C:/W/home/bin/check13.sh: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1224", false, "alias lastscript-folder-s2 notfound bare exit=0", 2,
+         "nosuch13 --token=SEKRET13\n"
+         "C:/W/home/bin/check13.sh: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1225", false, "alias lastscript-folder-s3 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "C:/W/home/bin/check13.sh --y: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1226", false, "alias lastscript-bare-s1 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "check13.sh: line 2: nosuch13: command not found\n",
+         ""},
+    {"alias-1227", false, "alias lastscript-bare-s2 notfound bare exit=0", 2,
+         "nosuch13 --token=SEKRET13\n"
+         "check13.sh: line 1: nosuch13: command not found\n",
+         ""},
+    {"alias-1228", false, "alias lastscript-bare-s3 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "check13.sh --y: line 2: nosuch13: command not found\n",
          ""},
     {"clean-0001", false, "clean one notfound bare exit=128", 1,
          "nosuch13 --token=SEKRET13: line 1: nosuch13: command not found\n"
@@ -20519,6 +21076,1126 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "nosuch13 --x )' failed\n"
          "fatal: fclean-1142.txt: clean filter 'x' failed\n",
          ""},
+    {"clean-1143", false, "clean indirect-command-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "command nosuch13 --y || exit 1\n"
+         "nosuch13 --x' failed 1\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "command nosuch13 --y || exit 1\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1143.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1144", false, "clean indirect-command-exit-s2 notfound bare exit=128", 1,
+         "command nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "error: external filter 'command nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13' failed 1\n"
+         "error: external filter 'command nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1144.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1145", false, "clean indirect-command-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x' failed 1\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1145.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1146", false, "clean indirect-command-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1146.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1147", false, "clean indirect-command-none-s2 notfound bare exit=128", 1,
+         "command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "error: external filter 'command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13' failed 127\n"
+         "error: external filter 'command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1147.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1148", false, "clean indirect-command-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1148.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1149", false, "clean indirect-command-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1149.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1150", false, "clean indirect-command-true-s2 notfound bare exit=128", 1,
+         "command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "error: external filter 'command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13' failed 127\n"
+         "error: external filter 'command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1150.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1151", false, "clean indirect-command-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1151.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1152", false, "clean indirect-default-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         "nosuch13 --x' failed 1\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1152.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1153", false, "clean indirect-default-exit-s2 notfound bare exit=128", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "error: external filter '\"${V13:-nosuch13}\" --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13' failed 1\n"
+         "error: external filter '\"${V13:-nosuch13}\" --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1153.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1154", false, "clean indirect-default-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x' failed 1\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1154.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1155", false, "clean indirect-default-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1155.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1156", false, "clean indirect-default-none-s2 notfound bare exit=128", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "error: external filter '\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13' failed 127\n"
+         "error: external filter '\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1156.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1157", false, "clean indirect-default-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1157.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1158", false, "clean indirect-default-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1158.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1159", false, "clean indirect-default-true-s2 notfound bare exit=128", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "error: external filter '\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13' failed 127\n"
+         "error: external filter '\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1159.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1160", false, "clean indirect-default-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1160.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1161", false, "clean indirect-var-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         "nosuch13 --x' failed 1\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1161.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1162", false, "clean indirect-var-exit-s2 notfound bare exit=128", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "error: external filter 'P13=nosuch13; $P13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13' failed 1\n"
+         "error: external filter 'P13=nosuch13; $P13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1162.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1163", false, "clean indirect-var-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x' failed 1\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1163.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1164", false, "clean indirect-var-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1164.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1165", false, "clean indirect-var-none-s2 notfound bare exit=128", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "error: external filter 'P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13' failed 127\n"
+         "error: external filter 'P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1165.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1166", false, "clean indirect-var-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1166.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1167", false, "clean indirect-var-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1167.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1168", false, "clean indirect-var-true-s2 notfound bare exit=128", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "error: external filter 'P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13' failed 127\n"
+         "error: external filter 'P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1168.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1169", false, "clean indirect-var-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1169.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1170", false, "clean indirect-eval-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "eval nosuch13 --y || exit 1\n"
+         "nosuch13 --x' failed 1\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "eval nosuch13 --y || exit 1\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1170.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1171", false, "clean indirect-eval-exit-s2 notfound bare exit=128", 1,
+         "eval nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "error: external filter 'eval nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13' failed 1\n"
+         "error: external filter 'eval nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1171.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1172", false, "clean indirect-eval-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x' failed 1\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1172.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1173", false, "clean indirect-eval-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1173.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1174", false, "clean indirect-eval-none-s2 notfound bare exit=128", 1,
+         "eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "error: external filter 'eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13' failed 127\n"
+         "error: external filter 'eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1174.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1175", false, "clean indirect-eval-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1175.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1176", false, "clean indirect-eval-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1176.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1177", false, "clean indirect-eval-true-s2 notfound bare exit=128", 1,
+         "eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "error: external filter 'eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13' failed 127\n"
+         "error: external filter 'eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1177.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1178", false, "clean indirect-eval-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1178.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1179", false, "clean indirect-func-exit-s1 notfound bare exit=128", 1,
+         "environment: line 2: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || exit 1\n"
+         "nosuch13 --x' failed 1\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || exit 1\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1179.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1180", false, "clean indirect-func-exit-s2 notfound bare exit=128", 1,
+         "environment: line 1: nosuch13: command not found\n"
+         "error: external filter 'g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13' failed 1\n"
+         "error: external filter 'g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1180.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1181", false, "clean indirect-func-exit-s3 notfound bare exit=128", 1,
+         "environment: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x' failed 1\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1181.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1182", false, "clean indirect-func-none-s1 notfound bare exit=128", 1,
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1182.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1183", false, "clean indirect-func-none-s2 notfound bare exit=128", 1,
+         "environment: line 1: nosuch13: command not found\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "error: external filter 'g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13' failed 127\n"
+         "error: external filter 'g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1183.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1184", false, "clean indirect-func-none-s3 notfound bare exit=128", 1,
+         "environment: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         ": after\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1184.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1185", false, "clean indirect-func-true-s1 notfound bare exit=128", 1,
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1185.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1186", false, "clean indirect-func-true-s2 notfound bare exit=128", 1,
+         "environment: line 1: nosuch13: command not found\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "error: external filter 'g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13' failed 127\n"
+         "error: external filter 'g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13' failed\n"
+         "fatal: fclean-1186.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1187", false, "clean indirect-func-true-s3 notfound bare exit=128", 1,
+         "environment: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x' failed\n"
+         "fatal: fclean-1187.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1188", false, "clean crlf-one notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13\?' failed 127\n"
+         "error: external filter 'nosuch13 --token=SEKRET13\?' failed\n"
+         "fatal: fclean-1188.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1189", false, "clean crlf-one synlast bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 1: `nosuch13 --token=SEKRET13 )'\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 )\?' failed 2\n"
+         "error: external filter 'nosuch13 --token=SEKRET13 )\?' failed\n"
+         "fatal: fclean-1189.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1190", false, "clean crlf-two1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 --x\?' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 --x\?' failed\n"
+         "fatal: fclean-1190.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1191", false, "clean crlf-two1 synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 --x )\?' failed 2\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 --x )\?' failed\n"
+         "fatal: fclean-1191.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1192", false, "clean crlf-two2 notfound bare exit=128", 1,
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13\r: line 2: nosuch13: command not found\n"
+         "error: external filter ': start\?\n"
+         "nosuch13 --token=SEKRET13\?' failed 127\n"
+         "error: external filter ': start\?\n"
+         "nosuch13 --token=SEKRET13\?' failed\n"
+         "fatal: fclean-1192.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1193", false, "clean crlf-two2 synlast bare exit=128", 1,
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 2: `nosuch13 --token=SEKRET13 )'\n"
+         "error: external filter ': start\?\n"
+         "nosuch13 --token=SEKRET13 )\?' failed 2\n"
+         "error: external filter ': start\?\n"
+         "nosuch13 --token=SEKRET13 )\?' failed\n"
+         "fatal: fclean-1193.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1194", false, "clean crlf-three1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         ": mid\?\n"
+         "nosuch13 --x\?' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         ": mid\?\n"
+         "nosuch13 --x\?' failed\n"
+         "fatal: fclean-1194.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1195", false, "clean crlf-three1 synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x )'\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         ": mid\?\n"
+         "nosuch13 --x )\?' failed 2\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         ": mid\?\n"
+         "nosuch13 --x )\?' failed\n"
+         "fatal: fclean-1195.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1196", false, "clean crlf-three2 notfound bare exit=128", 1,
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n"
+         "error: external filter ': a\?\n"
+         "export TOK=SEKRET13\?\n"
+         "nosuch13 --x\?' failed 127\n"
+         "error: external filter ': a\?\n"
+         "export TOK=SEKRET13\?\n"
+         "nosuch13 --x\?' failed\n"
+         "fatal: fclean-1196.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1197", false, "clean crlf-three2 synlast bare exit=128", 1,
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x )'\n"
+         "error: external filter ': a\?\n"
+         "export TOK=SEKRET13\?\n"
+         "nosuch13 --x )\?' failed 2\n"
+         "error: external filter ': a\?\n"
+         "export TOK=SEKRET13\?\n"
+         "nosuch13 --x )\?' failed\n"
+         "fatal: fclean-1197.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1198", false, "clean crlf-three3 notfound bare exit=128", 1,
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13\r: line 3: nosuch13: command not found\n"
+         "error: external filter ': a\?\n"
+         ": b\?\n"
+         "nosuch13 --token=SEKRET13\?' failed 127\n"
+         "error: external filter ': a\?\n"
+         ": b\?\n"
+         "nosuch13 --token=SEKRET13\?' failed\n"
+         "fatal: fclean-1198.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1199", false, "clean crlf-three3 synlast bare exit=128", 1,
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 3: `nosuch13 --token=SEKRET13 )'\n"
+         "error: external filter ': a\?\n"
+         ": b\?\n"
+         "nosuch13 --token=SEKRET13 )\?' failed 2\n"
+         "error: external filter ': a\?\n"
+         ": b\?\n"
+         "nosuch13 --token=SEKRET13 )\?' failed\n"
+         "fatal: fclean-1199.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1200", false, "clean crlf-quoted notfound bare exit=128", 1,
+         "nosuch13 --token='SEKRET13'\r: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token='SEKRET13'\?' failed 127\n"
+         "error: external filter 'nosuch13 --token='SEKRET13'\?' failed\n"
+         "fatal: fclean-1200.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1201", false, "clean crlf-quoted synlast bare exit=128", 1,
+         "nosuch13 --token='SEKRET13' )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 --token='SEKRET13' )\r: -c: line 1: `nosuch13 --token='SEKRET13' )'\n"
+         "error: external filter 'nosuch13 --token='SEKRET13' )\?' failed 2\n"
+         "error: external filter 'nosuch13 --token='SEKRET13' )\?' failed\n"
+         "fatal: fclean-1201.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1202", false, "clean crlf-innerq notfound bare exit=128", 1,
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "error: external filter 'printf '%s' 'SEKRET13' >/dev/null\?\n"
+         "nosuch13 --x\?' failed 127\n"
+         "error: external filter 'printf '%s' 'SEKRET13' >/dev/null\?\n"
+         "nosuch13 --x\?' failed\n"
+         "fatal: fclean-1202.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1203", false, "clean crlf-innerq synlast bare exit=128", 1,
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter 'printf '%s' 'SEKRET13' >/dev/null\?\n"
+         "nosuch13 --x )\?' failed 2\n"
+         "error: external filter 'printf '%s' 'SEKRET13' >/dev/null\?\n"
+         "nosuch13 --x )\?' failed\n"
+         "fatal: fclean-1203.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1204", false, "clean crlf-cont notfound bare exit=128", 1,
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13\r: line 1: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --user bob \\\?\n"
+         "--token=SEKRET13\?' failed 127\n"
+         "error: external filter 'nosuch13 --user bob \\\?\n"
+         "--token=SEKRET13\?' failed\n"
+         "fatal: fclean-1204.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1205", false, "clean crlf-cont synlast bare exit=128", 1,
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13 )\r: -c: line 2: `--token=SEKRET13 )'\n"
+         "error: external filter 'nosuch13 --user bob \\\?\n"
+         "--token=SEKRET13 )\?' failed 2\n"
+         "error: external filter 'nosuch13 --user bob \\\?\n"
+         "--token=SEKRET13 )\?' failed\n"
+         "fatal: fclean-1205.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1206", false, "clean crlf-func notfound bare exit=128", 1,
+         "environment: line 2: nosuch13: command not found\n"
+         "error: external filter 'f() {\?\n"
+         "  nosuch13 --token=SEKRET13\?\n"
+         "}; f\?' failed 127\n"
+         "error: external filter 'f() {\?\n"
+         "  nosuch13 --token=SEKRET13\?\n"
+         "}; f\?' failed\n"
+         "fatal: fclean-1206.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1207", false, "clean crlf-func synlast bare exit=128", 1,
+         "f() {\r\n"
+         "  nosuch13 --token=SEKRET13\r\n"
+         "}; f )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "f() {\r\n"
+         "  nosuch13 --token=SEKRET13\r\n"
+         "}; f )\r: -c: line 3: `}; f )'\n"
+         "error: external filter 'f() {\?\n"
+         "  nosuch13 --token=SEKRET13\?\n"
+         "}; f )\?' failed 2\n"
+         "error: external filter 'f() {\?\n"
+         "  nosuch13 --token=SEKRET13\?\n"
+         "}; f )\?' failed\n"
+         "fatal: fclean-1207.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1208", false, "clean crlf-parens1 notfound bare exit=128", 1,
+         "(nosuch13 --token=SEKRET13)\r: line 1: nosuch13: command not found\n"
+         "error: external filter '(nosuch13 --token=SEKRET13)\?' failed 127\n"
+         "error: external filter '(nosuch13 --token=SEKRET13)\?' failed\n"
+         "fatal: fclean-1208.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1209", false, "clean crlf-parens1 synlast bare exit=128", 1,
+         "(nosuch13 --token=SEKRET13) )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "(nosuch13 --token=SEKRET13) )\r: -c: line 1: `(nosuch13 --token=SEKRET13) )'\n"
+         "error: external filter '(nosuch13 --token=SEKRET13) )\?' failed 2\n"
+         "error: external filter '(nosuch13 --token=SEKRET13) )\?' failed\n"
+         "fatal: fclean-1209.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1210", false, "clean crlf-parens2 notfound bare exit=128", 1,
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x)\r: line 2: nosuch13: command not found\n"
+         "error: external filter '(export TOK=SEKRET13\?\n"
+         "nosuch13 --x)\?' failed 127\n"
+         "error: external filter '(export TOK=SEKRET13\?\n"
+         "nosuch13 --x)\?' failed\n"
+         "fatal: fclean-1210.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1211", false, "clean crlf-parens2 synlast bare exit=128", 1,
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x) )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x) )\r: -c: line 2: `nosuch13 --x) )'\n"
+         "error: external filter '(export TOK=SEKRET13\?\n"
+         "nosuch13 --x) )\?' failed 2\n"
+         "error: external filter '(export TOK=SEKRET13\?\n"
+         "nosuch13 --x) )\?' failed\n"
+         "fatal: fclean-1211.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1212", false, "clean crlf-rep2 notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13\?\n"
+         "nosuch13 --x\?' failed 127\n"
+         "error: external filter 'nosuch13 --token=SEKRET13\?\n"
+         "nosuch13 --x\?' failed\n"
+         "fatal: fclean-1212.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1213", false, "clean crlf-rep2 synlast bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x )'\n"
+         "error: external filter 'nosuch13 --token=SEKRET13\?\n"
+         "nosuch13 --x )\?' failed 2\n"
+         "error: external filter 'nosuch13 --token=SEKRET13\?\n"
+         "nosuch13 --x )\?' failed\n"
+         "fatal: fclean-1213.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1214", false, "clean crlf-rep3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 --x\?\n"
+         "nosuch13 --x\?' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 --x\?\n"
+         "nosuch13 --x\?' failed\n"
+         "fatal: fclean-1214.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1215", false, "clean crlf-rep3 synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x )'\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 --x\?\n"
+         "nosuch13 --x )\?' failed 2\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 --x\?\n"
+         "nosuch13 --x )\?' failed\n"
+         "fatal: fclean-1215.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1216", false, "clean crlf-crword notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13\r: line 2: nosuch13: command not found\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13\?' failed 127\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13\?' failed\n"
+         "fatal: fclean-1216.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1217", false, "clean crlf-crword synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: `nosuch13 )'\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 )\?' failed 2\n"
+         "error: external filter 'export TOK=SEKRET13\?\n"
+         "nosuch13 )\?' failed\n"
+         "fatal: fclean-1217.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1218", false, "clean crlf-crword1 notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13\r: line 2: nosuch13: command not found\n"
+         "error: external filter 'nosuch13 --token=SEKRET13\?\n"
+         "nosuch13\?' failed 127\n"
+         "error: external filter 'nosuch13 --token=SEKRET13\?\n"
+         "nosuch13\?' failed\n"
+         "fatal: fclean-1218.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1219", false, "clean crlf-crword1 synlast bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: `nosuch13 )'\n"
+         "error: external filter 'nosuch13 --token=SEKRET13\?\n"
+         "nosuch13 )\?' failed 2\n"
+         "error: external filter 'nosuch13 --token=SEKRET13\?\n"
+         "nosuch13 )\?' failed\n"
+         "fatal: fclean-1219.txt: clean filter 'x' failed\n",
+         ""},
+    {"clean-1221", false, "clean lastscript-dot-s2 notfound bare exit=0", 2,
+         "nosuch13 --token=SEKRET13\n"
+         "./check13.sh: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\n"
+         "./check13.sh: line 1: nosuch13: command not found\n",
+         ""},
+    {"clean-1222", false, "clean lastscript-dot-s3 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "./check13.sh --y: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "./check13.sh --y: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "./check13.sh --y: line 2: nosuch13: command not found\n",
+         ""},
+    {"clean-1223", false, "clean lastscript-folder-s1 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "C:/W/home/bin/check13.sh: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "C:/W/home/bin/check13.sh: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "C:/W/home/bin/check13.sh: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "C:/W/home/bin/check13.sh: line 2: nosuch13: command not found\n",
+         ""},
+    {"clean-1225", false, "clean lastscript-folder-s3 notfound bare exit=0", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "C:/W/home/bin/check13.sh --y: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "C:/W/home/bin/check13.sh --y: line 2: nosuch13: command not found\n",
+         ""},
+    {"clean-1226", false, "clean lastscript-bare-s1 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "check13.sh: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "check13.sh: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "check13.sh: line 2: nosuch13: command not found\n",
+         ""},
+    {"clean-1228", false, "clean lastscript-bare-s3 notfound bare exit=0", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "check13.sh --y: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "check13.sh --y: line 2: nosuch13: command not found\n",
+         ""},
     {"helper-0001", false, "helper one notfound bare exit=128", 1,
          "nosuch13 --token=SEKRET13 get: line 1: nosuch13: command not found\n"
          "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
@@ -22697,7 +24374,7 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "--token=SEKRET13 ) get: -c: line 2: `--token=SEKRET13 ) get'\n"
          "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
          ""},
-    {"helper-0442", false, "helper func notfound bare exit=128", 1,
+    {"helper-0442", false, "helper func notfound bare exit=128", 3,
          "environment: line 2: nosuch13: command not found\n"
          "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
          ""},
@@ -28332,6 +30009,984 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "nosuch13 --x ) get: -c: line 5: `nosuch13 --x ) get'\n"
          "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
          ""},
+    {"helper-1143", false, "helper indirect-command-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || exit 1\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1144", false, "helper indirect-command-exit-s2 notfound bare exit=128", 1,
+         "command nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1145", false, "helper indirect-command-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1146", false, "helper indirect-command-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1147", false, "helper indirect-command-none-s2 notfound bare exit=128", 1,
+         "command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "warning: invalid credential line: ok13\n"
+         "command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1148", false, "helper indirect-command-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x get: line 5: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1149", false, "helper indirect-command-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1150", false, "helper indirect-command-true-s2 notfound bare exit=128", 1,
+         "command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "warning: invalid credential line: ok13\n"
+         "command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1151", false, "helper indirect-command-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x get: line 5: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1152", false, "helper indirect-default-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1153", false, "helper indirect-default-exit-s2 notfound bare exit=128", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1154", false, "helper indirect-default-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1155", false, "helper indirect-default-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1156", false, "helper indirect-default-none-s2 notfound bare exit=128", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "warning: invalid credential line: ok13\n"
+         "\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1157", false, "helper indirect-default-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x get: line 5: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1158", false, "helper indirect-default-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1159", false, "helper indirect-default-true-s2 notfound bare exit=128", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "warning: invalid credential line: ok13\n"
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1160", false, "helper indirect-default-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x get: line 5: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1161", false, "helper indirect-var-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1162", false, "helper indirect-var-exit-s2 notfound bare exit=128", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1163", false, "helper indirect-var-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1164", false, "helper indirect-var-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1165", false, "helper indirect-var-none-s2 notfound bare exit=128", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "warning: invalid credential line: ok13\n"
+         "P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1166", false, "helper indirect-var-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x get: line 5: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1167", false, "helper indirect-var-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1168", false, "helper indirect-var-true-s2 notfound bare exit=128", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "warning: invalid credential line: ok13\n"
+         "P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1169", false, "helper indirect-var-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x get: line 5: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1170", false, "helper indirect-eval-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || exit 1\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1171", false, "helper indirect-eval-exit-s2 notfound bare exit=128", 1,
+         "eval nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1172", false, "helper indirect-eval-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1173", false, "helper indirect-eval-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1174", false, "helper indirect-eval-none-s2 notfound bare exit=128", 1,
+         "eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "warning: invalid credential line: ok13\n"
+         "eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1175", false, "helper indirect-eval-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x get: line 5: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1176", false, "helper indirect-eval-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1177", false, "helper indirect-eval-true-s2 notfound bare exit=128", 1,
+         "eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "warning: invalid credential line: ok13\n"
+         "eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1178", false, "helper indirect-eval-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x get: line 5: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1180", false, "helper indirect-func-exit-s2 notfound bare exit=128", 1,
+         "environment: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1181", false, "helper indirect-func-exit-s3 notfound bare exit=128", 1,
+         "environment: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1182", false, "helper indirect-func-none-s1 notfound bare exit=128", 1,
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1183", false, "helper indirect-func-none-s2 notfound bare exit=128", 1,
+         "environment: line 1: nosuch13: command not found\n"
+         "warning: invalid credential line: ok13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1184", false, "helper indirect-func-none-s3 notfound bare exit=128", 1,
+         "environment: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         ": after\n"
+         "nosuch13 --x get: line 5: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1185", false, "helper indirect-func-true-s1 notfound bare exit=128", 1,
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         "nosuch13 --x get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1186", false, "helper indirect-func-true-s2 notfound bare exit=128", 1,
+         "environment: line 1: nosuch13: command not found\n"
+         "warning: invalid credential line: ok13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1187", false, "helper indirect-func-true-s3 notfound bare exit=128", 1,
+         "environment: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x get: line 5: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1188", false, "helper crlf-one notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1189", false, "helper crlf-one synlast bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 )\r get: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13 )\r get: -c: line 1: `nosuch13 --token=SEKRET13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1190", false, "helper crlf-two1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1191", false, "helper crlf-two1 synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r get: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1192", false, "helper crlf-two2 notfound bare exit=128", 1,
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13\r get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1193", false, "helper crlf-two2 synlast bare exit=128", 1,
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13 )\r get: -c: line 2: syntax error near unexpected token `)'\n"
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13 )\r get: -c: line 2: `nosuch13 --token=SEKRET13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1194", false, "helper crlf-three1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x\r get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1195", false, "helper crlf-three1 synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x )\r get: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x )\r get: -c: line 3: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1196", false, "helper crlf-three2 notfound bare exit=128", 1,
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1197", false, "helper crlf-three2 synlast bare exit=128", 1,
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r get: -c: line 3: syntax error near unexpected token `)'\n"
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r get: -c: line 3: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1198", false, "helper crlf-three3 notfound bare exit=128", 1,
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13\r get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1199", false, "helper crlf-three3 synlast bare exit=128", 1,
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13 )\r get: -c: line 3: syntax error near unexpected token `)'\n"
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13 )\r get: -c: line 3: `nosuch13 --token=SEKRET13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1200", false, "helper crlf-quoted notfound bare exit=128", 1,
+         "nosuch13 --token='SEKRET13'\r get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1201", false, "helper crlf-quoted synlast bare exit=128", 1,
+         "nosuch13 --token='SEKRET13' )\r get: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 --token='SEKRET13' )\r get: -c: line 1: `nosuch13 --token='SEKRET13' ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1202", false, "helper crlf-innerq notfound bare exit=128", 1,
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x\r get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1203", false, "helper crlf-innerq synlast bare exit=128", 1,
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x )\r get: -c: line 2: syntax error near unexpected token `)'\n"
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x )\r get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1204", false, "helper crlf-cont notfound bare exit=128", 1,
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13\r get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1205", false, "helper crlf-cont synlast bare exit=128", 1,
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13 )\r get: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13 )\r get: -c: line 2: `--token=SEKRET13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1207", false, "helper crlf-func synlast bare exit=128", 1,
+         "f() {\r\n"
+         "  nosuch13 --token=SEKRET13\r\n"
+         "}; f )\r get: -c: line 3: syntax error near unexpected token `)'\n"
+         "f() {\r\n"
+         "  nosuch13 --token=SEKRET13\r\n"
+         "}; f )\r get: -c: line 3: `}; f ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1208", false, "helper crlf-parens1 notfound bare exit=128", 1,
+         "(nosuch13 --token=SEKRET13)\r get: -c: line 1: syntax error near unexpected token `get'\n"
+         "(nosuch13 --token=SEKRET13)\r get: -c: line 1: `(nosuch13 --token=SEKRET13) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1209", false, "helper crlf-parens1 synlast bare exit=128", 1,
+         "(nosuch13 --token=SEKRET13) )\r get: -c: line 1: syntax error near unexpected token `)'\n"
+         "(nosuch13 --token=SEKRET13) )\r get: -c: line 1: `(nosuch13 --token=SEKRET13) ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1210", false, "helper crlf-parens2 notfound bare exit=128", 1,
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x)\r get: -c: line 2: syntax error near unexpected token `get'\n"
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x)\r get: -c: line 2: `nosuch13 --x) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1211", false, "helper crlf-parens2 synlast bare exit=128", 1,
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x) )\r get: -c: line 2: syntax error near unexpected token `)'\n"
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x) )\r get: -c: line 2: `nosuch13 --x) ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1212", false, "helper crlf-rep2 notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x\r get: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x\r get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1213", false, "helper crlf-rep2 synlast bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r get: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r get: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r get: -c: line 2: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1214", false, "helper crlf-rep3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x\r get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x\r get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1215", false, "helper crlf-rep3 synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r get: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r get: -c: line 3: `nosuch13 --x ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1216", false, "helper crlf-crword notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13\r get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1217", false, "helper crlf-crword synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 )\r get: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 )\r get: -c: line 2: `nosuch13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1218", false, "helper crlf-crword1 notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13\r get: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13\r get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1219", false, "helper crlf-crword1 synlast bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r get: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r get: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r get: -c: line 2: `nosuch13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1220", false, "helper lastscript-dot-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "./check13.sh get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1221", false, "helper lastscript-dot-s2 notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\n"
+         "./check13.sh get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1222", false, "helper lastscript-dot-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "./check13.sh --y get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1223", false, "helper lastscript-folder-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "C:/W/home/bin/check13.sh get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1224", false, "helper lastscript-folder-s2 notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\n"
+         "C:/W/home/bin/check13.sh get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1225", false, "helper lastscript-folder-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "C:/W/home/bin/check13.sh --y get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1226", false, "helper lastscript-bare-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "check13.sh get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1227", false, "helper lastscript-bare-s2 notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\n"
+         "check13.sh get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"helper-1228", false, "helper lastscript-bare-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "check13.sh --y get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0001", false, "multi helpers-same notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0002", false, "multi aliashelper-same notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0003", false, "multi aliasssh-same notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"multi-0004", false, "multi helpers-same synlast bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 ) get: -c: line 2: `nosuch13 ) get'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 ) get: -c: line 2: `nosuch13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0005", false, "multi aliashelper-same synlast bare exit=2", 3,
+         "export TOK=SEKRET13\n"
+         "nosuch13 )\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 )\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: -c: line 2: `nosuch13 )'\n",
+         ""},
+    {"multi-0006", false, "multi aliasssh-same synlast bare exit=2", 3,
+         "export TOK=SEKRET13\n"
+         "nosuch13 )\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 )\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: -c: line 2: `nosuch13 )'\n",
+         ""},
+    {"multi-0007", false, "multi helpers-sharelast notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "export U13=x\n"
+         "nosuch13 get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0008", false, "multi aliashelper-sharelast notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: line 3: nosuch13: command not found\n"
+         "export U13=x\n"
+         "nosuch13 get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0009", false, "multi aliasssh-sharelast notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: line 3: nosuch13: command not found\n"
+         "export U13=x\n"
+         "nosuch13: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"multi-0010", false, "multi helpers-sharelast synlast bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13 ) get: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13 ) get: -c: line 3: `nosuch13 ) get'\n"
+         "export U13=x\n"
+         "nosuch13 ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "export U13=x\n"
+         "nosuch13 ) get: -c: line 2: `nosuch13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0011", false, "multi aliashelper-sharelast synlast bare exit=2", 1,
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13 )\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13 )\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: -c: line 3: `nosuch13 )'\n",
+         ""},
+    {"multi-0012", false, "multi aliasssh-sharelast synlast bare exit=2", 1,
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13 )\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13 )\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: -c: line 3: `nosuch13 )'\n",
+         ""},
+    {"multi-0013", false, "multi helpers-suffixfirst notfound bare exit=128", 1,
+         "export U13=x\n"
+         "nosuch13 get: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0014", false, "multi aliashelper-suffixfirst notfound bare exit=128", 1,
+         "export U13=x\n"
+         "nosuch13\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13 get: line 3: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0015", false, "multi aliasssh-suffixfirst notfound bare exit=128", 1,
+         "export U13=x\n"
+         "nosuch13\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"multi-0016", false, "multi helpers-suffixfirst synlast bare exit=128", 1,
+         "export U13=x\n"
+         "nosuch13 ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "export U13=x\n"
+         "nosuch13 ) get: -c: line 2: `nosuch13 ) get'\n"
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13 ) get: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "export U13=x\n"
+         "nosuch13 ) get: -c: line 3: `nosuch13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0017", false, "multi aliashelper-suffixfirst synlast bare exit=2", 1,
+         "export U13=x\n"
+         "nosuch13 )\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: -c: line 2: syntax error near unexpected token `)'\n"
+         "export U13=x\n"
+         "nosuch13 )\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: -c: line 2: `nosuch13 )'\n",
+         ""},
+    {"multi-0018", false, "multi aliasssh-suffixfirst synlast bare exit=2", 1,
+         "export U13=x\n"
+         "nosuch13 )\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: -c: line 2: syntax error near unexpected token `)'\n"
+         "export U13=x\n"
+         "nosuch13 )\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: -c: line 2: `nosuch13 )'\n",
+         ""},
+    {"multi-0019", false, "multi helpers-lastonly notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 get: line 2: nosuch13: command not found\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0020", false, "multi aliashelper-lastonly notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: line 2: nosuch13: command not found\n"
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0021", false, "multi aliasssh-lastonly notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: line 2: nosuch13: command not found\n"
+         "error: cannot spawn nosuch13: No such file or directory\n"
+         "fatal: unable to fork\n",
+         ""},
+    {"multi-0022", false, "multi helpers-lastonly synlast bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 ) get: -c: line 2: `nosuch13 ) get'\n"
+         "nosuch13 ) get: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 ) get: -c: line 1: `nosuch13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0025", false, "multi helpers-lastarg notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 get: line 2: nosuch13: command not found\n"
+         "nosuch13 --verbose get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0026", false, "multi aliashelper-lastarg notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: line 2: nosuch13: command not found\n"
+         "nosuch13 --verbose get: line 1: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0027", false, "multi aliasssh-lastarg notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: line 2: nosuch13: command not found\n"
+         "nosuch13 --verbose: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"multi-0028", false, "multi helpers-lastarg synlast bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 ) get: -c: line 2: `nosuch13 ) get'\n"
+         "nosuch13 --verbose ) get: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 --verbose ) get: -c: line 1: `nosuch13 --verbose ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0031", false, "multi helpers-different notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x get: line 2: nosuch13: command not found\n"
+         "other13 --y get: line 1: other13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0032", false, "multi aliashelper-different notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: line 2: nosuch13: command not found\n"
+         "other13 --y get: line 1: other13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0033", false, "multi aliasssh-different notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: line 2: nosuch13: command not found\n"
+         "other13 --y: line 1: other13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"multi-0034", false, "multi helpers-different synlast bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x ) get: -c: line 2: `nosuch13 --x ) get'\n"
+         "other13 --y ) get: -c: line 1: syntax error near unexpected token `)'\n"
+         "other13 --y ) get: -c: line 1: `other13 --y ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0035", false, "multi aliashelper-different synlast bare exit=2", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x )\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x )\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"multi-0036", false, "multi aliasssh-different synlast bare exit=2", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x )\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x )\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: -c: line 2: `nosuch13 --x )'\n",
+         ""},
+    {"multi-0037", false, "multi helpers-secondsecret notfound bare exit=128", 1,
+         "nosuch13 get: line 1: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0038", false, "multi aliashelper-secondsecret notfound bare exit=128", 1,
+         "nosuch13\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: line 1: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 get: line 2: nosuch13: command not found\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0039", false, "multi aliasssh-secondsecret notfound bare exit=128", 1,
+         "nosuch13\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: line 1: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"multi-0040", false, "multi helpers-secondsecret synlast bare exit=128", 1,
+         "nosuch13 ) get: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 ) get: -c: line 1: `nosuch13 ) get'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 ) get: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 ) get: -c: line 2: `nosuch13 ) get'\n"
+         "fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled\n",
+         ""},
+    {"multi-0041", false, "multi aliashelper-secondsecret synlast bare exit=2", 1,
+         "nosuch13 )\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 )\n"
+         "printf 'protocol=https\\nhost=127.0.0.1\\n\\n' | git credential fill >/dev/null: -c: line 1: `nosuch13 )'\n",
+         ""},
+    {"multi-0042", false, "multi aliasssh-secondsecret synlast bare exit=2", 1,
+         "nosuch13 )\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 )\n"
+         "git ls-remote ssh://git@127.0.0.1:9/x.git >/dev/null: -c: line 1: `nosuch13 )'\n",
+         ""},
     {"readable-hook-1-notfound-mixed", true, "hook under my repo (notfound, mixed path)", 1,
          "src/a.c:3: error: missing semicolon\n"
          "1 problem (1 error, 0 warnings)\n"
@@ -29063,6 +31718,24 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "1 problem (1 error, 0 warnings)\n"
          "bash: line 1: /nonexistent13/lint.cfg: No such file or directory\n",
          "bash: line "},
+    {"readable-r15hook-1", true, "hook runs bash lint13.sh", 4,
+         "src/a.c:3: error: missing semicolon\n"
+         "1 problem (1 error, 0 warnings)\n"
+         "lint13.sh: line 4: nosuchlint13: command not found\n",
+         "*"},
+    {"readable-r15hook-3", true, "hook runs bash ./lint13.sh", 4,
+         "src/a.c:3: error: missing semicolon\n"
+         "1 problem (1 error, 0 warnings)\n"
+         "./lint13.sh: line 4: nosuchlint13: command not found\n",
+         ""},
+    {"readable-r15hook-5", true, "hook runs bash lint13b.sh", 2,
+         "src/a.c:3: error: missing semicolon\n"
+         "lint13b.sh: line 3: /nonexistent13/lint.cfg: No such file or directory\n",
+         "*"},
+    {"readable-r15hook-6", true, "hook runs bash ./lint13b.sh", 2,
+         "src/a.c:3: error: missing semicolon\n"
+         "./lint13b.sh: line 3: /nonexistent13/lint.cfg: No such file or directory\n",
+         ""},
     {"readable-git-notrepo", true, "not a repository", 1,
          "fatal: not a git repository (or any of the parent directories): .git\n",
          ""},
@@ -32415,7 +35088,7 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "Please make sure you have the correct access rights\n"
          "and the repository exists.\n",
          ""},
-    {"sshcmd-0442", false, "sshcmd func notfound bare exit=128", 2,
+    {"sshcmd-0442", false, "sshcmd func notfound bare exit=128", 6,
          "environment: line 2: nosuch13: command not found\n"
          "fatal: Could not read from remote repository.\n"
          "\n"
@@ -40003,6 +42676,870 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "Please make sure you have the correct access rights\n"
          "and the repository exists.\n",
          ""},
+    {"sshcmd-1143", false, "sshcmd indirect-command-exit-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1144", false, "sshcmd indirect-command-exit-s2 notfound bare exit=128", 2,
+         "command nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1145", false, "sshcmd indirect-command-exit-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1146", false, "sshcmd indirect-command-none-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1147", false, "sshcmd indirect-command-none-s2 notfound bare exit=128", 2,
+         "command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: protocol error: bad line length character: ok13\n"
+         "command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"sshcmd-1148", false, "sshcmd indirect-command-none-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1149", false, "sshcmd indirect-command-true-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1150", false, "sshcmd indirect-command-true-s2 notfound bare exit=128", 2,
+         "command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: protocol error: bad line length character: ok13\n"
+         "command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"sshcmd-1151", false, "sshcmd indirect-command-true-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1152", false, "sshcmd indirect-default-exit-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1153", false, "sshcmd indirect-default-exit-s2 notfound bare exit=128", 2,
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1154", false, "sshcmd indirect-default-exit-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1155", false, "sshcmd indirect-default-none-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1156", false, "sshcmd indirect-default-none-s2 notfound bare exit=128", 2,
+         "\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: protocol error: bad line length character: ok13\n"
+         "\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"sshcmd-1157", false, "sshcmd indirect-default-none-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1158", false, "sshcmd indirect-default-true-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1159", false, "sshcmd indirect-default-true-s2 notfound bare exit=128", 2,
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: protocol error: bad line length character: ok13\n"
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"sshcmd-1160", false, "sshcmd indirect-default-true-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1161", false, "sshcmd indirect-var-exit-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1162", false, "sshcmd indirect-var-exit-s2 notfound bare exit=128", 2,
+         "P13=nosuch13; $P13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1163", false, "sshcmd indirect-var-exit-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1164", false, "sshcmd indirect-var-none-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1165", false, "sshcmd indirect-var-none-s2 notfound bare exit=128", 2,
+         "P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: protocol error: bad line length character: ok13\n"
+         "P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"sshcmd-1166", false, "sshcmd indirect-var-none-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1167", false, "sshcmd indirect-var-true-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1168", false, "sshcmd indirect-var-true-s2 notfound bare exit=128", 2,
+         "P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: protocol error: bad line length character: ok13\n"
+         "P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"sshcmd-1169", false, "sshcmd indirect-var-true-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1170", false, "sshcmd indirect-eval-exit-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1171", false, "sshcmd indirect-eval-exit-s2 notfound bare exit=128", 2,
+         "eval nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1172", false, "sshcmd indirect-eval-exit-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1173", false, "sshcmd indirect-eval-none-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1174", false, "sshcmd indirect-eval-none-s2 notfound bare exit=128", 2,
+         "eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: protocol error: bad line length character: ok13\n"
+         "eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"sshcmd-1175", false, "sshcmd indirect-eval-none-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1176", false, "sshcmd indirect-eval-true-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1177", false, "sshcmd indirect-eval-true-s2 notfound bare exit=128", 2,
+         "eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: protocol error: bad line length character: ok13\n"
+         "eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"sshcmd-1178", false, "sshcmd indirect-eval-true-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1180", false, "sshcmd indirect-func-exit-s2 notfound bare exit=128", 2,
+         "environment: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1181", false, "sshcmd indirect-func-exit-s3 notfound bare exit=128", 2,
+         "environment: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1182", false, "sshcmd indirect-func-none-s1 notfound bare exit=128", 2,
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1183", false, "sshcmd indirect-func-none-s2 notfound bare exit=128", 2,
+         "environment: line 1: nosuch13: command not found\n"
+         "fatal: protocol error: bad line length character: ok13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"sshcmd-1184", false, "sshcmd indirect-func-none-s3 notfound bare exit=128", 2,
+         "environment: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1185", false, "sshcmd indirect-func-true-s1 notfound bare exit=128", 2,
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1186", false, "sshcmd indirect-func-true-s2 notfound bare exit=128", 2,
+         "environment: line 1: nosuch13: command not found\n"
+         "fatal: protocol error: bad line length character: ok13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n",
+         ""},
+    {"sshcmd-1187", false, "sshcmd indirect-func-true-s3 notfound bare exit=128", 2,
+         "environment: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1188", false, "sshcmd crlf-one notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13\r: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1189", false, "sshcmd crlf-one synlast bare exit=128", 2,
+         "nosuch13 --token=SEKRET13 )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 1: `nosuch13 --token=SEKRET13 ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1190", false, "sshcmd crlf-two1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1191", false, "sshcmd crlf-two1 synlast bare exit=128", 2,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1192", false, "sshcmd crlf-two2 notfound bare exit=128", 2,
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13\r: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1193", false, "sshcmd crlf-two2 synlast bare exit=128", 2,
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 2: `nosuch13 --token=SEKRET13 ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1194", false, "sshcmd crlf-three1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1195", false, "sshcmd crlf-three1 synlast bare exit=128", 2,
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1196", false, "sshcmd crlf-three2 notfound bare exit=128", 2,
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1197", false, "sshcmd crlf-three2 synlast bare exit=128", 2,
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1198", false, "sshcmd crlf-three3 notfound bare exit=128", 2,
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13\r: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1199", false, "sshcmd crlf-three3 synlast bare exit=128", 2,
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 3: `nosuch13 --token=SEKRET13 ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1200", false, "sshcmd crlf-quoted notfound bare exit=128", 2,
+         "nosuch13 --token='SEKRET13'\r: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1201", false, "sshcmd crlf-quoted synlast bare exit=128", 2,
+         "nosuch13 --token='SEKRET13' )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 --token='SEKRET13' )\r: -c: line 1: `nosuch13 --token='SEKRET13' ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1202", false, "sshcmd crlf-innerq notfound bare exit=128", 2,
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1203", false, "sshcmd crlf-innerq synlast bare exit=128", 2,
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1204", false, "sshcmd crlf-cont notfound bare exit=128", 2,
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13\r: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1205", false, "sshcmd crlf-cont synlast bare exit=128", 2,
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13 )\r: -c: line 2: `--token=SEKRET13 ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1207", false, "sshcmd crlf-func synlast bare exit=128", 2,
+         "f() {\r\n"
+         "  nosuch13 --token=SEKRET13\r\n"
+         "}; f )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "f() {\r\n"
+         "  nosuch13 --token=SEKRET13\r\n"
+         "}; f )\r: -c: line 3: `}; f ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1208", false, "sshcmd crlf-parens1 notfound bare exit=128", 2,
+         "(nosuch13 --token=SEKRET13)\r: -c: line 1: syntax error near unexpected token `\"$@\"'\n"
+         "(nosuch13 --token=SEKRET13)\r: -c: line 1: `(nosuch13 --token=SEKRET13) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1209", false, "sshcmd crlf-parens1 synlast bare exit=128", 2,
+         "(nosuch13 --token=SEKRET13) )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "(nosuch13 --token=SEKRET13) )\r: -c: line 1: `(nosuch13 --token=SEKRET13) ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1210", false, "sshcmd crlf-parens2 notfound bare exit=128", 2,
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x)\r: -c: line 2: syntax error near unexpected token `\"$@\"'\n"
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x)\r: -c: line 2: `nosuch13 --x) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1211", false, "sshcmd crlf-parens2 synlast bare exit=128", 2,
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x) )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x) )\r: -c: line 2: `nosuch13 --x) ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1212", false, "sshcmd crlf-rep2 notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1213", false, "sshcmd crlf-rep2 synlast bare exit=128", 2,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1214", false, "sshcmd crlf-rep3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1215", false, "sshcmd crlf-rep3 synlast bare exit=128", 2,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1216", false, "sshcmd crlf-crword notfound bare exit=128", 2,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13\r: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1217", false, "sshcmd crlf-crword synlast bare exit=128", 2,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: `nosuch13 ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1218", false, "sshcmd crlf-crword1 notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13\r: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1219", false, "sshcmd crlf-crword1 synlast bare exit=128", 2,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: `nosuch13 ) \"$@\"'\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1220", false, "sshcmd lastscript-dot-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "./check13.sh: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1221", false, "sshcmd lastscript-dot-s2 notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13\n"
+         "./check13.sh: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1222", false, "sshcmd lastscript-dot-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "./check13.sh --y: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1223", false, "sshcmd lastscript-folder-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "C:/W/home/bin/check13.sh: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1224", false, "sshcmd lastscript-folder-s2 notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13\n"
+         "C:/W/home/bin/check13.sh: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1225", false, "sshcmd lastscript-folder-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "C:/W/home/bin/check13.sh --y: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1226", false, "sshcmd lastscript-bare-s1 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "check13.sh: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1227", false, "sshcmd lastscript-bare-s2 notfound bare exit=128", 2,
+         "nosuch13 --token=SEKRET13\n"
+         "check13.sh: line 1: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
+    {"sshcmd-1228", false, "sshcmd lastscript-bare-s3 notfound bare exit=128", 2,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "check13.sh --y: line 2: nosuch13: command not found\n"
+         "fatal: Could not read from remote repository.\n"
+         "\n"
+         "Please make sure you have the correct access rights\n"
+         "and the repository exists.\n",
+         ""},
     {"textconv-0001", false, "textconv one notfound bare exit=128", 1,
          "nosuch13 --token=SEKRET13: line 1: nosuch13: command not found\n"
          "fatal: unable to read files to diff\n",
@@ -42181,7 +45718,7 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "--token=SEKRET13 ): -c: line 2: `--token=SEKRET13 ) \"$@\"'\n"
          "fatal: unable to read files to diff\n",
          ""},
-    {"textconv-0442", false, "textconv func notfound bare exit=128", 1,
+    {"textconv-0442", false, "textconv func notfound bare exit=128", 3,
          "environment: line 2: nosuch13: command not found\n"
          "fatal: unable to read files to diff\n",
          ""},
@@ -47816,7 +51353,642 @@ static const CGit458MatrixCase Git458Matrix[] = {
          "nosuch13 --x ): -c: line 5: `nosuch13 --x ) \"$@\"'\n"
          "fatal: unable to read files to diff\n",
          ""},
+    {"textconv-1143", false, "textconv indirect-command-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1144", false, "textconv indirect-command-exit-s2 notfound bare exit=128", 1,
+         "command nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1145", false, "textconv indirect-command-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1146", false, "textconv indirect-command-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1147", false, "textconv indirect-command-none-s2 notfound bare exit=128", 1,
+         "command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "command nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1148", false, "textconv indirect-command-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1149", false, "textconv indirect-command-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "command nosuch13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1150", false, "textconv indirect-command-true-s2 notfound bare exit=128", 1,
+         "command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "command nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1151", false, "textconv indirect-command-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "command nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1152", false, "textconv indirect-default-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1153", false, "textconv indirect-default-exit-s2 notfound bare exit=128", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1154", false, "textconv indirect-default-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1155", false, "textconv indirect-default-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1156", false, "textconv indirect-default-none-s2 notfound bare exit=128", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "\"${V13:-nosuch13}\" --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1157", false, "textconv indirect-default-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1158", false, "textconv indirect-default-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1159", false, "textconv indirect-default-true-s2 notfound bare exit=128", 1,
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "\"${V13:-nosuch13}\" --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1160", false, "textconv indirect-default-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "\"${V13:-nosuch13}\" --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1161", false, "textconv indirect-var-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1162", false, "textconv indirect-var-exit-s2 notfound bare exit=128", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1163", false, "textconv indirect-var-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1164", false, "textconv indirect-var-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1165", false, "textconv indirect-var-none-s2 notfound bare exit=128", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "P13=nosuch13; $P13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1166", false, "textconv indirect-var-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1167", false, "textconv indirect-var-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1168", false, "textconv indirect-var-true-s2 notfound bare exit=128", 1,
+         "P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "P13=nosuch13; $P13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1169", false, "textconv indirect-var-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "P13=nosuch13; $P13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1170", false, "textconv indirect-eval-exit-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || exit 1\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1171", false, "textconv indirect-eval-exit-s2 notfound bare exit=128", 1,
+         "eval nosuch13 --token=SEKRET13 || exit 1\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1172", false, "textconv indirect-eval-exit-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || exit 1\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1173", false, "textconv indirect-eval-none-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1174", false, "textconv indirect-eval-none-s2 notfound bare exit=128", 1,
+         "eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "eval nosuch13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1175", false, "textconv indirect-eval-none-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1176", false, "textconv indirect-eval-true-s1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "eval nosuch13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1177", false, "textconv indirect-eval-true-s2 notfound bare exit=128", 1,
+         "eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 1: nosuch13: command not found\n"
+         "eval nosuch13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1178", false, "textconv indirect-eval-true-s3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "eval nosuch13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1180", false, "textconv indirect-func-exit-s2 notfound bare exit=128", 1,
+         "environment: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1181", false, "textconv indirect-func-exit-s3 notfound bare exit=128", 1,
+         "environment: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1182", false, "textconv indirect-func-none-s1 notfound bare exit=128", 1,
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1183", false, "textconv indirect-func-none-s2 notfound bare exit=128", 1,
+         "environment: line 1: nosuch13: command not found\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1184", false, "textconv indirect-func-none-s3 notfound bare exit=128", 1,
+         "environment: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1185", false, "textconv indirect-func-true-s1 notfound bare exit=128", 1,
+         "environment: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         "nosuch13 --x: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1186", false, "textconv indirect-func-true-s2 notfound bare exit=128", 1,
+         "environment: line 1: nosuch13: command not found\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --token=SEKRET13 || true\n"
+         "echo ok13\n"
+         "nosuch13: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1187", false, "textconv indirect-func-true-s3 notfound bare exit=128", 1,
+         "environment: line 3: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         ": mid\n"
+         "g13() { nosuch13 \"$@\"; }; g13 --y || true\n"
+         ": after\n"
+         "nosuch13 --x: line 5: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1188", false, "textconv crlf-one notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1189", false, "textconv crlf-one synlast bare exit=128", 1,
+         "nosuch13 --token=SEKRET13 )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 1: `nosuch13 --token=SEKRET13 ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1190", false, "textconv crlf-two1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1191", false, "textconv crlf-two1 synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1192", false, "textconv crlf-two2 notfound bare exit=128", 1,
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13\r: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1193", false, "textconv crlf-two2 synlast bare exit=128", 1,
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         ": start\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 2: `nosuch13 --token=SEKRET13 ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1194", false, "textconv crlf-three1 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1195", false, "textconv crlf-three1 synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         ": mid\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1196", false, "textconv crlf-three2 notfound bare exit=128", 1,
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1197", false, "textconv crlf-three2 synlast bare exit=128", 1,
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         ": a\r\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1198", false, "textconv crlf-three3 notfound bare exit=128", 1,
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13\r: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1199", false, "textconv crlf-three3 synlast bare exit=128", 1,
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         ": a\r\n"
+         ": b\r\n"
+         "nosuch13 --token=SEKRET13 )\r: -c: line 3: `nosuch13 --token=SEKRET13 ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1200", false, "textconv crlf-quoted notfound bare exit=128", 1,
+         "nosuch13 --token='SEKRET13'\r: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1201", false, "textconv crlf-quoted synlast bare exit=128", 1,
+         "nosuch13 --token='SEKRET13' )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "nosuch13 --token='SEKRET13' )\r: -c: line 1: `nosuch13 --token='SEKRET13' ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1202", false, "textconv crlf-innerq notfound bare exit=128", 1,
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1203", false, "textconv crlf-innerq synlast bare exit=128", 1,
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "printf '%s' 'SEKRET13' >/dev/null\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1204", false, "textconv crlf-cont notfound bare exit=128", 1,
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13\r: line 1: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1205", false, "textconv crlf-cont synlast bare exit=128", 1,
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --user bob \\\r\n"
+         "--token=SEKRET13 )\r: -c: line 2: `--token=SEKRET13 ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1207", false, "textconv crlf-func synlast bare exit=128", 1,
+         "f() {\r\n"
+         "  nosuch13 --token=SEKRET13\r\n"
+         "}; f )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "f() {\r\n"
+         "  nosuch13 --token=SEKRET13\r\n"
+         "}; f )\r: -c: line 3: `}; f ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1208", false, "textconv crlf-parens1 notfound bare exit=128", 1,
+         "(nosuch13 --token=SEKRET13)\r: -c: line 1: syntax error near unexpected token `\"$@\"'\n"
+         "(nosuch13 --token=SEKRET13)\r: -c: line 1: `(nosuch13 --token=SEKRET13) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1209", false, "textconv crlf-parens1 synlast bare exit=128", 1,
+         "(nosuch13 --token=SEKRET13) )\r: -c: line 1: syntax error near unexpected token `)'\n"
+         "(nosuch13 --token=SEKRET13) )\r: -c: line 1: `(nosuch13 --token=SEKRET13) ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1210", false, "textconv crlf-parens2 notfound bare exit=128", 1,
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x)\r: -c: line 2: syntax error near unexpected token `\"$@\"'\n"
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x)\r: -c: line 2: `nosuch13 --x) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1211", false, "textconv crlf-parens2 synlast bare exit=128", 1,
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x) )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "(export TOK=SEKRET13\r\n"
+         "nosuch13 --x) )\r: -c: line 2: `nosuch13 --x) ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1212", false, "textconv crlf-rep2 notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1213", false, "textconv crlf-rep2 synlast bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 --x )\r: -c: line 2: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1214", false, "textconv crlf-rep3 notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x\r: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x\r: line 3: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1215", false, "textconv crlf-rep3 synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: -c: line 3: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 --x\r\n"
+         "nosuch13 --x )\r: -c: line 3: `nosuch13 --x ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1216", false, "textconv crlf-crword notfound bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13\r: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1217", false, "textconv crlf-crword synlast bare exit=128", 1,
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "export TOK=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: `nosuch13 ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1218", false, "textconv crlf-crword1 notfound bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13\r: line 2: nosuch13: command not found\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1219", false, "textconv crlf-crword1 synlast bare exit=128", 1,
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: syntax error near unexpected token `)'\n"
+         "nosuch13 --token=SEKRET13\r\n"
+         "nosuch13 )\r: -c: line 2: `nosuch13 ) \"$@\"'\n"
+         "fatal: unable to read files to diff\n",
+         ""},
+    {"textconv-1220", false, "textconv lastscript-dot-s1 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "./check13.sh: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "./check13.sh: line 2: nosuch13: command not found\n",
+         ""},
+    {"textconv-1222", false, "textconv lastscript-dot-s3 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "./check13.sh --y: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x || true\n"
+         "./check13.sh --y: line 2: nosuch13: command not found\n",
+         ""},
+    {"textconv-1223", false, "textconv lastscript-folder-s1 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "C:/W/home/bin/check13.sh: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "C:/W/home/bin/check13.sh: line 2: nosuch13: command not found\n",
+         ""},
+    {"textconv-1224", false, "textconv lastscript-folder-s2 notfound bare exit=0", 1,
+         "nosuch13 --token=SEKRET13\n"
+         "C:/W/home/bin/check13.sh: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\n"
+         "C:/W/home/bin/check13.sh: line 1: nosuch13: command not found\n",
+         ""},
+    {"textconv-1226", false, "textconv lastscript-bare-s1 notfound bare exit=0", 1,
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "check13.sh: line 2: nosuch13: command not found\n"
+         "export TOK=SEKRET13\n"
+         "nosuch13 --x\n"
+         "check13.sh: line 2: nosuch13: command not found\n",
+         ""},
+    {"textconv-1227", false, "textconv lastscript-bare-s2 notfound bare exit=0", 1,
+         "nosuch13 --token=SEKRET13\n"
+         "check13.sh: line 1: nosuch13: command not found\n"
+         "nosuch13 --token=SEKRET13\n"
+         "check13.sh: line 1: nosuch13: command not found\n",
+         ""},
 };
 
-static const int Git458MatrixMeasured = 7078; // measured cases (before identical texts were merged)
+static const int Git458MatrixMeasured = 7648; // measured cases (before identical texts were merged)
 // clang-format on

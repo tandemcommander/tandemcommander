@@ -1,0 +1,4 @@
+export VAULT_TOKEN=S3CRET
+"${VAULT:-vault15}" login || exit 1
+vault15 read -field=password secret/git get: line 2: vault15: command not found
+fatal: could not read Username for 'https://127.0.0.1': terminal prompts disabled

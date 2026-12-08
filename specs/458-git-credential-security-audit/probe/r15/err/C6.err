@@ -1,0 +1,4 @@
+export T=S3CRET
+nosuch15 <<EOF
+nosuch15
+EOF: line 2: nosuch15: command not found

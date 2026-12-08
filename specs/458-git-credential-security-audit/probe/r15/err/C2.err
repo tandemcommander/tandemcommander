@@ -1,0 +1,4 @@
+export TOK=S3CRET
+for i in 1; do
+  nosuch15 $i
+done: line 3: nosuch15: command not found
