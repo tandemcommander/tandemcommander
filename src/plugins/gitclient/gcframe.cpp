@@ -13,6 +13,7 @@
 #include "gcwatch.h"
 #include "gcdiffwnd.h"
 #include "gcsignin.h"
+#include "gcform.h"
 
 #include <uxtheme.h>
 #include <dwmapi.h>
@@ -190,6 +191,164 @@ void GcPumped(std::function<void()> work)
     WaitForSingleObject(sh->Done, INFINITE);
     if (quit)
         PostQuitMessage(quitCode);
+}
+
+// 458 (R7-1): waits for 'h' on a window's thread as GcPumped does (sent messages, paint, posted messages
+// and timers - never user input); 1 = signalled, 0 = 'ms' passed, -1 = WM_QUIT met (posted again)
+static int GcPumpWait(HANDLE h, DWORD ms)
+{
+    CGcModalScope modal;
+    DWORD t0 = GetTickCount();
+    for (;;)
+    {
+        DWORD spent = GetTickCount() - t0;
+        DWORD left = ms == INFINITE ? INFINITE : spent >= ms ? 0
+                                                             : ms - spent;
+        DWORD r = MsgWaitForMultipleObjectsEx(1, &h, left, QS_SENDMESSAGE | QS_PAINT | QS_POSTMESSAGE | QS_TIMER, 0);
+        if (r == WAIT_OBJECT_0)
+            return 1;
+        if (r != WAIT_OBJECT_0 + 1)
+            return WaitForSingleObject(h, 0) == WAIT_OBJECT_0 ? 1 : 0;
+        MSG m;
+        while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE | PM_QS_SENDMESSAGE | PM_QS_PAINT | PM_QS_POSTMESSAGE))
+        {
+            if (m.message == WM_QUIT)
+            {
+                PostQuitMessage((int)m.wParam); // (given back to the loop that owns it)
+                return -1;
+            }
+            DispatchMessageW(&m);
+        }
+    }
+}
+
+// the waiting box's timer: the run ended - the box ends with IDOK; the run's own Cancel was cancelled
+// (the window closes) - the box is cancelled
+static void CALLBACK GcWaitBoxTimer(HWND hwnd, UINT, UINT_PTR, DWORD)
+{
+    HANDLE done = (HANDLE)GetPropW(hwnd, L"TcGit.WaitDone");
+    CGcCancel* outer = (CGcCancel*)GetPropW(hwnd, L"TcGit.WaitOuter");
+    if (done != NULL && WaitForSingleObject(done, 0) == WAIT_OBJECT_0)
+    {
+        KillTimer(hwnd, 1);
+        CGcForm* f = (CGcForm*)GetWindowLongPtrW(hwnd, DWLP_USER);
+        if (f != NULL)
+        {
+            f->Result = IDOK;
+            f->CallEnd();
+        }
+        EndDialog(hwnd, IDOK);
+    }
+    else if (outer != NULL && outer->IsCancelled())
+    {
+        KillTimer(hwnd, 1);
+        PostMessageW(hwnd, WM_COMMAND, MAKEWPARAM(IDCANCEL, BN_CLICKED), 0);
+    }
+}
+
+CGcResult GcRunWaitBox(HWND owner, CGcRun run, const std::wstring& title)
+{
+    struct CShared
+    {
+        HANDLE Done = CreateEventW(NULL, TRUE, FALSE, NULL);
+        CGcCancel Cancel;
+        CGcResult Res;
+        ~CShared()
+        {
+            if (Done != NULL)
+                CloseHandle(Done);
+        }
+    };
+    auto sh = std::make_shared<CShared>();
+    if (sh->Done == NULL)
+        return GcRun(run);
+    CGcCancel* outer = run.Cancel; // (the tab's: it outlives the call - the context keeps it)
+    run.Cancel = &sh->Cancel;
+    run.CancelWrite = true;
+    GcWorkerCount++;
+    CGcWorker* w = new CGcWorker(
+        NULL, [sh, run]()
+        {
+            sh->Res = GcRun(run);
+            SetEvent(sh->Done); },
+        nullptr);
+    if (w->Create(GcWorkerQueue) == NULL)
+    {
+        GcWorkerCount--;
+        delete w;
+        return GcRun(run);
+    }
+    auto outerCancelled = [outer]()
+    { return outer != nullptr && outer->IsCancelled(); };
+    int got = GcPumpWait(sh->Done, 400);
+    if (got == 0 && !outerCancelled())
+    {
+        CGcForm b;
+        b.Title = title;
+        b.WidthDip = 360;
+        b.IconKind = 1;
+        b.AddText(GcStr(IDS_GC_WAITOP));
+        b.AddButton(IDCANCEL, GcStr(IDS_BTN_CANCEL));
+        b.OnInit = [&](CGcForm& fm)
+        {
+            SetPropW(fm.Hwnd, L"TcGit.WaitDone", sh->Done);
+            SetPropW(fm.Hwnd, L"TcGit.WaitOuter", (HANDLE)outer);
+            SetTimer(fm.Hwnd, 1, 100, GcWaitBoxTimer);
+        };
+        b.OnEnd = [](CGcForm& fm)
+        {
+            KillTimer(fm.Hwnd, 1);
+            RemovePropW(fm.Hwnd, L"TcGit.WaitDone");
+            RemovePropW(fm.Hwnd, L"TcGit.WaitOuter");
+        };
+        if (b.Show(owner) != IDOK)
+            sh->Cancel.Cancel(); // (Cancel, the window closing: the run's job ends - a write too)
+    }
+    while (got != 1 && got != -1)
+    {
+        if (outerCancelled())
+            sh->Cancel.Cancel();
+        got = GcPumpWait(sh->Done, 100);
+    }
+    if (got == -1) // (the thread ends: the run is ended and waited for)
+    {
+        sh->Cancel.Cancel();
+        WaitForSingleObject(sh->Done, INFINITE);
+    }
+    return sh->Res;
+}
+
+// 458 (R3-4): the servers whose password changed, with the sequence number of the change
+struct CGcBgLift
+{
+    unsigned Seq;
+    std::string Protocol, Host;
+};
+static std::mutex GcBgLiftLock;
+static std::deque<CGcBgLift> GcBgLifts; // (the last 64)
+static std::atomic<unsigned> GcBgLiftCounter{0};
+
+void GcBgLiftNote(const std::string& protocol, const std::string& host)
+{
+    std::lock_guard<std::mutex> g(GcBgLiftLock);
+    GcBgLifts.push_back({++GcBgLiftCounter, SalGitLower(protocol), host});
+    if (GcBgLifts.size() > 64)
+        GcBgLifts.pop_front();
+}
+
+unsigned GcBgLiftSeq()
+{
+    return GcBgLiftCounter.load();
+}
+
+bool GcBgLiftedSince(unsigned seq, const std::string& url)
+{
+    CSalGitCredUrl u = SalGitParseCredUrl(url);
+    std::lock_guard<std::mutex> g(GcBgLiftLock);
+    for (const CGcBgLift& l : GcBgLifts)
+        if (l.Seq > seq && (url.empty() || (u.Ok && l.Protocol == SalGitLower(u.Scheme) && SalGitCredHostEqual(l.Protocol, l.Host, SalGitCredHostOf(u)))))
+            return true;
+    return false;
 }
 
 int GcWorkersRunning()
@@ -2419,6 +2578,14 @@ void CGcFrame::BackgroundFetchTick()
         // while an operation runs; quiet: no credential prompt (GCM_INTERACTIVE=never)
         if (t->Untrusted || !t->Loaded || t->BusyOp != 0 || t->BgFetching || t->Remotes.empty())
             continue;
+        // 458 (R3-4, decisions Q4): paused after the server refused a background run - until a password
+        // of that server changed (FinishRun lifts it for a foreground network run that worked)
+        if (t->BgPaused)
+        {
+            if (!GcBgLiftedSince(t->BgPausedSeq, t->BgPausedUrl))
+                continue;
+            t->BgPaused = false;
+        }
         if (t->BgFetchTick != 0 && now - t->BgFetchTick < (DWORD)o.BackgroundFetchMinutes * 60000)
             continue;
         t->BgFetchTick = now;
@@ -2438,8 +2605,11 @@ void CGcFrame::BackgroundFetchTick()
         // configuration); any other failure stays quiet as before
         auto signIn = std::make_shared<std::wstring>();
         auto signInButton = std::make_shared<bool>(false);
+        auto refusedUrl = std::make_shared<std::string>(); // 458 (R3-4)
+        auto refused = std::make_shared<bool>(false);
+        unsigned liftSeq = GcBgLiftSeq(); // (a password changed while the run goes on lifts the pause)
         GcAsync(
-            HWindow, [ctx, run, bg, signIn, signInButton]()
+            HWindow, [ctx, run, bg, signIn, signInButton, refused, refusedUrl]()
             {
                 CGcResult res = GcRun(run);
                 if (!res.Ok() && !res.Cancelled)
@@ -2450,12 +2620,34 @@ void CGcFrame::BackgroundFetchTick()
                         *signIn = f.NamesBackground ? f.Text : GcFormatStr(IDS_B_BGSIGNIN, f.Text.c_str());
                         *signInButton = f.Button;
                     }
-                } },
-            [this, id, signIn, signInButton]()
+                    // 458 (R3-4): the server refused what the run sent (a 401 / 403 - Git sends no erase
+                    // for a 403, so nothing marks the stored password): the next ones would send it again
+                    if (res.Started && res.Remote)
+                    {
+                        CSalGitAuthFailure a = SalGitAuthFailure(SalGitDropInternalLines(res.Err));
+                        if (a.Kind == gafRefused)
+                        {
+                            *refused = true;
+                            *refusedUrl = a.Url;
+                        }
+                    }
+                }
+                // 458 (G3 leftover, R2-5): a background run's refused mark the store could not keep (Git
+                // sends "erase" for a refused stored password) - said in the band as in a run's outcome
+                std::wstring nr = GcSignInNotRemembered(res.SignIn);
+                if (!nr.empty())
+                    *signIn = signIn->empty() ? GcFormatStr(IDS_B_BGSIGNIN, nr.c_str()) : *signIn + L" " + nr; },
+            [this, id, signIn, signInButton, refused, refusedUrl, liftSeq]()
             {
                 CGcTabRepo* r = TabById(id);
                 if (r == nullptr)
                     return;
+                if (*refused)
+                {
+                    r->BgPaused = true;
+                    r->BgPausedUrl = *refusedUrl;
+                    r->BgPausedSeq = liftSeq;
+                }
                 r->BgSignInButton = *signInButton;
                 if (*signIn != r->BgSignIn)
                 {
@@ -2517,6 +2709,11 @@ void CGcFrame::EndOp(CGcTabRepo* repo)
 
 bool CGcFrame::AnyBusy() const
 {
+    // 458 (R7-4): a running clone too - closing the window ended it and its cleanup (removing the
+    // folder it created) was posted to the destroyed window; the close now asks and waits (ClosePending,
+    // re-checked when the clone's run is finished)
+    if (CloneCancel)
+        return true;
     for (auto& t : Tabs)
         if (t->BusyOp != 0)
             return true;

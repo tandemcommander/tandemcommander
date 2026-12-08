@@ -867,22 +867,36 @@ static CGcResult GcRunRaw(const CGcRun& run)
         errDone = true; });
     // cancel watcher
     HANDLE doneEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
-    std::atomic<bool> cancelled{false};
+    std::atomic<bool> cancelled{false}, timedOut{false};
     std::thread cancelThread([&]()
                              {
         HANDLE h[3];
         int n = 0;
         h[n++] = doneEvent;
         h[n++] = pi.hProcess;
-        if (run.Cancel != nullptr && run.Cancel->GetEvent() != NULL && run.Class != gccWrite)
+        if (run.Cancel != nullptr && run.Cancel->GetEvent() != NULL && (run.Class != gccWrite || run.CancelWrite))
             h[n++] = run.Cancel->GetEvent();
         bool stalled = false;
         DWORD w;
+        DWORD t0 = GetTickCount();
         for (;;)
         {
-            w = WaitForMultipleObjects(n, h, FALSE, run.Class == gccRead ? 1000 : INFINITE);
+            DWORD wait = run.Class == gccRead ? 1000 : INFINITE;
+            if (run.LimitMs != 0) // 458 (R7-1): a call that never waits for the user ends at its limit
+            {
+                DWORD spent = GetTickCount() - t0;
+                wait = (std::min)(wait, spent >= run.LimitMs ? 0 : run.LimitMs - spent);
+            }
+            w = WaitForMultipleObjects(n, h, FALSE, wait);
             if (w != WAIT_TIMEOUT)
                 break;
+            if (run.LimitMs != 0 && GetTickCount() - t0 >= run.LimitMs)
+            {
+                timedOut = true;
+                break;
+            }
+            if (run.Class != gccRead)
+                continue;
             bool quiet = GetTickCount() - lastOut.load() >= 30000;
             if (quiet != stalled)
             {
@@ -892,9 +906,10 @@ static CGcResult GcRunRaw(const CGcRun& run)
         }
         if (stalled)
             GcStalledReads--;
-        if (w == WAIT_OBJECT_0 + 2)
+        if (w == WAIT_OBJECT_0 + 2 || timedOut)
         {
-            cancelled = true;
+            if (!timedOut)
+                cancelled = true;
             if (job != NULL)
                 TerminateJobObject(job, 1);
             else
@@ -973,6 +988,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
     GetExitCodeProcess(pi.hProcess, &code);
     r.Exit = code;
     r.Cancelled = cancelled;
+    r.TimedOut = timedOut;
     r.Err = errAll;
     CloseHandle(pi.hProcess);
     CloseHandle(doneEvent);
@@ -984,7 +1000,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
     GcJobUnregister(jobReg);
     if (job != NULL)
     {
-        if (!cancelled)
+        if (!cancelled && !timedOut)
         {
             // 455 P5: Git ended by itself - a program it started on purpose to outlive it (a
             // hook's detached process, Git's own maintenance) is not killed with the job handle;
@@ -1004,7 +1020,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
         e.Command = GcCommandText(run);
         e.Exit = r.Exit;
         e.Ms = r.Ms;
-        e.Cancelled = r.Cancelled;
+        e.Cancelled = r.Cancelled || r.TimedOut;
         // the log keeps the start of what Git printed (500 entries per tab stay small); 457: never
         // a credential run's output, never the lines of the plug-in's internal programs
         if (run.Secret)
@@ -1034,9 +1050,12 @@ static CGcResult GcRunRaw(const CGcRun& run)
 // (specs/458-git-credential-security-audit/probe/g4). 'flags': 1 a background run, 2 an untrusted
 // repository, 4 a Git window that cancels every question at once (as its dialog's Cancel), 8 no process
 // can be put in its job, 16 no job can be made, 32 count the session token's UTF-16 copies in memory when
-// the run ends (R1-4); 'args',
+// the run ends (R1-4), 64 (458 G5, R8-1) the run is a clone: afterwards the Git window's cleanup of a
+// clone that did not finish (GcCloneRemoveLeft) runs for its target, the last argument; 'args',
 // 'neutralize': lists separated by '\n'. The report: the result, the questions, the command lines
 // and the Git / ssh variables of every Git process started, Git's error output.
+
+bool GcCloneRemoveLeft(const CGcResult& res, bool created, const std::wstring& target); // gcdialogs.cpp
 
 static std::string GcTestQuestions; // (GcTestLock)
 
@@ -1119,9 +1138,20 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     GcTestDump = &dump;
     ReleaseSRWLockExclusive(&GcTestLock);
     GcTestRawRuns = 0;
+    std::wstring cloneTarget = (flags & 64) != 0 && !run.Args.empty() ? run.Args.back() : std::wstring();
+    bool cloneCreated = !cloneTarget.empty() && GetFileAttributesW(cloneTarget.c_str()) == INVALID_FILE_ATTRIBUTES;
     DWORD t0 = GetTickCount();
     CGcResult r = GcRun(run);
     DWORD ms = GetTickCount() - t0;
+    std::string cloneReport;
+    if (!cloneTarget.empty())
+    {
+        bool existed = GetFileAttributesW(cloneTarget.c_str()) != INVALID_FILE_ATTRIBUTES;
+        bool removed = GcCloneRemoveLeft(r, cloneCreated, cloneTarget);
+        cloneReport = " clone.created=" + std::to_string((int)cloneCreated) + " clone.folder-after-run=" + std::to_string((int)existed) +
+                      " clone.removed=" + std::to_string((int)removed) + " clone.folder-left=" +
+                      std::to_string((int)(GetFileAttributesW(cloneTarget.c_str()) != INVALID_FILE_ATTRIBUTES));
+    }
     if (owner != NULL)
         PostMessageW(owner, WM_CLOSE, 0, 0);
     if (ownerThread.joinable())
@@ -1136,7 +1166,7 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
                       " ms=" + std::to_string(ms) + " gitprocesses=" + std::to_string(GcTestRawRuns.load()) +
                       " signin.asked=" + std::to_string((int)r.SignIn.Asked) + " signin.cancelled=" +
                       std::to_string((int)r.SignIn.Cancelled) + " signin.background=" + std::to_string((int)r.SignIn.Background) +
-                      " signin.untrusted=" + std::to_string((int)r.SignIn.Untrusted) +
+                      " signin.untrusted=" + std::to_string((int)r.SignIn.Untrusted) + cloneReport +
                       ((flags & 32) != 0 ? " token-utf16-copies=" + std::to_string(GcTestTokenCopies.load()) + *GcTestTokenWhere : std::string()) + "\n" +
                       GcTestQuestions + dump +
                       "stderr:\n" + r.Err;

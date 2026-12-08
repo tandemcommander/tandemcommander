@@ -72,6 +72,19 @@ public:
     std::function<void(CGcForm& f, int field)> OnChange;
     // called once the controls exist, before the dialog shows (control styles a field kind lacks)
     std::function<void(CGcForm& f)> OnInit;
+    // 458 (R7-2): called once while the dialog still exists, right before it ends (EndDialog) or is
+    // destroyed otherwise - what OnInit changed outside the dialog is undone before the owner is active
+    std::function<void(CGcForm& f)> OnEnd;
+    void CallEnd()
+    {
+        if (!EndCalled && Hwnd != NULL)
+        {
+            EndCalled = true;
+            if (OnEnd)
+                OnEnd(*this);
+        }
+    }
+    bool EndCalled = false;
     HWND Hwnd = NULL; // while the dialog runs
 
     int Add(const CGcField& f)

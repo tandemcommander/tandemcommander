@@ -125,6 +125,13 @@ struct CGcRun
     CGcCancel* Cancel = nullptr;
     CGcCommandLog* Log = nullptr;
     size_t OutLimit = 256u * 1024 * 1024;
+    // 458 (R7-1): the time limit of a call that never waits for the user (a configuration read, the
+    // Sign In dialog's "credential fill"); at its end the job is ended and the result says TimedOut.
+    // 0 = none
+    DWORD LimitMs = 0;
+    // 458 (R7-1): Cancel ends this run although it is a write (the Sign In dialog's approve / reject:
+    // the user's Cancel while Git or its helper does not answer)
+    bool CancelWrite = false;
 };
 
 // 457: what a run's sign-in ended with (gccred.cpp)
@@ -149,6 +156,7 @@ struct CGcResult
     DWORD StartError = 0;
     DWORD Exit = (DWORD)-1;
     bool Cancelled = false;
+    bool TimedOut = false; // 458 (R7-1): ended at the run's LimitMs
     DWORD Ms = 0;
     std::string Out;
     std::string Err;

@@ -1656,7 +1656,9 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
                 int inner = (bottomOfOut - orc.top) / monoH * monoH; // whole lines
                 MoveWindow(out, orc.left, orc.top, orc.right - orc.left, inner, TRUE);
                 InvalidateRect(Hwnd, NULL, TRUE); // the frame around it
-                for (int id : {GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE})
+                // (458 R8-6: the Sign In button of 457 is one of the row - it stayed where it was)
+                for (int id : {GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE,
+                               GC_PW_BTN_SIGNIN})
                 {
                     HWND b = GetDlgItem(Hwnd, id);
                     RECT br;
@@ -2024,6 +2026,17 @@ void CGcFrame::FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult& 
     run->EndTick = GetTickCount64();
     if (run->NotRemembered.empty())
         run->NotRemembered = GcSignInNotRemembered(r.SignIn); // 458 (R2-5)
+    // 458 (R3-4): a network run of the tab that worked in the foreground lifts its paused background fetch
+    CGcRunSnap snap = r.Ok() && run->TabId != 0 ? run->Read() : CGcRunSnap();
+    if (r.Ok() && run->TabId != 0)
+        for (const CGcRunStep& s : snap.Steps)
+            if (s.Class == gccNetwork)
+            {
+                CGcTabRepo* t = TabById(run->TabId);
+                if (t != nullptr)
+                    t->BgPaused = false;
+                break;
+            }
     bool has = false;
     run->OutputLines(nullptr, &has);
     run->HasMessage = has;

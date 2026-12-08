@@ -446,6 +446,117 @@ Left for G5 / the run: the background fetch's band does not show `NotRemembered`
 never asks, and its refused mark is G5's R3-4 / Q4 territory); `PRIVACY.md` updated here for the
 store (G6 may reword).
 
+### G5 the Sign In dialog, the sign-in question, the Git window (T036-T047)
+
+Tests: the Debug-only seam `GcTest458SignIn` (`gcsignin.cpp`) driven by `probe/g5/si.exe` and
+`probe/g5/fixture.sh` (private `HOME`, no server, the real Credential Manager never run); R8-1 through
+G4's seam (`GcTest458Run`, new flag 64) as `probe/g4/fixture.sh t13` against the R5 logging SSH
+server. To make the dialog's Git calls testable they were first moved out of the dialog's lambdas into
+functions (`GcSiRequest`, `GcSiApprove`, `GcSiReject`, `GcSiReadRemotes`, `GcSiRemoteItem`,
+`GcSiGcmPlan`, `GcSiGcmApply`, `GcSiRun`; the clone's cleanup `GcCloneRemoveLeft`) with **no behaviour
+change**; that plug-in (HEAD `0e88d2f5` + refactor + seams) is "before", built and copied to scratch.
+Results: `probe/g5/results.log`. `build.cmd` BUILD SUCCEEDED; saltests **648,228 checks, 0 failed**
+(no pure rule added - G3: 648,228); `check_encoding.py --strict` TOTAL 0. Regression after: G4
+`fixture.sh` t1, t3, t5: 0 empty passwords, no `index.lock`.
+Command: `GC458_LIMITMS=3000 bash probe/g5/fixture.sh <plug-in folder> <work> d a a2 c wt remotes inline limit`;
+`SEAM=<g4 seam.exe> bash probe/g4/fixture.sh <plug-in folder> <work> t13`.
+
+- **R4-1** (fill / approve / reject without the path): `GcSiRequest` always sends the remote's path
+  (decoded once by G1's `SalGitParseCredUrl`); Git matches its configuration with the whole address
+  and drops the path itself unless `credential.useHttpPath` says otherwise. `GcSiHttpPath` stays only
+  for the Git Client's own record (Enter / Remove / Stored for in its store). Before (case d, a helper
+  of `[credential "https://example.com/org"]`, useHttpPath off): request `path=`, approve and reject
+  ran the helper **0** times (Enter stored nothing, Remove removed nothing, exit 0); after:
+  `path=org/repo.git`, the helper ran 1 / 1. (`fill` never runs a command helper - the dialog says
+  "not known" for it - so the d-fill row stays 0; its request carries the path too.)
+- **R4-3** (Use Git Credential Manager named too few helpers): the confirmation's "Git asks %s first"
+  now comes from `git config --includes --show-scope --show-origin -z --get-regexp ^credential\.`
+  (Git's reading order, included files where they are included, URL sections) and the place Git puts
+  the new line (measured with Git 2.51: `--replace-all` writes it where the last replaced line stood;
+  with none, at the end of the file's last `[credential]` section, else a new section at the end); a
+  URL section's helper is named with its pattern. Lines of included files and URL sections are never
+  removed. Before (case a: `[include] creds.inc` with a helper, a generic helper, a
+  `[credential "https://github.com"]` helper): 2 helpers still asked before GCM, the confirmation
+  named **none**; after: the replaced line keeps its place, 1 helper (the included one) is asked
+  before GCM and the confirmation names it.
+- **R4-8** (a failed change lost the helpers): `GcSiGcmApply` writes the target file first
+  (`git config --file <file> --replace-all credential.helper manager`) and removes the lines of the
+  level's other file only after that succeeded. Before (a2, Debug fault `GC458_FAILWRITE`: Git refuses
+  the write): the existing helper line was already gone (`helper-kept=0`); after: kept (1).
+- **R4-7** (the confirmation named another file): the file is Git's own answer - `git var
+  GIT_CONFIG_GLOBAL` (Git 2.42+; ~/.gitconfig if it exists, else the XDG file if it exists, else
+  ~/.gitconfig), for an older Git `GIT_CONFIG_GLOBAL`, else HOME, else HOMEDRIVE+HOMEPATH when that
+  folder exists, else USERPROFILE (Git for Windows' rule); "this repository only" names the common
+  folder's `config` (a linked worktree's own folder holds none). Before (c: HOME unset): named
+  `profile\.gitconfig`, Git wrote `homedrive\.gitconfig`; (wt: a linked worktree) named
+  `.git\worktrees\linked\config` while Git wrote `.git\config`; after: the named file is the one
+  written and read back (`git config --global --get credential.helper` = manager).
+- **R4-9** (remotes read raw): `GcSiReadRemotes` = `git remote` + `git remote get-url --all` and
+  `get-url --push --all` (local, no network): insteadOf / pushInsteadOf applied, a different push
+  address listed too. Before (`url.https://real.example/.insteadOf short:`, a pushurl): `origin
+  short:org/repo.git` only; after: `https://real.example/org/repo.git` and
+  `https://push.example/org/repo.git`.
+- **R6-7** (token as the user name shown): the Sign In dialog's and the Remotes dialog's lists show
+  addresses through `SalGitRedact` (whole user-info): before `https://ghp_g5TOKENg5@github.com/...`
+  (token-shown 1), after `https://***@github.com/...` (0). "Stored for" keeps the user name.
+- **R6-6** (inline helper shown and logged): `GcStorageName` gives a fixed text for a helper written
+  as `!...` (`IDS_SI_ST_INLINE`), also in Use Git Credential Manager's replaced lines and the "not
+  known" line; the helper reads (`config --get-regexp ^credential`, `--get-all credential.helper`,
+  the `--includes` read) are `Secret` - the command log shows the placeholder. Before: the name
+  `the program !f() { echo password=g5SECRETg5; }; f` and the log's output held the secret (2); after 0.
+- **R7-1** (Git calls froze the window): every Git call of the Sign In dialog goes through `GcSiRun`
+  -> `GcRunWaitBox` (gcframe.cpp): the run on a worker, the window's thread answering sent / posted
+  messages, paint and timers (as 455's `GcRunPumped`; no user input), after 0.4 s a box "Waiting for
+  the Git operation to finish..." (`IDS_GC_WAITOP`, reused) with Cancel; Cancel ends the run's job,
+  approve / reject too (`CGcRun::CancelWrite`), never automatically; the tab's cancel (the window
+  closing) ends it as well. Calls that never wait for the user (config reads, `git var`, `--version`,
+  `fill`) end after 30 s (`CGcRun::LimitMs`, `CGcResult::TimedOut`, the job ended) and the dialog says
+  so (`IDS_SI_E_NOANSWER`); Use Git Credential Manager changes nothing after a read that timed out. The
+  failure texts' config reads (workers) get the limit too. The Passwords page reads `--system` and
+  `--global` on two threads, each limited to 10 s; the page's thread (TC's main thread from TC's menu)
+  waits without dispatching anything (rules 143 / 421). Before (`limit`: a store helper whose file is
+  a pipe that never answers): fill returned after **75,188 ms** (when the pipe server gave up),
+  timedout 0; after: 3,047 ms with the Debug limit of 3 s, timedout 1. GUI rows `G5-R7-1a/b/c`.
+- **R7-2** (the question was not modal to the thread): `GcSiShow` disables every visible enabled
+  top-level window of the thread but the question (EnumThreadWindows) in its OnInit and enables those
+  that still exist in the new `CGcForm::OnEnd` - called right before `EndDialog` (or at a destruction
+  without it) so the owner gets the activation back. Sign-in question only; owner choice and the rule
+  143 deferral unchanged. GUI row `G5-R7-2`.
+- **R7-4** (closing during a clone): `AnyBusy()` counts a running clone (`CloneCancel`); the close
+  asks `IDS_Q_CLOSEBUSY` and waits (`ClosePending`); the clone's completion (after its cleanup)
+  re-checks `ClosePending`. GUI row `G5-R7-4`.
+- **R8-1** (a cancelled clone question left the folder): `GcCloneRemoveLeft` removes the folder the
+  clone created when `(res.Cancelled || res.SignIn.Cancelled) && created`. Before (t13: a clone over
+  ssh, the question cancelled - the refusal ended the job): `clone.removed=0 folder-left=1`; after
+  `removed=1 folder-left=0`.
+- **R8-6**: `GC_PW_BTN_SIGNIN` moves with the other buttons in the expanded progress window's
+  WM_SIZE. GUI row `G5-R8-6` (by reading: the list lacked the id).
+- **R3-8** (Remember offered for a server that is no remote's): the question shows no Remember box and
+  no store line when `!HostIsRemote` (the Git Client's helper never keeps it then - `want` needs
+  `inAllowed`); a Git helper's "Git will keep it in ..." line stays (that helper keeps it). No new
+  string. GUI row `G5-R3-8`.
+- **R3-4** (decisions Q4: background fetch resent a refused password): a background fetch that failed
+  as `gafRefused` (Git's 401 "Authentication failed" or 403) pauses the tab's background fetch (in
+  memory: `CGcTabRepo::BgPaused`, the server named, the lift sequence when it started); it is lifted
+  by a successful foreground run of the tab with a network step (`FinishRun`), a successful Sign In
+  Enter / Replace for that server (store and Git's approve) or a Passwords page change of that
+  server's entry (`GcBgLiftNote` / `GcBgLiftedSince`, any thread); tab close / restart end it, nothing
+  is persisted, foreground runs are never held back, the band keeps its text. Nothing marks an entry
+  refused on a 403. GUI row `G5-R3-4`.
+- **G3 leftover** (the band and "Not remembered"): a background run can produce it - Git sends `erase`
+  for a stored password the server refused, the helper marks it refused also in the background, and a
+  store that cannot be written then sets `NotRemembered`. The band now appends `GcSignInNotRemembered`
+  (or shows it alone, `IDS_B_BGSIGNIN`). Background stores are last-use touches only (never reported).
+
+Found and fixed on the way:
+- The test fixture first checked R4-3 by running `git credential fill` after the change - with
+  `manager` in the configuration that starts the real Git Credential Manager against the user's
+  Windows store (output discarded, nothing written; it ran twice, before and after). Replaced by
+  listing Git's reading order with `git config --includes`; noted here because IMPL_RULES forbid
+  touching the real Credential Manager.
+- The Sign In dialog's error boxes after a run the user cancelled in the waiting box are not shown
+  (approve / reject / Use Git Credential Manager: `!r.Cancelled`).
+
 ### Strings
 
 - `IDS_SI_NOTREMEMBERED` (1710, new, G3): "Not remembered: %s" (R2-5; the reason is the store's
@@ -454,6 +565,9 @@ store (G6 may reword).
   character. Git does not sign in to such an address." (R4-10).
 - G4: none.
 - G2: none.
+- `IDS_SI_ST_INLINE` (1711, new, G5): "a command written into the Git configuration" (R6-6).
+- `IDS_SI_E_NOANSWER` (1699, new, G5): "Git or its credential helper did not answer within %d seconds and was stopped." (R7-1).
+- G5 reuses `IDS_GC_WAITOP` ("Waiting for the Git operation to finish...") for the waiting box.
 
 ## Review
 

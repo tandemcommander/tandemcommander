@@ -119,3 +119,57 @@ http), the Git Client's store chosen in Options unless the row says otherwise.
   `credentials-<SID>.dat`; after: it names `credentials-<SID>-<16 hex>.dat`, lists the same entries,
   and the old file is gone (moved). Copy a `credentials-<SID>.dat` from another computer (or the
   `WriteForeign` shape) instead: after - it stays as it is, the page starts empty.
+
+## G5 (the Sign In dialog, the sign-in question, the Git window)
+
+The Sign In dialog's Git calls were measured through the Debug seam `GcTest458SignIn` (`g5/`,
+`results.log`); the rows check what only the running program shows. Private `HOME` /
+`GIT_CONFIG_GLOBAL` as in `g5/fixture.sh`; the real Credential Manager is never reached.
+
+- **G5-R7-1a** (the window answers while a helper does not) setup: a repository whose
+  `credential.helper` is `store --file=//./pipe/g5hang` and a pipe server that accepts and never
+  writes (`g5/fixture.sh` case `limit`), Git's setup mode. action: Sign In... of the tab; while the
+  dialog opens, `SendMessageTimeout(<Git window>, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 1000)` every
+  second from the probe. before: the Git window does not answer for as long as the helper waits (the
+  dialog's `credential fill` ran on the window's thread, no limit); after: every `WM_NULL` answered
+  within 1 s; after about 0.5 s a box "Waiting for the Git operation to finish..." with Cancel; after
+  30 s the box closes and the details end with "Git or its credential helper did not answer within 30
+  seconds and was stopped." (`IDS_SI_E_NOANSWER`).
+- **G5-R7-1b** (approve / reject end only on Cancel) setup: `credential.helper = "!sh -c 'sleep 60'"`
+  in the repository (Git runs it for approve and reject; the dialog's fill never runs a command helper).
+  action: Enter Password..., OK. before: the Git window frozen for the 60 s (approve ran on its thread,
+  no cancel - a write); after: the window answers, the waiting box shows, nothing ends the run by
+  itself; Cancel ends its job at once and no error box follows.
+- **G5-R7-1c** (the Passwords page) setup: `GIT_CONFIG_SYSTEM` naming a pipe that never answers (or a
+  `--system` include of it). action: Options from Tandem Commander's menu, Git Client, Passwords.
+  after: the page opens within about 10 s with "Git or its credential helper did not answer within 10
+  seconds..." in the helpers' list; Tandem Commander's main window never dispatches a message
+  meanwhile (no pumping: rules 143 / 421); before: the open waited for ever.
+- **G5-R7-2** (thread-modal question) setup: a fetch that asks (the R4 401 server), its progress
+  window shown (the question's owner). action: while the question shows, read
+  `IsWindowEnabled(<Git window>)` and the enabled state of any other visible window of its thread
+  (Options opened before the fetch started). before: the Git window enabled (input reached it, a
+  nested Options held the answer); after: FALSE for every one of them while the question shows, TRUE
+  again after Cancel / Sign In (those still existing).
+- **G5-R7-4** (closing during a clone) setup: a clone of a large repository from a local server, or
+  over the R5 SSH server with its question open. action: close the Git window (X). before: the window
+  closed at once, the clone's job ended, its folder left behind; after: "An operation is running. Close
+  the window when it finishes?" (`IDS_Q_CLOSEBUSY`); Yes - the window closes when the clone ends; a
+  clone cancelled meanwhile removes its folder first ("The half-made folder was removed").
+- **G5-R8-1** (a cancelled clone question) setup: Clone `ssh://alice@127.0.0.1:<port>/repo.git` (R5
+  SSH server). action: Cancel the password question. before: the clone fails, the target folder stays
+  (25 items, `.git`); after: the folder is removed, the outcome names it (`IDS_PW_OUT_CLONEGONE`).
+  (The seam measured the same: `g4/fixture.sh t13`.)
+- **G5-R8-6** setup: a fetch that failed signing in (the progress window offers Sign In...).
+  action: Show output (the window expands), then drag its bottom edge down 200 px. before: Sign In...
+  stays where it was (over the output) while the other buttons move; after: it moves with the row.
+- **G5-R3-8** setup: a fetch whose credential question names a server that is not one of the
+  repository's remotes (a redirect to another host, the R3 `srv.py` redirect). action: look at the
+  question. before: the "not one of this repository's servers" warning and a *Remember* box (a ticked
+  Remember was dropped); after: the warning, no Remember box and no "The Git Client will keep it" line.
+- **G5-R3-4** (background pause) setup: background fetch every 1 minute, an https remote on the R4
+  401 server answering 403 to the stored password (or 401 with a wrong stored password). action: wait
+  3 minutes, count the server's requests. before: one refused request per minute (the stored
+  password resent every interval); after: one, then none - the band keeps the failure text; a Fetch
+  from the toolbar that works, a Sign In Enter / Replace for that server, or a Passwords page change
+  of its entry lets the next background fetch run; closing the tab / restarting ends the pause.

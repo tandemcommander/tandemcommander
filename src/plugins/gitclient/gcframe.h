@@ -48,6 +48,15 @@ void GcAsync(HWND target, std::function<void()> work, std::function<void()> done
 // The caller holds no pointer into a tab's lists across the call (a refresh may end meanwhile).
 CGcResult GcRunPumped(const CGcRun& run);
 void GcPumped(std::function<void()> work); // the same for any work (several Git runs)
+// 458 (R7-1): GcRunPumped for a dialog's Git call that may wait for a helper: when it takes longer than
+// a moment a box above 'owner' says so with Cancel, which ends the run's job (a write too); the run's
+// own Cancel (the tab's: the window closing) ends it as well
+CGcResult GcRunWaitBox(HWND owner, CGcRun run, const std::wstring& title);
+// 458 (R3-4): a password of a server changed (Sign In Enter / Replace, the Passwords page); a background
+// fetch paused for that server since 'seq' may try again. Any thread
+void GcBgLiftNote(const std::string& protocol, const std::string& host);
+unsigned GcBgLiftSeq();
+bool GcBgLiftedSince(unsigned seq, const std::string& url);
 // cancels and waits for all workers (Release)
 BOOL GcWorkersStop(int waitMs, BOOL force = FALSE); // 455 P3: force = kill what did not end in time
 int GcWorkersRunning();
@@ -94,6 +103,14 @@ struct CGcTabRepo
     // the Git window shows it in its band (review 457 #10: the result was thrown away)
     std::wstring BgSignIn;
     bool BgSignInButton = false; // the band offers Sign In... (a password; never for SSH)
+    // 458 (R3-4, decisions Q4): the background fetch pauses after a background run the server refused
+    // (a stored password sent again every interval could lock the account) - in memory only, ended with
+    // the tab or the program; lifted by a successful network run of the tab in the foreground, a
+    // successful Sign In Enter / Replace or a Passwords page change for the server (GcBgLiftedSince).
+    // Foreground runs are never held back; the band keeps the failure's text
+    bool BgPaused = false;
+    std::string BgPausedUrl;  // the server the refusal named ("" = any change of a password lifts it)
+    unsigned BgPausedSeq = 0; // GcBgLiftSeq() when it paused
     std::vector<CSalGitStash> Stashes;
     CSalGitStatus Status;
     bool StatusValid = false;
