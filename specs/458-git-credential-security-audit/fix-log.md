@@ -1791,3 +1791,110 @@ command.
   file=half-done` - as in round 11. Build (`build_r1`): BUILD SUCCEEDED; saltests 650,045 checks, 0 failed (round
   11: 649,877); encoding guard TOTAL 0; clang-format clean on `salgitparse.h`, `git458_tests.inc`; `salgitprogress.h`
   50 findings as at HEAD (none on the new lines). No new or changed string ids.
+
+### Round 13 (review round 12 findings)
+
+Fix agent of round 13 (the maintainer's rule for this run: every Git Client finding is fixed, whatever its severity).
+Builds into `build_r1`; no hidden-desktop probe, no `tandemcommander.exe` started; `probe/probe458/` untouched.
+"Before" = HEAD `61e1b309` (its headers for the harnesses and the matrix), "after" = the fixed tree. Harnesses and
+results: `probe/r13/` (`h.cpp`, `h2.cpp`, `h3.cpp`, `p2.cpp`, `measure.sh`, `over.sh` and their output `err/` = the
+reviewer's, unchanged; `matrix.sh`, `mkmatrix.py`, `matrix.cpp`; `results.log`). The round's goal besides the findings:
+the rule converges - a matrix measured with real bash and Git 2.51.1, every combination of the dimensions, kept in
+saltests as data.
+
+- **The matrix** (`probe/r13/matrix.sh` -> `mkmatrix.py` -> `src/saltests/git458_matrix.inc`, checked by
+  `src/saltests/git458_matrix_check.inc` in saltests' `TestGit458R13` and by `probe/r13/matrix.cpp`). Measured with
+  Git for Windows 2.51.1 and its bash 5.2, private HOME / GIT_CONFIG_GLOBAL / XDG_CONFIG_HOME, GIT_CONFIG_NOSYSTEM=1,
+  no askpass, no helper but the case's own (never `manager`), 127.0.0.1 only, MSYS path conversion off (it rewrote
+  `~/bin/x` into `~C:/Program Files/Git/usr/bin/x` in git.exe's arguments - the first run was discarded). Hidden side,
+  every combination: 6 sources (credential.helper `!` via `git credential fill`, core.sshCommand and GIT_SSH_COMMAND
+  via `ls-remote ssh://127.0.0.1:9` with `ssh.variant=ssh` - Git refuses a port for an unknown program's "simple"
+  variant before running it -, a clean filter, textconv, an alias `!`) x 14 shapes (one line; 2 / 3 lines with the
+  secret first / middle / last; a quoted secret; an inner quote on line 1; a `\` continuation; a function body;
+  parentheses on one line and over two lines; the same program again on a later line, after the secret's line or
+  after an export) x 7 failures (command not found; a directory; permission denied - a redirect into a read-only
+  file, MSYS has no exec bit: a text file without `#!` runs as a script -; a missing input file; non-zero exit with
+  the program's own output; a syntax error on line 1; on the last line) x 7 program words (bare, `~/`, `C:/`, `C:\`,
+  an escaped space, a quoted path with a space, a quoted path with parentheses) = 4,116 runs. Readable side (214 runs):
+  a hook, a script an alias runs (by its path and by `sh <path>`) and a credential helper that is a script, under
+  `my repo`, `Program Files (x86)/Tool`, `project (1)`, `OneDrive - Contoso/repo`, `plain`, `John Doe/x (old)` in
+  mixed and Windows paths, printing lint output and failing four ways (command not found, a missing file, `exit 1`, a
+  directory); ssh's configuration error under such homes (`ssh -F`, never the real `~/.ssh`); ordinary Git errors
+  (not a repository, a pathspec, a revision, a missing remote, a refused ssh connection, prompts disabled, a conflict,
+  a rejected push, a server's hook, a bad config line). 4,330 measured cases, 3,180 distinct texts (3,048 hidden, 132
+  readable; the work folder written `C:/W` in every spelling). The check: each text through `SalGitRedact`, the log
+  excerpt, the run's message and the progress window - fed as the plug-in's reader splits it (`CSalGitLineBuffer`)
+  with a stdout line put in at every position and once between every two pieces -, and after a line of Git's own;
+  hidden: the secret reaches no sink and Git's / ssh's / the program's own lines that hold no part of the command
+  (`fatal: ...`, `Please make sure ...`, `fails13: cannot reach the server`) stay; readable: every line stays.
+  Before: hidden 1,423 / 3,048 pass, readable 75 / 132, measured cases 2,303 / 4,330 (sinks: redaction / log /
+  message 235 each, window 1,625, kept lines 57 - all of them a folder with parentheses); after: 3,048 / 3,048,
+  132 / 132, 4,330 / 4,330 (0.3 s Release).
+- **1** (SHOULD, sev 3, a syntax error on line 1 of a command of several lines leaked line 1 - T3 - and a failed word
+  with a space, T4). Fix (`salgitparse.h`, `SalGitRedactEchoLine`): a `: -c:` marker always hides back (a script
+  file's error never has `-c:`); the word bash names is compared with the command words of `$0`'s last line as bash
+  reads them (`SalGitEchoBashWords` / `SalGitEchoIsCommandWord`: quotes removed, a backslash keeps the next
+  character, a word is a command's in the first position, after `; | & ( )`, a keyword or `NAME=value`), whatever
+  characters it holds - not on it: hide back. Before: T3, T4 leak in the log, the message and the window; after: 0.
+- **2** (SHOULD, sev 3, `SalGitEchoIsScript` ignored bash's rewriting of the failed word: T1 `~/bin/x S` fails as
+  `/home/.../bin/x`, T2 `C:/Program\ Files/...` as `C:/Program Files/...`, T5 / T6 the last line `~/bin/x` /
+  `C:\nosuch\helper.exe` as `C:nosuchhelper.exe`). Fix: the first word of `$0` as bash reads it
+  (`SalGitEchoBashWords`), `~/<rest>` matching any path that ends in `/<rest>` (`SalGitEchoWordIs`). Before: T1, T2,
+  T5, T6 leak in all three sinks (h.cpp `total-leaks=18` with T3 / T4); after: `total-leaks=0`.
+- **3** (SHOULD, sev 3, over-hiding: a hook under `Program Files (x86)` / `project (1)`). Fix: parentheses of a
+  name are allowed in a script's / hook's / ssh configuration file's path (`SalGitEchoParensAreNames`: balanced, not
+  nested, not first, something inside, no folder separator inside; `SalGitEchoFileLike`) - unquoted, such a word is a
+  syntax error for bash, which always prints the `-c:` form, so before a marker without `-c` it is a script's name.
+  The one way it is not (measured): a command whose last line has such a word and whose earlier line failed first
+  (`nosuch S<LF>C:/W/Tools (x86)/x: line 1: nosuch: ...`) - bash then reports the syntax error of the last line with
+  the same `$0`, and a later echo of the same `$0` hides the earlier one and its lines (below, 6). Before: O1 and the
+  matrix's 57 readable cases with parentheses (lint output and the error) hidden; after: readable; Windows OpenSSH's
+  `C:\\W\\Program Files (x86)\\...\\config` too.
+- **4** (SHOULD, sev 2, the window's scan stopped at a stdout line between the command's stderr lines - the reader
+  threads, `gcprocess.cpp`). Fix (`salgitprogress.h`, `CSalGitOutputBuffer::Add`): the other stream's lines are
+  stepped over (not hidden, not counted), the scan stops at the window's command line (the step's start). Before:
+  h2 row 2 `leak=1`, the matrix's window 1,625 failures; after: 0.
+- **5** (NOTE, sev 2, the log excerpt redacted only to the end of the line its cut falls in). Fix (`salgitcred.h`,
+  `SalGitLogExcerpt`): the text is redacted up to `SALGIT_EXCERPT_AHEAD` = 1 MiB past the cut (the plug-in keeps at
+  most 1 MiB of stderr: the whole of it), then cut. Cost (Release, p2.cpp): the 100k-line rows' log 0 -> 12 - 35 ms;
+  saltests row: 1 MiB through a 16 KiB excerpt under 10 s. Before: h2 row 1 `log=1`; after `log=0`, Git's "Entering
+  '...'" lines before it kept (now a line of Git's own, `SalGitLineIsGitOwn`).
+- **6** (NOTE, sev 1, the 64-line caps). Decided, closing the leak where the evidence is unambiguous: (a) bash's line
+  number - a command that failed on line n and is a command word of `$0`'s last line, or a `-c:` syntax error on
+  line n (n - 1 for "unexpected end of file", measured: bash counts the line after the last) - makes n - 1 earlier
+  lines the command's for sure: hidden whatever they look like (an empty line, a line like Git's), up to an earlier
+  echo, a hidden line or the step's start (`CSalGitEchoBack::Must`); after them the usual stops apply; (b) a `-c:`
+  marker hides back without the cap (`Unbounded`) - its extent past line n is unknown; (c) a message of Git's own
+  (`error: ` / `fatal: ` / `warning: ` + the phrase) hides its quoted command to Git's end text or a line of Git's own
+  without the cap (`CSalGitEchoState::Certain`); (d) an earlier echo of the same `$0` (kept as a script's error, or
+  rewritten when bash's line 1 made it read as a command of one line: `nosuch S<LF>nosuch` fails on line 1 and line 2)
+  is hidden with its own lines when a later one shows more (`Zero`, per line in the window: `Zeros`). Kept: the 64-line
+  cap for an uncertain echo (a folder-less one-word `$0`, a word that is not on the last line) and a phrase without
+  Git's prefix. A first draft stopped exactly after n - 1 lines; the matrix's "same program again" shapes (added for
+  it) showed the last line may repeat the failed command - replaced by (a) + the usual scan. Before: h2 rows 3, 4
+  leak; after: 0. Linear: a line is hidden once, a hidden line or another echo ends every later scan (saltests: 9
+  adversarial inputs of 1 MiB - line numbers far past the text, 200,000 lines before a `-c:` marker, kept echoes
+  proved commands, long words of quotes / backslashes, a pending phrase over 1 MiB of lines - each under 10 s per
+  sink; Release 2.6 s for all of TestGit458R12 + R13).
+- **7** (NOTE, sev 1, `> ` was Git's own in the text sinks). `> ` is no longer in `SalGitLineIsGitOwn` - the window's
+  command line is a line of its own kind there. Before: h2 row 5 `> /dev/null; curl ...` `log=1`; after `log=0`.
+- **8** (NOTE, sev 1, the tests' gaps) - the matrix above; and `TestGit458R13`'s rows: T1 - T6, O1, parentheses
+  rules, the same `$0` twice, the window with a stdout line between, the excerpt's cut, a 66-line command with an
+  empty line in it, a 67-line quoted command, the `-c:` marker without a cap, the remaining caps, `> `, the bash words
+  (`C:/Program\ Files/x.exe`, `"my tool"`, `C:\x\y.exe`, assignments, keywords, redirections), idempotence. Changed
+  rows of `TestGit458R12`: its cap rows now use an uncertain echo (`a b c: line 2: ...`) and a phrase without
+  `error: ` - with `-c:` / `error: ` there is no cap any more.
+
+  Regression (after): `probe/r12` o / w / l outputs identical to round 12's (times aside), `p.cpp` unchanged;
+  `probe/r11` `h.cpp` `fails=0` (its documented `LEAK`, the program's own output, unchanged), `t.cpp` `leaks=0`;
+  `probe/r10` `m.cpp` 0 LEAK, `h.cpp` `fails=0`; `probe/r9/h.cpp`, round 8's and round 5's `h.cpp` `fails=0`;
+  fixtures `probe/r12` (`secrets-in-log=0`, lint / script error / ssh message readable, `hidden-lines=0`),
+  `probe/r11`, `probe/r10`, `probe/r9` `secrets-in-log=0` in every row, controls readable; `probe/r5` v45
+  `toollistings=4 temp-files-left=0`; `probe/r4` v33 `temp-files-left=0 control-kept=yes`, v33b `backup-kept=1
+  others-left=0 file=half-done` - as in round 12. Build (`build_r1`): BUILD SUCCEEDED; saltests 653,360 checks, 0
+  failed (round 12: 650,045); encoding guard TOTAL 0; clang-format clean on `salgitparse.h`, `salgitcred.h`,
+  `git458_tests.inc`, `git458_matrix_check.inc`, `probe/r13/matrix.cpp`; `salgitprogress.h` 50 findings as at HEAD
+  (none on the new lines). Documented limits: what a configured program prints itself (round 11); a command of
+  several lines whose last line is only the failed word of line 1 as a plain command that then runs without an
+  error (no shell syntax on that line, so nothing shows the earlier lines) reads as a command of one line - when the
+  last line's command fails too, its echo hides the first (6 d). No new or changed string ids.

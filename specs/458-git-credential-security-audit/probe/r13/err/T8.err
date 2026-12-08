@@ -1,0 +1,7 @@
+export TOK=SEKRET77
+nosuchprog: line 2: nosuchprog: command not found
+error: external filter 'export TOK=SEKRET77?
+nosuchprog' failed 127
+error: external filter 'export TOK=SEKRET77?
+nosuchprog' failed
+fatal: fT8.txt: clean filter 'x' failed

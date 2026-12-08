@@ -1,0 +1,9 @@
+f() { curl -u bob:SEKRET77 x; ) 
+echo done: -c: line 1: syntax error near unexpected token `)'
+f() { curl -u bob:SEKRET77 x; ) 
+echo done: -c: line 1: `f() { curl -u bob:SEKRET77 x; ) '
+error: external filter 'f() { curl -u bob:SEKRET77 x; ) 
+echo done' failed 2
+error: external filter 'f() { curl -u bob:SEKRET77 x; ) 
+echo done' failed
+fatal: fT3.txt: clean filter 'x' failed

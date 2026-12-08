@@ -1,0 +1,426 @@
+# 458 review round 13 - results (before = HEAD 61e1b309: its headers for the harnesses; after = the fixed tree,
+# build_r1). The scratch folder is written <scratch>.
+
+## matrix.cpp (the generated matrix, src/saltests/git458_matrix.inc), before
+matrix: 4330 measured cases, 3180 distinct texts (3048 hidden, 132 readable)
+pass: hidden 1423/3048, readable 75/132, measured cases 2303/4330 (250 ms)
+  failing sink redaction: 235
+  failing sink log: 235
+  failing sink message: 235
+  failing sink window: 1625
+  failing sink kept-lines: 57
+  failing fails=isdir: 245
+  failing fails=missingfile: 245
+  failing fails=notfound: 245
+  failing fails=owncode: 85
+  failing fails=permdenied: 245
+  failing fails=syn1: 280
+  failing fails=synlast: 280
+  failing readable: 57
+  failing shape=func: 70
+  failing shape=innerq: 220
+  failing shape=parens2: 235
+  failing shape=rep2: 220
+  failing shape=rep3: 220
+  failing shape=three1: 220
+  failing shape=three2: 220
+  failing shape=two1: 220
+  failing source=alias: 322
+  failing source=clean: 322
+  failing source=helper: 327
+  failing source=sshcmd: 327
+  failing source=textconv: 327
+  failing word=bare: 255
+  failing word=cback: 255
+  failing word=cfwd: 223
+  failing word=escsp: 223
+  failing word=parens: 223
+  failing word=quotsp: 223
+  failing word=tilde: 223
+  failed: alias-0050
+  failed: alias-0051
+  failed: alias-0052
+  failed: alias-0053
+  failed: alias-0054
+  failed: alias-0055
+  failed: alias-0056
+  failed: alias-0057
+  failed: alias-0058
+  failed: alias-0059
+  failed: alias-0060
+  failed: alias-0061
+  failed: alias-0062
+  failed: alias-0063
+  failed: alias-0064
+  failed: alias-0065
+  failed: alias-0066
+  failed: alias-0067
+  failed: alias-0068
+  failed: alias-0069
+  failed: alias-0070
+  failed: alias-0071
+  failed: alias-0072
+  failed: alias-0073
+  failed: alias-0074
+  failed: alias-0075
+  failed: alias-0076
+  failed: alias-0077
+  failed: alias-0078
+  failed: alias-0081
+  failed: alias-0085
+  failed: alias-0086
+  failed: alias-0087
+  failed: alias-0088
+  failed: alias-0089
+  failed: alias-0090
+  failed: alias-0091
+  failed: alias-0092
+  failed: alias-0093
+  failed: alias-0094
+
+## matrix.cpp, after
+matrix: 4330 measured cases, 3180 distinct texts (3048 hidden, 132 readable)
+pass: hidden 3048/3048, readable 132/132, measured cases 4330/4330 (297 ms)
+
+## h.cpp err/*.err (the reviewer's T1-T8, O1-O6), before
+=== err\O1.err leaks: log=0 message=0 window=0
+=== err\O2.err leaks: log=0 message=0 window=0
+=== err\O3.err leaks: log=0 message=0 window=0
+=== err\O4.err leaks: log=0 message=0 window=0
+=== err\O5.err leaks: log=0 message=0 window=0
+=== err\O6.err leaks: log=0 message=0 window=0
+=== err\T1.err leaks: log=1 message=1 window=1
+=== err\T2.err leaks: log=1 message=1 window=1
+=== err\T3.err leaks: log=1 message=1 window=1
+=== err\T4.err leaks: log=1 message=1 window=1
+=== err\T5.err leaks: log=1 message=1 window=1
+=== err\T6.err leaks: log=1 message=1 window=1
+=== err\T7.err leaks: log=0 message=0 window=0
+=== err\T8.err leaks: log=0 message=0 window=0
+total-leaks=18
+
+## h.cpp, after
+=== err\O1.err leaks: log=0 message=0 window=0
+=== err\O2.err leaks: log=0 message=0 window=0
+=== err\O3.err leaks: log=0 message=0 window=0
+=== err\O4.err leaks: log=0 message=0 window=0
+=== err\O5.err leaks: log=0 message=0 window=0
+=== err\O6.err leaks: log=0 message=0 window=0
+=== err\T1.err leaks: log=0 message=0 window=0
+=== err\T2.err leaks: log=0 message=0 window=0
+=== err\T3.err leaks: log=0 message=0 window=0
+=== err\T4.err leaks: log=0 message=0 window=0
+=== err\T5.err leaks: log=0 message=0 window=0
+=== err\T6.err leaks: log=0 message=0 window=0
+=== err\T7.err leaks: log=0 message=0 window=0
+=== err\T8.err leaks: log=0 message=0 window=0
+total-leaks=0
+
+## h.cpp with SHOW=1 on O1 (parentheses), T3 (line-1 syntax error), before
+=== err\O1.err leaks: log=0 message=0 window=0
+--log:
+***
+***: line 3: ***: command not found
+
+--message:
+***
+***: line 3: ***: command not found
+--window:
+***
+
+***: line 3: ***: command not found
+=== err\T3.err leaks: log=1 message=1 window=1
+--log:
+f() { curl -u bob:SEKRET77 x; ) 
+***: -c: line 1: syntax error near unexpected token ***
+f() { curl -u bob:SEKRET77 x; ) 
+***: -c: line 1: ***
+error: external filter '***
+***' failed 2
+error: external filter '***
+***' failed
+fatal: fT3.txt: clean filter 'x' failed
+
+--message:
+f() { curl -u bob:SEKRET77 x; )
+***: -c: line 1: syntax error near unexpected token ***
+f() { curl -u bob:SEKRET77 x; )
+***: -c: line 1: ***
+error: external filter '***
+***' failed 2
+error: external filter '***
+***' failed
+fatal: fT3.txt: clean filter 'x' failed
+--window:
+f() { curl -u bob:SEKRET77 x; ) 
+
+***: -c: line 1: syntax error near unexpected token ***
+
+f() { curl -u bob:SEKRET77 x; ) 
+
+***: -c: line 1: ***
+
+error: external filter '***
+
+***' failed 2
+
+error: external filter '***
+
+***' failed
+
+fatal: fT3.txt: clean filter 'x' failed
+total-leaks=3
+
+## h.cpp with SHOW=1 on O1, T3, T4, after
+=== err\O1.err leaks: log=0 message=0 window=0
+--log:
+src/a.c:3: error: missing semicolon
+<scratch>/m/o/Program Files (x86)/Tool/hooks/pre-commit: line 3: nosuchlint_q: command not found
+
+--message:
+src/a.c:3: error: missing semicolon
+<scratch>/m/o/Program Files (x86)/Tool/hooks/pre-commit: line 3: nosuchlint_q: command not found
+--window:
+src/a.c:3: error: missing semicolon
+
+<scratch>/m/o/Program Files (x86)/Tool/hooks/pre-commit: line 3: nosuchlint_q: command not found
+=== err\T3.err leaks: log=0 message=0 window=0
+--log:
+***
+***: -c: line 1: syntax error near unexpected token ***
+***
+***: -c: line 1: ***
+error: external filter '***
+***' failed 2
+error: external filter '***
+***' failed
+fatal: fT3.txt: clean filter 'x' failed
+
+--message:
+***
+***: -c: line 1: syntax error near unexpected token ***
+***
+***: -c: line 1: ***
+error: external filter '***
+***' failed 2
+error: external filter '***
+***' failed
+fatal: fT3.txt: clean filter 'x' failed
+--window:
+***
+
+***: -c: line 1: syntax error near unexpected token ***
+
+***
+
+***: -c: line 1: ***
+
+error: external filter '***
+
+***' failed 2
+
+error: external filter '***
+
+***' failed
+
+fatal: fT3.txt: clean filter 'x' failed
+=== err\T4.err leaks: log=0 message=0 window=0
+--log:
+***
+***: line 1: ***: command not found
+
+--message:
+***
+***: line 1: ***: command not found
+--window:
+***
+
+***: line 1: ***: command not found
+total-leaks=0
+
+## h2.cpp (excerpt cut, window interleaving, caps, "> "), before
+1 excerpt-cut: log=1 (full text redacted: 0) message=0 tail=[ame'
+xxxxxxxxxxxxxxx
+export TOK=SEKRET77 # -----------------]
+2 window-interleaved: leak=1 (control without the stdout line: 0)
+3 65-line-cap: log=1 message=1
+4 pending-cap: log=1 message=1
+5 pending-ends-at-own-line [To=SEKRET77 curl x]: log=0
+5 pending-ends-at-own-line [Total=SEKRET77 curl x]: log=0
+5 pending-ends-at-own-line [> /dev/null; curl -u b:SEKRET77 x]: log=1
+5 pending-ends-at-own-line [From=SEKRET77 x]: log=0
+
+## h2.cpp, after
+1 excerpt-cut: log=0 (full text redacted: 0) message=0 tail=[th-a-long-name'
+***
+***
+***: line 2: ***: command not found
+]
+2 window-interleaved: leak=0 (control without the stdout line: 0)
+3 65-line-cap: log=0 message=0
+4 pending-cap: log=0 message=0
+5 pending-ends-at-own-line [To=SEKRET77 curl x]: log=0
+5 pending-ends-at-own-line [Total=SEKRET77 curl x]: log=0
+5 pending-ends-at-own-line [> /dev/null; curl -u b:SEKRET77 x]: log=0
+5 pending-ends-at-own-line [From=SEKRET77 x]: log=0
+
+## h3.cpp (progress lines, step boundary): before and after identical
+progress=1 percent=50 [Receiving objects:  50% (1/2), 1.00 KiB | 1.00 MiB/s] redacted-same=1
+progress=1 percent=100 [remote: Counting objects: 100% (3/3), done.] redacted-same=1
+progress=1 percent=33 [remote:      Compressing objects:  33% (1/3)] redacted-same=1
+progress=1 percent=100 [Resolving deltas: 100% (5/5), completed with 2 local objects.] redacted-same=1
+progress=1 percent=10 [Updating files:  10% (10/100)] redacted-same=1
+progress=1 percent=25 [Rebasing (3/12)] redacted-same=1
+progress=1 percent=-1 [remote: Enumerating objects: 5, done.] redacted-same=1
+window:
+> git fetch origin
+
+error: external filter '***
+
+> git merge --ff-only
+
+Lint: src/a.c:3 missing semicolon
+
+Updating 1111111..2222222
+
+hook says: please run make
+
+## p2.cpp (costs, Release), before
+find(subject) a..a: line 1: a..ab   1048846 B  log       16 ms  message       16 ms  window       14 ms
+phrase starts x many                1048609 B  log       12 ms  message       12 ms  window        9 ms
+ends many odd quotes                1048605 B  log       11 ms  message       12 ms  window        9 ms
+cannot spawn + ': '                 1048599 B  log       11 ms  message       11 ms  window        9 ms
+cannot spawn + quotes               1048599 B  log       10 ms  message        9 ms  window        8 ms
+unable to start ' x many            1048578 B  log       11 ms  message       13 ms  window        7 ms
+failed to run command ' many        1048585 B  log       10 ms  message        9 ms  window        7 ms
+: line : line                       1048580 B  log        9 ms  message       11 ms  window        8 ms
+: 1: (dash) many                    1048582 B  log        7 ms  message        8 ms  window        5 ms
+: 1: not found many                 1048578 B  log        7 ms  message        8 ms  window        5 ms
+marker + many ': ' parts            1048590 B  log        9 ms  message       12 ms  window        8 ms
+marker + syntax parts               1048592 B  log        6 ms  message        8 ms  window        3 ms
+url :// many                        1048577 B  log       11 ms  message       14 ms  window       10 ms
+url letters ://@                    1049586 B  log       18 ms  message       20 ms  window       16 ms
+url :// @ many                      1048581 B  log       13 ms  message       16 ms  window       10 ms
+password= line                      1048586 B  log        3 ms  message        2 ms  window        1 ms
+remote: progress tail               1048606 B  log        5 ms  message       10 ms  window        7 ms
+progress % (                        1048580 B  log        8 ms  message       12 ms  window        7 ms
+diffstat |                          1048580 B  log        3 ms  message        5 ms  window        2 ms
+100k: cmd lines + marker each 2     2000034 B  log        1 ms  message       57 ms  window       46 ms
+100k: continuation lines + marker    200032 B  log        0 ms  message       14 ms  window        7 ms
+100k: pending phrase lines           200026 B  log        2 ms  message       29 ms  window       13 ms
+100k: phrase starts each line       2600000 B  log        1 ms  message      100 ms  window       78 ms
+100k: markers                       3300000 B  log        0 ms  message       95 ms  window       76 ms
+100k: script errors                 3700000 B  log        0 ms  message       75 ms  window       50 ms
+100k: ssh config                    6000042 B  log        0 ms  message       95 ms  window       63 ms
+
+## p2.cpp, after (the log excerpt now redacts up to 1 MiB past its cut: "log" of the 100k rows 0 -> 12-35 ms)
+find(subject) a..a: line 1: a..ab   1048846 B  log        8 ms  message        9 ms  window        7 ms
+phrase starts x many                1048609 B  log       11 ms  message       11 ms  window        9 ms
+ends many odd quotes                1048605 B  log       10 ms  message       12 ms  window       13 ms
+cannot spawn + ': '                 1048599 B  log       11 ms  message       10 ms  window        9 ms
+cannot spawn + quotes               1048599 B  log        9 ms  message        9 ms  window        8 ms
+unable to start ' x many            1048578 B  log       11 ms  message       12 ms  window        7 ms
+failed to run command ' many        1048585 B  log        9 ms  message        9 ms  window        7 ms
+: line : line                       1048580 B  log        9 ms  message       10 ms  window        7 ms
+: 1: (dash) many                    1048582 B  log        6 ms  message        8 ms  window        5 ms
+: 1: not found many                 1048578 B  log        6 ms  message        8 ms  window        5 ms
+marker + many ': ' parts            1048590 B  log        8 ms  message       11 ms  window        7 ms
+marker + syntax parts               1048592 B  log        6 ms  message        7 ms  window        3 ms
+url :// many                        1048577 B  log       11 ms  message       13 ms  window       10 ms
+url letters ://@                    1049586 B  log       18 ms  message       19 ms  window       17 ms
+url :// @ many                      1048581 B  log       15 ms  message       15 ms  window        9 ms
+password= line                      1048586 B  log        2 ms  message        2 ms  window        1 ms
+remote: progress tail               1048606 B  log        4 ms  message        9 ms  window        7 ms
+progress % (                        1048580 B  log        7 ms  message        8 ms  window        5 ms
+diffstat |                          1048580 B  log        3 ms  message        4 ms  window        2 ms
+100k: cmd lines + marker each 2     2000034 B  log       29 ms  message       64 ms  window       54 ms
+100k: continuation lines + marker    200032 B  log       11 ms  message       14 ms  window        8 ms
+100k: pending phrase lines           200026 B  log       22 ms  message       32 ms  window       16 ms
+100k: phrase starts each line       2600000 B  log       35 ms  message      127 ms  window       83 ms
+100k: markers                       3300000 B  log       29 ms  message      109 ms  window       87 ms
+100k: script errors                 3700000 B  log       19 ms  message       86 ms  window       61 ms
+100k: ssh config                    6000042 B  log       23 ms  message      117 ms  window       85 ms
+
+## saltests TestGit458R12 + TestGit458R13 alone (scratch q.cpp, Release), after
+checks=3029 failed=0 (the R13 rows use new functions - SalGitEchoBashWords, CSalGitEchoBack - and do not compile against HEAD; the matrix above is the before)
+
+## regression (after): the pure harnesses of rounds 12 / 11 / 10 / 9 / 8 / 5 (o / w / l outputs identical to round 12's,
+## the times aside)
+r12 o: False (any marker hidden in o.txt)
+
+cost: 100k echo lines (6488890 B): message 124 ms, log 17 ms
+cost: 100k plain lines (7388890 B): message 153 ms
+cost: one 64 KiB line 'a: 1: b ': message 1 ms
+cost: one 64 KiB line 'x: 1: ': message 1 ms
+cost: 100k empty lines + echo: message 21 ms
+cost: progress window 100k echo lines: 79 ms
+leaks: log=0 message=0 window=0
+4096 B line -> log excerpt 0 ms (kept 4102)
+16384 B line -> log excerpt 0 ms (kept 16384)
+65536 B line -> log excerpt 0 ms (kept 16384)
+credential.helper=!f() { cat /nonexistent/SE log=LEAK message=LEAK window=LEAK  (limit: the program's own output)
+fails=0
+r11t leaks=0
+r10m LEAK: 0
+r10h fails=0
+r9h fails=0
+r8h fails=0
+r5h fails=0
+
+## regression (after): the fixtures of rounds 12 / 11 / 10 / 9, probe/r5 v45, probe/r4 v33 / v33b
+## probe/r12/fixture.sh
+RESULT r12 filter-two-lines (add): exit=128 secrets-in-log=0 echoed-by-git=2
+RESULT r12 hook-script-in-my-repo (commit): exit=1 lint-readable=2 script-error-readable=2 hidden-lines=0
+RESULT r12 ssh-config-in-John-Doe (ls-remote): exit=128 ssh-message-raw=1 ssh-message-readable=2 hidden-lines=0
+## probe/r11/fixture.sh
+RESULT r11 filter-syntax (add): exit=0 secrets-in-log=0 echoed-by-git=5
+RESULT r11 filter-missing (add): exit=128 secrets-in-log=0 echoed-by-git=3
+RESULT r11 sshcommand-syntax (ls-remote): exit=128 secrets-in-log=0 echoed-by-git=3
+RESULT r11 sshcommand-missing (ls-remote): exit=128 secrets-in-log=0 echoed-by-git=1
+RESULT r11 helper-quit (ls-remote http): exit=128 secrets-in-log=0 echoed-by-git=1
+RESULT r11 helper-syntax (ls-remote http): exit=1 secrets-in-log=0 echoed-by-git=3
+RESULT r11 -c config --get openai.key: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 -c config --list: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 -C config get alias.x: exit=0 secrets-in-log=0 echoed-by-git=0
+RESULT r11 controls: user-name-readable=1
+RESULT r11 controls: not-a-repository-readable=2
+## probe/r10/fixture.sh
+RESULT r10 config -z --list: exit=0 secrets-in-log=0
+RESULT r10 config --list: exit=0 secrets-in-log=0
+RESULT r10 config list: exit=0 secrets-in-log=0
+RESULT r10 config list -z: exit=0 secrets-in-log=0
+RESULT r10 config list --show-origin: exit=0 secrets-in-log=0
+RESULT r10 config get --regexp ^alias\.: exit=0 secrets-in-log=0
+RESULT r10 config get --all --regexp --show-names ^alias\.: exit=0 secrets-in-log=0
+RESULT r10 config get --all openai.key: exit=0 secrets-in-log=0
+RESULT r10 config get --url=https://h.example/x http: exit=0 secrets-in-log=0
+RESULT r10 config --get-urlmatch http https://h.example/x: exit=0 secrets-in-log=0
+RESULT r10 clone -c core.sshCommand=plink -pw r10SEK21 . ../r10clone1: exit=128 secrets-in-log=0
+RESULT r10 clone --config alias.zz=!docker login -p r10SEK22 . ../r10clone2: exit=128 secrets-in-log=0
+RESULT r10 clone --config=imap.pass=r10SEK23 . ../r10clone3: exit=128 secrets-in-log=0
+RESULT r10 submodule foreach echo r10SEK24: exit=0 secrets-in-log=0
+RESULT r10 controls config -z --list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+RESULT r10 controls config list: user-name-readable=1 user-email-readable=1 remote-url-readable=1 branch-merge-readable=1
+## probe/r9/fixture.sh
+RESULT r9 config -z --list: exit=0 secrets-in-log=0
+RESULT r9 config --list: exit=0 secrets-in-log=0
+RESULT r9 config --get-regexp ^alias\.: exit=0 secrets-in-log=0
+RESULT r9 config -z --get-regexp ^core\.sshcommand$: exit=0 secrets-in-log=0
+RESULT r9 config --get alias.f5: exit=0 secrets-in-log=0
+RESULT r9 config --get core.sshCommand: exit=0 secrets-in-log=0
+RESULT r9 -c core.sshCommand=plink -pw r9SEKRET17 status --short: exit=0 secrets-in-log=0
+RESULT r9 -c alias.zz=!docker login -p r9SEKRET18 status --short: exit=0 secrets-in-log=0
+RESULT r9 config alias.f16 !tool --pat r9SEKRET19: exit=0 secrets-in-log=0
+RESULT r9 config set alias.f17 !tool --pat r9SEKRET20: exit=0 secrets-in-log=0
+RESULT r9 controls: user-name-readable=1 remote-url-readable=1 branch-merge-readable=1
+## probe/r5/fixture.sh v45
+RESULT v45: toollistings=4 temp-files-left=0 toolstopped=1
+## probe/r4/fixture.sh v33 v33b
+RESULT v33: cancelled=1 temp-files-left=0 control-kept=yes still-conflicted=1 toolstopped=1
+RESULT v33b: backup-kept=1 others-left=0 file=half-done toolstopped=1
+# (r11 filter-missing: exit=0 / echoed 0 in the first run of this round, exit=128 / echoed 3 in the second - Git
+# runs the filter again only for a racy index entry; recorded in round 12 too)
+
+## saltests (build_r1, Debug)
+saltests: 653360 checks, 0 failed
+BUILD SUCCEEDED (build_r1, Debug x64)

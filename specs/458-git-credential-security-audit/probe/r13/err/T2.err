@@ -1,0 +1,4 @@
+C:/Program\ Files/nosuch/helper.exe SEKRET77: line 1: C:/Program Files/nosuch/helper.exe: No such file or directory
+error: external filter 'C:/Program\ Files/nosuch/helper.exe SEKRET77' failed 127
+error: external filter 'C:/Program\ Files/nosuch/helper.exe SEKRET77' failed
+fatal: fT2.txt: clean filter 'x' failed
