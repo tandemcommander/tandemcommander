@@ -360,6 +360,7 @@ COMMENT,"Slovenská verzia"
 1647,1,"Git sa nepripojil. Skontrolujte nový kľúč u správcu servera, než odstránite starý zo súboru known_hosts."
 
 [STRINGTABLE 22]
+1699,1,"Git alebo jeho pomocný program pre prihlasovacie údaje neodpovedal do %d sekúnd a bol zastavený."
 1700,1,"Nečinný"
 1701,1,"{!}%d commit{1:ov|0||1|y|4|ov}"
 1702,1,"%d a viac commitov"
@@ -369,6 +370,9 @@ COMMENT,"Slovenská verzia"
 1706,0,"%s..."
 1707,1,"odpojené na %s"
 1708,1,"%s (žiadne commity)"
+1709,1,"Adresa tohto vzdialeného repozitára obsahuje koniec riadku alebo iný riadiaci znak. Git sa na takúto adresu nepripája."
+1710,1,"Nezapamätané: %s"
+1711,1,"príkaz zapísaný v konfigurácii Git"
 
 [STRINGTABLE 23]
 1712,1,"Použiť vla&stné úložisko klienta Git"

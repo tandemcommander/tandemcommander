@@ -360,6 +360,7 @@ COMMENT,"Versión en español"
 1647,1,"Git no se ha conectado. Compruebe la nueva clave con el administrador del servidor antes de eliminar la antigua de known_hosts."
 
 [STRINGTABLE 22]
+1699,1,"Git o su asistente de credenciales no respondió en un plazo de %d segundos y se detuvo."
 1700,1,"Inactivo"
 1701,1,"{!}%d commit{1:s|0||1|s}"
 1702,1,"%d+ commits"
@@ -369,6 +370,9 @@ COMMENT,"Versión en español"
 1706,0,"%s..."
 1707,1,"desvinculado en %s"
 1708,1,"%s (sin commits)"
+1709,1,"La dirección de este remoto contiene un salto de línea u otro carácter de control. Git no se conecta a una dirección de este tipo."
+1710,1,"No se recuerda: %s"
+1711,1,"un comando escrito en la configuración de Git"
 
 [STRINGTABLE 23]
 1712,1,"&Utilizar el almacén propio del cliente de Git"

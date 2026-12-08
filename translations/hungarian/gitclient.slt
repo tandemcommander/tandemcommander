@@ -360,6 +360,7 @@ COMMENT,"Magyar változat"
 1647,1,"A Git nem csatlakozott. Mielőtt eltávolítja a régit a known_hosts fájlból, ellenőrizze az új kulcsot a szerver rendszergazdájával."
 
 [STRINGTABLE 22]
+1699,1,"A Git vagy a hitelesítési segédprogramja %d másodpercen belül nem válaszolt, ezért le lett állítva."
 1700,1,"Tétlen"
 1701,1,"{!}%d commit{}"
 1702,1,"%d+ commit"
@@ -369,6 +370,9 @@ COMMENT,"Magyar változat"
 1706,0,"%s..."
 1707,1,"%s-nél leválasztva"
 1708,1,"%s (nincs commit)"
+1709,1,"Ennek a távoli tárolónak a címe sortörést vagy más vezérlőkaraktert tartalmaz. A Git nem jelentkezik be ilyen címre."
+1710,1,"Nincs megjegyezve: %s"
+1711,1,"a Git-konfigurációba beírt parancs"
 
 [STRINGTABLE 23]
 1712,1,"A Git-kliens saját jel&szótárának használata"
