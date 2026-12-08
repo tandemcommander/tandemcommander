@@ -118,6 +118,9 @@ struct CGcRun
     // the message never comes from stdout; the caller wipes Stdin and the result's Out
     bool Secret = false;
     bool UserAskPassConfig = false; // (GcRun: the repository or the user configured core.askPass)
+    // (GcRun: ssh may ask through the Git window - GIT_SSH_COMMAND is chosen once the run's session
+    // exists: without one ssh never asks, review 457 #1)
+    bool SshAsk = false;
     CGcCancel* Cancel = nullptr;
     CGcCommandLog* Log = nullptr;
     size_t OutLimit = 256u * 1024 * 1024;
@@ -144,6 +147,7 @@ struct CGcResult
     std::string Err;
     bool OutCut = false; // stdout went past the run's OutLimit (Out holds its start only)
     bool Secret = false; // (the run's flag: Message never reads Out)
+    bool Remote = false; // 457: the run may have reached a remote (fetch, pull, push, clone, ...)
     CGcSignInOutcome SignIn;
     bool Ok() const { return Started && !Cancelled && Exit == 0; }
     // Git's message for the error panel: stderr (redacted), else stdout, else the start error

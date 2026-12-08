@@ -215,7 +215,8 @@ CGcRunStep GcMakeRunStep(const std::vector<std::wstring>& args, CGcClass jobClas
         std::wstring from = upstream.empty() ? std::wstring(L"origin") : upstream;
         if (!remote.empty())
         {
-            from = !branch.empty() ? remote + L"/" + branch : upstream.compare(0, remote.size() + 1, remote + L"/") == 0 ? upstream : remote;
+            from = !branch.empty() ? remote + L"/" + branch : upstream.compare(0, remote.size() + 1, remote + L"/") == 0 ? upstream
+                                                                                                                         : remote;
             s.Remote = remote;
             s.Target = branch;
         }
@@ -641,7 +642,10 @@ static void GcPwDrawStatusIcon(HDC dc, int icon, int x, int y, int sz)
         GcDrawIconTinted(dc, icon, x, y, sz, GetSysColor(COLOR_BTNTEXT));
         return;
     }
-    int kind = icon == IDR_GCI_ERROR ? gbkError : icon == IDR_GCI_WARNING ? gbkWarning : icon == IDR_GCI_SUCCESS ? gbkSuccess : icon == IDR_GCI_INFO ? gbkInfo : -1;
+    int kind = icon == IDR_GCI_ERROR ? gbkError : icon == IDR_GCI_WARNING ? gbkWarning
+                                              : icon == IDR_GCI_SUCCESS   ? gbkSuccess
+                                              : icon == IDR_GCI_INFO      ? gbkInfo
+                                                                          : -1;
     if (kind < 0)
         GcDrawIcon(dc, icon, x, y, sz);
     else
@@ -1065,8 +1069,10 @@ void CGcProgressWnd::Layout()
         }
         Laid = true;
     }
+    // (WS_CLIPCHILDREN: the window's own invalidation no longer reaches its controls - a control
+    // moved inside it is painted again too, review 457 #7)
     if (moved)
-        InvalidateRect(Hwnd, NULL, TRUE);
+        RedrawWindow(Hwnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
 
 void CGcProgressWnd::SetOutputText()
@@ -2027,7 +2033,9 @@ void CGcFrame::FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult& 
         {
             run->Message = message.empty() ? r.Message() : message;
             CSalGitFailure why = SalGitFailureHeadline(GcU8(run->Message));
-            if (!run->SignInText.empty()) // 457: what happened, in words (FR-001)
+            // 457: what happened, in words (FR-001) - unless Git named something more precise that
+            // proves the sign-in worked: a rejected push, a hook's refusal (review 457 #4)
+            if (!run->SignInText.empty() && why.Kind != sgfPushStale && why.Kind != sgfPushBehind && why.Kind != sgfRemoteRefused)
                 why.Kind = sgfLine, why.Text = GcU8(run->SignInText);
             switch (why.Kind)
             {
@@ -2293,7 +2301,9 @@ void CGcFrame::UpdateProgressStrip()
     StripRun = kind != sgskNone ? run : nullptr;
     // the probe seam: what the strip shows (1 running, 2 done, 3 cancelled, 4 failed, 5 the window's
     // own error, 6 a progress that is no run, 0 nothing)
-    SetPropW(HWindow, L"TcGit.StripKind", (HANDLE)(INT_PTR)(ErrorShown ? 5 : StripRun ? (int)kind : FreeProgress ? 6 : 0));
+    SetPropW(HWindow, L"TcGit.StripKind", (HANDLE)(INT_PTR)(ErrorShown ? 5 : StripRun   ? (int)kind
+                                                                         : FreeProgress ? 6
+                                                                                        : 0));
     int barPct = -2; // -2 = no bar
     if (ErrorShown)
     {
@@ -2324,7 +2334,8 @@ void CGcFrame::UpdateProgressStrip()
         // "Fetch · Contacting origin...": one ellipsis (the operation's only without a phase, UX review 451)
         // a clone names its folder: "Clone c1 · Downloading objects" (UX review 451 R4: "Clone: Clone")
         std::wstring name = r.TabId == 0 && !r.Repo.empty() ? r.Name + L" " + r.Repo : r.Name;
-        std::wstring label = r.State == sgrsStopping ? GcStr(IDS_PW_CANCELLING) : phase.empty() ? GcFormatStr(IDS_ST_RUNNING, name.c_str()) : name;
+        std::wstring label = r.State == sgrsStopping ? GcStr(IDS_PW_CANCELLING) : phase.empty() ? GcFormatStr(IDS_ST_RUNNING, name.c_str())
+                                                                                                : name;
         if (s.Steps.size() >= 2 && s.Current >= 0)
             label += L" \x00B7 " + GcFormatStr(IDS_PW_STEPOF, s.Current + 1, (int)s.Steps.size());
         if (!phase.empty())

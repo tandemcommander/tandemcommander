@@ -32,17 +32,18 @@ struct CGcSignInRequest
 {
     // what Git asks (the prompt's kind, security round 1 F6: the facts from the run, not the text)
     CSalGitPromptKind Kind = gapOther;
-    std::string PromptText; // cleaned for display (SalGitPromptDisplayText)
-    std::string Protocol;   // http(s) questions: the request Git sent to the Git Client's helper
-    std::string Host;       // with a port that is not the default; SSH: the run's host
-    std::string User;       // the user name Git already has ("" = Git asks for it)
-    std::string KeyFile;    // SSH passphrase
-    bool HostIsRemote = true; // the host is one of the run's remotes (else a warning line, F6)
-    bool PlainHttp = false;   // "http" to another computer (a warning, no remember, F9)
-    bool StoredRefused = false; // the Git Client's store has this user's entry marked refused
-    bool StoreMode = false;     // the user chose the Git Client's store
-    bool OtherStorage = false;  // a helper of Git's setup keeps passwords (no remember box)
-    std::wstring StorageName;   // its name (contracts/ui.md, storage names)
+    std::string PromptText;       // cleaned for display (SalGitPromptDisplayText)
+    std::string Protocol;         // http(s) questions: the request Git sent to the Git Client's helper
+    std::string Host;             // with a port that is not the default; SSH: the run's host
+    std::string User;             // the user name Git already has ("" = Git asks for it)
+    std::string KeyFile;          // SSH passphrase
+    bool HostIsRemote = true;     // the host is one of the run's remotes (else a warning line, F6)
+    bool PlainHttp = false;       // "http" to another computer (a warning, no remember, F9)
+    bool StoredRefused = false;   // the Git Client's store has this user's entry marked refused
+    bool StoreMode = false;       // the user chose the Git Client's store
+    bool OtherStorage = false;    // a helper of Git's setup keeps passwords (no remember box)
+    bool ManagerGaveNone = false; // Git Credential Manager is among them and gave nothing (a note)
+    std::wstring StorageName;     // its name (contracts/ui.md, storage names)
     std::wstring TabTitle;
     int TabId = 0;
     // the answer (the window's thread)
@@ -99,6 +100,10 @@ CGcSignInOutcome GcCredEnd(const std::shared_ptr<CGcCredSession>& s);
 
 // the askpass program next to the plug-in ("" when it is missing)
 std::wstring GcAskpassExe();
+// the credential.helper value of the Git Client's own helper ("" when the program is missing)
+std::string GcOwnHelperValue();
+// TRUE when a foreground run can get a sign-in session (the program and the channel are there)
+bool GcCredCanAsk();
 // stops the channel (plug-in unload): waiting dialogs close, clients get ok=0
 void GcCredServerStop();
 // the Git window 'owner' closes: its requests are abandoned

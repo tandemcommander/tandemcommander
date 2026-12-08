@@ -982,7 +982,8 @@ void CGcFrame::LoadHistory(CGcTabRepo* repo)
     q.IncludeHead = !repo->HeadOid.empty();
     int cap = GcConfigGet().Options.HistoryCap;
     q.Max = cap > 0 ? cap : 0;
-    repo->GraphMode = !q.Author.empty() || !q.Message.empty() ? sggmFiltered : q.FirstParent ? sggmFirstParent : sggmFull;
+    repo->GraphMode = !q.Author.empty() || !q.Message.empty() ? sggmFiltered : q.FirstParent ? sggmFirstParent
+                                                                                             : sggmFull;
     // 455 P9: the load this one replaces ends now (it would read the whole history for nothing)
     if (repo->HistoryCancel)
         repo->HistoryCancel->Cancel();
@@ -2116,6 +2117,13 @@ void CGcFrame::UpdateBanner()
                                                               : IDS_B_REVERT);
             buttons = {{CM_CONTINUE, IDS_B_CONTINUE}, {CM_ABORT, IDS_B_ABORT}};
         }
+        else if (!repo->BgSignIn.empty())
+        {
+            key = L"bgsignin";
+            kind = gbkWarning;
+            text = repo->BgSignIn;
+            buttons = {{CM_SIGNIN, IDS_B_SIGNIN}};
+        }
         else if (repo->Stale)
         {
             kind = gbkInfo;
@@ -2351,14 +2359,32 @@ void CGcFrame::BackgroundFetchTick()
         run.Cancel = bg.get();
         int id = t->Id;
         NoteOps();
+        // 457: a sign-in failure is kept for the band (worked out on the worker: it reads the
+        // configuration); any other failure stays quiet as before
+        auto signIn = std::make_shared<std::wstring>();
         GcAsync(
-            HWindow, [ctx, run, bg]()
-            { GcRun(run); },
-            [this, id]()
+            HWindow, [ctx, run, bg, signIn]()
+            {
+                CGcResult res = GcRun(run);
+                if (!res.Ok() && !res.Cancelled)
+                {
+                    CGcSignInFailure f = GcSignInFailure(&ctx, res);
+                    if (f.Is) // (the band's whole text; a text that names the fetch needs no prefix)
+                        *signIn = f.NamesBackground ? f.Text : GcFormatStr(IDS_B_BGSIGNIN, f.Text.c_str());
+                } },
+            [this, id, signIn]()
             {
                 CGcTabRepo* r = TabById(id);
                 if (r == nullptr)
                     return;
+                if (*signIn != r->BgSignIn)
+                {
+                    // (a new reason shows again after a Dismiss of the old one)
+                    r->Banners.erase(std::remove(r->Banners.begin(), r->Banners.end(), std::wstring(L"bgsignin")), r->Banners.end());
+                    r->BgSignIn = *signIn;
+                    if (r == Repo())
+                        UpdateBanner();
+                }
                 r->BgFetching = false;
                 NoteOps();
                 if (r == Repo())

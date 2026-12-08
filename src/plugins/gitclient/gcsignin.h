@@ -32,10 +32,11 @@ void GcSignInFreeMessage(LPARAM lParam);
 
 struct CGcSignInFailure
 {
-    bool Is = false;    // a sign-in failure (the text comes before Git's own message)
-    std::wstring Text;  // its sentences
-    std::string Url;    // the server's URL Git named ("" = none)
-    bool Button = false; // the failure view offers Sign In... (http(s), a repository that is trusted)
+    bool Is = false;              // a sign-in failure (the text comes before Git's own message)
+    std::wstring Text;            // its sentences
+    std::string Url;              // the server's URL Git named ("" = none)
+    bool Button = false;          // the failure view offers Sign In... (http(s), a repository that is trusted)
+    bool NamesBackground = false; // the text itself says it was the background fetch (no prefix needed)
 };
 
 // a worker's thread (it may run "git config"): 'ctx' NULL = no repository yet (a clone)
@@ -64,11 +65,11 @@ public:
 private:
     struct CEntry
     {
-        std::string Protocol, Host, User;
+        std::string Protocol, Host, Path, User; // Path: Git's path= (credential.useHttpPath), kept
         unsigned long long LastUsed = 0;
         bool Refused = false;
-        bool Original = false; // in the store when the page opened
-        std::string OProtocol, OHost, OUser; // its key then
+        bool Original = false;                      // in the store when the page opened
+        std::string OProtocol, OHost, OPath, OUser; // its key then
         bool NewSecret = false;
         std::string Secret; // a new secret (wiped)
         bool Deleted = false;

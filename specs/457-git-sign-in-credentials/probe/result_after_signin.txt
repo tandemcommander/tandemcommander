@@ -1,7 +1,8 @@
 user store: existed=False (moved aside for the run)
 server: port 18457, askpass program present=True
+Q2 band: shot q2_band.png
 Q2         background PASS        server denied 2 request(s) of the background fetch; dialog=False; command log 26 entries (the background fetch in it=True), internal-program lines in commands and outputs 0; still behind=True
-Q4         cancel PASS        dialog: ...Sign in to 127.0.0.1:18457'] [Static id=-1] Git needs the password for probeuser at http://127.0.0.1:18457 (tab work). | [Static id=-1] &Password or token: | [Button id=1002] &Remember it in the Git Client's store | [Button id=1] Sign In | [Button id=2] Cancel; note 'The sign-in was cancelled.' after 451 ms; internal lines 0
+Q4         cancel PASS        dialog: ...Sign in to 127.0.0.1:18457'] [Static id=-1] Git needs the password for probeuser at http://127.0.0.1:18457 (tab work). | [Static id=-1] &Password or token: | [Button id=1002] &Remember it in the Git Client's store | [Button id=1] Sign In | [Button id=2] Cancel; note 'The sign-in was cancelled.' after 454 ms; internal lines 0
 Q3         prompt PASS        dialog names host and user=True (...ssword for probeuser at http://127.0.0.1:18457 (tab work). | [Static id=-1] &Password or token: | [Button id=1002] &Remember it in the Git Client's store | [Button id=1] Sign In | [Button id=2] Cancel); pulled=True; server: denied +2, ok +3; failure view: Pull finished.
 store after Q3 (not remembered): no file
 Q5         remember PASS        store: 1 record(s): http://127.0.0.1:18457 probeuser refused=0 secret=PW1; test secret readable in the file (UTF-8/UTF-16)=False; next pull asked=False, pulled=True
@@ -17,7 +18,8 @@ LOG        command log PASS        300 entries, commands and outputs read; inter
 Q7         store mode PASS          the Git Client's store - from the Git Client (its own commands only) / Can ask for a password: no / Stored for probeuser@127.0.0.1:18457: yes - the Git Client's store
 Q7 summary: 5 of 5 configurations described
 Q7         store mode pull PASS        asked=False; pulled=True
-Q10        unreadable PASS        the page reports it=True; file unchanged while open=True; Start a new store asked: ...t'] [Static id=-1] Set the unreadable file aside (it is renamed, not deleted) and start an empty store? | [Button id=1] Start a New Store | [Button id=2] Cancel; set aside with the same bytes=True; store now: 0 record(s): 
+Q11        path entry PASS        page rows 2 (the path shown: True); after Delete + OK: the path entry gone and the other kept=True; store now: 1 record(s): http://127.0.0.1:18457 probeuser refused=0 secret=PW2
+Q10        unreadable PASS        readable store: no report=True; the page reports it=True; file unchanged while open=True; Start a new store asked: ...t'] [Static id=-1] Set the unreadable file aside (it is renamed, not deleted) and start an empty store? | [Button id=1] Start a New Store | [Button id=2] Cancel; set aside with the same bytes=True; store now: 0 record(s): 
 user store: none before, none after=True
-Registry: restored; identical=True; SHA-256 before 926610375DD9B688EA29507A7CA54E6D52F8B39BDD99BFBDA7F9292D06160C16 / after 926610375DD9B688EA29507A7CA54E6D52F8B39BDD99BFBDA7F9292D06160C16
-ROWS: 16, FAIL 0
+Registry: restored; identical=True; SHA-256 before 92-66-10-37-5D-D9-B6-88-EA-29-50-7A-7C-A5-4E-6D-52-F8-B3-9B-DD-99-BF-BD-A7-F9-29-2D-06-16-0C-16 / after 92-66-10-37-5D-D9-B6-88-EA-29-50-7A-7C-A5-4E-6D-52-F8-B3-9B-DD-99-BF-BD-A7-F9-29-2D-06-16-0C-16
+ROWS: 17, FAIL 0

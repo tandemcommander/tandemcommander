@@ -201,6 +201,22 @@ static std::vector<std::wstring> GcFullArgs(const CGcRun& run, const std::shared
         a.push_back(L"-c");
         a.push_back(L"safe.directory=" + run.SafeDirectory);
     }
+    if (GcCredWants(run))
+    {
+        // 457 (security round 2, S2-2): the protections Git >= 2.45.3 / 2.47.2 have by default stay on
+        // whatever the repository sets (a CR in a URL, control characters in a prompt); an untrusted
+        // repository's runs get no credential helper at all (trust it to sign in)
+        for (const WCHAR* v : {L"credential.protectProtocol=true", L"credential.sanitizePrompt=true"})
+        {
+            a.push_back(L"-c");
+            a.push_back(v);
+        }
+        if (run.Untrusted)
+        {
+            a.push_back(L"-c");
+            a.push_back(L"credential.helper=");
+        }
+    }
     if (cred)
         GcCredArgs(cred, &a); // 457: the Git Client's credential helper (read last: after Git's own)
     if (!run.Dir.empty())
@@ -340,6 +356,10 @@ static std::vector<WCHAR> GcEnvironment(const CGcRun& run, const std::shared_ptr
         vars.push_back(L"GCM_INTERACTIVE=never");
     for (auto& kv : run.Env)
         vars.push_back(kv.first + L"=" + kv.second);
+    // 457: ssh asks through the Git window only when the run has its session; otherwise it never asks
+    // (an askpass with no channel answers nothing: ssh would send empty passwords, review 457 #1)
+    if (run.SshAsk)
+        vars.push_back(std::wstring(L"GIT_SSH_COMMAND=") + (cred ? L"ssh -o KbdInteractiveAuthentication=no" : L"ssh -o BatchMode=yes"));
     std::sort(vars.begin(), vars.end(), [](const std::wstring& a, const std::wstring& b)
               { return _wcsicmp(a.c_str(), b.c_str()) < 0; });
     std::vector<WCHAR> block;
@@ -457,8 +477,11 @@ CGcResult GcRun(const CGcRun& run)
             // 457: a run in the foreground asks through the Git window (the Git Client's askpass):
             // ssh's own prompts only - a server's keyboard-interactive text never reaches the
             // dialog (security round 1, F5); a background run, or one that cannot ask, never asks
-            bool canAsk = !run.Background && !run.Untrusted && run.SignInOwner != NULL && !GcAskpassExe().empty();
-            batch.Env.push_back({L"GIT_SSH_COMMAND", canAsk ? L"ssh -o KbdInteractiveAuthentication=no" : L"ssh -o BatchMode=yes"});
+            bool canAsk = !run.Background && !run.Untrusted && run.SignInOwner != NULL && GcCredCanAsk();
+            if (canAsk)
+                batch.SshAsk = true; // (GcEnvironment: the command once the session exists)
+            else
+                batch.Env.push_back({L"GIT_SSH_COMMAND", L"ssh -o BatchMode=yes"});
             return GcRunAsk(batch);
         }
     }
@@ -521,6 +544,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
         }
     } endCred{cred, r};
     r.Secret = run.Secret;
+    r.Remote = GcCredWants(run);
     std::wstring cmd = SalGitQuoteArg(exe);
     for (auto& a : GcFullArgs(run, cred))
         cmd += L" " + SalGitQuoteArg(a);

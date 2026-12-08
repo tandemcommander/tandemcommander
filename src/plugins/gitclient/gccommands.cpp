@@ -824,7 +824,9 @@ static bool GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
     // Q049); otherwise unset: a fast-forward runs without a question, diverged branches ask
     // afterwards (FR-077)
     bool byConfig = repo->PullConfig != sgpmUnset && r.Mode == repo->PullConfig;
-    CSalGitPullAsk ask = byConfig ? sgpaConfig : r.Mode == sgpmRebase ? sgpaRebase : r.Mode == sgpmMerge ? sgpaMerge : sgpaFfOnly;
+    CSalGitPullAsk ask = byConfig ? sgpaConfig : r.Mode == sgpmRebase ? sgpaRebase
+                                             : r.Mode == sgpmMerge    ? sgpaMerge
+                                                                      : sgpaFfOnly;
     // 451 (Q2): pull's own children - its fetch (may be cancelled), then its merge / rebase of what
     // the fetch brought - where that is exactly the pull (SalGitPullPlan, research/pull-two-step.md,
     // contracts/git-steps.md §5); else one pull
@@ -1041,7 +1043,7 @@ static void GcForcePush(CGcFrame* f, CGcTabRepo* repo, const CGcPushReq& r)
     {
         CGcRepoCtx ctx = repo->Ctx();
         CGcRun run = ctx.Make({L"log", L"--format=%h  %s", L"-n", L"21", GcW(seenOid), L"^" + GcW(local->Oid), L"--"});
-        local = nullptr; // (a refresh may end during the read: no pointer into the tab's refs after it)
+        local = nullptr;                  // (a refresh may end during the read: no pointer into the tab's refs after it)
         CGcResult res = GcRunPumped(run); // 455 P7
         int n = 0;
         for (const std::string& l : SalGitLines(res.Out))
@@ -1895,8 +1897,17 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         GcRepoSettingsDialog(this);
         return;
     case CM_SIGNIN:
-        GcSignInDialog(this, repo->Id, std::string());
+    {
+        int tabId = repo->Id;
+        GcSignInDialog(this, tabId, std::string());
+        // (the band's background sign-in failure is the user's to try again: it goes)
+        if (CGcTabRepo* r = TabById(tabId))
+        {
+            r->BgSignIn.clear();
+            UpdateBanner();
+        }
         return;
+    }
     case CM_OPTIMIZE:
         if (GcAsk(this, GcStr(IDS_Q_OPTIMIZE), IDS_BTN_RUN))
             GcSimpleJob(this, IDS_OP_OPTIMIZE, {L"commit-graph", L"write", L"--reachable", L"--changed-paths"});
