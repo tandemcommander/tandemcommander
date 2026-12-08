@@ -342,6 +342,18 @@ public:
         // each stream's "\r\n" is its own (review 451: a stdout line overwrote a hook's stderr
         // line ended by '\r')
         int k = err ? 1 : 0;
+        // 458 review round 11 (S1): a command Git quoted over several pieces stays hidden to its end; the
+        // earlier lines of a command the shell echoed whole are hidden when its last line comes
+        bool echoedCommand = SalGitRedactEchoLine(line, Echo[k]) == 2;
+        if (echoedCommand)
+        {
+            size_t n = Lines.size();
+            if (LastOpen && LastErr == err && n > 0)
+                n--; // (the line this one replaces)
+            while (n-- > 0 && !SalGitLineIsGitOwn(Lines[n]))
+                if (!Lines[n].empty())
+                    Lines[n] = "***";
+        }
         if (LastOpen && LastErr != err)
             LastOpen = false;
         LastErr = err;
@@ -385,6 +397,7 @@ public:
         Lines.clear();
         LastOpen = false;
         CrPending[0] = CrPending[1] = false;
+        Echo[0] = Echo[1] = CSalGitEchoState();
         HasMessage = false;
         Total = 0;
         FirstMessage = 0;
@@ -457,6 +470,8 @@ private:
     bool LastOpen = false;
     bool LastErr = false;                     // the stream of the last piece
     bool CrPending[2] = {false, false};       // stdout / stderr: its last line ended with '\r'
+    // stdout / stderr: a quoted command goes on (458 review round 11)
+    CSalGitEchoState Echo[2];
     size_t Total = 0;        // lines ever pushed
     size_t FirstMessage = 0; // Total index of the first message line
 };
