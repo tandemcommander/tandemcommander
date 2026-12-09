@@ -130,3 +130,38 @@ each run.
   geöffnet" (`translations/ui-overrides.json`, gitclient/german, note `_feature_459`): the module
   says "Neue Registerkarte". Merge again: the pin applied.
 - `translate.slt --verify`: 306 files, round-trip byte-exact. `build.cmd full`: BUILD SUCCEEDED.
+
+## Review
+
+### Round 1 (independent agent, refute-first)
+
+No MUST. Re-ran probe459 on the HEAD build: 17 PASS, 0 FAIL, 2 NOT DRIVEN; saltests 657,542 / 0.
+Negative control of F1 (its own copy, the pending-restores loop of `SaveOpenTabs` disabled): only
+START-RESTORE-CLOSE fails (0 tabs reopened instead of 2) - the row proves F1. Negative control of F2
+built but not run (the maintainer started the installed program at 16:43; probes refuse then).
+
+- **SHOULD-1 (severity 3, fixed)**: Esc on the page that is the only tab closed the window while a
+  failed clone's result was shown and not acknowledged (451 contract S11: Esc never dismisses a
+  run's result); before 459 the same Esc closed only the page. Reproduced by the reviewer with a
+  row added to probe452 (`window alive after Esc False`). Fixed in `gccommands.cpp` `CM_ESCAPE`:
+  with no repository tab and `ShownRun()` set, Esc does nothing; Ctrl+W and the tab's close button
+  stay explicit closes. Test: new row ESC-RESULT in `probe452.ps1` (after EMPTY-STRIP's failed
+  clone) - **NOT DRIVEN yet**: the installed program ran again when the fix was built.
+- **NOTE 1 (fixed)**: `CreateFrame` showed the window before `ShowPage(nullptr)` - the first paint
+  had no tab for milliseconds (SC-002). The page is now shown before `ShowWindow`.
+- NOTE 2 (pre-existing 452 race, accepted): a restored tab whose discovery ends before the panel's
+  repository takes index 0 and the panel's repository comes after it (still active). Not a defect
+  of this item; the order of the strip at start follows the discoveries' timing as in 452.
+- NOTE 3 (accepted, the maintainer's decision 2): the lone page's close posts `WM_CLOSE`; a
+  repository result already queued may add a tab just before the window closes (it is saved in
+  `OpenTabs`, nothing lost); Esc while a discovery from the page runs closes the window and drops
+  that result.
+- NOTE 4 (accepted): MOUSE-PAINT stays NOT DRIVEN as a whole; the grayed "+" is visible in
+  `probe/shots/last_tab_closed.png`, hover and tooltip remain the person's check.
+- NOTE 5: `gitclient.rh2` gained a UTF-8 BOM (the convention of the other `.rh2` files; the full
+  build and `slt --verify` passed).
+- NOTE 6: the 457 sign-in rows Q4 / Q6 correctly attributed to the state before 459 (Inbox item).
+
+After the fixes: `build.cmd` BUILD SUCCEEDED, saltests 657,542 / 0 failed, encoding guard 0.
+Owed: probe452 (row ESC-RESULT) and probe459 on the fixed build - a line in the release checklist
+item, runnable by an agent once the installed program is closed.

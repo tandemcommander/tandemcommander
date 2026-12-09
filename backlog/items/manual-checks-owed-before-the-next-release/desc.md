@@ -211,6 +211,9 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
   - **Open without a folder:** in the main window choose Plugins > Git Client > Clone..., cancel the box - the Git window shows the New Tab page as its only tab, no empty window. Open a repository from the page: the repository's tab takes the page's place.
   - **"+" off:** with the New Tab page active, the "+" button of the tab strip is drawn grayed, has no hover highlight, a click does nothing and its tooltip says "A New Tab is already open". With a repository tab active, "+" is drawn normally and shows the page.
   - **Lone page closes the window:** with the page as the only tab, its close button on the strip, Esc and Ctrl+W each close the Git window (a running operation still asks first).
+- [ ] Feature 459 probes on the final build (NOT DRIVEN: the installed program ran when the review fix was built)
+  - **Run:** close Tandem Commander, then from the repository root run `powershell -NoProfile -File tools/run_on_hidden_desktop.ps1 -Log specs/459-git-window-always-tab/probe/result_final.txt -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs/459-git-window-always-tab/probe/probe459.ps1 -Exe build/tandemcommander/Debug_x64/tandemcommander.exe"` and the same with `specs/452-git-client-new-tab-panel/probe/probe452.ps1` (log `specs/459-git-window-always-tab/probe/regress452_final.txt`).
+  - **Expected:** probe459 0 FAIL (17 PASS, 2 NOT DRIVEN); probe452 0 FAIL including the new row ESC-RESULT (Esc on the lone page with a failed clone shown keeps the window and the result); LEAKS / EXIT PASS in both.
 
 ## Log
 
@@ -265,3 +268,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-08 — feature 458: 5 checks of the Git Client sign-in security audit appended (FAT stick, two computers, FIDO key, elevated program, translated failure texts)
 - 2026-12-09 — added to Steps
 - 2026-12-09 — feature 459: 1 check of the Git Client window always having a tab appended (open without a folder, the + button off, the lone page closing the window)
+- 2026-12-09 — added to Steps

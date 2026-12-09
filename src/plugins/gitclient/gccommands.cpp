@@ -1585,7 +1585,14 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         if (id == CM_B_CLOSEPANEL && StripRun)
             AckRun(StripRun);
         if (id == CM_ESCAPE && PageActive()) // 452: Esc on the page closes it (FR-007)
+        {
+            // 459 (review 1, SHOULD-1): on the page that is the only tab Esc would close the window;
+            // a run's result shown and not acknowledged (a failed clone) stays (S11) - Ctrl+W and the
+            // tab's close button still close it
+            if (Tabs.empty() && ShownRun() != nullptr)
+                return;
             ClosePage();
+        }
         return;
     case CM_NEXTTAB:
     case CM_PREVTAB:

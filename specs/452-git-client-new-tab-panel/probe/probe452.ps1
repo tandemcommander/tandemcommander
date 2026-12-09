@@ -446,6 +446,13 @@ try {
     $sk1 = P $frame 'StripKind'
     $shot = Snap $frame 'empty_clone_failed'
     Close-New $id $known
+    # ESC-RESULT (459 review 1): Esc on the page that is the only tab keeps the window while the failed
+    # clone's result is shown (451 S11) - the keystroke as the page's panel receives it
+    [void][Drv098f]::PostMessageW((Welcome $frame), 0x0100, [IntPtr]0x1B, [IntPtr]1)
+    [void][Drv098f]::PostMessageW((Welcome $frame), 0x0101, [IntPtr]0x1B, [IntPtr]0xC0000001)
+    Start-Sleep -Milliseconds 2000
+    $aliveEsc = [Drv098f]::IsWindow($frame)
+    Row 'ESC-RESULT' 'Esc on the lone page with a failed clone shown: the window and the result stay (459)' (V ($aliveEsc -and (P $frame 'StripKind') -eq 4 -and (P $frame 'Page') -eq 2)) ("window alive {0}; strip {1}; {2}" -f $aliveEsc, (P $frame 'StripKind'), (State $frame))
     Cmd $frame 'CM_B_CLOSEPANEL'
     Start-Sleep -Milliseconds 400
     $sk2 = P $frame 'StripKind'
