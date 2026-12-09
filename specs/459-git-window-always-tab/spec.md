@@ -43,6 +43,7 @@
 - Q: A tab of the last session restored at the start while the page shown for a folder (Ctrl+Shift+G outside a repository) is the only tab? → A: behind the page, the page stays active (452's edge case "the New tab page stays the active tab while they load"); a restore takes the place only of a page without a folder line (autonomous run: rule — 452 spec, *Edge Cases*)
 - Q: The close of the lone page meets a running operation (a clone) → A: the window's ordinary close: its question about running operations; if the user keeps the window, the page stays (autonomous run: conservative)
 - Q: Ctrl+T or "+" while the page is active (off) → A: nothing happens, like any other disabled command of the window without a repository; no beep (autonomous run: conservative — the existing handling of a disabled command without a repository)
+- Q: The window is closed (now one Esc on the lone page) while tabs of the last session are still being restored — what is saved for the next start? → A: the saved list keeps every tab that was still being restored, in its place; a tab whose restore finished as "not a repository" or missing is dropped as before (autonomous run: conservative — loses nothing the user had; before, a close in that second saved only the tabs restored so far)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -151,6 +152,8 @@ user presses "+": the page comes back without the folder line, as a page opened 
 - **The window opened for a folder outside a repository with saved tabs**: the page with the
   folder line stays active, the restored tabs come behind it (452).
 - **Every saved tab fails to restore** (moved, no longer a repository): the page stays.
+- **The lone page closed (Esc) while saved tabs are still being restored**: the window closes; the
+  tabs still on their way stay saved for the next start (FR-008).
 - **A clone started on the lone page, the page closed** — see User Story 1, scenario 3.
 - **An error strip shown on the lone page**: Esc closes the error strip first (452: Esc closes the
   window's own error panel as before); the next Esc closes the window.
@@ -187,8 +190,9 @@ user presses "+": the page comes back without the folder line, as a page opened 
 - **FR-007**: The page MUST show the same heading and hint wherever it is shown ("Choose a
   repository for this tab"); the empty window's heading and hint strings, no longer shown, MUST be
   removed with their translations.
-- **FR-008**: The open tabs saved for the next start MUST NOT change by this feature (the page is
-  never saved; a window closed by closing its lone page saves the repository tabs it has — none).
+- **FR-008**: The page MUST never be saved among the open tabs; a window closed while tabs of the
+  last session are still being restored MUST keep those tabs in the saved list (a tab whose restore
+  already ended without a repository is dropped as before).
 
 ### Key Entities
 
