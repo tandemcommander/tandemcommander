@@ -1410,14 +1410,17 @@
       "IDS_SI_BTN_STORE": "Uložit",
       "IDS_G_REMOTES_BTN": "Vzdálené &repozitáře...",
       "IDS_L_PULLMODE_ASK": "&Zeptat se, když se větve rozešly",
-      "IDS_L_PULLMODE_MERGE": "S&loučit (v případě potřeby vytvořit slučovací revizi)",
-      "IDS_L_PULLMODE_REBASE": "Přesunout mé r&evize na vrchol vzdálených revizí",
+      "IDS_L_PULLMODE_MERGE": "S&loučit – merge (v případě potřeby vytvořit slučovací commit)",
+      "IDS_L_PULLMODE_REBASE": "Přesunout mé commity na vrchol vzdálených (r&ebase)",
       "IDS_L_PULLMODE_FF": "Pouze &fast-forward (odmítnout, pokud se historie rozcházejí)",
       "IDS_G_PULL_STASH": "Nejprve &uložit místní změny do stashe a potom je znovu použít",
       "IDS_G_PUSHAFTER": "&Odeslat po každém commitu",
       "IDS_G_PROTECTED": "&Chráněné větve (žádný vynucený push, žádné mazání na vzdáleném serveru):",
       "IDS_G_NOLARGEWARN": "&Nikdy nevarovat před velkými soubory s těmito příponami:",
-      "IDS_G_IDENTITY_BTN": "I&dentita..."
+      "IDS_G_IDENTITY_BTN": "I&dentita...",
+      "IDS_G_PULL_MODE": "Jak začlenit vzdálené změny",
+      "IDS_G_REMOTES_LIST": "Nastavené vzdálené repozitáře (remotes):",
+      "IDS_G_REMOTES_QREMOVE": "Odebrat vzdálený repozitář %s? Jeho vzdálené větve z tohoto repozitáře zmizí; na serveru se nic nezmění."
     },
     "german": {
       "IDS_SI_F_THESERVERMID": "den Server",
@@ -1616,7 +1619,7 @@
       "IDS_SI_O_GITSETUP": "Eigene Konfiguration von &Git verwenden (empfohlen)",
       "IDS_SI_BTN_STORE": "Speichern",
       "IDS_L_PULLMODE_ASK": "Nachfr&agen, wenn die Zweige auseinandergelaufen sind",
-      "IDS_L_PULLMODE_MERGE": "Zusa&mmenführen (bei Bedarf einen Merge-Commit erstellen)",
+      "IDS_L_PULLMODE_MERGE": "Zusa&mmenführen – Merge (bei Bedarf einen Merge-Commit erstellen)",
       "IDS_L_PULLMODE_REBASE": "Eigene Commits auf die Remote-Commits re&basen",
       "IDS_L_PULLMODE_FF": "Nur &Fast-Forward (ablehnen, wenn die Historien auseinanderlaufen)",
       "IDS_G_PULL_STASH": "Lokale Änderungen zuerst zwischenspeic&hern und anschließend erneut anwenden",
@@ -1625,7 +1628,9 @@
       "IDS_G_NOLARGEWARN": "&Nie vor großen Dateien mit diesen Dateiendungen warnen:",
       "IDS_G_REMOTES_BTN": "&Remote-Repositorys...",
       "IDS_G_IDENTITY_BTN": "I&dentität...",
-      "IDS_L_TAB_NEW_OPEN": "Eine neue Registerkarte ist bereits geöffnet"
+      "IDS_L_TAB_NEW_OPEN": "Eine neue Registerkarte ist bereits geöffnet",
+      "IDS_G_REMOTES_LIST": "Remotes dieses Repositorys:",
+      "IDS_G_REMOTES_QREMOVE": "Remote %s entfernen? Seine Remote-Zweige verschwinden aus diesem Repository; auf dem Server ändert sich nichts."
     },
     "french": {
       "IDS_SI_F_THESERVERMID": "ce serveur",
@@ -1807,14 +1812,16 @@
       "IDS_SI_BTN_STORE": "Enregistrer",
       "IDS_G_REMOTES_BTN": "&Dépôts distants…",
       "IDS_L_PULLMODE_ASK": "Dem&ander quand les branches ont divergé",
-      "IDS_L_PULLMODE_MERGE": "Fusionner (créer un co&mmit de fusion si nécessaire)",
+      "IDS_L_PULLMODE_MERGE": "Fusionner – merge (créer un co&mmit de fusion si nécessaire)",
       "IDS_L_PULLMODE_REBASE": "&Rebaser mes commits par-dessus ceux du dépôt distant",
-      "IDS_L_PULLMODE_FF": "Avance rapide uniquement (re&fuser lorsque les historiques divergent)",
+      "IDS_L_PULLMODE_FF": "Avance rapide uniquement – fast-forward (re&fuser lorsque les historiques divergent)",
       "IDS_G_PULL_STASH": "Mettre d’abord les modifications locales dans le s&tash, puis les réappliquer",
       "IDS_G_PUSHAFTER": "Pousser après &chaque commit",
       "IDS_G_PROTECTED": "&Branches protégées (pas de « force push », pas de suppression sur le serveur distant) :",
       "IDS_G_NOLARGEWARN": "&Ne jamais avertir pour les fichiers volumineux portant ces extensions :",
-      "IDS_G_IDENTITY_BTN": "&Identité…"
+      "IDS_G_IDENTITY_BTN": "&Identité…",
+      "IDS_G_REMOTES_LIST": "Dépôts distants (remotes) de ce dépôt :",
+      "IDS_G_REMOTES_QREMOVE": "Supprimer le dépôt distant %s ? Ses branches distantes disparaîtront de ce dépôt ; rien ne changera sur le serveur."
     },
     "dutch": {
       "IDS_SI_D_TITLE_NOHOST": "Aanmelden",
@@ -1988,7 +1995,7 @@
       "IDS_SI_O_PORTABLE": "Draagbare versie: het bestand wordt bewaard in de eigen map van de draagbare versie. Iedereen die die map kan wijzigen, kan het bestand verwijderen of de programma’s van de Git-client vervangen.",
       "IDS_G_REMOTES_BTN": "Exte&rne repositories...",
       "IDS_L_PULLMODE_ASK": "Vr&agen wanneer de takken uiteengelopen zijn",
-      "IDS_L_PULLMODE_MERGE": "Sa&menvoegen (indien nodig een samenvoegcommit maken)",
+      "IDS_L_PULLMODE_MERGE": "Sa&menvoegen – merge (indien nodig een samenvoegcommit maken)",
       "IDS_L_PULLMODE_REBASE": "Mijn commits &bovenop de externe commits rebasen",
       "IDS_L_PULLMODE_FF": "Alleen &fast-forward (weigeren wanneer de geschiedenis uiteengelopen is)",
       "IDS_G_PULL_STASH": "&Lokale wijzigingen eerst in de stash zetten en daarna opnieuw toepassen",
@@ -1996,7 +2003,8 @@
       "IDS_G_PROTECTED": "Be&veiligde takken (geen force push, geen verwijdering op de externe server):",
       "IDS_G_NOLARGEWARN": "Geef &nooit een waarschuwing over grote bestanden met deze extensies:",
       "IDS_G_IDENTITY_BTN": "&Identiteit...",
-      "IDS_SI_O_STARTNEW_ASK": "Het onleesbare bestand opzij zetten (het wordt hernoemd, niet verwijderd) en een nieuwe opslag starten?"
+      "IDS_SI_O_STARTNEW_ASK": "Het onleesbare bestand opzij zetten (het wordt hernoemd, niet verwijderd) en een nieuwe opslag starten?",
+      "IDS_G_REMOTES_LIST": "Remotes van deze repository:"
     },
     "hungarian": {
       "IDS_SI_F_SSHCHANGED": "Megváltozott az SSH-gazdagép kulcsa ehhez: %s. Ez azt jelentheti, hogy valaki lehallgatja a kapcsolatot.",
@@ -2225,14 +2233,16 @@
       "IDS_SI_BTN_STORE": "Mentés",
       "IDS_G_REMOTES_BTN": "Távoli tá&rolók...",
       "IDS_L_PULLMODE_ASK": "Rá&kérdezés, ha az ágak eltértek",
-      "IDS_L_PULLMODE_MERGE": "Összevonás (szükség esetén összevonási co&mmit létrehozása)",
-      "IDS_L_PULLMODE_REBASE": "A saját commitok áthelyezése a távoliak &tetejére",
-      "IDS_L_PULLMODE_FF": "&Csak gyors előreléptetés (elutasítás, ha a történetek eltértek)",
+      "IDS_L_PULLMODE_MERGE": "Összevonás – merge (szükség esetén összevonási co&mmit létrehozása)",
+      "IDS_L_PULLMODE_REBASE": "A saját commitok áthelyezése a távoliak &tetejére (rebase)",
+      "IDS_L_PULLMODE_FF": "&Csak gyors előreléptetés – fast-forward (elutasítás, ha a történetek eltértek)",
       "IDS_G_PULL_STASH": "Előbb a helyi módosítások &félretétele (stash), majd újbóli alkalmazása",
       "IDS_G_PUSHAFTER": "Push minden commit &után",
       "IDS_G_PROTECTED": "&Védett ágak (nincs kényszerített push, nincs törlés a távoli tárolón):",
       "IDS_G_NOLARGEWARN": "Soha &ne figyelmeztessen a következő kiterjesztésű nagy fájlokra:",
-      "IDS_G_IDENTITY_BTN": "&Identitás..."
+      "IDS_G_IDENTITY_BTN": "&Identitás...",
+      "IDS_G_REMOTES_LIST": "A lerakat távoli tárolói (remote-ok):",
+      "IDS_G_REMOTES_QREMOVE": "Eltávolítja a(z) %s távoli tárolót? A hozzá tartozó távoli ágak eltűnnek ebből a lerakatból; a szerveren semmi sem változik."
     },
     "romanian": {
       "IDS_SI_D_TITLE_NOHOST": "Conectați-vă",
@@ -2426,14 +2436,16 @@
       "IDS_SI_BTN_STORE": "Salvare",
       "IDS_G_REMOTES_BTN": "&Depozite la distanță...",
       "IDS_L_PULLMODE_ASK": "&Întreabă când ramurile au divergat",
-      "IDS_L_PULLMODE_MERGE": "Îmbinare (se creează un co&mmit de îmbinare când este necesar)",
+      "IDS_L_PULLMODE_MERGE": "Îmbinare – merge (se creează un co&mmit de îmbinare când este necesar)",
       "IDS_L_PULLMODE_REBASE": "&Rebazare a commit-urilor mele peste cele de la distanță",
-      "IDS_L_PULLMODE_FF": "Numai avans rapid (re&fuz când istoriile au divergat)",
+      "IDS_L_PULLMODE_FF": "Numai avans rapid – fast-forward (re&fuz când istoriile au divergat)",
       "IDS_G_PULL_STASH": "Mai întâi modificările locale în s&tash, apoi aplicarea lor din nou",
       "IDS_G_PUSHAFTER": "Trimitere după fiecare &commit",
       "IDS_G_PROTECTED": "Ramuri &protejate (fără „force push”, fără ștergere pe serverul la distanță):",
       "IDS_G_NOLARGEWARN": "&Nu se avertizează niciodată pentru fișierele mari cu aceste extensii:",
-      "IDS_G_IDENTITY_BTN": "&Identitate..."
+      "IDS_G_IDENTITY_BTN": "&Identitate...",
+      "IDS_G_REMOTES_LIST": "Depozitele la distanță (remotes) ale acestui depozit:",
+      "IDS_G_REMOTES_QREMOVE": "Doriți să eliminați depozitul la distanță %s? Ramurile sale la distanță vor dispărea din acest depozit; nimic de pe server nu se va modifica."
     },
     "slovak": {
       "IDS_SI_D_TITLE_NOHOST": "Prihlásenie",
@@ -2631,15 +2643,18 @@
       "IDS_SI_F_CLONEAGAIN": "Klonujte znova a heslo alebo token zadajte, keď sa Git opýta.",
       "IDS_G_REMOTES_BTN": "Vzdialené &repozitáre...",
       "IDS_L_PULLMODE_ASK": "&Opýtať sa, keď sa vetvy rozišli",
-      "IDS_L_PULLMODE_MERGE": "Z&lúčiť (v prípade potreby vytvoriť zlučovaciu revíziu)",
-      "IDS_L_PULLMODE_REBASE": "Preložiť moje r&evízie na vrchol vzdialených revízií",
-      "IDS_L_PULLMODE_FF": "&Iba rýchly posun dopredu (odmietnuť, ak sa histórie rozchádzajú)",
+      "IDS_L_PULLMODE_MERGE": "Z&lúčiť – merge (v prípade potreby vytvoriť zlučovací commit)",
+      "IDS_L_PULLMODE_REBASE": "Presunúť moje commity na vrchol vzdialených (r&ebase)",
+      "IDS_L_PULLMODE_FF": "&Iba fast-forward (odmietnuť, ak sa histórie rozchádzajú)",
       "IDS_G_PULL_STASH": "Najprv odložiť lokálne zmeny (s&tash) a potom ich znova použiť",
       "IDS_G_PUSHAFTER": "Odoslať po &každom commite",
       "IDS_G_PROTECTED": "&Chránené vetvy (bez vynúteného odoslania, bez vymazania na vzdialenom serveri):",
       "IDS_G_NOLARGEWARN": "&Nikdy nevarovať pred veľkými súbormi s týmito príponami:",
       "IDS_G_IDENTITY_BTN": "I&dentita...",
-      "IDS_SI_O_STARTNEW_ASK": "Odložiť nečitateľný súbor (je premenovaný, nie vymazaný) a začať s novým úložiskom?"
+      "IDS_SI_O_STARTNEW_ASK": "Odložiť nečitateľný súbor (je premenovaný, nie vymazaný) a začať s novým úložiskom?",
+      "IDS_G_PULL_MODE": "Ako začleniť vzdialené zmeny",
+      "IDS_G_REMOTES_LIST": "Nastavené vzdialené repozitáre (remotes):",
+      "IDS_G_REMOTES_QREMOVE": "Odobrať vzdialený repozitár %s? Jeho vzdialené vetvy z tohto repozitára zmiznú; na serveri sa nič nezmení."
     },
     "spanish": {
       "IDS_SI_D_TITLE_NOHOST": "Inicie sesión",
@@ -2813,15 +2828,17 @@
       "IDS_G_REMOTES_BTN": "&Repositorios remotos...",
       "IDS_SI_REMOTES": "R&epositorios remotos:",
       "IDS_L_PULLMODE_ASK": "Pregunt&ar cuando las ramas hayan divergido",
-      "IDS_L_PULLMODE_MERGE": "Fusionar (crear una confir&mación de fusión cuando sea necesario)",
+      "IDS_L_PULLMODE_MERGE": "Fusionar – merge (crear una confir&mación de fusión cuando sea necesario)",
       "IDS_L_PULLMODE_REBASE": "R&ebasar mis confirmaciones sobre las remotas",
-      "IDS_L_PULLMODE_FF": "Solo avance rápido (rec&hazar cuando los historiales divergen)",
+      "IDS_L_PULLMODE_FF": "Solo avance rápido – fast-forward (rec&hazar cuando los historiales divergen)",
       "IDS_G_PULL_STASH": "&Guardar primero los cambios locales en el stash y volver a aplicarlos después",
       "IDS_G_PUSHAFTER": "Enviar después de &cada confirmación",
       "IDS_G_PROTECTED": "Ramas &protegidas (sin «force push», sin eliminación en el remoto):",
       "IDS_G_NOLARGEWARN": "&No advertir nunca de archivos grandes con estas extensiones:",
       "IDS_G_IDENTITY_BTN": "I&dentidad...",
-      "IDS_SI_O_STARTNEW_ASK": "¿Dejar de lado el archivo ilegible (se le cambia el nombre, no se elimina) e iniciar un almacén nuevo?"
+      "IDS_SI_O_STARTNEW_ASK": "¿Dejar de lado el archivo ilegible (se le cambia el nombre, no se elimina) e iniciar un almacén nuevo?",
+      "IDS_G_REMOTES_LIST": "Repositorios remotos (remotes) de este repositorio:",
+      "IDS_G_REMOTES_QREMOVE": "¿Desea eliminar el repositorio remoto %s? Sus ramas remotas desaparecerán de este repositorio; no se producirá ningún cambio en el servidor."
     },
     "_feature_452": [
       "452: 'open in a tab' is a state (the repository is open), not a command - every engine rendered the imperative.",
@@ -2852,6 +2869,9 @@
     ],
     "_feature_459": [
       "IDS_L_TAB_NEW_OPEN (de): DeepL wrote „Tab“; the module names a tab „Registerkarte“ (IDS_L_TAB_NEW „Neue Registerkarte“)"
+    ],
+    "_ui_polish_2026_12_09": [
+      "2026-12-09 (UI polish): the pull modes name the Git operation (merge, rebase, fast-forward); 'Remotes of this repository' read 'remote repositories of this repository' (cs, sk, de, ro) or 'access points' (hu); the 'Remove the remote %s?' question read 'remove the remote branch' (cs, sk, de, fr, es, ro), de also 'Sollen Sie'; the cs/sk pull heading was an imperative / 'on the remote branch'."
     ]
   }
 }

@@ -201,9 +201,12 @@ static LRESULT CALLBACK GcfTabSubclass(HWND h, UINT msg, WPARAM wParam, LPARAM l
             if (on)
             {
                 int tw = GcTextWidth(dc, buf, font);
-                int bw = (std::max)(GcDip(16, dpi), tw - GcDip(8, dpi));
+                // exactly under the text: its width and where DT_CENTER put it (it was 8 px shorter
+                // and centred on its own, which read as not reaching the ends of the label)
+                int bw = (std::max)(GcDip(16, dpi), tw);
                 int cx = (r.left + r.right) / 2;
-                RECT bar = {cx - bw / 2, r.bottom - GcDip(3, dpi), cx + bw / 2, r.bottom};
+                int bl = r.left + ((r.right - r.left) - bw) / 2;
+                RECT bar = {bl, r.bottom - GcDip(3, dpi), bl + bw, r.bottom};
                 GcRoundRect(dc, bar, GcDip(1, dpi), p.SelFocusBg, p.SelFocusBg, false);
                 if (focus && cues)
                 {
@@ -402,6 +405,44 @@ void CGcForm::Layout(UINT dpi)
     HGDIOBJ oldFont = SelectObject(dc, fonts.Normal);
     int margin = dip(12);
     int width = dip(WidthDip);
+    int bh = dip(26);
+    auto buttonWidth = [&](size_t i)
+    {
+        SIZE s;
+        GetTextExtentPoint32W(dc, Buttons[i].second.c_str(), (int)Buttons[i].second.size(), &s);
+        return (std::max)(dip(88), (int)s.cx + dip(24));
+    };
+    {
+        // the bottom button row must fit: the left group (the buttons of every page, then the widest
+        // page's own) and the right group (OK, Cancel) with a gap between them. Repository settings in
+        // Czech overlapped "Přihlásit se..." and OK at the fixed width: the form grows instead.
+        int leftW = 0, rightW = 0;
+        std::map<int, int> pageW;
+        for (size_t i = 0; i < Buttons.size(); i++)
+        {
+            int id = Buttons[i].first;
+            if (ButtonRow.count(id) > 0)
+                continue;
+            int w = buttonWidth(i) + dip(8);
+            if (std::find(LeftButtons.begin(), LeftButtons.end(), id) == LeftButtons.end())
+                rightW += w;
+            else
+            {
+                auto pg = ButtonPage.find(id);
+                if (pg == ButtonPage.end())
+                    leftW += w;
+                else
+                    pageW[pg->second] += w;
+            }
+        }
+        int widestPage = 0;
+        for (auto& p : pageW)
+            widestPage = (std::max)(widestPage, p.second);
+        leftW += widestPage;
+        int need = margin + leftW + dip(16) + rightW - dip(8) + margin;
+        if (leftW > 0 && rightW > 0 && need > width)
+            width = need;
+    }
     int x0 = margin;
     if (IconCtl != NULL)
     {
@@ -456,13 +497,6 @@ void CGcForm::Layout(UINT dpi)
         DrawTextW(dc, s.c_str(), (int)s.size(), &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL);
         SelectObject(dc, o);
         return (int)(r.bottom - r.top);
-    };
-    int bh = dip(26);
-    auto buttonWidth = [&](size_t i)
-    {
-        SIZE s;
-        GetTextExtentPoint32W(dc, Buttons[i].second.c_str(), (int)Buttons[i].second.size(), &s);
-        return (std::max)(dip(88), (int)s.cx + dip(24));
     };
     CGcFieldKind prev = gfkSection;
     int curPage = 0;

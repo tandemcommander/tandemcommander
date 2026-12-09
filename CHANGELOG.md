@@ -10,6 +10,12 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
+## [Unreleased]
+
+- **Git Client: small fixes of its dialogs.**
+  - **Before:** in Repository Settings the Sign In button overlapped OK (Czech and other longer labels); an empty field's grey hint (Add remote, the repository address) was drawn again over itself on every repaint and looked smeared; the accent bar under the selected Options tab was shorter than its label; the pull choices did not name the Git operation in several languages, the Remotes list was labelled "remote repositories of this repository", and the question of Remove asked to remove a remote *branch* (cs, sk, de, fr, es, ro).
+  - **Now:** a dialog grows to fit its bottom row of buttons; the hint clears its place before it is drawn; the bar is exactly as wide as the label; the pull choices name merge, rebase and fast-forward in every language, and the Remotes texts and the Remove question read correctly.
+
 ## [0.5.0] — 2026-12-07
 
 **Build 198.** Feature release. The new Git Client opens a window for your Git
