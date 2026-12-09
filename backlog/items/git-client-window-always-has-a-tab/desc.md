@@ -1,7 +1,7 @@
 ---
 title: Git Client: the window always has a tab; closing a lone New Tab page closes it
 type: improvement
-status: open
+status: in-progress
 severity: 4
 area: git-client
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-09
 updated: 2026-12-09
 verified: 2026-12-09 a479276a
 effort: M
-feature: -
+feature: 459
 related: []
 depends-on: []
 reason: -
@@ -79,3 +79,4 @@ string needs the `.slt` refresh. Decided by the maintainer in conversation on 20
 - 2026-12-09 — created (source manual)
 - 2026-12-09 — moved to Next position 1
 - 2026-12-09 — verified at a479276a: still present at a479276a: ClosePage -> SalGitPageCloseTarget -1 -> empty window; CloseTab last tab -> empty window; CM_NEWTAB keeps Page.Folder and is always enabled (code read; GUI probe refused: installed program running)
+- 2026-12-09 — run started, feature 459
