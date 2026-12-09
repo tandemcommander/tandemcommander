@@ -70,8 +70,15 @@ static bool GcSecretOk(const std::string& s)
 // ---------------------------------------------------------------------------
 // the questions of Git runs
 
-static thread_local std::deque<CGcSignInRequest*> GcSiQueue;
+// The questions waiting in a Git window's thread. A pointer, created at the first question and
+// deleted when the window goes (459, finding F2): a thread_local object with a constructor is built
+// by the DLL's TLS callback in every thread that starts while the plug-in is loaded, and the debug
+// CRT's container proxy of each one leaked when such a thread ended without the DLL's detach (the
+// program's exit after a new plugins.ver: two blocks of 16 bytes, "Detected memory leaks!").
+static thread_local std::deque<CGcSignInRequest*>* GcSiQueue = nullptr;
 static thread_local bool GcSiShowing = false;
+
+static bool GcSiEmpty() { return GcSiQueue == nullptr || GcSiQueue->empty(); }
 
 static void GcSiFinish(CGcSignInRequest* req, bool ok)
 {
@@ -101,13 +108,15 @@ void GcSignInFreeMessage(LPARAM lParam)
 void GcSignInWindowDestroyed(HWND frame)
 {
     GcCredWindowClosing(frame);
-    while (!GcSiQueue.empty())
+    while (!GcSiEmpty())
     {
-        CGcSignInRequest* r = GcSiQueue.front();
-        GcSiQueue.pop_front();
+        CGcSignInRequest* r = GcSiQueue->front();
+        GcSiQueue->pop_front();
         r->Abandoned = true;
         GcSiFinish(r, false);
     }
+    delete GcSiQueue;
+    GcSiQueue = nullptr;
 }
 
 // the window a question goes to: the run's progress window when it is shown, else the Git window
@@ -394,10 +403,10 @@ static void GcSiPump(CGcFrame* f)
     }
     KillTimer(f->HWindow, GC_TIMER_SIGNIN);
     GcSiShowing = true;
-    while (!GcSiQueue.empty() && !f->ClosingAll)
+    while (!GcSiEmpty() && !f->ClosingAll)
     {
-        CGcSignInRequest* r = GcSiQueue.front();
-        GcSiQueue.pop_front();
+        CGcSignInRequest* r = GcSiQueue->front();
+        GcSiQueue->pop_front();
         GcSiShow(f, r);
     }
     GcSiShowing = false;
@@ -407,23 +416,25 @@ void GcSignInPosted(CGcFrame* f, CGcSignInRequest* req)
 {
     if (req == nullptr)
         return;
-    GcSiQueue.push_back(req);
+    if (GcSiQueue == nullptr)
+        GcSiQueue = new std::deque<CGcSignInRequest*>;
+    GcSiQueue->push_back(req);
     GcSiPump(f);
 }
 
 void GcSignInTimer(CGcFrame* f)
 {
-    if (GcSiQueue.empty())
+    if (GcSiEmpty())
     {
         KillTimer(f->HWindow, GC_TIMER_SIGNIN);
         return;
     }
     // (questions abandoned meanwhile are answered at once)
-    for (size_t i = 0; i < GcSiQueue.size();)
-        if (GcSiQueue[i]->Abandoned)
+    for (size_t i = 0; i < GcSiQueue->size();)
+        if ((*GcSiQueue)[i]->Abandoned)
         {
-            CGcSignInRequest* r = GcSiQueue[i];
-            GcSiQueue.erase(GcSiQueue.begin() + i);
+            CGcSignInRequest* r = (*GcSiQueue)[i];
+            GcSiQueue->erase(GcSiQueue->begin() + i);
             GcSiFinish(r, false);
         }
         else

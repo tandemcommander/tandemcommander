@@ -1295,9 +1295,12 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     switch (id)
     {
     // --- File ---
-    case CM_NEWTAB: // 452: the "New Tab" page (the one that exists keeps its folder)
-        ShowPage(nullptr);
+    case CM_NEWTAB: // 452: the "New Tab" page - 459: always without a folder line (FR-022); off on the page
+    {
+        std::wstring none;
+        ShowPage(&none);
         return;
+    }
     case CM_OPENREPO:
     case CM_B_WELCOME_OPEN:
     {
@@ -1507,7 +1510,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         return;
     }
     // the progress strip's commands act on what it shows - also in a window without a repository
-    // (the empty window, the "New Tab" page: 452 moved them before the repository check below)
+    // (the "New Tab" page: 452 moved them before the repository check below)
     case CM_B_DETAILS:
     {
         if (StripRun && !ErrorShown)

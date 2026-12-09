@@ -4,7 +4,7 @@
     tab of its own (no folder picker), a choice on the page replaces it, menu routes add a tab and
     leave the page, Ctrl+Tab / Esc / Ctrl+W / the strip's close over the page, the page shown for a
     folder that is not a repository (Ctrl+Shift+G - no box), Create / Clone / Open starting in that
-    folder, the empty window, Remove from List on a recent item (refused for an open one), the Help
+    folder, the window without a repository tab (459: the page is its only tab), Remove from List on a recent item (refused for an open one), the Help
     menu without the missing help and F1 doing nothing, the page never restored.
 
 .DESCRIPTION
@@ -428,11 +428,11 @@ try {
     Row 'PAGE-INIT' 'Create on the page: the repository replaces the page' (V ((Test-Path -LiteralPath "$Plain2\.git") -and [Drv098f]::Txt($frame) -like 'plain2 *' -and (P $frame 'Tabs') -eq 4 -and (P $frame 'Page') -eq 0 -and (P $frame 'StripActive') -eq 3)) (State $frame)
     Guard $frame
 
-    # EMPTY-WINDOW: every tab closed - the empty window (no page), its heading
+    # EMPTY-WINDOW: every tab closed - 459: no window without a tab, the New Tab page is its only tab
     for ($k = 0; $k -lt 6 -and (P $frame 'Tabs') -gt 0; $k++) { Guard $frame; Cmd $frame 'CM_CLOSETAB'; Idle $frame 5 }
     $wt = WelcomeText $frame
     $shot = Snap $frame 'empty_window'
-    Row 'EMPTY-WINDOW' 'all tabs closed: the empty window' (V ((P $frame 'Tabs') -eq 0 -and (P $frame 'Page') -eq 0 -and [Drv098f]::Txt($frame) -eq 'Git Client' -and $wt -eq 'No repository is open.')) ("{0}; panel '{1}'; {2}" -f (State $frame), (Esc $wt), $shot)
+    Row 'EMPTY-WINDOW' 'all tabs closed: the New Tab page as the only tab (459)' (V ((P $frame 'Tabs') -eq 0 -and (P $frame 'Page') -eq 2 -and [Drv098f]::Txt($frame) -like 'New Tab *' -and $wt -eq $PageHeading)) ("{0}; panel '{1}'; {2}" -f (State $frame), (Esc $wt), $shot)
 
     # EMPTY-STRIP: a failed clone in the empty window - the strip's close button works there
     $known = Get-Tops $id
@@ -544,13 +544,14 @@ try {
     # ... but File > Recent Repositories is filled only when it opens: never grayed by the walk (review 452)
     $recSub = @($menuDump | Where-Object { $p5 = $_ -split '\|'; [int]$p5[2] -eq -1 -and $p5[4] -eq '&Recent Repositories' })
     $recOn = $recSub.Count -eq 1 -and ([int](($recSub[0] -split '\|')[3]) -band 3) -eq 0
-    Row 'MENU-STATE' 'on the page: New Tab, Open, Clone, Create, Close Tab on; repository commands off' (V ((& $en (Cid 'CM_NEWTAB')) -and (& $en (Cid 'CM_OPENREPO')) -and (& $en (Cid 'CM_CLONE')) -and (& $en (Cid 'CM_INIT')) -and (& $en (Cid 'CM_CLOSETAB')) -and $repoOff -and $lfsOff -and $recOn)) ("file [{0}]; repository items [{1}]; LFS submenu [{2}]; Recent submenu [{3}]; dump menu_on_page.txt ({4} lines)" -f ($fi -join ' ; '), ($repoCmds -join ' ; '), ($lfsSub -join ' ; '), ($recSub -join ' ; '), $menuDump.Count)
+    Row 'MENU-STATE' 'on the page: Open, Clone, Create, Close Tab on, New Tab off (459); repository commands off' (V ((-not (& $en (Cid 'CM_NEWTAB'))) -and (& $en (Cid 'CM_OPENREPO')) -and (& $en (Cid 'CM_CLONE')) -and (& $en (Cid 'CM_INIT')) -and (& $en (Cid 'CM_CLOSETAB')) -and $repoOff -and $lfsOff -and $recOn)) ("file [{0}]; repository items [{1}]; LFS submenu [{2}]; Recent submenu [{3}]; dump menu_on_page.txt ({4} lines)" -f ($fi -join ' ; '), ($repoCmds -join ' ; '), ($lfsSub -join ' ; '), ($recSub -join ' ; '), $menuDump.Count)
 
     # RECENT-EMPTY-MENU: every tab closed and every recent entry removed - File > Recent Repositories
     # stays enabled and shows "(empty)" (review 452 round 2: the menu walk grayed it from its stale
     # items, and a grayed submenu never opens again to refill itself)
     $g = 0
-    while (((P $frame 'Tabs') -gt 0 -or (P $frame 'Page') -ne 0) -and $g -lt 8) { Cmd $frame 'CM_CLOSETAB'; $g++ }
+    # (459: the lone page is never closed here - that would close the window)
+    while ((P $frame 'Tabs') -gt 0 -and $g -lt 8) { Cmd $frame 'CM_CLOSETAB'; $g++ }
     $wl = Welcome $frame
     [void][Drv098f]::Send($wl, 0x0007, 0, 0, 3000) # WM_SETFOCUS
     $g = 0

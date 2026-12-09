@@ -80,11 +80,17 @@ enum CSalGitPlace
 // openIndex: the tab that already holds the repository (-1 none); requestSerial: the serial of
 // the page the request was made on (0 = another route); pageExists / pageSerial: the page now;
 // interactive: the user asked for it (FALSE = a tab of the last session restored at the start);
-// somethingActive: a repository tab or the page is active
+// somethingActive: a repository tab or the page is active; tabs: the repository tabs now;
+// pageHasFolder: the page shows the line of a folder that is not a repository
+// 459: a page that is the window's only tab is its empty state (there is no window without a
+// tab) - a repository of any route takes its place, a restore only when it has no folder line
+// (the page shown for a folder stays active while the last session's tabs come behind it)
 inline CSalGitPlace SalGitPagePlace(int openIndex, unsigned requestSerial, bool pageExists, unsigned pageSerial,
-                                    bool interactive, bool somethingActive)
+                                    bool interactive, bool somethingActive, int tabs, bool pageHasFolder)
 {
-    bool fromPage = requestSerial != 0 && pageExists && requestSerial == pageSerial;
+    bool lonePage = pageExists && tabs <= 0;
+    bool fromPage = (requestSerial != 0 && pageExists && requestSerial == pageSerial) ||
+                    (lonePage && (interactive || !pageHasFolder));
     if (openIndex >= 0)
     {
         if (!interactive)
@@ -113,9 +119,16 @@ inline CSalGitNotRepo SalGitNotRepoAction(bool restore, unsigned requestSerial, 
     return sgnrShowPage;
 }
 
+// 459: "+", File > New Tab and Ctrl+T are on unless the page is the active tab (at most one page:
+// on the active page they could do nothing - they never do visibly nothing)
+inline bool SalGitNewTabOn(bool pageActive)
+{
+    return !pageActive;
+}
+
 // the tab active after the page closes (the page is not counted in 'tabs'): the tab that was
 // active before the page if it still exists, else the tab now at the page's position, else the
-// last one; -1 = no tab (the empty window)
+// last one; -1 = no tab remains: the window closes (459 - there is no window without a tab)
 inline int SalGitPageCloseTarget(int prevTabIndex, int pagePos, int tabs)
 {
     if (tabs <= 0)
