@@ -17,7 +17,6 @@ Last triaged: 2026-12-09
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Git Client: the window always has a tab; closing a lone New Tab page closes it](items/git-client-window-always-has-a-tab/desc.md) | improvement | 4 | git-client | 459 |
 
 ## Next
 

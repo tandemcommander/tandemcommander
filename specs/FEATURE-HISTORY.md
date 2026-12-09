@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page) | 449, 451, 452, 455, 457, 458 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page) | 449, 451, 452, 455, 457, 458, 459 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -8119,3 +8119,27 @@ a few early ones are out of sequence).
     - the 457 probes `signin.ps1`, `rm_askpass.ps1` and `flicker.ps1` pass;
     - saltests 647,760 -> 657,532;
     - 17 refute-first review rounds, the last with nothing of severity 4 or more.
+- 459-git-window-always-tab: **the Git Client window always has a tab** - the empty window without a
+  tab (after the last repository tab, at the start, after closing the New Tab page) is gone; the New
+  Tab page is the window's empty state, closing a page that is the only tab (Esc, Ctrl+W, its close
+  button) closes the window through the ordinary `WM_CLOSE` question, "+" / File > New Tab / Ctrl+T
+  are off while the page is active (tooltip "A New Tab is already open") and "+" shows the page
+  without the folder line; a page that is the only tab is replaced by the first repository of any
+  route (a restore only when the page has no folder). Five maintainer decisions of 2026-12-09
+  (amending 452 FR-003, FR-007, FR-022).
+  - **Traps:** the probe's `TcGit.Tabs` was set only by the status bar (`UpdateTabs` sets it now);
+    the saved `OpenTabs` cannot be planted in the registry while the program runs (the
+    configuration lives in the program) - a probe makes them by opening and closing a window;
+    `PendingRestores` keeps the tabs still being restored saved when the window closes during the
+    start (F1, severity 4); a `static thread_local` object with a constructor in a plug-in DLL is
+    built by the TLS callback in every thread started while it is loaded and its debug container
+    proxy leaks at the exit (F2, the 457 sign-in queue; found with a `_CrtSetAllocHook` stack in a
+    scratch copy) - use a lazily created `thread_local` pointer; Esc on the lone page keeps an
+    unacknowledged run result (451 S11, review SHOULD-1).
+  - **Limits:** START-NOPATH (the plug-in menu) and the "+" hover / tooltip are a person's check;
+    probe452's new row ESC-RESULT and the final probe459 run are owed (the installed program ran).
+    The 457 sign-in rows Q4 / Q6 fail before and after 459 - Inbox item
+    `git-client-no-failure-view-after-a-cancelled-or-refused-sign`.
+  - From backlog item `git-client-window-always-has-a-tab`. Probe `probe459.ps1` 11 FAIL -> 17 PASS
+    / 0 FAIL / 2 NOT DRIVEN; probe452 35 PASS; saltests 657,542; 1 refute-first review (no MUST,
+    1 SHOULD fixed).
