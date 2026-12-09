@@ -299,6 +299,17 @@ static void GcPaintPlaceholder(HWND h, const std::wstring& text)
         return;
     RECT r;
     SendMessageW(h, EM_GETRECT, 0, (LPARAM)&r);
+    // GetDC is not clipped to the edit's update region: a transparent draw landed on the placeholder
+    // drawn by the previous paint and every partial repaint thickened its anti-aliased edges (the
+    // "doubled", hairy hint of the Add remote dialog). The text rectangle is cleared with the field's
+    // own background first, and the caret is kept out of the way of the draw.
+    bool ro = (GetWindowLongW(h, GWL_STYLE) & ES_READONLY) != 0 || !IsWindowEnabled(h);
+    HBRUSH bg = (HBRUSH)SendMessageW(GetParent(h), ro ? WM_CTLCOLORSTATIC : WM_CTLCOLOREDIT, (WPARAM)dc, (LPARAM)h);
+    BOOL caretHidden = HideCaret(h);
+    if (bg != NULL)
+        FillRect(dc, &r, bg);
+    else
+        GcFill(dc, r, GcPal().BgInput);
     HGDIOBJ of = SelectObject(dc, (HFONT)SendMessageW(h, WM_GETFONT, 0, 0));
     SetTextColor(dc, GcPal().Placeholder);
     SetBkMode(dc, TRANSPARENT);
@@ -306,6 +317,8 @@ static void GcPaintPlaceholder(HWND h, const std::wstring& text)
     DrawTextW(dc, text.c_str(), (int)text.size(), &r,
               DT_NOPREFIX | DT_EDITCONTROL | (multi ? DT_WORDBREAK : DT_SINGLELINE | DT_END_ELLIPSIS));
     SelectObject(dc, of);
+    if (caretHidden)
+        ShowCaret(h);
     ReleaseDC(h, dc);
 }
 
