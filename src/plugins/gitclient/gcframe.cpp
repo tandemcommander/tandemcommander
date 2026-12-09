@@ -953,13 +953,14 @@ bool CGcFrame::CreateFrame(const std::vector<std::wstring>& openPaths)
         return false;
     SalamanderGeneral->ThemeApplyToTopLevel(HWindow);
     Accel = CreateAcceleratorTableW(GcAccels, _countof(GcAccels));
-    ShowWindow(HWindow, show);
-    UpdateWindow(HWindow);
 
     // 459: the window never shows a state without a tab - the "New Tab" page is its state until a
     // repository arrives (the first one of any route, or a restore, takes the page's place:
-    // SalGitPagePlace); it stays when none arrives (a cancelled dialog, a folder outside a repository)
+    // SalGitPagePlace); it stays when none arrives (a cancelled dialog, a folder outside a repository).
+    // Before the window is shown: its first paint has the page (review 1, NOTE 1)
     ShowPage(nullptr);
+    ShowWindow(HWindow, show);
+    UpdateWindow(HWindow);
     for (const std::wstring& p : openPaths)
         OpenPath(p, true);
     // FR-013: the tabs of the last session (only when the window opens for a panel's folder, the
