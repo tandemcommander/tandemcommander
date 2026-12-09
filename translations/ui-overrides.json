@@ -1624,7 +1624,8 @@
       "IDS_G_PROTECTED": "&Geschützte Zweige (kein „force push“, kein Löschen auf dem Remote-Server):",
       "IDS_G_NOLARGEWARN": "&Nie vor großen Dateien mit diesen Dateiendungen warnen:",
       "IDS_G_REMOTES_BTN": "&Remote-Repositorys...",
-      "IDS_G_IDENTITY_BTN": "I&dentität..."
+      "IDS_G_IDENTITY_BTN": "I&dentität...",
+      "IDS_L_TAB_NEW_OPEN": "Eine neue Registerkarte ist bereits geöffnet"
     },
     "french": {
       "IDS_SI_F_THESERVERMID": "ce serveur",
@@ -2848,6 +2849,9 @@
       "458 (review round 4): the merge tool as 2020 names it (cs nastroj pro slucovani); hu Git-kliens as 1767 and a tool that was stopped, not one that stopped; ro formal imperative (Incercati, as 457 pinned).",
       "458 (review rounds 6-7): IDS_SI_D_TITLE_NOHOST is the title form of IDS_SI_D_TITLE (cs Prihlaseni, sk Prihlasenie - a noun as the title, not the button verb; ro Conectati-va, es Inicie sesion - the same form as the title with a host); IDS_SI_F_THESERVERMID stands where a host name stands inside a sentence: de 'den Server' (after fur / bei), fr 'ce serveur' and es 'este servidor' (no de + le / de + el contraction after 'pour' / 'para' / 'de'), ro 'server' (no article ending after 'pentru' / 'la'); IDS_PW_OUT_TOOLSTOPPED cs / hu pins rewritten for the changed English (the merge tool's run was stopped, a tool window may still be open); the sentences around IDS_SI_F_THESERVERMID take a case-neutral preposition: cs / sk IDS_SI_F_BG prihlasit na (not k / do + dative / genitive), de IDS_SI_F_BG / IDS_SI_F_SSHCHANGED fur (not bei / von + dative), hu IDS_SI_F_SSHCHANGED 'ehhez: %s' (the host no longer starts the sentence), ro IDS_SI_F_SSHCHANGED pentru (not 'a lui').",
       "458 (review round 8): nl IDS_SI_D_TITLE_NOHOST is 'Aanmelden' as the module signs in everywhere (45 'Aanmelden bij %s', the button IDS_PW_BTN_SIGNIN), not 'Inloggen'."
+    ],
+    "_feature_459": [
+      "IDS_L_TAB_NEW_OPEN (de): DeepL wrote „Tab“; the module names a tab „Registerkarte“ (IDS_L_TAB_NEW „Neue Registerkarte“)"
     ]
   }
 }

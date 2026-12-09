@@ -377,8 +377,9 @@ private:
 };
 
 // 452: the "New Tab" page - a tab of its own that shows the start panel. It is not a repository:
-// while it is the active tab Active == -1 and Repo() == nullptr, exactly as in the empty window,
-// so every repository command and view behaves as there. Never saved with the open tabs.
+// while it is the active tab Active == -1 and Repo() == nullptr, so every repository command and
+// view behaves as without a repository. Never saved with the open tabs. 459: the window never
+// shows a state without a tab - with no repository tab the page is its only tab (its empty state).
 struct CGcNewTabPage
 {
     bool Exists = false;
@@ -428,14 +429,15 @@ public:
     CGcNewTabPage Page;
     unsigned NextPageSerial = 1;
     bool PageActive() const { return Page.Exists && Active < 0; }
-    // the serial a request made now on the start panel carries (0: the empty window's panel)
+    // the serial a request made now on the start panel carries (0: not on the page)
     unsigned ActiveSerial() const { return PageActive() ? Page.Serial : 0; }
     // the repository the dialogs start from: the active one, else the one active before the page
     CGcTabRepo* ContextRepo();
     // shows the page (creates it at the end, or activates the one that exists); 'folder' != NULL:
     // the page is shown for that folder (not inside a repository), NULL keeps its folder
     void ShowPage(const std::wstring* folder);
-    // closes the page; when it was active, the tab active before it (or the empty window) follows
+    // closes the page; when it was active, the tab active before it follows - none left (459): the
+    // window closes (WM_CLOSE: a refused close leaves the page)
     void ClosePage();
     // removes the page from the strip without showing anything (a repository takes its place)
     void DropPage();
@@ -571,9 +573,11 @@ public:
     void ActivateTab(int index);
     // 452: keeps the active repository tab's draft before the page (or another tab) takes over
     void LeaveActiveRepo();
-    // 452: the view without a repository (the empty window or the page): panel, toolbar, title
+    // 452: the view without a repository (the page): panel, toolbar, title
     void ShowNoRepoView();
     void SaveOpenTabs();
+    // 459: a restore of the last session ended (whatever its outcome)
+    void ForgetPendingRestore(const std::wstring& folder);
     void LoadHistoryMore(CGcTabRepo* repo, CGcLogQuery q, unsigned gen);
     void AppendHistory(int id, unsigned gen, std::vector<CSalGitLogRecord>& batch);
     void LoadMoreHistory();
@@ -608,6 +612,7 @@ public:
     bool ClosePending = false;
     std::vector<std::pair<bool, std::wstring>> HeldPaths;       // WM_GC_OPENPATH while a box was open (interactive, path)
     std::vector<std::pair<unsigned, std::wstring>> HeldNotRepo; // 452: "not a repository" results while a box was open (serial, folder)
+    std::vector<std::wstring> PendingRestores;                  // 459: tabs of the last session still being restored (saved as open)
     std::vector<std::function<void()>> HeldCalls;               // 455 (review M1): work that switches the tab, while a box was open
     bool Unattended = false;
     bool ClosingAll = false; // WM_GC_CLOSEALL came: no held call runs any more (review round 4)

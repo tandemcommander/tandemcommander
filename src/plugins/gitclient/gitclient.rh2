@@ -1,4 +1,4 @@
-//****************************************************************************
+﻿//****************************************************************************
 //
 // Copyright (c) 2026 Pavel Stupka
 //
@@ -448,6 +448,7 @@
 #define IDS_L_IDENTITY_GLOBAL 2408
 #define IDS_L_GITLINK 2409
 #define IDS_L_LFSLINK 2410
+#define IDS_L_TAB_NEW_OPEN 2411 // 459: the "+" tooltip while the "New Tab" page is active
 #define IDS_L_NEWTAB_HEADING 2412 // 452
 #define IDS_L_NOREMOTES 2413
 #define IDS_W_REMOVERECENT 2414 // 452
@@ -457,8 +458,7 @@
 #define IDS_L_LOGEXIT 2418
 #define IDS_W_OPENSUB_HERE 2419 // 452
 #define IDS_L_CLEAR 2420
-#define IDS_L_WELCOME 2421
-#define IDS_L_WELCOMEHINT 2422
+// 2421, 2422: free (459 removed the empty window's heading and hint)
 #define IDS_W_CLONESUB_HERE 2423 // 452
 #define IDS_W_INITSUB_HERE 2424 // 452
 #define IDS_L_IGNORE_THIS 2425

@@ -336,7 +336,8 @@ static bool GcFolderIsWithin(std::wstring path, std::wstring dir)
 // tab that is active already is not activated again - that would clear its filters and selection)
 static void GcActivateOpenTab(CGcFrame* f, int open, unsigned pageSerial, bool interactive)
 {
-    CSalGitPlace pl = SalGitPagePlace(open, pageSerial, f->Page.Exists, f->Page.Serial, interactive, true);
+    CSalGitPlace pl = SalGitPagePlace(open, pageSerial, f->Page.Exists, f->Page.Serial, interactive, true, (int)f->Tabs.size(),
+                                      !f->Page.Folder.empty());
     if (pl == sgplNone)
         return;
     if (pl == sgplActivateOpenClosePage)
@@ -420,7 +421,9 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
         GcActivateOpenTab(f, already, pageSerial, interactive);
         return;
     }
-    CSalGitPlace pl = SalGitPagePlace(-1, pageSerial, f->Page.Exists, f->Page.Serial, interactive, f->Active >= 0 || f->Page.Exists);
+    // (459: a page that is the only tab is the window's empty state - any route takes its place)
+    CSalGitPlace pl = SalGitPagePlace(-1, pageSerial, f->Page.Exists, f->Page.Serial, interactive, f->Active >= 0 || f->Page.Exists,
+                                      (int)f->Tabs.size(), !f->Page.Folder.empty());
     int at = (int)f->Tabs.size();
     if (pl == sgplReplacePage)
     {
@@ -436,7 +439,8 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
     GcWatchStart(f->HWindow, id, paths.Bare ? std::wstring() : paths.TopLevel, paths.GitDir);
     // a tab of the last session restored in the background never takes the place of the tab the
     // user opened: the restores end in any order after it (probe 451 ran a fetch in a restored
-    // repository instead of the panel's one); it becomes active only in an empty window
+    // repository instead of the panel's one); it takes the place of a lone page without a folder
+    // line (459: the window's empty state)
     if (pl != sgplAppendQuiet)
         f->ActivateTab(at);
     else

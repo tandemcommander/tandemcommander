@@ -1,0 +1,22 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tcTAB_probe; exe C:\Users\pavel\AppData\Local\Temp\claude\s\581675567865\scratchpad\build459beforetandemcommander\Debug_x64\tandemcommander.exe
+OPEN       Ctrl+Shift+G in r1 PASS        title 'r1 - Git Client'; tabs 1; page 0 at -1; strip active 0; plus off 0
+LAST-TAB   the last repository tab closed: the New Tab page, not a window without a tab FAIL        title 'Git Client'; tabs 0; page 0 at -1; strip active -1; plus off 0; panel 'No repository is open.'; shot last_tab_closed.png
+PLUS-OFF   the page active: File > New Tab grayed, "+" off FAIL        menu state 0; title 'Git Client'; tabs 0; page 0 at -1; strip active -1; plus off 0
+PLUS-OFF-KEY "+" and Ctrl+T on the active page change nothing FAIL        before: title 'Git Client'; tabs 0; page 0 at -1; strip active -1; plus off 0; after: title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 0
+LONE-ROUTE File > Recent on the lone page: the repository takes its place FAIL        title 'r2 - Git Client'; tabs 1; page 1 at 0; strip active 1; plus off 0
+PLUS-ON    a repository tab active: "+" on and shows the page FAIL        menu state 0; title 'New Tab - Git Client'; tabs 1; page 2 at 0; strip active 0; plus off 0
+PLUS-NOFOLDER "+" shows the page without the folder line FAIL        with the folder: 'Choose a repository for this tab\u000AC:\Users\pavel\AppData\Local\Temp\tcTAB_probe\plain is not inside a Git repository.'; after +: 'Choose a repository for this tab\u000AC:\Users\pavel\AppData\Local\Temp\tcTAB_probe\plain is not inside a Git repository.'; title 'New Tab - Git Client'; tabs 1; page 2 at 0; strip active 0; plus off 0
+LONE-ESC   Esc on the page that is the only tab closes the Git window FAIL        alone: title 'r2 - Git Client'; tabs 1; page 0 at -1; strip active 0; plus off 0; after Esc: title 'r2 - Git Client'; tabs 1; page 0 at -1; strip active 0; plus off 0
+NOTREPO-START a new Git window for a folder outside a repository: the page for it PASS        title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 0; panel 'Choose a repository for this tab\u000AC:\Users\pavel\AppData\Local\Temp\tcTAB_probe\plain is not inside a Git repository.'; shot notrepo_start.png
+LONE-CTRLW Ctrl+W on the page that is the only tab closes the Git window FAIL        title 'r2 - Git Client'; tabs 1; page 0 at -1; strip active 0; plus off 0
+START-RESTORE the page for a folder at the start: active, the restored tabs behind it FAIL        title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 0
+START-RESTORE-CLOSE closed while the last session's tabs were being restored: they stay saved FAIL        at the Esc: title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 0; closed False; reopened: title 'New Tab - Git Client'; tabs 3; page 2 at 3; strip active 3; plus off 0
+LONE-STRIP-X the strip's close on the page that is the only tab closes the Git window FAIL        alone: title 'New Tab - Git Client'; tabs 3; page 2 at 0; strip active 0; plus off 0; after: title 'Git Client'; tabs 0; page 0 at -1; strip active -1; plus off 0
+START-REPO opened for a repository with a saved tab: both tabs, the panel's one active, no page PASS        title 'r2 - Git Client'; tabs 2; page 0 at -1; strip active 0; plus off 0
+START-NOPATH the window opened without a folder (Plugins > Git Client > Clone / Open, cancelled): the page; a restored tab takes its place NOT DRIVEN  the plug-in menu of the main window is not driven on the hidden desktop - covered by saltests of SalGitPagePlace; a person check
+MOUSE-PAINT the "+" button painted off (grayed, no hover) and its tooltip "A New Tab is already open" NOT DRIVEN  no input desktop for hover and tooltips - a person check
+LEAKS      debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT       program exit PASS        exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before CD3FB50ABF4DBEA697B1EA85D8EF43087C9C59ADB8C99DA6262947697BAF37CD / after CD3FB50ABF4DBEA697B1EA85D8EF43087C9C59ADB8C99DA6262947697BAF37CD
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 11

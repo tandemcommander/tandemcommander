@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-08
+updated: 2026-12-09
 verified: -
 effort: M
 feature: -
@@ -207,6 +207,10 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Git Client sign-in failure texts in the translations (feature 458)
   - **Check the texts:** in Czech, German and one other enabled language, check the Sign In failure texts for an address without a host (*the server*): SSH host key changed, untrusted, background fetch, no helper, in storage. The sentence must read correctly with the translated "the server".
   - **Merge tool:** check the merge tool's "run was stopped" text.
+- [ ] Git Client window always has a tab (feature 459, probe rows START-NOPATH and MOUSE-PAINT NOT DRIVEN)
+  - **Open without a folder:** in the main window choose Plugins > Git Client > Clone..., cancel the box - the Git window shows the New Tab page as its only tab, no empty window. Open a repository from the page: the repository's tab takes the page's place.
+  - **"+" off:** with the New Tab page active, the "+" button of the tab strip is drawn grayed, has no hover highlight, a click does nothing and its tooltip says "A New Tab is already open". With a repository tab active, "+" is drawn normally and shows the page.
+  - **Lone page closes the window:** with the page as the only tab, its close button on the strip, Esc and Ctrl+W each close the Git window (a running operation still asks first).
 
 ## Log
 
@@ -259,3 +263,5 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-05 — added to Steps
 - 2026-12-06 — added to Steps
 - 2026-12-08 — feature 458: 5 checks of the Git Client sign-in security audit appended (FAT stick, two computers, FIDO key, elevated program, translated failure texts)
+- 2026-12-09 — added to Steps
+- 2026-12-09 — feature 459: 1 check of the Git Client window always having a tab appended (open without a folder, the + button off, the lone page closing the window)

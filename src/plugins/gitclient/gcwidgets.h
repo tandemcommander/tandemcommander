@@ -288,6 +288,7 @@ class CGcTabs : public CGcWnd
 public:
     std::vector<CGcTabItem> Tabs;
     int Active = -1;
+    bool PlusOff = false; // 459: "+" off (the "New Tab" page is the active tab) - set before Relayout
     HWND Create(HWND parent, int id);
     int IdealHeight() const { return Dip(29); }
     void Relayout();

@@ -306,6 +306,7 @@ Last triaged: 2026-12-09
 | [Git Client log keeps a command line that looks like a Git line before an echo](items/git-client-log-keeps-a-command-line-that-looks-like-a-git/desc.md) | bug | 2 | git-client | review:458 | 2026-12-08 |
 | [Git Client log shows a configured command when its last line starts with remote:](items/git-client-log-shows-a-configured-command-when-its-last-line/desc.md) | bug | 3 | git-client | review:458 | 2026-12-08 |
 | [Git Client progress window cut-line check misjudges 64 KiB lines](items/git-client-progress-window-cut-line-check-misjudges-64-kib/desc.md) | bug | 1 | git-client | review:458 | 2026-12-08 |
+| [Git Client: no failure view after a cancelled or refused sign-in (probe 457 Q4, Q6 fail)](items/git-client-no-failure-view-after-a-cancelled-or-refused-sign/desc.md) | bug | 6 | privacy-security | measure:459 | 2026-12-09 |
 
 ## Parked
 

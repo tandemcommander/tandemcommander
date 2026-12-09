@@ -209,19 +209,20 @@ def check_key(hid, key):
         hint_rows.append((hid, key, 'not found', 'FAIL'))
         fails.append('hint key %s (%s)' % (key, hid))
 
-for hid in ('IDS_L_WELCOMEHINT', 'IDS_L_NEWTAB_HINT'):
+# (459 removed IDS_L_WELCOMEHINT with the empty window: the page's hint is the only one)
+for hid in ('IDS_L_NEWTAB_HINT',):
     hint = strings.get(hid, '')
     if not hint:
         hint_rows.append((hid, '-', 'string missing', 'FAIL'))
         fails.append('hint string %s missing' % hid)
     for key in re.findall(r'(Ctrl\+Shift\+\w)', hint):
         check_key(hid, key)
-hint = strings.get('IDS_L_WELCOMEHINT', '')
+hint = strings.get('IDS_L_NEWTAB_HINT', '')
 
 if 'File > Recent Repositories' in hint:
     ok = re.search(r'IDS_M_FILE', SRC['gcchrome.cpp']) and re.search(r'IDS_M_RECENT\b', SRC['gcchrome.cpp']) \
         and strings.get('IDS_M_FILE', '').replace('&', '') == 'File' and strings.get('IDS_M_RECENT', '').replace('&', '') == 'Recent Repositories'
-    hint_rows.append(('IDS_L_WELCOMEHINT', 'File > Recent Repositories', 'menu File (IDS_M_FILE) > submenu IDS_M_RECENT (gcchrome.cpp BuildMenu)', 'PASS' if ok else 'FAIL'))
+    hint_rows.append(('IDS_L_NEWTAB_HINT', 'File > Recent Repositories', 'menu File (IDS_M_FILE) > submenu IDS_M_RECENT (gcchrome.cpp BuildMenu)', 'PASS' if ok else 'FAIL'))
     if not ok:
         fails.append('hint path File > Recent Repositories')
 

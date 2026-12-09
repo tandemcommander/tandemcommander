@@ -56,25 +56,25 @@ static void TestGitPageMapping452()
 static void TestGitPagePlace452()
 {
     // already open: from the page that still exists -> its tab, and the page closes
-    CHECK(SalGitPagePlace(1, 7, true, 7, true, true) == sgplActivateOpenClosePage);
+    CHECK(SalGitPagePlace(1, 7, true, 7, true, true, 2, false) == sgplActivateOpenClosePage);
     // already open: another route, a stale serial (the page was replaced since), no page
-    CHECK(SalGitPagePlace(1, 0, true, 7, true, true) == sgplActivateOpen);
-    CHECK(SalGitPagePlace(1, 6, true, 7, true, true) == sgplActivateOpen);
-    CHECK(SalGitPagePlace(1, 7, false, 7, true, true) == sgplActivateOpen);
+    CHECK(SalGitPagePlace(1, 0, true, 7, true, true, 2, false) == sgplActivateOpen);
+    CHECK(SalGitPagePlace(1, 6, true, 7, true, true, 2, false) == sgplActivateOpen);
+    CHECK(SalGitPagePlace(1, 7, false, 7, true, true, 0, false) == sgplActivateOpen);
     // already open, a restore: never moves the active tab
-    CHECK(SalGitPagePlace(0, 0, true, 7, false, true) == sgplNone);
-    CHECK(SalGitPagePlace(0, 0, false, 0, false, false) == sgplNone);
+    CHECK(SalGitPagePlace(0, 0, true, 7, false, true, 2, false) == sgplNone);
+    CHECK(SalGitPagePlace(0, 0, false, 0, false, false, 0, false) == sgplNone);
     // a new repository from the page -> its place (also a late one: a clone, the trust question)
-    CHECK(SalGitPagePlace(-1, 7, true, 7, true, true) == sgplReplacePage);
-    CHECK(SalGitPagePlace(-1, 7, true, 7, true, false) == sgplReplacePage);
+    CHECK(SalGitPagePlace(-1, 7, true, 7, true, true, 2, false) == sgplReplacePage);
+    CHECK(SalGitPagePlace(-1, 7, true, 7, true, false, 2, false) == sgplReplacePage);
     // from a page that is gone or was replaced, or from another route -> a new tab, active
-    CHECK(SalGitPagePlace(-1, 7, false, 0, true, true) == sgplAppendActivate);
-    CHECK(SalGitPagePlace(-1, 6, true, 7, true, true) == sgplAppendActivate);
-    CHECK(SalGitPagePlace(-1, 0, true, 7, true, true) == sgplAppendActivate);
+    CHECK(SalGitPagePlace(-1, 7, false, 0, true, true, 0, false) == sgplAppendActivate);
+    CHECK(SalGitPagePlace(-1, 6, true, 7, true, true, 2, false) == sgplAppendActivate);
+    CHECK(SalGitPagePlace(-1, 0, true, 7, true, true, 2, false) == sgplAppendActivate);
     // a restore: active only when nothing is - the page counts as active (it stays)
-    CHECK(SalGitPagePlace(-1, 0, false, 0, false, false) == sgplAppendActivate);
-    CHECK(SalGitPagePlace(-1, 0, false, 0, false, true) == sgplAppendQuiet);
-    CHECK(SalGitPagePlace(-1, 0, true, 3, false, true) == sgplAppendQuiet);
+    CHECK(SalGitPagePlace(-1, 0, false, 0, false, false, 0, false) == sgplAppendActivate);
+    CHECK(SalGitPagePlace(-1, 0, false, 0, false, true, 0, false) == sgplAppendQuiet);
+    CHECK(SalGitPagePlace(-1, 0, true, 3, false, true, 2, false) == sgplAppendQuiet);
 }
 
 static void TestGitPageNotRepo452()
@@ -95,7 +95,7 @@ static void TestGitPageCloseCycle452()
     // it was closed meanwhile: the tab at the page's position, else the last
     CHECK(SalGitPageCloseTarget(-1, 1, 3) == 1 && SalGitPageCloseTarget(-1, 3, 3) == 2 && SalGitPageCloseTarget(5, 9, 3) == 2);
     CHECK(SalGitPageCloseTarget(-1, 0, 2) == 0);
-    // no tab: the empty window
+    // no tab remains: the window closes (459 - no window without a tab)
     CHECK(SalGitPageCloseTarget(-1, 0, 0) == -1 && SalGitPageCloseTarget(0, 0, 0) == -1);
     // Ctrl+Tab / Ctrl+Shift+Tab
     CHECK(SalGitStripCycle(0, 3, false) == 1 && SalGitStripCycle(2, 3, false) == 0);
@@ -115,10 +115,30 @@ static void TestGitFocusAfterRemove452()
     CHECK(SalGitFocusAfterRemove(0, 0) == -1 && SalGitFocusAfterRemove(-1, 3) == 0);
 }
 
+// 459: the page that is the window's only tab is its empty state; "+" off on the active page
+static void TestGitLonePage459()
+{
+    // an interactive request of another route (the menu, a key, the main window): the lone page's place
+    CHECK(SalGitPagePlace(-1, 0, true, 7, true, true, 0, false) == sgplReplacePage);
+    CHECK(SalGitPagePlace(-1, 0, true, 7, true, true, 0, true) == sgplReplacePage); // also a page shown for a folder
+    CHECK(SalGitPagePlace(-1, 6, true, 7, true, true, 0, false) == sgplReplacePage); // a stale serial too
+    // a restore of the last session: the place of a page without a folder line, else behind it
+    CHECK(SalGitPagePlace(-1, 0, true, 7, false, true, 0, false) == sgplReplacePage);
+    CHECK(SalGitPagePlace(-1, 0, true, 7, false, true, 0, true) == sgplAppendQuiet);
+    // negative controls: the page beside repository tabs keeps 452's rules (FR-008), no page = 452
+    CHECK(SalGitPagePlace(-1, 0, true, 7, true, true, 1, false) == sgplAppendActivate);
+    CHECK(SalGitPagePlace(-1, 0, true, 7, false, true, 1, false) == sgplAppendQuiet);
+    CHECK(SalGitPagePlace(-1, 0, false, 0, true, false, 0, false) == sgplAppendActivate);
+    CHECK(SalGitPagePlace(-1, 0, false, 0, false, false, 0, true) == sgplAppendActivate);
+    // "+" / File > New Tab / Ctrl+T
+    CHECK(!SalGitNewTabOn(true) && SalGitNewTabOn(false));
+}
+
 static void TestGitPage452()
 {
     TestGitPageMapping452();
     TestGitPagePlace452();
+    TestGitLonePage459();
     TestGitPageNotRepo452();
     TestGitPageCloseCycle452();
     TestGitFocusAfterRemove452();

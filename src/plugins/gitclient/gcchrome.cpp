@@ -410,7 +410,8 @@ bool CGcFrame::CmdEnabled(int id)
     CGcTabRepo* repo = Repo();
     switch (id)
     {
-    case CM_NEWTAB:
+    case CM_NEWTAB: // 459: off while the "New Tab" page is the active tab (one page; never "nothing")
+        return SalGitNewTabOn(PageActive());
     case CM_OPENREPO:
     case CM_CLONE:
     case CM_INIT:
@@ -432,7 +433,7 @@ bool CGcFrame::CmdEnabled(int id)
     case CM_B_CLOSEPANEL:
     case CM_B_SHOWMSG:
     case CM_ESCAPE:
-    case CM_B_WELCOME_OPEN: // 452: the start panel's items (the empty window, the "New Tab" page)
+    case CM_B_WELCOME_OPEN: // 452: the start panel's items (the "New Tab" page)
     case CM_B_WELCOME_CLONE:
     case CM_B_WELCOME_INIT:
     case CM_TB_HIDE: // the toolbar's context menu - also without a repository (review 452)
@@ -1068,7 +1069,7 @@ void CGcFrame::JumpTo(const std::wstring& what)
 }
 
 // ---------------------------------------------------------------------------
-// the start panel: the empty window and the "New Tab" page (452)
+// the start panel: the "New Tab" page (452; 459: the only place it is shown)
 
 static bool GcWelcomeIsRecent(int cmd)
 {
@@ -1175,7 +1176,7 @@ void CGcWelcome::UpdateText()
         if (it.Open)
             text += L", " + GcStr(IDS_W_OPENINTAB);
     }
-    text += L"\n" + GcStr(Frame->PageActive() ? IDS_L_NEWTAB_HEADING : IDS_L_WELCOME);
+    text += L"\n" + GcStr(IDS_L_NEWTAB_HEADING); // (459: one heading - the panel is shown only on the page)
     if (!ShownFolder.empty())
         text += L"\n" + GcFormatStr(IDS_E_NOTREPO, ShownFolder.c_str());
     int len = GetWindowTextLengthW(HWindow);
@@ -1214,14 +1215,13 @@ void CGcWelcome::Paint(HDC dc)
     // 452: the page shown for a folder that is not inside a repository names it right under the
     // heading (the reason the page is shown) in place of the hint
     const std::wstring& folder = ShownFolder;
-    bool page = Frame != nullptr && Frame->PageActive();
     int total = Dip(40) + (folder.empty() ? Dip(52) : Dip(36)) + 3 * rowH + (recent > 0 ? Dip(40) + recent * rowH : 0);
     int y = (std::max)(Dip(24), ((int)c.bottom - total) / 2);
     if (KeepTop >= 0 && KeepTop + total <= (int)c.bottom) // (after a removal: the rows do not jump)
         y = KeepTop;
     LastTop = y;
     RECT tr = {x, y, x + w, y + Dip(40)};
-    GcText(dc, GcStr(page ? IDS_L_NEWTAB_HEADING : IDS_L_WELCOME), tr, p.Text, f.Big);
+    GcText(dc, GcStr(IDS_L_NEWTAB_HEADING), tr, p.Text, f.Big);
     y += Dip(40);
     if (!folder.empty())
     {
@@ -1240,7 +1240,7 @@ void CGcWelcome::Paint(HDC dc)
         FolderRect = {0, 0, 0, 0};
         FolderCut = false;
         RECT hr = {x, y, x + w, y + Dip(40)};
-        GcText(dc, GcStr(page ? IDS_L_NEWTAB_HINT : IDS_L_WELCOMEHINT), hr, p.Text2, f.Normal, DT_LEFT | DT_TOP | DT_WORDBREAK);
+        GcText(dc, GcStr(IDS_L_NEWTAB_HINT), hr, p.Text2, f.Normal, DT_LEFT | DT_TOP | DT_WORDBREAK);
         y += Dip(52);
     }
     bool focus = GetFocus() == HWindow;

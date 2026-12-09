@@ -1801,7 +1801,7 @@ void CGcTabs::Relayout()
     {
         for (int i = 0; i < n; i++)
             GcSetTooltip(Tip, HWindow, Tabs[i].Rect, Tabs[i].Tip, i + 1);
-        GcSetTooltip(Tip, HWindow, PlusRect, GcStr(IDS_L_TAB_NEW) + L" (Ctrl+T)", 1000);
+        GcSetTooltip(Tip, HWindow, PlusRect, PlusOff ? GcStr(IDS_L_TAB_NEW_OPEN) : GcStr(IDS_L_TAB_NEW) + L" (Ctrl+T)", 1000);
     }
     Invalidate();
 }
@@ -1858,10 +1858,11 @@ void CGcTabs::Paint(HDC dc)
             GcFill(dc, br, p.Link);
         }
     }
-    if (HotPlus && !p.HC())
+    if (HotPlus && !PlusOff && !p.HC())
         GcRoundRect(dc, PlusRect, Dip(3), p.TbHot, p.Line, false);
     int s = Dip(16);
-    GcDrawIcon(dc, IDR_GCI_ADD, (PlusRect.left + PlusRect.right - s) / 2, (PlusRect.top + PlusRect.bottom - s) / 2, s);
+    // 459: off while the "New Tab" page is active - drawn like a disabled toolbar button
+    GcDrawIcon(dc, IDR_GCI_ADD, (PlusRect.left + PlusRect.right - s) / 2, (PlusRect.top + PlusRect.bottom - s) / 2, s, PlusOff);
 }
 
 void CGcTabs::Notify(int code, int index)
@@ -1906,7 +1907,7 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
                 if (PtInRect(&Tabs[i].CloseRect, pt))
                     hotClose = i;
             }
-        bool plus = PtInRect(&PlusRect, pt) != 0;
+        bool plus = PtInRect(&PlusRect, pt) != 0 && !PlusOff; // (459: no hover on "+" off)
         if (hot != Hot || hotClose != HotClose || plus != HotPlus)
         {
             Hot = hot;
@@ -1927,7 +1928,8 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
         if (PtInRect(&PlusRect, pt))
         {
-            Notify(GCN_TAB_NEW, 0);
+            if (!PlusOff) // 459: off - the frame would refuse it too (CmdEnabled)
+                Notify(GCN_TAB_NEW, 0);
             return 0;
         }
         for (int i = 0; i < (int)Tabs.size(); i++)
