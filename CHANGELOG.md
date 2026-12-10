@@ -12,6 +12,9 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **Git Client: the sidebar remembers, for each repository, which groups you expanded or collapsed.**
+  - **Before:** every time a repository opened, BRANCHES and REMOTES (and WORKSPACE) were expanded and TAGS and STASHES collapsed, whatever you had set the last time; the folds lasted only while the tab was open.
+  - **Now:** the sections, branch folders and remotes come back as you left them - after closing the tab, the window or the program (like the repository's other settings, kept with the recent-repository list, so they follow *Save history*). A repository opened for the first time shows only WORKSPACE and BRANCHES expanded; TAGS, REMOTES and STASHES are collapsed. A click on a header while the branch filter holds text, or on an empty section, no longer changes a fold you cannot see.
 - **Git Client: small fixes of its dialogs.**
   - **Before:** in Repository Settings the Sign In button overlapped OK (Czech and other longer labels); an empty field's grey hint (Add remote, the repository address) was drawn again over itself on every repaint and looked smeared; the accent bar under the selected Options tab was shorter than its label; the pull choices did not name the Git operation in several languages, the Remotes list was labelled "remote repositories of this repository", and the question of Remove asked to remove a remote *branch* (cs, sk, de, fr, es, ro).
   - **Now:** a dialog grows to fit its bottom row of buttons; the hint clears its place before it is drawn; the bar is exactly as wide as the label; the pull choices name merge, rebase and fast-forward in every language, and the Remotes texts and the Remove question read correctly.

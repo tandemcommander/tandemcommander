@@ -410,6 +410,8 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
     t->SafeDir = safeDir;
     t->OwnerWnd = f->HWindow;
     t->View = paths.Bare ? 1 : s.View;
+    if (!SalGitSidebarDecode(s.Sidebar, &t->SidebarCollapsed)) // 460: the folds the user left (FR-002)
+        t->SidebarCollapsed = SalGitSidebarDefaultCollapsed();
     t->DraftMessage = GcLoadDraft(t.get());
     int id = t->Id;
     GcRepoTouch(s);

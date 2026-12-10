@@ -187,6 +187,24 @@ static std::string GcSideRowKey(const CGcSidebar::Row& r)
     return std::to_string((int)r.Kind) + ":" + (r.Kind == CGcSidebar::srStash &&!r.Oid.empty() ? r.Oid : r.Ref);
 }
 
+// 460 probe seam: the section's place in the sidebar (0 workspace ... 4 stashes)
+static int GcSideSectionIndex(int ids)
+{
+    switch (ids)
+    {
+    case IDS_SB_BRANCHES:
+        return 1;
+    case IDS_SB_TAGS:
+        return 2;
+    case IDS_SB_REMOTES:
+        return 3;
+    case IDS_SB_STASHES:
+        return 4;
+    default:
+        return 0;
+    }
+}
+
 void CGcSidebar::Rebuild()
 {
     // review round 4 (E-F1): the focus and the selection stay on the same references - kept as row
@@ -222,6 +240,7 @@ void CGcSidebar::Rebuild()
     if (repo == nullptr)
     {
         List.Reset();
+        SetPropW(Frame->HWindow, L"TcGit.SideFold", (HANDLE)0); // (460 probe seam)
         return;
     }
     std::wstring filter;
@@ -232,7 +251,7 @@ void CGcSidebar::Rebuild()
         if (len > 0)
             GetWindowTextW(Filter, &filter[0], len + 1);
     }
-    bool filtering = !filter.empty();
+    bool filtering = !filter.empty(); // (Filtering() says the same for the click and key handlers)
     auto collapsed = [&](const std::string& key)
     { return !filtering && repo->SidebarCollapsed.count(key) != 0; };
     auto section = [&](int ids, const char* key, int count)
@@ -424,6 +443,13 @@ void CGcSidebar::Rebuild()
         }
     }
     List.Reset();
+    // 460 probe seam: the folds as shown - bit per collapsed section (workspace, branches, tags,
+    // remotes, stashes) and, from bit 8, the count of collapsed folders and remotes
+    INT_PTR fold = 0;
+    for (const Row& r : Rows)
+        if (r.Collapsed)
+            fold += r.Kind == srSection ? ((INT_PTR)1 << GcSideSectionIndex(r.Section)) : ((INT_PTR)1 << 8);
+    SetPropW(Frame->HWindow, L"TcGit.SideFold", (HANDLE)fold);
 }
 
 void CGcSidebar::ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, const CGcRowState& stIn)
@@ -625,12 +651,38 @@ void CGcSidebar::PlaceFilter()
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
+bool CGcSidebar::Filtering() const
+{
+    return Filter != NULL && GetWindowTextLengthW(Filter) > 0;
+}
+
 static void GcToggleCollapsed(CGcTabRepo* repo, const std::string& key)
 {
     if (repo->SidebarCollapsed.count(key))
         repo->SidebarCollapsed.erase(key);
     else
         repo->SidebarCollapsed.insert(key);
+    // 460: remembered at once with the repository's settings (FR-003); the folders and remotes the
+    // repository no longer has are forgotten (FR-006) - only once its refs are known and were read
+    // (review 460 SHOULD-1: a failed read leaves Refs empty and would forget every folder)
+    if (repo->Loaded && repo->RefsOk)
+    {
+        std::vector<std::string> locals, remotes;
+        for (const CSalGitRef& r : repo->Refs)
+            if (r.Kind == sgrkLocal)
+                locals.push_back(r.Name);
+            else if (r.Kind == sgrkRemote)
+                remotes.push_back(r.Name);
+        repo->SidebarCollapsed = SalGitSidebarPrune(repo->SidebarCollapsed, locals, remotes);
+    }
+    repo->Settings.Sidebar = SalGitSidebarEncode(repo->SidebarCollapsed);
+    GcRepoSetSidebar(repo->Paths.Identity, repo->Paths.TopLevel, repo->Settings.Sidebar);
+}
+
+// 460 (FR-007): a fold the user cannot see is never changed
+static bool GcCanToggle(const CGcSidebar* s, const CGcSidebar::Row& w)
+{
+    return SalGitSidebarCanToggle(s->Filtering(), w.Kind == CGcSidebar::srSection, w.Count);
 }
 
 bool CGcSidebar::ListClick(CGcList* l, int row, POINT client, bool dbl)
@@ -648,6 +700,13 @@ bool CGcSidebar::ListClick(CGcList* l, int row, POINT client, bool dbl)
     }
     if (w.Kind == srSection || w.Kind == srBranchFolder || w.Kind == srRemote)
     {
+        if (!GcCanToggle(this, w))
+        {
+            // 460: nothing to fold here (the filter shows every group, an empty section stays
+            // collapsed) - only the focus moves, as after a fold
+            List.SetFocusRow(row, false, true);
+            return true;
+        }
         // a click folds the group: the selection stays where it was (one selected row, V2-10)
         std::string key = w.Ref;
         RowKind kind = w.Kind; // (w dies with Rebuild)
@@ -688,7 +747,7 @@ bool CGcSidebar::ListKey(CGcList* l, UINT vk)
     CGcTabRepo* repo = Frame->Repo();
     const Row& w = Rows[row];
     bool group = w.Kind == srSection || w.Kind == srBranchFolder || w.Kind == srRemote;
-    if (repo != nullptr && group && ((vk == VK_LEFT && !w.Collapsed) || (vk == VK_RIGHT && w.Collapsed)))
+    if (repo != nullptr && group && GcCanToggle(this, w) && ((vk == VK_LEFT && !w.Collapsed) || (vk == VK_RIGHT && w.Collapsed)))
     {
         std::string key = w.Ref;
         GcToggleCollapsed(repo, key);
@@ -738,6 +797,8 @@ void CGcSidebar::ListSelChanged(CGcList* l)
     const Row& w = Rows[row];
     // the kind of the focused row, read by UI Automation-less probes like the other TcGit props
     SetPropW(Frame->HWindow, L"TcGit.SideKind", (HANDLE)(INT_PTR)(w.Kind + 1));
+    // 460: which section header has the focus (1 workspace ... 5 stashes, 0 = not a section)
+    SetPropW(Frame->HWindow, L"TcGit.SideSection", (HANDLE)(INT_PTR)(w.Kind == srSection ? GcSideSectionIndex(w.Section) + 1 : 0));
     switch (w.Kind)
     {
     case srFileStatus:

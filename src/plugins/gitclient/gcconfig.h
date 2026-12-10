@@ -30,6 +30,7 @@ struct CGcRepoSettings
     BOOL PushAfterCommit = FALSE;
     std::string Protected = SALGIT_DEFAULT_PROTECTED;
     std::string NoLargeWarn; // ";"-separated extensions not warned about
+    std::string Sidebar;     // 460: the sidebar's collapsed groups (SalGitSidebarEncode); "" = never stored (defaults)
 };
 
 struct CGcOptions
@@ -103,8 +104,12 @@ void GcConfigChange(const std::function<void(CGcConfig&)>& change);
 
 // the recent entry for 'identity' / 'path' (a copy; default settings when unknown)
 CGcRepoSettings GcRepoSettingsGet(const std::string& identity, const std::wstring& path);
-// stores per-repository settings and moves the repository to the top of the recent list
+// stores per-repository settings and moves the repository to the top of the recent list; the
+// sidebar's fold state of an existing entry stays (it changes only through GcRepoSetSidebar, 460)
 void GcRepoTouch(const CGcRepoSettings& s);
+// 460: stores the sidebar's fold state of a repository in its recent entry (no new entry, the
+// order and the last use stay); FALSE when there is no such entry
+bool GcRepoSetSidebar(const std::string& identity, const std::wstring& path, const std::string& state);
 // 452: forgets a repository's saved settings (its recent entry, the trust answer included);
 // FALSE when there is no such entry
 bool GcRepoForget(const std::string& identity, const std::wstring& path);
