@@ -249,7 +249,11 @@
 // 198 - Tandem Commander 0.5.0 (the Git Client: a window for Git
 //       repositories, a progress window with a safe Cancel, a New Tab
 //       page, a safety audit, plugin interface 111 - features 449, 451,
-//       452, 455; the panel's Tree view (Alt+1) - feature 454; the modern
+//       452, 455; Git sign-in, a password store protected by Windows and
+//       their audit - features 457, 458; the Git window always has a tab,
+//       the sidebar's folds remembered, the progress window closed at once
+//       on a clean success - features 459-461; the panel's Tree view
+//       (Alt+1) - feature 454; the modern
 //       Windows folder picker - feature 453; Code Viewer and Markdown Viewer
 //       at once on a slow network, SmartScreen off (GitHub) - feature 450;
 //       every licence text and notice in both packages - features 441, 456;

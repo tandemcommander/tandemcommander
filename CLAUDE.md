@@ -27,8 +27,8 @@ add *Recent Changes* / *Active Technologies* sections.
 
 ## Product identity
 
-- **Tandem Commander 0.5.0** (internal build 198, release dated 2026-12-07;
-  carries features 430–456; previous: 0.4.0 / build 197 / tag
+- **Tandem Commander 0.5.0** (internal build 198, release dated 2026-12-10;
+  carries features 430–461; previous: 0.4.0 / build 197 / tag
   `v0.4.0`). Plugin interface version (`LAST_VERSION_OF_SALAMANDER`) **107**
   in 0.1.10, **108** in 0.3.0 (245), **109** in 0.4.0 (428), **110** (432), **111** in the tree (449) — independent,
   changes only with the plugin API.
@@ -243,12 +243,12 @@ Each is one line of a longer story; the number is the feature whose entry in
 - Every script in `bin/` answers `--help` (what it is for, how to run it, exit 0);
   `tools/test_bin_help.py` checks it (247, amended 2026-10-24).
 
-## Status (2026-12-07)
+## Status (2026-12-10)
 
-Features up to 456 are done. The tree is **prepared for the 0.5.0
+Features up to 461 are done. The tree is **prepared for the 0.5.0
 release** (build 198, commit "Version 0.5.0: the tree prepared for the
-release (2026-12-07)" on `main`, nothing pushed; carries 430–456): no person
-step gates it; the maintainer tests it internally first, fixes go under
+release (2026-12-10)" on `main`, nothing pushed; carries 430–461): no person
+step gates it; fixes found in the maintainer's testing go under
 `## [Unreleased]`, and `/tandem-release 0.5.0` runs again on the release day
 (a day in 2027 first needs the copyright years of the year change); then the
 maintainer's steps in `backlog/RELEASE.md` (*Releasing*). 0.4.0 is published
