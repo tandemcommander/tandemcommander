@@ -10,31 +10,45 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
-## [Unreleased]
-
-- **Git Client: the progress window of an operation behaves the same way every time, and the repository waits while it runs.**
-  - **Before:** after a successful pull (or push, fetch, ...) the window sometimes closed by itself after a few seconds and sometimes stayed open - it depended on how long the operation took, on whether the mouse pointer was over the window and on whether you had clicked it; a quick operation showed no window at all and *Run in Background* hid it. While an operation ran you could keep clicking the history, the branches and the files of the same repository.
-  - **Now:** every operation that lasts longer than a moment shows its window. A success that asked you nothing and brought no message from the remote or a hook closes it at once, and the status bar says "Pull finished." for a few seconds; a failure, a cancel, a message or a question keeps it open until you close it. *Close the progress window when an operation succeeds* (Options, General; on by default) keeps every result open when you turn it off. Until the window closes the repository is locked: a light veil (dimmed in the dark theme) covers its views and diff windows and its commands are unavailable, while the tab strip, other repositories and the options still work. An operation started during the background fetch no longer reports "busy" - it stops the fetch and starts right after it. A result waiting on another tab is marked on that tab.
-
-- **Git Client: the sidebar remembers, for each repository, which groups you expanded or collapsed.**
-  - **Before:** every time a repository opened, BRANCHES and REMOTES (and WORKSPACE) were expanded and TAGS and STASHES collapsed, whatever you had set the last time; the folds lasted only while the tab was open.
-  - **Now:** the sections, branch folders and remotes come back as you left them - after closing the tab, the window or the program (like the repository's other settings, kept with the recent-repository list, so they follow *Save history*). A repository opened for the first time shows only WORKSPACE and BRANCHES expanded; TAGS, REMOTES and STASHES are collapsed. A click on a header while the branch filter holds text, or on an empty section, no longer changes a fold you cannot see.
-- **Git Client: small fixes of its dialogs.**
-  - **Before:** in Repository Settings the Sign In button overlapped OK (Czech and other longer labels); an empty field's grey hint (Add remote, the repository address) was drawn again over itself on every repaint and looked smeared; the accent bar under the selected Options tab was shorter than its label; the pull choices did not name the Git operation in several languages, the Remotes list was labelled "remote repositories of this repository", and the question of Remove asked to remove a remote *branch* (cs, sk, de, fr, es, ro).
-  - **Now:** a dialog grows to fit its bottom row of buttons; the hint clears its place before it is drawn; the bar is exactly as wide as the label; the pull choices name merge, rebase and fast-forward in every language, and the Remotes texts and the Remove question read correctly.
-
-## [0.5.0] — 2026-12-07
+## [0.5.0] — 2026-12-10
 
 **Build 198.** Feature release. The new Git Client opens a window for your Git
 repositories (Ctrl+Shift+G): stage, commit, branch, merge, pull and push, with
 a progress window that cancels only what is safe to stop, an undo for commands
-that throw work away, and a repository from an untrusted place opened without
-running its own programs; it needs Git for Windows. A panel can show its
+that throw work away, sign-in with a password or token kept protected by
+Windows, and a repository from an untrusted place opened without running its
+own programs; it needs Git for Windows. A panel can show its
 folder as an expandable tree (Alt+1), and Browse for a folder opens the modern
 Windows picker. The reports made on GitHub are fixed: files can be copied to
 and from a phone, the viewers appear at once on a slow network, the Markdown
 Viewer refreshes, the Code Viewer keeps its search term and PictView shows the
 clipboard picture again. The installer asks you to accept nothing.
+
+- **Git Client: the progress window of an operation behaves the same way every time, and the repository waits while it runs** (feature 461).
+  - **Before:** after a successful pull (or push, fetch, ...) the window sometimes closed by itself after a few seconds and sometimes stayed open - it depended on how long the operation took, on whether the mouse pointer was over the window and on whether you had clicked it; a quick operation showed no window at all and *Run in Background* hid it. While an operation ran you could keep clicking the history, the branches and the files of the same repository.
+  - **Now:** every operation that lasts longer than a moment shows its window. A success that asked you nothing and brought no message from the remote or a hook closes it at once, and the status bar says "Pull finished." for a few seconds; a failure, a cancel, a message or a question keeps it open until you close it. *Close the progress window when an operation succeeds* (Options, General; on by default) keeps every result open when you turn it off. Until the window closes the repository is locked: a light veil (dimmed in the dark theme) covers its views and diff windows and its commands are unavailable, while the tab strip, other repositories and the options still work. An operation started during the background fetch no longer reports "busy" - it stops the fetch and starts right after it. A result waiting on another tab is marked on that tab.
+
+- **Git Client: the sidebar remembers, for each repository, which groups you expanded or collapsed** (feature 460).
+  - **Before:** every time a repository opened, BRANCHES and REMOTES (and WORKSPACE) were expanded and TAGS and STASHES collapsed, whatever you had set the last time; the folds lasted only while the tab was open.
+  - **Now:** the sections, branch folders and remotes come back as you left them - after closing the tab, the window or the program (like the repository's other settings, kept with the recent-repository list, so they follow *Save history*). A repository opened for the first time shows only WORKSPACE and BRANCHES expanded; TAGS, REMOTES and STASHES are collapsed. A click on a header while the branch filter holds text, or on an empty section, no longer changes a fold you cannot see.
+
+- **Git Client: small fixes of its dialogs.**
+  - **Before:** in Repository Settings the Sign In button overlapped OK (Czech and other longer labels); an empty field's grey hint (Add remote, the repository address) was drawn again over itself on every repaint and looked smeared; the accent bar under the selected Options tab was shorter than its label; the pull choices did not name the Git operation in several languages, the Remotes list was labelled "remote repositories of this repository", and the question of Remove asked to remove a remote *branch* (cs, sk, de, fr, es, ro).
+  - **Now:** a dialog grows to fit its bottom row of buttons; the hint clears its place before it is drawn; the bar is exactly as wide as the label; the pull choices name merge, rebase and fast-forward in every language, and the Remotes texts and the Remove question read correctly.
+
+- **Git Client: no more empty window without a tab** (feature 459).
+  - **Before:** after the last repository tab was closed, at the start with nothing to restore, or after the New Tab page was closed, the Git window stayed open empty, without a tab.
+  - **Now:** the window shows the New Tab page; closing the page when it is the only tab closes the window; "+", *File > New Tab* and Ctrl+T are off while the page is active ("A New Tab is already open"), and "+" shows the page without the folder line. Tabs still being restored when the window closes right after its start stay saved.
+
+- **Git Client: no empty SSH passwords sent to a server, and no passwords in its log** (feature 458).
+  - **Before:** a checkout or reset in a partial or LFS clone, and a background fetch with `core.sshCommand`, could send empty SSH passwords to the server and lock the account; on a FAT or exFAT stick the portable password store could lose passwords after an interrupted write; a secret written in a configured helper, filter, hook or ssh command could appear in the Git Client's log or a failure message when that command failed.
+  - **Now:** every refused or cancelled question ends the asking ssh; the portable store is one file per account and computer, and the earlier file is taken over; interrupted writes are recovered on any drive; the Sign In dialog no longer freezes the window; the log, the messages and the progress window hide such commands and every line of output before them.
+  - **Limitation:** when a configured command fails, the output of the program before it is hidden too (security first).
+
+- **The Git Client asks for your password or token, says why a sign-in failed and lets you manage passwords** (feature 457).
+  - **Before:** a pull, push or fetch that needed a password failed with "terminal prompts disabled" (sometimes "cannot spawn ...no-ssh-prompts.exe"), the progress window flickered, and there was no way to see which credential helper Git used or to enter, replace or remove a password.
+  - **Now:** Git's questions (user name, password or token, SSH passphrase, an unknown host key) open in the Git window; a failed sign-in says what the server refused and offers *Sign In...*; *Repository > Sign In...* shows Git's credential helpers and enters, replaces or removes a password; without a helper the Git Client keeps passwords in its own store protected by Windows (DPAPI) for your account, with a *Passwords* page in its Options; the progress window no longer flickers.
+  - **Limitation:** a background fetch never asks - it fails and offers *Sign In...*; the portable edition keeps one store per Windows account and computer and cannot read it on another account.
 
 - **The installer and the portable edition carry every licence text and copyright notice their third-party parts require** (feature 456).
   - **Before:** the notice of third-party software (`doc\third_party.txt`) pointed at licence texts that neither package carried (the WebView2 and md4c licences, the per-file list of the Code Viewer's grammars and themes, which lived only in the source code); the Apache 2.0 and Mozilla Public License texts that 27 shipped grammars and themes require were missing, and so were the copyright notices of all 249 of them, also the 13 language modules the grammars embed; the Code Viewer's regular-expression engine (vscode-oniguruma with Oniguruma), the Info-ZIP code of the ZIP plugin, M. B. Allen's diff in the File Comparator and WTL in the Portables plugin were not named; the notice still listed parts that are no longer shipped and was titled for Open Salamander.

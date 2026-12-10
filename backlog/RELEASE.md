@@ -12,17 +12,19 @@ repeated per release are items in `BACKLOG.md` (*Person steps*).
 ## Current release: 0.5.0 (build 198) — prepared, not published
 
 - The state to release is `main` at the commit "Version 0.5.0: the tree
-  prepared for the release (2026-12-07)" (prepared by `/tandem-release`). It
-  carries features 430–456 (everything since `v0.4.0`; 344, 429, 435, 437,
+  prepared for the release (2026-12-10)" (prepared by `/tandem-release`). It
+  carries features 430–461 (everything since `v0.4.0`; 344, 429, 435, 437,
   438 and 439 are backlog-app tooling without a changelog entry). Its main
-  change is the Git Client plug-in (features 449, 451, 452, 455, plug-in
-  interface 111), with the panel's Tree view (feature 454) and the fixes of
-  GitHub #24, #27, #35, #36, #37 and #38. The maintainer builds it for
-  internal testing first: fixes found then go under `## [Unreleased]`, and
-  `/tandem-release 0.5.0` runs again on the release day (it keeps build 198
-  and moves every date). A release day in 2027 is refused (`copyright-year`)
-  until the copyright years of the year change are set. Do not tag `v0.5.0`
-  before then.
+  change is the Git Client plug-in (features 449, 451, 452, 455, 457–461,
+  plug-in interface 111) - with sign-in and a password store protected by
+  Windows since the preparation of 2026-12-07 - with the panel's Tree view
+  (feature 454) and the fixes of GitHub #24, #27, #35, #36, #37 and #38.
+  Fixes found in the maintainer's testing go under `## [Unreleased]`, and
+  `/tandem-release 0.5.0` runs again on the release day if that is not
+  2026-12-10 (it keeps build 198 and moves every date). A release day in
+  2027 is refused (`copyright-year`) until the copyright years of the year
+  change are set. Tag `v0.5.0` only on the commit of the run dated the
+  release day.
 - The previous release, 0.4.0 (build 197), is published: tag `v0.4.0`, the
   GitHub release with its installer and portable ZIP,
   `microsoft/winget-pkgs#490422` merged.
