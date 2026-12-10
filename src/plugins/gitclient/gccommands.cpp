@@ -612,7 +612,9 @@ static void GcCheckoutJob(CGcFrame* f, std::vector<std::wstring> args, bool retr
         j2.Steps.push_back(co);
         j2.Steps.push_back(GcStashPopStep(j2.StashToken));
         GcPostAsync(f->HWindow, [f, j2]()
-                    { GcRunJob(f, j2); }); });
+                    {
+                        CGcFollowUp fu(j2.TabId); // 461: the answer's operation keeps its result
+                        GcRunJob(f, j2); }); });
         return true;
     };
     GcRunJob(f, job);
@@ -721,6 +723,7 @@ static void GcPullDivergedAsk(CGcFrame* f, int id, CGcPullReq r, std::string sta
                     job.OpId = IDS_OP_PULL;
                     job.StashToken = stashed;
                     job.Steps.push_back(GcStashPopStep(stashed));
+                    CGcFollowUp fu(id); // 461: the answer's operation keeps its result
                     started = GcRunJob(f, job);
                 }
                 // review round 4 (A-F1): refused (the tab busy meanwhile) or gone - said, never silent
@@ -740,6 +743,7 @@ static void GcPullDivergedAsk(CGcFrame* f, int id, CGcPullReq r, std::string sta
                 { f->WhenNoModal([f, id, again, stashed, top]()
                                  {
         CGcTabRepo* rp = f->ActivateTabById(id, true); // (review round 4: waits like the Pull answer)
+        CGcFollowUp fu(id); // 461: the answer's operation keeps its result (FR-007)
         bool started = rp != nullptr && GcRunPull(f, rp, again, stashed);
         // review round 4 (A-F1): a pull refused here (the tab busy meanwhile) leaves the stash
         if (!started && !stashed.empty() && !f->ClosingAll)
@@ -1163,6 +1167,7 @@ static void GcPushRejectedAsk(CGcFrame* f, int id, CGcPushReq r)
         GcPostLater(f, [f, id]()
                     { f->WhenNoModal([f, id]()
                                      {
+                CGcFollowUp fu(id); // 461: the answer's operation keeps its result
                 if (f->ActivateTabById(id, true) != nullptr) // (CM_PULL takes the active tab)
                     f->OnCommand(CM_PULL, NULL, 0); }); });
     else if (b == 100)
@@ -1172,6 +1177,7 @@ static void GcPushRejectedAsk(CGcFrame* f, int id, CGcPushReq r)
                 // review round 4: its question (the commits that would be lost) waits like the
                 // Pull answer and shows its own tab
                 CGcTabRepo* rp = f->ActivateTabById(id, true);
+                CGcFollowUp fu(id); // 461: the answer's operation keeps its result
                 if (rp != nullptr)
                     GcForcePush(f, rp, r); }); });
 }
@@ -1284,6 +1290,14 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     }
     if (repo == nullptr && !CmdEnabled(id))
         return;
+    // 461 (FR-018, FR-022): a key, a menu item or a button of a command acting on a locked repository
+    // does nothing (the toolbar and the menus show it disabled); the strip's and the window's own
+    // commands go on (CmdEnabled lists them before the repository's)
+    if (repo != nullptr && id >= CM_NEWTAB && RepoLocked(repo) && !CmdEnabled(id))
+    {
+        MessageBeep(MB_OK);
+        return;
+    }
     if (repo != nullptr && id >= CM_COMMIT && id < CM_DETECTGIT && !CmdEnabled(id) && id != CM_STAGE && id != CM_UNSTAGE &&
         id != CM_DISCARD)
     {
@@ -1558,14 +1572,6 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         // exactly the run the strip shows (451 S8); never a local write (D3)
         if (StripRun)
             CancelRun(StripRun);
-        return;
-    case CM_B_SHOWMSG:
-        if (std::shared_ptr<CGcOpRun> run = StripRun) // (showing the window clears StripRun, review 451 N11)
-        {
-            GcProgressShowRun(this, run, true);
-            if (run->Wnd != nullptr)
-                run->Wnd->ExpandOutputAtMessage();
-        }
         return;
     case CM_PROGRESS_SHOW:
         if (std::shared_ptr<CGcOpRun> r = ShownRun())

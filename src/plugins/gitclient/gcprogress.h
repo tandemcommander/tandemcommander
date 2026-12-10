@@ -96,23 +96,23 @@ public:
     // UI-thread-only state (the timer's decisions, contracts/progress-window.md)
     CSalGitRunState State = sgrsRunning;
     unsigned long long StartTick = 0, EndTick = 0, StopTick = 0;
-    unsigned long long VisibleSince = 0; // the window really visible since (0 = not now)
-    bool WasVisible = false;   // it was really visible during the run (and not hidden by the user)
-    bool UserHidden = false;   // Run in Background
-    bool Interacted = false;   // focused, scrolled, expanded, moved
-    bool Hover = false;        // the pointer is over the window
-    bool Acknowledged = false; // the end state was closed
-    bool StripShown = false;   // the strip showed it while it ran
-    bool Sounded = false;      // the failure's sound and announcement were given (once, M5)
-    bool Held = false;         // the operation asks its follow-up questions: the window stays hidden (S20)
-    bool Flashed = false;      // the taskbar flash of the end was given
-    bool HasMessage = false;   // at the end: a message worth reading was seen
-    std::wstring Headline;     // failure: why, in words (the strip, the sub-line)
-    std::wstring Message;      // failure: the whole message (Details, Copy)
-    bool SignInButton = false; // 457: a sign-in failure of http(s): the window offers Sign In...
-    std::string SignInUrl;     // ... for this server
-    std::wstring SignInText;   // 457: a sign-in failure's sentences - the headline (before Git's "fatal:" line)
-    int OutcomeId = 0;         // after a cancel: IDS_PW_OUT_* (0 = none)
+    // 461: the end is decided by the outcome, a question, a message and the option only (FR-005)
+    bool Asked = false;           // a question for the person during the run (sign-in, a follow-up, Git's own window)
+    bool Kept = false;            // a success that stays until closed (SalGitSuccessKept, set at the end)
+    bool AutoClosed = false;      // a clean success closed at its end: the status bar's note (FR-025)
+    bool WaitingBg = false;       // the start waits for the tab's background fetch to end (FR-024)
+    bool Acknowledged = false;    // the end state was closed
+    bool StripShown = false;      // the strip showed it while it ran
+    bool Sounded = false;         // the failure's sound and announcement were given (once, M5)
+    bool Held = false;            // the operation asks its follow-up questions: the window stays hidden (S20)
+    bool Flashed = false;         // the taskbar flash of the end was given
+    bool HasMessage = false;      // at the end: a message worth reading was seen
+    std::wstring Headline;        // failure: why, in words (the strip, the sub-line)
+    std::wstring Message;         // failure: the whole message (Details, Copy)
+    bool SignInButton = false;    // 457: a sign-in failure of http(s): the window offers Sign In...
+    std::string SignInUrl;        // ... for this server
+    std::wstring SignInText;      // 457: a sign-in failure's sentences - the headline (before Git's "fatal:" line)
+    int OutcomeId = 0;            // after a cancel: IDS_PW_OUT_* (0 = none)
     bool OutcomeRestored = false; // ... and IDS_PW_OUT_RESTORED on a second line
     std::wstring OutcomeArg;
     std::wstring StashKept;      // the message of a stash the run left in the list
@@ -150,7 +150,7 @@ std::wstring GcOpHeading(int opId);
 #define GC_PW_BTN_OUTPUT 4540
 #define GC_PW_BTN_COPY 4541
 #define GC_PW_BTN_GOTO 4542
-#define GC_PW_BTN_BG 4543
+// (4543: 451's Run in Background, removed by 461 FR-020)
 #define GC_PW_BTN_CANCEL 4544
 #define GC_PW_BTN_CLOSE 4545
 #define GC_PW_BTN_SIGNIN 4546 // 457: a sign-in failure: the repository's Sign-In dialog
@@ -220,3 +220,25 @@ private:
 
 // the frame's command: a run's window was asked for (Details, the menu)
 void GcProgressShowRun(CGcFrame* f, const std::shared_ptr<CGcOpRun>& run, bool activate);
+
+// 461 (FR-007): the run whose follow-up questions are asked now (GcRunJob sets it around the job's
+// After on the Git window's thread); a box or a form shown meanwhile marks it Asked
+extern thread_local CGcOpRun* GcAskingRun;
+void GcNoteQuestion();
+
+// 461 (FR-007, review 1 MUST-2): the tab whose operation is started now by the answer to a question
+// of its previous run (merge / rebase after the pull's question, Pull or force push after a refused
+// push, checkout after "stash first?"); those starts are posted and run after the run's end, so the
+// code that asked marks the start: BeginOp of that tab marks the new run Asked
+extern thread_local int GcFollowUpTab;
+class CGcFollowUp
+{
+public:
+    explicit CGcFollowUp(int tabId) : Old(GcFollowUpTab) { GcFollowUpTab = tabId; }
+    ~CGcFollowUp() { GcFollowUpTab = Old; }
+    CGcFollowUp(const CGcFollowUp&) = delete;
+    CGcFollowUp& operator=(const CGcFollowUp&) = delete;
+
+private:
+    int Old;
+};

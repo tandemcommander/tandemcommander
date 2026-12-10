@@ -466,6 +466,8 @@ static std::wstring GcPwPhase(const CGcOpRun& run, const CGcRunSnap& s, HWND wai
     }
     if (waitWindow != NULL)
         return GcStr(IDS_PW_WAITWND);
+    if (run.WaitingBg) // 461 FR-024: the tab's background fetch ends first
+        return GcStr(IDS_PW_WAITBG);
     if (s.Line.IsProgress)
     {
         *percent = s.Line.Percent;
@@ -622,6 +624,9 @@ static std::wstring GcPwNote(const CGcOpRun& run, const CGcRunSnap& s, int* icon
             network = network || st.Class == gccNetwork;
         return GcStr(network ? IDS_PW_MESSAGE : IDS_PW_MESSAGE_HOOK);
     }
+    // 461 FR-014: why a success stayed open
+    if (run.State == sgrsSucceeded && run.Kept)
+        return GcStr(run.Asked ? IDS_PW_KEPT_ASKED : IDS_PW_KEPT_OPTION);
     return std::wstring();
 }
 
@@ -848,29 +853,22 @@ void CGcProgressWnd::CreateControls()
     make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_OUTPUT);
     make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_COPY);
     make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_GOTO);
-    make(L"BUTTON", BS_DEFPUSHBUTTON | WS_TABSTOP, GC_PW_BTN_BG);
-    make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_CANCEL);
+    make(L"BUTTON", BS_DEFPUSHBUTTON | WS_TABSTOP, GC_PW_BTN_CANCEL); // 461: no Run in Background (FR-020)
     make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_CLOSE);
     make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_SIGNIN);
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_SIGNIN), GcStr(IDS_PW_BTN_SIGNIN).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_OUTPUT), GcStr(IDS_PW_BTN_SHOWOUT).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_COPY), GcStr(IDS_PW_BTN_COPYOUT).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_GOTO), GcStr(IDS_PW_BTN_GOTO).c_str());
-    SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_BG), GcStr(IDS_PW_BTN_BG).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_CANCEL), GcStr(IDS_PW_BTN_CANCEL).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_CLOSE), GcStr(IDS_PW_BTN_CLOSE).c_str());
-    // where the progress goes after Run in Background (UX review 451); the tip is owned by the
-    // window and destroyed with it
+    // the tip is owned by the window and destroyed with it
     if (HWND tip = GcCreateTooltip(Hwnd))
     {
         Tip = tip;
-        std::wstring text = GcStr(IDS_PW_BG_TIP);
         TTTOOLINFOW ti = {sizeof(ti)};
         ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
         ti.hwnd = Hwnd;
-        ti.uId = (UINT_PTR)GetDlgItem(Hwnd, GC_PW_BTN_BG);
-        ti.lpszText = (LPWSTR)text.c_str();
-        SendMessageW(tip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
         // the sub-line's whole text (an ellipsis may hide the end of a long branch, UX review 451 R5)
         ti.uId = (UINT_PTR)GetDlgItem(Hwnd, GC_PW_SUB);
         ti.lpszText = (LPWSTR)L"";
@@ -879,8 +877,7 @@ void CGcProgressWnd::CreateControls()
     }
     // the bar is not a tab stop; the tab order: output -> left buttons -> right buttons (N11)
     HWND after = HWND_TOP;
-    for (int id : {GC_PW_OUTPUT, GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE,
-                   GC_PW_BTN_SIGNIN})
+    for (int id : {GC_PW_OUTPUT, GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE, GC_PW_BTN_SIGNIN})
     {
         HWND c = GetDlgItem(Hwnd, id);
         if (c != NULL)
@@ -1043,12 +1040,11 @@ void CGcProgressWnd::Layout()
     int wOut = bw({IDS_PW_BTN_SHOWOUT, IDS_PW_BTN_HIDEOUT});
     int wCopy = bw({IDS_PW_BTN_COPYOUT});
     int wGoto = bw({IDS_PW_BTN_GOTO});
-    int wBg = bw({IDS_PW_BTN_BG});
     int wCancel = bw({IDS_PW_BTN_CANCEL, IDS_PW_CANCELLING}); // sized for both texts (M3)
     int wClose = bw({IDS_PW_BTN_CLOSE});
     int wSignIn = bw({IDS_PW_BTN_SIGNIN});
     SelectObject(dc, of);
-    for (int id : {GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE, GC_PW_BTN_SIGNIN})
+    for (int id : {GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE, GC_PW_BTN_SIGNIN})
         setFont(id, f.Normal);
     int lx = m;
     place(GC_PW_BTN_OUTPUT, lx, y, wOut, bh, true);
@@ -1064,17 +1060,19 @@ void CGcProgressWnd::Layout()
     if (ended)
     {
         place(GC_PW_BTN_CLOSE, rx - wClose, y, wClose, bh, true);
-        place(GC_PW_BTN_BG, 0, 0, 0, 0, false);
         place(GC_PW_BTN_CANCEL, 0, 0, 0, 0, false);
         SendMessageW(Hwnd, DM_SETDEFID, GC_PW_BTN_CLOSE, 0);
     }
     else
     {
+        // 461 FR-020: the window stays while the operation runs - Cancel is its default (Enter
+        // cancels only what may be cancelled, OnCommand), the close box is off
         place(GC_PW_BTN_CANCEL, rx - wCancel, y, wCancel, bh, true);
-        place(GC_PW_BTN_BG, rx - wCancel - DlgDip(8) - wBg, y, wBg, bh, true);
         place(GC_PW_BTN_CLOSE, 0, 0, 0, 0, false);
-        SendMessageW(Hwnd, DM_SETDEFID, GC_PW_BTN_BG, 0);
+        SendMessageW(Hwnd, DM_SETDEFID, GC_PW_BTN_CANCEL, 0);
     }
+    if (HMENU sys = GetSystemMenu(Hwnd, FALSE))
+        EnableMenuItem(sys, SC_CLOSE, MF_BYCOMMAND | (ended ? MF_ENABLED : MF_GRAYED));
     y += bh + m;
     ReleaseDC(Hwnd, dc);
     // the frame around the client size; the width stays, the height follows the content
@@ -1319,7 +1317,7 @@ void CGcProgressWnd::Update()
         if ((IsWindowEnabled(cancel) != FALSE) != can)
         {
             if (!can && GetFocus() == cancel)
-                SendMessageW(Hwnd, WM_NEXTDLGCTL, (WPARAM)GetDlgItem(Hwnd, GC_PW_BTN_BG), TRUE);
+                SendMessageW(Hwnd, WM_NEXTDLGCTL, (WPARAM)GetDlgItem(Hwnd, GC_PW_BTN_OUTPUT), TRUE);
             EnableWindow(cancel, can);
         }
     }
@@ -1422,10 +1420,10 @@ void CGcProgressWnd::Activate()
     Update();
     ShowWindow(Hwnd, SW_SHOW);
     SetActiveWindow(Hwnd);
-    HWND def = GetDlgItem(Hwnd, SalGitRunEnded(Run->State) ? GC_PW_BTN_CLOSE : GC_PW_BTN_BG);
+    HWND def = GetDlgItem(Hwnd, SalGitRunEnded(Run->State) ? GC_PW_BTN_CLOSE : Run->CanCancel() ? GC_PW_BTN_CANCEL
+                                                                                                : GC_PW_BTN_OUTPUT);
     if (def != NULL)
         SendMessageW(Hwnd, WM_NEXTDLGCTL, (WPARAM)def, TRUE);
-    Run->Interacted = true;
 }
 
 void CGcProgressWnd::OnThemeChanged()
@@ -1486,7 +1484,6 @@ void CGcProgressWnd::OnCommand(int id)
     {
     case GC_PW_BTN_OUTPUT:
         Expanded = !Expanded;
-        r.Interacted = true;
         SetText(GC_PW_BTN_OUTPUT, GcStr(Expanded ? IDS_PW_BTN_HIDEOUT : IDS_PW_BTN_SHOWOUT));
         Layout();
         ShownOutGen = (unsigned)-1;
@@ -1509,7 +1506,6 @@ void CGcProgressWnd::OnCommand(int id)
     }
     case GC_PW_BTN_SIGNIN:
         // the window stays: the person returns to it (or runs the operation again)
-        r.Interacted = true;
         GcSignInDialog(Frame, r.TabId, r.SignInUrl);
         return;
     case GC_PW_BTN_GOTO:
@@ -1521,26 +1517,19 @@ void CGcProgressWnd::OnCommand(int id)
         }
         return;
     case GC_PW_BTN_CANCEL:
-        r.Interacted = true; // the window stays to say what the cancel left
-        Frame->CancelRun(Run);
+        Frame->CancelRun(Run); // (the window stays to say what the cancel left, FR-009)
         return;
     case IDCANCEL:
-    case GC_PW_BTN_BG:
     case GC_PW_BTN_CLOSE:
-        if (!ended && id != GC_PW_BTN_CLOSE)
-        {
-            // Run in Background: the strip and the taskbar keep showing it
-            r.UserHidden = true;
-            r.WasVisible = false;
-            Hide();
-            Frame->TickRuns();
-            return;
-        }
+        // 461 FR-020: Esc and the close box do nothing while the operation runs
         if (ended)
             Frame->AckRun(Run); // destroys this window
         return;
     case IDOK:
-        OnCommand(ended ? GC_PW_BTN_CLOSE : GC_PW_BTN_BG);
+        if (ended)
+            OnCommand(GC_PW_BTN_CLOSE);
+        else if (r.CanCancel() && r.State == sgrsRunning)
+            OnCommand(GC_PW_BTN_CANCEL);
         return;
     }
 }
@@ -1586,12 +1575,8 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
         int id = LOWORD(wParam), code = HIWORD(wParam);
         if (id == GC_PW_OUTPUT)
         {
-            if (code == EN_VSCROLL || code == EN_SETFOCUS)
-            {
-                Run->Interacted = true;
-                if (code == EN_VSCROLL)
-                    UserScrolled = true;
-            }
+            if (code == EN_VSCROLL)
+                UserScrolled = true; // (461: scrolling never keeps the window, FR-005)
             return TRUE;
         }
         if (code == BN_CLICKED || id == IDCANCEL || id == IDOK)
@@ -1604,7 +1589,6 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_ACTIVATE:
         if (LOWORD(wParam) != WA_INACTIVE)
         {
-            Run->Interacted = true;
             // an ended view activated later (a caption click, Alt+Tab): once, the focus goes to Close
             // unless it is on a control still shown - not Show Output (the first tab stop) nor a
             // hidden Cancel (UX review 451 rounds 4-5; the dialog sets its saved focus after this
@@ -1635,8 +1619,8 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
         return TRUE;
     }
     case WM_ENTERSIZEMOVE:
-        Run->Interacted = true; // a drag is never ended by the auto-close (S12)
-        // the window's own modal loops (a move, a size, the system menu) are counted: no unattended
+        // (461: a move never keeps the window, FR-005 - an auto-close during the move waits for its
+        // end, AckRun) the window's own modal loops (a move, a size, the system menu) are counted: no unattended
         // close or unload inside them (rule 143, review 451 N5)
         GcModalEnter();
         Loops++;
@@ -1687,8 +1671,7 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
                 MoveWindow(out, orc.left, orc.top, orc.right - orc.left, inner, TRUE);
                 InvalidateRect(Hwnd, NULL, TRUE); // the frame around it
                 // (458 R8-6: the Sign In button of 457 is one of the row - it stayed where it was)
-                for (int id : {GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_BG, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE,
-                               GC_PW_BTN_SIGNIN})
+                for (int id : {GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE, GC_PW_BTN_SIGNIN})
                 {
                     HWND b = GetDlgItem(Hwnd, id);
                     RECT br;
@@ -1870,17 +1853,23 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
 // ---------------------------------------------------------------------------
 // the frame's side
 
+thread_local CGcOpRun* GcAskingRun = nullptr;
+thread_local int GcFollowUpTab = 0;
+
+void GcNoteQuestion()
+{
+    if (GcAskingRun != nullptr)
+        GcAskingRun->Asked = true; // 461 FR-007: its result stays shown
+}
+
 void GcProgressShowRun(CGcFrame* f, const std::shared_ptr<CGcOpRun>& run, bool activate)
 {
-    if (!run)
+    if (!run || run->Acknowledged)
         return;
-    run->UserHidden = false;
-    run->Acknowledged = false;
     if (run->Wnd == nullptr)
         CGcProgressWnd::Create(f, run);
     if (run->Wnd == nullptr)
         return;
-    run->WasVisible = true;
     if (activate)
         run->Wnd->Activate();
     else
@@ -2017,6 +2006,19 @@ void CGcFrame::AckRun(const std::shared_ptr<CGcOpRun>& run)
     if (!run)
         return;
     run->Acknowledged = true;
+    if (run->Wnd != nullptr && GcModalDepth > 0)
+    {
+        // 461: closed (an auto-close) while a menu, a box or a loop of this thread is open - its own
+        // move or system menu, its output's context menu (rule 143): hidden now, destroyed by
+        // TickRuns once nothing is open
+        HWND h = run->Wnd->Hwnd;
+        bool hadFocus = GetActiveWindow() == h;
+        run->Wnd = nullptr;
+        ShowWindow(h, SW_HIDE);
+        PwDestroyLater.push_back(h);
+        if (hadFocus && IsWindowVisible(HWindow) && IsWindowEnabled(HWindow))
+            SetActiveWindow(HWindow);
+    }
     if (run->Wnd != nullptr)
     {
         HWND h = run->Wnd->Hwnd;
@@ -2077,7 +2079,7 @@ void CGcFrame::FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult& 
     {
         run->State = sgrsFailed;
         if (handled)
-            run->Acknowledged = true; // the operation's own question or message said it (FR-023)
+            AckRun(run); // the operation's own question or message said it (FR-023); 461: its window goes too
         else
         {
             run->Message = message.empty() ? r.Message() : message;
@@ -2104,10 +2106,20 @@ void CGcFrame::FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult& 
     }
     else
         run->State = sgrsSucceeded;
-    // a success that ended while its tab was not active goes quietly (M4), unless a message waits
-    CGcTabRepo* tab = run->TabId != 0 ? TabById(run->TabId) : nullptr;
-    if (run->State == sgrsSucceeded && tab != nullptr && tab != Repo() && !run->HasMessage)
-        run->Acknowledged = true;
+    // 461 (FR-004 - FR-008, FR-013): a success stays only after a question, with a message or with the
+    // option off (a run that was on screen); any other success is closed at its end - on an inactive
+    // tab too (FR-015), whatever the pointer, the focus, the output or the window's place (FR-005)
+    if (run->State == sgrsSucceeded)
+    {
+        run->Kept = SalGitSuccessKept(GcConfigGet().Options.AutoCloseProgress != FALSE, run->Asked, run->HasMessage,
+                                      SalGitRanLong(run->StartTick, run->EndTick));
+        if (!run->Kept && !run->Acknowledged)
+        {
+            run->AutoClosed = true; // the status bar says it for 4 s (FR-025)
+            AckRun(run);            // the window goes, the lock ends (FR-021)
+            return;
+        }
+    }
     if (run->Wnd != nullptr)
         run->Wnd->Update();
     TickRuns();
@@ -2124,24 +2136,16 @@ std::shared_ptr<CGcOpRun> CGcFrame::ShownRun()
     return nullptr;
 }
 
-static CSalGitWindowInputs GcPwInputs(const CGcOpRun& r, bool tabActive, bool fg, unsigned long long now)
+static CSalGitWindowInputs GcPwInputs(const CGcOpRun& r, bool tabActive, unsigned long long now)
 {
     CSalGitWindowInputs in;
     in.Now = now;
     in.Start = r.StartTick;
     in.End = r.EndTick;
-    in.VisibleSince = r.VisibleSince;
     in.State = r.State;
-    in.WasVisible = r.WasVisible;
-    in.OptionOn = GcConfigGet().Options.ShowProgressWindow != FALSE;
-    in.UserHidden = r.UserHidden;
-    in.Interacted = r.Interacted;
-    in.Hover = r.Hover;
-    in.HasMessage = r.HasMessage;
+    in.Kept = r.Kept;
     in.TabActive = tabActive;
-    in.FrameForeground = fg;
     in.Acknowledged = r.Acknowledged;
-    in.StripShown = r.StripShown;
     return in;
 }
 
@@ -2176,18 +2180,19 @@ void CGcFrame::TickRuns()
     bool fg = fgw != NULL && GetWindowThreadProcessId(fgw, NULL) == GetCurrentThreadId();
     bool iconic = IsIconic(HWindow) != FALSE;
     bool need = false;
-    bool fast = false; // something moves: a run, a countdown, a hover; else an ended result waits (1 s)
+    bool fast = false; // something moves: a run, a window owed; else a kept result waits (1 s)
     HWND shownHwnd = NULL;
+    std::vector<std::shared_ptr<CGcOpRun>> lost; // an ended result whose window could not be made
     auto tick = [&](const std::shared_ptr<CGcOpRun>& run, bool tabActive)
     {
         if (!run)
             return;
         CGcOpRun& r = *run;
         bool ended = SalGitRunEnded(r.State);
-        if (!ended || (!r.Acknowledged && (r.State == sgrsFailed || now - r.EndTick < 6000 || r.HasMessage)))
-            need = true;
-        if (!ended || now - r.EndTick < 6000 || r.Hover)
-            fast = true;
+        if (!ended)
+            need = fast = true;
+        else if (!r.Acknowledged)
+            need = true; // a kept result: its window follows the tab
         // the end of a run while the Git window is not in front (S9) - also when it is minimised or
         // no window was ever shown (review 451: the flash came after the early returns below)
         if (ended && !r.Flashed)
@@ -2206,41 +2211,64 @@ void CGcFrame::TickRuns()
         }
         if (!ended && tabActive && now - r.StartTick >= SALGIT_STRIP_DELAY_MS)
             r.StripShown = true;
-        // the pointer over the window pauses the countdown (S12)
-        bool hover = false;
-        if (r.Wnd != nullptr && r.Wnd->IsVisible())
+        // a window of Git's processes waits for the user (D8): looked for once a second, shown or
+        // not - it is a question of the run, which keeps its result (461 FR-007)
+        bool searched = false;
+        HWND waitWnd = NULL;
+        if (!ended && !r.Held)
         {
-            POINT pt;
-            RECT wr;
-            GetCursorPos(&pt);
-            GetWindowRect(r.Wnd->Hwnd, &wr);
-            hover = PtInRect(&wr, pt) != FALSE;
-            if (r.Hover && !hover)
-                r.VisibleSince = now; // the countdown starts again after the pointer leaves
+            CGcRunSnap s = r.Read();
+            unsigned long long quiet = now - (s.LastOutput != 0 ? s.LastOutput : s.StepStart);
+            if (quiet >= SALGIT_WAITWINDOW_SILENT_MS && s.Current >= 0 && (now / 100) % 10 == 0)
+            {
+                CGcPwFind f;
+                f.Pids = r.Watch->Processes();
+                if (!f.Pids.empty())
+                    EnumWindows(GcPwFindWindow, (LPARAM)&f);
+                waitWnd = f.Found;
+                searched = true;
+                if (waitWnd != NULL)
+                    r.Asked = true;
+            }
+            else if (quiet < SALGIT_WAITWINDOW_SILENT_MS)
+                searched = true;
         }
-        r.Hover = hover;
-        CSalGitWindowInputs in = GcPwInputs(r, tabActive, fg, now);
+        else
+            searched = true;
+        if (r.Wnd != nullptr && searched)
+            r.Wnd->WaitWindow = waitWnd;
+        CSalGitWindowInputs in = GcPwInputs(r, tabActive, now);
         bool wanted = !r.Held && SalGitWindowWanted(in);
         if (iconic)
+            return; // the owner is minimised: the system hides the window
+        bool onScreen = r.Wnd != nullptr && r.Wnd->IsVisible();
+        if (wanted && !onScreen && GcModalDepth > 0)
         {
-            r.VisibleSince = 0; // the owner is minimised: the system hides the window
-            if (ended && r.Wnd != nullptr)
-                need = true; // its end view counts down again after the restore (review 451 N3)
+            // 461 FR-011: never appears over a box, a dialog or a menu of this thread - when it closes
+            fast = true;
             return;
         }
         if (wanted && r.Wnd == nullptr)
+        {
             CGcProgressWnd::Create(this, run);
+            if (r.Wnd != nullptr)
+                r.Wnd->WaitWindow = waitWnd;
+        }
         if (r.Wnd == nullptr)
+        {
+            // (no window could be made: an ended result must not lock its tab for good, FR-021)
+            if (wanted && ended)
+                lost.push_back(run);
             return;
+        }
         if (wanted)
         {
             // it takes the focus back only from this program's own windows, never from another
             // application (S10; review 451 round 3)
-            HWND fg = GetForegroundWindow();
-            bool ours = fg != NULL && GetWindowThreadProcessId(fg, NULL) == GetCurrentThreadId();
-            bool refocus = r.Refocus && !r.Held && ours;
-            if (!r.Held)
-                r.Refocus = false; // used once: shown again, with the focus or without
+            HWND fgn = GetForegroundWindow();
+            bool ours = fgn != NULL && GetWindowThreadProcessId(fgn, NULL) == GetCurrentThreadId();
+            bool refocus = r.Refocus && ours;
+            r.Refocus = false; // used once: shown again, with the focus or without
             if (refocus)
                 r.Wnd->Activate();
             else
@@ -2253,63 +2281,41 @@ void CGcFrame::TickRuns()
             }
         }
         else if (r.Wnd->IsVisible())
+            r.Wnd->Hide(); // its tab is not active, a question of the run is open (S20), or closed
+        if (r.Wnd->IsVisible())
         {
-            r.Wnd->Hide();
-            if (ended && tabActive && !r.Held)
-            {
-                // the end state went (auto-close): the window is not needed any more
-                HWND h = r.Wnd->Hwnd;
-                r.Wnd = nullptr;
-                DestroyWindow(h);
-                return;
-            }
-        }
-        bool visible = r.Wnd->IsVisible();
-        if (visible)
-        {
-            if (r.VisibleSince == 0)
-                r.VisibleSince = now;
-            // an end view on screen keeps the timer: its countdown to the auto-close (review 451
-            // N3: shown again after 6 s, it stayed for good)
-            if (ended)
-            {
-                need = true;
-                if (!r.Interacted && (r.State == sgrsSucceeded || r.State == sgrsCancelled))
-                    fast = true;
-            }
-            if (!r.UserHidden)
-                r.WasVisible = true;
-            // a window of Git's processes waits for the user (D8): looked for once a second
-            if (!ended)
-            {
-                CGcRunSnap s = r.Read();
-                unsigned long long quiet = now - (s.LastOutput != 0 ? s.LastOutput : s.StepStart);
-                if (quiet >= SALGIT_WAITWINDOW_SILENT_MS && s.Current >= 0 && (now / 100) % 10 == 0)
-                {
-                    CGcPwFind f;
-                    f.Pids = r.Watch->Processes();
-                    if (!f.Pids.empty())
-                        EnumWindows(GcPwFindWindow, (LPARAM)&f);
-                    r.Wnd->WaitWindow = f.Found;
-                }
-                else if (quiet < SALGIT_WAITWINDOW_SILENT_MS)
-                    r.Wnd->WaitWindow = NULL;
-            }
-            else
-                r.Wnd->WaitWindow = NULL;
             r.Wnd->Update();
             if (tabActive)
                 shownHwnd = shownHwnd == NULL ? r.Wnd->Hwnd : shownHwnd;
         }
-        else
-            r.VisibleSince = 0;
     };
     for (auto& t : Tabs)
         tick(t->Run, t.get() == Repo());
     tick(CloneRun, true);
+    for (auto& run : lost)
+        AckRun(run); // (calls TickRuns again)
+    if (!lost.empty())
+        return;
+    // 461: windows closed inside a menu, a box or a loop go once none is open (rule 143)
+    if (!PwDestroyLater.empty())
+    {
+        if (GcModalDepth == 0)
+        {
+            std::vector<HWND> later;
+            later.swap(PwDestroyLater);
+            for (HWND h : later)
+                if (IsWindow(h))
+                    DestroyWindow(h);
+        }
+        else
+            need = fast = true;
+    }
     SetPropW(HWindow, L"TcGit.ProgressHwnd", (HANDLE)shownHwnd);
     UpdateProgressStrip();
     UpdateTaskbar();
+    // 461: the lock, the veil and the status bar's note follow the runs
+    if (UpdateLock(now))
+        need = true, fast = true;
     UINT ms = fast ? 100 : 1000;
     if (!need && RunTimer)
     {
@@ -2333,18 +2339,14 @@ void CGcFrame::UpdateProgressStrip()
     unsigned long long now = GetTickCount64();
     std::shared_ptr<CGcOpRun> run = ShownRun();
     CSalGitStripKind kind = sgskNone;
-    HWND fgw = GetForegroundWindow();
-    bool fg = fgw != NULL && GetWindowThreadProcessId(fgw, NULL) == GetCurrentThreadId();
     if (run)
     {
-        CSalGitWindowInputs in = GcPwInputs(*run, true, fg, now);
-        kind = SalGitStripWanted(in, run->Wnd != nullptr && run->Wnd->IsVisible());
+        kind = SalGitStripWanted(GcPwInputs(*run, true, now));
         if (kind == sgskNone && run == (Repo() != nullptr ? Repo()->Run : nullptr) && CloneRun && !CloneRun->Acknowledged)
         {
             // the active tab's run says nothing now: the clone's may
             run = CloneRun;
-            in = GcPwInputs(*run, true, fg, now);
-            kind = SalGitStripWanted(in, run->Wnd != nullptr && run->Wnd->IsVisible());
+            kind = SalGitStripWanted(GcPwInputs(*run, true, now));
         }
     }
     StripRun = kind != sgskNone ? run : nullptr;
@@ -2491,14 +2493,6 @@ void CGcFrame::UpdateProgressStrip()
         d.Text = GcStr(IDS_P_DETAILS);
         items.push_back(d);
         sig += L"|" + std::to_wstring(barPct) + L"|" + elapsed + (c.Enabled ? L"1" : L"0") + c.Tooltip;
-    }
-    else if (StripRun && kind == sgskSucceeded && StripRun->HasMessage)
-    {
-        CGcBandItem m;
-        m.Kind = gbiButton;
-        m.Id = CM_B_SHOWMSG;
-        m.Text = GcStr(IDS_PW_SHOWMSG);
-        items.push_back(m);
     }
     else if ((StripRun && kind == sgskFailed) || ErrorShown)
     {

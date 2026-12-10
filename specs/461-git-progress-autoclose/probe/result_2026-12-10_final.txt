@@ -1,0 +1,50 @@
+probe461 started 2026-12-10T16:46:29; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; desktop tc_probe_35796
+Registry backup C:\Users\pavel\AppData\Local\Temp\claude\s\485578882131\scratchpad\probe461\reg_backup_09da8ccd80d046f5941899f26e983668.reg; reg export SHA-256 before 074A37684472EDA0144656AB1A7B2AD64FEFD2A88066281CD29E49F680215486
+Fixture C:\Users\pavel\AppData\Local\Temp\claude\s\485578882131\scratchpad\probe461\fx; slow URL ext::C:/Python315/python.exe D:/Projects/tandemcommander/specs/461-git-progress-autoclose/probe/slow_transport.py %S C:/Users/pavel/AppData/Local/Temp/claude/s/485578882131/scratchpad/probe461/fx/remote.git
+SESSION A (AutoCloseProgress=1): pid 2964; Git window 'work \u2014 Git Client'; tabs 2; trust answered 1; options AutoCloseProgress=1 BackgroundFetch=0
+warm-up pulled: True
+ROW R7    option on: stage all         PASS       run (lock) 0,453 s, git ended 0,740 s after the command; window True (wanted only from 0.3 s); veil ever True; lock seen True; status note 0,494..4,515; focus same True; active same True; result True
+   [R7 stage all] tWin 0,340; tLock1 0,041; tVeil1 0,340; tEnd(state) n/a; git exits [0,740,0,866,0,956]; tGone 0,464 (destroyed); tLock0 0,494; tVeil0 0,494; tNote1 0,494; tNote0 4,515; strips [0,1]; heads [Stage...]
+   phases: Working...
+   events: 0,340 window appeared at 966,538-1500,756; active 133290 (not the progress window); focus 263674
+   final: <no window>
+ROW R7    option on: unstage all       PASS       run (lock) 0,466 s, git ended 0,955 s after the command; window True (wanted only from 0.3 s); veil ever True; lock seen True; status note 0,488..4,493; focus same True; active same True; result True
+   [R7 unstage all] tWin 0,336; tLock1 0,022; tVeil1 0,336; tEnd(state) n/a; git exits [0,955]; tGone 0,488 (destroyed); tLock0 0,488; tVeil0 0,488; tNote1 0,488; tNote0 4,493; strips [0,1]; heads [Unstage...]
+   phases: Working...
+   events: 0,336 window appeared at 966,538-1500,756; active 133290 (not the progress window); focus 263674
+   final: <no window>
+ROW R7    option on: stage all again   PASS       run (lock) 0,477 s, git ended 0,265 s after the command; window True (wanted only from 0.3 s); veil ever True; lock seen True; status note 0,498..4,512; focus same True; active same True; result True
+   [R7 stage all again] tWin 0,358; tLock1 0,022; tVeil1 0,358; tEnd(state) n/a; git exits [0,265,0,328,0,468,0,558,0,960]; tGone 0,498 (destroyed); tLock0 0,498; tVeil0 0,498; tNote1 0,498; tNote0 4,512; strips [0]; heads [Stage...]
+   phases: Working...
+   events: 0,358 window appeared at 966,538-1500,756; active 133290 (not the progress window); focus 263674
+   final: <no window>
+ROW R1    clean pull run 1             PASS       appeared 0,420 s after OK; active 133290 (not the progress window); window gone 0,030 s after the last sampled git exit (destroyed); lock 0,046..2,287; veil 0,420..2,287; note 2,287..6,326 (4,039 s); strip kinds [0,1]; pulled True
+   [R1 run 1] tWin 0,420; tLock1 0,046; tVeil1 0,420; tEnd(state) n/a; git exits [0,231,2,257,2,925]; tGone 2,287 (destroyed); tLock0 2,287; tVeil0 2,287; tNote1 2,287; tNote0 6,326; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,420 window appeared at 966,512-1500,782; active 133290 (not the progress window); focus 263674
+   final: <no window>
+ROW R1    clean pull run 2             PASS       appeared 0,420 s after OK; active 133290 (not the progress window); window gone 0,078 s after the last sampled git exit (destroyed); lock 0,077..2,519; veil 0,420..2,519; note 2,519..6,518 (3,999 s); strip kinds [0,1]; pulled True
+   [R1 run 2] tWin 0,420; tLock1 0,077; tVeil1 0,420; tEnd(state) n/a; git exits [0,046,0,311,0,420,1,962,2,396,3,089]; tGone 2,474 (destroyed); tLock0 2,519; tVeil0 2,519; tNote1 2,519; tNote0 6,518; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,420 window appeared at 966,512-1500,782; active 133290 (not the progress window); focus 263674
+   final: <no window>
+ROW R1    clean pull run 3             PASS       appeared 0,448 s after OK; active 133290 (not the progress window); window gone 0,000 s after the last sampled git exit (destroyed); lock 0,079..2,474; veil 0,448..2,474; note 2,474..6,558 (4,084 s); strip kinds [0,1]; pulled True
+   [R1 run 3] tWin 0,448; tLock1 0,079; tVeil1 0,448; tEnd(state) n/a; git exits [0,048,2,444,3,090]; tGone 2,444 (destroyed); tLock0 2,474; tVeil0 2,474; tNote1 2,474; tNote0 6,558; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,448 window appeared at 966,512-1500,782; active 133290 (not the progress window); focus 263674
+   final: <no window>
+ROW R2    click run 1                  PASS       interaction done True; appeared 0,432 s after OK; active 133290 (not the progress window); window gone 0,338 s after the last sampled git exit (destroyed); lock 0,080..2,407; veil 0,432..2,407; note 2,407..6,404 (3,997 s); strip kinds [0,1]; pulled True
+   [R2 click 1] tWin 0,432; tLock1 0,080; tVeil1 0,432; tEnd(state) n/a; git exits [0,080,0,203,2,070,3,007]; tGone 2,407 (destroyed); tLock0 2,407; tVeil0 2,407; tNote1 2,407; tNote0 6,404; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,432 window appeared at 966,512-1500,782; active 133290 (not the progress window); focus 263674 ; 0,639 click: WM_MOUSEMOVE/LBUTTONDOWN/UP at (260,12) + WM_ACTIVATE(WA_CLICKACTIVE) posted
+   final: <no window>
+ROW R2    click run 2                  PASS       interaction done True; appeared 0,446 s after OK; active 133290 (not the progress window); window gone 0,231 s after the last sampled git exit (destroyed); lock 0,078..3,263; veil 0,446..3,263; note 3,263..7,368 (4,105 s); strip kinds [0,1]; pulled True
+   [R2 click 2] tWin 0,446; tLock1 0,078; tVeil1 0,446; tEnd(state) n/a; git exits [2,507,2,600,3,032,3,543,3,758,3,821]; tGone 3,263 (destroyed); tLock0 3,263; tVeil0 3,263; tNote1 3,263; tNote0 7,368; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin... / Server: Counting objects / Server: Compressing objects / Merging...
+   events: 0,446 window appeared at 966,512-1500,782; active 133290 (not the progress window); focus 263674 ; 0,639 click: WM_MOUSEMOVE/LBUTTONDOWN/UP at (260,12) + WM_ACTIVATE(WA_CLICKACTIVE) posted
+   final: <no window>
+ROW R2    click run 3                  PASS       interaction done True; appeared 0,387 s after OK; active 133290 (not the progress window); window gone 0,000 s after the last sampled git exit (destroyed); lock 0,049..3,713; veil 0,418..3,713; note 3,713..7,727 (4,013 s); strip kinds [0,1]; pulled True
+   [R2 click 3] tWin 0,387; tLock1 0,049; tVeil1 0,418; tEnd(state) n/a; git exits [0,232,0,387,0,481,3,249,3,592,3,683,3,871,3,966,4,247]; tGone 3,683 (destroyed); tLock0 3,713; tVeil0 3,713; tNote1 3,713; tNote0 7,727; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,387 window appeared at 966,512-1500,782; active 133290 (not the progress window); focus 263674 ; 0,554 click: WM_MOUSEMOVE/LBUTTONDOWN/UP at (260,12) + WM_ACTIVATE(WA_CLICKACTIVE) posted
+   final: <no window>

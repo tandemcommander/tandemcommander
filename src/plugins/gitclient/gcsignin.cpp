@@ -119,7 +119,9 @@ void GcSignInWindowDestroyed(HWND frame)
     GcSiQueue = nullptr;
 }
 
-// the window a question goes to: the run's progress window when it is shown, else the Git window
+// the window a question goes to: the Git window (461 FR-011: owned by the progress window, the
+// question was activated with it and the window came above the question when it went - the
+// investigation of 2026-12-10); the question marks its run: its result stays shown (FR-007)
 static HWND GcSiOwner(CGcFrame* f, const CGcSignInRequest* req)
 {
     std::shared_ptr<CGcOpRun> run;
@@ -131,8 +133,8 @@ static HWND GcSiOwner(CGcFrame* f, const CGcSignInRequest* req)
     }
     else
         run = f->CloneRun;
-    if (run && run->Wnd != nullptr && run->Wnd->IsVisible())
-        return run->Wnd->Hwnd;
+    if (run && !SalGitRunEnded(run->State))
+        run->Asked = true;
     return f->HWindow;
 }
 

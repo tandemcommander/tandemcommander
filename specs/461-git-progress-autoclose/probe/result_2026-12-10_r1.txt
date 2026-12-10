@@ -1,0 +1,30 @@
+probe461 started 2026-12-10T15:41:11; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; desktop tc_probe_64116
+Registry backup C:\Users\pavel\AppData\Local\Temp\claude\s\485578882131\scratchpad\probe461\reg_backup_e70351e0c02e4a37a871a9dcf53a1368.reg; reg export SHA-256 before EBBA18E1FA70015A9D7CB12DD81D3E6274650A6A566859F37D81D4CD613ADD45
+Fixture C:\Users\pavel\AppData\Local\Temp\claude\s\485578882131\scratchpad\probe461\fx; slow URL ext::C:/Python315/python.exe D:/Projects/tandemcommander/specs/461-git-progress-autoclose/probe/slow_transport.py %S C:/Users/pavel/AppData/Local/Temp/claude/s/485578882131/scratchpad/probe461/fx/remote.git
+SESSION A (AutoCloseProgress=1): pid 16416; Git window 'work \u2014 Git Client'; tabs 2; trust answered 1; options AutoCloseProgress=1 BackgroundFetch=0
+warm-up pulled: True
+ROW R1    clean pull run 1             PASS       appeared 0,432 s after OK; active 1643004 (not the progress window); window gone 0,046 s after the last git exit (destroyed); lock 0,092..2,235; veil 0,432..2,235; note 2,235..6,305 (4,071 s); strip kinds [0,1]; pulled True
+   [R1 run 1] tWin 0,432; tLock1 0,092; tVeil1 0,432; tEnd(state) n/a; git exits [0,169,1,759,1,881,2,189,2,759]; tGone 2,235 (destroyed); tLock0 2,235; tVeil0 2,235; tNote1 2,235; tNote0 6,305; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,432 window appeared at 966,512-1500,782; active 1643004 (not the progress window); focus 1643004
+   final: <no window>
+ROW R1    clean pull run 2             FAIL       appeared 0,398 s after OK; active 1643004 (not the progress window); window gone 99,000 s after the last git exit (destroyed); lock 0,061..2,149; veil 0,398..2,149; note 2,149..6,188 (4,039 s); strip kinds [0,1]; pulled True; FAILED CHECKS: closeLe02
+   [R1 run 2] tWin 0,398; tLock1 0,061; tVeil1 0,398; tEnd(state) n/a; git exits [2,689]; tGone 2,149 (destroyed); tLock0 2,149; tVeil0 2,149; tNote1 2,149; tNote0 6,188; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,398 window appeared at 966,512-1500,782; active 1643004 (not the progress window); focus 1643004
+   final: <no window>
+ROW R1    clean pull run 3             FAIL       appeared 0,434 s after OK; active 1643004 (not the progress window); window gone 2,408 s after the last git exit (destroyed); lock 0,092..3,075; veil 0,434..3,075; note 3,075..7,066 (3,991 s); strip kinds [0,1]; pulled True; FAILED CHECKS: closeLe02
+   [R1 run 3] tWin 0,434; tLock1 0,092; tVeil1 0,434; tEnd(state) n/a; git exits [0,372,0,527,0,621,3,199,3,944]; tGone 3,029 (destroyed); tLock0 3,075; tVeil0 3,075; tNote1 3,075; tNote0 7,066; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,434 window appeared at 966,512-1500,782; active 1643004 (not the progress window); focus 1643004
+   final: <no window>
+ROW EXIT  A                            PASS       exit code 0x00000000; leak box False; leak lines 0 ()
+Registry: restored; identical=True; SHA-256 before EBBA18E1FA70015A9D7CB12DD81D3E6274650A6A566859F37D81D4CD613ADD45 / after EBBA18E1FA70015A9D7CB12DD81D3E6274650A6A566859F37D81D4CD613ADD45
+REGISTRY: export before EBBA18E1FA70015A9D7CB12DD81D3E6274650A6A566859F37D81D4CD613ADD45; export after restore EBBA18E1FA70015A9D7CB12DD81D3E6274650A6A566859F37D81D4CD613ADD45; identical True
+ROW BUGRPT bug reports during the run   PASS       0 
+
+SUMMARY
+R1     PASS 1  FAIL 2  NOT DRIVEN 0
+EXIT   PASS 1  FAIL 0  NOT DRIVEN 0
+BUGRPT PASS 1  FAIL 0  NOT DRIVEN 0
+FAIL rows: 2

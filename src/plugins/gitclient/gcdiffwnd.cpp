@@ -45,6 +45,8 @@ public:
     std::string A, B, Parent;
     CGcBand Header;
     CGcDiffBody Body;
+    CGcVeil Veil;        // 461 (FR-023): over the content while the repository is locked
+    bool Locked = false; // (LockFilter drops the content's input)
     CSalGitDiff Diff;
     bool Loading = false, Loaded = false;
     std::wstring LoadError;
@@ -186,10 +188,42 @@ void GcDiffWindowsThemeChanged()
         if (w->HWindow != NULL)
         {
             SalamanderGeneral->ThemeApplyToTopLevel(w->HWindow);
+            w->Veil.OnThemeChanged();
             w->UpdateHeader();
             w->Layout();
             RedrawWindow(w->HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_FRAME);
         }
+}
+
+void GcDiffWindowsLock(int tabId, bool locked, bool veil)
+{
+    if (GcDiffWnds == nullptr)
+        return;
+    for (CGcDiffWnd* w : *GcDiffWnds)
+        if (w->TabId == tabId && w->HWindow != NULL)
+        {
+            w->Locked = locked;
+            if (veil)
+            {
+                if (w->Veil.HWindow == NULL)
+                    w->Veil.CreateVeil(w->HWindow);
+                RECT rc;
+                GetClientRect(w->HWindow, &rc);
+                w->Veil.Place(rc, true);
+            }
+            else
+                w->Veil.Hide();
+        }
+}
+
+bool GcDiffWindowLocked(HWND top)
+{
+    if (GcDiffWnds == nullptr || top == NULL)
+        return false;
+    for (CGcDiffWnd* w : *GcDiffWnds)
+        if (w->HWindow == top)
+            return w->Locked;
+    return false;
 }
 
 void GcDiffWindowsRepoChanged(int tabId)
@@ -628,6 +662,8 @@ void CGcDiffWnd::Layout()
     MoveWindow(Header.HWindow, 0, 0, c.right, hh, TRUE);
     MoveWindow(Body.HWindow, 0, hh, c.right, (std::max)(0, (int)c.bottom - hh), TRUE);
     UpdateScroll();
+    if (Veil.IsShown())
+        Veil.Place(c, true); // 461: its new size
 }
 
 int CGcDiffWnd::VisibleRows() const
@@ -736,7 +772,9 @@ void CGcDiffWnd::ApplySel(CSalGitPatchMode mode, const CSalGitLineSel& sel, int 
 {
     // 455 T2: while a question of this thread is open (the frame's or this window's), the
     // line / hunk actions wait - the question may be about to change the tab or the index
-    if (GcModalDepth > 0)
+    // 461 (FR-023): nor while the tab's repository is locked - also reached from a dialog's own loop
+    // (Options open), where the Git window's input filter does not run (review 1 MUST-1)
+    if (GcModalDepth > 0 || Locked)
     {
         MessageBeep(MB_OK);
         return;
@@ -1591,6 +1629,8 @@ LRESULT CGcDiffWnd::BodyProc(UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
     case WM_CONTEXTMENU:
     {
+        if (Locked) // 461 (FR-023): no menu of line actions while the repository is locked
+            return 0;
         POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
         if (pt.x == -1 && pt.y == -1)
         {

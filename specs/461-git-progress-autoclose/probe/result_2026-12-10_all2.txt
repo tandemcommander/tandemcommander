@@ -1,0 +1,25 @@
+probe461 started 2026-12-10T16:00:56; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; desktop tc_probe_53276
+Registry backup C:\Users\pavel\AppData\Local\Temp\claude\s\485578882131\scratchpad\probe461\reg_backup_2b990bd5619940d697066ab598ce75a7.reg; reg export SHA-256 before A279FEF114AA80A30E29F160314B6B8E522FACB59196798F6820C41738052ED2
+Fixture C:\Users\pavel\AppData\Local\Temp\claude\s\485578882131\scratchpad\probe461\fx; slow URL ext::C:/Python315/python.exe D:/Projects/tandemcommander/specs/461-git-progress-autoclose/probe/slow_transport.py %S C:/Users/pavel/AppData/Local/Temp/claude/s/485578882131/scratchpad/probe461/fx/remote.git
+SESSION A (AutoCloseProgress=1): pid 54396; Git window 'work \u2014 Git Client'; tabs 2; trust answered 1; options AutoCloseProgress=1 BackgroundFetch=0
+warm-up pulled: True
+ROW R7    option on: stage all         PASS       run (lock) 0,524 s, git ended 0,136 s after the command; window True (wanted only from 0.3 s); veil ever True; lock seen True; status note 0,568..4,574; focus same True; active same True; result True
+   [R7 stage all] tWin 0,430; tLock1 0,044; tVeil1 0,430; tEnd(state) n/a; git exits [0,136,0,305,0,538,0,864,1,111]; tGone 0,568 (destroyed); tLock0 0,568; tVeil0 0,568; tNote1 0,568; tNote0 4,574; strips [0,1]; heads [Stage...]
+   phases: Working...
+   events: 0,430 window appeared at 966,538-1500,756; active 273338 (not the progress window); focus 273260
+   final: <no window>
+ROW R7    option on: unstage all       PASS       run (lock) 1,140 s, git ended 0,326 s after the command; window True (wanted only from 0.3 s); veil ever True; lock seen True; status note 1,180..5,143; focus same True; active same True; result True
+   [R7 unstage all] tWin 0,389; tLock1 0,041; tVeil1 0,389; tEnd(state) n/a; git exits [0,326,2,810]; tGone 1,130 (destroyed); tLock0 1,180; tVeil0 1,180; tNote1 1,180; tNote0 5,143; strips [0,1]; heads [Unstage...]
+   phases: Working...
+   events: 0,389 window appeared at 966,538-1500,756; active 273338 (not the progress window); focus 273260
+   final: <no window>
+ROW R7    option on: stage all again   PASS       run (lock) 0,640 s, git ended 0,212 s after the command; window True (wanted only from 0.3 s); veil ever True; lock seen True; status note 0,662..4,701; focus same True; active same True; result True
+   [R7 stage all again] tWin 0,427; tLock1 0,022; tVeil1 0,427; tEnd(state) n/a; git exits [0,212,0,630,1,222]; tGone 0,630 (destroyed); tLock0 0,662; tVeil0 0,662; tNote1 0,662; tNote0 4,701; strips [0,1]; heads [Stage...]
+   phases: Working...
+   events: 0,427 window appeared at 966,538-1500,756; active 273338 (not the progress window); focus 273260
+   final: <no window>
+PROBE ERROR: Program 'git.exe' failed to run: K?dokon?en? po?adovan? slu?by je str?nkovac? soubor p??li? mal?At D:\Projects\tandemcommander\specs\461-git-progress-autoclose\probe\probe461.ps1:139 char:12
++     $out = & git.exe -C $Dir @a 2>&1
++            ~~~~~~~~~~~~~~~~~~~~~~~~~. @ At D:\Projects\tandemcommander\specs\461-git-progress-autoclose\probe\probe461.ps1:139 char:5
++     $out = & git.exe -C $Dir @a 2>&1
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

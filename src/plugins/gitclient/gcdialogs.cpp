@@ -1556,8 +1556,9 @@ void GcOptionsDialog(HWND parent)
     int autoRefresh = form.AddCheck(GcStr(IDS_G_O_AUTOREFRESH), o.AutoRefresh != FALSE);
     int restore = form.AddCheck(GcStr(IDS_G_O_RESTORETABS), o.RestoreTabs != FALSE);
     // after the window's other check boxes (S14); its hint under the label, not under the box
-    int progressWnd = form.AddCheck(GcStr(IDS_G_O_PROGRESSWND), o.ShowProgressWindow != FALSE);
-    int progressHint = form.AddText(GcStr(IDS_G_O_PROGRESSWND_HINT), GcPal().Text2);
+    // 461 (FR-012): the auto-close after a clean success (every operation shows its window, FR-010)
+    int progressWnd = form.AddCheck(GcStr(IDS_G_O_AUTOCLOSE), o.AutoCloseProgress != FALSE);
+    int progressHint = form.AddText(GcStr(IDS_G_O_AUTOCLOSE_HINT), GcPal().Text2);
     form.Fields[progressHint].Indent = 17; // the check box's glyph and its gap at 100 %
     int recent = form.AddNumber(GcStr(IDS_G_O_RECENT), o.RecentSize);
     form.AddSection(GcStr(IDS_G_O_GIT));
@@ -1633,7 +1634,7 @@ void GcOptionsDialog(HWND parent)
     o.AutoRefresh = form.Checked(autoRefresh);
     o.RestoreTabs = form.Checked(restore);
     o.RecentSize = clamp(form.GetInt(recent, o.RecentSize), 1, GC_RECENT_MAX);
-    o.ShowProgressWindow = form.Checked(progressWnd);
+    o.AutoCloseProgress = form.Checked(progressWnd);
     o.HistoryCap = clamp(form.GetInt(cap, o.HistoryCap), 0, 10000000);
     o.CommitDate = form.Sel(dateKind) == 0;
     o.RelativeDates = form.Checked(relative);

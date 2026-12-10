@@ -589,11 +589,10 @@ inline std::string SalGitFormatElapsed(unsigned long long ms)
     return buf;
 }
 
-#define SALGIT_STRIP_DELAY_MS 400       // the strip appears after (FR-002)
-#define SALGIT_WINDOW_DELAY_MS 1500     // the window appears after (FR-002)
-#define SALGIT_DONE_SHOW_MS 1500        // a finished / cancelled window stays visible (FR-021)
-#define SALGIT_BAND_NOTE_MS 4000        // the strip's success / cancelled note
-#define SALGIT_SILENCE_MS 15000         // "No output from Git for ..." (FR-014)
+#define SALGIT_STRIP_DELAY_MS 400        // the strip appears after (451 FR-002)
+#define SALGIT_WINDOW_DELAY_MS 300       // 461 FR-002: the window and the veil appear after (451: 1500)
+#define SALGIT_DONE_NOTE_MS 4000         // 461 FR-025: the status bar's "<op> finished." after an auto-close
+#define SALGIT_SILENCE_MS 15000          // "No output from Git for ..." (FR-014)
 #define SALGIT_WAITWINDOW_SILENT_MS 1000 // a silent step starts looking for a window of Git's (D8)
 
 enum CSalGitRunState
@@ -607,26 +606,35 @@ enum CSalGitRunState
 
 inline bool SalGitRunEnded(CSalGitRunState s) { return s == sgrsSucceeded || s == sgrsFailed || s == sgrsCancelled; }
 
+// 461 (specs/461-git-progress-autoclose, contracts/progress-window-461.md): the window shows
+// every operation from 0.3 s; its end is decided by the outcome, a question, a message and the
+// option only - never by the pointer, the focus, scrolling, the output shown or the time it was
+// visible (FR-005; 451's Interacted / Hover / Run in Background are gone)
 struct CSalGitWindowInputs
 {
     unsigned long long Now = 0, Start = 0;
-    unsigned long long End = 0;          // 0 = still running
-    unsigned long long VisibleSince = 0; // when the window last became really visible (shown, the
-                                         // owner not minimised, its tab active); 0 = not now
+    unsigned long long End = 0; // 0 = still running
     CSalGitRunState State = sgrsRunning;
-    bool WasVisible = false;     // the window was really visible during the run and not hidden by the user
-    bool OptionOn = true;        // Options: "Show a progress window for long operations"
-    bool UserHidden = false;     // Run in Background
-    bool Interacted = false;     // the user focused, scrolled, expanded or moved it: no auto-close
-    bool Hover = false;          // the pointer is over the window: the countdown waits (review S12)
-    bool HasMessage = false;     // the output holds a message worth reading
-    bool TabActive = true;       // the run's tab is the active one (a clone: always)
-    bool FrameForeground = true; // the foreground window belongs to the Git window's thread
-    bool Acknowledged = false;   // the user closed the end state (error view, panel, band)
-    bool StripShown = false;     // the strip appeared while the run was running
+    bool Kept = false;         // a success that stays (SalGitSuccessKept, decided at the end)
+    bool TabActive = true;     // the run's tab is the active one (a clone: always)
+    bool Acknowledged = false; // the user closed the end state (or the auto-close did)
 };
 
-// should the progress window be visible now (FR-002 to FR-005, FR-021, FR-022)?
+// does a success keep its window (FR-004, FR-007, FR-008, FR-013)? 'autoClose' = the option at
+// the end; 'asked' = a question for the person during the run; 'hasMessage' = the output holds a
+// message worth reading; 'ranLong' = the run lasted SALGIT_WINDOW_DELAY_MS or more (with the option
+// off a quicker run had nothing on screen to keep - FR-002 wins, plan R2)
+inline bool SalGitSuccessKept(bool autoClose, bool asked, bool hasMessage, bool ranLong)
+{
+    return asked || hasMessage || (!autoClose && ranLong);
+}
+
+inline bool SalGitRanLong(unsigned long long start, unsigned long long end)
+{
+    return end >= start && end - start >= SALGIT_WINDOW_DELAY_MS;
+}
+
+// should the progress window be visible now (461 FR-002 - FR-009, FR-020)?
 inline bool SalGitWindowWanted(const CSalGitWindowInputs& in)
 {
     if (!in.TabActive || in.Acknowledged)
@@ -635,23 +643,12 @@ inline bool SalGitWindowWanted(const CSalGitWindowInputs& in)
     {
     case sgrsRunning:
     case sgrsStopping:
-        return in.OptionOn && !in.UserHidden && in.Now - in.Start >= SALGIT_WINDOW_DELAY_MS;
+        return in.Now >= in.Start && in.Now - in.Start >= SALGIT_WINDOW_DELAY_MS;
     case sgrsFailed:
-        // the error view also opens when the window was hidden or never appeared - when the user
-        // can see it: the Git window in the foreground (shown without taking the focus)
-        return in.FrameForeground || in.WasVisible;
-    case sgrsSucceeded:
     case sgrsCancelled:
-    {
-        if (!in.WasVisible)
-            return false; // a hidden or never shown window does not open for the end
-        if (in.Interacted || in.Hover || (in.State == sgrsSucceeded && in.HasMessage))
-            return true; // stays until the user closes it
-        if (in.VisibleSince == 0)
-            return true; // the countdown starts once the user can see it (review M4)
-        unsigned long long from = in.VisibleSince > in.End ? in.VisibleSince : in.End;
-        return in.Now - from < SALGIT_DONE_SHOW_MS;
-    }
+        return true; // until the user closes it (FR-006, FR-009)
+    case sgrsSucceeded:
+        return in.Kept; // a clean success is acknowledged at its end (FR-004)
     }
     return false;
 }
@@ -661,12 +658,12 @@ enum CSalGitStripKind
 {
     sgskNone,
     sgskRunning,
-    sgskSucceeded, // the success band (the window is not visible)
-    sgskCancelled,
-    sgskFailed // the error panel until acknowledged
+    sgskSucceeded, // (451; not shown since 461: the status bar's note says it)
+    sgskCancelled, // (451; not shown since 461: the window says it)
+    sgskFailed     // the error panel until acknowledged
 };
 
-inline CSalGitStripKind SalGitStripWanted(const CSalGitWindowInputs& in, bool windowVisible)
+inline CSalGitStripKind SalGitStripWanted(const CSalGitWindowInputs& in)
 {
     if (in.Acknowledged)
         return sgskNone;
@@ -674,29 +671,35 @@ inline CSalGitStripKind SalGitStripWanted(const CSalGitWindowInputs& in, bool wi
     {
     case sgrsRunning:
     case sgrsStopping:
-        return in.Now - in.Start >= SALGIT_STRIP_DELAY_MS ? sgskRunning : sgskNone;
+        return in.Now >= in.Start && in.Now - in.Start >= SALGIT_STRIP_DELAY_MS ? sgskRunning : sgskNone;
     case sgrsFailed:
         return sgskFailed;
-    case sgrsSucceeded:
-        // a quick operation leaves nothing (SC-005); the band only when the window does not say
-        // it: hidden by the user, the option off for a run the window would have shown, or a
-        // message (which stays until the band is closed, review S6 / S7)
-        if (windowVisible)
-            return sgskNone;
-        if (in.HasMessage)
-            return sgskSucceeded;
-        if (!in.StripShown || in.Now - in.End >= SALGIT_BAND_NOTE_MS)
-            return sgskNone;
-        if (in.UserHidden || (!in.OptionOn && in.End - in.Start >= SALGIT_WINDOW_DELAY_MS))
-            return sgskSucceeded;
+    default:
         return sgskNone;
-    case sgrsCancelled:
-        // the window said it already when it was visible
-        if (windowVisible || in.WasVisible || !in.StripShown || in.Now - in.End >= SALGIT_BAND_NOTE_MS)
-            return sgskNone;
-        return sgskCancelled;
     }
-    return sgskNone;
+}
+
+// is the repository of a tab locked (461 FR-018, FR-021)? From the operation's start until its
+// result is closed; a clean success: until its end
+inline bool SalGitRunLocks(bool busy, bool hasRun, bool acknowledged)
+{
+    return busy || (hasRun && !acknowledged);
+}
+
+// is the veil over the tab's views wanted now (461 FR-002, FR-019)? Not for the first 0.3 s of a
+// running operation (a quick one shows nothing); at once for an ended or held run (a question)
+inline bool SalGitVeilWanted(bool locked, bool tabActive, bool iconic, bool ended, bool held, unsigned long long now,
+                             unsigned long long start)
+{
+    if (!locked || !tabActive || iconic)
+        return false;
+    return ended || held || (now >= start && now - start >= SALGIT_WINDOW_DELAY_MS);
+}
+
+// the status bar's success note (461 FR-025): 4 s after a run the auto-close ended
+inline bool SalGitDoneNoteWanted(bool autoClosed, bool tabActive, unsigned long long now, unsigned long long end)
+{
+    return autoClosed && tabActive && now >= end && now - end < SALGIT_DONE_NOTE_MS;
 }
 
 // "No output from Git for ..." (FR-014): the silent time to show, 0 = no note

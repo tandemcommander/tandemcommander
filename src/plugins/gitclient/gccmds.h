@@ -162,7 +162,7 @@ enum CGcCmd
     CM_TB_SETTINGS,
     CM_TB_HIDE,
     CM_TB_SHOWALL,
-    CM_B_SHOWMSG,      // 451: the success band's Show Message
+    CM_B_SHOWMSG,      // 451: the success band's Show Message - retired by 461 (no success band; reserved)
     CM_PROGRESS_SHOW,  // 451: View > Operation Progress
     CM_W_REMOVERECENT, // 452: the start panel's recent item - Remove from List
     CM_SIGNIN,         // 457: Repository > Sign-In...
