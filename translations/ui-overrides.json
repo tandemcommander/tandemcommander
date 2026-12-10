@@ -1340,8 +1340,6 @@
       "IDS_PW_PH_RESOLVE": "Zpracování delt",
       "IDS_PW_CANCELLING": "Rušení...",
       "IDS_PW_RESTORING": "Vracení vašich lokálních změn před zastavením...",
-      "IDS_G_O_PROGRESSWND": "Zobrazit &okno s průběhem u dlouhých operací",
-      "IDS_PW_BG_TIP": "Skrýt toto okno. Pruh v dolní části okna Git dál ukazuje průběh; Zobrazit > Průběh operace okno znovu otevře.",
       "IDS_E_PULLBRANCHMOVED": "Aktuální větev už není %s, proto se nic nestáhlo. Spusťte Pull znovu pro větev, která je teď aktivní.",
       "IDS_PW_CONTACT_ANY": "Navazování spojení se vzdáleným repozitářem...",
       "IDS_L_PICKCHECKOUT": "Větev nebo značka pro checkout:",
@@ -1420,7 +1418,10 @@
       "IDS_G_IDENTITY_BTN": "I&dentita...",
       "IDS_G_PULL_MODE": "Jak začlenit vzdálené změny",
       "IDS_G_REMOTES_LIST": "Nastavené vzdálené repozitáře (remotes):",
-      "IDS_G_REMOTES_QREMOVE": "Odebrat vzdálený repozitář %s? Jeho vzdálené větve z tohoto repozitáře zmizí; na serveru se nic nezmění."
+      "IDS_G_REMOTES_QREMOVE": "Odebrat vzdálený repozitář %s? Jeho vzdálené větve z tohoto repozitáře zmizí; na serveru se nic nezmění.",
+      "IDS_G_O_AUTOCLOSE": "&Zavřít okno s průběhem po úspěšné operaci",
+      "IDS_G_O_AUTOCLOSE_HINT": "Okno zůstane otevřené po selhání, zrušení, zprávě ze vzdáleného serveru nebo z hooku a po dotazu během operace.",
+      "IDS_PW_KEPT_OPTION": "Toto okno zůstává otevřené, protože zavírání po úspěšné operaci je v možnostech klienta Git vypnuté."
     },
     "german": {
       "IDS_SI_F_THESERVERMID": "den Server",
@@ -1549,7 +1550,6 @@
       "IDS_PW_ELAPSED": "%s vergangen",
       "IDS_PW_SW_DONE": "abgeschlossen",
       "IDS_PW_SW_PENDING": "wartet",
-      "IDS_PW_BG_TIP": "Dieses Fenster ausblenden. Der Balken am unteren Rand des Git-Fensters zeigt den Fortschritt weiter an; Ansicht > Vorgangsfortschritt blendet das Fenster wieder ein.",
       "IDS_E_PULLBRANCHMOVED": "Der aktuelle Branch ist nicht mehr %s, daher wurde nichts abgerufen. Führen Sie den Pull erneut aus, um in den jetzt ausgecheckten Branch zu übernehmen.",
       "IDS_PW_CONTACT_ANY": "Verbindung mit dem Remote-Repository wird hergestellt...",
       "IDS_PW_ST_LFSCHECKOUT": "Git-LFS-Dateien ins Arbeitsverzeichnis übernehmen",
@@ -1630,7 +1630,10 @@
       "IDS_G_IDENTITY_BTN": "I&dentität...",
       "IDS_L_TAB_NEW_OPEN": "Eine neue Registerkarte ist bereits geöffnet",
       "IDS_G_REMOTES_LIST": "Remotes dieses Repositorys:",
-      "IDS_G_REMOTES_QREMOVE": "Remote %s entfernen? Seine Remote-Zweige verschwinden aus diesem Repository; auf dem Server ändert sich nichts."
+      "IDS_G_REMOTES_QREMOVE": "Remote %s entfernen? Seine Remote-Zweige verschwinden aus diesem Repository; auf dem Server ändert sich nichts.",
+      "IDS_G_O_AUTOCLOSE": "Fortschrittsfenster schließen, &wenn ein Vorgang erfolgreich ist",
+      "IDS_G_O_AUTOCLOSE_HINT": "Das Fenster bleibt nach einem Fehler, einem Abbruch, einer Meldung des Remote-Servers oder eines Hooks und nach einer Frage während des Vorgangs geöffnet.",
+      "IDS_PW_KEPT_ASKED": "Dieses Fenster bleibt geöffnet, da Ihnen der Vorgang eine Frage gestellt hat."
     },
     "french": {
       "IDS_SI_F_THESERVERMID": "ce serveur",
@@ -1756,7 +1759,6 @@
       "IDS_PW_SW_SKIPPED": "ignorée",
       "IDS_PW_SW_STOPPED": "arrêtée",
       "IDS_G_O_RESTORETABS": "Rouvrir les &onglets du dépôt de la dernière session",
-      "IDS_PW_BG_TIP": "Masquer cette fenêtre. La barre en bas de la fenêtre Git continue d’afficher la progression ; Afficher > Progression de l’opération rouvre la fenêtre.",
       "IDS_E_PULLBRANCHMOVED": "La branche actuelle n’est plus %s ; rien n’a donc été récupéré. Relancez le pull pour mettre à jour la branche maintenant extraite.",
       "IDS_PW_CONTACT_ANY": "Connexion au dépôt distant…",
       "IDS_PW_ST_LFSCHECKOUT": "Placer les fichiers Git LFS dans l’arborescence de travail",
@@ -1944,7 +1946,6 @@
       "IDS_PW_ST_FF": "%s fast-forwarden naar %s",
       "IDS_PW_ST_PULL1": "Pull van %s naar %s",
       "IDS_PW_PH_REBASING": "Rebase...",
-      "IDS_PW_BG_TIP": "Dit venster verbergen. De balk onderaan het Git-venster blijft de voortgang tonen; Weergave > Voortgang van de bewerking opent het venster weer.",
       "IDS_PW_CONTACT_ANY": "Verbinding maken met de externe repository...",
       "IDS_PW_ST_LFSCHECKOUT": "Git LFS-bestanden in de werkboom plaatsen",
       "IDS_E_PULLCHANGED": "De upstream van de branch is gewijzigd sinds de pull-actie werd gestart, dus er is niets opgehaald. Voer de pull-actie opnieuw uit.",
@@ -2142,7 +2143,6 @@
       "IDS_PW_CANCELLING": "Megszakítás...",
       "IDS_PW_DONE": "%s befejeződött.",
       "IDS_PW_SW_RUNNING": "fut",
-      "IDS_PW_BG_TIP": "Az ablak elrejtése. A Git-ablak alján lévő sáv továbbra is mutatja az előrehaladást; a Megtekintés > Művelet előrehaladása menüpont visszahozza az ablakot.",
       "IDS_E_PULLBRANCHMOVED": "Az aktuális ág már nem ez: %s, ezért semmi sem lett letöltve. Indítsa újra a Pull műveletet a most aktív ágra.",
       "IDS_PW_CONTACT_ANY": "Kapcsolódás a távoli tárolóhoz...",
       "IDS_L_PICKMERGE": "Ág, címke vagy commit, amelyet be szeretne egyesíteni az aktuális ágba:",
@@ -2378,7 +2378,6 @@
       "IDS_PW_PH_RESOLVE": "Rezolvarea deltelor",
       "IDS_PW_SW_SKIPPED": "omis",
       "IDS_G_O_RESTORETABS": "Redeschide &filele depozitelor din ultima sesiune",
-      "IDS_PW_BG_TIP": "Ascunde această fereastră. Bara din partea de jos a ferestrei Git afișează în continuare progresul; Vizualizare > Progresul operațiunii readuce fereastra.",
       "IDS_PW_CONTACT_ANY": "Se contactează depozitul la distanță...",
       "IDS_E_PULLCHANGED": "Upstream-ul ramurii s-a modificat de la pornirea comenzii „pull”, așa că nu s-a descărcat nimic. Efectuați din nou comanda „pull”.",
       "IDS_PW_OUT_PUSHMAYBE": "Este posibil ca trimiterea să fi ajuns la serverul la distanță înainte de a fi oprită. Rulați Fetch pentru a vedea ce conține acum serverul la distanță.",
@@ -2572,8 +2571,6 @@
       "IDS_PW_PH_RESOLVE": "Spracovanie delt",
       "IDS_PW_CANCELLING": "Rušenie...",
       "IDS_PW_SW_RUNNING": "prebieha",
-      "IDS_G_O_PROGRESSWND": "Zobraziť &okno s priebehom dlhých operácií",
-      "IDS_PW_BG_TIP": "Skryť toto okno. Lišta v spodnej časti okna Git ďalej zobrazuje priebeh; Zobraziť > Priebeh operácie okno znova otvorí.",
       "IDS_E_PULLBRANCHMOVED": "Aktuálna vetva už nie je %s, preto sa nič nestiahlo. Spustite Pull znova pre vetvu, ktorá je teraz aktívna.",
       "IDS_PW_CONTACT_ANY": "Nadväzovanie spojenia so vzdialeným repozitárom...",
       "IDS_L_PICKCHECKOUT": "Vetva alebo značka pre checkout:",
@@ -2654,7 +2651,9 @@
       "IDS_SI_O_STARTNEW_ASK": "Odložiť nečitateľný súbor (je premenovaný, nie vymazaný) a začať s novým úložiskom?",
       "IDS_G_PULL_MODE": "Ako začleniť vzdialené zmeny",
       "IDS_G_REMOTES_LIST": "Nastavené vzdialené repozitáre (remotes):",
-      "IDS_G_REMOTES_QREMOVE": "Odobrať vzdialený repozitár %s? Jeho vzdialené vetvy z tohto repozitára zmiznú; na serveri sa nič nezmení."
+      "IDS_G_REMOTES_QREMOVE": "Odobrať vzdialený repozitár %s? Jeho vzdialené vetvy z tohto repozitára zmiznú; na serveri sa nič nezmení.",
+      "IDS_G_O_AUTOCLOSE_HINT": "Okno zostane otvorené po zlyhaní, zrušení, správe zo vzdialeného servera alebo z hooku a po otázke počas operácie.",
+      "IDS_PW_KEPT_OPTION": "Toto okno zostáva otvorené, pretože zatváranie po úspešnej operácii je v možnostiach klienta Git vypnuté."
     },
     "spanish": {
       "IDS_SI_D_TITLE_NOHOST": "Inicie sesión",
@@ -2781,7 +2780,6 @@
       "IDS_PW_RESTORING": "Recuperando sus cambios locales antes de detenerse...",
       "IDS_G_O_RECENT": "Repositorios re&cientes recordados:",
       "IDS_G_O_RESTORETABS": "&Volver a abrir las pestañas del repositorio de la última sesión",
-      "IDS_PW_BG_TIP": "Ocultar esta ventana. La barra de la parte inferior de la ventana de Git sigue mostrando el progreso; Ver > Progreso de la operación vuelve a mostrar la ventana.",
       "IDS_E_PULLBRANCHMOVED": "La rama actual ya no es %s, por lo que no se ha descargado nada. Vuelva a hacer pull para la rama que tiene ahora activa.",
       "IDS_PW_MESSAGE_HOOK": "Un hook ha enviado un mensaje. Se muestra a continuación.",
       "IDS_PW_CONTACT_ANY": "Conectando con el repositorio remoto...",
@@ -2872,6 +2870,9 @@
     ],
     "_ui_polish_2026_12_09": [
       "2026-12-09 (UI polish): the pull modes name the Git operation (merge, rebase, fast-forward); 'Remotes of this repository' read 'remote repositories of this repository' (cs, sk, de, ro) or 'access points' (hu); the 'Remove the remote %s?' question read 'remove the remote branch' (cs, sk, de, fr, es, ro), de also 'Sollen Sie'; the cs/sk pull heading was an imperative / 'on the remote branch'."
+    ],
+    "_feature_461": [
+      "461: the auto-close option and its hint read as a checkbox label of the module (de: no imperative 'Schließen Sie'; cs: no 'operace ... operace'); 'hook' stays 'hook' (cs, sk, de) as in IDS_PW_MESSAGE_HOOK; the Options dialog is 'Možnosti / možnosti klienta Git' (cs, sk) as IDS_L_OPTIONS_TITLE. Removed with 461: the pins of IDS_G_O_PROGRESSWND and IDS_PW_BG_TIP."
     ]
   }
 }

@@ -761,6 +761,8 @@ unsigned CGcFrameThread::Body()
             }
             if (msg.message >= WM_KEYFIRST && msg.message <= WM_KEYLAST && msg.hwnd != NULL && frame->ProgressDialogMessage(&msg))
                 continue; // 451: the progress windows' keys (Tab, Enter, Esc, mnemonics, F6)
+            if (frame->LockFilter(&msg))
+                continue; // 461: input to the views of a locked repository (FR-018, FR-023)
             if (top != NULL && frame->Accel != NULL && !skipAccel && (msg.hwnd == top || IsChild(top, msg.hwnd)) &&
                 TranslateAcceleratorW(top, frame->Accel, &msg))
                 continue;
@@ -1837,6 +1839,13 @@ void CGcFrame::UpdateTabs()
             it.Failed = true;
             it.Tip = GcFormatStr(IDS_PW_TABFAILED, t->Title().c_str(), t->Run->Name.c_str()) + L"\n" + t->Paths.TopLevel;
         }
+        // 461 FR-015: a kept success or a cancel waits on its tab (shown with the veil on return)
+        else if (t->Run && (t->Run->State == sgrsSucceeded || t->Run->State == sgrsCancelled) && !t->Run->Acknowledged &&
+                 t.get() != Repo())
+        {
+            it.Waits = true;
+            it.Tip = GcFormatStr(IDS_PW_TABWAITS, t->Title().c_str(), t->Run->Name.c_str()) + L"\n" + t->Paths.TopLevel;
+        }
         TabStrip.Tabs.push_back(it);
     }
     // 452: the "New Tab" page's item at its position
@@ -2305,6 +2314,7 @@ void CGcFrame::Layout()
     int tbh = Toolbar.IdealHeight();
     place(Toolbar.HWindow, 0, y, c.right, tbh);
     y += tbh;
+    int veilTop = y; // 461: the veil covers the banner, the sidebar and the views (FR-019, FR-022)
     bool banner = IsWindowVisible(Banner.HWindow) != 0;
     if (banner)
     {
@@ -2332,6 +2342,7 @@ void CGcFrame::Layout()
         x = sw + split;
     }
     MainRect = {x, y, c.right, bottom};
+    VeilRect = {0, veilTop, c.right, bottom};
     int mw = c.right - x;
     CGcTabRepo* repo = Repo();
     place(Welcome.HWindow, x, y, mw, bottom - y);
@@ -2429,6 +2440,8 @@ void CGcFrame::Layout()
         Sidebar.PlaceFilter();
     if (CommitEdit != NULL && IsWindowVisible(CommitEdit))
         UpdateRuler(); // the ruler's ticks follow the message's columns
+    if (Veil.IsShown())
+        Veil.Place(VeilRect, true); // 461: its new size, at the top of the views again
     InvalidateRect(HWindow, NULL, FALSE);
 }
 
@@ -2551,11 +2564,28 @@ void CGcFrame::UpdateStatusBar()
         s3.Kind = gbiSeparator;
         items.push_back(s3);
     }
-    CGcBandItem op;
-    op.Kind = gbiCounter;
-    op.Text = repo != nullptr && repo->BusyOp != 0 ? GcFormatStr(IDS_ST_RUNNING, GcStr(repo->BusyOp).c_str()) : GcStr(IDS_ST_IDLE);
-    op.MinWidthDip = 60;
-    items.push_back(op);
+    if (DoneNoteShown && repo != nullptr && repo->Run && repo->BusyOp == 0)
+    {
+        // 461 FR-025: the operation the auto-close ended, for 4 s ("Pull finished.")
+        CGcBandItem ok;
+        ok.Kind = gbiIcon;
+        ok.IconId = IDR_GCI_SUCCESS;
+        ok.Color = p.HC() ? p.Text : p.BannerIcon[gbkSuccess];
+        items.push_back(ok);
+        CGcBandItem done;
+        done.Kind = gbiCounter;
+        done.Text = GcFormatStr(IDS_PW_DONE, repo->Run->Name.c_str());
+        done.MinWidthDip = 60;
+        items.push_back(done);
+    }
+    else
+    {
+        CGcBandItem op;
+        op.Kind = gbiCounter;
+        op.Text = repo != nullptr && repo->BusyOp != 0 ? GcFormatStr(IDS_ST_RUNNING, GcStr(repo->BusyOp).c_str()) : GcStr(IDS_ST_IDLE);
+        op.MinWidthDip = 60;
+        items.push_back(op);
+    }
     StatusBar.BottomLine = false;
     StatusBar.TopLine = true;
     StatusBar.SetItems(items);
@@ -2786,6 +2816,7 @@ void CGcFrame::ShowInfo(const std::wstring& message)
 
 int CGcFrame::Box(const std::wstring& text, UINT type)
 {
+    GcNoteQuestion(); // 461: a box of an operation's follow-up keeps its result (FR-007)
     CGcModalScope modal;
     return SalamanderGeneral->SalMessageBox(HWindow, GcU8(text).c_str(), GcU8(GcStr(IDS_PLUGINNAME)).c_str(), type);
 }
@@ -2794,22 +2825,34 @@ bool CGcFrame::BeginOp(CGcTabRepo* repo, int opId, const std::vector<CGcRunStep>
 {
     if (repo == nullptr)
         return false;
-    if (repo->BusyOp != 0 || repo->BgFetching) // (a background fetch ends in moments)
+    if (repo->BusyOp != 0)
     {
         // S13: the running operation's window instead of a message box
-        if (repo->BusyOp != 0 && repo->Run && repo == Repo())
+        if (repo->Run && repo == Repo())
             GcProgressShowRun(this, repo->Run, true);
         else
             ShowInfo(GcStr(IDS_E_BUSY));
         return false;
     }
+    // 461 FR-007: an operation a follow-up question of the tab's run started is a part of that run
+    // (merge after the pull's question, the force push): its result stays shown too
+    bool asked = GcFollowUpTab == repo->Id || (repo->Run && repo->Run->Held && repo->Run->Asked);
+    repo->BusyOp = opId; // (first: the tab stays locked while the previous result goes)
     // the previous result of the tab is closed by the new operation (S13)
-    if (repo->Run)
+    if (repo->Run && !repo->Run->Acknowledged)
         AckRun(repo->Run);
-    repo->BusyOp = opId;
     NoteOps();
     repo->Run = NewRun(repo, opId, steps, name);
+    repo->Run->Asked = asked;
     repo->OpCancel = repo->Run->Cancel;
+    if (repo->BgFetching)
+    {
+        // 461 FR-024: the background fetch stops and the operation waits for its end (two Git
+        // processes in one repository collide on its locks) - StartOp; no "busy" message any more
+        repo->BgCancel->Cancel();
+        repo->BgCancel = std::make_shared<CGcCancel>(); // (for the next background fetches)
+        repo->Run->WaitingBg = true;
+    }
     GcWatchSuppress(repo->Id, true);
     if (repo == Repo())
     {
@@ -2892,11 +2935,27 @@ void CGcFrame::BackgroundFetchTick()
                 std::wstring nr = GcSignInNotRemembered(res.SignIn);
                 if (!nr.empty())
                     *signIn = signIn->empty() ? GcFormatStr(IDS_B_BGSIGNIN, nr.c_str()) : *signIn + L" " + nr; },
-            [this, id, signIn, signInButton, refused, refusedUrl, liftSeq]()
+            [this, id, bg, signIn, signInButton, refused, refusedUrl, liftSeq]()
             {
                 CGcTabRepo* r = TabById(id);
                 if (r == nullptr)
                     return;
+                if (bg->IsCancelled())
+                {
+                    // 461 FR-024: stopped for an operation (or the tab closes) - it says nothing; the
+                    // operation that waits for it starts now and refreshes the tab at its end
+                    r->BgFetching = false;
+                    NoteOps();
+                    if (r->DeferredStart)
+                    {
+                        std::function<bool()> start = std::move(r->DeferredStart);
+                        r->DeferredStart = nullptr;
+                        if (r->Run)
+                            r->Run->WaitingBg = false;
+                        start();
+                    }
+                    return;
+                }
                 if (*refused)
                 {
                     r->BgPaused = true;
@@ -2914,6 +2973,16 @@ void CGcFrame::BackgroundFetchTick()
                 }
                 r->BgFetching = false;
                 NoteOps();
+                if (r->DeferredStart)
+                {
+                    // (an operation began while it ended - not cancelled in time): it starts now
+                    std::function<bool()> start = std::move(r->DeferredStart);
+                    r->DeferredStart = nullptr;
+                    if (r->Run)
+                        r->Run->WaitingBg = false;
+                    start();
+                    return;
+                }
                 if (r == Repo())
                     RefreshLater(r, 100);
                 else
@@ -3031,19 +3100,24 @@ void CGcFrame::FocusNextPane(bool back)
     CGcTabRepo* repo = Repo();
     if (repo == nullptr)
         return;
-    if (IsWindowVisible(Sidebar.List.HWindow))
-        panes.push_back(Sidebar.List.HWindow);
-    if (repo->View == 1)
-    {
-        panes.push_back(History.List.HWindow);
-        panes.push_back(Changed.List.HWindow);
-        panes.push_back(Details.Message);
-    }
+    if (RepoLocked(repo))
+        panes.push_back(TabStrip.HWindow); // 461 (FR-018): the locked views take no focus - the tab strip does
     else
     {
-        panes.push_back(StagedList.List.HWindow);
-        panes.push_back(UnstagedList.List.HWindow);
-        panes.push_back(CommitEdit);
+        if (IsWindowVisible(Sidebar.List.HWindow))
+            panes.push_back(Sidebar.List.HWindow);
+        if (repo->View == 1)
+        {
+            panes.push_back(History.List.HWindow);
+            panes.push_back(Changed.List.HWindow);
+            panes.push_back(Details.Message);
+        }
+        else
+        {
+            panes.push_back(StagedList.List.HWindow);
+            panes.push_back(UnstagedList.List.HWindow);
+            panes.push_back(CommitEdit);
+        }
     }
     // 451 (FR-026): a visible progress window is the last pane - the tab's, then the clone's
     for (CGcOpRun* r : {repo->Run.get(), CloneRun.get()})
@@ -3535,6 +3609,7 @@ void CGcFrame::OnThemeChanged()
     History.UpdateFilterBar();
     RedrawWindow(HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_ERASE | RDW_FRAME);
     GcDiffWindowsThemeChanged();
+    Veil.OnThemeChanged(); // 461: its colour and alpha (the diff windows' own: GcDiffWindowsThemeChanged)
     for (auto& t : Tabs)
         if (t->Run && t->Run->Wnd != nullptr)
             t->Run->Wnd->OnThemeChanged();

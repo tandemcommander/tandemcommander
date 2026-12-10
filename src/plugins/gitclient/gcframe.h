@@ -12,6 +12,7 @@
 #include "gcgit.h"
 #include "gcconfig.h"
 #include "gcprogress.h"
+#include "gcveil.h"
 #include "../../common/salgitgraph.h"
 #include "../../common/salgitpage.h"
 #include "../../common/salgitsidebar.h"
@@ -153,7 +154,8 @@ struct CGcTabRepo
     // operation
     int BusyOp = 0; // IDS_OP_* of the running write / network operation, 0 = none
     std::shared_ptr<CGcCancel> OpCancel;
-    std::shared_ptr<CGcOpRun> Run; // 451: the last operation's run (its progress window, its result)
+    std::shared_ptr<CGcOpRun> Run;       // 451: the last operation's run (its progress window, its result)
+    std::function<bool()> DeferredStart; // 461 FR-024: the operation's start, after the background fetch
     // view state
     int View = 1;                     // 0 File Status, 1 History
     std::vector<std::string> SelOids; // History selection
@@ -468,9 +470,11 @@ public:
     CGcBand Banner;
     CGcBand ProgressBar; // progress / error panel
     CGcBand StatusBar;
-    CGcWelcome Welcome;     // no tab
-    CGcBand RulerBand;      // the 50 / 72 ruler + counter above the commit message
-    std::wstring ErrorText; // the error panel's details
+    CGcWelcome Welcome;           // no tab
+    CGcBand RulerBand;            // the 50 / 72 ruler + counter above the commit message
+    CGcVeil Veil;                 // 461: over the views of a locked repository (FR-019)
+    RECT VeilRect = {0, 0, 0, 0}; // where it goes (Layout): below the toolbar, above the strip
+    std::wstring ErrorText;       // the error panel's details
     bool ErrorShown = false;
     int StatusShow = 0; // File Status filter: 0 pending, 1 conflicts, 2 untracked, 3 ignored, 4 all, 5 modified
     bool CommitAmend = false, CommitSignOff = false, CommitNoVerify = false, CommitPush = false;
@@ -528,6 +532,14 @@ public:
     void UpdateTaskbar();
     void ReleaseRuns();
     bool ProgressDialogMessage(MSG* msg);
+    // --- 461: the repository locked while its operation runs or its result is shown (gcveil.cpp) ---
+    bool RepoLocked(const CGcTabRepo* repo) const;                      // SalGitRunLocks
+    bool UpdateLock(unsigned long long now);                            // the veil, the commands, the note; TRUE: the timer is needed
+    bool LockFilter(MSG* msg);                                          // input to a locked view: TRUE = consumed
+    bool StartOp(CGcTabRepo* repo, const std::function<bool()>& start); // FR-024: now or after the background fetch
+    bool LockShown = false;                                             // the active tab was locked at the last UpdateLock
+    bool DoneNoteShown = false;                                         // the status bar shows "<op> finished." (FR-025)
+    std::vector<HWND> PwDestroyLater;                                   // progress windows closed inside a menu, box or loop (rule 143)
     std::shared_ptr<CGcOpRun> CloneRun;
     std::shared_ptr<CGcOpRun> StripRun; // the run the strip shows now (its buttons act on it)
     std::wstring StripSig;              // what the strip shows (no relayout for the same)

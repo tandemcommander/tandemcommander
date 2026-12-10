@@ -21,3 +21,8 @@ void GcDiffWindowsThemeChanged();
 void GcDiffWindowsRepoChanged(int tabId);
 // deletes the objects of the closed diff windows of this thread (also called when the thread ends)
 void GcDiffWindowsFlushClosed();
+// 461 (FR-023): the tab's repository is locked (its operation runs or its result is shown): its diff
+// windows take no input but move / minimise / close; 'veil' covers their content
+void GcDiffWindowsLock(int tabId, bool locked, bool veil);
+// is 'top' a diff window of a locked repository?
+bool GcDiffWindowLocked(HWND top);

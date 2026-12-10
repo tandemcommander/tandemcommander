@@ -274,6 +274,7 @@ struct CGcTabItem
     std::wstring Tip;
     bool Busy = false;
     bool Failed = false; // 451: an operation of the tab failed and was not seen yet (the Error icon)
+    bool Waits = false;  // 461: a kept result (a success, a cancel) of the tab waits to be seen (the Info icon)
     bool Page = false;   // 452: the "New Tab" page (no icon), not a repository
     RECT Rect = {0, 0, 0, 0}, CloseRect = {0, 0, 0, 0};
 };

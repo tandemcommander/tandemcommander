@@ -431,12 +431,12 @@ bool CGcFrame::CmdEnabled(int id)
     case CM_B_DETAILS:
     case CM_B_COPYERROR:
     case CM_B_CLOSEPANEL:
-    case CM_B_SHOWMSG:
     case CM_ESCAPE:
     case CM_B_WELCOME_OPEN: // 452: the start panel's items (the "New Tab" page)
     case CM_B_WELCOME_CLONE:
     case CM_B_WELCOME_INIT:
     case CM_TB_HIDE: // the toolbar's context menu - also without a repository (review 452)
+    case CM_TB_MORE: // (461: its folded commands ask CmdEnabled each)
         return true;
     case CM_TB_SHOWALL:
         return GcConfigGet().Options.ToolbarHidden != 0;
@@ -445,6 +445,9 @@ bool CGcFrame::CmdEnabled(int id)
     case CM_NEXTTAB: // 452: the strip holds the page too
     case CM_PREVTAB:
         return SalGitStripCount((int)Tabs.size(), Page.Exists) > 1;
+    case CM_NEXTPANE: // F6: the panes not locked (461: the tab strip and the progress window)
+    case CM_PREVPANE:
+        return true;
     case CM_CLOSETAB:
         if (PageActive()) // 452: closes the page
             return true;
@@ -457,6 +460,10 @@ bool CGcFrame::CmdEnabled(int id)
     if (repo == nullptr)
         return false;
     bool busy = repo->BusyOp != 0;
+    // 461 (FR-018, FR-022): a repository whose operation runs, or whose result is shown, takes no
+    // command; its tab may be closed once the operation has ended (its result goes with it)
+    if (RepoLocked(repo))
+        return id == CM_CLOSETAB && !busy;
     bool bare = repo->IsBare();
     bool loaded = repo->Loaded;
     bool unborn = repo->HeadOid.empty();

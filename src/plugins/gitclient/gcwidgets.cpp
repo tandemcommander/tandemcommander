@@ -1854,6 +1854,8 @@ void CGcTabs::Paint(HDC dc)
         int ix = r.left + Dip(8);
         if (t.Failed) // 451 M5: a failure not seen yet
             GcDrawIconTinted(dc, IDR_GCI_ERROR, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16), p.HC() ? p.Text : p.BannerIcon[gbkError]);
+        else if (t.Waits) // 461 FR-015: a kept result not seen yet
+            GcDrawIconTinted(dc, IDR_GCI_INFO, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16), p.HC() ? p.Text : p.BannerIcon[gbkInfo]);
         else if (!t.Page) // 452: the "New Tab" page has no icon ("+" is the strip's new-tab button)
             GcDrawIcon(dc, IDR_GCI_REPO, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16));
         RECT tr = {ix + (t.Page ? 0 : Dip(20)), r.top, t.CloseRect.left - Dip(4), r.bottom};

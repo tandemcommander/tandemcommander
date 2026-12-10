@@ -8,6 +8,7 @@
 #include <vssym32.h>
 #include "gcwidgets.h"
 #include "gcform.h"
+#include "gcprogress.h"
 #include "gccred.h"
 
 #include <shobjidl.h>
@@ -246,6 +247,7 @@ static void GcfAppendString(std::vector<WORD>& t, const wchar_t* s)
 
 int CGcForm::Show(HWND parent)
 {
+    GcNoteQuestion(); // 461: a question of an operation's follow-up keeps its result (FR-007)
     // a minimal template: the dialog manager gives us a themed, modal, DPI-aware frame; the
     // controls are created and laid out in WM_INITDIALOG
     std::vector<WORD> t;

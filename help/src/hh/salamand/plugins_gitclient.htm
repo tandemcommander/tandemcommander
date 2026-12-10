@@ -71,6 +71,19 @@ refused because it has new commits is explained and offers <i>Pull</i>. A force 
 uses a lease bound to the remote commit the window last saw, after a question that lists the
 commits the remote branch loses; it is never offered for a protected branch.</p>
 
+<h4>Progress of an Operation</h4>
+<p>Every Git operation (fetch, pull, push, commit, checkout, merge, ...) that lasts longer than
+a moment shows a progress window with its steps, Git's output and <i>Cancel</i>. While it runs,
+and until you close its result, the repository is locked: a light veil (dimmed in the dark
+theme) covers its views and its diff windows, and its commands are unavailable; you can still
+switch to other tabs, open repositories and change the options. When the operation succeeds
+without asking you anything and without a message from the remote or a hook, the window closes
+by itself and the status bar says "<i>operation</i> finished." for a few seconds. The window
+stays open after a failure, a cancel, a message or a question, and for every success when
+<i>Close the progress window when an operation succeeds</i> is off in the options. An operation
+started while the background fetch runs stops that fetch and starts when it has ended. A result
+waiting on a tab that is not active is marked on the tab and shown when you return to it.</p>
+
 <h4>Signing In</h4>
 <p>When Git needs a user name, a password or token, an SSH key's passphrase, or your decision
 to trust an SSH server's key, the Git window asks in its own dialog that names the server and

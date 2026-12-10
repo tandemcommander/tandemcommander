@@ -121,113 +121,98 @@ static void TestGitElapsedAndTiming451()
     CHECK(SalGitFormatElapsed(750000) == "12:30");
     CHECK(SalGitFormatElapsed(3723000) == "1:02:03");
 
+    // 461 (contracts/progress-window-461.md C1, C3): the window from 0.3 s, its end by the outcome only
     CSalGitWindowInputs in;
     in.Start = 10000;
-    in.Now = 11499;
-    CHECK(!SalGitWindowWanted(in)); // not before 1.5 s
-    in.Now = 11500;
+    in.Now = 10299;
+    CHECK(!SalGitWindowWanted(in)); // not before 0.3 s
+    in.Now = 10300;
     CHECK(SalGitWindowWanted(in));
-    in.UserHidden = true;
-    CHECK(!SalGitWindowWanted(in)); // Run in Background
-    in.UserHidden = false;
-    in.OptionOn = false;
-    CHECK(!SalGitWindowWanted(in)); // the option off
-    in.OptionOn = true;
     in.TabActive = false;
     CHECK(!SalGitWindowWanted(in)); // the window belongs to its tab
     in.TabActive = true;
     in.State = sgrsStopping;
     CHECK(SalGitWindowWanted(in)); // Stopping keeps it
     in.State = sgrsRunning;
-    // strip
+    in.Now = 5000; // a clock before the start (never wraps into "long ago")
+    CHECK(!SalGitWindowWanted(in) && SalGitStripWanted(in) == sgskNone);
+    // strip: running after 0.4 s
     in.Now = 10399;
-    CHECK(SalGitStripWanted(in, false) == sgskNone);
+    CHECK(SalGitStripWanted(in) == sgskNone);
     in.Now = 10400;
-    CHECK(SalGitStripWanted(in, false) == sgskRunning);
-    // a quick success: nothing at all (SC-005)
+    CHECK(SalGitStripWanted(in) == sgskRunning);
+    // a clean success: not kept, nothing at all (FR-004)
     CSalGitWindowInputs q;
     q.Start = 1000;
     q.End = q.Now = 1200;
     q.State = sgrsSucceeded;
-    CHECK(!SalGitWindowWanted(q) && SalGitStripWanted(q, false) == sgskNone);
-    // 0.4 - 1.5 s: the strip showed, the window did not - the strip just goes (review S6)
-    q.StripShown = true;
-    q.End = q.Now = 2000;
-    CHECK(!SalGitWindowWanted(q) && SalGitStripWanted(q, false) == sgskNone);
-    // the option off, a run of 1.5 s or more: the success band for 4 s
-    q.OptionOn = false;
-    q.End = q.Now = 2500;
-    CHECK(SalGitStripWanted(q, false) == sgskSucceeded);
-    q.Now = 6500;
-    CHECK(SalGitStripWanted(q, false) == sgskNone);
-    // a success while visible: 1.5 s from when it became really visible, then closed
-    CSalGitWindowInputs s;
-    s.Start = 0;
-    s.WasVisible = true;
-    s.VisibleSince = 1500;
-    s.End = 1600;
-    s.State = sgrsSucceeded;
-    s.StripShown = true;
-    s.Now = 3099;
-    CHECK(SalGitWindowWanted(s));
-    s.Now = 3100;
-    CHECK(!SalGitWindowWanted(s));
-    CHECK(SalGitStripWanted(s, false) == sgskNone); // no band after the window said it
-    s.Hover = true;
-    CHECK(SalGitWindowWanted(s)); // the pointer over it: the countdown waits (S12)
-    s.Hover = false;
-    // the owner minimised at the end: the countdown starts when it is restored (review M4)
-    s.VisibleSince = 0;
-    s.Now = 60000;
-    CHECK(SalGitWindowWanted(s));
-    s.VisibleSince = 60000;
-    s.Now = 61499;
-    CHECK(SalGitWindowWanted(s));
-    s.Now = 61500;
-    CHECK(!SalGitWindowWanted(s));
-    s.HasMessage = true;
-    s.Now = 100000;
-    CHECK(SalGitWindowWanted(s)); // a message keeps it open
-    s.Acknowledged = true;
-    CHECK(!SalGitWindowWanted(s) && SalGitStripWanted(s, false) == sgskNone);
-    // a success of a hidden window: the band for 4 s, the window does not reopen
-    CSalGitWindowInputs h;
-    h.Start = 0;
-    h.End = 5000;
-    h.State = sgrsSucceeded;
-    h.StripShown = true;
-    h.UserHidden = true;
-    h.Now = 8999;
-    CHECK(!SalGitWindowWanted(h) && SalGitStripWanted(h, false) == sgskSucceeded);
-    h.Now = 9000;
-    CHECK(SalGitStripWanted(h, false) == sgskNone);
-    h.HasMessage = true;
-    CHECK(SalGitStripWanted(h, false) == sgskSucceeded); // a message stays until closed (S7)
-    h.Now = 6000;
-    CHECK(SalGitStripWanted(h, true) == sgskNone); // the window says it already
-    // cancelled: the band only when the window did not say it
-    h.HasMessage = false;
-    h.State = sgrsCancelled;
-    CHECK(SalGitStripWanted(h, false) == sgskCancelled);
-    h.WasVisible = true;
-    CHECK(SalGitStripWanted(h, false) == sgskNone);
-    // a failure: the error view also for a hidden or never shown window, when the user can see it
+    CHECK(!SalGitWindowWanted(q) && SalGitStripWanted(q) == sgskNone);
+    q.End = q.Now = 60000; // also after a long run: the strip has no success band any more
+    CHECK(!SalGitWindowWanted(q) && SalGitStripWanted(q) == sgskNone);
+    // a kept success: until closed, whatever the time
+    q.Kept = true;
+    q.Now = 10000000;
+    CHECK(SalGitWindowWanted(q) && SalGitStripWanted(q) == sgskNone);
+    q.Acknowledged = true;
+    CHECK(!SalGitWindowWanted(q));
+    q.Acknowledged = false;
+    q.TabActive = false;
+    CHECK(!SalGitWindowWanted(q)); // on its tab only (shown again on return, FR-015)
+    // a cancel: kept (FR-009), the window says it - no band
+    CSalGitWindowInputs c;
+    c.Start = 0;
+    c.End = 500;
+    c.Now = 9000000;
+    c.State = sgrsCancelled;
+    CHECK(SalGitWindowWanted(c) && SalGitStripWanted(c) == sgskNone);
+    c.Acknowledged = true;
+    CHECK(!SalGitWindowWanted(c));
+    // a failure: the error view at once, also after a quick run and whoever is in front (R9)
     CSalGitWindowInputs f;
     f.Start = 0;
-    f.End = f.Now = 300;
+    f.End = f.Now = 50;
     f.State = sgrsFailed;
-    CHECK(SalGitWindowWanted(f) && SalGitStripWanted(f, false) == sgskFailed);
-    f.FrameForeground = false;
-    CHECK(!SalGitWindowWanted(f)); // the taskbar flashes; it opens when the user returns
-    f.WasVisible = true;
-    CHECK(SalGitWindowWanted(f)); // already visible: stays
-    f.WasVisible = false;
-    f.FrameForeground = true;
+    CHECK(SalGitWindowWanted(f) && SalGitStripWanted(f) == sgskFailed);
     f.TabActive = false;
-    CHECK(!SalGitWindowWanted(f) && SalGitStripWanted(f, false) == sgskFailed); // on its tab only
+    CHECK(!SalGitWindowWanted(f) && SalGitStripWanted(f) == sgskFailed); // the window on its tab only
     f.TabActive = true;
     f.Acknowledged = true;
-    CHECK(!SalGitWindowWanted(f) && SalGitStripWanted(f, false) == sgskNone);
+    CHECK(!SalGitWindowWanted(f) && SalGitStripWanted(f) == sgskNone);
+    // SalGitSuccessKept: the four inputs, every combination (C3)
+    for (int m = 0; m < 16; m++)
+    {
+        bool autoClose = (m & 1) != 0, asked = (m & 2) != 0, msg = (m & 4) != 0, ranLong = (m & 8) != 0;
+        bool expect = asked || msg || (!autoClose && ranLong);
+        CHECK(SalGitSuccessKept(autoClose, asked, msg, ranLong) == expect);
+    }
+    CHECK(!SalGitSuccessKept(true, false, false, true));   // the default: a clean success closes
+    CHECK(SalGitSuccessKept(false, false, false, true));   // the option off keeps a shown run
+    CHECK(!SalGitSuccessKept(false, false, false, false)); // ... not a run under 0.3 s (plan R2)
+    CHECK(SalGitSuccessKept(true, true, false, false));    // a question keeps it (FR-007)
+    CHECK(SalGitSuccessKept(true, false, true, false));    // a message keeps it (FR-008)
+    CHECK(!SalGitRanLong(1000, 1299) && SalGitRanLong(1000, 1300) && !SalGitRanLong(1000, 900));
+    // SalGitRunLocks (FR-018, FR-021)
+    CHECK(SalGitRunLocks(true, false, false));   // busy (also before the run exists)
+    CHECK(SalGitRunLocks(false, true, false));   // a result not closed yet
+    CHECK(!SalGitRunLocks(false, true, true));   // closed (or auto-closed)
+    CHECK(!SalGitRunLocks(false, false, false)); // nothing
+    CHECK(SalGitRunLocks(true, true, true));     // a new operation started
+    // SalGitVeilWanted (FR-002, FR-019): the lock at once, the veil from 0.3 s
+    CHECK(!SalGitVeilWanted(true, true, false, false, false, 1299, 1000));
+    CHECK(SalGitVeilWanted(true, true, false, false, false, 1300, 1000));
+    CHECK(SalGitVeilWanted(true, true, false, true, false, 1010, 1000));   // an ended kept result: at once
+    CHECK(SalGitVeilWanted(true, true, false, false, true, 1010, 1000));   // a held run's question
+    CHECK(!SalGitVeilWanted(false, true, false, true, false, 9000, 1000)); // not locked
+    CHECK(!SalGitVeilWanted(true, false, false, true, false, 9000, 1000)); // another tab is active
+    CHECK(!SalGitVeilWanted(true, true, true, true, false, 9000, 1000));   // minimised
+    CHECK(!SalGitVeilWanted(true, true, false, false, false, 500, 1000));  // a clock before the start
+    // SalGitDoneNoteWanted (FR-025): 4 s after the auto-close, on its tab
+    CHECK(SalGitDoneNoteWanted(true, true, 5000, 5000));
+    CHECK(SalGitDoneNoteWanted(true, true, 8999, 5000));
+    CHECK(!SalGitDoneNoteWanted(true, true, 9000, 5000));
+    CHECK(!SalGitDoneNoteWanted(false, true, 5000, 5000)); // kept or not a success: no note
+    CHECK(!SalGitDoneNoteWanted(true, false, 5000, 5000)); // another tab
+    CHECK(!SalGitDoneNoteWanted(true, true, 4000, 5000));  // a clock before the end
     // silence
     CHECK(SalGitSilence(20000, 5000, sgrsRunning) == 15000);
     CHECK(SalGitSilence(19999, 5000, sgrsRunning) == 0);
