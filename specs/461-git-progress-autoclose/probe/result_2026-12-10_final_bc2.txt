@@ -1,0 +1,102 @@
+probe461 started 2026-12-10T18:35:23; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; desktop tc_probe_8668
+Registry backup C:\Users\pavel\AppData\Local\Temp\claude\s\485578882131\scratchpad\probe461\reg_backup_3dda4984c7584c9d9c1c3f18cb3a3008.reg; reg export SHA-256 before EC8C2B84719DA571A09B771E63105C853EE83F0A3687F706C9F8F326195986BD
+Fixture C:\Users\pavel\AppData\Local\Temp\claude\s\485578882131\scratchpad\probe461\fx; slow URL ext::C:/Python315/python.exe D:/Projects/tandemcommander/specs/461-git-progress-autoclose/probe/slow_transport.py %S C:/Users/pavel/AppData/Local/Temp/claude/s/485578882131/scratchpad/probe461/fx/remote.git
+SESSION A (AutoCloseProgress=1): pid 17744; Git window 'work \u2014 Git Client'; tabs 2; trust answered 1; options AutoCloseProgress=1 BackgroundFetch=0
+warm-up pulled: True
+ROW R7    option on: stage all         PASS       run (lock) 0,428 s, git ended 0,898 s after the command; window True (wanted only from 0.3 s); veil ever True; lock seen True; status note 0,461..4,516; focus same True; active same True; result True
+   [R7 stage all] tWin 0,383; tLock1 0,033; tVeil1 0,383; tEnd(state) n/a; git exits [0,898,0,958]; tGone 0,461 (destroyed); tLock0 0,461; tVeil0 0,461; tNote1 0,461; tNote0 4,516; strips [0]; heads [Stage...]
+   phases: Working...
+   events: 0,383 window appeared at 966,538-1500,756; active 2099932 (not the progress window); focus 985734
+   final: <no window>
+ROW R7    option on: unstage all       PASS       run (lock) 0,412 s, git ended 0,805 s after the command; window True (wanted only from 0.3 s); veil ever True; lock seen True; status note 0,426..4,518; focus same True; active same True; result True
+   [R7 unstage all] tWin 0,363; tLock1 0,014; tVeil1 0,363; tEnd(state) n/a; git exits [0,805,0,868]; tGone 0,426 (destroyed); tLock0 0,426; tVeil0 0,426; tNote1 0,426; tNote0 4,518; strips [0]; heads [Unstage...]
+   phases: Working...
+   events: 0,363 window appeared at 966,538-1500,756; active 2099932 (not the progress window); focus 985734
+   final: <no window>
+ROW R7    option on: stage all again   PASS       run (lock) 0,437 s, git ended 0,415 s after the command; window True (wanted only from 0.3 s); veil ever True; lock seen True; status note 0,447..4,507; focus same True; active same True; result True
+   [R7 stage all again] tWin 0,352; tLock1 0,010; tVeil1 0,352; tEnd(state) n/a; git exits [0,415,0,854]; tGone 0,447 (destroyed); tLock0 0,447; tVeil0 0,447; tNote1 0,447; tNote0 4,507; strips [0]; heads [Stage...]
+   phases: Working...
+   events: 0,352 window appeared at 966,538-1500,756; active 2099932 (not the progress window); focus 985734
+   final: <no window>
+ROW R12   a: clean success on an inactive tab run 1 PASS       back on 'work \u2014 Git Client': run window prop 0; old window visible False (exists False); locked 0 veil 0; status note 1
+   [R12a run 1] tWin 0,453; tLock1 0,047; tVeil1 0,485; tEnd(state) n/a; git exits [0,079,0,235]; tGone n/a (); tLock0 n/a; tVeil0 n/a; tNote1 0,015; tNote0 0,047; strips [0,1]; heads [Pull...]
+   phases: Contacting origin...
+   events: 0,453 window appeared at 966,512-1500,782; active 2099932 (not the progress window); focus 985734 ; 1,095 away: tab 'other \u2014 Git Client'; window visible False
+   final: visible False; title 'work \u2014 Pull'; heading 'Pull...'; sub ''; phase ''; note ''; buttons []; output shown False; output ''
+ROW R12   a: clean success on an inactive tab run 2 PASS       back on 'work \u2014 Git Client': run window prop 0; old window visible False (exists False); locked 0 veil 0; status note 1
+   [R12a run 2] tWin 0,391; tLock1 0,047; tVeil1 0,391; tEnd(state) n/a; git exits []; tGone n/a (); tLock0 n/a; tVeil0 n/a; tNote1 n/a; tNote0 n/a; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin...
+   events: 0,391 window appeared at 966,512-1500,782; active 2099932 (not the progress window); focus 2099932 ; 1,003 away: tab 'other \u2014 Git Client'; window visible False
+   final: visible False; title 'work \u2014 Pull'; heading 'Pull...'; sub ''; phase ''; note ''; buttons []; output shown False; output ''
+ROW R12   b: cancel, tab left; shown on return PASS       away: window visible False; back: window 2099972 heading 'Fetch was cancelled.' locked 1 veil 1; after Close locked 0; tab strip pixels differing marked vs plain 278 (C:\Users\pavel\AppData\Local\Temp\claude\s\485578882131\scratchpad\probe461\shots\r12b_tabs_marked.png, C:\Users\pavel\AppData\Local\Temp\claude\s\485578882131\scratchpad\probe461\shots\r12b_tabs_plain.png)
+   [R12b] tWin 0,362; tLock1 0,013; tVeil1 0,362; tEnd(state) n/a; git exits []; tGone n/a (); tLock0 n/a; tVeil0 n/a; tNote1 n/a; tNote0 n/a; strips [0,1]; heads [Fetch...]
+   phases: Contacting origin...
+   events: 0,362 window appeared at 966,538-1500,756; active 2099932 (not the progress window); focus 2099932 ; 1,287 cancel+away: Cancel clicked True; tab 'other \u2014 Git Client'; window visible False
+   final: visible False; title 'work \u2014 Fetch'; heading 'Fetch was cancelled.'; sub ''; phase ''; note 'Nothing was changed in this repository.'; buttons []; output shown False; output ''
+ROW EXIT  A                            PASS       exit code 0x00000000; leak box False; leak lines 0 ()
+SESSION B (AutoCloseProgress=0): pid 35500; Git window 'work \u2014 Git Client'; tabs 2; trust answered 0; options AutoCloseProgress=0 BackgroundFetch=0
+ROW R3    option off run 1 (close-button) PASS       kept True (30,0 s after the end, observed); heading 'Pull finished.'; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; default button 4545; while kept: locked 1 veil 1 note-ever False; close-button: gone True in 0,06 s; after: locked 0 veil 0 note 0; appeared 0,390 s; pulled True
+   [R3 run 1] tWin 0,390; tLock1 0,047; tVeil1 0,390; tEnd(state) 2,096; git exits [0,077,2,033,2,472,2,566]; tGone n/a (); tLock0 n/a; tVeil0 n/a; tNote1 n/a; tNote0 n/a; strips [0,1]; heads [Pull... > Pull finished.]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,390 window appeared at 966,512-1500,782; active 787682 (not the progress window); focus 787682 ; 2,096 end state shown: Pull finished.
+   end+0.5s: visible True; title 'work \u2014 Pull'; heading 'Pull finished.'; sub 'work \u00B7 origin \u2192 main'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+   final: visible True; title 'work \u2014 Pull'; heading 'Pull finished.'; sub 'work \u00B7 origin \u2192 main'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+ROW R3    option off run 2 (esc-key)   PASS       kept True (5,0 s after the end, observed); heading 'Pull finished.'; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; default button 4545; while kept: locked 1 veil 1 note-ever False; esc-key: gone True in 0,00 s; after: locked 0 veil 0 note 0; appeared 0,393 s; pulled True
+   [R3 run 2] tWin 0,393; tLock1 0,047; tVeil1 0,393; tEnd(state) 2,087; git exits [0,110,2,056,2,401,2,526]; tGone n/a (hidden); tLock0 n/a; tVeil0 n/a; tNote1 n/a; tNote0 n/a; strips [0,1]; heads [Pull... > Pull finished.]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,393 window appeared at 966,512-1500,782; active 787682 (not the progress window); focus 787682 ; 2,087 end state shown: Pull finished. ; 2,087 window visible again
+   end+0.5s: visible True; title 'work \u2014 Pull'; heading 'Pull finished.'; sub 'work \u00B7 origin \u2192 main'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+   final: visible True; title 'work \u2014 Pull'; heading 'Pull finished.'; sub 'work \u00B7 origin \u2192 main'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+ROW R3    option off run 3 (close-box) PASS       kept True (5,0 s after the end, observed); heading 'Pull finished.'; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; default button 4545; while kept: locked 1 veil 1 note-ever False; close-box: gone True in 0,00 s; after: locked 0 veil 0 note 0; appeared 0,394 s; pulled True
+   [R3 run 3] tWin 0,394; tLock1 0,047; tVeil1 0,394; tEnd(state) 2,073; git exits [0,298,2,418,2,546]; tGone n/a (); tLock0 n/a; tVeil0 n/a; tNote1 n/a; tNote0 n/a; strips [0,1]; heads [Pull... > Pull finished.]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,394 window appeared at 966,512-1500,782; active 787682 (not the progress window); focus 787682 ; 2,073 end state shown: Pull finished.
+   end+0.5s: visible True; title 'work \u2014 Pull'; heading 'Pull finished.'; sub 'work \u00B7 origin \u2192 main'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+   final: visible True; title 'work \u2014 Pull'; heading 'Pull finished.'; sub 'work \u00B7 origin \u2192 main'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+ROW R7    option off: stage all        PASS       ran 0.3 s or more: kept; heading 'Stage finished.'; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; locked 1; after Close locked 0; status note ever False; result True
+   [R7 stage all] tWin 0,362; tLock1 0,013; tVeil1 0,362; tEnd(state) 0,423; git exits [0,110,0,862]; tGone n/a (); tLock0 n/a; tVeil0 n/a; tNote1 n/a; tNote0 n/a; strips [0]; heads [Stage... > Stage finished.]
+   phases: Working...
+   events: 0,362 window appeared at 966,538-1500,756; active 787682 (not the progress window); focus 655456 ; 0,423 end state shown: Stage finished.
+   end+0.5s: visible True; title 'work \u2014 Stage'; heading 'Stage finished.'; sub 'work'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+   final: visible True; title 'work \u2014 Stage'; heading 'Stage finished.'; sub 'work'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+ROW R7    option off: unstage all      PASS       ran 0.3 s or more: kept; heading 'Unstage finished.'; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; locked 1; after Close locked 0; status note ever False; result True
+   [R7 unstage all] tWin 0,352; tLock1 0,014; tVeil1 0,352; tEnd(state) 0,415; git exits [0,321,0,573,0,791,0,855]; tGone n/a (); tLock0 n/a; tVeil0 n/a; tNote1 n/a; tNote0 n/a; strips [0]; heads [Unstage... > Unstage finished.]
+   phases: Working...
+   events: 0,352 window appeared at 966,538-1500,756; active 787682 (not the progress window); focus 655456 ; 0,415 end state shown: Unstage finished.
+   end+0.5s: visible True; title 'work \u2014 Unstage'; heading 'Unstage finished.'; sub 'work'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+   final: visible True; title 'work \u2014 Unstage'; heading 'Unstage finished.'; sub 'work'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+ROW R7    option off: stage all again  PASS       ran 0.3 s or more: kept; heading 'Stage finished.'; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; locked 1; after Close locked 0; status note ever False; result True
+   [R7 stage all again] tWin 0,353; tLock1 0,014; tVeil1 0,353; tEnd(state) 0,416; git exits [0,036,0,792,0,856]; tGone n/a (); tLock0 n/a; tVeil0 n/a; tNote1 n/a; tNote0 n/a; strips [0]; heads [Stage... > Stage finished.]
+   phases: Working...
+   events: 0,353 window appeared at 966,538-1500,756; active 787682 (not the progress window); focus 655456 ; 0,416 end state shown: Stage finished.
+   end+0.5s: visible True; title 'work \u2014 Stage'; heading 'Stage finished.'; sub 'work'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+   final: visible True; title 'work \u2014 Stage'; heading 'Stage finished.'; sub 'work'; phase ''; note 'This window stays open because closing it after a successful operation is turned off in the Git Client options.'; buttons [Show Output,Copy Output,Close]; output shown False; output ''
+   closed a kept window; locked now 0
+ROW R12   c: option off, kept result of an inactive tab PASS       away: window visible False; back: window 1444558 heading 'Pull finished.' note '...uccessful operation is turned off in the Git Client options.' locked 1 veil 1; after Close locked 0; tab strip pixels differing marked vs plain 278
+   [R12c] tWin 0,387; tLock1 0,047; tVeil1 0,387; tEnd(state) n/a; git exits []; tGone n/a (); tLock0 n/a; tVeil0 n/a; tNote1 n/a; tNote0 n/a; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin...
+   events: 0,387 window appeared at 966,512-1500,782; active 787682 (not the progress window); focus 655456 ; 1,031 away: tab 'other \u2014 Git Client'; window visible False
+   final: visible False; title 'work \u2014 Pull'; heading 'Pull...'; sub ''; phase ''; note ''; buttons []; output shown False; output ''
+ROW R12   the tab mark is the Info icon NOT DRIVEN pixels of the tab strip differ (above); the icon's look is a person check - shots in C:\Users\pavel\AppData\Local\Temp\claude\s\485578882131\scratchpad\probe461\shots
+ROW EXIT  B                            PASS       exit code 0x00000000; leak box False; leak lines 0 ()
+SESSION C (BackgroundFetch=1, 1 min): pid 38236; Git window 'work \u2014 Git Client'; tabs 2; trust answered 0; options BackgroundFetch=1 AutoCloseProgress=1 BackgroundFetchMinutes=1
+ROW R11   pull started while the background fetch runs PASS       background fetch started 59,6 s after the window ('...131/scratchpad/probe461/fx/remote.git delay 20.0 rate 30000\u000D'); tab busy flag then False; pull: other windows 0 (busy box 0); 'Waiting for the background download' seen False; relay starts after OK 1; pulled True; window destroyed 0,095 s after the last git exit
+   (the waiting phase is shown only while the cancelled background fetch has not ended; it ended before the window's 0.3 s - not a failure)
+   [R11] tWin 0,394; tLock1 0,047; tVeil1 0,394; tEnd(state) n/a; git exits [0,079,0,269,2,495,2,653,3,060]; tGone 2,590 (destroyed); tLock0 2,590; tVeil0 2,590; tNote1 2,590; tNote0 n/a; strips [0,1]; heads [Pull...]
+   phases: Working... / Contacting origin... / Server: Compressing objects / Merging...
+   events: 0,394 window appeared at 966,512-1500,782; active 853218 (not the progress window); focus 853218
+   final: <no window>
+   relay log: 1796924270.328 start git-upload-pack C:/Users/pavel/AppData/Local/Temp/claude/s/485578882131/scratchpad/probe461/fx/remote.git delay 2.5 rate 30000\u000D / 1796924344.470 start git-upload-pack C:/Users/pavel/AppData/Local/Temp/claude/s/485578882131/scratchpad/probe461/fx/remote.git delay 20.0 rate 30000\u000D / 1796924347.062 start git-upload-pack C:/Users/pavel/AppData/Local/Temp/claude/s/485578882131/scratchpad/probe461/fx/remote.git delay 1.5 rate 30000\u000D / 
+ROW EXIT  C                            PASS       exit code 0x00000000; leak box False; leak lines 0 ()
+Registry: restored; identical=True; SHA-256 before EC8C2B84719DA571A09B771E63105C853EE83F0A3687F706C9F8F326195986BD / after EC8C2B84719DA571A09B771E63105C853EE83F0A3687F706C9F8F326195986BD
+REGISTRY: export before EC8C2B84719DA571A09B771E63105C853EE83F0A3687F706C9F8F326195986BD; export after restore EC8C2B84719DA571A09B771E63105C853EE83F0A3687F706C9F8F326195986BD; identical True
+ROW BUGRPT bug reports during the run   PASS       0 
+
+SUMMARY
+R7     PASS 6  FAIL 0  NOT DRIVEN 0
+R12    PASS 4  FAIL 0  NOT DRIVEN 1
+EXIT   PASS 3  FAIL 0  NOT DRIVEN 0
+R3     PASS 3  FAIL 0  NOT DRIVEN 0
+R11    PASS 1  FAIL 0  NOT DRIVEN 0
+BUGRPT PASS 1  FAIL 0  NOT DRIVEN 0
+FAIL rows: 0

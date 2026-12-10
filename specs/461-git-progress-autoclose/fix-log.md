@@ -109,3 +109,86 @@ from 0.3 s, FR-002/FR-013); "closed <= 0.2 s after the last git exit" judged sam
 exits (a short process is missed, the refresh after the end adds later ones) - replaced by "the
 window never showed an ended view" (FinishRun closes it in the same step), the sampled distance
 reported.
+
+Later probe fixes, again with the product right:
+
+8. The cleanup's steps are independent and the registry restore is retried: run `_all2` died at
+   its first `git.exe` because the machine was out of commit memory (another program held about
+   100 GB) - environment; the registry was restored by hand (hash identical).
+9. R13 leaves a merge commit in the work repository, so `HEAD == remote main` never held again
+   and later rows reported "pulled False": "pulled" is now "the remote's main is an ancestor of
+   HEAD" (`Has-Remote`).
+10. R7 with the option off expected the auto-close; a stage of 0.3 s or more keeps its window by
+    FR-013 - the row now checks the kept window (the option's note, lock on, off after Close) and,
+    for a run under 0.3 s, no window and the status note.
+11. With the option off the cleanup's own *Unstage all* kept its window and the lock, the next
+    Pull was refused (as it should be), `Start-Pull` returned nothing and `Watch-Run` spun on a
+    missing stopwatch (`$null -lt 30` is true) until the hidden-desktop runner's limit: the probe
+    closes a kept window (`Close-Kept`) and `Watch-Run` refuses to run without a started operation.
+
+Runs on the final build (all review fixes):
+
+| Run | Rows | Result |
+|-----|------|--------|
+| `result_2026-12-10_final.txt` (session A complete; B stopped for a restart) | R1 x3, R2 (click / hover / output / move / all) x3, R4 x3 + push hook, R5 x2, R6 x2, 451 PUSH-FAIL, R7 x3, R8, R9 x2, R10 (control + 2 runs), R12 a x2 / b, R13, R14, EXIT | all PASS; NOT DRIVEN: a real pointer resting over the window, real keys / Shift+F10 |
+| `result_2026-12-10_final_bc.txt` (A: R7, R12, R13; B: R3, R7 - then the probe hang of fix 11) | R7 x3, R12 a x2 / b, R13, EXIT A, R3 x3, R7 option off x3 | all PASS |
+| `result_2026-12-10_final_bc2.txt` (A: R7, R12; B: R3, R7, R12 c; C: R11) | R7 x3, R12 a x2 / b, R3 x3, R7 option off x3, R12 c, R11, EXIT A / B / C, BUGRPT | all PASS; NOT DRIVEN: the look of the tab's Info icon (pixels differ, shots for a person); registry restored identical |
+
+Session C (R11): the background fetch started 59.6 s after the window opened; the pull started
+during it waited and then ran - PASS. The phase text "Waiting for the background download" was
+not caught by the sampling in either run (weak evidence for that text; the order of the runs is
+measured).
+
+## Regression probes - an incident and the re-run
+
+First regression run (449 I1-I4, 451, 452, 459, 460 on the 461 build): the probes 449 I1-I4 and
+451 do not clear the Git Client's saved tabs (`OpenTabs`), and the run did not clear them either
+(451's fix-log had said so). The Git window restored the maintainer's two saved repositories next
+to the fixture; in 449 I3 the row LFS-TRACK ran `git lfs track *.bin` in one of them: an untracked
+`.gitattributes`, four LFS hooks in `.git/hooks`, `[lfs] repositoryformatversion` in `.git/config`
+and `.git/lfs` (all created at one second, 18:45:52). Checked: no commit, pull, push, rebase,
+reset or fetch in either repository (reflogs, remote-tracking reflogs, `FETCH_HEAD`); the other
+repository unchanged. Reverted with the maintainer's consent; `git status` clean. The pull question
+of I3 stayed open on the real tab and blocked every later row - the run's results are void and
+not kept.
+
+The re-run backs up the key, removes `OpenTabs` before each probe (and refuses to run when it is
+still there), restores the key at the end (hash compared), and runs the same probes on the 461
+build and on a build of the base commit 9f7586b8 (worktree, `build.cmd full`) as the control.
+
+Results (`probe/regress_*.txt` = 461 build, `regress_*_base.txt` = base 9f7586b8; registry restored
+identical after every run):
+
+| Probe | 461 build | Base build | Verdict |
+|-------|-----------|------------|---------|
+| 449 I1 | 0 FAIL | 0 FAIL | - |
+| 449 I2 | 3 FAIL (LINE-PLUS, LINE-MINUS, DISCARD-HUNK) | the same 3 FAIL | not caused by 461 (I2 passed in 451; the diff window changed in 455 / 458) - Inbox `git-client-probe-449-i2-staging-one-line-and-discarding-hunk` (severity 6: probe row map or wrong lines staged / discarded, undecided) |
+| 449 I3 | 12 FAIL, 0 FAIL after fixes 12, 13, 16 | 0 FAIL (also with the adapted probe) | probe adapted |
+| 449 I4 | 0 FAIL | 0 FAIL | - |
+| 451 | 6 FAIL after fix 14 | 0-1 FAIL (QUICK flaky on the base: a staging over 1.5 s in Debug) | by design of 461: QUICK (window from 0.3 s), FETCH-WINDOW (window at 0.9-1.0 s, expected ~1.5 s), PULL-STEPS (the window samples the steps before the fetch started - "waiting"), BACKGROUND (*Run in Background* removed), REOPEN (an auto-closed success leaves no result to reopen), OPTION-OFF (the old option is gone) |
+| 452 | 0 FAIL after fix 15 | 0 FAIL | - |
+| 459 | 0 FAIL | 0 FAIL | - |
+| 460 | 0 FAIL | 0 FAIL | - |
+
+Probe fixes for 461's behaviour (old probes, the product right each time):
+
+12. 449 I3 took the first new top-level window for the pull's Merge / Rebase question; with the
+    window from 0.3 s that is the progress window - "Rebase" went to it and the real question
+    stayed open, blocking every later row. I3's `Wait-NewWin` skips windows with `TcGit.Progress`.
+13. 449 I3: the rebase started by the answer keeps its window (FR-007, the "asked" note) and the
+    lock; I3 now closes a kept result (Close, once the tab is idle) before each form, as a person
+    would.
+14. 451 PULL-ONE-STEP read the "cannot be stopped safely ... submodule.recurse" note 0.3 s after
+    the window appeared; the note comes once the write step has lasted 1 s (451 rule), which the
+    old 1.5 s window always met. The row now waits up to 4 s for the note - PASS on both builds.
+15. 452 ESC-RESULT closed every new window after a failed clone, the kept progress window too -
+    which acknowledges the result, and the 459 rule then lets Esc close the lone page (and the
+    window: the later rows found no window). The row keeps the progress window open now.
+16. 449 I3 FORCE-PROTECTED: the force push rejected in FORCE-STALE kept its failure (and the lock);
+    the probe then switched to `main` in a console and pressed F5, which the lock refuses; the
+    window on the hidden desktop is not in front, so the change on disk only marked the tab stale
+    and the push form still read `feature` - the confirmation of a force push of `feature` came
+    instead of the refusal for the protected `main` (remote unchanged; the probe cancelled it).
+    The product refreshes a change on disk during a kept result when the window is in front (the
+    timer waits only for a running operation) and refuses F5 while locked, as specified; I3's
+    `Refresh-Wait` closes a kept result first. I3: 0 FAIL on both builds.

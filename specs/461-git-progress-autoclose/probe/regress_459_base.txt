@@ -1,0 +1,22 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tcTAB_probe; exe D:\Projects\tc_base460\build\tandemcommander\Debug_x64\tandemcommander.exe
+OPEN       Ctrl+Shift+G in r1 PASS        title 'r1 - Git Client'; tabs 1; page 0 at -1; strip active 0; plus off 0
+LAST-TAB   the last repository tab closed: the New Tab page, not a window without a tab PASS        title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 1; panel 'Choose a repository for this tab'; shot last_tab_closed.png
+PLUS-OFF   the page active: File > New Tab grayed, "+" off PASS        menu state 1; title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 1
+PLUS-OFF-KEY "+" and Ctrl+T on the active page change nothing PASS        before: title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 1; after: title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 1
+LONE-ROUTE File > Recent on the lone page: the repository takes its place PASS        title 'r2 - Git Client'; tabs 1; page 0 at -1; strip active 0; plus off 0
+PLUS-ON    a repository tab active: "+" on and shows the page PASS        menu state 0; title 'New Tab - Git Client'; tabs 1; page 2 at 1; strip active 1; plus off 1
+PLUS-NOFOLDER "+" shows the page without the folder line PASS        with the folder: 'Choose a repository for this tab\u000AC:\Users\pavel\AppData\Local\Temp\tcTAB_probe\plain is not inside a Git repository.'; after +: 'Choose a repository for this tab'; title 'New Tab - Git Client'; tabs 1; page 2 at 1; strip active 1; plus off 1
+LONE-ESC   Esc on the page that is the only tab closes the Git window PASS        alone: title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 1; after Esc: the Git window is closed
+NOTREPO-START a new Git window for a folder outside a repository: the page for it PASS        title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 1; panel 'Choose a repository for this tab\u000AC:\Users\pavel\AppData\Local\Temp\tcTAB_probe\plain is not inside a Git repository.'; shot notrepo_start.png
+LONE-CTRLW Ctrl+W on the page that is the only tab closes the Git window PASS        the Git window is closed
+START-RESTORE the page for a folder at the start: active, the restored tabs behind it PASS        title 'New Tab - Git Client'; tabs 2; page 2 at 0; strip active 0; plus off 1
+START-RESTORE-CLOSE closed while the last session's tabs were being restored: they stay saved PASS        at the Esc: title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 1; closed True; reopened: title 'New Tab - Git Client'; tabs 2; page 2 at 0; strip active 0; plus off 1
+LONE-STRIP-X the strip's close on the page that is the only tab closes the Git window PASS        alone: title 'New Tab - Git Client'; tabs 0; page 2 at 0; strip active 0; plus off 1; after: the Git window is closed
+START-REPO opened for a repository with a saved tab: both tabs, the panel's one active, no page PASS        title 'r2 - Git Client'; tabs 2; page 0 at -1; strip active 1; plus off 0
+START-NOPATH the window opened without a folder (Plugins > Git Client > Clone / Open, cancelled): the page; a restored tab takes its place NOT DRIVEN  the plug-in menu of the main window is not driven on the hidden desktop - covered by saltests of SalGitPagePlace; a person check
+MOUSE-PAINT the "+" button painted off (grayed, no hover) and its tooltip "A New Tab is already open" NOT DRIVEN  no input desktop for hover and tooltips - a person check
+LEAKS      debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT       program exit PASS        exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before E6B1CBB42DF08FDFC0D981DFB6691B76BD6825F46681384F750EACF3107571AE / after E6B1CBB42DF08FDFC0D981DFB6691B76BD6825F46681384F750EACF3107571AE
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 0

@@ -1,0 +1,15 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tcSB_probe; exe D:\Projects\tc_base460\build\tandemcommander\Debug_x64\tandemcommander.exe
+DEFAULTS   a repository without a remembered state: only WORKSPACE and BRANCHES expanded PASS        28 (collapsed sections: tags,remotes,stashes; collapsed folders/remotes: 0); shot defaults.png
+TOGGLE     the user folds: feature collapsed, TAGS and REMOTES expanded, origin collapsed PASS        focus found True/True/True/True; 528 (collapsed sections: stashes; collapsed folders/remotes: 2); shot toggled.png
+REOPEN-TAB the tab closed and the repository opened again: the folds the user left PASS        tab closed True; 528 (collapsed sections: stashes; collapsed folders/remotes: 2)
+OTHER-REPO a second repository: its own folds (the defaults), not the first one's PASS        title 'other - Git Client'; 28 (collapsed sections: tags,remotes,stashes; collapsed folders/remotes: 0)
+FILTER-NOFLIP Left on groups while the filter holds text changes no remembered fold PASS        before 528; filtering 0; focus True/True; after the keys 0; cleared 528 (collapsed sections: stashes; collapsed folders/remotes: 2)
+STORED     after the exit: the repository's fold state stored with its recent entry; the other repository has none PASS        exited True; repo '1 | S:stashes | F:feature | R:origin'; other '<none>'
+RESTART    the program started again: the repository opens with the folds the user left PASS        528 (collapsed sections: stashes; collapsed folders/remotes: 2); shot restart.png
+PRUNE      a branch folder that no longer exists is forgotten; the rest of the state stays PASS        refreshed True; shown 276 (collapsed sections: tags,stashes; collapsed folders/remotes: 1); stored '1 | S:stashes | S:tags | R:origin'
+LEAKS      debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT       program exit PASS        exit code 0x00000000
+CLICK-EMPTY a mouse click on an empty section or a header while filtering NOT DRIVEN  no input desktop for clicks - the click and the keys share SalGitSidebarCanToggle (saltests); a person check
+Registry: restored; identical=True; SHA-256 before E6B1CBB42DF08FDFC0D981DFB6691B76BD6825F46681384F750EACF3107571AE / after E6B1CBB42DF08FDFC0D981DFB6691B76BD6825F46681384F750EACF3107571AE
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 0
