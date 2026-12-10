@@ -14,6 +14,7 @@
 #include "gcprogress.h"
 #include "../../common/salgitgraph.h"
 #include "../../common/salgitpage.h"
+#include "../../common/salgitsidebar.h"
 
 #define GC_FRAME_CLASS L"TandemGitClientFrame"
 
@@ -134,6 +135,7 @@ struct CGcTabRepo
     bool Stale = false; // changed while inactive
     bool RefreshPending = false;
     bool Loaded = false;                    // the first refresh arrived
+    bool RefsOk = false;                    // 460: the last refresh read the refs (Refs is the whole list)
     unsigned Generation = 0;                // of the last refresh started
     std::string UserName, UserEmail;        // the commit identity
     CSalGitPullMode PullConfig = sgpmUnset; // pull.rebase / pull.ff of the effective configuration
@@ -157,8 +159,9 @@ struct CGcTabRepo
     std::vector<std::string> SelOids; // History selection
     std::string FocusOid;
     std::vector<std::string> NavBack, NavForward;
-    std::set<std::string> SidebarCollapsed = {"S:tags", "S:stashes"}; // "S:<section>", "F:<folder>", "R:<remote>"
-    std::vector<std::pair<std::string, std::string>> Upstreams;       // local branch -> its upstream (badges)
+    // "S:<section>", "F:<folder>", "R:<remote>"; 460: restored from Settings.Sidebar when the tab opens
+    std::set<std::string> SidebarCollapsed = SalGitSidebarDefaultCollapsed();
+    std::vector<std::pair<std::string, std::string>> Upstreams; // local branch -> its upstream (badges)
     std::wstring DraftMessage;
     bool Amend = false;
     std::vector<std::wstring> Banners; // dismissed banner keys
@@ -245,7 +248,8 @@ public:
     virtual bool ListKey(CGcList* l, UINT vk) override;
     virtual void ListScrolled(CGcList* l) override;
     int FilterRow() const;
-    void PlaceFilter(); // the edit over its row (hidden while the row is scrolled away)
+    bool Filtering() const; // 460: the branch filter holds text (every group shows expanded)
+    void PlaceFilter();     // the edit over its row (hidden while the row is scrolled away)
 };
 
 class CGcHistoryView : public CGcListOwner

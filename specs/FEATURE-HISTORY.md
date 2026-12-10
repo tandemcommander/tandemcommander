@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page) | 449, 451, 452, 455, 457, 458, 459 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar) | 449, 451, 452, 455, 457, 458, 459, 460 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -8143,3 +8143,27 @@ a few early ones are out of sequence).
   - From backlog item `git-client-window-always-has-a-tab`. Probe `probe459.ps1` 11 FAIL -> 17 PASS
     / 0 FAIL / 2 NOT DRIVEN; probe452 35 PASS; saltests 657,542; 1 refute-first review (no MUST,
     1 SHOULD fixed).
+- 460-git-sidebar-expand-state: **the Git Client's sidebar remembers per repository which groups are
+  expanded** - sections, branch folders (`F:a/b`) and remotes (`R:origin`) come back as the user
+  left them after closing the tab, the window or the program; a repository without a remembered
+  state opens with only WORKSPACE and BRANCHES expanded (TAGS, REMOTES, STASHES collapsed). Before:
+  the folds lived only in the tab (`CGcTabRepo::SidebarCollapsed`, defaults tags + stashes) - the
+  maintainer's assumption "Branches and Remote Branches expanded" confirmed. Decisions of
+  2026-12-10 with the maintainer (WORKSPACE stays expanded). Stored as `Recent\<n>\Sidebar`
+  (UTF-8 `1\n<key>\n...`, at most 256 keys) with the repository's other settings, so it follows
+  *Save history* / *Clear History* / *Remove from List*; `PRIVACY.md` names it. Pure rules
+  `salgitsidebar.h` (encode, decode, prune, `SalGitSidebarCanToggle`).
+  - **Traps:** `GcRepoTouch` replaces the whole recent entry with the caller's copy - a second
+    window, a splitter drag or the trust box moved an older fold state back; the stored `Sidebar`
+    of an existing entry is kept and changes only through `GcRepoSetSidebar` (review MUST-1). A
+    failed `for-each-ref` leaves `Refs` empty with `Loaded` true - a prune then forgets every
+    folder; it is gated by `CGcTabRepo::RefsOk` (SHOULD-1). A click / Left / Right on a header
+    while the filter holds text, or on an empty section, flipped a fold the user could not see -
+    now refused (found on the way, FR-007).
+  - **Limits:** the state reaches the next run when the program saves its configuration (exit);
+    a repository that falls out of the recent list loses it; mouse clicks (probe row CLICK-EMPTY)
+    are a person's check.
+  - Probe `probe460.ps1` (new seam `TcGit.SideFold`, `TcGit.SideSection`) 11 PASS / 0 FAIL /
+    1 NOT DRIVEN; regression probe459 17 PASS / 2 NOT DRIVEN, probe452 36 PASS / 4 NOT DRIVEN
+    (ESC-RESULT PASS); saltests 657,542 -> 657,571 (negative control: old defaults 5 FAIL);
+    1 refute-first review (2 MUST, 2 SHOULD fixed).

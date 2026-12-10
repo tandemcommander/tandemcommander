@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-09
+updated: 2026-12-10
 verified: -
 effort: M
 feature: -
@@ -214,6 +214,9 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Feature 459 probes on the final build (NOT DRIVEN: the installed program ran when the review fix was built)
   - **Run:** close Tandem Commander, then from the repository root run `powershell -NoProfile -File tools/run_on_hidden_desktop.ps1 -Log specs/459-git-window-always-tab/probe/result_final.txt -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs/459-git-window-always-tab/probe/probe459.ps1 -Exe build/tandemcommander/Debug_x64/tandemcommander.exe"` and the same with `specs/452-git-client-new-tab-panel/probe/probe452.ps1` (log `specs/459-git-window-always-tab/probe/regress452_final.txt`).
   - **Expected:** probe459 0 FAIL (17 PASS, 2 NOT DRIVEN); probe452 0 FAIL including the new row ESC-RESULT (Esc on the lone page with a failed clone shown keeps the window and the result); LEAKS / EXIT PASS in both.
+- [ ] Git Client sidebar remembers its folds (feature 460, probe row CLICK-EMPTY NOT DRIVEN)
+  - **Mouse:** with a repository that has no stashes, click the STASHES header - nothing changes; create a stash - STASHES has the fold it had before. Type text in *Filter branches*, click the TAGS and REMOTES headers and a remote, clear the filter - every group has its fold from before the filter.
+  - **Look:** a repository never opened before shows WORKSPACE and BRANCHES expanded, TAGS, REMOTES and STASHES collapsed (chevrons right), in Light, Dark and High Contrast.
 
 ## Log
 
@@ -269,3 +272,5 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-09 — added to Steps
 - 2026-12-09 — feature 459: 1 check of the Git Client window always having a tab appended (open without a folder, the + button off, the lone page closing the window)
 - 2026-12-09 — added to Steps
+- 2026-12-10 — added to Steps
+- 2026-12-10 — feature 460: 1 check of the Git Client sidebar remembering its folds appended (mouse clicks on an empty section and while filtering, the default look)

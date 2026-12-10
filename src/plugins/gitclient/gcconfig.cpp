@@ -60,6 +60,15 @@ void GcRepoTouch(const CGcRepoSettings& sIn)
     s.LastUse = ((unsigned long long)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
     AcquireSRWLockExclusive(&GcConfigLock);
     auto& list = GcConfig.Recent;
+    // 460 (review MUST-1): the sidebar's fold state changes only through GcRepoSetSidebar - a copy
+    // of the settings taken earlier (another window of the same repository, the trust box) keeps
+    // the stored one; the caller's value counts only for a repository without an entry
+    for (const CGcRepoSettings& r : list)
+        if (GcSameRepo(r, s.Identity, s.Path))
+        {
+            s.Sidebar = r.Sidebar;
+            break;
+        }
     // 455 H5: every entry of the repository goes - the same identity, or the same path with
     // another identity (a folder re-cloned in place) - one entry per path
     for (size_t i = 0; i < list.size();)
@@ -74,6 +83,21 @@ void GcRepoTouch(const CGcRepoSettings& sIn)
     if ((int)list.size() > max)
         list.resize(max);
     ReleaseSRWLockExclusive(&GcConfigLock);
+}
+
+bool GcRepoSetSidebar(const std::string& identity, const std::wstring& path, const std::string& state)
+{
+    bool found = false;
+    AcquireSRWLockExclusive(&GcConfigLock);
+    for (CGcRepoSettings& r : GcConfig.Recent)
+        if (GcSameRepo(r, identity, path))
+        {
+            r.Sidebar = state;
+            found = true;
+            break;
+        }
+    ReleaseSRWLockExclusive(&GcConfigLock);
+    return found;
 }
 
 bool GcRepoForget(const std::string& identity, const std::wstring& path)
@@ -185,6 +209,7 @@ static void GcLoadRepo(CSalamanderRegistryAbstract* r, HKEY k, CGcRepoSettings* 
     GcGetBool(r, k, "PushAfterCommit", &s->PushAfterCommit);
     GcGetU8(r, k, "Protected", &s->Protected);
     GcGetU8(r, k, "NoLargeWarn", &s->NoLargeWarn);
+    GcGetU8(r, k, "Sidebar", &s->Sidebar); // 460 (absent: the defaults)
 }
 
 static void GcSaveRepo(CSalamanderRegistryAbstract* r, HKEY k, const CGcRepoSettings& s)
@@ -206,6 +231,8 @@ static void GcSaveRepo(CSalamanderRegistryAbstract* r, HKEY k, const CGcRepoSett
     GcSetDword(r, k, "PushAfterCommit", s.PushAfterCommit);
     GcSetU8(r, k, "Protected", s.Protected);
     GcSetU8(r, k, "NoLargeWarn", s.NoLargeWarn);
+    if (!s.Sidebar.empty())
+        GcSetU8(r, k, "Sidebar", s.Sidebar); // 460
 }
 
 static void GcLoadPlacement(CSalamanderRegistryAbstract* r, HKEY k, const char* name, WINDOWPLACEMENT* p)

@@ -1249,6 +1249,7 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
             if (repo == Repo())
                 UpdateCommitHint();
             repo->Refs = std::move(d->Refs);
+            repo->RefsOk = d->RefsErr.empty(); // 460: a failed read is not "no branches"
             repo->Stashes = std::move(d->Stashes);
             repo->Remotes = std::move(d->Remotes);
             if (d->StatusOk)
@@ -3439,7 +3440,7 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
     {
         GcFrameDestroyDrain(HWindow);
-        for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind", L"TcGit.ProgressHwnd", L"TcGit.TaskbarState", L"TcGit.StripKind", L"TcGit.Page", L"TcGit.PagePos",
+        for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind", L"TcGit.SideSection", L"TcGit.SideFold", L"TcGit.ProgressHwnd", L"TcGit.TaskbarState", L"TcGit.StripKind", L"TcGit.Page", L"TcGit.PagePos",
                                     L"TcGit.StripActive", L"TcGit.WelcomeItems", L"TcGit.RecentCount", L"TcGit.WelcomeFocus", L"TcGit.PlusOff"})
             RemovePropW(HWindow, prop);
         if (CloneCancel)
