@@ -37,6 +37,18 @@ if (-not $Lib) { $Lib = Join-Path $Repo 'specs\098-long-path-overruns\probe\fix_
 if (-not $ShotDir) { $ShotDir = Join-Path $PSScriptRoot 'shots_i3' }
 [void][IO.Directory]::CreateDirectory($ShotDir)
 . (Join-Path $PSScriptRoot 'gc_probe_lib.ps1')
+# 461: every operation shows its progress window after 0.3 s - a new top-level window that is not
+# the question, the dialog or the "extra window" the rows look for; skip it here
+function Wait-NewWin([int]$Id, $Known, [double]$Seconds = 8) {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt $Seconds) {
+        foreach ($h in (Get-Tops $Id)) {
+            if ($Known -notcontains $h -and [Tc449]::Prop($h, 'TcGit.Progress') -eq 0) { Start-Sleep -Milliseconds 400; return $h }
+        }
+        Start-Sleep -Milliseconds 100
+    }
+    return [IntPtr]::Zero
+}
 $script:ReportsAtStart = @(Reports)
 
 # ---- fixture -----------------------------------------------------------------------------------
@@ -87,9 +99,21 @@ function Wait-Until([scriptblock]$Cond, [int]$Seconds = 10) {
     return [bool](& $Cond)
 }
 function Idle([IntPtr]$Frame) { Start-Sleep -Milliseconds 300; [void](Wait-Until { [Tc449]::Prop($Frame, 'TcGit.Busy') -eq 0 } 20); Start-Sleep -Milliseconds 300 }
-function Refresh-Wait([IntPtr]$Frame) { Post-Cmd $Frame (Cid 'CM_REFRESH'); Idle $Frame; Start-Sleep -Milliseconds 500 }
+function Refresh-Wait([IntPtr]$Frame) { Close-KeptResult $Frame; Post-Cmd $Frame (Cid 'CM_REFRESH'); Idle $Frame; Start-Sleep -Milliseconds 500 }
+# 461: a result the window keeps (an operation that asked a question - the rebase / merge after
+# the pull's question -, a message, a failure) keeps the repository locked until it is closed, as
+# a person closes it before the next command; Close (4545) once the operation has ended
+function Close-KeptResult([IntPtr]$Frame) {
+    [void](Wait-Until { [Tc449]::Prop($Frame, 'TcGit.Busy') -eq 0 } 20)
+    $pw = [IntPtr][Tc449]::Prop($Frame, 'TcGit.ProgressHwnd')
+    if ($pw -ne [IntPtr]::Zero -and [Drv098f]::IsWindowVisible($pw)) {
+        [void][Drv098f]::PostMessageW($pw, 0x0111, [IntPtr]4545, [IntPtr]::Zero)
+        [void](Wait-Until { -not [Drv098f]::IsWindowVisible($pw) } 3); Start-Sleep -Milliseconds 300
+    }
+}
 # opens a form by a command; returns its window
 function Open-Form([int]$Id, [IntPtr]$Frame, [string]$Cmd, [int]$Seconds = 6) {
+    Close-KeptResult $Frame
     $known = Get-Tops $Id
     Post-Cmd $Frame (Cid $Cmd)
     return (Wait-NewWin $Id $known $Seconds)

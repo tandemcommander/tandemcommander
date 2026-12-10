@@ -142,6 +142,9 @@ function G([string]$Dir, [string[]]$a) {
 }
 function Rev([string]$Dir, [string]$Ref) { $ErrorActionPreference = 'Continue'; $o = & git.exe -C $Dir rev-parse --verify --quiet $Ref 2>$null; if ($LASTEXITCODE -ne 0) { return '' }; return "$o".Trim() }
 $script:Seq = 0
+# the remote's main is in the work branch (pulled): HEAD equals it, or - after R13's merge commit -
+# contains it (probe fix 9)
+function Has-Remote { $r = Rev $Remote 'main'; if (-not $r) { return $false }; $ErrorActionPreference = 'Continue'; & git.exe -C $Work merge-base --is-ancestor $r HEAD 2>$null; return ($LASTEXITCODE -eq 0) }
 function Commit-In([string]$Dir, [string]$What) {
     $script:Seq++
     [IO.File]::WriteAllText("$Dir\file_$($script:Seq).txt", "$What`n", $Enc)
@@ -278,6 +281,7 @@ function Watch-Run([Diagnostics.Stopwatch]$T0, [hashtable]$Opt) {
         falls = New-Object Collections.Generic.List[double]; rises = New-Object Collections.Generic.List[double]
         heads = New-Object Collections.Generic.List[string]; phases = New-Object Collections.Generic.List[string]; events = New-Object Collections.Generic.List[string]
         strips = New-Object Collections.Generic.HashSet[int]; pw = [IntPtr]::Zero; boxes = New-Object Collections.Generic.List[string]; activeAtAppear = ''; notedTwice = $false; lockAgain = $false; endDesc = ''; final = '' }
+    if ($null -eq $T0) { throw 'Watch-Run: the operation did not start (no stopwatch) - refused or no dialog' }
     $timeout = if ($Opt.ContainsKey('Timeout')) { $Opt.Timeout } else { 45 }
     $after = if ($Opt.ContainsKey('After')) { $Opt.After } else { 5.0 }
     $observe = if ($Opt.ContainsKey('Observe')) { $Opt.Observe } else { 4.0 }
@@ -367,6 +371,11 @@ function Dump($S, [string]$Label) {
     Log ('   final: ' + $S.final)
 }
 # the pull dialog, OK; returns the stopwatch started at OK (or $null)
+# closes a result window the tab still shows (a kept success with the option off) - probe fix 11
+function Close-Kept {
+    $h = PwHwnd $frame
+    if ($h -ne [IntPtr]::Zero -and (PwVis $h)) { Close-Pw $h; Start-Sleep -Milliseconds 300; Log ("   closed a kept window; locked now {0}" -f (LockP $frame)) }
+}
 function Start-Pull([scriptblock]$PreOk) {
     GuardWork $frame
     $w = Open-Form $frame 'CM_PULL'
@@ -464,7 +473,7 @@ function Row-R1 {
         Other-Push "R1 run $n"; Refresh-Wait $frame; Slow 1000 30000
         $t0 = Start-Pull; if (-not $t0) { Rec 'R1' "run $n" 'FAIL' 'no Pull dialog'; continue }
         $S = Watch-Run $t0 @{ After = 5.0 }
-        $pulled = (Rev $Work 'HEAD') -eq (Rev $Remote 'main')
+        $pulled = (Has-Remote)
         $v = Clean-Verdict $S $pulled
         Rec 'R1' "clean pull run $n" (V $v.Ok) $v.Facts
         Dump $S "R1 run $n"
@@ -486,7 +495,7 @@ function Row-R2 {
             $t0 = Start-Pull; if (-not $t0) { Rec 'R2' "$k run $n" 'FAIL' 'no Pull dialog'; continue }
             $o = $variants[$k].Clone(); $o.After = 5.0
             $S = Watch-Run $t0 $o
-            $pulled = (Rev $Work 'HEAD') -eq (Rev $Remote 'main')
+            $pulled = (Has-Remote)
             $v = Clean-Verdict $S $pulled
             $acted = @($S.events | Where-Object { $_ -match ' (click|cursor|show-output|move|all): ' }).Count -gt 0
             Rec 'R2' "$k run $n" (V ($v.Ok -and $acted)) ("interaction done {0}; {1}" -f $acted, $v.Facts)
@@ -523,7 +532,7 @@ function Row-R3 {
         [void](Wait-Until { (LockP $frame) -eq 0 } 1)
         $L2 = LockP $frame; $V2 = VeilP $frame
         Start-Sleep -Milliseconds 600; $N2 = NoteP $frame
-        $pulled = (Rev $Work 'HEAD') -eq (Rev $Remote 'main')
+        $pulled = (Has-Remote)
         $ok = $kept -and $hd -eq 'Pull finished.' -and $note -eq $TxtKeptOption -and $L1 -eq 1 -and $V1 -eq 1 -and $N1 -lt 0 -and $gone -and $L2 -eq 0 -and $V2 -eq 0 -and $N2 -eq 0 -and $pulled -and (($def -band 0xFFFF) -eq $PwId.BtnClose)
         Rec 'R3' "option off run $n ($m)" (V $ok) ("kept {0} ({1:N1} s after the end, observed); heading '{2}'; note '{3}'; default button {4}; while kept: locked {5} veil {6} note-ever {7}; {8}: gone {9} in {10:N2} s; after: locked {11} veil {12} note {13}; appeared {14} s; pulled {15}" -f $kept, $keptFor, (Esc $hd), (Esc $note), ($def -band 0xFFFF), $L1, $V1, ($N1 -ge 0), $m, $gone, $tg, $L2, $V2, $N2, (F $S.tWin), $pulled)
         Dump $S "R3 run $n"
@@ -561,7 +570,7 @@ function Row-R4 {
             $pw = $S.pw; $kept = (PwVis $pw) -and $S.tEnd -ge 0
             $note = if ($kept) { PwTextAny $pw $PwId.Note } else { '' }
             $out = if ($kept) { PwTextAny $pw $PwId.Output } else { '' }
-            $pushed = (Rev $Work 'HEAD') -eq (Rev $Remote 'main')
+            $pushed = (Has-Remote)
             $ok = $kept -and $note -eq $TxtMessage -and $out -like '*fixture post-receive says hello*' -and (LockP $frame) -eq 1 -and $pushed
             Rec 'R4' 'push, post-receive hook prints' (V $ok) ("kept {0}; heading '{1}'; note '{2}'; output has the hook's line {3}; locked {4}; pushed {5}" -f $kept, (Esc (PwTextAny $pw $PwId.Heading)), (Esc $note), ($out -like '*fixture post-receive says hello*'), (LockP $frame), $pushed)
             Dump $S 'R4 push'
@@ -649,6 +658,23 @@ function Row-R7([string]$Label) {
         $S = Watch-Run $t0 @{ After = 5.0; Timeout = 12 }
         $f1 = [P461]::Focus($frame); $a1 = [P461]::Active($frame)
         $done = & $o.F
+        if ($Label -like 'option off*') {
+            # the option off: a run of 0.3 s or more keeps its window (FR-013) and the lock until Close;
+            # a quicker one leaves nothing but the status note (probe fix 10)
+            $pw = $S.pw
+            if ($pw -ne [IntPtr]::Zero -and (PwVis $pw)) {
+                $note = PwTextAny $pw $PwId.Note; $head = PwTextAny $pw $PwId.Heading; $lk = LockP $frame
+                Close-Pw $pw; Start-Sleep -Milliseconds 300; $lk2 = LockP $frame
+                $ok = $note -like '*turned off*' -and $head -notlike '*...' -and $lk -eq 1 -and $lk2 -eq 0 -and $S.tNote1 -lt 0 -and $done -and $f0 -eq $f1 -and $a0 -eq $a1
+                Rec 'R7' "$Label $($o.N)" (V $ok) ("ran 0.3 s or more: kept; heading '{0}'; note '{1}'; locked {2}; after Close locked {3}; status note ever {4}; result {5}" -f (Esc $head), (Esc $note), $lk, $lk2, ($S.tNote1 -ge 0), $done)
+            }
+            else {
+                $ok = $S.pw -eq [IntPtr]::Zero -and $S.tNote1 -ge 0 -and $done -and $f0 -eq $f1 -and $a0 -eq $a1
+                Rec 'R7' "$Label $($o.N)" (V $ok) ("quicker than 0.3 s: window {0}; status note {1}; result {2}" -f ($S.pw -ne [IntPtr]::Zero), ($S.tNote1 -ge 0), $done)
+            }
+            Dump $S "R7 $($o.N)"
+            continue
+        }
         $dur = if ($S.falls.Count) { $S.falls[0] } else { -1 }
         $span = if ($S.tLock1 -ge 0 -and $S.tLock0 -ge 0) { $S.tLock0 - $S.tLock1 } else { -1 }
         $winOk = if ($span -ge 0 -and $span -lt 0.25) { $S.pw -eq [IntPtr]::Zero -and $S.tVeil1 -lt 0 } elseif ($span -gt 0.45) { $S.pw -ne [IntPtr]::Zero -and $S.goneHow -eq 'destroyed' } else { $true }
@@ -657,6 +683,9 @@ function Row-R7([string]$Label) {
         Dump $S "R7 $($o.N)"
     }
     Repo-Cmd $frame 'CM_UNSTAGEALL'; Idle $frame
+    # with the option off this run keeps its window and the lock too: close it, or every later
+    # command of the tab is refused (probe fix 11)
+    Start-Sleep -Milliseconds 500; Close-Kept
     Remove-Item -LiteralPath "$Work\quick.txt" -Force; Refresh-Wait $frame
 }
 function Row-R8 {
@@ -722,7 +751,7 @@ function Row-R9 {
                 @{ Name = 'otherDown'; Ms = 5100; Do = { param($pw) $script:R9.Mo0 = DetailsMsg; Post-Key $hist 0x28; 'details ' + (Tail $script:R9.Mo0 40) + '; posted Down' } },
                 @{ Name = 'otherCheck'; Ms = 6000; Do = { param($pw) $script:R9.Mo1 = DetailsMsg; Post-Cmd $frame (Cid 'CM_PREVTAB'); "other tab details changed $($script:R9.Mo0 -ne $script:R9.Mo1) ('$(Tail $script:R9.Mo1 40)'); posted CM_PREVTAB" } },
                 @{ Name = 'back'; Ms = 6600; Do = { param($pw) $script:R9.TabBack = [Drv098f]::Txt($frame); $script:R9.LockBack = LockP $frame; $script:R9.VeilBack = VeilP $frame; $script:R9.PwBack = PwVis $pw; "tab '$(Esc $script:R9.TabBack)'; locked $($script:R9.LockBack); veil $($script:R9.VeilBack); window visible $($script:R9.PwBack)" } }) }
-        $pulled = (Rev $Work 'HEAD') -eq (Rev $Remote 'main')
+        $pulled = (Has-Remote)
         $r = $script:R9
         $okIn = $r.L -eq 1 -and $r.M0 -eq $r.M1 -and $r.F0 -eq $r.F1 -and $r.S0 -eq $r.S1 -and $r.Menus -eq 0
         $okCmd = $r.NewWins -eq 0
@@ -819,7 +848,7 @@ function Row-R12-Session-A {
         Other-Push "R12a run $n"; Refresh-Wait $frame; Slow 2500 30000
         $t0 = Start-Pull
         $S = Watch-Run $t0 @{ After = 0.2; Timeout = 30; StopAfterActions = $true; At = @(@{ Name = 'away'; Ms = 200; Do = { param($pw) Post-Cmd $frame (Cid 'CM_NEXTTAB'); Start-Sleep -Milliseconds 400; "tab '$(Esc ([Drv098f]::Txt($frame)))'; window visible $(PwVis $pw)" } }) }
-        [void](Wait-Until { (Rev $Work 'HEAD') -eq (Rev $Remote 'main') } 20); Start-Sleep -Milliseconds 1500
+        [void](Wait-Until { (Has-Remote) } 20); Start-Sleep -Milliseconds 1500
         $awayPw = PwHwnd $frame
         Post-Cmd $frame (Cid 'CM_PREVTAB'); Start-Sleep -Milliseconds 700
         $tab = [Drv098f]::Txt($frame); $pwb = PwHwnd $frame; $L = LockP $frame; $Vv = VeilP $frame
@@ -846,10 +875,11 @@ function Row-R12-Session-A {
     Back-To-Work; Clean-Up; Slow 0 10000000
 }
 function Row-R12-Session-B {
-    Other-Push 'R12c'; Refresh-Wait $frame; Slow 2500 30000
+    Other-Push 'R12c'; Close-Kept; Refresh-Wait $frame; Slow 2500 30000
     $t0 = Start-Pull
+    if (-not $t0) { Rec 'R12' 'c: option off, kept result of an inactive tab' 'FAIL' ('no Pull dialog (locked ' + (LockP $frame) + ')'); Slow 0 10000000; return }
     $S = Watch-Run $t0 @{ After = 0.2; Timeout = 30; StopAfterActions = $true; At = @(@{ Name = 'away'; Ms = 200; Do = { param($pw) Post-Cmd $frame (Cid 'CM_NEXTTAB'); Start-Sleep -Milliseconds 400; "tab '$(Esc ([Drv098f]::Txt($frame)))'; window visible $(PwVis $pw)" } }) }
-    [void](Wait-Until { (Rev $Work 'HEAD') -eq (Rev $Remote 'main') } 20); [void](Wait-Until { [P461]::GitKids($script:id) -eq 0 } 10); Start-Sleep -Milliseconds 1500
+    [void](Wait-Until { (Has-Remote) } 20); [void](Wait-Until { [P461]::GitKids($script:id) -eq 0 } 10); Start-Sleep -Milliseconds 1500
     $awayVis = PwVis $S.pw; $marked = TabsShot 'r12c_tabs_marked'
     Post-Cmd $frame (Cid 'CM_PREVTAB'); Start-Sleep -Milliseconds 800
     $pwb = PwHwnd $frame; $hd = PwTextAny $pwb $PwId.Heading; $note = PwTextAny $pwb $PwId.Note; $L = LockP $frame; $Vv = VeilP $frame
@@ -881,7 +911,7 @@ function Row-R11 {
     if (-not $t0) { Rec 'R11' 'operation during a background fetch' 'FAIL' 'no Pull dialog (refused?)'; return }
     $S = Watch-Run $t0 @{ After = 2.0; Timeout = 40 }
     $starts = @(Relay-Starts)
-    $pulled = (Rev $Work 'HEAD') -eq (Rev $Remote 'main')
+    $pulled = (Has-Remote)
     $waitSeen = @($S.phases | Where-Object { $_ -eq $TxtWaitBg }).Count -gt 0
     $busyBox = @($S.boxes | Where-Object { $_ -match 'Another operation is running' }).Count
     $ok = $pulled -and $busyBox -eq 0 -and $S.boxes.Count -eq 0 -and $starts.Count -gt $starts0 -and $S.goneHow -eq 'destroyed'
@@ -981,7 +1011,7 @@ try {
         [void]$AllPids.Add($script:id)
         Other-Push 'warmup'; Slow 0 10000000
         $t0 = Start-Pull; if ($t0) { Idle $frame; Start-Sleep -Milliseconds 1500; Clean-Up }
-        Log ("warm-up pulled: {0}" -f ((Rev $Work 'HEAD') -eq (Rev $Remote 'main')))
+        Log ("warm-up pulled: {0}" -f ((Has-Remote)))
         if (Want 'R7') { Row-R7 'option on:' }
         if ((Want 'R1') -or (Want 'R8')) { Row-R1 }
         if ((Want 'R2') -or (Want 'R8')) { Row-R2 }

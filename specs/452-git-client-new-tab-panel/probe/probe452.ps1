@@ -445,7 +445,11 @@ try {
     [void](Wait-Until { (P $frame 'StripKind') -eq 4 } 10)
     $sk1 = P $frame 'StripKind'
     $shot = Snap $frame 'empty_clone_failed'
-    Close-New $id $known
+    # 461: a failed run keeps its progress window; closing it acknowledges the result (and the 459
+    # rule then lets Esc close the lone page) - close only the other new windows here
+    $pwKeep = [IntPtr](P $frame 'ProgressHwnd')
+    foreach ($nw in (New-Wins $id $known)) { if ($nw -ne $pwKeep) { Post-Cmd $nw 2; Start-Sleep -Milliseconds 300; if ([Drv098f]::IsWindow($nw)) { [void][Drv098f]::PostMessageW($nw, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) } } }
+    Start-Sleep -Milliseconds 400
     # ESC-RESULT (459 review 1): Esc on the page that is the only tab keeps the window while the failed
     # clone's result is shown (451 S11) - the keystroke as the page's panel receives it
     [void][Drv098f]::PostMessageW((Welcome $frame), 0x0100, [IntPtr]0x1B, [IntPtr]1)

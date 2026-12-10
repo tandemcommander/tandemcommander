@@ -381,6 +381,8 @@ try {
     $w = Open-Form $id $frame 'CM_PULL'; if ($w -ne [IntPtr]::Zero) { Press $w 1 }
     $r = Wait-Pw $frame 8; $pw = $r[0]
     Start-Sleep -Milliseconds 300
+    # 461: the window appears after 0.3 s, the note only once the write step has lasted 1 s - wait for it
+    if ($pw -ne [IntPtr]::Zero) { [void](Wait-Until { (PwText $pw $PwId.Note) -like '*submodule.recurse*' } 4) }
     $phase4 = if ($pw -ne [IntPtr]::Zero) { PwText $pw $PwId.Phase } else { '' }
     $d4 = PwDesc $pw
     $cancelOff = $pw -ne [IntPtr]::Zero -and -not (PwEnabled $pw $PwId.BtnCancel)

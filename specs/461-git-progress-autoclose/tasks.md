@@ -50,7 +50,7 @@ every pure rule, a GUI probe on the hidden desktop, an independent refute-first 
 - [X] T018 [US5] `CGcFrame::RepoLocked`, `LockFilter(MSG*)` and the loop call in `src/plugins/gitclient/gcframe.cpp` / `gcframe.h` (research R4); `FocusNextPane` → tab strip while locked
 - [X] T019 [US5] The Git window's veil: rectangle in `Layout`, shown / hidden by `TickRuns` (`SalGitVeilWanted`), z-order top, theme change, probe seams `TcGit.Locked`, `TcGit.Veil` (`gcframe.cpp`, `gcprogress.cpp`)
 - [X] T020 [US5] `CmdEnabled` under the lock (`src/plugins/gitclient/gcchrome.cpp`) and the gate at the top of `OnCommand` (`src/plugins/gitclient/gccommands.cpp`); toolbar / menu refreshed when the lock ends (`FinishRun`, `AckRun`)
-- [X] T021 [US5] Diff windows: veil over the client area and input dropped while their tab's repository is locked; `GcDiffWindowsSetLocked(tabId, veil)`, `GcDiffWindowTabOf(HWND)` (`src/plugins/gitclient/gcdiffwnd.cpp` / `.h`)
+- [X] T021 [US5] Diff windows: veil over the client area and input dropped while their tab's repository is locked; `GcDiffWindowsLock(tabId, locked, veil)`, `GcDiffWindowLocked(HWND)` (`src/plugins/gitclient/gcdiffwnd.cpp` / `.h`)
 
 ## Phase 6: User Story 3 — the option (P2)
 
@@ -64,13 +64,13 @@ every pure rule, a GUI probe on the hidden desktop, an independent refute-first 
 ## Phase 8: Polish, tests, documentation
 
 - [X] T025 Build Debug x64; saltests 0 failed; `tools/check_encoding.py` TOTAL 0; clang-format the changed files
-- [ ] T026 GUI probe `specs/461-git-progress-autoclose/probe/probe461.ps1` (hidden desktop, registry backup / restore, neutralised tabs, slow transport): all rows of quickstart §2, several runs each; negative control on the base build
-- [ ] T027 Regression: the 451 probe rows that still apply; 449 I1–I4
-- [ ] T028 Independent refute-first review (agent) of the diff; fix its MUST findings; re-run probe and saltests
-- [ ] T029 Translations: `build_langs.cmd --export-templates --module gitclient`, `translate.merge` (DeepL), read back 8 languages, pins for removed ids dropped, `translate.slt --verify`; `build.cmd full`
+- [X] T026 GUI probe `specs/461-git-progress-autoclose/probe/probe461.ps1` (hidden desktop, registry backup / restore, neutralised tabs, slow transport): all rows of quickstart §2, several runs each; negative control on the base build
+- [X] T027 Regression: the 451 probe rows that still apply; 449 I1–I4
+- [X] T028 Independent refute-first review (agent) of the diff; fix its MUST findings; re-run probe and saltests
+- [X] T029 Translations: `build_langs.cmd --export-templates --module gitclient`, `translate.merge` (DeepL), read back 8 languages, pins for removed ids dropped, `translate.slt --verify`; `build.cmd full`
 - [X] T030 [P] Help page `help/src/hh/salamand/plugins_gitclient.htm`: the progress window, the lock, the option
-- [ ] T031 [P] `CHANGELOG.md` (Unreleased), `specs/FEATURE-HISTORY.md` entry 461, the 451 line of the manual-checks backlog item, `closing-report.md`
-- [ ] T032 Commit on the feature branch
+- [X] T031 [P] `CHANGELOG.md` (Unreleased), `specs/FEATURE-HISTORY.md` entry 461, the 451 line of the manual-checks backlog item, `closing-report.md`
+- [X] T032 Commit on the feature branch
 
 ## Dependencies
 

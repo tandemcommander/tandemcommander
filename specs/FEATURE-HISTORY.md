@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar) | 449, 451, 452, 455, 457, 458, 459, 460 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock) | 449, 451, 452, 455, 457, 458, 459, 460, 461 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -8167,3 +8167,45 @@ a few early ones are out of sequence).
     1 NOT DRIVEN; regression probe459 17 PASS / 2 NOT DRIVEN, probe452 36 PASS / 4 NOT DRIVEN
     (ESC-RESULT PASS); saltests 657,542 -> 657,571 (negative control: old defaults 5 FAIL);
     1 refute-first review (2 MUST, 2 SHOULD fixed).
+- 461-git-progress-autoclose: **every Git operation shows its progress window at once, a clean
+  success closes it at once, and the repository is locked while the operation runs** - the
+  maintainer's report "after a Pull the window sometimes closes by itself, sometimes stays" was
+  451's rule: a success closed only after 1.5 s of visibility with the pointer away and nothing
+  "interacted"; a run under 1.5 s showed no window (measured on the hidden desktop: the same clean
+  pull ended kept or closed by pointer and timing). Now (spec + 12 clarify answers of 2026-12-10):
+  the window appears 0.3 s after the start of any operation of the Git window (quicker ones show
+  only the status note "✓ <op> finished.", 4 s); a success is kept only when the operation printed
+  a message (`hasMessage`), asked a question (`Asked`: forms, boxes, sign-in, Git's own window, a
+  follow-up started by an answer) or the new option *Close the progress window when an operation
+  succeeds* (`AutoCloseProgress`, default on; replaces `ShowProgressWindow`, not migrated) is off
+  and it ran 0.3 s or more; a failure or cancel is always kept. *Run in Background* removed;
+  Cancel is the default while running; Esc / the close box act only after the end. While a run
+  holds the repository (running or a kept result) its views are veiled (layered child, alpha
+  150 / HC 170) and take no input, repository commands are refused (beep), its diff windows are
+  veiled too; other tabs and the rest of the program stay usable; a tab whose result waits shows
+  the Info icon. A background fetch is cancelled and the operation waits for it. Pure rules in
+  `salgitprogress.h` (`SalGitSuccessKept`, `SalGitWindowWanted`, `SalGitRunLocks`,
+  `SalGitVeilWanted`, `SalGitDoneNoteWanted`).
+  - **Traps:** a follow-up started by an answer (merge / rebase after the pull's question, Pull /
+    force push after a refused push, the stash-first checkout, the stash pop after Cancel) is
+    posted and runs after the asking run ended - it inherits `Asked` only through
+    `CGcFollowUp(tabId)` around the start (review MUST-2). Shift+F10 arrives as `WM_SYSKEYDOWN`
+    and a dialog's own loop skips the frame's filter: a locked diff window refuses
+    `WM_CONTEXTMENU` and `ApplySel` itself (MUST-1). `BeginOp` sets `BusyOp` before the old run is
+    replaced - the old ended run must not count, or the veil flashes (SHOULD-3). An auto-close
+    inside a modal loop of the thread hides the window and destroys it later (`PwDestroyLater`,
+    rule 143). `TcGit.Locked` follows the active tab - a probe that switches tabs reads another
+    repository.
+  - **Limits:** Commit + Push: the posted push closes a kept commit result (451 S13); cancelling the
+    background fetch can leave a `*.lock` (the waiting operation then fails with Git's message);
+    real pointer / keyboard checks and the look of veil and tab icon are a person's (manual-checks
+    item).
+  - Probe `probe461.ps1` (+ `slow_transport.py`, seams `TcGit.Locked` / `Veil` / `DoneNote`) all
+    rows PASS on the final build (R1-R14, 451 PUSH-FAIL; 11 probe fixes, none in the product);
+    saltests 657,571 -> 657,597; 1 refute-first review (2 MUST, 1 SHOULD, 2 more fixed). Regression
+    on the 461 build and a base build (control): 449 I1 / I3 / I4, 452, 459, 460 0 FAIL; 451's six
+    rows of the replaced behaviour fail by design; older probes adapted to the kept window and the
+    lock (I3 skips the progress window and closes a kept result before a command, 451 waits for the
+    running note, 452 keeps a failed clone's window). **Probes 449 I1-I4 / 451 do not clear
+    `OpenTabs`** - clear it first, or they drive the user's saved repositories (an LFS track landed
+    in one, reverted).
