@@ -44,6 +44,7 @@ The item has no `## Decisions` section; none.
 - Q: What is "animation effects off"? → A: the Windows setting *Animation effects* (`SPI_GETCLIENTAREAANIMATION` FALSE), read when a move starts, as the panel strip does; then every tab is placed at once, the dragged tab still follows the pointer (autonomous run: item)
 - Q: Does a keyboard move (Ctrl+Shift+PgUp / PgDn) or a tab opened / closed / restored during a glide animate? → A: no - only the drag animates (as the panel strip); a change of the tabs during a drag cancels the drag without a move (462) and ends any glide at once (autonomous run: conservative)
 - Q: Does a press during a glide wait for it? → A: no - a new press ends the glide at once and acts on the tabs at their places (the panel strip, 404) (autonomous run: item, model)
+- Q: Do the tab tooltips appear while a tab is dragged or tabs glide? → A: no - they are off from the start of a drag until it ends (the panel strip hides its tooltip at the drag's start); the strip's window text keeps naming the tabs in the order shown (462, a screen reader's name of the strip) (autonomous run: item, model)
 - Q: Is Esc only the window's Esc command (462) or also read during the drag? → A: both: the window's Esc command (462) and, like the panel strip, the Esc key read by the drag's timer, so Esc cancels also when another window of the program has the keyboard (autonomous run: item - "Esc read with GetAsyncKeyState")
 
 ## User Scenarios & Testing *(mandatory)*
@@ -152,6 +153,8 @@ tab's drawn position; read the order.
   glide); the dragged tab still follows the pointer.
 - **FR-009**: A change of the strip's items during a drag MUST cancel it without a move and
   without a glide (462 FR-014); a change during a glide MUST end the glide at once.
+- **FR-012**: The tooltips of the strip MUST NOT show during a drag; the strip's window text
+  MUST name the tabs in the order shown (462).
 - **FR-010**: Nothing else changes: the keyboard moves, the click, the close button, the middle
   click, the context menu, the tooltips when nothing moves, the look of a still strip, the
   saving of the order, no new UI strings.
