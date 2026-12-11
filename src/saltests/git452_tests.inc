@@ -221,64 +221,6 @@ static void TestGitRestorePlace462()
     CHECK(SalGitRestorePlace(sgplAppendQuiet, true, true, false, true) == sgplAppendQuiet);
 }
 
-static void TestGitDragSlot462()
-{
-    // four tabs of width 100 (x 0..400), the dragged one at slot 0
-    int w[4] = {100, 100, 100, 100};
-    CHECK(SalGitDragSlot(w, 4, 0, 3, 50) == 0);
-    CHECK(SalGitDragSlot(w, 4, 0, 3, 149) == 0 && SalGitDragSlot(w, 4, 0, 3, 151) == 1);
-    CHECK(SalGitDragSlot(w, 4, 0, 3, 260) == 2 && SalGitDragSlot(w, 4, 0, 3, 399) == 3);
-    CHECK(SalGitDragSlot(w, 4, 0, 3, 5000) == 3 && SalGitDragSlot(w, 4, 0, 2, 5000) == 2); // maxSlot: the page excluded
-    CHECK(SalGitDragSlot(w, 4, 3, 3, -50) == 0 && SalGitDragSlot(w, 4, 3, 3, 251) == 3 && SalGitDragSlot(w, 4, 3, 3, 249) == 2);
-    CHECK(SalGitDragSlot(nullptr, 0, 0, 0, 10) == 0 && SalGitDragSlot(w, 1, 0, 0, 999) == 0);
-    // unequal widths: a narrow tab dragged over a wide one does not flip back at a fixed pointer
-    int u[2] = {200, 90}; // shown: wide, narrow(dragged at slot 1)
-    int s = SalGitDragSlot(u, 2, 1, 1, 99);
-    CHECK(s == 0);
-    int u2[2] = {90, 200}; // after the move: narrow(dragged at 0), wide
-    CHECK(SalGitDragSlot(u2, 2, 0, 1, 99) == 0);
-    // property: random widths, the pointer swept right then left over the strip - at every
-    // pointer position the slot reached is a fixed point (asking again changes nothing)
-    unsigned seed = 462;
-    bool stable = true;
-    for (int round = 0; round < 300 && stable; round++)
-    {
-        int n = 2 + (int)((seed = seed * 1103515245u + 12345u) >> 16) % 7;
-        int ws[9];
-        int total = 0;
-        for (int i = 0; i < n; i++)
-        {
-            ws[i] = 60 + (int)((seed = seed * 1103515245u + 12345u) >> 16) % 200;
-            total += ws[i];
-        }
-        int maxSlot = n - 1 - (int)(((seed = seed * 1103515245u + 12345u) >> 16) % 2);
-        if (maxSlot < 0)
-            maxSlot = 0;
-        int slot = 0;
-        for (int pass = 0; pass < 2 && stable; pass++)
-            for (int k = 0; k <= total + 40 && stable; k += 3)
-            {
-                int x = pass == 0 ? k - 20 : total + 20 - k;
-                int ns = SalGitDragSlot(ws, n, slot, maxSlot, x);
-                if (ns < 0 || ns > maxSlot)
-                    stable = false;
-                // move the dragged width to its new slot in the shown order
-                int dw = ws[slot];
-                if (ns < slot)
-                    for (int j = slot; j > ns; j--)
-                        ws[j] = ws[j - 1];
-                else
-                    for (int j = slot; j < ns; j++)
-                        ws[j] = ws[j + 1];
-                ws[ns] = dw;
-                slot = ns;
-                if (SalGitDragSlot(ws, n, slot, maxSlot, x) != slot)
-                    stable = false;
-            }
-    }
-    CHECK(stable);
-}
-
 static void TestGitTabMove462()
 {
     CHECK(SalGitTabMoveTarget(1, 1, 3) == 2 && SalGitTabMoveTarget(1, -1, 3) == 0);
@@ -297,6 +239,6 @@ static void TestGitPage452()
     TestGitPageLast462();
     TestGitRestoreOrder462();
     TestGitRestorePlace462();
-    TestGitDragSlot462();
+    // (462's TestGitDragSlot462 replaced by TestGitDragSlot463 in git463_tests.inc: the rule changed)
     TestGitTabMove462();
 }

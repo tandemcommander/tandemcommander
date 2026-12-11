@@ -6,7 +6,7 @@
 #include "precomp.h"
 #include "gcwidgets.h"
 #include "gcdarkmenu.h"
-#include "../../common/salgitpage.h" // 462: SalGitDragSlot
+#include "../../common/salgitpage.h" // 462, 463: SalGitDragSlotAt, SalGitGlideOffset
 
 #include <uxtheme.h>
 
@@ -1791,21 +1791,117 @@ int CGcTabs::RepoItems() const
     return n > 0 && Tabs[n - 1].Page ? n - 1 : n;
 }
 
+// 463: the panel tab strip's values (src/tabwnd.cpp: TABSTRIP_ANIM_MS, the 16 ms timer)
+#define GC_TAB_GLIDE_MS 150
+#define GC_TABS_TIMER 463
+
+// 463: Windows "Animation effects" (the panel strip's AnimationsOn); the Debug build's probe seam
+// TC463_GIT_NOANIM forces "off" (specs/463-git-tab-drag-live/probe) - the probe never changes the
+// user's setting
+static bool GcTabAnimationsOn()
+{
+#ifdef _DEBUG
+    if (GetEnvironmentVariableW(L"TC463_GIT_NOANIM", NULL, 0) != 0)
+        return false;
+#endif
+    BOOL on = TRUE;
+    if (!SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &on, 0))
+        on = TRUE;
+    return on != FALSE;
+}
+
+int CGcTabs::GlideOf(int id) const
+{
+    for (const CGlide& g : Glides)
+        if (g.Id == id)
+            return g.Cur;
+    return 0;
+}
+
+RECT CGcTabs::DrawnRect(int i) const
+{
+    RECT r = Tabs[i].Rect;
+    int dx = (DragOn && i == DragFrom) ? DragLeft - r.left : GlideOf(Tabs[i].Id);
+    OffsetRect(&r, dx, 0);
+    return r;
+}
+
+void CGcTabs::StopGlides()
+{
+    Glides.clear();
+    GlideArmed = false;
+    if (TimerOn && !DragOn)
+    {
+        if (HWindow != NULL)
+            KillTimer(HWindow, GC_TABS_TIMER);
+        TimerOn = false;
+    }
+}
+
+bool CGcTabs::StepGlides()
+{
+    bool changed = false;
+    DWORD now = GetTickCount();
+    for (size_t k = 0; k < Glides.size();)
+    {
+        CGlide& g = Glides[k];
+        int cur = SalGitGlideOffset(g.From, (int)(now - g.Start), GC_TAB_GLIDE_MS);
+        if (cur != g.Cur)
+            changed = true;
+        g.Cur = cur;
+        if (cur == 0)
+            Glides.erase(Glides.begin() + k);
+        else
+            k++;
+    }
+    return changed;
+}
+
+void CGcTabs::EnsureTimer()
+{
+    if (!TimerOn && HWindow != NULL)
+        TimerOn = SetTimer(HWindow, GC_TABS_TIMER, 16, NULL) != 0;
+}
+
 void CGcTabs::Relayout()
 {
     if (HWindow == NULL)
         return;
     int n = (int)Tabs.size();
+    // 463: the same items as the last layout (by id)? Glides follow an item only among the same items
+    std::vector<int> idsNow, idsWas;
+    for (const CGcTabItem& t : Tabs)
+        idsNow.push_back(t.Id);
+    for (const auto& p : Placed)
+        idsWas.push_back(p.first);
+    std::sort(idsNow.begin(), idsNow.end());
+    std::sort(idsWas.begin(), idsWas.end());
+    bool sameItems = idsNow == idsWas;
     // 462: the items changed under a press or a drag (a tab restored, closed, replaced): the drag
-    // ends without a move - its slot was computed for other items
-    if ((Pressed || DragOn) && (n != DragCount || PressItem < 0 || PressItem >= n || Tabs[PressItem].Page ||
+    // ends without a move - its slot was computed for other items (463: and nothing glides)
+    if ((Pressed || DragOn) && (!sameItems || n != DragCount || PressItem < 0 || PressItem >= n || Tabs[PressItem].Page ||
                                 Tabs[PressItem].Title != DragTitle))
     {
+        bool tips = DragOn;
         Pressed = DragOn = false;
         SwallowUp = true; // (the button is still down: its release over the strip is not a click - review 462 #2)
         if (GetCapture() == HWindow)
             ReleaseCapture();
+        StopGlides();
+        if (tips && Tip != NULL)
+            SendMessageW(Tip, TTM_ACTIVATE, TRUE, 0);
     }
+    // 463: where every item is drawn before this layout - the glides start from there (only while a
+    // drag or a glide is on, or a drop / cancel armed it; any other layout places the items at once)
+    bool flip = sameItems && (DragOn || GlideArmed || !Glides.empty()) && GcTabAnimationsOn();
+    std::vector<std::pair<int, int>> was; // (Id, drawn left)
+    if (flip)
+        for (const auto& p : Placed)
+            was.push_back({p.first, ((DragOn || GlideArmed) && p.first == DragId) ? DragLeft : p.second + GlideOf(p.first)});
+    else
+        StopGlides();
+    bool armed = flip && GlideArmed; // (a drop / cancel: the dragged item glides from its drawn left even to its own place)
+    GlideArmed = false;
     RECT c;
     GetClientRect(HWindow, &c);
     HDC dc = GetDC(HWindow);
@@ -1834,6 +1930,49 @@ void CGcTabs::Relayout()
         t.CloseRect = {t.Rect.right - Dip(6) - cs, (c.bottom - cs) / 2, t.Rect.right - Dip(6), (c.bottom - cs) / 2 + cs};
         x += w;
     }
+    // 463: each item whose place changed glides from where it was drawn ("first, last, invert,
+    // play"); the dragged item follows the pointer instead
+    if (flip)
+    {
+        DWORD now = GetTickCount();
+        for (int i = 0; i < n; i++)
+        {
+            if (DragOn && i == DragFrom)
+                continue;
+            int id = Tabs[i].Id;
+            int oldLeft = Tabs[i].Rect.left;
+            for (const auto& p : Placed)
+                if (p.first == id)
+                    oldLeft = p.second;
+            if (oldLeft == Tabs[i].Rect.left && !(armed && id == DragId))
+                continue; // (its place did not change: a glide under way goes on)
+            int drawn = Tabs[i].Rect.left;
+            for (const auto& w : was)
+                if (w.first == id)
+                    drawn = w.second;
+            int off = drawn - Tabs[i].Rect.left;
+            auto g = std::find_if(Glides.begin(), Glides.end(), [id](const CGlide& e)
+                                  { return e.Id == id; });
+            if (off == 0)
+            {
+                if (g != Glides.end())
+                    Glides.erase(g);
+                continue;
+            }
+            if (g == Glides.end())
+            {
+                Glides.push_back({id, off, off, now});
+                continue;
+            }
+            g->From = g->Cur = off;
+            g->Start = now;
+        }
+        if (!Glides.empty())
+            EnsureTimer();
+    }
+    Placed.clear();
+    for (int i = 0; i < n; i++)
+        Placed.push_back({Tabs[i].Id, Tabs[i].Rect.left});
     // 462: the window text names the items in the order shown (what a screen reader gets of the
     // painted strip)
     std::wstring text;
@@ -1855,60 +1994,83 @@ void CGcTabs::Relayout()
     Invalidate();
 }
 
-void CGcTabs::Paint(HDC dc)
+// one item at 'r' (463: its drawn place); 'moving' - a drag or a glide is on (no separators, no
+// hover); 'dragged' - the dragged item, drawn last and opaque over the items under it
+void CGcTabs::PaintItem(HDC dc, int i, const RECT& r, bool moving, bool dragged)
 {
     const CGcPalette& p = GcPal();
     const CGcFonts& f = GcFonts(Dpi());
+    const CGcTabItem& t = Tabs[i];
+    bool active = i == Active;
+    int dx = r.left - t.Rect.left;
+    RECT closeRect = t.CloseRect;
+    OffsetRect(&closeRect, dx, 0);
+    if (dragged)
+    {
+        RECT all = {r.left, r.top, r.right, r.bottom - 1};
+        GcFill(dc, all, p.BgChrome); // (opaque: the items under it do not show through)
+    }
+    if (active)
+    {
+        RECT ar = {r.left, r.top, r.right, r.bottom};
+        GcFill(dc, ar, p.BgContent);
+        GcVLine(dc, r.left, r.top, r.bottom, p.Line);
+        GcVLine(dc, r.right - 1, r.top, r.bottom, p.Line);
+        RECT acc = {r.left, r.top, r.right, r.top + Dip(2)};
+        GcFill(dc, acc, p.HC() ? p.SelFocusBg : p.Chips[gchHead].Fill);
+    }
+    else
+    {
+        if ((dragged || (!moving && i == Hot)) && !p.HC()) // (462: the dragged tab)
+        {
+            RECT hr = {r.left, r.top, r.right, r.bottom - 1};
+            GcFill(dc, hr, p.TbHot);
+        }
+        if (!moving && i + 1 != Active)
+            GcVLine(dc, r.right - 1, r.top + Dip(6), r.bottom - Dip(6), p.Line);
+    }
+    int ix = r.left + Dip(8);
+    if (t.Failed) // 451 M5: a failure not seen yet
+        GcDrawIconTinted(dc, IDR_GCI_ERROR, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16), p.HC() ? p.Text : p.BannerIcon[gbkError]);
+    else if (t.Waits) // 461 FR-015: a kept result not seen yet
+        GcDrawIconTinted(dc, IDR_GCI_INFO, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16), p.HC() ? p.Text : p.BannerIcon[gbkInfo]);
+    else if (!t.Page) // 452: the "New Tab" page has no icon ("+" is the strip's new-tab button)
+        GcDrawIcon(dc, IDR_GCI_REPO, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16));
+    RECT tr = {ix + (t.Page ? 0 : Dip(20)), r.top, closeRect.left - Dip(4), r.bottom};
+    GcText(dc, t.Title, tr, active ? p.Text : p.Text2, active ? f.Bold : f.Normal);
+    if (active || (!moving && i == Hot))
+    {
+        if (!moving && i == HotClose && !p.HC())
+            GcRoundRect(dc, closeRect, Dip(3), p.TbPressed, p.Line, false);
+        int s = Dip(12);
+        GcDrawIcon(dc, IDR_GCI_CLOSE, (closeRect.left + closeRect.right - s) / 2, (closeRect.top + closeRect.bottom - s) / 2, s);
+    }
+    if (t.Busy)
+    {
+        RECT br = {r.left + Dip(4), r.bottom - Dip(3), r.right - Dip(4), r.bottom - Dip(1)};
+        GcFill(dc, br, p.Link);
+    }
+}
+
+void CGcTabs::Paint(HDC dc)
+{
+    const CGcPalette& p = GcPal();
     RECT c;
     GetClientRect(HWindow, &c);
     GcFill(dc, c, p.BgChrome);
     GcHLine(dc, 0, c.right, c.bottom - 1, p.Line);
-    for (int i = 0; i < (int)Tabs.size(); i++)
-    {
-        const CGcTabItem& t = Tabs[i];
-        RECT r = t.Rect;
-        bool active = i == Active;
-        if (active)
-        {
-            RECT ar = {r.left, r.top, r.right, r.bottom};
-            GcFill(dc, ar, p.BgContent);
-            GcVLine(dc, r.left, r.top, r.bottom, p.Line);
-            GcVLine(dc, r.right - 1, r.top, r.bottom, p.Line);
-            RECT acc = {r.left, r.top, r.right, r.top + Dip(2)};
-            GcFill(dc, acc, p.HC() ? p.SelFocusBg : p.Chips[gchHead].Fill);
-        }
-        else
-        {
-            if ((i == Hot || (DragOn && i == DragFrom)) && !p.HC()) // (462: the dragged tab)
-            {
-                RECT hr = {r.left, r.top, r.right, r.bottom - 1};
-                GcFill(dc, hr, p.TbHot);
-            }
-            if (i + 1 != Active)
-                GcVLine(dc, r.right - 1, r.top + Dip(6), r.bottom - Dip(6), p.Line);
-        }
-        int ix = r.left + Dip(8);
-        if (t.Failed) // 451 M5: a failure not seen yet
-            GcDrawIconTinted(dc, IDR_GCI_ERROR, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16), p.HC() ? p.Text : p.BannerIcon[gbkError]);
-        else if (t.Waits) // 461 FR-015: a kept result not seen yet
-            GcDrawIconTinted(dc, IDR_GCI_INFO, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16), p.HC() ? p.Text : p.BannerIcon[gbkInfo]);
-        else if (!t.Page) // 452: the "New Tab" page has no icon ("+" is the strip's new-tab button)
-            GcDrawIcon(dc, IDR_GCI_REPO, ix, (r.top + r.bottom - Dip(16)) / 2, Dip(16));
-        RECT tr = {ix + (t.Page ? 0 : Dip(20)), r.top, t.CloseRect.left - Dip(4), r.bottom};
-        GcText(dc, t.Title, tr, active ? p.Text : p.Text2, active ? f.Bold : f.Normal);
-        if (active || i == Hot)
-        {
-            if (i == HotClose && !p.HC())
-                GcRoundRect(dc, t.CloseRect, Dip(3), p.TbPressed, p.Line, false);
-            int s = Dip(12);
-            GcDrawIcon(dc, IDR_GCI_CLOSE, (t.CloseRect.left + t.CloseRect.right - s) / 2, (t.CloseRect.top + t.CloseRect.bottom - s) / 2, s);
-        }
-        if (t.Busy)
-        {
-            RECT br = {r.left + Dip(4), r.bottom - Dip(3), r.right - Dip(4), r.bottom - Dip(1)};
-            GcFill(dc, br, p.Link);
-        }
-    }
+    int n = (int)Tabs.size();
+    bool moving = DragOn || !Glides.empty();
+    int dragged = DragOn && DragFrom >= 0 && DragFrom < n ? DragFrom : -1;
+    // 463: the active item after the plain ones (its frame lines over theirs), the dragged one last
+    // (on top of everything - the panel strip's order)
+    for (int i = 0; i < n; i++)
+        if (i != Active && i != dragged)
+            PaintItem(dc, i, DrawnRect(i), moving, false);
+    if (Active >= 0 && Active < n && Active != dragged)
+        PaintItem(dc, Active, DrawnRect(Active), moving, false);
+    if (dragged >= 0)
+        PaintItem(dc, dragged, DrawnRect(dragged), moving, true);
     if (HotPlus && !PlusOff && !p.HC())
         GcRoundRect(dc, PlusRect, Dip(3), p.TbHot, p.Line, false);
     int s = Dip(16);
@@ -1921,38 +2083,48 @@ void CGcTabs::Notify(int code, int index)
     PostMessageW(GetParent(HWindow), WM_COMMAND, MAKEWPARAM(index, code), (LPARAM)HWindow);
 }
 
-// 462: the pointer at 'x' during a drag - the landing slot (SalGitDragSlot over the widths in the
-// order shown; the page and "+" are never passed)
+// 462: the pointer at 'x' during a drag; 463: the dragged item is drawn at the pointer minus the
+// grab offset, clamped to the run of repository tabs (never over the page or "+"), and the landing
+// slot follows its left (SalGitDragSlotAt: the panel strip's rule for items of different widths)
 void CGcTabs::DragUpdate(int x)
 {
     int n = (int)Tabs.size();
     if (!DragOn || DragFrom < 0 || DragFrom >= n || DragSlot < 0 || DragSlot >= n)
         return;
-    std::vector<int> order;
-    for (int i = 0; i < n; i++)
-        order.push_back(i);
-    order.erase(order.begin() + DragFrom);
-    order.insert(order.begin() + DragSlot, DragFrom);
     std::vector<int> widths;
-    for (int k = 0; k < n; k++)
-        widths.push_back(Tabs[order[k]].Rect.right - Tabs[order[k]].Rect.left);
-    int slot = SalGitDragSlot(widths.data(), n, DragSlot, RepoItems() - 1, x);
+    for (int i = 0; i < n; i++)
+        widths.push_back(Tabs[i].Rect.right - Tabs[i].Rect.left);
+    int maxSlot = RepoItems() - 1;
+    int left = x - GrabDx;
+    int hi = SalGitDragLeftMax(widths.data(), n, DragFrom, maxSlot);
+    if (left > hi)
+        left = hi;
+    if (left < 0)
+        left = 0;
+    DragLeft = left;
+    int slot = SalGitDragSlotAt(widths.data(), n, DragFrom, maxSlot, left);
     if (slot != DragSlot)
     {
         DragSlot = slot;
-        Relayout();
+        Relayout(); // (the others glide to their new places)
     }
+    else
+        Invalidate();
 }
 
 void CGcTabs::DragEnd(bool drop)
 {
     bool was = DragOn;
     int from = DragFrom, to = DragSlot;
+    if (was)
+        GlideArmed = true; // 463: the layouts of the drop / cancel glide from where the items are drawn
     Pressed = DragOn = false;
     if (GetCapture() == HWindow)
         ReleaseCapture();
     if (!was)
         return;
+    if (Tip != NULL)
+        SendMessageW(Tip, TTM_ACTIVATE, TRUE, 0);
     Relayout(); // (the items' own order until the frame moves the tab)
     // sent, not posted: the indices are of the items shown now - a restore queued before a posted
     // move would shift them and another tab would move (review 462 #3); the strip's state is
@@ -1993,18 +2165,47 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_DPICHANGED_AFTERPARENT:
         Relayout();
         break;
+    case WM_TIMER:
+    {
+        if (wParam != GC_TABS_TIMER)
+            break;
+        // 463: Esc is read here as well (the panel strip's way: the keyboard may be elsewhere)
+        if (DragOn && (GetAsyncKeyState(VK_ESCAPE) & 0x8000))
+            CancelDrag();
+        if (StepGlides())
+            Invalidate();
+        if (!DragOn && Glides.empty())
+        {
+            KillTimer(HWindow, GC_TABS_TIMER);
+            TimerOn = false;
+            Invalidate(); // (the separators come back)
+        }
+        return 0;
+    }
+    case WM_DESTROY:
+        if (TimerOn)
+            KillTimer(HWindow, GC_TABS_TIMER);
+        TimerOn = false;
+        Glides.clear();
+        break;
     case WM_LBUTTONDOWN:
     {
         // 462: a press on a repository tab (not its close box) may start a drag
         POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
         SwallowUp = false;
         Pressed = DragOn = false;
+        if (!Glides.empty())
+        {
+            StopGlides(); // 463: a new press ends a glide at once (the panel strip)
+            Invalidate();
+        }
         for (int i = 0; i < (int)Tabs.size(); i++)
             if (PtInRect(&Tabs[i].Rect, pt) && !PtInRect(&Tabs[i].CloseRect, pt) && !Tabs[i].Page)
             {
                 Pressed = true;
                 PressItem = i;
                 PressPt = pt;
+                GrabDx = pt.x - Tabs[i].Rect.left; // (463)
                 DragCount = (int)Tabs.size();
                 DragTitle = Tabs[i].Title;
                 SetCapture(HWindow);
@@ -2015,11 +2216,12 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_CAPTURECHANGED:
         if ((HWND)lParam != HWindow && (Pressed || DragOn))
         {
-            bool was = DragOn;
-            Pressed = DragOn = false; // (FR-014: the capture went elsewhere - no move)
-            SwallowUp = true;         // (nor a click if the release still comes here; the next press resets it)
-            if (was)
-                Relayout();
+            // (FR-014: the capture went elsewhere - no move; 463: the tabs glide back)
+            SwallowUp = true; // (nor a click if the release still comes here; the next press resets it)
+            if (DragOn)
+                DragEnd(false);
+            else
+                Pressed = false;
         }
         break;
     case WM_CANCELMODE:
@@ -2031,6 +2233,14 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         if (i < 0 || i >= (int)Tabs.size())
             return -1;
         return MAKELRESULT(Tabs[i].Rect.left, Tabs[i].Rect.right);
+    }
+    case GC_TABS_DRAWNRECT: // 463: the probe seam
+    {
+        int i = (int)wParam;
+        if (i < 0 || i >= (int)Tabs.size())
+            return -1;
+        RECT r = DrawnRect(i);
+        return MAKELRESULT(r.left, r.right);
     }
     case WM_MOUSEMOVE:
     {
@@ -2044,6 +2254,11 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         {
             DragOn = true;
             DragFrom = DragSlot = PressItem;
+            DragId = Tabs[PressItem].Id;          // (463)
+            DragLeft = Tabs[PressItem].Rect.left; // (463: from its place; the move below sets it)
+            if (Tip != NULL)
+                SendMessageW(Tip, TTM_ACTIVATE, FALSE, 0); // (463: no tooltips while tabs move)
+            EnsureTimer();                                 // (463: Esc, the glides)
             Invalidate();
         }
         if (DragOn)
@@ -2117,6 +2332,8 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_MBUTTONUP:
     {
         POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        if (Pressed || DragOn)
+            return 0; // 463: never close a tab under a left-button gesture (its indices would move - the panel strip)
         for (int i = 0; i < (int)Tabs.size(); i++)
             if (PtInRect(&Tabs[i].Rect, pt))
             {
@@ -2128,6 +2345,8 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_RBUTTONUP:
     {
         POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        if (Pressed || DragOn)
+            return 0; // 463: (as the panel strip: the right button never acts under a drag)
         for (int i = 0; i < (int)Tabs.size(); i++)
             if (PtInRect(&Tabs[i].Rect, pt))
             {

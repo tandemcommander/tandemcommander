@@ -1874,6 +1874,7 @@ void CGcFrame::UpdateTabs()
         CGcTabItem it;
         it.Title = t->Title();
         it.Tip = t->Paths.TopLevel;
+        it.Id = t->Id; // 463: the strip's glides follow the tab, not its index
         it.Busy = t->BusyOp != 0 || t->HistoryLoading;
         // 451 M5: a failure not seen yet marks its tab
         if (t->Run && t->Run->State == sgrsFailed && !t->Run->Acknowledged && t.get() != Repo())
@@ -1899,6 +1900,7 @@ void CGcFrame::UpdateTabs()
         it.Title = GcStr(IDS_L_TAB_NEW);
         it.Tip = Page.Folder.empty() ? it.Title : it.Title + L"\n" + Page.Folder;
         it.Page = true;
+        it.Id = -1; // (463)
         TabStrip.Tabs.insert(TabStrip.Tabs.begin() + pageStrip, it);
     }
     int activeStrip = PageActive() ? pageStrip : SalGitTabToStrip(Active, tabs, Page.Exists, PagePos());

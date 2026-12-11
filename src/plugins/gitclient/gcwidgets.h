@@ -276,6 +276,7 @@ struct CGcTabItem
     bool Failed = false; // 451: an operation of the tab failed and was not seen yet (the Error icon)
     bool Waits = false;  // 461: a kept result (a success, a cancel) of the tab waits to be seen (the Info icon)
     bool Page = false;   // 452: the "New Tab" page (no icon), not a repository
+    int Id = 0;          // 463: the repository tab's id (stable across rebuilds), -1 = the page
     RECT Rect = {0, 0, 0, 0}, CloseRect = {0, 0, 0, 0};
 };
 
@@ -288,6 +289,9 @@ struct CGcTabItem
 #define WM_GC_TABMOVE (WM_APP + 4498)
 // 462: the probe seam - MAKELRESULT(left, right) of strip item wParam in client pixels, -1 none
 #define GC_TABS_ITEMRECT (WM_USER + 1)
+// 463: the probe seam - MAKELRESULT(left, right) where strip item wParam is drawn now (dragged,
+// gliding), -1 none
+#define GC_TABS_DRAWNRECT (WM_USER + 2)
 
 class CGcTabs : public CGcWnd
 {
@@ -316,9 +320,30 @@ private:
     std::wstring DragTitle;
     POINT PressPt = {0, 0};
     std::wstring ShownText; // the window text: the items' titles (a screen reader's name of the strip)
-    int RepoItems() const;  // the repository tabs (the page is the last item, 462)
+    // 463 (specs/463-git-tab-drag-live/contracts/tab-drag.md): the live drag of the panel tab strip
+    // - the dragged item is drawn at DragLeft (the pointer minus GrabDx, clamped to the run of
+    // repository tabs); every other item at its layout left plus a glide offset easing to 0 (keyed
+    // by the item's Id: the frame rebuilds the items); Relayout starts the glides from where the
+    // items are drawn while a drag or a glide is on or a drop / cancel armed it (GlideArmed)
+    struct CGlide
+    {
+        int Id;
+        int From, Cur;
+        DWORD Start;
+    };
+    std::vector<CGlide> Glides;
+    std::vector<std::pair<int, int>> Placed; // (Id, layout left) of the last Relayout
+    int GrabDx = 0, DragLeft = 0, DragId = 0;
+    bool GlideArmed = false, TimerOn = false;
+    int RepoItems() const; // the repository tabs (the page is the last item, 462)
     void DragUpdate(int x);
     void DragEnd(bool drop);
+    RECT DrawnRect(int i) const;
+    int GlideOf(int id) const;
+    void StopGlides();
+    bool StepGlides(); // advances the glides; true when an offset changed
+    void EnsureTimer();
+    void PaintItem(HDC dc, int i, const RECT& r, bool moving, bool dragged);
     void Paint(HDC dc);
     void Notify(int code, int index);
 };

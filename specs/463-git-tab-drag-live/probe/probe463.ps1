@@ -422,7 +422,7 @@ try {
     Release $frame ($x0 + $w1 + 2)
     $s = Samples $frame 1 100
     $slotLeft = (Item-Rect $frame 1).Left
-    Row 'ANIM-OFF-DROP' 'animation effects off: the dropped tab is in its slot at once, still following the pointer before' (V ($script:DrawnSeam -and $f0 -eq $r0.Left + $w1 + 2 - ($x0 - $r0.Left) -and $s[0] -eq $slotLeft)) ("alpha drawn {0} before the release; after it {1} (slot {2})" -f $f0, (Fmt $s), $slotLeft)
+    Row 'ANIM-OFF-DROP' 'animation effects off: the dropped tab is in its slot at once, still following the pointer before' (V ($script:DrawnSeam -and $f0 -eq $r0.Left + $w1 + 2 -and $s[0] -eq $slotLeft)) ("alpha drawn {0} before the release (want {1}: the pointer minus the grab offset); after it {2} (slot {3})" -f $f0, ($r0.Left + $w1 + 2), (Fmt $s), $slotLeft)
     Pump $frame; Idle $frame 5
     [void](End-Run $id $frame 'run2')
     $env:TC463_GIT_NOANIM = $null

@@ -189,12 +189,33 @@ inline CSalGitPlace SalGitRestorePlace(CSalGitPlace pl, bool restore, bool waiti
     return pl == sgplReplacePage || pl == sgplAppendActivate ? sgplAppendQuiet : pl;
 }
 
-// the landing slot of a dragged item: 'widths' are the items' widths in the order shown (the
-// dragged item at 'slot'), laid out from x = 0; 'x' is the pointer; slots 0..maxSlot. The item
-// moves left while the pointer is left of the middle of its left neighbour, right while it is
-// right of the middle of its right neighbour - once moved, the passed neighbour's middle lies on
-// the other side of the pointer, so the slot cannot flip back and forth at a fixed pointer
-inline int SalGitDragSlot(const int* widths, int count, int slot, int maxSlot, int x)
+// 463 (specs/463-git-tab-drag-live/contracts/tab-drag.md): the live drag of the main window's
+// panel tab strip (src/tabwnd.cpp, features 404 / 413) for items of different widths.
+
+// L(j) of a drag: the left the dragged item has at slot j = the sum of the widths of the first j
+// other items (the items' own order without the dragged one, item 'from'); laid out from x = 0
+inline int SalGitDragSlotLeft(const int* widths, int count, int from, int j)
+{
+    int left = 0;
+    for (int k = 0, seen = 0; k < count && seen < j; k++)
+        if (k != from)
+        {
+            left += widths[k];
+            seen++;
+        }
+    return left;
+}
+
+// the landing slot of a dragged item whose drawn left is 'left': 'widths' are the items' widths
+// in their own order (the dragged item at 'from'), slots 0..maxSlot. The panel strip's rule
+// (SalTabDragSlot) for unequal widths: moving right (left >= L(from)) the largest slot j with
+// L(j) <= left - a neighbour gives way once the dragged item's right edge reaches the
+// neighbour's right edge; moving left the smallest j with left <= L(j) - once its left edge
+// reaches the neighbour's left edge. Equal widths: exactly SalTabDragSlot; with the left clamped
+// to 0 .. L(maxSlot) both ends are reachable (413); a pure function of 'left', so the slot never
+// flips back and forth at a still pointer. (Replaces 462's SalGitDragSlot: the pointer past the
+// neighbour's middle needed about a neighbour and a half.)
+inline int SalGitDragSlotAt(const int* widths, int count, int from, int maxSlot, int left)
 {
     if (widths == nullptr || count <= 0)
         return 0;
@@ -202,35 +223,59 @@ inline int SalGitDragSlot(const int* widths, int count, int slot, int maxSlot, i
         maxSlot = count - 1;
     if (maxSlot < 0)
         maxSlot = 0;
-    if (slot < 0)
-        slot = 0;
-    if (slot > count - 1)
-        slot = count - 1;
-    // the other items in the order shown, without the dragged one: other(j) for j = 0..count-2
-    auto other = [&](int j)
-    { return widths[j < slot ? j : j + 1]; };
-    const int dragged = widths[slot];
-    int s = slot < maxSlot ? slot : maxSlot;
-    int left = 0; // the dragged item's left edge at position s
-    for (int j = 0; j < s; j++)
-        left += other(j);
-    // left: past the middle of the left neighbour other(s - 1)
-    bool moved = false;
-    while (s > 0 && x < left - other(s - 1) + other(s - 1) / 2)
+    if (from < 0)
+        from = 0;
+    if (from > count - 1)
+        from = count - 1;
+    if (left >= SalGitDragSlotLeft(widths, count, from, from))
     {
-        left -= other(s - 1);
-        s--;
-        moved = true;
-    }
-    if (moved)
+        int s = 0;
+        for (int j = 1; j <= maxSlot; j++)
+            if (SalGitDragSlotLeft(widths, count, from, j) <= left)
+                s = j;
         return s;
-    // right: past the middle of the right neighbour other(s)
-    while (s < maxSlot && x > left + dragged + other(s) / 2)
-    {
-        left += other(s);
-        s++;
     }
-    return s;
+    for (int j = 0; j <= maxSlot; j++)
+        if (left <= SalGitDragSlotLeft(widths, count, from, j))
+            return j;
+    return maxSlot;
+}
+
+// the largest drawn left of the dragged item: its right edge at the end of slots 0..maxSlot
+// (never over the "New Tab" page or "+")
+inline int SalGitDragLeftMax(const int* widths, int count, int from, int maxSlot)
+{
+    if (widths == nullptr || count <= 0)
+        return 0;
+    if (maxSlot > count - 1)
+        maxSlot = count - 1;
+    if (from < 0)
+        from = 0;
+    if (from > count - 1)
+        from = count - 1;
+    return maxSlot <= 0 ? 0 : SalGitDragSlotLeft(widths, count, from, maxSlot);
+}
+
+// the drag's ease-out progress (1 - (1 - t)^3) in 0..1000 after 'elapsedMs' of 'durationMs' -
+// the panel strip's SalTabEaseOut (src/common/saltabs.cpp; the plug-in cannot link it), checked
+// equal by saltests
+inline int SalGitEaseOut(int elapsedMs, int durationMs)
+{
+    if (durationMs <= 0 || elapsedMs >= durationMs)
+        return 1000;
+    if (elapsedMs <= 0)
+        return 0;
+    double t = (double)elapsedMs / durationMs;
+    double u = 1.0 - t;
+    int p = (int)((1.0 - u * u * u) * 1000.0 + 0.5);
+    return p > 1000 ? 1000 : p;
+}
+
+// a gliding item's offset from its place: 'from' at 0 ms, eased to 0 at 'durationMs'
+inline int SalGitGlideOffset(int from, int elapsedMs, int durationMs)
+{
+    int p = SalGitEaseOut(elapsedMs, durationMs);
+    return p >= 1000 ? 0 : from - (int)(((long long)from * p) / 1000);
 }
 
 // Ctrl+Shift+PgUp / PgDn: the index a tab moves to (one place), -1 = it cannot move
