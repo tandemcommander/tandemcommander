@@ -32349,6 +32349,7 @@ static void TestFolderPickShortcut453()
 #include "git449_tests.inc" // feature 449: the Git Client's pure rules
 #include "git451_tests.inc" // feature 451: the Git Client's progress window
 #include "git452_tests.inc" // feature 452: the Git Client's New Tab page
+#include "git463_tests.inc" // feature 463: the Git Client's live tab drag
 #include "git455_tests.inc" // feature 455: the Git Client audit
 #include "git457_tests.inc" // feature 457: Git Client sign-in and credentials
 #include "git458_tests.inc" // feature 458: Git Client sign-in security audit
@@ -32611,6 +32612,7 @@ int main(int argc, char** argv)
     TestGitClient449();
     TestGitProgress451();
     TestGitPage452();
+    TestGitTabDrag463();
     TestGit455();
     TestGit457();
     TestGit458();
