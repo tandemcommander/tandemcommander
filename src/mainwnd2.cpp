@@ -4566,21 +4566,30 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
         {
             CheckMenuItem(h, CM_ALWAYSONTOP, MF_BYCOMMAND | (Configuration.AlwaysOnTop ? MF_CHECKED : MF_UNCHECKED));
 
-            char buff[200];
-            MENUITEMINFO mii;
-            mii.cbSize = sizeof(MENUITEMINFO);
-            mii.fMask = MIIM_TYPE;
-            mii.dwTypeData = buff;
-            mii.cch = 199;
-
-            GetMenuItemInfo(h, SC_MINIMIZE, FALSE, &mii);
-            wsprintf(buff + strlen(buff), "\t%s+%s", LoadStr(IDS_SHIFT), LoadStr(IDS_ESCAPE));
-            SetMenuItemInfo(h, SC_MINIMIZE, FALSE, &mii);
-
-            mii.cch = 199;
-            GetMenuItemInfo(h, SC_MAXIMIZE, FALSE, &mii);
-            wsprintf(buff + strlen(buff), "\t%s+%s+%s", LoadStr(IDS_CTRL), LoadStr(IDS_SHIFT), LoadStr(IDS_F11));
-            SetMenuItemInfo(h, SC_MAXIMIZE, FALSE, &mii);
+            // feature 464: the system menu's labels are read and written WIDE - under the UTF-8 code
+            // page the A read returned as many bytes as the label has characters (an accented label
+            // lost its end before the key was appended)
+            for (int k = 0; k < 2; k++)
+            {
+                UINT cmd = k == 0 ? SC_MINIMIZE : SC_MAXIMIZE;
+                WCHAR buff[300];
+                MENUITEMINFOW mii;
+                ZeroMemory(&mii, sizeof(mii));
+                mii.cbSize = sizeof(mii);
+                mii.fMask = MIIM_TYPE;
+                mii.dwTypeData = buff;
+                mii.cch = 200;
+                if (!GetMenuItemInfoW(h, cmd, FALSE, &mii) || (mii.fType & (MFT_BITMAP | MFT_OWNERDRAW | MFT_SEPARATOR)) != 0)
+                    continue;
+                buff[min((int)mii.cch, 199)] = 0;
+                size_t used = wcslen(buff);
+                if (k == 0)
+                    _snwprintf_s(buff + used, _countof(buff) - used, _TRUNCATE, L"\t%s+%s", LoadStrW(IDS_SHIFT), LoadStrW(IDS_ESCAPE));
+                else
+                    _snwprintf_s(buff + used, _countof(buff) - used, _TRUNCATE, L"\t%s+%s+%s", LoadStrW(IDS_CTRL), LoadStrW(IDS_SHIFT), LoadStrW(IDS_F11));
+                mii.dwTypeData = buff;
+                SetMenuItemInfoW(h, cmd, FALSE, &mii);
+            }
         }
 
         SplashScreenCloseIfExist();

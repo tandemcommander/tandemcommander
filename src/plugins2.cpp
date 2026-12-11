@@ -1596,12 +1596,12 @@ void CPlugins::Load(HWND parent, HKEY regKey)
     {
         if (!AddPlugin("ZIP", "zip\\zip.spl",
                        TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, "1.32",
-                       "Copyright © 2000-2026 Open Salamander Authors, © 2026 " VERSINFO_HOLDER_TANDEM,
+                       "Copyright \xC2\xA9 2000-2026 Open Salamander Authors, \xC2\xA9 2026 " VERSINFO_HOLDER_TANDEM, // UTF-8 (feature 464)
                        "ZIP archives support for Tandem Commander.",
                        "ZIP", "zip;pk3;jar", NULL, FALSE, NULL, NULL) ||
             !AddPlugin("TAR", "tar\\tar.spl",
                        TRUE, FALSE, FALSE, TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, "3.3",
-                       "Copyright © 1999-2026 Open Salamander Authors, © 2026 " VERSINFO_HOLDER_TANDEM,
+                       "Copyright \xC2\xA9 1999-2026 Open Salamander Authors, \xC2\xA9 2026 " VERSINFO_HOLDER_TANDEM, // UTF-8 (feature 464)
                        "Unix archives readonly support for Tandem Commander.",
                        "TAR", "tar;tgz;taz;tbz;gz;bz;bz2;z;rpm;cpio", NULL, FALSE, NULL, NULL))
         {
@@ -3087,11 +3087,9 @@ BOOL CPlugins::ReadPluginsVer(HWND parent, BOOL importFromOldConfig)
                 int index;
                 if (!Plugins.FindDLL(pluginName, index))
                 {
-                    // feature 069 (F-P2-04): these plugin-loading messages stay
-                    // code page: CWaitWindow draws its text with DrawText A. The
-                    // plug-in path is UTF-8 since feature 170 (loaded wide) and
-                    // ASCII in practice (the shipped plug-ins).
-                    _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStr(IDS_AUTOINSTALLPLUGINS), pluginName);
+                    // feature 464: UTF-8 text (CWaitWindow draws UTF-8 first) - the label and the
+                    // plug-in path (UTF-8 since feature 170) are one encoding
+                    _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStrU8(IDS_AUTOINSTALLPLUGINS), pluginName);
                     analysing.SetText(textProgress);
 
                     Plugins.AddPlugin(parent, pluginName); // whatever we add will already be loaded (loading verifies it is a plugin)
@@ -3107,7 +3105,7 @@ BOOL CPlugins::ReadPluginsVer(HWND parent, BOOL importFromOldConfig)
         {
             if (!Data[i]->GetLoaded())
             {
-                _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStr(IDS_AUTOINSTALLPLUGINS), Data[i]->DLLName);
+                _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStrU8(IDS_AUTOINSTALLPLUGINS), Data[i]->DLLName); // UTF-8 + UTF-8 name (feature 464)
                 analysing.SetText(textProgress);
 
                 Data[i]->InitDLL(parent, TRUE, FALSE); // suppress the excessive repeated blinking of the cursor
@@ -3423,7 +3421,7 @@ void CPlugins::RemoveNoLongerExistingPlugins(BOOL canDelPluginRegKey, BOOL loadA
         {
             if (!Data[i]->GetLoaded())
             {
-                _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStr(IDS_AUTOINSTALLPLUGINS), Data[i]->DLLName);
+                _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStrU8(IDS_AUTOINSTALLPLUGINS), Data[i]->DLLName); // UTF-8 + UTF-8 name (feature 464)
                 analysing.SetText(textProgress);
 
                 if (!Data[i]->InitDLL(parent, TRUE, FALSE)) // suppress the excessive repeated blinking of the cursor
@@ -3511,7 +3509,7 @@ void CPlugins::AutoInstallStdPluginsDir(HWND parent)
             int index;
             if (!Plugins.FindDLL(pluginName, index))
             {
-                _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStr(IDS_AUTOINSTALLPLUGINS), pluginName);
+                _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStrU8(IDS_AUTOINSTALLPLUGINS), pluginName); // UTF-8 + UTF-8 name (feature 464)
                 analysing.SetText(textProgress);
 
                 if (Plugins.AddPlugin(parent, pluginName)) // whatever we add, will already be loaded (loading verifies it is a plugin)
@@ -3535,7 +3533,7 @@ void CPlugins::AutoInstallStdPluginsDir(HWND parent)
     {
         if (!Data[i]->GetLoaded())
         {
-            _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStr(IDS_AUTOINSTALLPLUGINS), Data[i]->DLLName);
+            _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStrU8(IDS_AUTOINSTALLPLUGINS), Data[i]->DLLName); // UTF-8 + UTF-8 name (feature 464)
             analysing.SetText(textProgress);
 
             Data[i]->InitDLL(parent, TRUE, FALSE); // suppress the excessive repeated blinking of the cursor

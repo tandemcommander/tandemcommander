@@ -108,6 +108,43 @@ WCHAR* SalU8ToWDisplayAlloc(const char* src, int srcLen = -1);
 
 //*****************************************************************************
 //
+// SalAcpToWDisplay (feature 464)
+//
+// Text in the process ANSI code page (LoadStr, the A menu and window
+// functions, code-page plug-in text) -> UTF-16, for DISPLAY ONLY: the program
+// draws and measures its own text with the wide GDI functions, because GDI's
+// code-page functions decode with a code page of their own (the font's charset
+// under a per-process UTF-8 manifest, 1252 in a process started before the
+// system-wide UTF-8 setting was switched without a restart - measured).
+//
+// - ANSI code page other than 65001: exactly MultiByteToWideChar(CP_ACP).
+// - ANSI code page 65001: valid UTF-8 decodes as UTF-8; each run of bytes that
+//   is not valid UTF-8 cannot have come from the code page, it is legacy text
+//   (the copyright sign 0xA9 compiled on the build machine, configuration written before
+//   the user switched to UTF-8, ...) and decodes with the system locale's
+//   legacy ANSI code page (SalLegacyAnsiCodePage) instead of U+FFFD.
+//
+// Same counting as MultiByteToWideChar: srcLen == -1 converts the terminating
+// NUL too; the return value is the number of units written (or needed when
+// buf == NULL / bufSize == 0), 0 when src is NULL or buf is too small.
+// NEVER store the result as a name or path (contract:
+// specs/464-shell-menu-utf8-labels/contracts/display-decoding.md).
+//
+int SalAcpToWDisplayCp(const char* src, int srcLen, UINT acp, UINT legacyCp, WCHAR* buf, int bufSize);
+int SalAcpToWDisplay(const char* src, int srcLen, WCHAR* buf, int bufSize);
+// always terminated; *outLen (optional) = units without the terminator; free()
+WCHAR* SalAcpToWDisplayAlloc(const char* src, int srcLen = -1, int* outLen = NULL);
+// strict UTF-8 first (names, paths, mixed menu labels), else SalAcpToWDisplay; free()
+WCHAR* SalTextToWDisplayAlloc(const char* src, int srcLen = -1, int* outLen = NULL);
+// the same into a buffer, counted as SalU8ToW: the terminator is always written and counted
+// (also for srcLen >= 0); 0 when src is NULL, srcLen is 0 or buf is too small. Display only
+int SalTextToWDisplay(const char* src, int srcLen, WCHAR* buf, int bufSize);
+// LOCALE_IDEFAULTANSICODEPAGE of the system locale when it is an installed
+// code page other than 65001, else 1252 (read once)
+UINT SalLegacyAnsiCodePage();
+
+//*****************************************************************************
+//
 // Locale text as UTF-8 (feature 041)
 //
 // The application's narrow strings are UTF-8. These wrappers close the last

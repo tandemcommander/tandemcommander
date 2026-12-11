@@ -8,6 +8,7 @@
 #include "DiskMapPlugin.h"
 
 #include "../DiskMap/GUI.MainWindow.h"
+#include "../../../common/salloadstr.h" // feature 464: reload a string cut at the buffer end
 
 //for plugin registration... not translatable?
 #define PLUGIN_NAME_EN "DiskMap" //non-translated plugin name, used before loading the language module + for debug purposes
@@ -256,7 +257,7 @@ RELOAD:
     char* ret;
     if (size != 0 /* || error == NO_ERROR*/) // error is NO_ERROR even when the string does not exist - unusable
     {
-        if ((5000 - (act - buffer) == size + 1) && (act > buffer))
+        if (SalLoadStrMayBeCut(5000 - (int)(act - buffer), size, act > buffer)) // feature 464
         {
             // if the string was exactly at the end of the buffer, it could
             // have been truncated; if we can move the window

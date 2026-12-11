@@ -434,7 +434,7 @@ void CFilesBox::PaintAllItems(HRGN hUpdateRgn, DWORD drawFlags)
         int oldTextColor = SetTextColor(HPrivateDC, newColor);
         HFONT hOldFont = (HFONT)SelectObject(HPrivateDC, Font);
         // if it flickers we can measure the text and use ExtTextOut
-        DrawText(HPrivateDC, textBuf, -1,
+        SalDrawTextAcp(HPrivateDC, textBuf, -1,
                  &textR, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         SelectObject(HPrivateDC, hOldFont);
         SetTextColor(HPrivateDC, oldTextColor);
@@ -1994,7 +1994,19 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
             dc = HANDLES(GetDC(HWindow));
             hOldFont = (HFONT)SelectObject(dc, Font);
 
-            GetTextExtentPoint32(dc, s, len, &sz);
+            // feature 464: the UTF-8 name is measured on its UTF-16 form, as the panel draws it (the
+            // code-page call measured its bytes as code-page characters: too wide for non-ASCII names)
+            {
+                int wLen = 0;
+                WCHAR* w = len > 0 ? SalTextToWDisplayAlloc(s, len, &wLen) : NULL;
+                if (w != NULL)
+                {
+                    GetTextExtentPoint32W(dc, w, wLen, &sz);
+                    free(w);
+                }
+                else
+                    SalGetTextExtentPoint32Acp(dc, s, len, &sz); // empty text, or low memory
+            }
             width += 2 + sz.cx + 3;
 
             if (ViewMode == vmDetailed && width > (int)Parent->Columns[0].Width)

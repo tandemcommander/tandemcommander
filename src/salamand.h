@@ -493,6 +493,11 @@ public:
     // the message box does not exceed the screen boundaries
     BOOL TruncateText(HWND hWindow, BOOL forMessageBox = FALSE);
 
+protected:
+    BOOL TruncAuxToU8(); // feature 464: a code-page Text becomes UTF-8 before it is cut
+
+public:
+
     // returns the truncated version of the text (if truncation was needed)
     const char* Get();
 

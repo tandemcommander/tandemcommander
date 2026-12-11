@@ -4077,7 +4077,7 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                 free(buffW);
             }
             else // not valid UTF-8 (transitional): keep the legacy path
-                DrawText(di->hDC, buff, (int)strlen(buff), &di->rcItem, DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_PATH_ELLIPSIS);
+                SalDrawTextAcp(di->hDC, buff, (int)strlen(buff), &di->rcItem, DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_PATH_ELLIPSIS);
             SetTextColor(di->hDC, prevColor);
             SetBkMode(di->hDC, prevBkMode);
             return TRUE;
@@ -4321,23 +4321,13 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                         // PathCompactPath() requires a copy in a local buffer but doesn't clip text
                         // paths are UTF-8: render via the W API (feature 004); MAX_PATH headroom
                         // covers in-place edits done by PathCompactPathW()
-                        WCHAR* pathW = NULL;
-                        int pathWLen = SalU8ToW(item2->Path, -1, NULL, 0);
-                        if (pathWLen > 0)
-                            pathW = (WCHAR*)malloc((pathWLen + MAX_PATH) * sizeof(WCHAR));
-                        if (pathW != NULL && SalU8ToW(item2->Path, -1, pathW, pathWLen + MAX_PATH) > 0)
+                        // feature 464: a path that is not UTF-8 (transitional) decoded for display
+                        WCHAR* pathW = SalTextToWDisplayAllocRoom(item2->Path, MAX_PATH);
+                        if (pathW != NULL)
                         {
                             PathCompactPathW(CacheBitmap->HMemDC, pathW, r2.right - r2.left);
                             DrawTextW(CacheBitmap->HMemDC, pathW, -1, &r2,
                                       DT_VCENTER | DT_LEFT | DT_NOPREFIX | DT_SINGLELINE);
-                        }
-                        else // not valid UTF-8 (transitional): keep the legacy path
-                        {
-                            char buff[2 * MAX_PATH];
-                            strncpy_s(buff, _countof(buff), item2->Path, _TRUNCATE);
-                            PathCompactPath(CacheBitmap->HMemDC, buff, r2.right - r2.left);
-                            DrawText(CacheBitmap->HMemDC, buff, -1, &r2,
-                                     DT_VCENTER | DT_LEFT | DT_NOPREFIX | DT_SINGLELINE);
                         }
                         if (pathW != NULL)
                             free(pathW);

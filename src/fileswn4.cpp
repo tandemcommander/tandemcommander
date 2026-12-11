@@ -10,6 +10,7 @@
 #include "fileswnd.h"
 #include "filesbox.h"
 #include "shiconov.h"
+#include "common/salu8extents.h"
 
 //****************************************************************************
 //
@@ -730,7 +731,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                 AlterFileName(TransferBuffer, f->Name, -1, Configuration.FileNameFormat, 0, isDir);
                 fileNameFormated = TRUE;
                 // the name is UTF-8: convert the drawn part for wide GDI calls
-                wNameLen = SalU8ToW(TransferBuffer, nameLen, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
+                wNameLen = SalTextToWDisplay(TransferBuffer, nameLen, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
             }
 
             CColumn* column = &Columns[0];
@@ -927,7 +928,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                     // column text is UTF-8 (file names, plugin data): convert for wide GDI calls
                     int wColLen = -1; // -1 = byte-wise A-call fallback (invalid UTF-8)
                     if (TransferLen > 0)
-                        wColLen = SalU8ToW(TransferBuffer, TransferLen, wbuf, _countof(wbuf)) - 1;
+                        wColLen = SalTextToWDisplay(TransferBuffer, TransferLen, wbuf, _countof(wbuf)) - 1;
 
                     if (TransferLen == 0)
                         ExtTextOutW(hDC, r.left, y, ETO_OPAQUE, &adjR, L"", 0, NULL); // just clearing
@@ -1116,13 +1117,38 @@ static int SnapToU8Boundary(const char* text, int index)
     return index;
 }
 
+// GetTextExtentExPoint over the bytes of a UTF-8 text, measured on its UTF-16 form: every byte of a
+// character gets the extent at the end of that character (feature 464 - the code-page call measured
+// UTF-8 bytes as code-page characters, and with a code page of GDI's own under the UTF-8 setting).
+// *textLen is lowered to what 'byteDx' (DrawItemAlpDx-sized) can hold, at a character boundary.
+// Text that is not UTF-8 keeps the code-page call (names and tile lines are UTF-8).
+static BOOL GetTextExtentExPointU8(HDC hDC, const char* text, int* textLen, int maxExtent,
+                                   int* fit, int* byteDx, SIZE* sz)
+{
+    const int cap = _countof(DrawItemAlpDx);
+    if (*textLen > cap)
+        *textLen = SnapToU8Boundary(text, cap);
+    int len = *textLen;
+    WCHAR wbuf[_countof(DrawItemAlpDx) + 1];
+    int unitDx[_countof(DrawItemAlpDx)];
+    int wLen = len > 0 ? SalU8ToW(text, len, wbuf, _countof(wbuf)) - 1 : -1;
+    if (wLen >= 0 && GetTextExtentExPointW(hDC, wbuf, wLen, 0, NULL, unitDx, sz) &&
+        SalU8UnitExtentsToBytes(text, len, unitDx, wLen, byteDx))
+    {
+        if (fit != NULL)
+            *fit = SalByteExtentsFit(byteDx, len, maxExtent);
+        return TRUE;
+    }
+    return GetTextExtentExPoint(hDC, text, len, maxExtent, fit, byteDx, sz);
+}
+
 void SplitText(HDC hDC, const char* text, int textLen, int* maxWidth,
                char* out1, int* out1Len, int* out1Width,
                char* out2, int* out2Len, int* out2Width)
 {
     SIZE sz;
-    // measure the width of every character
-    GetTextExtentExPoint(hDC, text, textLen, 0, NULL, DrawItemAlpDx, &sz);
+    // measure the width of every character (byte-indexed, feature 464)
+    GetTextExtentExPointU8(hDC, text, &textLen, 0, NULL, DrawItemAlpDx, &sz);
 
     if (sz.cx > *maxWidth)
     {
@@ -1646,7 +1672,7 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
 
         // display the centered first line; also clear background of the second line
         // DRAWFLAG_MASK: hack, under XP some stuff is added in font of the text in the mask while drawing short texts; not an issue if text is not drawn
-        wlen = SalU8ToW(out1, out1Len, wbuf, _countof(wbuf)) - 1; // -1 = empty or invalid UTF-8
+        wlen = SalTextToWDisplay(out1, out1Len, wbuf, _countof(wbuf)) - 1; // -1 = empty or invalid UTF-8
         if (wlen >= 0)
             ExtTextOutW(hDC, rect.left + (itemWidth - out1Width) / 2, y,
                         ETO_OPAQUE, &r, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : wlen, NULL);
@@ -1659,7 +1685,7 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
         {
             y += FontCharHeight;
             // DRAWFLAG_MASK: hack, under XP some stuff is added in font of the text in the mask while drawing short texts; not an issue if text is not drawn
-            wlen = SalU8ToW(out2, out2Len, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
+            wlen = SalTextToWDisplay(out2, out2Len, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
             if (wlen >= 0)
                 ExtTextOutW(hDC, rect.left + (itemWidth - out2Width) / 2, y,
                             0, NULL, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : wlen, NULL);
@@ -1699,8 +1725,8 @@ void TruncateSringToFitWidth(HDC hDC, char* buffer, int* bufferLen, int maxTextW
 
     SIZE fnSZ;
     int fitChars;
-    GetTextExtentExPoint(hDC, buffer, *bufferLen, maxTextWidth,
-                         &fitChars, DrawItemAlpDx, &fnSZ);
+    int measuredLen = *bufferLen; // byte-indexed widths of the UTF-16 form (feature 464)
+    GetTextExtentExPointU8(hDC, buffer, &measuredLen, maxTextWidth, &fitChars, DrawItemAlpDx, &fnSZ);
     if (fitChars < *bufferLen)
     {
         if (*widthNeeded < maxTextWidth)
@@ -1769,7 +1795,7 @@ void GetTileTexts(CFileData* f, int isDir,
     if (!plSizeValid && ((validFileData & VALID_DATA_SIZE) == 0 || isDir && !f->SizeValid))
         *out1 = 0;
     else
-        PrintDiskSize(out1, plSizeValid ? plSize : f->Size, 0);
+        PrintDiskSize(out1, plSizeValid ? plSize : f->Size, 0, TRUE); // UTF-8, as the date line (feature 464)
     *out1Len = (int)strlen(out1);
     // the string may be longer than available space and may need to be shortened with "..."
     TruncateSringToFitWidth(hDC, out1, out1Len, maxTextWidth, widthNeeded);
@@ -1842,7 +1868,7 @@ void GetTileTexts(CFileData* f, int isDir,
                 out2LenA = sprintf(out2, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
         }
         else
-            out2LenA = sprintf(out2, LoadStr(IDS_INVALID_DATEORTIME));
+            out2LenA = sprintf(out2, "%s", LoadStrU8(IDS_INVALID_DATEORTIME)); // UTF-8 like the date (feature 464)
         if (validTime || invalidTime)
         {
             out2[out2LenA] = ' ';
@@ -1858,7 +1884,7 @@ void GetTileTexts(CFileData* f, int isDir,
                 out2LenB = sprintf(out2 + out2LenA, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
         }
         else
-            out2LenB = sprintf(out2 + out2LenA, LoadStr(IDS_INVALID_DATEORTIME));
+            out2LenB = sprintf(out2 + out2LenA, "%s", LoadStrU8(IDS_INVALID_DATEORTIME)); // UTF-8 (feature 464)
     }
     *out2Len = out2LenA + out2LenB;
     // the string may be longer than available space and may need to be shortened with "..."
@@ -2064,7 +2090,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
                 r.bottom--;
         }
         // DRAWFLAG_MASK: hack, under XP some stuff is added in font of the text in the mask while drawing short texts; not an issue if text is not drawn
-        wlen = SalU8ToW(out0, out0Len, wbuf, _countof(wbuf)) - 1; // -1 = empty or invalid UTF-8
+        wlen = SalTextToWDisplay(out0, out0Len, wbuf, _countof(wbuf)) - 1; // -1 = empty or invalid UTF-8
         if (wlen >= 0)
             ExtTextOutW(hDC, textX, textY, ETO_OPAQUE, &r, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : wlen, NULL);
         else // empty line (up-dir) or UTF-8 sequence cut by truncation: byte-wise fallback
@@ -2083,7 +2109,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
                     r.bottom--;
             }
             // DRAWFLAG_MASK: hack, under XP some stuff is added in font of the text in the mask while drawing short texts; not an issue if text is not drawn
-            wlen = SalU8ToW(out1, out1Len, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
+            wlen = SalTextToWDisplay(out1, out1Len, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
             if (wlen >= 0)
                 ExtTextOutW(hDC, textX, textY, ETO_OPAQUE, &r, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : wlen, NULL);
             else // UTF-8 sequence cut by truncation: byte-wise fallback
@@ -2098,7 +2124,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
                 r.bottom--;
             textY += FontCharHeight;
             // DRAWFLAG_MASK: hack, under XP some stuff is added in font of the text in the mask while drawing short texts; not an issue if text is not drawn
-            wlen = SalU8ToW(out2, out2Len, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
+            wlen = SalTextToWDisplay(out2, out2Len, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
             if (wlen >= 0)
                 ExtTextOutW(hDC, textX, textY, ETO_OPAQUE, &r, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : wlen, NULL);
             else // UTF-8 sequence cut by truncation: byte-wise fallback

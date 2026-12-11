@@ -103,7 +103,9 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         GetDlgItemText(HWindow, IDC_ABOUT_TITLE, buff, 1000);
         wsprintf(buff2, buff, VERSINFO_VERSION);
         SetDlgItemText(HWindow, IDC_ABOUT_TITLE, buff2);
-        SetDlgItemText(HWindow, IDC_ABOUT_COPYRIGHT, VERSINFO_COPYRIGHT);
+        // feature 464: a wide literal - the narrow copyright sign is the build machine's code-page byte
+        // (U+FFFD under the UTF-8 code page)
+        SetDlgItemTextW(HWindow, IDC_ABOUT_COPYRIGHT, L"" VERSINFO_COPYRIGHT);
 
         // plugin name and version will be bold
         SalamanderGUI->AttachStaticText(HWindow, IDC_ABOUT_TITLE, STF_BOLD);

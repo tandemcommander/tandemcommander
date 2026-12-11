@@ -228,7 +228,10 @@ static void TestConversions()
     // lossless ACP conversion: ASCII passes, emoji cannot
     char acp[16];
     CHECK(SalWToACPLossless(L"abc", -1, acp, sizeof(acp)) && strcmp(acp, "abc") == 0);
-    CHECK(!SalWToACPLossless(L"\xD83D\xDCC1", -1, acp, sizeof(acp)));
+    if (GetACP() != CP_UTF8) // feature 464: under the UTF-8 code page the emoji IS lossless
+        CHECK(!SalWToACPLossless(L"\xD83D\xDCC1", -1, acp, sizeof(acp)));
+    else
+        CHECK(SalWToACPLossless(L"\xD83D\xDCC1", -1, acp, sizeof(acp)) && strcmp(acp, "\xF0\x9F\x93\x81") == 0);
 }
 
 static void TestNormalization()
@@ -1026,7 +1029,8 @@ static void TestComposedMessageEncoding()
     CHECK(SalU8ToW(u8Name, -1, wide, _countof(wide)) != 0);
     char lossy[512];
     BOOL usedDefault = FALSE;
-    int n = WideCharToMultiByte(CP_ACP, 0, wide, -1, lossy, _countof(lossy), "?", &usedDefault);
+    // (the UTF-8 code page holds every name - a copy of saltests with the UTF-8 manifest, feature 464)
+    int n = GetACP() == CP_UTF8 ? 0 : WideCharToMultiByte(CP_ACP, 0, wide, -1, lossy, _countof(lossy), "?", &usedDefault);
     if (n > 0)
     {
         CHECK(usedDefault);                 // the codepage could not hold it
@@ -1685,7 +1689,8 @@ static void TestEncodingFixes069()
     const char* u8 = "\xC5\xBElu\xC5\xA5ou\xC4\x8Dk\xC3\xBD.txt"; // zlutoucky.txt with carons
     if (SalU8ToOEM(u8, oem, sizeof(oem)) != 0) // only on a code page that has them
     {
-        CHECK(strcmp(oem, u8) != 0);
+        if (GetOEMCP() != CP_UTF8) // the UTF-8 manifest makes the OEM code page UTF-8 too (feature 464)
+            CHECK(strcmp(oem, u8) != 0);
         CHECK(SalOEMToU8(oem, back, sizeof(back)) != 0);
         CHECK(strcmp(back, u8) == 0); // exact round trip
     }
@@ -4205,7 +4210,16 @@ static void TestLeftovers101()
     {
         static const char legacy[] = "dir\xE8\xF8"; // two bytes that are not UTF-8
         WCHAR expect[16];
-        CHECK(MultiByteToWideChar(CP_ACP, 0, legacy, -1, expect, _countof(expect)) > 0);
+        // feature 464: the display decoding - CP_ACP, except under the UTF-8 code page, where the
+        // bytes are legacy text of the system locale's ANSI code page (not U+FFFD)
+        CHECK(SalAcpToWDisplay(legacy, -1, expect, _countof(expect)) > 0);
+        if (GetACP() != CP_UTF8)
+        {
+            WCHAR acpForm[16];
+            CHECK(MultiByteToWideChar(CP_ACP, 0, legacy, -1, acpForm, _countof(acpForm)) > 0 && wcscmp(acpForm, expect) == 0);
+        }
+        else
+            CHECK(wcschr(expect, 0xFFFD) == NULL);
         CHECK(SalU8ToWTruncate(legacy, buf, _countof(buf)) == (int)wcslen(expect) + 1 && wcscmp(buf, expect) == 0);
     }
 
@@ -21102,7 +21116,13 @@ static void TestFtpServerPath385()
     for (const Row& r : rows)
     {
         BOOL got = SalFtpServerPathIsPrefix(r.Kind, r.Prefix, r.Path, r.MustBeSame);
-        CHECK(got == r.Expected);
+        // feature 464: under the UTF-8 code page text that is not UTF-8 has no code page to fold its
+        // case by (CharLowerA leaves such bytes as they are) - the rule may only answer "no" there
+        // where the legacy fold says "yes", never the reverse
+        if (GetACP() == CP_UTF8 && (SalU8ToW(r.Prefix, -1, NULL, 0) == 0 || SalU8ToW(r.Path, -1, NULL, 0) == 0))
+            CHECK(!got || r.Expected);
+        else
+            CHECK(got == r.Expected);
         if (got != r.Expected)
             printf("  385 row: kind %d same %d expected %d\n", (int)r.Kind, r.MustBeSame, r.Expected);
         BOOL old = OldPrefix385(r.Kind, r.Prefix, r.Path, r.MustBeSame);
@@ -32354,6 +32374,7 @@ static void TestFolderPickShortcut453()
 #include "git457_tests.inc" // feature 457: Git Client sign-in and credentials
 #include "git458_tests.inc" // feature 458: Git Client sign-in security audit
 #include "git460_tests.inc" // feature 460: the Git Client sidebar remembers its folds
+#include "str464_tests.inc" // feature 464: menu labels and the program's text under UTF-8
 
 int main(int argc, char** argv)
 {
@@ -32613,6 +32634,7 @@ int main(int argc, char** argv)
     TestGitProgress451();
     TestGitPage452();
     TestGitTabDrag463();
+    TestStr464();
     TestGit455();
     TestGit457();
     TestGit458();

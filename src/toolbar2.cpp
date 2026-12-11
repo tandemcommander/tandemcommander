@@ -307,7 +307,7 @@ BOOL CToolBar::Refresh()
                 }
                 else
                 {
-                    DrawText(CacheBitmap->HMemDC, item->Text, item->TextLen,
+                    SalDrawTextAcp(CacheBitmap->HMemDC, item->Text, item->TextLen,
                              &r, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | noPrefix | DT_CALCRECT);
                 }
                 textWidth = r.right;
@@ -661,7 +661,7 @@ void CToolBar::DrawItem(HDC hDC, int index)
                     }
                     else
                     {
-                        DrawText(CacheBitmap->HMemDC, item->Text, item->TextLen,
+                        SalDrawTextAcp(CacheBitmap->HMemDC, item->Text, item->TextLen,
                                  &textR2, noPrefix | DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                     }
                     SetTextColor(CacheBitmap->HMemDC, ThemeSysColor(COLOR_BTNSHADOW));
@@ -677,7 +677,7 @@ void CToolBar::DrawItem(HDC hDC, int index)
             }
             else
             {
-                DrawText(CacheBitmap->HMemDC, item->Text, item->TextLen, &r,
+                SalDrawTextAcp(CacheBitmap->HMemDC, item->Text, item->TextLen, &r,
                          noPrefix | DT_NOCLIP | DT_LEFT | DT_VCENTER | DT_SINGLELINE);
             }
             if (hOldFont != NULL)

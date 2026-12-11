@@ -368,14 +368,16 @@ char* SalLegacyToU8Alloc(const char* src, int maxBytes)
     else
     { // transitional tolerance: a not-yet-migrated producer passed ANSI bytes
         // (the same heuristic the registry facade applies on write, see
-        // SalRegSetValueExW8)
-        int wlen = MultiByteToWideChar(CP_ACP, 0, src, -1, NULL, 0);
+        // SalRegSetValueExW8); feature 464: under the UTF-8 code page such bytes
+        // are legacy code-page text, never U+FFFD (SalAcpToWDisplay)
+        int wlen = SalAcpToWDisplay(src, -1, NULL, 0);
         if (wlen <= 0)
             return NULL;
         WCHAR* w = (WCHAR*)malloc(wlen * sizeof(WCHAR));
         if (w == NULL)
             return NULL;
-        MultiByteToWideChar(CP_ACP, 0, src, -1, w, wlen);
+        if (SalAcpToWDisplay(src, -1, w, wlen) == 0)
+            w[0] = 0;
         u8 = SalWToU8Alloc(w, -1);
         free(w);
         if (u8 == NULL)
@@ -727,11 +729,11 @@ int SalU8ToWTruncate(const char* src, WCHAR* buf, int bufSize)
     }
     else // legacy code-page text (the transitional tolerance of SalLegacyToU8Alloc)
     {
-        units = MultiByteToWideChar(CP_ACP, 0, src, -1, NULL, 0);
+        units = SalAcpToWDisplay(src, -1, NULL, 0); // feature 464: legacy bytes under UTF-8
         if (units <= 0)
             return 0;
         full = (WCHAR*)malloc(units * sizeof(WCHAR));
-        if (full != NULL && MultiByteToWideChar(CP_ACP, 0, src, -1, full, units) == 0)
+        if (full != NULL && SalAcpToWDisplay(src, -1, full, units) == 0)
             full[0] = 0;
     }
     if (full == NULL)
@@ -986,6 +988,217 @@ WCHAR* SalU8ToWDisplayAlloc(const char* src, int srcLen)
         return NULL;
     }
     return buf;
+}
+
+//*****************************************************************************
+//
+// SalAcpToWDisplay (feature 464), see salunicode.h
+//
+
+// length of the valid UTF-8 sequence at p (RFC 3629: no overlong form, no
+// surrogate, nothing above U+10FFFF), 0 when the byte does not start one
+static int SalU8ValidSeqLen(const unsigned char* p, int remaining)
+{
+    unsigned char b = p[0];
+    if (b < 0x80)
+        return 1;
+    int len;
+    unsigned char lo = 0x80, hi = 0xBF; // range of the second byte
+    if (b >= 0xC2 && b <= 0xDF)
+        len = 2;
+    else if (b >= 0xE0 && b <= 0xEF)
+    {
+        len = 3;
+        if (b == 0xE0)
+            lo = 0xA0; // overlong
+        else if (b == 0xED)
+            hi = 0x9F; // surrogates
+    }
+    else if (b >= 0xF0 && b <= 0xF4)
+    {
+        len = 4;
+        if (b == 0xF0)
+            lo = 0x90; // overlong
+        else if (b == 0xF4)
+            hi = 0x8F; // above U+10FFFF
+    }
+    else
+        return 0;
+    if (remaining < len || p[1] < lo || p[1] > hi)
+        return 0;
+    for (int i = 2; i < len; i++)
+        if ((p[i] & 0xC0) != 0x80)
+            return 0;
+    return len;
+}
+
+// converts one run with 'cp' into buf at *pos (or counts it when buf == NULL);
+// a code page that cannot convert it gives U+FFFD per byte; FALSE = no room
+static BOOL SalAcpDisplayEmit(UINT cp, const char* p, int n, WCHAR* buf, int bufSize, int* pos)
+{
+    if (n <= 0)
+        return TRUE;
+    int got;
+    if (buf == NULL)
+        got = MultiByteToWideChar(cp, 0, p, n, NULL, 0);
+    else
+    {
+        if (*pos >= bufSize)
+            return FALSE;
+        got = MultiByteToWideChar(cp, 0, p, n, buf + *pos, bufSize - *pos);
+        if (got == 0 && GetLastError() == ERROR_INSUFFICIENT_BUFFER)
+            return FALSE;
+    }
+    if (got <= 0) // the code page cannot decode it (not installed, ...)
+    {
+        if (buf != NULL)
+        {
+            if (bufSize - *pos < n)
+                return FALSE;
+            for (int i = 0; i < n; i++)
+                buf[*pos + i] = 0xFFFD;
+        }
+        got = n;
+    }
+    *pos += got;
+    return TRUE;
+}
+
+int SalAcpToWDisplayCp(const char* src, int srcLen, UINT acp, UINT legacyCp, WCHAR* buf, int bufSize)
+{
+    if (src == NULL || (buf != NULL && bufSize <= 0))
+    {
+        if (buf != NULL && bufSize > 0)
+            buf[0] = 0;
+        return 0;
+    }
+    if (bufSize <= 0)
+        buf = NULL;
+    if (acp != CP_UTF8)
+        return MultiByteToWideChar(acp, 0, src, srcLen, buf, buf == NULL ? 0 : bufSize);
+
+    int len = srcLen < 0 ? (int)strlen(src) + 1 : srcLen; // -1: the terminator too
+    const unsigned char* s = (const unsigned char*)src;
+    int pos = 0;
+    int i = 0;
+    while (i < len)
+    {
+        int start = i;
+        int seq = SalU8ValidSeqLen(s + i, len - i);
+        if (seq > 0) // a run of valid UTF-8
+        {
+            while (i < len && (seq = SalU8ValidSeqLen(s + i, len - i)) > 0)
+                i += seq;
+            if (!SalAcpDisplayEmit(CP_UTF8, src + start, i - start, buf, bufSize, &pos))
+                return 0;
+        }
+        else // a run of bytes that are not UTF-8: legacy code-page text
+        {
+            while (i < len && SalU8ValidSeqLen(s + i, len - i) == 0)
+            {
+                // a DBCS lead byte keeps its trail byte (which may be ASCII-range)
+                if (legacyCp != 0 && i + 1 < len && IsDBCSLeadByteEx(legacyCp, s[i]))
+                    i += 2;
+                else
+                    i++;
+            }
+            if (!SalAcpDisplayEmit(legacyCp, src + start, i - start, buf, bufSize, &pos))
+                return 0;
+        }
+    }
+    return pos;
+}
+
+UINT SalLegacyAnsiCodePage()
+{
+    static UINT cached = 0;
+    if (cached == 0)
+    {
+        DWORD cp = 0;
+        if (GetLocaleInfoW(LOCALE_SYSTEM_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE | LOCALE_RETURN_NUMBER,
+                           (LPWSTR)&cp, sizeof(cp) / sizeof(WCHAR)) == 0 ||
+            cp == 0 || cp == CP_UTF8 || !IsValidCodePage(cp))
+        {
+            cp = 1252;
+        }
+        cached = cp;
+    }
+    return cached;
+}
+
+int SalAcpToWDisplay(const char* src, int srcLen, WCHAR* buf, int bufSize)
+{
+    UINT acp = GetACP();
+    return SalAcpToWDisplayCp(src, srcLen, acp, acp == CP_UTF8 ? SalLegacyAnsiCodePage() : 0, buf, bufSize);
+}
+
+WCHAR* SalAcpToWDisplayAlloc(const char* src, int srcLen, int* outLen)
+{
+    if (outLen != NULL)
+        *outLen = 0;
+    if (src == NULL)
+        return NULL;
+    if (srcLen < 0)
+        srcLen = (int)strlen(src);
+    int need = srcLen == 0 ? 0 : SalAcpToWDisplay(src, srcLen, NULL, 0);
+    WCHAR* buf = (WCHAR*)malloc((need + 1) * sizeof(WCHAR));
+    if (buf == NULL)
+        return NULL;
+    int got = need == 0 ? 0 : SalAcpToWDisplay(src, srcLen, buf, need);
+    if (got < 0 || got > need)
+        got = 0;
+    buf[got] = 0;
+    if (outLen != NULL)
+        *outLen = got;
+    return buf;
+}
+
+WCHAR* SalTextToWDisplayAlloc(const char* src, int srcLen, int* outLen)
+{
+    if (outLen != NULL)
+        *outLen = 0;
+    if (src == NULL)
+        return NULL;
+    if (srcLen < 0)
+        srcLen = (int)strlen(src);
+    if (srcLen > 0)
+    {
+        WCHAR* w = SalU8ToWAlloc(src, srcLen); // strict: NULL when not UTF-8 / WTF-8
+        if (w != NULL)
+        {
+            if (outLen != NULL)
+                *outLen = (int)wcslen(w);
+            return w;
+        }
+    }
+    return SalAcpToWDisplayAlloc(src, srcLen, outLen);
+}
+
+int SalTextToWDisplay(const char* src, int srcLen, WCHAR* buf, int bufSize)
+{
+    int res = SalU8ToW(src, srcLen, buf, bufSize); // strict UTF-8 / WTF-8 first
+    if (res != 0 || src == NULL || srcLen == 0)
+        return res;
+    // not UTF-8 (or 'buf' too small - then the display form does not fit either: it is never
+    // shorter than the UTF-8 decoding of the same bytes)
+    int need = SalAcpToWDisplay(src, srcLen, NULL, 0); // srcLen == -1: counts the terminator
+    if (need <= 0)
+        return 0;
+    int total = srcLen < 0 ? need : need + 1;
+    if (buf == NULL || bufSize == 0)
+        return total;
+    if (total > bufSize)
+    {
+        buf[0] = 0;
+        return 0;
+    }
+    if (SalAcpToWDisplay(src, srcLen, buf, need) != need)
+    {
+        buf[0] = 0;
+        return 0;
+    }
+    buf[total - 1] = 0;
+    return total;
 }
 
 //*****************************************************************************

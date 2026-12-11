@@ -1835,7 +1835,7 @@ CFilesWindow::CreateDragImage(int cursorX, int cursorY, int& dxHotspot, int& dyH
     if (buffW != NULL)
         GetTextExtentPoint32W(hDC, buffW, buffWLen, &sz);
     else
-        GetTextExtentPoint32(hDC, buff, buffLen, &sz);
+        SalGetTextExtentPoint32Acp(hDC, buff, buffLen, &sz);
     width = iconWidth + sz.cx;
     if (GetViewMode() == vmDetailed && trimWidth)
         width = Columns[0].Width; // if the column is shortened, we do not want other columns to bleed into the dragged image
@@ -1885,7 +1885,7 @@ CFilesWindow::CreateDragImage(int cursorX, int cursorY, int& dxHotspot, int& dyH
         if (buffW != NULL)
             DrawTextW(hDC, buffW, buffWLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
         else
-            DrawText(hDC, buff, buffLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
+            SalDrawTextAcp(hDC, buff, buffLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
         SetTextColor(hDC, oldTextColor);
         SelectObject(hDC, hOldFont);
         hOldFont = (HFONT)SelectObject(hMaskDC, Font);
@@ -1894,7 +1894,7 @@ CFilesWindow::CreateDragImage(int cursorX, int cursorY, int& dxHotspot, int& dyH
         if (buffW != NULL)
             DrawTextW(hMaskDC, buffW, buffWLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
         else
-            DrawText(hMaskDC, buff, buffLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
+            SalDrawTextAcp(hMaskDC, buff, buffLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
         SelectObject(hMaskDC, hOldFont);
         SetTextColor(hDC, oldTextColor);
         SetBkColor(hDC, oldBkColor);

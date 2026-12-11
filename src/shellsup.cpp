@@ -2365,26 +2365,52 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                                 TRACE_E("Unexpected value in 'useSelection' (TRUE) in ShellAction(saContextMenu).");
                             int miCount = GetMenuItemCount(h);
                             MENUITEMINFO mi;
-                            char itemName[500];
+                            memset(&mi, 0, sizeof(mi));
+                            char itemName[500]; // the Paste items below
                             int i;
                             for (i = 0; i < miCount; i++)
                             {
-                                memset(&mi, 0, sizeof(mi)); // necessary here
-                                mi.cbSize = sizeof(mi);
-                                mi.fMask = MIIM_STATE | MIIM_TYPE | MIIM_ID | MIIM_SUBMENU;
-                                mi.dwTypeData = itemName;
-                                mi.cch = 500;
-                                if (GetMenuItemInfo(h, i, TRUE, &mi))
+                                // feature 464: the label is copied WIDE and whole - the A copy cut it under
+                                // the UTF-8 code page ("Otevrit" with r-caron became "Otev" with the cut of
+                                // CMenuPopup::LoadFromHandle), GitHub #40
+                                MENUITEMINFOW miw;
+                                memset(&miw, 0, sizeof(miw)); // necessary here
+                                miw.cbSize = sizeof(miw);
+                                miw.fMask = MIIM_STATE | MIIM_TYPE | MIIM_ID | MIIM_SUBMENU;
+                                miw.dwTypeData = NULL; // the length first
+                                if (GetMenuItemInfoW(h, i, TRUE, &miw))
                                 {
-                                    if (mi.hSubMenu == NULL && (mi.fType & MFT_SEPARATOR) == 0) // not a submenu nor a separator
+                                    if (miw.hSubMenu == NULL && (miw.fType & MFT_SEPARATOR) == 0) // not a submenu nor a separator
                                     {
-                                        if (AuxGetCommandString(panel->ContextMenu, mi.wID, GCS_VERB, NULL, cmdName, 200) == NOERROR)
+                                        if (AuxGetCommandString(panel->ContextMenu, miw.wID, GCS_VERB, NULL, cmdName, 200) == NOERROR)
                                         {
                                             if (stricmp(cmdName, "explore") == 0 || stricmp(cmdName, "open") == 0)
                                             {
-                                                InsertMenuItem(bckgndMenu, bckgndMenuInsert++, TRUE, &mi);
-                                                if (bckgndMenuInsert == 2)
-                                                    break; // we don't need any more items from here
+                                                WCHAR* labelW = NULL;
+                                                if ((miw.fType & (MFT_BITMAP | MFT_OWNERDRAW)) == 0)
+                                                {
+                                                    UINT len = miw.cch;
+                                                    labelW = (WCHAR*)malloc((len + 1) * sizeof(WCHAR));
+                                                    if (labelW != NULL)
+                                                    {
+                                                        labelW[0] = 0;
+                                                        miw.dwTypeData = labelW;
+                                                        miw.cch = len + 1;
+                                                        if (!GetMenuItemInfoW(h, i, TRUE, &miw))
+                                                            labelW[0] = 0;
+                                                        miw.dwTypeData = labelW;
+                                                    }
+                                                }
+                                                if (labelW != NULL || (miw.fType & (MFT_BITMAP | MFT_OWNERDRAW)) != 0)
+                                                {
+                                                    InsertMenuItemW(bckgndMenu, bckgndMenuInsert++, TRUE, &miw);
+                                                    if (labelW != NULL)
+                                                        free(labelW);
+                                                    if (bckgndMenuInsert == 2)
+                                                        break; // we don't need any more items from here
+                                                }
+                                                else
+                                                    TRACE_E(LOW_MEMORY);
                                             }
                                         }
                                     }
