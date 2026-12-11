@@ -2,7 +2,7 @@ probe464 exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemc
 === variant plain-cz: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe czech.slg
 shot plain-cz_main ok=True stable=True size=1677x1145
 plain-cz context popups: 1
-shot plain-cz_ctx ok=True stable=True size=277x546
+shot plain-cz_ctx ok=True stable=True size=277x504
 plain-cz folder-menu popups: 1
 shot plain-cz_dirmenu ok=True stable=True size=277x642
 shot plain-cz_menu1 ok=True stable=True size=241x420
@@ -69,7 +69,7 @@ copy D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_u8.exe: a
 === variant u8-en: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_u8.exe english.slg
 shot u8-en_main ok=True stable=True size=1677x1145
 u8-en context popups: 1
-shot u8-en_ctx ok=True stable=True size=277x546
+shot u8-en_ctx ok=True stable=True size=277x504
 u8-en folder-menu popups: 1
 shot u8-en_dirmenu ok=True stable=True size=277x642
 shot u8-en_menu1 ok=True stable=True size=211x420
@@ -87,7 +87,7 @@ copy D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_ja.exe: a
 === variant ja-en: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_ja.exe english.slg
 shot ja-en_main ok=True stable=True size=1677x1145
 ja-en context popups: 1
-shot ja-en_ctx ok=True stable=True size=277x546
+shot ja-en_ctx ok=True stable=True size=277x504
 ja-en folder-menu popups: 1
 shot ja-en_dirmenu ok=True stable=True size=277x642
 shot ja-en_menu1 ok=True stable=True size=211x420
@@ -119,8 +119,8 @@ shot en-en_menu8 ok=True stable=True size=200x48
 shot en-en_menu9 ok=True stable=True size=211x420
 ROW en-en.about PASS text: ...997-2026 Open Salamander Authors | Web: | tandemcommander.org | Tandem Commander is free software | Licensed under GNU General Public License version 2 or later
 shot en-en_about ok=True stable=True size=451x319
-ROW u8-cz.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 80
-ROW u8-cz.eq.ctx PASS diff=0 plain=277x546 copy=277x546
+ROW u8-cz.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 0
+ROW u8-cz.eq.ctx FAIL diff=-2 plain=277x504 copy=277x546
 ROW u8-cz.eq.dirmenu PASS diff=0 plain=277x642 copy=277x642
 ROW u8-cz.eq.menu1 PASS diff=0 plain=241x420 copy=241x420
 ROW u8-cz.eq.menu2 PASS diff=0 plain=274x486 copy=274x486
@@ -131,12 +131,12 @@ ROW u8-cz.eq.menu6 PASS diff=0 plain=301x276 copy=301x276
 ROW u8-cz.eq.menu7 PASS diff=0 plain=241x420 copy=241x420
 ROW u8-cz.eq.menu8 PASS diff=0 plain=232x48 copy=232x48
 ROW u8-cz.eq.menu9 PASS diff=0 plain=241x420 copy=241x420
-ROW u8-cz.eq.codeview_bar PASS diff=0 plain=1336x1157 copy=1336x1157
+ROW u8-cz.eq.codeview_bar FAIL diff=41238 plain=1336x1157 copy=1336x1157
 ROW u8-cz.eq.codeview_popup1 PASS diff=0 plain=237x80 copy=237x80
-ROW u8-cz.eq.mdview_bar PASS diff=0 plain=1543x1242 copy=1543x1242
+ROW u8-cz.eq.mdview_bar FAIL diff=47655 plain=1543x1242 copy=1543x1242
 ROW u8-cz.eq.mdview_popup1 PASS diff=0 plain=196x57 copy=196x57
-ROW u8-en.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 440
-ROW u8-en.eq.ctx PASS diff=0 plain=277x546 copy=277x546
+ROW u8-en.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 0
+ROW u8-en.eq.ctx FAIL diff=-2 plain=277x546 copy=277x504
 ROW u8-en.eq.dirmenu PASS diff=0 plain=277x642 copy=277x642
 ROW u8-en.eq.menu1 PASS diff=0 plain=211x420 copy=211x420
 ROW u8-en.eq.menu2 PASS diff=0 plain=216x486 copy=216x486
@@ -147,8 +147,8 @@ ROW u8-en.eq.menu6 PASS diff=0 plain=235x276 copy=235x276
 ROW u8-en.eq.menu7 PASS diff=0 plain=211x420 copy=211x420
 ROW u8-en.eq.menu8 PASS diff=0 plain=200x48 copy=200x48
 ROW u8-en.eq.menu9 PASS diff=0 plain=211x420 copy=211x420
-ROW ja-en.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 440
-ROW ja-en.eq.ctx PASS diff=0 plain=277x546 copy=277x546
+ROW ja-en.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 0
+ROW ja-en.eq.ctx FAIL diff=-2 plain=277x546 copy=277x504
 ROW ja-en.eq.dirmenu PASS diff=0 plain=277x642 copy=277x642
 ROW ja-en.eq.menu1 PASS diff=0 plain=211x420 copy=211x420
 ROW ja-en.eq.menu2 PASS diff=0 plain=216x486 copy=216x486
@@ -159,7 +159,7 @@ ROW ja-en.eq.menu6 PASS diff=0 plain=235x276 copy=235x276
 ROW ja-en.eq.menu7 PASS diff=0 plain=211x420 copy=211x420
 ROW ja-en.eq.menu8 PASS diff=0 plain=200x48 copy=200x48
 ROW ja-en.eq.menu9 PASS diff=0 plain=211x420 copy=211x420
-ROW en-en.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 440
+ROW en-en.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 0
 ROW en-en.eq.ctx PASS diff=0 plain=277x546 copy=277x546
 ROW en-en.eq.dirmenu PASS diff=0 plain=277x642 copy=277x642
 ROW en-en.eq.menu1 PASS diff=0 plain=211x420 copy=211x420
@@ -173,4 +173,4 @@ ROW en-en.eq.menu8 PASS diff=0 plain=200x48 copy=200x48
 ROW en-en.eq.menu9 PASS diff=0 plain=211x420 copy=211x420
 Registry: restored; identical=True; SHA-256 before EE3978AC9DB836EE0A79BEB72C6C3D4176E52996075FD25942B131959360A511 / after EE3978AC9DB836EE0A79BEB72C6C3D4176E52996075FD25942B131959360A511
 registry restored: True
-SUMMARY pass=60 fail=0
+SUMMARY pass=55 fail=5
