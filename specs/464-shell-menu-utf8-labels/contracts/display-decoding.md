@@ -1,0 +1,54 @@
+# Contract - display decoding of code-page text (feature 464)
+
+`src/common/salunicode.h` / `.cpp` (core and every project that links `salunicode.cpp`).
+
+## SalAcpToWDisplayCp (pure)
+
+```cpp
+int SalAcpToWDisplayCp(const char* src, int srcLen, UINT acp, UINT legacyCp, WCHAR* buf, int bufSize);
+```
+
+- `src` holds `srcLen` bytes (`-1` = up to and including the terminating NUL, which is then converted too).
+- `acp != CP_UTF8` → the result of `MultiByteToWideChar(acp, 0, src, srcLen, buf, bufSize)` (also the size
+  query with `buf == NULL`).
+- `acp == CP_UTF8` → the input is split into maximal runs: a run of valid UTF-8 sequences (RFC 3629: no overlong
+  forms, no surrogates U+D800..U+DFFF, nothing above U+10FFFF) decodes as UTF-8; a run of bytes that are not part
+  of a valid sequence decodes with `MultiByteToWideChar(legacyCp, 0, run)`; when that fails, each byte of the
+  run becomes U+FFFD. A NUL byte is valid UTF-8 (U+0000).
+- Returns the number of UTF-16 units written (including the terminator when `srcLen == -1`), or the required size
+  when `buf == NULL` / `bufSize == 0`; 0 when `src` is NULL or `bufSize` is too small (nothing partial is
+  promised).
+- Never reads past `srcLen` bytes, never writes past `bufSize` units.
+
+## SalAcpToWDisplay / SalAcpToWDisplayAlloc
+
+```cpp
+int SalAcpToWDisplay(const char* src, int srcLen, WCHAR* buf, int bufSize);
+WCHAR* SalAcpToWDisplayAlloc(const char* src, int srcLen = -1, int* outLen = NULL); // free()
+UINT SalLegacyAnsiCodePage();
+```
+
+- `acp` = `GetACP()`, `legacyCp` = `SalLegacyAnsiCodePage()`: `LOCALE_IDEFAULTANSICODEPAGE` of
+  `LOCALE_SYSTEM_DEFAULT` when it is a valid installed code page other than 65001, else 1252 (read once).
+- The Alloc form always returns a terminated string (`outLen` = units without the terminator); NULL only for
+  NULL input or a failed allocation.
+- **Display only.** The result is drawn, measured or shown in a window and then discarded; it is never stored as
+  a name or path (the same rule as `SalU8ToWDisplay`, feature 041).
+
+## Where it is used
+
+| Use | Rule |
+|---|---|
+| program text drawn or measured with GDI (LoadStr, column names, message text, button text, ...) | `SalAcpToWDisplay*` + the W GDI function |
+| `CMenuItem` columns, menu bar items, tooltips, message box body (UTF-8 first) | strict UTF-8 first (unchanged), the fallback branch `SalAcpToWDisplay*` + W |
+| `SalSetWindowTextU8` with text that is not valid UTF-8 | ACP 65001: `SalAcpToWDisplayAlloc` + `SalSetWindowTitleW`; any other ACP: `SetWindowTextA` as before |
+| `SalLegacyToU8Alloc` (valid UTF-8 kept; else) | `SalAcpToWDisplay` then UTF-16 → UTF-8 (identical to the old CP_ACP decode except under 65001) |
+
+## Wide GDI wrappers (core, `src/salacpdraw.h`)
+
+Thin wrappers with the A function's signature, converting with `SalAcpToWDisplay` (stack buffer up to 512
+units, heap above) and calling the W function: `SalDrawTextAcp`, `SalTextOutAcp`, `SalExtTextOutAcp` (no
+`lpDx`), `SalGetTextExtentPoint32Acp`, `SalGetTextExtentExPointAcp` (fit count and the per-character extents
+mapped back to byte positions: the extent of byte `i` = the extent after the UTF-16 unit that ends the character
+containing byte `i`; the fit count = the number of bytes of the characters that fit). `DT_MODIFYSTRING` is
+refused (assert, the text is drawn without it).
