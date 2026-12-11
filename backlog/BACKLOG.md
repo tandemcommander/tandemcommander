@@ -17,7 +17,6 @@ Last triaged: 2026-12-11
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Git Client tab drag is static: the tab only jumps on release](items/git-client-tab-drag-live-animation/desc.md) | improvement | 3 | other-plugins | 463 |
 
 ## Next
 

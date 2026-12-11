@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -8247,3 +8247,33 @@ a few early ones are out of sequence).
     0 literal terms (HEAD before: 1857 findings); `menu_keys.py` 0 clashes in 61 menus / dialogs,
     English + 8 languages; `inventory.py` (452) 143 commands / 56 shortcuts, 0 failures; two person
     checks in *Manual checks owed*.
+- 463-git-tab-drag-live: **a dragged Git Client tab now moves with the mouse** - in 462 a drag of a
+  repository tab was static: nothing moved while the mouse did, the tab only jumped to its new
+  place on release. Now the strip behaves as the panel tab strip (404 / 413): the dragged tab is
+  lifted and painted under the pointer on top of the others (clamped to the strip, never past the
+  New Tab page), the neighbours slide out of its way and every tab glides 150 ms ease-out
+  (`SalGitEaseOut` = `SalTabEaseOut`) into place on the drop and back on Esc / cancel; a press ends
+  a glide at once; with Windows *Animation effects* off (`SPI_GETCLIENTAREAANIMATION`, Debug seam
+  `TC463_GIT_NOANIM`) the tabs are placed at once. `CGcTabs` keeps glides by the tab's `Id`
+  (`CGcTabItem::Id`, -1 the page): `Relayout` takes the drawn lefts before laying out and starts the
+  glides from them after (only while a drag or glide is on or a drop / cancel armed it, only when
+  the item ids are the same); a 16 ms timer advances them, reads Esc and stops when idle. The slot
+  rule generalises the panel's centre-over-centre rule to unequal widths (`SalGitDragSlotAt`, equal
+  to `SalTabDragSlot` for equal widths at every left; 462's `SalGitDragSlot` removed). Probe seam
+  `GC_TABS_DRAWNRECT` (`WM_USER + 2`). Fixed on the way: a middle / right click during a drag acted
+  on the strip under the captured mouse - now ignored, a right press cancels the drag as in the
+  panel; and (review 1, from 462) the drag knew its tab by index and title, so with two repositories
+  of the same folder name a key move of the other into its index went unnoticed and the drop moved
+  the wrong tab - now by id. From backlog item `git-client-tab-drag-live-animation`.
+  - **Traps:** after a cancel the lifted tab is no longer the dragged one but still glides - it must
+    stay painted last and opaque until its glide ends, or it passes under its neighbour (review 1;
+    the panel never shows it because its pressed tab is the active one). A probe expectation that
+    subtracts the grab offset twice looks like a defect of the program (ANIM-OFF-DROP, first run).
+    "Only the drag animates" must still let the drop's own move glide: the frame's `MoveTab` lays the
+    strip out a second time inside the drop (`InDrop` around the `SendMessage`); a key move or a
+    resize during a glide ends it (review 2).
+  - **Evidence:** probe463 before 11 FAIL (FOLLOW shift 0, SLIDE `0 0 0`, no glide), after 25 PASS /
+    0 FAIL / 1 NOT DRIVEN (MOUSE-REAL; FOLLOW shift 40 px, bravo `113 56 23 6 1 0`; CANCEL-ON-TOP,
+    SAME-TITLE and KEYMOVE-IN-GLIDE FAIL before their fixes); probe462 regression 0 FAIL; saltests 657676 checks 0 failed,
+    negative control (slot `<=` -> `<`, ease squared) 10 failed; registry identical in every run;
+    two refute-first reviews, no MUST (review 1: the cancelled tab under its neighbour, the drag by title; review 2: a key move during a glide animated - all fixed with probe rows that fail on the build before); one person check in *Manual checks owed*.
