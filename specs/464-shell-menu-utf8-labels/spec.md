@@ -232,7 +232,9 @@ code page 1250, are identical.
 - **SC-003**: In the Sandbox state "switched, not restarted", the main menu, its popups, the panel headers and
   the bottom bar are identical to the captures before the switch (before: wrong letters).
 - **SC-004**: With code page 1250, the captures of the build after the change equal those of the build
-  before (no regression).
+  before (no regression) - except the surfaces the classification found already wrong for non-ASCII file names
+  (the name layout of the Icons / Thumbnails / Tiles views and the quick-rename field width), which now follow
+  the measured wide text.
 - **SC-005**: The negative control (the build before) fails SC-001 to SC-003 on the same probes.
 - **SC-006**: The pure rules have unit checks that pass under code page 1250 and under a UTF-8 copy of the
   test program.
