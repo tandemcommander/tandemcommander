@@ -228,6 +228,11 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
   - **Terms:** in each enabled language read the Git menus, the commit area, the sidebar and the Options - Git terms are those developers of the language use (glossaries in `specs/462-git-tab-order-drag/translations/<language>.md`, e.g. no Czech "háček" for a hook, no German "Zweig" for a branch); the register stays formal (de/fr/nl/es).
   - **Access keys:** open each Git menu with Alt + its key - no two items of one menu underline the same letter (the check `specs/462-git-tab-order-drag/probe/menu_keys.py` says 0; a person confirms the letters look natural).
   - **File Status headers at 125 % / 150 %:** the headers "Staged files (n)" / "Unstaged files (n)" (Czech "Připravené soubory (n)") are shown whole, with "..." only when the window is really too narrow.
+- [ ] Git Client tab drag is live and animated, as the panel tab strip (feature 463, probe row MOUSE-REAL NOT DRIVEN)
+  - **Drag:** with four repository tabs, press one and move the mouse slowly along the strip - the tab moves with the pointer above the others, the neighbours slide smoothly out of its way, it stops at the strip's left end and before New Tab; release - the tab glides into its slot (no jump), the order is the new one. Compare with dragging a tab in the file panel's tab strip: the same feel and speed.
+  - **Cancel:** drag a tab over a neighbour and press Esc (or a right click) - it glides back above its neighbour, the order is unchanged.
+  - **Looks:** the same in Light, Dark and High Contrast and at 150 % display scaling: the lifted tab has a solid background, no separators flicker, no trails are left.
+  - **Animation effects off** (Windows Settings > Accessibility > Visual effects > Animation effects off): the tab still follows the pointer, but the neighbours and the dropped tab are placed at once, without gliding.
 
 ## Log
 
@@ -286,3 +291,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-10 — added to Steps
 - 2026-12-10 — feature 460: 1 check of the Git Client sidebar remembering its folds appended (mouse clicks on an empty section and while filtering, the default look)
 - 2026-12-11 — feature 462: 2 checks of the Git Client appended (tabs dragged with a real mouse, menus and restart; translations read by a native speaker, access keys, File Status headers at 125 %)
+- 2026-12-11 — feature 463: 1 check of the Git Client live tab drag appended (real mouse, cancel, Light / Dark / HC / 150 %, animation effects off)
