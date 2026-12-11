@@ -555,10 +555,20 @@ void CSalamanderGUI::SetSubjectTruncatedText(HWND subjectWnd, const char* subjec
         // that is correct today stays correct.
         if (duplicateAmpersands)
         {
-            char buff[1000];
-            lstrcpyn(buff, subject.Get(), 1000);
-            DuplicateAmpersands(buff, 1000, TRUE);
-            SalSetWindowTextU8(subjectWnd, buff);
+            // the doubled copy on the heap: a fixed buffer would cut a long UTF-8 subject in the
+            // middle of a character, which then shows as the wrong letters (feature 464)
+            const char* subj = subject.Get();
+            int subjLen = (int)strlen(subj);
+            char* buff = (char*)malloc(2 * subjLen + 2);
+            if (buff != NULL)
+            {
+                memcpy(buff, subj, subjLen + 1);
+                DuplicateAmpersands(buff, 2 * subjLen + 2, TRUE);
+                SalSetWindowTextU8(subjectWnd, buff);
+                free(buff);
+            }
+            else
+                SalSetWindowTextU8(subjectWnd, subj);
         }
         else
             SalSetWindowTextU8(subjectWnd, subject.Get());

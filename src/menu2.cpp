@@ -6,6 +6,7 @@
 
 #include "menu.h"
 #include "salmenuhotkey.h" // feature 236
+#include "salmenutext.h"   // feature 464
 
 #define UPDOWN_TIMER_ID 1  // timer id
 #define UPDOWN_TIMER_TO 50 // time out [ms]
@@ -1104,37 +1105,9 @@ BOOL CMenuPopup::LoadFromHandle()
         // in the case of a string, copy the string
         if (item->Type & MENU_TYPE_STRING)
         {
-            const WCHAR* textW = mii.dwTypeData;
-            int lenW = (int)mii.cch;
-            WCHAR* longText = NULL;
-            if (textW == NULL)
-                lenW = 0;
-            else if (lenW >= _countof(buff) - 1) // may not have fit: ask for the length, read it whole
-            {
-                MENUITEMINFOW lmii;
-                ZeroMemory(&lmii, sizeof(lmii));
-                lmii.cbSize = sizeof(lmii);
-                lmii.fMask = MIIM_STRING;
-                lmii.dwTypeData = NULL;
-                if (GetMenuItemInfoW(HWindowsMenu, i, TRUE, &lmii) && lmii.cch >= (UINT)lenW)
-                {
-                    longText = (WCHAR*)malloc((lmii.cch + 1) * sizeof(WCHAR));
-                    if (longText != NULL)
-                    {
-                        lmii.dwTypeData = longText;
-                        lmii.cch = lmii.cch + 1;
-                        if (GetMenuItemInfoW(HWindowsMenu, i, TRUE, &lmii) && lmii.dwTypeData != NULL)
-                        {
-                            textW = longText;
-                            lenW = (int)lmii.cch;
-                        }
-                    }
-                }
-            }
-            char* textU8 = lenW > 0 ? SalWToU8Alloc(textW, lenW) : NULL;
-            if (longText != NULL)
-                free(longText);
-            BOOL ok = lenW > 0 ? textU8 != NULL && item->SetText(textU8) : item->SetText("", 0);
+            BOOL empty;
+            char* textU8 = SalMenuItemTextU8Alloc(HWindowsMenu, i, mii.dwTypeData, (int)mii.cch, _countof(buff), &empty);
+            BOOL ok = empty ? item->SetText("", 0) : textU8 != NULL && item->SetText(textU8);
             if (textU8 != NULL)
                 free(textU8);
             if (!ok)

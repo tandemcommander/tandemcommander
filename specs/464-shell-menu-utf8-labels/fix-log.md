@@ -168,13 +168,65 @@ GetTextExtentExPoint|PathCompactPath` in `src/*.cpp`, `src/common/*.cpp`):
 
 ## Checks
 
-- `python tools/check_encoding.py --strict` → `TOTAL: 0 finding(s)`.
-- `build.cmd` (Debug x64) → `BUILD SUCCEEDED`, no new warnings.
-- saltests → `saltests: 657745 checks, 0 failed`; a copy with the UTF-8 manifest (`saltests_u8.exe`,
-  `mt -manifest u8only.manifest`) → `657667 checks, 0 failed`. Control: the d1350ae3 saltests with the same
-  manifest → 5 failed (the assumptions above).
+- `python tools/check_encoding.py --strict` → `TOTAL: 0 finding(s)` (after every change below).
+- `build.cmd` (Debug x64) → `BUILD SUCCEEDED`; the only warnings are older (salamdr2.cpp C4018, zip.cpp
+  C4244). `build.cmd full release` → `BUILD SUCCEEDED` (the Release used in the sandbox).
+- saltests (after review 1) → `saltests: 657762 checks, 0 failed`; the copy with the UTF-8 manifest →
+  `657736 checks, 0 failed`. Control: the d1350ae3 saltests with the same manifest → 5 failed (the assumptions
+  above).
+- Host probe `probe464.ps1` (hidden desktop; plain exe and copies with the activeCodePage manifest UTF-8 /
+  1250 / 932, Czech, English, Japanese modules; `result_host_fix.txt`, `result_host_base.txt`):
+  - d1350ae3 Debug (negative control): 45 pass / 15 fail - About ©, 20 of 21 plug-in Abouts with U+FFFD, the
+    context and folder menus 274 px wide (cut labels) instead of 277, the viewers' dark menus.
+  - 464 Debug: 60 / 0 (p464_fix4); a later run 55 / 5 with 5 environmental rows: the shell adds the OneDrive /
+    Notepad items to the context menu only once its extensions are loaded (504 vs 546 px tall, in every build
+    and copy alike) and the viewer title bars active vs inactive. Review 1 confirmed both (SHOULD 1): the probe
+    now opens the context menu once unshot and captures the second opening.
+  - SC-004: the plain 464 run against the plain d1350ae3 run differs only in fixture timestamps (menus and
+    viewers identical; the context-menu height aside).
+- Windows Sandbox (`sbx464.ps1` + `sbx464_in.ps1`, Release, plain-cz, `result_sandbox.txt`; states F fresh
+  sandbox switched to 1250 without restart, R 1250 after restart, M1 switched to 65001 while the program runs,
+  M2 program restarted, U 65001 after restart, M3 switched back to 1250 without restart, L 1252 after restart):
+  63 pass / 11 fail, every fail being an expected difference -
+  - 464 is pixel-equal to its own R state in F, M1, M2, U and M3 (tolerance 6 per channel for the accent
+    colour after a restart): 55 rows;
+  - fix R vs base R differ (11 "FAIL" rows of the equality check, expected): the fresh-sandbox base shows
+    `Zmìnit`, `Pøejít` (GDI decodes the code-page labels with the boot charset), the fix the right letters;
+  - base M2 and base U differ from fix R (negative controls PASS): cut context labels (`Otevřít v progr`),
+    narrower menus, About with U+FFFD and 20 of 21 plug-in Abouts wrong;
+  - base F equals fix F (`base.F-negative.differs` FAIL, expected: before the restart both decode alike);
+  - L (1252): the fix shows `Vytvořit adresář`, the base `Vytvorit adresár` (main menu) - since the menus take
+    UTF-8 labels;
+  - About and the 21 plug-in Abouts of the fix pass in F, R, M1, M2, U and L. M3: the fix's own About passes,
+    19 of 21 plug-in Abouts wrong (base 20 and its own About wrong). The sandbox diagnostic
+    (`sbx_m3diag.ps1`) shows why: after switching back without a restart `GetACP` = 1250 but the GUI font still
+    has the boot charset 254 (UTF-8), so GDI A functions of the plug-ins decode 1250 bytes as UTF-8 until
+    Windows restarts - Inbox `plug-ins-draw-their-own-code-page-text-with-gdi-a-functions`.
+- The paint probe `paint464.ps1` (review 1 MUST, below): 10 starts x 9 popups per run.
 
 ## Review
+
+Round 1 (independent agent, refute-first, after b5cc9020):
+- Re-measured: host probe 57 / 3 (the 3 environmental, SHOULD 1), negative control 43 / 14, saltests and the
+  encoding guard clean; data safety, callers, menu copies and the decisions checked without finding.
+- MUST 1: the Czech main-menu popups were sometimes painted incompletely (the last submenu item without its arrow,
+  the rows below blank: Files, Options, Left, Edit), seen in 4 of 6 starts of the fix and 0 of 4 of d1350ae3.
+  Measured with `paint464.ps1` on the hidden desktop: d1350ae3 15 of 90 popups damaged (in all 10 starts),
+  464 5 of 90 (and 0 of 54 vs 4 of 54 in an earlier run; under cdb no exception tells a damaged start from a
+  clean one). The defect is older than the feature and not more frequent with it; the paint code
+  (`PaintAllItems`, `DrawItem`) is unchanged by 464 - Inbox
+  `a-main-menu-popup-opened-with-the-keyboard-is-sometimes` (severity 3, cause not found) and a release-checklist
+  line asking whether a person sees it.
+- SHOULD 1 (context-menu height not deterministic): the probe warms the context menu up (above).
+- SHOULD 2 (no saltests check of the wide menu read): the read moved into `src/common/salmenutext.h`
+  (`SalMenuItemTextU8Alloc`, used by `CMenuPopup::LoadFromHandle`); saltests insert Czech, 300-unit, empty and
+  © labels and read them through buffers of 600, 19, 8 and 64 units.
+- SHOULD 3 (labels still code page): Edit → Paste (`mainwnd3.cpp`, heap-sized buffer now), the tab-key labels
+  (`SetTabKeyLabel`, the tab menu in `tabwnd.cpp`) and the panel-background Paste / Paste Shortcuts / New items
+  (`shellsup.cpp`, which passed code-page text to `SalInsertMenuItemU8`) take `LoadStrU8`.
+- NOTE: the contract named a wrapper that does not exist and an assert that is not there - corrected; the plug-in
+  subject line (`plugins3.cpp`) copied UTF-8 into `char[1000]` with `lstrcpyn` - a heap copy now; tasks T033-T039
+  and this section - done.
 
 ## Translations
 

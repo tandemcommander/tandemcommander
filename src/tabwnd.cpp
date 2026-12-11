@@ -1391,7 +1391,7 @@ void CTabWindow::OpenContextMenu(int index, int xScreen, int yScreen)
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_STATE | MENU_MASK_STRING;
     mii.Type = MENU_TYPE_STRING;
 
-    mii.String = (char*)LoadStrTabKeys(IDS_MENU_TAB_NEW); // feature 312: the keys of the mode in effect
+    mii.String = (char*)LoadStrTabKeys(IDS_MENU_TAB_NEW, TRUE); // feature 312: the keys of the mode in effect
     mii.ID = 1;
     mii.State = 0;
     menu.InsertItem(0xffffffff, TRUE, &mii);
@@ -1413,12 +1413,12 @@ void CTabWindow::OpenContextMenu(int index, int xScreen, int yScreen)
 
     menu.InsertItem(0xffffffff, TRUE, &miiSep);
 
-    mii.String = (char*)LoadStrTabKeys(IDS_MENU_TAB_CLOSE);
+    mii.String = (char*)LoadStrTabKeys(IDS_MENU_TAB_CLOSE, TRUE);
     mii.ID = 3;
     mii.State = (onTab && count > 1) ? 0 : MENU_STATE_GRAYED;
     menu.InsertItem(0xffffffff, TRUE, &mii);
 
-    mii.String = (char*)LoadStrTabKeys(IDS_MENU_TAB_REOPEN); // feature 312
+    mii.String = (char*)LoadStrTabKeys(IDS_MENU_TAB_REOPEN, TRUE); // feature 312
     mii.ID = 6;
     mii.State = (FilesWindow->Tabs.Closed.Count > 0) ? 0 : MENU_STATE_GRAYED;
     menu.InsertItem(0xffffffff, TRUE, &mii);

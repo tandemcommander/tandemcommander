@@ -111,7 +111,7 @@ int TabKeyCommand(WPARAM vk, BOOL ctrl, BOOL shift, BOOL alt);
 // (SalTabLabelWithKey). Other resource ids are returned as LoadStr() returns them.
 const char* LoadStrTabKeys(int resID, BOOL utf8 = FALSE);
 
-// feature 312: sets the label of menu item 'cmd' to LoadStrTabKeys(resID) (code page, as the
-// menus are loaded); nothing happens when the popup does not hold the item
+// feature 312: sets the label of menu item 'cmd' to LoadStrTabKeys(resID, TRUE) (UTF-8, as the
+// menus are loaded since feature 464); nothing happens when the popup does not hold the item
 void SetTabKeyLabel(CMenuPopup* popup, DWORD cmd, int resID);
 

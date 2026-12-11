@@ -2446,7 +2446,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                             // add the Paste command (if it is a "change directory" type paste, show it in the Paste item)
                             char tail[50];
                             tail[0] = 0;
-                            strcpy(itemName, LoadStr(IDS_MENU_EDIT_PASTE));
+                            strcpy(itemName, LoadStrU8(IDS_MENU_EDIT_PASTE)); // UTF-8: the item is inserted with SalInsertMenuItemU8 (feature 464)
                             if (EnablerPastePath && !EnablerPasteFiles) // PasteFiles has priority
                             {
                                 char* p = strrchr(itemName, '\t');
@@ -2455,7 +2455,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                 else
                                     p = itemName + strlen(itemName);
 
-                                sprintf(p, " (%s)%s", LoadStr(IDS_PASTE_CHANGE_DIRECTORY), tail);
+                                _snprintf_s(p, _countof(itemName) - (p - itemName), _TRUNCATE, " (%s)%s", LoadStrU8(IDS_PASTE_CHANGE_DIRECTORY), tail);
                             }
                             mi.cbSize = sizeof(mi);
                             mi.fMask = MIIM_STATE | MIIM_ID | MIIM_TYPE;
@@ -2470,7 +2470,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                             mi.fType = MFT_STRING;
                             mi.fState = EnablerPasteLinksOnDisk ? MFS_ENABLED : MFS_DISABLED;
                             mi.wID = 10001;
-                            SalInsertMenuItemU8(bckgndMenu, bckgndMenuInsert++, TRUE, &mi, LoadStr(IDS_MENU_EDIT_PASTELINKS));
+                            SalInsertMenuItemU8(bckgndMenu, bckgndMenuInsert++, TRUE, &mi, LoadStrU8(IDS_MENU_EDIT_PASTELINKS));
 
                             // insert a separator if it is not there yet
                             MENUITEMINFO mi2;
@@ -2513,7 +2513,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                             mi.fType = MFT_STRING;
                             mi.fState = MFS_ENABLED;
                             mi.hSubMenu = panel->ContextSubmenuNew->GetMenu();
-                            SalInsertMenuItemU8(h, -1, TRUE, &mi, LoadStr(IDS_MENUNEWTITLE)); // localized text is UTF-8 (feature 010)
+                            SalInsertMenuItemU8(h, -1, TRUE, &mi, LoadStrU8(IDS_MENUNEWTITLE)); // localized text is UTF-8 (feature 010)
                         }
                     }
 

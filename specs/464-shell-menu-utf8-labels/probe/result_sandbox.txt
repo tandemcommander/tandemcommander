@@ -1,0 +1,149 @@
+﻿18:36:23 sbx464 fix=C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\rel_fix base=C:\Users\pavel\AppData\Local\Temp\tc40_base_rel
+18:36:24 sandbox fca4c0ab-cf54-4cfd-bc3e-67cdb706f5a3
+18:36:51 sandbox ready
+18:36:53 code page set to 1250:     ACP    REG_SZ    1250;     OEMCP    REG_SZ    852;     MACCP    REG_SZ    10029
+18:36:53 probe fix-F
+18:39:15   [fix-F] probe464 exe C:\tclocal\fix\tandemcommander.exe; probe ACP 1250
+18:39:15   [fix-F] ROW plain-cz.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+18:39:15   [fix-F] ROW plain-cz.plugin-abouts PASS 21 About boxes with Copyright, 0 wrong
+18:39:15   [fix-F] SUMMARY pass=2 fail=0
+18:39:15 probe base-F
+18:41:34   [base-F] probe464 exe C:\tclocal\base\tandemcommander.exe; probe ACP 1250
+18:41:34   [base-F] ROW plain-cz.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+18:41:34   [base-F] ROW plain-cz.plugin-abouts PASS 21 About boxes with Copyright, 0 wrong
+18:41:34   [base-F] SUMMARY pass=2 fail=0
+18:41:34 restarting the sandbox
+18:42:20 sandbox ready
+18:42:20 probe base-R
+18:44:39   [base-R] probe464 exe C:\tclocal\base\tandemcommander.exe; probe ACP 1250
+18:44:39   [base-R] ROW plain-cz.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+18:44:39   [base-R] ROW plain-cz.plugin-abouts PASS 21 About boxes with Copyright, 0 wrong
+18:44:39   [base-R] SUMMARY pass=2 fail=0
+18:46:56 fix R captured: True
+18:46:57 code page set to 65001:     ACP    REG_SZ    65001;     OEMCP    REG_SZ    65001;     MACCP    REG_SZ    65001
+18:51:20   [fix-R] ROW plain-cz.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+18:51:20   [fix-R] ROW plain-cz.plugin-abouts PASS 21 About boxes with Copyright, 0 wrong
+18:51:20   [fix-R] ROW plain-cz-m1.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+18:51:20   [fix-R] ROW plain-cz-m1.plugin-abouts PASS 21 About boxes with Copyright, 0 wrong
+18:51:20   [fix-R] ROW plain-cz-m2.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+18:51:20   [fix-R] ROW plain-cz-m2.plugin-abouts PASS 21 About boxes with Copyright, 0 wrong
+18:51:20   [fix-R] SUMMARY pass=6 fail=0
+18:51:20 probe base-M2
+18:53:38   [base-M2] probe464 exe C:\tclocal\base\tandemcommander.exe; probe ACP 65001
+18:53:38   [base-M2] ROW plain-cz.about FAIL text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+18:53:38   [base-M2] ROW plain-cz.plugin-abouts FAIL 21 About boxes with Copyright, 20 wrong
+18:53:38   [base-M2] SUMMARY pass=0 fail=2
+18:53:38 restarting the sandbox
+18:54:24 sandbox ready
+18:54:24 probe fix-U
+18:56:46   [fix-U] probe464 exe C:\tclocal\fix\tandemcommander.exe; probe ACP 65001
+18:56:46   [fix-U] ROW plain-cz.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+18:56:46   [fix-U] ROW plain-cz.plugin-abouts PASS 21 About boxes with Copyright, 0 wrong
+18:56:46   [fix-U] SUMMARY pass=2 fail=0
+18:56:46 probe base-U
+18:59:04   [base-U] probe464 exe C:\tclocal\base\tandemcommander.exe; probe ACP 65001
+18:59:04   [base-U] ROW plain-cz.about FAIL text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+18:59:04   [base-U] ROW plain-cz.plugin-abouts FAIL 21 About boxes with Copyright, 20 wrong
+18:59:04   [base-U] SUMMARY pass=0 fail=2
+18:59:06 code page set to 1250:     ACP    REG_SZ    1250;     OEMCP    REG_SZ    852;     MACCP    REG_SZ    10029
+18:59:06 probe fix-M3
+19:01:25   [fix-M3] probe464 exe C:\tclocal\fix\tandemcommander.exe; probe ACP 1250
+19:01:25   [fix-M3] ROW plain-cz.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+19:01:25   [fix-M3] ROW plain-cz.plugin-abouts FAIL 21 About boxes with Copyright, 19 wrong
+19:01:25   [fix-M3] SUMMARY pass=1 fail=1
+19:01:25 probe base-M3
+19:03:44   [base-M3] probe464 exe C:\tclocal\base\tandemcommander.exe; probe ACP 1250
+19:03:44   [base-M3] ROW plain-cz.about FAIL text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+19:03:44   [base-M3] ROW plain-cz.plugin-abouts FAIL 21 About boxes with Copyright, 20 wrong
+19:03:44   [base-M3] SUMMARY pass=0 fail=2
+19:03:46 code page set to 1252:     ACP    REG_SZ    1252;     OEMCP    REG_SZ    850;     MACCP    REG_SZ    10000
+19:03:46 restarting the sandbox
+19:04:32 sandbox ready
+19:04:32 probe fix-L
+19:06:53   [fix-L] probe464 exe C:\tclocal\fix\tandemcommander.exe; probe ACP 1252
+19:06:53   [fix-L] ROW plain-cz.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+19:06:53   [fix-L] ROW plain-cz.plugin-abouts PASS 21 About boxes with Copyright, 0 wrong
+19:06:53   [fix-L] SUMMARY pass=2 fail=0
+19:06:53 probe base-L
+19:09:13   [base-L] probe464 exe C:\tclocal\base\tandemcommander.exe; probe ACP 1252
+19:09:13   [base-L] ROW plain-cz.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+19:09:13   [base-L] ROW plain-cz.plugin-abouts PASS 21 About boxes with Copyright, 0 wrong
+19:09:13   [base-L] SUMMARY pass=2 fail=0
+19:09:13 ROW fix.M1.eq.main PASS diff=0
+19:09:13 ROW fix.M1.eq.ctx PASS diff=0
+19:09:13 ROW fix.M1.eq.dirmenu PASS diff=0
+19:09:13 ROW fix.M1.eq.menu1 PASS diff=0
+19:09:13 ROW fix.M1.eq.menu2 PASS diff=0
+19:09:13 ROW fix.M1.eq.menu3 PASS diff=0
+19:09:13 ROW fix.M1.eq.menu4 PASS diff=0
+19:09:13 ROW fix.M1.eq.menu5 PASS diff=0
+19:09:13 ROW fix.M1.eq.menu6 PASS diff=0
+19:09:13 ROW fix.M1.eq.menu7 PASS diff=0
+19:09:13 ROW fix.M1.eq.menu8 PASS diff=0
+19:09:13 ROW fix.M2.eq.main PASS diff=0
+19:09:13 ROW fix.M2.eq.ctx PASS diff=0
+19:09:13 ROW fix.M2.eq.dirmenu PASS diff=0
+19:09:13 ROW fix.M2.eq.menu1 PASS diff=0
+19:09:13 ROW fix.M2.eq.menu2 PASS diff=0
+19:09:13 ROW fix.M2.eq.menu3 PASS diff=0
+19:09:13 ROW fix.M2.eq.menu4 PASS diff=0
+19:09:13 ROW fix.M2.eq.menu5 PASS diff=0
+19:09:13 ROW fix.M2.eq.menu6 PASS diff=0
+19:09:13 ROW fix.M2.eq.menu7 PASS diff=0
+19:09:13 ROW fix.M2.eq.menu8 PASS diff=0
+19:09:13 ROW fix.U.eq.main PASS diff=0
+19:09:13 ROW fix.U.eq.ctx PASS diff=0
+19:09:13 ROW fix.U.eq.dirmenu PASS diff=0
+19:09:13 ROW fix.U.eq.menu1 PASS diff=0
+19:09:13 ROW fix.U.eq.menu2 PASS diff=0
+19:09:13 ROW fix.U.eq.menu3 PASS diff=0
+19:09:13 ROW fix.U.eq.menu4 PASS diff=0
+19:09:13 ROW fix.U.eq.menu5 PASS diff=0
+19:09:13 ROW fix.U.eq.menu6 PASS diff=0
+19:09:13 ROW fix.U.eq.menu7 PASS diff=0
+19:09:13 ROW fix.U.eq.menu8 PASS diff=0
+19:09:13 ROW fix.M3.eq.main PASS diff=0
+19:09:13 ROW fix.M3.eq.ctx PASS diff=0
+19:09:13 ROW fix.M3.eq.dirmenu PASS diff=0
+19:09:13 ROW fix.M3.eq.menu1 PASS diff=0
+19:09:13 ROW fix.M3.eq.menu2 PASS diff=0
+19:09:13 ROW fix.M3.eq.menu3 PASS diff=0
+19:09:13 ROW fix.M3.eq.menu4 PASS diff=0
+19:09:13 ROW fix.M3.eq.menu5 PASS diff=0
+19:09:13 ROW fix.M3.eq.menu6 PASS diff=0
+19:09:13 ROW fix.M3.eq.menu7 PASS diff=0
+19:09:13 ROW fix.M3.eq.menu8 PASS diff=0
+19:09:13 ROW fix.R-equals-base.R.eq.main FAIL diff=1413
+19:09:13 ROW fix.R-equals-base.R.eq.ctx FAIL diff=-2
+19:09:13 ROW fix.R-equals-base.R.eq.dirmenu FAIL diff=-2
+19:09:13 ROW fix.R-equals-base.R.eq.menu1 FAIL diff=1010
+19:09:13 ROW fix.R-equals-base.R.eq.menu2 FAIL diff=-2
+19:09:13 ROW fix.R-equals-base.R.eq.menu3 FAIL diff=881
+19:09:13 ROW fix.R-equals-base.R.eq.menu4 FAIL diff=-2
+19:09:13 ROW fix.R-equals-base.R.eq.menu5 FAIL diff=208
+19:09:13 ROW fix.R-equals-base.R.eq.menu6 FAIL diff=96
+19:09:13 ROW fix.R-equals-base.R.eq.menu7 FAIL diff=1010
+19:09:13 ROW fix.R-equals-base.R.eq.menu8 PASS diff=0
+19:09:13 ROW base.M2-negative.differs PASS main=1413 ctx=-2 dirmenu=-2 menu1=1010 menu2=-2 menu3=881 menu4=-2 menu5=208 menu6=96 menu7=1010 menu8=0
+19:09:13 ROW base.U-negative.differs PASS main=1413 ctx=-2 dirmenu=-2 menu1=1010 menu2=-2 menu3=881 menu4=-2 menu5=208 menu6=96 menu7=1010 menu8=0
+19:09:13 ROW fix.F.eq.main PASS diff=0
+19:09:13 ROW fix.F.eq.ctx PASS diff=0
+19:09:13 ROW fix.F.eq.dirmenu PASS diff=0
+19:09:13 ROW fix.F.eq.menu1 PASS diff=0
+19:09:13 ROW fix.F.eq.menu2 PASS diff=0
+19:09:13 ROW fix.F.eq.menu3 PASS diff=0
+19:09:13 ROW fix.F.eq.menu4 PASS diff=0
+19:09:13 ROW fix.F.eq.menu5 PASS diff=0
+19:09:13 ROW fix.F.eq.menu6 PASS diff=0
+19:09:13 ROW fix.F.eq.menu7 PASS diff=0
+19:09:13 ROW fix.F.eq.menu8 PASS diff=0
+19:09:13 ROW base.F-negative.differs FAIL main=0 ctx=0 dirmenu=0 menu1=0 menu2=0 menu3=0 menu4=0 menu5=0 menu6=0 menu7=0 menu8=0
+19:09:14 ROW fix.L-vs-base.L.differs PASS main=1038 ctx=52 dirmenu=59 menu1=21 menu2=77 menu3=34 menu4=707 menu5=12 menu6=38 menu7=21 menu8=0
+19:09:14 INFO fix-M3: ROW plain-cz.about PASS; ROW plain-cz.plugin-abouts FAIL 21 About boxes with Copyright, 19 wrong
+19:09:14 INFO base-M3: ROW plain-cz.about FAIL; ROW plain-cz.plugin-abouts FAIL 21 About boxes with Copyright, 20 wrong
+19:09:14 ROW fix-F.about-rows PASS 2 rows, 0 failed
+19:09:14 ROW fix-R.about-rows PASS 6 rows, 0 failed
+19:09:14 ROW fix-U.about-rows PASS 2 rows, 0 failed
+19:09:14 ROW fix-L.about-rows PASS 2 rows, 0 failed
+19:09:15 sandbox stopped
+19:09:15 SUMMARY pass=63 fail=11
