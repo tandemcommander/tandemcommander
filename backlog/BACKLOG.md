@@ -17,7 +17,6 @@ Last triaged: 2026-12-11
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Context menus cut shell item labels under the UTF-8 code page (65001)](items/polozky-v-kontextove-nabidce-jsou-orezane/desc.md) | bug | 5 | encoding | 464 |
 
 ## Next
 

@@ -11,7 +11,7 @@ updated: 2026-12-11
 verified: -
 effort: -
 feature: -
-related: [polozky-v-kontextove-nabidce-jsou-orezane]
+related: []
 depends-on: []
 reason: -
 ---
@@ -33,3 +33,4 @@ Plug-ins' own UI text is drawn with the wide GDI functions (decoded with CP_ACP,
 ## Log
 
 - 2026-12-11 — created (source measure:464)
+- 2026-12-11 — related item polozky-v-kontextove-nabidce-jsou-orezane done in feature 464
