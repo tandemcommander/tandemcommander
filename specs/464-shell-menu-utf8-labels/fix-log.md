@@ -182,6 +182,10 @@ GetTextExtentExPoint|PathCompactPath` in `src/*.cpp`, `src/common/*.cpp`):
     Notepad items to the context menu only once its extensions are loaded (504 vs 546 px tall, in every build
     and copy alike) and the viewer title bars active vs inactive. Review 1 confirmed both (SHOULD 1): the probe
     now opens the context menu once unshot and captures the second opening.
+  - 464 Debug after review 1 (p464_fix6, `result_host_fix.txt`): 58 / 2 - every context menu now equal; the two
+    rows are environmental: `ja-en.eq.main` differs only in the shell icon of `.txt` in one file row (the text
+    is identical), `ja-en.eq.dirmenu` only in the submenu arrow of the last item of the plain capture (the old
+    paint defect below).
   - SC-004: the plain 464 run against the plain d1350ae3 run differs only in fixture timestamps (menus and
     viewers identical; the context-menu height aside).
 - Windows Sandbox (`sbx464.ps1` + `sbx464_in.ps1`, Release, plain-cz, `result_sandbox.txt`; states F fresh
@@ -211,9 +215,10 @@ Round 1 (independent agent, refute-first, after b5cc9020):
   encoding guard clean; data safety, callers, menu copies and the decisions checked without finding.
 - MUST 1: the Czech main-menu popups were sometimes painted incompletely (the last submenu item without its arrow,
   the rows below blank: Files, Options, Left, Edit), seen in 4 of 6 starts of the fix and 0 of 4 of d1350ae3.
-  Measured with `paint464.ps1` on the hidden desktop: d1350ae3 15 of 90 popups damaged (in all 10 starts),
-  464 5 of 90 (and 0 of 54 vs 4 of 54 in an earlier run; under cdb no exception tells a damaged start from a
-  clean one). The defect is older than the feature and not more frequent with it; the paint code
+  Measured with `paint464.ps1` on the hidden desktop, four interleaved runs of 10 starts x 9 popups: 464
+  5, d1350ae3 15, 464 15, d1350ae3 0 damaged popups - in total 464 20 of 180 (12 of 20 starts), d1350ae3 15 of 180
+  (10 of 20 starts); an earlier pair 0 of 54 (464) and 4 of 54 (d1350ae3). The damage comes in bursts by time,
+  not by build; under cdb no exception tells a damaged start from a clean one. The defect is older than the feature and not more frequent with it; the paint code
   (`PaintAllItems`, `DrawItem`) is unchanged by 464 - Inbox
   `a-main-menu-popup-opened-with-the-keyboard-is-sometimes` (severity 3, cause not found) and a release-checklist
   line asking whether a person sees it.

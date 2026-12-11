@@ -25,14 +25,15 @@ popup is sometimes left painted only partly: the row of its last item with a sub
 arrow, and every row below it stays blank (Files: "New" without the arrow, "Exit" missing; Options: "Customize"
 without the arrow, the configuration items below missing). The popup is not repainted until something else
 invalidates it. Measured on the hidden desktop with posted keys, Czech module, code page 1250; it is old - the
-build of 0.5.0 (d1350ae3) shows it more often than the build of feature 464. Whether a person sees it on a real
+build of 0.5.0 (d1350ae3) shows it as often as the build of feature 464. Whether a person sees it on a real
 desktop with real keys or the mouse is not known.
 
 ## Evidence
 
 - Probe `specs/464-shell-menu-utf8-labels/probe/paint464.ps1` (10 starts per run, 9 popups each; a popup is
-  damaged when its last item row has no ink): d1350ae3 Debug 15 of 90 popups damaged (all 10 starts); feature
-  464 Debug 5 of 90; an earlier run 4 of 54 (d1350ae3) and 0 of 54 (464); the first review of 464 saw it in 4
+  damaged when its last item row has no ink), four interleaved runs: 464 5, d1350ae3 15, 464 15, d1350ae3 0 of
+  90 - in total d1350ae3 15 of 180 (10 of 20 starts), 464 20 of 180 (12 of 20 starts); it comes in bursts by
+  time; an earlier run 4 of 54 (d1350ae3) and 0 of 54 (464); the first review of 464 saw it in 4
   of 6 starts of the 464 build and 0 of 4 of d1350ae3 (`specs/464-shell-menu-utf8-labels/fix-log.md`, *Review*).
 - Only `menu2` (Files) and `menu6` (Options) were damaged, always from their last submenu item down.
 - Under cdb no access violation or other exception tells a damaged start from a clean one (C++ EH exceptions of
