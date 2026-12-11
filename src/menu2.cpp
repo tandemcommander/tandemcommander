@@ -1210,7 +1210,18 @@ BOOL CMenuPopup::LoadFromTemplate2(HINSTANCE hInstance, const MENU_TEMPLATE_ITEM
                        MENU_MASK_SKILLLEVEL;
             mii.Type = MENU_TYPE_STRING;
             mii.ID = row->ID;
-            lstrcpy(stringBuff, LoadStr(row->TextResID, hInstance));
+            // feature 464: the label as UTF-8 (the menu keeps and draws UTF-8, feature 010) - LoadStr's
+            // code-page form lost letters the code page has not ("Zmenit" under 1252, measured)
+            const char* label = LoadStrU8(row->TextResID, hInstance);
+            int labelLen = (int)strlen(label);
+            if (labelLen >= _countof(stringBuff)) // never in practice; cut at a whole character
+            {
+                labelLen = _countof(stringBuff) - 1;
+                while (labelLen > 0 && ((unsigned char)label[labelLen] & 0xC0) == 0x80)
+                    labelLen--;
+            }
+            memcpy(stringBuff, label, labelLen);
+            stringBuff[labelLen] = 0;
             mii.ImageIndex = row->ImageIndex;
             mii.State = row->State;
             mii.SkillLevel = row->SkillLevel;
@@ -1259,7 +1270,18 @@ BOOL CMenuPopup::LoadFromTemplate2(HINSTANCE hInstance, const MENU_TEMPLATE_ITEM
                        MENU_MASK_ENABLER | MENU_MASK_SKILLLEVEL;
             mii.Type = MENU_TYPE_STRING;
             mii.ID = row->ID;
-            lstrcpy(stringBuff, LoadStr(row->TextResID, hInstance));
+            // feature 464: the label as UTF-8 (the menu keeps and draws UTF-8, feature 010) - LoadStr's
+            // code-page form lost letters the code page has not ("Zmenit" under 1252, measured)
+            const char* label = LoadStrU8(row->TextResID, hInstance);
+            int labelLen = (int)strlen(label);
+            if (labelLen >= _countof(stringBuff)) // never in practice; cut at a whole character
+            {
+                labelLen = _countof(stringBuff) - 1;
+                while (labelLen > 0 && ((unsigned char)label[labelLen] & 0xC0) == 0x80)
+                    labelLen--;
+            }
+            memcpy(stringBuff, label, labelLen);
+            stringBuff[labelLen] = 0;
             mii.ImageIndex = row->ImageIndex;
             mii.SubMenu = subMenu;
             mii.State = row->State;

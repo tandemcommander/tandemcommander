@@ -496,7 +496,14 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     CHyperLink* hl = new CHyperLink(HWindow, IDS_MSGBOX_HINT, STF_DOTUNDERLINE);
                     if (hl != NULL)
                     {
-                        SetDlgItemText(HWindow, IDS_MSGBOX_HINT, hintLabel);
+                        { // feature 464: shown as it is measured below (SalDrawTextAcp, display decoding)
+                            WCHAR* w = SalAcpToWDisplayAlloc(hintLabel);
+                            if (w != NULL)
+                            {
+                                SetDlgItemTextW(HWindow, IDS_MSGBOX_HINT, w);
+                                free(w);
+                            }
+                        }
                         hl->SetActionShowHint(hintText);
                         hintVisible = TRUE;
                     }
@@ -517,7 +524,14 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
             }
 
-            SetDlgItemText(HWindow, IDS_MSGBOX_CHECK, CheckText);
+            { // feature 464: shown as it is measured below (SalDrawTextAcp, display decoding)
+                WCHAR* w = SalAcpToWDisplayAlloc(CheckText);
+                if (w != NULL)
+                {
+                    SetDlgItemTextW(HWindow, IDS_MSGBOX_CHECK, w);
+                    free(w);
+                }
+            }
         }
         else
         {

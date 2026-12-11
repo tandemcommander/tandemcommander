@@ -1109,6 +1109,23 @@ int SalAcpToWDisplayCp(const char* src, int srcLen, UINT acp, UINT legacyCp, WCH
     return pos;
 }
 
+int SalAcpDisplayCharLen(const char* text, int len, int i)
+{
+    if (text == NULL || i < 0 || i >= len)
+        return 0;
+    const unsigned char* s = (const unsigned char*)text;
+    UINT acp = GetACP();
+    UINT cp = acp;
+    if (acp == CP_UTF8)
+    {
+        int seq = SalU8ValidSeqLen(s + i, len - i);
+        if (seq > 0)
+            return seq;
+        cp = SalLegacyAnsiCodePage(); // the legacy run of SalAcpToWDisplayCp
+    }
+    return i + 1 < len && IsDBCSLeadByteEx(cp, s[i]) ? 2 : 1;
+}
+
 UINT SalLegacyAnsiCodePage()
 {
     static UINT cached = 0;
@@ -1176,6 +1193,8 @@ WCHAR* SalTextToWDisplayAlloc(const char* src, int srcLen, int* outLen)
 
 int SalTextToWDisplay(const char* src, int srcLen, WCHAR* buf, int bufSize)
 {
+    if (buf != NULL && bufSize <= 0)
+        return 0; // no room even for the terminator (the counting form is buf == NULL)
     int res = SalU8ToW(src, srcLen, buf, bufSize); // strict UTF-8 / WTF-8 first
     if (res != 0 || src == NULL || srcLen == 0)
         return res;

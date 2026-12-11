@@ -1,0 +1,176 @@
+probe464 exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; probe ACP 1250
+=== variant plain-cz: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe czech.slg
+shot plain-cz_main ok=True stable=True size=1677x1145
+plain-cz context popups: 1
+shot plain-cz_ctx ok=True stable=True size=277x546
+plain-cz folder-menu popups: 1
+shot plain-cz_dirmenu ok=True stable=True size=277x642
+shot plain-cz_menu1 ok=True stable=True size=241x420
+shot plain-cz_menu2 ok=True stable=True size=274x486
+shot plain-cz_menu3 ok=True stable=True size=361x339
+shot plain-cz_menu4 ok=True stable=True size=315x408
+shot plain-cz_menu5 ok=True stable=True size=207x312
+shot plain-cz_menu6 ok=True stable=True size=301x276
+shot plain-cz_menu7 ok=True stable=True size=241x420
+shot plain-cz_menu8 ok=True stable=True size=232x48
+shot plain-cz_menu9 ok=True stable=True size=241x420
+ROW plain-cz.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+shot plain-cz_about ok=True stable=True size=451x319
+ROW plain-cz.plugin-abouts PASS 21 About boxes with Copyright, 0 wrong
+shot plain-cz_codeview_bar ok=True stable=True size=1336x1157
+plain-cz codeview popups: 1
+shot plain-cz_codeview_popup1 ok=True stable=True size=237x80
+shot plain-cz_mdview_bar ok=True stable=True size=1543x1242
+plain-cz mdview popups: 1
+shot plain-cz_mdview_popup1 ok=True stable=True size=196x57
+copy D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_u8.exe: activeCodePage UTF-8 in the manifest: True
+=== variant u8-cz: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_u8.exe czech.slg
+shot u8-cz_main ok=True stable=True size=1677x1145
+u8-cz context popups: 1
+shot u8-cz_ctx ok=True stable=True size=277x546
+u8-cz folder-menu popups: 1
+shot u8-cz_dirmenu ok=True stable=True size=277x642
+shot u8-cz_menu1 ok=True stable=True size=241x420
+shot u8-cz_menu2 ok=True stable=True size=274x486
+shot u8-cz_menu3 ok=True stable=True size=361x339
+shot u8-cz_menu4 ok=True stable=True size=315x408
+shot u8-cz_menu5 ok=True stable=True size=207x312
+shot u8-cz_menu6 ok=True stable=True size=301x276
+shot u8-cz_menu7 ok=True stable=True size=241x420
+shot u8-cz_menu8 ok=True stable=True size=232x48
+shot u8-cz_menu9 ok=True stable=True size=241x420
+ROW u8-cz.about PASS text: ...en Salamander Authors | Web: | www.tandemcommander.org | Tandem Commander je svobodn\u00FD software | Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+shot u8-cz_about ok=True stable=True size=451x319
+ROW u8-cz.plugin-abouts PASS 21 About boxes with Copyright, 0 wrong
+shot u8-cz_codeview_bar ok=True stable=True size=1336x1157
+u8-cz codeview popups: 1
+shot u8-cz_codeview_popup1 ok=True stable=True size=237x80
+shot u8-cz_mdview_bar ok=True stable=True size=1543x1242
+u8-cz mdview popups: 1
+shot u8-cz_mdview_popup1 ok=True stable=True size=196x57
+=== variant plain-en: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe english.slg
+shot plain-en_main ok=True stable=True size=1677x1145
+plain-en context popups: 1
+shot plain-en_ctx ok=True stable=True size=277x546
+plain-en folder-menu popups: 1
+shot plain-en_dirmenu ok=True stable=True size=277x642
+shot plain-en_menu1 ok=True stable=True size=211x420
+shot plain-en_menu2 ok=True stable=True size=216x486
+shot plain-en_menu3 ok=True stable=True size=327x339
+shot plain-en_menu4 ok=True stable=True size=289x408
+shot plain-en_menu5 ok=True stable=True size=207x312
+shot plain-en_menu6 ok=True stable=True size=235x276
+shot plain-en_menu7 ok=True stable=True size=211x420
+shot plain-en_menu8 ok=True stable=True size=200x48
+shot plain-en_menu9 ok=True stable=True size=211x420
+ROW plain-en.about PASS text: ...997-2026 Open Salamander Authors | Web: | tandemcommander.org | Tandem Commander is free software | Licensed under GNU General Public License version 2 or later
+shot plain-en_about ok=True stable=True size=451x319
+copy D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_u8.exe: activeCodePage UTF-8 in the manifest: True
+=== variant u8-en: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_u8.exe english.slg
+shot u8-en_main ok=True stable=True size=1677x1145
+u8-en context popups: 1
+shot u8-en_ctx ok=True stable=True size=277x546
+u8-en folder-menu popups: 1
+shot u8-en_dirmenu ok=True stable=True size=277x642
+shot u8-en_menu1 ok=True stable=True size=211x420
+shot u8-en_menu2 ok=True stable=True size=216x486
+shot u8-en_menu3 ok=True stable=True size=327x339
+shot u8-en_menu4 ok=True stable=True size=289x408
+shot u8-en_menu5 ok=True stable=True size=207x312
+shot u8-en_menu6 ok=True stable=True size=235x276
+shot u8-en_menu7 ok=True stable=True size=211x420
+shot u8-en_menu8 ok=True stable=True size=200x48
+shot u8-en_menu9 ok=True stable=True size=211x420
+ROW u8-en.about PASS text: ...997-2026 Open Salamander Authors | Web: | tandemcommander.org | Tandem Commander is free software | Licensed under GNU General Public License version 2 or later
+shot u8-en_about ok=True stable=True size=451x319
+copy D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_ja.exe: activeCodePage ja-JP in the manifest: True
+=== variant ja-en: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_ja.exe english.slg
+shot ja-en_main ok=True stable=True size=1677x1145
+ja-en context popups: 1
+shot ja-en_ctx ok=True stable=True size=277x546
+ja-en folder-menu popups: 1
+shot ja-en_dirmenu ok=True stable=True size=277x642
+shot ja-en_menu1 ok=True stable=True size=211x420
+shot ja-en_menu2 ok=True stable=True size=216x486
+shot ja-en_menu3 ok=True stable=True size=327x339
+shot ja-en_menu4 ok=True stable=True size=289x408
+shot ja-en_menu5 ok=True stable=True size=207x312
+shot ja-en_menu6 ok=True stable=True size=235x276
+shot ja-en_menu7 ok=True stable=True size=211x420
+shot ja-en_menu8 ok=True stable=True size=200x48
+shot ja-en_menu9 ok=True stable=True size=211x420
+ROW ja-en.about PASS text: ...997-2026 Open Salamander Authors | Web: | tandemcommander.org | Tandem Commander is free software | Licensed under GNU General Public License version 2 or later
+shot ja-en_about ok=True stable=True size=451x319
+copy D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_en.exe: activeCodePage en-US in the manifest: True
+=== variant en-en: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tc464_en.exe english.slg
+shot en-en_main ok=True stable=True size=1677x1145
+en-en context popups: 1
+shot en-en_ctx ok=True stable=True size=277x546
+en-en folder-menu popups: 1
+shot en-en_dirmenu ok=True stable=True size=277x642
+shot en-en_menu1 ok=True stable=True size=211x420
+shot en-en_menu2 ok=True stable=True size=216x486
+shot en-en_menu3 ok=True stable=True size=327x339
+shot en-en_menu4 ok=True stable=True size=289x408
+shot en-en_menu5 ok=True stable=True size=207x312
+shot en-en_menu6 ok=True stable=True size=235x276
+shot en-en_menu7 ok=True stable=True size=211x420
+shot en-en_menu8 ok=True stable=True size=200x48
+shot en-en_menu9 ok=True stable=True size=211x420
+ROW en-en.about PASS text: ...997-2026 Open Salamander Authors | Web: | tandemcommander.org | Tandem Commander is free software | Licensed under GNU General Public License version 2 or later
+shot en-en_about ok=True stable=True size=451x319
+ROW u8-cz.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 80
+ROW u8-cz.eq.ctx PASS diff=0 plain=277x546 copy=277x546
+ROW u8-cz.eq.dirmenu PASS diff=0 plain=277x642 copy=277x642
+ROW u8-cz.eq.menu1 PASS diff=0 plain=241x420 copy=241x420
+ROW u8-cz.eq.menu2 PASS diff=0 plain=274x486 copy=274x486
+ROW u8-cz.eq.menu3 PASS diff=0 plain=361x339 copy=361x339
+ROW u8-cz.eq.menu4 PASS diff=0 plain=315x408 copy=315x408
+ROW u8-cz.eq.menu5 PASS diff=0 plain=207x312 copy=207x312
+ROW u8-cz.eq.menu6 PASS diff=0 plain=301x276 copy=301x276
+ROW u8-cz.eq.menu7 PASS diff=0 plain=241x420 copy=241x420
+ROW u8-cz.eq.menu8 PASS diff=0 plain=232x48 copy=232x48
+ROW u8-cz.eq.menu9 PASS diff=0 plain=241x420 copy=241x420
+ROW u8-cz.eq.codeview_bar PASS diff=0 plain=1336x1157 copy=1336x1157
+ROW u8-cz.eq.codeview_popup1 PASS diff=0 plain=237x80 copy=237x80
+ROW u8-cz.eq.mdview_bar PASS diff=0 plain=1543x1242 copy=1543x1242
+ROW u8-cz.eq.mdview_popup1 PASS diff=0 plain=196x57 copy=196x57
+ROW u8-en.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 440
+ROW u8-en.eq.ctx PASS diff=0 plain=277x546 copy=277x546
+ROW u8-en.eq.dirmenu PASS diff=0 plain=277x642 copy=277x642
+ROW u8-en.eq.menu1 PASS diff=0 plain=211x420 copy=211x420
+ROW u8-en.eq.menu2 PASS diff=0 plain=216x486 copy=216x486
+ROW u8-en.eq.menu3 PASS diff=0 plain=327x339 copy=327x339
+ROW u8-en.eq.menu4 PASS diff=0 plain=289x408 copy=289x408
+ROW u8-en.eq.menu5 PASS diff=0 plain=207x312 copy=207x312
+ROW u8-en.eq.menu6 PASS diff=0 plain=235x276 copy=235x276
+ROW u8-en.eq.menu7 PASS diff=0 plain=211x420 copy=211x420
+ROW u8-en.eq.menu8 PASS diff=0 plain=200x48 copy=200x48
+ROW u8-en.eq.menu9 PASS diff=0 plain=211x420 copy=211x420
+ROW ja-en.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 440
+ROW ja-en.eq.ctx PASS diff=0 plain=277x546 copy=277x546
+ROW ja-en.eq.dirmenu PASS diff=0 plain=277x642 copy=277x642
+ROW ja-en.eq.menu1 PASS diff=0 plain=211x420 copy=211x420
+ROW ja-en.eq.menu2 PASS diff=0 plain=216x486 copy=216x486
+ROW ja-en.eq.menu3 PASS diff=0 plain=327x339 copy=327x339
+ROW ja-en.eq.menu4 PASS diff=0 plain=289x408 copy=289x408
+ROW ja-en.eq.menu5 PASS diff=0 plain=207x312 copy=207x312
+ROW ja-en.eq.menu6 PASS diff=0 plain=235x276 copy=235x276
+ROW ja-en.eq.menu7 PASS diff=0 plain=211x420 copy=211x420
+ROW ja-en.eq.menu8 PASS diff=0 plain=200x48 copy=200x48
+ROW ja-en.eq.menu9 PASS diff=0 plain=211x420 copy=211x420
+ROW en-en.eq.main PASS diff=0 in the menu bar and the file lists (3 regions); whole window 440
+ROW en-en.eq.ctx PASS diff=0 plain=277x546 copy=277x546
+ROW en-en.eq.dirmenu PASS diff=0 plain=277x642 copy=277x642
+ROW en-en.eq.menu1 PASS diff=0 plain=211x420 copy=211x420
+ROW en-en.eq.menu2 PASS diff=0 plain=216x486 copy=216x486
+ROW en-en.eq.menu3 PASS diff=0 plain=327x339 copy=327x339
+ROW en-en.eq.menu4 PASS diff=0 plain=289x408 copy=289x408
+ROW en-en.eq.menu5 PASS diff=0 plain=207x312 copy=207x312
+ROW en-en.eq.menu6 PASS diff=0 plain=235x276 copy=235x276
+ROW en-en.eq.menu7 PASS diff=0 plain=211x420 copy=211x420
+ROW en-en.eq.menu8 PASS diff=0 plain=200x48 copy=200x48
+ROW en-en.eq.menu9 PASS diff=0 plain=211x420 copy=211x420
+Registry: restored; identical=True; SHA-256 before EE3978AC9DB836EE0A79BEB72C6C3D4176E52996075FD25942B131959360A511 / after EE3978AC9DB836EE0A79BEB72C6C3D4176E52996075FD25942B131959360A511
+registry restored: True
+SUMMARY pass=60 fail=0

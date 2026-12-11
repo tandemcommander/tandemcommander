@@ -1163,7 +1163,7 @@ BOOL CPlugins::AddNamesToMenu(CMenuPopup* menu, DWORD firstID, int maxCount, BOO
         mii.Mask = MENU_MASK_TYPE | MENU_MASK_STATE | MENU_MASK_STRING;
         mii.Type = MENU_TYPE_STRING;
         mii.State = MENU_STATE_GRAYED;
-        mii.String = LoadStr(configurableOnly ? IDS_EMPTYPLUGINSMENU2 : IDS_EMPTYPLUGINSMENU1);
+        mii.String = LoadStrU8(configurableOnly ? IDS_EMPTYPLUGINSMENU2 : IDS_EMPTYPLUGINSMENU1);
         menu->InsertItem(0xFFFFFFFF, TRUE, &mii);
         return FALSE; // suppress hot key assignment
     }

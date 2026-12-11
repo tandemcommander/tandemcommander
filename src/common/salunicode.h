@@ -60,9 +60,10 @@ char* SalWToU8Alloc(const WCHAR* src, int srcLen = -1);
 // Normalize text of uncertain legacy origin to UTF-8 (feature 052).
 //
 // Returns a malloc'd copy of src: byte-identical when src already is valid
-// UTF-8 (ASCII included), otherwise converted CP_ACP -> UTF-8 - the same
-// transitional tolerance the registry facade applies on write
-// (SalRegSetValueExW8). Use at intake boundaries whose producers still emit
+// UTF-8 (ASCII included), otherwise converted CP_ACP -> UTF-8 (feature 464:
+// by SalAcpToWDisplay - the same as CP_ACP unless the code page is UTF-8, then
+// the legacy code page instead of U+FFFD) - the same transitional tolerance
+// the registry facade applies on write (SalRegSetValueExW8). Use at intake boundaries whose producers still emit
 // ANSI, e.g. plugin-supplied metadata (contract:
 // specs/052-fix-plugin-name-encoding/contracts/plugin-metadata-encoding.md).
 //
@@ -128,7 +129,10 @@ WCHAR* SalU8ToWDisplayAlloc(const char* src, int srcLen = -1);
 // NUL too; the return value is the number of units written (or needed when
 // buf == NULL / bufSize == 0), 0 when src is NULL or buf is too small.
 // NEVER store the result as a name or path (contract:
-// specs/464-shell-menu-utf8-labels/contracts/display-decoding.md).
+// specs/464-shell-menu-utf8-labels/contracts/display-decoding.md) - except
+// through the two intake tolerances that decode alike, SalLegacyToU8Alloc and
+// SalRegSetValueExW8, so a name and the data written with it agree.
+// The grouping of bytes into characters is SalAcpDisplayCharLen.
 //
 int SalAcpToWDisplayCp(const char* src, int srcLen, UINT acp, UINT legacyCp, WCHAR* buf, int bufSize);
 int SalAcpToWDisplay(const char* src, int srcLen, WCHAR* buf, int bufSize);
@@ -139,6 +143,10 @@ WCHAR* SalTextToWDisplayAlloc(const char* src, int srcLen = -1, int* outLen = NU
 // the same into a buffer, counted as SalU8ToW: the terminator is always written and counted
 // (also for srcLen >= 0); 0 when src is NULL, srcLen is 0 or buf is too small. Display only
 int SalTextToWDisplay(const char* src, int srcLen, WCHAR* buf, int bufSize);
+// bytes of the character at text[i] as SalAcpToWDisplay groups them (a valid
+// UTF-8 sequence under 65001, a DBCS lead byte with its trail byte, else 1);
+// 0 when i >= len
+int SalAcpDisplayCharLen(const char* text, int len, int i);
 // LOCALE_IDEFAULTANSICODEPAGE of the system locale when it is an installed
 // code page other than 65001, else 1252 (read once)
 UINT SalLegacyAnsiCodePage();

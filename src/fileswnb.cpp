@@ -1903,17 +1903,17 @@ MENU_TEMPLATE_ITEM StopFilterMenu[] =
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID | MENU_MASK_STATE;
     mii.Type = MENU_TYPE_STRING;
 
-    mii.String = LoadStr(IDS_HIDDEN_ATTRIBUTE);
+    mii.String = LoadStrU8(IDS_HIDDEN_ATTRIBUTE);
     mii.ID = 1;
     mii.State = (HiddenDirsFilesReason & HIDDEN_REASON_ATTRIBUTE) ? 0 : MENU_STATE_GRAYED;
     menu.InsertItem(-1, TRUE, &mii);
 
-    mii.String = LoadStr(IDS_HIDDEN_FILTER);
+    mii.String = LoadStrU8(IDS_HIDDEN_FILTER);
     mii.ID = 2;
     mii.State = (HiddenDirsFilesReason & HIDDEN_REASON_FILTER) ? 0 : MENU_STATE_GRAYED;
     menu.InsertItem(-1, TRUE, &mii);
 
-    mii.String = LoadStr(IDS_HIDDEN_HIDECMD);
+    mii.String = LoadStrU8(IDS_HIDDEN_HIDECMD);
     mii.ID = 3;
     mii.State = (HiddenDirsFilesReason & HIDDEN_REASON_HIDECMD) ? 0 : MENU_STATE_GRAYED;
     menu.InsertItem(-1, TRUE, &mii);
@@ -1980,7 +1980,7 @@ MENU_TEMPLATE_ITEM SortByMenu[] =
     {
         mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_IMAGEINDEX | MENU_MASK_ID | MENU_MASK_STATE;
         mii.Type = MENU_TYPE_STRING;
-        mii.String = LoadStr(textResID[i]);
+        mii.String = LoadStrU8(textResID[i]);
         mii.ImageIndex = imgIndex[i];
         mii.ID = cmdID[i];
         mii.State = 0;
@@ -1995,7 +1995,7 @@ MENU_TEMPLATE_ITEM SortByMenu[] =
     // options
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID;
     mii.Type = MENU_TYPE_STRING;
-    mii.String = LoadStr(IDS_MENU_LEFT_SORTOPTIONS);
+    mii.String = LoadStrU8(IDS_MENU_LEFT_SORTOPTIONS);
     mii.ID = CM_SORTOPTIONS;
     popup->InsertItem(-1, TRUE, &mii);
 

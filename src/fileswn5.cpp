@@ -1736,7 +1736,7 @@ void CFilesWindow::FillViewWithMenu(CMenuPopup* popup)
         mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_STATE;
         mii.Type = MENU_TYPE_STRING;
         mii.State = MENU_STATE_GRAYED;
-        mii.String = LoadStr(IDS_VIEWWITH_EMPTY);
+        mii.String = LoadStrU8(IDS_VIEWWITH_EMPTY);
         popup->InsertItem(-1, TRUE, &mii);
     }
     else
@@ -1915,7 +1915,7 @@ void CFilesWindow::FillEditWithMenu(CMenuPopup* popup)
         mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_STATE;
         mii.Type = MENU_TYPE_STRING;
         mii.State = MENU_STATE_GRAYED;
-        mii.String = LoadStr(IDS_EDITWITH_EMPTY);
+        mii.String = LoadStrU8(IDS_EDITWITH_EMPTY);
         popup->InsertItem(-1, TRUE, &mii);
     }
     else

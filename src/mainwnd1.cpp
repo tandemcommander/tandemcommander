@@ -149,7 +149,7 @@ void CHotPathItems::FillHotPathsMenu(CMenuPopup* menu, int minCommand, BOOL empt
     if (forAssign && unassignedIndex != -1)
     {
         mii.ID = minCommand + unassignedIndex;
-        mii.String = LoadStr(IDS_NEWHOTPATH);
+        mii.String = LoadStrU8(IDS_NEWHOTPATH);
         mii.HIcon = NULL;
         menu->InsertItem(0xFFFFFFFF, TRUE, &mii);
     }
@@ -166,7 +166,7 @@ void CHotPathItems::FillHotPathsMenu(CMenuPopup* menu, int minCommand, BOOL empt
         mii.Mask = MENU_MASK_TYPE | MENU_MASK_STATE | MENU_MASK_STRING;
         mii.Type = MENU_TYPE_STRING;
         mii.State = MENU_STATE_GRAYED;
-        mii.String = LoadStr(IDS_EMPTYHOTPATHS);
+        mii.String = LoadStrU8(IDS_EMPTYHOTPATHS);
         menu->InsertItem(0xFFFFFFFF, TRUE, &mii);
     }
 
@@ -182,7 +182,7 @@ void CHotPathItems::FillHotPathsMenu(CMenuPopup* menu, int minCommand, BOOL empt
         mii.Type = MENU_TYPE_STRING;
         mii.State = 0;
         mii.ID = CM_CUSTOMIZE_HOTPATHS;
-        mii.String = LoadStr(IDS_CUSTOMIZE_HOTPATHS);
+        mii.String = LoadStrU8(IDS_CUSTOMIZE_HOTPATHS);
         mii.HIcon = NULL;
         menu->InsertItem(0xFFFFFFFF, TRUE, &mii);
     }
@@ -1684,7 +1684,7 @@ ESCAPE:
         mii.Mask = MENU_MASK_TYPE | MENU_MASK_STATE | MENU_MASK_STRING;
         mii.Type = MENU_TYPE_STRING;
         mii.State = MENU_STATE_GRAYED;
-        mii.String = LoadStr(IDS_EMPTYUSERMENU);
+        mii.String = LoadStrU8(IDS_EMPTYUSERMENU);
         menu->InsertItem(0xFFFFFFFF, TRUE, &mii);
     }
 }
@@ -1707,7 +1707,7 @@ void CMainWindow::FillUserMenu(CMenuPopup* menu, BOOL customize)
         mii.Type = MENU_TYPE_STRING;
         mii.State = 0;
         mii.ID = CM_CUSTOMIZE_USERMENU;
-        mii.String = LoadStr(IDS_CUSTOMIZE_HOTPATHS);
+        mii.String = LoadStrU8(IDS_CUSTOMIZE_HOTPATHS);
         mii.HIcon = NULL;
         menu->InsertItem(0xFFFFFFFF, TRUE, &mii);
     }
@@ -2318,64 +2318,64 @@ MENU_TEMPLATE_ITEM ToolbarsCtxMenu[] =
 };
 */
 
-        mii.String = LoadStr(IDS_TOPTOOLBAR);
+        mii.String = LoadStrU8(IDS_TOPTOOLBAR);
         mii.ID = 1;
         mii.State = TopToolBar->HWindow != NULL ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_PLUGINSBAR);
+        mii.String = LoadStrU8(IDS_PLUGINSBAR);
         mii.ID = 12;
         mii.State = PluginsBar->HWindow != NULL ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_UMTOOLBAR);
+        mii.String = LoadStrU8(IDS_UMTOOLBAR);
         mii.ID = 2;
         mii.State = UMToolBar->HWindow != NULL ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_HPTOOLBAR);
+        mii.String = LoadStrU8(IDS_HPTOOLBAR);
         mii.ID = 11;
         mii.State = HPToolBar->HWindow != NULL ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_DRIVEBAR);
+        mii.String = LoadStrU8(IDS_DRIVEBAR);
         mii.ID = 3;
         mii.State = (DriveBar->HWindow != NULL && DriveBar2->HWindow == NULL) ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_DRIVEBAR2);
+        mii.String = LoadStrU8(IDS_DRIVEBAR2);
         mii.ID = 4;
         mii.State = (DriveBar->HWindow != NULL && DriveBar2->HWindow != NULL) ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_MIDDLETOOLBAR);
+        mii.String = LoadStrU8(IDS_MIDDLETOOLBAR);
         mii.ID = 10;
         mii.State = (MiddleToolBar->HWindow != NULL) ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_COMMANDLINE);
+        mii.String = LoadStrU8(IDS_COMMANDLINE);
         mii.ID = 5;
         mii.State = EditPermanentVisible ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_MENU_OPT_VSB_TABS); // feature 312: Show tabs in panels
+        mii.String = LoadStrU8(IDS_MENU_OPT_VSB_TABS); // feature 312: Show tabs in panels
         mii.ID = 13;
         mii.State = Configuration.PanelTabs ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_BOTTOMTOOLBAR);
+        mii.String = LoadStrU8(IDS_BOTTOMTOOLBAR);
         mii.ID = 6;
         mii.State = ((CWindow*)BottomToolBar)->HWindow != NULL ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
         menu.InsertItem(0xffffffff, TRUE, &miiSep);
 
-        mii.String = LoadStr(IDS_GRIPSINTOOLBAR);
+        mii.String = LoadStrU8(IDS_GRIPSINTOOLBAR);
         mii.ID = 9;
         mii.State = Configuration.GripsVisible ? 0 : MENU_STATE_CHECKED;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_SHOWLABELS);
+        mii.String = LoadStrU8(IDS_SHOWLABELS);
         mii.ID = 8;
         mii.State = Configuration.UserMenuToolbarLabels ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
@@ -2385,7 +2385,7 @@ MENU_TEMPLATE_ITEM ToolbarsCtxMenu[] =
         {
             menu.InsertItem(0xffffffff, TRUE, &miiSep);
 
-            mii.String = LoadStr(IDS_CUSTOMIZE);
+            mii.String = LoadStrU8(IDS_CUSTOMIZE);
             mii.ID = 7;
             mii.State = 0;
             menu.InsertItem(0xffffffff, TRUE, &mii);
@@ -2465,7 +2465,7 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
                     HeaderLineItem = index;
                     CColumn* column = &panel->Columns[index];
 
-                    mii.String = LoadStr(IDS_HDR_ELASTIC);
+                    mii.String = LoadStrU8(IDS_HDR_ELASTIC);
                     mii.ID = 1;
                     mii.State = column->FixedWidth ? 0 : MENU_STATE_CHECKED;
                     if (index == 0 && panel->IsTreeActive())
@@ -2474,7 +2474,7 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
 
                     if (index == 0 /* Name column */)
                     {
-                        mii.String = LoadStr(IDS_HDR_SMARTMODE);
+                        mii.String = LoadStrU8(IDS_HDR_SMARTMODE);
                         mii.ID = 17;
                         mii.State = (GetSmartColumnMode(panel) ? MENU_STATE_CHECKED : 0) |
                                     (panel->IsTreeActive() ? MENU_STATE_GRAYED : 0); // feature 454: not in a tree
@@ -2483,7 +2483,7 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
                 }
             }
 
-            mii.String = LoadStr(IDS_MENU_LEFT_VIEW);
+            mii.String = LoadStrU8(IDS_MENU_LEFT_VIEW);
             mii.ID = 2;
             mii.State = 0;
             menu.InsertItem(0xffffffff, TRUE, &mii);
@@ -2524,7 +2524,7 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
         // handle the hot path
         if (hit == mwhteLeftDirLine || hit == mwhteRightDirLine)
         {
-            mii.String = LoadStr(IDS_CHANGEDIRECTORY);
+            mii.String = LoadStrU8(IDS_CHANGEDIRECTORY);
             mii.ID = 16;
             mii.State = 0;
             mii.ImageIndex = IDX_TB_CHANGE_DIR;
@@ -2541,13 +2541,13 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
                 {
                     HotPaths.FillHotPathsMenu(popup, 20, TRUE, FALSE, FALSE, FALSE, TRUE);
                     mii.SubMenu = popup;
-                    mii.String = LoadStr(IDS_SETHOTPATH);
+                    mii.String = LoadStrU8(IDS_SETHOTPATH);
                     mii.ID = 0;
                     mii.State = 0;
                     menu.InsertItem(0xffffffff, TRUE, &mii);
                     mii.SubMenu = NULL;
 
-                    mii.String = LoadStr(IDS_COPYTOCLIPBOARD);
+                    mii.String = LoadStrU8(IDS_COPYTOCLIPBOARD);
                     mii.ID = 8;
                     mii.State = 0;
                     menu.InsertItem(0xffffffff, TRUE, &mii);
@@ -2563,7 +2563,7 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
             panel->StatusLine->GetHotText(HotText, hotTextSize);
             if (strlen(HotText) > 0)
             {
-                mii.String = LoadStr(IDS_COPYTOCLIPBOARD);
+                mii.String = LoadStrU8(IDS_COPYTOCLIPBOARD);
                 mii.ID = 9;
                 mii.State = 0;
                 menu.InsertItem(0xffffffff, TRUE, &mii);
@@ -2572,25 +2572,25 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
             }
         }
 
-        mii.String = LoadStr(IDS_DIRECTORYLINE);
+        mii.String = LoadStrU8(IDS_DIRECTORYLINE);
         mii.ID = 11;
         mii.State = panel->DirectoryLine->HWindow != NULL ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_HEADERLINE);
+        mii.String = LoadStrU8(IDS_HEADERLINE);
         mii.ID = 12;
         mii.State = (panel->GetViewMode() == vmDetailed ? 0 : (MENU_STATE_GRAYED)) |
                     (panel->GetViewMode() == vmDetailed && panel->HeaderLineVisible ? MENU_STATE_CHECKED : 0);
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
-        mii.String = LoadStr(IDS_INFORMATIONLINE);
+        mii.String = LoadStrU8(IDS_INFORMATIONLINE);
         mii.ID = 13;
         mii.State = panel->StatusLine->HWindow != NULL ? MENU_STATE_CHECKED : 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);
 
         menu.InsertItem(0xffffffff, TRUE, &miiSep);
 
-        mii.String = LoadStr(IDS_CUSTOMIZEPANEL);
+        mii.String = LoadStrU8(IDS_CUSTOMIZEPANEL);
         mii.ID = 15;
         mii.State = 0;
         menu.InsertItem(0xffffffff, TRUE, &mii);

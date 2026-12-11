@@ -69,11 +69,90 @@ through `probe/explore/sbx_explore.ps1` (`wsb start`, `wsb connect` on the hidde
 
 ## Implementation
 
-(in progress)
+Reference builds for the negative controls (outside the repository): `%TEMP%\tc40_base` (Debug of d1350ae3,
+plus `tandemcommander_u8.exe` = the same exe with the `activeCodePage` UTF-8 manifest, `utf8.manifest`) and
+`%TEMP%\tc40_base_rel` (the 0.5.0 Release).
+
+1. **Display decoding** (`src/common/salunicode.*`, contract `contracts/display-decoding.md`):
+   `SalAcpToWDisplayCp` / `SalAcpToWDisplay` / `SalAcpToWDisplayAlloc` / `SalLegacyAnsiCodePage`; plus
+   `SalTextToWDisplayAlloc` and `SalTextToWDisplay` (strict UTF-8 / WTF-8 first, else the display decoding;
+   the second counted as `SalU8ToW`). `SalLegacyToU8Alloc` and `SalU8ToWTruncate` decode non-UTF-8 text with
+   it (identical to CP_ACP unless the ACP is 65001 - then "(c)" 0xA9 is U+00A9, not U+FFFD).
+   `SalSetWindowTextU8`: under ACP 65001 non-UTF-8 text is set wide through the display decoding.
+2. **Menu reads** whole and wide: `CMenuPopup::LoadFromHandle` (`menu2.cpp`, `GetMenuItemInfoW`, length query
+   for long labels, `SalWToU8Alloc`), the shell background copy of "open"/"explore" (`shellsup.cpp`,
+   `GetMenuItemInfoW` + `InsertMenuItemW`, heap buffer), the system menu's Minimize / Maximize labels
+   (`mainwnd2.cpp`, `MENUITEMINFOW` + `LoadStrW`), CodeView / MDView `darkmenu.cpp` (identical files,
+   `std::wstring`, `GetMenuItemInfoW` length query, W measure / draw, `WM_MENUCHAR` typed character converted
+   from the window's encoding - the signature takes the HWND now).
+3. **Drawing of code-page text** with wide GDI: new `src/salacpdraw.h` (`SalDrawTextAcp`, `SalTextOutAcp`,
+   `SalExtTextOutAcp`, `SalGetTextExtentPoint32Acp`; display decoding + the W function), used in menu1/menu3/
+   menubar (menu fallbacks), toolbar2/3/4, pack3, filesbx1:437, filesbx2 (panel header, 8 sites), finddlg2,
+   dialogs3 (CWaitWindow), stswnd (size, drag image), fileswn0/9, filesmap, msgbox (check box, hint, alias
+   button), gui (progress bar). Windows that draw their own text read it wide (`gui.cpp` CButton,
+   CToolbarHeader; `dialogs3.cpp` GrowWidth). Path compaction fallbacks (`editwnd.cpp`, `finddlg1.cpp`) and
+   `edtlbwnd.cpp` go through `SalTextToWDisplayAlloc*`; `common/sheets.cpp` caption converted with CP_ACP and
+   drawn wide.
+4. **Message box** (`msgbox.cpp`): the body is always measured and wrapped on its UTF-16 form (strict UTF-8,
+   else the display decoding); the code-page wrap `DuplicateStrAndInsertEOLs` and its A branches are gone;
+   the URL is measured UTF-8 first as it is shown.
+5. **Splash / About** (`logo.cpp`): `PaintTextW`; status texts through the display decoding; the copyright
+   lines as wide literals (`L"" VERSINFO_COPYRIGHT_*`); About's two lines `SetDlgItemTextW`. PictView About the
+   same. Default ZIP/TAR plug-in data (`plugins2.cpp`): the copyright as the UTF-8 escape `\xC2\xA9` (the
+   stored plug-in data is UTF-8).
+6. **One encoding per drawn string**: `PrintDiskSize(..., TRUE)` for the status bar size, the Size column, the
+   tile size and the Size column width measure (fileswn2); `LoadStrU8(IDS_INVALID_DATEORTIME)` in the tile date
+   line; `LoadStrU8(IDS_AUTOINSTALLPLUGINS)` with the UTF-8 plug-in names (4 sites).
+7. **Panel columns** (`fileswn2.cpp` 16 width measures, `fileswn4.cpp` 7 draws, `filesmap.cpp`): convert with
+   `SalTextToWDisplay` instead of the strict `SalU8ToW`, so code-page column text (plug-in columns) is drawn
+   wide too; the A fallbacks that remain (wide buffer too small) use the wrappers.
+8. **Existing A measures of UTF-8 names** (found by the classification): `SplitText` / `TruncateSringToFitWidth`
+   (Icons, Thumbnails, Tiles) measure the UTF-16 form; the new header `src/common/salu8extents.h`
+   (`SalU8UnitExtentsToBytes`, `SalByteExtentsFit`) gives every byte of a character the extent at its end, so
+   the old byte-indexed cut loops stay and always cut at a character boundary. `filesbx1.cpp` label rectangle
+   and `fileswn5.cpp` quick-rename width measure wide.
+9. **`CTruncatedString`** (`salamdr4.cpp`): a code-page text is converted to UTF-8 in three parts (format head,
+   inserted name, tail; offsets recomputed) and cut by the existing wide branch; the byte-based branch is gone.
+10. **`LoadStr` reload rule** (`src/common/salloadstr.h` `SalLoadStrMayBeCut`): reload when fewer than 4 bytes
+    stay unused (LoadStringA under 65001 stops before a character that does not fit); core `salamdr2.cpp`,
+    DiskMap and Undelete copies.
+
+Not changed, recorded (T032 grep of `TextOut|ExtTextOut|DrawText|DrawTextEx|GetTextExtentPoint32|
+GetTextExtentExPoint|PathCompactPath` in `src/*.cpp`, `src/common/*.cpp`):
+- ASCII only: dialogs5.cpp drive letters, gui.cpp "ABC", msgbox.cpp `FONT_TEST_TEXT`, logo.cpp wordmark
+  "Tandem " / "Commander", stswnd.cpp "..."; empty text (`ExtTextOut(..., "", 0)` as a fill): gui, logo,
+  finddlg1, svg, themes.
+- Dead code: dialogs6.cpp (inside one `/* */` block).
+- File content in the viewer's code page: viewer.cpp `MyTextOut`, the fixed-pitch measure.
+- `GetTextExtentExPoint` byte-indexed fallbacks of fileswn4.cpp (name and elastic columns) and of
+  `GetTextExtentExPointU8`: reached only by text that is not UTF-8 / too long for the wide buffer.
+- stswnd.cpp 244 / 345 / 735: reached only when the lenient conversion runs out of memory.
+- Plug-ins' own A drawing (dbviewer, filecomp, ...) in the switched state: Inbox (severity 2).
 
 ## Findings fixed on the way
 
+- System menu Minimize / Maximize labels (`mainwnd2.cpp`) were read A into a 300-byte buffer and written back:
+  cut under 65001 like the shell items (severity 4).
+- `LoadStr` (core, DiskMap, Undelete) took a string that LoadStringA stopped before a multi-byte character as
+  whole (end-of-buffer check `== size + 1` only) (severity 4).
+- Icons / Thumbnails / Tiles measured UTF-8 names as code-page characters (wrong centring and "..." cut points
+  for every non-ASCII name; GDI's own code page in the switched state) - `SplitText`,
+  `TruncateSringToFitWidth` (severity 3).
+- The label rectangle (`filesbx1.cpp`) and the quick-rename editor width (`fileswn5.cpp`) measured UTF-8 names
+  as code-page characters: too wide (severity 2).
+- Mixed encodings in one string: sizes with the UTF-8 thousands separator and code-page units, the tile date
+  line, the plug-in auto-install wait text (severity 3).
+- saltests that assumed a code page other than UTF-8 (5 checks failed under a UTF-8-manifest copy also at
+  d1350ae3: emoji lossless under 65001, OEM = UTF-8, the legacy case fold of non-UTF-8 bytes) now state both
+  cases; the FTP prefix rule under 65001 may only answer "not a prefix" for non-UTF-8 bytes (fails safe).
+
 ## Checks
+
+- `python tools/check_encoding.py --strict` → `TOTAL: 0 finding(s)`.
+- `build.cmd` (Debug x64) → `BUILD SUCCEEDED`, no new warnings.
+- saltests → `saltests: 657745 checks, 0 failed`; a copy with the UTF-8 manifest (`saltests_u8.exe`,
+  `mt -manifest u8only.manifest`) → `657667 checks, 0 failed`. Control: the d1350ae3 saltests with the same
+  manifest → 5 failed (the assumptions above).
 
 ## Review
 
