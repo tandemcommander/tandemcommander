@@ -1,16 +1,16 @@
 ---
 title: Context menus cut shell item labels under the UTF-8 code page (65001)
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: encoding
 source: github#40
 who: agent
 created: 2026-12-10
-updated: 2026-12-10
-verified: -
+updated: 2026-12-11
+verified: 2026-12-11 d1350ae3
 effort: M
-feature: -
+feature: 464
 related: [registry-editor-view-confirm-f3-shows-a-whole-non-ascii-text]
 depends-on: []
 reason: -
@@ -116,3 +116,5 @@ exactly. No earlier feature handled `LoadFromHandle`'s text (feature history sea
 - 2026-12-10 — created (source github#40)
 - 2026-12-10 — fields set from the issue text and labels; cause measured (GetMenuItemInfoA under ACP 65001)
 - 2026-12-10 — moved to Next position 1
+- 2026-12-11 — verified at d1350ae3: still present at d1350ae3: shell menu labels cut under ACP 65001 - hidden desktop with a UTF-8 manifest copy and Windows Sandbox with system-wide ACP 65001 (Otevr, Otevrit v Termin, Kopirova)
+- 2026-12-11 — run started, feature 464
