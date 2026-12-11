@@ -1880,7 +1880,7 @@ void CGcTabs::Relayout()
     // 462: the items changed under a press or a drag (a tab restored, closed, replaced): the drag
     // ends without a move - its slot was computed for other items (463: and nothing glides)
     if ((Pressed || DragOn) && (!sameItems || n != DragCount || PressItem < 0 || PressItem >= n || Tabs[PressItem].Page ||
-                                Tabs[PressItem].Title != DragTitle))
+                                Tabs[PressItem].Title != DragTitle || Tabs[PressItem].Id != DragId))
     {
         bool tips = DragOn;
         Pressed = DragOn = false;
@@ -2061,9 +2061,15 @@ void CGcTabs::Paint(HDC dc)
     GcHLine(dc, 0, c.right, c.bottom - 1, p.Line);
     int n = (int)Tabs.size();
     bool moving = DragOn || !Glides.empty();
+    // 463: the lifted item - the dragged one, and after a drop or a cancel the same tab until its
+    // glide ends (review 463 SHOULD-1: a cancelled tab gliding back was painted under its neighbour)
     int dragged = DragOn && DragFrom >= 0 && DragFrom < n ? DragFrom : -1;
-    // 463: the active item after the plain ones (its frame lines over theirs), the dragged one last
-    // (on top of everything - the panel strip's order)
+    if (dragged < 0 && GlideOf(DragId) != 0)
+        for (int i = 0; i < n; i++)
+            if (Tabs[i].Id == DragId)
+                dragged = i;
+    // 463: the active item after the plain ones (its frame lines over theirs), the lifted one last
+    // (on top of everything, opaque - the panel strip's order)
     for (int i = 0; i < n; i++)
         if (i != Active && i != dragged)
             PaintItem(dc, i, DrawnRect(i), moving, false);
@@ -2206,6 +2212,7 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
                 PressItem = i;
                 PressPt = pt;
                 GrabDx = pt.x - Tabs[i].Rect.left; // (463)
+                DragId = Tabs[i].Id;               // (463: the pressed tab by id - review 463 SHOULD-2: a tab of the same title moved into its index is another tab)
                 DragCount = (int)Tabs.size();
                 DragTitle = Tabs[i].Title;
                 SetCapture(HWindow);
@@ -2254,7 +2261,6 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         {
             DragOn = true;
             DragFrom = DragSlot = PressItem;
-            DragId = Tabs[PressItem].Id;          // (463)
             DragLeft = Tabs[PressItem].Rect.left; // (463: from its place; the move below sets it)
             if (Tip != NULL)
                 SendMessageW(Tip, TTM_ACTIVATE, FALSE, 0); // (463: no tooltips while tabs move)
@@ -2342,11 +2348,15 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
             }
         return 0;
     }
+    case WM_RBUTTONDOWN:
+        if (Pressed || DragOn)
+            CancelDrag(); // 463: the right button cancels a left-button gesture (the panel strip)
+        return 0;
     case WM_RBUTTONUP:
     {
         POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
         if (Pressed || DragOn)
-            return 0; // 463: (as the panel strip: the right button never acts under a drag)
+            return 0; // 463: (the right button never acts under a drag; its press cancelled it - the panel strip)
         for (int i = 0; i < (int)Tabs.size(); i++)
             if (PtInRect(&Tabs[i].Rect, pt))
             {
