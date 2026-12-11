@@ -1,7 +1,7 @@
 ---
 title: Git Client tab drag is static: the tab only jumps on release
 type: improvement
-status: new
+status: open
 severity: 3
 area: other-plugins
 source: manual
@@ -33,3 +33,4 @@ While a repository tab of the Git Client is dragged, it follows the pointer hori
 ## Log
 
 - 2026-12-11 — created (source manual)
+- 2026-12-11 — moved to Next position 1
