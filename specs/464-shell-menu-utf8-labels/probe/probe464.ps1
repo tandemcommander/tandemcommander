@@ -1,4 +1,4 @@
-<#
+﻿<#
 Probe of feature 464 (GitHub #40) on the host - MUST run through tools\run_on_hidden_desktop.ps1.
 
 Builds copies of the given tandemcommander.exe whose manifest sets the process ANSI code page
@@ -238,6 +238,12 @@ function Capture-All([int]$id, [string]$Name, [bool]$PluginAbouts) {
     Shot $main ($Name + '_main')
     # context menu of the file (the caret moved down from '..'; the list is sorted: the file first)
     Key $id 0x28
+    # review 1 (SHOULD): the shell adds some items (OneDrive, Notepad) only once its extensions are loaded, so
+    # the first opening may be shorter; it is opened once unshot, and the second opening is captured
+    Post-Cmd $main 858
+    [void](Wait-Popups $id 1)
+    Close-Popups $id
+    [void](Serve $id 3)
     Post-Cmd $main 858
     $p = Wait-Popups $id 1
     Out ("{0} context popups: {1}" -f $Name, $p.Count)

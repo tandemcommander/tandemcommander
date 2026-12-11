@@ -9,6 +9,7 @@
 
 #include "salloadstr.h"
 #include "salu8extents.h"
+#include "salmenutext.h"
 
 static bool Wide464(const char* src, int srcLen, UINT acp, UINT legacy, const wchar_t* expect, int expectUnits)
 {
@@ -199,8 +200,74 @@ static void TestTextAndExtents464()
     CHECK(!SalU8UnitExtentsToBytes(NULL, 0, unitDx, 0, byteDx));
 }
 
+// the wide read of a menu label (salmenutext.h, used by CMenuPopup::LoadFromHandle): a non-ASCII label comes back
+// whole as UTF-8 also when it is longer than the first read's buffer; the A read cut such labels under 65001
+static bool MenuText464(HMENU menu, UINT pos, int bufUnits, const char* expectU8)
+{
+    WCHAR buff[600];
+    if (bufUnits > _countof(buff))
+        return false;
+    MENUITEMINFOW mii;
+    ZeroMemory(&mii, sizeof(mii));
+    mii.cbSize = sizeof(mii);
+    mii.fMask = MIIM_STRING | MIIM_FTYPE;
+    mii.dwTypeData = buff;
+    mii.cch = bufUnits;
+    if (!GetMenuItemInfoW(menu, pos, TRUE, &mii))
+        return false;
+    BOOL empty;
+    char* u8 = SalMenuItemTextU8Alloc(menu, pos, mii.dwTypeData, (int)mii.cch, bufUnits, &empty);
+    bool ok = expectU8[0] == 0 ? (empty && u8 == NULL) : (!empty && u8 != NULL && strcmp(u8, expectU8) == 0);
+    if (!ok)
+        printf("  MenuText464: pos %u buf %d got \"%s\"\n", pos, bufUnits, u8 != NULL ? u8 : "(null)");
+    free(u8);
+    return ok;
+}
+
+static void TestMenuText464()
+{
+    HMENU menu = CreatePopupMenu();
+    CHECK(menu != NULL);
+    if (menu == NULL)
+        return;
+    // "Otevrit v programu" with r-caron, e-acute: 18 UTF-16 units, 21 UTF-8 bytes
+    const WCHAR* openW = L"Otev\u0159\u00EDt v programu";
+    const char* openU8 = "Otev\xC5\x99\xC3\xADt v programu";
+    // a label of 300 units (the first read's buffer below holds 64): "z-caron" x 300
+    WCHAR longW[301];
+    char longU8[601];
+    for (int i = 0; i < 300; i++)
+    {
+        longW[i] = 0x017E;
+        longU8[2 * i] = (char)0xC5;
+        longU8[2 * i + 1] = (char)0xBE;
+    }
+    longW[300] = 0;
+    longU8[600] = 0;
+    const WCHAR* labels[] = {openW, longW, L"", L"Ctrl+\u00A9\tF9"};
+    for (int i = 0; i < 4; i++)
+    {
+        MENUITEMINFOW mi;
+        ZeroMemory(&mi, sizeof(mi));
+        mi.cbSize = sizeof(mi);
+        mi.fMask = MIIM_STRING | MIIM_ID;
+        mi.wID = 100 + i;
+        mi.dwTypeData = (LPWSTR)labels[i];
+        CHECK(InsertMenuItemW(menu, i, TRUE, &mi));
+    }
+    CHECK(MenuText464(menu, 0, 600, openU8));
+    CHECK(MenuText464(menu, 0, 19, openU8)); // exactly fits: read again by its length, still whole
+    CHECK(MenuText464(menu, 0, 8, openU8));  // does not fit: read again whole
+    CHECK(MenuText464(menu, 1, 64, longU8)); // 300 units through a 64-unit buffer
+    CHECK(MenuText464(menu, 1, 600, longU8));
+    CHECK(MenuText464(menu, 2, 64, ""));                            // an empty label
+    CHECK(MenuText464(menu, 3, 64, "Ctrl+\xC2\xA9\tF9"));           // the copyright sign and a tab
+    DestroyMenu(menu);
+}
+
 static void TestStr464()
 {
+    TestMenuText464();
     TestAcpDisplay464();
     TestLoadStrCut464();
     TestTextAndExtents464();

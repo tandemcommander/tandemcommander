@@ -1066,6 +1066,6 @@ void SetTabKeyLabel(CMenuPopup* popup, DWORD cmd, int resID)
         return;
     MENU_ITEM_INFO mii;
     mii.Mask = MENU_MASK_STRING;
-    mii.String = (char*)LoadStrTabKeys(resID); // the menu copies the text
+    mii.String = (char*)LoadStrTabKeys(resID, TRUE); // UTF-8 like every menu label (464); the menu copies it
     popup->SetItemInfo(cmd, FALSE, &mii);
 }

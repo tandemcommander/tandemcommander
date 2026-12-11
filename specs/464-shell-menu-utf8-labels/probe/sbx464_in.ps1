@@ -21,10 +21,10 @@ using System; using System.Runtime.InteropServices; using System.Text;
 public static class Diag464
 {
     [DllImport("kernel32.dll")] public static extern uint GetACP();
-    [DllImport("kernel32.dll")] static extern int MultiByteToWideChar(uint cp, uint f, byte[] s, int n, StringBuilder w, int m);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int MultiByteToWideChar(uint cp, uint f, byte[] s, int n, [Out] char[] w, int m);
     public static string Dec(uint cp, byte[] b)
     {
-        var w = new StringBuilder(64); int n = MultiByteToWideChar(cp, 0, b, b.Length, w, 64);
+        var w = new char[64]; int n = MultiByteToWideChar(cp, 0, b, b.Length, w, 64);
         var sb = new StringBuilder(); for (int i = 0; i < n; i++) sb.AppendFormat("{0:X4} ", (int)w[i]); return sb.ToString().Trim();
     }
 }

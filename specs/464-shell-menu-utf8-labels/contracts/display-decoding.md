@@ -56,7 +56,7 @@ UINT SalLegacyAnsiCodePage();
 
 Thin wrappers with the A function's signature, converting with `SalAcpToWDisplay` (stack buffer up to 512
 units, heap above) and calling the W function: `SalDrawTextAcp`, `SalTextOutAcp`, `SalExtTextOutAcp` (no
-`lpDx`), `SalGetTextExtentPoint32Acp`, `SalGetTextExtentExPointAcp` (fit count and the per-character extents
-mapped back to byte positions: the extent of byte `i` = the extent after the UTF-16 unit that ends the character
-containing byte `i`; the fit count = the number of bytes of the characters that fit). `DT_MODIFYSTRING` is
-refused (assert, the text is drawn without it).
+`lpDx`), `SalGetTextExtentPoint32Acp`. `DT_MODIFYSTRING` is removed from the format silently (the A text
+cannot be written back; no caller asks for it). Per-byte extents of code-page text are measured by
+`GetTextExtentExPointU8` (`src/fileswn4.cpp`): it walks the characters with `SalAcpDisplayCharLen`, measures the
+UTF-16 text and gives byte `i` the extent after the UTF-16 unit that ends the character containing byte `i`.

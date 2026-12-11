@@ -5842,11 +5842,12 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         case CML_EDIT:
         {
             // If this is a "change directory" paste operation, show it in the Paste item
-            char text[220];
-            char tail[50];
+            char text[600];
+            char tail[100];
             tail[0] = 0;
 
-            strcpy(text, LoadStr(IDS_MENU_EDIT_PASTE));
+            // UTF-8 like every label of the program's menus (feature 464)
+            lstrcpyn(text, LoadStrU8(IDS_MENU_EDIT_PASTE), _countof(text));
 
             CFilesWindow* activePanel = GetActivePanel();
             BOOL activePanelIsDisk = (activePanel != NULL && activePanel->Is(ptDisk));
@@ -5856,11 +5857,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             {
                 char* p = strrchr(text, '\t');
                 if (p != NULL)
-                    strcpy(tail, p);
+                    lstrcpyn(tail, p, _countof(tail));
                 else
                     p = text + strlen(text);
 
-                sprintf(p, " (%s)%s", LoadStr(IDS_PASTE_CHANGE_DIRECTORY), tail);
+                _snprintf_s(p, _countof(text) - (p - text), _TRUNCATE, " (%s)%s", LoadStrU8(IDS_PASTE_CHANGE_DIRECTORY), tail);
             }
 
             MENU_ITEM_INFO mii;
