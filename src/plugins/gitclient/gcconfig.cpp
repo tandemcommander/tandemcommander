@@ -336,6 +336,10 @@ void GcConfigLoad(HKEY regKey, CSalamanderRegistryAbstract* r)
                 p = e + 1;
             }
         }
+        DWORD act = 0xFFFFFFFF; // (absent: stays out of range)
+        GcGetDword(r, regKey, "OpenTabsActive", &act);
+        if (act < (DWORD)c.OpenTabs.size())
+            c.OpenTabsActive = (int)act; // 462
         GcGetU8(r, regKey, "WarnedGitVersions", &c.WarnedGitVersions);
     }
     AcquireSRWLockExclusive(&GcConfigLock);
@@ -401,6 +405,7 @@ void GcConfigSave(HKEY regKey, CSalamanderRegistryAbstract* r)
     // history-related data obey Tandem Commander's "Save history" (FR-119)
     r->DeleteKey(regKey, "Recent");
     r->DeleteValue(regKey, "OpenTabs");
+    r->DeleteValue(regKey, "OpenTabsActive"); // 462
     if (GcSaveHistoryAllowed())
     {
         if (r->CreateKey(regKey, "Recent", k))
@@ -422,7 +427,11 @@ void GcConfigSave(HKEY regKey, CSalamanderRegistryAbstract* r)
         for (auto& t : c.OpenTabs)
             tabs += GcU8(t) + "\n";
         if (!tabs.empty())
+        {
             GcSetU8(r, regKey, "OpenTabs", tabs);
+            if (c.OpenTabsActive >= 0 && c.OpenTabsActive < (int)c.OpenTabs.size())
+                GcSetDword(r, regKey, "OpenTabsActive", (DWORD)c.OpenTabsActive); // 462
+        }
     }
     GcSetU8(r, regKey, "WarnedGitVersions", c.WarnedGitVersions);
 }

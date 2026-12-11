@@ -149,6 +149,99 @@ inline int SalGitStripCycle(int activeStrip, int stripCount, bool back)
     return (activeStrip + (back ? stripCount - 1 : 1)) % stripCount;
 }
 
+// ---------------------------------------------------------------------------------------------
+// 462 (specs/462-git-tab-order-drag/contracts/tab-strip.md): the page is always the strip's last
+// item - the frame passes pagePos = tabs to the rules above; the order of the tabs of the last
+// session; moving a tab by drag and drop or by keys.
+
+// where a new repository tab goes among 'n' tabs whose ranks are 'ranks' (the index of each in
+// the saved list of the last session, -1 = none): a tab without a rank goes to the end; a ranked
+// tab goes before the first tab with a higher rank, else right after the last ranked tab (a tab
+// opened in this session stays after the restored ones; one the user dragged in front of them
+// stays where it was put - review 462 #7) - the saved order whatever the order the lookups end in
+inline int SalGitRestoreInsertAt(const int* ranks, int n, int rank)
+{
+    if (n < 0)
+        n = 0;
+    if (rank < 0 || ranks == nullptr)
+        return n;
+    int after = 0; // (right after the last ranked tab seen)
+    for (int i = 0; i < n; i++)
+    {
+        if (ranks[i] > rank)
+            return i;
+        if (ranks[i] >= 0)
+            after = i + 1;
+    }
+    return after;
+}
+
+// the place of a restored tab while the window waits for the tab that was active when the tabs
+// were saved ('waiting'): that tab ('wanted') takes the start page's place if that very page is
+// still the active one ('startPageActive' - else the user has chosen something meanwhile); any
+// other restored tab comes quietly (no activation, the page stays) - one activation, no flicker
+inline CSalGitPlace SalGitRestorePlace(CSalGitPlace pl, bool restore, bool waiting, bool wanted, bool startPageActive)
+{
+    if (!restore || !waiting || pl == sgplNone)
+        return pl;
+    if (wanted)
+        return startPageActive ? sgplReplacePage : sgplAppendQuiet;
+    return pl == sgplReplacePage || pl == sgplAppendActivate ? sgplAppendQuiet : pl;
+}
+
+// the landing slot of a dragged item: 'widths' are the items' widths in the order shown (the
+// dragged item at 'slot'), laid out from x = 0; 'x' is the pointer; slots 0..maxSlot. The item
+// moves left while the pointer is left of the middle of its left neighbour, right while it is
+// right of the middle of its right neighbour - once moved, the passed neighbour's middle lies on
+// the other side of the pointer, so the slot cannot flip back and forth at a fixed pointer
+inline int SalGitDragSlot(const int* widths, int count, int slot, int maxSlot, int x)
+{
+    if (widths == nullptr || count <= 0)
+        return 0;
+    if (maxSlot > count - 1)
+        maxSlot = count - 1;
+    if (maxSlot < 0)
+        maxSlot = 0;
+    if (slot < 0)
+        slot = 0;
+    if (slot > count - 1)
+        slot = count - 1;
+    // the other items in the order shown, without the dragged one: other(j) for j = 0..count-2
+    auto other = [&](int j)
+    { return widths[j < slot ? j : j + 1]; };
+    const int dragged = widths[slot];
+    int s = slot < maxSlot ? slot : maxSlot;
+    int left = 0; // the dragged item's left edge at position s
+    for (int j = 0; j < s; j++)
+        left += other(j);
+    // left: past the middle of the left neighbour other(s - 1)
+    bool moved = false;
+    while (s > 0 && x < left - other(s - 1) + other(s - 1) / 2)
+    {
+        left -= other(s - 1);
+        s--;
+        moved = true;
+    }
+    if (moved)
+        return s;
+    // right: past the middle of the right neighbour other(s)
+    while (s < maxSlot && x > left + dragged + other(s) / 2)
+    {
+        left += other(s);
+        s++;
+    }
+    return s;
+}
+
+// Ctrl+Shift+PgUp / PgDn: the index a tab moves to (one place), -1 = it cannot move
+inline int SalGitTabMoveTarget(int index, int delta, int tabs)
+{
+    if (delta == 0 || index < 0 || index >= tabs)
+        return -1;
+    int to = index + delta;
+    return to < 0 || to >= tabs ? -1 : to;
+}
+
 // the recent item focused after recent item 'index' of 'recentBefore' was removed: the next one
 // (it moves into the same index), else the previous one; -1 = none left (focus the last action)
 inline int SalGitFocusAfterRemove(int index, int recentBefore)

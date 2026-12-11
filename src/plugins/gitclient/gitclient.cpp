@@ -341,6 +341,16 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
         break;
     case GC_MENUCMD_OPEN:
     {
+#ifdef _DEBUG
+        // 462 probe seam (specs/462-git-tab-order-drag/probe): the window without a folder of its own,
+        // as Plugins > Git Client > Open Repository... opens it (the plug-in menu is not driven on the
+        // hidden desktop)
+        if (GetEnvironmentVariableW(L"TC462_GIT_NOPATH", NULL, 0) != 0)
+        {
+            GcOpenWindow({});
+            break;
+        }
+#endif
         std::wstring folder, focused;
         if (GcPanelStart(parent, &folder, &focused))
             GcOpenWindow({folder + (focused.empty() ? L"" : L"\n" + focused)});
@@ -572,7 +582,8 @@ void WINAPI CPluginInterface::ClearHistory(HWND parent)
     GcConfigChange([](CGcConfig& c)
                    {
         c.Recent.clear();
-        c.OpenTabs.clear(); });
+        c.OpenTabs.clear();
+        c.OpenTabsActive = -1; });
     GcForgetAllMessages(); // the recent commit messages of every repository (messages.txt)
     GcBroadcast(WM_GC_HISTORYCLEARED, 0, 0);
 }

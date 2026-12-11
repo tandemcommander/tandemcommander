@@ -92,6 +92,7 @@ struct CGcFileItem // a row of a file list
 struct CGcTabRepo
 {
     int Id = 0;
+    int Rank = -1; // 462: its index in the saved tabs of the last session (set while they are restored), -1 none
     CGcRepoPaths Paths;
     CGcRepoSettings Settings;
     std::shared_ptr<CGcCommandLog> Log = std::make_shared<CGcCommandLog>(); // shared with running jobs
@@ -389,7 +390,7 @@ private:
 struct CGcNewTabPage
 {
     bool Exists = false;
-    int Pos = 0;         // the page sits before Tabs[Pos] (0..Tabs.size())
+    // (462: the page has no stored position - it is always the strip's last item, PagePos())
     unsigned Serial = 0; // this page instance: a request made on it carries it (0 = another route)
     std::wstring Folder; // the folder it was shown for (not inside a repository), else empty
     int PrevTabId = 0;   // the repository tab active before it (where closing it returns), 0 none
@@ -435,6 +436,14 @@ public:
     CGcNewTabPage Page;
     unsigned NextPageSerial = 1;
     bool PageActive() const { return Page.Exists && Active < 0; }
+    // 462: the page is always the last item of the strip (after every repository tab, before "+")
+    int PagePos() const { return (int)Tabs.size(); }
+    // 462: moves repository tab 'from' to index 'to' (drag and drop, Ctrl+Shift+PgUp / PgDn);
+    // 'activate': the moved tab becomes the active one; saves the order
+    void MoveTab(int from, int to, bool activate);
+    // 462: the saved active tab of the last session ended its restore without a tab: the leftmost
+    // restored tab takes the start page's place (only while that page is still active)
+    void RestoreWantedEnded(const std::wstring& folder);
     // the serial a request made now on the start panel carries (0: not on the page)
     unsigned ActiveSerial() const { return PageActive() ? Page.Serial : 0; }
     // the repository the dialogs start from: the active one, else the one active before the page
@@ -629,6 +638,14 @@ public:
     std::vector<std::pair<bool, std::wstring>> HeldPaths;       // WM_GC_OPENPATH while a box was open (interactive, path)
     std::vector<std::pair<unsigned, std::wstring>> HeldNotRepo; // 452: "not a repository" results while a box was open (serial, folder)
     std::vector<std::wstring> PendingRestores;                  // 459: tabs of the last session still being restored (saved as open)
+    std::vector<std::wstring> SessionOrder;                     // 462: the saved tabs at the start, in their order (the ranks)
+    std::wstring WantActive;                                    // 462: the saved active tab still awaited (empty = none)
+    std::wstring SessionActive;                                 // 462: the tab active when the tabs were saved (empty = none)
+    std::vector<std::wstring> MentionedRestores;                // 462: saved tabs the start opens itself (its own folders) - ranked once
+    bool TakeMentioned(const std::wstring& topLevel);           // 462: one of them arrives (removed; TRUE = it keeps its rank)
+    unsigned WantActivePage = 0;                                // 462: the serial of the start page it is to replace
+    int SessionRankOf(const std::wstring& topLevel) const;      // 462: its index in SessionOrder, -1 none
+    bool WaitingForActive() const;                              // 462: WantActive set and its start page still the active one
     std::vector<std::function<void()>> HeldCalls;               // 455 (review M1): work that switches the tab, while a box was open
     bool Unattended = false;
     bool ClosingAll = false; // WM_GC_CLOSEALL came: no held call runs any more (review round 4)

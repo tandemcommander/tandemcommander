@@ -530,7 +530,21 @@ void GcText(HDC dc, const std::wstring& s, RECT r, COLORREF c, HFONT f, UINT fmt
     SetTextColor(dc, c);
     SetBkMode(dc, TRANSPARENT);
     if ((fmt & DT_WORDBREAK) == 0)
+    {
         fmt |= DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS;
+        // 462: DrawText's own ellipsis test is stricter than its measure (DT_CALCRECT, equal to
+        // GetTextExtentPoint32W - GcTextWidth, the measure every layout of the window uses): a bold
+        // "ř" at 9 pt / 120 DPI needs 1 px more, so a label laid out at its measured width came out
+        // as "Připravené soubory (...". Text that fits by DrawText's own measure (the same shaping as
+        // the drawing, also for complex scripts - review 462 #9) is drawn whole, still clipped to its
+        // rectangle (at most a glyph's overhang pixel is lost); only text that does not fit is
+        // shortened.
+        const UINT ellipses = DT_END_ELLIPSIS | DT_PATH_ELLIPSIS | DT_WORD_ELLIPSIS;
+        RECT m = {0, 0, 0, 0};
+        if ((fmt & ellipses) != 0 && DrawTextW(dc, s.c_str(), (int)s.size(), &m, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX) != 0 &&
+            m.right - m.left <= r.right - r.left)
+            fmt &= ~ellipses;
+    }
     DrawTextW(dc, s.c_str(), (int)s.size(), &r, fmt | DT_NOPREFIX);
     SelectObject(dc, old);
 }

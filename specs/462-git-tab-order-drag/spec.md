@@ -39,6 +39,7 @@
 
 - Q: Which tab is active after the window opens with the tabs of the last session, when neither a panel's repository nor the page for a folder takes that role? → A: the tab that was active when the window closed (saved with the tabs, as a browser does); if it cannot be restored, the leftmost restored tab (the maintainer, 2026-12-11)
 - Q: Is there a way to move a tab without the mouse? → A: yes - Ctrl+Shift+PgUp / Ctrl+Shift+PgDn move the active repository tab one place left / right, and the tab's context menu gets *Move Tab Left* / *Move Tab Right* (with the shortcuts shown); new UI strings, translations refreshed in this feature (the maintainer, 2026-12-11)
+- Added by the maintainer during the implementation (2026-12-11): (a) in *File Status* the text of the two lists under *Staged files (N)* / *Unstaged files (N)* is cut off and not visible - fix it in this feature; (b) the Czech "háček" for a Git *hook* sounds wrong as a technical term - review the whole Git Client translation in every language so that Git terms read as developers use them (English Git terms may be used or combined with native words) - FR-018, FR-019
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -168,6 +169,11 @@ one and release; read the strip's order; close and open the window again.
 - **FR-015**: A moved tab MUST keep everything it holds (its repository, view, filters, selection, commit draft, running operation, its progress window, result marks and lock).
 - **FR-016**: The new order MUST be saved for the next start (FR-008) and used by every order-dependent command (Ctrl+Tab / Ctrl+Shift+Tab cycle in the strip's order, the tab closed by Ctrl+W leaves its neighbour active as before).
 - **FR-017**: Ctrl+Shift+PgUp / Ctrl+Shift+PgDn MUST move the active repository tab one place left / right (no wrap-around; never past the page); the repository tab's context menu MUST offer *Move Tab Left* / *Move Tab Right* showing these shortcuts, each disabled where the move is impossible (first / last repository tab, one tab only). Neither exists for the *New Tab* page.
+
+**Additions of 2026-12-11**
+
+- **FR-018**: In *File Status* the headers *Staged files (N)* / *Unstaged files (N)* and the text of the lists under them MUST be shown whole whenever the window leaves room for it (in every enabled language); text is shortened only when the room truly runs out, and then visibly (an ellipsis), never cut off silently.
+- **FR-019**: Every enabled translation of the Git Client MUST use Git's technical terms (hook, commit, push, pull, fetch, merge, rebase, stash, branch, tag, remote, staging, checkout, ...) the way developers of that language use them - one rendering per term across the module, English Git terms where that is the developers' usage - and never a literal everyday word (e.g. Czech "háček" for *hook*). The choices are hand pins with the reason, so a machine refresh never brings the literal words back.
 
 ### Key Entities
 

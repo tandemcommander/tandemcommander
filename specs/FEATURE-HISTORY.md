@@ -27,7 +27,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
-| Translations (pipeline, policy, pins) | 038, 039, 055, 409; string additions in 084, 101, 106, 123, 420, 421 |
+| Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392 |
@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock) | 449, 451, 452, 455, 457, 458, 459, 460, 461 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -8209,3 +8209,41 @@ a few early ones are out of sequence).
     running note, 452 keeps a failed clone's window). **Probes 449 I1-I4 / 451 do not clear
     `OpenTabs`** - clear it first, or they drive the user's saved repositories (an LFS track landed
     in one, reverted).
+- 462-git-tab-order-drag: **the Git window's repository tabs come back in the order the user left
+  them with the active one, *New Tab* is always the last tab, tabs move by drag and drop and by
+  Ctrl+Shift+PgUp / PgDn; text that fits is drawn whole; Git terms in all eight translations** -
+  the maintainer's report: opened for a folder outside a repository, the restored tabs appeared
+  right of *New Tab*. Measured on the build before (probe462, 15 FAIL rows): the tabs were already
+  kept across restarts (`OpenTabs`), but the page was created first at a stored `Page.Pos = 0` that
+  later tabs never moved, and the restores were appended as their parallel lookups (`GcAsync`)
+  ended, so a slow repository came back last. Now the page is always at `PagePos() == Tabs.size()`
+  (the stored position removed); a restore carries its rank in the saved list (`SessionOrder`) and
+  is inserted by `SalGitRestoreInsertAt`; the active tab is saved as `OpenTabsActive` and restored
+  by `SalGitRestorePlace` (fallback: the leftmost restored tab; until then no restored tab is shown
+  active); `CGcTabs` drags a repository tab after `SM_CXDRAG` with a live slot (`SalGitDragSlot`,
+  hysteresis at the neighbour's middle; never past the page), Esc / `WM_CANCELMODE` / capture loss
+  cancel, the drop posts `WM_GC_TABMOVE` (`CGcFrame::MoveTab`); `CM_MOVETABLEFT / RIGHT`
+  (`IDS_M_MOVETABLEFT` 1008 / `IDS_M_MOVETABRIGHT` 1009) with `SalGitTabMoveTarget`. Added by the
+  maintainer: *File Status* headers cut ("Připravené soubory (...") - `DrawTextW`'s
+  `DT_END_ELLIPSIS` needs 1 px more than `GetTextExtentPoint32W` for bold Segoe UI at 120 DPI and
+  more, and every layout of the window measures with the latter (`GcTextWidth`); `GcText` drops the
+  ellipsis flags when the text fits by that measure. And the terminology (the Czech "háček" for a
+  hook): one reviewer agent per language, 1637 pins in `ui-overrides.json` (note `_feature_462`,
+  glossaries in `specs/462-*/translations/`), the auto-stash name quoted in English
+  (`IDS_E_STASHKEPT`: gcops.cpp writes it in English); access-key clashes in English (25) and the
+  translations removed (19 English keys moved in `lang.rc2`).
+  - **Traps:** a probe that sends mouse messages must be per-monitor DPI aware - from a DPI-unaware
+    PowerShell Windows scaled the x of `WM_LBUTTONDOWN` by 1.25 at 120 DPI, the click meant for one
+    tab landed on the next (the drag rows passed only because their targets scaled alike). The
+    merge's `dedupe_accelerators` moves `&` across a whole STRINGTABLE bundle in unpinned rows - a
+    pin of one menu makes new clashes elsewhere: iterate solver -> pins -> merge until
+    `menu_keys.py` says 0 (converged in round 3). An English text change does not retranslate an
+    existing row; pin it. A temporary trace with `OutputDebugStringW` + `[Tc449Dbg]` capture found
+    both the cut headers and the DPI scaling quickly - prefer it to guessing.
+  - **Evidence:** saltests 657662 checks 0 failed (5 new tests: all 120 arrival orders of five
+    restores, a random-width drag sweep that never flips back); probe462 after 26 PASS / 0 FAIL / 1
+    NOT DRIVEN (MOUSE-REAL), registry identical; STATUS-HEADER classifies the painted end of each
+    label from a `PrintWindow` shot (before: all 8 "shortened"); `terms_check.py` 3199 pins applied,
+    0 literal terms (HEAD before: 1857 findings); `menu_keys.py` 0 clashes in 61 menus / dialogs,
+    English + 8 languages; `inventory.py` (452) 143 commands / 56 shortcuts, 0 failures; two person
+    checks in *Manual checks owed*.

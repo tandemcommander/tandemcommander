@@ -889,6 +889,8 @@ static ACCEL GcAccels[] = {
     {FVIRTKEY | FCONTROL, 'W', CM_CLOSETAB},
     {FVIRTKEY | FCONTROL, VK_TAB, CM_NEXTTAB},
     {FVIRTKEY | FCONTROL | FSHIFT, VK_TAB, CM_PREVTAB},
+    {FVIRTKEY | FCONTROL | FSHIFT, VK_PRIOR, CM_MOVETABLEFT}, // 462
+    {FVIRTKEY | FCONTROL | FSHIFT, VK_NEXT, CM_MOVETABRIGHT},
     {FVIRTKEY | FALT, VK_DOWN, CM_NAV_PARENT},
     {FVIRTKEY | FALT, VK_UP, CM_NAV_CHILD},
     {FVIRTKEY | FALT, VK_LEFT, CM_NAV_BACK},
@@ -970,18 +972,37 @@ bool CGcFrame::CreateFrame(const std::vector<std::wstring>& openPaths)
     if (cfg.Options.RestoreTabs)
     {
         std::vector<std::wstring> restore = cfg.OpenTabs;
-        for (const std::wstring& t : restore)
+        // 462: the saved order - each restored tab takes its place in it whatever the order its
+        // lookup ends in (SalGitRestoreInsertAt)
+        SessionOrder = restore;
+        // 462 (FR-009): a window opened without a folder of its own (a "?open" / "?clone" /
+        // "?init" route) shows the tab that was active when the tabs were saved; the start page
+        // stays until it is restored (one activation), the others come behind it quietly
+        bool ownFolder = false;
+        for (const std::wstring& p : openPaths)
+            if (p.empty() || p[0] != L'?')
+                ownFolder = true;
+        for (size_t i = 0; i < restore.size(); i++)
         {
+            const std::wstring& t = restore[i];
             bool mentioned = false;
             for (const std::wstring& p : openPaths)
                 if (_wcsicmp(p.c_str(), t.c_str()) == 0)
                     mentioned = true;
+            if ((int)i == cfg.OpenTabsActive)
+                SessionActive = t; // (kept while no tab is chosen - SaveOpenTabs)
+            if (mentioned)
+                MentionedRestores.push_back(t); // (review 462 #1: its own route keeps its saved place)
             if (!mentioned && GetFileAttributesW(t.c_str()) != INVALID_FILE_ATTRIBUTES)
             {
                 PendingRestores.push_back(t); // 459: kept in the saved list until its restore ends
+                if (!ownFolder && (WantActive.empty() || (int)i == cfg.OpenTabsActive))
+                    WantActive = t; // (the saved active one, else the first restored)
                 PostMessageW(HWindow, WM_GC_OPENPATH, 1, (LPARAM) new std::wstring(L"?restore\n" + t));
             }
         }
+        if (!WantActive.empty())
+            WantActivePage = Page.Serial;
     }
     return true;
 }
@@ -1075,6 +1096,14 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive, unsigned 
                             { OpenPathDone(res, interactive, false, pageSerial); });
                 return;
             }
+            // 462 (review #5): the awaited active tab of the last session takes the start page's
+            // place (or hands it on) - never under a box opened from that page
+            if (restore && GcModalDepth > 0 && !WantActive.empty() && WantActive == res->Folder)
+            {
+                WhenNoModal([this, res, interactive, pageSerial]()
+                            { OpenPathDone(res, interactive, true, pageSerial); });
+                return;
+            }
             OpenPathDone(res, interactive, restore, pageSerial);
         });
     if (ae != 0) // (458 review round 1, V1-4: no worker - the progress ends with the reason)
@@ -1085,6 +1114,19 @@ void CGcFrame::OpenPathDone(std::shared_ptr<CGcOpenPathResult> res, bool interac
 {
     if (restore) // 459: its restore ended - its tab (if any) is saved from now on as an open tab
         ForgetPendingRestore(res->Folder);
+    // 462 (FR-009): whatever the outcome below - the awaited active tab that ended without a tab
+    // hands the activation on to the leftmost restored tab
+    struct CRestoreEnd
+    {
+        CGcFrame* F;
+        std::wstring Folder;
+        bool On;
+        ~CRestoreEnd()
+        {
+            if (On)
+                F->RestoreWantedEnded(Folder);
+        }
+    } restoreEnd{this, res->Folder, restore};
     if (res->Git.State != ggsOk)
     {
         if (!restore && GcNoGitDialog(this, res->Git))
@@ -1850,17 +1892,16 @@ void CGcFrame::UpdateTabs()
     }
     // 452: the "New Tab" page's item at its position
     int tabs = (int)Tabs.size();
-    int pageStrip = SalGitPageStrip(tabs, Page.Exists, Page.Pos);
+    int pageStrip = SalGitPageStrip(tabs, Page.Exists, PagePos()); // 462: always the last item
     if (pageStrip >= 0)
     {
-        Page.Pos = pageStrip; // (kept inside 0..tabs)
         CGcTabItem it;
         it.Title = GcStr(IDS_L_TAB_NEW);
         it.Tip = Page.Folder.empty() ? it.Title : it.Title + L"\n" + Page.Folder;
         it.Page = true;
         TabStrip.Tabs.insert(TabStrip.Tabs.begin() + pageStrip, it);
     }
-    int activeStrip = PageActive() ? pageStrip : SalGitTabToStrip(Active, tabs, Page.Exists, Page.Pos);
+    int activeStrip = PageActive() ? pageStrip : SalGitTabToStrip(Active, tabs, Page.Exists, PagePos());
     TabStrip.Active = activeStrip < 0 ? -1 : activeStrip;
     TabStrip.PlusOff = !SalGitNewTabOn(PageActive()); // 459: "+" never does visibly nothing
     TabStrip.Relayout();
@@ -1869,10 +1910,10 @@ void CGcFrame::UpdateTabs()
     // the state for the GUI probes (specs/452-git-client-new-tab-panel/probe): window properties only
     SetPropW(HWindow, L"TcGit.Page", (HANDLE)(INT_PTR)(!Page.Exists ? 0 : PageActive() ? 2
                                                                                        : 1));
-    SetPropW(HWindow, L"TcGit.PagePos", (HANDLE)(INT_PTR)(Page.Exists ? Page.Pos : -1));
+    SetPropW(HWindow, L"TcGit.PagePos", (HANDLE)(INT_PTR)(Page.Exists ? PagePos() : -1));
     SetPropW(HWindow, L"TcGit.StripActive", (HANDLE)(INT_PTR)TabStrip.Active);
     SetPropW(HWindow, L"TcGit.PlusOff", (HANDLE)(INT_PTR)(TabStrip.PlusOff ? 1 : 0)); // (probe 459)
-    SetPropW(HWindow, L"TcGit.Tabs", (HANDLE)(INT_PTR)Tabs.size()); // (also here: a tab closed behind the page, 459)
+    SetPropW(HWindow, L"TcGit.Tabs", (HANDLE)(INT_PTR)Tabs.size());                   // (also here: a tab closed behind the page, 459)
 }
 
 int CGcFrame::TabIndexById(int id)
@@ -1937,8 +1978,7 @@ void CGcFrame::ShowPage(const std::wstring* folder)
     if (!Page.Exists)
     {
         Page = CGcNewTabPage();
-        Page.Exists = true;
-        Page.Pos = (int)Tabs.size();
+        Page.Exists = true; // (462: always the strip's last item)
         Page.Serial = NextPageSerial++;
     }
     if (folder != nullptr)
@@ -1968,7 +2008,7 @@ void CGcFrame::ClosePage()
         return;
     bool wasActive = PageActive();
     int prev = TabIndexById(Page.PrevTabId);
-    int pos = Page.Pos;
+    int pos = PagePos();
     if (wasActive && SalGitPageCloseTarget(prev, pos, (int)Tabs.size()) < 0)
     {
         // 459: the page is the only tab - closing it closes the window (its ordinary close: the
@@ -1987,7 +2027,7 @@ void CGcFrame::ClosePage()
 
 void CGcFrame::ActivateStrip(int strip)
 {
-    int t = SalGitStripToTab(strip, (int)Tabs.size(), Page.Exists, Page.Pos);
+    int t = SalGitStripToTab(strip, (int)Tabs.size(), Page.Exists, PagePos());
     if (t == -1)
     {
         if (!PageActive())
@@ -2050,7 +2090,8 @@ void CGcFrame::ActivateTab(int index)
     UpdateBanner();
     UpdateTitle();
     UpdateCommitBar();
-    TickRuns(); // 451: the windows follow their tabs (clarify 2026-12-04)
+    TickRuns();     // 451: the windows follow their tabs (clarify 2026-12-04)
+    SaveOpenTabs(); // 462: the active tab is saved with the tabs (FR-009)
     if (repo->Stale || !repo->Loaded)
         Refresh(repo, !repo->Loaded);
     else if (!repo->Commits.empty())
@@ -2099,9 +2140,7 @@ void CGcFrame::CloseTab(int index)
     GcSaveDraft(t);
     bool wasActive = index == Active;
     Tabs.erase(Tabs.begin() + index);
-    SaveOpenTabs();
-    if (Page.Exists) // 452: the page keeps its place among the tabs
-        Page.Pos = SalGitClampPagePos(SalGitPagePosAfterClose(Page.Pos, index), (int)Tabs.size());
+    SaveOpenTabs(); // (462: the page stays the last item - PagePos())
     if (Active < 0) // 452: the page is active - a tab behind it closed (middle click)
     {
         UpdateTabs(); // (the start panel: its recent item is no longer open; the heading when none is left)
@@ -2136,34 +2175,160 @@ void CGcFrame::ForgetPendingRestore(const std::wstring& folder)
         }
 }
 
+static bool GcSameTop(const std::wstring& x, const std::wstring& y)
+{
+    std::string a = GcU8(x), b = GcU8(y);
+    return SalNameOrderEqualCI(a.c_str(), (int)a.size(), b.c_str(), (int)b.size());
+}
+
+bool CGcFrame::TakeMentioned(const std::wstring& topLevel)
+{
+    for (size_t i = 0; i < MentionedRestores.size(); i++)
+        if (GcSameTop(MentionedRestores[i], topLevel))
+        {
+            MentionedRestores.erase(MentionedRestores.begin() + i);
+            return true;
+        }
+    return false;
+}
+
+int CGcFrame::SessionRankOf(const std::wstring& topLevel) const
+{
+    for (size_t i = 0; i < SessionOrder.size(); i++)
+        if (GcSameTop(SessionOrder[i], topLevel))
+            return (int)i;
+    return -1;
+}
+
+bool CGcFrame::WaitingForActive() const
+{
+    // the start page the awaited tab is to replace is still the active one (any choice of the
+    // user meanwhile - another tab, a repository, "+" - ends the waiting)
+    return !WantActive.empty() && PageActive() && Page.Serial == WantActivePage && Page.Folder.empty();
+}
+
 void CGcFrame::SaveOpenTabs()
 {
+    // 462: in the strip's order
     std::vector<std::wstring> tops;
+    std::vector<int> ranks;
     for (auto& t : Tabs)
+    {
         tops.push_back(t->Paths.TopLevel);
+        ranks.push_back(t->Rank);
+    }
     // 459: a tab of the last session whose restore has not ended yet stays saved (a close of the
-    // window in that second - one Esc on the page - saved only the tabs restored so far)
+    // window in that second - one Esc on the page - saved only the tabs restored so far);
+    // 462: at its saved place among the restored tabs
     for (const std::wstring& p : PendingRestores)
     {
-        std::string b = GcU8(p);
         bool have = false;
         for (const std::wstring& t : tops)
-        {
-            std::string a = GcU8(t);
-            if (SalNameOrderEqualCI(a.c_str(), (int)a.size(), b.c_str(), (int)b.size()))
+            if (GcSameTop(t, p))
                 have = true;
-        }
-        if (!have)
-            tops.push_back(p);
+        if (have)
+            continue;
+        int rank = SessionRankOf(p);
+        int at = SalGitRestoreInsertAt(ranks.data(), (int)ranks.size(), rank);
+        tops.insert(tops.begin() + at, p);
+        ranks.insert(ranks.begin() + at, rank);
     }
+    // 462 (FR-009): the tab active now; with the page active, the tab it was opened from; while the
+    // start waits for the saved active tab, that one; while no tab has been chosen yet (the window
+    // opened for a folder outside a repository shows its page), the one saved before (review 462 #6)
+    std::wstring active;
+    if (WaitingForActive())
+        active = WantActive;
+    else if (CGcTabRepo* r = ContextRepo())
+        active = r->Paths.TopLevel;
+    else
+        active = SessionActive;
+    int activeIndex = -1;
+    for (size_t i = 0; i < tops.size() && !active.empty(); i++)
+        if (GcSameTop(tops[i], active))
+        {
+            activeIndex = (int)i;
+            break;
+        }
     GcConfigChange([&](CGcConfig& c)
-                   { c.OpenTabs = tops; });
+                   {
+        c.OpenTabs = tops;
+        c.OpenTabsActive = activeIndex; });
+}
+
+void CGcFrame::MoveTab(int from, int to, bool activate)
+{
+    int n = (int)Tabs.size();
+    if (from < 0 || from >= n || to < 0 || to >= n)
+        return;
+    if (from != to)
+    {
+        int activeId = Active >= 0 ? Tabs[Active]->Id : 0;
+        std::unique_ptr<CGcTabRepo> t = std::move(Tabs[from]);
+        Tabs.erase(Tabs.begin() + from);
+        Tabs.insert(Tabs.begin() + to, std::move(t));
+        if (activeId != 0)
+            Active = TabIndexById(activeId); // (the active tab's content stays - only its index moved)
+    }
+    if (activate && Active != to)
+        ActivateTab(to); // (saves the order too)
+    else
+    {
+        if (from != to)
+            SaveOpenTabs();
+        UpdateTabs();
+    }
+}
+
+void CGcFrame::RestoreWantedEnded(const std::wstring& folder)
+{
+    if (WantActive.empty() || WantActive != folder)
+        return; // (another restore, or the awaited tab arrived: GcAddRepoTab cleared it)
+    if (!WaitingForActive())
+    {
+        WantActive.clear(); // the user has chosen meanwhile
+        return;
+    }
+    // the leftmost tab that is or will be restored: the lowest rank among the tabs and the
+    // restores still under way
+    int bestRank = 0x7fffffff, bestTab = -1;
+    std::wstring bestPending;
+    for (int i = 0; i < (int)Tabs.size(); i++)
+        if (Tabs[i]->Rank >= 0 && Tabs[i]->Rank < bestRank)
+        {
+            bestRank = Tabs[i]->Rank;
+            bestTab = i;
+        }
+    for (const std::wstring& p : PendingRestores)
+    {
+        int r = SessionRankOf(p);
+        if (r >= 0 && r < bestRank)
+        {
+            bestRank = r;
+            bestTab = -1;
+            bestPending = p;
+        }
+    }
+    if (bestTab < 0 && bestPending.empty() && !Tabs.empty())
+        bestTab = 0; // (no restored tab: the leftmost one)
+    if (!bestPending.empty())
+    {
+        WantActive = bestPending; // waits on (the start page stays)
+        SaveOpenTabs();
+        return;
+    }
+    WantActive.clear();
+    if (bestTab >= 0)
+    {
+        DropPage(); // the start page's place: one activation
+        ActivateTab(bestTab);
+    }
 }
 
 void CGcFrame::OnTabsCommand(int code, int strip)
 {
     // 452: the strip's index -> a repository tab, or -1 = the "New Tab" page
-    int index = SalGitStripToTab(strip, (int)Tabs.size(), Page.Exists, Page.Pos);
+    int index = SalGitStripToTab(strip, (int)Tabs.size(), Page.Exists, PagePos());
     switch (code)
     {
     case GCN_TAB_SELECT:
@@ -2200,6 +2365,11 @@ void CGcFrame::OnTabsCommand(int code, int strip)
         GcMenuAdd(m, CM_SHOWINPANEL, GcStr(IDS_M_SHOWINPANEL));
         GcMenuAdd(m, CM_EXPLORER, GcStr(IDS_M_EXPLORER));
         GcMenuAdd(m, CM_TERMINAL, GcStr(IDS_M_TERMINAL));
+        GcMenuAddSep(m);
+        // 462 (FR-017): the keys' items, off where the tab cannot move (the menu acts on the active
+        // tab: the right click selected it)
+        GcMenuAdd(m, CM_MOVETABLEFT, GcStr(IDS_M_MOVETABLEFT), CmdEnabled(CM_MOVETABLEFT));
+        GcMenuAdd(m, CM_MOVETABRIGHT, GcStr(IDS_M_MOVETABRIGHT), CmdEnabled(CM_MOVETABRIGHT));
         GcMenuAddSep(m);
         GcMenuAdd(m, CM_CLOSETAB, GcStr(IDS_M_CLOSETAB));
         POINT pt;
@@ -3494,6 +3664,15 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_GC_RELAYOUT:
         Layout();
         return 0;
+    case WM_GC_TABMOVE: // 462: a tab dropped by the strip (strip indices; the page is never one)
+    {
+        int n = (int)Tabs.size();
+        int from = SalGitStripToTab((int)wParam, n, Page.Exists, PagePos());
+        int to = SalGitStripToTab((int)lParam, n, Page.Exists, PagePos());
+        if (from >= 0 && to >= 0)
+            MoveTab(from, to, true);
+        return 0;
+    }
     case WM_NCPAINT:
     case WM_NCACTIVATE:
     {

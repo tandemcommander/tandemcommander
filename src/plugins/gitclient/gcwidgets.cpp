@@ -6,6 +6,7 @@
 #include "precomp.h"
 #include "gcwidgets.h"
 #include "gcdarkmenu.h"
+#include "../../common/salgitpage.h" // 462: SalGitDragSlot
 
 #include <uxtheme.h>
 
@@ -1784,10 +1785,27 @@ HWND CGcTabs::Create(HWND parent, int id)
     return h;
 }
 
+int CGcTabs::RepoItems() const
+{
+    int n = (int)Tabs.size();
+    return n > 0 && Tabs[n - 1].Page ? n - 1 : n;
+}
+
 void CGcTabs::Relayout()
 {
     if (HWindow == NULL)
         return;
+    int n = (int)Tabs.size();
+    // 462: the items changed under a press or a drag (a tab restored, closed, replaced): the drag
+    // ends without a move - its slot was computed for other items
+    if ((Pressed || DragOn) && (n != DragCount || PressItem < 0 || PressItem >= n || Tabs[PressItem].Page ||
+                                Tabs[PressItem].Title != DragTitle))
+    {
+        Pressed = DragOn = false;
+        SwallowUp = true; // (the button is still down: its release over the strip is not a click - review 462 #2)
+        if (GetCapture() == HWindow)
+            ReleaseCapture();
+    }
     RECT c;
     GetClientRect(HWindow, &c);
     HDC dc = GetDC(HWindow);
@@ -1795,18 +1813,36 @@ void CGcTabs::Relayout()
     int x = 0;
     int plusW = Dip(30);
     int avail = c.right - plusW;
-    int n = (int)Tabs.size();
     int maxW = Dip(240), minW = Dip(90);
     int each = n > 0 ? (std::min)(maxW, (std::max)(minW, avail / n)) : maxW;
+    // the order shown: the items' order, the dragged tab at its landing slot (462)
+    std::vector<int> order;
     for (int i = 0; i < n; i++)
+        order.push_back(i);
+    if (DragOn && DragFrom >= 0 && DragFrom < n && DragSlot >= 0 && DragSlot < n)
     {
-        CGcTabItem& t = Tabs[i];
+        order.erase(order.begin() + DragFrom);
+        order.insert(order.begin() + DragSlot, DragFrom);
+    }
+    for (int k = 0; k < n; k++)
+    {
+        CGcTabItem& t = Tabs[order[k]];
         int w = (std::min)(each, GcTextWidth(dc, t.Title, f.Normal) + Dip(16 + 16 + (t.Page ? 0 : 20) + 8)); // (452: the page: no icon)
         w = (std::max)(w, minW);
         t.Rect = {x, 0, x + w, c.bottom};
         int cs = Dip(16);
         t.CloseRect = {t.Rect.right - Dip(6) - cs, (c.bottom - cs) / 2, t.Rect.right - Dip(6), (c.bottom - cs) / 2 + cs};
         x += w;
+    }
+    // 462: the window text names the items in the order shown (what a screen reader gets of the
+    // painted strip)
+    std::wstring text;
+    for (int k = 0; k < n; k++)
+        text += (k > 0 ? L" | " : L"") + Tabs[order[k]].Title;
+    if (text != ShownText)
+    {
+        ShownText = text;
+        SetWindowTextW(HWindow, text.c_str());
     }
     PlusRect = {x + Dip(2), (c.bottom - Dip(22)) / 2, x + Dip(2) + Dip(24), (c.bottom - Dip(22)) / 2 + Dip(22)};
     ReleaseDC(HWindow, dc);
@@ -1843,7 +1879,7 @@ void CGcTabs::Paint(HDC dc)
         }
         else
         {
-            if (i == Hot && !p.HC())
+            if ((i == Hot || (DragOn && i == DragFrom)) && !p.HC()) // (462: the dragged tab)
             {
                 RECT hr = {r.left, r.top, r.right, r.bottom - 1};
                 GcFill(dc, hr, p.TbHot);
@@ -1885,6 +1921,57 @@ void CGcTabs::Notify(int code, int index)
     PostMessageW(GetParent(HWindow), WM_COMMAND, MAKEWPARAM(index, code), (LPARAM)HWindow);
 }
 
+// 462: the pointer at 'x' during a drag - the landing slot (SalGitDragSlot over the widths in the
+// order shown; the page and "+" are never passed)
+void CGcTabs::DragUpdate(int x)
+{
+    int n = (int)Tabs.size();
+    if (!DragOn || DragFrom < 0 || DragFrom >= n || DragSlot < 0 || DragSlot >= n)
+        return;
+    std::vector<int> order;
+    for (int i = 0; i < n; i++)
+        order.push_back(i);
+    order.erase(order.begin() + DragFrom);
+    order.insert(order.begin() + DragSlot, DragFrom);
+    std::vector<int> widths;
+    for (int k = 0; k < n; k++)
+        widths.push_back(Tabs[order[k]].Rect.right - Tabs[order[k]].Rect.left);
+    int slot = SalGitDragSlot(widths.data(), n, DragSlot, RepoItems() - 1, x);
+    if (slot != DragSlot)
+    {
+        DragSlot = slot;
+        Relayout();
+    }
+}
+
+void CGcTabs::DragEnd(bool drop)
+{
+    bool was = DragOn;
+    int from = DragFrom, to = DragSlot;
+    Pressed = DragOn = false;
+    if (GetCapture() == HWindow)
+        ReleaseCapture();
+    if (!was)
+        return;
+    Relayout(); // (the items' own order until the frame moves the tab)
+    // sent, not posted: the indices are of the items shown now - a restore queued before a posted
+    // move would shift them and another tab would move (review 462 #3); the strip's state is
+    // already reset, the frame may lay it out again
+    if (drop && to != from && from >= 0 && to >= 0)
+        SendMessageW(GetParent(HWindow), WM_GC_TABMOVE, (WPARAM)from, (LPARAM)to);
+    else if (drop && to == from && from >= 0)
+        Notify(GCN_TAB_SELECT, from); // (dropped where it was: a shaky click still selects - review 462 #4)
+}
+
+bool CGcTabs::CancelDrag()
+{
+    bool was = DragOn || Pressed; // (a press not yet a drag: Esc ends it and does nothing else - review 462 #8)
+    if (Pressed || DragOn)
+        SwallowUp = true; // (the button is still down: its release is not a click)
+    DragEnd(false);
+    return was;
+}
+
 LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg)
@@ -1906,9 +1993,61 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_DPICHANGED_AFTERPARENT:
         Relayout();
         break;
+    case WM_LBUTTONDOWN:
+    {
+        // 462: a press on a repository tab (not its close box) may start a drag
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        SwallowUp = false;
+        Pressed = DragOn = false;
+        for (int i = 0; i < (int)Tabs.size(); i++)
+            if (PtInRect(&Tabs[i].Rect, pt) && !PtInRect(&Tabs[i].CloseRect, pt) && !Tabs[i].Page)
+            {
+                Pressed = true;
+                PressItem = i;
+                PressPt = pt;
+                DragCount = (int)Tabs.size();
+                DragTitle = Tabs[i].Title;
+                SetCapture(HWindow);
+                break;
+            }
+        return 0;
+    }
+    case WM_CAPTURECHANGED:
+        if ((HWND)lParam != HWindow && (Pressed || DragOn))
+        {
+            bool was = DragOn;
+            Pressed = DragOn = false; // (FR-014: the capture went elsewhere - no move)
+            SwallowUp = true;         // (nor a click if the release still comes here; the next press resets it)
+            if (was)
+                Relayout();
+        }
+        break;
+    case WM_CANCELMODE:
+        CancelDrag();
+        break;
+    case GC_TABS_ITEMRECT: // 462: the probe seam
+    {
+        int i = (int)wParam;
+        if (i < 0 || i >= (int)Tabs.size())
+            return -1;
+        return MAKELRESULT(Tabs[i].Rect.left, Tabs[i].Rect.right);
+    }
     case WM_MOUSEMOVE:
     {
         POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        // 462: a press becomes a drag after the system's drag distance (with two repository tabs
+        // at least - one cannot move); then the landing slot follows the pointer
+        if (Pressed && !(wParam & MK_LBUTTON))
+            DragEnd(false); // (the release was not seen)
+        else if (Pressed && !DragOn && RepoItems() >= 2 &&
+                 (abs(pt.x - PressPt.x) > GetSystemMetrics(SM_CXDRAG) || abs(pt.y - PressPt.y) > GetSystemMetrics(SM_CYDRAG)))
+        {
+            DragOn = true;
+            DragFrom = DragSlot = PressItem;
+            Invalidate();
+        }
+        if (DragOn)
+            DragUpdate(pt.x);
         if (!Tracking)
         {
             GcTrackLeave(HWindow);
@@ -1941,6 +2080,23 @@ LRESULT CGcTabs::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_LBUTTONUP:
     {
         POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        // 462: the end of a drag drops the tab; a press without a drag is a click (below)
+        if (SwallowUp)
+        {
+            SwallowUp = false; // (a drag cancelled by Esc: its release does nothing)
+            return 0;
+        }
+        if (DragOn)
+        {
+            DragEnd(true);
+            return 0;
+        }
+        if (Pressed)
+        {
+            Pressed = false;
+            if (GetCapture() == HWindow)
+                ReleaseCapture();
+        }
         if (PtInRect(&PlusRect, pt))
         {
             if (!PlusOff) // 459: off - the frame would refuse it too (CmdEnabled)

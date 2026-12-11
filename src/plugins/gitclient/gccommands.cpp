@@ -1259,6 +1259,10 @@ static void GcSaveRepoSettings(CGcTabRepo* repo)
 void CGcFrame::OnCommand(int id, HWND from, int code)
 {
     (void)code;
+    // 462 (FR-014): Esc during a drag of a tab cancels the drag only (the keyboard focus is not on
+    // the strip - the key arrives here as the accelerator)
+    if (id == CM_ESCAPE && TabStrip.CancelDrag())
+        return;
     CGcTabRepo* repo = Repo();
     // a command of a context menu clears its context afterwards
     struct CCtxReset
@@ -1600,6 +1604,14 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             ClosePage();
         }
         return;
+    case CM_MOVETABLEFT: // 462 (FR-017): Ctrl+Shift+PgUp / PgDn - the active repository tab one place
+    case CM_MOVETABRIGHT:
+    {
+        int to = PageActive() ? -1 : SalGitTabMoveTarget(Active, id == CM_MOVETABLEFT ? -1 : 1, (int)Tabs.size());
+        if (to >= 0)
+            MoveTab(Active, to, false);
+        return;
+    }
     case CM_NEXTTAB:
     case CM_PREVTAB:
     {

@@ -1,0 +1,8 @@
+Fixture: C:\tc462_probe; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64_before462\tandemcommander.exe; git wrapper C:\tc462_probe\bin\git.exe
+STATUS-HEADER File Status in Czech (9 pt at 120 DPI): "Pripravene soubory (1)" / "Nepripravene soubory (2)" painted whole at 1400, 1000, 800 and 640 px FAIL        1400px: staged shortened (ink 11..167, end top at 0,69 of the height); unstaged shortened (ink 11..187, end top at 0,69 of the height); shot status_cs_1400.png | 1000px: staged shortened (ink 11..167, end top at 0,69 of the height); unstaged shortened (ink 11..187, end top at 0,69 of the height); shot status_cs_1000.png | 800px: staged shortened (ink 91..247, end top at 0,69 of the height); unstaged shortened (ink 11..187, end top at 0,69 of the height); shot status_cs_800.png | 640px: staged shortened (ink 91..247, end top at 0,69 of the height); unstaged shortened (ink 11..187, end top at 0,69 of the height); shot status_cs_640.png
+LEAKS-run4 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run4  program exit PASS        exited True; exit code 0x00000000
+MOUSE-REAL a real mouse drag (hover, capture lost to another program), the menu items with their shortcuts, Light / Dark / High Contrast NOT DRIVEN  no input desktop for a real pointer - the drag rows send the strip its mouse messages; a person check
+Registry: restored; identical=True; SHA-256 before CDFEBE173E6FE89377665C8FF0C901A92E319DF4EBD376E6C24ACB1A5C5AF91C / after CDFEBE173E6FE89377665C8FF0C901A92E319DF4EBD376E6C24ACB1A5C5AF91C
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 1

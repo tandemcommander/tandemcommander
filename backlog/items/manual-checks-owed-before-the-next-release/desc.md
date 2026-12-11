@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-10
+updated: 2026-12-11
 verified: -
 effort: M
 feature: -
@@ -219,6 +219,15 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Git Client sidebar remembers its folds (feature 460, probe row CLICK-EMPTY NOT DRIVEN)
   - **Mouse:** with a repository that has no stashes, click the STASHES header - nothing changes; create a stash - STASHES has the fold it had before. Type text in *Filter branches*, click the TAGS and REMOTES headers and a remote, clear the filter - every group has its fold from before the filter.
   - **Look:** a repository never opened before shows WORKSPACE and BRANCHES expanded, TAGS, REMOTES and STASHES collapsed (chevrons right), in Light, Dark and High Contrast.
+- [ ] Git Client tabs dragged with a real mouse (feature 462, probe row MOUSE-REAL NOT DRIVEN)
+  - **Drag:** with four repository tabs, drag one along the strip - the tabs make room under the pointer while you drag, and the tab lands where you release it. Drag one past New Tab and "+" - it becomes the last repository tab and New Tab stays last. New Tab itself does not move. A short press without moving is an ordinary click.
+  - **Cancel:** start a drag and press Esc, or switch to another program with Alt+Tab while the button is held - the tabs return to their order and the release does nothing.
+  - **Menu and keys:** the tab's context menu shows *Move Tab Left* (Ctrl+Shift+PgUp) and *Move Tab Right* (Ctrl+Shift+PgDn), grayed at the ends and on New Tab, in Light, Dark and High Contrast.
+  - **Restart:** close the program with the tabs reordered and another tab active, start it and open the Git window without a folder - the tabs are in your order, the same tab is active, New Tab is not shown.
+- [ ] Git Client translations read by a native speaker (feature 462, FR-019)
+  - **Terms:** in each enabled language read the Git menus, the commit area, the sidebar and the Options - Git terms are those developers of the language use (glossaries in `specs/462-git-tab-order-drag/translations/<language>.md`, e.g. no Czech "háček" for a hook, no German "Zweig" for a branch); the register stays formal (de/fr/nl/es).
+  - **Access keys:** open each Git menu with Alt + its key - no two items of one menu underline the same letter (the check `specs/462-git-tab-order-drag/probe/menu_keys.py` says 0; a person confirms the letters look natural).
+  - **File Status headers at 125 % / 150 %:** the headers "Staged files (n)" / "Unstaged files (n)" (Czech "Připravené soubory (n)") are shown whole, with "..." only when the window is really too narrow.
 
 ## Log
 
@@ -276,3 +285,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-09 — added to Steps
 - 2026-12-10 — added to Steps
 - 2026-12-10 — feature 460: 1 check of the Git Client sidebar remembering its folds appended (mouse clicks on an empty section and while filtering, the default look)
+- 2026-12-11 — feature 462: 2 checks of the Git Client appended (tabs dragged with a real mouse, menus and restart; translations read by a native speaker, access keys, File Status headers at 125 %)
