@@ -5861,7 +5861,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 else
                     p = text + strlen(text);
 
-                _snprintf_s(p, _countof(text) - (p - text), _TRUNCATE, " (%s)%s", LoadStrU8(IDS_PASTE_CHANGE_DIRECTORY), tail);
+                if (_snprintf_s(p, _countof(text) - (p - text), _TRUNCATE, " (%s)%s", LoadStrU8(IDS_PASTE_CHANGE_DIRECTORY), tail) < 0)
+                    strcpy(p, tail); // never a label cut inside a character: without the suffix
             }
 
             MENU_ITEM_INFO mii;

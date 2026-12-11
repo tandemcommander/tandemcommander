@@ -12,6 +12,9 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **Menus cut or with wrong letters when Windows uses UTF-8** (feature 464, GitHub #40).
+  - **Before:** with the Windows setting *Beta: Use Unicode UTF-8 for worldwide language support* turned on, the labels of the panel's context menus were cut ("Otev" instead of "Otevřít", "Otevřít v Termin", "Ctrl+"), and when the setting was on at the start, the main menu, *About* and the plug-ins' *About* boxes showed replacement characters instead of accented letters and ©.
+  - **Now:** every context-menu label is shown whole, and the menus and *About* boxes show the right letters with the setting on or off, also after switching it while the program runs, and under other system code pages (tested 1250, 1252 and 932). Limit: after switching the setting off without restarting Windows, some plug-ins' own windows show `?` until Windows restarts.
 - **Git Client: a dragged tab moves with the mouse** (feature 463).
   - **Before:** while you dragged a repository tab nothing moved on the screen; the tab only jumped to its new place when you released the mouse.
   - **Now:** the tab strip behaves as the tab strip of the file panels: the dragged tab follows the pointer above the others, its neighbours slide out of the way, and on release (or Esc) the tabs glide into place. With Windows *Animation effects* turned off the tabs move at once, without gliding.

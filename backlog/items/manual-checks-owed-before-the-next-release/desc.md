@@ -233,6 +233,12 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
   - **Cancel:** drag a tab over a neighbour and press Esc (or a right click) - it glides back above its neighbour, the order is unchanged.
   - **Looks:** the same in Light, Dark and High Contrast and at 150 % display scaling: the lifted tab has a solid background, no separators flicker, no trails are left.
   - **Animation effects off** (Windows Settings > Accessibility > Visual effects > Animation effects off): the tab still follows the pointer, but the neighbours and the dropped tab are placed at once, without gliding.
+- [ ] Context menus and the main menu with Windows' system-wide UTF-8 setting (feature 464, GitHub #40; driven only on the hidden desktop and in Windows Sandbox)
+  - **UTF-8 on:** Settings > Time & language > Language & region > Administrative language settings > Change system locale > tick "Beta: Use Unicode UTF-8 for worldwide language support", restart Windows; start Tandem Commander in Czech. Right-click a file, a folder and the empty area below the files with the real mouse - every label whole ("Otevřít", "Otevřít v Terminálu", "Kopírovat jako cestu", "Udělit přístup pro", shortcuts "Ctrl+V"), none cut; the main menu (Soubory, Možnosti, ...) and Help > About show accented letters and ©; Options > Plugins > a plug-in's About shows © and accented letters.
+  - **UTF-8 off again, restarted:** the same menus and About boxes right (no `Zmìnit`, no `?`).
+  - **Switched without a restart:** with the program running, switch the setting on (no restart) and restart only the program - the menus as above. Known limit: switched off without restarting Windows, some plug-in About boxes show `?` until Windows restarts (Inbox `plug-ins-draw-their-own-code-page-text-with-gdi-a-functions`).
+  - **Menus painted whole:** with the keyboard (Alt, arrows) and the mouse, open Files, Options, a file's context menu and the Change Drive menu (Alt+F1) ten times - does any popup ever stay painted only partly (a submenu item without its arrow, the rows below blank)? Record what you see in the Inbox item `a-main-menu-popup-opened-with-the-keyboard-is-sometimes` (seen only on the hidden desktop and in the sandbox, in 0.5.0 as often).
+  - **Optional, a Japanese system (code page 932):** the Czech or English UI context menu and main menu show whole labels.
 
 ## Log
 
@@ -292,3 +298,5 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-10 — feature 460: 1 check of the Git Client sidebar remembering its folds appended (mouse clicks on an empty section and while filtering, the default look)
 - 2026-12-11 — feature 462: 2 checks of the Git Client appended (tabs dragged with a real mouse, menus and restart; translations read by a native speaker, access keys, File Status headers at 125 %)
 - 2026-12-11 — feature 463: 1 check of the Git Client live tab drag appended (real mouse, cancel, Light / Dark / HC / 150 %, animation effects off)
+- 2026-12-11 — added to Steps
+- 2026-12-11 — feature 464: 1 check of the menus under the system-wide UTF-8 setting appended (real machine on / off / switched, menu paint, optional 932)

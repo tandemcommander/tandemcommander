@@ -2204,11 +2204,12 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                     ArchivePanelMenu.UpdateItemsState();
 
                     // if this is a "change directory" type paste, show it in the Paste item
-                    char text[220];
-                    char tail[50];
+                    char text[600];
+                    char tail[100];
                     tail[0] = 0;
 
-                    strcpy(text, LoadStr(IDS_ARCHIVEMENU_CLIPPASTE));
+                    // UTF-8 like every label of the program's menus (feature 464)
+                    lstrcpyn(text, LoadStrU8(IDS_ARCHIVEMENU_CLIPPASTE), _countof(text));
 
                     if (EnablerPastePath &&
                         (!panel->Is(ptDisk) || !EnablerPasteFiles) && // PasteFiles has priority
@@ -2216,11 +2217,12 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                     {
                         char* p = strrchr(text, '\t');
                         if (p != NULL)
-                            strcpy(tail, p);
+                            lstrcpyn(tail, p, _countof(tail));
                         else
                             p = text + strlen(text);
 
-                        sprintf(p, " (%s)%s", LoadStr(IDS_PASTE_CHANGE_DIRECTORY), tail);
+                        if (_snprintf_s(p, _countof(text) - (p - text), _TRUNCATE, " (%s)%s", LoadStrU8(IDS_PASTE_CHANGE_DIRECTORY), tail) < 0)
+                            strcpy(p, tail); // never a label cut inside a character: without the suffix
                     }
 
                     MENU_ITEM_INFO mii;
@@ -2455,7 +2457,8 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                 else
                                     p = itemName + strlen(itemName);
 
-                                _snprintf_s(p, _countof(itemName) - (p - itemName), _TRUNCATE, " (%s)%s", LoadStrU8(IDS_PASTE_CHANGE_DIRECTORY), tail);
+                                if (_snprintf_s(p, _countof(itemName) - (p - itemName), _TRUNCATE, " (%s)%s", LoadStrU8(IDS_PASTE_CHANGE_DIRECTORY), tail) < 0)
+                                    strcpy(p, tail); // never a label cut inside a character: without the suffix
                             }
                             mi.cbSize = sizeof(mi);
                             mi.fMask = MIIM_STATE | MIIM_ID | MIIM_TYPE;

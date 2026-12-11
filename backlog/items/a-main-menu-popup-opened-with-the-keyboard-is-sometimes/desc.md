@@ -11,7 +11,7 @@ updated: 2026-12-11
 verified: -
 effort: -
 feature: -
-related: [polozky-v-kontextove-nabidce-jsou-orezane]
+related: []
 depends-on: []
 reason: -
 ---
@@ -56,3 +56,4 @@ real desktop (the line of 464 in the release checklist), then find the cause.
 ## Log
 
 - 2026-12-11 — created (source measure:464)
+- 2026-12-11 — related item polozky-v-kontextove-nabidce-jsou-orezane done in feature 464

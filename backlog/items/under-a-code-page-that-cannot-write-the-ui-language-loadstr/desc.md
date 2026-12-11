@@ -11,7 +11,7 @@ updated: 2026-12-11
 verified: -
 effort: -
 feature: -
-related: [polozky-v-kontextove-nabidce-jsou-orezane]
+related: []
 depends-on: []
 reason: -
 ---
@@ -33,3 +33,4 @@ A Czech (or any) language module shows its letters on a Windows whose ANSI code 
 ## Log
 
 - 2026-12-11 — created (source measure:464)
+- 2026-12-11 — related item polozky-v-kontextove-nabidce-jsou-orezane done in feature 464

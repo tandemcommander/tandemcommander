@@ -251,6 +251,25 @@ Round 1 (independent agent, refute-first, after b5cc9020):
   subject line (`plugins3.cpp`) copied UTF-8 into `char[1000]` with `lstrcpyn` - a heap copy now; tasks T033-T039
   and this section - done.
 
+Round 2 (independent agent, refute-first, after 1352d109): no MUST.
+- Re-measured: saltests 657736 / 0 failed in the reviewer's run (the UTF-8-manifest count; the plain saltests
+  gives 657762 / 0 failed - both rechecked after the fixes below); a negative control of the wide menu read
+  (second read switched off) returns the cut text, so `TestMenuText464` catches it; data safety, callers
+  (`SetTemplateMenu` users, `drivelst.cpp`'s label compare against `LoadStrU8`) and the decisions checked.
+- Round-1 MUST 1 confirmed independently: 22 alternating single starts, 464 15 of 99 damaged popups (10 of 11
+  starts), d1350ae3 13 of 99 (8 of 11) - the same old defect, always "New" / "Exit" in Files and "Customize" and
+  below in Options (detail added to the Inbox item).
+- SHOULD 1: the reporter's own case - the empty panel area's menu - had no probe. The reviewer drove it
+  (`probe/bkgnd464.ps1`, right click below the items; `probe/result_bkgnd_review2.txt`): d1350ae3 with the UTF-8
+  manifest shows `Otev`, `Otevřít v Termin`, `Ctrl+`, `Udělit přístup`, `Nov`
+  (`evidence/before/host_u8-cz_background_menu.png`), 464 every label whole and pixel-equal to the plain exe
+  under 1250 (`evidence/after/host_u8-cz_background_menu.png`).
+- NOTE 2: the Paste labels were built with `_snprintf_s(_TRUNCATE)`, which could cut inside a UTF-8 character
+  (only above 500 bytes): the suffix is now left out instead; the archive panel's Paste label (`shellsup.cpp`)
+  was still code-page text into `char[220]` - `LoadStrU8` and the same rule now. Build, saltests 657762 / 0,
+  encoding guard 0, host probe plain-cz / u8-cz 16 / 0 after the change.
+- NOTE 3: the `SetTemplateMenu` note is in the contract (814483b1).
+
 ## Translations
 
 None expected (no UI string changes).

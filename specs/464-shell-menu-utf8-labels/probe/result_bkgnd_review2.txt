@@ -1,0 +1,10 @@
+exe C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\fix\tandemcommander.exe round 1: popup captured C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\bk\bk1_r1.png
+exe C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\fix\tandemcommander.exe round 2: popup captured C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\bk\bk1_r2.png
+exe C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\fix\tandemcommander_u8.exe round 1: popup captured C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\bk\bk2_r1.png
+exe C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\fix\tandemcommander_u8.exe round 2: popup captured C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\bk\bk2_r2.png
+exe C:\Users\pavel\AppData\Local\Temp\tc40_base\tandemcommander.exe round 1: popup captured C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\bk\bk3_r1.png
+exe C:\Users\pavel\AppData\Local\Temp\tc40_base\tandemcommander.exe round 2: popup captured C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\bk\bk3_r2.png
+exe C:\Users\pavel\AppData\Local\Temp\tc40_base\tandemcommander_u8.exe round 1: popup captured C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\bk\bk4_r1.png
+exe C:\Users\pavel\AppData\Local\Temp\tc40_base\tandemcommander_u8.exe round 2: popup captured C:\Users\pavel\AppData\Local\Temp\claude\s\981046378415\scratchpad\bk\bk4_r2.png
+Registry: restored; identical=True; SHA-256 before 9ED0CA2FAFAD14F96914D9EC29A0C6F2999665D1BA01C2F8AA5EF8A53976EC2E / after 9ED0CA2FAFAD14F96914D9EC29A0C6F2999665D1BA01C2F8AA5EF8A53976EC2E
+registry restored: True

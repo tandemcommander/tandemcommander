@@ -72,7 +72,7 @@ negative controls.
 - [X] T034 Write `specs/464-shell-menu-utf8-labels/probe/probe464.ps1` (host, hidden desktop: plain / UTF-8 / ja-JP / en-US manifest copies; OCR + pixel equality; About boxes; Dark menus of CodeView/MDView); run it on the fix and as the negative control on `%TEMP%\tc40_base`; results in `probe/result_*.txt`
 - [X] T035 Write `specs/464-shell-menu-utf8-labels/probe/sbx464.ps1` (Windows Sandbox, Release build of the branch; states R / M1 / M2 / U / M3 and 1252; inside the sandbox a test shell verb under `HKCU\Software\Classes\*\shell` with a 3000-character label, a CJK + emoji label and an access key on an accented letter "&Řídit" - edge cases of spec.md) and run it on the fix and on the 0.5.0 Release; results in `probe/sbx_result_*.txt`
 - [X] T036 Independent test agent (fresh brief): re-run both probes, add own scenarios (long labels, CJK / emoji shell items via a registry verb in the sandbox, plug-in menus, Dark theme), report
-- [ ] T037 Independent refute-first code review (step 7), repeated after fixes
+- [X] T037 Independent refute-first code review (step 7), repeated after fixes
 - [X] T038 Inbox items: unterminated `GetWindowTextA` reads under 65001 (severity 7); plug-ins' own A drawing in the switched state (severity 2); release-checklist line (system-wide setting on a real machine)
 - [X] T039 fix-log.md complete (before / after, commands, results)
 
