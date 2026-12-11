@@ -207,6 +207,24 @@ GetTextExtentExPoint|PathCompactPath` in `src/*.cpp`, `src/common/*.cpp`):
     has the boot charset 254 (UTF-8), so GDI A functions of the plug-ins decode 1250 bytes as UTF-8 until
     Windows restarts - Inbox `plug-ins-draw-their-own-code-page-text-with-gdi-a-functions`.
 - The paint probe `paint464.ps1` (review 1 MUST, below): 10 starts x 9 popups per run.
+- Independent test agent (T036, Windows Sandbox only, Release of 1352d109's sources against the 0.5.0-equivalent
+  Release; restarts into 65001, 1250 and 932; Czech UI; light and Dark): no MUST / SHOULD.
+  - Shell verbs registered in the sandbox: `日本語 😀 Řídit` whole in the fix (the base cut it after the CJK
+    characters under 65001 and showed `“ú–{Œê ?? ?idit` under 932); `&Řezat čtvrtky` whole with the access key
+    underlined, and posting `ř` / `Ř` to the popup ran the verb (marker file), light and Dark, under 65001 and
+    932 (the base failed under 932); the other shell labels whole (popup 179 px vs the base's 168 px).
+  - The 3000-character verb is not reachable: the shell drops a static verb whose label has 100 units or more
+    (60 shown; 100 ... 2995 left out of the shell's own verb list). The long-read path is covered by saltests
+    (`TestMenuText464`).
+  - 1250 and 932: the fix right everywhere (context menu, Dark main menu, Change Drive menu); the base `Pøidat`,
+    `Otev?it`, `Zm?nit jednotku`. Under 65001 the Change Drive menu, the user menu, the directory-line menu and
+    Edit > Paste (`Vložit (Změnit adresář)`) right; the tab menu not reached; plug-in menus not run.
+  - NOTE 1: the partial paint also in a context menu and the Change Drive menu, both builds - added to the Inbox
+    item. NOTE 2: Czech UI under 932 keeps `P?ipona` / `?as` in the panel header (the `LoadStr` sinks, Inbox).
+    NOTE 3: `SetTemplateMenu` reads labels wide now - a plug-in that put UTF-8 bytes into a Windows menu through
+    the A functions would now see them decoded; none in the tree does - stated in the contract.
+  - Evidence: `%TEMP%\claude\...\scratchpad\t036\` (not kept in the repository); the 932 and 1250 context-menu
+    comparisons are `evidence/after/sbx_t036_*_ctx_fix_vs_base.png`.
 
 ## Review
 

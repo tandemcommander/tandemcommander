@@ -60,3 +60,14 @@ units, heap above) and calling the W function: `SalDrawTextAcp`, `SalTextOutAcp`
 cannot be written back; no caller asks for it). Per-byte extents of code-page text are measured by
 `GetTextExtentExPointU8` (`src/fileswn4.cpp`): it walks the characters with `SalAcpDisplayCharLen`, measures the
 UTF-16 text and gives byte `i` the extent after the UTF-16 unit that ends the character containing byte `i`.
+
+## The copy of a Windows menu (`CMenuPopup::LoadFromHandle`, `salmenutext.h`)
+
+Every label of a Windows menu the program copies into its own menus (the shell context menus, the system menu,
+and the plug-in API `SetTemplateMenu`) is read with `GetMenuItemInfoW` - whole, whatever its length - and kept as
+UTF-8 (`SalMenuItemTextU8Alloc`). A label is what Windows holds as UTF-16: a menu built with the A functions
+from code-page text (resources, `LoadMenu`, `AppendMenuA` of code-page text) reads back right under every code
+page. A plug-in that put UTF-8 bytes into a Windows menu through the A functions got its bytes back unchanged
+before 464 and now gets what Windows made of them (the bytes decoded with the code page): such a plug-in builds
+its menu with the W functions (or the program's own menu API). No plug-in of the tree does that (FTP uses
+`LoadMenu` resources).

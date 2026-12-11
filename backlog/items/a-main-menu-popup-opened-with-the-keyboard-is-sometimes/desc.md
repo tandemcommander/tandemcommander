@@ -1,5 +1,5 @@
 ---
-title: A main-menu popup opened with the keyboard is sometimes painted only down to its last submenu item
+title: A menu popup (main menu, context menu, Change Drive menu) is sometimes painted only partly
 type: bug
 status: new
 severity: 3
@@ -16,7 +16,7 @@ depends-on: []
 reason: -
 ---
 
-# A main-menu popup opened with the keyboard is sometimes painted only down to its last submenu item
+# A menu popup (main menu, context menu, Change Drive menu) is sometimes painted only partly
 
 ## Problem
 
@@ -36,6 +36,10 @@ desktop with real keys or the mouse is not known.
   time; an earlier run 4 of 54 (d1350ae3) and 0 of 54 (464); the first review of 464 saw it in 4
   of 6 starts of the 464 build and 0 of 4 of d1350ae3 (`specs/464-shell-menu-utf8-labels/fix-log.md`, *Review*).
 - Only `menu2` (Files) and `menu6` (Options) were damaged, always from their last submenu item down.
+- The independent sandbox test of 464 (Windows Sandbox, Release, code pages 65001, 1250 and 932) saw the same
+  partial paint also in popups opened by a command, not by the keyboard: the file context menu (Dark) and the
+  Change Drive menu (light and Dark), in both builds (the 0.5.0 drive menu under 932 ended after "/" with the
+  rows below blank).
 - Under cdb no access violation or other exception tells a damaged start from a clean one (C++ EH exceptions of
   another thread in every start alike).
 - `CMenuPopup::PaintAllItems` (`src/menu2.cpp`) paints with `GetDC` outside the WM_PAINT DC; `WM_NCPAINT`
