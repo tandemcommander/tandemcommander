@@ -153,14 +153,14 @@ tab's drawn position; read the order.
   glide); the dragged tab still follows the pointer.
 - **FR-009**: A change of the strip's items during a drag MUST cancel it without a move and
   without a glide (462 FR-014); a change during a glide MUST end the glide at once.
-- **FR-012**: The tooltips of the strip MUST NOT show during a drag; the strip's window text
-  MUST name the tabs in the order shown (462).
 - **FR-010**: Nothing else changes: the keyboard moves, the click, the close button, the middle
   click, the context menu, the tooltips when nothing moves, the look of a still strip, the
   saving of the order, no new UI strings.
 - **FR-011**: The strip MUST answer a probe seam with the drawn rectangle of an item (as 462's
   layout seam does), and a Debug-only seam MUST make the strip behave as with animation effects
   off (the probe must not change the user's Windows setting).
+- **FR-012**: The tooltips of the strip MUST NOT show during a drag; the strip's window text
+  MUST name the tabs in the order shown (462).
 
 ### Key Entities
 
