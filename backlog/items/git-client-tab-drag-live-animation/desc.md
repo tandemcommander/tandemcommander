@@ -1,16 +1,16 @@
 ---
 title: Git Client tab drag is static: the tab only jumps on release
 type: improvement
-status: open
+status: in-progress
 severity: 3
 area: other-plugins
 source: manual
 who: agent
 created: 2026-12-11
 updated: 2026-12-11
-verified: -
+verified: 2026-12-11 a56a09e6
 effort: M
-feature: -
+feature: 463
 related: []
 depends-on: []
 reason: -
@@ -34,3 +34,5 @@ While a repository tab of the Git Client is dragged, it follows the pointer hori
 
 - 2026-12-11 — created (source manual)
 - 2026-12-11 — moved to Next position 1
+- 2026-12-11 — verified at a56a09e6: still present at a56a09e6: probe463 before 11 FAIL - the dragged tab is painted at shift 0 after a 40 px move, neighbours jump (no samples between), no glide on drop or Esc
+- 2026-12-11 — run started, feature 463
