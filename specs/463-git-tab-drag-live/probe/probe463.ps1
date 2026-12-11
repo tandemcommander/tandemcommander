@@ -18,8 +18,9 @@
     drawn), sampled over time; the strip's order by cycling Ctrl+Tab.
 
     Rows: FOLLOW-PIXELS, FOLLOW-SEAM, ON-TOP, CLAMP-LEFT, CLAMP-RIGHT, SLIDE, DROP-GLIDE, DROP-ORDER,
-    CANCEL-GLIDE, CANCEL-ORDER, PRESS-STOPS-GLIDE, ACTIVE-DRAG, ANIM-OFF-SLIDE, ANIM-OFF-DROP
-    (run 2 with TC463_GIT_NOANIM=1, the Debug seam for "animation effects off"), LEAKS-*, EXIT-*,
+    CANCEL-GLIDE, CANCEL-ORDER, CANCEL-ON-TOP, PRESS-STOPS-GLIDE, ACTIVE-DRAG, ANIM-OFF-SLIDE,
+    ANIM-OFF-DROP (run 2 with TC463_GIT_NOANIM=1, the Debug seam for "animation effects off"),
+    SAME-TITLE (run 3: two repositories named "repo"; review 463), LEAKS-*, EXIT-*,
     BUGREPORTS, MOUSE-REAL (NOT DRIVEN). The probe is per-monitor DPI aware. MUST run through
     tools\run_on_hidden_desktop.ps1. Exit code = number of FAIL rows. Pure ASCII.
 #>
@@ -149,6 +150,14 @@ function Make-Fixture {
         G $d @('add', '-A')
         G $d @('commit', '-q', '-m', "Initial $n")
     }
+    # review 463 SHOULD-2: two repositories with the same title ("repo") in two folders
+    foreach ($n in @('one\repo', 'two\repo')) {
+        $d = Fx-Dir $n
+        G $FxRoot @('init', '-q', $d)
+        [IO.File]::WriteAllText("$d\readme.txt", "$n`n", $Enc)
+        G $d @('add', '-A')
+        G $d @('commit', '-q', '-m', "Initial $n")
+    }
 }
 function Wait-Until([scriptblock]$Cond, [double]$Seconds = 10) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -183,7 +192,7 @@ function Short([string]$t) { if ($t -eq 'New') { return 'NewTab' }; return ($t -
 function Guard([IntPtr]$F) {
     if (-not [Drv098f]::IsWindow($F)) { return }
     $t = Title $F
-    if ($t -eq 'New' -or $t -eq 'Git' -or $Names -contains $t) { return }
+    if ($t -eq 'New' -or $t -eq 'Git' -or $t -eq 'repo' -or $Names -contains $t) { return }
     throw ("SAFETY: the active tab is not a fixture repository ('" + [Drv098f]::Txt($F) + "') - the probe stops")
 }
 function Open-NoPath([int]$Id) {
@@ -279,13 +288,13 @@ function End-Run([int]$Id, [IntPtr]$F, [string]$Tag) {
     Row ("EXIT-" + $Tag) 'program exit' (V ($gone -and ($code -eq '0x00000000' -or $code -eq 'unknown'))) ("exited {0}; exit code {1}" -f $gone, $code)
     return $gone
 }
-function Start-Window {
-    Plant-Tabs @($Names | ForEach-Object { Fx-Dir $_ }) 3
+function Start-Window([string[]]$Dirs = @($Names | ForEach-Object { Fx-Dir $_ }), [int]$Active = 3) {
+    Plant-Tabs $Dirs $Active
     $env:TC462_GIT_NOPATH = '1'
     $id = Start-Tc $Empty
     Start-Sleep -Milliseconds 800
     $f = Open-NoPath $id
-    [void](Wait-Until { (P $f 'Tabs') -eq 4 } 25); Idle $f
+    [void](Wait-Until { (P $f 'Tabs') -eq $Dirs.Count } 25); Idle $f
     Guard $f
     return @($id, $f)
 }
@@ -388,6 +397,31 @@ try {
     $order = Strip-Order $frame
     Row 'CANCEL-ORDER' 'after Esc and the release: the order is unchanged, the page still active' (V ($order -eq 'bravo,alpha,charlie,delta,NewTab' -and (P $frame 'Page') -eq 2)) ("order {0}; page {1} (2 = active)" -f $order, (P $frame 'Page'))
 
+    # CANCEL-ON-TOP (review 463 SHOULD-1): bravo (strip 0, the page active) dragged 110 px right over
+    # alpha (no reorder) and cancelled (WM_CANCELMODE): while it glides back it stays on top and
+    # opaque - alpha's icon under it is not painted (before: bravo painted first, alpha over it)
+    $ra = Item-Rect $frame 1
+    $ref = [Tc463]::Grab($strip, [NullString]::Value); $inkRef = [Tc463]::Ink($ref)
+    $hh = $ref.GetLength(0)
+    $got = $false; $tries = @()
+    for ($t = 0; $t -lt 8 -and -not $got; $t++) {
+        $xb = Mid $frame 0
+        Press $frame $xb; Glide-Pointer $frame $xb ($xb + 110); Start-Sleep -Milliseconds 200
+        [void][Tc463]::Send($strip, 0x001F, 0, 0)   # WM_CANCELMODE: the cancel, synchronous
+        $o1 = DL $frame 0
+        $img = [Tc463]::Grab($strip, (Join-Path $ShotDir ('cancel_ontop_' + $t + '.png')))
+        $o2 = DL $frame 0
+        Release $frame ($xb + 110); Pump $frame; Start-Sleep -Milliseconds 400; Pump $frame
+        $tries += ('{0}..{1}' -f $o1, $o2)
+        # alpha's icon (its left + 6 .. + 28) fully under bravo for the whole capture
+        if ($o2 -ge 28) { # (bravo at 0 is exactly alpha's left wide: drawn at 28 or more it covers alpha's icon)
+            $got = $true
+            $oIcon = [Tc463]::Overlap($inkRef, ([Tc463]::Ink($img)), 0, $ra.Left + 6, $ra.Left + 28, 4, $hh - 4)
+        }
+    }
+    $order = Strip-Order $frame
+    Row 'CANCEL-ON-TOP' 'a cancelled drag: the tab gliding back stays on top and opaque (alpha''s icon under bravo not painted)' (V ($got -and $oIcon -ge 0 -and $oIcon -lt 300 -and $order -eq 'bravo,alpha,charlie,delta,NewTab')) ("captured during the glide {0} (bravo drawn {1}); alpha's icon ink overlap {2} per mille; order {3}" -f $got, ($tries -join ' / '), $oIcon, $order)
+
     # PRESS-STOPS-GLIDE: charlie dragged and released 60 px right of its middle (no reorder); a new
     # press on bravo at once: the glide ends - charlie drawn at its place immediately
     $c2 = Item-Rect $frame 2
@@ -426,6 +460,23 @@ try {
     Pump $frame; Idle $frame 5
     [void](End-Run $id $frame 'run2')
     $env:TC463_GIT_NOANIM = $null
+    $env:TC462_GIT_NOPATH = $null
+
+    # ===== run 3: two repositories with the same title (review 463 SHOULD-2) ======================
+    $w = Start-Window @((Fx-Dir 'one\repo'), (Fx-Dir 'two\repo'), (Fx-Dir 'charlie')) 0
+    $id = $w[0]; $frame = $w[1]
+    $order0 = Strip-Order $frame
+    # the second "repo" dragged 30 px; meanwhile Ctrl+Shift+PgDn moves the active (first) "repo"
+    # into its index: the drag must end (another tab is under it now), not go on with that tab
+    $x1 = Mid $frame 1
+    Press $frame $x1; Glide-Pointer $frame $x1 ($x1 + 30)
+    Post-Cmd $frame (Cid 'CM_MOVETABRIGHT'); Start-Sleep -Milliseconds 400; Pump $frame
+    $rEnd = Item-Rect $frame 2
+    Glide-Pointer $frame ($x1 + 30) ($rEnd.Right + 40); Release $frame ($rEnd.Right + 40)
+    Pump $frame; Idle $frame 5
+    $order = Strip-Order $frame
+    Row 'SAME-TITLE' 'a drag of one of two "repo" tabs while a key moves the other into its place: the drag ends, nothing else moves' (V ($order0 -eq 'repo,repo,charlie' -and $order -eq 'repo,repo,charlie')) ("order before {0}; after {1} (the bug: repo,charlie,repo - the other repo dropped at the end)" -f $order0, $order)
+    [void](End-Run $id $frame 'run3')
     $env:TC462_GIT_NOPATH = $null
 
     Row 'MOUSE-REAL' 'a real mouse drag: smooth to the eye, Light / Dark / High Contrast, 150 % DPI' 'NOT DRIVEN' 'no input desktop for a real pointer - the rows send the strip its mouse messages; a person check'
