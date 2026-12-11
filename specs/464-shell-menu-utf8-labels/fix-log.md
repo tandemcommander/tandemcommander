@@ -146,6 +146,26 @@ GetTextExtentExPoint|PathCompactPath` in `src/*.cpp`, `src/common/*.cpp`):
   d1350ae3: emoji lossless under 65001, OEM = UTF-8, the legacy case fold of non-UTF-8 bytes) now state both
   cases; the FTP prefix rule under 65001 may only answer "not a prefix" for non-UTF-8 bytes (fails safe).
 
+- Static audit (independent agent, 2026-12-11; no MUST): the measuring fallback for text that is not UTF-8
+  (`GetTextExtentExPointU8`) measured with GDI's code page while the text is drawn with the display decoding -
+  now measured as drawn, character by character (`SalAcpDisplayCharLen`, new) (S1, severity 3); the registry
+  write tolerance `SalRegSetValueExW8` decoded code-page string data with `CP_ACP` while the names of the same
+  REGEDIT4 import went through the display decoding - both decode alike now (equal to `CP_ACP` unless the code
+  page is UTF-8, then the legacy code page instead of U+FFFD; contract amended) (S2, severity 4);
+  `SalTextToWDisplay` with a buffer and size 0 (N2); the copy dialog's subject was copied into `char[MAX_PATH]`
+  and could be cut inside a character since it is UTF-8 (`dialogs3.cpp`, heap copy now) (N4, severity 2);
+  saltests that assumed a single-byte code page for 0xA9 (N5); the message box's check box and hint were set
+  with the code-page function and measured with the display decoding (N6, severity 1).
+  Accepted: N1 (a DBCS lead byte in a legacy run pairs with the next byte even when that starts valid UTF-8 -
+  mixed legacy DBCS and UTF-8 in one string, display only, severity 1); N3 (a non-ASCII mnemonic typed into the
+  CodeView / MDView dark menus under 65001 is not matched - the viewers' windows are code-page windows, the
+  ASCII mnemonics and every 1250 / DBCS one work; severity 1); `common/sheets.cpp` keeps `CP_ACP` (it is also
+  compiled into tserver without salunicode; its captions are LoadStr text, valid UTF-8 under 65001).
+- Menu labels came from `LoadStr` (code page): under ANSI code page 1252 the Czech menus showed `Zmenit`,
+  `Prejit` (sandbox state L, 0.5.0 alike). The template loader (`menu2.cpp`) and every `mii.String =
+  LoadStr(` of the core take `LoadStrU8` now - the menu keeps and draws UTF-8 (feature 010) (severity 3). The
+  other `LoadStr` sinks: Inbox `under-a-code-page-that-cannot-write-the-ui-language-loadstr`.
+
 ## Checks
 
 - `python tools/check_encoding.py --strict` → `TOTAL: 0 finding(s)`.

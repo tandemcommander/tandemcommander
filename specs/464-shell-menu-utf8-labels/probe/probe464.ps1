@@ -113,11 +113,11 @@ public static class Cmp464
         {
             bool add = false;
             if (r.T == minTop && r.B - r.T <= 40 && r.R - r.L > 100) add = true;
-            if (r.B - r.T > 200)
+            if (r.B - r.T > 200 && r.R - r.L > 200) // the scroll bars are tall too: width as well
             {
                 add = true;
                 foreach (var q in all)
-                    if (!(q.L == r.L && q.T == r.T && q.R == r.R && q.B == r.B) && q.B - q.T > 200 && q.L >= r.L && q.T >= r.T && q.R <= r.R && q.B <= r.B) { add = false; break; }
+                    if (!(q.L == r.L && q.T == r.T && q.R == r.R && q.B == r.B) && q.B - q.T > 200 && q.R - q.L > 200 && q.L >= r.L && q.T >= r.T && q.R <= r.R && q.B <= r.B) { add = false; break; }
             }
             if (add) { res.Add(r.L - w.L); res.Add(r.T - w.T); res.Add(r.R - r.L); res.Add(r.B - r.T); }
         }
