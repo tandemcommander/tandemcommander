@@ -58,6 +58,22 @@ The item has no `## Decisions` section; none.
   drawing functions behave differently; the per-process copy is used for the menu text reads (same behaviour
   measured), Windows Sandbox with the real system-wide setting (and the not-yet-restarted state) is the
   authoritative check of what users see (autonomous run: measured)
+- Q: Which own-drawn texts does FR-005 cover? → A: every place in the core that draws the program's UI text
+  (its own strings, menu labels, column names, message and button texts) with a code-page drawing function;
+  not the internal viewer's display of a file's content (that text is the file's bytes in the code page the
+  user chose for it, a separate subject), not drawing calls without text (background fills) (autonomous run:
+  item + rule - FR-005's purpose; conservative for content)
+- Q: What is shown where the copyright sign must pass through a code-page-only path and the ANSI code page has
+  no "©" (e.g. 932)? → A: the same as today for that code page (no change of behaviour on code pages other
+  than UTF-8); under UTF-8 the sign is "©" (autonomous run: conservative)
+- Q: Plug-ins draw some own texts with code-page functions too; in the "switched, not restarted" state those
+  may show wrong letters. Are they fixed here? → A: only the plug-in menus named in the item's scope (the
+  Dark menus of the Code and Markdown Viewers) and the copyright sign; other plug-in drawing in the
+  not-restarted state is recorded as one Inbox item (severity 2, it lasts until Windows restarts) (autonomous
+  run: conservative - keeps the feature to the menus and the core)
+- Q: Does converting text for every paint cost noticeable time? → A: no target beyond "no visible slowdown":
+  the texts are short; the menus convert once per popup build or paint as they already do for UTF-8 labels
+  (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
