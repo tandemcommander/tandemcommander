@@ -308,6 +308,7 @@ Last triaged: 2026-12-10
 | [Git Client progress window cut-line check misjudges 64 KiB lines](items/git-client-progress-window-cut-line-check-misjudges-64-kib/desc.md) | bug | 1 | git-client | review:458 | 2026-12-08 |
 | [Git Client: no failure view after a cancelled or refused sign-in (probe 457 Q4, Q6 fail)](items/git-client-no-failure-view-after-a-cancelled-or-refused-sign/desc.md) | bug | 6 | privacy-security | measure:459 | 2026-12-09 |
 | [Git Client probe 449 I2: staging one line and discarding hunk 2 in the diff window fail since 455/458 (probe or product?)](items/git-client-probe-449-i2-staging-one-line-and-discarding-hunk/desc.md) | bug | 6 | git-client | measure:461 | 2026-12-10 |
+| [Git Client tab drag is static: the tab only jumps on release](items/git-client-tab-drag-live-animation/desc.md) | improvement | 3 | other-plugins | manual | 2026-12-11 |
 
 ## Parked
 
