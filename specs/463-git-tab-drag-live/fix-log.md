@@ -56,11 +56,12 @@ dragging nothing happens, it is visually static and the tab then just jumps"; as
 
 - F1 (severity 2): a middle click (close) or a right click (select + context menu) during a left
   drag acted on the strip under the captured mouse - the close changed the items and cancelled the
-  drag, the menu opened over a drag. The panel strip refuses both under a gesture
-  (`tabwnd.cpp` `WM_MBUTTONUP` / `WM_RBUTTONDOWN`). Now `WM_MBUTTONUP` / `WM_RBUTTONUP` do nothing
-  while a tab is pressed or dragged, and a right press cancels the gesture (review 1). Covered by reading (not driven by a probe row: the probe's
-  mouse messages are sent one by one and this needs two buttons at once; the panel's own rows do
-  not drive it either).
+  drag, the menu opened over a drag. The panel strip cancels a drag on a right press
+  (`tabwnd.cpp` `WM_RBUTTONDOWN`) and ignores the middle button under a gesture. Now the same: a
+  right press during a press or drag cancels it (`CancelDrag`; the right release that follows then
+  selects the tab and opens its menu, as in the panel strip), a middle or right *release* while a
+  tab is still pressed or dragged does nothing. Covered by reading (not driven by a probe row: two
+  buttons at once; the panel's own rows do not drive it either).
 
 ## Checks
 
@@ -69,8 +70,9 @@ dragging nothing happens, it is visually static and the tab then just jumps"; as
 - `saltests`: 657,662 (462) -> **657,676 checks, 0 failed** (462's slot test removed, 463's added).
   Negative control: the slot rule's `<=` made `<` and the ease made square instead of cubic ->
   **10 failed** (git463_tests.inc lines 31, 36, 45, 46, 53 x3, 85, 96, 97); restored -> 0 failed.
-- `probe463.ps1` after (`probe/result_after.txt`, after the review fixes): **23 PASS, 0 FAIL, 1 NOT DRIVEN**
-  (MOUSE-REAL; 21 PASS before the two review rows were added);
+- `probe463.ps1` after (`probe/result_after.txt`, after the review fixes): **25 PASS, 0 FAIL, 1 NOT DRIVEN**
+  (MOUSE-REAL; 21 PASS before the review rows CANCEL-ON-TOP, SAME-TITLE, KEYMOVE-IN-GLIDE and
+  KEYMOVE-IDLE were added);
   the registry restored identical. The first run after (`probe/result_after_run1.txt`) had one
   FAIL, ANIM-OFF-DROP - a defect of the probe's expectation (it subtracted the grab offset twice:
   wanted 253, the right value is the pointer minus the grab offset = 255, which the program drew);
@@ -120,3 +122,34 @@ regression.
 
 Checks after the fixes: `build.cmd` BUILD SUCCEEDED, saltests 657,676 / 0 failed, clang-format 0,
 probe463 23 PASS / 0 FAIL, probe462 0 FAIL, registry identical in every run.
+
+### Review 2 (independent agent, refute-first, of 908aa671)
+
+No MUST. Re-ran build, saltests (657,676 / 0), encoding, probe463 (23 PASS), probe462 (0 FAIL),
+registry identical. Review 1's fixes hold; a stale `DragId` cannot lift or glide an unrelated tab
+(used only with `DragOn` / `GlideArmed` / its own non-zero glide; tab ids are never reused,
+`NextTabId++`).
+
+- **SHOULD-1 (severity 2, fixed)**: a key move (Ctrl+Shift+PgUp/PgDn) during the 150 ms glide after a
+  drop or cancel was animated - `Relayout` continued glides for any same-item layout while glides
+  ran, against spec.md (only the drag animates; a change during a glide ends it). Fix: a layout
+  that is neither a drag, nor an armed drop / cancel, nor the drop's own `WM_GC_TABMOVE` (new
+  `InDrop` flag around the `SendMessage`) and that moves an item ends the glides at once. New probe
+  rows **KEYMOVE-IN-GLIDE** (+ control KEYMOVE-IDLE): on the build without the fix **FAIL** (charlie
+  `125 226 170 136 ... 113`, `probe/result_review2_before.txt`; the control PASS), after **PASS**
+  (`125 113 113 ...`; the first sample is taken before the posted key command is handled).
+  A first version of the fix without `InDrop` broke DROP-GLIDE (`228 228 ...`: the drop's move
+  comes in a second layout from the frame) - caught by the probe, fixed by the flag.
+- NOTE (fix-log wording, corrected above): the right release after a right press that cancelled the
+  drag selects and opens the menu - parity with the panel strip.
+- NOTE (not changed): Esc is read by the strip's timer (`GetAsyncKeyState`) and by the window's
+  Esc command; if the timer cancels first, the Esc key message that follows finds no drag and,
+  with the New Tab page active, closes it. Needs Esc pressed inside the timer handler's
+  microseconds; the panel strip has the same race; not reproduced. Severity 1, recorded.
+- NOTE (not changed): a resize during a drag clamps the dragged tab only at the next mouse move;
+  resizing while holding the mouse on the strip is practically impossible. Severity 1, recorded.
+
+Checks after the fix: `build.cmd` BUILD SUCCEEDED, saltests 657,676 / 0 failed, clang-format 0,
+probe463 25 PASS / 0 FAIL / 1 NOT DRIVEN, probe462 0 FAIL, registry identical. No MUST in either
+review, so no third review is due (SKILL step 7); the fix is covered by its new probe row and its
+negative control.

@@ -334,6 +334,7 @@ private:
     std::vector<CGlide> Glides;
     std::vector<std::pair<int, int>> Placed;   // (Id, layout left) of the last Relayout
     int GrabDx = 0, DragLeft = 0, DragId = -2; // (DragId: the pressed tab's id, -2 none; -1 is the page)
+    bool InDrop = false;                       // (463: the drop's own WM_GC_TABMOVE is being sent)
     bool GlideArmed = false, TimerOn = false;
     int RepoItems() const; // the repository tabs (the page is the last item, 462)
     void DragUpdate(int x);
