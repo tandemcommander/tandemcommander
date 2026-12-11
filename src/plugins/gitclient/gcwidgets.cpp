@@ -1930,6 +1930,18 @@ void CGcTabs::Relayout()
         t.CloseRect = {t.Rect.right - Dip(6) - cs, (c.bottom - cs) / 2, t.Rect.right - Dip(6), (c.bottom - cs) / 2 + cs};
         x += w;
     }
+    // 463: a layout during a glide that is neither a drag nor a drop / cancel (a key move, a resize)
+    // and moves an item ends the glides at once - only the drag animates (spec FR / edge cases,
+    // review 463 #2); the drop's own move (InDrop) and a layout that moves nothing let them go on
+    if (flip && !DragOn && !armed && !InDrop)
+        for (int i = 0; i < n && flip; i++)
+            for (const auto& p : Placed)
+                if (p.first == Tabs[i].Id && p.second != Tabs[i].Rect.left)
+                {
+                    flip = false;
+                    StopGlides();
+                    break;
+                }
     // 463: each item whose place changed glides from where it was drawn ("first, last, invert,
     // play"); the dragged item follows the pointer instead
     if (flip)
@@ -2136,7 +2148,11 @@ void CGcTabs::DragEnd(bool drop)
     // move would shift them and another tab would move (review 462 #3); the strip's state is
     // already reset, the frame may lay it out again
     if (drop && to != from && from >= 0 && to >= 0)
+    {
+        InDrop = true; // (463: the frame's layouts of this move glide - it is the drop's own move)
         SendMessageW(GetParent(HWindow), WM_GC_TABMOVE, (WPARAM)from, (LPARAM)to);
+        InDrop = false;
+    }
     else if (drop && to == from && from >= 0)
         Notify(GCN_TAB_SELECT, from); // (dropped where it was: a shaky click still selects - review 462 #4)
 }

@@ -20,7 +20,8 @@
     Rows: FOLLOW-PIXELS, FOLLOW-SEAM, ON-TOP, CLAMP-LEFT, CLAMP-RIGHT, SLIDE, DROP-GLIDE, DROP-ORDER,
     CANCEL-GLIDE, CANCEL-ORDER, CANCEL-ON-TOP, PRESS-STOPS-GLIDE, ACTIVE-DRAG, ANIM-OFF-SLIDE,
     ANIM-OFF-DROP (run 2 with TC463_GIT_NOANIM=1, the Debug seam for "animation effects off"),
-    SAME-TITLE (run 3: two repositories named "repo"; review 463), LEAKS-*, EXIT-*,
+    SAME-TITLE, KEYMOVE-IN-GLIDE, KEYMOVE-IDLE (run 3: two repositories named "repo"; reviews 463),
+    LEAKS-*, EXIT-*,
     BUGREPORTS, MOUSE-REAL (NOT DRIVEN). The probe is per-monitor DPI aware. MUST run through
     tools\run_on_hidden_desktop.ps1. Exit code = number of FAIL rows. Pure ASCII.
 #>
@@ -476,6 +477,23 @@ try {
     Pump $frame; Idle $frame 5
     $order = Strip-Order $frame
     Row 'SAME-TITLE' 'a drag of one of two "repo" tabs while a key moves the other into its place: the drag ends, nothing else moves' (V ($order0 -eq 'repo,repo,charlie' -and $order -eq 'repo,repo,charlie')) ("order before {0}; after {1} (the bug: repo,charlie,repo - the other repo dropped at the end)" -f $order0, $order)
+    # KEYMOVE-IN-GLIDE (review 463 #2): a key move right after a drop, while the drop still glides:
+    # the moved tabs are placed at once (spec: only the drag animates; a change ends the glides)
+    $ra = Item-Rect $frame 0; $rb = Item-Rect $frame 1; $wb = $rb.Right - $rb.Left
+    $xa = Mid $frame 0
+    Press $frame $xa; Glide-Pointer $frame $xa ($xa + $wb + 12); Release $frame ($xa + $wb + 12)
+    Post-Cmd $frame (Cid 'CM_MOVETABRIGHT')
+    $s = Samples $frame 1 300
+    Pump $frame; Idle $frame 5
+    $order = Strip-Order $frame
+    $place1 = (Item-Rect $frame 1).Left
+    Row 'KEYMOVE-IN-GLIDE' 'a key move during the glide after a drop: the tab moved by the key is placed at once' (V ($s.Count -gt 1 -and $s[1] -eq $place1 -and $order -eq 'repo,charlie,repo')) ("item 1 samples {0}; place {1}; order {2}" -f (Fmt $s), $place1, $order)
+    # control: the same kind of move with nothing gliding
+    Post-Cmd $frame (Cid 'CM_MOVETABLEFT')
+    $s = Samples $frame 1 300
+    Pump $frame; Idle $frame 5
+    $place1 = (Item-Rect $frame 1).Left
+    Row 'KEYMOVE-IDLE' 'control: a key move with nothing gliding is placed at once' (V ($s.Count -gt 1 -and $s[1] -eq $place1)) ("item 1 samples {0}; place {1}; order {2}" -f (Fmt $s), $place1, (Strip-Order $frame))
     [void](End-Run $id $frame 'run3')
     $env:TC462_GIT_NOPATH = $null
 
