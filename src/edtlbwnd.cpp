@@ -700,7 +700,8 @@ void CEditListBox::OnDrawItem(LPARAM lParam)
                     hOldFont = (HFONT)SelectObject(lpdis->hDC, HNormalFont);
                 // owner data is UTF-8 (feature 010): draw wide, legacy ANSI
                 // route stays as the invalid-UTF-8 fallback
-                WCHAR* bufferW = SalU8ToWAlloc(Buffer);
+                // feature 464: text that is not UTF-8 is the code page's, decoded for display
+                WCHAR* bufferW = SalTextToWDisplayAlloc(Buffer);
                 if (bufferW != NULL)
                 {
                     DrawTextExW(lpdis->hDC, bufferW,
@@ -708,13 +709,6 @@ void CEditListBox::OnDrawItem(LPARAM lParam)
                                 DT_NOPREFIX | DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS,
                                 &dtp);
                     free(bufferW);
-                }
-                else
-                {
-                    DrawTextEx(lpdis->hDC, Buffer,
-                               -1, &itemRect,
-                               DT_NOPREFIX | DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS,
-                               &dtp);
                 }
                 SelectObject(lpdis->hDC, hOldFont);
                 SetTextColor(lpdis->hDC, oldColor);

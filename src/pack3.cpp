@@ -1916,7 +1916,7 @@ HWND CExecuteWindow::Create()
     if (dc != NULL)
     {
         HFONT old = (HFONT)SelectObject(dc, EnvFont);
-        GetTextExtentPoint32(dc, Text, (int)strlen(Text), &s);
+        SalGetTextExtentPoint32Acp(dc, Text, (int)strlen(Text), &s);
         GetTextExtentPoint32W(dc, cancelText, (int)wcslen(cancelText), &b);
         SelectObject(dc, old);
         HANDLES(ReleaseDC(NULL, dc));
@@ -2006,7 +2006,7 @@ CExecuteWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HFONT hOldFont = (HFONT)SelectObject(dc, EnvFont);
             int prevBkMode = SetBkMode(dc, TRANSPARENT);
             SetTextColor(dc, ThemeSysColor(COLOR_BTNTEXT));
-            DrawText(dc, Text, (int)strlen(Text), &r, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+            SalDrawTextAcp(dc, Text, (int)strlen(Text), &r, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
             SetBkMode(dc, prevBkMode);
             SelectObject(dc, hOldFont);
         }

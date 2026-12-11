@@ -60,6 +60,7 @@
 #include "sheets.h"
 #include "strutils.h"
 #include "salunicode.h"
+#include "salacpdraw.h"   // feature 464: code-page text drawn with the wide GDI functions
 #include "salpath.h"
 #include "salfileio.h"
 #include "salshell.h"     // feature 071: Command Shell presets

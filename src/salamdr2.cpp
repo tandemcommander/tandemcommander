@@ -10,6 +10,7 @@
 #include "salreparse.h"     // feature 197
 #include "salbatchtext.h"   // feature 229
 #include "salsubst.h"       // feature 301
+#include "salloadstr.h"     // feature 464
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -63,7 +64,8 @@ RELOAD:
     char* ret;
     if (size != 0 /* || error == NO_ERROR*/) // error is NO_ERROR even if the string does not exist - useless
     {
-        if ((10000 - (act - buffer) == size + 1) && (act > buffer))
+        // feature 464: under UTF-8 / DBCS a multi-byte character that did not fit leaves bytes unused
+        if (SalLoadStrMayBeCut(10000 - (int)(act - buffer), size, act > buffer))
         {
             // if the string was exactly at the end of the buffer, it may
             // have been truncated -- if we can move the window

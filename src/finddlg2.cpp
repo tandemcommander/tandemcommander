@@ -573,7 +573,7 @@ CFindTBHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // one (passthrough in the Default theme, where it is black anyway)
         COLORREF oldTextColor = SetTextColor(hdc, ThemeSysColor(COLOR_BTNTEXT));
         FillRect(hdc, &r, ThemeSysColorBrush(COLOR_3DFACE));
-        DrawText(hdc, Text, -1, &tr, DT_SINGLELINE | DT_RIGHT | DT_VCENTER);
+        SalDrawTextAcp(hdc, Text, -1, &tr, DT_SINGLELINE | DT_RIGHT | DT_VCENTER);
         SetTextColor(hdc, oldTextColor);
         SetBkMode(hdc, oldBkMode);
         SelectObject(hdc, hOldFont);

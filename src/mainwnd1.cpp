@@ -1445,7 +1445,7 @@ BOOL CreatePanelFont()
     FontCharHeight = tm.tmHeight;
     FontCharAvgWidth = tm.tmAveCharWidth > 0 ? tm.tmAveCharWidth : 1; // feature 454: the unit of the tree's indentation
     SIZE sz;
-    GetTextExtentPoint32(dc, "...", 3, &sz);
+    GetTextExtentPoint32W(dc, L"...", 3, &sz); // feature 464: the panels draw L"..."
     TextEllipsisWidth = sz.cx;
     SelectObject(dc, oldFont);
     HANDLES(ReleaseDC(NULL, dc));
@@ -1483,7 +1483,7 @@ BOOL CreateEnvFonts()
     GetTextMetrics(dc, &tm);
     EnvFontCharHeight = tm.tmHeight;
     SIZE sz;
-    GetTextExtentPoint32(dc, "...", 3, &sz);
+    GetTextExtentPoint32W(dc, L"...", 3, &sz); // feature 464: the panels draw L"..."
     TextEllipsisWidthEnv = sz.cx;
     SelectObject(dc, oldFont);
     HANDLES(ReleaseDC(NULL, dc));

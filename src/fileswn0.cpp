@@ -4470,7 +4470,7 @@ void CFilesWindow::SetQuickSearchCaretPos()
     if (wlen >= 0)
         GetTextExtentPoint32W(hDC, wbuf, wlen, &s);
     else // invalid UTF-8 (should not happen): keep the byte-wise call
-        GetTextExtentPoint32(hDC, ss, qsLen, &s);
+        SalGetTextExtentPoint32Acp(hDC, ss, qsLen, &s);
 
     RECT r;
     if (ListBox->GetItemRect(FocusedIndex, &r))

@@ -242,30 +242,6 @@ static CH* InsertEOLsAux(const CH* src, int srcLen, const int* alpDx, int maxWid
     return text;
 }
 
-char* DuplicateStrAndInsertEOLs(const char* src, HDC hDC, int maxWidth)
-{
-    if (src == NULL || *src == 0)
-        return NULL;
-
-    int srcLen = (int)strlen(src);
-
-    // array for storing partial lengths in the string
-    int* alpDx = (int*)malloc((1 + srcLen + 1) * sizeof(int)); // one extra slot for safety
-    if (alpDx == NULL)
-    {
-        TRACE_E(LOW_MEMORY);
-        return NULL;
-    }
-    alpDx[0] = 0;
-
-    SIZE sz;
-    char* text = NULL;
-    if (GetTextExtentExPoint(hDC, src, srcLen, 0, NULL, alpDx + 1, &sz))
-        text = InsertEOLsAux(src, srcLen, alpDx, maxWidth);
-    free(alpDx);
-    return text;
-}
-
 // feature 005: wide variant of DuplicateStrAndInsertEOLs. Message-box body
 // text carries UTF-8 file names; wrapping must happen on the UTF-16 form so a
 // break never lands inside a multi-byte sequence (which would tear the name).
@@ -670,16 +646,16 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             maxTextWidth = fontCharWidth * 90;
 
         // feature 005: measure and wrap the body on its UTF-16 form so widths
-        // are correct and hard breaks never split a UTF-8 sequence; invalid
-        // UTF-8 (transitional) keeps the legacy narrow path
-        WCHAR* bodyW = SalU8ToWAlloc(Text.Get());
+        // are correct and hard breaks never split a UTF-8 sequence; feature 464: a
+        // body that is not UTF-8 is the code page's text (the control shows it so,
+        // SalSetDlgItemTextU8), decoded for display - GDI's code-page functions
+        // decode with a code page of their own once the UTF-8 setting is switched
+        WCHAR* bodyW = SalTextToWDisplayAlloc(Text.Get());
         const UINT calcFlags = DT_CALCRECT | DT_LEFT | DT_WORDBREAK | DT_EXPANDTABS | DT_NOPREFIX;
 
         tR.right = maxTextWidth;
         if (bodyW != NULL)
             DrawTextW(hDC, bodyW, -1, &tR, calcFlags);
-        else
-            DrawText(hDC, Text.Get(), -1, &tR, calcFlags);
 
         if (tR.right > maxTextWidth)
         {
@@ -696,17 +672,6 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     free(newTextW);
                 }
             }
-            else
-            {
-                const char* newText = DuplicateStrAndInsertEOLs(Text.Get(), hDC, maxTextWidth);
-                if (newText != NULL)
-                {
-                    tR.right = maxTextWidth;
-                    DrawText(hDC, newText, -1, &tR, calcFlags);
-                    SetDlgItemText(HWindow, IDS_MSGBOX_TEXT, newText);
-                    free((void*)newText);
-                }
-            }
         }
         else
         {
@@ -720,8 +685,6 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 iterRect.right -= 5; // step by five pixels
                 if (bodyW != NULL)
                     DrawTextW(hDC, bodyW, -1, &iterRect, calcFlags);
-                else
-                    DrawText(hDC, Text.Get(), -1, &iterRect, calcFlags);
                 //        TRACE_I("Iter: right="<<iterRect.right);
             } while (iterRect.bottom == tR.bottom && iterRect.right < goodRight && iterRect.right >= 0);
             tR.right = goodRight;
@@ -733,20 +696,26 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         RECT urlR = {0};
         if (urlText != NULL)
         {
-            DrawText(hDC, urlText, -1, &urlR, DT_CALCRECT | DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
+            // feature 464: measured as SalSetDlgItemTextU8 shows it (UTF-8 first)
+            WCHAR* urlW = SalTextToWDisplayAlloc(urlText);
+            if (urlW != NULL)
+            {
+                DrawTextW(hDC, urlW, -1, &urlR, DT_CALCRECT | DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
+                free(urlW);
+            }
             tR.bottom += urlR.bottom; // URL height
         }
 
         BOOL multiline = tR.bottom > textR.bottom;
         if (CheckText != NULL)
         {
-            DrawText(hDC, CheckText, -1, &tRCheck, DT_SINGLELINE | DT_CALCRECT | DT_LEFT | DT_EXPANDTABS);
+            SalDrawTextAcp(hDC, CheckText, -1, &tRCheck, DT_SINGLELINE | DT_CALCRECT | DT_LEFT | DT_EXPANDTABS);
             //tRCheck.right -= (3 * tRCheck.bottom) / 2;
         }
         else
             memset(&tRCheck, 0, sizeof(tRCheck));
         if (hintVisible)
-            DrawText(hDC, hintLabel, -1, &tRHint, DT_SINGLELINE | DT_CALCRECT | DT_LEFT);
+            SalDrawTextAcp(hDC, hintLabel, -1, &tRHint, DT_SINGLELINE | DT_CALCRECT | DT_LEFT);
         else
             memset(&tRHint, 0, sizeof(tRHint));
         int hintWidth = tRHint.right - tRHint.left;
@@ -936,7 +905,7 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                 free(btnText2W);
                             }
                             else
-                                GetTextExtentPoint32(hDC2, btnText2, (int)strlen(btnText2), &sz);
+                                SalGetTextExtentPoint32Acp(hDC2, btnText2, (int)strlen(btnText2), &sz);
                             SelectObject(hDC2, hOldFont2);
                             HANDLES(ReleaseDC(HWindow, hDC2));
 

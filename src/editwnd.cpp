@@ -1724,23 +1724,13 @@ CInnerText::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // PathCompactPath() works better than combining DT_PATH_ELLIPSIS with DT_END_ELLIPSIS (because the last character misbehaves)
             // the path is UTF-8: compact and render via the W APIs (feature 010);
             // MAX_PATH headroom covers in-place edits done by PathCompactPathW()
-            WCHAR* msgW = NULL;
-            int msgWLen = SalU8ToW(Message, -1, NULL, 0);
-            if (msgWLen > 0)
-                msgW = (WCHAR*)malloc((msgWLen + MAX_PATH) * sizeof(WCHAR));
-            if (msgW != NULL && SalU8ToW(Message, -1, msgW, msgWLen + MAX_PATH) > 0)
+            // feature 464: text that is not UTF-8 (transitional) is the code page's, decoded for display
+            WCHAR* msgW = SalTextToWDisplayAllocRoom(Message, MAX_PATH);
+            if (msgW != NULL)
             {
                 PathCompactPathW(dc, msgW, r.right - r.left);
                 DrawTextW(dc, msgW, -1, &r,
                           DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
-            }
-            else // not valid UTF-8 (transitional): keep the legacy path
-            {
-                char buff[2 * MAX_PATH];
-                strncpy_s(buff, _countof(buff), Message, _TRUNCATE);
-                PathCompactPath(dc, buff, r.right - r.left);
-                DrawText(dc, buff, -1, &r,
-                         /*DT_END_ELLIPSIS | DT_PATH_ELLIPSIS | */ DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
             }
             if (msgW != NULL)
                 free(msgW);
@@ -1810,7 +1800,7 @@ int CInnerText::GetNeededWidth()
             free(msgW);
         }
         else
-            GetTextExtentPoint32(dc, Message, (int)strlen(Message), &s);
+            SalGetTextExtentPoint32Acp(dc, Message, (int)strlen(Message), &s); // feature 464
         SelectObject(dc, old);
         HANDLES(ReleaseDC(NULL, dc));
         return s.cx + TXEL_SPACE;

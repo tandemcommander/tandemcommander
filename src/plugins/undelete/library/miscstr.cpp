@@ -15,6 +15,7 @@
 #include "../undelete.h"
 
 #include "../../../common/salnameorder.h" // feature 115: name identity by the file system's rule
+#include "../../../common/salloadstr.h"   // feature 464: reload a string cut at the buffer end
 
 // ****************************************************************************
 //
@@ -72,7 +73,7 @@ char* String<char>::LoadStr(int resID)
         //    DWORD error = GetLastError();
         if (size != 0 /* || error == NO_ERROR*/) // error is NO_ERROR even if string doesn't exist, we cannot use it
         {
-            if (STRBUFSIZE - (StrAct - StringBuffer) == size + 1 && StrAct > StringBuffer)
+            if (SalLoadStrMayBeCut(STRBUFSIZE - (int)(StrAct - StringBuffer), size, StrAct > StringBuffer)) // feature 464
             {
                 // if string was placed exactly on the buffer end, it could be incomplete
                 // we will read it again to the beginning of buffer

@@ -830,7 +830,8 @@ public:
     CSplashScreen();
     ~CSplashScreen();
 
-    BOOL PaintText(const char* text, int x, int y, BOOL bold, COLORREF clr);
+    BOOL PaintText(const char* text, int x, int y, BOOL bold, COLORREF clr);   // code-page text
+    BOOL PaintTextW(const WCHAR* text, int x, int y, BOOL bold, COLORREF clr); // feature 464
     void SetText(const char* text);
     int GetWidth() { return Width; }
     int GetHeight() { return Height; }

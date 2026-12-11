@@ -618,7 +618,7 @@ void CStatusWindow::SetSize(const CQuadWord& size)
         else
         {
             char buf[100];
-            PrintDiskSize(buf, size, 0);
+            PrintDiskSize(buf, size, 0, TRUE); // UTF-8 units with the UTF-8 separator: SizeW below (feature 464)
             if (strcmp(buf, Size) == 0)
                 return;
             else
@@ -980,7 +980,7 @@ void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnl
                 if (SizeW != NULL)
                     GetTextExtentPoint32W(dc, SizeW, (int)wcslen(SizeW), &s);
                 else
-                    GetTextExtentPoint32(dc, Size, (int)strlen(Size), &s);
+                    SalGetTextExtentPoint32Acp(dc, Size, (int)strlen(Size), &s);
                 if (tmpR.right - tmpR.left < s.cx)
                     goto SKIP_MEASURING; // Size text does not fit either - abort measuring
 
@@ -1312,7 +1312,7 @@ void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnl
             if (SizeW != NULL)
                 ExtTextOutW(dc, SizeRect.left, textY, 0, NULL, SizeW, (UINT)wcslen(SizeW), NULL);
             else
-                ExtTextOut(dc, SizeRect.left, textY, 0, NULL, Size, (UINT)strlen(Size), NULL);
+                SalExtTextOutAcp(dc, SizeRect.left, textY, 0, NULL, Size, (UINT)strlen(Size));
             if (hOldFont != NULL)
                 SelectObject(dc, hOldFont);
         }
@@ -2459,7 +2459,7 @@ CStatusWindow::CreateDragImage(const char* text, int& dxHotspot, int& dyHotspot,
     if (textW != NULL)
         GetTextExtentPoint32W(hDC, textW, textLenW, &sz);
     else
-        GetTextExtentPoint32(hDC, text, textLen, &sz);
+        SalGetTextExtentPoint32Acp(hDC, text, textLen, &sz);
     // feature 101: the image is at most as wide as the monitor (and never over 4,096 px) - the text of
     // a dragged component of a very long path measured about 280,000 px, and the shared ItemBitmap
     // was enlarged to that for the rest of the session; a cut text gets an ellipsis in the middle
@@ -2502,7 +2502,7 @@ CStatusWindow::CreateDragImage(const char* text, int& dxHotspot, int& dyHotspot,
     if (textW != NULL)
         DrawTextW(hDC, textW, textLenW, &r, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | ellipsis);
     else
-        DrawText(hDC, text, textLen, &r, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | ellipsis);
+        SalDrawTextAcp(hDC, text, textLen, &r, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | ellipsis);
     if (textW != NULL)
         free(textW);
     SetTextColor(hDC, oldTextColor);

@@ -227,7 +227,7 @@ void CHeaderLine::PaintItem(HDC hDC, int index, int x)
         int oldMode = SetBkMode(ItemBitmap.HMemDC, TRANSPARENT);
         COLORREF oldColor = SetTextColor(ItemBitmap.HMemDC, hot1 ? GetCOLORREF(CurrentColors[HOT_PANEL]) : ThemeSysColor(COLOR_BTNTEXT));
         int nameLen = lstrlen(column->Name);
-        TextOut(ItemBitmap.HMemDC, r.left + 3, (r.bottom - FontCharHeight) / 2, column->Name, nameLen);
+        SalTextOutAcp(ItemBitmap.HMemDC, r.left + 3, (r.bottom - FontCharHeight) / 2, column->Name, nameLen);
 
         SIZE sz;
         sz.cx = 0;
@@ -246,7 +246,7 @@ void CHeaderLine::PaintItem(HDC hDC, int index, int x)
             sort = TRUE;
 
         // arrow indicating sort direction
-        GetTextExtentPoint32(ItemBitmap.HMemDC, column->Name, nameLen, &sz);
+        SalGetTextExtentPoint32Acp(ItemBitmap.HMemDC, column->Name, nameLen, &sz);
         hMemDC = HANDLES(CreateCompatibleDC(hDC));
         SelectObject(hMemDC, HHeaderSort);
         if (sort)
@@ -262,17 +262,17 @@ void CHeaderLine::PaintItem(HDC hDC, int index, int x)
         {
             int textLeft = r.left + 3 + sz.cx + 3 * SORT_BITMAP_W;
             if (sz.cx == 0) // measure now if we have no size yet
-                GetTextExtentPoint32(ItemBitmap.HMemDC, column->Name, nameLen, &sz);
+                SalGetTextExtentPoint32Acp(ItemBitmap.HMemDC, column->Name, nameLen, &sz);
             SelectObject(ItemBitmap.HMemDC, hot2 && Configuration.SingleClick ? FontUL : Font);
             SetTextColor(ItemBitmap.HMemDC, hot2 ? GetCOLORREF(CurrentColors[HOT_PANEL]) : ThemeSysColor(COLOR_BTNTEXT));
             char* colExtStr = column->Name + nameLen + 1; // the text "Ext" is stored after the name (in the same buffer)
             int colExtStrLen = (int)strlen(colExtStr);
-            TextOut(ItemBitmap.HMemDC, textLeft, (r.bottom - FontCharHeight) / 2,
+            SalTextOutAcp(ItemBitmap.HMemDC, textLeft, (r.bottom - FontCharHeight) / 2,
                     colExtStr, colExtStrLen);
             if (panel->SortType == stExtension)
             {
                 // arrow indicating sort direction
-                GetTextExtentPoint32(ItemBitmap.HMemDC, colExtStr, colExtStrLen, &sz);
+                SalGetTextExtentPoint32Acp(ItemBitmap.HMemDC, colExtStr, colExtStrLen, &sz);
 
                 BitBlt(ItemBitmap.HMemDC,
                        textLeft + sz.cx + SORT_BITMAP_W,
@@ -341,7 +341,7 @@ void CHeaderLine::SetMinWidths()
     for (i = 0; i < columnsCount; i++)
     {
         CColumn* column = &Columns->At(i);
-        GetTextExtentPoint32(hDC, column->Name, lstrlen(column->Name), &sz);
+        SalGetTextExtentPoint32Acp(hDC, column->Name, lstrlen(column->Name), &sz);
         column->MinWidth = 1 + 3 + sz.cx + 3 + 1;
 
         // if the column is sortable, add width of the bitmap and the spacing around it
@@ -355,7 +355,7 @@ void CHeaderLine::SetMinWidths()
         {
             char* colExtStr = column->Name + strlen(column->Name) + 1; // the text "Ext" is stored after the name (in the same buffer)
             int colExtStrLen = (int)strlen(colExtStr);
-            GetTextExtentPoint32(hDC, colExtStr, colExtStrLen, &sz);
+            SalGetTextExtentPoint32Acp(hDC, colExtStr, colExtStrLen, &sz);
             // the "Ext" column supports sorting
             column->MinWidth += SORT_BITMAP_W + sz.cx + 2 * SORT_BITMAP_W;
         }
@@ -398,7 +398,7 @@ CHeaderLine::HitTest(int xPos, int yPos, int& index, BOOL& extInName)
                 // measure the base text
                 SIZE sz;
                 HFONT hOldFont = (HFONT)SelectObject(ItemBitmap.HMemDC, Font);
-                GetTextExtentPoint32(ItemBitmap.HMemDC, column->Name, lstrlen(column->Name), &sz);
+                SalGetTextExtentPoint32Acp(ItemBitmap.HMemDC, column->Name, lstrlen(column->Name), &sz);
                 SelectObject(ItemBitmap.HMemDC, hOldFont);
                 if (xPos - left >= 1 + 3 + sz.cx + 3 * SORT_BITMAP_W)
                     extInName = TRUE;

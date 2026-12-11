@@ -1581,7 +1581,7 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (DarkMenus)
         {
             // owner-drawn items lose automatic '&' mnemonic matching
-            LRESULT r = DarkMenuHandleMenuChar((HMENU)lParam, wParam);
+            LRESULT r = DarkMenuHandleMenuChar(HWindow, (HMENU)lParam, wParam);
             if (HIWORD(r) != MNC_IGNORE)
                 return r;
         }

@@ -4091,7 +4091,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             CFileData* f = &Dirs->At(i);
             AlterFileName(formatedFileName, f->Name, f->NameLen,
                           Configuration.FileNameFormat, 0, TRUE);
-            wlen = SalU8ToW(formatedFileName, f->NameLen, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
+            wlen = SalTextToWDisplay(formatedFileName, f->NameLen, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // should not happen for panel data: byte-wise fallback
@@ -4104,7 +4104,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             CFileData* f = &Files->At(i);
             AlterFileName(formatedFileName, f->Name, f->NameLen,
                           Configuration.FileNameFormat, 0, FALSE);
-            wlen = SalU8ToW(formatedFileName, f->NameLen, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
+            wlen = SalTextToWDisplay(formatedFileName, f->NameLen, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // should not happen for panel data: byte-wise fallback
@@ -4221,7 +4221,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
         int totalCount = Files->Count + Dirs->Count;
         if (dirsCount > 0)
         {
-            wlen = SalU8ToW(DirColumnStr, DirColumnStrLen, wbuf, _countof(wbuf)) - 1; // localized text may be non-ASCII UTF-8
+            wlen = SalTextToWDisplay(DirColumnStr, DirColumnStrLen, wbuf, _countof(wbuf)) - 1; // localized text may be non-ASCII UTF-8
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
@@ -4262,7 +4262,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                     st.wDayOfWeek = 0; // Sunday
                     if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, text, 50) == 0)
                         sprintf(text, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
-                    wlen = SalU8ToW(text, -1, wbuf, _countof(wbuf)) - 1; // locale date is UTF-8 (feature 041)
+                    wlen = SalTextToWDisplay(text, -1, wbuf, _countof(wbuf)) - 1; // locale date is UTF-8 (feature 041)
                     if (wlen >= 0)
                         GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                     else // invalid UTF-8 (unexpected): byte-wise fallback
@@ -4300,7 +4300,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                 {
                     nameLen = extIsInExtColumn ? (int)(f->Ext - f->Name - 1) : f->NameLen;
 
-                    wlen = SalU8ToW(formatedFileName, nameLen, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
+                    wlen = SalTextToWDisplay(formatedFileName, nameLen, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
                     if (wlen >= 0)
                         GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                     else // should not happen for panel data: byte-wise fallback
@@ -4316,7 +4316,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if ((autoWidthColumns & VIEW_SHOW_EXTENSION) && extIsInExtColumn)
             {
                 // convert only the extension byte range (starts after the ASCII '.', a valid UTF-8 boundary)
-                wlen = SalU8ToW(formatedFileName + (int)(f->Ext - f->Name), (int)(f->NameLen - (f->Ext - f->Name)), wbuf, _countof(wbuf)) - 1;
+                wlen = SalTextToWDisplay(formatedFileName + (int)(f->Ext - f->Name), (int)(f->NameLen - (f->Ext - f->Name)), wbuf, _countof(wbuf)) - 1;
                 if (wlen >= 0)
                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                 else // should not happen for panel data: byte-wise fallback
@@ -4328,7 +4328,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             //--- dosname
             if ((autoWidthColumns & VIEW_SHOW_DOSNAME) && f->DosName != NULL)
             {
-                wlen = SalU8ToW(f->DosName, -1, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
+                wlen = SalTextToWDisplay(f->DosName, -1, wbuf, _countof(wbuf)) - 1; // -1 = invalid UTF-8
                 if (wlen >= 0)
                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                 else // should not happen for panel data: byte-wise fallback
@@ -4361,7 +4361,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                     if (len < 0)
                         len = sprintf(text, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
                 }
-                wlen = SalU8ToW(text, len, wbuf, _countof(wbuf)) - 1; // locale date is UTF-8 (feature 041)
+                wlen = SalTextToWDisplay(text, len, wbuf, _countof(wbuf)) - 1; // locale date is UTF-8 (feature 041)
                 if (wlen >= 0)
                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                 else // invalid UTF-8 (unexpected): byte-wise fallback
@@ -4427,7 +4427,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                             if (src != NULL) // if it is not an empty string
                             {
                                 commonFileType = FALSE;
-                                wlen = SalU8ToW(src, -1, wbuf, _countof(wbuf)) - 1; // file-type text may be non-ASCII UTF-8
+                                wlen = SalTextToWDisplay(src, -1, wbuf, _countof(wbuf)) - 1; // file-type text may be non-ASCII UTF-8
                                 if (wlen >= 0)
                                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                                 else // invalid UTF-8 (unexpected): byte-wise fallback
@@ -4442,7 +4442,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                     {
                         int resLen;
                         GetCommonFileTypeStr(buf, &resLen, f->Ext);
-                        wlen = SalU8ToW(buf, resLen, wbuf, _countof(wbuf)) - 1; // localized text may be non-ASCII UTF-8
+                        wlen = SalTextToWDisplay(buf, resLen, wbuf, _countof(wbuf)) - 1; // localized text may be non-ASCII UTF-8
                         if (wlen >= 0)
                             GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                         else // invalid UTF-8 (unexpected): byte-wise fallback
@@ -4458,7 +4458,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                     {
                         if (i == 0 && isDir && strcmp(f->Name, "..") == 0)
                         {
-                            wlen = SalU8ToW(UpDirTypeName, UpDirTypeNameLen, wbuf, _countof(wbuf)) - 1; // localized text may be non-ASCII UTF-8
+                            wlen = SalTextToWDisplay(UpDirTypeName, UpDirTypeNameLen, wbuf, _countof(wbuf)) - 1; // localized text may be non-ASCII UTF-8
                             if (wlen >= 0)
                                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                             else // invalid UTF-8 (unexpected): byte-wise fallback
@@ -4467,7 +4467,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                         else
                         {
                             dirTypeDone = TRUE;
-                            wlen = SalU8ToW(FolderTypeName, FolderTypeNameLen, wbuf, _countof(wbuf)) - 1; // localized text may be non-ASCII UTF-8
+                            wlen = SalTextToWDisplay(FolderTypeName, FolderTypeNameLen, wbuf, _countof(wbuf)) - 1; // localized text may be non-ASCII UTF-8
                             if (wlen >= 0)
                                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                             else // invalid UTF-8 (unexpected): byte-wise fallback
@@ -4495,7 +4495,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
 
             case SIZE_FORMAT_KB: // note: the same code appears elsewhere, search for this constant
             {
-                PrintDiskSize(text, maxSize, 3);
+                PrintDiskSize(text, maxSize, 3, TRUE); // UTF-8, as the column draws it (feature 464)
                 numLen = (int)strlen(text);
                 break;
             }
@@ -4507,7 +4507,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                 break;
             }
             }
-            wlen = SalU8ToW(text, numLen, wbuf, _countof(wbuf)) - 1; // thousands separator may be non-ASCII UTF-8
+            wlen = SalTextToWDisplay(text, numLen, wbuf, _countof(wbuf)) - 1; // thousands separator may be non-ASCII UTF-8
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
@@ -4530,7 +4530,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             st.wHour = 10; // morning (AM)
             if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, text, 50) == 0)
                 sprintf(text, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-            wlen = SalU8ToW(text, -1, wbuf, _countof(wbuf)) - 1; // locale time is UTF-8 (feature 041)
+            wlen = SalTextToWDisplay(text, -1, wbuf, _countof(wbuf)) - 1; // locale time is UTF-8 (feature 041)
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
@@ -4541,7 +4541,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             st.wHour = 23; // afternoon (PM)
             if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, text, 50) == 0)
                 sprintf(text, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-            wlen = SalU8ToW(text, -1, wbuf, _countof(wbuf)) - 1; // locale time is UTF-8 (feature 041)
+            wlen = SalTextToWDisplay(text, -1, wbuf, _countof(wbuf)) - 1; // locale time is UTF-8 (feature 041)
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
@@ -4628,7 +4628,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                         column->GetText();
                         if (TransferLen > 0)
                         {
-                            wlen = SalU8ToW(TransferBuffer, TransferLen, wbuf, _countof(wbuf)) - 1; // plugin text may be non-ASCII UTF-8
+                            wlen = SalTextToWDisplay(TransferBuffer, TransferLen, wbuf, _countof(wbuf)) - 1; // plugin text may be non-ASCII UTF-8
                             if (wlen >= 0)
                                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                             else // invalid UTF-8 (unexpected): byte-wise fallback

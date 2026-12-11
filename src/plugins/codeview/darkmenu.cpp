@@ -3,7 +3,10 @@
 //
 // darkmenu.cpp - owner-drawn dark rendering for the viewer's native menu bar
 // and popups (feature 037). See darkmenu.h for the contract; design decisions
-// in specs/037-mdview-dark-polish/research.md (R4).
+// in specs/037-mdview-dark-polish/research.md (R4). Feature 464: the labels are read, measured and
+// drawn wide - the code-page menu functions cut a label under the UTF-8 code page (at most as many
+// bytes as the text has UTF-16 units), and GDI's code-page functions decode with a code page of their
+// own once the system-wide UTF-8 setting is switched.
 
 #include "precomp.h"
 #include "darkmenu.h"
@@ -11,7 +14,7 @@
 // paint data attached to each owner-drawn item via dwItemData
 struct DarkMenuItemData
 {
-    std::string text; // label incl. '&' mnemonic and optional "\tCtrl+X" accel
+    std::wstring text; // label incl. '&' mnemonic and optional "\tCtrl+X" accel
     bool isSeparator;
     bool isBarItem;
 };
@@ -69,10 +72,10 @@ void DarkMenuReleaseFont()
     ReleaseSRWLockExclusive(&DarkMenuFontLock);
 }
 
-static void SplitLabelAccel(const std::string& text, std::string& label, std::string& accel)
+static void SplitLabelAccel(const std::wstring& text, std::wstring& label, std::wstring& accel)
 {
-    size_t tab = text.find('\t');
-    if (tab == std::string::npos)
+    size_t tab = text.find(L'\t');
+    if (tab == std::wstring::npos)
     {
         label = text;
         accel.clear();
@@ -84,35 +87,49 @@ static void SplitLabelAccel(const std::string& text, std::string& label, std::st
     }
 }
 
+// an item's text read whole, wide (feature 464; was a 200-byte code-page read)
+static std::wstring DarkMenuItemText(HMENU menu, int i)
+{
+    MENUITEMINFOW q;
+    memset(&q, 0, sizeof(q));
+    q.cbSize = sizeof(q);
+    q.fMask = MIIM_STRING;
+    if (!GetMenuItemInfoW(menu, i, TRUE, &q) || q.cch == 0)
+        return std::wstring();
+    std::wstring t(q.cch + 1, L'\0');
+    q.dwTypeData = &t[0];
+    q.cch = (UINT)t.size();
+    if (!GetMenuItemInfoW(menu, i, TRUE, &q))
+        return std::wstring();
+    t.resize(wcsnlen(t.c_str(), t.size()));
+    return t;
+}
+
 static void ApplyToMenu(HMENU menu, bool barLevel)
 {
     int count = GetMenuItemCount(menu);
     int i;
     for (i = 0; i < count; i++)
     {
-        char buf[200];
-        buf[0] = 0;
-        MENUITEMINFOA mii;
+        MENUITEMINFOW mii;
         memset(&mii, 0, sizeof(mii));
         mii.cbSize = sizeof(mii);
-        mii.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_STRING;
-        mii.dwTypeData = buf;
-        mii.cch = sizeof(buf) - 1;
-        if (!GetMenuItemInfoA(menu, i, TRUE, &mii))
+        mii.fMask = MIIM_FTYPE | MIIM_SUBMENU;
+        if (!GetMenuItemInfoW(menu, i, TRUE, &mii))
             continue;
 
         DarkMenuItemData* d = new DarkMenuItemData;
-        d->text = buf;
+        d->text = DarkMenuItemText(menu, i);
         d->isSeparator = (mii.fType & MFT_SEPARATOR) != 0;
         d->isBarItem = barLevel;
 
-        MENUITEMINFOA set;
+        MENUITEMINFOW set;
         memset(&set, 0, sizeof(set));
         set.cbSize = sizeof(set);
         set.fMask = MIIM_FTYPE | MIIM_DATA;
         set.fType = mii.fType | MFT_OWNERDRAW;
         set.dwItemData = (ULONG_PTR)d;
-        if (!SetMenuItemInfoA(menu, i, TRUE, &set))
+        if (!SetMenuItemInfoW(menu, i, TRUE, &set))
         {
             delete d;
             continue;
@@ -144,20 +161,20 @@ static void ReleaseMenu(HMENU menu)
     int i;
     for (i = 0; i < count; i++)
     {
-        MENUITEMINFOA mii;
+        MENUITEMINFOW mii;
         memset(&mii, 0, sizeof(mii));
         mii.cbSize = sizeof(mii);
         mii.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_DATA;
-        if (!GetMenuItemInfoA(menu, i, TRUE, &mii))
+        if (!GetMenuItemInfoW(menu, i, TRUE, &mii))
             continue;
         if ((mii.fType & MFT_OWNERDRAW) != 0 && mii.dwItemData != 0)
         {
             delete (DarkMenuItemData*)mii.dwItemData;
-            MENUITEMINFOA clr;
+            MENUITEMINFOW clr;
             memset(&clr, 0, sizeof(clr));
             clr.cbSize = sizeof(clr);
             clr.fMask = MIIM_DATA;
-            SetMenuItemInfoA(menu, i, TRUE, &clr);
+            SetMenuItemInfoW(menu, i, TRUE, &clr);
         }
         if (mii.hSubMenu != NULL)
             ReleaseMenu(mii.hSubMenu);
@@ -176,20 +193,20 @@ static void RemeasureMenu(HMENU menu)
     int count = GetMenuItemCount(menu);
     for (int i = 0; i < count; i++)
     {
-        MENUITEMINFOA mii;
+        MENUITEMINFOW mii;
         memset(&mii, 0, sizeof(mii));
         mii.cbSize = sizeof(mii);
         mii.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_BITMAP;
-        if (!GetMenuItemInfoA(menu, i, TRUE, &mii))
+        if (!GetMenuItemInfoW(menu, i, TRUE, &mii))
             continue;
         if ((mii.fType & MFT_OWNERDRAW) != 0)
         {
-            MENUITEMINFOA set;
+            MENUITEMINFOW set;
             memset(&set, 0, sizeof(set));
             set.cbSize = sizeof(set);
             set.fMask = MIIM_BITMAP;
             set.hbmpItem = mii.hbmpItem;
-            SetMenuItemInfoA(menu, i, TRUE, &set);
+            SetMenuItemInfoW(menu, i, TRUE, &set);
         }
         if (mii.hSubMenu != NULL)
             RemeasureMenu(mii.hSubMenu);
@@ -221,16 +238,16 @@ BOOL DarkMenuMeasureItem(MEASUREITEMSTRUCT* mis, UINT dpi)
         return TRUE;
     }
 
-    std::string label, accel;
+    std::wstring label, accel;
     SplitLabelAccel(d->text, label, accel);
 
     HDC dc = GetDC(NULL);
     HFONT old = (HFONT)SelectObject(dc, DarkMenuFont(dpi));
     SIZE szLabel = {0, 0};
     SIZE szAccel = {0, 0};
-    GetTextExtentPoint32A(dc, label.c_str(), (int)label.size(), &szLabel);
+    GetTextExtentPoint32W(dc, label.c_str(), (int)label.size(), &szLabel);
     if (!accel.empty())
-        GetTextExtentPoint32A(dc, accel.c_str(), (int)accel.size(), &szAccel);
+        GetTextExtentPoint32W(dc, accel.c_str(), (int)accel.size(), &szAccel);
     SelectObject(dc, old);
     ReleaseDC(NULL, dc);
 
@@ -311,7 +328,7 @@ BOOL DarkMenuDrawItem(const DRAWITEMSTRUCT* dis, UINT dpi)
     else
         txtColor = SalamanderGeneral->GetThemeSysColor(COLOR_MENUTEXT);
 
-    std::string label, accel;
+    std::wstring label, accel;
     SplitLabelAccel(d->text, label, accel);
 
     SetTextColor(dc, txtColor);
@@ -323,30 +340,30 @@ BOOL DarkMenuDrawItem(const DRAWITEMSTRUCT* dis, UINT dpi)
 
     if (d->isBarItem)
     {
-        DrawTextA(dc, label.c_str(), (int)label.size(), &rc, dt | DT_CENTER);
+        DrawTextW(dc, label.c_str(), (int)label.size(), &rc, dt | DT_CENTER);
     }
     else
     {
         int gutter = GetSystemMetricsForDpi(SM_CXMENUCHECK, DarkMenuDpi(dpi)) + 6;
         RECT tr = rc;
         tr.left += gutter + 2;
-        DrawTextA(dc, label.c_str(), (int)label.size(), &tr, dt | DT_LEFT);
+        DrawTextW(dc, label.c_str(), (int)label.size(), &tr, dt | DT_LEFT);
         if (!accel.empty())
         {
             RECT ar = rc;
             ar.right -= 10;
-            DrawTextA(dc, accel.c_str(), (int)accel.size(), &ar, dt | DT_RIGHT);
+            DrawTextW(dc, accel.c_str(), (int)accel.size(), &ar, dt | DT_RIGHT);
         }
         if ((dis->itemState & ODS_CHECKED) != 0)
         {
             // radio vs check read live from the menu (CheckMenuRadioItem sets
             // MFT_RADIOCHECK after DarkMenuApply converted the items)
             UINT dfcs = DFCS_MENUCHECK;
-            MENUITEMINFOA mii;
+            MENUITEMINFOW mii;
             memset(&mii, 0, sizeof(mii));
             mii.cbSize = sizeof(mii);
             mii.fMask = MIIM_FTYPE;
-            if (GetMenuItemInfoA((HMENU)dis->hwndItem, dis->itemID, FALSE, &mii) &&
+            if (GetMenuItemInfoW((HMENU)dis->hwndItem, dis->itemID, FALSE, &mii) &&
                 (mii.fType & MFT_RADIOCHECK) != 0)
                 dfcs = DFCS_MENUBULLET;
             int gy = rc.top + ((rc.bottom - rc.top) - GetSystemMetricsForDpi(SM_CYMENUCHECK, DarkMenuDpi(dpi))) / 2;
@@ -357,34 +374,49 @@ BOOL DarkMenuDrawItem(const DRAWITEMSTRUCT* dis, UINT dpi)
     return TRUE;
 }
 
-LRESULT DarkMenuHandleMenuChar(HMENU menu, WPARAM wParam)
+LRESULT DarkMenuHandleMenuChar(HWND hwnd, HMENU menu, WPARAM wParam)
 {
     if (menu == NULL)
         return MAKELRESULT(0, MNC_IGNORE);
-    char ch = (char)tolower((unsigned char)LOWORD(wParam));
+    // feature 464: the typed character as UTF-16 - a window of a code-page class gets it in the
+    // process code page (a DBCS character with its lead byte in the high byte)
+    WCHAR typed = (WCHAR)LOWORD(wParam);
+    if (hwnd == NULL || !IsWindowUnicode(hwnd))
+    {
+        char mb[2];
+        int mbLen = 0;
+        if (HIBYTE(LOWORD(wParam)) != 0)
+            mb[mbLen++] = (char)HIBYTE(LOWORD(wParam));
+        mb[mbLen++] = (char)LOBYTE(LOWORD(wParam));
+        WCHAR w[2];
+        if (MultiByteToWideChar(CP_ACP, 0, mb, mbLen, w, 2) != 1)
+            return MAKELRESULT(0, MNC_IGNORE);
+        typed = w[0];
+    }
+    WCHAR ch = (WCHAR)(ULONG_PTR)CharLowerW((LPWSTR)(ULONG_PTR)typed);
     int count = GetMenuItemCount(menu);
     int first = -1;
     int matches = 0;
     int i;
     for (i = 0; i < count; i++)
     {
-        MENUITEMINFOA mii;
+        MENUITEMINFOW mii;
         memset(&mii, 0, sizeof(mii));
         mii.cbSize = sizeof(mii);
         mii.fMask = MIIM_FTYPE | MIIM_DATA | MIIM_STATE;
-        if (!GetMenuItemInfoA(menu, i, TRUE, &mii))
+        if (!GetMenuItemInfoW(menu, i, TRUE, &mii))
             continue;
         if ((mii.fType & MFT_OWNERDRAW) == 0 || mii.dwItemData == 0)
             continue;
         if ((mii.fState & (MFS_GRAYED | MFS_DISABLED)) != 0)
             continue;
         DarkMenuItemData* d = (DarkMenuItemData*)mii.dwItemData;
-        size_t amp = d->text.find('&');
-        while (amp != std::string::npos && amp + 1 < d->text.size() && d->text[amp + 1] == '&')
-            amp = d->text.find('&', amp + 2); // skip literal "&&"
-        if (amp == std::string::npos || amp + 1 >= d->text.size())
+        size_t amp = d->text.find(L'&');
+        while (amp != std::wstring::npos && amp + 1 < d->text.size() && d->text[amp + 1] == L'&')
+            amp = d->text.find(L'&', amp + 2); // skip literal "&&"
+        if (amp == std::wstring::npos || amp + 1 >= d->text.size())
             continue;
-        if ((char)tolower((unsigned char)d->text[amp + 1]) == ch)
+        if ((WCHAR)(ULONG_PTR)CharLowerW((LPWSTR)(ULONG_PTR)d->text[amp + 1]) == ch)
         {
             if (first < 0)
                 first = i;

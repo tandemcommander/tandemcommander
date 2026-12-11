@@ -940,7 +940,7 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                         if (columnW != NULL)
                             DrawTextW(hDC, columnW, columnWLen, &textR2, dtFlags);
                         else
-                            DrawText(hDC, item->ColumnL1, item->ColumnL1Len, &textR2, dtFlags);
+                            SalDrawTextAcp(hDC, item->ColumnL1, item->ColumnL1Len, &textR2, dtFlags);
                         SetBkMode(hDC, TRANSPARENT);
                         SetTextColor(hDC, SharedRes->GrayTextColor);
                     }
@@ -949,7 +949,7 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                     if (columnW != NULL)
                         DrawTextW(hDC, columnW, columnWLen, &textR, dtFlags);
                     else
-                        DrawText(hDC, item->ColumnL1, item->ColumnL1Len, &textR, dtFlags);
+                        SalDrawTextAcp(hDC, item->ColumnL1, item->ColumnL1Len, &textR, dtFlags);
                     SetBkMode(hDC, OPAQUE);
                 }
                 else
@@ -957,7 +957,7 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                     if (columnW != NULL)
                         DrawTextW(hDC, columnW, columnWLen, &textR, dtFlags);
                     else
-                        DrawText(hDC, item->ColumnL1, item->ColumnL1Len, &textR, dtFlags);
+                        SalDrawTextAcp(hDC, item->ColumnL1, item->ColumnL1Len, &textR, dtFlags);
                 }
                 if (columnW != NULL)
                     free(columnW);
@@ -983,7 +983,7 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                             DrawTextW(hDC, columnW, columnWLen,
                                       &textR2, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                         else
-                            DrawText(hDC, item->ColumnL2, item->ColumnL2Len,
+                            SalDrawTextAcp(hDC, item->ColumnL2, item->ColumnL2Len,
                                      &textR2, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                         SetBkMode(hDC, TRANSPARENT);
                         SetTextColor(hDC, SharedRes->GrayTextColor);
@@ -994,7 +994,7 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                         DrawTextW(hDC, columnW, columnWLen,
                                   &textR, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                     else
-                        DrawText(hDC, item->ColumnL2, item->ColumnL2Len,
+                        SalDrawTextAcp(hDC, item->ColumnL2, item->ColumnL2Len,
                                  &textR, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                     SetBkMode(hDC, OPAQUE);
                 }
@@ -1004,7 +1004,7 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                         DrawTextW(hDC, columnW, columnWLen,
                                   &textR, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                     else
-                        DrawText(hDC, item->ColumnL2, item->ColumnL2Len,
+                        SalDrawTextAcp(hDC, item->ColumnL2, item->ColumnL2Len,
                                  &textR, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                 }
                 if (columnW != NULL)
@@ -1031,7 +1031,7 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                             DrawTextW(hDC, columnW, columnWLen,
                                       &textR2, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                         else
-                            DrawText(hDC, item->ColumnR, item->ColumnRLen,
+                            SalDrawTextAcp(hDC, item->ColumnR, item->ColumnRLen,
                                      &textR2, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                         SetBkMode(hDC, TRANSPARENT);
                         SetTextColor(hDC, SharedRes->GrayTextColor);
@@ -1042,7 +1042,7 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                         DrawTextW(hDC, columnW, columnWLen,
                                   &textR, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                     else
-                        DrawText(hDC, item->ColumnR, item->ColumnRLen,
+                        SalDrawTextAcp(hDC, item->ColumnR, item->ColumnRLen,
                                  &textR, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                 }
                 else
@@ -1051,7 +1051,7 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                         DrawTextW(hDC, columnW, columnWLen,
                                   &textR, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                     else
-                        DrawText(hDC, item->ColumnR, item->ColumnRLen,
+                        SalDrawTextAcp(hDC, item->ColumnR, item->ColumnRLen,
                                  &textR, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                 }
                 if (columnW != NULL)

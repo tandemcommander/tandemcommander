@@ -1502,7 +1502,7 @@ BOOL CBottomToolBar::SetMaxItemWidths()
             }
             else
             {
-                DrawText(CacheBitmap->HMemDC, text, textLen,
+                SalDrawTextAcp(CacheBitmap->HMemDC, text, textLen,
                          &r, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_NOPREFIX | DT_CALCRECT);
             }
             if (r.right > maxWidth)

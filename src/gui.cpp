@@ -242,7 +242,7 @@ void CProgressBar::Paint(HDC hDC)
         }
 
         SIZE sz;
-        GetTextExtentPoint32(hMemDC, progress, progressLen, &sz);
+        SalGetTextExtentPoint32Acp(hMemDC, progress, progressLen, &sz);
 
         // text position -- centered in both axes
         int x = (Width - sz.cx) / 2;
@@ -259,7 +259,7 @@ void CProgressBar::Paint(HDC hDC)
 
         COLORREF oldTextColor = SetTextColor(hMemDC, GetCOLORREF(CurrentColors[PROGRESS_FG_SELECTED]));
         COLORREF oldBkColor = SetBkColor(hMemDC, GetCOLORREF(CurrentColors[PROGRESS_BK_SELECTED]));
-        ExtTextOut(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen, NULL);
+        SalExtTextOutAcp(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen);
 
         // right part of the progress (NORMAL)
         r.left = r.right;
@@ -267,7 +267,7 @@ void CProgressBar::Paint(HDC hDC)
 
         SetTextColor(hMemDC, GetCOLORREF(CurrentColors[PROGRESS_FG_NORMAL]));
         SetBkColor(hMemDC, GetCOLORREF(CurrentColors[PROGRESS_BK_NORMAL]));
-        ExtTextOut(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen, NULL);
+        SalExtTextOutAcp(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen);
         SetTextColor(hMemDC, oldTextColor);
         SetBkColor(hMemDC, oldBkColor);
     }
@@ -1909,8 +1909,11 @@ void CButton::PaintFace(HDC hdc, const RECT* rect, BOOL enabled)
         // text
 
         // get the button text
-        char buff[500];
-        GetWindowText(HWindow, buff, 500);
+        // feature 464: read and drawn wide - GDI's code-page functions decode with a code page of
+        // their own once the system-wide UTF-8 setting is switched
+        WCHAR buff[500];
+        if (GetWindowTextW(HWindow, buff, 500) <= 0)
+            buff[0] = 0;
 
         // get the current font
         HFONT hFont = (HFONT)SendMessage(HWindow, WM_GETFONT, 0, 0);
@@ -1923,7 +1926,7 @@ void CButton::PaintFace(HDC hdc, const RECT* rect, BOOL enabled)
         DWORD dtFlags = DT_CENTER | DT_VCENTER | DT_SINGLELINE;
         if (UIState & UISF_HIDEACCEL)
             dtFlags |= DT_HIDEPREFIX;
-        DrawText(hdc, buff, -1, &r2, dtFlags);
+        DrawTextW(hdc, buff, -1, &r2, dtFlags);
         SetTextColor(hdc, oldTextColor);
         SetBkMode(hdc, oldBkMode);
         SelectObject(hdc, hOldFont);
@@ -2885,8 +2888,9 @@ void CToolbarHeader::OnPaint(HDC hDC, BOOL hideAccel, BOOL prefixOnly)
     GetClientRect(HWindow, &r);
     ThemeDrawEdge(hDC, &r, BDR_SUNKENOUTER, BF_RECT);
     r.left += 5;
-    char buff[100];
-    GetWindowText(HWindow, buff, 100);
+    WCHAR buff[100]; // feature 464: read and drawn wide
+    if (GetWindowTextW(HWindow, buff, 100) <= 0)
+        buff[0] = 0;
     SetBkMode(hDC, TRANSPARENT);
     // the DC text color defaults to black - unreadable on the dark face
     // (feature 049; the defect class 044 recorded as R10 / future sweep)
@@ -2897,7 +2901,7 @@ void CToolbarHeader::OnPaint(HDC hDC, BOOL hideAccel, BOOL prefixOnly)
         dtFlags |= DT_HIDEPREFIX;
     if (prefixOnly)
         dtFlags |= DT_PREFIXONLY;
-    DrawText(hDC, buff, -1, &r, dtFlags);
+    DrawTextW(hDC, buff, -1, &r, dtFlags);
     SelectObject(hDC, hOldFont);
 }
 
@@ -3431,7 +3435,7 @@ void CondenseStaticTexts(HWND hWindow, int* staticsArr)
     HDC hDC = HANDLES(GetDC(hWindow));
     HFONT hOldFont = (HFONT)SelectObject(hDC, hFont);
     SIZE sz;
-    GetTextExtentPoint32(hDC, " ", 1, &sz);
+    GetTextExtentPoint32W(hDC, L" ", 1, &sz); // feature 464: with the wide label widths
     int spaceWidth = sz.cx;
     int pos = -1;
     for (int i = 0; i < count; i++)
@@ -3636,7 +3640,7 @@ void ArrangeHorizontalLines(HWND hWindow)
                 if (spaceWidth == -1)
                 {
                     SIZE sz;
-                    GetTextExtentPoint32(hDC, " ", 1, &sz);
+                    GetTextExtentPoint32W(hDC, L" ", 1, &sz); // feature 464: with the wide label widths
                     spaceWidth = sz.cx;
                 }
                 RECT labelRect;
@@ -3736,7 +3740,7 @@ void ArrangeHorizontalLines(HWND hWindow)
                 if (spaceWidth == -1)
                 {
                     SIZE sz;
-                    GetTextExtentPoint32(hDC, " ", 1, &sz);
+                    GetTextExtentPoint32W(hDC, L" ", 1, &sz); // feature 464: with the wide label widths
                     spaceWidth = sz.cx;
                 }
                 RECT labelRect;

@@ -2857,7 +2857,17 @@ void CFilesWindow::AdjustQuickRenameRect(const char* text, RECT* r, BOOL creatin
     HDC hDC = HANDLES(GetDC(ListBox->HWindow));
     HFONT hOldFont = (HFONT)SelectObject(hDC, Font);
     SIZE sz;
-    GetTextExtentPoint32(hDC, text, (int)strlen(text), &sz);
+    // feature 464: measured on the UTF-16 form the edit control shows (the text is UTF-8; the
+    // code-page call measured its bytes as code-page characters: too wide for non-ASCII names)
+    int wLen = 0;
+    WCHAR* w = SalTextToWDisplayAlloc(text, -1, &wLen);
+    if (w != NULL)
+    {
+        GetTextExtentPoint32W(hDC, w, wLen, &sz);
+        free(w);
+    }
+    else
+        SalGetTextExtentPoint32Acp(hDC, text, (int)strlen(text), &sz); // low memory
     TEXTMETRIC tm;
     GetTextMetrics(hDC, &tm);
     SelectObject(hDC, hOldFont);

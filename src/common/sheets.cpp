@@ -633,7 +633,21 @@ CTPHCaptionWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             else
                 oldColor = SetTextColor(hdc, SheetsGetSysColor(COLOR_CAPTIONTEXT));
             r.left += 8;
+#ifdef UNICODE
             DrawText(hdc, Text, (int)_tcslen(Text), &r, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX);
+#else  // UNICODE
+            // feature 464: the title is the process code page's text (CP_ACP); converted here and drawn
+            // wide - GDI's code-page functions decode with a code page of their own once the
+            // system-wide UTF-8 setting is switched without a restart
+            {
+                int wLen = MultiByteToWideChar(CP_ACP, 0, Text, -1, NULL, 0);
+                WCHAR* w = wLen > 0 ? (WCHAR*)malloc(wLen * sizeof(WCHAR)) : NULL;
+                if (w != NULL && MultiByteToWideChar(CP_ACP, 0, Text, -1, w, wLen) > 0)
+                    DrawTextW(hdc, w, -1, &r, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX);
+                if (w != NULL)
+                    free(w);
+            }
+#endif // UNICODE
             SetTextColor(hdc, oldColor);
             SelectObject(hdc, hOldFont);
             SetBkMode(hdc, oldBkMode);

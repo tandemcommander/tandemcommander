@@ -1804,18 +1804,20 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
 
 void CDriveInfo::GrowWidth(int resID, int& width)
 {
-    char buff[200];
+    // feature 464: the field shows UTF-16 text; it is measured as such (read and measured wide)
+    WCHAR buff[201];
     int minWidth = 0;
 
     HWND hItem = GetDlgItem(HWindow, resID);
-    GetWindowText(hItem, buff, 200);
-    strcat(buff, "M"); // the editbox has some margins; adding "M" compensates for them
+    if (GetWindowTextW(hItem, buff, 200) <= 0)
+        buff[0] = 0;
+    wcscat_s(buff, L"M"); // the editbox has some margins; adding "M" compensates for them
     HFONT hFont = (HFONT)SendMessage(hItem, WM_GETFONT, 0, 0);
 
     SIZE sz;
     HDC hDC = HANDLES(GetDC(HWindow));
     HFONT hOldFont = (HFONT)SelectObject(hDC, hFont);
-    GetTextExtentPoint32(hDC, buff, (int)strlen(buff), &sz);
+    GetTextExtentPoint32W(hDC, buff, (int)wcslen(buff), &sz);
     SelectObject(hDC, hOldFont);
     HANDLES(ReleaseDC(HWindow, hDC));
 
@@ -2746,7 +2748,7 @@ HWND CWaitWindow::Create(HWND hForegroundWnd)
         if (textW != NULL)
             DrawTextW(dc, textW, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX);
         else
-            DrawText(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX);
+            SalDrawTextAcp(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX);
         if (tR.right + 2 * WAITWINDOW_HMARGIN >= scrW)
         {
             tR.right = (int)(scrW / 1.8);
@@ -2754,7 +2756,7 @@ HWND CWaitWindow::Create(HWND hForegroundWnd)
             if (textW != NULL)
                 DrawTextW(dc, textW, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | DT_WORDBREAK);
             else
-                DrawText(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | DT_WORDBREAK);
+                SalDrawTextAcp(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | DT_WORDBREAK);
             NeedWrap = TRUE;
         }
         if (textW != NULL)
@@ -2913,7 +2915,7 @@ void CWaitWindow::PaintText(HDC hDC)
             free(textW);
         }
         else
-            DrawText(hDestDC, Text, (int)strlen(Text), &r, DT_LEFT | DT_NOPREFIX | DT_NOCLIP | (NeedWrap ? DT_WORDBREAK : 0));
+            SalDrawTextAcp(hDestDC, Text, (int)strlen(Text), &r, DT_LEFT | DT_NOPREFIX | DT_NOCLIP | (NeedWrap ? DT_WORDBREAK : 0));
         SetBkMode(hDestDC, prevBkMode);
         SelectObject(hDestDC, hOldFont);
 

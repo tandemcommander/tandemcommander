@@ -1019,24 +1019,6 @@ BOOL CMenuPopup::GetStatesFromHWindowsMenu(HMENU hMenu)
     return TRUE;
 }
 
-// This version works since W2K; we use it from Vista where MS introduced
-// alpha blended icons in menus
-typedef struct
-{
-    UINT cbSize;
-    UINT fMask;
-    UINT fType;            // used if MIIM_TYPE (4.0) or MIIM_FTYPE (>4.0)
-    UINT fState;           // used if MIIM_STATE
-    UINT wID;              // used if MIIM_ID
-    HMENU hSubMenu;        // used if MIIM_SUBMENU
-    HBITMAP hbmpChecked;   // used if MIIM_CHECKMARKS
-    HBITMAP hbmpUnchecked; // used if MIIM_CHECKMARKS
-    ULONG_PTR dwItemData;  // used if MIIM_DATA
-    LPSTR dwTypeData;      // used if MIIM_TYPE (4.0) or MIIM_STRING (>4.0)
-    UINT cch;              // used if MIIM_TYPE (4.0) or MIIM_STRING (>4.0)
-    HBITMAP hbmpItem;      // used if MIIM_BITMAP
-} MENUITEMINFOA_NEW, FAR* LPMENUITEMINFOA_NEW;
-
 #define MIIM_STRING 0x00000040
 #define MIIM_BITMAP 0x00000080
 #define MIIM_FTYPE 0x00000100
@@ -1044,20 +1026,25 @@ typedef struct
 BOOL CMenuPopup::LoadFromHandle()
 {
     CALL_STACK_MESSAGE1("CMenuPopup::LoadFromHandle()");
-    char buff[2048];
-    MENUITEMINFOA_NEW mii;
-    mii.cbSize = sizeof(mii);
-    mii.fMask = MIIM_CHECKMARKS | MIIM_DATA | MIIM_ID | MIIM_STATE | MIIM_SUBMENU | MIIM_FTYPE | MIIM_BITMAP | MIIM_STRING;
+    // feature 464: the items are read WIDE - under the UTF-8 code page (65001) GetMenuItemInfoA
+    // returns at most as many bytes as the text has UTF-16 units, whatever the buffer (measured:
+    // "Otevrit" with r-caron read "Otevr"), GitHub #40; the text is stored as UTF-8, which the
+    // menu draws and matches already (features 010, 236, 237, 256), and it is never cut here
+    WCHAR buff[256];
+    MENUITEMINFOW mii;
     // convert all menu items to our data structures
     int count = GetMenuItemCount(HWindowsMenu);
     Items.DestroyMembers();
     int i;
     for (i = 0; i < count; i++)
     {
+        ZeroMemory(&mii, sizeof(mii));
+        mii.cbSize = sizeof(mii);
+        mii.fMask = MIIM_CHECKMARKS | MIIM_DATA | MIIM_ID | MIIM_STATE | MIIM_SUBMENU | MIIM_FTYPE | MIIM_BITMAP | MIIM_STRING;
         mii.dwTypeData = buff;
-        mii.cch = 2048;
+        mii.cch = _countof(buff);
         // retrieve all available information about the item from the menu
-        if (!GetMenuItemInfo(HWindowsMenu, i, TRUE, (MENUITEMINFO*)&mii))
+        if (!GetMenuItemInfoW(HWindowsMenu, i, TRUE, &mii))
         {
             TRACE_E("GetMenuItemInfo failed");
             return FALSE;
@@ -1117,14 +1104,40 @@ BOOL CMenuPopup::LoadFromHandle()
         // in the case of a string, copy the string
         if (item->Type & MENU_TYPE_STRING)
         {
-            const char* p = mii.dwTypeData;
-            int len = mii.cch;
-            if (p == NULL)
+            const WCHAR* textW = mii.dwTypeData;
+            int lenW = (int)mii.cch;
+            WCHAR* longText = NULL;
+            if (textW == NULL)
+                lenW = 0;
+            else if (lenW >= _countof(buff) - 1) // may not have fit: ask for the length, read it whole
             {
-                p = "";
-                len = 0;
+                MENUITEMINFOW lmii;
+                ZeroMemory(&lmii, sizeof(lmii));
+                lmii.cbSize = sizeof(lmii);
+                lmii.fMask = MIIM_STRING;
+                lmii.dwTypeData = NULL;
+                if (GetMenuItemInfoW(HWindowsMenu, i, TRUE, &lmii) && lmii.cch >= (UINT)lenW)
+                {
+                    longText = (WCHAR*)malloc((lmii.cch + 1) * sizeof(WCHAR));
+                    if (longText != NULL)
+                    {
+                        lmii.dwTypeData = longText;
+                        lmii.cch = lmii.cch + 1;
+                        if (GetMenuItemInfoW(HWindowsMenu, i, TRUE, &lmii) && lmii.dwTypeData != NULL)
+                        {
+                            textW = longText;
+                            lenW = (int)lmii.cch;
+                        }
+                    }
+                }
             }
-            if (!item->SetText(p, len))
+            char* textU8 = lenW > 0 ? SalWToU8Alloc(textW, lenW) : NULL;
+            if (longText != NULL)
+                free(longText);
+            BOOL ok = lenW > 0 ? textU8 != NULL && item->SetText(textU8) : item->SetText("", 0);
+            if (textU8 != NULL)
+                free(textU8);
+            if (!ok)
             {
                 TRACE_E(LOW_MEMORY);
                 Items.Detach(index);

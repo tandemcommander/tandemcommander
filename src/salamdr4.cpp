@@ -155,6 +155,61 @@ CTruncatedString::Get()
     }
 }
 
+// feature 464: Text (not UTF-8) -> UTF-8, the three parts separately so a UTF-8 name inside a
+// code-page format stays itself; SubStrIndex / SubStrLen follow; FALSE = low memory
+static char* TruncAuxPartToU8(const char* s, int len)
+{
+    if (len <= 0)
+    {
+        char* e = (char*)malloc(1);
+        if (e != NULL)
+            e[0] = 0;
+        return e;
+    }
+    int lenW = 0;
+    WCHAR* w = SalTextToWDisplayAlloc(s, len, &lenW);
+    if (w == NULL)
+        return NULL;
+    char* u8 = lenW > 0 ? SalWToU8Alloc(w, lenW) : NULL;
+    free(w);
+    if (u8 == NULL && lenW == 0)
+        return TruncAuxPartToU8(s, 0);
+    return u8;
+}
+
+BOOL CTruncatedString::TruncAuxToU8()
+{
+    int textLen = (int)strlen(Text);
+    int head = SubStrIndex < 0 ? textLen : min(SubStrIndex, textLen);
+    int sub = SubStrIndex < 0 ? 0 : min(SubStrLen, textLen - head);
+    char* p1 = TruncAuxPartToU8(Text, head);
+    char* p2 = TruncAuxPartToU8(Text + head, sub);
+    char* p3 = TruncAuxPartToU8(Text + head + sub, textLen - head - sub);
+    char* u8 = NULL;
+    if (p1 != NULL && p2 != NULL && p3 != NULL)
+    {
+        size_t l1 = strlen(p1), l2 = strlen(p2), l3 = strlen(p3);
+        u8 = (char*)malloc(l1 + l2 + l3 + 1);
+        if (u8 != NULL)
+        {
+            memcpy(u8, p1, l1);
+            memcpy(u8 + l1, p2, l2);
+            memcpy(u8 + l1 + l2, p3, l3 + 1);
+            free(Text);
+            Text = u8;
+            if (SubStrIndex >= 0)
+            {
+                SubStrIndex = (int)l1;
+                SubStrLen = (int)l2;
+            }
+        }
+    }
+    free(p1);
+    free(p2);
+    free(p3);
+    return u8 != NULL;
+}
+
 BOOL CTruncatedString::TruncateText(HWND hWindow, BOOL forMessageBox)
 {
     // if there is nothing to truncate, exit
@@ -171,10 +226,23 @@ BOOL CTruncatedString::TruncateText(HWND hWindow, BOOL forMessageBox)
     int alpDx[8000]; // for measuring widths
     int textLen = (int)strlen(Text);
 
+    // feature 464: a text that is not UTF-8 (a LoadStr format in the code page, the inserted name
+    // UTF-8 or the code page's) becomes UTF-8 part by part (format head, name, format tail) and is
+    // cut by the wide branch below - the old byte-based branch measured it with GDI's code-page
+    // functions (wrong under the UTF-8 setting) and could cut inside a DBCS character; every reader
+    // of the result takes UTF-8 first (dialogs3.cpp, plugins3.cpp, msgbox.cpp)
+    if (textLen > 0 && SalU8ToW(Text, -1, NULL, 0) == 0 && !TruncAuxToU8())
+    {
+        TRACE_E(LOW_MEMORY);
+        SelectObject(hDC, hOldFont);
+        HANDLES(ReleaseDC(hWindow, hDC));
+        return FALSE;
+    }
+    textLen = (int)strlen(Text);
+
     // feature 005: Text carries UTF-8 - measure and truncate on the UTF-16
     // form so a multi-byte sequence is never split (torn UTF-8 would knock
-    // the wide display paths back to their mojibake fallback); invalid UTF-8
-    // (transitional) keeps the legacy byte-based logic below
+    // the wide display paths back to their mojibake fallback)
     WCHAR* textW = SalU8ToWAlloc(Text);
     int subStrIndexW = SubStrIndex > 0 ? SalU8ToW(Text, SubStrIndex, NULL, 0) - 1 : 0;
     int subStrLenW = SubStrLen > 0 ? SalU8ToW(Text + SubStrIndex, SubStrLen, NULL, 0) - 1 : 0;
@@ -274,79 +342,8 @@ BOOL CTruncatedString::TruncateText(HWND hWindow, BOOL forMessageBox)
     }
     if (textW != NULL)
         free(textW);
-    char* truncated = (char*)malloc(textLen + 1 + 3); // 3: reserve for an ellipsis in the extreme case
-    if (truncated == NULL)
-    {
-        TRACE_E(LOW_MEMORY);
-        ret = FALSE;
-    }
-    else
-    {
-        if (TruncatedText != NULL)
-            free(TruncatedText);
-        TruncatedText = truncated;
-
-        if (forMessageBox)
-        {
-            // for message boxes -- we just ensure that the substring is not larger than 400 points (so it fits even on 640x480)
-            int chars = SubStrLen;
-            int maxWidth = 400;
-            SIZE sz;
-            GetTextExtentExPoint(hDC, Text + SubStrIndex, SubStrLen, maxWidth, &fitChars, alpDx, &sz);
-            if (fitChars < SubStrLen)
-            {
-                // first part with the truncated substring
-                memcpy(TruncatedText, Text, SubStrIndex + fitChars);
-                // ellipsis
-                memcpy(TruncatedText + SubStrIndex + fitChars, "...", 3);
-                // the rest
-                strcpy(TruncatedText + SubStrIndex + fitChars + 3, Text + SubStrIndex + SubStrLen);
-            }
-            else
-                memcpy(TruncatedText, Text, textLen + 1); // just copy -— we still fit
-        }
-        else
-        {
-            // single-line layout for dialogs
-            // determine the maximum width we can afford
-            RECT r;
-            GetClientRect(hWindow, &r);
-            int maxWidth = r.right;
-
-            SIZE sz;
-            if (textLen > 8000)
-            {
-                TRACE_E("Text was truncated (to 7999 characters)");
-                Text[7999] = 0;
-                textLen = 7999;
-            }
-            GetTextExtentExPoint(hDC, Text, textLen, 0, NULL, alpDx, &sz);
-            if (sz.cx > maxWidth)
-            {
-                int width = sz.cx;
-
-                GetTextExtentPoint32(hDC, "...", 3, &sz);
-                int ellipsisWidth = sz.cx;
-
-                // we will subtract from the part that can be shortened
-                int index = SubStrIndex + SubStrLen - 1;
-                maxWidth -= ellipsisWidth;
-                while (width > maxWidth && index >= SubStrIndex)
-                {
-                    width -= (alpDx[index] - alpDx[index - 1]);
-                    index--;
-                }
-                // the first part with the shortened substring
-                memcpy(TruncatedText, Text, index);
-                // ellipsis
-                memcpy(TruncatedText + index, "...", 3);
-                // the rest
-                strcpy(TruncatedText + index + 3, Text + SubStrIndex + SubStrLen);
-            }
-            else
-                memcpy(TruncatedText, Text, textLen + 1); // just copy -— we still fit
-        }
-    }
+    TRACE_E(LOW_MEMORY); // the text is UTF-8 here (feature 464): only a failed allocation gets here
+    ret = FALSE;
 
     SelectObject(hDC, hOldFont);
     HANDLES(ReleaseDC(hWindow, hDC));
@@ -1500,14 +1497,14 @@ void WINAPI InternalGetSize()
 
         case SIZE_FORMAT_KB: // WARNING: the same code is elsewhere, search for this constant
         {
-            PrintDiskSize(TransferBuffer, TransferFileData->Size, 3);
+            PrintDiskSize(TransferBuffer, TransferFileData->Size, 3, TRUE); // UTF-8: the panel draws UTF-8 first (feature 464)
             TransferLen = (int)strlen(TransferBuffer);
             break;
         }
 
         case SIZE_FORMAT_MIXED:
         {
-            PrintDiskSize(TransferBuffer, TransferFileData->Size, 0);
+            PrintDiskSize(TransferBuffer, TransferFileData->Size, 0, TRUE); // UTF-8 (feature 464)
             TransferLen = (int)strlen(TransferBuffer);
             break;
         }

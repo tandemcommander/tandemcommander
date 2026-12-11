@@ -178,7 +178,19 @@ CSplashScreen::~CSplashScreen()
         HANDLES(DeleteObject(HBoldFont));
 }
 
+// feature 464: the splash's texts are drawn wide - the status texts (LoadStr) decoded for display,
+// the copyright lines as wide literals (their narrow "(c)" sign is the build machine's code page)
 BOOL CSplashScreen::PaintText(const char* text, int x, int y, BOOL bold, COLORREF clr)
+{
+    WCHAR* textW = SalAcpToWDisplayAlloc(text);
+    if (textW == NULL)
+        return FALSE;
+    BOOL ret = PaintTextW(textW, x, y, bold, clr);
+    free(textW);
+    return ret;
+}
+
+BOOL CSplashScreen::PaintTextW(const WCHAR* text, int x, int y, BOOL bold, COLORREF clr)
 {
     HDC hDC = NULL;
     if (Bitmap != NULL)
@@ -193,7 +205,7 @@ BOOL CSplashScreen::PaintText(const char* text, int x, int y, BOOL bold, COLORRE
         int oldBkMode = SetBkMode(hDC, TRANSPARENT);
         COLORREF oldTextColor = SetTextColor(hDC, clr);
         HFONT hOldFont = (HFONT)SelectObject(hDC, bold ? HBoldFont : HNormalFont);
-        DrawText(hDC, text, -1, &r, DT_SINGLELINE | DT_NOPREFIX | DT_NOCLIP);
+        DrawTextW(hDC, text, -1, &r, DT_SINGLELINE | DT_NOPREFIX | DT_NOCLIP);
         SelectObject(hDC, hOldFont);
         SetTextColor(hDC, oldTextColor);
         SetBkMode(hDC, oldBkMode);
@@ -266,12 +278,12 @@ BOOL CSplashScreen::PrepareBitmap()
     // splash width, so each part gets its own line (feature 035). Order is
     // fixed: the current product first, the predecessor below it -- the About
     // dialog shows the same two lines in the same order (feature 040)
-    PaintText(VERSINFO_COPYRIGHT_TANDEM,
+    PaintTextW(L"" VERSINFO_COPYRIGHT_TANDEM,
               CopyrightR.left,
               CopyrightR.top,
               TRUE, TC_COLOR_TEXT_DARKBG);
 
-    PaintText(VERSINFO_COPYRIGHT_OPENSAL,
+    PaintTextW(L"" VERSINFO_COPYRIGHT_OPENSAL,
               Copyright2R.left,
               Copyright2R.top,
               TRUE, TC_COLOR_TEXT_DARKBG);
@@ -720,8 +732,10 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // English no matter which language module is loaded. Machine translation
         // had rewritten the predecessor's attribution and the year in all eleven
         // languages -- that is what this prevents (feature 040).
-        SetDlgItemText(HWindow, IDC_STATIC_1, VERSINFO_COPYRIGHT_TANDEM);
-        SetDlgItemText(HWindow, IDC_STATIC_2, VERSINFO_COPYRIGHT_OPENSAL);
+        // feature 464: wide literals - the narrow "(c)" sign is the build machine's code-page byte,
+        // U+FFFD under the UTF-8 code page
+        SetDlgItemTextW(HWindow, IDC_STATIC_1, L"" VERSINFO_COPYRIGHT_TANDEM);
+        SetDlgItemTextW(HWindow, IDC_STATIC_2, L"" VERSINFO_COPYRIGHT_OPENSAL);
 
         // feature 123: what is known about a newer version; a check that finishes while the
         // dialog is open refreshes the line (WM_USER_UPDATECHECK_DONE from the main window)

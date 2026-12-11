@@ -35,7 +35,9 @@ void DarkMenuRemeasure(HMENU bar);
 // Owner-drawn items lose automatic '&' mnemonic matching; call on WM_MENUCHAR
 // (lParam is the HMENU). Returns MAKELRESULT(index, MNC_EXECUTE/MNC_SELECT)
 // or MAKELRESULT(0, MNC_IGNORE) when no item matches.
-LRESULT DarkMenuHandleMenuChar(HMENU menu, WPARAM wParam);
+// 'hwnd' is the window that got the message: the typed character is in its
+// encoding (feature 464).
+LRESULT DarkMenuHandleMenuChar(HWND hwnd, HMENU menu, WPARAM wParam);
 
 // Releases the cached menu font (module cleanup; call from ReleaseViewer).
 void DarkMenuReleaseFont();

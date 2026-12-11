@@ -200,7 +200,7 @@ void CMenuBar::DrawItem(HDC hDC, int index, int x)
         free(stringW);
     }
     else
-        DrawText(hDC, string, stringLen, &r, dtFlags);
+        SalDrawTextAcp(hDC, string, stringLen, &r, dtFlags);
 
     //  TRACE_I("DrawText "<<string<<" selected:"<< (HotIndex == index && !Closing));
 }
@@ -272,7 +272,7 @@ void CMenuBar::RefreshMinWidths()
             free(stringW);
         }
         else
-            DrawText(hDC, item->String, item->ColumnL1Len,
+            SalDrawTextAcp(hDC, item->String, item->ColumnL1Len,
                      &r, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_CALCRECT);
         item->MinWidth = r.right;
     }

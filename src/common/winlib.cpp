@@ -1119,6 +1119,19 @@ BOOL SalSetWindowTextU8(HWND hWnd, const char* u8Text)
         free(w);
         return ret;
     }
+    if (GetACP() == CP_UTF8)
+    {
+        // feature 464: under the UTF-8 code page these bytes are legacy code-page
+        // text (the copyright sign compiled on the build machine, ...); the A call
+        // would show U+FFFD for them
+        w = SalAcpToWDisplayAlloc(u8Text);
+        if (w != NULL)
+        {
+            BOOL ret = SalSetWindowTitleW(hWnd, w);
+            free(w);
+            return ret;
+        }
+    }
     return SetWindowText(hWnd, u8Text); // not valid UTF-8 (transitional): keep the legacy path
 }
 
