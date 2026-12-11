@@ -283,6 +283,11 @@ struct CGcTabItem
 #define GCN_TAB_CLOSE 2
 #define GCN_TAB_NEW 3
 #define GCN_TAB_CONTEXT 4
+// 462: a repository tab dropped at another place - posted to the parent: wParam = the strip index
+// dragged, lParam = the strip index of the slot it landed in (the page is never either)
+#define WM_GC_TABMOVE (WM_APP + 4498)
+// 462: the probe seam - MAKELRESULT(left, right) of strip item wParam in client pixels, -1 none
+#define GC_TABS_ITEMRECT (WM_USER + 1)
 
 class CGcTabs : public CGcWnd
 {
@@ -293,6 +298,8 @@ public:
     HWND Create(HWND parent, int id);
     int IdealHeight() const { return Dip(29); }
     void Relayout();
+    // 462: ends a drag of a tab without a move (Esc): TRUE if a drag or a press of a tab was under way
+    bool CancelDrag();
     virtual LRESULT WndProc(UINT msg, WPARAM wParam, LPARAM lParam) override;
 
 private:
@@ -301,6 +308,17 @@ private:
     bool Tracking = false;
     RECT PlusRect = {0, 0, 0, 0};
     HWND Tip = NULL;
+    // 462: drag and drop of a repository tab - pressed on it (the mouse captured), a drag once the
+    // pointer moved the system's drag distance; DragSlot is where it would land (items are laid out
+    // with it there); a change of the items during the drag cancels it
+    bool Pressed = false, DragOn = false, SwallowUp = false;
+    int PressItem = -1, DragFrom = -1, DragSlot = -1, DragCount = 0;
+    std::wstring DragTitle;
+    POINT PressPt = {0, 0};
+    std::wstring ShownText; // the window text: the items' titles (a screen reader's name of the strip)
+    int RepoItems() const;  // the repository tabs (the page is the last item, 462)
+    void DragUpdate(int x);
+    void DragEnd(bool drop);
     void Paint(HDC dc);
     void Notify(int code, int index);
 };

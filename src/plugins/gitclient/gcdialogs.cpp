@@ -426,17 +426,30 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
     // (459: a page that is the only tab is the window's empty state - any route takes its place)
     CSalGitPlace pl = SalGitPagePlace(-1, pageSerial, f->Page.Exists, f->Page.Serial, interactive, f->Active >= 0 || f->Page.Exists,
                                       (int)f->Tabs.size(), !f->Page.Folder.empty());
-    int at = (int)f->Tabs.size();
+    // 462 (FR-009): while the start waits for the tab that was active when the tabs were saved, it
+    // alone takes the start page's place; the other restored tabs come quietly
+    int rank = f->SessionRankOf(paths.TopLevel); // (the saved list holds top levels - SaveOpenTabs)
+    bool wanted = !interactive && !f->WantActive.empty() && rank >= 0 && f->SessionOrder[rank] == f->WantActive;
+    pl = SalGitRestorePlace(pl, !interactive, f->WaitingForActive(), wanted, f->WaitingForActive());
+    if (wanted)
+        f->WantActive.clear(); // (arrived - whatever its place)
+    // 462 (FR-006, FR-007): the saved order - a tab of the last session (a restore, or any route
+    // while restores are under way) carries its rank and goes to its saved place; any other tab
+    // goes to the end; the page is always the last item (PagePos), never a place of its own
+    // (review 462 #1: the start's own folder that is a saved tab too keeps its place even when its
+    // lookup - a trust question, a big index - ends after every restore)
+    bool mentioned = rank >= 0 && f->TakeMentioned(paths.TopLevel);
+    if (!interactive || !f->PendingRestores.empty() || mentioned)
+        t->Rank = rank;
+    std::vector<int> ranks;
+    for (auto& x : f->Tabs)
+        ranks.push_back(x->Rank);
+    int at = SalGitRestoreInsertAt(ranks.data(), (int)ranks.size(), t->Rank);
     if (pl == sgplReplacePage)
-    {
-        at = SalGitClampPagePos(f->Page.Pos, (int)f->Tabs.size());
         f->DropPage();
-        f->Tabs.insert(f->Tabs.begin() + at, std::move(t));
-        if (f->Active >= at)
-            f->Active++; // (the page was not active: the active tab moved one place right)
-    }
-    else
-        f->Tabs.push_back(std::move(t));
+    f->Tabs.insert(f->Tabs.begin() + at, std::move(t));
+    if (f->Active >= at)
+        f->Active++; // (the active tab moved one place right)
     f->SaveOpenTabs();
     GcWatchStart(f->HWindow, id, paths.Bare ? std::wstring() : paths.TopLevel, paths.GitDir);
     // a tab of the last session restored in the background never takes the place of the tab the

@@ -128,7 +128,9 @@ enum CGcCmd
     CM_PREVPANE,
     CM_ESCAPE,
     CM_FOCUSCOMMIT,
-    CM_HELPF1, // 452: retired (F1 had only the missing help) - reserved
+    CM_HELPF1,       // 452: retired (F1 had only the missing help) - reserved
+    CM_MOVETABLEFT,  // 462: Ctrl+Shift+PgUp - the active repository tab one place left
+    CM_MOVETABRIGHT, // 462: Ctrl+Shift+PgDn - one place right
     // bands (not in menus)
     CM_B_FIRST = 41000,
     CM_B_DISMISS = CM_B_FIRST,

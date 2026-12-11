@@ -134,7 +134,8 @@ for f, t in SRC.items():
 
 KEYNAMES = {'VK_F5': 'F5', 'VK_F3': 'F3', 'VK_F4': 'F4', 'VK_F6': 'F6', 'VK_RETURN': 'Enter', 'VK_DELETE': 'Del',
             'VK_OEM_COMMA': ',', 'VK_OEM_PLUS': 'Plus', 'VK_ADD': 'Plus', 'VK_OEM_MINUS': 'Minus', 'VK_SUBTRACT': 'Minus',
-            'VK_TAB': 'Tab', 'VK_ESCAPE': 'Esc', 'VK_DOWN': 'Down', 'VK_UP': 'Up', 'VK_LEFT': 'Left', 'VK_RIGHT': 'Right'}
+            'VK_TAB': 'Tab', 'VK_ESCAPE': 'Esc', 'VK_DOWN': 'Down', 'VK_UP': 'Up', 'VK_LEFT': 'Left', 'VK_RIGHT': 'Right',
+            'VK_PRIOR': 'PgUp', 'VK_NEXT': 'PgDn'}  # PgUp/PgDn: 462
 MODNAMES = {'Ctrl': 'FCONTROL', 'Shift': 'FSHIFT', 'Alt': 'FALT'}
 
 

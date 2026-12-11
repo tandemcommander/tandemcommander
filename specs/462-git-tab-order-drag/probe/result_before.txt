@@ -1,0 +1,31 @@
+Fixture: C:\tc462_probe; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64_before462\tandemcommander.exe; git wrapper C:\tc462_probe\bin\git.exe
+PAGE-LAST-RESTORE the window for a folder outside a repository: 3 restored tabs, the New Tab page active and LAST FAIL        tabs 3; page 2 (2 = active); page strip index 0 (want 3); shot page_last_restore.png
+  strip order after the restore: NewTab,bravo,alpha,charlie
+ORDER-SLOW the lookups end in another order (alpha slowed by 2.5 s): the tabs come back in the saved order, the page last FAIL        order NewTab,bravo,charlie,alpha (want alpha,bravo,charlie,NewTab); slowed calls 3
+PLUS-LAST  "+" with three repository tabs: the page appears as the last tab PASS        closed first True; page 2; page index 3; tabs 3
+NEWTAB-ROUTE a repository opened by a key route while the page sits in the strip: its tab before the page FAIL        page index 3 (want 4); order bravo,charlie,alpha,NewTab,delta
+DRAG       alpha dragged past the middle of charlie and released: bravo, charlie, alpha, delta, page; alpha active FAIL        item-rect seam False; order bravo,charlie,alpha,NewTab,delta; active after the drop delta; shot drag.png
+DRAG-PAST-PAGE bravo dragged past the page and "+": it lands as the last repository tab, the page stays last FAIL        order bravo,charlie,alpha,NewTab,delta (want charlie,alpha,delta,bravo,NewTab)
+DRAG-CLICK a press moved less than the drag distance: an ordinary click (the tab active), nothing moves FAIL        active delta; order bravo,charlie,alpha,NewTab,delta
+DRAG-PAGE  the New Tab page cannot be dragged FAIL        order bravo,charlie,alpha,NewTab,delta
+DRAG-ESC   Esc during a drag: the tabs return to their order, the release does nothing FAIL        order bravo,charlie,alpha,NewTab,delta
+KEYS       Ctrl+Shift+PgDn / PgUp move the active tab one place right / left FAIL        after PgDn bravo,charlie,alpha,NewTab,delta; after PgUp bravo,charlie,alpha,NewTab,delta; active alpha
+KEYS-EDGE  the last repository tab does not move past the page; the first does not move left FAIL        bravo right bravo,charlie,alpha,NewTab,delta; charlie left bravo,charlie,alpha,NewTab,delta
+REOPEN-WINDOW the Git window closed and opened again: all four tabs in the order the user left, the page last FAIL        closed True; order NewTab,charlie,alpha,delta,bravo
+LEAKS-run1 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run1  program exit PASS        exited True; exit code 0x00000000
+STORED     after the program's exit: OpenTabs in the strip's order, OpenTabsActive = delta FAIL        OpenTabs charlie,alpha,delta,bravo; OpenTabsActive -1 (want 2)
+RESTART    the program started again: all four tabs back in the saved order FAIL        order NewTab,bravo,alpha,charlie,delta
+ACTIVE-RESTORED opened without a folder: the saved active tab (delta, the slowest) active, no other tab shown active before it, the start page gone FAIL        active New; page 2; titles seen New
+LEAKS-run2 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run2  program exit PASS        exited True; exit code 0x00000000
+ACTIVE-FALLBACK the saved active tab cannot be restored (not a repository): the leftmost restored tab active FAIL        active New; page 2; order NewTab,alpha,bravo
+LEAKS-run3 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run3  program exit PASS        exited True; exit code 0x00000000
+STATUS-SHOTS File Status in Czech at four widths (the lists and their headers) SHOT        shot status_cs_1400.png; shot status_cs_1000.png; shot status_cs_800.png; shot status_cs_640.png
+LEAKS-run4 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run4  program exit PASS        exited True; exit code 0x00000000
+MOUSE-REAL a real mouse drag (hover, capture lost to another program), the menu items with their shortcuts, Light / Dark / High Contrast NOT DRIVEN  no input desktop for a real pointer - the drag rows send the strip its mouse messages; a person check
+Registry: restored; identical=True; SHA-256 before CDFEBE173E6FE89377665C8FF0C901A92E319DF4EBD376E6C24ACB1A5C5AF91C / after CDFEBE173E6FE89377665C8FF0C901A92E319DF4EBD376E6C24ACB1A5C5AF91C
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 15

@@ -161,7 +161,8 @@ The Git Client plugin keeps its options, the list of recently opened repositorie
 an identifier of the folder, when you last used them, the trust decision you made for each and
 its per-repository settings such as the pull mode, the protected branches and which groups of
 the sidebar - sections, branch folders and remotes, by name - you left collapsed) and the
-repository tabs to reopen with the other settings in the registry. The list and the tabs follow
+repository tabs to reopen (their folders in the order of the tab strip and which of them was
+active) with the other settings in the registry. The list and the tabs follow
 *Save history* and are removed by *Clear History*.
 
 In `%LOCALAPPDATA%\Tandem Commander\Git Client\repos` it keeps, in one folder per repository

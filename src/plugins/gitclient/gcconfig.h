@@ -91,7 +91,8 @@ struct CGcConfig
     CGcOptions Options;
     CGcWindowState Window;
     std::vector<CGcRepoSettings> Recent; // newest first
-    std::vector<std::wstring> OpenTabs;  // top levels to restore
+    std::vector<std::wstring> OpenTabs;  // top levels to restore (462: in the strip's order)
+    int OpenTabsActive = -1;             // 462: the index in OpenTabs of the tab active when saved, -1 none
     std::string WarnedGitVersions;       // ";"-separated
     DWORD StoredVersion = 0;
 };

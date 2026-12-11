@@ -10,6 +10,15 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
+## [Unreleased]
+
+- **Git Client: repository tabs come back in your order, New Tab stays last, and tabs can be dragged** (feature 462).
+  - **Before:** the repository tabs did come back after the Git window or the program was closed, but in whatever order their repositories answered, and when the window opened for a folder outside a repository the New Tab page appeared as the first tab, left of them. The tab you worked in last was not remembered, and tabs could not be reordered.
+  - **Now:** the tabs come back in the order you left them, the one you worked in last is active again (or the leftmost, when its repository is gone), and New Tab is always the last tab. Drag a repository tab along the strip to move it (Esc cancels the drag), or use Ctrl+Shift+PgUp / Ctrl+Shift+PgDn and *Move Tab Left* / *Move Tab Right* in the tab's menu; New Tab itself cannot be moved.
+- **Git Client: headers shown whole, Git terms in every language** (feature 462).
+  - **Before:** at 125 % display scaling and more the headers of *File Status* were cut ("Připravené soubory (..." in Czech) although there was room; the translations used everyday words for Git terms (the Czech "háček" for a hook, the German "Zweig" for a branch, ...) and several menus had two items with the same access key.
+  - **Now:** text that fits is drawn whole; all eight translations use the Git terms developers of each language use (often the English ones: commit, push, stash, hook), and every menu and dialog of the Git Client has distinct access keys.
+
 ## [0.5.0] — 2026-12-10
 
 **Build 198.** Feature release. The new Git Client opens a window for your Git

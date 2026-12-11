@@ -445,6 +445,9 @@ bool CGcFrame::CmdEnabled(int id)
     case CM_NEXTTAB: // 452: the strip holds the page too
     case CM_PREVTAB:
         return SalGitStripCount((int)Tabs.size(), Page.Exists) > 1;
+    case CM_MOVETABLEFT:  // 462: never the page, never past it; also for a repository a run locks (461 -
+    case CM_MOVETABRIGHT: // moving its tab does not touch it)
+        return !PageActive() && SalGitTabMoveTarget(Active, id == CM_MOVETABLEFT ? -1 : 1, (int)Tabs.size()) >= 0;
     case CM_NEXTPANE: // F6: the panes not locked (461: the tab strip and the progress window)
     case CM_PREVPANE:
         return true;
