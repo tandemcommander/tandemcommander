@@ -1396,17 +1396,17 @@ void CTabWindow::OpenContextMenu(int index, int xScreen, int yScreen)
     mii.State = 0;
     menu.InsertItem(0xffffffff, TRUE, &mii);
 
-    mii.String = LoadStr(IDS_MENU_TAB_NEWASOTHER); // feature 404: shared by a tab and the empty strip
+    mii.String = LoadStrU8(IDS_MENU_TAB_NEWASOTHER); // feature 404: shared by a tab and the empty strip
     mii.ID = 7;
     mii.State = SalTabMenuCanNewAsOther(otherHasLocation) ? 0 : MENU_STATE_GRAYED;
     menu.InsertItem(0xffffffff, TRUE, &mii);
 
-    mii.String = LoadStr(IDS_MENU_TAB_DUPLICATE);
+    mii.String = LoadStrU8(IDS_MENU_TAB_DUPLICATE);
     mii.ID = 2;
     mii.State = onTab ? 0 : MENU_STATE_GRAYED;
     menu.InsertItem(0xffffffff, TRUE, &mii);
 
-    mii.String = LoadStr(IDS_MENU_TAB_MOVETOOTHER); // feature 404
+    mii.String = LoadStrU8(IDS_MENU_TAB_MOVETOOTHER); // feature 404
     mii.ID = 8;
     mii.State = SalTabMenuCanMoveToOther(onTab, count, otherShowsTabs) ? 0 : MENU_STATE_GRAYED;
     menu.InsertItem(0xffffffff, TRUE, &mii);
@@ -1423,12 +1423,12 @@ void CTabWindow::OpenContextMenu(int index, int xScreen, int yScreen)
     mii.State = (FilesWindow->Tabs.Closed.Count > 0) ? 0 : MENU_STATE_GRAYED;
     menu.InsertItem(0xffffffff, TRUE, &mii);
 
-    mii.String = LoadStr(IDS_MENU_TAB_CLOSEOTHERS);
+    mii.String = LoadStrU8(IDS_MENU_TAB_CLOSEOTHERS);
     mii.ID = 4;
     mii.State = (count > 1) ? 0 : MENU_STATE_GRAYED;
     menu.InsertItem(0xffffffff, TRUE, &mii);
 
-    mii.String = LoadStr(IDS_MENU_TAB_CLOSERIGHT);
+    mii.String = LoadStrU8(IDS_MENU_TAB_CLOSERIGHT);
     mii.ID = 5;
     mii.State = (onTab && index < count - 1) ? 0 : MENU_STATE_GRAYED;
     menu.InsertItem(0xffffffff, TRUE, &mii);

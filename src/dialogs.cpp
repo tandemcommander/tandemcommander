@@ -1156,11 +1156,11 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             MENU_ITEM_INFO mii;
             mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID;
             mii.Type = MENU_TYPE_STRING;
-            mii.String = LoadStr(ShowPause ? IDS_PROGDLGPAUSE : IDS_PROGDLGRESUME);
+            mii.String = LoadStrU8(ShowPause ? IDS_PROGDLGPAUSE : IDS_PROGDLGRESUME);
             mii.ID = 1;
             popup->InsertItem(-1, TRUE, &mii);
 
-            mii.String = LoadStr(IDS_PROGDLGSETSPLIM);
+            mii.String = LoadStrU8(IDS_PROGDLGSETSPLIM);
             mii.ID = 2;
             popup->InsertItem(-1, TRUE, &mii);
 
@@ -1168,7 +1168,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             {
                 mii.Mask |= MENU_MASK_STATE;
                 mii.State = OperationsQueue.GetNumOfOperations() > 1 ? 0 : MENU_STATE_GRAYED;
-                mii.String = LoadStr(IDS_PROGDLGAUTOPAUSE);
+                mii.String = LoadStrU8(IDS_PROGDLGAUTOPAUSE);
                 mii.ID = 3;
                 popup->InsertItem(-1, TRUE, &mii);
                 mii.Mask &= ~MENU_MASK_STATE;
@@ -1649,7 +1649,7 @@ MENU_TEMPLATE_ITEM FileErrorDlgMenu[] =
                 mii.ID = 1;
                 menu.InsertItem(-1, TRUE, &mii);
 
-                mii.String = LoadStr(IDS_ERROPENADS_IGNOREALL);
+                mii.String = LoadStrU8(IDS_ERROPENADS_IGNOREALL);
                 mii.ID = 2;
                 menu.InsertItem(-1, TRUE, &mii);
 

@@ -3769,7 +3769,7 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                 else
                 {
                     mii.Type = MENU_TYPE_STRING;
-                    mii.String = LoadStr(ids[i]);
+                    mii.String = LoadStrU8(ids[i]);
                     mii.ID = i + 1;
                 }
                 menu.InsertItem(-1, TRUE, &mii);

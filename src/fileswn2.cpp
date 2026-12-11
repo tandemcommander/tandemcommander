@@ -4095,7 +4095,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // should not happen for panel data: byte-wise fallback
-                GetTextExtentPoint32(dc, formatedFileName, f->NameLen, &act);
+                SalGetTextExtentPoint32Acp(dc, formatedFileName, f->NameLen, &act);
             if (max.cx < act.cx)
                 max.cx = act.cx;
         }
@@ -4108,7 +4108,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // should not happen for panel data: byte-wise fallback
-                GetTextExtentPoint32(dc, formatedFileName, f->NameLen, &act);
+                SalGetTextExtentPoint32Acp(dc, formatedFileName, f->NameLen, &act);
             if (max.cx < act.cx)
                 max.cx = act.cx;
         }
@@ -4225,7 +4225,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
-                GetTextExtentPoint32(dc, DirColumnStr, DirColumnStrLen, &act);
+                SalGetTextExtentPoint32Acp(dc, DirColumnStr, DirColumnStrLen, &act);
             act.cx += SPACE_WIDTH;
             if (columnWidthSize < act.cx)
                 columnWidthSize = act.cx;
@@ -4266,7 +4266,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                     if (wlen >= 0)
                         GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                     else // invalid UTF-8 (unexpected): byte-wise fallback
-                        GetTextExtentPoint32(dc, text, (int)strlen(text), &act);
+                        SalGetTextExtentPoint32Acp(dc, text, (int)strlen(text), &act);
                     act.cx += SPACE_WIDTH;
                     if (columnWidthDate < act.cx)
                         columnWidthDate = act.cx;
@@ -4304,7 +4304,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                     if (wlen >= 0)
                         GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                     else // should not happen for panel data: byte-wise fallback
-                        GetTextExtentPoint32(dc, formatedFileName, nameLen, &act);
+                        SalGetTextExtentPoint32Acp(dc, formatedFileName, nameLen, &act);
                     act.cx += treePrefix + 1 + IconSizes[ICONSIZE_16] + 1 + 2 + SPACE_WIDTH;
                     if (columnWidthName < act.cx)
                         columnWidthName = act.cx;
@@ -4320,7 +4320,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                 if (wlen >= 0)
                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                 else // should not happen for panel data: byte-wise fallback
-                    GetTextExtentPoint32(dc, formatedFileName + (int)(f->Ext - f->Name), (int)(f->NameLen - (f->Ext - f->Name)), &act);
+                    SalGetTextExtentPoint32Acp(dc, formatedFileName + (int)(f->Ext - f->Name), (int)(f->NameLen - (f->Ext - f->Name)), &act);
                 act.cx += SPACE_WIDTH;
                 if (columnWidthExt < act.cx)
                     columnWidthExt = act.cx;
@@ -4332,7 +4332,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                 if (wlen >= 0)
                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                 else // should not happen for panel data: byte-wise fallback
-                    GetTextExtentPoint32(dc, f->DosName, (int)strlen(f->DosName), &act);
+                    SalGetTextExtentPoint32Acp(dc, f->DosName, (int)strlen(f->DosName), &act);
                 act.cx += SPACE_WIDTH;
                 if (columnWidthDosName < act.cx)
                     columnWidthDosName = act.cx;
@@ -4365,7 +4365,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                 if (wlen >= 0)
                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                 else // invalid UTF-8 (unexpected): byte-wise fallback
-                    GetTextExtentPoint32(dc, text, len, &act);
+                    SalGetTextExtentPoint32Acp(dc, text, len, &act);
                 act.cx += SPACE_WIDTH;
                 if (columnWidthDate < act.cx)
                     columnWidthDate = act.cx;
@@ -4390,7 +4390,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                         GetAttrsString(text, f->Attr);
                         // this combination has not been measured yet
                         // attribute letters are ASCII by construction: the byte-wise call is safe here
-                        GetTextExtentPoint32(dc, text, (int)strlen(text), &act);
+                        SalGetTextExtentPoint32Acp(dc, text, (int)strlen(text), &act);
                         act.cx += SPACE_WIDTH;
                         if (columnWidthAttr < act.cx)
                             columnWidthAttr = act.cx;
@@ -4431,7 +4431,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                                 if (wlen >= 0)
                                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                                 else // invalid UTF-8 (unexpected): byte-wise fallback
-                                    GetTextExtentPoint32(dc, src, (int)strlen(src), &act);
+                                    SalGetTextExtentPoint32Acp(dc, src, (int)strlen(src), &act);
                                 act.cx += SPACE_WIDTH;
                                 if (columnWidthType < act.cx)
                                     columnWidthType = act.cx;
@@ -4446,7 +4446,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                         if (wlen >= 0)
                             GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                         else // invalid UTF-8 (unexpected): byte-wise fallback
-                            GetTextExtentPoint32(dc, buf, resLen, &act);
+                            SalGetTextExtentPoint32Acp(dc, buf, resLen, &act);
                         act.cx += SPACE_WIDTH;
                         if (columnWidthType < act.cx)
                             columnWidthType = act.cx;
@@ -4462,7 +4462,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                             if (wlen >= 0)
                                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                             else // invalid UTF-8 (unexpected): byte-wise fallback
-                                GetTextExtentPoint32(dc, UpDirTypeName, UpDirTypeNameLen, &act);
+                                SalGetTextExtentPoint32Acp(dc, UpDirTypeName, UpDirTypeNameLen, &act);
                         }
                         else
                         {
@@ -4471,7 +4471,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                             if (wlen >= 0)
                                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                             else // invalid UTF-8 (unexpected): byte-wise fallback
-                                GetTextExtentPoint32(dc, FolderTypeName, FolderTypeNameLen, &act);
+                                SalGetTextExtentPoint32Acp(dc, FolderTypeName, FolderTypeNameLen, &act);
                         }
                         act.cx += SPACE_WIDTH;
                         if (columnWidthType < act.cx)
@@ -4511,7 +4511,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
-                GetTextExtentPoint32(dc, text, numLen, &act);
+                SalGetTextExtentPoint32Acp(dc, text, numLen, &act);
             act.cx += SPACE_WIDTH;
             if (columnWidthSize < act.cx)
                 columnWidthSize = act.cx;
@@ -4534,7 +4534,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
-                GetTextExtentPoint32(dc, text, (int)strlen(text), &act);
+                SalGetTextExtentPoint32Acp(dc, text, (int)strlen(text), &act);
             act.cx += SPACE_WIDTH;
             if (columnWidthTime < act.cx)
                 columnWidthTime = act.cx;
@@ -4545,7 +4545,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
-                GetTextExtentPoint32(dc, text, (int)strlen(text), &act);
+                SalGetTextExtentPoint32Acp(dc, text, (int)strlen(text), &act);
             act.cx += SPACE_WIDTH;
             if (columnWidthTime < act.cx)
                 columnWidthTime = act.cx;
@@ -4632,7 +4632,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                             if (wlen >= 0)
                                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                             else // invalid UTF-8 (unexpected): byte-wise fallback
-                                GetTextExtentPoint32(dc, TransferBuffer, TransferLen, &act);
+                                SalGetTextExtentPoint32Acp(dc, TransferBuffer, TransferLen, &act);
                             act.cx += SPACE_WIDTH;
                             if (act.cx > columnMaxWidth)
                                 columnMaxWidth = act.cx;

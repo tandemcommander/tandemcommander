@@ -5746,7 +5746,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                     mii.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_STRING | MENU_MASK_SUBMENU;
                     mii.Type = MENU_TYPE_STRING;
                     mii.ID = tabsID;
-                    mii.String = LoadStr(left ? IDS_MENU_LEFT_TABS : IDS_MENU_RIGHT_TABS);
+                    mii.String = LoadStrU8(left ? IDS_MENU_LEFT_TABS : IDS_MENU_RIGHT_TABS);
                     mii.SubMenu = sub;
                     popup->InsertItem(0xffffffff, TRUE, &mii);
                 }
@@ -5895,7 +5895,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 MENU_ITEM_INFO mii;
                 mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_STATE;
                 mii.Type = MENU_TYPE_STRING;
-                mii.String = LoadStr(IDS_NEWISNOTAVAILABLE);
+                mii.String = LoadStrU8(IDS_NEWISNOTAVAILABLE);
                 mii.State = MENU_STATE_GRAYED;
                 popup->InsertItem(0, TRUE, &mii);
             }

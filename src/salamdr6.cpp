@@ -2503,14 +2503,20 @@ LONG SalRegSetValueExW8(HKEY hKey, LPCSTR lpValueName, DWORD type,
             free(wbuf);
             return ret;
         }
-        { // transitional tolerance: a not-yet-migrated caller passed ANSI bytes
-            int alen = MultiByteToWideChar(CP_ACP, 0, (const char*)lpData, cbData, NULL, 0);
+        { // transitional tolerance: a not-yet-migrated caller passed ANSI bytes; feature 464: decoded
+            // like SalLegacyToU8Alloc decodes names (equal to CP_ACP unless the code page is UTF-8,
+            // where the bytes are the system locale's legacy code page, never U+FFFD)
+            int alen = SalAcpToWDisplay((const char*)lpData, cbData, NULL, 0);
             if (alen <= 0)
                 return ERROR_INVALID_DATA;
             WCHAR* wbuf = (WCHAR*)malloc(alen * sizeof(WCHAR));
             if (wbuf == NULL)
                 return ERROR_NOT_ENOUGH_MEMORY;
-            MultiByteToWideChar(CP_ACP, 0, (const char*)lpData, cbData, wbuf, alen);
+            if (SalAcpToWDisplay((const char*)lpData, cbData, wbuf, alen) != alen)
+            {
+                free(wbuf);
+                return ERROR_INVALID_DATA;
+            }
             LONG ret = RegSetValueExW(hKey, name, 0, type, (CONST BYTE*)wbuf, alen * sizeof(WCHAR));
             free(wbuf);
             return ret;

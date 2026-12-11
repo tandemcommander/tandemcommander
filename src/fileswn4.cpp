@@ -760,7 +760,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                     if (wNameLen >= 0)
                         GetTextExtentPoint32W(hDC, wbuf, wNameLen, &fnSZ);
                     else // invalid UTF-8 (should not happen): keep the byte-wise call
-                        GetTextExtentPoint32(hDC, TransferBuffer, nameLen, &fnSZ);
+                        SalGetTextExtentPoint32Acp(hDC, TransferBuffer, nameLen, &fnSZ);
                     adjR.right = r.right = rect.left + 1 + IconSizes[ICONSIZE_16] + 1 + 2 + fnSZ.cx + 3;
                 }
 
@@ -817,7 +817,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                     if (wNameLen >= 0)
                         ExtTextOutW(hDC, r.left + 2, y, ETO_OPAQUE, &adjR, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : totalCount, NULL);
                     else
-                        ExtTextOut(hDC, r.left + 2, y, ETO_OPAQUE, &adjR, DrawItemBuff, (drawFlags & DRAWFLAG_MASK) ? 0 : totalCount, NULL);
+                        SalExtTextOutAcp(hDC, r.left + 2, y, ETO_OPAQUE, &adjR, DrawItemBuff, (drawFlags & DRAWFLAG_MASK) ? 0 : totalCount);
                     goto SKIP1;
                 }
             }
@@ -825,7 +825,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
             if (wNameLen >= 0)
                 ExtTextOutW(hDC, r.left + 2, y, ETO_OPAQUE, &adjR, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : wNameLen, NULL);
             else // up-dir (nothing to draw) or invalid UTF-8: original byte-wise call
-                ExtTextOut(hDC, r.left + 2, y, ETO_OPAQUE, &adjR, TransferBuffer, (drawFlags & DRAWFLAG_MASK) ? 0 : nameLen, NULL);
+                SalExtTextOutAcp(hDC, r.left + 2, y, ETO_OPAQUE, &adjR, TransferBuffer, (drawFlags & DRAWFLAG_MASK) ? 0 : nameLen);
         SKIP1:
             if (!Configuration.FullRowSelect || GetViewMode() == vmBrief)
             {
@@ -978,7 +978,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                                 if (wColLen >= 0)
                                     ExtTextOutW(hDC, r.left + SPACE_WIDTH / 2, y, ETO_OPAQUE, &adjR, wbuf, totalCount, NULL);
                                 else
-                                    ExtTextOut(hDC, r.left + SPACE_WIDTH / 2, y, ETO_OPAQUE, &adjR, DrawItemBuff, totalCount, NULL);
+                                    SalExtTextOutAcp(hDC, r.left + SPACE_WIDTH / 2, y, ETO_OPAQUE, &adjR, DrawItemBuff, totalCount);
                             }
                             else
                             {
@@ -993,7 +993,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                                 if (wColLen >= 0)
                                     ExtTextOutW(hDC, r.left + deltaX, y, ETO_OPAQUE, &adjR, wbuf, wColLen, NULL);
                                 else
-                                    ExtTextOut(hDC, r.left + deltaX, y, ETO_OPAQUE, &adjR, TransferBuffer, TransferLen, NULL);
+                                    SalExtTextOutAcp(hDC, r.left + deltaX, y, ETO_OPAQUE, &adjR, TransferBuffer, TransferLen);
                             }
                         }
                         else
@@ -1005,7 +1005,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                                 if (wColLen >= 0)
                                     GetTextExtentPoint32W(hDC, wbuf, wColLen, &textSize);
                                 else // invalid UTF-8 (should not happen): keep the byte-wise call
-                                    GetTextExtentPoint32(hDC, TransferBuffer, TransferLen, &textSize);
+                                    SalGetTextExtentPoint32Acp(hDC, TransferBuffer, TransferLen, &textSize);
                                 deltaX = r.right - r.left - SPACE_WIDTH / 2 - textSize.cx;
                                 if (deltaX < SPACE_WIDTH / 2)
                                     deltaX = SPACE_WIDTH / 2;
@@ -1016,7 +1016,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                             if (wColLen >= 0)
                                 ExtTextOutW(hDC, r.left + deltaX, y, ETO_OPAQUE, &adjR, wbuf, wColLen, NULL);
                             else
-                                ExtTextOut(hDC, r.left + deltaX, y, ETO_OPAQUE, &adjR, TransferBuffer, TransferLen, NULL);
+                                SalExtTextOutAcp(hDC, r.left + deltaX, y, ETO_OPAQUE, &adjR, TransferBuffer, TransferLen);
                         }
                     }
                 }
@@ -1121,7 +1121,8 @@ static int SnapToU8Boundary(const char* text, int index)
 // character gets the extent at the end of that character (feature 464 - the code-page call measured
 // UTF-8 bytes as code-page characters, and with a code page of GDI's own under the UTF-8 setting).
 // *textLen is lowered to what 'byteDx' (DrawItemAlpDx-sized) can hold, at a character boundary.
-// Text that is not UTF-8 keeps the code-page call (names and tile lines are UTF-8).
+// Text that is not UTF-8 (a plug-in file system's code-page name) is measured as it is drawn: the
+// display decoding of SalTextToWDisplay, character by character (SalAcpDisplayCharLen).
 static BOOL GetTextExtentExPointU8(HDC hDC, const char* text, int* textLen, int maxExtent,
                                    int* fit, int* byteDx, SIZE* sz)
 {
@@ -1139,7 +1140,29 @@ static BOOL GetTextExtentExPointU8(HDC hDC, const char* text, int* textLen, int 
             *fit = SalByteExtentsFit(byteDx, len, maxExtent);
         return TRUE;
     }
-    return GetTextExtentExPoint(hDC, text, len, maxExtent, fit, byteDx, sz);
+    if (len <= 0)
+        return GetTextExtentExPointW(hDC, L"", 0, maxExtent, fit, byteDx, sz);
+    // not UTF-8: unitEnd[i] = the units decoded up to the end of the character holding byte i
+    int unitEnd[_countof(DrawItemAlpDx)];
+    int units = 0;
+    for (int i = 0; i < len;)
+    {
+        int n = SalAcpDisplayCharLen(text, len, i);
+        int u = n > 0 ? SalAcpToWDisplay(text + i, n, wbuf + units, _countof(wbuf) - 1 - units) : 0;
+        if (u <= 0)
+            return GetTextExtentExPoint(hDC, text, len, maxExtent, fit, byteDx, sz); // cannot happen
+        units += u;
+        for (int k = 0; k < n; k++)
+            unitEnd[i + k] = units;
+        i += n;
+    }
+    if (!GetTextExtentExPointW(hDC, wbuf, units, 0, NULL, unitDx, sz))
+        return FALSE;
+    for (int i = 0; i < len; i++)
+        byteDx[i] = unitDx[unitEnd[i] - 1];
+    if (fit != NULL)
+        *fit = SalByteExtentsFit(byteDx, len, maxExtent);
+    return TRUE;
 }
 
 void SplitText(HDC hDC, const char* text, int textLen, int* maxWidth,
@@ -1677,8 +1700,8 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
             ExtTextOutW(hDC, rect.left + (itemWidth - out1Width) / 2, y,
                         ETO_OPAQUE, &r, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : wlen, NULL);
         else // empty line (up-dir) or UTF-8 sequence cut by SplitText: byte-wise fallback
-            ExtTextOut(hDC, rect.left + (itemWidth - out1Width) / 2, y,
-                       ETO_OPAQUE, &r, out1, (drawFlags & DRAWFLAG_MASK) ? 0 : out1Len, NULL);
+            SalExtTextOutAcp(hDC, rect.left + (itemWidth - out1Width) / 2, y,
+                       ETO_OPAQUE, &r, out1, (drawFlags & DRAWFLAG_MASK) ? 0 : out1Len);
 
         // display the centered second line
         if (out2Len > 0)
@@ -1690,8 +1713,8 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                 ExtTextOutW(hDC, rect.left + (itemWidth - out2Width) / 2, y,
                             0, NULL, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : wlen, NULL);
             else // UTF-8 sequence cut by SplitText: byte-wise fallback
-                ExtTextOut(hDC, rect.left + (itemWidth - out2Width) / 2, y,
-                           0, NULL, out2, (drawFlags & DRAWFLAG_MASK) ? 0 : out2Len, NULL);
+                SalExtTextOutAcp(hDC, rect.left + (itemWidth - out2Width) / 2, y,
+                           0, NULL, out2, (drawFlags & DRAWFLAG_MASK) ? 0 : out2Len);
         }
 
         //*****************************************
@@ -2094,7 +2117,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
         if (wlen >= 0)
             ExtTextOutW(hDC, textX, textY, ETO_OPAQUE, &r, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : wlen, NULL);
         else // empty line (up-dir) or UTF-8 sequence cut by truncation: byte-wise fallback
-            ExtTextOut(hDC, textX, textY, ETO_OPAQUE, &r, out0, (drawFlags & DRAWFLAG_MASK) ? 0 : out0Len, NULL);
+            SalExtTextOutAcp(hDC, textX, textY, ETO_OPAQUE, &r, out0, (drawFlags & DRAWFLAG_MASK) ? 0 : out0Len);
 
         // display the second line
         if (out1[0] != 0)
@@ -2113,7 +2136,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
             if (wlen >= 0)
                 ExtTextOutW(hDC, textX, textY, ETO_OPAQUE, &r, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : wlen, NULL);
             else // UTF-8 sequence cut by truncation: byte-wise fallback
-                ExtTextOut(hDC, textX, textY, ETO_OPAQUE, &r, out1, (drawFlags & DRAWFLAG_MASK) ? 0 : out1Len, NULL);
+                SalExtTextOutAcp(hDC, textX, textY, ETO_OPAQUE, &r, out1, (drawFlags & DRAWFLAG_MASK) ? 0 : out1Len);
         }
         // display the third line and clear the background of the area below it
         if (out2[0] != 0)
@@ -2128,7 +2151,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
             if (wlen >= 0)
                 ExtTextOutW(hDC, textX, textY, ETO_OPAQUE, &r, wbuf, (drawFlags & DRAWFLAG_MASK) ? 0 : wlen, NULL);
             else // UTF-8 sequence cut by truncation: byte-wise fallback
-                ExtTextOut(hDC, textX, textY, ETO_OPAQUE, &r, out2, (drawFlags & DRAWFLAG_MASK) ? 0 : out2Len, NULL);
+                SalExtTextOutAcp(hDC, textX, textY, ETO_OPAQUE, &r, out2, (drawFlags & DRAWFLAG_MASK) ? 0 : out2Len);
         }
 
         //*****************************************

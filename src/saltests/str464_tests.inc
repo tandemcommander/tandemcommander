@@ -138,15 +138,33 @@ static void TestTextAndExtents464()
     CHECK(SalTextToWDisplay("P\xC5\x99\xC3\xADkazy", 9, buf, _countof(buf)) == 8 && wcscmp(buf, L"P\u0159\u00EDkazy") == 0);
     CHECK(SalTextToWDisplay("abc", -1, buf, _countof(buf)) == 4 && wcscmp(buf, L"abc") == 0);
     CHECK(SalTextToWDisplay("abc", 3, NULL, 0) == 4);
-    // not UTF-8: the display decoding, counted the same way
-    int n = SalTextToWDisplay("Copyright \xA9 2026", 16, buf, _countof(buf));
-    CHECK(n == 17 && buf[16] == 0 && buf[10] == 0x00A9);
-    CHECK(SalTextToWDisplay("Copyright \xA9 2026", 16, NULL, 0) == 17);
-    CHECK(SalTextToWDisplay("Copyright \xA9 2026", -1, NULL, 0) == 17);
-    CHECK(SalTextToWDisplay("Copyright \xA9 2026", -1, buf, _countof(buf)) == 17 && buf[16] == 0);
-    // too tiny: 0 and an empty buffer, never a cut text
+    // not UTF-8: the display decoding, counted the same way - with the byte 0xA9 a single character
+    // only where the decoding code page is a single-byte one (932/936/... decode it otherwise)
+    UINT cp464 = GetACP() == CP_UTF8 ? SalLegacyAnsiCodePage() : GetACP();
+    CPINFO ci464;
+    WCHAR a9 = 0;
+    if (GetCPInfo(cp464, &ci464) && ci464.MaxCharSize == 1 && MultiByteToWideChar(cp464, 0, "\xA9", 1, &a9, 1) == 1)
+    {
+        int n = SalTextToWDisplay("Copyright \xA9 2026", 16, buf, _countof(buf));
+        CHECK(n == 17 && buf[16] == 0 && buf[10] == a9);
+        CHECK(SalTextToWDisplay("Copyright \xA9 2026", 16, NULL, 0) == 17);
+        CHECK(SalTextToWDisplay("Copyright \xA9 2026", -1, NULL, 0) == 17);
+        CHECK(SalTextToWDisplay("Copyright \xA9 2026", -1, buf, _countof(buf)) == 17 && buf[16] == 0);
+        // too tiny: 0 and an empty buffer, never a cut text
+        buf[0] = L'x';
+        CHECK(SalTextToWDisplay("Copyright \xA9 2026", 16, buf, 16) == 0 && buf[0] == 0);
+        // the grouping of the measuring helper: one byte per character here
+        CHECK(SalAcpDisplayCharLen("a\xA9" "b", 3, 1) == 1);
+    }
+    // a buffer with no room at all: 0, nothing written (the counting form is buf == NULL)
     buf[0] = L'x';
-    CHECK(SalTextToWDisplay("Copyright \xA9 2026", 16, buf, 16) == 0 && buf[0] == 0);
+    CHECK(SalTextToWDisplay("\xC3\xA9", 2, buf, 0) == 0 && buf[0] == L'x');
+    CHECK(SalTextToWDisplay("abc", 3, buf, -1) == 0);
+    // SalAcpDisplayCharLen: out of range 0; ASCII 1; under 65001 a valid sequence whole
+    CHECK(SalAcpDisplayCharLen("abc", 3, 3) == 0 && SalAcpDisplayCharLen(NULL, 3, 0) == 0);
+    CHECK(SalAcpDisplayCharLen("abc", 3, 0) == 1);
+    if (GetACP() == CP_UTF8)
+        CHECK(SalAcpDisplayCharLen("a\xE2\x82\xAC", 4, 1) == 3);
     buf[0] = L'x';
     CHECK(SalTextToWDisplay("abcdef", 6, buf, 6) == 0 && buf[0] == 0);
     CHECK(SalTextToWDisplay("abc", 3, buf, 4) == 4);

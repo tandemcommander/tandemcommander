@@ -4412,7 +4412,7 @@ MENU_TEMPLATE_ITEM CopyMoveBrowseMenu[] =
 */
 
     mii.ID = DIRECTORY_COMMAND_BROWSE;
-    mii.String = LoadStr(IDS_PATHMENU_BROWSE);
+    mii.String = LoadStrU8(IDS_PATHMENU_BROWSE);
     popup.InsertItem(0xFFFFFFFF, TRUE, &mii);
 
     //  mii.ID = 2;
@@ -4422,11 +4422,11 @@ MENU_TEMPLATE_ITEM CopyMoveBrowseMenu[] =
     popup.InsertItem(0xFFFFFFFF, TRUE, &miiSep);
 
     mii.ID = DIRECTORY_COMMAND_LEFT;
-    mii.String = LoadStr(IDS_PATHMENU_LEFT);
+    mii.String = LoadStrU8(IDS_PATHMENU_LEFT);
     popup.InsertItem(0xFFFFFFFF, TRUE, &mii);
 
     mii.ID = DIRECTORY_COMMAND_RIGHT;
-    mii.String = LoadStr(IDS_PATHMENU_RIGHT);
+    mii.String = LoadStrU8(IDS_PATHMENU_RIGHT);
     popup.InsertItem(0xFFFFFFFF, TRUE, &mii);
 
     // append hot paths if any exist

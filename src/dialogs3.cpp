@@ -1023,17 +1023,23 @@ CCopyMoveMoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HWND hSubject = GetDlgItem(HWindow, IDS_SUBJECT);
         if (Subject->TruncateText(hSubject))
         {
-            char buff[MAX_PATH];
-            lstrcpyn(buff, Subject->Get(), MAX_PATH - 1);
-            DuplicateAmpersands(buff, MAX_PATH - 1, TRUE);
-            WCHAR* buffW = SalU8ToWAlloc(buff); // the subject carries a UTF-8 file name (feature 004)
-            if (buffW != NULL)
+            // feature 464: a heap copy with room for every '&' doubled - the subject is UTF-8 since
+            // TruncateText (TruncAuxToU8), longer in bytes than its code-page form, and is never cut
+            const char* subj = Subject->Get();
+            int subjLen = subj != NULL ? (int)strlen(subj) : 0;
+            char* buff = (char*)malloc(2 * subjLen + 2);
+            if (buff != NULL)
             {
-                SetWindowTextW(hSubject, buffW);
-                free(buffW);
+                memcpy(buff, subj != NULL ? subj : "", subjLen + 1);
+                DuplicateAmpersands(buff, 2 * subjLen + 2, TRUE);
+                WCHAR* buffW = SalTextToWDisplayAlloc(buff); // UTF-8 file name (feature 004), else display decoding
+                if (buffW != NULL)
+                {
+                    SetWindowTextW(hSubject, buffW);
+                    free(buffW);
+                }
+                free(buff);
             }
-            else // not valid UTF-8 (transitional): keep the legacy path
-                SetWindowText(hSubject, buff);
         }
 
         // now we are at full size => measure the dialog
@@ -1095,15 +1101,15 @@ MENU_TEMPLATE_ITEM CopyMoveMoreDialogMenu[] =
                 mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID;
                 mii.Type = MENU_TYPE_STRING;
 
-                mii.String = LoadStr(IDS_COPYMOVE_RESETHIDE);
+                mii.String = LoadStrU8(IDS_COPYMOVE_RESETHIDE);
                 mii.ID = 1;
                 popup->InsertItem(-1, TRUE, &mii);
 
-                mii.String = LoadStr(IDS_COPYMOVE_SAVEASDEF);
+                mii.String = LoadStrU8(IDS_COPYMOVE_SAVEASDEF);
                 mii.ID = 2;
                 popup->InsertItem(-1, TRUE, &mii);
 
-                mii.String = LoadStr(IDS_COPYMOVE_RESETDEFS);
+                mii.String = LoadStrU8(IDS_COPYMOVE_RESETDEFS);
                 mii.ID = 3;
                 popup->InsertItem(-1, TRUE, &mii);
 

@@ -34,6 +34,14 @@ UINT SalLegacyAnsiCodePage();
   NULL input or a failed allocation.
 - **Display only.** The result is drawn, measured or shown in a window and then discarded; it is never stored as
   a name or path (the same rule as `SalU8ToWDisplay`, feature 041).
+  **One exception**, found by the static audit: the two intake tolerances for code-page bytes,
+  `SalLegacyToU8Alloc` (plug-in metadata, registry key and value names of the Registry Editor) and
+  `SalRegSetValueExW8` (string data), both decode with it, so a REGEDIT4 name and the data written with it agree.
+  With an ANSI code page other than 65001 both are exactly `CP_ACP` as before. Under 65001 the bytes become the
+  system locale's legacy code page instead of U+FFFD, which loses nothing.
+- `SalAcpDisplayCharLen(text, len, i)` gives the grouping of bytes into characters of the decoding. The fallback
+  measurement of `fileswn4.cpp` (`GetTextExtentExPointU8`, code-page names of plug-in file systems) uses it to
+  measure text exactly as it is drawn.
 
 ## Where it is used
 
