@@ -1,0 +1,24 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tc449\i3; remote main 5523f9a
+Probe environment: saved tabs set aside; GitPath removed
+FETCH      Fetch dialog, Fetch PASS        dialog: ...id=-1] &Remote: | [Button id=1001] Remove remote branches that &no longer exist | [Button id=1002] Fetch all &tags | [Button id=1] &Fetch | [Button id=2] Cancel; origin/main = remote main: True
+BEHIND     behind count after the fetch PASS        ahead 0, behind 2
+PULL-FF    Pull, fast-forward PASS        HEAD = remote main: True; extra window: ''; dialog: ...[Button id=1007] S&tash local changes first and apply them again afterwards | [Button id=1] &Pull | [Button id=2] Cancel
+AHEAD      ahead / behind when diverged PASS        ahead 1, behind 1
+PULL-ASK   diverged, nothing configured: the question, Rebase PASS        question: ...Pull combine the remote changes with yours? Your answer is remembered for this repository; the Git configuration is not changed. | [Button id=1] &Merge | [Button id=100] &Rebase | [Button id=2] Cancel; rebased on remote main: True
+PULL-REMEMBERED diverged again: the remembered Rebase, no question PASS        rebased: True; extra window: ''
+PULL-CFG   pull.rebase=false: a merge, no question PASS        merge commit: True; extra window: ''
+PUSH       Push dialog, Push PASS        remote main = HEAD: True; dialog: ...nch (set upstream) | [Button id=1005] &Push the branch's annotated tags | [Button id=1006] &Force push (with lease) | [Button id=1] &Push | [Button id=2] Cancel
+PUSH-REJECTED the remote has new commits PASS        explanation: [#32770 'Push'] [Static id=-1] The push was refused: origin/main on the remote has commits that main does not have. Pull them first, then push again. | [Button id=1] &Pull | [Button id=2] Cancel; Pull button True; force button False (main is protected); remote unchanged True
+PULL-THEN-PUSH pull, then the push goes through PASS        remote main = HEAD: True
+FORCE-PUSH rejected, Force Push, confirmed PASS        rejection: ...m first, then push again. | [Button id=1] &Pull | [Button id=100] &Force Push | [Button id=2] Cancel; confirmation: ...ush feature to origin/feature? The remote branch loses these commits: 0ad746c Feature one The push is refused if the remote branch changed after the window last read it. | [Button id=1] &Force Push | [Button id=2] Cancel; remote feature = HEAD: True
+FORCE-STALE force push after the remote moved unseen PASS        force box True; confirmation: ...s refused if the remote branch changed after the window last read it. | [Button id=1] &Force Push | [Button id=2] Cancel; colleague's commit kept: True
+FORCE-PROTECTED force push of main PASS        window: '...e branch main is protected (Options > Remotes). This operation is refused for it. | [Button id=1] OK'; remote unchanged True
+CLONE      clone the remote PASS        fields set True; cloned True; tabs 1 -> 2
+LFS-TRACK  Track pattern *.bin PASS        .gitattributes: '*.bin filter=lfs diff=lfs merge=lfs -text\u000D\u000A'; exists True
+CLONE-CANCEL cancel a running clone NOT DRIVEN  a local clone ends before a cancel; a network clone is a person check
+CREDENTIALS credential / passphrase prompts NOT DRIVEN  no network or credential helper on the hidden desktop - a person check
+LEAKS      debug heap at the exit PASS        leak box=False; 0 debug lines 
+EXIT       program exit PASS        exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before 74295A884DEC5F44EEA306D5890C65CDFEDE6DCB1D0605C2553B137C618E6592 / after 74295A884DEC5F44EEA306D5890C65CDFEDE6DCB1D0605C2553B137C618E6592
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 0

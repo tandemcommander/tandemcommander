@@ -502,7 +502,10 @@ try {
     # (feature 466: a refresh still running from SIGNOFF's commit can leave the lists of before -
     # crlf.txt staged, nothing unstaged - and Discard then took crlf.txt (1 of 8 runs): refreshed
     # again until the window shows the rename staged and the new ren-src.txt unstaged)
-    [void](Wait-Until { if ([Tc449]::Prop($frame, 'TcGit.Staged') -ge 1 -and [Tc449]::Prop($frame, 'TcGit.Unstaged') -ge 1) { return $true }; Refresh-Wait $frame; return $false } 15)
+    # (review 3: when the lists never show it, the row fails without posting anything)
+    $listed = Wait-Until { if ([Tc449]::Prop($frame, 'TcGit.Staged') -ge 1 -and [Tc449]::Prop($frame, 'TcGit.Unstaged') -ge 1) { return $true }; Refresh-Wait $frame; return $false } 15
+    if (-not $listed) { Row 'DISCARD-RENAME' 'discard a staged rename, then Undo' (V $false) 'probe: the window did not list the rename staged and ren-src.txt unstaged in 15 s - nothing posted' }
+    else {
     Post-Cmd $frame (Cid 'CM_B_UNSTAGESEL_S') # nothing selected: the staged list takes the focus
     Start-Sleep -Milliseconds 300
     SendKey (Kid $frame (Cid 'IDW_STAGED')) 0x24
@@ -519,6 +522,7 @@ try {
     [void](Wait-Until { ((Get-Content -LiteralPath "$Stage\ren-src.txt" -Raw -ErrorAction SilentlyContinue) -replace '\s+$', '') -eq $userText } 10)
     $afterUndo = (Get-Content -LiteralPath "$Stage\ren-src.txt" -Raw -ErrorAction SilentlyContinue) -replace '\s+$', ''
     Row 'DISCARD-RENAME' 'discard a staged rename, then Undo' (V ($q -like '*ren-src.txt*ren-dst.txt*' -and $afterUndo -eq $userText)) ("question: {0}; after Discard '{1}'; after Undo '{2}'; undo question: {3}" -f (Tail $q 160), (Esc ($afterDiscard -replace '\s+$', '')), (Esc $afterUndo), (Tail $q2 100))
+    }
     [void](G $Stage @('reset', '-q', '--hard'))
     Remove-Item -LiteralPath "$Stage\ren-dst.txt" -ErrorAction SilentlyContinue
     Refresh-Wait $frame
@@ -587,8 +591,9 @@ catch {
 }
 finally {
     foreach ($p in $Started) { if (Test-Alive $p) { Kill-Mine $p } }
-    [void](Restore-Reg $regFile $existed)
-    Remove-Item -LiteralPath $regFile -Force -ErrorAction SilentlyContinue
+    # feature 466 (review 3): the backup is deleted only after a restore checked identical
+    if (Restore-Reg $regFile $existed) { Remove-Item -LiteralPath $regFile -Force -ErrorAction SilentlyContinue }
+    else { Out "Registry: NOT restored identical - the backup is kept: $regFile"; $fails++ }
 }
 # ROWH (466, review 1): the diff body's measured row height equals what the TcGit.RowH seam says -
 # 461's failures fit a seam of 34 px against 22 px rows (150 % against 100 % scaling), never seen since

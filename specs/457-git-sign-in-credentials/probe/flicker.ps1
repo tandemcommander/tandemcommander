@@ -70,6 +70,7 @@ try {
     Out ("plain git fetch says: " + $plain)
 
     Set-Config
+    Set-GcProbeEnv # feature 466 (review 3): the tester's saved Git Client tabs set aside
     $StartDir = $Work
     $id = Start-Tc $Work
     Start-Sleep -Milliseconds 1200
@@ -158,6 +159,7 @@ finally {
     $env:GIT_CONFIG_NOSYSTEM = $null
     foreach ($p in $Started) { if (Test-Alive $p) { Kill-Mine $p } }
     if ($server) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
-    [void](Restore-Reg $regFile $existed)
-    Remove-Item -LiteralPath $regFile -Force -ErrorAction SilentlyContinue
+    # feature 466 (review 3): the backup is deleted only after a restore checked identical
+    if (Restore-Reg $regFile $existed) { Remove-Item -LiteralPath $regFile -Force -ErrorAction SilentlyContinue }
+    else { Out "Registry: NOT restored identical - the backup is kept: $regFile" }
 }

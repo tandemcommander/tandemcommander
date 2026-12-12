@@ -188,6 +188,29 @@ earlier launches of these runs hung: my command line left out the mandatory `-Ex
 waited for the parameter on the hidden desktop (0.35 s CPU, no output, no registry backup, no program
 started); their process trees were ended and the runs repeated with `-Exe` and a stall watchdog.
 
+### Review 3 (independent agent, refute-first) - no MUST
+
+It re-ran I2 (0 FAIL, ROWH 19 x 22/22, registry identical 74295A88...), the fix-log's main
+measurement as a negative control (`diag_ctx466.ps1 -Ctx 2`: LINE-PLUS b834ee9ec3 / LINE-MINUS
+bfb94b4d6f, byte for byte 461's rows; DISCARD-HUNK passes there, header row 6), checked the 34 / 22 px
+model by hand against all three 461 rows, confirmed FR-001 is complete (the diff window reads exactly
+the six values the probe pins or removes, `gcdiffwnd.cpp`), the hunk buttons sit at the right of the
+header row, out of x = 300, and the review-1 / review-2 fixes.
+
+| # | Finding | Severity | Done |
+|---|---|---|---|
+| SHOULD 1 | I1-I4 (and the two diag scripts) delete their key backup even when `Restore-Reg` reports a failed or non-identical restore, and the run does not fail; with `Set-GcProbeEnv` removing the tester's tabs / `GitPath` and pinning diff options, a failed restore would lose them with the backup | 4 | all six: the backup is deleted only after a restore checked identical; otherwise `Registry: NOT restored identical - the backup is kept: <file>` and the run counts a failure (`FAIL rows` >= 1). Checked offline by running the new lines with a stubbed `Restore-Reg`: `$false` -> backup kept, fails 1; `$true` -> deleted, fails 0 |
+| NOTE 2 | `specs/457-git-sign-in-credentials/probe/flicker.ps1` opens the Git Client with the tester's saved tabs in the key (the 461 hazard; Clarification Q5 checked only 451) | 3 | `Set-GcProbeEnv` after its `Set-Config`; its restore keeps the backup the same way |
+| NOTE 3 | DISCARD-RENAME's refresh wait discards its result - a timeout would let the old race back silently | 1 | when the lists never show the rename staged and `ren-src.txt` unstaged in 15 s, the row fails `probe: ... - nothing posted` and posts nothing |
+
+PowerShell parser: 0 errors on the seven changed scripts (also PowerShell 5.1 for probe_i2);
+`check_encoding.py --strict` TOTAL: 0.
+
+Re-runs after the fixes (`result_*_r4.txt`, Debug x64, hidden desktop, a stall watchdog): I2 0 FAIL
+(80 s), I1 0 FAIL (110 s), I3 0 FAIL, I4 0 FAIL, 457 `flicker.ps1` ran to the end (`Probe environment:
+saved tabs set aside; GitPath removed`, `exit: the program ended`); registry restored identical in
+all five (74295A88... before and after), no `tc449_reg_*` backup left in `%TEMP%`.
+
 ## Owed to a person
 
 One line of `manual-checks-owed-before-the-next-release`: the diff window at 150 % display

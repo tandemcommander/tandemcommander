@@ -1,0 +1,24 @@
+plain git fetch says: fatal: could not read Password for 'http://probeuser@127.0.0.1:18451': terminal prompts disabled
+Probe environment: saved tabs set aside; GitPath removed
+pull form: [#32770 'Pull'] [Static id=-1] &Remote: | [Static id=-1] Remote &branch: | [Static id=-1] Combine the remote changes | [Button id=1003] &Merge (create a merge commit when needed) | [Button id=1004] R&ebase my commits on top of the remote ones | [Button id=1005] &Fast-forward only (refuse when the histories diverged) | [Static id=-1] Options | [Button id=1007] S&tash local changes first and apply them again afterwards | [Button id=1] &Pull | [Button id=2] Cancel
+running: elapsed '0:00 elapsed' then '0:01 elapsed' (changed=True); a marker in the elapsed text repainted within 1.2 s=True
+sign-in question: [#32770 'Sign In to 127.0.0.1:18451'] [Static id=-1] Git needs the password for probeuser at http://127.0.0.1:18451 (tab work). | [Static id=-1] &Password or token: | [Button id=1002] &Remember it in the Git Client's store | [Button id=1] Sign In | [Button id=2] Cancel
+heading: Pull failed.
+note: The sign-in was cancelled.
+output: > [C:\Users\pavel\AppData\Local\Temp\tcflk\work] git fetch --update-head-ok --progress --end-of-options origin
+shot: shot pw_failed.png
+progress window style 0x96CC0044
+pw output edit: marker read back 0xFF00FF (magenta=True); repainted after NO repaint in 3.5 s
+pw note static: marker read back 0xFF00FF (magenta=True); repainted after NO repaint in 3.5 s
+pw heading static: marker read back 0xFF00FF (magenta=True); repainted after NO repaint in 3.5 s
+pw Close button: marker read back 0xFF00FF (magenta=True); repainted after NO repaint in 3.5 s
+CONTROL: a Git window child TandemGitClientWidget: marker read back 0xFF00FF (magenta=True); repainted after NO repaint in 3.5 s
+output edit repaints in 10 s: 0 (at )
+--- events over 8 s, pointer away ---
+total events: 0
+first events:
+--- events over 8 s, pointer over the window (cursor set: 0,0) ---
+total events: 0
+first events:
+exit: the program ended
+Registry: restored; identical=True; SHA-256 before 74295A884DEC5F44EEA306D5890C65CDFEDE6DCB1D0605C2553B137C618E6592 / after 74295A884DEC5F44EEA306D5890C65CDFEDE6DCB1D0605C2553B137C618E6592
