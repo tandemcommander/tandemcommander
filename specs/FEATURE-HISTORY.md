@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
@@ -8334,3 +8334,25 @@ a few early ones are out of sequence).
   0 (UTF-8 copy 657,731 / 0), a mutation test of `wt465_tests.inc` failing 2-12 checks per defect; three
   refute-first reviews (1: MUST `edtlbwnd.cpp` - fixed; 2: no MUST, FTP refusals moved to `Validate`, `stricmp`;
   3: no MUST, two severity 2-3 findings to the Inbox); one person check in *Manual checks owed*.
+- 466-i2-probe-diff-rows: the Git Client GUI probe 449 I2 failed staging one line and discarding hunk 2
+  in the diff window since 455/458 - probe or product? The product is right: it stages / discards
+  exactly the row clicked (paint, hit test and the `TcGit.RowH` seam use the same live row height). The
+  probe was fragile - it clicked computed rows under the tester's own Git Client settings (2 context
+  lines reproduce 461's LINE rows byte for byte) and, in 461, a row height of 34 px (150 %) against
+  22 px rows (only that explains DISCARD-HUNK; not reproducible on one 96 DPI monitor - a person check).
+  Now probes only: `Set-GcProbeEnv [-PinDiff]` in `gc_probe_lib.ps1` sets the tester's saved tabs and
+  `GitPath` aside and pins the six diff options / removes `DiffPlace` for the run (I1-I4 and 457's
+  `flicker.ps1` call it); I2 measures the row height by a click scan (row ROWH = seam), checks the
+  selection count and a row map before posting any stage / discard (else `probe: ... - nothing
+  posted`), `-PreSet` / `-RowHSkew` test parameters, row DECOY; the probes keep the key backup unless
+  the restore is identical.
+  - **Traps:** probes I1-I4 opened the tester's saved repositories (the 461 hazard) - only with
+  `RestoreTabs` on, so a decoy test must set it; the maintainer's key held 455b leftovers
+  (`GitPath` = the slow-git wrapper, `AllowForcePush 1`, ...) that slowed I1 HISTORY-TIME - Inbox;
+  `probe_i*.ps1 -Exe` is mandatory: without it PowerShell waits for input on the hidden desktop.
+  From backlog item `git-client-probe-449-i2-staging-one-line-and-discarding-hunk`.
+  - **Evidence:** I2 at 37a59df4 0 FAIL, old probe with context 2 -> LINE-PLUS / LINE-MINUS FAIL (461's
+  blobs); after: I2 0 FAIL default / ctx2 / sbs / ws / place / tabs, `-RowHSkew 12` -> LINE / DISCARD
+  rows fail without acting, DECOY negative control fails (tabs 2); I1 / I3 / I4 0 FAIL; registry
+  restored identical in every run; four refute-first reviews (no MUST; fixes of severity <= 4 in the
+  feature, round 4 only severity 1-2 -> Inbox); one person check in *Manual checks owed*.

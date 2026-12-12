@@ -199,7 +199,7 @@ header row, out of x = 300, and the review-1 / review-2 fixes.
 
 | # | Finding | Severity | Done |
 |---|---|---|---|
-| SHOULD 1 | I1-I4 (and the two diag scripts) delete their key backup even when `Restore-Reg` reports a failed or non-identical restore, and the run does not fail; with `Set-GcProbeEnv` removing the tester's tabs / `GitPath` and pinning diff options, a failed restore would lose them with the backup | 4 | all six: the backup is deleted only after a restore checked identical; otherwise `Registry: NOT restored identical - the backup is kept: <file>` and the run counts a failure (`FAIL rows` >= 1). Checked offline by running the new lines with a stubbed `Restore-Reg`: `$false` -> backup kept, fails 1; `$true` -> deleted, fails 0 |
+| SHOULD 1 | I1-I4 (and the two diag scripts) delete their key backup even when `Restore-Reg` reports a failed or non-identical restore, and the run does not fail; with `Set-GcProbeEnv` removing the tester's tabs / `GitPath` and pinning diff options, a failed restore would lose them with the backup | 4 | all six: the backup is deleted only after a restore checked identical; otherwise `Registry: NOT restored identical - the backup is kept: <file>` and the run counts a failure (`FAIL rows` >= 1 in I1-I4 when no other row failed; the two diag scripts only print the line - review 4, NOTE 1 / 2). Checked offline by running the new lines with a stubbed `Restore-Reg`: `$false` -> backup kept, fails 1; `$true` -> deleted, fails 0 |
 | NOTE 2 | `specs/457-git-sign-in-credentials/probe/flicker.ps1` opens the Git Client with the tester's saved tabs in the key (the 461 hazard; Clarification Q5 checked only 451) | 3 | `Set-GcProbeEnv` after its `Set-Config`; its restore keeps the backup the same way |
 | NOTE 3 | DISCARD-RENAME's refresh wait discards its result - a timeout would let the old race back silently | 1 | when the lists never show the rename staged and `ren-src.txt` unstaged in 15 s, the row fails `probe: ... - nothing posted` and posts nothing |
 
@@ -211,7 +211,26 @@ Re-runs after the fixes (`result_*_r4.txt`, Debug x64, hidden desktop, a stall w
 saved tabs set aside; GitPath removed`, `exit: the program ended`); registry restored identical in
 all five (74295A88... before and after), no `tc449_reg_*` backup left in `%TEMP%`.
 
+### Review 4 (independent agent, refute-first) - no MUST, only severity 1-2 findings
+
+It re-ran I2 at b23736d8 (0 FAIL: LINE-PLUS 120a4103b9, LINE-MINUS 70c79d287d, DISCARD-HUNK header row
+7 = `git checkout -p`, DISCARD-RENAME through the new branch; ROWH 19 x 22/22; registry identical
+74295A88..., no backup left), ran the new `finally` lines offline with a stubbed `Restore-Reg`
+(failed: exit 1, backup kept; identical: exit 0, deleted), checked `Out` returns nothing into
+`Restore-Reg`'s result, `flicker.ps1` resolves `Set-GcProbeEnv`, every other Git Client probe
+(451-463) handles `OpenTabs` itself, the product's paint / hit test / seam use the live `RowH()`, the
+parser (10 scripts, 0 errors) and the encoding guard (TOTAL 0).
+
+| # | Finding | Severity | Done |
+|---|---|---|---|
+| NOTE 1 | I1-I4: exit code / `FAIL rows` = max(`$fails`, FAIL rows), so with other FAIL rows a failed restore shows only in its printed line | 2 | Inbox (memory rule: a round with only severity 1-3 findings closes the run) - added to the *Expected* of `a-git-client-probe-left-its-slow-git-wrapper-as-gitpath-in` (same area: probe restore) |
+| NOTE 2 | the diag scripts always exit 0, so their `$fails++` has no effect; the review-3 row above said "all six count a failure" | 1 | the review-3 row corrected; the code part in the same Inbox item |
+| NOTE 3 | more 455b leftovers in the real key (`AllowForcePush 1`, `BackgroundFetchMinutes 60`, ...) and two whole-key exports `%TEMP%\tc455b_reg_*.reg` of 2026-12-07 | out of scope | added to the Inbox item's *Evidence* / *Expected* (the person checks the values, deletes the exports); nothing changed by the run |
+
 ## Owed to a person
 
 One line of `manual-checks-owed-before-the-next-release`: the diff window at 150 % display
 scaling, one and two monitors (stage one line, discard a hunk; probe I2's row heights equal).
+The maintainer's own key: remove the leaked `GitPath`, check the other 455b values and delete the two
+455b exports in `%TEMP%` - the person part of Inbox item
+`a-git-client-probe-left-its-slow-git-wrapper-as-gitpath-in` (the run changed none of them).
