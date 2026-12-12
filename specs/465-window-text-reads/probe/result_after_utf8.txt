@@ -1,6 +1,6 @@
 wt_probe (window-text reads) after-utf8
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tcwt_UTF8.exe (activeCodePage UTF-8)
-Date    : 2026-12-12 10:32; registry key existed True; probe ACP 1250
+Date    : 2026-12-12 11:07; registry key existed True; probe ACP 1250
 
 mp-ascii   SET    INFO        typed 14 units / 14 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing; in the registry before the exit 0
 mp-ascii   RUN    PASS        removal with the same text: accepted True; asked: [#32770 'Password Change Succeeded'] You have deleted your Master Password. Your stored passwords (for example FTP) will not be protected. | | then: nothing
@@ -27,10 +27,24 @@ info-emoji50 RUN    PASS        typed 100 units / 200 bytes (field was 98 units)
 info-emoji50 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 info-cjk199 RUN    PASS        typed 199 units / 597 bytes (field was 98 units); stayed True; asked: [#32770 'Error'] The text is too long. Please shorten it. |; (refused) the field: 199 units / 597 bytes, same as typed: True
 info-cjk199 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+info-sel   RUN    PASS        refused True; asked: [#32770 'Error'] Variable "NoSuchVariable465" was not found. |; selection 4..24 = '$(NoSuchVariable465)'
+info-sel   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 arch-cjk80 RUN    PASS        typed 87 units / 247 bytes (field was 2 units); stayed False; asked: nothing; (accepted) reopened: 87 units / 247 bytes, same as typed: True, tail '...\u4E4D\u4E4E\u4E4F\u4E50.exe'
 arch-cjk80 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 arch-cjk90 RUN    PASS        typed 97 units / 277 bytes (field was 87 units); stayed True; asked: [#32770 'Error'] The path specified is too long. |; (refused) the field: 97 units / 277 bytes, same as typed: True
 arch-cjk90 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-ascii  RUN    INFO        typed 10 units / 10 bytes into the in-place edit, Enter, Configuration OK; asked: nothing
+elb-ascii  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-ascii  SAVED  PASS        the item's name in the registry after the exit: 'Probe item' (10 units), the typed name: True
+elb-cz     RUN    INFO        typed 4 units / 5 bytes into the in-place edit, Enter, Configuration OK; asked: nothing
+elb-cz     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cz     SAVED  PASS        the item's name in the registry after the exit: '\u0158ada' (4 units), the typed name: True
+elb-cjk    RUN    INFO        typed 6 units / 18 bytes into the in-place edit, Enter, Configuration OK; asked: nothing
+elb-cjk    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk    SAVED  PASS        the item's name in the registry after the exit: '\u4E01\u4E02\u4E03\u4E04\u4E05\u4E06' (6 units), the typed name: True
+elb-emoji  RUN    INFO        typed 8 units / 10 bytes into the in-place edit, Enter, Configuration OK; asked: nothing
+elb-emoji  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-emoji  SAVED  PASS        the item's name in the registry after the exit: '\uD83D\uDE00 probe' (8 units), the typed name: True
 Registry: restored; identical=True; SHA-256 before AE1605E77D8E0B5134B4DE4055025BCCF14DCB4AFBA6349557D7C58CCEA22B80 / after AE1605E77D8E0B5134B4DE4055025BCCF14DCB4AFBA6349557D7C58CCEA22B80
 
-Rows: PASS 24, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 34, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

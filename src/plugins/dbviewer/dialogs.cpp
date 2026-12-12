@@ -897,11 +897,11 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // feature 465: the typed text kept whole across the reset (wide, heap)
         HWND cb = GetDlgItem(HWindow, IDC_FIND_TEXT);
         int units = 0;
-        WCHAR* textW = SalWindowTextWAlloc465(cb, &units);
+        WCHAR* textW = SalWindowTextWAlloc(cb, &units);
         SendMessage(cb, CB_RESETCONTENT, 0, 0);
         if (textW != NULL)
             SetWindowTextW(cb, textW);
-        SalWindowTextWFree465(textW, units);
+        SalWindowTextWFree(textW, units);
         break;
     }
     }

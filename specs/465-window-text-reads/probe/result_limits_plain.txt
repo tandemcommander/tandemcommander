@@ -1,0 +1,13 @@
+wt_probe (window-text reads) limits-plain
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-12 11:11; registry key existed True; probe ACP 1250
+
+limit-elb-cjk100 RUN    INFO        typed 100 units / 300 bytes into the in-place edit, Enter, Configuration OK; asked: nothing
+limit-elb-cjk100 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+limit-elb-cjk100 SAVED  INFO        the item's name in the registry after the exit: '...\u4E43\u4E44\u4E45\u4E46\u4E47\u4E48\u4E49\u4E4A\u4E4B\u4E4C\u4E4D\u4E4E\u4E4F\u4E50\u4E51\u4E52\u4E53\u4E54\u4E55\u4E56' (86 units), the typed name: False
+limit-mp-cyr SET    INFO        typed 7 units / 13 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing; in the registry before the exit 
+limit-mp-cyr RUN    INFO        removal with '??????1': accepted True; asked: [#32770 'Password Change Succeeded'] You have deleted your Master Password. Your stored passwords (for example FTP) will not be protected. | | then: nothing
+limit-mp-cyr END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before AE1605E77D8E0B5134B4DE4055025BCCF14DCB4AFBA6349557D7C58CCEA22B80 / after AE1605E77D8E0B5134B4DE4055025BCCF14DCB4AFBA6349557D7C58CCEA22B80
+
+Rows: PASS 2, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
