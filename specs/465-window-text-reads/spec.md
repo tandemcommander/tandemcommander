@@ -165,6 +165,20 @@ an unterminated format string can crash.
 - Q: The Master Password longer than its 127-byte limit? → A: a new one is refused with a new message;
   an entered one is read as before (the first whole letters within 127 bytes) - refusing it would
   lock out users whose earlier version cut it the same way (autonomous run: conservative).
+- Q: Which message does a refusal show? → A: an existing message of the module when one says the
+  same (`IDS_TOOLONGPATH` "The path specified is too long." for paths, feature 251; a plug-in's own
+  "too long" text if it has one); otherwise one new string per module, translated by the run's
+  `.slt` refresh (autonomous run: rule - CLAUDE.md "use free slots in an existing string bundle").
+- Q: Is the ZIP self-extractor stub (`selfextr`, a separate program built with the ZIP plug-in and
+  shipped inside every self-extracting archive) in scope? → A: yes - it is built and shipped; it runs
+  on the end user's code page, so its reads follow FR-001 / FR-004 (autonomous run: item - *Evidence*
+  names `zip ... selfextr/dialog.cpp`).
+- Q: A Master Password with letters outside the code page (CJK typed under 1250 becomes `?`)? →
+  A: unchanged here - it is not a window-text read defect; recorded as an Inbox finding if its
+  severity is 6 or more (autonomous run: conservative, stop-rules rule 11).
+- Q: Text set by the program that can never exceed its buffer (labels, captions)? → A: read with the
+  same always-terminated rule, no refusal message; a cut can only happen with a translation longer
+  than the buffer, which then ends at a whole letter (autonomous run: conservative).
 
 ### Maintainer decisions
 
