@@ -120,7 +120,14 @@ void CheckboxEditLine(BOOL isInt, HWND dlg, int checkboxID, int editID, int* las
     if (*lastCheck != check)
     {
         if (*lastCheck == 1)
-            GetDlgItemText(dlg, editID, valueBuf, 31);
+        {
+            // feature 465: terminated (the A read left 31 bytes unterminated under the UTF-8 code
+            // page and strcpy below overran 'buf'); a text that does not fit is not a number
+            BOOL whole;
+            SalGetDlgItemTextCp(dlg, editID, valueBuf, 31, &whole);
+            if (!whole)
+                valueBuf[0] = 0;
+        }
         switch (check)
         {
         case 0:

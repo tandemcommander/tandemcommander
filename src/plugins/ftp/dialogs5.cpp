@@ -315,7 +315,7 @@ void COperationDlg::SetDlgTitle(int progressValue, const char* state)
         }
         else
         {
-            changed = !GetWindowText(HWindow, txt2, 500) || strcmp(text, txt2) != 0;
+            changed = !SalGetWindowTextCp(HWindow, txt2, 500) || strcmp(text, txt2) != 0; // feature 465: terminated
             if (changed)
                 SetWindowText(HWindow, text);
         }
@@ -1124,7 +1124,7 @@ void COperationDlg::EnableRetryItem(int index)
 void COperationDlg::ToggleSimpleLook()
 {
     char text[100];
-    GetDlgItemText(HWindow, IDB_SHOWDETAILS, text, 100);
+    SalGetDlgItemTextCp(HWindow, IDB_SHOWDETAILS, text, 100); // feature 465: terminated
     SimpleLook = !SimpleLook;
     char c = SimpleLook ? '>' : '<';
     int len = (int)strlen(text);

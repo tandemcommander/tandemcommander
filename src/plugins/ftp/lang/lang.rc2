@@ -23,6 +23,7 @@ STRINGTABLE
  IDS_TOOLONGPATH, "Unable to finish operation because of too long path."
  IDS_HOSTNAMEMISSING, "A host name is missing in the path specified."
  IDS_INVALIDPORT, "Port is not a number or is not in range 1 to 65535 in the path specified."
+ IDS_TEXTTOOLONG, "The text is too long. Please shorten it."
  IDS_INVALIDNUMBER, "Invalid number."
  IDS_CONFIGTITLE, "FTP Configuration"
  IDS_INCORRECTSYNTAX, "File mask is syntactically incorrect."

@@ -167,6 +167,33 @@ inline BOOL SalWindowTextFitsCp(HWND hWnd, int bufSize)
     return fits;
 }
 
+// the window's whole text in the process code page, malloc'd (the caller frees it), never cut; NULL
+// without memory. '*bytes' (may be NULL) gets its length without the terminator.
+inline char* SalGetWindowTextCpAlloc(HWND hWnd, int* bytes = NULL)
+{
+    if (bytes != NULL)
+        *bytes = 0;
+    int units = 0;
+    WCHAR* w = SalWindowTextWAlloc465(hWnd, &units);
+    if (w == NULL)
+        return NULL;
+    int need = units == 0 ? 0 : WideCharToMultiByte(CP_ACP, 0, w, units, NULL, 0, NULL, NULL);
+    if (need < 0)
+        need = 0;
+    char* buf = (char*)malloc((size_t)need + 1);
+    if (buf != NULL)
+    {
+        int n = need == 0 ? 0 : WideCharToMultiByte(CP_ACP, 0, w, units, buf, need, NULL, NULL);
+        if (n != need)
+            n = 0;
+        buf[n] = 0;
+        if (bytes != NULL)
+            *bytes = n;
+    }
+    SalWindowTextWFree465(w, units);
+    return buf;
+}
+
 // the code-page form's length (bytes, without the terminator) of the whole window text; -1 without memory
 inline int SalWindowTextCpLen(HWND hWnd)
 {

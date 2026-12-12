@@ -181,10 +181,20 @@ void CEditSrvTypeColumnDlg::Transfer(CTransferInfo& ti)
         {
             // if the user has custom text, retrieve it; otherwise use the indexes from the last selection
             // in the combo box (finding the index by looking up the string in the list is impossible because duplicate strings may occur)
+            // feature 465: whole and terminated, or refused (the A read left the buffer unterminated
+            // under the UTF-8 code page when the text's code-page form did not fit)
+            BOOL wholeName = TRUE, wholeDescr = TRUE;
             if (LastUsedIndexForName == -1)
-                GetWindowText(comboName, bufName, STC_NAME_MAX_SIZE);
+                SalGetWindowTextCp(comboName, bufName, STC_NAME_MAX_SIZE, &wholeName);
             if (LastUsedIndexForDescr == -1)
-                GetWindowText(comboDescr, bufDescr, STC_DESCR_MAX_SIZE);
+                SalGetWindowTextCp(comboDescr, bufDescr, STC_DESCR_MAX_SIZE, &wholeDescr);
+            if (!wholeName || !wholeDescr)
+            {
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_FTPERRORTITLE),
+                                                 MB_OK | MB_ICONEXCLAMATION);
+                ti.ErrorOn(!wholeName ? IDC_COL_NAME : IDC_COL_DESCR);
+                return;
+            }
         }
     }
 
@@ -568,34 +578,17 @@ void CSrvTypeTestParserDlg::Transfer(CTransferInfo& ti)
     }
     else
     {
+        // feature 465: the whole listing (code page, as it was set), read wide into the heap - the A
+        // length counted fewer bytes than the UTF-8 code page needs and the A read was unterminated
         HWND edit = GetDlgItem(HWindow, IDE_PARSER_RAWLIST);
-        int len = GetWindowTextLength(edit);
-        if (len >= 0)
-        {
-            if (AllocatedSizeOfRawListing != len + 1) // reallocate the buffer to the exact size of the text
-            {
-                AllocatedSizeOfRawListing = len + 1;
-                char* n = (char*)realloc(*RawListing, AllocatedSizeOfRawListing);
-                if (n == NULL)
-                {
-                    TRACE_E(LOW_MEMORY);
-                    AllocatedSizeOfRawListing = 0;
-                    if (*RawListing != NULL)
-                        free(*RawListing);
-                }
-                *RawListing = n;
-            }
-            if (*RawListing != NULL)
-                GetWindowText(edit, *RawListing, len + 1);
-        }
-        else
-        {
-            if (*RawListing != NULL)
-            {
-                free(*RawListing);
-                *RawListing = NULL;
-            }
-        }
+        int bytes = 0;
+        char* text = SalGetWindowTextCpAlloc(edit, &bytes);
+        if (text == NULL)
+            TRACE_E(LOW_MEMORY);
+        if (*RawListing != NULL)
+            free(*RawListing);
+        *RawListing = text;
+        AllocatedSizeOfRawListing = text != NULL ? bytes + 1 : 0;
 
         // release the image list from the list view, we want to free the image list ourselves
         ListView_SetImageList(HListView, NULL, LVSIL_SMALL);
@@ -1191,30 +1184,17 @@ CSrvTypeTestParserDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             *RawListIncomplete = IsDlgButtonChecked(HWindow, IDC_PARSER_LISTINCOMPL) == BST_CHECKED;
             HWND edit = GetDlgItem(HWindow, IDE_PARSER_RAWLIST);
-            int len = GetWindowTextLength(edit);
-            if (len >= 0)
-            {
-                if (AllocatedSizeOfRawListing < len + 1)
-                {
-                    AllocatedSizeOfRawListing = len + 50;
-                    char* n = (char*)realloc(*RawListing, AllocatedSizeOfRawListing); // make a bit of headroom
-                    if (n == NULL)
-                    {
-                        TRACE_E(LOW_MEMORY);
-                        AllocatedSizeOfRawListing = 0;
-                        if (*RawListing != NULL)
-                            free(*RawListing);
-                    }
-                    *RawListing = n;
-                }
-                if (*RawListing != NULL)
-                {
-                    // read new listing text from the edit box
-                    GetWindowText(edit, *RawListing, len + 1);
-                    // start parsing, results go directly into the list view
-                    ParseListingToListView();
-                }
-            }
+            // feature 465: the whole listing read wide into the heap (see Transfer)
+            int bytes = 0;
+            char* text = SalGetWindowTextCpAlloc(edit, &bytes);
+            if (text == NULL)
+                TRACE_E(LOW_MEMORY);
+            if (*RawListing != NULL)
+                free(*RawListing);
+            *RawListing = text;
+            AllocatedSizeOfRawListing = text != NULL ? bytes + 1 : 0;
+            if (*RawListing != NULL)
+                ParseListingToListView(); // start parsing, results go directly into the list view
             return TRUE; // do not continue further
         }
 
@@ -1325,25 +1305,19 @@ void CCopyMoveDlg::Transfer(CTransferInfo& ti)
                 // feature 010: read wide and store UTF-8
                 // feature 104: a target path whose UTF-8 form does not fit is REFUSED (message,
                 // the field focused) - the former code-page re-read converted it with best fit,
-                // so the files could go to a look-alike existing folder; the A read stays only
-                // for lack of memory
-                WCHAR* pathW = (WCHAR*)malloc(PathBufSize * sizeof(WCHAR));
-                if (pathW != NULL)
+                // so the files could go to a look-alike existing folder. Feature 465: the whole
+                // text is measured (a wide read of PathBufSize units could cut a longer text that
+                // then fitted), and without memory the field is refused too - the A read it fell
+                // back to left 'Path' unterminated under the UTF-8 code page
+                BOOL fits;
+                SplGetWindowTextU8(hWnd, Path, PathBufSize, &fits);
+                if (!fits)
                 {
-                    pathW[0] = 0;
-                    SendMessageW(hWnd, WM_GETTEXT, PathBufSize, (LPARAM)pathW);
-                    BOOL fits = SplWToU8(pathW, Path, PathBufSize) > 0;
-                    free(pathW);
-                    if (!fits)
-                    {
-                        Path[0] = 0;
-                        ti.ErrorOn(IDC_TGTPATH);
-                        SplShowNameTooLong(HWindow, NULL);
-                        return;
-                    }
+                    Path[0] = 0;
+                    ti.ErrorOn(IDC_TGTPATH);
+                    SplShowNameTooLong(HWindow, NULL);
+                    return;
                 }
-                else
-                    SendMessage(hWnd, WM_GETTEXT, PathBufSize, (LPARAM)Path);
                 SalamanderGeneral->AddValueToStdHistoryValues(History, HistoryCount, Path, FALSE);
             }
         }
@@ -1501,7 +1475,7 @@ void CChangeAttrsDlg::Validate(CTransferInfo& ti)
         return;
     }
     char text[5];
-    if (GetDlgItemText(HWindow, IDE_NUMATTRVALUE, text, 5) != 3)
+    if (!FTPGetNumAttrText(HWindow, IDE_NUMATTRVALUE, text))
     {
         SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CHATTRNUMVAL3DIGITS), LoadStr(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
@@ -1633,7 +1607,7 @@ CChangeAttrsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (HIWORD(wParam) == EN_CHANGE)
                 {
                     char text[5];
-                    if (GetDlgItemText(HWindow, IDE_NUMATTRVALUE, text, 5) == 3)
+                    if (FTPGetNumAttrText(HWindow, IDE_NUMATTRVALUE, text))
                     {
                         DWORD attr = 0;
                         DWORD attrDiff = 0;

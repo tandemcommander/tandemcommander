@@ -1300,7 +1300,7 @@ CEditRulesControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         {
                             spaceBefore = TRUE;
                             char buf2[PARSER_MAX_SIZE];
-                            GetWindowText(HWindow, buf2, PARSER_MAX_SIZE);
+                            SalGetWindowTextCp(HWindow, buf2, PARSER_MAX_SIZE); // feature 465: terminated
                             DWORD pos = min(start, end);
                             if (pos <= strlen(buf2))
                             {
@@ -1622,14 +1622,22 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
 
         case IDB_TESTPARSER:
         {
-            char rules[PARSER_MAX_SIZE];
-            GetDlgItemText(HWindow, IDE_PARSINGRULES, rules, PARSER_MAX_SIZE);
+            // feature 465: the whole rules as UTF-8, as the dialog's Transfer reads them (EditLine) -
+            // the A read into PARSER_MAX_SIZE bytes was code-page text, left unterminated under the
+            // UTF-8 code page when the rules did not fit
+            char* rules = SplGetWindowTextU8Alloc(GetDlgItem(HWindow, IDE_PARSINGRULES));
+            if (rules == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
+                return TRUE;
+            }
 
             // compile the parsing rules -> obtain the listing parser
             int errorPos = -1;
             int errorResID = -1;
             BOOL lowMem = FALSE;
             CFTPParser* parser = CompileParsingRules(rules, &ColumnsData, &errorPos, &errorResID, &lowMem);
+            free(rules);
             if (parser != NULL) // we have the parser, we can open the dialog
             {
                 CSrvTypeTestParserDlg(HWindow, parser, &ColumnsData, &RawListing, &RawListIncomplete).Execute();

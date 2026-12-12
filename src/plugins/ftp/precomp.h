@@ -34,6 +34,7 @@
 #include "spl_zlib.h"
 
 #include "splunicode.h" // interface 104: UTF-8 <-> UTF-16 helpers for W file APIs
+#include "../../common/salwintext.h" // feature 465: window text read whole or terminated at a whole letter
 #include "splfiledlg.h" // feature 104: Unicode file and folder pickers
 #include "splloadstru8.h" // feature 134: resource texts as UTF-8 (LoadStrU8), texts of either encoding as UTF-8
 

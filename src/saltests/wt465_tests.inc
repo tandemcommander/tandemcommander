@@ -135,6 +135,39 @@ static void TestWindowText465()
         CHECK(whole == (need < 6));
         CHECK(SalWindowTextFitsCp(edit, need + 1) && !SalWindowTextFitsCp(edit, need));
         CHECK(SalWindowTextCpLen(edit) == need);
+        // the heap form: whole, terminated, its length told
+        {
+            int bytes = -1;
+            char* all = SalGetWindowTextCpAlloc(edit, &bytes);
+            CHECK(all != NULL && bytes == need && (int)strlen(all) == need);
+            char cmp[32];
+            CHECK(WideCharToMultiByte(CP_ACP, 0, L"řřřřř", -1, cmp, 32, NULL, NULL) > 0 &&
+                  all != NULL && strcmp(all, cmp) == 0);
+            free(all);
+            SetWindowTextW(edit, L"");
+            all = SalGetWindowTextCpAlloc(edit, &bytes);
+            CHECK(all != NULL && bytes == 0 && all[0] == 0);
+            free(all);
+            all = SalGetWindowTextCpAlloc(edit); // the length is optional
+            CHECK(all != NULL && all[0] == 0);
+            free(all);
+        }
+        // the plug-ins' UTF-8 reads (splunicode.h): whole, or whole letters and terminated
+        {
+            SetWindowTextW(edit, kCjk3_465); // 3 CJK letters: 9 bytes of UTF-8
+            char* u8 = SplGetWindowTextU8Alloc(edit);
+            CHECK(u8 != NULL && strcmp(u8, "\xE4\xB8\x80\xE4\xB8\x81\xE4\xB8\x82") == 0);
+            free(u8);
+            char b10[10], b8[8];
+            BOOL whole = -1;
+            CHECK(SplGetWindowTextU8(edit, b10, 10, &whole) == 9 && whole == TRUE && strcmp(b10, "\xE4\xB8\x80\xE4\xB8\x81\xE4\xB8\x82") == 0);
+            memset(b8, 0xCC, sizeof(b8));
+            CHECK(SplGetWindowTextU8(edit, b8, 8, &whole) == 6 && whole == FALSE && strcmp(b8, "\xE4\xB8\x80\xE4\xB8\x81") == 0);
+            SetWindowTextW(edit, kEmoji465); // "a" + an emoji (4 bytes): the pair is never split
+            CHECK(SplGetWindowTextU8(edit, b8, 5, &whole) == 1 && whole == FALSE && strcmp(b8, "a") == 0);
+            CHECK(SplGetWindowTextU8(edit, b8, 0, &whole) == 0 && whole == FALSE);
+            SetWindowTextW(edit, L"řřřřř");
+        }
         // the dialog-item form: no such item = empty and whole
         char d[4] = {'x', 0, 0, 0};
         whole = FALSE;

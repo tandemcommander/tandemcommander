@@ -268,6 +268,8 @@
 #define IDS_HOSTNAMEMISSING  10042
 // error text: Port is not a number or is not in range 1 to 65535 in the path specified
 #define IDS_INVALIDPORT      10043
+// feature 465: error text: a typed text (not a path) is longer than the plugin can keep
+#define IDS_TEXTTOOLONG      10044
 
 // configuration dialog title
 #define IDS_CONFIGTITLE      10050
