@@ -1,0 +1,22 @@
+find469_probe (feature 469) before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-12 17:46; ACP 1250; registry key existed True
+Denied folder: 495 bytes / 195 units; seeded long path 496 bytes / 196 units; huge path 648 bytes / 248 units
+
+log        RUN    FAIL        Ignore asked: [#32770 'Question'] Do you want to add directory "C:\Users\pavel\AppData\Local\Temp\tc469\find\\u4E01\u4E02\u4E03\u4E04\u4E05\u4E06\u4E07\u4E08\u4E09\u4E0A\u4E0B\u4E0C\u4E0D..." to the Ignore Director...; the ignore list holds 4 items (3 expected); after OK asked: nothing
+log        END    FAIL        exit ended by the probe; alive True; WM_NULL False; stray 2 ([#32770 'Tandem Commander'] [Button id=2] OK | [Static id=65535] D:\Projects\tandemcommander\src\common\handles.cpp 889: Called from: D:\Projects\tandemcommander\src\edtlbwnd.cpp 165: Error in function DeleteObject. || [#32770 'Find'] [Static id=1150] &Named: | [Button id=1] F&ind Now | [Static id=1151] &Look in: | [Button id=2502] &Add | [Button id=2503] Search &subdirectories | [Button id=2508] Sea&rch file content | [Static id=2520] &Containing: | [Button id=2516] HE&X-mode | [Button id=2515] Case sensi&tive | [Button id=2514] &Whole words | [Button id=2513] Re&gular expression | [Button id=2506] A&dvanced... | [Static id=2512] Fo&und Items: (%d)); new reports 0
+log        SAVED  FAIL        registry after the exit: 2 items; the denied folder's path (496 bytes) stored whole: False; stored: 26 bytes ... Information | 39 bytes ...ternet Files
+load       RUN    FAIL        asked at the start: [ ''] || [#32770 'Error Loading Configuration'] (234) Jsou k dispozici dal\u0161\u00ED data.  |; the ignore list holds 3 items (2 expected)
+load       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+load       SAVED  FAIL        registry after the exit: 2 items; item 1: 0 bytes ''; expected the seeded path whole (496 bytes): False
+edit-keep  RUN    FAIL        asked at the start: [ ''] || [#32770 'Error Loading Configuration'] (234) Jsou k dispozici dal\u0161\u00ED data.  |; the ignore list holds 3 items (2 expected); the edit showed 0 units / 0 bytes, whole letters True, a prefix of the path True; unchanged, Enter; asked: nothing; edit still open False
+edit-keep  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+edit-keep  SAVED  FAIL        registry after the exit: 2 items; item 1: 0 bytes ''; expected the seeded path whole (496 bytes): False
+edit-new   RUN    FAIL        asked at the start: [ ''] || [#32770 'Error Loading Configuration'] (234) Jsou k dispozici dal\u0161\u00ED data.  |; the ignore list holds 3 items (2 expected); the edit showed 0 units / 0 bytes, whole letters True, a prefix of the path True; replaced by 'probe469', Enter; asked: nothing; edit still open False
+edit-new   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+edit-new   SAVED  PASS        registry after the exit: 2 items; item 1: 8 bytes 'probe469'; expected 'probe469' (8 bytes): True
+search     RUN    FAIL        ignore items: 648 bytes (not a folder) + 'ign469'; asked at the start: [ ''] || [#32770 'Error Loading Configuration'] (234) Jsou k dispozici dal\u0161\u00ED data.  |; the search asked: nothing; found 0 (1 expected: sub\a469.txt; 0 = every subfolder ignored, 2 = the ignore list switched off)
+search     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902 / after D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902
+
+Rows: PASS 5, FAIL 9, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
