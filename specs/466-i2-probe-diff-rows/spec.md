@@ -127,7 +127,8 @@ tabs were set aside, the restored key holds them again, and the saved repository
 - **FR-004**: Probe I2 MUST derive its click positions from the diff body's measured row height
   (calibrated on the open window), record the measured and the reported height, and use the
   measured one.
-- **FR-005**: Before posting a stage / unstage / discard command, each row MUST check that the
+- **FR-005**: Before posting a stage / unstage / discard command, each row that clicks in the diff
+  window (HUNK-<file>, LINE-PLUS, LINE-MINUS, UNSTAGE-HUNK, DISCARD-HUNK) MUST check that the
   selection holds the intended number of lines; otherwise the row fails with a probe message and
   posts nothing.
 - **FR-006**: The product MUST NOT change (no source change in `src/`).
@@ -164,6 +165,13 @@ tabs were set aside, the restored key holds them again, and the saved repository
   map so I2 passes again"; the measurement found no product defect).
 - Q: Clear saved tabs in I1, I3, I4 too (not only I2)? → A: Yes, a severity-5 finding on the way,
   fixed here (autonomous run: rule - stop-rules rule 11).
+- Q: Does the selection check of FR-005 apply to every row that clicks in the diff window, or only
+  to LINE-PLUS / LINE-MINUS / DISCARD-HUNK? → A: Every clicking row - HUNK-<file>, LINE-PLUS,
+  LINE-MINUS, UNSTAGE-HUNK, DISCARD-HUNK (autonomous run: recommended - the same fault would
+  otherwise mislead in the other rows).
+- Q: Does probe 451 need the saved-tabs fix too? → A: No; measured: probe451.ps1 writes `OpenTabs`
+  with its own fixture repository before it starts the program, so the person's saved tabs never
+  open there (autonomous run: item - scope limited to I1-I4).
 
 ### Maintainer decisions
 
