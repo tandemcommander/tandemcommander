@@ -1,7 +1,7 @@
 ---
 title: Core dialog fields and list edits cut a long name at a whole letter instead of refusing it
 type: bug
-status: new
+status: open
 severity: 6
 area: long-paths
 source: leftover:465
@@ -43,3 +43,4 @@ A text that does not fit the buffer behind a core field is refused with a messag
 
 - 2026-12-12 — created (source leftover:465)
 - 2026-12-12 — related item under-the-utf-8-code-page-a-window-text-reads-into-small done in feature 465
+- 2026-12-12 — moved to Next position 2

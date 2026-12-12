@@ -1,7 +1,7 @@
 ---
 title: A Master Password with letters outside the system code page is stored as question marks
 type: bug
-status: new
+status: open
 severity: 6
 area: privacy-security
 source: leftover:465
@@ -42,3 +42,4 @@ Every letter of the Master Password counts: a new password is taken whole (for e
 
 - 2026-12-12 — created (source leftover:465)
 - 2026-12-12 — related item under-the-utf-8-code-page-a-window-text-reads-into-small done in feature 465
+- 2026-12-12 — moved to Next position 1
