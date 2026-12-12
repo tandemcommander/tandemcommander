@@ -24,7 +24,13 @@
 or remove the Master Password.</dd>
 
 <dt><i>Enter new password</i></dt>
-<dd>Enter new Master Password to set or change it. Leave this field clear to remove Master Password.</dd>
+<dd>Enter new Master Password to set or change it. Leave this field clear to remove Master Password.
+<p>The Master Password is kept in the system code page. A new password is refused when it contains
+a letter the system code page cannot hold exactly (for example a Cyrillic, Greek or Asian letter on a
+Western or Central European system): such a letter would be stored as a question mark or as a similar
+letter, and the password would be weaker than it looks. A new password is also refused when it takes
+more than 127 bytes in the system code page. A Master Password set by an earlier version keeps
+working when you type it the same way as before.</p></dd>
 
 <dt><i>Re-enter password</i></dt>
 <dd>Enter the new Master Password again to this field to confirm.</dd>

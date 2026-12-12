@@ -723,7 +723,8 @@
       "IDS_TREE_VIEW": "Fa",
       "IDS_TREE_SETROOT": "Beállítás &fa gyökérként\tCtrl+PgDn",
       "IDS_TREE_UNREADABLE": "A mappa tartalma nem olvasható be: %s",
-      "IDS_MASTERPASSWORD_TOOLONG": "A mester jelszó túl hosszú. Kérjük, adjon meg egy rövidebb jelszót.\\n\\nA jelszó a rendszer kódlapján legfeljebb 127 bájt lehet; egy ékezetes vagy más írásrendszerből származó betű két-négy bájtot foglalhat el."
+      "IDS_MASTERPASSWORD_TOOLONG": "A mester jelszó túl hosszú. Kérjük, adjon meg egy rövidebb jelszót.\\n\\nA jelszó a rendszer kódlapján legfeljebb 127 bájt lehet; egy ékezetes vagy más írásrendszerből származó betű két-négy bájtot foglalhat el.",
+      "IDS_MASTERPASSWORD_NOTKEPT": "A mester jelszó olyan betűt tartalmaz, amely nem tárolható a rendszer kódlapján (például egy másik írásrendszer betűje). Ez kérdőjelként vagy hasonló betűként lenne tárolva, és a jelszó gyengébb lenne, mint amilyennek látszik.\\n\\nKérjük, válasszon olyan jelszót, amely más betűket, számokat vagy szimbólumokat tartalmaz."
     },
     "romanian": {
       "IDS_MENU_TAB_MOVETOOTHER": "&Mutare în celălalt panou",
@@ -771,7 +772,8 @@
       "IDS_TREE_SETROOT": "Stabilește ca rădăcină a arb&orelui\tCtrl+PgDn",
       "IDS_TREE_SHOWEXCLUDED": "Afișea&ză elementele excluse în arbore",
       "IDS_TREE_UNREADABLE": "Conținutul acestui folder nu poate fi citit: %s",
-      "IDS_MASTERPASSWORD_TOOLONG": "Parola Master este prea lungă. Vă rugăm să introduceți o parolă mai scurtă.\\n\\nParola poate avea cel mult 127 de octeți în pagina de coduri a sistemului; o literă cu accent sau dintr-un alt alfabet poate ocupa între doi și patru dintre aceștia."
+      "IDS_MASTERPASSWORD_TOOLONG": "Parola Master este prea lungă. Vă rugăm să introduceți o parolă mai scurtă.\\n\\nParola poate avea cel mult 127 de octeți în pagina de coduri a sistemului; o literă cu accent sau dintr-un alt alfabet poate ocupa între doi și patru dintre aceștia.",
+      "IDS_MASTERPASSWORD_NOTKEPT": "Parola Master conține o literă care nu poate fi stocată în pagina de coduri a sistemului (de exemplu, o literă dintr-un alt alfabet). Aceasta ar fi stocată sub forma unui semn de întrebare sau a unei litere similare, iar parola ar fi mai slabă decât pare.\\n\\nVă rugăm să alegeți o parolă care să conțină alte litere, cifre sau simboluri."
     },
     "spanish": {
       "IDS_MENU_TAB_MOVETOOTHER": "&Mover al otro panel",
@@ -959,6 +961,9 @@
     "_feature_465": [
       "IDS_MASTERPASSWORD_TOOLONG: the Master Password keeps the term of the language's existing texts (IDS_MASTERPASSWORD_SET / IDS_WRONG_MASTERPASSWORD): hu 'mester jelszó' (DeepL gave 'fő jelszó'), ro 'Parola Master' (DeepL gave 'Parola principală').",
       "IDS_TEXTTOOLONG: nl 'Korte deze alstublieft in' is not Dutch; the same sentence as the plug-ins' IDS_TEXTTOOLONG."
+    ],
+    "_feature_467": [
+      "IDS_MASTERPASSWORD_NOTKEPT: the Master Password keeps the term of the language's existing texts (as 465 pinned IDS_MASTERPASSWORD_TOOLONG): hu 'mester jelszó' (DeepL gave 'fő jelszó'), ro 'Parola Master' (DeepL gave 'Parola principală'); the rest of the sentence is DeepL's."
     ]
   },
   "zip": {

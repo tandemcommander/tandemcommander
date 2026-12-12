@@ -1,0 +1,26 @@
+mp467_probe (new Master Password letters) negative_control_old_dialog
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-12 14:47; registry key existed True; probe ACP 1250
+
+mp-ascii   SET    INFO        typed 14 units / 14 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
+mp-ascii   RUN    PASS        removal with 'Probe!Pass1234': accepted True, wrong-password message False (expected accepted); asked: [#32770 'Password Change Succeeded'] You have deleted your Master Password. Your stored passwords (for example FTP) will not be protected. | | then: nothing
+mp-ascii   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+mp-case    RUN    PASS        new 'Probe!Pass1234', retyped as 'probe!pass1234': OK enabled False
+mp-case    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+mp-cz      SET    INFO        typed 17 units / 24 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [Shell_InputSwitchTopLevelWindow 'Input Flyout'] [NativeHWNDHost id=0] Input Flyout || [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
+mp-cz      RUN    PASS        removal with 'P\u0159\u00EDli\u0161-\u017Elu\u0165ou\u010Dk\u00FD1': accepted True, wrong-password message False (expected accepted); asked: [#32770 'Password Change Succeeded'] You have deleted your Master Password. Your stored passwords (for example FTP) will not be protected. | | then: nothing
+mp-cz      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+mp-cyr     SET    INFO        typed 7 units / 13 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
+mp-cyr     RUN    FAIL        refused with 'cannot be kept' and nothing set: False (set True)
+mp-cyr     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+mp-bestfit SET    INFO        typed 8 units / 9 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'FTP Error'] Some FTP passwords cannot be decrypted. They were probably encrypted using another Master Password. Try to change the Master Password to de... || [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
+mp-bestfit RUN    FAIL        refused with 'cannot be kept' and nothing set: False (set True)
+mp-bestfit END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+mp-retype-cyr RUN    FAIL        new '\u041F\u0430\u0440\u043E\u043B\u044C1', retyped as '\u041F\u0430\u0440\u0435\u043B\u044C1': OK enabled True
+mp-retype-cyr END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+mp-old-cyr SET    INFO        typed 7 units / 7 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
+mp-old-cyr RUN    PASS        removal with '\u041F\u0430\u0440\u043E\u043B\u044C1': accepted True, wrong-password message False (expected accepted); asked: [#32770 'Password Change Succeeded'] You have deleted your Master Password. Your stored passwords (for example FTP) will not be protected. | | then: nothing
+mp-old-cyr END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902 / after D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902
+
+Rows: PASS 11, FAIL 3, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

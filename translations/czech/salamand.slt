@@ -3508,6 +3508,7 @@ SLGINCOMPLETE,""
 13909,1,"Text je příliš dlouhý. Zkraťte jej, prosím."
 13910,1,"Použít &výchozí písmo"
 13911,1,"Použít vl&astní písmo..."
+13912,1,"Hlavní heslo obsahuje písmeno, které nelze uložit v kódové stránce systému (například písmeno z jiného písma). Bylo by uloženo jako otazník nebo podobné písmeno a heslo by bylo slabší, než se zdá.\n\nZvolte prosím heslo obsahující jiná písmena, číslice nebo symboly."
 13915,1,"PID=%d, spuštěno v %s, %s%s"
 13916,1,", aktuální proces"
 

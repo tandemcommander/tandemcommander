@@ -3508,6 +3508,7 @@ SLGINCOMPLETE,""
 13909,1,"Der Text ist zu lang. Bitte kürzen Sie ihn."
 13910,1,"Stan&dardschriftart verwenden"
 13911,1,"&Benutzerdef. Schrift verwenden..."
+13912,1,"Das Master-Passwort enthält einen Buchstaben, der nicht in der System-Codeseite enthalten ist (z. B. einen Buchstaben aus einer anderen Schrift). Er würde als Fragezeichen oder als ähnlicher Buchstabe gespeichert werden, wodurch das Passwort weniger sicher wäre, als es den Anschein hat.\n\nBitte wählen Sie ein Passwort mit anderen Buchstaben, Ziffern oder Sonderzeichen."
 13915,1,"PID=%d, gestartet am %s, %s%s"
 13916,1,", laufender Prozess"
 
