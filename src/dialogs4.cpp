@@ -4669,6 +4669,11 @@ void CCfgPageCmdShell::Transfer(CTransferInfo& ti)
 
 void CCfgPageCmdShell::Validate(CTransferInfo& ti)
 {
+    // feature 468: Transfer stores both fields whatever the preset - a program or arguments whose
+    // UTF-8 form does not fit the configuration are refused, never stored (and run) cut
+    if (!DlgItemTextFitsU8(HWindow, IDE_CMDSHELL_CUSTPROG, &ti, SAL_MAX_PATH_UTF8) ||
+        !DlgItemTextFitsU8(HWindow, IDE_CMDSHELL_CUSTARGS, &ti, SAL_SHELL_ARGS_MAX, IDS_TEXTTOOLONG))
+        return;
     int sel = GetSelectedPreset();
     if (sel < sspCustom)
     {

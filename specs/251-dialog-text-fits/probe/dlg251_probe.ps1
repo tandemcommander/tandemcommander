@@ -226,7 +226,8 @@ function Cfg-Row([string]$Case, [scriptblock]$Prep, [int]$Mode, [long]$Param, [i
         Row $Case 'RUN' (V $ok) ("typed {0} units / {1} bytes (field was {2} units); dialog stayed: {3}; asked: {4}; field after OK: {5}{6}" -f $Text.Length, (U8 $Text), $was.Length, $o.Stayed, $o.Shown, $after, $(if ($o.TimedOut) { '; TIMED OUT' } else { '' }))
     }
 }
-# selects item 0 of the page's list box (user menu 351, viewers / editors 584)
+# selects item 0 of the page's list box (user menu 351, viewers / editors 584); feature 468: the
+# page indices follow the pages added by 312 (Tabs) and 454 (Tree View) - Viewers 21, Editors 23
 function Select-First([IntPtr]$Dlg, [int]$ListId) {
     $lb = @([Drv098f]::Kids($Dlg) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $ListId -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1
     if (-not $lb) { throw "list $ListId not found" }
@@ -258,14 +259,14 @@ $Cases['mfl-ctl'] = {
 }
 $Cases['um-cmd'] = { Cfg-Row 'um-cmd' { Seed-UserMenu } 2 0 352 ('C:\' + (Cjk 90) + '.exe') { param($g) Select-First $g 351 } }
 $Cases['um-args'] = { Cfg-Row 'um-args' { Seed-UserMenu } 2 0 359 (Cjk 11000) { param($g) Select-First $g 351 } }
-$Cases['vw-cmd'] = { Cfg-Row 'vw-cmd' { Reg-Set 'Configuration' 'Last Focused Page' 19 DWord } 0 0 352 ('C:\' + (Cjk 90) + '.exe') { param($g) Select-First $g 584 } }
-$Cases['ed-cmd'] = { Cfg-Row 'ed-cmd' { Reg-Set 'Configuration' 'Last Focused Page' 21 DWord } 0 0 352 ('C:\' + (Cjk 90) + '.exe') { param($g) Select-First $g 584 } }
+$Cases['vw-cmd'] = { Cfg-Row 'vw-cmd' { Reg-Set 'Configuration' 'Last Focused Page' 21 DWord } 0 0 352 ('C:\' + (Cjk 90) + '.exe') { param($g) Select-First $g 584 } }
+$Cases['ed-cmd'] = { Cfg-Row 'ed-cmd' { Reg-Set 'Configuration' 'Last Focused Page' 23 DWord } 0 0 352 ('C:\' + (Cjk 90) + '.exe') { param($g) Select-First $g 584 } }
 $Cases['hp-path'] = { Cfg-Row 'hp-path' $null 1 -1 373 ('C:\' + (Cjk 400)) $null }
 $Cases['hp-name'] = { Cfg-Row 'hp-name' { Reg-Set 'Hot Paths\1' 'Name' 'C:\' String; Reg-Set 'Hot Paths\1' 'Path' 'C:\' String; Reg-Set 'Hot Paths\1' 'Visible' 1 DWord } 1 -1 376 (Cjk 100) $null }
 $Cases['drv-goto'] = { Cfg-Row 'drv-goto' $null 6 0 488 ('C:\' + (Cjk 90)) $null }
 # controls: CJK text that fits the buffer exactly (259 bytes + NUL) is still accepted and stored whole
 $Cases['um-ctl'] = { Cfg-Row 'um-ctl' { Seed-UserMenu } 2 0 352 ('C:\' + (Cjk 84) + '.exe') { param($g) Select-First $g 351 } -Fits }
-$Cases['vw-ctl'] = { Cfg-Row 'vw-ctl' { Reg-Set 'Configuration' 'Last Focused Page' 19 DWord } 0 0 352 ('C:\' + (Cjk 84) + '.exe') { param($g) Select-First $g 584 } -Fits }
+$Cases['vw-ctl'] = { Cfg-Row 'vw-ctl' { Reg-Set 'Configuration' 'Last Focused Page' 21 DWord } 0 0 352 ('C:\' + (Cjk 84) + '.exe') { param($g) Select-First $g 584 } -Fits }
 $Cases['hp-ctl'] = { Cfg-Row 'hp-ctl' $null 1 -1 373 ('C:\' + (Cjk 345) + 'a') $null -Fits }
 $Cases['drv-ctl'] = { Cfg-Row 'drv-ctl' $null 6 0 488 ('C:\' + (Cjk 85) + 'a') $null -Fits }
 # the refused slot is not the selected one (Down in the list after typing): Validate selects it and

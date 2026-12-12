@@ -15,8 +15,8 @@ Two generic core readers stop shortening text that does not fit its UTF-8 buffer
    check gets one in `Validate` (`DlgItemTextFitsU8`, which gains a message parameter - path
    `IDS_TOOLONGPATH` by default, `IDS_TEXTTOOLONG` for other texts): Network password dialog (user,
    password), Pack (target), Copy/Move More (name mask, always stored), Command Shell page (program,
-   arguments), Main Window page (title bar prefix), the Shell Extensions page (submenu name; the page
-   is not in the Configuration at HEAD, fixed for consistency).
+   arguments), Main Window page (title bar prefix). (The Shell Extensions page's `src/dialogse.cpp` is one
+   block comment - not built, not changed.)
 3. `CEditListBox` (in-place edit of every core edit list box): `OnSaveEdit` measures the edit's text
    whole against the owner's `MAX_PATH` buffer; a text that does not fit is not handed to the owner;
    the edit stays open; a posted message shows the message (path text for list boxes flagged
@@ -76,7 +76,6 @@ src/dialogs.h, dialogs3.cpp         DlgItemTextFitsU8 message parameter; Pack / 
                                     Enter Password Validate
 src/dialogs4.cpp                    Command Shell page Validate
 src/dialogs5.cpp                    Main Window page Validate
-src/dialogse.cpp                    Shell Extensions page Validate
 src/edtlbwnd.h, edtlbwnd.cpp        in-place edit refusal; ELB_PATHITEMS
 src/finddlg2.cpp, src/packac.cpp    ELB_PATHITEMS on the path lists
 ```

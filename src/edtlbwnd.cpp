@@ -53,8 +53,10 @@ CEditLBEdit::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
         case VK_RETURN:
         {
-            PostMessage(EditLB->HWindow, WM_COMMAND, MAKELPARAM(0, EN_KILLFOCUS), 0);
             EditLB->OnSaveEdit();
+            if (EditLB->EditRefused) // feature 468: too long - the edit stays open, the message follows
+                return 0;
+            PostMessage(EditLB->HWindow, WM_COMMAND, MAKELPARAM(0, EN_KILLFOCUS), 0);
             EditLB->OnEndEdit();
             return 0;
         }
@@ -78,8 +80,10 @@ CEditLBEdit::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case VK_TAB:
         {
-            PostMessage(EditLB->HWindow, WM_KEYDOWN, wParam, lParam);
             EditLB->OnSaveEdit();
+            if (EditLB->EditRefused) // feature 468: too long - the edit stays open, the message follows
+                return 0;
+            PostMessage(EditLB->HWindow, WM_KEYDOWN, wParam, lParam);
             EditLB->OnEndEdit();
             return 0;
         }
@@ -89,7 +93,7 @@ CEditLBEdit::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_KILLFOCUS:
     {
-        EditLB->OnSaveEdit();
+        EditLB->OnSaveEdit((HWND)wParam); // feature 468: refused -> the list box keeps the edit open (EN_KILLFOCUS)
         break;
     }
     }
@@ -118,6 +122,9 @@ CEditListBox::CEditListBox(HWND hDlg, int ctrlID, DWORD flags, CObjectOrigin ori
 
     ButtonPressed = FALSE;
     ButtonDrag = FALSE;
+    EditRefused = FALSE;
+    RefusalPosted = FALSE;
+    ShowingRefusal = FALSE;
 
     WaitForDrag = FALSE;
     Dragging = FALSE;
@@ -443,6 +450,7 @@ void CEditListBox::OnBeginEdit(int start, int end)
     SaveDisabled = FALSE;
     if (EditLine != NULL)
         return;
+    EditRefused = FALSE;
     int index;
     if (!GetCurSel(index))
         return;
@@ -521,13 +529,17 @@ void CEditListBox::OnEndEdit()
         DestroyWindow(EditLine->HWindow);
         EditLine = NULL;
     }
+    EditRefused = FALSE;
     OnSelChanged();
 }
 
-BOOL CEditListBox::OnSaveEdit()
+BOOL CEditListBox::OnSaveEdit(HWND focusTo)
 {
     CALL_STACK_MESSAGE1("CEditListBox::OnSaveEdit()");
     int index;
+    if (ShowingRefusal) // feature 468: the refusal message took the focus - not a save (EditRefused stays)
+        return FALSE;
+    EditRefused = FALSE;
     if (SaveDisabled || !GetCurSel(index))
         return FALSE;
     BOOL oldSD = SaveDisabled;
@@ -539,12 +551,30 @@ BOOL CEditListBox::OnSaveEdit()
         // and the edit was then dropped
         if (GetWindowTextLengthW(EditLine->HWindow) > 0)
         {
+            // feature 468: the owner's buffer holds MAX_PATH bytes of UTF-8 (BufferLen MAX_PATH - 1) and
+            // the edit's limit counts UTF-16 units - a text that does not fit is refused, never handed
+            // over cut (SalGetWindowTextU8 cuts at a whole letter: 100 CJK letters were stored as 86)
+            if (!SalWindowTextFitsU8(EditLine->HWindow, MAX_PATH))
+            {
+                HWND root = GetAncestor(HWindow, GA_ROOT);
+                if (focusTo != NULL && GetDlgCtrlID(focusTo) == IDCANCEL && root != NULL && IsChild(root, focusTo))
+                {
+                    // the dialog is being cancelled: the edit is given up (nothing stored, nothing asked)
+                    SaveDisabled = oldSD;
+                    return FALSE;
+                }
+                EditRefused = TRUE;
+                if (!RefusalPosted && PostMessage(HWindow, WM_USER_EDTLB_TOOLONG, 0, 0))
+                    RefusalPosted = TRUE;
+                SaveDisabled = oldSD;
+                return FALSE;
+            }
             DispInfo.ToDo = edtlbSetData;
             DispInfo.ItemID = (INT_PTR)SendMessage(HWindow, LB_GETITEMDATA, index, 0);
             DispInfo.Index = index;
             DispInfo.Buffer = Buffer;
             DispInfo.BufferLen = MAX_PATH - 1;
-            SalGetWindowTextU8(EditLine->HWindow, DispInfo.Buffer, MAX_PATH); // hand UTF-8 back to the owner (feature 010)
+            SalGetWindowTextU8(EditLine->HWindow, DispInfo.Buffer, MAX_PATH); // hand UTF-8 back to the owner (feature 010); whole (468)
             BOOL ret = !NotifyParent(&DispInfo, EDTLBN_GETDISPINFO);
             SaveDisabled = oldSD;
             return ret;
@@ -552,6 +582,29 @@ BOOL CEditListBox::OnSaveEdit()
     }
     SaveDisabled = oldSD;
     return FALSE;
+}
+
+// feature 468: the open edit holds a text that does not fit the owner's buffer (OnSaveEdit refused it):
+// the message, then the edit again with its whole text selected. Posted, not shown inside the focus
+// change that refused it.
+void CEditListBox::OnEditTooLong()
+{
+    CALL_STACK_MESSAGE1("CEditListBox::OnEditTooLong()");
+    RefusalPosted = FALSE;
+    if (EditLine == NULL || !EditRefused || ShowingRefusal)
+        return;
+    // a button pressed as the focus left the edit (OK of the dialog, ...) must not complete its click
+    // under the message
+    ReleaseCapture();
+    ShowingRefusal = TRUE;
+    SalMessageBox(HDlg, LoadStr((Flags & ELB_PATHITEMS) ? IDS_TOOLONGPATH : IDS_TEXTTOOLONG),
+                  LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+    ShowingRefusal = FALSE;
+    if (EditLine != NULL && IsWindowVisible(EditLine->HWindow)) // a hidden page's edit waits for the user
+    {
+        SetFocus(EditLine->HWindow);
+        SendMessage(EditLine->HWindow, EM_SETSEL, 0, -1);
+    }
 }
 
 void CEditListBox::PaintButton()
@@ -820,11 +873,13 @@ CEditListBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_COMMAND:
     {
-        if (HIWORD(wParam) == EN_KILLFOCUS)
+        if (HIWORD(wParam) == EN_KILLFOCUS && !EditRefused && !ShowingRefusal) // feature 468: a refused edit stays open
             OnEndEdit();
 
         if (LOWORD(wParam) == (WORD)(UINT_PTR)GetMenu(Header->HWindow))
         {
+            if (EditLine != NULL && EditRefused) // feature 468: the message about the open edit comes first
+                return 0;
             if (GetFocus() != HWindow)
                 SetFocus(HWindow);
             switch (HIWORD(wParam))
@@ -969,6 +1024,8 @@ CEditListBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (EditLine != NULL)
                 {
                     OnSaveEdit();
+                    if (EditRefused) // feature 468: too long - the edit stays open, the click is not taken
+                        return 0;
                     OnEndEdit();
                 }
                 SendMessage(GetParent(HWindow), WM_NEXTDLGCTL, (WPARAM)HWindow, TRUE);
@@ -1116,6 +1173,12 @@ CEditListBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         WaitForDrag = FALSE;
         DragAnchorIndex = -1;
         break;
+    }
+
+    case WM_USER_EDTLB_TOOLONG:
+    {
+        OnEditTooLong();
+        return 0;
     }
 
     case WM_MOUSEWHEEL:

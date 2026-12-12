@@ -4476,7 +4476,8 @@ FIND_NEW_SLG_FILE:
         goto EXIT_2;
     }
 
-    SetWinLibStrings(LoadStr(IDS_INVALIDNUMBER), MAINWINDOW_NAME); // j.r. - posunout na spravne misto
+    SetWinLibStrings(LoadStr(IDS_INVALIDNUMBER), MAINWINDOW_NAME, // j.r. - posunout na spravne misto
+                     LoadStr(IDS_TEXTTOOLONG));                   // feature 468: EditLine refuses, never cuts
 
     // inicializace pakovacu; drive provadeno v konstruktorech; ted presunuto sem,
     // kdy uz je rozhodnuto o jazykovem DLL

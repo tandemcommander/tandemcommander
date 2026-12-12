@@ -1,0 +1,33 @@
+ft468_probe (too long texts refused) after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-12 16:07; registry key existed True; probe ACP 1250
+
+elb-cjk100-enter RUN    PASS        typed 100 units / 300 bytes, enter; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True, holds the typed text True
+elb-cjk100-enter END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk100-enter SAVED  PASS        the item's name in the registry after the exit: 'probe465' (8 units); expected the seeded name: True
+elb-cjk100-tab RUN    PASS        typed 100 units / 300 bytes, tab; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True, holds the typed text True
+elb-cjk100-tab END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk100-tab SAVED  PASS        the item's name in the registry after the exit: 'probe465' (8 units); expected the seeded name: True
+elb-cjk100-killfocus RUN    PASS        typed 100 units / 300 bytes, killfocus; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True, holds the typed text True
+elb-cjk100-killfocus END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk100-killfocus SAVED  PASS        the item's name in the registry after the exit: 'probe465' (8 units); expected the seeded name: True
+elb-cjk100-retry RUN    PASS        typed 100 units / 300 bytes, enter; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True, holds the typed text True
+elb-cjk100-retry RETRY  PASS        shortened to 86 units / 258 bytes, Enter; asked: nothing; edit open False
+elb-cjk100-retry END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk100-retry SAVED  PASS        the item's name in the registry after the exit: '...\u4E4B\u4E4C\u4E4D\u4E4E\u4E4F\u4E50\u4E51\u4E52\u4E53\u4E54\u4E55\u4E56' (86 units); expected the shortened name: True
+elb-cjk100-cancel RUN    PASS        typed 100 units / 300 bytes, cancel; asked: nothing; edit open False, holds the typed text False
+elb-cjk100-cancel END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk100-cancel SAVED  PASS        the item's name in the registry after the exit: 'probe465' (8 units); expected the seeded name: True
+elb-cjk86-enter RUN    PASS        typed 86 units / 258 bytes, enter; asked: nothing; edit open False, holds the typed text False
+elb-cjk86-enter END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk86-enter SAVED  PASS        the item's name in the registry after the exit: '...\u4E4B\u4E4C\u4E4D\u4E4E\u4E4F\u4E50\u4E51\u4E52\u4E53\u4E54\u4E55\u4E56' (86 units); expected the typed name: True
+elb-ascii-enter RUN    PASS        typed 14 units / 14 bytes, enter; asked: nothing; edit open False, holds the typed text False
+elb-ascii-enter END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-ascii-enter SAVED  PASS        the item's name in the registry after the exit: '...obe item 468' (14 units); expected the typed name: True
+prefix-cjk34 RUN    PASS        typed 34 units / 102 bytes (field was 5 units); stayed True; asked: [#32770 'Error'] The text is too long. Please shorten it. |; (refused) the field: 34 units / 102 bytes, same as typed: True
+prefix-cjk34 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+prefix-cjk33 RUN    PASS        typed 33 units / 99 bytes (field was 5 units); stayed False; asked: nothing; (accepted) reopened: 33 units / 99 bytes, same as typed: True, tail '...\u4E1A\u4E1B\u4E1C\u4E1D\u4E1E\u4E1F\u4E20\u4E21'
+prefix-cjk33 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902 / after D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902
+
+Rows: PASS 26, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

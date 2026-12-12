@@ -1061,7 +1061,7 @@ CFindIgnoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
-        EditLB = new CEditListBox(HWindow, IDC_FFI_NAMES, ELB_ITEMINDEXES | ELB_ENABLECOMMANDS | ELB_SHOWICON | ELB_SPACEASICONCLICK); // we need the enabler and icons
+        EditLB = new CEditListBox(HWindow, IDC_FFI_NAMES, ELB_ITEMINDEXES | ELB_ENABLECOMMANDS | ELB_SHOWICON | ELB_SPACEASICONCLICK | ELB_PATHITEMS); // we need the enabler and icons; paths (feature 468)
         if (EditLB == NULL)
             TRACE_E(LOW_MEMORY);
         EditLB->MakeHeader(IDC_FFI_NAMESLABEL);

@@ -20,6 +20,11 @@
 #define ELB_ENABLECOMMANDS 0x00000004   // the control will send EDTLBN_ENABLECOMMANDS
 #define ELB_SHOWICON 0x00000008         // each item has an icon
 #define ELB_SPACEASICONCLICK 0x00000010 // the Space key generates EDTLBN_ICONCLICKED
+#define ELB_PATHITEMS 0x00000020        // feature 468: the items are paths - a name too long is refused with the path message
+
+// feature 468: posted to the list box when the open in-place edit holds a text that does not fit the
+// owner's buffer (EDTLB_DISPINFO::Buffer, MAX_PATH bytes) - shows the message, the edit stays open
+#define WM_USER_EDTLB_TOOLONG (WM_APP + 429) // [0, 0]
 
 enum CEdtLBEnum
 {
@@ -77,6 +82,12 @@ protected:
     char Buffer[MAX_PATH];
     int ItemsCount;
     BOOL SaveDisabled;
+    // feature 468: the open edit's text does not fit the owner's buffer - nothing was handed to the
+    // owner and the edit stays open (Enter, Tab, a click in the list, the focus leaving it); Esc
+    // discards it as before
+    BOOL EditRefused;
+    BOOL RefusalPosted;  // a WM_USER_EDTLB_TOOLONG is on its way
+    BOOL ShowingRefusal; // the refusal message is shown: the edit's loss of focus saves nothing
     DWORD Flags;
     int DragAnchorIndex;
     HFONT HNormalFont;
@@ -147,7 +158,12 @@ public:
     // start editing the current item
     void OnBeginEdit(int start = 0, int end = -1);
     void OnEndEdit();
-    BOOL OnSaveEdit(); // returns TRUE if the user allows it
+    // returns TRUE if the user allows it; feature 468: a text whose UTF-8 form does not fit the
+    // owner's buffer is not handed over - EditRefused is set and the caller keeps the edit open;
+    // 'focusTo' (the window taking the focus, NULL = not a focus change) = the dialog's Cancel
+    // button: the edit is given up instead (nothing stored, nothing asked)
+    BOOL OnSaveEdit(HWND focusTo = NULL);
+    void OnEditTooLong(); // WM_USER_EDTLB_TOOLONG
 
     // draws the button after the edit line
     void PaintButton();
