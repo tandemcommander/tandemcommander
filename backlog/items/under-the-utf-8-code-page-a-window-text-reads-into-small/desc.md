@@ -1,16 +1,16 @@
 ---
 title: Under the UTF-8 code page, A window-text reads into small buffers are left unterminated
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: long-paths
 source: measure:464
 who: agent
 created: 2026-12-11
 updated: 2026-12-12
-verified: -
+verified: 2026-12-12 cedc5217
 effort: -
-feature: -
+feature: 465
 related: []
 depends-on: []
 reason: -
@@ -37,3 +37,5 @@ Under every ANSI code page a window text read into a fixed buffer is either whol
 - 2026-12-11 — created (source measure:464)
 - 2026-12-11 — related item polozky-v-kontextove-nabidce-jsou-orezane done in feature 464
 - 2026-12-12 — moved to Next position 1
+- 2026-12-12 — verified at cedc5217: reproduced at cedc5217: UTF-8 manifest copy, master password of 100 Czech letters - access violation in CChangeMasterPassword OK; ACP 1250 fine
+- 2026-12-12 — run started, feature 465
