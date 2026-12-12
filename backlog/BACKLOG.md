@@ -17,7 +17,6 @@ Last triaged: 2026-12-12
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Git Client probe 449 I2: staging one line and discarding hunk 2 in the diff window fail since 455/458 (probe or product?)](items/git-client-probe-449-i2-staging-one-line-and-discarding-hunk/desc.md) | bug | 6 | git-client | 466 |
 
 ## Next
 
