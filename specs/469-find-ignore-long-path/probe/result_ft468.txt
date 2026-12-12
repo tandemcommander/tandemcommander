@@ -1,0 +1,56 @@
+ft468_probe (too long texts refused) 469-regression
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-12 18:21; registry key existed True; probe ACP 1250
+
+elb-cjk100-enter RUN    PASS        typed 100 units / 300 bytes, enter; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True, holds the typed text True
+elb-cjk100-enter END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk100-enter SAVED  PASS        the item's name in the registry after the exit: 'probe465' (8 units); expected the seeded name: True
+elb-cjk100-tab RUN    PASS        typed 100 units / 300 bytes, tab; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True, holds the typed text True
+elb-cjk100-tab END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk100-tab SAVED  PASS        the item's name in the registry after the exit: 'probe465' (8 units); expected the seeded name: True
+elb-cjk100-killfocus RUN    PASS        typed 100 units / 300 bytes, killfocus; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True, holds the typed text True
+elb-cjk100-killfocus END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk100-killfocus SAVED  PASS        the item's name in the registry after the exit: 'probe465' (8 units); expected the seeded name: True
+elb-cjk100-away RUN    PASS        typed 100 units / 300 bytes, away; asked: nothing; edit open True, holds the typed text True
+elb-cjk100-away END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk100-away SAVED  PASS        the item's name in the registry after the exit: 'probe465' (8 units); expected the seeded name: True
+elb-cjk100-retry RUN    PASS        typed 100 units / 300 bytes, enter; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True, holds the typed text True
+elb-cjk100-retry RETRY  PASS        shortened to 86 units / 258 bytes, Enter; asked: nothing; edit open False
+elb-cjk100-retry END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk100-retry SAVED  PASS        the item's name in the registry after the exit: '...\u4E4B\u4E4C\u4E4D\u4E4E\u4E4F\u4E50\u4E51\u4E52\u4E53\u4E54\u4E55\u4E56' (86 units); expected the shortened name: True
+elb-cjk100-cancel RUN    PASS        typed 100 units / 300 bytes, cancel; asked: nothing; edit open False, holds the typed text False
+elb-cjk100-cancel END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk100-cancel SAVED  PASS        the item's name in the registry after the exit: 'probe465' (8 units); expected the seeded name: True
+elb-cjk86-enter RUN    PASS        typed 86 units / 258 bytes, enter; asked: nothing; edit open False, holds the typed text False
+elb-cjk86-enter END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-cjk86-enter SAVED  PASS        the item's name in the registry after the exit: '...\u4E4B\u4E4C\u4E4D\u4E4E\u4E4F\u4E50\u4E51\u4E52\u4E53\u4E54\u4E55\u4E56' (86 units); expected the typed name: True
+elb-ascii-enter RUN    PASS        typed 14 units / 14 bytes, enter; asked: nothing; edit open False, holds the typed text False
+elb-ascii-enter END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+elb-ascii-enter SAVED  PASS        the item's name in the registry after the exit: '...obe item 468' (14 units); expected the typed name: True
+prefix-cjk34 RUN    PASS        typed 34 units / 102 bytes (field was 5 units); stayed True; asked: [#32770 'Error'] The text is too long. Please shorten it. |; (refused) the field: 34 units / 102 bytes, same as typed: True
+prefix-cjk34 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+prefix-cjk33 RUN    PASS        typed 33 units / 99 bytes (field was 5 units); stayed False; asked: nothing; (accepted) reopened: 33 units / 99 bytes, same as typed: True, tail '...\u4E1A\u4E1B\u4E1C\u4E1D\u4E1E\u4E1F\u4E20\u4E21'
+prefix-cjk33 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+wrong-direct REFUSED PASS        asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True
+wrong-direct KEY    PASS        Down to the list box: selection 0 (0 = unchanged); edit still open True
+wrong-direct END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+wrong-direct SAVED  PASS        item 1 'renamed468', item 2 'second468', item 3 '' (PASS = 'renamed468' / 'second468' / none)
+wrong-pageswitch REFUSED PASS        asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True
+wrong-pageswitch BACK   INFO        another page and back; asked: nothing / nothing; edit open True
+wrong-pageswitch KEY    PASS        Down to the list box: selection 0 (0 = unchanged); edit still open True
+wrong-pageswitch END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+wrong-pageswitch SAVED  PASS        item 1 'renamed468', item 2 'second468', item 3 '' (PASS = 'renamed468' / 'second468' / none)
+wrong-submenu REFUSED PASS        asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True
+wrong-submenu SUBMENU INFO        Submenu clicked; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True; rows in the list 4
+wrong-submenu KEY    PASS        Down to the list box: selection 0 (0 = unchanged); edit still open True
+wrong-submenu END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+wrong-submenu SAVED  PASS        item 1 'renamed468', item 2 '(Submenu End)', item 3 'second468' (PASS = 'renamed468' / the closing item / 'second468')
+cmd-args-cjk11000 RUN    PASS        typed 11000 units / 33000 bytes (field was 0 units); stayed True; asked: [Shell_InputSwitchTopLevelWindow 'Input Flyout'] [NativeHWNDHost id=0] Input Flyout || [#32770 'Error'] The text is too long. Please shorten it. |; (refused) the field: 11000 units / 33000 bytes, same as typed: True
+cmd-args-cjk11000 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cmd-args-cjk10000 RUN    PASS        typed 10000 units / 30000 bytes (field was 0 units); stayed False; asked: nothing; (accepted) reopened: 10000 units / 30000 bytes, same as typed: True, tail '...\u7509\u750A\u750B\u750C\u750D\u750E\u750F\u7510'
+cmd-args-cjk10000 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+cmd-prog-cjk33000 RUN    PASS        typed 33007 units / 99007 bytes (field was 27 units); stayed True; asked: [#32770 'Error'] The path specified is too long. |; (refused) the field: 33007 units / 99007 bytes, same as typed: True
+cmd-prog-cjk33000 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902 / after D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902
+
+Rows: PASS 47, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

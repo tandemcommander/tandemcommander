@@ -17,7 +17,9 @@ then ignores every subfolder), and `CFindIgnore::Prepare` drops the whole list f
 2. `CFindIgnoreDialog` (finddlg2.cpp) displays through it and keeps the whole path on an unchanged
    edit; `CFindOptionsDialog`'s inline 468 code uses the same helper (no behaviour change);
 3. `CFindIgnore::Load` (find.cpp) reads the value at its own size (`GetSize` + heap buffer);
-4. `CFindIgnore::Prepare` uses a heap buffer of the path's length, no 2*MAX_PATH refusal.
+4. `CFindIgnore::Prepare` uses a heap buffer of the path's length, no 2*MAX_PATH refusal;
+5. (review 1) `EDTLB_DISPINFO::Cut`: the owner reports a cut display and `CEditListBox::OnBeginEdit`
+   refuses the in-place edit of such an item with an existing message (`src/edtlbwnd.*`).
 
 Maintainer decisions followed: none (the item has none).
 
