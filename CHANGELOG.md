@@ -10,7 +10,19 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
-## [Unreleased]
+## [0.6.0] — 2026-12-12
+
+**Build 199.** Feature release. A new Master Password with letters the system
+code page cannot keep (Cyrillic, Greek or Asian on a Western system) is refused
+instead of being stored as question marks anyone could type; an existing one
+keeps working, and the program warns once that it is weaker than it looks. A
+long folder path in Find's ignore list no longer crashes the program or is
+lost at the next start, and long names typed into lists and dialog fields are
+refused instead of being stored cut. With Windows' UTF-8 setting on, menus
+show whole labels with the right letters (reported on GitHub) and long dialog
+texts are read whole. In the Git Client, repository tabs come back in your
+order with the last active one, New Tab stays last, and a dragged tab moves
+with the mouse.
 
 - **A long folder path in Find's ignore list crashed the program or was lost at the next start** (feature 469).
   - **Before:** choosing *Ignore* in the Find log for a deeply nested folder (or one with a long Asian name - more than 259 bytes) corrupted the program's memory when the ignore list was opened: an error box at the exit and a hang, and the folder was not saved. Such a path already in the settings caused "Error Loading Configuration" at the start, was replaced by an empty entry - which made every later search skip all subfolders - and was saved empty.
