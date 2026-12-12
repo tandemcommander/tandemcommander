@@ -3,6 +3,7 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "salwintext.h"
 
 // Attributes
 const char* FILTERCRITERIA_ATTRIBUTESMASK_REG = "Attributes Mask";
@@ -849,8 +850,11 @@ BOOL QuadWordEditLineTransfer(CTransferInfo* ti, int ctrlID, CQuadWord& value)
 
         case ttDataFromWindow:
         {
-            SendMessage(HWindow, WM_GETTEXT, 22, (LPARAM)buff);
-            value.Value = StrToUInt64(buff, (int)strlen(buff));
+            // feature 465: the whole text, terminated - 21 units take at most 63 bytes (an A read of
+            // 22 bytes was left unterminated under the UTF-8 code page and strlen read on)
+            char text[3 * 21 + 1];
+            SalGetWindowTextCp(HWindow, text, _countof(text));
+            value.Value = StrToUInt64(text, (int)strlen(text));
             break;
         }
         }
@@ -912,8 +916,7 @@ void CFilterCriteriaDialog::FillUnits(int editID, int comboID, int* units, BOOL 
     // extract the control value from the edit line
     char buff[100];
     char buff2[100];
-    SendMessage(hEdit, WM_GETTEXT, 22, (LPARAM)buff);
-    buff[21] = 0;
+    SalGetWindowTextCp(hEdit, buff, _countof(buff)); // feature 465: whole (21 units, at most 63 bytes)
     CQuadWord editValue;
     editValue.Value = StrToUInt64(buff, (int)strlen(buff));
 

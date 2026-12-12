@@ -2491,6 +2491,8 @@
 #define IDS_BROWSEDIRECTORY_TEXT        13907
 // feature 465: a new Master Password longer than its 127 bytes in the code page
 #define IDS_MASTERPASSWORD_TOOLONG      13908
+// feature 465: a typed text (not a path) longer than the program can keep
+#define IDS_TEXTTOOLONG                 13909
 
 // Configuration/Appearance/Font: items in submenu
 // Configuration/Internal Viewer/Font: items in submenu

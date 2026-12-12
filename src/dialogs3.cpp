@@ -18,6 +18,7 @@
 #include "menu.h"
 #include "salurlpwd.h" // feature 085: no password from a typed address in history
 #include "salsubst.h"  // feature 301
+#include "salwintext.h"
 
 //
 // ****************************************************************************
@@ -764,7 +765,10 @@ void CCopyMoveMoreDialog::TransferCriteriaControls(CTransferInfo& ti)
         {
             int sel = (int)SendDlgItemMessage(HWindow, IDC_CM_SPEEDLIMITUNITS, CB_GETCURSEL, 0, 0);
             char speedLimitText[20];
-            GetDlgItemText(HWindow, IDE_CM_SPEEDLIMIT, speedLimitText, 20);
+            BOOL speedLimitWhole; // feature 465: whole and terminated, else not a valid limit
+            SalGetDlgItemTextCp(HWindow, IDE_CM_SPEEDLIMIT, speedLimitText, 20, &speedLimitWhole);
+            if (!speedLimitWhole)
+                speedLimitText[0] = 0;
             if (GetSpeedLimit(sel, speedLimitText, &Criteria->SpeedLimit))
                 Configuration.LastUsedSpeedLimit = Criteria->SpeedLimit;
             else
@@ -839,7 +843,10 @@ void CCopyMoveMoreDialog::Validate(CTransferInfo& ti)
     {
         int sel = (int)SendDlgItemMessage(HWindow, IDC_CM_SPEEDLIMITUNITS, CB_GETCURSEL, 0, 0);
         char speedLimitText[20];
-        GetDlgItemText(HWindow, IDE_CM_SPEEDLIMIT, speedLimitText, 20);
+        BOOL speedLimitWhole; // feature 465: whole and terminated, else not a valid limit
+        SalGetDlgItemTextCp(HWindow, IDE_CM_SPEEDLIMIT, speedLimitText, 20, &speedLimitWhole);
+        if (!speedLimitWhole)
+            speedLimitText[0] = 0;
         if (!GetSpeedLimit(sel, speedLimitText, NULL))
         {
             SalMessageBox(HWindow, LoadStr(IDS_SPEEDLIMITSIZE), LoadStr(IDS_ERRORTITLE),
@@ -1454,8 +1461,9 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
             WCHAR titleW[100];
             titleW[0] = 0;
             ::GetWindowTextW(HWindow, titleW, _countof(titleW));
-            if (SalWToU8(titleW, -1, buff + strlen(buff), (int)(sizeof(buff) - strlen(buff))) == 0)
-                GetWindowText(HWindow, buff + strlen(buff), 100); // fallback: keep the legacy A call
+            // feature 465: a caption - ends at a whole letter when the room left is short; the former
+            // A fallback read 100 bytes into less room and left them unterminated (UTF-8 code page)
+            SalWToU8Truncate(titleW, buff + strlen(buff), (int)(sizeof(buff) - strlen(buff)));
 
             WCHAR* buffW = SalU8ToWAlloc(buff);
             if (buffW != NULL)
@@ -2155,14 +2163,13 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 char name2[MAX_PATH];
 
                 int curSel = (int)SendDlgItemMessage(HWindow, IDE_PATH, CB_GETCURSEL, 0, 0);
-                if (curSel == CB_ERR) // we must retrieve the text here because CB_RESETCONTENT would wipe it
-                {
-                    WCHAR name2W[MAX_PATH]; // the path is UTF-8 (feature 004): read as wide text
-                    name2W[0] = 0;
-                    GetWindowTextW(GetDlgItem(HWindow, IDE_PATH), name2W, _countof(name2W));
-                    if (SalWToU8(name2W, -1, name2, MAX_PATH) == 0) // UTF-8 does not fit: keep the legacy A call
-                        GetWindowText(GetDlgItem(HWindow, IDE_PATH), name2, MAX_PATH);
-                }
+                // we must retrieve the text here because CB_RESETCONTENT would wipe it; feature 465:
+                // the whole typed text (wide, heap) - the former A fallback for a path whose UTF-8
+                // form did not fit MAX_PATH left 'name2' unterminated under the UTF-8 code page
+                WCHAR* typedW = NULL;
+                int typedUnits = 0;
+                if (curSel == CB_ERR)
+                    typedW = SalWindowTextWAlloc465(GetDlgItem(HWindow, IDE_PATH), &typedUnits);
 
                 // WARNING: code must stay consistent with CPackDialog::Transfer
                 // swap extensions in the combobox
@@ -2191,19 +2198,24 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     SendDlgItemMessage(HWindow, IDE_PATH, CB_SETCURSEL, (WPARAM)curSel, 0);
                 else
                 {
-                    // if the editline was modified, change the extension there as well
-                    if (ChangeExtension(name2, PackerConfig->GetPackerExt(i)))
+                    // if the editline was modified, change the extension there as well; a path too
+                    // long for 'name2' (or one whose extension cannot change) is put back as typed
+                    BOOL changed = FALSE;
+                    if (typedW != NULL && SalWToU8(typedW, -1, name2, MAX_PATH) != 0 &&
+                        ChangeExtension(name2, PackerConfig->GetPackerExt(i)))
                     {
                         WCHAR* name2W = SalU8ToWAlloc(name2); // the path is UTF-8 (feature 004)
                         if (name2W != NULL)
                         {
                             SetWindowTextW(GetDlgItem(HWindow, IDE_PATH), name2W);
                             free(name2W);
+                            changed = TRUE;
                         }
-                        else // not valid UTF-8 (transitional): keep the legacy path
-                            SetWindowText(GetDlgItem(HWindow, IDE_PATH), name2);
                     }
+                    if (!changed && typedW != NULL)
+                        SetWindowTextW(GetDlgItem(HWindow, IDE_PATH), typedW);
                 }
+                SalWindowTextWFree465(typedW, typedUnits);
 
                 BOOL supMove = TRUE;
                 if (PackerConfig->GetPackerType(i) == CUSTOMPACKER_EXTERNAL)
