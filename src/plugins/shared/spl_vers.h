@@ -35,7 +35,7 @@
 // Since feature 343 the numbers follow Semantic Versioning MAJOR.MINOR.PATCH (the rule:
 // backlog/RELEASE.md, "Version numbering"); the configuration root does not depend on them.
 #define VERSINFO_SALAMANDER_MAJOR 0
-#define VERSINFO_SALAMANDER_MINORA 5
+#define VERSINFO_SALAMANDER_MINORA 6
 #define VERSINFO_SALAMANDER_MINORB 0
 
 #define VERSINFO_SALAMANDER_VERSION VERSINFO_xstr(VERSINFO_SALAMANDER_MAJOR) "." VERSINFO_xstr(VERSINFO_SALAMANDER_MINORA) "." VERSINFO_xstr(VERSINFO_SALAMANDER_MINORB) VERSINFO_BETAVERSION_TXT
@@ -268,10 +268,20 @@
 //       remembers its search term (GitHub), plugin interface 110 - feature
 //       432; Rename in Place on the bottom bar (GitHub) - feature 431;
 //       Markdown Viewer refresh (GitHub) - feature 430; see CHANGELOG.md)
+// 199 - Tandem Commander 0.6.0 (Find's ignore list keeps a long folder path
+//       whole - feature 469; long names in list edits and dialog fields
+//       refused, never stored cut - feature 468; a new Master Password only
+//       when every letter is kept - feature 467; a Git Client probe
+//       independent of the tester's settings - feature 466; dialog texts
+//       read whole or refused under every code page - feature 465; menus
+//       whole and right under the Windows UTF-8 setting (GitHub) - feature
+//       464; Git Client tabs: restored in order with the active one, New Tab
+//       last, drag and drop with live movement - features 462, 463; see
+//       CHANGELOG.md)
 
 // ! DULEZITE: nova cisla buildu je nutne zapsat do vetve "default", a pak
 //             teprve do vedlejsi vetve (kompletni seznam je jen v "default" vetvi)
-#define VERSINFO_BUILDNUMBER 198
+#define VERSINFO_BUILDNUMBER 199
 
 // VERSINFO_BETAVERSION_TXT:
 //

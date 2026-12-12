@@ -9,25 +9,23 @@ publishing and the winget submission are the maintainer's steps; an agent
 session only prepares the tree. Steps that need a person and are not
 repeated per release are items in `BACKLOG.md` (*Person steps*).
 
-## Current release: 0.5.0 (build 198) — prepared, not published
+## Current release: 0.6.0 (build 199) — prepared, not published
 
-- The state to release is `main` at the commit "Version 0.5.0: the tree
-  prepared for the release (2026-12-10)" (prepared by `/tandem-release`). It
-  carries features 430–461 (everything since `v0.4.0`; 344, 429, 435, 437,
-  438 and 439 are backlog-app tooling without a changelog entry). Its main
-  change is the Git Client plug-in (features 449, 451, 452, 455, 457–461,
-  plug-in interface 111) - with sign-in and a password store protected by
-  Windows since the preparation of 2026-12-07 - with the panel's Tree view
-  (feature 454) and the fixes of GitHub #24, #27, #35, #36, #37 and #38.
-  Fixes found in the maintainer's testing go under `## [Unreleased]`, and
-  `/tandem-release 0.5.0` runs again on the release day if that is not
-  2026-12-10 (it keeps build 198 and moves every date). A release day in
-  2027 is refused (`copyright-year`) until the copyright years of the year
-  change are set. Tag `v0.5.0` only on the commit of the run dated the
-  release day.
-- The previous release, 0.4.0 (build 197), is published: tag `v0.4.0`, the
+- The state to release is `main` at the commit "Version 0.6.0: the tree
+  prepared for the release (2026-12-12)" (prepared by `/tandem-release`). It
+  carries features 462–469 (everything since `v0.5.0`; 466 is a GUI probe
+  fix without a changelog entry): a Master Password kept letter for letter
+  (467), long names and paths kept whole or refused - Find's ignore list
+  (469), list edits and dialog fields (468), dialog texts under every code
+  page (465) - menus whole under the Windows UTF-8 setting (464, GitHub #40),
+  and the Git Client's tabs restored in order and dragged live (462, 463).
+  A release on another day runs `/tandem-release 0.6.0` again first (it
+  keeps build 199 and moves every date); a day in 2027 is refused
+  (`copyright-year`) until the copyright years of the year change are set.
+  Tag `v0.6.0` only on the commit of the run dated the release day.
+- The previous release, 0.5.0 (build 198), is published: tag `v0.5.0`, the
   GitHub release with its installer and portable ZIP,
-  `microsoft/winget-pkgs#490422` merged.
+  `microsoft/winget-pkgs#502963` merged.
 - Branches that must not be tagged: `release-0.1.10` (on `origin`) —
   feature 132 without 135, whose *Update Thumbnail* damages the maker notes
   of real camera files; `release-0.1.10-final` (on `origin`) — features
