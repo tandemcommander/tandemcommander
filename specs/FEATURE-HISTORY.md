@@ -30,7 +30,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
-| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392 |
+| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
@@ -8377,3 +8377,27 @@ a few early ones are out of sequence).
   6 FAIL (exactly mp-cyr, mp-bestfit, mp-retype-cyr, mp-change-cyr x2, mp-enter-old-cyr); saltests 657848
   checks, 0 failed; two refute-first reviews (review 1: one SHOULD fixed, notes fixed; review 2: only
   severity 1-2 notes -> Inbox).
+- 468-refuse-long-field-text: **a long name typed into a list's in-place edit or a dialog field was stored cut**
+  - the in-place edit of the edit lists (User Menu, Highlighting, Viewers / Editors masks, Find options and
+  ignore list, archiver auto-configuration folders, packer pages) limits UTF-16 units while its owners keep
+  `MAX_PATH` bytes of UTF-8: 100 CJK letters were stored as 86, nothing asked (093 contract D4 cut at a whole
+  letter); `CTransferInfo::EditLine` and some `Validate`-less fields (title bar prefix, Command Shell program
+  and arguments, network user / password, Pack name, Copy/Move mask) cut the same way. Now the edit is
+  measured whole (`SalWindowTextFitsU8`) and a text that does not fit is refused ("The text is too long.
+  Please shorten it." / "The path specified is too long." for `ELB_PATHITEMS` lists), the edit stays open
+  with the text; the fields are measured in `Validate` (`DlgItemTextFitsU8(..., msgID)`), and `EditLine`
+  refuses as a last guard (`WLS_TEXT_TOO_LONG`, `SetWinLibStrings` third text).
+  - **Traps:** a refused edit stays open across the owner's commands - it is saved into the item it was
+  opened on (`EditIndex`), never the selection; the list takes no key while it is open; the owner changing
+  the list under it (`OnItemsChanging`) moves `EditIndex` or gives the edit up; the constructor must set the
+  edit state before `DeleteAllItems` (Release heap garbage, review 3); focus to the dialog's Cancel gives the
+  edit up, focus to another program asks nothing and takes no focus back; the refusal is posted (a message
+  box inside `WM_KILLFOCUS` breaks the focus change) and releases the capture of a clicked OK. Limits: real
+  mouse / keyboard / Alt+Tab not driven (release checklist); the give-up branch, Find options and the Validate
+  checks of network password / Pack / Copy-Move mask by reading; `dialogse.cpp` is not built. Inbox: Find
+  ignore list `strcpy` overflow (severity 7), archiver auto-configuration 259-byte display cut (2). From
+  backlog item `core-dialog-fields-and-list-edits-cut-a-long-name-at-a-whole`.
+  - **Evidence:** probe `ft468_probe.ps1` before 12 PASS / 7 FAIL -> after 47 / 0; negative control
+  (`main`'s program) 24 / 19; 465 `wt_probe` 34 / 0, 251 `dlg251_probe` 42 / 0 (its page indices fixed);
+  saltests 657848 checks, 0 failed; four refute-first reviews (MUST in 1 and 3 fixed, round 4 only
+  severity 1-2 -> Inbox).

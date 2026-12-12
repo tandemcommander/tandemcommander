@@ -246,6 +246,10 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Git Client diff window at 150 % display scaling (feature 466; the hidden desktop here has one 96 DPI monitor)
   - **One monitor at 150 %, then a second monitor at 100 %:** open a file's unstaged diff (File Status, double-click a file with two changes), click the "+" row of the second change and choose *Stage Lines* - exactly that line is staged (the staged diff shows only it); click the second hunk's header and *Discard Lines* - only that hunk goes back. Drag the diff window to the other monitor and repeat. The rows you click are the rows that get selected (no offset after the move).
   - **Probe on that machine:** `specs\449-git-client-plugin\probe\probe_i2.ps1` through `tools\run_on_hidden_desktop.ps1` - 0 FAIL, and every row says `row height measured <m> / reported <m>` with the same two numbers (461 saw a 34 px probe against 22 px rows).
+- [ ] Too long names refused in in-place list edits (feature 468; the probe sends window messages on the hidden desktop - no real mouse, keyboard or focus there)
+  - **A real click on OK under the refusal:** Options > Configuration > User Menu, F2 on an item, paste 100 Chinese letters (for example `一二三四五六七八九十` ten times), click OK with the mouse - "The text is too long. Please shorten it." appears, Configuration stays open (the click on OK does not complete), the edit holds the pasted text; delete 14 letters, Enter - the name is stored whole (86 letters).
+  - **Real focus moves:** with the refused edit open, Alt+Tab to another program and back - no message from the background window, the other program keeps the focus; click another page of the Configuration tree and back - the edit is still open with its text; press Down - the selection does not move; Enter after shortening - the text goes into the item the edit was opened on.
+  - **Paths:** the Find ignore list and the folder list of the archivers auto-configuration: a path of more than 259 bytes typed in place - "The path specified is too long.", the edit stays open.
 
 ## Log
 
@@ -309,3 +313,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-11 — feature 464: 1 check of the menus under the system-wide UTF-8 setting appended (real machine on / off / switched, menu paint, optional 932)
 - 2026-12-12 — feature 465: 1 check of long texts typed into dialogs under the system-wide UTF-8 setting appended (Master Password, info line, User Menu rename, FTP / ZIP / DBViewer fields, an old Master Password on a 932 system)
 - 2026-12-12 — feature 466: 1 check of the diff window at 150 % display scaling appended (stage one line, discard a hunk, two monitors; probe I2 row heights)
+- 2026-12-12 — added to Steps

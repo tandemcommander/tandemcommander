@@ -17,7 +17,6 @@ Last triaged: 2026-12-12
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Core dialog fields and list edits cut a long name at a whole letter instead of refusing it](items/core-dialog-fields-and-list-edits-cut-a-long-name-at-a-whole/desc.md) | bug | 6 | long-paths | 468 |
 
 ## Next
 
@@ -313,6 +312,7 @@ Last triaged: 2026-12-12
 | [FTP parsing rules: the error is selected at a byte position, shifted by non-ASCII letters](items/ftp-parsing-rules-the-error-is-selected-at-a-byte-position/desc.md) | bug | 2 | ftp | review:465 | 2026-12-12 |
 | [Git Client probes: a failed registry restore goes unnoticed and leaks options into the real key](items/git-client-probes-a-failed-registry-restore-goes-unnoticed/desc.md) | tech-debt | 4 | tooling | review:466 | 2026-12-12 |
 | [Probe 457 signin.ps1 row Q5 fails since 461: the kept pull result locks the repository](items/probe-457-signin-ps1-row-q5-fails-since-461-the-kept-pull/desc.md) | tech-debt | 2 | tooling | leftover:461 | 2026-12-12 |
+| [The archiver auto-configuration folder list shows a 259-byte path cut and stores it cut](items/the-archiver-auto-configuration-folder-list-shows-a-259-byte/desc.md) | bug | 2 | long-paths | review:468 | 2026-12-12 |
 | [The Enter Master Password help page does not mention the weak-password warning](items/the-enter-master-password-help-page-does-not-mention-the/desc.md) | improvement | 2 | help-docs | review:467 | 2026-12-12 |
 | [The Find ignore list copies a path longer than 259 bytes into a fixed buffer](items/the-find-ignore-list-copies-a-path-longer-than-259-bytes/desc.md) | bug | 7 | long-paths | review:468 | 2026-12-12 |
 
