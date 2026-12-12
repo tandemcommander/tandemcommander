@@ -877,6 +877,17 @@ CFindManageDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     else
                     {
                         item = (CFindOptionsItem*)dispInfo->ItemID;
+                        // feature 468 (review 1): a name longer than the edit's buffer was shown cut at a
+                        // whole letter (edtlbGetData above) - the edit handed back unchanged keeps the
+                        // whole name, never stores the cut one
+                        char shown[MAX_PATH];
+                        lstrcpyn(shown, item->ItemName, MAX_PATH);
+                        SalU8TrimIncompleteTail(shown);
+                        if (strlen(item->ItemName) > MAX_PATH - 1 && strcmp(shown, dispInfo->Buffer) == 0)
+                        {
+                            SetWindowLongPtr(HWindow, DWLP_MSGRESULT, TRUE); // as a save
+                            return TRUE;
+                        }
                         lstrcpyn(item->ItemName, dispInfo->Buffer, ITEMNAME_TEXT_LEN);
                     }
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, TRUE);

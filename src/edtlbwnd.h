@@ -88,6 +88,10 @@ protected:
     BOOL EditRefused;
     BOOL RefusalPosted;  // a WM_USER_EDTLB_TOOLONG is on its way
     BOOL ShowingRefusal; // the refusal message is shown: the edit's loss of focus saves nothing
+    // feature 468 (review 1): the index of the item the open edit belongs to - the edit is saved into
+    // it, never into the item selected at the time of the save; while a refused edit is open the list
+    // box takes no key and gives the focus to the edit
+    int EditIndex;
     DWORD Flags;
     int DragAnchorIndex;
     HFONT HNormalFont;
@@ -159,10 +163,11 @@ public:
     void OnBeginEdit(int start = 0, int end = -1);
     void OnEndEdit();
     // returns TRUE if the user allows it; feature 468: a text whose UTF-8 form does not fit the
-    // owner's buffer is not handed over - EditRefused is set and the caller keeps the edit open;
-    // 'focusTo' (the window taking the focus, NULL = not a focus change) = the dialog's Cancel
-    // button: the edit is given up instead (nothing stored, nothing asked)
-    BOOL OnSaveEdit(HWND focusTo = NULL);
+    // owner's buffer is not handed over - EditRefused is set and the caller keeps the edit open.
+    // 'focusChange' = called because the edit loses the focus to 'focusTo': the dialog's Cancel
+    // button -> the edit is given up (nothing stored, nothing asked); NULL (another program) -> kept
+    // open without a message (asked again when the user leaves the edit next time)
+    BOOL OnSaveEdit(BOOL focusChange = FALSE, HWND focusTo = NULL);
     void OnEditTooLong(); // WM_USER_EDTLB_TOOLONG
 
     // draws the button after the edit line

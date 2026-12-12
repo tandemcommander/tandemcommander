@@ -93,7 +93,7 @@ CEditLBEdit::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_KILLFOCUS:
     {
-        EditLB->OnSaveEdit((HWND)wParam); // feature 468: refused -> the list box keeps the edit open (EN_KILLFOCUS)
+        EditLB->OnSaveEdit(TRUE, (HWND)wParam); // feature 468: refused -> the list box keeps the edit open (EN_KILLFOCUS)
         break;
     }
     }
@@ -125,6 +125,7 @@ CEditListBox::CEditListBox(HWND hDlg, int ctrlID, DWORD flags, CObjectOrigin ori
     EditRefused = FALSE;
     RefusalPosted = FALSE;
     ShowingRefusal = FALSE;
+    EditIndex = -1;
 
     WaitForDrag = FALSE;
     Dragging = FALSE;
@@ -456,6 +457,7 @@ void CEditListBox::OnBeginEdit(int start, int end)
         return;
     if ((GetEnabler() & TLBHDRMASK_MODIFY) == 0)
         return;
+    EditIndex = index; // feature 468 (review 1): the edit is saved into this item
 
     RECT r;
     SendMessage(HWindow, LB_GETITEMRECT, index, (LPARAM)&r);
@@ -533,14 +535,16 @@ void CEditListBox::OnEndEdit()
     OnSelChanged();
 }
 
-BOOL CEditListBox::OnSaveEdit(HWND focusTo)
+BOOL CEditListBox::OnSaveEdit(BOOL focusChange, HWND focusTo)
 {
     CALL_STACK_MESSAGE1("CEditListBox::OnSaveEdit()");
-    int index;
     if (ShowingRefusal) // feature 468: the refusal message took the focus - not a save (EditRefused stays)
         return FALSE;
     EditRefused = FALSE;
-    if (SaveDisabled || !GetCurSel(index))
+    // feature 468 (review 1): the item the edit was opened on (EditIndex), not the selection now - a
+    // refused edit stays open and the selection must never decide which item its text renames
+    int index = EditIndex;
+    if (SaveDisabled || EditLine == NULL || index < 0 || index > ItemsCount)
         return FALSE;
     BOOL oldSD = SaveDisabled;
     SaveDisabled = TRUE;
@@ -557,14 +561,16 @@ BOOL CEditListBox::OnSaveEdit(HWND focusTo)
             if (!SalWindowTextFitsU8(EditLine->HWindow, MAX_PATH))
             {
                 HWND root = GetAncestor(HWindow, GA_ROOT);
-                if (focusTo != NULL && GetDlgCtrlID(focusTo) == IDCANCEL && root != NULL && IsChild(root, focusTo))
+                if (focusChange && focusTo != NULL && GetDlgCtrlID(focusTo) == IDCANCEL && root != NULL && IsChild(root, focusTo))
                 {
                     // the dialog is being cancelled: the edit is given up (nothing stored, nothing asked)
                     SaveDisabled = oldSD;
                     return FALSE;
                 }
                 EditRefused = TRUE;
-                if (!RefusalPosted && PostMessage(HWindow, WM_USER_EDTLB_TOOLONG, 0, 0))
+                // the focus went to another program (NULL): no message from a background window - the
+                // edit keeps the text and is checked again when the user leaves it next time
+                if (!(focusChange && focusTo == NULL) && !RefusalPosted && PostMessage(HWindow, WM_USER_EDTLB_TOOLONG, 0, 0))
                     RefusalPosted = TRUE;
                 SaveDisabled = oldSD;
                 return FALSE;
@@ -600,7 +606,8 @@ void CEditListBox::OnEditTooLong()
     SalMessageBox(HDlg, LoadStr((Flags & ELB_PATHITEMS) ? IDS_TOOLONGPATH : IDS_TEXTTOOLONG),
                   LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     ShowingRefusal = FALSE;
-    if (EditLine != NULL && IsWindowVisible(EditLine->HWindow)) // a hidden page's edit waits for the user
+    // a hidden page's edit waits for the user; the focus only within the active dialog (spec)
+    if (EditLine != NULL && IsWindowVisible(EditLine->HWindow) && GetActiveWindow() == GetAncestor(HWindow, GA_ROOT))
     {
         SetFocus(EditLine->HWindow);
         SendMessage(EditLine->HWindow, EM_SETSEL, 0, -1);
@@ -869,6 +876,22 @@ LRESULT
 CEditListBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CEditListBox::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (EditLine != NULL && EditRefused)
+    {
+        // feature 468 (review 1): a refused edit is open - the list box takes no key (a selection move,
+        // Delete or Insert would act on the items under the open edit) and gives the focus to the edit
+        switch (uMsg)
+        {
+        case WM_SETFOCUS:
+        case WM_KEYDOWN:
+        case WM_CHAR:
+        {
+            if (IsWindowVisible(EditLine->HWindow))
+                SetFocus(EditLine->HWindow);
+            return 0;
+        }
+        }
+    }
     switch (uMsg)
     {
     case WM_COMMAND:
