@@ -96,6 +96,9 @@ an unterminated format string can crash.
   in the middle of a letter.
 - Surrogate pairs (emoji, 4 bytes in UTF-8) and 3-byte letters (CJK, the euro sign).
 - Code pages with 1-byte letters (1250, 1252): behaviour as before for every text that fitted before.
+- A page that stores its fields on every keystroke (the packer / unpacker settings): a field that
+  is not whole is refused when the page is validated (OK, leaving the page), the field kept as typed
+  (feature 251's pattern); between keystrokes the stored copy is terminated and ends at a whole letter.
 - Not enough memory for the wide copy: the read gives an empty, terminated text (refused where
   the caller refuses), never a code-page read into the fixed buffer.
 - The Master Password entered (not set) longer than 127 bytes in the code page: compared as the
@@ -194,5 +197,5 @@ an unterminated format string can crash.
   buffer (labels) is made terminated and whole-when-fitting, without a refusal message.
 - Assumption (autonomous run): a new UI string (the Master Password refusal, and plug-in refusals
   where no existing message fits) is added with the two-stage `.slt` refresh of the run.
-- Assumption (autonomous run): Open Salamander's 0.1-era settings stored in the code page (packer
-  commands) keep their current encoding; only the read is made whole or refused.
+- Assumption (autonomous run): settings the program keeps in the code page (packer commands) keep
+  their current encoding; only the read is made whole or refused.
