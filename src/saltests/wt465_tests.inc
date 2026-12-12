@@ -43,6 +43,30 @@ static bool SameAsA465(HWND edit, const wchar_t* w)
     return ok;
 }
 
+// 'count' x 'ch' in the edit; the A read into 128 bytes (the former Master Password read) and
+// SalGetWindowTextCp into 128 bytes give the same text whenever the A read terminated its buffer
+static bool CompatA465(HWND edit, int count, WCHAR ch)
+{
+    WCHAR w[256];
+    for (int i = 0; i < count; i++)
+        w[i] = ch;
+    w[count] = 0;
+    SetWindowTextW(edit, w);
+    char a[160], c[160];
+    memset(a, 0xCC, sizeof(a));
+    memset(c, 0xCC, sizeof(c));
+    GetWindowTextA(edit, a, 128);
+    SalGetWindowTextCp(edit, c, 128, NULL);
+    const char* nul = (const char*)memchr(a, 0, 128);
+    bool ok = c[127] == 0 || memchr(c, 0, 128) != NULL; // always terminated within 128
+    if (nul != NULL)                                     // the A read terminated: the same bytes
+        ok = ok && strcmp(a, c) == 0;
+    if (!ok)
+        printf("  CompatA465(%d x U+%04X): A terminated %d, A %d bytes, Cp %d bytes\n", count, ch, nul != NULL,
+               nul != NULL ? (int)(nul - a) : -1, (int)strlen(c));
+    return ok;
+}
+
 // the texts as named constants: CHECK stringifies its expression into narrow text (C4566)
 static const wchar_t kCjk2_465[] = L"\u4E00\u4E01";
 static const wchar_t kCjk3_465[] = L"\u4E00\u4E01\u4E02";
@@ -115,6 +139,12 @@ static void TestWindowText465()
         char d[4] = {'x', 0, 0, 0};
         whole = FALSE;
         CHECK(SalGetDlgItemTextCp(edit, 12345, d, 4, &whole) == 0 && d[0] == 0 && whole == TRUE);
+        // the Master Password's compatibility (pwdmngr.cpp ReadMasterPasswordField): a text longer than
+        // 127 bytes gives the same bytes as the former A read with 128 whenever that read terminated
+        // its buffer (always under 1250; under 65001 when the whole letters left a byte for the NUL)
+        CHECK(CompatA465(edit, 200, 0x0159)); // 200 r-caron: 1250 -> 127 bytes; 65001 -> the A read was unterminated
+        CHECK(CompatA465(edit, 50, 0x4E00));  // 50 CJK: 1250 -> 50 '?'; 65001 -> 42 letters, 126 bytes
+        CHECK(CompatA465(edit, 130, 'a'));    // ASCII: 127 bytes in every code page
         DestroyWindow(edit);
     }
 }
