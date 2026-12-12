@@ -1,7 +1,7 @@
 ---
 title: Core dialog fields and list edits cut a long name at a whole letter instead of refusing it
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: long-paths
 source: leftover:465
@@ -10,7 +10,7 @@ created: 2026-12-12
 updated: 2026-12-12
 verified: 2026-12-12 992298da
 effort: M
-feature: -
+feature: 468
 related: []
 depends-on: []
 reason: -
@@ -45,3 +45,4 @@ A text that does not fit the buffer behind a core field is refused with a messag
 - 2026-12-12 — related item under-the-utf-8-code-page-a-window-text-reads-into-small done in feature 465
 - 2026-12-12 — moved to Next position 2
 - 2026-12-12 — verified at 992298da: reproduced at 992298da: wt_probe limit-elb-cjk100 - 100 CJK letters in the User Menu in-place edit stored as 86, nothing asked; EditLine(char*) still cuts via SalWToU8Truncate
+- 2026-12-12 — run started, feature 468
