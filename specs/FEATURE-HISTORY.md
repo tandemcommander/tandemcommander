@@ -38,7 +38,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
-| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422 |
+| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
 | PictView | 105, 111, 120, 267, 427, 440 |
 | Undelete | 114, 115, 148, 324 |
@@ -8356,3 +8356,24 @@ a few early ones are out of sequence).
   rows fail without acting, DECOY negative control fails (tabs 2); I1 / I3 / I4 0 FAIL; registry
   restored identical in every run; four refute-first reviews (no MUST; fixes of severity <= 4 in the
   feature, round 4 only severity 1-2 -> Inbox); one person check in *Manual checks owed*.
+- 467-master-password-letters: **a Master Password in another script was the same as one of question marks**
+  - the Master Password is taken as system code-page bytes (since Open Salamander, kept by 465): a letter the code
+  page cannot hold became `?` and a best-fit letter its look-alike (`ā` -> `a` under 1250), so `Пароль1` was set
+  and then removed by typing `??????1`; the confirmation compared those bytes, so two different Cyrillic
+  passwords of one length counted as matching. Now a new Master Password is accepted only when every letter is
+  kept (round trip through the code page, `salmasterpwd.h` `SalWTextKeptInCp` / `SalNewMasterPasswordCp`):
+  otherwise `IDS_MASTERPASSWORD_NOTKEPT` and nothing is set; the confirmation compares the typed text; an
+  existing password is read the old way (its verifier keeps matching, the stored data is unchanged), and when
+  its typed text has a non-kept letter the Enter Master Password dialog warns once per run
+  (`IDS_MASTERPASSWORD_WEAKOLD`, review 1).
+  - **Traps:** a new scheme (UTF-8 key, verifier version, migration) changes stored data - maintainer-owned,
+  not done (the item's *Expected* allows the refusal); the Enter dialog of the FTP plug-in appears only at
+  exit (`SaveConfiguration` with a scrambled bookmark password), so the probe drives it there; under the
+  UTF-8 code page every letter is kept and only the 127-byte limit refuses. Limits (Inbox): the Enter
+  dialog's help page does not mention the warning; "once per run" is not probed. From backlog item
+  `a-master-password-with-letters-outside-the-system-code-page`.
+  - **Evidence:** 465 probe row limit-mp-cyr at 5703dc8d: `??????1` removed the Cyrillic password; probe
+  `mp467_probe.ps1` plain 21 PASS / 0 FAIL, UTF-8 10 / 0, negative control (main's `pwdmngr.cpp`) 15 PASS /
+  6 FAIL (exactly mp-cyr, mp-bestfit, mp-retype-cyr, mp-change-cyr x2, mp-enter-old-cyr); saltests 657848
+  checks, 0 failed; two refute-first reviews (review 1: one SHOULD fixed, notes fixed; review 2: only
+  severity 1-2 notes -> Inbox).

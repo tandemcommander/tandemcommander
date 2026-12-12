@@ -143,3 +143,21 @@ Work after review 1:
   PASS 15, FAIL 6 - mp-cyr, mp-bestfit, mp-retype-cyr, mp-change-cyr (change accepted, old password
   no longer opens), mp-enter-old-cyr (no warning). After restoring the fixed file and rebuilding:
   saltests 0 failed, `-Only mp-enter,mp-change,mp-cyr` PASS 9, FAIL 0. Registry restored identical.
+
+### Review 2 (independent agent, refute-first, after commit 4e7776be)
+
+No MUST and no SHOULD finding. The reviewer re-ran saltests (657848 checks, 0 failed), the encoding
+guard (TOTAL 0) and the probe `-Only mp-cyr,mp-bestfit,mp-retype,mp-old,mp-change,mp-enter` on the
+hidden desktop (PASS 15, FAIL 0, registry restored identical); it enumerated the callers
+(`SetMasterPassword` only from `CChangeMasterPassword::Transfer` and for removal; about a dozen
+`AskForMasterPassword` calls in FTP, SFTP and DemoPlug) and the translations of 13912 / 13913.
+
+Five NOTEs, all severity 1-2 - by the maintainer's rule (a round with only severity 1-3 findings:
+no more fixing, Inbox and close) recorded in one Inbox item
+`the-enter-master-password-help-page-does-not-mention-the` (source `review:467`):
+1. the help page of the Enter Master Password dialog does not mention the warning;
+2. "once per run" is not probed;
+3. a best-fit match (`Heslo-ā1` for `Heslo-a1`) is accepted as before and then warned about with
+   slightly off wording;
+4. the Change / Remove dialogs do not warn about the old weak password typed as the current one;
+5. when FTP asks at exit, the warning's advice cannot be followed in that session.
