@@ -72,6 +72,45 @@ review; U1: the out-of-memory path keeps 465's empty buffer) - accepted.
   not found" (4 FAIL with this build; the program is not involved); `ed-cmd` (page 21) tested the
   Viewers page. Now Viewers 21, Editors 23: 42 / 0.
 
+## Review
+
+### Review 1 (independent agent, refute-first, on 17c5ac78)
+
+- MUST - a refused edit could be saved into another item: with the refused edit left open, a key sent to
+  the list box (Down) or a page switch and back moved the selection, and the next Enter saved the edit's
+  text into the newly selected item (`OnSaveEdit` used `GetCurSel`). Reproduced by the reviewer's probe
+  (item 2 'second468' overwritten). Fixed: `EditIndex` (the item the edit was opened on) is the target
+  of every save; while a refused edit is open the list box takes no `WM_KEYDOWN` / `WM_CHAR` and hands a
+  `WM_SETFOCUS` to the edit. Probe rows `wrong-direct` and `wrong-pageswitch` (two seeded items, Down
+  to the list box after the refusal, rename to 'renamed468', Enter): PASS - selection unchanged, item 1
+  'renamed468', item 2 'second468'.
+- SHOULD - the focus given back to the edit must not take the focus from another program: the refusal
+  handler now returns the focus only when the dialog is the active window; a `WM_KILLFOCUS` to no window
+  of the thread (another program took the focus) asks nothing and keeps the edit open with its text
+  (asked the next time the user leaves it). Probe row `elb-cjk100-away`: PASS. The `killfocus` row now
+  names Configuration's OK button as the window taking the focus (a click on OK): asked, kept.
+- SHOULD - Find options: a saved option name longer than the edit's buffer is shown cut at a whole
+  letter; handing the edit back unchanged stored the cut name. Fixed in `finddlg2.cpp`: the unchanged
+  cut text keeps the whole name. Reading only - no probe row (the option list needs a seeded name of
+  more than 259 bytes in a registry blob the probe does not write).
+- SHOULD - tests: the new `Validate` checks had no rows. Added `cmd-args-cjk11000` (refused),
+  `cmd-args-cjk10000` (stored whole) and `cmd-prog-cjk33000` (path message) on the Command Shell page.
+  The Enter network password, Pack and Copy/Move More checks stay reading-only (each is one
+  `DlgItemTextFitsU8` call of the kind 251's probe drives; their dialogs need a network share, a packer
+  and a selection the probe does not build).
+- SHOULD - the mouse capture released by the refusal handler (a real OK click under the message) and a
+  real focus move / mouse page switch / Alt+Tab: not drivable on the hidden desktop (no real mouse or
+  keyboard) - NOT DRIVEN, lines of the release checklist.
+- NOTE - pressing Cancel and dragging off it gives the edit up (the typed text lost, nothing stored
+  cut): accepted, the same as Escape. NOTE - the EditLine message's title is the program name
+  (`MAINWINDOW_NAME`, as the winlib invalid-number message): accepted. NOTE - a heap overflow in the Find
+  ignore list `strcpy` of a path longer than 259 bytes (pre-existing, severity 7): Inbox item
+  `the-find-ignore-list-copies-a-path-longer-than-259-bytes` (`review:468`). NOTE - `BACKLOG.md` churn
+  comes from the backlog tool.
+- After the fixes: build `BUILD SUCCEEDED`; `saltests: 657848 checks, 0 failed`; encoding guard
+  `TOTAL: 0`; `ft468_probe.ps1` PASS 43 / FAIL 0 (`probe/result_after.txt`); 465 `wt_probe.ps1` PASS 34
+  / FAIL 0; 251 `dlg251_probe.ps1` PASS 42 / FAIL 0.
+
 ## Translations
 
 None: no UI string, menu or dialog was added or changed (`IDS_TOOLONGPATH`, `IDS_TEXTTOOLONG` exist).
