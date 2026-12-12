@@ -42,6 +42,10 @@ defect does not occur.
   read as before (the lossy code-page form), so the same typed text still matches. Only a *new*
   password is checked. (autonomous run: item - "A Master Password set by an earlier version keeps
   working")
+- Q: Should the owner of such an existing weak Master Password be told? → A: Yes, once per run, when
+  it is entered in the Enter Master Password dialog (the dialog the program and the plug-ins show to
+  unlock the stored passwords); a warning stores nothing, so it is not a *Stored data* question.
+  (autonomous run: review 1 SHOULD finding, severity 5 - fixed in the feature, stop-rules rule 11)
 
 ### Maintainer decisions
 
@@ -147,8 +151,12 @@ stored for `Пароль1`), then removed by typing `Пароль1`: accepted.
   without the user interface, with unit checks for code pages 1250, UTF-8 and (when installed) 932.
 - **FR-007**: The user manual page of the change dialog MUST say which passwords are refused (a letter
   the system cannot keep, more than 127 bytes).
-- **FR-008**: The new message MUST be translated for every enabled language as the project's
+- **FR-008**: The new messages MUST be translated for every enabled language as the project's
   translation process does.
+- **FR-009** (review 1): When an existing Master Password is entered in the Enter Master Password
+  dialog and its typed text contains a letter the system code page cannot keep, the program MUST, once
+  per run, tell the user that the password is weaker than it looks and where to choose a new one. The
+  password is accepted as before; nothing is stored or changed.
 
 ### Key Entities
 
@@ -176,8 +184,9 @@ stored for `Пароль1`), then removed by typing `Пароль1`: accepted.
 - Assumption (autonomous run): the system code page is the program's process code page (`CP_ACP`),
   which is what every existing Master Password read uses.
 - Assumption (autonomous run): an existing Master Password with lost letters stays as weak as it was;
-  strengthening it needs the user to choose a new password (which is now checked). No new warning is
-  shown for it - a new scheme or a migration is the maintainer's decision (stop-rules §1 *Stored data*);
-  if wanted, it is a new backlog item.
+  strengthening it needs the user to choose a new password (which is now checked). The user is told
+  so once per run when such a password is entered (FR-009, added after review 1); a new scheme or a
+  migration is the maintainer's decision (stop-rules §1 *Stored data*) and is not part of this
+  feature.
 - `PRIVACY.md` describes the protection (AES-256 from the Master Password) - unchanged, no public claim
   changes.
