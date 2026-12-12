@@ -29,24 +29,24 @@ Each site changed is recorded in `fix-log.md` *Sites* (file:line, class, change)
 
 - [X] T008 [US2] Numeric `EditLine` reads (double / int / __int64) whole, not whole = invalid number, in src/common/winlib.cpp
 - [X] T009 [P] [US2] Numeric `EditLine` reads (double / int) whole in src/plugins/shared/winliblt.cpp
-- [ ] T010 [US2] Packer / unpacker / external archiver pages: code-page reads through `SalGetWindowTextCp`, the 1047 copy whole, refusal of a field that is not whole where the page validates, in src/dialogsp.cpp
-- [ ] T011 [P] [US2] Info-line template (`dialogs5.cpp` Validate), size-results cluster combo (`dialogs2.cpp`), speed limits (`dialogs.cpp`, `dialogs3.cpp`), drive-info caption and pack-dialog fallback (`dialogs3.cpp`), quick rename fallback (src/fileswn5.cpp), filter size field (src/filter.cpp) - wide / whole reads
-- [ ] T012 [P] [US2] FTP: `CheckboxEditLine` (dialogs1), parsing-rules edits (dialogs3), server type column (dialogs4), test-parser listings (dialogs4), LIST command and browse (dialogs8), proxy script (dialogs8), chmod fields (dialogs4, dialogs7) in src/plugins/ftp/
-- [ ] T013 [P] [US2] ZIP: volume size (dialogs.cpp), SFX target dir / command / texts (dialogs2.cpp), comment (dialogs3.cpp), wait-for (dialogs3.cpp) in src/plugins/zip/
-- [ ] T014 [P] [US2] PictView `CleanNonNumericChars`, zoom / page, print numbers in src/plugins/pictview/dialogs.cpp and print.cpp
-- [ ] T015 [P] [US2] DBViewer find combo, go-to, CSV separator in src/plugins/dbviewer/dialogs.cpp; RegEdt value fields in src/plugins/regedt/dialogs.cpp; SFTP chmod / mtime and its UTF-8 helper fallback in src/plugins/sftp/dialogs.cpp; CodeView `GetDlgInt` in src/plugins/codeview/config.cpp
-- [ ] T016 [US2] Extend the probe with reachable field rows (packer command, info line, numeric field, FTP / ZIP fields that the probe can open) typed with 2-4-byte letters up to each field's limit, in specs/465-window-text-reads/probe/wt_probe.ps1
+- [X] T010 [US2] Packer / unpacker / external archiver pages: code-page reads through `SalGetWindowTextCp`, the 1047 copy whole, refusal of a field that is not whole where the page validates, in src/dialogsp.cpp
+- [X] T011 [P] [US2] Info-line template (`dialogs5.cpp` Validate), size-results cluster combo (`dialogs2.cpp`), speed limits (`dialogs.cpp`, `dialogs3.cpp`), drive-info caption and pack-dialog fallback (`dialogs3.cpp`), quick rename fallback (src/fileswn5.cpp), filter size field (src/filter.cpp) - wide / whole reads
+- [X] T012 [P] [US2] FTP: `CheckboxEditLine` (dialogs1), parsing-rules edits (dialogs3), server type column (dialogs4), test-parser listings (dialogs4), LIST command and browse (dialogs8), proxy script (dialogs8), chmod fields (dialogs4, dialogs7) in src/plugins/ftp/
+- [X] T013 [P] [US2] ZIP: volume size (dialogs.cpp), SFX target dir / command / texts (dialogs2.cpp), comment (dialogs3.cpp), wait-for (dialogs3.cpp) in src/plugins/zip/
+- [X] T014 [P] [US2] PictView `CleanNonNumericChars`, zoom / page, print numbers in src/plugins/pictview/dialogs.cpp and print.cpp
+- [X] T015 [P] [US2] DBViewer find combo, go-to, CSV separator in src/plugins/dbviewer/dialogs.cpp; RegEdt value fields in src/plugins/regedt/dialogs.cpp; SFTP chmod / mtime and its UTF-8 helper fallback in src/plugins/sftp/dialogs.cpp; CodeView `GetDlgInt` in src/plugins/codeview/config.cpp
+- [X] T016 [US2] Extend the probe with reachable field rows (packer command, info line, numeric field, FTP / ZIP fields that the probe can open) typed with 2-4-byte letters up to each field's limit, in specs/465-window-text-reads/probe/wt_probe.ps1
 
 ## Phase 5: User Story 3 - labels the program reads back (P2)
 
-- [ ] T017 [P] [US3] Core labels / captions / formats: dialogs.cpp, dialogs2.cpp, dialogs5.cpp, finddlg1.cpp, finddlg2.cpp, menu4.cpp, salamdr6.cpp (and its return-value arithmetic), edtlbwnd.cpp, gui.cpp, dialogs5 task list
-- [ ] T018 [P] [US3] Plug-in labels: ftp dialogs5/6/8, pictview About / FillContextMenuFromButtons / status bar, undelete dialogs.cpp, zip prevsfx.cpp, filecomp controls.cpp
+- [X] T017 [P] [US3] Core labels / captions / formats: dialogs.cpp, dialogs2.cpp, dialogs5.cpp, finddlg1.cpp, finddlg2.cpp, menu4.cpp, salamdr6.cpp (and its return-value arithmetic), edtlbwnd.cpp, gui.cpp, dialogs5 task list
+- [X] T018 [P] [US3] Plug-in labels: ftp dialogs5/6/8, pictview About / FillContextMenuFromButtons / status bar, undelete dialogs.cpp, zip prevsfx.cpp, filecomp controls.cpp
 
 ## Phase 6: Polish
 
-- [ ] T019 Two-stage `.slt` refresh of the modules with new strings (stop-rules §2.13), pins, `slt --verify`, in translations/
-- [ ] T020 `build.cmd full`, `saltests` (plain and UTF-8 manifest copy), `check_encoding.py --strict`, the probe after (plain + UTF-8 copy); record in fix-log.md
-- [ ] T021 Record every inventory site (changed or safe with the reason, off / not-built ones noted) in fix-log.md *Sites*
+- [X] T019 Two-stage `.slt` refresh of the modules with new strings (stop-rules §2.13), pins, `slt --verify`, in translations/
+- [X] T020 `build.cmd full`, `saltests` (plain and UTF-8 manifest copy), `check_encoding.py --strict`, the probe after (plain + UTF-8 copy); record in fix-log.md
+- [X] T021 Record every inventory site (changed or safe with the reason, off / not-built ones noted) in fix-log.md *Sites*
 
 ## Dependencies
 
