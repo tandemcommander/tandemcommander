@@ -5,6 +5,7 @@
 #include "precomp.h"
 #include <time.h>
 #include "salrandom.h" // features 085/086: SalGenRandom (links bcrypt.lib)
+#include "salwintext.h" // feature 465: the password fields read whole into the code-page buffer
 
 #include "cfgdlg.h"
 #include "pwdmngr.h"
@@ -182,6 +183,27 @@ BOOL UnscramblePassword(char* password)
 
 //****************************************************************************
 //
+// feature 465: reading a Master Password field
+//
+// The Master Password is the code-page form of the typed text (the AES key and the verifier come
+// from these bytes; constitution II: existing verifiers stay valid), at most 127 bytes - what the
+// former GetDlgItemText(..., SAL_AES_MAX_PWD_LENGTH) gave whenever it terminated its buffer. Under
+// the UTF-8 code page that read left the buffer unterminated for a text of more than 127 bytes and
+// the password became the text plus whatever followed on the stack (measured: a crash on OK). The
+// field is read through its wide form now: 'buf' (SAL_AES_MAX_PWD_LENGTH + 1 bytes) receives the
+// longest whole-character prefix that fits 127 bytes, terminated; returns FALSE when that is not
+// the whole text. A new password must be whole (refused otherwise); an entered one is used as read,
+// so a password an earlier version cut the same way still opens the stored passwords.
+
+static BOOL ReadMasterPasswordField(HWND dlg, int ctrlID, char* buf)
+{
+    BOOL whole = FALSE;
+    SalGetDlgItemTextCp(dlg, ctrlID, buf, SAL_AES_MAX_PWD_LENGTH, &whole);
+    return whole;
+}
+
+//****************************************************************************
+//
 // CChangeMasterPassword
 //
 
@@ -255,8 +277,10 @@ void CChangeMasterPassword::Validate(CTransferInfo& ti)
     if (PwdManager->IsUsingMasterPassword() && ti.GetControl(hWnd, IDC_CHMP_CURRENTPWD))
     {
         char curPwd[SAL_AES_MAX_PWD_LENGTH + 1];
-        GetDlgItemText(HWindow, IDC_CHMP_CURRENTPWD, curPwd, SAL_AES_MAX_PWD_LENGTH);
-        if (!PwdManager->VerifyMasterPassword(curPwd))
+        ReadMasterPasswordField(HWindow, IDC_CHMP_CURRENTPWD, curPwd); // entered: used as read (465)
+        BOOL ok = PwdManager->VerifyMasterPassword(curPwd);
+        SecureZeroMemory(curPwd, sizeof(curPwd));
+        if (!ok)
         {
             SalMessageBox(HWindow, LoadStr(IDS_WRONG_MASTERPASSWORD), LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
             SetDlgItemText(HWindow, IDC_CHMP_CURRENTPWD, "");
@@ -268,8 +292,17 @@ void CChangeMasterPassword::Validate(CTransferInfo& ti)
     if (ti.GetControl(hWnd, IDC_CHMP_NEWPWD))
     {
         char newPwd[SAL_AES_MAX_PWD_LENGTH + 1];
-        GetDlgItemText(HWindow, IDC_CHMP_NEWPWD, newPwd, SAL_AES_MAX_PWD_LENGTH);
-        if (newPwd[0] != 0 && !PwdManager->IsPasswordSecure(newPwd))
+        if (!ReadMasterPasswordField(HWindow, IDC_CHMP_NEWPWD, newPwd))
+        {
+            // feature 465: a new password is never set cut - the user would not know the real one
+            SecureZeroMemory(newPwd, sizeof(newPwd));
+            SalMessageBox(HWindow, LoadStr(IDS_MASTERPASSWORD_TOOLONG), LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
+            ti.ErrorOn(IDC_CHMP_NEWPWD);
+            return;
+        }
+        BOOL insecure = newPwd[0] != 0 && !PwdManager->IsPasswordSecure(newPwd);
+        SecureZeroMemory(newPwd, sizeof(newPwd));
+        if (insecure)
         {
             if (SalMessageBox(HWindow, LoadStr(IDS_INSECUREPASSWORD), LoadStr(IDS_WARNINGTITLE),
                               MB_YESNO | MB_ICONWARNING) == IDNO)
@@ -286,9 +319,11 @@ void CChangeMasterPassword::Transfer(CTransferInfo& ti)
     if (ti.Type == ttDataToWindow)
     {
         // limit the password length; see the AES library limitations
+        // feature 465: a new password holds at most 127 bytes (ReadMasterPasswordField); 127 units
+        // keep every single-byte code page below the refusal, the current one keeps 128 as before
         SendDlgItemMessage(HWindow, IDC_CHMP_CURRENTPWD, EM_LIMITTEXT, SAL_AES_MAX_PWD_LENGTH, 0);
-        SendDlgItemMessage(HWindow, IDC_CHMP_NEWPWD, EM_LIMITTEXT, SAL_AES_MAX_PWD_LENGTH, 0);
-        SendDlgItemMessage(HWindow, IDC_CHMP_RETYPEPWD, EM_LIMITTEXT, SAL_AES_MAX_PWD_LENGTH, 0);
+        SendDlgItemMessage(HWindow, IDC_CHMP_NEWPWD, EM_LIMITTEXT, SAL_AES_MAX_PWD_LENGTH - 1, 0);
+        SendDlgItemMessage(HWindow, IDC_CHMP_RETYPEPWD, EM_LIMITTEXT, SAL_AES_MAX_PWD_LENGTH - 1, 0);
 
         if (!PwdManager->IsUsingMasterPassword())
         {
@@ -306,13 +341,15 @@ void CChangeMasterPassword::Transfer(CTransferInfo& ti)
         if (PwdManager->IsUsingMasterPassword())
         {
             char oldPwd[SAL_AES_MAX_PWD_LENGTH + 1];
-            GetDlgItemText(HWindow, IDC_CHMP_CURRENTPWD, oldPwd, SAL_AES_MAX_PWD_LENGTH);
+            ReadMasterPasswordField(HWindow, IDC_CHMP_CURRENTPWD, oldPwd);
             PwdManager->EnterMasterPassword(oldPwd); // validation passed, so this will succeed as well
+            SecureZeroMemory(oldPwd, sizeof(oldPwd));
         }
 
         char newPwd[SAL_AES_MAX_PWD_LENGTH + 1];
-        GetDlgItemText(HWindow, IDC_CHMP_NEWPWD, newPwd, SAL_AES_MAX_PWD_LENGTH);
+        ReadMasterPasswordField(HWindow, IDC_CHMP_NEWPWD, newPwd); // whole: Validate refused anything else
         PwdManager->SetMasterPassword(HWindow, newPwd);
+        SecureZeroMemory(newPwd, sizeof(newPwd));
     }
 }
 
@@ -321,11 +358,13 @@ void CChangeMasterPassword::EnableControls()
     // the new (and confirmation) password must match; otherwise, the OK button is disabled
     char newPwd[SAL_AES_MAX_PWD_LENGTH + 1];
     char retypedPwd[SAL_AES_MAX_PWD_LENGTH + 1];
-    GetDlgItemText(HWindow, IDC_CHMP_NEWPWD, newPwd, SAL_AES_MAX_PWD_LENGTH);
-    GetDlgItemText(HWindow, IDC_CHMP_RETYPEPWD, retypedPwd, SAL_AES_MAX_PWD_LENGTH);
+    ReadMasterPasswordField(HWindow, IDC_CHMP_NEWPWD, newPwd);
+    ReadMasterPasswordField(HWindow, IDC_CHMP_RETYPEPWD, retypedPwd);
     BOOL enableOK = (stricmp(newPwd, retypedPwd) == 0);
     if (enableOK && !PwdManager->IsUsingMasterPassword() && newPwd[0] == 0) // block OK when master password usage is disabled and both password fields are empty
         enableOK = FALSE;
+    SecureZeroMemory(newPwd, sizeof(newPwd));
+    SecureZeroMemory(retypedPwd, sizeof(retypedPwd));
     EnableWindow(GetDlgItem(HWindow, IDOK), enableOK);
 }
 
@@ -367,8 +406,10 @@ void CEnterMasterPassword::Validate(CTransferInfo& ti)
     if (ti.GetControl(hWnd, IDC_MPR_PASSWORD))
     {
         char curPwd[SAL_AES_MAX_PWD_LENGTH + 1];
-        GetDlgItemText(HWindow, IDC_MPR_PASSWORD, curPwd, SAL_AES_MAX_PWD_LENGTH);
-        if (!PwdManager->VerifyMasterPassword(curPwd))
+        ReadMasterPasswordField(HWindow, IDC_MPR_PASSWORD, curPwd); // entered: used as read (465)
+        BOOL ok = PwdManager->VerifyMasterPassword(curPwd);
+        SecureZeroMemory(curPwd, sizeof(curPwd));
+        if (!ok)
         {
             SalMessageBox(HWindow, LoadStr(IDS_WRONG_MASTERPASSWORD), LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
             SetDlgItemText(HWindow, IDC_MPR_PASSWORD, "");
@@ -383,8 +424,9 @@ void CEnterMasterPassword::Transfer(CTransferInfo& ti)
     if (ti.Type == ttDataFromWindow)
     {
         char plainMasterPassword[SAL_AES_MAX_PWD_LENGTH + 1];
-        GetDlgItemText(HWindow, IDC_MPR_PASSWORD, plainMasterPassword, SAL_AES_MAX_PWD_LENGTH);
+        ReadMasterPasswordField(HWindow, IDC_MPR_PASSWORD, plainMasterPassword);
         PwdManager->EnterMasterPassword(plainMasterPassword); // validation passed, so this will succeed as well
+        SecureZeroMemory(plainMasterPassword, sizeof(plainMasterPassword));
     }
 }
 
@@ -414,8 +456,10 @@ void CRemoveMasterPassword::Validate(CTransferInfo& ti)
     if (ti.GetControl(hWnd, IDC_RMP_CURRENTPWD))
     {
         char curPwd[SAL_AES_MAX_PWD_LENGTH + 1];
-        GetDlgItemText(HWindow, IDC_RMP_CURRENTPWD, curPwd, SAL_AES_MAX_PWD_LENGTH);
-        if (!PwdManager->VerifyMasterPassword(curPwd))
+        ReadMasterPasswordField(HWindow, IDC_RMP_CURRENTPWD, curPwd); // entered: used as read (465)
+        BOOL ok = PwdManager->VerifyMasterPassword(curPwd);
+        SecureZeroMemory(curPwd, sizeof(curPwd));
+        if (!ok)
         {
             SalMessageBox(HWindow, LoadStr(IDS_WRONG_MASTERPASSWORD), LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
             SetDlgItemText(HWindow, IDC_RMP_CURRENTPWD, "");
@@ -430,9 +474,10 @@ void CRemoveMasterPassword::Transfer(CTransferInfo& ti)
     if (ti.Type == ttDataFromWindow)
     {
         char plainMasterPassword[SAL_AES_MAX_PWD_LENGTH + 1];
-        GetDlgItemText(HWindow, IDC_RMP_CURRENTPWD, plainMasterPassword, SAL_AES_MAX_PWD_LENGTH);
+        ReadMasterPasswordField(HWindow, IDC_RMP_CURRENTPWD, plainMasterPassword);
         // pass the password to the password manager; plugins need it for the pending event
         PwdManager->EnterMasterPassword(plainMasterPassword); // validation passed, so this will succeed as well
+        SecureZeroMemory(plainMasterPassword, sizeof(plainMasterPassword));
     }
 }
 

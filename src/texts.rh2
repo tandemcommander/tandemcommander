@@ -2489,6 +2489,8 @@
 #define IDS_BROWSEDIRECTORY_TITLE       13906
 // Choose the directory you want to use
 #define IDS_BROWSEDIRECTORY_TEXT        13907
+// feature 465: a new Master Password longer than its 127 bytes in the code page
+#define IDS_MASTERPASSWORD_TOOLONG      13908
 
 // Configuration/Appearance/Font: items in submenu
 // Configuration/Internal Viewer/Font: items in submenu
