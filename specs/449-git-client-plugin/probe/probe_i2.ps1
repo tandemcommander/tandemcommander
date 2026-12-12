@@ -488,6 +488,10 @@ try {
     $userText = 'the person''s own text that must survive'
     Set-Content -LiteralPath "$Stage\ren-src.txt" -Value $userText -Encoding ascii
     Refresh-Wait $frame
+    # (feature 466: a refresh still running from SIGNOFF's commit can leave the lists of before -
+    # crlf.txt staged, nothing unstaged - and Discard then took crlf.txt (1 of 8 runs): refreshed
+    # again until the window shows the rename staged and the new ren-src.txt unstaged)
+    [void](Wait-Until { if ([Tc449]::Prop($frame, 'TcGit.Staged') -ge 1 -and [Tc449]::Prop($frame, 'TcGit.Unstaged') -ge 1) { return $true }; Refresh-Wait $frame; return $false } 15)
     Post-Cmd $frame (Cid 'CM_B_UNSTAGESEL_S') # nothing selected: the staged list takes the focus
     Start-Sleep -Milliseconds 300
     SendKey (Kid $frame (Cid 'IDW_STAGED')) 0x24

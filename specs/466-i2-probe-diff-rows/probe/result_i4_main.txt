@@ -1,0 +1,23 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tc449\i4; main 629481d
+BRANCH-CREATE Branch: newb, check out PASS        HEAD branch 'newb'; dialog: [#32770 'New Branch'] [Static id=-1] &Branch name: | [Static id=-1] Based on: main | [Button id=1002] &Check out the new branch | [Button id=1] &Create Branch | [Button id=2] Cancel
+CHECKOUT   Checkout: main PASS        HEAD branch 'main'; dialog: [#32770 'Checkout'] [Static id=-1] Branch or tag to check out: | [Button id=1] &Checkout | [Button id=2] Cancel
+RENAME     sidebar F2: newb -> renamed PASS        branches: conflict,main,renamed,topic; dialog: [#32770 'Rename Branch'] [Static id=-1] &New name: | [Edit id=1000] newb | [Button id=1] OK | [Button id=2] Cancel
+DELETE     sidebar Del: renamed PASS        branches: conflict,main,topic; question: [#32770 'Git Client'] [Static id=-1] Delete the branch "renamed"? | [Button id=1] &Delete | [Button id=2] Cancel
+TAG        Tag: annotated v1 at HEAD PASS        v1 type 'tag' -> 629481d41e764232fe9ee911260f768d6d918937; dialog: ...atic id=-1] &Tag name: | [Static id=-1] Based on: 629481d Main three | [Static id=-1] &Message (optional; creates an annotated tag): | [Button id=1003] Push the tag to the remote (the repository has no remote) | [Button id=1] &Create Tag | [Button id=2] Cancel
+CHERRY-PICK Cherry Pick of Topic one FAIL        HEAD 'Main three'; question: [#32770 'Git Client'] [Static id=-1] Apply 1 commit to main? | [Button id=1] &Cherry-pick | [Button id=2] Cancel
+REVERT     Reverse commit of the pick FAIL        HEAD 'Main three', t.txt exists False; question: <no window>
+RESET-MIXED Reset to Main three, Mixed PASS        HEAD 629481d41e764232fe9ee911260f768d6d918937 (want 629481d41e764232fe9ee911260f768d6d918937); dialog: <no window>
+UNDO       Undo of the reset PASS        HEAD 629481d41e764232fe9ee911260f768d6d918937 (want 629481d41e764232fe9ee911260f768d6d918937); windows: <no window>
+RESET-HARD Reset Hard with a changed file FAIL        HEAD = Main three True; a.txt 'dirty\u000A'; snapshot refs ''; windows: <no window>
+MERGE-CONFLICT Merge conflict into main FAIL        MERGE_HEAD False; unmerged ''; windows: <no window>
+USE-MINE   Use Mine on a.txt FAIL        a.txt 'dirty\u000A'; unmerged ''; question: <no window>
+CONTINUE   Continue the merge FAIL        merge commit False: 'Main three'
+REBASE     Rebase topic onto main FAIL        merge-base = main False; HEAD 'main'; windows: <no window> || <no window>
+STASH      Stash a change FAIL        stash list ''; t.txt 'stashed change\u000A'; dialog: <no window>
+STASH-POP  Pop the stash PASS        t.txt 'stashed change\u000A'; stash list ''; window ''
+REPO-SETTINGS Repository Settings opens FAIL        dialog: <no window>
+LEAKS      debug heap at the exit PASS        leak box=False; 0 debug lines 
+EXIT       program exit PASS        exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before 3FF759379111838F8BD558704EB468370A0EC39BA335630BB9F72DB6283BCF63 / after 3FF759379111838F8BD558704EB468370A0EC39BA335630BB9F72DB6283BCF63
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 9
