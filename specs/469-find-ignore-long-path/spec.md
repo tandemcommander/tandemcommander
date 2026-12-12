@@ -63,7 +63,7 @@ The user opens the in-place edit (F2) on an ignore item whose path is longer tha
 
 - **FR-001**: The ignore list MUST never copy more than its text buffer holds: a path longer than the buffer is shown cut at a whole letter, for display only.
 - **FR-002**: An in-place edit handed back unchanged (equal to the shown cut text of a path that did not fit) MUST keep the item's whole path; any other text that fits is stored as typed (too long a text stays refused as since feature 468).
-- **FR-003**: The configuration loader MUST read a stored ignore path of any length whole, without an error message.
+- **FR-003**: The configuration loader MUST read a stored ignore path of any length whole (no length limit), without an error message.
 - **FR-004**: Preparing the ignore list for a search MUST accept items of any length; one long item must not switch the whole list off.
 - **FR-005**: The Find options list (feature 468's same rule, written inline) MUST keep behaving as now; the display and keep-whole rule is one shared, tested helper used by both lists.
 
@@ -91,3 +91,9 @@ The user opens the in-place edit (F2) on an ignore item whose path is longer tha
 ### Maintainer decisions
 
 - none (the item has no `## Decisions`).
+
+### Session 2026-12-12
+
+- Q: How is a path that does not fit the list's line shown - cut plainly at a whole letter, or with an ellipsis mark? → A: cut plainly at a whole letter, as the Find options list does since feature 468 (an added mark would make the edit's text differ from any prefix and needs the same keep-whole rule anyway) (autonomous run: conservative)
+- Q: Is a stored ignore value of unusual length (a hand edit of thousands of bytes) limited when loaded? → A: no - it is read whole into a heap buffer of its own size; a path is never cut (CLAUDE.md standing rule, 097) (autonomous run: rule)
+- Q: Does the in-place edit of a long item refuse instead of keeping the path? → A: it keeps the whole path when handed back unchanged and stores a changed text that fits (feature 468 refuses a text that does not fit); the item's *Expected* allows "refuses or keeps the whole path" (autonomous run: item)
