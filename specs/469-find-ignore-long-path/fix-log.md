@@ -77,8 +77,8 @@ SAVED (not saved), load / edit-keep RUN (the start box) and SAVED (empty), searc
   refusal - rows load / search.
 - Find options (Find > Options > Manage): a name of 260-529 bytes (`ITEMNAME_TEXT_LEN`) was shown cut
   in the in-place edit since 468, and a changed text was stored cut (review 1, pre-existing, severity
-  4). Fixed by the same refusal - probe row `options-refused` (300-byte name: no edit, "Cannot finish
-  operation because of too long name.", the name unchanged).
+  4). Fixed by the same rule (the edit opens empty) - probe row `options-rename` (300-byte name: the
+  edit opens empty, `renamed469` + Enter stored whole).
 
 ## Review
 
@@ -105,3 +105,24 @@ SAVED (not saved), load / edit-keep RUN (the start box) and SAVED (empty), searc
 - **N2** a cut row carries no mark: accepted (Clarifications: plain cut, as Find options); the in-place
   edit now says the path is too long.
 - **N3** LF line endings of the new files in the working tree: converted to CRLF.
+
+### Review 2 (refute-first agent) - 0 MUST, 1 SHOULD, 4 NOTE
+
+- Confirmed: build current, saltests 657890 / 0, probe 20 / 0 on c4f98aaa, 468 probe 47 / 0; negative
+  control (HEAD~1 = a2b4a15e) failed the four refusal checks (edit opened, `x` stored) - the rows
+  detect a missing guard. Every way of starting an edit goes through `OnBeginEdit`; the other ten
+  owners never set `Cut`.
+- **S1** refusing the edit took away renaming a Find options item with a long name (before, F2 + typing
+  replaced it whole). **Fixed**: the edit of an item shown cut opens **empty** instead of being refused
+  (`CEditListBox::OnBeginEdit` puts no text into it when `Cut`): Enter on the empty edit and Esc save
+  nothing (an empty edit is not saved since 465/468), a typed text replaces the item whole. No message
+  any more (also answers N2, the repeated box). `SalElbEditKeepsStored` and its checks removed (N3:
+  unreachable - and with an empty edit it would wrongly keep the old path if the user typed exactly the
+  cut prefix). Probe rows: `edit-empty` (F2 opens empty, Enter: whole), `edit-char` (typing 'x' opens
+  holding 'x', Esc: whole), `edit-replace` (F2, `probe469`, Enter: replaced), `edit-new` (a short item
+  opens with its text as before), `options-rename` (300-byte name: empty edit, `renamed469` stored).
+  Probe **23 PASS / 0 FAIL**; 468 probe **47 / 0**; saltests **657874 checks, 0 failed** (the 16 checks
+  of the removed helper gone); encoding guard TOTAL 0.
+- **N1** Validate's `WM_USER_EDIT` for an invalid long item now opens the empty edit (no second box).
+- **N4** the header's Modify button, a click on the selected item and `WM_USER_EDIT` are covered by
+  reading only (all call `OnBeginEdit`); F2 and a typed letter are driven.

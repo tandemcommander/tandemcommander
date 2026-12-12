@@ -40,28 +40,29 @@ The user's ignore list holds a path longer than 259 bytes (added from the Find l
 
 The user opens the in-place edit (F2) on an ignore item whose path is longer than the list's text buffer.
 
-**Why this priority**: The list's edit can hold only 259 bytes; a cut text stored back - changed or not - would replace the user's path by another one (review 1 measured a changed one stored as 258 bytes).
+**Why this priority**: The list's edit can hold only 259 bytes; a cut text stored back - changed or not - would replace the user's path by another one (review 1 measured a changed one stored as 258 bytes); refusing the edit instead took away renaming a long item (review 2).
 
-**Independent Test**: F2 (or typing a letter) on the long item: no edit opens, "The path specified is too long." is shown; OK, quit: the stored path is unchanged. F2 on a short item, a new text, Enter: the new text is stored.
+**Independent Test**: F2 on the long item: the edit opens empty; Enter, OK, quit: the stored path is unchanged. A typed text replaces the item whole. F2 on a short item opens with its text as before.
 
 **Acceptance Scenarios**:
 
-1. **Given** an item of 496 bytes, **When** the user starts its in-place edit (F2, a typed letter, a click), **Then** no edit opens, "The path specified is too long." is shown and the item keeps its whole path.
-2. **Given** a short item, **When** the user replaces its text by `probe469` and presses Enter, **Then** the item's path is `probe469` and the long item is unchanged.
+1. **Given** an item of 496 bytes, **When** the user starts its in-place edit (F2, a typed letter, a click), **Then** the edit opens without the cut text (empty, or holding the typed letter); Enter on the empty edit or Esc keeps the whole path.
+2. **Given** that edit, **When** the user types `probe469` and presses Enter, **Then** the item's path is `probe469`.
+3. **Given** a short item, **When** the user opens its edit, **Then** it holds the item's text as before and a changed text is stored.
 
 ### Edge Cases
 
 - A path of exactly 259 bytes is shown and edited whole (as before).
 - A path that is not valid UTF-8 (WTF-8 with an unpaired surrogate) is shown cut at a whole code unit sequence; never more than the buffer holds.
 - A stored value that cannot be read at all (missing) gives an empty item, as before.
-- An item that does not fit can still be switched on / off, moved and deleted; only its in-place edit is refused (a new item replaces it).
+- An item that does not fit can still be switched on / off, moved, deleted and replaced through its (empty) in-place edit; it cannot be changed partly in place.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: The ignore list MUST never copy more than its text buffer holds: a path longer than the buffer is shown cut at a whole letter, for display only.
-- **FR-002**: The in-place edit of an item whose text does not fit the list's buffer MUST be refused with a message ("The path specified is too long." for path lists, "Cannot finish operation because of too long name." otherwise) and the item kept whole; items that fit are edited as before (too long a typed text stays refused as since feature 468). As a second guard, an edit handed back equal to the shown cut text keeps the stored text.
+- **FR-002**: The in-place edit of an item whose text does not fit the list's buffer MUST open without the cut text (empty); an empty edit is not saved, so the item keeps its whole text unless the user types a new one, which is stored whole (too long a typed text stays refused as since feature 468). Items that fit are edited as before. This holds for both Find lists (ignore list and Find options).
 - **FR-003**: The configuration loader MUST read a stored ignore path of any length whole (no length limit), without an error message.
 - **FR-004**: Preparing the ignore list for a search MUST accept items of any length; one long item must not switch the whole list off.
 - **FR-005**: The Find options list (feature 468's same rule, written inline) MUST keep behaving as now; the display and keep-whole rule is one shared, tested helper used by both lists.
@@ -95,4 +96,4 @@ The user opens the in-place edit (F2) on an ignore item whose path is longer tha
 
 - Q: How is a path that does not fit the list's line shown - cut plainly at a whole letter, or with an ellipsis mark? → A: cut plainly at a whole letter, as the Find options list does since feature 468 (an added mark would make the edit's text differ from any prefix and needs the same keep-whole rule anyway) (autonomous run: conservative)
 - Q: Is a stored ignore value of unusual length (a hand edit of thousands of bytes) limited when loaded? → A: no - it is read whole into a heap buffer of its own size; a path is never cut (CLAUDE.md standing rule, 097) (autonomous run: rule)
-- Q: Does the in-place edit of a long item refuse instead of keeping the path? → A: it is refused before it opens (review 1: keeping the path only for an unchanged edit still stored a changed cut text); the item's *Expected* allows "refuses or keeps the whole path"; the message reuses existing strings (autonomous run: item)
+- Q: How does the in-place edit of a long item keep the path? → A: the edit opens empty - the cut text is never in it, Enter / Esc keep the whole path, a typed text replaces it whole (review 1: keeping the path only for an unchanged cut edit still stored a changed cut text; review 2: refusing the edit took away the rename). The item's *Expected* allows "refuses or keeps the whole path"; no new string (autonomous run: item + review recommendation)

@@ -48,7 +48,7 @@ typedef struct
     BYTE Enable;  // for EDTLBN_ENABLECOMMANDS, contains TLBHDRMASK_xxx
     int NewIndex; // for EDTLBN_MOVEITEM2
     BOOL Cut;     // feature 469: edtlbGetData - the owner's text is longer than Buffer and was shown cut
-                  // (salelbtext.h); the item is not edited in place
+                  // (salelbtext.h); the in-place edit opens empty instead of with the cut text
 } EDTLB_DISPINFO;
 
 //******************************************************************************

@@ -17,12 +17,16 @@
                  starts, Find > Ignore shows the list, OK. PASS = nothing asked at the start (the
                  loader read the value into MAX_PATH bytes: "Error Loading Configuration" and an
                  empty item), 2 items (3 rows), the registry holds the seeded path whole after the exit.
-      edit-refused as load, then F2 on the long item (review 1 of 469: a changed text of the cut
-                 edit was stored cut). PASS = no in-place edit opens, "The path specified is too
-                 long." is shown, the registry holds the seeded path whole after the exit.
-      edit-char  as edit-refused, the edit started by typing 'x' (WM_CHAR) - the same refusal.
-      edit-new   as load, F2 on the short item 2, its text replaced by 'probe469', Enter. PASS =
-                 nothing asked, item 2 is 'probe469', item 1 whole (the edit still works).
+      edit-empty as load, then F2 on the long item, Enter (review 1 of 469: a changed text of the cut
+                 edit was stored cut; review 2: refusing the edit lost the rename). PASS = the edit
+                 opens empty (the long path is never put into it), nothing asked, the registry holds
+                 the seeded path whole after the exit.
+      edit-char  as edit-empty, the edit started by typing 'x' (WM_CHAR): it holds 'x'; Esc - the
+                 seeded path whole.
+      edit-replace F2 on the long item, 'probe469', Enter: item 1 is 'probe469' (a new text replaces
+                 a long one whole).
+      edit-new   as load, F2 on the short item 2 (it opens with its text), 'probe469', Enter: item 2
+                 is 'probe469', item 1 whole.
       search     the configuration holds a long ignore path (200 CJK letters, 600+ bytes, not an
                  existing folder) and the relative item 'ign469'; Find '*469.txt' in a folder with
                  sub\a469.txt and ign469\b469.txt. PASS = nothing asked, found 1 (a469.txt): the
@@ -330,23 +334,27 @@ function Load-Row([string]$Case, [string]$Mode) {
             [void][Drv098f]::Send($lb, 0x0186, $sel, 0, 5000)   # LB_SETCURSEL
             [void][Drv098f]::Send($ign, 0x0111, ((1 -shl 16) -bor 2531), $lb.ToInt64(), 5000)   # LBN_SELCHANGE
             Start-Sleep -Milliseconds 300
-            if ($Mode -eq 'refuse-char') { [void][Drv098f]::PostMessageW($lb, 0x0102, [IntPtr]0x78, [IntPtr]1) }   # WM_CHAR 'x': typing starts the edit
-            else { [void][Drv098f]::PostMessageW($lb, 0x0100, [IntPtr]0x71, [IntPtr]1) }                           # WM_KEYDOWN VK_F2
+            if ($Mode -eq 'char') { [void][Drv098f]::PostMessageW($lb, 0x0102, [IntPtr]0x78, [IntPtr]1) }   # WM_CHAR 'x': typing starts the edit
+            else { [void][Drv098f]::PostMessageW($lb, 0x0100, [IntPtr]0x71, [IntPtr]1) }                    # WM_KEYDOWN VK_F2
             Start-Sleep -Milliseconds 900
             $ed = Elb-Edit $ign $lb
-            $opened = [bool]$ed
-            if ($Mode -eq 'new') {
-                if (-not $opened) { throw 'F2 opened no in-place edit on the short item' }
-                [void][Drv098f]::SetText($ed, 'probe469', 5000)
-                [void][Drv098f]::Send($ed, 0x0100, 0x0D, 0, 5000)   # WM_KEYDOWN VK_RETURN
-                Start-Sleep -Milliseconds 600
+            if (-not $ed) { throw 'no in-place edit opened' }
+            $held = [Drv098f]::GetText($ed, 5000)
+            switch ($Mode) {
+                'empty' { $heldOk = ($held -ceq ''); $how = 'F2, Enter' }
+                'char' { $heldOk = ($held -ceq 'x'); $how = "typed 'x', Esc" }
+                'replace' { $heldOk = ($held -ceq ''); $how = "F2, 'probe469', Enter" }
+                'new' { $heldOk = ($held -ceq '\System Volume Information'); $how = "F2, 'probe469', Enter" }
             }
+            if ($Mode -eq 'replace' -or $Mode -eq 'new') { [void][Drv098f]::SetText($ed, 'probe469', 5000) }
+            if ($Mode -eq 'char') { [void][Drv098f]::Send($ed, 0x0100, 0x1B, 0, 5000) }   # WM_KEYDOWN VK_ESCAPE
+            else { [void][Drv098f]::Send($ed, 0x0100, 0x0D, 0, 5000) }                     # WM_KEYDOWN VK_RETURN
+            Start-Sleep -Milliseconds 600
             $re = Serve-Keep $id @($find, $ign) 10
             if ($re.Fatal) { $fatal = $re.Fatal }
             $stillOpen = [bool](Elb-Edit $ign $lb)
-            if ($Mode -eq 'new') { $editOk = ((Shown $re) -eq 'nothing') -and (-not $stillOpen) }
-            else { $editOk = (-not $opened) -and ((Shown $re) -match 'too long') -and (-not $stillOpen) }
-            $editFacts = ("; {0} on item {1}: an edit opened {2}; asked: {3}; edit open after {4}" -f $(if ($Mode -eq 'refuse-char') { "typing 'x'" } elseif ($Mode -eq 'new') { "F2, 'probe469', Enter" } else { 'F2' }), ($sel + 1), $opened, (Shown $re), $stillOpen)
+            $editOk = $heldOk -and ((Shown $re) -eq 'nothing') -and (-not $stillOpen)
+            $editFacts = ("; item {0}: the edit opened holding {1} units ({2}: {3}); {4}; asked: {5}; edit open after {6}" -f ($sel + 1), $held.Length, $(if ($Mode -eq 'char') { "'x' expected" } elseif ($Mode -eq 'new') { 'the short path expected' } else { 'empty expected - the long path is never put into the edit' }), $heldOk, $how, (Shown $re), $stillOpen)
         }
         if (-not $fatal) {
             Click (Find-Btn $ign 1); Start-Sleep -Milliseconds 800   # OK
@@ -363,9 +371,10 @@ function Load-Row([string]$Case, [string]$Mode) {
         $paths = @(Ignore-Paths)
         $first = $(if ($paths.Count) { $paths[0] } else { $null })
         $second = $(if ($paths.Count -gt 1) { $paths[1] } else { $null })
+        $want1 = $(if ($Mode -eq 'replace') { 'probe469' } else { $LongIgn })
         $want2 = $(if ($Mode -eq 'new') { 'probe469' } else { '\System Volume Information' })
-        $hit = ($first -ceq $LongIgn) -and ($second -ceq $want2)
-        Row $Case 'SAVED' (V $hit) ("registry after the exit: {0} items; item 1: {1} bytes '{2}' (the seeded path whole: {3}); item 2: '{4}' (expected '{5}')" -f $paths.Count, (U8 $first), (Tail $first 12), ($first -ceq $LongIgn), $second, $want2)
+        $hit = ($first -ceq $want1) -and ($second -ceq $want2)
+        Row $Case 'SAVED' (V $hit) ("registry after the exit: {0} items; item 1: {1} bytes '{2}' (expected {3}: {4}); item 2: '{5}' (expected '{6}')" -f $paths.Count, (U8 $first), (Tail $first 12), $(if ($Mode -eq 'replace') { "'probe469'" } else { 'the seeded path whole' }), ($first -ceq $want1), $second, $want2)
     }
 }
 
@@ -391,9 +400,9 @@ function Search-Row {
 
 # Find > Options > Manage (CM_FIND_MANAGE): a stored option named with 100 CJK letters (300 bytes; the name
 # holds up to 529 bytes) - F2 on it: before 469 the edit showed 258 bytes and a changed text was stored
-# cut (review 1). PASS = no edit opens, the "too long name" message, the name unchanged after the exit.
+# cut (review 1). PASS = the edit opens empty, 'renamed469' + Enter is stored whole, nothing asked.
 function Options-Row {
-    Run-Row 'options-refused' {
+    Run-Row 'options-rename' {
         & cmd.exe /c "reg delete `"$RegKey\Settings\Configuration\Find Options`" /f >nul 2>&1"
         $optName = Cjk 100 0x5400
         Reg-Set 'Configuration\Find Options\1' 'ItemName' $optName String
@@ -411,13 +420,18 @@ function Options-Row {
         Start-Sleep -Milliseconds 300
         [void][Drv098f]::PostMessageW($lb, 0x0100, [IntPtr]0x71, [IntPtr]1)   # WM_KEYDOWN VK_F2
         Start-Sleep -Milliseconds 900
-        $opened = [bool](Elb-Edit $man $lb)
+        $ed = Elb-Edit $man $lb
+        if (-not $ed) { throw 'F2 opened no in-place edit' }
+        $held = [Drv098f]::GetText($ed, 5000)
+        [void][Drv098f]::SetText($ed, 'renamed469', 5000)
+        [void][Drv098f]::Send($ed, 0x0100, 0x0D, 0, 5000)   # WM_KEYDOWN VK_RETURN
+        Start-Sleep -Milliseconds 600
         $re = Serve-Keep $id @($find, $man) 10
         $fatal = $re.Fatal
-        $ok = (-not $fatal) -and (-not $opened) -and ((Shown $re) -match 'too long')
+        $ok = (-not $fatal) -and ($held -ceq '') -and ((Shown $re) -eq 'nothing') -and (-not (Elb-Edit $man $lb))
         if (-not $fatal) { Click (Find-Btn $man 1); Start-Sleep -Milliseconds 800; $r2 = Serve-Keep $id @($find) 15; if ($r2.Fatal) { $fatal = $r2.Fatal } }
         $script:RowFatal = $fatal
-        Row 'options-refused' 'RUN' (V ($ok -and -not $fatal)) ("option name {0} bytes; F2: an edit opened {1}; asked: {2}" -f (U8 $optName), $opened, (Shown $re))
+        Row 'options-rename' 'RUN' (V ($ok -and -not $fatal)) ("option name {0} bytes; F2: the edit opened holding {1} units (empty expected); 'renamed469', Enter; asked: {2}" -f (U8 $optName), $held.Length, (Shown $re))
         Close-Find $id $find
         $script:RowDrove = $true
         $script:OptName = $optName
@@ -425,18 +439,19 @@ function Options-Row {
     if ($script:RowDrove) {
         $k = $Key01 + '\Configuration\Find Options\1'
         $now = $(if (Test-Path -LiteralPath $k) { [string](Get-ItemProperty -LiteralPath $k -Name 'ItemName' -ErrorAction SilentlyContinue).ItemName } else { $null })
-        Row 'options-refused' 'SAVED' (V ($now -ceq $script:OptName)) ("the option's name after the exit: {0} bytes, unchanged: {1}" -f (U8 $now), ($now -ceq $script:OptName))
+        Row 'options-rename' 'SAVED' (V ($now -ceq 'renamed469')) ("the option's name after the exit: {0} bytes '{1}'; 'renamed469' expected: {2}" -f (U8 $now), (Tail $now 12), ($now -ceq 'renamed469'))
     }
 }
 
 $Cases = [ordered]@{
     'log'       = { Log-Row }
     'load'      = { Load-Row 'load' 'view' }
-    'edit-refused' = { Load-Row 'edit-refused' 'refuse' }
-    'edit-char'    = { Load-Row 'edit-char' 'refuse-char' }
+    'edit-empty'   = { Load-Row 'edit-empty' 'empty' }
+    'edit-char'    = { Load-Row 'edit-char' 'char' }
+    'edit-replace' = { Load-Row 'edit-replace' 'replace' }
     'edit-new'     = { Load-Row 'edit-new' 'new' }
     'search'    = { Search-Row }
-    'options-refused' = { Options-Row }
+    'options-rename' = { Options-Row }
 }
 
 # ---- main --------------------------------------------------------------------------

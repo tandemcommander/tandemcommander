@@ -57,19 +57,6 @@ static void TestElb469()
         CHECK(!SalElbDisplayCopyU8(NULL, 4, "abc"));
     }
 
-    // SalElbEditKeepsStored
-    CHECK(SalElbEditKeepsStored("abcd", "abc", 4));  // unchanged cut copy: keep
-    CHECK(!SalElbEditKeepsStored("abcd", "ab", 4));  // shortened: store it
-    CHECK(!SalElbEditKeepsStored("abcd", "abX", 4)); // changed
-    CHECK(!SalElbEditKeepsStored("abc", "abc", 4));  // fits: stored as typed
-    CHECK(!SalElbEditKeepsStored("abc", "ab", 4));
-    CHECK(SalElbEditKeepsStored(cjk2, "\xE4\xB8\x81", 6));  // cut at a whole letter
-    CHECK(!SalElbEditKeepsStored(cjk2, "\xE4\xB8\x81", 7)); // fits whole
-    CHECK(SalElbEditKeepsStored(emo, "a", 5));
-    CHECK(!SalElbEditKeepsStored(emo, "a\xF0\x9F\x98", 5)); // a torn letter is not the display
-    CHECK(!SalElbEditKeepsStored(NULL, "a", 4));
-    CHECK(!SalElbEditKeepsStored("abcd", NULL, 4));
-    CHECK(!SalElbEditKeepsStored("abcd", "abc", 0));
     // the real size: a 496-byte path of a CJK folder and MAX_PATH
     {
         char path[600];
@@ -82,17 +69,12 @@ static void TestElb469()
         CHECK(strlen(shown) <= MAX_PATH - 1 && strlen(shown) >= MAX_PATH - 3); // 259 minus a torn letter
         CHECK((strlen(shown) - 5) % 3 == 0);                                   // whole CJK letters only
         CHECK(strncmp(shown, path, strlen(shown)) == 0);
-        CHECK(SalElbEditKeepsStored(path, shown, MAX_PATH));
-        shown[strlen(shown) - 3] = 0; // one letter deleted
-        CHECK(!SalElbEditKeepsStored(path, shown, MAX_PATH));
-        // a buffer larger than the comparison's stack copy (heap branch)
+        // a large buffer
         static char big[3000];
         memset(big, 'a', sizeof(big) - 1);
         big[sizeof(big) - 1] = 0;
         static char bigShown[2000];
         CHECK(!SalElbDisplayCopyU8(bigShown, (int)sizeof(bigShown), big));
         CHECK(strlen(bigShown) == sizeof(bigShown) - 1);
-        CHECK(SalElbEditKeepsStored(big, bigShown, (int)sizeof(bigShown)));
-        CHECK(!SalElbEditKeepsStored(big, "aaa", (int)sizeof(bigShown)));
     }
 }
