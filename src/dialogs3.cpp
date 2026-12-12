@@ -2169,7 +2169,7 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 WCHAR* typedW = NULL;
                 int typedUnits = 0;
                 if (curSel == CB_ERR)
-                    typedW = SalWindowTextWAlloc465(GetDlgItem(HWindow, IDE_PATH), &typedUnits);
+                    typedW = SalWindowTextWAlloc(GetDlgItem(HWindow, IDE_PATH), &typedUnits);
 
                 // WARNING: code must stay consistent with CPackDialog::Transfer
                 // swap extensions in the combobox
@@ -2215,7 +2215,7 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (!changed && typedW != NULL)
                         SetWindowTextW(GetDlgItem(HWindow, IDE_PATH), typedW);
                 }
-                SalWindowTextWFree465(typedW, typedUnits);
+                SalWindowTextWFree(typedW, typedUnits);
 
                 BOOL supMove = TRUE;
                 if (PackerConfig->GetPackerType(i) == CUSTOMPACKER_EXTERNAL)

@@ -8,6 +8,11 @@
     process ANSI code page (activeCodePage, the same as Windows' "Beta: Use Unicode UTF-8").
     Rows info-* / arch-* (Field-Row): a configuration field typed whole - accepted and kept whole when
     it fits the configuration's buffer, else refused with a "too long" message and kept as typed.
+    Rows limit-* run only when named (-Only limit) and are INFO: known limits left to Inbox items
+    (a 100-letter CJK name in the in-place edit; a Cyrillic master password under ACP 1250 removed
+    with question marks).
+    Rows elb-* (Elb-Row): a User Menu item renamed in the list's in-place edit - the registry holds
+    the typed name after the exit.
     Rows (master password, Configuration > Security):
       mp-<tag>  the box "Use master password" ticked, the new password typed twice (wide
                 WM_SETTEXT), OK, every question answered Yes / OK, Configuration OK; then the box
@@ -169,7 +174,7 @@ function Run-Row([string]$Case, [scriptblock]$Body) {
 }
 
 # --- master password rows ----------------------------------------------------------------------
-function Mp-Row([string]$Case, [string]$Pwd) {
+function Mp-Row([string]$Case, [string]$Pwd, [string]$RemoveWith, [switch]$Limit) {
     Run-Row $Case {
         No-MasterPassword
         Reg-Set 'Configuration' 'Last Focused Page' $PageSecurity DWord
@@ -198,7 +203,7 @@ function Mp-Row([string]$Case, [string]$Pwd) {
         }
         # 2. remove it with the same password
         $s2 = Click-UseMaster $id
-        Set-Field $s2.Dlg 1083 $Pwd -NoCheck
+        Set-Field $s2.Dlg 1083 $(if ($RemoveWith) { $RemoveWith } else { $Pwd }) -NoCheck
         Click-Ok $s2.Dlg; Start-Sleep -Milliseconds 700
         $r2 = Serve-Keep $id @($s2.Cfg, $s2.Dlg)
         if ($r2.Fatal) { $script:RowFatal = $r2.Fatal; Row $Case 'RUN' 'FAIL' ('fatal: ' + $r2.Fatal); return }
@@ -209,6 +214,7 @@ function Mp-Row([string]$Case, [string]$Pwd) {
         $script:RowFatal = $r2b.Fatal
         $wrong = (Shown $r2) -match 'did not enter the correct'
         $accepted = (-not $stayed2) -and (-not $wrong)
+        if ($Limit) { Row $Case 'RUN' 'INFO' ("removal with '{0}': accepted {1}; asked: {2} | then: {3}" -f $RemoveWith, $accepted, (Shown $r2), (Shown $r2b)); return }
         Row $Case 'RUN' (V ($accepted -and -not $r2b.Fatal)) ("removal with the same text: accepted {0}; asked: {1} | then: {2}" -f $accepted, (Shown $r2), (Shown $r2b))
     }
 }
@@ -271,6 +277,84 @@ function Field-Row([string]$Case, [int]$Page, [int]$ListId, [int]$Field, [string
         Row $Case 'RUN' (V ($ok -and -not $r.TimedOut -and -not $script:RowFatal)) ("typed {0} units / {1} bytes (field was {2} units); stayed {3}; asked: {4}; {5}{6}" -f $Text.Length, (U8Len $Text), $was.Length, $stayed, $shown, $after, $(if ($r.TimedOut) { '; TIMED OUT' } else { '' }))
     }
 }
+# --- edit list box rows (Configuration > User Menu) ------------------------------------------------
+# one seeded item; F2 on it, the new name typed into the in-place edit (wide WM_SETTEXT), Enter,
+# Configuration OK; the program closed by End-Row (the configuration is written at the exit). PASS =
+# the registry holds the typed name. (The A read of "is the edit empty?" read a name starting with a
+# CJK letter or an emoji as empty under the UTF-8 code page and dropped the rename.)
+function Seed-UserMenu {
+    $k = $Key01 + '\User Menu'
+    if (Test-Path $k) { Remove-Item -Path $k -Recurse -Force }
+    Reg-Set 'User Menu\1' 'Item Name' 'probe465' String
+    Reg-Set 'User Menu\1' 'Command' 'notepad.exe' String
+    Reg-Set 'User Menu\1' 'Arguments' '' String
+    Reg-Set 'User Menu\1' 'Initial Directory' '$(FullPath)' String
+    Reg-Set 'User Menu\1' 'Execute Through Shell' 0 DWord
+    Reg-Set 'User Menu\1' 'Close Shell Window' 0 DWord
+    Reg-Set 'User Menu\1' 'Open Shell Window' 0 DWord
+    Reg-Set 'User Menu\1' 'Type' 0 DWord
+}
+function Elb-Row([string]$Case, [string]$Text, [switch]$Limit) {
+    if (-not (Want $Case)) { return }
+    $script:ElbDrove = $false
+    Run-Row $Case {
+        Seed-UserMenu
+        Reg-Set 'Configuration' 'Last Focused Page' $PageUserMenu DWord
+        $id = Start-Tc $StartDir; $script:RowId = $id
+        $cfg = Open-Config $id
+        if ($cfg -eq [IntPtr]::Zero) { throw 'Configuration opened no window' }
+        Select-First $cfg $IdMenuItems
+        $lb = @([Drv098f]::Kids($cfg) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $IdMenuItems -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1
+        [void][Drv098f]::Send($lb, 0x0100, 0x71, 0, 5000)   # WM_KEYDOWN VK_F2: begin the in-place edit
+        Start-Sleep -Milliseconds 400
+        $ed = @([Drv098f]::Kids($cfg) | Where-Object { [Drv098f]::Cls($_) -eq 'Edit' -and [Drv098f]::IsWindowVisible($_) -and [Drv098f]::GetParent($_) -eq $lb }) | Select-Object -First 1
+        if (-not $ed) { throw 'F2 opened no in-place edit' }
+        [void][Drv098f]::SetText($ed, $Text, 5000)
+        $held = [Drv098f]::GetText($ed, 5000)
+        if ($held -cne $Text) { throw 'the in-place edit did not take the text' }
+        [void][Drv098f]::Send($ed, 0x0100, 0x0D, 0, 5000)   # WM_KEYDOWN VK_RETURN: save the edit
+        Start-Sleep -Milliseconds 400
+        Cfg-Ok $cfg; Start-Sleep -Milliseconds 700
+        $r = Serve-Keep $id @()
+        $script:RowFatal = $r.Fatal
+        Row $Case 'RUN' 'INFO' ("typed {0} units / {1} bytes into the in-place edit, Enter, Configuration OK; asked: {2}" -f $Text.Length, (U8Len $Text), (Shown $r))
+        $script:ElbDrove = $true
+    }
+    if ($script:ElbDrove) {
+        $name = Reg-Get 'User Menu\1' 'Item Name'
+        Row $Case 'SAVED' $(if ($Limit) { 'INFO' } else { V ($name -ceq $Text) }) ("the item's name in the registry after the exit: '{0}' ({1} units), the typed name: {2}" -f (Tail $name 20), $(if ($null -eq $name) { 0 } else { $name.Length }), ($name -ceq $Text))
+    }
+}
+$PageUserMenu = 15; $IdMenuItems = 351
+
+# --- the info line's error selection ----------------------------------------------------------------
+# a template with an unknown variable after 3 x U+0159 and a space: refused, and the edit selects the
+# unknown variable `$(NoSuchVariable465)` (units 4..24), as on HEAD0 under ACP 1250 (the positions
+# were UTF-8 bytes, 7..27, once the text was read as UTF-8: the selection was shifted)
+function Sel-Row([string]$Case) {
+    Run-Row $Case {
+        $text = ([string][char]0x0159) * 3 + ' $(NoSuchVariable465)'
+        Reg-Set 'Configuration' 'Last Focused Page' $PageAppearance DWord
+        $id = Start-Tc $StartDir; $script:RowId = $id
+        $cfg = Open-Config $id
+        if ($cfg -eq [IntPtr]::Zero) { throw 'Configuration opened no window' }
+        Set-Field $cfg $IdInfoLine $text
+        Cfg-Ok $cfg; Start-Sleep -Milliseconds 700
+        $r = Serve-Keep $id @($cfg)
+        if ($r.Fatal) { $script:RowFatal = $r.Fatal; Row $Case 'RUN' 'FAIL' ('fatal: ' + $r.Fatal); return }
+        Start-Sleep -Milliseconds 500
+        $stayed = [Drv098f]::IsWindow($cfg) -and [Drv098f]::IsWindowVisible($cfg)
+        $f = Find-Any $cfg $IdInfoLine 'Edit'
+        $res = [IntPtr]::Zero
+        [void][Drv098f]::SendMessageTimeoutW($f, 0x00B0, [IntPtr]::Zero, [IntPtr]::Zero, 0, 5000, [ref]$res)   # EM_GETSEL
+        $v = $res.ToInt64(); $s = $v -band 0xFFFF; $e = ($v -shr 16) -band 0xFFFF
+        $sel = $(if ($e -le $text.Length -and $s -le $e) { $text.Substring($s, $e - $s) } else { '' })
+        if ($stayed) { Close-Win $cfg; Start-Sleep -Milliseconds 400; [void](Serve-Keep $id @() 10) }
+        $script:RowFatal = Fatal-Win $id
+        Row $Case 'RUN' (V ($stayed -and $sel -ceq '$(NoSuchVariable465)')) ("refused {0}; asked: {1}; selection {2}..{3} = '{4}'" -f $stayed, (Shown $r), $s, $e, (Esc $sel))
+    }
+}
+
 $PageAppearance = 6; $PageArchivers = 27
 $IdInfoLine = 606; $IdArchList = 2342; $IdArchView = 2344
 function Cjk([int]$n) { return (-join (1..$n | ForEach-Object { [char](0x4E00 + $_) })) }
@@ -304,10 +388,19 @@ try {
     Field-Row 'info-emoji49' $PageAppearance 0 $IdInfoLine ($Emoji * 49) -Fits
     Field-Row 'info-emoji50' $PageAppearance 0 $IdInfoLine ($Emoji * 50)
     Field-Row 'info-cjk199' $PageAppearance 0 $IdInfoLine (Cjk 199)
+    Sel-Row 'info-sel'
     # an external archiver's program (Configuration > Packers and Unpackers > External Archivers;
     # the loader reads MAX_PATH + 1 bytes)
     Field-Row 'arch-cjk80' $PageArchivers $IdArchList $IdArchView ('C:\' + (Cjk 80) + '.exe') -Fits
     Field-Row 'arch-cjk90' $PageArchivers $IdArchList $IdArchView ('C:\' + (Cjk 90) + '.exe')
+    # an edit list box's in-place edit (Configuration > User Menu, an item renamed)
+    Elb-Row 'elb-ascii' 'Probe item'
+    Elb-Row 'elb-cz' ([string][char]0x0158 + 'ada')
+    Elb-Row 'elb-cjk' (Cjk 6)
+    Elb-Row 'elb-emoji' ($Emoji + ' probe')
+    # known limits, measured for Inbox items (run only when named: -Only limit); verdict INFO
+    if ($Only -and (Want 'limit-elb-cjk100')) { Elb-Row 'limit-elb-cjk100' (Cjk 100) -Limit }
+    if ($Only -and (Want 'limit-mp-cyr') -and -not $Acp) { Mp-Row 'limit-mp-cyr' ((-join ([char[]](0x041F, 0x0430, 0x0440, 0x043E, 0x043B, 0x044C))) + '1') '??????1' -Limit }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

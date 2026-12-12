@@ -262,9 +262,21 @@ BOOL CCommentDialog::Save()
     if (PackObject->MultiVol)
         return FALSE;
     // feature 465: the whole comment (its buffer has MAX_ZIPCOMMENT bytes) or refused - the A read
-    // left it unterminated under the UTF-8 code page when the code-page form did not fit
-    if (!ZipGetDlgFieldCp(Dlg, IDC_COMMENT, PackObject->Comment, MAX_ZIPCOMMENT))
+    // left it unterminated under the UTF-8 code page when the code-page form did not fit; read into a
+    // copy, so a refused comment leaves the archive's comment as it was
+    char* typed = (char*)malloc(MAX_ZIPCOMMENT);
+    if (typed == NULL)
+    {
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
+    }
+    if (!ZipGetDlgFieldCp(Dlg, IDC_COMMENT, typed, MAX_ZIPCOMMENT))
+    {
+        free(typed);
+        return FALSE;
+    }
+    memcpy(PackObject->Comment, typed, strlen(typed) + 1);
+    free(typed);
     int ret = PackObject->SaveComment();
     if (ret)
     {

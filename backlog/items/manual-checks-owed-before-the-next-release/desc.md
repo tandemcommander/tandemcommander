@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-11
+updated: 2026-12-12
 verified: -
 effort: M
 feature: -
@@ -239,6 +239,10 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
   - **Switched without a restart:** with the program running, switch the setting on (no restart) and restart only the program - the menus as above. Known limit: switched off without restarting Windows, some plug-in About boxes show `?` until Windows restarts (Inbox `plug-ins-draw-their-own-code-page-text-with-gdi-a-functions`).
   - **Menus painted whole:** with the keyboard (Alt, arrows) and the mouse, open Files, Options, a file's context menu and the Change Drive menu (Alt+F1) ten times - does any popup ever stay painted only partly (a submenu item without its arrow, the rows below blank)? Record what you see in the Inbox item `a-main-menu-popup-opened-with-the-keyboard-is-sometimes` (seen only on the hidden desktop and in the sandbox, in 0.5.0 as often).
   - **Optional, a Japanese system (code page 932):** the Czech or English UI context menu and main menu show whole labels.
+- [ ] Long texts typed into dialogs with Windows' system-wide UTF-8 setting (feature 465; the probe drives only some fields, with window messages on the hidden desktop)
+  - **UTF-8 on** (as in the line above), Czech UI, typing with the real keyboard (and an IME for Japanese / Chinese, or pasting from the clipboard): Options > Configuration > Security > *Use Master Password* - 100 Czech letters are refused with "Hlavní heslo je příliš dlouhé" and the dialog keeps the text; 60 Czech letters are accepted and the password is asked for and accepted again after a restart. Configuration > Appearance, the info line template: 200 emoji or 70 Chinese letters are refused with the "too long" message. Configuration > User Menu: rename an item in the list (F2) to a name starting with a Chinese letter or an emoji - the name stays after OK and a restart.
+  - **Plug-in fields with UTF-8 on:** FTP > Connect > a bookmark's *Initial path* and the *List command* filled to the field's end with Czech letters, OK - stored whole or refused with a message, never a crash; ZIP > *Create Self-Extractor* (Advanced) texts and *Comment* filled with Czech letters - whole or "The text is too long"; DBViewer *Find* with a long Czech text - found or refused, no crash.
+  - **An existing Master Password, a Japanese system (code page 932, UTF-8 off):** set a Master Password of 70 Japanese letters with Tandem Commander 0.5.0, update to this build - the password is still accepted (the compatibility check `CompatA465` covers only 1250 and 65001; review 1 of 465, N1).
 
 ## Log
 
@@ -300,3 +304,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-11 — feature 463: 1 check of the Git Client live tab drag appended (real mouse, cancel, Light / Dark / HC / 150 %, animation effects off)
 - 2026-12-11 — added to Steps
 - 2026-12-11 — feature 464: 1 check of the menus under the system-wide UTF-8 setting appended (real machine on / off / switched, menu paint, optional 932)
+- 2026-12-12 — feature 465: 1 check of long texts typed into dialogs under the system-wide UTF-8 setting appended (Master Password, info line, User Menu rename, FTP / ZIP / DBViewer fields, an old Master Password on a 932 system)

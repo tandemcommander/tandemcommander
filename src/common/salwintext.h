@@ -84,7 +84,7 @@ inline int SalWToCpBuf(UINT cp, const WCHAR* w, int wLen, char* buf, int bufSize
 }
 
 // the window's whole text as a malloc'd wide string (*units = its length); NULL without memory
-inline WCHAR* SalWindowTextWAlloc465(HWND hWnd, int* units)
+inline WCHAR* SalWindowTextWAlloc(HWND hWnd, int* units)
 {
     int len = (hWnd != NULL) ? GetWindowTextLengthW(hWnd) : 0;
     if (len < 0)
@@ -101,8 +101,8 @@ inline WCHAR* SalWindowTextWAlloc465(HWND hWnd, int* units)
     return w;
 }
 
-// wipes and frees a copy made by SalWindowTextWAlloc465 (password fields go through these reads)
-inline void SalWindowTextWFree465(WCHAR* w, int units)
+// wipes and frees a copy made by SalWindowTextWAlloc (password fields go through these reads)
+inline void SalWindowTextWFree(WCHAR* w, int units)
 {
     if (w != NULL)
     {
@@ -121,14 +121,14 @@ inline int SalGetWindowTextCp(HWND hWnd, char* buf, int bufSize, BOOL* whole = N
     if (buf != NULL && bufSize > 0)
         buf[0] = 0;
     int units = 0;
-    WCHAR* w = SalWindowTextWAlloc465(hWnd, &units);
+    WCHAR* w = SalWindowTextWAlloc(hWnd, &units);
     if (w == NULL)
     {
         *whole = FALSE;
         return 0;
     }
     int n = SalWToCpBuf(CP_ACP, w, units, buf, bufSize, whole);
-    SalWindowTextWFree465(w, units);
+    SalWindowTextWFree(w, units);
     return n;
 }
 
@@ -152,7 +152,7 @@ inline int SalGetDlgItemTextCp(HWND hDlg, int ctrlID, char* buf, int bufSize, BO
 inline BOOL SalWindowTextFitsCp(HWND hWnd, int bufSize)
 {
     int units = 0;
-    WCHAR* w = SalWindowTextWAlloc465(hWnd, &units);
+    WCHAR* w = SalWindowTextWAlloc(hWnd, &units);
     if (w == NULL)
         return FALSE;
     BOOL fits = FALSE;
@@ -163,7 +163,7 @@ inline BOOL SalWindowTextFitsCp(HWND hWnd, int bufSize)
         int need = WideCharToMultiByte(CP_ACP, 0, w, units, NULL, 0, NULL, NULL);
         fits = need > 0 && need < bufSize;
     }
-    SalWindowTextWFree465(w, units);
+    SalWindowTextWFree(w, units);
     return fits;
 }
 
@@ -174,7 +174,7 @@ inline char* SalGetWindowTextCpAlloc(HWND hWnd, int* bytes = NULL)
     if (bytes != NULL)
         *bytes = 0;
     int units = 0;
-    WCHAR* w = SalWindowTextWAlloc465(hWnd, &units);
+    WCHAR* w = SalWindowTextWAlloc(hWnd, &units);
     if (w == NULL)
         return NULL;
     int need = units == 0 ? 0 : WideCharToMultiByte(CP_ACP, 0, w, units, NULL, 0, NULL, NULL);
@@ -190,7 +190,7 @@ inline char* SalGetWindowTextCpAlloc(HWND hWnd, int* bytes = NULL)
         if (bytes != NULL)
             *bytes = n;
     }
-    SalWindowTextWFree465(w, units);
+    SalWindowTextWFree(w, units);
     return buf;
 }
 
@@ -198,10 +198,10 @@ inline char* SalGetWindowTextCpAlloc(HWND hWnd, int* bytes = NULL)
 inline int SalWindowTextCpLen(HWND hWnd)
 {
     int units = 0;
-    WCHAR* w = SalWindowTextWAlloc465(hWnd, &units);
+    WCHAR* w = SalWindowTextWAlloc(hWnd, &units);
     if (w == NULL)
         return -1;
     int need = units == 0 ? 0 : WideCharToMultiByte(CP_ACP, 0, w, units, NULL, 0, NULL, NULL);
-    SalWindowTextWFree465(w, units);
+    SalWindowTextWFree(w, units);
     return need < 0 ? -1 : need;
 }

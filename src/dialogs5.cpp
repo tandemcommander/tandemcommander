@@ -3029,6 +3029,16 @@ void CCfgPageAppearance::Validate(CTransferInfo& ti)
         }
         int errorPos1, errorPos2;
         BOOL valid = ValidateInfoLineItems(HWindow, buff, errorPos1, errorPos2);
+        if (!valid)
+        {
+            // the positions are bytes of the UTF-8 text; the edit selects UTF-16 units (-1 = to the
+            // end stays as it is)
+            int len = (int)strlen(buff);
+            if (errorPos1 > 0)
+                errorPos1 = MultiByteToWideChar(CP_UTF8, 0, buff, min(errorPos1, len), NULL, 0);
+            if (errorPos2 > 0)
+                errorPos2 = MultiByteToWideChar(CP_UTF8, 0, buff, min(errorPos2, len), NULL, 0);
+        }
         free(buff);
         if (!valid)
         {

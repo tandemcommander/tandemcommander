@@ -101,14 +101,22 @@ build copied beside it) - `result_fields_before_*.txt`; after: the rows in `resu
 | arch-cjk80 | `C:\` + 80 CJK + `.exe` (247 B) | **stored as `C:\????...????.exe`** (code-page read of a UTF-8 setting) | kept | kept |
 | arch-cjk90 | `C:\` + 90 CJK + `.exe` (277 B) | **stored as `?`s** | **accepted, cut to 261 bytes - `.exe` lost** | refused "The path specified is too long.", field as typed |
 
-Totals of the whole probe after: plain 22 PASS / 0 FAIL, UTF-8 copy 24 / 0 (registry restored and
-identical each time). HEAD0 field rows: plain 10 / 4, UTF-8 copy 11 / 3.
+Totals of the whole probe after (with the rows `elb-*` and `info-sel` of review 1): plain 32 PASS /
+0 FAIL, UTF-8 copy 34 / 0 (registry restored and identical each time). HEAD0 field rows: plain 10 /
+4, UTF-8 copy 11 / 3.
+
+Known limits, measured for Inbox items (`-Only limit`, INFO rows, `result_limits_plain.txt`, ACP
+1250): `limit-elb-cjk100` - a User Menu item renamed in place to 100 CJK letters is stored as 86
+(the 093 D4 whole-letter cut; Inbox `core-dialog-fields-and-list-edits-cut-a-long-name-at-a-whole`);
+`limit-mp-cyr` - a Master Password `Пароль1` is removed by typing `??????1` (code-page bytes since
+Open Salamander, kept for compatibility; Inbox
+`a-master-password-with-letters-outside-the-system-code-page`).
 
 Not driven by the probe (T016): the numeric fields and the FTP / ZIP / DBViewer fields. They go
 through the same readers, whose saltests checks use a real EDIT window (`wt465_tests.inc`); typing
 into them under the system-wide UTF-8 setting is a line of the release checklist (person check).
 
-Other checks after the last code commit: saltests 657,808 checks, 0 failed; the UTF-8 manifest copy
+Other checks after the review fixes: saltests 657,808 checks, 0 failed; the UTF-8 manifest copy
 of saltests.exe 657,731 / 0; `python tools/check_encoding.py --strict` TOTAL 0; `build.cmd full`
 BUILD SUCCEEDED.
 
@@ -156,12 +164,16 @@ limit in bytes, or dead code).
 | codeview `GetDlgInt` | 1 | N | whole, else the default |
 | filecomp tooltip | 1 | L | `SalGetWindowTextCp(_countof)` |
 
+| `src/edtlbwnd.cpp` `CEditListBox::OnSaveEdit` "is the in-place edit empty?" (review 1, M1) | 1 | L | `GetWindowTextLengthW > 0` (an A read into 2 bytes read a name starting with a CJK letter or an emoji as empty under UTF-8 and dropped the edit) |
+
 Left as they are (class S, checked): core `dialogs3.cpp` 2 sites, `dialogs6.cpp`, `editwnd.cpp`,
-`edtlbwnd.cpp`, `filter.cpp` `CB_GETLBTEXT`, `gui.cpp` 2 sites, `winlib.cpp` outside
+`filter.cpp` `CB_GETLBTEXT`, `gui.cpp` 2 sites, `winlib.cpp` outside
 `INSIDE_SALAMANDER`; regedt `finddlg2.cpp` (commented out); 7za `Window.h` (not compiled into the
 plug-in); portables WTL headers (unused). Plug-ins that are off (FR-010, noted only): unrar 5,
 automation 2, checkver 2, demoplug 2, mmviewer 1, unole 1. `selfextr` out of scope (spec
-*Clarifications*).
+*Clarifications*; not built here, no `.sfx` ships - feature 379): `selfextr/dialog.cpp` 480 and 497
+(the link text, `GetWindowText` into `MAX_PATH`), 595 and 751 (the target path, `WM_GETTEXT` into
+`MAX_PATH`), `selfextr/extended.cpp` 430 (the password into `MAX_PASSWORD - 1`).
 
 ## Findings fixed on the way
 
@@ -184,6 +196,14 @@ All severity 5 or less (stop-rules rule 11), fixed with the feature:
 8. **Silent cut of long templates and paths** (info line, archiver program): accepted and cut on
    every code page (rows `info-emoji50`, `info-cjk199`, `arch-cjk90`); now refused.
 
+9. **Info line error selection** (review 1, N2): once the template was read as UTF-8, the byte
+   positions of `ValidateInfoLineItems` went to `EM_SETSEL` unconverted - with Czech letters before an
+   unknown variable the selection was shifted (row `info-sel`: 7..24 `oSuchVariable465)`,
+   `result_sel_before_plain.txt`). Now converted to UTF-16 units (-1 kept): 4..24
+   `$(NoSuchVariable465)`, as HEAD0 under ACP 1250.
+10. **ZIP comment after a refusal** (review 1, N3): the refused comment's cut prefix was left in the
+    archive object's buffer; now read into a copy and copied only when whole.
+
 ## Translations
 
 Stop-rules §2.13, modules salamand, ftp, zip, dbviewer. Entries: salamand `IDS_TEXTTOOLONG`,
@@ -197,3 +217,23 @@ pins; `slt --verify` round trip byte-exact (306 files); `build.cmd full` BUILD S
 drift rows (older, not from these strings): cs 30, de 35, fr 42, nl 39, hu 34, ro 37, sk 31, es 39.
 
 ## Review
+
+### Review 1 (independent agent, refute-first, 2026-12-12)
+
+Re-ran the probe on the UTF-8 copy (24 / 0, registry identical), saltests (657,808 / 0), the
+encoding guard (0), and a mutation test of `wt465_tests.inc` in a scratch program: a surrogate pair
+counted as two letters (2 checks fail), no terminator on a cut (10-12 fail), the whole-check off by
+one (6 fail); the correct header 46 / 0. Checked: the packer settings really are UTF-8 (and an old
+code-page value still shows through `SalSetWindowTextU8`'s fallback), `Validate` runs before every
+fixed buffer, the SFX settings deep copies, regedt's -1, the UTF-8 sinks of the labels switched to
+U8, no other A read in built code.
+
+| Finding | Severity | Done |
+|---|---|---|
+| **M1** `edtlbwnd.cpp` `OnSaveEdit`: A read into 2 bytes, recorded as safe - under UTF-8 a name starting with a CJK letter or an emoji read as empty and the rename dropped silently (`ř` left the buffer unterminated) | MUST | fixed (`GetWindowTextLengthW`); probe rows `elb-*` (User Menu item renamed in place, the registry read after the exit): unfixed build UTF-8 6 / 2 (`elb-cjk`, `elb-emoji` lost - `result_elb_before_utf8.txt`), plain 8 / 0; fixed: all PASS |
+| N1 an old master password over 127 bytes under a DBCS code page (932) is not covered by `CompatA465` (the manifest cannot switch to 932 here) | note | a line of the release checklist (person check on a Japanese system) |
+| N2 info line error selection shifted for Czech letters | note (severity 3) | fixed, finding 9, row `info-sel` |
+| N3 ZIP comment keeps a cut copy after a refusal | note (severity 2) | fixed, finding 10 |
+| N4 `selfextr` sites not listed one by one | note | listed in *Sites* |
+| N5 closing steps open | note | step 8 of the run |
+| N6 `SalWindowTextWAlloc465` / `SalWindowTextWFree465`: the feature number in a shared API name | note | renamed `SalWindowTextWAlloc` / `SalWindowTextWFree` |

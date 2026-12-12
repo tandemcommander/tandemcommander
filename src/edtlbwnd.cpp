@@ -534,9 +534,10 @@ BOOL CEditListBox::OnSaveEdit()
     SaveDisabled = TRUE;
     if (EditLine != NULL)
     {
-        char buff[2];
-        GetWindowText(EditLine->HWindow, buff, 2);
-        if (buff[0] != 0)
+        // feature 465: "is the edit empty?" asked of the wide text - an A read into 2 bytes was left
+        // unterminated (U+0159) or read as empty (a CJK letter, an emoji) under the UTF-8 code page,
+        // and the edit was then dropped
+        if (GetWindowTextLengthW(EditLine->HWindow) > 0)
         {
             DispInfo.ToDo = edtlbSetData;
             DispInfo.ItemID = (INT_PTR)SendMessage(HWindow, LB_GETITEMDATA, index, 0);
