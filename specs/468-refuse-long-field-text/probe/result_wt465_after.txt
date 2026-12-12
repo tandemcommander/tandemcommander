@@ -1,6 +1,6 @@
 wt_probe (window-text reads) 
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-12 17:07; registry key existed True; probe ACP 1250
+Date    : 2026-12-12 17:25; registry key existed True; probe ACP 1250
 
 mp-ascii   SET    INFO        typed 14 units / 14 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing; in the registry before the exit 0
 mp-ascii   RUN    PASS        removal with the same text: accepted True; asked: [#32770 'Password Change Succeeded'] You have deleted your Master Password. Your stored passwords (for example FTP) will not be protected. | | then: nothing

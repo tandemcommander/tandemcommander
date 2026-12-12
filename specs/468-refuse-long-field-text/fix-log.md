@@ -125,9 +125,12 @@ review; U1: the out-of-memory path keeps 465's empty buffer) - accepted.
   nothing; outside the edit's own save a change at or before it gives the edit up (nothing stored, the
   same as Cancel); inside the save (the owner adds the saved item) `EditIndex` follows the item. Probe row
   `wrong-submenu` (the Submenu check box clicked under a refused edit - the owner inserts the closing
-  item after the edited one): PASS - item 1 'renamed468', item 2 the closing item, item 3 'second468'.
-  The give-up branch (Reset / Add / a dialog closed by its X) is reading only: those dialogs are not on
-  Configuration's pages the probe drives.
+  item after the edited one): PASS - item 1 'renamed468', item 2 the closing item, item 3 'second468' -
+  a regression row only: the insertion is after the edited item, so it passes on bcccca73 too (review
+  3). Both real branches (follow the item inside the save, give the edit up outside it) are reading
+  only: the owners that change the list at or before the edited item (Find ignore list Reset, Find
+  options Add, archiver auto-configuration closed by its X) are not on Configuration's pages the probe
+  drives.
 - NOTE - when `EditLine` refuses, the caller's buffer is left as it was (an uninitialised local stays
   unterminated): accepted - every current site checks first (review 2 enumerated them), and writing an
   empty value on a refusal is what CLAUDE.md (104) forbids; a new site must measure in `Validate`.
@@ -138,6 +141,25 @@ review; U1: the out-of-memory path keeps 465's empty buffer) - accepted.
 - After the fix: build `BUILD SUCCEEDED`; `saltests: 657848 checks, 0 failed`; encoding guard
   `TOTAL: 0`; `ft468_probe.ps1` PASS 47 / FAIL 0 (`probe/result_after.txt`); 465 `wt_probe.ps1` PASS 34 /
   FAIL 0.
+
+### Review 3 (independent agent, refute-first, on 74aa770c)
+
+- MUST (severity 7) - the `CEditListBox` constructor called `DeleteAllItems()` before it set
+  `EditLine` / `EditIndex` (and never set `SaveDisabled`); since 74aa770c `DeleteAllItems` reads them
+  (`OnItemsChanging`), so a Release build could end a never-opened edit through a dangling pointer when a
+  list box got the heap block of one freed under a refused edit (the Debug heap's `0xCD` fill hides it:
+  `EditIndex` negative). Fixed: the edit's state (`EditLine`, `SaveDisabled` TRUE, `EditRefused`,
+  `RefusalPosted`, `ShowingRefusal`, `EditIndex` -1) is set before `DeleteAllItems()`. Reading only (heap
+  reuse is not drivable); every probe row constructs list boxes on this path.
+- SHOULD (severity 3) - the `wrong-submenu` row does not test 74aa770c's branches: the fix-log claim
+  above corrected (regression row; the branches reading only).
+- NOTE (severity 1) - the comment on `SaveDisabled` in `OnItemsChanging` was inaccurate: corrected.
+- Callers enumerated by the reviewer (28 sites + the constructor): inside a save every `SetItemData`
+  leaves `EditIndex` on the saved row; outside a save an ordinary edit is closed by the focus change
+  before the owner changes the list; the archiver auto-configuration closed by its X now gives an
+  ordinary edit up instead of saving it into the emptied list (which leaked an allocation).
+- After the fix: build `BUILD SUCCEEDED`; `saltests: 657848 checks, 0 failed`; encoding guard
+  `TOTAL: 0`; `ft468_probe.ps1` PASS 47 / FAIL 0; 465 `wt_probe.ps1` PASS 34 / FAIL 0.
 
 ## Translations
 

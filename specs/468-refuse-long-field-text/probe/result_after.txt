@@ -1,6 +1,6 @@
-ft468_probe (too long texts refused) after-review2
+ft468_probe (too long texts refused) after-review3
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-12 17:03; registry key existed True; probe ACP 1250
+Date    : 2026-12-12 17:21; registry key existed True; probe ACP 1250
 
 elb-cjk100-enter RUN    PASS        typed 100 units / 300 bytes, enter; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True, holds the typed text True
 elb-cjk100-enter END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
