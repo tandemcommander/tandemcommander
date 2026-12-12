@@ -11,7 +11,7 @@ updated: 2026-12-12
 verified: -
 effort: M
 feature: -
-related: [under-the-utf-8-code-page-a-window-text-reads-into-small]
+related: []
 depends-on: []
 reason: -
 ---
@@ -42,3 +42,4 @@ A text that does not fit the buffer behind a core field is refused with a messag
 ## Log
 
 - 2026-12-12 — created (source leftover:465)
+- 2026-12-12 — related item under-the-utf-8-code-page-a-window-text-reads-into-small done in feature 465

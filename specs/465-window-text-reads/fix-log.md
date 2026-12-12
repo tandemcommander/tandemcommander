@@ -266,3 +266,19 @@ manifest cannot imitate a 932 system (review 1's N1 stays a person check).
 | N sftp mtime read without the whole check while *Sites* said "whole required" | 0 | *Sites* corrected (harmless: `_atoi64`) |
 | N winliblt `EditLine(char*)` with `bufferSize == 0` now marks the field an error | 0 | no caller passes 0 (grep of the tree) |
 | N pack dialog: a typed path is put back when the extension cannot be changed | - | intended (*Sites*) |
+
+### Review 3 (independent agent, refute-first, 2026-12-12)
+
+No MUST. Re-ran the probe on the UTF-8 copy (36 / 0, registry identical) and saltests (657,808 /
+0); grepped every A window-text read left in built code (four, each safe: `dialogs3.cpp:2490` behind
+`DlgItemTextFitsU8`, `dialogs6.cpp:1960` terminated, `gui.cpp:1941` tests only `buff[0]`, 7za
+`Window.h` not compiled); checked the Master Password bytes, `cfgimpdlg`, the packer heap copies, the
+ZIP settings and comment, regedt, the FTP history combo and the last commit's `Validate` additions.
+
+Only severity 1-3 findings, so the run stops fixing and records them (the maintainer's rule):
+
+| Finding | Severity | Done |
+|---|---|---|
+| S1 DBViewer CSV *Other* separator refused in `MyTransfer` after `ValueSeparator` / `TextQualifier` were written to the live configuration | 3 | Inbox `dbviewer-csv-options-an-other-separator-refused-after-part` |
+| S2 FTP parsing rules: the *Test* error selection is a UTF-8 byte offset given to `EM_SETSEL` (the `Validate` site had it before) | 2 | Inbox `ftp-parsing-rules-the-error-is-selected-at-a-byte-position` |
+| N1 the `mp-*` rows pass a refusal whatever the length, so a wrongly refused short password would not fail them | 1 | accepted: the recorded results show `mp-ascii` / `mp-cz60` set and accepted back, which is what the fix-log claims |
