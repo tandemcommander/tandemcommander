@@ -1796,6 +1796,7 @@ STRINGTABLE
  IDS_MASTERPASSWORD_SET, "Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now."
  IDS_WRONG_MASTERPASSWORD, "You did not enter the correct current Master Password. Please try again."
  IDS_MASTERPASSWORD_TOOLONG, "The Master Password is too long. Please enter a shorter password.\n\nThe password can have at most 127 bytes in the system code page; a letter with an accent or from another script can take two to four of them."
+ IDS_TEXTTOOLONG, "The text is too long. Please shorten it."
 
  IDS_BROWSEDIRECTORY_TITLE, "Browse Directory"
  IDS_BROWSEDIRECTORY_TEXT, "Choose the directory you want to use."

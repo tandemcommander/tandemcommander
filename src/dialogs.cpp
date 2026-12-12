@@ -15,6 +15,7 @@
 #include "gui.h"
 #include "menu.h"
 #include "consts.h"
+#include "salwintext.h"
 
 CConfiguration Configuration;
 
@@ -1633,7 +1634,7 @@ CFileErrorDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             mii.State = 0;
 
             char buf[100];
-            if (GetDlgItemText(HWindow, IDB_IGNORE, buf, 100))
+            if (SalGetDlgItemTextU8(HWindow, IDB_IGNORE, buf, 100)) // feature 465: whole letters, terminated; the menu is UTF-8
             {
                 /* used by the export_mnu.py script that generates salmenu.mnu for the Translator
    keep synchronized with the InsertItem() calls below...
@@ -2134,7 +2135,7 @@ CBetaExpiredDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             hl->SetActionOpen(url);
         }
         char orig[200];
-        GetDlgItemText(HWindow, IDC_BETAEXPIREDDATE, orig, 200);
+        SalGetDlgItemTextU8(HWindow, IDC_BETAEXPIREDDATE, orig, 200); // feature 465: terminated; set back as UTF-8
 
         SYSTEMTIME st;
         GetLocalTime(&st);
@@ -2151,7 +2152,7 @@ CBetaExpiredDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SalSetDlgItemTextU8(HWindow, IDC_BETAEXPIREDDATE, buff);
 
         // the OK button will show numbers counting down, store the original text
-        GetDlgItemText(HWindow, IDOK, OldOK, 100);
+        SalGetDlgItemTextCp(HWindow, IDOK, OldOK, _countof(OldOK)); // feature 465: OldOK has 30 bytes, not 100
 
         EnableWindow(GetDlgItem(HWindow, IDOK), FALSE);
         OnTimer();
@@ -2205,7 +2206,10 @@ void CSetSpeedLimDialog::Validate(CTransferInfo& ti)
     {
         int sel = (int)SendDlgItemMessage(HWindow, IDC_SETSPLIMUNITS, CB_GETCURSEL, 0, 0);
         char speedLimitText[20];
-        GetDlgItemText(HWindow, IDE_SETSPLIMNUMBER, speedLimitText, 20);
+        BOOL speedLimitWhole; // feature 465: whole and terminated, else not a valid limit
+        SalGetDlgItemTextCp(HWindow, IDE_SETSPLIMNUMBER, speedLimitText, 20, &speedLimitWhole);
+        if (!speedLimitWhole)
+            speedLimitText[0] = 0;
         if (!GetSpeedLimit(sel, speedLimitText, NULL))
         {
             SalMessageBox(HWindow, LoadStr(IDS_SPEEDLIMITSIZE), LoadStr(IDS_ERRORTITLE),
@@ -2268,7 +2272,10 @@ void CSetSpeedLimDialog::Transfer(CTransferInfo& ti)
         {
             int sel = (int)SendDlgItemMessage(HWindow, IDC_SETSPLIMUNITS, CB_GETCURSEL, 0, 0);
             char speedLimitText[20];
-            GetDlgItemText(HWindow, IDE_SETSPLIMNUMBER, speedLimitText, 20);
+            BOOL speedLimitWhole; // feature 465: whole and terminated, else not a valid limit
+            SalGetDlgItemTextCp(HWindow, IDE_SETSPLIMNUMBER, speedLimitText, 20, &speedLimitWhole);
+            if (!speedLimitWhole)
+                speedLimitText[0] = 0;
             if (!GetSpeedLimit(sel, speedLimitText, SpeedLimit))
                 *UseSpeedLim = FALSE;
         }

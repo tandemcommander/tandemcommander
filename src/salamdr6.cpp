@@ -13,6 +13,7 @@
 #include "dialogs.h"
 #include "tasklist.h"
 #include "md5.h"
+#include "salwintext.h"
 
 CProgressDlgArray ProgressDlgArray; // array of disk operation dialogs (only dialogs running in their own threads)
 
@@ -1533,7 +1534,7 @@ CShellExecuteWnd::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
             // trigger a breakpoint
             char text[200];
-            GetWindowText(HWindow, text, 200);
+            SalGetWindowTextCp(HWindow, text, 200); // feature 465: terminated
             sprintf(BugReportReasonBreak, "Some faulty shell extension has destroyed our window.\r\n%s", text);
             TaskList.FireEvent(TASKLIST_TODO_BREAK, GetCurrentProcessId());
 
@@ -1575,7 +1576,9 @@ BOOL CALLBACK EnumChildProc(HWND hwnd, LPARAM lParam)
                 strcpy(data->Iterator, "\r\n"); // no need to guard against a buffer overflow; we have a three-character reserve
                 data->Remains -= 2;
                 data->Iterator += 2;
-                int chars = GetWindowText(hwnd, data->Iterator, data->Remains);
+                // feature 465: at most Remains - 1 bytes and terminated (the A read returned more
+                // than Remains under the UTF-8 code page and the iterator ran past the buffer)
+                int chars = SalGetWindowTextCp(hwnd, data->Iterator, data->Remains);
                 if (chars > 0)
                 {
                     data->Iterator += chars;

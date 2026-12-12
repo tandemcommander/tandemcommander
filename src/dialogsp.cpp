@@ -13,6 +13,30 @@
 #include "pack.h"
 #include "gui.h"
 
+// Feature 465: the packer, unpacker and external archiver settings are UTF-8 in the program (the
+// registry reads them with SalRegQueryValueExW8, SalCreateProcess runs them as UTF-8). The pages store
+// their fields on every keystroke: a field is read whole into the heap (never an A read into a fixed
+// buffer - under the UTF-8 code page that is left unterminated when the text does not fit) and a value
+// the loaders cannot read back is refused in Validate (OK, leaving the page), as feature 251 does.
+
+// the field's whole text as UTF-8, malloc'd; NULL without memory (the caller keeps the stored value)
+static char* PackerFieldU8Alloc(HWND hDlg, int ctrlID)
+{
+    return SalGetWindowTextU8Alloc(GetDlgItem(hDlg, ctrlID));
+}
+
+// the loaders (CPackerConfig::Load, CUnpackerConfig::Load, CArchiverConfig::Load) read each value into
+// MAX_PATH + 2 bytes: a longer one would not be read back at the next start
+static BOOL PackerValueFits(const char* value)
+{
+    return value == NULL || strlen(value) < MAX_PATH + 2;
+}
+
+static void RefusePackerValue(HWND hDlg)
+{
+    SalMessageBox(hDlg, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+}
+
 //****************************************************************************
 //
 // CCfgPageArchivers
@@ -95,6 +119,28 @@ void CCfgPagePackers::Validate(CTransferInfo& ti)
     int i;
     for (i = 0; i < Config->GetPackersCount(); i++)
     {
+        // feature 465: a value the loader cannot read back is refused, the field kept as typed
+        int tooLong = 0;
+        if (!PackerValueFits(Config->GetPackerExt(i)))
+            tooLong = IDC_P1_EXT;
+        else if (Config->GetPackerType(i) == CUSTOMPACKER_EXTERNAL)
+        {
+            if (!PackerValueFits(Config->GetPackerCmdExecCopy(i)))
+                tooLong = IDC_P1_CPCMD;
+            else if (!PackerValueFits(Config->GetPackerCmdArgsCopy(i)))
+                tooLong = IDC_P1_CPARG;
+            else if (Config->GetPackerSupMove(i) && !PackerValueFits(Config->GetPackerCmdExecMove(i)))
+                tooLong = IDC_P1_MVCMD;
+            else if (Config->GetPackerSupMove(i) && !PackerValueFits(Config->GetPackerCmdArgsMove(i)))
+                tooLong = IDC_P1_MVARG;
+        }
+        if (tooLong != 0)
+        {
+            EditLB->SetCurSel(i);
+            RefusePackerValue(HWindow);
+            ti.ErrorOn(tooLong);
+            return;
+        }
         if (Config->GetPackerType(i) == CUSTOMPACKER_EXTERNAL)
         {
             if (!ValidatePathIsNotEmpty(HWindow, Config->GetPackerCmdExecCopy(i)))
@@ -127,8 +173,7 @@ void CCfgPagePackers::LoadControls()
         empty = TRUE;
 
     DisableNotification = TRUE;
-    SendDlgItemMessage(HWindow, IDC_P1_EXT, WM_SETTEXT, 0,
-                       (LPARAM)(empty ? "" : Config->GetPackerExt((int)index)));
+    SalSetDlgItemTextU8(HWindow, IDC_P1_EXT, (empty ? "" : Config->GetPackerExt((int)index)));
 
     int type = empty ? 1 : Config->GetPackerType((int)index);
 
@@ -153,20 +198,16 @@ void CCfgPagePackers::LoadControls()
     SendDlgItemMessage(HWindow, IDC_P1_TYPE, CB_SETCURSEL, cmbSel, 0);
 
     BOOL copy = !empty && type == CUSTOMPACKER_EXTERNAL;
-    SendDlgItemMessage(HWindow, IDC_P1_CPCMD, WM_SETTEXT, 0,
-                       (LPARAM)(copy ? Config->GetPackerCmdExecCopy((int)index) : ""));
+    SalSetDlgItemTextU8(HWindow, IDC_P1_CPCMD, (copy ? Config->GetPackerCmdExecCopy((int)index) : ""));
 
-    SendDlgItemMessage(HWindow, IDC_P1_CPARG, WM_SETTEXT, 0,
-                       (LPARAM)(copy ? Config->GetPackerCmdArgsCopy((int)index) : ""));
+    SalSetDlgItemTextU8(HWindow, IDC_P1_CPARG, (copy ? Config->GetPackerCmdArgsCopy((int)index) : ""));
     SendDlgItemMessage(HWindow, IDC_P1_CPARG, EM_SETSEL, 0, -1); // so browse overwrites the text
 
     BOOL move = copy && Config->GetPackerSupMove((int)index);
 
     CheckDlgButton(HWindow, IDC_P1_MOVE, move ? BST_CHECKED : BST_UNCHECKED);
-    SendDlgItemMessage(HWindow, IDC_P1_MVCMD, WM_SETTEXT, 0,
-                       (LPARAM)(move ? Config->GetPackerCmdExecMove((int)index) : ""));
-    SendDlgItemMessage(HWindow, IDC_P1_MVARG, WM_SETTEXT, 0,
-                       (LPARAM)(move ? Config->GetPackerCmdArgsMove((int)index) : ""));
+    SalSetDlgItemTextU8(HWindow, IDC_P1_MVCMD, (move ? Config->GetPackerCmdExecMove((int)index) : ""));
+    SalSetDlgItemTextU8(HWindow, IDC_P1_MVARG, (move ? Config->GetPackerCmdArgsMove((int)index) : ""));
     SendDlgItemMessage(HWindow, IDC_P1_MVARG, EM_SETSEL, 0, -1); // so browse overwrites the text
 
     BOOL longNames = !empty && Config->GetPackerSupLongNames((int)index);
@@ -184,9 +225,11 @@ void CCfgPagePackers::StoreControls()
     EditLB->GetCurSel(index);
     if (!DisableNotification && index >= 0 && index < EditLB->GetCount())
     {
-        int len = MAX_PATH + 2;
-        char ext[MAX_PATH + 2];
-        SendDlgItemMessage(HWindow, IDC_P1_EXT, WM_GETTEXT, len, (LPARAM)ext);
+        // feature 465: each field whole (UTF-8, heap); a value too long for the loader is refused in
+        // Validate; without memory the stored values stay as they were
+        char* ext = PackerFieldU8Alloc(HWindow, IDC_P1_EXT);
+        if (ext == NULL)
+            return;
         int cmbSel = (int)SendDlgItemMessage(HWindow, IDC_P1_TYPE, CB_GETCURSEL, 0, 0);
         int type;
         switch (cmbSel)
@@ -209,36 +252,43 @@ void CCfgPagePackers::StoreControls()
         }
         }
 
-        char execcopy[MAX_PATH + 2];
-        execcopy[0] = 0;
-        char argscopy[MAX_PATH + 2];
-        argscopy[0] = 0;
+        char* execcopy = NULL;
+        char* argscopy = NULL;
         DWORD supmove = FALSE;
-        char execmove[MAX_PATH + 2];
-        execmove[0] = 0;
-        char argsmove[MAX_PATH + 2];
-        argsmove[0] = 0;
+        char* execmove = NULL;
+        char* argsmove = NULL;
         DWORD suplong = FALSE;
         BOOL needANSIListFile = FALSE;
+        BOOL readOK = TRUE;
         if (type == CUSTOMPACKER_EXTERNAL)
         {
-            SendDlgItemMessage(HWindow, IDC_P1_CPCMD, WM_GETTEXT, len, (LPARAM)execcopy);
-            SendDlgItemMessage(HWindow, IDC_P1_CPARG, WM_GETTEXT, len, (LPARAM)argscopy);
+            execcopy = PackerFieldU8Alloc(HWindow, IDC_P1_CPCMD);
+            argscopy = PackerFieldU8Alloc(HWindow, IDC_P1_CPARG);
+            readOK = execcopy != NULL && argscopy != NULL;
             supmove = (IsDlgButtonChecked(HWindow, IDC_P1_MOVE) == BST_CHECKED);
             if (supmove)
             {
-                SendDlgItemMessage(HWindow, IDC_P1_MVCMD, WM_GETTEXT, len, (LPARAM)execmove);
-                SendDlgItemMessage(HWindow, IDC_P1_MVARG, WM_GETTEXT, len, (LPARAM)argsmove);
+                execmove = PackerFieldU8Alloc(HWindow, IDC_P1_MVCMD);
+                argsmove = PackerFieldU8Alloc(HWindow, IDC_P1_MVARG);
+                readOK = readOK && execmove != NULL && argsmove != NULL;
             }
             suplong = (IsDlgButtonChecked(HWindow, IDC_P1_LONG) == BST_CHECKED);
             needANSIListFile = (IsDlgButtonChecked(HWindow, IDC_P1_ANSI) == BST_CHECKED);
         }
-        char title[MAX_PATH + 2];
-        strcpy(title, Config->GetPackerTitle(index));
-        Config->SetPacker(index, type, title, ext, FALSE,
-                          suplong, supmove,
-                          execcopy, argscopy,
-                          execmove, argsmove, needANSIListFile);
+        if (readOK)
+        {
+            char title[MAX_PATH + 2];
+            strcpy(title, Config->GetPackerTitle(index));
+            Config->SetPacker(index, type, title, ext, FALSE,
+                              suplong, supmove,
+                              execcopy != NULL ? execcopy : "", argscopy != NULL ? argscopy : "",
+                              execmove != NULL ? execmove : "", argsmove != NULL ? argsmove : "", needANSIListFile);
+        }
+        free(ext);
+        free(execcopy);
+        free(argscopy);
+        free(execmove);
+        free(argsmove);
     }
 }
 
@@ -519,6 +569,24 @@ void CCfgPageUnpackers::Validate(CTransferInfo& ti)
     int i;
     for (i = 0; i < Config->GetUnpackersCount(); i++)
     {
+        // feature 465: a value the loader cannot read back is refused, the field kept as typed
+        int tooLong = 0;
+        if (!PackerValueFits(Config->GetUnpackerExt(i)))
+            tooLong = IDC_P2_EXT;
+        else if (Config->GetUnpackerType(i) == CUSTOMUNPACKER_EXTERNAL)
+        {
+            if (!PackerValueFits(Config->GetUnpackerCmdExecExtract(i)))
+                tooLong = IDC_P2_EXCMD;
+            else if (!PackerValueFits(Config->GetUnpackerCmdArgsExtract(i)))
+                tooLong = IDC_P2_EXARG;
+        }
+        if (tooLong != 0)
+        {
+            EditLB->SetCurSel(i);
+            RefusePackerValue(HWindow);
+            ti.ErrorOn(tooLong);
+            return;
+        }
         if (Config->GetUnpackerType(i) == CUSTOMUNPACKER_EXTERNAL)
         {
             if (!ValidatePathIsNotEmpty(HWindow, Config->GetUnpackerCmdExecExtract(i)))
@@ -529,7 +597,7 @@ void CCfgPageUnpackers::Validate(CTransferInfo& ti)
             }
         }
 
-        char masksStr[MAX_PATH];
+        char masksStr[MAX_PATH + 2]; // the loader's size, checked above (feature 465)
         strcpy(masksStr, Config->GetUnpackerExt(i));
         char* iterator;
         if (strlen(masksStr) > 0)
@@ -575,8 +643,7 @@ void CCfgPageUnpackers::LoadControls()
         empty = TRUE;
 
     DisableNotification = TRUE;
-    SendDlgItemMessage(HWindow, IDC_P2_EXT, WM_SETTEXT, 0,
-                       (LPARAM)(empty ? "" : Config->GetUnpackerExt((int)index)));
+    SalSetDlgItemTextU8(HWindow, IDC_P2_EXT, (empty ? "" : Config->GetUnpackerExt((int)index)));
 
     int type = empty ? 1 : Config->GetUnpackerType((int)index);
 
@@ -601,10 +668,8 @@ void CCfgPageUnpackers::LoadControls()
     SendDlgItemMessage(HWindow, IDC_P2_TYPE, CB_SETCURSEL, cmbSel, 0);
 
     BOOL copy = !empty && type == CUSTOMUNPACKER_EXTERNAL;
-    SendDlgItemMessage(HWindow, IDC_P2_EXCMD, WM_SETTEXT, 0,
-                       (LPARAM)(copy ? Config->GetUnpackerCmdExecExtract((int)index) : ""));
-    SendDlgItemMessage(HWindow, IDC_P2_EXARG, WM_SETTEXT, 0,
-                       (LPARAM)(copy ? Config->GetUnpackerCmdArgsExtract((int)index) : ""));
+    SalSetDlgItemTextU8(HWindow, IDC_P2_EXCMD, (copy ? Config->GetUnpackerCmdExecExtract((int)index) : ""));
+    SalSetDlgItemTextU8(HWindow, IDC_P2_EXARG, (copy ? Config->GetUnpackerCmdArgsExtract((int)index) : ""));
     SendDlgItemMessage(HWindow, IDC_P2_EXARG, EM_SETSEL, 0, -1); // so browse overwrites the text
 
     BOOL longNames = !empty && Config->GetUnpackerSupLongNames((int)index);
@@ -622,9 +687,11 @@ void CCfgPageUnpackers::StoreControls()
     EditLB->GetCurSel(index);
     if (!DisableNotification && index >= 0 && index < EditLB->GetCount())
     {
-        int len = MAX_PATH + 2;
-        char ext[MAX_PATH + 2];
-        SendDlgItemMessage(HWindow, IDC_P2_EXT, WM_GETTEXT, len, (LPARAM)ext);
+        // feature 465: each field whole (UTF-8, heap); a value too long for the loader is refused in
+        // Validate; without memory the stored values stay as they were
+        char* ext = PackerFieldU8Alloc(HWindow, IDC_P2_EXT);
+        if (ext == NULL)
+            return;
         int cmbSel = (int)SendDlgItemMessage(HWindow, IDC_P2_TYPE, CB_GETCURSEL, 0, 0);
         int type;
         switch (cmbSel)
@@ -647,24 +714,30 @@ void CCfgPageUnpackers::StoreControls()
         }
         }
 
-        char execcopy[MAX_PATH + 2];
-        execcopy[0] = 0;
-        char argscopy[MAX_PATH + 2];
-        argscopy[0] = 0;
+        char* execcopy = NULL;
+        char* argscopy = NULL;
         DWORD suplong = FALSE;
         BOOL needANSI = FALSE;
+        BOOL readOK = TRUE;
         if (type == CUSTOMUNPACKER_EXTERNAL)
         {
-            SendDlgItemMessage(HWindow, IDC_P2_EXCMD, WM_GETTEXT, len, (LPARAM)execcopy);
-            SendDlgItemMessage(HWindow, IDC_P2_EXARG, WM_GETTEXT, len, (LPARAM)argscopy);
+            execcopy = PackerFieldU8Alloc(HWindow, IDC_P2_EXCMD);
+            argscopy = PackerFieldU8Alloc(HWindow, IDC_P2_EXARG);
+            readOK = execcopy != NULL && argscopy != NULL;
             suplong = (IsDlgButtonChecked(HWindow, IDC_P2_LONG) == BST_CHECKED);
             needANSI = (IsDlgButtonChecked(HWindow, IDC_P2_ANSI) == BST_CHECKED);
         }
-        char title[MAX_PATH + 2];
-        strcpy(title, Config->GetUnpackerTitle(index));
-        Config->SetUnpacker(index, type, title, ext, FALSE,
-                            suplong,
-                            execcopy, argscopy, needANSI);
+        if (readOK)
+        {
+            char title[MAX_PATH + 2];
+            strcpy(title, Config->GetUnpackerTitle(index));
+            Config->SetUnpacker(index, type, title, ext, FALSE,
+                                suplong,
+                                execcopy != NULL ? execcopy : "", argscopy != NULL ? argscopy : "", needANSI);
+        }
+        free(ext);
+        free(execcopy);
+        free(argscopy);
     }
 }
 
@@ -909,6 +982,21 @@ void CCfgPageExternalArchivers::Validate(CTransferInfo& ti)
     int i;
     for (i = 0; i < Config->GetArchiversCount(); i++)
     {
+        // feature 465: a value the loader cannot read back is refused, the field kept as typed
+        int tooLong = 0;
+        if (!PackerValueFits(Config->GetUnpackerExeFile(i)))
+            tooLong = IDC_P3_VIEW;
+        else if (!Config->ArchiverExesAreSame(i) && !PackerValueFits(Config->GetPackerExeFile(i)))
+            tooLong = IDC_P3_EDIT;
+        if (tooLong != 0)
+        {
+            SendMessage(HListbox, LB_SETCURSEL, i, 0);
+            LoadControls();
+            EnableControls();
+            RefusePackerValue(HWindow);
+            ti.ErrorOn(tooLong);
+            return;
+        }
         int errorPos1, errorPos2;
         if (!ValidateCommandFile(HWindow, Config->ArchiverExesAreSame(i) ? (Config->GetPackerExeFile(i) != NULL ? Config->GetPackerExeFile(i) : "") : (Config->GetUnpackerExeFile(i) != NULL ? Config->GetUnpackerExeFile(i) : ""), errorPos1, errorPos2))
         {
@@ -948,11 +1036,9 @@ void CCfgPageExternalArchivers::LoadControls()
     DisableNotification = TRUE;
 
     BOOL same = !empty && Config->ArchiverExesAreSame(index);
-    SendDlgItemMessage(HWindow, IDC_P3_VIEW, WM_SETTEXT, 0,
-                       (LPARAM)(empty ? "" : same ? (Config->GetPackerExeFile(index) != NULL ? Config->GetPackerExeFile(index) : "")
+    SalSetDlgItemTextU8(HWindow, IDC_P3_VIEW, (empty ? "" : same ? (Config->GetPackerExeFile(index) != NULL ? Config->GetPackerExeFile(index) : "")
                                                   : (Config->GetUnpackerExeFile(index) != NULL ? Config->GetUnpackerExeFile(index) : "")));
-    SendDlgItemMessage(HWindow, IDC_P3_EDIT, WM_SETTEXT, 0,
-                       (LPARAM)(empty ? "" : (Config->GetPackerExeFile(index) != NULL ? Config->GetPackerExeFile(index) : "")));
+    SalSetDlgItemTextU8(HWindow, IDC_P3_EDIT, (empty ? "" : (Config->GetPackerExeFile(index) != NULL ? Config->GetPackerExeFile(index) : "")));
     DisableNotification = old;
 }
 
@@ -965,20 +1051,18 @@ void CCfgPageExternalArchivers::StoreControls()
 
     if (!DisableNotification)
     {
-        int len = MAX_PATH + 2;
-        char view[MAX_PATH + 2];
-        view[0] = 0;
-        char edit[MAX_PATH + 2];
-        edit[0] = 0;
-        SendDlgItemMessage(HWindow, IDC_P3_VIEW, WM_GETTEXT, len, (LPARAM)view);
+        // feature 465: each field whole (UTF-8, heap); a value too long for the loader is refused in
+        // Validate; without memory the stored values stay as they were
+        char* view = PackerFieldU8Alloc(HWindow, IDC_P3_VIEW);
         BOOL same = Config->ArchiverExesAreSame(index);
-        if (!same)
-            SendDlgItemMessage(HWindow, IDC_P3_EDIT, WM_GETTEXT, len, (LPARAM)edit);
-        else
-            strcpy(edit, view);
-
-        Config->SetPackerExeFile(index, edit);
-        Config->SetUnpackerExeFile(index, view);
+        char* edit = same ? NULL : PackerFieldU8Alloc(HWindow, IDC_P3_EDIT);
+        if (view != NULL && (same || edit != NULL))
+        {
+            Config->SetPackerExeFile(index, same ? view : edit);
+            Config->SetUnpackerExeFile(index, view);
+        }
+        free(view);
+        free(edit);
     }
 }
 
@@ -1042,13 +1126,17 @@ CCfgPageExternalArchivers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     BOOL same = Config->ArchiverExesAreSame(index);
                     if (!DisableNotification && same)
                     {
-                        char edit[MAX_PATH + 2];
-                        edit[0] = 0;
-                        SendDlgItemMessage(HWindow, IDC_P3_VIEW, WM_GETTEXT, MAX_PATH, (LPARAM)edit);
-                        BOOL old = DisableNotification;
-                        DisableNotification = TRUE;
-                        SendDlgItemMessage(HWindow, IDC_P3_EDIT, WM_SETTEXT, 0, (LPARAM)edit);
-                        DisableNotification = old;
+                        // feature 465: the whole text (it was an A read of MAX_PATH bytes into
+                        // MAX_PATH + 2, left unterminated under the UTF-8 code page)
+                        char* edit = PackerFieldU8Alloc(HWindow, IDC_P3_VIEW);
+                        if (edit != NULL)
+                        {
+                            BOOL old = DisableNotification;
+                            DisableNotification = TRUE;
+                            SalSetDlgItemTextU8(HWindow, IDC_P3_EDIT, edit);
+                            DisableNotification = old;
+                            free(edit);
+                        }
                     }
                 }
             }

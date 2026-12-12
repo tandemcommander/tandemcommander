@@ -22,6 +22,7 @@
 #include "codetbl.h"
 #include "find.h"
 #include "menu.h"
+#include "salwintext.h"
 
 //
 // ****************************************************************************
@@ -2920,8 +2921,9 @@ void CFilesWindow::AdjustQuickRenameWindow()
     WCHAR buffW[3 * MAX_PATH]; // the edited name is Unicode (feature 004): read as wide text
     buffW[0] = 0;
     GetWindowTextW(QuickRenameWindow.HWindow, buffW, _countof(buffW));
-    if (SalWToU8(buffW, -1, buff, _countof(buff)) == 0) // UTF-8 does not fit: keep the legacy A call
-        GetWindowText(QuickRenameWindow.HWindow, buff, 3 * MAX_PATH);
+    // feature 465: only the width is measured - a name whose UTF-8 form does not fit ends at a whole
+    // letter (the former A fallback left 'buff' unterminated under the UTF-8 code page)
+    SalWToU8Truncate(buffW, buff, _countof(buff));
     AdjustQuickRenameRect(buff, &r, FALSE);
     SetWindowPos(QuickRenameWindow.HWindow, NULL, 0, 0,
                  r.right - r.left, r.bottom - r.top,

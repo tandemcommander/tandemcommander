@@ -496,7 +496,7 @@ void FillContextMenuFromButtons(CMenuPopup* popup, HWND hWindow, int* buttonsID)
                 mii.State = 0;
                 mii.ID = *buttonsID;
                 HWND hButton = GetDlgItem(hWindow, *buttonsID);
-                GetWindowText(hButton, buff, 1024);
+                SalGetWindowTextU8(hButton, buff, 1024); // feature 465: terminated; the menu is UTF-8
                 if (!IsWindowEnabled(hButton))
                     mii.State |= MENU_STATE_GRAYED;
             }

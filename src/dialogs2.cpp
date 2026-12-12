@@ -13,6 +13,7 @@
 #include "mainwnd.h"
 #include "gui.h"
 #include "shellib.h"
+#include "salwintext.h"
 
 //****************************************************************************
 //
@@ -390,9 +391,12 @@ CSizeResultsDlg::CSizeResultsDlg(HWND parent, const CQuadWord& size, const CQuad
 
 void CSizeResultsDlg::UpdateEstimate()
 {
+    // feature 465: the whole text, always terminated (an A read of 11 bytes left 'buf' unterminated
+    // under the UTF-8 code page and atoi read on); a text that does not fit is not a number
     char buf[100];
-    SendDlgItemMessage(HWindow, IDC_EST_CLUSTER, WM_GETTEXT, 11, (LPARAM)buf);
-    int bytesPerCluster = atoi(buf);
+    BOOL whole;
+    SalGetDlgItemTextCp(HWindow, IDC_EST_CLUSTER, buf, _countof(buf), &whole);
+    int bytesPerCluster = whole ? atoi(buf) : 0;
 
     if (Sizes != NULL && Sizes->IsGood() && bytesPerCluster > 0)
     {
@@ -442,7 +446,7 @@ CSizeResultsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
-        GetDlgItemText(HWindow, IDS_OCCUPIED, UnknownText, 100); // obtain the "unknown" string for later use
+        SalGetDlgItemTextCp(HWindow, IDS_OCCUPIED, UnknownText, _countof(UnknownText)); // obtain the "unknown" string for later use (feature 465: terminated)
 
         char buf[100];
 
@@ -657,7 +661,7 @@ void CImportConfigDialog::Transfer(CTransferInfo& ti)
         char buff2[5000];
 
         // CAPTION: Welcome to %s
-        GetWindowText(HWindow, buff, 5000);
+        SalGetWindowTextCp(HWindow, buff, 5000); // feature 465: terminated
         _snprintf_s(buff2, _TRUNCATE, buff, SALAMANDER_TEXT_VERSION);
         SetWindowText(HWindow, buff2);
 
@@ -1080,7 +1084,7 @@ CLanguageSelectorDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 _snprintf_s(buf, _TRUNCATE, "%s: ", PluginName);
                 buf[99] = 0; // use only 100 characters for the plug-in name so some space remains for the original title dialog
                 int len = (int)strlen(buf);
-                if (GetWindowText(HWindow, buf + len, 200 - len))
+                if (SalGetWindowTextCp(HWindow, buf + len, 200 - len)) // feature 465: terminated, whole letters
                     SetWindowText(HWindow, buf);
             }
         }
@@ -1103,12 +1107,12 @@ CLanguageSelectorDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         lvc.mask = LVCF_TEXT | LVCF_SUBITEM;
         lvc.pszText = buff;
         lvc.iSubItem = 0;
-        GetDlgItemText(HWindow, IDC_SLG_DESCR, buff, 100);
+        SalGetDlgItemTextCp(HWindow, IDC_SLG_DESCR, buff, 100); // feature 465: terminated
         DestroyWindow(GetDlgItem(HWindow, IDC_SLG_DESCR));
         ListView_InsertColumn(HListView, 0, &lvc);
 
         lvc.iSubItem = 1;
-        GetDlgItemText(HWindow, IDC_SLG_PATH, buff, 100);
+        SalGetDlgItemTextCp(HWindow, IDC_SLG_PATH, buff, 100); // feature 465: terminated
         DestroyWindow(GetDlgItem(HWindow, IDC_SLG_PATH));
         ListView_InsertColumn(HListView, 1, &lvc);
 

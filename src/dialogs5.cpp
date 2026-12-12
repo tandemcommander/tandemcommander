@@ -17,6 +17,7 @@
 #include "menu.h"
 #include "shellib.h"
 #include "saltreeview.h" // feature 454
+#include "salwintext.h"
 
 static char LastSelectedPluginDLLName[MAX_PATH] = {0}; // after reopening Plugins Manager, select the last chosen plugin
 
@@ -500,7 +501,8 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SalGetDlgItemTextU8(HWindow, IDC_PLUGINSHOWINCHDRV, ShowInChDrvText, 200);
 
         // copy the "Installed Plugins:" text into our buffer
-        GetDlgItemText(HWindow, IDC_PLUGINHEADER, InstalledPluginsText, 200);
+        // feature 465: terminated, whole letters; composed and set as UTF-8 (see above)
+        SalGetDlgItemTextU8(HWindow, IDC_PLUGINHEADER, InstalledPluginsText, _countof(InstalledPluginsText));
 
         // Add will have a drop-down
         // new CButton(HWindow, IDB_PLUGINADD, BTF_DROPDOWN);
@@ -3015,10 +3017,20 @@ void CCfgPageAppearance::Validate(CTransferInfo& ti)
 
     if (ti.GetControl(hWnd, IDC_INFOLINECONTENT))
     {
-        char buff[MAX_PATH];
-        SendMessage(hWnd, WM_GETTEXT, MAX_PATH, (LPARAM)buff);
+        // feature 465: the whole text (an A read into MAX_PATH bytes was left unterminated under the
+        // UTF-8 code page); a template the configuration cannot keep whole is refused, never cut
+        char* buff = SalGetWindowTextU8Alloc(hWnd);
+        if (buff == NULL || strlen(buff) >= _countof(Configuration.InfoLineContent))
+        {
+            free(buff);
+            SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            ti.ErrorOn(IDC_INFOLINECONTENT);
+            return;
+        }
         int errorPos1, errorPos2;
-        if (!ValidateInfoLineItems(HWindow, buff, errorPos1, errorPos2))
+        BOOL valid = ValidateInfoLineItems(HWindow, buff, errorPos1, errorPos2);
+        free(buff);
+        if (!valid)
         {
             ti.ErrorOn(IDC_INFOLINECONTENT);
             PostMessage(hWnd, EM_SETSEL, errorPos1, errorPos2);
@@ -3853,8 +3865,13 @@ CTaskListDialog::GetCurPID()
     if (list != NULL)
     {
         int i = (int)SendMessage(list, LB_GETCARETINDEX, 0, 0);
+        // feature 465: LB_GETTEXT has no size - the line is measured first and read wide
         char buf[100];
-        if (SendMessage(list, LB_GETTEXT, i, (LPARAM)buf) != LB_ERR)
+        WCHAR bufW[100];
+        LRESULT textLen = SendMessageW(list, LB_GETTEXTLEN, i, 0);
+        if (textLen != LB_ERR && textLen < _countof(bufW) &&
+            SendMessageW(list, LB_GETTEXT, i, (LPARAM)bufW) != LB_ERR &&
+            SalWToCpBuf(CP_ACP, bufW, -1, buf, _countof(buf), NULL) >= 4)
         {
             char* s = buf + 4;
             char* end = s;

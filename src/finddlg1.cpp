@@ -24,6 +24,7 @@
 #include <Shlwapi.h>
 #include <uxtheme.h>
 #include <vssym32.h>
+#include "salwintext.h"
 
 const char* MINIMIZED_FINDING_CAPTION = "(%d) %s [%s %s]";
 const char* NORMAL_FINDING_CAPTION = "%s [%s %s]";
@@ -3092,7 +3093,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         FindDialogQueue.Add(new CWindowQueueItem(HWindow));
 
-        GetDlgItemText(HWindow, IDOK, FindNowText, 100);
+        SalGetDlgItemTextCp(HWindow, IDOK, FindNowText, _countof(FindNowText)); // feature 465: terminated
 
         UpdateAdvancedText();
 

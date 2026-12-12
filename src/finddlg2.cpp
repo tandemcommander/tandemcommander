@@ -15,6 +15,7 @@
 #include "plugins.h"
 #include "fileswnd.h"
 #include "dialogs.h"
+#include "salwintext.h"
 
 //****************************************************************************
 //
@@ -463,8 +464,8 @@ void CFindTBHeader::SetFoundCount(int foundCount)
     if (foundCount != FoundCount)
     {
         char buff[200];
-        GetWindowText(HWindow, buff, 200);
-        sprintf(Text, buff, foundCount);
+        SalGetWindowTextCp(HWindow, buff, 200); // feature 465: terminated (drawn with SalDrawTextAcp)
+        _snprintf_s(Text, _TRUNCATE, buff, foundCount);
 
         RECT r;
         GetClientRect(HWindow, &r);

@@ -14,6 +14,7 @@
 #include "themes.h"
 #include "cfgimport.h"
 #include "common/salsafereplace.h"
+#include "salwintext.h"
 
 #define CFGIMP_HELPID IDD_CFGIMPORT_SOURCE // one help page for the whole wizard
 
@@ -444,18 +445,12 @@ protected:
     // the old program's master password as it used it: code-page bytes of the edit's text
     // (GetDlgItemTextA(..., SAL_AES_MAX_PWD_LENGTH) in both programs: at most 127 bytes; a
     // deliberate exception to the UTF-8 rule, research R10)
+    // Feature 465: the same reader as this program's Master Password (pwdmngr.cpp) - the first whole
+    // letters within 127 bytes, what the A read gave whenever it terminated (the former cut at byte
+    // 127 could split a letter of a multi-byte code page)
     void GetPassword(char* buf, int size)
     {
-        WCHAR w[300];
-        buf[0] = 0;
-        if (GetDlgItemTextW(HWindow, IDE_CFGIMP_PWD, w, 300) > 0)
-        {
-            if (WideCharToMultiByte(CP_ACP, 0, w, -1, buf, size, NULL, NULL) == 0) // the old program's bytes
-                buf[0] = 0;
-            if ((int)strlen(buf) > SAL_AES_MAX_PWD_LENGTH - 1)
-                buf[SAL_AES_MAX_PWD_LENGTH - 1] = 0;
-        }
-        SecureZeroMemory(w, sizeof(w));
+        SalGetDlgItemTextCp(HWindow, IDE_CFGIMP_PWD, buf, min(size, SAL_AES_MAX_PWD_LENGTH));
     }
 
     // the choices of the page, also kept on "< Back"; an emptied field forgets the stored
