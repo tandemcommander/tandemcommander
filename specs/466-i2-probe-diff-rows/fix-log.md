@@ -55,7 +55,9 @@ fix. `BL verify` recorded "probe side at 37a59df4".
 
 The key holds `GITCLIENT\OpenTabs` = one saved repository of the maintainer (`OpenTabsActive` 0).
 Probes I1-I4 never clear it (461's fix-log: an LFS track landed in a saved repository that way).
-The measuring runs above ran with it restored next to the fixture. Checked afterwards, read-only:
+The measuring runs above ran with it in the key; the program reopens it only when `RestoreTabs` is
+on, and the review found `RestoreTabs` 0 in the key, so whether these runs opened it is not known
+(corrected after review 1; the earlier text said they did). Checked afterwards, read-only:
 that repository's HEAD / index (2026-12-11), reflog (last entry 2026-12-11), stash (none), and no
 work file newer than the runs; `git status` shows only an untracked file from 2026-02-20 -
 unchanged. Probe 451 writes its own fixture into OpenTabs before starting - safe, left as it is.
@@ -124,14 +126,43 @@ empty (no build input changed; `.\build.cmd` BUILD SUCCEEDED at the start); no s
 ## Findings fixed on the way (severity <= 5)
 
 1. Probes I1-I4 opened the tester's saved Git Client tabs (severity 5, data risk of test tooling):
-   `Set-GcProbeEnv` sets them aside; before: the measuring runs restored the maintainer's saved
-   repository next to the fixture (unchanged, checked); after: `Probe environment: saved tabs set
-   aside` in I1-I4, `-PreSet tabs` DECOY PASS.
+   `Set-GcProbeEnv` sets them aside; before: the maintainer's saved repository stayed in the key
+   during the runs and is opened whenever `RestoreTabs` is on (it was unchanged, checked); after:
+   `Probe environment: saved tabs set aside` in I1-I4, `-PreSet tabs` DECOY PASS (after review 1
+   with `RestoreTabs` 1 and the window's tab count checked, so the row cannot pass vacuously).
 2. I2 DISCARD-RENAME raced SIGNOFF's commit (severity 3): 1 of 8 runs (`result_i2_sbs_run1.txt`)
    the window still listed crlf.txt staged and Discard took it ("Discard the changes in 1 file?
    crlf.txt"; a no-op on a committed file, in the fixture), DISCARD-BLOCKED followed. Now the row
    refreshes until the window lists the rename staged and `ren-src.txt` unstaged (as SIGNOFF does
    for its own refresh). After: `result_i2_final.txt`, `result_i2_sbs_final.txt` 0 FAIL.
+
+## Review
+
+### Review 1 (independent agent, refute-first) - no MUST
+
+| # | Finding | Done |
+|---|---|---|
+| SHOULD 1 | DECOY passes vacuously: the tester's `RestoreTabs` was 0, so the decoy tab was never opened | `-PreSet tabs` also writes `Options\RestoreTabs` 1; the run records `TcGit.Tabs` 2 s after the frame opens and DECOY also needs it to be 1 (fixture only); negative control: a copy of the probe without the set-aside must fail DECOY |
+| SHOULD 2 | `diag_rows466.ps1` / `diag_ctx466.ps1` do not set the saved tabs aside | both call `Set-GcProbeEnv` after `Set-Config` (diff options deliberately not pinned there) |
+| SHOULD 3 | `control_old466.ps1` backs up to a fixed file name and does not check the export | unique file `tc466_control_<guid>.reg`; export checked (exit code, size) and the script throws before any change; import via `cmd /c reg import` |
+| NOTE 4 | DISCARD-RENAME setup race: `git commit` of the setup failed once (`index.lock`) | setup refreshes and waits, retries add / `diff --cached` check / commit and `git mv` (`Wait-Until`), throws when they fail |
+| NOTE 5 | the real key holds `GITCLIENT\Options\GitPath` = `C:\tc455_probe\bin\git.exe` (455's slow-git wrapper) - plausibly I1 HISTORY-TIME | `Set-GcProbeEnv` removes `GitPath` for the run (restored with the key); the maintainer's key is not changed by the run: Inbox item `a-git-client-probe-left-its-slow-git-wrapper-as-gitpath-in` (severity 6, person removes the value, agent finds the leak) |
+| NOTE 6 | "the measuring runs restored the saved repository" is not shown (`RestoreTabs` 0) | reworded in this log and in the spec's *Background* |
+| NOTE 7 | `Measure-RowH`'s mismatch path is never exercised; a mismatch is only logged | new row ROWH: PASS only with at least one measurement and every measured height equal to `TcGit.RowH` |
+
+All changed scripts: PowerShell parser 0 errors.
+
+Re-runs after the fixes (`result_*_r2*.txt`):
+
+| Run | Result |
+|---|---|
+| I2 default (`result_i2_r2.txt`) | 0 FAIL; ROWH PASS (19 diff windows measured, no mismatch); `Probe environment: saved tabs set aside; GitPath removed; diff options ...; DiffPlace removed` |
+| I2 `-PreSet tabs` (`result_i2_r2_tabs.txt`) | 0 FAIL; DECOY PASS - tabs at the start 1 with `RestoreTabs` 1; decoy HEAD / index / status / file hash unchanged |
+| I2 `-PreSet ctx2` (`result_i2_r2_ctx2.txt`) | 0 FAIL; ROWH PASS |
+| negative control of DECOY: a copy under `%TEMP%\tc466neg\probe` whose library skips the delete of OpenTabs (and its throw), `-PreSet tabs` (`result_i2_r2_tabs_negctl.txt`) | 1 FAIL: DECOY `tabs at the start 2` - the decoy was opened, so the row is no longer vacuous (the decoy repository stayed unchanged: the probe acts only on the fixture's tab) |
+| I3 / I1 / I4 (`result_i3_r2.txt`, `result_i1_r2.txt`, `result_i4_r2.txt`) | 0 / 0 / 0 FAIL. I1 HISTORY-TIME now PASS with `GitPath` removed (before: 1.66 / 1.63 s through the 455 wrapper) - supports NOTE 5. I4 CHERRY-PICK PASS this time (the earlier 9 FAIL were the same on main; the existing Inbox item covers it) |
+
+Every run: registry restored, identical.
 
 ## Owed to a person
 

@@ -200,6 +200,7 @@ try {
     G $Ref @('reset', '-q') | Out-Null
 
     Set-Config
+    Set-GcProbeEnv # (466 review 1: the tester's saved tabs set aside; diff options deliberately NOT pinned here)
     if ($Ctx -ge 0) { & reg.exe add "$RegKey\Settings\Plugins Configuration\GITCLIENT\Options" /v DiffContext /t REG_DWORD /d $Ctx /f | Out-Null }
     & reg.exe add "$RegKey\Settings\Configuration" /v 'Theme Mode' /t REG_DWORD /d 0 /f | Out-Null
     $StartDir = $Stage
