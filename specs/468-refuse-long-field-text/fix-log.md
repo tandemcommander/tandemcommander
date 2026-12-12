@@ -111,6 +111,34 @@ review; U1: the out-of-memory path keeps 465's empty buffer) - accepted.
   `TOTAL: 0`; `ft468_probe.ps1` PASS 43 / FAIL 0 (`probe/result_after.txt`); 465 `wt_probe.ps1` PASS 34
   / FAIL 0; 251 `dlg251_probe.ps1` PASS 42 / FAIL 0.
 
+### Review 2 (independent agent, refute-first, on bcccca73)
+
+- No MUST finding. Re-ran `ft468_probe.ps1` (PASS 43 / FAIL 0, registry identical); enumerated the 59
+  core `EditLine(` sites: every window read is measured whole in `Validate` (or guarded in `Transfer`)
+  with the size it is read with, so the refusal inside `EditLine` is a last guard no site reaches; the
+  three review-1 fixes complete except the SHOULD below.
+- SHOULD (severity 3) - `EditIndex` went stale when the owner changed the list under a refused edit
+  (Alt+R Reset of the Find ignore list, Alt+A Add of Find options, Alt+F4 of the archiver
+  auto-configuration with an edit open: the retry renamed another item, or an empty row's save
+  allocated a path never freed). Fixed: `CEditListBox::OnItemsChanging` runs before `AddItem` /
+  `InsertItem` / `SetItemData` / `DeleteItem` / `DeleteAllItems`; a change after the edit's item moves
+  nothing; outside the edit's own save a change at or before it gives the edit up (nothing stored, the
+  same as Cancel); inside the save (the owner adds the saved item) `EditIndex` follows the item. Probe row
+  `wrong-submenu` (the Submenu check box clicked under a refused edit - the owner inserts the closing
+  item after the edited one): PASS - item 1 'renamed468', item 2 the closing item, item 3 'second468'.
+  The give-up branch (Reset / Add / a dialog closed by its X) is reading only: those dialogs are not on
+  Configuration's pages the probe drives.
+- NOTE - when `EditLine` refuses, the caller's buffer is left as it was (an uninitialised local stays
+  unterminated): accepted - every current site checks first (review 2 enumerated them), and writing an
+  empty value on a refusal is what CLAUDE.md (104) forbids; a new site must measure in `Validate`.
+- NOTE - the person checks were not yet lines of the release checklist: done at closing (step 8).
+- NOTE - a refusal posted by a keyboard mnemonic's focus change is shown inside the message loop of the
+  question that button opens (Reset): accepted - the refusal comes first, the focus is not taken from
+  the question (the active-window check), the answer decides as before.
+- After the fix: build `BUILD SUCCEEDED`; `saltests: 657848 checks, 0 failed`; encoding guard
+  `TOTAL: 0`; `ft468_probe.ps1` PASS 47 / FAIL 0 (`probe/result_after.txt`); 465 `wt_probe.ps1` PASS 34 /
+  FAIL 0.
+
 ## Translations
 
 None: no UI string, menu or dialog was added or changed (`IDS_TOOLONGPATH`, `IDS_TEXTTOOLONG` exist).
