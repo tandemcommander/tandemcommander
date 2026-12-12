@@ -3,7 +3,7 @@
 **Feature Branch**: `468-refuse-long-field-text`
 **Created**: 2026-12-12
 **Status**: Draft
-**Input**: User description: "Backlog item core-dialog-fields-and-list-edits-cut-a-long-name-at-a-whole - implement exactly what it describes (full input: the item's Problem, Evidence, Expected, Notes and the measurement at 992298da)."
+**Input**: User description: "Backlog item core-dialog-fields-and-list-edits-cut-a-long-name-at-a-whole - implement exactly what it describes (full input: the item's Problem, Evidence, Expected, Notes and the measurement at 992298da)." From backlog item core-dialog-fields-and-list-edits-cut-a-long-name-at-a-whole.
 
 ## Background
 
