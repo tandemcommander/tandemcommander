@@ -161,6 +161,27 @@ review; U1: the out-of-memory path keeps 465's empty buffer) - accepted.
 - After the fix: build `BUILD SUCCEEDED`; `saltests: 657848 checks, 0 failed`; encoding guard
   `TOTAL: 0`; `ft468_probe.ps1` PASS 47 / FAIL 0; 465 `wt_probe.ps1` PASS 34 / FAIL 0.
 
+### Review 4 (independent agent, refute-first, on 033cced7)
+
+- No MUST. The constructor order checked (every member the list box's `WindowProc` and
+  `OnItemsChanging` read is set before `DeleteAllItems`); all 11 `CEditListBox` constructions and their
+  owners' `EDTLBN_GETDISPINFO` handlers, the list-change callers and the `EditLine(char*)` sites
+  re-enumerated. Re-ran: build up to date, saltests 657848 / 0, encoding guard `TOTAL: 0`,
+  `ft468_probe.ps1` PASS 47 / FAIL 0 on HEAD; **negative control**: `main`'s (992298da) program built in a
+  worktree, the same probe PASS 24 / FAIL 19 (the `elb-cjk100-*` rows store 86 letters, `prefix-cjk34`
+  33 letters, `cmd-args-cjk11000` cut to 32769 bytes, `cmd-prog-cjk33000` to 98301 bytes, the `wrong-*`
+  rows fail because nothing is refused).
+- Only findings of severity 1-2 - by the maintainer's rule (a round with nothing above 3: no more
+  fixing, Inbox, close):
+  - SHOULD (severity 2, pre-existing) - the archiver auto-configuration folder list shows a 259-byte path
+    cut by bytes (`packac.cpp`, `strncpy_s(..., BufferLen, ..., _TRUNCATE)`) and stores it cut when it is
+    handed back unchanged: Inbox item
+    `the-archiver-auto-configuration-folder-list-shows-a-259-byte` (`review:468`).
+  - NOTE (severity 2) - a mnemonic push button that closes the dialog completes before the posted
+    refusal: the typed text is dropped, nothing is stored cut - accepted by the spec (a closing dialog).
+  - NOTE (severity 1) - no row at the exact 259 / 260-byte boundary: the measure is `SalWTextFitsU8`,
+    covered by saltests - accepted.
+
 ## Translations
 
 None: no UI string, menu or dialog was added or changed (`IDS_TOOLONGPATH`, `IDS_TEXTTOOLONG` exist).
