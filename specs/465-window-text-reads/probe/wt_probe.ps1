@@ -174,7 +174,7 @@ function Run-Row([string]$Case, [scriptblock]$Body) {
 }
 
 # --- master password rows ----------------------------------------------------------------------
-function Mp-Row([string]$Case, [string]$Pwd, [string]$RemoveWith, [switch]$Limit) {
+function Mp-Row([string]$Case, [string]$Pwd, [string]$RemoveWith, [switch]$Limit, [string]$Retype) {
     Run-Row $Case {
         No-MasterPassword
         Reg-Set 'Configuration' 'Last Focused Page' $PageSecurity DWord
@@ -182,9 +182,17 @@ function Mp-Row([string]$Case, [string]$Pwd, [string]$RemoveWith, [switch]$Limit
         # 1. set it
         $s = Click-UseMaster $id
         Set-Field $s.Dlg 1075 $Pwd -NoCheck
-        Set-Field $s.Dlg 1076 $Pwd -NoCheck
+        Set-Field $s.Dlg 1076 $(if ($Retype) { $Retype } else { $Pwd }) -NoCheck
         $okBtn = Buttons $s.Dlg | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 1 } | Select-Object -First 1
         $okEnabled = [bool]($okBtn -and [Drv098f]::IsWindowEnabled($okBtn))
+        if ($Retype) {
+            # the confirmation differs (only in case): OK stays disabled; the dialog is cancelled (a
+            # posted IDOK would bypass the disabled button)
+            Row $Case 'RUN' (V (-not $okEnabled)) ("new '{0}', retyped as '{1}': OK enabled {2}" -f $Pwd, $Retype, $okEnabled)
+            Close-Win $s.Dlg; Start-Sleep -Milliseconds 400; [void](Serve-Keep $id @($s.Cfg) 10)
+            Close-Win $s.Cfg; Start-Sleep -Milliseconds 400; [void](Serve-Keep $id @() 10)
+            return
+        }
         Click-Ok $s.Dlg; Start-Sleep -Milliseconds 700
         $r1 = Serve-Keep $id @($s.Cfg, $s.Dlg)
         if ($r1.Fatal) { $script:RowFatal = $r1.Fatal; Row $Case 'SET' 'FAIL' ('fatal: ' + $r1.Fatal); return }
@@ -378,6 +386,7 @@ try {
     Out ("Date    : {0}; registry key existed {1}; probe ACP {2}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), $existed, [Drv098f]::GetACP())
     Out ''
     Mp-Row 'mp-ascii' 'Probe!Pass1234'
+    Mp-Row 'mp-case' 'Probe!Pass1234' -Retype 'probe!pass1234'
     Mp-Row 'mp-cz60' $Rz60
     Mp-Row 'mp-cz100' $Rz100
     Mp-Row 'mp-cz128' $Rz128

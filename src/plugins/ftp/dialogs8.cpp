@@ -512,6 +512,15 @@ void CConnectAdvancedDlg::Validate(CTransferInfo& ti)
         }
     }
 
+    // feature 465 (review 2): a LIST command whose code-page form does not fit is refused here,
+    // before Transfer writes anything back to the bookmark
+    if (ti.IsGood() && !SalWindowTextFitsCp(GetDlgItem(HWindow, IDC_LISTCOMMAND), FTPCOMMAND_MAX_SIZE))
+    {
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_FTPERRORTITLE),
+                                         MB_OK | MB_ICONEXCLAMATION);
+        ti.ErrorOn(IDC_LISTCOMMAND);
+        return;
+    }
     if (ti.IsGood() && SendDlgItemMessage(HWindow, IDC_LISTCOMMAND, WM_GETTEXTLENGTH, 0, 0) == 0)
     {
         SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CMDMAYNOTBEEMPTY),

@@ -141,17 +141,17 @@ char* FTPGetErrorText(int err, char* buf, int bufSize);
 // else is read through the system code page; a text that does not fit is cut at a whole
 // character. 'text' and 'buf' must not overlap. For a piece that joins a UTF-8 sentence
 // (LoadStrU8) - never for a text that is sent, stored or compared.
+inline void FTPTextToU8(const char* text, char* buf, int bufSize)
+{
+    SplLegacyToU8(text != NULL ? text : "", buf, bufSize);
+}
+
 // feature 465: the three-digit attribute field (text[5]) read whole and terminated; TRUE when it holds
 // exactly three bytes (the A read left 'text' unterminated under the UTF-8 code page)
 inline BOOL FTPGetNumAttrText(HWND dlg, int ctrlID, char* text)
 {
     BOOL whole;
     return SalGetDlgItemTextCp(dlg, ctrlID, text, 5, &whole) == 3 && whole;
-}
-
-inline void FTPTextToU8(const char* text, char* buf, int bufSize)
-{
-    SplLegacyToU8(text != NULL ? text : "", buf, bufSize);
 }
 
 // feature 134: a text that was cut by a byte limit and may be UTF-8 or code page: when it is

@@ -109,6 +109,18 @@ void CEditSrvTypeColumnDlg::Validate(CTransferInfo& ti)
         ti.ErrorOn(errOnName ? IDC_COL_NAME : IDC_COL_DESCR);
         return;
     }
+
+    // feature 465 (review 2): a custom name or description whose code-page form does not fit is
+    // refused here (Transfer refuses it too, as a guard)
+    BOOL longName = LastUsedIndexForName == -1 && !SalWindowTextFitsCp(GetDlgItem(HWindow, IDC_COL_NAME), STC_NAME_MAX_SIZE);
+    BOOL longDescr = LastUsedIndexForDescr == -1 && !SalWindowTextFitsCp(GetDlgItem(HWindow, IDC_COL_DESCR), STC_DESCR_MAX_SIZE);
+    if (longName || longDescr)
+    {
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_FTPERRORTITLE),
+                                         MB_OK | MB_ICONEXCLAMATION);
+        ti.ErrorOn(longName ? IDC_COL_NAME : IDC_COL_DESCR);
+        return;
+    }
 }
 
 void CEditSrvTypeColumnDlg::Transfer(CTransferInfo& ti)
