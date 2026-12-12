@@ -251,14 +251,18 @@ function Open-GitFromPanel([int]$Id, [IntPtr]$List) {
 }
 # feature 466: the probe's own Git Client environment, set after Set-Config (the key is backed up
 # before and restored whole after the run). The tester's saved tabs (OpenTabs) are set aside, so
-# that no operation of the probe can reach a repository of the tester (461 incident); -PinDiff also
+# that no operation of the probe can reach a repository of the tester (461 incident), and the
+# tester's Git path is removed; -PinDiff also
 # fixes every stored diff option a diff window starts with and removes the saved diff placement, so
 # that the row map of probe I2 does not depend on the tester's settings (466: DiffContext 2 made
 # LINE-PLUS / LINE-MINUS fail).
 function Set-GcProbeEnv([switch]$PinDiff) {
     $gk = "$RegKey\Settings\Plugins Configuration\GITCLIENT"
     foreach ($v in @('OpenTabs', 'OpenTabsActive')) { & cmd.exe /c "reg delete `"$gk`" /v $v /f >nul 2>&1" }
-    $what = 'saved tabs set aside'
+    # (466 review 1: a tester's Git path - once a 455 probe's slow-git wrapper left in a real key -
+    # would run every Git call of the probe through it: the Git found on PATH, as by default)
+    & cmd.exe /c "reg delete `"$gk\Options`" /v GitPath /f >nul 2>&1"
+    $what = 'saved tabs set aside; GitPath removed'
     if ($PinDiff) {
         $pins = [ordered]@{ DiffContext = 3; DiffSideBySide = 0; DiffIgnoreWhitespace = 0; DiffShowWhitespace = 0; DiffTabWidth = 4 }
         foreach ($n in $pins.Keys) { & reg.exe add "$gk\Options" /v $n /t REG_DWORD /d $pins[$n] /f | Out-Null }

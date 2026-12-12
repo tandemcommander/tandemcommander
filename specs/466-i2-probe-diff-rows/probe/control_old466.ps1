@@ -14,9 +14,11 @@ if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue).Count) { Write-
 $key = 'HKCU\Software\Tandem Commander'
 $dir = 'specs\449-git-client-plugin\probe'
 $old = Join-Path $dir ("_main_{0}.ps1" -f $Probe)
-$bak = Join-Path $env:TEMP 'tc466_control_backup.reg'
+$bak = Join-Path $env:TEMP ('tc466_control_' + [Guid]::NewGuid().ToString('N') + '.reg')
 & git show ("main:{0}/{1}.ps1" -f ($dir -replace '\\', '/'), $Probe) | Set-Content -LiteralPath $old -Encoding ascii
-& reg.exe export $key $bak /y | Out-Null
+# (466 review 1: a failed export must stop here - the finally below deletes the key and imports $bak)
+& cmd.exe /c "reg export `"$key`" `"$bak`" /y >nul 2>&1"
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $bak) -or (Get-Item -LiteralPath $bak).Length -lt 100) { Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue; throw "reg export failed - nothing changed" }
 try {
     & cmd.exe /c "reg delete `"$key\Settings\Plugins Configuration\GITCLIENT`" /v OpenTabs /f >nul 2>&1"
     & cmd.exe /c "reg delete `"$key\Settings\Plugins Configuration\GITCLIENT`" /v OpenTabsActive /f >nul 2>&1"

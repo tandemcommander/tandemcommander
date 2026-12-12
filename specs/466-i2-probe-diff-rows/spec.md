@@ -35,8 +35,10 @@ Measured at 37a59df4 (Debug x64, hidden desktop):
   rows of 22 px (96 DPI). The key and the display of 2026-12-10 differed from today's (one 96 DPI
   monitor now); this cannot be reproduced on the machine today.
 - Found on the way: probes I1-I4 never clear the Git Client's saved tabs (`OpenTabs`). The
-  maintainer's key holds a saved repository, so the measuring runs restored it next to the
-  fixture (checked afterwards, read-only: unchanged). Feature 461 recorded the same hazard.
+  maintainer's key holds a saved repository, which a probe opens next to the fixture whenever the
+  tester's `RestoreTabs` is on (whether the measuring runs opened it is not known: the review found
+  `RestoreTabs` 0 in the key; the repository was checked afterwards, read-only: unchanged). Feature
+  461 recorded the same hazard.
 
 Conclusion: the product is right; the probe is fragile. The feature changes only the probes.
 

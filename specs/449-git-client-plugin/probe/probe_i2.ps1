@@ -18,7 +18,7 @@
     with IDOK (the action button) - except the permanent-deletion question, which is cancelled.
 
     Rows: HUNK-<file>, LINE-PLUS, LINE-MINUS, UNSTAGE-HUNK, DISCARD-HUNK, UNDO, RECYCLE, COMMIT, DISCARD-RENAME, DISCARD-BLOCKED,
-    AMEND, SIGNOFF, DRAFT, LEAKS, EXIT (+ DECOY with -PreSet tabs). MUST run through
+    AMEND, SIGNOFF, DRAFT, LEAKS, EXIT, ROWH (+ DECOY with -PreSet tabs). MUST run through
     tools\run_on_hidden_desktop.ps1. Exit code = number of FAIL rows. Pure ASCII.
 
     Feature 466: the probe runs with its own Git Client environment (Set-GcProbeEnv -PinDiff: the
@@ -175,6 +175,7 @@ function Measure-RowH([IntPtr]$Dw) {
     $script:RowH = $m + $RowHSkew
     $script:RowHNote = "row height measured {0} / reported {1}" -f $(if ($first -gt 0) { $first } else { 'none' }), $rep
     if ($RowHSkew) { $script:RowHNote += " / skew $RowHSkew" }
+    if ($first -gt 0) { $script:RowHSeen += , @($first, $rep) }
 }
 # the selection counts the window gives for the rows of a map (row -> count); '' when they match
 function RowMap-Diff([IntPtr]$Dw, [hashtable]$Map) {
@@ -256,12 +257,16 @@ function Set-PersonSetting([string]$What) {
             $hex = -join ([Text.Encoding]::UTF8.GetBytes($Decoy + "`n") | ForEach-Object { $_.ToString('X2') })
             & reg.exe add $gk /v OpenTabs /t REG_BINARY /d $hex /f | Out-Null
             & reg.exe add $gk /v OpenTabsActive /t REG_DWORD /d 0 /f | Out-Null
+            # (review 1 of 466: with RestoreTabs off the saved tabs are never opened - the row proved nothing)
+            & reg.exe add "$gk\Options" /v RestoreTabs /t REG_DWORD /d 1 /f | Out-Null
             $script:DecoyBefore = Decoy-State
         }
     }
     Out ("Tester's setting simulated: " + $What)
 }
 $script:DecoyBefore = ''
+$script:TabsAtStart = -1
+$script:RowHSeen = @()
 
 # ---- run ---------------------------------------------------------------------------------------
 $fails = 0
@@ -292,6 +297,8 @@ try {
     if ($frame -eq [IntPtr]::Zero) { throw "no Git window (key '$ke')" }
     [void](Wait-Until { [Tc449]::Prop($frame, 'TcGit.HistoryRows') -gt 0 } 15)
     [void][Tc449]::ShowWindow($frame, 9); [Tc449]::Size($frame, 1280, 800)
+    Start-Sleep -Milliseconds 2000 # (saved tabs are restored in the background - 451)
+    $script:TabsAtStart = [int][Tc449]::Prop($frame, 'TcGit.Tabs')
     Post-Cmd $frame (Cid 'CM_FILESTATUS')
     [void](Wait-Until { [Tc449]::Prop($frame, 'TcGit.Unstaged') -ge 6 } 10)
     $map = Map-Unstaged $id $frame
@@ -482,9 +489,13 @@ try {
     # DISCARD-RENAME (final review R1): Discard of a staged rename restores its source from HEAD -
     # a file the person made at the source since must come back with Undo
     Set-Content -LiteralPath "$Stage\ren-src.txt" -Value 'original text' -Encoding ascii
-    [void](G $Stage @('add', '--', 'ren-src.txt'))
-    [void](G $Stage @('commit', '-q', '-m', 'rename source'))
-    [void](G $Stage @('mv', 'ren-src.txt', 'ren-dst.txt'))
+    # (466, review 1: the window's refresh after SIGNOFF can hold index.lock - the add then failed
+    # silently and the commit threw "nothing to commit": wait for the window, retry the steps)
+    Refresh-Wait $frame
+    $setupOk = Wait-Until { try { [void](G $Stage @('add', '--', 'ren-src.txt')); if ((G $Stage @('diff', '--cached', '--name-only')).Trim() -ne 'ren-src.txt') { return $false }; [void](G $Stage @('commit', '-q', '-m', 'rename source')); return $true } catch { Start-Sleep -Milliseconds 300; return $false } } 15
+    if (-not $setupOk) { throw 'DISCARD-RENAME setup: ren-src.txt could not be committed' }
+    $renOk = Wait-Until { try { [void](G $Stage @('mv', 'ren-src.txt', 'ren-dst.txt')); return $true } catch { Start-Sleep -Milliseconds 300; return $false } } 10
+    if (-not $renOk) { throw 'DISCARD-RENAME setup: git mv failed' }
     $userText = 'the person''s own text that must survive'
     Set-Content -LiteralPath "$Stage\ren-src.txt" -Value $userText -Encoding ascii
     Refresh-Wait $frame
@@ -577,9 +588,13 @@ finally {
     [void](Restore-Reg $regFile $existed)
     Remove-Item -LiteralPath $regFile -Force -ErrorAction SilentlyContinue
 }
+# ROWH (466, review 1): the diff body's measured row height equals what the TcGit.RowH seam says -
+# 461's failures fit a seam of 34 px against 22 px rows (150 % against 100 % scaling), never seen since
+$rowhBad = @($script:RowHSeen | Where-Object { $_[0] -ne $_[1] } | ForEach-Object { "{0}/{1}" -f $_[0], $_[1] })
+Row 'ROWH' 'measured row height = TcGit.RowH' (V ($script:RowHSeen.Count -gt 0 -and $rowhBad.Count -eq 0)) ("{0} diff windows measured; mismatches (measured/reported): {1}" -f $script:RowHSeen.Count, $(if ($rowhBad.Count) { $rowhBad -join ' ' } else { 'none' }))
 if ($PreSet -eq 'tabs') { # feature 466: the tester's saved repository was never reached
     $after = Decoy-State
-    Row 'DECOY' 'the saved-tab repository unchanged' (V ($script:DecoyBefore -ne '' -and $after -eq $script:DecoyBefore)) ("before {0} / after {1}" -f $script:DecoyBefore, $after)
+    Row 'DECOY' 'the saved tab set aside, its repository unchanged' (V ($script:DecoyBefore -ne '' -and $after -eq $script:DecoyBefore -and $script:TabsAtStart -eq 1)) ("tabs at the start {0} (RestoreTabs 1; 1 = the fixture only); before {1} / after {2}" -f $script:TabsAtStart, $script:DecoyBefore, $after)
 }
 $newReports = @(Reports | Where-Object { $script:ReportsAtStart -notcontains $_ })
 Row 'BUGREPORTS' 'bug reports written during the run' (V ($newReports.Count -eq 0)) ("{0} new: {1}" -f $newReports.Count, ($newReports -join ', '))
