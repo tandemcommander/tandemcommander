@@ -347,8 +347,10 @@ BOOL SalSetWindowTextU8(HWND hWnd, const char* u8Text);
 // GetWindowTextW still sees '?' (WM_GETTEXT goes through the code-page window procedure) -
 // compare with InternalGetWindowText. Plug-ins: SplSetWindowTitleW (splunicode.h).
 BOOL SalSetWindowTitleW(HWND hWnd, const WCHAR* text);
-// reads wide + converts; on UTF-8 overflow/failure falls back to the legacy
-// A read (pre-004 truncation semantics); returns text length in bytes
+// reads wide + converts; a text that does not fit is cut at a whole character
+// (093 contract D4 - check SalWindowTextFitsU8 first to refuse instead); always
+// terminated; without memory an empty text (feature 465: no code-page fallback);
+// returns text length in bytes
 int SalGetWindowTextU8(HWND hWnd, char* u8Buf, int u8BufSize);
 BOOL SalSetDlgItemTextU8(HWND hDlg, int ctrlID, const char* u8Text);
 int SalGetDlgItemTextU8(HWND hDlg, int ctrlID, char* u8Buf, int u8BufSize);
