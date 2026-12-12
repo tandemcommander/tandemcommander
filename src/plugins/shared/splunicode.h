@@ -459,6 +459,51 @@ inline void SplU8CopyTrunc(char* dst, int dstSize, const char* src)
     SplU8TrimTornTail(dst);
 }
 
+// feature 465: the window's whole text as UTF-8 (WTF-8), never cut - read wide (an A read into a
+// fixed buffer is left unterminated under the UTF-8 code page when the text does not fit). free()
+// the result; NULL without memory. The wide copy is wiped (password fields go through it).
+inline char* SplGetWindowTextU8Alloc(HWND hWnd)
+{
+    int len = hWnd != NULL ? GetWindowTextLengthW(hWnd) : 0;
+    if (len < 0)
+        len = 0;
+    WCHAR* w = (WCHAR*)malloc(((size_t)len + 1) * sizeof(WCHAR));
+    if (w == NULL)
+        return NULL;
+    w[0] = 0;
+    int got = hWnd != NULL ? GetWindowTextW(hWnd, w, len + 1) : 0;
+    if (got < 0 || got > len)
+        got = 0;
+    w[got] = 0;
+    char* u8 = SplWToU8Alloc(w);
+    SecureZeroMemory(w, ((size_t)len + 1) * sizeof(WCHAR));
+    free(w);
+    return u8;
+}
+
+// feature 465: the same into a caller buffer - the whole text (*whole = TRUE) or the whole
+// characters that fit (*whole = FALSE), always terminated when bufSize > 0; empty and
+// *whole = FALSE without memory. Returns the bytes written without the terminator.
+inline int SplGetWindowTextU8(HWND hWnd, char* buf, int bufSize, BOOL* whole = NULL)
+{
+    BOOL dummy;
+    if (whole == NULL)
+        whole = &dummy;
+    *whole = FALSE;
+    if (buf == NULL || bufSize <= 0)
+        return 0;
+    buf[0] = 0;
+    char* all = SplGetWindowTextU8Alloc(hWnd);
+    if (all == NULL)
+        return 0;
+    size_t len = strlen(all);
+    *whole = len < (size_t)bufSize;
+    SplU8CopyTrunc(buf, bufSize, all);
+    SecureZeroMemory(all, len);
+    free(all);
+    return (int)strlen(buf);
+}
+
 // text to show that is UTF-8 (WTF-8) or code-page text (a resource string, a
 // FormatMessageA text) -> UTF-16; a UTF-8 text cut by a byte clamp is shown without
 // its torn last character instead of whole through the code page. free() the result;

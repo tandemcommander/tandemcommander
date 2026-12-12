@@ -34,38 +34,28 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
             // feature 104: a text whose UTF-8 form does not fit 'textLen' bytes is REFUSED (the
             // system's "too long" message, the field focused, nothing stored) - the former
             // code-page re-read converted it with best fit, so a remote path or a command could
-            // name another file ("voila" for "voil<U+00E0>"); the A read stays only for lack of memory
-            BOOL done = FALSE;
-            WCHAR* textW = (WCHAR*)malloc(textLen * sizeof(WCHAR));
-            if (textW != NULL)
+            // name another file ("voila" for "voil<U+00E0>"). Feature 465: the whole text is
+            // measured (a wide read of textLen units could cut a longer text that then fitted), and
+            // without memory the field is refused too - the A read it fell back to left 'Text'
+            // unterminated under the UTF-8 code page
+            WCHAR* textW = NULL;
+            BOOL fits;
+            SplGetWindowTextU8(hwnd, Text, textLen, &fits);
+            if (fits)
+                textW = SplU8ToWAlloc(Text);
+            if (textW == NULL)
             {
-                textW[0] = 0;
-                SendMessageW(hwnd, WM_GETTEXT, textLen, (LPARAM)textW);
-                if (SplWToU8(textW, Text, textLen) > 0)
-                {
-                    SendMessage(hwnd, CB_RESETCONTENT, 0, 0);
-                    SendMessage(hwnd, CB_LIMITTEXT, textLen - 1, 0);
-                    SendMessageW(hwnd, WM_SETTEXT, 0, (LPARAM)textW);
-                }
-                else
-                {
-                    // refused: the field keeps its text and its list (no refill below)
-                    Text[0] = 0;
-                    ti.ErrorOn(ctrlID);
-                    free(textW);
-                    SplShowNameTooLong(hWindow, NULL);
-                    return;
-                }
-                done = TRUE;
-                free(textW);
+                // refused: the field keeps its text and its list (no refill below)
+                SecureZeroMemory(Text, textLen); // a secret value, too
+                ti.ErrorOn(ctrlID);
+                SplShowNameTooLong(hWindow, NULL);
+                return;
             }
-            if (!done)
-            {
-                SendMessage(hwnd, WM_GETTEXT, textLen, (LPARAM)Text);
-                SendMessage(hwnd, CB_RESETCONTENT, 0, 0);
-                SendMessage(hwnd, CB_LIMITTEXT, textLen - 1, 0);
-                SendMessage(hwnd, WM_SETTEXT, 0, (LPARAM)Text);
-            }
+            SendMessage(hwnd, CB_RESETCONTENT, 0, 0);
+            SendMessage(hwnd, CB_LIMITTEXT, textLen - 1, 0);
+            SendMessageW(hwnd, WM_SETTEXT, 0, (LPARAM)textW);
+            SecureZeroMemory(textW, (wcslen(textW) + 1) * sizeof(WCHAR));
+            free(textW);
 
             // everything is ok, store it in the history
             if (ti.IsGood())
@@ -613,7 +603,7 @@ void CConnectAdvancedDlg::Transfer(CTransferInfo& ti)
             SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LIST_CMD_TEXT);
             SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)NLST_CMD_TEXT);
             SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LIST_a_CMD_TEXT);
-            SendMessage(combo, CB_LIMITTEXT, FTPCOMMAND_MAX_SIZE, 0);
+            SendMessage(combo, CB_LIMITTEXT, FTPCOMMAND_MAX_SIZE - 1, 0); // feature 465: with its terminator
             if (Server->ListCommand != NULL)
                 SendMessage(combo, WM_SETTEXT, 0, (LPARAM)Server->ListCommand);
             else
@@ -621,8 +611,18 @@ void CConnectAdvancedDlg::Transfer(CTransferInfo& ti)
         }
         else
         {
+            // feature 465: whole and terminated, or refused (the A read left 'listCmd' unterminated
+            // under the UTF-8 code page when the command's code-page form did not fit)
             char listCmd[FTPCOMMAND_MAX_SIZE];
-            SendMessage(combo, WM_GETTEXT, FTPCOMMAND_MAX_SIZE, (LPARAM)listCmd);
+            BOOL whole;
+            SalGetWindowTextCp(combo, listCmd, FTPCOMMAND_MAX_SIZE, &whole);
+            if (!whole)
+            {
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_FTPERRORTITLE),
+                                                 MB_OK | MB_ICONEXCLAMATION);
+                ti.ErrorOn(IDC_LISTCOMMAND);
+                return;
+            }
             if (strcmp(listCmd, LIST_CMD_TEXT) != 0)
             {
                 UpdateStr(Server->ListCommand, listCmd);
@@ -896,15 +896,15 @@ CConnectAdvancedDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (LOWORD(wParam) == IDB_BROWSE)
         {
             char initDir[MAX_PATH];
-            // feature 010: the path is UTF-8 - read wide (A fallback)
-            WCHAR initDirW[MAX_PATH];
-            if (GetDlgItemTextW(HWindow, IDE_TARGETPATH, initDirW, MAX_PATH) == 0 ||
-                SplWToU8(initDirW, initDir, MAX_PATH) == 0)
-            {
-                GetDlgItemText(HWindow, IDE_TARGETPATH, initDir, MAX_PATH);
-            }
+            // feature 010: the path is UTF-8 - read wide. Feature 465: a path that does not fit
+            // starts the browse from no folder (the A fallback left 'initDir' unterminated under the
+            // UTF-8 code page)
+            BOOL initDirWhole;
+            SplGetWindowTextU8(GetDlgItem(HWindow, IDE_TARGETPATH), initDir, MAX_PATH, &initDirWhole);
+            if (!initDirWhole)
+                initDir[0] = 0;
             char path[MAX_PATH];
-            GetWindowText(HWindow, path, MAX_PATH); // will have the same caption
+            SalGetWindowTextCp(HWindow, path, MAX_PATH); // will have the same caption (feature 465: terminated)
             if (SalamanderGeneral->GetTargetDirectory(HWindow, HWindow, path,
                                                       LoadStr(IDS_SELECTTARGETDIR), path,
                                                       FALSE, initDir))
@@ -1997,7 +1997,7 @@ CProxyScriptControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         const char* str = strArr[strID];
                         char buf2[PROXYSCRIPT_MAX_SIZE];
-                        GetWindowText(HWindow, buf2, PROXYSCRIPT_MAX_SIZE);
+                        SalGetWindowTextCp(HWindow, buf2, PROXYSCRIPT_MAX_SIZE); // feature 465: terminated
                         DWORD pos = min(start, end);
                         if (pos <= strlen(buf2) &&
                             (pos == 0 || pos >= 2 && *(buf2 + pos - 2) == '\r' && *(buf2 + pos - 1) == '\n')) // start of the line

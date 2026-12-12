@@ -38,8 +38,8 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG:
     {
         BOOL preventSystemFromSettingFocus = FALSE;
-        GetDlgItemText(HWindow, IDB_PAUSERESUME, PauseButtonPauseText, 50);
-        GetDlgItemText(HWindow, IDB_OPCONSPAUSERESUME, ConPauseButtonPauseText, 50);
+        SalGetDlgItemTextCp(HWindow, IDB_PAUSERESUME, PauseButtonPauseText, 50); // feature 465: terminated
+        SalGetDlgItemTextCp(HWindow, IDB_OPCONSPAUSERESUME, ConPauseButtonPauseText, 50);
         LastFocusedControl = GetDlgItem(HWindow, IDB_SHOWDETAILS);
         CFTPOperationType operType = Oper->GetOperationType();
         if (operType == fotCopyDownload || operType == fotMoveDownload)
@@ -89,7 +89,7 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SendDlgItemMessage(HWindow, IDI_ERRORICON, STM_SETICON, (WPARAM)WarningIcon, 0);
 
         char buf[100];
-        if (GetWindowText(GetDlgItem(HWindow, IDT_OPERATIONSTEXT), buf, 100))
+        if (SalGetWindowTextCp(GetDlgItem(HWindow, IDT_OPERATIONSTEXT), buf, 100)) // feature 465: terminated
         {
             if (OperationsTextOrig != NULL)
                 SalamanderGeneral->Free(OperationsTextOrig); // just in case...

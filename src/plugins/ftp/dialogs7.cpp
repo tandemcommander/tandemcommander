@@ -752,7 +752,7 @@ void CSolveItemSetNewAttrDlg::RefreshNumValue()
 void CSolveItemSetNewAttrDlg::Validate(CTransferInfo& ti)
 {
     char text[5];
-    if (GetDlgItemText(HWindow, IDE_NUMATTRVALUE, text, 5) != 3)
+    if (!FTPGetNumAttrText(HWindow, IDE_NUMATTRVALUE, text))
     {
         SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CHATTRNUMVAL3DIGITS), LoadStr(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
@@ -848,7 +848,7 @@ CSolveItemSetNewAttrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (HIWORD(wParam) == EN_CHANGE)
                 {
                     char text[5];
-                    if (GetDlgItemText(HWindow, IDE_NUMATTRVALUE, text, 5) == 3)
+                    if (FTPGetNumAttrText(HWindow, IDE_NUMATTRVALUE, text))
                     {
                         DWORD attr = 0;
                         if (text[0] >= '0' && text[0] <= '7')
