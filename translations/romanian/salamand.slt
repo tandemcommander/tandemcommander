@@ -3508,6 +3508,7 @@ SLGINCOMPLETE,""
 13909,1,"Textul este prea lung. Vă rugăm să-l scurtați."
 13910,1,"&Utilizează fontul implicit"
 13911,1,"&Foloseste font custom..."
+13912,1,"Parola Master conține o literă care nu poate fi stocată în pagina de coduri a sistemului (de exemplu, o literă dintr-un alt alfabet). Aceasta ar fi stocată sub forma unui semn de întrebare sau a unei litere similare, iar parola ar fi mai slabă decât pare.\n\nVă rugăm să alegeți o parolă care să conțină alte litere, cifre sau simboluri."
 13915,1,"PID=%d, pornit la %s, %s%s"
 13916,1,", proces curent"
 

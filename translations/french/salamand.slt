@@ -3508,6 +3508,7 @@ SLGINCOMPLETE,""
 13909,1,"Le texte est trop long. Veuillez le raccourcir."
 13910,1,"Utiliser la police par &défaut"
 13911,1,"Utiliser la fonte &personnelle..."
+13912,1,"Le mot de passe principal contient une lettre qui ne peut pas être conservée dans la page de codes du système (par exemple, une lettre d’un autre alphabet). Elle serait stockée sous la forme d’un point d’interrogation ou d’une lettre similaire, et le mot de passe serait moins sûr qu’il n’y paraît.\n\nVeuillez choisir un mot de passe comportant d’autres lettres, chiffres ou symboles."
 13915,1,"PID=%d, démarré à %s, %s%s"
 13916,1,", processus en cours"
 

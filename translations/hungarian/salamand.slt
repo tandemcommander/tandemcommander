@@ -3508,6 +3508,7 @@ SLGINCOMPLETE,""
 13909,1,"A szöveg túl hosszú. Kérjük, rövidítse le."
 13910,1,"&Alapértelmezett betűtípus használata"
 13911,1,"&Egyéni betűtípus..."
+13912,1,"A mester jelszó olyan betűt tartalmaz, amely nem tárolható a rendszer kódlapján (például egy másik írásrendszer betűje). Ez kérdőjelként vagy hasonló betűként lenne tárolva, és a jelszó gyengébb lenne, mint amilyennek látszik.\n\nKérjük, válasszon olyan jelszót, amely más betűket, számokat vagy szimbólumokat tartalmaz."
 13915,1,"PID=%d, kezdés: %s, %s%s"
 13916,1,", aktuális folyamat"
 

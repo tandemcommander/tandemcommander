@@ -3508,6 +3508,7 @@ SLGINCOMPLETE,""
 13909,1,"De tekst is te lang. Kunt u deze alstublieft inkorten?"
 13910,1,"Stan&daardlettertype gebruiken"
 13911,1,"Gebruik &aangepast lettertype..."
+13912,1,"Het hoofdwachtwoord bevat een letter die niet in de codepagina van het systeem kan worden opgeslagen (bijvoorbeeld een letter uit een ander schrift). Deze zou worden opgeslagen als een vraagteken of een soortgelijke letter, waardoor het wachtwoord minder sterk zou zijn dan het lijkt.\n\nKies alstublieft een wachtwoord met andere letters, cijfers of symbolen."
 13915,1,"PID=%d, gestart op %s, %s%s"
 13916,1,", huidig proces"
 

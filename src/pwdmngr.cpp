@@ -4,8 +4,9 @@
 
 #include "precomp.h"
 #include <time.h>
-#include "salrandom.h" // features 085/086: SalGenRandom (links bcrypt.lib)
-#include "salwintext.h" // feature 465: the password fields read whole into the code-page buffer
+#include "salrandom.h"    // features 085/086: SalGenRandom (links bcrypt.lib)
+#include "salwintext.h"   // feature 465: the password fields read whole into the code-page buffer
+#include "salmasterpwd.h" // feature 467: a new Master Password only when every letter is kept
 
 #include "cfgdlg.h"
 #include "pwdmngr.h"
@@ -202,6 +203,38 @@ static BOOL ReadMasterPasswordField(HWND dlg, int ctrlID, char* buf)
     return whole;
 }
 
+// feature 467: a NEW Master Password - every letter must survive the code page (salmasterpwd.h: a
+// letter the code page lacks became '?' and a best-fit one a "similar" letter, so a Cyrillic password
+// was the same as one of question marks), and it must fit 127 bytes (465). 'buf' (SAL_AES_MAX_PWD_LENGTH
+// + 1 bytes) receives the bytes ReadMasterPasswordField gives for the same text; empty on a refusal.
+// Without memory to read the field: refused as not kept (never set a password that was not checked).
+static SalNewMpwResult ReadNewMasterPasswordField(HWND dlg, int ctrlID, char* buf)
+{
+    buf[0] = 0;
+    int units = 0;
+    WCHAR* w = SalWindowTextWAlloc(GetDlgItem(dlg, ctrlID), &units);
+    if (w == NULL)
+        return SAL_NEWMPW_NOTKEPT;
+    SalNewMpwResult r = SalNewMasterPasswordCp(CP_ACP, w, units, buf, SAL_AES_MAX_PWD_LENGTH);
+    SalWindowTextWFree(w, units);
+    return r;
+}
+
+// feature 467: the new password and its confirmation are the same text, letter for letter (their
+// code-page forms are equal also for two different Cyrillic passwords of the same length);
+// *empty = the new password field is empty. Without memory: not the same.
+static BOOL MasterPasswordFieldsSame(HWND dlg, int ctrlID1, int ctrlID2, BOOL* empty)
+{
+    int u1 = 0, u2 = 0;
+    WCHAR* w1 = SalWindowTextWAlloc(GetDlgItem(dlg, ctrlID1), &u1);
+    WCHAR* w2 = SalWindowTextWAlloc(GetDlgItem(dlg, ctrlID2), &u2);
+    BOOL same = w1 != NULL && w2 != NULL && u1 == u2 && wmemcmp(w1, w2, (size_t)u1) == 0;
+    *empty = w1 != NULL && u1 == 0;
+    SalWindowTextWFree(w1, u1);
+    SalWindowTextWFree(w2, u2);
+    return same;
+}
+
 //****************************************************************************
 //
 // CChangeMasterPassword
@@ -292,11 +325,15 @@ void CChangeMasterPassword::Validate(CTransferInfo& ti)
     if (ti.GetControl(hWnd, IDC_CHMP_NEWPWD))
     {
         char newPwd[SAL_AES_MAX_PWD_LENGTH + 1];
-        if (!ReadMasterPasswordField(HWindow, IDC_CHMP_NEWPWD, newPwd))
+        SalNewMpwResult check = ReadNewMasterPasswordField(HWindow, IDC_CHMP_NEWPWD, newPwd);
+        if (check != SAL_NEWMPW_OK)
         {
-            // feature 465: a new password is never set cut - the user would not know the real one
+            // feature 467: a letter the code page cannot keep would make the password weaker than it
+            // looks (a Cyrillic one = question marks); feature 465: a new password is never set cut -
+            // the user would not know the real one
             SecureZeroMemory(newPwd, sizeof(newPwd));
-            SalMessageBox(HWindow, LoadStr(IDS_MASTERPASSWORD_TOOLONG), LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, LoadStr(check == SAL_NEWMPW_NOTKEPT ? IDS_MASTERPASSWORD_NOTKEPT : IDS_MASTERPASSWORD_TOOLONG),
+                          LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDC_CHMP_NEWPWD);
             return;
         }
@@ -356,17 +393,13 @@ void CChangeMasterPassword::Transfer(CTransferInfo& ti)
 void CChangeMasterPassword::EnableControls()
 {
     // the new (and confirmation) password must match; otherwise, the OK button is disabled
-    char newPwd[SAL_AES_MAX_PWD_LENGTH + 1];
-    char retypedPwd[SAL_AES_MAX_PWD_LENGTH + 1];
-    ReadMasterPasswordField(HWindow, IDC_CHMP_NEWPWD, newPwd);
-    ReadMasterPasswordField(HWindow, IDC_CHMP_RETYPEPWD, retypedPwd);
     // feature 465 (review 2): the confirmation must match exactly - a case-insensitive compare let
-    // "Secret" / "secret" through and stored the first one, which the user may not have meant
-    BOOL enableOK = (strcmp(newPwd, retypedPwd) == 0);
-    if (enableOK && !PwdManager->IsUsingMasterPassword() && newPwd[0] == 0) // block OK when master password usage is disabled and both password fields are empty
+    // "Secret" / "secret" through and stored the first one, which the user may not have meant;
+    // feature 467: compared as typed (wide), not as the code-page forms
+    BOOL empty = FALSE;
+    BOOL enableOK = MasterPasswordFieldsSame(HWindow, IDC_CHMP_NEWPWD, IDC_CHMP_RETYPEPWD, &empty);
+    if (enableOK && !PwdManager->IsUsingMasterPassword() && empty) // block OK when master password usage is disabled and both password fields are empty
         enableOK = FALSE;
-    SecureZeroMemory(newPwd, sizeof(newPwd));
-    SecureZeroMemory(retypedPwd, sizeof(retypedPwd));
     EnableWindow(GetDlgItem(HWindow, IDOK), enableOK);
 }
 

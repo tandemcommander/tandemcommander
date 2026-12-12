@@ -1797,6 +1797,7 @@ STRINGTABLE
  IDS_WRONG_MASTERPASSWORD, "You did not enter the correct current Master Password. Please try again."
  IDS_MASTERPASSWORD_TOOLONG, "The Master Password is too long. Please enter a shorter password.\n\nThe password can have at most 127 bytes in the system code page; a letter with an accent or from another script can take two to four of them."
  IDS_TEXTTOOLONG, "The text is too long. Please shorten it."
+ IDS_MASTERPASSWORD_NOTKEPT, "The Master Password contains a letter that cannot be kept in the system code page (for example a letter of another script). It would be stored as a question mark or as a similar letter, and the password would be weaker than it looks.\n\nPlease choose a password with other letters, digits or symbols."
 
  IDS_BROWSEDIRECTORY_TITLE, "Browse Directory"
  IDS_BROWSEDIRECTORY_TEXT, "Choose the directory you want to use."

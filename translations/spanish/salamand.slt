@@ -3508,6 +3508,7 @@ SLGINCOMPLETE,""
 13909,1,"El texto es demasiado largo. Por favor, acórtelo."
 13910,1,"Usar fuente pre&determinada"
 13911,1,"Usar fuente &personalizada..."
+13912,1,"La contraseña maestra contiene una letra que no puede almacenarse en la página de códigos del sistema (por ejemplo, una letra de otro alfabeto). Se almacenaría como un signo de interrogación o una letra similar, y la contraseña sería menos segura de lo que parece.\n\nElija una contraseña que contenga otras letras, dígitos o símbolos."
 13915,1,"PID=%d, iniciada el %s, %s%s"
 13916,1,", proceso actual"
 

@@ -32376,6 +32376,7 @@ static void TestFolderPickShortcut453()
 #include "git460_tests.inc" // feature 460: the Git Client sidebar remembers its folds
 #include "str464_tests.inc" // feature 464: menu labels and the program's text under UTF-8
 #include "wt465_tests.inc" // feature 465: window-text reads whole or refused
+#include "mp467_tests.inc" // feature 467: every letter of a new Master Password counts
 
 int main(int argc, char** argv)
 {
@@ -32637,6 +32638,7 @@ int main(int argc, char** argv)
     TestGitTabDrag463();
     TestStr464();
     TestWt465();
+    TestMp467();
     TestGit455();
     TestGit457();
     TestGit458();
