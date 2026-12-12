@@ -21,6 +21,7 @@
 #ifdef __BORLANDC__
 #include <stdlib.h>
 #endif // __BORLANDC__
+#include "../../common/salwintext.h" // feature 465: window text read whole into a code-page buffer
 
 #if defined(_DEBUG) && defined(_MSC_VER) // without passing file+line to 'new' operator, list of memory leaks shows only 'crtdbg.h(552)'
 #define new new (_NORMAL_BLOCK, __FILE__, __LINE__)
@@ -1304,7 +1305,7 @@ void CTransferInfo::EditLine(int ctrlID, char* buffer, DWORD bufferSize, BOOL se
             // character, 093 contract D4; plug-in buffers are mostly MAX_PATH bytes
             // for names and paths, where a cut names another file or folder.)
             // ASCII text always fits (EM_LIMITTEXT is bufferSize - 1 units), so
-            // nothing changes for it. The A read is kept only for lack of memory.
+            // nothing changes for it. Without memory the field is refused (feature 465).
             int wchars = GetWindowTextLengthW(HWindow) + 1;
             WCHAR* w = (WCHAR*)malloc(wchars * sizeof(WCHAR));
             if (w != NULL && bufferSize > 0)
@@ -1336,7 +1337,12 @@ void CTransferInfo::EditLine(int ctrlID, char* buffer, DWORD bufferSize, BOOL se
                 break;
             }
             free(w);
-            SendMessage(HWindow, WM_GETTEXT, bufferSize, (LPARAM)buffer);
+            // feature 465: no memory for the wide copy (or no buffer) - refused, never a code-page read
+            // into the buffer (under the UTF-8 code page that read leaves it unterminated)
+            if (bufferSize > 0)
+                buffer[0] = 0;
+            if (IsGood())
+                ErrorOn(ctrlID);
             break;
         }
         }
@@ -1346,7 +1352,7 @@ void CTransferInfo::EditLine(int ctrlID, char* buffer, DWORD bufferSize, BOOL se
 void CTransferInfo::EditLine(int ctrlID, double& value, char* format, BOOL select)
 {
     HWND HWindow;
-    char buff[31];
+    char buff[128]; // feature 465: the whole text of the 30-unit field in any code page (3 bytes a unit)
     if (GetControl(HWindow, ctrlID))
     {
         switch (Type)
@@ -1354,7 +1360,7 @@ void CTransferInfo::EditLine(int ctrlID, double& value, char* format, BOOL selec
         case ttDataToWindow:
         {
             SendMessage(HWindow, EM_LIMITTEXT, 30, 0);
-            sprintf(buff, format, value);
+            _snprintf_s(buff, _TRUNCATE, format, value);
             SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buff);
             if (select)
                 SendMessage(HWindow, EM_SETSEL, 0, -1);
@@ -1363,7 +1369,12 @@ void CTransferInfo::EditLine(int ctrlID, double& value, char* format, BOOL selec
 
         case ttDataFromWindow:
         {
-            SendMessage(HWindow, WM_GETTEXT, 31, (LPARAM)buff);
+            // feature 465: read whole and terminated (the A read left the buffer unterminated under the
+            // UTF-8 code page); a text that does not fit is no number - the check below reports it
+            BOOL whole;
+            SalGetWindowTextCp(HWindow, buff, (int)sizeof(buff), &whole);
+            if (!whole)
+                lstrcpyA(buff, "?");
             char* s = buff;
             BOOL decPoints = FALSE;
             BOOL expPart = FALSE;
@@ -1410,7 +1421,7 @@ void CTransferInfo::EditLine(int ctrlID, double& value, char* format, BOOL selec
 void CTransferInfo::EditLine(int ctrlID, int& value, BOOL select)
 {
     HWND HWindow;
-    char buff[16];
+    char buff[64]; // feature 465: the whole text of the 15-unit field in any code page (3 bytes a unit)
     if (GetControl(HWindow, ctrlID))
     {
         switch (Type)
@@ -1426,7 +1437,11 @@ void CTransferInfo::EditLine(int ctrlID, int& value, BOOL select)
 
         case ttDataFromWindow:
         {
-            SendMessage(HWindow, WM_GETTEXT, 16, (LPARAM)buff);
+            // feature 465: read whole and terminated; a text that does not fit is no number
+            BOOL whole;
+            SalGetWindowTextCp(HWindow, buff, (int)sizeof(buff), &whole);
+            if (!whole)
+                lstrcpyA(buff, "?");
 
             char* s = buff;
             if (*s == '-' || *s == '+')

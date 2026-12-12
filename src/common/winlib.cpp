@@ -24,6 +24,7 @@
 #include "array.h"
 
 #include "winlib.h"
+#include "salwintext.h" // feature 465: number fields read whole and terminated
 
 // opatreni proti runtime check failure v debug verzi: puvodni verze makra pretypovava rgb na WORD,
 // takze hlasi ztratu dat (RED slozky)
@@ -1083,8 +1084,9 @@ void CTransferInfo::EditLine(int ctrlID, TCHAR* buffer, DWORD bufferSizeInChars,
             // read as wide and store UTF-8; feature 093 (contract D4): when the
             // UTF-8 form does not fit the caller's buffer, it is cut at a whole
             // character - the former code-page re-read handed code-page bytes
-            // (and '?') to a UTF-8 buffer. The A read below remains only for the
-            // case that there is no memory for the wide copy.
+            // (and '?') to a UTF-8 buffer. Feature 465: without memory for the wide
+            // copy the field is refused - the code-page read it fell back to left
+            // the buffer unterminated under the UTF-8 code page.
             int wchars = GetWindowTextLengthW(HWindow) + 1;
             WCHAR* w = (WCHAR*)malloc(wchars * sizeof(WCHAR));
             if (w != NULL)
@@ -1096,9 +1098,17 @@ void CTransferInfo::EditLine(int ctrlID, TCHAR* buffer, DWORD bufferSizeInChars,
                 if (res != 0)
                     break;
             }
-#endif // INSIDE_SALAMANDER && !_UNICODE
-            SendMessage(HWindow, WM_GETTEXT, bufferSizeInChars, (LPARAM)buffer);
+            if (bufferSizeInChars > 0)
+                buffer[0] = 0;
+            if (IsGood())
+                ErrorOn(ctrlID);
             break;
+#else  // INSIDE_SALAMANDER && !_UNICODE
+            SendMessage(HWindow, WM_GETTEXT, bufferSizeInChars, (LPARAM)buffer);
+            if (bufferSizeInChars > 0)
+                buffer[bufferSizeInChars - 1] = 0; // feature 465: terminated whatever the code page
+            break;
+#endif // INSIDE_SALAMANDER && !_UNICODE
         }
         }
     }
@@ -1193,7 +1203,9 @@ int SalGetWindowTextU8(HWND hWnd, char* u8Buf, int u8BufSize)
             return len - 1; // bytes written excluding the terminator
         u8Buf[0] = 0;
     }
-    return GetWindowText(hWnd, u8Buf, u8BufSize); // no memory for the wide copy: legacy A read
+    // feature 465: no memory for the wide copy - an empty text (the former code-page read left
+    // the buffer unterminated under the UTF-8 code page and returned more than its size)
+    return 0;
 }
 
 // the window's whole text as a malloc'd wide string; NULL without memory
@@ -1361,10 +1373,28 @@ void CTransferInfo::EditLineW(int ctrlID, WCHAR* buffer, DWORD bufferSizeInChars
 }
 #endif // _UNICODE
 
+// feature 465: a number field's whole text, terminated - the A read (WM_GETTEXT) left the buffer
+// unterminated under the UTF-8 code page when the field held letters of more than one byte; a text
+// that does not fit is no number ("?" makes the caller's check report it)
+static void WinLibReadNumberText(HWND hWnd, TCHAR* buff, int buffChars)
+{
+#ifdef _UNICODE
+    if (GetWindowTextLengthW(hWnd) >= buffChars)
+        lstrcpyn(buff, _T("?"), buffChars);
+    else
+        GetWindowTextW(hWnd, buff, buffChars);
+#else
+    BOOL whole;
+    SalGetWindowTextCp(hWnd, buff, buffChars, &whole);
+    if (!whole)
+        lstrcpyn(buff, "?", buffChars);
+#endif
+}
+
 void CTransferInfo::EditLine(int ctrlID, double& value, TCHAR* format, BOOL select)
 {
     HWND HWindow;
-    TCHAR buff[31];
+    TCHAR buff[128]; // feature 465: the whole text of the 30-unit field in any code page
     if (GetControl(HWindow, ctrlID))
     {
         switch (Type)
@@ -1381,7 +1411,7 @@ void CTransferInfo::EditLine(int ctrlID, double& value, TCHAR* format, BOOL sele
 
         case ttDataFromWindow:
         {
-            SendMessage(HWindow, WM_GETTEXT, 31, (LPARAM)buff);
+            WinLibReadNumberText(HWindow, buff, _countof(buff));
             TCHAR* s = buff;
             BOOL decPoints = FALSE;
             BOOL expPart = FALSE;
@@ -1431,7 +1461,7 @@ void CTransferInfo::EditLine(int ctrlID, double& value, TCHAR* format, BOOL sele
 void CTransferInfo::EditLine(int ctrlID, int& value, BOOL select)
 {
     HWND HWindow;
-    TCHAR buff[16];
+    TCHAR buff[64]; // feature 465: the whole text of the 15-unit field in any code page
     if (GetControl(HWindow, ctrlID))
     {
         switch (Type)
@@ -1448,7 +1478,7 @@ void CTransferInfo::EditLine(int ctrlID, int& value, BOOL select)
 
         case ttDataFromWindow:
         {
-            SendMessage(HWindow, WM_GETTEXT, 16, (LPARAM)buff);
+            WinLibReadNumberText(HWindow, buff, _countof(buff));
 
             TCHAR* s = buff;
             if (*s == _T('-') || *s == _T('+'))
@@ -1479,7 +1509,7 @@ void CTransferInfo::EditLine(int ctrlID, __int64& value, BOOL select, BOOL unsig
     if (!unsignedNum && hexMode)
         TRACE_CT(_T("CTransferInfo::EditLine(): unexpected combination of parameters (signed number and hex mode)."));
     HWND HWindow;
-    TCHAR buff[26];
+    TCHAR buff[96]; // feature 465: the whole text of the 25-unit field in any code page
     if (GetControl(HWindow, ctrlID))
     {
         switch (Type)
@@ -1500,7 +1530,7 @@ void CTransferInfo::EditLine(int ctrlID, __int64& value, BOOL select, BOOL unsig
 
         case ttDataFromWindow:
         {
-            SendMessage(HWindow, WM_GETTEXT, 26, (LPARAM)buff);
+            WinLibReadNumberText(HWindow, buff, _countof(buff)); // terminated before CharUpper
             CharUpper(buff);
 
             TCHAR* s = buff;
