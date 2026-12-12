@@ -48,6 +48,11 @@ OK - nothing was asked and the registry holds the first 86 letters after the exi
   it. This holds for Enter, Tab and for the focus leaving the edit (a click elsewhere): the edit is
   then brought back after the message. (autonomous run: item - "the in-place edit stays open and keeps
   what was typed")
+- Q: What if the focus leaves the refused in-place edit for another window (another page of the
+  dialog, another program)? → A: The message is shown once; the focus is given back to the edit only
+  when the edit is still visible and its dialog is the active window; otherwise the edit stays open
+  with the typed text (nothing stored) and is checked again when the user leaves it next time.
+  (autonomous run: conservative - nothing stored, nothing lost, no focus stolen from another program)
 - Q: Are other readers that cut (`SalGetWindowTextU8` callers outside the edit list box, plug-ins,
   the translator and tserver tools) changed? → A: No. The item names the generic field transfer of
   the core and the edit list boxes; other callers keep their behaviour. (autonomous run: item -
