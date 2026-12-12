@@ -488,6 +488,27 @@ void CEditListBox::OnBeginEdit(int start, int end)
         return;
     if ((GetEnabler() & TLBHDRMASK_MODIFY) == 0)
         return;
+    // feature 469: an item whose text the owner shows cut (longer than Buffer, e.g. a Find ignore path
+    // added from the Find log) is not edited in place - the edit could hold only the cut text and a
+    // changed one would be stored cut; refused with a message, the item keeps its whole text
+    if (index != ItemsCount)
+    {
+        DispInfo.ToDo = edtlbGetData;
+        DispInfo.ItemID = (INT_PTR)SendMessage(HWindow, LB_GETITEMDATA, index, 0);
+        DispInfo.Buffer = Buffer;
+        DispInfo.Index = index;
+        DispInfo.BufferLen = MAX_PATH - 1;
+        DispInfo.Buffer[0] = 0;
+        DispInfo.Cut = FALSE;
+        NotifyParent(&DispInfo, EDTLBN_GETDISPINFO);
+        if (DispInfo.Cut)
+        {
+            ReleaseCapture();
+            SalMessageBox(HDlg, LoadStr((Flags & ELB_PATHITEMS) ? IDS_TOOLONGPATH : IDS_TOOLONGNAME),
+                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            return;
+        }
+    }
     EditIndex = index; // feature 468 (review 1): the edit is saved into this item
 
     RECT r;
@@ -541,6 +562,7 @@ void CEditListBox::OnBeginEdit(int start, int end)
         DispInfo.Index = index;
         DispInfo.BufferLen = MAX_PATH - 1;
         DispInfo.Buffer[0] = 0;
+        DispInfo.Cut = FALSE;
         NotifyParent(&DispInfo, EDTLBN_GETDISPINFO);
         DispInfo.Buffer[MAX_PATH - 1] = 0;
         SalSetWindowTextU8(EditLine->HWindow, Buffer); // owner data is UTF-8 (feature 010)
@@ -760,6 +782,7 @@ void CEditListBox::OnDrawItem(LPARAM lParam)
                 DispInfo.BufferLen = MAX_PATH - 1;
                 DispInfo.Buffer[0] = 0;
                 DispInfo.Bold = FALSE;
+                DispInfo.Cut = FALSE;
                 NotifyParent(&DispInfo, EDTLBN_GETDISPINFO);
                 DispInfo.Buffer[MAX_PATH - 1] = 0;
 

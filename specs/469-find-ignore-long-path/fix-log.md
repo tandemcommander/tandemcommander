@@ -74,8 +74,34 @@ SAVED (not saved), load / edit-keep RUN (the start box) and SAVED (empty), searc
 ## Findings fixed on the way (severity 5 or less)
 
 - (part of the item's own scope once measured) the loader's 260-byte read and `Prepare`'s 520-byte
-  refusal - rows load / edit-keep / search.
+  refusal - rows load / search.
+- Find options (Find > Options > Manage): a name of 260-529 bytes (`ITEMNAME_TEXT_LEN`) was shown cut
+  in the in-place edit since 468, and a changed text was stored cut (review 1, pre-existing, severity
+  4). Fixed by the same refusal - probe row `options-refused` (300-byte name: no edit, "Cannot finish
+  operation because of too long name.", the name unchanged).
 
 ## Review
 
-(below)
+### Review 1 (refute-first agent) - 1 MUST, 3 NOTE
+
+- **M1** a *changed* text of the cut in-place edit of a long ignore item was stored cut (the keep-whole
+  rule only caught an unchanged edit); reproduced by the reviewer: `edit-change SAVED FAIL - 258 bytes`.
+  The same in Find options (pre-existing since 468). **Fixed**: `EDTLB_DISPINFO::Cut` (appended to the
+  core-internal struct) - the owner reports a display that did not fit; `CEditListBox::OnBeginEdit`
+  (the one entry of F2, a typed letter, a click on the selected item, `WM_USER_EDIT`, New is not
+  affected) asks the owner first and opens no edit for such an item: `IDS_TOOLONGPATH` for path lists,
+  `IDS_TOOLONGNAME` otherwise (existing strings, no translation change). The item's Expected allows
+  "refuses or keeps the whole path". The keep-whole check stays as a second guard.
+  Probe rows reworked: `edit-refused` (F2), `edit-char` (typed 'x'), `edit-new` (F2 on the short
+  item still edits), `options-refused`. Probe **20 PASS / 0 FAIL**
+  (`probe/result_after.txt`). The 468 probe on this build: **47 PASS / 0 FAIL**
+  (`probe/result_ft468.txt`) - the other edit lists edit as before. saltests 657890 / 0 failed.
+- The reviewer's negative control (HEAD with the keep-whole check removed and the 2*MAX_PATH refusal
+  put back): the probe failed exactly `edit-keep SAVED` and `search RUN` - the rows detect those
+  regressions.
+- **N1** settings import still skips an ignore path of MAX_PATH bytes or more as incomplete: a refusal,
+  not a cut; Altap / Open Salamander stored the list through MAX_PATH buffers, so such a value is a
+  hand edit. Accepted (severity 1, no reachable loss).
+- **N2** a cut row carries no mark: accepted (Clarifications: plain cut, as Find options); the in-place
+  edit now says the path is too long.
+- **N3** LF line endings of the new files in the working tree: converted to CRLF.

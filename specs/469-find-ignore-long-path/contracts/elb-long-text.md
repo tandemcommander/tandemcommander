@@ -15,5 +15,11 @@
   - out of memory for the comparison copy (only `bufSize` > 1024): TRUE - the whole text is kept
     rather than a cut one stored.
 
+- `EDTLB_DISPINFO::Cut` (`src/edtlbwnd.h`, appended; the header is core-internal): set by the owner in
+  `edtlbGetData` to `!SalElbDisplayCopyU8(...)`; `CEditListBox` sets it FALSE before every
+  `edtlbGetData`. `CEditListBox::OnBeginEdit` asks the owner first and, when `Cut` is TRUE, opens no
+  edit and shows `IDS_TOOLONGPATH` (`ELB_PATHITEMS`) or `IDS_TOOLONGNAME` - every way of starting the
+  edit (F2, a typed letter, a click on the selected item, the owner's `WM_USER_EDIT`) goes through it.
+
 Owners: `CFindIgnoreDialog` and `CFindOptionsDialog` (`src/finddlg2.cpp`), `EDTLBN_GETDISPINFO`
 with `bufSize = MAX_PATH` (`CEditListBox::Buffer`).

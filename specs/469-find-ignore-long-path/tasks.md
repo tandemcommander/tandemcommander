@@ -36,3 +36,8 @@
 ## Dependencies
 
 T002 -> T003, T004, T007, T008; T004-T008 -> T009 -> T010.
+
+## Review 1
+
+- [X] T013 M1: `EDTLB_DISPINFO::Cut` + `CEditListBox::OnBeginEdit` refuses the edit of an item shown cut (`src/edtlbwnd.h`, `src/edtlbwnd.cpp`); both Find owners set it (`src/finddlg2.cpp`)
+- [X] T014 Probe rows edit-refused (F2), edit-char (typed letter), edit-new (short item still edited); 468 probe re-run
