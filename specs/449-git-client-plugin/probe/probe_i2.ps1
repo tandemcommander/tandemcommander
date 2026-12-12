@@ -18,14 +18,28 @@
     with IDOK (the action button) - except the permanent-deletion question, which is cancelled.
 
     Rows: HUNK-<file>, LINE-PLUS, LINE-MINUS, UNSTAGE-HUNK, DISCARD-HUNK, UNDO, RECYCLE, COMMIT, DISCARD-RENAME, DISCARD-BLOCKED,
-    AMEND, SIGNOFF, DRAFT, LEAKS, EXIT. MUST run through tools\run_on_hidden_desktop.ps1. Exit
-    code = number of FAIL rows. Pure ASCII.
+    AMEND, SIGNOFF, DRAFT, LEAKS, EXIT (+ DECOY with -PreSet tabs). MUST run through
+    tools\run_on_hidden_desktop.ps1. Exit code = number of FAIL rows. Pure ASCII.
+
+    Feature 466: the probe runs with its own Git Client environment (Set-GcProbeEnv -PinDiff: the
+    tester's saved tabs set aside, the diff options pinned, the saved diff placement removed - the
+    whole key is restored after the run), measures the diff body's real row height on every diff
+    window it opens (a click scan; the TcGit.RowH seam is only reported next to it) and checks the
+    selection - its count, and for LINE / DISCARD rows the counts of the neighbouring rows (the
+    row map) - before it posts a stage / unstage / discard command; otherwise the row fails with
+    "probe: ... - nothing posted". Test parameters: -PreSet writes a tester's setting into the key
+    before the probe's environment is set (ctx2: 2 context lines, sbs: side by side, ws: ignore
+    whitespace, place: a 500 x 350 diff window placement, tabs: a decoy repository in OpenTabs,
+    checked unchanged by the row DECOY); -RowHSkew <px> adds px to the measured row height (a
+    negative control of the selection checks: the LINE / DISCARD rows must fail without acting).
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$Exe,
     [string]$ShotDir,
-    [string]$Lib
+    [string]$Lib,
+    [ValidateSet('none', 'ctx2', 'sbs', 'ws', 'place', 'tabs')][string]$PreSet = 'none',
+    [int]$RowHSkew = 0
 )
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
@@ -141,9 +155,37 @@ function Diff-Body([IntPtr]$Dw) {
     }
     return $best
 }
+# feature 466: the real row height of the open diff window - a click scan down from y = 0 (row 0
+# is a hunk header, which selects its changes; row 1 a context line, which selects nothing); the
+# first y whose selection differs from the one at y = 0 is the height. TcGit.RowH is only reported.
+$script:RowH = 0; $script:RowHNote = 'row height not measured'
+function Measure-RowH([IntPtr]$Dw) {
+    $body = Diff-Body $Dw
+    $rep = [int][Tc449]::Prop($Dw, 'TcGit.RowH')
+    $s0 = -1; $first = -1
+    for ($y = 0; $y -le 80; $y++) {
+        $lp = ($y -shl 16) -bor 300
+        [void][Drv098f]::Send($body, 0x0201, 1, $lp, 5000)
+        [void][Drv098f]::Send($body, 0x0202, 0, $lp, 5000)
+        $s = [int][Tc449]::Prop($Dw, 'TcGit.Sel')
+        if ($y -eq 0) { $s0 = $s } elseif ($s -ne $s0) { $first = $y; break }
+    }
+    $m = $first
+    if ($m -le 0) { $m = $rep; if ($m -le 0) { $m = 20 } }
+    $script:RowH = $m + $RowHSkew
+    $script:RowHNote = "row height measured {0} / reported {1}" -f $(if ($first -gt 0) { $first } else { 'none' }), $rep
+    if ($RowHSkew) { $script:RowHNote += " / skew $RowHSkew" }
+}
+# the selection counts the window gives for the rows of a map (row -> count); '' when they match
+function RowMap-Diff([IntPtr]$Dw, [hashtable]$Map) {
+    $bad = @()
+    foreach ($r in ($Map.Keys | Sort-Object)) { $s = Click-Row $Dw $r; if ($s -ne $Map[$r]) { $bad += ("row {0}: {1} not {2}" -f $r, $s, $Map[$r]) } }
+    return ($bad -join ', ')
+}
 function Click-Row([IntPtr]$Dw, [int]$Row, [switch]$Shift) {
     $body = Diff-Body $Dw
-    $rh = [int][Tc449]::Prop($Dw, 'TcGit.RowH'); if ($rh -le 0) { $rh = 20 }
+    $rh = $script:RowH
+    if ($rh -le 0) { $rh = [int][Tc449]::Prop($Dw, 'TcGit.RowH'); if ($rh -le 0) { $rh = 20 } }
     $y = $Row * $rh + [int]($rh / 2); $x = 300
     $lp = ($y -shl 16) -bor $x
     $mk = 1; if ($Shift) { $mk = $mk -bor 4 }
@@ -161,7 +203,7 @@ function Open-Diff([int]$Id, [IntPtr]$Frame, [string]$ListName, [int]$K) {
     $known = Get-Tops $Id
     Post-Cmd $Frame (Cid 'CM_SHOWDIFF')
     $dw = Wait-NewWin $Id $known 6
-    if ($dw -ne [IntPtr]::Zero) { [void](Wait-Until { [Tc449]::Prop($dw, 'TcGit.Rows') -gt 0 } 6) }
+    if ($dw -ne [IntPtr]::Zero) { [void](Wait-Until { [Tc449]::Prop($dw, 'TcGit.Rows') -gt 0 } 6); Measure-RowH $dw }
     return $dw
 }
 function Close-Win([IntPtr]$W) { if ([Drv098f]::IsWindow($W)) { [void][Drv098f]::PostMessageW($W, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); [void](Wait-Until { -not [Drv098f]::IsWindow($W) } 5) } }
@@ -182,6 +224,45 @@ function Map-Unstaged([int]$Id, [IntPtr]$Frame) {
 function Refresh-Wait([IntPtr]$Frame) { Post-Cmd $Frame (Cid 'CM_REFRESH'); Start-Sleep -Milliseconds 400; [void](Wait-Until { [Tc449]::Prop($Frame, 'TcGit.Busy') -eq 0 } 10); Start-Sleep -Milliseconds 400 }
 function CommitEdit([IntPtr]$Frame) { return (Kid $Frame (Cid 'IDW_COMMITEDIT')) }
 
+# ---- feature 466: a tester's setting written before the probe's environment (-PreSet) ----------
+$Decoy = $FxRoot + '\decoy'
+function Decoy-State {
+    if (-not (Test-Path -LiteralPath $Decoy)) { return '' }
+    return ("HEAD {0}; index {1}; status '{2}'; file {3}" -f (G $Decoy @('rev-parse', 'HEAD')).Trim(), (IndexBlob $Decoy 'keep.txt'), (Esc ((G $Decoy @('status', '--porcelain')).Trim())), (Sha "$Decoy\keep.txt"))
+}
+function Set-PersonSetting([string]$What) {
+    $gk = "$RegKey\Settings\Plugins Configuration\GITCLIENT"
+    switch ($What) {
+        'ctx2' { & reg.exe add "$gk\Options" /v DiffContext /t REG_DWORD /d 2 /f | Out-Null }
+        'sbs' { & reg.exe add "$gk\Options" /v DiffSideBySide /t REG_DWORD /d 1 /f | Out-Null }
+        'ws' { & reg.exe add "$gk\Options" /v DiffIgnoreWhitespace /t REG_DWORD /d 1 /f | Out-Null }
+        'place' {
+            # WINDOWPLACEMENT (44 bytes): length, flags, showCmd 1, ptMin, ptMax, rcNormal 100,100-600,450
+            $vals = @(44, 0, 1, -1, -1, -1, -1, 100, 100, 600, 450)
+            $hex = -join ($vals | ForEach-Object { [BitConverter]::GetBytes([int]$_) } | ForEach-Object { $_.ToString('X2') })
+            & reg.exe add "$gk\Window" /v DiffPlace /t REG_BINARY /d $hex /f | Out-Null
+        }
+        'tabs' {
+            # a decoy repository with an unstaged change, as a tester's saved tab: no row may reach it
+            if (Test-Path -LiteralPath $Decoy) { Remove-Item -LiteralPath $Decoy -Recurse -Force }
+            [void][IO.Directory]::CreateDirectory($Decoy)
+            & git.exe -c init.defaultBranch=main init -q $Decoy | Out-Null
+            G $Decoy @('config', 'user.name', 'Fixture User') | Out-Null
+            G $Decoy @('config', 'user.email', 'fixture@example.invalid') | Out-Null
+            [IO.File]::WriteAllText("$Decoy\keep.txt", "decoy line 1`ndecoy line 2`n", $Enc)
+            G $Decoy @('add', '-A') | Out-Null
+            G $Decoy @('commit', '-q', '-m', 'Decoy') | Out-Null
+            [IO.File]::WriteAllText("$Decoy\keep.txt", "decoy line 1`ndecoy line 2 changed`n", $Enc)
+            $hex = -join ([Text.Encoding]::UTF8.GetBytes($Decoy + "`n") | ForEach-Object { $_.ToString('X2') })
+            & reg.exe add $gk /v OpenTabs /t REG_BINARY /d $hex /f | Out-Null
+            & reg.exe add $gk /v OpenTabsActive /t REG_DWORD /d 0 /f | Out-Null
+            $script:DecoyBefore = Decoy-State
+        }
+    }
+    Out ("Tester's setting simulated: " + $What)
+}
+$script:DecoyBefore = ''
+
 # ---- run ---------------------------------------------------------------------------------------
 $fails = 0
 $regFile = Join-Path $env:TEMP ('tc449_reg_' + [Guid]::NewGuid().ToString('N') + '.reg')
@@ -200,6 +281,8 @@ try {
 
     Set-Config
     & reg.exe add "$RegKey\Settings\Configuration" /v 'Theme Mode' /t REG_DWORD /d 0 /f | Out-Null
+    if ($PreSet -ne 'none') { Set-PersonSetting $PreSet }
+    Set-GcProbeEnv -PinDiff # feature 466
     $StartDir = $Stage
     $id = Start-Tc $Stage
     Start-Sleep -Milliseconds 1200
@@ -221,10 +304,14 @@ try {
         if ($dw -eq [IntPtr]::Zero) { Row ("HUNK-" + (Esc $f)) 'stage hunk 1' 'FAIL' 'no diff window'; continue }
         if ($f -eq 'crlf.txt') { [void](Snap $dw 'diff_crlf_before') }
         $sel = Click-Row $dw 0
+        if ($sel -ne 2) { # feature 466: the click did not select hunk 1 (one changed line = 2 rows)
+            Row ("HUNK-" + (Esc $f)) 'stage hunk 1' 'FAIL' ("probe: selection {0}, intended 2 - nothing posted; {1}" -f $sel, $script:RowHNote)
+            Close-Win $dw; continue
+        }
         [void][Drv098f]::PostMessageW($dw, 0x0111, [IntPtr]$DC_STAGELINES, [IntPtr]::Zero)
         $ok = Wait-Until { (IndexBlob $Stage $f) -ne (HeadBlob $Stage $f) } 10
         $got = IndexBlob $Stage $f
-        Row ("HUNK-" + (Esc $f)) 'stage hunk 1' (V ($got -eq $refBlob[$f])) ("selected {0} lines; index {1} / git add -p {2}" -f $sel, $got.Substring(0, 10), $refBlob[$f].Substring(0, 10))
+        Row ("HUNK-" + (Esc $f)) 'stage hunk 1' (V ($got -eq $refBlob[$f])) ("selected {0} lines; index {1} / git add -p {2}; {3}" -f $sel, $got.Substring(0, 10), $refBlob[$f].Substring(0, 10), $script:RowHNote)
         Close-Win $dw
         G $Stage @('reset', '-q', '--', $f) | Out-Null
     }
@@ -234,12 +321,19 @@ try {
     $head = $Enc.GetString((HeadBytes 'crlf.txt'))
     foreach ($case in @(@('LINE-PLUS', 14, $head.Replace("line 40`r`n", "line 40`r`nline 40 changed`r`n")), @('LINE-MINUS', 13, $head.Replace("line 40`r`n", "")))) {
         $dw = Open-Diff $id $frame 'IDW_UNSTAGED' $map['crlf.txt']
+        # feature 466: the row map around the change (9 header of hunk 2, 10-12 context, 13 '-', 14 '+',
+        # 15 context) must be what the window shows before anything is posted
+        $mapBad = RowMap-Diff $dw @{ 9 = 2; 10 = 0; 12 = 0; 13 = 1; 14 = 1; 15 = 0 }
         $sel = Click-Row $dw $case[1]
+        if ($mapBad -or $sel -ne 1) {
+            Row $case[0] ("stage row {0} only" -f $case[1]) 'FAIL' ("probe: selection {0}, intended 1; row map {1} - nothing posted; {2}" -f $sel, $(if ($mapBad) { $mapBad } else { 'ok' }), $script:RowHNote)
+            Close-Win $dw; continue
+        }
         [void][Drv098f]::PostMessageW($dw, 0x0111, [IntPtr]$DC_STAGELINES, [IntPtr]::Zero)
         [void](Wait-Until { (IndexBlob $Stage 'crlf.txt') -ne (HeadBlob $Stage 'crlf.txt') } 10)
         $got = IndexBlob $Stage 'crlf.txt'
         $want = BlobOf ($Enc.GetBytes($case[2]))
-        Row $case[0] ("stage row {0} only" -f $case[1]) (V ($sel -eq 1 -and $got -eq $want)) ("selected {0}; index {1} / expected {2}" -f $sel, $got.Substring(0, 10), $want.Substring(0, 10))
+        Row $case[0] ("stage row {0} only" -f $case[1]) (V ($sel -eq 1 -and $got -eq $want)) ("selected {0}; index {1} / expected {2}; {3}" -f $sel, $got.Substring(0, 10), $want.Substring(0, 10), $script:RowHNote)
         Close-Win $dw
         G $Stage @('reset', '-q', '--', 'crlf.txt') | Out-Null
         Refresh-Wait $frame
@@ -254,12 +348,14 @@ try {
     $dw = Open-Diff $id $frame 'IDW_STAGED' 0
     $t = if ($dw -ne [IntPtr]::Zero) { [Drv098f]::Txt($dw) } else { '' }
     $sel = if ($dw -ne [IntPtr]::Zero) { Click-Row $dw 0 } else { 0 }
-    if ($dw -ne [IntPtr]::Zero) { [void][Drv098f]::PostMessageW($dw, 0x0111, [IntPtr]$DC_UNSTAGELINES, [IntPtr]::Zero) }
+    # feature 466: only with hunk 1 selected (2 rows)
+    if ($dw -ne [IntPtr]::Zero -and $sel -eq 2) { [void][Drv098f]::PostMessageW($dw, 0x0111, [IntPtr]$DC_UNSTAGELINES, [IntPtr]::Zero) }
     # expected index: the work tree with the first change taken back = HEAD with only the second change
     $hb = $Enc.GetString((HeadBytes $NameB)); $wantB = BlobOf ($Enc.GetBytes($hb.Replace("b 18`n", "b 18 changed`n")))
     [void](Wait-Until { (IndexBlob $Stage $NameB) -eq $wantB } 10)
     $got = IndexBlob $Stage $NameB
-    Row 'UNSTAGE-HUNK' ('stage file, unstage hunk 1 of ' + (Esc $NameB)) (V ($staged -and $got -eq $wantB)) ("file staged={0}; staged diff '{1}'; selected {2}; index {3} / expected {4}" -f $staged, (Esc $t), $sel, $got.Substring(0, 10), $wantB.Substring(0, 10))
+    $unNote = if ($sel -ne 2) { "probe: selection $sel, intended 2 - nothing posted; " } else { '' }
+    Row 'UNSTAGE-HUNK' ('stage file, unstage hunk 1 of ' + (Esc $NameB)) (V ($sel -eq 2 -and $staged -and $got -eq $wantB)) ("{5}file staged={0}; staged diff '{1}'; selected {2}; index {3} / expected {4}; {6}" -f $staged, (Esc $t), $sel, $got.Substring(0, 10), $wantB.Substring(0, 10), $unNote, $script:RowHNote)
     Close-Win $dw
     G $Stage @('reset', '-q') | Out-Null
     Refresh-Wait $frame
@@ -271,22 +367,34 @@ try {
     # the rows: header 0, then the first hunk; the second hunk's header is the next 'h' row - found by clicking rows until the selection jumps
     $h2 = -1
     for ($r = 1; $r -lt $rowsN; $r++) { $s1 = Click-Row $dw $r; if ($s1 -gt 1) { $h2 = $r; break } }
-    $known = Get-Tops $id
-    [void][Drv098f]::PostMessageW($dw, 0x0111, [IntPtr]$DC_DISCARDLINES, [IntPtr]::Zero)
-    $q = Answer-Dialog $id $known 1
+    # feature 466: the row map of nofinal.txt (7 the header of hunk 2, 8-10 context, 11 '-', 12 '+')
+    # must hold and hunk 2 be selected before the discard is posted
+    $mapBad = RowMap-Diff $dw @{ 6 = 0; 7 = 2; 8 = 0; 10 = 0; 11 = 1; 12 = 1 }
+    $sD = if ($h2 -ge 0) { Click-Row $dw $h2 } else { -1 }
+    $discarded = (-not $mapBad) -and $h2 -eq 7 -and $sD -eq 2
+    $q = $null
+    if ($discarded) {
+        $known = Get-Tops $id
+        [void][Drv098f]::PostMessageW($dw, 0x0111, [IntPtr]$DC_DISCARDLINES, [IntPtr]::Zero)
+        $q = Answer-Dialog $id $known 1
+    }
     # the reference: `git checkout -p` keeping hunk 1 ("n") and discarding hunk 2 ("y") in the copy
     G $Ref @('checkout', '-p', '--', 'nofinal.txt') "n`ny`n" | Out-Null
     $wantD = [IO.File]::ReadAllText("$Ref\nofinal.txt")
-    [void](Wait-Until { (Sha "$Stage\nofinal.txt") -ne $before } 10)
+    if ($discarded) { [void](Wait-Until { (Sha "$Stage\nofinal.txt") -ne $before } 10) }
     $now = [IO.File]::ReadAllText("$Stage\nofinal.txt")
-    Row 'DISCARD-HUNK' 'discard hunk 2 of nofinal.txt' (V ($q -ne $null -and $now -eq $wantD)) ("hunk 2 header row {0}; question: {1}; file now '{2}' / git checkout -p '{3}'" -f $h2, (Tail $q 160), (Tail $now 40), (Tail $wantD 40))
+    $dNote = if (-not $discarded) { "probe: hunk 2 header row {0} (intended 7), selection {1} (intended 2), row map {2} - nothing posted; " -f $h2, $sD, $(if ($mapBad) { $mapBad } else { 'ok' }) } else { '' }
+    Row 'DISCARD-HUNK' 'discard hunk 2 of nofinal.txt' (V ($discarded -and $q -ne $null -and $now -eq $wantD)) ("{4}hunk 2 header row {0}; question: {1}; file now '{2}' / git checkout -p '{3}'; {5}" -f $h2, (Tail $q 160), (Tail $now 40), (Tail $wantD 40), $dNote, $script:RowHNote)
     Close-Win $dw
     Refresh-Wait $frame
-    $known = Get-Tops $id
-    Post-Cmd $frame (Cid 'CM_UNDO')
-    $q2 = Answer-Dialog $id $known 1 4
-    [void](Wait-Until { (Sha "$Stage\nofinal.txt") -eq $before } 10)
-    Row 'UNDO' 'Undo last operation' (V ((Sha "$Stage\nofinal.txt") -eq $before)) ("question: {0}; bytes restored={1}" -f (Tail $q2 160), ((Sha "$Stage\nofinal.txt") -eq $before))
+    if ($discarded) {
+        $known = Get-Tops $id
+        Post-Cmd $frame (Cid 'CM_UNDO')
+        $q2 = Answer-Dialog $id $known 1 4
+        [void](Wait-Until { (Sha "$Stage\nofinal.txt") -eq $before } 10)
+        Row 'UNDO' 'Undo last operation' (V ((Sha "$Stage\nofinal.txt") -eq $before)) ("question: {0}; bytes restored={1}" -f (Tail $q2 160), ((Sha "$Stage\nofinal.txt") -eq $before))
+    }
+    else { Row 'UNDO' 'Undo last operation' 'FAIL' 'not run: DISCARD-HUNK posted nothing (feature 466)' }
     Refresh-Wait $frame
 
     # RECYCLE: the untracked file goes to the Recycle Bin (the permanent-deletion question is cancelled)
@@ -464,6 +572,10 @@ finally {
     foreach ($p in $Started) { if (Test-Alive $p) { Kill-Mine $p } }
     [void](Restore-Reg $regFile $existed)
     Remove-Item -LiteralPath $regFile -Force -ErrorAction SilentlyContinue
+}
+if ($PreSet -eq 'tabs') { # feature 466: the tester's saved repository was never reached
+    $after = Decoy-State
+    Row 'DECOY' 'the saved-tab repository unchanged' (V ($script:DecoyBefore -ne '' -and $after -eq $script:DecoyBefore)) ("before {0} / after {1}" -f $script:DecoyBefore, $after)
 }
 $newReports = @(Reports | Where-Object { $script:ReportsAtStart -notcontains $_ })
 Row 'BUGREPORTS' 'bug reports written during the run' (V ($newReports.Count -eq 0)) ("{0} new: {1}" -f $newReports.Count, ($newReports -join ', '))
