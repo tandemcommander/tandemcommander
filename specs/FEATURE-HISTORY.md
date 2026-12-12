@@ -30,7 +30,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
-| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468 |
+| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
@@ -8401,3 +8401,23 @@ a few early ones are out of sequence).
   (`main`'s program) 24 / 19; 465 `wt_probe` 34 / 0, 251 `dlg251_probe` 42 / 0 (its page indices fixed);
   saltests 657848 checks, 0 failed; four refute-first reviews (MUST in 1 and 3 fixed, round 4 only
   severity 1-2 -> Inbox).
+- 469-find-ignore-long-path: **Find's ignore list crashed on a folder path longer than 259 bytes and lost such a path at
+  the next start** - Find log > Ignore of a deep folder (a long CJK name) put the path into the list, and the list
+  `strcpy`'d it into `CEditListBox::Buffer[MAX_PATH]` (a DeleteObject failure box at the exit, the program hung, the
+  path not saved); `CFindIgnore::Load` read the stored value into 260 bytes ("Error Loading Configuration (234)", the
+  item emptied and saved empty), and the empty item, prepared as `\`, made every search ignore every subfolder;
+  `Prepare` also dropped the whole list for a path of 520+ bytes. Now the list shows a long path cut at a whole letter
+  for display only (`salelbtext.h` `SalElbDisplayCopyU8`, saltests), the path is read at its own size and prepared on
+  the heap, and the in-place edit of an item shown cut opens **empty** (`EDTLB_DISPINFO::Cut`, `OnBeginEdit`): Enter /
+  Esc keep it whole, a typed text replaces it whole - also for Find options names of 260-529 bytes (pre-existing since
+  468: a changed cut name was stored cut).
+  - **Traps:** the item's premise ("the loader keeps any length") was wrong - measuring found the load and search
+  defects; keeping the path only for an *unchanged* cut edit still stored a *changed* cut text (review 1), refusing
+  the edit took away renaming (review 2); an empty edit is never saved (465/468), so opening empty is the safe form;
+  the list counts one extra row (the new-item row). Limits: the cut row carries no mark; a stored path that cannot be
+  read (out of memory, a concurrent write) still becomes an empty item (Inbox); the settings import still skips an
+  ignore path of 260+ bytes (a refusal); a real mouse / Modify button / click route by reading (release checklist).
+  From backlog item `the-find-ignore-list-copies-a-path-longer-than-259-bytes`.
+  - **Evidence:** probe `find469_probe.ps1` before 5 PASS / 9 FAIL -> after 23 / 0; 468 `ft468_probe` 47 / 0;
+  saltests 657874 checks, 0 failed; three refute-first reviews (MUST in 1, SHOULD in 2 fixed; round 3 only
+  severity 1 -> Inbox), negative controls in reviews 1 and 3 failed exactly the guarded rows.

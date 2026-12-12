@@ -38,12 +38,14 @@ SAVED (not saved), load / edit-keep RUN (the start box) and SAVED (empty), searc
 
 ## Fix
 
+(First version; the in-place edit part was replaced in reviews 1 and 2 - see *Review*. Final: the
+edit of an item shown cut opens empty, `EDTLB_DISPINFO::Cut`, `src/edtlbwnd.*`.)
+
 - `src/common/salelbtext.h` (new, header-only, contract `contracts/elb-long-text.md`):
-  `SalElbDisplayCopyU8` (whole, or cut at a whole letter - display only) and `SalElbEditKeepsStored`
-  (an edit handed back equal to the cut display keeps the stored text).
-- `src/finddlg2.cpp` `CFindIgnoreDialog`: display through the helper instead of `strcpy`; an unchanged
-  edit of a long item keeps the whole path. `CFindOptionsDialog`: the inline 468 code replaced by the
-  same helper (same behaviour: `strlen > MAX_PATH - 1` and equal to the trimmed copy).
+  `SalElbDisplayCopyU8` (whole, or cut at a whole letter - display only); first also
+  `SalElbEditKeepsStored` (removed in review 2).
+- `src/finddlg2.cpp` `CFindIgnoreDialog`: display through the helper instead of `strcpy`.
+  `CFindOptionsDialog`: the inline display code replaced by the same helper.
 - `src/find.cpp` `CFindIgnore::Load`: `GetSize` + a heap buffer of the value's size (no limit); a
   missing value stays an empty item as before. `CFindIgnore::Prepare`: a heap buffer of the path's
   length + 3, no 2*MAX_PATH refusal.
@@ -126,3 +128,21 @@ SAVED (not saved), load / edit-keep RUN (the start box) and SAVED (empty), searc
 - **N1** Validate's `WM_USER_EDIT` for an invalid long item now opens the empty edit (no second box).
 - **N4** the header's Modify button, a click on the selected item and `WM_USER_EDIT` are covered by
   reading only (all call `OnBeginEdit`); F2 and a typed letter are driven.
+
+### Review 3 (refute-first agent) - 0 MUST, 0 SHOULD, 4 NOTE
+
+- Confirmed on 55ce6138: build, saltests 657874 / 0, encoding TOTAL 0, probe 23 / 0, 468 probe 47 / 0.
+  Negative control (HEAD with `if (DispInfo.Cut) Buffer[0] = 0;` removed): 19 PASS / 4 FAIL - exactly
+  edit-empty RUN + SAVED (Enter on the unchanged edit stored 258 bytes), edit-replace RUN,
+  options-rename RUN. Every exit of the empty edit (Enter, Tab, focus loss, OK, Esc, F2, Cancel, the
+  owner changing the list, a pasted too-long text) keeps the item; nine other owners never set `Cut`.
+- N1 documents describing the superseded design (quickstart rows, research R2, tasks, fix-log *Fix*):
+  updated.
+- N2 `CFindIgnore::Load` still makes an item empty when `malloc` fails or `GetValue` fails after
+  `GetSize` (a concurrent registry write) - as any read failure did before (severity 1): Inbox item.
+- N3 a long ignore path holding `*` / `?` (a hand edit only) cannot be fixed in place - it opens empty;
+  delete, switch off or retype. Accepted (the design).
+- N4 the CHANGELOG entry: added at the close.
+
+Only severity 1 findings left - the review rounds end here (maintainer rule: a round with only
+severity 1-3 findings closes the run).

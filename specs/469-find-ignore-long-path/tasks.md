@@ -9,8 +9,8 @@
 
 ## Phase 2: Foundational (the shared rule)
 
-- [X] T002 Create `src/common/salelbtext.h` (`SalElbDisplayCopyU8`, `SalElbEditKeepsStored`) per contracts/elb-long-text.md
-- [X] T003 Add `src/saltests/elb469_tests.inc` (whole copy, 2/3/4-byte letter cuts, a WTF-8 surrogate sequence at the cut, exact-fit boundary, NULL / zero sizes, no write past bufSize, keep-whole true / false cases) and include + call it from `src/saltests/saltests.cpp`
+- [X] T002 Create `src/common/salelbtext.h` (`SalElbDisplayCopyU8`; `SalElbEditKeepsStored` removed again in T015) per contracts/elb-long-text.md
+- [X] T003 Add `src/saltests/elb469_tests.inc` (whole copy, 2/3/4-byte letter cuts, a WTF-8 surrogate sequence at the cut, exact-fit boundary, NULL / zero sizes, no write past bufSize, keep-whole true / false cases - removed with the helper in T015) and include + call it from `src/saltests/saltests.cpp`
 
 ## Phase 3: User Story 1 - Ignore a deep folder from the Find log (P1)
 
@@ -23,7 +23,7 @@
 
 ## Phase 5: User Story 3 - In-place edit of a long item (P2)
 
-- [X] T007 [US3] `src/finddlg2.cpp` `CFindIgnoreDialog` edtlbSetData for an existing item: keep the path when `SalElbEditKeepsStored(item->Path, dispInfo->Buffer, MAX_PATH)`
+- [X] T007 [US3] (superseded by T013 / T015) `src/finddlg2.cpp` `CFindIgnoreDialog` edtlbSetData for an existing item: keep the path when `SalElbEditKeepsStored(item->Path, dispInfo->Buffer, MAX_PATH)`
 - [X] T008 [US3] `src/finddlg2.cpp` `CFindOptionsDialog`: replace the inline 468 display / keep-whole code with the helper (same behaviour)
 
 ## Phase 6: Polish and checks
