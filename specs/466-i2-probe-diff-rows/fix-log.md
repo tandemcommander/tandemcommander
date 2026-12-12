@@ -164,6 +164,30 @@ Re-runs after the fixes (`result_*_r2*.txt`):
 
 Every run: registry restored, identical.
 
+### Review 2 (independent agent, refute-first) - no MUST
+
+It re-ran I2 (0 FAIL, ROWH 19 x 22/22, registry identical), a negative control of its own (the
+branch probe with the diff options not pinned, `-PreSet ctx2`: LINE-PLUS / LINE-MINUS /
+DISCARD-HUNK fail `probe: ... nothing posted`, UNDO `not run`; LINE-PLUS is caught only by the row
+map - the count check alone would pass it), fed ROWH a 22/34 pair offline (fails as it should),
+checked the registry names against `gcconfig.cpp`, the product's paint / hit test / seam all use the
+live `RowH()`, and every review-1 fix.
+
+| # | Finding | Severity | Done |
+|---|---|---|---|
+| SHOULD 1 | `control_old466.ps1` never deletes its export of the whole key (stored passwords included) after a restore checked identical; one export of this run (`%TEMP%\tc466_control_backup.reg`, 12:46, the version before review 1) was left | 4 | the script deletes the export once the restore is identical and prints its path otherwise; this run's leftover export deleted (it was this run's own file; the restore had been checked identical) |
+| NOTE 2 | DECOY samples the tab count once, 2 s after the history loads; a slow restore could open the decoy later | 2 | the count is sampled again just before the exit; DECOY needs 1 at both |
+| NOTE 3 | the spec calls context 2 "the measured cause"; it is a reproduced trigger of the LINE rows, the 34 / 22 px model alone explains DISCARD-HUNK | 1 | reworded (User Story 1 *Why this priority*) |
+| NOTE 4 | the row-height scan clicks x = 300, y = 0..80 without the new checks; a hunk button at x = 300 would be pressed | 2 | no change: the scan stops at the first y past row 0 (row 0 = the hunk header, row 1 = a context line), and HUNK-* already click row 0 at x = 300 - the scan adds no row the probe did not click before; `DiffPlace` is removed, so the window has the probe's size; it can act only on the fixture |
+
+Re-runs after the fixes: `result_i2_r3_tabs.txt` 0 FAIL, DECOY PASS `tabs at the start 1, at the end 1`;
+the DECOY negative control (`%TEMP%\tc466neg\probe` copy of the new probe, the set-aside of OpenTabs
+removed) `result_i2_r3_tabs_negctl.txt` 1 FAIL: DECOY `tabs at the start 2, at the end 2`. Registry
+restored identical in both (SHA-256 74295A88... before and after, the value review 2 saw). Two
+earlier launches of these runs hung: my command line left out the mandatory `-Exe`, so PowerShell
+waited for the parameter on the hidden desktop (0.35 s CPU, no output, no registry backup, no program
+started); their process trees were ended and the runs repeated with `-Exe` and a stall watchdog.
+
 ## Owed to a person
 
 One line of `manual-checks-owed-before-the-next-release`: the diff window at 150 % display

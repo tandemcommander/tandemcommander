@@ -51,7 +51,9 @@ where they set their own diff preferences (context lines, side-by-side view, whi
 saved diff window size). The probe gives the same verdicts as with default settings, and the
 maintainer's settings are back afterwards.
 
-**Why this priority**: This is the measured cause of the LINE-PLUS / LINE-MINUS failures; a probe
+**Why this priority**: A tester's context-lines setting reproduces the LINE-PLUS / LINE-MINUS
+failures byte for byte (a reproduced trigger; only a 34 px / 22 px row-height mismatch also explains
+461's DISCARD-HUNK - User Story 2 covers that); a probe
 that fails on settings sends the next feature chasing a product defect that does not exist.
 
 **Independent Test**: Write *context lines* = 2 (or side-by-side on) into the key, run the probe:

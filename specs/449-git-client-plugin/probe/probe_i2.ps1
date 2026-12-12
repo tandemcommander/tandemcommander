@@ -265,7 +265,7 @@ function Set-PersonSetting([string]$What) {
     Out ("Tester's setting simulated: " + $What)
 }
 $script:DecoyBefore = ''
-$script:TabsAtStart = -1
+$script:TabsAtStart = -1; $script:TabsAtEnd = -1
 $script:RowHSeen = @()
 
 # ---- run ---------------------------------------------------------------------------------------
@@ -563,6 +563,8 @@ try {
     Row 'DRAFT' 'message after close + reopen' (V ($draft -eq 'A draft that must survive')) ("commit box '{0}'" -f (Esc $draft))
     [void](Snap $frame 'status_after_i2')
 
+    # feature 466 (review 2): saved tabs reopen in the background - sample the tab count again late
+    $script:TabsAtEnd = [int][Tc449]::Prop($frame, 'TcGit.Tabs')
     # exit: no leak box, exit code 0
     [void][Drv098f]::SetText($ce, '', 5000)
     [void][Drv098f]::PostMessageW($frame, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
@@ -594,7 +596,7 @@ $rowhBad = @($script:RowHSeen | Where-Object { $_[0] -ne $_[1] } | ForEach-Objec
 Row 'ROWH' 'measured row height = TcGit.RowH' (V ($script:RowHSeen.Count -gt 0 -and $rowhBad.Count -eq 0)) ("{0} diff windows measured; mismatches (measured/reported): {1}" -f $script:RowHSeen.Count, $(if ($rowhBad.Count) { $rowhBad -join ' ' } else { 'none' }))
 if ($PreSet -eq 'tabs') { # feature 466: the tester's saved repository was never reached
     $after = Decoy-State
-    Row 'DECOY' 'the saved tab set aside, its repository unchanged' (V ($script:DecoyBefore -ne '' -and $after -eq $script:DecoyBefore -and $script:TabsAtStart -eq 1)) ("tabs at the start {0} (RestoreTabs 1; 1 = the fixture only); before {1} / after {2}" -f $script:TabsAtStart, $script:DecoyBefore, $after)
+    Row 'DECOY' 'the saved tab set aside, its repository unchanged' (V ($script:DecoyBefore -ne '' -and $after -eq $script:DecoyBefore -and $script:TabsAtStart -eq 1 -and $script:TabsAtEnd -eq 1)) ("tabs at the start {0}, at the end {1} (RestoreTabs 1; 1 = the fixture only); before {2} / after {3}" -f $script:TabsAtStart, $script:TabsAtEnd, $script:DecoyBefore, $after)
 }
 $newReports = @(Reports | Where-Object { $script:ReportsAtStart -notcontains $_ })
 Row 'BUGREPORTS' 'bug reports written during the run' (V ($newReports.Count -eq 0)) ("{0} new: {1}" -f $newReports.Count, ($newReports -join ', '))

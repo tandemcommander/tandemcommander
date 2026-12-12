@@ -33,6 +33,9 @@ finally {
     & cmd.exe /c "reg import `"$bak`" >nul 2>&1"
     $chk = "$bak.check"
     & reg.exe export $key $chk /y | Out-Null
-    "Control registry restored; identical={0}" -f ((Get-FileHash $bak).Hash -eq (Get-FileHash $chk).Hash)
+    $same = ((Get-FileHash $bak).Hash -eq (Get-FileHash $chk).Hash)
+    "Control registry restored; identical={0}" -f $same
     Remove-Item -LiteralPath $chk -Force
+    # review 2: the export holds the whole key (stored passwords too) - never left in %TEMP% once restored
+    if ($same) { Remove-Item -LiteralPath $bak -Force } else { "Backup kept for a manual restore: $bak" }
 }
