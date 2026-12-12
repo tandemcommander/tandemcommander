@@ -1,6 +1,6 @@
-find469_probe (feature 469) after-review1
+find469_probe (feature 469) after-review2
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-12 18:26; ACP 1250; registry key existed True
+Date    : 2026-12-12 18:46; ACP 1250; registry key existed True
 Denied folder: 495 bytes / 195 units; seeded long path 496 bytes / 196 units; huge path 648 bytes / 248 units
 
 log        RUN    PASS        Ignore asked: [#32770 'Question'] Do you want to add directory "C:\Users\pavel\AppData\Local\Temp\tc469\find\\u4E01\u4E02\u4E03\u4E04\u4E05\u4E06\u4E07\u4E08\u4E09\u4E0A\u4E0B\u4E0C\u4E0D..." to the Ignore Director...; the ignore list holds 4 rows (4 expected: 3 items + the new-item row); after OK asked: nothing
@@ -8,21 +8,24 @@ log        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 log        SAVED  PASS        registry after the exit: 3 items; the denied folder's path (495 bytes) stored whole: True; stored: 26 bytes ... Information | 39 bytes ...ternet Files | 495 bytes ...\u4E8B\u4E8C\u4E8D\u4E8E\u4E8F\u4E90\u4E91\u4E92\u4E93\u4E94\u4E95\u4E96
 load       RUN    PASS        asked at the start: nothing; the ignore list holds 3 rows (3 expected: 2 items + the new-item row)
 load       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-load       SAVED  PASS        registry after the exit: 2 items; item 1: 496 bytes '...\u508C\u508D\u508E\u508F\u5090\u5091\u5092\u5093\u5094\u5095\u5096\' (the seeded path whole: True); item 2: '\System Volume Information' (expected '\System Volume Information')
-edit-refused RUN    PASS        asked at the start: nothing; the ignore list holds 3 rows (3 expected: 2 items + the new-item row); F2 on item 1: an edit opened False; asked: [#32770 'Error'] The path specified is too long. |; edit open after False
-edit-refused END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-edit-refused SAVED  PASS        registry after the exit: 2 items; item 1: 496 bytes '...\u508C\u508D\u508E\u508F\u5090\u5091\u5092\u5093\u5094\u5095\u5096\' (the seeded path whole: True); item 2: '\System Volume Information' (expected '\System Volume Information')
-edit-char  RUN    PASS        asked at the start: nothing; the ignore list holds 3 rows (3 expected: 2 items + the new-item row); typing 'x' on item 1: an edit opened False; asked: [#32770 'Error'] The path specified is too long. |; edit open after False
+load       SAVED  PASS        registry after the exit: 2 items; item 1: 496 bytes '...\u508C\u508D\u508E\u508F\u5090\u5091\u5092\u5093\u5094\u5095\u5096\' (expected the seeded path whole: True); item 2: '\System Volume Information' (expected '\System Volume Information')
+edit-empty RUN    PASS        asked at the start: nothing; the ignore list holds 3 rows (3 expected: 2 items + the new-item row); item 1: the edit opened holding 0 units (empty expected - the long path is never put into the edit: True); F2, Enter; asked: nothing; edit open after False
+edit-empty END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+edit-empty SAVED  PASS        registry after the exit: 2 items; item 1: 496 bytes '...\u508C\u508D\u508E\u508F\u5090\u5091\u5092\u5093\u5094\u5095\u5096\' (expected the seeded path whole: True); item 2: '\System Volume Information' (expected '\System Volume Information')
+edit-char  RUN    PASS        asked at the start: nothing; the ignore list holds 3 rows (3 expected: 2 items + the new-item row); item 1: the edit opened holding 1 units ('x' expected: True); typed 'x', Esc; asked: nothing; edit open after False
 edit-char  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-edit-char  SAVED  PASS        registry after the exit: 2 items; item 1: 496 bytes '...\u508C\u508D\u508E\u508F\u5090\u5091\u5092\u5093\u5094\u5095\u5096\' (the seeded path whole: True); item 2: '\System Volume Information' (expected '\System Volume Information')
-edit-new   RUN    PASS        asked at the start: nothing; the ignore list holds 3 rows (3 expected: 2 items + the new-item row); F2, 'probe469', Enter on item 2: an edit opened True; asked: nothing; edit open after False
+edit-char  SAVED  PASS        registry after the exit: 2 items; item 1: 496 bytes '...\u508C\u508D\u508E\u508F\u5090\u5091\u5092\u5093\u5094\u5095\u5096\' (expected the seeded path whole: True); item 2: '\System Volume Information' (expected '\System Volume Information')
+edit-replace RUN    PASS        asked at the start: nothing; the ignore list holds 3 rows (3 expected: 2 items + the new-item row); item 1: the edit opened holding 0 units (empty expected - the long path is never put into the edit: True); F2, 'probe469', Enter; asked: nothing; edit open after False
+edit-replace END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+edit-replace SAVED  PASS        registry after the exit: 2 items; item 1: 8 bytes 'probe469' (expected 'probe469': True); item 2: '\System Volume Information' (expected '\System Volume Information')
+edit-new   RUN    PASS        asked at the start: nothing; the ignore list holds 3 rows (3 expected: 2 items + the new-item row); item 2: the edit opened holding 26 units (the short path expected: True); F2, 'probe469', Enter; asked: nothing; edit open after False
 edit-new   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-edit-new   SAVED  PASS        registry after the exit: 2 items; item 1: 496 bytes '...\u508C\u508D\u508E\u508F\u5090\u5091\u5092\u5093\u5094\u5095\u5096\' (the seeded path whole: True); item 2: 'probe469' (expected 'probe469')
+edit-new   SAVED  PASS        registry after the exit: 2 items; item 1: 496 bytes '...\u508C\u508D\u508E\u508F\u5090\u5091\u5092\u5093\u5094\u5095\u5096\' (expected the seeded path whole: True); item 2: 'probe469' (expected 'probe469')
 search     RUN    PASS        ignore items: 648 bytes (not a folder) + 'ign469'; asked at the start: nothing; the search asked: nothing; found 1 (1 expected: sub\a469.txt; 0 = every subfolder ignored, 2 = the ignore list switched off)
 search     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-options-refused RUN    PASS        option name 300 bytes; F2: an edit opened False; asked: [#32770 'Error'] Cannot finish operation because of too long name. |
-options-refused END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-options-refused SAVED  PASS        the option's name after the exit: 300 bytes, unchanged: True
-Registry: restored; identical=True; SHA-256 before D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902 / after D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902
+options-rename RUN    PASS        option name 300 bytes; F2: the edit opened holding 0 units (empty expected); 'renamed469', Enter; asked: nothing
+options-rename END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+options-rename SAVED  PASS        the option's name after the exit: 10 bytes 'renamed469'; 'renamed469' expected: True
+Registry: restored; identical=True; SHA-256 before 8A06C34F7D2804A92B27A4FB5DFE2FD4D51D9ABB99967BC9162657150E2CCF95 / after 8A06C34F7D2804A92B27A4FB5DFE2FD4D51D9ABB99967BC9162657150E2CCF95
 
-Rows: PASS 20, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 23, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

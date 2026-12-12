@@ -41,3 +41,8 @@ T002 -> T003, T004, T007, T008; T004-T008 -> T009 -> T010.
 
 - [X] T013 M1: `EDTLB_DISPINFO::Cut` + `CEditListBox::OnBeginEdit` refuses the edit of an item shown cut (`src/edtlbwnd.h`, `src/edtlbwnd.cpp`); both Find owners set it (`src/finddlg2.cpp`)
 - [X] T014 Probe rows edit-refused (F2), edit-char (typed letter), edit-new (short item still edited); 468 probe re-run
+
+## Review 2
+
+- [X] T015 S1: the in-place edit of an item shown cut opens empty instead of being refused (`src/edtlbwnd.cpp`); the keep-whole helper and its checks removed (unreachable, and wrong for a typed text equal to the cut prefix) (`src/common/salelbtext.h`, `src/saltests/elb469_tests.inc`, `src/finddlg2.cpp`)
+- [X] T016 Probe rows edit-empty, edit-char, edit-replace, edit-new, options-rename; 468 probe re-run

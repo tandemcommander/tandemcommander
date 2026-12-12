@@ -853,7 +853,7 @@ CFindManageDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 {
                     // ItemName can exceed MAX_PATH; EDTLB_DISPINFO::Buffer is a fixed edit-list-box ABI (feature 027):
                     // a longer name is shown cut at a whole letter (121, review NIT 2; salelbtext.h, 469)
-                    // (the list then opens no in-place edit for it, 469)
+                    // (the in-place edit then opens empty, 469)
                     dispInfo->Cut = !SalElbDisplayCopyU8(dispInfo->Buffer, MAX_PATH, ((CFindOptionsItem*)dispInfo->ItemID)->ItemName);
                     dispInfo->Bold = ((CFindOptionsItem*)dispInfo->ItemID)->AutoLoad;
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
@@ -880,14 +880,8 @@ CFindManageDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     else
                     {
                         item = (CFindOptionsItem*)dispInfo->ItemID;
-                        // feature 468 (review 1): a name longer than the edit's buffer was shown cut at a
-                        // whole letter (edtlbGetData above) - the edit handed back unchanged keeps the
-                        // whole name, never stores the cut one (the rule shared with the ignore list, 469)
-                        if (SalElbEditKeepsStored(item->ItemName, dispInfo->Buffer, MAX_PATH))
-                        {
-                            SetWindowLongPtr(HWindow, DWLP_MSGRESULT, TRUE); // as a save
-                            return TRUE;
-                        }
+                        // a name longer than the edit's buffer is never in the edit (it opens empty, 469):
+                        // the text handed back is the user's new name, whole (468 refuses a longer one)
                         lstrcpyn(item->ItemName, dispInfo->Buffer, ITEMNAME_TEXT_LEN);
                     }
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, TRUE);
@@ -1149,8 +1143,8 @@ CFindIgnoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     CFindIgnoreItem* item = IgnoreList->At((int)dispInfo->ItemID);
                     // feature 469: a path may be longer than the list's MAX_PATH buffer (the Find log's
                     // Ignore of a deep folder, the configuration) - strcpy overwrote the list box; a
-                    // longer path is shown cut at a whole letter, for display only, and the list opens no
-                    // in-place edit for it (Cut)
+                    // longer path is shown cut at a whole letter, for display only, and its in-place edit
+                    // opens empty (Cut)
                     dispInfo->Cut = !SalElbDisplayCopyU8(dispInfo->Buffer, MAX_PATH, item->Path);
                     dispInfo->HIcon = item->Enabled ? HChecked : HUnchecked;
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
@@ -1172,10 +1166,9 @@ CFindIgnoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         int index = (int)dispInfo->ItemID;
                         CFindIgnoreItem* item = IgnoreList->At(index);
-                        // feature 469: the cut display of a long path handed back unchanged keeps the
-                        // whole path - the edit never stores the cut one
-                        if (!SalElbEditKeepsStored(item->Path, dispInfo->Buffer, MAX_PATH))
-                            IgnoreList->Set(index, item->Enabled, dispInfo->Buffer);
+                        // feature 469: a long path is never in the edit (it opens empty) - the text handed
+                        // back is the user's new path, whole
+                        IgnoreList->Set(index, item->Enabled, dispInfo->Buffer);
                     }
 
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, TRUE);

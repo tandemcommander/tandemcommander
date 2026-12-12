@@ -12,14 +12,13 @@ then ignores every subfolder), and `CFindIgnore::Prepare` drops the whole list f
 520+ bytes. The fix:
 
 1. a header-only rule `src/common/salelbtext.h` (saltests): `SalElbDisplayCopyU8` (whole, or cut at
-   a whole letter, display only) and `SalElbEditKeepsStored` (an edit handed back equal to the
-   shown cut text keeps the stored text);
-2. `CFindIgnoreDialog` (finddlg2.cpp) displays through it and keeps the whole path on an unchanged
-   edit; `CFindOptionsDialog`'s inline 468 code uses the same helper (no behaviour change);
+   a whole letter, display only);
+2. `CFindIgnoreDialog` (finddlg2.cpp) displays through it; `CFindOptionsDialog`'s inline display code
+   uses the same helper;
 3. `CFindIgnore::Load` (find.cpp) reads the value at its own size (`GetSize` + heap buffer);
 4. `CFindIgnore::Prepare` uses a heap buffer of the path's length, no 2*MAX_PATH refusal;
-5. (review 1) `EDTLB_DISPINFO::Cut`: the owner reports a cut display and `CEditListBox::OnBeginEdit`
-   refuses the in-place edit of such an item with an existing message (`src/edtlbwnd.*`).
+5. (reviews 1, 2) `EDTLB_DISPINFO::Cut`: the owner reports a cut display and `CEditListBox::OnBeginEdit`
+   opens such an item's in-place edit empty (`src/edtlbwnd.*`) - the cut text never reaches the edit.
 
 Maintainer decisions followed: none (the item has none).
 
