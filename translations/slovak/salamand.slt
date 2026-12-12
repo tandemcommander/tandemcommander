@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.4.0 (x64)"
-VERSION,"0,4,0,197"
+TEXTVERSION,"0.5.0 (x64)"
+VERSION,"0,5,0,198"
 
 [TRANSLATION]
 LANGID,1051
@@ -3504,6 +3504,8 @@ SLGINCOMPLETE,""
 13905,1,"Zadané hlavné heslo nie je správne. Opakujte akciu."
 13906,1,"Prechádzať adresár"
 13907,1,"Vyberte adresár, ktorý chcete použiť."
+13908,1,"Hlavné heslo je príliš dlhé. Zadajte prosím kratšie heslo.\n\nHeslo môže mať v systémovej kódovej stránke maximálne 127 bajtov; písmeno s diakritikou alebo z iného písma môže zaberať dva až štyri z nich."
+13909,1,"Text je príliš dlhý. Prosím, skráťte ho."
 13910,1,"Použiť pre&dvolené písmo"
 13911,1,"Použiť &vlastné písmo..."
 13915,1,"PID=%d, spustené v %s, %s%s"

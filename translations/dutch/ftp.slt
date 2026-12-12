@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\ftp\ftp.atp"
 TEXTVERSION,"1.35 (x64)"
-VERSION,"1,3,5,195"
+VERSION,"1,3,5,198"
 
 [TRANSLATION]
 LANGID,1043
@@ -1056,6 +1056,7 @@ COMMENT,"Nederlandse versie"
 10041,1,"Niet in staat om de werking te voltooien als gevolg van te lang pad."
 10042,1,"Een hostnaam ontbreekt in het opgegeven pad."
 10043,1,"De port is geen nummer of is niet binnen het bereik van 1 tot 65535 in het opgegeven pad."
+10044,1,"De tekst is te lang. Kunt u deze alstublieft inkorten?"
 
 [STRINGTABLE 3]
 10050,1,"FTP configuratie"

@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.4.0 (x64)"
-VERSION,"0,4,0,197"
+TEXTVERSION,"0.5.0 (x64)"
+VERSION,"0,5,0,198"
 
 [TRANSLATION]
 LANGID,1043
@@ -3504,6 +3504,8 @@ SLGINCOMPLETE,""
 13905,1,"U hebt niet het juiste hoofdwachtwoord ingegeven. Probeer het opnieuw."
 13906,1,"Map Bladeren"
 13907,1,"Kies de map die u wilt gebruiken."
+13908,1,"Het hoofdwachtwoord is te lang. Voer alstublieft een korter wachtwoord in.\n\nHet wachtwoord mag maximaal 127 bytes bevatten volgens de systeemcodepagina; een letter met een accent of uit een ander schrift kan twee tot vier daarvan in beslag nemen."
+13909,1,"De tekst is te lang. Kunt u deze alstublieft inkorten?"
 13910,1,"Stan&daardlettertype gebruiken"
 13911,1,"Gebruik &aangepast lettertype..."
 13915,1,"PID=%d, gestart op %s, %s%s"

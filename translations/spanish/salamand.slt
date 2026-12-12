@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.4.0 (x64)"
-VERSION,"0,4,0,197"
+TEXTVERSION,"0.5.0 (x64)"
+VERSION,"0,5,0,198"
 
 [TRANSLATION]
 LANGID,3082
@@ -3504,6 +3504,8 @@ SLGINCOMPLETE,""
 13905,1,"No introdujo la contraseña maestra actual correctamente. Inténtelo de nuevo."
 13906,1,"Hojear directorio"
 13907,1,"Escoja el directorio que quiera usar."
+13908,1,"La contraseña maestra es demasiado larga. Introduzca, por favor, una contraseña más corta.\n\nLa contraseña puede tener un máximo de 127 bytes en la página de códigos del sistema; una letra con acento o de otro alfabeto puede ocupar entre dos y cuatro de ellos."
+13909,1,"El texto es demasiado largo. Por favor, acórtelo."
 13910,1,"Usar fuente pre&determinada"
 13911,1,"Usar fuente &personalizada..."
 13915,1,"PID=%d, iniciada el %s, %s%s"
