@@ -1,16 +1,16 @@
 ---
 title: The Find ignore list copies a path longer than 259 bytes into a fixed buffer
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: long-paths
 source: review:468
 who: agent
 created: 2026-12-12
 updated: 2026-12-12
-verified: -
+verified: 2026-12-12 dfb64651
 effort: S
-feature: -
+feature: 469
 related: []
 depends-on: []
 reason: -
@@ -37,3 +37,5 @@ No path of any length overflows the list's buffer. The list shows a long path wh
 
 - 2026-12-12 — created (source review:468)
 - 2026-12-12 — moved to Next position 1
+- 2026-12-12 — verified at dfb64651: reproduced at dfb64651: probe find469 - Find log Ignore of a 495-byte folder overwrites the list (DeleteObject error at close); a long configured path loads empty with Error Loading Configuration and then ignores every subfolder
+- 2026-12-12 — run started, feature 469
