@@ -111,6 +111,7 @@ try {
     foreach ($theme in ($Themes -split ',')) {
         Set-Config
         & reg.exe add "$RegKey\Settings\Configuration" /v 'Theme Mode' /t REG_DWORD /d ([int]($theme -eq 'dark')) /f | Out-Null
+        Set-GcProbeEnv # feature 466: the tester's saved Git Client tabs set aside for the run
         $id = Start-Tc $Small
         Start-Sleep -Milliseconds 1500
         $g0 = GitProcs

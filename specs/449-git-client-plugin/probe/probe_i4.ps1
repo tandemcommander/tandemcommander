@@ -164,6 +164,7 @@ try {
 
     Set-Config
     & reg.exe add "$RegKey\Settings\Configuration" /v 'Theme Mode' /t REG_DWORD /d 0 /f | Out-Null
+    Set-GcProbeEnv # feature 466: the tester's saved Git Client tabs set aside for the run
     $StartDir = $Work
     $id = Start-Tc $Work
     Start-Sleep -Milliseconds 1200

@@ -10,7 +10,7 @@
     strings of a list box. Tc449Dbg: the program's OutputDebugString (DBWIN), where the debug
     heap reports leaks. $CmdIds: the command / widget ids of src\plugins\gitclient\gccmds.h.
     Helpers: Get-GitFrame, Kid, SendKey, Pump, Snap, GitProcs, Dialog-Row, Read-CommandLog,
-    Patch-Runs, Open-GitFromPanel, Free-DriveLetter. Pure ASCII.
+    Patch-Runs, Open-GitFromPanel, Set-GcProbeEnv (466), Free-DriveLetter. Pure ASCII.
 #>
 if (-not ('Tc449' -as [type])) {
     Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
@@ -248,5 +248,25 @@ function Patch-Runs([string[]]$Items) { return @($Items | Where-Object { $_ -mat
 function Open-GitFromPanel([int]$Id, [IntPtr]$List) {
     $ke = [Tc449]::KeyMods($List, 0x47, $true, $true, $false, 8000)
     return $ke
+}
+# feature 466: the probe's own Git Client environment, set after Set-Config (the key is backed up
+# before and restored whole after the run). The tester's saved tabs (OpenTabs) are set aside, so
+# that no operation of the probe can reach a repository of the tester (461 incident); -PinDiff also
+# fixes every stored diff option a diff window starts with and removes the saved diff placement, so
+# that the row map of probe I2 does not depend on the tester's settings (466: DiffContext 2 made
+# LINE-PLUS / LINE-MINUS fail).
+function Set-GcProbeEnv([switch]$PinDiff) {
+    $gk = "$RegKey\Settings\Plugins Configuration\GITCLIENT"
+    foreach ($v in @('OpenTabs', 'OpenTabsActive')) { & cmd.exe /c "reg delete `"$gk`" /v $v /f >nul 2>&1" }
+    $what = 'saved tabs set aside'
+    if ($PinDiff) {
+        $pins = [ordered]@{ DiffContext = 3; DiffSideBySide = 0; DiffIgnoreWhitespace = 0; DiffShowWhitespace = 0; DiffTabWidth = 4 }
+        foreach ($n in $pins.Keys) { & reg.exe add "$gk\Options" /v $n /t REG_DWORD /d $pins[$n] /f | Out-Null }
+        & cmd.exe /c "reg delete `"$gk\Window`" /v DiffPlace /f >nul 2>&1"
+        $what += '; diff options ' + (($pins.Keys | ForEach-Object { "{0}={1}" -f $_, $pins[$_] }) -join ' ') + '; DiffPlace removed'
+    }
+    & cmd.exe /c "reg query `"$gk`" /v OpenTabs >nul 2>&1"
+    if ($LASTEXITCODE -eq 0) { throw 'Set-GcProbeEnv: OpenTabs is still there' }
+    Out ("Probe environment: " + $what)
 }
 function Free-DriveLetter { foreach ($l in 'QRSTUVWXYZ'.ToCharArray()) { if (-not (Test-Path ("{0}:\" -f $l))) { return [string]$l } }; return $null }

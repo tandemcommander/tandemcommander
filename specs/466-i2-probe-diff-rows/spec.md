@@ -130,8 +130,10 @@ tabs were set aside, the restored key holds them again, and the saved repository
   measured one.
 - **FR-005**: Before posting a stage / unstage / discard command, each row that clicks in the diff
   window (HUNK-<file>, LINE-PLUS, LINE-MINUS, UNSTAGE-HUNK, DISCARD-HUNK) MUST check that the
-  selection holds the intended number of lines; otherwise the row fails with a probe message and
-  posts nothing.
+  selection holds the intended number of lines, and the LINE / DISCARD rows also that the
+  neighbouring rows select what the row map says (a count alone cannot tell one 1-line row from
+  another - in 461 a wrong row also selected 1 line); otherwise the row fails with a probe message
+  and posts nothing.
 - **FR-006**: The product MUST NOT change (no source change in `src/`).
 - **FR-007**: The negative control MUST show the old probe failing under context 2 and the new
   probe passing under context 2 and under side-by-side view.
