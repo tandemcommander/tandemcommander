@@ -113,8 +113,15 @@ CEditListBox::CEditListBox(HWND hDlg, int ctrlID, DWORD flags, CObjectOrigin ori
     HDlg = hDlg;
     Header = NULL;
     Flags = flags;
-    DeleteAllItems();
+    // feature 468 (review 3): the edit's state is set before DeleteAllItems - it reads it
+    // (OnItemsChanging); uninitialised heap could end a never-opened edit through a dangling pointer
     EditLine = NULL;
+    SaveDisabled = TRUE;
+    EditRefused = FALSE;
+    RefusalPosted = FALSE;
+    ShowingRefusal = FALSE;
+    EditIndex = -1;
+    DeleteAllItems();
     DragAnchorIndex = -1;
 
     HNormalFont = NULL;
@@ -122,10 +129,6 @@ CEditListBox::CEditListBox(HWND hDlg, int ctrlID, DWORD flags, CObjectOrigin ori
 
     ButtonPressed = FALSE;
     ButtonDrag = FALSE;
-    EditRefused = FALSE;
-    RefusalPosted = FALSE;
-    ShowingRefusal = FALSE;
-    EditIndex = -1;
 
     WaitForDrag = FALSE;
     Dragging = FALSE;
@@ -174,7 +177,7 @@ void CEditListBox::OnItemsChanging(int index, int delta)
 {
     if (EditLine == NULL || EditIndex < 0 || index > EditIndex)
         return;
-    if (!SaveDisabled) // SaveDisabled is TRUE only inside OnSaveEdit while an edit is open
+    if (!SaveDisabled) // with an edit open, SaveDisabled is TRUE only inside OnSaveEdit (and OnEndEdit's DestroyWindow)
     {
         OnEndEdit();
         EditIndex = -1;
