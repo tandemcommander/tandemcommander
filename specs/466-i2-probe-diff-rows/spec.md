@@ -118,8 +118,9 @@ tabs were set aside, the restored key holds them again, and the saved repository
 ### Functional Requirements
 
 - **FR-001**: Probe I2 MUST run with fixed diff options for the Git Client - 3 context lines,
-  unified view, whitespace neither ignored nor shown, tab width 4, automatic code page - and
-  without a saved diff window placement, whatever the person's settings are.
+  unified view, whitespace neither ignored nor shown, tab width 4 - and without a saved diff
+  window placement, whatever the person's settings are (the code page choice is not stored; every
+  diff window starts with "automatic").
 - **FR-002**: Probes I1-I4 MUST run without the Git Client's saved tabs (`OpenTabs`,
   `OpenTabsActive`).
 - **FR-003**: The person's settings MUST be restored after the run exactly (the existing backup and
