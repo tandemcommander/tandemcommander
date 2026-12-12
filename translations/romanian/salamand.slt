@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.4.0 (x64)"
-VERSION,"0,4,0,197"
+TEXTVERSION,"0.5.0 (x64)"
+VERSION,"0,5,0,198"
 
 [TRANSLATION]
 LANGID,1048
@@ -3504,6 +3504,8 @@ SLGINCOMPLETE,""
 13905,1,"Nu ati introdus corect Parola Master curenta. Va rugam incercati din nou."
 13906,1,"Rasfoieste Directorul"
 13907,1,"Alege directorul pe care doresti sa-l folosesti."
+13908,1,"Parola Master este prea lungă. Vă rugăm să introduceți o parolă mai scurtă.\n\nParola poate avea cel mult 127 de octeți în pagina de coduri a sistemului; o literă cu accent sau dintr-un alt alfabet poate ocupa între doi și patru dintre aceștia."
+13909,1,"Textul este prea lung. Vă rugăm să-l scurtați."
 13910,1,"&Utilizează fontul implicit"
 13911,1,"&Foloseste font custom..."
 13915,1,"PID=%d, pornit la %s, %s%s"

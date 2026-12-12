@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.4.0 (x64)"
-VERSION,"0,4,0,197"
+TEXTVERSION,"0.5.0 (x64)"
+VERSION,"0,5,0,198"
 
 [TRANSLATION]
 LANGID,1036
@@ -3504,6 +3504,8 @@ SLGINCOMPLETE,""
 13905,1,"Il ne s'agit pas du bon mot de passe principal. Essayer à nouveau."
 13906,1,"Parcourir le répertoire"
 13907,1,"Choisir le répertoire à utiliser."
+13908,1,"Le mot de passe principal est trop long. Veuillez saisir un mot de passe plus court.\n\nLe mot de passe peut comporter au maximum 127 octets dans la page de codes du système ; une lettre accentuée ou issue d’un autre alphabet peut en occuper deux à quatre."
+13909,1,"Le texte est trop long. Veuillez le raccourcir."
 13910,1,"Utiliser la police par &défaut"
 13911,1,"Utiliser la fonte &personnelle..."
 13915,1,"PID=%d, démarré à %s, %s%s"

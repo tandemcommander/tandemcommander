@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\ftp\ftp.atp"
 TEXTVERSION,"1.35 (x64)"
-VERSION,"1,3,5,195"
+VERSION,"1,3,5,198"
 
 [TRANSLATION]
 LANGID,3082
@@ -1056,6 +1056,7 @@ COMMENT,"Versión en español"
 10041,1,"Imposible terminar la operación por ruta demasiado larga."
 10042,1,"Falta nombre del host en la ruta especificada."
 10043,1,"El puerto no es un número o no está entre 1 y 65535 en la ruta especificada."
+10044,1,"El texto es demasiado largo. Por favor, acórtelo."
 
 [STRINGTABLE 3]
 10050,1,"Configuración de FTP"

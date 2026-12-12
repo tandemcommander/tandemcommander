@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\ftp\ftp.atp"
 TEXTVERSION,"1.35 (x64)"
-VERSION,"1,3,5,195"
+VERSION,"1,3,5,198"
 
 [TRANSLATION]
 LANGID,1031
@@ -1056,6 +1056,7 @@ COMMENT,"Deutsche Version"
 10041,1,"Kann den Vorgang nicht beenden, da der Pfadname zu lang ist."
 10042,1,"Ein Hostname fehlt in der Pfadangabe."
 10043,1,"Die Portnummer im angegebenen Pfad ist keine Nummer oder nicht im Bereich von 1 bis 65535."
+10044,1,"Der Text ist zu lang. Bitte kürzen Sie ihn."
 
 [STRINGTABLE 3]
 10050,1,"FTP - Konfiguration"

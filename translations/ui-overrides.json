@@ -661,7 +661,8 @@
       "IDS_TREE_LIMITREACHED": "Het uitvouwen is gestopt na %d items. De limiet kan worden gewijzigd in Configuratie > Boomstructuurweergave.",
       "IDS_TREE_VIEW": "Boomst&ructuur",
       "IDS_TREE_SHOWEXCLUDED": "Uitgesloten &items in boomstructuur weergeven",
-      "IDS_TREE_UNREADABLE": "De inhoud van deze map kan niet worden gelezen: %s"
+      "IDS_TREE_UNREADABLE": "De inhoud van deze map kan niet worden gelezen: %s",
+      "IDS_TEXTTOOLONG": "De tekst is te lang. Kunt u deze alstublieft inkorten?"
     },
     "hungarian": {
       "IDS_MENU_TAB_MOVETOOTHER": "Át&helyezés a másik panelre",
@@ -721,7 +722,8 @@
       "IDC_TREE_REMEMBER": "A kibontott mappák megjegyzése (minden lap utolsó 10 gyöké&rmappája)",
       "IDS_TREE_VIEW": "Fa",
       "IDS_TREE_SETROOT": "Beállítás &fa gyökérként\tCtrl+PgDn",
-      "IDS_TREE_UNREADABLE": "A mappa tartalma nem olvasható be: %s"
+      "IDS_TREE_UNREADABLE": "A mappa tartalma nem olvasható be: %s",
+      "IDS_MASTERPASSWORD_TOOLONG": "A mester jelszó túl hosszú. Kérjük, adjon meg egy rövidebb jelszót.\\n\\nA jelszó a rendszer kódlapján legfeljebb 127 bájt lehet; egy ékezetes vagy más írásrendszerből származó betű két-négy bájtot foglalhat el."
     },
     "romanian": {
       "IDS_MENU_TAB_MOVETOOTHER": "&Mutare în celălalt panou",
@@ -768,7 +770,8 @@
       "IDS_TREE_VIEW": "Arbore",
       "IDS_TREE_SETROOT": "Stabilește ca rădăcină a arb&orelui\tCtrl+PgDn",
       "IDS_TREE_SHOWEXCLUDED": "Afișea&ză elementele excluse în arbore",
-      "IDS_TREE_UNREADABLE": "Conținutul acestui folder nu poate fi citit: %s"
+      "IDS_TREE_UNREADABLE": "Conținutul acestui folder nu poate fi citit: %s",
+      "IDS_MASTERPASSWORD_TOOLONG": "Parola Master este prea lungă. Vă rugăm să introduceți o parolă mai scurtă.\\n\\nParola poate avea cel mult 127 de octeți în pagina de coduri a sistemului; o literă cu accent sau dintr-un alt alfabet poate ocupa între doi și patru dintre aceștia."
     },
     "spanish": {
       "IDS_MENU_TAB_MOVETOOTHER": "&Mover al otro panel",
@@ -952,12 +955,17 @@
       "Mnemonics of Set as Tree Root / Show Excluded Items are unique in the Left/Right menu they are inserted into at run time (the merge's duplicate check does not see that menu): DeepL's letters clashed with Go/Refresh/Show/Zoom/Icons in all 8 languages. Also unique within string bundle 132 (the view names, Descriptions included). Review 11: checked by script against both menus and the Views button (hu Show Excluded \"megjele&nítése\", ro Set as Tree Root \"arb&orelui\", Show Excluded \"Afișea&ză\" - L&apok / F&ile of the Right menu). Review 12/13: the keys of these two strings are ASCII letters (they were loaded through the system code page, where \"ș\" became \"?\"; since review 13 the texts are loaded as UTF-8, the keys stay ASCII).",
       "IDS_TREE_UNREADABLE: the row is shown, its content cannot be read - not 'cannot be displayed/shown' (cs/sk/fr/nl/hu/ro/es; review 6); ro 'folder' as the feature's other strings.",
       "IDS_TREE_VIEW: an access key only with a letter no other item of the Left/Right menu and the Views button menu uses (the view names, Set as Tree Root, Show Excluded Items, Go To, Tabs, Refresh...); none where every letter is taken (en, de, hu, ro) - review 9; the Right menu checked too (sk Kar&ty), review 10."
+    ],
+    "_feature_465": [
+      "IDS_MASTERPASSWORD_TOOLONG: the Master Password keeps the term of the language's existing texts (IDS_MASTERPASSWORD_SET / IDS_WRONG_MASTERPASSWORD): hu 'mester jelszó' (DeepL gave 'fő jelszó'), ro 'Parola Master' (DeepL gave 'Parola principală').",
+      "IDS_TEXTTOOLONG: nl 'Korte deze alstublieft in' is not Dutch; the same sentence as the plug-ins' IDS_TEXTTOOLONG."
     ]
   },
   "zip": {
     "czech": {
       "IDS_PLUGINNAME": "ZIP",
-      "IDS_PACKEDSOURCE": "Tento soubor je jedním ze souborů, které se komprimují. Archivem ho nelze přepsat."
+      "IDS_PACKEDSOURCE": "Tento soubor je jedním ze souborů, které se komprimují. Archivem ho nelze přepsat.",
+      "IDS_TEXTTOOLONG": "Text je příliš dlouhý. Zkraťte jej, prosím."
     },
     "slovak": {
       "IDS_PLUGINNAME": "ZIP",
@@ -986,7 +994,8 @@
     "romanian": {
       "IDS_PLUGINNAME": "ZIP",
       "IDS_PACKEDSOURCE": "Acest fisier este unul dintre fisierele care sunt arhivate. Nu poate fi suprascris de arhiva.",
-      "IDS_CANTMULTIVOL": "Arhiva cu acelasi nume ca si fisierul exista deja.\\nArhivele multi-volum pot fi create doar ca o noua arhiva."
+      "IDS_CANTMULTIVOL": "Arhiva cu acelasi nume ca si fisierul exista deja.\\nArhivele multi-volum pot fi create doar ca o noua arhiva.",
+      "IDS_TEXTTOOLONG": "Textul este prea lung. Vă rugăm să-l scurtați."
     },
     "russian": {
       "IDS_PLUGINNAME": "ZIP"
@@ -1008,6 +1017,9 @@
     "_feature_121": [
       "IDS_CANTMULTIVOL (feature 121, recorded by 119): the Romanian row began with a lower-case letter",
       "(arhiva ...); capitalised, wording kept. Without diacritics like the rest of the ZIP corpus (CP1250)."
+    ],
+    "_feature_465": [
+      "IDS_TEXTTOOLONG: cs and ro take the same sentence as the core's and the other plug-ins' IDS_TEXTTOOLONG (DeepL varied the comma / the pronoun)."
     ]
   },
   "renamer": {

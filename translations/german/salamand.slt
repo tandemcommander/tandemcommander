@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.4.0 (x64)"
-VERSION,"0,4,0,197"
+TEXTVERSION,"0.5.0 (x64)"
+VERSION,"0,5,0,198"
 
 [TRANSLATION]
 LANGID,1031
@@ -3504,6 +3504,8 @@ SLGINCOMPLETE,""
 13905,1,"Sie haben nicht das richtige aktuelle Master-Passwort eingegeben. Bitte versuchen Sie es erneut."
 13906,1,"Verzeichnis durchsuchen"
 13907,1,"Wählen Sie das Verzeichnis das Sie verwenden möchten."
+13908,1,"Das Master-Passwort ist zu lang. Bitte geben Sie ein kürzeres Passwort ein.\n\nDas Passwort darf in der System-Codepage maximal 127 Byte umfassen; ein Buchstabe mit Akzent oder aus einem anderen Schriftsystem kann zwei bis vier davon beanspruchen."
+13909,1,"Der Text ist zu lang. Bitte kürzen Sie ihn."
 13910,1,"Stan&dardschriftart verwenden"
 13911,1,"&Benutzerdef. Schrift verwenden..."
 13915,1,"PID=%d, gestartet am %s, %s%s"
