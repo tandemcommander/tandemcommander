@@ -1,6 +1,6 @@
-wt_probe (window-text reads) after_plain
+wt_probe (window-text reads) after-plain
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-12 09:52; registry key existed True; probe ACP 1250
+Date    : 2026-12-12 10:29; registry key existed True; probe ACP 1250
 
 mp-ascii   SET    INFO        typed 14 units / 14 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing; in the registry before the exit 0
 mp-ascii   RUN    PASS        removal with the same text: accepted True; asked: [#32770 'Password Change Succeeded'] You have deleted your Master Password. Your stored passwords (for example FTP) will not be protected. | | then: nothing
@@ -14,6 +14,20 @@ mp-cz100   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 mp-cz128   SET    INFO        typed 128 units / 256 UTF-8 bytes; OK enabled True; dialog stayed True; asked: [#32770 'Warning'] The Master Password is too long. Please enter a shorter password. The password can have at most 127 bytes in the system code page; a letter w... | then: nothing; in the registry before the exit 
 mp-cz128   RUN    PASS        not set; refused with 'too long': True
 mp-cz128   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+info-ascii RUN    PASS        typed 18 units / 18 bytes (field was 85 units); stayed False; asked: nothing; (accepted) reopened: 18 units / 18 bytes, same as typed: True, tail '...ileName)'
+info-ascii END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+info-cjk60 RUN    PASS        typed 60 units / 180 bytes (field was 18 units); stayed False; asked: nothing; (accepted) reopened: 60 units / 180 bytes, same as typed: True, tail '...\u4E35\u4E36\u4E37\u4E38\u4E39\u4E3A\u4E3B\u4E3C'
+info-cjk60 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+info-emoji49 RUN    PASS        typed 98 units / 196 bytes (field was 60 units); stayed False; asked: nothing; (accepted) reopened: 98 units / 196 bytes, same as typed: True, tail '...\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00'
+info-emoji49 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+info-emoji50 RUN    PASS        typed 100 units / 200 bytes (field was 98 units); stayed True; asked: [#32770 'Error'] The text is too long. Please shorten it. |; (refused) the field: 100 units / 200 bytes, same as typed: True
+info-emoji50 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+info-cjk199 RUN    PASS        typed 199 units / 597 bytes (field was 98 units); stayed True; asked: [#32770 'Error'] The text is too long. Please shorten it. |; (refused) the field: 199 units / 597 bytes, same as typed: True
+info-cjk199 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+arch-cjk80 RUN    PASS        typed 87 units / 247 bytes (field was 2 units); stayed False; asked: nothing; (accepted) reopened: 87 units / 247 bytes, same as typed: True, tail '...\u4E4D\u4E4E\u4E4F\u4E50.exe'
+arch-cjk80 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+arch-cjk90 RUN    PASS        typed 97 units / 277 bytes (field was 87 units); stayed True; asked: [#32770 'Error'] The path specified is too long. |; (refused) the field: 97 units / 277 bytes, same as typed: True
+arch-cjk90 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 Registry: restored; identical=True; SHA-256 before AE1605E77D8E0B5134B4DE4055025BCCF14DCB4AFBA6349557D7C58CCEA22B80 / after AE1605E77D8E0B5134B4DE4055025BCCF14DCB4AFBA6349557D7C58CCEA22B80
 
-Rows: PASS 8, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 22, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

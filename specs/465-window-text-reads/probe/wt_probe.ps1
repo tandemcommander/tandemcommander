@@ -6,6 +6,8 @@
 .DESCRIPTION
     Runs the given tandemcommander.exe, or (-Acp UTF-8) a copy of it whose manifest sets the
     process ANSI code page (activeCodePage, the same as Windows' "Beta: Use Unicode UTF-8").
+    Rows info-* / arch-* (Field-Row): a configuration field typed whole - accepted and kept whole when
+    it fits the configuration's buffer, else refused with a "too long" message and kept as typed.
     Rows (master password, Configuration > Security):
       mp-<tag>  the box "Use master password" ticked, the new password typed twice (wide
                 WM_SETTEXT), OK, every question answered Yes / OK, Configuration OK; then the box
@@ -211,6 +213,69 @@ function Mp-Row([string]$Case, [string]$Pwd) {
     }
 }
 
+# --- configuration field rows --------------------------------------------------------------------
+# Configuration opened on page $Page, item 0 of list $ListId selected (0 = no list), $Text typed into
+# field $Field (wide WM_SETTEXT), Configuration OK, every message answered OK. PASS (-Fits) = accepted,
+# nothing asked, and the field holds the typed text whole when Configuration opens again; PASS (too
+# long) = refused with a "too long" message, Configuration stayed open, the field still as typed.
+function Select-First([IntPtr]$Dlg, [int]$ListId) {
+    $lb = @([Drv098f]::Kids($Dlg) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $ListId -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1
+    if (-not $lb) { throw "list $ListId not found" }
+    $res = [IntPtr]::Zero
+    [void][Drv098f]::SendMessageTimeoutW($lb, 0x018B, [IntPtr]::Zero, [IntPtr]::Zero, 0, 5000, [ref]$res)   # LB_GETCOUNT
+    if ($res.ToInt64() -lt 1) { throw "list $ListId holds no item" }
+    [void][Drv098f]::Send($lb, 0x0186, 0, 0, 5000)   # LB_SETCURSEL 0
+    $page = [Drv098f]::GetParent($lb)
+    [void][Drv098f]::Send($page, 0x0111, ((1 -shl 16) -bor $ListId), $lb.ToInt64(), 5000)   # WM_COMMAND LBN_SELCHANGE
+    Start-Sleep -Milliseconds 300
+}
+function Get-Field([IntPtr]$Dlg, [int]$CtlId) {
+    $f = Find-Any $Dlg $CtlId 'Edit'
+    if (-not $f) { throw "field $CtlId not found" }
+    return [Drv098f]::GetText($f, 5000)
+}
+function Field-Row([string]$Case, [int]$Page, [int]$ListId, [int]$Field, [string]$Text, [switch]$Fits) {
+    Run-Row $Case {
+        Reg-Set 'Configuration' 'Last Focused Page' $Page DWord
+        $id = Start-Tc $StartDir; $script:RowId = $id
+        $cfg = Open-Config $id
+        if ($cfg -eq [IntPtr]::Zero) { throw 'Configuration opened no window' }
+        if ($ListId) { Select-First $cfg $ListId }
+        $was = Get-Field $cfg $Field
+        Set-Field $cfg $Field $Text
+        Cfg-Ok $cfg; Start-Sleep -Milliseconds 700
+        $r = Serve-Keep $id @($cfg)
+        if ($r.Fatal) { $script:RowFatal = $r.Fatal; Row $Case 'RUN' 'FAIL' ('fatal: ' + $r.Fatal); return }
+        $stayed = [Drv098f]::IsWindow($cfg) -and [Drv098f]::IsWindowVisible($cfg)
+        $after = '(not read)'; $kept = $false
+        if ($stayed) {
+            $now = Get-Field $cfg $Field
+            $kept = ($now -ceq $Text)
+            $after = ("(refused) the field: {0} units / {1} bytes, same as typed: {2}" -f $now.Length, (U8Len $now), $kept)
+            Close-Win $cfg; Start-Sleep -Milliseconds 400; [void](Serve-Keep $id @() 10)
+        }
+        else {
+            [void](Serve-Keep $id @() 5)
+            $cfg2 = Open-Config $id
+            if ($cfg2 -eq [IntPtr]::Zero) { throw 'Configuration did not open again' }
+            if ($ListId) { Select-First $cfg2 $ListId }
+            $now = Get-Field $cfg2 $Field
+            $kept = ($now -ceq $Text)
+            $after = ("(accepted) reopened: {0} units / {1} bytes, same as typed: {2}, tail '{3}'" -f $now.Length, (U8Len $now), $kept, (Tail $now 8))
+            Close-Win $cfg2; Start-Sleep -Milliseconds 400; [void](Serve-Keep $id @() 10)
+        }
+        $shown = Shown $r
+        if ($Fits) { $ok = (-not $stayed) -and $kept -and ($shown -eq 'nothing') }
+        else { $ok = $stayed -and $kept -and ($shown -match 'too long') }
+        $script:RowFatal = Fatal-Win $id
+        Row $Case 'RUN' (V ($ok -and -not $r.TimedOut -and -not $script:RowFatal)) ("typed {0} units / {1} bytes (field was {2} units); stayed {3}; asked: {4}; {5}{6}" -f $Text.Length, (U8Len $Text), $was.Length, $stayed, $shown, $after, $(if ($r.TimedOut) { '; TIMED OUT' } else { '' }))
+    }
+}
+$PageAppearance = 6; $PageArchivers = 27
+$IdInfoLine = 606; $IdArchList = 2342; $IdArchView = 2344
+function Cjk([int]$n) { return (-join (1..$n | ForEach-Object { [char](0x4E00 + $_) })) }
+$Emoji = [char]::ConvertFromUtf32(0x1F600)
+
 $Rz100 = ([string][char]0x0159) * 100
 $Rz60 = ([string][char]0x0159) * 60
 $Rz128 = ([string][char]0x0159) * 128
@@ -233,6 +298,16 @@ try {
     Mp-Row 'mp-cz100' $Rz100
     Mp-Row 'mp-cz128' $Rz128
     if ($Acp) { Mp-Row 'mp-cjk50' $Cjk50 }
+    # the info line template (Configuration > Appearance; the configuration keeps 199 bytes)
+    Field-Row 'info-ascii' $PageAppearance 0 $IdInfoLine 'Probe: $(FileName)' -Fits
+    Field-Row 'info-cjk60' $PageAppearance 0 $IdInfoLine (Cjk 60) -Fits
+    Field-Row 'info-emoji49' $PageAppearance 0 $IdInfoLine ($Emoji * 49) -Fits
+    Field-Row 'info-emoji50' $PageAppearance 0 $IdInfoLine ($Emoji * 50)
+    Field-Row 'info-cjk199' $PageAppearance 0 $IdInfoLine (Cjk 199)
+    # an external archiver's program (Configuration > Packers and Unpackers > External Archivers;
+    # the loader reads MAX_PATH + 1 bytes)
+    Field-Row 'arch-cjk80' $PageArchivers $IdArchList $IdArchView ('C:\' + (Cjk 80) + '.exe') -Fits
+    Field-Row 'arch-cjk90' $PageArchivers $IdArchList $IdArchView ('C:\' + (Cjk 90) + '.exe')
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

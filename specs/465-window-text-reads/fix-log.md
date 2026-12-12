@@ -83,12 +83,117 @@ each site is changed.
 
 Totals: plain 8 / 0, UTF-8 copy 10 / 0 (before: 8 / 0 and 6 / 4 with two crashes).
 
+### Configuration fields (rows `info-*`, `arch-*`)
+
+Configuration opened on page 6 (Appearance, info line template, the configuration keeps 199 bytes)
+or 27 (External Archivers, item 0 selected; the loader reads `MAX_PATH + 1` bytes), the text typed
+whole (wide `WM_SETTEXT`), Configuration OK. Negative control: the HEAD0 exe (cedc5217) built in a
+side worktree (`msbuild salamand.vcxproj`, own `OPENSAL_BUILD_DIR`, the runtime files of the current
+build copied beside it) - `result_fields_before_*.txt`; after: the rows in `result_after_*.txt`.
+
+| Row | Text | HEAD0, ACP 1250 | HEAD0, UTF-8 copy | after (both) |
+|---|---|---|---|---|
+| info-ascii | `Probe: $(FileName)` | kept | kept | kept |
+| info-cjk60 | 60 CJK (180 B) | kept | kept | kept |
+| info-emoji49 | 49 x U+1F600 (196 B) | kept | kept | kept |
+| info-emoji50 | 50 x U+1F600 (200 B) | **accepted, cut to 49** | **accepted, cut to 49** | refused "The text is too long", field as typed |
+| info-cjk199 | 199 CJK (597 B) | **accepted, cut to 66 letters** | **accepted, cut to 66 letters** | refused, field as typed |
+| arch-cjk80 | `C:\` + 80 CJK + `.exe` (247 B) | **stored as `C:\????...????.exe`** (code-page read of a UTF-8 setting) | kept | kept |
+| arch-cjk90 | `C:\` + 90 CJK + `.exe` (277 B) | **stored as `?`s** | **accepted, cut to 261 bytes - `.exe` lost** | refused "The path specified is too long.", field as typed |
+
+Totals of the whole probe after: plain 22 PASS / 0 FAIL, UTF-8 copy 24 / 0 (registry restored and
+identical each time). HEAD0 field rows: plain 10 / 4, UTF-8 copy 11 / 3.
+
+Not driven by the probe (T016): the numeric fields and the FTP / ZIP / DBViewer fields. They go
+through the same readers, whose saltests checks use a real EDIT window (`wt465_tests.inc`); typing
+into them under the system-wide UTF-8 setting is a line of the release checklist (person check).
+
+Other checks after the last code commit: saltests 657,808 checks, 0 failed; the UTF-8 manifest copy
+of saltests.exe 657,731 / 0; `python tools/check_encoding.py --strict` TOTAL 0; `build.cmd full`
+BUILD SUCCEEDED.
+
 ## Sites
 
-(filled in during implementation)
+Classes (spec FR-002..FR-006): **U** UTF-8 user text - wide read, whole or refused; **C** code-page
+user text - `SalGetWindowTextCp` / `SalGetWindowTextCpAlloc`, whole or refused; **N** number - read
+whole, not whole = invalid; **L** label / program text - terminated at a whole character; **F**
+fallback without memory - no A read; **S** safe as it was (W read, buffer as large as the control's
+limit in bytes, or dead code).
+
+| Where | Sites | Class | Now |
+|---|---|---|---|
+| `src/common/winlib.cpp` `CTransferInfo::EditLine` char* / double / int / __int64, `SalGetWindowTextU8` | 5 | F, N | refuse without memory; numbers read whole (item 3) |
+| `src/plugins/shared/winliblt.cpp` EditLine char* / double / int | 3 | F, N | the same |
+| `src/pwdmngr.cpp` | 10 | C | 127 code-page bytes, a longer new password refused (item 4) |
+| `src/cfgimpdlg.cpp` GetPassword | 1 | C | the same reader as pwdmngr (was a mid-character cut) |
+| `src/dialogsp.cpp` packers, unpackers, external archivers (StoreControls, EN_CHANGE copy) | 10 | U | heap UTF-8; a value longer than the loader's `MAX_PATH + 1` refused in Validate (`IDS_TOOLONGPATH`); sets with `SalSetDlgItemTextU8` |
+| `src/dialogs5.cpp` info line template | 1 | U | heap UTF-8, refused at >= 200 bytes (`IDS_TEXTTOOLONG`, new) |
+| `src/dialogs5.cpp` installed plug-ins text, task list PID | 2 | L, N | `SalGetDlgItemTextU8`; `LB_GETTEXTLEN` + W read |
+| `src/dialogs2.cpp` cluster size combo | 1 | N | whole or 0 |
+| `src/dialogs2.cpp` labels (unknown text, welcome caption, plug-in language title, SLG headers) | 5 | L | `SalGetDlgItemTextCp` / `SalGetWindowTextCp` |
+| `src/dialogs.cpp` speed limit / ignore-menu text / beta date format / OldOK | 4 | N, L | whole or invalid; U8 reads; OldOK read with `_countof` (was 100 into 30 bytes) |
+| `src/dialogs3.cpp` speed limits x2, drive-info title, pack dialog extension swap | 4 | N, L, U | whole or invalid; `SalWToU8Truncate`; the typed name kept as wide text and set back unless it fits and the extension changes |
+| `src/fileswn5.cpp` quick rename sizing | 1 | L | `SalWToU8Truncate` |
+| `src/filter.cpp` quad-word edit, edit text | 2 | N | `SalGetWindowTextCp` into the full-size buffer |
+| `src/finddlg1.cpp`, `src/finddlg2.cpp` button / status text | 2 | L | `SalGetDlgItemTextCp`, `_snprintf_s(_TRUNCATE)` |
+| `src/menu4.cpp` button text | 1 | L | `SalGetWindowTextU8` |
+| `src/salamdr6.cpp` window text dump (`EnumChildProc`) | 2 | L | `SalGetWindowTextCp(..., Remains)` (the iterator ran past the buffer) |
+| ftp `dialogs1` checkbox edit line | 1 | C | whole or empty |
+| ftp `dialogs3` caret helper, parser test rules | 2 | L, U | Cp; heap `SplGetWindowTextU8Alloc` |
+| ftp `dialogs4` column name / description, raw listing x2, target path | 5 | C, U | whole or refused (`IDS_TEXTTOOLONG` 10044, new); raw listing heap Cp; path `SplGetWindowTextU8` + `SplShowNameTooLong` |
+| ftp `dialogs4`, `dialogs7` attribute numbers (`FTPGetNumAttrText`) | 4 | N | whole and 3 bytes, else invalid |
+| ftp `dialogs5`, `dialogs6` labels | 4 | L | Cp |
+| ftp `dialogs8` history combo, LIST command, browse dir, caption, proxy script caret | 6 | U, C, L | whole or refused; LIST limit `FTPCOMMAND_MAX_SIZE - 1`; initial dir "" when not whole |
+| zip `dialogs` volume size | 1 | N | not whole = "" (invalid) |
+| zip `dialogs2` target dir, command, SFX texts (message, title, text, button, vendor, WWW) | 9 | C | `ZipGetDlgFieldCp` - refused with `IDS_TEXTTOOLONG` (1203, new); message text heap Cp |
+| zip `dialogs2` OnTargetDir, `dialogs3` comment / wait-for | 3 | C, L | Cp; comment and wait-for refused when too long |
+| zip `prevsfx` preview link | 2 | L | length from the Cp reader; the link opened only when whole |
+| pictview about labels, zoom, numeric filter, page, menu button, print number / scale, status bar | 9 | L, N | Cp / whole or ignored / heap / U8 / `SB_GETTEXTW` + `SalWToCpBuf` |
+| dbviewer history combo, record number, CSV separator, clear history | 4 | C, N | whole or refused (`IDS_TEXTTOOLONG` 11524, new) / invalid / wide text kept |
+| sftp `GetDlgItemTextU8` fallback, octal mode, mtime | 4 | F, N | -1 without memory; Cp, whole required at OK |
+| regedt number fields (`RegEdtReadNumberText`) | 3 | N | "" when not whole (rejected by the parsers) |
+| undelete label, title | 2 | L | `SplGetWindowTextU8` |
+| codeview `GetDlgInt` | 1 | N | whole, else the default |
+| filecomp tooltip | 1 | L | `SalGetWindowTextCp(_countof)` |
+
+Left as they are (class S, checked): core `dialogs3.cpp` 2 sites, `dialogs6.cpp`, `editwnd.cpp`,
+`edtlbwnd.cpp`, `filter.cpp` `CB_GETLBTEXT`, `gui.cpp` 2 sites, `winlib.cpp` outside
+`INSIDE_SALAMANDER`; regedt `finddlg2.cpp` (commented out); 7za `Window.h` (not compiled into the
+plug-in); portables WTL headers (unused). Plug-ins that are off (FR-010, noted only): unrar 5,
+automation 2, checkver 2, demoplug 2, mmviewer 1, unole 1. `selfextr` out of scope (spec
+*Clarifications*).
 
 ## Findings fixed on the way
 
+All severity 5 or less (stop-rules rule 11), fixed with the feature:
+
+1. **Packer pages read a UTF-8 setting as code page** (`dialogsp.cpp`): the packers, unpackers and
+   external archivers configuration is UTF-8 (registry `SalRegQueryValueExW8`, run through
+   `SalCreateProcess` UTF-8), but the pages set and read the fields with A calls - a program path with
+   a letter outside the code page was stored as `?` (row `arch-cjk80`, HEAD0 plain). Now UTF-8 both
+   ways. Probe rows `arch-*`.
+2. **Unpacker masks buffer** (`dialogsp.cpp`): `masksStr` was smaller than the read into it; now
+   `MAX_PATH + 2`.
+3. **OldOK** (`dialogs.cpp`): a read of 100 bytes into a 30-byte buffer.
+4. **Window text dump** (`salamdr6.cpp` `EnumChildProc`): `GetWindowTextA` returned more than
+   `Remains` under UTF-8, so the iterator ran past the buffer.
+5. **PictView `CleanNonNumericChars`**: worked on a possibly unterminated fixed buffer; now heap.
+6. **FTP `CheckboxEditLine`**: `strcpy` of a possibly unterminated read into the field.
+7. **Configuration import password** (`cfgimpdlg.cpp`): cut in the middle of a character; now the
+   Master Password reader (the same bytes the Master Password dialog stores).
+8. **Silent cut of long templates and paths** (info line, archiver program): accepted and cut on
+   every code page (rows `info-emoji50`, `info-cjk199`, `arch-cjk90`); now refused.
+
 ## Translations
+
+Stop-rules §2.13, modules salamand, ftp, zip, dbviewer. Entries: salamand `IDS_TEXTTOOLONG`,
+`IDS_MASTERPASSWORD_TOOLONG`; ftp, zip, dbviewer `IDS_TEXTTOOLONG`. Dry run: gaps salamand 2 per
+language (~250 characters), ftp / zip / dbviewer 1 per language (~40). Merge with DeepL
+(`--formality prefer_more --budget`): 2,112 + 3 x 320 characters, 0 validation failures (the
+duplicate-accelerator counts 148 / 33 / 17 / 17 are older). Read back; pins in
+`translations/ui-overrides.json`: salamand hu / ro `IDS_MASTERPASSWORD_TOOLONG` (the established
+term), nl `IDS_TEXTTOOLONG` (formal register); zip cs, ro `IDS_TEXTTOOLONG`. Merged again with the
+pins; `slt --verify` round trip byte-exact (306 files); `build.cmd full` BUILD SUCCEEDED. Layout
+drift rows (older, not from these strings): cs 30, de 35, fr 42, nl 39, hu 34, ro 37, sk 31, es 39.
 
 ## Review
