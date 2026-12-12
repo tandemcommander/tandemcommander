@@ -1,0 +1,10 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tc449\stage; status lines 6
+Unstaged rows: 0=cp1250.txt, 1=crlf.txt, 2=nofinal.txt, 3=trash me.txt, 4=[x] name.txt, 5=\u010De\u0161tina \u017E.txt
+DIAG crlf.txt: RowH prop 22; Rows 20; dpi 96; body TandemGitClientWidget; kids: TandemGitClientWidget vis=True 545,203-2036,231 | TandemGitClientWidget vis=True 545,231-2036,1230
+DIAG crlf.txt y->sel transitions: y0:2 y22:0 y66:1 y110:0 y154:2 y176:0 y220:1 y264:0 y308:1 y330:0 y374:1 y396:0
+DIAG crlf.txt Click-Row r:sel: 0:2 1:0 2:0 3:1 4:1 5:0 6:0 7:2 8:0 9:0 10:1 11:1 12:0 13:0 14:1 15:0 16:0 17:1 18:0 19:0
+DIAG nofinal.txt: RowH prop 22; Rows 11; dpi 96; body TandemGitClientWidget; kids: TandemGitClientWidget vis=True 545,203-2036,231 | TandemGitClientWidget vis=True 545,231-2036,1230
+DIAG nofinal.txt y->sel transitions: y0:2 y22:0 y44:1 y88:0 y132:2 y154:0 y198:1
+DIAG nofinal.txt Click-Row r:sel: 0:2 1:0 2:1 3:1 4:0 5:0 6:2 7:0 8:0 9:1 10:1
+Registry: restored; identical=True; SHA-256 before AE1605E77D8E0B5134B4DE4055025BCCF14DCB4AFBA6349557D7C58CCEA22B80 / after AE1605E77D8E0B5134B4DE4055025BCCF14DCB4AFBA6349557D7C58CCEA22B80
+Registry restored

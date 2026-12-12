@@ -8,7 +8,7 @@ source: measure:461
 who: agent
 created: 2026-12-10
 updated: 2026-12-12
-verified: -
+verified: 2026-12-12 37a59df4
 effort: M
 feature: -
 related: []
@@ -34,3 +34,4 @@ Decide by a person's click in the diff window (select 'line 40 changed', Stage L
 
 - 2026-12-10 — created (source measure:461)
 - 2026-12-12 — moved to Next position 3
+- 2026-12-12 — verified at 37a59df4: probe side at 37a59df4: I2 0 FAIL with default options; DiffContext=2 in the shared key reproduces LINE-PLUS/MINUS of 461 byte for byte; row map code unchanged since 449

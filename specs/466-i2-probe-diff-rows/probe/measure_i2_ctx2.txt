@@ -1,0 +1,13 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tc449\stage; status lines 6
+Options: Ctx=2 Sbs=-1
+Unstaged rows: 0=cp1250.txt, 1=crlf.txt, 2=nofinal.txt, 3=trash me.txt, 4=[x] name.txt, 5=\u010De\u0161tina \u017E.txt
+HUNK-crlf.txt stage hunk 1 PASS        selected 2 lines; index 8e54e25f33 / git add -p 8e54e25f33
+HUNK-cp1250.txt stage hunk 1 PASS        selected 2 lines; index 05c8d8c878 / git add -p 05c8d8c878
+HUNK-nofinal.txt stage hunk 1 PASS        selected 2 lines; index c268652c65 / git add -p c268652c65
+HUNK-\u010De\u0161tina \u017E.txt stage hunk 1 PASS        selected 2 lines; index ef1dccd9d1 / git add -p ef1dccd9d1
+HUNK-[x] name.txt stage hunk 1 PASS        selected 2 lines; index dc48225390 / git add -p dc48225390
+LINE-PLUS  stage row 14 only FAIL        selected 1; index b834ee9ec3 / expected 120a4103b9
+LINE-MINUS stage row 13 only FAIL        selected 0; index bfb94b4d6f / expected 70c79d287d
+UNSTAGE-HUNK stage file, unstage hunk 1 of [x] name.txt PASS        file staged=True; staged diff '[x] name.txt \u2014 Staged changes \u2014 Git Client'; selected 2; index a58a235786 / expected a58a235786
+DISCARD-HUNK discard hunk 2 of nofinal.txt PASS        hunk 2 header row 6; question: [#32770 'Git Client'] [Static id=-1] Discard 2 lines? A snapshot is kept, so Edit > Undo can bring them back. | [Button id=1] &Discard | [Button id=2] Cancel; file now '... 5\u000D\u000An 6\u000D\u000An 7\u000D\u000An 8\u000D\u000An 9\u000D\u000An 10\u000D\u000An 11\u000D\u000An 12' / git checkout -p '... 5\u000D\u000An 6\u000D\u000An 7\u000D\u000An 8\u000D\u000An 9\u000D\u000An 10\u000D\u000An 11\u000D\u000An 12'
+Registry: restored; identical=True; SHA-256 before AE1605E77D8E0B5134B4DE4055025BCCF14DCB4AFBA6349557D7C58CCEA22B80 / after AE1605E77D8E0B5134B4DE4055025BCCF14DCB4AFBA6349557D7C58CCEA22B80
