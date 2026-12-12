@@ -250,6 +250,9 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
   - **A real click on OK under the refusal:** Options > Configuration > User Menu, F2 on an item, paste 100 Chinese letters (for example `一二三四五六七八九十` ten times), click OK with the mouse - "The text is too long. Please shorten it." appears, Configuration stays open (the click on OK does not complete), the edit holds the pasted text; delete 14 letters, Enter - the name is stored whole (86 letters).
   - **Real focus moves:** with the refused edit open, Alt+Tab to another program and back - no message from the background window, the other program keeps the focus; click another page of the Configuration tree and back - the edit is still open with its text; press Down - the selection does not move; Enter after shortening - the text goes into the item the edit was opened on.
   - **Paths:** the Find ignore list and the folder list of the archivers auto-configuration: a path of more than 259 bytes typed in place - "The path specified is too long.", the edit stays open.
+- [ ] Long Find ignore paths edited in place with a real mouse and keyboard (feature 469; the probe drives F2 and a typed letter with window messages on the hidden desktop)
+  - **From the Find log:** search a folder holding a subfolder of more than 259 bytes (e.g. a folder named with 90 Chinese letters) whose listing is denied, Find log > Ignore > OK, then Options > Ignore - the list shows the path cut at a whole letter, nothing fails, OK and the program's exit keep the path whole (Options > Ignore after a restart shows it again, no "Error Loading Configuration").
+  - **The edit opens empty:** on that item a click on the selected row, the list header's Modify button and F2 each open the in-place edit empty; Enter or Esc keeps the item; typing a new path and Enter replaces it whole. The same in Find > Options > Manage for a saved search whose name is longer than 259 bytes (a long *Look in*).
 
 ## Log
 
@@ -313,4 +316,5 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-11 — feature 464: 1 check of the menus under the system-wide UTF-8 setting appended (real machine on / off / switched, menu paint, optional 932)
 - 2026-12-12 — feature 465: 1 check of long texts typed into dialogs under the system-wide UTF-8 setting appended (Master Password, info line, User Menu rename, FTP / ZIP / DBViewer fields, an old Master Password on a 932 system)
 - 2026-12-12 — feature 466: 1 check of the diff window at 150 % display scaling appended (stage one line, discard a hunk, two monitors; probe I2 row heights)
+- 2026-12-12 — added to Steps
 - 2026-12-12 — added to Steps

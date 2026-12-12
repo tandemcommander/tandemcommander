@@ -12,6 +12,9 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **A long folder path in Find's ignore list crashed the program or was lost at the next start** (feature 469).
+  - **Before:** choosing *Ignore* in the Find log for a deeply nested folder (or one with a long Asian name - more than 259 bytes) corrupted the program's memory when the ignore list was opened: an error box at the exit and a hang, and the folder was not saved. Such a path already in the settings caused "Error Loading Configuration" at the start, was replaced by an empty entry - which made every later search skip all subfolders - and was saved empty.
+  - **Now:** the list shows such a path shortened at a whole letter (display only), it is kept whole in the settings and used whole by the search. Editing it in place (F2, a typed letter, a click) opens an empty edit: Enter or Esc keep the path, a newly typed path replaces it. The same for saved searches in *Find > Options > Manage* with names longer than the list can show. Limits: a shortened row is not marked as shortened; the path cannot be changed partly in place.
 - **Long names typed into a list or a dialog field were stored shortened** (feature 468).
   - **Before:** a name renamed in place in a list (User Menu, Find options, file masks, ...) or typed into some dialog fields (the title bar prefix, the Command Shell program and arguments, a network user name or password, the Pack archive name, the Copy/Move name mask) was silently stored shorter when it held many Asian or other multi-byte letters - for example 100 Chinese letters as 86.
   - **Now:** such a text is refused with "The text is too long. Please shorten it." (or "The path specified is too long." for folders) and stays in the field or the edit to be shortened; nothing is stored cut. Cancel still closes the dialog without asking.

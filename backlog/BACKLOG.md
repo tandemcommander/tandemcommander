@@ -17,7 +17,6 @@ Last triaged: 2026-12-12
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [The Find ignore list copies a path longer than 259 bytes into a fixed buffer](items/the-find-ignore-list-copies-a-path-longer-than-259-bytes/desc.md) | bug | 7 | long-paths | 469 |
 
 ## Next
 
@@ -310,6 +309,7 @@ Last triaged: 2026-12-12
 | [Plug-ins draw their own code-page text with GDI A functions after the UTF-8 setting is switched](items/plug-ins-draw-their-own-code-page-text-with-gdi-a-functions/desc.md) | bug | 2 | other-plugins | measure:464 | 2026-12-11 |
 | [Under a code page that cannot write the UI language, LoadStr texts lose their letters](items/under-a-code-page-that-cannot-write-the-ui-language-loadstr/desc.md) | bug | 3 | encoding | measure:464 | 2026-12-11 |
 | [DBViewer CSV options: an Other separator refused after part of the settings was written](items/dbviewer-csv-options-an-other-separator-refused-after-part/desc.md) | bug | 3 | other-plugins | review:465 | 2026-12-12 |
+| [A Find ignore item becomes empty when its stored path cannot be read](items/find-ignore-item-becomes-empty-when-its-path-cannot-be-read/desc.md) | bug | 1 | long-paths | review:469 | 2026-12-12 |
 | [FTP parsing rules: the error is selected at a byte position, shifted by non-ASCII letters](items/ftp-parsing-rules-the-error-is-selected-at-a-byte-position/desc.md) | bug | 2 | ftp | review:465 | 2026-12-12 |
 | [Git Client probes: a failed registry restore goes unnoticed and leaks options into the real key](items/git-client-probes-a-failed-registry-restore-goes-unnoticed/desc.md) | tech-debt | 4 | tooling | review:466 | 2026-12-12 |
 | [Probe 457 signin.ps1 row Q5 fails since 461: the kept pull result locks the repository](items/probe-457-signin-ps1-row-q5-fails-since-461-the-kept-pull/desc.md) | tech-debt | 2 | tooling | leftover:461 | 2026-12-12 |

@@ -9,10 +9,13 @@
   larger than the item); an ellipsis mark (rejected in Clarifications: conservative).
 
 ## R2 The in-place edit of a long item
-- Decision: an edit handed back equal to the shown cut text keeps the stored path
-  (`SalElbEditKeepsStored`); another text that fits is stored as typed; a text that does not fit is
-  refused by the list since 468.
-- Rationale: the item's Expected ("refuses or keeps the whole path"); the 468 Find options rule.
+- Decision (final, review 2): the edit of an item shown cut opens empty (`EDTLB_DISPINFO::Cut`,
+  `CEditListBox::OnBeginEdit`); an empty edit is not saved, a typed text replaces the item whole; a
+  text that does not fit is refused by the list since 468.
+- Superseded: keeping the path for an edit handed back equal to the cut display
+  (`SalElbEditKeepsStored`, review 1 M1: a changed cut text was stored cut) and refusing the edit with
+  a message (review 2 S1: no rename of a long Find options name).
+- Rationale: the item's Expected ("refuses or keeps the whole path").
 
 ## R3 Loading a long stored path
 - Decision: `GetSize` (UTF-8 bytes incl. the terminator, `SalRegQueryValueExW8`) then a heap buffer of
