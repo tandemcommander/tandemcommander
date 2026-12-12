@@ -1,7 +1,7 @@
 ---
 title: Git Client probe 449 I2: staging one line and discarding hunk 2 in the diff window fail since 455/458 (probe or product?)
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: git-client
 source: measure:461
@@ -10,7 +10,7 @@ created: 2026-12-10
 updated: 2026-12-12
 verified: 2026-12-12 37a59df4
 effort: M
-feature: -
+feature: 466
 related: []
 depends-on: []
 reason: -
@@ -35,3 +35,4 @@ Decide by a person's click in the diff window (select 'line 40 changed', Stage L
 - 2026-12-10 — created (source measure:461)
 - 2026-12-12 — moved to Next position 3
 - 2026-12-12 — verified at 37a59df4: probe side at 37a59df4: I2 0 FAIL with default options; DiffContext=2 in the shared key reproduces LINE-PLUS/MINUS of 461 byte for byte; row map code unchanged since 449
+- 2026-12-12 — run started, feature 466
