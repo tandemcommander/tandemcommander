@@ -304,8 +304,8 @@ function Log-Row {
     }
     if ($script:RowDrove) {
         $paths = @(Ignore-Paths)
-        $want = $Denied + '\'
-        $hit = @($paths | Where-Object { $_ -ceq $want }).Count -eq 1
+        $want = $Denied   # the log names the folder without a trailing backslash; either form is whole
+        $hit = @($paths | Where-Object { $_ -ceq $want -or $_ -ceq ($want + '\') }).Count -eq 1
         Row 'log' 'SAVED' (V $hit) ("registry after the exit: {0} items; the denied folder's path ({1} bytes) stored whole: {2}; stored: {3}" -f $paths.Count, (U8 $want), $hit, ((@($paths | ForEach-Object { '' + (U8 $_) + ' bytes ' + (Tail $_ 12) })) -join ' | '))
     }
 }

@@ -11,7 +11,9 @@
 - `BOOL SalElbEditKeepsStored(const char* stored, const char* edited, int bufSize)`
   - TRUE only when `stored` does not fit `bufSize` (strlen >= bufSize) and `edited` equals its display
     copy byte for byte; the owner then keeps `stored` and ignores `edited`;
-  - FALSE for a `stored` that fits (the edit is stored as typed), any other `edited`, or NULL input.
+  - FALSE for a `stored` that fits (the edit is stored as typed), any other `edited`, or NULL input;
+  - out of memory for the comparison copy (only `bufSize` > 1024): TRUE - the whole text is kept
+    rather than a cut one stored.
 
 Owners: `CFindIgnoreDialog` and `CFindOptionsDialog` (`src/finddlg2.cpp`), `EDTLBN_GETDISPINFO`
 with `bufSize = MAX_PATH` (`CEditListBox::Buffer`).
