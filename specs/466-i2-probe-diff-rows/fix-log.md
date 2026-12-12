@@ -60,6 +60,80 @@ that repository's HEAD / index (2026-12-11), reflog (last entry 2026-12-11), sta
 work file newer than the runs; `git status` shows only an untracked file from 2026-02-20 -
 unchanged. Probe 451 writes its own fixture into OpenTabs before starting - safe, left as it is.
 
-## Implementation
+## Implementation (probes only; `git diff main -- src` empty)
 
-(see below)
+- `gc_probe_lib.ps1`: `Set-GcProbeEnv [-PinDiff]` - deletes `GITCLIENT` OpenTabs / OpenTabsActive
+  (throws when OpenTabs is still there); `-PinDiff` writes `GITCLIENT\Options` DiffContext 3,
+  DiffSideBySide 0, DiffIgnoreWhitespace 0, DiffShowWhitespace 0, DiffTabWidth 4 and deletes
+  `GITCLIENT\Window` DiffPlace; logs `Probe environment: ...`. Called after `Set-Config` (and the
+  theme value) in I1 (each theme pass), I2 (`-PinDiff`), I3, I4. `Restore-Reg` (delete the key,
+  import the backup, hash compare) brings the tester's values back.
+- `probe_i2.ps1`:
+  - `Measure-RowH` on every diff window `Open-Diff` opens: clicks y = 0..80 at x = 300; the first y
+    whose selection count differs from y = 0 is the row height (row 0 = hunk header, row 1 =
+    context in every fixture file at 3 context lines); `Click-Row` uses it; each row's facts say
+    `row height measured <m> / reported <TcGit.RowH>`; no measurement -> the seam (noted `none`).
+  - selection checks before any command: HUNK-<file> and UNSTAGE-HUNK need 2 selected lines;
+    LINE-PLUS / LINE-MINUS need 1 and the row map of crlf.txt {9:2, 10:0, 12:0, 13:1, 14:1, 15:0};
+    DISCARD-HUNK needs hunk 2's header at row 7, its selection 2 and the row map of nofinal.txt
+    {6:0, 7:2, 8:0, 10:0, 11:1, 12:1}. Otherwise the row fails `probe: ... - nothing posted` and
+    posts nothing; UNDO then fails `not run` instead of undoing an older operation.
+  - test parameters: `-PreSet ctx2|sbs|ws|place|tabs` (a tester's setting written before
+    `Set-GcProbeEnv`; `tabs` = a decoy repository `%TEMP%\tc449\decoy` with an unstaged change in
+    OpenTabs, checked by the new row DECOY: HEAD, index blob, status, file hash unchanged);
+    `-RowHSkew <px>` (added to the measured height - the negative control of the checks).
+- Diagnostic scripts of the measurement kept in `probe/` (`diag_rows466.ps1`, `diag_ctx466.ps1`,
+  they dot-source 449's `gc_probe_lib.ps1`).
+- Static check: PowerShell parser on the five changed scripts -> 0 errors each; all ASCII; I1 / I3 /
+  I4 / the library keep their encoding (no BOM) and CRLF.
+
+## analyze
+
+0 CRITICAL / 0 HIGH; three LOW accepted: a fresh key without Git Client options is covered by the
+whole-key restore; FR-006 (no product change) is checked by `git diff main -- src` (empty); the
+extra `-PreSet ws|place` go beyond the spec's examples (they test FR-001).
+
+## Waiting for the maintainer's program
+
+2026-12-12 12:15 the maintainer started the installed program (`C:\Program Files\Tandem
+Commander\tandemcommander.exe`); the probes refuse to run beside it (they share the product's
+registry key; 458). The run waited for it to close (a background check, at most 60 min; it was
+closed after 85 s), never closed it.
+
+## Measurements after (Debug x64, hidden desktop; every run: registry restored identical)
+
+| Run | Command (probe_i2.ps1 of the branch unless named) | Result |
+|---|---|---|
+| default | `result_i2_after.txt`, then `result_i2_final.txt` (after the DISCARD-RENAME fix) | 0 FAIL / 0 FAIL; every diff row `row height measured 22 / reported 22`; `Probe environment: saved tabs set aside; diff options DiffContext=3 ...; DiffPlace removed` |
+| `-PreSet ctx2` | `result_i2_ctx2.txt` | 0 FAIL (LINE-PLUS 120a4103b9, LINE-MINUS 70c79d287d, hunk 2 header row 7) - the setting that failed the old probe |
+| `-PreSet sbs` | `result_i2_sbs_run1.txt`, `result_i2_sbs.txt`, `result_i2_sbs_final.txt` | 2 FAIL (DISCARD-RENAME, DISCARD-BLOCKED - see *Findings fixed on the way*), then 0, then 0 after the fix |
+| `-PreSet ws` | `result_i2_ws.txt` | 0 FAIL (ignore-whitespace would refuse every line action) |
+| `-PreSet place` | `result_i2_place.txt` | 0 FAIL (a 500 x 350 placement would put the Stage Hunk button under x = 300) |
+| `-PreSet tabs` | `result_i2_tabs.txt` | 0 FAIL; DECOY PASS - the decoy repository in OpenTabs: HEAD, index blob, status `M keep.txt`, file hash unchanged |
+| `-RowHSkew 12` (negative control of the checks: clicks at 34 px rows, as in 461) | `result_i2_skew12.txt` | HUNK-* and UNSTAGE-HUNK PASS (row 0 still hit); LINE-PLUS / LINE-MINUS FAIL `probe: selection 1 (0), intended 1; row map row 9: 1 not 2, row 13: 0 not 1 - nothing posted`; DISCARD-HUNK FAIL `probe: hunk 2 header row -1 (intended 7) ... nothing posted`, nofinal.txt unchanged; UNDO FAIL `not run` - **the probe reports its own fault and touches nothing**, where the old probe staged `-line 50` and discarded `-n 12` |
+| old probe, DiffContext 2 (negative control of the pinning) | `diag_ctx466.ps1 -Ctx 2` = `measure_i2_ctx2.txt` | LINE-PLUS / LINE-MINUS FAIL with the 461 blobs |
+| I3 | `result_i3.txt` | 0 FAIL, `Probe environment: saved tabs set aside` |
+| I1 | `result_i1.txt` | 2 FAIL HISTORY-TIME-light / -dark (1.66 / 1.63 s against 1 s, Debug) |
+| I4 | `result_i4.txt` | 9 FAIL from CHERRY-PICK on ("Apply 1 commit to main?" answered, HEAD unchanged; the rest follow from the state) |
+| I1 / I4 of main, saved tabs removed by `control_old466.ps1` (whole key exported, restored, hash identical) | `result_i1_main.txt`, `result_i4_main.txt` | the same 2 / 9 FAIL rows - **not caused by 466**; both are rows of the existing Inbox item `git-client-gui-probes-of-449-451-and-452-fail-rows-on-the` (I1 HISTORY-TIME 1.6-1.9 s; I4 CHERRY-PICK .. CONTINUE, a second question the probe does not answer). 461's run had I4 0 FAIL; no new item (the existing one covers it) |
+
+Checks: `python tools/check_encoding.py --strict` -> TOTAL: 0 finding(s); `git diff main -- src`
+empty (no build input changed; `.\build.cmd` BUILD SUCCEEDED at the start); no saltests (no
+`src/common` change); PowerShell parser 0 errors on the changed scripts.
+
+## Findings fixed on the way (severity <= 5)
+
+1. Probes I1-I4 opened the tester's saved Git Client tabs (severity 5, data risk of test tooling):
+   `Set-GcProbeEnv` sets them aside; before: the measuring runs restored the maintainer's saved
+   repository next to the fixture (unchanged, checked); after: `Probe environment: saved tabs set
+   aside` in I1-I4, `-PreSet tabs` DECOY PASS.
+2. I2 DISCARD-RENAME raced SIGNOFF's commit (severity 3): 1 of 8 runs (`result_i2_sbs_run1.txt`)
+   the window still listed crlf.txt staged and Discard took it ("Discard the changes in 1 file?
+   crlf.txt"; a no-op on a committed file, in the fixture), DISCARD-BLOCKED followed. Now the row
+   refreshes until the window lists the rename staged and `ren-src.txt` unstaged (as SIGNOFF does
+   for its own refresh). After: `result_i2_final.txt`, `result_i2_sbs_final.txt` 0 FAIL.
+
+## Owed to a person
+
+One line of `manual-checks-owed-before-the-next-release`: the diff window at 150 % display
+scaling, one and two monitors (stage one line, discard a hunk; probe I2's row heights equal).

@@ -35,10 +35,10 @@
 
 ## Phase 6: Polish
 
-- [ ] T010 Run the probes on the hidden desktop (quickstart): I2 default, `-PreSet ctx2`, `sbs`, `ws`, `place`, `tabs`, `-RowHSkew 12`; I1, I3, I4; results in `specs/466-i2-probe-diff-rows/probe/result_*.txt`
-- [ ] T011 Negative control: `probe/diag_ctx466.ps1 -Ctx 2` (probe of `main`) -> LINE-PLUS / LINE-MINUS FAIL; recorded in fix-log
-- [ ] T012 Encoding guard `python tools/check_encoding.py --strict` -> TOTAL: 0; `.\build.cmd` -> BUILD SUCCEEDED (no source change)
-- [ ] T013 fix-log: before / after, commands, results; release-checklist line for the 150 % display check
+- [X] T010 Run the probes on the hidden desktop (quickstart): I2 default, `-PreSet ctx2`, `sbs`, `ws`, `place`, `tabs`, `-RowHSkew 12`; I1, I3, I4; results in `specs/466-i2-probe-diff-rows/probe/result_*.txt`
+- [X] T011 Negative control: `probe/diag_ctx466.ps1 -Ctx 2` (probe of `main`) -> LINE-PLUS / LINE-MINUS FAIL; recorded in fix-log
+- [X] T012 Encoding guard `python tools/check_encoding.py --strict` -> TOTAL: 0; `.\build.cmd` -> BUILD SUCCEEDED (no source change)
+- [X] T013 fix-log: before / after, commands, results; release-checklist line for the 150 % display check
 
 ## Dependencies
 
