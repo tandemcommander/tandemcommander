@@ -128,8 +128,9 @@ an unterminated format string can crash.
   missing MUST no longer leave the buffer unterminated.
 - **FR-009**: A probe with the UTF-8 manifest copy MUST type texts of 2-4-byte letters up to the
   limit of each reachable field it drives and show the stored value whole or refused.
-- **FR-010**: Plug-ins that are not built (`plugins.cfg` off) are out of scope; their sites are
-  listed in `fix-log.md` only.
+- **FR-010**: Code that is not built or shipped - plug-ins that are off in `plugins.cfg`, the ZIP
+  self-extractor stub `selfextr`, the translator tool `src/translator`, the installer sources
+  `src/setup` - is out of scope; its sites are listed in `fix-log.md` only.
 
 ### Key Entities
 
@@ -170,9 +171,10 @@ an unterminated format string can crash.
   "too long" text if it has one); otherwise one new string per module, translated by the run's
   `.slt` refresh (autonomous run: rule - CLAUDE.md "use free slots in an existing string bundle").
 - Q: Is the ZIP self-extractor stub (`selfextr`, a separate program built with the ZIP plug-in and
-  shipped inside every self-extracting archive) in scope? → A: yes - it is built and shipped; it runs
-  on the end user's code page, so its reads follow FR-001 / FR-004 (autonomous run: item - *Evidence*
-  names `zip ... selfextr/dialog.cpp`).
+  shipped inside every self-extracting archive) in scope? → A: no - its standalone `selfextr.vcxproj`
+  is not built by `build.cmd` (it does not build here, D8003) and no `.sfx` ships (feature 379); its
+  reads are listed in `fix-log.md` only. The ZIP plug-in's own dialogs that write the self-extractor
+  settings are in scope (autonomous run: rule - stop-rules rule 11, code not built or shipped).
 - Q: A Master Password with letters outside the code page (CJK typed under 1250 becomes `?`)? →
   A: unchanged here - it is not a window-text read defect; recorded as an Inbox finding if its
   severity is 6 or more (autonomous run: conservative, stop-rules rule 11).
