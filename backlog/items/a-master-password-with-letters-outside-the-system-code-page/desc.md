@@ -8,7 +8,7 @@ source: leftover:465
 who: agent
 created: 2026-12-12
 updated: 2026-12-12
-verified: -
+verified: 2026-12-12 5703dc8d
 effort: M
 feature: -
 related: []
@@ -43,3 +43,4 @@ Every letter of the Master Password counts: a new password is taken whole (for e
 - 2026-12-12 — created (source leftover:465)
 - 2026-12-12 — related item under-the-utf-8-code-page-a-window-text-reads-into-small done in feature 465
 - 2026-12-12 — moved to Next position 1
+- 2026-12-12 — verified at 5703dc8d: reproduced at 5703dc8d: wt_probe -Only limit-mp-cyr (ACP 1250) set Пароль1, removal with ??????1 accepted
