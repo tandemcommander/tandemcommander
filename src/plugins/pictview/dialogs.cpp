@@ -100,7 +100,7 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         TCHAR buff2[1000];
 
         SendDlgItemMessage(HWindow, IDC_ABOUT_ICON, STM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(DLLInstance, MAKEINTRESOURCE(IDI_WINDOW_ICON)));
-        GetDlgItemText(HWindow, IDC_ABOUT_TITLE, buff, 1000);
+        SalGetDlgItemTextCp(HWindow, IDC_ABOUT_TITLE, buff, 1000); // feature 465: terminated
         wsprintf(buff2, buff, VERSINFO_VERSION);
         SetDlgItemText(HWindow, IDC_ABOUT_TITLE, buff2);
         // feature 464: a wide literal - the narrow copyright sign is the build machine's code-page byte
@@ -123,7 +123,7 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SetWindowPos(hChild, NULL, 0, 0, r.right - r.left, r.bottom - r.top + 1, SWP_NOMOVE | SWP_NOZORDER);
         SetWindowPos(hChild, NULL, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER);
 
-        GetDlgItemText(HWindow, IDC_ABOUT_PVW32, buff, 1000);
+        SalGetDlgItemTextCp(HWindow, IDC_ABOUT_PVW32, buff, 1000); // feature 465: terminated
         wsprintf(buff2, buff, PVW32DLL.Version);
         SetDlgItemText(HWindow, IDC_ABOUT_PVW32, buff2);
         // PVW32 will be bold
@@ -772,8 +772,9 @@ void CZoomDialog::Transfer(CTransferInfo& ti)
         else
         {
             TCHAR buff[10];
-            GetWindowText(hWnd, buff, SizeOf(buff));
-            if (*buff)
+            BOOL whole; // feature 465: whole and terminated, else ignored like an empty input
+            SalGetWindowTextCp(hWnd, buff, SizeOf(buff), &whole);
+            if (*buff && whole)
             {
                 // ignore empty input
                 *Zoom = (int)(_tcstod(buff, NULL) * (ZOOM_SCALE_FACTOR / 100) /*100.0*/);
@@ -784,11 +785,15 @@ void CZoomDialog::Transfer(CTransferInfo& ti)
 
 void CleanNonNumericChars(HWND hWnd, BOOL bComboBox, BOOL bKeepSeparator, BOOL bAllowMinus)
 {
-    TCHAR buffer[16], *s = buffer;
+    // feature 465: the whole text in the heap (an A read into 16 bytes was left unterminated under
+    // the UTF-8 code page and the loop below ran past the buffer)
+    TCHAR* buffer = SalGetWindowTextCpAlloc(hWnd);
+    if (buffer == NULL)
+        return;
+    TCHAR* s = buffer;
     BOOL bChanged = FALSE;
     DWORD dwStart, dwEnd;
 
-    GetWindowText(hWnd, buffer, SizeOf(buffer));
     SendMessage(hWnd, bComboBox ? CB_GETEDITSEL : EM_GETSEL,
                 (WPARAM)&dwStart, (LPARAM)&dwEnd);
     if (dwStart >= dwEnd)
@@ -830,6 +835,7 @@ void CleanNonNumericChars(HWND hWnd, BOOL bComboBox, BOOL bKeepSeparator, BOOL b
             SendMessage(hWnd, bComboBox ? CB_SETEDITSEL : EM_SETSEL, 0, MAKELPARAM(dwStart, dwEnd));
         }
     }
+    free(buffer);
 }
 
 INT_PTR
@@ -889,7 +895,10 @@ void CPageDialog::Transfer(CTransferInfo& ti)
         else
         {
             TCHAR buff[10];
-            GetWindowText(hWnd, buff, SizeOf(buff));
+            BOOL whole; // feature 465: whole and terminated, else not a page number
+            SalGetWindowTextCp(hWnd, buff, SizeOf(buff), &whole);
+            if (!whole)
+                buff[0] = 0;
             int page = _ttoi(buff) - 1;
             if (page < 0)
                 page = 0;
@@ -1484,7 +1493,7 @@ void FillContextMenuFromButtons(CGUIMenuPopupAbstract* popup, HWND hWindow, int*
                 mii.State = 0;
                 mii.ID = *buttonsID;
                 HWND hButton = GetDlgItem(hWindow, *buttonsID);
-                GetWindowText(hButton, buff, SizeOf(buff));
+                SplGetWindowTextU8(hButton, buff, SizeOf(buff)); // feature 465: terminated; the menu is UTF-8
                 if (!IsWindowEnabled(hButton))
                     mii.State |= MENU_STATE_GRAYED;
             }

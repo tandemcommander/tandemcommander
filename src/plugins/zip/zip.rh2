@@ -235,6 +235,8 @@
 #define IDS_ERRZIP64  1200
 #define IDS_ONLYFULLVERSION 1201
 #define IDS_PLUGIN_DESCRIPTION 1202
+// feature 465: a typed text is longer than the plug-in can keep
+#define IDS_TEXTTOOLONG 1203
 #define IDS_ERRBZIP2 1208
 #define IDS_UNSUP_CD_ENCRYPTION 1209
 #define IDS_ERRADDFILE_TOOLONG 1177

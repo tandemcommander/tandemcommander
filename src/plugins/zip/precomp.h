@@ -23,6 +23,7 @@
 #include "spl_gui.h"
 #include "spl_menu.h"
 #include "dbg.h"
+#include "../../common/salwintext.h" // feature 465: window text read whole or terminated at a whole letter
 
 #include "array2.h"
 

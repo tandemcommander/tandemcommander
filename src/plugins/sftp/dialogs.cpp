@@ -33,7 +33,8 @@ void SetDlgItemTextU8(HWND hwnd, int id, const char* text)
 // without the terminator. feature 104: when the UTF-8 form does not fit
 // 'bufSize' it returns -1 and leaves 'buf' empty - the former A fallback
 // converted with best fit, so a key file path could name another existing
-// file ("voila" for "voil<U+00E0>"); the A call stays only for lack of memory.
+// file ("voila" for "voil<U+00E0>"). Feature 465: without memory for the wide copy it
+// returns -1 too (the A call it fell back to left 'buf' unterminated under the UTF-8 code page).
 int GetDlgItemTextU8(HWND hwnd, int id, char* buf, int bufSize)
 {
     if (buf == NULL || bufSize <= 0)
@@ -60,8 +61,7 @@ int GetDlgItemTextU8(HWND hwnd, int id, char* buf, int bufSize)
         }
         return len - 1; // exclude the terminator
     }
-    len = GetDlgItemTextA(hwnd, id, buf, bufSize); // no memory for the wide copy
-    return len;
+    return -1; // no memory for the wide copy: refused, 'buf' empty (feature 465)
 }
 
 // Adds a UTF-8 string to a list box via the W API; A fallback on invalid UTF-8.
@@ -524,7 +524,7 @@ static INT_PTR CALLBACK ChmodProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             if (HIWORD(wParam) == EN_CHANGE)
             {
                 char txt[16];
-                GetDlgItemTextA(hwnd, IDE_OCTAL, txt, sizeof(txt));
+                SalGetDlgItemTextCp(hwnd, IDE_OCTAL, txt, sizeof(txt)); // feature 465: terminated
                 unsigned long m;
                 if (ParseOctalMode(txt, &m))
                     ChmodModeToControls(hwnd, m);
@@ -536,9 +536,10 @@ static INT_PTR CALLBACK ChmodProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
         case IDOK:
         {
             char txt[16];
-            GetDlgItemTextA(hwnd, IDE_OCTAL, txt, sizeof(txt));
+            BOOL octalWhole; // feature 465: terminated; a text that does not fit is not a mode
+            SalGetDlgItemTextCp(hwnd, IDE_OCTAL, txt, sizeof(txt), &octalWhole);
             unsigned long m;
-            if (ParseOctalMode(txt, &m))
+            if (octalWhole && ParseOctalMode(txt, &m))
                 d->Mode = m;
             else
                 d->Mode = ChmodControlsToMode(hwnd);
@@ -547,7 +548,7 @@ static INT_PTR CALLBACK ChmodProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             if (d->SetTime)
             {
                 char mt[64];
-                GetDlgItemTextA(hwnd, IDE_MTIME, mt, sizeof(mt));
+                SalGetDlgItemTextCp(hwnd, IDE_MTIME, mt, sizeof(mt)); // feature 465: terminated
                 // accept a Unix epoch seconds value; empty -> now
                 if (mt[0] != 0)
                     d->Mtime = _atoi64(mt);

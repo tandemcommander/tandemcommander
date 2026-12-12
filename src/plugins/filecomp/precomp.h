@@ -37,6 +37,7 @@
 #include "spl_gui.h"
 
 #include "splunicode.h" // UTF-8 <-> UTF-16 helpers (plugin interface 104)
+#include "../../common/salwintext.h" // feature 465: window text read whole or terminated at a whole letter
 
 #include "versinfo.rh2"
 

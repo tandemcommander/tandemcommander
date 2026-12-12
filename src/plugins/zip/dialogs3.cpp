@@ -261,10 +261,10 @@ BOOL CCommentDialog::Save()
     CALL_STACK_MESSAGE1("CCommentDialog::Save()");
     if (PackObject->MultiVol)
         return FALSE;
-    if (GetDlgItemText(Dlg, IDC_COMMENT, PackObject->Comment, MAX_ZIPCOMMENT - 1) <= 0)
-    {
-        PackObject->Comment[0] = 0;
-    }
+    // feature 465: the whole comment (its buffer has MAX_ZIPCOMMENT bytes) or refused - the A read
+    // left it unterminated under the UTF-8 code page when the code-page form did not fit
+    if (!ZipGetDlgFieldCp(Dlg, IDC_COMMENT, PackObject->Comment, MAX_ZIPCOMMENT))
+        return FALSE;
     int ret = PackObject->SaveComment();
     if (ret)
     {
@@ -360,7 +360,8 @@ BOOL CWaitForDialog::OnInit(WPARAM wParam, LPARAM lParam)
 BOOL CWaitForDialog::OnOK()
 {
     CALL_STACK_MESSAGE1("CWaitForDialog::OnOK()");
-    GetDlgItemText(Dlg, IDC_FILENAME, WaitFor, MAX_PATH - 1);
+    if (!ZipGetDlgFieldCp(Dlg, IDC_FILENAME, WaitFor, MAX_PATH)) // feature 465: whole or refused
+        return TRUE;
     EndDialog(Dlg, IDOK);
     return TRUE;
 }

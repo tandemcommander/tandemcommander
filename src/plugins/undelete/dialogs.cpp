@@ -837,11 +837,9 @@ INT_PTR CRestoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // feature 134: the subject is UTF-8 as a whole now (it was a code-page word around a
         // UTF-8 name); the label's own text is read wide so that the sentence is UTF-8 too
         {
-            WCHAR text1W[200];
-            text1W[0] = 0;
-            GetDlgItemTextW(HWindow, IDC_LABEL_SOURCE, text1W, 200);
-            if (SplWToU8(text1W, text1, 200) <= 0)
-                GetDlgItemText(HWindow, IDC_LABEL_SOURCE, text1, 200);
+            // feature 465: terminated at a whole letter (the A fallback for a label whose UTF-8
+            // form did not fit left 'text1' unterminated under the UTF-8 code page)
+            SplGetWindowTextU8(GetDlgItem(HWindow, IDC_LABEL_SOURCE), text1, 200);
         }
         BOOL labelSet = FALSE;
         // if it is "file \"name.txt\"" or "directory \"name\"" we find the name and the remaining text
@@ -886,7 +884,7 @@ INT_PTR CRestoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             char title[100];
             char start[MAX_PATH];
             GetDlgItemTextU8(HWindow, IDC_EDIT_TARGET, start, MAX_PATH);
-            GetWindowText(HWindow, title, 100);
+            SplGetWindowTextU8(HWindow, title, 100); // feature 465: terminated; the picker takes UTF-8
             if (SplBrowseForFolderU8(HWindow, HWindow, title, String<char>::LoadStr(IDS_CHOOSETARGET),
                                      path, MAX_PATH, FALSE, start))
                 SetDlgItemTextU8(HWindow, IDC_EDIT_TARGET, path);

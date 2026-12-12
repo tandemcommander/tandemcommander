@@ -67,7 +67,7 @@ LRESULT CALLBACK LinkControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
         HFONT hOldFont = (HFONT)SelectObject(ps.hdc, hFont);
         SetTextColor(ps.hdc, c);
         int prevBkMode = SetBkMode(ps.hdc, TRANSPARENT);
-        int len = GetWindowText(hWnd, txt, MAX_PATH);
+        int len = SalGetWindowTextCp(hWnd, txt, MAX_PATH); // feature 465: the bytes written, terminated
         DrawText(ps.hdc, txt, len, &r, format);
         SetBkMode(ps.hdc, prevBkMode);
         SelectObject(ps.hdc, hOldFont);
@@ -82,9 +82,12 @@ LRESULT CALLBACK LinkControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
 
     case WM_LBUTTONDOWN:
     {
+        // feature 465: only a whole address is opened (a cut one would open another page)
         char link[MAX_PATH];
-        GetWindowText(hWnd, link, MAX_PATH);
-        ShellExecute(hWnd, "open", link, NULL, NULL, SW_SHOWNORMAL);
+        BOOL whole;
+        SalGetWindowTextCp(hWnd, link, MAX_PATH, &whole);
+        if (whole)
+            ShellExecute(hWnd, "open", link, NULL, NULL, SW_SHOWNORMAL);
         break;
     }
 

@@ -24,6 +24,10 @@
 // while the Dark theme is active.
 BOOL ZIPThemeDlgMsg(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam, INT_PTR* result);
 
+// feature 465: a dialog field read whole into 'buf' (code page); a text that does not fit is refused -
+// the message, the field focused and selected - and FALSE returned
+BOOL ZipGetDlgFieldCp(HWND dlg, int ctrlID, char* buf, int bufSize);
+
 class CDlgRoot
 {
 public:

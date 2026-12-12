@@ -523,7 +523,7 @@ CToolTipWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_CREATE:
     {
-        GetWindowText(HWindow, Text, 10);
+        SalGetWindowTextCp(HWindow, Text, _countof(Text)); // feature 465: terminated (measured below)
 
         // measure the string length
         HDC hdc = GetDC(NULL);

@@ -126,8 +126,17 @@ void CViewerWindow::SetupStatusBarItems()
 void SafeSetStatusBarText(HWND hStatusBar, int part, LPCTSTR text)
 {
     // if there is already text in the status bar, do not blink unnecessarily
+    // feature 465: SB_GETTEXT has no size - the text is measured first and read wide
     TCHAR buff[500];
-    LRESULT ret = SendMessage(hStatusBar, SB_GETTEXT, part & 0xff, (LPARAM)buff);
+    buff[0] = 0;
+    LRESULT ret = SendMessageW(hStatusBar, SB_GETTEXTLENGTHW, part & 0xff, 0);
+    if (LOWORD(ret) < 500)
+    {
+        WCHAR buffW[500];
+        buffW[0] = 0;
+        SendMessageW(hStatusBar, SB_GETTEXTW, part & 0xff, (LPARAM)buffW);
+        SalWToCpBuf(CP_ACP, buffW, -1, buff, 500, NULL);
+    }
     if (_tcscmp(buff, text) != NULL || HIWORD(ret) != (part & 0xffffff00))
     {
         lstrcpyn(buff, text, 500);
