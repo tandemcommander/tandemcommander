@@ -1411,6 +1411,9 @@ struct COpenViewerData
 // before input, so the Esc is still queued)
 #define WM_USER_TREE_DROPKEYS WM_APP + 428 // [0, 0]
 
+// feature 468: WM_APP + 429 is WM_USER_EDTLB_TOOLONG (edtlbwnd.h) - an edit list box's in-place edit
+// holds a text too long for its owner
+
 // states for Shift+F1 help mode
 #define HELP_INACTIVE 0 // not in Shift+F1 help mode (must be 0)
 #define HELP_ACTIVE 1   // in Shift+F1 help mode (non-zero)

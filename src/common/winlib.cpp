@@ -44,9 +44,11 @@ CWindowsManager WindowsManager;
 HINSTANCE HInstance = NULL;
 BOOL WinLibReleased = FALSE; // TRUE = uz se volalo ReleaseWinLib()
 
-TCHAR WinLibStrings[WLS_COUNT][101] = {
+// feature 468: 256 - a translated text in the UTF-8 code page takes more bytes than letters
+TCHAR WinLibStrings[WLS_COUNT][256] = {
     _T("Invalid number!"),
-    _T("Error")};
+    _T("Error"),
+    _T("The text is too long. Please shorten it.")};
 
 // see winlib.h: optional themed message-box hook (feature 049)
 int (*WinLibMessageBoxHook)(HWND hParent, LPCTSTR lpText, LPCTSTR lpCaption, UINT uType) = NULL;
@@ -60,10 +62,12 @@ static int WinLibShowMessageBox(HWND hParent, LPCTSTR lpText, LPCTSTR lpCaption,
 //
 // ****************************************************************************
 
-void SetWinLibStrings(const TCHAR* invalidNumber, const TCHAR* error)
+void SetWinLibStrings(const TCHAR* invalidNumber, const TCHAR* error, const TCHAR* textTooLong)
 {
-    lstrcpyn(WinLibStrings[WLS_INVALID_NUMBER], invalidNumber, 101);
-    lstrcpyn(WinLibStrings[WLS_ERROR], error, 101);
+    lstrcpyn(WinLibStrings[WLS_INVALID_NUMBER], invalidNumber, _countof(WinLibStrings[WLS_INVALID_NUMBER]));
+    lstrcpyn(WinLibStrings[WLS_ERROR], error, _countof(WinLibStrings[WLS_ERROR]));
+    if (textTooLong != NULL) // feature 468; NULL keeps the English default
+        lstrcpyn(WinLibStrings[WLS_TEXT_TOO_LONG], textTooLong, _countof(WinLibStrings[WLS_TEXT_TOO_LONG]));
 }
 
 BOOL InitializeWinLib()
@@ -1081,19 +1085,32 @@ void CTransferInfo::EditLine(int ctrlID, TCHAR* buffer, DWORD bufferSizeInChars,
         case ttDataFromWindow:
         {
 #if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
-            // read as wide and store UTF-8; feature 093 (contract D4): when the
-            // UTF-8 form does not fit the caller's buffer, it is cut at a whole
-            // character - the former code-page re-read handed code-page bytes
-            // (and '?') to a UTF-8 buffer. Feature 465: without memory for the wide
-            // copy the field is refused - the code-page read it fell back to left
-            // the buffer unterminated under the UTF-8 code page.
+            // read as wide and store UTF-8 (feature 093; the former code-page re-read handed
+            // code-page bytes and '?' to a UTF-8 buffer). Feature 468: a text whose UTF-8 form
+            // does not fit the caller's buffer is refused - a message, the field marked, the
+            // buffer left as it was; it used to be cut at a whole character (093 contract D4).
+            // Dialogs measure their fields in Validate first (DlgItemTextFitsU8): a refusal here,
+            // in Transfer, comes after earlier fields were written back. Feature 465: without
+            // memory for the wide copy the field is refused - the code-page read it fell back to
+            // left the buffer unterminated under the UTF-8 code page.
             int wchars = GetWindowTextLengthW(HWindow) + 1;
             WCHAR* w = (WCHAR*)malloc(wchars * sizeof(WCHAR));
             if (w != NULL)
             {
                 w[0] = 0;
                 GetWindowTextW(HWindow, w, wchars);
-                int res = SalWToU8Truncate(w, buffer, bufferSizeInChars);
+                if (!SalWTextFitsU8(w, bufferSizeInChars > INT_MAX ? INT_MAX : (int)bufferSizeInChars))
+                {
+                    free(w);
+                    if (IsGood())
+                    {
+                        WinLibShowMessageBox(HDialog, WinLibStrings[WLS_TEXT_TOO_LONG], WinLibStrings[WLS_ERROR],
+                                             MB_OK | MB_ICONEXCLAMATION);
+                        ErrorOn(ctrlID);
+                    }
+                    break;
+                }
+                int res = SalWToU8Truncate(w, buffer, bufferSizeInChars); // fits: the whole text
                 free(w);
                 if (res != 0)
                     break;

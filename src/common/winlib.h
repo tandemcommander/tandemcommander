@@ -10,13 +10,15 @@ enum CWLS
 {
     WLS_INVALID_NUMBER,
     WLS_ERROR,
+    WLS_TEXT_TOO_LONG, // feature 468: EditLine(char*) refuses a text that does not fit its buffer
 
     WLS_COUNT
 };
 
 // nastaveni vlastnich textu do WinLibu
-void SetWinLibStrings(const TCHAR* invalidNumber, // "neni cislo" (u transferbufferu cisel)
-                      const TCHAR* error);        // titulek "chyba" (u transferbufferu cisel)
+void SetWinLibStrings(const TCHAR* invalidNumber,        // "neni cislo" (u transferbufferu cisel)
+                      const TCHAR* error,                // titulek "chyba" (u transferbufferu cisel)
+                      const TCHAR* textTooLong = NULL); // feature 468: EditLine(char*) refusal; NULL = English
 
 // Optional hook: the host application may route WinLib's validation message
 // boxes through its own themed message box (feature 049). NULL (default) =
@@ -348,7 +350,8 @@ BOOL SalSetWindowTextU8(HWND hWnd, const char* u8Text);
 // compare with InternalGetWindowText. Plug-ins: SplSetWindowTitleW (splunicode.h).
 BOOL SalSetWindowTitleW(HWND hWnd, const WCHAR* text);
 // reads wide + converts; a text that does not fit is cut at a whole character
-// (093 contract D4 - check SalWindowTextFitsU8 first to refuse instead); always
+// (093 contract D4 - check SalWindowTextFitsU8 first to refuse instead, as
+// CTransferInfo::EditLine and the edit list box's in-place edit do since 468); always
 // terminated; without memory an empty text (feature 465: no code-page fallback);
 // returns text length in bytes
 int SalGetWindowTextU8(HWND hWnd, char* u8Buf, int u8BufSize);

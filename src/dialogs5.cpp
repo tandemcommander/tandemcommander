@@ -2854,6 +2854,9 @@ void CCfgPageMainWindow::Transfer(CTransferInfo& ti)
 
 void CCfgPageMainWindow::Validate(CTransferInfo& ti)
 {
+    // feature 468: Transfer stores the prefix whatever the check box - a prefix whose UTF-8 form
+    // does not fit the configuration is refused, never stored cut
+    DlgItemTextFitsU8(HWindow, IDC_TITLEBAR_PREFIX_TEXT, &ti, TITLE_PREFIX_MAX, IDS_TEXTTOOLONG);
 }
 
 INT_PTR

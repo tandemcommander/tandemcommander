@@ -1895,7 +1895,7 @@ CPackACDrives::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
-        EditLB = new CEditListBox(HWindow, IDC_ACDRVLIST);
+        EditLB = new CEditListBox(HWindow, IDC_ACDRVLIST, ELB_PATHITEMS); // feature 468: folders
         if (EditLB == NULL)
             TRACE_E(LOW_MEMORY);
         else

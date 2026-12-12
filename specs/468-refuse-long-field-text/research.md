@@ -32,7 +32,7 @@ Read in `Transfer` with no whole-text check (fixed here):
 | Command Shell page | program | `SAL_MAX_PATH_UTF8` | path |
 | | arguments | `SAL_SHELL_ARGS_MAX` | text |
 | Main Window page | title bar prefix | `TITLE_PREFIX_MAX` 100 | text |
-| Shell Extensions page (not in the Configuration at HEAD) | submenu name | `SEC_SUBMENUNAME_MAX` 100 | text |
+| Shell Extensions page | submenu name | `SEC_SUBMENUNAME_MAX` 100 | not changed: `src/dialogse.cpp` is one block comment - not built |
 
 Not changed: `src/translator`, `src/tserver` (built without `INSIDE_SALAMANDER`, the `#else` branch
 reads code-page text; not shipped), plug-ins (`winliblt`).

@@ -31,8 +31,9 @@ protected:
 // per unit) - a reading into the buffer would cut the text at a whole character: another path,
 // name or command. When it does not fit (or cannot be measured): "The path specified is too
 // long.", then ti->ErrorOn(ctrlID), or without 'ti' the focus on the control with its text
-// selected; returns FALSE. A missing control passes.
-BOOL DlgItemTextFitsU8(HWND dlg, int ctrlID, CTransferInfo* ti, int bufSize);
+// selected; returns FALSE. A missing control passes. Feature 468: 'msgID' is the message - the path
+// message by default, IDS_TEXTTOOLONG for a text that is not a path (a mask, a title, a password).
+BOOL DlgItemTextFitsU8(HWND dlg, int ctrlID, CTransferInfo* ti, int bufSize, int msgID = IDS_TOOLONGPATH);
 
 //
 // ****************************************************************************
@@ -761,6 +762,7 @@ public:
     CPackDialog(HWND parent, char* path, const char* pathAlt,
                 CTruncatedString* subject, CPackerConfig* config);
 
+    virtual void Validate(CTransferInfo& ti); // feature 468
     virtual void Transfer(CTransferInfo& ti);
 
     void SetSelectionEnd(int selectionEnd);

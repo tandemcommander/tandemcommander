@@ -432,7 +432,7 @@ void CCopyMoveDialog::SetSelectionEnd(int selectionEnd)
 }
 
 // features 214, 251: see dialogs.h
-BOOL DlgItemTextFitsU8(HWND dlg, int ctrlID, CTransferInfo* ti, int bufSize)
+BOOL DlgItemTextFitsU8(HWND dlg, int ctrlID, CTransferInfo* ti, int bufSize, int msgID)
 {
     HWND ctrl = GetDlgItem(dlg, ctrlID);
     if (ctrl == NULL)
@@ -441,7 +441,7 @@ BOOL DlgItemTextFitsU8(HWND dlg, int ctrlID, CTransferInfo* ti, int bufSize)
     // per unit): typed text could fit the control and not the buffer
     if (SalWindowTextFitsU8(ctrl, bufSize))
         return TRUE;
-    SalMessageBox(dlg, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(dlg, LoadStr(msgID), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     if (ti != NULL)
         ti->ErrorOn(ctrlID);
     else
@@ -835,6 +835,10 @@ void CCopyMoveMoreDialog::Validate(CTransferInfo& ti)
     CALL_STACK_MESSAGE1("CCopyMoveMoreDialog::Validate()");
 
     if (!DlgItemTextFitsU8(HWindow, IDE_PATH, &ti, PathBufSize)) // feature 214: never cut
+        return;
+    // feature 468: TransferCriteriaControls stores the mask whatever the check box - a mask whose
+    // UTF-8 form does not fit is refused, never stored cut
+    if (!DlgItemTextFitsU8(HWindow, IDC_CM_NAMED_MASK, &ti, MAX_PATH - 1, IDS_TEXTTOOLONG))
         return;
 
     BOOL useSpeedLimit;
@@ -1921,6 +1925,11 @@ CEnterPasswdDialog::CEnterPasswdDialog(HWND parent, const char* path, const char
 void CEnterPasswdDialog::Validate(CTransferInfo& ti)
 {
     CALL_STACK_MESSAGE1("CEnterPasswdDialog::Validate()");
+    // feature 468: Transfer reads both fields into fixed buffers - a user name or password whose
+    // UTF-8 form does not fit is refused, never used cut (another account, another password)
+    if (!DlgItemTextFitsU8(HWindow, IDE_NETUSER, &ti, USERNAME_MAXLEN, IDS_TEXTTOOLONG) ||
+        !DlgItemTextFitsU8(HWindow, IDE_NETPASSWD, &ti, PASSWORD_MAXLEN, IDS_TEXTTOOLONG))
+        return;
     /*  // empty user-name = default username
   HWND edit;
   if (ti.GetControl(edit, IDE_NETUSER) && ti.Type == ttDataFromWindow)
@@ -1995,6 +2004,14 @@ static int GetSelectedConfigIndex(HWND combo)
         return -1;
     LRESULT index = SendMessage(combo, CB_GETITEMDATA, pos, 0);
     return index == CB_ERR ? -1 : (int)index;
+}
+
+void CPackDialog::Validate(CTransferInfo& ti)
+{
+    CALL_STACK_MESSAGE1("CPackDialog::Validate()");
+    // feature 468: Transfer reads the archive name into the caller's MAX_PATH bytes - a name whose
+    // UTF-8 form does not fit is refused, never packed into a cut name (another file)
+    DlgItemTextFitsU8(HWindow, IDE_PATH, &ti, MAX_PATH);
 }
 
 void CPackDialog::Transfer(CTransferInfo& ti)
