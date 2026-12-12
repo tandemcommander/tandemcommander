@@ -8305,3 +8305,32 @@ a few early ones are out of sequence).
     UTF-8-manifest copy 657736 / 0 (d1350ae3 with the manifest: 5 failed); static audit and two refute-first
     reviews (round 1 MUST: the partial paint - shown older than 464; round 2 no MUST). From backlog item
     `polozky-v-kontextove-nabidce-jsou-orezane`.
+- 465-window-text-reads: **long texts in dialogs whole or refused under every code page** (backlog item from 464's analysis)
+  - under Windows' system-wide UTF-8 setting (ANSI code page 65001) an A window-text read (`GetWindowTextA`,
+  `GetDlgItemTextA`, `WM_GETTEXT`, list / status-bar text) into a buffer too small for the text's UTF-8 form fills
+  it to the last byte without a terminator and returns more than its size: a Master Password of 100 Czech letters
+  crashed the Configuration (access violation), a CJK one was cut to 42 letters, an in-place list rename starting
+  with a CJK letter or an emoji was dropped (`edtlbwnd.cpp` read 2 bytes), the window-text dump ran past its buffer.
+  Now the 116 inventoried sites in the core and the built plug-ins read through header-only rules (`salwintext.h`:
+  `SalGetWindowTextCp` / `SalGetDlgItemTextCp` / `SalGetWindowTextCpAlloc` / `SalWindowTextFitsCp`, plug-ins also
+  `SplGetWindowTextU8(Alloc)`): UTF-8 user text read wide and whole or refused, code-page text whole or refused
+  (`IDS_TEXTTOOLONG` in salamand / ftp / zip / dbviewer, `IDS_MASTERPASSWORD_TOOLONG`), numbers whole or
+  invalid, labels terminated at a whole letter, no A fallback without memory. The packer / unpacker / external
+  archiver pages read and wrote their UTF-8 settings as code page (a CJK program path stored as `????`) - now
+  UTF-8, and a value the loader's `MAX_PATH + 1` cannot hold is refused. On the way: OldOK read 100 bytes into 30,
+  the unpacker masks buffer, FTP `CheckboxEditLine` `strcpy`, the info line's error selection in units, the
+  Master Password confirmation compared with `stricmp`.
+  - **Traps:** the Master Password stays code-page bytes (at most 127) so existing verifiers match (`CompatA465`
+  covers 1250 and 65001; 932 cannot be imitated by a manifest - `activeCodePage` `ja-JP` changes `GetACP()` but
+  not the window-text conversion; a person check); a refusal in `Transfer` comes after earlier fields were
+  written back - refuse in `Validate` (FTP fixed; DBViewer CSV to the Inbox); `ES_PASSWORD` fields answer no
+  cross-process `WM_GETTEXT`; the registry is written at the exit, so a probe reads it after `End-Row`.
+  Limits (Inbox): the 093 D4 whole-letter cut of core `EditLine` / list edits stays (100 CJK letters -> 86); a
+  Master Password letter outside the code page is `?`; FTP parser error selection in bytes. `selfextr` and the
+  plug-ins that are off are listed, not changed. From backlog item
+  `under-the-utf-8-code-page-a-window-text-reads-into-small`.
+  - **Evidence:** probe `wt_probe.ps1` (plain + UTF-8 manifest copy): before mp rows 8/0 and 6/4 (two crashes),
+  HEAD0 field rows 10/4 and 11/3, unfixed `elb-*` UTF-8 6/2 -> after 34/0 and 36/0; saltests 657,762 -> 657,808 /
+  0 (UTF-8 copy 657,731 / 0), a mutation test of `wt465_tests.inc` failing 2-12 checks per defect; three
+  refute-first reviews (1: MUST `edtlbwnd.cpp` - fixed; 2: no MUST, FTP refusals moved to `Validate`, `stricmp`;
+  3: no MUST, two severity 2-3 findings to the Inbox); one person check in *Manual checks owed*.

@@ -17,7 +17,6 @@ Last triaged: 2026-12-12
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Under the UTF-8 code page, A window-text reads into small buffers are left unterminated](items/under-the-utf-8-code-page-a-window-text-reads-into-small/desc.md) | bug | 7 | long-paths | 465 |
 
 ## Next
 
@@ -313,6 +312,8 @@ Last triaged: 2026-12-12
 | [Under a code page that cannot write the UI language, LoadStr texts lose their letters](items/under-a-code-page-that-cannot-write-the-ui-language-loadstr/desc.md) | bug | 3 | encoding | measure:464 | 2026-12-11 |
 | [A Master Password with letters outside the system code page is stored as question marks](items/a-master-password-with-letters-outside-the-system-code-page/desc.md) | bug | 6 | privacy-security | leftover:465 | 2026-12-12 |
 | [Core dialog fields and list edits cut a long name at a whole letter instead of refusing it](items/core-dialog-fields-and-list-edits-cut-a-long-name-at-a-whole/desc.md) | bug | 6 | long-paths | leftover:465 | 2026-12-12 |
+| [DBViewer CSV options: an Other separator refused after part of the settings was written](items/dbviewer-csv-options-an-other-separator-refused-after-part/desc.md) | bug | 3 | other-plugins | review:465 | 2026-12-12 |
+| [FTP parsing rules: the error is selected at a byte position, shifted by non-ASCII letters](items/ftp-parsing-rules-the-error-is-selected-at-a-byte-position/desc.md) | bug | 2 | ftp | review:465 | 2026-12-12 |
 
 ## Parked
 
