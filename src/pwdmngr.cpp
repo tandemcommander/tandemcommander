@@ -360,7 +360,9 @@ void CChangeMasterPassword::EnableControls()
     char retypedPwd[SAL_AES_MAX_PWD_LENGTH + 1];
     ReadMasterPasswordField(HWindow, IDC_CHMP_NEWPWD, newPwd);
     ReadMasterPasswordField(HWindow, IDC_CHMP_RETYPEPWD, retypedPwd);
-    BOOL enableOK = (stricmp(newPwd, retypedPwd) == 0);
+    // feature 465 (review 2): the confirmation must match exactly - a case-insensitive compare let
+    // "Secret" / "secret" through and stored the first one, which the user may not have meant
+    BOOL enableOK = (strcmp(newPwd, retypedPwd) == 0);
     if (enableOK && !PwdManager->IsUsingMasterPassword() && newPwd[0] == 0) // block OK when master password usage is disabled and both password fields are empty
         enableOK = FALSE;
     SecureZeroMemory(newPwd, sizeof(newPwd));

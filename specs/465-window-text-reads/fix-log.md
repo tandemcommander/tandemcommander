@@ -101,8 +101,8 @@ build copied beside it) - `result_fields_before_*.txt`; after: the rows in `resu
 | arch-cjk80 | `C:\` + 80 CJK + `.exe` (247 B) | **stored as `C:\????...????.exe`** (code-page read of a UTF-8 setting) | kept | kept |
 | arch-cjk90 | `C:\` + 90 CJK + `.exe` (277 B) | **stored as `?`s** | **accepted, cut to 261 bytes - `.exe` lost** | refused "The path specified is too long.", field as typed |
 
-Totals of the whole probe after (with the rows `elb-*` and `info-sel` of review 1): plain 32 PASS /
-0 FAIL, UTF-8 copy 34 / 0 (registry restored and identical each time). HEAD0 field rows: plain 10 /
+Totals of the whole probe after (with the rows `elb-*`, `info-sel` of review 1 and `mp-case` of review 2): plain 34 PASS /
+0 FAIL, UTF-8 copy 36 / 0 (registry restored and identical each time). HEAD0 field rows: plain 10 /
 4, UTF-8 copy 11 / 3.
 
 Known limits, measured for Inbox items (`-Only limit`, INFO rows, `result_limits_plain.txt`, ACP
@@ -112,7 +112,8 @@ Known limits, measured for Inbox items (`-Only limit`, INFO rows, `result_limits
 Open Salamander, kept for compatibility; Inbox
 `a-master-password-with-letters-outside-the-system-code-page`).
 
-Not driven by the probe (T016): the numeric fields and the FTP / ZIP / DBViewer fields. They go
+Not driven by the probe (T016) - FR-009 / *Expected* "a probe types up to each field's limit" is met
+only in part: the numeric fields and the FTP / ZIP / DBViewer fields are not typed by the probe. They go
 through the same readers, whose saltests checks use a real EDIT window (`wt465_tests.inc`); typing
 into them under the system-wide UTF-8 setting is a line of the release checklist (person check).
 
@@ -158,7 +159,7 @@ limit in bytes, or dead code).
 | zip `prevsfx` preview link | 2 | L | length from the Cp reader; the link opened only when whole |
 | pictview about labels, zoom, numeric filter, page, menu button, print number / scale, status bar | 9 | L, N | Cp / whole or ignored / heap / U8 / `SB_GETTEXTW` + `SalWToCpBuf` |
 | dbviewer history combo, record number, CSV separator, clear history | 4 | C, N | whole or refused (`IDS_TEXTTOOLONG` 11524, new) / invalid / wide text kept |
-| sftp `GetDlgItemTextU8` fallback, octal mode, mtime | 4 | F, N | -1 without memory; Cp, whole required at OK |
+| sftp `GetDlgItemTextU8` fallback, octal mode, mtime | 4 | F, N | -1 without memory; octal: Cp, whole required at OK; mtime: Cp, terminated (`_atoi64` stops at the first non-digit, so a cut text cannot change the number) |
 | regedt number fields (`RegEdtReadNumberText`) | 3 | N | "" when not whole (rejected by the parsers) |
 | undelete label, title | 2 | L | `SplGetWindowTextU8` |
 | codeview `GetDlgInt` | 1 | N | whole, else the default |
@@ -203,6 +204,15 @@ All severity 5 or less (stop-rules rule 11), fixed with the feature:
    `$(NoSuchVariable465)`, as HEAD0 under ACP 1250.
 10. **ZIP comment after a refusal** (review 1, N3): the refused comment's cut prefix was left in the
     archive object's buffer; now read into a copy and copied only when whole.
+11. **Master Password confirmation compared without case** (review 2, older code, severity 4):
+    `CChangeMasterPassword::EnableControls` used `stricmp`, so `Secret` / `secret` enabled OK and the
+    first was stored. Now `strcmp`; row `mp-case`: before OK enabled (`result_case_before_plain.txt`),
+    after disabled.
+12. **FTP refusals moved to `Validate`** (review 2): the too-long LIST command (Connect > Advanced)
+    was refused in `Transfer`, after the proxy list, target path, server type and transfer mode had
+    already been written back to the bookmark; the custom column name / description likewise (nothing
+    stored before it there). Both are now refused in `Validate` (`SalWindowTextFitsCp`); the
+    `Transfer` checks stay as guards.
 
 ## Translations
 
@@ -237,3 +247,22 @@ U8, no other A read in built code.
 | N4 `selfextr` sites not listed one by one | note | listed in *Sites* |
 | N5 closing steps open | note | step 8 of the run |
 | N6 `SalWindowTextWAlloc465` / `SalWindowTextWFree465`: the feature number in a shared API name | note | renamed `SalWindowTextWAlloc` / `SalWindowTextWFree` |
+
+### Review 2 (independent agent, refute-first, 2026-12-12)
+
+No MUST. Re-ran saltests (657,808 / 0), the encoding guard (0) and the probe on the UTF-8 copy (34 /
+0, registry identical); grepped every remaining A read in built code (all as *Sites* says); checked
+the callers of the ZIP `GetSettings`, `CCommentDialog::Save`, the packers' `SetPacker` heap copies,
+the info line's 200 bytes, the `CSfxSettings` copies. A test with `activeCodePage` `ja-JP` changes
+`GetACP()` to 932 but window-text A reads still convert with the system code page 1250 - the
+manifest cannot imitate a 932 system (review 1's N1 stays a person check).
+
+| Finding | Severity | Done |
+|---|---|---|
+| S1 FTP LIST command refused in `Transfer` after other fields were written back to the bookmark (`dialogs8.cpp`); the column name / description the same way (`dialogs4.cpp`, cosmetic) | 2-3 | fixed, finding 12 |
+| S2 *Expected* / FR-009: the probe does not drive the plug-in fields (FTP, ZIP, DBViewer) or the number fields | - | stated as partial: those fields go through the readers the saltests check with a real EDIT window; typing into them is a line of the release checklist |
+| N `pwdmngr.cpp` the new / retyped Master Password compared with `stricmp` (older code) | 4 | fixed, finding 11, row `mp-case` |
+| N `ftputils.h`: `FTPGetNumAttrText` placed between `FTPTextToU8`'s comment and its definition | 0 | moved below it |
+| N sftp mtime read without the whole check while *Sites* said "whole required" | 0 | *Sites* corrected (harmless: `_atoi64`) |
+| N winliblt `EditLine(char*)` with `bufferSize == 0` now marks the field an error | 0 | no caller passes 0 (grep of the tree) |
+| N pack dialog: a typed path is put back when the extension cannot be changed | - | intended (*Sites*) |
