@@ -1,0 +1,38 @@
+# Tasks: Long paths in Find's ignore list (469)
+
+**Input**: `specs/469-find-ignore-long-path/` (spec.md, plan.md, research.md, contracts/elb-long-text.md)
+**Tests**: saltests for the header rule; GUI probe `probe/find469_probe.ps1` (hidden desktop).
+
+## Phase 1: Setup
+
+- [ ] T001 Start `specs/469-find-ignore-long-path/fix-log.md` with the measurement before (probe 5/9, rows and causes)
+
+## Phase 2: Foundational (the shared rule)
+
+- [ ] T002 Create `src/common/salelbtext.h` (`SalElbDisplayCopyU8`, `SalElbEditKeepsStored`) per contracts/elb-long-text.md
+- [ ] T003 Add `src/saltests/elb469_tests.inc` (whole copy, 2/3/4-byte letter cuts, exact-fit boundary, NULL / zero sizes, no write past bufSize, keep-whole true / false cases) and include + call it from `src/saltests/saltests.cpp`
+
+## Phase 3: User Story 1 - Ignore a deep folder from the Find log (P1)
+
+- [ ] T004 [US1] `src/finddlg2.cpp` `CFindIgnoreDialog` EDTLBN_GETDISPINFO `edtlbGetData`: `SalElbDisplayCopyU8(dispInfo->Buffer, MAX_PATH, item->Path)` instead of `strcpy`
+
+## Phase 4: User Story 2 - A long path survives a restart (P1)
+
+- [ ] T005 [US2] `src/find.cpp` `CFindIgnore::Load`: read `Path` at its own size (`GetSize` + heap buffer), no MAX_PATH buffer
+- [ ] T006 [US2] `src/find.cpp` `CFindIgnore::Prepare`: heap buffer of the path's length, no 2*MAX_PATH refusal
+
+## Phase 5: User Story 3 - In-place edit of a long item (P2)
+
+- [ ] T007 [US3] `src/finddlg2.cpp` `CFindIgnoreDialog` edtlbSetData for an existing item: keep the path when `SalElbEditKeepsStored(item->Path, dispInfo->Buffer, MAX_PATH)`
+- [ ] T008 [US3] `src/finddlg2.cpp` `CFindOptionsDialog`: replace the inline 468 display / keep-whole code with the helper (same behaviour)
+
+## Phase 6: Polish and checks
+
+- [ ] T009 Build (`.\build.cmd`), saltests, encoding guard `--strict`
+- [ ] T010 Probe after: `find469_probe.ps1` all rows PASS; record in fix-log; negative control = the before run on dfb64651
+- [ ] T011 Re-run the 468 probe rows that touch Find options if any; else record why not (ft468 has no Find options row - by reading)
+- [ ] T012 fix-log: other edit-list owners enumerated (research R5), findings on the way
+
+## Dependencies
+
+T002 -> T003, T004, T007, T008; T004-T008 -> T009 -> T010.
