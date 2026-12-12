@@ -409,10 +409,25 @@ BOOL CFindIgnore::Load(HKEY hKey, DWORD cfgVersion)
             TRACE_E(LOW_MEMORY);
             break;
         }
-        char path[MAX_PATH];
-        if (!GetValue(subKey, FINDIGNOREITEM_PATH_REG, REG_SZ, path, MAX_PATH))
-            path[0] = 0;
-        item->Path = DupStr(path);
+        // feature 469: the path is read at its own size - a MAX_PATH buffer failed for a longer one
+        // ("Error Loading Configuration", ERROR_MORE_DATA), the item became an empty path (which
+        // ignores every subfolder) and was saved empty
+        DWORD size = 0;
+        char* path = NULL;
+        if (GetSize(subKey, FINDIGNOREITEM_PATH_REG, REG_SZ, size) && size > 0)
+        {
+            path = (char*)malloc((size_t)size + 1);
+            if (path != NULL && !GetValue(subKey, FINDIGNOREITEM_PATH_REG, REG_SZ, path, size + 1))
+                path[0] = 0;
+        }
+        item->Path = path != NULL ? path : DupStr("");
+        if (item->Path == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            delete item;
+            CloseKey(subKey);
+            break;
+        }
         if (!GetValue(subKey, FINDIGNOREITEM_ENABLED_REG, REG_DWORD, &item->Enabled, sizeof(DWORD)))
             item->Enabled = TRUE; // saved only if it is FALSE
         if (Configuration.ConfigVersion < 32)
@@ -469,10 +484,13 @@ BOOL CFindIgnore::Prepare(CFindIgnore* source)
                      LowerCase[path[0]] >= 'a' && LowerCase[path[0]] <= 'z' && path[1] == ':')
                 type = fiitFull;
 
-            char buff[3 * MAX_PATH];
-            if (strlen(path) >= 2 * MAX_PATH)
+            // feature 469: a buffer of the path's own length (+ a leading and a trailing backslash) - a
+            // path of 2 * MAX_PATH bytes or more switched the whole ignore list off for the search
+            size_t pathLen = strlen(path);
+            char* buff = (char*)malloc(pathLen + 3);
+            if (buff == NULL)
             {
-                TRACE_E("CFindIgnore::Prepare() Path too long!");
+                TRACE_E(LOW_MEMORY);
                 return FALSE;
             }
             if (type == fiitFull)
@@ -489,13 +507,17 @@ BOOL CFindIgnore::Prepare(CFindIgnore* source)
                     strcpy(buff + 1, path);
                 }
             }
-            if (buff[strlen(buff) - 1] != '\\')
+            size_t buffLen = strlen(buff);
+            if (buffLen == 0 || buff[buffLen - 1] != '\\')
                 strcat(buff, "\\");
-            if (!Add(TRUE, buff))
+            BOOL added = Add(TRUE, buff);
+            int len = (int)strlen(buff);
+            free(buff);
+            if (!added)
                 return FALSE;
             item = Items[Items.Count - 1];
             item->Type = type;
-            item->Len = (int)strlen(buff);
+            item->Len = len;
         }
     }
     return TRUE;

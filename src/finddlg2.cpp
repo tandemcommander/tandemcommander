@@ -16,6 +16,7 @@
 #include "fileswnd.h"
 #include "dialogs.h"
 #include "salwintext.h"
+#include "salelbtext.h" // feature 469
 
 //****************************************************************************
 //
@@ -850,8 +851,9 @@ CFindManageDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 EDTLB_DISPINFO* dispInfo = (EDTLB_DISPINFO*)lParam;
                 if (dispInfo->ToDo == edtlbGetData)
                 {
-                    lstrcpyn(dispInfo->Buffer, ((CFindOptionsItem*)dispInfo->ItemID)->ItemName, MAX_PATH); // ItemName can exceed MAX_PATH; EDTLB_DISPINFO::Buffer is a fixed edit-list-box ABI (feature 027)
-                    SalU8TrimIncompleteTail(dispInfo->Buffer); // feature 121 (review NIT 2): a cut name stays UTF-8 (the Look in part is longer now)
+                    // ItemName can exceed MAX_PATH; EDTLB_DISPINFO::Buffer is a fixed edit-list-box ABI (feature 027):
+                    // a longer name is shown cut at a whole letter (121, review NIT 2; salelbtext.h, 469)
+                    SalElbDisplayCopyU8(dispInfo->Buffer, MAX_PATH, ((CFindOptionsItem*)dispInfo->ItemID)->ItemName);
                     dispInfo->Bold = ((CFindOptionsItem*)dispInfo->ItemID)->AutoLoad;
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
                     return TRUE;
@@ -879,11 +881,8 @@ CFindManageDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         item = (CFindOptionsItem*)dispInfo->ItemID;
                         // feature 468 (review 1): a name longer than the edit's buffer was shown cut at a
                         // whole letter (edtlbGetData above) - the edit handed back unchanged keeps the
-                        // whole name, never stores the cut one
-                        char shown[MAX_PATH];
-                        lstrcpyn(shown, item->ItemName, MAX_PATH);
-                        SalU8TrimIncompleteTail(shown);
-                        if (strlen(item->ItemName) > MAX_PATH - 1 && strcmp(shown, dispInfo->Buffer) == 0)
+                        // whole name, never stores the cut one (the rule shared with the ignore list, 469)
+                        if (SalElbEditKeepsStored(item->ItemName, dispInfo->Buffer, MAX_PATH))
                         {
                             SetWindowLongPtr(HWindow, DWLP_MSGRESULT, TRUE); // as a save
                             return TRUE;
@@ -1147,7 +1146,10 @@ CFindIgnoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (dispInfo->ToDo == edtlbGetData)
                 {
                     CFindIgnoreItem* item = IgnoreList->At((int)dispInfo->ItemID);
-                    strcpy(dispInfo->Buffer, item->Path);
+                    // feature 469: a path may be longer than the list's MAX_PATH buffer (the Find log's
+                    // Ignore of a deep folder, the configuration) - strcpy overwrote the list box; a
+                    // longer path is shown cut at a whole letter, for display only
+                    SalElbDisplayCopyU8(dispInfo->Buffer, MAX_PATH, item->Path);
                     dispInfo->HIcon = item->Enabled ? HChecked : HUnchecked;
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
                     return TRUE;
@@ -1168,7 +1170,10 @@ CFindIgnoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         int index = (int)dispInfo->ItemID;
                         CFindIgnoreItem* item = IgnoreList->At(index);
-                        IgnoreList->Set(index, item->Enabled, dispInfo->Buffer);
+                        // feature 469: the cut display of a long path handed back unchanged keeps the
+                        // whole path - the edit never stores the cut one
+                        if (!SalElbEditKeepsStored(item->Path, dispInfo->Buffer, MAX_PATH))
+                            IgnoreList->Set(index, item->Enabled, dispInfo->Buffer);
                     }
 
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, TRUE);
