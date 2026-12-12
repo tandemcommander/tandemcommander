@@ -1,6 +1,6 @@
-ft468_probe (too long texts refused) after-review1
+ft468_probe (too long texts refused) after-review2
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-12 16:37; registry key existed True; probe ACP 1250
+Date    : 2026-12-12 17:03; registry key existed True; probe ACP 1250
 
 elb-cjk100-enter RUN    PASS        typed 100 units / 300 bytes, enter; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True, holds the typed text True
 elb-cjk100-enter END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
@@ -34,12 +34,17 @@ prefix-cjk33 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray
 wrong-direct REFUSED PASS        asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True
 wrong-direct KEY    PASS        Down to the list box: selection 0 (0 = unchanged); edit still open True
 wrong-direct END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-wrong-direct SAVED  PASS        item 1 'renamed468', item 2 'second468' (PASS = 'renamed468' / 'second468')
+wrong-direct SAVED  PASS        item 1 'renamed468', item 2 'second468', item 3 '' (PASS = 'renamed468' / 'second468' / none)
 wrong-pageswitch REFUSED PASS        asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True
 wrong-pageswitch BACK   INFO        another page and back; asked: nothing / nothing; edit open True
 wrong-pageswitch KEY    PASS        Down to the list box: selection 0 (0 = unchanged); edit still open True
 wrong-pageswitch END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-wrong-pageswitch SAVED  PASS        item 1 'renamed468', item 2 'second468' (PASS = 'renamed468' / 'second468')
+wrong-pageswitch SAVED  PASS        item 1 'renamed468', item 2 'second468', item 3 '' (PASS = 'renamed468' / 'second468' / none)
+wrong-submenu REFUSED PASS        asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True
+wrong-submenu SUBMENU INFO        Submenu clicked; asked: [#32770 'Error'] The text is too long. Please shorten it. |; edit open True; rows in the list 4
+wrong-submenu KEY    PASS        Down to the list box: selection 0 (0 = unchanged); edit still open True
+wrong-submenu END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+wrong-submenu SAVED  PASS        item 1 'renamed468', item 2 '(Submenu End)', item 3 'second468' (PASS = 'renamed468' / the closing item / 'second468')
 cmd-args-cjk11000 RUN    PASS        typed 11000 units / 33000 bytes (field was 0 units); stayed True; asked: [#32770 'Error'] The text is too long. Please shorten it. |; (refused) the field: 11000 units / 33000 bytes, same as typed: True
 cmd-args-cjk11000 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 cmd-args-cjk10000 RUN    PASS        typed 10000 units / 30000 bytes (field was 0 units); stayed False; asked: nothing; (accepted) reopened: 10000 units / 30000 bytes, same as typed: True, tail '...\u7509\u750A\u750B\u750C\u750D\u750E\u750F\u7510'
@@ -48,4 +53,4 @@ cmd-prog-cjk33000 RUN    PASS        typed 33007 units / 99007 bytes (field was 
 cmd-prog-cjk33000 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 Registry: restored; identical=True; SHA-256 before D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902 / after D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902
 
-Rows: PASS 43, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 47, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

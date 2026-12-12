@@ -169,6 +169,9 @@ public:
     // open without a message (asked again when the user leaves the edit next time)
     BOOL OnSaveEdit(BOOL focusChange = FALSE, HWND focusTo = NULL);
     void OnEditTooLong(); // WM_USER_EDTLB_TOOLONG
+    // feature 468 (review 2): called by AddItem / InsertItem / SetItemData / DeleteItem / DeleteAllItems
+    // before the list changes - keeps EditIndex on the edit's item or gives the edit up
+    void OnItemsChanging(int index, int delta);
 
     // draws the button after the edit line
     void PaintButton();

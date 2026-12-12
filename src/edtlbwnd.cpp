@@ -164,8 +164,31 @@ CEditListBox::~CEditListBox()
         HANDLES(DeleteObject(HBoldFont));
 }
 
+// feature 468 (review 2): the owner changes the list at 'index' while an in-place edit may be open -
+// 'delta' 1 = an item inserted there, -1 = the item there deleted, 0 = the empty "new" row at 'index'
+// turned into an item. A refused edit stays open across the owner's commands (Reset, Add, the Submenu
+// check box, a dialog closed by its X), so its item can move or vanish: outside the edit's own save an
+// edit whose item moves or changes is given up (nothing stored); inside the save (the owner adds the
+// saved item) EditIndex follows the item. A change after the edit's item moves nothing.
+void CEditListBox::OnItemsChanging(int index, int delta)
+{
+    if (EditLine == NULL || EditIndex < 0 || index > EditIndex)
+        return;
+    if (!SaveDisabled) // SaveDisabled is TRUE only inside OnSaveEdit while an edit is open
+    {
+        OnEndEdit();
+        EditIndex = -1;
+        return;
+    }
+    if (delta < 0 && index == EditIndex)
+        EditIndex = -1;
+    else
+        EditIndex += delta;
+}
+
 int CEditListBox::AddItem(INT_PTR itemID)
 {
+    OnItemsChanging(ItemsCount, 1); // feature 468 (review 2)
     // If you create the list box with an owner-drawn style but without the
     // LBS_HASSTRINGS style, the value of the lpsz parameter is stored as item
     // data instead of the string it would otherwise point to. You can send the
@@ -192,6 +215,7 @@ int CEditListBox::InsertItem(INT_PTR itemID, int index)
         TRACE_E("CEditListBox::InsertItem is not ready for ELB_ITEMINDEXES Flag");
         return LB_ERR;
     }
+    OnItemsChanging(index < 0 ? ItemsCount + 1 : index, 1); // feature 468 (review 2); -1 = after the empty row
     LRESULT res = SendMessage(HWindow, LB_INSERTSTRING, index, 1); // 1 is a dummy value, we are working around a WinXP bug
     if (res != LB_ERR)
     {
@@ -203,6 +227,7 @@ int CEditListBox::InsertItem(INT_PTR itemID, int index)
 
 BOOL CEditListBox::SetItemData(INT_PTR itemID)
 {
+    OnItemsChanging(ItemsCount, 0); // feature 468 (review 2): the empty row becomes the item
     int index = (int)SendMessage(HWindow, LB_ADDSTRING, 0, -1);
     if (Flags & ELB_ITEMINDEXES)
         itemID = ItemsCount;
@@ -213,6 +238,7 @@ BOOL CEditListBox::SetItemData(INT_PTR itemID)
 
 BOOL CEditListBox::DeleteItem(int index)
 {
+    OnItemsChanging(index, -1); // feature 468 (review 2)
     LRESULT ret = SendMessage(HWindow, LB_DELETESTRING, index, 0);
     if (ret != LB_ERR)
     {
@@ -233,6 +259,8 @@ BOOL CEditListBox::DeleteItem(int index)
 
 void CEditListBox::DeleteAllItems()
 {
+    OnItemsChanging(0, -1); // feature 468 (review 2): every item goes
+    EditIndex = -1;
     SendMessage(HWindow, LB_RESETCONTENT, 0, 0);
     int ret = (int)SendMessage(HWindow, LB_ADDSTRING, 0, -1);
     ItemsCount = 0;

@@ -300,7 +300,10 @@ function Seed-Two {
     Reg-Set 'User Menu\2' 'Open Shell Window' 0 DWord
     Reg-Set 'User Menu\2' 'Type' 0 DWord
 }
-function Wrong-Row([string]$Case, [switch]$PageSwitch) {
+# -Submenu (review 2): after the refusal the page's Submenu check box is clicked - the owner inserts the
+# submenu's closing item after the edited one while the refused edit is open; the edit stays on item 1
+# and the text is saved there (item 2 = the closing item, item 3 = 'second468')
+function Wrong-Row([string]$Case, [switch]$PageSwitch, [switch]$Submenu) {
     if (-not (Want $Case)) { return }
     $script:ElbDrove = $false
     Run-Row $Case {
@@ -334,6 +337,16 @@ function Wrong-Row([string]$Case, [switch]$PageSwitch) {
             $r2 = Serve-Keep $id @($cfg) 10
             Row $Case 'BACK' 'INFO' ("another page and back; asked: {0} / {1}; edit open {2}" -f (Shown $r1), (Shown $r2), [bool](Elb-Edit $cfg $lb))
         }
+        if ($Submenu) {
+            $chk = Find-Any $cfg 366 'Button'
+            if (-not $chk) { throw 'the Submenu check box (366) not found' }
+            [void][Drv098f]::Send($chk, 0x00F5, 0, 0, 5000)   # BM_CLICK
+            Start-Sleep -Milliseconds 600
+            $r1 = Serve-Keep $id @($cfg) 10
+            $cnt = [IntPtr]::Zero
+            [void][Drv098f]::SendMessageTimeoutW($lb, 0x018B, [IntPtr]::Zero, [IntPtr]::Zero, 0, 5000, [ref]$cnt)  # LB_GETCOUNT
+            Row $Case 'SUBMENU' 'INFO' ("Submenu clicked; asked: {0}; edit open {1}; rows in the list {2}" -f (Shown $r1), [bool](Elb-Edit $cfg $lb), $cnt.ToInt64())
+        }
         $ed2 = Elb-Edit $cfg $lb
         if (-not $ed2) { Row $Case 'STATE' 'FAIL' 'the refused edit is not open'; Cfg-Ok $cfg; Start-Sleep -Milliseconds 700; [void](Serve-Keep $id @()); return }
         [void][Drv098f]::Send($lb, 0x0100, 0x28, 0, 5000)   # WM_KEYDOWN VK_DOWN to the list box
@@ -354,8 +367,10 @@ function Wrong-Row([string]$Case, [switch]$PageSwitch) {
         $script:ElbDrove = $true
     }
     if ($script:ElbDrove) {
-        $n1 = Reg-Get 'User Menu\1' 'Item Name'; $n2 = Reg-Get 'User Menu\2' 'Item Name'
-        Row $Case 'SAVED' (V (($n1 -ceq 'renamed468') -and ($n2 -ceq 'second468'))) ("item 1 '{0}', item 2 '{1}' (PASS = 'renamed468' / 'second468')" -f (Tail $n1 20), (Tail $n2 20))
+        $n1 = Reg-Get 'User Menu\1' 'Item Name'; $n2 = Reg-Get 'User Menu\2' 'Item Name'; $n3 = Reg-Get 'User Menu\3' 'Item Name'
+        if ($Submenu) { $ok = ($n1 -ceq 'renamed468') -and ($n3 -ceq 'second468') -and ($n2 -cne 'renamed468') }
+        else { $ok = ($n1 -ceq 'renamed468') -and ($n2 -ceq 'second468') }
+        Row $Case 'SAVED' (V $ok) ("item 1 '{0}', item 2 '{1}', item 3 '{2}' (PASS = 'renamed468' / {3})" -f (Tail $n1 20), (Tail $n2 20), (Tail $n3 20), $(if ($Submenu) { "the closing item / 'second468'" } else { "'second468' / none" }))
     }
 }
 $PageCmdShell = 17; $IdCmdProg = 6230; $IdCmdArgs = 6233
@@ -383,6 +398,7 @@ try {
     Field-Row 'prefix-cjk33' $PageMainWindow 0 $IdTitlePrefix (Cjk 33) -Fits
     Wrong-Row 'wrong-direct'
     Wrong-Row 'wrong-pageswitch' -PageSwitch
+    Wrong-Row 'wrong-submenu' -Submenu
     # Command Shell page (feature 071): the custom program (SAL_MAX_PATH_UTF8 = 98302 bytes) and arguments
     # (SAL_SHELL_ARGS_MAX = 32772 bytes), stored whatever the preset
     Field-Row 'cmd-args-cjk11000' $PageCmdShell 0 $IdCmdArgs (Cjk 11000)
