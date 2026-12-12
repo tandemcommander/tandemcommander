@@ -1,0 +1,64 @@
+Fixture: C:\Users\pavel\AppData\Local\Temp\tc449\small (9 commits)
+Probe environment: saved tabs set aside; GitPath removed
+NOGIT-PROC-light panel shows the repository PASS        git.exe children: 0
+HISTORY-TIME-light rows of History after the key PASS        9 rows after 883 ms (window after 223 ms; Debug build; limit 1000 ms)
+OPEN-light Ctrl+Shift+G PASS        window after 223 ms, title 'small - Git Client'
+DPI 96
+HISTORY-light-1280 width 1280 DIP INFO        shot history_light_1280.png
+HISTORY-light-1000 width 1000 DIP INFO        shot history_light_1000.png
+HISTORY-light-860 width 860 DIP INFO        shot history_light_860.png
+HISTORY-light-720 width 720 DIP INFO        shot history_light_720.png
+COMMIT-light History: second row INFO        shot commit_light.png
+NODIFF-light command log before Show Diff PASS        16 entries, 0 patch reads 
+DIFF-COMMIT-light Show Diff of a commit file PASS        shot diff_commit_light.png; file1.txt - Commit 00044d1 - Git Client
+STATUS-light File Status INFO        shot status_light.png
+COMMITBOX-light commit box, long summary INFO        shot commitbox_light.png
+DIFF-light Show Diff (unstaged) PASS        shot diff_unstaged_light.png; file3.txt - Unstaged changes - Git Client
+options geometry: win 536x579 | 2999:20,43,496x470 | 1000:36,79,464x20 | 1001:36,103,464x20 | 1002:36,127,464x20 | -1:53,157,447x30 | -1:36,201,298x15 | 1004:334,197,80x23 | -1:36,236,464x15 | -1:36,261,464x15 | -1:36,286,464x30 | 1:332,533,88x26 | 2:428,533,88x26 | 101:20,533,102x26
+options screen shot: 
+DIALOG-options-light CM_OPTIONS PASS        shot dlg_options_light.png; ...d=-1] Git | [Static id=-1] C:\Program Files\Git\cmd\git.exe (Git 2.51.1.windows.1, LFS 3.7.1) | [Static id=-1] The Git Client uses the Git installed in Windows (the command git). Install or update Git for Windows to change it. | [Button id=1] OK | [Button id=2] Cancel | [Button id=101] &Detect Again; closed=True
+DIALOG-branch-light CM_BRANCH PASS        shot dlg_branch_light.png; [#32770 'New Branch'] [Static id=-1] &Branch name: | [Static id=-1] Based on: main | [Button id=1002] &Check out the new branch | [Button id=1] &Create Branch | [Button id=2] Cancel; closed=True
+DIALOG-tag-light CM_TAG PASS        shot dlg_tag_light.png; [#32770 'New Tag'] [Static id=-1] &Tag name: | [Static id=-1] Based on: 00044d1 Merge branch 'feature/graph' | [Static id=-1] &Message (optional; creates an annotated tag): | [Button id=1003] Push the tag to the remote (the repository has no remote) | [Button id=1] &Create Tag | [Button id=2] Cancel; closed=True
+DIALOG-stash-light CM_STASH PASS        shot dlg_stash_light.png; [#32770 'Stash Changes'] [Static id=-1] &Message: | [Button id=1001] &Keep the staged changes | [Button id=1002] Include &untracked files | [Button id=1] &Stash | [Button id=2] Cancel; closed=True
+DIALOG-reposettings-light CM_REPOSETTINGS PASS        shot dlg_reposettings_light.png; ...anches (no force push, no deleting on the remote): | [Edit id=1012] main;master;develop;release/* | [Static id=-1] &Never warn about large files with these extensions: | [Button id=1] OK | [Button id=2] Cancel | [Button id=101] &Remotes... | [Button id=102] &Identity... | [Button id=103] Si&gn In...; closed=True
+DIALOG-clone-light CM_CLONE PASS        shot dlg_clone_light.png; ...\pavel\AppData\Local\Temp\tc449 | [Button id=3001] &Browse... | [Static id=-1] Folder &name: | [Static id=-1] Advanced | [Static id=-1] Check out &branch: | [Button id=1005] &Clone submodules too | [Button id=1006] &Shallow clone (only the latest commit) | [Button id=1] &Clone | [Button id=2] Cancel; closed=True
+DIALOG-init-light CM_INIT PASS        shot dlg_init_light.png; ...ory'] [Static id=-1] Creates an empty Git repository in the folder. The files already in it are not added: stage and commit them afterwards. | [Static id=-1] &Folder: | [Edit id=1001] C:\Users\pavel\AppData\Local\Temp\tc449 | [Button id=3001] &Browse... | [Button id=1] &Create | [Button id=2] Cancel; closed=True
+DIALOG-about-light CM_ABOUT PASS        shot dlg_about_light.png; ... the commit graph, staging and committing, branches, remotes and Git LFS. Uses the Git installed in Windows. | [Static id=-1] Git 2.51.1.windows.1, LFS 3.7.1 | [Static id=-1] Copyright \u00A9 2026 Pavel Stupka Free software under the GNU General Public License, version 2 or later. | [Button id=1] OK; closed=True
+CMDLOG-light Command log PASS        shot cmdlog_light.png
+SUBST-light Q:\small (SUBST of the fixture root) PASS        tabs=1; Git windows=1; Git runs in the SUBST path 18; key ''; title 'small - Git Client'
+CLOSE-light close the Git window PASS        closed=True program alive=True fatal=
+LEAKS-light debug heap at the exit PASS        leak box=False; 0 debug lines (debug_output_light.txt) 
+EXIT-light program exit PASS        exit code 0x00000000; reports 
+Probe environment: saved tabs set aside; GitPath removed
+NOGIT-PROC-dark panel shows the repository PASS        git.exe children: 0
+HISTORY-TIME-dark rows of History after the key PASS        9 rows after 881 ms (window after 220 ms; Debug build; limit 1000 ms)
+OPEN-dark  Ctrl+Shift+G PASS        window after 220 ms, title 'small - Git Client'
+DPI 96
+HISTORY-dark-1280 width 1280 DIP INFO        shot history_dark_1280.png
+HISTORY-dark-1000 width 1000 DIP INFO        shot history_dark_1000.png
+HISTORY-dark-860 width 860 DIP INFO        shot history_dark_860.png
+HISTORY-dark-720 width 720 DIP INFO        shot history_dark_720.png
+COMMIT-dark History: second row INFO        shot commit_dark.png
+NODIFF-dark command log before Show Diff PASS        16 entries, 0 patch reads 
+DIFF-COMMIT-dark Show Diff of a commit file PASS        shot diff_commit_dark.png; file1.txt - Commit 00044d1 - Git Client
+STATUS-dark File Status INFO        shot status_dark.png
+COMMITBOX-dark commit box, long summary INFO        shot commitbox_dark.png
+DIFF-dark  Show Diff (unstaged) PASS        shot diff_unstaged_dark.png; file3.txt - Unstaged changes - Git Client
+options geometry: win 536x579 | 2999:20,43,496x470 | 1000:36,79,464x20 | 1001:36,103,464x20 | 1002:36,127,464x20 | -1:53,157,447x30 | -1:36,201,298x15 | 1004:334,197,80x23 | -1:36,236,464x15 | -1:36,261,464x15 | -1:36,286,464x30 | 1:332,533,88x26 | 2:428,533,88x26 | 101:20,533,102x26
+options screen shot: 
+DIALOG-options-dark CM_OPTIONS PASS        shot dlg_options_dark.png; ...d=-1] Git | [Static id=-1] C:\Program Files\Git\cmd\git.exe (Git 2.51.1.windows.1, LFS 3.7.1) | [Static id=-1] The Git Client uses the Git installed in Windows (the command git). Install or update Git for Windows to change it. | [Button id=1] OK | [Button id=2] Cancel | [Button id=101] &Detect Again; closed=True
+DIALOG-branch-dark CM_BRANCH PASS        shot dlg_branch_dark.png; [#32770 'New Branch'] [Static id=-1] &Branch name: | [Static id=-1] Based on: main | [Button id=1002] &Check out the new branch | [Button id=1] &Create Branch | [Button id=2] Cancel; closed=True
+DIALOG-tag-dark CM_TAG PASS        shot dlg_tag_dark.png; [#32770 'New Tag'] [Static id=-1] &Tag name: | [Static id=-1] Based on: 00044d1 Merge branch 'feature/graph' | [Static id=-1] &Message (optional; creates an annotated tag): | [Button id=1003] Push the tag to the remote (the repository has no remote) | [Button id=1] &Create Tag | [Button id=2] Cancel; closed=True
+DIALOG-stash-dark CM_STASH PASS        shot dlg_stash_dark.png; [#32770 'Stash Changes'] [Static id=-1] &Message: | [Button id=1001] &Keep the staged changes | [Button id=1002] Include &untracked files | [Button id=1] &Stash | [Button id=2] Cancel; closed=True
+DIALOG-reposettings-dark CM_REPOSETTINGS PASS        shot dlg_reposettings_dark.png; ...anches (no force push, no deleting on the remote): | [Edit id=1012] main;master;develop;release/* | [Static id=-1] &Never warn about large files with these extensions: | [Button id=1] OK | [Button id=2] Cancel | [Button id=101] &Remotes... | [Button id=102] &Identity... | [Button id=103] Si&gn In...; closed=True
+DIALOG-clone-dark CM_CLONE PASS        shot dlg_clone_dark.png; ...\pavel\AppData\Local\Temp\tc449 | [Button id=3001] &Browse... | [Static id=-1] Folder &name: | [Static id=-1] Advanced | [Static id=-1] Check out &branch: | [Button id=1005] &Clone submodules too | [Button id=1006] &Shallow clone (only the latest commit) | [Button id=1] &Clone | [Button id=2] Cancel; closed=True
+DIALOG-init-dark CM_INIT PASS        shot dlg_init_dark.png; ...ory'] [Static id=-1] Creates an empty Git repository in the folder. The files already in it are not added: stage and commit them afterwards. | [Static id=-1] &Folder: | [Edit id=1001] C:\Users\pavel\AppData\Local\Temp\tc449 | [Button id=3001] &Browse... | [Button id=1] &Create | [Button id=2] Cancel; closed=True
+DIALOG-about-dark CM_ABOUT PASS        shot dlg_about_dark.png; ... the commit graph, staging and committing, branches, remotes and Git LFS. Uses the Git installed in Windows. | [Static id=-1] Git 2.51.1.windows.1, LFS 3.7.1 | [Static id=-1] Copyright \u00A9 2026 Pavel Stupka Free software under the GNU General Public License, version 2 or later. | [Button id=1] OK; closed=True
+CMDLOG-dark Command log PASS        shot cmdlog_dark.png
+CLOSE-dark close the Git window PASS        closed=True program alive=True fatal=
+LEAKS-dark debug heap at the exit PASS        leak box=False; 0 debug lines (debug_output_dark.txt) 
+EXIT-dark  program exit PASS        exit code 0x00000000; reports 
+ARCHIVE    panel in docs.zip\inner, Ctrl+Shift+G PASS        main window 'T098 - inner - Tandem Commander 0.5.0 (x64) ST'; Git window 'small - Git Client'; key ''; dialogs 
+Registry: restored; identical=True; SHA-256 before 74295A884DEC5F44EEA306D5890C65CDFEDE6DCB1D0605C2553B137C618E6592 / after 74295A884DEC5F44EEA306D5890C65CDFEDE6DCB1D0605C2553B137C618E6592
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 0

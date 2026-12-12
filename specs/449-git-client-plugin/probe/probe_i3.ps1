@@ -401,8 +401,9 @@ finally {
     $env:GIT_CONFIG_GLOBAL = $oldGlobal
     $env:GIT_CONFIG_NOSYSTEM = $null
     foreach ($p in $Started) { if (Test-Alive $p) { Kill-Mine $p } }
-    [void](Restore-Reg $regFile $existed)
-    Remove-Item -LiteralPath $regFile -Force -ErrorAction SilentlyContinue
+    # feature 466 (review 3): the backup is deleted only after a restore checked identical
+    if (Restore-Reg $regFile $existed) { Remove-Item -LiteralPath $regFile -Force -ErrorAction SilentlyContinue }
+    else { Out "Registry: NOT restored identical - the backup is kept: $regFile"; $fails++ }
 }
 $newReports = @(Reports | Where-Object { $script:ReportsAtStart -notcontains $_ })
 Row 'BUGREPORTS' 'bug reports written during the run' (V ($newReports.Count -eq 0)) ("{0} new: {1}" -f $newReports.Count, ($newReports -join ', '))
