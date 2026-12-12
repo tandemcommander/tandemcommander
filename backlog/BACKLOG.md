@@ -308,11 +308,11 @@ Last triaged: 2026-12-12
 | [A menu popup (main menu, context menu, Change Drive menu) is sometimes painted only partly](items/a-main-menu-popup-opened-with-the-keyboard-is-sometimes/desc.md) | bug | 3 | panels-ui | measure:464 | 2026-12-11 |
 | [Plug-ins draw their own code-page text with GDI A functions after the UTF-8 setting is switched](items/plug-ins-draw-their-own-code-page-text-with-gdi-a-functions/desc.md) | bug | 2 | other-plugins | measure:464 | 2026-12-11 |
 | [Under a code page that cannot write the UI language, LoadStr texts lose their letters](items/under-a-code-page-that-cannot-write-the-ui-language-loadstr/desc.md) | bug | 3 | encoding | measure:464 | 2026-12-11 |
-| [A Git Client probe left its slow-git wrapper as GitPath in the real configuration](items/a-git-client-probe-left-its-slow-git-wrapper-as-gitpath-in/desc.md) | bug | 6 | tooling | review:466 | 2026-12-12 |
 | [A Master Password with letters outside the system code page is stored as question marks](items/a-master-password-with-letters-outside-the-system-code-page/desc.md) | bug | 6 | privacy-security | leftover:465 | 2026-12-12 |
 | [Core dialog fields and list edits cut a long name at a whole letter instead of refusing it](items/core-dialog-fields-and-list-edits-cut-a-long-name-at-a-whole/desc.md) | bug | 6 | long-paths | leftover:465 | 2026-12-12 |
 | [DBViewer CSV options: an Other separator refused after part of the settings was written](items/dbviewer-csv-options-an-other-separator-refused-after-part/desc.md) | bug | 3 | other-plugins | review:465 | 2026-12-12 |
 | [FTP parsing rules: the error is selected at a byte position, shifted by non-ASCII letters](items/ftp-parsing-rules-the-error-is-selected-at-a-byte-position/desc.md) | bug | 2 | ftp | review:465 | 2026-12-12 |
+| [Git Client probes: a failed registry restore goes unnoticed and leaks options into the real key](items/git-client-probes-a-failed-registry-restore-goes-unnoticed/desc.md) | tech-debt | 4 | tooling | review:466 | 2026-12-12 |
 | [Probe 457 signin.ps1 row Q5 fails since 461: the kept pull result locks the repository](items/probe-457-signin-ps1-row-q5-fails-since-461-the-kept-pull/desc.md) | tech-debt | 2 | tooling | leftover:461 | 2026-12-12 |
 
 ## Parked
