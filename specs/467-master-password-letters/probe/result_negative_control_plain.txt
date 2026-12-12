@@ -1,13 +1,13 @@
 mp467_probe (new Master Password letters) negative_control_old_dialog
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-12 14:47; registry key existed True; probe ACP 1250
+Date    : 2026-12-12 15:28; registry key existed True; probe ACP 1250
 
 mp-ascii   SET    INFO        typed 14 units / 14 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
 mp-ascii   RUN    PASS        removal with 'Probe!Pass1234': accepted True, wrong-password message False (expected accepted); asked: [#32770 'Password Change Succeeded'] You have deleted your Master Password. Your stored passwords (for example FTP) will not be protected. | | then: nothing
 mp-ascii   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 mp-case    RUN    PASS        new 'Probe!Pass1234', retyped as 'probe!pass1234': OK enabled False
 mp-case    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-mp-cz      SET    INFO        typed 17 units / 24 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [Shell_InputSwitchTopLevelWindow 'Input Flyout'] [NativeHWNDHost id=0] Input Flyout || [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
+mp-cz      SET    INFO        typed 17 units / 24 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
 mp-cz      RUN    PASS        removal with 'P\u0159\u00EDli\u0161-\u017Elu\u0165ou\u010Dk\u00FD1': accepted True, wrong-password message False (expected accepted); asked: [#32770 'Password Change Succeeded'] You have deleted your Master Password. Your stored passwords (for example FTP) will not be protected. | | then: nothing
 mp-cz      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 mp-cyr     SET    INFO        typed 7 units / 13 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
@@ -21,6 +21,17 @@ mp-retype-cyr END    PASS        exit 0x00000000; alive True; WM_NULL True; stra
 mp-old-cyr SET    INFO        typed 7 units / 7 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
 mp-old-cyr RUN    PASS        removal with '\u041F\u0430\u0440\u043E\u043B\u044C1': accepted True, wrong-password message False (expected accepted); asked: [#32770 'Password Change Succeeded'] You have deleted your Master Password. Your stored passwords (for example FTP) will not be protected. | | then: nothing
 mp-old-cyr END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+mp-change-cyr CHANGE FAIL        current correct, new '\u041F\u0430\u0440\u043E\u043B\u044C1': refused with 'cannot be kept' False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
+mp-change-cyr OLD    FAIL        the old password still removes it: False; asked: [#32770 'Warning'] You did not enter the correct current Master Password. Please try again. |
+mp-change-cyr END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+mp-enter-old-cyr-set END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+mp-enter-old-cyr RUN    FAIL        stored '??????1', typed '\u041F\u0430\u0440\u043E\u043B\u044C1' at the exit's Master Password question: Enter dialog True; accepted True; warning False (expected True); exit 0x00000000; boxes: [#32770 'FTP Client'] Some FTP passwords are not secured. Please enter the Master Password into the following dialog box. Note: if you click the Cancel button, ...
+    trace 0,0s TandemCommanderMainWindowVer01/True/T098 - start - Tandem Commander 0.5.0 (x64) ST
+    trace 0,2s #32770/True/FTP Client, TandemCommanderMainWindowVer01/False/T098 - start - Tandem Commander 0.5.0 (x64) ST
+    trace 1,7s #32770/True/Master Password Required, TandemCommanderMainWindowVer01/False/T098 - start - Tandem Commander 0.5.0 (x64) ST
+    trace 3,2s 
+mp-enter-old-q-set END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+mp-enter-old-q RUN    PASS        stored '??????1', typed '??????1' at the exit's Master Password question: Enter dialog True; accepted True; warning False (expected False); exit 0x00000000; boxes: [#32770 'FTP Client'] Some FTP passwords are not secured. Please enter the Master Password into the following dialog box. Note: if you click the Cancel button, ...
 Registry: restored; identical=True; SHA-256 before D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902 / after D14024A55658D5982B7C9DA016A3C4CFE6581F0CA7861D43E895CDF6C7DFD902
 
-Rows: PASS 11, FAIL 3, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 15, FAIL 6, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

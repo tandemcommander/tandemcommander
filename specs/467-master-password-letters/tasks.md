@@ -39,6 +39,11 @@
 - [X] T011 Checks: `python tools/check_encoding.py --strict`, `.\build.cmd full`, `saltests`, probe before (main build, negative control) / after (plain and UTF-8 copy); record in `fix-log.md`
 - [X] T012 `CHANGELOG.md` entry under `## [Unreleased]`
 
+## Phase 7: Review 1 findings
+
+- [X] T013 [US3] Warn once per run when an entered Master Password has a letter not kept (`IDS_MASTERPASSWORD_WEAKOLD` 13913, `CEnterMasterPassword::Validate` in `src/pwdmngr.cpp`), translations, probe rows mp-enter-old-cyr / mp-enter-old-q and mp-change-cyr in `specs/467-master-password-letters/probe/mp467_probe.ps1`
+- [X] T014 Help page and CHANGELOG wording (same code page; UTF-8 refuses only length or broken text) in `help/src/hh/salamand/dlgboxes_masterpwd_change.htm` and `CHANGELOG.md`
+
 ## Dependencies
 
 T001 -> T002 -> T003 -> T004 -> T005 -> T007 -> T006 (probe needs both dialog changes) -> T008 -> T009/T010 -> T011 -> T012.

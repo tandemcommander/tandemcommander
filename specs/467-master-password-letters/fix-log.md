@@ -101,3 +101,45 @@ and with NULL from the Security page.
     mp-retype-cyr (OK enabled True).
 - The item's measurement repeated: the 465 probe row (`Пароль1` set, removed with `??????1`) can no
   longer be driven - setting `Пароль1` is refused (mp-cyr); the old-version case is mp-old-cyr.
+
+## Review
+
+### Review 1 (independent agent, refute-first)
+
+No MUST finding.
+
+- SHOULD 1 (severity 5): the owner of an existing Master Password with lost letters is never told that
+  it is weaker than it looks. Fixed in the feature (stop-rules rule 11): `CEnterMasterPassword::Validate`
+  warns once per run (`static BOOL warnedWeak`) after a correct entry whose typed text is not kept in
+  the system code page (`MasterPasswordFieldKept`, round trip; without memory it does not warn).
+  New string `IDS_MASTERPASSWORD_WEAKOLD` 13913 (bundle 869), title `IDS_WARNINGTITLE`. Spec FR-009,
+  Clarifications, tasks T013.
+- NOTE 2: probe gaps - the change path with a Master Password already set, and the Enter Master Password
+  dialog. Added rows mp-change-cyr (set `abc1`, change to the Cyrillic text: refused, `abc1` still
+  opens) and mp-enter-old-cyr / mp-enter-old-q (old `??????1` password, an FTP bookmark with a scrambled
+  password, the Enter dialog shown by the FTP plug-in at exit: typed Cyrillic -> warning once; typed
+  `??????1` -> no warning). "Nothing set" judged by the message, not by the registry - accepted: the
+  removal row after it proves nothing was set.
+- NOTE 3: the help page claimed an earlier password keeps working without the code-page condition -
+  fixed (help says "as long as the system code page has not changed" and mentions the warning).
+- NOTE 4: CHANGELOG wording for the UTF-8 setting - fixed ("refused only for its length (or for broken
+  text pasted in)") and the warning added.
+- NOTE 5: `ReadNewMasterPasswordField` without memory shows the "cannot be kept" message - accepted:
+  it fails safe (nothing is set) and an allocation of a 128-unit text failing is not a realistic case.
+- NOTE 6: the negative control was built in the run's tree (then restored and rebuilt) - accepted as
+  recorded; the tree was restored identical (`git diff` of `src/pwdmngr.cpp` against the fixed copy
+  empty) and rebuilt before every later check.
+
+Work after review 1:
+
+- Translations of 13913 (stop-rules §2.13 again): template exported, 1 gap/language ~261 chars,
+  `DeepL characters sent this run: 2,224`, validation failures 0; hu / ro pinned like 13912
+  ('mester jelszó', formal register; 'Parola Master'); merge with pins 0 gaps; `translate.slt --verify`
+  byte-exact; rows one line each.
+- `.\build.cmd full` -> BUILD SUCCEEDED; `saltests: 657848 checks, 0 failed`;
+  `check_encoding.py --strict` TOTAL: 0.
+- Probe after, plain: `result_after_plain.txt` PASS 21, FAIL 0; UTF-8: `result_after_utf8.txt`
+  PASS 10, FAIL 0; negative control (main's `pwdmngr.cpp`), `result_negative_control_plain.txt`:
+  PASS 15, FAIL 6 - mp-cyr, mp-bestfit, mp-retype-cyr, mp-change-cyr (change accepted, old password
+  no longer opens), mp-enter-old-cyr (no warning). After restoring the fixed file and rebuilding:
+  saltests 0 failed, `-Only mp-enter,mp-change,mp-cyr` PASS 9, FAIL 0. Registry restored identical.

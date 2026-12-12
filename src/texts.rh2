@@ -2500,6 +2500,8 @@
 #define IDS_USECUSTOMFONT               13911
 // feature 467: a new Master Password with a letter the system code page cannot keep
 #define IDS_MASTERPASSWORD_NOTKEPT      13912
+// feature 467: an entered (earlier) Master Password with a letter the system code page cannot keep
+#define IDS_MASTERPASSWORD_WEAKOLD      13913
 
 // Help/Task List: format of lines
 #define IDS_TASKLISTLINE                13915

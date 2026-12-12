@@ -220,6 +220,20 @@ static SalNewMpwResult ReadNewMasterPasswordField(HWND dlg, int ctrlID, char* bu
     return r;
 }
 
+// feature 467 (review 1): TRUE when every letter of the field's text is kept in the code page (an
+// entered Master Password: FALSE = it opens, but is the same as its '?' / best-fit form). Without
+// memory: TRUE (only a warning depends on it)
+static BOOL MasterPasswordFieldKept(HWND dlg, int ctrlID)
+{
+    int units = 0;
+    WCHAR* w = SalWindowTextWAlloc(GetDlgItem(dlg, ctrlID), &units);
+    if (w == NULL)
+        return TRUE;
+    BOOL kept = SalWTextKeptInCp(CP_ACP, w, units);
+    SalWindowTextWFree(w, units);
+    return kept;
+}
+
 // feature 467: the new password and its confirmation are the same text, letter for letter (their
 // code-page forms are equal also for two different Cyrillic passwords of the same length);
 // *empty = the new password field is empty. Without memory: not the same.
@@ -450,6 +464,16 @@ void CEnterMasterPassword::Validate(CTransferInfo& ti)
             SetDlgItemText(HWindow, IDC_MPR_PASSWORD, "");
             ti.ErrorOn(IDC_MPR_PASSWORD);
             return;
+        }
+        // feature 467 (review 1): a Master Password an earlier version set with a letter the code
+        // page cannot keep opens as before, but it is the same as one with '?' (or a similar letter)
+        // in that place - tell the user once per run, so they can choose a new one (a new one is
+        // checked by CChangeMasterPassword)
+        static BOOL warnedWeak = FALSE;
+        if (!warnedWeak && !MasterPasswordFieldKept(HWindow, IDC_MPR_PASSWORD))
+        {
+            warnedWeak = TRUE;
+            SalMessageBox(HWindow, LoadStr(IDS_MASTERPASSWORD_WEAKOLD), LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONWARNING);
         }
     }
 }

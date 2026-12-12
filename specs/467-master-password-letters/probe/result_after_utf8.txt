@@ -1,6 +1,6 @@
-mp467_probe (new Master Password letters) after_utf8
+mp467_probe (new Master Password letters) after_utf8_review1
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tcmp467_UTF8.exe (activeCodePage UTF-8)
-Date    : 2026-12-12 14:46; registry key existed True; probe ACP 1250
+Date    : 2026-12-12 15:26; registry key existed True; probe ACP 1250
 
 mp-ascii   SET    INFO        typed 14 units / 14 UTF-8 bytes; OK enabled True; dialog stayed False; asked: [#32770 'Password Change Succeeded'] Master Password successfully changed. Your stored passwords (for example FTP) are secured by AES cipher now. | | then: nothing
 mp-ascii   RUN    PASS        removal with 'Probe!Pass1234': accepted True, wrong-password message False (expected accepted); asked: [#32770 'Password Change Succeeded'] You have deleted your Master Password. Your stored passwords (for example FTP) will not be protected. | | then: nothing

@@ -30,7 +30,9 @@ a letter the system code page cannot hold exactly (for example a Cyrillic, Greek
 Western or Central European system): such a letter would be stored as a question mark or as a similar
 letter, and the password would be weaker than it looks. A new password is also refused when it takes
 more than 127 bytes in the system code page. A Master Password set by an earlier version keeps
-working when you type it the same way as before.</p></dd>
+working when you type it the same way as before, as long as the system code page has not changed;
+if it contains such a letter, the program tells you once when you enter it, so that you can choose
+a new one.</p></dd>
 
 <dt><i>Re-enter password</i></dt>
 <dd>Enter the new Master Password again to this field to confirm.</dd>

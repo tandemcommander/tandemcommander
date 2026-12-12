@@ -3509,6 +3509,7 @@ SLGINCOMPLETE,""
 13910,1,"&Alapértelmezett betűtípus használata"
 13911,1,"&Egyéni betűtípus..."
 13912,1,"A mester jelszó olyan betűt tartalmaz, amely nem tárolható a rendszer kódlapján (például egy másik írásrendszer betűje). Ez kérdőjelként vagy hasonló betűként lenne tárolva, és a jelszó gyengébb lenne, mint amilyennek látszik.\n\nKérjük, válasszon olyan jelszót, amely más betűket, számokat vagy szimbólumokat tartalmaz."
+13913,1,"Az Ön mester jelszava olyan betűt tartalmaz, amelyet a rendszer kódlapja nem tud tárolni. A helyére kérdőjel vagy hasonló betű került, ezért a jelszó gyengébb, mint amilyennek látszik.\n\nKérjük, válasszon új mester jelszót a Konfiguráció > Biztonság menüpontban."
 13915,1,"PID=%d, kezdés: %s, %s%s"
 13916,1,", aktuális folyamat"
 
