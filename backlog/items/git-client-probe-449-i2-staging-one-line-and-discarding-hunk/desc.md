@@ -1,13 +1,13 @@
 ---
 title: Git Client probe 449 I2: staging one line and discarding hunk 2 in the diff window fail since 455/458 (probe or product?)
 type: bug
-status: new
+status: open
 severity: 6
 area: git-client
 source: measure:461
 who: agent
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-12
 verified: -
 effort: M
 feature: -
@@ -33,3 +33,4 @@ Decide by a person's click in the diff window (select 'line 40 changed', Stage L
 ## Log
 
 - 2026-12-10 — created (source measure:461)
+- 2026-12-12 — moved to Next position 3

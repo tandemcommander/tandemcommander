@@ -1,13 +1,13 @@
 ---
 title: Under the UTF-8 code page, A window-text reads into small buffers are left unterminated
 type: bug
-status: new
+status: open
 severity: 7
 area: long-paths
 source: measure:464
 who: agent
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-12
 verified: -
 effort: -
 feature: -
@@ -36,3 +36,4 @@ Under every ANSI code page a window text read into a fixed buffer is either whol
 
 - 2026-12-11 — created (source measure:464)
 - 2026-12-11 — related item polozky-v-kontextove-nabidce-jsou-orezane done in feature 464
+- 2026-12-12 — moved to Next position 1

@@ -1,13 +1,13 @@
 ---
 title: Git Client: no failure view after a cancelled or refused sign-in (probe 457 Q4, Q6 fail)
 type: bug
-status: new
+status: open
 severity: 6
 area: privacy-security
 source: measure:459
 who: agent
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-12
 verified: -
 effort: ?
 feature: -
@@ -67,3 +67,4 @@ severity 2. Start by bisecting `fd2c08fe..a479276a` with `signin.ps1 -SkipBackgr
 ## Log
 
 - 2026-12-09 — created (source measure:459)
+- 2026-12-12 — moved to Next position 2
