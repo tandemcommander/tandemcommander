@@ -33,6 +33,7 @@
 #include "spl_vers.h"
 #include "spl_gui.h"
 #include "dbg.h"
+#include "../../common/salwintext.h" // feature 465: window text read whole or terminated at a whole letter
 #include "arraylt.h"
 #include "winliblt.h"
 

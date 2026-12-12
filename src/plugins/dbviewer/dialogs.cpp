@@ -46,7 +46,18 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
         }
         else
         {
-            SendMessage(hwnd, WM_GETTEXT, textLen, (LPARAM)Text);
+            // feature 465: whole or refused - the A read left 'Text' unterminated under the UTF-8
+            // code page when the text's code-page form did not fit (the field keeps its text)
+            BOOL whole;
+            SalGetWindowTextCp(hwnd, Text, textLen, &whole);
+            if (!whole)
+            {
+                Text[0] = 0;
+                SalGeneral->SalMessageBox(hWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_PLUGINNAME),
+                                          MB_OK | MB_ICONEXCLAMATION);
+                ti.ErrorOn(ctrlID);
+                return;
+            }
             SendMessage(hwnd, CB_RESETCONTENT, 0, 0);
             SendMessage(hwnd, CB_LIMITTEXT, textLen - 1, 0);
             SendMessage(hwnd, WM_SETTEXT, 0, (LPARAM)Text);
@@ -166,7 +177,10 @@ void CGoToDialog::Transfer(CTransferInfo& ti)
         }
         else
         {
-            GetWindowText(hWnd, buff, SizeOf(buff));
+            BOOL whole; // feature 465: whole and terminated, else not a record number
+            SalGetWindowTextCp(hWnd, buff, SizeOf(buff), &whole);
+            if (!whole)
+                buff[0] = 0;
             int val = _ttoi(buff) - 1;
             if (val < 0)
                 val = 0;
@@ -259,8 +273,21 @@ void CCSVOptionsDialog::MyTransfer(CTransferInfo& ti, CCSVConfig* cfg)
         }
         else
         {
-            buff[0] = 0;
-            SendMessageA(sepEdit, WM_GETTEXT, 2, (LPARAM)buff);
+            // feature 465: one code-page byte, whole - a letter of two or more bytes (UTF-8 code
+            // page) is refused instead of keeping its first byte
+            BOOL whole;
+            SalGetWindowTextCp(sepEdit, buff, 2, &whole);
+            if (!whole)
+            {
+                if (cfg->ValueSeparator == 5) // "Other" is chosen: the separator it names is refused
+                {
+                    SalGeneral->SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_PLUGINNAME),
+                                              MB_OK | MB_ICONEXCLAMATION);
+                    ti.ErrorOn(IDE_CSV_OTHER);
+                    return;
+                }
+                buff[0] = 0; // not used
+            }
             cfg->ValueSeparatorChar = buff[0]; // if the string is empty, this becomes '\0'
         }
     }
@@ -867,11 +894,14 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_USER_CLEARHISTORY:
     {
-        char buffer[MAX_PATH];
+        // feature 465: the typed text kept whole across the reset (wide, heap)
         HWND cb = GetDlgItem(HWindow, IDC_FIND_TEXT);
-        SendMessage(cb, WM_GETTEXT, MAX_PATH, (LPARAM)buffer);
+        int units = 0;
+        WCHAR* textW = SalWindowTextWAlloc465(cb, &units);
         SendMessage(cb, CB_RESETCONTENT, 0, 0);
-        SendMessage(cb, WM_SETTEXT, 0, (LPARAM)buffer);
+        if (textW != NULL)
+            SetWindowTextW(cb, textW);
+        SalWindowTextWFree465(textW, units);
         break;
     }
     }

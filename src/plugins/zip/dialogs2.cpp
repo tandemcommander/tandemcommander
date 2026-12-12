@@ -366,7 +366,7 @@ BOOL CAdvancedSEDialog::OnTargetDir(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     if (wNotifyCode == EN_UPDATE)
     {
         char buffer[2 * MAX_PATH];
-        SendDlgItemMessage(Dlg, IDC_TARGETDIR, WM_GETTEXT, 2 * MAX_PATH, (LPARAM)buffer);
+        SalGetDlgItemTextCp(Dlg, IDC_TARGETDIR, buffer, 2 * MAX_PATH); // feature 465: terminated
         // trim trailing spaces
         char* sour = buffer + lstrlen(buffer);
         while (--sour >= buffer && *sour == ' ')
@@ -698,7 +698,10 @@ BOOL CAdvancedSEDialog::GetSettings(CSfxSettings* sfxSettings)
     CSfxSettings settings = TmpSfxSettings; // so that the name gets copied
     //settings = *sfxSettings;// to avoid overwriting IconFile and IconIndex
     settings.Flags = 0;
-    SendDlgItemMessage(Dlg, IDC_TARGETDIR, WM_GETTEXT, 2 * MAX_PATH, (LPARAM)settings.TargetDir);
+    // feature 465: each field whole or refused (the A reads left the fields unterminated under the
+    // UTF-8 code page when their code-page form did not fit)
+    if (!ZipGetDlgFieldCp(Dlg, IDC_TARGETDIR, settings.TargetDir, 2 * MAX_PATH))
+        return FALSE;
     // trim trailing spaces
     char* sour = settings.TargetDir + lstrlen(settings.TargetDir);
     while (--sour >= settings.TargetDir && *sour == ' ')
@@ -734,7 +737,8 @@ BOOL CAdvancedSEDialog::GetSettings(CSfxSettings* sfxSettings)
     {
         settings.Flags |= SE_NOTALLOWCHANGE;
     }
-    SendDlgItemMessage(Dlg, IDC_EXECUTE, WM_GETTEXT, SE_MAX_COMMANDLINE, (LPARAM)settings.Command);
+    if (!ZipGetDlgFieldCp(Dlg, IDC_EXECUTE, settings.Command, SE_MAX_COMMANDLINE))
+        return FALSE;
     if (SendDlgItemMessage(Dlg, IDC_REMOVE, BM_GETCHECK, 0, 0) == BST_CHECKED)
     {
         settings.Flags |= SE_REMOVEAFTER;
@@ -1963,31 +1967,43 @@ BOOL CSfxTextsDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         }
     }
 
-    int l = (int)SendDlgItemMessage(Dlg, IDC_MBOXTEXT, WM_GETTEXTLENGTH, 0, 0) + 1;
-    settings.MBoxText = (char*)realloc(settings.MBoxText, l);
-    SendDlgItemMessage(Dlg, IDC_MBOXTEXT, WM_GETTEXT, l, (LPARAM)settings.MBoxText);
-    SendDlgItemMessage(Dlg, IDC_MBOXTITLE, WM_GETTEXT, SE_MAX_TITLE, (LPARAM)settings.MBoxTitle);
+    // feature 465: the message text whole into the heap (the A length counted fewer bytes than the
+    // UTF-8 code page needs), the other fields whole or refused
+    char* mboxText = SalGetWindowTextCpAlloc(GetDlgItem(Dlg, IDC_MBOXTEXT));
+    if (mboxText == NULL)
+    {
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        return TRUE;
+    }
+    if (settings.MBoxText != NULL)
+        free(settings.MBoxText);
+    settings.MBoxText = mboxText;
+    if (!ZipGetDlgFieldCp(Dlg, IDC_MBOXTITLE, settings.MBoxTitle, SE_MAX_TITLE))
+        return TRUE;
     if (!lstrlen(settings.MBoxTitle) && lstrlen(settings.MBoxText))
     {
         SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_ERRBADMBOXTITLE), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
 
-    SendDlgItemMessage(Dlg, IDC_TITLE, WM_GETTEXT, SE_MAX_TITLE, (LPARAM)settings.Title);
+    if (!ZipGetDlgFieldCp(Dlg, IDC_TITLE, settings.Title, SE_MAX_TITLE))
+        return TRUE;
     if (!lstrlen(settings.Title))
     {
         SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_ERRBADTITLE), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
-    SendDlgItemMessage(Dlg, IDC_TEXT, WM_GETTEXT, SE_MAX_TEXT, (LPARAM)settings.Text);
-    SendDlgItemMessage(Dlg, IDC_BUTTONTEXT, WM_GETTEXT, SE_MAX_EXTRBTN, (LPARAM)settings.ExtractBtnText);
+    if (!ZipGetDlgFieldCp(Dlg, IDC_TEXT, settings.Text, SE_MAX_TEXT) ||
+        !ZipGetDlgFieldCp(Dlg, IDC_BUTTONTEXT, settings.ExtractBtnText, SE_MAX_EXTRBTN))
+        return TRUE;
     if (!lstrlen(settings.ExtractBtnText))
     {
         SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_BADBUTTONTEXT), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
-    SendDlgItemMessage(Dlg, IDE_VENDOR, WM_GETTEXT, SE_MAX_VENDOR, (LPARAM)settings.Vendor);
-    SendDlgItemMessage(Dlg, IDE_WWW, WM_GETTEXT, SE_MAX_WWW, (LPARAM)settings.WWW);
+    if (!ZipGetDlgFieldCp(Dlg, IDE_VENDOR, settings.Vendor, SE_MAX_VENDOR) ||
+        !ZipGetDlgFieldCp(Dlg, IDE_WWW, settings.WWW, SE_MAX_WWW))
+        return TRUE;
 
     *SfxSettings = settings;
 

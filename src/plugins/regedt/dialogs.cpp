@@ -3,6 +3,21 @@
 
 #include "precomp.h"
 
+// feature 465: a number field (buffer of 21 bytes) read whole and terminated; returns its length, or -1
+// with an empty buffer when the text does not fit (the A read left the buffer unterminated under the
+// UTF-8 code page and the parsers read past it) - an invalid number for the callers
+static int RegEdtReadNumberText(HWND edit, char* buffer)
+{
+    BOOL whole;
+    int len = SalGetWindowTextCp(edit, buffer, 21, &whole);
+    if (!whole)
+    {
+        buffer[0] = 0;
+        return -1;
+    }
+    return len;
+}
+
 TDirectArray<DWORD_PTR> DialogStack(4, 4);
 CCS DialogStackCS;
 
@@ -518,7 +533,7 @@ void CEditValDialog::Validate(CTransferInfoEx& ti)
     {
         char buffer[21];
         HWND dataHWnd = GetDlgItem(HWindow, IDE_DATA);
-        int i = (int)SendMessage(dataHWnd, WM_GETTEXT, 21, (LPARAM)buffer);
+        int i = RegEdtReadNumberText(dataHWnd, buffer);
         QWORD d;
         if (Hex)
         {
@@ -592,7 +607,7 @@ void CEditValDialog::Transfer(CTransferInfoEx& ti)
         if (*Type == REG_DWORD || *Type == REG_DWORD_BIG_ENDIAN || *Type == REG_QWORD)
         {
             char buffer[21];
-            int i = (int)SendMessage(dataHWnd, WM_GETTEXT, 21, (LPARAM)buffer);
+            int i = RegEdtReadNumberText(dataHWnd, buffer);
             QWORD d;
             if (Hex)
                 HexStringToNumber(buffer, d);
@@ -711,7 +726,7 @@ CEditValDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                 char buffer[21];
                 HWND dataHWnd = GetDlgItem(HWindow, IDE_DATA);
-                int i = (int)SendMessage(dataHWnd, WM_GETTEXT, 21, (LPARAM)buffer);
+                int i = RegEdtReadNumberText(dataHWnd, buffer);
                 QWORD d;
                 BOOL success = TRUE;
                 if (hex)

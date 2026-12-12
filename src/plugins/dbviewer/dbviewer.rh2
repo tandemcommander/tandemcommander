@@ -247,6 +247,8 @@
 // Configuration > Font hint
 #define IDS_DEFAULTFONT            11522
 #define IDS_CUSTOMFONT             11523
+// feature 465: a typed text is longer than the plug-in can keep
+#define IDS_TEXTTOOLONG            11524
 
 // help IDs
 

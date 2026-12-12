@@ -34,6 +34,7 @@
 #include "spl_vers.h"
 
 #include "splunicode.h" // interface 104: UTF-8 <-> UTF-16 helpers for W file APIs
+#include "../../common/salwintext.h" // feature 465: window text read whole or terminated at a whole letter
 
 #include "dbg.h"
 #include "mhandles.h"

@@ -5,6 +5,7 @@
 // (spec FR-038, data-model.md S6).
 
 #include "precomp.h"
+#include "../../common/salwintext.h" // feature 465
 #include "langmap.h"
 #include "schemes.h"
 #include "webkeeper.h"
@@ -249,8 +250,10 @@ static void SetDlgInt(HWND hDlg, int id, int v)
 
 static int GetDlgInt(HWND hDlg, int id, int def)
 {
+    // feature 465: whole and terminated; a text that does not fit is not a number (the default)
     char b[24] = {0};
-    if (GetDlgItemTextA(hDlg, id, b, sizeof(b)) == 0)
+    BOOL whole;
+    if (SalGetDlgItemTextCp(hDlg, id, b, sizeof(b), &whole) == 0 || !whole)
         return def;
     return atoi(b);
 }

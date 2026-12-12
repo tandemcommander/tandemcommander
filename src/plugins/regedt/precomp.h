@@ -31,6 +31,7 @@
 #include "spl_vers.h"
 
 #include "splunicode.h"
+#include "../../common/salwintext.h" // feature 465: window text read whole or terminated at a whole letter
 #include "splfiledlg.h" // feature 104: Unicode file and folder pickers
 
 #include "dbg.h"

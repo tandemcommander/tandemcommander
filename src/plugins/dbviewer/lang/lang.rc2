@@ -32,6 +32,7 @@ STRINGTABLE
  IDS_USECUSTOMFONT, "Use &custom font..."
  IDS_DEFAULTFONT, "default font"
  IDS_CUSTOMFONT, "custom font"
+ IDS_TEXTTOOLONG, "The text is too long. Please shorten it."
 
  IDS_VIEWERFILTER, "Database files (*.csv;*.dbf;*.txt)|*.csv;*.dbf;*.txt|All Files (*.*)|*.*|"
  IDS_FONTDESCRIPTION, "%d pt. %s (%s)"

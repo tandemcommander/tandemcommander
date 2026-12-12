@@ -975,7 +975,10 @@ double CPrintDlg::GetNumber(HWND hEdit)
     TCHAR text[32];
     double val = 0;
 
-    GetWindowText(hEdit, text, SizeOf(text));
+    BOOL whole; // feature 465: whole and terminated, else not a number
+    SalGetWindowTextCp(hEdit, text, SizeOf(text), &whole);
+    if (!whole)
+        text[0] = 0;
     _stscanf(text, _T("%lf"), &val);
     switch (Params.Units)
     {
@@ -1093,7 +1096,10 @@ INT_PTR CPrintDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 TCHAR text[32];
 
-                GetWindowText((HWND)lParam, text, SizeOf(text));
+                BOOL whole; // feature 465: whole and terminated, else not a number
+                SalGetWindowTextCp((HWND)lParam, text, SizeOf(text), &whole);
+                if (!whole)
+                    text[0] = 0;
                 _stscanf(text, _T("%lf"), &Params.Scale);
                 Params.Width = origImgWidth * Params.Scale / 100;
                 Params.Height = origImgHeight * Params.Scale / 100;

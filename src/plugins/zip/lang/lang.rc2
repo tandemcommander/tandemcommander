@@ -16,6 +16,7 @@ STRINGTABLE
 {
   IDS_ABOUTPLUGINTITLE, "About Plugin"
   IDS_PLUGIN_DESCRIPTION, "Create, browse, and extract ZIP archives."
+  IDS_TEXTTOOLONG, "The text is too long. Please shorten it."
   IDS_ERROPEN, "Cannot open file."
   IDS_ERRFORMAT, "Incorrect data format."
   IDS_ERREOCENTRDIR, "Cannot find end of central directory signature. Possibly corrupted file."

@@ -602,8 +602,11 @@ BOOL CPackDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
 
         PackOptions->Action |= PA_MULTIVOL;
 
-        *volSize = 0;
-        SendDlgItemMessage(Dlg, IDC_VOLSIZE, WM_GETTEXT, MAX_VOL_STR, (LPARAM)volSize);
+        // feature 465: whole and terminated; a text that does not fit is not a size
+        BOOL volSizeWhole;
+        SalGetDlgItemTextCp(Dlg, IDC_VOLSIZE, volSize, MAX_VOL_STR, &volSizeWhole);
+        if (!volSizeWhole)
+            *volSize = 0;
         char* sour = volSize;
         while (*sour && *sour == ' ')
             sour++;
@@ -2194,4 +2197,18 @@ BOOL CCreateSFXDialog::OnAdvanced(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     CAdvancedSEDialog dlg(Dlg, PackObject, PackOptions, &Config.ChangeLangReaction);
     dlg.Proceed();
     return TRUE;
+}
+
+BOOL ZipGetDlgFieldCp(HWND dlg, int ctrlID, char* buf, int bufSize)
+{
+    BOOL whole;
+    SalGetDlgItemTextCp(dlg, ctrlID, buf, bufSize, &whole);
+    if (!whole)
+    {
+        SalamanderGeneral->SalMessageBox(dlg, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        HWND ctrl = GetDlgItem(dlg, ctrlID);
+        SetFocus(ctrl);
+        SendMessage(ctrl, EM_SETSEL, 0, -1);
+    }
+    return whole;
 }
