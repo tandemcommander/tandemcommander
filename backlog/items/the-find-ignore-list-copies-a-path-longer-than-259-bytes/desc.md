@@ -1,7 +1,7 @@
 ---
 title: The Find ignore list copies a path longer than 259 bytes into a fixed buffer
 type: bug
-status: new
+status: open
 severity: 7
 area: long-paths
 source: review:468
@@ -36,3 +36,4 @@ No path of any length overflows the list's buffer. The list shows a long path wh
 ## Log
 
 - 2026-12-12 — created (source review:468)
+- 2026-12-12 — moved to Next position 1
