@@ -523,7 +523,8 @@ Ordered by how likely a corporate security review flags it.
    `src/salbzip2.cpp`) and 1.0.5 in TAR (`plugins/tar/bzip/bzlib_private.h:39`)
    **lack CVE-2019-12900** (`decompress.c:289-290` checks only `nSelectors < 1`;
    the array holds 18002, `bzlib_private.h:125,257`) — a crafted `.bz2` /
-   `.tar.bz2` writes past a heap array; TAR also lacks CVE-2010-0405. zlib
+   `.tar.bz2` writes past a heap array; TAR also lacks CVE-2010-0405. *Done by
+   feature 471: one vendored bzip2 1.0.8 for the core and TAR (`common/dep/bzip2/readme.txt`).* zlib
    1.2.11 (`common/dep/zlib/zlib.h:40`, CVE-2018-25032; CVE-2022-37434 not
    reachable), SQLite 3.28.0 (`utils\sqlite.dll`, only for the Google Drive
    database, `shiconov.cpp:58-93`), libssh2 "1.11.1_DEV" (unmatchable by
