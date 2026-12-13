@@ -28,7 +28,6 @@ Backlog item `registry-editor-ignores-disableregistrytools`. No maintainer decis
 
 ## Implementation
 
-(see below)
 - `src/common/salregtoolspolicy.h` (new, header-only): `SalRegToolsPolicyValue` (REG_DWORD or 4-byte
   REG_BINARY = a policy number, anything else ignored), `SalRegToolsPolicyBlocks` (either hive non-zero),
   `SalRegToolsRetryOfTold` (one action, one message - see below).
@@ -73,3 +72,26 @@ up / restored / verified identical).
 - `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`
 - `python tools/check_portable_regsites.py` -> `OK (54 classified sites)`
 - `build.cmd` -> `BUILD SUCCEEDED`; saltests -> `658034 checks, 0 failed`
+
+## Translations (stop-rules §2.13, module `regedt`)
+
+- Step 0: one new entry, `IDS_REGTOOLSDISABLED` 1155 (STRINGTABLE); no changed English text.
+- `.\build.cmd`; `src\vcxproj\build_langs.cmd --export-templates --module regedt` -> the template holds
+  `1155,0,"Registry editing has been disabled by your administrator (the Windows policy DisableRegistryTools)."`.
+- Leftover `english_fallback` rows in `regedt.origin` before: 0 in every language.
+- Dry run: 1 unique gap, ~99 chars, in each of the 8 enabled languages (cs, de, fr, nl, hu, ro, sk, es).
+- Real merge `--formality prefer_more --budget 3584`: `DeepL characters sent this run: 792`, validation
+  failures 0.
+- Read-back of 1155 in all 8 languages: formal register (de *Ihrem*, fr *votre*, nl *uw*, ro *dvs.*,
+  es *su*), "registry" as the module's other texts name it, the policy name kept verbatim, no format
+  specifiers - no pin needed.
+- Layout drift committed with the feature (rule of §2.13): re-laid-out controls of the Find / Options
+  dialogs - cs 2, de 3, fr 3, nl 3, hu 2, ro 4, sk 2, es 3 rows; VERSION rows 185 -> 199.
+- `python -m translate.slt --verify` -> `checked 306 files, 99495 entries`, `round-trip byte-exact for every file`.
+- `.\build.cmd full` -> `BUILD SUCCEEDED` (22 modules x 8 languages).
+
+## Manual
+
+`src/plugins/regedt/help/hh/regedt/introduction_intro.htm`: one paragraph - under the Group Policy
+*Prevent access to registry editing tools* the plug-in does not open the registry and its commands only say
+that registry editing has been disabled.

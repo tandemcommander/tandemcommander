@@ -21,6 +21,12 @@ copy, move, and delete keys and values; view and edit values; search in the regi
 <p>See File System and Menu Extension sections in <a href="ms-its:salamand.chm::/hh/salamand/plugins_using.htm">Using Plugins</a>
 for a description of basic work with plugin file systems and menu extensions.</p>
 
+<p>Where an administrator has blocked registry editing tools (the Windows Group Policy
+<i>Prevent access to registry editing tools</i>, the value <code>DisableRegistryTools</code>),
+the plugin follows it as the Windows Registry Editor does: it does not open the registry in
+a panel, and its commands (search, new key or value, export, edit) only say that registry
+editing has been disabled by your administrator.</p>
+
 </div>
 <div class="footer">&#169; 2023 Open Salamander Authors</div>
 </div>
