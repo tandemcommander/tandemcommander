@@ -16,6 +16,9 @@
 - Q: An older version (0.6.0 or earlier) still running in another session of the same user uses the old global names: does the new version share the lock with it? → A: No - the two versions do not lock each other out while both run; this is the transitional state of an update (the installer closes the copies of its own session). Taking the old global names too would bring the hang back (autonomous run: conservative - the item's main point).
 - Q: Is the program's appearance or any text other than the new box changed? → A: No. One new string (the box text); before the language module is loaded the box uses the English text built into the program, as the start-up registry errors already do (autonomous run: rule - existing pattern `regwork.cpp`).
 
+- Q: Which window does the lock box belong to, and may a thread other than the main one show it? → A: Any thread that waits shows it itself, without an owner window (the main window may not exist yet), modal for that thread's windows and above the splash screen; nothing else of the program changes while it is open (autonomous run: conservative - no cross-thread messaging is added to a lock path).
+- Q: Is anything recorded when the namespace or the lock fails? → A: Only the program's existing debug trace (`TRACE_E` / `TRACE_I`); no new file, no new registry value (autonomous run: rule - `PRIVACY.md` stays valid, nothing new is stored).
+
 ### Maintainer decisions
 
 None (the item has no `## Decisions`).
@@ -90,6 +93,7 @@ Another copy of Tandem Commander of my own account holds the configuration lock 
 - **FR-006**: During an unattended close (installer update) the box MUST NOT be shown; the wait continues as before.
 - **FR-007**: When the namespace is unavailable, the configuration lock and the legacy-session mark MUST use session-local names with a descriptor for the user only, and the first-instance mark MUST report "not the first copy".
 - **FR-008**: The box text MUST be translated through the program's language modules; before a module is loaded the built-in English text is used.
+- **FR-010**: The box MUST be shown by the waiting thread itself, without an owner window, modal for that thread's windows and on top of the splash screen.
 - **FR-009**: The rules of FR-003 to FR-005 MUST be pure decisions with unit checks (`saltests`).
 
 ### Key Entities
