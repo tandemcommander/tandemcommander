@@ -258,6 +258,7 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Two sessions of one user on an RDS host (or console + RDP): with a copy running in session 1, a copy started in session 2 gets no TEMP clean-up question, and both save settings without a lock box (the user namespace is shared across the user's sessions) (feature 473)
 - [ ] An elevated (Run as administrator) and a normal copy of the same user running together: both start, no lock box, settings saved by either are kept (feature 473)
 - [ ] A second user on the same host cannot affect the start: while user B runs a program that creates and holds Global\TandemCommanderLoadSaveRegistry_<A's SID> (the name 0.6.0 and older used), user A's Tandem Commander starts at once, with no box (feature 473; the probe stood in for the other user)
+- [ ] Registry Editor under the real policy: on a test machine set the Group Policy *User Configuration > Administrative Templates > System > Prevent access to registry editing tools* (gpupdate /force; also once with `HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System` `DisableRegistryTools` = 1 instead) - the Release build's Registry Editor plug-in refuses the Change Drive *Registry* item, a typed `reg:` path, Find and Export, each with one box "Registry editing has been disabled by your administrator"; with the policy *Not configured* everything works as before (feature 474)
 
 ## Log
 
@@ -326,3 +327,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-13 — added to Steps
 - 2026-12-13 — added to Steps
 - 2026-12-13 — feature 473: 3 checks added
+- 2026-12-13 — added to Steps

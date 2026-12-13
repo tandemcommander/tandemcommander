@@ -36,7 +36,7 @@
 - [X] T014 Manual paragraph in `src/plugins/regedt/help/hh/regedt/introduction_intro.htm`
 - [X] T015 Translations of module `regedt` (stop-rules §2.13): export, dry run, merge, read-back, pins, `slt --verify`, `build.cmd full`
 - [X] T016 Checks: `python tools/check_encoding.py --strict`, `python tools/check_portable_regsites.py`, `build.cmd`, saltests, the probe after and against the old build (negative control); record in `fix-log.md`
-- [ ] T017 CHANGELOG entry under `## [Unreleased]`, FEATURE-HISTORY entry, closing report
+- [X] T017 CHANGELOG entry (no `## [Unreleased]` section: in closing-report.md, owed to the maintainer), FEATURE-HISTORY entry, closing report
 
 ## Dependencies
 
