@@ -42,7 +42,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
 | PictView | 105, 111, 120, 267, 427, 440 |
 | Undelete | 114, 115, 148, 324 |
-| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427 |
+| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
@@ -8512,3 +8512,28 @@ a few early ones are out of sequence).
     `0.1`), NSFOREIGN shows another user's SID refused (error 5) -> 13 / 0 (with SAVING, SAVEDROP, FALLBACK);
     saltests 658,000 / 0 (`TestCfgLock473`). Five refute-first reviews: 1-2 SHOULD fixed, 3 one MUST (the
     half-read save) fixed, 4 two SHOULD fixed, 5 only notes (Inbox).
+- 474-regedt-registry-policy: **the Registry Editor plug-in (on by default) ignored the Windows policy
+  `DisableRegistryTools`** (Group Policy *Prevent access to registry editing tools*) - where an administrator
+  had closed registry tools, the plug-in still browsed, edited, searched and exported the registry. Now it
+  reads the value from HKCU and HKLM `...\CurrentVersion\Policies\System` at every entry point and any
+  non-zero value refuses with one box "Registry editing has been disabled by your administrator (the
+  Windows policy DisableRegistryTools)": the `reg:` file system (`ChangePath` = no accessible path,
+  `ListCurrentPath` silent), every FS operation, the plug-in menu (Find, New Key, New Value, Export), Export
+  before and after its dialog (before an existing target is deleted), the Find window's search and Focus,
+  Open Folder > Active Folder. Rule header-only `salregtoolspolicy.h` (REG_DWORD or 4-byte REG_BINARY;
+  other forms ignored as absent); Debug seam `TC_PROBE_REGTOOLS_USER_KEY` / `_MACHINE_KEY` (scratch keys
+  under HKCU).
+  - **Traps:** the item's guess "2 = refuse only edits and imports" is not regedit's meaning - 1 and 2 both
+    close regedit's window and differ only in `regedit /s`; the plug-in has no silent mode, so both refuse
+    everything. A refused path change in a panel makes the core retry the old path on the same FS at once
+    (`fileswn2.cpp`) - a second box; the FS instance now stays silent for 2 s after it told the user
+    (`SalRegToolsRetryOfTold`). The core re-opens Change Directory after any refused typed path.
+  - **Limits:** the real policy keys are a person check (a standard user cannot write them); a policy that
+    arrives mid-session leaves a registry listing on screen until the next path change or refresh (each
+    operation on it is refused); both panels in the registry at start give one box per panel. Found on the
+    way: Export deletes an existing target before the export runs (Inbox
+    `registry-editor-export-deletes-the-old-file-before-the-new`, severity 7, pre-existing).
+  - **Evidence:** from backlog item `registry-editor-ignores-disableregistrytools`. Probe
+    `regtools474_probe.ps1` main 5 / 11 (every blocked row opens the registry, Find, Export) -> 16 / 0
+    (1 NOT DRIVEN); saltests 658,034 / 0 (`TestRegToolsPolicy474`; a reviewer's five mutants of the rule all
+    caught). One refute-first review: no MUST, SHOULD (the enterprise analysis) fixed, a NOTE to the Inbox.
