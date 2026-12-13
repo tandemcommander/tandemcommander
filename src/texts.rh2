@@ -2380,6 +2380,9 @@
 #define IDS_MSGBOXBTN_DIRS              13757
 
 #define IDS_FILEISTOOBIGFORFAT32        13760
+// feature 473: the configuration lock is held by another process of the user for too long;
+// %d = seconds; buttons Retry / Cancel (system message box)
+#define IDS_CFGLOCK_TIMEOUT             13761
 
 #define IDS_INVALIDESCAPEPATH           13765
 

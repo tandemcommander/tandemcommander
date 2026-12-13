@@ -1218,6 +1218,17 @@ DWORD GetNetDisconnectedMask(DWORD logicalMask, DWORD netDrives);
 //     LocalFree(sid);
 BOOL GetStringSid(LPTSTR* stringSid);
 
+// feature 473: objects shared by every process of this user (all sessions, elevated or not) and by
+// nobody else live in a private namespace bounded by the user's SID (src/common/salcfglock.h).
+// SalUserNamespaceOpen: opens it once per process (kept open); FALSE = unavailable.
+// SalUserCreateMutex: creates or opens the mutex '<alias>\<base>' ('base' ASCII) with a descriptor
+// for the user and SYSTEM only; without the namespace 'Local\<base>' ('*inNamespace' FALSE);
+// '*existed' = it existed before. NULL on failure (GetLastError).
+// SalUserOpenMutex: opens an existing one the same way; NULL with GetLastError() on failure.
+BOOL SalUserNamespaceOpen();
+HANDLE SalUserCreateMutex(const char* base, BOOL initialOwner, BOOL* existed, BOOL* inNamespace);
+HANDLE SalUserOpenMutex(const char* base, DWORD access, BOOL* inNamespace);
+
 // returns the MD5 hash computed from the SID, giving us a 16-byte array from a variable-length SID
 // 'sidMD5' must point to an array of 16 bytes
 // on success returns TRUE, otherwise FALSE and zeros the entire 'sidMD5' array

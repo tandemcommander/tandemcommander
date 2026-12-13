@@ -32380,6 +32380,7 @@ static void TestFolderPickShortcut453()
 #include "elb469_tests.inc" // feature 469: long paths in Find's ignore list
 #include "bz471_tests.inc" // feature 471: one bzip2 1.0.8 for the core and TAR (CVE-2019-12900)
 #include "slg472_tests.inc" // feature 472: the start-up language choice without the selector
+#include "cfglock473_tests.inc" // feature 473: the user namespace and the bounded configuration lock
 
 int main(int argc, char** argv)
 {
@@ -32645,6 +32646,7 @@ int main(int argc, char** argv)
     TestElb469();
     TestBzip2Selectors471();
     TestSlg472();
+    TestCfgLock473();
     TestGit455();
     TestGit457();
     TestGit458();

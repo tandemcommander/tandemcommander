@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.5.0 (x64)"
-VERSION,"0,5,0,198"
+TEXTVERSION,"0.6.0 (x64)"
+VERSION,"0,6,0,199"
 
 [TRANSLATION]
 LANGID,1029
@@ -3443,6 +3443,7 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"Soubor nemůže být zkopírován do zadané cílové cesty, protože je příliš velký pro systém souborů FAT32.\n\nSoubor: %s"
+13761,1,"Další spuštěný Tandem Commander ve vašem účtu čte nebo ukládá nastavení již více než %d sekund a ještě neskončil. Možná nereaguje.\n\nZkusit znovu: počkejte na něj znovu.\nZrušit: pokračujte bez čekání. Pokud oba programy ukládají nastavení současně, mohou se změny provedené v jednom z nich ztratit."
 13765,1,"Cesta, na kterou by měl Tandem Commander přejít v případě, že je cesta v panelu nedostupná, je neplatná. Opravte prosím tuto cestu v Konfiguraci na stránce Jednotky."
 13770,1,"Nelze umístit soubor do dočasného adresáře."
 13771,1,"Výsledný název souboru je příliš dlouhý."

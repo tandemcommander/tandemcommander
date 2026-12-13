@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.5.0 (x64)"
-VERSION,"0,5,0,198"
+TEXTVERSION,"0.6.0 (x64)"
+VERSION,"0,6,0,199"
 
 [TRANSLATION]
 LANGID,1043
@@ -3443,6 +3443,7 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"Dit bestand kan niet naar het doelpad gekopieerd worden omdat het te groot is voor het FAT32 bestands system.\n\nBestand: %s"
+13761,1,"Een andere actieve Tandem Commander op uw account is al meer dan %d seconden bezig met het lezen of opslaan van de instellingen en is nog niet klaar. Het programma reageert mogelijk niet.\n\nOpnieuw proberen: wacht nogmaals.\nAnnuleren: ga door zonder te wachten. Indien beide programma’s de instellingen tegelijkertijd opslaan, kunnen wijzigingen die in één van beide zijn aangebracht, verloren gaan."
 13765,1,"Het pad waarheen te wisselen als het pad in het paneel ontoegankelijk is, is ongeldig, corrigeer dit pad in de configuratie op Station pagina."
 13770,1,"Kan bestand niet in de tijdelijke map opslaan."
 13771,1,"De resulterende bestandsnaam is te lang."

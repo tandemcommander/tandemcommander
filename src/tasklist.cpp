@@ -367,32 +367,19 @@ BOOL CTaskList::Init()
     }
 
     // detekce ostatnich instanci Salamandera
-    LPTSTR sid = NULL;
-    if (!GetStringSid(&sid))
-        sid = NULL;
-    char mutexName[1000];
-    if (sid == NULL)
+    // feature 473: the mark lived as Global\<name>_<SID> with an Everyone descriptor - any user of a
+    // shared host could create it first, and this copy then never counted as the first one (the
+    // TEMP clean-up was never offered). It lives in the user's private namespace now (all sessions
+    // of the user, nobody else). Without the namespace this copy is not the first: the clean-up
+    // could otherwise delete files a copy in another session still uses (fail closed).
+    BOOL existed, inNamespace;
+    HANDLE hMutex = SalUserCreateMutex(FIRST_SALAMANDER_MUTEX_NAME, FALSE, &existed, &inNamespace); // held until the process ends
+    FirstInstance_3_or_later = hMutex != NULL && inNamespace && !existed;
+    if (hMutex != NULL && !inNamespace)
     {
-        // chyba v ziskani SID -- lokalni name space, bez pripojeneho SID
-        _snprintf_s(mutexName, _TRUNCATE, "%s", FIRST_SALAMANDER_MUTEX_NAME);
-    }
-    else
-    {
-        _snprintf_s(mutexName, _TRUNCATE, "Global\\%s_%s", FIRST_SALAMANDER_MUTEX_NAME, sid);
-        LocalFree(sid);
-    }
-    HANDLE hMutex = NOHANDLES(CreateMutex(saPtr, FALSE, mutexName));
-    DWORD lastError = GetLastError();
-    if (hMutex != NULL)
-    {
-        FirstInstance_3_or_later = (lastError != ERROR_ALREADY_EXISTS);
-    }
-    else
-    {
-        hMutex = NOHANDLES(OpenMutex(SYNCHRONIZE, FALSE, mutexName));
-        lastError = GetLastError();
-        if (hMutex != NULL)
-            FirstInstance_3_or_later = FALSE;
+        TRACE_E("CTaskList::Init(): the user namespace is not available - not counted as the first instance");
+        CloseHandle(hMutex);
+        hMutex = NULL;
     }
 
     if (psidEveryone != NULL)

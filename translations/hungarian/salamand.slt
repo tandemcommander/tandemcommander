@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.5.0 (x64)"
-VERSION,"0,5,0,198"
+TEXTVERSION,"0.6.0 (x64)"
+VERSION,"0,6,0,199"
 
 [TRANSLATION]
 LANGID,1038
@@ -3443,6 +3443,7 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"A fájl nem másolható a megadott helyre, mert túl nagy a FAT32 fájlrendszerhez.\n\nFájl: %s"
+13761,1,"A fiókjához tartozó egy másik, futó Tandem Commander már több mint %d másodperce olvassa vagy menti a beállításokat, és még nem fejezte be. Lehet, hogy nem válaszol.\n\nÚjrapróbálás: várjon rá újra.\nMégse: folytassa várakozás nélkül. Ha mindkettő egyszerre menti a beállításokat, az egyikben végzett módosítások elveszhetnek."
 13765,1,"Az elérési út, ahova a panelnek elérhetetlen elérési út esetén kell ugrania, érvénytelen, javítsa ki az elérési utat a Beállítások, Meghajtók oldalán."
 13770,1,"A fájl nem rakható az ideiglenes mappába."
 13771,1,"Az eredményezett fájlnév túl hosszú."
