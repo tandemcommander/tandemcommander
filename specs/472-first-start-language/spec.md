@@ -14,6 +14,8 @@
 - Q: Should `config.reg` (the existing admin channel, imported after the language is chosen) be read before the language choice, so that its `Language` value applies already at the first start? → A: No, not in this feature: it changes the order of the start-up and the meaning of a documented file beyond what the item names in *Expected*; it is named in the Inbox item of the machine default as an option (autonomous run: conservative).
 - Q: A remembered module that is gone shows the box "File ... was not found or is not valid language file" and then searched again with the selector. Is the box kept? → A: Yes; after it the start continues with the automatic choice above instead of the selector (autonomous run: conservative - the box is existing behaviour the item does not name).
 
+- Q: Is the automatically chosen module remembered in the configuration like a module picked in the selector? → A: Yes, unchanged: the start-up stores the choice in the configuration as it did after the selector (saved with the configuration), so a persistent profile keeps it and a non-persistent one repeats the same silent choice (autonomous run: conservative - existing behaviour).
+
 ### Maintainer decisions
 
 None (the item has no `## Decisions`).
@@ -78,6 +80,7 @@ A user who started in English wants another installed language.
 - **FR-001**: At start-up, when the configuration names no language module (or the named one cannot be loaded), the program MUST choose a module without asking: exact UI language, else same primary language, else English, else the first installed module.
 - **FR-002**: The start-up MUST NOT open the language selector window; there MUST be no way the start-up language choice ends the program other than the existing "no language module at all" error.
 - **FR-003**: A language stored in the configuration MUST keep precedence over the automatic choice (unchanged).
+- **FR-003a**: The automatically chosen module MUST be stored in the configuration as a module chosen in the selector was (unchanged saving).
 - **FR-004**: The language MUST stay changeable on the configuration's Languages page (unchanged).
 - **FR-005**: The choice rule MUST be a pure rule with unit checks (exact, primary, English, first, empty list).
 - **FR-006**: Debug builds MUST offer a probe seam that replaces the Windows UI language in this choice (an environment variable); Release builds MUST NOT read it.
