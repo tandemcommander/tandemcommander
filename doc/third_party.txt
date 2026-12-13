@@ -38,10 +38,10 @@ The program (tandemcommander.exe) uses the zlib compression library, version
 Copyright (C) 1995-2017 Jean-loup Gailly and Mark Adler
 
 === bzip2 (Julian Seward) ===
-The program (version 1.0.6) and the TAR plugin (its own copy, version 1.0.5)
-use the bzip2 compression library. Licensed under the bzip2 license
+The program and the TAR plugin use the bzip2 compression library, version
+1.0.8, built from one copy of its sources. Licensed under the bzip2 license
 (doc\license\bzip2_license.txt).
-Copyright (C) 1996-2010 Julian Seward (the TAR plugin's copy: 1996-2007)
+Copyright (C) 1996-2019 Julian Seward
 
 === Jan Patera ===
 Portions of the PictView plugin, among them the interface of its image engine
