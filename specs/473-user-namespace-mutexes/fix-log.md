@@ -177,8 +177,9 @@ supports research R5, the elevated case stays a person check). Review 1's record
   saltests checks) and `CLoadSaveToRegistryMutex::SkippedByThisThread()`; when this thread entered
   without the lock, the mark is the holder's running save: the configuration is loaded as it is, never
   renamed or offered for removal (`SaveConfig` itself refuses to save while the mark is there, so
-  this copy never saves over the running save). Other readers of the mark (`GetUpgradeInfo`, the
-  language lookup of older roots) only skip a marked configuration and change nothing - unchanged.
+  this copy never saves over the running save). The language lookup of older roots only skips a
+  marked configuration. *(Corrected in review 3: `GetUpgradeInfo` does change something - with an
+  `AutoImportConfig` value and the mark it cleared the configuration; see Review 3, N1.)*
 - **N1** (recorded): a thread that ends inside a section (only a forced `TerminateThread` of a
   plug-in thread inside `CallLoadOrSaveConfiguration` could) now blocks the other threads of the
   process for good - a critical section has no `WAIT_ABANDONED`; spec *Edge cases*.
@@ -192,3 +193,70 @@ supports research R5, the elevated case stays a person check). Review 1's record
   20 s box now, not a hang.
 
 Probe after the review 2 fix (`probe/result_after_review2.txt`): PASS 11, FAIL 0 (SAVING: lock box, Cancel, no damaged-configuration box, main window at 27.5 s, the configuration kept and not renamed); saltests 657991 checks, 0 failed; encoding guard 0.
+
+### Review 3 (independent agent, refute-first) - one MUST, fixed
+
+Reviews 1 and 2 had no MUST finding, so this is the first review that rejected the fix: by
+stop-rules §3 #3 ("rejects the fix (MUST findings) three times") and SKILL step 7 ("a third
+review with MUST findings, or a second one that repeats a MUST finding of the first") the run fixes it
+and has a fourth review check the fix - the three reviews do not hold three rejections, and none repeats
+an earlier MUST.
+
+- **M1** (fixed here, data safety): after *Cancel* the configuration the lock holder is still saving
+  is loaded as it is (review 2's fix), but `SaveConfig` clears whole sections before it writes them
+  again - so a section the holder had cleared and not yet rewritten is read empty, and this copy's
+  later save (on exit, or *Save Configuration*) wrote it back empty over the holder's complete save.
+  The reviewer's reproduction (`%TEMP%\rev473\drop_probe.ps1`, row SAVEDROP, kept as
+  `probe/result_savedrop_before.txt`): user menu items 1 before, 1 after the holder finished, **0**
+  after this copy's save on exit. The plug-ins' saves (`CPluginData::CallLoadOrSaveConfiguration`,
+  `CPluginData::Unload`) had the same gate as `SaveConfig` (only the mark) and so the same hole.
+  Fix - a session that read the configuration without the lock never writes it back:
+  - pure rules `SalCfgReadMakesSessionReadOnly` / `SalCfgSessionMaySave` (`salcfglock.h`, 9 new
+    saltests checks: a later read with the lock never clears the flag; without an inter-process lock
+    at all the old behaviour stays);
+  - `CLoadSaveToRegistryMutex::NoteRead()` after `Enter()` in every section that reads the
+    configuration for the session: `GetUpgradeInfo`, `FindLatestConfiguration`, `LoadConfig`, the
+    plug-ins' loads (`CPluginData::InitDLL`, `CallLoadOrSaveConfiguration(load)`); a read made in a
+    section entered without the lock sets the process flag `CfgSessionReadOnly` (`mainwnd2.cpp`,
+    set once, never cleared);
+  - `SaveConfig` and both plug-in saves refuse while the flag is set (as for a marked configuration;
+    no mark is set, none removed), `GetUpgradeInfo` does not delete its `AutoImportConfig` value;
+  - the user is told once, when the main window is free (`WM_USER_CFGREADONLY`, `IDT_CFGREADONLY`,
+    the pattern of feature 343's notice): new string `IDS_CFGREADONLY` (13762) - "Tandem Commander read
+    the settings while another running Tandem Commander of your account was reading or saving them, so
+    they may be incomplete. Changes to the settings made in this copy will not be saved. Close it and
+    start Tandem Commander again when the other copy has finished or has been closed." The lock box's
+    *Cancel* line (13761, and its built-in English copy in `dialogs4.cpp`) now says the same: "Settings
+    read this way will not be saved by this copy until it is restarted; settings saved this way may
+    overwrite changes made in the other copy."
+  - Why not narrower (only when the mark is seen): the holder can start and finish a whole save while
+    this copy reads without the lock, leaving no mark to see; a session that read without the lock
+    cannot know its read was whole. A *Cancel* in a save that this copy starts later (it read with the
+    lock) still saves - the risk the box names.
+- **S1** (fixed by M1's fix): the skipped save was silent - now the notice tells the user once.
+- **N1** (fixed here; the record of review 2 corrected): `GetUpgradeInfo` with an `AutoImportConfig`
+  value in the root and the holder's mark cleared the configuration (`ClearKey`) as damaged. Now, when
+  its section entered without the lock, the mark is the holder's running save: nothing is cleared and
+  nothing imported over it (`*autoImportConfig = FALSE`; the session is read-only anyway).
+- **N2** (accepted): a translation without `%d` would show the raw text - the merge validates that the
+  placeholders match (0 validation failures, one `%d` in each of the 8 texts, read back).
+- Left as it is (note): `MigrateConfigurationRoot` (feature 343) can still copy the 0.1 root after
+  *Cancel*; it runs only while `...\Settings` does not exist, so no copy of this version can be saving
+  it then.
+
+Translations after review 3 (stop-rules §2.13): entries - changed `IDS_CFGLOCK_TIMEOUT` (13761), new
+`IDS_CFGREADONLY` (13762). `build.cmd`; `build_langs.cmd --export-templates --module salamand`;
+`STRINGTABLE:137:13761` set to `english_fallback` in the 8 `.origin` files; dry run 2 unique gaps per
+language, ~675 chars each; merge `--formality prefer_more --budget 12800`: DeepL characters 5,736,
+validation failures 0; read back: formal register in all 8 (Sie / vous / u / usted / Ön- and
+Vy-forms), one `%d` in 13761, none in 13762; no pins; `translate.slt --verify` 306 files byte-exact;
+`build.cmd full` BUILD SUCCEEDED.
+
+Probe after the review 3 fix (`probe/result_after_review3.txt`, new rows SAVEDROPCTL and SAVEDROP):
+PASS 13, FAIL 0, registry restored and identical. SAVEDROP: lock box, Cancel, the holder's save
+finishes, this copy closed normally - user menu items 1 / 1 / **1** (before the fix 1 / 1 / 0,
+`probe/result_savedrop_before.txt`), the notice shown (in Czech: the program's language at that
+point), no "Save In Progress" mark left. A first run of the new rows failed only on the probe's own
+check (it looked for the English notice text; the program showed the Czech one) - the match now
+accepts both. saltests 658000 checks, 0 failed; encoding guard 0; `build.cmd` and `build.cmd full`
+BUILD SUCCEEDED.

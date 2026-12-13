@@ -1178,6 +1178,8 @@ BOOL FindLanguageFromPrevVerOfSal(char* slgName);                               
 extern const char* SALCFG_LEGACY_ROOT;                                                                       // feature 343: the 0.1.x root, description in mainwnd2.cpp
 BOOL MigrateConfigurationRoot(BOOL* tellUser);                                                               // feature 343: FALSE = the session runs on SALCFG_LEGACY_ROOT ('tellUser': show the message); mainwnd2.cpp
 extern BOOL CfgMigrateFailed;                                                                                // feature 343: TRUE = tell the user once the main window is up
+extern volatile LONG CfgSessionReadOnly;                                                                     // feature 473 (review 3): TRUE = the configuration was read without the lock - never saved back; mainwnd2.cpp
+void CfgSessionNoteReadWithoutLock();                                                                        // feature 473 (review 3): sets CfgSessionReadOnly, tells the user once; mainwnd2.cpp
 extern const char* CfgMigrateNewRoot;                                                                        // feature 343: the root the failed migration wanted (for the message)
 void HoldLegacyConfigSession();                                                                              // feature 343: this session runs on SALCFG_LEGACY_ROOT - no other start moves the configuration under it
 

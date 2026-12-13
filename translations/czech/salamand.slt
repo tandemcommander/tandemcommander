@@ -3443,7 +3443,8 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"Soubor nemůže být zkopírován do zadané cílové cesty, protože je příliš velký pro systém souborů FAT32.\n\nSoubor: %s"
-13761,1,"Další spuštěný Tandem Commander ve vašem účtu čte nebo ukládá nastavení již více než %d sekund a ještě neskončil. Možná nereaguje.\n\nZkusit znovu: počkejte na něj znovu.\nZrušit: pokračujte bez čekání. Pokud oba programy ukládají nastavení současně, mohou se změny provedené v jednom z nich ztratit."
+13761,1,"Další spuštěná instance programu Tandem Commander ve vašem účtu čte nebo ukládá nastavení již více než %d sekund a ještě neskončila. Možná nereaguje.\n\nZkusit znovu: počkejte na ni znovu.\nZrušit: pokračujte bez čekání. Nastavení načtená tímto způsobem nebudou touto instancí uložena, dokud nebude restartována; nastavení uložená tímto způsobem mohou přepsat změny provedené v druhé instanci."
+13762,1,"Tandem Commander načítal nastavení v době, kdy je jiná spuštěná instance programu Tandem Commander ve vašem účtu právě četla nebo ukládala, takže mohou být neúplná.\n\nZměny nastavení provedené v této instanci nebudou uloženy. Zavřete ji a spusťte Tandem Commander znovu, až druhá instance dokončí práci nebo bude uzavřena."
 13765,1,"Cesta, na kterou by měl Tandem Commander přejít v případě, že je cesta v panelu nedostupná, je neplatná. Opravte prosím tuto cestu v Konfiguraci na stránce Jednotky."
 13770,1,"Nelze umístit soubor do dočasného adresáře."
 13771,1,"Výsledný název souboru je příliš dlouhý."

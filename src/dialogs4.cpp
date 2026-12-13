@@ -251,8 +251,8 @@ namespace
             fmt = L"Another running Tandem Commander of your account has been reading or saving the settings "
                   L"for more than %d seconds and has not finished. It may not be responding.\n\n"
                   L"Retry: wait for it again.\n"
-                  L"Cancel: continue without waiting. If both then save the settings at the same time, "
-                  L"changes made in one of them may be lost.";
+                  L"Cancel: continue without waiting. Settings read this way will not be saved by this copy "
+                  L"until it is restarted; settings saved this way may overwrite changes made in the other copy.";
         }
         if (_snwprintf_s(text, _TRUNCATE, fmt, SAL_CFGLOCK_ASK_MS / 1000) < 0)
             lstrcpynW(text, fmt, _countof(text)); // a translation without %d or too long: shown as it is
@@ -334,6 +334,12 @@ void CLoadSaveToRegistryMutex::Leave()
 BOOL CLoadSaveToRegistryMutex::SkippedByThisThread()
 {
     return SalCfgLockSkippedByThread(&CfgLockThread, Mutex != NULL);
+}
+
+void CLoadSaveToRegistryMutex::NoteRead()
+{
+    if (SalCfgReadMakesSessionReadOnly(SkippedByThisThread()))
+        CfgSessionNoteReadWithoutLock();
 }
 
 //

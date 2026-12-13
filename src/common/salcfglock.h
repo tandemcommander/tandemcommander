@@ -156,6 +156,21 @@ inline BOOL SalCfgLockSkippedByThread(const CSalCfgLockThread* t, BOOL haveMutex
     return haveMutex && t->Depth > 0 && !t->Owned;
 }
 
+// review 3 of 473: a read of the configuration this thread made WITHOUT the lock may have seen
+// another process's save half-done (its sections are cleared before they are written again). Such
+// a read makes the whole session read-only: it never writes the configuration back - a save would
+// store the half-read sections over the complete ones. The flag is set once and never cleared.
+inline BOOL SalCfgReadMakesSessionReadOnly(BOOL lockSkipped)
+{
+    return lockSkipped;
+}
+
+// TRUE = the session may write its configuration (the main one and the plug-ins')
+inline BOOL SalCfgSessionMaySave(BOOL sessionReadOnly)
+{
+    return !sessionReadOnly;
+}
+
 // records an entry ('owned' only for the outermost entry that obtained the mutex)
 inline void SalCfgLockEntered(CSalCfgLockThread* t, BOOL owned)
 {

@@ -89,4 +89,24 @@ static void TestCfgLock473()
     CHECK(SalCfgLockLeave(&s, &release) && !release);
     CHECK(SalCfgLockSaveMarkMeansDamaged(FALSE));
     CHECK(!SalCfgLockSaveMarkMeansDamaged(TRUE));
+
+    // review 3: a read without the lock makes the session read-only; a read with it does not
+    CHECK(SalCfgReadMakesSessionReadOnly(TRUE));
+    CHECK(!SalCfgReadMakesSessionReadOnly(FALSE));
+    CHECK(SalCfgSessionMaySave(FALSE));
+    CHECK(!SalCfgSessionMaySave(TRUE));
+    BOOL readOnly = FALSE; // the process's flag: set by the first read without the lock, never cleared
+    SalCfgLockEntered(&s, FALSE);
+    if (SalCfgReadMakesSessionReadOnly(SalCfgLockSkippedByThread(&s, TRUE)))
+        readOnly = TRUE;
+    CHECK(SalCfgLockLeave(&s, &release) && !release);
+    SalCfgLockEntered(&s, TRUE); // a later read with the lock does not clear it
+    if (SalCfgReadMakesSessionReadOnly(SalCfgLockSkippedByThread(&s, TRUE)))
+        readOnly = TRUE;
+    CHECK(SalCfgLockLeave(&s, &release) && release);
+    CHECK(!SalCfgSessionMaySave(readOnly));
+    CSalCfgLockThread n = {0, FALSE, FALSE}; // no inter-process lock (a start without the namespace's lock): never read-only
+    SalCfgLockEntered(&n, FALSE);
+    CHECK(!SalCfgReadMakesSessionReadOnly(SalCfgLockSkippedByThread(&n, FALSE)));
+    CHECK(SalCfgLockLeave(&n, &release) && !release);
 }

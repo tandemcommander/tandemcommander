@@ -3443,7 +3443,8 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"A fájl nem másolható a megadott helyre, mert túl nagy a FAT32 fájlrendszerhez.\n\nFájl: %s"
-13761,1,"A fiókjához tartozó egy másik, futó Tandem Commander már több mint %d másodperce olvassa vagy menti a beállításokat, és még nem fejezte be. Lehet, hogy nem válaszol.\n\nÚjrapróbálás: várjon rá újra.\nMégse: folytassa várakozás nélkül. Ha mindkettő egyszerre menti a beállításokat, az egyikben végzett módosítások elveszhetnek."
+13761,1,"A fiókjában futó másik Tandem Commander több mint %d másodperce olvassa vagy menti a beállításokat, és még nem fejezte be. Lehet, hogy nem válaszol.\n\nÚjrapróbálás: várjon rá újra.\nMégse: folytassa várakozás nélkül. Az így beolvasott beállításokat ez a példány csak újraindítás után menti el; az így elmentett beállítások felülírhatják a másik példányban végzett módosításokat."
+13762,1,"A Tandem Commander akkor olvasta be a beállításokat, amikor a fiókjában egy másik, futó Tandem Commander éppen azokat olvasta vagy mentette, ezért előfordulhat, hogy azok hiányosak.\n\nAz ebben a példányban végzett beállítási módosítások nem kerülnek mentésre. Zárja be, és indítsa újra a Tandem Commandert, miután a másik példány befejezte a műveletet, vagy bezárult."
 13765,1,"Az elérési út, ahova a panelnek elérhetetlen elérési út esetén kell ugrania, érvénytelen, javítsa ki az elérési utat a Beállítások, Meghajtók oldalán."
 13770,1,"A fájl nem rakható az ideiglenes mappába."
 13771,1,"Az eredményezett fájlnév túl hosszú."

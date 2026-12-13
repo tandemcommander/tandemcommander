@@ -1414,6 +1414,10 @@ struct COpenViewerData
 // feature 468: WM_APP + 429 is WM_USER_EDTLB_TOOLONG (edtlbwnd.h) - an edit list box's in-place edit
 // holds a text too long for its owner
 
+// feature 473 (review 3): the configuration was read without the lock (CfgSessionReadOnly) - tell the
+// user once, when the main window is free, that this session does not save it
+#define WM_USER_CFGREADONLY WM_APP + 430 // [0, 0]
+
 // states for Shift+F1 help mode
 #define HELP_INACTIVE 0 // not in Shift+F1 help mode (must be 0)
 #define HELP_ACTIVE 1   // in Shift+F1 help mode (non-zero)
@@ -2036,6 +2040,7 @@ DWORD CfgSkillLevelToMenu(BYTE cfgSkillLevel);
 #define IDT_TREEREFRESH 959       // feature 454: a tree watching its subtree refreshes for a reported change later (panel)
 #define IDT_TREEPROBE 960         // feature 454: the next slice of looking into collapsed folders of a tree (panel)
 #define IDT_TREEPROBE_EMPTY 961   // feature 454: the tree's folders answered "empty" are looked at again (panel)
+#define IDT_CFGREADONLY 962       // feature 473: retry showing the "settings will not be saved" message (main window)
 
 // Feature 428: the key the configuration root (SALAMANDER_ROOT_REG, SalamanderConfigurationRoots)
 // lives under. The normal edition: HKEY_CURRENT_USER, a constant - nothing changes. The portable

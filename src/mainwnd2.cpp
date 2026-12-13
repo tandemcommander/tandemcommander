@@ -720,6 +720,7 @@ BOOL GetUpgradeInfo(BOOL* autoImportConfig, char* autoImportConfigFromKey, int a
     if (autoImportConfigFromKeySize > 0)
         *autoImportConfigFromKey = 0;
     LoadSaveToRegistryMutex.Enter();
+    LoadSaveToRegistryMutex.NoteRead(); // feature 473 (review 3): read without the lock -> nothing saved back
     int rounds = 0; // prevent infinite loops
     *autoImportConfig = FALSE;
     if (HANDLES_Q(RegOpenKeyEx(SalCfgBaseKey(), SalamanderConfigurationRoots[0], 0,
@@ -812,6 +813,11 @@ BOOL GetUpgradeInfo(BOOL* autoImportConfig, char* autoImportConfigFromKey, int a
 
                     LoadSaveToRegistryMutex.Enter();
                 }
+                else if (!SalCfgLockSaveMarkMeansDamaged(LoadSaveToRegistryMutex.SkippedByThisThread()))
+                { // feature 473 (review 3): entered without the lock - the mark is the holder's running save,
+                    // not damage: never clear the configuration, never import over it (the session is read-only)
+                    *autoImportConfig = FALSE;
+                }
                 else
                     clearCfg = TRUE; // configuration is corrupted, delete it
                 if (clearCfg &&
@@ -832,6 +838,7 @@ BOOL GetUpgradeInfo(BOOL* autoImportConfig, char* autoImportConfigFromKey, int a
             HANDLES(RegCloseKey(rootKey));
     }
     if (!*autoImportConfig && // this version's key lacks "AutoImportConfig" or does not point to a valid old configuration
+        SalCfgSessionMaySave(CfgSessionReadOnly) && // feature 473 (review 3): a read-only session writes nothing
         HANDLES_Q(RegOpenKeyEx(SalCfgBaseKey(), SalamanderConfigurationRoots[0], 0,
                                KEY_READ | KEY_WRITE, &rootKey)) == ERROR_SUCCESS)
     { // remove "AutoImportConfig" from this version's key (if it exists it makes no sense here)
@@ -1007,6 +1014,22 @@ BOOL MyRegRenameKey(HKEY key, const char* name, const char* newName)
 
 BOOL CfgMigrateFailed = FALSE;
 const char* CfgMigrateNewRoot = NULL;
+
+// feature 473 (review 3): TRUE once this session read the configuration without the inter-process lock
+// (the user chose Cancel in the lock box): the read may have seen another copy's save half-done, so
+// the session never writes the configuration back (SaveConfig and the plug-ins' saves refuse) and
+// tells the user once, when the main window is free. Set once, never cleared.
+volatile LONG CfgSessionReadOnly = FALSE;
+
+void CfgSessionNoteReadWithoutLock()
+{
+    if (InterlockedExchange(&CfgSessionReadOnly, TRUE) == FALSE)
+    {
+        TRACE_I("The configuration was read without the lock - this session will not save it");
+        if (MainWindow != NULL && MainWindow->HWindow != NULL) // at start the main window posts it itself
+            PostMessage(MainWindow->HWindow, WM_USER_CFGREADONLY, 0, 0);
+    }
+}
 
 // 'root' is ASCII by definition (the configuration roots): widened byte by byte; FALSE if it does not fit
 static BOOL CfgMigWiden(const char* s, WCHAR* out, int outLen)
@@ -1443,6 +1466,7 @@ BOOL FindLatestConfiguration(BOOL* deleteConfigurations, const char*& loadConfig
     BOOL offerImportDlg = FALSE; // if an old configuration or keys exist, offer import
 
     LoadSaveToRegistryMutex.Enter();
+    LoadSaveToRegistryMutex.NoteRead(); // feature 473 (review 3): read without the lock -> nothing saved back
 
     char backup[200];
     sprintf_s(backup, "%s.backup.63A7CD13", SalamanderConfigurationRoots[0]); // "63A7CD13" prevents the key name from matching the user name
@@ -1476,7 +1500,7 @@ BOOL FindLatestConfiguration(BOOL* deleteConfigurations, const char*& loadConfig
             !SalCfgLockSaveMarkMeansDamaged(LoadSaveToRegistryMutex.SkippedByThisThread()))
         { // feature 473 (review 2): the user chose to continue without the lock, so the copy that holds
             // it is saving right now - load the configuration as it is; never rename it or offer to
-            // remove it (SaveConfig itself refuses to save while the mark is there)
+            // remove it. The session is read-only (review 3, NoteRead above): it never saves it back
             TRACE_I("FindLatestConfiguration(): another copy is saving the configuration now - loaded as it is");
         }
         else if (rootFound &&
@@ -1821,7 +1845,13 @@ void CMainWindow::SaveConfig(HWND parent)
 
         BOOL cfgIsOK = TRUE;
         BOOL deleteSALAMANDER_SAVE_IN_PROGRESS = !IsSetSALAMANDER_SAVE_IN_PROGRESS;
-        if (deleteSALAMANDER_SAVE_IN_PROGRESS)
+        if (!SalCfgSessionMaySave(CfgSessionReadOnly))
+        { // feature 473 (review 3): the configuration was read without the lock - never written back
+            cfgIsOK = FALSE;
+            deleteSALAMANDER_SAVE_IN_PROGRESS = FALSE;
+            TRACE_I("CMainWindow::SaveConfig(): not saved - this session read the configuration without the lock");
+        }
+        else if (deleteSALAMANDER_SAVE_IN_PROGRESS)
         {
             DWORD saveInProgress = 1;
             if (GetValueAux(NULL, salamander, SALAMANDER_SAVE_IN_PROGRESS, REG_DWORD, &saveInProgress, sizeof(DWORD)))
@@ -3067,6 +3097,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
         return FALSE;
 
     LoadSaveToRegistryMutex.Enter();
+    LoadSaveToRegistryMutex.NoteRead(); // feature 473 (review 3): read without the lock -> nothing saved back
 
     HKEY salamander;
     if (OpenKey(SalCfgBaseKey(), SALAMANDER_ROOT_REG, salamander))
