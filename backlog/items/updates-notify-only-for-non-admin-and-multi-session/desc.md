@@ -11,8 +11,8 @@ updated: 2026-12-13
 verified: -
 effort: S
 feature: -
-related: [enterprise-decide-update-defaults-and-support-window]
-depends-on: []
+related: []
+depends-on: [enterprise-decide-update-defaults-and-support-window]
 reason: -
 ---
 
@@ -35,3 +35,4 @@ Without any policy: a per-machine install used by a non-administrator, or any in
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)

@@ -11,8 +11,8 @@ updated: 2026-12-13
 verified: -
 effort: S
 feature: -
-related: [msi-installer-build]
-depends-on: []
+related: []
+depends-on: [msi-installer-build]
 reason: -
 ---
 
@@ -42,3 +42,4 @@ Requests filed and their state recorded in the log.
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)

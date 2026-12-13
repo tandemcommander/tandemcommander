@@ -11,8 +11,8 @@ updated: 2026-12-13
 verified: -
 effort: L
 feature: -
-related: [enterprise-decide-msi-toolchain, enterprise-decide-msi-scope-and-inno-coexistence]
-depends-on: []
+related: []
+depends-on: [enterprise-decide-msi-toolchain, enterprise-decide-msi-scope-and-inno-coexistence]
 reason: -
 ---
 
@@ -35,3 +35,4 @@ Payload `setup/tandemcommander.iss:74-89`; release asset names `tools/release/re
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)

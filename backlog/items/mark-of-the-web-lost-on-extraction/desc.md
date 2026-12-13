@@ -11,8 +11,8 @@ updated: 2026-12-13
 verified: -
 effort: M
 feature: -
-related: [enterprise-decide-policy-root-and-semantics]
-depends-on: []
+related: []
+depends-on: [enterprise-decide-policy-root-and-semantics]
 reason: -
 ---
 
@@ -39,3 +39,4 @@ The default (always on vs. by policy) is part of the policy-semantics decision; 
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)

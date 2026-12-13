@@ -137,6 +137,16 @@ REPLY_STATE_RE = re.compile(r"^state: (not-sent|sent \d{4}-\d{2}-\d{2})$")
 ITEM_LINK_RE = re.compile(r"(?:^|[^\\])(?:\\\\)*\]\(items/([^/()]+)/desc\.md\)")
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 LAST_TRIAGED_RE = re.compile(r"^Last triaged: (\d{4}-\d{2}-\d{2})\s*$")
+# the navigation line above the first section (feature 470): derived, written by every
+# write of BACKLOG.md, checked by rule 'navigation' (specs/470-*/contracts/navigation-line.md)
+NAV_MARK = "Go to:"
+NAV_PREFIX = NAV_MARK + " "
+NAV_SEP = " · "
+# check rules that never gate a run: a stale navigation line is repaired by the next write
+NON_BLOCKING_RULES = frozenset({"navigation"})
+# the full form of the line's start: only such a line is the tool's; other text starting with
+# "Go to:" is the maintainer's and stays
+NAV_LINE_RE = re.compile(r"^\s*Go to: \[In progress\]\(#in-progress\)")
 
 STALE_HOURS = 24
 LOCK_NAME = "tandem-backlog-run.lock"
@@ -860,6 +870,68 @@ def render_table(ov: Overview, section: str, items: dict) -> list:
     return out
 
 
+def heading_anchor(name: str) -> str:
+    """The id GitHub (and VS Code's preview) gives a heading: lowercase, only
+    letters, digits, '_', '-' and spaces kept, spaces turned into '-'."""
+    return re.sub(r"[^\w\- ]", "", name.strip().lower()).replace(" ", "-")
+
+
+def first_section_line(lines: list) -> int:
+    """0-based index of the first '## ' heading (len(lines) when there is none)."""
+    return next((i for i, ln in enumerate(lines) if ln.startswith("## ")), len(lines))
+
+
+def navigation_line(ov: Overview) -> str:
+    """The derived 'Go to:' line (feature 470): a link to every section with the
+    number of its item rows, then the legend."""
+    parts = []
+    for name in SECTIONS:
+        sec = ov.sections.get(name)
+        n = sum(1 for r in sec.rows if r.slug) if sec else 0
+        parts.append(f"[{name}](#{heading_anchor(name)}) ({n})")
+    parts.append("[Legend](#legend)")
+    return NAV_PREFIX + NAV_SEP.join(parts)
+
+
+def place_navigation(lines: list, nav: str) -> list:
+    """lines with every 'Go to:' line above the first section removed and nav
+    written as the last line before it, after one blank line."""
+    h = first_section_line(lines)
+    head, after_removed = [], False
+    for ln in lines[:h]:
+        if NAV_LINE_RE.match(ln):
+            after_removed = True
+            continue
+        # a removed line between two blank lines must not leave two blank lines
+        if after_removed and not ln.strip() and (not head or not head[-1].strip()):
+            continue
+        after_removed = False
+        head.append(ln)
+    while head and not head[-1].strip():
+        head.pop()
+    return head + ([""] if head else []) + [nav, ""] + lines[h:]
+
+
+def navigation_finding(ov: Overview) -> tuple | None:
+    """(line, message) when the 'Go to:' line is missing, duplicated, misplaced
+    or stale; None when it is what the tool writes."""
+    lines = ov.lines
+    h = first_section_line(lines)
+    found = [i for i in range(h) if NAV_LINE_RE.match(lines[i])]
+    fix = "; run 'bin/backlog.sh sync'"
+    if not found:
+        return h + 1, "navigation line missing" + fix
+    if len(found) > 1:
+        return found[1] + 1, "navigation line duplicated" + fix
+    i = found[0]
+    if i != max(k for k in range(h) if lines[k].strip()):
+        return i + 1, "navigation line not directly above the first section" + fix
+    want = navigation_line(ov)
+    if lines[i].rstrip() != want:
+        return i + 1, f"navigation line stale{fix}; expected: {want!r}"
+    return None
+
+
 def render_overview(ov: Overview, items: dict) -> list:
     lines = list(ov.lines)
     for name in reversed(SECTIONS):  # bottom-up keeps earlier indexes valid
@@ -867,7 +939,7 @@ def render_overview(ov: Overview, items: dict) -> list:
         if not sec or sec.tables != 1:
             continue
         lines[sec.table_start:sec.table_end] = render_table(ov, name, items)
-    return lines
+    return place_navigation(lines, navigation_line(ov))
 
 
 def overview_structurally_ok(ov: Overview) -> bool:
@@ -1249,6 +1321,10 @@ def check(bl: Backlog) -> list:
                     line = sec.table_start + k + 1
                     add(bl.overview_path, line, "derived", f"differs from 'sync' in section '{name}'; expected: {w!r}")
                     break
+        # the navigation line: not an Overview.errors entry, so 'sync' still runs and repairs it
+        nav = navigation_finding(ov)
+        if nav:
+            add(bl.overview_path, nav[0], "navigation", nav[1])
 
     if src.is_file(bl.runs_path):
         F.extend(runs_findings(bl))

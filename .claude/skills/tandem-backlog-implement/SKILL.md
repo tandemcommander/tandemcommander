@@ -108,7 +108,9 @@ Also for `--dry-run`.
 BL lock status                      → "free", or a holder
 git rev-parse --abbrev-ref HEAD     → must print: main
 git status --porcelain              → must print nothing
-BL check                            → last line must be: TOTAL: 0
+BL check                            → last line must be: TOTAL: 0 (findings of the rule
+                                      `navigation` alone do not count: the run's
+                                      first write of BACKLOG.md repairs them, 470)
 git rev-parse --short HEAD          → HEAD0
 ```
 

@@ -746,6 +746,15 @@ class PrecheckTests(Base):
         self.commit()
         self.assertIn("finding", self.precheck()[1])
 
+    def test_stale_navigation_line_alone_does_not_stop_the_loop(self):
+        # a hand merge of two branches that changed the same count leaves the line stale (review 1 of 470)
+        p = self.root / "backlog" / "BACKLOG.md"
+        text = p.read_text(encoding="utf-8")
+        self.assertIn("[Inbox](#inbox) (1)", text)
+        p.write_text(text.replace("[Inbox](#inbox) (1)", "[Inbox](#inbox) (9)"), encoding="utf-8")
+        self.commit()
+        self.assertEqual(self.precheck(), ("ready", FTP))
+
     def test_nothing_eligible(self):
         self.bl("block", FTP, "--reason", "x")
         self.commit()

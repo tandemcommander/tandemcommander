@@ -1,7 +1,7 @@
 ---
 name: "tandem-backlog"
-description: "Manage the Tandem Commander backlog in backlog/ (feature 242): add an item (bug, idea, leftover, review finding, person step, decision), import a GitHub issue, list or show items, triage the Inbox (triage with questions, auto-triage without), reorder, update fields or text, verify an item at HEAD, record a maintainer decision, park, reject, reopen, block, unblock, close an already fixed item, check consistency. Use whenever planned work is recorded, looked up or changed. Never write planned work into specs/."
-argument-hint: "<add|import-github|list|show|triage|auto-triage [--dry-run|--commit]|move|update|verify|decide|park|reject|reopen|block|unblock|close|check> [arguments]"
+description: "Manage the Tandem Commander backlog in backlog/ (feature 242): add an item (bug, idea, leftover, review finding, person step, decision), import a GitHub issue, list or show items, explain items in plain words (overview, Czech by default), triage the Inbox (triage with questions, auto-triage without), reorder, update fields or text, verify an item at HEAD, record a maintainer decision, park, reject, reopen, block, unblock, close an already fixed item, check consistency. Use whenever planned work is recorded, looked up or changed. Never write planned work into specs/."
+argument-hint: "<add|import-github|list|show|overview|triage|auto-triage [--dry-run|--commit]|move|update|verify|decide|park|reject|reopen|block|unblock|close|check> [arguments]"
 compatibility: "Requires backlog/ and tools/backlog/backlog.py (feature 242)"
 user-invocable: true
 disable-model-invocation: false
@@ -14,7 +14,8 @@ $ARGUMENTS
 ```
 
 The input may be Czech or English. **Everything written into `backlog/` is
-English.** Answer the maintainer in the language they used.
+English.** Answer the maintainer in the language they used - except
+`overview` (§2.17), which answers in Czech unless asked otherwise.
 
 ---
 
@@ -79,7 +80,7 @@ BL = bin/backlog.sh
   and wait until `bin/backlog-loop.sh status` shows `state: paused` and
   `lock: free` (or to let a manual run finish), then continue; resuming the
   loop (`bin/backlog-loop.sh resume`) is the maintainer's step. Read-only operations
-  (`list`, `show`, `check`) are fine. Agent mode inside a run is
+  (`list`, `show`, `overview`, `check`) are fine. Agent mode inside a run is
   unaffected. **The loop's own triage** (`bin/backlog-loop.sh start --auto-triage`,
   §2.5a *From the loop*) is the exception: it runs while the loop waits
   for it, and the loop starts no run meanwhile. **The backlog app**
@@ -145,7 +146,7 @@ BL = bin/backlog.sh
   for that one operation only, never for anything else in the session.
 - **Agent mode**: any other case — you record a finding while implementing
   a feature, a reviewer agent reports something, another skill calls this
-  one, or you are unsure. Allowed: `add`, `import-github`, `list`, `show`,
+  one, or you are unsure. Allowed: `add`, `import-github`, `list`, `show`, `overview`,
   `verify` (the `verified` stamp and a log line only), `log` (a log line on
   any item), `check`, and completing or correcting **the items you
   yourself created in this session**. **Forbidden: `triage`,
@@ -189,7 +190,7 @@ BL = bin/backlog.sh
    items you created in this session, report every other finding, stop.
 4. The report (§3).
 
-`list`, `show` and `check` change nothing and skip steps 1 and 3.
+`list`, `show`, `overview` and `check` change nothing and skip steps 1 and 3.
 
 ### 0.6 Reasons and dates
 
@@ -223,6 +224,7 @@ Take the first word of the input; Czech synonyms in brackets.
 | `unblock` | unblock (odblokuj, už to jde) | §2.14 |
 | `close` | close, already fixed, obsolete (uzavři, už je opraveno, neplatí) | §2.15 |
 | `check` | check, validate (zkontroluj) | §2.16 |
+| `overview` | overview, summary, explain, in plain words (přehled, shrnutí, vysvětli, manažerský přehled, laicky, co to je za položku) + an item, items, a section or a filter | §2.17 |
 
 **Naming an item**: by slug, or by (part of) its title — resolve with
 `BL list --json` (match the title, case-insensitive). Several match →
@@ -660,6 +662,68 @@ about the rest. Agent mode: report only.
 **Report:** one line per finding
 `<rule> <slug or file>: <fix applied | needs the maintainer: <what>>`, then
 `BL check: TOTAL: <n>`.
+
+### 2.17 `overview <item | items | section | filter>` (changes nothing)
+
+Goal: explain items in plain words to a reader who knows the program as a
+user, not its code (feature 470). The rules of the text, the words for the
+values and the layouts: **reference.md §7 — read it first.** Nothing is
+written into `backlog/`; the answer is generated from the items as they are
+now, every time.
+
+**Language.** Czech with diacritics by default, also for a bare command
+(`/tandem-backlog overview bzip2`). Another language only when the request
+asks for it explicitly ("in English", "anglicky").
+
+**Mode.** Read-only: allowed in maintainer mode, in agent mode, and while a
+run or the loop holds the backlog; §0.5 steps 1 and 3 are skipped.
+
+1. **Parse the request.** Take out the operation word, a language request
+   ("in English", "anglicky", "česky") and a file request ("do souboru",
+   "into a file", "to <path>", with its path if given); what remains is the
+   selection.
+2. **Resolve the selection** (no limit on its size), first rule that fits:
+   - the whole selection is a section name or alias (`next`, `decisions`,
+     `person`, `person steps`, `inbox`, `parked`, `rejected`, `progress`,
+     `in progress`, or the Czech `fronta`, `rozhodnutí`, `kroky`, `odložené`,
+     `zamítnuté`) → that section (an item whose title holds such a word is
+     named by its slug);
+   - explicit filters (`--area`, `--type`, `--status`, `--who`,
+     `--min-severity`, `--needs`, `--related-to`, `--section`, or words like
+     "area enterprise", "oblast enterprise", "typ decision", "závažnost 6+")
+     → those filters of §2.3;
+   - otherwise one or several items by slug or part of a title — *Naming an
+     item* (§1); a bare word that is also an area value (e.g. `enterprise`)
+     is a title search first, and the area only when no title matches;
+     several matches for one name → maintainer mode: one question with the
+     candidates; agent mode: report the ambiguity; none → say so, never
+     guess.
+
+   Members and **their order** of a section or filter come from
+   `BL list <filters> --json`.
+3. **Read** the items whole:
+   - one or a few items: `BL show <slug> --json` each (header, every body
+     section, `section`, `position`, `dependents` = what waits for it);
+   - a section or many items: one `BL board --json --with-body` (every
+     row's fields, `position` in the ordered sections, and the whole `body`
+     Markdown), used for the members found in step 2;
+   - titles of `depends-on` / `related` / `dependents` from `BL list --json`.
+4. **Write** the answer by reference.md §7: one item → the summary and the
+   facts block; several → the table in the order of step 2 and the count
+   line.
+5. **Into a file** only when the request asks for it: write the same text as
+   one Markdown document (a heading naming the selection and today's date)
+   to the path given, or, without a path, to a new file in the session's
+   scratchpad / temporary folder named `backlog-overview-<label>-<YYYY-MM-DD>.md`,
+   where `<label>` is the slug (one item), the section (`inbox`), the
+   filter values joined by `-` (`enterprise-decision`) or `items` (several
+   named items). Never under `backlog/`; never overwrite an existing file
+   unless the request says so (add `-2`, `-3`, … instead). The chat answer
+   is then the file's full absolute path and the item count, in the
+   answer's language.
+
+**Report:** the overview itself (or, with a file, the full path and the
+count). Nothing else; no `BL check` line (nothing changed).
 
 ---
 

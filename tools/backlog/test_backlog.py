@@ -86,7 +86,21 @@ SEEDED = {
     "derived": lambda r: replace_once(overview(r), "| improvement | 3 | ftp |", "| improvement | 9 | ftp |"),
     "overview": lambda r: replace_once(overview(r), "## Parked\n", ""),
     "runs": lambda r: replace_once(r / "backlog" / "RUNS.md", "| nothing-to-do |", "| exploded |"),
+    "navigation": lambda r: replace_once(overview(r), "Go to: ", "Goto: "),
 }
+
+NAV = ("Go to: [In progress](#in-progress) (1) · [Next](#next) (2) · "
+       "[Decisions for the maintainer](#decisions-for-the-maintainer) (1) · [Person steps](#person-steps) (1) · "
+       "[Inbox](#inbox) (1) · [Parked](#parked) (1) · [Rejected](#rejected) (1) · [Legend](#legend)")
+
+
+def _nav_duplicated(r):
+    replace_once(overview(r), "Last triaged: 2026-10-17\n", f"Last triaged: 2026-10-17\n\n{NAV}\n")
+
+
+def _nav_misplaced(r):
+    replace_once(overview(r), f"\n{NAV}\n", "\n")
+    replace_once(overview(r), "Last triaged: 2026-10-17\n", f"{NAV}\n\nLast triaged: 2026-10-17\n")
 
 
 def _github_duplicate(r):
@@ -108,6 +122,9 @@ SEEDED_MORE = {
     "rejected-dependency": ("ref", lambda r: replace_once(item(r, FTP), "depends-on: []", "depends-on: [b-2-systemic-comparison]")),
     "not-utf8": ("header", lambda r: item(r, FTP).write_bytes(item(r, FTP).read_text(encoding="utf-8").replace("FTP per-server", "Žluťoučký").encode("cp1250"))),
     "hand-written-row": ("overview", lambda r: replace_once(overview(r), "| Item | Area | Reason |\n|---|---|---|\n", "| Item | Area | Reason |\n|---|---|---|\n| a note by hand | - | - |\n")),
+    "navigation-stale": ("navigation", lambda r: replace_once(overview(r), "[Inbox](#inbox) (1)", "[Inbox](#inbox) (7)")),
+    "navigation-duplicated": ("navigation", _nav_duplicated),
+    "navigation-misplaced": ("navigation", _nav_misplaced),
 }
 
 
@@ -158,7 +175,7 @@ class CheckTests(Base):
         expected_rules = {
             "layout", "slug", "desc-missing", "header", "value", "required", "feature-missing",
             "body", "ref", "cycle", "github", "orphan", "dangling", "duplicate", "section",
-            "derived", "overview", "runs",
+            "derived", "overview", "runs", "navigation",
         }
         self.assertEqual(set(SEEDED), expected_rules)
         for rule, mutate in SEEDED.items():
@@ -198,6 +215,68 @@ class CheckTests(Base):
         code, _ = self.run_tool("sync")
         self.assertEqual(code, 0)
         self.assertEqual(self.findings(), [])
+
+    def test_navigation_line_in_fixture(self):
+        lines = overview(self.root).read_text(encoding="utf-8").split("\n")
+        h = backlog.first_section_line(lines)
+        self.assertEqual(lines[h - 2], NAV)
+        self.assertEqual(lines[h - 1], "")
+
+    def test_sync_repairs_every_navigation_defect(self):
+        cases = {"missing": SEEDED["navigation"]}
+        cases.update({k: v[1] for k, v in SEEDED_MORE.items() if v[0] == "navigation"})
+        before = overview(self.root).read_text(encoding="utf-8")
+        for name, mutate in cases.items():
+            with self.subTest(case=name):
+                self.tearDown()
+                self.setUp()
+                mutate(self.root)
+                self.assertEqual([f[2] for f in self.findings()], ["navigation"])
+                code, out = self.run_tool("sync")
+                self.assertEqual(code, 0, out)
+                self.assertEqual(self.findings(), [])
+                text = overview(self.root).read_text(encoding="utf-8")
+                if name != "missing":  # a 'Goto:' line is prose to the tool and stays
+                    self.assertEqual(text, before)
+                self.assertEqual(text.count("Go to: "), 1)
+
+    def test_navigation_counts_follow_changes(self):
+        def nav():
+            return next(ln for ln in overview(self.root).read_text(encoding="utf-8").split("\n") if ln.startswith("Go to: "))
+
+        code, out = self.run_tool("new", "--title", "Counted item", "--type", "bug", "--severity", "5", "--area", "viewer")
+        self.assertEqual(code, 0, out)
+        self.assertIn("[Inbox](#inbox) (2)", nav())
+        code, out = self.run_tool("move", "counted-item", "--section", "next", "--position", "1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("[Next](#next) (3)", nav())
+        self.assertIn("[Inbox](#inbox) (1)", nav())
+        code, out = self.run_tool("remove", FTP, "--reason", "fixed by feature 230")
+        self.assertEqual(code, 0, out)
+        self.assertIn("[Next](#next) (2)", nav())
+        self.assertEqual(self.findings(), [])
+
+    def test_maintainer_text_starting_with_go_to_is_kept(self):
+        replace_once(overview(self.root), "Last triaged:", "Go to: `RELEASE.md` for the release procedure.\n\nLast triaged:")
+        self.assertEqual(self.findings(), [])
+        code, out = self.run_tool("sync")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Go to: `RELEASE.md` for the release procedure.", overview(self.root).read_text(encoding="utf-8"))
+        self.assertEqual(self.findings(), [])
+
+    def test_indented_copy_of_the_line_is_replaced(self):
+        replace_once(overview(self.root), f"\n{NAV}\n", f"\n  {NAV}\n")
+        self.assertEqual([f[2] for f in self.findings()], ["navigation"])
+        self.assertEqual(self.run_tool("sync")[0], 0)
+        self.assertEqual(self.findings(), [])
+
+    def test_place_navigation_without_a_title(self):
+        self.assertEqual(backlog.place_navigation(["## Next", "x"], "NAV"), ["NAV", "", "## Next", "x"])
+
+    def test_heading_anchors(self):
+        self.assertEqual(backlog.heading_anchor("Decisions for the maintainer"), "decisions-for-the-maintainer")
+        self.assertEqual(backlog.heading_anchor("In progress"), "in-progress")
+        self.assertEqual(backlog.heading_anchor("Q&A: what's next?"), "qa-whats-next")
 
     def test_sync_refuses_when_rows_and_items_differ(self):
         _drop_row(self.root)

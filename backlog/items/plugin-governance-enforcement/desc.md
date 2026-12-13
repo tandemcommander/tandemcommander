@@ -11,8 +11,8 @@ updated: 2026-12-13
 verified: -
 effort: M
 feature: -
-related: [policy-layer-foundation, enterprise-decide-plugin-governance-defaults]
-depends-on: []
+related: []
+depends-on: [policy-layer-foundation, enterprise-decide-plugin-governance-defaults]
 reason: -
 ---
 
@@ -35,3 +35,4 @@ In `InitDLL`, before any load: policies install-folder-only (final path resolved
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
