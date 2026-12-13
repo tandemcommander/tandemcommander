@@ -255,6 +255,10 @@ unknown · `-` not estimated.
 | a probe of feature NNN shows it | `probe:NNN` |
 | migrated from `specs/NEXT-WORK.md` without a known origin | `next-work` (migration only) |
 
+A finding of a security analysis under `analysis/YYYY_MM_DD/` (an outside tool's report,
+`analysis/README.md`) is `manual`; its *Evidence* cites the analysis file and the finding's id
+or heading, and the code site measured at HEAD.
+
 `NNN` is always three digits (`review:082`). Two items must not share one
 `github#N` — a second item from the same issue uses `leftover:NNN` of the
 feature that handled it, or `manual`, and cites the issue in *Evidence*.
