@@ -1,7 +1,7 @@
 ---
 title: On a shared host another user can hang the program at start via a global mutex
 type: bug
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -35,3 +35,4 @@ The three objects live in a private namespace bounded by the user's SID (`Create
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Next position 3
