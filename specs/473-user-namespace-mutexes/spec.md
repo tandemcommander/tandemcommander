@@ -80,6 +80,11 @@ Another copy of Tandem Commander of my own account holds the configuration lock 
 - While the box is open, the same thread reads settings again (a message handled by the box's loop): that read does not wait and does not ask again.
 - The portable edition: its configuration lock keeps its per-copy scope inside the namespace.
 - The namespace cannot be created or opened: fallbacks of the Clarifications; nothing is shared with other users.
+- Threads of one program stay serialized among themselves in every case, also after *Cancel* (review S1): only waiting for another process is bounded.
+- An older version running at the same time (review S2): besides the lock, it does not see the new copy's first-instance mark nor the new copy its - a new copy started next to a running 0.4-0.6 portable copy counts as the first and offers to delete that copy's leftover-looking disk-cache folders (only if the user answers Yes); a 0.2-0.6 copy that runs on the 0.1.x root after a failed move in another session is not seen, so a new start may move the configuration under it. Both are the transitional state of an update; the item places all three objects in the namespace (taking the old global names too would bring the squatting back).
+- One copy without the namespace (fallback) and another with it do not lock each other out (review N2); only an API failure leads there.
+- *Cancel* while the other copy is stuck in the middle of a save: this copy may find the configuration marked as being saved and offer its existing damaged-configuration handling (review N3).
+- The box is open when an installer's unattended close arrives: the box stays until answered (review N4; the close waits for it like for any other modal box of the program).
 
 ## Requirements *(mandatory)*
 
