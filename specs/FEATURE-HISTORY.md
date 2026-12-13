@@ -8467,3 +8467,24 @@ a few early ones are out of sequence).
   10 fail on 1.0.6 -> 657,908 / 0. TAR probe `tar471_probe.ps1` NOT DRIVEN (the maintainer's installed program
   ran; release checklist line). Refute-first review 1: no MUST (2 SHOULD, 4 NOTE - documentation and test hygiene,
   done).
+- 472-first-start-language: **a first start without a language module of the Windows display language
+  stopped at a modal "Select Language" window whose Exit ended the program** - on mandatory or non-persistent
+  profiles (VDI) at every logon, for Polish, Italian, Swedish, Japanese, Portuguese, Russian, Ukrainian and every
+  other unshipped language. Now a start with no stored language (fresh profile, or a remembered module that is gone)
+  chooses silently: a module of the exact UI language, else of its primary language (German - Austria -> German),
+  else English, else the first module (`src/common/salslgpick.h`, `SalSlgPickIndex`; the order the selector already
+  pre-selected); the choice is stored as before and the Languages page still changes it. Debug-only probe seam
+  `TC_PROBE_UI_LANGUAGE=<LANGID hex>` (`GetUILanguageForSLGChoice`, `dialogs2.cpp`).
+  - **Limits:** the item's "machine default language (policy or HKLM preference)" is not built - the policy root is
+  the maintainer's open decision (`enterprise-decide-policy-root-and-semantics`); Inbox item
+  `machine-default-ui-language-for-first-starts-policy-before` (stop-rules §2.14, reasoning in the fix-log). The
+  "not found" box of a removed module stays. The selector's start-up-only branches are unreachable, left in place.
+  - **Traps:** the installed-edition probe shares `HKCU\Software\Tandem Commander` and refuses while any copy
+  runs - the probe runs the portable Debug edition on copies under `%TEMP%` (own `settings\tandemcommander.reg`,
+  HKCU only hashed); the Debug portable build has only `english.slg`, so the probe copies `Debug_x64\lang`
+  (`-LangDir`). `config.reg` is imported after the language is loaded (its import shows localized messages).
+  - **Evidence:** from backlog item `first-start-language-dialog-blocks-managed-profiles`. Probe
+  `firstlang_probe.ps1` 2 PASS / 5 FAIL (COPY: the selector, Exit, no main window) -> 7 / 0; saltests
+  `TestSlg472` (34 checks; negative control 8 fail) -> 657,942 / 0. Refute-first review 1: no MUST (1 SHOULD -
+  the §2.14 reasoning written down; 3 NOTE). Owed to a person: the installed Release build's first start with an
+  unshipped display language (release checklist).

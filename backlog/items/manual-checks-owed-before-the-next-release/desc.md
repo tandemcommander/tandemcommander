@@ -254,6 +254,7 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
   - **From the Find log:** search a folder holding a subfolder of more than 259 bytes (e.g. a folder named with 90 Chinese letters) whose listing is denied, Find log > Ignore > OK, then Options > Ignore - the list shows the path cut at a whole letter, nothing fails, OK and the program's exit keep the path whole (Options > Ignore after a restart shows it again, no "Error Loading Configuration").
   - **The edit opens empty:** on that item a click on the selected row, the list header's Modify button and F2 each open the in-place edit empty; Enter or Esc keeps the item; typing a new path and Enter replaces it whole. The same in Find > Options > Manage for a saved search whose name is longer than 259 bytes (a long *Look in*).
 - [ ] The TAR plug-in built from the shared bzip2 1.0.8 opens and extracts a normal .tar.bz2 and .bz2 (content equal), and reports the crafted bad.txt.bz2 as an error without a crash - run specs/471-bzip2-cve-fix/probe/tar471_probe.ps1 on the hidden desktop with the installed program closed: 4 RUN rows PASS (feature 471; NOT DRIVEN in the run - the maintainer's installed program was running)
+- [ ] A first start of the Release installer build without a language module of the Windows display language starts in English with no language window: on a test profile (no HKCU\Software\Tandem Commander) whose Windows display language is not shipped (Polish, Italian, ...), or with the module of its language removed from a test copy - the main window opens in English, Options > Configuration > Languages still offers every module; the same start with Czech or German (Austria) opens in Czech / German (feature 472; NOT DRIVEN in the run for the installed edition - the maintainer's installed program was running; the portable Debug edition passed 7 / 7 rows of specs/472-first-start-language/probe/firstlang_probe.ps1)
 
 ## Log
 
@@ -319,4 +320,5 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-12 — feature 466: 1 check of the diff window at 150 % display scaling appended (stage one line, discard a hunk, two monitors; probe I2 row heights)
 - 2026-12-12 — added to Steps
 - 2026-12-12 — added to Steps
+- 2026-12-13 — added to Steps
 - 2026-12-13 — added to Steps
