@@ -93,8 +93,9 @@ Another copy of Tandem Commander of my own account holds the configuration lock 
 - **FR-006**: During an unattended close (installer update) the box MUST NOT be shown; the wait continues as before.
 - **FR-007**: When the namespace is unavailable, the configuration lock and the legacy-session mark MUST use session-local names with a descriptor for the user only, and the first-instance mark MUST report "not the first copy".
 - **FR-008**: The box text MUST be translated through the program's language modules; before a module is loaded the built-in English text is used.
-- **FR-010**: The box MUST be shown by the waiting thread itself, without an owner window, modal for that thread's windows and on top of the splash screen.
 - **FR-009**: The rules of FR-003 to FR-005 MUST be pure decisions with unit checks (`saltests`).
+- **FR-010**: The box MUST be shown by the waiting thread itself, without an owner window, modal for that thread's windows and on top of the splash screen.
+- **FR-011**: Debug builds MUST offer a seam (environment variable `TC_PROBE_NO_USERNS=1`) that treats the namespace as unavailable, so the fallback of FR-007 can be probed.
 
 ### Key Entities
 
