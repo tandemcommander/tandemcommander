@@ -104,4 +104,37 @@ The machine default language (policy / HKLM preference) is not built: Inbox item
 `machine-default-ui-language-for-first-starts-policy-before` (`leftover:472`, depends on
 `policy-layer-foundation`, related `enterprise-decide-policy-root-and-semantics`).
 
+Why a deviation and not a stop (review 1, SHOULD): §2.14 stops when "the only way to reach it is
+maintainer-owned". Here the maintainer-owned question - which policy root and semantics - is
+**already recorded** as the decision item `enterprise-decide-policy-root-and-semantics` (status
+new), with `policy-layer-foundation` depending on it; a stop would only add a second, duplicate
+decision item and keep the reviewed fix of the item's main point (the blocking selector, severity
+6) on a branch behind an architectural decision that does not concern it. The run therefore asks
+the maintainer nothing new: the missing part waits on the existing decision through the leftover
+item's `depends-on`. The run made no choice on the maintainer's behalf (no policy key, no HKLM
+value, no `config.reg` reordering was built). The closing report names this.
+
 ## Review
+
+### Review 1 (independent agent, refute-first) - no MUST
+
+Re-ran: both builds BUILD SUCCEEDED; saltests 657942 / 0 failed; encoding TOTAL 0; clang-format
+clean on the changed files; the probe on the hidden desktop 7 PASS / 0 FAIL, HKCU unchanged.
+Negative control: the probe (rows COPY, PL) against `Release_x64_portable` of 2026-12-12 (before
+the change): COPY FAIL - the selector with `&Exit`, the process exits, no main window; PL FAIL (no
+seam, `czech.slg`). FR-003a checked by a scratch probe reading `settings\tandemcommander.reg`: a
+fresh start writes `"Language"="english.slg"`; KEPT keeps `german.slg`; STALE keeps the stored
+name at start. Callers enumerated (`dialogs2.cpp` `Execute` / `LoadListView`, `salamdr1.cpp`);
+`GetSLGName` never gets -1; the plug-in alternative selector unreachable from `langChanged` (all 21
+plug-ins ship the 9 languages). Data loss: none. Maintainer decisions: none on the item - correct.
+
+- SHOULD (procedure): justify the §2.14 deviation against "the only way to reach it is
+  maintainer-owned" -> done above.
+- NOTE: the new Inbox item claimed `config.reg`'s language "applies from the second start"; by
+  reading the first start's save overwrites it -> the item's *Notes* now say so as unmeasured, to
+  be measured first.
+- NOTE: low-memory fallback of `GetPreferredLanguageIndex` skips the locale match - harmless,
+  documented; no change.
+- NOTE: the selector's start-up-only branches are unreachable - recorded, left in place.
+
+No code changed after the review (text only), so no further review round.

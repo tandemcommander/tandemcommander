@@ -34,7 +34,7 @@ A machine default language from the policy layer (a recommended `Language` polic
 
 ## Notes
 
-- Option to weigh in the same feature: read the `Language` value of `config.reg` (the documented admin channel, imported at every start) before the choice, so that its language applies already at the first start - today it applies from the second start. It needs a parse of the file into a memory registry before the language module is loaded (no localized messages possible there).
+- Option to weigh in the same feature: read the `Language` value of `config.reg` (the documented admin channel, imported at every start) before the choice, so that its language applies at all. By reading (review of 472, not measured): the early read of `Configuration\Language` runs before the import at every start, `LoadConfig` does not read `Language` (`mainwnd2.cpp`, commented out), and the first start's `SaveConfig` writes the automatic choice over the imported value - so a `Language` in `config.reg` seems to take effect only when nothing saves the configuration between starts; measure it first. It needs a parse of the file into a memory registry before the language module is loaded (no localized messages possible there).
 - Related to `machine-wide-defaults-for-new-profiles` (recommended policies for fresh profiles in general); this item is only the language, which must be known before anything else is shown.
 
 ## Log
