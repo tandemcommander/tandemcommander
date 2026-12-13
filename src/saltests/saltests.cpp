@@ -32379,6 +32379,7 @@ static void TestFolderPickShortcut453()
 #include "mp467_tests.inc" // feature 467: every letter of a new Master Password counts
 #include "elb469_tests.inc" // feature 469: long paths in Find's ignore list
 #include "bz471_tests.inc" // feature 471: one bzip2 1.0.8 for the core and TAR (CVE-2019-12900)
+#include "slg472_tests.inc" // feature 472: the start-up language choice without the selector
 
 int main(int argc, char** argv)
 {
@@ -32643,6 +32644,7 @@ int main(int argc, char** argv)
     TestMp467();
     TestElb469();
     TestBzip2Selectors471();
+    TestSlg472();
     TestGit455();
     TestGit457();
     TestGit458();

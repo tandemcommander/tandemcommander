@@ -4319,34 +4319,13 @@ FIND_NEW_SLG_FILE:
         }
         else
         {
-            int langIndex = slgDialog.GetPreferredLanguageIndex(NULL, TRUE);
-            if (langIndex == -1) // tato instalace neobsahuje jazyk souhlasici s aktualnim user-locale ve Windows
-            {
-
-// kdyz se tohle zakomentuje, nebudeme posilat lidi tahat jazykove verze z webu (napr. kdyz tam zadne nejsou)
-// JRY: pro AS 2.53, kery jde s cestinou, nemcinou a anglictinou je pro ostatni jazyky posleme na forum do sekce
-//      "Translations" https://forum.altap.cz/viewforum.php?f=23 - treba to nekoho namotivuje a pujde svuj preklad vytvorit
-#define OFFER_OTHERLANGUAGE_VERSIONS
-
-#ifndef OFFER_OTHERLANGUAGE_VERSIONS
-                if (slgDialog.GetLanguagesCount() == 1)
-                    slgDialog.GetSLGName(Configuration.SLGName); // pokud existuje jen jeden jazyk, pouzijeme ho
-                else
-                {
-#endif // OFFER_OTHERLANGUAGE_VERSIONS
-
-                    // otevreme dialog vyberu jazyku, aby mohl user downloadnout a nainstalovat dalsi jazyky
-                    if (slgDialog.Execute() == IDCANCEL)
-                        goto EXIT_1a;
-
-#ifndef OFFER_OTHERLANGUAGE_VERSIONS
-                }
-#endif // OFFER_OTHERLANGUAGE_VERSIONS
-            }
-            else
-            {
-                slgDialog.GetSLGName(Configuration.SLGName, langIndex); // pokud existuje jazyk odpovidajici aktualnim user-locale ve Windows, pouzijeme ho
-            }
+            // feature 472: no blocking question at start-up - the user's language when a module of it
+            // (or of its primary language) is installed, else English, else the first module. The
+            // selector opened here before; its Exit ended the program on every logon of a mandatory
+            // profile whose language is not shipped. The language stays changeable in the
+            // configuration (Languages page).
+            int langIndex = slgDialog.GetPreferredLanguageIndex(NULL, FALSE); // >= 0: a module exists
+            slgDialog.GetSLGName(Configuration.SLGName, langIndex);
         }
         newSLGFile = TRUE;
         langChanged = TRUE;
