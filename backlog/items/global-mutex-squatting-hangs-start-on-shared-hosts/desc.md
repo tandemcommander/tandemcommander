@@ -8,7 +8,7 @@ source: manual
 who: agent
 created: 2026-12-13
 updated: 2026-12-13
-verified: -
+verified: 2026-12-13 cae5f3ca
 effort: S
 feature: -
 related: []
@@ -36,3 +36,4 @@ The three objects live in a private namespace bounded by the user's SID (`Create
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — moved to Next position 3
+- 2026-12-13 — verified at cae5f3ca: probe at cae5f3ca: a held Global LoadSaveRegistry name hangs the start (no main window in 40 s); squatted FirstInstance skips the TEMP question; squatted LegacyCfgSession saves to 0.1
