@@ -221,6 +221,26 @@ namespace
     thread_local CSalCfgLockThread CfgLockThread = {0, FALSE, FALSE};
     volatile LONG CfgLockDegraded = FALSE; // the user chose "Cancel": short silent waits
 
+    // review S1: the threads of this process are serialized by a recursive lock of their own, held
+    // from every Enter() to its Leave() - also when the kernel mutex is skipped after "Cancel" (the
+    // portable store's worker and SaveConfig must never run together, portstore.cpp review A3), and a
+    // thread never waits on the kernel mutex while another thread of this process owns it (so the
+    // box only ever names another process)
+    INIT_ONCE CfgLockCSOnce = INIT_ONCE_STATIC_INIT;
+    CRITICAL_SECTION CfgLockCS;
+
+    BOOL CALLBACK CfgLockCSInit(PINIT_ONCE, PVOID, PVOID*)
+    {
+        InitializeCriticalSection(&CfgLockCS);
+        return TRUE;
+    }
+
+    void CfgLockProcessEnter()
+    {
+        InitOnceExecuteOnce(&CfgLockCSOnce, CfgLockCSInit, NULL, NULL);
+        EnterCriticalSection(&CfgLockCS);
+    }
+
     // the box after SAL_CFGLOCK_ASK_MS; TRUE = Retry
     BOOL CfgLockAskRetry()
     {
@@ -248,6 +268,7 @@ namespace
 void CLoadSaveToRegistryMutex::Enter()
 {
     InterlockedIncrement(&DebugCheck);
+    CfgLockProcessEnter(); // left in Leave(); recursive on this thread
     if (Mutex == NULL)
     {
         TRACE_E("CLoadSaveToRegistryMutex::Enter(): the Mutex==NULL! Not initialized?");
@@ -307,6 +328,7 @@ void CLoadSaveToRegistryMutex::Leave()
     }
     if (release && Mutex != NULL && !ReleaseMutex(Mutex))
         TRACE_E("CLoadSaveToRegistryMutex::Leave(): ReleaseMutex() failed!");
+    LeaveCriticalSection(&CfgLockCS); // the pair of CfgLockProcessEnter() in Enter()
 }
 
 //

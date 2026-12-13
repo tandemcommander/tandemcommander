@@ -116,3 +116,43 @@ name either.
 - An elevated ("Run as administrator") and a normal copy of the same user running together: no
   lock box, both start (research R5).
 - A second user on the same host cannot affect the start (the probe stood in for the other user).
+
+## Review
+
+### Review 1 (independent agent, refute-first) - no MUST
+
+Re-ran the probe (PASS 10 / FAIL 0, registry identical), saltests, the encoding guard and
+`check_portable_regsites.py`; three negative controls of its own (each object held where the new
+code looks for it: no TEMP question; saved to `0.1`; with the seam and `Local\` held the box
+appears) and a namespace lifetime check (A creates, B opens, A exits, C still finds it; after all
+end a new start creates it fresh).
+
+- **S1** (severity 3-4, fixed here): after *Cancel* the degraded state is per process, so threads
+  of the same process were no longer serialized - the portable store's worker (`portstore.cpp`
+  `Persist`) and the main thread's `SaveConfig` could run together (review A3 of 428), and the
+  worker waiting 20 s on its own main thread would show a box naming "another running Tandem
+  Commander". Fix: `dialogs4.cpp` takes a process-local recursive critical section from every
+  `Enter()` to its `Leave()` before the kernel mutex - threads of one process are serialized as
+  before in every case, and only another process can make a thread wait on the kernel mutex (so
+  the box is true). Test: the probe's TIMEOUT / TIMEOUTRETRY rows re-run (no deadlock of the box
+  with the new lock); the serialization itself is structural (one lock around every entry) and
+  cannot be driven without a portable copy, a hung second copy and exact timing - left to the next
+  review.
+- **S2** (recorded, not changed): an older version running at the same time does not see the new
+  copy's first-instance and legacy marks (and the other way round) - a new copy next to a running
+  0.4-0.6 portable copy may offer to delete that copy's disk-cache folders (only on Yes); a 0.2-0.6
+  copy on the `0.1` root in another session is not seen by a new start's move. Spec *Edge cases*
+  and the changelog entry name it. Taking the old global names too would restore the squatting the
+  item removes (the item places all three objects in the namespace: answered by the item, stop-rules
+  §1 step 2).
+- **N1**: changelog and FEATURE-HISTORY - added at closing (step 8).
+- **N2**: one copy on the fallback and another in the namespace do not lock each other out - spec
+  *Edge cases*; only an API failure leads there.
+- **N3**: *Cancel* while the other copy is in the middle of a save leads to the existing
+  "Save In Progress" / damaged-configuration handling - spec *Edge cases*; the box already says
+  changes may be lost; no text change (it would cost a second translation round for no new choice).
+- **N4**: a box already open when an unattended close arrives stays open - spec *Edge cases*; the
+  close waits for it as for any modal box of the program (features 080 / 088 answer the close at
+  the question; the lock box is not such a question).
+
+Probe re-run after the S1 fix (`probe/result_after_review1.txt`): PASS 10, FAIL 0; build, saltests (657983 checks, 0 failed) and the encoding guard green.
