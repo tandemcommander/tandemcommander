@@ -1,7 +1,7 @@
 ---
 title: Enterprise: where the administrator guide lives
 type: decision
-status: new
+status: open
 severity: 4
 area: enterprise
 source: manual
@@ -49,3 +49,4 @@ A: versioned with the code, reviewable, generated parts (policy reference) can b
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Decisions for the maintainer

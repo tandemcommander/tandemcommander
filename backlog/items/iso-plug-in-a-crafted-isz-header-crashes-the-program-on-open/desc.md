@@ -1,7 +1,7 @@
 ---
 title: ISO plug-in: a crafted ISZ header crashes the program on open
 type: bug
-status: new
+status: open
 severity: 7
 area: other-plugins
 source: analysis:2026_12_13
@@ -59,3 +59,4 @@ core's out-of-memory box. TC-SEC-016's "nBlocks == 0 writes pBlocks[-1]" is unre
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

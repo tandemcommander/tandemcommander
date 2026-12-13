@@ -1,7 +1,7 @@
 ---
 title: PR comment guard passes pull requests whose changes it never checked
 type: bug
-status: new
+status: open
 severity: 3
 area: build-release
 source: analysis:2026_12_13
@@ -51,3 +51,4 @@ exposes through `#include` need measuring on GitHub.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

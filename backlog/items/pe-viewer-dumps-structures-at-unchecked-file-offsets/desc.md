@@ -1,7 +1,7 @@
 ---
 title: PE Viewer dumps structures at file offsets it never checks against the file size
 type: bug
-status: new
+status: open
 severity: 4
 area: other-plugins
 source: analysis:2026_12_13
@@ -56,3 +56,4 @@ bytes today.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

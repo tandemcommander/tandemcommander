@@ -1,7 +1,7 @@
 ---
 title: ZIP: a crafted Shrink (method 1) member writes outside the decoder's buffers
 type: bug
-status: new
+status: open
 severity: 8
 area: archives
 source: analysis:2026_12_13
@@ -57,3 +57,4 @@ explode / unreduce / inflate64. Replacing the Info-ZIP decoders would also settl
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

@@ -1,13 +1,13 @@
 ---
 title: Git Client drops an internal-looking echo line before the echo redaction
 type: bug
-status: new
+status: open
 severity: 1
 area: git-client
 source: review:458
 who: agent
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -41,3 +41,4 @@ The echo redaction runs before internal lines are dropped (or a dropped line sti
 
 - 2026-12-08 — created (source review:458)
 - 2026-12-08 — related item git-client-sign-in-security-audit done in feature 458
+- 2026-12-13 — moved to Next

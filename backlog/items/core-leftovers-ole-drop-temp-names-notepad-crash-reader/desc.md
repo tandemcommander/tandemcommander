@@ -1,7 +1,7 @@
 ---
 title: Core leftovers: OLE drop formats, temp names, notepad switch, crash reader
 type: tech-debt
-status: new
+status: open
 severity: 2
 area: privacy-security
 source: analysis:2026_12_13
@@ -53,3 +53,4 @@ Debug-only, legacy-switch-only or crash-path-only.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

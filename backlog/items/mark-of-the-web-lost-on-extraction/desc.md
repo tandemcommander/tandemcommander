@@ -1,7 +1,7 @@
 ---
 title: Files extracted from archives lose the Mark of the Web
 type: improvement
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -46,3 +46,4 @@ marked; this item keeps them out of scope - a separate item would be the maintai
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-014)
+- 2026-12-13 — moved to Next

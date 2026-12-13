@@ -1,7 +1,7 @@
 ---
 title: Release provenance: pinned CI actions, published hashes, build attestations
 type: tech-debt
-status: new
+status: open
 severity: 3
 area: enterprise
 source: manual
@@ -48,3 +48,4 @@ CI actions pinned by commit SHA; SHA-256 of every release asset published in the
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-22, TC-SEC-026)
 - 2026-12-13 — relations from analysis:2026_12_13
+- 2026-12-13 — moved to Next

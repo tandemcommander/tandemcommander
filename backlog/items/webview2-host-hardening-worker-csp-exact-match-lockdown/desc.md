@@ -1,7 +1,7 @@
 ---
 title: WebView2 host hardening: worker CSP, exact document match, lockdown in Release
 type: improvement
-status: new
+status: open
 severity: 3
 area: webview
 source: analysis:2026_12_13
@@ -52,3 +52,4 @@ Defence in depth only. A change to the shared host: reviewed against both consum
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

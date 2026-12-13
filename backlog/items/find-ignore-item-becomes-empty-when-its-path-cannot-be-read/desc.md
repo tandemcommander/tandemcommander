@@ -1,13 +1,13 @@
 ---
 title: A Find ignore item becomes empty when its stored path cannot be read
 type: bug
-status: new
+status: open
 severity: 1
 area: long-paths
 source: review:469
 who: agent
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -33,3 +33,4 @@ An ignore path that cannot be read is not turned into an item that ignores every
 ## Log
 
 - 2026-12-12 — created (source review:469)
+- 2026-12-13 — moved to Next

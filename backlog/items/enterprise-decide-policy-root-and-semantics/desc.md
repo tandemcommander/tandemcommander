@@ -1,7 +1,7 @@
 ---
 title: Enterprise: the permanent policy registry root and policy semantics
 type: decision
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -49,3 +49,4 @@ A. The name matches the product's configuration root, has no vendor level (the p
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Decisions for the maintainer

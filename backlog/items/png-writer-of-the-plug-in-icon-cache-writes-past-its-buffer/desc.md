@@ -1,7 +1,7 @@
 ---
 title: PNG writer of the plug-in icon cache can write past its heap buffer
 type: bug
-status: new
+status: open
 severity: 3
 area: plugin-api
 source: analysis:2026_12_13
@@ -47,3 +47,4 @@ The input is icons from loaded plug-ins (trusted code): a latent defect, not an 
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

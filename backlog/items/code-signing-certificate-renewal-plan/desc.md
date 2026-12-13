@@ -1,7 +1,7 @@
 ---
 title: Plan the signing-certificate renewal so installed copies keep updating
 type: improvement
-status: new
+status: open
 severity: 5
 area: enterprise
 source: manual
@@ -57,3 +57,4 @@ The person's part is buying and installing the certificate.
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-045)
 - 2026-12-13 — relations from analysis:2026_12_13
+- 2026-12-13 — moved to Next

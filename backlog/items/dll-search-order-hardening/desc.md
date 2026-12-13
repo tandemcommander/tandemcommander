@@ -1,7 +1,7 @@
 ---
 title: Harden DLL loading: safe search order for the program and its plug-ins
 type: improvement
-status: new
+status: open
 severity: 5
 area: enterprise
 source: manual
@@ -54,3 +54,4 @@ program folder of a portable copy in a user-writable folder. Measure with Procmo
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-19, TC-SEC-013)
+- 2026-12-13 — moved to Next

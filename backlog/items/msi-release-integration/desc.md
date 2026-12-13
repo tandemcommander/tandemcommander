@@ -1,7 +1,7 @@
 ---
 title: MSI release integration: release records, artifacts check, PRIVACY and README
 type: tech-debt
-status: new
+status: open
 severity: 4
 area: enterprise
 source: manual
@@ -36,3 +36,4 @@ Analysis of 2026-12-13 at f182e26b, by reading (not measured unless stated): `ar
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — moved to Next

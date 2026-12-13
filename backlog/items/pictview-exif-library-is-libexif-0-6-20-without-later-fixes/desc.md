@@ -1,7 +1,7 @@
 ---
 title: PictView's Exif library is libexif 0.6.20 or older, without fixes since 2012
 type: bug
-status: new
+status: open
 severity: 7
 area: pictview
 source: analysis:2026_12_13
@@ -62,3 +62,4 @@ code is 0.6.19 or 0.6.20 needs a diff against the upstream tarballs; it does not
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

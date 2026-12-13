@@ -1,7 +1,7 @@
 ---
 title: Registry Editor export deletes the old file before the new export succeeds
 type: bug
-status: new
+status: open
 severity: 7
 area: data-safety
 source: review:474
@@ -64,3 +64,4 @@ The old file stays untouched until the new export is complete: the tool exports 
 - 2026-12-13 — created (source review:474)
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-15, TC-SEC-020)
 - 2026-12-13 — relations from analysis:2026_12_13
+- 2026-12-13 — moved to Next

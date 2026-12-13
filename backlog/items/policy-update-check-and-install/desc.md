@@ -1,7 +1,7 @@
 ---
 title: Group Policy: control the update check and self-install
 type: feature
-status: new
+status: open
 severity: 7
 area: enterprise
 source: manual
@@ -43,3 +43,4 @@ Policies `UpdateCheck` (off / notify only / user decides) and `UpdateInstall` (d
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-040)
+- 2026-12-13 — moved to Next

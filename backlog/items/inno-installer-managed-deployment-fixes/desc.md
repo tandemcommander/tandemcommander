@@ -1,7 +1,7 @@
 ---
 title: Inno installer: display name, minimum Windows version, SYSTEM-context restart
 type: improvement
-status: new
+status: open
 severity: 3
 area: enterprise
 source: manual
@@ -35,3 +35,4 @@ Analysis of 2026-12-13 at f182e26b, by reading (not measured unless stated): `ar
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Next

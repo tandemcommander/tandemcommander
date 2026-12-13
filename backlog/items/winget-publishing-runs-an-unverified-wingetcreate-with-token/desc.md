@@ -1,7 +1,7 @@
 ---
 title: winget publishing runs an unverified wingetcreate with the publishing token
 type: bug
-status: new
+status: open
 severity: 5
 area: build-release
 source: analysis:2026_12_13
@@ -53,3 +53,4 @@ the wingetcreate version - record the bump procedure in `tools/winget/README.md`
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

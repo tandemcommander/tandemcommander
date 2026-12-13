@@ -1,7 +1,7 @@
 ---
 title: Retire never-built legacy utilities, dead vendored trees and stray root files
 type: tech-debt
-status: new
+status: open
 severity: 1
 area: build-release
 source: analysis:2026_12_13
@@ -49,3 +49,4 @@ Severity 1: nothing of it is shipped. Check the scan exclusions in `architecture
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

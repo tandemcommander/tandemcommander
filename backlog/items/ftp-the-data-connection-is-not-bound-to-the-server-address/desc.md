@@ -1,7 +1,7 @@
 ---
 title: FTP: the data connection is not bound to the server's address
 type: improvement
-status: new
+status: open
 severity: 4
 area: ftp
 source: analysis:2026_12_13
@@ -54,3 +54,4 @@ proxy rows of the related real-server item after this lands.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

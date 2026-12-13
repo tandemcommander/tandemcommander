@@ -1,13 +1,13 @@
 ---
 title: The archiver auto-configuration folder list shows a 259-byte path cut and stores it cut
 type: bug
-status: new
+status: open
 severity: 2
 area: long-paths
 source: review:468
 who: agent
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -33,3 +33,4 @@ A folder of 259 bytes is shown whole in the in-place edit (copy with the buffer'
 ## Log
 
 - 2026-12-12 — created (source review:468)
+- 2026-12-13 — moved to Next

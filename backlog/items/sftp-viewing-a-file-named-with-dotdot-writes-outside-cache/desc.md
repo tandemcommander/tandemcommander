@@ -1,7 +1,7 @@
 ---
 title: SFTP: viewing a file whose name climbs with .. writes outside the disk cache
 type: bug
-status: new
+status: open
 severity: 8
 area: sftp
 source: analysis:2026_12_13
@@ -57,3 +57,4 @@ whether Undelete can produce such a name from a crafted volume.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

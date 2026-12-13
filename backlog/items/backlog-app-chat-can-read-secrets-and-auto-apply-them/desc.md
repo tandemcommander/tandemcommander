@@ -1,7 +1,7 @@
 ---
 title: Backlog app chat can read secrets in the tree and Auto-apply them into an item
 type: bug
-status: new
+status: open
 severity: 3
 area: tooling
 source: analysis:2026_12_13
@@ -47,3 +47,4 @@ Severity 3: needs an imported malicious issue, Auto-apply on and a push. Whether
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

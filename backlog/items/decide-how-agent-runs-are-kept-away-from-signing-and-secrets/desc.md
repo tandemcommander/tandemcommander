@@ -1,7 +1,7 @@
 ---
 title: Decide how autonomous agent runs are kept away from the signing key and secrets
 type: decision
-status: new
+status: open
 severity: 5
 area: tooling
 source: analysis:2026_12_13
@@ -62,3 +62,4 @@ A + B now (cheap, no change to how runs work), C when the signing workstation is
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Decisions for the maintainer

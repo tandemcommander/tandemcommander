@@ -1,7 +1,7 @@
 ---
 title: DeepL key lies in the working tree, which every local account may modify
 type: improvement
-status: new
+status: open
 severity: 5
 area: tooling
 source: analysis:2026_12_13
@@ -48,3 +48,4 @@ scripts; 3 if the second account is trusted. Never print the key in any record.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

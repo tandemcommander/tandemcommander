@@ -1,7 +1,7 @@
 ---
 title: Git Client trust value is a 32-bit hash and a hook is compared by size and time only
 type: bug
-status: new
+status: open
 severity: 4
 area: git-client
 source: review:455
@@ -62,3 +62,4 @@ analyses are separate items (the letter case of hook names; the decision going s
 - 2026-12-07 — created (source review:455)
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-055)
 - 2026-12-13 — relations from analysis:2026_12_13
+- 2026-12-13 — moved to Next

@@ -1,7 +1,7 @@
 ---
 title: Portable session folder in a shared TEMP can be pre-created by another user
 type: bug
-status: new
+status: open
 severity: 4
 area: enterprise
 source: analysis:2026_12_13
@@ -48,3 +48,4 @@ joins a hive another user loaded at that path.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

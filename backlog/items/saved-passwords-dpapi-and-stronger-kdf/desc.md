@@ -1,7 +1,7 @@
 ---
 title: Saved FTP and SFTP passwords: DPAPI by default and a stronger key derivation
 type: improvement
-status: new
+status: open
 severity: 5
 area: enterprise
 source: manual
@@ -57,3 +57,4 @@ Newly saved passwords are protected with DPAPI (current user) as the base layer,
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-11, TC-SEC-031)
 - 2026-12-13 — relations from analysis:2026_12_13
+- 2026-12-13 — moved to Next

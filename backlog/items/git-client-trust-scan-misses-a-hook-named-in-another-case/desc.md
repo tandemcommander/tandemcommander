@@ -1,7 +1,7 @@
 ---
 title: Git Client trust scan misses a hook whose name differs only in letter case
 type: bug
-status: new
+status: open
 severity: 7
 area: git-client
 source: analysis:2026_12_13
@@ -52,3 +52,4 @@ and `mergetool.guiDefault` to the exact key list for completeness (no reachable 
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

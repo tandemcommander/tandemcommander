@@ -1,7 +1,7 @@
 ---
 title: DB Viewer reads past a DBF record when field lengths exceed the record size
 type: bug
-status: new
+status: open
 severity: 7
 area: other-plugins
 source: analysis:2026_12_13
@@ -54,3 +54,4 @@ Severity 7: an out-of-bounds read or crash from an untrusted file, shipped, defa
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

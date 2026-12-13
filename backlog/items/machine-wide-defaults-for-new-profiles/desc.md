@@ -1,7 +1,7 @@
 ---
 title: Machine-wide defaults for new profiles instead of the every-start config.reg
 type: improvement
-status: new
+status: open
 severity: 4
 area: enterprise
 source: manual
@@ -36,3 +36,4 @@ Recommended policies apply to a fresh profile; a `DefaultConfigurationFile` poli
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — moved to Next

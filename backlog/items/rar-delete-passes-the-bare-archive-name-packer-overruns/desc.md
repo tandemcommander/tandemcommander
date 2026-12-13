@@ -1,7 +1,7 @@
 ---
 title: RAR delete passes the bare archive name; custom packer overruns a stack buffer
 type: bug
-status: new
+status: open
 severity: 2
 area: archives
 source: analysis:2026_12_13
@@ -49,3 +49,4 @@ delete); the overflow needs the user's own configuration - not attacker input. S
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

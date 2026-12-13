@@ -1,7 +1,7 @@
 ---
 title: A configuration file with an unterminated quoted value name crashes the import
 type: bug
-status: new
+status: open
 severity: 3
 area: data-safety
 source: analysis:2026_12_13
@@ -50,3 +50,4 @@ A NULL read is denial of service only; the file is the user's own configuration 
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

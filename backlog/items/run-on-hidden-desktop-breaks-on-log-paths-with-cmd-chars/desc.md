@@ -1,7 +1,7 @@
 ---
 title: run_on_hidden_desktop.ps1 breaks on log paths with cmd metacharacters
 type: tech-debt
-status: new
+status: open
 severity: 1
 area: tooling
 source: analysis:2026_12_13
@@ -43,3 +43,4 @@ Tidiness.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

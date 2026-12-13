@@ -1,7 +1,7 @@
 ---
 title: FTP: CR, LF and NUL from a decoded address reach FTP commands and proxy CONNECT
 type: bug
-status: new
+status: open
 severity: 4
 area: ftp
 source: analysis:2026_12_13
@@ -51,3 +51,4 @@ Severity 4: needs the user to open a crafted address; the commands run in the us
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

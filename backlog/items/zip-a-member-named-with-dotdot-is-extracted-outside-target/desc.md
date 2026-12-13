@@ -1,7 +1,7 @@
 ---
 title: ZIP: a member named with .. is extracted outside the target folder
 type: bug
-status: new
+status: open
 severity: 8
 area: archives
 source: analysis:2026_12_13
@@ -62,3 +62,4 @@ measured end to end yet: the run builds the crafted archive first.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

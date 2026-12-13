@@ -1,13 +1,13 @@
 ---
 title: Git Client GUI probes of 449, 451 and 452 fail rows on the unchanged plug-in
 type: tech-debt
-status: new
+status: open
 severity: 3
 area: tooling
 source: leftover:455
 who: agent
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-13
 verified: -
 effort: M
 feature: -
@@ -71,3 +71,4 @@ references of G2/G3).
 
 - 2026-12-07 — created (source leftover:455)
 - 2026-12-07 — related item git-client-audit-stabilization done in feature 455
+- 2026-12-13 — moved to Next

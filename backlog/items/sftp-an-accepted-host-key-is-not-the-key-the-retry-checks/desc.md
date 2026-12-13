@@ -1,7 +1,7 @@
 ---
 title: SFTP: the host key the user accepted is not the key the retry connection checks
 type: bug
-status: new
+status: open
 severity: 7
 area: sftp
 source: analysis:2026_12_13
@@ -51,3 +51,4 @@ consequence is credentials sent to the wrong party.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

@@ -1,13 +1,13 @@
 ---
 title: DBViewer CSV options: an Other separator refused after part of the settings was written
 type: bug
-status: new
+status: open
 severity: 3
 area: other-plugins
 source: review:465
 who: agent
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -33,3 +33,4 @@ The separator is refused in a `Validate` (`SalWindowTextFitsCp(sepEdit, 2)` when
 ## Log
 
 - 2026-12-12 — created (source review:465)
+- 2026-12-13 — moved to Next

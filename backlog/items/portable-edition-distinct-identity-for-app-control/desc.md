@@ -1,7 +1,7 @@
 ---
 title: Portable edition: a distinct identity so App Control rules can tell it apart
 type: improvement
-status: new
+status: open
 severity: 3
 area: enterprise
 source: manual
@@ -42,3 +42,4 @@ The portable build carries a distinct `ProductName` or `OriginalFilename`; the a
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-052)
 - 2026-12-13 — relations from analysis:2026_12_13
+- 2026-12-13 — moved to Next

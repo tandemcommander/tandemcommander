@@ -1,7 +1,7 @@
 ---
 title: Repository .gitignore relies on machine-local rules for secret files
 type: tech-debt
-status: new
+status: open
 severity: 2
 area: tooling
 source: analysis:2026_12_13
@@ -41,3 +41,4 @@ Hygiene.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next
