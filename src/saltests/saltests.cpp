@@ -32378,6 +32378,7 @@ static void TestFolderPickShortcut453()
 #include "wt465_tests.inc" // feature 465: window-text reads whole or refused
 #include "mp467_tests.inc" // feature 467: every letter of a new Master Password counts
 #include "elb469_tests.inc" // feature 469: long paths in Find's ignore list
+#include "bz471_tests.inc" // feature 471: one bzip2 1.0.8 for the core and TAR (CVE-2019-12900)
 
 int main(int argc, char** argv)
 {
@@ -32641,6 +32642,7 @@ int main(int argc, char** argv)
     TestWt465();
     TestMp467();
     TestElb469();
+    TestBzip2Selectors471();
     TestGit455();
     TestGit457();
     TestGit458();

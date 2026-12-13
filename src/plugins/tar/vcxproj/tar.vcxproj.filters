@@ -57,19 +57,25 @@
     <ClCompile Include="..\bzip\bunzip.cpp">
       <Filter>bzip</Filter>
     </ClCompile>
-    <ClCompile Include="..\bzip\bzlib.c">
+    <ClCompile Include="..\..\..\common\dep\bzip2\blocksort.c">
       <Filter>bzip</Filter>
     </ClCompile>
-    <ClCompile Include="..\bzip\crctable.c">
+    <ClCompile Include="..\..\..\common\dep\bzip2\compress.c">
       <Filter>bzip</Filter>
     </ClCompile>
-    <ClCompile Include="..\bzip\decompress.c">
+    <ClCompile Include="..\..\..\common\dep\bzip2\bzlib.c">
       <Filter>bzip</Filter>
     </ClCompile>
-    <ClCompile Include="..\bzip\huffman.c">
+    <ClCompile Include="..\..\..\common\dep\bzip2\crctable.c">
       <Filter>bzip</Filter>
     </ClCompile>
-    <ClCompile Include="..\bzip\randtable.c">
+    <ClCompile Include="..\..\..\common\dep\bzip2\decompress.c">
+      <Filter>bzip</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\common\dep\bzip2\huffman.c">
+      <Filter>bzip</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\common\dep\bzip2\randtable.c">
       <Filter>bzip</Filter>
     </ClCompile>
     <ClCompile Include="..\deb\deb.cpp">
@@ -143,10 +149,10 @@
     <ClInclude Include="..\bzip\bzip.h">
       <Filter>bzip</Filter>
     </ClInclude>
-    <ClInclude Include="..\bzip\bzlib.h">
+    <ClInclude Include="..\..\..\common\dep\bzip2\bzlib.h">
       <Filter>bzip</Filter>
     </ClInclude>
-    <ClInclude Include="..\bzip\bzlib_private.h">
+    <ClInclude Include="..\..\..\common\dep\bzip2\bzlib_private.h">
       <Filter>bzip</Filter>
     </ClInclude>
     <ClInclude Include="..\deb\deb.h">

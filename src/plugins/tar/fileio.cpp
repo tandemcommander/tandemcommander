@@ -7,7 +7,7 @@
 #include "fileio.h"
 
 #include "gzip/gzip.h"
-#include "bzip/bzlib.h"
+#include "../../common/dep/bzip2/bzlib.h" // feature 471: the one vendored libbzip2
 #include "bzip/bzip.h"
 #include "compress/compress.h"
 #include "rpm/rpm.h"

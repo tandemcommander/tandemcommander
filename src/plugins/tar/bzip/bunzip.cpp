@@ -2,7 +2,7 @@
 
 #include "../dlldefs.h"
 #include "../fileio.h"
-#include "bzlib.h"
+#include "../../../common/dep/bzip2/bzlib.h" // feature 471: the one vendored libbzip2
 #include "bzip.h"
 
 #include "..\tar.rh"
