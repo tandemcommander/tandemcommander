@@ -7,11 +7,11 @@ area: git-client
 source: review:455
 who: agent
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-13
 verified: -
 effort: M
 feature: -
-related: []
+related: [git-client-trust-scan-misses-a-hook-named-in-another-case, git-client-trust-decision-goes-stale-when-the-config-changes]
 depends-on: []
 reason: -
 ---
@@ -53,6 +53,12 @@ question comes again. Two gaps remain for someone who can write to a trusted rep
 Severity 4: wrong behaviour on an unusual path - it needs write access to a trusted repository's
 Git folder. Related to the 455 S4 fix (`specs/455-git-client-audit/fix-log.md`).
 
+Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-055 - its 32-bit FNV-1a part is this item, with the same remedy; still present
+at 1c165131 (`src/common/salgitrules.h:333` `SalGitTrustHash`). The other trust defects of the same
+analyses are separate items (the letter case of hook names; the decision going stale).
+
 ## Log
 
 - 2026-12-07 — created (source review:455)
+- 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-055)
+- 2026-12-13 — relations from analysis:2026_12_13

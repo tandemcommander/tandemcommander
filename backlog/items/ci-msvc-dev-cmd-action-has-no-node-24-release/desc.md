@@ -7,11 +7,11 @@ area: build-release
 source: leftover:091
 who: both
 created: 2026-10-01
-updated: 2026-10-17
+updated: 2026-12-13
 verified: 2026-10-17 7993914c
 effort: S
 feature: -
-related: []
+related: [release-provenance-and-pinned-ci-actions]
 depends-on: []
 reason: -
 ---
@@ -38,8 +38,13 @@ A real run of pr-msbuild.yml shows no Node 20 annotation and a working build ste
 
 The real run of the Node 24 workflows (091) is the person step `github-repo-housekeeping-091-083`. 091's fix-log also records pre-existing nits not in this source (`msvc-problem-matcher@master` unpinned, `git fetch --depth=0` in the guard, the auto-label `labeled` event).
 
+Analysis: [Codex](../../../analysis/2026_12_13/analysis_codex_sol_6_2_high_2026_12_13.md) SEC-22 - pinning the actions by SHA (`release-provenance-and-pinned-ci-actions`)
+touches the same line; do both together.
+
 ## Log
 
 - 2026-10-01 — feature 091: left unchanged - no Node 24 release of the action exists
 - 2026-10-17 — migrated from specs/*/REMAINING-WORK.md (feature 242)
 - 2026-10-17 — migration review N3: cross-reference to the final slug
+- 2026-12-13 — extended from analysis:2026_12_13 (SEC-22)
+- 2026-12-13 — relations from analysis:2026_12_13

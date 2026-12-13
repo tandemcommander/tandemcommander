@@ -1060,9 +1060,45 @@ def source_patterns(ov: Overview | None) -> list:
     pats = []
     for form in (ov.vocab("Sources") if ov else []):
         p = re.escape(form)
+        p = p.replace("YYYY_MM_DD", r"\d{4}_\d{2}_\d{2}")
         p = p.replace("NNN", r"\d{3}").replace("N", r"\d+")
         pats.append(re.compile("^" + p + "$"))
     return pats
+
+
+ANALYSIS_SOURCE_RE = re.compile(r"^analysis:(\d{4}_\d{2}_\d{2})$")
+ANALYSIS_REF_RE = re.compile(r"analysis/(\d{4}_\d{2}_\d{2})/([^/\s)\]]+\.md)")
+
+
+def analysis_findings(item: Item, src, root: Path) -> list:
+    """(lineno, message) for the provenance of a security analysis (analysis/README.md):
+    an item with source analysis:D cites, in the first line of its Evidence ('Analysis: ...'),
+    at least one report of analysis/D/; every report an 'Analysis:' line cites must exist."""
+    out = []
+    lines = section_lines(item, "Evidence")
+    blk = next((b for b in section_blocks(item) if b[0] == "Evidence"), None)
+    base = item.body_start + (blk[1] + 1 if blk else 0)
+    refs = []
+    first = None
+    for i, line in enumerate(lines):
+        if first is None and line.strip():
+            first = (i, line)
+        if line.startswith("Analysis:"):
+            refs += [(i, d, f) for d, f in ANALYSIS_REF_RE.findall(line)]
+    for i, d, f in refs:
+        if not src.is_file(root / "analysis" / d / f):
+            out.append((base + i, f"Analysis: cites analysis/{d}/{f}, which does not exist"))
+    m = ANALYSIS_SOURCE_RE.match(item.header.get("source", ""))
+    if m:
+        d = m.group(1)
+        line = item.header_lines.get("source", 1)
+        if not src.is_dir(root / "analysis" / d):
+            out.append((line, f"source analysis:{d} needs the folder analysis/{d}/"))
+        elif first is None or not first[1].startswith("Analysis:"):
+            out.append((line, f"source analysis:{d}: the first line of Evidence must be 'Analysis: <links to analysis/{d}/*.md and finding ids>'"))
+        elif not any(rd == d for _, rd, _ in refs):
+            out.append((line, f"source analysis:{d}: the Analysis: line cites no report of analysis/{d}/"))
+    return out
 
 
 def value_findings(item: Item, ov: Overview | None, root: Path) -> list:
@@ -1280,6 +1316,8 @@ def check(bl: Backlog) -> list:
                 first = first_line(issue, src)
                 if first != f"number: {num}":
                     add(issue, 1, "github", f"first line must be 'number: {num}'")
+        for line, msg in analysis_findings(it, src, root):
+            add(it.path, line, "analysis", msg)
         reply = it.folder / "reply.md"
         if src.is_file(reply):
             first = first_line(reply, src)

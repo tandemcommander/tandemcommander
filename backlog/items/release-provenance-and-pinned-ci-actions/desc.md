@@ -11,7 +11,7 @@ updated: 2026-12-13
 verified: -
 effort: M
 feature: -
-related: []
+related: [winget-publishing-runs-an-unverified-wingetcreate-with-token, pr-comment-guard-passes-prs-whose-changes-it-never-checked, release-signing-passes-files-whose-signature-lacks-timestamp]
 depends-on: []
 reason: -
 ---
@@ -28,6 +28,17 @@ Analysis of 2026-12-13 at f182e26b, by reading (not measured unless stated): `ar
 
 `.github/workflows/pr-msbuild.yml:51` (`ammaraskar/msvc-problem-matcher@master`); `tools/codesign/codesign.cfg:12`; no `/Brepro`.
 
+Analysis: [Codex](../../../analysis/2026_12_13/analysis_codex_sol_6_2_high_2026_12_13.md) SEC-22; [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-026 (part 4)
+
+Verified at 1c165131 (2026-12-13): all 10 `uses:` lines are unpinned, not only `@master` -
+`actions/checkout@v7` (3x), `actions/upload-artifact@v7` (2x), `actions/github-script@v9` (2x, one
+in a `pull_request_target` job with `issues` / `pull-requests: write`), `microsoft/setup-msbuild@v3`,
+`ilammy/msvc-dev-cmd@v1`, `ammaraskar/msvc-problem-matcher@master` (`pr-msbuild.yml:51`). Also add
+`persist-credentials: false` to `pr-msbuild.yml:38` and `winget-publish.yml:49`, and a Dependabot
+(github-actions) configuration to keep the SHAs current. Third-party actions run only in
+`pr-msbuild` (read-only token, no secrets). A compromised earlier action could put a fake
+wingetcreate on `GITHUB_PATH` (see the winget item).
+
 ## Expected
 
 CI actions pinned by commit SHA; SHA-256 of every release asset published in the release notes; optionally `/Brepro` and a recorded toolchain; later a CI-built release with GitHub build attestations (needs cloud signing - the person's part).
@@ -35,3 +46,5 @@ CI actions pinned by commit SHA; SHA-256 of every release asset published in the
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — extended from analysis:2026_12_13 (SEC-22, TC-SEC-026)
+- 2026-12-13 — relations from analysis:2026_12_13

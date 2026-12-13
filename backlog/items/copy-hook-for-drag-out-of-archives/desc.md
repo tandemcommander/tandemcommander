@@ -7,7 +7,7 @@ area: archives
 source: measure:083
 who: person
 created: 2026-10-17
-updated: 2026-10-17
+updated: 2026-12-13
 verified: -
 effort: -
 feature: -
@@ -36,6 +36,12 @@ Shipping the extension again would touch the installer and `PRIVACY.md` (what th
 
 If the extension is shipped again (option B), its own defects come with it (NEXT-WORK §A item 12, L325 at 7993914c): clipboard copy FROM an archive into Explorer needs the shell extension; its copy hook is the code-page `ICopyHookA` and cuts the Explorer target at `MAX_PATH`, and the core cuts that target again (`src/mainwnd3.cpp` ~6175 `char tgtPath[MAX_PATH]`, `DoPasteOperation` `pathBuf`); `src/shellext/shellext.h` ~138 (`ICopyHookA`). Drop / paste INTO a 260+ byte archive was done by 160. Expected then: a wide copy hook and a target that is refused, never cut.
 
+Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-037 - verified at 1c165131 (2026-12-13): under option B the NUL write after
+`lstrcpyn` in `copyhook.c:214-218` and `:319-323` and the `/GS-` of `shellext_base.props:20` must be
+fixed. The analysis overstates the overflow: `TargetPath` is `char[2*MAX_PATH]` (`shexreg.h:221`),
+so the write stays inside the field for destinations under 520 bytes and lands in the shared map,
+not on Explorer's stack, beyond that.
+
 ## Question
 
 Is it intended that the product ships without the shell extension's copy hook, so that dragging or copying files out of an archive into Explorer is not supported?
@@ -53,3 +59,4 @@ Is it intended that the product ships without the shell extension's copy hook, s
 
 - 2026-10-17 — migrated from specs/NEXT-WORK.md §C and 'Recorded, deliberately not on the list' (feature 242)
 - 2026-10-17 — migration review N3: merged paragraph reworded, migration remark removed
+- 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-037)

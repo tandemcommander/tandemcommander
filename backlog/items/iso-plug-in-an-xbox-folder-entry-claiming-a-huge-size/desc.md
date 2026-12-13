@@ -7,7 +7,7 @@ area: archives
 source: review:402
 who: agent
 created: 2026-11-02
-updated: 2026-11-02
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -48,7 +48,14 @@ program's memory stays small and the image is kept by a whole unpack.
 - Not verified: whether the plug-in's `new` is the throwing one in this build (`dbg.h` / the CRT's
   `new` handler) - measure first.
 
+Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-043 - still present at 1c165131 (`xdvdfs.cpp:254-262`). Answer to the "not
+verified" note: plug-ins use the shared `/MD` CRT, and the core's `allochan.cpp` sets
+`_set_new_handler` and `_set_new_mode(1)` process-wide, so a failed `new` or `malloc` shows the
+core's Abort / Retry / Ignore box and Ignore makes `new` throw (measured in 403): `data == NULL` is
+dead code. Reusing `SalIsoDirTake` / `SAL_ISO_DIR_MAX_LENGTH` is suggested.
+
 ## Log
 
 - 2026-11-02 — created (source review:402)
 - 2026-11-02 — moved to Next position 89
+- 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-043)

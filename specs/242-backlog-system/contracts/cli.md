@@ -88,6 +88,7 @@ folder instead of the git common dir), environment `TANDEM_BACKLOG_NOW=YYYY-MM-D
 | `ref` | `related` / `depends-on` naming a missing item or itself; `depends-on` a rejected item |
 | `cycle` | a `depends-on` cycle (lists its members) |
 | `github` | `github#N` without `issue.md` or with a wrong first line; two items with the same `github#N` |
+| `analysis` | `analysis:YYYY_MM_DD` without the folder `analysis/YYYY_MM_DD/`, or whose *Evidence* does not start with an `Analysis:` line citing a report in it; an `Analysis:` line (any item) citing a report `analysis/<date>/<file>.md` that does not exist (2026-12-13, `analysis/README.md`) |
 | `orphan` | item folder without an overview row |
 | `dangling` | overview row whose item does not exist |
 | `duplicate` | item listed more than once |

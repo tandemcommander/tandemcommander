@@ -36,7 +36,13 @@ When the archive has a `Zone.Identifier`, every file extracted or opened from it
 
 The default (always on vs. by policy) is part of the policy-semantics decision; a policy to tune it belongs to the policy items. FTP/SFTP downloads and Git checkouts are out of scope here.
 
+Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-014 (rated High there) - confirmed at 1c165131: `Zone.Identifier` appears only
+in `src/fileswn6.cpp:1898` (a stream-ignore list) and a comment in `zip/add.cpp:1112`; no
+`IZoneIdentifier` or `IAttachmentExecute`. The analysis also asks for FTP / SFTP downloads to be
+marked; this item keeps them out of scope - a separate item would be the maintainer's choice.
+
 ## Log
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-014)

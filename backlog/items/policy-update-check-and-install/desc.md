@@ -28,6 +28,12 @@ Analysis of 2026-12-13 at f182e26b, by reading (not measured unless stated): `ar
 
 `src/updcheck.cpp:18-26,168`, `src/updinstall.cpp:25`, `--updatetest`, the start-up completion plan of 420.
 
+Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-040 (point 2)
+
+Verified at 1c165131 (2026-12-13): the `--updatetest` switch is accepted in Release builds
+(`src/salamdr1.cpp:3999-4007`) and overrides the skip and start-up check settings; the policy must
+win over it (the downloaded installer is still verified, `updinstall.cpp:1385`).
+
 ## Expected
 
 Policies `UpdateCheck` (off / notify only / user decides) and `UpdateInstall` (disabled forces notify) are honoured by the start-up check, *Help > Check for New Version*, the About link, `--updatetest` and an install plan armed before the policy appeared; the options are greyed as managed; `PRIVACY.md` says so in the same change; probes through the seam.
@@ -36,3 +42,4 @@ Policies `UpdateCheck` (off / notify only / user decides) and `UpdateInstall` (d
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-040)
