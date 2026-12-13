@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\regedt\regedt.atp"
 TEXTVERSION,"1.14 (x64)"
-VERSION,"1,1,4,185"
+VERSION,"1,1,4,199"
 
 [TRANSLATION]
 LANGID,1038
@@ -66,8 +66,8 @@ COMMENT,"Magyar változat"
 154,6,76,50,8,1,"Beállítások:"
 147,61,74,60,12,1,"HE&XA-mód"
 143,139,74,84,12,1,"Nagybe&tű érzékeny"
-144,61,87,60,12,1,"Te&ljes szavak"
-150,139,87,78,12,1,"S&zabályos kifejezés"
+144,61,87,66,12,1,"Te&ljes szavak"
+150,139,87,90,12,1,"S&zabályos kifejezés"
 155,61,105,76,8,1,"Újabb vagy egye&nlő:"
 152,139,103,80,12,1,""
 157,225,105,81,8,1,"óó:pp:mp nn.hh.éééé"
@@ -286,6 +286,7 @@ COMMENT,"Magyar változat"
 1152,1,"{!}%d kijelölt kulcs{}"
 1153,1,"{!}%d kijelölt érték{} és %d kijelölt kulcs{}"
 1154,1,"{!}<%d> bájt{} "
+1155,1,"A rendszeradminisztrátor letiltotta a rendszerleíróadatbázis szerkesztését (a Windows „DisableRegistryTools” házirendje)."
 1158,1,"Az Alapértelmezett érték nem nevezhető át. Nincs érték megadva."
 1159,1,"Név másolása szövegként"
 1160,1,"Teljes név másolása szövegként"
