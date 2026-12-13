@@ -32381,6 +32381,7 @@ static void TestFolderPickShortcut453()
 #include "bz471_tests.inc" // feature 471: one bzip2 1.0.8 for the core and TAR (CVE-2019-12900)
 #include "slg472_tests.inc" // feature 472: the start-up language choice without the selector
 #include "cfglock473_tests.inc" // feature 473: the user namespace and the bounded configuration lock
+#include "regtools474_tests.inc" // feature 474: the Registry Editor honours DisableRegistryTools
 
 int main(int argc, char** argv)
 {
@@ -32647,6 +32648,7 @@ int main(int argc, char** argv)
     TestBzip2Selectors471();
     TestSlg472();
     TestCfgLock473();
+    TestRegToolsPolicy474();
     TestGit455();
     TestGit457();
     TestGit458();

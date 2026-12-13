@@ -48,6 +48,10 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
                         id, eventMask);
     PARENT(parent);
     BOOL ret = FALSE;
+    // feature 474: with the policy DisableRegistryTools no command reaches the registry (Focus only
+    // posts a path change, which ChangePath refuses)
+    if (id != MID_FOCUS && RefuseIfRegistryToolsBlocked(parent))
+        return FALSE;
     switch (id)
     {
     case MID_FIND:

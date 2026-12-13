@@ -48,6 +48,7 @@
 #include "../../common/salregfind.h"     // feature 257
 #include "../../common/salregkeyid.h"    // feature 292
 #include "../../common/salfindsort.h"    // feature 407
+#include "../../common/salregtoolspolicy.h" // feature 474
 #include "utils.h"
 #include "regedt.h"
 #include "dialogs.h"

@@ -252,6 +252,9 @@ void EditValue(int root, LPWSTR key, LPWSTR name, BOOL rawEdit)
     CALL_STACK_MESSAGE3("EditValue(%d, , , %d)", root, rawEdit);
     if (root == -1)
         return;
+    // feature 474: the policy DisableRegistryTools arrived while the registry is shown
+    if (RefuseIfRegistryToolsBlocked(NULL))
+        return;
 
     HKEY hKey;
     int ret = RegOpenKeyExW(PredefinedHKeys[root].HKey, key,

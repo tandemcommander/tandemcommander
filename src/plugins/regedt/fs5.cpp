@@ -1613,6 +1613,9 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
     int title = copy ? IDS_COPY : IDS_MOVERENAME;
 
     cancelOrHandlePath = TRUE;
+    // feature 474: the policy DisableRegistryTools arrived while the registry is shown
+    if (RefuseIfRegistryToolsBlocked(parent))
+        return TRUE; // cancelled ('cancelOrHandlePath' TRUE)
 
     WCHAR targetPathW[MAX_FULL_KEYNAME];
     // target path specified via drag&drop (UTF-8, plugin interface 104)
@@ -2039,6 +2042,9 @@ BOOL CPluginFSInterface::OpenFindDialog(const char* fsName, int panel)
     CALL_STACK_MESSAGE3("CPluginFSInterface::OpenFindDialog(%s, %d)", fsName, panel);
 
     PARENT(SG->GetMainWindowHWND());
+    // feature 474: the policy DisableRegistryTools arrived while the registry is shown
+    if (RefuseIfRegistryToolsBlocked(NULL))
+        return TRUE; // handled - the core's own Find must not open instead
     WCHAR path[MAX_FULL_KEYNAME];
     int len = StrToWStr(path, MAX_FULL_KEYNAME, fsName);
     path[len - 1] = L':';
@@ -2070,6 +2076,10 @@ void CPluginFSInterface::OpenActiveFolder(const char* fsName, HWND parent)
     // MAX_PATH UTF-8 copy used to fail for a long key and leave its buffer uninitialised; the
     // full-key buffer holds every current key) and only through a key that was really created or
     // opened (the result used to be ignored) - regedit is started either way
+    // feature 474: the policy DisableRegistryTools closes Windows' Registry Editor too - nothing is
+    // written into its LastKey and it is not started
+    if (RefuseIfRegistryToolsBlocked(parent))
+        return;
     WCHAR pathW[MAX_FULL_KEYNAME];
     HKEY hKey;
     DWORD disp;

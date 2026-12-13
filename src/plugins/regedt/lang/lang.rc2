@@ -163,6 +163,7 @@ STRINGTABLE
   IDS_SELECTED2, "{!}%d selected key{|1|s}"
   IDS_SELECTED3, "{!}%d selected value{|1|s} and %d selected key{|1|s}"
   IDS_SELECTEDSIZE, "{!}<%d> byte{s|0||1|s} in "
+  IDS_REGTOOLSDISABLED, "Registry editing has been disabled by your administrator (the Windows policy DisableRegistryTools)."
   IDS_CANNOTRENAMEDEFVAL, "Cannot rename default value. Value is not defined."
   IDS_COPYNAME, "Copy Name as Text"
   IDS_COPYFULLNAME, "Copy Full Name as Text"

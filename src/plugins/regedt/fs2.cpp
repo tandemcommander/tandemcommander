@@ -26,6 +26,7 @@ CPluginFSInterface::CPluginFSInterface()
         CurrentKeyRoot = -1;
 
     FirstChangePath = TRUE;
+    RegToolsToldAt = 0;
 }
 
 CPluginFSInterface::~CPluginFSInterface()
@@ -290,6 +291,20 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
     if (cutFileName != NULL)
         *cutFileName = 0;
 
+    // feature 474: with the policy DisableRegistryTools no path of the registry is accessible; a
+    // refused path change in a panel makes the core retry the old path at once (fileswn2.cpp) -
+    // that retry is refused without a second box
+    if (RegistryToolsBlocked())
+    {
+        if (!SalRegToolsRetryOfTold(RegToolsToldAt, GetTickCount64()))
+        {
+            SetLastError(ERROR_SUCCESS); // Error() adds the text of the last error
+            Error(IDS_REGTOOLSDISABLED);
+            RegToolsToldAt = GetTickCount64(); // the box is closed now
+        }
+        return FALSE;
+    }
+
     // build the full path
     WCHAR path[MAX_FULL_KEYNAME];
     if (userPart[0] == '?' && NewPathValid)
@@ -464,6 +479,10 @@ BOOL CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
     FILETIME time;
 
     dir->Clear(NULL);
+    // feature 474: the policy arrived while the registry is listed - silent failure, the core then
+    // calls ChangePath for this path, which tells the user and reports no accessible path
+    if (RegistryToolsBlocked())
+        return FALSE;
     dir->SetValidData(VALID_DATA_DATE | VALID_DATA_TIME | VALID_DATA_SIZE);
 
     pluginData = new CPluginDataInterface();

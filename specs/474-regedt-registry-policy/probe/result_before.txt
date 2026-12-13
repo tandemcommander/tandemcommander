@@ -1,0 +1,24 @@
+regtools474_probe (feature 474) before
+Program : C:\Users\pavel\AppData\Local\Temp\tc474_old\tandemcommander.exe
+Date    : 2026-12-13 13:53; registry key existed True; seam user Software\TcProbe474\Pol\User, machine Software\TcProbe474\Pol\Machine
+
+OPEN-NONE  OPEN   PASS        U , M ; expected opens; field held the path True; location reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; refusals 0; windows: no window
+OPEN-U0    OPEN   PASS        U 0, M ; expected opens; field held the path True; location reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; refusals 0; windows: no window
+OPEN-U1    OPEN   FAIL        U 1, M ; expected refused; field held the path True; location reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; refusals 0; windows: no window
+OPEN-U2    OPEN   FAIL        U 2, M ; expected refused; field held the path True; location reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; refusals 0; windows: no window
+OPEN-UFFFF OPEN   FAIL        U -1, M ; expected refused; field held the path True; location reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; refusals 0; windows: no window
+OPEN-M1    OPEN   FAIL        U , M 1; expected refused; field held the path True; location reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; refusals 0; windows: no window
+OPEN-U0M1  OPEN   FAIL        U 0, M 1; expected refused; field held the path True; location reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; refusals 0; windows: no window
+OPEN-USZ   OPEN   PASS        U sz, M ; expected opens; field held the path True; location reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; refusals 0; windows: no window
+OPEN-UBIN  OPEN   FAIL        U bin, M ; expected refused; field held the path True; location reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; refusals 0; windows: no window
+LIVE-REFRESH LIVE   FAIL        opened at reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; U set to 1; location now reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; refusals 0; windows: no window
+LIVE-CD    LIVE   FAIL        opened at reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; U set to 1; location now reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data\Sub; refusals 0; windows: no window
+FIND-NONE  KEY    PASS        U ; expected the command's window; [#32770 'Windows Registry Search'] [Static id=700] &Search for: | [Button id=1] &Find Now | [Static id=701] &Look in: | [Button id=9] &Help | [Button id=139] Show &Options | [Static id=148] Found &Items:
+FIND-U1    KEY    FAIL        U 1; expected the message, no window of the command; [#32770 'Windows Registry Search'] [Static id=700] &Search for: | [Button id=1] &Find Now | [Static id=701] &Look in: | [Button id=9] &Help | [Button id=139] Show &Options | [Static id=148] Found &Items:
+EXPORT-NONE KEY    PASS        U ; expected the command's window; [#32770 'Export'] [Static id=700] &Export path: | [Static id=701] &To file: | [Button id=171] ... | [Button id=1] OK | [Button id=2] Cancel
+EXPORT-U1  KEY    FAIL        U 1; expected the message, no window of the command; [#32770 'Export'] [Static id=700] &Export path: | [Static id=701] &To file: | [Button id=171] ... | [Button id=1] OK | [Button id=2] Cancel
+START-U1   START  FAIL        left panel given as reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; location reg:\HKEY_CURRENT_USER\Software\TcProbe474\Data; refusals 0; windows: no window
+REAL-KEYS  HKLM/HKCU NOT DRIVEN  the real policy keys cannot be written by a standard user - a person check on a machine with the Group Policy set
+Registry: restored; identical=True; SHA-256 before 3628D4D53C604934C6108D8AD885A591AF8447E4B28FED43C786A994B745A313 / after 3628D4D53C604934C6108D8AD885A591AF8447E4B28FED43C786A994B745A313
+
+Rows: PASS 5, FAIL 11, NOT DRIVEN 1. Left running: 0; fixture removed: True; fixture key removed: True; registry restored+identical: True

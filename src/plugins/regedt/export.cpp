@@ -8,6 +8,9 @@ char LastExportPath[MAX_PATH];
 BOOL ExportKey(LPWSTR fullName)
 {
     CALL_STACK_MESSAGE1("ExportKey()");
+    // feature 474: the policy DisableRegistryTools refuses the export before its dialog
+    if (RefuseIfRegistryToolsBlocked(GetParent()))
+        return FALSE;
     char file[MAX_PATH];
     strcpy(file, LastExportPath);
     SG->SalPathAddBackslash(file, MAX_PATH);
@@ -16,6 +19,10 @@ BOOL ExportKey(LPWSTR fullName)
         BOOL direct = FALSE;
         CExportDialog dlg(GetParent(), fullName, file, &direct);
         if (dlg.Execute() != IDOK)
+            return FALSE;
+        // feature 474: and again after it (the policy may have arrived meanwhile) - before an
+        // existing target file is deleted for the overwrite
+        if (RefuseIfRegistryToolsBlocked(GetParent()))
             return FALSE;
 
         // separate the user part from the FS path
