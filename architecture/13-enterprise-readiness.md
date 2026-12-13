@@ -363,7 +363,7 @@ only GPL files is aggregation. Avoid WiX-extension custom-action DLLs in v1.
 | `NoNetHood`, `NoNetConnectDisconnect` | honoured | — |
 | `RestrictRun` / `DisallowRun` | `GetMyCanRun` compares the leaf after the last `\` of the **whole command** (`salamdr5.cpp:1453-1483`, `editwnd.cpp:487`) | `regedit /s x` passes `DisallowRun`; under `RestrictRun` almost any command line is refused; the allow list **fails open** when it cannot be loaded (`salamdr5.cpp:1517-1518`) |
 | `DisableCMD` | not read | PowerShell/pwsh/Terminal/Git Bash/Custom presets of the Command Shell (`common/salshell.h:21-29`) bypass it |
-| `DisableRegistryTools` | not read | the Registry Editor plug-in (on by default) browses and writes the registry |
+| `DisableRegistryTools` | honoured by the Registry Editor plug-in since 474: HKCU and HKLM, read at every entry point, any non-zero value refuses the panel, Find, Export and edits with a message (`regedt/utils.cpp`, rule `common/salregtoolspolicy.h`) | the core reads no HKLM Explorer policy yet (row above); only checked by a probe through a Debug seam - the real keys are a person check |
 | `NoControlPanel`, `NoSecurityTab`, `NoFolderOptions` | left to the shell | *not verified* that the shell blocks them when called from our process |
 
 The help page `help/src/hh/salamand/appendix_grouppolicy.htm` is still
@@ -410,7 +410,7 @@ permissions, AppLocker/WDAC).
 | 2 | Windows | Implement `NoViewOnDrive` on every route (path change, copy/move targets, Find, command-line `cd`) | behaviour | Must |
 | 3 | Windows | `NoRun`/`RestrictRun`/`DisallowRun` also for User Menu, associations, archivers, Find-open; parse the program from the command | behaviour | Should |
 | 4 | Windows | Honour `DisableCMD` in the command line and all shell presets | behaviour | Should |
-| 5 | Windows | Registry Editor honours `DisableRegistryTools` | behaviour | Must |
+| 5 | Windows | Registry Editor honours `DisableRegistryTools` - **done in 474** | behaviour | Must |
 | 6–7 | Updates | Disable the update check; update level (off / notify / download / auto) — also gating `--updatetest` and the plan armed for start-up completion (420) | bool, enum | Must |
 | 8 | Network | Disable FTP / SFTP / plain FTP only | bool | Should |
 | 9 | Network | Block Markdown remote images | bool | Should |

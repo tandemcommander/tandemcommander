@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-13
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (129) · [Decisions for the maintainer](#decisions-for-the-maintainer) (22) · [Person steps](#person-steps) (101) · [Inbox](#inbox) (68) · [Parked](#parked) (51) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (129) · [Decisions for the maintainer](#decisions-for-the-maintainer) (22) · [Person steps](#person-steps) (101) · [Inbox](#inbox) (69) · [Parked](#parked) (51) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
@@ -351,6 +351,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (129) · [Decisions for 
 | [Group Policy: control the update check and self-install](items/policy-update-check-and-install/desc.md) | feature | 7 | enterprise | manual | 2026-12-13 |
 | [Portable edition: a distinct identity so App Control rules can tell it apart](items/portable-edition-distinct-identity-for-app-control/desc.md) | improvement | 3 | enterprise | manual | 2026-12-13 |
 | [Read-only session after the lock box: probe rows and two small polish steps](items/read-only-session-after-the-lock-box-probe-rows-and-two/desc.md) | improvement | 3 | enterprise | review:473 | 2026-12-13 |
+| [Registry Editor export deletes the old file before the new export succeeds](items/registry-editor-export-deletes-the-old-file-before-the-new/desc.md) | bug | 7 | data-safety | review:474 | 2026-12-13 |
 | [Release notes: a For administrators section checked by release.py](items/release-notes-administrator-section/desc.md) | tech-debt | 3 | enterprise | manual | 2026-12-13 |
 | [Release provenance: pinned CI actions, published hashes, build attestations](items/release-provenance-and-pinned-ci-actions/desc.md) | tech-debt | 3 | enterprise | manual | 2026-12-13 |
 | [Saved FTP and SFTP passwords: DPAPI by default and a stronger key derivation](items/saved-passwords-dpapi-and-stronger-kdf/desc.md) | improvement | 5 | enterprise | manual | 2026-12-13 |

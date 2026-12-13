@@ -95,3 +95,28 @@ up / restored / verified identical).
 `src/plugins/regedt/help/hh/regedt/introduction_intro.htm`: one paragraph - under the Group Policy
 *Prevent access to registry editing tools* the plug-in does not open the registry and its commands only say
 that registry editing has been disabled.
+
+## Review
+
+Review 1 (independent agent, refute-first): **no MUST**. It re-ran saltests (658,034 / 0), the probe on the
+branch (16 / 0 / 1 NOT DRIVEN, LIVE-CD one box) and against main (OPEN-U1, OPEN-M1, LIVE-CD fail), and a
+mutation harness of the rule (machine hive ignored, only 1 blocks, REG_SZ accepted, endless retry window,
+size >= 4 accepted: 3 / 3 / 1 / 2 / 1 checks fail - the tests catch wrong rules). Callers enumerated:
+every registry route gated; cancel return values checked against `spl_fs.h` and `fileswna.cpp`; no import
+route exists; no data loss introduced (the second Export check is before the delete of the target).
+
+- SHOULD 1 - `architecture/13-enterprise-readiness.md` §6.1 still said "not read", roadmap row #5 open:
+  **fixed** (the row says what 474 does and what is left; row #5 marked done).
+- NOTE 2 - pre-existing: Export deletes an existing target before `reg.exe` / `regedit /e` runs; a failed
+  export leaves no file. Data loss in a narrow case = severity 7 -> **Inbox item**
+  `registry-editor-export-deletes-the-old-file-before-the-new` (source review:474), not fixed here.
+- NOTE 3 - with both panels left in the registry, a start under the policy shows one box per panel: one
+  action per panel, accepted (FR-003 is per action).
+- NOTE 4 - a refused operation in a panel still showing a registry listing keeps the stale list until
+  the next path change / refresh: allowed by the spec (US3), accepted.
+- NOTE 5 - the 2-s retry window: a second deliberate path change within 2 s of closing the box on the same
+  FS instance is refused silently (the instance is closed right after a refusal, so hardly reachable); on a
+  very slow machine the core's retry could show a second box (cosmetic). Accepted, recorded.
+- NOTE 6 - T017 and the release-checklist line are the closing step: done there.
+- NOTE 7 - the merge's layout drift (e.g. cs "Zobrazit &moznosti" 70 -> 60 dialog units) is the pipeline's
+  normal output (§2.13), computed by the merge's text measurement; recorded above.
