@@ -172,6 +172,7 @@ Sections order: …, [*Notes*], *Steps*, *Log*.
 | The item is mainly about … | area |
 |---|---|
 | a data-loss guard: same-file identity, safe replace, links/junctions, delete-before-move | `data-safety` |
+| corporate deployment and management: the MSI, Group Policy / ADMX policies, managed updates, plug-in governance, a corporate security review, multi-session (RDS/VDI) hosts — `architecture/13-enterprise-readiness.md` | `enterprise` |
 | PictView | `pictview` |
 | FTP plug-in | `ftp` |
 | SFTP plug-in | `sftp` |
