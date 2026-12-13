@@ -255,6 +255,9 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
   - **The edit opens empty:** on that item a click on the selected row, the list header's Modify button and F2 each open the in-place edit empty; Enter or Esc keeps the item; typing a new path and Enter replaces it whole. The same in Find > Options > Manage for a saved search whose name is longer than 259 bytes (a long *Look in*).
 - [ ] The TAR plug-in built from the shared bzip2 1.0.8 opens and extracts a normal .tar.bz2 and .bz2 (content equal), and reports the crafted bad.txt.bz2 as an error without a crash - run specs/471-bzip2-cve-fix/probe/tar471_probe.ps1 on the hidden desktop with the installed program closed: 4 RUN rows PASS (feature 471; NOT DRIVEN in the run - the maintainer's installed program was running)
 - [ ] A first start of the Release installer build without a language module of the Windows display language starts in English with no language window: on a test profile (no HKCU\Software\Tandem Commander) whose Windows display language is not shipped (Polish, Italian, ...), or with the module of its language removed from a test copy - the main window opens in English, Options > Configuration > Languages still offers every module; the same start with Czech or German (Austria) opens in Czech / German (feature 472; NOT DRIVEN in the run for the installed edition - the maintainer's installed program was running; the portable Debug edition passed 7 / 7 rows of specs/472-first-start-language/probe/firstlang_probe.ps1)
+- [ ] Two sessions of one user on an RDS host (or console + RDP): with a copy running in session 1, a copy started in session 2 gets no TEMP clean-up question, and both save settings without a lock box (the user namespace is shared across the user's sessions) (feature 473)
+- [ ] An elevated (Run as administrator) and a normal copy of the same user running together: both start, no lock box, settings saved by either are kept (feature 473)
+- [ ] A second user on the same host cannot affect the start: while user B runs a program that creates and holds Global\TandemCommanderLoadSaveRegistry_<A's SID> (the name 0.6.0 and older used), user A's Tandem Commander starts at once, with no box (feature 473; the probe stood in for the other user)
 
 ## Log
 
@@ -322,3 +325,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-12 — added to Steps
 - 2026-12-13 — added to Steps
 - 2026-12-13 — added to Steps
+- 2026-12-13 — feature 473: 3 checks added

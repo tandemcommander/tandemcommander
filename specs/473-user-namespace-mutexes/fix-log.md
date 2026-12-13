@@ -299,3 +299,31 @@ fixes: `build.cmd` BUILD SUCCEEDED, saltests 658000 checks 0 failed, encoding gu
 `check_portable_regsites.py` OK (52).
 
 Probe after the review 4 fixes (`probe/result_after_review4.txt`): PASS 13, FAIL 0, registry restored and identical.
+
+### Review 5 (independent agent, refute-first) - no MUST; the run closes
+
+Checked the four review-4 gates against the code: each is `SalCfgSessionMaySave(CfgSessionReadOnly)`
+in front of the old test or at the function's start, so a normal session is unchanged; the critical
+shutdown's `Enter` / `Leave` stay balanced (read-only: `cfgOK` FALSE, `Leave()` at once,
+`SaveCfgInEndSession` never set, so the second `Leave()` is not reached); `DeleteOldConfigurations`
+runs after every point that can make the start read-only; a removed plug-in comes back with its key.
+saltests 658000 / 0. The reviewer drove *Options > Import settings* itself through the Debug seam
+`TC_CFGIMPORT_AUTORUN` on the hidden desktop (rows of its own, registry restored and identical):
+IMPCTL (normal session) PASS - applied, backup written, saved; IMPRO (lock held, Cancel) PASS -
+`NOT APPLIED: <IDS_CFGREADONLY>`, nothing saved, the wizard shows the text and stays on its page.
+
+All findings are severity 1-3 (maintainer rule: such a round ends the fixing; they go to the Inbox):
+- **S1** (Inbox): the review-4 gates have no row of the feature's probe; the import refusal was driven
+  by the reviewer's rows only, `DeleteOldConfigurations`, the critical-shutdown backup and the
+  plug-in key were checked by reading the code, not by a run.
+- **N1** (Inbox): a critical shutdown of a read-only session still enters the lock before deciding to
+  do nothing - it can wait for the 20 s box while Windows ends the program after about 5 s (the old
+  code waited without a bound).
+- **N2** (accepted): the second `Enter()` of `GetUpgradeInfo` (after the upgrade question) has no
+  `NoteRead()`; a Cancel there followed by the user's explicit *Overwrite Existing Configuration*
+  clears without the lock - needs the legacy `AutoImportConfig` (only the old `src/setup` writes it).
+- **N3** (Inbox): the import wizard refuses in a read-only session only at *Apply*, after all pages;
+  an early check next to the other-instance test would be kinder.
+- **N4** (done at closing): the CHANGELOG entry names the limit that 0.6.0 and older running
+  together with this version share neither the lock nor the marks (plan row II).
+- **N5** (noted for the merge): the refreshed `.slt` headers say `0.6.0 / 199` as the tree does.
