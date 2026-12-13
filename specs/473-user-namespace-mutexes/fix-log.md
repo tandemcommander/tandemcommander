@@ -260,3 +260,42 @@ point), no "Save In Progress" mark left. A first run of the new rows failed only
 check (it looked for the English notice text; the program showed the Czech one) - the match now
 accepts both. saltests 658000 checks, 0 failed; encoding guard 0; `build.cmd` and `build.cmd full`
 BUILD SUCCEEDED.
+
+### Review 4 (independent agent, refute-first) - no MUST
+
+Went through all 25 `Enter()` sites: every read that feeds a save calls `NoteRead()`; the reads
+without it (language, splash / theme, `CheckOnlyOneInstance`) read only scalar values of the
+`Configuration` key, which `SaveConfig` overwrites but never clears; `SaveConfig` writes nothing before
+its gate; nested sections inside an owned one keep `Owned`; without a mutex the session is never
+read-only. A normal session cannot become read-only (only a `WAIT_FAILED` or a read made inside the
+lock box - which really is without the lock). saltests 658000 / 0, encoding guard 0,
+`check_portable_regsites.py` OK (52 sites); the probe record of review 3 discriminates (SAVEDROP
+before 1/1/0, after 1/1/1; CTL, LEGACYCTL, FALLBACK still save).
+
+- **S1** (fixed here; unreachable in the shipped product - only the legacy `src/setup` writes
+  `AutoImportConfig`): a read-only session could still delete the source of an auto-imported
+  configuration (`DeleteOldConfigurations`) and, after *Overwrite Existing Configuration*, clear
+  `Settings` (`GetUpgradeInfo`) - with nothing saved, both copies gone. Now `DeleteOldConfigurations`
+  returns at once in a read-only session (the next start decides again) and `GetUpgradeInfo`'s
+  `ClearKey` runs only in a session that may save.
+- **S2** (fixed here): *Options > Import settings* in a read-only session wrote the plug-ins' groups
+  and lost the core settings at exit while reporting success. `CCfgImpRun::Apply` now refuses with the
+  notice's text (`IDS_CFGREADONLY`; the longest translation is 433 bytes, the dialog's buffer 500).
+- **N1** (fixed here): a critical shutdown of a read-only session no longer deletes and recreates
+  `<root>.backup.63A7CD13` (`mainwnd3.cpp`, `cfgOK` needs a session that may save).
+- **N2** (fixed here): removing a plug-in in a read-only session no longer deletes its settings key
+  (`plugins1.cpp`) - the plug-in list is not saved either, so the plug-in comes back with its settings.
+- **N3** (accepted): *Save Configuration* in a read-only session is refused silently; the notice is
+  shown once per session and says that nothing is saved.
+- **N4** (accepted, as recorded in review 3): after *Cancel*, `MigrateConfigurationRoot`, a start-up
+  `ImportConfiguration` (`-C`, the portable edition's pending import) and the backup clean-up of
+  `FindLatestConfiguration` still write without the lock - each user-requested or needing implausible
+  timing.
+- **N5** (accepted): the process-local critical section has no timeout (as the old in-process wait);
+  no caller sends a message to a thread blocked on it was found.
+
+No new or changed UI strings (S2 reuses `IDS_CFGREADONLY`) - no translation refresh. Checks after the
+fixes: `build.cmd` BUILD SUCCEEDED, saltests 658000 checks 0 failed, encoding guard 0,
+`check_portable_regsites.py` OK (52).
+
+Probe after the review 4 fixes (`probe/result_after_review4.txt`): PASS 13, FAIL 0, registry restored and identical.

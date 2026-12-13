@@ -2934,8 +2934,11 @@ BOOL CPluginData::Remove(HWND parent, int index, BOOL canDelPluginRegKey)
         }
         PackerFormatConfig.BuildArray();
 
-        if (SupportLoadSave && canDelPluginRegKey) // if the plugin supports load/save configuration + we can delete its registry key (not an import of the configuration from an older version of Salamander)
-        {                                          // try to open the private registry key; if successful, delete it, it's no longer needed
+        // if the plugin supports load/save configuration + we can delete its registry key (not an import of the
+        // configuration from an older version of Salamander); feature 473 (review 4): a read-only session never
+        // saves the plug-in list, so the key stays
+        if (SupportLoadSave && canDelPluginRegKey && SalCfgSessionMaySave(CfgSessionReadOnly))
+        { // try to open the private registry key; if successful, delete it, it's no longer needed
             BOOL shouldDelete = FALSE;
             LoadSaveToRegistryMutex.Enter();
             HKEY salamander;
