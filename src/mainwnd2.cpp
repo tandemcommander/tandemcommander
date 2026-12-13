@@ -821,6 +821,7 @@ BOOL GetUpgradeInfo(BOOL* autoImportConfig, char* autoImportConfigFromKey, int a
                 else
                     clearCfg = TRUE; // configuration is corrupted, delete it
                 if (clearCfg &&
+                    SalCfgSessionMaySave(CfgSessionReadOnly) && // feature 473 (review 4): a read-only session writes nothing
                     HANDLES_Q(RegOpenKeyEx(SalCfgBaseKey(), SalamanderConfigurationRoots[0], 0,
                                            KEY_READ | KEY_WRITE, &cfgKey)) == ERROR_SUCCESS)
                 { // delete the configuration and leave only "AutoImportConfig" (recreate it)
@@ -1636,6 +1637,14 @@ void CMainWindow::DeleteOldConfigurations(BOOL* deleteConfigurations, BOOL autoI
                                           const char* autoImportConfigFromKey,
                                           BOOL doNotDeleteImportedCfg)
 {
+    // feature 473 (review 4): a read-only session saves nothing - the imported configuration exists only
+    // in memory, so its source and the other roots stay (the next start decides again)
+    if (!SalCfgSessionMaySave(CfgSessionReadOnly))
+    {
+        TRACE_I("CMainWindow::DeleteOldConfigurations(): skipped - this session read the configuration without the lock");
+        return;
+    }
+
     // anything to delete?
     BOOL dirty = FALSE;
     if (autoImportConfig)

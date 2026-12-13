@@ -33,6 +33,7 @@
 #include "zip.h"
 #include "upddlg.h" // feature 123: checking for a new version
 #include "cfgimport.h" // feature 245: settings import
+#include "salcfglock.h" // feature 473
 #include "tasklist.h"
 #include "jumplist.h"
 extern "C"
@@ -7761,7 +7762,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 if (OpenKeyAux(NULL, SalCfgBaseKey(), SALAMANDER_ROOT_REG, salamander))
                 {
                     DWORD saveInProgress;
-                    if (!GetValueAux(NULL, salamander, SALAMANDER_SAVE_IN_PROGRESS, REG_DWORD, &saveInProgress, sizeof(DWORD)))
+                    if (SalCfgSessionMaySave(CfgSessionReadOnly) && // feature 473 (review 4): a read-only session saves nothing - no backup either
+                        !GetValueAux(NULL, salamander, SALAMANDER_SAVE_IN_PROGRESS, REG_DWORD, &saveInProgress, sizeof(DWORD)))
                     { // configuration is not corrupted
                         cfgOK = TRUE;
                     }

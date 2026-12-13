@@ -11,6 +11,7 @@
 #include <shlobj.h>
 
 #include "cfgdlg.h"
+#include "salcfglock.h" // feature 473
 #include "mainwnd.h"
 #include "usermenu.h"
 #include "plugins.h"
@@ -1077,6 +1078,13 @@ BOOL CCfgImpRun::Apply(HWND parent, char* err, int errSize)
     if (CfgImpOtherInstanceRuns())
     {
         lstrcpyn(err, LoadStrU8(IDS_CFGIMP_OTHERINSTANCE), errSize);
+        return FALSE;
+    }
+    // feature 473 (review 4): this session read the configuration without the lock and saves nothing -
+    // an import would store the plug-ins' groups and lose the rest at exit: refused, with the reason
+    if (!SalCfgSessionMaySave(CfgSessionReadOnly))
+    {
+        lstrcpyn(err, LoadStrU8(IDS_CFGREADONLY), errSize);
         return FALSE;
     }
     // Find windows and viewer windows run in their own threads and read settings the import
