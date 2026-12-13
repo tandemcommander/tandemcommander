@@ -135,6 +135,7 @@ scale.
 | `measure:NNN` | found by measuring during feature NNN |
 | `probe:NNN` | found by a probe of feature NNN |
 | `next-work` | migrated from `specs/NEXT-WORK.md` with no identifiable origin |
+| `analysis:YYYY_MM_DD` | a finding of the security analyses in `analysis/YYYY_MM_DD/` (`analysis/README.md`); the first line of *Evidence* is `Analysis:` with links to the reports and the finding ids |
 
 ### Who
 

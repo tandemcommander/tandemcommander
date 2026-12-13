@@ -254,10 +254,17 @@ unknown · `-` not estimated.
 | measuring during feature NNN found it | `measure:NNN` |
 | a probe of feature NNN shows it | `probe:NNN` |
 | migrated from `specs/NEXT-WORK.md` without a known origin | `next-work` (migration only) |
+| a finding of the security analyses in `analysis/YYYY_MM_DD/` (`analysis/README.md`) | `analysis:YYYY_MM_DD` |
 
-A finding of a security analysis under `analysis/YYYY_MM_DD/` (an outside tool's report,
-`analysis/README.md`) is `manual`; its *Evidence* cites the analysis file and the finding's id
-or heading, and the code site measured at HEAD.
+An `analysis:YYYY_MM_DD` item's *Evidence* starts with one line
+`Analysis: [<tool>](../../../analysis/YYYY_MM_DD/<file>.md) <finding ids>; [<tool>](…) <ids>`
+(every report that names the defect, with the finding ids), then the code sites measured at HEAD.
+`BL check` (rule `analysis`) refuses the source without that folder or that line, and any
+`Analysis:` line citing a report that does not exist. An existing item that a later analysis
+confirms or extends keeps its source; it gets the same `Analysis:` line in *Evidence* and a log
+line `extended from analysis:YYYY_MM_DD (<ids>)`. A defect found while verifying an analysis,
+which the analysis itself does not name, takes the same source; its `Analysis:` line names the
+report and the finding it was found next to.
 
 `NNN` is always three digits (`review:082`). Two items must not share one
 `github#N` — a second item from the same issue uses `leftover:NNN` of the

@@ -9,7 +9,7 @@ who: agent
 created: 2026-12-13
 updated: 2026-12-13
 verified: -
-effort: S
+effort: M
 feature: -
 related: []
 depends-on: []
@@ -30,6 +30,25 @@ Found by review 1 of feature 474 (reading, not reproduced), at commit c2e33e6a o
 - `src/plugins/regedt/export.cpp:~155-158`: after `WaitForSingleObject(pi.hProcess, ...)` the only check is `SalGetFileAttributes(file) == -1` -> `Error(IDS_BADEXPORT)`; the deleted file is not restored.
 - Standing rule of `CLAUDE.md` (*Never lose the user's data*): replacing a user's file goes through a temporary file + `SalReplaceWithTempW` (`salsafereplace.h`, feature 105).
 
+Analysis: [Codex](../../../analysis/2026_12_13/analysis_codex_sol_6_2_high_2026_12_13.md) SEC-15; [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-020 (part 3)
+
+Verified at 1c165131 (2026-12-13), in addition to the above:
+- The exit code of the export tool is never read, and `ExportKey` returns TRUE even after
+  `IDS_BADEXPORT` (`src/plugins/regedt/export.cpp:158-173`).
+- The wait is `WaitForSingleObject(INFINITE)` on the main thread under a wait window without a
+  close button (`:152-156`). A fix that keeps the old file must not let `reg.exe EXPORT` reach its
+  "overwrite?" prompt (export to a fresh unique name in the target folder, or `/y`), or the program
+  hangs.
+- Probably a certain loss path (needs measuring): `regedit.exe /e` (export of the whole registry,
+  `root == -1`) asks for `highestAvailable` elevation, so for a UAC admin `CreateProcessW` should
+  fail with error 740 after the old file was already deleted.
+- The key argument is put in quotes without escaping (`:121`, `:137`); key names may contain `"`
+  and `/`, so a crafted key name can change `reg.exe`'s arguments (another target file, `/y`).
+  Escape by the CommandLineToArgvW rules, or refuse such names.
+- Minor: if `GetSystemDirectoryW` / `GetWindowsDirectoryW` fails, the bare program name is searched
+  for (`:110-111`, `:126-127`).
+Effort S -> M.
+
 ## Expected
 
 The old file stays untouched until the new export is complete: the tool exports into a temporary file in the target folder, and only a successful, non-empty export replaces the target (safe replace, feature 105); a failed export leaves the old file as it was and says so.
@@ -43,3 +62,5 @@ The old file stays untouched until the new export is complete: the tool exports 
 ## Log
 
 - 2026-12-13 — created (source review:474)
+- 2026-12-13 — extended from analysis:2026_12_13 (SEC-15, TC-SEC-020)
+- 2026-12-13 — relations from analysis:2026_12_13

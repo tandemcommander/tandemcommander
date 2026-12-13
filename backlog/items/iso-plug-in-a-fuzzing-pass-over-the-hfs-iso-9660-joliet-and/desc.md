@@ -7,11 +7,11 @@ area: other-plugins
 source: leftover:322
 who: person
 created: 2026-10-23
-updated: 2026-10-23
+updated: 2026-12-13
 verified: -
 effort: M
 feature: -
-related: []
+related: [iso-plug-in-a-crafted-dmg-writes-past-the-adc-decoder-buffer, iso-plug-in-a-crafted-isz-header-crashes-the-program-on-open, iso-plug-in-an-hfs-catalog-or-map-with-huge-counts, undelete-trusts-on-disk-ntfs-fat-and-exfat-structures]
 depends-on: []
 reason: -
 ---
@@ -38,6 +38,13 @@ disk images, so the fuzzing pass over the four readers of the ISO plug-in was no
   ISO 9660 + Rock Ridge + Joliet + HFS+ hybrid, Rock Ridge only, plain); the HFS+-only seed is the
   hybrid from offset 122880 (`iso322_probe.ps1`); IMAPI2 for Joliet.
 
+Analysis: [Codex](../../../analysis/2026_12_13/analysis_codex_sol_6_2_high_2026_12_13.md) SEC-01, SEC-07; [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-003, TC-SEC-016, TC-SEC-043
+
+Scope extended after the 2026-12-13 analyses: the pass should also cover the container readers -
+DMG (ADC, the plist, the `mish` table), the ISZ header, the NRG chunk table and XDVDFS - of which
+DMG and ISZ hold confirmed defects (their own items). Codex asks for an ASan regression set over
+valid and invalid images. The same mutation method applies to Undelete's disk images.
+
 ## Expected
 
 A fuzzing pass over the HFS+, ISO 9660, Joliet and Rock Ridge readers of the ISO plug-in (a
@@ -55,3 +62,5 @@ mutated images live); an autonomous run of feature 322 deliberately made no such
 - 2026-10-23 — created (source leftover:322)
 - 2026-10-23 — related item uniso-hfs-btree-trust-and-joliet-cut done in feature 322
 - 2026-10-23 — moved to Person steps position 8
+- 2026-12-13 — extended from analysis:2026_12_13 (SEC-01, SEC-07, TC-SEC-003, TC-SEC-016, TC-SEC-043)
+- 2026-12-13 — relations from analysis:2026_12_13

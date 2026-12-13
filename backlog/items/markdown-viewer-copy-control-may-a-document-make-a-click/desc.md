@@ -7,11 +7,11 @@ area: other-plugins
 source: review:408
 who: person
 created: 2026-11-07
-updated: 2026-11-07
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
-related: []
+related: [markdown-viewer-raw-html-link-hints-may-contact-servers]
 depends-on: []
 reason: -
 ---
@@ -37,6 +37,12 @@ The maintainer decides whether the remaining risk is acceptable or which mitigat
 
 Raised by review 3 of feature 408 as a trade-off a run should not decide alone. Not verified on a real desktop (the hidden desktop has no real clipboard): the look of the notice and what a user notices are part of the release checklist lines of 408.
 
+Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-033 (part 2) - the same CSS overlay technique works with an ordinary link:
+the status bar is off (`src/common/webhost/webhost.cpp:362`), so the user never sees where a link
+goes, and one click anywhere opens the browser at the document's address
+(`src/plugins/mdview/viewer.cpp:1437-1460`). The options (a notice, a confirmation) could cover
+external links too: show the target before opening, or ask once per document.
+
 ## Question
 
 May a Markdown document, by restyling the viewer's genuine copy control, make an ordinary-looking click overwrite the clipboard (always followed by the native *Copied* notice that shows what was copied)?
@@ -57,3 +63,5 @@ A, with B as a later improvement if users ask: the copied text is always the doc
 
 - 2026-11-07 — created (source review:408)
 - 2026-11-07 — moved to Decisions for the maintainer position 4
+- 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-033)
+- 2026-12-13 — relations from analysis:2026_12_13

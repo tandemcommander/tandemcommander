@@ -7,7 +7,7 @@ area: archives
 source: review:350
 who: agent
 created: 2026-10-31
-updated: 2026-11-01
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -50,9 +50,13 @@ as the CUEX reader does since feature 350 (`SalNrgCuexSizePlausible` / `SalNrgCu
 - Not covered by `iso-plug-in-nrg-sinf-and-etn2-chunks-are-read-without-regard` (SINF and ETN2) or
   `iso-plug-in-nrg-etnf-etn2-and-multi-session-ccd-track-tables` (wrong modes and ends).
 
+Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-043 - the same defect, reported again; still present at 1c165131
+(`nrg.cpp:221-258` `readETNF`; its siblings `readCUEX`, `readETN2` and `readCDTX` have the check).
+
 ## Log
 
 - 2026-10-31 — created (source review:350)
 - 2026-10-31 — related item iso-plug-in-an-nrg-cuex-chunk-under-16-bytes-makes-a-huge done in feature 350
 - 2026-10-31 — moved to Next position 31
 - 2026-11-01 — related item iso-plug-in-nrg-sinf-and-etn2-chunks-are-read-without-regard done in feature 369
+- 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-043)

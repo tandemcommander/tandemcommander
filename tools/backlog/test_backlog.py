@@ -87,6 +87,7 @@ SEEDED = {
     "overview": lambda r: replace_once(overview(r), "## Parked\n", ""),
     "runs": lambda r: replace_once(r / "backlog" / "RUNS.md", "| nothing-to-do |", "| exploded |"),
     "navigation": lambda r: replace_once(overview(r), "Go to: ", "Goto: "),
+    "analysis": lambda r: _analysis_item(r),
 }
 
 NAV = ("Go to: [In progress](#in-progress) (1) · [Next](#next) (2) · "
@@ -101,6 +102,43 @@ def _nav_duplicated(r):
 def _nav_misplaced(r):
     replace_once(overview(r), f"\n{NAV}\n", "\n")
     replace_once(overview(r), "Last triaged: 2026-10-17\n", f"{NAV}\n\nLast triaged: 2026-10-17\n")
+
+
+ANALYSIS_REPORT = "analysis_codex_x_2026_12_13.md"
+ANALYSIS_LINE = f"Analysis: [Codex](../../../analysis/2026_12_13/{ANALYSIS_REPORT}) SEC-01"
+
+
+def _analysis_report(r):
+    folder = r / "analysis" / "2026_12_13"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / ANALYSIS_REPORT).write_text("# report\n", encoding="utf-8")
+
+
+def _analysis_item(r, line=ANALYSIS_LINE):
+    replace_once(item(r, FTP), "source: leftover:224", "source: analysis:2026_12_13")
+    replace_once(item(r, FTP), "## Evidence\n\n(to be written)\n", f"## Evidence\n\n{line}\n\n(to be written)\n")
+
+
+def _analysis_no_line(r):
+    _analysis_report(r)
+    replace_once(item(r, FTP), "source: leftover:224", "source: analysis:2026_12_13")
+
+
+def _analysis_cites_missing(r):
+    _analysis_report(r)
+    _analysis_item(r, ANALYSIS_LINE.replace(ANALYSIS_REPORT, "analysis_other_2026_12_13.md"))
+
+
+def _analysis_other_day(r):
+    _analysis_report(r)
+    (r / "analysis" / "2026_12_14").mkdir()
+    replace_once(item(r, FTP), "source: leftover:224", "source: analysis:2026_12_14")
+    replace_once(item(r, FTP), "## Evidence\n\n(to be written)\n", f"## Evidence\n\n{ANALYSIS_LINE}\n\n(to be written)\n")
+
+
+def _analysis_extended_missing(r):
+    # an item of another source that an analysis extended cites a report that does not exist
+    replace_once(item(r, FTP), "## Evidence\n\n(to be written)\n", f"## Evidence\n\n{ANALYSIS_LINE}\n\n(to be written)\n")
 
 
 def _github_duplicate(r):
@@ -125,6 +163,11 @@ SEEDED_MORE = {
     "navigation-stale": ("navigation", lambda r: replace_once(overview(r), "[Inbox](#inbox) (1)", "[Inbox](#inbox) (7)")),
     "navigation-duplicated": ("navigation", _nav_duplicated),
     "navigation-misplaced": ("navigation", _nav_misplaced),
+    "analysis-no-evidence-line": ("analysis", _analysis_no_line),
+    "analysis-cites-missing-report": ("analysis", _analysis_cites_missing),
+    "analysis-cites-another-day": ("analysis", _analysis_other_day),
+    "analysis-extended-item-missing-report": ("analysis", _analysis_extended_missing),
+    "analysis-malformed-date": ("value", lambda r: replace_once(item(r, FTP), "source: leftover:224", "source: analysis:2026-12-13")),
 }
 
 
@@ -175,7 +218,7 @@ class CheckTests(Base):
         expected_rules = {
             "layout", "slug", "desc-missing", "header", "value", "required", "feature-missing",
             "body", "ref", "cycle", "github", "orphan", "dangling", "duplicate", "section",
-            "derived", "overview", "runs", "navigation",
+            "derived", "overview", "runs", "navigation", "analysis",
         }
         self.assertEqual(set(SEEDED), expected_rules)
         for rule, mutate in SEEDED.items():
@@ -188,6 +231,17 @@ class CheckTests(Base):
                 code, out = self.run_tool("check")
                 self.assertEqual(code, 1)
                 self.assertIn(f": {rule}: ", out)
+
+    def test_analysis_source_with_its_report_is_valid(self):
+        _analysis_report(self.root)
+        _analysis_item(self.root)
+        self.assertEqual([f for f in self.findings() if f[2] in ("analysis", "value")], [])
+        code, out = self.run_tool("check")
+        self.assertEqual(code, 0, out)
+        # an item of another source may carry the same line once the report exists
+        replace_once(item(self.root, FTP), "source: analysis:2026_12_13", "source: leftover:224")
+        code, out = self.run_tool("check")
+        self.assertEqual(code, 0, out)
 
     def test_every_sub_rule_is_detected(self):
         for name, (rule, mutate) in SEEDED_MORE.items():

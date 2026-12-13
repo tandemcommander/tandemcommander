@@ -11,7 +11,7 @@ updated: 2026-12-13
 verified: -
 effort: S
 feature: -
-related: []
+related: [release-signing-passes-files-whose-signature-lacks-timestamp]
 depends-on: []
 reason: -
 ---
@@ -28,6 +28,22 @@ Analysis of 2026-12-13 at f182e26b, by reading (not measured unless stated): `ar
 
 `src/common/salupdinstall.h:200-202` (thumbprints; comment at :201 says 2027-03-08); `backlog/RELEASE.md:164` (expiry 2027-08-03).
 
+Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-045 (updater part)
+
+Verified at 1c165131 (2026-12-13): the updater pins signers by SHA-1 thumbprint
+(`src/updinstall.cpp:545`, list `src/common/salupdinstall.h:200-202`) and checks no revocation
+(`:527-531`, `WTD_REVOKE_NONE` - deliberate in 420, no network:
+`specs/420-auto-update-install/contracts/download-and-verification.md` D4, `research.md:33`).
+For the plan:
+- Document in the renewal and compromise procedure that a stolen key is disowned only by a release
+  that drops its pin - revocation never reaches installed copies.
+- Decide whether to check revocation online with a soft fail (then `PRIVACY.md` lists the CRL /
+  OCSP traffic in the same change) or never (documented).
+- Optionally pin by SHA-256 when the list next changes (`check_update_pin.py`, `codesign.cfg`);
+  a SHA-1 second preimage on a CA-issued certificate is not a practical attack - scanner hygiene.
+Abusing the missing revocation check needs both a stolen key and control of the GitHub release
+(the installer's SHA-256 comes from the GitHub API).
+
 ## Expected
 
 `backlog/RELEASE.md` has a dated renewal step (order the certificate, ship its thumbprint in a release at least one cycle before first use); the comment is correct; the admin guide documents the exact AppLocker/WDAC publisher rule and what changes at renewal.
@@ -39,3 +55,5 @@ The person's part is buying and installing the certificate.
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-045)
+- 2026-12-13 — relations from analysis:2026_12_13

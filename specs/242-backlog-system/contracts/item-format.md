@@ -39,7 +39,7 @@ reason: -
 | status | legend *Statuses* | `done` does not exist — a done item is removed |
 | severity | integer 0–10 | legend *Severity* gives the anchors |
 | area | legend *Areas* | |
-| source | legend *Sources* | `github#N`, `review:NNN`, `leftover:NNN`, `measure:NNN`, `probe:NNN` take a number; `manual`, `next-work` do not |
+| source | legend *Sources* | `github#N`, `review:NNN`, `leftover:NNN`, `measure:NNN`, `probe:NNN` take a number; `analysis:YYYY_MM_DD` takes the date folder of a security analysis (its *Evidence* starts with an `Analysis:` line, rule `analysis`); `manual`, `next-work` do not |
 | who | `agent`, `person`, `both` | |
 | created, updated | `YYYY-MM-DD` | `updated` ≥ `created`; the tool sets `updated` on every change it makes |
 | verified | `-` or `YYYY-MM-DD <commit>` | commit: 7–40 lowercase hex |

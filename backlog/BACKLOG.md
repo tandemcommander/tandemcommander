@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-13
 
-Go to: [In progress](#in-progress) (0) · [Next](#next) (130) · [Decisions for the maintainer](#decisions-for-the-maintainer) (22) · [Person steps](#person-steps) (101) · [Inbox](#inbox) (68) · [Parked](#parked) (51) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (130) · [Decisions for the maintainer](#decisions-for-the-maintainer) (22) · [Person steps](#person-steps) (101) · [Inbox](#inbox) (118) · [Parked](#parked) (51) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
@@ -318,10 +318,19 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (130) · [Decisions for 
 | [Probe 457 signin.ps1 row Q5 fails since 461: the kept pull result locks the repository](items/probe-457-signin-ps1-row-q5-fails-since-461-the-kept-pull/desc.md) | tech-debt | 2 | tooling | leftover:461 | 2026-12-12 |
 | [The archiver auto-configuration folder list shows a 259-byte path cut and stores it cut](items/the-archiver-auto-configuration-folder-list-shows-a-259-byte/desc.md) | bug | 2 | long-paths | review:468 | 2026-12-12 |
 | [The Enter Master Password help page does not mention the weak-password warning](items/the-enter-master-password-help-page-does-not-mention-the/desc.md) | improvement | 2 | help-docs | review:467 | 2026-12-12 |
+| [A configuration file with an unterminated quoted value name crashes the import](items/a-config-file-with-an-unterminated-quoted-name-crashes/desc.md) | bug | 3 | data-safety | analysis:2026_12_13 | 2026-12-13 |
 | [Administrator guide: deployment, policies and security review answers](items/administrator-guide-deployment-policies-security/desc.md) | improvement | 5 | enterprise | manual | 2026-12-13 |
 | [ADML policy texts in the other enabled languages](items/adml-translations-beyond-en-us/desc.md) | improvement | 2 | enterprise | manual | 2026-12-13 |
+| [Backlog app chat can read secrets in the tree and Auto-apply them into an item](items/backlog-app-chat-can-read-secrets-and-auto-apply-them/desc.md) | bug | 3 | tooling | analysis:2026_12_13 | 2026-12-13 |
+| [Backlog app launcher opens an unchecked address from a stale instance's port](items/backlog-app-launcher-opens-an-unchecked-address-from-a-stale/desc.md) | bug | 3 | tooling | analysis:2026_12_13 | 2026-12-13 |
 | [Add CET shadow-stack and Spectre mitigations; give fcremote GS and CFG](items/binary-hardening-flags-cetcompat-qspectre/desc.md) | tech-debt | 4 | enterprise | manual | 2026-12-13 |
+| [CI builds only Debug and runs none of the build's checks](items/ci-builds-only-debug-and-runs-none-of-the-build-checks/desc.md) | improvement | 2 | build-release | analysis:2026_12_13 | 2026-12-13 |
 | [Plan the signing-certificate renewal so installed copies keep updating](items/code-signing-certificate-renewal-plan/desc.md) | improvement | 5 | enterprise | manual | 2026-12-13 |
+| [Core leftovers: OLE drop formats, temp names, notepad switch, crash reader](items/core-leftovers-ole-drop-temp-names-notepad-crash-reader/desc.md) | tech-debt | 2 | privacy-security | analysis:2026_12_13 | 2026-12-13 |
+| [The crash message invites a public issue without saying the report holds paths](items/crash-message-invites-a-public-issue-without-privacy-warning/desc.md) | improvement | 2 | privacy-security | analysis:2026_12_13 | 2026-12-13 |
+| [DB Viewer reads past a DBF record when field lengths exceed the record size](items/db-viewer-reads-past-a-dbf-record-when-field-lengths-exceed/desc.md) | bug | 7 | other-plugins | analysis:2026_12_13 | 2026-12-13 |
+| [Decide how autonomous agent runs are kept away from the signing key and secrets](items/decide-how-agent-runs-are-kept-away-from-signing-and-secrets/desc.md) | decision | 5 | tooling | analysis:2026_12_13 | 2026-12-13 |
+| [DeepL key lies in the working tree, which every local account may modify](items/deepl-key-in-a-working-tree-every-local-account-may-modify/desc.md) | improvement | 5 | tooling | analysis:2026_12_13 | 2026-12-13 |
 | [Harden DLL loading: safe search order for the program and its plug-ins](items/dll-search-order-hardening/desc.md) | improvement | 5 | enterprise | manual | 2026-12-13 |
 | [Request listings in the Intune Enterprise App Catalog, Patch My PC and Scoop](items/enterprise-catalogue-listings/desc.md) | person-step | 3 | enterprise | manual | 2026-12-13 |
 | [Enterprise: where the administrator guide lives](items/enterprise-decide-admin-guide-home/desc.md) | decision | 4 | enterprise | manual | 2026-12-13 |
@@ -333,33 +342,74 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (130) · [Decisions for 
 | [Enterprise: test infrastructure for elevated, GPO, Intune and msiexec checks](items/enterprise-decide-test-infrastructure/desc.md) | decision | 4 | enterprise | manual | 2026-12-13 |
 | [Enterprise: self-update defaults for managed installs and the support window](items/enterprise-decide-update-defaults-and-support-window/desc.md) | decision | 6 | enterprise | manual | 2026-12-13 |
 | [Explorer policies: HKLM, refresh, NoViewOnDrive and command parsing](items/explorer-policies-hklm-refresh-and-noviewondrive/desc.md) | improvement | 6 | enterprise | manual | 2026-12-13 |
+| [FTP: a server reply without an end grows the receive buffer without a limit](items/ftp-a-server-reply-without-an-end-grows-the-buffer-unbounded/desc.md) | bug | 3 | ftp | analysis:2026_12_13 | 2026-12-13 |
+| [FTP: CR, LF and NUL from a decoded address reach FTP commands and proxy CONNECT](items/ftp-cr-lf-and-nul-from-a-decoded-address-reach-ftp-commands/desc.md) | bug | 4 | ftp | analysis:2026_12_13 | 2026-12-13 |
+| [FTP: decide whether to remove the dormant OpenSSL 1.0 FTPS code or rebuild FTPS](items/ftp-decide-on-the-dormant-openssl-1-0-ftps-code/desc.md) | decision | 2 | ftp | analysis:2026_12_13 | 2026-12-13 |
+| [FTP: the data connection is not bound to the server's address](items/ftp-the-data-connection-is-not-bound-to-the-server-address/desc.md) | improvement | 4 | ftp | analysis:2026_12_13 | 2026-12-13 |
+| [Git Client clones submodules by default even with a Git below the security floor](items/git-client-clones-submodules-by-default-below-the-git-floor/desc.md) | improvement | 4 | git-client | analysis:2026_12_13 | 2026-12-13 |
+| [Git Client trust decision goes stale when the config changes in an open tab](items/git-client-trust-decision-goes-stale-when-the-config-changes/desc.md) | bug | 5 | git-client | analysis:2026_12_13 | 2026-12-13 |
+| [Git Client trust scan misses a hook whose name differs only in letter case](items/git-client-trust-scan-misses-a-hook-named-in-another-case/desc.md) | bug | 7 | git-client | analysis:2026_12_13 | 2026-12-13 |
 | [Inno installer: display name, minimum Windows version, SYSTEM-context restart](items/inno-installer-managed-deployment-fixes/desc.md) | improvement | 3 | enterprise | manual | 2026-12-13 |
+| [ISO plug-in: a crafted DMG image writes past the ADC decoder's buffer](items/iso-plug-in-a-crafted-dmg-writes-past-the-adc-decoder-buffer/desc.md) | bug | 8 | other-plugins | analysis:2026_12_13 | 2026-12-13 |
+| [ISO plug-in: a crafted ISZ header crashes the program on open](items/iso-plug-in-a-crafted-isz-header-crashes-the-program-on-open/desc.md) | bug | 7 | other-plugins | analysis:2026_12_13 | 2026-12-13 |
+| [ISO plug-in: an HFS+ catalog or partition map with huge counts is trusted](items/iso-plug-in-an-hfs-catalog-or-map-with-huge-counts/desc.md) | bug | 3 | other-plugins | analysis:2026_12_13 | 2026-12-13 |
 | [Machine default UI language for first starts (policy) before the Windows language](items/machine-default-ui-language-for-first-starts-policy-before/desc.md) | improvement | 4 | enterprise | leftover:472 | 2026-12-13 |
 | [Machine-wide defaults for new profiles instead of the every-start config.reg](items/machine-wide-defaults-for-new-profiles/desc.md) | improvement | 4 | enterprise | manual | 2026-12-13 |
 | [Files extracted from archives lose the Mark of the Web](items/mark-of-the-web-lost-on-extraction/desc.md) | improvement | 6 | enterprise | manual | 2026-12-13 |
+| [Markdown Viewer freezes on a large code block (quadratic highlighting)](items/markdown-viewer-freezes-on-a-large-code-block/desc.md) | bug | 4 | other-plugins | analysis:2026_12_13 | 2026-12-13 |
+| [Markdown Viewer raw HTML link hints may contact servers without consent](items/markdown-viewer-raw-html-link-hints-may-contact-servers/desc.md) | bug | 4 | privacy-security | analysis:2026_12_13 | 2026-12-13 |
+| [Markdown Viewer remote images have no time limit and can stall the viewer](items/markdown-viewer-remote-images-have-no-time-limit/desc.md) | bug | 3 | other-plugins | analysis:2026_12_13 | 2026-12-13 |
 | [Measure managed install scenarios: SYSTEM context, standard user, two RDS users](items/measure-managed-install-scenarios/desc.md) | person-step | 5 | enterprise | manual | 2026-12-13 |
 | [MSI and Inno side by side: guards both ways, updater and Restart Manager](items/msi-inno-coexistence-and-updater/desc.md) | feature | 6 | enterprise | manual | 2026-12-13 |
 | [MSI installer: per-machine WiX package built by build.cmd](items/msi-installer-build/desc.md) | feature | 6 | enterprise | manual | 2026-12-13 |
 | [MSI release integration: release records, artifacts check, PRIVACY and README](items/msi-release-integration/desc.md) | tech-debt | 4 | enterprise | manual | 2026-12-13 |
 | [Shared hosts: priority boost on RDS and one error box per failed settings save](items/multi-session-host-small-fixes/desc.md) | improvement | 2 | enterprise | manual | 2026-12-13 |
+| [Off archive plug-ins (unchm, unrar, unmime, unole) skip the 087 name rule](items/off-archive-plug-ins-skip-the-087-name-rule/desc.md) | tech-debt | 1 | other-plugins | analysis:2026_12_13 | 2026-12-13 |
+| [PE Viewer dumps structures at file offsets it never checks against the file size](items/pe-viewer-dumps-structures-at-unchecked-file-offsets/desc.md) | bug | 4 | other-plugins | analysis:2026_12_13 | 2026-12-13 |
 | [Per-monitor DPI awareness (blurry UI on RDS and mixed-DPI setups)](items/per-monitor-dpi-awareness/desc.md) | improvement | 3 | enterprise | manual | 2026-12-13 |
+| [PictView's Exif library is libexif 0.6.20 or older, without fixes since 2012](items/pictview-exif-library-is-libexif-0-6-20-without-later-fixes/desc.md) | bug | 7 | pictview | analysis:2026_12_13 | 2026-12-13 |
 | [Plug-in governance: install-folder-only loading, allow and deny lists](items/plugin-governance-enforcement/desc.md) | feature | 6 | enterprise | manual | 2026-12-13 |
+| [PNG writer of the plug-in icon cache can write past its heap buffer](items/png-writer-of-the-plug-in-icon-cache-writes-past-its-buffer/desc.md) | bug | 3 | plugin-api | analysis:2026_12_13 | 2026-12-13 |
 | [Group Policy: ADMX/ADML templates generated from one policy catalog](items/policy-admx-adml-templates/desc.md) | feature | 6 | enterprise | manual | 2026-12-13 |
 | [Group Policy: credentials, configuration export/import and command execution](items/policy-credentials-config-and-execution-controls/desc.md) | feature | 5 | enterprise | manual | 2026-12-13 |
 | [Group Policy foundation: policy reader, settings overlay and a probe seam](items/policy-layer-foundation/desc.md) | feature | 6 | enterprise | manual | 2026-12-13 |
 | [Group Policy: show managed settings and a Managed policies diagnostics dialog](items/policy-managed-settings-ui-and-diagnostics/desc.md) | feature | 5 | enterprise | manual | 2026-12-13 |
 | [Group Policy: control the update check and self-install](items/policy-update-check-and-install/desc.md) | feature | 7 | enterprise | manual | 2026-12-13 |
 | [Portable edition: a distinct identity so App Control rules can tell it apart](items/portable-edition-distinct-identity-for-app-control/desc.md) | improvement | 3 | enterprise | manual | 2026-12-13 |
+| [Portable session folder in a shared TEMP can be pre-created by another user](items/portable-session-folder-in-a-shared-temp-can-be-pre-created/desc.md) | bug | 4 | enterprise | analysis:2026_12_13 | 2026-12-13 |
+| [PR comment guard passes pull requests whose changes it never checked](items/pr-comment-guard-passes-prs-whose-changes-it-never-checked/desc.md) | bug | 3 | build-release | analysis:2026_12_13 | 2026-12-13 |
+| [RAR delete passes the bare archive name; custom packer overruns a stack buffer](items/rar-delete-passes-the-bare-archive-name-packer-overruns/desc.md) | bug | 2 | archives | analysis:2026_12_13 | 2026-12-13 |
 | [Read-only session after the lock box: probe rows and two small polish steps](items/read-only-session-after-the-lock-box-probe-rows-and-two/desc.md) | improvement | 3 | enterprise | review:473 | 2026-12-13 |
 | [Registry Editor export deletes the old file before the new export succeeds](items/registry-editor-export-deletes-the-old-file-before-the-new/desc.md) | bug | 7 | data-safety | review:474 | 2026-12-13 |
+| [Registry Editor overflows its top-index cache below a key deeper than 259 chars](items/registry-editor-overflows-its-top-index-cache-below-deep-key/desc.md) | bug | 5 | other-plugins | analysis:2026_12_13 | 2026-12-13 |
+| [Release artifacts check unpacks ZIP paths unchecked, accepts any signer](items/release-artifacts-check-unpacks-zip-paths-unchecked/desc.md) | tech-debt | 2 | build-release | analysis:2026_12_13 | 2026-12-13 |
 | [Release notes: a For administrators section checked by release.py](items/release-notes-administrator-section/desc.md) | tech-debt | 3 | enterprise | manual | 2026-12-13 |
 | [Release provenance: pinned CI actions, published hashes, build attestations](items/release-provenance-and-pinned-ci-actions/desc.md) | tech-debt | 3 | enterprise | manual | 2026-12-13 |
+| [Release signing passes files whose signature has no timestamp](items/release-signing-passes-files-whose-signature-lacks-timestamp/desc.md) | bug | 4 | build-release | analysis:2026_12_13 | 2026-12-13 |
+| [Repository .gitignore relies on machine-local rules for secret files](items/repository-gitignore-relies-on-machine-local-secret-rules/desc.md) | tech-debt | 2 | tooling | analysis:2026_12_13 | 2026-12-13 |
+| [Retire never-built legacy utilities, dead vendored trees and stray root files](items/retire-never-built-legacy-utilities-and-dead-vendored-trees/desc.md) | tech-debt | 1 | build-release | analysis:2026_12_13 | 2026-12-13 |
+| [run_on_hidden_desktop.ps1 breaks on log paths with cmd metacharacters](items/run-on-hidden-desktop-breaks-on-log-paths-with-cmd-chars/desc.md) | tech-debt | 1 | tooling | analysis:2026_12_13 | 2026-12-13 |
+| [Saved-password code frees plain and scrambled secrets without wiping them](items/saved-password-code-frees-secrets-without-wiping-them/desc.md) | tech-debt | 3 | privacy-security | analysis:2026_12_13 | 2026-12-13 |
 | [Saved FTP and SFTP passwords: DPAPI by default and a stronger key derivation](items/saved-passwords-dpapi-and-stronger-kdf/desc.md) | improvement | 5 | enterprise | manual | 2026-12-13 |
 | [Publish SECURITY.md with a support policy and private vulnerability reporting](items/security-policy-and-private-vulnerability-reporting/desc.md) | improvement | 5 | enterprise | manual | 2026-12-13 |
+| [Session IPC objects trust any writer: process list and copy-hook memory](items/session-ipc-objects-trust-any-writer-process-list-copy-hook/desc.md) | bug | 5 | privacy-security | analysis:2026_12_13 | 2026-12-13 |
+| [SFTP: the host key the user accepted is not the key the retry connection checks](items/sftp-an-accepted-host-key-is-not-the-key-the-retry-checks/desc.md) | bug | 7 | sftp | analysis:2026_12_13 | 2026-12-13 |
+| [SFTP: libssh2 frees a server reply twice when an open fails after an OK status](items/sftp-libssh2-frees-a-server-reply-twice-cve-2026-66032/desc.md) | bug | 8 | sftp | analysis:2026_12_13 | 2026-12-13 |
+| [SFTP: viewing a file whose name climbs with .. writes outside the disk cache](items/sftp-viewing-a-file-named-with-dotdot-writes-outside-cache/desc.md) | bug | 8 | sftp | analysis:2026_12_13 | 2026-12-13 |
 | [Remove the program's runtime self-registration of the Explorer shell extension](items/shell-extension-runtime-self-registration/desc.md) | tech-debt | 3 | enterprise | manual | 2026-12-13 |
+| [TAR: a crafted .rpm (F3) or an empty cpio name reads out of bounds](items/tar-a-crafted-rpm-or-an-empty-cpio-name-reads-out-of-bounds/desc.md) | bug | 7 | archives | analysis:2026_12_13 | 2026-12-13 |
+| [TAR: a .gz stored name with .. is extracted outside the target folder](items/tar-a-gz-stored-name-with-dotdot-is-extracted-outside-target/desc.md) | bug | 8 | archives | analysis:2026_12_13 | 2026-12-13 |
+| [UnCAB: a member named with .. is extracted outside the target folder](items/uncab-a-member-named-with-dotdot-is-extracted-outside-target/desc.md) | bug | 8 | other-plugins | analysis:2026_12_13 | 2026-12-13 |
+| [Undelete trusts on-disk NTFS, FAT and exFAT structures of an image or volume](items/undelete-trusts-on-disk-ntfs-fat-and-exfat-structures/desc.md) | bug | 7 | other-plugins | analysis:2026_12_13 | 2026-12-13 |
 | [Update check fails behind a shared NAT: GitHub API limits 60 requests per hour](items/update-check-endpoint-rate-limit-behind-nat/desc.md) | improvement | 4 | enterprise | manual | 2026-12-13 |
+| [Update the 7-Zip engine from 26.03 to 26.06 (three releases fix vulnerabilities)](items/update-the-7-zip-engine-from-26-03-to-26-06/desc.md) | tech-debt | 6 | archives | analysis:2026_12_13 | 2026-12-13 |
 | [Update vendored zlib, SQLite and libssh2 to current releases](items/update-vendored-zlib-sqlite-libssh2/desc.md) | tech-debt | 5 | enterprise | manual | 2026-12-13 |
+| [Updater in an elevated instance writes and deletes in a user-writable folder](items/updater-in-an-elevated-instance-writes-through-a-user-folder/desc.md) | bug | 4 | privacy-security | analysis:2026_12_13 | 2026-12-13 |
 | [Updates: notify only for standard users of machine installs and on RDS hosts](items/updates-notify-only-for-non-admin-and-multi-session/desc.md) | improvement | 6 | enterprise | manual | 2026-12-13 |
+| [WebView2 host hardening: worker CSP, exact document match, lockdown in Release](items/webview2-host-hardening-worker-csp-exact-match-lockdown/desc.md) | improvement | 3 | webview | analysis:2026_12_13 | 2026-12-13 |
+| [winget publishing runs an unverified wingetcreate with the publishing token](items/winget-publishing-runs-an-unverified-wingetcreate-with-token/desc.md) | bug | 5 | build-release | analysis:2026_12_13 | 2026-12-13 |
+| [ZIP: a crafted Shrink (method 1) member writes outside the decoder's buffers](items/zip-a-crafted-shrink-member-writes-outside-decoder-buffers/desc.md) | bug | 8 | archives | analysis:2026_12_13 | 2026-12-13 |
+| [ZIP: a member named with .. is extracted outside the target folder](items/zip-a-member-named-with-dotdot-is-extracted-outside-target/desc.md) | bug | 8 | archives | analysis:2026_12_13 | 2026-12-13 |
 
 ## Parked
 
@@ -517,6 +567,7 @@ scale.
 | `measure:NNN` | found by measuring during feature NNN |
 | `probe:NNN` | found by a probe of feature NNN |
 | `next-work` | migrated from `specs/NEXT-WORK.md` with no identifiable origin |
+| `analysis:YYYY_MM_DD` | a finding of the security analyses in `analysis/YYYY_MM_DD/` (`analysis/README.md`); the first line of *Evidence* is `Analysis:` with links to the reports and the finding ids |
 
 ### Who
 

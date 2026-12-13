@@ -11,7 +11,7 @@ updated: 2026-12-13
 verified: -
 effort: M
 feature: -
-related: []
+related: [registry-editor-overflows-its-top-index-cache-below-deep-key]
 depends-on: []
 reason: -
 ---
@@ -34,6 +34,13 @@ The *Person steps* items recorded before that day stay where they are.
 ## Expected
 
 Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or its failure has become an *Inbox* item named in the line's note. Then the maintainer closes this item. The first run after the release opens a new checklist.
+
+## Notes
+
+Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-020 - the deep-registry-key check (feature 443) uses the setup that reaches the
+Registry Editor's top-index overflow (`registry-editor-overflows-its-top-index-cache-below-deep-key`):
+until that item is fixed, reach the deep key by a typed path, not by Enter down the chain, or expect
+a crash.
 
 ## Steps
 
@@ -330,3 +337,5 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-13 — added to Steps
 - 2026-12-13 — step 172 done
 - 2026-12-13 — step 172 (471 TAR probe) done 2026-12-13: 8 PASS, specs/471-bzip2-cve-fix/probe/result_tar_after.txt
+- 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-020)
+- 2026-12-13 — relations from analysis:2026_12_13

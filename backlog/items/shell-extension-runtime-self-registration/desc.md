@@ -11,7 +11,7 @@ updated: 2026-12-13
 verified: -
 effort: S
 feature: -
-related: []
+related: [session-ipc-objects-trust-any-writer-process-list-copy-hook]
 depends-on: []
 reason: -
 ---
@@ -28,6 +28,15 @@ Analysis of 2026-12-13 at f182e26b, by reading (not measured unless stated): `ar
 
 `src/salamdr1.cpp:4668-4699`; `src/shexreg.c:451-593`; not built in Release|x64 (`src/vcxproj/salamand.sln:871-878`).
 
+Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-012 (point 3), TC-SEC-022, TC-SEC-037
+
+Verified at 1c165131 (2026-12-13): `SECRegisterToRegistry` (`src/shexreg.c:474-480`) reads the DLL
+path from `HKCR\CLSID\...\InProcServer32` (merged with `HKCU\Software\Classes`) and loads it with
+`LoadLibrary` through `CheckVersionOfDLL` - another reason to compile it out. While the extension is
+absent, the copy-hook IPC objects and the paste listener should not exist either (the IPC item
+`session-ipc-objects-trust-any-writer-process-list-copy-hook`). The salext projects are built with
+`/GS-` (`shellext_base.props:20`) but only in "Utils (Release)" - not shipped.
+
 ## Expected
 
 The runtime registration is compiled out of normal builds (or removed); if the extension ever ships, the installers register and unregister it per machine.
@@ -35,3 +44,5 @@ The runtime registration is compiled out of normal builds (or removed); if the e
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-012, TC-SEC-022, TC-SEC-037)
+- 2026-12-13 — relations from analysis:2026_12_13
