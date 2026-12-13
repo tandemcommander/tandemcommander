@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-12
+updated: 2026-12-13
 verified: -
 effort: M
 feature: -
@@ -253,6 +253,7 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - [ ] Long Find ignore paths edited in place with a real mouse and keyboard (feature 469; the probe drives F2 and a typed letter with window messages on the hidden desktop)
   - **From the Find log:** search a folder holding a subfolder of more than 259 bytes (e.g. a folder named with 90 Chinese letters) whose listing is denied, Find log > Ignore > OK, then Options > Ignore - the list shows the path cut at a whole letter, nothing fails, OK and the program's exit keep the path whole (Options > Ignore after a restart shows it again, no "Error Loading Configuration").
   - **The edit opens empty:** on that item a click on the selected row, the list header's Modify button and F2 each open the in-place edit empty; Enter or Esc keeps the item; typing a new path and Enter replaces it whole. The same in Find > Options > Manage for a saved search whose name is longer than 259 bytes (a long *Look in*).
+- [ ] The TAR plug-in built from the shared bzip2 1.0.8 opens and extracts a normal .tar.bz2 and .bz2 (content equal), and reports the crafted bad.txt.bz2 as an error without a crash - run specs/471-bzip2-cve-fix/probe/tar471_probe.ps1 on the hidden desktop with the installed program closed: 4 RUN rows PASS (feature 471; NOT DRIVEN in the run - the maintainer's installed program was running)
 
 ## Log
 
@@ -318,3 +319,4 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 - 2026-12-12 — feature 466: 1 check of the diff window at 150 % display scaling appended (stage one line, discard a hunk, two monitors; probe I2 row heights)
 - 2026-12-12 — added to Steps
 - 2026-12-12 — added to Steps
+- 2026-12-13 — added to Steps

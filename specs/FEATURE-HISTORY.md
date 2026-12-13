@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
@@ -8447,3 +8447,23 @@ a few early ones are out of sequence).
   negative control fails), tool + loop + traces 339 OK; backlog app vitest 692 passed / 2 skipped on the shared
   fixture; quickstart B1-B8 pass and a 20-item faithfulness review clean (independent agent; its 14 instruction gaps
   fixed); refute-first review 1: severity 3, 2, 2, 1, 1 - all fixed, no further round (only severity <= 3).
+- 471-bzip2-cve-fix: **opening a crafted `.bz2` / `.tar.bz2` wrote past a decoder table (CVE-2019-12900)** - the
+  core's vendored bzip2 1.0.6 (ZIP bzip2 members, UnISO DMG blocks, ZIP packing) and the TAR plug-in's own copy 1.0.5
+  (`.bz2`, `.tar.bz2`, `.tbz`, RPM) checked the 15-bit selector count only against 1, so a count up to 32,767 wrote
+  14,765 bytes past `DState.selectorMtf[18002]` into the decoding tables; the TAR copy also lacked CVE-2010-0405's
+  run-length bound. Now one vendored bzip2 **1.0.8** (`src/common/dep/bzip2`, upstream archive with its SHA-256 in
+  `readme.txt`; one documented local `(Int32)` cast in `compress.c`) is compiled by the core, the TAR plug-in (its
+  library files removed, its reader `bzip/bunzip.cpp` kept) and saltests; selectors past the table are read but not
+  stored and the count is clamped (an lbzip2-style stream still decodes); `doc/third_party.txt` and the shipped
+  licence name 1.0.8.
+  - **Traps:** the overflow stays inside the `DState` heap block, so a heap checker sees nothing - a canary over
+  `len..minLens` set after `BZ2_bzDecompressInit` plus a stream whose coding tables are invalid (code length 31)
+  shows it; for the same reason a GUI run of the crafted file cannot tell the old build from the new (both report
+  a data error). The TAR copy had the compression half of `bzlib.c` commented out: TAR now compiles all seven
+  files (release linking drops the unused half). `bzlib_private.h` read with `BZ_NO_STDIO` in C++ declares
+  `bz_internal_error` with C++ linkage - saltests reads it without and `#undef`s its macros.
+  - **Evidence:** from backlog item `vendored-bzip2-heap-overflow-cve-2019-12900`. Harness `probe/bzprobe.c` on
+  `corrupt.bz2`: canary overwritten (1.0.6, 1.0.5) -> intact (1.0.8). saltests `TestBzip2Selectors471` (34 checks):
+  10 fail on 1.0.6 -> 657,908 / 0. TAR probe `tar471_probe.ps1` NOT DRIVEN (the maintainer's installed program
+  ran; release checklist line). Refute-first review 1: no MUST (2 SHOULD, 4 NOTE - documentation and test hygiene,
+  done).

@@ -11,7 +11,7 @@ updated: 2026-12-13
 verified: -
 effort: M
 feature: -
-related: [vendored-bzip2-heap-overflow-cve-2019-12900]
+related: []
 depends-on: []
 reason: -
 ---
@@ -35,3 +35,4 @@ zlib 1.3.1 (or current), a current SQLite and a tagged libssh2 release are vendo
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — related item vendored-bzip2-heap-overflow-cve-2019-12900 done in feature 471

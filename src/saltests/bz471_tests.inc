@@ -12,6 +12,8 @@
 // checks fill those tables with a canary right after BZ2_bzDecompressInit and decode a stream that
 // stops before the decoder writes them legitimately.
 
+// only the DState layout and the public API are used here; the header is read without BZ_NO_STDIO
+// (it would declare bz_internal_error with C++ linkage), the library sources are built with it
 #include "dep/bzip2/bzlib_private.h"
 
 // libbzip2 calls it on an internal assertion (BZ_NO_STDIO); the core's is in internal_e.cpp, TAR's
@@ -235,6 +237,7 @@ static void TestBzip2Selectors471()
     CBzDecode471 c32766 = Decode471(Craft471(packed, 32766, bzTailFF), 0);
     CHECK(c32766.Ret == BZ_DATA_ERROR);
     CHECK(c32766.CanaryIntact);
+    CHECK(c32766.SaveNSelectors == BZ_MAX_SELECTORS);
 
     // a count exactly at the table's size is stored whole (nothing to clamp)
     CBzDecode471 c18002 = Decode471(Craft471(packed, BZ_MAX_SELECTORS, bzTailFF), 0);
@@ -261,3 +264,17 @@ static void TestBzip2Selectors471()
     // no internal assertion fired in any of the above
     CHECK(g_bzInternalError471 == 0);
 }
+
+// keep libbzip2's private macros out of the rest of saltests.cpp
+#undef True
+#undef False
+#undef AssertH
+#undef AssertD
+#undef VPrintf0
+#undef VPrintf1
+#undef VPrintf2
+#undef VPrintf3
+#undef VPrintf4
+#undef VPrintf5
+#undef BZALLOC
+#undef BZFREE

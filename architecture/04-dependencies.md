@@ -12,7 +12,7 @@ in the repository or provided as pre-built binaries in
 | Library | Location | License | GPLv2 OK | Used By |
 |---------|----------|---------|----------|---------|
 | zlib | src/common/dep/zlib/ | zlib License | Yes | salamand, zip plugin |
-| bzip2 | src/common/dep/bzip2/ | BSD-like | Yes | salamand |
+| bzip2 1.0.8 | src/common/dep/bzip2/ | BSD-like | Yes | salamand, tar plugin, saltests (one copy since 471) |
 | AES (Gladman) | src/common/dep/crypt/ | BSD | Yes | salamand (encryption) |
 | SQLite | src/common/dep/sqlite/ | Public Domain | Yes | dbviewer plugin |
 | PNGLite | src/common/dep/pnglite/ | zlib License | Yes | salamand (PNG support) |
