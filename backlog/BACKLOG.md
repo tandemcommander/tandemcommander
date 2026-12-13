@@ -315,6 +315,50 @@ Last triaged: 2026-12-12
 | [Probe 457 signin.ps1 row Q5 fails since 461: the kept pull result locks the repository](items/probe-457-signin-ps1-row-q5-fails-since-461-the-kept-pull/desc.md) | tech-debt | 2 | tooling | leftover:461 | 2026-12-12 |
 | [The archiver auto-configuration folder list shows a 259-byte path cut and stores it cut](items/the-archiver-auto-configuration-folder-list-shows-a-259-byte/desc.md) | bug | 2 | long-paths | review:468 | 2026-12-12 |
 | [The Enter Master Password help page does not mention the weak-password warning](items/the-enter-master-password-help-page-does-not-mention-the/desc.md) | improvement | 2 | help-docs | review:467 | 2026-12-12 |
+| [Administrator guide: deployment, policies and security review answers](items/administrator-guide-deployment-policies-security/desc.md) | improvement | 5 | enterprise | manual | 2026-12-13 |
+| [ADML policy texts in the other enabled languages](items/adml-translations-beyond-en-us/desc.md) | improvement | 2 | enterprise | manual | 2026-12-13 |
+| [Add CET shadow-stack and Spectre mitigations; give fcremote GS and CFG](items/binary-hardening-flags-cetcompat-qspectre/desc.md) | tech-debt | 4 | enterprise | manual | 2026-12-13 |
+| [Plan the signing-certificate renewal so installed copies keep updating](items/code-signing-certificate-renewal-plan/desc.md) | improvement | 5 | enterprise | manual | 2026-12-13 |
+| [Harden DLL loading: safe search order for the program and its plug-ins](items/dll-search-order-hardening/desc.md) | improvement | 5 | enterprise | manual | 2026-12-13 |
+| [Request listings in the Intune Enterprise App Catalog, Patch My PC and Scoop](items/enterprise-catalogue-listings/desc.md) | person-step | 3 | enterprise | manual | 2026-12-13 |
+| [Enterprise: where the administrator guide lives](items/enterprise-decide-admin-guide-home/desc.md) | decision | 4 | enterprise | manual | 2026-12-13 |
+| [Enterprise: MSI scope and how it coexists with an Inno installation](items/enterprise-decide-msi-scope-and-inno-coexistence/desc.md) | decision | 5 | enterprise | manual | 2026-12-13 |
+| [Enterprise: choose the MSI toolchain and how it is vendored](items/enterprise-decide-msi-toolchain/desc.md) | decision | 5 | enterprise | manual | 2026-12-13 |
+| [Enterprise: plug-in governance defaults and the plug-in policy interface](items/enterprise-decide-plugin-governance-defaults/desc.md) | decision | 5 | enterprise | manual | 2026-12-13 |
+| [Enterprise: the permanent policy registry root and policy semantics](items/enterprise-decide-policy-root-and-semantics/desc.md) | decision | 6 | enterprise | manual | 2026-12-13 |
+| [Enterprise: support Windows Server and Windows 10 LTSC for RDS/VDI hosts?](items/enterprise-decide-supported-platforms/desc.md) | decision | 5 | enterprise | manual | 2026-12-13 |
+| [Enterprise: test infrastructure for elevated, GPO, Intune and msiexec checks](items/enterprise-decide-test-infrastructure/desc.md) | decision | 4 | enterprise | manual | 2026-12-13 |
+| [Enterprise: self-update defaults for managed installs and the support window](items/enterprise-decide-update-defaults-and-support-window/desc.md) | decision | 6 | enterprise | manual | 2026-12-13 |
+| [Explorer policies: HKLM, refresh, NoViewOnDrive and command parsing](items/explorer-policies-hklm-refresh-and-noviewondrive/desc.md) | improvement | 6 | enterprise | manual | 2026-12-13 |
+| [First start shows a blocking language dialog for unsupported UI languages](items/first-start-language-dialog-blocks-managed-profiles/desc.md) | bug | 6 | enterprise | manual | 2026-12-13 |
+| [On a shared host another user can hang the program at start via a global mutex](items/global-mutex-squatting-hangs-start-on-shared-hosts/desc.md) | bug | 6 | enterprise | manual | 2026-12-13 |
+| [Inno installer: display name, minimum Windows version, SYSTEM-context restart](items/inno-installer-managed-deployment-fixes/desc.md) | improvement | 3 | enterprise | manual | 2026-12-13 |
+| [Machine-wide defaults for new profiles instead of the every-start config.reg](items/machine-wide-defaults-for-new-profiles/desc.md) | improvement | 4 | enterprise | manual | 2026-12-13 |
+| [Files extracted from archives lose the Mark of the Web](items/mark-of-the-web-lost-on-extraction/desc.md) | improvement | 6 | enterprise | manual | 2026-12-13 |
+| [Measure managed install scenarios: SYSTEM context, standard user, two RDS users](items/measure-managed-install-scenarios/desc.md) | person-step | 5 | enterprise | manual | 2026-12-13 |
+| [MSI and Inno side by side: guards both ways, updater and Restart Manager](items/msi-inno-coexistence-and-updater/desc.md) | feature | 6 | enterprise | manual | 2026-12-13 |
+| [MSI installer: per-machine WiX package built by build.cmd](items/msi-installer-build/desc.md) | feature | 6 | enterprise | manual | 2026-12-13 |
+| [MSI release integration: release records, artifacts check, PRIVACY and README](items/msi-release-integration/desc.md) | tech-debt | 4 | enterprise | manual | 2026-12-13 |
+| [Shared hosts: priority boost on RDS and one error box per failed settings save](items/multi-session-host-small-fixes/desc.md) | improvement | 2 | enterprise | manual | 2026-12-13 |
+| [Per-monitor DPI awareness (blurry UI on RDS and mixed-DPI setups)](items/per-monitor-dpi-awareness/desc.md) | improvement | 3 | enterprise | manual | 2026-12-13 |
+| [Plug-in governance: install-folder-only loading, allow and deny lists](items/plugin-governance-enforcement/desc.md) | feature | 6 | enterprise | manual | 2026-12-13 |
+| [Group Policy: ADMX/ADML templates generated from one policy catalog](items/policy-admx-adml-templates/desc.md) | feature | 6 | enterprise | manual | 2026-12-13 |
+| [Group Policy: credentials, configuration export/import and command execution](items/policy-credentials-config-and-execution-controls/desc.md) | feature | 5 | enterprise | manual | 2026-12-13 |
+| [Group Policy foundation: policy reader, settings overlay and a probe seam](items/policy-layer-foundation/desc.md) | feature | 6 | enterprise | manual | 2026-12-13 |
+| [Group Policy: show managed settings and a Managed policies diagnostics dialog](items/policy-managed-settings-ui-and-diagnostics/desc.md) | feature | 5 | enterprise | manual | 2026-12-13 |
+| [Group Policy: control the update check and self-install](items/policy-update-check-and-install/desc.md) | feature | 7 | enterprise | manual | 2026-12-13 |
+| [Portable edition: a distinct identity so App Control rules can tell it apart](items/portable-edition-distinct-identity-for-app-control/desc.md) | improvement | 3 | enterprise | manual | 2026-12-13 |
+| [Registry Editor ignores the DisableRegistryTools policy](items/registry-editor-ignores-disableregistrytools/desc.md) | bug | 5 | enterprise | manual | 2026-12-13 |
+| [Release notes: a For administrators section checked by release.py](items/release-notes-administrator-section/desc.md) | tech-debt | 3 | enterprise | manual | 2026-12-13 |
+| [Release provenance: pinned CI actions, published hashes, build attestations](items/release-provenance-and-pinned-ci-actions/desc.md) | tech-debt | 3 | enterprise | manual | 2026-12-13 |
+| [Saved FTP and SFTP passwords: DPAPI by default and a stronger key derivation](items/saved-passwords-dpapi-and-stronger-kdf/desc.md) | improvement | 5 | enterprise | manual | 2026-12-13 |
+| [Generate an SBOM per release and check vendored versions for known CVEs](items/sbom-and-vendored-cve-check-per-release/desc.md) | tech-debt | 4 | enterprise | manual | 2026-12-13 |
+| [Publish SECURITY.md with a support policy and private vulnerability reporting](items/security-policy-and-private-vulnerability-reporting/desc.md) | improvement | 5 | enterprise | manual | 2026-12-13 |
+| [Remove the program's runtime self-registration of the Explorer shell extension](items/shell-extension-runtime-self-registration/desc.md) | tech-debt | 3 | enterprise | manual | 2026-12-13 |
+| [Update check fails behind a shared NAT: GitHub API limits 60 requests per hour](items/update-check-endpoint-rate-limit-behind-nat/desc.md) | improvement | 4 | enterprise | manual | 2026-12-13 |
+| [Update vendored zlib, SQLite and libssh2 to current releases](items/update-vendored-zlib-sqlite-libssh2/desc.md) | tech-debt | 5 | enterprise | manual | 2026-12-13 |
+| [Updates: notify only for standard users of machine installs and on RDS hosts](items/updates-notify-only-for-non-admin-and-multi-session/desc.md) | improvement | 6 | enterprise | manual | 2026-12-13 |
+| [Vendored bzip2 lacks the CVE-2019-12900 and CVE-2010-0405 fixes](items/vendored-bzip2-heap-overflow-cve-2019-12900/desc.md) | bug | 8 | enterprise | manual | 2026-12-13 |
 
 ## Parked
 
@@ -456,6 +500,7 @@ scale.
 | `sftp` | the SFTP plug-in |
 | `pictview` | the PictView plug-in |
 | `git-client` | the Git Client plug-in (feature 449) |
+| `enterprise` | corporate deployment and management: MSI, Group Policy / ADMX, managed updates, plug-in governance, security review, multi-session hosts (`architecture/13-enterprise-readiness.md`) |
 | `other-plugins` | every other plug-in (Registry Editor, Renamer, Undelete, Disk Map, Checksum, …) |
 | `help-docs` | the manual, README, architecture and project documents |
 | `tooling` | probes, checkers, scripts, the backlog itself |

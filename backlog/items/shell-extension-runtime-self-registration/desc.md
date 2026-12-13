@@ -1,0 +1,37 @@
+---
+title: Remove the program's runtime self-registration of the Explorer shell extension
+type: tech-debt
+status: new
+severity: 3
+area: enterprise
+source: manual
+who: agent
+created: 2026-12-13
+updated: 2026-12-13
+verified: -
+effort: S
+feature: -
+related: []
+depends-on: []
+reason: -
+---
+
+# Remove the program's runtime self-registration of the Explorer shell extension
+
+## Problem
+
+At every start the program registers `utils/salext*.dll` as an Explorer copy hook (HKCR or the user's Classes key, plus HKLM Approved) when the file exists, and nothing unregisters it. The DLL is not shipped, so it is dormant, but managed environments do not accept runtime COM registration from a user process.
+
+## Evidence
+
+Analysis of 2026-12-13 at f182e26b, by reading (not measured unless stated): `architecture/13-enterprise-readiness.md` §3, §10.
+
+`src/salamdr1.cpp:4668-4699`; `src/shexreg.c:451-593`; not built in Release|x64 (`src/vcxproj/salamand.sln:871-878`).
+
+## Expected
+
+The runtime registration is compiled out of normal builds (or removed); if the extension ever ships, the installers register and unregister it per machine.
+
+## Log
+
+- 2026-12-13 — created (source manual)

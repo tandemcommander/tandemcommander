@@ -1,0 +1,37 @@
+---
+title: Per-monitor DPI awareness (blurry UI on RDS and mixed-DPI setups)
+type: improvement
+status: new
+severity: 3
+area: enterprise
+source: manual
+who: agent
+created: 2026-12-13
+updated: 2026-12-13
+verified: -
+effort: L
+feature: -
+related: []
+depends-on: []
+reason: -
+---
+
+# Per-monitor DPI awareness (blurry UI on RDS and mixed-DPI setups)
+
+## Problem
+
+The manifest declares only system DPI awareness, so on RDS/AVD sessions reconnected from a client with another DPI, and on mixed-DPI monitors, Windows bitmap-stretches the main window and dialogs.
+
+## Evidence
+
+Analysis of 2026-12-13 at f182e26b, by reading (not measured unless stated): `architecture/13-enterprise-readiness.md` §10.
+
+`src/manifest.xml` (`dpiAware` true only); only the WebView2 hosts switch per thread (`src/common/webhost/webhost.cpp:43-72`).
+
+## Expected
+
+PerMonitorV2 with correct relayout of panels, toolbars and dialogs on `WM_DPICHANGED`; as a first step the admin guide states the program is system-DPI-aware.
+
+## Log
+
+- 2026-12-13 — created (source manual)

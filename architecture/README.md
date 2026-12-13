@@ -20,6 +20,7 @@ options, and code standards.
 | 10 | [Plugin Maintenance Outlook](10-plugin-maintenance-outlook.md) | Per-plugin 2026+ maintenance assessment (Czech) |
 | 11 | [WebView2 Integration](11-webview2-integration.md) | **Binding contract** for any plugin embedding WebView2 |
 | 12 | [Project Reference](12-project-reference.md) | Long form of the facts `CLAUDE.md` keeps short: identity, copyright rule, build policies, key facts, technologies |
+| 13 | [Enterprise Readiness](13-enterprise-readiness.md) | MSI, Group Policy (ADMX), managed updates, plug-in governance, security review, RDS/VDI — analysis and roadmap (backlog area `enterprise`) |
 
 ## Quick Navigation
 

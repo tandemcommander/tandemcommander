@@ -21,6 +21,7 @@ add *Recent Changes* / *Active Technologies* sections.
 | Full record of a feature | `specs/NNN-*/` — `fix-log.md`, `closing-report.md`, `research.md`, `contracts/`, `probe/` |
 | Identity, build policies, key facts in full | `architecture/12-project-reference.md` |
 | Architecture (build pipeline, dependencies, plugin API, plugin catalog, code standards) | `architecture/README.md` → `01`–`12`; `06` = plugin API, `11` = WebView2 **binding contract** |
+| Enterprise deployment (MSI, Group Policy/ADMX, managed updates, RDS/VDI, security review) | `architecture/13-enterprise-readiness.md` — the analysis and roadmap of 2026-12-13; planned work is the backlog area `enterprise`; **read it before touching the installer, update check, configuration loading or plug-in loading for this** |
 | Preparing a release | `/tandem-release <x.y.z>` on the release day (243); `backlog/RELEASE.md` — *Release records*, the maintainer's steps; tool `tools/release/release.py` |
 | Principles | `.specify/memory/constitution.md` (v4.0.0): build reproducibility, backward compatibility (baseline 0.1.0), incremental modernization, Windows commitment, plugin architecture preservation, UI consistency |
 | Released versions | `CHANGELOG.md`; public privacy claim `PRIVACY.md` |
