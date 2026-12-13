@@ -84,6 +84,9 @@ Another copy of Tandem Commander of my own account holds the configuration lock 
 - An older version running at the same time (review S2): besides the lock, it does not see the new copy's first-instance mark nor the new copy its - a new copy started next to a running 0.4-0.6 portable copy counts as the first and offers to delete that copy's leftover-looking disk-cache folders (only if the user answers Yes); a 0.2-0.6 copy that runs on the 0.1.x root after a failed move in another session is not seen, so a new start may move the configuration under it. Both are the transitional state of an update; the item places all three objects in the namespace (taking the old global names too would bring the squatting back).
 - One copy without the namespace (fallback) and another with it do not lock each other out (review N2); only an API failure leads there.
 - *Cancel* while the other copy is stuck in the middle of a save: this copy may find the configuration marked as being saved and offer its existing damaged-configuration handling (review N3).
+- *Cancel* while the holder's save runs (its "Save In Progress" mark in the configuration): the mark is not damage - the configuration is loaded as it is, never renamed or offered for removal (review 2 S1; probe row SAVING).
+- A thread killed inside a section (forced `TerminateThread` of a plug-in thread) blocks the other threads of the process for good - the per-process lock has no abandonment (review 2 N1).
+- The user's SID cannot be read: no inter-process lock at all, only the threads of one process are serialized (review 2 N2).
 - The box is open when an installer's unattended close arrives: the box stays until answered (review N4; the close waits for it like for any other modal box of the program).
 
 ## Requirements *(mandatory)*
@@ -100,6 +103,7 @@ Another copy of Tandem Commander of my own account holds the configuration lock 
 - **FR-008**: The box text MUST be translated through the program's language modules; before a module is loaded the built-in English text is used.
 - **FR-009**: The rules of FR-003 to FR-005 MUST be pure decisions with unit checks (`saltests`).
 - **FR-010**: The box MUST be shown by the waiting thread itself, without an owner window, modal for that thread's windows and on top of the splash screen.
+- **FR-012**: When this program entered without the lock (Cancel), a "save in progress" mark of the configuration MUST NOT lead to renaming it or offering to remove it.
 - **FR-011**: Debug builds MUST offer a seam (environment variable `TC_PROBE_NO_USERNS=1`) that treats the namespace as unavailable, so the fallback of FR-007 can be probed.
 
 ### Key Entities

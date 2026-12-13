@@ -76,4 +76,17 @@ static void TestCfgLock473()
     CHECK(t.Depth == 2 && t.Owned);
     CHECK(SalCfgLockLeave(&t, &release) && !release);
     CHECK(SalCfgLockLeave(&t, &release) && release && !t.Owned);
+
+    // review 2: a "Save In Progress" mark is damage only when this thread holds the lock
+    CSalCfgLockThread s = {0, FALSE, FALSE};
+    CHECK(!SalCfgLockSkippedByThread(&s, TRUE)); // no open section
+    SalCfgLockEntered(&s, TRUE);
+    CHECK(!SalCfgLockSkippedByThread(&s, TRUE)); // owned
+    CHECK(SalCfgLockLeave(&s, &release) && release);
+    SalCfgLockEntered(&s, FALSE);
+    CHECK(SalCfgLockSkippedByThread(&s, TRUE));   // entered without the lock (Cancel)
+    CHECK(!SalCfgLockSkippedByThread(&s, FALSE)); // no inter-process lock at all: the old rule
+    CHECK(SalCfgLockLeave(&s, &release) && !release);
+    CHECK(SalCfgLockSaveMarkMeansDamaged(FALSE));
+    CHECK(!SalCfgLockSaveMarkMeansDamaged(TRUE));
 }

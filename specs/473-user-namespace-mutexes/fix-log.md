@@ -156,3 +156,39 @@ end a new start creates it fresh).
   the question; the lock box is not such a question).
 
 Probe re-run after the S1 fix (`probe/result_after_review1.txt`): PASS 10, FAIL 0; build, saltests (657983 checks, 0 failed) and the encoding guard green.
+
+### Review 2 (independent agent, refute-first) - no MUST
+
+Re-ran the probe on the build with the S1 fix (PASS 10 / FAIL 0, registry identical), saltests,
+the encoding guard, `check_portable_regsites.py` (52 sites); checked every `Enter` / `Leave` caller
+for the new critical section (lock order CfgLockCS -> kernel mutex -> PersistCS -> StoreMutex; no
+code takes PersistCS / StoreMutex and then enters; the unpaired `Leave()` of WM_ENDSESSION returns
+before `LeaveCriticalSection`); its own control: a namespace created at medium integrity is found
+and its mutex opened by a low-integrity child of the same user (integrity is not part of the lookup -
+supports research R5, the elevated case stays a person check). Review 1's record is accurate.
+
+- **S1** (fixed here, a data-safety finding): after *Cancel* the start's root search
+  (`FindLatestConfiguration`, `mainwnd2.cpp`) found the holder's `Save In Progress` mark and treated
+  it as an interrupted save - with a critical-shutdown backup it renamed the configuration to
+  `.corrupted` silently, without one it offered *Remove Configuration*. Reproduced with the new probe
+  row SAVING on the build before the fix (`probe/result_saving_before.txt`: lock box, then the
+  damaged-configuration box with *Remove Configuration* / *Exit*; the probe answers Exit). Fix: a
+  pure rule `SalCfgLockSaveMarkMeansDamaged` / `SalCfgLockSkippedByThread` (`salcfglock.h`, 8 new
+  saltests checks) and `CLoadSaveToRegistryMutex::SkippedByThisThread()`; when this thread entered
+  without the lock, the mark is the holder's running save: the configuration is loaded as it is, never
+  renamed or offered for removal (`SaveConfig` itself refuses to save while the mark is there, so
+  this copy never saves over the running save). Other readers of the mark (`GetUpgradeInfo`, the
+  language lookup of older roots) only skip a marked configuration and change nothing - unchanged.
+- **N1** (recorded): a thread that ends inside a section (only a forced `TerminateThread` of a
+  plug-in thread inside `CallLoadOrSaveConfiguration` could) now blocks the other threads of the
+  process for good - a critical section has no `WAIT_ABANDONED`; spec *Edge cases*.
+- **N2** (recorded): without the user's SID (token query failure) no inter-process lock exists at all
+  (the old code fell back to a session-local name); fails toward no hang; spec *Edge cases*.
+- **N3** (accepted): messages are dispatched on the waiting thread while the box is open; re-entrant
+  reads run without the lock by design (FR-005); the registry error boxes inside `SaveConfig` already
+  pumped messages before 473.
+- **N4** (accepted): an unattended close still waits without a bound (FR-006, as before).
+- **N5** (accepted): a low-integrity process of the same user can hold the lock; a hold ends in the
+  20 s box now, not a hang.
+
+Probe after the review 2 fix (`probe/result_after_review2.txt`): PASS 11, FAIL 0 (SAVING: lock box, Cancel, no damaged-configuration box, main window at 27.5 s, the configuration kept and not renamed); saltests 657991 checks, 0 failed; encoding guard 0.

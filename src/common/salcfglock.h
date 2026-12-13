@@ -141,6 +141,21 @@ inline BOOL SalCfgLockDegradedAfter(ESalCfgLockNext step, BOOL fromAnswer, BOOL 
     return degraded;
 }
 
+// review 2 of 473: a "Save In Progress" mark found while this thread entered WITHOUT the lock (the
+// user chose Cancel, so another process holds it) is that process's save running now, not an
+// interrupted save: never a reason to rename or offer to remove the configuration.
+// 'lockSkipped' = an inter-process lock exists and this thread's section does not own it.
+inline BOOL SalCfgLockSaveMarkMeansDamaged(BOOL lockSkipped)
+{
+    return !lockSkipped;
+}
+
+// TRUE = an inter-process lock exists and the thread's open section entered without it
+inline BOOL SalCfgLockSkippedByThread(const CSalCfgLockThread* t, BOOL haveMutex)
+{
+    return haveMutex && t->Depth > 0 && !t->Owned;
+}
+
 // records an entry ('owned' only for the outermost entry that obtained the mutex)
 inline void SalCfgLockEntered(CSalCfgLockThread* t, BOOL owned)
 {

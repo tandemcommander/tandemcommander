@@ -1,0 +1,8 @@
+mutexsquat_probe saving-before-review2-fix
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-13 12:21; registry key existed True; user SID S-1-5-21-2934764448-1324481543-3308592849-1001
+
+SAVING     START  FAIL        held in the namespace: created, owned; lock box True; damaged-configuration box True; Settings\Configuration kept True; renamed False; main shown False after 28,8 s; exited True; windows: ...it for it again. Cancel: continue without waiting. If both then save the settings at the same time, changes made in one of them may be lost. || ...ed configuration must be removed from registry before starting Tandem Commander. | [Button id=1] &Remove Configuration | [Button id=2] &Exit
+Registry: restored; identical=True; SHA-256 before 3628D4D53C604934C6108D8AD885A591AF8447E4B28FED43C786A994B745A313 / after 3628D4D53C604934C6108D8AD885A591AF8447E4B28FED43C786A994B745A313
+
+Rows: PASS 0, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

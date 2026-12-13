@@ -25,6 +25,9 @@
                 same user that does not finish): after 15-25 s one box with Retry / Cancel;
                 Cancel continues, the main window shows and no second box appears
       TIMEOUTRETRY  the same, Retry pressed and the holder lets go: one box, the start continues
+      SAVING    the lock held in the namespace and the configuration marked "Save In Progress" (the
+                holder's save running): Cancel - no damaged-configuration box, main window, the
+                configuration neither renamed nor removed (review 2)
       FALLBACK  Debug seam TC_PROBE_NO_USERNS=1 (namespace unavailable), the old global lock name
                 held, a leftover TEMP folder: main window, no TEMP question (fail closed), no lock
                 box, a normal close saves to Settings
@@ -160,6 +163,7 @@ function Answer-Box([IntPtr]$H, $Msgs, [int]$LockPick, [string]$When) {
     $tag = ''; $want = @(7, 1)
     if (($ids -contains 3) -and ($ids -contains 4) -and ($ids -contains 5)) { $tag = 'TEMPQ '; $want = @(4) }
     elseif ($ids.Count -eq 2 -and ($ids -contains 2) -and ($ids -contains 4)) { $tag = 'LOCKBOX '; $want = @($LockPick) }
+    elseif ((WinDesc $H) -match 'corrupted|Remove Configuration') { $tag = 'DAMAGED '; $want = @(2) }   # never "Remove Configuration" (1): Exit
     [void]$Msgs.Add($When + $tag + (WinDesc $H))
     $c = $null
     foreach ($id in $want) { $c = $btn | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $id } | Select-Object -First 1; if ($c) { break } }
@@ -308,6 +312,35 @@ function Row-Timeout([string]$Case, [int]$Pick) {
         [Sq473]::Release()
     }
 }
+# SAVING (review 2): the probe holds the lock in the namespace and the configuration carries the
+# "Save In Progress" mark of that holder's running save; Cancel on the lock box: no damaged-
+# configuration box (it offers to remove the configuration), the main window shows, the key is
+# neither renamed nor removed
+function Row-Saving {
+    if (-not (Want 'SAVING')) { return }
+    $id = 0
+    try {
+        Fresh-Profile
+        & reg.exe add ($RegKey + '\Settings\Version') /v 'Configuration' /t REG_DWORD /d 106 /f | Out-Null
+        & reg.exe add ($RegKey + '\Settings\Configuration') /v 'Language' /t REG_SZ /d 'english.slg' /f | Out-Null
+        & reg.exe add ($RegKey + '\Settings') /v 'Save In Progress' /t REG_DWORD /d 1 /f | Out-Null
+        $held = [Sq473]::Hold('TandemCommander\TandemCommanderLoadSaveRegistry', $true, $true, $Sid)
+        $r = Start-Watch 90 2
+        $id = $r.Id
+        if ($r.MainUp) { Serve-After $id 15 $r.Msgs }
+        $lockBox = Has-Box $r 'LOCKBOX'
+        $damaged = Has-Box $r 'DAMAGED'
+        $kept = Key-Exists ($RegKey + '\Settings\Configuration')
+        $renamed = Key-Exists ($RegKey + '\Settings.corrupted.63A7CD13')
+        $ok = $r.MainUp -and $lockBox -and -not $damaged -and $kept -and -not $renamed
+        Row 'SAVING' 'START' (V $ok) ("held in the namespace: {0}; lock box {1}; damaged-configuration box {2}; Settings\Configuration kept {3}; renamed {4}; {5}" -f $held, $lockBox, $damaged, $kept, $renamed, (Facts $r))
+    }
+    catch { Row 'SAVING' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally {
+        if ($id -and (Test-Alive $id)) { Kill-Mine $id }
+        [Sq473]::Release()
+    }
+}
 # FALLBACK (Debug seam TC_PROBE_NO_USERNS=1: the namespace counts as unavailable), with the old global
 # lock name held and a leftover TEMP folder: the start is not hung, no TEMP question (not the first
 # copy - fail closed), no lock box; a normal close saves to Settings
@@ -369,6 +402,7 @@ try {
     Row-Legacy 'LEGACY' 'TandemCommanderLegacyCfgSession'
     Row-Timeout 'TIMEOUT' 2
     Row-Timeout 'TIMEOUTRETRY' 4
+    Row-Saving
     Row-Fallback
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
