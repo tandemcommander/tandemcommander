@@ -1,16 +1,16 @@
 ---
 title: First start shows a blocking language dialog for unsupported UI languages
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
 updated: 2026-12-13
-verified: -
+verified: 2026-12-13 2e6ac3b6
 effort: S
-feature: -
+feature: 472
 related: []
 depends-on: []
 reason: -
@@ -36,3 +36,5 @@ Without a match the program starts in English silently (the language stays chang
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — moved to Next position 2
+- 2026-12-13 — verified at 2e6ac3b6: reproduced at 2e6ac3b6: portable Debug copy without czech.slg on cs-CZ - fresh start shows the language selector, Exit ends the program (hidden-desktop probe)
+- 2026-12-13 — run started, feature 472
