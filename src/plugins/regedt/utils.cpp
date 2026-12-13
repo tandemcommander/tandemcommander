@@ -616,6 +616,79 @@ char* ReplaceUnsafeCharacters(char* string)
     return string;
 }
 
+// ****************************************************************************
+// feature 474: the Windows policy DisableRegistryTools (Group Policy "Prevent access to registry
+// editing tools"); the rule is src/common/salregtoolspolicy.h
+
+// reads DisableRegistryTools of one hive; FALSE = absent (no key, no value, a read error or a form
+// that is not a policy number)
+static BOOL ReadRegToolsPolicy(HKEY root, LPCWSTR keyPath, DWORD& value)
+{
+    value = 0;
+    if (keyPath == NULL || *keyPath == 0)
+        return FALSE;
+    HKEY hKey;
+    if (RegOpenKeyExW(root, keyPath, 0, KEY_QUERY_VALUE, &hKey) != ERROR_SUCCESS)
+        return FALSE;
+    BYTE data[8];
+    DWORD size = sizeof(data);
+    DWORD type = REG_NONE;
+    LONG err = RegQueryValueExW(hKey, L"DisableRegistryTools", NULL, &type, data, &size);
+    RegCloseKey(hKey);
+    if (err != ERROR_SUCCESS) // ERROR_MORE_DATA: longer than a number - not a policy value
+        return FALSE;
+    return SalRegToolsPolicyValue(type, data, size, &value) ? TRUE : FALSE;
+}
+
+BOOL RegistryToolsBlocked()
+{
+    CALL_STACK_MESSAGE1("RegistryToolsBlocked()");
+    static const WCHAR policyKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System";
+    HKEY userRoot = HKEY_CURRENT_USER; // portable: system read (a Windows policy of the account, not the configuration)
+    HKEY machineRoot = HKEY_LOCAL_MACHINE;
+    LPCWSTR userKey = policyKey;
+    LPCWSTR machineKey = policyKey;
+#ifdef _DEBUG
+    // probe seam, Debug builds only (feature 474): TC_PROBE_REGTOOLS_USER_KEY / _MACHINE_KEY name
+    // keys under HKCU read instead of the user's / the machine's policy key - a standard user
+    // cannot write the real ones and the real user value would close the maintainer's own regedit
+    // (specs/474-regedt-registry-policy/probe/regtools474_probe.ps1). When either is set, the real
+    // keys are not read; an unset one counts as absent.
+    WCHAR seamUser[200];
+    WCHAR seamMachine[200];
+    DWORD lu = GetEnvironmentVariableW(L"TC_PROBE_REGTOOLS_USER_KEY", seamUser, _countof(seamUser));
+    DWORD lm = GetEnvironmentVariableW(L"TC_PROBE_REGTOOLS_MACHINE_KEY", seamMachine, _countof(seamMachine));
+    BOOL useUser = lu > 0 && lu < _countof(seamUser);
+    BOOL useMachine = lm > 0 && lm < _countof(seamMachine);
+    if (useUser || useMachine)
+    {
+        userKey = useUser ? seamUser : NULL;
+        machineKey = useMachine ? seamMachine : NULL;
+        machineRoot = HKEY_CURRENT_USER; // portable: system read (the probe's scratch key)
+    }
+#endif
+    DWORD user, machine;
+    BOOL userHas = ReadRegToolsPolicy(userRoot, userKey, user);
+    BOOL machineHas = ReadRegToolsPolicy(machineRoot, machineKey, machine);
+    BOOL blocked = SalRegToolsPolicyBlocks(userHas != FALSE, user, machineHas != FALSE, machine);
+    if (blocked)
+        TRACE_I("DisableRegistryTools: user " << (userHas ? (int)user : -1) << ", machine " << (machineHas ? (int)machine : -1));
+    return blocked;
+}
+
+BOOL RefuseIfRegistryToolsBlocked(HWND parent)
+{
+    CALL_STACK_MESSAGE1("RefuseIfRegistryToolsBlocked()");
+    if (!RegistryToolsBlocked())
+        return FALSE;
+    SetLastError(ERROR_SUCCESS); // Error() adds the text of the last error
+    if (parent == NULL)
+        Error(IDS_REGTOOLSDISABLED);
+    else
+        Error(parent, IDS_REGTOOLSDISABLED);
+    return TRUE;
+}
+
 /*
 LPDLGTEMPLATE
 LoadDlgTemplate(int id, DWORD &size)

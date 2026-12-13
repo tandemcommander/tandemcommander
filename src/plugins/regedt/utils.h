@@ -143,5 +143,12 @@ BOOL HexStringToNumber(char* string, QWORD& qw);
 
 char* ReplaceUnsafeCharacters(char* string);
 
+// feature 474: the Windows policy DisableRegistryTools (src/common/salregtoolspolicy.h) - read at
+// every entry into the registry, from the user's and the machine's policy key
+BOOL RegistryToolsBlocked();
+// TRUE = blocked: the message has been shown (owner 'parent', (HWND)-1 = the main window); the
+// caller then does nothing with the registry
+BOOL RefuseIfRegistryToolsBlocked(HWND parent);
+
 //LPDLGTEMPLATE LoadDlgTemplate(int id, DWORD &size);
 //LPDLGTEMPLATE ReplaceDlgTemplateFont(LPDLGTEMPLATE dlgTemplate, DWORD &size, LPCWSTR newFont);

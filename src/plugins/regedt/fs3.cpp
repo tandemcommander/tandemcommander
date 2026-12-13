@@ -105,6 +105,12 @@ BOOL CPluginFSInterface::QuickRename(const char* fsName, int mode, HWND parent, 
     CALL_STACK_MESSAGE5("CPluginFSInterface::QuickRename(%s, %d, , , %d, , %d)",
                         fsName, mode, isDir, cancel);
     PARENT(parent);
+    // feature 474: the policy DisableRegistryTools arrived while the registry is shown
+    if (RefuseIfRegistryToolsBlocked(parent))
+    {
+        cancel = TRUE;
+        return FALSE;
+    }
 
     if (mode == 2)
     {
@@ -246,6 +252,12 @@ BOOL CPluginFSInterface::CreateDir(const char* fsName, int mode, HWND parent, ch
 {
     CALL_STACK_MESSAGE3("CPluginFSInterface::CreateDir(%d, , , %d)", mode, cancel);
     PARENT(parent);
+    // feature 474: the policy DisableRegistryTools arrived while the registry is shown
+    if (RefuseIfRegistryToolsBlocked(parent))
+    {
+        cancel = TRUE;
+        return FALSE;
+    }
 
     if (mode == 2)
     {
@@ -443,6 +455,9 @@ void CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
 {
     CALL_STACK_MESSAGE2("CPluginFSInterface::ViewFile(%s, , , )", fsName);
     PARENT(parent);
+    // feature 474: the policy DisableRegistryTools arrived while the registry is shown
+    if (RefuseIfRegistryToolsBlocked(parent))
+        return;
 
     CPluginData* pluginData = (CPluginData*)file.PluginData;
 
@@ -619,6 +634,12 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
     CALL_STACK_MESSAGE7("CPluginFSInterface::Delete(%s, %d, , %d, %d, %d, %d)", fsName, mode,
                         panel, selectedFiles, selectedDirs, cancelOrError);
     PARENT(parent);
+    // feature 474: the policy DisableRegistryTools arrived while the registry is shown
+    if (RefuseIfRegistryToolsBlocked(parent))
+    {
+        cancelOrError = TRUE;
+        return FALSE;
+    }
 
     if (CurrentKeyRoot == -1)
     {
@@ -801,6 +822,9 @@ void CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX,
     CALL_STACK_MESSAGE7("CPluginFSInterface::ContextMenu(%s, , %d, %d, , %d, %d, %d)",
                         fsName, menuX, menuY, panel, selectedFiles, selectedDirs);
     PARENT(parent);
+    // feature 474: the policy DisableRegistryTools arrived while the registry is shown
+    if (RefuseIfRegistryToolsBlocked(parent))
+        return;
 
     // create the menu
     CGUIMenuPopupAbstract* menu = SalGUI->CreateMenuPopup();
@@ -1129,6 +1153,9 @@ MENU_TEMPLATE_ITEM PanelMenu[] =
 BOOL CPluginFSInterface::EditNewFile()
 {
     CALL_STACK_MESSAGE1("CPluginFSInterface::EditNewFile()");
+    // feature 474: the policy DisableRegistryTools arrived while the registry is shown
+    if (RefuseIfRegistryToolsBlocked(NULL))
+        return FALSE;
     if (CurrentKeyRoot == -1)
         return TRUE; //Error(IDS_NEWKEYINROOT);
 

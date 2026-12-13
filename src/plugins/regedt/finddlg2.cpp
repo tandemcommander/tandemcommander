@@ -316,6 +316,9 @@ void CFindDialog::OnEnterIdle()
 void CFindDialog::StartSearch()
 {
     CALL_STACK_MESSAGE1("CFindDialog::StartSearch()");
+    // feature 474: the policy DisableRegistryTools arrived while the Find window is open
+    if (RefuseIfRegistryToolsBlocked(HWindow))
+        return;
     List->DestroyMembers();
     ListView_SetItemCountEx(List->HWindow, 0, 0);
     List->ResetSort(); // feature 407: the search order again, no sort arrow
@@ -921,6 +924,9 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             int count = ListView_GetSelectedCount(List->HWindow);
             if (count == 0)
+                break;
+            // feature 474: no key check and no path change under DisableRegistryTools
+            if (RefuseIfRegistryToolsBlocked(HWindow))
                 break;
 
             int index = -1;

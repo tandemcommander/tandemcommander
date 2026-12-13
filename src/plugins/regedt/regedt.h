@@ -376,6 +376,10 @@ protected:
     WCHAR NewPath[MAX_KEYNAME];
     BOOL NewPathValid;
     BOOL FirstChangePath; // ignore errors on the first ChangePath call
+    // feature 474: when ChangePath last told the user about DisableRegistryTools (GetTickCount64 at
+    // the box's close, 0 = never) - the core's retry of the old path right after a refused path
+    // change is refused silently, so one action shows one message
+    ULONGLONG RegToolsToldAt;
 
 public:
     CPluginFSInterface();
