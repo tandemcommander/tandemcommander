@@ -23,7 +23,7 @@
 
 **Independent test**: probe rows CS, DEAT, KEPT.
 
-- [ ] T006 [US2] Confirm by the saltests checks (exact / primary order) and the probe rows that the order of T004 equals the old one for matches
+- [ ] T006 [US2] Confirm by the saltests checks (exact / primary order) and the probe rows that the order of T004 equals the old one for matches, and that the saving of `Configuration.SLGName` (and `newSLGFile` / `langChanged`) after the choice is unchanged (FR-003a)
 
 ## Phase 5: User Story 3 - the language stays changeable (P2)
 
@@ -31,7 +31,7 @@
 
 ## Phase 6: Polish
 
-- [ ] T008 Build `.\build.cmd` and `.\build.cmd portable` → BUILD SUCCEEDED; `saltests.exe` → 0 failed; `python tools/check_encoding.py --strict` → TOTAL: 0
+- [ ] T008 Build `.\build.cmd` and `.\build.cmd portable` → BUILD SUCCEEDED; `saltests.exe` → 0 failed; `python tools/check_encoding.py --strict` → TOTAL: 0; grep: the read of `TC_PROBE_UI_LANGUAGE` is inside `#ifdef _DEBUG` (FR-006)
 - [ ] T009 Run the probe after (portable edition, `-LangDir` of the Debug build) → all rows PASS; save `specs/472-first-start-language/probe/result_after.txt`
 - [ ] T010 Record the deviation (machine default language) as an Inbox item (`leftover:472`, depends on `enterprise-decide-policy-root-and-semantics`) and in `fix-log.md`; complete `fix-log.md` (before / after, commands)
 

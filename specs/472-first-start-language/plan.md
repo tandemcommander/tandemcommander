@@ -35,7 +35,7 @@ HKLM preference) is a deviation (stop-rules §2.14): it waits on the maintainer'
 | Principle | Check |
 |---|---|
 | I. Build reproducibility | No new dependency; the header is in `src/common/`. PASS |
-| II. Backward compatibility | A stored language is used as before; users of shipped languages get the same module; the language stays changeable on the Languages page. The removed behaviour is the blocking selector of a first start without a match - the defect the item names (its *Exit* ended the program); the choice it offered stays in the configuration. No registry or ABI change. PASS (behaviour change is the item's fix, documented in CHANGELOG via the closing report) |
+| II. Backward compatibility | A stored language is used as before; users of shipped languages get the same module; the language stays changeable on the Languages page. The removed behaviour is the blocking selector of a first start without a match - the defect the item names (its *Exit* ended the program); the choice it offered stays in the configuration. No registry or ABI change. The change is gated by the state of the configuration: it acts only when no language is stored (a fresh or non-persistent profile, or a stored module that is gone) - no existing configuration changes its behaviour. PASS (behaviour change is the item's fix, documented in CHANGELOG via the closing report) |
 | III. Incremental modernization | Small change at one site; the rule extracted into a pure header. PASS |
 | IV. Windows commitment | WinAPI only. PASS |
 | V. Plug-in architecture | The plug-in alternative-language selector (`plugins1.cpp`) is untouched. PASS |
