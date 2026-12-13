@@ -8,7 +8,7 @@ source: manual
 who: agent
 created: 2026-12-13
 updated: 2026-12-13
-verified: -
+verified: 2026-12-13 9d3629e9
 effort: S
 feature: -
 related: []
@@ -36,3 +36,4 @@ With `DisableRegistryTools` = 1 the plug-in refuses to open the registry with a 
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — moved to Next position 4
+- 2026-12-13 — verified at 9d3629e9: still present at 9d3629e9: no code under src reads DisableRegistryTools; regedt=on, REG: path, Find and Export open the registry unconditionally
