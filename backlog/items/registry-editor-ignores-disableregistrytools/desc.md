@@ -1,7 +1,7 @@
 ---
 title: Registry Editor ignores the DisableRegistryTools policy
 type: bug
-status: new
+status: open
 severity: 5
 area: enterprise
 source: manual
@@ -35,3 +35,4 @@ With `DisableRegistryTools` = 1 the plug-in refuses to open the registry with a 
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Next position 4

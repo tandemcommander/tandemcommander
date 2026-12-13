@@ -1,7 +1,7 @@
 ---
 title: First start shows a blocking language dialog for unsupported UI languages
 type: bug
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -35,3 +35,4 @@ Without a match the program starts in English silently (the language stays chang
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Next position 2
