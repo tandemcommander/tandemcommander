@@ -38,7 +38,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
-| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467 |
+| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
 | PictView | 105, 111, 120, 267, 427, 440 |
 | Undelete | 114, 115, 148, 324 |
@@ -8488,3 +8488,27 @@ a few early ones are out of sequence).
   `TestSlg472` (34 checks; negative control 8 fail) -> 657,942 / 0. Refute-first review 1: no MUST (1 SHOULD -
   the §2.14 reasoning written down; 3 NOTE). Owed to a person: the installed Release build's first start with an
   unshipped display language (release checklist).
+- 473-user-namespace-mutexes: **on a shared host (RDS) another user could hang the start for good or misguide
+  it** - the configuration lock, the first-instance mark and the legacy-session mark were
+  `Global\TandemCommander<Name>_<SID>` mutexes with an Everyone descriptor that any user could create first;
+  the configuration read then waited without a bound. Now the three objects live in a private namespace bounded
+  by the user's SID (boundary `TandemCommanderUser`, alias `TandemCommander`, descriptor user + SYSTEM;
+  `SalUserCreateMutex` / `SalUserOpenMutex`, `salamdr6.cpp`), which only a token with that SID can create; the
+  lock's wait asks Retry / Cancel after 20 s (`salcfglock.h`). After *Cancel* the session is read-only: a read
+  made without the lock may have seen another copy's save half-done, so nothing of the configuration (core or
+  plug-ins) is saved, the old configurations, the plug-in keys and the critical-shutdown backup are left, the
+  settings import refuses, and a notice says so once (`IDS_CFGREADONLY`).
+  - **Traps:** after *Cancel* the holder's "Save In Progress" mark is its running save, not damage (review 2:
+    the root search renamed it to `.corrupted` / offered removal); `SaveConfig` clears a section before it
+    writes it again, so a read without the lock can be half-empty and a later save wrote it back (review 3,
+    probe row SAVEDROP 1/1/0); threads of one process stay serialized by a process-local critical section
+    around the kernel mutex (review 1). Outside the namespace the first-instance mark fails closed (not first).
+  - **Limits:** 0.6.0 and older running together with this version share neither the lock nor the marks; an
+    elevated and a normal copy, and two sessions of one user, share the namespace (person checks). Without the
+    user's SID no inter-process lock exists. A critical shutdown of a read-only session still enters the lock
+    first, the import wizard refuses only at *Apply* (Inbox `read-only-session-after-the-lock-box-probe-rows-and-two`).
+  - **Evidence:** from backlog item `global-mutex-squatting-hangs-start-on-shared-hosts`. Probe
+    `mutexsquat_probe.ps1` before: LOADSAVE, FIRST, LEGACY, TIMEOUT fail (hung start, no TEMP question, saved to
+    `0.1`), NSFOREIGN shows another user's SID refused (error 5) -> 13 / 0 (with SAVING, SAVEDROP, FALLBACK);
+    saltests 658,000 / 0 (`TestCfgLock473`). Five refute-first reviews: 1-2 SHOULD fixed, 3 one MUST (the
+    half-read save) fixed, 4 two SHOULD fixed, 5 only notes (Inbox).
