@@ -2383,6 +2383,8 @@
 // feature 473: the configuration lock is held by another process of the user for too long;
 // %d = seconds; buttons Retry / Cancel (system message box)
 #define IDS_CFGLOCK_TIMEOUT             13761
+// feature 473 (review 3): the settings were read without the lock; this session does not save them
+#define IDS_CFGREADONLY                 13762
 
 #define IDS_INVALIDESCAPEPATH           13765
 

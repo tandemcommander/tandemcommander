@@ -3443,7 +3443,8 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"Acest fisier nu poate fi copiat la calea tinta specificata pentru ca e prea mare pentru fisier sistem FAT32.\n\nFisier: %s"
-13761,1,"O altă instanță a Tandem Commander din contul dvs. citește sau salvează setările de mai mult de %d secunde și nu a terminat. Este posibil să nu răspundă.\n\nReîncercați: așteptați din nou.\nAnulați: continuați fără a aștepta. Dacă ambele instanțe salvează setările în același timp, modificările efectuate într-una dintre ele se pot pierde."
+13761,1,"O altă instanță a Tandem Commander din contul dvs. citește sau salvează setările de mai mult de %d secunde și nu a terminat. Este posibil să nu răspundă.\n\nReîncercați: așteptați din nou.\nAnulați: continuați fără a aștepta. Setările citite în acest mod nu vor fi salvate de această instanță până la repornirea acesteia; setările salvate astfel pot suprascrie modificările efectuate în cealaltă instanță."
+13762,1,"Tandem Commander a citit setările în timp ce o altă instanță a Tandem Commander din contul dvs. le citea sau le salva, astfel încât acestea pot fi incomplete.\n\nModificările aduse setărilor în această instanță nu vor fi salvate. Închideți-o și porniți din nou Tandem Commander când cealaltă instanță a terminat sau a fost închisă."
 13765,1,"Calea unde sa mergi daca calea in panou e inaccesibila, e invalida, va rog corectati aceasta cale in configurare in pagina Drives."
 13770,1,"Nu pot pune fisierul in directorul temporar."
 13771,1,"Nume de fisier rezultat e prea lung."

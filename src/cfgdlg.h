@@ -518,6 +518,10 @@ public:
     // feature 473 (review 2): this thread's open section entered without the inter-process lock
     // (the user chose Cancel in the lock box) - another process holds it
     BOOL SkippedByThisThread();
+
+    // feature 473 (review 3): called right after Enter() by a section that reads the configuration:
+    // a read without the lock makes the session read-only (CfgSessionReadOnly, nothing saved back)
+    void NoteRead();
 };
 
 extern CLoadSaveToRegistryMutex LoadSaveToRegistryMutex; // mutex for synchronizing load/save to the Registry (two processes at once cause problems)

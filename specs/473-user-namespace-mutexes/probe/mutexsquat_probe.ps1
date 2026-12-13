@@ -28,6 +28,12 @@
       SAVING    the lock held in the namespace and the configuration marked "Save In Progress" (the
                 holder's save running): Cancel - no damaged-configuration box, main window, the
                 configuration neither renamed nor removed (review 2)
+      SAVEDROP  (review 3) the holder's save stuck with the user menu cleared; Cancel, the holder
+                finishes, this copy is closed normally: the menu survives (the session read the
+                configuration without the lock and saves nothing back), the notice "may be
+                incomplete" was shown, no "Save In Progress" mark is left
+      SAVEDROPCTL  the same, the menu not cleared (the reviewer's control: the menu survives on
+                every build; the notice and the read-only session are new)
       FALLBACK  Debug seam TC_PROBE_NO_USERNS=1 (namespace unavailable), the old global lock name
                 held, a leftover TEMP folder: main window, no TEMP question (fail closed), no lock
                 box, a normal close saves to Settings
@@ -371,6 +377,63 @@ function Row-Fallback {
         if ([IO.Directory]::Exists($LP + $PlantDir)) { [IO.Directory]::Delete($LP + $PlantDir, $true) }
     }
 }
+# SAVEDROP (review 3, the reviewer's reproduction): the holder is stuck in the middle of its save -
+# the "Save In Progress" mark set, the user menu key cleared (SaveConfig clears a section before it
+# writes it again) and not yet rewritten. Cancel on the lock box; then the holder finishes (menu
+# restored, mark removed, lock released); this copy is closed normally (save on exit). PASS = the
+# user menu survives, the "settings will not be saved" notice was shown and no mark is left.
+# SAVEDROPCTL: the same without clearing the menu (the holder's save had not reached it yet).
+function UM-Count { $o = & reg.exe query ($RegKey + '\Settings\User Menu') 2>$null; return @($o | Where-Object { $_ -match '\\User Menu\\[0-9]+$' }).Count }
+function Row-SaveDrop([string]$Case, [bool]$Clear) {
+    if (-not (Want $Case)) { return }
+    $id = 0
+    try {
+        Fresh-Profile
+        $r0 = Start-Watch 40
+        $id = $r0.Id
+        if ($r0.MainUp) { Serve-After $id 10 $r0.Msgs; [void](Close-Normally $id) }
+        $id = 0
+        $n0 = UM-Count
+        if ($n0 -eq 0) {
+            $k = $RegKey + '\Settings\User Menu\1'
+            & reg.exe add $k /v 'Item Name' /t REG_SZ /d 'Probe473' /f | Out-Null
+            & reg.exe add $k /v 'Command' /t REG_SZ /d 'notepad.exe' /f | Out-Null
+            & reg.exe add $k /v 'Execute Through Shell' /t REG_DWORD /d 0 /f | Out-Null
+            & reg.exe add $k /v 'Close Shell Window' /t REG_DWORD /d 0 /f | Out-Null
+            $n0 = UM-Count
+        }
+        $um = Join-Path $env:TEMP 'tc473_um.reg'
+        & reg.exe export ($RegKey + '\Settings\User Menu') $um /y | Out-Null
+        $held = [Sq473]::Hold('TandemCommander\TandemCommanderLoadSaveRegistry', $true, $true, $Sid)
+        & reg.exe add ($RegKey + '\Settings') /v 'Save In Progress' /t REG_DWORD /d 1 /f | Out-Null
+        if ($Clear) {
+            & reg.exe delete ($RegKey + '\Settings\User Menu') /f | Out-Null
+            & reg.exe add ($RegKey + '\Settings\User Menu') /f | Out-Null
+        }
+        $r = Start-Watch 90 2
+        $id = $r.Id
+        if ($r.MainUp) { Serve-After $id 10 $r.Msgs }
+        # the holder finishes its save
+        & cmd.exe /c "reg import `"$um`" >nul 2>&1"
+        & reg.exe delete ($RegKey + '\Settings') /v 'Save In Progress' /f | Out-Null
+        [Sq473]::Release()
+        if (Test-Path -LiteralPath $um) { Remove-Item -LiteralPath $um -Force }
+        $n1 = UM-Count
+        $ended = $false
+        if ($r.MainUp) { Start-Sleep -Seconds 2; $ended = Close-Normally $id }
+        $n2 = UM-Count
+        & cmd.exe /c "reg query `"$RegKey\Settings`" /v `"Save In Progress`" >nul 2>&1"
+        $markLeft = ($LASTEXITCODE -eq 0)
+        $notice = Has-Box $r 'may be incomplete|ne\\u00FApln'   # the program's language: English, or Czech (the window text is escaped)
+        $ok = $r.MainUp -and $ended -and ($n2 -eq $n0) -and $notice -and -not $markLeft
+        Row $Case 'CLOSE' (V $ok) ("held: {0}; menu cleared by the holder {1}; user menu items before {2}, after the holder finished {3}, after this copy's close {4}; notice shown {5}; mark left {6}; closed {7}; {8}" -f $held, $Clear, $n0, $n1, $n2, $notice, $markLeft, $ended, (Facts $r))
+    }
+    catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally {
+        if ($id -and (Test-Alive $id)) { Kill-Mine $id }
+        [Sq473]::Release()
+    }
+}
 function Row-Foreign {
     if (-not (Want 'NSFOREIGN')) { return }
     try {
@@ -403,6 +466,8 @@ try {
     Row-Timeout 'TIMEOUT' 2
     Row-Timeout 'TIMEOUTRETRY' 4
     Row-Saving
+    Row-SaveDrop 'SAVEDROPCTL' $false
+    Row-SaveDrop 'SAVEDROP' $true
     Row-Fallback
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }

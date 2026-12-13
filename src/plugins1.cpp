@@ -4,6 +4,7 @@
 
 #include "precomp.h"
 #include "salheapstr.h" // feature 183
+#include "salcfglock.h" // feature 473
 
 #include "menu.h"
 #include "cfgdlg.h"
@@ -2456,6 +2457,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL release
                     if (SupportLoadSave) // if load/save from registry is supported, perform it
                     {
                         LoadSaveToRegistryMutex.Enter();
+                        LoadSaveToRegistryMutex.NoteRead(); // feature 473 (review 3): read without the lock -> nothing saved back
                         HKEY hSal;
                         if (SALAMANDER_ROOT_REG != NULL &&
                             OpenKey(SalCfgBaseKey(), SALAMANDER_ROOT_REG, hSal))
@@ -3059,6 +3061,7 @@ void CPluginData::CallLoadOrSaveConfiguration(BOOL load,
         if (SupportLoadSave) // if load/save from registry is supported
         {
             LoadSaveToRegistryMutex.Enter();
+            LoadSaveToRegistryMutex.NoteRead(); // feature 473 (review 3): read without the lock -> nothing saved back
             HKEY salamander;
             if (SALAMANDER_ROOT_REG != NULL &&
                 OpenKey(SalCfgBaseKey(), SALAMANDER_ROOT_REG, salamander))
@@ -3108,7 +3111,13 @@ void CPluginData::CallLoadOrSaveConfiguration(BOOL load,
                 {
                     BOOL cfgIsOK = TRUE;
                     BOOL deleteSALAMANDER_SAVE_IN_PROGRESS = !IsSetSALAMANDER_SAVE_IN_PROGRESS;
-                    if (deleteSALAMANDER_SAVE_IN_PROGRESS)
+                    if (!SalCfgSessionMaySave(CfgSessionReadOnly))
+                    { // feature 473 (review 3): the configuration was read without the lock - never written back
+                        cfgIsOK = FALSE;
+                        deleteSALAMANDER_SAVE_IN_PROGRESS = FALSE;
+                        TRACE_I("CPluginData::CallLoadOrSaveConfiguration(): not saved - the configuration was read without the lock, plugin: " << Name);
+                    }
+                    else if (deleteSALAMANDER_SAVE_IN_PROGRESS)
                     {
                         DWORD saveInProgress = 1;
                         if (GetValueAux(NULL, salamander, SALAMANDER_SAVE_IN_PROGRESS, REG_DWORD, &saveInProgress, sizeof(DWORD)))
@@ -3181,7 +3190,12 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
                         {
                             BOOL cfgIsOK = TRUE;
                             BOOL deleteSALAMANDER_SAVE_IN_PROGRESS = !IsSetSALAMANDER_SAVE_IN_PROGRESS;
-                            if (deleteSALAMANDER_SAVE_IN_PROGRESS)
+                            if (!SalCfgSessionMaySave(CfgSessionReadOnly))
+                            { // feature 473 (review 3): the configuration was read without the lock - never written back
+                                cfgIsOK = FALSE;
+                                TRACE_I("CPluginData::Unload(): not saved - the configuration was read without the lock, plugin: " << Name);
+                            }
+                            else if (deleteSALAMANDER_SAVE_IN_PROGRESS)
                             {
                                 DWORD saveInProgress = 1;
                                 if (GetValueAux(NULL, salamander, SALAMANDER_SAVE_IN_PROGRESS, REG_DWORD, &saveInProgress, sizeof(DWORD)))

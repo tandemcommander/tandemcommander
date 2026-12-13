@@ -4939,6 +4939,10 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     if (CfgMigrateFailed)
                         PostMessage(MainWindow->HWindow, WM_USER_CFGMIGRATE_FAILED, 0, 0);
 
+                    // feature 473 (review 3): the configuration was read without the lock - it is not saved
+                    if (CfgSessionReadOnly)
+                        PostMessage(MainWindow->HWindow, WM_USER_CFGREADONLY, 0, 0);
+
 #ifdef TC_PORTABLE
                     // feature 428: the store's messages that waited for the language module
                     PortableStore_AttachMainWindow(MainWindow->HWindow);

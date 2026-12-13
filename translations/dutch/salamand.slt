@@ -3443,7 +3443,8 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"Dit bestand kan niet naar het doelpad gekopieerd worden omdat het te groot is voor het FAT32 bestands system.\n\nBestand: %s"
-13761,1,"Een andere actieve Tandem Commander op uw account is al meer dan %d seconden bezig met het lezen of opslaan van de instellingen en is nog niet klaar. Het programma reageert mogelijk niet.\n\nOpnieuw proberen: wacht nogmaals.\nAnnuleren: ga door zonder te wachten. Indien beide programma’s de instellingen tegelijkertijd opslaan, kunnen wijzigingen die in één van beide zijn aangebracht, verloren gaan."
+13761,1,"Een andere actieve instantie van Tandem Commander op uw account is al meer dan %d seconden bezig met het lezen of opslaan van de instellingen en is nog niet klaar. Het programma reageert mogelijk niet.\n\nOpnieuw proberen: wacht nogmaals.\nAnnuleren: ga verder zonder te wachten. Instellingen die op deze manier worden gelezen, worden door deze instantie pas opgeslagen wanneer deze opnieuw wordt opgestart; instellingen die op deze manier worden opgeslagen, kunnen wijzigingen overschrijven die in de andere instantie zijn aangebracht."
+13762,1,"Tandem Commander heeft de instellingen gelezen terwijl een andere actieve instantie van Tandem Commander op uw account deze aan het lezen of opslaan was, waardoor ze mogelijk onvolledig zijn.\n\nWijzigingen in de instellingen die in deze instantie zijn aangebracht, worden niet opgeslagen. Sluit deze instantie en start Tandem Commander opnieuw op wanneer de andere instantie klaar is of is gesloten."
 13765,1,"Het pad waarheen te wisselen als het pad in het paneel ontoegankelijk is, is ongeldig, corrigeer dit pad in de configuratie op Station pagina."
 13770,1,"Kan bestand niet in de tijdelijke map opslaan."
 13771,1,"De resulterende bestandsnaam is te lang."

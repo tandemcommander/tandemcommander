@@ -3443,7 +3443,8 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"El fichero no puede copiarse a la ruta destino especificada por que es muy grande para un sistema de ficheros FAT32.\n\nFichero: %s"
-13761,1,"Otro ejemplar de Tandem Commander de su cuenta que se encuentra en ejecución lleva más de %d segundos leyendo o guardando la configuración y aún no ha finalizado. Es posible que no responda.\n\nReintentar: espere de nuevo.\nCancelar: continúe sin esperar. Si ambos guardan la configuración al mismo tiempo, los cambios realizados en uno de ellos podrían perderse."
+13761,1,"Otro ejemplar de Tandem Commander de su cuenta que se encuentra en ejecución lleva más de %d segundos leyendo o guardando la configuración y aún no ha finalizado. Es posible que no responda.\n\nReintentar: espere de nuevo.\nCancelar: continúe sin esperar. La configuración leída de esta forma no se guardará en esta instancia hasta que se reinicie; la configuración guardada de esta forma podría sobrescribir los cambios realizados en la otra instancia."
+13762,1,"Tandem Commander ha leído la configuración mientras otra instancia de Tandem Commander de su cuenta, que se encontraba en ejecución, la estaba leyendo o guardando, por lo que es posible que esté incompleta.\n\nLos cambios realizados en la configuración de esta instancia no se guardarán. Ciérrela y vuelva a iniciar Tandem Commander cuando la otra instancia haya finalizado o se haya cerrado."
 13765,1,"La ruta donde ir si la ruta del panel es inaccesible es incorrecta; modifique esta ruta en configuración, en la página Unidades."
 13770,1,"Imposible colocar fichero en el directorio temporal."
 13771,1,"El nombre de fichero resultante es demasiado largo."

@@ -2715,6 +2715,27 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         return 0;
     }
 
+    case WM_USER_CFGREADONLY: // feature 473 (review 3): once per session, when the main window is free
+    {
+        static BOOL shown = FALSE;
+        if (shown || !CfgSessionReadOnly)
+            return 0;
+        GUITHREADINFO gti;
+        gti.cbSize = sizeof(gti);
+        BOOL busy = !IsWindowEnabled(HWindow) || GetCapture() != NULL ||
+                    (MenuBar != NULL && MenuBar->IsInMenuLoop()) ||
+                    (GetGUIThreadInfo(GetCurrentThreadId(), &gti) &&
+                     (gti.flags & (GUI_INMENUMODE | GUI_POPUPMENUMODE | GUI_SYSTEMMENUMODE | GUI_INMOVESIZE)) != 0);
+        if (busy)
+        {
+            SetTimer(HWindow, IDT_CFGREADONLY, 1000, NULL);
+            return 0;
+        }
+        shown = TRUE;
+        SalMessageBox(HWindow, LoadStrU8(IDS_CFGREADONLY), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONWARNING);
+        return 0;
+    }
+
     case WM_USER_CFGMIGRATE_FAILED: // feature 343: once per start, when the main window is free
     {
         GUITHREADINFO gti;
@@ -6942,6 +6963,13 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             KillTimer(HWindow, IDT_CFGIMPORT_OFFER);
             PostMessage(HWindow, WM_USER_CFGIMPORT_OFFER, 0, 0);
+            break;
+        }
+
+        case IDT_CFGREADONLY: // feature 473: the message waited for a free main window
+        {
+            KillTimer(HWindow, IDT_CFGREADONLY);
+            PostMessage(HWindow, WM_USER_CFGREADONLY, 0, 0);
             break;
         }
 

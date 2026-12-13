@@ -3443,7 +3443,8 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"Diese Datei kann nicht in den angegebenen Zielpfad kopiert werden da sie für das FAT32 Dateisystem zu groß ist.\n\nDatei: %s"
-13761,1,"Ein weiterer laufender Tandem Commander Ihres Kontos liest oder speichert die Einstellungen bereits seit mehr als %d Sekunden und ist noch nicht fertig. Möglicherweise reagiert er nicht.\n\nErneut versuchen: Warten Sie erneut.\nAbbrechen: Fahren Sie fort, ohne zu warten. Wenn beide Programme die Einstellungen gleichzeitig speichern, gehen die in einem der Programme vorgenommenen Änderungen möglicherweise verloren."
+13761,1,"Ein anderer laufender Tandem Commander Ihres Kontos liest oder speichert die Einstellungen bereits seit mehr als %d Sekunden und ist noch nicht fertig. Möglicherweise reagiert er nicht.\n\nErneut versuchen: Warten Sie erneut.\nAbbrechen: Fahren Sie fort, ohne zu warten. Auf diese Weise gelesene Einstellungen werden von dieser Instanz erst nach einem Neustart gespeichert; auf diese Weise gespeicherte Einstellungen können Änderungen überschreiben, die in der anderen Instanz vorgenommen wurden."
+13762,1,"Tandem Commander hat die Einstellungen gelesen, während eine andere laufende Instanz von Tandem Commander Ihres Kontos diese gerade las oder speicherte; daher sind sie möglicherweise unvollständig.\n\nÄnderungen an den Einstellungen, die in dieser Instanz vorgenommen wurden, werden nicht gespeichert. Schließen Sie diese Instanz und starten Sie Tandem Commander erneut, sobald die andere Instanz beendet oder geschlossen wurde."
 13765,1,"Der Pfad, zu dem gewechselt werden soll wenn kein Zugriff auf den aktuellen Pfad des Dateifensters besteht, ist ungültig. Bitte korrigieren Sie diesen Pfad unter 'Konfiguration/Laufwerke')."
 13770,1,"Datei kann nicht im temporären Verzeichnis abgestellt werden."
 13771,1,"Der resultierende Dateiname ist zu lang."

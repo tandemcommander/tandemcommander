@@ -19,3 +19,10 @@ feature's probe). Not part of the plug-in interface.
 The box (`IDS_CFGLOCK_TIMEOUT`, before the language module the built-in English text):
 `MessageBoxW`, buttons Retry (default) / Cancel, `MB_ICONWARNING | MB_TASKMODAL | MB_TOPMOST |
 MB_SETFOREGROUND`, caption `Tandem Commander`.
+
+After *Cancel* the section continues without the lock (the process then waits 1 s silently in each
+later section until it obtains the lock again). A section that reads the configuration for the session
+and was entered without the lock makes the session read-only (review 3): no save of the configuration
+or of a plug-in's configuration for the rest of the session, and the notice `IDS_CFGREADONLY` once, when
+the main window is free. A "Save In Progress" mark seen in such a section is the holder's running save,
+never damage (review 2).
