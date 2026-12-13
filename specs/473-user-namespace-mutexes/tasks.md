@@ -11,7 +11,7 @@
 
 - [ ] T002 Write the pure rules in `src/common/salcfglock.h`: namespace constants (boundary, alias), `SalUserNsObjectNameW` (alias + `\` + base, FALSE when it does not fit), the per-thread state `CSalCfgLockThread`, wait length (`SalCfgLockWaitMs`), next step after a wait (`SalCfgLockAfterWait`), after the answer (`SalCfgLockAfterAnswer`), entry and leave bookkeeping (`SalCfgLockBeginEntry`, `SalCfgLockEntered`, `SalCfgLockLeave`) per data-model.md
 - [ ] T003 [P] Write `src/saltests/cfglock473_tests.inc` (`TestCfgLock473`) covering every transition of data-model.md, and include it in `src/saltests/saltests.cpp`
-- [ ] T004 Implement the user namespace in `src/salamdr6.cpp` (declared in `src/salamand.h`): `SalUserNamespaceOpen` (once per process, boundary + user SID, descriptor of contracts/user-namespace.md, create / open / retry of research R4, handle kept), `SalUserCreateMutex(base, initialOwner, &existed)` and `SalUserOpenMutex(base, &err)` in the namespace, and `SalUserLocalCreateMutex` / open for the `Local\` fallback with the user-only descriptor
+- [ ] T004 Implement the user namespace in `src/salamdr6.cpp` (declared in `src/salamand.h`): `SalUserNamespaceOpen` (once per process, boundary + user SID, descriptor of contracts/user-namespace.md, create / open / retry of research R4, handle kept), `SalUserCreateMutex(base, initialOwner, &existed)` and `SalUserOpenMutex(base, &err)` in the namespace, and `SalUserLocalCreateMutex` / open for the `Local\` fallback with the user-only descriptor; Debug-only seam `TC_PROBE_NO_USERNS=1` = namespace unavailable (FR-011)
 
 ## Phase 3: User Story 1 - another user cannot hang my start (P1)
 
@@ -38,7 +38,7 @@
 
 - [ ] T011 `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`; `.\build.cmd` -> BUILD SUCCEEDED; saltests -> 0 failed
 - [ ] T012 Translations of `IDS_CFGLOCK_TIMEOUT` (stop-rules §2.13: export, dry run, merge with `--formality prefer_more`, read-back, pins, `slt --verify`, `.\build.cmd full`)
-- [ ] T013 Probe after: `probe/mutexsquat_probe.ps1` on the hidden desktop -> `probe/result_after.txt`, every row PASS
+- [ ] T013 Probe after: `probe/mutexsquat_probe.ps1` on the hidden desktop -> `probe/result_after.txt`, every row PASS; add row FALLBACK (seam set: main window shows, no TEMP question - fail closed, no lock box, settings saved to Settings)
 - [ ] T014 `fix-log.md`: before / after, translations, person checks (two sessions on RDS; elevated + normal copy) for the release checklist
 - [ ] T015 Update `architecture/13-enterprise-readiness.md` §10 row "Medium ... Global\TandemCommanderLoadSaveRegistry_<SID>" with "Done by feature 473"
 
