@@ -331,6 +331,11 @@ void CLoadSaveToRegistryMutex::Leave()
     LeaveCriticalSection(&CfgLockCS); // the pair of CfgLockProcessEnter() in Enter()
 }
 
+BOOL CLoadSaveToRegistryMutex::SkippedByThisThread()
+{
+    return SalCfgLockSkippedByThread(&CfgLockThread, Mutex != NULL);
+}
+
 //
 // ****************************************************************************
 // CConfiguration

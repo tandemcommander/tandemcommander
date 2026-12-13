@@ -26,6 +26,7 @@
 #include "salumbalance.h" // feature 268
 #include "salcfgmigrate.h" // feature 343
 #include "saltreeview.h"  // feature 454
+#include "salcfglock.h"    // feature 473
 
 //
 // ConfigVersion - version number of the loaded configuration
@@ -1471,7 +1472,15 @@ BOOL FindLatestConfiguration(BOOL* deleteConfigurations, const char*& loadConfig
         // check whether the key exists
         BOOL rootFound = OpenKeyAux(NULL, SalCfgBaseKey(), root, hRootKey);
         if (rootFound &&
-            GetValueAux(NULL, hRootKey, SALAMANDER_SAVE_IN_PROGRESS, REG_DWORD, &saveInProgress, sizeof(DWORD)))
+            GetValueAux(NULL, hRootKey, SALAMANDER_SAVE_IN_PROGRESS, REG_DWORD, &saveInProgress, sizeof(DWORD)) &&
+            !SalCfgLockSaveMarkMeansDamaged(LoadSaveToRegistryMutex.SkippedByThisThread()))
+        { // feature 473 (review 2): the user chose to continue without the lock, so the copy that holds
+            // it is saving right now - load the configuration as it is; never rename it or offer to
+            // remove it (SaveConfig itself refuses to save while the mark is there)
+            TRACE_I("FindLatestConfiguration(): another copy is saving the configuration now - loaded as it is");
+        }
+        else if (rootFound &&
+                 GetValueAux(NULL, hRootKey, SALAMANDER_SAVE_IN_PROGRESS, REG_DWORD, &saveInProgress, sizeof(DWORD)))
         { // this configuration is corrupted
             TRACE_E("Configuration is corrupted!");
             rootFound = FALSE;

@@ -514,6 +514,10 @@ public:
 
     void Enter();
     void Leave();
+
+    // feature 473 (review 2): this thread's open section entered without the inter-process lock
+    // (the user chose Cancel in the lock box) - another process holds it
+    BOOL SkippedByThisThread();
 };
 
 extern CLoadSaveToRegistryMutex LoadSaveToRegistryMutex; // mutex for synchronizing load/save to the Registry (two processes at once cause problems)
