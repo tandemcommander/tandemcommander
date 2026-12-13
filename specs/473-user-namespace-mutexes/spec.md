@@ -3,7 +3,7 @@
 **Feature Branch**: `473-user-namespace-mutexes`
 **Created**: 2026-12-13
 **Status**: Draft
-**Input**: User description: "Backlog item global-mutex-squatting-hangs-start-on-shared-hosts - implement exactly what it describes."
+**Input**: User description: "Backlog item global-mutex-squatting-hangs-start-on-shared-hosts - implement exactly what it describes." From backlog item global-mutex-squatting-hangs-start-on-shared-hosts.
 
 ## Clarifications
 

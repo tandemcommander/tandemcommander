@@ -1,7 +1,7 @@
 ---
 title: On a shared host another user can hang the program at start via a global mutex
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: enterprise
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-13
 updated: 2026-12-13
 verified: 2026-12-13 cae5f3ca
 effort: S
-feature: -
+feature: 473
 related: []
 depends-on: []
 reason: -
@@ -37,3 +37,4 @@ The three objects live in a private namespace bounded by the user's SID (`Create
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — moved to Next position 3
 - 2026-12-13 — verified at cae5f3ca: probe at cae5f3ca: a held Global LoadSaveRegistry name hangs the start (no main window in 40 s); squatted FirstInstance skips the TEMP question; squatted LegacyCfgSession saves to 0.1
+- 2026-12-13 — run started, feature 473
