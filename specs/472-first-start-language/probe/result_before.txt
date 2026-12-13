@@ -1,0 +1,17 @@
+firstlang_probe before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64_portable\tandemcommander.exe (portable edition: copies under C:\Users\pavel\AppData\Local\Temp\tcfirstlang, HKCU only compared)
+Date    : 2026-12-13 11:04; registry key existed (not touched); Windows UI language cs-CZ (1029)
+
+  copy C:\Users\pavel\AppData\Local\Temp\tcfirstlang\run: lang = czech.slg, dutch.slg, english.slg, french.slg, german.slg, hungarian.slg, romanian.slg, slovak.slg, spanish.slg
+  copy C:\Users\pavel\AppData\Local\Temp\tcfirstlang\copy: lang = dutch.slg, english.slg, french.slg, german.slg, hungarian.slg, romanian.slg, slovak.slg, spanish.slg
+COPY: C:\Users\pavel\AppData\Local\Temp\tcfirstlang\copy without czech.slg
+COPY       RUN    FAIL        seam -; cfg ''; selector True; exited True; main shown False; loaded '' (expected english.slg); windows: ...version | [Static id=1156] Help Directory: | [Static id=1038] ENGLISH | [Button id=1] OK | [Button id=2] &Exit
+PL         RUN    FAIL        seam 0415; cfg ''; selector False; exited False; main shown True; loaded 'czech.slg' (expected english.slg); windows: no window
+PTBR       RUN    FAIL        seam 0416; cfg ''; selector False; exited False; main shown True; loaded 'czech.slg' (expected english.slg); windows: no window
+DEAT       RUN    FAIL        seam 0C07; cfg ''; selector False; exited False; main shown True; loaded 'czech.slg' (expected german.slg); windows: no window
+CS         RUN    PASS        seam 0405; cfg ''; selector False; exited False; main shown True; loaded 'czech.slg' (expected czech.slg); windows: no window
+KEPT       RUN    PASS        seam 0415; cfg 'german.slg'; selector False; exited False; main shown True; loaded 'german.slg' (expected german.slg); windows: no window
+STALE      RUN    FAIL        seam 0415; cfg 'missing-tcfl.slg'; selector False; exited False; main shown True; loaded 'czech.slg' (expected english.slg); windows: ...ul nebyl nalezen. Function parameters: C:\Users\pavel\AppData\Local\Temp\tcfirstlang\run\lang\missing-tcfl.slg || ... found or is not valid language file. Tandem Commander will try to search for some other language file (.SLG).
+Registry: HKCU\Software\Tandem Commander not written by the probe: identical=True (SHA-256 before 84D460F69F7E6543D17AE725F71C033BA0999D8E79A1BC78F47A83E9E445F49E / after 84D460F69F7E6543D17AE725F71C033BA0999D8E79A1BC78F47A83E9E445F49E; an installed copy running meanwhile may change it itself)
+
+Rows: PASS 2, FAIL 5, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

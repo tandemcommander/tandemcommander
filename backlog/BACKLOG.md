@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-13
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (131) · [Decisions for the maintainer](#decisions-for-the-maintainer) (22) · [Person steps](#person-steps) (101) · [Inbox](#inbox) (66) · [Parked](#parked) (51) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (131) · [Decisions for the maintainer](#decisions-for-the-maintainer) (22) · [Person steps](#person-steps) (101) · [Inbox](#inbox) (67) · [Parked](#parked) (51) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
@@ -336,6 +336,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (131) · [Decisions for 
 | [Enterprise: self-update defaults for managed installs and the support window](items/enterprise-decide-update-defaults-and-support-window/desc.md) | decision | 6 | enterprise | manual | 2026-12-13 |
 | [Explorer policies: HKLM, refresh, NoViewOnDrive and command parsing](items/explorer-policies-hklm-refresh-and-noviewondrive/desc.md) | improvement | 6 | enterprise | manual | 2026-12-13 |
 | [Inno installer: display name, minimum Windows version, SYSTEM-context restart](items/inno-installer-managed-deployment-fixes/desc.md) | improvement | 3 | enterprise | manual | 2026-12-13 |
+| [Machine default UI language for first starts (policy) before the Windows language](items/machine-default-ui-language-for-first-starts-policy-before/desc.md) | improvement | 4 | enterprise | leftover:472 | 2026-12-13 |
 | [Machine-wide defaults for new profiles instead of the every-start config.reg](items/machine-wide-defaults-for-new-profiles/desc.md) | improvement | 4 | enterprise | manual | 2026-12-13 |
 | [Files extracted from archives lose the Mark of the Web](items/mark-of-the-web-lost-on-extraction/desc.md) | improvement | 6 | enterprise | manual | 2026-12-13 |
 | [Measure managed install scenarios: SYSTEM context, standard user, two RDS users](items/measure-managed-install-scenarios/desc.md) | person-step | 5 | enterprise | manual | 2026-12-13 |

@@ -14,6 +14,7 @@
 #include "gui.h"
 #include "shellib.h"
 #include "salwintext.h"
+#include "salslgpick.h" // feature 472: the start-up language choice
 
 //****************************************************************************
 //
@@ -1008,52 +1009,43 @@ BOOL CLanguageSelectorDialog::Initialize(const char* slgSearchPath, HINSTANCE pl
     return TRUE;
 }
 
-int CLanguageSelectorDialog::GetPreferredLanguageIndex(const char* selectSLGName, BOOL exactMatch)
+// feature 472: the Windows UI language the language choice goes by; in Debug builds the probe seam
+// TC_PROBE_UI_LANGUAGE=<LANGID in hex> stands for it (specs/472-first-start-language/probe)
+static WORD GetUILanguageForSLGChoice()
 {
     WORD langID = GetUserDefaultUILanguage();
+#ifdef _DEBUG
+    char seam[16];
+    DWORD seamLen = GetEnvironmentVariableA("TC_PROBE_UI_LANGUAGE", seam, sizeof(seam));
+    if (seamLen > 0 && seamLen < sizeof(seam))
+        SalSlgParseProbeLangId(seam, &langID); // not 1-4 hex digits: the real UI language stays
+#endif
+    return langID;
+}
 
-    WORD primaryID = PRIMARYLANGID(langID);
-    int localeIndex = -1;        // index corresponding to the user's locale
-    int primarylocaleIndex = -1; // index corresponding to the user's primary language locale
-    int englishIndex = -1;       // index of the file "english.slg"
+int CLanguageSelectorDialog::GetPreferredLanguageIndex(const char* selectSLGName, BOOL exactMatch)
+{
+    int englishIndex = -1; // index of the file "english.slg"
     int i;
     for (i = 0; i < Items.Count; i++)
     {
         if (selectSLGName != NULL && stricmp(Items[i].FileName, selectSLGName) == 0)
             return i;
-        if (localeIndex == -1 && Items[i].LanguageID == langID)
-            localeIndex = i;
-        if (primarylocaleIndex == -1 && PRIMARYLANGID(Items[i].LanguageID) == primaryID)
-            primarylocaleIndex = i;
-        if (stricmp(Items[i].FileName, "english.slg") == 0)
+        if (englishIndex == -1 && stricmp(Items[i].FileName, "english.slg") == 0)
             englishIndex = i;
     }
-    if (localeIndex == -1)
-    {
-        // if we didn't find a language exactly matching the user's settings
-        if (primarylocaleIndex != -1)
-        {
-            // try to assign at least the primary language
-            localeIndex = primarylocaleIndex;
-        }
-        else
-        {
-            if (!exactMatch)
-            {
-                if (englishIndex != -1)
-                {
-                    // if even that isn't found, prefer the English version
-                    localeIndex = englishIndex;
-                }
-                else
-                {
-                    // otherwise take whichever one is available
-                    localeIndex = 0;
-                }
-            }
-        }
-    }
-    return localeIndex;
+    if (Items.Count == 0)
+        return exactMatch ? -1 : 0; // as before 472 (callers never ask with an empty list)
+    // the user's language exactly, else its primary language; unless 'exactMatch', else
+    // english.slg, else the first module (salslgpick.h, feature 472)
+    WORD* ids = (WORD*)malloc(Items.Count * sizeof(WORD));
+    if (ids == NULL)
+        return exactMatch ? -1 : (englishIndex >= 0 ? englishIndex : 0); // low memory: no locale match
+    for (i = 0; i < Items.Count; i++)
+        ids[i] = Items[i].LanguageID;
+    int index = SalSlgPickIndex(ids, Items.Count, englishIndex, GetUILanguageForSLGChoice(), exactMatch);
+    free(ids);
+    return index;
 }
 
 INT_PTR
