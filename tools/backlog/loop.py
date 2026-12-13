@@ -1396,7 +1396,9 @@ class Loop:
         if dirty:
             return "tree", "the working tree is not clean (git status)"
         bl = backlog.Backlog(self.repo.root)
-        findings = backlog.check(bl)
+        # a stale navigation line alone (a hand merge of two branches that changed the same count,
+        # feature 470) does not stop the loop: the run's first write of BACKLOG.md ('start') repairs it
+        findings = [f for f in backlog.check(bl) if f[2] not in backlog.NON_BLOCKING_RULES]
         if findings:
             return "tree", f"bin/backlog.sh check reports {len(findings)} finding(s)"
         if bl.ov is None or not backlog.overview_structurally_ok(bl.ov):

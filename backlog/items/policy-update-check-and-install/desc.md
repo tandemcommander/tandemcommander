@@ -11,8 +11,8 @@ updated: 2026-12-13
 verified: -
 effort: M
 feature: -
-related: [policy-layer-foundation]
-depends-on: []
+related: []
+depends-on: [policy-layer-foundation]
 reason: -
 ---
 
@@ -35,3 +35,4 @@ Policies `UpdateCheck` (off / notify only / user decides) and `UpdateInstall` (d
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)

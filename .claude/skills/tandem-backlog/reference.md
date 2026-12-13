@@ -365,6 +365,7 @@ Agent mode fixes only findings on items it created in this session.
 | Finding (`rule`) or refusal | Meaning | Fix |
 |---|---|---|
 | `derived` | a derived cell or a row number differs from the items | `BL sync` |
+| `navigation` | the `Go to:` line above the first section (feature 470) is missing, duplicated, misplaced or its counts are stale | `BL sync` (never edit the line by hand) |
 | `overview` "row without an item link" | a hand-written note row in a table (kept by the tool; `sync` refuses while it exists) | maintainer mode: turn the note into an item (SKILL.md §2.1), then delete the note row by hand and `BL sync`; agent mode: report it |
 | `overview` (other) | a section heading, table, row or the legend is malformed | restore the structure from `contracts/overview-format.md` (`git diff backlog/BACKLOG.md` shows what changed), then `BL sync` |
 | `orphan` | an item has no row | `BL move <slug> --section <the section its status implies, §5>` adds the row: a `new` item → `--section inbox`; `parked` / `rejected` → add `--reason '<the reason from its header>'`; `in-progress` → see the next row. If a hand edit lost several rows, `git diff backlog/BACKLOG.md` first and restore the file |
@@ -386,3 +387,106 @@ Agent mode fixes only findings on items it created in this session.
 | `refused: '<slug>' … belongs in '<S>', not '<T>'` | `move` to a section that does not fit | change type / who with `BL set` (maintainer's decision) or choose `<S>` |
 | `refused: moving to 'Parked' needs --reason` / `reopening … needs --reason` | | give the reason |
 | `refused: only 'start' moves an item to 'In progress'` | | not this skill's job |
+
+---
+
+## §7 Plain-language overview (`overview`, SKILL.md §2.17, feature 470)
+
+The overview explains an item to a reader who knows the program as a user,
+not its code. It is an answer, never stored in `backlog/` (the item stays the
+English work order it is).
+
+**Language.** Czech with correct diacritics by default, also for a bare
+command. Another language only when the request asks for it explicitly
+("in English", "anglicky"). Titles are translated into the answer's
+language (the slug stays in backticks next to them). Product and plug-in
+names stay as users know them (Git Client, FTP, ZIP, PictView, Registry
+Editor, Disk Map); texts and names the program shows on screen (a menu
+command, a dialog text, a registry key shown in Registry Editor) may be
+quoted as they appear.
+
+**Content rules**
+
+- Say only what the item states (header and body). No new facts, guesses,
+  estimates, opinions or decisions; when the item does not say something,
+  write that it does not say it ("položka to neuvádí").
+- Never: file paths, `file:line`, function / class / variable names, names
+  that exist only in the code, commit hashes, slugs in the prose, feature
+  numbers without saying what that feature did, unexplained abbreviations
+  (explain once: "MSI - instalační balíček pro hromadnou instalaci ve
+  firmách"). The same holds for the titles of related items and for a
+  recorded `reason`: say them in plain words, dropping code names.
+- Cover, in 2-6 sentences: what is wrong or missing (or the goal), whom it
+  affects and when, why it matters (the consequence), what changes when it is
+  done.
+  - `decision`: what has to be decided, what waits for the answer, the
+    recommendation if the item gives one ("doporučení položky: …"); the
+    options follow the sentences as a short list, one plain line each
+    (`- A: …`), so many options never squeeze the summary.
+  - `person-step`: what a person has to check or do, and why a machine
+    cannot - only if the item says why (else "položka neuvádí, proč to
+    nezvládne stroj"); never invent the reason.
+- The maintainer's `## Decisions` bind every run: say that the maintainer has
+  decided how it is to be done; give the gist only when it can be said
+  without changing its meaning; never restate it as a new rule.
+- A body still holding `(to be written)`: say the item is not fully
+  described yet and summarise what is known.
+- Related, depended-on and depending items: by their titles in plain words,
+  never by slug alone.
+
+**Values** - the JSON gives `null` (`show`, `board`) or `"-"` (`list`) for
+an empty value: say "neuvedeno" / "not given". `severity` may be a number or
+a string.
+
+| Value | Czech | English |
+|---|---|---|
+| severity of a `bug` 9-10 | kritické - ztráta dat nebo pád v běžné situaci | critical - data loss or a crash in a common situation |
+| severity of a `bug` 7-8 | vážné - ztráta dat v úzké situaci nebo pád v neobvyklé | serious - data loss in a narrow case or a crash in an unusual one |
+| severity of a `bug` 4-6 | střední - funkce nefunguje, ale dá se obejít | medium - a function does not work; a workaround exists |
+| severity of a `bug` 1-3 | drobné - vzhled nebo text | minor - appearance or wording |
+| severity of a `bug` 0 | zanedbatelné | trivial |
+| severity of any other type | "důležitost N z 10" without band words (the bands describe defects only) | "importance N of 10" |
+| effort S / M / L / ? / empty | hodiny / zhruba den / několik dní nebo série prací / neznámá / neuvedena | hours / about a day / several days or a series / unknown / not given |
+| who agent / person / both | zvládne agent sám / potřebuje člověka / agent udělá většinu, člověk dokončí nebo ověří | an agent alone / needs a person / an agent does most, a person finishes or checks |
+| status new / open / blocked / in-progress / parked / rejected | čeká na roztřídění / čeká na práci / zablokováno / právě se dělá / odloženo / zamítnuto | waiting for triage / waiting for work / blocked / being worked on / postponed / rejected |
+| section Next / Decisions for the maintainer / Person steps / Inbox / Parked / Rejected / In progress | fronta práce / rozhodnutí správce / kroky pro člověka / nové, neroztříděné / odložené / zamítnuté / rozpracované | work queue / the maintainer's decisions / steps for a person / new, untriaged / postponed / rejected / in progress |
+| type bug / feature / improvement / tech-debt / decision / person-step | chyba / nová funkce / vylepšení / vnitřní údržba / rozhodnutí / krok pro člověka | defect / new capability / improvement / internal upkeep / decision / step for a person |
+
+**Position** is given only in the ordered sections (*In progress*, *Next*,
+*Decisions for the maintainer*, *Person steps*); elsewhere "bez pořadí" /
+"unordered" (in a table `-`).
+
+**Counts** in Czech: 1 položka, 2-4 položky, 0 or 5+ položek (English:
+1 item, n items).
+
+**One item** (Czech labels; English: *Severity* / *Importance*, *Effort*,
+*Where*, *Who*, *Waits for*, *Waited for by*, *Related*)
+
+```text
+**<title in the answer's language>** (`<slug>`)
+
+<2-6 sentences>
+[decision: - A: <one plain line per option>]
+
+- Závažnost: <n> z 10 - <words>          (any type but bug: Důležitost: <n> z 10)
+- Náročnost: <words>
+- Kde je: <section in words>, pozice <p> | bez pořadí; stav <words>[; důvod: <reason in plain words>]
+- Kdo: <words>
+- Čeká na: <titles> | nic
+- Čekají na ni: <titles> | nic
+- Souvisí s: <titles> | nic
+```
+
+**Several items**: a table in backlog order, then the count.
+
+```text
+| # | Sekce | Typ | Záv./Důl. | Položka | Laicky |
+|---|---|---|---|---|---|
+| <position or -> | <section in words> | <type in words> | <n> | <title> (`<slug>`) | <1-2 sentences> |
+
+<n> položek
+```
+
+(English: `| # | Section | Type | Sev./Imp. | Item | In plain words |`,
+`<n> items`. The number is the severity of a bug, the importance of
+anything else.)

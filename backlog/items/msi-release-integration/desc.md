@@ -11,8 +11,8 @@ updated: 2026-12-13
 verified: -
 effort: S
 feature: -
-related: [msi-installer-build]
-depends-on: []
+related: []
+depends-on: [msi-installer-build]
 reason: -
 ---
 
@@ -35,3 +35,4 @@ Analysis of 2026-12-13 at f182e26b, by reading (not measured unless stated): `ar
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)

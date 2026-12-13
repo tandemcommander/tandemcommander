@@ -25,7 +25,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Area | Features |
 |------|----------|
 | Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456 |
-| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439 |
+| Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439, 470 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
@@ -8421,3 +8421,29 @@ a few early ones are out of sequence).
   - **Evidence:** probe `find469_probe.ps1` before 5 PASS / 9 FAIL -> after 23 / 0; 468 `ft468_probe` 47 / 0;
   saltests 657874 checks, 0 failed; three refute-first reviews (MUST in 1, SHOULD in 2 fixed; round 3 only
   severity 1 -> Inbox), negative controls in reviews 1 and 3 failed exactly the guarded rows.
+- 470-backlog-czech-overview: **the backlog's items were readable only as technical work orders** (`file:line`
+  evidence, function names, probe rows) - the maintainer had no quick plain-language picture of an item, and
+  `BACKLOG.md` had no way to jump to a section. Now `/tandem-backlog overview <item | items | section | filter>`
+  (SKILL.md §2.17, rules and value words in reference.md §7) explains items in plain words, **Czech by default**
+  (another language only when asked), one item as 2-6 sentences plus facts (severity, effort, place, who, what it
+  waits for / what waits for it), several as a table in backlog order, optionally into one Markdown file outside
+  `backlog/`; read-only, allowed in agent mode and during a run; nothing is stored, so items, their format, the app
+  and runs are unchanged. The backlog tool writes a derived `Go to:` line before the first section (links with item
+  counts, GitHub heading ids) on every write of `BACKLOG.md`; check rule `navigation` reports it missing /
+  duplicated / misplaced / stale and `sync` repairs it (it is not an `Overview.errors` entry, which would make
+  `sync` refuse its own repair); it never gates a run (`NON_BLOCKING_RULES`: the loop's tree gate and the
+  implement skill's start check ignore it - `start` rewrites the line).
+  - **Traps:** the request went through three forms (translate the whole backlog -> a stored Czech `## Overview`
+  section in every active item -> an on-demand operation); the stored forms were dropped because the project's
+  English vocabulary serves runs and greps, and a stored summary goes stale. The loop refuses a run while `check`
+  has findings, so the real `BACKLOG.md` got the line in the same change. A `BACKLOG.md` conflict in a run's merge
+  now also happens when only counts differ; the step-9 backlog recipe rewrites the line - but two branches that
+  changed the same count by the same amount merge *cleanly* with a stale count (review 1), hence the non-blocking
+  rule. Only the line's full form (`Go to: [In progress](#in-progress)`) is the tool's; other "Go to:" text stays.
+  Found on the way: 17 of the
+  44 enterprise items of 2026-12-13 had `depends-on` stored as `related` (a TSV read with `IFS=$'\t'` collapses an
+  empty column) - corrected with `BL set`.
+  - **Evidence:** `test_backlog.py` 193 -> 200 tests and `test_loop.py` +1 (stale line does not stop the loop;
+  negative control fails), tool + loop + traces 339 OK; backlog app vitest 692 passed / 2 skipped on the shared
+  fixture; quickstart B1-B8 pass and a 20-item faithfulness review clean (independent agent; its 14 instruction gaps
+  fixed); refute-first review 1: severity 3, 2, 2, 1, 1 - all fixed, no further round (only severity <= 3).

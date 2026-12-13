@@ -67,7 +67,7 @@ folder instead of the git common dir), environment `TANDEM_BACKLOG_NOW=YYYY-MM-D
 | `start <slug> --feature NNN` | Eligible item (as `next`) only: `open` → `in-progress`, `feature = NNN`, row to the end of *In progress*, log "run started, feature NNN". |
 | `remove <slug> --feature NNN [--force]` | Feature NNN closed the item: requires status `in-progress` with that feature (`--force`: any status). Deletes the folder first (read-only files included), then the row, then removes the slug from every other item's `related` / `depends-on`, logging "dependency <slug> done in feature NNN" there. |
 | `remove <slug> --reason TEXT` | Close without a feature (maintainer: the item turned out already fixed, or not reproduced and accepted as such). Refused for `in-progress`. Same deletion; dependents log "dependency <slug> closed: TEXT". |
-| `sync` | Rewrites derived cells and numbering of every table from the items. Refuses (exit 1) while rows and items do not correspond one-to-one, or while `BACKLOG.md` has structural or row findings (`overview`), listing them. |
+| `sync` | Rewrites derived cells and numbering of every table, and the navigation line (470), from the items. Refuses (exit 1) while rows and items do not correspond one-to-one, or while `BACKLOG.md` has structural or row findings (`overview`), listing them. |
 | `run-log --outcome O [--slug S] [--feature NNN] [--branch B] [--inbox N] [--person TEXT] [--note TEXT]` | Appends one row to `RUNS.md` with the current local time; line breaks in texts become spaces. |
 | `lock acquire [--slug S] [--branch B]` | Creates the lock exclusively; exit 1 with the holder's fields if it exists. |
 | `lock update --slug S --branch B` | Records the branch in the lock this run holds (slug must match). |
@@ -93,5 +93,6 @@ folder instead of the git common dir), environment `TANDEM_BACKLOG_NOW=YYYY-MM-D
 | `duplicate` | item listed more than once |
 | `section` | item in a section that does not admit its type/status/who |
 | `derived` | a derived cell, the row order of an unordered section or a row number differs from what `sync` would write |
+| `navigation` | the `Go to:` line above the first section is missing, duplicated, not the last line before it, or differs from what `sync` would write (feature 470) |
 | `overview` | not valid UTF-8, a section heading missing / out of order, a section without exactly one table, a row without an item link or with a wrong cell count, the *Last triaged* line, a legend table missing |
 | `runs` | `RUNS.md` table malformed or an outcome outside the list |

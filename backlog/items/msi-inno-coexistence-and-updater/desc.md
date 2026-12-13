@@ -11,8 +11,8 @@ updated: 2026-12-13
 verified: -
 effort: M
 feature: -
-related: [msi-installer-build]
-depends-on: []
+related: []
+depends-on: [msi-installer-build]
 reason: -
 ---
 
@@ -39,3 +39,4 @@ The person's part: elevated installs and SYSTEM context (Intune/SCCM) in the cho
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)

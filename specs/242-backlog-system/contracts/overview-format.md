@@ -23,6 +23,8 @@ reorders; agents add to Inbox only; derived columns are written by
 
 Last triaged: 2026-10-17
 
+Go to: [In progress](#in-progress) (1) · [Next](#next) (0) · … · [Legend](#legend)
+
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
@@ -90,6 +92,11 @@ Rules:
   kept sorted by the tool (*Inbox*: `created`, slug; *Parked*, *Rejected*:
   area, slug).
 - Every cell except the row's position and section is derived by `sync`.
+- **Navigation line** (feature 470, `specs/470-backlog-czech-overview/contracts/navigation-line.md`):
+  `Go to: ` + for each section `[<name>](#<GitHub heading id>) (<item rows>)`, then
+  `[Legend](#legend)`, joined by ` · `; the last non-blank line before `## In progress`.
+  Derived and written by every write of `BACKLOG.md`; never edited by hand; check rule
+  `navigation`, repaired by `sync`.
 - Section admission (precedence top-down: a `decision` item belongs to
   *Decisions* even with `who: person`):
 

@@ -11,8 +11,8 @@ updated: 2026-12-13
 verified: -
 effort: M
 feature: -
-related: [enterprise-decide-admin-guide-home]
-depends-on: []
+related: []
+depends-on: [enterprise-decide-admin-guide-home]
 reason: -
 ---
 
@@ -35,3 +35,4 @@ The guide exists where decided, starts with today's Inno deployment (usable befo
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)

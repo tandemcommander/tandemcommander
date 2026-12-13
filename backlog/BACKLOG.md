@@ -13,6 +13,8 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-12
 
+Go to: [In progress](#in-progress) (0) · [Next](#next) (129) · [Decisions for the maintainer](#decisions-for-the-maintainer) (22) · [Person steps](#person-steps) (101) · [Inbox](#inbox) (70) · [Parked](#parked) (51) · [Rejected](#rejected) (16) · [Legend](#legend)
+
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |

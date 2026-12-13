@@ -11,8 +11,8 @@ updated: 2026-12-13
 verified: -
 effort: S
 feature: -
-related: [policy-admx-adml-templates]
-depends-on: []
+related: []
+depends-on: [policy-admx-adml-templates]
 reason: -
 ---
 
@@ -35,3 +35,4 @@ ADMLs for every enabled language generated complete in one run with English fall
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)

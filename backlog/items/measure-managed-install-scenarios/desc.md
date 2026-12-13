@@ -11,8 +11,8 @@ updated: 2026-12-13
 verified: -
 effort: M
 feature: -
-related: [enterprise-decide-test-infrastructure]
-depends-on: []
+related: []
+depends-on: [enterprise-decide-test-infrastructure]
 reason: -
 ---
 
@@ -43,3 +43,4 @@ Each row below has a recorded result (exit code, whether the program closed and 
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
