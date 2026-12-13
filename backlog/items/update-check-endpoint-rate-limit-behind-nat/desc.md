@@ -1,7 +1,7 @@
 ---
 title: Update check fails behind a shared NAT: GitHub API limits 60 requests per hour
 type: improvement
-status: new
+status: open
 severity: 4
 area: enterprise
 source: manual
@@ -35,3 +35,4 @@ The check reads a static manifest (for example `releases/latest/download/<file>`
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Next

@@ -1,7 +1,7 @@
 ---
 title: MSI installer: per-machine WiX package built by build.cmd
 type: feature
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -36,3 +36,4 @@ Payload `setup/tandemcommander.iss:74-89`; release asset names `tools/release/re
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — moved to Next

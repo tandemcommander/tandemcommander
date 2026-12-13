@@ -1,7 +1,7 @@
 ---
 title: Saved-password code frees plain and scrambled secrets without wiping them
 type: tech-debt
-status: new
+status: open
 severity: 3
 area: privacy-security
 source: analysis:2026_12_13
@@ -57,3 +57,4 @@ done in the same change as the related DPAPI item.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

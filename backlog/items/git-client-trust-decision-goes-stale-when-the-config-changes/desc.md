@@ -1,7 +1,7 @@
 ---
 title: Git Client trust decision goes stale when the config changes in an open tab
 type: bug
-status: new
+status: open
 severity: 5
 area: git-client
 source: analysis:2026_12_13
@@ -56,3 +56,4 @@ includes); measure a change detector on a large repository with submodules.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

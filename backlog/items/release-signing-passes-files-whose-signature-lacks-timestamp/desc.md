@@ -1,7 +1,7 @@
 ---
 title: Release signing passes files whose signature has no timestamp
 type: bug
-status: new
+status: open
 severity: 4
 area: build-release
 source: analysis:2026_12_13
@@ -51,3 +51,4 @@ Measuring signtool's exit and the file state with an unreachable timestamp serve
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

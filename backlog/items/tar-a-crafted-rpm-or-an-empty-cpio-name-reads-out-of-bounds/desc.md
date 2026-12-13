@@ -1,7 +1,7 @@
 ---
 title: TAR: a crafted .rpm (F3) or an empty cpio name reads out of bounds
 type: bug
-status: new
+status: open
 severity: 7
 area: archives
 source: analysis:2026_12_13
@@ -55,3 +55,4 @@ Severity 7: an out-of-bounds read or crash from an untrusted file in a default p
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

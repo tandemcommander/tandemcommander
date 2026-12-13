@@ -1,7 +1,7 @@
 ---
 title: Enterprise: support Windows Server and Windows 10 LTSC for RDS/VDI hosts?
 type: decision
-status: new
+status: open
 severity: 5
 area: enterprise
 source: manual
@@ -49,3 +49,4 @@ A now with B evaluated after the policy foundation ships; decide together with `
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Decisions for the maintainer

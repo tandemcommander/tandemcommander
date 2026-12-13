@@ -1,13 +1,13 @@
 ---
 title: Git Client review round 4 leftovers: cut output, temp copies, locks, tooltips
 type: bug
-status: new
+status: open
 severity: 3
 area: git-client
 source: review:455
 who: agent
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-13
 verified: -
 effort: M
 feature: -
@@ -102,3 +102,4 @@ they can be fixed one by one. The round 4 fixes themselves are in
 
 - 2026-12-07 — created (source review:455)
 - 2026-12-07 — extended: part 7, History selection with the worktree row after a reload (final verification of round 4)
+- 2026-12-13 — moved to Next

@@ -1,7 +1,7 @@
 ---
 title: Add CET shadow-stack and Spectre mitigations; give fcremote GS and CFG
 type: tech-debt
-status: new
+status: open
 severity: 4
 area: enterprise
 source: manual
@@ -52,3 +52,4 @@ Release builds link with `/CETCOMPAT` and compile with `/Qspectre`; `fcremote.ex
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-20, TC-SEC-022, TC-SEC-044)
+- 2026-12-13 — moved to Next

@@ -1,7 +1,7 @@
 ---
 title: Off archive plug-ins (unchm, unrar, unmime, unole) skip the 087 name rule
 type: tech-debt
-status: new
+status: parked
 severity: 1
 area: other-plugins
 source: analysis:2026_12_13
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: [unchm-plug-in-a-member-path-over-259-bytes-overflows-a-stack, unrar-plug-in-a-member-name-over-259-bytes-overflows-a-stack, unmime-wtf8-name-read-in-code-page]
 depends-on: []
-reason: -
+reason: plug-ins unrar, unchm, unmime, unole not built or shipped (plugins.cfg off); fix before enabling them; maintainer 2026-12-13
 ---
 
 # Off archive plug-ins (unchm, unrar, unmime, unole) skip the 087 name rule
@@ -44,3 +44,4 @@ Severity 1: the code is not built or shipped; this is a gate for enabling them.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Parked: plug-ins unrar, unchm, unmime, unole not built or shipped (plugins.cfg off); fix before enabling them; maintainer 2026-12-13

@@ -1,13 +1,13 @@
 ---
 title: Tree view: leftovers of the empty-folder look after review round 48
 type: improvement
-status: new
+status: open
 severity: 2
 area: panels-ui
 source: review:454
 who: agent
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -55,3 +55,4 @@ Each with a saltests check of the rule or a probe row.
 ## Log
 
 - 2026-12-06 — created (source review:454)
+- 2026-12-13 — moved to Next

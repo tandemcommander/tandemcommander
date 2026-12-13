@@ -1,13 +1,13 @@
 ---
 title: Git Client hides the stash-kept line after a cut long filter error
 type: bug
-status: new
+status: open
 severity: 3
 area: git-client
 source: review:458
 who: agent
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -45,3 +45,4 @@ The plug-in own lines appended to Git text stay readable; the redaction is appli
 
 - 2026-12-08 — created (source review:458)
 - 2026-12-08 — related item git-client-sign-in-security-audit done in feature 458
+- 2026-12-13 — moved to Next

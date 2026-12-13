@@ -1,7 +1,7 @@
 ---
 title: Remove the program's runtime self-registration of the Explorer shell extension
 type: tech-debt
-status: new
+status: open
 severity: 3
 area: enterprise
 source: manual
@@ -46,3 +46,4 @@ The runtime registration is compiled out of normal builds (or removed); if the e
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-012, TC-SEC-022, TC-SEC-037)
 - 2026-12-13 — relations from analysis:2026_12_13
+- 2026-12-13 — moved to Next

@@ -1,7 +1,7 @@
 ---
 title: Shared hosts: priority boost on RDS and one error box per failed settings save
 type: improvement
-status: new
+status: open
 severity: 2
 area: enterprise
 source: manual
@@ -35,3 +35,4 @@ No priority boost when `SM_REMOTESESSION` is set or the OS is multi-session; one
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Next

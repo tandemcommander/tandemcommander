@@ -1,7 +1,7 @@
 ---
 title: Update vendored zlib, SQLite and libssh2 to current releases
 type: tech-debt
-status: new
+status: open
 severity: 5
 area: enterprise
 source: manual
@@ -59,3 +59,4 @@ zlib 1.3.1 (or current), a current SQLite and a tagged libssh2 release are vendo
 - 2026-12-13 — related item vendored-bzip2-heap-overflow-cve-2019-12900 done in feature 471
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-18, TC-SEC-021)
 - 2026-12-13 — relations from analysis:2026_12_13
+- 2026-12-13 — moved to Next

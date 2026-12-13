@@ -1,7 +1,7 @@
 ---
 title: FTP: decide whether to remove the dormant OpenSSL 1.0 FTPS code or rebuild FTPS
 type: decision
-status: new
+status: open
 severity: 2
 area: ftp
 source: analysis:2026_12_13
@@ -58,3 +58,4 @@ A, unless FTPS is wanted soon (then B). Severity 2: the code is not shipped in a
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Decisions for the maintainer

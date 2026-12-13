@@ -1,7 +1,7 @@
 ---
 title: Enterprise: choose the MSI toolchain and how it is vendored
 type: decision
-status: new
+status: open
 severity: 5
 area: enterprise
 source: manual
@@ -50,3 +50,4 @@ A or B (B is the simplest offline build), with a constitution I amendment saying
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Decisions for the maintainer

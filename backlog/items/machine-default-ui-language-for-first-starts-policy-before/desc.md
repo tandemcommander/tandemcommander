@@ -1,7 +1,7 @@
 ---
 title: Machine default UI language for first starts (policy) before the Windows language
 type: improvement
-status: new
+status: open
 severity: 4
 area: enterprise
 source: leftover:472
@@ -40,3 +40,4 @@ A machine default language from the policy layer (a recommended `Language` polic
 ## Log
 
 - 2026-12-13 — created (source leftover:472)
+- 2026-12-13 — moved to Next

@@ -1,13 +1,13 @@
 ---
 title: Git Client probes: a failed registry restore goes unnoticed and leaks options into the real key
 type: tech-debt
-status: new
+status: open
 severity: 4
 area: tooling
 source: review:466
 who: agent
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 verified: -
 effort: M
 feature: -
@@ -66,3 +66,4 @@ in the 449 probes and in 466's diagnostic scripts: a failed restore is easy to m
 ## Log
 
 - 2026-12-12 — created (source review:466)
+- 2026-12-13 — moved to Next

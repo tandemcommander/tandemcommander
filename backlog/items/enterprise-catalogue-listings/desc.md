@@ -1,7 +1,7 @@
 ---
 title: Request listings in the Intune Enterprise App Catalog, Patch My PC and Scoop
 type: person-step
-status: new
+status: open
 severity: 3
 area: enterprise
 source: manual
@@ -43,3 +43,4 @@ Requests filed and their state recorded in the log.
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — moved to Person steps

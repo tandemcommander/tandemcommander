@@ -1,13 +1,13 @@
 ---
 title: Git Client log keeps a command line that looks like a Git line before an echo
 type: bug
-status: new
+status: open
 severity: 2
 area: git-client
 source: review:458
 who: agent
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -46,3 +46,4 @@ In a scan region only the leading run of Git-own lines stays; the status line ta
 
 - 2026-12-08 — created (source review:458)
 - 2026-12-08 — related item git-client-sign-in-security-audit done in feature 458
+- 2026-12-13 — moved to Next

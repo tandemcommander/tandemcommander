@@ -1,13 +1,13 @@
 ---
 title: Tree view: refresh only the expanded folder that changed
 type: improvement
-status: new
+status: open
 severity: 6
 area: panels-ui
 source: review:454
 who: agent
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-13
 verified: -
 effort: L
 feature: -
@@ -33,3 +33,4 @@ A change below the root re-reads only what it touches: the watch reports the cha
 ## Log
 
 - 2026-12-05 — created (source review:454)
+- 2026-12-13 — moved to Next

@@ -1,7 +1,7 @@
 ---
 title: ADML policy texts in the other enabled languages
 type: improvement
-status: new
+status: open
 severity: 2
 area: enterprise
 source: manual
@@ -36,3 +36,4 @@ ADMLs for every enabled language generated complete in one run with English fall
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — moved to Next

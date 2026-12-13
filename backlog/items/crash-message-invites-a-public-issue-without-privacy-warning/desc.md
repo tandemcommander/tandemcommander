@@ -1,7 +1,7 @@
 ---
 title: The crash message invites a public issue without saying the report holds paths
 type: improvement
-status: new
+status: open
 severity: 2
 area: privacy-security
 source: analysis:2026_12_13
@@ -49,3 +49,4 @@ this is only a wording gap. A string change needs the `.slt` refresh (stop-rules
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

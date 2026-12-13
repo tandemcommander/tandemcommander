@@ -1,7 +1,7 @@
 ---
 title: Markdown Viewer remote images have no time limit and can stall the viewer
 type: bug
-status: new
+status: open
 severity: 3
 area: other-plugins
 source: analysis:2026_12_13
@@ -47,3 +47,4 @@ Severity 3: needs the user's per-window consent.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

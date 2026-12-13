@@ -1,13 +1,13 @@
 ---
 title: Git Client log ends a quoted command early at a quote or end text inside it
 type: bug
-status: new
+status: open
 severity: 3
 area: git-client
 source: review:458
 who: agent
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-13
 verified: -
 effort: M
 feature: -
@@ -47,3 +47,4 @@ The phrase ends only where Git ends it; the lines of the command after a false e
 
 - 2026-12-08 — created (source review:458)
 - 2026-12-08 — related item git-client-sign-in-security-audit done in feature 458
+- 2026-12-13 — moved to Next

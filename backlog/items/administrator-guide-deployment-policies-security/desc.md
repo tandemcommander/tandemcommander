@@ -1,7 +1,7 @@
 ---
 title: Administrator guide: deployment, policies and security review answers
 type: improvement
-status: new
+status: open
 severity: 5
 area: enterprise
 source: manual
@@ -36,3 +36,4 @@ The guide exists where decided, starts with today's Inno deployment (usable befo
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — moved to Next

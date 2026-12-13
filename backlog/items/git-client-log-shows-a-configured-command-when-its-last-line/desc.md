@@ -1,13 +1,13 @@
 ---
 title: Git Client log shows a configured command when its last line starts with remote:
 type: bug
-status: new
+status: open
 severity: 3
 area: git-client
 source: review:458
 who: agent
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -47,3 +47,4 @@ A remote: line that carries an echo marker hides the earlier lines of the stream
 
 - 2026-12-08 — created (source review:458)
 - 2026-12-08 — related item git-client-sign-in-security-audit done in feature 458
+- 2026-12-13 — moved to Next

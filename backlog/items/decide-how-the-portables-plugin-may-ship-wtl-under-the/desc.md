@@ -1,13 +1,13 @@
 ---
 title: Decide how the Portables plugin may ship WTL under the Microsoft Public License
 type: decision
-status: new
+status: open
 severity: 5
 area: build-release
 source: measure:456
 who: person
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-13
 verified: -
 effort: ?
 feature: -
@@ -72,3 +72,4 @@ the code has shipped this way for years and the notice now meets MS-PL's own ter
 
 - 2026-12-07 — created (source measure:456)
 - 2026-12-07 — related item the-third-party-notice-points-at-licence-texts-that-neither done in feature 456
+- 2026-12-13 — moved to Decisions for the maintainer

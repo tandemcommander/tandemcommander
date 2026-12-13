@@ -1,7 +1,7 @@
 ---
 title: Enterprise: MSI scope and how it coexists with an Inno installation
 type: decision
-status: new
+status: open
 severity: 5
 area: enterprise
 source: manual
@@ -49,3 +49,4 @@ A first (no custom action, simplest to test); B later if administrators ask for 
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Decisions for the maintainer

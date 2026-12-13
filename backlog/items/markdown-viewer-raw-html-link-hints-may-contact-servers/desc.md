@@ -1,7 +1,7 @@
 ---
 title: Markdown Viewer raw HTML link hints may contact servers without consent
 type: bug
-status: new
+status: open
 severity: 4
 area: privacy-security
 source: analysis:2026_12_13
@@ -56,3 +56,4 @@ then read `Get-DnsClientCache` or a `pktmon` trace. Raise the severity to 5 if a
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

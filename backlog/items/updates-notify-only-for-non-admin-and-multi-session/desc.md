@@ -1,7 +1,7 @@
 ---
 title: Updates: notify only for standard users of machine installs and on RDS hosts
 type: improvement
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -36,3 +36,4 @@ Without any policy: a per-machine install used by a non-administrator, or any in
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — moved to Next

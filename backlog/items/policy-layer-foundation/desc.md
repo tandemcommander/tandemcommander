@@ -1,7 +1,7 @@
 ---
 title: Group Policy foundation: policy reader, settings overlay and a probe seam
 type: feature
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -40,3 +40,4 @@ Phases A, B, C and H(v1) of §5.3. Mind the traps: handle-to-path tracking for `
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — moved to Next

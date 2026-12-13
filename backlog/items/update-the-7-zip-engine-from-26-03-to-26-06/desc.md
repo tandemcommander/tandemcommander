@@ -1,7 +1,7 @@
 ---
 title: Update the 7-Zip engine from 26.03 to 26.06 (three releases fix vulnerabilities)
 type: tech-debt
-status: new
+status: open
 severity: 6
 area: archives
 source: analysis:2026_12_13
@@ -50,3 +50,4 @@ a decoder fix appears there.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

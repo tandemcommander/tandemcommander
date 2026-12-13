@@ -1,13 +1,13 @@
 ---
 title: Git Client: Undo of a discard or a reset during a conflict restores only part
 type: bug
-status: new
+status: open
 severity: 2
 area: git-client
 source: review:455
 who: agent
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-13
 verified: -
 effort: M
 feature: -
@@ -61,3 +61,4 @@ entries).
 
 - 2026-12-07 — created (source review:455)
 - 2026-12-07 — related item git-client-audit-stabilization done in feature 455
+- 2026-12-13 — moved to Next

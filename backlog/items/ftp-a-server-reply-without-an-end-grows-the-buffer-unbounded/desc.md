@@ -1,7 +1,7 @@
 ---
 title: FTP: a server reply without an end grows the receive buffer without a limit
 type: bug
-status: new
+status: open
 severity: 3
 area: ftp
 source: analysis:2026_12_13
@@ -45,3 +45,4 @@ Denial of service only. Whether the reply timeout restarts on each received chun
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

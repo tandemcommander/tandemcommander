@@ -1,7 +1,7 @@
 ---
 title: Release notes: a For administrators section checked by release.py
 type: tech-debt
-status: new
+status: open
 severity: 3
 area: enterprise
 source: manual
@@ -35,3 +35,4 @@ The release-notes template has the section; `release.py check` refuses notes wit
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Next

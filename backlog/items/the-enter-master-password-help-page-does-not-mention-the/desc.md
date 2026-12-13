@@ -1,13 +1,13 @@
 ---
 title: The Enter Master Password help page does not mention the weak-password warning
 type: improvement
-status: new
+status: open
 severity: 2
 area: help-docs
 source: review:467
 who: agent
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -53,3 +53,4 @@ Other notes of the same review, accepted in feature 467 and recorded here so the
 ## Log
 
 - 2026-12-12 — created (source review:467)
+- 2026-12-13 — moved to Next

@@ -1,7 +1,7 @@
 ---
 title: Group Policy: credentials, configuration export/import and command execution
 type: feature
-status: new
+status: open
 severity: 5
 area: enterprise
 source: manual
@@ -43,3 +43,4 @@ The listed policies exist in the catalog and the ADMX and are enforced at each s
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-11)
+- 2026-12-13 — moved to Next

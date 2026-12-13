@@ -1,7 +1,7 @@
 ---
 title: Markdown Viewer freezes on a large code block (quadratic highlighting)
 type: bug
-status: new
+status: open
 severity: 4
 area: other-plugins
 source: analysis:2026_12_13
@@ -47,3 +47,4 @@ Severity 4: denial of service from an untrusted file, limited to one viewer wind
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

@@ -1,13 +1,13 @@
 ---
 title: Git Client progress window cut-line check misjudges 64 KiB lines
 type: bug
-status: new
+status: open
 severity: 1
 area: git-client
 source: review:458
 who: agent
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -42,3 +42,4 @@ The reader passes an exact cut flag; a cut line with :// is hidden as in the tex
 
 - 2026-12-08 — created (source review:458)
 - 2026-12-08 — related item git-client-sign-in-security-audit done in feature 458
+- 2026-12-13 — moved to Next

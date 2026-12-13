@@ -1,13 +1,13 @@
 ---
 title: A menu popup (main menu, context menu, Change Drive menu) is sometimes painted only partly
 type: bug
-status: new
+status: open
 severity: 3
 area: panels-ui
 source: measure:464
 who: agent
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-13
 verified: -
 effort: -
 feature: -
@@ -57,3 +57,4 @@ real desktop (the line of 464 in the release checklist), then find the cause.
 
 - 2026-12-11 — created (source measure:464)
 - 2026-12-11 — related item polozky-v-kontextove-nabidce-jsou-orezane done in feature 464
+- 2026-12-13 — moved to Next

@@ -1,7 +1,7 @@
 ---
 title: UnCAB: a member named with .. is extracted outside the target folder
 type: bug
-status: new
+status: open
 severity: 8
 area: other-plugins
 source: analysis:2026_12_13
@@ -53,3 +53,4 @@ common than .zip, so 7 is arguable. The NextCAB part alone would be 2-3.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

@@ -1,7 +1,7 @@
 ---
 title: Plug-in governance: install-folder-only loading, allow and deny lists
 type: feature
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -47,3 +47,4 @@ In `InitDLL`, before any load: policies install-folder-only (final path resolved
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-012, SEC-19)
+- 2026-12-13 — moved to Next

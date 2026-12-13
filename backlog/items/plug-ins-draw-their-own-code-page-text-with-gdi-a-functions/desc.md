@@ -1,13 +1,13 @@
 ---
 title: Plug-ins draw their own code-page text with GDI A functions after the UTF-8 setting is switched
 type: bug
-status: new
+status: open
 severity: 2
 area: other-plugins
 source: measure:464
 who: agent
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-13
 verified: -
 effort: -
 feature: -
@@ -34,3 +34,4 @@ Plug-ins' own UI text is drawn with the wide GDI functions (decoded with CP_ACP,
 
 - 2026-12-11 — created (source measure:464)
 - 2026-12-11 — related item polozky-v-kontextove-nabidce-jsou-orezane done in feature 464
+- 2026-12-13 — moved to Next

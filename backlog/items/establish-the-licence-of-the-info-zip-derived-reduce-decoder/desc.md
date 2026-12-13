@@ -1,13 +1,13 @@
 ---
 title: Establish the licence of the Info-ZIP derived Reduce decoder and deflate code of the ZIP plugin
 type: decision
-status: new
+status: open
 severity: 6
 area: archives
 source: review:456
 who: person
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-13
 verified: -
 effort: ?
 feature: -
@@ -81,3 +81,4 @@ the Reduce decoder if its origin stays unclear, as almost no archive uses it.
 
 - 2026-12-07 — created (source review:456)
 - 2026-12-07 — related item the-third-party-notice-points-at-licence-texts-that-neither done in feature 456
+- 2026-12-13 — moved to Decisions for the maintainer

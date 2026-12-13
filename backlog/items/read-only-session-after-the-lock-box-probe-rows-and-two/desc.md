@@ -1,7 +1,7 @@
 ---
 title: Read-only session after the lock box: probe rows and two small polish steps
 type: improvement
-status: new
+status: open
 severity: 3
 area: enterprise
 source: review:473
@@ -60,3 +60,4 @@ the user's settings-backup folder that the probe must remove.
 ## Log
 
 - 2026-12-13 — created (source review:473)
+- 2026-12-13 — moved to Next

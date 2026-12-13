@@ -1,7 +1,7 @@
 ---
 title: Registry Editor overflows its top-index cache below a key deeper than 259 chars
 type: bug
-status: new
+status: open
 severity: 5
 area: other-plugins
 source: analysis:2026_12_13
@@ -59,3 +59,4 @@ the manual release checklist (443) should reach the deep key by a typed path, no
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

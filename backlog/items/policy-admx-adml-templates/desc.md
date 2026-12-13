@@ -1,7 +1,7 @@
 ---
 title: Group Policy: ADMX/ADML templates generated from one policy catalog
 type: feature
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -36,3 +36,4 @@ Intune import limits and the replace procedure: https://learn.microsoft.com/intu
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — moved to Next

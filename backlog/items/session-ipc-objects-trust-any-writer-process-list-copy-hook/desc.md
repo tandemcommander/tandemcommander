@@ -1,7 +1,7 @@
 ---
 title: Session IPC objects trust any writer: process list and copy-hook memory
 type: bug
-status: new
+status: open
 severity: 5
 area: privacy-security
 source: analysis:2026_12_13
@@ -69,3 +69,4 @@ it.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

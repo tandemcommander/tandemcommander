@@ -1,7 +1,7 @@
 ---
 title: Enterprise: test infrastructure for elevated, GPO, Intune and msiexec checks
 type: decision
-status: new
+status: open
 severity: 4
 area: enterprise
 source: manual
@@ -49,3 +49,4 @@ A for phase A/B, B before the first enterprise release, C when the ADMX import i
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Decisions for the maintainer

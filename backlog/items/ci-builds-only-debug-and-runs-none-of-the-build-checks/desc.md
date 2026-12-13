@@ -1,7 +1,7 @@
 ---
 title: CI builds only Debug and runs none of the build's checks
 type: improvement
-status: new
+status: open
 severity: 2
 area: build-release
 source: analysis:2026_12_13
@@ -40,3 +40,4 @@ No security defect; optional.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

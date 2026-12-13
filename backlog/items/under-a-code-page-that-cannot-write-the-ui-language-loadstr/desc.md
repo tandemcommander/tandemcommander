@@ -1,13 +1,13 @@
 ---
 title: Under a code page that cannot write the UI language, LoadStr texts lose their letters
 type: bug
-status: new
+status: open
 severity: 3
 area: encoding
 source: measure:464
 who: agent
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-13
 verified: -
 effort: -
 feature: -
@@ -34,3 +34,4 @@ A Czech (or any) language module shows its letters on a Windows whose ANSI code 
 
 - 2026-12-11 — created (source measure:464)
 - 2026-12-11 — related item polozky-v-kontextove-nabidce-jsou-orezane done in feature 464
+- 2026-12-13 — moved to Next

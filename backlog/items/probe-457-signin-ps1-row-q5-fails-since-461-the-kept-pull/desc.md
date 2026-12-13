@@ -1,13 +1,13 @@
 ---
 title: Probe 457 signin.ps1 row Q5 fails since 461: the kept pull result locks the repository
 type: tech-debt
-status: new
+status: open
 severity: 2
 area: tooling
 source: leftover:461
 who: agent
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -59,3 +59,4 @@ runs that do not close a kept result - check each pull sequence while at it.
 ## Log
 
 - 2026-12-12 — created (source leftover:461)
+- 2026-12-13 — moved to Next

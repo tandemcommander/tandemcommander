@@ -1,7 +1,7 @@
 ---
 title: Enterprise: plug-in governance defaults and the plug-in policy interface
 type: decision
-status: new
+status: open
 severity: 5
 area: enterprise
 source: manual
@@ -56,3 +56,4 @@ A first; B's `.slg`-as-data part after measuring `GetModuleFileName(hSLG)` users
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-012)
+- 2026-12-13 — moved to Decisions for the maintainer

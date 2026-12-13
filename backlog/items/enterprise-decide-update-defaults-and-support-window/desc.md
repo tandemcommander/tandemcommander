@@ -1,7 +1,7 @@
 ---
 title: Enterprise: self-update defaults for managed installs and the support window
 type: decision
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -49,3 +49,4 @@ A.
 ## Log
 
 - 2026-12-13 — created (source manual)
+- 2026-12-13 — moved to Decisions for the maintainer

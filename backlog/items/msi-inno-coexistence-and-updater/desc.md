@@ -1,7 +1,7 @@
 ---
 title: MSI and Inno side by side: guards both ways, updater and Restart Manager
 type: feature
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -40,3 +40,4 @@ The person's part: elevated installs and SYSTEM context (Intune/SCCM) in the cho
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
+- 2026-12-13 — moved to Next

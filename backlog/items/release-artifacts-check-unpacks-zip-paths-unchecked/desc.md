@@ -1,7 +1,7 @@
 ---
 title: Release artifacts check unpacks ZIP paths unchecked, accepts any signer
 type: tech-debt
-status: new
+status: open
 severity: 2
 area: build-release
 source: analysis:2026_12_13
@@ -43,3 +43,4 @@ Severity 2: the input is the maintainer's own build output.
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

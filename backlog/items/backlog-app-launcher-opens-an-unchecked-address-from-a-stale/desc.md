@@ -1,7 +1,7 @@
 ---
 title: Backlog app launcher opens an unchecked address from a stale instance's port
 type: bug
-status: new
+status: open
 severity: 3
 area: tooling
 source: analysis:2026_12_13
@@ -50,3 +50,4 @@ Severity 3: a developer tool, another user on a shared host plus a crash; threat
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next

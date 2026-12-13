@@ -1,7 +1,7 @@
 ---
 title: Explorer policies: HKLM, refresh, NoViewOnDrive and command parsing
 type: improvement
-status: new
+status: open
 severity: 6
 area: enterprise
 source: manual
@@ -41,3 +41,4 @@ Explorer policies are read from HKLM and HKCU and re-read on a `Policy` broadcas
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-040)
+- 2026-12-13 — moved to Next

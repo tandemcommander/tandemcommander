@@ -1,13 +1,13 @@
 ---
 title: FTP parsing rules: the error is selected at a byte position, shifted by non-ASCII letters
 type: bug
-status: new
+status: open
 severity: 2
 area: ftp
 source: review:465
 who: agent
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-13
 verified: -
 effort: S
 feature: -
@@ -37,3 +37,4 @@ The same class as the parked `mask-syntax-error-selects-the-wrong-characters-in-
 ## Log
 
 - 2026-12-12 — created (source review:465)
+- 2026-12-13 — moved to Next

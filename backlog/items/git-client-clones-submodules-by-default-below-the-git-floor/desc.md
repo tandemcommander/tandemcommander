@@ -1,7 +1,7 @@
 ---
 title: Git Client clones submodules by default even with a Git below the security floor
 type: improvement
-status: new
+status: open
 severity: 4
 area: git-client
 source: analysis:2026_12_13
@@ -48,3 +48,4 @@ later Git for Windows advisories affect clone on Windows (to settle the floor va
 ## Log
 
 - 2026-12-13 — created (source analysis:2026_12_13)
+- 2026-12-13 — moved to Next
