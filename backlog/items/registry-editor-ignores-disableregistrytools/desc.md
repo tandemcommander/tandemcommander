@@ -1,7 +1,7 @@
 ---
 title: Registry Editor ignores the DisableRegistryTools policy
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: enterprise
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-13
 updated: 2026-12-13
 verified: 2026-12-13 9d3629e9
 effort: S
-feature: -
+feature: 474
 related: []
 depends-on: []
 reason: -
@@ -37,3 +37,4 @@ With `DisableRegistryTools` = 1 the plug-in refuses to open the registry with a 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — moved to Next position 4
 - 2026-12-13 — verified at 9d3629e9: still present at 9d3629e9: no code under src reads DisableRegistryTools; regedt=on, REG: path, Find and Export open the registry unconditionally
+- 2026-12-13 — run started, feature 474
