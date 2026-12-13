@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.5.0 (x64)"
-VERSION,"0,5,0,198"
+TEXTVERSION,"0.6.0 (x64)"
+VERSION,"0,6,0,199"
 
 [TRANSLATION]
 LANGID,1036
@@ -3443,6 +3443,7 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"Impossible de copier le fichier à la destination indiquée : il est trop volumineux pour un système de fichiers FAT32.\n\nFile: %s"
+13761,1,"Un autre exemplaire de Tandem Commander de votre compte est en cours d’exécution depuis plus de %d secondes et n’a pas encore terminé la lecture ou l’enregistrement des paramètres. Il se peut qu’il ne réponde plus.\n\nRéessayer : attendez à nouveau.\nAnnuler : continuez sans attendre. Si les deux exemplaires enregistrent les paramètres en même temps, les modifications apportées dans l’un d’entre eux risquent d’être perdues."
 13765,1,"Chemin d'accès de destination incorrect : le chemin d'accès du panneau est en eeffet inaccessible. Corriger ce chemin d'accès dans la configuration de la page Lecteurs."
 13770,1,"Impossible de transférer un fichier dans le répertoire temporaire."
 13771,1,"Longueur excessive du nom de fichier obtenu."

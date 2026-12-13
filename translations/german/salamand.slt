@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.5.0 (x64)"
-VERSION,"0,5,0,198"
+TEXTVERSION,"0.6.0 (x64)"
+VERSION,"0,6,0,199"
 
 [TRANSLATION]
 LANGID,1031
@@ -3443,6 +3443,7 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"Diese Datei kann nicht in den angegebenen Zielpfad kopiert werden da sie für das FAT32 Dateisystem zu groß ist.\n\nDatei: %s"
+13761,1,"Ein weiterer laufender Tandem Commander Ihres Kontos liest oder speichert die Einstellungen bereits seit mehr als %d Sekunden und ist noch nicht fertig. Möglicherweise reagiert er nicht.\n\nErneut versuchen: Warten Sie erneut.\nAbbrechen: Fahren Sie fort, ohne zu warten. Wenn beide Programme die Einstellungen gleichzeitig speichern, gehen die in einem der Programme vorgenommenen Änderungen möglicherweise verloren."
 13765,1,"Der Pfad, zu dem gewechselt werden soll wenn kein Zugriff auf den aktuellen Pfad des Dateifensters besteht, ist ungültig. Bitte korrigieren Sie diesen Pfad unter 'Konfiguration/Laufwerke')."
 13770,1,"Datei kann nicht im temporären Verzeichnis abgestellt werden."
 13771,1,"Der resultierende Dateiname ist zu lang."

@@ -10,6 +10,7 @@
 #include "usermenu.h"
 #include "edtlbwnd.h"
 #include "cfgdlg.h"
+#include "salcfglock.h" // feature 473
 #include "dialogs.h"
 #include "plugins.h"
 #include "fileswnd.h"
@@ -194,69 +195,118 @@ void CLoadSaveToRegistryMutex::Init()
     // do not collide -- they work with their own Registry trees, no synchronization needed there.
     // We could add the Salamander version into the mutex name as well (every version has its own Registry tree).
     // But new versions can remove obsolete configurations, so we won't do it.
-    LPTSTR sid = NULL;
-    if (!GetStringSid(&sid))
-        sid = NULL;
-
-    char buff[1000];
-    if (sid == NULL)
-    {
-        // failed to obtain SID -- continue in fallback mode
-        _snprintf_s(buff, _TRUNCATE, "%s", LOADSAVE_REGISTRY_MUTEX_NAME);
-    }
+    //
+    // Feature 473: the Global\ name with an Everyone descriptor let any user of a shared host create
+    // it first and hold it - this start then waited for ever. The lock now lives in the user's
+    // private namespace (only this user's processes can create it, all sessions share it); without
+    // the namespace a Local\ name with a descriptor for the user only (salamdr6.cpp).
+    BOOL existed, inNamespace;
+    Mutex = SalUserCreateMutex(LOADSAVE_REGISTRY_MUTEX_NAME, FALSE, &existed, &inNamespace);
+    if (Mutex != NULL)
+        HANDLES_ADD(__htMutex, __hoCreateMutex, Mutex);
     else
     {
-        _snprintf_s(buff, _TRUNCATE, "Global\\%s_%s", LOADSAVE_REGISTRY_MUTEX_NAME, sid);
-        LocalFree(sid);
+        DWORD err = GetLastError();
+        TRACE_E("CLoadSaveToRegistryMutex::Init(): Unable to create/open mutex for Load/Save to Registry synchronization! Error: " << GetErrorText(err));
     }
-
-    PSID psidEveryone;
-    PACL paclNewDacl;
-    SECURITY_ATTRIBUTES sa;
-    SECURITY_DESCRIPTOR sd;
-    SECURITY_ATTRIBUTES* saPtr = CreateAccessableSecurityAttributes(&sa, &sd, SYNCHRONIZE /*| MUTEX_MODIFY_STATE*/, &psidEveryone, &paclNewDacl);
-
-    Mutex = HANDLES_Q(CreateMutex(saPtr, FALSE, buff));
-    if (Mutex == NULL)
-    {
-        Mutex = HANDLES_Q(OpenMutex(SYNCHRONIZE, FALSE, buff));
-        if (Mutex == NULL)
-        {
-            DWORD err = GetLastError();
-            TRACE_I("CLoadSaveToRegistryMutex::Init(): Unable to create/open mutex for Load/Save to Registry synchronization! Error: " << GetErrorText(err));
-        }
-    }
-
-    if (psidEveryone != NULL)
-        FreeSid(psidEveryone);
-    if (paclNewDacl != NULL)
-        LocalFree(paclNewDacl);
+    if (!inNamespace)
+        TRACE_E("CLoadSaveToRegistryMutex::Init(): the user namespace is not available, the lock is session-local");
 
     DebugCheck = 0;
 }
 
+namespace
+{
+    // feature 473: the lock's state of each thread and of the process (src/common/salcfglock.h)
+    thread_local CSalCfgLockThread CfgLockThread = {0, FALSE, FALSE};
+    volatile LONG CfgLockDegraded = FALSE; // the user chose "Cancel": short silent waits
+
+    // the box after SAL_CFGLOCK_ASK_MS; TRUE = Retry
+    BOOL CfgLockAskRetry()
+    {
+        WCHAR text[1500];
+        const WCHAR* fmt = HLanguage != NULL ? LoadStrW(IDS_CFGLOCK_TIMEOUT) : NULL;
+        if (fmt == NULL || fmt[0] == 0) // before the language module: the built-in English text (as regwork.cpp)
+        {
+            fmt = L"Another running Tandem Commander of your account has been reading or saving the settings "
+                  L"for more than %d seconds and has not finished. It may not be responding.\n\n"
+                  L"Retry: wait for it again.\n"
+                  L"Cancel: continue without waiting. If both then save the settings at the same time, "
+                  L"changes made in one of them may be lost.";
+        }
+        if (_snwprintf_s(text, _TRUNCATE, fmt, SAL_CFGLOCK_ASK_MS / 1000) < 0)
+            lstrcpynW(text, fmt, _countof(text)); // a translation without %d or too long: shown as it is
+        // no owner (the main window may not exist yet), above the splash screen, modal for this
+        // thread's windows (research R6)
+        int ret = MessageBoxW(NULL, text, L"Tandem Commander",
+                              MB_RETRYCANCEL | MB_ICONWARNING | MB_DEFBUTTON1 | MB_TASKMODAL |
+                                  MB_TOPMOST | MB_SETFOREGROUND);
+        return ret != IDCANCEL;
+    }
+} // namespace
+
 void CLoadSaveToRegistryMutex::Enter()
 {
     InterlockedIncrement(&DebugCheck);
-    if (Mutex != NULL)
+    if (Mutex == NULL)
     {
-        if (WaitForSingleObject(Mutex, INFINITE) == WAIT_FAILED)
-            TRACE_E("CLoadSaveToRegistryMutex::Enter(): WaitForSingleObject() failed!");
-    }
-    else
         TRACE_E("CLoadSaveToRegistryMutex::Enter(): the Mutex==NULL! Not initialized?");
+        SalCfgLockEntered(&CfgLockThread, FALSE); // keeps Leave() balanced
+        return;
+    }
+    if (!SalCfgLockMustWait(&CfgLockThread))
+    {
+        // nested on this thread (it owns the lock, or entered without it), or a message handled
+        // inside this thread's box: never waits on itself (feature 473)
+        SalCfgLockEntered(&CfgLockThread, FALSE);
+        return;
+    }
+    // feature 473: the wait is bounded - after SAL_CFGLOCK_ASK_MS the user is asked
+    for (;;)
+    {
+        BOOL degraded = CfgLockDegraded != FALSE;
+        DWORD w = WaitForSingleObject(Mutex, SalCfgLockWaitMs(degraded));
+        ESalCfgLockWait result = sclwFailed;
+        if (w == WAIT_OBJECT_0 || w == WAIT_ABANDONED) // abandoned: the holder ended without releasing
+            result = sclwAcquired;
+        else if (w == WAIT_TIMEOUT)
+            result = sclwTimeout;
+        if (result == sclwFailed)
+            TRACE_E("CLoadSaveToRegistryMutex::Enter(): WaitForSingleObject() failed: " << GetLastError());
+        ESalCfgLockNext next = SalCfgLockAfterWait(result, degraded, !UnattendedClose);
+        BOOL fromAnswer = FALSE;
+        if (next == sclnAsk)
+        {
+            TRACE_I("CLoadSaveToRegistryMutex::Enter(): the lock is held by another process for too long, asking the user");
+            CfgLockThread.Asking = TRUE;
+            BOOL retry = CfgLockAskRetry();
+            CfgLockThread.Asking = FALSE;
+            next = SalCfgLockAfterAnswer(retry);
+            fromAnswer = TRUE;
+        }
+        CfgLockDegraded = SalCfgLockDegradedAfter(next, fromAnswer, degraded);
+        if (next == sclnEnterOwned || next == sclnEnterUnowned)
+        {
+            if (next == sclnEnterUnowned)
+                TRACE_I("CLoadSaveToRegistryMutex::Enter(): continuing without the lock");
+            SalCfgLockEntered(&CfgLockThread, next == sclnEnterOwned);
+            return;
+        }
+        // sclnWaitAgain
+    }
 }
 
 void CLoadSaveToRegistryMutex::Leave()
 {
     InterlockedDecrement(&DebugCheck);
-    if (Mutex != NULL)
+    BOOL release;
+    if (!SalCfgLockLeave(&CfgLockThread, &release))
     {
-        if (!ReleaseMutex(Mutex))
-            TRACE_E("CLoadSaveToRegistryMutex::Enter(): ReleaseMutex() failed!");
+        TRACE_E("CLoadSaveToRegistryMutex::Leave(): Leave() without Enter() on this thread!");
+        return;
     }
-    else
-        TRACE_E("CLoadSaveToRegistryMutex::Leave(): the Mutex==NULL! Not initialized?");
+    if (release && Mutex != NULL && !ReleaseMutex(Mutex))
+        TRACE_E("CLoadSaveToRegistryMutex::Leave(): ReleaseMutex() failed!");
 }
 
 //

@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.5.0 (x64)"
-VERSION,"0,5,0,198"
+TEXTVERSION,"0.6.0 (x64)"
+VERSION,"0,6,0,199"
 
 [TRANSLATION]
 LANGID,1048
@@ -3443,6 +3443,7 @@ SLGINCOMPLETE,""
 
 [STRINGTABLE 137]
 13760,1,"Acest fisier nu poate fi copiat la calea tinta specificata pentru ca e prea mare pentru fisier sistem FAT32.\n\nFisier: %s"
+13761,1,"O altă instanță a Tandem Commander din contul dvs. citește sau salvează setările de mai mult de %d secunde și nu a terminat. Este posibil să nu răspundă.\n\nReîncercați: așteptați din nou.\nAnulați: continuați fără a aștepta. Dacă ambele instanțe salvează setările în același timp, modificările efectuate într-una dintre ele se pot pierde."
 13765,1,"Calea unde sa mergi daca calea in panou e inaccesibila, e invalida, va rog corectati aceasta cale in configurare in pagina Drives."
 13770,1,"Nu pot pune fisierul in directorul temporar."
 13771,1,"Nume de fisier rezultat e prea lung."

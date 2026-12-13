@@ -1739,6 +1739,7 @@ STRINGTABLE
  IDS_MSGBOXBTN_DIRS, "&Directories"
 
  IDS_FILEISTOOBIGFORFAT32, "The file cannot be copied to specified target path because it's too big for FAT32 file system.\n\nFile: %s"
+ IDS_CFGLOCK_TIMEOUT, "Another running Tandem Commander of your account has been reading or saving the settings for more than %d seconds and has not finished. It may not be responding.\n\nRetry: wait for it again.\nCancel: continue without waiting. If both then save the settings at the same time, changes made in one of them may be lost."
 
  IDS_INVALIDESCAPEPATH, "The path where to go if path in panel is inaccessible is invalid, please correct this path in configuration on Drives page."
  

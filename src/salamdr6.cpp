@@ -14,6 +14,7 @@
 #include "tasklist.h"
 #include "md5.h"
 #include "salwintext.h"
+#include "salcfglock.h" // feature 473
 
 CProgressDlgArray ProgressDlgArray; // array of disk operation dialogs (only dialogs running in their own threads)
 
@@ -1999,6 +2000,179 @@ BOOL GetStringSid(LPTSTR* stringSid)
     free(pTokenUser);
 
     return TRUE;
+}
+
+//
+// ****************************************************************************
+// feature 473: the user namespace (src/common/salcfglock.h,
+// specs/473-user-namespace-mutexes/contracts/user-namespace.md)
+//
+
+namespace
+{
+    INIT_ONCE UserNsOnce = INIT_ONCE_STATIC_INIT;
+    HANDLE UserNs = NULL;        // the open private namespace; kept until the process ends
+    WCHAR UserNsSddl[300] = L""; // "D:P(A;;GA;;;<user SID>)(A;;GA;;;SY)"; empty = no user SID
+
+    // the user's SID from the process token (LocalFree the result), NULL on failure
+    PSID UserNsGetUserSid()
+    {
+        HANDLE token = NULL;
+        if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+            return NULL;
+        DWORD size = 0;
+        GetTokenInformation(token, TokenUser, NULL, 0, &size);
+        PSID ret = NULL;
+        TOKEN_USER* user = size > 0 ? (TOKEN_USER*)malloc(size) : NULL;
+        if (user != NULL && GetTokenInformation(token, TokenUser, user, size, &size) &&
+            IsValidSid(user->User.Sid))
+        {
+            DWORD len = GetLengthSid(user->User.Sid);
+            ret = (PSID)LocalAlloc(LMEM_FIXED, len);
+            if (ret != NULL && !CopySid(len, ret, user->User.Sid))
+            {
+                LocalFree(ret);
+                ret = NULL;
+            }
+        }
+        free(user);
+        CloseHandle(token);
+        return ret;
+    }
+
+    BOOL CALLBACK UserNsInit(PINIT_ONCE, PVOID, PVOID*)
+    {
+        PSID sid = UserNsGetUserSid();
+        if (sid == NULL)
+        {
+            TRACE_E("SalUserNamespace: cannot read the user's SID: " << GetLastError());
+            return TRUE; // no namespace, no descriptor: every caller falls back
+        }
+        LPWSTR sidText = NULL;
+        if (ConvertSidToStringSidW(sid, &sidText) && sidText != NULL)
+        {
+            if (_snwprintf_s(UserNsSddl, _TRUNCATE, L"D:P(A;;GA;;;%s)(A;;GA;;;SY)", sidText) < 0)
+                UserNsSddl[0] = 0; // cannot happen (a SID is at most ~190 characters)
+            LocalFree(sidText);
+        }
+
+#ifdef _DEBUG
+        // test seam, Debug builds only (FR-011): the namespace counts as unavailable
+        char seam[4];
+        DWORD seamLen = GetEnvironmentVariableA("TC_PROBE_NO_USERNS", seam, sizeof(seam));
+        if (seamLen == 1 && seam[0] == '1')
+        {
+            TRACE_I("SalUserNamespace: TC_PROBE_NO_USERNS=1 - the namespace is not used");
+            LocalFree(sid);
+            return TRUE;
+        }
+#endif // _DEBUG
+
+        PSECURITY_DESCRIPTOR sd = NULL;
+        HANDLE boundary = CreateBoundaryDescriptorW(SAL_USERNS_BOUNDARY, 0);
+        if (UserNsSddl[0] != 0 && boundary != NULL && AddSIDToBoundaryDescriptor(&boundary, sid) &&
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(UserNsSddl, SDDL_REVISION_1, &sd, NULL))
+        {
+            SECURITY_ATTRIBUTES sa;
+            sa.nLength = sizeof(sa);
+            sa.lpSecurityDescriptor = sd;
+            sa.bInheritHandle = FALSE;
+            // research R4: another copy may create it first, or close the last handle between our
+            // create and open - a few rounds, then give up (the callers fall back)
+            for (int round = 0; round < 5 && UserNs == NULL; round++)
+            {
+                UserNs = CreatePrivateNamespaceW(&sa, boundary, SAL_USERNS_ALIAS);
+                if (UserNs != NULL)
+                    break;
+                DWORD err = GetLastError();
+                if (err != ERROR_ALREADY_EXISTS)
+                {
+                    TRACE_E("SalUserNamespace: CreatePrivateNamespace failed: " << err);
+                    break;
+                }
+                UserNs = OpenPrivateNamespaceW(boundary, SAL_USERNS_ALIAS);
+                if (UserNs != NULL)
+                    break;
+                err = GetLastError();
+                if (err != ERROR_PATH_NOT_FOUND && err != ERROR_FILE_NOT_FOUND)
+                {
+                    TRACE_E("SalUserNamespace: OpenPrivateNamespace failed: " << err);
+                    break;
+                }
+            }
+        }
+        else
+            TRACE_E("SalUserNamespace: cannot prepare the boundary or the descriptor: " << GetLastError());
+        if (sd != NULL)
+            LocalFree(sd);
+        if (boundary != NULL)
+            DeleteBoundaryDescriptor(boundary);
+        LocalFree(sid);
+        return TRUE;
+    }
+
+    void UserNsEnsure()
+    {
+        InitOnceExecuteOnce(&UserNsOnce, UserNsInit, NULL, NULL);
+    }
+
+    // creates or opens 'name' with the user-only descriptor; NULL on failure
+    HANDLE UserNsCreate(const WCHAR* name, BOOL initialOwner, BOOL* existed)
+    {
+        *existed = FALSE;
+        PSECURITY_DESCRIPTOR sd = NULL;
+        if (UserNsSddl[0] == 0 ||
+            !ConvertStringSecurityDescriptorToSecurityDescriptorW(UserNsSddl, SDDL_REVISION_1, &sd, NULL))
+        {
+            return NULL; // never an object another user could open
+        }
+        SECURITY_ATTRIBUTES sa;
+        sa.nLength = sizeof(sa);
+        sa.lpSecurityDescriptor = sd;
+        sa.bInheritHandle = FALSE;
+        HANDLE h = CreateMutexW(&sa, initialOwner, name);
+        DWORD err = GetLastError();
+        LocalFree(sd);
+        if (h != NULL)
+            *existed = err == ERROR_ALREADY_EXISTS;
+        SetLastError(err);
+        return h;
+    }
+} // namespace
+
+BOOL SalUserNamespaceOpen()
+{
+    UserNsEnsure();
+    return UserNs != NULL;
+}
+
+HANDLE SalUserCreateMutex(const char* base, BOOL initialOwner, BOOL* existed, BOOL* inNamespace)
+{
+    *existed = FALSE;
+    *inNamespace = FALSE;
+    UserNsEnsure();
+    WCHAR name[300];
+    if (!SalUserNsObjectNameW(name, 300, UserNs != NULL ? SAL_USERNS_ALIAS : L"Local", base))
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return NULL;
+    }
+    *inNamespace = UserNs != NULL;
+    return UserNsCreate(name, initialOwner, existed);
+}
+
+HANDLE SalUserOpenMutex(const char* base, DWORD access, BOOL* inNamespace)
+{
+    *inNamespace = FALSE;
+    UserNsEnsure();
+    WCHAR name[300];
+    if (!SalUserNsObjectNameW(name, 300, UserNs != NULL ? SAL_USERNS_ALIAS : L"Local", base))
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return NULL;
+    }
+    *inNamespace = UserNs != NULL;
+    return OpenMutexW(access, FALSE, name);
 }
 
 BOOL GetSidMD5(BYTE* sidMD5)

@@ -1064,34 +1064,25 @@ static BOOL CfgMigReadMoved(HKEY parent)
 // another start never moves the configuration under it (what it saves would be lost)
 static HANDLE CfgLegacySessionMutex = NULL;
 
-static void CfgMigLegacySessionName(char* buf, int size)
-{
-    LPTSTR sid = NULL;
-    if (GetStringSid(&sid) && sid != NULL)
-    {
-        _snprintf_s(buf, size, _TRUNCATE, "Global\\TandemCommanderLegacyCfgSession_%s", sid);
-        LocalFree(sid);
-    }
-    else
-        _snprintf_s(buf, size, _TRUNCATE, "TandemCommanderLegacyCfgSession");
-}
+// feature 473: was Global\TandemCommanderLegacyCfgSession_<SID> with the default descriptor - any user
+// of a shared host could create it first and send every start of this user to the old root. It lives
+// in the user's private namespace now (Local\ without it, salamdr6.cpp).
+static const char* CFGMIG_LEGACY_SESSION_NAME = "TandemCommanderLegacyCfgSession";
 
 void HoldLegacyConfigSession()
 {
     if (CfgLegacySessionMutex != NULL)
         return;
-    char name[300];
-    CfgMigLegacySessionName(name, 300);
-    CfgLegacySessionMutex = NOHANDLES(CreateMutex(NULL, FALSE, name)); // held until the process ends
+    BOOL existed, inNamespace;
+    CfgLegacySessionMutex = SalUserCreateMutex(CFGMIG_LEGACY_SESSION_NAME, FALSE, &existed, &inNamespace); // held until the process ends
     if (CfgLegacySessionMutex == NULL)
         TRACE_E("HoldLegacyConfigSession(): CreateMutex failed: " << GetLastError());
 }
 
 static BOOL CfgMigLegacySessionRuns()
 {
-    char name[300];
-    CfgMigLegacySessionName(name, 300);
-    HANDLE h = NOHANDLES(OpenMutex(SYNCHRONIZE, FALSE, name));
+    BOOL inNamespace;
+    HANDLE h = SalUserOpenMutex(CFGMIG_LEGACY_SESSION_NAME, SYNCHRONIZE, &inNamespace);
     if (h == NULL)
         return GetLastError() != ERROR_FILE_NOT_FOUND; // it exists but cannot be opened: fail closed
     NOHANDLES(CloseHandle(h));

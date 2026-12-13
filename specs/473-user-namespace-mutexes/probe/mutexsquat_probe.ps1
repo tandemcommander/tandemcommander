@@ -22,8 +22,12 @@
                 ...\Settings, no ...\0.1
       LEGACY    Global\TandemCommanderLegacyCfgSession_<SID> exists: the same
       TIMEOUT   the probe holds the configuration lock in the namespace (another copy of the
-                same user that does not finish): within 40 s a box with Retry / Cancel appears;
-                Cancel continues and the main window shows
+                same user that does not finish): after 15-25 s one box with Retry / Cancel;
+                Cancel continues, the main window shows and no second box appears
+      TIMEOUTRETRY  the same, Retry pressed and the holder lets go: one box, the start continues
+      FALLBACK  Debug seam TC_PROBE_NO_USERNS=1 (namespace unavailable), the old global lock name
+                held, a leftover TEMP folder: main window, no TEMP question (fail closed), no lock
+                box, a normal close saves to Settings
       NSFOREIGN creating the namespace with a SID the token does not hold is refused (what another
                 user would have to do to squat it); own SID: created (control)
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
@@ -160,6 +164,8 @@ function Answer-Box([IntPtr]$H, $Msgs, [int]$LockPick, [string]$When) {
     $c = $null
     foreach ($id in $want) { $c = $btn | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $id } | Select-Object -First 1; if ($c) { break } }
     if ($c) { Click $c } else { Close-Win $H }
+    # row TIMEOUTRETRY: the holder lets go right after Retry was pressed
+    if ($tag -eq 'LOCKBOX ' -and $script:ReleaseOnLockBox) { Start-Sleep -Milliseconds 300; [Sq473]::Release(); $script:ReleaseOnLockBox = $false }
     Start-Sleep -Milliseconds 600
 }
 # starts the program, answers windows until the main window is visible; returns the facts
@@ -277,23 +283,59 @@ function Row-Legacy([string]$Case, [string]$Squat) {
         [Sq473]::Release()
     }
 }
-function Row-Timeout {
-    if (-not (Want 'TIMEOUT')) { return }
+# TIMEOUT: Cancel (2) on the lock box = continue without waiting; exactly one box in the whole start
+# TIMEOUTRETRY: Retry (4), the holder then lets go; exactly one box, the start continues with the lock
+function Row-Timeout([string]$Case, [int]$Pick) {
+    if (-not (Want $Case)) { return }
     $id = 0
     try {
         Fresh-Profile
         $held = [Sq473]::Hold('TandemCommander\TandemCommanderLoadSaveRegistry', $true, $true, $Sid)
-        # Cancel (2) on the lock box = continue without waiting; No / OK on anything else
-        $r = Start-Watch 75 2
+        $script:ReleaseOnLockBox = ($Pick -eq 4)
+        $r = Start-Watch 90 $Pick
         $id = $r.Id
-        $box = Has-Box $r 'LOCKBOX'
-        $ok = $r.MainUp -and $box
-        Row 'TIMEOUT' 'START' (V $ok) ("held in the namespace: {0}; lock box {1}; {2}" -f $held, $box, (Facts $r))
+        if ($r.MainUp) { Serve-After $id 30 $r.Msgs }
+        $boxes = @($r.Msgs | Where-Object { $_ -match 'LOCKBOX' }).Count
+        $first = @($r.Msgs | Where-Object { $_ -match '^[0-9]' -and $_ -match 'LOCKBOX' } | ForEach-Object { [double](($_ -split 's ')[0] -replace ',', '.') } | Select-Object -First 1)
+        $inTime = $first.Count -and $first[0] -ge 15 -and $first[0] -le 25
+        $ok = $r.MainUp -and ($boxes -eq 1) -and $inTime -and (Test-Alive $id)
+        Row $Case 'START' (V $ok) ("held in the namespace: {0}; lock boxes {1} (first at {2} s); {3}" -f $held, $boxes, $(if ($first.Count) { $first[0] } else { '-' }), (Facts $r))
     }
-    catch { Row 'TIMEOUT' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally {
+        $script:ReleaseOnLockBox = $false
         if ($id -and (Test-Alive $id)) { Kill-Mine $id }
         [Sq473]::Release()
+    }
+}
+# FALLBACK (Debug seam TC_PROBE_NO_USERNS=1: the namespace counts as unavailable), with the old global
+# lock name held and a leftover TEMP folder: the start is not hung, no TEMP question (not the first
+# copy - fail closed), no lock box; a normal close saves to Settings
+function Row-Fallback {
+    if (-not (Want 'FALLBACK')) { return }
+    $id = 0
+    try {
+        Fresh-Profile
+        NewDir $PlantDir
+        $held = [Sq473]::Hold(('Global\TandemCommanderLoadSaveRegistry_' + $Sid), $true, $false, $Sid)
+        $env:TC_PROBE_NO_USERNS = '1'
+        $r = Start-Watch 40
+        Remove-Item Env:TC_PROBE_NO_USERNS -ErrorAction SilentlyContinue
+        $id = $r.Id
+        $ended = $false
+        if ($r.MainUp) { Serve-After $id 15 $r.Msgs; $ended = Close-Normally $id }
+        $set = Key-Exists ($RegKey + '\Settings\Configuration')
+        $tempQ = Has-Box $r 'TEMPQ'
+        $lockBox = Has-Box $r 'LOCKBOX'
+        $ok = $r.MainUp -and -not $tempQ -and -not $lockBox -and $ended -and $set
+        Row 'FALLBACK' 'START' (V $ok) ("seam set; global lock name held: {0}; TEMP question {1}; lock box {2}; closed by itself {3}; saved to Settings {4}; {5}" -f $held, $tempQ, $lockBox, $ended, $set, (Facts $r))
+    }
+    catch { Row 'FALLBACK' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally {
+        Remove-Item Env:TC_PROBE_NO_USERNS -ErrorAction SilentlyContinue
+        if ($id -and (Test-Alive $id)) { Kill-Mine $id }
+        [Sq473]::Release()
+        if ([IO.Directory]::Exists($LP + $PlantDir)) { [IO.Directory]::Delete($LP + $PlantDir, $true) }
     }
 }
 function Row-Foreign {
@@ -325,7 +367,9 @@ try {
     Row-Start 'FIRST' 'TandemCommanderFirstInstance' $false $true $false
     Row-Legacy 'LEGACYCTL' ''
     Row-Legacy 'LEGACY' 'TandemCommanderLegacyCfgSession'
-    Row-Timeout
+    Row-Timeout 'TIMEOUT' 2
+    Row-Timeout 'TIMEOUTRETRY' 4
+    Row-Fallback
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {
