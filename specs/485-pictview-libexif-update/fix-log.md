@@ -67,3 +67,71 @@ See spec *Clarifications*: option (a); 0.6.26 instead of 0.6.25; Apple maker not
 local patches re-applied only where needed; highlight numbers compared.
 
 ## 3. Implementation
+
+### The library (commits bb40cdd1, e1f804e2)
+
+- `src/plugins/pictview/exif/libexif/` replaced by upstream `v0.6.26` `libexif/` as released
+  (commit bb40cdd1 holds the pure upstream files, so `git diff bb40cdd1 e1f804e2` shows exactly
+  the local patches). Not vendored: `apple/` (disabled upstream, `exif-data.c` does not call it),
+  Makefiles, `.sym`, `.gitignore`. Kept: the local `_stdint.h`, `.clang-format`.
+- Local patches re-applied (listed with the reason in `libexif/VENDORED.md`): `i18n.h` `_()` ->
+  `TranslateText`; `exif-loader.c/.h` `exif_loader_write_file_w` (142, `_wfopen`); `exif-mem.c`
+  `<crtdbg.h>` (Debug maps allocations). Not re-applied: the 132 IFD1 offset guard (upstream since
+  0.6.21 - proved below), the per-file warning pragmas (moved to `exif/config.h` as one
+  `#pragma warning(disable : 4267 4244 4018)`: 0 warnings of the exif project), `b` -> `b2`
+  (upstream renamed the variables).
+- `exif.vcxproj` / `.filters`: `exif-gps-ifd.c/.h`, `exif.h`, `exif-system.h`,
+  `exif-data-type.h` added.
+- `EXIF_DLL_VERSION` 8 -> 9 (`exif.h`), `VERSION 9.0` (`exif.def`). `dumpbin /exports`: the same
+  eight names and ordinals 1-8 as the EXIF.DLL of the 0.6.0 release (contract
+  `contracts/exif-dll-exports.md`).
+
+### The 132 guard is upstream
+
+`make_cve_inputs.py` case `ifd_offset_wrap` (IFD 0 offset near 4 GB): pristine 0.6.20
+(`%TEMP%\tc_libexif\out_raw020`) **access violation** in `exif_get_sshort`; pristine 0.6.26
+(`out_raw026`, no local patch) `ok`; the tree `ok`.
+
+### Finding fixed on the way: the stored Exif highlight numbers (severity 5)
+
+PictView stores the user's highlighted Exif entries by number (`tag + 0x5678`, `+ 0x1000` per
+repeated value of a Canon array tag; `exif.c` `EnumExifData`). 0.6.21+ lists more Canon array
+values (titles for positions 0.6.20 skipped), so the old counter rule shifted the numbers of the
+later values: `result_listings_oldrule.txt` **TITLE 88, LOST 12** (the same number now names
+another entry). Fix: the pure rule `src/common/salexifnoteid.h` (`SalExifNoteNumber`) counts only
+the values 0.6.20 titled (its Canon tables are emulated in `SalExifCanonTitledV020`); a value only
+the new library lists gets `0x80000000 | tag << 15 | position` (never one of the old numbers).
+`saltests` `TestExifNoteId485` (old rule vs new rule over a Canon block with the 0.6.20 and the
+0.6.26 lists; negative control `counted = titled;` -> 8 failures). After: `result_listings.txt`
+**TITLE 4, LOST 5, NEW 178, VALUE 38, same 3,566** of 3,613 old entries.
+
+The remaining differences, each explained (upstream changes, not regressions of the numbering):
+- TITLE 4: `FNumber` -> `F-Number` (x3, upstream title), Nikon `Serial Number` -> `Serial Number 2`
+  (upstream names the second serial tag).
+- LOST 5: four Canon focal-length values of `28-hex_value.jpg` whose entry has an invalid format -
+  0.6.26's Canon loader rejects the entry (the validation that is the point of the update); `Gamma`
+  in IFD 0 of `87_OSError.jpg` - upstream b4322b1 moved `EXIF_TAG_GAMMA` to the Exif IFD (Exif 2.3).
+- VALUE 38: shutter speed rounding (1/49 -> 1/50), Exif version text 2.32, Copyright editor part
+  `[None]`, a trailing space dropped from Preview Length / Start and Object Distance.
+- NEW 178: values 0.6.20 did not list (Canon array positions, new tags).
+
+### Checks of the implementation
+
+| What | Command | Result |
+|---|---|---|
+| crafted inputs, ASan | `probe/run_crafted.ps1` (harness of `build_harness.ps1`) | before `result_harness_before.txt` **PASS 4 / CRASH 6**; after `result_harness_after.txt` **PASS 10 / CRASH 0** |
+| mutation fuzzing | `probe/run_fuzz.ps1`, 4 seeds x 250,000 mutants over the 91 photos + control | before `result_fuzz_before.txt` crash at iteration 1033 / 260 / 14 / 123; after `result_fuzz_after.txt` **1,000,000 mutants, no crash** (~730 s per seed) |
+| listings | `probe/compare_listings.py` (harness `list` vs `list485`) | above |
+| GUI, Exif window on crafted photos | `probe/pv485_probe.ps1` (fixtures `mkfix485.py`) on the hidden desktop | EXIF.DLL of the 0.6.0 release: `result_before.txt` **PASS 4, FAIL 4** (rational: exit 0xC0000409; nikon: divide-by-zero bug report; xp reads past silently); the tree: `result_after.txt` **PASS 8, FAIL 0** (EXIF.DLL 1.0.09) |
+| 132 thumbnail writer | `specs/132-.../probe/exifdll_measure.py` with the tree's EXIF.DLL | `regress_exifdll132.txt` identical to 132's `exifdll_result.txt` (0 losses) |
+| 132 Update Thumbnail | `thumb132_probe.ps1 -Expect fixed -UniRoot D:\tc485_uni` | `regress_thumb132.txt` **PASS 20, FAIL 0, NOT DRIVEN 0** (the 142 wide-name rows ran) |
+| 267 rotation + Exif window | `pv267_probe.ps1 -RealRoot %TEMP%\tc_libexif\samples` | `regress_pv267.txt` **PASS 80, FAIL 0, NOT DRIVEN 0** (as 267's `result_after.txt`); the Exif window of the real photos lists Canon 108 tags (267: 89), Nokia 31 (28), Kodak 54 (54) - the new library's additional entries |
+| third-party notices | `python tools/check_third_party_notices.py` | OK (`doc/third_party.txt`: version 0.6.26, Niedermann and Lewin added) |
+| encoding guard | `python tools/check_encoding.py --strict` | TOTAL: 0 |
+| saltests | `saltests.exe` | 658,812 checks, 0 failed |
+
+Registry of the product: every GUI run restored, identical (SHA-256 CE9EBE7F...).
+
+### Translations
+
+No UI string, menu or dialog changed: no `.slt` refresh.

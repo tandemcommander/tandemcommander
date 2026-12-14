@@ -1,0 +1,16 @@
+pv485_probe (feature 485)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+EXIF.DLL: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\plugins\pictview\exif.dll, 365568 bytes, version 1.0.09, SHA-256 9189EBDBEFAA7BDAB93E1D1428BAB0CE767F24A60E0DDFDB9BE5617555ECC178
+Date    : 2026-12-14 18:07; ACP 1250; desktop 'tc_probe_16444'; registry key existed True; backup SHA-256 CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+
+control    EXIF   PASS        control.jpg: Exif window, 12 entries: Manufacturer, Orientation, Primary Chromaticities, XP Title, X-Resolution, Y-Resolution, Resolution Unit, Maker Note, Exif Version, FlashPixVersion, Color Space, Lens; 'XP Title' listed True; program running True
+control    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+rational   EXIF   PASS        rational.jpg: Exif window, 9 entries: Manufacturer, Orientation, Primary Chromaticities, X-Resolution, Y-Resolution, Resolution Unit, Exif Version, FlashPixVersion, Color Space; 'Primary Chromaticities' listed True; program running True
+rational   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+xp         EXIF   PASS        xp.jpg: Exif window, 9 entries: Manufacturer, Orientation, XP Title, X-Resolution, Y-Resolution, Resolution Unit, Exif Version, FlashPixVersion, Color Space; 'XP Title' listed True; program running True
+xp         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+nikon      EXIF   PASS        nikon.jpg: Exif window, 10 entries: Manufacturer, Orientation, X-Resolution, Y-Resolution, Resolution Unit, Maker Note, Exif Version, FlashPixVersion, Color Space, Lens; 'Maker Note' listed True; program running True
+nikon      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578 / after CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+
+Rows: PASS 8, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

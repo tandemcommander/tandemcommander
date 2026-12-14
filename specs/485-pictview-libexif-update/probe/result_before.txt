@@ -1,0 +1,16 @@
+pv485_probe (feature 485)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+EXIF.DLL: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\plugins\pictview\exif.dll, 261480 bytes, version 1.0.08, SHA-256 217C0B00EC9D52D8EA1CDEFBA6733AA584DFB94C4BB02E8666C637DEAEFB814C
+Date    : 2026-12-14 18:08; ACP 1250; desktop 'tc_probe_1176'; registry key existed True; backup SHA-256 CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+
+control    EXIF   PASS        control.jpg: Exif window, 12 entries: Manufacturer, Orientation, Primary Chromaticities, XP Title, X-Resolution, Y-Resolution, Resolution Unit, Maker Note, Exif Version, FlashPixVersion, Color Space, Lens; 'XP Title' listed True; program running True
+control    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+rational   EXIF   FAIL        rational.jpg: no Exif window; 'Primary Chromaticities' listed False; program running False
+rational   END    FAIL        exit 0xC0000409; alive False; WM_NULL False; stray 0; new reports 0
+xp         EXIF   PASS        xp.jpg: Exif window, 9 entries: Manufacturer, Orientation, XP Title, X-Resolution, Y-Resolution, Resolution Unit, Exif Version, FlashPixVersion, Color Space; 'XP Title' listed True; program running True
+xp         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+nikon      EXIF   FAIL        nikon.jpg: Exif window, 1 entries: <a box, not the Exif dialog: [#32770 'Tandem Commander 0.6.0 (x64)'] [Button id=2] OK | [Static id=65535] A problem has occurred, forcing Tandem Commander to close. A bug report has been saved to: C:\Users\pavel\AppData\Local\Tandem Commander\TC0.6.0X64-20261214-180941.TXT Nothing is sent anywhere. If you want to help improve Tandem Commander, please attach this file to an issue at github.com/tandemcommander/tandemcommander/issues.>; 'Maker Note' listed False; program running False
+nikon      END    FAIL        exit 0x00000001; alive False; WM_NULL False; stray 0; new reports 1 [TC0.6.0X64-20261214-180941.TXT: Information About Exception: / Exception: divide by zero / CThread::UniversalBody(thread name = "PICTVIEW") / ViewerThreadBody() PictView.spl 2.13 (x64) WIC engine 1.00 / ViewerThreadBody::SetEvent / ViewerThreadBody::ShowWindow / ViewerThreadBody::message-loop / CViewerWindow::WindowProc(0x111, 0x73, 0x0) / CViewerWindow::WindowProc(0x111, 0x73, 0x0) / CRendererWindow::OnCommand(0x73, 0x0,) / CImgPropDialog::DialogProc(0x110, 0x2F0A2C, 0x112606230) / EXIFGetInfo() C:\Users\pavel\AppData\Local\Temp\tc485\p\nikon\nikon.jpg]
+Registry: restored; identical=True; SHA-256 before CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578 / after CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+
+Rows: PASS 4, FAIL 4, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
