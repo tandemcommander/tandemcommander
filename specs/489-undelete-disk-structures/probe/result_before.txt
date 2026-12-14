@@ -74,3 +74,8 @@ exfat-dir-empty OPEN   INFO        ok; listed True; windows: no window
 exfat-dir-empty RESTORE INFO        ok; files restored 2; damaged-name prompts 0; boxes 0
 exfat-dir-empty END    INFO        crash reports 0
 exfat-spc-exp OPEN   INFO        ok; listed True; windows: no window
+exfat-spc-exp RESTORE INFO        ok; files restored 0; damaged-name prompts 0; boxes 1 [Copy (727) opened no window]
+exfat-spc-exp END    INFO        crash reports 0
+exfat-fat-short OPEN   INFO        ok; listed True; windows: no window
+exfat-fat-short RESTORE INFO        ok; files restored 3; damaged-name prompts 0; boxes 0
+exfat-fat-short END    INFO        crash reports 0
