@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477 |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
 | PictView | 105, 111, 120, 267, 427, 440, 485 |
 | Undelete | 114, 115, 148, 324 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486 |
@@ -8843,3 +8843,27 @@ a few early ones are out of sequence).
     DOT, UNICODE from the reviews); saltests 659,014 / 0 (`TestRegExport486`, mutants of the quoting
     and the success rule caught). Three refute-first reviews: 1 one SHOULD (forward slashes, fixed),
     2 one SHOULD (`%ls`, fixed) and two NOTEs (fixed), 3 four NOTEs of severity 1-3 (Inbox).
+- 487-sftp-hostkey-approval: **after the user approved an unknown or changed SFTP host key, the next
+  round of the same connect accepted any key** - the plug-in's connect is a series of new connections
+  (the host-key question, passphrase retries, the password fallback), and *Trust* / *Connect Once* set a
+  plain flag (`TrustHostKeyOnce`) under which `EvaluateHostKey` accepted every key the trust store did not
+  hold: a man-in-the-middle could relay the first round to the real server (the user checks the genuine
+  fingerprint) and present its own key in the round that sends the password. Now the approval is the
+  exact key: the whole base64 blob, the host and the port (`src/common/salsshhostkey.h`
+  `SalSshHostKeyApprovalCovers`, header-only); any other key brings the question back in the warning
+  variant ("HOST KEY HAS CHANGED") with the approved fingerprint as the previous one, a log line names
+  both, and nothing is sent on that connection; an approval lasts one `Connect`. *Trust* stores the whole
+  heap blob, no longer the dialog's 4096-character copy (severity 2 on the way, unreachable with the
+  accepted key types).
+  - **Traps:** the warning text holds two fingerprints - a probe that reads the first one sees the stored /
+    approved key, not the presented one. The test server must count SSH connections only after it is
+    ready: a TCP readiness check of the port takes "connection 1" (key A) itself.
+  - **Limits:** after *Once* the warning says "Stored fingerprint" for a key that was never stored (Inbox
+    `sftp-key-changed-after-once-shown-as-stored-fingerprint`); the key-authentication rounds are covered
+    by the same check but not driven by a probe (Inbox `sftp-host-key-probe-drives-no-key-authentication-rounds`).
+  - **Evidence:** from backlog item `sftp-an-accepted-host-key-is-not-the-key-the-retry-checks` (analysis
+    2026-12-13, Codex SEC-02 / Antigravity TC-SEC-009). Probe `sftp487_probe.ps1` (paramiko server
+    `swapsftp.py`: key A, then key B) 7 / 3 (the password reached B after Once and after Trust) -> 10 / 0;
+    negative control with the rule weakened to the flag 7 / 3; 477's probe 8 / 0; saltests 659,028 / 0
+    (`TestSshHostKey487`, 14 checks; the weakened rule fails 3). One refute-first review: no MUST / SHOULD,
+    NOTEs of severity 1-3 to the Inbox.
