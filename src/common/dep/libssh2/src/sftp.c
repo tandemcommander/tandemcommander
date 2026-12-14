@@ -1279,6 +1279,12 @@ sftp_open(LIBSSH2_SFTP *sftp, const char *filename,
                                "got HANDLE FXOK"));
 
                 LIBSSH2_FREE(session, data);
+                /* Tandem Commander local patch (feature 476): CVE-2026-66032
+                   (GHSA-83r8-6c29-8gwr), upstream commit 5e477614 "Prevent
+                   dangling pointer by nullifying data (#2180)". The wait below
+                   leaves data untouched when it fails; the badness branch then
+                   freed the STATUS reply a second time. */
+                data = NULL;
 
                 /* silly situation, but check for a HANDLE */
                 rc = sftp_packet_require(sftp, SSH_FXP_HANDLE,

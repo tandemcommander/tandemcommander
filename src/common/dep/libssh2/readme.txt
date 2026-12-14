@@ -92,6 +92,29 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     dangling pointer that the caller's cleanup freed a second time. An
     upstream defect in the WinCNG ECDH support, independent of the
     key-format work above; found by the harness's CRT leak check.
+  - feature 217, src\wincng.c: _libssh2_wincng_bignum_trim() drops the
+    leading zero bytes of a big-endian bignum; the raw (EC)DH secret, the
+    DH public value e and the fallback secret are trimmed, so K and e are
+    hashed as minimal mpints (about one key exchange in 256 failed with
+    "Unable to exchange encryption keys"; upstream fixed the same later).
+    _libssh2_wincng_ecdh_gen_k() destroys the server's public key handle
+    and the agreed secret on every path (two CNG objects leaked per
+    connection).
+  - feature 217, src\session.c: session_free() destroys the server's host
+    key object when the key exchange failed before NEWKEYS (it was made
+    before its signature was checked and leaked - the Debug build's leak
+    report at exit).
+  - feature 476, src\sftp.c: sftp_open() sets data = NULL after freeing the
+    STATUS (FX_OK) reply, before it waits for the HANDLE. The wait leaves
+    data untouched when it fails with anything but EAGAIN or
+    BUFFER_TOO_SMALL, and the error branch freed the reply a second time -
+    a double free chosen by the server. CVE-2026-66032
+    (GHSA-83r8-6c29-8gwr); upstream commit
+    5e4776146552d898b9c0e1b313cd093fa8dc92d0 "Prevent dangling pointer by
+    nullifying data (#2180)", the same line. Drop this patch when a release
+    that contains that commit is vendored. Verified by
+    src\plugins\sftp\test\run_hostile_open.cmd (a hostile paramiko server;
+    the unpatched tree fails its two okbad rows with a double free).
 
 How to update:
   1. git clone --depth 1 --branch libssh2-<ver> https://github.com/libssh2/libssh2
