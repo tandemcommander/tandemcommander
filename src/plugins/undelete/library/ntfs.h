@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "../../../common/salundeletedisk.h" // feature 489: bounds of the on-disk structures
+
 // attribute codes
 #define $STANDARD_INFORMATION 0x10
 #define $ATTRIBUTE_LIST 0x20
@@ -242,6 +244,16 @@ BOOL CMFTSnapshot<CHAR>::ParseRecord(BYTE* data, QWORD index)
             return TRUE;
     }
 
+    // feature 489: the update-sequence array must lie inside the record (an offset of 0xFFF0 read and
+    // wrote words past the record); a damaged record is skipped, record 0 ($MFT) refuses the volume
+    if (!SalNtfsUsaFits(rheader->UpdateOffset, SectorsPerMFTRecord, BytesPerMFTRecord))
+    {
+        ErrorsFound = TRUE;
+        TRACE_E("MFT entry index " << index << ": update sequence outside the record");
+        if (index == 0)
+            return String<CHAR>::Error(IDS_UNDELETE, IDS_MFTRECORDDAMAGED);
+        return TRUE;
+    }
     WORD* update = (WORD*)(data + rheader->UpdateOffset);
     WORD* lastw = (WORD*)(data + this->Volume->NTFSBoot.BytesPerSector - 2);
     WORD seqnum = *update++;
@@ -262,6 +274,20 @@ BOOL CMFTSnapshot<CHAR>::ParseRecord(BYTE* data, QWORD index)
         lastw += this->Volume->NTFSBoot.BytesPerSector / 2;
     }
 
+    // feature 489: every attribute (its header, name, value or data runs, and the values read from
+    // $STANDARD_INFORMATION, $FILE_NAME and $VOLUME_INFORMATION) must lie inside the record before any
+    // of it is used: an attribute of length 0 looped for ever, a value or runs offset past the
+    // attribute copied up to 4 GB. A damaged record is skipped; record 0 refuses the volume.
+    if (!SalNtfsRecordAttributesOk(data, BytesPerMFTRecord, rheader->FirstAttrOffset))
+    {
+        ErrorsFound = TRUE;
+        TRACE_E("MFT entry index " << index << ": damaged attribute");
+        DumpHexData(data, BytesPerMFTRecord);
+        if (index == 0)
+            return String<CHAR>::Error(IDS_UNDELETE, IDS_MFTRECORDDAMAGED);
+        return TRUE;
+    }
+
     // go to baserecord
     if (rheader->BaseRecord != 0)
     {
@@ -269,7 +295,14 @@ BOOL CMFTSnapshot<CHAR>::ParseRecord(BYTE* data, QWORD index)
             return String<CHAR>::Error(IDS_UNDELETE, IDS_MFTRECORDDAMAGED);
 
         QWORD oldindex = index;
-        index = LODWORD(rheader->BaseRecord);
+        // feature 489: the base record must be one of the MFT's records (its number indexed MFT[]
+        // and a pointer was written past the array's end)
+        if (!SalNtfsRecordNumber(rheader->BaseRecord, MFTItems, &index))
+        {
+            ErrorsFound = TRUE;
+            TRACE_E("MFT entry index " << oldindex << ": base record outside the MFT");
+            return TRUE;
+        }
         TRACE_X("Extension record: " << oldindex << " -> " << index);
         if (index == 0)
         {
@@ -295,11 +328,13 @@ BOOL CMFTSnapshot<CHAR>::ParseRecord(BYTE* data, QWORD index)
         //record->SeqNum = seqnum;
     }
 
-    // walk through all attributes
+    // walk through all attributes (checked above: SalNtfsCheckAttribute ends the walk where the check did)
     DWORD offset = rheader->FirstAttrOffset;
+    DWORD nextOffset = 0;
     STANDARD_ATTRIBUTE_HEADER* aheader;
-    while ((aheader = (STANDARD_ATTRIBUTE_HEADER*)(data + offset))->Type != ATTR_END_MARKER)
+    while (SalNtfsCheckAttribute(data, BytesPerMFTRecord, offset, &nextOffset) == salNtfsAttrOk)
     {
+        aheader = (STANDARD_ATTRIBUTE_HEADER*)(data + offset);
         switch (aheader->Type)
         {
         case $STANDARD_INFORMATION:
@@ -416,6 +451,16 @@ BOOL CMFTSnapshot<CHAR>::ParseRecord(BYTE* data, QWORD index)
                 *lastptr = stream;
             }
 
+            // feature 489: a stream holds one kind of data - the kind of its first attribute; a
+            // non-resident attribute of a resident stream (or the other way round) is ignored: its size
+            // made the restore copy 64 KB out of a 70-byte resident copy
+            if (aheader->NonResident ? stream->ResidentData != NULL : stream->Ptrs != NULL)
+            {
+                ErrorsFound = TRUE;
+                TRACE_E("Stream with both resident and non-resident data (index " << index << "), the second ignored");
+                break;
+            }
+
             // store data runs or resident data
             if (aheader->NonResident)
             {
@@ -471,6 +516,11 @@ BOOL CMFTSnapshot<CHAR>::ParseRecord(BYTE* data, QWORD index)
 
         case $VOLUME_INFORMATION:
         {
+            if (aheader->NonResident)
+            {
+                TRACE_E("$VOLUME_INFORMATION is non-resident?! (index " << index << ")");
+                break; // should be always resident (feature 489: its AttrOffset is then StartVCN's bytes)
+            }
             ATTRIBUTE_VOLUME_INFORMATION* attr = (ATTRIBUTE_VOLUME_INFORMATION*)(data + offset + aheader->AttrOffset);
             this->Volume->NTFS_VerMajor = attr->VerMajor;
             this->Volume->NTFS_VerMinor = attr->VerMinor;
@@ -480,12 +530,7 @@ BOOL CMFTSnapshot<CHAR>::ParseRecord(BYTE* data, QWORD index)
         }
 
         // next attribute
-        offset += aheader->Length;
-        if (offset >= BytesPerMFTRecord)
-        {
-            TRACE_E("Out of MFT record?!? (index " << index << ")");
-            break;
-        }
+        offset = nextOffset;
     }
 
     // list information about deleted files into trace
@@ -559,17 +604,11 @@ BOOL CMFTSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags, C
     Free();
     ErrorsFound = FALSE; // todo: report on end when true
 
-    // get SectorsPerMFTRecord, BytesPerMFTRecord
-    if (this->Volume->NTFSBoot.ClustersPerMFTRecord < 0)
-    {
-        BytesPerMFTRecord = (DWORD)1 << (-this->Volume->NTFSBoot.ClustersPerMFTRecord);
-        SectorsPerMFTRecord = BytesPerMFTRecord / this->Volume->NTFSBoot.BytesPerSector;
-    }
-    else
-    {
-        SectorsPerMFTRecord = (DWORD)this->Volume->NTFSBoot.SectorsPerCluster * this->Volume->NTFSBoot.ClustersPerMFTRecord;
-        BytesPerMFTRecord = SectorsPerMFTRecord * this->Volume->NTFSBoot.BytesPerSector;
-    }
+    // get SectorsPerMFTRecord, BytesPerMFTRecord (feature 489: by SalNtfsRecordGeometry, which
+    // CVolume::Open already checked - a record of 256 B .. 64 KB)
+    if (!SalNtfsRecordGeometry(this->Volume->NTFSBoot.BytesPerSector, this->Volume->NTFSBoot.SectorsPerCluster,
+                               this->Volume->NTFSBoot.ClustersPerMFTRecord, &BytesPerMFTRecord, &SectorsPerMFTRecord))
+        return String<CHAR>::Error(IDS_UNDELETE, IDS_MFTRECORDDAMAGED);
     TRACE_I("SectorsPerMFTRecord=" << SectorsPerMFTRecord << " BytesPerMFTRecord=" << BytesPerMFTRecord);
 
     // read first MFT record
@@ -579,7 +618,12 @@ BOOL CMFTSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags, C
     if (firstrec == NULL)
         return String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEM);
     if (!this->Volume->ReadClusters(firstrec, this->Volume->NTFSBoot.MFTStartLCN, clustersPerMFTRecord))
+    {
+        DWORD err = GetLastError();
+        delete[] firstrec; // feature 489: it leaked
+        SetLastError(err);
         return String<CHAR>::SysError(IDS_UNDELETE, IDS_ERRORREADINGMFT);
+    }
     //TRACE_I("First MFT record:");
     //DumpHexData(firstrec, BytesPerMFTRecord);
 
@@ -596,7 +640,7 @@ BOOL CMFTSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags, C
     {
         TRACE_I("CMFTSnapshot::Update: ParseRecord failed on first record");
         delete[] firstrec;
-        this->FreeRecord(mft);
+        delete this->FreeRecord(mft); // feature 489: the record itself too (it leaked)
         MFT = NULL;
         return FALSE;
     }
@@ -609,25 +653,41 @@ BOOL CMFTSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags, C
         String<CHAR>::StrICmp(mft->FileNames->FNName, STRING_MFT))  // name: $MFT
     {
         TRACE_I("MFT looks corrupted");
-        this->FreeRecord(mft);
+        delete this->FreeRecord(mft); // feature 489: the record itself too (it leaked)
         MFT = NULL;
         return String<CHAR>::Error(IDS_UNDELETE, IDS_MFTRECORDDAMAGED);
     }
 
-    // allocate MFT array and buffer
+    // allocate MFT array and buffer (feature 489: the $MFT holds at least one record - an empty one
+    // wrote MFT[0] into an array of 0 items - and is not larger than the volume)
     MFTItems = mft->Streams->DSSize / BytesPerMFTRecord;
     TRACE_I("MFTItems=" << MFTItems);
-    MFT = new FILE_RECORD_I<CHAR>*[(size_t)MFTItems];
-    BYTE* buffer = new BYTE[BUFSIZE * this->Volume->BytesPerCluster];
+    QWORD volumeBytes = this->Volume->NTFSBoot.NumberOfSectors * this->Volume->NTFSBoot.BytesPerSector;
+    if (MFTItems == 0 || mft->Streams->DSSize > volumeBytes ||
+        this->Volume->NTFSBoot.NumberOfSectors > volumeBytes / this->Volume->NTFSBoot.BytesPerSector)
+    {
+        TRACE_I("MFT size out of range: " << mft->Streams->DSSize);
+        delete this->FreeRecord(mft); // feature 489: the record itself too (it leaked)
+        MFT = NULL;
+        MFTItems = 0;
+        return String<CHAR>::Error(IDS_UNDELETE, IDS_MFTRECORDDAMAGED);
+    }
+    // one read holds whole records: a multiple of the record's clusters, at least BUFSIZE clusters
+    QWORD chunkClusters = clustersPerMFTRecord * max((QWORD)1, (QWORD)(BUFSIZE / clustersPerMFTRecord));
+    // the array has at least MAX_METAFILES slots: the metafile loops read MFT[0..23] (feature 489: an
+    // MFT of fewer records read past the array); the slots past MFTItems stay NULL
+    QWORD mftSlots = max(MFTItems, (QWORD)MAX_METAFILES);
+    MFT = new FILE_RECORD_I<CHAR>*[(size_t)mftSlots];
+    BYTE* buffer = new BYTE[(size_t)(chunkClusters * this->Volume->BytesPerCluster)];
     if (MFT == NULL || buffer == NULL)
     {
         delete[] MFT;
         delete[] buffer;
-        this->FreeRecord(mft);
+        delete this->FreeRecord(mft); // feature 489: the record itself too (it leaked)
         MFT = NULL;
         return String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEM);
     }
-    memset(MFT, 0, (size_t)(MFTItems * sizeof(FILE_RECORD_I<CHAR>*)));
+    memset(MFT, 0, (size_t)(mftSlots * sizeof(FILE_RECORD_I<CHAR>*)));
     MFT[0] = mft;
 
     ClustersProcessed = 0;
@@ -650,7 +710,7 @@ BOOL CMFTSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags, C
 
     while (clustleft && i < MFTItems)
     {
-        QWORD n = min(clustleft, BUFSIZE);
+        QWORD n = min(clustleft, chunkClusters);
         if (!reader.IsSafeChunk(n))
             n = clustersPerMFTRecord; // if we are nearing end of fragment, we need to read
         // with minimized blocks because there could come extension record for $MFT, which we would not process
@@ -664,7 +724,8 @@ BOOL CMFTSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags, C
             break;
         }
 
-        for (QWORD j = 0; j < (n * this->Volume->BytesPerCluster) && i < MFTItems; i++)
+        // feature 489: only whole records inside what was read
+        for (QWORD j = 0; j + BytesPerMFTRecord <= (n * this->Volume->BytesPerCluster) && i < MFTItems; i++)
         {
             if (i && !ParseRecord(buffer + j, i))
             {
@@ -769,7 +830,11 @@ inline BOOL CMFTSnapshot<CHAR>::IsValidRef(QWORD fileref)
     CALL_STACK_MESSAGE_NONE
     // CALL_STACK_MESSAGE1("CMFTSnapshot::IsValidRef()");
     //WORD seqnum = (WORD) (HIDWORD(fileref) >> 16);
-    int index = LODWORD(fileref);
+    // feature 489: a reference past the MFT (a parent of 0x7FFFFFF0) read MFT[] past its end; the
+    // callers index MFT[LODWORD(fileref)], so the record number must also fit 32 bits
+    QWORD index;
+    if (!SalNtfsRecordNumber(fileref, min(MFTItems, (QWORD)0xFFFFFFFF), &index) || index != LODWORD(fileref))
+        return FALSE;
     return MFT[index] != NULL && /*MFT[index]->SeqNum == seqnum &&*/ MFT[index]->IsDir;
 }
 
@@ -1211,19 +1276,31 @@ BOOL CMFTSnapshot<CHAR>::LoadClusterBitmap(CClusterBitmap* clusterBitmap)
         return NULL;
     }
 
-    // allocate buffer
-    const int bufsize = 256 * 1024;
+    // allocate buffer (feature 489: at least one cluster - a cluster larger than 256 KB read 0
+    // clusters per step for ever)
+    const DWORD bufsize = max((DWORD)(256 * 1024), this->Volume->BytesPerCluster);
     BYTE* buffer = new BYTE[bufsize];
     if (buffer == NULL)
     {
         String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEM);
         return FALSE;
     }
-    int bufclusters = bufsize / this->Volume->BytesPerCluster;
+    QWORD bufclusters = bufsize / this->Volume->BytesPerCluster;
+
+    // feature 489: the bitmap holds one bit per cluster of the volume; a larger $Bitmap stream is
+    // read only that far (its size allocated the bitmap)
+    QWORD volumeClusters = this->Volume->NTFSBoot.NumberOfSectors / this->Volume->NTFSBoot.SectorsPerCluster;
+    QWORD bitmapBytes = min(stream->DSSize, (volumeClusters + 7) / 8);
+    if (bitmapBytes == 0)
+    {
+        delete[] buffer;
+        String<CHAR>::Error(IDS_UNDELETE, IDS_BITMAPISEMPTY);
+        return FALSE;
+    }
 
     // allocate memory for bitmap
     clusterBitmap->Free();
-    if (!clusterBitmap->AllocateBitmap((size_t)stream->DSSize))
+    if (!clusterBitmap->AllocateBitmap((size_t)bitmapBytes))
     {
         delete[] buffer;
         String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEMBITMAP);
@@ -1233,7 +1310,7 @@ BOOL CMFTSnapshot<CHAR>::LoadClusterBitmap(CClusterBitmap* clusterBitmap)
     // load bitmap to memory
     CStreamReader<CHAR> reader;
     reader.Init(this->Volume, stream);
-    QWORD bytesleft = stream->DSSize;
+    QWORD bytesleft = bitmapBytes;
     QWORD clustersleft = (bytesleft - 1) / this->Volume->BytesPerCluster + 1;
 
     while (bytesleft > 0)
@@ -1292,7 +1369,10 @@ void CMFTSnapshot<CHAR>::DrawDeletedFile(FILE_RECORD_I<CHAR>* record, CClusterBi
                 }
                 if (lcn != -1)
                 {
-                    for (QWORD i = lcn; i < lcn + length; i++)
+                    // feature 489: the run's clusters the bitmap holds (a run of 2^40 clusters looped for
+                    // hours; clusters past the bitmap were never counted)
+                    QWORD end = SalClusterRunEnd(lcn, length, length, clusterBitmap->GetClusterCount());
+                    for (QWORD i = lcn; i < end; i++)
                         clusterBitmap->IncreaseValue(i); // if value in bitmap is smaller than 2, increase it
                 }
                 clustersleft -= min(clustersleft, length);
@@ -1329,7 +1409,11 @@ DWORD CMFTSnapshot<CHAR>::GetFileCondition(FILE_RECORD_I<CHAR>* record, CCluster
                 }
                 if (lcn != -1)
                 {
-                    for (QWORD i = lcn; i < lcn + length; i++)
+                    // feature 489: the run's clusters the bitmap holds
+                    QWORD end = SalClusterRunEnd(lcn, length, length, clusterBitmap->GetClusterCount());
+                    if (end - lcn < length)
+                        TRACE_E("CMFTSnapshot::GetFileCondition(): stream is out of BITMAP range");
+                    for (QWORD i = lcn; i < end; i++)
                     {
                         // for number cluster 'i' find related two bits in bitmap
                         BYTE c;

@@ -1,6 +1,6 @@
 # Contract - `src/common/salundeletedisk.h` (feature 489)
 
-Header-only, no globals, `<windows.h>` + `<string.h>` only. Consumers: the Undelete plug-in's
+Header-only, no globals, `<windows.h>`, `<string.h>` and `<stdlib.h>` only. Consumers: the Undelete plug-in's
 library headers and saltests. Not part of the plug-in ABI.
 
 | Function | Contract |
@@ -14,8 +14,11 @@ library headers and saltests. Not part of the plug-in ABI.
 | `SalNtfsRunValueUnsigned / Signed(run, len)` | little endian of at most 8 bytes; 0 bytes = 0; signed extends from the top bit, never shifts by 64 |
 | `SalLznt1DecompressChunk(src, len, dest, max)` | at most min(max, 4096) bytes written, input never read past len; -1 on a damaged chunk |
 | `SalLznt1DecompressUnit(src, srcLen, dest, destLen)` | chunk by chunk inside both buffers; 0-length header zeroes the rest; -1 on damage or when no compressed chunk was met; else the last compressed chunk's result |
-| `SalClusterChainLength(first, lo, hi, cap, next, isEnd)` | the number of distinct clusters from first until a terminator, an entry outside [lo, hi) or the first repeat; at most cap; 0 when first is outside [lo, hi) |
-| `SalFatGeometryCheck(...)` | bps power of two 128..4096, spc >= 1, NumFATs >= 1, FATSz >= 1, TotSec > overhead, >= 1 cluster, FAT entries >= clusters + 2, FAT32 root cluster in [2, clusters + 2); fills the layout |
+| `SalClusterChainLength(first, lo, hi, cap, next, isEnd)` | the number of distinct clusters from first until a terminator, an entry outside [lo, hi) or the first repeat (Brent's cycle detection: at most 3 x cap + 3 calls of next, no memory); at most cap; 0 when first is outside [lo, hi) or cap is 0 |
+| `SalClusterRunEnd(lcn, length, left, count)` | lcn when lcn >= count; else lcn + min(length, left, count - lcn) - the end of the run's clusters a bitmap of count clusters holds, never past it |
+| `SalFatGeometryCheck(...)` | bps power of two 128..4096, spc >= 1, NumFATs >= 1, FATSz >= 1, TotSec > overhead, >= 1 cluster, FAT entries >= clusters + 2, at most 0x0FFFFFF5 clusters, FAT32 root cluster in [2, clusters + 2); fills the layout |
 | `SalExFatGeometryCheck(...)` | sector exp 9..12, cluster exp <= 25 - sector exp, 1..2 FATs, 1..0xFFFFFFF5 clusters, FAT entries >= clusters + 2, root in [2, clusters + 2) |
 | `SalExFatDirClusterLimit(bpc, count)` | min(max(256 MB / bpc, 1), count) |
 | `SalExFatContiguousFits(first, size, bpc, count, max, &n)` | first in [2, count + 2), n = ceil(size / bpc) in 1..max, first - 2 + n <= count |
+| `SALEXFAT_MAX_DIR_DEPTH` / `SALEXFAT_MAX_DIR_VISITS` | 200 directory levels; a directory's first cluster is listed at most 8 times (a directory tree made into a lattice of shared clusters is otherwise exponential) |
+| `CSalVisitCounter::Visit(key)` | the number of visits of key including this one, saturating at 255; -1 for key 0 or when memory runs out (the caller then stops descending); `Clear()` forgets all |

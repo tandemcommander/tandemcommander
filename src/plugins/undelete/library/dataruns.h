@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "../../../common/salundeletedisk.h" // feature 489: bounds of the on-disk structures
+
 /*
 Data runs encoding
 ------------------
@@ -195,28 +197,16 @@ public:
 //   CRunsWalker
 //
 
+// feature 489: a field holds at most 8 bytes (SalNtfsRunFieldsOk refuses a longer one before these are
+// called); a field of 9..15 bytes shifted by 64 and more, and the length of 0 shifted by -8
 inline QWORD GetRunValueUnsigned(const BYTE* run, BYTE length)
 {
-    QWORD val = 0;
-    for (int i = 0; i < length; i++)
-    {
-        val |= (QWORD)*run << (i * 8);
-        run++;
-    }
-    return val;
+    return SalNtfsRunValueUnsigned(run, length);
 }
 
 inline _int64 GetRunValueSigned(const BYTE* run, BYTE length)
 {
-    QWORD val = 0;
-    for (int i = 0; i < length; i++)
-    {
-        val |= (QWORD)*run << (i * 8);
-        run++;
-    }
-    if (val & ((QWORD)0x80 << (length - 1) * 8))
-        val |= (0xFFFFFFFFFFFFFFFF << length * 8);
-    return val;
+    return SalNtfsRunValueSigned(run, length);
 }
 
 struct CRunsWalkerQuery
@@ -307,6 +297,13 @@ public:
         // decode data run header
         BYTE lengthBytes = (runHeader & 0x0F);
         BYTE offsetBytes = (runHeader & 0xF0) >> 4;
+        // feature 489: a length or offset field of more than 8 bytes cannot be a cluster number
+        if (!SalNtfsRunFieldsOk(lengthBytes, offsetBytes))
+        {
+            TRACE_E("Data runs damaged: a field of more than 8 bytes");
+            SetLastError(ERROR_CLUSTERLOG_CORRUPT);
+            return FALSE;
+        }
         // check array range
         if (CurrentRun + lengthBytes + offsetBytes > CurrentPtrs->Runs + CurrentPtrs->RunsSize)
         {

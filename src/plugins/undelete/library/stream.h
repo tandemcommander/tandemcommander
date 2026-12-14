@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "../../../common/salundeletedisk.h" // feature 489: bounds of the on-disk structures
+
 /*
 NTFS Sparse Files
 -----------------
@@ -125,7 +127,6 @@ public:
 private:
     BOOL GetUncompressedClusters(BYTE* buffer, QWORD num, QWORD* numRead);
     BOOL GetCompressedClusters(BYTE* buffer, QWORD num, QWORD* numRead);
-    int DecompressBlock(const BYTE* src, DWORD len, BYTE* dest, DWORD destmax);
 
     CVolume<CHAR>* Volume;
     const DATA_STREAM_I<CHAR>* Stream;
@@ -442,46 +443,14 @@ BOOL CStreamReader<CHAR>::GetCompressedClusters(BYTE* buffer, QWORD num, QWORD* 
             if (!SparseRun)
                 compressed = FALSE;
 
-            // decompress unit
+            // decompress unit (feature 489: SalLznt1DecompressUnit reads only the 'datasize' bytes read
+            // and writes only inside UnpackBuffer - a chunk header near the end read past ReadBuffer, a
+            // stored 4 KB chunk was copied past UnpackBuffer; a damaged unit gives the raw data as before)
             if (compressed)
             {
-                BYTE* src = ReadBuffer;
-                BYTE* dest = UnpackBuffer;
-                int ret = -1;
-                while (src < ReadBuffer + datasize)
-                {
-                    WORD blockHeader = *((WORD*)src);
-                    DWORD len = blockHeader & 0x0FFF;
-                    if (len == 0)
-                    {
-                        ZeroMemory(dest, (size_t)(BufferSize - (dest - UnpackBuffer)));
-                        break;
-                    }
-                    len++;
-                    src += 2;
-                    if (len < 4096)
-                    {
-#ifdef _DEBUG
-                        // compressed block must have 0x8000 bit set
-                        if ((blockHeader & 0x8000) == 0)
-                            TRACE_E("Block is not compressed!");
-#endif
-                        ret = DecompressBlock(src, len, dest, (DWORD)(UnpackBuffer + BufferSize - dest));
-                        if (ret == -1)
-                        {
-                            TRACE_E("Corrupted compression unit...");
-                            break;
-                        }
-                        dest += ret;
-                    }
-                    else
-                    {
-                        // block with size 4096 is not compressed
-                        memcpy(dest, src, 4096);
-                        dest += 4096;
-                    }
-                    src += len;
-                }
+                int ret = SalLznt1DecompressUnit(ReadBuffer, (size_t)datasize, UnpackBuffer, (size_t)BufferSize);
+                if (ret == -1)
+                    TRACE_E("Corrupted compression unit...");
                 bufferPtr = (ret != -1) ? UnpackBuffer : ReadBuffer;
             }
             else
@@ -512,61 +481,6 @@ BOOL CStreamReader<CHAR>::GetCompressedClusters(BYTE* buffer, QWORD num, QWORD* 
     if (numRead != NULL)
         *numRead = requiredNum;
     return TRUE;
-}
-
-template <typename CHAR>
-int CStreamReader<CHAR>::DecompressBlock(const BYTE* src, DWORD len, BYTE* dest, DWORD destmax)
-{
-    CALL_STACK_MESSAGE_NONE
-    // CALL_STACK_MESSAGE3("CStreamReader::DecompressBlock( , %d, , %d)", len, destmax);
-
-    DWORD i = 0;
-    DWORD j = 0;
-    DWORD mask;
-    const BYTE* max = src + len;
-    DWORD ref;
-    DWORD lmask = 0xFFF;
-    DWORD dshift = 12;
-    DWORD disp;
-    DWORD l;
-    DWORD amask = ~0xF;
-
-    while (src < max)
-    {
-        while (((j - 1) & amask) && j)
-        {
-            lmask >>= 1;
-            dshift--;
-            amask <<= 1;
-        }
-
-        if (!(i++ & 7))
-            mask = *src++;
-
-        if (mask & 1)
-        {
-            ref = *((unsigned short*)src);
-            src += 2;
-            l = (ref & lmask) + 3;
-            disp = (ref >> dshift) + 1;
-            do
-            {
-                if (j >= destmax || j < disp)
-                    return -1;
-                dest[j++] = dest[j - disp];
-            } while (--l);
-        }
-        else
-        {
-            if (j >= destmax)
-                return -1;
-            dest[j++] = *src++;
-        }
-
-        mask >>= 1;
-    }
-
-    return j;
 }
 
 // **************************************************************************************

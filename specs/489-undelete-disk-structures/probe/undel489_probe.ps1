@@ -17,7 +17,8 @@
       RESTORE  when the listing opened: Select All, Copy (F5) into the output folder, every box
                answered (Skip / Yes / OK; the Damaged Filename dialog with C-caron and All).
                fixed: PASS when nothing fatal happened.
-      CONTENT  base images only: every expected deleted file's content is among the restored files.
+      CONTENT  base images, fat2 and ntfs mix-kind (one data kind per stream: the resident copy):
+               every expected deleted file's content is among the restored files.
       END      the instance closes normally: exit 0, no stray window, no new crash report.
     -Expect before marks OPEN / RESTORE rows INFO (the outcome is the measurement).
     NOT DRIVEN (recorded): raw volumes (admin rights), the Connect dialog's image box (route driven
@@ -191,7 +192,7 @@ function Run-Case($c) {
         $got = @(Contents $out)
         if ($Fixed) { $v = V ($ro -eq 'ok') } else { $v = 'INFO' }
         Row $Case 'RESTORE' $v ("{0}; files restored {1}; damaged-name prompts {2}; boxes {3}{4}" -f $ro, $got.Count, $r.Prompts, $r.Boxes.Count, $(if ($r.Boxes.Count) { ' [' + (($r.Boxes | Select-Object -First 4) -join ' || ') + ']' } else { '' }))
-        if ($c.mutation -eq 'base' -or $c.mutation -eq 'fat2') {
+        if ($c.mutation -eq 'base' -or $c.mutation -eq 'fat2' -or $c.mutation -eq 'mix-kind') {
             $miss = @($c.files | Where-Object { $got -notcontains $_.content } | ForEach-Object { $_.name })
             Row $Case 'CONTENT' (V ($miss.Count -eq 0)) ("expected {0} deleted file(s), restored {1}; missing: {2}" -f @($c.files).Count, $got.Count, $(if ($miss.Count) { $miss -join ', ' } else { 'none' }))
         }

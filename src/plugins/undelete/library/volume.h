@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "../../../common/salundeletedisk.h" // feature 489: bounds of the on-disk structures
+
 #pragma pack(push, volume_h)
 #pragma pack(1)
 
@@ -147,6 +149,7 @@ public:
     DWORD FAT_FirstDataSec;
     DWORD FAT_DataSec;
     DWORD FAT_CountOfClusters;
+    DWORD FAT_FATEntries; // entries one FAT holds (feature 489: at least FAT_CountOfClusters + 2)
     CFATType FAT_FATType;
 
     // valid for NTFS volumes
@@ -186,6 +189,7 @@ CVolume<CHAR>::CVolume()
     FAT_FirstDataSec = 0;
     FAT_DataSec = 0;
     FAT_CountOfClusters = 0;
+    FAT_FATEntries = 0;
     FAT_FATType = ftUnknown;
     // NTFS
     NTFS_VerMajor = 0;
@@ -290,8 +294,12 @@ BOOL CVolume<CHAR>::Open(const CHAR* rootPath)
     // detect volume file system
     if (!_memicmp(Boot.OemName, "NTFS    ", 8))
     {
-        // test volume integrity
-        if (NTFSBoot.BytesPerSector == 0 || NTFSBoot.SectorsPerCluster == 0)
+        // test volume integrity (feature 489: sector, cluster and MFT record sizes the parser can use -
+        // SalNtfsRecordGeometry; a record size out of range made the parser shift by 128 or read a
+        // 508 KB record from a 64 KB buffer)
+        DWORD mftRecordBytes, mftRecordSectors;
+        if (!SalNtfsRecordGeometry(NTFSBoot.BytesPerSector, NTFSBoot.SectorsPerCluster, NTFSBoot.ClustersPerMFTRecord,
+                                   &mftRecordBytes, &mftRecordSectors))
         {
             Close();
             return String<CHAR>::Error(IDS_UNDELETE, IDS_ERRORVOLUMETYPE);
@@ -309,10 +317,13 @@ BOOL CVolume<CHAR>::Open(const CHAR* rootPath)
             // test volume integrity
             // Windows 7 allows 64kB/cluster, there are 128kB cluster mentioned in MSDN, so we will not
             // test upper limits for BytesPerSectorExp and SectorsPerClusterExp
+            // (feature 489: SalExFatGeometryCheck - the sector and cluster exponents, a FAT that holds every
+            // cluster and the root directory inside the cluster heap; a cluster exponent of 40 shifted a
+            // 32-bit value and the root past the heap read outside the FAT)
             if (ExFATBoot.JmpBoot[0] != 0xEB ||
-                ExFATBoot.NumberOfFATs < 1 || ExFATBoot.NumberOfFATs > 2 ||
-                ExFATBoot.BytesPerSectorExp < 9 ||
-                ExFATBoot.BootSignature != 0xAA55)
+                ExFATBoot.BootSignature != 0xAA55 ||
+                !SalExFatGeometryCheck(ExFATBoot.BytesPerSectorExp, ExFATBoot.SectorsPerClusterExp, ExFATBoot.NumberOfFATs,
+                                       ExFATBoot.FATLength, ExFATBoot.ClusterCount, ExFATBoot.RootDirFirstCluster))
             {
                 Close();
                 return String<CHAR>::Error(IDS_UNDELETE, IDS_ERRORVOLUMETYPE);
@@ -327,11 +338,22 @@ BOOL CVolume<CHAR>::Open(const CHAR* rootPath)
         {
             // test volume integrity
             if ((FATBoot.JmpBoot[0] != 0xEB && FATBoot.JmpBoot[0] != 0xE9) ||
-                FATBoot.BytsPerSec == 0 ||
-                FATBoot.SecPerClus == 0 ||
-                FATBoot.NumFATs == 0 ||
                 (FATBoot.TotSec16 == 0 && FATBoot.TotSec32 == 0) ||
                 (FATBoot.TotSec16 != 0 && FATBoot.TotSec32 != 0))
+            {
+                Close();
+                return String<CHAR>::Error(IDS_UNDELETE, IDS_ERRORVOLUMETYPE);
+            }
+
+            // calculate basic FAT specs (feature 489: SalFatGeometryCheck - the data area after the
+            // reserved, FAT and root sectors, a FAT holding an entry for every cluster and a FAT32 root
+            // cluster inside the volume; total sectors below the data area made the cluster count wrap
+            // and a FAT smaller than the clusters was indexed past its end)
+            DWORD fatSize = FATBoot.FATSz16 != 0 ? FATBoot.FATSz16 : FATBoot.FATSz32;
+            DWORD totSec = FATBoot.TotSec16 != 0 ? FATBoot.TotSec16 : FATBoot.TotSec32;
+            CSalFatGeometry g;
+            if (!SalFatGeometryCheck(FATBoot.BytsPerSec, FATBoot.SecPerClus, FATBoot.RsvdSecCnt, FATBoot.NumFATs,
+                                     FATBoot.RootEntCnt, totSec, fatSize, FATBoot.RootClus, &g))
             {
                 Close();
                 return String<CHAR>::Error(IDS_UNDELETE, IDS_ERRORVOLUMETYPE);
@@ -342,31 +364,24 @@ BOOL CVolume<CHAR>::Open(const CHAR* rootPath)
             SectorsPerCluster = FATBoot.SecPerClus;
             BytesPerCluster = BytesPerSector * SectorsPerCluster;
 
-            // calculate basic FAT specs
-            if (FATBoot.FATSz16 != 0)
-                FAT_FATSize = FATBoot.FATSz16;
-            else
-                FAT_FATSize = FATBoot.FATSz32;
+            FAT_FATSize = fatSize;
+            FAT_TotSec = totSec;
+            FAT_RootDirSectors = g.RootDirSectors;
+            FAT_FirstDataSec = g.FirstDataSec;
+            FAT_DataSec = g.DataSec;
+            FAT_CountOfClusters = g.CountOfClusters;
+            FAT_FATEntries = g.FatEntries;
 
-            if (FATBoot.TotSec16 != 0)
-                FAT_TotSec = FATBoot.TotSec16;
-            else
-                FAT_TotSec = FATBoot.TotSec32;
-
-            FAT_RootDirSectors = ((FATBoot.RootEntCnt * 32) + (FATBoot.BytsPerSec - 1)) / FATBoot.BytsPerSec;
-            FAT_FirstDataSec = FATBoot.RsvdSecCnt + (FATBoot.NumFATs * FAT_FATSize) + FAT_RootDirSectors;
-            FAT_DataSec = FAT_TotSec - (FATBoot.RsvdSecCnt + (FATBoot.NumFATs * FAT_FATSize) + FAT_RootDirSectors);
-            FAT_CountOfClusters = FAT_DataSec / FATBoot.SecPerClus;
-
-            if (FAT_CountOfClusters < 4085)
+            if (g.FatBits == 12)
                 FAT_FATType = ftFAT12;
-            else if (FAT_CountOfClusters < 65525)
+            else if (g.FatBits == 16)
                 FAT_FATType = ftFAT16;
             else
                 FAT_FATType = ftFAT32;
 
+            // the root directory of FAT12/16 follows the FATs; the FAT32 one is a cluster
             if (FAT_FATType != ftFAT32)
-                FAT_FirstRootDirSecNum = FATBoot.RsvdSecCnt + (FATBoot.NumFATs * FATBoot.FATSz16);
+                FAT_FirstRootDirSecNum = FATBoot.RsvdSecCnt + FATBoot.NumFATs * FAT_FATSize;
             else
                 FAT_FirstRootDirSecNum = FAT_FirstDataSec + (FATBoot.RootClus - 2) * FATBoot.SecPerClus;
         }

@@ -25,8 +25,8 @@ Mutations (one value each; the well-formed image is the base):
          mix-kind      a resident $DATA followed by a non-resident one of the same stream
          cu-255        CompressionUnit 255 on a compressed non-resident stream
          runs-wide     a data run header 0x9F (15 length bytes, 9 offset bytes)
-  FAT12  fat2          a well-formed 360 KB-style volume with a 2-sector FAT (the loader wrote one
-                       entry past the array)
+  FAT12  fat2          a well-formed volume of 680 clusters whose 2-sector FAT holds exactly 682
+                       entries (the loader wrote one entry past the array)
          fat-small     a 1-sector FAT for 2847 clusters (FAT[] indexed past its end)
          totsec-low    total sectors below the reserved + FAT + root area (data sectors underflow)
          dir-cycle     an existing subdirectory whose FAT chain points to itself
@@ -309,14 +309,14 @@ def make_fat12(mut=None):
 
 
 def make_fat32(mut=None):
-    """a FAT32 volume: 70000 clusters of 1 sector would be 35 MB; the image holds only the first part
-    (reads past its end fail, which the plug-in reports) - enough for the root and the mutation"""
+    """a FAT32 volume of 66000 clusters of 1 sector (FAT32 needs at least 65525): a full 34 MB image, so
+    that the scan of the vacant clusters reads only inside it"""
     rsvd, nfats, spc = 32, 2, 1
-    clusters = 70000
+    clusters = 66000
     fatsz = (clusters + 2) * 4 // SECTOR + 1
     total = rsvd + nfats * fatsz + clusters
     first_data = rsvd + nfats * fatsz
-    size = (first_data + 64) * SECTOR
+    size = total * SECTOR
     img = bytearray(size)
     bs = bytearray(SECTOR)
     bs[0:3] = b'\xEB\x58\x90'
@@ -327,7 +327,7 @@ def make_fat32(mut=None):
                      0x489032, b'TC489      ', b'FAT32   ')
     bs[510:512] = b'\x55\xAA'
     img[0:SECTOR] = bs
-    fatb = bytearray(64 * SECTOR)  # the first 64 sectors of the FAT are enough (clusters 0..8191)
+    fatb = bytearray(fatsz * SECTOR)
     struct.pack_into('<III', fatb, 0, 0x0FFFFFF8, 0x0FFFFFFF, 0x0FFFFFFF)
     files = []
     root = sfn_entry(b'TC489      ', 0x08, 0, 0)
