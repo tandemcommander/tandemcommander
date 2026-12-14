@@ -11,6 +11,15 @@
 
 - none (the item has no `## Decisions` section)
 
+### Session 2026-12-14
+
+- Q: Should the scan report every non-sample file of the hooks folder (the analysis report's wider
+  suggestion), or only files whose name is a Git hook name in any letter case? → A: only Git hook
+  names in any letter case - a file Git never runs (`README`, `notes.txt`) brings no question, as
+  before (autonomous run: item - its *Expected* names hook names; conservative)
+- Q: Should `mergetool.guiDefault` be a finding although its value names no program? → A: yes, with
+  `merge.guitool` and `diff.guitool` - the item's rider names all three (autonomous run: item)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A repository with a mixed-case hook asks before it opens (Priority: P1)
@@ -67,7 +76,8 @@ the program itself is configured by keys that are findings already.
   - not a finding: Git never runs a `.sample` file.
 - Look-alike letters outside ASCII (U+017F long s, U+0131 dotless i) - not folded: NTFS does not fold
   them to ASCII and Git did not run such a file (measured in the item), so they stay non-findings.
-- A file in the hooks folder that is not a hook name in any case (`README`) - not a finding, as before.
+- A file in the hooks folder that is not a hook name in any case (`README`, `notes.txt`) - not a
+  finding, as before (Git never runs it).
 - A repository already trusted whose hooks include a mixed-case hook - its set of findings grows, so
   its stored trust value no longer matches and the trust question comes again (the intended effect).
 
