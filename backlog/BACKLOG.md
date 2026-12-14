@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-14
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (226) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (9) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (226) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (10) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
@@ -412,6 +412,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (226) · [Decisions for 
 | [TAR: the RPM viewer leaks its header buffers when the signature padding is cut off](items/tar-the-rpm-viewer-leaks-its-header-buffers-when-the/desc.md) | bug | 2 | archives | review:488 | 2026-12-14 |
 | [UnCAB: should the next-disk label of a cabinet header be checked at all](items/uncab-should-the-next-disk-label-of-a-cabinet-header-be/desc.md) | decision | 3 | other-plugins | review:479 | 2026-12-14 |
 | [ZIP probe 481: the DEL-TWIN row passes whichever of the two twins is deleted](items/zip-probe-481-the-del-twin-row-passes-whichever-of-the-two/desc.md) | tech-debt | 1 | archives | review:481 | 2026-12-14 |
+| [Undelete sizes the NTFS MFT and bitmap by the boot sector, not the image](items/undelete-sizes-the-ntfs-mft-and-bitmap-by-the-boot-sector/desc.md) | bug | 3 | other-plugins | review:489 | 2026-12-15 |
 
 ## Parked
 

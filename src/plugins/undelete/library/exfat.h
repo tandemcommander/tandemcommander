@@ -319,58 +319,13 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
     // because deleted directory could point to cluster already used by some existing or deleted file
     // (feature 489: nothing is scanned in an empty chain - the scan read the first entry of a 0-byte
     // buffer; the second pass below stops where this one stopped)
+    // (review of 489: the rule's end is never past the buffer - a file entry in the last slot carried
+    // the scan, and the second pass, up to 255 entries past it)
     DWORD entriesCount = 0;
-    EXFAT_DIRENTRY* iter = (EXFAT_DIRENTRY*)dirClusterChain;
-    EXFAT_DIRENTRY* scanEnd = (EXFAT_DIRENTRY*)dirClusterChain;
-    BOOL exit = dirClusterCount == 0;
-    if (!exit)
-    do
-    {
-#ifdef FAST_ENTRIES_SCAN
-        if (iter->Generic.EntryType == 0)
-            break;
-#endif
-        BOOL inUse = (iter->Generic.EntryType & EXFAT_ENTRY_INUSE) != 0;
-        switch (iter->Generic.EntryType & ~EXFAT_ENTRY_INUSE)
-        {
-        // following entries are valid only inside root directory
-        case EXFAT_ENTRY_BITMAP: // 0x01 || 0x81 - Allocation Bitmap Directory Entry
-        case EXFAT_ENTRY_UPCASE: // 0x02 || 0x82 - UP-Case Table Directory Entry
-        case EXFAT_ENTRY_VLABEL: // 0x03 || 0x83 - Volume Label Directory Entry
-        case EXFAT_ENTRY_VGUID:  // 0x20 || 0xA0 - Volume GUID Directory Entry
-        {
-            if (!isRootDirectory)
-            {
-                TRACE_IW(L"LoadDirectoryTree() entry 0x" << std::hex << (int)iter->Generic.EntryType << std::dec << L" found outside Root directory! Path: " << CWStr(tracePath).c_str());
-                exit = TRUE;
-            }
-            break;
-        }
-
-        case EXFAT_ENTRY_TEXFAT:  // 0x21 || 0xA1 - TexFAT Padding Directory Entry
-        case EXFAT_ENTRY_WCEACT:  // 0x62 || 0xE2 - Windows CE Access Control Table Directory Entry
-        case EXFAT_ENTRY_STRMEXT: // 0x40 || 0xC0 - Stream Extension Directory Entry
-        case EXFAT_ENTRY_NAMEEXT: // 0x41 || 0xC1 - File Name Extension Directory Entry
-        {
-            break;
-        }
-
-        case EXFAT_ENTRY_FILEDIR: // 0x05 || 0x85 - File Directory Entry
-        {
-            entriesCount++;
-            iter += iter->File.SecondaryCount;
-            break;
-        }
-
-        default:
-        {
-            TRACE_IW(L"LoadDirectoryTree() unknown entry 0x" << std::hex << (int)iter->Generic.EntryType << std::dec << L" Path: " << CWStr(tracePath).c_str());
-            exit = TRUE;
-        }
-        }
-        iter++;
-    } while ((BYTE*)iter < dirClusterChain + dirClusterCount * this->Volume->BytesPerCluster && !exit);
-    scanEnd = iter;
+    size_t scanBytes = dirClusterCount == 0 ? 0 : SalExFatScanDirectory(dirClusterChain, (size_t)(dirClusterCount * this->Volume->BytesPerCluster), isRootDirectory != FALSE, &entriesCount);
+    EXFAT_DIRENTRY* scanEnd = (EXFAT_DIRENTRY*)(dirClusterChain + scanBytes);
+    EXFAT_DIRENTRY* iter;
+    BOOL exit;
 
     // the items the scan counted; the root also gets {All Deleted Files} and {Metafiles}
     DWORD capacity = entriesCount;

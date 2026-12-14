@@ -457,6 +457,12 @@ def make_exfat(mut=None):
         img[cl_off(cl):cl_off(cl) + len(d)] = d
         sub += exfat_file_set('subdel.txt', cl, len(d), True)
         files.append({'name': 'subdel.txt', 'content': d.decode('ascii')})
+        if mut == 'last-slot':
+            # padding up to the directory's last slot, there a file entry claiming 255 secondaries: the
+            # first pass jumped past the buffer and the second followed it (review of 489)
+            sub += (bytes([0x21]) + b'\0' * 31) * ((bpc - len(sub)) // 32 - 1)
+            sub += bytes([0x85, 255]) + b'\0' * 30
+            assert len(sub) == bpc
     img[cl_off(6):cl_off(6) + len(sub)] = sub
     dircl, dirsize = 6, bpc
     if mut == 'dir-self':
@@ -487,7 +493,7 @@ NTFS_MUTS = ['base-huge', 'attr-len0', 'runs-off', 'resident-len', 'usa-off', 'n
              'parent-huge', 'first-off', 'cpmr-neg', 'cpmr-pos', 'mft-empty', 'mix-kind', 'cu-255', 'runs-wide']
 FAT12_MUTS = ['fat2', 'fat-small', 'totsec-low', 'dir-cycle']
 FAT32_MUTS = ['rootclus']
-EXFAT_MUTS = ['root-cycle', 'items-mix', 'dir-self', 'dir-empty', 'spc-exp', 'fat-short', 'big-cluster', 'root-far']
+EXFAT_MUTS = ['root-cycle', 'items-mix', 'dir-self', 'dir-empty', 'spc-exp', 'fat-short', 'big-cluster', 'root-far', 'last-slot']
 
 
 def all_cases():
