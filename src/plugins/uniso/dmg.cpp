@@ -174,8 +174,10 @@ CDMGFile::CDMGFile(HANDLE hFile, BOOL quiet)
         Error(IDS_ERR_DMG_PLIST, quiet);
         return;
     }
-    plist[plistSize] = 0; // feature 475: every strstr below ends inside the buffer (was -1: they ran past it)
-    if (memcmp(plist, PLIST_START, sizeof(PLIST_START) - 1)) // plistSize >= its length (SalDmgPlistRange)
+    // feature 475: NUL-terminated, so every strstr below ends inside the buffer (was -1: they ran past it);
+    // plistSize is at least the length of PLIST_START (SalDmgPlistRange)
+    plist[plistSize] = 0;
+    if (memcmp(plist, PLIST_START, sizeof(PLIST_START) - 1))
     {
         // XMP PLIST is not where expected to be
         free(plist);

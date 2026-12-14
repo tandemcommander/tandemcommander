@@ -240,13 +240,18 @@ static void TestDmgAdc475()
         CHECK(!SalDmgBlockValid(SAL_DMG_TYPE_COPY, 0, 0, 1, 1, ~0ull, 1, F, &b)); // dataOffset + inPos overflows
         CHECK(!SalDmgBlockValid(SAL_DMG_TYPE_COPY, 0, 0, 1, 0, 1, ~0ull, F, &b)); // inPos + inSize overflows
         CHECK(SalDmgBlockValid(SAL_DMG_TYPE_COPY, 0, 0, 1, 0, 0, F, F, &b) && b.inSize == F);
+        // review 1: a COPY block is read as its output size from its input - 512 bytes at the end of the file
+        CHECK(SalDmgBlockValid(SAL_DMG_TYPE_COPY, 0, 0, 1, 0, F - 512, 512, F, &b));
+        CHECK(!SalDmgBlockValid(SAL_DMG_TYPE_COPY, 0, 0, 1, 0, F - 511, 511, F, &b));
+        CHECK(!SalDmgBlockValid(SAL_DMG_TYPE_COPY, 0, 0, 1, 0, F, 0, F, &b));     // the reviewer's xcopy
+        CHECK(SalDmgBlockValid(SAL_DMG_TYPE_ADC, 0, 0, 1, 0, F - 10, 10, F, &b)); // compressed: input only
         // a compressed block's sizes
         const unsigned long long maxSect = SAL_DMG_MAX_BLOCK_OUT / 512;
         const unsigned long long hugeF = 1ull << 40;
         CHECK(SalDmgBlockValid(SAL_DMG_TYPE_BZIP2, 0, 0, maxSect, 0, 0, 1, F, &b) && b.outSize == SAL_DMG_MAX_BLOCK_OUT);
         CHECK(!SalDmgBlockValid(SAL_DMG_TYPE_BZIP2, 0, 0, maxSect + 1, 0, 0, 1, F, &b));
         CHECK(!SalDmgBlockValid(SAL_DMG_TYPE_ZLIB, 0, 0, 1ull << 31, 0, 0, 1, F, &b)); // the probe's B-HUGE
-        CHECK(!SalDmgBlockValid(SAL_DMG_TYPE_ADC, 0, 0, 1, 0, 0, 0, F, &b));             // no input
+        CHECK(!SalDmgBlockValid(SAL_DMG_TYPE_ADC, 0, 0, 1, 0, 0, 0, F, &b));           // no input
         CHECK(SalDmgBlockValid(SAL_DMG_TYPE_ADC, 0, 0, 1, 0, 0, SAL_DMG_MAX_BLOCK_IN, hugeF, &b));
         CHECK(!SalDmgBlockValid(SAL_DMG_TYPE_ADC, 0, 0, 1, 0, 0, SAL_DMG_MAX_BLOCK_IN + 1, hugeF, &b));
         // a compressed block of no sectors is skipped by the caller - no check of its input

@@ -40,6 +40,8 @@ Crafted property list / block table:
   bhuge     the first chunk a zlib block of 2^31 sectors (1 TiB) covering everything
   binpast   the first zlib chunk's input lies past the end of the file (8 GiB)
   bshortmish a 'mish' record shorter than its fixed header (100 bytes decoded)
+  bgap      review 1: no block holds sector 0 (a gap in the table) - a whole unpack must keep the image
+  bcopypast review 1: sector 0 a COPY block whose input lies at the end of the file (0 bytes) - refused
 
   python -I img475.py bigtext <out>   writes the content of BIG.TXT (the probe compares the unpacked file)
 
@@ -389,6 +391,19 @@ def main(argv):
         c.typ, c.payload = T_ADC, bytes(pay)
         n = build(dst, ch)
         print("%s: %d bytes; the chunk at sectors 96..111 (inside BIG.TXT) ADC with a back reference 4096 bytes before its start" % (case, n))
+    elif case == "bgap":
+        ch = chunks_of(img, "copy", first=1)
+        n = build(dst, ch)
+        print("%s: %d bytes; no block holds sector 0 (the table starts at sector 1) - review 1's xgap" % (case, n))
+    elif case == "bcopypast":
+        # sector 0 a COPY block whose input starts at the end of the file and holds 0 bytes;
+        # the file's length is known only after a first build, so build twice with fresh chunks
+        def make(pos):
+            ch = chunks_of(img, "copy", first=1)
+            return [Chunk(T_COPY, 0, 1, b"", in_pos=pos, in_size=0)] + ch
+        n = build(dst, make(0))
+        n = build(dst, make(n))
+        print("%s: %d bytes; sector 0 a COPY block whose input is the end of the file, 0 bytes - review 1's xcopy" % (case, n))
     elif case == "punder":
         ch = chunks_of(img, "copy")
         n = build(dst, ch, size_field=lambda ofs: ofs - 1)

@@ -206,9 +206,11 @@ DWORD CBlockedFile::CCopyBlock::Read(char* buf, DWORD BytesToRead)
     }
     if (!ReadFile(File, buf, BytesToRead, &dwBytesRead, NULL))
     {
-        Error(IDS_ERR_BF_READ, FALSE);
+        Error(IDS_ERR_BF_READ, FALSE, pos); // feature 475: the message takes the position (%I64u)
         return 0;
     }
+    if (dwBytesRead != BytesToRead)
+        Error(IDS_ERR_BF_READ, FALSE, pos + dwBytesRead); // feature 475: a short read was silent
     PosInBuf += dwBytesRead;
     return dwBytesRead;
 }
@@ -267,6 +269,7 @@ BOOL CBlockedFile::Read(LPVOID lpBuffer, DWORD nBytesToRead, DWORD* pnBytesRead,
             *pnBytesRead += nBytesRead;
         if (nBytes != nBytesRead)
         {
+            bDamagedBlock = true; // feature 475: part of the block could not be read
             return FALSE;
         }
     }
@@ -346,7 +349,7 @@ CBlockedFile::CCachedBlock* CBlockedFile::LoadBlock(UInt64 pos)
                 {
                     delete pZLIBBlock;
                     bDamagedBlock = true; // feature 475
-                    return NULL; // Error reported in CZLIBBlock::CZLIBBlock()
+                    return NULL;          // Error reported in CZLIBBlock::CZLIBBlock()
                 }
                 pCachedBlock = pZLIBBlock;
                 break;
@@ -360,7 +363,7 @@ CBlockedFile::CCachedBlock* CBlockedFile::LoadBlock(UInt64 pos)
                 {
                     delete pBZIP2Block;
                     bDamagedBlock = true; // feature 475
-                    return NULL; // Error reported in CBZIP2Block::CBZIP2Block()
+                    return NULL;          // Error reported in CBZIP2Block::CBZIP2Block()
                 }
                 pCachedBlock = pBZIP2Block;
                 break;
@@ -411,6 +414,7 @@ CBlockedFile::CCachedBlock* CBlockedFile::LoadBlock(UInt64 pos)
         }
     }
     Error(IDS_ERR_DMG_BLOCK_UNDEFINED, FALSE, pos);
+    bDamagedBlock = true; // feature 475: no block holds this position (a gap in the block table)
     return NULL;
 }
 

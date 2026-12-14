@@ -15,9 +15,11 @@
                                             valid plus one trailing input byte; A-FILE: the damaged chunk
                                             inside BIG.TXT, read only at extraction) - PASS = no fatal window, the ADC
                                             block-error box, no memory box, the image kept
-      P-UNDER P-PAST P-NODATA B-HUGE B-INPAST B-SHORTMISH
+      P-UNDER P-PAST P-NODATA B-HUGE B-INPAST B-SHORTMISH B-COPYPAST
                                             a crafted property list or block table - PASS = no fatal window,
                                             the property-list box, no memory box, the image kept
+      B-GAP                                 review 1: no block holds sector 0 - PASS = the "does not contain a
+                                            data block" box, no fatal window, the image kept
     Unpack: the left panel shows <row>\src, Home, End focuses the image, Alt+F9 (851), the target field (210)
     set to <row>\tgt, "Delete archive after unpacking" (6210) checked, OK. A memory box is answered Ignore
     (5: the allocation returns NULL, never Abort - it ends the program). Every row also fails on a program
@@ -147,7 +149,7 @@ try {
     $py = Join-Path $Here 'img475.py'
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     $made = @()
-    $cases = @('vadc', 'vzlib', 'vbzip2', 'vraw', 'vadcpad', 'aover', 'aref', 'aback', 'atrunc', 'ashort', 'atrunc3', 'afile', 'punder', 'ppast', 'pnodata', 'bhuge', 'binpast', 'bshortmish')
+    $cases = @('vadc', 'vzlib', 'vbzip2', 'vraw', 'vadcpad', 'aover', 'aref', 'aback', 'atrunc', 'ashort', 'atrunc3', 'afile', 'punder', 'ppast', 'pnodata', 'bhuge', 'binpast', 'bshortmish', 'bgap', 'bcopypast')
     foreach ($k in $cases) { $made += & python -I $py $k ("$s\" + $k + '.dmg') 2>&1 }
     $ErrorActionPreference = $old
     Out ("seeds: {0}" -f ((@([IO.Directory]::GetFiles($LP + $s, '*.*') | ForEach-Object { [IO.Path]::GetFileName($_) }) | Sort-Object) -join ','))
@@ -175,6 +177,8 @@ try {
     Unpack-Row 'B-HUGE' "$s\bhuge.dmg" $none $PlistErr
     Unpack-Row 'B-INPAST' "$s\binpast.dmg" $none $PlistErr
     Unpack-Row 'B-SHORTMISH' "$s\bshortmish.dmg" $none $PlistErr
+    Unpack-Row 'B-GAP' "$s\bgap.dmg" $none 'does not contain a data block'
+    Unpack-Row 'B-COPYPAST' "$s\bcopypast.dmg" $none $PlistErr
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

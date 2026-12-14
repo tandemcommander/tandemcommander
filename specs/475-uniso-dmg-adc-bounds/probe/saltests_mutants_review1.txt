@@ -1,0 +1,6 @@
+no COPY output range : saltests: 658123 checks, 2 failed (dmg475 failures 2)
+restored : saltests: 658123 checks, 0 failed
+no sector limit : saltests: 658123 checks, 3 failed (dmg475 failures 3)
+restored : saltests: 658123 checks, 0 failed
+no image end limit : saltests: 658123 checks, 1 failed (dmg475 failures 1)
+restored : saltests: 658123 checks, 0 failed

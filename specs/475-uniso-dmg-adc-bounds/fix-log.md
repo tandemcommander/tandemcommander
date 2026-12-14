@@ -78,6 +78,11 @@ row A-PAD. Spec, research R2 and contract updated.
   kept, the readable files are still extracted. New probe row A-FILE (the damaged chunk inside BIG.TXT,
   read only at extraction): main extracted BIG.TXT with heap memory in it and deleted the image; now the
   read-error dialog, no file, image kept.
+- **`CCopyBlock::Read` showed its read error without the position** (severity 2, found while fixing review
+  1's SHOULD 1). `IDS_ERR_BF_READ` takes `%I64u`, the call passed nothing (the variadic argument read
+  garbage). Now `Error(IDS_ERR_BF_READ, FALSE, pos)`; a short read (the file shrank after it was opened -
+  the block table no longer allows a COPY block past the file's end) now shows the same message at the
+  position where the data ended, instead of nothing.
 
 ## Measurement after (branch, Debug x64)
 
@@ -87,6 +92,8 @@ row A-PAD. Spec, research R2 and contract updated.
 | probe after `build.cmd full` | `probe/result_final_debug.txt` | 36 PASS / 0 FAIL |
 | negative control: this build with main's `uniso.spl` (built from a worktree of main, `msbuild uniso.vcxproj`, `OPENSAL_BUILD_DIR` under `%TEMP%`) | `probe/result_negctl_main_uniso.txt` | 20 PASS / 16 FAIL - every crafted row fails except P-UNDER (kernel refusal); A-OVER, A-PAD heap corruption; A-REF the program died; A-BACK..A-TRUNC3, A-FILE silent unpacks that deleted the image; P-PAST, B-HUGE (49 windows), B-SHORTMISH memory box; P-NODATA no message; B-INPAST 9 windows ("Cannot read data ... at position 8589934592" repeated); V-rows PASS |
 | regression: feature 403's probe | `probe/regress_403.txt` | 16 PASS / 0 FAIL |
+| after review 1 (rows B-GAP, B-COPYPAST added) | `probe/result_review1_debug.txt` | 40 PASS / 0 FAIL (20 rows) |
+| negative control of review 1: main's `uniso.spl` as above | `probe/result_negctl_review1.txt` | 22 PASS / 18 FAIL - the 16 failures above plus B-GAP and B-COPYPAST: both unpacked "successfully" and deleted the image |
 
 Rows after the fix: valid V-ADC, V-ZLIB, V-BZIP2, V-RAW unpack whole and the image is deleted, no window.
 A-OVER, A-REF, A-BACK, A-TRUNC, A-SHORT, A-TRUNC3: four "Unpacking an ADC-compressed block failed" boxes
@@ -97,7 +104,7 @@ P-PAST, P-NODATA, B-HUGE, B-INPAST, B-SHORTMISH: exactly one property-list box, 
 
 ## saltests
 
-`TestDmgAdc475` (`src/saltests/dmg475_tests.inc`, 85 checks): `saltests: 658119 checks, 0 failed` (the decoder runs inside guard zones of 4 KiB before and after the output and after the
+`TestDmgAdc475` (`src/saltests/dmg475_tests.inc`, 89 checks after review 1): `saltests: 658123 checks, 0 failed` (the decoder runs inside guard zones of 4 KiB before and after the output and after the
 input; every result code, each bound on both sides, the item's input, overlapping copies, the largest
 offsets of both token forms, property-list range, `mish` length, block entries).
 
@@ -108,6 +115,9 @@ mish header not required 3; no compressed output cap 2; no input range check 2 (
 failures - the wrapped difference was always above the size cap in the cases. Added the one case only the
 order check refuses (`SalDmgPlistRange(~0 - 100, 1, ~0)`, the wrap = 101 bytes); rerun: 1 failed
 (`probe/saltests_mutants_rerun.txt`). After restoring: 658,119 checks, 0 failed.
+After review 1 (`probe/saltests_mutants_review1.txt`): no COPY output range 2 failed; no sector limit 3;
+no image end limit 1 (the last two answer the review's NOTE that `SAL_DMG_MAX_SECTORS` / `SAL_DMG_MAX_IMAGE`
+had no mutant). Restored: 658,123 checks, 0 failed.
 
 ## Translations (stop-rules §2.13)
 
@@ -130,6 +140,39 @@ order check refuses (`SalDmgPlistRange(~0 - 100, 1, ~0)`, the wrap = 101 bytes);
 - `.\build.cmd full` -> BUILD SUCCEEDED.
 - `saltests` -> `saltests: 658119 checks, 0 failed`.
 - Probe 36 / 0; 403 regression 16 / 0.
+- After review 1: `.\build.cmd` -> BUILD SUCCEEDED; `saltests: 658123 checks, 0 failed`; probe 40 / 0.
+
+## Review
+
+### Review 1 (refute-first agent, independent)
+
+No MUST finding.
+
+- **SHOULD 1 - a non-compressed block that cannot be read still let the image be deleted.** The reviewer's
+  crafted `xgap` (the block table starts at sector 1, so no block holds sector 0) and `xcopy` (a sector-0
+  COPY block whose input is the last 0 bytes of the file) unpacked "successfully" and "Delete archive after
+  unpacking" deleted the image. Fixed: `LoadBlock` marks the damaged-block flag also when no block holds the
+  position, and `CBlockedFile::Read` marks it when a block returns fewer bytes than asked; probe rows B-GAP
+  (now the "does not contain a data block" boxes, image kept) and B-COPYPAST (now refused at opening with
+  the property-list box, image kept); both fail on main's plug-in (negative control above).
+- **SHOULD 2 - the COPY block's range was checked with its input size, not its output size.** A COPY block
+  copies `outSize` bytes from `inPos`; `SalDmgBlockValid` checked only `inSize`, so a COPY block with
+  `inSize` 0 at the end of the file was accepted. Fixed: a COPY block also needs `outSize <= fileSize -
+  absIn` (spec FR-005, contract updated); 4 saltests cases (a COPY block ending exactly at the file's end
+  accepted, one byte short refused, the reviewer's `xcopy` refused, a compressed block still checked by its
+  input only); mutant "no COPY output range" 2 failed.
+- NOTE - the strict rule for trailing ADC input goes beyond the item: kept; it is the spec's clarification
+  (research R2, row A-PAD): the item's own crafted input is a valid prefix followed by bytes the block
+  never uses, and only the strict rule refuses it. Real images (Apple's encoder emits exactly the block)
+  are a person's check (release checklist).
+- NOTE - the property-list cap (128 MiB) refuses images whose block table needs more (about 2.4 million
+  chunks): recorded under *Limits*.
+- NOTE - worst-case cache of 2 GiB: already under *Limits*.
+- NOTE - clang-format: applied to the feature's own lines only (the tree's files are not clang-format clean;
+  reformatting unrelated lines was reverted).
+- NOTE - closing artefacts (CHANGELOG, FEATURE-HISTORY, the release-checklist line) not yet written: step 8
+  of the run writes them after the review.
+- NOTE - no mutants for `SAL_DMG_MAX_SECTORS` / `SAL_DMG_MAX_IMAGE`: added, both fail (see *saltests*).
 
 ## Limits
 
@@ -137,3 +180,6 @@ order check refuses (`SalDmgPlistRange(~0 - 100, 1, ~0)`, the wrap = 101 bytes);
   the plug-in reads. A check with real ADC / zlib / bzip2 DMGs is owed to a person (release checklist).
 - Worst-case memory of a crafted image: 32 cached blocks of up to 64 MiB (2 GiB) - bounded, not refused.
 - ISZ reader unchanged (its own item); it shares `CBlockedFile`, so it gets the damaged-block mark.
+- The property list may be at most 128 MiB: an image whose block table is larger (about 2.4 million
+  chunks of a `mish` record in base64) is refused with the property-list box. Apple's tools write a table of
+  a few thousand chunks even for large images; the cap keeps a crafted size field from allocating the file.
