@@ -32,7 +32,7 @@ require them).
 
 ## Phase 5: User Story 3 - other uses keep working (P3)
 
-- [ ] T014 [US3] Run 132's `thumb132_probe.ps1` and 267's `pv267_probe.ps1` against the new build; results into `probe/regress_thumb132.txt`, `probe/regress_pv267.txt`
+- [ ] T014 [US3] Run 132's `thumb132_probe.ps1` (with `-UniRoot` on a volume without short names, so the 142 wide-name rows run) and 267's `pv267_probe.ps1` against the new build; results into `probe/regress_thumb132.txt`, `probe/regress_pv267.txt`
 
 ## Phase 6: Polish
 
