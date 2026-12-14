@@ -36,9 +36,71 @@ with its `.dbt`) open, every read inside the record. The defect is present.
 
 ## Decisions (autonomous, see spec Clarifications)
 
-- Refusal = `DBFE_NOT_XBASE` -> the existing "File has unrecognized database format." box; no new string.
+- Refusal = `DBFE_NOT_XBASE`; the viewer then falls back to its CSV reader as for any non-DBF file (see After); no new string.
 - Fit rule = `pos + max(len, read bytes of the type) <= recordSize`, 64-bit.
 - `GetMemoField` removed with the memo-file lookup (only it used `fmemo` / `memoBlockSize`).
 - `GetCellText` checks the same rule again (empty cell) - defence in depth.
 
 ## Work
+
+- `src/common/saldbflayout.h` (new, header-only): `SalDbfFieldReadBytes` (the read widths of `GetCellText`),
+  `SalDbfHeaderLengthValid`, `SalDbfFieldCountFromHeader` (never wraps), `SalDbfFieldFits`
+  (`pos + max(len, read) <= recordSize`, 64-bit, false for 0).
+- `src/plugins/dbviewer/dbflib/dbflib.cpp`: `static_assert`s tie the rule's type ids and header sizes to
+  `dbflib.h`; the dBase III family / Visual dBase 7 open refuses a record size of 0 and a short header length
+  before the field count is computed; after each family's field loop (dBase II too) `FieldsFitRecord`
+  refuses a field that does not fit. All refusals are `DBFE_NOT_XBASE`. `GetMemoField`, the memo-file
+  lookup (`fmemo`, `memoBlockSize`, the `.dbt` / `.fpt` open) and the unused `strend` macro removed
+  (`dbflib.h` likewise).
+- `src/plugins/dbviewer/parser.cpp` `GetCellText`: the same rule before reading (empty cell), comment that
+  the read widths live in `saldbflayout.h`.
+- `src/saltests/dbf482_tests.inc` (`TestDbfLayout482`, 70 checks): read widths per type, header length
+  boundaries and every 16-bit header length against the old count, the measured fixtures, boundaries,
+  no wrap near 0xFFFFFFFF, and the rule against a brute-force statement over 18 types x FoxPro flag x
+  record size / position / length 0..24 (22,500 cases).
+  - First run: 1 failure - the brute-force statement accepted an empty field (length 0, read 0) that starts
+    past the record end; the rule refuses it (a field cannot start past the record). The rule is the
+    stricter one and correct; the brute-force statement got `pos > recordSize -> false` and two checks.
+
+## After
+
+- `.\build.cmd` -> BUILD SUCCEEDED; `saltests.exe` -> `saltests: 658487 checks, 0 failed` (exit 0).
+- `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
+- ASan harness on the branch's `dbflib.cpp` (`probe/result_harness_after.txt`): all 9 crafted files
+  `refused` with status 2 (`DBFE_NOT_XBASE`; before: 7 overflows, `header_short` a 206 GB request,
+  `dbase7_header_short` status 4 = read error after a huge allocation); the 4 controls open and the bytes
+  every cell reads are identical to main's dbflib (per-file outputs compared: identical=True x 4).
+- GUI probe `probe/dbv482_probe.ps1` on the hidden desktop:
+  - First version expected the "File has unrecognized database format." box for a crafted file: 9 FAIL with
+    the fix. Cause (measured, then read in `CDatabase::Open`, `data.cpp`): when the DBF reader refuses a
+    file, the viewer opens it with its CSV reader - as for every file that is not a DBF - and shows the bytes
+    as text; the box appears only if the CSV reader fails too. The spec's first draft was wrong; the spec
+    (Clarifications, US1, SC-003), research R5, plan and contract were corrected. The fallback is kept
+    (conservative: the viewer's behaviour for any non-DBF file; changing it is outside the item). The
+    item's *Expected* "refused (invalid format)" holds for the DBF open (`DBFE_NOT_XBASE`).
+  - The probe now judges by the viewer's Properties dialog (`CM_PROPERTIES` 10003, text in 12201): a file
+    open as a DBF lists "Header size" / "Record size", one shown by the CSV reader does not.
+  - After (`probe/result_after.txt`): **26 PASS / 0 FAIL** - 9 crafted files not opened as a DBF, 4 valid
+    files opened as a DBF (dBase II, III, III with `.dbt`, Visual dBase 7), 13 END rows exit 0, no reports;
+    registry restored identical.
+  - **Negative control** (`probe/result_negative_main.txt`): `main`'s `dbviewer.spl` built in a detached
+    worktree (`git worktree add --detach %TEMP%\tc482work\negwt main`, MSBuild of `dbviewer.vcxproj` with
+    `OPENSAL_BUILD_DIR=%TEMP%\tc482work\negbuild\`), swapped into the build tree for the run and restored
+    (hash identical): **17 PASS / 9 FAIL** - 7 crafted files opened as a DBF (the grid reads past the
+    record), `header_short` left the viewer thread busy (the plug-in "rejected to unload" at exit, then the
+    probe ended the program), `dbase7_header_short` left the main window not responding (WM_NULL False).
+    Worktree removed afterwards.
+
+## Findings fixed on the way
+
+- The short-header hang (`header_short`, `dbase7_header_short`: the program stops responding / cannot
+  unload the plug-in on main) is the same cause as the item's underflow and is fixed by the header-length
+  check (severity of the item; no separate entry).
+
+## Notes
+
+- `GetRecord` computes `headerSize + index * recordSize` in 32 bits: a table over 4 GB would seek to a
+  wrapped offset and show wrong records, but always reads `recordSize` bytes into the record buffer - no
+  memory hazard; DBF tables are limited to 2 GB by their writers. Not changed (severity 2, not reachable with
+  a real table) - noted only.
+- The `min` macro redefinition warning C4005 in `dbflib.cpp` exists on main too.

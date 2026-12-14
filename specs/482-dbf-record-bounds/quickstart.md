@@ -7,5 +7,5 @@
    -> the 9 crafted files `refused`, the 4 `ok_*` files `opened, reads inside the record`
    (main's dbflib: 7 `ASAN heap-buffer-overflow`).
 3. GUI probe on the hidden desktop: `tools\run_on_hidden_desktop.ps1 ... dbv482_probe.ps1 -Exe <build>\...\tandemcommander.exe`
-   -> F3 on each crafted file shows the "unrecognized database format" box, F3 on each valid file opens the
-   grid; registry restored.
+   -> F3 on each crafted file: not opened as a DBF (Properties without "Record size"; shown as text by the CSV
+   reader), F3 on each valid file: opened as a DBF; 26 PASS / 0 FAIL, registry restored (main's plug-in: 9 FAIL).

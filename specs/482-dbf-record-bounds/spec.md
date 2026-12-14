@@ -13,7 +13,7 @@
 
 - The item has no `## Decisions` section: there are no maintainer decisions for this feature.
 
-- Q: Which message does a refused file show? → A: the viewer's existing "File has unrecognized database format." box (the status the open already uses for a file that is not xBase); no new UI text, so no translation refresh (autonomous run: conservative).
+- Q: What does the user see for a refused file? → A: the DBF reader returns its existing "not an xBase file" status, and the viewer does what it has always done for a file the DBF reader refuses: `CDatabase::Open` opens it with the CSV reader, which shows the bytes as delimited text (measured with the probe; the "File has unrecognized database format." box appears only when the CSV reader fails too). The fallback is kept unchanged - it is the viewer's behaviour for every file that is not a DBF; no new UI text, so no translation refresh (autonomous run: conservative - the first spec draft expected the box; the probe showed the fallback, recorded in fix-log.md).
 - Q: What must fit in the record - the bytes the viewer reads for a field, or its declared length? → A: both: a field is accepted only when its position plus the larger of its declared length and the bytes the viewer reads for its type is within the record size. A well-formed file always fits its declared lengths; the read width covers a fixed-width type declared too short (autonomous run: conservative - refuses rather than guesses, no file a well-formed writer produces is refused).
 - Q: `GetMemoField` removed or fixed? → A: removed, together with the memo-file lookup of the open (the `.fpt` / `.dbt` file is opened and parsed only for `GetMemoField`, which has no caller); the viewer shows memo fields as `memo` exactly as before (autonomous run: item - "removed, or fixed"; removing the only consumer leaves the lookup dead).
 - Q: Does the dBase II variant get the same check? → A: yes - its fields are laid out by the same unchecked sum; its header length is fixed, so only the record-size and field-fit rules apply (autonomous run: item - "any field").
@@ -25,9 +25,10 @@
 A user presses F3 on a `.dbf` file received from someone else. The file's header declares fields that
 do not fit in the declared record (a field longer than the record, a date or number field declared too
 short at the end of the record, a record size of 0, or a header length too short to hold the header).
-Today the viewer opens it and reads past the record it holds in memory: the grid shows bytes of other
-program memory, or the program crashes. Now the viewer refuses the file with its existing message and
-shows nothing of it.
+Today the viewer opens it as a DBF and reads past the record it holds in memory: the grid shows bytes of
+other program memory, or the program crashes or hangs (a short header asks for a huge allocation). Now
+the DBF reader refuses the file; the viewer then shows it as it shows every file that is not a DBF (as
+delimited text through its CSV reader) - never as a DBF grid read past the record.
 
 **Why this priority**: an out-of-bounds read or crash from an untrusted file, in a plug-in that is on by default.
 
@@ -36,11 +37,11 @@ nothing is read past the record.
 
 **Acceptance Scenarios**:
 
-1. **Given** a dBase III file whose only character field is 200 bytes long in a 2-byte record, **When** it is opened, **Then** it is refused as an unrecognized database format.
+1. **Given** a dBase III file whose only character field is 200 bytes long in a 2-byte record, **When** it is opened, **Then** the DBF reader refuses it (not shown as a DBF).
 2. **Given** a Visual FoxPro file with a 65,535-byte character field in a 2-byte record, **When** it is opened, **Then** it is refused.
 3. **Given** a file whose date field is declared 1 byte long at the end of the record (the viewer reads 8), **When** it is opened, **Then** it is refused.
 4. **Given** a file with a record size of 0, **When** it is opened, **Then** it is refused.
-5. **Given** a file whose header length is shorter than the fixed header plus its terminator (dBase III family: 33 bytes; Visual dBase 7: 69 bytes), **When** it is opened, **Then** it is refused as an unrecognized format - never as "out of memory" after a huge allocation.
+5. **Given** a file whose header length is shorter than the fixed header plus its terminator (dBase III family: 33 bytes; Visual dBase 7: 69 bytes), **When** it is opened, **Then** the DBF reader refuses it before computing a field count - no huge allocation, no hang.
 6. **Given** a dBase II or Visual dBase 7 file with a field past the record, **When** it is opened, **Then** it is refused.
 
 ---
@@ -90,7 +91,7 @@ the same columns and values as before the change.
 
 - **SC-001**: All 9 crafted fixtures of the measurement (7 that read past the record, 2 with a short header) are refused; 0 reads past the record in the memory-checking harness (before: 7 reads past the record, 2 refused only by a failed allocation of up to 206 GB).
 - **SC-002**: All 4 valid controls (dBase II, III, III with a memo file, Visual dBase 7) open with every field read inside the record, before and after.
-- **SC-003**: Opening a crafted file in the viewer shows the existing "unrecognized database format" message and no grid.
+- **SC-003**: F3 on each crafted file never opens it as a DBF (its Properties list no record size) and the program stays responsive; F3 on each valid file opens it as a DBF.
 - **SC-004**: `saltests` passes with the new checks, 0 failed.
 
 ## Assumptions
