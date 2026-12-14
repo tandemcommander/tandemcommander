@@ -8,7 +8,7 @@ source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
 updated: 2026-12-14
-verified: -
+verified: 2026-12-14 1b83c114
 effort: S
 feature: -
 related: []
@@ -61,3 +61,4 @@ core's out-of-memory box. TC-SEC-016's "nBlocks == 0 writes pBlocks[-1]" is unre
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
 - 2026-12-14 — related item iso-plug-in-a-crafted-dmg-writes-past-the-adc-decoder-buffer done in feature 475
+- 2026-12-14 — verified at 1b83c114: reproduced at 1b83c114: hidden-desktop probe, ISZ with sector size 0 and with width 255 x 16843010 chunks crash the program (bug report); width 0/5, 0 chunks, inconsistent geometry not refused
