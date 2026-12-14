@@ -1,0 +1,13 @@
+date_short.dbf                 refused
+dbase2_char_past_record.dbf    refused
+dbase7_header_short.dbf        refused
+dbase7_char_past_record.dbf    refused
+foxpro_cur_short.dbf           refused
+foxpro_char_64k.dbf            refused
+header_short.dbf               refused
+char_past_record.dbf           refused
+ok_dbase2.dbf                  opened, reads inside the record
+ok_dbase3.dbf                  opened, reads inside the record
+ok_dbase7.dbf                  opened, reads inside the record
+ok_memo.dbf                    opened, reads inside the record
+record_size_0.dbf              refused

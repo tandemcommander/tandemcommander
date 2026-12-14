@@ -33,6 +33,7 @@
 #include "salsafereplace.h" // feature 105
 #include "salarcedit.h"     // feature 108
 #include "salzipname.h"     // feature 110
+#include "saldbflayout.h"    // feature 482
 #include "salpvsource.h"    // feature 111
 #include "salcacheedit.h"   // feature 112
 #include "salzipmember.h"   // feature 113
@@ -32695,6 +32696,7 @@ static void TestFolderPickShortcut453()
 #include "dmg475_tests.inc" // feature 475: the ISO plug-in's DMG reader refuses crafted ADC blocks and tables
 #include "unshrink480_tests.inc" // feature 480: the ZIP plug-in's Shrink decoder refuses crafted streams
 #include "zipname481_tests.inc" // feature 481: a ZIP member name never leads outside the target folder
+#include "dbf482_tests.inc" // feature 482: the DB Viewer refuses a DBF whose fields do not fit its record
 
 int main(int argc, char** argv)
 {
@@ -32968,6 +32970,7 @@ int main(int argc, char** argv)
     TestDmgAdc475();
     TestUnshrink480();
     TestZipNames481();
+    TestDbfLayout482();
     TestGit455();
     TestGit457();
     TestGit458();
