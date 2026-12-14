@@ -428,6 +428,10 @@ extern const SYSTEMTIME MinZipTime;
 // because of the AES library
 #define DECOMPRESS_INBUFFER_SIZE (16 * 1024)
 #define MAX_HEADER_SIZE (64 * 1024)
+// feature 481: every buffer CZipCommon::ProcessName writes into - the cleaned name can be longer than
+// the stored one (a device name gets a '_' prefix) and SalZipCleanMemberName needs its scratch behind
+// it: SALZIP_CLEAN_NAME_SIZE(MAX_HEADER_SIZE - 1) bytes (salzipname.h)
+#define ZIP_NAME_BUFFER_SIZE (3 * MAX_HEADER_SIZE)
 #define OUTPUT_BUFFER_SIZE (16 * 1024)
 #define INPUT_BUFFER_SIZE (5 * 16 * 1024)
 

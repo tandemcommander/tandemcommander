@@ -1,0 +1,9 @@
+open481_timing main-zip.spl; archive 11400098 bytes
+run 1: 1234 ms; panel at C:\Users\pavel\AppData\Local\Temp\tc481t\big481.zip; opened True
+run 2: 1230 ms; panel at C:\Users\pavel\AppData\Local\Temp\tc481t\big481.zip; opened True
+run 3: 1233 ms; panel at C:\Users\pavel\AppData\Local\Temp\tc481t\big481.zip; opened True
+run 4: 1222 ms; panel at C:\Users\pavel\AppData\Local\Temp\tc481t\big481.zip; opened True
+run 5: 1221 ms; panel at C:\Users\pavel\AppData\Local\Temp\tc481t\big481.zip; opened True
+median 1230 ms (min 1221, max 1234)
+Registry: restored; identical=True; SHA-256 before CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578 / after CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+registry restored+identical: True

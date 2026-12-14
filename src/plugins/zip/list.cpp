@@ -61,7 +61,7 @@ int CZipList::List(CSalamanderDirectoryAbstract* dir, BOOL& haveFiles)
     if (ZeroZip)
         return 0;
     centralHeader = (CFileHeader*)malloc(MAX_HEADER_SIZE);
-    fileInfo.Name = (LPTSTR)malloc(sizeof(TCHAR) * MAX_HEADER_SIZE);
+    fileInfo.Name = (LPTSTR)malloc(sizeof(TCHAR) * ZIP_NAME_BUFFER_SIZE); // feature 481: ProcessName's output
     //  pathBuf = (char *) malloc( MAX_HEADER_SIZE);
     if (!centralHeader || !fileInfo.Name /* || !pathBuf*/)
     {

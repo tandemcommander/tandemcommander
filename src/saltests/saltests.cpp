@@ -32694,6 +32694,7 @@ static void TestFolderPickShortcut453()
 #include "regtools474_tests.inc" // feature 474: the Registry Editor honours DisableRegistryTools
 #include "dmg475_tests.inc" // feature 475: the ISO plug-in's DMG reader refuses crafted ADC blocks and tables
 #include "unshrink480_tests.inc" // feature 480: the ZIP plug-in's Shrink decoder refuses crafted streams
+#include "zipname481_tests.inc" // feature 481: a ZIP member name never leads outside the target folder
 
 int main(int argc, char** argv)
 {
@@ -32966,6 +32967,7 @@ int main(int argc, char** argv)
     TestRegToolsPolicy474();
     TestDmgAdc475();
     TestUnshrink480();
+    TestZipNames481();
     TestGit455();
     TestGit457();
     TestGit458();

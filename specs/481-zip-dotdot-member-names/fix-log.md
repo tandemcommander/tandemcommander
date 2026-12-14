@@ -1,0 +1,116 @@
+# Fix log - 481 ZIP member names with `..`
+
+Backlog item `zip-a-member-named-with-dotdot-is-extracted-outside-target` (analysis 2026_12_13
+TC-SEC-001, severity 8). Maintainer decisions: none.
+
+## Measurement before (main at 1a968776)
+
+- Built Debug x64 at HEAD (`.\build.cmd`, up to date).
+- Fixture `probe/mkdotdot481.py make <dir>` (Python `zipfile`, names set verbatim after `ZipInfo`
+  construction): `dotdot481.zip` = `../../escape1.txt`, `..\..\escape2.txt`, `x/../../../escape3.txt`,
+  `sub/./a.txt`, `trail.`, `CON`, `con.txt`, `ok.txt`; plus `plain481.zip`, `del481.zip`,
+  `twin481.zip`, `add481.zip`.
+- Probe `probe/zip481_probe.ps1` on the hidden desktop (`tools\run_on_hidden_desktop.ps1`), result
+  `probe/result_before.txt`:
+  - **UNP-DOTDOT FAIL** (Alt+F9 into `<row>\a\b\tgt`): `WRITTEN OUTSIDE a/escape1.txt, a/escape2.txt,
+    a/escape3.txt` - two levels above the target; then "Cannot create directory ...\tgt\sub\." (the
+    `.` component), the probe answered Cancel, nothing else extracted.
+  - **COPY-DOTDOT FAIL** (archive in the panel, Select All, Copy): the same three files outside.
+  - UNP-PLAIN PASS (safe names).
+  - DEL-CON PASS (deleting the member `CON` - shown as `CON`).
+  - DEL-TWIN reported FAIL - **a probe defect**, not the product: the check read `$a[0]` of a single
+    member that PowerShell returned as a string (`'a'`). The facts show the right result (one of the two
+    members deleted). Fixed in the probe (`$a = @($a)`) before the after run.
+  - **ADD-OVER FAIL** (expected before): a disk file `_CON` copied into {`CON`, `keep.txt`} was stored
+    beside `CON` without a question.
+- Reachability: Alt+F9 -> `CZipUnpack::UnpackWholeArchive` -> `MatchFilesToMask` (`ProcessName` of
+  every member) -> `ExtractFiles` -> `ExtractSingleFile` joins `fileInfo->Name` to the target; the core
+  canonicalizes `..` in `SafeFileCreate` / `CheckAndCreateDirectory`. Panel Copy -> `UnpackArchive` ->
+  `MatchFiles` (same `ProcessName`) -> `ExtractFiles`. Default configuration, ZIP plug-in `on`.
+
+## Consumers of `ProcessName` (fix protocol: enumerated by `grep -n ProcessName src/plugins/zip`)
+
+| Site | Use | Buffer |
+|---|---|---|
+| list.cpp `ListArchive` | the panel listing | `fileInfo.Name` malloc(MAX_HEADER_SIZE) |
+| extract.cpp `FindFile` | F3 / `UnpackOneFile`: panel name + index vs member | `tempName` |
+| extract.cpp `MatchFilesToMask` | Alt+F9 / whole archive | `tempName` |
+| common.cpp `MatchFiles` | panel extract, delete (name + index for files, name for folders) | `tempName` |
+| del.cpp | files below the folder of a deleted selection (root count) | `tempName` |
+| add.cpp (2x) | case-twin scan; overwrite matching of added files | `inZip` |
+
+## Implementation
+
+- `src/common/salzipname.h`: `SALZIP_CLEAN_NAME_SIZE`, `SalZipCleanMemberName` (step 1 = ProcessName's
+  pass before 481, verbatim; step 2 = 087's `SalArcCleanItemPath`; folder mark returned; scratch behind
+  the output, so no allocation and no failure path), `SalZipMemberPathIsSafe` (the join check; out of
+  memory -> unsafe).
+- `src/plugins/zip/common.cpp` `ProcessName`: after the UTF-8 conversion calls `SalZipCleanMemberName`;
+  the folder mark sets `FILE_ATTRIBUTE_DIRECTORY` as before; an impossible -1 gives `_` (never an unsafe
+  name). The pre-481 conversion cap (a legacy name growing past 64 KiB in UTF-8 is cut at a whole
+  character) is unchanged - spec Assumption.
+- `ZIP_NAME_BUFFER_SIZE` (`typecons.h`, 3 x 64 KiB) for all seven `ProcessName` output buffers
+  (list.cpp, extract.cpp x2, common.cpp, del.cpp, add.cpp). Each buffer's other uses copy by length
+  (`_tcsdup`, `malloc(len + 1)`, `memcpy(len + 1)`), none assumes `MAX_HEADER_SIZE`.
+- `src/plugins/zip/extract.cpp` `ExtractSingleFile`: before the disk change / local header / join,
+  `SalZipMemberPathIsSafe(fileInfo->Name + RootLen + (RootLen ? 1 : 0))`; refused -> `ProcessError(
+  IDS_ERRFORMAT, 0, name, PE_NORETRY | DialogFlags, &SkipAllDataErr)`; Cancel -> `IDS_NODISPLAY`, else the
+  progress advances by the member's size; `*success` stays FALSE (Test reports the archive not OK).
+  No new UI string.
+- saltests `src/saltests/zipname481_tests.inc` (`TestZipNames481`, 87 checks): crafted names, folder
+  mark, forms handled before 481, UTF-8, NUL inside, bad arguments, buffer bound (16,383 `con/`
+  components -> 81,914 bytes, kept whole; 65,535-byte names), the join check's true / false cases, and
+  200,000 random names against a verbatim copy of the old pass: 58,808 unsafe under the old pass, all
+  safe and idempotent now, folder mark identical, 141,192 names step 2 leaves alone are byte-identical
+  to the old output, nothing cut, every output accepted by the join check.
+
+## Checks
+
+- `.\build.cmd` -> `BUILD SUCCEEDED`, no warning in the recompiled zip / saltests sources.
+- `saltests.exe` -> `saltests: 658417 checks, 0 failed` (480: 658,330; +87).
+- `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
+- Probe after (`probe/result_after.txt`): **12 PASS / 0 FAIL**: UNP-DOTDOT and COPY-DOTDOT 8 of 8 files
+  in tgt with their data (`escape1.txt`, `escape2.txt`, `x\escape3.txt`, `sub\a.txt`, `trail_`, `_CON`,
+  `_con.txt`, `ok.txt`), nothing outside, no window; UNP-PLAIN unchanged; DEL-CON asks "delete file
+  `_CON`" and leaves `keep.txt`; DEL-TWIN deletes only the focused `a_` (the member `a_`; `a.` stays);
+  ADD-OVER asks "Confirm File Overwrite" and replaces `CON` by `_CON` = new.
+- **Negative control** (`probe/result_negative_main_zip.txt`): `main`'s `zip.spl` built in a detached
+  worktree (`git worktree add --detach %TEMP%\tc481work\negwt main`, msbuild of zip.vcxproj with its own
+  `OPENSAL_BUILD_DIR`), swapped into the build tree for the run and restored (hash checked): 9 PASS /
+  **3 FAIL** - UNP-DOTDOT and COPY-DOTDOT `WRITTEN OUTSIDE a/escape1.txt, a/escape2.txt,
+  a/escape3.txt`, ADD-OVER `_CON` stored beside `CON`.
+- **Mutant** (T009, `probe/result_mutant_joincheck_only.txt`): `main`'s sources + only the new
+  `salzipname.h`, `typecons.h` and `extract.cpp` (old `ProcessName`, new join check): UNP-DOTDOT and
+  COPY-DOTDOT stop at the first crafted member with "Incorrect data format." (Skip / Skip All / Cancel;
+  the probe closes it = Cancel) and **nothing is written outside** - the join check holds alone. The
+  worktree files were restored with `git checkout --` afterwards.
+- Panel names (US2, T010): COPY-DOTDOT selects all items the panel shows and the result has exactly the
+  cleaned names - the listing shows what unpacking creates.
+
+## Identity walk-through (T011)
+
+- `MatchFiles` (panel extract, delete): the panel's folder path (`ZipRoot`, built by the core from the
+  listing = cleaned names) is compared with the cleaned `tempName` prefix; files match by name **and**
+  `ItemNumber` (`BSearchName`), folders by name. Same cleaned names on both sides.
+- del.cpp root count: cleaned names against the cleaned `zipRoot`.
+- add.cpp: `SalZipMemberIs` / `SalZipMemberIsOrIsIn` compare the cleaned member name with the added
+  name below the panel folder; several matching members -> one question each (110). ADD-OVER shows it.
+- `FindFile` (F3, `UnpackOneFile`): the panel's cleaned name against the cleaned `tempName` at the
+  item's index.
+- Other readers of stored names: `ReadLocalHeader` (common.cpp) reads the local name only for its
+  length / extra field; repair.cpp's name loop is inside a comment (not compiled); the self-extractor
+  stub extracts archives the user made (out of scope). No other path is built from a stored name.
+
+## Timing (SC-006, T012)
+
+- `probe/timing481.cpp` (cl /O2): 1,000,000 names per run, median of 5: old pass 150.2 ns/name, new
+  299.6 ns/name (+149 ns; +15 ms per 100,000 members).
+- `probe/open481_timing.ps1` (hidden desktop, Debug build, 100,000-member 11.4 MB archive, Change
+  Directory into it, 5 runs each): `main`'s zip.spl median **1,230 ms**; new **1,287 ms** and **1,276 ms**
+  (two runs bracketing the old one) -> **+4%**, within 10%. The result files had the locale's
+  thousands separator (a non-ASCII byte) - stripped, the script now formats with `F0`.
+
+## Deviations
+
+- None from *Expected*. The item says "made safe ... where the listing reads it": the one routine that
+  feeds the listing (and every other operation) cleans it - spec Clarification 1.
