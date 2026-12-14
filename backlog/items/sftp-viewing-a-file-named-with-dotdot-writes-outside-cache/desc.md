@@ -1,16 +1,16 @@
 ---
 title: SFTP: viewing a file whose name climbs with .. writes outside the disk cache
 type: bug
-status: open
+status: in-progress
 severity: 8
 area: sftp
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-14
+verified: 2026-12-14 2f09921a
 effort: S
-feature: -
+feature: 477
 related: []
 depends-on: []
 reason: -
@@ -58,3 +58,5 @@ whether Undelete can produce such a name from a crafted volume.
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-14 — verified at 2f09921a: reproduced at 2f09921a: probe sftp477 (paramiko server), F3 on x\..\..\tc477\victim.txt overwrote and later deleted a file outside the cache
+- 2026-12-14 — run started, feature 477
