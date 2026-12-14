@@ -1,0 +1,31 @@
+name478_probe (stored .gz names, tar / cpio member names) before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 10:07; registry key existed True; ACP 1250; python Python 3.14.6
+
+GZ-BS-UNP  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-BS-UNP  RUN    FAIL        tgt: 0 of 1 files; missing 1: esc478.txt; outside tgt: ESCAPED a/esc478.txt; windows: no window
+GZ-MIX-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-MIX-UNP RUN    FAIL        tgt: 0 of 1 files; missing 1: esc478.txt; outside tgt: ESCAPED a/esc478.txt; windows: no window
+GZ-DEV-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-DEV-UNP RUN    FAIL        tgt: 1 of 1 files; missing 1: _Con.txt_; extra 1: Con.txt.; outside tgt: none; windows: no window
+GZ-DOTDOT-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-DOTDOT-UNP RUN    FAIL        tgt: 0 of 1 files; missing 1: data478.bin; outside tgt: none; windows: [#32770 'Error Creating File'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] This name has already been used for a directory. | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+GZ-EMPTY-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-EMPTY-UNP RUN    FAIL        tgt: 0 of 1 files; missing 1: data478.bin; outside tgt: none; windows: [#32770 'Error Creating File'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] This name has already been used for a directory. | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+GZ-PLAIN-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-PLAIN-UNP RUN    PASS        tgt: 1 of 1 files; outside tgt: none; windows: no window
+GZ-NONAME-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-NONAME-UNP RUN    PASS        tgt: 1 of 1 files; outside tgt: none; windows: no window
+TAR-NAMES-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-NAMES-UNP RUN    FAIL        tgt: 4 of 7 files; missing 6: a.txt_hid, t.txt_, _CON, _nul.txt, q_.txt, d_/x.txt; extra 3: CON, nul.txt, t.txt.; streams: a.txt:hid; outside tgt: none; windows: [#32770 'Error Creating File'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+TAR-LINK-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-LINK-UNP RUN    FAIL        tgt: 2 of 2 files; missing 1: c_x.txt; extra 1: c; streams: c:x.txt; outside tgt: none; windows: no window
+CPIO-NAMES-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CPIO-NAMES-UNP RUN    FAIL        tgt: 2 of 3 files; missing 2: a.txt_hid, t.txt_; extra 1: t.txt.; streams: a.txt:hid; outside tgt: none; windows: no window
+GZ-BS-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-BS-COPY RUN    FAIL        tgt: 0 of 1 files; missing 1: esc478.txt; outside tgt: ESCAPED a/esc478.txt; at open: no window; windows: no window
+TAR-NAMES-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-NAMES-COPY RUN    FAIL        tgt: 4 of 7 files; missing 6: a.txt_hid, t.txt_, _CON, _nul.txt, q_.txt, d_/x.txt; extra 3: CON, nul.txt, t.txt.; streams: a.txt:hid; outside tgt: none; at open: no window; windows: [#32770 'Error Creating File'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+Registry: restored; identical=True; SHA-256 before 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9 / after 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
+
+Rows: PASS 14, FAIL 10, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
