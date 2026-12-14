@@ -1,1 +1,3 @@
-{"feature_directory": "specs/480-zip-unshrink-bounds"}
+{
+  "feature_directory": "specs/481-zip-dotdot-member-names"
+}
