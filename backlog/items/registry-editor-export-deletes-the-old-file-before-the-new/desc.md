@@ -1,16 +1,16 @@
 ---
 title: Registry Editor export deletes the old file before the new export succeeds
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: data-safety
 source: review:474
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-14
+verified: 2026-12-14 d2166cae
 effort: M
-feature: -
+feature: 486
 related: []
 depends-on: []
 reason: -
@@ -65,3 +65,5 @@ The old file stays untouched until the new export is complete: the tool exports 
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-15, TC-SEC-020)
 - 2026-12-13 — relations from analysis:2026_12_13
 - 2026-12-13 — moved to Next
+- 2026-12-14 — verified at d2166cae: reproduced at d2166cae: hidden-desktop probe regexport486 4 PASS / 4 FAIL - key gone during question, quote in key name, folder denying create, whole registry (CreateProcess 740) each left no file
+- 2026-12-14 — run started, feature 486
