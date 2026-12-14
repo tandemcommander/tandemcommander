@@ -79,6 +79,10 @@
 
 // disable some warnings
 #pragma warning(disable : 5287)
+// Tandem Commander 485: the integer-size warnings of the upstream libexif code (x64 size_t into
+// its 32-bit fields), once suppressed by pragmas edited into each file; here the upstream files
+// stay as released
+#pragma warning(disable : 4267 4244 4018)
 
 //#define strdup _strdup
 #define strnicmp _strnicmp

@@ -1,0 +1,5 @@
+# negative control: HEAD 26410254 (libexif 0.6.20 + local patches), the same seeds, at most 20,000 mutants each
+1          3 s  CRASH (ASan) at iteration 1033 ERROR: AddressSanitizer: int-divide-by-zero mnote_olympus_entry_get_value C:\Users\pavel\AppData\Local\Temp\tc_libexif\old\src\plugins\pictview\exif\libexif\olympus\mnote-olympus-entry.c:573
+2          1 s  CRASH (ASan) at iteration 260 ERROR: AddressSanitizer: heap-buffer-overflow exif_convert_utf16_to_utf8 C:\Users\pavel\AppData\Local\Temp\tc_libexif\old\src\plugins\pictview\exif\libexif\exif-utils.c:225
+3          0 s  CRASH (ASan) at iteration 14 ERROR: AddressSanitizer: heap-buffer-overflow exif_entry_get_value C:\Users\pavel\AppData\Local\Temp\tc_libexif\old\src\plugins\pictview\exif\libexif\exif-entry.c:960
+4          0 s  CRASH (ASan) at iteration 123 ERROR: AddressSanitizer: heap-buffer-overflow exif_convert_utf16_to_utf8 C:\Users\pavel\AppData\Local\Temp\tc_libexif\old\src\plugins\pictview\exif\libexif\exif-utils.c:225

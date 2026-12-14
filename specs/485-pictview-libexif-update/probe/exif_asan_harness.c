@@ -13,6 +13,11 @@
 //                                             process (ASan report / exception code), the last
 //                                             line printed names the iteration
 //   harness replay <list> <iteration> <seed> <out>   write the mutant of one iteration to <out>
+//   harness list <path> [<path> ...]          print every entry as the Exif window gets it
+//                                             (number, title, value), for comparing libraries -
+//                                             numbered by EXIF.DLL's rule before feature 485
+//   harness list485 <path> [<path> ...]       the same, numbered by 485's rule (salexifnoteid.h;
+//                                             only in a build with -Rule485)
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -141,6 +146,107 @@ static size_t parse_all(const unsigned char* buf, size_t size)
     return sum;
 }
 
+// "list" mode: the entries exactly as EXIF.DLL's EnumExifData hands them to the Exif window -
+// the number (tag, or MakerNote id + 0x5678 with the counter of repeated ids), title, value -
+// for a file read through the ExifLoader (EXIFGetInfoW)
+static void list_entry(ExifEntry* entry, void* data)
+{
+    char value[256];
+    ExifIfd ifd = exif_entry_get_ifd(entry);
+    const char* t = exif_tag_get_title_in_ifd(entry->tag, ifd);
+    const char* v = exif_entry_get_value(entry, value, sizeof(value));
+    (void)data;
+    printf("%u\t%s\t%s\n", (unsigned)entry->tag, t ? t : "(null)", v ? v : "(null)");
+}
+
+static void list_ifd(ExifContent* content, void* data)
+{
+    exif_content_foreach_entry(content, list_entry, data);
+}
+
+#ifdef HARNESS_485
+// "list485": the numbering of EXIF.DLL after feature 485 (salexifnoteid.h), as exif.c does it
+#include <libexif/canon/exif-mnote-data-canon.h>
+#include <libexif/olympus/exif-mnote-data-olympus.h>
+#include "salexifnoteid.h"
+
+static void list_file_485(const unsigned char* buf, size_t size)
+{
+    ExifLoader* l = exif_loader_new();
+    ExifData* ed;
+    ExifMnoteData* md;
+    if (!l)
+        return;
+    exif_loader_write(l, (unsigned char*)buf, (unsigned int)size);
+    ed = exif_loader_get_data(l);
+    exif_loader_unref(l);
+    if (!ed)
+        return;
+    md = exif_data_get_mnote_data(ed);
+    exif_data_foreach_content(ed, list_ifd, NULL);
+    if (md)
+    {
+        int c = exif_mnote_data_count(md), i;
+        SalExifNoteNumbering numbering;
+        ExifEntry* noteEntry = exif_data_get_entry(ed, EXIF_TAG_MAKER_NOTE);
+        int canon = noteEntry != NULL && !exif_mnote_data_olympus_identify(ed, noteEntry) &&
+                    exif_mnote_data_canon_identify(ed, noteEntry);
+        SalExifNoteNumberingInit(&numbering);
+        for (i = 0; i < c; i++)
+        {
+            char val[256];
+            const char* title = exif_mnote_data_get_title(md, i);
+            unsigned int id;
+            if (SalExifNoteNumber(&numbering, (unsigned int)i, exif_mnote_data_get_id(md, i), canon,
+                                  title != NULL, &id))
+            {
+                exif_mnote_data_get_value(md, i, val, sizeof(val));
+                printf("%u\t%s\t%s\n", id, title, val);
+            }
+        }
+    }
+    exif_data_unref(ed);
+}
+#endif
+
+static void list_file(const unsigned char* buf, size_t size)
+{
+    ExifLoader* l = exif_loader_new();
+    ExifData* ed;
+    ExifMnoteData* md;
+    if (!l)
+        return;
+    exif_loader_write(l, (unsigned char*)buf, (unsigned int)size);
+    ed = exif_loader_get_data(l);
+    exif_loader_unref(l);
+    if (!ed)
+        return;
+    md = exif_data_get_mnote_data(ed);
+    exif_data_foreach_content(ed, list_ifd, NULL);
+    if (md)
+    {
+        int c = exif_mnote_data_count(md), i;
+        unsigned prevId = (unsigned)-1, cnt = 0x1000;
+        for (i = 0; i < c; i++)
+        {
+            char val[256];
+            const char* title;
+            exif_mnote_data_get_value(md, i, val, sizeof(val));
+            title = exif_mnote_data_get_title(md, i);
+            if (title)
+            {
+                unsigned int id = exif_mnote_data_get_id(md, i) + 0x5678;
+                if (id == prevId)
+                    id += cnt++;
+                else
+                    prevId = id;
+                printf("%u\t%s\t%s\n", id, title, val);
+            }
+        }
+    }
+    exif_data_unref(ed);
+}
+
 static unsigned char* read_file(const char* path, size_t* size)
 {
     FILE* f = fopen(path, "rb");
@@ -244,6 +350,25 @@ static size_t mutate(unsigned char* out)
 int main(int argc, char** argv)
 {
     SetUnhandledExceptionFilter(on_exception);
+    if (argc >= 3 && (strcmp(argv[1], "list") == 0 || strcmp(argv[1], "list485") == 0))
+    {
+        int i;
+        for (i = 2; i < argc; i++)
+        {
+            size_t size;
+            unsigned char* b = read_file(argv[i], &size);
+            printf("### %s\n", argv[i]);
+#ifdef HARNESS_485
+            if (b && strcmp(argv[1], "list485") == 0)
+                list_file_485(b, size);
+            else
+#endif
+            if (b)
+                list_file(b, size);
+            free(b);
+        }
+        return 0;
+    }
     if (argc >= 3 && strcmp(argv[1], "file") == 0)
     {
         int i;

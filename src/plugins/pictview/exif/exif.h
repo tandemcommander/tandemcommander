@@ -7,9 +7,10 @@
 
 // EXIF_DLL_VERSION: increase it for each newly released EXIF.DLL
 // Version 6: 2007.05.15: ConvertUTF8ToUCS2 is exported
+// Version 9: 2026-12-14 (Tandem Commander 485): libexif 0.6.26 (was 0.6.20); exports unchanged
 
 // NOTE: the version also needs to be increased in the exif.def file
-#define EXIF_DLL_VERSION 8
+#define EXIF_DLL_VERSION 9
 
 #ifndef RC_INVOKED
 

@@ -47,7 +47,9 @@
 #    define bind_textdomain_codeset(Domain,Codeset) (Codeset)
 #    define bindtextdomain(Domain,Directory) (Domain)
 #endif
-#  define _(String) (String)
+/* Tandem Commander (local patch, kept from the Open Salamander tree): the texts go through
+   EXIF.DLL's translation table (Translation.cpp) */
+#  define _(String) TranslateText(String)
 #  define N_(String) (String)
 #endif
 

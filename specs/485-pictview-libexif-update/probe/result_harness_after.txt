@@ -1,0 +1,12 @@
+# feature 485 (libexif 0.6.26 + local patches)
+control_plain.exif       PASS  ok, 1904 chars of text
+control_plain.jpg        PASS  ok, 4625 chars of text
+ifd_offset_wrap.exif     PASS  ok, 0 chars of text
+ifd_offset_wrap.jpg      PASS  ok, 0 chars of text
+nikon_lens_div0.exif     PASS  ok, 1612 chars of text
+nikon_lens_div0.jpg      PASS  ok, 3749 chars of text
+rational_overflow.exif   PASS  ok, 1764 chars of text
+rational_overflow.jpg    PASS  ok, 4205 chars of text
+xp_unterminated.exif     PASS  ok, 1393 chars of text
+xp_unterminated.jpg      PASS  ok, 3092 chars of text
+TOTAL: PASS 10 / CRASH 0
