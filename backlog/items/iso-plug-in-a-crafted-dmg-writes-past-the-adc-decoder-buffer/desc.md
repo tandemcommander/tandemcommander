@@ -1,16 +1,16 @@
 ---
 title: ISO plug-in: a crafted DMG image writes past the ADC decoder's buffer
 type: bug
-status: open
+status: in-progress
 severity: 8
 area: other-plugins
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-14
+verified: 2026-12-14 9639564f
 effort: M
-feature: -
+feature: 475
 related: [iso-plug-in-a-fuzzing-pass-over-the-hfs-iso-9660-joliet-and]
 depends-on: []
 reason: -
@@ -72,3 +72,5 @@ the ISZ item (`CBlockedFile`).
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-14 — verified at 9639564f: reproduced at 9639564f: crafted DMG probe (hidden desktop, Debug) - ADC overflow HEAP CORRUPTION at dmg.cpp(317), plist past/mish short: memory box, others silent
+- 2026-12-14 — run started, feature 475
