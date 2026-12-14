@@ -32697,6 +32697,7 @@ static void TestFolderPickShortcut453()
 #include "unshrink480_tests.inc" // feature 480: the ZIP plug-in's Shrink decoder refuses crafted streams
 #include "zipname481_tests.inc" // feature 481: a ZIP member name never leads outside the target folder
 #include "dbf482_tests.inc" // feature 482: the DB Viewer refuses a DBF whose fields do not fit its record
+#include "git483_tests.inc" // feature 483: the Git Client's trust scan sees a hook named in any letter case
 
 int main(int argc, char** argv)
 {
@@ -32971,6 +32972,7 @@ int main(int argc, char** argv)
     TestUnshrink480();
     TestZipNames481();
     TestDbfLayout482();
+    TestGitHookCase483();
     TestGit455();
     TestGit457();
     TestGit458();
