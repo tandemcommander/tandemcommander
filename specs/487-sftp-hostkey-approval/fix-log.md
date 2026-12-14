@@ -49,15 +49,15 @@ committed here.)
   blob (ownership of the base64 buffer moved, no copy cut to a buffer). `Connect` clears the
   approval at its start; *Trust* stores the pending blob; *Trust* / *Once* move it into the approval
   (set whatever `Trust` returned); a missing pending key fails closed. Destructor frees all.
-- `src/saltests/sshhostkey487_tests.inc` + 2 lines in `saltests.cpp`: 15 checks incl. a negative
+- `src/saltests/sshhostkey487_tests.inc` + 2 lines in `saltests.cpp`: 14 checks incl. a negative
   control function (the flag rule) that must miss refusals.
 - Callers enumerated (research R5): `ConnectAttempt` only under `Connect`; `CSFTPSession::Connect`
   only from `fs.cpp` and `Reconnect` (no caller); trust store always `HostKeys`.
 
 ## Measurement after
 
-`.\build.cmd` -> BUILD SUCCEEDED; `saltests.exe` -> `saltests: 659028 checks, 0 failed` (before the
-feature 659,013).
+`.\build.cmd` -> BUILD SUCCEEDED; `saltests.exe` -> `saltests: 659028 checks, 0 failed` (14 of them
+new, `TestSshHostKey487`).
 
 Probe `probe/result_after.txt` (same command, `-Label after`, from `specs\487-sftp-hostkey-approval\probe`):
 10 PASS / 0 FAIL.
