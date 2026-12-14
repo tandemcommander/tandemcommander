@@ -1,7 +1,7 @@
 ---
 title: DB Viewer reads past a DBF record when field lengths exceed the record size
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: other-plugins
 source: analysis:2026_12_13
@@ -10,7 +10,7 @@ created: 2026-12-13
 updated: 2026-12-14
 verified: 2026-12-14 36bfabfd
 effort: S
-feature: -
+feature: 482
 related: []
 depends-on: []
 reason: -
@@ -56,3 +56,4 @@ Severity 7: an out-of-bounds read or crash from an untrusted file, shipped, defa
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
 - 2026-12-14 — verified at 36bfabfd: reproduced at 36bfabfd: ASan harness over the plug-in dbflib.cpp + the GetCellText read widths, 7 crafted DBF files give heap-buffer-overflow
+- 2026-12-14 — run started, feature 482
