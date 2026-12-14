@@ -1,16 +1,16 @@
 ---
 title: PictView's Exif library is libexif 0.6.20 or older, without fixes since 2012
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: pictview
 source: analysis:2026_12_13
 who: both
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-14
+verified: 2026-12-14 26410254
 effort: L
-feature: -
+feature: 485
 related: [sbom-and-vendored-cve-check-per-release, update-vendored-zlib-sqlite-libssh2, pictview-update-thumbnail-142-leftovers, pictview-no-exif-command-and-no-automatic-turn-for-tiff-and]
 depends-on: []
 reason: -
@@ -63,3 +63,5 @@ code is 0.6.19 or 0.6.20 needs a diff against the upstream tarballs; it does not
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-14 — verified at 26410254: ASan harness over the vendored libexif at 26410254: crafted RATIONAL stack-buffer-overflow, XPTitle heap over-read, Nikon lens divide by zero all reproduce; code = 0.6.20 + a few pre-0.6.21 commits
+- 2026-12-14 — run started, feature 485
