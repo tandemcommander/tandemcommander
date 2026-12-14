@@ -121,9 +121,9 @@ bits per code. No memory-safety change (all indices were already inside the tabl
 
 ### Measurable Outcomes
 
-- **SC-001**: Every crafted row of the probe (12 view rows, 4 cpio open rows) ends with the program running and no bug report (before: 7 crashes, 3 hangs).
+- **SC-001**: Every crafted row of the probe (14 view rows, 4 cpio open rows, 2 rpm header open rows) ends with the program running and no bug report (before: 8 crashes - 4 view, 4 open - and 3 hangs).
 - **SC-002**: No dump of a crafted package contains a byte from outside the package's header section (before: 5 rows showed heap bytes).
-- **SC-003**: The well-formed controls (2 rpm view rows, 4 open rows) pass as before; the I18N summary is shown as text.
+- **SC-003**: The well-formed controls (3 rpm view rows, 4 open rows, one `.Z` row) pass as before; the I18N summary is shown as text.
 - **SC-004**: `saltests` passes with the new checks; the encoding guard and the build pass.
 
 ## Assumptions
