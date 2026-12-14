@@ -89,3 +89,42 @@ the driver crashes - 0xC0000094 divide by zero, 0xC0000005 access violation - ex
 the others 1-18 failed checks). Three survive and are equivalent: "chunk size 0", "count 0" and "image 0"
 make count x chunk or the image 0, which the image-against-chunks check refuses on its own; the explicit
 checks stay (they document the rule and keep the arithmetic away from 0).
+
+## Review
+
+### Review 1 (independent agent, refute-first) - no MUST
+
+- Checked: the rule against an independent reference with unbounded integers (3,000,000 cases, outputs equal);
+  the mutant harness re-run (17 of 20, the 3 survivors equivalent); `isz.cpp` by reading (checks before any
+  allocation, every failure path frees once and leaves `pBlocks` NULL, the last-chunk size equals main's trim
+  for every accepted geometry); the only caller `CISOImage::Open`; the before/after probe results; encoding.
+- SHOULD 1 - the new sources were not clang-formatted (comment alignment in `salisz.h`, `isz.cpp`,
+  `isz484_tests.inc`): **fixed** (clang-format 17 on the changed files; an unrelated line it reformatted in
+  `BlockedFile.h` was put back).
+- SHOULD 2 - the check with a real ISZ image owed to a person was not recorded: it is task T011, a line of
+  the release checklist at closing (done in step 8).
+- NOTE 1 - severity about 3, inside rule 11: **fixed** (see *Findings fixed on the way*). The memory part
+  (2^26 chunks of width 1 - a 64 MiB file - still make a 2.5 GiB block table) is not changed: main allocated the
+  same; an allocation the core's memory box answers. Recorded as a limit.
+- NOTE 2 - the reviewer did not run saltests; NOTE 3 - closing records not yet written (step 8).
+
+## Findings fixed on the way
+
+- **The block lookup was linear in the chunk count** (review 1 NOTE 1, severity 3): `CBlockedFile::LoadBlock`
+  searched the whole block table for every chunk it loaded. Measured with the new probe row V-MANY (a valid
+  image of 2^24 one-sector chunks, FAR.TXT of 2 MiB at its end; `probe/result_many_before_debug.txt`): **48.5 s**
+  to unpack (the row still within its 90 s). Now the ISZ reader marks its blocks sorted (`bBlocksSorted`, set
+  only by `CISZFile` - its chunks follow each other from 0 without a gap) and `LoadBlock` takes the one
+  candidate from `SalSortedBlockFind` (salisz.h, binary search; saltests incl. a comparison with the linear
+  search over 100,001 blocks; 3 search mutants caught); the DMG reader keeps the linear search (its blocks are
+  not known to be sorted). After (`probe/result_review1_debug.txt`): **8.3 s** for the row, program start and
+  generation included.
+
+## Checks after review 1
+
+- `.\build.cmd` -> `BUILD SUCCEEDED`; saltests `658591 checks, 0 failed` (main 658,517 + 74 of
+  `TestIszGeometry484`).
+- `probe/saltests_mutants.txt` (fast harness, the working tree's header): unmutated 74 / 0; 20 of 23 mutants
+  caught (the 3 equivalent survivors as above).
+- Probe `probe/result_review1_debug.txt`: **PASS 34, FAIL 0** (17 rows: 6 valid, 11 crafted).
+- Feature 475's DMG probe (`LoadBlock` is shared): `probe/regress_475_debug.txt` **PASS 40, FAIL 0**.

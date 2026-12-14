@@ -112,6 +112,7 @@ protected:
     CCachedBlock* pCurBlock;
     bool bUnknownBlockErrShown;
     bool bDamagedBlock; // feature 475
+    bool bBlocksSorted; // feature 484: pBlocks sorted by outPos without overlaps - LoadBlock searches them binary
 
     virtual CCachedBlock* LoadBlock(UInt64 pos);
 };

@@ -11,6 +11,8 @@
 #include "uniso.rh2"
 #include "lang/lang.rh"
 
+#include "../../common/salisz.h" // feature 484: SalSortedBlockFind
+
 CBlockedFile::CCachedBlock::CCachedBlock()
 {
     PosInBuf = 0;
@@ -225,6 +227,7 @@ CBlockedFile::CBlockedFile()
 
     bUnknownBlockErrShown = false;
     bDamagedBlock = false;
+    bBlocksSorted = false;
 }
 
 CBlockedFile::~CBlockedFile()
@@ -331,9 +334,17 @@ CBlockedFile::CCachedBlock* CBlockedFile::LoadBlock(UInt64 pos)
             return pCachedBlock;
         }
     }
-    for (int j = 0; j < nBlocks; j++)
+    int first = 0;
+    if (bBlocksSorted)
     {
-        // TODO: better search algorithm
+        // feature 484: a binary search (salisz.h) - linear, an image of millions of chunks took minutes
+        int k = SalSortedBlockFind(pBlocks, nBlocks, pos);
+        first = (k >= 0) ? k : nBlocks;
+    }
+    for (int j = first; j < nBlocks; j++)
+    {
+        if (bBlocksSorted && j != first)
+            break; // feature 484: the search named the only block that can hold pos
         if ((pos >= pBlocks[j].outPos) && (pos < pBlocks[j].outPos + pBlocks[j].outSize))
         {
             CBlockedFile::CCachedBlock* pCachedBlock;

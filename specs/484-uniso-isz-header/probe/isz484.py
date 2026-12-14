@@ -7,8 +7,9 @@ chunk-pointer table. The table is XOR-ed with ~'IsZ!' (DecodeBlock of isz.cpp); 
 little-endian: the low bits the chunk's stored size, the top two bits of the last byte the type (0x00 zero,
 0x40 copy, 0x80 zlib, 0xC0 bzip2).
 
-  python -I iszimg.py <case> <out>
-  python -I iszimg.py bigtext <out>     writes the content of BIG.TXT
+  python -I isz484.py <case> <out>
+  python -I isz484.py bigtext <out>     writes the content of BIG.TXT
+  python -I isz484.py fartext <out>     writes the content of FAR.TXT (vmany)
 
 Valid cases (the image must open and unpack whole):
   vzlib      zlib chunks, all-zero chunks as ZERO chunks, the last chunk shorter (the image is 36 sectors,
@@ -17,6 +18,9 @@ Valid cases (the image must open and unpack whole):
   vcopy      stored (COPY) chunks
   vwidth4    zlib chunks, pointer width 4
   vsect512   zlib chunks, the header's sector size 512 (total sectors counted in 512-byte sectors)
+  vmany      review 1: 2^24 chunks of one sector (a 32 GiB image, 32 MiB pointer table of width 2), TOP.TXT
+             and FAR.TXT (2 MiB) at the end of the image - unpacking it loads 1024 chunks near the end of the
+             block table (the reader searched the table linearly for each)
 
 Crafted headers (the reader must refuse them with its "no valid ISZ header" box):
   csect0     sector size 0 (an integer divide by zero at HEAD)
@@ -176,6 +180,67 @@ def build(dst, chunks, width=3, sect_size=SECTOR, total_sectors=None, nblocks=No
     return len(blob)
 
 
+FAR = b"".join(b"Far line %07d of the text at the end of a 32 GiB image of one-sector chunks.\r\n" % i for i in range(27000))
+FAR = FAR[: 2 * 1024 * 1024]
+MANY = 1 << 24  # chunks of one 2048-byte sector: a 32 GiB image
+
+
+def build_many(dst):
+    """review 1 of 484: a valid image of 2^24 one-sector chunks (pointer width 2) whose FAR.TXT (2 MiB) lies
+    at its end - the block lookup of the reader was linear in the chunk count for every chunk it loads"""
+    far_lba = MANY - 1100
+    nfar = len(FAR) // SECTOR
+    root, top = 20, 21
+    sectors = {}
+    pvd = bytearray(SECTOR)
+    pvd[0] = 1
+    pvd[1:6] = b"CD001"
+    pvd[6] = 1
+    pvd[8:40] = b" " * 32
+    pvd[40:72] = b"TCISZMANY" + b" " * 23
+    pvd[80:88] = both32(MANY)
+    pvd[120:124] = both16(1)
+    pvd[124:128] = both16(1)
+    pvd[128:132] = both16(SECTOR)
+    pvd[132:140] = both32(10)
+    pvd[140:144] = struct.pack("<I", 18)
+    pvd[148:152] = struct.pack(">I", 19)
+    pvd[156:190] = dirrec(b"\x00", root, SECTOR, True)
+    pvd[190:813] = b" " * (813 - 190)
+    pvd[881] = 1
+    sectors[16] = bytes(pvd)
+    term = bytearray(SECTOR)
+    term[0] = 0xFF
+    term[1:6] = b"CD001"
+    term[6] = 1
+    sectors[17] = bytes(term)
+    sectors[18] = (bytes([1, 0]) + struct.pack("<I", root) + struct.pack("<H", 1) + b"\x00\x00").ljust(SECTOR, b"\x00")
+    sectors[19] = (bytes([1, 0]) + struct.pack(">I", root) + struct.pack(">H", 1) + b"\x00\x00").ljust(SECTOR, b"\x00")
+    sectors[root] = sect(dirrec(b"\x00", root, SECTOR, True), dirrec(b"\x01", root, SECTOR, True),
+                         dirrec(b"FAR.TXT;1", far_lba, len(FAR), False), dirrec(b"TOP.TXT;1", top, len(TOP), False))
+    sectors[top] = TOP.ljust(SECTOR, b"\x00")
+    for k in range(nfar):
+        sectors[far_lba + k] = FAR[k * SECTOR : (k + 1) * SECTOR]
+    width = 2
+    table = bytearray(MANY * width)  # ZERO chunks: pointer 0
+    data = []
+    for lba in sorted(sectors):
+        z = zlib.compress(sectors[lba], 9)
+        assert len(z) < 0x3FFF
+        table[lba * width : (lba + 1) * width] = pointer(len(z), T_ZLIB, width)
+        data.append(z)
+    key = bytes((~k) & 0xFF for k in KEY) * (len(table) // 4)
+    enc = (int.from_bytes(table, "little") ^ int.from_bytes(key, "little")).to_bytes(len(table), "little")
+    ptr_offs = 48
+    data_offs = ptr_offs + len(enc)
+    with open(dst, "wb") as f:
+        f.write(header(SECTOR, MANY, MANY, SECTOR, width, ptr_offs, data_offs))
+        f.write(enc)
+        for z in data:
+            f.write(z)
+    return 48 + len(enc) + sum(len(z) for z in data)
+
+
 def main(argv):
     if len(argv) != 3:
         print(__doc__)
@@ -183,6 +248,12 @@ def main(argv):
     case, dst = argv[1], argv[2]
     if case == "bigtext":
         open(dst, "wb").write(BIG)
+        return 0
+    if case == "fartext":
+        open(dst, "wb").write(FAR)
+        return 0
+    if case == "vmany":
+        print("%s: %s (%d bytes)" % (case, dst, build_many(dst)))
         return 0
     img = inner_iso()
     z = store(img, "zlib")
