@@ -1,0 +1,53 @@
+undel489_probe (feature 489), expect: before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64_pre489\tandemcommander.exe
+Date    : 2026-12-14 23:13; desktop 'tc_probe_31200'; registry key existed True
+Images  : wrote 32 images
+
+ntfs-base  OPEN   INFO        ok; listed True; windows: no window
+ntfs-base  RESTORE INFO        ok; files restored 3; damaged-name prompts 0; boxes 0
+ntfs-base  CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
+ntfs-base  END    INFO        crash reports 0
+ntfs-base-huge OPEN   INFO        FATAL; listed False; windows: no window
+ntfs-base-huge END    INFO        crash reports 1 [TC0.6.0X64-20261214-231339.TXT: Information About Exception: / Exception: access violation: read on 0x000000051117AA70 / WinMainBody::FindLatestConfiguration / WinMainBody::StartupDialog / WinMainBody::inicialization / WinMainBody::load_config / WinMainBody::message_loop / CMainWindow::WindowProc(0x111, 0x35E, 0x0) / CFilesWindow::ChangeDir((null), -1, (null), 3, , 1, 0) / CFilesWindow::ChangePathToPluginFS(del, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-base-huge.img\{All Deleted Files}, -1, (null), 0, 3, , 1, , 0, 1, 0) / CFilesWindow::ChangeAndListPathOnFS(del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-base-huge.img\{All Deleted Files}, , , , , , 3, 0, , (null), -1, 0, , 0) / CPluginFSInterfaceEncapsulation::ChangePath(0, del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-base-huge.img\{All Deleted Files}, , , 0, 3) (undelete\undelete.spl v. 1.11)]
+ntfs-attr-len0 OPEN   INFO        HANG; listed False; windows: no window
+ntfs-attr-len0 END    INFO        crash reports 0
+ntfs-runs-off OPEN   INFO        FATAL; listed False; windows: no window
+ntfs-runs-off END    INFO        crash reports 0
+ntfs-resident-len OPEN   INFO        FATAL; listed False; windows: no window
+ntfs-resident-len END    INFO        crash reports 0
+ntfs-usa-off OPEN   INFO        FATAL; listed False; windows: no window
+ntfs-usa-off END    INFO        crash reports 1 [TC0.6.0X64-20261214-231443.TXT: Information About Exception: / Exception: access violation: read on 0x00000001105C0310 / WinMainBody::FindLatestConfiguration / WinMainBody::StartupDialog / WinMainBody::inicialization / WinMainBody::load_config / WinMainBody::message_loop / CMainWindow::WindowProc(0x111, 0x35E, 0x0) / CFilesWindow::ChangeDir((null), -1, (null), 3, , 1, 0) / CFilesWindow::ChangePathToPluginFS(del, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-usa-off.img\{All Deleted Files}, -1, (null), 0, 3, , 1, , 0, 1, 0) / CFilesWindow::ChangeAndListPathOnFS(del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-usa-off.img\{All Deleted Files}, , , , , , 3, 0, , (null), -1, 0, , 0) / CPluginFSInterfaceEncapsulation::ChangePath(0, del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-usa-off.img\{All Deleted Files}, , , 0, 3) (undelete\undelete.spl v. 1.11)]
+ntfs-name-off OPEN   INFO        ok; listed True; windows: no window
+ntfs-name-off RESTORE INFO        ok; files restored 2; damaged-name prompts 0; boxes 1 [...id=172] (267) N\u00E1zev adres\u00E1\u0159e je neplatn\u00FD.  | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+ntfs-name-off END    INFO        crash reports 0
+ntfs-fname-len OPEN   INFO        ok; listed True; windows: no window
+ntfs-fname-len RESTORE INFO        ok; files restored 3; damaged-name prompts 0; boxes 0
+ntfs-fname-len END    INFO        crash reports 0
+ntfs-parent-huge OPEN   INFO        FATAL; listed False; windows: no window
+ntfs-parent-huge END    INFO        crash reports 1 [TC0.6.0X64-20261214-231513.TXT: Information About Exception: / Exception: access violation: read on 0x0000000511486BD0 / WinMainBody::FindLatestConfiguration / WinMainBody::StartupDialog / WinMainBody::inicialization / WinMainBody::load_config / WinMainBody::message_loop / CMainWindow::WindowProc(0x111, 0x35E, 0x0) / CFilesWindow::ChangeDir((null), -1, (null), 3, , 1, 0) / CFilesWindow::ChangePathToPluginFS(del, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-parent-huge.img\{All Deleted Files}, -1, (null), 0, 3, , 1, , 0, 1, 0) / CFilesWindow::ChangeAndListPathOnFS(del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-parent-huge.img\{All Deleted Files}, , , , , , 3, 0, , (null), -1, 0, , 0) / CPluginFSInterfaceEncapsulation::ChangePath(0, del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-parent-huge.img\{All Deleted Files}, , , 0, 3) (undelete\undelete.spl v. 1.11)]
+ntfs-first-off OPEN   INFO        HANG; listed False; windows: no window
+ntfs-first-off END    INFO        crash reports 0
+ntfs-cpmr-neg OPEN   INFO        ok; listed False; windows: [#32770 'Undelete'] [Static id=2477] Error reading MFT: the first record is damaged. | [Button id=1] OK || Change Directory dialog opened
+ntfs-cpmr-neg END    INFO        crash reports 0
+ntfs-cpmr-pos OPEN   INFO        ok; listed False; windows: [#32770 'Undelete'] [Static id=2477] Error reading MFT: the first record is damaged. | [Button id=1] OK || Change Directory dialog opened
+ntfs-cpmr-pos END    INFO        crash reports 0
+ntfs-mft-empty OPEN   INFO        FATAL; listed False; windows: no window
+ntfs-mft-empty END    INFO        crash reports 1 [TC0.6.0X64-20261214-231627.TXT: Information About Exception: / Exception: access violation: read on 0xFFFFFFFFFFFFFFFF / WinMainBody::FindLatestConfiguration / WinMainBody::StartupDialog / WinMainBody::inicialization / WinMainBody::load_config / WinMainBody::message_loop / CMainWindow::WindowProc(0x111, 0x35E, 0x0) / CFilesWindow::ChangeDir((null), -1, (null), 3, , 1, 0) / CFilesWindow::ChangePathToPluginFS(del, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-mft-empty.img\{All Deleted Files}, -1, (null), 0, 3, , 1, , 0, 1, 0) / CFilesWindow::ChangeAndListPathOnFS(del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-mft-empty.img\{All Deleted Files}, , , , , , 3, 0, , (null), -1, 0, , 0) / CPluginFSInterfaceEncapsulation::ChangePath(0, del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\ntfs-mft-empty.img\{All Deleted Files}, , , 0, 3) (undelete\undelete.spl v. 1.11)]
+ntfs-mix-kind OPEN   INFO        ok; listed True; windows: no window
+ntfs-mix-kind RESTORE INFO        ok; files restored 3; damaged-name prompts 0; boxes 0
+ntfs-mix-kind END    INFO        crash reports 0
+ntfs-cu-255 OPEN   INFO        ok; listed True; windows: no window
+ntfs-cu-255 RESTORE INFO        CRASH; files restored 1; damaged-name prompts 0; boxes 0
+ntfs-cu-255 END    INFO        crash reports 0
+ntfs-runs-wide OPEN   INFO        HANG; listed False; windows: no window
+ntfs-runs-wide END    INFO        crash reports 0
+fat12-base OPEN   INFO        ok; listed True; windows: no window
+fat12-base RESTORE INFO        ok; files restored 3; damaged-name prompts 1; boxes 0
+fat12-base CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
+fat12-base END    INFO        crash reports 0
+fat12-fat2 OPEN   INFO        FATAL; listed False; windows: no window
+fat12-fat2 END    INFO        crash reports 0
+fat12-fat-small OPEN   INFO        FATAL; listed False; windows: no window
+fat12-fat-small END    INFO        crash reports 0
+fat12-totsec-low OPEN   INFO        FATAL; listed False; windows: no window
+fat12-totsec-low END    INFO        crash reports 1 [TC0.6.0X64-20261214-231807.TXT: Information About Exception: / Exception: access violation: read on 0x0000000101F7F000 / WinMainBody::FindLatestConfiguration / WinMainBody::StartupDialog / WinMainBody::inicialization / WinMainBody::load_config / WinMainBody::message_loop / CMainWindow::WindowProc(0x111, 0x35E, 0x0) / CFilesWindow::ChangeDir((null), -1, (null), 3, , 1, 0) / CFilesWindow::ChangePathToPluginFS(del, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\fat12-totsec-low.img\{All Deleted Files}, -1, (null), 0, 3, , 1, , 0, 1, 0) / CFilesWindow::ChangeAndListPathOnFS(del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\fat12-totsec-low.img\{All Deleted Files}, , , , , , 3, 0, , (null), -1, 0, , 0) / CPluginFSInterfaceEncapsulation::ChangePath(0, del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\fat12-totsec-low.img\{All Deleted Files}, , , 0, 3) (undelete\undelete.spl v. 1.11)]
