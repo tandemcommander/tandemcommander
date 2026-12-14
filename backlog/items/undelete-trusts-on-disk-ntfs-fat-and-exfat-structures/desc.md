@@ -1,7 +1,7 @@
 ---
 title: Undelete trusts on-disk NTFS, FAT and exFAT structures of an image or volume
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: other-plugins
 source: analysis:2026_12_13
@@ -10,7 +10,7 @@ created: 2026-12-13
 updated: 2026-12-14
 verified: 2026-12-14 a46564b5
 effort: L
-feature: -
+feature: 489
 related: [iso-plug-in-a-fuzzing-pass-over-the-hfs-iso-9660-joliet-and]
 depends-on: []
 reason: -
@@ -69,3 +69,4 @@ Measuring first: a crafted .img with a huge base-record number should crash toda
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
 - 2026-12-14 — verified at a46564b5: reproduced at a46564b5: crafted NTFS images crash (base record, parent ref, USA offset, empty MFT) or hang (attr length 0) the Debug build; probe undel489
+- 2026-12-14 — run started, feature 489
