@@ -1,7 +1,7 @@
 ---
 title: TAR: a crafted .rpm (F3) or an empty cpio name reads out of bounds
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: archives
 source: analysis:2026_12_13
@@ -10,7 +10,7 @@ created: 2026-12-13
 updated: 2026-12-14
 verified: 2026-12-14 5c88c416
 effort: S
-feature: -
+feature: 488
 related: []
 depends-on: []
 reason: -
@@ -57,3 +57,4 @@ Severity 7: an out-of-bounds read or crash from an untrusted file in a default p
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
 - 2026-12-14 — verified at 5c88c416: probe at 5c88c416: F3 on crafted rpm crashes (access violation) or prints heap bytes, huge sizes hang; cpio name size 0 (newc, odc, binary, rpm payload) crashes on open
+- 2026-12-14 — run started, feature 488
