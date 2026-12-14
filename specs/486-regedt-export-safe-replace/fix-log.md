@@ -114,3 +114,27 @@ file, `PRIVACY.md` paragraph.
 - A key name holding `"` could not be exported (and changed reg.exe's arguments) - part of the item.
 
 ## Review
+
+### Review 1 (refute-first agent, 2026-12-14)
+
+No MUST. Re-ran the probe on its own build: 8 / 0; saltests 659,014 / 0; encoding 0. Test mutants
+(compiled `regexport486_tests.inc` alone against changed headers): unchanged 114 / 0; backslashes
+before a quote not doubled -> 2 fail; success rule without the size -> 1 fails.
+
+- SHOULD 1 (fixed, severity 4: a function stopped working, no loss): an export to a path typed with
+  forward slashes (`C:/.../x.reg`) always failed - `SalBuildTempNextToW` finds the folder only by
+  `\`, so the temporary file was the bare `tcrXXXX.tmp` in the process's current folder (System32:
+  access denied). Before 486 reg.exe took the path as it is (reviewer measured exit 0). Reviewer's
+  rows R-SLASH-NEW / R-SLASH-OLD failed on the pre-review build. Fix: `ExportFullPathAlloc`
+  (`GetFullPathNameW` after the UTF-8 conversion) - also a relative name now resolves to the full
+  path before the temporary file is made. Probe rows SLASH-NEW and SLASH-OLD added:
+  `result_after_review1.txt` **10 PASS / 0 FAIL**. Build OK, saltests 659,014 / 0.
+- NOTE (fixed): the panel refresh after an export through a file symbolic link named only the
+  link's folder - now the real file's folder is announced too.
+- NOTE (person check): the symbolic-link path is not driven end to end (creating a link needs
+  administrator rights or Developer Mode here); the helpers are feature 399's (saltests). A line of
+  the release checklist.
+- NOTE (limit, no change): a tool ending with exit 0 after a partial write (a full disk) would still
+  replace the target - not measured, no worse than before, the item asks for exit code and size.
+- NOTE (limit, no change): a target path near 259 characters with a short name can now be refused
+  (the temporary name has 11 characters) without LongPathsEnabled - it fails safe with the message.

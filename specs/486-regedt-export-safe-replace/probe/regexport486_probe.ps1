@@ -16,6 +16,9 @@
         READONLY    an existing read-only target, Yes: it holds the new export
         KEY-GONE    the key is deleted while the question is shown, then Yes: reg.exe fails - the old
                     target stays as it was, an error message (main before 486: the target is gone)
+        SLASH-NEW   a new target typed with forward slashes (C:/.../x.reg): created (review 1 of 486:
+                    the temporary file was looked for in the process's current folder - refused)
+        SLASH-OLD   the same over an existing target: replaced
         QUOTE       a key whose name holds '"' onto an existing target: the export holds that key
                     (main: the quote ended reg.exe's argument - the export failed, the target was gone)
         NO-CREATE   the target's folder denies creating files (ACL) but allows deleting: the old target
@@ -279,6 +282,13 @@ try {
 
             Export-Row $id 'QUOTE' ($RegPath + '\Quote"Key') ($OutDir + '\quote.reg') 'old' 6 $null {
                 param($st, $r) @(((HasKey $st 'Quote"Key') -and $st.Text -like '*"q"="quoted key value"*' -and (Errors $r) -eq 0), 'expected: the export of the key Quote"Key') }
+
+            # review 1: a path typed with forward slashes (worked before 486: reg.exe takes it as it is)
+            Export-Row $id 'SLASH-NEW' ($RegPath + '\Data') (($OutDir + '\slashnew.reg') -replace '\\', '/') 'none' 6 $null {
+                param($st, $r) @(((HasKey $st 'Data') -and $r.Messages.Count -eq 0), 'expected: created through the forward-slash path, no message') }
+
+            Export-Row $id 'SLASH-OLD' ($RegPath + '\Data') (($OutDir + '\slashold.reg') -replace '\\', '/') 'old' 6 $null {
+                param($st, $r) @(((HasKey $st 'Data') -and (Questions $r) -eq 1 -and (Errors $r) -eq 0), 'expected: the new export through the forward-slash path') }
 
             if (Want 'NO-CREATE') {
                 [IO.File]::WriteAllText($LockedDir + '\locked.reg', $Old)
