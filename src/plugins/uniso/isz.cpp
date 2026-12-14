@@ -10,6 +10,8 @@
 #include "uniso.rh2"
 #include "lang\lang.rh"
 
+#include "../../common/salisz.h" // feature 484: the header's geometry and the chunk pointers checked before use
+
 static int ISZ2BF_BlockType(int blockType)
 {
     switch (blockType)
@@ -81,27 +83,30 @@ CISZFile::CISZFile(HANDLE hFile, BOOL quiet)
         Error(IDS_ERR_ISZ_SEGMENTED, quiet);
         return;
     }
+    // feature 484: the geometry is checked before anything is allocated - a sector size of 0 divided by zero,
+    // count x width overflowed the 32-bit table size (a read gigabytes past the table), a width of 0 read
+    // before it (salisz.h). Every refusal is the no-header message.
+    LARGE_INTEGER fileSize;
+    SalIszGeometry geo;
+    if (!GetFileSizeEx(hFile, &fileSize) ||
+        !SalIszGeometryValid(header.sect_size, header.total_sectors, header.nblocks, header.block_size, header.ptr_len,
+                             header.ptr_offs, (unsigned long long)fileSize.QuadPart, &geo))
+    {
+        Error(IDS_ERR_ISZ_NO_HEADER, quiet);
+        return;
+    }
     posLo = SetFilePointer(hFile, header.ptr_offs, NULL, FILE_BEGIN);
     if (posLo != header.ptr_offs)
     {
         Error(IDS_ERR_BF_SEEK, quiet, header.ptr_offs);
         return;
     }
-    nBlocks = header.nblocks;
-    pBlocks = (BlockInfo*)malloc(nBlocks * sizeof(BlockInfo));
-    if (!pBlocks)
-    {
-        Error(IDS_INSUFFICIENT_MEMORY, quiet);
-        return;
-    }
-    inPos = header.data_offs;
-    outPos = 0;
-    size = nBlocks * header.ptr_len;
+    int count = (int)header.nblocks;   // at most SAL_ISZ_MAX_CHUNKS (2^26)
+    size = (DWORD)geo.tableBytes;      // at most 2^28 bytes, inside the file
     pCurChunk = pChunks = (UInt8*)malloc(size);
     if (!pChunks)
     {
         Error(IDS_INSUFFICIENT_MEMORY, quiet);
-        free(pBlocks);
         return;
     }
     if (!ReadFile(hFile, pChunks, size, &dwBytesRead, NULL) || (size != dwBytesRead))
@@ -109,47 +114,48 @@ CISZFile::CISZFile(HANDLE hFile, BOOL quiet)
         // Not an ISZ or damaged file
         Error(IDS_ERR_ISZ_NO_HEADER, quiet);
         free(pChunks);
-        free(pBlocks);
-        pBlocks = NULL;
         return;
     }
-    DecodeBlock(pChunks, size);
-    int i;
-    for (i = 0; i < nBlocks; i++)
+    // feature 484: the block table exists only once it is complete; nBlocks / pBlocks stay 0 / NULL on every
+    // failure (IsOK() reports it, ~CBlockedFile finds nothing to free - the table was freed but kept before)
+    BlockInfo* blocks = (BlockInfo*)malloc((size_t)count * sizeof(BlockInfo));
+    if (!blocks)
     {
-        pBlocks[i].inSize = (pCurChunk[header.ptr_len - 1] & 0x3f) << ((header.ptr_len - 1) * 8);
-        int j;
-        for (j = 0; j < header.ptr_len - 1; j++)
+        Error(IDS_INSUFFICIENT_MEMORY, quiet);
+        free(pChunks);
+        return;
+    }
+    DecodeBlock(pChunks, (int)size);
+    inPos = header.data_offs;
+    outPos = 0;
+    for (int i = 0; i < count; i++)
+    {
+        unsigned type;
+        unsigned long long storedSize;
+        if (!SalIszChunkPointer(pCurChunk, header.ptr_len, &type, &storedSize) || !SalIszChunkValid(type, storedSize))
         {
-            pBlocks[i].inSize += ((UInt32)pCurChunk[j]) << (j * 8);
+            // a compressed chunk stored with more than SAL_ISZ_MAX_CHUNK_IN bytes (its input is allocated whole)
+            Error(IDS_ERR_ISZ_NO_HEADER, quiet);
+            free(blocks);
+            free(pChunks);
+            return;
         }
-        pBlocks[i].inPos = inPos;
-        pBlocks[i].outPos = outPos;
-        pBlocks[i].outSize = header.block_size;
-        pBlocks[i].blockType = ISZ2BF_BlockType(pCurChunk[header.ptr_len - 1] & 0xC0);
-        if (pBlocks[i].blockType != ISZ_BLOCKTYPE_ZERO)
+        blocks[i].inSize = storedSize;
+        blocks[i].inPos = inPos;
+        blocks[i].outPos = outPos;
+        blocks[i].outSize = (i == count - 1) ? geo.lastBlockSize : header.block_size;
+        blocks[i].blockType = ISZ2BF_BlockType(type);
+        if (type != ISZ_BLOCKTYPE_ZERO)
         {
-            inPos += pBlocks[i].inSize;
+            inPos += storedSize;
         }
-        outPos += header.block_size;
+        outPos += blocks[i].outSize;
         pCurChunk += header.ptr_len;
     }
-    size = (header.block_size / header.sect_size) * nBlocks;
-    if (size > header.total_sectors)
-    {
-        // The image has less sectors than is contained in all chunks
-        size -= header.total_sectors;
-        size *= header.sect_size;
-        // size is the extra size in all blocks
-        // make the last block smaller by that size. We assume that there are no extra (empty) blocks
-        if (size < header.block_size)
-        {
-            pBlocks[nBlocks - 1].outSize -= size;
-            outPos -= size;
-        }
-    }
-    FileSize = outPos;
     free(pChunks);
+    FileSize = geo.imageSize; // == outPos: the last chunk ends the image (salisz.h)
+    nBlocks = count;
+    pBlocks = blocks;
 }
 
 CISZFile::~CISZFile()

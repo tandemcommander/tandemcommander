@@ -91,7 +91,7 @@ The header claims no chunks, a pointer table past the end of the file, a chunk s
 
 ### Measurable Outcomes
 
-- **SC-001**: 0 of the probe's crafted ISZ images end the program, show a memory box or are deleted by a whole unpack; each shows the no-header message (on main: 2 ended the program, 9 more were not refused at open).
+- **SC-001**: 0 of the probe's crafted ISZ images end the program, show a memory box or are deleted by a whole unpack; each shows the no-header message (on main: 2 ended the program, 8 more were not refused at open; C-TABLEPAST was already refused).
 - **SC-002**: All 5 valid ISZ images of the probe unpack whole with no message, as on main.
 - **SC-003**: The geometry rule's saltests cover every refusal of FR-001 / FR-003 and its boundaries, and each mutant of the rule (a check removed) is caught.
 
