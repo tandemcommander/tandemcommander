@@ -42,6 +42,9 @@ MUTANTS = [
     ("pointer size bits 0x7F", "(p[ptrLen - 1] & 0x3F)", "(p[ptrLen - 1] & 0x7F)"),
     ("no compressed chunk cap", "&& storedSize > SAL_ISZ_MAX_CHUNK_IN)", "&& false)"),
     ("bzip2 chunk not capped", "(type == SAL_ISZ_CHUNK_ZLIB || type == SAL_ISZ_CHUNK_BZIP2)", "(type == SAL_ISZ_CHUNK_ZLIB)"),
+    ("search: start not inclusive", "        if (blocks[mid].outPos <= pos)", "        if (blocks[mid].outPos < pos)"),
+    ("search: end inclusive", "pos - blocks[cand].outPos < blocks[cand].outSize)", "pos - blocks[cand].outPos <= blocks[cand].outSize)"),
+    ("search: no end check", "    if (cand >= 0 && pos - blocks[cand].outPos < blocks[cand].outSize)", "    if (cand >= 0)"),
     ("out written on refusal", "    if (ptrLen == 0 || ptrLen > SAL_ISZ_MAX_PTR_LEN)\n        return false;\n    if (nBlocks",
      "    if (out != NULL)\n        out->tableBytes = 0;\n    if (ptrLen == 0 || ptrLen > SAL_ISZ_MAX_PTR_LEN)\n        return false;\n    if (nBlocks"),
 ]

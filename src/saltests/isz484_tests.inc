@@ -40,18 +40,18 @@ static void TestIszGeometry484()
         CHECK(IszGeo484(2048, 1, 1, K32, 3, 48, 51, &g) && g.lastBlockSize == 2048 && g.tableBytes == 3);
         // the pointer table ending exactly at the end of the file
         CHECK(IszGeo484(2048, 36, 3, K32, 3, 48, 57));
-        CHECK(!IszGeo484(2048, 36, 3, K32, 3, 48, 56)); // one byte past the file
+        CHECK(!IszGeo484(2048, 36, 3, K32, 3, 48, 56));     // one byte past the file
         CHECK(!IszGeo484(2048, 36, 3, K32, 3, 2000, 1196)); // the table starts past the file
         CHECK(!IszGeo484(2048, 36, 3, K32, 3, ~0ull, 1196));
     }
 
     // the sector size
     {
-        CHECK(!IszGeo484(0, 36, 3, K32, 3, 48, 1196)); // the item: a divide by zero at HEAD
+        CHECK(!IszGeo484(0, 36, 3, K32, 3, 48, 1196));        // the item: a divide by zero at HEAD
         CHECK(!IszGeo484(2048, 36, 3, K32 + 1, 3, 48, 1196)); // the chunk size not a multiple of it
         CHECK(!IszGeo484(3000, 36, 3, K32, 3, 48, 1196));
         CHECK(IszGeo484(1, 36 * 2048, 3, K32, 3, 48, 1196)); // 1 divides everything
-        CHECK(!IszGeo484(65535, 1, 1, 65534, 3, 48, 1196)); // larger than the chunk
+        CHECK(!IszGeo484(65535, 1, 1, 65534, 3, 48, 1196));  // larger than the chunk
     }
 
     // the chunk size
@@ -59,7 +59,7 @@ static void TestIszGeometry484()
         CHECK(!IszGeo484(2048, 36, 3, 0, 3, 48, 1196));
         CHECK(IszGeo484(2048, 32768, 1, 64 * MiB, 3, 48, 1196, &g) && g.lastBlockSize == 64 * MiB);
         CHECK(!IszGeo484(1, 64 * MiB + 1, 1, 64 * MiB + 1, 3, 48, 1196)); // above the cap
-        CHECK(!IszGeo484(2048, 1048576, 1, 0x80000000ull, 3, 48, 1196)); // the probe's C-BIGBLOCK (2 GiB)
+        CHECK(!IszGeo484(2048, 1048576, 1, 0x80000000ull, 3, 48, 1196));  // the probe's C-BIGBLOCK (2 GiB)
         CHECK(!IszGeo484(2048, 36, 1, 0xFFFFFFFFull, 3, 48, 1196));
     }
 
@@ -88,12 +88,12 @@ static void TestIszGeometry484()
 
     // the image against the chunks
     {
-        CHECK(!IszGeo484(2048, 0, 3, K32, 3, 48, 1196)); // no image
-        CHECK(!IszGeo484(2048, 36, 4, K32, 3, 48, 1196)); // one chunk too many (C-MORE)
-        CHECK(!IszGeo484(2048, 52, 3, K32, 3, 48, 1196)); // one chunk too few (C-FEWER)
-        CHECK(!IszGeo484(2048, 49, 3, K32, 3, 48, 1196)); // one sector more than the chunks hold
+        CHECK(!IszGeo484(2048, 0, 3, K32, 3, 48, 1196));                                // no image
+        CHECK(!IszGeo484(2048, 36, 4, K32, 3, 48, 1196));                               // one chunk too many (C-MORE)
+        CHECK(!IszGeo484(2048, 52, 3, K32, 3, 48, 1196));                               // one chunk too few (C-FEWER)
+        CHECK(!IszGeo484(2048, 49, 3, K32, 3, 48, 1196));                               // one sector more than the chunks hold
         CHECK(IszGeo484(2048, 33, 3, K32, 3, 48, 1196, &g) && g.lastBlockSize == 2048); // one sector in the last
-        CHECK(!IszGeo484(2048, 32, 3, K32, 3, 48, 1196)); // the last chunk empty
+        CHECK(!IszGeo484(2048, 32, 3, K32, 3, 48, 1196));                               // the last chunk empty
         // maximal fields: no overflow, refused
         CHECK(!IszGeo484(65535, 0xFFFFFFFFull, 3, K32, 3, 48, 1196));
         CHECK(!IszGeo484(1, ~0ull, SAL_ISZ_MAX_CHUNKS, 64 * MiB, 1, 0, ~0ull));
@@ -131,6 +131,52 @@ static void TestIszGeometry484()
         CHECK(!SalIszChunkPointer(p5, 0, &t, &s) && t == 99 && s == 99);
         CHECK(!SalIszChunkPointer(p5, 5, &t, &s) && t == 99 && s == 99);
         CHECK(!SalIszChunkPointer(p5, 255, &t, &s) && t == 99 && s == 99);
+    }
+
+    // the binary block search (review 1): the block holding a position, -1 outside every block
+    {
+        struct B484
+        {
+            unsigned long long outPos;
+            unsigned long long outSize;
+        };
+        const B484 b[] = {{0, 10}, {10, 10}, {20, 5}};
+        CHECK(SalSortedBlockFind(b, 3, 0) == 0);
+        CHECK(SalSortedBlockFind(b, 3, 9) == 0);
+        CHECK(SalSortedBlockFind(b, 3, 10) == 1);
+        CHECK(SalSortedBlockFind(b, 3, 19) == 1);
+        CHECK(SalSortedBlockFind(b, 3, 24) == 2);
+        CHECK(SalSortedBlockFind(b, 3, 25) == -1);
+        CHECK(SalSortedBlockFind(b, 3, ~0ull) == -1);
+        CHECK(SalSortedBlockFind(b, 0, 0) == -1);
+        CHECK(SalSortedBlockFind(b, 1, 9) == 0 && SalSortedBlockFind(b, 1, 10) == -1);
+        const B484 gap[] = {{5, 10}, {20, 10}};
+        CHECK(SalSortedBlockFind(gap, 2, 4) == -1);  // before the first block
+        CHECK(SalSortedBlockFind(gap, 2, 15) == -1); // in the gap
+        CHECK(SalSortedBlockFind(gap, 2, 20) == 1);
+        // the reader's layout (chunks of 2048, the last shorter) against a linear search
+        std::vector<B484> v(100001);
+        for (size_t i = 0; i < v.size(); i++)
+            v[i] = {i * 2048ull, i + 1 < v.size() ? 2048ull : 100ull};
+        bool same = true;
+        unsigned long long end = (v.size() - 1) * 2048ull + 100;
+        for (unsigned long long pos = 0; pos < end + 5000; pos += 997)
+        {
+            int lin = -1;
+            for (size_t j = 0; j < v.size(); j++)
+                if (pos >= v[j].outPos && pos < v[j].outPos + v[j].outSize)
+                {
+                    lin = (int)j;
+                    break;
+                }
+            if (SalSortedBlockFind(v.data(), (int)v.size(), pos) != lin)
+                same = false;
+            if (pos > 3000000)
+                pos += 2000000; // keep the linear reference short: sample the rest sparsely
+        }
+        CHECK(same);
+        CHECK(SalSortedBlockFind(v.data(), (int)v.size(), end - 1) == (int)v.size() - 1);
+        CHECK(SalSortedBlockFind(v.data(), (int)v.size(), end) == -1);
     }
 
     // a compressed chunk's stored size

@@ -56,9 +56,9 @@ inline bool SalIszGeometryValid(unsigned sectSize, unsigned long long totalSecto
     unsigned long long tableBytes = nBlocks * ptrLen; // <= 2^28
     if (ptrOffs > fileSize || tableBytes > fileSize - ptrOffs)
         return false;
-    unsigned long long full = nBlocks * blockSize;   // <= 2^52
+    unsigned long long full = nBlocks * blockSize; // <= 2^52
     if (totalSectors == 0 || totalSectors > full / sectSize)
-        return false;                                // also: the image is not larger than all chunks
+        return false;                                       // also: the image is not larger than all chunks
     unsigned long long imageSize = totalSectors * sectSize; // <= full
     if (imageSize <= full - blockSize)
         return false; // the last chunk (or more) would hold nothing of the image
@@ -86,6 +86,32 @@ inline bool SalIszChunkPointer(const unsigned char* p, unsigned ptrLen, unsigned
     if (storedSize != NULL)
         *storedSize = size;
     return true;
+}
+
+// The index of the block that holds byte 'pos' of the decompressed image, or -1 when none does. 'blocks' must
+// be sorted by outPos and must not overlap (the ISZ reader's chunks follow each other without a gap); a
+// binary search - the reader searched its table linearly for every chunk it loaded (review 1 of 484: 48 s to
+// unpack 2 MiB from the end of an image of 2^24 chunks). 'Block' has the members outPos and outSize.
+template <class Block>
+int SalSortedBlockFind(const Block* blocks, int n, unsigned long long pos)
+{
+    int lo = 0;
+    int hi = n - 1;
+    int cand = -1;
+    while (lo <= hi)
+    {
+        int mid = lo + (hi - lo) / 2;
+        if (blocks[mid].outPos <= pos)
+        {
+            cand = mid;
+            lo = mid + 1;
+        }
+        else
+            hi = mid - 1;
+    }
+    if (cand >= 0 && pos - blocks[cand].outPos < blocks[cand].outSize)
+        return cand;
+    return -1;
 }
 
 // False when a compressed (zlib, bzip2) chunk's stored size is above SAL_ISZ_MAX_CHUNK_IN (the reader

@@ -1,0 +1,29 @@
+isz484_probe many-before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 17:04; registry key existed True
+
+seeds: big.txt,cbigblock.isz,cbigchunk.isz,cfewer.isz,cmore.isz,cnblocks0.isz,cnotdiv.isz,coverflow.isz,csect0.isz,ctablepast.isz,cwidth0.isz,cwidth5.isz,far.txt,vbzip2.isz,vcopy.isz,vmany.isz,vsect512.isz,vwidth4.isz,vzlib.isz
+isz484: vzlib: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vzlib.isz (1196 bytes)
+isz484: vbzip2: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vbzip2.isz (986 bytes)
+isz484: vcopy: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vcopy.isz (41017 bytes)
+isz484: vwidth4: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vwidth4.isz (1199 bytes)
+isz484: vsect512: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vsect512.isz (1196 bytes)
+isz484: csect0: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\csect0.isz (1196 bytes)
+isz484: cwidth0: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cwidth0.isz (1196 bytes)
+isz484: cwidth5: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cwidth5.isz (1202 bytes)
+isz484: coverflow: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\coverflow.isz (1441 bytes)
+isz484: cnblocks0: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cnblocks0.isz (1187 bytes)
+isz484: ctablepast: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\ctablepast.isz (1196 bytes)
+isz484: cbigblock: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cbigblock.isz (1196 bytes)
+isz484: cnotdiv: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cnotdiv.isz (1196 bytes)
+isz484: cmore: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cmore.isz (1199 bytes)
+isz484: cfewer: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cfewer.isz (1196 bytes)
+isz484: cbigchunk: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cbigchunk.isz (1199 bytes)
+isz484: vmany: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vmany.isz (33717090 bytes)
+
+V-MANY     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-MANY     RUN    PASS        valid: files 2: FAR.TXT, TOP.TXT; files ok: True; image kept: False (want False); windows 0 (want 0); died: False; timed out: False; fatal: ; windows: no window
+V-MANY took 48,5 s
+Registry: restored; identical=True; SHA-256 before CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578 / after CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+
+Rows: PASS 2, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

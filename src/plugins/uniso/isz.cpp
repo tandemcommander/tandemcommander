@@ -101,8 +101,8 @@ CISZFile::CISZFile(HANDLE hFile, BOOL quiet)
         Error(IDS_ERR_BF_SEEK, quiet, header.ptr_offs);
         return;
     }
-    int count = (int)header.nblocks;   // at most SAL_ISZ_MAX_CHUNKS (2^26)
-    size = (DWORD)geo.tableBytes;      // at most 2^28 bytes, inside the file
+    int count = (int)header.nblocks; // at most SAL_ISZ_MAX_CHUNKS (2^26)
+    size = (DWORD)geo.tableBytes;    // at most 2^28 bytes, inside the file
     pCurChunk = pChunks = (UInt8*)malloc(size);
     if (!pChunks)
     {
@@ -156,6 +156,7 @@ CISZFile::CISZFile(HANDLE hFile, BOOL quiet)
     FileSize = geo.imageSize; // == outPos: the last chunk ends the image (salisz.h)
     nBlocks = count;
     pBlocks = blocks;
+    bBlocksSorted = true; // the chunks follow each other from 0 without a gap (feature 484)
 }
 
 CISZFile::~CISZFile()

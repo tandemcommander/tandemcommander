@@ -11,6 +11,8 @@
       V-ZLIB V-BZIP2 V-COPY V-WIDTH4 V-SECT512
                        valid images - PASS = top.txt and big.txt with their content, no window, the image
                        deleted
+      V-MANY           review 1: a valid image of 2^24 one-sector chunks with FAR.TXT (2 MiB) at its end -
+                       PASS = top.txt and far.txt whole within the row's 90 s, no window, the image deleted
       C-SECT0 C-WIDTH0 C-WIDTH5 C-OVERFLOW C-NBLOCKS0 C-TABLEPAST C-BIGBLOCK C-NOTDIV C-MORE C-FEWER
       C-BIGCHUNK       a crafted header or pointer table - PASS = no fatal window, the "no valid ISZ header"
                        box, no memory box, the image kept
@@ -145,6 +147,10 @@ try {
     $cases = @('vzlib', 'vbzip2', 'vcopy', 'vwidth4', 'vsect512', 'csect0', 'cwidth0', 'cwidth5', 'coverflow', 'cnblocks0', 'ctablepast', 'cbigblock', 'cnotdiv', 'cmore', 'cfewer', 'cbigchunk')
     foreach ($k in $cases) { $made += & python -I $py $k ("$s\" + $k + '.isz') 2>&1 }
     $made += & python -I $py 'bigtext' ("$s\big.txt") 2>&1
+    if (Want 'V-MANY') {
+        $made += & python -I $py 'vmany' ("$s\vmany.isz") 2>&1
+        $made += & python -I $py 'fartext' ("$s\far.txt") 2>&1
+    }
     $ErrorActionPreference = $old
     Out ("seeds: {0}" -f ((@([IO.Directory]::GetFiles($LP + $s, '*.*') | ForEach-Object { [IO.Path]::GetFileName($_) }) | Sort-Object) -join ','))
     foreach ($m in $made) { Out ('isz484: ' + "$m") }
@@ -158,6 +164,12 @@ try {
     Unpack-Row 'V-COPY' "$s\vcopy.isz" $tb ''
     Unpack-Row 'V-WIDTH4' "$s\vwidth4.isz" $tb ''
     Unpack-Row 'V-SECT512' "$s\vsect512.isz" $tb ''
+    if (Want 'V-MANY') {
+        $far = [IO.File]::ReadAllText($LP + "$s\far.txt")
+        $Started0 = Get-Date
+        Unpack-Row 'V-MANY' "$s\vmany.isz" ([ordered]@{ 'top.txt' = 'TOP'; 'far.txt' = $far }) ''
+        Out ('V-MANY took {0:N1} s' -f ((Get-Date) - $Started0).TotalSeconds)
+    }
     Unpack-Row 'C-SECT0' "$s\csect0.isz" $none $HdrErr
     Unpack-Row 'C-WIDTH0' "$s\cwidth0.isz" $none $HdrErr
     Unpack-Row 'C-WIDTH5' "$s\cwidth5.isz" $none $HdrErr
