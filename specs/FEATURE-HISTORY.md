@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410 |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476 |
 | PictView | 105, 111, 120, 267, 427, 440 |
 | Undelete | 114, 115, 148, 324 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474 |
@@ -8566,3 +8566,23 @@ a few early ones are out of sequence).
     refute-first reviews: review 1 no MUST, two SHOULDs fixed (an unreadable plain block, the COPY range);
     review 2 no MUST / SHOULD (fuzzing under AddressSanitizer, a mutant without the listing mark), a NOTE
     to the Inbox.
+- 476-sftp-open-double-free: **a hostile SFTP server could make the SFTP plug-in (on by default) free one
+  of its replies twice** - CVE-2026-66032 (GHSA-83r8-6c29-8gwr) in the vendored libssh2 1.11.1: `sftp_open()`
+  freed a STATUS FX_OK answer to OPEN / OPENDIR, waited for the HANDLE into the same pointer, and when that
+  wait failed with anything but EAGAIN / BUFFER_TOO_SMALL freed the stale pointer again (heap corruption
+  chosen by the server, on listing a folder or opening, viewing, copying a file). Now upstream's one line
+  (commit 5e477614, `data = NULL;`) is a recorded local patch of `sftp.c`; `src/common/dep/libssh2/readme.txt`
+  lists it - and the local patches of feature 217, which it had missed.
+  - **Traps:** "FX_OK, then the connection ends" (the advisory's example) does not reproduce on loopback: a
+    pause lets the blocking session's wait answer EAGAIN first and re-enter on a path that frees once, no
+    pause lets the transport fail while the STATUS is still read, and a reset (shutdown both + close) makes
+    Windows drop the unread STATUS. The deterministic reproduction is FX_OK plus an invalid SFTP header in
+    the same send (row `okbad`). Visual Studio's `vcvars64.bat` prints "'vswhere.exe' is not recognized" -
+    not the harness scripts' lookup.
+  - **Limits:** the library itself is still 1.11.1 (item `update-vendored-zlib-sqlite-libssh2`); after an
+    FX_OK the real error is reported as SFTP_PROTOCOL and a second FX_OK waits out the timeout (Inbox).
+  - **Evidence:** from backlog item `sftp-libssh2-frees-a-server-reply-twice-cve-2026-66032`. Regression
+    `src/plugins/sftp/test/run_hostile_open.cmd` (vendored sources + tracking allocator, paramiko server)
+    6 / 8 -> 8 / 8, negative control 6 / 8 (`okbad`: double free); feature 258's GUI probe 19 / 1 as at 279
+    (DROPDIR2 superseded); the plug-in harness 265 / 0. Two refute-first reviews: no MUST / SHOULD; review
+    1's NOTEs (harness headers, a temp folder) fixed, the rest to the Inbox.
