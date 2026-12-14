@@ -1,5 +1,5 @@
 # old: C:\Users\pavel\AppData\Local\Temp\tc_libexif\out_old\exif_asan_harness.exe list
-# new: C:\Users\pavel\AppData\Local\Temp\tc_libexif\out_new485\exif_asan_harness.exe list485
+# new: C:\Users\pavel\AppData\Local\Temp\tc_libexif\out_new485b\exif_asan_harness.exe list485
 TOTALS: LOST 5, NEW 178, TITLE 4, VALUE 38, files 91, new entries 3786, old entries 3613, same 3566
 
 ## By kind (count)

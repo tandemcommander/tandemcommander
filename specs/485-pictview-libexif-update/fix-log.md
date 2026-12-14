@@ -100,7 +100,8 @@ values (titles for positions 0.6.20 skipped), so the old counter rule shifted th
 later values: `result_listings_oldrule.txt` **TITLE 88, LOST 12** (the same number now names
 another entry). Fix: the pure rule `src/common/salexifnoteid.h` (`SalExifNoteNumber`) counts only
 the values 0.6.20 titled (its Canon tables are emulated in `SalExifCanonTitledV020`); a value only
-the new library lists gets `0x80000000 | tag << 15 | position` (never one of the old numbers).
+the new library lists gets `0x40000000 | tag << 13 | position` (never one of the old numbers;
+below 2^31 since review 1 - see *Review*).
 `saltests` `TestExifNoteId485` (old rule vs new rule over a Canon block with the 0.6.20 and the
 0.6.26 lists; negative control `counted = titled;` -> 8 failures). After: `result_listings.txt`
 **TITLE 4, LOST 5, NEW 178, VALUE 38, same 3,566** of 3,613 old entries.
@@ -128,10 +129,39 @@ The remaining differences, each explained (upstream changes, not regressions of 
 | 267 rotation + Exif window | `pv267_probe.ps1 -RealRoot %TEMP%\tc_libexif\samples` | `regress_pv267.txt` **PASS 80, FAIL 0, NOT DRIVEN 0** (as 267's `result_after.txt`); the Exif window of the real photos lists Canon 108 tags (267: 89), Nokia 31 (28), Kodak 54 (54) - the new library's additional entries |
 | third-party notices | `python tools/check_third_party_notices.py` | OK (`doc/third_party.txt`: version 0.6.26, Niedermann and Lewin added) |
 | encoding guard | `python tools/check_encoding.py --strict` | TOTAL: 0 |
-| saltests | `saltests.exe` | 658,812 checks, 0 failed |
+| saltests | `saltests.exe` | 658,812 checks, 0 failed (after review 1: 658,900) |
 
 Registry of the product: every GUI run restored, identical (SHA-256 CE9EBE7F...).
 
 ### Translations
 
 No UI string, menu or dialog changed: no `.slt` refresh.
+
+## Review
+
+### Review 1 (independent agent, refute-first)
+
+Re-measured on its own: crafted inputs main 6 crashes / branch 10 of 10 ok; 3 x 120,000 mutants on
+new seeds (17, 29, 41) without a crash; `bb40cdd1` byte-identical to `git archive v0.6.26 libexif`;
+the 132 guard upstream (`exif-data.c`); exports and project list; 132's `exifdll_measure.py`
+identical; the listing comparison reproduced (and the old-rule negative control TITLE 88 / LOST 12).
+
+- **MUST 1 - fixed.** A number only the new library gives was `0x80000000 | tag << 15 | position`;
+  PictView stores the highlights with `sprintf("%u")` (`pictview.cpp`, the save of
+  `ExifHighlights`) and reads them with `_ttoi` (the load), which clamps everything above INT_MAX
+  to 0x7FFFFFFF: such a highlight was gone after a restart (69 listed entries of the 91 photos).
+  Now `SALEXIFNOTE_NEW` 0x40000000, the tag shifted by 13, positions clamped at 0x1FFF - the
+  largest number 0x5FFFFFFF. saltests: every number of the Canon test block survives `%u` ->
+  `atoi`, the largest number checked; negative control (the old encoding) -> 13 failures; with the
+  fix 658,900 checks, 0 failed. Listing comparison redone with the fixed rule
+  (`build_harness.ps1 -Rule485`, now with absolute paths): unchanged totals (LOST 5, NEW 178,
+  TITLE 4, VALUE 38); the largest number over the 91 photos 1,075,445,760.
+- NOTE 2 / 3 (a Canon tag repeated as two entries in a row keeps counting positions; a Canon
+  entry 0.6.26 drops while 0.6.20 counted it could shift a later counter number) - no real photo
+  of the 91 has either (the one dropped entry is not followed by an array), only crafted blocks;
+  severity 2: Inbox item (see the closing report).
+- NOTE 4 - fixed: `config.h` silenced C4267 / C4244 / C4018 also for the two libjpeg files that
+  carry Tandem Commander code; they now restore the warnings after `config.h`
+  (`#pragma warning(default : ...)`); the build shows no warning.
+- NOTE 5 (the GUI probe cannot see the silent XPTitle over-read; the ASan harness proves it) -
+  already said in section 3; nothing to do.
