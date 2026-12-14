@@ -1,0 +1,21 @@
+# Contract - `src/common/salundeletedisk.h` (feature 489)
+
+Header-only, no globals, `<windows.h>` + `<string.h>` only. Consumers: the Undelete plug-in's
+library headers and saltests. Not part of the plug-in ABI.
+
+| Function | Contract |
+|---|---|
+| `SalNtfsRecordGeometry(bps, spc, cpmr, &bytes, &sectors)` | true when bps is a power of two in 256..4096, spc >= 1, record 256 B..64 KB (cpmr < 0: 2^-cpmr with -cpmr in 8..16; cpmr > 0: cpmr x spc x bps <= 64 KB), and a record larger than a sector is a whole number of sectors; sectors = bytes / bps |
+| `SalNtfsUsaFits(off, sectors, bytes)` | off + 2 x (sectors + 1) <= bytes |
+| `SalNtfsRecordNumber(ref, items, &index)` | the low 48 bits < items |
+| `SalNtfsCheckAttribute(rec, size, off, &next)` | End when fewer than 4 bytes remain or the type is 0xFFFFFFFF; Bad when the 16 fixed bytes do not fit, Length < 24 (resident) / 64 (non-resident) or past the record, the name, a resident value or the data runs start lie outside the attribute, the compression unit > 4, or a resident SI (< 48), FN (< 66 + 2 x name length) or VI (< 12) value is short; Ok and next = off + Length otherwise |
+| `SalNtfsRecordAttributesOk(rec, size, first)` | every attribute Ok up to End |
+| `SalNtfsRunFieldsOk(l, o)` | both <= 8 |
+| `SalNtfsRunValueUnsigned / Signed(run, len)` | little endian of at most 8 bytes; 0 bytes = 0; signed extends from the top bit, never shifts by 64 |
+| `SalLznt1DecompressChunk(src, len, dest, max)` | at most min(max, 4096) bytes written, input never read past len; -1 on a damaged chunk |
+| `SalLznt1DecompressUnit(src, srcLen, dest, destLen)` | chunk by chunk inside both buffers; 0-length header zeroes the rest; -1 on damage or when no compressed chunk was met; else the last compressed chunk's result |
+| `SalClusterChainLength(first, lo, hi, cap, next, isEnd)` | the number of distinct clusters from first until a terminator, an entry outside [lo, hi) or the first repeat; at most cap; 0 when first is outside [lo, hi) |
+| `SalFatGeometryCheck(...)` | bps power of two 128..4096, spc >= 1, NumFATs >= 1, FATSz >= 1, TotSec > overhead, >= 1 cluster, FAT entries >= clusters + 2, FAT32 root cluster in [2, clusters + 2); fills the layout |
+| `SalExFatGeometryCheck(...)` | sector exp 9..12, cluster exp <= 25 - sector exp, 1..2 FATs, 1..0xFFFFFFF5 clusters, FAT entries >= clusters + 2, root in [2, clusters + 2) |
+| `SalExFatDirClusterLimit(bpc, count)` | min(max(256 MB / bpc, 1), count) |
+| `SalExFatContiguousFits(first, size, bpc, count, max, &n)` | first in [2, count + 2), n = ceil(size / bpc) in 1..max, first - 2 + n <= count |
