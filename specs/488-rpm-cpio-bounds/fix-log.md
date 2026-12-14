@@ -1,0 +1,83 @@
+# Fix log - 488-rpm-cpio-bounds
+
+Backlog item `tar-a-crafted-rpm-or-an-empty-cpio-name-reads-out-of-bounds` (analysis 2026_12_13
+TC-SEC-017 parts 1 and 2, TC-SEC-056). No maintainer decisions.
+
+## Before (HEAD 5c88c416, Debug x64 build of HEAD)
+
+Probe `probe/rpm488_probe.ps1` with fixtures `probe/mkrpm488.py`, hidden desktop:
+
+```text
+powershell -File tools\run_on_hidden_desktop.ps1 -Log <scratch>\result_before.txt -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File <scratch>\rpm488_probe.ps1 -Exe build\tandemcommander\Debug_x64\tandemcommander.exe -Lib specs\098-long-path-overruns\probe\fix_probe_lib.ps1"
+```
+
+`probe/result_before.txt` (25 rows; the binary cpio fixture lacked the 10240-byte padding the plug-in
+needs - fixed, rows rerun in `probe/result_before2.txt` together with SIG-EDGE, whose verdict the
+first version misjudged as a crafted row): PASS 18 / FAIL 32 in total.
+
+- Crashes (access violation, bug report): F3 on VIEW-STR-FAR (STRING offset 0x7FFFFFF0),
+  VIEW-I64-COUNT (INT64 count 0x02000000), VIEW-I16-WRAP (INT16 offset 0xFFFFFFFE),
+  VIEW-SIG-STR-FAR - all in `CRPM::CRPM` (`PrintIndexEntry`); opening OPEN-CPIO-NEWC-NAME0,
+  -ODC-NAME0, -BIN-NAME0, OPEN-RPMCPIO-NEWC-NAME0 (a member with name size 0) - 8 crashes.
+- Hangs (no response, no box): VIEW-IDX-HUGE (index count 0xFFFFFFFF), VIEW-SEC-HUGE (section
+  0xFFFFFFF0), VIEW-SIG-IDX-HUGE - 3.
+- Heap bytes in the dump: VIEW-BIN-PAST (64 bytes from 4 before the end: guard bytes FD then heap),
+  VIEW-STR-NONUL (`ZZZZ` + FD bytes), VIEW-ARR-PAST, VIEW-SIG-BIN-PAST (a `C:\WINDOWS\system32`
+  path from the heap), VIEW-SIG-STR-NONUL - 5.
+- VIEW-SEC-PAST / VIEW-SIG-SEC-PAST (section larger than the file): two or three boxes
+  "Error reading archive file:" / "Premature end of file encountered." - not a memory defect.
+- Controls: VIEW-OK / VIEW-EDGE / VIEW-SIG-EDGE open but FAIL on one value: the I18N summary
+  `Probe package of feature 488` is printed as the single hex byte `50` (finding F1 below);
+  OPEN-CPIO-NEWC/ODC/BIN-OK, OPEN-RPMCPIO-NEWC-OK PASS.
+
+## Decisions (spec Clarifications)
+
+Damaged entry: tag/type/offset/count printed, Data `damaged entry - its data lies outside the header
+section`. Header sizes: rpm's limits (0xFFFF entries, 0x0FFFFFFF bytes) and the bytes left in the
+file, refused with the existing "Corrupted file header record." box before allocation. cpio name size
+0 refused with the same existing box. No new UI string, no `.slt` refresh.
+
+## Findings fixed on the way (severity 5 or less, rule 11)
+
+- F1 (severity 2): an `RPM_I18NSTRING_TYPE` entry (e.g. the package summary) was printed as Count raw
+  bytes - one hex byte for a one-locale summary. rpm stores it as Count NUL-terminated strings; now
+  printed and bounded as a string array. Probe rows VIEW-OK / -EDGE: `50` -> the summary text.
+- F2 (severity 2): a failed signature header showed a second "Error reading archive file:" box
+  after the header reader's own box (`RPMReadSignature`). Dropped. Probe VIEW-SIG-SEC-PAST.
+
+## Implementation
+
+- `src/common/salrpmbounds.h` (new, header-only): `SalRpmHeaderSizesFit` (<= 0xFFFF entries, <= 0x0FFFFFFF
+  bytes, index x 16 + section <= bytes left), `SalRpmElementSize`, `SalRpmEntryFits` (fixed types by
+  offset + count x size in 64 bits; STRING by a NUL inside; STRING_ARRAY / I18N by count strings each ending
+  inside; never reads at or past the section's end), `SalCpioNameSizeValid` (1..10000).
+- `rpm/rpmview.cpp`: `RPMReadHeader` refuses before allocating (box `IDS_CPIOERR_HEADER`, title RPM Error;
+  viewer and panel paths); `PrintIndexEntry` takes the section size and prints `damaged entry - its data
+  lies outside the header section` for an entry that does not fit; I18N printed as a string array (F1);
+  `RPMReadSignature` no longer adds a second box (F2); static_assert of the type constants.
+- `untar.cpp` `ReadCpioName`: `SalCpioNameSizeValid` instead of `> 10000`; `memcpy` of the known size.
+  `tar.h` includes the header.
+- `compress/uncompress.cpp`: the whole `PrefixTab` cleared at start and on CLEAR; `MaxBitsNumber < 9`
+  refused with `IDS_GZERR_BADFLAGS`.
+- `saltests` `TestRpmBounds488` (`src/saltests/rpmbounds488_tests.inc`): boundaries, wraps, the probe's
+  crafted values, and a brute force of 105,912 cases (sections of 0..6 bytes, every NUL pattern, types
+  0..11, offsets and counts 0..size+2, plus huge values) against a byte-by-byte statement of the viewer's
+  reads, each section placed before a PAGE_NOACCESS page (a read past it would crash saltests).
+- Probe: rows OPEN-RPMHDR-IDX-HUGE / -SEC-PAST (the panel path of the size refusal), OPEN-Z-OK (a small
+  tar compressed to `.Z` with 9-bit codes by the fixture's own LZW encoder, self-checked by a decoder),
+  OPEN-Z-BITS8 (the same stream declaring 8 bits) added (analyze C1).
+
+## After
+
+- `.\build.cmd` -> BUILD SUCCEEDED (warnings C4267 in untar.cpp lines 2501 / 2522 / 3194 are pre-existing).
+- `saltests.exe` -> `saltests: 659097 checks, 0 failed`.
+- `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
+- Probe `probe/result_after.txt`: **PASS 58, FAIL 0** (29 rows x VIEW/OPEN + END). Every crafted entry row
+  prints the damaged mark and all good values; every size row shows "Corrupted file header record." (then
+  the viewer's existing "not recognised as an RPM archive" box) and no hang; the four NAME0 rows show
+  "Corrupted file header record." and the program keeps running; the controls (VIEW-OK / -EDGE /
+  -SIG-EDGE with the I18N summary as text, the four OK archives, OPEN-Z-OK) pass; OPEN-Z-BITS8 shows the
+  bad-flags box. Registry restored and identical.
+- Negative control: the same probe on HEAD's build (`probe/result_before.txt`, `result_before2.txt`) failed
+  every crafted row (8 crashes, 3 hangs, 5 heap dumps); the new OPEN-RPMHDR / OPEN-Z rows were added after
+  that run (their before state: see the review).

@@ -2608,8 +2608,9 @@ int CArchive::ReadCpioName(unsigned long namesize, SCommonHeader& header)
 {
     CALL_STACK_MESSAGE_NONE
     // CALL_STACK_MESSAGE2("CArchive::ReadCpioName(%lu, )", namesize);
-    // sanity-check the name length
-    if (namesize > 10000)
+    // sanity-check the name length; feature 488: the stored size counts the terminating NUL, so 0 is
+    // damaged too (it read the byte at buffer + 4 GB below and copied into a 0-byte block)
+    if (!SalCpioNameSizeValid(namesize))
     {
         SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
@@ -2637,8 +2638,8 @@ int CArchive::ReadCpioName(unsigned long namesize, SCommonHeader& header)
     }
     // update the offset for alignment
     Offset += CQuadWord(namesize, 0);
-    // copy the name into the structure
-    strcpy(header.Name, (const char*)buffer);
+    // copy the name into the structure: exactly the namesize bytes read (its last byte is the NUL checked above)
+    memcpy(header.Name, buffer, namesize);
     // and finish
     return TAR_OK;
 }

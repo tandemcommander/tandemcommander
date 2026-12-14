@@ -10,6 +10,7 @@
 //#include "bzip/bzlib.h"
 //#include "bzip/bzip.h"
 #include "rpm.h"
+#include "../../../common/salrpmbounds.h" // feature 488: the header and its entries stay inside the file
 //#include "orig/rpmorig.h"
 
 #include "..\tar.rh"
@@ -731,6 +732,19 @@ BOOL CRPM::RPMReadHeader(FILE* fContents)
     }
     IndexCount = RPMToLong(*((uint32_t*)header));
     SectionSize = RPMToLong(*((uint32_t*)(header + sizeof(uint32_t))));
+    // feature 488: both sizes come from the file - a header whose index and data section are beyond rpm's
+    // own limits or larger than the rest of the file is damaged; refused before anything is allocated
+    // (an index count of 0xFFFFFFFF asked for 64 GB and hung the program)
+    unsigned __int64 bytesLeft = InputSize.Value > StreamPos.Value ? InputSize.Value - StreamPos.Value : 0;
+    if (!SalRpmHeaderSizesFit(IndexCount, SectionSize, bytesLeft))
+    {
+        SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(),
+                                         LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_ERR_RPMTITLE),
+                                         MB_OK | MB_ICONEXCLAMATION);
+        SectionData = NULL;
+        Index = NULL;
+        return FALSE;
+    }
     if (fContents != NULL)
     {
         Index = new TIndex[IndexCount];
@@ -785,7 +799,7 @@ BOOL CRPM::RPMReadHeader(FILE* fContents)
         }
     }
     unsigned char* ptr = SectionData;
-    long j;
+    long j; // SectionSize <= SAL_RPM_MAX_SECTION_SIZE (feature 488): fits a long
     for (j = SectionSize; j > 0; j -= BUFSIZE)
     {
         unsigned long count = j > BUFSIZE ? BUFSIZE : j;
@@ -845,7 +859,16 @@ const char* const TypeName(int typeNum)
         return "Unknown";
 }
 
-void PrintIndexEntry(FILE* fContents, const char* const (*TagNameFn)(int tagNum), TIndex& index, unsigned char* sectionData)
+static_assert(RPM_NULL_TYPE == SAL_RPM_TYPE_NULL && RPM_CHAR_TYPE == SAL_RPM_TYPE_CHAR &&
+                  RPM_INT8_TYPE == SAL_RPM_TYPE_INT8 && RPM_INT16_TYPE == SAL_RPM_TYPE_INT16 &&
+                  RPM_INT32_TYPE == SAL_RPM_TYPE_INT32 && RPM_INT64_TYPE == SAL_RPM_TYPE_INT64 &&
+                  RPM_STRING_TYPE == SAL_RPM_TYPE_STRING && RPM_BIN_TYPE == SAL_RPM_TYPE_BIN &&
+                  RPM_STRING_ARRAY_TYPE == SAL_RPM_TYPE_STRING_ARRAY &&
+                  RPM_I18NSTRING_TYPE == SAL_RPM_TYPE_I18NSTRING,
+              "salrpmbounds.h types must equal rpm.h");
+
+void PrintIndexEntry(FILE* fContents, const char* const (*TagNameFn)(int tagNum), TIndex& index, unsigned char* sectionData,
+                     unsigned long sectionSize)
 {
     unsigned long i, j;
 
@@ -854,6 +877,13 @@ void PrintIndexEntry(FILE* fContents, const char* const (*TagNameFn)(int tagNum)
     fprintf(fContents, "%*s: %u\n", LEFTCOLUMN2WIDTH, "Offset", index.Offset);
     fprintf(fContents, "%*s: %u\n", LEFTCOLUMN2WIDTH, "Count", index.Count);
     fprintf(fContents, "%*s: ", LEFTCOLUMN2WIDTH, "Data");
+    // feature 488: the offset and count come from the file - an entry whose data does not lie wholly in
+    // the header's data section is reported instead of read (a crash or heap bytes in the dump before)
+    if (!SalRpmEntryFits(index.Type, index.Offset, index.Count, sectionData, sectionSize))
+    {
+        fprintf(fContents, "damaged entry - its data lies outside the header section\n");
+        return;
+    }
     // TODO: provide special handling for certain well-known sections (dates, permissions, etc.)
     switch (index.Type)
     {
@@ -909,6 +939,7 @@ void PrintIndexEntry(FILE* fContents, const char* const (*TagNameFn)(int tagNum)
         fprintf(fContents, "\n");
         break;
     case RPM_STRING_ARRAY_TYPE:
+    case RPM_I18NSTRING_TYPE: // feature 488: rpm stores it as Count strings (one per locale), as STRING_ARRAY
         i = 0;
         for (j = 0; j < index.Count; j++)
         {
@@ -927,7 +958,6 @@ void PrintIndexEntry(FILE* fContents, const char* const (*TagNameFn)(int tagNum)
         }
         fprintf(fContents, "\n");
         break;
-    case RPM_I18NSTRING_TYPE:
     case RPM_NULL_TYPE:
     case RPM_BIN_TYPE:
     case RPM_INT8_TYPE:
@@ -979,12 +1009,7 @@ BOOL CRPM::RPMReadSignature(FILE* fContents, short signatureType)
     case RPMSIG_HEADERSIG:
         // This is a new style signature
         if (!RPMReadHeader(fContents))
-        {
-            SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(),
-                                             LoadStr(IDS_ERR_FREAD), LoadStr(IDS_ERR_RPMTITLE),
-                                             MB_OK | MB_ICONEXCLAMATION);
-            return FALSE;
-        }
+            return FALSE; // feature 488: RPMReadHeader has reported the error (no second "Error reading" box)
         // read in the padding
         if (SectionSize % 8 > 0)
             if (FReadBlock(8 - SectionSize % 8) == NULL)
@@ -997,7 +1022,7 @@ BOOL CRPM::RPMReadSignature(FILE* fContents, short signatureType)
         if (fContents != NULL)
         {
             for (i = 0; i < IndexCount; i++)
-                PrintIndexEntry(fContents, SigTagName, Index[i], SectionData);
+                PrintIndexEntry(fContents, SigTagName, Index[i], SectionData, SectionSize);
             delete[] Index;
             delete[] SectionData;
         }
@@ -1021,7 +1046,7 @@ BOOL CRPM::RPMReadSection(FILE* fContents)
         fprintf(fContents, "\nArchive header:\n");
         unsigned long i;
         for (i = 0; i < IndexCount; i++)
-            PrintIndexEntry(fContents, TagName, Index[i], SectionData);
+            PrintIndexEntry(fContents, TagName, Index[i], SectionData, SectionSize);
         delete[] Index;
         delete[] SectionData;
     }

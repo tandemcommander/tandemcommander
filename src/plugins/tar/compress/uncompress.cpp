@@ -49,7 +49,8 @@ CCompress::CCompress(const char* filename, HANDLE file, unsigned char* buffer, u
     // load archive parameters
     BlockMode = (info & BLCKMODE_MASK) != 0;
     MaxBitsNumber = info & BITNUM_MASK;
-    if (MaxBitsNumber > BITS)
+    // feature 488: compress writes 9..16 bits per code; fewer than INIT_BITS is a damaged header
+    if (MaxBitsNumber > BITS || MaxBitsNumber < INIT_BITS)
     {
         ErrorCode = IDS_GZERR_BADFLAGS;
         Ok = FALSE;
@@ -89,8 +90,8 @@ CCompress::CCompress(const char* filename, HANDLE file, unsigned char* buffer, u
     }
     StackTop = DecoStack + MAXCODE(BITS) - 1;
     StackPtr = StackTop;
-    // and initialize them
-    memset(PrefixTab, 0, 256);
+    // and initialize them (feature 488: the whole table - 256 bytes cleared only 128 of its entries)
+    memset(PrefixTab, 0, MAXCODE(BITS) * sizeof(unsigned short));
     int i;
     for (i = 0; i < 256; i++)
         SuffixTab[i] = (unsigned char)i;
@@ -224,7 +225,7 @@ BOOL CCompress::DecompressBlock(unsigned short needed)
         //   and start over
         if (code == CLEAR && BlockMode)
         {
-            memset(PrefixTab, 0, 256);
+            memset(PrefixTab, 0, MAXCODE(BITS) * sizeof(unsigned short)); // feature 488: the whole table
             FreeEnt = FIRST;
             if (UsedBytes)
             {
