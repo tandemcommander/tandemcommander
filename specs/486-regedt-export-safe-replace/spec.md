@@ -21,6 +21,8 @@
 - Q: The target is a file symbolic link? → A: The file the link leads to is replaced and the temporary file is made in that file's folder; the link stays a link (feature 399's `SalReplaceTargetOfLinkW`). A link that cannot be resolved keeps its own name and the replace then fails safe with the message - nothing is lost (autonomous run: rule - safe replace, feature 399 precedent; before, the link was deleted and replaced by a plain file).
 - Q: Does the wait for the tool change (it is `INFINITE` on the main thread)? → A: No. With the reserved file and `/y` no tool prompt can be reached; `regedit.exe` shows its own error boxes visibly. A cancellable wait is not part of the item (autonomous run: conservative).
 - Q: `PRIVACY.md` lists every temporary file the program writes next to a user's file. → A: Its *Temporary files* section gets one paragraph for the Registry Editor's export file (`tcr`, four characters, `.tmp`), in the same change (autonomous run: rule - `CLAUDE.md` *Public claims*: "Update it in the same change as ... a change to what is stored, where"; it describes reachable code, as features 432 / 454 / 460 did).
+- Q: After a failed export, does the Export dialog open again or does the command end? → A: The command ends after the message, as a failed export ended before; the existing "show the dialog again" cases (bad path, key cannot be opened, target is a folder, *No* to the question) stay as they are (autonomous run: conservative - keeps today's flow).
+- Q: Does a read-only target that the user agreed to replace stay read-only after the export? → A: No - as before (the old file was deleted and a new one written), the replaced file is not read-only; its other attributes, its ACL and its creation time are kept by the safe replace (autonomous run: conservative - today's visible result for the case the item names).
 
 ### Maintainer decisions
 
@@ -90,7 +92,7 @@ The user exports a key whose name holds a quote, or the whole registry (`reg:\`)
 - **FR-002**: The export MUST be written into a new temporary file in the target's folder whose name did not exist before (created as new), and only that file may be overwritten by the export tool.
 - **FR-003**: Only an export whose tool ended with exit code 0 and whose output is not empty MAY replace or create the target; the replace MUST go through the project's safe replace (feature 105), which keeps the target on every failure.
 - **FR-004**: On every failure the temporary file MUST be deleted, except when it holds the only copy of the new export (the target vanished and the move failed) - then it MUST be kept and named to the user.
-- **FR-005**: Every failure MUST be reported with a message; a system reason is shown only when it belongs to the failure.
+- **FR-005**: Every failure MUST be reported with a message; a system reason is shown only when it belongs to the failure. After a failed export the command ends (the dialog is not shown again).
 - **FR-006**: The export tool MUST NOT be able to stop at an interactive question (no hang).
 - **FR-007**: The key name MUST reach the tool as exactly one argument whatever characters it holds (quotes, slashes, spaces).
 - **FR-008**: The tool MUST be started from the system / Windows folder; when that folder cannot be read, the export MUST be refused.
