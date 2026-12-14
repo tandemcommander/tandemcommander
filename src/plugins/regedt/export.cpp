@@ -101,6 +101,29 @@ static BOOL RunExportTool(BOOL wholeRegistry, const WCHAR* keyArg, const WCHAR* 
     return TRUE;
 }
 
+// feature 486: the full wide path of the UTF-8 'file' (GetFullPathNameW: forward slashes, a
+// relative name, "." and ".." resolved); NULL when it cannot be converted. malloc'ed.
+static WCHAR* ExportFullPathAlloc(const char* file)
+{
+    WCHAR* raw = SplU8ToWAlloc(file);
+    if (raw == NULL)
+        return NULL;
+    WCHAR* full = NULL;
+    DWORD need = GetFullPathNameW(raw, 0, NULL, NULL);
+    if (need != 0)
+    {
+        full = (WCHAR*)malloc(need * sizeof(WCHAR));
+        DWORD got = full != NULL ? GetFullPathNameW(raw, need, full, NULL) : 0;
+        if (got == 0 || got >= need) // failed, or the current folder changed meanwhile
+        {
+            free(full);
+            full = NULL;
+        }
+    }
+    free(raw);
+    return full;
+}
+
 BOOL ExportKey(LPWSTR fullName)
 {
     CALL_STACK_MESSAGE1("ExportKey()");
@@ -167,8 +190,10 @@ BOOL ExportKey(LPWSTR fullName)
             RegCloseKey(hKey);
         }
 
-        // 'file' is a UTF-8 interface path (plugin interface 104): the export works on the W layer
-        WCHAR* targetW = SplU8ToWAlloc(file);
+        // 'file' is a UTF-8 interface path (plugin interface 104): the export works on the W layer,
+        // on the full path - the temporary file is made in the folder up to the last backslash, so a
+        // typed "C:/a/x.reg" or a relative name must become "C:\a\x.reg" first (review 1 of 486)
+        WCHAR* targetW = ExportFullPathAlloc(file);
         if (targetW == NULL)
         {
             ErrorL(ERROR_SUCCESS, IDS_BADPATH);
@@ -256,6 +281,16 @@ BOOL ExportKey(LPWSTR fullName)
             lstrcpyn(changedPath, file, MAX_PATH);
             SG->CutDirectory(changedPath);
             SG->PostChangeOnPathNotification(changedPath, FALSE);
+            if (replaceTarget != NULL) // a link: the file it leads to changed in its own folder
+            {
+                char* realU8 = SplWToU8Alloc(replaceTarget);
+                if (realU8 != NULL)
+                {
+                    SG->CutDirectory(realU8);
+                    SG->PostChangeOnPathNotification(realU8, FALSE);
+                    free(realU8);
+                }
+            }
         }
         free(replaceTarget);
         free(targetW);
