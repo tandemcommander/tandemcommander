@@ -7,8 +7,8 @@ area: archives
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-14
+verified: 2026-12-14 5c88c416
 effort: S
 feature: -
 related: []
@@ -56,3 +56,4 @@ Severity 7: an out-of-bounds read or crash from an untrusted file in a default p
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-14 — verified at 5c88c416: probe at 5c88c416: F3 on crafted rpm crashes (access violation) or prints heap bytes, huge sizes hang; cpio name size 0 (newc, odc, binary, rpm payload) crashes on open
