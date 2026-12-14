@@ -76,3 +76,26 @@ hook-name tests; the callers still push the on-disk name. `SalGitIsProgramKey`'s
   name would need `SetFileShortName` (restore privilege) and is not carried by an archive or a copy -
   not a reachable way past the scan; not changed.
 - Translations: no UI string, menu or dialog changed - no `.slt` refresh.
+
+## Review
+
+Review 1 (refute-first, independent agent): **no MUST, no SHOULD.** It re-ran Git 2.51.1
+(`Post-Checkout` ran on checkout, `PRE-COMMIT` on commit), created U+017F / U+212A / U+0131 / U+0130
+look-alike and trailing-dot hook names through `\\?\` (none opens as the ASCII hook name - ASCII
+folding is enough), built the 483 rows plus 6 of its own as a standalone program against main's and
+the branch's header (main 20 of 36 fail, branch 0; `POST-CHECKOUT.exe`, `Post-Checkout.`,
+`FSMONITOR-WATCHMAN`, `P4-Pre-Submit` findings, `Pre-Commit.exe.sample` not), re-ran saltests
+(658517 / 0), the encoding guard (0) and the probe on the hidden desktop (all PASS, registry
+identical), and checked the callers (`gcgit.cpp` three `GcListHooks` sites, `GcFindingTextAt`,
+`SalGitNeutralizeArgs` skips `hook:` keys) and that Open Safely's `-c mergetool.guiDefault=` reads as
+false in `git-mergetool--lib`.
+
+NOTEs (all severity 1 → one Inbox item by the maintainer's rule for rounds with only severity 1-3
+findings, `git-client-trust-scan-leftovers-of-483-difftool-guidefault`):
+1. probe row HOOK-MIXED matches with `-like` (case-insensitive) - the unit row and the log prove the
+   on-disk name; `-clike` would make the row prove it too;
+2. `difftool.guiDefault` is not in the rider (Git reads it; the plug-in never runs difftool);
+3. the trust value changes once for a trusted repository with a rider key or a `*.SAMPLE` file beside
+   other findings (asked again once), and a repository whose only finding was a `*.SAMPLE` file now
+   opens without a question - intended; named in the CHANGELOG entry. Cosmetic: `mergetool.guiDefault`
+   is shown as "An external diff or merge program: true" (in the Inbox item).

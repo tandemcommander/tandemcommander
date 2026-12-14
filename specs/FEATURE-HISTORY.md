@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477 |
@@ -8735,3 +8735,22 @@ a few early ones are out of sequence).
     Probe `dbv482_probe.ps1` main's plug-in 17 PASS / 9 FAIL (7 opened as DBF, 2 hangs) -> 26 / 0; saltests
     658,487 / 0 (`TestDbfLayout482`, 70 checks, 22,500-case brute force). One refute-first review: no MUST,
     no SHOULD; severity-1 format notes to Inbox.
+- 483-git-hook-name-case: **a repository with a hook named `Post-Checkout` or `PRE-COMMIT.EXE` opened in the
+  Git Client without the trust question** - `SalGitIsHookFile` (`src/common/salgitrules.h`) compared the
+  hooks-folder name case-sensitively with Git's lower-case hook names, but Git for Windows runs such a file as
+  the hook (NTFS ignores case), so a repository handed over with its `.git` folder opened trusted and the hook
+  ran at the next Switch, Commit or Pull. Now the name is folded ASCII-only (`SalGitLower`) before the
+  `.sample` and hook-name tests; the finding keeps the on-disk name (the question lists `Hook: Post-Checkout`).
+  Rider: `merge.guitool`, `diff.guitool`, `mergetool.guiDefault` are trust findings.
+  - **Traps:** on NTFS `pre-commit.SAMPLE` written beside `git init`'s `pre-commit.sample` is the same file
+    (the probe uses `post-checkout.SAMPLE`); a probe variable `$rows` overwrites the 098 library's
+    `$script:Rows` (PowerShell names ignore case); the 098 library's right-panel default folder must be set
+    (`$StartDir`) or an error box blocks the Git window.
+  - **Limits:** non-ASCII look-alikes are not folded (NTFS does not fold them; Git did not run them); a
+    repository already trusted with a rider key or a `*.SAMPLE` file beside other findings is asked once
+    more, one whose only finding was a `*.SAMPLE` file opens without a question.
+  - **Evidence:** from backlog item `git-client-trust-scan-misses-a-hook-named-in-another-case` (analysis
+    2026_12_13 TC-SEC-008). Probe `probe483.ps1` main's plug-in 4 PASS / 3 FAIL (Post-Checkout and
+    PRE-COMMIT.EXE opened without a question, post-checkout.SAMPLE asked) -> 7 / 0; saltests 658,517 / 0
+    (`TestGitHookCase483`, 30 checks, 16 fail at main's rule). One refute-first review: no MUST, no SHOULD;
+    severity-1 notes to Inbox.
