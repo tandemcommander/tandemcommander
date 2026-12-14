@@ -1,0 +1,94 @@
+# Fix log - 479 UnCAB unsafe member and next-cabinet names
+
+Backlog item `uncab-a-member-named-with-dotdot-is-extracted-outside-target` (severity 8, area other-plugins,
+source analysis:2026_12_13, TC-SEC-002). Maintainer decisions: none.
+
+## Measurement before (HEAD 1f4c7f56, Debug x64 build of that commit)
+
+Fixture `probe/mkcab479.py` (stored MS-CAB writer built on 381's `cab381.py`, the cabinets accepted by
+Windows' `expand.exe -D`); probe `probe/cab479_probe.ps1` on the hidden desktop:
+
+```text
+powershell -File tools\run_on_hidden_desktop.ps1 -Log ... -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File <probe> -Exe build\tandemcommander\Debug_x64\tandemcommander.exe -Label before"
+```
+
+Result `probe/result_before.txt`: **9 FAIL / 15 PASS** (11 RUN rows + 11 END rows; END rows all PASS):
+
+| Row | Before |
+|---|---|
+| DOTDOT-UNP (Alt+F9) | `..\..\esc.txt` -> `<row>\a\esc.txt`, `sub\..\..\up.txt` -> `<row>\a\b\up.txt` - **written outside the target**, no window |
+| DOTDOT-COPY (F5 from the opened cabinet) | the same escape |
+| STREAM-UNP / -COPY | `a.txt:s` wrote the NTFS stream `a.txt:s` |
+| DEV-UNP | `CON`, `x\nul.txt`, `t.txt.` created under those names |
+| DRIVE-UNP | `C:\drv.txt` -> "Error Creating Directory (123)" box, nothing extracted |
+| NEXT-UNP | next cabinet `..\evil.cab` (a valid second cabinet lying there): `c.txt` extracted, then "Unable to create or open file" + appended system text (123). The `..` file is **not read**: `Open` uses the `\\?\` form, which keeps `..`; `SalGetFileAttributes` (normalized) did see it |
+| NEXTDISK-UNP | next disk `..\D2` accepted, the whole set extracted |
+| NEXT-OPEN | opened in the panel: the same box + "Cabinet not found.", the panel inside the cabinet |
+| NEXTOK-UNP, MAKECAB-UNP, NEXTOK-OPEN | controls: PASS |
+
+Probe trap met while measuring: `Home, End` focused the **last** file of src - the second volume of a set
+(`MAKECAB-UNP` then asked "continued from a previous volume"); the probe now uses `Home, Down` (after `..`).
+
+Reachability: UnCAB is `on` in `plugins.cfg`; Unpack (Alt+F9) on a `.cab` -> `UnpackWholeArchive` ->
+`FDICopy` -> `Notify(fdintCOPY_FILE)` -> `UnpackFile` -> `SalPathAppend(TargetDir, name)` ->
+`SafeFileCreate`; F5 from the panel -> `UnpackArchive` -> the same callback; listing -> `ListArchive` ->
+`Notify` -> `ListFile`.
+
+## Decisions (spec Clarifications)
+
+- Names cleaned once, where `Notify` decodes them (listing, matching and extraction see one name).
+- An unsafe next cabinet / disk refuses the whole cabinet (as the too-long refusal does).
+- The disk name is checked only when a next cabinet is named.
+- MEDIUM C1 of analyze accepted: two stored names cleaning to one name meet the existing Overwrite
+  question (087's behaviour); no probe row.
+
+## Implementation
+
+- `src/plugins/uncab/cabname.h`: `CabNextNameIsPlain` (C1) and `CabNextNameAccepted` (C2).
+- `src/plugins/uncab/uncab.cpp`: `CabMemberNameToU8` (decode + `SalArcCleanItemPath`) used by
+  `fdintCOPY_FILE` and `fdintPARTIAL_FILE` - one safe name for the listing, `DoThisFile` and `UnpackFile`;
+  `CabNextNamesSafe` checked at every `fdintCABINET_INFO` and at `fdintNEXT_CABINET` (`fdie == NONE`)
+  before anything is opened -> `SetLastError(ERROR_SUCCESS)`, `Error(IDS_UNSAFENEXTCAB)`, -1.
+  `SetLastError` because `Error()` appends the system text of the last error (the measured box showed
+  "Unable to create or open file.<system text>").
+- `src/plugins/uncab/uncab.h`: `U8_MAX_CAB_ITEM` = 2 x `U8_MAX_CAB_NAME`; `UnpackOneFile` (check, `rootDir`)
+  and `UnpackFile` (`message`, `nameInArc`) take it, so a cleaned (grown) listed name is never refused.
+- `IDS_UNSAFENEXTCAB` 1044 (the free slot of the 1040-1055 bundle) in `uncab.rh2` / `lang/lang.rc2`.
+
+## Checks
+
+- Encoding guard `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
+- `.\build.cmd` and `.\build.cmd full` -> `BUILD SUCCEEDED` (no new warning in uncab / saltests).
+- saltests -> `saltests: 658265 checks, 0 failed` (`TestCabNames479`: C1 lists, C2 readings, an oracle over
+  all 1,554 names of 1-4 characters from { a . space \ / : } - every accepted name joined to a folder
+  names one item directly in it by `GetFullPathNameA`, 90 accepted, 0 escapes - the probe's member names
+  through `SalArcCleanItemPath`, the growth bound). First run: 1 failed - my expectation `accepted > 100`
+  was wrong (90 is exact: 120 names of { a . space } less 30 of dots / spaces only); fixed to `== 90`.
+- **Negative control (saltests)**: `CabNextNameIsPlain` returning true for any non-empty name ->
+  `saltests: 658265 checks, 21 failed` (16 refused names, the oracle `escapes == 0` and its count, 3 C2
+  checks); rule restored, 0 failed.
+- **Probe after** `probe/result_after.txt`: **24 PASS / 0 FAIL** (all 11 RUN rows; the 9 rows failing
+  before pass; the 3 controls unchanged). NEXT-UNP / NEXTDISK-UNP / NEXT-OPEN show exactly one box
+  "The cabinet names its next volume with a path instead of a plain file name. The cabinet was refused.",
+  nothing extracted, the panel not inside the cabinet (it shows the last saved left path of the probe's
+  previous row - the command line's path failed to open).
+- **Negative control (probe)**: `probe/result_before.txt` is the same probe on the build of HEAD 1f4c7f56
+  (the old `uncab.spl`): the same 9 rows fail.
+- Regression: `specs/381-uncab-wtf8-name/probe/cab381_probe.ps1` -> 18 PASS / 0 FAIL
+  (`probe/regress_cab381.txt`) - the WTF-8 names, the refused flagged names (silent, unchanged).
+
+## Translations (stop-rules §2.13)
+
+- Step 0: one new entry, `IDS_UNSAFENEXTCAB` (STRINGTABLE, id 1044) of module `uncab`; no changed entry.
+- `build_langs.cmd --export-templates --module uncab`; dry run: 1 gap per language (~100 chars) x 8.
+- Merge `--formality prefer_more --budget 3600`: DeepL characters sent 800; validation failures 0.
+- Read-back: DeepL named the cabinet otherwise than the module's texts (1028/1031/1037): cs/sk "Archiv",
+  de "Cabinet" (module: "CAB-Datei", a volume "Teilarchiv") + wrong gender "seinen nächsten Volume",
+  es "archivo CAB" (module: "fichero cabinet"), hu "CAB-tárhely" (= storage; module "Cabinet fájl"),
+  fr / nl / ro "cabinet" without the module's "fichier" / "bestand" / "fișierul". All 8 pinned in
+  `translations/ui-overrides.json` (module `uncab`, symbol key `IDS_UNSAFENEXTCAB`, note `_feature_479`);
+  register formal / impersonal everywhere; no `%` arguments. Merge again: 0 gaps; `translate.slt --verify`
+  -> `round-trip byte-exact for every file` (306 files).
+- Layout drift committed with the feature (pipeline output): de 2 rows, fr 1, nl 1, ro 1, es 1 (the
+  "Don't display this message" check box widths); cs, hu, sk 0. VERSION rows 185 -> 199 in all 8.
+- `.\build.cmd full` -> `BUILD SUCCEEDED`.

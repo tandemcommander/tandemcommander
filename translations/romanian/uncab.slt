@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\uncab\uncab.atp"
 TEXTVERSION,"1.27 (x64)"
-VERSION,"1,2,7,185"
+VERSION,"1,2,7,199"
 
 [TRANSLATION]
 LANGID,1048
@@ -39,7 +39,7 @@ COMMENT,"Versiunea romana"
 300,23,22,154,8,1,"precedent cand dezarhivezi."
 107,12,10,204,12,1,"&Automat sari peste fisierele continuate din volumul"
 301,23,44,111,8,1,"nu poate fi listat."
-116,12,32,197,12,1,"Nu afisa atentionare can&d tot continutul arhivei"
+116,12,32,204,12,1,"Nu afisa atentionare can&d tot continutul arhivei"
 302,6,60,208,1,1,""
 1,57,66,50,14,0,"OK"
 2,112,66,50,14,1,"Anuleaza"
@@ -92,4 +92,5 @@ COMMENT,"Versiunea romana"
 1041,1,"Eroare"
 1042,1,"Rasfoieste si extrage archive CAB."
 1043,1,"Despre Plugin"
+1044,1,"Fișierul cabinet denumește următorul volum cu o cale în loc de un simplu nume de fișier. Fișierul cabinet a fost respins."
 

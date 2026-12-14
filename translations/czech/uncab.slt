@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\uncab\uncab.atp"
 TEXTVERSION,"1.27 (x64)"
-VERSION,"1,2,7,185"
+VERSION,"1,2,7,199"
 
 [TRANSLATION]
 LANGID,1029
@@ -92,4 +92,5 @@ COMMENT,"Česká verze"
 1041,1,"Chyba"
 1042,1,"Prohlíží a extrahuje CAB archivy."
 1043,1,"O pluginu"
+1044,1,"Cabinet pojmenovává svůj další svazek cestou namísto prostého názvu souboru. Cabinet byl odmítnut."
 

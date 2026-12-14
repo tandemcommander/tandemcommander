@@ -8,6 +8,7 @@
 #include "fdi.h"
 #include "uncab.h"
 #include "cabname.h" // feature 381
+#include "../../common/salarcname.h" // feature 479: member names made safe (087)
 #include "dialogs.h"
 #include "splloadstru8.h" // feature 130
 
@@ -229,6 +230,36 @@ static BOOL CabNameToU8(const char* name, int attribs, char* buf, int bufSize)
     if (MultiByteToWideChar(CP_ACP, 0, name, -1, w, CB_MAX_FILENAME) == 0)
         return FALSE;
     return SplWToU8(w, buf, bufSize) != 0;
+}
+
+// Feature 479: a member name decoded by CabNameToU8 made safe in 'buf' (U8_MAX_CAB_ITEM bytes) by
+// SalArcCleanItemPath (feature 087): no drive / UNC / leading separator, no "." / ".." component,
+// no ':' (stream) or other invalid character, no trailing dot or space, no device name. Done once,
+// where Notify decodes the name, so that the listing, the selection matching (DoThisFile) and the
+// extraction (UnpackFile joins it to the target) all use the same safe name. FALSE (never cut) when
+// the name cannot be decoded or the cleaned name does not fit.
+static BOOL CabMemberNameToU8(const char* name, int attribs, char* buf, int bufSize)
+{
+    char decoded[U8_MAX_CAB_NAME];
+    if (!CabNameToU8(name, attribs, decoded, U8_MAX_CAB_NAME))
+        return FALSE;
+    return SalArcCleanItemPath(decoded, buf, bufSize);
+}
+
+// Feature 479: the next-cabinet ('cab') and next-disk ('disk') names of a cabinet header, as FDI
+// stores them. An empty next-cabinet name = the set ends here (the disk name is then unused). Else both
+// must be one plain file name in both readings (CabNextNameAccepted, cabname.h): the next-cabinet name
+// is joined to the current cabinet's folder - "..\x.cab", "sub\x.cab", "C:x.cab" point elsewhere.
+static BOOL CabNextNamesSafe(const char* cab, const char* disk)
+{
+    if (cab == NULL || cab[0] == 0)
+        return TRUE;
+    char u8[U8_MAX_CAB_NAME];
+    if (!CabNameToU8(cab, 0, u8, U8_MAX_CAB_NAME) || !CabNextNameAccepted(cab, u8))
+        return FALSE;
+    if (disk == NULL || !CabNameToU8(disk, 0, u8, U8_MAX_CAB_NAME) || !CabNextNameAccepted(disk, u8))
+        return FALSE;
+    return TRUE;
 }
 
 // case-insensitive compare of two UTF-8 names, done on their UTF-16 form
@@ -602,9 +633,9 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
     Count = 0;
     // 'nameInArchive' is a name inside the cabinet: UTF-8 since interface 104; feature 275: one
     // that does not fit is refused, never cut (lstrcpyn cut it - then "not found")
-    if (lstrlen(nameInArchive) >= U8_MAX_CAB_NAME)
+    if (lstrlen(nameInArchive) >= U8_MAX_CAB_ITEM)
         return Error(IDS_TOOLONGNAME);
-    char rootDir[U8_MAX_CAB_NAME];
+    char rootDir[U8_MAX_CAB_ITEM];
     strcpy(rootDir, nameInArchive);
     char* c = strrchr(rootDir, '\\');
     if (!c)
@@ -1157,7 +1188,7 @@ CPluginInterfaceForArchiver::UnpackFile(char* fileName, DWORD size, WORD date, W
     if (!DoThisFile(fileName))
         return 0;
 
-    char message[U8_MAX_CAB_NAME + 64]; // 'fileName' is a UTF-8 name inside the cabinet
+    char message[U8_MAX_CAB_ITEM + 64]; // 'fileName' is the safe UTF-8 name of a member (479)
     // feature 130: a UTF-8 prefix for the UTF-8 name (a mixed line is shown through the code page)
     _snprintf_s(message, _TRUNCATE, "%s%s", LoadStrU8(IDS_EXTRACTING), fileName);
     SplU8TrimTornTail(message);
@@ -1208,7 +1239,7 @@ CPluginInterfaceForArchiver::UnpackFile(char* fileName, DWORD size, WORD date, W
         }
     }
     // cabinet path + cabinet name + the UTF-8 name inside the cabinet (display only)
-    char nameInArc[CB_MAX_CAB_PATH + CB_MAX_CABINET_NAME + U8_MAX_CAB_NAME + 2];
+    char nameInArc[CB_MAX_CAB_PATH + CB_MAX_CABINET_NAME + U8_MAX_CAB_ITEM + 2];
     strcpy(nameInArc, CurrentCABPath);
     SalamanderGeneral->SalPathAppend(nameInArc, CurrentCAB, sizeof(nameInArc));
     SalamanderGeneral->SalPathAppend(nameInArc, fileName, sizeof(nameInArc));
@@ -1718,6 +1749,14 @@ CPluginInterfaceForArchiver::Notify(FDINOTIFICATIONTYPE fdint, PFDINOTIFICATION 
     {
     case fdintCABINET_INFO:
     {
+        // feature 479: every cabinet FDI opens (also those a continued file leads to within one
+        // FDICopy) - a header naming its next volume by a path is refused, the whole cabinet
+        if (!CabNextNamesSafe(pfdin->psz1, pfdin->psz2))
+        {
+            SetLastError(ERROR_SUCCESS); // Error() would append the text of a stale last error
+            Error(IDS_UNSAFENEXTCAB);
+            return -1;
+        }
         if (Action == CA_UNPACK || Action == CA_UNPACK_WHOLE_ARCHIVE)
         {
             strcpy(CurrentCABPath, pfdin->psz3);
@@ -1748,9 +1787,9 @@ CPluginInterfaceForArchiver::Notify(FDINOTIFICATIONTYPE fdint, PFDINOTIFICATION 
     case fdintPARTIAL_FILE:
     {
         // CAB format boundary -> UTF-8 (FDI reports no attributes here, so the
-        // encoding of the stored bytes has to be sniffed - see CabNameToU8)
-        char name[U8_MAX_CAB_NAME];
-        if (!CabNameToU8(pfdin->psz1, -1, name, U8_MAX_CAB_NAME))
+        // encoding of the stored bytes has to be sniffed - see CabNameToU8); made safe (479)
+        char name[U8_MAX_CAB_ITEM];
+        if (!CabMemberNameToU8(pfdin->psz1, -1, name, U8_MAX_CAB_ITEM))
             return -1;
         if (Action == CA_LIST)
         {
@@ -1786,9 +1825,10 @@ CPluginInterfaceForArchiver::Notify(FDINOTIFICATIONTYPE fdint, PFDINOTIFICATION 
     case fdintCOPY_FILE:
     {
         // CAB format boundary -> UTF-8 (interface 104); _A_NAME_IS_UTF in 'attribs'
-        // tells whether the stored name is already UTF-8 or in the local ANSI code page
-        char name[U8_MAX_CAB_NAME];
-        if (!CabNameToU8(pfdin->psz1, pfdin->attribs, name, U8_MAX_CAB_NAME))
+        // tells whether the stored name is already UTF-8 or in the local ANSI code page; the name
+        // is made safe (479) - the listing and UnpackFile's join to the target use only this form
+        char name[U8_MAX_CAB_ITEM];
+        if (!CabMemberNameToU8(pfdin->psz1, pfdin->attribs, name, U8_MAX_CAB_ITEM))
             return -1;
         if (Action == CA_LIST)
         {
@@ -1830,6 +1870,14 @@ CPluginInterfaceForArchiver::Notify(FDINOTIFICATIONTYPE fdint, PFDINOTIFICATION 
         if (pfdin->fdie == FDIERROR_NONE)
         {
             firstTry = TRUE;
+            // feature 479: FDI opens psz3 + psz1 itself once we return - a next volume named by a
+            // path is refused before (its header was already checked at fdintCABINET_INFO)
+            if (!CabNextNamesSafe(pfdin->psz1, pfdin->psz2))
+            {
+                SetLastError(ERROR_SUCCESS);
+                Error(IDS_UNSAFENEXTCAB);
+                return -1;
+            }
             // the next-cabinet name comes from the CAB header (local ANSI code page) -> UTF-8.
             // Note: FDI itself keeps using the untouched psz1 bytes when it builds the path for
             // our Open() callback (fdi.h forbids modifying psz1), which is why Open() also

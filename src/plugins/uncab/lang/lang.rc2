@@ -49,4 +49,5 @@ STRINGTABLE
   IDS_WRONG_CABINET, "Incorrect cabinet file."
   IDS_USER_ABORT, "User break."
   IDS_ERROR, "Error"
+  IDS_UNSAFENEXTCAB, "The cabinet names its next volume with a path instead of a plain file name. The cabinet was refused."
 }

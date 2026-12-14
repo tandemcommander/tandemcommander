@@ -1,0 +1,31 @@
+cab479_probe (UnCAB member and next-cabinet names) before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 11:41; registry key existed True; ACP 1250; python Python 3.14.6
+
+DOTDOT-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOTDOT-UNP RUN    FAIL        tgt: 1 of 3 files (c.txt); missing 2: esc.txt, sub/up.txt; outside tgt: ESCAPED a/b/up.txt, a/esc.txt; windows (want none): no window
+STREAM-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+STREAM-UNP RUN    FAIL        tgt: 2 of 3 files (a.txt, c.txt); missing 1: a.txt_s; streams: a.txt:s; outside tgt: none; windows (want none): no window
+DRIVE-UNP  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DRIVE-UNP  RUN    FAIL        tgt: 0 of 3 files; missing 3: drv.txt, root.txt, c.txt; outside tgt: none; windows (want none): [#32770 'Error Creating Directory'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+DEV-UNP    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DEV-UNP    RUN    FAIL        tgt: 4 of 4 files (c.txt, CON, t.txt., x/nul.txt); missing 3: _CON, x/_nul.txt, t.txt_; extra 3: CON, t.txt., x/nul.txt; outside tgt: none; windows (want none): no window
+NEXTOK-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+NEXTOK-UNP RUN    PASS        tgt: 2 of 2 files (c.txt, s.txt); outside tgt: none; windows (want none): no window
+MAKECAB-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MAKECAB-UNP RUN    PASS        tgt: 2 of 2 files (c.txt, s.txt); outside tgt: none; windows (want none): no window
+NEXT-UNP   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+NEXT-UNP   RUN    FAIL        tgt: 1 of 0 files (c.txt); extra 1: c.txt; outside tgt: none; windows (want one box with 'next volume'): [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Unable to create or open file.N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button id=4] &Retry | [Button id=2] Cancel
+NEXTDISK-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+NEXTDISK-UNP RUN    FAIL        tgt: 2 of 0 files (c.txt, s.txt); extra 2: c.txt, s.txt; outside tgt: none; windows (want one box with 'next volume'): no window
+DOTDOT-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DOTDOT-COPY RUN    FAIL        tgt: 1 of 3 files (c.txt); missing 2: esc.txt, sub/up.txt; outside tgt: ESCAPED a/b/up.txt, a/esc.txt; windows (want none): no window
+STREAM-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+STREAM-COPY RUN    FAIL        tgt: 2 of 3 files (a.txt, c.txt); missing 1: a.txt_s; streams: a.txt:s; outside tgt: none; windows (want none): no window
+NEXT-OPEN  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+NEXT-OPEN  RUN    FAIL        panel at: C:\Users\pavel\AppData\Local\Temp\tccab479\NEXT-OPEN\a\b\src\first.cab (inside the cabinet: True, want False); outside: 0; windows (want one box with 'next volume'): ...d=1150] Name: | [Static id=1151] Error: | [Static id=172] Unable to create or open file.N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button id=4] &Retry | [Button id=2] Cancel || [#32770 'UnCAB'] [Static id=2477] Cabinet not found. | [Button id=1] OK
+NEXTOK-OPEN END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+NEXTOK-OPEN RUN    PASS        panel at: C:\Users\pavel\AppData\Local\Temp\tccab479\NEXTOK-OPEN\a\b\src\first.cab (inside the cabinet: True, want True); outside: 0; windows (want none): no window
+Registry: restored; identical=True; SHA-256 before 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9 / after 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
+
+Rows: PASS 15, FAIL 9, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

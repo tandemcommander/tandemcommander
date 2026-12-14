@@ -26236,6 +26236,101 @@ static void TestCabName381()
     }
 }
 
+// feature 479: the UnCAB plug-in's next-cabinet name rule (src/plugins/uncab/cabname.h,
+// specs/479-uncab-dotdot-name/contracts/name-rules.md) and its member names made safe by
+// SalArcCleanItemPath (087) - the names of the probe cab479_probe
+static void TestCabNames479()
+{
+    // (1) C1: plain names accepted, paths / drives / streams / dot-only names refused
+    static const char* const plain[] = {"second.cab", "a", "x.cab", ".cab", "a.", "a ", ". a", "..a",
+                                        "Disk 1", "D2", "set2.cab", "a\xC3\xA9.cab", "\xE4\xB8\xAD"};
+    for (int i = 0; i < _countof(plain); i++)
+        CHECK(CabNextNameIsPlain(plain[i]));
+    static const char* const notPlain[] = {"", ".", "..", "...", " ", ". .", ".. ", "..\\evil.cab",
+                                           "sub\\x.cab", "sub/x.cab", "C:x.cab", "C:\\x.cab", "\\x.cab",
+                                           "\\\\srv\\sh\\x.cab", "a.cab:s", "..\\D2", "x\\"};
+    for (int i = 0; i < _countof(notPlain); i++)
+        CHECK(!CabNextNameIsPlain(notPlain[i]));
+    CHECK(!CabNextNameIsPlain(NULL));
+
+    // (2) C1 against the file system's own reading: over every name of 1-4 characters from
+    // { a . space \ / : }, an accepted name joined to a folder names exactly one non-empty item
+    // directly in that folder (GetFullPathName normalizes as Windows opens a path); none is a
+    // stream (no ':'). Negative control: a rule accepting everything fails here (".." -> the parent)
+    {
+        static const char alpha[] = {'a', '.', ' ', '\\', '/', ':'};
+        int accepted = 0, escapes = 0;
+        char name[8], path[64], full[MAX_PATH];
+        for (int len = 1; len <= 4; len++)
+        {
+            int total = 1;
+            for (int k = 0; k < len; k++)
+                total *= _countof(alpha);
+            for (int n = 0; n < total; n++)
+            {
+                int v = n;
+                for (int k = len - 1; k >= 0; k--)
+                {
+                    name[k] = alpha[v % _countof(alpha)];
+                    v /= _countof(alpha);
+                }
+                name[len] = 0;
+                if (!CabNextNameIsPlain(name))
+                    continue;
+                accepted++;
+                sprintf_s(path, "C:\\cabdir\\%s", name);
+                DWORD l = GetFullPathNameA(path, MAX_PATH, full, NULL);
+                const char* rest = full + 9;                            // after "C:\cabdir\"
+                if (l == 0 || l >= MAX_PATH || _strnicmp(full, "C:\\cabdir\\", 10) != 0 || full[10] == 0 ||
+                    strchr(full + 10, '\\') != NULL || strchr(full + 10, ':') != NULL || rest[0] != '\\')
+                    escapes++;
+            }
+        }
+        CHECK(accepted == 90); // 3 + 9 + 27 + 81 names of { a . space } less the 30 of dots and spaces only
+        CHECK(escapes == 0);
+    }
+
+    // (3) C2: both readings must be plain; the stored bytes count only when they are valid WTF-8
+    CHECK(CabNextNameAccepted("second.cab", "second.cab"));
+    CHECK(!CabNextNameAccepted("..\\evil.cab", "..\\evil.cab"));
+    CHECK(!CabNextNameAccepted("x.cab", "..\\x.cab"));              // the decoded reading
+    CHECK(!CabNextNameAccepted("\xC3\x81\\x.cab", "\xEF\xBD\x83x.cab")); // valid UTF-8 bytes holding '\'
+    CHECK(CabNextNameAccepted("\x81\\x.cab", "\xE3\x83\xBCx.cab"));  // a DBCS pair 81 5C: not UTF-8, decoded plain
+    CHECK(!CabNextNameAccepted(NULL, "x.cab"));
+    CHECK(!CabNextNameAccepted("x.cab", NULL));
+
+    // (4) the probe's member names through SalArcCleanItemPath: what UnCAB now lists and extracts
+    static const char* const member[][2] = {
+        {"..\\..\\esc.txt", "esc.txt"},
+        {"sub\\..\\..\\up.txt", "sub\\up.txt"},
+        {"a.txt:s", "a.txt_s"},
+        {"C:\\drv.txt", "drv.txt"},
+        {"\\root.txt", "root.txt"},
+        {"CON", "_CON"},
+        {"x\\nul.txt", "x\\_nul.txt"},
+        {"t.txt.", "t.txt_"},
+        {"c.txt", "c.txt"},
+        {"dir\\a\xC3\xA9.txt", "dir\\a\xC3\xA9.txt"}, // a safe name stays byte for byte
+        {"a\xED\xA0\x80" "b.txt", "a\xED\xA0\x80" "b.txt"}}; // 381's WTF-8 name too
+    for (int i = 0; i < _countof(member); i++)
+    {
+        char out[64];
+        CHECK(SalArcCleanItemPath(member[i][0], out, sizeof(out)) && strcmp(out, member[i][1]) == 0);
+    }
+    // the bound of U8_MAX_CAB_ITEM: the worst growth of a decoded name of 769 bytes stays below twice it
+    {
+        static char longest[769], out[2 * 769];
+        int w = 0;
+        while (w + 4 < 768)
+        {
+            memcpy(longest + w, "con\\", 4);
+            w += 4;
+        }
+        longest[w] = 0;
+        CHECK(SalArcCleanItemPath(longest, out, sizeof(out)) && strlen(out) <= w + w / 4 + 1);
+    }
+}
+
 // feature 397: the tidying of a hex-mode search field (salhexfield.h)
 
 // the loop of DoHexValidation before feature 397, verbatim on char (text = the field read into a
@@ -32826,6 +32921,7 @@ int main(int argc, char** argv)
     TestBkgndPathCheck372();
     TestClipCheck375();
     TestCabName381();
+    TestCabNames479();
     TestHexFieldTidy397();
     TestFindSeed398();
     TestIsoWalk400();

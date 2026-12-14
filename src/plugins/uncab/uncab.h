@@ -21,6 +21,11 @@
 // code page; converting it to UTF-8 can make it up to 3x longer (interface 104)
 #define U8_MAX_CAB_NAME (3 * CB_MAX_FILENAME + 1)
 
+// feature 479: a member name made safe (SalArcCleanItemPath) can grow by a '_' before each
+// device-name component (at most 5/4 of the decoded name) - every buffer that holds a listed
+// name uses this bound, so a cleaned name is never refused for room
+#define U8_MAX_CAB_ITEM (2 * U8_MAX_CAB_NAME)
+
 // silent flags
 //#define SF_DATA       0x00010000
 #define SF_LONGNAMES 0x00020000

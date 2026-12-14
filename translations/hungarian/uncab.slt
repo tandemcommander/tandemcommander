@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\uncab\uncab.atp"
 TEXTVERSION,"1.27 (x64)"
-VERSION,"1,2,7,185"
+VERSION,"1,2,7,199"
 
 [TRANSLATION]
 LANGID,1038
@@ -92,4 +92,5 @@ COMMENT,"Magyar változat"
 1041,1,"Hiba"
 1042,1,"CAB archívumok böngészése és kibontása."
 1043,1,"Plugin névjegy"
+1044,1,"A Cabinet fájl a következő kötetét egyszerű fájlnév helyett elérési úttal nevezi meg. A Cabinet fájl elutasítva."
 
