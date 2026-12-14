@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
@@ -8537,3 +8537,32 @@ a few early ones are out of sequence).
     `regtools474_probe.ps1` main 5 / 11 (every blocked row opens the registry, Find, Export) -> 16 / 0
     (1 NOT DRIVEN); saltests 658,034 / 0 (`TestRegToolsPolicy474`; a reviewer's five mutants of the rule all
     caught). One refute-first review: no MUST, SHOULD (the enterprise analysis) fixed, a NOTE to the Inbox.
+- 475-uniso-dmg-adc-bounds: **a crafted DMG image opened in the ISO plug-in (on by default) wrote past the
+  ADC decoder's buffer** - an ADC-compressed (Apple Data Compression) block whose tokens produce more bytes
+  than the block declares, or point back before its start, corrupted the program's heap (a crash, Debug:
+  HEAP CORRUPTION at `dmg.cpp`); a truncated block was silently unpacked with heap memory in the file, and
+  "Delete archive after unpacking" then deleted the image. Now every ADC token is checked against the
+  input and the output before it is copied (header-only `saldmg.h`, `SalAdcDecode`: truncated, bad
+  offset, overflow, short, trailing input all refused); the property list's range, the `mish` record's
+  length and every block entry (sectors, image end, compressed sizes <= 64 / 128 MiB, input inside the
+  file, a COPY block's output inside the file) are checked before anything is allocated
+  (`SalDmgPlistRange`, `SalDmgMishBlockCount`, `SalDmgBlockValid`). A damaged block shows "Unpacking an
+  ADC-compressed block failed. The disk image seems corrupted." (new `IDS_ERR_BF_ADC` 1081); a block that
+  cannot be read (ADC, zlib, bzip2, a gap in the block table, a short COPY read) marks the listing
+  incomplete (feature 328's mark), so a whole unpack keeps the image.
+  - **Traps:** a decoder that tolerates trailing input accepts the item's own crafted block (a valid
+    prefix, then unused bytes) - the strict rule (all input consumed exactly) refuses it. The format
+    detection reads sector 0 four times, so a damaged sector-0 block shows four boxes (spec clarification).
+    The plist was terminated with -1, so every `strstr` ran past the buffer. A bare `msbuild` without
+    `OPENSAL_BUILD_DIR` builds into the source tree.
+  - **Limits:** no real Apple DMG was available - a check with real ADC / zlib / bzip2 images is owed to a
+    person (release checklist). The property list is capped at 128 MiB (about 2.4 million chunks); a
+    crafted image can still make the cache hold 32 blocks of 64 MiB (2 GiB). The ISZ reader is unchanged
+    (it shares `CBlockedFile` and gets the damaged-block mark).
+  - **Evidence:** from backlog item `iso-plug-in-a-crafted-dmg-writes-past-the-adc-decoder-buffer`. Probe
+    `dmg475_probe.ps1` main 19 / 15 (heap corruption, a crash, silent unpacks that deleted the image, memory
+    boxes, 49 windows) -> 40 / 0 (20 rows; main's plug-in on this build 22 / 18); feature 403's probe
+    16 / 0; saltests 658,123 / 0 (`TestDmgAdc475`, guard zones; 11 mutants of the rules all caught). Two
+    refute-first reviews: review 1 no MUST, two SHOULDs fixed (an unreadable plain block, the COPY range);
+    review 2 no MUST / SHOULD (fuzzing under AddressSanitizer, a mutant without the listing mark), a NOTE
+    to the Inbox.

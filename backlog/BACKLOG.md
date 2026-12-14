@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-13
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (232) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (0) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (232) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (1) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [ISO plug-in: a crafted DMG image writes past the ADC decoder's buffer](items/iso-plug-in-a-crafted-dmg-writes-past-the-adc-decoder-buffer/desc.md) | bug | 8 | other-plugins | 475 |
 
 ## Next
 
@@ -409,6 +408,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (232) · [Decisions for 
 
 | Item | Type | Sev | Area | Source | Created |
 |---|---|---|---|---|---|
+| [Probe library fails to verify the registry restore when started from PowerShell 7](items/probe-library-fails-to-verify-the-registry-restore-when/desc.md) | tech-debt | 3 | tooling | review:475 | 2026-12-14 |
 
 ## Parked
 

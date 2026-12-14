@@ -174,6 +174,33 @@ No MUST finding.
   of the run writes them after the review.
 - NOTE - no mutants for `SAL_DMG_MAX_SECTORS` / `SAL_DMG_MAX_IMAGE`: added, both fail (see *saltests*).
 
+### Review 2 (refute-first agent, independent, at 2fef8674)
+
+No MUST, no SHOULD. The reviewer re-ran the probe (40 / 0, registry identical), saltests (658,123 / 0) and
+the encoding guard (0); built a mutant `uniso.spl` without the listing mark of `isoimage.cpp`
+(`HadDamagedBlock` -> `SetIncomplete`): A-OVER and B-GAP then deleted the image (A-FILE still kept it -
+feature 338's extraction count), so the probe detects the deletion; ran 400,000 random ADC streams through
+`SalAdcDecode` under AddressSanitizer against an unbounded reference decoder (no fault, no mismatch;
+accepted exactly when the reference produces exactly the block) and 200,000 fuzzed property lists through a
+copy of the `CDMGFile` table code (no fault; with `plist[plistSize] = -1` restored it reports a
+heap-buffer-overflow at once). Callers: ISZ shares `CBlockedFile` and gets the mark; `ListArchive` /
+`UnpackWholeArchive` carry it to the unpack result; the viewer writes only to a temporary file; every path
+that now sets the flag already showed a box on main.
+
+- NOTE 1 - `UnBase64`: the change is not a memory-safety fix. The old loop moved 4 bytes at a time and
+  always met one of the four zero bytes written over `</data>`; the reviewer's negative control with the
+  old function showed no fault. The change only decides what a cut quadruple (never in valid base64) does.
+  Recorded here; the code stays (harmless, bounded by its string).
+- NOTE 2 - the shared probe library (feature 098) fails at `Get-FileHash` after `reg import` when the
+  probe is started from PowerShell 7 (inherited `PSModulePath`); the result file is not written and the
+  backup stays in `%TEMP%`. Not part of 475 -> Inbox
+  `probe-library-fails-to-verify-the-registry-restore-when` (severity 3, `review:475`).
+- NOTE 3 - FR-009 names ISZ, but no probe row opens an ISZ image: the shared `CBlockedFile` path gives it
+  the mark by construction; the ISZ reader is its own backlog item
+  (`iso-plug-in-a-crafted-isz-header-crashes-the-program-on-open`).
+
+Only severity 1-3 notes in this round: no further fixing; the run closes.
+
 ## Limits
 
 - No real Apple DMG was available (no macOS); the valid images are written by `img475.py` in the layout
