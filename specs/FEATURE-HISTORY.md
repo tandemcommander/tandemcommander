@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
@@ -8631,3 +8631,31 @@ a few early ones are out of sequence).
     the rule off: the same 10 fail); regression probes 306, 308, 309, 310, 321 x 2, 325, 393, 396 all 0 FAIL;
     saltests 658,213 / 0 (`TestArcNames478`, a sweep of 1,111,110 names; rule off: 32 fail). Two refute-first
     reviews: review 1 no MUST, SHOULD-1 and two NOTEs fixed; review 2 two severity-1 NOTEs to the Inbox.
+- 479-uncab-dotdot-name: **unpacking a downloaded .cab could write files anywhere the user can write** - the
+  UnCAB plug-in (on by default) joined a member's stored name to the target as it was: `..\..\esc.txt` was
+  written two folders above the target (Unpack and F5 alike, no question), `a.txt:s` wrote an NTFS stream,
+  `CON` / `t.txt.` created files Windows programs cannot open, `C:\x` failed with an error box. Now every
+  member name is made safe by 087's `SalArcCleanItemPath` once, where the notify callback decodes it
+  (`CabMemberNameToU8`), so the listing, the selection matching and the extraction read one name
+  (`sub\..\..\up.txt` -> `sub\up.txt`, `a.txt:s` -> `a.txt_s`, `CON` -> `_CON`); buffers that hold a listed
+  name take the cleaning's growth (`U8_MAX_CAB_ITEM`). A cabinet header naming its next cabinet - or a
+  non-empty next disk label - otherwise than by a plain name (no `\` `/` `:`, not only dots / spaces, in
+  the code-page and the UTF-8 reading) is refused as a whole with a message (`IDS_UNSAFENEXTCAB`), at every
+  `fdintCABINET_INFO` and again at `fdintNEXT_CABINET` (`cabname.h` `CabNextNamesAccepted`).
+  - **Traps:** measured, `..\evil.cab` as the next cabinet was not even read at HEAD (`Open` uses the `\\?\`
+    form, which keeps `..`) - the user saw "Unable to create or open file" + "Cabinet not found."; `Error()`
+    appends the system text of the last error - `SetLastError(ERROR_SUCCESS)` before it; makecab writes an
+    empty next-disk label for an empty template - a "non-empty" rule refused valid sets (review 1 MUST); a
+    probe focusing the cabinet with `Home, End` unpacked the *last* volume of a set (`Home, Down` now).
+  - **Limits:** a free-text disk label with `:` or `/` (`Setup: Disk 1`) still refuses a valid set, as the
+    item asked (decision `uncab-should-the-next-disk-label-of-a-cabinet-header-be`, recommendation: check
+    only the cabinet name); two names cleaning to one meet the Overwrite question; a later volume refusing
+    leaves the earlier volumes' files extracted; `CabPathToWExtAlloc` still decodes the whole joined path in
+    the code page for a code-page next name (Inbox `uncab-a-code-page-next-cabinet-name-makes-the-whole-cabinet`).
+  - **Evidence:** from backlog item `uncab-a-member-named-with-dotdot-is-extracted-outside-target`
+    (analysis 2026_12_13 TC-SEC-002). Probe `cab479_probe.ps1` (fixture `mkcab479.py` + makecab sets) 9 FAIL
+    -> 28 PASS / 0 FAIL; regression 381 18 / 0; saltests 658,275 / 0 (`TestCabNames479`, a
+    `GetFullPathNameA` oracle over 1,554 names; rule off: 21 failed). Two refute-first reviews: review 1
+    MUST (empty disk label) fixed + rows MKNODISK-UNP / -OPEN, SHOULD (disk label) -> decision item and the
+    message names the disk; review 2 no MUST (its 5 extra rows: 0 fail, 14 fail on the old plug-in), SHOULD
+    spec / contract text fixed, a severity-2 NOTE to the Inbox.

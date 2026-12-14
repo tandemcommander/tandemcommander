@@ -11,7 +11,7 @@ updated: 2026-12-14
 verified: -
 effort: S
 feature: -
-related: [uncab-a-member-named-with-dotdot-is-extracted-outside-target]
+related: []
 depends-on: []
 reason: -
 ---
@@ -51,3 +51,4 @@ fallback). The probe of feature 479 (`specs/479-uncab-dotdot-name/probe/`) has a
 ## Log
 
 - 2026-12-14 — created (source review:479)
+- 2026-12-14 — related item uncab-a-member-named-with-dotdot-is-extracted-outside-target done in feature 479
