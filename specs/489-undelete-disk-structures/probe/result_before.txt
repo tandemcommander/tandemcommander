@@ -51,3 +51,15 @@ fat12-fat-small OPEN   INFO        FATAL; listed False; windows: no window
 fat12-fat-small END    INFO        crash reports 0
 fat12-totsec-low OPEN   INFO        FATAL; listed False; windows: no window
 fat12-totsec-low END    INFO        crash reports 1 [TC0.6.0X64-20261214-231807.TXT: Information About Exception: / Exception: access violation: read on 0x0000000101F7F000 / WinMainBody::FindLatestConfiguration / WinMainBody::StartupDialog / WinMainBody::inicialization / WinMainBody::load_config / WinMainBody::message_loop / CMainWindow::WindowProc(0x111, 0x35E, 0x0) / CFilesWindow::ChangeDir((null), -1, (null), 3, , 1, 0) / CFilesWindow::ChangePathToPluginFS(del, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\fat12-totsec-low.img\{All Deleted Files}, -1, (null), 0, 3, , 1, , 0, 1, 0) / CFilesWindow::ChangeAndListPathOnFS(del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\fat12-totsec-low.img\{All Deleted Files}, , , , , , 3, 0, , (null), -1, 0, , 0) / CPluginFSInterfaceEncapsulation::ChangePath(0, del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\fat12-totsec-low.img\{All Deleted Files}, , , 0, 3) (undelete\undelete.spl v. 1.11)]
+fat12-dir-cycle OPEN   INFO        HANG; listed False; windows: no window
+fat12-dir-cycle END    INFO        crash reports 0
+fat32-base OPEN   INFO        ok; listed True; windows: [#32770 'Undelete'] [Static id=2477] Error reading directory clusters. | [Button id=1] OK
+fat32-base RESTORE INFO        ok; files restored 1; damaged-name prompts 1; boxes 0
+fat32-base CONTENT PASS        expected 1 deleted file(s), restored 1; missing: none
+fat32-base END    INFO        crash reports 0
+fat32-rootclus OPEN   INFO        FATAL; listed False; windows: no window
+fat32-rootclus END    INFO        crash reports 1 [TC0.6.0X64-20261214-231916.TXT: Information About Exception: / Exception: access violation: read on 0x00000001505DB8B0 / WinMainBody::FindLatestConfiguration / WinMainBody::StartupDialog / WinMainBody::inicialization / WinMainBody::load_config / WinMainBody::message_loop / CMainWindow::WindowProc(0x111, 0x35E, 0x0) / CFilesWindow::ChangeDir((null), -1, (null), 3, , 1, 0) / CFilesWindow::ChangePathToPluginFS(del, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\fat32-rootclus.img\{All Deleted Files}, -1, (null), 0, 3, , 1, , 0, 1, 0) / CFilesWindow::ChangeAndListPathOnFS(del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\fat32-rootclus.img\{All Deleted Files}, , , , , , 3, 0, , (null), -1, 0, , 0) / CPluginFSInterfaceEncapsulation::ChangePath(0, del, 0, C:\Users\pavel\AppData\Local\Temp\tc489_un\img\fat32-rootclus.img\{All Deleted Files}, , , 0, 3) (undelete\undelete.spl v. 1.11)]
+exfat-base OPEN   INFO        ok; listed True; windows: no window
+exfat-base RESTORE INFO        ok; files restored 3; damaged-name prompts 0; boxes 0
+exfat-base CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
+exfat-base END    INFO        crash reports 0
