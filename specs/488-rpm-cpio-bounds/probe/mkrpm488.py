@@ -183,6 +183,10 @@ def rpm(row):
         tgt.raw_entry(1139, STRING, n, 1)
     elif kind == 'ARR-PAST':
         tgt.raw_entry(1140, STRING_ARRAY, n - 4, 50)       # inside 'BIN' bytes, then past the end
+    elif kind == 'OVERLAP':
+        # review of 488: many entries each covering the whole section (the dump grew far past the file)
+        for k in range(4000):
+            tgt.raw_entry(1141, BIN, 0, n)
     elif kind == 'IDX-HUGE':
         kw['nindex'] = 0xFFFFFFFF
     elif kind == 'SEC-HUGE':

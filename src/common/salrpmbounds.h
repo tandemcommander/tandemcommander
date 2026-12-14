@@ -115,6 +115,37 @@ inline bool SalRpmEntryFits(unsigned int type, unsigned int offset, unsigned int
     return true;
 }
 
+// the bytes of the section the viewer reads for an entry that fits (SalRpmEntryFits TRUE): count x element
+// size, or the strings with their NULs; 0 for an entry that does not fit
+inline unsigned __int64 SalRpmEntryDataBytes(unsigned int type, unsigned int offset, unsigned int count,
+                                             const unsigned char* section, unsigned int sectionSize)
+{
+    if (!SalRpmEntryFits(type, offset, count, section, sectionSize))
+        return 0;
+    unsigned int elem = SalRpmElementSize(type);
+    if (elem != 0)
+        return (unsigned __int64)count * elem;
+    unsigned int strings = (type == SAL_RPM_TYPE_STRING) ? 1 : count;
+    unsigned int pos = offset;
+    for (unsigned int s = 0; s < strings; s++)
+    {
+        while (section[pos] != 0)
+            pos++;
+        pos++;
+    }
+    return pos - offset;
+}
+
+// how many section bytes the viewer prints for all entries of one header together. Well-formed entries
+// do not overlap, so their data adds up to at most the section size; a crafted header can let 65,535
+// entries each cover the whole section (a 2 MB package dumped 196 GB, review of feature 488). Twice the
+// section plus 64 KB leaves room for any well-formed header and keeps the dump within a small multiple
+// of the file.
+inline unsigned __int64 SalRpmDumpBudget(unsigned int sectionSize)
+{
+    return 2 * (unsigned __int64)sectionSize + 65536;
+}
+
 // TRUE when a stored cpio name size can be read: it counts the terminating NUL (at least 1) and the
 // reader takes at most SAL_CPIO_MAX_NAME_SIZE bytes
 inline bool SalCpioNameSizeValid(unsigned long nameSize)
