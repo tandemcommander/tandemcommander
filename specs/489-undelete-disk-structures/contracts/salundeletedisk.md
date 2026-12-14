@@ -20,5 +20,6 @@ library headers and saltests. Not part of the plug-in ABI.
 | `SalExFatGeometryCheck(...)` | sector exp 9..12, cluster exp <= 25 - sector exp, 1..2 FATs, 1..0xFFFFFFF5 clusters, FAT entries >= clusters + 2, root in [2, clusters + 2) |
 | `SalExFatDirClusterLimit(bpc, count)` | min(max(256 MB / bpc, 1), count) |
 | `SalExFatContiguousFits(first, size, bpc, count, max, &n)` | first in [2, count + 2), n = ceil(size / bpc) in 1..max, first - 2 + n <= count |
+| `SalExFatScanDirectory(buf, bytes, isRoot, &sets)` | the exFAT loader's first pass: counts file entry sets (0x05 / 0x85, skipping their secondaries); ends at type 0, after an unknown type or after a root-only type outside the root; returns where the second pass stops, never past bytes (review of 489) |
 | `SALEXFAT_MAX_DIR_DEPTH` / `SALEXFAT_MAX_DIR_VISITS` | 200 directory levels; a directory's first cluster is listed at most 8 times (a directory tree made into a lattice of shared clusters is otherwise exponential) |
 | `CSalVisitCounter::Visit(key)` | the number of visits of key including this one, saturating at 255; -1 for key 0 or when memory runs out (the caller then stops descending); `Clear()` forgets all |

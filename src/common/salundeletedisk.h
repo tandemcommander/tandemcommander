@@ -491,6 +491,51 @@ inline unsigned __int64 SalExFatDirClusterLimit(DWORD bytesPerCluster, DWORD clu
     return n < clusterCount ? n : clusterCount;
 }
 
+// the first pass of the exFAT tree loader over a directory's clusters ('bytes' bytes, read whole): counts
+// the file entry sets (type 0x05 / 0x85) into *fileSets and returns the offset where the second pass
+// stops - never past 'bytes'. The scan ends at an entry of type 0 (the end of the directory), after an
+// entry type it does not know, or after a root-only entry (bitmap, up-case table, label, GUID) outside
+// the root; a file entry skips its secondary entries, which can carry it past the buffer (review of 489:
+// the second pass then read up to 255 entries past the directory).
+inline size_t SalExFatScanDirectory(const BYTE* buf, size_t bytes, bool isRoot, DWORD* fileSets)
+{
+    DWORD sets = 0;
+    size_t off = 0;
+    while (buf != NULL && off + 32 <= bytes)
+    {
+        BYTE type = buf[off];
+        if (type == 0)
+            break; // the end of the directory; the second pass stops here too
+        bool stop = false;
+        switch (type & 0x7F)
+        {
+        case 0x01: // allocation bitmap
+        case 0x02: // up-case table
+        case 0x03: // volume label
+        case 0x20: // volume GUID
+            stop = !isRoot;
+            break;
+        case 0x21: // TexFAT padding
+        case 0x62: // Windows CE access control table
+        case 0x40: // stream extension
+        case 0x41: // file name extension
+            break;
+        case 0x05: // file: its secondary entries follow
+            sets++;
+            off += 32 * (size_t)buf[off + 1];
+            break;
+        default:
+            stop = true;
+        }
+        off += 32;
+        if (stop)
+            break;
+    }
+    if (fileSets != NULL)
+        *fileSets = sets;
+    return off < bytes ? off : bytes;
+}
+
 // the deepest directory nesting the exFAT tree loader follows (as the NTFS tree's Mark): deeper
 // directories are listed empty
 const DWORD SALEXFAT_MAX_DIR_DEPTH = 200;

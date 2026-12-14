@@ -590,4 +590,69 @@ static void TestUndeleteDisk489()
         CHECK(v.Visit(7) == 1);
         CHECK(SALEXFAT_MAX_DIR_DEPTH == 200 && SALEXFAT_MAX_DIR_VISITS == 8);
     }
+
+    // ------------------------------------------------------------------ exFAT directory scan (review of 489)
+    {
+        DWORD sets = 99;
+        CHECK(SalExFatScanDirectory(NULL, 4096, true, &sets) == 0 && sets == 0);
+        unsigned char dir[4096];
+        CHECK(SalExFatScanDirectory(dir, 0, true, &sets) == 0 && sets == 0);
+
+        // padding entries, a file set of SecondaryCount 255 in the last slot: the end is the buffer's
+        // end (the unclamped scan ended 255 entries past it); the second pass, modelled as a read of
+        // every 32-byte entry up to the end, stays inside a buffer followed by a PAGE_NOACCESS page
+        memset(dir, 0, sizeof(dir));
+        for (int i = 0; i < 4096; i += 32)
+            dir[i] = 0x21;
+        dir[4096 - 32] = 0x85;
+        dir[4096 - 31] = 255;
+        {
+            CGuarded489 g(dir, sizeof(dir));
+            if (g.Data != NULL)
+            {
+                size_t end = SalExFatScanDirectory(g.Data, sizeof(dir), false, &sets);
+                CHECK(end == 4096 && sets == 1);
+                unsigned char entry[32];
+                int read = 0;
+                for (size_t off = 0; off < end; off += 32)
+                {
+                    memcpy(entry, g.Data + off, 32);
+                    read += entry[0] != 0;
+                }
+                CHECK(read == 128);
+                // the same file entry in every slot: the scan jumps, never reads past the buffer
+                for (int i = 0; i < 4096; i += 32)
+                {
+                    g.Data[i] = 0x05;
+                    g.Data[i + 1] = (unsigned char)(i / 32);
+                }
+                CHECK(SalExFatScanDirectory(g.Data, sizeof(dir), false, &sets) <= 4096 && sets >= 1);
+            }
+            else
+                CHECK(!"VirtualAlloc for the guarded directory failed");
+        }
+
+        // a file set of 2 secondaries, another of 0, then the end of the directory
+        memset(dir, 0, sizeof(dir));
+        dir[0] = 0x85;
+        dir[1] = 2;
+        dir[32] = 0xC0;
+        dir[64] = 0xC1;
+        dir[96] = 0x05;
+        CHECK(SalExFatScanDirectory(dir, sizeof(dir), false, &sets) == 128 && sets == 2);
+        // an unknown type ends the scan after it
+        dir[96] = 0x10;
+        CHECK(SalExFatScanDirectory(dir, sizeof(dir), false, &sets) == 128 && sets == 1);
+        // root-only entries: kept in the root, end the scan elsewhere
+        memset(dir, 0, sizeof(dir));
+        dir[0] = 0x81;
+        dir[32] = 0x82;
+        dir[64] = 0x83;
+        dir[96] = 0x85;
+        CHECK(SalExFatScanDirectory(dir, sizeof(dir), true, &sets) == 128 && sets == 1);
+        CHECK(SalExFatScanDirectory(dir, sizeof(dir), false, &sets) == 32 && sets == 0);
+        // a buffer that is not a whole number of entries: the partial entry is not read
+        memset(dir, 0x21, sizeof(dir));
+        CHECK(SalExFatScanDirectory(dir, 100, false, &sets) == 96 && sets == 0);
+    }
 }

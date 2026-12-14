@@ -130,7 +130,9 @@ it), never more clusters than the volume holds. No new UI string, no `.slt` refr
   - run 1: PASS 92, FAIL 1 (ntfs-mft-empty END: debug leak boxes at the exit - the refusal
     leaked the first record, see *Findings*), NOT DRIVEN 2;
   - run 2 (leak fixed): PASS 93, FAIL 0, NOT DRIVEN 2;
-  - run 3 (final binary, also the FAT low-memory fix): PASS 93, FAIL 0, NOT DRIVEN 2 - the log kept.
+  - run 3 (also the FAT low-memory fix): PASS 93, FAIL 0, NOT DRIVEN 2;
+  - run 4 (after review 1's fix, 33 images with `exfat-last-slot`): PASS 97, FAIL 0, NOT DRIVEN 2 -
+    the log kept; saltests then `659286 checks, 0 failed`.
   Every crafted image now opens without a crash, hang or process death: a bad boot sector or
   record 0 is refused with the existing message, a bad record is skipped, the rest lists; every
   END row exits 0 with no crash report and no stray window. CONTENT PASS for ntfs-base,
@@ -140,4 +142,29 @@ it), never more clusters than the volume holds. No new UI string, no `.slt` refr
 
 ## Review
 
-(not yet)
+### Review 1 (refute-first agent, about 26 minutes)
+
+Re-ran the after probe (PASS 93, FAIL 0, NOT DRIVEN 2, registry identical), saltests (659,276 / 0)
+and the encoding guard; built 12 mutants of `salundeletedisk.h` against the feature's tests - every
+one caught (FAIL rows, a hang or a guard-page access violation); enumerated the callers (every
+`MFT[]` and `FAT[]` index, the exFAT FAT cache, the bitmap loaders, the copy / test / EFS buffers,
+the LZNT1 and run-list equivalence on valid data) - no regression. No maintainer decisions.
+
+- **MUST M1 (fixed):** the exFAT first pass jumps over a file entry's secondary count, so its end
+  (`scanEnd`) could lie up to 255 entries past the directory buffer, and the second pass - bounded
+  by `scanEnd` since this feature - then read past the heap block (main stopped at the buffer end).
+  Reproduced by the reviewer with a model of both loops over a guard page. Fix: the first pass is
+  now the header rule `SalExFatScanDirectory`, whose end is never past the buffer, used by
+  `LoadDirectoryTree`. Test: saltests over a guarded directory with the file entry in the last
+  slot (the second pass modelled as a read of every entry up to the end); negative control - the
+  rule without its clamp ends saltests with an access violation (0xC0000005, run on this tree and
+  reverted). Probe image `exfat-last-slot` added (listing, restore and content of the deleted file
+  beside it; a heap over-read does not fault in the real process, so the saltest is the proof).
+- **NOTE N1 (to the Inbox, severity 3):** an NTFS boot sector's sector count, not the image's real
+  size, bounds the $MFT size and the bitmap: a small crafted image can still ask for a large
+  allocation (a low-memory refusal or a slow fill, no corruption; main had no bound at all). A cap
+  by the image size would refuse a truncated image that lists today - the maintainer's choice.
+- **NOTE N2 (accepted, the spec's clarification):** a record with one damaged attribute is skipped
+  whole, so a partly damaged deleted record main listed no longer appears.
+- **NOTE N3 (accepted):** the FAT directory cap uses `SalExFatDirClusterLimit` - the rule is the same
+  (256 MB of clusters, at most the volume's); only the name says exFAT.
