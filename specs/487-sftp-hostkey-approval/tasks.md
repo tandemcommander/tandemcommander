@@ -21,7 +21,7 @@ Tests are part of the project's working method (saltests for the pure rule, the 
 - [ ] T004 [US1] Replace `BOOL TrustHostKeyOnce` in `src/plugins/sftp/session.h` by the approval (`ApprovedHostKeyB64`, `ApprovedHost`, `ApprovedPort`, `ApprovedHostKeyFingerprint`) and `PendingHostKeyB64`; remove `CSFTPHostKeyPrompt::KeyB64`; declare `ClearHostKeyApproval()`
 - [ ] T005 [US1] In `src/plugins/sftp/session.cpp` initialise the new members in the constructor, free them in the destructor, add `ClearHostKeyApproval()`
 - [ ] T006 [US1] In `CSFTPSession::EvaluateHostKey` (`src/plugins/sftp/session.cpp`) accept a non-matching key only when `SalSshHostKeyApprovalCovers`; otherwise log (when an approval exists), fill `HostKeyInfo` with the warning variant by `SalSshHostKeyAskAsChanged` and the approved fingerprint as the previous one, keep the whole blob in `PendingHostKeyB64`
-- [ ] T007 [US1] In `CSFTPSession::Connect` (`src/plugins/sftp/session.cpp`) clear the approval at the start; on *Trust* store `PendingHostKeyB64`; on *Trust* or *Once* move the pending key into the approval with host, port and fingerprint; fail closed when no pending key exists
+- [ ] T007 [US1] In `CSFTPSession::Connect` (`src/plugins/sftp/session.cpp`) clear the approval at the start; on *Trust* store `PendingHostKeyB64`; on *Trust* or *Once* move the pending key into the approval with host, port and fingerprint; fail closed when no pending key exists; the approval is set whatever `Trust` returns (a store that cannot record the key still approves exactly that key, spec Edge Cases)
 
 ## Phase 4: User Story 2 - an unchanged server connects as before (P1)
 
@@ -38,8 +38,8 @@ Tests are part of the project's working method (saltests for the pure rule, the 
 ## Phase 6: Polish
 
 - [ ] T010 Negative control: the probe on a build with the approval check replaced by the old flag rule (in a copy or a reverted working change that is not committed) fails SWAP rows again; record in `specs/487-sftp-hostkey-approval/fix-log.md`
-- [ ] T011 [P] Encoding guard `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`
-- [ ] T012 [P] Run feature 133's / 477's SFTP probe as a regression of the connect path (`specs/477-sftp-view-cache-escape/probe/sftp477_probe.ps1`) and record it
+- [ ] T011 [P] Encoding guard `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`; FR-007: `git diff main -- src/plugins/sftp/lang src/plugins/sftp/sftp.rc src/plugins/sftp/sftp.rc2` is empty (no UI text changed, no `.slt` refresh)
+- [ ] T012 [P] Run feature 477's SFTP probe as a regression of the connect path (`specs/477-sftp-view-cache-escape/probe/sftp477_probe.ps1`) and record it
 - [ ] T013 Complete `specs/487-sftp-hostkey-approval/fix-log.md` (before / after, commands, results)
 
 ## Dependencies
