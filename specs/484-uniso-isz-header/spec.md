@@ -15,6 +15,7 @@
 - Q: What does "count x block size is consistent with the total sectors" mean exactly? → A: The image size (total sectors x sector size, in 64 bits) is greater than 0 and lies within the last chunk: (count - 1) x chunk size < image size <= count x chunk size. That is the reader's own assumption ("there are no extra (empty) blocks": it shortens only the last chunk); the last chunk's output is the image size minus the full chunks before it (autonomous run: item; measured: a header with one chunk too many or too few opened and then failed with block errors).
 - Q: Are the chunk pointers themselves checked? → A: A compressed (zlib, bzip2) chunk whose stored size is above 128 MiB (the limit feature 475 gave a DMG block's input) refuses the image with the same message; this removes the uncapped per-chunk allocation the item's Evidence names (`BlockedFile.cpp` 46/52/119/125). A pointer width of 1-4 bounds every stored size below 1 GiB (autonomous run: item - Evidence; severity of the allocation part 3, fixed on the way by stop-rules rule 11).
 - Q: Which message refuses a header or pointer table? → A: The existing "This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header." (`IDS_ERR_ISZ_NO_HEADER`) for every rule of this feature - no new UI text (autonomous run: item - "the existing no-header message").
+- Q: Is a chunk whose stored data lies past the end of the file refused when the image is opened? → A: No - the item does not name it and the reader already refuses such a chunk when it is read (the block read error, feature 475's damaged-block mark keeps the image on a whole unpack); only the pointer table must lie inside the file (autonomous run: conservative - keeps today's behaviour for every case the item does not name).
 
 ### Maintainer decisions
 
@@ -67,6 +68,7 @@ The header claims no chunks, a pointer table past the end of the file, a chunk s
 - A header whose image size is exactly a multiple of the chunk size: the last chunk keeps the full chunk size.
 - A header with an unknown sector size such as 2352 that divides the chunk size: accepted (the geometry is consistent).
 - A pointer table that ends exactly at the end of the file: accepted.
+- A chunk whose stored data lies past the end of the file: not refused at open; reading it shows the existing read error (unchanged).
 
 ## Requirements *(mandatory)*
 
