@@ -4,8 +4,9 @@
 :: compiled together with the vendored libssh2 sources (WinCNG backend, the
 :: plugin's own settings: /RTCc and /RTC1 stay off - see
 :: src\common\dep\libssh2\readme.txt), driven by hostile_open_server.py (a
-:: paramiko SFTP server that answers OPEN / OPENDIR with STATUS FX_OK and then
-:: cuts the connection, plus two control scenarios). Needs Python with paramiko.
+:: paramiko SFTP server; row okbad answers OPEN / OPENDIR with STATUS FX_OK and
+:: an invalid SFTP header - the reproduction - okdrop with FX_OK and the end of
+:: the connection, okhandle and nofile are controls). Needs Python with paramiko.
 ::
 :: Usage: run_hostile_open.cmd [libssh2 folder]
 ::        (default: the vendored tree; another folder runs a negative control)
@@ -49,7 +50,7 @@ cl /nologo /W3 /MDd /Od /Zi /D_DEBUG /D_CRT_SECURE_NO_WARNINGS /DWIN32 /D_WINDOW
    "%HERE%hostile_open.c" !L2SRC! ^
    /Fe:hostile_open.exe /link ws2_32.lib bcrypt.lib crypt32.lib user32.lib advapi32.lib > "%WORK%\cl.txt" 2>&1
 set "CLEXIT=%errorlevel%"
-if %CLEXIT% neq 0 ( type "%WORK%\cl.txt" & popd & echo COMPILE FAILED & exit /b 2 )
+if %CLEXIT% neq 0 ( type "%WORK%\cl.txt" & popd & rmdir /s /q "%WORK%" 2>nul & echo COMPILE FAILED & exit /b 2 )
 popd
 
 python "%HERE%hostile_open_server.py" "%WORK%\hostile_open.exe"

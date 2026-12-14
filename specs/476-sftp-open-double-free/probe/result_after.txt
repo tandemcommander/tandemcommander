@@ -1,8 +1,7 @@
 'vswhere.exe' is not recognized as an internal or external command,
 operable program or batch file.
 Socket exception: Stávající připojení bylo vynuceně ukončeno vzdáleným hostitelem (10054)
-Socket exception: Stávající připojení bylo vynuceně ukončeno vzdáleným hostitelem (10054)
-Socket exception: Stávající připojení bylo vynuceně ukončeno vzdáleným hostitelem (10054)
+Socket exception: Software v hostitelském počítači ukončil vytvořené připojení (10053)
 Socket exception: Stávající připojení bylo vynuceně ukončeno vzdáleným hostitelem (10054)
 PASS opendir  okbad     expect=fail (client exit 0)
   client: [ok] SFTP session open
@@ -17,6 +16,7 @@ PASS open     okbad     expect=fail (client exit 0)
   server: INIT
   server: OPEN id 0 -> okbad
 PASS opendir  okdrop    expect=fail (client exit 0)
+  note: a clean failure only - on loopback this row fails before the FX_OK branch (see the docstring); okbad is the reproduction
   client: [ok] SFTP session open
   client: [info] opendir failed after 0 ms: rc -43 "Timeout waiting for status message", sftp errno 0, WSA 0
   client: PASS opendir expect=fail double-frees=0
@@ -24,6 +24,7 @@ PASS opendir  okdrop    expect=fail (client exit 0)
   server: OPENDIR id 0 -> okdrop
   server: connection ended (FIN)
 PASS open     okdrop    expect=fail (client exit 0)
+  note: a clean failure only - on loopback this row fails before the FX_OK branch (see the docstring); okbad is the reproduction
   client: [ok] SFTP session open
   client: [info] open failed after 0 ms: rc -43 "Timeout waiting for status message", sftp errno 0, WSA 0
   client: PASS open expect=fail double-frees=0

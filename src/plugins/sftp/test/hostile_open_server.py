@@ -191,6 +191,9 @@ def run_row(client, op, scenario, expect):
             box[0].close()
     ok = rc == 0
     print('%s %-8s %-9s expect=%s (client exit %s)' % ('PASS' if ok else 'FAIL', op, scenario, expect, rc))
+    if scenario == 'okdrop':
+        print('  note: a clean failure only - on loopback this row fails before the FX_OK branch '
+              '(see the docstring); okbad is the reproduction')
     for line in out.splitlines():
         print('  client: ' + line)
     for line in lines:

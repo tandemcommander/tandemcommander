@@ -33,7 +33,7 @@ A user connects to an SFTP server (any server: a malicious one accepts any login
 
 1. **Given** a server that answers OPENDIR with STATUS FX_OK followed by an invalid packet, **When** the folder is listed, **Then** the open fails with a protocol error and the library frees the reply exactly once.
 2. **Given** the same answer to OPEN (a file read), **When** the file is opened, **Then** the same.
-3. **Given** a server that answers OPEN / OPENDIR with STATUS FX_OK and then ends the connection, **When** the same, **Then** a clean error and a sound heap.
+3. **Given** a server that answers OPEN / OPENDIR with STATUS FX_OK and then ends the connection, **When** the same, **Then** a clean error and a sound heap (on loopback the failure comes before the FX_OK branch - measured, fix-log; scenarios 1 and 2 are the reproduction).
 
 ---
 
