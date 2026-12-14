@@ -295,5 +295,5 @@ COMMENT,"Versiunea romana"
 1163,1,"Cai catre alte fisiere sistem nu sunt suportate aici."
 1164,1,"Rasfoieste..."
 1165,1,"Directorul Tandem Commander"
-1166,1,"Datele de registru exportate sunt păstrate în fișierul %s, deoarece fișierul țintă a dispărut și exportul nu a putut prelua numele acestuia."
+1166,1,"Datele din registru exportate sunt păstrate în fișierul %ls, deoarece fișierul țintă a dispărut și exportul nu a putut prelua numele acestuia."
 

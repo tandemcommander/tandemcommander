@@ -138,3 +138,32 @@ before a quote not doubled -> 2 fail; success rule without the size -> 1 fails.
   replace the target - not measured, no worse than before, the item asks for exit code and size.
 - NOTE (limit, no change): a target path near 259 characters with a short name can now be refused
   (the temporary name has 11 characters) without LongPathsEnabled - it fails safe with the message.
+
+### Review 2 (refute-first agent, 2026-12-14)
+
+No MUST. Build up to date, saltests 659,014 / 0, encoding 0; its own probe copy with extra rows on
+HEAD 11 / 0 (UNC `\\localhost\C$\...` new and over a file, `//localhost/C$/...`, `...\nosub\..\.\dd.reg`);
+negative control: `regedt.spl` of 91de0e00 (before review 1) fails SLASH-NEW, SLASH-OLD and the
+forward-slash UNC row - the rows tell the fixed code from the old.
+
+- SHOULD 1 (fixed, severity 3): the new `IDS_EXPORTLEFTAT` used `%s` with a UTF-8 path; `ErrorHelper`
+  formats into the code-page template, so with a translated (non-ASCII) template a non-ASCII path
+  came out garbled. Now `%ls` with the wide temporary path (the wide-insert route of feature 129,
+  `SalWideInsertsUsed` -> `ErrorHelperWide`). The English text changed (`%s` -> `%ls`): the 8
+  `.origin` keys `STRINGTABLE:11:1166` set to `english_fallback`, dry run 1 gap per language (~127
+  chars), merge `--budget 4016`: `DeepL characters sent this run: 1,072`, validation failures 0;
+  every row has `%ls`, formal register; `.origin` back to `machine`; `slt --verify` byte-exact;
+  `.\build.cmd full` BUILD SUCCEEDED. Not driven: reaching `srrLeftAtTemp` needs the target to vanish
+  between the export and the replace (checked by reading).
+- NOTE 1 (fixed, severity 2): the existence check (`SalGetFileAttributes(file)`, `\\?\` form keeps a
+  trailing dot / space) and the replace (`GetFullPathNameW` drops it) could see different files -
+  `tdot.reg.` over `tdot.reg`: no question, the export ran, then "Cannot replace existing file" (old
+  file kept); a literal `lit.reg.` next to `lit.reg`: the question asked about one, *Yes* replaced the
+  other. Now the existence check is `GetFileAttributesW` on the full path and the question shows the
+  full path (UTF-8 of it). Probe row DOT added.
+- NOTE 2 (fixed, severity 1, pre-existing): the panel refresh used the name as typed (no folder for
+  `/` or relative names) - now the full path's folder.
+- Probe row UNICODE added (a non-ASCII target name over an existing file; the reviewer could not run
+  it - an installed Tandem Commander was running at that moment).
+- After the fixes: build OK, saltests 659,014 / 0, encoding 0, probe `result_after_review2.txt`
+  **12 PASS / 0 FAIL** (DOT, UNICODE pass), registry restored identical.

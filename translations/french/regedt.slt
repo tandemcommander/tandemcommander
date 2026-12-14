@@ -295,5 +295,5 @@ COMMENT,"Version française"
 1163,1,"Les chemins vers d'autres systèmes de fichier ne sont pas supportés ici."
 1164,1,"Parcourir..."
 1165,1,"Répertoire Tandem Commander"
-1166,1,"Les données du registre exportées sont conservées dans le fichier %s, car le fichier de destination a disparu et l’exportation n’a pas pu en reprendre le nom."
+1166,1,"Les données du registre exportées sont conservées dans le fichier %ls, car le fichier de destination a disparu et l’exportation n’a pas pu reprendre son nom."
 

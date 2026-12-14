@@ -200,20 +200,33 @@ BOOL ExportKey(LPWSTR fullName)
             continue; // show the dialog again
         }
 
+        // the name the question shows, the export replaces and the panel refresh announces: the
+        // full path (review 2 of 486: a trailing dot or space kept by a \\?\ check but dropped by
+        // GetFullPathNameW made the question and the replace see different files)
+        char* targetU8 = SplWToU8Alloc(targetW);
+        if (targetU8 == NULL)
+        {
+            free(targetW);
+            ErrorL(ERROR_SUCCESS, IDS_BADPATH);
+            continue; // show the dialog again
+        }
+
         // an existing target is replaced only with the user's consent - and (feature 486) only
         // once the new export is complete: it is never deleted first
-        DWORD attr = SG->SalGetFileAttributes(file);
-        BOOL targetExisted = attr != -1;
+        DWORD attr = GetFileAttributesW(targetW);
+        BOOL targetExisted = attr != INVALID_FILE_ATTRIBUTES;
         if (targetExisted)
         {
             if (attr & FILE_ATTRIBUTE_DIRECTORY)
             {
+                free(targetU8);
                 free(targetW);
                 Error(IDS_FILENAMEISDIR);
                 continue; // show the dialog again
             }
-            if (SG->DialogQuestion(GetParent(), BUTTONS_YESNOCANCEL, file, LoadStr(IDS_OVERWRITE), LoadStr(IDS_OVERWRITETITLE)) != DIALOG_YES)
+            if (SG->DialogQuestion(GetParent(), BUTTONS_YESNOCANCEL, targetU8, LoadStr(IDS_OVERWRITE), LoadStr(IDS_OVERWRITETITLE)) != DIALOG_YES)
             {
+                free(targetU8);
                 free(targetW);
                 continue; // show the dialog again
             }
@@ -261,9 +274,7 @@ BOOL ExportKey(LPWSTR fullName)
                 case srrLeftAtTemp: // the target vanished and the export could not take its name
                 {
                     keepTmp = TRUE;
-                    char* tmpU8 = SplWToU8Alloc(tmp);
-                    ErrorL(err, IDS_EXPORTLEFTAT, tmpU8 != NULL ? tmpU8 : "?");
-                    free(tmpU8);
+                    ErrorL(err, IDS_EXPORTLEFTAT, tmp); // %ls: the wide insert (feature 129)
                     break;
                 }
 
@@ -277,10 +288,8 @@ BOOL ExportKey(LPWSTR fullName)
             free(tmp);
 
             // announce the change on the path (our file was added or replaced, the temporary one gone)
-            char changedPath[MAX_PATH];
-            lstrcpyn(changedPath, file, MAX_PATH);
-            SG->CutDirectory(changedPath);
-            SG->PostChangeOnPathNotification(changedPath, FALSE);
+            SG->CutDirectory(targetU8); // the full path: also for a name typed with '/' or relative
+            SG->PostChangeOnPathNotification(targetU8, FALSE);
             if (replaceTarget != NULL) // a link: the file it leads to changed in its own folder
             {
                 char* realU8 = SplWToU8Alloc(replaceTarget);
@@ -293,6 +302,7 @@ BOOL ExportKey(LPWSTR fullName)
             }
         }
         free(replaceTarget);
+        free(targetU8);
         free(targetW);
         return ret;
     }
