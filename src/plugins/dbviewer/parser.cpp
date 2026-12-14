@@ -5,6 +5,7 @@
 
 #include "csvlib/csvlib.h"
 #include "dbflib/dbflib.h"
+#include "../../common/saldbflayout.h" // feature 482: a field must fit the record
 #include "parser.h"
 #include "data.h"
 #include "renderer.h"
@@ -589,6 +590,16 @@ CParserInterfaceDBF::GetCellText(DWORD index, size_t* textLen)
 
     static char Buffer[100];
     DBF_FIELD* field = DbfFields + index;
+    // The bytes read below at Record + posInRecord per type are SalDbfFieldReadBytes (saldbflayout.h) -
+    // change both together. cDBF refuses a file whose fields do not fit the record; the check here keeps
+    // a field that does not fit from being read at all (feature 482).
+    if (Record == NULL || !SalDbfFieldFits(field->posInRecord, field->len, field->type,
+                                           DbfHdr->version == DBF_FOXPRO, DbfHdr->recordSize))
+    {
+        TRACE_E("CParserInterfaceDBF::GetCellText: field " << index << " does not fit the record");
+        *textLen = 0;
+        return "";
+    }
     const char* text = Record + field->posInRecord;
     switch (field->type)
     {

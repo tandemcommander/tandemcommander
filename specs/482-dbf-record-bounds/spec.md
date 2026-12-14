@@ -89,7 +89,7 @@ the same columns and values as before the change.
 ### Measurable Outcomes
 
 - **SC-001**: All 9 crafted fixtures of the measurement (7 that read past the record, 2 with a short header) are refused; 0 reads past the record in the memory-checking harness (before: 7 reads past the record, 2 refused only by a failed allocation of up to 206 GB).
-- **SC-002**: All 3 valid controls (dBase II, III, Visual dBase 7) open with every field read inside the record, before and after.
+- **SC-002**: All 4 valid controls (dBase II, III, III with a memo file, Visual dBase 7) open with every field read inside the record, before and after.
 - **SC-003**: Opening a crafted file in the viewer shows the existing "unrecognized database format" message and no grid.
 - **SC-004**: `saltests` passes with the new checks, 0 failed.
 

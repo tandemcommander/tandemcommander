@@ -187,9 +187,8 @@ private:
     DBF_HEADER hdr;
     DBF_FIELD_PTR fields;
     eDBFStatus status;
-    FILE *f, *fmemo;
+    FILE* f;
     U32 currField;
-    U32 memoBlockSize;
     BOOL updated;
 
 public:
@@ -201,7 +200,6 @@ public:
     eDBFStatus GetRecord(U32 index, char* data);
     eDBFStatus PutRecord(U32 index, char* data);
     eDBFStatus AppendRecord(char* data);
-    eDBFStatus GetMemoField(U32 pos, char* buffer, U32 bufSize, U32* dataSize);
     DBF_HEADER_PTR GetHeader(void) { return &hdr; };
     DBF_FIELD_PTR GetFields(void) { return fields; };
     U32 GetCodePage(void) { return hdr.codePage; };

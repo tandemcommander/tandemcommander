@@ -24,9 +24,39 @@
 #include "splunicode.h"
 
 #include "DBFLib.h"
+#include "../../../common/saldbflayout.h" // feature 482: a field must fit the record
 
-#define strend(x) (x + strlen(x))
 #define min(a, b) ((a) < (b) ? (a) : (b))
+
+// the rule's type ids and header sizes are this library's (feature 482)
+static_assert(SAL_DBF_TYPE_CHAR == DBF_FTYPE_CHAR && SAL_DBF_TYPE_NUM == DBF_FTYPE_NUM &&
+                  SAL_DBF_TYPE_LOGIC == DBF_FTYPE_LOGIC && SAL_DBF_TYPE_DATE == DBF_FTYPE_DATE &&
+                  SAL_DBF_TYPE_MEMO == DBF_FTYPE_MEMO && SAL_DBF_TYPE_FLOAT == DBF_FTYPE_FLOAT &&
+                  SAL_DBF_TYPE_BIN == DBF_FTYPE_BIN && SAL_DBF_TYPE_GEN == DBF_FTYPE_GEN &&
+                  SAL_DBF_TYPE_PIC == DBF_FTYPE_PIC && SAL_DBF_TYPE_CUR == DBF_FTYPE_CUR &&
+                  SAL_DBF_TYPE_DTIME == DBF_FTYPE_DTIME && SAL_DBF_TYPE_INT == DBF_FTYPE_INT &&
+                  SAL_DBF_TYPE_TSTAMP == DBF_FTYPE_TSTAMP && SAL_DBF_TYPE_INT_V7 == DBF_FTYPE_INT_V7 &&
+                  SAL_DBF_TYPE_AUTOINC == DBF_FTYPE_AUTOINC && SAL_DBF_TYPE_DOUBLE == DBF_FTYPE_DOUBLE,
+              "saldbflayout.h type ids differ from dbflib.h");
+static_assert(SAL_DBF_HEADER_SIZE == sizeof(DBFFILE_HDR) && SAL_DBF7_HEADER_SIZE == sizeof(DBF7FILE_HDR) &&
+                  SAL_DBF_FIELD_SIZE == sizeof(DBFFILE_FIELD) && SAL_DBF7_FIELD_SIZE == sizeof(DBF7FILE_FIELD),
+              "saldbflayout.h header sizes differ from dbflib.h");
+
+/* Feature 482: every field of the header fits the declared record - the viewer holds one record in a
+   buffer of exactly hdr.recordSize bytes and reads each cell at the field's position. */
+static BOOL FieldsFitRecord(const DBF_HEADER* hdr, const DBF_FIELD* fields)
+{
+    U32 i;
+    if (hdr->recordSize == 0)
+        return FALSE;
+    for (i = 0; i < hdr->fieldsCnt; i++)
+    {
+        if (!SalDbfFieldFits(fields[i].posInRecord, fields[i].len, fields[i].type, hdr->version == DBF_FOXPRO,
+                             hdr->recordSize))
+            return FALSE;
+    }
+    return TRUE;
+}
 
 /* Opens a file whose name is UTF-8 (plugin interface 104) via the W CRT API;
    falls back to fopen for names that are not valid UTF-8 */
@@ -46,13 +76,13 @@ static FILE* OpenFileU8(const char* name, const char* mode)
 }
 
 /*****************************************************************************
- * cDBF::cDBF - open DBF file, parses header and opens memo file, if it exists
+ * cDBF::cDBF - open DBF file, parses header
  * ~~~~~~~~~~   User should check GetStatus() after instantiating this class
  *              to see whether the file was open successfully
  *              Can only open existing file.
  */
 cDBF::cDBF(const char* filename, BOOL readOnly) : fields(NULL), status(DBFE_OK),
-                                                  f(NULL), fmemo(NULL), updated(FALSE)
+                                                  f(NULL), updated(FALSE)
 {
     /* Info: GetStatus should be called after constructing the object to verify success */
     union
@@ -69,7 +99,6 @@ cDBF::cDBF(const char* filename, BOOL readOnly) : fields(NULL), status(DBFE_OK),
     };
     U32 nBytesRead, pos;
     int i;
-    char *memo, *s;
 
     /* Ensure we have a proper structure alignment */
     _ASSERT(sizeof(DBFFILE_HDR) == 32);
@@ -173,6 +202,11 @@ cDBF::cDBF(const char* filename, BOOL readOnly) : fields(NULL), status(DBFE_OK),
         }
         currField = -1; /* to force seek on first GetRecord */
 
+        if (!FieldsFitRecord(&hdr, fields))
+        {
+            /* a field past the record, or a record of 0 bytes (feature 482) */
+            status = DBFE_NOT_XBASE;
+        }
         return;
     }
     if ((fhdr.update_mon > 12) || (fhdr.update_day > 31) || (fhdr.records > 1000000000))
@@ -214,10 +248,20 @@ cDBF::cDBF(const char* filename, BOOL readOnly) : fields(NULL), status(DBFE_OK),
     hdr.headerSize = fhdr.header_length;
     hdr.memoFieldsCnt = 0;
 
+    if (hdr.recordSize == 0 ||
+        !SalDbfHeaderLengthValid(fhdr.header_length,
+                                 hdr.version == DBF_VISUALDBASE7 ? SAL_DBF7_HEADER_SIZE : SAL_DBF_HEADER_SIZE))
+    {
+        /* no record, or a header too short for itself and its terminator - the field count would wrap
+           (feature 482) */
+        status = DBFE_NOT_XBASE;
+        return;
+    }
+
     pos = 1; /* The first byte (pos 0) determines whether the record has been deleted */
     if (hdr.version != DBF_VISUALDBASE7)
     {
-        hdr.fieldsCnt = (fhdr.header_length - sizeof(DBFFILE_HDR) - 1) / sizeof(DBFFILE_FIELD);
+        hdr.fieldsCnt = SalDbfFieldCountFromHeader(fhdr.header_length, SAL_DBF_HEADER_SIZE, SAL_DBF_FIELD_SIZE);
         fields = (DBF_FIELD_PTR)calloc(sizeof(DBF_FIELD), hdr.fieldsCnt);
         if (!fields)
         {
@@ -271,7 +315,7 @@ cDBF::cDBF(const char* filename, BOOL readOnly) : fields(NULL), status(DBFE_OK),
             status = DBFE_READ_ERROR;
             return;
         }
-        hdr.fieldsCnt = (fhdr.header_length - sizeof(DBF7FILE_HDR) - 1) / sizeof(DBF7FILE_FIELD);
+        hdr.fieldsCnt = SalDbfFieldCountFromHeader(fhdr.header_length, SAL_DBF7_HEADER_SIZE, SAL_DBF7_FIELD_SIZE);
         fields = (DBF_FIELD_PTR)calloc(sizeof(DBF_FIELD), hdr.fieldsCnt);
         if (!fields)
         {
@@ -339,93 +383,19 @@ cDBF::cDBF(const char* filename, BOOL readOnly) : fields(NULL), status(DBFE_OK),
     }
     currField = -1; /* to force seek on first GetRecord */
 
-    /* Look for memo file; the name is built on the heap (no _MAX_PATH cap) */
-    memo = (char*)malloc(strlen(filename) + 8); /* room for an appended ".fpt"/".dbt" */
-    if (!memo)
+    if (!FieldsFitRecord(&hdr, fields))
     {
-        status = DBFE_OOM;
+        /* a field past the record (feature 482) */
+        status = DBFE_NOT_XBASE;
         return;
     }
-    strcpy(memo, filename);
-    s = strrchr(memo, '.');
-    if (!s)
-        s = strend(memo);
-
-    switch (hdr.version)
-    {
-    case DBF_FOXPRO:
-        strcpy(s, ".fpt");
-        fmemo = OpenFileU8(memo, "rb");
-        if (fmemo)
-        {
-            U8 tmp[2];
-
-            fseek(fmemo, 6, SEEK_SET);
-            if (1 != fread(&tmp, 2, 1, fmemo))
-            {
-                /* Incomplete file? */
-                fclose(fmemo);
-                fmemo = NULL;
-            }
-            else
-            {
-                memoBlockSize = (U32)tmp[1] + ((U32)tmp[0] << 8); /* Byte swap */
-                if ((memoBlockSize < 1) || (memoBlockSize > 32768 /*some reasonable value*/))
-                {
-                    /* Does not look like a valid memo file */
-                    fclose(fmemo);
-                    fmemo = NULL;
-                }
-            }
-        }
-        break;
-
-    case DBF_DBASE3:
-    case DBF_DBASE4:
-    case DBF_DBASE5:
-        memoBlockSize = 512;
-        strcpy(s, ".dbt");
-        fmemo = OpenFileU8(memo, "rb");
-        if (fmemo)
-        {
-            U8 tmp;
-            fseek(fmemo, 16, SEEK_SET);
-            fread(&tmp, 1, 1, fmemo);
-            if (!(((hdr.version == DBF_DBASE3) && (tmp == 3)) || (tmp == 0 /*dBase IV*/) || (tmp == 0xE5 /*???dBase IV sample from Delphi???*/)))
-            {
-                /* Does not look like a valid memo file */
-                fclose(fmemo);
-                fmemo = NULL;
-            }
-            else
-            {
-                if (!tmp || (tmp == 0xE5 /*???dBase IV sample from Delphi???*/))
-                { /* dBase IV or V */
-                    /* At offset 20, there seems to be a block length; similar information might be at offset 4. */
-                    fseek(fmemo, 20, SEEK_SET);
-                    if ((1 != fread(&memoBlockSize, 4, 1, fmemo)) || (memoBlockSize > 32768))
-                    {
-                        /* Does not look like a valid memo file */
-                        fclose(fmemo);
-                        fmemo = NULL;
-                    }
-                    else if (!memoBlockSize)
-                    {
-                        memoBlockSize = 512; /* restore default value */
-                    }
-                }
-            }
-            /* dBase IV stores file name starting on position 8. Should we check??? */
-        }
-        break;
-    }
-
-    free(memo);
+    /* The memo file (.dbt / .fpt) is not opened: memo fields are shown as "memo" from the record, and
+       GetMemoField, the only reader of the memo file, had no caller and was removed (feature 482). */
     return;
 } /* ::cDBF */
 
 /*****************************************************************************
- * cDBF::~cDDBF - closes DBF and memo files. 
+ * cDBF::~cDDBF - closes the DBF file.
  * ~~~~~~~~~~~~   Last update date & record counter are updated if necessary
  *
  */
@@ -463,8 +433,6 @@ cDBF::~cDBF(void)
     }
     if (f)
         fclose(f);
-    if (fmemo)
-        fclose(fmemo);
     if (fields)
         free(fields);
 } /* ::~cDBF */
@@ -556,135 +524,6 @@ eDBFStatus cDBF::AppendRecord(char* data)
     return DBFE_OK;
 } /* cDBF::AppendRecord */
 
-/*****************************************************************************
- * cDBF::GetMemoField - retrieves memo field or calculates buffer size needed
- * ~~~~~~~~~~~~~~~~~~   to hold given memo if buffer is NULL.
- *                      pos is a block index to the memo file. It should have
- *                      a value scanfed from a memo field.
- */
-eDBFStatus cDBF::GetMemoField(U32 pos, char* buffer, U32 bufSize, U32* dataSize)
-{
-    union
-    {
-        U8 tmp8[8];
-        U32 tmp32[2];
-    } tmp;
-
-    if (!fmemo) /* we do not have a memo file */
-        return DBFE_NO_MEMO_FILE;
-
-    fseek(fmemo, pos * memoBlockSize, SEEK_SET);
-
-    switch (hdr.version)
-    {
-    case DBF_FOXPRO:
-        if (1 != fread(&tmp, sizeof(tmp), 1, fmemo))
-        {
-            return DBFE_READ_ERROR;
-        }
-        if ((tmp.tmp32[0] != 0 /*picture*/) && (tmp.tmp32[0] != 1 << 24 /*memo*/) && (tmp.tmp32[0] != 2 << 24 /*object*/))
-        {
-            return DBFE_INVALID_BLOCK;
-        }
-        *dataSize = ((U32)tmp.tmp8[7]) + ((U32)tmp.tmp8[6] << 8) + ((U32)tmp.tmp8[5] << 16) + ((U32)tmp.tmp8[4] << 24);
-        if (!buffer)
-        {
-            /* Only data size was requested */
-            return DBFE_OK;
-        }
-        /* do not read more than buffer size bytes */
-        *dataSize = min(bufSize, *dataSize);
-        /* if not everything can be read, we adjust byte counter */
-        *dataSize = (unsigned long)fread(buffer, 1, *dataSize, fmemo);
-        break;
-
-    case DBF_DBASE3:
-        /* This old format never stores the actual size of memo items.
-           We must read the entire block and calculate the size.
-           The end of data is denoted by a 1A 1A sequence. */
-        {
-            BOOL lookFor1a = FALSE; /* 1A 1A may be split into two blocks */
-
-            if (!buffer)
-            {
-                /* Using a fake bufSize when querying the required buffer size simplifies things */
-                bufSize = 0x7FFFFFFF;
-            }
-            while (bufSize > 0)
-            {
-                U8 tmp2[512];
-                int i, read;
-                BOOL found = FALSE;
-
-                read = (int)fread(tmp2, 1, sizeof(tmp2), fmemo);
-                if (!read)
-                {
-                    break;
-                }
-                if (lookFor1a && (tmp2[0] == 0x1A))
-                {
-                    /* 1A 1A split into two blocks */
-                    /* Do not count the last byte of the previous block */
-                    *dataSize--;
-                    break;
-                }
-                if (buffer)
-                {
-                    U32 move = min(*dataSize, (U32)read);
-                    memcpy(buffer, tmp2, move);
-                    buffer += move;
-                    *dataSize += move;
-                }
-                for (i = 0; i < read - 1; i++)
-                {
-                    if ((tmp2[i] == 0x1A) && (tmp2[i + 1] == 0x1A))
-                    {
-                        found = TRUE;
-                        break;
-                    }
-                }
-                if (found)
-                {
-                    *dataSize -= read - i;
-                    break;
-                }
-                if (tmp2[read - 1] == 0x1A)
-                {
-                    lookFor1a = TRUE;
-                }
-            }
-        }
-        break;
-
-    case DBF_DBASE4:
-    case DBF_DBASE5: /* We hope dBase IV & V use the same memo file format */
-        if (1 != fread(&tmp, sizeof(tmp), 1, fmemo))
-        {
-            return DBFE_READ_ERROR;
-        }
-        if (tmp.tmp32[0] != 0x0008FFFF)
-        {
-            return DBFE_INVALID_BLOCK;
-        }
-        *dataSize = tmp.tmp32[1];
-        if (!buffer)
-        {
-            /* Only data size was requested */
-            return DBFE_OK;
-        }
-        /* do not read more than buffer size bytes */
-        *dataSize = min(bufSize, *dataSize);
-        /* if not everything can be read, we adjust byte counter */
-        *dataSize = (unsigned long)fread(buffer, 1, *dataSize, fmemo);
-        break;
-
-    default:
-        /* We do not support anything else */
-        return DBFE_NO_MEMO_FILE;
-    }
-
-    return DBFE_OK;
-} /* cDBF::GetMemoField */
 
 /* DBF.cpp */
 /* end of file */
