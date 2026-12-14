@@ -136,3 +136,11 @@ the problem; nothing is extracted; a valid set still works.
 ### Maintainer decisions
 
 - none (the item has no `## Decisions` section)
+
+### Session 2026-12-14
+
+- Q: When a cabinet header names an unsafe next volume, is the whole cabinet refused or are its own files still extracted? → A: the whole cabinet is refused with the message, as the existing refusal of a too long next name does (no partial extraction, no guessed set end) (autonomous run: conservative)
+- Q: The next-disk name is only shown in the next-volume dialog, never used as a path - is it still checked? → A: yes, as the item's *Expected* says, but only when a next cabinet is named (an empty next cabinet means the set ends and the disk name is unused) (autonomous run: item)
+- Q: Does the refusal message quote the offending name? → A: no - a fixed sentence without a format argument (the name is attacker-chosen and may not be printable); the related item about naming refused entries stays separate (autonomous run: conservative)
+- Q: Is a `..` component of a member name resolved (climbing inside the cabinet) or dropped? → A: dropped, by the existing rule `SalArcCleanItemPath` of feature 087 that the item names: `sub\..\..\up.txt` -> `sub\up.txt` (autonomous run: item)
+- Q: Which reading of a next-cabinet name is checked - the decoded one or the stored bytes? → A: both: the decoded (code page) name the plug-in uses and, when the stored bytes are valid UTF-8 (WTF-8), those bytes as the file-open path reads them (autonomous run: conservative)
