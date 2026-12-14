@@ -7,6 +7,7 @@
 #include "fileio.h"
 
 #include "gzip/gzip.h"
+#include "../../common/salarcname.h"      // feature 478: the stored name made one safe name
 #include "../../common/dep/bzip2/bzlib.h" // feature 471: the one vendored libbzip2
 #include "bzip/bzip.h"
 #include "compress/compress.h"
@@ -172,6 +173,29 @@ void CDecompressFile::SetOldName(const char* oldName, BOOL tooLong)
     // interface already hands us as UTF-8, so that path needs no conversion.
     if (OldName != NULL)
         ConvertNameToU8(OldName);
+    // feature 478: the stored name is chosen by whoever made the file and is joined to the target
+    // folder - "..\..\Startup\x" was written two folders above it. Only its last component is kept
+    // (after decoding: in UTF-8 the byte '\' is never part of a letter, in a DBCS code page it can
+    // be), made safe like any archive item name (SalArcCleanItemName: no ':' stream, no trailing dot,
+    // no device name); a stored name with no usable last component (empty, ".", "..") is dropped, so
+    // GetOldName() uses the archive's own name as for a stream that stores none
+    if (OldName != NULL)
+    {
+        size_t size = strlen(OldName) + 2; // room for the '_' before a device name
+        char* bigger = (char*)realloc(OldName, size);
+        if (bigger == NULL)
+        {
+            free(OldName); // low memory: the archive's own name (as when _strdup failed)
+            OldName = NULL;
+            return;
+        }
+        OldName = bigger;
+        if (!SalArcStoredFileNameU8(OldName, size))
+        {
+            free(OldName);
+            OldName = NULL;
+        }
+    }
 }
 
 // reads a block from the input file

@@ -10,6 +10,7 @@
 #include "../../common/salmaskname.h" // feature 260: SalNameTooLongForFileSystemU8
 #include "../../common/salsamefile.h" // feature 309: a hard link's copy never writes the file it names
 #include "../../common/salnameorder.h" // feature 325: "the same name" by the file system's rule
+#include "../../common/salarcname.h"   // feature 478: member names made safe per component
 
 #include "tar.rh"
 #include "tar.rh2"
@@ -22,6 +23,25 @@
 //
 // ****************************************************************************
 //
+
+// feature 478: a name normalized by SalTarNormalizeNameU8 (malloc'd), every component made a safe
+// name by SalArcCleanPathComponentsU8; 'name' is replaced by the cleaned copy. FALSE only when out
+// of memory ('name' then unchanged).
+static BOOL CleanNormalizedName(char*& name)
+{
+    size_t size = 2 * strlen(name) + 2; // a component grows by at most its '_' prefix
+    char* clean = (char*)malloc(size);
+    if (clean == NULL)
+        return FALSE;
+    if (!SalArcCleanPathComponentsU8(name, clean, size)) // never with this size
+    {
+        free(clean);
+        return FALSE;
+    }
+    free(name);
+    name = clean;
+    return TRUE;
+}
 
 int TxtToShort(const unsigned char* txt, unsigned long& result)
 {
@@ -2343,6 +2363,16 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
     }
     // feature 309: the rule lives in saltarlink.h - link names are normalized by it too
     SalTarNormalizeNameU8(header.Name, tmpName);
+    // feature 478: every component made a safe name (salarcname.h) - "a.txt:hid" wrote an NTFS
+    // stream of a.txt, "t.txt." and "CON" created names Windows programs cannot open; listing,
+    // matching and extraction all read this name, so they stay consistent
+    if (!CleanNormalizedName(tmpName))
+    {
+        free(tmpName);
+        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
+                                          MSGBOX_ERROR);
+        return TAR_ERROR;
+    }
     char* dst = tmpName + strlen(tmpName);
     // skip invalid names
     if (tmpName[0] == '\0')
@@ -2419,6 +2449,13 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
             SalTarNormalizeNameU8(header.LinkName, linkName);
             free(header.LinkName);
             header.LinkName = linkName;
+            // feature 478: cleaned like the member names, so "b.txt -> c:x.txt" names member "c_x.txt"
+            if (!CleanNormalizedName(header.LinkName))
+            {
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE),
+                                                  MSGBOX_ERROR);
+                return TAR_ERROR;
+            }
         }
     }
     // feature 306: a PAX path with a component no file system takes (over 255 UTF-16 units) is

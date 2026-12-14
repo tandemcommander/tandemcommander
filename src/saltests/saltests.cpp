@@ -13979,6 +13979,166 @@ static void TestCacheTmpPath260()
     CHECK(!SalCacheTmpPathFitsU8(folder, NULL, FALSE));
 }
 
+// feature 478: the TAR plug-in's names made safe - a .gz whose header stores "..\..\x" wrote x two
+// folders above the target; tar / cpio member names kept ':' (an NTFS stream), trailing dots, CON
+static bool Arc478ComponentIsSafe(const std::string& c)
+{
+    if (c.empty() || c.back() == '.' || c.back() == ' ')
+        return false;
+    for (unsigned char ch : c)
+        if (ch < 0x20 || strchr("\\/:<>\"|?*", ch) != NULL)
+            return false;
+    return !SalArcNameDetail::IsReservedDeviceName(c.c_str(), (int)c.size());
+}
+
+static std::vector<std::string> Arc478Split(const std::string& s)
+{
+    std::vector<std::string> parts;
+    std::string cur;
+    for (char ch : s)
+    {
+        if (ch == '\\')
+        {
+            parts.push_back(cur);
+            cur.clear();
+        }
+        else
+            cur += ch;
+    }
+    parts.push_back(cur);
+    return parts;
+}
+
+static void TestArcNames478()
+{
+    // N4 - per component, after the tar normalization
+    struct
+    {
+        const char* in;
+        const char* out;
+    } paths[] = {
+        {"a.txt", "a.txt"},
+        {"a.txt:hid", "a.txt_hid"},
+        {"t.txt.", "t.txt_"},
+        {"CON", "_CON"},
+        {"nul.txt", "_nul.txt"},
+        {"q?.txt", "q_.txt"},
+        {"d.\\x.txt", "d_\\x.txt"},
+        {"c:x.txt", "c_x.txt"},
+        {"sub\\dir\\", "sub\\dir\\"},    // the folder mark stays
+        {"sub \\aux\\", "sub_\\_aux\\"}, // also on a folder
+        {"a/b", "a\\b"},                 // '/' is a separator
+        {"x\\com1.log\\y", "x\\_com1.log\\y"},
+        {"a<b>c\"d|e*f", "a_b_c_d_e_f"},
+        {"bell\x07", "bell_"},
+        {"...", "___"},
+        {"console\\com10", "console\\com10"},
+        {"\xE6\x97\xA5\xE6\x9C\xAC:\xC3\xA9.\\\xC4\x8D", "\xE6\x97\xA5\xE6\x9C\xAC_\xC3\xA9_\\\xC4\x8D"},
+        {"", ""},
+    };
+    for (const auto& c : paths)
+    {
+        char buf[128];
+        CHECK(SalArcCleanPathComponentsU8(c.in, buf, sizeof(buf)) && strcmp(buf, c.out) == 0);
+    }
+    // sizes: 2 * len + 2 always suffices, exactly-fitting works, one byte less is refused (empty out)
+    char fit[5];
+    CHECK(SalArcCleanPathComponentsU8("CON", fit, sizeof(fit)) && strcmp(fit, "_CON") == 0);
+    char tight[4] = "zzz";
+    CHECK(!SalArcCleanPathComponentsU8("CON", tight, sizeof(tight)) && tight[0] == 0);
+    char tight2[3] = "zz";
+    CHECK(!SalArcCleanPathComponentsU8("a\\b", tight2, sizeof(tight2)) && tight2[0] == 0);
+    char one[1] = {'z'};
+    CHECK(SalArcCleanPathComponentsU8("", one, sizeof(one)) && one[0] == 0);
+    char nul[8] = "zz";
+    CHECK(!SalArcCleanPathComponentsU8(NULL, nul, sizeof(nul)) && nul[0] == 0);
+    CHECK(!SalArcCleanPathComponentsU8("a", NULL, 8));
+    CHECK(!SalArcCleanPathComponentsU8("a", nul, 0));
+
+    // property sweep over every name of up to 6 characters of a small alphabet, normalized the way the
+    // tar plug-in does: the result has only safe components, as many separators, is idempotent, and a
+    // name whose components were all safe is unchanged byte for byte
+    const char alpha[] = {'a', '.', ' ', ':', '\\', '/', 'C', 'O', 'N', '?'};
+    const int nAlpha = (int)sizeof(alpha);
+    int swept = 0, sweepFails = 0;
+    for (int len = 1; len <= 6; len++)
+    {
+        int total = 1;
+        for (int i = 0; i < len; i++)
+            total *= nAlpha;
+        for (int code = 0; code < total; code++)
+        {
+            std::string raw;
+            for (int i = 0, k = code; i < len; i++, k /= nAlpha)
+                raw += alpha[k % nAlpha];
+            std::vector<char> norm(raw.size() + 1);
+            SalTarNormalizeNameU8(raw.c_str(), &norm[0]);
+            std::string n = &norm[0];
+            std::vector<char> out(2 * n.size() + 2);
+            bool ok = SalArcCleanPathComponentsU8(n.c_str(), &out[0], out.size());
+            std::string o = &out[0];
+            std::vector<std::string> inParts = Arc478Split(n), outParts = Arc478Split(o);
+            bool allSafeIn = true;
+            for (size_t i = 0; i < inParts.size(); i++)
+                if (!inParts[i].empty() && !Arc478ComponentIsSafe(inParts[i]))
+                    allSafeIn = false;
+            bool good = ok && inParts.size() == outParts.size();
+            for (size_t i = 0; good && i < outParts.size(); i++)
+                good = inParts[i].empty() ? outParts[i].empty() : Arc478ComponentIsSafe(outParts[i]);
+            if (good && allSafeIn)
+                good = (o == n);
+            if (good)
+            {
+                std::vector<char> again(2 * o.size() + 2);
+                good = SalArcCleanPathComponentsU8(o.c_str(), &again[0], again.size()) && o == &again[0];
+            }
+            swept++;
+            if (!good)
+                sweepFails++;
+        }
+    }
+    CHECK(swept == 1111110);
+    CHECK(sweepFails == 0);
+
+    // N5 - the stored name of a single-file stream
+    struct
+    {
+        const char* in;
+        bool usable;
+        const char* out;
+    } stored[] = {
+        {"..\\..\\esc478.txt", true, "esc478.txt"}, // the probe's names
+        {"up/..\\..\\esc478.txt", true, "esc478.txt"},
+        {"C:\\Windows\\x.dll", true, "x.dll"},
+        {"\\\\srv\\share\\y.txt", true, "y.txt"},
+        {"Con.txt.", true, "_Con.txt_"},
+        {"a:b", true, "a_b"},
+        {"plain478.txt", true, "plain478.txt"},
+        {".bashrc", true, ".bashrc"},
+        {"...", true, "___"},
+        {"\xE6\x97\xA5\\\xC4\x8D.txt", true, "\xC4\x8D.txt"},
+        {"..", false, ""},
+        {".", false, ""},
+        {"", false, ""},
+        {"dir/", false, ""},
+        {"dir\\", false, ""},
+        {"a\\..", false, ""},
+        {"a/.", false, ""},
+    };
+    for (const auto& c : stored)
+    {
+        char buf[64];
+        strcpy(buf, c.in);
+        bool usable = SalArcStoredFileNameU8(buf, strlen(c.in) + 2);
+        CHECK(usable == c.usable);
+        if (c.usable)
+            CHECK(strcmp(buf, c.out) == 0);
+    }
+    char unterminated[2] = {'a', 'b'};
+    CHECK(!SalArcStoredFileNameU8(unterminated, sizeof(unterminated)));
+    CHECK(!SalArcStoredFileNameU8(NULL, 8));
+}
+
 // feature 477: the name of a copy in the disk cache is one name - a hostile SFTP server's
 // "x\..\..\Startup\run.bat" wrote (and later deleted) a file outside the cache
 static void TestCacheTmpName477()
@@ -32570,6 +32730,7 @@ int main(int argc, char** argv)
     TestCopyName259();
     TestCacheTmpPath260();
     TestCacheTmpName477();
+    TestArcNames478();
     TestCodeTable262();
     TestRegImportRoot263();
     TestCfgRoot343();

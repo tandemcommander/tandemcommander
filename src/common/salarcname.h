@@ -233,6 +233,91 @@ inline bool SalArcCleanItemName(char* name, size_t size)
     return SalArcNameDetail::CleanOneName(name, size, true);
 }
 
+// N4 (feature 478): a path the tar plug-in normalized (SalTarNormalizeNameU8: components separated
+// by single '\', no leading separator, no "." / ".." components, an optional trailing '\' = a
+// folder) -> 'out', every non-empty component made safe by the one-name rule of
+// SalArcNameDetail::CleanOneName (control characters and \ / : < > " | ? * -> '_', trailing dots and
+// spaces -> '_', a reserved device name gets a '_' prefix); every separator is copied, so the number
+// of components and the trailing folder mark stay ('/' is read as a separator and written as '\').
+// A path whose components are all safe is copied byte for byte. 'outSize' >= 2 * strlen(in) + 2
+// always suffices (a component grows by at most its '_' prefix). False (and an empty 'out' when it
+// has room) only for NULL arguments or a too small 'out'. Idempotent. Bytes >= 0x80 are kept.
+// Contract: specs/478-gz-stored-name-escape/contracts/name-rules.md
+inline bool SalArcCleanPathComponentsU8(const char* in, char* out, size_t outSize)
+{
+    using namespace SalArcNameDetail;
+    if (out == NULL || outSize == 0)
+        return false;
+    out[0] = 0;
+    if (in == NULL)
+        return false;
+    size_t w = 0;
+    const char* p = in;
+    while (*p != 0)
+    {
+        if (IsSep(*p))
+        {
+            if (w + 2 > outSize)
+            {
+                out[0] = 0;
+                return false;
+            }
+            out[w++] = '\\';
+            p++;
+            continue;
+        }
+        const char* comp = p;
+        while (*p != 0 && !IsSep(*p))
+            p++;
+        size_t len = (size_t)(p - comp);
+        bool reserved = IsReservedDeviceName(comp, (int)len);
+        if (w + (reserved ? 1 : 0) + len + 1 > outSize)
+        {
+            out[0] = 0;
+            return false;
+        }
+        if (reserved)
+            out[w++] = '_';
+        size_t start = w;
+        for (size_t i = 0; i < len; i++)
+        {
+            unsigned char c = (unsigned char)comp[i];
+            if (c < 0x20 || c == ':' || c == '<' || c == '>' || c == '"' || c == '|' || c == '?' || c == '*')
+                out[w++] = '_';
+            else
+                out[w++] = (char)c;
+        }
+        for (size_t i = w; i > start && (out[i - 1] == '.' || out[i - 1] == ' '); i--)
+            out[i - 1] = '_';
+    }
+    out[w] = 0;
+    return true;
+}
+
+// N5 (feature 478): a file name stored in a single-file stream (the gzip header's original name,
+// chosen by whoever made the file), UTF-8, in a buffer of 'size' >= strlen(name) + 2 bytes -> only
+// its last component (after the last '\' or '/') is kept, moved to the start of the buffer, and made
+// safe by SalArcCleanItemName. False when that component is empty, "." or "..": the stream stores no
+// usable name and the caller takes the archive's own name ('name' is then unspecified). A safe
+// one-component name is left byte for byte. Contract: specs/478-gz-stored-name-escape/contracts/name-rules.md
+inline bool SalArcStoredFileNameU8(char* name, size_t size)
+{
+    if (name == NULL || size == 0)
+        return false;
+    size_t len = strnlen(name, size);
+    if (len >= size)
+        return false; // not terminated inside the buffer
+    const char* last = name;
+    for (const char* s = name; *s != 0; s++)
+        if (SalArcNameDetail::IsSep(*s))
+            last = s + 1;
+    size_t keep = len - (size_t)(last - name);
+    memmove(name, last, keep + 1);
+    if (keep == 0 || (keep == 1 && name[0] == '.') || (keep == 2 && name[0] == '.' && name[1] == '.'))
+        return false;
+    return SalArcCleanItemName(name, size);
+}
+
 // N2: the archive format by signature (at least 8 bytes of 'head' are read
 // when available): 1 = 7z, 2 = RAR 1.5-4, 3 = RAR5, 0 = unknown.
 #define SALARC_FORMAT_UNKNOWN 0
