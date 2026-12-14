@@ -1,4 +1,4 @@
 cpio393_probe (feature 393) 
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-14 22:20; registry key existed True; ACP 1250; python Python 3.14.6
+Date    : 2026-12-14 22:46; registry key existed True; ACP 1250; python Python 3.14.6
 

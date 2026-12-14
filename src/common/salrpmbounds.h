@@ -115,35 +115,80 @@ inline bool SalRpmEntryFits(unsigned int type, unsigned int offset, unsigned int
     return true;
 }
 
-// the bytes of the section the viewer reads for an entry that fits (SalRpmEntryFits TRUE): count x element
-// size, or the strings with their NULs; 0 for an entry that does not fit
-inline unsigned __int64 SalRpmEntryDataBytes(unsigned int type, unsigned int offset, unsigned int count,
-                                             const unsigned char* section, unsigned int sectionSize)
+// how many section bytes the viewer may read for all entries of one header together - to check them
+// and to print them. Well-formed entries do not overlap, so their data adds up to at most the section
+// size; a crafted header can let 65,535 entries each cover the whole section (a 2 MB package dumped
+// 196 GB, review 1 of feature 488) or each scan it for a NUL it does not hold (a 5 MB package kept the
+// program busy for minutes, review 2). Twice the section plus 64 KB leaves room for any well-formed header
+// and keeps the work proportional to the section (the dump prints up to about 25 characters per byte -
+// an empty string of an array - so it stays within that multiple of the section).
+inline unsigned __int64 SalRpmDumpBudget(unsigned int sectionSize)
 {
-    if (!SalRpmEntryFits(type, offset, count, section, sectionSize))
-        return 0;
+    return 2 * (unsigned __int64)sectionSize + 65536;
+}
+
+enum ESalRpmEntryCheck
+{
+    srecFits,      // the entry lies in the section and its bytes were taken from 'budget': print it
+    srecOutside,   // part of the entry lies outside the section: report it damaged
+    srecOverBudget // the header's budget is used up (by this entry or the ones before): do not print it
+};
+
+// SalRpmEntryFits with a budget: reads at most 'budget' section bytes (a string type stops scanning when
+// the budget is spent) and lowers 'budget' by the bytes it read (a string scan that ends outside the
+// section is charged too), so all entries of a header together read at most the budget whatever their
+// number. srecFits exactly when SalRpmEntryFits holds and the entry's bytes (count x element size, or the
+// strings with their NULs) are within the budget left; srecOutside only when SalRpmEntryFits fails.
+inline ESalRpmEntryCheck SalRpmCheckEntry(unsigned int type, unsigned int offset, unsigned int count,
+                                          const unsigned char* section, unsigned int sectionSize,
+                                          unsigned __int64& budget)
+{
+    if (offset > sectionSize)
+        return srecOutside;
     unsigned int elem = SalRpmElementSize(type);
     if (elem != 0)
-        return (unsigned __int64)count * elem;
+    {
+        unsigned __int64 bytes = (unsigned __int64)count * elem;
+        if (bytes > (unsigned __int64)(sectionSize - offset))
+            return srecOutside;
+        if (bytes > budget)
+        {
+            budget = 0;
+            return srecOverBudget;
+        }
+        budget -= bytes;
+        return srecFits;
+    }
     unsigned int strings = (type == SAL_RPM_TYPE_STRING) ? 1 : count;
     unsigned int pos = offset;
     for (unsigned int s = 0; s < strings; s++)
     {
-        while (section[pos] != 0)
+        // every string takes at least its NUL: more strings than bytes left cannot fit (bounds the loop)
+        if (pos >= sectionSize)
+        {
+            budget -= pos - offset; // pos - offset <= budget: checked below for every byte read
+            return srecOutside;
+        }
+        for (;;)
+        {
+            if ((unsigned __int64)(pos - offset) >= budget) // the next byte would pass the budget
+            {
+                budget = 0;
+                return srecOverBudget;
+            }
+            if (section[pos] == 0)
+                break;
             pos++;
-        pos++;
+            if (pos >= sectionSize)
+            {
+                budget -= pos - offset;
+                return srecOutside; // no NUL inside the section
+            }
+        }
+        pos++; // past the NUL
     }
-    return pos - offset;
-}
-
-// how many section bytes the viewer prints for all entries of one header together. Well-formed entries
-// do not overlap, so their data adds up to at most the section size; a crafted header can let 65,535
-// entries each cover the whole section (a 2 MB package dumped 196 GB, review of feature 488). Twice the
-// section plus 64 KB leaves room for any well-formed header and keeps the dump within a small multiple
-// of the file.
-inline unsigned __int64 SalRpmDumpBudget(unsigned int sectionSize)
-{
-    return 2 * (unsigned __int64)sectionSize + 65536;
+    budget -= pos - offset;
+    return srecFits;
 }
 
 // TRUE when a stored cpio name size can be read: it counts the terminating NUL (at least 1) and the

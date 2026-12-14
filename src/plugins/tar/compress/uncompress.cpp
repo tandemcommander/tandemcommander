@@ -225,7 +225,9 @@ BOOL CCompress::DecompressBlock(unsigned short needed)
         //   and start over
         if (code == CLEAR && BlockMode)
         {
-            memset(PrefixTab, 0, MAXCODE(BITS) * sizeof(unsigned short)); // feature 488: the whole table
+            // feature 488: every entry made since the last clear (the whole table was 128 KB per CLEAR code -
+            // a flood of CLEAR codes cost seconds, review 2); entries at or above FreeEnt are untouched since
+            memset(PrefixTab, 0, FreeEnt * sizeof(unsigned short));
             FreeEnt = FIRST;
             if (UsedBytes)
             {

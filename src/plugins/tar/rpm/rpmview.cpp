@@ -693,17 +693,13 @@ BOOL CRPM::RPMReadHeader(FILE* fContents)
 {
     const unsigned char* header;
 
-    // this cannot be an RPM header if we have less than the signature...
-    if (DataEnd - DataStart < 8)
-    {
-        SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(),
-                                         LoadStr(IDS_ERR_NORPM), LoadStr(IDS_ERR_RPMTITLE),
-                                         MB_OK | MB_ICONEXCLAMATION);
-        return FALSE;
-    }
-    // if the "magic number" is not at the start, it is not an RPM header
-    header = DataStart;
-    if (header[0] != RPMHEADER_MAGIC0 || header[1] != RPMHEADER_MAGIC1 ||
+    // read the 8 bytes of the header's magic, version and reserved bytes; feature 488 (review 2): through
+    // FReadBlock, which refills the buffer - a main header starting within 8 bytes of the buffer's end
+    // (after a signature of about 32 KB) was reported "not an RPM archive" (every failure ends the read,
+    // so consuming the bytes before the check changes nothing)
+    header = FReadBlock(8);
+    // if the "magic number" is not at the start (or the file ends), it is not an RPM header
+    if (header == NULL || header[0] != RPMHEADER_MAGIC0 || header[1] != RPMHEADER_MAGIC1 ||
         header[2] != RPMHEADER_MAGIC2)
     {
         SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(),
@@ -711,8 +707,6 @@ BOOL CRPM::RPMReadHeader(FILE* fContents)
                                          MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
-    // if we find it, confirm it
-    header = FReadBlock(8);
 
     // check version number
     if (header[3] != 0x01)
@@ -867,8 +861,8 @@ static_assert(RPM_NULL_TYPE == SAL_RPM_TYPE_NULL && RPM_CHAR_TYPE == SAL_RPM_TYP
                   RPM_I18NSTRING_TYPE == SAL_RPM_TYPE_I18NSTRING,
               "salrpmbounds.h types must equal rpm.h");
 
-// 'budget': the section bytes this header's entries may still print (SalRpmDumpBudget at the header's
-// first entry), lowered by every entry printed
+// 'budget': the section bytes this header's entries may still read to be checked and printed
+// (SalRpmDumpBudget at the header's first entry), lowered by every entry (salrpmbounds.h SalRpmCheckEntry)
 void PrintIndexEntry(FILE* fContents, const char* const (*TagNameFn)(int tagNum), TIndex& index, unsigned char* sectionData,
                      unsigned long sectionSize, unsigned __int64& budget)
 {
@@ -880,20 +874,20 @@ void PrintIndexEntry(FILE* fContents, const char* const (*TagNameFn)(int tagNum)
     fprintf(fContents, "%*s: %u\n", LEFTCOLUMN2WIDTH, "Count", index.Count);
     fprintf(fContents, "%*s: ", LEFTCOLUMN2WIDTH, "Data");
     // feature 488: the offset and count come from the file - an entry whose data does not lie wholly in
-    // the header's data section is reported instead of read (a crash or heap bytes in the dump before)
-    if (!SalRpmEntryFits(index.Type, index.Offset, index.Count, sectionData, sectionSize))
+    // the header's data section is reported instead of read (a crash or heap bytes in the dump before);
+    // entries may overlap or repeat a long scan - together they read at most the header's budget (a dump of
+    // 196 GB, or minutes of scanning, from a few MB before - reviews 1 and 2)
+    switch (SalRpmCheckEntry(index.Type, index.Offset, index.Count, sectionData, sectionSize, budget))
     {
+    case srecOutside:
         fprintf(fContents, "damaged entry - its data lies outside the header section\n");
         return;
-    }
-    // review of feature 488: entries may overlap - together they print at most the header's budget
-    unsigned __int64 bytes = SalRpmEntryDataBytes(index.Type, index.Offset, index.Count, sectionData, sectionSize);
-    if (bytes > budget)
-    {
+    case srecOverBudget:
         fprintf(fContents, "not shown - the entries of this header cover more data than the header section holds\n");
         return;
+    default: // srecFits
+        break;
     }
-    budget -= bytes;
     // TODO: provide special handling for certain well-known sections (dates, permissions, etc.)
     switch (index.Type)
     {

@@ -121,3 +121,33 @@ stream is created. Probe VIEW-OVERLAP / VIEW-SIG-OVERLAP: assertion -> PASS.
 
 After review 1: build OK; saltests 659,109 / 0; encoding 0; probe `probe/result_after_review1.txt`
 PASS 62 / FAIL 0.
+
+### Review 2 (refute-first, general-purpose agent)
+
+No MUST. Re-ran saltests 659,109 / 0, encoding 0; confirmed the payload top-up (rpm.cpp) correct in both
+`CRPM` callers (file position after the buffered bytes, `StreamPos` / `InputSize` consistent; its own rows
+with 0 / 5 / 11 payload bytes left in the buffer passed in the viewer and the panel); every other check
+of review 1 held.
+
+- SHOULD S2 (severity 5 -> fixed, rule 11): the review-1 budget limited what was printed, not what was
+  scanned - 65,000 STRING entries over 4 MB without a NUL (a 5 MB package) each scanned the section: no
+  viewer within 120 s, main window not responding. Fixed: `SalRpmCheckEntry` (replaces
+  `SalRpmEntryDataBytes`) checks an entry while reading at most the header's budget and charges what it
+  read (also the scan of a damaged string), so all entries of a header read at most 2 x the section +
+  64 KB. saltests: the 65,535-entry cases (2 damaged then 65,533 not shown, budget 0; 2 BIN fits) and a
+  brute force over every budget 0 .. 2 x size + 18 against the unbudgeted rule, guarded sections.
+  Probe row VIEW-SCAN: before the fix (review-1 build) `probe/result_review2_before.txt` FAIL (hang,
+  WM_NULL False) -> PASS.
+- NOTE N3 (fixed): the whole-table clear on every CLEAR code made a CLEAR flood cost seconds per 100 MB;
+  now a CLEAR clears the entries made since the last clear (`FreeEnt` entries - entries at or above it are
+  untouched since the whole-table clear at start); the start still clears the whole table.
+- NOTE N4 (two pre-existing limits): (a) the dump prints up to about 25 characters per section byte (an
+  empty string of an array), so a well-formed 256 MB section of NULs still writes several GB - recorded
+  as a limit, the comment of `SalRpmDumpBudget` says so; (b) severity 4, fixed: `RPMReadHeader` checked
+  `DataEnd - DataStart < 8` and the magic without refilling the buffer - a main header right after a
+  signature ending at the 32 KB buffer's end was "not recognised as an RPM archive"; now the 8 bytes are
+  read through `FReadBlock` (refills). Probe row VIEW-SIG-BIG (signature ending exactly at 32,768): before
+  FAIL (two "not recognised" boxes) -> PASS.
+
+After review 2: build OK; saltests 659,116 / 0; encoding 0; probe `probe/result_after_review2.txt`
+PASS 66 / FAIL 0.
