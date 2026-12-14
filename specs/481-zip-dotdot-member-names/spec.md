@@ -157,6 +157,8 @@ archive holds `keep.txt` and the new `_CON`.
 - **SC-003**: An archive of safe names unpacks to the same names and bytes as before (probe control row).
 - **SC-004**: Delete and add rows of the probe lose 0 members the user did not choose.
 - **SC-005**: The probe's crafted rows fail on the plug-in built from `main` and pass on the new build.
+- **SC-006**: Opening an archive of 100,000 members takes at most 10% longer than with the plug-in built
+  from `main` (median of 5 runs each).
 
 ## Clarifications
 
@@ -176,6 +178,9 @@ archive holds `keep.txt` and the new `_CON`.
   A: refuse the member with an error and Skip / Cancel, never clean it a second time into a longer name
   the buffers were not sized for (autonomous run: conservative - refuse rather than guess; CLAUDE.md
   "a path or name is never cut - refuse").
+- Q: Must listing a large archive stay as fast as before once every name is cleaned? → A: yes - opening an
+  archive of 100,000 members takes at most 10% longer than before (autonomous run: recommended; the name
+  routine is marked time-critical in the code).
 
 ### Maintainer decisions
 
