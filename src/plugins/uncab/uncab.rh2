@@ -47,6 +47,7 @@
 #define IDS_ERROR   1041
 #define IDS_PLUGIN_DESCRIPTION  1042
 #define IDS_ABOUT               1043
+#define IDS_UNSAFENEXTCAB       1044 // feature 479
 
 //***********************************************************************************
 //

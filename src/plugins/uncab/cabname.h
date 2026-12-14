@@ -43,3 +43,35 @@ inline CCabNameRead CabNameReadAs(const char* name, int attribs)
         return CABNAME_CODEPAGE;
     return wtf8 ? CABNAME_UTF8 : CABNAME_REFUSE;
 }
+
+// Feature 479: the next-cabinet and next-disk names of a cabinet header. The plug-in joins the
+// next-cabinet name to the current cabinet's folder (and FDI opens that path itself), so it must be
+// one plain file name: non-empty, no '\', '/' or ':' (a path, a drive, a stream), and not made only of
+// dots and spaces (Windows strips those at the end of a name: "..", ". ." name a folder). Bytes >= 0x80
+// are not examined - in UTF-8 they never form these ASCII bytes. Contract:
+// specs/479-uncab-dotdot-name/contracts/name-rules.md (C1)
+inline bool CabNextNameIsPlain(const char* name)
+{
+    if (name == NULL || name[0] == 0)
+        return false;
+    bool onlyDots = true;
+    for (const char* s = name; *s != 0; s++)
+    {
+        if (*s == '\\' || *s == '/' || *s == ':')
+            return false;
+        if (*s != '.' && *s != ' ')
+            onlyDots = false;
+    }
+    return !onlyDots;
+}
+
+// C2: 'stored' = the header's bytes as FDI keeps them (the code page), 'decoded' = their UTF-8 form
+// the plug-in uses. Both readings must be plain: the plug-in's Open() reads the bytes FDI joined as
+// UTF-8 first when they are valid (WTF-8), and a DBCS trail byte 0x5C hides a '\' from the code-page
+// reading only.
+inline bool CabNextNameAccepted(const char* stored, const char* decoded)
+{
+    if (!CabNextNameIsPlain(decoded))
+        return false;
+    return stored != NULL && (!SplIsWtf8(stored) || CabNextNameIsPlain(stored));
+}

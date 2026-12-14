@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\uncab\uncab.atp"
 TEXTVERSION,"1.27 (x64)"
-VERSION,"1,2,7,185"
+VERSION,"1,2,7,199"
 
 [TRANSLATION]
 LANGID,1031
@@ -29,7 +29,7 @@ COMMENT,"Deutsche Version"
 104,36,10,309,8,1,""
 301,6,23,28,8,1,"Fehler:"
 302,36,23,312,16,1,"Die Datei kann nicht entpackt werden, da es sich um die Fortsetzung eines vorangehenden Teilarchivs handelt. Beginnen Sie mit dem erstem Teilarchiv, um die Datei zu entpacken."
-105,36,44,188,12,1,"&Diesen Hinweis in Zukunft nicht mehr anzeigen."
+105,36,44,200,12,1,"&Diesen Hinweis in Zukunft nicht mehr anzeigen."
 108,91,63,50,14,1,"&Überspringen"
 109,151,63,58,14,1,"&Alle Überspringen"
 2,211,63,50,14,1,"Abbrechen"
@@ -48,7 +48,7 @@ COMMENT,"Deutsche Version"
 213,108,1,"UnCAB - Achtung"
 300,11,9,198,24,1,"Es können nicht alle Dateien des mehrteiligen Archivs aufgelistet (und im Dateifenster gezeigt) werden, da einige Teilarchive nicht gefunden wurden."
 301,11,40,198,16,1,"Um den gesamten Archivinhalt aufzulisten, kopieren Sie bitte alle Teilarchive in dasselbe Verzeichnis und öffnen das erste Teilarchiv."
-105,11,65,184,12,1,"&Diesen Hinweis in Zukunft nicht mehr anzeigen"
+105,11,65,196,12,1,"&Diesen Hinweis in Zukunft nicht mehr anzeigen"
 302,5,83,202,1,1,""
 1,154,90,50,14,0,"OK"
 
@@ -92,4 +92,5 @@ COMMENT,"Deutsche Version"
 1041,1,"Fehler"
 1042,1,"Durchsucht und entpackt CAB-Archive."
 1043,1,"Über Plugin"
+1044,1,"Die CAB-Datei benennt ihr nächstes Teilarchiv mit einem Pfad statt mit einem einfachen Dateinamen. Die CAB-Datei wurde abgelehnt."
 
