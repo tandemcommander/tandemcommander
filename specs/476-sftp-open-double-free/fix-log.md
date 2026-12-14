@@ -126,3 +126,21 @@ readme's 217 entries and the 258 probe. NOTEs:
 
 After the fixes: `run_hostile_open.cmd` 8 / 8 (`probe/result_after.txt` rewritten), encoding
 guard `TOTAL: 0 finding(s)`.
+
+### Review 2 (refute-first agent, 2026-12-14)
+
+No MUST, no SHOULD. Re-ran 8 / 8 and its own negative control (6 / 8, `okbad` double free);
+upstream commit identical; searched every `libssh2/src/*.c` for a free followed by a wait into the
+same pointer (only `sftp_open()`); review 1's NOTEs 1-3 confirmed fixed (NOTE 3 tested with a
+non-existent libssh2 folder: `COMPILE FAILED`, exit 2, no folder left). NOTEs, all severity 1-2:
+
+1. The `okbad` rows do not check that the failure came from the FX_OK branch - Inbox
+   `sftp-test-the-hostile-open-regression-does-not-check-that` (severity 1).
+2. The upstream commit message names the repository advisory GHSA-px3w-7g75-hg7w (not public);
+   the public id GHSA-83r8-6c29-8gwr cited here is correct - information only.
+3. The badness branch replaces the real error (a disconnect included) with SFTP_PROTOCOL -
+   pre-existing upstream behaviour; with review 1's NOTE 5 Inbox
+   `sftp-an-open-that-fails-after-an-ok-reply-hides-the-real` (severity 2).
+
+By the maintainer's rule (a round with only severity 1-3 findings: Inbox them and close), no
+further fixing round.
