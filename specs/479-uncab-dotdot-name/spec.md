@@ -88,9 +88,10 @@ the problem; nothing is extracted; a valid set still works.
 - **FR-002**: The extraction MUST write only below the chosen target folder (the name it appends is the safe
   name of FR-001 - the second application point the item names, the security boundary).
 - **FR-003**: A name already safe MUST stay byte for byte the same (no change for ordinary cabinets).
-- **FR-004**: The next-cabinet name and the next-disk name of every cabinet header MUST be accepted only as a
-  plain file name - non-empty, without `\`, `/` or `:`, not made only of dots and spaces - whenever a next
-  cabinet is named; otherwise the cabinet MUST be refused with a message saying so (a new UI string,
+- **FR-004**: Whenever a next cabinet is named, the next-cabinet name of every cabinet header MUST be accepted
+  only as a plain file name - non-empty, without `\`, `/` or `:`, not made only of dots and spaces - and the
+  next-disk name only when it is empty or such a plain name (review 1: makecab writes an empty label);
+  otherwise the cabinet MUST be refused with a message saying so (a new UI string,
   translated for every enabled language).
 - **FR-005**: The same check MUST guard the point where the decompressor asks for the next cabinet itself
   (a file continued into the next volume), before it opens it.

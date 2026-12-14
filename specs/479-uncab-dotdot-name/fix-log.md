@@ -123,3 +123,24 @@ Reachability: UnCAB is `on` in `plugins.cfg`; Unpack (Alt+F9) on a `.cab` -> `Un
 After the fixes: `.\build.cmd full` -> BUILD SUCCEEDED; saltests -> `658275 checks, 0 failed`; encoding
 guard TOTAL 0; probe `probe/result_after.txt` -> **28 PASS / 0 FAIL** (13 RUN rows incl. MAKECAB-UNP,
 MKNODISK-UNP / -OPEN), registry restored identical.
+
+### Review 2 (refute-first, independent agent)
+
+- No MUST. The reviewer re-ran the probe plus 5 rows of its own (`ODD-UNP` / `-COPY`: members `..`,
+  `.\dot.txt`, `/fwd/a.txt`, `a/../../b.txt`, a flagged `..\é.txt` -> `_`, `dot.txt`, `fwd\a.txt`,
+  `a\b.txt`, `é.txt`; `CHAIN-UNP` / `-OPEN`: a valid second volume whose own header names `..\evil.cab` -
+  refused with the one box, the first volume's file kept; `SUBDIR-COPY`: F5 from `dotdot.cab\sub`) - 38 / 0
+  on the branch build; **negative control** with `uncab.spl` built from 1f4c7f56 in its own worktree: 14 FAIL
+  (the 9 original rows and all 5 of its rows; `SUBDIR-COPY` wrote `a/up.txt` outside the target).
+- SHOULD-1 - spec FR-004 and contract C3 still described the disk name as "non-empty" and the old use:
+  **fixed** (FR-004 and C3 rewritten to `CabNextNamesAccepted`; the never-happening cleaning failure is
+  described as the -1 it is).
+- NOTE-2 - *Expected* says "again in `UnpackFile`": the name is cleaned once at the decode point in `Notify`,
+  and `UnpackFile` (its only caller is `Notify`) receives only the cleaned name - the same effect, one name
+  for listing, matching and extraction (spec *Clarifications*).
+- NOTE-3 - "no `..`" in a next name is implemented as "not only dots and spaces": `..a` and `a..b.cab` are
+  plain names; the saltests oracle (`GetFullPathNameA`) finds no accepted name that leaves the folder. Kept.
+- NOTE-4 - the message says "with a path" also for a dot-only name or `:`: wording only. Kept.
+- NOTE-5 - pre-existing (feature 104's fallback), severity 2: `CabPathToWExtAlloc` decodes the whole
+  joined path in the code page when the next-cabinet name is not UTF-8. Round with only severity 1-3
+  findings -> Inbox `uncab-a-code-page-next-cabinet-name-makes-the-whole-cabinet`, no further fixing.

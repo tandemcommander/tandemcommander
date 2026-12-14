@@ -14,13 +14,15 @@ True when `CabNextNameIsPlain(decoded)` and, if `stored` is valid WTF-8 (`SplIsW
 `CabNextNameIsPlain(stored)`. `stored` = the header's bytes as FDI keeps them, `decoded` = their UTF-8 form
 (`CabNameToU8(..., 0, ...)`).
 
-## C3 Use in the plug-in
+## C3 `bool CabNextNamesAccepted(cabStored, cabDecoded, diskStored, diskDecoded)` and its use (review 1)
 
-- `fdintCABINET_INFO` (every one): when `psz1` (next cabinet) is not empty, both `psz1` and `psz2` (next disk)
-  must be accepted, else `Error(IDS_UNSAFENEXTCAB)` (after `SetLastError(0)`) and `-1`. A name that cannot
-  be decoded is refused the same way.
-- `fdintNEXT_CABINET` (`fdie == FDIERROR_NONE`): the same check of `psz1` / `psz2` before anything is opened.
+- The pair rule (`cabname.h`, saltests): an empty or NULL next-cabinet name = the set ends - accepted, the
+  disk name unused. Otherwise the next-cabinet name must pass C2, and the next-disk name must be empty /
+  NULL or pass C2. A decoded form of NULL (the name could not be decoded) fails C2.
+- `uncab.cpp` `CabNextNamesSafe(psz1, psz2)` decodes both names (`CabNameToU8(..., 0, ...)`) and calls it at
+  every `fdintCABINET_INFO` and at `fdintNEXT_CABINET` (`fdie == FDIERROR_NONE`) before anything is opened;
+  a refusal is `SetLastError(ERROR_SUCCESS)`, `Error(IDS_UNSAFENEXTCAB)` and `-1`.
 - `fdintCOPY_FILE`, `fdintPARTIAL_FILE`: the decoded member name is passed through `SalArcCleanItemPath`
-  (feature 087, `src/common/salarcname.h`) into a `U8_MAX_CAB_ITEM` buffer; only that name is used further.
-  `SalArcCleanItemPath` fails only for a too small buffer, which the bound excludes; a failure is refused as
-  a too long name (never cut).
+  (feature 087, `src/common/salarcname.h`) into a `U8_MAX_CAB_ITEM` buffer (`CabMemberNameToU8`); only that
+  name is used further. `SalArcCleanItemPath` fails only for a too small buffer, which the bound excludes;
+  such a failure would return -1 like a name that cannot be decoded (never cut).
