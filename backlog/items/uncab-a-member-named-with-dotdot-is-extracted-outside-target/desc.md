@@ -7,8 +7,8 @@ area: other-plugins
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-14
+verified: 2026-12-14 1f4c7f56
 effort: M
 feature: -
 related: [uncab-a-cabinet-whose-entry-name-is-refused-fails-without]
@@ -54,3 +54,4 @@ common than .zip, so 7 is arguable. The NextCAB part alone would be 2-3.
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-14 — verified at 1f4c7f56: reproduced at 1f4c7f56: probe cab479 9 FAIL - ..\..\esc.txt written 2 folders above the target by Alt+F9 and F5, a.txt:s wrote a stream, CON / t.txt. created; ..\evil.cab next name not read (Open fails, error 123) but shown as a confusing error
