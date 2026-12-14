@@ -27,7 +27,7 @@
 ## R3 The SFTP name
 
 - Decision: `SanitizeLocalName` (the download rule, CF-16 / feature 131), made non-static and
-  declared in `operats.h`; buffer 1024 bytes (`SanitizeLocalName` refuses a name that does not fit:
+  declared in `operats.h`; buffer 512 bytes as the downloads (`SanitizeLocalName` refuses a name that does not fit:
   the existing "too long path" box, never a cut).
 - Rationale: the item says "reuse `SanitizeLocalName`"; its output is always one component by R2
   (separators and `:` replaced, `.`/`..` and trailing dots/spaces disarmed, empty becomes `_`).

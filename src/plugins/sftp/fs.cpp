@@ -1206,8 +1206,18 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
         }
     }
 
+    // feature 477: the copy's name in the disk cache is the remote name made one safe local name
+    // (the download rule): a hostile server's "x\..\..\Startup\run.bat" - legal on a POSIX server -
+    // was joined to the cache folder as it was, and the content written (and later deleted)
+    // outside the cache. The remote path, the cache key and the messages keep the real name.
+    char cacheFileName[512];
+    if (!SanitizeLocalName(file.Name, cacheFileName, sizeof(cacheFileName)))
+    {
+        ShowTooLongPath(parent);
+        return;
+    }
     BOOL fileExists = FALSE;
-    const char* cacheName = salamander->AllocFileNameInCache(parent, uniqueName, file.Name, NULL, fileExists);
+    const char* cacheName = salamander->AllocFileNameInCache(parent, uniqueName, cacheFileName, NULL, fileExists);
     if (cacheName == NULL)
         return;
 

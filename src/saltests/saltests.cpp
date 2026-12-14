@@ -13979,6 +13979,48 @@ static void TestCacheTmpPath260()
     CHECK(!SalCacheTmpPathFitsU8(folder, NULL, FALSE));
 }
 
+// feature 477: the name of a copy in the disk cache is one name - a hostile SFTP server's
+// "x\..\..\Startup\run.bat" wrote (and later deleted) a file outside the cache
+static void TestCacheTmpName477()
+{
+    // refused: no name, a path, a stream / drive, a name of dots and spaces only
+    CHECK(!SalCacheTmpNameIsOneComponentU8(NULL));
+    CHECK(!SalCacheTmpNameIsOneComponentU8(""));
+    CHECK(!SalCacheTmpNameIsOneComponentU8("x\\..\\..\\tc477\\escaped.txt")); // the probe's names
+    CHECK(!SalCacheTmpNameIsOneComponentU8("v\\..\\..\\tc477\\victim.txt"));
+    CHECK(!SalCacheTmpNameIsOneComponentU8("a\\b\\..\\..\\..\\tc477\\deep.txt"));
+    CHECK(!SalCacheTmpNameIsOneComponentU8("..\\x"));
+    CHECK(!SalCacheTmpNameIsOneComponentU8("a/b"));
+    CHECK(!SalCacheTmpNameIsOneComponentU8("../x"));
+    CHECK(!SalCacheTmpNameIsOneComponentU8("x\\"));
+    CHECK(!SalCacheTmpNameIsOneComponentU8("\\x"));
+    CHECK(!SalCacheTmpNameIsOneComponentU8("a:b"));         // an alternate data stream
+    CHECK(!SalCacheTmpNameIsOneComponentU8("C:x"));         // a drive-relative path
+    CHECK(!SalCacheTmpNameIsOneComponentU8("x.txt:$DATA")); // a stream type
+    CHECK(!SalCacheTmpNameIsOneComponentU8("."));
+    CHECK(!SalCacheTmpNameIsOneComponentU8(".."));
+    CHECK(!SalCacheTmpNameIsOneComponentU8("..."));
+    CHECK(!SalCacheTmpNameIsOneComponentU8(".. "));
+    CHECK(!SalCacheTmpNameIsOneComponentU8(" "));
+    CHECK(!SalCacheTmpNameIsOneComponentU8(". ."));
+    CHECK(!SalCacheTmpNameIsOneComponentU8("\xC4\x8D\\x")); // "c-caron\x": a separator after UTF-8
+    // accepted: one name, as before
+    CHECK(SalCacheTmpNameIsOneComponentU8("ok.txt"));
+    CHECK(SalCacheTmpNameIsOneComponentU8(".bashrc"));
+    CHECK(SalCacheTmpNameIsOneComponentU8("..x"));
+    CHECK(SalCacheTmpNameIsOneComponentU8("a..b"));
+    CHECK(SalCacheTmpNameIsOneComponentU8("x."));
+    CHECK(SalCacheTmpNameIsOneComponentU8("a b.txt"));
+    CHECK(SalCacheTmpNameIsOneComponentU8(" x"));
+    CHECK(SalCacheTmpNameIsOneComponentU8("_.._.._tc477_escaped.txt")); // the SFTP cleaning's output
+    CHECK(SalCacheTmpNameIsOneComponentU8("_"));
+    CHECK(SalCacheTmpNameIsOneComponentU8("\xC4\x8D\xC3\xA1st.txt")); // UTF-8 letters
+    CHECK(SalCacheTmpNameIsOneComponentU8("\xE4\xB8\x80"));          // CJK
+    CHECK(SalCacheTmpNameIsOneComponentU8("\xED\xA0\x80x"));         // WTF-8: an unpaired surrogate
+    CHECK(SalCacheTmpNameIsOneComponentU8("a*b?"));                  // the file system refuses these
+    CHECK(SalCacheTmpNameIsOneComponentU8("usermenu.bat"));          // the User Menu's batch file
+}
+
 // feature 276: the information line's buffer grows until the expansion fits
 static void TestInfoLineBuf276()
 {
@@ -32527,6 +32569,7 @@ int main(int argc, char** argv)
     TestPathTwins290();
     TestCopyName259();
     TestCacheTmpPath260();
+    TestCacheTmpName477();
     TestCodeTable262();
     TestRegImportRoot263();
     TestCfgRoot343();

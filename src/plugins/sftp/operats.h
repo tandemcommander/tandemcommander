@@ -19,6 +19,12 @@ class CSFTPSession;
 // 'logUID' other than -1: the message also goes to that session's log.
 void SFTPShowPathError(HWND parent, int fmtID, const char* path, const char* reason, int logUID = -1);
 
+// Makes one remote name component a safe local file name (separators, ':' and Windows-invalid
+// characters -> '_', "." / ".." and trailing dots / spaces disarmed, reserved device names
+// prefixed with '_'). FALSE ('out' empty) when it does not fit 'out' - a name is never cut.
+// Used by downloads and (feature 477) for the name of a viewed file's copy in the disk cache.
+BOOL SanitizeLocalName(const char* name, char* out, int outSize);
+
 // Recursively downloads the panel's selected/focused items from 'remoteDir'
 // into 'targetLocalPath'. 'move' additionally deletes the source on success.
 BOOL SFTPDownloadFromPanel(HWND parent, CSFTPSession* session, int panel,
