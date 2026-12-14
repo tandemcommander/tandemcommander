@@ -11,7 +11,7 @@ updated: 2026-12-14
 verified: -
 effort: M
 feature: -
-related: [pictview-exif-library-is-libexif-0-6-20-without-later-fixes, update-the-7-zip-engine-from-26-03-to-26-06]
+related: [update-the-7-zip-engine-from-26-03-to-26-06]
 depends-on: []
 reason: -
 ---
@@ -61,3 +61,4 @@ zlib 1.3.1 (or current), a current SQLite and a tagged libssh2 release are vendo
 - 2026-12-13 — relations from analysis:2026_12_13
 - 2026-12-13 — moved to Next
 - 2026-12-14 — related item sftp-libssh2-frees-a-server-reply-twice-cve-2026-66032 done in feature 476
+- 2026-12-14 — related item pictview-exif-library-is-libexif-0-6-20-without-later-fixes done in feature 485
