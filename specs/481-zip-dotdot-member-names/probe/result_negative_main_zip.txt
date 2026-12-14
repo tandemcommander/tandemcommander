@@ -1,0 +1,19 @@
+zip481_probe (ZIP member names with .., ., trailing dot, device names) negative-main-zip.spl
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 14:12; registry key existed True; ACP 1250
+
+UNP-DOTDOT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNP-DOTDOT RUN    FAIL        tgt: 0 file(s) of 8; missing: _CON, _con.txt, escape1.txt, escape2.txt, ok.txt, sub/a.txt, trail_, x/escape3.txt; outside tgt: WRITTEN OUTSIDE a/escape1.txt, a/escape2.txt, a/escape3.txt; windows: ...0 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Cannot create directory. Unable to create the directory "C:\Users\pavel\AppData\Local\Temp\tc481p\UNP-DOTDOT\a\b\tgt\sub\.". | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+COPY-DOTDOT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+COPY-DOTDOT RUN    FAIL        tgt: 0 file(s) of 8; missing: _CON, _con.txt, escape1.txt, escape2.txt, ok.txt, sub/a.txt, trail_, x/escape3.txt; outside tgt: WRITTEN OUTSIDE a/escape1.txt, a/escape2.txt, a/escape3.txt; windows: ... 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Cannot create directory. Unable to create the directory "C:\Users\pavel\AppData\Local\Temp\tc481p\COPY-DOTDOT\a\b\tgt\sub\.". | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+UNP-PLAIN  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNP-PLAIN  RUN    PASS        tgt: 3 file(s) of 3; data identical; outside tgt: none; windows: no window
+DEL-CON    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DEL-CON    RUN    PASS        members before: CON=con | keep.txt=keep; after: keep.txt=keep; wanted: keep.txt=keep; outside: none; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "CON" from archive? | [Button id=6] &Yes | [Button id=7] &No
+DEL-TWIN   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DEL-TWIN   RUN    PASS        members before: a.=dot | a_=underscore; after: a_=underscore; wanted: exactly one of a.=dot / a_=underscore; outside: none; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "a." from archive? | [Button id=6] &Yes | [Button id=7] &No
+ADD-OVER   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ADD-OVER   RUN    FAIL        members before: CON=old | keep.txt=keep; after: _CON=new | CON=old | keep.txt=keep; wanted: _CON=new | keep.txt=keep; outside: none; windows: ...ame files sequentially | [Button id=104] Create &self-extracting archive | [Button id=1 ...(153)... od  | [Button id=121] &ZIP 2.0 compatible (weak) | [Button id=122] &128-bit AES | [Button id=123] &256-bit AES | [Button id=110] &Don't show this dialog box again (you can change it later in config dialog) | [Button id=1] OK | [Button id=2] Cancel | [Button id=109] &Configure... | [Button id=9] Help
+Registry: restored; identical=True; SHA-256 before CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578 / after CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+
+Rows: PASS 9, FAIL 3, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

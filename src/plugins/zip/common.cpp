@@ -25,6 +25,7 @@
 #include "add_del.h"
 #include "sfxmake/sfxmake.h"
 #include "inflate.h"
+#include "../../common/salzipname.h" // feature 481: SalZipCleanMemberName (ProcessName)
 
 #ifndef SSZIP
 #include "zip.rh"
@@ -1662,7 +1663,6 @@ int CZipCommon::ProcessName(CFileHeader* fileHeader, char* outputName)
     CALL_STACK_MESSAGE_NONE // time-critical method
                             //  CALL_STACK_MESSAGE1("CZipCommon::ProcessName");
         char* sour;
-    char* dest;
     sour = (char*)fileHeader + sizeof(CFileHeader);
     size_t len = fileHeader->NameLen;
 
@@ -1724,66 +1724,34 @@ int CZipCommon::ProcessName(CFileHeader* fileHeader, char* outputName)
             len--; // never cut in the middle of a UTF-8 sequence
     }
 
-    char* end = sour + len;
-    dest = outputName;
-
-    // remove leading slashes
-    while ((sour < end) && (*sour == '/' || *sour == '\\'))
-        sour++;
-    // replace leading spaces with underscores
-    while ((sour < end) && *sour == ' ')
+    // feature 481: the text rule lives in salzipname.h - the pass this routine had (leading separators
+    // removed, forbidden characters and leading / trailing spaces -> '_', separators collapsed, the final
+    // separator = a folder entry), then feature 087's SalArcCleanItemPath: "." and ".." components dropped
+    // (unpacking "../../x" wrote two folders above the target), trailing dots -> '_', a device name
+    // prefixed with '_'. Every consumer (listing, F3, unpack, test, delete, add) gets this cleaned name;
+    // the stored name in the archive is never changed. 'outputName' holds ZIP_NAME_BUFFER_SIZE bytes
+    // (SALZIP_CLEAN_NAME_SIZE(len) with len <= MAX_HEADER_SIZE - 1), so the cleaning never cuts.
+    bool dirMark = false;
+    int outLen = SalZipCleanMemberName(sour, len, outputName, ZIP_NAME_BUFFER_SIZE, &dirMark);
+    if (outLen < 0) // cannot happen (the buffer is sized for the longest name); never an unsafe name
     {
-        *dest++ = '_';
-        sour++;
+        TRACE_E("CZipCommon::ProcessName: the name could not be cleaned");
+        outputName[0] = '_';
+        outputName[1] = 0;
+        outLen = 1;
     }
-    while ((sour < end) && *sour != 0)
+    if (dirMark)
     {
-        if (*sour == '/' || *sour == '\\')
-        {
-            sour++;
-            // remove multiple slashes
-            while ((sour < end) && (*sour == '/' || *sour == '\\'))
-                sour++;
-            // replace trailing spaces in the last filename component with underscores
-            char* iter = dest - 1;
-            while ((iter >= outputName) && *iter == ' ')
-                *iter-- = '_';
-            *dest++ = '\\';
-            // replace leading spaces in the current filename component with underscores
-            while ((sour < end) && *sour == ' ')
-            {
-                *dest++ = '_';
-                sour++;
-            }
-        }
-        else if (((unsigned char)*sour < 32) || strchr("*?<>|\":", *sour))
-        { // Replace illegal char with underscore
-            *dest++ = '_';
-            sour++;
-        }
-        else
-        {
-            *dest++ = *sour++;
-        }
-    }
-    if (dest > outputName && *(dest - 1) == '\\') //skip last slash if name specifies a directory
-    {
-        dest--;
         // set the directory attribute; some archivers do not set attributes
         // so that it would appear as a file
         fileHeader->ExternAttr |= FILE_ATTRIBUTE_DIRECTORY;
     }
-    // replace trailing spaces with underscores
-    char* iter = dest - 1;
-    while ((iter >= outputName) && *iter == ' ')
-        *iter-- = '_';
 
     if (sourUTF8)
         free(sourUTF8);
 
-    *dest = 0;
     //  TRACE_I("Processed name " << outputName);
-    return (int)(dest - outputName);
+    return outLen;
 }
 
 int CZipCommon::ReadLocalHeader(CLocalFileHeader* fileHeader, QWORD offset)
@@ -2111,7 +2079,7 @@ int CZipCommon::MatchFiles(TIndirectArray2<CFileInfo>& files, TIndirectArray2<CE
 
     if (!centrDir)
         centralHeader = (CFileHeader*)malloc(MAX_HEADER_SIZE);
-    tempName = (char*)malloc(MAX_HEADER_SIZE);
+    tempName = (char*)malloc(ZIP_NAME_BUFFER_SIZE); // feature 481: ProcessName's output
     if ((!centralHeader && !centrDir) || !tempName)
     {
         if (centralHeader && !centrDir)

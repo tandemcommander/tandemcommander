@@ -1369,7 +1369,7 @@ int CZipPack::MatchFiles(int& count)
     bool skipAll = false;
     DWORD pathFlag = NORM_IGNORECASE;
 
-    inZip = (char*)malloc(MAX_HEADER_SIZE);
+    inZip = (char*)malloc(ZIP_NAME_BUFFER_SIZE); // feature 481: ProcessName's output
     destNameBuf = (char*)malloc(MAX_HEADER_SIZE);
     if (!inZip || !destNameBuf)
     {

@@ -276,6 +276,9 @@ public:
     int ReadCentralHeader(CFileHeader* fileHeader, LPQWORD offset, unsigned int* size);
     void ProcessHeader(CFileHeader* fileHeader, CFileInfo* fileInfo);
     bool IsDirByHeader(CFileHeader* fileHeader);
+    // feature 481: the stored name -> UTF-8 -> made safe (SalZipCleanMemberName: no "." / ".." component,
+    // no trailing dot, no device name); the name the panel shows and every operation uses.
+    // 'outputName' must hold ZIP_NAME_BUFFER_SIZE bytes. Sets FILE_ATTRIBUTE_DIRECTORY for "dir/".
     int ProcessName(CFileHeader* fileHeader, char* outputName);
     int ReadLocalHeader(CLocalFileHeader* fileHeader, QWORD offset);
     void ProcessLocalHeader(CLocalFileHeader* fileHeader,

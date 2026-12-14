@@ -383,3 +383,122 @@ inline BOOL SalZipMemberIsOrIsIn(const char* inZip, int inZipLen, const char* ta
         return FALSE;
     return c1 + c2 == li || inZip[c1 + c2] == '\\';
 }
+
+//*****************************************************************************
+//
+// Member names made safe (feature 481, contract
+// specs/481-zip-dotdot-member-names/contracts/zip-member-names.md)
+//
+// CZipCommon::ProcessName turns a stored member name into the name the panel shows and every
+// operation uses (listing, F3, unpack, test, delete, add). Until 481 it kept "..", "." components,
+// trailing dots and device names, so unpacking "../../x" wrote two folders above the target (the
+// core resolves the climb when it canonicalizes the path). The text rule now lives here: the old
+// pass of ProcessName unchanged, then feature 087's SalArcCleanItemPath (salarcname.h).
+//
+//*****************************************************************************
+
+#include "salarcname.h"
+
+// Z1: the output buffer SalZipCleanMemberName needs for a converted name of 'len' bytes: the cleaned
+// name (at most len + len / 4 + 2 bytes with its NUL - one '_' per device-name component of three or
+// more bytes, "_" for an empty name - so 2 * (len + 1) always holds it) and, behind it, a scratch copy
+// of the old pass's output (at most len + 1 bytes)
+#define SALZIP_CLEAN_NAME_SIZE(len) (3 * ((size_t)(len) + 1))
+
+// Z2: 'src' (the member name already converted to UTF-8, 'srcLen' bytes, a NUL ends it earlier) ->
+// 'out', a relative path whose every component is safe (SalArcCleanItemPath leaves it unchanged).
+// Step 1 is ProcessName's pass before 481, unchanged: leading separators removed, leading and
+// trailing spaces of each component -> '_', control characters and * ? < > | " : -> '_', runs of
+// separators -> one '\', a final separator removed and reported in '*dirMark' (a folder entry).
+// Step 2 is SalArcCleanItemPath: empty, "." and ".." components dropped (never climbed), trailing
+// dots -> '_', a device name prefixed with '_', an empty result "_". A name that step 2 does not
+// touch comes out byte for byte as step 1 made it; nothing is ever cut. Returns the length of 'out'
+// (>= 1); -1 for NULL arguments or 'outSize' < SALZIP_CLEAN_NAME_SIZE(srcLen) ('out' then empty
+// when it has room, '*dirMark' false).
+inline int SalZipCleanMemberName(const char* src, size_t srcLen, char* out, size_t outSize, bool* dirMark)
+{
+    if (dirMark != NULL)
+        *dirMark = false;
+    if (out == NULL || outSize == 0)
+        return -1;
+    out[0] = 0;
+    if (src == NULL || srcLen > 0x10000000 || outSize < SALZIP_CLEAN_NAME_SIZE(srcLen))
+        return -1;
+
+    size_t cleanSize = 2 * (srcLen + 1);
+    char* const base = out + cleanSize; // the scratch: step 1's output
+    char* dest = base;
+    const char* sour = src;
+    const char* end = src + srcLen;
+
+    // ---- step 1: ProcessName's pass before 481 ----
+    while (sour < end && (*sour == '/' || *sour == '\\')) // leading separators
+        sour++;
+    while (sour < end && *sour == ' ') // leading spaces -> '_'
+    {
+        *dest++ = '_';
+        sour++;
+    }
+    while (sour < end && *sour != 0)
+    {
+        if (*sour == '/' || *sour == '\\')
+        {
+            sour++;
+            while (sour < end && (*sour == '/' || *sour == '\\')) // a run of separators
+                sour++;
+            for (char* iter = dest - 1; iter >= base && *iter == ' '; iter--) // the component's trailing spaces
+                *iter = '_';
+            *dest++ = '\\';
+            while (sour < end && *sour == ' ') // the next component's leading spaces
+            {
+                *dest++ = '_';
+                sour++;
+            }
+        }
+        else if ((unsigned char)*sour < 32 || strchr("*?<>|\":", *sour) != NULL)
+        {
+            *dest++ = '_';
+            sour++;
+        }
+        else
+            *dest++ = *sour++;
+    }
+    if (dest > base && *(dest - 1) == '\\') // a folder entry ("dir/")
+    {
+        dest--;
+        if (dirMark != NULL)
+            *dirMark = true;
+    }
+    for (char* iter = dest - 1; iter >= base && *iter == ' '; iter--) // the last component's trailing spaces
+        *iter = '_';
+    *dest = 0;
+
+    // ---- step 2: feature 087's rule ----
+    if (!SalArcCleanItemPath(base, out, (int)cleanSize)) // cannot happen: cleanSize holds every result
+    {
+        out[0] = 0;
+        if (dirMark != NULL)
+            *dirMark = false;
+        return -1;
+    }
+    return (int)strlen(out);
+}
+
+// Z3: is 'rel' (a member path below the target folder, about to be joined to it) safe - non-empty and
+// left unchanged by SalArcCleanItemPath (no "." / ".." component, no drive, UNC or device prefix, no
+// stream, no device name, no trailing dot or space)? Out of memory -> false (fail closed).
+inline bool SalZipMemberPathIsSafe(const char* rel)
+{
+    if (rel == NULL || rel[0] == 0)
+        return false;
+    size_t len = strlen(rel);
+    if (len > 0x10000000)
+        return false;
+    size_t size = 2 * len + 2; // holds every cleaned form of 'rel' (see Z1)
+    char* clean = (char*)malloc(size);
+    if (clean == NULL)
+        return false;
+    bool safe = SalArcCleanItemPath(rel, clean, (int)size) && strcmp(clean, rel) == 0;
+    free(clean);
+    return safe;
+}

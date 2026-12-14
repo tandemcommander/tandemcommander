@@ -30,6 +30,7 @@
 #include "crypt.h"
 #include "add_del.h"
 #include "dialogs.h"
+#include "../../common/salzipname.h" // feature 481: SalZipMemberPathIsSafe (the join check)
 
 // interface 104: the paths below are UTF-8 and may be long paths, the buffers
 // are sized at run time (see CZipUnpack::ExtractFiles)
@@ -287,7 +288,7 @@ int CZipUnpack::FindFile(LPCTSTR name, CFileInfo* fileInfo, int nItem)
     BOOL found = FALSE;
 
     centralHeader = (CFileHeader*)malloc(MAX_HEADER_SIZE);
-    tempName = (char*)malloc(MAX_HEADER_SIZE);
+    tempName = (char*)malloc(ZIP_NAME_BUFFER_SIZE); // feature 481: ProcessName's output
     if (!centralHeader || !tempName)
     {
         if (centralHeader)
@@ -419,7 +420,7 @@ int CZipUnpack::MatchFilesToMask(TIndirectArray2<char>& maskArray)
     bool hasExtension;
 
     centralHeader = (CFileHeader*)malloc(MAX_HEADER_SIZE);
-    tempName = (char*)malloc(MAX_HEADER_SIZE);
+    tempName = (char*)malloc(ZIP_NAME_BUFFER_SIZE); // feature 481: ProcessName's output
     if (!centralHeader || !tempName)
     {
         if (centralHeader)
@@ -1470,12 +1471,27 @@ int CZipUnpack::ExtractSingleFile(char* targetDir, int targetDirLen,
         return IDS_LOWMEM;
     }
     *(targetDir + targetDirLen++) = '\\';
-    if (DiskNum != fileInfo->StartDisk && MultiVol)
+    // feature 481: the security boundary - the member path below the panel's folder is joined to the
+    // target folder below; ProcessName made it safe (SalZipCleanMemberName), and it is checked again
+    // here: a path with a "." / ".." component, a drive, a stream, a device name or a trailing dot is
+    // refused (nothing written, "Incorrect data format." with Skip / Skip all / Cancel), never joined
+    bool unsafeName = false;
+    if (!SalZipMemberPathIsSafe(fileInfo->Name + RootLen + (RootLen ? 1 : 0)))
+    {
+        TRACE_E("CZipUnpack::ExtractSingleFile: unsafe member path refused");
+        unsafeName = true;
+        if (ProcessError(IDS_ERRFORMAT, 0, fileInfo->Name + RootLen + (RootLen ? 1 : 0),
+                         PE_NORETRY | DialogFlags, &SkipAllDataErr) == ERR_CANCEL)
+            errorID = IDS_NODISPLAY;
+        else
+            UserBreak = !ProgressAddSize(fileInfo->Size);
+    }
+    if (!errorID && !unsafeName && DiskNum != fileInfo->StartDisk && MultiVol)
     {
         DiskNum = fileInfo->StartDisk;
         errorID = ChangeDisk();
     }
-    if (!errorID)
+    if (!errorID && !unsafeName)
     {
         errorID = ReadLocalHeader(localHeader, fileInfo->LocHeaderOffs);
         if (!errorID)

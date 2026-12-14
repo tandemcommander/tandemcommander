@@ -36,7 +36,7 @@ int CZipPack::CountFilesInRoot(int* filesInRoot, bool* rootExist)
     int rootLen = RootLen;
 
     //centralHeader = (CFileHeader *) malloc( MAX_HEADER_SIZE);
-    tempName = (char*)malloc(MAX_HEADER_SIZE);
+    tempName = (char*)malloc(ZIP_NAME_BUFFER_SIZE); // feature 481: ProcessName's output
     if (!tempName)
     {
         return IDS_LOWMEM;

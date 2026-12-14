@@ -1,0 +1,11 @@
+zip481_probe (ZIP member names with .., ., trailing dot, device names) mutant-old-ProcessName-with-join-check
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 14:13; registry key existed True; ACP 1250
+
+UNP-DOTDOT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNP-DOTDOT RUN    FAIL        tgt: 0 file(s) of 8; missing: _CON, _con.txt, escape1.txt, escape2.txt, ok.txt, sub/a.txt, trail_, x/escape3.txt; outside tgt: none; windows: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Incorrect data format. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+COPY-DOTDOT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+COPY-DOTDOT RUN    FAIL        tgt: 0 file(s) of 8; missing: _CON, _con.txt, escape1.txt, escape2.txt, ok.txt, sub/a.txt, trail_, x/escape3.txt; outside tgt: none; windows: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Incorrect data format. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+Registry: restored; identical=True; SHA-256 before CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578 / after CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+
+Rows: PASS 2, FAIL 2, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

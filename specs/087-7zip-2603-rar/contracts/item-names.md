@@ -56,6 +56,7 @@ trailing spaces of that part ignored (`CON .txt` is the device too).
 | `7zclient.cpp` `AddFileDir` (listing) | the panel name = `SalArcCleanItemPath(kpidPath)`; items with `kpidIsAltStream` = true are skipped |
 | `extract.cpp` `GetStream` | `NameInArchive` is cleaned again before `SalPathAppend` (defence in depth) |
 | `7zclient.cpp` (open) | the handler CLSID comes from `SalArcDetectFormat` of the first bytes |
+| ZIP plug-in (feature 481) | `CZipCommon::ProcessName` cleans every member name (`SalZipCleanMemberName` = the old ZIP pass + N1), `ExtractSingleFile` refuses a path N1 would change (`SalZipMemberPathIsSafe`) - contract `specs/481-zip-dotdot-member-names/contracts/zip-member-names.md` |
 
 ## N5 — tests (`saltests`, `TestArcNames087`)
 
