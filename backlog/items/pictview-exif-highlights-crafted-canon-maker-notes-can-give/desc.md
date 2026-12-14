@@ -1,7 +1,7 @@
 ---
 title: PictView Exif highlights: crafted Canon maker notes can give two entries one number
 type: bug
-status: new
+status: open
 severity: 2
 area: pictview
 source: review:485
@@ -68,3 +68,4 @@ window. Not verified with a crafted file in the GUI.
 ## Log
 
 - 2026-12-14 — created (source review:485)
+- 2026-12-14 — moved to Next

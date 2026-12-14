@@ -1,7 +1,7 @@
 ---
 title: SFTP: an open that fails after an OK reply hides the real error or waits out the timeout
 type: bug
-status: new
+status: open
 severity: 2
 area: sftp
 source: review:476
@@ -56,3 +56,4 @@ or hostile server. Likely best done together with `update-vendored-zlib-sqlite-l
 ## Log
 
 - 2026-12-14 — created (source review:476)
+- 2026-12-14 — moved to Next
