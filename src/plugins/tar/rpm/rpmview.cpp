@@ -867,8 +867,10 @@ static_assert(RPM_NULL_TYPE == SAL_RPM_TYPE_NULL && RPM_CHAR_TYPE == SAL_RPM_TYP
                   RPM_I18NSTRING_TYPE == SAL_RPM_TYPE_I18NSTRING,
               "salrpmbounds.h types must equal rpm.h");
 
+// 'budget': the section bytes this header's entries may still print (SalRpmDumpBudget at the header's
+// first entry), lowered by every entry printed
 void PrintIndexEntry(FILE* fContents, const char* const (*TagNameFn)(int tagNum), TIndex& index, unsigned char* sectionData,
-                     unsigned long sectionSize)
+                     unsigned long sectionSize, unsigned __int64& budget)
 {
     unsigned long i, j;
 
@@ -884,6 +886,14 @@ void PrintIndexEntry(FILE* fContents, const char* const (*TagNameFn)(int tagNum)
         fprintf(fContents, "damaged entry - its data lies outside the header section\n");
         return;
     }
+    // review of feature 488: entries may overlap - together they print at most the header's budget
+    unsigned __int64 bytes = SalRpmEntryDataBytes(index.Type, index.Offset, index.Count, sectionData, sectionSize);
+    if (bytes > budget)
+    {
+        fprintf(fContents, "not shown - the entries of this header cover more data than the header section holds\n");
+        return;
+    }
+    budget -= bytes;
     // TODO: provide special handling for certain well-known sections (dates, permissions, etc.)
     switch (index.Type)
     {
@@ -1021,8 +1031,9 @@ BOOL CRPM::RPMReadSignature(FILE* fContents, short signatureType)
             }
         if (fContents != NULL)
         {
+            unsigned __int64 budget = SalRpmDumpBudget(SectionSize);
             for (i = 0; i < IndexCount; i++)
-                PrintIndexEntry(fContents, SigTagName, Index[i], SectionData, SectionSize);
+                PrintIndexEntry(fContents, SigTagName, Index[i], SectionData, SectionSize, budget);
             delete[] Index;
             delete[] SectionData;
         }
@@ -1045,8 +1056,9 @@ BOOL CRPM::RPMReadSection(FILE* fContents)
     {
         fprintf(fContents, "\nArchive header:\n");
         unsigned long i;
+        unsigned __int64 budget = SalRpmDumpBudget(SectionSize);
         for (i = 0; i < IndexCount; i++)
-            PrintIndexEntry(fContents, TagName, Index[i], SectionData, SectionSize);
+            PrintIndexEntry(fContents, TagName, Index[i], SectionData, SectionSize, budget);
         delete[] Index;
         delete[] SectionData;
     }

@@ -44,8 +44,17 @@ CRPM::CRPM(const char* filename, HANDLE file, unsigned char* buffer, unsigned lo
     }
     // create a gzip-compressed stream over the data section
     read = (unsigned long)(DataEnd - DataStart);
-    _ASSERTE(read > 512); // what should we do if there are too few bytes available???
     memmove(buffer, DataStart, read);
+    // feature 488: the header can end near the end of the read buffer, leaving only a few bytes of the
+    // payload in it (a debug assertion "read > 512" fired; with fewer bytes than a gzip header the payload
+    // was not recognised). Top the buffer up from the file - its position is right after DataEnd (all
+    // reads so far were sequential).
+    if (read < BUFSIZE)
+    {
+        DWORD more = 0;
+        if (ReadFile(file, buffer + read, BUFSIZE - read, &more, NULL))
+            read += more;
+    }
     Stream = new CGZip(filename, file, buffer, GetStreamPos().LoDWord, read, CQuadWord(0, 0));
     if (Stream)
     {

@@ -88,3 +88,36 @@ file, refused with the existing "Corrupted file header record." box before alloc
   text is untranslated like all its labels) - no `.slt` refresh.
 
 ## Review
+
+### Review 1 (refute-first, general-purpose agent)
+
+No MUST. Re-measured: build, saltests 659,097 / 0, encoding 0, probe 58 / 0. Negative controls: main's TAR
+plug-in on the rows added after the before run - OPEN-RPMHDR-IDX-HUGE ("Memory allocation error."),
+OPEN-RPMHDR-SEC-PAST ("Error reading archive file:"), OPEN-Z-BITS8 ("Unexpected data in compressed
+stream") and VIEW-OK (summary missing) fail; six mutants of `salrpmbounds.h` (off-by-one, 32-bit wrap,
+no-NUL accepted, name size 0 accepted, I18N as fixed-size, no index limit) all caught by saltests. Real
+packages (CentOS 7 basesystem / setup, Fedora 43 bash-completion) checked with the same rules in Python:
+every header fits, 0 damaged entries.
+
+- SHOULD S1 (pre-existing, severity 5 -> fixed here, rule 11): entries may overlap - 65,535 BIN entries
+  each covering a 1 MB section make F3 on a 2 MB package write about 196 GB into the dump (computed by the
+  reviewer, not run). Fixed: a per-header budget of section bytes printed (`SalRpmDumpBudget` = 2 x the
+  section + 64 KB; well-formed entries do not overlap, so they add up to at most the section) with
+  `SalRpmEntryDataBytes`; an entry past the budget prints `not shown - the entries of this header cover
+  more data than the header section holds`. saltests: data-bytes brute force (guarded sections) + the
+  65,535-entry case (2 shown). Probe rows VIEW-OVERLAP / VIEW-SIG-OVERLAP (4000 entries each covering
+  the section) added.
+- NOTE N1: `rpmbounds488_tests.inc` not clang-format clean -> clang-format applied to it and to
+  `salrpmbounds.h`.
+- NOTE N2: no GUI row reaches a CLEAR code or a width change in `.Z` - the memset change there is checked by
+  reading only (cannot change a valid stream). Accepted.
+
+Finding F3 on the way (severity 4, fixed): the first VIEW-OVERLAP run stopped at the debug assertion
+`_ASSERTE(read > 512)` in `rpm/rpm.cpp` (`CRPM::CRPM`): when the header ends near the end of the 32 KB read
+buffer, only a few payload bytes are left in it; with fewer than a gzip header the payload was not even
+recognised (a real package whose header ends at the wrong place). Now the buffer is topped up from the
+file (its position is right after the buffered data - all reads were sequential) before the payload
+stream is created. Probe VIEW-OVERLAP / VIEW-SIG-OVERLAP: assertion -> PASS.
+
+After review 1: build OK; saltests 659,109 / 0; encoding 0; probe `probe/result_after_review1.txt`
+PASS 62 / FAIL 0.

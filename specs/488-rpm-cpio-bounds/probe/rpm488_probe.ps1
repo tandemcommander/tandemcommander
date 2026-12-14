@@ -15,6 +15,8 @@
                                 points outside the data section (STR-FAR, I64-COUNT, I16-WRAP,
                                 BIN-PAST, STR-NONUL, ARR-PAST) -> the viewer, that entry's Data line
                                 says it is damaged, the good entries printed as for VIEW-OK
+      VIEW-OVERLAP, VIEW-SIG-OVERLAP  4000 BIN entries each covering the whole section (review 1)
+                                -> the last entry's Data says "not shown", the good entries printed
       VIEW-<size row>           the header declares more than the file holds (IDX-HUGE, SEC-HUGE,
                                 SEC-PAST) -> a box "Corrupted file header record.", no viewer
     Panel rows (OPEN-*): the left panel is started on <row>\t.cpio (or t.rpm) - the archive is opened.
@@ -168,7 +170,8 @@ function Row-View([string]$Kind) {
         else {
             $data = $null; $miss = @()
             if ($null -ne $dump) { $data = Last-Data $dump -Sig:($Kind -like 'SIG-*'); $miss = @(Missing-Good $dump) }
-            $ok = ($null -ne $data) -and $data.StartsWith('damaged') -and ($miss.Count -eq 0)
+            $mark = $(if ($Kind -like '*OVERLAP') { 'not shown' } else { 'damaged' })
+            $ok = ($null -ne $data) -and $data.StartsWith($mark) -and ($miss.Count -eq 0)
             Row $case 'VIEW' (V $ok) ('expected: the crafted entry marked damaged, the good ones printed; crafted Data: {0}; good missing: {1}; {2}' -f $(if ($null -eq $data) { '<none>' } else { "'" + (Tail $data 160) + "'" }), $(if ($miss.Count) { ($miss | ForEach-Object { Esc $_ }) -join ', ' } else { 'none' }), $facts)
         }
         if ($w.Viewer -ne [IntPtr]::Zero -and [Drv098f]::IsWindow($w.Viewer)) { [void][Drv098f]::PostMessageW($w.Viewer, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 800 }
@@ -225,8 +228,8 @@ try {
     Out ("Date    : {0}; desktop '{1}'; registry key existed {2}; export SHA-256 {3}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), [DeskLib098]::Name(), $existed, $regHash)
     Out ("Fixture : {0}" -f $Root)
     Out ''
-    foreach ($k in @('OK', 'EDGE', 'STR-FAR', 'I64-COUNT', 'I16-WRAP', 'BIN-PAST', 'STR-NONUL', 'ARR-PAST', 'IDX-HUGE', 'SEC-HUGE', 'SEC-PAST',
-                     'SIG-EDGE', 'SIG-STR-FAR', 'SIG-BIN-PAST', 'SIG-STR-NONUL', 'SIG-IDX-HUGE', 'SIG-SEC-PAST')) { Row-View $k }
+    foreach ($k in @('OK', 'EDGE', 'STR-FAR', 'I64-COUNT', 'I16-WRAP', 'BIN-PAST', 'STR-NONUL', 'ARR-PAST', 'IDX-HUGE', 'SEC-HUGE', 'SEC-PAST', 'OVERLAP',
+                     'SIG-EDGE', 'SIG-OVERLAP', 'SIG-STR-FAR', 'SIG-BIN-PAST', 'SIG-STR-NONUL', 'SIG-IDX-HUGE', 'SIG-SEC-PAST')) { Row-View $k }
     foreach ($k in @('CPIO-NEWC-OK', 'CPIO-NEWC-NAME0', 'CPIO-ODC-OK', 'CPIO-ODC-NAME0', 'CPIO-BIN-OK', 'CPIO-BIN-NAME0', 'RPMCPIO-NEWC-OK', 'RPMCPIO-NEWC-NAME0',
                      'RPMHDR-IDX-HUGE', 'RPMHDR-SEC-PAST', 'Z-OK', 'Z-BITS8')) { Row-Open $k }
 }
