@@ -13,6 +13,8 @@
 - Q: Does the core clean (rewrite) such a name or refuse it? → A: refuse (autonomous run: item - *Expected* says "the core refuses")
 - Q: Beyond a separator, `:`, `.` and `..`, which names count as "not one component"? → A: also an empty name and a name made only of dots and spaces (`...`, `.. `), because Windows trims trailing dots and spaces from the last path component and such a name resolves to the cache folder itself or to its parent (autonomous run: conservative - refuses rather than guesses)
 
+- Q: Should the core rule also refuse characters Windows forbids in a name but that cannot climb out of the folder (`*`, `?`, `<`, `>`, `|`, `"`, control characters)? → A: no - the rule refuses only what changes the folder (separators, `:`, names of dots and spaces); the file system refuses the others itself and nothing is written (autonomous run: conservative - changes least for callers that worked before)
+
 ### Maintainer decisions
 
 - (none - the item has no `## Decisions` section)
