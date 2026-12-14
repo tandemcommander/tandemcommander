@@ -19,6 +19,9 @@
         SLASH-NEW   a new target typed with forward slashes (C:/.../x.reg): created (review 1 of 486:
                     the temporary file was looked for in the process's current folder - refused)
         SLASH-OLD   the same over an existing target: replaced
+        DOT         "dot.reg." typed while dot.reg exists: one question, dot.reg replaced (review 2: the
+                    question checked "dot.reg." and was skipped, the replace then failed safely)
+        UNICODE     a non-ASCII target name over an existing file: replaced
         QUOTE       a key whose name holds '"' onto an existing target: the export holds that key
                     (main: the quote ended reg.exe's argument - the export failed, the target was gone)
         NO-CREATE   the target's folder denies creating files (ACL) but allows deleting: the old target
@@ -210,10 +213,11 @@ function Do-Export([int]$Id, [string]$KeyPath, [string]$File, [int]$Answer, [scr
     return (Serve-Export $Id $Seconds $Answer)
 }
 
-function Export-Row([int]$Id, [string]$Case, [string]$KeyPath, [string]$File, [string]$Prep, [int]$Answer, [scriptblock]$OnQuestion, [scriptblock]$Judge, [double]$Seconds = 30) {
+function Export-Row([int]$Id, [string]$Case, [string]$KeyPath, [string]$File, [string]$Prep, [int]$Answer, [scriptblock]$OnQuestion, [scriptblock]$Judge, [double]$Seconds = 30, [string]$Existing = '') {
     if (-not (Want $Case)) { return }
     try {
         $dir = [IO.Path]::GetDirectoryName($File)
+        if ($Existing) { [IO.File]::WriteAllText($Existing, $Old) }
         if ($Prep -ne 'none') { [IO.File]::WriteAllText($File, $Old) }
         if ($Prep -eq 'readonly') { [IO.File]::SetAttributes($File, [IO.FileAttributes]::ReadOnly) }
         $r = Do-Export $Id $KeyPath $File $Answer $OnQuestion $Seconds
@@ -227,6 +231,7 @@ function Export-Row([int]$Id, [string]$Case, [string]$KeyPath, [string]$File, [s
     catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally {
         try { if ([IO.File]::Exists($File)) { [IO.File]::SetAttributes($File, [IO.FileAttributes]::Normal); [IO.File]::Delete($File) } } catch { Out ('cleanup: ' + $_.Exception.Message) }
+        try { if ($Existing -and [IO.File]::Exists($Existing)) { [IO.File]::Delete($Existing) } } catch { Out ('cleanup: ' + $_.Exception.Message) }
     }
 }
 function HasKey($st, [string]$name) { return $st.There -and $st.Text -like ('*[HKEY_CURRENT_USER\' + $FixKey + '\' + $name + ']*') }
@@ -289,6 +294,18 @@ try {
 
             Export-Row $id 'SLASH-OLD' ($RegPath + '\Data') (($OutDir + '\slashold.reg') -replace '\\', '/') 'old' 6 $null {
                 param($st, $r) @(((HasKey $st 'Data') -and (Questions $r) -eq 1 -and (Errors $r) -eq 0), 'expected: the new export through the forward-slash path') }
+
+            # review 2: a name typed with a trailing dot means the file without it (Windows drops it) -
+            # the question and the replace must see that same file
+            if (Want 'DOT') {
+                $dotFile = $OutDir + '\dot.reg'
+                Export-Row $id 'DOT' ($RegPath + '\Data') ($dotFile + '.') 'none' 6 $null {
+                    param($st, $r) @(((Questions $r) -eq 1 -and (Errors $r) -eq 0 -and (HasKey (FileState $dotFile) 'Data')), 'expected: one question, dot.reg holds the new export') } 30 $dotFile
+            }
+            # a non-ASCII target name (UTF-8 path through the W layer)
+            $uni = $OutDir + '\' + [string][char]0x017E + [string][char]0x20AC + [string][char]0x0436 + 'uni.reg'
+            Export-Row $id 'UNICODE' ($RegPath + '\Data') $uni 'old' 6 $null {
+                param($st, $r) @(((HasKey $st 'Data') -and (Questions $r) -eq 1 -and (Errors $r) -eq 0), 'expected: the new export in the non-ASCII file') }
 
             if (Want 'NO-CREATE') {
                 [IO.File]::WriteAllText($LockedDir + '\locked.reg', $Old)

@@ -295,5 +295,5 @@ COMMENT,"Deutsche Version"
 1163,1,"Pfade zu anderen Dateisystemem werden hier nicht unterstützt."
 1164,1,"Durchsuchen..."
 1165,1,"Tandem Commander Verzeichnis"
-1166,1,"Die exportierten Registrierungsdaten werden in der Datei %s gespeichert, da die Zieldatei nicht mehr vorhanden war und der Export deren Namen nicht übernehmen konnte."
+1166,1,"Die exportierten Registrierungsdaten werden in der Datei %ls gespeichert, da die Zieldatei nicht mehr vorhanden war und der Export deren Namen nicht übernehmen konnte."
 

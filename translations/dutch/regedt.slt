@@ -295,5 +295,5 @@ COMMENT,"Nederlandse versie"
 1163,1,"Paden naar andere bestandssystemen worden hier niet ondersteund."
 1164,1,"Bladeren..."
 1165,1,"Tandem Commander map"
-1166,1,"De geëxporteerde registergegevens worden opgeslagen in het bestand %s, omdat het doelbestand is verdwenen en de export de naam ervan niet kon overnemen."
+1166,1,"De geëxporteerde registergegevens worden opgeslagen in het bestand %ls, omdat het doelbestand is verdwenen en de export de naam ervan niet kon overnemen."
 
