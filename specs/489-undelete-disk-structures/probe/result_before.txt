@@ -63,3 +63,14 @@ exfat-base OPEN   INFO        ok; listed True; windows: no window
 exfat-base RESTORE INFO        ok; files restored 3; damaged-name prompts 0; boxes 0
 exfat-base CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
 exfat-base END    INFO        crash reports 0
+exfat-root-cycle OPEN   INFO        HANG; listed False; windows: no window
+exfat-root-cycle END    INFO        crash reports 0
+exfat-items-mix OPEN   INFO        FATAL; listed False; windows: no window
+exfat-items-mix END    INFO        crash reports 0
+exfat-dir-self OPEN   INFO        ok; listed True; windows: no window
+exfat-dir-self RESTORE INFO        ok; files restored 2; damaged-name prompts 0; boxes 0
+exfat-dir-self END    INFO        crash reports 0
+exfat-dir-empty OPEN   INFO        ok; listed True; windows: no window
+exfat-dir-empty RESTORE INFO        ok; files restored 2; damaged-name prompts 0; boxes 0
+exfat-dir-empty END    INFO        crash reports 0
+exfat-spc-exp OPEN   INFO        ok; listed True; windows: no window
