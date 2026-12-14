@@ -552,6 +552,16 @@ CCacheDirData::GetName(const char* name, const char* tmpName, BOOL* exists, BOOL
     CALL_STACK_MESSAGE5("CCacheDirData::GetName(%s, %s, , %d, , , %d)", name, tmpName, ownDelete, longTmpPath);
     if (errorCode != NULL)
         *errorCode = DCGNE_SUCCESS;
+    // feature 477: the copy is a file directly in this folder - a name with a path ("..\x" from a
+    // hostile SFTP server) wrote and later deleted a file outside the cache
+    if (!SalCacheTmpNameIsOneComponentU8(tmpName))
+    {
+        TRACE_E("CCacheDirData::GetName(): the name in the cache is not one name - refused.");
+        *exists = TRUE; // fatal error
+        if (errorCode != NULL)
+            *errorCode = DCGNE_INVALIDNAME;
+        return NULL;
+    }
     // feature 260: the full name on the heap, the limit by salcachename.h (see ContainTmpName)
     if (SalCacheTmpPathFitsU8(Path, tmpName, longTmpPath))
     {
@@ -1192,6 +1202,19 @@ CDiskCache::GetName(const char* name, const char* tmpName, BOOL* exists, BOOL on
         Leave();
         if (errorCode != NULL)
             *errorCode = DCGNE_NOTFOUND;
+        return NULL;
+    }
+
+    // feature 477: a name in the cache that is not one name is refused before anything on disk is
+    // looked at or created (ContainTmpName below searches for the joined path); a known 'name' was
+    // answered above from its entry, whose tmp-name passed this test when it was added
+    if (!SalCacheTmpNameIsOneComponentU8(tmpName))
+    {
+        TRACE_E("CDiskCache::GetName(): the name in the cache is not one name - refused.");
+        *exists = TRUE; // fatal error
+        Leave();
+        if (errorCode != NULL)
+            *errorCode = DCGNE_INVALIDNAME;
         return NULL;
     }
 

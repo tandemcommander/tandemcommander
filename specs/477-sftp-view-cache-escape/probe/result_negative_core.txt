@@ -1,0 +1,43 @@
+sftp477_probe (feature 477), run: negative-core-only
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 09:44; desktop 'tc_probe_33460'; ACP 1250; registry key existed True; export SHA-256 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
+Server  : dotsftp.py pid 23148 on 127.0.0.1:2477; fixture C:\Users\pavel\AppData\Local\Temp\tc477 (= the cache folder's ..\tc477)
+
+CTL        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+CTL        ROW    PASS        an ordinary file: a viewer of ok.txt True; at the view: tc477 = (empty); after the close: tc477 = (empty); connected: True [password, host key] at 'sftp:tctest@localhost:2477/ctl'; windows: viewer [C:\Users\pavel\AppData\Local\Temp\SAL21D.tmp\ok.txt [Plain Text] - Code Viewer]
+ESC        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ESC        ROW    PASS        tc477\escaped.txt at the view '(none)', after the close '(none)'; at the view: tc477 = (empty); after the close: tc477 = (empty); connected: True [password, host key] at 'sftp:tctest@localhost:2477/esc'; windows: box [#32770 'Error'] [Static id=2477] Unable to put file to temporary directory. | [Button id=1] OK
+VICTIM     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VICTIM     ROW    PASS        tc477\victim.txt (was 'VICTIM-ORIGINAL') at the view 'VICTIM-ORIGINAL', after the close 'VICTIM-ORIGINAL'; at the view: tc477 = victim.txt; after the close: tc477 = victim.txt; connected: True [password, host key] at 'sftp:tctest@localhost:2477/victim'; windows: box [#32770 'Error'] [Static id=2477] Unable to put file to temporary directory. | [Button id=1] OK
+Registry: restored; identical=True; SHA-256 before 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9 / after 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
+
+Server log:
+  1797237858.806 start 2477
+  1797237858.922 connect
+  1797237858.928 session error SSHException('Error reading SSH protocol banner[WinError 10054] St\u00E1vaj\u00EDc\u00ED p\u0159ipojen\u00ED bylo vynucen\u011B ukon\u010Deno vzd\u00E1len\u00FDm hostitelem')
+  1797237858.928 disconnected
+  1797237862.500 connect
+  1797237863.004 disconnected
+  1797237863.502 connect
+  1797237863.506 realpath /ctl -> /ctl
+  1797237863.507 stat /ctl ok
+  1797237863.508 opendir /ctl ok (1)
+  1797237868.407 open /ctl/ok.txt flags=0x0
+  1797237868.409 close /ctl/ok.txt
+  1797237873.011 disconnected
+  1797237878.702 connect
+  1797237879.205 disconnected
+  1797237879.690 connect
+  1797237879.708 realpath /esc -> /esc
+  1797237879.709 stat /esc ok
+  1797237879.709 opendir /esc ok (1)
+  1797237888.711 disconnected
+  1797237894.373 connect
+  1797237894.876 disconnected
+  1797237895.343 connect
+  1797237895.362 realpath /victim -> /victim
+  1797237895.362 stat /victim ok
+  1797237895.363 opendir /victim ok (1)
+  1797237904.364 disconnected
+
+Rows: PASS 6, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

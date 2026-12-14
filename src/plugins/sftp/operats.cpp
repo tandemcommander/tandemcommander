@@ -69,7 +69,9 @@ static void MakeLocalWidePath(const char* utf8Path, wchar_t* wide, int wideCount
 // containing '\' or ':' (POSIX only reserves '/').
 // feature 131: returns FALSE ('out' empty) when the name does not fit 'out' - a name is
 // never cut (the cut name is another local file); the caller skips the item.
-static BOOL SanitizeLocalName(const char* name, char* out, int outSize)
+// feature 477: also the name of a viewed file's copy in the disk cache (fs.cpp ViewFile) -
+// declared in operats.h
+BOOL SanitizeLocalName(const char* name, char* out, int outSize)
 {
     if (strlen(name) >= (size_t)outSize)
     {

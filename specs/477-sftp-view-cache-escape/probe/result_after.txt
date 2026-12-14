@@ -1,0 +1,58 @@
+sftp477_probe (feature 477), run: after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 09:42; desktop 'tc_probe_36200'; ACP 1250; registry key existed True; export SHA-256 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
+Server  : dotsftp.py pid 9660 on 127.0.0.1:2477; fixture C:\Users\pavel\AppData\Local\Temp\tc477 (= the cache folder's ..\tc477)
+
+CTL        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+CTL        ROW    PASS        an ordinary file: a viewer of ok.txt True; at the view: tc477 = (empty); after the close: tc477 = (empty); connected: True [password, host key] at 'sftp:tctest@localhost:2477/ctl'; windows: viewer [C:\Users\pavel\AppData\Local\Temp\SAL82D.tmp\ok.txt [Plain Text] - Code Viewer]
+ESC        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+ESC        ROW    PASS        tc477\escaped.txt at the view '(none)', after the close '(none)'; at the view: tc477 = (empty); after the close: tc477 = (empty); connected: True [password, host key] at 'sftp:tctest@localhost:2477/esc'; windows: viewer [C:\Users\pavel\AppData\Local\Temp\SAL739.tmp\x_.._.._tc477_escaped.txt [Plain Text] - Code Viewer]
+VICTIM     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+VICTIM     ROW    PASS        tc477\victim.txt (was 'VICTIM-ORIGINAL') at the view 'VICTIM-ORIGINAL', after the close 'VICTIM-ORIGINAL'; at the view: tc477 = victim.txt; after the close: tc477 = victim.txt; connected: True [password, host key] at 'sftp:tctest@localhost:2477/victim'; windows: viewer [C:\Users\pavel\AppData\Local\Temp\SAL617.tmp\v_.._.._tc477_victim.txt [Plain Text] - Code Viewer]
+DEEP       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+DEEP       ROW    PASS        tc477\deep.txt at the view '(none)', after the close '(none)'; at the view: tc477 = victim.txt; after the close: tc477 = victim.txt; connected: True [password, host key] at 'sftp:tctest@localhost:2477/deep'; windows: viewer [C:\Users\pavel\AppData\Local\Temp\SAL4B6.tmp\a_b_.._.._.._tc477_deep.txt [Plain Text] - Code Viewer]
+Registry: restored; identical=True; SHA-256 before 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9 / after 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
+
+Server log:
+  1797237766.108 start 2477
+  1797237766.246 connect
+  1797237766.252 session error SSHException('Error reading SSH protocol banner[WinError 10054] St\u00E1vaj\u00EDc\u00ED p\u0159ipojen\u00ED bylo vynucen\u011B ukon\u010Deno vzd\u00E1len\u00FDm hostitelem')
+  1797237766.253 disconnected
+  1797237769.847 connect
+  1797237770.366 disconnected
+  1797237770.825 connect
+  1797237770.844 realpath /ctl -> /ctl
+  1797237770.844 stat /ctl ok
+  1797237770.845 opendir /ctl ok (1)
+  1797237775.743 open /ctl/ok.txt flags=0x0
+  1797237775.745 close /ctl/ok.txt
+  1797237780.346 disconnected
+  1797237786.044 connect
+  1797237786.547 disconnected
+  1797237787.017 connect
+  1797237787.035 realpath /esc -> /esc
+  1797237787.036 stat /esc ok
+  1797237787.036 opendir /esc ok (1)
+  1797237791.888 open /esc/x\..\..\tc477\escaped.txt flags=0x0
+  1797237791.889 close /esc/x\..\..\tc477\escaped.txt
+  1797237796.038 disconnected
+  1797237802.164 connect
+  1797237802.682 disconnected
+  1797237803.136 connect
+  1797237803.140 realpath /victim -> /victim
+  1797237803.141 stat /victim ok
+  1797237803.141 opendir /victim ok (1)
+  1797237807.978 open /victim/v\..\..\tc477\victim.txt flags=0x0
+  1797237807.980 close /victim/v\..\..\tc477\victim.txt
+  1797237812.143 disconnected
+  1797237818.218 connect
+  1797237818.721 disconnected
+  1797237819.193 connect
+  1797237819.211 realpath /deep -> /deep
+  1797237819.212 stat /deep ok
+  1797237819.212 opendir /deep ok (1)
+  1797237824.012 open /deep/a\b\..\..\..\tc477\deep.txt flags=0x0
+  1797237824.013 close /deep/a\b\..\..\..\tc477\deep.txt
+  1797237828.214 disconnected
+
+Rows: PASS 8, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

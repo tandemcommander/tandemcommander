@@ -21,6 +21,7 @@ BOOL InitializeDiskCache();
 #define DCGNE_TOOLONGNAME 3
 #define DCGNE_ERRCREATINGTMPDIR 4
 #define DCGNE_ALREADYEXISTS 5
+#define DCGNE_INVALIDNAME 6 // feature 477: 'tmpName' is not one name (salcachename.h)
 
 //****************************************************************************
 //
@@ -413,6 +414,9 @@ public:
     //               historical rule; the plug-in services keep it - a plug-in may copy the path into
     //               a MAX_PATH buffer); TRUE = it must fit MAX_PATH - 1 UTF-16 units, its UTF-8 may be
     //               longer (the core's F3 / F4 of archive members - salcachename.h)
+    // feature 477: a 'tmpName' that is not one name (a separator, ':', only dots and spaces -
+    // SalCacheTmpNameIsOneComponentU8) is refused before anything on disk is touched: NULL,
+    // 'exists' TRUE (a fatal error), DCGNE_INVALIDNAME
     const char* GetName(const char* name, const char* tmpName, BOOL* exists, BOOL onlyAdd,
                         const char* rootTmpPath, BOOL ownDelete,
                         CPluginInterfaceAbstract* ownDeletePlugin, int* errorCode,
