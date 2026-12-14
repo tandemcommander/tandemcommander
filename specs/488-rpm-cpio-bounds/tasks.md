@@ -35,8 +35,8 @@
 
 - [X] T011 Encoding guard `python tools/check_encoding.py --strict` -> TOTAL 0; `.\build.cmd` -> BUILD SUCCEEDED; saltests 0 failed
 - [X] T012 Probe rows added before the after run: OPEN-RPMHDR-IDX-HUGE / OPEN-RPMHDR-SEC-PAST (the panel path of FR-003) and OPEN-Z-OK (a well-formed `.Z` of a tar opened in the panel, US4 regression); then the probe after: `specs/488-rpm-cpio-bounds/probe/rpm488_probe.ps1` -> 0 FAIL (`probe/result_after.txt`); negative control (a build without the entry check) shows the probe fails
-- [ ] T013 Regression probes of the area: `specs/393-cpio-long-name/probe/cpio393_probe.ps1`, `specs/395-cpio-solo-empty-name/probe/cpiosolo_probe.ps1` -> 0 FAIL
-- [ ] T014 `specs/488-rpm-cpio-bounds/fix-log.md`: after measurements, findings fixed on the way, checks
+- [X] T013 Regression probes of the area: `specs/393-cpio-long-name/probe/cpio393_probe.ps1`, `specs/395-cpio-solo-empty-name/probe/cpiosolo_probe.ps1` -> 0 FAIL
+- [X] T014 `specs/488-rpm-cpio-bounds/fix-log.md`: after measurements, findings fixed on the way, checks
 
 ## Dependencies
 

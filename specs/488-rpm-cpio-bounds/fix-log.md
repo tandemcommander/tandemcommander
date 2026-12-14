@@ -81,3 +81,10 @@ file, refused with the existing "Corrupted file header record." box before alloc
 - Negative control: the same probe on HEAD's build (`probe/result_before.txt`, `result_before2.txt`) failed
   every crafted row (8 crashes, 3 hangs, 5 heap dumps); the new OPEN-RPMHDR / OPEN-Z rows were added after
   that run (their before state: see the review).
+- Regression probes of the area on this build: 393 `cpio393_probe.ps1` PASS 28 / FAIL 0
+  (`probe/regress_393.txt`, as recorded by 393), 395 `cpiosolo_probe.ps1` PASS 46 / FAIL 0
+  (`probe/regress_395.txt`, as recorded by 395).
+- Translations: no UI string, menu or dialog changed (only existing strings are shown; the dump's new
+  text is untranslated like all its labels) - no `.slt` refresh.
+
+## Review
