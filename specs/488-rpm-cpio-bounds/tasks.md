@@ -5,7 +5,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Start `specs/488-rpm-cpio-bounds/fix-log.md` with the before measurement (probe `probe/result_before.txt`, `probe/result_before2.txt`: 32 FAIL rows, 7 crashes, 3 hangs, heap bytes in 5 dumps)
+- [ ] T001 Start `specs/488-rpm-cpio-bounds/fix-log.md` with the before measurement (probe `probe/result_before.txt`, `probe/result_before2.txt`: 32 FAIL rows: 8 crashes, 3 hangs, heap bytes in 5 dumps)
 
 ## Phase 2: Foundational (the pure rules)
 
@@ -34,8 +34,8 @@
 ## Phase 7: Polish & verification
 
 - [ ] T011 Encoding guard `python tools/check_encoding.py --strict` -> TOTAL 0; `.\build.cmd` -> BUILD SUCCEEDED; saltests 0 failed
-- [ ] T012 Probe after: `specs/488-rpm-cpio-bounds/probe/rpm488_probe.ps1` -> 0 FAIL (`probe/result_after.txt`); negative control (a build without the entry check) shows the probe fails
-- [ ] T013 Regression probes of the area: `specs/393-cpio-long-name/probe/cpio393_probe.ps1`, `specs/395-cpio-solo-empty-name/probe/cpiosolo_probe.ps1` -> 0 FAIL; a `.Z` regression if an existing probe covers `.Z`
+- [ ] T012 Probe rows added before the after run: OPEN-RPMHDR-IDX-HUGE / OPEN-RPMHDR-SEC-PAST (the panel path of FR-003) and OPEN-Z-OK (a well-formed `.Z` of a tar opened in the panel, US4 regression); then the probe after: `specs/488-rpm-cpio-bounds/probe/rpm488_probe.ps1` -> 0 FAIL (`probe/result_after.txt`); negative control (a build without the entry check) shows the probe fails
+- [ ] T013 Regression probes of the area: `specs/393-cpio-long-name/probe/cpio393_probe.ps1`, `specs/395-cpio-solo-empty-name/probe/cpiosolo_probe.ps1` -> 0 FAIL
 - [ ] T014 `specs/488-rpm-cpio-bounds/fix-log.md`: after measurements, findings fixed on the way, checks
 
 ## Dependencies
