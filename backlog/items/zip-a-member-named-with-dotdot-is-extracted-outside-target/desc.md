@@ -1,16 +1,16 @@
 ---
 title: ZIP: a member named with .. is extracted outside the target folder
 type: bug
-status: open
+status: in-progress
 severity: 8
 area: archives
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-14
+verified: 2026-12-14 1a968776
 effort: M
-feature: -
+feature: 481
 related: []
 depends-on: []
 reason: -
@@ -63,3 +63,5 @@ measured end to end yet: the run builds the crafted archive first.
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-14 — verified at 1a968776: reproduced at 1a968776: probe zip481 Alt+F9 and panel Copy of a crafted zip wrote a/escape1-3.txt two levels above the target
+- 2026-12-14 — run started, feature 481
