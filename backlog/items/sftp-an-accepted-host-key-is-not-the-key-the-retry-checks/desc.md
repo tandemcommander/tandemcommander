@@ -1,16 +1,16 @@
 ---
 title: SFTP: the host key the user accepted is not the key the retry connection checks
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: sftp
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-14
+verified: 2026-12-14 648aa48e
 effort: S
-feature: -
+feature: 487
 related: []
 depends-on: []
 reason: -
@@ -52,3 +52,5 @@ consequence is credentials sent to the wrong party.
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-14 — verified at 648aa48e: reproduced at 648aa48e: probe sftp487 (paramiko server presenting key A then key B) - Once or Trust on A, the password went to key B with no question; 7 PASS / 3 FAIL
+- 2026-12-14 — run started, feature 487
