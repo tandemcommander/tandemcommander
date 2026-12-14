@@ -27,7 +27,7 @@
 
 - [X] T009 Mutants of `salisz.h` (each check removed in turn, in a copy) are caught by saltests; record in `fix-log.md`
 - [X] T010 Encoding guard `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`
-- [ ] T011 Add the person check (open a real UltraISO ISZ image) to the release checklist at closing; complete `fix-log.md`
+- [X] T011 Add the person check (open a real UltraISO ISZ image) to the release checklist at closing; complete `fix-log.md`
 
 ## Dependencies
 

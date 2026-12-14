@@ -108,6 +108,22 @@ checks stay (they document the rule and keep the arithmetic away from 0).
   same; an allocation the core's memory box answers. Recorded as a limit.
 - NOTE 2 - the reviewer did not run saltests; NOTE 3 - closing records not yet written (step 8).
 
+### Review 2 (independent agent, refute-first, HEAD 0215d435) - no MUST, no SHOULD
+
+- Checked: the stored probe results against the build time of `uniso.spl` (linked after the last source change,
+  before the probe run); the mutant harness (74 / 0, 20 of 23 caught, survivors equivalent); a differential test
+  of 20,000 random geometries against main's trim arithmetic and about 1.33 million lookups of `LoadBlock`'s new
+  selection against main's linear search (ISZ edges, unsorted overlapping DMG-like tables with the flag off, 2^26
+  blocks; a mutant `outPos < pos` gave 335,209 mismatches - the test catches a wrong search); the caller; data
+  loss (a refused image is kept); encoding and clang-format.
+- NOTE 1 - the 2.7 GB block table for 2^26 chunks of width 1: the recorded limit (an allocation the core's memory
+  box answers on a small machine, never a crash).
+- NOTE 2 - an image of zero chunks may claim files of up to 2^52 bytes (a decompression bomb): not a defect of
+  this reader - every unpacker of the program (ZIP, 7-Zip, TAR) writes what an archive declares, the copy
+  progress can be cancelled and a full disk is reported; recorded here, no item.
+- NOTE 3 - closing records and the person check: done in step 8. NOTE 4 - saltests not run by the reviewer (the
+  run's own run: 658,591 / 0).
+
 ## Findings fixed on the way
 
 - **The block lookup was linear in the chunk count** (review 1 NOTE 1, severity 3): `CBlockedFile::LoadBlock`
@@ -128,3 +144,9 @@ checks stay (they document the rule and keep the arithmetic away from 0).
   caught (the 3 equivalent survivors as above).
 - Probe `probe/result_review1_debug.txt`: **PASS 34, FAIL 0** (17 rows: 6 valid, 11 crafted).
 - Feature 475's DMG probe (`LoadBlock` is shared): `probe/regress_475_debug.txt` **PASS 40, FAIL 0**.
+
+## Closing
+
+- Release checklist `manual-checks-owed-before-the-next-release`: one line added (real UltraISO ISZ images, feature 484).
+- No UI string changed: no translation refresh. No `## [Unreleased]` section in `CHANGELOG.md` (the tree is
+  prepared for 0.6.0): the entry is in `closing-report.md`, owed to the maintainer as in 481-483.
