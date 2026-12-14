@@ -23,10 +23,16 @@
                       -> a.txt, a.txt_hid, t.txt_, _CON, _nul.txt, q_.txt, d_/x.txt
       TAR-LINK-UNP    c:x.txt (L), hard link b.txt -> c:x.txt  -> c_x.txt = L, b.txt = L
       CPIO-NAMES-UNP  newc a.txt, a.txt:hid, t.txt.          -> a.txt, a.txt_hid, t.txt_
+      GZ-DOTARC-UNP   archive named ..gz, no stored name     -> _ (the archive's name made safe, review 1)
+      DEEP-AUX-UNP    ustar ok.txt + aux/ x 62 + f.txt (review 1) -> both, the folders _aux
     Copy rows: the left panel opens the archive, the right shows tgt; Select All (842), Copy (727),
     boxes OK.
       GZ-BS-COPY      as GZ-BS-UNP
       TAR-NAMES-COPY  as TAR-NAMES-UNP
+      DEEP-AUX-COPY   as DEEP-AUX-UNP: the cleaned folder part exceeds the listing (review 1 of 478:
+                      the whole archive failed to open) -> at open one "(206)" box naming the member,
+                      ok.txt listed and copied
+      DEEP-ABC-COPY   the same with abc/ (unchanged by the cleaning): both listed and copied, no box
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
     Exit code = number of FAIL rows.
 
@@ -144,7 +150,7 @@ function Unpack-Row([string]$Case, [string]$ArcName, $Want) {
 }
 
 # the archive opened in the left panel, Select All, Copy (F5) to tgt in the right panel
-function Copy-Row([string]$Case, [string]$ArcName, $Want) {
+function Copy-Row([string]$Case, [string]$ArcName, $Want, [string]$OpenBox) {
     if (-not (Want $Case)) { return }
     $d = $Root + '\' + $Case
     $arc = $d + '\a\b\src\' + $ArcName; $tgt = $d + '\a\b\tgt'
@@ -170,7 +176,14 @@ function Copy-Row([string]$Case, [string]$ArcName, $Want) {
         $other = @($r.Messages | Where-Object { -not ($_ -match "^\[#32770 'Copy'\]") })
         $msgs = if ($other.Count) { $other -join ' || ' } else { 'no window' }
         End-Row $Case $id $null $before; $id = 0
-        Verdict $Case $d $tgt $Want $msgs $null ('at open: ' + (Tail $openMsgs 120) + '; ')
+        if ($OpenBox) {
+            # exactly the one expected box at open (all of its words), and nothing else
+            $okOpen = ($openMsgs -ne 'no window') -and (-not $openMsgs.Contains(' || '))
+            foreach ($w in ($OpenBox -split '\|')) { if (-not $openMsgs.Contains($w)) { $okOpen = $false } }
+            if (-not $okOpen) { $msgs = 'UNEXPECTED AT OPEN ' + $openMsgs + ' || ' + $msgs }
+        }
+        elseif ($openMsgs -ne 'no window') { $msgs = 'AT OPEN ' + $openMsgs + ' || ' + $msgs }
+        Verdict $Case $d $tgt $Want ($msgs -replace '^(.*) \|\| no window$', '$1') $null ('at open: ' + (Tail $openMsgs 160) + '; ')
     }
     catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row $Case $id $null $before } }
@@ -199,8 +212,14 @@ try {
     Unpack-Row 'TAR-NAMES-UNP' 't.tar' $tarWant
     Unpack-Row 'TAR-LINK-UNP' 't.tar' ([ordered]@{ 'c_x.txt' = 'L'; 'b.txt' = 'L' })
     Unpack-Row 'CPIO-NAMES-UNP' 't.cpio' ([ordered]@{ 'a.txt' = 'A'; 'a.txt_hid' = 'H'; 't.txt_' = 'T' })
+    Unpack-Row 'GZ-DOTARC-UNP' '..gz' ([ordered]@{ '_' = 'G' })
+    $deepAux = ((@('_aux') * 62) -join '/') + '/f.txt'
+    $deepAbc = ((@('abc') * 62) -join '/') + '/f.txt'
+    Unpack-Row 'DEEP-AUX-UNP' 't.tar' ([ordered]@{ 'ok.txt' = 'O'; $deepAux = 'D' })
     Copy-Row 'GZ-BS-COPY' $gz ([ordered]@{ 'esc478.txt' = 'G' })
     Copy-Row 'TAR-NAMES-COPY' 't.tar' $tarWant
+    Copy-Row 'DEEP-AUX-COPY' 't.tar' ([ordered]@{ 'ok.txt' = 'O' }) '(206)|_aux\_aux'
+    Copy-Row 'DEEP-ABC-COPY' 't.tar' ([ordered]@{ 'ok.txt' = 'O'; $deepAbc = 'D' })
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

@@ -321,7 +321,7 @@ CDecompressFile::GetOldName()
         const char* end = strrchr(begin, '.');
         if (end == NULL) // ".cvspass" counts as an extension in Windows
             end = begin + strlen(begin);
-        OldName = (char*)malloc(end - begin + 1);
+        OldName = (char*)malloc(end - begin + 2); // + the '_' before a device name (feature 478)
         if (OldName == NULL)
         {
             SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_MEMORY), LoadStr(IDS_GZERR_TITLE),
@@ -330,6 +330,9 @@ CDecompressFile::GetOldName()
         }
         memcpy(OldName, begin, end - begin);
         OldName[end - begin] = '\0';
+        // feature 478 (review 1): made a safe name too - "..gz" gave ".", the target folder itself,
+        // ".gz" an empty name; an ordinary archive name is left byte for byte
+        SalArcCleanItemName(OldName, end - begin + 2);
     }
     return OldName;
 }

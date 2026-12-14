@@ -87,3 +87,35 @@ last component; `NEGATIVE CONTROL 478` lines, removed afterwards), full `build.c
   (escape `a/esc478.txt`, streams `a.txt:hid` / `c:x.txt`), controls PASS.
 Header restored from the copy, rebuilt: BUILD SUCCEEDED, saltests 658213 / 0, probe again 24 / 0
 (`probe/result_after.txt`, label `after-restored`).
+
+## Review
+
+### Review 1 (independent agent, refute-first) - no MUST
+
+- Re-ran the probe at cc91f44b: 24 / 0; saltests 658213 / 0; callers enumerated independently (same
+  list as above); data safety holds.
+- **SHOULD-1 (severity ~3) - fixed.** A plain ustar name skipped the listing's length bound
+  (`SalPaxNameUsableU8` ran only for PAX / GNU / cpio names: a ustar folder part fits by the field
+  sizes). The cleaning's `_` before every device-name folder broke that: `aux/` x 62 + `f.txt`
+  (prefix 155 + name 97 bytes) made the folder part > 255 bytes, the core's AddFile failed and the
+  whole archive did not open ("Internal error: file data structure corrupted"); the same tar with
+  `abc/` opened (reviewer's scratch probe, `%TEMP%\rev478`). Fix: `CleanNormalizedName` reports
+  whether the name grew; such a name takes the bound like a PAX name (`untar.cpp`, the
+  `nameGrew` condition) - the member is refused alone with feature 306's "(206)" box, the rest lists.
+  New probe rows DEEP-AUX-UNP (extraction has no listing bound: both files), DEEP-AUX-COPY (one
+  "(206)" box naming `_aux\_aux...\f.txt` at open, `ok.txt` copied), DEEP-ABC-COPY (control,
+  unchanged name: both copied, no box). Before the fix (reviewer, at cc91f44b): DEEP-AUX-COPY FAIL.
+- **NOTE-1 - fixed.** `SalArcCleanPathComponentsU8` restated the character / trailing-dot rule; it
+  now copies the component and calls `SalArcNameDetail::CleanOneName` (no overwrite of the first
+  letter: a prefix that does not fit is "out too small"). saltests unchanged and green (the sweep
+  covers it).
+- **NOTE-2 - fixed (severity 2, finding on the way).** `GetOldName`'s fallback (the archive's name
+  without its extension) was not cleaned: an archive `..gz` gave `.` (the target folder itself,
+  "already used for a directory" box). Now `SalArcCleanItemName` on the fallback (`..gz` -> `_`);
+  ordinary names unchanged byte for byte. Probe row GZ-DOTARC-UNP.
+- NOTE-3 (`LoadStr` vs `LoadStrU8` in the two out-of-memory branches) - each matches the code around
+  it; not changed.
+
+After the fixes: `build.cmd` BUILD SUCCEEDED (warnings C4267 in untar.cpp are the existing
+`NameLen = strlen` lines, moved), saltests 658213 / 0, probe `probe/result_after.txt` **32 PASS / 0
+FAIL** (16 RUN + 16 END).

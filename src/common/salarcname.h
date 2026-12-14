@@ -270,25 +270,21 @@ inline bool SalArcCleanPathComponentsU8(const char* in, char* out, size_t outSiz
         while (*p != 0 && !IsSep(*p))
             p++;
         size_t len = (size_t)(p - comp);
-        bool reserved = IsReservedDeviceName(comp, (int)len);
-        if (w + (reserved ? 1 : 0) + len + 1 > outSize)
+        if (w + len + 1 > outSize)
         {
             out[0] = 0;
             return false;
         }
-        if (reserved)
-            out[w++] = '_';
-        size_t start = w;
-        for (size_t i = 0; i < len; i++)
+        // the one rule, not a copy of it (review 1 of 478): the component in place, then CleanOneName
+        // (its '_' prefix for a device name must fit - never the first letter overwritten here)
+        memcpy(out + w, comp, len);
+        out[w + len] = 0;
+        if (!CleanOneName(out + w, outSize - w, false))
         {
-            unsigned char c = (unsigned char)comp[i];
-            if (c < 0x20 || c == ':' || c == '<' || c == '>' || c == '"' || c == '|' || c == '?' || c == '*')
-                out[w++] = '_';
-            else
-                out[w++] = (char)c;
+            out[0] = 0;
+            return false;
         }
-        for (size_t i = w; i > start && (out[i - 1] == '.' || out[i - 1] == ' '); i--)
-            out[i - 1] = '_';
+        w += strlen(out + w);
     }
     out[w] = 0;
     return true;

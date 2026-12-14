@@ -26,9 +26,11 @@
 
 // feature 478: a name normalized by SalTarNormalizeNameU8 (malloc'd), every component made a safe
 // name by SalArcCleanPathComponentsU8; 'name' is replaced by the cleaned copy. FALSE only when out
-// of memory ('name' then unchanged).
-static BOOL CleanNormalizedName(char*& name)
+// of memory ('name' then unchanged). 'grew' (optional): TRUE when the cleaned name is longer (a '_'
+// before a device name) - it may then exceed a bound the name kept before (review 1 of 478).
+static BOOL CleanNormalizedName(char*& name, BOOL* grew = NULL)
 {
+    size_t oldLen = strlen(name);
     size_t size = 2 * strlen(name) + 2; // a component grows by at most its '_' prefix
     char* clean = (char*)malloc(size);
     if (clean == NULL)
@@ -38,6 +40,8 @@ static BOOL CleanNormalizedName(char*& name)
         free(clean);
         return FALSE;
     }
+    if (grew != NULL)
+        *grew = strlen(clean) > oldLen;
     free(name);
     name = clean;
     return TRUE;
@@ -2366,7 +2370,8 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
     // feature 478: every component made a safe name (salarcname.h) - "a.txt:hid" wrote an NTFS
     // stream of a.txt, "t.txt." and "CON" created names Windows programs cannot open; listing,
     // matching and extraction all read this name, so they stay consistent
-    if (!CleanNormalizedName(tmpName))
+    BOOL nameGrew = FALSE;
+    if (!CleanNormalizedName(tmpName, &nameGrew))
     {
         free(tmpName);
         SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
@@ -2474,7 +2479,9 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
     BOOL cpioName = header.Format == e_NewASCII || header.Format == e_CRCASCII || header.Format == e_OldASCII ||
                     header.Format == e_Binary || header.Format == e_SwapBinary;
     BOOL nameIsDir = header.IsDir || (cpioName && (header.Mode.LoDWord & CP_IFMT) == CP_IFDIR);
-    if ((header.NameFromPax || header.NameFromGnu || cpioName) &&
+    // Feature 478 (review 1): also a ustar name the cleaning made longer ("aux/" -> "_aux/" in every
+    // folder) - a ustar folder part fits the listing by the format's field sizes only before that
+    if ((header.NameFromPax || header.NameFromGnu || cpioName || nameGrew) &&
         !SalPaxNameUsableU8(header.Name, nameIsDir != FALSE, ListingPrefixLen, Listing != FALSE))
     {
         header.Ignored = TRUE;
