@@ -247,19 +247,16 @@ static BOOL CabMemberNameToU8(const char* name, int attribs, char* buf, int bufS
 }
 
 // Feature 479: the next-cabinet ('cab') and next-disk ('disk') names of a cabinet header, as FDI
-// stores them. An empty next-cabinet name = the set ends here (the disk name is then unused). Else both
-// must be one plain file name in both readings (CabNextNameAccepted, cabname.h): the next-cabinet name
-// is joined to the current cabinet's folder - "..\x.cab", "sub\x.cab", "C:x.cab" point elsewhere.
+// stores them, decoded here and judged by CabNextNamesAccepted (cabname.h, saltests): an empty
+// next-cabinet name ends the set; else the next-cabinet name must be one plain file name in both
+// readings - it is joined to the current cabinet's folder ("..\x.cab", "sub\x.cab", "C:x.cab" point
+// elsewhere) - and the disk name empty or plain. A name that cannot be decoded is refused.
 static BOOL CabNextNamesSafe(const char* cab, const char* disk)
 {
-    if (cab == NULL || cab[0] == 0)
-        return TRUE;
-    char u8[U8_MAX_CAB_NAME];
-    if (!CabNameToU8(cab, 0, u8, U8_MAX_CAB_NAME) || !CabNextNameAccepted(cab, u8))
-        return FALSE;
-    if (disk == NULL || !CabNameToU8(disk, 0, u8, U8_MAX_CAB_NAME) || !CabNextNameAccepted(disk, u8))
-        return FALSE;
-    return TRUE;
+    char cabU8[U8_MAX_CAB_NAME], diskU8[U8_MAX_CAB_NAME];
+    const char* cabDecoded = cab != NULL && CabNameToU8(cab, 0, cabU8, U8_MAX_CAB_NAME) ? cabU8 : NULL;
+    const char* diskDecoded = disk != NULL && CabNameToU8(disk, 0, diskU8, U8_MAX_CAB_NAME) ? diskU8 : NULL;
+    return CabNextNamesAccepted(cab, cabDecoded, disk, diskDecoded);
 }
 
 // case-insensitive compare of two UTF-8 names, done on their UTF-16 form

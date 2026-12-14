@@ -75,3 +75,20 @@ inline bool CabNextNameAccepted(const char* stored, const char* decoded)
         return false;
     return stored != NULL && (!SplIsWtf8(stored) || CabNextNameIsPlain(stored));
 }
+
+// C3 (review 1 of 479): the header's next-cabinet ('cab') and next-disk ('disk') names, each as stored
+// and decoded (decoded NULL = it could not be decoded). An empty next-cabinet name = the set ends here:
+// accepted, the disk name unused. Otherwise the cabinet name must be accepted (C2), and the disk name -
+// only shown in the next-volume dialog - must be empty (makecab writes an empty label when the
+// template is empty) or accepted.
+inline bool CabNextNamesAccepted(const char* cabStored, const char* cabDecoded, const char* diskStored,
+                                 const char* diskDecoded)
+{
+    if (cabStored == NULL || cabStored[0] == 0)
+        return true;
+    if (!CabNextNameAccepted(cabStored, cabDecoded))
+        return false;
+    if (diskStored == NULL || diskStored[0] == 0)
+        return true;
+    return CabNextNameAccepted(diskStored, diskDecoded);
+}

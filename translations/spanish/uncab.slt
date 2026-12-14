@@ -92,5 +92,5 @@ COMMENT,"Versión en español"
 1041,1,"Error"
 1042,1,"Hojear y extraer archivos CAB."
 1043,1,"Acerca del Plugin"
-1044,1,"El fichero cabinet nombra su siguiente volumen con una ruta en lugar de un simple nombre de fichero. Se ha rechazado el fichero cabinet."
+1044,1,"El fichero cabinet nombra su siguiente volumen o disco con una ruta en lugar de un simple nombre. Se ha rechazado el fichero cabinet."
 

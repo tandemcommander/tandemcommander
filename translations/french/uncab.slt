@@ -92,5 +92,5 @@ COMMENT,"Version française"
 1041,1,"Erreur"
 1042,1,"Parcourir et extraire le contenu d'archives CAB."
 1043,1,"A propos du module"
-1044,1,"Le fichier Cabinet nomme son volume suivant par un chemin au lieu d'un simple nom de fichier. Le fichier Cabinet a été refusé."
+1044,1,"Le fichier Cabinet nomme son volume ou disque suivant par un chemin au lieu d'un simple nom. Le fichier Cabinet a été refusé."
 

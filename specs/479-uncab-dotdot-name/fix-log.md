@@ -92,3 +92,34 @@ Reachability: UnCAB is `on` in `plugins.cfg`; Unpack (Alt+F9) on a `.cab` -> `Un
 - Layout drift committed with the feature (pipeline output): de 2 rows, fr 1, nl 1, ro 1, es 1 (the
   "Don't display this message" check box widths); cs, hu, sk 0. VERSION rows 185 -> 199 in all 8.
 - `.\build.cmd full` -> `BUILD SUCCEEDED`.
+
+## Review
+
+### Review 1 (refute-first, independent agent)
+
+- **MUST-1 - valid makecab sets with an empty disk label were refused.** `CabNextNamesSafe` checked the
+  disk name whenever a next cabinet was named, and `CabNextNameIsPlain("")` is false; makecab writes an
+  empty next-disk name when `DiskLabelTemplate` is empty. Reviewer's rows on the build of bc78a2fc:
+  `MKNODISK-UNP` 0 of 2 files + the refusal box, `MKNODISK-OPEN` the box, panel outside. My own spec had
+  added "non-empty" for the disk name, which the item's *Expected* does not ask.
+  **Fixed**: the pair rule moved into `cabname.h` as `CabNextNamesAccepted` (contract C3, saltests 10
+  checks: no next cabinet -> accepted whatever the label; an empty label accepted; a path in either refused;
+  an undecodable name refused); `uncab.cpp` `CabNextNamesSafe` only decodes and calls it. Probe rows
+  `MKNODISK-UNP` and `MKNODISK-OPEN` added (makecab set with `.Set DiskLabelTemplate=`): PASS.
+- **SHOULD-2 - a disk label with `:` or `/` refuses a valid set** (`Setup: Disk */3`, reviewer's
+  `MKCOLON-UNP`). The check follows the item's *Expected* to the letter (disk name "only as a plain file
+  name"); dropping it contradicts *Expected* -> a maintainer question: Inbox `decision` item
+  `uncab-should-the-next-disk-label-of-a-cabinet-header-be` (recommendation: check only the next-cabinet
+  name). Its second half (the message spoke only of the "next volume") **fixed**: the English now reads
+  "The cabinet names its next volume or disk with a path instead of a plain name. The cabinet was refused.";
+  the 8 pins rewritten in the module's terms (de "Datenträger", fr "disque", es "disco", nl "disk",
+  hu "lemez", ro "disc", cs/sk "disk"); merge 0 gaps, 0 DeepL characters, `slt --verify` byte-exact.
+- NOTE-3 (two names cleaning to one meet the Overwrite question): 087's behaviour, already recorded.
+- NOTE-4 (a later volume refusing after earlier volumes were extracted): consistent with the spec's
+  "refuse the cabinet" decision; nothing outside the target. Kept.
+- NOTE-5: the rest confirmed (one name at the decode point, `fileName + RootLen` safe, the growth bound,
+  both readings of the next name, the outer loops' `NextCAB` checked before use, slot 1044, pins).
+
+After the fixes: `.\build.cmd full` -> BUILD SUCCEEDED; saltests -> `658275 checks, 0 failed`; encoding
+guard TOTAL 0; probe `probe/result_after.txt` -> **28 PASS / 0 FAIL** (13 RUN rows incl. MAKECAB-UNP,
+MKNODISK-UNP / -OPEN), registry restored identical.

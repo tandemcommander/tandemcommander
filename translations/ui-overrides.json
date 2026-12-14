@@ -4516,31 +4516,31 @@
   },
   "uncab": {
     "_feature_479": [
-      "IDS_UNSAFENEXTCAB: the module's established term for the cabinet (strings 1028/1031/1037: cs 'Cabinet', sk 'Kabinet', de 'CAB-Datei' and 'Teilarchiv' for a volume, fr 'fichier Cabinet', es 'fichero cabinet', nl 'cabinet bestand', hu 'Cabinet fájl', ro 'fișierul cabinet'); DeepL wrote 'Archiv' / 'Cabinet' / 'archivo CAB' / 'CAB-tárhely' (storage) and de 'seinen nächsten Volume'."
+      "IDS_UNSAFENEXTCAB: the module's established term for the cabinet (strings 1028/1031/1037: cs 'Cabinet', sk 'Kabinet', de 'CAB-Datei' and 'Teilarchiv' for a volume, fr 'fichier Cabinet', es 'fichero cabinet', nl 'cabinet bestand', hu 'Cabinet fájl', ro 'fișierul cabinet'); DeepL wrote 'Archiv' / 'Cabinet' / 'archivo CAB' / 'CAB-tárhely' (storage) and de 'seinen nächsten Volume'. Review 1 of 479 reworded the English (volume or disk, a plain name); the pins follow, de 'Datenträger' and nl 'disk' / hu 'lemez' / cs/sk 'disk' as in the module's 1040 / IDD_CHANGEDISK texts."
     ],
     "czech": {
-      "IDS_UNSAFENEXTCAB": "Cabinet pojmenovává svůj další svazek cestou namísto prostého názvu souboru. Cabinet byl odmítnut."
+      "IDS_UNSAFENEXTCAB": "Cabinet pojmenovává svůj další svazek nebo disk cestou namísto prostého názvu. Cabinet byl odmítnut."
     },
     "slovak": {
-      "IDS_UNSAFENEXTCAB": "Kabinet pomenúva svoj ďalší zväzok cestou namiesto bežného názvu súboru. Kabinet bol odmietnutý."
+      "IDS_UNSAFENEXTCAB": "Kabinet pomenúva svoj ďalší zväzok alebo disk cestou namiesto bežného názvu. Kabinet bol odmietnutý."
     },
     "german": {
-      "IDS_UNSAFENEXTCAB": "Die CAB-Datei benennt ihr nächstes Teilarchiv mit einem Pfad statt mit einem einfachen Dateinamen. Die CAB-Datei wurde abgelehnt."
+      "IDS_UNSAFENEXTCAB": "Die CAB-Datei benennt ihr nächstes Teilarchiv oder ihren nächsten Datenträger mit einem Pfad statt mit einem einfachen Namen. Die CAB-Datei wurde abgelehnt."
     },
     "french": {
-      "IDS_UNSAFENEXTCAB": "Le fichier Cabinet nomme son volume suivant par un chemin au lieu d'un simple nom de fichier. Le fichier Cabinet a été refusé."
+      "IDS_UNSAFENEXTCAB": "Le fichier Cabinet nomme son volume ou disque suivant par un chemin au lieu d'un simple nom. Le fichier Cabinet a été refusé."
     },
     "spanish": {
-      "IDS_UNSAFENEXTCAB": "El fichero cabinet nombra su siguiente volumen con una ruta en lugar de un simple nombre de fichero. Se ha rechazado el fichero cabinet."
+      "IDS_UNSAFENEXTCAB": "El fichero cabinet nombra su siguiente volumen o disco con una ruta en lugar de un simple nombre. Se ha rechazado el fichero cabinet."
     },
     "dutch": {
-      "IDS_UNSAFENEXTCAB": "Het cabinet bestand benoemt het volgende volume met een pad in plaats van een gewone bestandsnaam. Het cabinet bestand is geweigerd."
+      "IDS_UNSAFENEXTCAB": "Het cabinet bestand benoemt het volgende volume of de volgende disk met een pad in plaats van een gewone naam. Het cabinet bestand is geweigerd."
     },
     "hungarian": {
-      "IDS_UNSAFENEXTCAB": "A Cabinet fájl a következő kötetét egyszerű fájlnév helyett elérési úttal nevezi meg. A Cabinet fájl elutasítva."
+      "IDS_UNSAFENEXTCAB": "A Cabinet fájl a következő kötetét vagy lemezét egyszerű név helyett elérési úttal nevezi meg. A Cabinet fájl elutasítva."
     },
     "romanian": {
-      "IDS_UNSAFENEXTCAB": "Fișierul cabinet denumește următorul volum cu o cale în loc de un simplu nume de fișier. Fișierul cabinet a fost respins."
+      "IDS_UNSAFENEXTCAB": "Fișierul cabinet denumește următorul volum sau disc cu o cale în loc de un simplu nume. Fișierul cabinet a fost respins."
     }
   }
 }

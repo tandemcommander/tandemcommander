@@ -26299,6 +26299,19 @@ static void TestCabNames479()
     CHECK(!CabNextNameAccepted(NULL, "x.cab"));
     CHECK(!CabNextNameAccepted("x.cab", NULL));
 
+    // (3b) C3, review 1 of 479: the header's pair. No next cabinet -> accepted whatever the disk name;
+    // an empty disk label (makecab with an empty DiskLabelTemplate) is accepted; a path in either is not
+    CHECK(CabNextNamesAccepted("", "", "..\\D2", "..\\D2"));
+    CHECK(CabNextNamesAccepted(NULL, NULL, NULL, NULL));
+    CHECK(CabNextNamesAccepted("set2.cab", "set2.cab", "", ""));
+    CHECK(CabNextNamesAccepted("set2.cab", "set2.cab", "", NULL));
+    CHECK(CabNextNamesAccepted("set2.cab", "set2.cab", NULL, NULL));
+    CHECK(CabNextNamesAccepted("set2.cab", "set2.cab", "Disk 2", "Disk 2"));
+    CHECK(!CabNextNamesAccepted("..\\evil.cab", "..\\evil.cab", "D2", "D2"));
+    CHECK(!CabNextNamesAccepted("set2.cab", NULL, "D2", "D2")); // the cabinet name not decodable
+    CHECK(!CabNextNamesAccepted("set2.cab", "set2.cab", "..\\D2", "..\\D2"));
+    CHECK(!CabNextNamesAccepted("set2.cab", "set2.cab", "D2", NULL));
+
     // (4) the probe's member names through SalArcCleanItemPath: what UnCAB now lists and extracts
     static const char* const member[][2] = {
         {"..\\..\\esc.txt", "esc.txt"},
