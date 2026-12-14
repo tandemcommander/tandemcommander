@@ -1,0 +1,198 @@
+sftp258_probe (feature 258), run: after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 09:09; desktop 'tc_probe_1612'; ACP 1250; registry key existed True; export SHA-256 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
+Server  : dropsftp.py pid 31200 on 127.0.0.1:2258, root C:\Users\pavel\AppData\Local\Temp\tc258\srv
+
+DROPNEW    ROW    PASS        drop\up.txt holds 'DROP-NEW'; .tcpart-* in drop: 0; an error box False; connected: True [password, host key] at 'sftp:tctest@localhost:2258/pub'; dialogs: typed into [Copy]
+DROPNEW    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DROPEXIST  ROW    PASS        drop\up.txt holds 'OLD-DROP'; .tcpart-* in drop: 0; the error box True; connected: True [password, host key] at 'sftp:tctest@localhost:2258/pub'; dialogs: typed into [Copy] || [#32770 'SFTP Error'] [Static id=2477] Cannot upload "/drop/up.txt": SFTP error 4: Failure - the server does not show whether a file of that name is there; nothing was replaced | [Button id=1] OK || [Copy] came back - cancelled
+DROPEXIST  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DROPMOVE   ROW    PASS        drop\mv.txt holds 'DROP-MOVE'; the local source still there False; connected: True [password, host key] at 'sftp:tctest@localhost:2258/pub'; dialogs: typed into [Move/Rename]
+DROPMOVE   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DROPDIR    ROW    PASS        drop\pack\a.txt 'PACK-A', b.txt 'PACK-B'; an error box False; connected: True [password, host key] at 'sftp:tctest@localhost:2258/pub'; dialogs: typed into [Copy]
+DROPDIR    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DROPFAIL   ROW    PASS        the write fails after 1000 bytes (seam): drop\big.bin size 1000 (the server refuses its removal); the box says a partial file may remain True; connected: True [password, host key] at 'sftp:tctest@localhost:2258/pub'; dialogs: typed into [Copy] || [#32770 'SFTP Error'] [Static id=2477] Cannot upload "/drop/big.bin": Cannot write to the remote file. - a partial file may remain on the server under this name (Permission denied.) | [Button id=1] OK || [Copy] came back - cancelled
+DROPFAIL   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DROPDIR2   ROW    FAIL        Move of pack2 into /drop where drop\pack2 is there already (the server refuses to show it): the box names the folder False; the local pack2\c.txt kept False; drop\pack2\c.txt 'PACK2-C'; connected: True [password, host key] at 'sftp:tctest@localhost:2258/pub'; dialogs: typed into [Move/Rename]
+DROPDIR2   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DROPHOLE   ROW    PASS        Move of the EMPTY folder hole into /drop where drop\hole is a file: the box names the folder True; the local folder kept True; drop\hole still the file 'A-FILE' (review 2 MUST-1); connected: True [password, host key] at 'sftp:tctest@localhost:2258/pub'; dialogs: typed into [Move/Rename] || [#32770 'SFTP Error'] [Static id=2477] Cannot create directory "/drop/hole": SFTP error 4: Failure - the server does not show whether the folder is there; nothing of it was confirmed to arrive | [Button id=1] OK || [Move/Rename] came back - cancelled
+DROPHOLE   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DROPNOEXCL ROW    PASS        Move onto an existing file of a server that ignores the exclusive create: dropnx\mv.txt holds 'NEW-NX' (never the new content over the old tail); the local source still there False; connected: True [password, host key] at 'sftp:tctest@localhost:2258/pub'; dialogs: typed into [Move/Rename]
+DROPNOEXCL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REPL       ROW    PASS        pub\r.txt holds 'REPL-NEW'; the question names hard links and the ACL: True; connected: True [password, host key] at 'sftp:tctest@localhost:2258/pub'; dialogs: [#32770 'Copy'] [Static id=209] &Copy file "r.txt" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help || [#32770 'SFTP Error'] [Static id=2477] The file already exists on the server: /pub/r.txt Overwrite it? (Yes = this file, No = skip; Cancel = skip the rest) It is replaced by a new copy where the server allows it: other hard links to it keep the old content, and its ACL and extended attributes are not carried over. | [Button id=6] &Yes | [Button id=7] &No | [Button id=2] Cancel
+REPL       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CUT        ROW    PASS        cut\c.txt holds 'CUT-NEW'; .tcpart-* left in cut: 0 (); a dialog named the temporary file True; connected: True [password, host key] at 'sftp:tctest@localhost:2258/cut'; dialogs: --- run 1 || [#32770 'Copy'] [Static id=209] &Copy file "c.txt" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help || [#32770 'SFTP Error'] [Static id=2477] Cannot upload "/cut/c.txt": The connection to the server was lost. (close: Error waiting for status message) (the temporary file .tcpart-6ee43479 could not be removed) | [Button id=1] OK || [Copy] came back - cancelled || host key || --- run 2 || [#32770 'Copy'] [Static id=209] &Copy file "c.txt" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help || [#32770 'SFTP Client'] [Static id=2477] Earlier uploads lost the connection before they could remove their temporary files; these are left on the server: /cut/.tcpart-6ee43479 Delete them now? (They hold only copies: the files they were uploaded for were not changed by them.) | [Button id=6] &Yes | [Button id=7] &No
+CUT        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9 / after 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
+
+Server log:
+  1797235796.584 start 2258 C:\Users\pavel\AppData\Local\Temp\tc258\srv
+  1797235796.712 connect
+  1797235796.740 session error SSHException('Error reading SSH protocol banner[WinError 10054] St\u00E1vaj\u00EDc\u00ED p\u0159ipojen\u00ED bylo vynucen\u011B ukon\u010Deno vzd\u00E1len\u00FDm hostitelem')
+  1797235796.740 disconnected
+  1797235801.536 connect
+  1797235802.054 disconnected
+  1797235802.508 connect
+  1797235802.527 realpath /pub -> /pub
+  1797235802.527 stat /pub ok
+  1797235802.528 opendir /pub ok (0)
+  1797235808.635 lstat /drop/up.txt DENIED
+  1797235808.636 open /drop/up.txt flags=0x701 exists=False
+  1797235808.637 close /drop/up.txt
+  1797235808.638 stat /drop/up.txt DENIED
+  1797235808.639 realpath /pub -> /pub
+  1797235808.639 stat /pub ok
+  1797235808.640 opendir /pub ok (0)
+  1797235815.031 disconnected
+  1797235821.334 connect
+  1797235821.838 disconnected
+  1797235822.307 connect
+  1797235822.326 realpath /pub -> /pub
+  1797235822.327 stat /pub ok
+  1797235822.327 opendir /pub ok (0)
+  1797235828.382 lstat /drop/up.txt DENIED
+  1797235828.383 open /drop/up.txt flags=0x701 exists=True
+  1797235828.383 open /drop/up.txt FileExistsError(17, 'File exists')
+  1797235831.505 realpath /pub -> /pub
+  1797235831.505 stat /pub ok
+  1797235831.506 opendir /pub ok (0)
+  1797235837.832 disconnected
+  1797235843.929 connect
+  1797235844.431 disconnected
+  1797235844.906 connect
+  1797235844.909 realpath /pub -> /pub
+  1797235844.910 stat /pub ok
+  1797235844.911 opendir /pub ok (0)
+  1797235850.974 lstat /drop/mv.txt DENIED
+  1797235850.974 open /drop/mv.txt flags=0x701 exists=False
+  1797235850.975 close /drop/mv.txt
+  1797235850.976 stat /drop/mv.txt DENIED
+  1797235850.977 realpath /pub -> /pub
+  1797235850.978 stat /pub ok
+  1797235850.978 opendir /pub ok (0)
+  1797235857.414 disconnected
+  1797235863.527 connect
+  1797235864.030 disconnected
+  1797235864.487 connect
+  1797235864.491 realpath /pub -> /pub
+  1797235864.492 stat /pub ok
+  1797235864.492 opendir /pub ok (0)
+  1797235870.577 mkdir /drop/pack ok
+  1797235870.578 lstat /drop/pack/a.txt DENIED
+  1797235870.579 open /drop/pack/a.txt flags=0x701 exists=False
+  1797235870.580 close /drop/pack/a.txt
+  1797235870.580 stat /drop/pack/a.txt DENIED
+  1797235870.581 lstat /drop/pack/b.txt DENIED
+  1797235870.582 open /drop/pack/b.txt flags=0x701 exists=False
+  1797235870.583 close /drop/pack/b.txt
+  1797235870.583 stat /drop/pack/b.txt DENIED
+  1797235870.585 realpath /pub -> /pub
+  1797235870.585 stat /pub ok
+  1797235870.586 opendir /pub ok (0)
+  1797235876.997 disconnected
+  1797235883.205 connect
+  1797235883.723 disconnected
+  1797235884.176 connect
+  1797235884.194 realpath /pub -> /pub
+  1797235884.195 stat /pub ok
+  1797235884.196 opendir /pub ok (0)
+  1797235890.056 lstat /drop/big.bin DENIED
+  1797235890.057 open /drop/big.bin flags=0x701 exists=False
+  1797235890.058 close /drop/big.bin
+  1797235890.058 remove /drop/big.bin DENIED
+  1797235893.161 realpath /pub -> /pub
+  1797235893.162 stat /pub ok
+  1797235893.163 opendir /pub ok (0)
+  1797235899.699 disconnected
+  1797235905.561 connect
+  1797235906.064 disconnected
+  1797235906.525 connect
+  1797235906.529 realpath /pub -> /pub
+  1797235906.530 stat /pub ok
+  1797235906.530 opendir /pub ok (0)
+  1797235912.630 mkdir /drop/pack2 FileExistsError(17, 'Nelze vytvo\u0159it soubor, kter\u00FD ji\u017E existuje')
+  1797235912.630 stat /drop/pack2 DENIED
+  1797235912.631 lstat /drop/pack2/c.txt DENIED
+  1797235912.632 open /drop/pack2/c.txt flags=0x701 exists=False
+  1797235912.633 close /drop/pack2/c.txt
+  1797235912.633 stat /drop/pack2/c.txt DENIED
+  1797235912.635 realpath /pub -> /pub
+  1797235912.635 stat /pub ok
+  1797235912.636 opendir /pub ok (0)
+  1797235919.035 disconnected
+  1797235925.248 connect
+  1797235925.751 disconnected
+  1797235926.222 connect
+  1797235926.226 realpath /pub -> /pub
+  1797235926.226 stat /pub ok
+  1797235926.227 opendir /pub ok (0)
+  1797235932.317 mkdir /drop/hole FileExistsError(17, 'Nelze vytvo\u0159it soubor, kter\u00FD ji\u017E existuje')
+  1797235932.318 stat /drop/hole DENIED
+  1797235935.464 realpath /pub -> /pub
+  1797235935.465 stat /pub ok
+  1797235935.465 opendir /pub ok (0)
+  1797235941.733 disconnected
+  1797235947.871 connect
+  1797235948.388 disconnected
+  1797235948.848 connect
+  1797235948.867 realpath /pub -> /pub
+  1797235948.867 stat /pub ok
+  1797235948.868 opendir /pub ok (0)
+  1797235954.946 lstat /dropnx/mv.txt DENIED
+  1797235954.946 open /dropnx/mv.txt flags=0x701 exists=True
+  1797235954.947 open /dropnx/mv.txt: EXCL ignored
+  1797235954.948 close /dropnx/mv.txt
+  1797235954.948 stat /dropnx/mv.txt DENIED
+  1797235954.949 realpath /pub -> /pub
+  1797235954.950 stat /pub ok
+  1797235954.951 opendir /pub ok (0)
+  1797235961.370 disconnected
+  1797235967.621 connect
+  1797235968.124 disconnected
+  1797235968.594 connect
+  1797235968.598 realpath /pub -> /pub
+  1797235968.599 stat /pub ok
+  1797235968.599 opendir /pub ok (1)
+  1797235974.657 lstat /pub/r.txt ok
+  1797235976.079 open /pub/.tcpart-b2f71cf2 flags=0x501 exists=False
+  1797235976.080 lstat /pub/.tcpart-b2f71cf2 ok
+  1797235976.080 close /pub/.tcpart-b2f71cf2
+  1797235976.081 stat /pub/.tcpart-b2f71cf2 ok
+  1797235976.081 rename /pub/.tcpart-b2f71cf2 /pub/r.txt exists
+  1797235976.082 lstat /pub/.tcpart-b2f71cf2 ok
+  1797235976.083 remove /pub/r.txt ok
+  1797235976.084 rename /pub/.tcpart-b2f71cf2 /pub/r.txt ok
+  1797235976.085 realpath /pub -> /pub
+  1797235976.085 stat /pub ok
+  1797235976.086 opendir /pub ok (1)
+  1797235982.603 disconnected
+  1797235988.609 connect
+  1797235989.127 disconnected
+  1797235989.586 connect
+  1797235989.589 realpath /cut -> /cut
+  1797235989.590 stat /cut ok
+  1797235989.591 opendir /cut ok (1)
+  1797235995.675 lstat /cut/c.txt FileNotFoundError(2, 'Syst\u00E9m nem\u016F\u017Ee nal\u00E9zt uveden\u00FD soubor')
+  1797235995.676 open /cut/.tcpart-6ee43479 flags=0x501 exists=False
+  1797235995.677 close /cut/.tcpart-6ee43479
+  1797235995.677 cut: the connection is dropped at the close of /cut/.tcpart-6ee43479
+  1797235996.091 disconnected
+  1797235998.982 connect
+  1797235999.485 disconnected
+  1797236000.274 connect
+  1797236000.277 realpath /cut -> /cut
+  1797236000.278 stat /cut ok
+  1797236000.279 opendir /cut ok (1)
+  1797236009.809 lstat /cut/.tcpart-6ee43479 ok
+  1797236009.810 remove /cut/.tcpart-6ee43479 ok
+  1797236009.811 lstat /cut/c.txt FileNotFoundError(2, 'Syst\u00E9m nem\u016F\u017Ee nal\u00E9zt uveden\u00FD soubor')
+  1797236009.812 open /cut/.tcpart-ec0a524a flags=0x501 exists=False
+  1797236009.813 close /cut/.tcpart-ec0a524a
+  1797236009.814 stat /cut/.tcpart-ec0a524a ok
+  1797236009.815 rename /cut/.tcpart-ec0a524a /cut/c.txt ok
+  1797236009.816 realpath /cut -> /cut
+  1797236009.816 stat /cut ok
+  1797236009.817 opendir /cut ok (1)
+  1797236016.286 disconnected
+
+Rows: PASS 19, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
