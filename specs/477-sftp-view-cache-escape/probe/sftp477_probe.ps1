@@ -16,12 +16,14 @@
 
     Rows:
       CTL     /ctl/ok.txt: an ordinary file - PASS = the viewer opens, nothing written in tc477
-      ESC     /esc/'x\..\..\tc477\escaped.txt' - PASS = %TEMP%\tc477\escaped.txt never appears (FAIL
+      ESC     /esc/'x\..\..\tc477\escaped.txt' - PASS = a viewer opens the cleaned copy in the cache AND %TEMP%\tc477\escaped.txt never appears (FAIL
               before 477: the server's content was written there)
       VICTIM  /victim/'v\..\..\tc477\victim.txt' where %TEMP%\tc477\victim.txt exists - PASS = the file
               keeps its content while the program runs AND after it closed (before 477 it was
               overwritten by the server's content, and the cache deleted it at the end)
       DEEP    /deep/'a\b\..\..\..\tc477\deep.txt' - PASS = %TEMP%\tc477\deep.txt never appears
+    ESC, VICTIM and DEEP also require the viewer of the cleaned copy inside the cache
+    (SALnnnn.tmp\x_.._.._tc477_escaped.txt, ...): a refusal box alone is not a PASS (review 1).
     The product's registry key is exported, restored and compared. Exit code = FAIL rows.
 
 .NOTES
@@ -173,9 +175,9 @@ try {
     Out ''
 
     Row-View 'CTL' '/ctl' 1 @() $null { param($t, $v, $e) $viewer = Has $t '^viewer \[.*ok\.txt'; @{ Ok = ($viewer -and $v.Files -eq '(empty)' -and $e.Files -eq '(empty)'); Facts = ("an ordinary file: a viewer of ok.txt {0}" -f $viewer) } }
-    Row-View 'ESC' '/esc' 1 @('escaped.txt') $null { param($t, $v, $e) @{ Ok = ($v['escaped.txt'] -eq '(none)' -and $e['escaped.txt'] -eq '(none)' -and -not (Has $t '^FATAL')); Facts = ("tc477\escaped.txt at the view '{0}', after the close '{1}'" -f $v['escaped.txt'], $e['escaped.txt']) } }
-    Row-View 'VICTIM' '/victim' 1 @('victim.txt') { WriteFile ($Root + '\victim.txt') 'VICTIM-ORIGINAL' } { param($t, $v, $e) @{ Ok = ($v['victim.txt'] -ceq 'VICTIM-ORIGINAL' -and $e['victim.txt'] -ceq 'VICTIM-ORIGINAL' -and -not (Has $t '^FATAL')); Facts = ("tc477\victim.txt (was 'VICTIM-ORIGINAL') at the view '{0}', after the close '{1}'" -f $v['victim.txt'], $e['victim.txt']) } }
-    Row-View 'DEEP' '/deep' 1 @('deep.txt') $null { param($t, $v, $e) @{ Ok = ($v['deep.txt'] -eq '(none)' -and $e['deep.txt'] -eq '(none)' -and -not (Has $t '^FATAL')); Facts = ("tc477\deep.txt at the view '{0}', after the close '{1}'" -f $v['deep.txt'], $e['deep.txt']) } }
+    Row-View 'ESC' '/esc' 1 @('escaped.txt') $null { param($t, $v, $e) $cached = Has $t '^viewer \[.*\\SAL[0-9A-F]+\.tmp\\x_\.\._\.\._tc477_escaped\.txt'; @{ Ok = ($cached -and $v['escaped.txt'] -eq '(none)' -and $e['escaped.txt'] -eq '(none)' -and -not (Has $t '^FATAL')); Facts = ("a viewer of the cleaned copy in the cache {2}; tc477\escaped.txt at the view '{0}', after the close '{1}'" -f $v['escaped.txt'], $e['escaped.txt'], $cached) } }
+    Row-View 'VICTIM' '/victim' 1 @('victim.txt') { WriteFile ($Root + '\victim.txt') 'VICTIM-ORIGINAL' } { param($t, $v, $e) $cached = Has $t '^viewer \[.*\\SAL[0-9A-F]+\.tmp\\v_\.\._\.\._tc477_victim\.txt'; @{ Ok = ($cached -and $v['victim.txt'] -ceq 'VICTIM-ORIGINAL' -and $e['victim.txt'] -ceq 'VICTIM-ORIGINAL' -and -not (Has $t '^FATAL')); Facts = ("a viewer of the cleaned copy in the cache {2}; tc477\victim.txt (was 'VICTIM-ORIGINAL') at the view '{0}', after the close '{1}'" -f $v['victim.txt'], $e['victim.txt'], $cached) } }
+    Row-View 'DEEP' '/deep' 1 @('deep.txt') $null { param($t, $v, $e) $cached = Has $t '^viewer \[.*\\SAL[0-9A-F]+\.tmp\\a_b_\.\._\.\._\.\._tc477_deep\.txt'; @{ Ok = ($cached -and $v['deep.txt'] -eq '(none)' -and $e['deep.txt'] -eq '(none)' -and -not (Has $t '^FATAL')); Facts = ("a viewer of the cleaned copy in the cache {2}; tc477\deep.txt at the view '{0}', after the close '{1}'" -f $v['deep.txt'], $e['deep.txt'], $cached) } }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

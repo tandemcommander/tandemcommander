@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476 |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477 |
 | PictView | 105, 111, 120, 267, 427, 440 |
 | Undelete | 114, 115, 148, 324 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474 |
@@ -8586,3 +8586,23 @@ a few early ones are out of sequence).
     6 / 8 -> 8 / 8, negative control 6 / 8 (`okbad`: double free); feature 258's GUI probe 19 / 1 as at 279
     (DROPDIR2 superseded); the plug-in harness 265 / 0. Two refute-first reviews: no MUST / SHOULD; review
     1's NOTEs (harness headers, a temp folder) fixed, the rest to the Inbox.
+- 477-sftp-view-cache-escape: **viewing (F3) an SFTP file whose name a hostile server chose wrote the file
+  outside the disk cache** - a name such as `x\..\..\Startup\run.bat` (legal on a POSIX server, where only
+  `/` is reserved) was joined to `%TEMP%\SALnnnn.tmp\` as it was: the server's content was written where it
+  pointed, an existing file there overwritten and, when the cache released the entry, deleted. Now SFTP's
+  `ViewFile` names the copy by the download rule `SanitizeLocalName` (made callable, `operats.h`;
+  `x_.._.._Startup_run.bat`), and the core's disk cache refuses a name in the cache that is not one name
+  (`salcachename.h` `SalCacheTmpNameIsOneComponentU8`: empty, `\`, `/`, `:`, only dots and spaces) in
+  `CDiskCache::GetName` before it touches the disk and again in `CCacheDirData::GetName` - new internal code
+  `DCGNE_INVALIDNAME`, the plug-in service shows its existing "Unable to put file to temporary directory."
+  box, no new string.
+  - **Traps:** a name starting with `.` is a hidden file to the SFTP plug-in and the default panel hides it -
+    a probe must start the hostile name with a letter. The core's archive F3 / F4 never reach the refusal
+    (F3 makes the name valid, F4 refuses an invalid one first with `IDS_UNABLETOEDITINVFILES`).
+  - **Limits:** Undelete appends an NTFS stream name read from the volume after the cache's name
+    (`fs2.cpp`), which the core cannot see - Inbox item `undelete-a-crafted-ntfs-stream-name-writes-outside-the-cache`.
+  - **Evidence:** from backlog item `sftp-viewing-a-file-named-with-dotdot-writes-outside-cache`. Probe
+    `sftp477_probe.ps1` (paramiko server `dotsftp.py`) 1 / 3 -> 4 / 0 rows (8 / 0 with the END rows);
+    negative control with the SFTP cleaning removed: the core alone refuses, nothing written; saltests
+    658,157 / 0 (`TestCacheTmpName477`, 34 checks; the rule off fails its 20 refusals). One refute-first
+    review: no MUST; S2 (the probe passed on a refusal box alone) fixed, S1 (Undelete streams) to the Inbox.

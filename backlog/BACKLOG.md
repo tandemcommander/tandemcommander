@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-13
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (230) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (3) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (230) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (4) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [SFTP: viewing a file whose name climbs with .. writes outside the disk cache](items/sftp-viewing-a-file-named-with-dotdot-writes-outside-cache/desc.md) | bug | 8 | sftp | 477 |
 
 ## Next
 
@@ -410,6 +409,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (230) · [Decisions for 
 | [Probe library fails to verify the registry restore when started from PowerShell 7](items/probe-library-fails-to-verify-the-registry-restore-when/desc.md) | tech-debt | 3 | tooling | review:475 | 2026-12-14 |
 | [SFTP: an open that fails after an OK reply hides the real error or waits out the timeout](items/sftp-an-open-that-fails-after-an-ok-reply-hides-the-real/desc.md) | bug | 2 | sftp | review:476 | 2026-12-14 |
 | [SFTP test: the hostile-open regression does not check that okbad reaches the OK branch](items/sftp-test-the-hostile-open-regression-does-not-check-that/desc.md) | tech-debt | 1 | sftp | review:476 | 2026-12-14 |
+| [Undelete: a crafted NTFS stream name writes outside the cache or the restore target](items/undelete-a-crafted-ntfs-stream-name-writes-outside-the-cache/desc.md) | bug | 6 | other-plugins | review:477 | 2026-12-14 |
 
 ## Parked
 
