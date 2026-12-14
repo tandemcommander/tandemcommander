@@ -50,12 +50,13 @@ included: the plugin decodes images with the Windows Imaging Component.
 Copyright (C) 1994-2023 Jan Patera
 
 === libexif (Lutz Mueller and others) ===
-The PictView plugin uses the libexif library (plugins\pictview\exif.dll),
-licensed under the GNU LGPL, version 2.1 or later
+The PictView plugin uses the libexif library, version 0.6.26
+(plugins\pictview\exif.dll), licensed under the GNU LGPL, version 2.1 or later
 (doc\license\license_lgpl21.txt). Its source code is in
 src/plugins/pictview/exif of the source code of Tandem Commander.
 Copyright (C) 2001-2009 Lutz Mueller and others; Copyright (C) 2003 Matthieu
-Castet; originally by Curtis Galloway
+Castet; Copyright (C) 2007-2021 Hans Ulrich Niedermann; Copyright (C) 2020
+Heiko Lewin; originally by Curtis Galloway
 
 === Microsoft Corporation (UnCAB) ===
 The UnCAB plugin extracts cabinets with the Cabinet (FDI) decompression library
