@@ -103,4 +103,26 @@ None: no UI string, menu or dialog changed.
 
 ## Review
 
-(below)
+### Review 1 (refute-first agent, 2026-12-14)
+
+No MUST, no SHOULD. Re-ran the regression (8 / 8) and its own negative control from
+`git archive main src/common/dep/libssh2` (6 / 8, `okbad` double free); compared the line with
+upstream commit 5e477614 (identical); walked every path after the patch (badness frees NULL;
+BUFFER_TOO_SMALL frees the new packet; EAGAIN frees nothing); added two rows in a temporary copy
+(`okshort`: FX_OK then a HANDLE shorter than 10 bytes - clean failure, freed once; `okok`: FX_OK,
+FX_OK, error - times out on both trees); re-checked the audit of `sftp.c`, the four callers, the
+readme's 217 entries and the 258 probe. NOTEs:
+
+1. Stale header comments of `run_hostile_open.cmd` and `hostile_open.c` (named the disconnect as
+   the reproduction) - fixed: both name `okbad` and the condition.
+2. `okdrop` passes before the FX_OK branch is reached - fixed: the row prints a note saying so,
+   and spec US1 scenario 3 says it (the docstring and this log already did).
+3. `run_hostile_open.cmd` left `%TEMP%\sftp_hostile_*` behind when the compile failed - fixed.
+4. CHANGELOG has no `## [Unreleased]` section - handled at closing (SKILL.md 8.5: the entry in
+   `closing-report.md`, a PERSON line).
+5. A server queueing FX_OK twice and then an error makes the open wait out the session timeout
+   (15 s) - identical on `main`, upstream behaviour, outside the item; severity 2 and not reachable
+   as harm (a timeout, then the session's dead-transport handling of 140) - noted only.
+
+After the fixes: `run_hostile_open.cmd` 8 / 8 (`probe/result_after.txt` rewritten), encoding
+guard `TOTAL: 0 finding(s)`.

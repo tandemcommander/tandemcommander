@@ -2,8 +2,9 @@
  *
  * Regression client for CVE-2026-66032 (GHSA-83r8-6c29-8gwr): libssh2's
  * sftp_open() freed a STATUS (FX_OK) reply, then waited for a HANDLE; when
- * that wait failed (the server dropped the connection) the stale pointer was
- * freed a second time. Compiled together with the vendored libssh2 sources
+ * that wait failed with anything but EAGAIN / BUFFER_TOO_SMALL the stale
+ * pointer was freed a second time (reproduced by the server's okbad row: an
+ * invalid SFTP header right behind the FX_OK). Compiled together with the vendored libssh2 sources
  * (run_hostile_open.cmd) and driven by hostile_open_server.py, which answers
  * OPEN / OPENDIR the way the scenario asks.
  *
