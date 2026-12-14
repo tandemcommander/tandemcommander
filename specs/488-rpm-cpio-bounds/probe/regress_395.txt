@@ -1,6 +1,6 @@
 cpiosolo_probe (backlog item unpack-silently-drops-a-cpio-file-whose-only-name-normalizes) 
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-14 22:22; registry key existed True; ACP 1250; python Python 3.14.6
+Date    : 2026-12-14 22:49; registry key existed True; ACP 1250; python Python 3.14.6
 
 UNP-SOLO-DOT-DEL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 UNP-SOLO-DOT-DEL RUN    PASS        tgt: 1 of 1 files; files: ok.txt(1); times 2001-09-09 01:46:40Z; archive kept: True (want True); windows: [#32770 'TAR Plugin Error'] [Static id=2477] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1. "." | [Button id=1] OK
@@ -48,6 +48,6 @@ UNP-DFIRST-DOT-MASKQ END    PASS        exit 0x00000000; alive True; WM_NULL Tru
 UNP-DFIRST-DOT-MASKQ RUN    PASS        tgt: 0 of 0 files; files: ; archive kept: True (want True); windows: [#32770 'TAR Plugin Error'] [Static id=2477] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1. "." | [Button id=1] OK
 COPY-SOLO-DOT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 COPY-SOLO-DOT RUN    PASS        tgt: 1 of 1 files; files: ok.txt(1); times 2001-09-09 01:46:40Z; only the Copy dialog: True; at open: no window; windows: [#32770 'Copy'] [Static id=209] Copy file "ok.txt" from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
-Registry: restored; identical=True; SHA-256 before A7644D782BABCE57049C1F3672401D21637FA71760A80EBCFC86202E50D0D70C / after A7644D782BABCE57049C1F3672401D21637FA71760A80EBCFC86202E50D0D70C
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
 
 Rows: PASS 46, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

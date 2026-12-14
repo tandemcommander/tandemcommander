@@ -151,3 +151,28 @@ of review 1 held.
 
 After review 2: build OK; saltests 659,116 / 0; encoding 0; probe `probe/result_after_review2.txt`
 PASS 66 / FAIL 0.
+
+### Review 3 (refute-first, general-purpose agent)
+
+No MUST, no SHOULD. Re-ran saltests 659,116 / 0, encoding 0, clang-format clean; probe rows VIEW-OK /
+-OVERLAP / -SCAN / -SIG-BIG / -SIG-OVERLAP, OPEN-RPMCPIO-*, OPEN-Z-* PASS 18 / 0. Own harness: 3.1 million
+random entry sequences over guarded sections with every read counted - `SalRpmCheckEntry` never reads past
+the section or the budget, charges exactly the bytes read, `srecFits` exactly as specified; 65,535
+STRING_ARRAY entries of count 0xFFFFFFFF over 1 MB read exactly the budget; mutant `>= budget` -> `> budget`
+caught (122,973 violations). The CLEAR change is equivalent for every stream (`PrefixTab` is written only
+at `FreeEnt < MaxMaxCode`); the magic read through `FReadBlock` changes only the truncated case (N1).
+
+Only severity 1-3 notes (maintainer rule 2026-12-08: recorded, not fixed further):
+- N1 (accepted): a package ending within 8 bytes after the signature now reports end-of-file (viewer: the
+  second box; panel: the end-of-file box instead of trying the other formats) - consistent with the other
+  truncation points.
+- N2 (documentation, done): the contract lists `SalRpmDumpBudget` / `SalRpmCheckEntry`; FR-005 and its
+  clarification describe the CLEAR clear as done; FR-002 names the "not shown" text.
+- N3 (accepted): saltests prove reads stay inside the section (guard page) and the budget never grows, but
+  do not count reads; the reviewer's counting harness covered it.
+- N4 (severity 2 -> Inbox `tar-the-rpm-viewer-leaks-its-header-buffers-when-the`): pre-existing leak of
+  `Index` / `SectionData` when the signature padding read fails.
+- N5 (harmless): in the panel `CRPM` counts positions from 0 even inside an outer offset - `bytesLeft` is
+  overestimated by that offset, allocations stay capped by the file size.
+
+Regression probes after review 2's fixes: 393 PASS 28 / 0, 395 PASS 46 / 0.

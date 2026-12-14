@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
@@ -8867,3 +8867,35 @@ a few early ones are out of sequence).
     negative control with the rule weakened to the flag 7 / 3; 477's probe 8 / 0; saltests 659,028 / 0
     (`TestSshHostKey487`, 14 checks; the weakened rule fails 3). One refute-first review: no MUST / SHOULD,
     NOTEs of severity 1-3 to the Inbox.
+- 488-rpm-cpio-bounds: **F3 on a crafted `.rpm` crashed or hung the program or showed program memory, and
+  opening a crafted `.cpio` / `.rpm` crashed it** - the TAR plug-in (on by default, viewer registered for
+  `*.rpm`) allocated an RPM header's index and data section by the sizes in the file (0xFFFFFFFF entries:
+  a 64 GB request, the program hung) and printed every index entry at the offset and count the file gave
+  (an access violation, or heap bytes - guard bytes, a `C:\WINDOWS\system32` path - in the dump); a cpio
+  member stored with name size 0 (newc, odc, binary, also an rpm payload) read the byte 4 GB past its
+  buffer. Now a header beyond rpm's own limits (0xFFFF entries, 0x0FFFFFFF bytes) or larger than the rest
+  of the file is refused before allocating ("Corrupted file header record."); an entry whose data is not
+  wholly in the section prints `damaged entry - its data lies outside the header section`; all entries of
+  a header together read at most 2 x the section + 64 KB to be checked and printed (`not shown - ...`
+  past it); a cpio name size of 0 is refused like one above 10000 and the name is copied by its length -
+  rules in header-only `src/common/salrpmbounds.h` (`SalRpmHeaderSizesFit`, `SalRpmEntryFits`,
+  `SalRpmCheckEntry`, `SalCpioNameSizeValid`). The `.Z` reader clears its whole prefix table at start
+  (the entries made since the last clear on a CLEAR code) and refuses fewer than 9 bits per code.
+  - **On the way:** an I18N string (the package summary) printed as one hex byte - now as text; a second
+    "Error reading" box after a failed signature dropped; a header ending near the 32 KB read buffer's
+    end left too few payload bytes (debug assertion, payload not recognised) - the buffer is topped up;
+    a main header right after a signature ending at the buffer's end was "not an RPM archive" - read
+    through `FReadBlock`.
+  - **Traps:** a budget that limits printing does not limit scanning (review 2: 65,000 NUL-less strings
+    over 4 MB hung the viewer) - the check itself is budgeted; overlapping entries made a 2 MB package dump
+    196 GB (review 1); the binary cpio is recognised only with 10,240-byte padding (fixture).
+  - **Limits:** the dump prints up to about 25 characters per section byte (an empty string of an array),
+    so a well-formed huge header still makes a large temporary dump; a leak when the signature padding is
+    cut off (Inbox `tar-the-rpm-viewer-leaks-its-header-buffers-when-the`).
+  - **Evidence:** from backlog item `tar-a-crafted-rpm-or-an-empty-cpio-name-reads-out-of-bounds`
+    (analysis 2026_12_13 TC-SEC-017, TC-SEC-056). Probe `rpm488_probe.ps1` (fixtures `mkrpm488.py`) main
+    18 / 32 and 4 / 4 (8 crashes, 3 hangs, 5 heap dumps) -> 66 / 0; main's plug-in on the rows added
+    later fails them; 393 28 / 0, 395 46 / 0; saltests 659,116 / 0 (`TestRpmBounds488`, brute force
+    over guarded sections, six mutants caught). Three refute-first reviews: 1 one SHOULD (dump budget,
+    fixed), 2 one SHOULD (scan budget, fixed) and NOTEs (fixed), 3 NOTEs of severity 1-3 only (one to the
+    Inbox).
