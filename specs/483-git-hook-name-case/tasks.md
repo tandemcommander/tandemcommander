@@ -10,7 +10,7 @@ contracts/hook-name-rule.md, quickstart.md)
 
 ## Phase 2: Foundational
 
-- [ ] T002 Create `src/saltests/git483_tests.inc` (`TestGitHookCase483`) with the rows of contracts/hook-name-rule.md and the three rider keys, include it in `src/saltests/saltests.cpp` after `dbf482_tests.inc` and call it after `TestDbfLayout482()`; build and run saltests on the unchanged rule - the new rows MUST fail (negative control, recorded in fix-log.md)
+- [ ] T002 Create `src/saltests/git483_tests.inc` (`TestGitHookCase483`) with the rows of contracts/hook-name-rule.md, the three rider keys, and a row that `SalGitTrustFindingsAt` with the hook `Post-Checkout` gives exactly one finding with key `hook:Post-Checkout` (FR-004), include it in `src/saltests/saltests.cpp` after `dbf482_tests.inc` and call it after `TestDbfLayout482()`; build and run saltests on the unchanged rule - the new rows MUST fail (negative control, recorded in fix-log.md)
 
 ## Phase 3: User Story 1 - a mixed-case hook asks (P1)
 
