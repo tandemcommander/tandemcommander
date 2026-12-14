@@ -97,7 +97,7 @@ P-PAST, P-NODATA, B-HUGE, B-INPAST, B-SHORTMISH: exactly one property-list box, 
 
 ## saltests
 
-`TestDmgAdc475` (`src/saltests/dmg475_tests.inc`, about 110 checks): `saltests: 658119 checks, 0 failed` (the decoder runs inside guard zones of 4 KiB before and after the output and after the
+`TestDmgAdc475` (`src/saltests/dmg475_tests.inc`, 85 checks): `saltests: 658119 checks, 0 failed` (the decoder runs inside guard zones of 4 KiB before and after the output and after the
 input; every result code, each bound on both sides, the item's input, overlapping copies, the largest
 offsets of both token forms, property-list range, `mish` length, block entries).
 
