@@ -17,6 +17,8 @@
 - Q: A `mish` record shorter than its fixed header? → A: Not a partition record - skipped as any other `<data>`; an image left with no block at all is refused with the property-list message instead of failing silently (autonomous run: item - "the block table is validated before use"; measured: main showed the memory box, and with no `<data>` at all failed with no message).
 - Q: Does the ISZ reader (also a blocked file) change? → A: No - its header is the separate backlog item `iso-plug-in-a-crafted-isz-header-crashes-the-program-on-open`; the block validation is a pure function in `src/common` that it can reuse (autonomous run: item - "consider sharing"; conservative - one item, one reader).
 
+- Q: How often is the ADC block-error message shown when the same damaged block is read again (a listing, then an unpack)? → A: Once per failed read of the block, exactly as a damaged ZLIB or BZIP2 block today; the probe expects at least one such box and no other kind of failure (autonomous run: conservative - the same behaviour as the other block types; a once-per-image rule would change them too).
+
 ### Maintainer decisions
 
 None (the item has no `## Decisions`).
