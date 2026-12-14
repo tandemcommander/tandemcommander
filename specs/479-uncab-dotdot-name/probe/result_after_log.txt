@@ -1,6 +1,6 @@
-cab479_probe (UnCAB member and next-cabinet names) after
+cab479_probe (UnCAB member and next-cabinet names) after-review1
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-14 12:00; registry key existed True; ACP 1250; python Python 3.14.6
+Date    : 2026-12-14 12:16; registry key existed True; ACP 1250; python Python 3.14.6
 
 DOTDOT-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 DOTDOT-UNP RUN    PASS        tgt: 3 of 3 files (c.txt, esc.txt, sub/up.txt); outside tgt: none; windows (want none): no window
@@ -14,18 +14,22 @@ NEXTOK-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 NEXTOK-UNP RUN    PASS        tgt: 2 of 2 files (c.txt, s.txt); outside tgt: none; windows (want none): no window
 MAKECAB-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 MAKECAB-UNP RUN    PASS        tgt: 2 of 2 files (c.txt, s.txt); outside tgt: none; windows (want none): no window
+MKNODISK-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MKNODISK-UNP RUN    PASS        tgt: 2 of 2 files (c.txt, s.txt); outside tgt: none; windows (want none): no window
 NEXT-UNP   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-NEXT-UNP   RUN    PASS        tgt: 0 of 0 files; outside tgt: none; windows (want one box with 'next volume'): [#32770 'UnCAB'] [Static id=2477] The cabinet names its next volume with a path instead of a plain file name. The cabinet was refused. | [Button id=1] OK
+NEXT-UNP   RUN    PASS        tgt: 0 of 0 files; outside tgt: none; windows (want one box with 'next volume'): [#32770 'UnCAB'] [Static id=2477] The cabinet names its next volume or disk with a path instead of a plain name. The cabinet was refused. | [Button id=1] OK
 NEXTDISK-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-NEXTDISK-UNP RUN    PASS        tgt: 0 of 0 files; outside tgt: none; windows (want one box with 'next volume'): [#32770 'UnCAB'] [Static id=2477] The cabinet names its next volume with a path instead of a plain file name. The cabinet was refused. | [Button id=1] OK
+NEXTDISK-UNP RUN    PASS        tgt: 0 of 0 files; outside tgt: none; windows (want one box with 'next volume'): [#32770 'UnCAB'] [Static id=2477] The cabinet names its next volume or disk with a path instead of a plain name. The cabinet was refused. | [Button id=1] OK
 DOTDOT-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 DOTDOT-COPY RUN    PASS        tgt: 3 of 3 files (c.txt, esc.txt, sub/up.txt); outside tgt: none; windows (want none): no window
 STREAM-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 STREAM-COPY RUN    PASS        tgt: 3 of 3 files (a.txt, a.txt_s, c.txt); outside tgt: none; windows (want none): no window
 NEXT-OPEN  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-NEXT-OPEN  RUN    PASS        panel at: C:\Users\pavel\AppData\Local\Temp\tccab479\STREAM-COPY\a\b\src (inside the cabinet: False, want False); outside: 0; windows (want one box with 'next volume'): [#32770 'UnCAB'] [Static id=2477] The cabinet names its next volume with a path instead of a plain file name. The cabinet was refused. | [Button id=1] OK
+NEXT-OPEN  RUN    PASS        panel at: C:\Users\pavel\AppData\Local\Temp\tccab479\STREAM-COPY\a\b\src (inside the cabinet: False, want False); outside: 0; windows (want one box with 'next volume'): [#32770 'UnCAB'] [Static id=2477] The cabinet names its next volume or disk with a path instead of a plain name. The cabinet was refused. | [Button id=1] OK
 NEXTOK-OPEN END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 NEXTOK-OPEN RUN    PASS        panel at: C:\Users\pavel\AppData\Local\Temp\tccab479\NEXTOK-OPEN\a\b\src\first.cab (inside the cabinet: True, want True); outside: 0; windows (want none): no window
+MKNODISK-OPEN END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MKNODISK-OPEN RUN    PASS        panel at: C:\Users\pavel\AppData\Local\Temp\tccab479\MKNODISK-OPEN\a\b\src\set1.cab (inside the cabinet: True, want True); outside: 0; windows (want none): no window
 Registry: restored; identical=True; SHA-256 before 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9 / after 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
 
-Rows: PASS 24, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 28, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

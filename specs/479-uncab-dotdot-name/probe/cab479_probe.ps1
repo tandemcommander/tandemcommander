@@ -24,6 +24,8 @@
       NEXTDISK-UNP        first.cab -> next "second.cab", disk "..\D2": nothing extracted, the box
       NEXT-OPEN           first.cab of NEXT opened by the command line: the box, the panel stays outside
       NEXTOK-OPEN         first.cab of NEXTOK opened: no window, the panel inside the cabinet
+      MAKECAB-UNP         a real set made by makecab.exe (default disk labels): both files, no window
+      MKNODISK-UNP / -OPEN the same set with an empty disk label (review 1): both files / inside, no window
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
     Exit code = number of FAIL rows.
 
@@ -102,20 +104,25 @@ function Set-Field([IntPtr]$Dlg, [int]$CtlId, [string]$Text) {
     if ([Drv098f]::GetText($f, 5000) -cne $Text) { throw "field $CtlId did not take the text" }
 }
 function Make-Fixture([string]$Case, [string]$Src, [string]$Arc) {
-    if ($Case -eq 'makecab') { return (Make-MakecabSet $Src) }
+    if ($Case -eq 'makecab') { return (Make-MakecabSet $Src $null) }
+    if ($Case -eq 'makecab-nodisk') { return (Make-MakecabSet $Src '') }
     $o = & $Python -I $MkFix $Case $Src 2>&1
     if ($LASTEXITCODE -ne 0 -or -not [IO.File]::Exists($LP + $Arc)) { throw ('cabinet not made, exit ' + $LASTEXITCODE + ': ' + (($o | ForEach-Object { "$_" }) -join ' ')) }
     return (($o | ForEach-Object { "$_" }) -join '; ')
 }
 # a real cabinet set made by Windows' makecab.exe (no compression): set1.cab holds c.txt (40000 x 'C') and
-# the start of s.txt (40000 x 'S'), which continues into set2.cab / set3.cab - the control of a working set
-function Make-MakecabSet([string]$Src) {
+# the start of s.txt (40000 x 'S'), which continues into set2.cab / set3.cab - the control of a working set.
+# $Label $null = makecab's default disk labels ("Disk 1", ...); '' = an empty DiskLabelTemplate: the headers
+# store empty next-disk names (review 1 of 479: such a valid set was refused)
+function Make-MakecabSet([string]$Src, $Label) {
     $w = [IO.Path]::GetDirectoryName($Src) + '\mk'
     NewDir $w
     [IO.File]::WriteAllText($w + '\c.txt', ('C' * 40000))
     [IO.File]::WriteAllText($w + '\s.txt', ('S' * 40000))
     $ddf = @('.Set CabinetNameTemplate=set*.cab', ('.Set DiskDirectoryTemplate=' + $Src), '.Set Compress=off', '.Set Cabinet=on',
-        '.Set MaxDiskSize=51200', '.Set InfFileName=nul', '.Set RptFileName=nul', ($w + '\c.txt'), ($w + '\s.txt'))
+        '.Set MaxDiskSize=51200', '.Set InfFileName=nul', '.Set RptFileName=nul')
+    if ($null -ne $Label) { $ddf += ('.Set DiskLabelTemplate=' + $Label) }
+    $ddf += @(($w + '\c.txt'), ($w + '\s.txt'))
     [IO.File]::WriteAllLines($w + '\d.ddf', [string[]]$ddf)
     Push-Location $w
     try { $o = & makecab.exe /F d.ddf 2>&1 } finally { Pop-Location }
@@ -248,12 +255,14 @@ try {
     Unpack-Row 'DEV-UNP' 'dev' 'dev.cab' ([ordered]@{ '_CON' = '<CON>'; 'x/_nul.txt' = '<x\nul.txt>'; 't.txt_' = '<t.txt.>'; 'c.txt' = '<c.txt>' }) ''
     Unpack-Row 'NEXTOK-UNP' 'nextok' 'first.cab' ([ordered]@{ 'c.txt' = '<c.txt>'; 's.txt' = '<s.txt>' }) ''
     Unpack-Row 'MAKECAB-UNP' 'makecab' 'set1.cab' ([ordered]@{ 'c.txt' = ('C' * 40000); 's.txt' = ('S' * 40000) }) ''
+    Unpack-Row 'MKNODISK-UNP' 'makecab-nodisk' 'set1.cab' ([ordered]@{ 'c.txt' = ('C' * 40000); 's.txt' = ('S' * 40000) }) ''
     Unpack-Row 'NEXT-UNP' 'next' 'first.cab' ([ordered]@{}) $NextBox
     Unpack-Row 'NEXTDISK-UNP' 'nextdisk' 'first.cab' ([ordered]@{}) $NextBox
     Copy-Row 'DOTDOT-COPY' 'dotdot' 'dotdot.cab' $dotdot
     Copy-Row 'STREAM-COPY' 'stream' 'stream.cab' $stream
     Open-Row 'NEXT-OPEN' 'next' 'first.cab' -Box $NextBox
     Open-Row 'NEXTOK-OPEN' 'nextok' 'first.cab' -Inside
+    Open-Row 'MKNODISK-OPEN' 'makecab-nodisk' 'set1.cab' -Inside
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {
