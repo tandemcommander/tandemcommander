@@ -37,6 +37,13 @@
   not already reject that offset, the build's warning needs); each one is listed in the record with
   the reason it stays or goes. (autonomous run: item - "re-apply the local patches ... the exact
   upstream version and patch list are recorded")
+- Q: The Exif window lets the user highlight tags, and the highlighted tags are stored in the
+  plug-in's configuration by their number (a MakerNote entry as its tag + 0x5678, repeated Canon
+  entries numbered on). Must an entry the old library listed keep its number with the new one? →
+  A: Yes - a highlight the user stored must still mark the same entry; the comparison of
+  User Story 2 compares the numbers too, and a changed number of an entry listed before is a
+  defect of this feature (fixed in EXIF.DLL's numbering, not accepted). (autonomous run:
+  conservative - stored data keeps its meaning)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -84,7 +91,8 @@ the lists are compared tag by tag and every difference is explained.
 **Acceptance Scenarios**:
 
 1. **Given** the 91 real JPEGs, **When** both libraries list them, **Then** every tag the old one
-   listed is listed by the new one, and every changed text is traced to an upstream change.
+   listed is listed by the new one with the same number (the number a stored highlight uses),
+   and every changed text is traced to an upstream change.
 
 ---
 
@@ -133,7 +141,7 @@ Exif / rotation probe after the update.
   Nikon lens divide by zero) MUST parse without a memory error or exception, and a mutation run over
   the real sample set MUST show no crash.
 - **FR-008**: The Exif information window MUST show, for real photos, every tag the old library
-  showed (differences explained).
+  showed, under the same number a stored highlight uses (differences explained).
 - **FR-009**: The licence notice of the shipped third-party code MUST name the library and its
   version if the project's third-party notice lists libraries.
 
