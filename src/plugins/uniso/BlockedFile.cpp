@@ -222,6 +222,7 @@ CBlockedFile::CBlockedFile()
     pCurBlock = NULL;
 
     bUnknownBlockErrShown = false;
+    bDamagedBlock = false;
 }
 
 CBlockedFile::~CBlockedFile()
@@ -344,6 +345,7 @@ CBlockedFile::CCachedBlock* CBlockedFile::LoadBlock(UInt64 pos)
                 if (pZLIBBlock && !pZLIBBlock->IsOK())
                 {
                     delete pZLIBBlock;
+                    bDamagedBlock = true; // feature 475
                     return NULL; // Error reported in CZLIBBlock::CZLIBBlock()
                 }
                 pCachedBlock = pZLIBBlock;
@@ -357,6 +359,7 @@ CBlockedFile::CCachedBlock* CBlockedFile::LoadBlock(UInt64 pos)
                 if (pBZIP2Block && !pBZIP2Block->IsOK())
                 {
                     delete pBZIP2Block;
+                    bDamagedBlock = true; // feature 475
                     return NULL; // Error reported in CBZIP2Block::CBZIP2Block()
                 }
                 pCachedBlock = pBZIP2Block;
@@ -368,8 +371,19 @@ CBlockedFile::CCachedBlock* CBlockedFile::LoadBlock(UInt64 pos)
                 break;
 
             case BF_BLOCKTYPE_ADC:
-                pCachedBlock = new CDMGFile::CADCBlock(pBlock, File);
+            {
+                CDMGFile::CADCBlock* pADCBlock = new CDMGFile::CADCBlock(pBlock, File);
+
+                // feature 475: a block that failed to decode is never cached (Read would give nothing)
+                if (pADCBlock && !pADCBlock->IsOK())
+                {
+                    delete pADCBlock;
+                    bDamagedBlock = true;
+                    return NULL; // Error reported in CADCBlock::CADCBlock()
+                }
+                pCachedBlock = pADCBlock;
                 break;
+            }
 
             case BF_BLOCKTYPE_ZERO:
                 pCachedBlock = new CBlockedFile::CZeroBlock(pBlock);
@@ -378,11 +392,13 @@ CBlockedFile::CCachedBlock* CBlockedFile::LoadBlock(UInt64 pos)
             default: // Should not happen
                 Error(IDS_ERR_BF_BLOCK_UNK_TYPE, bUnknownBlockErrShown);
                 bUnknownBlockErrShown = true; // Don't show the same error multiple times
+                bDamagedBlock = true;         // feature 475
                 return NULL;
             }
             if (!pCachedBlock)
             {
                 Error(IDS_INSUFFICIENT_MEMORY, FALSE);
+                bDamagedBlock = true; // feature 475: the block's content is unknown
                 return NULL;
             }
             if (MRUCachedBlock >= SizeOf(BlockCache))

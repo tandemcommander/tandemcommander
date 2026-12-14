@@ -8,10 +8,12 @@
     Images by img475.py (written from scratch: an inner plain ISO 9660 image with TOP.TXT and BIG.TXT,
     stored in DMG chunks; see the script). Every row unpacks the whole image (Alt+F9) with "Delete archive
     after unpacking" checked:
-      V-ADC V-ZLIB V-BZIP2 V-RAW V-ADCPAD   valid images - PASS = top.txt and big.txt with their content, no
+      V-ADC V-ZLIB V-BZIP2 V-RAW            valid images - PASS = top.txt and big.txt with their content, no
                                             window, the image deleted
-      A-OVER A-REF A-BACK A-TRUNC A-SHORT A-TRUNC3
-                                            sector 0 a crafted ADC chunk - PASS = no fatal window, the ADC
+      A-OVER A-REF A-BACK A-TRUNC A-SHORT A-TRUNC3 A-PAD A-FILE
+                                            sector 0 a crafted ADC chunk (A-PAD: every ADC chunk
+                                            valid plus one trailing input byte; A-FILE: the damaged chunk
+                                            inside BIG.TXT, read only at extraction) - PASS = no fatal window, the ADC
                                             block-error box, no memory box, the image kept
       P-UNDER P-PAST P-NODATA B-HUGE B-INPAST B-SHORTMISH
                                             a crafted property list or block table - PASS = no fatal window,
@@ -145,7 +147,7 @@ try {
     $py = Join-Path $Here 'img475.py'
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     $made = @()
-    $cases = @('vadc', 'vzlib', 'vbzip2', 'vraw', 'vadcpad', 'aover', 'aref', 'aback', 'atrunc', 'ashort', 'atrunc3', 'punder', 'ppast', 'pnodata', 'bhuge', 'binpast', 'bshortmish')
+    $cases = @('vadc', 'vzlib', 'vbzip2', 'vraw', 'vadcpad', 'aover', 'aref', 'aback', 'atrunc', 'ashort', 'atrunc3', 'afile', 'punder', 'ppast', 'pnodata', 'bhuge', 'binpast', 'bshortmish')
     foreach ($k in $cases) { $made += & python -I $py $k ("$s\" + $k + '.dmg') 2>&1 }
     $ErrorActionPreference = $old
     Out ("seeds: {0}" -f ((@([IO.Directory]::GetFiles($LP + $s, '*.*') | ForEach-Object { [IO.Path]::GetFileName($_) }) | Sort-Object) -join ','))
@@ -159,13 +161,14 @@ try {
     Unpack-Row 'V-ZLIB' "$s\vzlib.dmg" $tb ''
     Unpack-Row 'V-BZIP2' "$s\vbzip2.dmg" $tb ''
     Unpack-Row 'V-RAW' "$s\vraw.dmg" $tb ''
-    Unpack-Row 'V-ADCPAD' "$s\vadcpad.dmg" $tb ''
     Unpack-Row 'A-OVER' "$s\aover.dmg" $none $AdcErr
     Unpack-Row 'A-REF' "$s\aref.dmg" $none $AdcErr
     Unpack-Row 'A-BACK' "$s\aback.dmg" $none $AdcErr
     Unpack-Row 'A-TRUNC' "$s\atrunc.dmg" $none $AdcErr
     Unpack-Row 'A-SHORT' "$s\ashort.dmg" $none $AdcErr
     Unpack-Row 'A-TRUNC3' "$s\atrunc3.dmg" $none $AdcErr
+    Unpack-Row 'A-PAD' "$s\vadcpad.dmg" $none $AdcErr
+    Unpack-Row 'A-FILE' "$s\afile.dmg" $none $AdcErr
     Unpack-Row 'P-UNDER' "$s\punder.dmg" $none $PlistErr
     Unpack-Row 'P-PAST' "$s\ppast.dmg" $none $PlistErr
     Unpack-Row 'P-NODATA' "$s\pnodata.dmg" $none $PlistErr

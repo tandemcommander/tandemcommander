@@ -14,6 +14,10 @@ public:
 
     virtual DWORD GetFileSize(LPDWORD lpFileSizeHigh) = 0;
 
+    // feature 475: a compressed block of the image failed to decode or read (a blocked file - DMG, ISZ);
+    // the listing made through this file is then incomplete (a whole unpack keeps the image)
+    virtual bool HadDamagedBlock() { return false; }
+
     virtual BOOL SetFileTime(const FILETIME* lpCreationTime, const FILETIME* lpLastAccessTime, const FILETIME* lpLastWriteTime);
     virtual BOOL GetFileTime(LPFILETIME lpCreationTime, LPFILETIME lpLastAccessTime, LPFILETIME lpLastWriteTime);
 

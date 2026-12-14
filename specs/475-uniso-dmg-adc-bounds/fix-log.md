@@ -42,5 +42,98 @@ reads sector 0.
 
 See the spec's *Clarifications*: a new string `IDS_ERR_BF_ADC` (1081) for a refused ADC block; the
 existing property-list message for a refused property list / block table; trailing ADC input after a
-complete output ignored; limits 64 MiB out / 128 MiB in for a compressed block, 2^40 sectors, 128 MiB
+complete output refused (first ignored - see *Design change*); a damaged block marks the listing
+incomplete (finding below); limits 64 MiB out / 128 MiB in for a compressed block, 2^40 sectors, 128 MiB
 property list; ISZ unchanged.
+
+## Implementation
+
+- `src/common/saldmg.h` (new, header-only): `SalAdcDecode` (each token checked against the input left, the
+  bytes produced and the output left; exactly `outSize` bytes from exactly `inSize` bytes),
+  `SalDmgPlistRange`, `SalDmgMishBlockCount`, `SalDmgBlockValid` (contract `contracts/saldmg.md`).
+- `dmg.cpp`: `CADCBlock` decodes with `SalAdcDecode`, refuses with the new `IDS_ERR_BF_ADC` (1081, "Unpacking
+  an ADC-compressed block failed. The disk image seems corrupted."); `CDMGFile` takes the file size, checks
+  the property list before `malloc`, NUL-terminates it (was `-1`), skips a short `mish`, grows the block
+  list without losing it (`realloc` count + 1: never `realloc(p, 0)`), validates every entry (unknown type
+  keeps its own message), refuses an image with no block (was silent); `UnBase64` stops at the string's
+  NUL inside a quadruple.
+- `BlockedFile.cpp`: a failed `CADCBlock` is deleted, not cached (as ZLIB / BZIP2).
+
+### Design change during the run (trailing ADC input)
+
+First version ignored ADC input left once the output was complete (as dmg2img). `saltests` showed the
+item's own input (ten literal runs of 128 into 512 bytes) then decoded as a valid block - its first four
+runs fill it. Changed to strict: input left = `SAL_ADC_OVERFLOW` (the next token would write past the
+block). The probe's V-ADCPAD (valid ADC + one trailing byte; main: heap corruption) became the crafted
+row A-PAD. Spec, research R2 and contract updated.
+
+## Findings fixed on the way (severity 5 or less)
+
+- **A damaged block outside every file deleted the image** (severity 5). The first after-run: A-OVER ..
+  A-TRUNC3 (the crafted block at sector 0, read only by the format detection) showed four ADC boxes, yet
+  the whole unpack succeeded and "Delete archive after unpacking" deleted the image (main, by reading: the same
+  path for a ZLIB / BZIP2 block error; measured on main: the ADC rows silently). Now `CBlockedFile::LoadBlock` records a failed
+  block (`HadDamagedBlock`, a new virtual of the plug-in's internal `CFile` - not the plug-in ABI) and
+  `CISOImage::ListImage` marks the listing incomplete (feature 328's mark): the unpack fails, the image is
+  kept, the readable files are still extracted. New probe row A-FILE (the damaged chunk inside BIG.TXT,
+  read only at extraction): main extracted BIG.TXT with heap memory in it and deleted the image; now the
+  read-error dialog, no file, image kept.
+
+## Measurement after (branch, Debug x64)
+
+| Run | File | Result |
+|---|---|---|
+| probe after the fix (incl. A-FILE, A-PAD) | `probe/result_after_debug.txt` | 36 PASS / 0 FAIL (18 rows) |
+| probe after `build.cmd full` | `probe/result_final_debug.txt` | 36 PASS / 0 FAIL |
+| negative control: this build with main's `uniso.spl` (built from a worktree of main, `msbuild uniso.vcxproj`, `OPENSAL_BUILD_DIR` under `%TEMP%`) | `probe/result_negctl_main_uniso.txt` | 20 PASS / 16 FAIL - every crafted row fails except P-UNDER (kernel refusal); A-OVER, A-PAD heap corruption; A-REF the program died; A-BACK..A-TRUNC3, A-FILE silent unpacks that deleted the image; P-PAST, B-HUGE (49 windows), B-SHORTMISH memory box; P-NODATA no message; B-INPAST 9 windows ("Cannot read data ... at position 8589934592" repeated); V-rows PASS |
+| regression: feature 403's probe | `probe/regress_403.txt` | 16 PASS / 0 FAIL |
+
+Rows after the fix: valid V-ADC, V-ZLIB, V-BZIP2, V-RAW unpack whole and the image is deleted, no window.
+A-OVER, A-REF, A-BACK, A-TRUNC, A-SHORT, A-TRUNC3: four "Unpacking an ADC-compressed block failed" boxes
+(the format detection reads sector 0 four times - once per failed read, spec clarification), the image
+kept, the files extracted. A-PAD: every ADC chunk refused, "Unknown file format", image kept. A-FILE:
+three ADC boxes + the read-error dialog for sector #18 (ISO sector 24), no file, image kept. P-UNDER,
+P-PAST, P-NODATA, B-HUGE, B-INPAST, B-SHORTMISH: exactly one property-list box, image kept, no memory box.
+
+## saltests
+
+`TestDmgAdc475` (`src/saltests/dmg475_tests.inc`, about 110 checks): `saltests: 658119 checks, 0 failed` (the decoder runs inside guard zones of 4 KiB before and after the output and after the
+input; every result code, each bound on both sides, the item's input, overlapping copies, the largest
+offsets of both token forms, property-list range, `mish` length, block entries).
+
+Mutants (`probe/mutants475.ps1`, each removes one bound of `saldmg.h`, rebuilds saltests, restores):
+no offset bound 5 failed; no token output bound 2; no literal input bound 1; trailing input ignored 3;
+mish header not required 3; no compressed output cap 2; no input range check 2 (`probe/saltests_mutants.txt`).
+**Finding of the negative control**: "plist end before start" (without `sizeField < ofs`) survived with 0
+failures - the wrapped difference was always above the size cap in the cases. Added the one case only the
+order check refuses (`SalDmgPlistRange(~0 - 100, 1, ~0)`, the wrap = 101 bytes); rerun: 1 failed
+(`probe/saltests_mutants_rerun.txt`). After restoring: 658,119 checks, 0 failed.
+
+## Translations (stop-rules §2.13)
+
+- Step 0: one new entry, `IDS_ERR_BF_ADC` 1081 (string bundle of 1072-1087, free slot); no changed entry
+  (step 2 not needed). `english_fallback` rows before: 0 in every language.
+- `.\build.cmd`, `src\vcxproj\build_langs.cmd --export-templates --module uniso` -> 1/1.
+- Dry run: 1 unique gap, ~73 chars in each of cs, de, fr, nl, hu, ro, sk, es.
+- Merge `--formality prefer_more --budget 3168`: DeepL characters sent 584; validation failures 0;
+  0 controls re-laid-out in the diff (the "controls widened to fit: 24" of the table changed no `.slt` row).
+- Read-back against the module's ZLIB / BZIP2 messages 1079 / 1080: DeepL chose other words (cs
+  "Rozbalení ... nezdařilo", nl "schijfimage", hu "kicsomagolása", ro "Despachetarea" with diacritics, sk
+  "Rozbalenie", es "de disco", fr typographic apostrophes). Pinned all eight to the module's wording
+  (`translations/ui-overrides.json`, module `uniso`, `_feature_475`); the merge again: 0 validation
+  failures; `slt --verify`: round-trip byte-exact (306 files).
+- `.\build.cmd full` -> BUILD SUCCEEDED (22 modules x 8 languages).
+
+## Checks
+
+- `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
+- `.\build.cmd full` -> BUILD SUCCEEDED.
+- `saltests` -> `saltests: 658119 checks, 0 failed`.
+- Probe 36 / 0; 403 regression 16 / 0.
+
+## Limits
+
+- No real Apple DMG was available (no macOS); the valid images are written by `img475.py` in the layout
+  the plug-in reads. A check with real ADC / zlib / bzip2 DMGs is owed to a person (release checklist).
+- Worst-case memory of a crafted image: 32 cached blocks of up to 64 MiB (2 GiB) - bounded, not refused.
+- ISZ reader unchanged (its own item); it shares `CBlockedFile`, so it gets the damaged-block mark.

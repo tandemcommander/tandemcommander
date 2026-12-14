@@ -1,0 +1,9 @@
+no offset bound : saltests: 658118 checks, 5 failed (dmg475 failures 5)
+no token output bound : saltests: 658118 checks, 2 failed (dmg475 failures 2)
+no literal input bound : saltests: 658118 checks, 1 failed (dmg475 failures 1)
+trailing input ignored : saltests: 658118 checks, 3 failed (dmg475 failures 3)
+plist end before start : saltests: 658118 checks, 0 failed (dmg475 failures 0)
+mish header not required : saltests: 658118 checks, 3 failed (dmg475 failures 3)
+no compressed output cap : saltests: 658118 checks, 2 failed (dmg475 failures 2)
+no input range check : saltests: 658118 checks, 2 failed (dmg475 failures 2)
+restored : saltests: 658118 checks, 0 failed

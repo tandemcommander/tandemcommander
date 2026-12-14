@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\uniso\uniso.atp"
 TEXTVERSION,"1.37 (x64)"
-VERSION,"1,3,7,195"
+VERSION,"1,3,7,199"
 
 [TRANSLATION]
 LANGID,1038
@@ -90,6 +90,7 @@ COMMENT,"Magyar változat"
 1078,1,"A lemezkép ismeretlen tömörítésű blokkot tartalmaz.\nAz ilyen képek nem támogatottak."
 1079,1,"A ZLIB tömörítésű blokk kibontása sikertelen. A lemezkép sérültnek tűnik."
 1080,1,"A BZIP2 tömörítésű blokk kibontása sikertelen. A lemezkép sérültnek tűnik."
+1081,1,"Az ADC tömörítésű blokk kibontása sikertelen. A lemezkép sérültnek tűnik."
 1085,1,"A fájl nem tűnik ISZ tömörítésű csomagnak vagy hiányos.\nNem tartalmaz érvényes ISZ fejlécet."
 1086,1,"Nem olvasható a tömörített kép fejléce. Túl kicsi a fájl."
 1087,1,"A kép fel van darabolva.\nA darabolt képek nem támogatottak."

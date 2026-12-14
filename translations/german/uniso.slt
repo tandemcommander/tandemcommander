@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\uniso\uniso.atp"
 TEXTVERSION,"1.37 (x64)"
-VERSION,"1,3,7,195"
+VERSION,"1,3,7,199"
 
 [TRANSLATION]
 LANGID,1031
@@ -90,6 +90,7 @@ COMMENT,"Deutsche Version"
 1078,1,"Dieses Paket enhält einen mit einer unbekannten Methode komprimierten Block.\nDiese Pakete werden nicht unterstützt."
 1079,1,"Das Entpacken des mit ZLIB komprimierten Blocks ist fehlgeschlagen. Das Disk-Image scheint beschädigt zu sein."
 1080,1,"Das Entpacken des mit BZIP2 komprimierten Blocks ist fehlgeschlagen. Das Disk-Image scheint beschädigt zu sein."
+1081,1,"Das Entpacken des mit ADC komprimierten Blocks ist fehlgeschlagen. Das Disk-Image scheint beschädigt zu sein."
 1085,1,"Diese Datei scheint kein komprimiertes ISZ Image zu sein oder es ist unvollständig.\nEs enthält keinen gültigen ISZ-Kopf."
 1086,1,"Komprimierte Imagekopf kann nicht gelesen werden. Datei ist zu klein."
 1087,1,"Das Image ist segmentiert.\nSegmentierte Images werden nicht unterstützt."

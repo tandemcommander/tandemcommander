@@ -1,0 +1,2 @@
+plist end before start : saltests: 658119 checks, 1 failed (dmg475 failures 1)
+restored : saltests: 658119 checks, 0 failed
