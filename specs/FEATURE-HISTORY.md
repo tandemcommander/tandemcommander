@@ -40,7 +40,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477 |
-| PictView | 105, 111, 120, 267, 427, 440 |
+| PictView | 105, 111, 120, 267, 427, 440, 485 |
 | Undelete | 114, 115, 148, 324 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482 |
 | Crash reporting, antivirus findings | 077, 079 |
@@ -8781,3 +8781,34 @@ a few early ones are out of sequence).
     feature 475's DMG probe 40 / 0; saltests 658,591 / 0 (`TestIszGeometry484`, 74 checks; 20 of 23 mutants
     caught, 3 equivalent). Two refute-first reviews: review 1 no MUST, two SHOULDs fixed (clang-format, the
     person check) and the linear lookup fixed; review 2 no MUST / SHOULD.
+- 485-pictview-libexif-update: **PictView's Exif window ran a 2010 copy of libexif (0.6.20 plus a few
+  2010-11 commits, none of the CVE fixes since 0.6.21 in 2012)** - a crafted photo's Exif block (60
+  RATIONAL components, an unterminated XPTitle, a Nikon lens record with zero denominators) overflowed
+  a stack buffer, read past a heap buffer or divided by zero inside the program's process (the 0.6.0
+  release: the program ended or showed a bug report). Now upstream libexif 0.6.26 (tag v0.6.26,
+  b2edc5a8, 2026-04-14; three more CVEs fixed than 0.6.25), vendored as released (commit bb40cdd1)
+  plus three local patches listed in `libexif/VENDORED.md` (TranslateText, the 142 wide loader,
+  crtdbg); EXIF.DLL version 9, exports unchanged.
+  - **Traps:** the new library lists more Canon array values, so the stored Exif highlight numbers
+    (tag + 0x5678, + 0x1000 per repeated value) moved to other entries (TITLE 88 / LOST 12 over the
+    91 sample photos) - the pure rule `src/common/salexifnoteid.h` (`SalExifNoteNumber`) keeps the
+    0.6.20 counter over the values 0.6.20 titled (its Canon tables copied) and gives new-only values
+    `0x40000000 | tag << 13 | position`; review 1 found the first range (0x80000000) lost after a
+    restart: PictView reads the stored numbers with `_ttoi`, which clamps above INT_MAX - every
+    number stays below 2^31. The 132 IFD1 guard is upstream since 0.6.21 (pristine 0.6.20 crashes on
+    an IFD offset near 4 GB, 0.6.26 not). `config.h` has no include guard: a file that restores a
+    warning after it must do so after `i18n.h` too. `sed -i` turns a CRLF file into LF.
+  - **Limits:** a few entries change: `Gamma` in IFD 0 is no longer listed (Exif 2.3 puts it in the
+    Exif IFD), Canon entries with an invalid format are rejected, some titles / values read
+    differently (F-Number, Exif version 2.32, shutter speed rounding); crafted Canon maker notes
+    with one tag in several entries can still number a highlight wrongly (Inbox item
+    `pictview-exif-highlights-crafted-canon-maker-notes-can-give`); the Apple maker note is not
+    vendored (disabled upstream).
+  - **Evidence:** from backlog item `pictview-exif-library-is-libexif-0-6-20-without-later-fixes`
+    (analysis 2026_12_13). ASan harness `probe/exif_asan_harness.c`: crafted inputs PASS 4 / CRASH 6
+    -> 10 / 0; mutation fuzzing over 91 real photos: crash at iteration 1033 -> 1,000,000 mutants
+    without a crash; listing comparison 3,566 of 3,613 entries identical, every difference
+    explained. GUI probe `pv485_probe.ps1` 0.6.0's EXIF.DLL 4 / 4 -> 8 / 0; 132's thumbnail probe
+    20 / 0 (with the 142 wide-name rows), 267's probe 80 / 0; saltests 658,900 / 0
+    (`TestExifNoteId485`). Two refute-first reviews: review 1 one MUST (the highlight range, fixed)
+    and a warning-scope NOTE (fixed); review 2 no MUST, one SHOULD (the pragma placement, fixed).
