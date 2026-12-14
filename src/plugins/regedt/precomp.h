@@ -49,6 +49,8 @@
 #include "../../common/salregkeyid.h"    // feature 292
 #include "../../common/salfindsort.h"    // feature 407
 #include "../../common/salregtoolspolicy.h" // feature 474
+#include "../../common/salsafereplace.h"    // feature 486: Export replaces the target safely
+#include "../../common/salregexport.h"      // feature 486
 #include "utils.h"
 #include "regedt.h"
 #include "dialogs.h"

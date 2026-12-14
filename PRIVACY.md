@@ -325,6 +325,15 @@ the new file cannot be given its name, the new file is kept under the
 temporary name and the program tells you that name; if the program crashes
 during the operation, the file can remain in that folder.
 
+The Registry Editor plugin's *Export* writes the exported registry data into
+a temporary file in the folder you export to (named `tcr`, four characters and
+`.tmp`), which takes the chosen file name only when the export is complete
+and not empty; otherwise it is deleted and an existing file of that name stays
+as it was. If that file has disappeared meanwhile and the export cannot be
+given its name, the export is kept under the temporary name and the program
+tells you that name; if the program crashes during the export, the file can
+remain in that folder.
+
 ## Saved passwords
 
 A password is saved only if you ask for it: *Save password* in an FTP or SFTP

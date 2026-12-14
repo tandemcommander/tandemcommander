@@ -42,6 +42,17 @@
 <li>Choose the OK button.</li>
 </ol>
 
+<h3>Replacing an existing file</h3>
+
+<p>If the file already exists, the plugin asks whether to replace it. The export is first written
+into a temporary file in the same folder (named <code>tcr</code>, four characters and
+<code>.tmp</code>), and only a complete export takes the place of the existing file. If the export
+fails, the existing file stays as it was and a message says so.</p>
+
+<p>Exporting the whole registry (the path <code>REG:\</code>) uses the Windows Registry Editor with
+your own rights, without asking for administrator rights; keys you are not allowed to read are left
+out of the file.</p>
+
 </div>
 <div class="footer">&#169; 2023 Open Salamander Authors</div>
 </div>

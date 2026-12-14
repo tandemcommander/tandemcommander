@@ -295,4 +295,5 @@ COMMENT,"Versión en español"
 1163,1,"No se admiten aquí rutas hacia otros sistemas de ficheros."
 1164,1,"Hojear..."
 1165,1,"Directorio de Tandem Commander"
+1166,1,"Los datos del Registro exportados se guardan en el archivo %s, ya que el archivo de destino ha desaparecido y la exportación no ha podido adoptar su nombre."
 
