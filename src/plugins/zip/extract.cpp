@@ -993,6 +993,22 @@ int CZipUnpack::UnShrinkFile(CFileInfo* fileInfo, int* errorID)
             exitCode = DEC_CANCEL;
             *errorID = IDS_NODISPLAY;
         }
+        break;
+    }
+
+    case 3: // feature 480: a crafted or damaged Shrink stream, refused by SalUnshrink
+    {
+        switch (ProcessError(IDS_ERRCOMPDATA, 0, FileNameDisp,
+                             PE_NORETRY | DialogFlags, &SkipAllDataErr))
+        {
+        case ERR_SKIP:
+            exitCode = DEC_SKIP;
+            break;
+        case ERR_CANCEL:
+            exitCode = DEC_CANCEL;
+            *errorID = IDS_NODISPLAY;
+        }
+        break;
     }
     }
     Unshrinking = false;

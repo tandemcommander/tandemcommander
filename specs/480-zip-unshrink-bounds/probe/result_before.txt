@@ -1,0 +1,25 @@
+zip480_probe (ZIP Shrink members, crafted and valid) before-main-03259f55-zip.spl
+Program : C:\Users\pavel\AppData\Local\Temp\tc480\before\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 13:13; registry key existed True; ACP 1250
+
+VALID-UNP  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VALID-UNP  RUN    PASS        tgt: 5 file(s) of 5; identical; outside tgt: none; windows: no window
+VALID-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VALID-COPY RUN    PASS        tgt: 5 file(s) of 5; identical; outside tgt: none; windows: no window
+CODESIZE-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CODESIZE-UNP RUN    PASS        tgt: 0 file(s) of 0; outside tgt: none; windows: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Error in compressed data. CRC does not match. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+SELFLOOP-UNP END    FAIL        exit 0xC0000005; alive False; WM_NULL False; stray 0; new reports 0
+SELFLOOP-UNP RUN    FAIL        tgt: 1 file(s) of 0; extra: selfloop.txt; outside tgt: none; windows: no window
+SELFLOOP-COPY END    FAIL        exit 0xC0000005; alive False; WM_NULL False; stray 0; new reports 0
+SELFLOOP-COPY RUN    FAIL        tgt: 1 file(s) of 0; extra: selfloop.txt; outside tgt: none; windows: no window
+ORPHAN-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ORPHAN-UNP RUN    PASS        tgt: 0 file(s) of 0; outside tgt: none; windows: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Error in compressed data. CRC does not match. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+LOOP2-UNP  END    FAIL        exit ended by the probe; alive True; WM_NULL False; stray 1 ([#32770 'Unpacking ZIP Archive - loop2_480.zip'] [Static id=1150] File: | [Static id=1151] Total: | [Button id=2] Cancel); new reports 0
+LOOP2-UNP  RUN    FAIL        tgt: 1 file(s) of 0; extra: loop2.txt; outside tgt: none; TIMED OUT; windows: no window
+FULL-UNP   END    FAIL        exit ended by the probe; alive True; WM_NULL False; stray 1 ([#32770 'Unpacking ZIP Archive - full480.zip'] [Static id=1150] File: | [Static id=1151] Total: | [Button id=2] Cancel); new reports 0
+FULL-UNP   RUN    FAIL        tgt: 1 file(s) of 0; extra: full.txt; outside tgt: none; TIMED OUT; windows: no window
+MIXED-UNP  END    FAIL        exit 0xC0000005; alive False; WM_NULL False; stray 0; new reports 0
+MIXED-UNP  RUN    FAIL        tgt: 1 file(s) of 1; missing: ok.txt; extra: bad.txt; outside tgt: none; windows: no window
+Registry: restored; identical=True; SHA-256 before CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578 / after CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+
+Rows: PASS 8, FAIL 10, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

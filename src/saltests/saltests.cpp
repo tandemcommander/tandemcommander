@@ -32693,6 +32693,7 @@ static void TestFolderPickShortcut453()
 #include "cfglock473_tests.inc" // feature 473: the user namespace and the bounded configuration lock
 #include "regtools474_tests.inc" // feature 474: the Registry Editor honours DisableRegistryTools
 #include "dmg475_tests.inc" // feature 475: the ISO plug-in's DMG reader refuses crafted ADC blocks and tables
+#include "unshrink480_tests.inc" // feature 480: the ZIP plug-in's Shrink decoder refuses crafted streams
 
 int main(int argc, char** argv)
 {
@@ -32964,6 +32965,7 @@ int main(int argc, char** argv)
     TestCfgLock473();
     TestRegToolsPolicy474();
     TestDmgAdc475();
+    TestUnshrink480();
     TestGit455();
     TestGit457();
     TestGit458();

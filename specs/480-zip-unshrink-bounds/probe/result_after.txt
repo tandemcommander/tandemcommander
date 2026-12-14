@@ -1,0 +1,25 @@
+zip480_probe (ZIP Shrink members, crafted and valid) after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 13:11; registry key existed True; ACP 1250
+
+VALID-UNP  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VALID-UNP  RUN    PASS        tgt: 5 file(s) of 5; identical; outside tgt: none; windows: no window
+VALID-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VALID-COPY RUN    PASS        tgt: 5 file(s) of 5; identical; outside tgt: none; windows: no window
+CODESIZE-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CODESIZE-UNP RUN    PASS        tgt: 0 file(s) of 0; outside tgt: none; windows: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Error in compressed data. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+SELFLOOP-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SELFLOOP-UNP RUN    PASS        tgt: 0 file(s) of 0; outside tgt: none; windows: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Error in compressed data. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+SELFLOOP-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SELFLOOP-COPY RUN    PASS        tgt: 0 file(s) of 0; outside tgt: none; windows: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Error in compressed data. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+ORPHAN-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ORPHAN-UNP RUN    PASS        tgt: 0 file(s) of 0; outside tgt: none; windows: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Error in compressed data. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+LOOP2-UNP  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LOOP2-UNP  RUN    PASS        tgt: 0 file(s) of 0; outside tgt: none; windows: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Error in compressed data. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+FULL-UNP   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FULL-UNP   RUN    PASS        tgt: 0 file(s) of 0; outside tgt: none; windows: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Error in compressed data. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+MIXED-UNP  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MIXED-UNP  RUN    PASS        tgt: 1 file(s) of 1; identical; outside tgt: none; windows: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Error in compressed data. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+Registry: restored; identical=True; SHA-256 before CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578 / after CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+
+Rows: PASS 18, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
