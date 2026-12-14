@@ -17,6 +17,9 @@ $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer
 $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
 New-Item -ItemType Directory -Force $Out | Out-Null
+# absolute paths: cl runs in $Out
+$ExifDir = (Resolve-Path $ExifDir).Path
+$Out = (Resolve-Path $Out).Path
 $lib = Join-Path $ExifDir 'libexif'
 $sources = @(Get-ChildItem -Recurse -Filter *.c $lib | Where-Object { $_.FullName -notmatch '\\apple\\' } | ForEach-Object { '"' + $_.FullName + '"' })
 $harness = Join-Path $here 'exif_asan_harness.c'

@@ -25,8 +25,11 @@
 // sample set). So the counter keeps running exactly as the 0.6.20 library
 // made it run - over the Canon values 0.6.20 named (its tables are copied
 // below) - and a value only the new library names gets a number of its own,
-// SALEXIFNOTE_NEW | tag << 15 | position in the array, which no old number can
-// be. A value 0.6.20 named and 0.6.26 does not is not listed, but still
+// SALEXIFNOTE_NEW | tag << 13 | position in the array, which no old number can
+// be. Every number stays below 2^31 (at most 0x5FFFFFFF): PictView stores the
+// numbers as decimal text and reads them back with _ttoi, which clamps a larger
+// one to INT_MAX - the highlight would be lost at the next start (review of
+// 485). A value 0.6.20 named and 0.6.26 does not is not listed, but still
 // advances the counter. Other makers' blocks have no arrays of one tag; their
 // numbering is the old rule unchanged.
 //
@@ -36,8 +39,8 @@
 
 #define SALEXIFNOTE_BASE 0x5678u         // added to a MakerNote tag (EXIF.DLL since Open Salamander)
 #define SALEXIFNOTE_REPEAT 0x1000u       // the first number of the counter of repeated tags
-#define SALEXIFNOTE_NEW 0x80000000u      // values named only by libexif 0.6.26 (feature 485)
-#define SALEXIFNOTE_MAX_POSITION 0x7FFFu // a Canon array holds at most 32,767 values
+#define SALEXIFNOTE_NEW 0x40000000u      // values named only by libexif 0.6.26 (feature 485)
+#define SALEXIFNOTE_MAX_POSITION 0x1FFFu // positions past 8,191 share the last number
 
 typedef struct
 {
@@ -147,7 +150,7 @@ static int SalExifNoteNumber(SalExifNoteNumbering* n, unsigned int index, unsign
     }
     if (!titled)
         return 0;
-    *number = SALEXIFNOTE_NEW | ((tag & 0xFFFFu) << 15) |
+    *number = SALEXIFNOTE_NEW | ((tag & 0xFFFFu) << 13) |
               (position > SALEXIFNOTE_MAX_POSITION ? SALEXIFNOTE_MAX_POSITION : position);
     return 1;
 }

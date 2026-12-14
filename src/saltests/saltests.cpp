@@ -18468,10 +18468,17 @@ static void TestExifNoteId485()
         // a fresh number names its tag and position
         auto f = std::find_if(got.begin(), got.end(), [&](const std::pair<int, unsigned int>& g)
                               { return newE[g.first].Tag == 0x0001 && g.first == 5; });
-        CHECK(f != got.end() && f->second == (SALEXIFNOTE_NEW | (0x0001u << 15) | 5u));
+        CHECK(f != got.end() && f->second == (SALEXIFNOTE_NEW | (0x0001u << 13) | 5u));
+        // every number survives PictView's store (sprintf "%u") and load (_ttoi) of the highlights
+        for (unsigned int v : all)
+        {
+            char text[16];
+            sprintf_s(text, "%u", v);
+            CHECK((unsigned int)atoi(text) == v);
+        }
     }
 
-    // a run's position restarts at every new tag, also when a tag comes twice in a row of entries
+    // a run's position restarts at every new tag
     {
         SalExifNoteNumbering n;
         unsigned int num = 0;
@@ -18479,11 +18486,16 @@ static void TestExifNoteId485()
         CHECK(SalExifNoteNumber(&n, 0, 0x0001, 1, 1, &num) && num == 0x5679);
         CHECK(!SalExifNoteNumber(&n, 1, 0x0001, 1, 0, &num));                          // position 1 titled in 0.6.20, not now
         CHECK(SalExifNoteNumber(&n, 2, 0x0001, 1, 1, &num) && num == 0x5679 + 0x1001); // the counter went on
-        CHECK(SalExifNoteNumber(&n, 3, 0x0003, 1, 1, &num) && num == (SALEXIFNOTE_NEW | (3u << 15)));
+        CHECK(SalExifNoteNumber(&n, 3, 0x0003, 1, 1, &num) && num == (SALEXIFNOTE_NEW | (3u << 13)));
         CHECK(SalExifNoteNumber(&n, 4, 0x0002, 1, 1, &num) && num == 0x567A);
-        // a position past the 15 bits of the number is clamped, never spills into the tag
-        CHECK(SalExifNoteNumber(&n, 4 + 40000, 0x0002, 1, 1, &num) && (num & 0x7FFFu) == 0x7FFFu &&
-              ((num >> 15) & 0xFFFFu) == 0x0002u);
+        // a position past the 13 bits of the number is clamped, never spills into the tag
+        CHECK(SalExifNoteNumber(&n, 4 + 40000, 0x0002, 1, 1, &num) && (num & 0x1FFFu) == 0x1FFFu &&
+              ((num >> 13) & 0xFFFFu) == 0x0002u);
+        // the largest new number stays below 2^31: _ttoi would clamp a larger one (review of 485)
+        SalExifNoteNumberingInit(&n);
+        CHECK(SalExifNoteNumber(&n, 0, 0xFFFF, 1, 1, &num));
+        CHECK(SalExifNoteNumber(&n, 0x7FFFFFFF, 0xFFFF, 1, 1, &num) && num == 0x5FFFFFFFu);
+        CHECK(num < 0x7FFFFFFFu && atoi("1610612735") == (int)num);
     }
 }
 
