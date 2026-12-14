@@ -16,6 +16,8 @@
  * License along with this library; if not, write to the
  * Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
  * Boston, MA  02110-1301  USA.
+ *
+ * SPDX-License-Identifier: LGPL-2.0-or-later
  */
 
 #include <stdlib.h>
@@ -51,7 +53,7 @@
 }
 
 static const struct {
-	ExifTag tag;
+	MnoteFujiTag tag;
 	struct {
 		int index;
 		const char *string;
@@ -193,19 +195,21 @@ mnote_fuji_entry_get_value (MnoteFujiEntry *entry,
 	ExifLong  vl;
 	ExifSLong vsl;
 	ExifShort vs, vs2;
+	ExifSShort vss;
 	ExifRational vr;
 	ExifSRational vsr;
 	int i, j;
 
 	if (!entry) return (NULL);
+	if (maxlen < 1) return NULL;
 
 	memset (val, 0, maxlen);
 	maxlen--;
 
 	switch (entry->tag) {
 	  case MNOTE_FUJI_TAG_VERSION:
-		CF (entry->format, EXIF_FORMAT_UNDEFINED, val, maxlen);
-		CC (entry->components, 4, val, maxlen);
+		CF (entry->format, EXIF_FORMAT_UNDEFINED, val, maxlen)
+		CC (entry->components, 4, val, maxlen)
 		memcpy (val, entry->data, MIN(maxlen, entry->size));
 		break;
 	  case MNOTE_FUJI_TAG_SHARPNESS:
@@ -225,8 +229,8 @@ mnote_fuji_entry_get_value (MnoteFujiEntry *entry,
 	  case MNOTE_FUJI_TAG_DYNAMIC_RANGE:
 	  case MNOTE_FUJI_TAG_FILM_MODE:
 	  case MNOTE_FUJI_TAG_DYNAMIC_RANGE_SETTING:
-		CF (entry->format, EXIF_FORMAT_SHORT, val, maxlen);
-		CC (entry->components, 1, val, maxlen);
+		CF (entry->format, EXIF_FORMAT_SHORT, val, maxlen)
+		CC (entry->components, 1, val, maxlen)
 		vs = exif_get_short (entry->data, entry->order);
 
 		/* search the tag */
@@ -248,16 +252,16 @@ mnote_fuji_entry_get_value (MnoteFujiEntry *entry,
 		strncpy (val, _(items[i].elem[j].string), maxlen);
 		break;
 	  case MNOTE_FUJI_TAG_FOCUS_POINT:
-		CF (entry->format, EXIF_FORMAT_SHORT, val, maxlen);
-		CC (entry->components, 2, val, maxlen);
+		CF (entry->format, EXIF_FORMAT_SHORT, val, maxlen)
+		CC (entry->components, 2, val, maxlen)
 		vs = exif_get_short (entry->data, entry->order);
 		vs2 = exif_get_short (entry->data+2, entry->order);
 		snprintf (val, maxlen, "%i, %i", vs, vs2);
 		break;
 	  case MNOTE_FUJI_TAG_MIN_FOCAL_LENGTH:
 	  case MNOTE_FUJI_TAG_MAX_FOCAL_LENGTH:
-		CF (entry->format, EXIF_FORMAT_RATIONAL, val, maxlen);
-		CC (entry->components, 1, val, maxlen);
+		CF (entry->format, EXIF_FORMAT_RATIONAL, val, maxlen)
+		CC (entry->components, 1, val, maxlen)
 		vr = exif_get_rational (entry->data, entry->order);
 		if (!vr.denominator) break;
 		snprintf (val, maxlen, _("%2.2f mm"), (double) vr.numerator /
@@ -271,7 +275,11 @@ mnote_fuji_entry_get_value (MnoteFujiEntry *entry,
 		  break;
 		case EXIF_FORMAT_SHORT:
 		  vs = exif_get_short (entry->data, entry->order);
-		  snprintf (val, maxlen, "%i", vs);
+		  snprintf (val, maxlen, "%hu", vs);
+		  break;
+		case EXIF_FORMAT_SSHORT:
+		  vss = exif_get_sshort (entry->data, entry->order);
+		  snprintf (val, maxlen, "%hi", vss);
 		  break;
 		case EXIF_FORMAT_LONG:
 		  vl = exif_get_long (entry->data, entry->order);

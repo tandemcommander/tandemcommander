@@ -16,6 +16,8 @@
  * License along with this library; if not, write to the
  * Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
  * Boston, MA  02110-1301  USA.
+ *
+ * SPDX-License-Identifier: LGPL-2.0-or-later
  */
 
 #include <config.h>
@@ -26,9 +28,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-
-#pragma warning(push)
-#pragma warning(disable: 4267) // FIXME_X64 - warning temporarily suppressed, fix it
 
 /* unused constant
  * static const unsigned char ExifHeader[] = {0x45, 0x78, 0x69, 0x66, 0x00, 0x00};
@@ -81,12 +80,18 @@ exif_content_new_mem (ExifMem *mem)
 void
 exif_content_ref (ExifContent *content)
 {
+	if (!content)
+		return;
+
 	content->priv->ref_count++;
 }
 
 void
 exif_content_unref (ExifContent *content)
 {
+	if (!content)
+		return;
+
 	content->priv->ref_count--;
 	if (!content->priv->ref_count)
 		exif_content_free (content);
@@ -117,14 +122,14 @@ void
 exif_content_dump (ExifContent *content, unsigned int indent)
 {
 	char buf[1024];
-	unsigned int i;
-
-	for (i = 0; i < 2 * indent; i++)
-		buf[i] = ' ';
-	buf[i] = '\0';
+	unsigned int i, l;
 
 	if (!content)
 		return;
+
+	l = MIN(sizeof(buf)-1, 2*indent);
+	memset(buf, ' ', l);
+	buf[l] = '\0';
 
 	printf ("%sDumping exif content (%u entries)...\n", buf,
 		content->count);
@@ -328,5 +333,3 @@ exif_content_fix (ExifContent *c)
 		}
 	}
 }
-
-#pragma warning(pop) // FIXME_X64 - warning temporarily suppressed, fix it

@@ -18,16 +18,16 @@
  * License along with this library; if not, write to the
  * Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
  * Boston, MA  02110-1301  USA.
+ *
+ * SPDX-License-Identifier: LGPL-2.0-or-later
  */
 
-#ifndef __EXIF_LOADER_H__
-#define __EXIF_LOADER_H__
+#ifndef LIBEXIF_EXIF_LOADER_H
+#define LIBEXIF_EXIF_LOADER_H
 
 #include <libexif/exif-data.h>
 #include <libexif/exif-log.h>
 #include <libexif/exif-mem.h>
-
-#include <stddef.h> /* wchar_t (Tandem Commander 142) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -69,9 +69,6 @@ void        exif_loader_unref   (ExifLoader *loader);
  * \param[in] fname path to the file to read
  */
 void        exif_loader_write_file (ExifLoader *loader, const char *fname);
-
-/* Tandem Commander 142: the same for a wide path (any name; "\\?\" for a long one) */
-void        exif_loader_write_file_w (ExifLoader *loader, const wchar_t *fname);
 
 /*! Load a buffer into the #ExifLoader from a memory buffer.
  * The relevant data is copied in raw form into the #ExifLoader.
@@ -130,4 +127,4 @@ void exif_loader_log (ExifLoader *loader, ExifLog *log);
 }
 #endif /* __cplusplus */
 
-#endif /* __EXIF_LOADER_H__ */
+#endif /* !defined(LIBEXIF_EXIF_LOADER_H) */

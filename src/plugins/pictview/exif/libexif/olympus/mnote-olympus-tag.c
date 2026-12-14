@@ -16,6 +16,8 @@
  * License along with this library; if not, write to the
  * Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
  * Boston, MA  02110-1301  USA.
+ *
+ * SPDX-License-Identifier: LGPL-2.0-or-later
  */
 
 #include <config.h>
@@ -45,14 +47,14 @@ static const struct {
 	{MNOTE_NIKON_TAG_FLASHMODE,    "FlashMode",    N_("Flash Mode"), ""},
 	{MNOTE_NIKON_TAG_WHITEBALANCEFINE,"WhiteBalanceFine",N_("White Balance Fine Adjustment"), ""},
 	{MNOTE_NIKON_TAG_WHITEBALANCERB,  "WhiteBalanceRB", N_("White Balance RB"), ""},
-	{MNOTE_NIKON_TAG_UNKNOWN_0X000D,  NULL, NULL, NULL},
+	{MNOTE_NIKON_TAG_PROGRAMSHIFT,  "ProgramShift", N_("Program Shift"), ""},
 	{MNOTE_NIKON_TAG_ISOSELECTION,    "ISOSelection", N_("ISO Selection"), ""},
 	{MNOTE_NIKON_TAG_PREVIEWIMAGE_IFD_POINTER, "PreviewImage", N_("Preview Image IFD"), N_("Offset of the preview image directory (IFD) inside the file.")},
 	{MNOTE_NIKON_TAG_EXPOSUREDIFF,    "ExposureDiff", N_("Exposurediff ?"), ""},
 	{MNOTE_NIKON_TAG_FLASHEXPCOMPENSATION, "FlashExpCompensation", N_("Flash Exposure Compensation"), ""},
 	{MNOTE_NIKON_TAG_ISO2,            "ISO", N_("ISO Setting"), ""},
 	{MNOTE_NIKON_TAG_IMAGEBOUNDARY,   "ImageBoundary", N_("Image Boundary"), ""},
-	{MNOTE_NIKON_TAG_UNKNOWN_0X0017,  NULL, NULL, NULL},
+	{MNOTE_NIKON_TAG_EXTERNALFLASHEXPCOMPENSATION,  "ExternalFlashExpCompensation", N_("External Flash Exposure Compensation"), ""},
 	{MNOTE_NIKON_TAG_FLASHEXPOSUREBRACKETVAL,  "FlashExposureBracketVal", N_("Flash Exposure Bracket Value"), ""},
 	{MNOTE_NIKON_TAG_EXPOSUREBRACKETVAL,  "ExposureBracketVal", N_("Exposure Bracket Value"), ""},
 	{MNOTE_NIKON_TAG_IMAGEADJUSTMENT, "ImageAdjustment", N_("Image Adjustment"), ""},
@@ -70,19 +72,20 @@ static const struct {
 	{MNOTE_NIKON_TAG_CURVE,           "Curve,", N_("Contrast Curve"), ""},
 	{MNOTE_NIKON_TAG_COLORMODE,       "ColorMode,", N_("Color Mode"), ""},
 	{MNOTE_NIKON_TAG_LIGHTTYPE,       "LightType,", N_("Light Type"), ""},
-	{MNOTE_NIKON_TAG_UNKNOWN_0X0091,  NULL, NULL, NULL},
+	{MNOTE_NIKON_TAG_SHOTINFO,	  "ShotInfo", N_("Shot Info"), ""},
 	{MNOTE_NIKON_TAG_HUE,             "Hue", N_("Hue Adjustment"), ""},
 	{MNOTE_NIKON_TAG_SATURATION,      "Saturation", N_("Saturation"), ""},
 	{MNOTE_NIKON_TAG_NOISEREDUCTION,  "NoiseReduction,", N_("Noise Reduction"), ""},
-	{MNOTE_NIKON_TAG_UNKNOWN_0X0097,  NULL, NULL, NULL},
-	{MNOTE_NIKON_TAG_UNKNOWN_0X0098,  NULL, NULL, NULL},
+	{MNOTE_NIKON_TAG_COLORBALANCE,    "ColorBalance", N_("Color Balance"), ""},
+	{MNOTE_NIKON_TAG_LENSDATA,        "LensData", N_("Lens Data"), ""},
 	{MNOTE_NIKON_TAG_SENSORPIXELSIZE, "SensorPixelSize", N_("Sensor Pixel Size"), ""},
 	{MNOTE_NIKON_TAG_UNKNOWN_0X009B,  NULL, NULL, NULL},
+	{MNOTE_NIKON_TAG_RETOUCHHISTORY,  "RetouchHistory", N_("Retouch History"), ""},
 	{MNOTE_NIKON_TAG_SERIALNUMBER,    "SerialNumber", N_("Serial Number"), ""},
 	{MNOTE_NIKON_TAG_IMAGE_DATASIZE,  "ImageDataSize", N_("Image Data Size"), N_("Size of compressed image data in bytes.")},
 	{MNOTE_NIKON_TAG_UNKNOWN_0X00A3,  NULL, NULL, NULL},
 	{MNOTE_NIKON_TAG_TOTALPICTURES,   "TotalPictures,", N_("Total Number of Pictures Taken"), ""},
-	{MNOTE_NIKON_TAG_UNKNOWN_0X00A8,  NULL, NULL, NULL},
+	{MNOTE_NIKON_TAG_FLASHINFO,       "FlashInfo", N_("Flash Info"), ""},
 	{MNOTE_NIKON_TAG_OPTIMIZATION,    "Optimization,", N_("Optimize Image"), ""},
 	{MNOTE_NIKON_TAG_SATURATION,      "Saturation", N_("Saturation"), ""},
 	{MNOTE_NIKON_TAG_VARIPROGRAM,     "VariProgram", N_("Vari Program"), ""},
@@ -90,6 +93,37 @@ static const struct {
 	{MNOTE_NIKON_TAG_CAPTUREEDITORVER, "CaptureEditorVer", N_("Capture Editor Version"), ""},
 	{MNOTE_NIKON_TAG_UNKNOWN_0X0E0E,  NULL, NULL, NULL},
 	{MNOTE_NIKON_TAG_UNKNOWN_0X0E10,  NULL, NULL, NULL},
+	{MNOTE_NIKON_TAG_CROPHISPEED,    "CropHiSpeed", N_("Crop HiSpeed"), ""},
+	{MNOTE_NIKON_TAG_EXPOSURETUNING, "ExposureTuning", N_("Exposure Tuning"), ""},
+	{MNOTE_NIKON_TAG_COLORSPACE,     "ColorSpace", N_("Color Space"), ""},
+	{MNOTE_NIKON_TAG_VRINFO,         "VRInfo", N_("VR Info"), ""},
+	{MNOTE_NIKON_TAG_IMAGEAUTHENTICATION, "ImageAuthentication", N_("Image Authentication"), ""},
+	{MNOTE_NIKON_TAG_FACEDETECT,     "FaceDetect", N_("Face Detect"), ""},
+	{MNOTE_NIKON_TAG_ACTIVEDLIGHTING,"ActiveDLighting", N_("Active DLighting"), ""},
+	{MNOTE_NIKON_TAG_PICTURECONTROLDATA, "PictureControlData", N_("Picture Control Data"), ""},
+	{MNOTE_NIKON_TAG_WORLDTIME,      "WorldTime", N_("World Time"), ""},
+	{MNOTE_NIKON_TAG_ISOINFO,        "ISOInfo", N_("ISO Info"), ""},
+	{MNOTE_NIKON_TAG_VIGNETTECONTROL,"VignetteControl", N_("Vignette Control"), ""},
+	{MNOTE_NIKON_TAG_DISTORTINFO,    "DistortInfo", N_("Distort Info"), ""},
+	{MNOTE_NIKON_TAG_SHUTTERMODE,    "ShutterMode", N_("Shutter Mode"), ""},
+	{MNOTE_NIKON_TAG_HDRINFO,        "HDRInfo", N_("HDR Info"), ""},
+	{MNOTE_NIKON_TAG_MECHANICALSHUTTERCOUNT, "MechanicalShutterCount", N_("Mechanical Shutter Count"), ""},
+	{MNOTE_NIKON_TAG_LOCATIONINFO,   "LocationInfo", N_("MNOTE_NIKON_TAG_LOCATIONINFO"), ""},
+	{MNOTE_NIKON_TAG_BLACKLEVEL,     "BlackLevel", N_("Black Level"), ""},
+	{MNOTE_NIKON_TAG_IMAGESIZERAW,   "ImageSizeRaw", N_("Image Size Raw"), ""},
+	{MNOTE_NIKON_TAG_CROPAREA,       "CropArea", N_("Crop Area"), ""},
+	{MNOTE_NIKON_TAG_NIKONSETTINGS,  "NikonSettings", N_("Nikon Settings"), ""},
+	{MNOTE_NIKON_TAG_COLORTEMPERATUREAUTO, "ColorTemperatureAuto", N_("Color Temperature Auto"), ""},
+	{MNOTE_NIKON_TAG_SERIALNUMBER2,  "SerialNumber2", N_("Serial Number 2"), ""},
+	{MNOTE_NIKON_TAG_SATURATION2,    "Saturation2", N_("Saturation 2"), ""},
+	{MNOTE_NIKON_TAG_MULTIEXPOSURE,  "MultiExposure", N_("Multi Exposure"), ""},
+	{MNOTE_NIKON_TAG_HIGHISONR,      "HighISONr", N_("High ISO Noise Reduction"), ""},
+	{MNOTE_NIKON_TAG_TONINGEFFECT,   "ToningEffect", N_("Toning Effect"), ""},
+	{MNOTE_NIKON_TAG_POWERUPTIME,    "PowerupTime", N_("Powerup Time"), ""},
+	{MNOTE_NIKON_TAG_AFINFO2,        "AFInfo2", N_("AF Info 2"), ""},
+	{MNOTE_NIKON_TAG_FILEINFO,       "FileInfo", N_("File Info"), ""},
+	{MNOTE_NIKON_TAG_RETOUCHINFO,    "RetouchInfo", N_("Retouch Info"), ""},
+	{MNOTE_NIKON_TAG_PREVIEWIMAGE,   "PreviewImage", N_("Preview Image"), ""},
 	{MNOTE_NIKON1_TAG_UNKNOWN_0X0002, NULL, NULL, NULL},
 	{MNOTE_NIKON1_TAG_QUALITY,        "Quality", N_("Quality"), ""},
 	{MNOTE_NIKON1_TAG_COLORMODE,      "ColorMode,", N_("Color Mode"), ""},
@@ -208,9 +242,13 @@ mnote_olympus_tag_get_title (MnoteOlympusTag t)
 {
 	unsigned int i;
 
-	bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
+	(void) bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
 	for (i = 0; i < sizeof (table) / sizeof (table[0]); i++)
-		if (table[i].tag == t) return (_(table[i].title));
+		if (table[i].tag == t) {
+			if (!table[i].title)
+				return NULL;
+			return _(table[i].title);
+		}
 	return NULL;
 }
 
@@ -223,7 +261,7 @@ mnote_olympus_tag_get_description (MnoteOlympusTag t)
 		if (table[i].tag == t) {
 			if (!table[i].description || !*table[i].description)
 				return "";
-			bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
+			(void) bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
 			return _(table[i].description);
 		}
 	return NULL;
