@@ -70,6 +70,12 @@ TAR_NAMES = [
 ]
 
 
+def deep(comp):
+    # review 1: a ustar name filling both fields - prefix 38 x "xxx/" + "xxx" = 155 bytes, name
+    # 23 x "xxx/" + "f.txt" = 97 bytes; "aux" becomes "_aux" in all 62 folders (folder part > 255 bytes)
+    return '/'.join([comp] * 39) + '/' + '/'.join([comp] * 23) + '/f.txt'
+
+
 def main():
     row, out = sys.argv[1], sys.argv[2]
     if row.startswith('GZ-BS'):
@@ -84,7 +90,7 @@ def main():
         data = gz(b'dir/', b'G')
     elif row.startswith('GZ-PLAIN'):
         data = gz(b'plain478.txt', b'G')               # a safe stored name stays as stored
-    elif row.startswith('GZ-NONAME'):
+    elif row.startswith('GZ-NONAME') or row.startswith('GZ-DOTARC'):
         data = gz(None, b'G')                          # no stored name: the archive's own name
     elif row.startswith('TAR-NAMES'):
         buf = io.BytesIO()
@@ -97,6 +103,12 @@ def main():
         with tarfile.open(fileobj=buf, mode='w', format=tarfile.USTAR_FORMAT) as tf:
             add(tf, 'c:x.txt', b'L')
             link(tf, 'b.txt', 'c:x.txt')               # the link names the member by its stored name
+        data = buf.getvalue()
+    elif row.startswith('DEEP-AUX') or row.startswith('DEEP-ABC'):
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode='w', format=tarfile.USTAR_FORMAT) as tf:
+            add(tf, 'ok.txt', b'O')
+            add(tf, deep('aux' if row.startswith('DEEP-AUX') else 'abc'), b'D')
         data = buf.getvalue()
     elif row.startswith('CPIO-NAMES'):
         data = newc([('a.txt', 0o100644, b'A'), ('a.txt:hid', 0o100644, b'H'), ('t.txt.', 0o100644, b'T')])

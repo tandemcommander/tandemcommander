@@ -1,6 +1,6 @@
-name478_probe (stored .gz names, tar / cpio member names) after-restored
+name478_probe (stored .gz names, tar / cpio member names) after-review1
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-14 10:46; registry key existed True; ACP 1250; python Python 3.14.6
+Date    : 2026-12-14 11:01; registry key existed True; ACP 1250; python Python 3.14.6
 
 GZ-BS-UNP  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 GZ-BS-UNP  RUN    PASS        tgt: 1 of 1 files; outside tgt: none; windows: no window
@@ -22,10 +22,18 @@ TAR-LINK-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray
 TAR-LINK-UNP RUN    PASS        tgt: 2 of 2 files; outside tgt: none; windows: no window
 CPIO-NAMES-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 CPIO-NAMES-UNP RUN    PASS        tgt: 3 of 3 files; outside tgt: none; windows: no window
+GZ-DOTARC-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-DOTARC-UNP RUN    PASS        tgt: 1 of 1 files; outside tgt: none; windows: no window
+DEEP-AUX-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DEEP-AUX-UNP RUN    PASS        tgt: 2 of 2 files; outside tgt: none; windows: no window
 GZ-BS-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 GZ-BS-COPY RUN    PASS        tgt: 1 of 1 files; outside tgt: none; at open: no window; windows: no window
 TAR-NAMES-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 TAR-NAMES-COPY RUN    PASS        tgt: 7 of 7 files; outside tgt: none; at open: no window; windows: no window
+DEEP-AUX-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DEEP-AUX-COPY RUN    PASS        tgt: 1 of 1 files; outside tgt: none; at open: ...aux\_aux\_aux\ _aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\_aux\ _aux\_aux\_aux\_aux\_aux\f.txt | [Button id=1] OK; windows: no window
+DEEP-ABC-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DEEP-ABC-COPY RUN    PASS        tgt: 2 of 2 files; outside tgt: none; at open: no window; windows: no window
 Registry: restored; identical=True; SHA-256 before 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9 / after 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
 
-Rows: PASS 24, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 32, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
