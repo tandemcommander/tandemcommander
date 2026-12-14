@@ -1,0 +1,9 @@
+zip481_probe (ZIP member names with .., ., trailing dot, device names) negative-main-zip.spl
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 14:30; registry key existed True; ACP 1250
+
+UNP-WINNAMES END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNP-WINNAMES RUN    FAIL        tgt: 4 file(s) of 4; missing: _CON, _con.txt, trail_; extra: CON, con.txt, trail.; outside tgt: none; windows: no window
+Registry: restored; identical=True; SHA-256 before CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578 / after CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+
+Rows: PASS 1, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

@@ -13,6 +13,8 @@ construction, so Python does not turn a backslash into '/'; data = a short ASCII
   del481.zip     CON, keep.txt                                   (delete the member shown as _CON)
   twin481.zip    a., a_                                          (two members, one clean name a_)
   add481.zip     CON (data "old"), keep.txt                      (a file _CON is added to it)
+  winnames481.zip trail., CON, con.txt, ok.txt                   (review 1 of 481: the Windows-name rows
+                                                                 alone, without a climbing member first)
 """
 import sys
 import os
@@ -45,6 +47,12 @@ ARCHIVES = {
     "add481.zip": [
         ("CON", b"old"),
         ("keep.txt", b"keep"),
+    ],
+    "winnames481.zip": [
+        ("trail.", b"trail"),
+        ("CON", b"con"),
+        ("con.txt", b"con-txt"),
+        ("ok.txt", b"ok"),
     ],
 }
 

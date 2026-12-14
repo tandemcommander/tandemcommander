@@ -13,6 +13,8 @@
                    outside tgt; no window
       COPY-DOTDOT  dotdot481.zip opened in the left panel, Select All (842), Copy (727) to tgt -> same
       UNP-PLAIN    Alt+F9 on plain481.zip (safe names only)  -> ok.txt, dir\inner.txt, Readme unchanged
+      UNP-WINNAMES Alt+F9 on winnames481.zip (trail., CON, con.txt, ok.txt - no climbing member, so the old
+                   plug-in reaches them; review 1 of 481) -> trail_, _CON, _con.txt, ok.txt with their data
       DEL-CON      del481.zip in the left panel, Home, Down (the member shown as _CON), Delete (729),
                    Yes -> the archive holds keep.txt only
       DEL-TWIN     twin481.zip (members "a." and "a_", both shown as a_), Home, Down, Delete, Yes ->
@@ -122,6 +124,7 @@ $DotDotWant = @{
     'trail_' = 'trail'; '_CON' = 'con'; '_con.txt' = 'con-txt'; 'ok.txt' = 'ok'
 }
 $PlainWant = @{ 'ok.txt' = 'ok'; 'dir/inner.txt' = 'inner'; 'Readme' = 'readme' }
+$WinNamesWant = @{ 'trail_' = 'trail'; '_CON' = 'con'; '_con.txt' = 'con-txt'; 'ok.txt' = 'ok' }
 
 function Unpack-Row([string]$Case, [string]$ArcName, [hashtable]$Want) {
     if (-not (Want $Case)) { return }
@@ -259,6 +262,7 @@ try {
     Unpack-Row 'UNP-DOTDOT' 'dotdot481.zip' $DotDotWant
     Copy-Row 'COPY-DOTDOT' 'dotdot481.zip' $DotDotWant
     Unpack-Row 'UNP-PLAIN' 'plain481.zip' $PlainWant
+    Unpack-Row 'UNP-WINNAMES' 'winnames481.zip' $WinNamesWant
     Delete-Row 'DEL-CON' 'del481.zip' {
         param($b, $a)
         $ok = (($a -join '|') -ceq 'keep.txt=keep')
