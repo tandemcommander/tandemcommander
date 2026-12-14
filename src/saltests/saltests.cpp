@@ -34,6 +34,7 @@
 #include "salarcedit.h"     // feature 108
 #include "salzipname.h"     // feature 110
 #include "saldbflayout.h"    // feature 482
+#include "salrpmbounds.h"    // feature 488
 #include "salpvsource.h"    // feature 111
 #include "salcacheedit.h"   // feature 112
 #include "salzipmember.h"   // feature 113
@@ -32902,6 +32903,7 @@ static void TestFolderPickShortcut453()
 #include "isz484_tests.inc" // feature 484: the ISO plug-in's ISZ reader refuses a crafted header
 #include "regexport486_tests.inc" // feature 486: the Registry Editor's Export never loses the file it replaces
 #include "sshhostkey487_tests.inc" // feature 487: SFTP accepts in a later round only the host key the user approved
+#include "rpmbounds488_tests.inc" // feature 488: the RPM viewer and the cpio reader stay inside what the file holds
 
 int main(int argc, char** argv)
 {
@@ -33181,6 +33183,7 @@ int main(int argc, char** argv)
     TestIszGeometry484();
     TestRegExport486();
     TestSshHostKey487();
+    TestRpmBounds488();
     TestGit455();
     TestGit457();
     TestGit458();

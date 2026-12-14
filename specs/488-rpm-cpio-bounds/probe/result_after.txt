@@ -1,0 +1,66 @@
+rpm488_probe (feature 488)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 21:29; desktop 'tc_probe_20368'; registry key existed True; export SHA-256 A7644D782BABCE57049C1F3672401D21637FA71760A80EBCFC86202E50D0D70C
+Fixture : C:\Users\pavel\AppData\Local\Temp\tc488
+
+VIEW-OK    VIEW   PASS        expected: the viewer, no box, every value; missing: none; boxes: none; viewer: '...rs\pavel\AppData\Local\Temp\tc488\VIEW-OK\t.rpm - RPM Viewer'; dump: 2437 chars
+VIEW-OK    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-EDGE  VIEW   PASS        expected: the viewer, no box, every value; missing: none; boxes: none; viewer: '...\pavel\AppData\Local\Temp\tc488\VIEW-EDGE\t.rpm - RPM Viewer'; dump: 2761 chars
+VIEW-EDGE  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-STR-FAR VIEW   PASS        expected: the crafted entry marked damaged, the good ones printed; crafted Data: 'damaged entry - its data lies outside the header section'; good missing: none; boxes: none; viewer: '...vel\AppData\Local\Temp\tc488\VIEW-STR-FAR\t.rpm - RPM Viewer'; dump: 2657 chars
+VIEW-STR-FAR END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-I64-COUNT VIEW   PASS        expected: the crafted entry marked damaged, the good ones printed; crafted Data: 'damaged entry - its data lies outside the header section'; good missing: none; boxes: none; viewer: '...l\AppData\Local\Temp\tc488\VIEW-I64-COUNT\t.rpm - RPM Viewer'; dump: 2654 chars
+VIEW-I64-COUNT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-I16-WRAP VIEW   PASS        expected: the crafted entry marked damaged, the good ones printed; crafted Data: 'damaged entry - its data lies outside the header section'; good missing: none; boxes: none; viewer: '...el\AppData\Local\Temp\tc488\VIEW-I16-WRAP\t.rpm - RPM Viewer'; dump: 2656 chars
+VIEW-I16-WRAP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-BIN-PAST VIEW   PASS        expected: the crafted entry marked damaged, the good ones printed; crafted Data: 'damaged entry - its data lies outside the header section'; good missing: none; boxes: none; viewer: '...el\AppData\Local\Temp\tc488\VIEW-BIN-PAST\t.rpm - RPM Viewer'; dump: 2647 chars
+VIEW-BIN-PAST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-STR-NONUL VIEW   PASS        expected: the crafted entry marked damaged, the good ones printed; crafted Data: 'damaged entry - its data lies outside the header section'; good missing: none; boxes: none; viewer: '...l\AppData\Local\Temp\tc488\VIEW-STR-NONUL\t.rpm - RPM Viewer'; dump: 2649 chars
+VIEW-STR-NONUL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-ARR-PAST VIEW   PASS        expected: the crafted entry marked damaged, the good ones printed; crafted Data: 'damaged entry - its data lies outside the header section'; good missing: none; boxes: none; viewer: '...el\AppData\Local\Temp\tc488\VIEW-ARR-PAST\t.rpm - RPM Viewer'; dump: 2656 chars
+VIEW-ARR-PAST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-IDX-HUGE VIEW   PASS        expected: a box "Corrupted file header record.", no viewer; boxes: [#32770 'RPM Error'] [Static id=2477] Corrupted file header record. | [Button id=1] OK || [#32770 'RPM Error'] [Static id=2477] The file was not recognised as an RPM archive. | [Button id=1] OK; viewer: none; dump: none
+VIEW-IDX-HUGE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-SEC-HUGE VIEW   PASS        expected: a box "Corrupted file header record.", no viewer; boxes: [#32770 'RPM Error'] [Static id=2477] Corrupted file header record. | [Button id=1] OK || [#32770 'RPM Error'] [Static id=2477] The file was not recognised as an RPM archive. | [Button id=1] OK; viewer: none; dump: none
+VIEW-SEC-HUGE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-SEC-PAST VIEW   PASS        expected: a box "Corrupted file header record.", no viewer; boxes: [#32770 'RPM Error'] [Static id=2477] Corrupted file header record. | [Button id=1] OK || [#32770 'RPM Error'] [Static id=2477] The file was not recognised as an RPM archive. | [Button id=1] OK; viewer: none; dump: none
+VIEW-SEC-PAST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-SIG-EDGE VIEW   PASS        expected: the viewer, no box, every value; missing: none; boxes: none; viewer: '...el\AppData\Local\Temp\tc488\VIEW-SIG-EDGE\t.rpm - RPM Viewer'; dump: 2761 chars
+VIEW-SIG-EDGE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-SIG-STR-FAR VIEW   PASS        expected: the crafted entry marked damaged, the good ones printed; crafted Data: 'damaged entry - its data lies outside the header section'; good missing: none; boxes: none; viewer: '...AppData\Local\Temp\tc488\VIEW-SIG-STR-FAR\t.rpm - RPM Viewer'; dump: 2657 chars
+VIEW-SIG-STR-FAR END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-SIG-BIN-PAST VIEW   PASS        expected: the crafted entry marked damaged, the good ones printed; crafted Data: 'damaged entry - its data lies outside the header section'; good missing: none; boxes: none; viewer: '...ppData\Local\Temp\tc488\VIEW-SIG-BIN-PAST\t.rpm - RPM Viewer'; dump: 2647 chars
+VIEW-SIG-BIN-PAST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-SIG-STR-NONUL VIEW   PASS        expected: the crafted entry marked damaged, the good ones printed; crafted Data: 'damaged entry - its data lies outside the header section'; good missing: none; boxes: none; viewer: '...pData\Local\Temp\tc488\VIEW-SIG-STR-NONUL\t.rpm - RPM Viewer'; dump: 2649 chars
+VIEW-SIG-STR-NONUL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-SIG-IDX-HUGE VIEW   PASS        expected: a box "Corrupted file header record.", no viewer; boxes: [#32770 'RPM Error'] [Static id=2477] Corrupted file header record. | [Button id=1] OK || [#32770 'RPM Error'] [Static id=2477] The file was not recognised as an RPM archive. | [Button id=1] OK; viewer: none; dump: none
+VIEW-SIG-IDX-HUGE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-SIG-SEC-PAST VIEW   PASS        expected: a box "Corrupted file header record.", no viewer; boxes: [#32770 'RPM Error'] [Static id=2477] Corrupted file header record. | [Button id=1] OK || [#32770 'RPM Error'] [Static id=2477] The file was not recognised as an RPM archive. | [Button id=1] OK; viewer: none; dump: none
+VIEW-SIG-SEC-PAST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-CPIO-NEWC-OK OPEN   PASS        expected: inside the archive, no box; boxes: none; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-CPIO-NEWC-OK\t.cpio
+OPEN-CPIO-NEWC-OK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-CPIO-NEWC-NAME0 OPEN   PASS        expected: a box "Corrupted file header record."; boxes: [#32770 'TAR Plugin Error'] [Static id=2477] Corrupted file header record. | [Button id=1] OK; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-CPIO-NEWC-OK
+OPEN-CPIO-NEWC-NAME0 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-CPIO-ODC-OK OPEN   PASS        expected: inside the archive, no box; boxes: none; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-CPIO-ODC-OK\t.cpio
+OPEN-CPIO-ODC-OK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-CPIO-ODC-NAME0 OPEN   PASS        expected: a box "Corrupted file header record."; boxes: [#32770 'TAR Plugin Error'] [Static id=2477] Corrupted file header record. | [Button id=1] OK; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-CPIO-ODC-OK
+OPEN-CPIO-ODC-NAME0 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-CPIO-BIN-OK OPEN   PASS        expected: inside the archive, no box; boxes: none; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-CPIO-BIN-OK\t.cpio
+OPEN-CPIO-BIN-OK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-CPIO-BIN-NAME0 OPEN   PASS        expected: a box "Corrupted file header record."; boxes: [#32770 'TAR Plugin Error'] [Static id=2477] Corrupted file header record. | [Button id=1] OK; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-CPIO-BIN-OK
+OPEN-CPIO-BIN-NAME0 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-RPMCPIO-NEWC-OK OPEN   PASS        expected: inside the archive, no box; boxes: none; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-RPMCPIO-NEWC-OK\t.rpm
+OPEN-RPMCPIO-NEWC-OK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-RPMCPIO-NEWC-NAME0 OPEN   PASS        expected: a box "Corrupted file header record."; boxes: [#32770 'TAR Plugin Error'] [Static id=2477] Corrupted file header record. | [Button id=1] OK; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-RPMCPIO-NEWC-OK
+OPEN-RPMCPIO-NEWC-NAME0 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-RPMHDR-IDX-HUGE OPEN   PASS        expected: a box "Corrupted file header record."; boxes: [#32770 'RPM Error'] [Static id=2477] Corrupted file header record. | [Button id=1] OK || [#32770 'TAR Plugin Error'] [Static id=2477] Archive format not recognised or not supported. | [Button id=1] OK; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-RPMCPIO-NEWC-OK
+OPEN-RPMHDR-IDX-HUGE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-RPMHDR-SEC-PAST OPEN   PASS        expected: a box "Corrupted file header record."; boxes: [#32770 'RPM Error'] [Static id=2477] Corrupted file header record. | [Button id=1] OK || [#32770 'TAR Plugin Error'] [Static id=2477] Archive format not recognised or not supported. | [Button id=1] OK; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-RPMCPIO-NEWC-OK
+OPEN-RPMHDR-SEC-PAST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-Z-OK  OPEN   PASS        expected: inside the archive, no box; boxes: none; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-Z-OK\t.tar.Z
+OPEN-Z-OK  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-Z-BITS8 OPEN   PASS        expected: a box "Unknown flags ...", not inside; boxes: [#32770 'GZip Error'] [Static id=2477] Unknown flags in GZip header encountered, can't extract. | [Button id=1] OK; panel: C:\Users\pavel\AppData\Local\Temp\tc488\OPEN-Z-OK
+OPEN-Z-BITS8 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before A7644D782BABCE57049C1F3672401D21637FA71760A80EBCFC86202E50D0D70C / after A7644D782BABCE57049C1F3672401D21637FA71760A80EBCFC86202E50D0D70C
+
+Rows: PASS 58, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

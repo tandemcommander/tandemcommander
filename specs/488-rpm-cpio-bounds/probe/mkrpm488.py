@@ -5,8 +5,10 @@
 #
 # usage: python -I mkrpm488.py <ROW> <output file>
 import gzip
+import io
 import struct
 import sys
+import tarfile
 
 MTIME = 1000000000
 S_IFREG = 0o100000
@@ -192,9 +194,82 @@ def rpm(row):
     return lead() + sig.bytes(sig=True, **sig_kw) + main.bytes(**main_kw) + payload(cpio)
 
 
+def lzw_z(data, maxbits=16):
+    """A .Z (compress, block mode) stream of 'data' using 9-bit codes only: the caller keeps the data
+    small enough that fewer than 254 dictionary entries are made (no code-width change, no CLEAR)."""
+    dic = {bytes([i]): i for i in range(256)}
+    free = 257
+    codes = []
+    w = b''
+    for c in data:
+        wc = w + bytes([c])
+        if wc in dic:
+            w = wc
+        else:
+            codes.append(dic[w])
+            dic[wc] = free
+            free += 1
+            w = bytes([c])
+    if w:
+        codes.append(dic[w])
+    assert free <= 511, 'data too varied for 9-bit codes: %d entries' % free
+    bits, nbits, out = 0, 0, bytearray()
+    for code in codes:
+        bits |= code << nbits
+        nbits += 9
+        while nbits >= 8:
+            out.append(bits & 0xFF)
+            bits >>= 8
+            nbits -= 8
+    if nbits:
+        out.append(bits & 0xFF)
+    return b'\x1f\x9d' + bytes([0x80 | maxbits]) + bytes(out)
+
+
+def unlzw9(z):
+    """Decodes what lzw_z writes (self-check of the fixture)."""
+    data = z[3:]
+    codes, bits, nbits = [], 0, 0
+    for b in data:
+        bits |= b << nbits
+        nbits += 8
+        while nbits >= 9:
+            codes.append(bits & 0x1FF)
+            bits >>= 9
+            nbits -= 9
+    dic = {i: bytes([i]) for i in range(256)}
+    free = 257
+    prev = dic[codes[0]]
+    out = bytearray(prev)
+    for code in codes[1:]:
+        cur = dic[code] if code in dic else prev + prev[:1]
+        out += cur
+        dic[free] = prev + cur[:1]
+        free += 1
+        prev = cur
+    return bytes(out)
+
+
+def small_tar():
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode='w', format=tarfile.USTAR_FORMAT) as t:
+        info = tarfile.TarInfo('a.txt')
+        info.size = 3
+        info.mtime = MTIME
+        t.addfile(info, io.BytesIO(b'AAA'))
+    return buf.getvalue()
+
+
 def main():
     row, out = sys.argv[1], sys.argv[2]
-    if row.startswith('CPIO-'):
+    if row.startswith('Z-'):
+        tar = small_tar()
+        z = lzw_z(tar, 8 if row == 'Z-BITS8' else 16)
+        assert unlzw9(z) == tar
+        data = z
+    elif row.startswith('RPMHDR-'):
+        data = rpm(row[len('RPMHDR-'):])
+    elif row.startswith('CPIO-'):
         fmt = row.split('-')[1]
         mk = {'NEWC': newc, 'ODC': odc, 'BIN': binary}[fmt]
         members = [('a.txt', b'AAA')] + ([('zero', b'Z')] if row.endswith('-NAME0') else [])

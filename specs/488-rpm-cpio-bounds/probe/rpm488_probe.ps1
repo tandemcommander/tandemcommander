@@ -21,6 +21,10 @@
       OPEN-CPIO-<fmt>-OK, OPEN-RPMCPIO-NEWC-OK  -> the panel is inside the archive, no box
       OPEN-CPIO-<fmt>-NAME0, OPEN-RPMCPIO-NEWC-NAME0  (a member whose name size is 0)
                                 -> a box "Corrupted file header record.", the program keeps running
+      OPEN-RPMHDR-IDX-HUGE, OPEN-RPMHDR-SEC-PAST  (an rpm whose main header declares 0xFFFFFFFF entries
+                                / a section larger than the file) -> a box "Corrupted file header record."
+      OPEN-Z-OK                 a tar compressed to .Z (9-bit codes) -> the panel is inside t.tar.Z, no box
+      OPEN-Z-BITS8              the same stream declaring 8 bits per code -> a box "Unknown flags ..."
     Every row: the program ends with exit code 0, no bug report, no fatal window.
 
     MUST run through tools\run_on_hidden_desktop.ps1; refuses while tandemcommander.exe runs; the
@@ -177,7 +181,7 @@ function Row-Open([string]$Kind) {
     $case = 'OPEN-' + $Kind
     if (-not (Want $case)) { return }
     $d = $Root + '\' + $case
-    $arc = $d + '\t.' + $(if ($Kind -like 'RPMCPIO-*') { 'rpm' } else { 'cpio' })
+    $arc = $d + '\t.' + $(if ($Kind -like 'RPM*') { 'rpm' } elseif ($Kind -like 'Z-*') { 'tar.Z' } else { 'cpio' })
     try { NewDir $d; Make-Fixture $Kind $arc }
     catch { Row $case 'RUN' 'NOT DRIVEN' ('fixture: ' + $_.Exception.Message); return }
     $before = Reports; $id = 0
@@ -191,9 +195,13 @@ function Row-Open([string]$Kind) {
         [void][Drv098f]::Send((Get-Main $id), 0, 0, 0, 20000)
         $loc = Get-Loc $id
         $inside = $loc.StartsWith($arc, [StringComparison]::OrdinalIgnoreCase)
-        if ($Kind -like '*-NAME0') {
+        if ($Kind -like '*-NAME0' -or $Kind -like 'RPMHDR-*') {
             $ok = ((Boxes $w) -match $Damaged)
             Row $case 'OPEN' (V $ok) ('expected: a box "' + $Damaged + '."; boxes: ' + (Boxes $w) + '; panel: ' + (Esc $loc))
+        }
+        elseif ($Kind -eq 'Z-BITS8') {
+            $ok = ((Boxes $w) -match 'Unknown flags') -and -not $inside
+            Row $case 'OPEN' (V $ok) ('expected: a box "Unknown flags ...", not inside; boxes: ' + (Boxes $w) + '; panel: ' + (Esc $loc))
         }
         else {
             $ok = $inside -and ($w.Boxes.Count -eq 0)
@@ -219,7 +227,8 @@ try {
     Out ''
     foreach ($k in @('OK', 'EDGE', 'STR-FAR', 'I64-COUNT', 'I16-WRAP', 'BIN-PAST', 'STR-NONUL', 'ARR-PAST', 'IDX-HUGE', 'SEC-HUGE', 'SEC-PAST',
                      'SIG-EDGE', 'SIG-STR-FAR', 'SIG-BIN-PAST', 'SIG-STR-NONUL', 'SIG-IDX-HUGE', 'SIG-SEC-PAST')) { Row-View $k }
-    foreach ($k in @('CPIO-NEWC-OK', 'CPIO-NEWC-NAME0', 'CPIO-ODC-OK', 'CPIO-ODC-NAME0', 'CPIO-BIN-OK', 'CPIO-BIN-NAME0', 'RPMCPIO-NEWC-OK', 'RPMCPIO-NEWC-NAME0')) { Row-Open $k }
+    foreach ($k in @('CPIO-NEWC-OK', 'CPIO-NEWC-NAME0', 'CPIO-ODC-OK', 'CPIO-ODC-NAME0', 'CPIO-BIN-OK', 'CPIO-BIN-NAME0', 'RPMCPIO-NEWC-OK', 'RPMCPIO-NEWC-NAME0',
+                     'RPMHDR-IDX-HUGE', 'RPMHDR-SEC-PAST', 'Z-OK', 'Z-BITS8')) { Row-Open $k }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

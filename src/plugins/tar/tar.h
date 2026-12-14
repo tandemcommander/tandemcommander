@@ -8,6 +8,7 @@
 #include "../../common/salpaxheader.h" // feature 306: PAX extended header records
 #include "../../common/saltarlink.h"   // feature 309: link members
 #include "../../common/salcpiolink.h"  // feature 310: hard-linked files in a cpio
+#include "../../common/salrpmbounds.h" // feature 488: a cpio name size of 0 is refused
 
 // possible return codes
 #define TAR_OK 0
