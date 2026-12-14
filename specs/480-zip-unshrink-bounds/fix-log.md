@@ -133,3 +133,20 @@ streams, confirmed by 7-Zip).
 - `saltests.exe`: `saltests: 658330 checks, 0 failed`, exit 0.
 - GUI probe after: PASS 18 / FAIL 0 (above); the item's measurement repeated by the guarded `saltests`
   fixtures (each HEAD case refused, guards intact) and by the probe's before / after.
+
+## Review
+
+Round 1 (independent agent, refute-first): **no MUST**. It re-ran saltests (658330 / 0), wrote its own
+PKZIP-like encoder that does create orphans and self-linked orphans (6,863 / 415 over 60 inputs, 35,925
+clears) - new decoder == old decoder == data, `7z t` OK; fuzzed 100,000 code-aligned streams under ASan
+(clean; accepted streams identical to the old decoder; bytes before a refusal identical); all 10 mutants
+caught plus one of its own (no `lastfreecode` reset after a clear). Callers: only `UnShrinkFile`.
+- SHOULD: `src/plugins/zip/unshrink.cpp` started with two UTF-8 BOMs - **fixed** (one BOM; rebuilt,
+  `BUILD SUCCEEDED`).
+- NOTE: a full dictionary is refused while 7-Zip accepts it - as the item and the spec decide (above); real
+  PKZIP archives are the person check.
+- NOTE: the `static_assert` in `unshrink.cpp` uses `64 * 1024` rather than `SLIDE_WINDOW_SIZE`
+  (`typecons.h` is not included there); both allocation sites use `SLIDE_WINDOW_SIZE` = 64 KiB - kept,
+  severity 0.
+- NOTE: CHANGELOG / FEATURE-HISTORY owed at closing - done in the closing commit.
+No MUST finding, so no second round (stop-rules rule 11 and the low-severity rule).
