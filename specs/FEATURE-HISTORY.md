@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
@@ -8606,3 +8606,28 @@ a few early ones are out of sequence).
     negative control with the SFTP cleaning removed: the core alone refuses, nothing written; saltests
     658,157 / 0 (`TestCacheTmpName477`, 34 checks; the rule off fails its 20 refusals). One refute-first
     review: no MUST; S2 (the probe passed on a refusal box alone) fixed, S1 (Undelete streams) to the Inbox.
+- 478-gz-stored-name-escape: **unpacking a downloaded .gz could write its data anywhere the user can write** -
+  the TAR plug-in named the data of a .gz by the "original name" its header stores, chosen by whoever made
+  the file; only `:` was replaced, so `..\..\Startup\run.bat` was joined to the target and written two
+  folders above it (Unpack with `*.*` and F5 of the listed member alike, no question). Tar and cpio member
+  names kept `:` (an NTFS stream of another file), trailing dots and device names (`t.txt.`, `CON` - files
+  Windows programs cannot open), `q?.txt` failed. Now the stored name keeps only its last component (after
+  the last `/` or `\`, taken after decoding - in a DBCS code page `\` can be a trail byte) made safe by
+  `SalArcCleanItemName`; an empty / `.` / `..` last part takes the archive's own name (also made safe -
+  `..gz` gave `.`); every component of every member and link name is made safe after the `..`
+  normalization (`salarcname.h` `SalArcCleanPathComponentsU8`, `SalArcStoredFileNameU8`), so listing,
+  matching, links and extraction read one name (`c:x.txt` -> `c_x.txt`, a link to it still resolves).
+  - **Traps:** the cleaning's `_` before device-name folders let a plain ustar name exceed the listing's
+    folder bound, which ustar names skipped (their fields kept them short) - the whole archive failed to
+    open (review 1); a name the cleaning made longer now takes 306's bound like a PAX name. A saltests
+    variable named `small` is a Windows header macro.
+  - **Limits:** two stored names that clean to the same name meet the Overwrite question; a hard link to
+    the first of them takes the latest (Inbox `tar-hard-link-to-name-clashing-after-cleaning-copies-other`);
+    a stored name over 64 KiB with a short last part after `\` is still refused as too long (Inbox
+    `gz-stored-name-over-64k-with-short-last-part-refused`); the over-255 refusal of 260 is unchanged (open
+    decision `a-gz-file-whose-stored-name-is-too-long-for-windows-refuse`).
+  - **Evidence:** from backlog item `tar-a-gz-stored-name-with-dotdot-is-extracted-outside-target`. Probe
+    `name478_probe.ps1` 10 FAIL / 2 PASS RUN rows -> 16 / 0 (32 / 0 with the END rows; negative control with
+    the rule off: the same 10 fail); regression probes 306, 308, 309, 310, 321 x 2, 325, 393, 396 all 0 FAIL;
+    saltests 658,213 / 0 (`TestArcNames478`, a sweep of 1,111,110 names; rule off: 32 fail). Two refute-first
+    reviews: review 1 no MUST, SHOULD-1 and two NOTEs fixed; review 2 two severity-1 NOTEs to the Inbox.

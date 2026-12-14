@@ -121,3 +121,16 @@ After the fixes: `build.cmd` BUILD SUCCEEDED (warnings C4267 in untar.cpp are th
 FAIL** (16 RUN + 16 END).
 
 Regression probes after review 1 (label regress478-review1): the same nine probes, the same counts, all 0 FAIL (`probe/regress_*.txt` overwritten).
+
+### Review 2 (independent agent, refute-first) - no MUST, no SHOULD
+
+- Re-ran at ae577a9c: build current, saltests 658213 / 0, encoding guard 0, probe 32 / 0 (its own
+  hidden-desktop run), callers enumerated again (deb / rpm through `CArchive`, LZH / bzip2 / .Z store no
+  name, the plug-in is read-only), the three review-1 fixes hold.
+- NOTE-A (severity 1): the gunzip reader restarts its 64 KiB cap only at `/`, so a stored name over
+  64 KiB whose short last part follows a `\` is refused as too long -> Inbox
+  `gz-stored-name-over-64k-with-short-last-part-refused`.
+- NOTE-B (severity 1): a hard link to `a:b` after members `a:b` and `a_b` (both cleaned to `a_b`) takes
+  the latest one -> Inbox `tar-hard-link-to-name-clashing-after-cleaning-copies-other`.
+- Both severity 1: by the maintainer's rule for a round with only severity 1-3 findings (2026-12-06 /
+  2026-12-08, overrides "<= 5 fixed inside"), recorded in the Inbox and the run closes.
