@@ -1,0 +1,23 @@
+sftp487_probe (feature 487), run: before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 20:36; desktop 'tc_probe_35756'; ACP 1250; registry key existed True; export SHA-256 A7644D782BABCE57049C1F3672401D21637FA71760A80EBCFC86202E50D0D70C
+Server  : swapsftp.py on 127.0.0.1:2487..2491, one per row
+
+SAME-ONCE  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SAME-ONCE  ROW    PASS        host-key dialogs: [A->once]; server connections by key: AA; passwords received with key A: 1, key B: 0; connected True at 'sftp:tctest@localhost:2487/'; notes [password]
+  server log of SAME-ONCE: start 2487 mode same | keys A=SHA256:fLpB1hIsW1SUwZTGe4ZTvUU2ybWoFCmAsnrHMfxlWZI B=SHA256:GXFXlOZgzyXNgsJJR5yH8s7BmTlfqNFhTLnca8zIMhI | connect 1 key A | connect 2 key A | password on 2 key A ok
+SAME-TRUST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SAME-TRUST ROW    PASS        host-key dialogs: [A->trust]; server connections by key: AA; passwords received with key A: 1, key B: 0; connected True at 'sftp:tctest@localhost:2488/'; notes [password]
+  server log of SAME-TRUST: start 2488 mode same | keys A=SHA256:TIAglu3vXu5Ugwn767CnNv3g+tPbRHM8zf+T0kimpN4 B=SHA256:S6TuEDzokUTHUjahPdIDi1BsuczM/XouYNvsqqExW0w | connect 1 key A | connect 2 key A | password on 2 key A ok
+SWAP-ONCE  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SWAP-ONCE  ROW    FAIL        host-key dialogs: [A->once]; server connections by key: AB; passwords received with key A: 0, key B: 1; connected True at 'sftp:tctest@localhost:2489/'; notes [password]
+  server log of SWAP-ONCE: start 2489 mode swap | keys A=SHA256:/YmTc6FeoZum0zATA1YhGgNr8rIG5taDVcdLwNda15c B=SHA256:o76I5ZVJnL2lVNvcp2YxxHP52U4OShqHD1eiCpe3okY | connect 1 key A | connect 2 key B | password on 2 key B ok
+SWAP-TRUST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SWAP-TRUST ROW    FAIL        host-key dialogs: [A->trust]; server connections by key: AB; passwords received with key A: 0, key B: 1; connected True at 'sftp:tctest@localhost:2490/'; notes [password]
+  server log of SWAP-TRUST: start 2490 mode swap | keys A=SHA256:fiZUREuOGiAI9IIUo+EQlNcqqLAS6e43DnZF/PhmD8I B=SHA256:zTfXJcQerg0LdQnZRyxiSFBtvtZKiNhnqDoU/+NW13c | connect 1 key A | connect 2 key B | password on 2 key B ok
+SWAP-TWICE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SWAP-TWICE ROW    FAIL        host-key dialogs: [A->once]; server connections by key: AB; passwords received with key A: 0, key B: 1; connected True at 'sftp:tctest@localhost:2491/'; notes [password]
+  server log of SWAP-TWICE: start 2491 mode swap | keys A=SHA256:aX7rjZ610oAR2p+0OIy1cqIXn4ggORvAZDpEvnkAnN0 B=SHA256:6cTMywXG1woGNecvi3uIxjKPtzBEjL/ChEPHXm6q3Uw | connect 1 key A | connect 2 key B | password on 2 key B ok
+Registry: restored; identical=True; SHA-256 before A7644D782BABCE57049C1F3672401D21637FA71760A80EBCFC86202E50D0D70C / after A7644D782BABCE57049C1F3672401D21637FA71760A80EBCFC86202E50D0D70C
+
+Rows: PASS 7, FAIL 3, NOT DRIVEN 0. Left running: 0; registry restored+identical: True
