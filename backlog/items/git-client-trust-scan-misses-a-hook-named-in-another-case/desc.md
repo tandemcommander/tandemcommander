@@ -1,7 +1,7 @@
 ---
 title: Git Client trust scan misses a hook whose name differs only in letter case
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: git-client
 source: analysis:2026_12_13
@@ -10,7 +10,7 @@ created: 2026-12-13
 updated: 2026-12-14
 verified: 2026-12-14 976e6462
 effort: S
-feature: -
+feature: 483
 related: [git-client-trust-value-is-a-32-bit-hash-and-a-hook-is]
 depends-on: []
 reason: -
@@ -54,3 +54,4 @@ and `mergetool.guiDefault` to the exact key list for completeness (no reachable 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
 - 2026-12-14 — verified at 976e6462: present at 976e6462: SalGitIsHookFile(Post-Checkout)=0, PRE-COMMIT.EXE=0, findings 0; Git 2.51.1 ran .git/hooks/Post-Checkout on checkout
+- 2026-12-14 — run started, feature 483
