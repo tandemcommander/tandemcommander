@@ -42,7 +42,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477 |
 | PictView | 105, 111, 120, 267, 427, 440 |
 | Undelete | 114, 115, 148, 324 |
-| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474 |
+| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
@@ -8710,3 +8710,28 @@ a few early ones are out of sequence).
     check writes nothing outside either; saltests 658,417 / 0 (`TestZipNames481`, 87 checks, a verbatim copy
     of the old pass, 200,000 random names); opening 100,000 members +4% (Debug). Two refute-first reviews:
     no MUST, no SHOULD; a severity-1 probe row to Inbox.
+- 482-dbf-record-bounds: **F3 on a crafted `.dbf` showed program memory, crashed or hung the DB Viewer** - the DBF
+  reader (`cDBF`, `dbviewer/dbflib/dbflib.cpp`, plug-in on by default) laid the fields out by summing their
+  declared lengths and never compared them with the record size, so `GetCellText` read past the one-record
+  buffer (a 65,535-byte FoxPro character field, a date or currency declared 1 byte, a record size of 0), and a
+  header length below the fixed header wrapped the field count to 0xFFFFFFFF (a 206 GB allocation: the viewer
+  hung). Now the open refuses (`DBFE_NOT_XBASE`) a record size of 0, a header length below header + terminator
+  (33 / Visual dBase 7 69) before counting, and any field whose position + max(declared length, the bytes
+  `GetCellText` reads for its type) passes the record - for dBase II, the dBase III family and Visual dBase 7;
+  the rule is `src/common/saldbflayout.h` (`SalDbfFieldFits`, `SalDbfFieldReadBytes`), `GetCellText` checks it
+  again (empty cell). The dead `cDBF::GetMemoField` (unbounded copy, `*dataSize--`) and the `.dbt` / `.fpt`
+  lookup only it used are removed.
+  - **Traps:** a file the DBF reader refuses is not shown with "unrecognized database format": `CDatabase::Open`
+    falls back to the CSV reader (as for every non-DBF file) and shows the bytes as text - the first probe
+    expected the box; the probe judges by the Properties dialog ("Record size" only for a DBF). A read width
+    and a declared length both have to fit (a date declared 1 byte reads 8). `SalDbfFieldReadBytes` must change
+    with `GetCellText`.
+  - **Limits:** a dBase II file with record size 0 and no fields now shows as CSV text instead of an empty
+    table; `GetRecord`'s 32-bit seek offset wraps past 4 GB (wrong rows, no memory hazard); the CSV reader is
+    not covered.
+  - **Evidence:** from backlog item `db-viewer-reads-past-a-dbf-record-when-field-lengths-exceed` (analysis
+    2026_12_13 TC-SEC-018). ASan harness over the plug-in's `dbflib.cpp` (`probe/harness.cpp`): main 7
+    heap-buffer-overflows + 2 huge allocations of 9 crafted files -> 9 refused, 4 controls byte-identical.
+    Probe `dbv482_probe.ps1` main's plug-in 17 PASS / 9 FAIL (7 opened as DBF, 2 hangs) -> 26 / 0; saltests
+    658,487 / 0 (`TestDbfLayout482`, 70 checks, 22,500-case brute force). One refute-first review: no MUST,
+    no SHOULD; severity-1 format notes to Inbox.

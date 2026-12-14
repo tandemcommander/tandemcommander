@@ -104,3 +104,20 @@ with its `.dbt`) open, every read inside the record. The defect is present.
   memory hazard; DBF tables are limited to 2 GB by their writers. Not changed (severity 2, not reachable with
   a real table) - noted only.
 - The `min` macro redefinition warning C4005 in `dbflib.cpp` exists on main too.
+
+## Review
+
+- Review 1 (independent, refute-first, 2026-12-14): **no MUST, no SHOULD**. Re-ran the ASan harness on main's
+  and the branch's `dbflib.cpp` with the 13 fixtures (reproduced) and 13 of its own (8 crafted: FoxPro `B`
+  declared 4, `L` of length 0, FoxPro `I` declared 2, dBase 7 `@` declared 4 and `+` declared 1, dBase II
+  date declared 1, only the second field overflowing, dBase II record size 0 - 7 overflow on main, all 8
+  refused on the branch; 5 valid incl. Visual FoxPro C/I/Y/T/B/M/_NullFlags and dBase 7 @/O/+/M/L, no
+  fields, padding, header length 65535 - identical cell bytes). Checked `SalDbfFieldReadBytes` against
+  `GetCellText` line by line. Mutation test of the saltests: 8 altered rules, each fails checks (2-11).
+  NOTEs (severity 1): (1) clang-format - 16 comment alignments in `dbf482_tests.inc`, a double blank line
+  in `dbflib.cpp`; (2) the `recordSize == 0` test in `SalDbfFieldFits` is redundant (positions start at 1) -
+  harmless, kept; (3) the CSV fallback for a refused file - as documented; a dBase II file with record size 0
+  and no fields now shows as CSV text instead of an empty table with the "no valid column" box (FR-001
+  requires the refusal); (4) the include of `saldbflayout.h` in `saltests.cpp` sits between features 110 and
+  111. By the maintainer's rule (a round with only severity 1-3 findings: not fixed, Inbox, close) NOTEs 1
+  and 4 became the Inbox item `feature-482-code-not-clang-formatted`; NOTEs 2 and 3 need no change.
