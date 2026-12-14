@@ -66,8 +66,26 @@ table is never larger than the file - so it is checked by reading and by the rev
 ## Measurement after (Debug x64, branch)
 
 - `.\build.cmd` -> `BUILD SUCCEEDED`, no warning in `isz.cpp` (rebuilt alone).
-- saltests: `saltests: 658517 checks, 0 failed`.
+- saltests: `saltests: 658576 checks, 0 failed` (main 658,517; the 59 checks of `TestIszGeometry484`).
+  Trap: the first run after the change printed 658,517 / 0 - a saltests run still held the old exe open while
+  the build linked (`LNK1168` when repeated), so the old binary ran; the check count is the proof the new
+  tests ran. One check of mine was wrong (pointer byte 0xBF has the type bits 10 = zlib, not bzip2; now
+  0xFF) - found by the mutant run, fixed.
 - Probe `probe/result_after_debug.txt`: **PASS 32, FAIL 0** - the 5 valid images unpack whole and are
   deleted; all 11 crafted images show only "This file does not appear to be a compressed ISZ image or is
   incomplete. It does not contain a valid ISZ header.", no memory box, the image kept, the program running;
   registry restored and identical.
+
+## Mutants (T009)
+
+`probe/mutants484.ps1` (475's method: mutate the header in place, rebuild saltests) needs minutes per
+mutant; its first run was stopped at the 10-minute limit and left one mutant in `salisz.h` - restored by
+hand (line 57, checked against the committed text) before anything else. Batch 1 (4 mutants, in place) gave:
+chunk size 0 / cap / divisibility 1 / 3 / 2 failures - the 1 was the wrong check above. Then
+`probe/mutants484_fast.py` + `probe/mutants484_driver.cpp`: the same tests compiled alone by `cl` with a
+mutated copy of the committed header in a folder under %TEMP% (the repository is never written).
+`probe/saltests_mutants.txt`: unmutated 59 / 0; **17 of 20 mutants caught** (sector size 0 and pointer width 0:
+the driver crashes - 0xC0000094 divide by zero, 0xC0000005 access violation - exactly the item's defects;
+the others 1-18 failed checks). Three survive and are equivalent: "chunk size 0", "count 0" and "image 0"
+make count x chunk or the image 0, which the image-against-chunks check refuses on its own; the explicit
+checks stay (they document the rule and keep the arithmetic away from 0).

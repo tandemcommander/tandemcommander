@@ -115,7 +115,7 @@ static void TestIszGeometry484()
     {
         unsigned t = 99;
         unsigned long long s = 99;
-        const unsigned char p1[] = {0xBF};
+        const unsigned char p1[] = {0xFF}; // width 1: type bits 11 (bzip2), size 0x3F
         CHECK(SalIszChunkPointer(p1, 1, &t, &s) && t == SAL_ISZ_CHUNK_BZIP2 && s == 0x3F);
         const unsigned char p3[] = {0xE4, 0x03, 0x80}; // the probe's first zlib chunk: 996 bytes
         CHECK(SalIszChunkPointer(p3, 3, &t, &s) && t == SAL_ISZ_CHUNK_ZLIB && s == 996);
