@@ -51,10 +51,13 @@ analysis:2026_12_13, TC-SEC-007). No maintainer decisions.
 | `fileswn6.cpp` core F4 of an archive member | `f->Name` raw | an invalid name is refused earlier with `IDS_UNABLETOEDITINVFILES` (`SalIsValidFileNameComponent`, which rejects `:` and a trailing dot / space) - never reaches the cache refusal |
 | `mainwnd4.cpp` User Menu | `usermenu.bat` | unaffected |
 
-Undelete (`undelete/fs2.cpp`) passes the name read from the volume; NTFS / FAT names of a
-well-formed volume hold no `\`, `/`, `:`; a crafted volume is now refused by the core with the box.
-Not changed further (item *Notes*: "check whether Undelete can produce such a name" - only from a
-crafted volume, covered).
+Undelete (`undelete/fs2.cpp`) passes the name read from the volume as the name in the cache; a
+crafted volume with `\`, `/` or `:` in a file name is now refused by the core with the box. **Not
+covered** (review 1, S1): Undelete appends `':' + stream->DSName` (an NTFS stream name read from
+the MFT unchanged) to the path *after* `AllocFileNameInCache` (`fs2.cpp:929-938`), so a crafted
+stream name `\..\..\x` still leaves the cache folder (and a restore's target folder) - the core
+sees only the base name. Severity 6, its own code and test: Inbox item
+`undelete-a-crafted-ntfs-stream-name-writes-outside-the-cache` (`review:477`).
 
 ## Measurement after
 
@@ -83,6 +86,21 @@ crafted volume, covered).
 - A cleaned name can collide with an existing cached copy of another remote name (`a\b` and
   `a_b`): the keys differ, and the cache's existing `ContainTmpName` picks another `SAL*.tmp`
   folder for a clashing copy name - unchanged behaviour.
+
+## Review
+
+- Review 1 (independent agent, refute-first): no MUST.
+  - S1 Undelete stream names leave the cache (the fix-log claimed Undelete covered) - the claim is
+    corrected above; severity 6 → Inbox item `undelete-a-crafted-ntfs-stream-name-writes-outside-the-cache`.
+  - S2 the probe's ESC / VICTIM / DEEP rows passed with only a refusal box (as in
+    `result_negative_core.txt`) - fixed: they now also require the viewer of the cleaned copy
+    inside the cache (`SALnnnn.tmp\x_.._.._tc477_escaped.txt`, ...). Re-run `after-review1`:
+    `result_after.txt` PASS 8, FAIL 0, registry restored identical. (`result_negative_core.txt`
+    was judged by the earlier rows; with the new rows its ESC / VICTIM would FAIL the viewer
+    condition, which is right: there the SFTP layer was off and the core refused.)
+  - N1-N5 notes: generic box for a refused name (as specified), device names accepted by the core
+    rule (deliberate), no BOM in the SFTP sources (as on main), changelog / history entries owed
+    at closing, BACKLOG.md renumbering by the tool. Nothing to change.
 
 ## Findings fixed on the way
 
