@@ -22,8 +22,6 @@
 #include <windows.h>
 
 #include "config.h"
-/* Tandem Commander 485: config.h silences these for the upstream libexif files only */
-#pragma warning(default : 4267 4244 4018)
 #include "jpeg-data.h"
 
 #include <stdlib.h>
@@ -32,6 +30,9 @@
 #include <crtdbg.h>
 
 #include <libexif/i18n.h>
+/* Tandem Commander 485: config.h (also included by i18n.h) silences these for the upstream
+   libexif files only */
+#pragma warning(default : 4267 4244 4018)
 
 #pragma warning(push)
 #pragma warning(disable: 4267) // FIXME_X64 - warning temporarily suppressed, fix it

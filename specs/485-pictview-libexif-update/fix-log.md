@@ -159,9 +159,29 @@ identical; the listing comparison reproduced (and the old-rule negative control 
 - NOTE 2 / 3 (a Canon tag repeated as two entries in a row keeps counting positions; a Canon
   entry 0.6.26 drops while 0.6.20 counted it could shift a later counter number) - no real photo
   of the 91 has either (the one dropped entry is not followed by an array), only crafted blocks;
-  severity 2: Inbox item (see the closing report).
+  severity 2: Inbox item `pictview-exif-highlights-crafted-canon-maker-notes-can-give`.
 - NOTE 4 - fixed: `config.h` silenced C4267 / C4244 / C4018 also for the two libjpeg files that
-  carry Tandem Commander code; they now restore the warnings after `config.h`
-  (`#pragma warning(default : ...)`); the build shows no warning.
+  carry Tandem Commander code; they now restore the warnings (`#pragma warning(default : ...)`)
+  - in `jpeg-data.c` below `<libexif/i18n.h>`, which includes `config.h` again (review 2); the
+  build shows no warning.
 - NOTE 5 (the GUI probe cannot see the silent XPTitle over-read; the ASan harness proves it) -
   already said in section 3; nothing to do.
+
+### Review 2 (independent agent, refute-first, with review 1's findings)
+
+No MUST. Re-measured on its own: crafted inputs main PASS 4 / CRASH 6, branch 10 / 0; seed 977
+60,000 mutants on the branch without a crash, main crashes at iteration 353; the vendored tree
+against `v0.6.26`; the listing comparison (TITLE 4 / LOST 5 / NEW 178, no number above 2^31); the
+consumers of the highlight numbers enumerated (`pictview.cpp` store / load, `dialogs.cpp`
+`GetHighlightIndex`, `ToggleHighlight`, custom draw, the XP range 0x9C9B-0x9C9F): the new range
+0x40000000-0x5FFFFFFF survives `_ttoi`, is never in the XP range and never an old number; the
+5000-byte store buffer still fits; no symbol defined twice under `/FORCE:MULTIPLE`.
+
+- SHOULD 1 - fixed: in `jpeg-data.c` the warning restore stood before `#include <libexif/i18n.h>`,
+  which includes `config.h` (no include guard) again, so the disable applied to the file's code.
+  The restore now follows that include. Check: a copy of `jpeg-data.c` with an appended
+  `int i = size_t; short k = double;` compiled with `cl /W3` gives C4267 and C4244 (before the
+  move: no warning, the reviewer's reproduction); `build.cmd` BUILD SUCCEEDED without warnings.
+- NOTE 2 (a Canon tag again later restarts the position: a new-only value can share a number with
+  the first run) - crafted only; added to the Inbox item of review 1's NOTE 2 / 3.
+- NOTE 3 (closing records not yet written) - step 8 of the run.
