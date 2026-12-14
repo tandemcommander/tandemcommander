@@ -143,3 +143,22 @@ each other along. NOTEs and what was done:
    folder of one name - an in-target collision only (unpacking meets the overwrite / create-directory
    error inside the target, nothing outside). Same class as 087's "two entries, one clean name"; accepted.
 5. CHANGELOG / FEATURE-HISTORY: written at closing (step 8).
+
+### Review 2 (independent, refute-first) - no MUST, no SHOULD
+
+Re-measured: build up to date, saltests 658,417 / 0, encoding guard 0, branch probe 14 / 0; `main`'s
+zip.spl swapped in for UNP-DOTDOT, UNP-WINNAMES, ADD-OVER: all three FAIL (restored, hash checked, tree
+clean). Own fuzz harness: 3,000,000 hostile names (dots, spaces, both separators, `:`, NUL, tab, DEL,
+device letters, overlong `C0 AE`, superscript digits, U+2024, full-width dot), each output joined to a
+root and normalized by `GetFullPathNameW`: 0 escapes, 0 changed by normalization, 0 refused by the join
+check (raw names as its control: 62,296 escapes). Overlong UTF-8 cannot become `..` in the core
+(`SalU8ToW` rejects it). Every write from a member name goes through `ExtractSingleFile`; F3's refusal
+can only be cancelled (`PE_NOSKIP`). Review 1's NOTEs checked as done; DEL-TWIN identity measured with a
+scratch row focusing the second twin (focus 1 -> `a_` deleted, focus 2 -> `a.` deleted: delete follows the
+panel item).
+
+NOTEs: N1 (severity 1, test only) - add that second-focus row to the probe: per the maintainer's rule for
+a round with only severity 1-3 findings, recorded as Inbox item
+`zip-probe-481-the-del-twin-row-passes-whichever-of-the-two` (source `review:481`), not fixed here.
+N2 (two names cleaning to one, put back through add: one question per member, replaced only after Yes)
+and N3 (the pre-481 conversion cap unchanged) confirm the spec; no action.
