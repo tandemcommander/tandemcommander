@@ -177,33 +177,55 @@ static void TestRpmBounds488()
     CHECK(cases > 100000);
     CHECK(mismatches == 0);
 
-    // the bytes an entry prints, and the per-header budget (review of feature 488: overlapping entries)
-    CHECK(SalRpmEntryDataBytes(SAL_RPM_TYPE_BIN, 12, 4, sec, 16) == 4);
-    CHECK(SalRpmEntryDataBytes(SAL_RPM_TYPE_INT64, 0, 2, sec, 16) == 16);
-    CHECK(SalRpmEntryDataBytes(SAL_RPM_TYPE_BIN, 12, 64, sec, 16) == 0);
-    CHECK(SalRpmEntryDataBytes(SAL_RPM_TYPE_STRING, 0, 9, s1, 8) == 3);
-    CHECK(SalRpmEntryDataBytes(SAL_RPM_TYPE_STRING, 7, 1, s1, 8) == 1);
-    CHECK(SalRpmEntryDataBytes(SAL_RPM_TYPE_STRING_ARRAY, 0, 3, s1, 8) == 8);
-    CHECK(SalRpmEntryDataBytes(SAL_RPM_TYPE_I18NSTRING, 3, 2, s1, 8) == 5);
-    CHECK(SalRpmEntryDataBytes(SAL_RPM_TYPE_STRING_ARRAY, 0, 0, s1, 8) == 0);
+    // the budgeted check (reviews 1 and 2 of feature 488: overlapping entries, repeated long scans)
     CHECK(SalRpmDumpBudget(0) == 65536);
     CHECK(SalRpmDumpBudget(0x0FFFFFFF) == 2ULL * 0x0FFFFFFF + 65536);
     {
-        // 65,535 entries over a 1,000,000-byte section print at most the budget, not 65,535 x 1,000,000 bytes
-        unsigned __int64 budget = SalRpmDumpBudget(1000000), printed = 0;
-        int shown = 0;
-        for (int e = 0; e < 65535; e++)
-        {
-            unsigned __int64 b = 1000000; // a BIN entry at offset 0 covering the whole section
-            if (b > budget)
-                continue;
-            budget -= b;
-            printed += b;
-            shown++;
-        }
-        CHECK(shown == 2 && printed <= SalRpmDumpBudget(1000000));
+        unsigned __int64 b = 100;
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_BIN, 12, 4, sec, 16, b) == srecFits && b == 96);
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_INT64, 0, 2, sec, 16, b) == srecFits && b == 80);
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_BIN, 12, 64, sec, 16, b) == srecOutside && b == 80);
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_STRING_ARRAY, 0, 3, s1, 8, b) == srecFits && b == 72);
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_STRING, 0, 9, s1, 8, b) == srecFits && b == 69);
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_I18NSTRING, 3, 2, s1, 8, b) == srecFits && b == 64);
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_STRING, 5, 1, s1, 7, b) == srecOutside && b == 62); // 2 bytes scanned
+        b = 3;
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_STRING, 0, 1, s1, 8, b) == srecFits && b == 0); // "ab\0" = 3
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_STRING, 3, 1, s1, 8, b) == srecOverBudget && b == 0);
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_BIN, 0, 1, sec, 16, b) == srecOverBudget && b == 0);
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_BIN, 0, 0, sec, 16, b) == srecFits && b == 0);
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_BIN, 17, 0, sec, 16, b) == srecOutside);
+        b = 2;
+        CHECK(SalRpmCheckEntry(SAL_RPM_TYPE_STRING, 0, 1, s1, 8, b) == srecOverBudget && b == 0); // needs 3
     }
-    // brute force: the data bytes equal the bytes the byte-by-byte reads cover
+    {
+        // 65,535 STRING entries over a 1 MB section without a NUL (review 2's 5 MB hang) and 65,535 BIN entries
+        // each covering it (review 1's 196 GB dump): the header reads at most its budget
+        const unsigned int big = 1000000;
+        unsigned char* z = (unsigned char*)malloc(big);
+        CHECK(z != NULL);
+        if (z != NULL)
+        {
+            memset(z, 'Z', big);
+            unsigned __int64 b = SalRpmDumpBudget(big);
+            int outside = 0, over = 0;
+            for (int e = 0; e < 65535; e++)
+            {
+                ESalRpmEntryCheck r = SalRpmCheckEntry(SAL_RPM_TYPE_STRING, 0, 1, z, big, b);
+                outside += r == srecOutside;
+                over += r == srecOverBudget;
+            }
+            CHECK(outside == 2 && over == 65533 && b == 0);
+            b = SalRpmDumpBudget(big);
+            int fits = 0;
+            for (int e = 0; e < 65535; e++)
+                fits += SalRpmCheckEntry(SAL_RPM_TYPE_BIN, 0, big, z, big, b) == srecFits;
+            CHECK(fits == 2);
+            free(z);
+        }
+    }
+    // brute force: against the unbudgeted rule and the bytes the byte-by-byte reads cover, for budgets from 0
+    // to more than the section, each section before a PAGE_NOACCESS page
     int dataMismatches = 0;
     for (unsigned int size = 0; size <= 6; size++)
         for (unsigned int pattern = 0; pattern < (1u << size); pattern++)
@@ -221,9 +243,9 @@ static void TestRpmBounds488()
                 for (unsigned int offset = 0; offset <= size + 1; offset++)
                     for (unsigned int count = 0; count <= size + 1; count++)
                     {
-                        unsigned __int64 got = SalRpmEntryDataBytes(type, offset, count, g.Data, size);
+                        bool fits = BruteEntryFits488(type, offset, count, bytes, size);
                         unsigned __int64 want = 0;
-                        if (BruteEntryFits488(type, offset, count, bytes, size))
+                        if (fits)
                         {
                             unsigned int elem = SalRpmElementSize(type);
                             if (elem != 0)
@@ -240,8 +262,22 @@ static void TestRpmBounds488()
                                 want = pos - offset;
                             }
                         }
-                        if (got != want)
-                            dataMismatches++;
+                        for (unsigned __int64 budget0 = 0; budget0 <= 2 * size + 18; budget0++)
+                        {
+                            unsigned __int64 b = budget0;
+                            ESalRpmEntryCheck r = SalRpmCheckEntry(type, offset, count, g.Data, size, b);
+                            bool ok;
+                            if (fits && want <= budget0)
+                                ok = r == srecFits && b == budget0 - want;
+                            else if (fits)
+                                ok = r == srecOverBudget && b == 0;
+                            else
+                                ok = (r == srecOutside && b <= budget0) || (r == srecOverBudget && b == 0);
+                            if (!fits && budget0 > 2 * (unsigned __int64)size + 8 && r != srecOutside)
+                                ok = false; // with enough budget a damaged entry is reported as damaged
+                            if (b > budget0 || !ok)
+                                dataMismatches++;
+                        }
                     }
         }
     CHECK(dataMismatches == 0);

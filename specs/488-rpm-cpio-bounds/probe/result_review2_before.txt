@@ -1,0 +1,12 @@
+rpm488_probe (feature 488)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 22:35; desktop 'tc_probe_11720'; registry key existed True; export SHA-256 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+Fixture : C:\Users\pavel\AppData\Local\Temp\tc488
+
+VIEW-SCAN  VIEW   FAIL        expected: the crafted entry marked damaged, the good ones printed; crafted Data: <none>; good missing: none; boxes: none; viewer: none; dump: none
+VIEW-SCAN  END    FAIL        exit ended by the probe; alive True; WM_NULL False; stray 0; new reports 0
+VIEW-SIG-BIG VIEW   FAIL        expected: the viewer, no box, every value; missing: none; boxes: [#32770 'RPM Error'] [Static id=2477] The file was not recognised as an RPM archive. | [Button id=1] OK || [#32770 'RPM Error'] [Static id=2477] The file was not recognised as an RPM archive. | [Button id=1] OK; viewer: none; dump: none
+VIEW-SIG-BIG END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 1, FAIL 3, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

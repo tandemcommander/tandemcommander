@@ -187,6 +187,17 @@ def rpm(row):
         # review of 488: many entries each covering the whole section (the dump grew far past the file)
         for k in range(4000):
             tgt.raw_entry(1141, BIN, 0, n)
+    elif kind == 'SCAN':
+        # review 2 of 488: 65,000 STRING entries over 4 MB without a NUL (each scanned the whole section)
+        tgt.data += b'Z' * 4000000
+        for k in range(65000):
+            tgt.raw_entry(1142, STRING, n, 1)
+    elif kind == 'BIG':
+        # review 2 of 488 (signature only): a signature ending exactly at the 32 KB read buffer's end - the
+        # main header's magic is not in the buffer (lead 96 + preamble 16 + 3 entries x 16 + section 32608)
+        assert tgt is sig
+        tgt.add(1143, BIN, bytes(32608 - n))
+        assert 96 + 16 + 16 * len(tgt.entries) + len(tgt.data) + pad(len(tgt.data), 8) == 32768
     elif kind == 'IDX-HUGE':
         kw['nindex'] = 0xFFFFFFFF
     elif kind == 'SEC-HUGE':
