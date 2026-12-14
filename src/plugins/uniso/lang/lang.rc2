@@ -82,6 +82,7 @@ STRINGTABLE DISCARDABLE
     IDS_ERR_BF_BLOCK_UNK_TYPE   "This disk image contains a block compressed with an unknown method.\nSuch disk images are not supported."
     IDS_ERR_BF_ZLIB             "Unpacking a ZLIB-compressed block failed. The disk image seems corrupted."
     IDS_ERR_BF_BZIP2            "Unpacking a BZIP2-compressed block failed. The disk image seems corrupted."
+    IDS_ERR_BF_ADC              "Unpacking an ADC-compressed block failed. The disk image seems corrupted."
 
     IDS_ERR_ISZ_NO_HEADER       "This file does not appear to be a compressed ISZ image or is incomplete.\nIt does not contain a valid ISZ header."
     IDS_ERR_ISZ_READ_HDR        "Cannot read compressed image header. File too small."

@@ -11,13 +11,15 @@
 
 - Q: Which message refuses a damaged ADC block? The item says "the existing block-error message", but the plug-in has block-error messages only for ZLIB and BZIP2 blocks. → A: A new string in the same bundle and wording, "Unpacking an ADC-compressed block failed. The disk image seems corrupted." (id 1081, a free slot of the bundle that holds the ZLIB / BZIP2 messages); it is translated by the run (autonomous run: item - "refuses the block with the block-error message" read as the message of the block-error family; conservative - a ZLIB text for an ADC block would name the wrong method).
 - Q: Which message refuses a damaged property list or block table (an offset or size outside the file, a block outside its limits, no block at all)? → A: The existing "This file does not appear to be a valid DMG package or is incomplete. It does not contain a valid Property List." - the block table is a part of the property list; the image is not opened (autonomous run: item - "refused before allocating"; conservative - no new text).
-- Q: ADC input left over once the block's output is complete? → A: Ignored - the block is complete and correct; nothing is read from or written outside the buffers. A token that would not fit the output left, an offset before the start, input that ends inside a token, and input that ends before the output is complete refuse the block (autonomous run: conservative - a valid image whose stream carries a trailing byte keeps opening, as the reference decoder dmg2img stops at a full output; measured: main's decoder wrote 3 bytes past the block for such a stream).
+- Q: ADC input left over once the block's output is complete? → A: Refused like any token that does not fit - the block must use its input exactly; also a token that would not fit the output left, an offset before the start, input that ends inside a token, and input that ends before the output is complete refuse the block (autonomous run: conservative - refuses rather than guesses; the item's own crafted input, ten literal runs of 128 into 512 bytes, fills the block exactly with its first four runs, so a decoder that ignored the rest would accept the attack image; measured: main wrote past the block for every such stream, so no image that worked depended on it. First chosen otherwise - ignore the rest, as dmg2img - and changed when saltests showed the item's input accepted, fix-log).
 - Q: What are the plausibility limits of the block table? → A: A compressed block (ADC, zlib, bzip2) is at most 64 MiB decompressed (a real UDIF chunk is 1 MiB or less) and its input at most 128 MiB, non-empty, inside the file; a COPY block's input inside the file; a sector number or count of any block below 2^40 (512 TiB) so that no byte position overflows; a block of unknown type with output is refused as today; ZERO, COMMENT and END entries need no input (autonomous run: conservative - limits far above every real image, refusing only what cannot be a real image or would overflow).
 - Q: What is the plausibility limit of the property list? → A: At most 128 MiB, at least the length of its `<?xml version=` start, wholly inside the file before the footer; the size field keeps its current meaning (0 = up to the footer, else the end offset), and an end before the start refuses the image (autonomous run: conservative - keeps the reading of every image that opens today).
 - Q: A `mish` record shorter than its fixed header? → A: Not a partition record - skipped as any other `<data>`; an image left with no block at all is refused with the property-list message instead of failing silently (autonomous run: item - "the block table is validated before use"; measured: main showed the memory box, and with no `<data>` at all failed with no message).
 - Q: Does the ISZ reader (also a blocked file) change? → A: No - its header is the separate backlog item `iso-plug-in-a-crafted-isz-header-crashes-the-program-on-open`; the block validation is a pure function in `src/common` that it can reuse (autonomous run: item - "consider sharing"; conservative - one item, one reader).
 
 - Q: How often is the ADC block-error message shown when the same damaged block is read again (a listing, then an unpack)? → A: Once per failed read of the block, exactly as a damaged ZLIB or BZIP2 block today; the probe expects at least one such box and no other kind of failure (autonomous run: conservative - the same behaviour as the other block types; a once-per-image rule would change them too).
+
+- Q: A damaged block that the plug-in reads only while it recognises the image (sector 0, the system area outside every file) shows its error box, but a whole unpack still succeeds and "Delete archive after unpacking" deletes the image - keep it? → A: Yes - a compressed block of a DMG or ISZ image that failed while the image was opened or listed marks the listing incomplete (the mark of feature 328), so a whole unpack fails and keeps the image; the files that can be read are still extracted (autonomous run: rule - "a safe-to-delete check fails closed", CLAUDE.md, 098; a finding on the way, severity 5, fixed here; measured: main deleted such an image silently, the first version of this feature after four error boxes).
 
 ### Maintainer decisions
 
@@ -60,11 +62,11 @@ The property list's offset or size points outside the file or underflows, the `m
 
 **Why this priority**: The fix must not refuse real images.
 
-**Independent Test**: Probe rows with valid images (ADC, zlib, bzip2, raw COPY / ZERO / COMMENT, ADC with a trailing input byte) unpacked whole.
+**Independent Test**: Probe rows with valid images (ADC, zlib, bzip2, raw COPY / ZERO / COMMENT) unpacked whole.
 
 **Acceptance Scenarios**:
 
-1. **Given** a valid image of each kind, **When** the user unpacks it whole with "Delete archive after unpacking", **Then** every file is extracted with its content, no window appears and the image is deleted.
+1. **Given** a valid image of each kind (ADC, zlib, bzip2, raw), **When** the user unpacks it whole with "Delete archive after unpacking", **Then** every file is extracted with its content, no window appears and the image is deleted.
 
 ### Edge Cases
 
@@ -80,13 +82,14 @@ The property list's offset or size points outside the file or underflows, the `m
 ### Functional Requirements
 
 - **FR-001**: The ADC decoder MUST check, before each token, that the token's bytes are within the input, that a back reference's offset is not greater than the bytes produced and that the token's length fits the output left; any violation refuses the block.
-- **FR-002**: A block MUST produce exactly its output size; input left after a complete output is ignored.
+- **FR-002**: A block MUST produce exactly its output size from exactly its input; input left after a complete output refuses the block.
 - **FR-003**: A refused ADC block MUST show the ADC block-error message once per failed read and MUST NOT be kept in the block cache.
 - **FR-004**: The property list's offset and size MUST be validated before allocating: no underflow, wholly inside the file before the footer, not larger than 128 MiB, not smaller than its XML start; the buffer MUST be NUL-terminated so every search ends inside it.
 - **FR-005**: Every block of the table MUST be validated when the table is read: known type, sector number and count below 2^40, a compressed block's output at most 64 MiB and its input non-empty, at most 128 MiB and inside the file, a COPY block's input inside the file; a violation refuses the image with the property-list message.
 - **FR-006**: A `mish` record shorter than its fixed header MUST be skipped; an image with no block MUST be refused with the property-list message; growing the block list MUST NOT lose the list or pass a negative count.
 - **FR-007**: The ADC decoder and the range / block checks MUST be pure functions in a header-only file under `src/common/`, covered by `saltests`.
 - **FR-008**: Valid ADC, zlib, bzip2 and raw DMG images MUST open and unpack as before.
+- **FR-009**: A compressed block of a DMG or ISZ image that fails while the image is opened or listed MUST mark the listing incomplete, so that a whole unpack with "Delete archive after unpacking" keeps the image.
 
 ### Key Entities
 
@@ -98,8 +101,8 @@ The property list's offset or size points outside the file or underflows, the `m
 
 ### Measurable Outcomes
 
-- **SC-001**: Every crafted image of the probe (6 ADC, 6 property-list / block-table cases) ends with one expected message, no fatal window, no memory box and the image kept (main: 3 heap corruptions, 4 memory-box rows, 1 silent failure, 5 silent unpacks that deleted the image).
-- **SC-002**: Every valid image of the probe (5 cases) unpacks whole with correct content and no window.
+- **SC-001**: Every crafted image of the probe (8 ADC - one damaging a file's data -, 6 property-list / block-table cases) ends with one expected message, no fatal window, no memory box and the image kept (main: 2 heap corruptions, 3 memory-box rows, 1 failure without a message, 4 silent unpacks that deleted the image; P-UNDER already refused, its 4 GiB read failing in the kernel; V-ADCPAD a third heap corruption - see `fix-log.md`).
+- **SC-002**: Every valid image of the probe (4 cases) unpacks whole with correct content and no window.
 - **SC-003**: `saltests` covers each decoder bound and each range check with a case on each side of the bound; a mutant without one bound fails.
 
 ## Assumptions

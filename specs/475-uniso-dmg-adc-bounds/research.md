@@ -11,11 +11,14 @@
 
 ## R2 Trailing input after a complete output
 
-- Decision: stop when the output is complete; ignore the input left.
-- Rationale: dmg2img (vu1tur, the reader's origin) stops at a full output; main's decoder wrote past the
-  block for such a stream (measured V-ADCPAD), so no valid image depended on it; refusing would risk
-  real images with padding.
-- Alternatives: refuse (stricter, could refuse a real image for no memory-safety gain).
+- Decision: refuse - the block must use its input exactly (`SAL_ADC_OVERFLOW`: the next token would
+  write past the block).
+- Rationale: the item's own crafted input (ten literal runs of 128 into a 512-byte block) fills the block
+  with its first four runs; ignoring the rest would accept the attack image. Main's decoder wrote past
+  the block for every such stream (measured A-PAD, formerly V-ADCPAD), so no image that worked depended
+  on trailing input.
+- Alternatives: ignore the rest as dmg2img does - chosen first, dropped when saltests showed the item's
+  input accepted.
 
 ## R3 Limits
 

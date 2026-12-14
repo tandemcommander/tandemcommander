@@ -88,6 +88,7 @@
 #define IDS_ERR_BF_BLOCK_UNK_TYPE   1078
 #define IDS_ERR_BF_ZLIB             1079
 #define IDS_ERR_BF_BZIP2            1080
+#define IDS_ERR_BF_ADC              1081
 
 #define IDS_ERR_ISZ_NO_HEADER       1085
 #define IDS_ERR_ISZ_READ_HDR        1086

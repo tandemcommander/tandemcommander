@@ -1146,38 +1146,49 @@
     "czech": {
       "IDS_ERR_HFS_BTREE_DAMAGED": "Soubor katalogu oddílu HFS Plus je poškozen.\\nOddíl nelze přečíst.",
       "IDS_ERR_HFS_FILE_COMPRESSED": "Soubor je komprimován souborovým systémem HFS Plus, který není podporován.\\nSoubor nebude extrahován.",
-      "IDS_INFO_NO_SESSION": "\\nStopy, které nepatří do žádné sekce\\n"
+      "IDS_INFO_NO_SESSION": "\\nStopy, které nepatří do žádné sekce\\n",
+      "IDS_ERR_BF_ADC": "Extrahování ADC-komprimovaného bloku selhalo. Tento obraz disku je poškozený."
     },
     "slovak": {
       "IDS_ERR_HFS_BTREE_DAMAGED": "Súbor katalógu oddielu HFS Plus je poškodený.\\nOddiel sa nedá prečítať.",
       "IDS_ERR_HFS_FILE_COMPRESSED": "Súbor je komprimovaný súborovým systémom HFS Plus, ktorý nie je podporovaný.\\nSúbor nebude extrahovaný.",
-      "IDS_INFO_NO_SESSION": "\\nStopy, ktoré nepatria do žiadnej sekcie\\n"
+      "IDS_INFO_NO_SESSION": "\\nStopy, ktoré nepatria do žiadnej sekcie\\n",
+      "IDS_ERR_BF_ADC": "Extrahovanie ADC-komprimovaného bloku zlyhalo. Tento obraz disku je poškodený."
     },
     "german": {
       "IDS_ERR_HFS_BTREE_DAMAGED": "Die Katalogdatei der HFS-Plus-Partition ist beschädigt.\\nDie Partition kann nicht gelesen werden.",
-      "IDS_ERR_HFS_FILE_RSRC_ONLY": "Der Inhalt der Datei ist ausschließlich in ihrer Ressourcen-Fork gespeichert, die nicht entpackt werden kann.\\nDie Datei wird nicht entpackt."
+      "IDS_ERR_HFS_FILE_RSRC_ONLY": "Der Inhalt der Datei ist ausschließlich in ihrer Ressourcen-Fork gespeichert, die nicht entpackt werden kann.\\nDie Datei wird nicht entpackt.",
+      "IDS_ERR_BF_ADC": "Das Entpacken des mit ADC komprimierten Blocks ist fehlgeschlagen. Das Disk-Image scheint beschädigt zu sein."
     },
     "french": {
-      "IDS_ERR_HFS_BTREE_DAMAGED": "Le fichier Catalogue de la partition HFS Plus est endommagé.\\nLa partition est illisible."
+      "IDS_ERR_HFS_BTREE_DAMAGED": "Le fichier Catalogue de la partition HFS Plus est endommagé.\\nLa partition est illisible.",
+      "IDS_ERR_BF_ADC": "La décompression d'un bloc compressé avec ADC a échoué. L'image disque semble corrompue."
     },
     "spanish": {
       "IDS_ERR_HFS_BTREE_DAMAGED": "El fichero Catálogo de la partición HFS Plus está dañado.\\nNo se puede leer la partición.",
       "IDS_ERR_HFS_FILE_COMPRESSED": "El fichero está comprimido por el sistema de archivos HFS Plus, lo cual no es admitido.\\nEl fichero no será extraído.",
-      "IDS_ERR_HFS_FILE_RSRC_ONLY": "El contenido del fichero está almacenado únicamente en su bifurcación de recursos, que no se puede extraer.\\nEl fichero no será extraído."
+      "IDS_ERR_HFS_FILE_RSRC_ONLY": "El contenido del fichero está almacenado únicamente en su bifurcación de recursos, que no se puede extraer.\\nEl fichero no será extraído.",
+      "IDS_ERR_BF_ADC": "Falló la descompresión de un bloque comprimido con ADC. La imagen del disco parece corrupta."
     },
     "dutch": {
-      "IDS_ERR_HFS_BTREE_DAMAGED": "Het catalogusbestand van de HFS Plus-partitie is beschadigd.\\nDe partitie kan niet worden gelezen."
+      "IDS_ERR_HFS_BTREE_DAMAGED": "Het catalogusbestand van de HFS Plus-partitie is beschadigd.\\nDe partitie kan niet worden gelezen.",
+      "IDS_ERR_BF_ADC": "Uitpakken van een ADC-gecomprimeerd blok is mislukt. De disk image schijnt corrupt te zijn."
     },
     "hungarian": {
       "IDS_ERR_HFS_BTREE_DAMAGED": "A HFS Plus partíció katalógusfájlja sérült.\\nA partíció nem olvasható.",
-      "IDS_INFO_NO_SESSION": "\\nSávok, amelyek egyik menethez sem tartoznak\\n"
+      "IDS_INFO_NO_SESSION": "\\nSávok, amelyek egyik menethez sem tartoznak\\n",
+      "IDS_ERR_BF_ADC": "Az ADC tömörítésű blokk kibontása sikertelen. A lemezkép sérültnek tűnik."
     },
     "_feature_370": [
       "IDS_INFO_NO_SESSION: the module's terms of the image information (strings 1152-1156): cs/sk 'stopa' and 'sekce/sekcia' (DeepL 'skladby' / 'relace/relácia'), hu 'sáv' and 'menet' (DeepL 'számok' / 'munkamenet'), ro 'track' and 'sesiune' (DeepL 'piese')."
     ],
     "romanian": {
-      "IDS_INFO_NO_SESSION": "\\nTrack-uri care nu fac parte din nicio sesiune\\n"
-    }
+      "IDS_INFO_NO_SESSION": "\\nTrack-uri care nu fac parte din nicio sesiune\\n",
+      "IDS_ERR_BF_ADC": "Dezarhivarea unui bloc comprimat ADC a esuat. Imaginea disk pare corupta."
+    },
+    "_feature_475": [
+      "IDS_ERR_BF_ADC: worded as the module's ZLIB / BZIP2 block errors 1079 / 1080 in each language (cs 'Extrahování ... selhalo. Tento obraz disku je poškozený.', nl 'De disk image', hu 'kibontása', ro 'Dezarhivarea ... Imaginea disk', sk 'Extrahovanie', es 'la imagen del disco', fr straight apostrophes); DeepL chose other words for the same thing."
+    ]
   },
   "ftp": {
     "_feature_409": [

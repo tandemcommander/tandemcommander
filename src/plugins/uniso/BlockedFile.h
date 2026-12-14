@@ -97,6 +97,9 @@ public:
 
     virtual BOOL IsOK();
 
+    // feature 475: a block failed to decode or read since the file was opened (its error was shown)
+    virtual bool HadDamagedBlock() { return bDamagedBlock; }
+
 protected:
     BlockInfo* pBlocks;
     int nBlocks;
@@ -108,6 +111,7 @@ protected:
     int MRUCachedBlock;           // index into MRUCachedBlock
     CCachedBlock* pCurBlock;
     bool bUnknownBlockErrShown;
+    bool bDamagedBlock; // feature 475
 
     virtual CCachedBlock* LoadBlock(UInt64 pos);
 };

@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\uniso\uniso.atp"
 TEXTVERSION,"1.37 (x64)"
-VERSION,"1,3,7,195"
+VERSION,"1,3,7,199"
 
 [TRANSLATION]
 LANGID,1043
@@ -90,6 +90,7 @@ COMMENT,"Nederlandse versie"
 1078,1,"Deze disk image bevat een gecomprimeerd blok met een onbekende methode.\nZulke disk images worden niet ondersteund."
 1079,1,"Uitpakken van een ZLIB-gecomprimeerd blok is mislukt. De disk image schijnt corrupt te zijn."
 1080,1,"Uitpakken van een BZIP2-gecomprimeerd blok is mislukt. De disk image schijnt corrupt te zijn."
+1081,1,"Uitpakken van een ADC-gecomprimeerd blok is mislukt. De disk image schijnt corrupt te zijn."
 1085,1,"Dit bestand schijnt niet een comprimeerd ISZ image te zijn of is incompleet.\nHet bevat geen geldig ISZ kenmerk."
 1086,1,"Kan gecomprimeerd image kenmerk niet lezen. Bestand is te klein."
 1087,1,"Dit image is gesegmenteerd.\nGesegmenteerde images worden niet ondersteund."

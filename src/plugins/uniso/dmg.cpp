@@ -10,6 +10,8 @@
 #include "uniso.rh2"
 #include "lang\lang.rh"
 
+#include "../../common/saldmg.h" // feature 475: the ADC decoder, the property list and block table bounds
+
 #define PLIST_START "<?xml version="
 #define PLIST_ARRAY "<array>"
 #define PLIST_ARRAY_END "</array>"
@@ -57,12 +59,15 @@ static int UnBase64(char* s)
 
     orig = out = (UInt8*)s;
 
+    // feature 475: a quadruple cut by the end of the string is read only up to its NUL (the missing
+    // characters count as 'A' = 0) - never past it; the output overwrites the string and at most two bytes
+    // past its NUL, which lie within the four NULs the caller writes over "</data>"
     while (*s)
     {
         UInt8 b1 = UnBase64Char(*s++);
-        UInt8 b2 = UnBase64Char(*s++);
-        UInt8 b3 = UnBase64Char(*s++);
-        UInt8 b4 = UnBase64Char(*s++);
+        UInt8 b2 = *s ? UnBase64Char(*s++) : 0;
+        UInt8 b3 = *s ? UnBase64Char(*s++) : 0;
+        UInt8 b4 = *s ? UnBase64Char(*s++) : 0;
         *out++ = (b2 >> 4) | (b1 << 2);
         *out++ = (b3 >> 2) | (b2 << 4);
         *out++ = b4 | (b3 << 6);
@@ -138,16 +143,23 @@ CDMGFile::CDMGFile(HANDLE hFile, BOOL quiet)
         Error(IDS_ERR_DMG_NO_FOOTER, quiet);
         return;
     }
+    // feature 475: the property list must lie wholly before the footer, within the limits of saldmg.h - an
+    // offset or size that underflows or points outside the file is refused before anything is allocated
+    LARGE_INTEGER fileSizeLI;
+    if (!GetFileSizeEx(hFile, &fileSizeLI) || fileSizeLI.QuadPart < 512)
+    {
+        Error(IDS_ERR_DMG_READ_HDR, FALSE);
+        return;
+    }
+    UInt64 imageFileSize = (UInt64)fileSizeLI.QuadPart;
     ofs = FromM64(footer.ofsPLIST);
-    plistSize = (size_t)FromM64(footer.sizePLIST);
-    if (!plistSize)
+    unsigned long long plistLen;
+    if (!SalDmgPlistRange(ofs, FromM64(footer.sizePLIST), imageFileSize - 512, &plistLen))
     {
-        plistSize = (size_t)(((UInt64)posHi << 32) + posLo - ofs);
+        Error(IDS_ERR_DMG_PLIST, quiet);
+        return;
     }
-    else
-    {
-        plistSize -= (size_t)ofs;
-    }
+    plistSize = (size_t)plistLen;
     plist = (char*)malloc(plistSize + 1);
     if (!plist)
     {
@@ -162,8 +174,8 @@ CDMGFile::CDMGFile(HANDLE hFile, BOOL quiet)
         Error(IDS_ERR_DMG_PLIST, quiet);
         return;
     }
-    plist[plistSize] = -1;
-    if (memcmp(plist, PLIST_START, sizeof(PLIST_START) - 1))
+    plist[plistSize] = 0; // feature 475: every strstr below ends inside the buffer (was -1: they ran past it)
+    if (memcmp(plist, PLIST_START, sizeof(PLIST_START) - 1)) // plistSize >= its length (SalDmgPlistRange)
     {
         // XMP PLIST is not where expected to be
         free(plist);
@@ -249,43 +261,68 @@ CDMGFile::CDMGFile(HANDLE hFile, BOOL quiet)
         RemoveWS(partData);
         partDataLen = UnBase64(partData);
 
-        // Check that the decoded <data> is 'mish' describing a partition
-        if (*(UInt32*)partData == DMG_PARTITION_INFO_MAGIC)
+        // Check that the decoded <data> is 'mish' describing a partition; feature 475: a record shorter than
+        // its fixed header is not one (its fields would be read past the data)
+        size_t maxBlocks;
+        if (SalDmgMishBlockCount(partDataLen, &maxBlocks) && *(UInt32*)partData == DMG_PARTITION_INFO_MAGIC)
         {
             // This is a partition info
-            int maxBlocks = (partDataLen - 0xCC) / 0x28;
             UInt64 addOfs = FromM64(*(UInt64*)(partData + 24)); // Start of partition in DMG
 
             DMGBlockInfo* pBlock = (DMGBlockInfo*)(partData + 0xCC);
 
-            pBlocks = (BlockInfo*)realloc(pBlocks, sizeof(BlockInfo) * (nBlocks + maxBlocks));
-            if (!pBlocks)
+            // feature 475: grown without losing the list on failure; the count is bounded by the property
+            // list's size (SAL_DMG_MAX_PLIST)
+            BlockInfo* grown = (BlockInfo*)realloc(pBlocks, sizeof(BlockInfo) * ((size_t)nBlocks + maxBlocks + 1));
+            if (!grown)
             {
-                break;
+                free(plist);
+                free(pBlocks);
+                pBlocks = NULL;
+                nBlocks = 0;
+                Error(IDS_INSUFFICIENT_MEMORY, quiet);
+                return;
             }
+            pBlocks = grown;
             while (maxBlocks-- > 0)
             {
-                int bt = FromM32(pBlock->blockType);
-                pBlocks[nBlocks].blockType = DMG2BF_BlockType(bt);
+                unsigned bt = FromM32(pBlock->blockType);
                 if (bt == DMG_BLOCKTYPE_END)
                 {
                     break;
                 }
-                pBlocks[nBlocks].outPos = partOfs + FromM64(pBlock->outPos) * 0x200;
-                pBlocks[nBlocks].inPos = FromM64(pBlock->inPos) + addOfs;
-                pBlocks[nBlocks].outSize = FromM64(pBlock->outSize) * 0x200;
-                pBlocks[nBlocks].inSize = FromM64(pBlock->inSize);
+                UInt64 sectorNumber = FromM64(pBlock->outPos);
+                UInt64 sectorCount = FromM64(pBlock->outSize);
+                UInt64 inPos = FromM64(pBlock->inPos);
+                UInt64 inSize = FromM64(pBlock->inSize);
                 pBlock++;
-                if (pBlocks[nBlocks].outSize > 0)
+                if (sectorCount > 0 && (DMG_BLOCKTYPE_COMMENT != bt) && (DMG_BLOCKTYPE_ZLIB != bt) && (DMG_BLOCKTYPE_COPY != bt) && (DMG_BLOCKTYPE_ZERO != bt) && (DMG_BLOCKTYPE_ADC != bt) && (DMG_BLOCKTYPE_ZERO2 != bt) && (DMG_BLOCKTYPE_BZIP2 != bt))
                 {
-                    if ((DMG_BLOCKTYPE_COMMENT != bt) && (DMG_BLOCKTYPE_ZLIB != bt) && (DMG_BLOCKTYPE_COPY != bt) && (DMG_BLOCKTYPE_ZERO != bt) && (DMG_BLOCKTYPE_ADC != bt) && (DMG_BLOCKTYPE_ZERO2 != bt) && (DMG_BLOCKTYPE_BZIP2 != bt))
-                    {
-                        free(plist);
-                        free(pBlocks);
-                        pBlocks = NULL;
-                        Error(IDS_ERR_BF_BLOCK_UNK_TYPE, quiet);
-                        return;
-                    }
+                    free(plist);
+                    free(pBlocks);
+                    pBlocks = NULL;
+                    nBlocks = 0;
+                    Error(IDS_ERR_BF_BLOCK_UNK_TYPE, quiet);
+                    return;
+                }
+                // feature 475: sizes within the limits, the input inside the file (saldmg.h)
+                SalDmgBlock blk;
+                if (!SalDmgBlockValid(bt, partOfs, sectorNumber, sectorCount, addOfs, inPos, inSize, imageFileSize, &blk))
+                {
+                    free(plist);
+                    free(pBlocks);
+                    pBlocks = NULL;
+                    nBlocks = 0;
+                    Error(IDS_ERR_DMG_PLIST, quiet);
+                    return;
+                }
+                if (blk.outSize > 0)
+                {
+                    pBlocks[nBlocks].blockType = DMG2BF_BlockType((int)bt);
+                    pBlocks[nBlocks].outPos = blk.outPos;
+                    pBlocks[nBlocks].outSize = blk.outSize;
+                    pBlocks[nBlocks].inPos = blk.inPos;
+                    pBlocks[nBlocks].inSize = blk.inSize;
                     nBlocks++;
                 }
             }
@@ -294,8 +331,16 @@ CDMGFile::CDMGFile(HANDLE hFile, BOOL quiet)
         }
         partList = partDataEnd + 4;
     }
-    FileSize = partOfs;
     free(plist);
+    if (nBlocks == 0)
+    {
+        // feature 475: nothing to read - refused with a message (the open failed silently before)
+        free(pBlocks);
+        pBlocks = NULL;
+        Error(IDS_ERR_DMG_PLIST, quiet);
+        return;
+    }
+    FileSize = partOfs;
 }
 
 CDMGFile::~CDMGFile()
@@ -307,10 +352,10 @@ CDMGFile::~CDMGFile()
 CDMGFile::CADCBlock::CADCBlock(BlockInfo* blockInfo, HANDLE hFile)
 {
     CALL_STACK_MESSAGE3("CADCBlock::CADCBlock(%p, %p)", blockInfo, hFile);
-    BYTE *inBuf, *in, *out;
+    BYTE* inBuf;
     LONG posHi;
     DWORD dwBytesRead;
-    int size;
+    DWORD size;
 
     pBlockInfo = blockInfo;
 
@@ -320,7 +365,7 @@ CDMGFile::CADCBlock::CADCBlock(BlockInfo* blockInfo, HANDLE hFile)
         Error(IDS_INSUFFICIENT_MEMORY, FALSE);
         return;
     }
-    in = inBuf = (BYTE*)malloc((size_t)blockInfo->inSize);
+    inBuf = (BYTE*)malloc((size_t)blockInfo->inSize);
     if (!inBuf)
     {
         free(Buffer);
@@ -328,7 +373,7 @@ CDMGFile::CADCBlock::CADCBlock(BlockInfo* blockInfo, HANDLE hFile)
         Error(IDS_INSUFFICIENT_MEMORY, FALSE);
         return;
     }
-    size = (int)blockInfo->inSize;
+    size = (DWORD)blockInfo->inSize; // at most SAL_DMG_MAX_BLOCK_IN (checked when the table was read)
     posHi = (LONG)(blockInfo->inPos >> 32);
     if ((0xFFFFFFFF == SetFilePointer(hFile, (DWORD)(blockInfo->inPos & 0xFFFFFFFF), &posHi, FILE_BEGIN)) || !ReadFile(hFile, inBuf, size, &dwBytesRead, NULL) || (blockInfo->inSize != dwBytesRead))
     {
@@ -338,60 +383,18 @@ CDMGFile::CADCBlock::CADCBlock(BlockInfo* blockInfo, HANDLE hFile)
         Error(IDS_ERR_BF_READ, FALSE, blockInfo->inPos);
         return;
     }
-    out = (BYTE*)Buffer;
-    while (size > 0)
-    {
-        if (*in & 0x80)
-        {
-            int len = (*in++ & 0x7f) + 1;
-            memcpy(out, in, len);
-            out += len;
-            in += len;
-            size -= len + 1;
-        }
-        else if (*in & 0x40)
-        {
-            int len = (*in++ & 0x3f) + 4;
-            int ofs = in[1] + ((DWORD)in[0] << 8) + 1;
-            BYTE* src = out - ofs;
-            in += 2;
-            if (len <= ofs)
-            {
-                memcpy(out, src, len);
-                out += len;
-            }
-            else
-            {
-                // NOTE: memcpy & memmove cannot be used in general, they read by dwords
-                // NOTE: http://www.macdisk.com/dmgen.php says something about memset... but it doesn't work - see SymArt_Demo.dmg
-                while (len-- > 0)
-                    *out++ = *src++;
-            }
-            size -= 3;
-        }
-        else
-        {
-            int len = (*in >> 2) + 3;
-            int ofs = ((DWORD)(in[0] & 3) << 8) + in[1] + 1;
-            BYTE* src = out - ofs;
-            in += 2;
-            if (len <= ofs)
-            {
-                memcpy(out, src, len);
-                out += len;
-            }
-            else
-            {
-                // NOTE: memcpy & memmove cannot be used in general, they read by dwords
-                // NOTE: http://www.macdisk.com/dmgen.php says something about memset... but it doesn't work - see SymArt_Demo.dmg
-                while (len-- > 0)
-                    *out++ = *src++;
-            }
-            size -= 2;
-        }
-    }
-
+    // feature 475: every token is checked against the input left, the bytes produced and the output left;
+    // the block must come out exactly outSize bytes (saldmg.h). An overlapping back reference copies byte by
+    // byte (http://www.macdisk.com/dmgen.php says something about memset... but it doesn't work - see
+    // SymArt_Demo.dmg).
+    SalAdcResult res = SalAdcDecode(inBuf, (size_t)blockInfo->inSize, (BYTE*)Buffer, (size_t)blockInfo->outSize, NULL);
     free(inBuf);
+    if (res != SAL_ADC_OK)
+    {
+        free(Buffer);
+        Buffer = NULL;
+        Error(IDS_ERR_BF_ADC, FALSE);
+    }
 }
 
 CDMGFile::CADCBlock::~CADCBlock()

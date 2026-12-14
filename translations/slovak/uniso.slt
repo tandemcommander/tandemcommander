@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\uniso\uniso.atp"
 TEXTVERSION,"1.37 (x64)"
-VERSION,"1,3,7,195"
+VERSION,"1,3,7,199"
 
 [TRANSLATION]
 LANGID,1051
@@ -90,6 +90,7 @@ COMMENT,"Slovenská verzia"
 1078,1,"Tento obraz disku obsahuje blok skomprimovaný neznámou metódou.\nTaké obrazy diskov nie sú podporované."
 1079,1,"Extrahovanie ZLIB-komprimovaného bloku zlyhalo. Tento obraz disku je poškodený."
 1080,1,"Extrahovanie SZIP2-komprimovaného bloku zlyhalo. Tento obraz disku je poškodený."
+1081,1,"Extrahovanie ADC-komprimovaného bloku zlyhalo. Tento obraz disku je poškodený."
 1085,1,"Tento súbor sa nezdá byť komprimovaný ISZ obraz alebo je nekompletný.\nNeobsahuje platnú ISZ hlavičku."
 1086,1,"Nie je možné čítať hlavičku komprimovaného obrazu. Súbor je malý."
 1087,1,"Tento obraz je rozdelený.\nRozdelené obrazy nie sú podporované."

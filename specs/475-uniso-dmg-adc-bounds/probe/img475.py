@@ -17,7 +17,7 @@ Valid cases (the image must open and unpack whole):
   vbzip2    bzip2 chunks (type 0x80000006)
   vraw      COPY chunks (type 1) and ZERO chunks (type 2), a COMMENT entry
   vadcpad   as vadc, but every ADC chunk carries one extra byte after its last token (input left once the
-            output is full - ignored)
+            output is full: the next token would write past the block - refused; the probe's A-PAD)
 
 Crafted cases (sector 0 of the decompressed image is a one-sector ADC chunk - the plug-in reads sector 0 when
 it opens the image; the rest is the valid image in COPY / ZERO chunks):
@@ -29,6 +29,8 @@ it opens the image; the rest is the valid image in COPY / ZERO chunks):
   atrunc    a literal run of 128 bytes with only 10 bytes of input after it
   ashort    tokens producing 256 bytes of the 512-byte block
   atrunc3   input ending inside a 3-byte token (its offset bytes missing)
+  afile     not sector 0: the chunk at sectors 96..111 (inside BIG.TXT, read only when the file is
+            extracted) an ADC chunk whose first back reference lies 4096 bytes before the block start
 
 Crafted property list / block table:
   punder    the footer's "size" field is the offset minus 1: the size underflows to SIZE_MAX (malloc(0)
@@ -374,6 +376,19 @@ def main(argv):
         ch = [bad] + chunks_of(img, "copy", first=1)
         n = build(dst, ch)
         print("%s: %d bytes; sector 0 = ADC chunk of %d input bytes for a 512-byte block; rest COPY / ZERO" % (case, n, len(bad.payload)))
+    elif case == "afile":
+        ch = chunks_of(img, "copy")
+        c = [x for x in ch if x.sec == 96][0]
+        part = img[96 * DSECT : (96 + CHUNK) * DSECT]
+        pay = bytearray([0x80]) + b"X" + bytes([0x40 | (67 - 4), 0x0F, 0xFF])  # 4096 before the block start
+        rest = part[68:]
+        while rest:
+            n = min(128, len(rest))
+            pay += bytes([0x80 | (n - 1)]) + rest[:n]
+            rest = rest[n:]
+        c.typ, c.payload = T_ADC, bytes(pay)
+        n = build(dst, ch)
+        print("%s: %d bytes; the chunk at sectors 96..111 (inside BIG.TXT) ADC with a back reference 4096 bytes before its start" % (case, n))
     elif case == "punder":
         ch = chunks_of(img, "copy")
         n = build(dst, ch, size_field=lambda ofs: ofs - 1)

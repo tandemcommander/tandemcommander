@@ -10,7 +10,8 @@ SalAdcResult SalAdcDecode(const unsigned char* in, size_t inSize, unsigned char*
 Decodes tokens while output is not complete. Before each token: its bytes within the input
 (`SAL_ADC_TRUNCATED`), a back reference's offset <= bytes produced (`SAL_ADC_BAD_OFFSET`), its length
 <= output left (`SAL_ADC_OVERFLOW`). Input exhausted before the output is complete: `SAL_ADC_SHORT`.
-Output complete: `SAL_ADC_OK` (input left is ignored). Never reads `in` outside [0, inSize) nor writes
+Output complete with the input used up: `SAL_ADC_OK`; input left once the output is complete:
+`SAL_ADC_OVERFLOW` (its next token would write past the block). Never reads `in` outside [0, inSize) nor writes
 `out` outside [0, outSize). `produced` (may be NULL) = bytes written.
 
 ```cpp

@@ -32382,6 +32382,7 @@ static void TestFolderPickShortcut453()
 #include "slg472_tests.inc" // feature 472: the start-up language choice without the selector
 #include "cfglock473_tests.inc" // feature 473: the user namespace and the bounded configuration lock
 #include "regtools474_tests.inc" // feature 474: the Registry Editor honours DisableRegistryTools
+#include "dmg475_tests.inc" // feature 475: the ISO plug-in's DMG reader refuses crafted ADC blocks and tables
 
 int main(int argc, char** argv)
 {
@@ -32649,6 +32650,7 @@ int main(int argc, char** argv)
     TestSlg472();
     TestCfgLock473();
     TestRegToolsPolicy474();
+    TestDmgAdc475();
     TestGit455();
     TestGit457();
     TestGit458();

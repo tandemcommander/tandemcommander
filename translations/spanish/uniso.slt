@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\uniso\uniso.atp"
 TEXTVERSION,"1.37 (x64)"
-VERSION,"1,3,7,195"
+VERSION,"1,3,7,199"
 
 [TRANSLATION]
 LANGID,3082
@@ -90,6 +90,7 @@ COMMENT,"Versión en español"
 1078,1,"Esta imagen de disco contiene un bloque comprimido con un método desconocido.\nTales imágenes de disco no son admitidas."
 1079,1,"Falló la descompresión de un bloque comprimido con ZLIB. La imagen del disco parece corrupta."
 1080,1,"Falló la descompresión de un bloque comprimido con BZIP2. La imagen del disco parece corrupta."
+1081,1,"Falló la descompresión de un bloque comprimido con ADC. La imagen del disco parece corrupta."
 1085,1,"Este fichero no parece ser una imagen ISZ comprimida o está incompleto.\nNo contiene una cabecera ISZ válida."
 1086,1,"Imposible leer cabecera de imagen comprimida. Fichreo demasiado pequeño."
 1087,1,"La imagen está segmentada.\nNo se admiten imágenes segmentadas."

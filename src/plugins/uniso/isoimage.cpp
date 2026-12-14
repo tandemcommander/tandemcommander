@@ -1839,6 +1839,11 @@ BOOL CISOImage::ListImage(CSalamanderDirectoryAbstract* dir, CPluginDataInterfac
     BOOL ret = ListTracks(dir, pluginData);
     // feature 336: a Form 2 stream no listed file starts in is in no listing - in every listing mode
     MarkUncoveredStreams(dir);
+    // feature 475: a compressed block of a DMG / ISZ image that failed while the image was opened or
+    // listed (its error box was shown) leaves part of the image unread - the listing is incomplete, so a
+    // whole unpack fails and "Delete archive after unpacking" keeps the image (fails closed)
+    if (File != NULL && File->HadDamagedBlock())
+        ListingLeftOut.SetIncomplete();
     return ret;
 }
 
