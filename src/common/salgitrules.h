@@ -236,7 +236,9 @@ inline bool SalGitIsProgramKey(const std::string& keyIn, const std::string& valu
     static const char* exact[] = {"core.fsmonitor", "core.sshcommand", "core.editor", "core.pager", "core.askpass",
                                   "credential.helper", "diff.external", "gpg.program", "sequence.editor",
                                   "uploadpack.packobjectshook", "core.hookspath", "core.gitproxy", "merge.tool",
-                                  "diff.tool", "pager.log", "pager.diff", "pager.show", "pager.status"};
+                                  "diff.tool", "pager.log", "pager.diff", "pager.show", "pager.status",
+                                  // 483: the graphical tool's choice, like merge.tool / diff.tool
+                                  "merge.guitool", "diff.guitool", "mergetool.guidefault"};
     for (const char* e : exact)
         if (k == e)
         {
@@ -279,9 +281,13 @@ inline bool SalGitIsProgramKey(const std::string& keyIn, const std::string& valu
     return false;
 }
 
-// TRUE when 'fileName' in a hooks folder is a hook Git runs (sample files are not)
-inline bool SalGitIsHookFile(const std::string& h)
+// TRUE when 'fileName' in a hooks folder is a hook Git runs (sample files are not). 483: compared
+// ASCII case-insensitively - on NTFS Git for Windows runs "Post-Checkout" or "PRE-COMMIT.EXE" as the
+// hook; letters outside ASCII are not folded (NTFS does not fold look-alikes to ASCII, Git did not
+// run them). The caller keeps the name as it is on disk for the finding.
+inline bool SalGitIsHookFile(const std::string& fileName)
 {
+    std::string h = SalGitLower(fileName);
     if (SalGitEndsWith(h, ".sample"))
         return false;
     size_t dot = h.find('.');
