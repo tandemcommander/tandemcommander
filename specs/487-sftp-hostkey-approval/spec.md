@@ -16,6 +16,7 @@ The item has no `## Decisions` section: none.
 - Q: When a later round of the same connect presents a key other than the one the user approved, does the plug-in ask again or fail? → A: It asks again, with the warning ("host key has changed") variant of the existing dialog, the approved key's fingerprint shown as the previous one; the user's answer replaces the approval (Trust / Accept stores the new key, Once approves it for this connect, Abort ends the connect with the existing "not accepted" message). No new UI text. (autonomous run: item - *Expected* allows "brings the question back or fails"; conservative - the strongest existing warning, nothing is sent to the new key without a new decision, no new strings.)
 - Q: What identifies the approved key? → A: The exact host key blob (its base64 form, compared byte for byte), the host name exactly as the connect used it, and the port. A fingerprint is never the identity. (autonomous run: item)
 - Q: How long does an approval last? → A: Until the end of the one connect (all its rounds: the host-key round, passphrase retries, the password fallback). A new connect or a reconnect starts with no approval: *Once* asks again, *Trust* is satisfied by the store as before. (autonomous run: item - *Once* compares with the remembered key; conservative - existing behaviour for every new connect)
+- Q: Does the session log say that a later round presented a key other than the approved one? → A: Yes, one English line in the SFTP session log (the log is not translated), naming the new fingerprint and the approved one, before the question. (autonomous run: conservative - the existing log already records every host-key decision)
 - Q: Where does the rule live? → A: A header-only pure rule under `src/common/` (`salsshhostkey.h`) with `saltests` checks, used by the SFTP plug-in. (autonomous run: rule - CLAUDE.md *Working method*, pure decisions in a header with saltests checks; header-only for plug-ins)
 
 ## User Scenarios & Testing *(mandatory)*
@@ -90,6 +91,7 @@ connect goes on with that key; asking again ends there.
 - **FR-005**: A new connect or reconnect MUST start without any approval.
 - **FR-006**: The decision whether an approval covers a presented key MUST be a pure rule with unit checks (NULL / empty approval, other host, other port, other key, a prefix of the key, the same key).
 - **FR-007**: No new UI text; the existing dialog and messages are reused.
+- **FR-008**: The session log MUST record a later round whose key differs from the approved one (both fingerprints) before the question.
 
 ### Key Entities
 
