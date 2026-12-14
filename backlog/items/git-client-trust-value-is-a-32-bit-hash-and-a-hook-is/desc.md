@@ -7,11 +7,11 @@ area: git-client
 source: review:455
 who: agent
 created: 2026-12-07
-updated: 2026-12-13
+updated: 2026-12-14
 verified: -
 effort: M
 feature: -
-related: [git-client-trust-scan-misses-a-hook-named-in-another-case, git-client-trust-decision-goes-stale-when-the-config-changes]
+related: [git-client-trust-decision-goes-stale-when-the-config-changes]
 depends-on: []
 reason: -
 ---
@@ -63,3 +63,4 @@ analyses are separate items (the letter case of hook names; the decision going s
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-055)
 - 2026-12-13 — relations from analysis:2026_12_13
 - 2026-12-13 — moved to Next
+- 2026-12-14 — related item git-client-trust-scan-misses-a-hook-named-in-another-case done in feature 483

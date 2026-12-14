@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-13
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (224) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (11) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (224) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (12) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Git Client trust scan misses a hook whose name differs only in letter case](items/git-client-trust-scan-misses-a-hook-named-in-another-case/desc.md) | bug | 7 | git-client | 483 |
 
 ## Next
 
@@ -402,6 +401,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (224) · [Decisions for 
 | Item | Type | Sev | Area | Source | Created |
 |---|---|---|---|---|---|
 | [Feature 482 code not clang-formatted (DBF layout tests, dbflib blank line)](items/feature-482-code-not-clang-formatted/desc.md) | tech-debt | 1 | other-plugins | review:482 | 2026-12-14 |
+| [Git Client trust scan leftovers of 483: difftool.guiDefault, probe case, guiDefault text](items/git-client-trust-scan-leftovers-of-483-difftool-guidefault/desc.md) | tech-debt | 1 | git-client | review:483 | 2026-12-14 |
 | [A .gz stored name over 64 KiB with a short last part after a backslash is refused](items/gz-stored-name-over-64k-with-short-last-part-refused/desc.md) | bug | 1 | archives | review:478 | 2026-12-14 |
 | [Probe library fails to verify the registry restore when started from PowerShell 7](items/probe-library-fails-to-verify-the-registry-restore-when/desc.md) | tech-debt | 3 | tooling | review:475 | 2026-12-14 |
 | [SFTP: an open that fails after an OK reply hides the real error or waits out the timeout](items/sftp-an-open-that-fails-after-an-ok-reply-hides-the-real/desc.md) | bug | 2 | sftp | review:476 | 2026-12-14 |
