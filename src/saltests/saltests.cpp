@@ -32698,6 +32698,7 @@ static void TestFolderPickShortcut453()
 #include "zipname481_tests.inc" // feature 481: a ZIP member name never leads outside the target folder
 #include "dbf482_tests.inc" // feature 482: the DB Viewer refuses a DBF whose fields do not fit its record
 #include "git483_tests.inc" // feature 483: the Git Client's trust scan sees a hook named in any letter case
+#include "isz484_tests.inc" // feature 484: the ISO plug-in's ISZ reader refuses a crafted header
 
 int main(int argc, char** argv)
 {
@@ -32973,6 +32974,7 @@ int main(int argc, char** argv)
     TestZipNames481();
     TestDbfLayout482();
     TestGitHookCase483();
+    TestIszGeometry484();
     TestGit455();
     TestGit457();
     TestGit458();

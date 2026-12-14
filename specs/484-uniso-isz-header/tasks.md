@@ -10,7 +10,7 @@
 ## Phase 2: Foundational (the pure rule)
 
 - [ ] T002 Write `src/common/salisz.h` per `contracts/salisz.md`: constants, `SalIszGeometry`, `SalIszGeometryValid`, `SalIszChunkPointer`, `SalIszChunkValid` (64-bit, no overflow for any input)
-- [ ] T003 Write `src/saltests/isz484_tests.inc` (`TestIszGeometry484`): the valid geometries of the probe (2048 / 512 sectors, width 3 / 4, exact multiple, short last chunk, table ending at the end of the file), each refusal of FR-001 and its boundary (sector 0, not dividing, chunk 0 / 64 MiB / 64 MiB + 1, width 0 / 1 / 4 / 5 / 255, count 0 / 2^26 / 2^26 + 1, the item's 255 x 16,843,010, table one byte past the file, image 0, one chunk too many / too few, maximal fields without overflow), pointer decoding of widths 1-4 and refusal of 0 / 5, `SalIszChunkValid` at 128 MiB / + 1 for zlib, bzip2, copy, zero
+- [ ] T003 Write `src/saltests/isz484_tests.inc` (`TestIszGeometry484`): the valid geometries of the probe (2048 / 512 / 2352 sectors, width 3 / 4, exact multiple, short last chunk, table ending at the end of the file), each refusal of FR-001 and its boundary (sector 0, not dividing, chunk 0 / 64 MiB / 64 MiB + 1, width 0 / 1 / 4 / 5 / 255, count 0 / 2^26 / 2^26 + 1, the item's 255 x 16,843,010, table one byte past the file, image 0, one chunk too many / too few, maximal fields without overflow), pointer decoding of widths 1-4 and refusal of 0 / 5, `SalIszChunkValid` at 128 MiB / + 1 for zlib, bzip2, copy, zero
 - [ ] T004 Include and call the tests in `src/saltests/saltests.cpp`
 
 ## Phase 3: User Story 1 + 2 - crafted headers refused at open (P1 / P2)
