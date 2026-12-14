@@ -7,8 +7,8 @@ area: archives
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-14
+verified: 2026-12-14 03259f55
 effort: M
 feature: -
 related: [establish-the-licence-of-the-info-zip-derived-reduce-decoder, sbom-and-vendored-cve-check-per-release]
@@ -58,3 +58,4 @@ explode / unreduce / inflate64. Replacing the Info-ZIP decoders would also settl
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-14 — verified at 03259f55: still present at 03259f55: HEAD unshrink.cpp in a guard harness - self-linked orphan wrote 256 KiB below the window (AV), full dictionary searched forever / wrote 4 KiB before it, code size 16 accepted and read 32 KiB before it
