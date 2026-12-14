@@ -35,6 +35,7 @@
 #include "salzipname.h"     // feature 110
 #include "saldbflayout.h"    // feature 482
 #include "salrpmbounds.h"    // feature 488
+#include "salundeletedisk.h" // feature 489
 #include "salpvsource.h"    // feature 111
 #include "salcacheedit.h"   // feature 112
 #include "salzipmember.h"   // feature 113
@@ -32904,6 +32905,7 @@ static void TestFolderPickShortcut453()
 #include "regexport486_tests.inc" // feature 486: the Registry Editor's Export never loses the file it replaces
 #include "sshhostkey487_tests.inc" // feature 487: SFTP accepts in a later round only the host key the user approved
 #include "rpmbounds488_tests.inc" // feature 488: the RPM viewer and the cpio reader stay inside what the file holds
+#include "undel489_tests.inc" // feature 489: Undelete checks every on-disk NTFS, FAT and exFAT value before using it
 
 int main(int argc, char** argv)
 {
@@ -33184,6 +33186,7 @@ int main(int argc, char** argv)
     TestRegExport486();
     TestSshHostKey487();
     TestRpmBounds488();
+    TestUndeleteDisk489();
     TestGit455();
     TestGit457();
     TestGit458();

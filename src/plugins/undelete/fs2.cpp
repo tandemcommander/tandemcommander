@@ -868,14 +868,16 @@ BOOL CPluginFSInterface::CopyFile(FILE_RECORD_I<char>* record, char* filename, c
         oldlen = 0;
     }
 
-    // allocate buffer
-    BYTE* buffer = new BYTE[COPY_BUFFER];
+    // allocate buffer (feature 489: at least one cluster - an exFAT cluster holds up to 32 MB, and with a
+    // cluster larger than the buffer the copy read 0 clusters per step for ever)
+    DWORD copyBufSize = max((DWORD)COPY_BUFFER, Volume.BytesPerCluster);
+    BYTE* buffer = new BYTE[copyBufSize];
     if (buffer == NULL)
     {
         SourcePath[oldlen] = 0;
         return String<char>::Error(IDS_UNDELETE, IDS_LOWMEM);
     }
-    int bufclusters = COPY_BUFFER / Volume.BytesPerCluster;
+    int bufclusters = copyBufSize / Volume.BytesPerCluster;
 
     // init progress
     FileProgress = 1;
@@ -968,7 +970,7 @@ BOOL CPluginFSInterface::CopyFile(FILE_RECORD_I<char>* record, char* filename, c
         // extract data
         if (encrypted) // encrypted file
         {
-            EFIC_CONTEXT<char> ctx(&Volume, record->Streams, buffer, COPY_BUFFER, EncryptedProgress, (void*)this);
+            EFIC_CONTEXT<char> ctx(&Volume, record->Streams, buffer, copyBufSize, EncryptedProgress, (void*)this);
 
             if (BackupEncryptedFiles)
             {
@@ -1933,9 +1935,11 @@ BOOL CPluginFSInterface::TestUndeleteOnExistingFile(FILE* file, FILE_RECORD_I<ch
     BOOL ret;
 
     // allocate buffer
-    BYTE* buffer = new BYTE[COPY_BUFFER];
-    BYTE* orgBuffer = new BYTE[COPY_BUFFER];
-    int bufclusters = COPY_BUFFER / Volume.BytesPerCluster;
+    // feature 489: at least one cluster (see the copy above)
+    DWORD copyBufSize = max((DWORD)COPY_BUFFER, Volume.BytesPerCluster);
+    BYTE* buffer = new BYTE[copyBufSize];
+    BYTE* orgBuffer = new BYTE[copyBufSize];
+    int bufclusters = copyBufSize / Volume.BytesPerCluster;
 
     // extract all streams
     char* pathend = path + strlen(path);

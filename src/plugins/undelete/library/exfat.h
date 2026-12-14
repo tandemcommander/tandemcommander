@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "../../../common/salundeletedisk.h" // feature 489: bounds of the on-disk structures
+
 // experimental - when we find "zeros" entry, we assume there are no further entries and we don't read rest
 // JRYFIXME - does it really work? If yes, we should also allocate smaller buffer.
 #define FAST_ENTRIES_SCAN
@@ -145,7 +147,7 @@ private:
     DWORD GetFATItem(DWORD index);
     QWORD GetFATItems() { return FATItems; }
     BOOL LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD dirFirstCluster, QWORD dirFileSize, BOOL dirClusterChainInFAT, BOOL isRootDirectory, CHAR* tracePath);
-    DWORD GetClusterChainLen(DWORD index);                                                                    // return number of clusters in cluster chain starting at 'index'
+    QWORD GetClusterChainLen(DWORD index, QWORD cap);                                                         // return number of distinct clusters in cluster chain starting at 'index' (at most 'cap', 0 = 'index' is not a cluster)
     BOOL LoadClusterChain(BYTE** buff, DWORD firstCluster, QWORD fileSize, BOOL chainInFAT, QWORD* clusters); // allocate 'buffer' and read clusters based on cluster chain starting at 'index', returns number of 'clusters'
     DWORD ConvertExFATAttr(DWORD exfatattr);
     void DosTimeToFileTime(DWORD dosTime, BYTE dosTime10ms, FILETIME* ft);
@@ -177,6 +179,11 @@ private:
 
     DWORD VirtualDirsCount;
 
+    // feature 489: the directory tree's nesting while it is loaded and how often each directory was
+    // read (a directory that contained itself recursed for ever)
+    DWORD DirTreeDepth;
+    CSalVisitCounter DirVisits;
+
     EXFAT_DIRENTRY_BITMAP DirEntryBitmap;
     EXFAT_DIRENTRY_UPCASE DirEntryUpCase;
     FILE_RECORD_I<CHAR>* BitmapFileRecord;
@@ -193,6 +200,7 @@ CExFATSnapshot<CHAR>::CExFATSnapshot(CVolume<CHAR>* volume)
     FATCacheItems = 0;
     FATCacheFirstItem = 0;
     VirtualDirsCount = 0;
+    DirTreeDepth = 0;
     BitmapFileRecord = NULL;
     ZeroMemory(&DirEntryBitmap, sizeof(DirEntryBitmap));
     ZeroMemory(&DirEntryUpCase, sizeof(DirEntryUpCase));
@@ -237,6 +245,8 @@ void CExFATSnapshot<CHAR>::Free()
     ZeroMemory(&DirEntryBitmap, sizeof(DirEntryBitmap));
     ZeroMemory(&DirEntryUpCase, sizeof(DirEntryUpCase));
     BitmapFileRecord = NULL;
+    DirTreeDepth = 0;
+    DirVisits.Clear();
 }
 
 static WORD UpdateEntriesChecksum(WORD checksum, EXFAT_DIRENTRY* item, BOOL primary)
@@ -279,16 +289,41 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
     delete backslash;
 #endif
 
+    // feature 489: a directory nested deeper than SALEXFAT_MAX_DIR_DEPTH, or read more than
+    // SALEXFAT_MAX_DIR_VISITS times (it contains itself, or entries of a tree meet again), is listed
+    // empty - a directory whose first cluster was its parent's recursed until the stack overflowed
+    if (!isRootDirectory)
+    {
+        int visits = DirVisits.Visit(dirFirstCluster);
+        if (DirTreeDepth >= SALEXFAT_MAX_DIR_DEPTH || visits < 0 || visits > SALEXFAT_MAX_DIR_VISITS)
+        {
+            TRACE_E("LoadDirectoryTree() directory at cluster " << dirFirstCluster << " not read: depth " << DirTreeDepth << ", visits " << visits);
+#ifdef TRACE_ENABLE
+            tracePath[tracePathLen] = 0;
+#endif
+            return TRUE;
+        }
+    }
+
     if (!LoadClusterChain(&dirClusterChain, dirFirstCluster, dirFileSize, dirClusterChainInFAT, &dirClusterCount))
+    {
+#ifdef TRACE_ENABLE
+        tracePath[tracePathLen] = 0;
+#endif
         return FALSE;
+    }
 
     BOOL ret = TRUE;
 
     // fast initial scan: we will find count of entries and try to recognize invalid directory structure,
     // because deleted directory could point to cluster already used by some existing or deleted file
+    // (feature 489: nothing is scanned in an empty chain - the scan read the first entry of a 0-byte
+    // buffer; the second pass below stops where this one stopped)
     DWORD entriesCount = 0;
     EXFAT_DIRENTRY* iter = (EXFAT_DIRENTRY*)dirClusterChain;
-    BOOL exit = FALSE;
+    EXFAT_DIRENTRY* scanEnd = (EXFAT_DIRENTRY*)dirClusterChain;
+    BOOL exit = dirClusterCount == 0;
+    if (!exit)
     do
     {
 #ifdef FAST_ENTRIES_SCAN
@@ -335,7 +370,10 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
         }
         iter++;
     } while ((BYTE*)iter < dirClusterChain + dirClusterCount * this->Volume->BytesPerCluster && !exit);
+    scanEnd = iter;
 
+    // the items the scan counted; the root also gets {All Deleted Files} and {Metafiles}
+    DWORD capacity = entriesCount;
     if (isRootDirectory)
         entriesCount += 2; // 2 for {All Deleted Files} and {Metafiles}
 
@@ -343,9 +381,18 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
     {
         // FIXME - allocation
         parent->DirItems = (DIR_ITEM_I<CHAR>*)malloc(entriesCount * sizeof(DIR_ITEM_I<CHAR>));
+        if (parent->DirItems == NULL)
+        {
+            delete[] dirClusterChain;
+#ifdef TRACE_ENABLE
+            tracePath[tracePathLen] = 0;
+#endif
+            return String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEM);
+        }
 
         iter = (EXFAT_DIRENTRY*)dirClusterChain;
-        exit = FALSE;
+        exit = iter >= scanEnd;
+        if (!exit)
         do
         {
 #ifdef FAST_ENTRIES_SCAN
@@ -462,9 +509,12 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
                 // use only items with valid checksum, ignore others
                 if (ourChecksum == setChecksum)
                 {
-                    FILE_RECORD_I<CHAR>* alldel;
+                    FILE_RECORD_I<CHAR>* alldel = NULL;
 
-                    BOOL ignoreItem = (!isDir && inUse && !(this->UdFlags & UF_SHOWEXISTING));
+                    // feature 489: never more items than the scan counted (an unknown entry ended the
+                    // scan but not this pass, and the items after it were written past DirItems)
+                    BOOL ignoreItem = (!isDir && inUse && !(this->UdFlags & UF_SHOWEXISTING)) ||
+                                      parent->NumDirItems >= capacity;
                     if (!ignoreItem)
                     {
                         DWORD flags = 0;
@@ -472,13 +522,17 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
                             flags |= FR_FLAGS_DELETED;
                         if (chainInFAT)
                             flags |= FR_FLAGS_CHAININFAT;
-                        AddFileOrDir(parent, name, namelen, exfatattr, flags, &timeCreation, &timeLastAccess, &timeLastWrite,
-                                     firstCluster, fileSize, validSize, &alldel);
+                        if (!AddFileOrDir(parent, name, namelen, exfatattr, flags, &timeCreation, &timeLastAccess, &timeLastWrite,
+                                          firstCluster, fileSize, validSize, &alldel))
+                            alldel = NULL;
                     }
 
-                    if (isDir)
+                    if (isDir && alldel != NULL) // feature 489: 'alldel' was read uninitialised when no item was added
                     {
-                        if (!LoadDirectoryTree(alldel, firstCluster, fileSize, chainInFAT, FALSE, tracePath))
+                        DirTreeDepth++;
+                        BOOL loaded = LoadDirectoryTree(alldel, firstCluster, fileSize, chainInFAT, FALSE, tracePath);
+                        DirTreeDepth--;
+                        if (!loaded)
                         {
                             if (this->Progress->GetWantCancel())
                             {
@@ -497,9 +551,9 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
             }
             }
             iter++;
-        } while ((BYTE*)iter < dirClusterChain + dirClusterCount * this->Volume->BytesPerCluster && !exit);
+        } while (iter < scanEnd && !exit);
     }
-    delete dirClusterChain;
+    delete[] dirClusterChain;
 #ifdef TRACE_ENABLE
     tracePath[tracePathLen] = 0;
 #endif
@@ -516,18 +570,23 @@ BOOL CExFATSnapshot<CHAR>::EncodeClusterChain(CRunsBuffer<CHAR>* tmpRunsBuffer, 
 
     //TRACE_I("EncodeClusterChain() file: " << file->FileNames->Name);
 
-    // encode cluster chain in sequence of pairs [lcn, length]
+    // encode cluster chain in sequence of pairs [lcn, length] (feature 489: each cluster of a FAT chain
+    // once, up to its end, a cluster outside the heap or the first repeated one - a chain that looped
+    // was encoded for ever; a contiguous file ends at the end of the heap; no valid first cluster = no
+    // runs, the restore reports the file as unreadable)
+    DWORD clusterCount = this->Volume->ExFATBoot.ClusterCount;
     if (file->Flags & FR_FLAGS_CHAININFAT)
     {
+        QWORD len = GetClusterChainLen(cluster, clusterCount);
+        if (len == 0)
+        {
+            TRACE_EW(L"EncodeClusterChain(): first cluster outside the heap for " << CWStr(file->FileNames->FNName).c_str());
+            return TRUE;
+        }
         DWORD lcn = cluster;
         DWORD length = 1;
-        do
+        for (QWORD k = 1; k < len; k++)
         {
-            if (cluster >= GetFATItems())
-            {
-                TRACE_EW(L"EncodeClusterChain(): cluster >= ExFAT items for " << CWStr(file->FileNames->FNName).c_str());
-                break;
-            }
             DWORD next = GetFATItem(cluster);
             if (next == cluster + 1)
             {
@@ -542,11 +601,21 @@ BOOL CExFATSnapshot<CHAR>::EncodeClusterChain(CRunsBuffer<CHAR>* tmpRunsBuffer, 
                 length = 1;
             }
             cluster = next;
-        } while (cluster != 0xFFFFFFFF && cluster != 0);
+        }
+        if (!tmpRunsBuffer->EncodeRun(lcn, length))
+            return FALSE;
     }
     else
     {
-        DWORD length = (DWORD)((file->Streams->DSSize + this->Volume->BytesPerCluster - 1) / this->Volume->BytesPerCluster);
+        if (cluster < 2 || (QWORD)cluster >= (QWORD)clusterCount + 2)
+        {
+            TRACE_EW(L"EncodeClusterChain(): first cluster outside the heap for " << CWStr(file->FileNames->FNName).c_str());
+            return TRUE;
+        }
+        QWORD length = (file->Streams->DSSize + this->Volume->BytesPerCluster - 1) / this->Volume->BytesPerCluster;
+        QWORD room = (QWORD)clusterCount + 2 - cluster;
+        if (length > room)
+            length = room;
         //TRACE_I("EncodeClusterChain() data run lcn: " << cluster << " length: " << length);
         if (!tmpRunsBuffer->EncodeRun(cluster, length))
             return FALSE;
@@ -761,23 +830,19 @@ BOOL CExFATSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags,
     return TRUE;
 }
 
+// feature 489: the distinct clusters of the chain (SalClusterChainLength): it ends at 0xFFFFFFFF, a free
+// entry (0), a cluster outside the heap or the first cluster met again - a chain that pointed to itself
+// was walked for ever - and holds at most 'cap' clusters; 0 when 'index' is not a cluster of the heap
 template <typename CHAR>
-DWORD CExFATSnapshot<CHAR>::GetClusterChainLen(DWORD index)
+QWORD CExFATSnapshot<CHAR>::GetClusterChainLen(DWORD index, QWORD cap)
 {
     CALL_STACK_MESSAGE_NONE
-    DWORD len = 1;
-    DWORD i = index;
-    while (GetFATItem(i) != 0xFFFFFFFF && GetFATItem(i) != 0)
-    {
-        i = GetFATItem(i);
-        if (i < 2 || i >= GetFATItems())
-        {
-            TRACE_E("ExFAT contains wrong index in cluster chain!");
-            return len;
-        }
-        len++;
-    }
-    return len;
+    return SalClusterChainLength(
+        index, 2, (QWORD)this->Volume->ExFATBoot.ClusterCount + 2, cap,
+        [this](DWORD c) -> DWORD
+        { return GetFATItem(c); },
+        [](DWORD v) -> bool
+        { return v == 0xFFFFFFFF || v == 0; });
 }
 
 template <typename CHAR>
@@ -796,11 +861,23 @@ BOOL CExFATSnapshot<CHAR>::LoadClusterChain(BYTE** buff, DWORD firstCluster, QWO
     // get total chain length in clusters
     // if it is fragmented, we must get cluster sequence from FAT
     // otherwise clusters are stored in continuous sequence
-    QWORD chainLen;
+    // (feature 489: a directory holds at most 256 MB and lies inside the heap - a contiguous directory
+    // of a crafted size allocated and read past the volume, a chain that looped never ended; an empty
+    // or unusable chain is an empty directory)
+    DWORD clusterCount = this->Volume->ExFATBoot.ClusterCount;
+    QWORD maxClusters = SalExFatDirClusterLimit(this->Volume->BytesPerCluster, clusterCount);
+    QWORD chainLen = 0;
     if (chainInFAT)
-        chainLen = GetClusterChainLen(firstCluster);
-    else
-        chainLen = ((fileSize + this->Volume->BytesPerCluster - 1) / this->Volume->BytesPerCluster);
+        chainLen = GetClusterChainLen(firstCluster, maxClusters);
+    else if (!SalExFatContiguousFits(firstCluster, fileSize, this->Volume->BytesPerCluster, clusterCount, maxClusters, &chainLen))
+        chainLen = 0;
+    if (chainLen == 0)
+    {
+        TRACE_E("LoadClusterChain(): no usable clusters from " << firstCluster);
+        if (clusters != NULL)
+            *clusters = 0;
+        return TRUE;
+    }
 
     *buff = new BYTE[(size_t)(chainLen * this->Volume->BytesPerCluster)];
     if (*buff == NULL)
@@ -822,7 +899,7 @@ BOOL CExFATSnapshot<CHAR>::LoadClusterChain(BYTE** buff, DWORD firstCluster, QWO
             // read some clusters
             const DWORD read_sectors = min(8, this->Volume->SectorsPerCluster); // 8 sectors seems to be fastest during my tests
             this->Volume->ReadSectors(iter,
-                                      this->Volume->ExFATBoot.ClusterHeapOffset + (i - 2) * this->Volume->SectorsPerCluster,
+                                      this->Volume->ExFATBoot.ClusterHeapOffset + (QWORD)(i - 2) * this->Volume->SectorsPerCluster,
                                       read_sectors);
             // when last item is 0, exist
             if (*(iter + this->Volume->BytesPerSector * read_sectors - 32) == 0)
@@ -831,14 +908,14 @@ BOOL CExFATSnapshot<CHAR>::LoadClusterChain(BYTE** buff, DWORD firstCluster, QWO
             if (this->Volume->SectorsPerCluster > read_sectors)
             {
                 this->Volume->ReadSectors(iter + this->Volume->BytesPerSector * read_sectors,
-                                          this->Volume->ExFATBoot.ClusterHeapOffset + (i - 2) * this->Volume->SectorsPerCluster + read_sectors,
+                                          this->Volume->ExFATBoot.ClusterHeapOffset + (QWORD)(i - 2) * this->Volume->SectorsPerCluster + read_sectors,
                                           this->Volume->SectorsPerCluster - read_sectors);
             }
         }
         else
         {
             this->Volume->ReadSectors(iter,
-                                      this->Volume->ExFATBoot.ClusterHeapOffset + (i - 2) * this->Volume->SectorsPerCluster,
+                                      this->Volume->ExFATBoot.ClusterHeapOffset + (QWORD)(i - 2) * this->Volume->SectorsPerCluster,
                                       this->Volume->SectorsPerCluster);
         }
 #else
@@ -1092,19 +1169,23 @@ BOOL CExFATSnapshot<CHAR>::LoadClusterBitmap(CClusterBitmap* clusterBitmap)
 
     DATA_STREAM_I<CHAR>* stream = BitmapFileRecord->Streams;
 
-    // allocate buffer
-    const int bufsize = 256 * 1024;
+    // allocate buffer (feature 489: at least one cluster - with a cluster larger than 256 KB the
+    // loader read 0 clusters per step for ever)
+    const DWORD bufsize = max((DWORD)(256 * 1024), this->Volume->BytesPerCluster);
     BYTE* buffer = new BYTE[bufsize];
     if (buffer == NULL)
     {
         String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEM);
         return FALSE;
     }
-    int bufclusters = bufsize / this->Volume->BytesPerCluster;
+    QWORD bufclusters = bufsize / this->Volume->BytesPerCluster;
+
+    // feature 489: one bit per cluster of the heap; a larger bitmap stream is read only that far
+    QWORD bitmapBytes = min(stream->DSSize, ((QWORD)this->Volume->ExFATBoot.ClusterCount + 7) / 8);
 
     // allocate memory for bitmap
     clusterBitmap->Free();
-    if (!clusterBitmap->AllocateBitmap((size_t)stream->DSSize))
+    if (!clusterBitmap->AllocateBitmap((size_t)bitmapBytes))
     {
         delete[] buffer;
         String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEMBITMAP);
@@ -1114,8 +1195,8 @@ BOOL CExFATSnapshot<CHAR>::LoadClusterBitmap(CClusterBitmap* clusterBitmap)
     // load bitmap to memory
     CStreamReader<CHAR> reader;
     reader.Init(this->Volume, stream);
-    QWORD bytesleft = stream->DSSize;
-    QWORD clustersleft = (bytesleft - 1) / this->Volume->BytesPerCluster + 1;
+    QWORD bytesleft = bitmapBytes;
+    QWORD clustersleft = bytesleft == 0 ? 0 : (bytesleft - 1) / this->Volume->BytesPerCluster + 1;
     QWORD clusterstotal = clustersleft;
 
     while (bytesleft > 0)
@@ -1171,8 +1252,10 @@ void CExFATSnapshot<CHAR>::DrawDeletedFile(FILE_RECORD_I<CHAR>* record, CCluster
                     break; // unlikely error, moreover it doesn't matter
                 if (lcn != -1)
                 {
-                    // if value in bitmap is smaller than 2, increase it
-                    for (QWORD i = lcn; i < lcn + length; i++)
+                    // if value in bitmap is smaller than 2, increase it (feature 489: the run's clusters
+                    // the bitmap holds)
+                    QWORD end = SalClusterRunEnd(lcn, length, length, clusterBitmap->GetClusterCount() + 2);
+                    for (QWORD i = lcn; i < end; i++)
                         clusterBitmap->IncreaseValue(i - 2); // exFAT bitmap is zero based
                 }
                 clustersleft -= min(clustersleft, length);
@@ -1209,7 +1292,9 @@ DWORD CExFATSnapshot<CHAR>::GetFileCondition(FILE_RECORD_I<CHAR>* record, CClust
                 }
                 if (lcn != -1)
                 {
-                    for (QWORD i = lcn; i < lcn + length; i++)
+                    // feature 489: the run's clusters the bitmap holds
+                    QWORD end = SalClusterRunEnd(lcn, length, length, clusterBitmap->GetClusterCount() + 2);
+                    for (QWORD i = lcn; i < end; i++)
                     {
                         // for number cluster 'i' find related two bits in bitmap
                         BYTE c;
@@ -1452,6 +1537,10 @@ DWORD CExFATSnapshot<CHAR>::GetFATItem(DWORD index)
 {
     if (index < FATHeadItems)
         return FATHead[index];
+    // feature 489: an entry outside the FAT ends the chain, and without a cache (the whole FAT is in
+    // FATHead) there is nothing more to read - a root cluster past the heap read into a NULL cache
+    if (index >= FATItems || FATCache == NULL)
+        return 0;
     if (index >= FATCacheFirstItem && index < FATCacheFirstItem + FATCacheItems)
         return FATCache[index - FATCacheFirstItem];
     DWORD firstSector = index / (this->Volume->BytesPerSector / 4);          // convert index to sectors

@@ -516,7 +516,8 @@ much more tricky on compressed streams. To fully understand the algorithm one
 needs to read the NTFS specs. What can be said here is that the second part of
 GetClusters repeatedly obtains one compression unit or creates a zero one if the
 current run is sparse. If the unit is really compressed, it calls the function
-DecompressBlock, which unpacks it.
+SalLznt1DecompressUnit (src/common/salundeletedisk.h, feature 489), which unpacks it
+without reading or writing outside the two unit buffers.
 
 The last function, EncryptedFileImportCallback(), imitates the EFS backup stream
 by combining all streams of an encrypted file into a single one. The format of the

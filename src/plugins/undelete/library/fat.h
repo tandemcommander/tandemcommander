@@ -5,6 +5,7 @@
 
 #include "../../../common/salfatname.h"    // feature 114: the short-name rules (0xE5 marker, 0x05 escape, OEM)
 #include "../../../common/salnumbername.h" // feature 148: numbered names that skip the taken ones
+#include "../../../common/salundeletedisk.h" // feature 489: bounds of the on-disk structures
 
 template <typename CHAR>
 class CClusterHeap
@@ -106,6 +107,7 @@ private:
     BOOL IgnoreEntry(DIR_ENTRY_SHORT* entry, BOOL deleteddir);
     void CountClusters();
     void AddToProgress(DIR_ENTRY_SHORT* entry);
+    QWORD ChainLength(DWORD first, QWORD cap);
     void FreeRecord2(FILE_RECORD_I<CHAR>* record);
     BOOL AddVirtualDirs();
     BOOL AddFileOrDir(FILE_RECORD_I<CHAR>* dir, CHAR* name, BOOL isdir, DWORD flags, FILE_RECORD_I<CHAR>** newrec);
@@ -246,11 +248,15 @@ BOOL CFATSnapshot<CHAR>::LoadFAT()
         break;
     }
     int bps = this->Volume->Boot.BytesPerSector;
-    FATItems = (DWORD)((QWORD)(this->Volume->FAT_FATSize * bps * num) / den + 1);
+    // feature 489: one entry for every cluster number the volume uses (0 .. CountOfClusters + 1);
+    // CVolume::Open checked that the FAT holds them (SalFatGeometryCheck). The array used to have
+    // FATSize x bps x num / den + 1 entries: smaller than the cluster numbers that index it when the
+    // FAT was too small, and the FAT12 loader wrote one entry past it on a FAT that fits exactly.
+    FATItems = this->Volume->FAT_CountOfClusters + 2;
     FAT = new DWORD[FATItems];
     if (FAT == NULL)
         return String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEM);
-    FAT[FATItems - 1] = 0;
+    memset(FAT, 0, (size_t)FATItems * sizeof(DWORD));
 
     // allocate buffer
     int bufsize = FAT_BUFFER;
@@ -264,14 +270,15 @@ BOOL CFATSnapshot<CHAR>::LoadFAT()
         return String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEM);
     }
 
-    // read
-    int sector = this->Volume->FATBoot.RsvdSecCnt;
-    int clusters = this->Volume->FAT_FATSize;
+    // read (feature 489: only the sectors that hold the FATItems entries - never more than the FAT)
+    DWORD sector = this->Volume->FATBoot.RsvdSecCnt;
+    QWORD fatBytes = ((QWORD)FATItems * den + num - 1) / num; // FAT12: 1.5 bytes, FAT16: 2, FAT32: 4
+    DWORD clusters = (DWORD)min((QWORD)this->Volume->FAT_FATSize, (fatBytes + bps - 1) / bps);
     int i;
-    int fatpos = 0;
+    DWORD fatpos = 0;
     while (clusters)
     {
-        int n = min(clusters, bufsize);
+        int n = (int)min(clusters, (DWORD)bufsize);
         if (!this->Volume->ReadSectors(buffer, sector, n) || this->Progress->GetWantCancel())
         {
             delete[] FAT;
@@ -288,24 +295,25 @@ BOOL CFATSnapshot<CHAR>::LoadFAT()
         {
         case ftFAT12:
         {
-            for (i = 0; i < n; i += 3)
+            for (i = 0; i < n && fatpos < FATItems; i += 3)
             {
                 FAT[fatpos++] = *((WORD*)(buffer + i)) & 0x0FFF;
-                FAT[fatpos++] = *((WORD*)(buffer + i + 1)) >> 4;
+                if (fatpos < FATItems)
+                    FAT[fatpos++] = *((WORD*)(buffer + i + 1)) >> 4;
             }
             break;
         }
 
         case ftFAT16:
         {
-            for (i = 0; i < n; i += 2)
+            for (i = 0; i < n && fatpos < FATItems; i += 2)
                 FAT[fatpos++] = *((WORD*)(buffer + i));
             break;
         }
 
         case ftFAT32:
         {
-            for (i = 0; i < n; i += 4)
+            for (i = 0; i < n && fatpos < FATItems; i += 4)
                 FAT[fatpos++] = *((DWORD*)(buffer + i)) & 0x0FFFFFFF;
             break;
         }
@@ -465,6 +473,22 @@ BOOL CFATSnapshot<CHAR>::IgnoreEntry(DIR_ENTRY_SHORT* entry, BOOL deleteddir)
     return FALSE;
 }
 
+// feature 489: the distinct clusters of the FAT chain from 'first' up to its end marker, a cluster
+// outside the volume or the first cluster met again (SalClusterChainLength), at most 'cap'; 0 when
+// 'first' is not a cluster of the volume. A chain that looped used to be walked for ever.
+template <typename CHAR>
+QWORD CFATSnapshot<CHAR>::ChainLength(DWORD first, QWORD cap)
+{
+    const DWORD* fat = FAT;
+    DWORD eoc = EOC;
+    return SalClusterChainLength(
+        first, 2, (QWORD)this->Volume->FAT_CountOfClusters + 2, cap,
+        [fat](DWORD c) -> DWORD
+        { return fat[c] & ~MARK_MASK; },
+        [eoc](DWORD v) -> bool
+        { return v >= eoc; });
+}
+
 template <typename CHAR>
 void CFATSnapshot<CHAR>::AddToProgress(DIR_ENTRY_SHORT* entry)
 {
@@ -472,12 +496,7 @@ void CFATSnapshot<CHAR>::AddToProgress(DIR_ENTRY_SHORT* entry)
     //CALL_STACK_MESSAGE1("CFATSnapshot::AddToProgress()");
     if (islong(entry->Attr) || entry->Name[0] == 0xE5 || isupdir(entry))
         return;
-    int cluster = GetCluster(entry);
-    while (cluster && (DWORD)cluster < EOC && IsValidCluster(cluster)) // type cast (DWORD)cluster is OK
-    {
-        ClustersProcessed++;
-        cluster = FAT[cluster] & ~MARK_MASK;
-    }
+    ClustersProcessed += (DWORD)ChainLength(GetCluster(entry), this->Volume->FAT_CountOfClusters); // at most CountOfClusters
 }
 
 #ifdef ENABLE_TRACE_X
@@ -537,7 +556,7 @@ BOOL CFATSnapshot<CHAR>::DecodeDirectoryClusters(BYTE* buffer, DWORD len, DIR_IT
         return TRUE;
     *diritems = new DIR_ITEM_I<CHAR>[*numitems];
     *numitems = 0;
-    if (diritems == NULL)
+    if (*diritems == NULL) // feature 489: the array, not the out parameter
         return String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEM);
 
     // main loop
@@ -716,7 +735,9 @@ lowmem:
         if (!r->IsDir)
             delete r;
     }
-    delete *diritems;
+    delete[] *diritems; // feature 489: allocated by new[]
+    *diritems = NULL;
+    *numitems = 0;
     return String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEM);
 }
 
@@ -767,20 +788,21 @@ BOOL CFATSnapshot<CHAR>::ScheduleDirectory(FILE_RECORD_I<CHAR>* dir, int cluster
 {
     CALL_STACK_MESSAGE2("CFATSnapshot::ScheduleDirectory(, %d)", cluster);
 
-    // fill directory clusters
+    // fill directory clusters (feature 489: each cluster of the chain once, at most the clusters a
+    // directory can have - a chain that pointed to itself was scheduled for ever)
     dir->NumDirItems = 0;
-    do
+    QWORD len = ChainLength((DWORD)cluster, SalExFatDirClusterLimit(this->Volume->BytesPerCluster, this->Volume->FAT_CountOfClusters));
+    if (len == 0)
+    {
+        TRACE_E("ScheduleDirectory: invalid directory cluster (cluster=" << cluster << ")");
+        return TRUE; // an empty directory
+    }
+    for (QWORD k = 0; k < len; k++)
     {
         if (!ScheduleCluster(cluster, dir->NumDirItems++, dir))
             return FALSE;
-
-        cluster = FAT[cluster] & ~MARK_MASK;
-        if ((DWORD)cluster < EOC && !IsValidCluster(cluster)) // type case (DWORD)cluster is OK
-        {
-            TRACE_E("ScheduleDirectory: invalid directory cluster chain (cluster=" << cluster << ")");
-            break;
-        }
-    } while ((DWORD)cluster < EOC); // type case (DWORD)cluster is OK
+        cluster = FAT[cluster] & ~MARK_MASK; // a cluster of the volume while k < len - 1
+    }
 
     // allocate buffer for clusters
     dir->DirItems = (DIR_ITEM_I<CHAR>*)new BYTE[dir->NumDirItems * this->Volume->BytesPerCluster];
@@ -1190,6 +1212,7 @@ BOOL CFATSnapshot<CHAR>::LoadDeletedDirectories()
 #ifdef _WIN64
     int pointersCount = FILE_RECORD_Pointers.Count;
 #endif // _WIN64
+    const QWORD dirClusterLimit = SalExFatDirClusterLimit(this->Volume->BytesPerCluster, this->Volume->FAT_CountOfClusters);
 
     while (!HeapAhead2->IsEmpty())
     {
@@ -1208,6 +1231,8 @@ BOOL CFATSnapshot<CHAR>::LoadDeletedDirectories()
             nclus = 0;
             cluster = item.cluster;
             while (cluster &&                       // GetNextDirCluster can return zero
+                   IsValidCluster(cluster) &&       // feature 489: a cluster of the volume ...
+                   nclus < dirClusterLimit &&       // ... and never more than a directory holds (a cycle)
                    (FAT[cluster] & ~MARK_MASK) == 0 /*&& // cluster could be free,
              (FAT[cluster] & MARK_DEL_DIR) == 0*/
                    )                                // it must not be marked as already collected
@@ -1310,11 +1335,13 @@ BOOL CFATSnapshot<CHAR>::ScanVacantClusters()
 {
     CALL_STACK_MESSAGE1("CFATSnapshot::ScanVacantClusters()");
 
-    BYTE* buffer = new BYTE[SCAN_BUFFER * 1024];
+    // feature 489: at least one cluster (a cluster of 255 x 4 KB was read into the 256 KB buffer)
+    DWORD scanBufSize = max((DWORD)(SCAN_BUFFER * 1024), this->Volume->BytesPerCluster);
+    BYTE* buffer = new BYTE[scanBufSize];
     if (buffer == NULL)
         return String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEM);
     DWORD cluster = 2;
-    DWORD bufcl = SCAN_BUFFER * 1024 / this->Volume->BytesPerCluster;
+    DWORD bufcl = scanBufSize / this->Volume->BytesPerCluster;
     DWORD numcl;
     int nfound = 0;
 
@@ -1893,10 +1920,16 @@ BOOL CFATSnapshot<CHAR>::EncodeExistingChain(CRunsBuffer<CHAR>* tmpRunsBuffer, F
     // get number of first cluster stored from DecodeDirectoryClusters
     DWORD cluster = file->Streams->FirstLCN;
 
-    // encode cluster chain in sequence of pairs [lcn, length]
+    // encode cluster chain in sequence of pairs [lcn, length] (feature 489: each cluster of the chain
+    // once, up to its end marker or a cluster outside the volume - a first cluster or a link outside
+    // the volume read past the FAT array, a chain that looped was encoded for ever; no valid first
+    // cluster = no runs, the restore reports the file as unreadable)
+    QWORD len = ChainLength(cluster, this->Volume->FAT_CountOfClusters);
+    if (len == 0)
+        return TRUE;
     DWORD lcn = cluster;
     DWORD length = 1;
-    do
+    for (QWORD k = 1; k < len; k++)
     {
         DWORD next = FAT[cluster] & ~MARK_MASK;
         if (next == cluster + 1)
@@ -1911,9 +1944,8 @@ BOOL CFATSnapshot<CHAR>::EncodeExistingChain(CRunsBuffer<CHAR>* tmpRunsBuffer, F
             length = 1;
         }
         cluster = next;
-    } while (cluster < EOC); // type case (DWORD)cluster is OK
-
-    return TRUE;
+    }
+    return tmpRunsBuffer->EncodeRun(lcn, length);
 }
 
 template <typename CHAR>
