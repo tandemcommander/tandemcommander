@@ -95,11 +95,16 @@ function Connect([int]$Id, [int]$Port, [string[]]$Answers, $Keys) {
             $once = BtnById $h @(644)
             if ($once) {
                 $text = AllText $h
-                $fp = '?'; if ($text -match '(SHA256:[A-Za-z0-9+/]+)') { $fp = $Matches[1] }
+                # the presented key is the LAST fingerprint: the warning variant names the stored /
+                # approved one first ("Stored fingerprint: ... Server now presents: ...")
+                $fps = @([regex]::Matches($text, 'SHA256:[A-Za-z0-9+/]+') | ForEach-Object { $_.Value })
+                $fp = '?'; if ($fps.Count) { $fp = $fps[$fps.Count - 1] }
+                $prev = '-'; if ($fps.Count -gt 1) { $prev = $fps[0] }
                 $which = '?'; if ($fp -ceq $Keys.A) { $which = 'A' } elseif ($fp -ceq $Keys.B) { $which = 'B' }
                 $changed = ([Drv098f]::Txt($h) -cmatch 'HAS CHANGED')
                 $ans = 'cancel'; if ($k -lt $Answers.Count) { $ans = $Answers[$k] }
-                $seen += [pscustomobject]@{ Key = $which; Changed = $changed; Answer = $ans; Title = [Drv098f]::Txt($h) }
+                $pw2 = '-'; if ($prev -ceq $Keys.A) { $pw2 = 'A' } elseif ($prev -ceq $Keys.B) { $pw2 = 'B' } elseif ($prev -ne '-') { $pw2 = '?' }
+                $seen += [pscustomobject]@{ Key = $which; Prev = $pw2; Changed = $changed; Answer = $ans; Title = [Drv098f]::Txt($h) }
                 $k++
                 switch ($ans) { 'once' { Click $once } 'trust' { Click (BtnById $h @(643)) } default { Close-Win $h } }
                 $acted = $true; break
@@ -133,7 +138,7 @@ function Row-Connect([string]$Case, [string]$Mode, [int]$Port, [string[]]$Answer
         $pwA = @($lines | Where-Object { $_ -match '^password on \d+ key A' }).Count
         $pwB = @($lines | Where-Object { $_ -match '^password on \d+ key B' }).Count
         $conns = @($lines | Where-Object { $_ -match '^connect \d+ key' } | ForEach-Object { ($_ -split ' ')[3] }) -join ''
-        $dlg = @($c.Seen | ForEach-Object { '{0}{1}->{2}' -f $_.Key, $(if ($_.Changed) { '(changed)' } else { '' }), $_.Answer }) -join ', '
+        $dlg = @($c.Seen | ForEach-Object { '{0}{1}->{2}' -f $_.Key, $(if ($_.Changed) { '(changed from ' + $_.Prev + ')' } else { '' }), $_.Answer }) -join ', '
         $r = & $Judge $c $pwA $pwB
         Row $Case 'ROW' (V ([bool]$r)) ("host-key dialogs: [{0}]; server connections by key: {1}; passwords received with key A: {2}, key B: {3}; connected {4} at '{5}'; notes [{6}]" -f $dlg, $conns, $pwA, $pwB, $c.Ok, (Tail $c.Loc 60), $c.Notes)
     }
@@ -164,9 +169,9 @@ try {
 
     Row-Connect 'SAME-ONCE' 'same' ($BasePort + 0) @('once') { param($c, $a, $b) ((Keys-Of $c) -eq 'A' -and $c.Ok -and $a -ge 1 -and $b -eq 0) }
     Row-Connect 'SAME-TRUST' 'same' ($BasePort + 1) @('trust') { param($c, $a, $b) ((Keys-Of $c) -eq 'A' -and $c.Ok -and $a -ge 1 -and $b -eq 0) }
-    Row-Connect 'SWAP-ONCE' 'swap' ($BasePort + 2) @('once', 'cancel') { param($c, $a, $b) ($b -eq 0 -and (Keys-Of $c) -eq 'AB' -and -not $c.Ok) }
-    Row-Connect 'SWAP-TRUST' 'swap' ($BasePort + 3) @('trust', 'cancel') { param($c, $a, $b) ($b -eq 0 -and (Keys-Of $c) -eq 'AB' -and $c.Seen[1].Changed -and -not $c.Ok) }
-    Row-Connect 'SWAP-TWICE' 'swap' ($BasePort + 4) @('once', 'once') { param($c, $a, $b) ((Keys-Of $c) -eq 'AB' -and $c.Ok -and $b -ge 1) }
+    Row-Connect 'SWAP-ONCE' 'swap' ($BasePort + 2) @('once', 'cancel') { param($c, $a, $b) ($b -eq 0 -and (Keys-Of $c) -eq 'AB' -and $c.Seen[1].Changed -and $c.Seen[1].Prev -eq 'A' -and -not $c.Ok) }
+    Row-Connect 'SWAP-TRUST' 'swap' ($BasePort + 3) @('trust', 'cancel') { param($c, $a, $b) ($b -eq 0 -and (Keys-Of $c) -eq 'AB' -and $c.Seen[1].Changed -and $c.Seen[1].Prev -eq 'A' -and -not $c.Ok) }
+    Row-Connect 'SWAP-TWICE' 'swap' ($BasePort + 4) @('once', 'once') { param($c, $a, $b) ((Keys-Of $c) -eq 'AB' -and $c.Seen[1].Changed -and $c.Seen[1].Prev -eq 'A' -and $c.Ok -and $b -ge 1) }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

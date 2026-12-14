@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
@@ -106,8 +106,7 @@ struct CSFTPHostKeyPrompt
     BOOL Changed; // TRUE = stored key differs (warning variant)
     char TypeName[64];
     char Fingerprint[128];
-    char StoredFingerprint[128];
-    char KeyB64[4096]; // blob to store when the user trusts the key
+    char StoredFingerprint[128]; // the stored key's, or (feature 487) the key approved during this connect
 };
 
 // ****************************************************************************
@@ -137,7 +136,16 @@ protected:
     // feature 051 connect state (worker thread <-> UI thread)
     CSFTPConnectPrompt Prompt;      // what the last attempt needs from the user
     CSFTPHostKeyPrompt HostKeyInfo; // valid when Prompt == cpHostKey
-    BOOL TrustHostKeyOnce;          // user accepted this key for this attempt
+    // feature 487: the key the user approved during the current Connect (Trust or Once) - the whole
+    // base64 blob, the host and the port they were shown. A later round of the same connect accepts
+    // a key the trust store does not hold only when it is exactly this one (SalSshHostKeyApprovalCovers);
+    // before, a plain flag accepted ANY key, so a man-in-the-middle could present its own key in the
+    // round that sends the password. Cleared at the start of every Connect.
+    char* ApprovedHostKeyB64;              // owned; NULL = nothing approved
+    char* ApprovedHost;                    // owned
+    int ApprovedPort;
+    char ApprovedHostKeyFingerprint[128];  // for the log and the warning variant of the question
+    char* PendingHostKeyB64;               // owned: the whole blob the last cpHostKey prompt is about
     BOOL ServerOffersPassword;      // password auth available as a fallback
     volatile LONG CancelRequested;  // set by the UI thread; polled by waits
     // Guards 'Socket' only: the UI thread shuts the socket down to abort a wait
@@ -263,6 +271,7 @@ protected:
     // Non-interactive host-key check: verifies against the trust store and, when
     // the user must decide, fills 'HostKeyInfo' and sets Prompt = cpHostKey.
     BOOL EvaluateHostKey(CSFTPHostKeyList* trustStore, CSFTPConnectResult* result);
+    void ClearHostKeyApproval(); // feature 487: forget the approval (and the pending key)
     BOOL Authenticate(HWND parent, CSFTPConnectResult* result);
     // One complete non-interactive connect attempt (socket, handshake, host key,
     // auth, sftp_init). Runs on the connect worker thread; never shows UI.
