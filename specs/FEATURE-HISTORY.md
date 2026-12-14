@@ -33,7 +33,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479 |
-| ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480 |
+| ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466 |
@@ -8685,3 +8685,28 @@ a few early ones are out of sequence).
     main's plug-in -> 18 / 0; saltests 658,330 / 0 (`TestUnshrink480`, 55 checks, a 5.20 copy that throws
     on every out-of-table index, guard zones, 10,000-stream campaign); mutants 10 / 10; timing new/old
     0.86-1.02; `mutate480` ASan harness. One refute-first review: no MUST, SHOULD (doubled BOM) fixed.
+- 481-zip-dotdot-member-names: **unpacking a crafted ZIP wrote files outside the chosen folder** - the ZIP
+  plug-in (on by default) kept `..` and `.` components, trailing dots and device names in member names
+  (`CZipCommon::ProcessName`), so Alt+F9 or a Copy out of the panel of `../../x` created the file two folders
+  above the target (the core resolves the climb when it canonicalizes), `sub/./a` stopped the unpacking and
+  `CON` / `trail.` became files Explorer cannot handle. Now `ProcessName`'s text pass lives in
+  `src/common/salzipname.h` (`SalZipCleanMemberName` = the old pass verbatim + 087's `SalArcCleanItemPath`),
+  so listing, F3, unpack, test, delete and add all use the cleaned name the panel shows (`_CON`, `trail_`,
+  `x\escape3.txt`); `ExtractSingleFile` checks the joined path again (`SalZipMemberPathIsSafe`) and refuses
+  one that is not clean with the existing "Incorrect data format." box - nothing written.
+  - **Traps:** the cleaned name can be longer than the stored one (a `_` per device name), so all seven
+    `ProcessName` buffers became `ZIP_NAME_BUFFER_SIZE` (3 x 64 KiB: the name + the function's scratch, no
+    allocation, never cut); identity is by the member's central-directory index (`ItemNumber`,
+    `LocHeaderOffs`), so two names cleaning to one stay apart for delete and extract; adding a file of a
+    cleaned name asks per member (110) - `CON` is replaced by `_CON` only after Yes. The first negative
+    control stopped at `sub\.` before the device-name rows (review 1) - row UNP-WINNAMES added.
+  - **Limits:** a folder entry of dots only (`./`) becomes a folder `_` (087's rule); a member `a/..` becomes a
+    file `a` that can meet a folder `a` (inside the target only); the pre-481 cut of a legacy name growing
+    past 64 KiB in UTF-8 stays; the self-extractor stub (`selfextr/extract.cpp`) keeps `..` but is not built
+    or shipped.
+  - **Evidence:** from backlog item `zip-a-member-named-with-dotdot-is-extracted-outside-target` (analysis
+    2026_12_13 TC-SEC-001). Probe `zip481_probe.ps1` on main's plug-in 10 PASS / 4 FAIL (3 files written
+    outside, `CON` / `trail.` created, `_CON` stored beside `CON`) -> 14 / 0; a mutant with only the join
+    check writes nothing outside either; saltests 658,417 / 0 (`TestZipNames481`, 87 checks, a verbatim copy
+    of the old pass, 200,000 random names); opening 100,000 members +4% (Debug). Two refute-first reviews:
+    no MUST, no SHOULD; a severity-1 probe row to Inbox.

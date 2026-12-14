@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-13
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (226) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (9) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (226) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (10) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [ZIP: a member named with .. is extracted outside the target folder](items/zip-a-member-named-with-dotdot-is-extracted-outside-target/desc.md) | bug | 8 | archives | 481 |
 
 ## Next
 
@@ -412,6 +411,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (226) · [Decisions for 
 | [UnCAB: should the next-disk label of a cabinet header be checked at all](items/uncab-should-the-next-disk-label-of-a-cabinet-header-be/desc.md) | decision | 3 | other-plugins | review:479 | 2026-12-14 |
 | [Undelete: a crafted NTFS stream name writes outside the cache or the restore target](items/undelete-a-crafted-ntfs-stream-name-writes-outside-the-cache/desc.md) | bug | 6 | other-plugins | review:477 | 2026-12-14 |
 | [ZIP: a crafted Implode member makes the decoder read past its input buffer](items/zip-a-crafted-implode-member-makes-the-decoder-read-past-its/desc.md) | bug | 7 | archives | measure:480 | 2026-12-14 |
+| [ZIP probe 481: the DEL-TWIN row passes whichever of the two twins is deleted](items/zip-probe-481-the-del-twin-row-passes-whichever-of-the-two/desc.md) | tech-debt | 1 | archives | review:481 | 2026-12-14 |
 
 ## Parked
 
