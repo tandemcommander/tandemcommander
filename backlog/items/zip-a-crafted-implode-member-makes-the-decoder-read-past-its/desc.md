@@ -11,7 +11,7 @@ updated: 2026-12-14
 verified: -
 effort: S
 feature: -
-related: [zip-a-crafted-shrink-member-writes-outside-decoder-buffers]
+related: []
 depends-on: []
 reason: -
 ---
@@ -78,3 +78,4 @@ over-read gone (ASan clean on run 1), and valid imploded members still extract b
 ## Log
 
 - 2026-12-14 — created (source measure:480)
+- 2026-12-14 — related item zip-a-crafted-shrink-member-writes-outside-decoder-buffers done in feature 480

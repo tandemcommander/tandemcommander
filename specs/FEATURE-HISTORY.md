@@ -33,7 +33,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479 |
-| ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399 |
+| ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466 |
@@ -8659,3 +8659,29 @@ a few early ones are out of sequence).
     MUST (empty disk label) fixed + rows MKNODISK-UNP / -OPEN, SHOULD (disk label) -> decision item and the
     message names the disk; review 2 no MUST (its 5 extra rows: 0 fail, 14 fail on the old plug-in), SHOULD
     spec / contract text fixed, a severity-2 NOTE to the Inbox.
+- 480-zip-unshrink-bounds: **opening a crafted old ZIP could crash or hang the program, or write outside the
+  decoder's memory** - the ZIP plug-in (on by default) decoded Shrink (method 1, PKZIP 1.x) members with
+  Info-ZIP 5.20's `unshrink.c` without its later bounds checks: a code size raised past 13 bits read before
+  the slide window, a self-linked or looping parent chain wrote 256 KiB below it and crashed (Unpack, Copy,
+  and an archive whose other members were fine), a full dictionary looped for ever or wrote a `short` 4 KiB
+  before it. Now the decoder is the header-only `src/common/salunshrink.h` (`SalUnshrink`, `int` codes,
+  tables in the slide window) with five refusals - code size above 13, a code out of the table, a chain
+  longer than the stack, a chain through a cleared node (or KwKwK of the escape code), a new code with no
+  free slot - and a refused member shows the existing *Error in compressed data* box (Skip / Skip all /
+  Cancel); the partial file is deleted as for other data errors. Valid streams decode as 5.20 did
+  (full-range partial clear, unknown escapes ignored, escape at the end ends the stream).
+  - **Traps:** the old decoder's hang made the measurement harness need one process per case; a "full"
+    case only showed the write when a free-looking `short` was planted before the window; Debug plug-ins use
+    `/RTCc`, so every narrowing cast is masked; `small` is a Windows macro (fixture source); mutant M6
+    (escape at the end not ending) survived until a 13-bit fixture with padding bits set was added.
+  - **Limits:** a full dictionary is refused although 7-Zip accepts it (7-Zip stops adding codes; the item
+    and Info-ZIP 6.0 refuse) - PKZIP clears before the table fills, so no real archive should hit it; only
+    the run's own encoder streams (confirmed by `7z t`) and a reviewer's orphan-making encoder were tested,
+    real PKZIP 1.x archives are a release check. The mutation pass over Explode / Reduce / Inflate found
+    Explode reading the heap behind its 16 KiB input buffer when an Implode member's data ends early
+    (severity 7, Inbox `zip-a-crafted-implode-member-makes-the-decoder-read-past-its`).
+  - **Evidence:** from backlog item `zip-a-crafted-shrink-member-writes-outside-decoder-buffers` (analysis
+    2026_12_13 TC-SEC-004 / TC-SEC-046). Probe `zip480_probe.ps1` 8 PASS / 10 FAIL (3 crashes, 2 hangs) on
+    main's plug-in -> 18 / 0; saltests 658,330 / 0 (`TestUnshrink480`, 55 checks, a 5.20 copy that throws
+    on every out-of-table index, guard zones, 10,000-stream campaign); mutants 10 / 10; timing new/old
+    0.86-1.02; `mutate480` ASan harness. One refute-first review: no MUST, SHOULD (doubled BOM) fixed.
