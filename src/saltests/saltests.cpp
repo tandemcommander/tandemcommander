@@ -14015,10 +14015,10 @@ static void TestCacheTmpName477()
     CHECK(SalCacheTmpNameIsOneComponentU8("_.._.._tc477_escaped.txt")); // the SFTP cleaning's output
     CHECK(SalCacheTmpNameIsOneComponentU8("_"));
     CHECK(SalCacheTmpNameIsOneComponentU8("\xC4\x8D\xC3\xA1st.txt")); // UTF-8 letters
-    CHECK(SalCacheTmpNameIsOneComponentU8("\xE4\xB8\x80"));          // CJK
-    CHECK(SalCacheTmpNameIsOneComponentU8("\xED\xA0\x80x"));         // WTF-8: an unpaired surrogate
-    CHECK(SalCacheTmpNameIsOneComponentU8("a*b?"));                  // the file system refuses these
-    CHECK(SalCacheTmpNameIsOneComponentU8("usermenu.bat"));          // the User Menu's batch file
+    CHECK(SalCacheTmpNameIsOneComponentU8("\xE4\xB8\x80"));           // CJK
+    CHECK(SalCacheTmpNameIsOneComponentU8("\xED\xA0\x80x"));          // WTF-8: an unpaired surrogate
+    CHECK(SalCacheTmpNameIsOneComponentU8("a*b?"));                   // the file system refuses these
+    CHECK(SalCacheTmpNameIsOneComponentU8("usermenu.bat"));           // the User Menu's batch file
 }
 
 // feature 276: the information line's buffer grows until the expansion fits
