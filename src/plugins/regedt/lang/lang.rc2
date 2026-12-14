@@ -158,6 +158,7 @@ STRINGTABLE
   IDS_REPLACEERROR, "Cannot replace existing file."
   IDS_PROCESS2, "Unable to start %s."
   IDS_BADEXPORT, "There was an error while exporting registry data."
+  IDS_EXPORTLEFTAT, "The exported registry data are kept in the file %s because the target file disappeared and the export could not take its name."
   IDS_EXPORTING, "Exporting registry data, please wait..."
   IDS_SELECTED1, "{!}%d selected value{|1|s}"
   IDS_SELECTED2, "{!}%d selected key{|1|s}"

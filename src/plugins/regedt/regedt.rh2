@@ -183,6 +183,7 @@
 #define IDS_NOTREGEDTPATH 1163
 #define IDS_EXP_BROWSE 1164
 #define IDS_EXP_SALDIR 1165
+#define IDS_EXPORTLEFTAT 1166 // feature 486: the export kept under its temporary name
 
 // IDcka pro propojeni s helpem
 #define IDH_SEARCHREG  1500

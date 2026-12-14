@@ -5,6 +5,102 @@
 
 char LastExportPath[MAX_PATH];
 
+// feature 486: the system folder (reg.exe) or the Windows folder (regedit.exe) with a trailing
+// backslash; FALSE + '*err' when it cannot be read - the export is then refused, a bare program
+// name is never searched for
+static BOOL GetExportToolDir(BOOL wholeRegistry, WCHAR* dir, UINT size, DWORD* err)
+{
+    UINT len = wholeRegistry ? GetWindowsDirectoryW(dir, size) : GetSystemDirectoryW(dir, size);
+    if (len == 0 || len >= size)
+    {
+        *err = len == 0 ? GetLastError() : ERROR_INSUFFICIENT_BUFFER;
+        if (*err == ERROR_SUCCESS)
+            *err = ERROR_PATH_NOT_FOUND;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// feature 486: the size of the file 'name' (0 when it cannot be read)
+static ULONGLONG ExportFileSize(const WCHAR* name)
+{
+    WIN32_FILE_ATTRIBUTE_DATA d;
+    if (!GetFileAttributesExW(name, GetFileExInfoStandard, &d))
+        return 0;
+    return ((ULONGLONG)d.nFileSizeHigh << 32) | d.nFileSizeLow;
+}
+
+// feature 486: runs the export of 'keyArg' (or of the whole registry) into the reserved file
+// 'tmp' and waits for it; TRUE when the tool ended with 0 and wrote a non-empty file. Every
+// failure is reported here; the caller deletes 'tmp'.
+static BOOL RunExportTool(BOOL wholeRegistry, const WCHAR* keyArg, const WCHAR* tmp)
+{
+    const char* toolName = wholeRegistry ? "regedit.exe" : "reg.exe";
+    WCHAR toolDir[MAX_PATH];
+    DWORD err = 0;
+    if (!GetExportToolDir(wholeRegistry, toolDir, MAX_PATH, &err))
+        return ErrorL(err, IDS_PROCESS2, toolName);
+
+    std::wstring cmd;
+    if (!SalRegExportBuildCommand(toolDir, wholeRegistry, keyArg, tmp, cmd))
+        return ErrorL(ERROR_FILENAME_EXCED_RANGE, IDS_PROCESS2, toolName); // too long: refused, never cut
+
+    // regedit.exe asks for elevation (highestAvailable): for an administrator with UAC
+    // CreateProcessW fails with 740; RunAsInvoker runs it with the user's own token - what the
+    // user can read is exported (measured, specs/486-regedt-export-safe-replace/research.md R2)
+    std::wstring env;
+    if (wholeRegistry)
+    {
+        LPWCH cur = GetEnvironmentStringsW();
+        BOOL ok = SalRegExportEnvWithVar(cur, L"__COMPAT_LAYER", L"RunAsInvoker", env);
+        if (cur != NULL)
+            FreeEnvironmentStringsW(cur);
+        if (!ok)
+            env.clear();
+    }
+
+    std::wstring line = cmd; // CreateProcessW may write into its command line: a copy of its own
+
+    STARTUPINFOW si;
+    PROCESS_INFORMATION pi;
+    memset(&si, 0, sizeof(si));
+    si.cb = sizeof(si);
+    si.lpTitle = NULL;
+    si.dwFlags = STARTF_USESHOWWINDOW;
+    si.wShowWindow = SW_HIDE;
+
+    DWORD flags = CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS;
+    if (!env.empty())
+        flags |= CREATE_UNICODE_ENVIRONMENT;
+    if (!CreateProcessW(NULL, &line[0], NULL, NULL, FALSE, flags, env.empty() ? NULL : (LPVOID)env.data(),
+                        NULL, &si, &pi))
+    {
+        return ErrorL(GetLastError(), IDS_PROCESS2, toolName);
+    }
+
+    SG->CreateSafeWaitWindow(LoadStr(IDS_EXPORTING), LoadStr(IDS_PLUGINNAME), 500, FALSE, SG->GetMainWindowHWND());
+
+    // reg.exe gets /y and writes only into the file reserved for it, so it cannot stop at its
+    // "overwrite?" prompt on the hidden console; regedit.exe overwrites silently (measured)
+    WaitForSingleObject(pi.hProcess, INFINITE);
+
+    SG->DestroySafeWaitWindow();
+
+    DWORD exitCode = 1;
+    if (!GetExitCodeProcess(pi.hProcess, &exitCode))
+        exitCode = 1;
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+
+    // regedit.exe ends with 0 also when it wrote nothing (a missing key, measured): the size decides too
+    if (!SalRegExportSucceeded(exitCode, ExportFileSize(tmp)))
+    {
+        TRACE_E("ExportKey: " << toolName << " failed, exit code " << exitCode);
+        return ErrorL(ERROR_SUCCESS, IDS_BADEXPORT); // the tool's own reason is not known: no system text
+    }
+    return TRUE;
+}
+
 BOOL ExportKey(LPWSTR fullName)
 {
     CALL_STACK_MESSAGE1("ExportKey()");
@@ -20,8 +116,8 @@ BOOL ExportKey(LPWSTR fullName)
         CExportDialog dlg(GetParent(), fullName, file, &direct);
         if (dlg.Execute() != IDOK)
             return FALSE;
-        // feature 474: and again after it (the policy may have arrived meanwhile) - before an
-        // existing target file is deleted for the overwrite
+        // feature 474: and again after it (the policy may have arrived meanwhile) - before the
+        // export touches anything
         if (RefuseIfRegistryToolsBlocked(GetParent()))
             return FALSE;
 
@@ -71,104 +167,98 @@ BOOL ExportKey(LPWSTR fullName)
             RegCloseKey(hKey);
         }
 
-        // verify that the target file does not exist
+        // 'file' is a UTF-8 interface path (plugin interface 104): the export works on the W layer
+        WCHAR* targetW = SplU8ToWAlloc(file);
+        if (targetW == NULL)
+        {
+            ErrorL(ERROR_SUCCESS, IDS_BADPATH);
+            continue; // show the dialog again
+        }
+
+        // an existing target is replaced only with the user's consent - and (feature 486) only
+        // once the new export is complete: it is never deleted first
         DWORD attr = SG->SalGetFileAttributes(file);
-        if (attr != -1)
+        BOOL targetExisted = attr != -1;
+        if (targetExisted)
         {
             if (attr & FILE_ATTRIBUTE_DIRECTORY)
             {
+                free(targetW);
                 Error(IDS_FILENAMEISDIR);
                 continue; // show the dialog again
             }
             if (SG->DialogQuestion(GetParent(), BUTTONS_YESNOCANCEL, file, LoadStr(IDS_OVERWRITE), LoadStr(IDS_OVERWRITETITLE)) != DIALOG_YES)
-                continue; // show the dialog again
-            SG->ClearReadOnlyAttr(file);
-            WCHAR* fileW = SplU8ToWExtAlloc(file); // local disk target: W file API (interface 104)
-            BOOL deleted = fileW != NULL && DeleteFileW(fileW);
-            free(fileW);
-            if (!deleted)
             {
-                Error(IDS_REPLACEERROR);
+                free(targetW);
                 continue; // show the dialog again
             }
         }
 
         SG->CutDirectory(strcpy(LastExportPath, file));
 
-        // build the command line on the W layer: 'file' is a UTF-8 interface
-        // path (plugin interface 104) and the key name is natively Unicode, so
-        // launch reg.exe/regedit.exe on the wide layer (FR-011)
-        WCHAR command[4096];
-        WCHAR fileW[MAX_PATH];
-        U8ToWStr(fileW, (int)(sizeof(fileW) / sizeof(fileW[0])), file, -1);
-        const WCHAR* keyArg = *fullName == L'\\' ? fullName + 1 : fullName;
-        if (root != -1) // regedit.exe can do "export all", so we'll use it for this task even after XP
+        // a file symbolic link: the file it leads to is replaced and the temporary file lives in
+        // that file's folder (its volume); the link stays a link (feature 399). A link that cannot
+        // be resolved keeps its own name - the replace then fails safe (1464) and says so.
+        WCHAR* replaceTarget = NULL;
+        if (targetExisted)
         {
-            // starting with XP we invoke the reg.exe command line, see https://forum.altap.cz/viewtopic.php?f=24&t=5682
-            // the advantage of reg.exe is that from Vista onward it does not require UAC elevation for exports
-            WCHAR sysdir[MAX_PATH];
-            if (!GetSystemDirectoryW(sysdir, MAX_PATH))
-                *sysdir = 0;
-            else
+            HANDLE h = CreateFileW(targetW, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                   NULL, OPEN_EXISTING, 0, NULL);
+            if (h != INVALID_HANDLE_VALUE)
             {
-                size_t l = wcslen(sysdir);
-                if (l > 0 && sysdir[l - 1] != L'\\')
-                {
-                    sysdir[l] = L'\\';
-                    sysdir[l + 1] = 0;
-                }
+                replaceTarget = SalReplaceTargetOfLinkW(targetW, h);
+                CloseHandle(h);
             }
-            _snwprintf_s(command, 4096, _TRUNCATE, L"\"%sreg.exe\" EXPORT \"%s\" \"%s\"", sysdir, keyArg, fileW);
         }
+        const WCHAR* target = replaceTarget != NULL ? replaceTarget : targetW;
+
+        // the export goes into a new file next to the target, reserved (created new) so that the
+        // tool may overwrite it - and nothing else
+        WCHAR* tmp = NULL;
+        HANDLE hTmp = INVALID_HANDLE_VALUE;
+        DWORD err = 0;
+        BOOL ret = FALSE;
+        if (!SalCreateTempNextToW(target, L"tcr", &tmp, &hTmp, &err))
+            ErrorL(err, IDS_BADEXPORT); // a missing or read-only folder: nothing touched
         else
         {
-            WCHAR windir[MAX_PATH];
-            if (!GetWindowsDirectoryW(windir, MAX_PATH))
-                *windir = 0;
-            else
+            CloseHandle(hTmp);
+            const WCHAR* keyArg = *fullName == L'\\' ? fullName + 1 : fullName;
+            BOOL keepTmp = FALSE; // the temporary file holds the only copy of the export
+            if (RunExportTool(root == -1, keyArg, tmp))
             {
-                size_t l = wcslen(windir);
-                if (l > 0 && windir[l - 1] != L'\\')
+                switch (SalReplaceWithTempW(target, tmp, targetExisted, TRUE, &err))
                 {
-                    windir[l] = L'\\';
-                    windir[l + 1] = 0;
+                case srrDone:
+                    ret = TRUE;
+                    break;
+
+                case srrLeftAtTemp: // the target vanished and the export could not take its name
+                {
+                    keepTmp = TRUE;
+                    char* tmpU8 = SplWToU8Alloc(tmp);
+                    ErrorL(err, IDS_EXPORTLEFTAT, tmpU8 != NULL ? tmpU8 : "?");
+                    free(tmpU8);
+                    break;
+                }
+
+                default: // srrFailedKept, srrFailedBothGone: the target as it was (or gone by others)
+                    ErrorL(err, IDS_REPLACEERROR);
+                    break;
                 }
             }
-            _snwprintf_s(command, 4096, _TRUNCATE, L"\"%sregedit.exe\" /e \"%s\"", windir, fileW);
+            if (!ret && !keepTmp && !DeleteFileW(tmp))
+                TRACE_E("ExportKey: cannot delete the temporary file, error " << GetLastError());
+            free(tmp);
+
+            // announce the change on the path (our file was added or replaced, the temporary one gone)
+            char changedPath[MAX_PATH];
+            lstrcpyn(changedPath, file, MAX_PATH);
+            SG->CutDirectory(changedPath);
+            SG->PostChangeOnPathNotification(changedPath, FALSE);
         }
-
-        STARTUPINFOW si;
-        PROCESS_INFORMATION pi;
-        memset(&si, 0, sizeof(si));
-        si.cb = sizeof(si);
-        si.lpTitle = NULL;
-        si.dwFlags = STARTF_USESHOWWINDOW;
-        si.wShowWindow = SW_HIDE;
-
-        if (!CreateProcessW(NULL, command, NULL, NULL, FALSE, CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
-                            NULL, NULL, &si, &pi))
-            return Error(IDS_PROCESS2, (root != -1) ? "reg.exe" : "regedit.exe");
-
-        SG->CreateSafeWaitWindow(LoadStr(IDS_EXPORTING), LoadStr(IDS_PLUGINNAME), 500, FALSE, SG->GetMainWindowHWND());
-
-        WaitForSingleObject(pi.hProcess, INFINITE);
-
-        SG->DestroySafeWaitWindow();
-
-        attr = SG->SalGetFileAttributes(file);
-        if (attr == -1)
-            Error(IDS_BADEXPORT);
-
-        CloseHandle(pi.hProcess);
-        CloseHandle(pi.hThread);
-
-        // announce the change on the path (our file was added)
-        char changedPath[MAX_PATH];
-        lstrcpyn(changedPath, file, MAX_PATH);
-        SG->CutDirectory(changedPath);
-        SG->PostChangeOnPathNotification(changedPath, FALSE);
-
-        break;
+        free(replaceTarget);
+        free(targetW);
+        return ret;
     }
-    return TRUE;
 }

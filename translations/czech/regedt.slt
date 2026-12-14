@@ -295,4 +295,5 @@ COMMENT,"Česká verze"
 1163,1,"Zde nejsou podporovány cesty do jiných souborových systémů."
 1164,1,"Procházet..."
 1165,1,"Tandem Commander adresář"
+1166,1,"Exportovaná data registru jsou uložena v souboru %s, protože cílový soubor zmizel a export nemohl převzít jeho název."
 

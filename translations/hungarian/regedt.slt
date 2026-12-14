@@ -295,4 +295,5 @@ COMMENT,"Magyar változat"
 1163,1,"Más fájlrendszerhez vezető elérési út itt nem támogatott."
 1164,1,"Tallóz..."
 1165,1,"Tandem Commander mappa"
+1166,1,"Az exportált rendszerleíró adatbázis-adatok a %s fájlban kerülnek tárolásra, mivel a célfájl eltűnt, és az export nem vehette át annak nevét."
 

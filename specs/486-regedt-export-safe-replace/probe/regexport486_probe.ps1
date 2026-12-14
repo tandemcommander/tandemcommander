@@ -155,6 +155,9 @@ function Serve-Export([int]$Id, [double]$Seconds, [int]$Answer) {
         if ($sw.Elapsed.TotalSeconds -gt $Seconds) { $r.TimedOut = $true; break }
         if (-not (Test-Alive $Id)) { $r.Died = $true; break }
         $wins = @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass })
+        # the export waits on the main thread (the wait window may not show on the hidden desktop):
+        # a main window that does not answer is busy, not idle
+        if (-not $wins.Count -and -not [Drv098f]::Send((Get-Main $Id), 0, 0, 0, 500)) { $idleSince = $null; Start-Sleep -Milliseconds 200; continue }
         if (-not $wins.Count) {
             if ($null -eq $idleSince) { $idleSince = $sw.Elapsed.TotalSeconds }
             if ($sw.Elapsed.TotalSeconds - $idleSince -gt 2.0) { break }
@@ -303,6 +306,8 @@ finally {
     Remove-Fixture
     try { if ([IO.Directory]::Exists($LockedDir)) { Set-DenyCreate $false } } catch { }
     try { if ([IO.Directory]::Exists($LP + $Root)) { [IO.Directory]::Delete($LP + $Root, $true) } } catch { Out ('Fixture: ' + $_.Exception.Message) }
+    $rg = @(Get-Process regedit -ErrorAction SilentlyContinue).Count
+    if ($rg) { Out ("regedit.exe processes still running: {0}" -f $rg) }
     $np = @($script:Rows | Where-Object { $_.Verdict -eq 'PASS' }).Count
     $nf = @($script:Rows | Where-Object { $_.Verdict -eq 'FAIL' }).Count
     $nn = @($script:Rows | Where-Object { $_.Verdict -eq 'NOT DRIVEN' }).Count
