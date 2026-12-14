@@ -119,3 +119,5 @@ Header restored from the copy, rebuilt: BUILD SUCCEEDED, saltests 658213 / 0, pr
 After the fixes: `build.cmd` BUILD SUCCEEDED (warnings C4267 in untar.cpp are the existing
 `NameLen = strlen` lines, moved), saltests 658213 / 0, probe `probe/result_after.txt` **32 PASS / 0
 FAIL** (16 RUN + 16 END).
+
+Regression probes after review 1 (label regress478-review1): the same nine probes, the same counts, all 0 FAIL (`probe/regress_*.txt` overwritten).

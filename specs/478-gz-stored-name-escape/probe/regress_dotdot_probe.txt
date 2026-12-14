@@ -1,6 +1,6 @@
-dotdot_probe (tar member names with '..') regress478
+dotdot_probe (tar member names with '..') regress478-review1
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-14 10:37; registry key existed True; ACP 1250; python Python 3.14.6
+Date    : 2026-12-14 11:21; registry key existed True; ACP 1250; python Python 3.14.6
 
 UNP-ROOT-DEL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 UNP-ROOT-DEL RUN    PASS        tgt: 5 of 5 files; archive kept: False (want False); box naming the member: False (boxes: 0); windows: no window
