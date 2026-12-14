@@ -98,8 +98,12 @@ TC-SEC-001, severity 8). Maintainer decisions: none.
 - `FindFile` (F3, `UnpackOneFile`): the panel's cleaned name against the cleaned `tempName` at the
   item's index.
 - Other readers of stored names: `ReadLocalHeader` (common.cpp) reads the local name only for its
-  length / extra field; repair.cpp's name loop is inside a comment (not compiled); the self-extractor
-  stub extracts archives the user made (out of scope). No other path is built from a stored name.
+  length / extra field; repair.cpp's name loop is inside a comment (not compiled). No other path of the
+  shipped plug-in is built from a stored name. (Corrected after review 1: the self-extractor stub
+  `src/plugins/zip/selfextr/extract.cpp` `GetName` also keeps `..`, and `CZipPack::CreateSFX` can wrap
+  any opened ZIP - but the stub is not in `salamand.sln`, no `*.sfx` is built or shipped, and without
+  one `CreateSFX` stops with `IDS_NOSFXINSTALLED`: code not built or shipped, noted here only, stop-rules
+  rule 11.)
 
 ## Timing (SC-006, T012)
 
@@ -114,3 +118,28 @@ TC-SEC-001, severity 8). Maintainer decisions: none.
 
 - None from *Expected*. The item says "made safe ... where the listing reads it": the one routine that
   feeds the listing (and every other operation) cleans it - spec Clarification 1.
+
+## Review
+
+### Review 1 (independent, refute-first) - no MUST, no SHOULD
+
+The reviewer rebuilt `main`'s `zip.spl` itself (`%TEMP%\rev481\negbuild`): 9 PASS / 3 FAIL (the same
+three rows), branch build 12 / 0, saltests 658,417 / 0, encoding guard 0; `git status` left clean, the
+branch's `zip.spl` restored (hash checked). Callers enumerated independently; members removed by delete
+/ replace are picked by position (`del.cpp`, `LocHeaderOffs`), so two names cleaning to one cannot take
+each other along. NOTEs and what was done:
+
+1. The fix-log's self-extractor line was wrong - corrected above (stub not built or shipped: note only).
+2. **The negative control did not show the trailing-dot and `CON` rows on their own** (the old build
+   stopped at `sub\.` before reaching them). Fixed (severity 2, test only): fixture `winnames481.zip`
+   (`trail.`, `CON`, `con.txt`, `ok.txt`) and probe row **UNP-WINNAMES**. Branch build
+   (`probe/result_after.txt`, re-run): **14 PASS / 0 FAIL**. `main`'s zip.spl
+   (`probe/result_negative_main_zip_winnames.txt`): **FAIL** - `missing: _CON, _con.txt, trail_; extra:
+   CON, con.txt, trail.` (the old plug-in creates the device-named and dot-ending files through `\\?\`).
+3. DEL-TWIN accepts either member deleted: the panel shows both as `a_`, so the probe cannot tell which
+   one had the focus; that the focused one is the one deleted rests on the code (match by name and
+   `ItemNumber`, delete by `LocHeaderOffs`). Accepted, recorded.
+4. A member `a/..` becomes a file `a`; beside a folder `a` (from `a/b`) the panel shows a file and a
+   folder of one name - an in-target collision only (unpacking meets the overwrite / create-directory
+   error inside the target, nothing outside). Same class as 087's "two entries, one clean name"; accepted.
+5. CHANGELOG / FEATURE-HISTORY: written at closing (step 8).
