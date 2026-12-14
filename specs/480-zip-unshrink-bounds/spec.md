@@ -117,6 +117,9 @@ the run's severity rule.
 - **FR-009**: The item's short mutation pass over Explode, Reduce and Deflate64 MUST be run and recorded;
   findings follow the severity rule of the run (5 or less fixed here with a check, 6 or more an Inbox item).
 
+- **FR-010**: The checks MUST cost only constant work per code; valid members decode with no noticeable
+  slowdown.
+
 ### Key Entities
 
 - **Shrink stream**: the LZW bit stream of a method-1 ZIP member: codes of 9..13 bits, least significant bit
@@ -163,6 +166,8 @@ the run's severity rule.
 - Q: Which message reports a refused stream? → A: the plug-in's existing data-error message (the path of the
   other decoders), no new UI text (autonomous run: conservative)
 - Q: An escape followed by a value other than 1 or 2? → A: ignored, as before (autonomous run: conservative)
+- Q: May the checks slow decoding down? → A: only by constant work per code (each check is a comparison); a
+  valid member decodes in the same order of time as before (autonomous run: conservative)
 
 ### Maintainer decisions
 
