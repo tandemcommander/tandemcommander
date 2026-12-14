@@ -1,0 +1,5 @@
+sector size 0 allowed : TestIconSet416: d (isz484 failures 0)
+chunk size 0 allowed : saltests: 658576 checks, 1 failed (isz484 failures 1)
+no chunk size cap : saltests: 658576 checks, 3 failed (isz484 failures 3)
+no divisibility : saltests: 658576 checks, 2 failed (isz484 failures 2)
+restored : saltests: 658576 checks, 1 failed
