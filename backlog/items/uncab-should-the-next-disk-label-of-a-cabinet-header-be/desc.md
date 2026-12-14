@@ -11,7 +11,7 @@ updated: 2026-12-14
 verified: -
 effort: S
 feature: -
-related: [uncab-a-member-named-with-dotdot-is-extracted-outside-target]
+related: []
 depends-on: []
 reason: -
 ---
@@ -61,3 +61,4 @@ B - the label never reaches a file API; refusing valid sets for it is a regressi
 ## Log
 
 - 2026-12-14 — created (source review:479)
+- 2026-12-14 — related item uncab-a-member-named-with-dotdot-is-extracted-outside-target done in feature 479
