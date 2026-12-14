@@ -1,0 +1,61 @@
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+Socket exception: Stávající připojení bylo vynuceně ukončeno vzdáleným hostitelem (10054)
+Socket exception: Stávající připojení bylo vynuceně ukončeno vzdáleným hostitelem (10054)
+Socket exception: Stávající připojení bylo vynuceně ukončeno vzdáleným hostitelem (10054)
+Socket exception: Stávající připojení bylo vynuceně ukončeno vzdáleným hostitelem (10054)
+FAIL opendir  okbad     expect=fail (client exit 1)
+  client: [ok] SFTP session open
+  client: [FAIL] double-free: libssh2 freed 0000023D960FEAF0, which is not a live block of this session
+  client: [info] opendir failed after 0 ms: rc -31 "Failed opening remote file", sftp errno 0, WSA 10035
+  client: FAIL opendir expect=fail double-frees=1
+  server: INIT
+  server: OPENDIR id 0 -> okbad
+FAIL open     okbad     expect=fail (client exit 1)
+  client: [ok] SFTP session open
+  client: [FAIL] double-free: libssh2 freed 0000015F917E8690, which is not a live block of this session
+  client: [info] open failed after 16 ms: rc -31 "Failed opening remote file", sftp errno 0, WSA 10035
+  client: FAIL open expect=fail double-frees=1
+  server: INIT
+  server: OPEN id 0 -> okbad
+PASS opendir  okdrop    expect=fail (client exit 0)
+  client: [ok] SFTP session open
+  client: [info] opendir failed after 0 ms: rc -43 "Timeout waiting for status message", sftp errno 0, WSA 0
+  client: PASS opendir expect=fail double-frees=0
+  server: INIT
+  server: OPENDIR id 0 -> okdrop
+  server: connection ended (FIN)
+PASS open     okdrop    expect=fail (client exit 0)
+  client: [ok] SFTP session open
+  client: [info] open failed after 0 ms: rc -43 "Timeout waiting for status message", sftp errno 0, WSA 0
+  client: PASS open expect=fail double-frees=0
+  server: INIT
+  server: OPEN id 0 -> okdrop
+  server: connection ended (FIN)
+PASS opendir  okhandle  expect=ok (client exit 0)
+  client: [ok] SFTP session open
+  client: [info] opendir returned a handle
+  client: PASS opendir expect=ok double-frees=0
+  server: INIT
+  server: OPENDIR id 0 -> okhandle
+  server: CLOSE id 1
+PASS open     okhandle  expect=ok (client exit 0)
+  client: [ok] SFTP session open
+  client: [info] open returned a handle
+  client: PASS open expect=ok double-frees=0
+  server: INIT
+  server: OPEN id 0 -> okhandle
+  server: CLOSE id 1
+PASS opendir  nofile    expect=fail (client exit 0)
+  client: [ok] SFTP session open
+  client: [info] opendir failed after 0 ms: rc -31 "Failed opening remote file", sftp errno 2, WSA 10035
+  client: PASS opendir expect=fail double-frees=0
+  server: INIT
+  server: OPENDIR id 0 -> nofile
+PASS open     nofile    expect=fail (client exit 0)
+  client: [ok] SFTP session open
+  client: [info] open failed after 0 ms: rc -31 "Failed opening remote file", sftp errno 2, WSA 10035
+  client: PASS open expect=fail double-frees=0
+  server: INIT
+  server: OPEN id 0 -> nofile
+TOTAL: 6 / 8 passed
