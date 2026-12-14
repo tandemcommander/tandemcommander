@@ -1,0 +1,31 @@
+name478_probe (stored .gz names, tar / cpio member names) after-restored
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 10:46; registry key existed True; ACP 1250; python Python 3.14.6
+
+GZ-BS-UNP  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-BS-UNP  RUN    PASS        tgt: 1 of 1 files; outside tgt: none; windows: no window
+GZ-MIX-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-MIX-UNP RUN    PASS        tgt: 1 of 1 files; outside tgt: none; windows: no window
+GZ-DEV-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-DEV-UNP RUN    PASS        tgt: 1 of 1 files; outside tgt: none; windows: no window
+GZ-DOTDOT-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-DOTDOT-UNP RUN    PASS        tgt: 1 of 1 files; outside tgt: none; windows: no window
+GZ-EMPTY-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-EMPTY-UNP RUN    PASS        tgt: 1 of 1 files; outside tgt: none; windows: no window
+GZ-PLAIN-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-PLAIN-UNP RUN    PASS        tgt: 1 of 1 files; outside tgt: none; windows: no window
+GZ-NONAME-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-NONAME-UNP RUN    PASS        tgt: 1 of 1 files; outside tgt: none; windows: no window
+TAR-NAMES-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-NAMES-UNP RUN    PASS        tgt: 7 of 7 files; outside tgt: none; windows: no window
+TAR-LINK-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-LINK-UNP RUN    PASS        tgt: 2 of 2 files; outside tgt: none; windows: no window
+CPIO-NAMES-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CPIO-NAMES-UNP RUN    PASS        tgt: 3 of 3 files; outside tgt: none; windows: no window
+GZ-BS-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GZ-BS-COPY RUN    PASS        tgt: 1 of 1 files; outside tgt: none; at open: no window; windows: no window
+TAR-NAMES-COPY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-NAMES-COPY RUN    PASS        tgt: 7 of 7 files; outside tgt: none; at open: no window; windows: no window
+Registry: restored; identical=True; SHA-256 before 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9 / after 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
+
+Rows: PASS 24, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

@@ -1109,8 +1109,10 @@ BOOL CGZip::Initialize(unsigned int& errorCode)
                 buffer = bigger;
                 size *= 2;
             }
-            // FIXME: Remove all invalid characters
-            buffer[len++] = src == ':' ? '_' : (char)src;
+            // feature 478: the bytes as stored - SetOldName keeps only the last component (also after
+            // a '\') and makes it a safe name (':' and the other invalid characters, trailing dots,
+            // device names), after the name is decoded
+            buffer[len++] = (char)src;
         }
         if (buffer == NULL)
         {
