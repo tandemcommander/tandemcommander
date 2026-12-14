@@ -9,6 +9,7 @@
 #include "dialogs.h"
 #include "keyload.h"
 #include "session.h"
+#include "../../common/salsshhostkey.h" // feature 487
 
 // ---------------------------------------------------------------------------
 // process-wide libssh2 lifecycle
@@ -125,7 +126,11 @@ CSFTPSession::CSFTPSession()
     LastSftpStatus = 0;
     Prompt = cpNone;
     memset(&HostKeyInfo, 0, sizeof(HostKeyInfo));
-    TrustHostKeyOnce = FALSE;
+    ApprovedHostKeyB64 = NULL;
+    ApprovedHost = NULL;
+    ApprovedPort = 0;
+    ApprovedHostKeyFingerprint[0] = 0;
+    PendingHostKeyB64 = NULL;
     ServerOffersPassword = FALSE;
     CancelRequested = 0;
     InitializeCriticalSection(&SocketLock);
@@ -136,6 +141,7 @@ CSFTPSession::~CSFTPSession()
 {
     Disconnect();
     Params.WipeSecrets();
+    ClearHostKeyApproval();
     DeleteCriticalSection(&SocketLock);
     for (int i = 0; i < LeftTempCount; i++)
         free(LeftTemps[i]);
@@ -613,6 +619,19 @@ void CSFTPSession::RequestCancel()
     LeaveCriticalSection(&SocketLock);
 }
 
+// feature 487: see the members' comment in session.h
+void CSFTPSession::ClearHostKeyApproval()
+{
+    free(ApprovedHostKeyB64);
+    ApprovedHostKeyB64 = NULL;
+    free(ApprovedHost);
+    ApprovedHost = NULL;
+    ApprovedPort = 0;
+    ApprovedHostKeyFingerprint[0] = 0;
+    free(PendingHostKeyB64);
+    PendingHostKeyB64 = NULL;
+}
+
 BOOL CSFTPSession::EvaluateHostKey(CSFTPHostKeyList* trustStore, CSFTPConnectResult* result)
 {
     size_t keyLen = 0;
@@ -694,23 +713,35 @@ BOOL CSFTPSession::EvaluateHostKey(CSFTPHostKeyList* trustStore, CSFTPConnectRes
             free(keyB64);
             return FALSE;
         }
-        if (TrustHostKeyOnce)
+        if (SalSshHostKeyApprovalCovers(ApprovedHost, ApprovedPort, ApprovedHostKeyB64,
+                                        Params.Host, Params.Port, keyB64))
         {
-            // The user already confirmed this key on the UI thread for the current
-            // connect (feature 051: the worker re-runs the attempt afterwards).
+            // The user already confirmed exactly this key on the UI thread for the current
+            // connect (feature 051: the worker re-runs the attempt afterwards; feature 487:
+            // the approval is the key itself, never "any key").
             LogFmt("Host key %s (%s) accepted by the user.", typeName, fingerprint);
             ok = TRUE;
         }
         else
         {
             // feature 051 (D4): no dialogs on the worker thread - hand the decision
-            // to the UI thread, which prompts and retries the attempt.
-            HostKeyInfo.Changed = (m == hkmMismatch);
+            // to the UI thread, which prompts and retries the attempt. Nothing is sent
+            // on this connection: authentication is never reached.
+            BOOL approved = (ApprovedHostKeyB64 != NULL);
+            if (approved) // feature 487: the key changed between two rounds of one connect
+                LogFmt("Host key %s (%s) differs from the key accepted for this connection (%s) - "
+                       "asking again.",
+                       typeName, fingerprint, ApprovedHostKeyFingerprint);
+            HostKeyInfo.Changed = SalSshHostKeyAskAsChanged(m == hkmMismatch, approved);
             lstrcpynA(HostKeyInfo.TypeName, typeName, sizeof(HostKeyInfo.TypeName));
             lstrcpynA(HostKeyInfo.Fingerprint, fingerprint, sizeof(HostKeyInfo.Fingerprint));
-            lstrcpynA(HostKeyInfo.StoredFingerprint, (m == hkmMismatch) ? storedFp : "",
+            lstrcpynA(HostKeyInfo.StoredFingerprint,
+                      approved ? ApprovedHostKeyFingerprint : ((m == hkmMismatch) ? storedFp : ""),
                       sizeof(HostKeyInfo.StoredFingerprint));
-            lstrcpynA(HostKeyInfo.KeyB64, keyB64, sizeof(HostKeyInfo.KeyB64));
+            // the whole blob (not a copy cut to a buffer): what Trust stores and the approval holds
+            free(PendingHostKeyB64);
+            PendingHostKeyB64 = keyB64;
+            keyB64 = NULL;
             Prompt = cpHostKey;
             SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_HOSTKEYDECLINED));
             if (result != NULL)
@@ -1130,7 +1161,7 @@ BOOL CSFTPSession::Connect(HWND parent, const CSFTPConnectParams* params,
     if (params != NULL && params != &Params)
         Params = *params;
 
-    TrustHostKeyOnce = FALSE;
+    ClearHostKeyApproval(); // feature 487: an approval lasts one connect
     const int MAX_ROUNDS = 5; // host key + passphrase retries + password fallback
     for (int round = 0; round < MAX_ROUNDS; round++)
     {
@@ -1148,13 +1179,19 @@ BOOL CSFTPSession::Connect(HWND parent, const CSFTPConnectParams* params,
 
         if (Prompt == cpHostKey)
         {
+            if (PendingHostKeyB64 == NULL) // cannot happen (EvaluateHostKey keeps it); fail closed
+            {
+                if (result != NULL)
+                    *result = crHostKeyRejected;
+                return FALSE;
+            }
             int choice = ShowHostKeyDialog(parent, HostKeyInfo.Changed, Params.Host, Params.Port,
                                            HostKeyInfo.TypeName, HostKeyInfo.Fingerprint,
                                            HostKeyInfo.Changed ? HostKeyInfo.StoredFingerprint : NULL);
             if (choice == IDB_HOSTKEY_TRUST)
             {
                 trustStore->Trust(Params.Host, Params.Port, HostKeyInfo.TypeName,
-                                  HostKeyInfo.KeyB64, HostKeyInfo.Fingerprint);
+                                  PendingHostKeyB64, HostKeyInfo.Fingerprint);
                 LogFmt("Host key %s (%s) accepted and stored.", HostKeyInfo.TypeName,
                        HostKeyInfo.Fingerprint);
             }
@@ -1166,7 +1203,15 @@ BOOL CSFTPSession::Connect(HWND parent, const CSFTPConnectParams* params,
                     *result = crHostKeyRejected;
                 return FALSE;
             }
-            TrustHostKeyOnce = TRUE; // accepted for the remainder of this connect
+            // feature 487: accepted for the remainder of this connect - exactly this key, host
+            // and port (also after Trust: a store that could not record it changes nothing)
+            char* key = PendingHostKeyB64;
+            PendingHostKeyB64 = NULL;
+            ClearHostKeyApproval();
+            ApprovedHostKeyB64 = key;
+            ApprovedHost = _strdup(Params.Host); // NULL on no memory: the approval covers nothing
+            ApprovedPort = Params.Port;
+            lstrcpynA(ApprovedHostKeyFingerprint, HostKeyInfo.Fingerprint, sizeof(ApprovedHostKeyFingerprint));
             continue;
         }
 
