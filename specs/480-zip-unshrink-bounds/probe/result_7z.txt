@@ -1,0 +1,30 @@
+=== 7z t codesize480.zip
+ERROR: Data Error : codesize.txt
+Sub items Errors: 1
+Archives with Errors: 1
+Sub items Errors: 1
+=== 7z t full480.zip
+Everything is Ok
+=== 7z t loop2_480.zip
+ERROR: Data Error : loop2.txt
+Sub items Errors: 1
+Archives with Errors: 1
+Sub items Errors: 1
+=== 7z t mixed480.zip
+ERROR: Data Error : bad.txt
+Sub items Errors: 1
+Archives with Errors: 1
+Sub items Errors: 1
+=== 7z t orphan480.zip
+ERROR: Data Error : orphan.txt
+Sub items Errors: 1
+Archives with Errors: 1
+Sub items Errors: 1
+=== 7z t selfloop480.zip
+ERROR: Data Error : selfloop.txt
+Sub items Errors: 1
+Archives with Errors: 1
+Sub items Errors: 1
+=== 7z t valid480.zip
+Everything is Ok
+Files: 5

@@ -267,6 +267,7 @@ a crash.
 - [ ] A second user on the same host cannot affect the start: while user B runs a program that creates and holds Global\TandemCommanderLoadSaveRegistry_<A's SID> (the name 0.6.0 and older used), user A's Tandem Commander starts at once, with no box (feature 473; the probe stood in for the other user)
 - [ ] Registry Editor under the real policy: on a test machine set the Group Policy *User Configuration > Administrative Templates > System > Prevent access to registry editing tools* (gpupdate /force; also once with `HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System` `DisableRegistryTools` = 1 instead) - the Release build's Registry Editor plug-in refuses the Change Drive *Registry* item, a typed `reg:` path, Find and Export, each with one box "Registry editing has been disabled by your administrator"; with the policy *Not configured* everything works as before (feature 474)
 - [ ] Open real Apple DMG images in the ISO plug-in - one each with ADC (UDCO), zlib (UDZO) and bzip2 (UDBZ) compression, made by macOS hdiutil or Disk Utility: the listing shows the files, F5 of the whole image (also with *Delete archive after unpacking*) extracts every file byte-identical to the original and no error box appears (feature 475; the probe used images written in the layout the plug-in reads)
+- [ ] Extract real Shrink (method 1) archives made by PKZIP 1.x (or old DOS/BBS archives that `7z l -slt` lists as `Method = Shrink`) with the ZIP plug-in: F5 of the whole archive extracts every member byte-identical to 7-Zip's extraction (`7z x`), no error box appears; a deliberately damaged copy (a few bytes in the member data changed) shows one *Error in compressed data* box with Skip and no crash or hang (feature 480; the run tested only streams from its own encoder, confirmed by `7z t`)
 
 ## Log
 
@@ -340,4 +341,5 @@ a crash.
 - 2026-12-13 — step 172 (471 TAR probe) done 2026-12-13: 8 PASS, specs/471-bzip2-cve-fix/probe/result_tar_after.txt
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-020)
 - 2026-12-13 — relations from analysis:2026_12_13
+- 2026-12-14 — added to Steps
 - 2026-12-14 — added to Steps

@@ -1,0 +1,4 @@
+text 2 MiB    stream   246335 bytes: old    8.46 ms, new    7.33 ms, new/old 0.87, output 2097154 / 2097154 (data 2097154)
+random 1 MiB  stream  1604508 bytes: old    7.96 ms, new    6.86 ms, new/old 0.86, output 1048576 / 1048576 (data 1048576)
+zeros 4 MiB   stream     4000 bytes: old    9.85 ms, new   10.02 ms, new/old 1.02, output 4194304 / 4194304 (data 4194304)
+FR-010: PASS (new <= 1.5 x old, outputs complete)

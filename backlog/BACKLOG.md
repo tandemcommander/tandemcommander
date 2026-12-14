@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-13
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (227) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (8) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (227) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (9) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
@@ -412,6 +412,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (227) · [Decisions for 
 | [UnCAB: a code-page next-cabinet name makes the whole cabinet path decoded in the code page](items/uncab-a-code-page-next-cabinet-name-makes-the-whole-cabinet/desc.md) | bug | 2 | other-plugins | review:479 | 2026-12-14 |
 | [UnCAB: should the next-disk label of a cabinet header be checked at all](items/uncab-should-the-next-disk-label-of-a-cabinet-header-be/desc.md) | decision | 3 | other-plugins | review:479 | 2026-12-14 |
 | [Undelete: a crafted NTFS stream name writes outside the cache or the restore target](items/undelete-a-crafted-ntfs-stream-name-writes-outside-the-cache/desc.md) | bug | 6 | other-plugins | review:477 | 2026-12-14 |
+| [ZIP: a crafted Implode member makes the decoder read past its input buffer](items/zip-a-crafted-implode-member-makes-the-decoder-read-past-its/desc.md) | bug | 7 | archives | measure:480 | 2026-12-14 |
 
 ## Parked
 
