@@ -1,5 +1,5 @@
 LIBRARY EXIF.DLL
-VERSION 8.0
+VERSION 9.0
 
 ; Tandem Commander 142: the ordinals are written out. The linker numbers exports without
 ; one by name, so the two new exports would have renumbered three of the old ones

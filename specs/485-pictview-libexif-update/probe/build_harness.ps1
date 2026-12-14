@@ -4,9 +4,12 @@
 # Builds exif_asan_harness.exe (x64, /fsanitize=address) against a libexif source tree.
 #   -ExifDir  the folder that holds 'libexif' and 'config.h' (src\plugins\pictview\exif)
 #   -Out      an empty output folder
+#   -Rule485  also build the 'list485' mode (the numbering of salexifnoteid.h; needs the tree's
+#             src\common and a library that has the Canon / Olympus identify functions)
 param(
     [Parameter(Mandatory = $true)][string]$ExifDir,
-    [Parameter(Mandatory = $true)][string]$Out
+    [Parameter(Mandatory = $true)][string]$Out,
+    [switch]$Rule485
 )
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -21,6 +24,10 @@ $rsp = Join-Path $Out 'cl.rsp'
 $lines = @('/nologo', '/c', '/Zi', '/Od', '/MD', '/fsanitize=address', '/W0', '/D_CRT_SECURE_NO_WARNINGS',
     '/DGETTEXT_PACKAGE=\"libexif\"', ('/I"' + $ExifDir + '"'), ('/I"' + $lib + '"'), ('/Fo"' + $Out + '\\"'), ('/Fd"' + $Out + '\vc.pdb"'),
     ('"' + $harness + '"')) + $sources
+if ($Rule485) {
+    $common = (Resolve-Path (Join-Path $here '..\..\..\src\common')).Path
+    $lines = @('/DHARNESS_485', ('/I"' + $common + '"')) + $lines
+}
 # object names must not collide (two folders may hold files of one name)
 Set-Content -Encoding ASCII $rsp $lines
 $cmd = "call `"$vcvars`" >nul && cd /d `"$Out`" && cl @cl.rsp && link /nologo /DEBUG /OUT:exif_asan_harness.exe *.obj"

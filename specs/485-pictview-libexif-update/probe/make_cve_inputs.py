@@ -13,6 +13,8 @@ EOI - what EXIFGetInfoW reads from a file).
                       0 - the converter reads past the entry's heap block
   nikon_lens_div0     CVE-2012-2837: Nikon maker note tag 0x0084 (lens) with
                       denominators 0 - integer divide by zero
+  ifd_offset_wrap     feature 132's case: an IFD 0 offset near 4 GB (must be
+                      refused without a read outside the data)
   control_plain       a valid block with the same tags and sane values (must
                       parse on every library)
 
@@ -101,6 +103,9 @@ def main():
         [make, (0x013F, 5, 2, rationals([(64, 100), (33, 100)])), (0x9C9B, 1, 10, "ABCD".encode("utf-16-le") + b"\0\0")],
         [(0x927C, 7, len(mn_ok), mn_ok)],
     )
+    # feature 132's case: the IFD 0 offset near 4 GB wrapped 'offset + 6 + 2' and the read of the
+    # entry count went far outside the data (guarded locally since 132, upstream since 0.6.21)
+    cases["ifd_offset_wrap"] = b"II*\0" + struct.pack("<I", 0xFFFFFFF8) + b"\0" * 32
     for name, t in cases.items():
         blk = exif_block(t)
         with open(os.path.join(out, name + ".exif"), "wb") as f:

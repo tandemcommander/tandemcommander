@@ -33,6 +33,9 @@
     <ClCompile Include="..\..\exif\libexif\exif-format.c">
       <Filter>libexif</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\exif\libexif\exif-gps-ifd.c">
+      <Filter>libexif</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\exif\libexif\exif-ifd.c">
       <Filter>libexif</Filter>
     </ClCompile>
@@ -115,10 +118,22 @@
     <ClInclude Include="..\..\exif\libexif\exif-format.h">
       <Filter>libexif</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\exif\libexif\exif-gps-ifd.h">
+      <Filter>libexif</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\exif\libexif\exif-ifd.h">
       <Filter>libexif</Filter>
     </ClInclude>
     <ClInclude Include="..\..\exif\libexif\exif-loader.h">
+      <Filter>libexif</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\exif\libexif\exif.h">
+      <Filter>libexif</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\exif\libexif\exif-system.h">
+      <Filter>libexif</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\exif\libexif\exif-data-type.h">
       <Filter>libexif</Filter>
     </ClInclude>
     <ClInclude Include="..\..\exif\libexif\exif-mnote-data-priv.h">

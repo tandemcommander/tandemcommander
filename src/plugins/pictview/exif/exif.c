@@ -11,7 +11,10 @@
 #include <libexif/exif-loader.h>
 #include <libexif/exif-utils.h>
 #include <libjpeg/jpeg-data.h>
-#include "../../../common/salexifthumb.h" // Tandem Commander 135
+#include <libexif/canon/exif-mnote-data-canon.h>     // Tandem Commander 485
+#include <libexif/olympus/exif-mnote-data-olympus.h> // Tandem Commander 485
+#include "../../../common/salexifthumb.h"            // Tandem Commander 135
+#include "../../../common/salexifnoteid.h"           // Tandem Commander 485
 
 #pragma warning(push)
 #pragma warning(disable : 4267) // FIXME_X64 - warning temporarily suppressed, fix it
@@ -126,35 +129,31 @@ static BOOL EnumExifData(ExifData* ed, EXIFENUMPROC enumFunc, LPARAM lParam)
     if (md)
     {
         int c, i;
-        unsigned prevId = -1, cnt = 0x1000;
+        // Tandem Commander 485: the numbers a stored highlight uses stay those of the old
+        // library (salexifnoteid.h); the block is Canon's when libexif read it as Canon's
+        // (interpret_maker_note asks the Olympus family first)
+        SalExifNoteNumbering numbering;
+        ExifEntry* noteEntry = exif_data_get_entry(ed, EXIF_TAG_MAKER_NOTE);
+        int canon = noteEntry != NULL && !exif_mnote_data_olympus_identify(ed, noteEntry) &&
+                    exif_mnote_data_canon_identify(ed, noteEntry);
 
+        SalExifNoteNumberingInit(&numbering);
         c = exif_mnote_data_count(md);
         for (i = 0; i < c; i++)
         {
 
             char val[256];
             const char* title;
+            unsigned int id;
 
-            exif_mnote_data_get_value(md, i, val, sizeof(val));
+            // ignore unknown parts of Canon makernote (no title)
             title = exif_mnote_data_get_title(md, i);
-            // ignore unknown parts of Canon makernote
-            if (title)
+            // We need the tag number to let the user highlight tags he/she is interested in:
+            // 0x5678 + the tag, a counter for the repeated values of a Canon array
+            if (SalExifNoteNumber(&numbering, (unsigned int)i, exif_mnote_data_get_id(md, i), canon,
+                                  title != NULL, &id))
             {
-                // We need the tag number to let the user highlight tags
-                // he/she is interested in.
-                // 0x5678 is a proprierary shift that helps us to distinguish mnote from ordinary tags
-                unsigned int id = exif_mnote_data_get_id(md, i) + 0x5678;
-                // There are multiple 'Settings (first part)' & 'Settings (second part)' values coming from Canon
-                // We attempt here to give a unique ID to each of them.
-                if (id == prevId)
-                {
-                    id += cnt++;
-                }
-                else
-                {
-                    prevId = id;
-                }
-
+                exif_mnote_data_get_value(md, i, val, sizeof(val));
                 enumFunc(id, title, exif_mnote_data_get_description(md, i), val, lParam);
             }
         }

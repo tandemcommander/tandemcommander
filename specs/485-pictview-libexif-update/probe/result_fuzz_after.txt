@@ -1,0 +1,5 @@
+# feature 485 (libexif 0.6.26): 4 x 250,000 mutants, seeds 1-4, 93 seed files (91 JPEGs of ianare/exif-samples + control_plain)
+1        734 s  done: 250000 iterations, 93 seeds, no crash  
+2        726 s  done: 250000 iterations, 93 seeds, no crash  
+3        727 s  done: 250000 iterations, 93 seeds, no crash  
+4        733 s  done: 250000 iterations, 93 seeds, no crash  

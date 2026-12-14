@@ -1,0 +1,12 @@
+# HEAD 26410254 (libexif 0.6.20 + local patches)
+control_plain.exif       PASS  ok, 1904 chars of text
+control_plain.jpg        PASS  ok, 4625 chars of text
+ifd_offset_wrap.exif     PASS  ok, 0 chars of text
+ifd_offset_wrap.jpg      PASS  ok, 0 chars of text
+nikon_lens_div0.exif     CRASH exit 0x00000001 ERROR: AddressSanitizer: int-divide-by-zero mnote_olympus_entry_get_value mnote-olympus-entry.c:571
+nikon_lens_div0.jpg      CRASH exit 0x00000001 ERROR: AddressSanitizer: int-divide-by-zero mnote_olympus_entry_get_value mnote-olympus-entry.c:571
+rational_overflow.exif   CRASH exit 0x00000001 ERROR: AddressSanitizer: stack-buffer-overflow exif_entry_format_value exif-entry.c:562
+rational_overflow.jpg    CRASH exit 0x00000001 ERROR: AddressSanitizer: stack-buffer-overflow exif_entry_format_value exif-entry.c:562
+xp_unterminated.exif     CRASH exit 0x00000001 ERROR: AddressSanitizer: heap-buffer-overflow exif_convert_utf16_to_utf8 exif-utils.c:225
+xp_unterminated.jpg      CRASH exit 0x00000001 ERROR: AddressSanitizer: heap-buffer-overflow exif_convert_utf16_to_utf8 exif-utils.c:225
+TOTAL: PASS 4 / CRASH 6

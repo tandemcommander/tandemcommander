@@ -23,6 +23,7 @@
 #include <libexif/exif-mem.h>
 
 #include <stdlib.h>
+#include <crtdbg.h> /* Tandem Commander (local patch): the Debug CRT's malloc for the leak report */
 
 struct _ExifMem {
 	unsigned int ref_count;

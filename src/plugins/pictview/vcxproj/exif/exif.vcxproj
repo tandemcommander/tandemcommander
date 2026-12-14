@@ -131,6 +131,8 @@
     </ClCompile>
     <ClCompile Include="..\..\exif\libexif\exif-format.c">
     </ClCompile>
+    <ClCompile Include="..\..\exif\libexif\exif-gps-ifd.c">
+    </ClCompile>
     <ClCompile Include="..\..\exif\libexif\exif-ifd.c">
     </ClCompile>
     <ClCompile Include="..\..\exif\libexif\exif-loader.c">
@@ -191,6 +193,8 @@
     </ClInclude>
     <ClInclude Include="..\..\exif\libexif\exif-format.h">
     </ClInclude>
+    <ClInclude Include="..\..\exif\libexif\exif-gps-ifd.h">
+    </ClInclude>
     <ClInclude Include="..\..\exif\libexif\exif-ifd.h">
     </ClInclude>
     <ClInclude Include="..\..\exif\libexif\exif-loader.h">
@@ -202,6 +206,12 @@
     <ClInclude Include="..\..\exif\libexif\exif-tag.h">
     </ClInclude>
     <ClInclude Include="..\..\exif\libexif\exif-utils.h">
+    </ClInclude>
+    <ClInclude Include="..\..\exif\libexif\exif.h">
+    </ClInclude>
+    <ClInclude Include="..\..\exif\libexif\exif-system.h">
+    </ClInclude>
+    <ClInclude Include="..\..\exif\libexif\exif-data-type.h">
     </ClInclude>
     <ClInclude Include="..\..\exif\libexif\fuji\exif-mnote-data-fuji.h">
     </ClInclude>

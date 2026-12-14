@@ -1,0 +1,253 @@
+# old: C:\Users\pavel\AppData\Local\Temp\tc_libexif\out_old\exif_asan_harness.exe
+# new: C:\Users\pavel\AppData\Local\Temp\tc_libexif\out_new\exif_asan_harness.exe
+TOTALS: LOST 12, NEW 185, TITLE 88, VALUE 36, files 91, new entries 3786, old entries 3613, same 3477
+
+## By kind (count)
+LOST       5  Focal Length
+LOST       3  Shot ISO
+LOST       1  Focal Type
+LOST       1  Focal Plane X Size
+LOST       1  Focal Plane Y Size
+LOST       1  Gamma
+NEW       12  Shot Info
+NEW       11  Retouch History
+NEW       10  Active DLighting
+NEW       10  Saturation 2
+NEW        9  Face Detect
+NEW        7  Model ID
+NEW        6  Camera Info
+NEW        5  Lens Specification
+NEW        5  Lens Model
+NEW        5  Color Tone
+NEW        5  Thumbnail Valid Area
+NEW        4  Focal Plane Y Size
+NEW        4  Date Stamp Mode
+NEW        3  Offset Time For DateTime
+NEW        3  Offset Time For DateTimeOriginal
+NEW        3  Offset Time For DateTimeDigitized
+NEW        3  Lens Make
+NEW        3  Camera Type
+NEW        3  AF Info
+NEW        3  Sensitivity Type
+NEW        3  Flash Info
+NEW        2  Auto Rotate
+NEW        2  ND Filter
+NEW        2  Self-timer
+NEW        2  Manual Flash Output
+NEW        2  Camera Owner Name
+NEW        2  SRAW Quality
+NEW        2  My Colors
+NEW        2  Firmware Revision
+NEW        2  Categories
+NEW        2  Contrast Info
+NEW        2  Image Unique ID
+NEW        2  Face Detect 3
+NEW        2  Time Info
+NEW        2  Battery Type
+NEW        2  AF Info 3
+NEW        2  Aspect Info
+NEW        2  VRD Offset
+NEW        2  Program Shift
+NEW        2  External Flash Exposure Compensation
+NEW        2  Color Balance
+NEW        2  Lens Data
+NEW        2  Body Serial Number
+NEW        1  Composite Image
+NEW        1  GPS Horizontal Positioning Error
+NEW        1  Spot Metering Mode
+NEW        1  F-Number
+NEW        1  Exposure Time
+NEW        1  Measured EV 2
+NEW        1  Bulb Duration
+NEW        1  Flash Guide Number
+NEW        1  AF Point
+NEW        1  ISO Speed
+NEW        1  Crop HiSpeed
+NEW        1  Exposure Tuning
+NEW        1  Serial Number
+NEW        1  Color Space
+NEW        1  VR Info
+NEW        1  Image Authentication
+NEW        1  Picture Control Data
+NEW        1  World Time
+NEW        1  ISO Info
+NEW        1  Multi Exposure
+NEW        1  High ISO Noise Reduction
+NEW        1  Powerup Time
+NEW        1  AF Info 2
+NEW        1  File Info
+TITLE      5  Photo Effect -> Spot Metering Mode
+TITLE      5  Manual Flash Output -> Photo Effect
+TITLE      5  Color Tone -> Manual Flash Output
+TITLE      4  Focal Plane X Size -> Focal Length
+TITLE      4  Focal Plane Y Size -> Focal Plane X Size
+TITLE      3  Measured EV -> Shot ISO
+TITLE      3  Target Aperture -> Measured EV
+TITLE      3  Target Exposure Time -> Target Aperture
+TITLE      3  Exposure Compensation -> Target Exposure Time
+TITLE      3  White Balance -> Exposure Compensation
+TITLE      3  Slow Shutter -> White Balance
+TITLE      3  Sequence Number -> Slow Shutter
+TITLE      3  Flash Guide Number -> Sequence Number
+TITLE      3  AF Point -> Optical Zoom Code
+TITLE      3  Flash Exposure Compensation -> Camera Temperature
+TITLE      3  AE Bracketing -> Flash Guide Number
+TITLE      3  AE Bracket Value -> AF Point
+TITLE      3  Focus Distance Upper -> Flash Exposure Compensation
+TITLE      3  Focus Distance Lower -> AE Bracketing
+TITLE      3  FNumber -> AE Bracket Value
+TITLE      3  Exposure Time -> Control Mode
+TITLE      3  Bulb Duration -> Focus Distance Upper
+TITLE      3  Camera Type -> Focus Distance Lower
+TITLE      2  Auto Rotate -> F-Number
+TITLE      2  ND Filter -> Exposure Time
+TITLE      2  Self-timer -> Measured EV 2
+TITLE      2  Manual Flash Output -> Bulb Duration
+TITLE      1  Flash Guide Number -> Optical Zoom Code
+TITLE      1  AF Point -> Camera Temperature
+TITLE      1  Serial Number -> Serial Number 2
+VALUE     17  Copyright
+VALUE     11  Shutter Speed
+VALUE      2  Preview Length
+VALUE      2  Preview Start
+VALUE      2  Object Distance
+VALUE      1  Exif Version
+VALUE      1  Target Exposure Time
+
+## Details
+IMG_5250.jpeg VALUE 36864 Exif Version: Unknown Exif Version -> Exif Version 2.32
+Canon_40D.jpg VALUE 37377 Shutter Speed: 7.38 EV (1/165 sec.) -> 7.38 EV (1/166 sec.)
+Canon_DIGITAL_IXUS_400.jpg VALUE 37377 Shutter Speed: 7.66 EV (1/201 sec.) -> 7.66 EV (1/202 sec.)
+Canon_DIGITAL_IXUS_400.jpg TITLE 26264 Photo Effect -> Spot Metering Mode
+Canon_DIGITAL_IXUS_400.jpg TITLE 26265 Manual Flash Output -> Photo Effect
+Canon_DIGITAL_IXUS_400.jpg TITLE 26266 Color Tone -> Manual Flash Output
+Canon_DIGITAL_IXUS_400.jpg LOST  26268 Focal Length = 494
+Canon_DIGITAL_IXUS_400.jpg TITLE 26269 Focal Plane X Size -> Focal Length
+Canon_DIGITAL_IXUS_400.jpg TITLE 26270 Focal Plane Y Size -> Focal Plane X Size
+Canon_DIGITAL_IXUS_400.jpg LOST  26273 Shot ISO = 50
+Canon_DIGITAL_IXUS_400.jpg TITLE 26274 Measured EV -> Shot ISO
+Canon_DIGITAL_IXUS_400.jpg TITLE 26275 Target Aperture -> Measured EV
+Canon_DIGITAL_IXUS_400.jpg TITLE 26276 Target Exposure Time -> Target Aperture
+Canon_DIGITAL_IXUS_400.jpg TITLE 26277 Exposure Compensation -> Target Exposure Time
+Canon_DIGITAL_IXUS_400.jpg TITLE 26278 White Balance -> Exposure Compensation
+Canon_DIGITAL_IXUS_400.jpg TITLE 26279 Slow Shutter -> White Balance
+Canon_DIGITAL_IXUS_400.jpg TITLE 26280 Sequence Number -> Slow Shutter
+Canon_DIGITAL_IXUS_400.jpg TITLE 26281 Flash Guide Number -> Sequence Number
+Canon_DIGITAL_IXUS_400.jpg TITLE 26282 AF Point -> Optical Zoom Code
+Canon_DIGITAL_IXUS_400.jpg TITLE 26283 Flash Exposure Compensation -> Camera Temperature
+Canon_DIGITAL_IXUS_400.jpg TITLE 26284 AE Bracketing -> Flash Guide Number
+Canon_DIGITAL_IXUS_400.jpg TITLE 26285 AE Bracket Value -> AF Point
+Canon_DIGITAL_IXUS_400.jpg TITLE 26286 Focus Distance Upper -> Flash Exposure Compensation
+Canon_DIGITAL_IXUS_400.jpg TITLE 26287 Focus Distance Lower -> AE Bracketing
+Canon_DIGITAL_IXUS_400.jpg TITLE 26288 FNumber -> AE Bracket Value
+Canon_DIGITAL_IXUS_400.jpg TITLE 26289 Exposure Time -> Control Mode
+Canon_DIGITAL_IXUS_400.jpg TITLE 26290 Bulb Duration -> Focus Distance Upper
+Canon_DIGITAL_IXUS_400.jpg TITLE 26291 Camera Type -> Focus Distance Lower
+Canon_DIGITAL_IXUS_400.jpg TITLE 26292 Auto Rotate -> F-Number
+Canon_DIGITAL_IXUS_400.jpg TITLE 26293 ND Filter -> Exposure Time
+Canon_DIGITAL_IXUS_400.jpg TITLE 26294 Self-timer -> Measured EV 2
+Canon_DIGITAL_IXUS_400.jpg TITLE 26295 Manual Flash Output -> Bulb Duration
+Canon_PowerShot_S40.jpg LOST  26265 Focal Length = 682
+Canon_PowerShot_S40.jpg TITLE 26266 Focal Plane X Size -> Focal Length
+Canon_PowerShot_S40.jpg TITLE 26267 Focal Plane Y Size -> Focal Plane X Size
+Canon_PowerShot_S40.jpg LOST  26270 Shot ISO = 100
+Canon_PowerShot_S40.jpg TITLE 26271 Measured EV -> Shot ISO
+Canon_PowerShot_S40.jpg TITLE 26272 Target Aperture -> Measured EV
+Canon_PowerShot_S40.jpg TITLE 26273 Target Exposure Time -> Target Aperture
+Canon_PowerShot_S40.jpg TITLE 26274 Exposure Compensation -> Target Exposure Time
+Canon_PowerShot_S40.jpg TITLE 26275 White Balance -> Exposure Compensation
+Canon_PowerShot_S40.jpg TITLE 26276 Slow Shutter -> White Balance
+Canon_PowerShot_S40.jpg TITLE 26277 Sequence Number -> Slow Shutter
+Canon_PowerShot_S40.jpg TITLE 26278 Flash Guide Number -> Sequence Number
+Canon_PowerShot_S40.jpg TITLE 26279 AF Point -> Optical Zoom Code
+Canon_PowerShot_S40.jpg TITLE 26280 Flash Exposure Compensation -> Camera Temperature
+Canon_PowerShot_S40.jpg TITLE 26281 AE Bracketing -> Flash Guide Number
+Canon_PowerShot_S40.jpg TITLE 26282 AE Bracket Value -> AF Point
+Canon_PowerShot_S40.jpg TITLE 26283 Focus Distance Upper -> Flash Exposure Compensation
+Canon_PowerShot_S40.jpg TITLE 26284 Focus Distance Lower -> AE Bracketing
+Canon_PowerShot_S40.jpg TITLE 26285 FNumber -> AE Bracket Value
+Canon_PowerShot_S40.jpg TITLE 26286 Exposure Time -> Control Mode
+Canon_PowerShot_S40.jpg TITLE 26287 Bulb Duration -> Focus Distance Upper
+Canon_PowerShot_S40.jpg TITLE 26288 Camera Type -> Focus Distance Lower
+canon-ixus.jpg VALUE 26257 Target Exposure Time: 1/346 -> 1/347
+canon-ixus.jpg TITLE 26262 Flash Guide Number -> Optical Zoom Code
+canon-ixus.jpg TITLE 26263 AF Point -> Camera Temperature
+fujifilm-dx10.jpg VALUE 33432 Copyright: J P Bowen  (Photographer) -  (Editor) -> J P Bowen  (Photographer) - [None] (Editor)
+fujifilm-finepix40i.jpg VALUE 33432 Copyright: [None] (Photographer) -  (Editor) -> [None] (Photographer) - [None] (Editor)
+fujifilm-mx1700.jpg VALUE 33432 Copyright: [None] (Photographer) -  (Editor) -> [None] (Photographer) - [None] (Editor)
+fujifilm-mx1700.jpg VALUE 37377 Shutter Speed: 7.40 EV (1/168 sec.) -> 7.40 EV (1/169 sec.)
+kodak-dc240.jpg VALUE 33432 Copyright: KODAK DC240 ZOOM DIGITAL CAMERA  (Photographer) -  (Editor) -> KODAK DC240 ZOOM DIGITAL CAMERA  (Photographer) - [None] (Editor)
+ricoh-rdc5300.jpg VALUE 33432 Copyright: (C) by RDC-5300 User      (Photographer) -  (Editor) -> (C) by RDC-5300 User      (Photographer) - [None] (Editor)
+ricoh-rdc5300.jpg VALUE 37377 Shutter Speed: 6.50 EV (1/90 sec.) -> 6.50 EV (1/91 sec.)
+Fujifilm_FinePix6900ZOOM.jpg VALUE 33432 Copyright: [None] (Photographer) -  (Editor) -> [None] (Photographer) - [None] (Editor)
+Fujifilm_FinePix_E500.jpg VALUE 33432 Copyright: [None] (Photographer) -  (Editor) -> [None] (Photographer) - [None] (Editor)
+Fujifilm_FinePix_E500.jpg VALUE 37377 Shutter Speed: 6.30 EV (1/78 sec.) -> 6.30 EV (1/79 sec.)
+canon_hdr_NO.jpg VALUE 33432 Copyright: [None] (Photographer) -  (Editor) -> [None] (Photographer) - [None] (Editor)
+canon_hdr_NO.jpg VALUE 37377 Shutter Speed: 5.91 EV (1/59 sec.) -> 5.91 EV (1/60 sec.)
+canon_hdr_NO.jpg TITLE 26264 Photo Effect -> Spot Metering Mode
+canon_hdr_NO.jpg TITLE 26265 Manual Flash Output -> Photo Effect
+canon_hdr_NO.jpg TITLE 26266 Color Tone -> Manual Flash Output
+canon_hdr_YES.jpg VALUE 33432 Copyright: [None] (Photographer) -  (Editor) -> [None] (Photographer) - [None] (Editor)
+canon_hdr_YES.jpg VALUE 37377 Shutter Speed: 7.66 EV (1/201 sec.) -> 7.66 EV (1/202 sec.)
+canon_hdr_YES.jpg TITLE 26264 Photo Effect -> Spot Metering Mode
+canon_hdr_YES.jpg TITLE 26265 Manual Flash Output -> Photo Effect
+canon_hdr_YES.jpg TITLE 26266 Color Tone -> Manual Flash Output
+long_description.jpg VALUE 33432 Copyright: [None] (Photographer) -  (Editor) -> [None] (Photographer) - [None] (Editor)
+jolla.jpg VALUE 37377 Shutter Speed: 4.64 EV (1/24 sec.) -> 4.64 EV (1/25 sec.)
+Nikon_D70.jpg VALUE 37377 Shutter Speed: 7.64 EV (1/199 sec.) -> 7.64 EV (1/200 sec.)
+Pentax_K10D.jpg VALUE 33432 Copyright: Laitche (This file is in the public domain.) (Photographer) -  (Editor) -> Laitche (This file is in the public domain.) (Photographer) - [None] (Editor)
+Samsung_Digimax_i50_MP3.jpg VALUE 33432 Copyright: COPYRIGHT, 2005 (Photographer) -  (Editor) -> COPYRIGHT, 2005 (Photographer) - [None] (Editor)
+11-tests.jpg TITLE 26264 Photo Effect -> Spot Metering Mode
+11-tests.jpg TITLE 26265 Manual Flash Output -> Photo Effect
+11-tests.jpg TITLE 26266 Color Tone -> Manual Flash Output
+11-tests.jpg LOST  26268 Focal Length = 0
+11-tests.jpg TITLE 26269 Focal Plane X Size -> Focal Length
+11-tests.jpg TITLE 26270 Focal Plane Y Size -> Focal Plane X Size
+22-canon_tags.jpg TITLE 26264 Photo Effect -> Spot Metering Mode
+22-canon_tags.jpg TITLE 26265 Manual Flash Output -> Photo Effect
+22-canon_tags.jpg TITLE 26266 Color Tone -> Manual Flash Output
+22-canon_tags.jpg LOST  26268 Focal Length = 5800
+22-canon_tags.jpg TITLE 26269 Focal Plane X Size -> Focal Length
+22-canon_tags.jpg TITLE 26270 Focal Plane Y Size -> Focal Plane X Size
+22-canon_tags.jpg LOST  26273 Shot ISO = 50
+22-canon_tags.jpg TITLE 26274 Measured EV -> Shot ISO
+22-canon_tags.jpg TITLE 26275 Target Aperture -> Measured EV
+22-canon_tags.jpg TITLE 26276 Target Exposure Time -> Target Aperture
+22-canon_tags.jpg TITLE 26277 Exposure Compensation -> Target Exposure Time
+22-canon_tags.jpg TITLE 26278 White Balance -> Exposure Compensation
+22-canon_tags.jpg TITLE 26279 Slow Shutter -> White Balance
+22-canon_tags.jpg TITLE 26280 Sequence Number -> Slow Shutter
+22-canon_tags.jpg TITLE 26281 Flash Guide Number -> Sequence Number
+22-canon_tags.jpg TITLE 26282 AF Point -> Optical Zoom Code
+22-canon_tags.jpg TITLE 26283 Flash Exposure Compensation -> Camera Temperature
+22-canon_tags.jpg TITLE 26284 AE Bracketing -> Flash Guide Number
+22-canon_tags.jpg TITLE 26285 AE Bracket Value -> AF Point
+22-canon_tags.jpg TITLE 26286 Focus Distance Upper -> Flash Exposure Compensation
+22-canon_tags.jpg TITLE 26287 Focus Distance Lower -> AE Bracketing
+22-canon_tags.jpg TITLE 26288 FNumber -> AE Bracket Value
+22-canon_tags.jpg TITLE 26289 Exposure Time -> Control Mode
+22-canon_tags.jpg TITLE 26290 Bulb Duration -> Focus Distance Upper
+22-canon_tags.jpg TITLE 26291 Camera Type -> Focus Distance Lower
+22-canon_tags.jpg TITLE 26292 Auto Rotate -> F-Number
+22-canon_tags.jpg TITLE 26293 ND Filter -> Exposure Time
+22-canon_tags.jpg TITLE 26294 Self-timer -> Measured EV 2
+22-canon_tags.jpg TITLE 26295 Manual Flash Output -> Bulb Duration
+28-hex_value.jpg VALUE 37377 Shutter Speed: 9.31 EV (1/635 sec.) -> 9.31 EV (1/636 sec.)
+28-hex_value.jpg LOST  22138 Focal Type = Invalid format 'Undefined', expected 'Short'.
+28-hex_value.jpg LOST  26234 Focal Length = Invalid format 'Undefined', expected 'Short'.
+28-hex_value.jpg LOST  26235 Focal Plane X Size = Invalid format 'Undefined', expected 'Short'.
+28-hex_value.jpg LOST  26236 Focal Plane Y Size = Invalid format 'Undefined', expected 'Short'.
+30-type_error.jpg VALUE 33432 Copyright: Francisco Gonzalez (Photographer) -  (Editor) -> Francisco Gonzalez (Photographer) - [None] (Editor)
+32-lens_data.jpeg VALUE 33432 Copyright: Ilya Kurikhin                                          (Photographer) -  (Editor) -> Ilya Kurikhin                                          (Photographer) - [None] (Editor)
+35-empty.jpg VALUE 38523 Preview Length: 30440 -> 30440 
+35-empty.jpg VALUE 38524 Preview Start: 2130 -> 2130 
+35-empty.jpg VALUE 46746 Object Distance: 536870912 -> 536870912 
+36-memory_error.jpg VALUE 38523 Preview Length: 31898 -> 31898 
+36-memory_error.jpg VALUE 38524 Preview Start: 1260 -> 1260 
+36-memory_error.jpg VALUE 46746 Object Distance: 536870912 -> 536870912 
+42_IndexError.jpg VALUE 33432 Copyright: [None] (Photographer) -  (Editor) -> [None] (Photographer) - [None] (Editor)
+45-gps_ifd.jpg VALUE 33432 Copyright: TM&Copyright (C) 2010 Sony Computer Entertainment Inc. (Photographer) -  (Editor) -> TM&Copyright (C) 2010 Sony Computer Entertainment Inc. (Photographer) - [None] (Editor)
+46_UnicodeEncodeError.jpg VALUE 33432 Copyright: Copyright © 2012 Robert Muckley (Photographer) -  (Editor) -> Copyright © 2012 Robert Muckley (Photographer) - [None] (Editor)
+46_UnicodeEncodeError.jpg VALUE 37377 Shutter Speed: 5.64 EV (1/49 sec.) -> 5.64 EV (1/50 sec.)
+87_OSError.jpg LOST  42240 Gamma = 2.2
+87_OSError.jpg TITLE 22296 Serial Number -> Serial Number 2

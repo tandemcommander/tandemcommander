@@ -93,6 +93,7 @@
 #include "salsyncrootcache.h" // feature 454 test phase
 #include "salcfgmigrate.h"    // feature 343
 #include "salexiforient.h"    // feature 267
+#include "salexifnoteid.h"    // feature 485
 #include "salumbalance.h"     // feature 268
 #include "salftplisting.h"    // feature 269
 #include "salarcpathspell.h"  // feature 273
@@ -18298,6 +18299,194 @@ static void TestExifOrient267()
     CHECK(Apply267(mirroredFirst, CSalExifTurn{1, false, false}) != Shown267(s, 5));
 }
 
+// feature 485: the numbers of PictView's Exif window for MakerNote entries (salexifnoteid.h).
+// The reference is EXIF.DLL's loop before 485, copied: it numbered the entries the library titled.
+struct CNoteEntry485
+{
+    unsigned int Tag;
+    bool Titled; // the library in use gives a title
+};
+
+static std::vector<std::pair<int, unsigned int>> OldRule485(const std::vector<CNoteEntry485>& e,
+                                                            const std::vector<bool>& titled)
+{
+    std::vector<std::pair<int, unsigned int>> out; // (index, number)
+    unsigned prevId = (unsigned)-1, cnt = 0x1000;
+    for (size_t i = 0; i < e.size(); i++)
+        if (titled[i])
+        {
+            unsigned int id = e[i].Tag + 0x5678;
+            if (id == prevId)
+                id += cnt++;
+            else
+                prevId = id;
+            out.push_back({(int)i, id});
+        }
+    return out;
+}
+
+static std::vector<std::pair<int, unsigned int>> NewRule485(const std::vector<CNoteEntry485>& e, bool canon)
+{
+    std::vector<std::pair<int, unsigned int>> out;
+    SalExifNoteNumbering n;
+    SalExifNoteNumberingInit(&n);
+    for (size_t i = 0; i < e.size(); i++)
+    {
+        unsigned int number = 0;
+        if (SalExifNoteNumber(&n, (unsigned int)i, e[i].Tag, canon ? 1 : 0, e[i].Titled ? 1 : 0, &number))
+            out.push_back({(int)i, number});
+    }
+    return out;
+}
+
+// a Canon block: the arrays run their full length, 'extra' names positions only 0.6.26 titles
+static std::vector<CNoteEntry485> CanonBlock485(const std::vector<std::pair<unsigned int, unsigned int>>& runs,
+                                                const std::vector<std::pair<unsigned int, unsigned int>>& extra,
+                                                const std::vector<std::pair<unsigned int, unsigned int>>& dropped)
+{
+    std::vector<CNoteEntry485> e;
+    for (auto& r : runs)
+        for (unsigned int p = 0; p < r.second; p++)
+        {
+            bool t = SalExifCanonTitledV020(r.first, p) != 0;
+            for (auto& x : extra)
+                if (x.first == r.first && x.second == p)
+                    t = true;
+            for (auto& x : dropped)
+                if (x.first == r.first && x.second == p)
+                    t = false;
+            e.push_back({r.first, t});
+        }
+    return e;
+}
+
+static void TestExifNoteId485()
+{
+    // the 0.6.20 tables: named positions per array tag (35, 4, 24, 2, 4), whole tags, unknown tags
+    int named[5] = {0, 0, 0, 0, 0};
+    const unsigned int arrays[5] = {0x0001, 0x0002, 0x0004, 0x0005, 0x00a0};
+    for (int a = 0; a < 5; a++)
+        for (unsigned int p = 0; p < 200; p++)
+            named[a] += SalExifCanonTitledV020(arrays[a], p);
+    CHECK(named[0] == 35 && named[1] == 4 && named[2] == 24 && named[3] == 2 && named[4] == 4);
+    CHECK(SalExifCanonTitledV020(0x0001, 0) && !SalExifCanonTitledV020(0x0001, 5) &&
+          !SalExifCanonTitledV020(0x0001, 7) && SalExifCanonTitledV020(0x0001, 41) &&
+          !SalExifCanonTitledV020(0x0001, 42));
+    CHECK(SalExifCanonTitledV020(0x0004, 32) && !SalExifCanonTitledV020(0x0004, 9) &&
+          !SalExifCanonTitledV020(0x0004, 33));
+    CHECK(SalExifCanonTitledV020(0x0005, 2) && SalExifCanonTitledV020(0x0005, 5) && !SalExifCanonTitledV020(0x0005, 0));
+    CHECK(SalExifCanonTitledV020(0x00a0, 9) && !SalExifCanonTitledV020(0x00a0, 1));
+    CHECK(SalExifCanonTitledV020(0x0006, 0) && SalExifCanonTitledV020(0x000c, 0) &&
+          SalExifCanonTitledV020(0x000f, 17)); // Custom Functions: every value
+    CHECK(!SalExifCanonTitledV020(0x0003, 0) && !SalExifCanonTitledV020(0x0010, 0) &&
+          !SalExifCanonTitledV020(0x00b4, 0)); // not in its table: never titled
+
+    // other makers: exactly the old rule, whatever the titles
+    {
+        unsigned int seed = 485;
+        for (int round = 0; round < 200; round++)
+        {
+            std::vector<CNoteEntry485> e;
+            std::vector<bool> t;
+            int n = (int)(seed % 40);
+            for (int i = 0; i < n; i++)
+            {
+                seed = seed * 1103515245u + 12345u;
+                unsigned int tag = (seed >> 16) % 6; // repeated tags in a row happen
+                bool titled = ((seed >> 8) & 3) != 0;
+                e.push_back({tag, titled});
+                t.push_back(titled);
+            }
+            CHECK(NewRule485(e, false) == OldRule485(e, t));
+        }
+    }
+
+    // Canon, the same titles as 0.6.20: the old numbers
+    std::vector<std::pair<unsigned int, unsigned int>> runs = {
+        {0x0001, 46}, {0x0002, 4}, {0x0003, 4}, {0x0004, 34}, {0x0006, 1}, {0x0007, 1}, {0x0009, 1}, {0x0010, 1}, {0x000c, 1}, {0x000f, 6}, {0x00a0, 11}, {0x0005, 6}};
+    {
+        std::vector<CNoteEntry485> e = CanonBlock485(runs, {}, {});
+        std::vector<bool> t;
+        for (auto& x : e)
+            t.push_back(x.Titled);
+        CHECK(NewRule485(e, true) == OldRule485(e, t));
+    }
+
+    // Canon, more values titled (as 0.6.26 does - the measured case: Settings 1 position 5 named,
+    // "Photo Effect" and every later array value moved by one with the old rule) and some 0.6.20
+    // titles gone: every entry 0.6.20 listed keeps its number, the new ones get numbers of their own
+    {
+        std::vector<std::pair<unsigned int, unsigned int>> extra = {{0x0001, 5}, {0x0001, 7}, {0x0001, 42}, {0x0004, 9}, {0x0004, 33}, {0x00a0, 1}, {0x0003, 0}, {0x0010, 0}};
+        std::vector<std::pair<unsigned int, unsigned int>> dropped = {{0x0001, 21}, {0x000f, 2}};
+        std::vector<CNoteEntry485> oldE = CanonBlock485(runs, {}, {});
+        std::vector<CNoteEntry485> newE = CanonBlock485(runs, extra, dropped);
+        std::vector<bool> oldT;
+        for (auto& x : oldE)
+            oldT.push_back(x.Titled);
+        std::vector<std::pair<int, unsigned int>> want = OldRule485(oldE, oldT);
+        std::vector<std::pair<int, unsigned int>> got = NewRule485(newE, true);
+        // the plain old rule on the new titles moves numbers (the defect measured on real files)
+        std::vector<bool> newT;
+        for (auto& x : newE)
+            newT.push_back(x.Titled);
+        CHECK(OldRule485(newE, newT) != got);
+        size_t kept = 0, fresh = 0, lost = 0;
+        bool sameNumbers = true, freshDistinct = true;
+        std::vector<unsigned int> all;
+        for (auto& w : want)
+        {
+            auto it = std::find_if(got.begin(), got.end(), [&](const std::pair<int, unsigned int>& g)
+                                   { return g.first == w.first; });
+            if (it == got.end())
+                lost++; // titled by 0.6.20 only
+            else if (it->second == w.second)
+                kept++;
+            else
+                sameNumbers = false;
+        }
+        for (auto& g : got)
+        {
+            all.push_back(g.second);
+            bool wasOld = std::find_if(want.begin(), want.end(), [&](const std::pair<int, unsigned int>& w)
+                                       { return w.first == g.first; }) != want.end();
+            if (!wasOld)
+            {
+                fresh++;
+                if ((g.second & SALEXIFNOTE_NEW) == 0)
+                    freshDistinct = false;
+                for (auto& w : want)
+                    if (w.second == g.second)
+                        freshDistinct = false;
+            }
+        }
+        std::sort(all.begin(), all.end());
+        CHECK(sameNumbers);
+        CHECK(kept == want.size() - 2 && lost == 2); // the two dropped ones
+        CHECK(fresh == extra.size());
+        CHECK(freshDistinct);
+        CHECK(std::adjacent_find(all.begin(), all.end()) == all.end()); // no number twice
+        // a fresh number names its tag and position
+        auto f = std::find_if(got.begin(), got.end(), [&](const std::pair<int, unsigned int>& g)
+                              { return newE[g.first].Tag == 0x0001 && g.first == 5; });
+        CHECK(f != got.end() && f->second == (SALEXIFNOTE_NEW | (0x0001u << 15) | 5u));
+    }
+
+    // a run's position restarts at every new tag, also when a tag comes twice in a row of entries
+    {
+        SalExifNoteNumbering n;
+        unsigned int num = 0;
+        SalExifNoteNumberingInit(&n);
+        CHECK(SalExifNoteNumber(&n, 0, 0x0001, 1, 1, &num) && num == 0x5679);
+        CHECK(!SalExifNoteNumber(&n, 1, 0x0001, 1, 0, &num));                          // position 1 titled in 0.6.20, not now
+        CHECK(SalExifNoteNumber(&n, 2, 0x0001, 1, 1, &num) && num == 0x5679 + 0x1001); // the counter went on
+        CHECK(SalExifNoteNumber(&n, 3, 0x0003, 1, 1, &num) && num == (SALEXIFNOTE_NEW | (3u << 15)));
+        CHECK(SalExifNoteNumber(&n, 4, 0x0002, 1, 1, &num) && num == 0x567A);
+        // a position past the 15 bits of the number is clamped, never spills into the tag
+        CHECK(SalExifNoteNumber(&n, 4 + 40000, 0x0002, 1, 1, &num) && (num & 0x7FFFu) == 0x7FFFu &&
+              ((num >> 15) & 0xFFFFu) == 0x0002u);
+    }
+}
+
 // feature 268: the actions of salumbalance.h for a list of entry kinds, as one string - L load,
 // E load as a plain end, S skip
 static std::string Balance268(const std::vector<CSalUMEntryKind>& kinds)
@@ -32850,6 +33039,7 @@ int main(int argc, char** argv)
     TestCfgRoot343();
     TestNetDriveSameRemote264();
     TestExifOrient267();
+    TestExifNoteId485();
     TestUserMenuBalance268();
     TestFtpListingField269();
     TestArcPathRespell273();
