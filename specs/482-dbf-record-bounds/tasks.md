@@ -29,12 +29,12 @@ description: "Tasks for 482 - DB Viewer refuses a DBF whose fields do not fit it
 **Independent test**: the 4 `ok_*` fixtures open in the harness and in the viewer.
 
 - [X] T007 [US2] Run the ASan harness against the branch's dbflib (`run_all.ps1`): 9 refused, 4 opened inside the record (`ok_*`, incl. `ok_memo`) with the same printed cell bytes as main's dbflib; record in `fix-log.md`; negative control: the same harness on main's dbflib still shows the overflows
-- [ ] T008 [US2] Write the GUI probe `specs/482-dbf-record-bounds/probe/dbv482_probe.ps1` (style of `specs/130-plugin-mixed-templates/probe/plugmix_probe.ps1`: registry backup/restore, fixture under `%TEMP%`): F3 on each crafted file -> the "unrecognized database format" box, no grid; F3 on each valid file -> the viewer window without a box; run it on the hidden desktop before (main's build) and after
+- [X] T008 [US2] Write the GUI probe `specs/482-dbf-record-bounds/probe/dbv482_probe.ps1` (style of `specs/130-plugin-mixed-templates/probe/plugmix_probe.ps1`: registry backup/restore, fixture under `%TEMP%`): F3 on each crafted file -> the "unrecognized database format" box, no grid; F3 on each valid file -> the viewer window without a box; run it on the hidden desktop before (main's build) and after
 
 ## Phase 5: Polish
 
-- [ ] T009 Encoding guard `python tools/check_encoding.py --strict` -> TOTAL: 0; `build.cmd` -> BUILD SUCCEEDED; `saltests` -> 0 failed
-- [ ] T010 `fix-log.md` complete (before / after, commands, results)
+- [X] T009 Encoding guard `python tools/check_encoding.py --strict` -> TOTAL: 0; `build.cmd` -> BUILD SUCCEEDED; `saltests` -> 0 failed
+- [X] T010 `fix-log.md` complete (before / after, commands, results)
 
 ## Dependencies
 

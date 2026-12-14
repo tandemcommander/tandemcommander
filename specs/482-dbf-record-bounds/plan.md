@@ -8,8 +8,8 @@
 The DB Viewer's DBF reader (`cDBF`, `src/plugins/dbviewer/dbflib/dbflib.cpp`) lays the fields out by
 summing their declared lengths and never compares the result with the header's record size; the viewer
 allocates exactly the record size and `CParserInterfaceDBF::GetCellText` reads at each field's position.
-The open now refuses (`DBFE_NOT_XBASE` -> the existing "File has unrecognized database format." box) a
-record size of 0, a header length below the fixed header plus terminator, and any field whose position
+The open now refuses (`DBFE_NOT_XBASE`; the viewer then falls back to its CSV reader as for every file that
+is not a DBF, unchanged) a record size of 0, a header length below the fixed header plus terminator, and any field whose position
 plus the larger of its declared length and the bytes the viewer reads for its type exceeds the record.
 The rule is header-only in `src/common/saldbflayout.h` (shared by the plug-in and `saltests`);
 `GetCellText` checks the same rule again before reading (defence in depth: an empty cell). The dead
@@ -39,7 +39,7 @@ Maintainer decisions followed: none (the item has no `## Decisions`).
 | III. Incremental modernization | local change in one plug-in + one header |
 | IV. Windows commitment | unchanged |
 | V. Plugin architecture | plug-in ABI untouched (`dbflib` is internal to the plug-in) |
-| VI. UI consistency | reuses the existing message; no new string, no `.slt` refresh |
+| VI. UI consistency | the existing refusal path (CSV fallback, else the existing box); no new string, no `.slt` refresh |
 
 Gate: PASS (pre- and post-design).
 

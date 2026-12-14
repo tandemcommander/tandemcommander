@@ -24,6 +24,6 @@ bool SalDbfFieldFits(unsigned long pos, unsigned long len, unsigned char type, b
 ```
 
 Callers:
-- `cDBF::cDBF`: record size 0 -> `DBFE_NOT_XBASE`; header length invalid -> `DBFE_NOT_XBASE`;
+- `cDBF::cDBF` (the viewer then falls back to its CSV reader, unchanged): record size 0 -> `DBFE_NOT_XBASE`; header length invalid -> `DBFE_NOT_XBASE`;
   after the field loop, any field failing `SalDbfFieldFits` -> `DBFE_NOT_XBASE` (all three families).
 - `CParserInterfaceDBF::GetCellText`: a field failing `SalDbfFieldFits` -> empty cell.

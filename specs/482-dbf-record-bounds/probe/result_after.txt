@@ -1,0 +1,34 @@
+dbv482_probe (feature 482)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 15:07; desktop 'tc_probe_34328'; registry key existed True; export SHA-256 CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+Fixture : 13 folders under C:\Users\pavel\AppData\Local\Temp\tc482
+
+BAD-char_past_record VIEW   PASS        expected: not opened as a DBF; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\char_past_record\char_past_record.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u000968 bytes | Record count:\u000954 | Field count:\u00091 | '
+BAD-char_past_record END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAD-foxpro_char_64k VIEW   PASS        expected: not opened as a DBF; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\foxpro_char_64k\foxpro_char_64k.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u000968 bytes | Record count:\u000953 | Field count:\u00093 | '
+BAD-foxpro_char_64k END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAD-date_short VIEW   PASS        expected: not opened as a DBF; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\date_short\date_short.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u000968 bytes | Record count:\u000954 | Field count:\u00091 | '
+BAD-date_short END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAD-foxpro_cur_short VIEW   PASS        expected: not opened as a DBF; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\foxpro_cur_short\foxpro_cur_short.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u000968 bytes | Record count:\u000953 | Field count:\u00091 | '
+BAD-foxpro_cur_short END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAD-record_size_0 VIEW   PASS        expected: not opened as a DBF; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\record_size_0\record_size_0.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u000966 bytes | Record count:\u000958 | Field count:\u00091 | '
+BAD-record_size_0 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAD-header_short VIEW   PASS        expected: not opened as a DBF; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\header_short\header_short.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u000968 bytes | Record count:\u000958 | Field count:\u00091 | '
+BAD-header_short END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAD-dbase7_char_past_record VIEW   PASS        expected: not opened as a DBF; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\dbase7_char_past_record\dbase7_char_past_record.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u0009120 bytes | Record count:\u0009106 | Field count:\u00091 | '
+BAD-dbase7_char_past_record END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAD-dbase7_header_short VIEW   PASS        expected: not opened as a DBF; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\dbase7_header_short\dbase7_header_short.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u0009120 bytes | Record count:\u0009106 | Field count:\u00091 | '
+BAD-dbase7_header_short END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAD-dbase2_char_past_record VIEW   PASS        expected: not opened as a DBF; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\dbase2_char_past_record\dbase2_char_past_record.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u0009524 bytes | Record count:\u0009511 | Field count:\u00091 | '
+BAD-dbase2_char_past_record END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OK-ok_dbase2 VIEW   PASS        expected: opened as a DBF, no box; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\ok_dbase2\ok_dbase2.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u0009528 bytes | Version:\u0009dBase II | Record count:\u00091 | Field count:\u00091 | Memo-field count:\u00090 | Header size:\u0009521 bytes | Record size:\u00096 bytes | Code page:\u00090 | '
+OK-ok_dbase2 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OK-ok_dbase3 VIEW   PASS        expected: opened as a DBF, no box; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\ok_dbase3\ok_dbase3.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u0009154 bytes | Version:\u0009dBase III | Record count:\u00091 | Field count:\u00093 | Memo-field count:\u00090 | Header size:\u0009129 bytes | Record size:\u000924 bytes | Code page:\u00090 | '
+OK-ok_dbase3 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OK-ok_dbase7 VIEW   PASS        expected: opened as a DBF, no box; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\ok_dbase7\ok_dbase7.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u0009175 bytes | Version:\u0009Visual dBase 7 | Record count:\u00091 | Field count:\u00092 | Memo-field count:\u00090 | Header size:\u0009165 bytes | Record size:\u00099 bytes | Code page:\u00090 | '
+OK-ok_dbase7 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OK-ok_memo VIEW   PASS        expected: opened as a DBF, no box; box: none; viewer window: yes; Properties: 'C:\Users\pavel\AppData\Local\Temp\tc482\ok_memo\ok_memo.dbf |  | Modified:\u0009pond\u011Bl\u00ED 14. prosince 2026, 15:07:46 | Size:\u0009114 bytes | Version:\u0009dBase III | Record count:\u00091 | Field count:\u00092 | Memo-field count:\u00091 | Header size:\u000997 bytes | Record size:\u000916 bytes | Code page:\u00090 | '
+OK-ok_memo END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578 / after CE9EBE7FE97BD1A30DDFDF615AC0319EDD262525D1977F47FA1AC78A6D4DC578
+
+Rows: PASS 26, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

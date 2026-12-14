@@ -33,8 +33,10 @@ code that parses a second untrusted file.
 
 ## R5 - Refusal status
 
-Decision: `DBFE_NOT_XBASE` -> `psUnknownFile` -> `IDS_DBFE_NOT_XBASE` "File has unrecognized database
-format." No new string.
+Decision: `DBFE_NOT_XBASE` -> `psUnknownFile`. `CDatabase::Open` (data.cpp) then tries the CSV reader, as
+for every file the DBF reader refuses; only when that fails too the box `IDS_DBFE_NOT_XBASE` "File has
+unrecognized database format." appears. Measured with the probe (first run expected the box: 9 FAIL with the
+fix - the file was shown as text). The fallback is kept. No new string.
 
 ## R6 - Defence in depth in GetCellText
 
