@@ -42,7 +42,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477 |
 | PictView | 105, 111, 120, 267, 427, 440, 485 |
 | Undelete | 114, 115, 148, 324 |
-| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482 |
+| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
@@ -8812,3 +8812,34 @@ a few early ones are out of sequence).
     20 / 0 (with the 142 wide-name rows), 267's probe 80 / 0; saltests 658,900 / 0
     (`TestExifNoteId485`). Two refute-first reviews: review 1 one MUST (the highlight range, fixed)
     and a warning-scope NOTE (fixed); review 2 no MUST, one SHOULD (the pragma placement, fixed).
+- 486-regedt-export-safe-replace: **the Registry Editor's Export deleted an existing `.reg` file before the
+  new export ran** - after *Yes* to "replace?", any failure (the key deleted meanwhile, a folder that
+  allows deleting but not creating files, a key name holding `"`, the whole registry for an
+  administrator with UAC: `regedit.exe` failed to start with 740) left the user with no file at all.
+  Now the export goes into a reserved `tcrXXXX.tmp` in the target's folder (`SalCreateTempNextToW`),
+  `reg.exe ... /y` may overwrite only that file, success is exit code 0 and a non-empty file, and only
+  then `SalReplaceWithTempW` (105) puts it in place - a file symbolic link is followed (399); a failure
+  keeps the old file and says so; the export kept under its temporary name is named
+  (`IDS_EXPORTLEFTAT`, `%ls`). On the way: the key argument escaped by the CommandLineToArgvW rules,
+  `regedit.exe` started with `__COMPAT_LAYER=RunAsInvoker` (the whole-registry export works without
+  elevation, what the user can read), a missing tool folder or a command line over 32,766 characters
+  refused, explicit error codes (no stale system text), the target used as its full path
+  (`GetFullPathNameW`) for the question, the replace and the panel refresh. Rules header-only
+  `src/common/salregexport.h`.
+  - **Traps:** `reg.exe EXPORT` onto an existing file without `/y` waits at a prompt on its hidden
+    console for ever; `regedit.exe` ends with 0 also when it wrote nothing (a missing key) - the size
+    decides; the temporary file is made in the folder up to the last backslash, so a typed
+    `C:/.../x.reg` must become a full path first (review 1), and the existence check must use that
+    same full path (a trailing dot or space, review 2); a UTF-8 `%s` insert in a code-page template
+    garbles a non-ASCII path - `%ls` (129). The probe must treat a main window blocked in the export's
+    wait as busy (the wait window does not show on the hidden desktop).
+  - **Limits:** a tool that ends with 0 after a partial write (a full disk) would still replace the
+    target (not measured); a target path near 259 characters with a short name is refused safely
+    (the temporary name is longer); the link path and the kept-export message are not driven (a
+    release-checklist line; reading). Review-3 notes in Inbox
+    `registry-editor-export-small-leftovers-of-review-486-link`.
+  - **Evidence:** from backlog item `registry-editor-export-deletes-the-old-file-before-the-new`. Probe
+    `regexport486_probe.ps1` main 4 / 4 (every failing row lost the file) -> 12 / 0 (new rows SLASH,
+    DOT, UNICODE from the reviews); saltests 659,014 / 0 (`TestRegExport486`, mutants of the quoting
+    and the success rule caught). Three refute-first reviews: 1 one SHOULD (forward slashes, fixed),
+    2 one SHOULD (`%ls`, fixed) and two NOTEs (fixed), 3 four NOTEs of severity 1-3 (Inbox).

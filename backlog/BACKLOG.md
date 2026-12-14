@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-13
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (221) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (13) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (221) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (14) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Registry Editor export deletes the old file before the new export succeeds](items/registry-editor-export-deletes-the-old-file-before-the-new/desc.md) | bug | 7 | data-safety | 486 |
 
 ## Next
 
@@ -403,6 +402,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (221) · [Decisions for 
 | [A .gz stored name over 64 KiB with a short last part after a backslash is refused](items/gz-stored-name-over-64k-with-short-last-part-refused/desc.md) | bug | 1 | archives | review:478 | 2026-12-14 |
 | [PictView Exif highlights: crafted Canon maker notes can give two entries one number](items/pictview-exif-highlights-crafted-canon-maker-notes-can-give/desc.md) | bug | 2 | pictview | review:485 | 2026-12-14 |
 | [Probe library fails to verify the registry restore when started from PowerShell 7](items/probe-library-fails-to-verify-the-registry-restore-when/desc.md) | tech-debt | 3 | tooling | review:475 | 2026-12-14 |
+| [Registry Editor Export: small leftovers of review 486 (link folder, error text, probe)](items/registry-editor-export-small-leftovers-of-review-486-link/desc.md) | bug | 1 | data-safety | review:486 | 2026-12-14 |
 | [SFTP: an open that fails after an OK reply hides the real error or waits out the timeout](items/sftp-an-open-that-fails-after-an-ok-reply-hides-the-real/desc.md) | bug | 2 | sftp | review:476 | 2026-12-14 |
 | [SFTP test: the hostile-open regression does not check that okbad reaches the OK branch](items/sftp-test-the-hostile-open-regression-does-not-check-that/desc.md) | tech-debt | 1 | sftp | review:476 | 2026-12-14 |
 | [TAR: a hard link to a name that clashes after cleaning copies the other member](items/tar-hard-link-to-name-clashing-after-cleaning-copies-other/desc.md) | bug | 1 | archives | review:478 | 2026-12-14 |

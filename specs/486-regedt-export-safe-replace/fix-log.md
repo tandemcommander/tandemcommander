@@ -167,3 +167,21 @@ forward-slash UNC row - the rows tell the fixed code from the old.
   it - an installed Tandem Commander was running at that moment).
 - After the fixes: build OK, saltests 659,014 / 0, encoding 0, probe `result_after_review2.txt`
   **12 PASS / 0 FAIL** (DOT, UNICODE pass), registry restored identical.
+
+### Review 3 (refute-first agent, 2026-12-14)
+
+No MUST, no SHOULD. Re-ran: build up to date, saltests 659,014 / 0, encoding 0, full probe on HEAD
+12 / 0; negative control: `regedt.spl` of 586a7a42 (before review 2) swapped into a copy of the build -
+DOT fails exactly as predicted (no question, "Cannot replace existing file", old file kept), HEAD
+passes it; UNICODE passes on both (a regression guard). Extra measurements: reg.exe with a key name
+starting or ending with `"` exports correctly; `ReplaceFileW` onto a hidden / system target succeeds
+and keeps the attributes. Four NOTEs, severity 1-3 - by the maintainer's rule for a round with only
+severity 1-3 findings, not fixed: Inbox item
+`registry-editor-export-small-leftovers-of-review-486-link` (the link case missing from the
+PRIVACY / help wording, `Error(IDS_FILENAMEISDIR)` with a stale system text, the probe not reading
+the question's file name, the reserve-then-write window of the temporary name).
+
+## Owed to a person
+
+- One line added to `manual-checks-owed-before-the-next-release`: Export onto a file symbolic link
+  (creating a link needs administrator rights or Developer Mode - not driven on the hidden desktop).
