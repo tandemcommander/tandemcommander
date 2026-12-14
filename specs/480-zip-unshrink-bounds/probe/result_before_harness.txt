@@ -1,0 +1,7 @@
+valid      ret=0 seh=0x00000000 out=4 bytes (0xEE bytes in output: 0) guard-before written=0 (lowest offset 0) guard-after written=0 (highest offset 0)
+codesize   ret=0 seh=0x00000000 out=5 bytes (0xEE bytes in output: 1) guard-before written=0 (lowest offset 0) guard-after written=0 (highest offset 0)
+selfloop   ret=-1 seh=0xC0000005 out=0 bytes (0xEE bytes in output: 0) guard-before written=262144 (lowest offset -262144) guard-after written=0 (highest offset 0)
+orphan     ret=0 seh=0x00000000 out=9 bytes (0xEE bytes in output: 0) guard-before written=0 (lowest offset 0) guard-after written=0 (highest offset 0)
+planted short at -4096 now 41 00 (was 00 20)
+fullplant  ret=0 seh=0x00000000 out=7937 bytes (0xEE bytes in output: 0) guard-before written=2 (lowest offset -4096) guard-after written=0 (highest offset 0)
+full : HANG (killed after 20 s)
