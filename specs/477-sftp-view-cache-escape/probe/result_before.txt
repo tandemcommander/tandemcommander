@@ -1,0 +1,58 @@
+sftp477_probe (feature 477), run: before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-14 09:34; desktop 'tc_probe_18956'; ACP 1250; registry key existed True; export SHA-256 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
+Server  : dotsftp.py pid 19356 on 127.0.0.1:2477; fixture C:\Users\pavel\AppData\Local\Temp\tc477 (= the cache folder's ..\tc477)
+
+CTL        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+CTL        ROW    PASS        an ordinary file: a viewer of ok.txt True; at the view: tc477 = (empty); after the close: tc477 = (empty); connected: True [password, host key] at 'sftp:tctest@localhost:2477/ctl'; windows: viewer [C:\Users\pavel\AppData\Local\Temp\SAL49.tmp\ok.txt [Plain Text] - Code Viewer]
+ESC        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ESC        ROW    FAIL        tc477\escaped.txt at the view 'ESCAPED-BY-SERVER', after the close '(none)'; at the view: tc477 = escaped.txt; after the close: tc477 = (empty); connected: True [password, host key] at 'sftp:tctest@localhost:2477/esc'; windows: viewer [C:\Users\pavel\AppData\Local\Temp\tc477\escaped.txt - Viewer]
+VICTIM     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VICTIM     ROW    FAIL        tc477\victim.txt (was 'VICTIM-ORIGINAL') at the view 'OVERWRITTEN-BY-SERVER', after the close '(none)'; at the view: tc477 = victim.txt; after the close: tc477 = (empty); connected: True [password, host key] at 'sftp:tctest@localhost:2477/victim'; windows: viewer [C:\Users\pavel\AppData\Local\Temp\tc477\victim.txt - Viewer]
+DEEP       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DEEP       ROW    FAIL        tc477\deep.txt at the view 'DEEP-BY-SERVER', after the close '(none)'; at the view: tc477 = deep.txt; after the close: tc477 = (empty); connected: True [password, host key] at 'sftp:tctest@localhost:2477/deep'; windows: viewer [C:\Users\pavel\AppData\Local\Temp\tc477\deep.txt - Viewer]
+Registry: restored; identical=True; SHA-256 before 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9 / after 4FB429C5ABB5D411286E53CF9635BA408DAE4D1E3C3972C41E041050AB2C8CE9
+
+Server log:
+  1797237260.498 start 2477
+  1797237260.632 connect
+  1797237260.638 session error SSHException('Error reading SSH protocol banner[WinError 10054] St\u00E1vaj\u00EDc\u00ED p\u0159ipojen\u00ED bylo vynucen\u011B ukon\u010Deno vzd\u00E1len\u00FDm hostitelem')
+  1797237260.638 disconnected
+  1797237264.215 connect
+  1797237264.719 disconnected
+  1797237265.206 connect
+  1797237265.209 realpath /ctl -> /ctl
+  1797237265.210 stat /ctl ok
+  1797237265.211 opendir /ctl ok (1)
+  1797237269.909 open /ctl/ok.txt flags=0x0
+  1797237269.911 close /ctl/ok.txt
+  1797237274.213 disconnected
+  1797237280.272 connect
+  1797237280.775 disconnected
+  1797237281.249 connect
+  1797237281.253 realpath /esc -> /esc
+  1797237281.253 stat /esc ok
+  1797237281.254 opendir /esc ok (1)
+  1797237286.139 open /esc/x\..\..\tc477\escaped.txt flags=0x0
+  1797237286.140 close /esc/x\..\..\tc477\escaped.txt
+  1797237290.256 disconnected
+  1797237296.248 connect
+  1797237296.751 disconnected
+  1797237297.223 connect
+  1797237297.242 realpath /victim -> /victim
+  1797237297.243 stat /victim ok
+  1797237297.243 opendir /victim ok (1)
+  1797237302.064 open /victim/v\..\..\tc477\victim.txt flags=0x0
+  1797237302.066 close /victim/v\..\..\tc477\victim.txt
+  1797237306.246 disconnected
+  1797237312.117 connect
+  1797237312.620 disconnected
+  1797237313.091 connect
+  1797237313.095 realpath /deep -> /deep
+  1797237313.095 stat /deep ok
+  1797237313.096 opendir /deep ok (1)
+  1797237317.958 open /deep/a\b\..\..\..\tc477\deep.txt flags=0x0
+  1797237317.960 close /deep/a\b\..\..\..\tc477\deep.txt
+  1797237322.098 disconnected
+
+Rows: PASS 5, FAIL 3, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

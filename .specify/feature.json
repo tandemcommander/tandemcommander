@@ -1,1 +1,3 @@
-{"feature_directory": "specs/476-sftp-open-double-free"}
+{
+  "feature_directory": "specs/477-sftp-view-cache-escape"
+}
