@@ -1,7 +1,7 @@
 ---
 title: TAR: a hard link to a name that clashes after cleaning copies the other member
 type: bug
-status: new
+status: open
 severity: 1
 area: archives
 source: review:478
@@ -50,3 +50,4 @@ when the two members themselves clash (spec of 478, Clarifications).
 ## Log
 
 - 2026-12-14 — created (source review:478)
+- 2026-12-14 — moved to Next

@@ -1,7 +1,7 @@
 ---
 title: Undelete: a crafted NTFS stream name writes outside the cache or the restore target
 type: bug
-status: new
+status: open
 severity: 6
 area: other-plugins
 source: review:477
@@ -55,3 +55,4 @@ path only. Distinct from the related item, which is about bounds checks of the o
 ## Log
 
 - 2026-12-14 — created (source review:477)
+- 2026-12-14 — moved to Next

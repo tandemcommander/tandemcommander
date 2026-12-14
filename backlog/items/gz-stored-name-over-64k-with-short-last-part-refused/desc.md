@@ -1,7 +1,7 @@
 ---
 title: A .gz stored name over 64 KiB with a short last part after a backslash is refused
 type: bug
-status: new
+status: open
 severity: 1
 area: archives
 source: review:478
@@ -51,3 +51,4 @@ back to the archive's name) would also cover it.
 ## Log
 
 - 2026-12-14 — created (source review:478)
+- 2026-12-14 — moved to Next

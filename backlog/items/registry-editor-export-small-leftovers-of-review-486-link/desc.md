@@ -1,7 +1,7 @@
 ---
 title: Registry Editor Export: small leftovers of review 486 (link folder, error text, probe)
 type: bug
-status: new
+status: open
 severity: 1
 area: data-safety
 source: review:486
@@ -66,3 +66,4 @@ section *Review 3*):
 ## Log
 
 - 2026-12-14 — created (source review:486)
+- 2026-12-14 — moved to Next

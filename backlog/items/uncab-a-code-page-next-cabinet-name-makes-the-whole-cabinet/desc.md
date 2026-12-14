@@ -1,7 +1,7 @@
 ---
 title: UnCAB: a code-page next-cabinet name makes the whole cabinet path decoded in the code page
 type: bug
-status: new
+status: open
 severity: 2
 area: other-plugins
 source: review:479
@@ -52,3 +52,4 @@ fallback). The probe of feature 479 (`specs/479-uncab-dotdot-name/probe/`) has a
 
 - 2026-12-14 — created (source review:479)
 - 2026-12-14 — related item uncab-a-member-named-with-dotdot-is-extracted-outside-target done in feature 479
+- 2026-12-14 — moved to Next

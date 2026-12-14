@@ -1,7 +1,7 @@
 ---
 title: ZIP: a crafted Implode member makes the decoder read past its input buffer
 type: bug
-status: new
+status: open
 severity: 7
 area: archives
 source: measure:480
@@ -79,3 +79,4 @@ over-read gone (ASan clean on run 1), and valid imploded members still extract b
 
 - 2026-12-14 — created (source measure:480)
 - 2026-12-14 — related item zip-a-crafted-shrink-member-writes-outside-decoder-buffers done in feature 480
+- 2026-12-14 — moved to Next
