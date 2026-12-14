@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-14
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (228) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (6) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (228) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (8) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [SFTP: the host key the user accepted is not the key the retry connection checks](items/sftp-an-accepted-host-key-is-not-the-key-the-retry-checks/desc.md) | bug | 7 | sftp | 487 |
 
 ## Next
 
@@ -408,6 +407,8 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (228) · [Decisions for 
 | [Feature 482 code not clang-formatted (DBF layout tests, dbflib blank line)](items/feature-482-code-not-clang-formatted/desc.md) | tech-debt | 1 | other-plugins | review:482 | 2026-12-14 |
 | [Git Client trust scan leftovers of 483: difftool.guiDefault, probe case, guiDefault text](items/git-client-trust-scan-leftovers-of-483-difftool-guidefault/desc.md) | tech-debt | 1 | git-client | review:483 | 2026-12-14 |
 | [Probe library fails to verify the registry restore when started from PowerShell 7](items/probe-library-fails-to-verify-the-registry-restore-when/desc.md) | tech-debt | 3 | tooling | review:475 | 2026-12-14 |
+| [SFTP host-key probe drives no key-authentication rounds](items/sftp-host-key-probe-drives-no-key-authentication-rounds/desc.md) | tech-debt | 2 | tooling | review:487 | 2026-12-14 |
+| [SFTP: a key changed after Connect Once is shown against a stored fingerprint](items/sftp-key-changed-after-once-shown-as-stored-fingerprint/desc.md) | bug | 2 | sftp | review:487 | 2026-12-14 |
 | [SFTP test: the hostile-open regression does not check that okbad reaches the OK branch](items/sftp-test-the-hostile-open-regression-does-not-check-that/desc.md) | tech-debt | 1 | sftp | review:476 | 2026-12-14 |
 | [UnCAB: should the next-disk label of a cabinet header be checked at all](items/uncab-should-the-next-disk-label-of-a-cabinet-header-be/desc.md) | decision | 3 | other-plugins | review:479 | 2026-12-14 |
 | [ZIP probe 481: the DEL-TWIN row passes whichever of the two twins is deleted](items/zip-probe-481-the-del-twin-row-passes-whichever-of-the-two/desc.md) | tech-debt | 1 | archives | review:481 | 2026-12-14 |

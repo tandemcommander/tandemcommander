@@ -97,3 +97,20 @@ Rebuilt after the restore: saltests 659,028 / 0; probe 10 / 0 again.
   SAME-TRUST row: stored and matched in the next round).
 
 ## Review
+
+Review 1 (independent refute-first agent, about 6 min): **no MUST, no SHOULD.** It re-ran saltests
+(659,028 / 0) and the probe on the branch build (10 / 0, registry identical), enumerated the callers
+itself (`fs.cpp` `EnsureConnected`, `Reconnect`; worker joined before the UI reads the fields), and
+found no other use of `TrustHostKeyOnce` / `HostKeyInfo.KeyB64`. NOTEs (severity 1-3 - by the
+maintainer's rule of 2026-12-06 / 12-08 recorded in the Inbox, not fixed in this run):
+- NOTE 1 (severity 2): after *Once*, a different key is shown in the "HAS CHANGED ... Stored fingerprint"
+  wording although the approved key was never stored - the spec's choice (FR-007, no new UI text).
+- NOTE 2 (severity 1): `_strdup(Params.Host)` failing makes the same key asked about again as "changed
+  from" itself - refuses, misleading text only. NOTE 1 + 2 -> Inbox
+  `sftp-key-changed-after-once-shown-as-stored-fingerprint`.
+- NOTE 3 (severity 2): the probe drives password login only; passphrase retry and password-fallback rounds
+  pass the same check in code but are not driven -> Inbox
+  `sftp-host-key-probe-drives-no-key-authentication-rounds`.
+- NOTE 4 (informational): the saltests "negative control" is a local copy of the flag rule, i.e. it
+  shows the cases separate the rules; the real negative control is the weakened shipped header above.
+  No change.
