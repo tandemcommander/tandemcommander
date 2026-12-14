@@ -117,8 +117,8 @@ the run's severity rule.
 - **FR-009**: The item's short mutation pass over Explode, Reduce and Deflate64 MUST be run and recorded;
   findings follow the severity rule of the run (5 or less fixed here with a check, 6 or more an Inbox item).
 
-- **FR-010**: The checks MUST cost only constant work per code; valid members decode with no noticeable
-  slowdown.
+- **FR-010**: The checks MUST cost only constant work per code; on a valid stream of at least 1 MiB the new
+  decoder takes at most 1.5 times the old decoder's time.
 
 ### Key Entities
 
