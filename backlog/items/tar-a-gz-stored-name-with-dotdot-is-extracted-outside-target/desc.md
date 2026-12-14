@@ -7,8 +7,8 @@ area: archives
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-14
+verified: 2026-12-14 89cbd960
 effort: M
 feature: -
 related: [a-gz-file-whose-stored-name-is-too-long-for-windows-refuse, tar-wtf8-names-read-in-code-page]
@@ -59,3 +59,4 @@ fixes both.
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-14 — verified at 89cbd960: reproduced at 89cbd960 by probe name478: gz stored name ..\..\x lands 2 levels above target (Unpack and F5); tar/cpio a:b writes an NTFS stream, t. / CON kept
