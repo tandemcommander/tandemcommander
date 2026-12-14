@@ -37,14 +37,14 @@ const unsigned SAL_DMG_TYPE_COMMENT = 0x7FFFFFFEu;
 const unsigned SAL_DMG_TYPE_END = 0xFFFFFFFFu;
 
 const unsigned long long SAL_DMG_SECTOR = 512;
-const unsigned long long SAL_DMG_MAX_SECTORS = 1ull << 40;                       // a sector number or count (512 TiB)
-const unsigned long long SAL_DMG_MAX_IMAGE = 1ull << 50;                         // the decompressed image's end (1 PiB)
-const unsigned long long SAL_DMG_MAX_BLOCK_OUT = 64ull * 1024 * 1024;            // a compressed block decompressed (UDIF: 1 MiB)
-const unsigned long long SAL_DMG_MAX_BLOCK_IN = 128ull * 1024 * 1024;            // a compressed block's input
-const unsigned long long SAL_DMG_MAX_PLIST = 128ull * 1024 * 1024;               // the property list
-const unsigned long long SAL_DMG_PLIST_MIN = sizeof("<?xml version=") - 1;       // what the reader compares first
-const long long SAL_DMG_MISH_HEADER = 0xCC;                                      // the 'mish' record before its entries
-const long long SAL_DMG_MISH_ENTRY = 0x28;                                       // one block entry
+const unsigned long long SAL_DMG_MAX_SECTORS = 1ull << 40;                 // a sector number or count (512 TiB)
+const unsigned long long SAL_DMG_MAX_IMAGE = 1ull << 50;                   // the decompressed image's end (1 PiB)
+const unsigned long long SAL_DMG_MAX_BLOCK_OUT = 64ull * 1024 * 1024;      // a compressed block decompressed (UDIF: 1 MiB)
+const unsigned long long SAL_DMG_MAX_BLOCK_IN = 128ull * 1024 * 1024;      // a compressed block's input
+const unsigned long long SAL_DMG_MAX_PLIST = 128ull * 1024 * 1024;         // the property list
+const unsigned long long SAL_DMG_PLIST_MIN = sizeof("<?xml version=") - 1; // what the reader compares first
+const long long SAL_DMG_MISH_HEADER = 0xCC;                                // the 'mish' record before its entries
+const long long SAL_DMG_MISH_ENTRY = 0x28;                                 // one block entry
 
 enum SalAdcResult
 {
@@ -195,7 +195,8 @@ struct SalDmgBlock
 // the image file's size. False (refuse the image) when: a sector number or count is 2^40 or more; the
 // block ends past SAL_DMG_MAX_IMAGE; the type is unknown while the block has output; a compressed block
 // (ADC, zlib, bzip2) decompresses to more than SAL_DMG_MAX_BLOCK_OUT or has no input or more than
-// SAL_DMG_MAX_BLOCK_IN; the input of a COPY or compressed block is not inside the file. ZERO and COMMENT
+// SAL_DMG_MAX_BLOCK_IN; the input of a COPY or compressed block is not inside the file (a COPY block's
+// output size counts as its input too - it is copied from there byte for byte). ZERO and COMMENT
 // blocks take no input (out->inPos / inSize 0). A block of no sectors is valid (the caller skips it).
 inline bool SalDmgBlockValid(unsigned type, unsigned long long partOfs, unsigned long long sectorNumber,
                              unsigned long long sectorCount, unsigned long long dataOffset, unsigned long long inPos,
@@ -238,6 +239,9 @@ inline bool SalDmgBlockValid(unsigned type, unsigned long long partOfs, unsigned
             return false;
         absIn = dataOffset + inPos;
         if (inSize > fileSize - absIn)
+            return false;
+        // a COPY block is read as outSize bytes from its input (CCopyBlock): they must be in the file too
+        if (type == SAL_DMG_TYPE_COPY && outSize > fileSize - absIn)
             return false;
         absSize = inSize;
     }

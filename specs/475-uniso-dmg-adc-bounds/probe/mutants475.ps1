@@ -18,6 +18,9 @@ $mutants = [ordered]@{
     'mish header not required'   = @('    if (decodedLen < SAL_DMG_MISH_HEADER)', '    if (decodedLen < 0)')
     'no compressed output cap'   = @('(outSize > SAL_DMG_MAX_BLOCK_OUT || inSize == 0', '(inSize == 0')
     'no input range check'       = @('        if (inSize > fileSize - absIn)', '        if (false)')
+    'no COPY output range'       = @('        if (type == SAL_DMG_TYPE_COPY && outSize > fileSize - absIn)', '        if (false)')
+    'no sector limit'            = @('    if (sectorNumber >= SAL_DMG_MAX_SECTORS || sectorCount >= SAL_DMG_MAX_SECTORS || partOfs > SAL_DMG_MAX_IMAGE)', '    if (partOfs > SAL_DMG_MAX_IMAGE)')
+    'no image end limit'         = @('    if (outPos + outSize > SAL_DMG_MAX_IMAGE - partOfs)', '    if (false)')
 }
 $results = @()
 try {

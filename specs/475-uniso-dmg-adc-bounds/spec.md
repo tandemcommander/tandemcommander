@@ -85,11 +85,11 @@ The property list's offset or size points outside the file or underflows, the `m
 - **FR-002**: A block MUST produce exactly its output size from exactly its input; input left after a complete output refuses the block.
 - **FR-003**: A refused ADC block MUST show the ADC block-error message once per failed read and MUST NOT be kept in the block cache.
 - **FR-004**: The property list's offset and size MUST be validated before allocating: no underflow, wholly inside the file before the footer, not larger than 128 MiB, not smaller than its XML start; the buffer MUST be NUL-terminated so every search ends inside it.
-- **FR-005**: Every block of the table MUST be validated when the table is read: known type, sector number and count below 2^40, a compressed block's output at most 64 MiB and its input non-empty, at most 128 MiB and inside the file, a COPY block's input inside the file; a violation refuses the image with the property-list message.
+- **FR-005**: Every block of the table MUST be validated when the table is read: known type, sector number and count below 2^40, a compressed block's output at most 64 MiB and its input non-empty, at most 128 MiB and inside the file, a COPY block's input and its output size read from there inside the file; a violation refuses the image with the property-list message.
 - **FR-006**: A `mish` record shorter than its fixed header MUST be skipped; an image with no block MUST be refused with the property-list message; growing the block list MUST NOT lose the list or pass a negative count.
 - **FR-007**: The ADC decoder and the range / block checks MUST be pure functions in a header-only file under `src/common/`, covered by `saltests`.
 - **FR-008**: Valid ADC, zlib, bzip2 and raw DMG images MUST open and unpack as before.
-- **FR-009**: A compressed block of a DMG or ISZ image that fails while the image is opened or listed MUST mark the listing incomplete, so that a whole unpack with "Delete archive after unpacking" keeps the image.
+- **FR-009**: A block of a DMG or ISZ image that fails while the image is opened or listed (a compressed block that does not decode, a gap in the block table, a short read - review 1) MUST mark the listing incomplete, so that a whole unpack with "Delete archive after unpacking" keeps the image.
 
 ### Key Entities
 

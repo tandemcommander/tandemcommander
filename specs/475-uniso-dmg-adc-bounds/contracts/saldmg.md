@@ -38,6 +38,7 @@ False when: sectorNumber or sectorCount >= 2^40; partOfs + (sectorNumber + secto
 `SAL_DMG_MAX_IMAGE` (2^50); the type is not ZERO (0, 2), COPY (1), ADC, ZLIB, BZIP2 or COMMENT
 (only when sectorCount > 0 - a count of 0 is valid and skipped by the caller); ADC / ZLIB / BZIP2:
 output > 64 MiB, input 0 or > 128 MiB; COPY / ADC / ZLIB / BZIP2: dataOffset > fileSize, inPos >
-fileSize, or dataOffset + inPos + inSize > fileSize. ZERO and COMMENT take no input (`out->inPos`,
+fileSize, or dataOffset + inPos + inSize > fileSize; COPY also dataOffset + inPos + sectorCount * 512 >
+fileSize (review 1: it is read as its output size from its input). ZERO and COMMENT take no input (`out->inPos`,
 `inSize` = 0). On success `out` = output position partOfs + sectorNumber * 512, size sectorCount * 512,
 absolute input dataOffset + inPos, inSize.
