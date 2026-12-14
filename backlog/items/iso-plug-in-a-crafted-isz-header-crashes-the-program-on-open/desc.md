@@ -7,11 +7,11 @@ area: other-plugins
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 verified: -
 effort: S
 feature: -
-related: [iso-plug-in-a-crafted-dmg-writes-past-the-adc-decoder-buffer]
+related: []
 depends-on: []
 reason: -
 ---
@@ -60,3 +60,4 @@ core's out-of-memory box. TC-SEC-016's "nBlocks == 0 writes pBlocks[-1]" is unre
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-14 — related item iso-plug-in-a-crafted-dmg-writes-past-the-adc-decoder-buffer done in feature 475
