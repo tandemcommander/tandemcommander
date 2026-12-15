@@ -14,7 +14,9 @@ lock, and the pure rule `SalGitTrustRescanned` (new, `salgitrules.h`) decides th
 trusted tab whose findings differ from the trusted value drops to Open Safely, an untrusted tab
 adds the new keys to what is switched off. The run then takes the state's current decision
 (untrusted switches, the keys switched off). Tabs with includes keep 455's full rescan at batch
-starts (`GcTrustRecheck`), now for trusted tabs too. A change of state posts a message to the Git
+starts (`GcTrustRecheck`), now for trusted tabs too - after reviews 1 and 2 only those whose
+includes the stamp cannot follow (`Watch.Full`, spec FR-003 as amended); the others have the
+included files and, for `onbranch:`, HEAD in the stamp. A change of state posts a message to the Git
 window, which copies the state into the tab (band, *Trust*). *Trust* lists the state's current
 findings and trusts through `SalGitTrustAccept`: the shown set's value is stored, the tab becomes
 trusted only if that set is still the current one.

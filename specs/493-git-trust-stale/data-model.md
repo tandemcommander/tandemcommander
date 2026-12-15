@@ -8,7 +8,7 @@
 | `TrustValue` | the value the tab is trusted under (the repository's stored value at the opening; the shown set's value after *Trust*) |
 | `Findings` | the findings of the last scan (what *Trust* lists) |
 | `Neutralize` | `-c` values switched off (untrusted; only grows until *Trust*) |
-| `Rescan` | the findings hold an include: full scan at every batch start |
+| `Rescan` | the findings hold an include: full scan at every batch start when the stamp cannot follow the includes (`Watch.Full`, reviews 1 and 2) |
 
 Transitions: see research R3. Trusted → untrusted only through a scan; untrusted → trusted only through *Trust* with the current set.
 

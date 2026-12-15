@@ -134,8 +134,15 @@ the editor; *Trust* makes the tab trusted and the filter runs at the next refres
   configuration files' content at the start of a refresh, job step, diff load and Undo; a command
   that starts within 250 ms of the tab's last check (the commands of one batch) relies on that
   check. On any difference the whole trust scan MUST run again before the command starts.
-- **FR-003**: A tab whose scan found an include MUST keep being scanned in full before every
-  refresh, job step, diff load and Undo (feature 455 D-F1), whether it is trusted or opened safely.
+- **FR-003**: A tab whose scan found an include MUST notice a change of what the include brings
+  before every refresh, job step, diff load and Undo (feature 455 D-F1), whether it is trusted or
+  opened safely: the files the repository's own configuration includes (also those not in force or
+  missing) and, for an `onbranch:` condition, the current branch are part of the stamp, stamped
+  before the configuration the decision rests on is read; an include the stamp cannot follow (a
+  `hasconfig:` or unknown condition, a `~` or `%(prefix)` path, `onbranch:` in a reftable
+  repository, an include in a submodule's configuration, a listing that failed or changed while it
+  was stamped) keeps the full scan at every batch start. (Amended by reviews 1 and 2 of the run:
+  the full scan per batch cost about 200 ms in Debug for every trusted tab with an include.)
 - **FR-004**: When a trusted tab's new scan finds program keys or hooks whose set differs from the
   set the user trusted (the stored trust value), the tab MUST switch to *Open Safely* before the
   command runs: hooks, fsmonitor and the `ext` transport off, every found key switched off, no
@@ -185,7 +192,7 @@ the editor; *Trust* makes the tab trusted and the filter runs at the next refres
   question back"), and the band's *Trust* is the question.
 - Assumption (autonomous run): the index (which gitlinks exist) is not part of the stamp - the
   status refresh rewrites it constantly; a submodule that appears later is scanned at the next scan
-  triggered by another change, by a tab with includes, or at the next opening. Out of scope: the
+  triggered by another change, by a tab whose includes the stamp cannot follow, or at the next opening. Out of scope: the
   strength of the trust value and hook identity by size and time (item
   `git-client-trust-value-is-a-32-bit-hash-and-a-hook-is`), a cut or failed configuration read
   (item `git-client-review-round-4-leftovers-cut-output-temp-copies`).
