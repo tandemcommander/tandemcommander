@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
@@ -9169,3 +9169,32 @@ a few early ones are out of sequence).
   saltests 659,642 -> 659,680 / 0 (mutants: no conversion 10, no cleaning 12, no windows-1252 4,
   surrogates accepted 2 failed); refute-first reviews: 1 no MUST / SHOULD (NOTE 1, C1 controls ->
   windows-1252, fixed), 2 no MUST / SHOULD (NOTE 1 -> Inbox decision, 2 NOTEs recorded).
+- 500-uniso-hfs-hard-links: a disc image whose HFS+ part holds hard-linked files (made on a Mac) unpacked
+  every name of such a file as an EMPTY file and its data as an unexplained `iNode<n>` at the root of
+  `HFS (...)` (the metadata folder "<4 x U+0000>HFS+ Private Data" is not listed, so its contents landed at
+  the root); "Delete archive after unpacking" then deleted the image - now `CHFS::ListDirectory` finds the
+  metadata folder, indexes its `iNode<n>` file records (`CSalHfsINodeIndex`) and leaves everything inside it
+  out (329's left-out set), and `CHFS::ListRecord` lists a file hard link (`hlnk` / `hfs+`, both forks empty,
+  the link number in permissions.special) with its iNode's record - size, date, read-only and
+  `CFilePos::Extent`, so Unpack / Copy / View extract the iNode's data (338 / 339 apply). A link without its
+  iNode, an iNode that is itself a link and a directory hard link (`fdrp` / `MACS` + `kHFSHasLinkChainMask`,
+  an empty data fork) are left out and mark the listing incomplete (a whole unpack fails, the image kept, no
+  message); directory links are not resolved (each linked subtree would be listed under every link), their
+  data stays reachable as `.HFS+ Private Directory Data_/dir_<n>`. Rules in `src/common/salhfscatalog.h`
+  (`SalHfsFileLinkKind`, `SalHfsINodeName`, `SalHfsIsPrivateDataFolder`; 332's metadata-name test shared).
+  Traps: review 1's MUST - macOS writes a directory link with a 464-byte alias record in its resource fork
+  and tells it from a Finder alias by the link-chain flag (xnu `cat_makealias` / `cat_lookupbykey`); the
+  first rule required empty forks and never matched a Mac-made link; a metadata folder with a reserved ID
+  (the root's 2) would have left out the whole volume (349's trap) - not used; the first mutant run built
+  saltests into `src\vcxproj\saltests\tandemcommander\` (no `OPENSAL_BUILD_DIR`) and ran the unchanged exe
+  (0 failures - invalid). Limits: xnu's creation-date test is not used (a hand-typed `hlnk` user file whose
+  number names a real iNode would show that data); an orphan iNode / `temp<n>` file is not listed and does
+  not mark the listing; no Mac-made image tried (2 release-checklist lines); HFS+ files are handed to the
+  track their catalog index names (pre-existing, Inbox `iso-plug-in-hfs-files-are-read-from-the-track-their-catalog`).
+  332's probe row U-FILE expectation updated (feature 400 now extracts `UDF/zlast/z.txt`). From backlog item
+  `iso-plug-in-hfs-hard-links-extract-as-empty-files-their-data`. Probe `iso500_probe` (seed
+  `mkimg500.sh` xorriso `-hfsplus`, links by `img500.py`) main 8 / 0 with its `-Before` expectations (links
+  empty, iNode101 at the root, images deleted) -> 8 / 0 after (Mac-shaped directory link after review 1);
+  332 16 / 0, 339 20 / 0, 349 10 / 0; saltests 659,746 / 0 (`TestHfsLinks500`; 9 mutants fail 1-6 each);
+  refute-first reviews: 1 (MUST fixed: the directory-link shape), 2 (no MUST; SHOULD spec wording fixed,
+  clang-format fixed, NOTE track selection -> Inbox).
