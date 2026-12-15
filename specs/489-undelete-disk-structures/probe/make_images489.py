@@ -39,6 +39,10 @@ Mutations (one value each; the well-formed image is the base):
   exFAT  root-cycle    the root directory's FAT chain points to itself
          renamed       healthy: P and its child Q each renamed twice (deleted sets pointing to the live
                        directories); opened at the live path olddir/P/Q (review 4 of 489)
+         renamed-qdel  healthy: as renamed, but Q itself deleted; its deleted file is listed at olddir/P/Q
+                       (review 5 of 489: the copies of the renames were read first and hid it)
+         live-dag      a 10 MB image claiming 2^30 - 16 clusters; 40 directories, each named twice in the
+                       one before through live entry sets (2^40 reads without a bound; review 5 of 489)
          items-mix     a subdirectory where an unknown entry stops the counting pass, three file
                        sets after it (DirItems written past its end)
          dir-self      a deleted directory whose first cluster is its parent's (endless recursion)
@@ -502,7 +506,7 @@ def make_exfat(mut=None):
     if mut == 'dir-empty':
         dirsize = 0
     root += exfat_file_set('olddir', dircl, dirsize, True, attr=0x10)
-    if mut == 'renamed':
+    if mut in ('renamed', 'renamed-qdel'):
         # healthy (review 4 of 489): directory P (renamed twice: deleted sets P0, P1 point to its cluster)
         # holds Q (renamed twice too), Q holds one deleted file; the probe opens the live path olddir\P\Q
         pcl, qcl, fcl = nextcl, nextcl + 1, nextcl + 2
@@ -512,13 +516,13 @@ def make_exfat(mut=None):
         qd = exfat_file_set('qdel.txt', fcl, len(d), True)
         img[cl_off(qcl):cl_off(qcl) + len(qd)] = qd
         pd = (exfat_file_set('Q0', qcl, bpc, True, attr=0x10) + exfat_file_set('Q1', qcl, bpc, True, attr=0x10) +
-              exfat_file_set('Q', qcl, bpc, False, attr=0x10))
+              exfat_file_set('Q', qcl, bpc, mut == 'renamed-qdel', attr=0x10))
         img[cl_off(pcl):cl_off(pcl) + len(pd)] = pd
         extra = (exfat_file_set('P0', pcl, bpc, True, attr=0x10) + exfat_file_set('P1', pcl, bpc, True, attr=0x10) +
                  exfat_file_set('P', pcl, bpc, False, attr=0x10))
         assert len(sub) + len(extra) <= bpc
         img[cl_off(6) + len(sub):cl_off(6) + len(sub) + len(extra)] = extra
-        used.update({pcl, qcl})
+        used.update({pcl} if mut == 'renamed-qdel' else {pcl, qcl})
         fat[pcl] = 0xFFFFFFFF
         fat[qcl] = 0xFFFFFFFF
         files[:] = [{'name': 'qdel.txt', 'content': d.decode('ascii')}]
@@ -538,13 +542,69 @@ def make_exfat(mut=None):
     return bytes(img), files
 
 
+def make_exfat_live_dag(depth=40):
+    """review 5 of 489: the boot sector claims 2^30 - 16 clusters of a 10 MB image; directory A (live)
+    starts a chain of 'depth' directories, each holding two live sets (X, Y) naming the next one - with
+    only the reads through deleted sets counted, the loader read 2^depth directories and hung"""
+    vol_sectors = 20480
+    fat_off, fat_len, heap_off = 24, 1 << 23, 128
+    clusters = (1 << 30) - 16
+    bpc = 512
+    img = bytearray(vol_sectors * SECTOR)
+    bs = bytearray(SECTOR)
+    bs[0:3] = b'\xEB\x76\x90'
+    bs[3:11] = b'EXFAT   '
+    struct.pack_into('<QQIIIIIIHHBBBBB', bs, 64, 0, vol_sectors, fat_off, fat_len, heap_off, clusters, 5,
+                     0x489489, 0x0100, 0, 9, 0, 1, 0x80, 0)
+    bs[510:512] = b'\x55\xAA'
+    img[0:SECTOR] = bs
+
+    def cl_off(cl):
+        return heap_off * SECTOR + (cl - 2) * bpc
+
+    for c, v in {0: 0xFFFFFFF8, 1: 0xFFFFFFFF, 2: 0xFFFFFFFF, 4: 0xFFFFFFFF, 5: 0xFFFFFFFF}.items():
+        struct.pack_into('<I', img, fat_off * SECTOR + c * 4, v)
+    up = bytearray()
+    for c in range(128):
+        up += struct.pack('<H', ord(chr(c).upper()) if 'a' <= chr(c) <= 'z' else c)
+    upcs = 0
+    for b in up:
+        upcs = ((((upcs << 31) & 0xFFFFFFFF) | (upcs >> 1)) + b) & 0xFFFFFFFF
+    img[cl_off(4):cl_off(4) + len(up)] = up
+    img[cl_off(2)] = 0x3F                               # the bitmap: clusters 2-7 in use
+    first = 10
+    last = first + depth
+    dcl = last + 2                                      # a deleted file in the root
+    d = content('x-dag')
+    img[cl_off(dcl):cl_off(dcl) + len(d)] = d
+    root = bytearray()
+    label = [ord(c) for c in 'TC489']
+    root += struct.pack('<BB11H8s', 0x83, len(label), *(label + [0] * (11 - len(label))), b'\0' * 8)
+    root += struct.pack('<BB18sIQ', 0x81, 0, b'\0' * 18, 2, 512)
+    root += struct.pack('<B3sI12sIQ', 0x82, b'\0' * 3, upcs, b'\0' * 12, 4, len(up))
+    root += exfat_file_set('A', first, bpc, False, attr=0x10)
+    root += exfat_file_set('dagdel.txt', dcl, len(d), True)
+    img[cl_off(5):cl_off(5) + len(root)] = root
+    for k in range(depth):
+        cl = first + k
+        e = exfat_file_set('X', cl + 1, bpc, False, attr=0x10) + exfat_file_set('Y', cl + 1, bpc, False, attr=0x10)
+        img[cl_off(cl):cl_off(cl) + len(e)] = e
+    fcl = last + 1
+    leaf = b'TC489 dag\r\n'
+    img[cl_off(fcl):cl_off(fcl) + len(leaf)] = leaf
+    e = exfat_file_set('leaf.txt', fcl, len(leaf), True)
+    img[cl_off(last):cl_off(last) + len(e)] = e
+    return bytes(img), [{'name': 'dagdel.txt', 'content': d.decode('ascii')}]
+
+
 # ================================================================ cases
 NTFS_MUTS = ['base-huge', 'attr-len0', 'runs-off', 'resident-len', 'usa-off', 'name-off', 'fname-len',
              'parent-huge', 'first-off', 'cpmr-neg', 'cpmr-pos', 'mft-empty', 'mix-kind', 'cu-255', 'runs-wide',
              'mark-dag']
 FAT12_MUTS = ['fat2', 'fat-small', 'totsec-low', 'dir-cycle', 'dir-self', 'deldir-self', 'renamed']
 FAT32_MUTS = ['rootclus']
-EXFAT_MUTS = ['root-cycle', 'items-mix', 'dir-self', 'dir-empty', 'spc-exp', 'fat-short', 'big-cluster', 'root-far', 'last-slot', 'renamed']
+EXFAT_MUTS = ['root-cycle', 'items-mix', 'dir-self', 'dir-empty', 'spc-exp', 'fat-short', 'big-cluster', 'root-far', 'last-slot', 'renamed',
+              'renamed-qdel']
 
 
 def all_cases():
@@ -555,6 +615,8 @@ def all_cases():
             img, files = maker(m)
             out.append({'image': '%s-%s.img' % (fs, m or 'base'), 'fs': fs, 'mutation': m or 'base',
                         'files': files, 'data': img})
+    img, files = make_exfat_live_dag()
+    out.append({'image': 'exfat-live-dag.img', 'fs': 'exfat', 'mutation': 'live-dag', 'files': files, 'data': img})
     return out
 
 

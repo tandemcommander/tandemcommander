@@ -138,8 +138,12 @@ it), never more clusters than the volume holds. No new UI string, no `.slt` refr
   - run 6 (after review 3's fixes, 36 images with `ntfs-mark-dag`): PASS 107, FAIL 0, NOT DRIVEN 2;
     saltests `659315 checks, 0 failed`;
   - run 7 (after review 4's fixes, 38 images with `fat12-renamed` and `exfat-renamed`; the images
-    whose content is checked must list): PASS 115, FAIL 0, NOT DRIVEN 2 - the log kept; saltests
-    `659318 checks, 0 failed`.
+    whose content is checked must list): PASS 115, FAIL 0, NOT DRIVEN 2; saltests
+    `659318 checks, 0 failed`;
+  - run 8 (after review 5's fixes, 40 images with `exfat-renamed-qdel` and `exfat-live-dag`): PASS
+    122, FAIL 0, NOT DRIVEN 2 - the log kept; then the NTFS `Mark` change of N10 rebuilt and the 16
+    NTFS images run again (`-Only ntfs-*`, `probe/result_after_ntfs.txt`): PASS 51, FAIL 0; saltests
+    `659322 checks, 0 failed`.
   Every crafted image now opens without a crash, hang or process death: a bad boot sector or
   record 0 is refused with the existing message, a bad record is skipped, the rest lists; every
   END row exits 0 with no crash report and no stray window. CONTENT PASS for ntfs-base,
@@ -273,3 +277,44 @@ return is safe (only `Mark` writes the mark).
   goes past what is left of the progress total (a healthy volume's existing chains add up to its used
   clusters); `EncodeExistingChain` ("Show existing files") encodes at most the clusters the file's
   size needs (a healthy chain has exactly those).
+
+### Review 5 (refute-first agent, about 11 minutes)
+
+saltests passed on its side (659,318 / 0). Confirmed sound: the `DirPath` bookkeeping (largest index
+199 of 201, a refused call never writes), the iterative `Mark` (marks exactly what the recursion
+marked, no depth cut), the FAT `EncodeExistingChain` and `AddToProgress` caps (never below what a
+healthy chain needs; the progress walk only feeds the bar).
+
+- **MUST M3 (fixed, a regression of review 4's fix):** with reads through live entry sets no longer
+  counted, only the depth limit and the listing's budget bounded them, and the budget came from the
+  boot sector's `ClusterCount`. A 10 MB image claiming 2^30 - 16 clusters, 40 directories each named
+  twice (live sets) in the one before: 2^40 reads, the budget 8.6 billion - the reviewer's probe on
+  ffeb498d: `exfat-live-dag` OPEN FAIL HANG at "Reading directories...", then "A problem has
+  occurred" and the process ended by the probe (`probe/result_review5_dag_before.txt`, lines cut).
+  Fix: the budget of both FAT and exFAT is `SalDirClustersTotal` of the clusters the medium really
+  holds (`SalReadableClusters` of `CVolume::MediaBytes`: the image's size, or for a volume its
+  length from `IOCTL_DISK_GET_LENGTH_INFO` - only the budget uses it, 0 when not known keeps the
+  claim). saltests: the reviewer's numbers (20,352 readable clusters, 8 x 20,352 + 8 reads, the
+  2^40 lattice ends there). Probe image `exfat-live-dag` (the reviewer's generator, plus one deleted
+  file in the root): OPEN PASS listed, RESTORE PASS (81,399 copies of the leaf file - the bound is
+  linear in the image, see N11), END PASS exit 0.
+- **SHOULD S3 (fixed, a regression of review 4's fix):** the cap of 8 reads through deleted sets
+  per first cluster counted every copy a rename leaves, and the copy at the real path was usually
+  read last: P renamed twice holding Q renamed twice and then deleted - Q read 9 times, the real
+  path refused, `olddir\P\Q` listed empty (no data lost: `{All Deleted Files}` still had the file).
+  Reviewer's probe on ffeb498d: CONTENT FAIL missing `qdel.txt` (`probe/result_review5_qdel_before.txt`),
+  the pre-489 build restored it. Fix: a directory's subdirectories reached through deleted sets are
+  loaded after its live ones (a list of the pending deleted directories, loaded once the directory's
+  entries are released; if the list cannot be allocated they load in place as before). The live path
+  is read first, the copies after it under the cap. Probe image `exfat-renamed-qdel` (Q deleted,
+  opened at `olddir\P\Q`): OPEN, RESTORE, CONTENT (1 / 1), END PASS; `exfat-renamed` still PASS.
+- **NOTE N10 (fixed, severity 1):** when `Mark`'s stack could not grow, marking stopped and the
+  unmarked directories were removed with "Show empty directories" off. Now the ancestors of the
+  record that did not fit are marked through their first names, which needs no memory (each step
+  marks a new record, so the walk ends). Not drivable (a failing `malloc`); reasoned; NTFS rows rerun.
+- **NOTE N11 (accepted):** growth through live sets of a crafted image is bounded by 8 x the
+  medium's clusters of reads - linear in the image, but large (the 10 MB lattice restores 81,399
+  leaf copies in seconds). The same bound FAT has had since review 3; a healthy volume never reaches
+  it (every cluster belongs to one directory at most).
+- **NOTE N12 (fixed):** the fixture gap that let S3 through - `exfat-renamed-qdel` added, it must
+  list and restore its file.

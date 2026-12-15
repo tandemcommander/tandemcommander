@@ -302,7 +302,8 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
     // (review 4 of 489: a cycle is a directory whose first cluster is on the path being loaded; only
     // the reads through deleted entry sets are counted - a renamed directory leaves deleted sets
     // pointing to the live one, which was hidden when every read counted; growth through live sets of
-    // a crafted image ends with the listing's directory cluster budget)
+    // a crafted image ends with the listing's directory cluster budget, which the image's size bounds;
+    // review 5 of 489: a directory's deleted sets are followed after its live ones)
     if (!isRootDirectory)
     {
         int visits = dirInUse ? 0 : DirVisits.Visit(dirFirstCluster);
@@ -355,6 +356,19 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
     EXFAT_DIRENTRY* scanEnd = (EXFAT_DIRENTRY*)(dirClusterChain + scanBytes);
     EXFAT_DIRENTRY* iter;
     BOOL exit;
+
+    // review 5 of 489: the subdirectories reached through deleted entry sets are loaded after the
+    // live ones (the reads through deleted sets are counted per directory, and the copies a rename
+    // leaves were read before the live path - a deleted folder opened at its real path was empty)
+    struct CDeletedDir
+    {
+        FILE_RECORD_I<CHAR>* Record;
+        DWORD FirstCluster;
+        QWORD FileSize;
+        BOOL ChainInFAT;
+    };
+    CDeletedDir* deletedDirs = NULL;
+    DWORD deletedDirsCount = 0;
 
     // the items the scan counted; the root also gets {All Deleted Files} and {Metafiles}
     DWORD capacity = entriesCount;
@@ -512,6 +526,20 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
                             alldel = NULL;
                     }
 
+                    if (isDir && alldel != NULL && !inUse)
+                    {
+                        if (deletedDirs == NULL)
+                            deletedDirs = (CDeletedDir*)malloc(capacity * sizeof(CDeletedDir));
+                        if (deletedDirs != NULL && deletedDirsCount < capacity)
+                        {
+                            CDeletedDir* dd = deletedDirs + deletedDirsCount++;
+                            dd->Record = alldel;
+                            dd->FirstCluster = firstCluster;
+                            dd->FileSize = fileSize;
+                            dd->ChainInFAT = chainInFAT;
+                            alldel = NULL; // loaded below, after the live subdirectories
+                        }
+                    }
                     if (isDir && alldel != NULL) // feature 489: 'alldel' was read uninitialised when no item was added
                     {
                         DirTreeDepth++;
@@ -540,6 +568,19 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
     }
     delete[] dirClusterChain;
     DirBytesHeld -= heldBytes;
+
+    // review 5 of 489: then the subdirectories of the deleted entry sets (this directory's entries are
+    // no longer needed: they are not held while these load)
+    for (DWORD i = 0; i < deletedDirsCount && ret; i++)
+    {
+        CDeletedDir* dd = deletedDirs + i;
+        DirTreeDepth++;
+        BOOL loaded = LoadDirectoryTree(dd->Record, dd->FirstCluster, dd->FileSize, dd->ChainInFAT, FALSE, tracePath, FALSE);
+        DirTreeDepth--;
+        if (!loaded && this->Progress->GetWantCancel())
+            ret = FALSE;
+    }
+    free(deletedDirs);
 #ifdef TRACE_ENABLE
     tracePath[tracePathLen] = 0;
 #endif
@@ -760,7 +801,11 @@ BOOL CExFATSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags,
 #else
     CHAR* tracePath = NULL;
 #endif
-    DirClustersLeft = SalDirClustersTotal(this->Volume->ExFATBoot.ClusterCount); // review 3 of 489
+    // review 3 of 489; review 5 of 489: by the clusters the image or volume holds - a 10 MB image claiming
+    // 2^30 clusters made the budget 8.6 billion reads
+    DirClustersLeft = SalDirClustersTotal(SalReadableClusters(this->Volume->MediaBytes, this->Volume->BytesPerSector,
+                                                              this->Volume->ExFATBoot.ClusterHeapOffset, this->Volume->SectorsPerCluster,
+                                                              this->Volume->ExFATBoot.ClusterCount));
     if (!LoadDirectoryTree(this->Root, this->Volume->ExFATBoot.RootDirFirstCluster, -1, TRUE, TRUE, tracePath))
     {
         Free();

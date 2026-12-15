@@ -141,6 +141,7 @@ public:
     DWORD BytesPerCluster;
     BOOL IsImage; // TRUE when working on disk image, FALSE for physical disks
     QWORD ImageBytes; // feature 489: the image file's size (0 for a volume or when it is not known)
+    QWORD MediaBytes; // review 5 of 489: the image's size or the volume's length (0 when not known) - bounds the listing's reads
 
     // valid for FAT volumes
     DWORD FAT_FirstRootDirSecNum;
@@ -183,6 +184,7 @@ CVolume<CHAR>::CVolume()
     BytesPerCluster = 0;
     IsImage = FALSE;
     ImageBytes = 0;
+    MediaBytes = 0;
     // FAT
     FAT_FirstRootDirSecNum = 0;
     FAT_RootDirSectors = 0;
@@ -288,6 +290,14 @@ BOOL CVolume<CHAR>::Open(const CHAR* rootPath)
     LARGE_INTEGER imageSize;
     if (IsImage && GetFileSizeEx(HVolume, &imageSize) && imageSize.QuadPart > 0)
         ImageBytes = (QWORD)imageSize.QuadPart; // feature 489: what the image really holds
+    // review 5 of 489: a volume's boot sector can claim more clusters than the volume has as well
+    MediaBytes = ImageBytes;
+    GET_LENGTH_INFORMATION lengthInfo;
+    DWORD lengthInfoBytes = 0;
+    if (!IsImage && IsWindowsNT &&
+        DeviceIoControl(HVolume, IOCTL_DISK_GET_LENGTH_INFO, NULL, 0, &lengthInfo, sizeof(lengthInfo), &lengthInfoBytes, NULL) &&
+        lengthInfo.Length.QuadPart > 0)
+        MediaBytes = (QWORD)lengthInfo.Length.QuadPart;
 
     // read boot sector
     if (!ReadSectors(&Boot, 0, 1))

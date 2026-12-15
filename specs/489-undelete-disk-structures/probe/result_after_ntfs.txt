@@ -1,0 +1,59 @@
+undel489_probe (feature 489), expect: fixed
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 03:10; desktop 'tc_probe_30060'; registry key existed True
+Images  : wrote 40 images
+
+ntfs-base  OPEN   PASS        ok; listed True; windows: no window
+ntfs-base  RESTORE PASS        ok; files restored 3; damaged-name prompts 0; boxes 0
+ntfs-base  CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
+ntfs-base  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-base-huge OPEN   PASS        ok; listed True; windows: no window
+ntfs-base-huge RESTORE PASS        ok; files restored 2; damaged-name prompts 0; boxes 0
+ntfs-base-huge END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-attr-len0 OPEN   PASS        ok; listed True; windows: no window
+ntfs-attr-len0 RESTORE PASS        ok; files restored 2; damaged-name prompts 0; boxes 0
+ntfs-attr-len0 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-runs-off OPEN   PASS        ok; listed True; windows: no window
+ntfs-runs-off RESTORE PASS        ok; files restored 2; damaged-name prompts 0; boxes 0
+ntfs-runs-off END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-resident-len OPEN   PASS        ok; listed True; windows: no window
+ntfs-resident-len RESTORE PASS        ok; files restored 2; damaged-name prompts 0; boxes 0
+ntfs-resident-len END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-usa-off OPEN   PASS        ok; listed True; windows: no window
+ntfs-usa-off RESTORE PASS        ok; files restored 2; damaged-name prompts 0; boxes 0
+ntfs-usa-off END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-name-off OPEN   PASS        ok; listed True; windows: no window
+ntfs-name-off RESTORE PASS        ok; files restored 2; damaged-name prompts 0; boxes 0
+ntfs-name-off END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-fname-len OPEN   PASS        ok; listed True; windows: no window
+ntfs-fname-len RESTORE PASS        ok; files restored 2; damaged-name prompts 0; boxes 0
+ntfs-fname-len END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-parent-huge OPEN   PASS        ok; listed True; windows: no window
+ntfs-parent-huge RESTORE PASS        ok; files restored 3; damaged-name prompts 0; boxes 0
+ntfs-parent-huge END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-first-off OPEN   PASS        ok; listed True; windows: no window
+ntfs-first-off RESTORE PASS        ok; files restored 2; damaged-name prompts 0; boxes 0
+ntfs-first-off END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-cpmr-neg OPEN   PASS        ok; listed False; windows: [#32770 'Undelete'] [Static id=2477] Unrecognized volume type, only FAT 12, 16, 32 and NTFS volumes are supported. | [Button id=1] OK || Change Directory dialog opened
+ntfs-cpmr-neg END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-cpmr-pos OPEN   PASS        ok; listed False; windows: [#32770 'Undelete'] [Static id=2477] Unrecognized volume type, only FAT 12, 16, 32 and NTFS volumes are supported. | [Button id=1] OK || Change Directory dialog opened
+ntfs-cpmr-pos END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-mft-empty OPEN   PASS        ok; listed False; windows: [#32770 'Undelete'] [Static id=2477] Error reading MFT: the first record is damaged. | [Button id=1] OK || Change Directory dialog opened
+ntfs-mft-empty END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-mix-kind OPEN   PASS        ok; listed True; windows: no window
+ntfs-mix-kind RESTORE PASS        ok; files restored 3; damaged-name prompts 0; boxes 0
+ntfs-mix-kind CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
+ntfs-mix-kind END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-cu-255 OPEN   PASS        ok; listed True; windows: no window
+ntfs-cu-255 RESTORE PASS        ok; files restored 2; damaged-name prompts 0; boxes 0
+ntfs-cu-255 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-runs-wide OPEN   PASS        ok; listed True; windows: no window
+ntfs-runs-wide RESTORE PASS        ok; files restored 3; damaged-name prompts 0; boxes 1 [...o you want to recover only part of the file? | [Button id=6] &Yes | [Button id=7] &No | [Button id=2] Cancel | [Button id=2478] Choose the same answer next time]
+ntfs-runs-wide END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-mark-dag OPEN   PASS        ok; listed True; windows: no window
+ntfs-mark-dag RESTORE PASS        ok; files restored 3; damaged-name prompts 0; boxes 0
+ntfs-mark-dag CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
+ntfs-mark-dag END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 51, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

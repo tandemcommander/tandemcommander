@@ -919,9 +919,20 @@ void CMFTSnapshot<CHAR>::Mark(FILE_RECORD_I<CHAR>* r, DWORD depth)
                 FILE_RECORD_I<CHAR>** bigger = (FILE_RECORD_I<CHAR>**)malloc(2 * cap * sizeof(FILE_RECORD_I<CHAR>*));
                 if (bigger == NULL)
                 {
-                    TRACE_E("CMFTSnapshot::Mark: low memory, marking stopped");
-                    n = 0;
-                    break;
+                    // review 5 of 489: no memory for a larger stack - the parent's ancestors are marked
+                    // through their first names, which needs none (marking stopped here before, and
+                    // with "Show empty directories" off the unmarked directories were removed)
+                    TRACE_E("CMFTSnapshot::Mark: low memory, marking the first names' ancestors");
+                    for (FILE_RECORD_I<CHAR>* up = parent; up != NULL && up->DirItems != (DIR_ITEM_I<CHAR>*)~NULL;)
+                    {
+                        up->DirItems = (DIR_ITEM_I<CHAR>*)~NULL;
+                        FILE_RECORD_I<CHAR>* next = NULL;
+                        for (FILE_NAME_I<CHAR>* upName = up->FileNames; upName != NULL && next == NULL; upName = upName->FNNext)
+                            if (IsValidRef(upName->ParentRecord) && MFT[LODWORD(upName->ParentRecord)] != up)
+                                next = MFT[LODWORD(upName->ParentRecord)];
+                        up = next;
+                    }
+                    continue;
                 }
                 memcpy(bigger, stack, n * sizeof(FILE_RECORD_I<CHAR>*));
                 if (stack != local)
