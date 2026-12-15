@@ -55,8 +55,8 @@ folder again.
 
 - `.\build.cmd` -> BUILD SUCCEEDED (warnings C4267 in xdvdfs.cpp:119, iso9660.cpp:467, udf.cpp:859 are
   pre-existing - not lines of this change).
-- saltests: 659,354 (main, 491's record) -> 659,373 checks, 0 failed (`TestIsoWalk492`, 19 checks); after
-  review 1: 659,377 / 0 (23 checks).
+- saltests: 659,354 (main, 491's record) -> 659,373 checks, 0 failed (`TestIsoWalk492`, 19 checks; review 1
+  added a case (659,377), review 2 removed it again - final 659,373 / 0).
 
 ## Regressions (the same build)
 
@@ -115,3 +115,32 @@ folder again.
   400 - recorded, no change.
 - NOTE 3 (Rock Ridge decide mode + hard-linked folder not driven through the product): covered by the
   saltests model only - recorded.
+
+### Review 2 (refute-first, independent agent; focus on the changes since review 1) - no MUST
+
+- Re-ran: saltests 659,377 / 0; the probe 10 / 0; `TestIsoWalk492` extracted into a harness: mutant A 4
+  failed, mutant B 8 failed; encoding guard 0.
+- SHOULD 1 (severity 3, in scope - fixed): the probe could not tell which walk marks - a product mutant
+  `SalIsoMetAgainMarks(FitCheck == FALSE)` (only the quiet walks mark) passed it 10 / 0, because 401's
+  images are plain ISO 9660 and the fit walk meets the same folder before the listing walk. Fixed: a
+  Joliet image (`probe/img492.py jolhlink`: A and B at one block with one length; a Joliet volume has no
+  fit walk and no count walks) and the probe row **JO-HLINK** (image kept). Measured:
+  - the inverted mutant (built in the tree, `iso9660.cpp` restored from a copy afterwards):
+    `probe/result_negctl_inverted.txt` PASS 11 / FAIL 1 - JO-HLINK image deleted;
+  - main's `iso9660.cpp` (`git show main:...`, restored afterwards): `probe/result_before_jo.txt`
+    JO-HLINK FAIL (image deleted) - the row's before;
+  - the feature: `probe/result_final.txt` PASS 12 / FAIL 0.
+- SHOULD 2 (severity 2, in scope - fixed): review 1's added saltests case (a folder counted, then left
+  out by the listing) is unreachable in the plug-in - `CountUnder` walks a name only after the same
+  `SalListingAcceptsDirU8` length rule `AddFileDir` applies, and a refused folder marks the listing
+  anyway (`ListingLeftOut.Add`). Removed with its `LeftOut` model member; a comment now says the quiet
+  rule changes nothing observable in the plug-in and is pinned by the rule's own checks (mutant A: 3
+  failed, mutant B: 7 failed, as before review 1). Review 1's NOTE 1 text above overstated that case.
+- NOTE 1: the FEATURE-HISTORY entry is written at closing - it names `iso492_probe.ps1` as the
+  regression probe for 401's IS-LOOP / IS-HLINK rows.
+- NOTE 2 (fixed): clang-format of `TestIsoWalk492` (comment alignment; `clang-format --lines`).
+- Earlier notes unchanged: a folder met again that is empty also marks (fail closed, as UDF / Xbox);
+  silent failure of the whole unpack (FR-003); Rock Ridge decide mode + hard link not driven through the
+  product.
+- After the fixes: BUILD SUCCEEDED, saltests 659,373 / 0, probe 12 / 0, `git diff` of
+  `src/plugins/uniso/iso9660.cpp` against HEAD empty after both temporary builds.

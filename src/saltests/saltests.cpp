@@ -28866,7 +28866,6 @@ struct IsoWalk492
     bool CountFirst;                      // the listing walk counts every folder before descending it
     bool Marked;                          // Image->ListingLeftOut.Incomplete
     std::vector<std::string> Listed;
-    std::set<std::string> LeftOut; // folders the listing walk leaves out after counting them (a refused name)
 
     IsoWalk492(const IsoImage401& img) : Img(&img), Log(NULL), Quiet(false), CountFirst(false), Marked(false) {}
 
@@ -28905,8 +28904,6 @@ struct IsoWalk492
                     for (unsigned long long k : countLog)
                         Visited.erase(k);
                 }
-                if (!Quiet && LeftOut.count(p) != 0)
-                    continue; // AddFileDir left it out (328): counted, never descended by the listing walk
                 Walk(r.Start, r.Length, p);
             }
             else if (!Quiet)
@@ -28929,8 +28926,8 @@ static bool IsoMarked492(const IsoImage401& img, bool countFirst, bool quiet = f
 static void TestIsoWalk492()
 {
     // the rule
-    CHECK(SalIsoMetAgainMarks(false));  // the listing walk marks
-    CHECK(!SalIsoMetAgainMarks(true));  // a quiet walk (fit check, count walk) never does
+    CHECK(SalIsoMetAgainMarks(false)); // the listing walk marks
+    CHECK(!SalIsoMetAgainMarks(true)); // a quiet walk (fit check, count walk) never does
 
     // 401's images (IsoImage401): IS-HLINK and IS-LOOP meet a folder again, the others do not
     IsoImage401 hlink;
@@ -28958,8 +28955,8 @@ static void TestIsoWalk492()
     size_t n = 0;
     for (int countFirst = 0; countFirst < 2; countFirst++)
     {
-        CHECK(IsoMarked492(hlink, countFirst != 0, false, &n) && n == 2); // a/x, top: b listed empty, marked
-        CHECK(IsoMarked492(loop, countFirst != 0, false, &n) && n == 5);  // a/l/l met again: marked
+        CHECK(IsoMarked492(hlink, countFirst != 0, false, &n) && n == 2);  // a/x, top: b listed empty, marked
+        CHECK(IsoMarked492(loop, countFirst != 0, false, &n) && n == 5);   // a/l/l met again: marked
         CHECK(!IsoMarked492(share, countFirst != 0, false, &n) && n == 4); // other lengths: walked, not marked
         CHECK(!IsoMarked492(many, countFirst != 0, false, &n) && n == 41);
         CHECK(!IsoMarked492(good, countFirst != 0, false, &n) && n == 4);
@@ -28968,7 +28965,10 @@ static void TestIsoWalk492()
     CHECK(!IsoMarked492(hlink, false, true));
     CHECK(!IsoMarked492(loop, false, true));
 
-    // count walks run inside the listing walk and share its visited set (328's CountUnder)
+    // count walks run inside the listing walk and share its visited set (328's CountUnder). In the
+    // plug-in a count walk never meets again a folder the listing walk does not meet itself (it walks
+    // a name only after the listing's own length rule, review 2 of 492), so a quiet walk that marked
+    // would change nothing there; the rule's own check above pins it
     {
         // a hard link inside a counted folder: the count walk of A meets D (the same directory as C)
         // again - quiet; the listing walk then meets D again itself - marked
@@ -28994,29 +28994,6 @@ static void TestIsoWalk492()
         w.Walk(20, 2048, "");
         CHECK(!w.Marked && w.Listed.size() == 2);
         CHECK(w.Visited.size() == 4); // root, A, B, C - the count walks left nothing behind
-    }
-    {
-        // only a count walk meets a folder again (review 1 of 492): A holds R, whose name the listing
-        // leaves out after counting it; R holds L naming A's directory (an ancestor of the counted
-        // folder). The count walk of R meets A again - quiet; the listing walk never descends R, so no
-        // walk that describes the listing met a folder again: not marked (a quiet walk that marked would
-        // fail a whole unpack of everything the listing holds)
-        IsoImage401 t;
-        t[20] = {{"A", true, 21, 2048, 0}, {"TOP", false, 0, 0, 0}};
-        t[21] = {{"X", false, 0, 0, 0}, {"R", true, 22, 2048, 0}};
-        t[22] = {{"L", true, 21, 2048, 0}, {"Y", false, 0, 0, 0}};
-        IsoWalk492 w(t);
-        w.CountFirst = true;
-        w.LeftOut.insert("A/R");
-        w.Walk(20, 2048, "");
-        CHECK(!w.Marked);
-        CHECK(w.Listed.size() == 2); // A/X, TOP
-        CHECK(w.Visited.size() == 2); // root, A - R's count walk left nothing behind
-        // the same tree with R listed: the listing walk meets A again inside R itself - marked
-        IsoWalk492 w2(t);
-        w2.CountFirst = true;
-        w2.Walk(20, 2048, "");
-        CHECK(w2.Marked && w2.Listed.size() == 3); // A/X, A/R/Y, TOP
     }
     {
         // IS-LOOP with count walks: the count walk of A/L meets A/L itself again (quiet); the mark is
