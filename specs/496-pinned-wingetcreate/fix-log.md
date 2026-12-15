@@ -178,3 +178,29 @@ was not added (it needs a native build in the probe); R9 shows the same variable
 After: `probe/result_after.txt` 9/9 PASS (`-Network -DotNet9Root`); encoding guard TOTAL: 0.
 Owed to a person (release checklist line updated): the first release run shows no "cannot start"; on
 the fallback machine install the .NET 9 runtime once and see `verified` then `no GitHub token`.
+
+### Round 3 (independent agent, refute-first)
+
+No MUST, no SHOULD. Reproduced 9/9 PASS at e444409e and 7 FAIL / 2 NOT DRIVEN against `main`; drove
+the submit path end to end in its own copy (pin replaced by a stand-in that records its environment,
+signer check skipped there): the `--help` start check ran without token and loader variables, the
+`submit` run saw only `WINGET_CREATE_GITHUB_TOKEN`, a failing submit exited 1, the folder was removed.
+Negative control of the removal: with the pattern set to match nothing, the genuine copy started on the
+private .NET 9 via `DOTNET_ROOT`; with the shipped pattern 0x80008096. `_DOTNET_TEST_*` variables and a
+changed `ProgramFiles` did not move the runtime on this machine (registered install location wins).
+
+- **N1** `ProgramFiles` was passed on; when no .NET install location is registered, the host's default
+  folder comes from it. Done: `Invoke-WingetCreate` sets `ProgramFiles` to
+  `[Environment]::GetFolderPath('ProgramFiles')` for the child and restores it; R8 plants
+  `ProgramFiles` in the parent and checks the child sees the real folder (the env dump compares names
+  case-insensitively: this session's environment spells it `PROGRAMFILES` - the first R8 run after the
+  change failed on that, a probe defect, fixed). README sentence narrowed ("registered or default
+  installed location").
+- **N2** `quickstart.md` outdated (7 rows, no `-DotNet9Root`). Done: 9 rows, `-DotNet9Root`, the
+  two possible stops of R3/R5/R6, negative control 7 FAIL / 2 NOT DRIVEN.
+- **N3** .NET 9 support ended 2026-11-10; runner images drop unsupported runtimes. Done: README says
+  so and what to do when the workflow stops on *cannot start* (move the pin, or install .NET 9 in a step).
+- **N4** `tools/release/release.py` comment cited `publish.ps1:119-207`; the code moved by 22 lines.
+  Done: `:141-229` (checked: line 141 is `$headingPattern`, as 119 was on `main`).
+
+After: `probe/result_after.txt` 9/9 PASS; encoding guard TOTAL: 0.

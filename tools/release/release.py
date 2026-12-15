@@ -413,7 +413,7 @@ def item_header(path: Path) -> dict[str, str]:
 
 
 # ---------------------------------------------------------------------------
-# winget summary (exact replica of tools/winget/publish.ps1:119-207)
+# winget summary (exact replica of tools/winget/publish.ps1:141-229)
 
 
 def winget_summary(changelog_text: str, version: str) -> dict:

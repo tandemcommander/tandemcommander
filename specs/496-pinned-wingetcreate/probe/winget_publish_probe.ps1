@@ -27,7 +27,8 @@
           download passes the checks, stops on the missing token.
       R8  Invoke-WingetCreate: with DOTNET_ROOT, DOTNET_STARTUP_HOOKS,
           CORECLR_*/COR_*/COMPlus_* and WINGET_PAT set in the parent, the child
-          sees only WINGET_CREATE_GITHUB_TOKEN; the parent's variables are
+          sees only WINGET_CREATE_GITHUB_TOKEN, and ProgramFiles (planted in
+          the parent) as the real Program Files folder; the parent's variables are
           restored and the token variable removed afterwards.
       R9  (-DotNet9Root, only without a system .NET 9) a DOTNET_ROOT pointing at
           a private .NET 9 runtime: started directly the genuine copy runs
@@ -252,7 +253,8 @@ class EnvDump {
     static int Main(string[] a) {
         foreach (DictionaryEntry e in Environment.GetEnvironmentVariables()) {
             string k = (string)e.Key;
-            if (k.StartsWith("DOTNET_") || k.StartsWith("CORECLR_") || k.StartsWith("COR_") || k.StartsWith("COMPlus_") || k.StartsWith("WINGET_"))
+            string u = k.ToUpperInvariant();
+            if (u.StartsWith("DOTNET_") || u.StartsWith("CORECLR_") || u.StartsWith("COR_") || u.StartsWith("COMPLUS_") || u.StartsWith("WINGET_") || u == "PROGRAMFILES")
                 Console.WriteLine(k + "=" + e.Value);
         }
         Console.WriteLine("END");
@@ -263,7 +265,7 @@ class EnvDump {
             $dump = Join-Path $root 'envdump\envdump.exe'
             New-Item -ItemType Directory -Path (Split-Path $dump) | Out-Null
             Add-Type -TypeDefinition $envSrc -OutputAssembly $dump -OutputType ConsoleApplication
-            $planted = @{ DOTNET_ROOT = 'C:\planted-root'; DOTNET_STARTUP_HOOKS = 'C:\planted\hook.dll'; DOTNET_ADDITIONAL_DEPS = 'C:\planted\deps'; CORECLR_ENABLE_PROFILING = '1'; CORECLR_PROFILER_PATH = 'C:\planted\prof.dll'; COR_PROFILER = '{00000000-0000-0000-0000-000000000000}'; COMPlus_EnableDiagnostics = '1'; WINGET_PAT = $probeToken }
+            $planted = @{ DOTNET_ROOT = 'C:\planted-root'; DOTNET_STARTUP_HOOKS = 'C:\planted\hook.dll'; DOTNET_ADDITIONAL_DEPS = 'C:\planted\deps'; CORECLR_ENABLE_PROFILING = '1'; CORECLR_PROFILER_PATH = 'C:\planted\prof.dll'; COR_PROFILER = '{00000000-0000-0000-0000-000000000000}'; COMPlus_EnableDiagnostics = '1'; WINGET_PAT = $probeToken; ProgramFiles = 'C:\planted-programfiles' }
             $before = @{}
             foreach ($k in $planted.Keys) { $before[$k] = [Environment]::GetEnvironmentVariable($k, 'Process'); [Environment]::SetEnvironmentVariable($k, $planted[$k], 'Process') }
             try {
@@ -276,7 +278,8 @@ class EnvDump {
             }
             Write-Host "  R8 child saw: $(($res.Output.Trim()) -replace "`r?`n", ' | ')"
             $lines = @($res.Output -split "`r?`n" | Where-Object { $_ -and $_ -ne 'END' })
-            $ok = ($res.ExitCode -eq 7) -and ($res.Output -match 'END') -and ($lines.Count -eq 1) -and ($lines[0] -eq 'WINGET_CREATE_GITHUB_TOKEN=probe-handed-token') -and $restored -and $tokenGone
+            $realPf = 'ProgramFiles=' + [Environment]::GetFolderPath('ProgramFiles')
+            $ok = ($res.ExitCode -eq 7) -and ($res.Output -match 'END') -and ($lines.Count -eq 2) -and ($lines -contains 'WINGET_CREATE_GITHUB_TOKEN=probe-handed-token') -and ($lines -contains $realPf) -and $restored -and $tokenGone
             Row 'R8' $(if ($ok) { 'PASS' } else { 'FAIL' }) ("exit=$($res.ExitCode) childVars=$($lines.Count) parentRestored=$restored tokenRemovedAfter=$tokenGone")
 
             #------------ R9: a DOTNET_ROOT pointing at a .NET 9 runtime outside the installed location is not used
