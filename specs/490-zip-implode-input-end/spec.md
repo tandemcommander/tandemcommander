@@ -100,7 +100,7 @@ Deflate members show the same box as before.
   whose last code needs look-ahead past the last byte and those whose data ends on a 16 KiB boundary)
   extract byte-identically to before.
 - **FR-005**: Messages and outcomes for valid and damaged Deflate, Deflate64, Reduce and Shrink members do
-  not change.
+  not change: those decoders still stop at the first end-of-data or input error.
 - **FR-006**: No change to the plug-in interface, the stored configuration, the UI texts or the
   self-extractor.
 
